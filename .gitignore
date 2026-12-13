@@ -1,0 +1,23 @@
+# Dependencies (usually 200MB-500MB - never commit)
+node_modules/
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Local SQLite database & journal files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Secrets & environment variables
+.env
+.env.local
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
