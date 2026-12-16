@@ -231,21 +231,20 @@ test('café chairs seat both visitors but cannot be claimed twice', async (t) =>
   assert.deepEqual(await second, [b.socket.id, other])
 })
 
-test('a photo belongs to the duo album alone', async (t) => {
+test('legacy clients cannot save or request photos during a walk', async (t) => {
   const { join } = await setup(t)
   const a = await join('Ada')
-  const b = await join('Charles', a.room.code)
-  const c = await join('Edith')
-  const photo = {
-    caption: 'A quiet afternoon',
-    data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZHGIAAAAASUVORK5CYII=',
-  }
-  assert.equal(await a.socket.emitWithAck('photo', photo), true)
-  const album = await b.socket.emitWithAck('album', 0)
-  assert.equal(album.length, 1)
-  assert.equal(album[0].caption, photo.caption)
-  assert.equal(album[0].data, photo.data)
-  assert.deepEqual(await c.socket.emitWithAck('album', 0), [])
+  const legacy = a.socket as Socket
+  const replies: string[] = []
+  legacy.on('saved', () => replies.push('saved'))
+  legacy.emit('photo', { caption: 'Tea', data: 'data:image/png;base64,YWJj' }, () => replies.push('photo'))
+  legacy.emit('album', 0, () => replies.push('album'))
+
+  // Socket.IO preserves packet order. Wait for the next round trip instead of sleeping.
+  const delivered = next(a.socket, 'chat', (m) => m.text === 'Still here')
+  a.socket.emit('chat', 'Still here')
+  await delivered
+  assert.deepEqual(replies, [])
 })
 
 test('Pip serves both visitors over HTTP and Socket.IO with no API key', async (t) => {

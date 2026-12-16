@@ -303,8 +303,8 @@ export function Landing({
             <h2>Welcome to Cambridge</h2>
             <p>
               Find a team or create an invite-only lobby. Share a link, chat and ready up. The leader starts the
-              walk once everyone present is ready. Your team shares a map and scrapbook. Guests can explore
-              without an account.
+              walk once everyone present is ready. Your team shares a map. Guests can explore without an
+              account.
             </p>
             <p>
               Open Friends to copy your player ID, find someone by ID or add a walker you meet. Both players
@@ -326,8 +326,8 @@ export function Landing({
               teleports. Press a movement key to take over.
             </p>
             <p>
-              Ask Pip for a local story or a treat. Press G to put it down. Take a Polaroid to save a view in
-              your shared scrapbook.
+              Ask Pip for a local story or a treat. Press G to put it down. For a clean screenshot, press H to
+              hide the controls and player names. Press H again to bring them back.
             </p>
           </section>
         </div>

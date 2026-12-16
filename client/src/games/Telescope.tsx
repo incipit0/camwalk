@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { clamp, coats, type Point } from '@camwalk/shared'
 import { glint, gradient, layer, light, line, oval, poly, rect, rng, type C } from '../art/pixel'
 import { visitor } from '../art/avatars'
@@ -145,7 +145,7 @@ function atlas() {
   return { sky: sky.canvas, sprites }
 }
 
-export function Telescope({ game, input, myId, photo, paused }: GameProps) {
+export function Telescope({ game, input, myId, paused }: GameProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const art = useMemo(atlas, [])
   const drag = useRef<Point & { pan: Point }>()
@@ -306,14 +306,6 @@ export function Telescope({ game, input, myId, photo, paused }: GameProps) {
           />
           <output>{game.focus}</output>
         </label>
-        <button
-          className="action primary px-4"
-          disabled={paused || !sharp}
-          onClick={() => photo(canvas.current!, target.name + ' · Rooftop Observatory')}
-        >
-          <Camera size={19} />
-          Polaroid
-        </button>
       </div>
     </>
   )

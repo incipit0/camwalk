@@ -133,7 +133,7 @@ const streetSegments = namedWays.flatMap((f) =>
     range: roadWidth(f) / 2 + 2.85,
   }))
 )
-// HUD and Polaroids use the actual street. The wider multiplayer zones
+// The HUD shows the actual street. The wider multiplayer zones
 // are deliberately left unchanged so nearby visitors can keep chatting.
 export function nearbyStreet({ x, z }: { x: number; z: number }) {
   if (x > 80 && x < 134 && z < -123 && z > -188) return 'Market Square'

@@ -45,13 +45,13 @@ export function Invite({ room, close }: { room: Room; close: () => void }) {
             ? 'Your team is full.'
             : 'Share this link with friends. They’ll need to sign in to join.'
           : room.members.length === 2
-            ? 'You’re both here. Keep this link to revisit your scrapbook.'
-            : 'Share this link with one friend to walk together. Save it to revisit your scrapbook.'}
+            ? 'You’re both here. Keep this link to walk together again.'
+            : 'Share this link with one friend to walk together.'}
       </p>
       {room.team ? (
         <p>
           {room.members.length} / {teamSize} · {room.team === 'match' ? 'Open to matchmaking' : 'Invite only'}.{' '}
-          Everyone who joins can see the team map and shared scrapbook.
+          Everyone who joins can see you on the team map.
         </p>
       ) : (
         <p className="code">{room.code}</p>

@@ -6,7 +6,6 @@ import { Server } from 'socket.io'
 import {
   clamp,
   coats,
-  zones,
   area,
   spawn,
   teamSize,
@@ -52,7 +51,7 @@ export function createWorld(filename: string) {
   const db = openStore(filename)
   const app = express()
   const http = createServer(app)
-  const io = new Server<ClientEvents, ServerEvents>(http, { maxHttpBufferSize: 2_000_000 })
+  const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
   function canSee(a: Guest, b: Guest) {
@@ -168,7 +167,7 @@ export function createWorld(filename: string) {
         team,
         lobby: team ? { ready: [], chat: [] } : undefined,
         members: [],
-        // Legacy fields stay neutral for existing clients. Stored photos and old passes remain intact.
+        // Legacy fields stay neutral for existing clients.
         unlocked: [],
         game: null,
         fire: false,
@@ -210,7 +209,7 @@ export function createWorld(filename: string) {
       socket.use(([event, ...args], next) => {
         if (!room.lobby || event === 'ready' || event === 'startWalk' || event === 'lobbyChat') return next()
         const ack = args.at(-1)
-        if (typeof ack === 'function') ack(event === 'album' ? [] : false)
+        if (typeof ack === 'function') ack(false)
       })
       socket.on('ready', (value) => {
         const lobby = room.lobby
@@ -339,23 +338,6 @@ export function createWorld(filename: string) {
       socket.on('bell', () => audience(guest).emit('effect', player.id, 'bell'))
       socket.on('sip', () => {
         if (player.item) audience(guest).emit('effect', player.id, 'sip')
-      })
-      socket.on('photo', (photo, done) => {
-        if (typeof done !== 'function') return
-        const data = photo?.data
-        if (
-          typeof data !== 'string' ||
-          data.length > 1_800_000 ||
-          !/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/]+=*$/.test(data)
-        )
-          return done(false)
-        db.save(code, clean(photo.caption, 80) || zones[player.zone], data)
-        done(true)
-        io.to(code).emit('saved')
-      })
-      socket.on('album', (page, done) => {
-        if (typeof done === 'function')
-          done(db.photos(code, Number.isSafeInteger(page) ? clamp(page, 0, 1e6) : 0))
       })
       socket.on('disconnect', () => {
         guests.delete(player.id)

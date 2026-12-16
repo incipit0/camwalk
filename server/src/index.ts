@@ -5,7 +5,7 @@ import { createWorld } from './world'
 
 config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })
 const port = Number(process.env.PORT || 3001)
-// Keep existing rooms and scrapbooks in place, including any active SQLite WAL.
+// Keep the existing database in place, including any active SQLite WAL.
 const legacy = new URL('../camcozy.db', import.meta.url)
 const current = new URL('../camwalk.db', import.meta.url)
 const database = existsSync(current) || !existsSync(legacy) ? current : legacy

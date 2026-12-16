@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BookHeart,
   PackageOpen,
-  Camera,
   CloudRain,
   Globe2,
   LockKeyhole,
@@ -27,7 +25,6 @@ import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
 import { Bell, Invite, Pip } from './Dialogs'
 import { Friends } from './Friends'
-import { Album, snapshot } from './Album'
 import { type Place, outdoor } from './three/layout'
 import { ambience, chime } from './sound'
 import { useVoice } from './voice'
@@ -45,7 +42,7 @@ type Props = {
   socket: Connection
   token: string
 }
-type Open = 'guide' | 'invite' | 'pip' | 'chat' | 'album' | 'settings' | 'friends' | null
+type Overlay = 'guide' | 'invite' | 'pip' | 'chat' | 'settings' | 'friends' | 'hidden' | null
 export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
@@ -55,8 +52,9 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
   const following = useRef<Leader>()
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)
-  const [open, setOpen] = useState<Open>(null)
-  const [capture, setCapture] = useState<ReturnType<typeof snapshot>>()
+  const [overlay, setOpen] = useState<Overlay>(null)
+  const hudHidden = overlay === 'hidden'
+  const open = hudHidden ? null : overlay
   const [toast, setToast] = useState('')
   const [chat, setChat] = useState<Chat[]>([])
   const [message, setMessage] = useState('')
@@ -180,7 +178,17 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
       if (open !== 'chat' && line.by !== me.id && line.by !== 'pip') notify(line.name + ' · ' + line.text)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (!open && e.code === 'KeyH') {
+        if (
+          e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input, textarea, select'))
+        )
+          return
+        e.preventDefault()
+        setOpen((current) => (current === 'hidden' ? null : 'hidden'))
+        return
+      }
       if ((open === null || open === 'guide') && e.code === 'KeyM' && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault()
         setOpen(open === 'guide' ? null : 'guide')
@@ -238,20 +246,19 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
     else if (!travelRequest(text)) socket.emit('chat', text)
     setMessage('')
   }
-  function photo(source?: HTMLCanvasElement) {
-    const shot = source && snapshot(source, locationName)
-    if (shot) chime([1100, 620], 0.12)
-    setCapture(shot)
-    setOpen('album')
-  }
   function releaseForHud(e: React.SyntheticEvent) {
     if (canvas.current && document.pointerLockElement === canvas.current && e.target !== canvas.current)
       document.exitPointerLock()
   }
   return (
-    <main className="relative exploring" onPointerDownCapture={releaseForHud} onClickCapture={releaseForHud}>
+    <main
+      className="relative exploring"
+      data-hud-hidden={hudHidden}
+      onPointerDownCapture={releaseForHud}
+      onClickCapture={releaseForHud}
+    >
       <World
-        {...{ travel, finishTravel }}
+        {...{ travel, finishTravel, hudHidden }}
         {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
         localMove={(p) => {
           currentPosition.current = p
@@ -300,7 +307,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
         open={open === 'guide'}
         onOpen={() => setOpen('guide')}
         onClose={close}
-        hidden={!!open && open !== 'guide'}
+        hidden={hudHidden || (!!open && open !== 'guide')}
       />
       <div className="osm-credit">
         <a href="/reconstructions/credits.html" target="_blank" rel="noreferrer">
@@ -389,18 +396,9 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
           </button>
         )}
       </div>
-      <div className="memories tools">
-        <button className="tool" title="Take a Polaroid" onClick={() => photo(canvas.current!)}>
-          <Camera />
-        </button>
-        <button className="tool" title="Open scrapbook" onClick={() => photo()}>
-          <BookHeart />
-        </button>
-      </div>
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
       {open === 'invite' && <Invite room={room} close={close} />}
       {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
-      {open === 'album' && <Album {...{ socket, capture, close, notify }} />}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>
           <section role="dialog" aria-label="Chat" className="paper panel" onClick={(e) => e.stopPropagation()}>
@@ -443,7 +441,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
           </section>
         </div>
       )}
-      {toast && (
+      {!hudHidden && toast && (
         <div className="toast" role="status">
           {toast}
         </div>

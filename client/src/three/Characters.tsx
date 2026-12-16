@@ -9,6 +9,7 @@ type Props = {
   player: Player
   pose: MutableRefObject<Pose>
   local: boolean
+  hudHidden: boolean
   third: MutableRefObject<number>
   ages: MutableRefObject<Effects>
 }
@@ -596,7 +597,7 @@ function rigMotion() {
   return { x: 0, z: 0, move: 0, step: 0, init: false, axis: new T.Vector3(), aim: new T.Vector3() }
 }
 
-export function Avatar({ player, pose, local, third, ages }: Props) {
+export function Avatar({ player, pose, local, third, ages, hudHidden }: Props) {
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
   const gift = useMemo(() => (item ? present(item) : null), [item?.itemName, item?.emoji])
@@ -665,7 +666,7 @@ export function Avatar({ player, pose, local, third, ages }: Props) {
       body.torso.position.y = bob + (1 - body.torso.scale.y) * 1.34
       if (tag) {
         tag.position.y = height + 0.49
-        tag.visible = camera.position.distanceToSquared(person.position) < 360
+        tag.visible = !hudHidden && camera.position.distanceToSquared(person.position) < 360
       }
       for (let i = 0; i < 2; i++) {
         const s = i === 0 ? -1 : 1

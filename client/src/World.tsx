@@ -27,6 +27,7 @@ type WorldProps = {
   rain: boolean
   night: boolean
   paused: boolean
+  hudHidden: boolean
   preferences: CameraPreferences
   settings: () => void
   canvas: MutableRefObject<HTMLCanvasElement | null>
@@ -40,7 +41,9 @@ function Visitor({
   socket,
   pose,
   third,
+  hudHidden,
 }: {
+  hudHidden: boolean
   player: Player
   socket: Connection
   pose?: MutableRefObject<Pose>
@@ -86,12 +89,20 @@ function Visitor({
     p.bodyYaw = to.bodyYaw ?? to.yaw
     p.seated = to.seated
   }, -2)
-  return <Avatar player={player} pose={pose ?? remote} local={!!pose} third={third} ages={ages} />
+  return (
+    <Avatar
+      player={player}
+      pose={pose ?? remote}
+      local={!!pose}
+      third={third}
+      ages={ages}
+      hudHidden={hudHidden}
+    />
+  )
 }
 
 const renderer = {
   antialias: true,
-  preserveDrawingBuffer: true,
   alpha: false,
   powerPreference: 'high-performance',
 } as const
@@ -108,6 +119,7 @@ export function World({
   night,
   rain,
   paused,
+  hudHidden,
   preferences,
   settings,
   canvas,
@@ -172,6 +184,7 @@ export function World({
                   player={p}
                   socket={socket}
                   third={third}
+                  hudHidden={hudHidden}
                   pose={p.id === me.id ? pose : undefined}
                 />
               ))}
@@ -179,7 +192,7 @@ export function World({
           </Physics>
         </Suspense>
       </Canvas>
-      {!paused && (
+      {!paused && !hudHidden && (
         <>
           <div className={'reticle' + (target ? ' aimed' : '')} aria-hidden="true">
             <Plus className="reticle-outline" strokeWidth={6} size={20} />

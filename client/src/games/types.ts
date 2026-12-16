@@ -4,6 +4,5 @@ export type GameProps = {
   game: GameState
   input: (event: GameInput) => void
   myId: string
-  photo: (source: HTMLCanvasElement, caption: string) => void
   paused: boolean
 }

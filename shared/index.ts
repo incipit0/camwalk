@@ -67,7 +67,6 @@ export type Player = Profile &
     voice: boolean
     voiceScope?: VoiceScope
   }
-export type Photo = { id: number; caption: string; data: string; takenAt: number }
 export type Chat = { id: string; by: string; text: string; name: string }
 export type GameState = {
   type: GameType
@@ -112,8 +111,6 @@ export interface ClientEvents {
   bell: () => void
   sip: () => void
   unlock: (ticket: Landmark | 'pass') => void
-  photo: (photo: Pick<Photo, 'caption' | 'data'>, done: (ok: boolean) => void) => void
-  album: (page: number, done: (photos: Photo[]) => void) => void
   play: (type: GameType) => void
   input: (event: GameInput) => void
   end: () => void
@@ -132,7 +129,6 @@ export interface ServerEvents {
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
   ticket: (target: Landmark) => void
   notice: (text: string) => void
-  saved: () => void
   game: (game: GameState) => void
   signal: (id: string, data: Signal) => void
 }

@@ -101,6 +101,12 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     }
   }
   const poses = frames.get(observer)!
+  if (slot === 0) {
+    await page.keyboard.press('h')
+    await page.locator('.reticle').waitFor({ state: 'hidden' })
+    assert(await canvas.evaluate((el) => document.pointerLockElement === el))
+    assert(await observer.getByTitle('Travel map').isVisible())
+  }
   const initial = spawn('parade', slot)
   assert(
     poses.every((p) => p.y >= -0.04),
@@ -145,6 +151,10 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     throw error
   }
   await waitUntil(() => poses.at(-1)!.y < 0.14, 'The player did not land after jumping')
+  if (slot === 0) {
+    await page.keyboard.press('h')
+    await page.locator('.reticle').waitFor()
+  }
   await page.keyboard.press(release)
   await page.waitForFunction(() => !document.pointerLockElement)
   await hint.waitFor()
@@ -374,22 +384,37 @@ try {
   await b.getByText(/Sip/).waitFor()
   await a.keyboard.press('Escape')
   await a.getByText(/Sip/).click()
-  await a.getByTitle('Take a Polaroid').click()
-  await a.getByAltText('Preview of your new photo').waitFor()
-  assert(
-    await a.getByAltText('Preview of your new photo').evaluate((el) => {
-      const data = (el as HTMLImageElement).src
-      return data.startsWith('data:image/') && data.length > 30000
-    }),
-    'WebGL snapshot is empty'
-  )
-  await a.getByLabel('Caption').fill('Tea time')
-  await a.getByText('Save to shared scrapbook').click()
-  await a.getByText('Tea time').waitFor()
-  await b.getByTitle('Open scrapbook').click()
-  await b.getByText('Tea time').waitFor()
-  for (const page of [a, b]) await page.getByLabel('Close scrapbook').click()
-  console.log('Invite, Pip, two servings and a shared photo passed.')
+  assert.equal(await a.getByTitle(/Polaroid|scrapbook/i).count(), 0)
+  const hud = [
+    a.getByTitle('Travel map'),
+    a.getByTitle('Text chat'),
+    a.getByLabel('Open city map'),
+    a.getByTitle('Camera settings'),
+    a.getByText(/Sip/),
+    a.locator('.reticle'),
+  ]
+  for (const element of hud) await element.waitFor()
+  await a.keyboard.press('h')
+  for (const element of hud) await element.waitFor({ state: 'hidden' })
+  await a.getByLabel('Cambridge 3D world').waitFor()
+  // Nameplates render in WebGL. Let the 3D scene present its new frame after the DOM controls vanish.
+  await a.evaluate(async () => {
+    for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
+  })
+  const screenshot = await a.screenshot({ path: 'test-results/hidden-hud.png' })
+  assert(screenshot.length > 30000, 'Empty screenshot')
+  await a.keyboard.press('h')
+  for (const element of hud) await element.waitFor()
+  await a.getByTitle('Text chat').click()
+  const chat = a.getByPlaceholder('Say hello…')
+  await chat.press('h')
+  assert.equal(await chat.inputValue(), 'h')
+  await a.keyboard.press('Escape')
+  await a.keyboard.press('h')
+  await a.getByTitle('Travel map').waitFor({ state: 'hidden' })
+  await a.keyboard.press('Escape')
+  await a.getByTitle('Travel map').waitFor()
+  console.log('Invite, Pip, two servings and local HUD toggling passed.')
   await dropItems(a, b)
   await a.bringToFront()
   await cityMap(a)

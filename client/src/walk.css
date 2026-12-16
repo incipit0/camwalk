@@ -265,9 +265,8 @@
     flex-direction: row;
   }
 }
-.memories {
-  right: 25px;
-  bottom: 25px;
+.exploring[data-hud-hidden='true'] > :is(.location, .tools, .osm-credit) {
+  display: none;
 }
 .summon {
   bottom: 25px;
@@ -430,11 +429,7 @@
   .talk {
     left: 12px;
   }
-  .memories {
-    right: 12px;
-  }
   .talk,
-  .memories,
   .summon {
     bottom: 15px;
   }
