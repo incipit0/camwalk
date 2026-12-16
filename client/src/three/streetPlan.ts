@@ -1,0 +1,180 @@
+import { channels, rails } from './causeway'
+import { pembrokeIds, pembrokeClear } from './pembrokePlan'
+import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
+import { walks } from './coveredWalks'
+import { city, type Feature, type Vec2 } from '../geo'
+import { target, type Place } from './layout'
+
+export const marketRoofs = city.buildings.filter((b) => b.tags.building === 'roof' && b.id.startsWith('w400'))
+export const buildings = city.buildings.filter(
+  // The college cycle court is mapped as a building despite covered=no.
+  // Only its boundary wall has height. See blocks/w147487987.ts.
+  (b) => b.id !== 'w147487987' && !pembrokeIds.has(b.id) && !['bridge', 'pedestrian'].includes(b.tags.building)
+)
+export const bridges = city.bridges.filter((f) => !!f.tags.highway)
+// At numbers 1–5 the nominal width of King's Parade left almost no
+// footway against the shop windows. Offset the two inner nodes of the
+// vehicle lane within the street, keeping the surveyed junctions fixed.
+export const streetAxes = city.roads.map((f) =>
+  f.id === 'w3993048'
+    ? {
+        ...f,
+        points: f.points.map(([x, z], i): Vec2 => [x - (i === 1 ? 1.91 : i === 2 ? 1.66 : 0), z]),
+      }
+    : f
+)
+export function roadWidth({ id, tags }: Feature) {
+  // Keep a footway between the narrow lane and the mapped churchyard rail.
+  if (id === 'w3993082') return 3.08
+  // The tagged width includes footways through the Trumpington junction.
+  if (id === 'w3993100') return 7.04
+  if (id === 'w365877271') return 3.05
+  if (tags.bridge) {
+    const widths: Record<string, number> = {
+      "King's College Bridge": 5.24,
+      'Clare Bridge': 5.8,
+      'Trinity Bridge': 4.3,
+      'Garret Hostel Lane Bridge': 3.8,
+    }
+    if (widths[tags.name]) return widths[tags.name]
+  }
+  const explicit = Number.parseFloat(tags.width)
+  if (explicit > 0 && explicit < 15) return explicit
+  switch (tags.highway) {
+    case 'pedestrian':
+      return 5
+    case 'residential':
+    case 'living_street':
+    case 'unclassified':
+    case 'tertiary':
+      return 5.9
+    case 'primary':
+      return 8
+    case 'cycleway':
+      return 2.9
+    case 'service':
+      return 3.6
+    default:
+      return tags.name === 'Mathematical Bridge' ? 2.8 : 1.64
+  }
+}
+export const length = ([x, z]: Vec2, [a, b]: Vec2) => Math.hypot(x - a, z - b)
+export const yawOf = ([x, z]: Vec2, [a, b]: Vec2) => Math.atan2(z - b, a - x)
+export function nearest(x: number, z: number, a: Vec2, b: Vec2) {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1]
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
+  return (x - a[0] - dx * t) ** 2 + (z - a[1] - dz * t) ** 2
+}
+function inside(x: number, z: number, loop: Vec2[], r: number) {
+  let result = false
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const a = loop[i],
+      b = loop[j]
+    if (r > 0 && nearest(x, z, a, b) < r * r) return true
+    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) result = !result
+  }
+  return result
+}
+export function occupies(x: number, z: number, f: Feature, r = 0) {
+  const walk = walks[f.id]
+  if (walk) return inside(x, z, walk.lower, r)
+  if (f.id === gibbsId && Math.abs(offset(x, z)) < gateRadius - 0.174 - r) return false
+  if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
+  return inside(x, z, f.points, r) && !f.holes?.some((h) => inside(x, z, h, 0))
+}
+function cells(features: Feature[]) {
+  const grid = new Map<number, Feature[]>()
+  const cell = (x: number) => Math.floor(x / 16)
+  for (const f of features) {
+    const u = f.points.map((v) => v[0]),
+      v = f.points.map((v) => v[1])
+    for (let x = cell(Math.min(...u) - 1); x <= cell(Math.max(...u) + 1); x++)
+      for (let z = cell(Math.min(...v) - 1); z <= cell(Math.max(...v) + 1); z++) {
+        const key = x * 256 + z
+        if (!grid.has(key)) grid.set(key, [])
+        grid.get(key)!.push(f)
+      }
+  }
+  return (x: number, z: number) => grid.get(cell(x) * 256 + cell(z))
+}
+const solid = cells(buildings),
+  water = cells(city.water)
+const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083'].includes(w.id))
+const crossing = (x: number, z: number) =>
+  bridges.some((b) =>
+    b.points.some((v, i) => i > 0 && nearest(x, z, v, b.points[i - 1]) < (roadWidth(b) * 0.5 + 0.35) ** 2)
+  )
+export function streetClear(x: number, z: number, r = 0.33, camera = false) {
+  if (x < -427 || x > 358 || z < -428 || z > 316) return false
+  if (!pembrokeClear(x, z, r)) return false
+  if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
+  if (camera) return true
+  if (x < -249 && x > -405 && z > -206 && z < -186) {
+    for (const line of rails) if (nearest(x, z, line[0], line[1]) < (r + 0.064) ** 2) return false
+    for (const line of channels)
+      for (let i = 1; i < line.length; i++)
+        if (nearest(x, z, line[i - 1], line[i]) < (r + 0.85) ** 2) return false
+  }
+  if (
+    lowWalls.some((w) => w.points.some((a, i) => i > 0 && nearest(x, z, a, w.points[i - 1]) < (r + 0.14) ** 2))
+  )
+    return false
+  if (water(x, z)?.some((b) => occupies(x, z, b, r)) && !crossing(x, z)) return false
+  return true
+}
+
+const namedWays = streetAxes.filter((f) => f.tags.name && !f.tags.bridge)
+const streetSegments = namedWays.flatMap((f) =>
+  f.points.slice(1).map((b, i) => ({
+    name: f.tags.name.replaceAll("'", '’'),
+    a: f.points[i],
+    b,
+    range: roadWidth(f) / 2 + 2.85,
+  }))
+)
+// HUD and Polaroids use the actual street. The wider multiplayer zones
+// are deliberately left unchanged so nearby visitors can keep chatting.
+export function nearbyStreet({ x, z }: { x: number; z: number }) {
+  if (x > 80 && x < 134 && z < -123 && z > -188) return 'Market Square'
+  if (x > -111 && x < -100 && z > 270 && z < 283) return 'Mill Lane'
+  let best = Infinity,
+    label = ''
+  for (const { a, b, range, name } of streetSegments) {
+    if (
+      x < Math.min(a[0], b[0]) - range ||
+      x > Math.max(a[0], b[0]) + range ||
+      z < Math.min(a[1], b[1]) - range ||
+      z > Math.max(a[1], b[1]) + range
+    )
+      continue
+    const d = nearest(x, z, a, b)
+    if (d < best && d <= range * range) {
+      best = d
+      label = name
+    }
+  }
+  return label
+}
+export const streetTargets: Place[] = [
+  target('lore', 'King’s College', -13.2, 2, -38.9, 1, 4.6, 4.2, 7),
+  target('tea', 'Order tea with Pip', 20, 1.6, -77, 1.25, 3.2, 5, 6),
+  target('lore', 'The Corpus Clock', 12.8, 1.5, 26.8, 3.7, 3, 4, 6),
+]
+for (const roof of marketRoofs) {
+  const xs = roof.points.map((p) => p[0]),
+    zs = roof.points.map((p) => p[1])
+  streetTargets.push(
+    target(
+      'tea',
+      'Ask Pip for a treat',
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      1,
+      (Math.min(...zs) + Math.max(...zs)) / 2,
+      Math.max(...xs) - Math.min(...xs),
+      2.6,
+      Math.max(...zs) - Math.min(...zs),
+      3
+    )
+  )
+}

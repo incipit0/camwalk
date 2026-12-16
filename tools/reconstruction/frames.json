@@ -1,0 +1,180 @@
+{
+  "collection": "https://panoramax.openstreetmap.fr/api/collections/f7a1bf29-2576-413f-81fc-98bd1ce80257",
+  "author": "Bastian Greshake Tzovaras",
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "gpsAccuracy95": 4.0,
+  "frames": [
+    {
+      "rank": 41,
+      "id": "25cc89e0-0209-40dd-8251-aa7b40e838db",
+      "lon": 0.1189065,
+      "lat": 52.2011747,
+      "utc": "2024-07-17T15:06:37+00:00",
+      "azimuth": 129
+    },
+    {
+      "rank": 42,
+      "id": "453e3d6e-86a6-4031-8649-8dcaa318c38f",
+      "lon": 0.1190468,
+      "lat": 52.2010593,
+      "utc": "2024-07-17T15:06:39+00:00",
+      "azimuth": 115
+    },
+    {
+      "rank": 43,
+      "id": "2f03dbfa-cb09-4802-bc0f-6806781c554f",
+      "lon": 0.1191941,
+      "lat": 52.2009878,
+      "utc": "2024-07-17T15:06:41+00:00",
+      "azimuth": 145
+    },
+    {
+      "rank": 44,
+      "id": "abd32a69-b975-4c97-a0aa-0b3d4b0d64bb",
+      "lon": 0.1193071,
+      "lat": 52.2008263,
+      "utc": "2024-07-17T15:06:43+00:00",
+      "azimuth": 132
+    },
+    {
+      "rank": 45,
+      "id": "4424324f-f698-4b03-818f-cb6480621322",
+      "lon": 0.1194375,
+      "lat": 52.200705,
+      "utc": "2024-07-17T15:06:45+00:00",
+      "azimuth": 137,
+      "file": "test-results/stereo/45.jpg",
+      "sha256": "639671b264bda886ebbbcfbe75cfd838c29ead04471729a6de2d2602b12e17f9",
+      "source": "https://panoramax.openstreetmap.fr/images/44/24/32/4f/f698-4b03-818f-cb6480621322.jpg"
+    },
+    {
+      "rank": 46,
+      "id": "66608f08-8673-4d2a-90b0-f3152ff62a16",
+      "lon": 0.1195576,
+      "lat": 52.2005755,
+      "utc": "2024-07-17T15:06:47+00:00",
+      "azimuth": 116,
+      "file": "client/public/panoramas/little-rose.jpg",
+      "sha256": "29858932298338132a010b97d757b5d3f858e7e424f3946695e9b8c6dd482da4",
+      "source": "https://panoramax.openstreetmap.fr/images/66/60/8f/08/8673-4d2a-90b0-f3152ff62a16.jpg"
+    },
+    {
+      "rank": 47,
+      "id": "056c20fd-f0f0-455a-887f-d30ba87ca8c2",
+      "lon": 0.119701,
+      "lat": 52.2005035,
+      "utc": "2024-07-17T15:06:49+00:00",
+      "azimuth": 125,
+      "file": "test-results/stereo/47.jpg",
+      "sha256": "c455b59c2c4495a840f56c6fde21061335ccfd7b4dae1fd6549346138fb728d0",
+      "source": "https://panoramax.openstreetmap.fr/images/05/6c/20/fd/f0f0-455a-887f-d30ba87ca8c2.jpg"
+    },
+    {
+      "rank": 48,
+      "id": "80916e55-37b5-49ba-b43f-bdd63846959a",
+      "lon": 0.1198356,
+      "lat": 52.2004092,
+      "utc": "2024-07-17T15:06:51+00:00",
+      "azimuth": 132,
+      "file": "test-results/stereo/48.jpg",
+      "sha256": "a0da03fba97b5a24171f0f586b8bf46fbdbbd824ca2928acce7094b6150c661c",
+      "source": "https://panoramax.openstreetmap.fr/images/80/91/6e/55/37b5-49ba-b43f-bdd63846959a.jpg"
+    },
+    {
+      "rank": 49,
+      "id": "a320dacb-0549-42fb-bf89-27ffd0870192",
+      "lon": 0.119967,
+      "lat": 52.2002875,
+      "utc": "2024-07-17T15:06:53+00:00",
+      "azimuth": 129,
+      "file": "client/public/panoramas/fitzwilliam.jpg",
+      "sha256": "632b507ab3a4b68d1cdc276cc236da29bab498203daf4500d48b983542bbf927",
+      "source": "https://panoramax.openstreetmap.fr/images/a3/20/da/cb/0549-42fb-bf89-27ffd0870192.jpg"
+    },
+    {
+      "rank": 50,
+      "id": "2690a77e-2b85-4ff3-9685-c5bb37c4b4d4",
+      "lon": 0.1200959,
+      "lat": 52.2001811,
+      "utc": "2024-07-17T15:06:55+00:00",
+      "azimuth": 124,
+      "file": "test-results/stereo/50.jpg",
+      "sha256": "52e91b1d2e0eb67f541c420a6b2e04b91e563dc7ba50c19727dee28cbe4416e7",
+      "source": "https://panoramax.openstreetmap.fr/images/26/90/a7/7e/2b85-4ff3-9685-c5bb37c4b4d4.jpg"
+    },
+    {
+      "rank": 51,
+      "id": "d6f73082-bc71-47d4-93f7-dd0bf46c5152",
+      "lon": 0.1202361,
+      "lat": 52.200086,
+      "utc": "2024-07-17T15:06:57+00:00",
+      "azimuth": 123,
+      "file": "test-results/stereo/51.jpg",
+      "sha256": "ec804b1432ebd1e56a060a6c1c65eccedfa4063ab95479ff0fa66aa2355971fc",
+      "source": "https://panoramax.openstreetmap.fr/images/d6/f7/30/82/bc71-47d4-93f7-dd0bf46c5152.jpg"
+    },
+    {
+      "rank": 52,
+      "id": "7478b56b-b7ed-4478-96a2-df7096f1aca7",
+      "lon": 0.1203707,
+      "lat": 52.1999957,
+      "utc": "2024-07-17T15:06:59+00:00",
+      "azimuth": 118,
+      "file": "client/public/panoramas/terraces.jpg",
+      "sha256": "15a72957561e3a73fb64481b54622c3d779bee6e6e6de6120d505cbfc2d3c572",
+      "source": "https://panoramax.openstreetmap.fr/images/74/78/b5/6b/b7ed-4478-96a2-df7096f1aca7.jpg"
+    },
+    {
+      "rank": 53,
+      "id": "756eeecf-0283-4500-9d7c-7f7b5105164c",
+      "lon": 0.120526,
+      "lat": 52.19991,
+      "utc": "2024-07-17T15:07:01+00:00",
+      "azimuth": 122,
+      "file": "test-results/stereo/53.jpg",
+      "sha256": "70eb7498345717526aee327a1124abcc116eb40f24c9ae3c713a66ec58a03d62",
+      "source": "https://panoramax.openstreetmap.fr/images/75/6e/ee/cf/0283-4500-9d7c-7f7b5105164c.jpg"
+    },
+    {
+      "rank": 54,
+      "id": "14179563-4545-4baf-85b3-bc42d21405d4",
+      "lon": 0.1206695,
+      "lat": 52.199819,
+      "utc": "2024-07-17T15:07:03+00:00",
+      "azimuth": 115
+    },
+    {
+      "rank": 55,
+      "id": "0cc33c49-c726-4ca4-bd0f-614895d31dc3",
+      "lon": 0.1208173,
+      "lat": 52.199749,
+      "utc": "2024-07-17T15:07:05+00:00",
+      "azimuth": 114
+    },
+    {
+      "rank": 56,
+      "id": "d64d422b-f40f-4137-bd4c-22707de7f809",
+      "lon": 0.1209625,
+      "lat": 52.1996836,
+      "utc": "2024-07-17T15:07:07+00:00",
+      "azimuth": 128
+    },
+    {
+      "rank": 57,
+      "id": "f37c0f75-2fc6-4a2f-a8f1-208867810484",
+      "lon": 0.1210834,
+      "lat": 52.1995879,
+      "utc": "2024-07-17T15:07:09+00:00",
+      "azimuth": 127
+    },
+    {
+      "rank": 58,
+      "id": "c2b712c0-8233-4086-8fb5-038e31b8bfb4",
+      "lon": 0.1212068,
+      "lat": 52.1994928,
+      "utc": "2024-07-17T15:07:11+00:00",
+      "azimuth": 141
+    }
+  ]
+}

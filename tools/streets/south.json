@@ -1,0 +1,191 @@
+[
+  {
+    "id": "s01",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2038549%2C0.117903&heading=246.42&pitch=-10&fov=84",
+    "evidence": "October 2024, 8 Bene’t Street. Double yellow lines stop short of two cycle exception signs. The arched library windows and black railings face the white Chop House and brick apron. The gabled college range closes the view.",
+    "render": "The paired lines stop before the signs. The brick apron, arched windows, railings and cycles lead to Scott’s Building. The oriel, gables and clustered chimneys follow the elevation photo. Their carving and small fittings are simplified.",
+    "paving": "match",
+    "street": "match",
+    "references": {
+      "Scott’s Building": "https://commons.wikimedia.org/wiki/File:Scott%27s_Building,_King%27s_College,_Cambridge.jpg",
+      "Historic England": "https://historicengland.org.uk/listing/the-list/list-entry/1145818"
+    }
+  },
+  {
+    "id": "s02",
+    "source": "https://britishlistedbuildings.co.uk/101122633-5-6-7-and-7a-botolph-lane-cambridge-market-ward",
+    "evidence": "At No. 7 a single row of broad crosswise flags separates the white cottages from the kerb. Faded double yellows and a rectangular access cover lie on the asphalt.",
+    "render": "The narrow single-course footway, asphalt, double lines and cover follow the row of white cottages. The capped brick wall and tree crowns are opposite. The hedge is denser and the yellow lines show less wear.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "October 2018, 7 Botolph Lane. Whitewashed houses behind a single row of flags on the left. Weathered brick, overhanging greenery, dark repairs and paired yellow lines."
+  },
+  {
+    "id": "s03",
+    "source": "https://www.greatercambridgeplanning.org/media/ambp0xt2/downing-place.pdf#page=1",
+    "evidence": "Reverse view from the north. A grass strip with a low stone lip runs beside asphalt opposite the chapel. Double yellow edge markings.",
+    "render": "The newly aligned flags run along the church. The opposite grass and gravel bed has rounded coping at the asphalt. The lab arches are more uniform than the actual openings, and the north end of the church differs.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. Red and buff brick arches rise above the grass on the left. A low rounded coping and dark margin separate it from the faded double lines. Stone flags by the church on the right."
+  },
+  {
+    "id": "s04",
+    "source": "https://www.greatercambridgeplanning.org/media/idupd2qv/downing-street.pdf#page=1",
+    "evidence": "The street view along the museum block shows a broad paved walk, asphalt, white lane paint and an elaborate stone frontage.",
+    "render": "The white stop line, zigzags, signals and tactile landings align. The museum brickwork and frontage opposite have simpler windows and relief.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2026, 28 Downing Street. Faded zigzags extend from a white stop line, red tactile clusters mark both landings and pedestrian signals flank the crossing near the museum."
+  },
+  {
+    "id": "s05",
+    "source": "https://www.geograph.org.uk/photo/3895492",
+    "evidence": "North by the Cavendish. Dark asphalt and double yellows hug the high west wall. The laboratory side has a raised footway beside a marked row of parking bays.",
+    "render": "The shutter now meets a flush apron. Yellow pairs and a narrow flag margin follow the bend, with covers and white parking dashes beyond. The corner radius and parked cars differ.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020, 12 Free School Lane. The right edge has double yellow lines and a narrow row of raised flags. Worn asphalt, service covers and a flush left edge at black garage doors."
+  },
+  {
+    "id": "s06",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2015022%2C0.116&heading=170.48&pitch=-10&fov=84",
+    "evidence": "October 2024, Granta Place looking south past The Mill. Buff patched unmarked asphalt, pale flags and chalkboard on the left. Dark gutter, cobbles, low stone wall and railings, blue arched boatyard sign and bicycles on the right.",
+    "render": "The road, channel, flag pavement, pub, projecting University Centre bays, Scudamore’s sign, bicycles and tree-lined landing are in place. The opposite bank and boatyard entrance remain less enclosed than in the photograph.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "s07",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2034779%2C0.1165124&heading=84&pitch=-4&fov=84",
+    "evidence": "The October 2024 camera is west of the sample, looking back towards it. Asphalt and twin lines run to the underpass. A thin kerb, cobbled strip, covers, low rail and bicycles flank the lane.",
+    "render": "The road tapers under the bands of glass. The covered walkway, two covers, side channel and low wall agree with the reverse view. The foreground of the westbound scene cannot be fully verified.",
+    "paving": "partial",
+    "street": "partial"
+  },
+  {
+    "id": "s08",
+    "source": "https://www.geograph.org.uk/photo/7362969",
+    "evidence": "Looking under the glazed link towards The Mill, unmarked asphalt reaches a central bollard. A thin worn margin runs along the left brick wall.",
+    "render": "Three metal posts cross plain asphalt by a flush cover. The old restriction board and pale return face darker brick. The Mill is visible beyond. Camera height crops the lettering and the proportions of the pub are approximate.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "April 2019. Three metal posts across the asphalt, a service cover and the historic restriction board on the right, with The Mill across the junction."
+  },
+  {
+    "id": "s09",
+    "source": "https://www.greatercambridgeplanning.org/media/0dqpyc4b/little-st-mary-s-lane.pdf#page=2",
+    "evidence": "Reverse view along the churchyard railings. Asphalt, narrow double yellows, a dark utility seam and an almost absent footway on the garden side.",
+    "render": "A row of cycles and ironwork faces the flagged margin and small leaded windows. The three-arch screen closes the gap across Trumpington Street. Trees beyond the church are thin and the left edge is still wide.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. Small pointed windows on the left over one narrow pavement. Paired yellow lines, cycles and the iron church fence opposite."
+  },
+  {
+    "id": "s10",
+    "source": "https://www.greatercambridgeplanning.org/media/1522/historic-core-appraisal-2016-mill-lane.pdf#page=3",
+    "evidence": "West towards the river. Grey asphalt carries patch joints and metal covers, with narrow flagged footways and double yellow lines between tall buildings.",
+    "render": "Gault brick, narrow blocks on the left, sashes, fanlight and carriage door now face the Pitt Building and its blue sign. The road repairs are more regular and the next brick facades less detailed.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2026. Brown-grey road surface with patched strips and a narrow block pavement on the left. The Gault brick house has a dark fanlight entrance, facing stonework and a dead-end sign."
+  },
+  {
+    "id": "s11",
+    "source": "https://www.greatercambridgeplanning.org/media/ekdh5zit/pembroke-street.pdf#page=2",
+    "evidence": "West along the college wall. A white line separates the cycle lane, a narrow paved strip hugs the wall and the opposite pavement is broader.",
+    "render": "The narrow college pavement and continuous cycle line face the brick terrace and white cottage. The fanlight, lamp, railings and parked bicycles line up on the north side. The shop interior and distant chimneys are approximate. In the close-up the cottage roof looks shallower. The fascia is unsigned as the current occupant is uncertain.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "April 2026, 7 Pembroke Street. Stone flags are narrower on the left. A continuous white line runs along the college. Double yellow lines, grilles, bicycles at a black railing and sash windows are visible opposite.",
+    "references": {
+      "No 3, Pembroke Street": "https://www.theedkins.co.uk/jo/walks/listed/marpem3.jpg",
+      "No 4 and the cycle stand": "https://www.theedkins.co.uk/jo/walks/listed/marpem4.jpg",
+      "No 5": "https://www.theedkins.co.uk/jo/walks/listed/marpem5.jpg"
+    },
+    "details": {
+      "The shop window beside No 4": "w1546255792"
+    }
+  },
+  {
+    "id": "s12",
+    "source": "https://telephone-exchanges.org.uk/exchanges/cambridge-exchanges/",
+    "evidence": "Steve Mole’s photograph faces the other way at the service fork near the exchange, about eight metres west of this point. It shows buff brick, asphalt and a narrow gutter. The council appraisal identifies the wagon passage through No. 4.",
+    "render": "Google opened Lion Yard. The brickwork, gutter and asphalt continue from the photographed service side. The windows and floor inside the covered section remain unverified.",
+    "paving": "unverified",
+    "street": "unverified",
+    "references": {
+      "Entrance on St Andrew’s Street": "https://www.geograph.org.uk/photo/7662590"
+    }
+  },
+  {
+    "id": "s13",
+    "source": "https://www.greatercambridgeplanning.org/media/1545/historic-core-appraisal-2016-silver-street.pdf#page=1",
+    "evidence": "Eastern end viewed from Trumpington Street, in reverse. A broken white line, asphalt and double yellows run between the narrow stone footways.",
+    "render": "The single left line and double right line converge towards St Botolph’s. Scarlet door, projecting shop bays, two kiosks, cabinet, downpipe and triangular sign are in place. Lighter paint wear and fewer parked cycles.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "October 2024. Two red kiosks against the Pitt Building, the Ede & Ravenscroft frontage, a short dashed line and give-way markings facing St Botolph’s."
+  },
+  {
+    "id": "s14",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2019631%2C0.1155022&heading=231.35&pitch=-10&fov=84",
+    "evidence": "October 2024, Silver Street looking southwest. White centre and edge zigzags over cambered asphalt, paired yellow edges and unequal flag pavements. Stone balusters between piers, benches and an ice cream cart on the wider left side.",
+    "render": "Three zigzags, paired yellow edges, wider left walk, six balusters per bay, benches and cart correspond. The Fisher gables rise above the curved Queens’ Porters’ Lodge on the right. The far crossing, exact paint wear and street furniture are approximate.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "s15",
+    "source": "https://www.greatercambridgeplanning.org/media/tgnpsg3y/tennis-court-road.pdf#page=2",
+    "evidence": "A different stretch along the laboratories shows a white cycle line and yellow kerb paint against the dark road. At this position the April 2026 panorama shows an unstriped centre.",
+    "render": "The unstriped centre, narrow yellow pairs, brick boundary and flagged walk beside Foundress Court face the rail and trees along the Hopkins Building. The distant bend is too open and the crowns are smaller.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2026. Plain road with paired yellow lines. Black iron rail on a low plinth below the trees on the left. Narrow flags and a tall pale limestone elevation on the right."
+  },
+  {
+    "id": "s16",
+    "source": "https://www.greatercambridgeplanning.org/media/oqqn3gfl/tennis-court-terrace.pdf#page=1",
+    "evidence": "A longitudinal repair seam and thin, faded yellow pairs follow the asphalt towards a striped barrier. Bins line the cottages opposite a pale brick wall.",
+    "render": "The dark left walk follows the row of bins. Faint lines and the wall continue to the barrier. Google places the camera nearer the garden gates. The yards, trees and distant roofs are incomplete.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2015. Faint yellow lines, dark left footway, bin row and barrier. Paired blue doors in arched openings on the left, a pale wall and iron gates on the right."
+  },
+  {
+    "id": "s17",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2036352%2C0.1175648&heading=182.24&pitch=-10&fov=84",
+    "evidence": "October 2024, 59 Trumpington Street. Grey asphalt, narrow sett gutter, faded double lines, rectangular flags, short iron posts and cycles at the Corpus railings. The Bull balcony reaches over the lane mouth.",
+    "render": "The stone gutter, curved pavement, posts, bikes, continuous railing, balcony and passage line up. The buildings beyond the Bull are still too uniform and the road appears wider than in the panorama.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "s18",
+    "source": "https://www.geograph.org.uk/photo/6829498",
+    "evidence": "Looking south beside the Pitt Building. White zigzags, grey asphalt, pale slabs, a brown lantern column and a pedestrian signal precede the junction.",
+    "render": "The zigzags and signal posts stand between the Fitzbillies shop row and the stone entrance. The corner beyond is now buff brick with sashes. The tower silhouette and carving on the arch are simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024 at Fitzbillies. Signal posts flank crossing studs, faded zigzags in three rows and red tactile paving. Pale stone and the Gothic entrance face the bakery."
+  },
+  {
+    "id": "s19",
+    "source": "https://www.greatercambridgeplanning.org/media/1558/historic-core-appraisal-2016-trumpington-street.pdf#page=1",
+    "evidence": "The survey shows double yellows beside a stone-lined runnel and steel crossing plates south of Mill Lane. The footway is laid in irregular slabs.",
+    "render": "The centre seam leads through to the junction. Double lines, runnel covers and the red postbox are visible. The Pembroke frontage and slabs are still simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2026, 74 Trumpington Street. Faded double yellow lines pass a left runnel and a red postbox on the right. A central repair seam runs to the junction."
+  },
+  {
+    "id": "s20",
+    "source": "https://guttedarcades.blogspot.com/2012/07/red-cow-cambridge.html",
+    "evidence": "The former Red Cow photograph shows asphalt, a curving yellow-lined kerb and parking marks. Page 35 of the Cambridge Civic Quarter design addendum locates the existing curved edges, service covers and long accessible bay.",
+    "render": "The broken edge marking, double row of give-way dashes and single parking bay turn past Honest Burgers. The ramp and windows opposite have fewer details. The bend is tighter in the game.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. Looking towards the green corner pub across Wheeler Street. A dashed white edge marks the cycle track, a white taper and give-way marks follow the left kerb."
+  }
+]

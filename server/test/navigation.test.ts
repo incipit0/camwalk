@@ -1,0 +1,369 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import R from '@dimforge/rapier3d-compat'
+import { spawn } from '@camwalk/shared'
+import type { Vec2 } from '../../client/src/geo'
+import {
+  destinations,
+  distance,
+  landmarks,
+  viewpoints,
+  walkingRoute,
+  resolveWaypoint,
+} from '../../client/src/geo/walkingRoute'
+import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
+import { collisionSurface, fountain } from '../../client/src/three/CitySurface'
+import { collegeGeometry } from '../../client/src/three/Pembroke'
+import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
+import { pedestrian, radius, halfHeight } from '../../client/src/three/motor'
+import { safeLanding, followRoute } from '../../client/src/three/navigation'
+import { streetClear } from '../../client/src/three/streetPlan'
+import { walks } from '../../client/src/three/coveredWalks'
+import sample from '../../tools/streets/sample.json'
+
+let world: R.World, player: R.RigidBody, capsule: R.Collider, motor: ReturnType<typeof pedestrian>
+before(async () => {
+  await R.init()
+  world = new R.World({ x: 0, y: -20, z: 0 })
+  for (const [geometry, x, z, angle] of [
+    [collisionSurface(), 0, 0, 0],
+    [collegeGeometry(), ...gate, collegeYaw],
+  ] as const) {
+    world.createCollider(
+      R.ColliderDesc.trimesh(
+        Float32Array.from(geometry.getAttribute('position').array),
+        Uint32Array.from(geometry.index!.array)
+      )
+        .setTranslation(x, 0, z)
+        .setRotation({ x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) })
+    )
+    geometry.dispose()
+  }
+  player = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
+  capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), player)
+  motor = pedestrian(world)
+  world.step()
+})
+after(() => {
+  motor?.dispose()
+  world?.free()
+})
+
+function land(point: Vec2) {
+  const to = safeLanding(world, R, player, point)
+  assert.ok(to, 'No landing near ' + point)
+  const p = { ...spawn('parade', 0), x: to.x, y: to.y, z: to.z }
+  motor.place(player, p)
+  world.step()
+  for (let i = 0; i < 30; i++) {
+    motor.move(player, capsule, p, 0, 0, false)
+    world.step()
+    assert.ok(p.y >= -0.03 && Math.abs(p.y - to.y) < 0.1, 'Missed ground at ' + JSON.stringify(p))
+  }
+  assert.ok(streetClear(p.x, p.z))
+  return { p, snapped: to.snapped }
+}
+test('Both players can jump on the first step after strafing on King’s Parade', () => {
+  for (const slot of [0, 1]) {
+    const start = spawn('parade', slot)
+    for (let steps = 8; steps <= 35; steps++) {
+      const { p } = land([start.x, start.z])
+      const speed = slot ? -4 : 4
+      const yaw = start.yaw - 0.23
+      for (let i = 0; i < steps; i++) {
+        motor.move(player, capsule, p, speed * Math.cos(yaw), -speed * Math.sin(yaw), false)
+        world.step()
+      }
+      const y = p.y
+      let high = 0
+      for (let i = 0; i < 50; i++) {
+        motor.move(player, capsule, p, 0, 0, i === 0)
+        world.step()
+        high = Math.max(high, p.y - y)
+      }
+      assert.ok(high > 0.6 && high < 0.9, JSON.stringify({ slot, steps, high, y }))
+      assert.ok(Math.abs(p.y - y) < 0.045)
+    }
+  }
+})
+test('Teleport preserves open pins, finds bridge elevation and redirects blocked pins to the King’s Parade shopfronts', () => {
+  const pin: Vec2 = [5.723, -25.733]
+  const { p, snapped } = land(pin)
+  assert.ok(!snapped && distance([p.x, p.z], pin) < 0.01)
+  assert.ok(land(destinations.bridge).p.y > 1.4)
+  for (const point of [fountain, [13, -9], [-158, 220], [358, 316]] as Vec2[]) {
+    assert.ok(land(point).snapped, 'Expected a blocked location at ' + point)
+  }
+  for (const point of [
+    [18.954, -6.83],
+    [29.476, -38.039],
+    [21.033, -30.663],
+    [24.726, -46.872],
+    [20.979, 1.172],
+  ] as Vec2[]) {
+    assert.equal(streetClear(...point), false)
+    const to = land(point)
+    assert.ok(
+      to.snapped && to.p.x < 9 && Math.abs(to.p.z - point[1]) < 5,
+      'Expected a public approach for ' + point
+    )
+    assert.ok(walkingRoute(destinations.parade, point).length > 1)
+  }
+  for (const name of ['The Lantern Pub', 'Rooftop Observatory', 'Cavendish Discovery Hall'])
+    assert.equal(resolveWaypoint(name), undefined)
+})
+test('Sidney Street is searchable from map, chat and Pip and has a continuous shopping street route', () => {
+  const street = resolveWaypoint('Sidney Street')!
+  assert.equal(street.name, 'Sidney Street')
+  assert.deepEqual(resolveWaypoint('walk me to Sydney Street'), street)
+  assert.deepEqual(resolveWaypoint('teleport to Sidney St'), street)
+  const stops = [
+    'Marks & Spencer',
+    'Holy Trinity Church',
+    'Lloyds Bank',
+    'Boots',
+    'Wasabi',
+    'MODO',
+    'Charles Darwin plaques',
+    'Joshua Taylor Building',
+    'Waterstones',
+    'David Clulow',
+    'Superdrug',
+    'North Sidney Street',
+    'Montagu House',
+    'Sidney Sussex College',
+    'Sainsbury’s',
+  ]
+  for (const name of stops) {
+    const p = resolveWaypoint(name)!
+    assert.equal(p.name, name)
+    assert.ok(onSidneyStreet({ x: p.pos[0], z: p.pos[1] }), name)
+  }
+  const route = walkingRoute(street.pos, resolveWaypoint('Sidney Sussex College')!.pos)
+  assert.ok(route.length > 1)
+  assert.ok(route.every(([x, z]) => onSidneyStreet({ x, z })))
+})
+test('Photographed landmarks have clear landing points and walking routes from King’s Parade', () => {
+  for (const { name, pos } of landmarks) {
+    assert.ok(!land(pos).snapped, name)
+    const path = walkingRoute(destinations.parade, pos)
+    assert.ok(path.length && distance(path.at(-1)!, pos) < 1.5, name)
+  }
+})
+test('Enclosed courts have clear landings and exact map search results', () => {
+  for (const { name, pos } of viewpoints.slice(landmarks.length)) {
+    assert.ok(!land(pos).snapped, name)
+    assert.deepEqual(resolveWaypoint(name)?.pos, pos, name)
+  }
+})
+test('Rapier and automatic walking agree on the open passage through Gibbs’ Building', () => {
+  const path = walkingRoute([-87, -30.78], [-126, -26.69])
+  assert.ok(
+    path.some(([x, z], i) => {
+      if (i === 0 || x > -106.36 || path[i - 1][0] <= -106.36) return false
+      const [ax, az] = path[i - 1]
+      return Math.abs(az + ((z - az) * (-106.36 - ax)) / (x - ax) + 28.75) < 2.5
+    }),
+    'route must cross the gate, including steps that span the passage'
+  )
+  const walk = (offset: number) => {
+    const { p } = land([-87, -30.78 + offset])
+    for (let i = 0; i < 600; i++) {
+      motor.move(player, capsule, p, -4, 0.42, false)
+      world.step()
+      assert.ok(Math.abs(p.y) < 0.1, 'lost ground at ' + JSON.stringify(p))
+    }
+    return p.x
+  }
+  assert.ok(walk(0) < -125, 'centreline must reach the Back Lawn')
+  assert.ok(walk(5) > -100, 'stonework beside the passage must stop the player')
+})
+test('Teleport avoids both fixed furniture and dynamic props', () => {
+  for (const type of [R.RigidBodyDesc.fixed(), R.RigidBodyDesc.dynamic()]) {
+    const prop = world.createRigidBody(type.setTranslation(5, 0.4, -12))
+    world.createCollider(R.ColliderDesc.cuboid(0.45, 0.4, 0.45), prop)
+    world.step()
+    try {
+      const { p, snapped } = land([5, -12])
+      const offset = distance([p.x, p.z], [5, -12])
+      assert.ok(snapped && offset > 0.74 && offset < 1.5)
+    } finally {
+      world.removeRigidBody(prop)
+      world.step()
+    }
+  }
+})
+test('The avatar faces travel in all directions and keeps its heading when the camera orbits', () => {
+  const { p } = land(destinations.parade)
+  const directions = [
+    [4, 0],
+    [-2, -2],
+    [0, 4],
+    [-4, 0],
+    [0, -4],
+  ]
+  for (const [dx, dz] of directions) {
+    const { yaw, pitch } = p
+    motor.move(player, capsule, p, dx, dz, false)
+    world.step()
+    assert.ok(p.bodyYaw !== undefined && Math.cos(p.bodyYaw - Math.atan2(-dx, -dz)) > 0.999)
+    assert.equal(p.yaw, yaw)
+    assert.equal(p.pitch, pitch)
+    const heading = p.bodyYaw
+    p.yaw += 1
+    p.pitch = -0.26
+    motor.move(player, capsule, p, 0, 0, false)
+    world.step()
+    assert.equal(p.bodyYaw, heading)
+  }
+})
+test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard, Cam, market and bridge at different speeds', () => {
+  const destinationsWithShops = {
+    ...destinations,
+    sidney: resolveWaypoint('Sidney Street')!.pos,
+    sussex: resolveWaypoint('Sidney Sussex College')!.pos,
+    boots: resolveWaypoint('Boots')!.pos,
+    modo: resolveWaypoint('MODO')!.pos,
+    wasabi: resolveWaypoint('Wasabi')!.pos,
+    plaques: resolveWaypoint('Charles Darwin plaques')!.pos,
+    opticians: resolveWaypoint('David Clulow')!.pos,
+    pharmacy: resolveWaypoint('Superdrug')!.pos,
+    lab: resolveWaypoint('Old Cavendish Laboratory')!.pos,
+    mill: resolveWaypoint('The Mill')!.pos,
+  }
+  for (const [from, to, speed] of [
+    ['market', 'sidney', 5],
+    ['sidney', 'sussex', 4],
+    ['wasabi', 'boots', 4],
+    ['boots', 'plaques', 4],
+    ['plaques', 'modo', 4],
+    ['sidney', 'pharmacy', 4],
+    ['pharmacy', 'opticians', 4],
+    ['parade', 'lab', 4],
+    ['parade', 'mill', 6],
+    ['mill', 'dock', 4],
+    ['parade', 'court', 4],
+    ['court', 'dock', 8],
+    ['parade', 'market', 6.4],
+    ['parade', 'bridge', 8 * 1.6],
+  ] as const) {
+    const { p } = land(destinationsWithShops[from])
+    const guide = followRoute(p, destinationsWithShops[to])
+    const { yaw, pitch } = p
+    for (let i = 0; ; i++) {
+      assert.ok(i < 12500)
+      const move = guide.step(p, speed, world.timestep)
+      assert.equal(p.yaw, yaw)
+      assert.equal(p.pitch, pitch)
+      if (typeof move === 'string') {
+        assert.equal(move, 'arrived', to + ' at ' + JSON.stringify(p))
+        assert.ok(distance([p.x, p.z], destinationsWithShops[to]) < 1.5)
+        break
+      }
+      assert.ok(Math.hypot(move.x, move.z) <= speed + 0.001)
+      motor.move(player, capsule, p, move.x, move.z, false)
+      world.step()
+      assert.ok(p.y >= -0.032 && p.y < 1.9)
+    }
+  }
+})
+test('The player can stand on and take a step from every fixed street survey viewpoint', () => {
+  const blocked: string[] = []
+  assert.equal(sample.length, 100)
+  for (const { id, pos, view } of sample) {
+    const { p } = land([pos[0], pos[1]])
+    if (distance([p.x, p.z], [pos[0], pos[1]]) > 0.32) blocked.push(id + ' displaced')
+    const dx = view[0] - pos[0],
+      dz = view[1] - pos[1],
+      d = Math.hypot(dx, dz)
+    for (let j = 0; j < 18; j++) {
+      motor.move(player, capsule, p, (4 * dx) / d, (4 * dz) / d, false)
+      world.step()
+      assert.ok(p.y >= -0.032, id + ' below ground')
+    }
+    if (((p.x - pos[0]) * dx + (p.z - pos[1]) * dz) / d < 0.84) blocked.push(id + ' blocked')
+  }
+  assert.deepEqual(blocked, [])
+})
+test('Rapier traverses the covered passages and the crown of Garret Hostel Bridge', () => {
+  for (const { mouth, exit, bridge } of [
+    ...Object.values(walks).map((passage) => ({ ...passage, bridge: false })),
+    { mouth: [-254.87, -198.06], exit: [-229.47, -213.66], bridge: true },
+  ]) {
+    const at = (t: number): Vec2 => [mouth[0] + (exit[0] - mouth[0]) * t, mouth[1] + (exit[1] - mouth[1]) * t]
+    const length = Math.hypot(exit[0] - mouth[0], exit[1] - mouth[1])
+    for (const reverse of [false, true]) {
+      const a = bridge ? -0.055 : -Math.min(0.55, 2.3 / length),
+        b = 1 - a
+      const start = at(reverse ? b : a),
+        end = at(reverse ? a : b)
+      const { p } = land(start)
+      const guide = followRoute(p, end)
+      let high = 0,
+        near = Infinity
+      for (let i = 0; ; i++) {
+        assert.ok(i < 750, 'detour from ' + start)
+        const v = guide.step(p, 4, world.timestep)
+        if (typeof v === 'string') {
+          assert.equal(v, 'arrived', start + ' ' + JSON.stringify(p))
+          break
+        }
+        motor.move(player, capsule, p, v.x, v.z, false)
+        world.step()
+        high = Math.max(high, p.y)
+        near = Math.min(near, distance(at(0.5), [p.x, p.z]))
+        assert.ok(p.y >= -0.03)
+      }
+      assert.ok(near < 1.05, 'missed midpoint of ' + start)
+      if (bridge) assert.ok(high > 1.36 && p.y < 0.22)
+    }
+  }
+})
+test('King’s Lane connects both covered sections without a detour or teleport', () => {
+  const west: Vec2 = [-68, 58.16]
+  const east: Vec2 = [-1.92, 51.86]
+  for (const [start, end] of [
+    [west, east],
+    [east, west],
+  ]) {
+    const { p, snapped } = land(start)
+    assert.ok(!snapped)
+    const guide = followRoute(p, end)
+    for (let step = 0; ; step++) {
+      assert.ok(step < 1250, 'Detour from ' + start)
+      const move = guide.step(p, 4, world.timestep)
+      if (typeof move === 'string') {
+        assert.equal(move, 'arrived')
+        assert.ok(distance(end, [p.x, p.z]) < 1.2)
+        break
+      }
+      motor.move(player, capsule, p, move.x, move.z, false)
+      world.step()
+      assert.ok(Math.abs(p.y) < 0.2)
+    }
+  }
+})
+test('Auto-walk stops at an unexpected wall without adjusting the view', () => {
+  const wall = world.createCollider(R.ColliderDesc.cuboid(5, 1, 0.17).setTranslation(5, 1, -7))
+  world.step()
+  try {
+    const { p } = land(destinations.parade)
+    const guide = followRoute(p, [5, 22])
+    const yaw = p.yaw
+    for (let i = 0; ; i++) {
+      assert.ok(i < 220)
+      const move = guide.step(p, 4, world.timestep)
+      assert.ok(p.z < -7.4)
+      assert.equal(p.yaw, yaw)
+      if (typeof move === 'string') {
+        assert.equal(move, 'blocked')
+        break
+      }
+      motor.move(player, capsule, p, move.x, move.z, false)
+      world.step()
+    }
+  } finally {
+    world.removeCollider(wall, true)
+    world.step()
+  }
+})

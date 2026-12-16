@@ -1,0 +1,490 @@
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
+import { MathUtils, Ray, Vector3, Euler } from 'three'
+import { clamp, type Pose } from '@camwalk/shared'
+import type { Connection } from '../App'
+import { type Place, target as makeTarget } from './layout'
+import { streetTargets } from './streetPlan'
+import { marketTargets } from './MarketLife'
+import { onPembrokeLawn } from './pembrokePlan'
+import {
+  RigidBody,
+  CapsuleCollider,
+  useBeforePhysicsStep,
+  useRapier,
+  type RapierCollider,
+  type RapierRigidBody,
+} from '@react-three/rapier'
+import { axisHeight, halfHeight, radius, pedestrian } from './motor'
+import { followRoute, safeLanding, type Travel } from './navigation'
+import { focusLens, wheelZoom } from './zoom'
+import { cameraArm } from './cameraArm'
+
+export type Pad = { x: number; z: number; jump: boolean; use: boolean }
+export type PilotProps = {
+  travel: Travel | null
+  walkingSpeed: number
+  finishTravel: (id: number, message?: string) => void
+  notify: (text: string) => void
+  pose: MutableRefObject<Pose>
+  socket: Connection
+  pad: MutableRefObject<Pad>
+  paused: boolean
+  third: MutableRefObject<number>
+  follow: boolean
+  centred: boolean
+  toggle: () => void
+  interact: (p: Place) => void
+  show: (p?: Place) => void
+  sensitivity: number
+  onZoom: (zoom: number) => void
+  lock: (state: 'idle' | 'locked' | 'unavailable') => void
+  localMove: (p: Pose) => void
+}
+
+function samplePose({ x, y, z, yaw, pitch, bodyYaw = yaw, seated }: Pose): Pose {
+  return { x, y, z, yaw, pitch, bodyYaw, seated }
+}
+
+const stand = makeTarget('seat', 'Stand up', 0, 0, 0, 1, 1, 1)
+const interactions = [...marketTargets, ...streetTargets]
+const forward = new Vector3(),
+  shoulder = new Vector3(),
+  eye = new Vector3(),
+  aim = new Ray(),
+  hit = new Vector3()
+const rotation = new Euler(0, 0, 0, 'YXZ')
+
+export function Pilot(props: PilotProps) {
+  const { camera, gl } = useThree()
+  const { pose, socket, pad, third } = props
+  const current = useRef(props)
+  current.current = props
+  const keys = useRef(new Set<string>())
+  const previous = useRef<Pose>()
+  const body = useRef<RapierRigidBody>(null)
+  const collider = useRef<RapierCollider>(null)
+  const { world, rapier } = useRapier()
+  const [sx, sy, sz] = useRef([pose.current.x, pose.current.y + axisHeight, pose.current.z]).current
+  const motor = useRef<ReturnType<typeof pedestrian>>()
+  const trip = useRef<number>()
+  const guide = useRef<ReturnType<typeof followRoute>>()
+  const cancel = useRef(false)
+  const inGrass = useRef(false)
+  const cameraBall = useRef<InstanceType<typeof rapier.Ball>>()
+  useLayoutEffect(() => {
+    const k = pedestrian(world)
+    motor.current = k
+    cameraBall.current = new rapier.Ball(0.16)
+    return () => {
+      k.dispose()
+      motor.current = undefined
+    }
+  }, [world, rapier])
+  const lastEmit = useRef(0),
+    beforeSeat = useRef<Pick<Pose, 'x' | 'y' | 'z' | 'bodyYaw'>>()
+  const target = useRef<Place>()
+  const trigger = useRef(false)
+  const mouse = useRef<PointerLockControls>()
+  const zoom = useRef(1)
+  const lateral = useRef(props.centred ? 0 : 1)
+  function setZoom(value: number) {
+    if (value === zoom.current) return
+    zoom.current = value
+    current.current.onZoom(value)
+  }
+
+  // PointerLockControls applies each mouse delta straight to the camera.
+  // Changing sensitivity or switching views must never recreate the controls.
+  useLayoutEffect(() => {
+    if (mouse.current) {
+      mouse.current.pointerSpeed = props.sensitivity / camera.zoom
+      mouse.current.enabled = !props.paused
+    }
+  }, [props.sensitivity, props.paused, camera])
+
+  useEffect(() => {
+    const canvas = gl.domElement
+    const controls = new PointerLockControls(camera, canvas)
+    mouse.current = controls
+    controls.pointerSpeed = current.current.sensitivity / camera.zoom
+    controls.enabled = !current.current.paused
+    controls.minPolarAngle = 0.16
+    controls.maxPolarAngle = Math.PI - 0.16
+    const look = () => {
+      if (current.current.paused || document.pointerLockElement !== canvas) return
+      rotation.setFromQuaternion(camera.quaternion, 'YXZ')
+      pose.current.yaw = rotation.y
+      pose.current.pitch = rotation.x
+    }
+    controls.addEventListener('change', look)
+    let blocked = false
+    const locked = () => {
+      blocked = false
+      touch = undefined
+      if (current.current.paused) return controls.unlock()
+      current.current.lock('locked')
+      canvas.focus({ preventScroll: true })
+    }
+    const unlocked = () => {
+      current.current.lock('idle')
+      reset()
+    }
+    controls.addEventListener('lock', locked)
+    controls.addEventListener('unlock', unlocked)
+    const unavailable = () => {
+      blocked = true
+      if (mouse.current === controls && document.pointerLockElement !== canvas)
+        current.current.lock('unavailable')
+    }
+    let touch: { x: number; y: number; id: number } | undefined
+    function wheel(e: WheelEvent) {
+      if (current.current.paused || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+      const next = wheelZoom(zoom.current, e)
+      if (!e.deltaY) return
+      e.preventDefault()
+      setZoom(next)
+    }
+    function down(e: PointerEvent) {
+      if (current.current.paused) return
+      if (e.button === 1) {
+        e.preventDefault()
+        setZoom(1)
+        return
+      }
+      if (e.button !== 0) return
+      if (document.pointerLockElement === canvas) return
+      canvas.focus({ preventScroll: true })
+      if (e.pointerType === 'touch') {
+        canvas.setPointerCapture(e.pointerId)
+        touch = { x: e.clientX, y: e.clientY, id: e.pointerId }
+        return
+      }
+      touch = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      if (!canvas.requestPointerLock) return unavailable()
+      try {
+        canvas.requestPointerLock()?.catch(unavailable)
+      } catch {
+        unavailable()
+      }
+    }
+    function swipe(e: PointerEvent) {
+      if (
+        (e.pointerType !== 'touch' && (!blocked || !(e.buttons & 1))) ||
+        touch?.id !== e.pointerId ||
+        current.current.paused ||
+        controls.isLocked
+      )
+        return
+      const p = pose.current
+      const scale = ((e.pointerType === 'touch' ? 0.005 : 0.002) * current.current.sensitivity) / camera.zoom
+      p.yaw -= (e.clientX - touch.x) * scale
+      p.pitch = clamp(p.pitch - (e.clientY - touch.y) * scale, -1.39, 1.39)
+      touch.x = e.clientX
+      touch.y = e.clientY
+    }
+    function releaseTouch(e: PointerEvent) {
+      if (touch?.id === e.pointerId) touch = undefined
+    }
+    function reset() {
+      keys.current.clear()
+      trigger.current = false
+      pad.current.x = pad.current.z = 0
+      pad.current.jump = pad.current.use = false
+      touch = undefined
+    }
+    function blur() {
+      reset()
+      if (document.pointerLockElement === canvas) controls.unlock()
+    }
+    function press(e: KeyboardEvent) {
+      if (current.current.paused || e.target instanceof HTMLInputElement || e.altKey || e.metaKey || e.ctrlKey)
+        return
+      if (e.code === 'Digit0' || e.code === 'Numpad0') {
+        setZoom(1)
+        return
+      }
+      if (e.code === 'Tab' || e.code === 'Escape') {
+        if (document.pointerLockElement === canvas) {
+          e.preventDefault()
+          controls.unlock()
+        }
+        reset()
+        return
+      }
+      if (!/^(Key[WASDEV]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code)) return
+      e.preventDefault()
+      if (e.repeat) return
+      keys.current.add(e.code)
+      if (current.current.travel && /^(Key[WASDE]|Space)$/.test(e.code)) cancel.current = true
+      if (e.code === 'KeyV') current.current.toggle()
+      if (e.code === 'KeyE') trigger.current = true
+      if (e.code === 'Space') pad.current.jump = true
+    }
+    function release(e: KeyboardEvent) {
+      keys.current.delete(e.code)
+    }
+    const warp = (position: Pose) => {
+      setZoom(1)
+      if (current.current.travel) cancel.current = true
+      pose.current = samplePose(position)
+      motor.current?.reset()
+      body.current?.setEnabled(true)
+      body.current?.setTranslation({ x: position.x, y: position.y + axisHeight, z: position.z }, true)
+      beforeSeat.current = undefined
+      previous.current = samplePose(position)
+      reset()
+    }
+    canvas.tabIndex = 0
+    canvas.setAttribute('aria-label', 'Cambridge 3D world')
+    canvas.addEventListener('wheel', wheel, { passive: false })
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', swipe)
+    canvas.addEventListener('lostpointercapture', releaseTouch)
+    window.addEventListener('pointerup', releaseTouch)
+    document.addEventListener('pointerlockerror', unavailable)
+    window.addEventListener('keydown', press)
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', blur)
+    socket.on('warp', warp)
+    return () => {
+      reset()
+      socket.off('warp', warp)
+      canvas.removeEventListener('wheel', wheel)
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', swipe)
+      canvas.removeEventListener('lostpointercapture', releaseTouch)
+      window.removeEventListener('pointerup', releaseTouch)
+      document.removeEventListener('pointerlockerror', unavailable)
+      window.removeEventListener('keydown', press)
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', blur)
+      if (document.pointerLockElement === canvas) controls.unlock()
+      mouse.current = undefined
+      controls.dispose()
+    }
+  }, [camera, gl, pose, socket, pad])
+  useEffect(() => {
+    if (!props.paused) return
+    keys.current.clear()
+    trigger.current = false
+    pad.current.x = pad.current.z = 0
+    pad.current.jump = pad.current.use = false
+    if (document.pointerLockElement === gl.domElement) document.exitPointerLock()
+  }, [props.paused, gl, pad])
+
+  useBeforePhysicsStep(() => {
+    const player = body.current,
+      capsule = collider.current,
+      kcc = motor.current
+    if (!player || !capsule || !kcc) return
+    const p = pose.current,
+      k = keys.current,
+      held = (code: string) => +k.has(code)
+    const { paused, travel, walkingSpeed, finishTravel } = current.current
+    const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
+    const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
+    if (!paused) {
+      const turn = world.timestep / camera.zoom
+      p.yaw += (held('ArrowLeft') - held('ArrowRight')) * turn * 1.7
+      p.pitch = clamp(p.pitch + (held('ArrowUp') - held('ArrowDown')) * turn * 1.25, -1.39, 1.39)
+    }
+    const speed = walkingSpeed * (k.has('ShiftLeft') || k.has('ShiftRight') ? 1.6 : 1)
+    const scale = speed / Math.max(1, Math.hypot(f, s))
+    let dx = (s * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * scale
+    let dz = (-s * Math.sin(p.yaw) - f * Math.cos(p.yaw)) * scale
+
+    if (!travel) {
+      guide.current = undefined
+      cancel.current = false
+    } else if (!paused) {
+      const { id, kind, point, label } = travel
+      const finish = (message?: string) => {
+        guide.current = undefined
+        finishTravel(id, message)
+      }
+      if (cancel.current || f || s || pad.current.jump || pad.current.use || trigger.current) {
+        cancel.current = false
+        if (trip.current !== id || guide.current) finish('Walk stopped')
+        trip.current = id
+      } else if (trip.current !== id) {
+        trip.current = id
+        guide.current = undefined
+        if (kind === 'teleport') {
+          const landing = safeLanding(world, rapier, player, point)
+          if (!landing) finish('No safe ground nearby. Try a different pin.')
+          else {
+            setZoom(1)
+            Object.assign(p, {
+              x: landing.x,
+              y: landing.y,
+              z: landing.z,
+              yaw: landing.yaw ?? p.yaw,
+              bodyYaw: landing.yaw ?? p.bodyYaw,
+              pitch: landing.pitch ?? (landing.yaw === undefined ? p.pitch : -0.025),
+              seated: false,
+            })
+            kcc.place(player, p)
+            beforeSeat.current = undefined
+            lastEmit.current = 0
+            finish(
+              landing.snapped
+                ? 'Moved to the nearest safe spot.'
+                : label === 'Dropped pin'
+                  ? 'Arrived at your pin'
+                  : 'Arrived at ' + label
+            )
+          }
+          return
+        }
+        if (p.seated) {
+          Object.assign(p, beforeSeat.current, { seated: false })
+          beforeSeat.current = undefined
+          kcc.place(player, p)
+        }
+        guide.current = followRoute(p, point)
+        return
+      }
+      if (guide.current) {
+        const motion = guide.current.step(p, speed, world.timestep)
+        if (motion === 'arrived')
+          finish(label === 'Dropped pin' ? 'Arrived at your pin' : 'Arrived at ' + label)
+        else if (motion === 'unreachable') finish('No walking route found. Try another pin.')
+        else if (motion === 'blocked') finish('The way is blocked. Walk around it or pick another pin.')
+        else {
+          dx = motion.x
+          dz = motion.z
+        }
+      }
+    }
+    if (p.seated) return
+    kcc.move(player, capsule, p, dx, dz, !paused && pad.current.jump)
+    pad.current.jump = false
+    const lawn = onPembrokeLawn(p.x, p.z)
+    if (lawn && !inGrass.current) current.current.notify('Pip · Keep off the grass! The daisies are studying.')
+    inGrass.current = lawn
+  })
+  useFrame(({ size }, elapsed) => {
+    const dt = Math.min(elapsed, 0.09),
+      p = pose.current,
+      k = keys.current
+    const { paused } = props
+    if (
+      p.seated &&
+      !paused &&
+      (trigger.current ||
+        pad.current.use ||
+        pad.current.jump ||
+        pad.current.x ||
+        pad.current.z ||
+        ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((c) => k.has(c)))
+    ) {
+      Object.assign(p, beforeSeat.current, { seated: false })
+      beforeSeat.current = undefined
+      body.current?.setEnabled(true)
+      body.current?.setTranslation({ x: p.x, y: p.y + axisHeight, z: p.z }, true)
+      motor.current?.reset()
+      trigger.current = pad.current.jump = pad.current.use = false
+    }
+    p.yaw = Math.atan2(Math.sin(p.yaw), Math.cos(p.yaw))
+    const now = performance.now(),
+      old = previous.current
+    if (
+      (!old ||
+        Math.abs(p.x - old.x) > 0.001 ||
+        Math.abs(p.y - old.y) > 0.002 ||
+        Math.abs(p.z - old.z) > 0.001 ||
+        p.yaw !== old.yaw ||
+        p.bodyYaw !== old.bodyYaw ||
+        p.pitch !== old.pitch ||
+        p.seated !== old.seated) &&
+      now - lastEmit.current > 45
+    ) {
+      previous.current = samplePose(p)
+      socket.emit('move', previous.current)
+      props.localMove(previous.current)
+      lastEmit.current = now
+    }
+    // The lens and shoulder offset ease independently. Look angles stay immediate.
+    focusLens(camera, zoom.current, dt)
+    if (mouse.current) mouse.current.pointerSpeed = props.sensitivity / camera.zoom
+    const destination = props.follow ? 1 : 0
+    const blend = MathUtils.damp(third.current, destination, 9, dt)
+    third.current = Math.abs(blend - destination) < 0.0001 ? destination : blend
+    const height = p.seated ? 1.3 : 1.62
+    eye.set(p.x, p.y + height, p.z)
+    camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
+    camera.getWorldDirection(forward)
+    const side = props.centred ? 0 : 1
+    const slide = MathUtils.damp(lateral.current, side, 12, dt)
+    lateral.current = Math.abs(slide - side) < 0.0001 ? side : slide
+    cameraArm(shoulder, forward, p.yaw, size.width / size.height, lateral.current, third.current)
+    // Sweep the complete camera arm, including the shoulder offset, against
+    // the same colliders that block the capsule. Ignore the player's body.
+    const obstruction =
+      third.current && cameraBall.current
+        ? world.castShape(
+            eye,
+            { x: 0, y: 0, z: 0, w: 1 },
+            shoulder,
+            cameraBall.current,
+            0,
+            1,
+            true,
+            rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+            undefined,
+            undefined,
+            body.current ?? undefined
+          )
+        : null
+    camera.position
+      .copy(eye)
+      .addScaledVector(shoulder, obstruction ? Math.max(0, obstruction.time_of_impact - 0.018) : 1)
+    camera.updateMatrixWorld()
+    aim.set(camera.position, forward)
+    let best: Place | undefined
+    let range = Infinity
+    for (const place of interactions) {
+      const id = place.action
+      if (place.box.containsPoint(camera.position)) hit.copy(camera.position)
+      else if (!aim.intersectBox(place.box, hit)) continue
+      const dist = camera.position.distanceTo(hit)
+      if (dist >= range || eye.distanceTo(hit) > place.reach) continue
+      // A target on the far side of a wall can be in reach, but hidden.
+      // Allow a small margin at its surface for the fixture's own collider.
+      if (
+        dist > 0.3 &&
+        world.castRay(
+          new rapier.Ray(camera.position, forward),
+          dist - 0.3,
+          true,
+          rapier.QueryFilterFlags.ONLY_FIXED
+        )
+      )
+        continue
+      if (id === 'seat' && p.seated) continue
+      best = place
+      range = dist
+    }
+    if (p.seated) best = stand
+    if (target.current !== best) {
+      target.current = best
+      props.show(best)
+    }
+    if (!paused && (trigger.current || pad.current.use) && best) {
+      if (best.seat) {
+        beforeSeat.current = { x: p.x, y: p.y, z: p.z, bodyYaw: p.bodyYaw }
+        body.current?.setEnabled(false)
+        const { x, z, yaw: bodyYaw } = best.seat
+        Object.assign(p, { x, z, bodyYaw, seated: true })
+      } else props.interact(best)
+    }
+    trigger.current = pad.current.use = false
+  }, -1)
+  return (
+    <RigidBody type="kinematicPosition" colliders={false} position={[sx, sy, sz]} ref={body} lockRotations>
+      <CapsuleCollider ref={collider} args={[halfHeight, radius]} friction={0} />
+    </RigidBody>
+  )
+}

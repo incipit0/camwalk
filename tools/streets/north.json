@@ -1,0 +1,184 @@
+[
+  {
+    "id": "n01",
+    "source": "https://www.greatercambridgeplanning.org/media/s41a5lct/all-saints-passage.pdf",
+    "evidence": "The passage has worn, irregular flagstones beside the garden rail and gravel. The trees cast deep shade.",
+    "render": "Grey flagstones with worn joints and a darker centre meet the gravel and railings at the bend. The facing range is too plain and the planting sparse.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2014, contributor Martin McBrien. The camera lands in All Saints Garden. Gravel, rails and parked bicycles are visible across the paved passage."
+  },
+  {
+    "id": "n02",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.207511%2C0.1185634&heading=219.65&pitch=-10&fov=84",
+    "evidence": "The June 2018 panorama faces the bend beside a tall ivy-topped stone wall with a dark pipe and a low plinth. Grey paving runs alongside the posters and bicycles on the garden rail.",
+    "render": "The narrow strip of worn flags, high masonry, drainpipe, trees, bikes and railing now follow the same bend. The notices are simplified and foliage density differs.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n03",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2078227%2C0.1192228&heading=143.65&pitch=-10&fov=84",
+    "evidence": "The October 2024 view shows the asphalt bend, double yellow lines, no-entry signs, a red brick wall and the stone arcade opposite.",
+    "render": "The junction and surface change line up. The stone range is too plain and the street furniture at the turn is simplified.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n04",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.204814%2C0.1177247&heading=188.84&pitch=-10&fov=84",
+    "evidence": "A March 2017 panorama shows a warm smooth carriageway with a wide granite bay beside the shops and York stone along the college lawn.",
+    "render": "The west range, chapel, gate and several actual shops face the right sides. The bay and drains are distinct. Parking and shop detail farther along differ.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n05",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2046543%2C0.117684&heading=8.84&pitch=-10&fov=84",
+    "evidence": "The July 2022 panorama faces across the street. It shows the dark stone inset, pale footway and cycle stands. The council appraisal confirms the long view.",
+    "render": "The contrasting surfaces, stands and college wall are visible. The reference angle limits comparison of the distant frontages.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n06",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2043527%2C0.1176287&heading=5.79&pitch=-10&fov=84",
+    "evidence": "In March 2017 the road has a smooth damp centre with a wide russet granite margin on the shop side. Pale paving, cycle stands and the chapel run along the other side.",
+    "render": "The cross-section, key shops and line of the college and chapel agree. The paving joints are cleaner and the stands less crowded.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n07",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2051571%2C0.1178129&heading=189.57&pitch=-10&fov=84",
+    "evidence": "The 2017 view near Great St Mary’s shows small uneven pink granite setts giving way to the smooth road, with posts beside the corner shops.",
+    "render": "Granite fans end in a curved border at the carriageway. The low posts now follow the lawn-side kerb and the Ryder & Amies corner. The additional cycle stands, distant shop details and lightness of the road differ.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n08",
+    "source": "https://www.greatercambridgeplanning.org/media/bywh1rvz/senate-house-passage.pdf",
+    "evidence": "Flags lead past the arch towards the pink granite apron at the Senate House railings.",
+    "render": "The pale flags and darker apron meet at the arch. The gate is very plain and the apron curve and distant frontage are approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019, looking east. Staggered flags, covers, iron fence and a lantern near the gate. Maps places the camera further inside the passage."
+  },
+  {
+    "id": "n09",
+    "source": "https://www.greatercambridgeplanning.org/media/bywh1rvz/senate-house-passage.pdf",
+    "evidence": "A strip of broad slabs with narrow rough stone shoulders runs between the brick wall and the Senate House railings.",
+    "render": "The tall brick return and Gate of Honour now face the railings across pale flint margins and a central strip of slabs. The lantern and steps align, while the distant roof and stonework are simplified.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "April 2019, looking east. A narrow, flat strip of slabs runs between flint margins. The brick wall along Caius rises above the pedestrians and a lantern marks the steps."
+  },
+  {
+    "id": "n10",
+    "source": "https://www.greatercambridgeplanning.org/media/bywh1rvz/senate-house-passage.pdf",
+    "evidence": "The west end has posts where the flag and cobble path meets Trinity Lane. Brick and pale masonry enclose the passage.",
+    "render": "The west-end plaque, parked bicycles, pavement margins and banded posts flank the exit. Across Trinity Lane the oriel replaces the classical frontage seen from this angle.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019 facing Trinity Lane. Flagstone strip, flints, a right-hand street plate and three banded timber posts, with bicycles at the barred basement windows."
+  },
+  {
+    "id": "n11",
+    "source": "https://www.greatercambridgeplanning.org/media/vfldahyb/st-john-s-street.pdf",
+    "evidence": "The Great Gate stands opposite the Old Divinity School on a dark brick street with pale flagstone footways, black posts and cycle stands.",
+    "render": "The narrow sett margin, worn flags, ribbed posts, cycles and chain along the brick college range align. Three bays above the ivy close the bend. The camera is nearer the roadway, and the notices and stonework are simplified.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "June 2018, contributor Frank G. The camera is on the pavement beside the market. Worn flags, black posts, a small sett apron and a red-brown brick lane lead to the chapel."
+  },
+  {
+    "id": "n12",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2076197%2C0.1179663&heading=1.67&pitch=-10&fov=84",
+    "evidence": "The October 2018 view north has the Great Gate on the left, a projecting bay opposite, dark herringbone blocks, narrow drainage strips and black bollards.",
+    "render": "The entrance, stone and brick patterns, bay, street curve and widening forecourt agree. Minor bicycle and notice details differ.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n13",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2074431%2C0.1179786&heading=171.9&pitch=-10&fov=84",
+    "evidence": "In October 2018 the garden rail on the left carries notices and dense cycle parking. Across the brick lane, a low stone plinth encloses the chapel lawn.",
+    "render": "The cycle row, railing, posts, chapel, stone plinth, herringbone and drainage align. The cycle cluster is sparser and some distant windows are simplified.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n14",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2059948%2C0.1163231&heading=4.53&pitch=-10&fov=84",
+    "evidence": "The September 2014 panorama shows repaired tarmac, narrow kerbs and Trinity Hall’s stone windows near the brick corner at Garret Hostel Lane.",
+    "render": "The repair strips and the mix of masonry, narrow footways and lantern match the lane. The flat garage doors and distant brickwork are simplified.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n15",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2057647%2C0.1162932&heading=4.53&pitch=-10&fov=84",
+    "evidence": "The September 2014 view has narrow asphalt repairs, a row of bicycles under stone mullions on the left and vegetation above the weathered brick wall opposite.",
+    "render": "The paired tracks, kerbs, windows, cycles and wall follow the reference. The overhanging foliage is thinner here.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n16",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2053934%2C0.1160406&heading=19.93&pitch=-10&fov=84",
+    "evidence": "The September 2014 bend has asphalt and a pair of faded edge lines. Low stone walls, shrubs and iron fencing frame the foreground.",
+    "render": "The narrow double lines turn beside the stone entrance and iron rail along the planted bed. The west footway is still wider than in the image and the corner is sharper.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "n17",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2069831%2C0.1181527&heading=164.17&pitch=-10&fov=84",
+    "evidence": "The 2018 view has a dark central herringbone strip with slot drains and a broad stone delivery bay below the left shopfronts. The opposite side has pale stone arches.",
+    "render": "The loading bay and gutter follow the bend between Toast and the arched Reiss windows. The pale arcade, low grilles and glazing are in place. The window dressing and retail dates differ. Heffers lies just outside the frame. The separate close-up shows simplified upper windows.",
+    "paving": "match",
+    "street": "match",
+    "references": {
+      "Trinity Street looking south, May 2026": "https://commons.wikimedia.org/wiki/File:1126067_II_26,_TRINITY_STREET_Cambridge_20260523_0001.jpg",
+      "26 Trinity Street": "https://commons.wikimedia.org/wiki/File:1126067_II_26,_TRINITY_STREET_Cambridge_20260523_0002.jpg"
+    },
+    "details": {
+      "Reiss at the corner of Trinity Lane": "w166155959"
+    }
+  },
+  {
+    "id": "n18",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2063711%2C0.1181923&heading=193.09&pitch=-10&fov=84",
+    "evidence": "The October 2018 view towards St Michael’s shows a dark brick lane with a flush flagged apron, bollards at the join and an ornate carved corner.",
+    "render": "The drain covers, bollards and arched corner entrance meet at Rose Crescent. The individual Rohan and Sweaty Betty displays now face the junction. The carved figure is stylised and the view past St Michael’s is still too open.",
+    "paving": "match",
+    "street": "partial",
+    "references": {
+      "18 Rose Crescent": "https://capturingcambridge.org/centre/trinity-street/18-rose-crescent-the-little-gift-shop-on-the-corner/",
+      "Carved relief": "https://cms.capturingcambridge.org/wp-content/uploads/2018/01/Screenshot-2022-01-02-at-12.03.02.jpg",
+      "Rohan and Up & Running": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0004.jpg",
+      "Aesop and No 36": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0003.jpg"
+    },
+    "details": {
+      "West side of Trinity Street, Nos 35–37": "w1288738592",
+      "Looking north from the corner by Rohan": "trinity-rohan"
+    }
+  },
+  {
+    "id": "n19",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2057037%2C0.1179808&heading=10&pitch=-10&fov=84",
+    "evidence": "The October 2018 view shows a narrow brick carriageway and granite bay with blue and sage shops on the right. Stone oriels, black pipes and low grilles face them.",
+    "render": "The narrow brick lane, inset stone bay, drain and pale college side with projecting stone bays and grilles line up with the recessed doorways and sage shopfront opposite. Merchandise and lettering vary.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "n20",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2055747%2C0.1179093&heading=214.44&pitch=-10&fov=84",
+    "evidence": "A nearby December 2018 panorama faces back from the Senate House. It shows a russet paved sweep against pointed iron railings, pale stone and a gateway.",
+    "render": "The granite fan now sweeps around the lamp to the church side, across the railings and past the Senate House. The view from the other direction cannot verify the shape of the side entrance.",
+    "paving": "match",
+    "street": "partial"
+  }
+]

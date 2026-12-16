@@ -1,0 +1,151 @@
+export const zones = {
+  court: 'Pembroke College',
+  rose: 'The Little Rose',
+  museum: 'Fitzwilliam Museum',
+  terraces: 'Museum Terraces',
+  centre: 'Cambridge city centre',
+  parade: 'King’s Parade',
+  market: 'Market Square',
+  river: 'River Cam',
+  trumpington: 'Trumpington Street',
+  // Old clients may still send these zone IDs. All three now resolve to the Parade.
+  pub: 'King’s Parade',
+  observatory: 'King’s Parade',
+  cavendish: 'King’s Parade',
+} as const
+export type Zone = keyof typeof zones
+export const landmarks = ['observatory', 'cavendish'] as const
+export type Landmark = (typeof landmarks)[number]
+export const games = { punting: 'river', telescope: 'observatory', cavendish_prism: 'cavendish' } as const
+export type GameType = keyof typeof games
+export const coats = {
+  Rose: '#DF7567',
+  Honey: '#E5A339',
+  Moss: '#7CA36A',
+  Lagoon: '#4D9D9A',
+  Sky: '#6A97C9',
+  Lilac: '#AA82BE',
+}
+export type Point = { x: number; y: number }
+// Metres with Y up, radians with zero facing -Z. yaw/pitch control the view.
+// At spawn and for older clients, the initial body heading defaults to yaw.
+export type Pose = {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch: number
+  bodyYaw?: number
+  seated?: boolean
+}
+export type Profile = { name: string; coat: string }
+export type Item = { itemName: string; emoji: string; description: string }
+export type PipAction =
+  | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
+  | { kind: 'tell_cambridge_lore'; topic: string }
+  | { kind: 'offer_ticket'; landmarkId: Landmark }
+  | { kind: 'start_minigame'; gameType: GameType }
+export type PipReply = { message: string; action: PipAction }
+export type Player = Profile &
+  Pose & {
+    id: string
+    zone: Zone
+    public: boolean
+    slot: number
+    item?: Item
+    voice: boolean
+  }
+export type Photo = { id: number; caption: string; data: string; takenAt: number }
+export type Chat = { id: string; by: string; text: string; name: string }
+export type GameState = {
+  type: GameType
+  host: string
+  partner?: string
+  progress: number
+  lane: number
+  bot: boolean
+  pan: Point
+  focus: number
+  mirrors: [Point, Point]
+}
+export type GameInput = Partial<Pick<GameState, 'bot' | 'pan' | 'focus' | 'lane'>> & {
+  pole?: boolean
+  mirror?: Point & { index: number }
+}
+export type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }
+export type Room = {
+  code: string
+  members: Player[]
+  unlocked: Landmark[]
+  fire: boolean
+  game: GameState | null
+}
+export type Join = Profile & { room?: string; public: boolean; zone?: Zone }
+export type Welcome = { room: Room; token: string } | { error: string }
+export interface ClientEvents {
+  join: (options: Join, done: (reply: Welcome) => void) => void
+  move: (point: Pose) => void
+  drop: () => void
+  mingle: (value: boolean) => void
+  fire: (value: boolean) => void
+  chat: (text: string) => void
+  bell: () => void
+  sip: () => void
+  unlock: (ticket: Landmark | 'pass') => void
+  photo: (photo: Pick<Photo, 'caption' | 'data'>, done: (ok: boolean) => void) => void
+  album: (page: number, done: (photos: Photo[]) => void) => void
+  play: (type: GameType) => void
+  input: (event: GameInput) => void
+  end: () => void
+  voice: (active: boolean) => void
+  signal: (id: string, data: Signal) => void
+}
+export interface ServerEvents {
+  warp: (point: Pose) => void
+  room: (room: Room) => void
+  nearby: (players: Player[]) => void
+  moved: (id: string, point: Pose) => void
+  dropped: (id: string, item: Item, origin: Pose) => void
+  chat: (message: Chat) => void
+  effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
+  ticket: (target: Landmark) => void
+  notice: (text: string) => void
+  saved: () => void
+  game: (game: GameState) => void
+  signal: (id: string, data: Signal) => void
+}
+export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
+// All locations share the same local metre grid. X points east and Z points south.
+export const cityStops = {
+  parade: { name: "King's Parade", x: 5.45, z: -10, yaw: 0.16, pitch: -0.025 },
+  chapel: { name: "King's College Chapel", x: 12.1, z: -61, yaw: 1.03, pitch: 0.32 },
+  senate: { name: 'Senate House Hill', x: 21, z: -128, yaw: -0.72, pitch: 0.36 },
+  square: { name: 'Market Square', x: 88.6, z: -133.5, yaw: -0.86, pitch: 0.02 },
+  bridge: { name: 'Silver Street', x: -144.85, z: 229.1, yaw: 0.67, pitch: -0.055 },
+  backs: { name: 'The Backs', x: -231, z: 23.8, yaw: -1.05, pitch: 0.12 },
+} as const
+export type CityStop = keyof typeof cityStops
+export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose {
+  // Old venue IDs fall through to a street spawn when rejoining a saved room.
+  if (zone === 'court') return { x: 61 + slot, z: 237, y: 0, yaw: -2, pitch: 0, seated: false }
+  if (zone === 'trumpington') return { x: 4 + slot, z: 70, y: 0, yaw: 0, pitch: 0, seated: false }
+  if (zone === 'river') {
+    // Both visitors arrive on the Silver Street approach, clear of The Anchor.
+    const x = -134.5 + slot * 1.5,
+      z = 229.75
+    return { x, z, y: 0, yaw: Math.atan2(x + 131.8, z - 234.4), pitch: -0.16, seated: false }
+  }
+  if (zone === 'market') stop = 'square'
+  const { x, z, yaw, pitch } = cityStops[stop]
+  if (slot && stop === 'parade') return { x: 7.15, y: 0, z: -13.55, yaw: 2.72, pitch: 0, seated: false }
+  return { x: x + slot * Math.cos(yaw), y: 0, z: z - slot * Math.sin(yaw), yaw, pitch, seated: false }
+}
+// Area names drive Pip and proximity chat. Walking never swaps scenes.
+export function area(x: number, z: number): Zone {
+  if (x > 49 && x < 125 && z > 198 && z < 284 && x > 0.52 * (z - 243) + 50) return 'court'
+  if (x > 77 && x < 138 && z < -113 && z > -195) return 'market'
+  if (x < -110 && (z > 183 || x < -193)) return 'river'
+  if (z > 24 && z < 315 && x > -8 && x < 82) return 'trumpington'
+  if (x > -23 && x < 33 && z >= -126 && z <= 24) return 'parade'
+  return 'centre'
+}

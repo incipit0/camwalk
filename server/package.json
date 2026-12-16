@@ -1,0 +1,24 @@
+{
+  "name": "@camwalk/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@camwalk/shared": "*",
+    "better-sqlite3": "^12.4.1",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "openai": "^5.23.2",
+    "socket.io": "^4.8.1",
+    "tsx": "^4.20.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.22",
+    "socket.io-client": "^4.8.1"
+  }
+}

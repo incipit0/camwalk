@@ -1,0 +1,28 @@
+# Canopy survey
+
+Tree rendering uses local game assets. The Python environment is needed only to
+regenerate `canopy.json`. Use the [roof survey](../../../../tools/heights/README.md)
+environment and its cached surface, terrain and OSTN15 files. Add SciPy 1.16 or
+later for spatial peak finding. From the project root, PowerShell users can run
+
+```powershell
+tools/heights/.venv/Scripts/python.exe -m pip install "scipy>=1.16"
+New-Item -ItemType Directory -Force client/src/three/vegetation/.venv
+node_modules/.bin/tsx.cmd -e "import {allTrees} from './client/src/geo/trees';import {writeFileSync} from 'node:fs';writeFileSync('client/src/three/vegetation/.venv/all.json',JSON.stringify(allTrees))"
+tools/heights/.venv/Scripts/python.exe client/src/three/vegetation/survey.py client/src/three/vegetation/.venv/all.json
+```
+
+The extra two first-return tiles require approximately 137 MB in the ignored
+cache. Each entry in `measured` holds estimated height and crown radius in metres.
+The script uses 90th percentile first-return height above terrain near a mapped
+stem, with 16 radial sections for crown size. Gaps between first and last returns
+help identify vegetation. Additional peaks along the Backs are filtered against
+mapped structures, water, streets and existing trees. They approximate tree
+centres, so an irregular crown might represent several stems. Individual
+locations, willows and the Trinity Gate pair may be set explicitly in
+`geo/trees.ts`. The scene uses the same marker array for trees and collision bodies.
+
+[Source attributions and licences](../../../public/vegetation/credits.html) include
+© Environment Agency copyright and/or database right 2022, Open Government
+Licence v3.0, and © OpenStreetMap contributors. The adapted canopy database is
+available under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/1-0/).

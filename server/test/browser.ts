@@ -1,0 +1,436 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { chromium, type Page } from 'playwright-core'
+import { spawn, type Pose, type Item } from '@camwalk/shared'
+import { createWorld } from '../src/world'
+
+process.env.OPENAI_API_KEY = ''
+const world = createWorld(':memory:')
+world.http.listen(0, '127.0.0.1')
+await once(world.http, 'listening')
+const addr = world.http.address()
+assert(addr && typeof addr !== 'string')
+const home = 'http://127.0.0.1:' + addr.port
+const errors: string[] = []
+
+const browser = await chromium
+  .launch({
+    channel: process.env.BROWSER_CHANNEL || 'chrome',
+    args: ['--use-fake-device-for-media-stream', '--disable-background-networking'],
+  })
+  .catch(async (error) => {
+    await world.close()
+    throw error
+  })
+
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+const frames = new Map<Page, Pose[]>()
+
+type Drop = { id: string; item: Item; pos: Pose }
+const drops = new Map<Page, Drop[]>()
+const warps: Pose[] = []
+
+async function waitUntil(check: () => boolean, failure: string) {
+  const end = Date.now() + 6500
+  while (!check()) {
+    if (Date.now() >= end) assert.fail(failure)
+    await new Promise((resolve) => setTimeout(resolve, 45))
+  }
+}
+
+async function player(link: string, name: string) {
+  const page = await context.newPage()
+  const received: Pose[] = []
+  frames.set(page, received)
+  const items: Drop[] = []
+  drops.set(page, items)
+  page.on('websocket', (ws) =>
+    ws.on('framereceived', ({ payload }) => {
+      if (typeof payload !== 'string' || !payload.startsWith('42[')) return
+      const [event, id, item, pos] = JSON.parse(payload.slice(2))
+      if (event === 'moved') received.push(item)
+      if (event === 'dropped') items.push({ id, item, pos })
+      if (event === 'warp') warps.push(id)
+    })
+  )
+  page.setDefaultTimeout(18000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  await page.goto(link)
+  assert.match(await page.title(), /^CamWalk\b/)
+  await page.getByRole('img', { name: 'CamWalk', exact: true }).waitFor()
+  await page.fill('#name', name)
+  if (link !== home) await page.getByTitle('Lagoon').click()
+  await page
+    .getByRole('button', { name: link === home ? 'Create Private Cambridge Session' : 'Join Private Session' })
+    .click()
+  await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 45000 })
+  await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
+  await page.getByTitle('First person (V)').waitFor()
+  return page
+}
+
+async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
+  await page.bringToFront()
+  const canvas = page.getByLabel('Cambridge 3D world')
+  const hint = page.getByText('Click scene to look · Esc for cursor · V for view', { exact: true })
+  await hint.waitFor()
+  // Count lock transitions as well as checking the final state, so a release and recapture cannot pass.
+  const changes = await canvas.evaluateHandle((el) => {
+    const events: boolean[] = []
+    document.addEventListener('pointerlockchange', () => events.push(document.pointerLockElement === el))
+    return events
+  })
+  await canvas.click()
+  await page.waitForFunction(() => document.pointerLockElement !== null)
+  for (let i = 0; i < 2; i++) {
+    await page.mouse.down()
+    await page.mouse.up()
+  }
+  for (const title of ['Third person (V)', 'First person (V)']) {
+    await page.keyboard.press('v')
+    await page.getByTitle(title).waitFor()
+    assert(await canvas.evaluate((el) => document.pointerLockElement === el), 'View switch lost pointer lock')
+    if (slot === 0) {
+      await page.mouse.wheel(0, -300)
+      await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor()
+      await page.mouse.wheel(0, 300)
+      await page.getByText('Wheel to zoom · Esc for cursor').waitFor()
+    }
+  }
+  const poses = frames.get(observer)!
+  const initial = spawn('parade', slot)
+  assert(
+    poses.every((p) => p.y >= -0.04),
+    'A player fell through the pavement on spawn'
+  )
+  poses.length = 0
+  await page.mouse.move(755, 290, { steps: 4 })
+  await waitUntil(
+    () => poses.some((p) => Math.abs(p.yaw - initial.yaw) > 0.04),
+    'Camera orbit did not reach the second tab'
+  )
+  const orbit = poses.at(-1)!
+  assert(
+    orbit.bodyYaw !== undefined && Math.cos(orbit.bodyYaw - (initial.bodyYaw ?? initial.yaw)) > 0.9999,
+    'Orbiting while stationary turned the avatar'
+  )
+  await page.keyboard.down(key)
+  await waitUntil(
+    () => poses.length >= 3 && poses.some((p) => Math.hypot(p.x - orbit.x, p.z - orbit.z) > 0.45),
+    'No synchronized walking'
+  )
+  await page.keyboard.up(key)
+  const strafe = poses.at(-1)!
+  const heading = Math.atan2(orbit.x - strafe.x, orbit.z - strafe.z)
+  assert(
+    strafe.bodyYaw !== undefined &&
+      Math.cos(strafe.bodyYaw - heading) > 0.98 &&
+      Math.abs(Math.cos(strafe.yaw - heading)) < 0.1,
+    'The other tab should see the avatar face sideways along its path while the view stays independent'
+  )
+  await page.keyboard.press('Space')
+  try {
+    await waitUntil(() => poses.some((p) => p.y > 0.18), 'No synchronized jump')
+  } catch (error) {
+    console.error('Jump trace', {
+      slot,
+      frames: poses.length,
+      last: poses.at(-1),
+      heights: poses.slice(-12).map((p) => p.y),
+      errors,
+    })
+    throw error
+  }
+  await waitUntil(() => poses.at(-1)!.y < 0.14, 'The player did not land after jumping')
+  await page.keyboard.press(release)
+  await page.waitForFunction(() => !document.pointerLockElement)
+  await hint.waitFor()
+  assert.deepEqual(await changes.jsonValue(), [true, false])
+  if (slot === 0) {
+    // Zoom works over the unlocked canvas, including the drag-look fallback.
+    await canvas.hover()
+    await page.mouse.wheel(0, -1200)
+    await page.getByText('4.0× · Wheel to zoom · 0 to reset').waitFor()
+    await page.keyboard.press('0')
+    await hint.waitFor()
+  }
+  await changes.dispose()
+  assert(poses.length >= 3, 'The second tab should receive multiple 3D frames')
+  const start = poses[0]
+  assert(poses.some((p) => Math.hypot(p.x - start.x, p.z - start.z) > 0.15))
+  assert(
+    poses.every((p) => p.y >= -0.04),
+    'A player fell through the pavement while walking or jumping'
+  )
+  assert(
+    poses.some((p) => Math.abs(p.pitch - initial.pitch) > 0.04 && Math.abs(p.yaw - initial.yaw) > 0.04),
+    'Look direction did not synchronize'
+  )
+  await observer.bringToFront()
+  await observer.waitForTimeout(350)
+  await observer.screenshot({ path: 'test-results/' + key + '-observer.png' })
+}
+
+async function cameraSettings(page: Page, observer: Page) {
+  await page.keyboard.press('v')
+  await page.getByTitle('Third person (V)').waitFor()
+  const slider = page.getByRole('slider', { name: 'Mouse Sensitivity' })
+  const comfort = page.getByRole('switch', { name: 'Comfort Mode' })
+  const centre = page.getByRole('switch', { name: 'Centre third-person view' })
+  for (const enabled of [true, false]) {
+    await page.getByTitle('Camera settings').click()
+    assert.equal(await centre.getAttribute('aria-checked'), String(!enabled))
+    await centre.click()
+    assert.equal(await centre.getAttribute('aria-checked'), String(enabled))
+    if (enabled) {
+      const previous = await slider.inputValue()
+      await slider.press('ArrowRight')
+      assert.notEqual(await slider.inputValue(), previous)
+      await slider.press('ArrowLeft')
+    }
+    await comfort.click()
+    await page.keyboard.press('Escape')
+    await comfort.waitFor({ state: 'hidden' })
+    await page.getByTitle('First person (V)').waitFor()
+    // Capture the same spot between the end of the first walk and the start of the second.
+    if (!enabled) {
+      await page.waitForTimeout(1100)
+      await page.screenshot({ path: 'test-results/shoulder-camera.png' })
+    }
+    const poses = frames.get(observer)!
+    const start = poses.at(-1)!
+    const delta = () => Math.hypot(start.x - poses.at(-1)!.x, start.z - poses.at(-1)!.z)
+    await page.keyboard.down('w')
+    await waitUntil(() => delta() > 0.42, 'Forward motion did not reach the second tab')
+    await page.keyboard.up('w')
+    const end = poses.at(-1)!
+    const heading = Math.atan2(start.x - end.x, start.z - end.z)
+    assert.ok(Math.cos(heading - start.yaw) > 0.999, 'W should follow the view heading in both framings')
+    if (enabled) {
+      await page.waitForTimeout(1100)
+      await page.screenshot({ path: 'test-results/centred-camera.png' })
+    }
+  }
+}
+
+async function cityMap(page: Page) {
+  const radar = page.getByRole('button', { name: 'Open city map' })
+  const dialog = page.getByRole('dialog', { name: 'City map' })
+  const marker = dialog.getByRole('button', { name: 'Set waypoint at Market Square' })
+  const position = async () => marker.evaluate((el) => el.getBoundingClientRect().left)
+  const clear = dialog.getByRole('button', { name: 'Clear waypoint' })
+  await page.keyboard.press('m')
+  await dialog.waitFor()
+  await dialog.getByLabel('Map of central Cambridge').waitFor()
+  const search = dialog.getByRole('searchbox')
+  await search.fill('Sydney Street')
+  await search.press('Enter')
+  await dialog.getByText('Sidney Street', { exact: true }).first().waitFor()
+  const preview = dialog.getByRole('button', { name: 'Toggle street preview' })
+  await preview.click()
+  const street = dialog.getByRole('button', { name: 'Close street preview' })
+  await street.locator('img').evaluate((img: HTMLImageElement) => img.decode())
+  await street.click()
+  await dialog.getByRole('button', { name: 'Show aerial map' }).click()
+  await dialog.getByText('3D reconstruction').waitFor()
+  await dialog.getByRole('button', { name: 'Shops', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Route to Waterstones' }).waitFor()
+  await dialog.getByRole('button', { name: 'Shops', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Show street map' }).click()
+  await clear.click()
+  await dialog.getByRole('button', { name: 'Map overview' }).click()
+  const before = await position()
+  await dialog.getByRole('button', { name: 'Zoom in' }).click()
+  const after = await position()
+  assert(Math.abs(after - before) > 5, 'Zoom did not move the Market Square marker')
+  await page.keyboard.press('ArrowLeft')
+  assert(Math.abs((await position()) - after) > 5, 'Arrow key did not pan the city map')
+  await dialog.getByRole('button', { name: 'Map overview' }).click()
+  await dialog.getByRole('button', { name: 'Route to Pembroke College Old Court' }).click()
+  await clear.waitFor()
+  await page.screenshot({ path: 'test-results/continuous-map.png' })
+  await dialog.getByRole('button', { name: 'Close city map' }).click()
+  await radar.filter({ hasText: 'Pembroke College Old Court' }).waitFor()
+  assert.match(await radar.innerText(), /\d+ m/, 'Missing walking route distance')
+  await radar.click()
+  await clear.click()
+  await clear.waitFor({ state: 'detached' })
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+  assert.doesNotMatch(await radar.innerText(), /Pembroke College Old Court/)
+  await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
+}
+
+async function travel(page: Page, observer: Page) {
+  const poses = frames.get(observer)!
+  const map = page.getByRole('dialog', { name: 'City map' })
+  const stopped = page.getByRole('button', { name: 'Stop walking' })
+  const speed = page.getByRole('slider', { name: 'Walking speed' })
+  await page.getByTitle('Camera settings').click()
+  assert.equal(await speed.inputValue(), '4')
+  await speed.press('End')
+  await page.keyboard.press('Escape')
+  await page.getByTitle('Camera settings').click()
+  assert.equal(await speed.inputValue(), '8')
+  await page.keyboard.press('Escape')
+
+  // A plain pin is unrestricted by the named destination directory. Use a
+  // clear pavement on the west side of the Guildhall and observe from tab B.
+  await page.keyboard.press('m')
+  const surface = map.getByLabel('Map of central Cambridge')
+  const box = await surface.boundingBox()
+  assert(box)
+  const scale = (box.height - 93) / 480
+  poses.length = 0
+  await surface.click({
+    position: {
+      x: box.width / 2 + (88 + 43) * scale,
+      y: box.height / 2 + (-115 - 26) * scale,
+    },
+  })
+  await map.getByRole('button', { name: 'Teleport here' }).click()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(p.y) < 0.05),
+    'Pin teleport not visible to partner'
+  )
+
+  await page.keyboard.press('m')
+  const search = map.getByRole('searchbox')
+  poses.length = 0
+  await search.fill('Market Square')
+  await search.press('Enter')
+  await map.getByRole('button', { name: 'Walk here' }).click()
+  await stopped.waitFor()
+  await waitUntil(() => poses.some((p) => p.z < -118 && p.x > 77), 'No automatic movement')
+  await page.keyboard.press('s')
+  await stopped.waitFor({ state: 'hidden' })
+
+  poses.length = 0
+  await ask(page, 'teleport me to King’s Parade')
+  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Pip teleport failed')
+  const view = poses.at(-1)!
+  poses.length = 0
+  await ask(page, 'walk me to Cambridge Wine Merchants')
+  await stopped.waitFor()
+  await stopped.waitFor({ state: 'hidden' })
+  const last = poses.at(-1)
+  assert(
+    last && poses.length >= 3 && Math.hypot(last.x - 2.4, last.z - 3.6) < 1.7,
+    'Auto-walk did not reach number 2 King’s Parade'
+  )
+  assert(
+    poses.every((p) => p.y >= -0.04 && p.y < 0.3),
+    'Unexpected ground height while auto-walking'
+  )
+  assert(
+    poses.every((p) => Math.cos(p.yaw - view.yaw) > 0.99999 && Math.abs(p.pitch - view.pitch) < 0.001),
+    'Auto-walk took over the camera'
+  )
+  await page.screenshot({ path: 'test-results/walk-arrival.png' })
+  console.log(
+    'Walking speed, arbitrary pin teleport, auto-walk, manual takeover and Pip directions passed in two tabs.'
+  )
+}
+
+async function dropItems(a: Page, b: Page) {
+  const button = (page: Page) => page.getByRole('button', { name: 'Drop item', exact: true })
+  for (const [index, p] of [a, b].entries()) {
+    await p.bringToFront()
+    await button(p).waitFor()
+    if (index === 0) await p.keyboard.press('g')
+    else await button(p).click()
+    await button(p).waitFor({ state: 'detached' })
+    await waitUntil(
+      () => [a, b].every((tab) => drops.get(tab)!.length > index),
+      'Missing synchronized item drop'
+    )
+    const event = drops.get(p)![index]
+    assert(event.id && event.item.itemName && Number.isFinite(event.pos.x) && Number.isFinite(event.pos.z))
+    assert.deepEqual(drops.get(a)![index], drops.get(b)![index])
+  }
+  assert.notEqual(drops.get(a)![0].id, drops.get(b)![1].id)
+}
+
+async function ask(page: Page, text: string) {
+  await page.getByTitle('Text chat').click()
+  await page.getByPlaceholder('Say hello…').fill('/pip ' + text)
+  await page.getByTitle('Send', { exact: true }).click()
+}
+
+try {
+  const a = await player(home, 'Rowan')
+  assert.match(a.url(), /\?room=[A-Z0-9]{4}$/)
+  const b = await player(a.url(), 'Charlie')
+  await a.getByTitle('Invite a friend').filter({ hasText: 'Charlie' }).waitFor()
+  await walkAndLook(a, b, 'd', 0, 'Tab')
+  await walkAndLook(b, a, 'a', 1, 'Escape')
+  await cameraSettings(a, b)
+  console.log('Walking, jump, yaw, pitch and camera controls passed in both tabs.')
+  await a.getByText('Hey Pip!').click()
+  await a.getByText('Two hot chocolates and scones').click()
+  await b.getByText(/Sip/).waitFor()
+  await a.keyboard.press('Escape')
+  await a.getByText(/Sip/).click()
+  await a.getByTitle('Take a Polaroid').click()
+  await a.getByAltText('Preview of your new photo').waitFor()
+  assert(
+    await a.getByAltText('Preview of your new photo').evaluate((el) => {
+      const data = (el as HTMLImageElement).src
+      return data.startsWith('data:image/') && data.length > 30000
+    }),
+    'WebGL snapshot is empty'
+  )
+  await a.getByLabel('Caption').fill('Tea time')
+  await a.getByText('Save to shared scrapbook').click()
+  await a.getByText('Tea time').waitFor()
+  await b.getByTitle('Open scrapbook').click()
+  await b.getByText('Tea time').waitFor()
+  for (const page of [a, b]) await page.getByLabel('Close scrapbook').click()
+  console.log('Invite, Pip, two servings and a shared photo passed.')
+  await dropItems(a, b)
+  await a.bringToFront()
+  await cityMap(a)
+  await travel(a, b)
+  console.log('Both item drops, map pan, zoom, waypoint selection and minimap guidance passed.')
+  await a.keyboard.press('m')
+  const city = a.getByRole('dialog', { name: 'City map' })
+  await city.waitFor()
+  const field = city.getByRole('searchbox')
+  for (const name of ['The Lantern Pub', 'Cavendish Discovery Hall', 'Rooftop Observatory']) {
+    await field.fill(name)
+    await city.getByText(/No match/).waitFor()
+  }
+  await field.fill('Cavendish')
+  await field.press('Enter')
+  await city.getByRole('button', { name: 'Clear waypoint' }).waitFor()
+  await city.getByText('Old Cavendish Laboratory', { exact: true }).first().waitFor()
+  await a.keyboard.press('Escape')
+  await city.waitFor({ state: 'detached' })
+  assert.deepEqual(warps, [], 'Browsing the map moved a player')
+  console.log('Real Cambridge destinations and removal of fictional venues passed.')
+  // Synthetic audio only. The first session has no microphone permission.
+  await a.getByTitle('Start voice chat').click()
+  await a.getByPlaceholder('Say hello…').waitFor()
+  await a.keyboard.press('Escape')
+  for (const page of [a, b]) {
+    await page.context().grantPermissions(['microphone'])
+    await page.getByTitle('Start voice chat').click()
+  }
+  for (const page of [a, b]) {
+    await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor({ timeout: 15000 })
+  }
+  await b.getByTitle('Mute microphone').click()
+  await b.getByTitle('Unmute microphone').click()
+  await a.getByTitle('Leave voice chat').click()
+  await b.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
+  await b.getByTitle('Leave voice chat').click()
+  console.log('Voice fallback, connection, mute, unmute and disconnect passed.')
+  assert.deepEqual(errors, [])
+  console.log('No browser console or page errors.')
+} finally {
+  await browser.close()
+  await world.close()
+}

@@ -1,0 +1,37 @@
+# Cambridge material sources
+
+These original files come from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They are stored locally under shorter names.
+
+| Local prefix | Source | Creator | Width per repeat |
+| --- | --- | --- | --- |
+| `stone` | [Sandstone Blocks 08](https://polyhaven.com/a/sandstone_blocks_08) | Rob Tuytel | 3 m |
+| `brick` | [Brick Wall 006](https://polyhaven.com/a/brick_wall_006) | Jan Burghardt | 3 m |
+| `pavement` | [Large Grey Tiles](https://polyhaven.com/a/large_grey_tiles) | Rob Tuytel | 1.74 m |
+| `asphalt` | [Asphalt 04](https://polyhaven.com/a/asphalt_04) | Sergej Majboroda, photography, and Jenelle van Heerden, processing | 4.04 m |
+| `slate` | [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) | Rob Tuytel | 3 m |
+| `cobble` | [Cobblestone Pavement](https://polyhaven.com/a/cobblestone_pavement) | Charlotte Baglioni | 2.15 m |
+| `grass` | [Grass Path 2](https://polyhaven.com/a/grass_path_2) | Poly Haven | 2 m |
+
+Each set contains a 2048 × 2048 sRGB diffuse map (`-diff.jpg`, 1024 for grass), a 1024 × 1024 OpenGL tangent-space normal map (`-normal.jpg`) and a 1024 × 1024 roughness map (`-rough.jpg`). Use the latter two as linear data. The warm sandstone approximates the local pale masonry.
+
+`sky.hdr` is the 2K [Kloppenheim 06 pure sky](https://polyhaven.com/a/kloppenheim_06_puresky) by Greg Zaal and Jarod Guest. The clouds and sunlight are an artistic choice.
+
+The 2048 × 1024 Radiance panorama `cambridge.hdr` is [Cambridge](https://polyhaven.com/a/cambridge) by Andreas Mischok, photographed in a university courtyard on an overcast day.
+
+Additional 1K diffuse, normal and roughness sets are from the same CC0 library. The stock brick and flint tints are adjusted at render time.
+
+| Local prefix | Source | Creator | Width per repeat |
+| --- | --- | --- | --- |
+| `stock` | [Yellow Brick](https://polyhaven.com/a/yellow_brick) | Rob Tuytel | 2 m |
+| `plaster` | [White Plaster 02](https://polyhaven.com/a/white_plaster_02) | Rob Tuytel | 1 m |
+| `flint` | [Rock Wall 09](https://polyhaven.com/a/rock_wall_09) | Dimitrios Savva | 1.22 m |
+| `rubble` | [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) | Dimitrios Savva and Rico Cilliers | 2.5 m |
+| `flags` | [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) | Charlotte Baglioni | 1.802 m |
+| `setts` | [Pavement 05](https://polyhaven.com/a/pavement_05) | Jan Burghardt | 3.45 m |
+| `herringbone` | [Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement) | Charlotte Baglioni | 2 m |
+
+The herringbone maps use 2K resolution. The flagstone shader samples individual stones from the granite scan in 450 mm courses of varying length. These are photographic material samples laid to match Cambridge street references. They were not surveyed in place.
+
+## Window backdrops
+
+The room views use Poly Haven’s CC0 [Comfy Cafe](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda, [Phone Shop](https://polyhaven.com/a/phone_shop) by Philip Modin, [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal and Jarod Guest, and [Gear Store](https://polyhaven.com/a/gear_store) by Dimitrios Savva and Jarod Guest. These photographic interiors approximate depth behind the shop-specific glazing, fittings and merchandise. They do not document each tenant's actual interior.

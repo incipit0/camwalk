@@ -1,0 +1,6 @@
+# Preserve binary assets on checkout and keep them out of text diffs.
+*.depth binary
+*.hdr binary
+*.jpg binary
+*.png binary
+*.webp binary

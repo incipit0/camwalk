@@ -1,0 +1,32 @@
+import type { Feature, Vec2 } from '../../geo'
+import type { Kit } from '../kit'
+
+export type Elevation = {
+  /** Endpoints of this face in map metres, in local left-to-right order. */
+  a: Vec2
+  b: Vec2
+  /** Width, eave height, midpoint and horizontal rotation in radians. */
+  w: number
+  h: number
+  x: number
+  z: number
+  yaw: number
+}
+
+export type BuildingDetail = {
+  id: string
+  name: string
+  /** Additional trading names at this particular entrance. */
+  aliases?: string[]
+  /** Ground-level eye X/Z, then facade target X/Z and height in metres. */
+  view: [number, number, number, number, number]
+  wall?: string
+  roof?: string
+  eaves?: number
+  /** Main roof and wall line where lower bays project from the ground plan. */
+  shell?: (building: Feature) => Feature
+  /** Called in wall space. Return true to supply the full elevation. */
+  facade?: (k: Kit, face: Elevation) => boolean
+  /** Called once in map space, e.g. for roof lanterns or towers. */
+  extra?: (k: Kit, building: Feature, h: number) => void
+}

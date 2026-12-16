@@ -1,0 +1,11 @@
+# Optional Cambridge model
+
+Place a self-contained Blender glTF binary at `client/public/models/cambridge.glb`. Reload the game in development or rebuild before serving a production copy. The file is optional. The game checks `HEAD /models/cambridge.glb` once on entry and loads a successful non-HTML response using Drei's `useGLTF`. Serve the file as `model/gltf-binary` and support GET and HEAD. Missing files and loader errors select the procedural city.
+
+## Export contract
+
+- Export the complete static environment as triangle meshes with materials and textures embedded. Apply transforms, export with +Y up, and use metres. At runtime +X points east, −Z north and +Y up. The ground origin is 52.204° N, 0.1175° E. The map and gameplay anchors remain in these coordinates.
+- Provide a walkable surface beneath both starting positions (x 5.45, z −10 and x 7.15, z −13.55) at y 0. Include the floor, collision boundaries, open entrances, roofs, furniture and stairs. Each mesh becomes a fixed Rapier trimesh, including hidden geometry. Leave out sky meshes and solid window planes across open doorways. Divide large surfaces into smaller triangles for stable ground contact.
+- Keep the street centre lines, entrances, café chairs and landmark positions aligned with the map data in `client/src/geo`. Leave space for a 0.64 m wide, 1.70 m tall character. Step rises should stay below 0.29 m, and slopes below 42°.
+- The model replaces the procedural environment, including the façades, market, bicycles and punts. Players, street prompts, dropped gifts, lighting, controls and the map remain active. Omit players from the export.
+- Test both spawns and the routes along King’s Parade, into Pembroke College and over the Cam in both camera views. Keep meshes efficient because the browser also builds their collision data. Remove the file and reload to restore the bundled city.

@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cambridge street survey · CamWalk</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        background: #f6f5ef;
+        color: #182f2c;
+        margin: 0;
+        font:
+          16px/1.46 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+        padding: 28px 4vw;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        margin: 0.2em 0;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: clamp(32px, 4.4vw, 70px);
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 1.85em;
+      }
+      aside {
+        position: sticky;
+        top: 12px;
+        align-self: start;
+      }
+      small,
+      .meta,
+      label {
+        font-size: 13px;
+        color: #4e6461;
+      }
+      b {
+        font-weight: 650;
+      }
+      #layout {
+        display: grid;
+        grid-template-columns: minmax(300px, 38%) 1fr;
+        gap: 3vw;
+        margin-top: 26px;
+      }
+      #plan {
+        display: block;
+        width: 100%;
+        background: #ddd9c7;
+        border-radius: 10px;
+        isolation: isolate;
+        overflow: hidden;
+      }
+      #plan image {
+        opacity: 0.76;
+      }
+      circle {
+        stroke: #fff;
+        stroke-width: 2;
+        cursor: pointer;
+      }
+      .match {
+        --ink: #086240;
+        --tag: #d2e9d8;
+      }
+      .partial {
+        --ink: #884408;
+        --tag: #ffe4b6;
+      }
+      .miss {
+        --ink: #a5292d;
+        --tag: #ffe0e1;
+      }
+      .unverified {
+        --ink: #455868;
+        --tag: #e7ecf4;
+      }
+      circle {
+        fill: var(--ink);
+      }
+      circle:focus,
+      circle:hover,
+      circle.active {
+        stroke: #fff;
+        stroke-width: 4;
+        fill: #2282da;
+        r: 11;
+      }
+      #legend,
+      .filter,
+      nav,
+      .grades {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+        margin: 12px 0;
+      }
+      .tag {
+        font-size: 13px;
+        border-radius: 6px;
+        background: var(--tag);
+        color: var(--ink);
+        padding: 4px 8px;
+        display: inline-block;
+        font-weight: 620;
+      }
+      select,
+      input,
+      button,
+      a {
+        color: #194b47;
+        font: inherit;
+      }
+      select,
+      input,
+      button {
+        background: white;
+        border: 1px solid #bdc9bf;
+        padding: 8px 12px;
+        border-radius: 6px;
+        min-width: 0;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      input {
+        flex: 1;
+        min-width: 120px;
+      }
+      #journey {
+        margin: 0.6em 0 0.9em;
+        font-size: 14px;
+      }
+      #journey label {
+        font-weight: bold;
+        cursor: pointer;
+        color: #135345;
+      }
+      #journey input {
+        vertical-align: middle;
+        accent-color: #076450;
+        min-width: 0;
+        margin: 0 5px 0 0;
+      }
+      #journey small {
+        display: block;
+      }
+      button:hover {
+        background: #eaf2eb;
+      }
+      button:disabled {
+        opacity: 0.44;
+      }
+      #photo,
+      #detail img {
+        display: block;
+        width: 100%;
+        border-radius: 10px;
+        margin: 14px 0 9px;
+      }
+      #stats {
+        font-weight: 600;
+      }
+      p {
+        margin: 0.65em 0;
+        max-width: 85ch;
+      }
+      a {
+        font-weight: 620;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+      nav a {
+        margin-left: 5px;
+        font-size: 14px;
+      }
+      #result {
+        margin-left: auto;
+        font-size: 14px;
+      }
+      #id {
+        letter-spacing: 0.1em;
+        font-weight: bold;
+      }
+      details {
+        margin: 24px 0 12px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #list {
+        display: grid;
+        gap: 9px;
+        grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+        margin: 19px 0;
+      }
+      #list button {
+        padding: 5px;
+        text-align: left;
+        font-size: 13px;
+        border-radius: 9px;
+      }
+      #list img {
+        width: 100%;
+        display: block;
+        border-radius: 6px;
+        margin-bottom: 6px;
+      }
+      @media (max-width: 850px) {
+        #layout {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          position: static;
+        }
+        #plan {
+          max-height: 40vh;
+        }
+        #layout article {
+          grid-row: 1;
+        }
+        main {
+          padding: 18px;
+        }
+        nav {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>CAMWALK &nbsp; / &nbsp; FIELD REVIEW &nbsp; / &nbsp; 100 FIXED VIEWS</small>
+      <h1>Cambridge at street level</h1>
+      <p id="stats"></p>
+      <p id="coverage"></p>
+      <p>
+        Each Street View link requests the camera position and direction. Google may show another date, a nearby
+        street or no panorama. The notes describe what the reference actually shows.
+      </p>
+      <details id="chapel" hidden>
+        <summary>Trinity Street by the chapel · outside the sample</summary>
+        <img
+          id="comparison"
+          alt="Trinity Street looking north towards St John’s"
+          width="1100"
+          style="width: 100%; max-width: 1100px; margin-top: 12px; display: block; border-radius: 8px"
+        />
+        <p>
+          From Trinity’s gate the brick carriageway and slot drains now continue to St John’s. The stone
+          footways widen around the lawn and meet the cobbled apron at the college entrance.
+        </p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; max-width: 1100px">
+          <img
+            id="footway"
+            style="width: 45%; flex: 1 1 300px; min-width: 0; border-radius: 8px"
+            alt="The chapel from the footway beside the postbox"
+            hidden
+          />
+          <img
+            id="pillar"
+            style="width: 45%; flex: 1 1 300px; min-width: 0; border-radius: 8px"
+            alt="Close view of the double aperture postbox CB2 10"
+            hidden
+          />
+        </div>
+        <nav>
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=52.207174%2C0.11806&amp;heading=347.85&amp;pitch=-10&amp;fov=84"
+            >Street View ↗</a
+          ><a
+            target="_blank"
+            rel="noreferrer"
+            href="https://www.greatercambridgeplanning.org/media/vfldahyb/st-john-s-street.pdf"
+            >Council photographs ↗</a
+          ><a href="https://theedkins.co.uk/postboxes/images/CB2_10a.jpg" target="_blank" rel="noreferrer"
+            >2017 view from the footway ↗</a
+          ><a href="https://theedkins.co.uk/postboxes/images/CB2_10b.jpg" target="_blank" rel="noreferrer"
+            >CB2 10 close-up ↗</a
+          >
+        </nav>
+      </details>
+      <details>
+        <summary>How the views were assessed</summary>
+        <p>
+          Five districts each contribute 20 seeded locations, separated by at least 14 metres. Sampling favours
+          different named routes first and then street length. Cameras face along the street at a height of 1.68
+          m. These are fixed test views, so improvement here does not establish a citywide accuracy rate.
+        </p>
+        <p>
+          Ground matches require the main material, laying pattern, kerb layout and visible line markings to
+          agree. A full match also requires recognisable buildings on the correct sides, comparable street
+          proportions, landmarks and visible features. Small differences in season, traffic or furnishings are
+          allowed. Partial means a structural or visual difference remains. Miss indicates a materially wrong
+          scene. Unverified means the imagery did not establish the comparison. Only full matches count toward
+          the target of 96.
+        </p>
+        <p>
+          Judgements are manual. Sources include street panoramas, planning documents and standalone street
+          photographs. An oblique or reverse photograph can support a paving judgement but does not establish a
+          whole-scene match by itself. An available map link is not evidence of a review.
+        </p>
+      </details>
+      <div id="layout">
+        <aside>
+          <div class="filter">
+            <select aria-label="District" id="area">
+              <option value="">All districts</option></select
+            ><select aria-label="Grade type" id="scale">
+              <option value="street">Whole street</option>
+              <option value="paving">Ground</option>
+            </select>
+            <select aria-label="Status" id="grade">
+              <option value="">All grades</option>
+            </select>
+          </div>
+          <div class="filter">
+            <select aria-label="Evidence source" id="kind">
+              <option value="">All sources</option>
+              <option value="g">Google Maps</option>
+              <option value="other">Other imagery</option></select
+            ><input
+              id="search"
+              type="search"
+              placeholder="Street or ID"
+              aria-label="Find a street or sample ID"
+            /><button id="reset">Reset</button>
+          </div>
+          <div id="journey" hidden>
+            <label><input type="checkbox" id="walk" />Show the continuous walk</label>
+            <small id="distance"></small>
+          </div>
+          <svg id="plan" viewBox="0 0 840 840" aria-label="Map of sample locations"></svg>
+          <div id="legend"></div>
+          <small
+            >Choose a marker or use the left and right arrow keys. Map data ©
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+              >OpenStreetMap contributors</a
+            >.</small
+          >
+        </aside>
+        <article>
+          <div class="meta" id="id"></div>
+          <h2 id="title"></h2>
+          <img alt="" id="photo" width="850" style="height: auto" />
+          <div id="loc" class="meta"></div>
+          <div id="arrival" class="meta" hidden></div>
+          <div id="grades" class="grades"></div>
+          <p><b>Photographic evidence</b> <span id="evidence"></span></p>
+          <p id="crosscheck" hidden><b>Panorama cross-check</b> <span id="panorama"></span></p>
+          <p><b>Render review</b> <span id="render"></span></p>
+          <nav aria-label="Additional references" id="more" hidden></nav>
+          <details id="detail" hidden>
+            <summary>Additional views in the game · outside the sample</summary>
+            <div id="panels"></div>
+          </details>
+          <nav>
+            <button id="prev">← Prev</button><button id="next">Next →</button
+            ><a id="ref" target="_blank" rel="noreferrer">Source ↗</a
+            ><a id="map" target="_blank" rel="noreferrer">Street View ↗</a><span id="result"></span>
+          </nav>
+        </article>
+      </div>
+      <details id="directory">
+        <summary>Browse matching renders</summary>
+        <div id="list"></div>
+      </details>
+    </main>
+    <script>
+      const { rows, tiles, groups, grades, chapel, walk } = /*SURVEY*/ null
+      const el = (s) => document.getElementById(s)
+      const cap = (s) => s[0].toUpperCase() + s.slice(1)
+      const count = (list, scale, grade = 'match') => list.filter((r) => r[scale] === grade).length
+      el('stats').textContent =
+        count(rows, 'street') +
+        ' / 100 whole-street matches  ·  ' +
+        count(rows, 'paving') +
+        ' / 100 ground matches  ·  Target 96 whole streets'
+      const g = rows.filter((r) => r.google).length
+      const missing = count(rows, 'street', 'unverified')
+      el('coverage').textContent =
+        g +
+        ' samples cite Google Maps panoramas. The other ' +
+        (rows.length - g) +
+        ' cite photographs, local appraisals or aerial views. ' +
+        missing +
+        (missing === 1 ? ' view remains unverified.' : ' views remain unverified.')
+      if (chapel[0]) {
+        el('chapel').hidden = false
+        for (const [i, id] of ['comparison', 'footway', 'pillar'].entries()) {
+          if (!chapel[i]) continue
+          el(id).hidden = false
+          el(id).src = chapel[i]
+        }
+      }
+      for (const [zone, name] of Object.entries(groups)) el('area').add(new Option(cap(name), zone))
+      for (const grade of grades) el('grade').add(new Option(cap(grade), grade))
+      function svg(name, attrs) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', name)
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v)
+        el('plan').append(node)
+        return node
+      }
+      tiles.forEach((href, i) =>
+        svg('image', { href, x: 210 * (i % 4), y: 210 * Math.floor(i / 4), width: 210, height: 210 })
+      )
+      const points = (path) => path.map(([x, z]) => (x + 450).toFixed(2) + ',' + (z + 450).toFixed(2)).join(' ')
+      if (walk) {
+        const reached = walk.stops.filter((s) => s.status === 'arrived').length
+        el('journey').hidden = false
+        el('distance').textContent =
+          reached +
+          ' of ' +
+          walk.stops.length +
+          ' reached on foot · ' +
+          walk.metres.toLocaleString('en-GB') +
+          ' m from a single spawn'
+        const path = svg('polyline', {
+          fill: 'none',
+          stroke: '#006d63',
+          'stroke-width': 3.6,
+          points: points(walk.track),
+          opacity: 0.76,
+        })
+        const leg = svg('polyline', {
+          id: 'leg',
+          fill: 'none',
+          stroke: '#2721a5',
+          'stroke-width': 6,
+          'stroke-linejoin': 'round',
+        })
+        function toggleWalk() {
+          const active = el('walk').checked
+          for (const line of [path, leg]) line.style.display = active ? '' : 'none'
+          el('arrival').hidden = !active
+        }
+        el('walk').oninput = toggleWalk
+        toggleWalk()
+      }
+      function tag(root, grade, label) {
+        const t = document.createElement('span')
+        t.className = 'tag ' + grade
+        t.textContent = label
+        el(root).append(t)
+      }
+      let visible = [],
+        current = location.hash.slice(1) || 'n13'
+      function show(id) {
+        const row = visible.find((r) => r.id === id) || visible[0]
+        document.querySelector('article').hidden = !row
+        if (!row) return
+        current = row.id
+        if (location.hash !== '#' + current) history.replaceState(null, '', '#' + current)
+        const index = visible.indexOf(row)
+        el('id').textContent = current.toUpperCase() + '  /  ' + groups[current[0]].toUpperCase()
+        el('title').textContent = row.name
+        el('photo').src = row.photo
+        el('photo').alt = row.name + ' in the 3D client'
+        el('detail').hidden = !row.panels.length
+        el('detail').open = false
+        el('panels').replaceChildren(
+          ...row.panels.map(({ label, src }) => {
+            const panel = document.createElement('div')
+            const image = document.createElement('img')
+            image.src = src
+            image.alt = label
+            panel.append(image, label)
+            return panel
+          })
+        )
+        el('loc').textContent = row.lat + '° N  ·  ' + row.lon + '° E  ·  ' + row.heading + '°  ·  ' + row.way
+        if (walk) {
+          const i = walk.stops.findIndex((s) => s.id === current)
+          const { from, to, miss, status } = walk.stops[i]
+          el('leg').setAttribute('points', points(walk.track.slice(from, to + 1)))
+          const start = i ? walk.stops[i - 1].id.toUpperCase() : 'King’s Parade'
+          el('arrival').textContent =
+            'Walk stop ' +
+            (i + 1) +
+            ' · from ' +
+            start +
+            ' · ' +
+            status +
+            ' · ' +
+            miss.toFixed(2) +
+            ' m from target'
+        }
+        el('grades').replaceChildren()
+        tag('grades', row.paving, 'Ground · ' + row.paving)
+        tag('grades', row.street, 'Street · ' + row.street)
+        for (const key of ['evidence', 'render']) el(key).textContent = row[key]
+        el('crosscheck').hidden = !row.panorama
+        el('panorama').textContent = row.panorama || ''
+        el('ref').hidden = !row.source || row.source === row.map
+        if (row.source) el('ref').href = row.source
+        el('map').href = row.map
+        const refs = Object.entries(row.references || {})
+        el('more').hidden = refs.length === 0
+        el('more').replaceChildren(
+          ...refs.map(([label, href]) => {
+            const link = document.createElement('a')
+            link.textContent = label + ' ↗'
+            link.href = href
+            link.target = '_blank'
+            link.rel = 'noreferrer'
+            return link
+          })
+        )
+        el('result').textContent = index + 1 + ' of ' + visible.length
+        for (const n of el('plan').querySelectorAll('circle')) n.classList.toggle('active', n.id === current)
+        el('plan').append(el(current))
+      }
+      function step(n) {
+        if (visible.length)
+          show(visible[(visible.findIndex((r) => r.id === current) + visible.length + n) % visible.length].id)
+      }
+      function filter() {
+        const scale = el('scale').value,
+          grade = el('grade').value
+        const kind = el('kind').value
+        visible = rows.filter(
+          (r) =>
+            (!kind || (r.google ? 'g' : 'other') === kind) &&
+            r.id.startsWith(el('area').value) &&
+            (!grade || r[scale] === grade) &&
+            (r.id + ' ' + r.name)
+              .toLowerCase()
+              .replaceAll('’', "'")
+              .includes(el('search').value.toLowerCase().trim().replaceAll('’', "'"))
+        )
+        for (const node of el('plan').querySelectorAll('circle')) node.remove()
+        el('legend').replaceChildren()
+        el('list').replaceChildren()
+        if (!visible.length) el('legend').textContent = 'No matching locations'
+        else for (const g of grades) tag('legend', g, cap(g) + ' ' + count(visible, scale, g))
+        for (const r of visible) {
+          const label = r.id.toUpperCase() + ' · ' + r.name + ' · ' + r[scale]
+          const c = svg('circle', {
+            id: r.id,
+            cx: r.pos[0] + 450,
+            cy: r.pos[1] + 450,
+            r: 7,
+            class: r[scale],
+            tabindex: 0,
+            role: 'button',
+            'aria-label': label,
+          })
+          const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+          tip.textContent = label
+          c.append(tip)
+          c.onclick = () => show(r.id)
+          c.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') show(r.id)
+          }
+          const b = document.createElement('button'),
+            image = document.createElement('img')
+          image.loading = 'lazy'
+          image.alt = ''
+          image.src = r.photo
+          b.append(image, r.id.toUpperCase() + ' · ' + r.name)
+          b.onclick = () => {
+            show(r.id)
+            el('layout').scrollIntoView()
+          }
+          el('list').append(b)
+        }
+        show(current)
+      }
+      for (const name of ['search', 'area', 'scale', 'grade', 'kind']) el(name).oninput = filter
+      el('reset').onclick = () => {
+        for (const name of ['search', 'area', 'grade', 'kind']) el(name).value = ''
+        el('scale').value = 'street'
+        filter()
+      }
+      window.addEventListener('hashchange', () => show(location.hash.slice(1)))
+      el('prev').onclick = () => step(-1)
+      el('next').onclick = () => step(1)
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT'].includes(e.target.tagName)) return
+        if (e.key === 'ArrowRight') step(1)
+        if (e.key === 'ArrowLeft') step(-1)
+      })
+      filter()
+    </script>
+  </body>
+</html>

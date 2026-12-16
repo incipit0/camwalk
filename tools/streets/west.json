@@ -1,0 +1,173 @@
+[
+  {
+    "id": "w01",
+    "source": "https://www.geograph.org.uk/photo/712532",
+    "evidence": "The reverse view at the crossing has twin cycle tracks, a pedestrian stencil, red tactile paving, three button posts, two bollards and timber rails.",
+    "render": "The red paving wraps around the posts and the walking and cycling lanes meet the kerb on the correct sides. The proportions of the verge beyond are approximate and the camera faces the opposite way.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. The road camera looks across a patched crossing to two red-banded bollards, signal posts and a shaded path with timber fences."
+  },
+  {
+    "id": "w02",
+    "source": "https://www.johngellisarchitect.com/architecture/trinity-hall-music-room-cambridge-england",
+    "evidence": "The architect’s lane view shows tall narrow windows in buff brick, the red-framed horizontal music room window opposite, a gate and a central repair bordered by faded yellow lines.",
+    "render": "The projection, strip window, brick side wall, gate and repaired asphalt are recognisable in the same arrangement. The shadows and wear differ.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "September 2014. Pale flush channel at the north wall. A faded pair of lines follows the projecting library frontage and timber gate at the right."
+  },
+  {
+    "id": "w03",
+    "source": "https://www.geograph.org.uk/photo/6103733",
+    "evidence": "The reverse view shows the long dark asphalt patch running down the middle, paired yellow lines and a very narrow brick passage.",
+    "render": "The north channel and right markings follow the wall. The doorway, relief brickwork and narrow window spacing are still approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2014. The left gutter runs beside white windows and black downpipes. A projecting concrete canopy appears on the right over the patched asphalt."
+  },
+  {
+    "id": "w04",
+    "source": "https://www.geograph.org.uk/photo/7790493",
+    "evidence": "The bend between the brick ranges near the slip has yellow lines, stone edges and a protected apron at the turn.",
+    "render": "The double yellow lines now follow the bend between the brick ranges, including the join with the long patch. The gate and brickwork look more regular than in the photo.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2014. Both yellow pairs sweep past the spiked return wall and black service gate. There is a long patch seam on the inside of the bend."
+  },
+  {
+    "id": "w05",
+    "source": "https://theedkins.co.uk/jo/walks/lagarretb.jpg",
+    "evidence": "The reference looks back along the pinkish causeway. The Garret Hostel Lane appraisal also shows Windsor lanterns, coping stones, iron rails, flanking channels and the tall evergreen screen at Clare.",
+    "render": "The railings, low walls, lights and tree line are visible. The water margin is too clean. Google opened a garden away from the lane, and the street photograph faces back along the approach.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "w06",
+    "source": "https://www.greatercambridgeplanning.org/media/k14fr2v5/garret-hostel-lane.pdf#page=1",
+    "evidence": "The bridge leads to asphalt with flush service covers, a low rail above a cobbled slip, two posts and a lamp. The appraisal shows the curved slab deck on page 2.",
+    "render": "The deck ends at a marked joint and the three service covers, stone coping and iron rail follow the lane to the two posts. The slip is modelled level. The actual masonry is more mottled.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "May 2018, contributor Samar Layek. The camera is further up the flagstone bridge. Black rails enclose the pale slab deck. The approach descends past the projecting library bays to the posts."
+  },
+  {
+    "id": "w07",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2055454%2C0.1112998&heading=356.46&pitch=-10&fov=84",
+    "evidence": "The October 2024 northbound view has a red telephone box behind the dark western path, signals, asphalt with broken centre marks and trees along the verges.",
+    "render": "The kiosk, crossing, line marking, separate path and rows of trees align. Traffic is absent and undergrowth is lighter.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "w08",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2053659%2C0.1113179&heading=356.46&pitch=-10&fov=84",
+    "evidence": "The October 2024 view shows the pale lamp and low rails at the tapering grassy verge, footpath, signal and red kiosk farther north.",
+    "render": "The path, weathered road, timber edges, trees and approach to the kiosk are recognisable. The railing and hedges are more uniform.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "w09",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2039836%2C0.1116801&heading=347.24&pitch=-10&fov=84",
+    "evidence": "The northbound October 2024 view has an asphalt carriageway with worn white dashes and low timber rails, a shaded path, leaf litter and parked cars.",
+    "render": "The shaded path and high hedge on the left, open green to the right, pale lamps and low rails follow the road. The leaf fall is lighter, the lane markings are fresher and the parked cars are absent.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "w10",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2035016%2C0.1118581&heading=167.24&pitch=-10&fov=84",
+    "evidence": "The October 2024 southbound road approaches signals at West Road with low wooden barriers, silver lamps, a wide grass verge and mature trees.",
+    "render": "The road and markings lead between the silver lamps and the open green to the signals. The three trees stand along the west rail. The verge is still too narrow beside the mapped path.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "w11",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf",
+    "evidence": "The appraisal places the open green on the east. The October panorama shows a worn asphalt carriageway between the pickets and hedge on the left and a footway with low metal park rail and paired bins on the right.",
+    "render": "The pickets, hedge, bins, metal rail and dashed bay end now line up. The exact taper and hedge height are estimated, and there is less traffic.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "October 2024. Faded centre dashes, double yellow lines along the left kerb and dashed bay outline opposite. A wooden picket fence faces a low metal park rail."
+  },
+  {
+    "id": "w12",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2018673%2C0.1124921&heading=342.82&pitch=-10&fov=84",
+    "evidence": "October 2024. A narrow pavement and worn double yellows follow olive boards on the west. A white, blue and silver coach faces south in a broken white bay beside a silver lamp, a kerbside footway and a black rail at the park.",
+    "render": "The board fence, road paint, coach, silver lamp and rail behind the footway now agree. The coach livery is approximate. The camera height, other vehicles, autumn leaves and density of the trees differ.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "w13",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf",
+    "evidence": "The district photographs show a smooth shared path distinct from the carriageway, intermittent rails, grass and trees at the western edge.",
+    "render": "The separate asphalt path clears the grass along the rail. Leaves collect by the kerb. The exact path landing and hedge density remain estimates from the adjacent road camera.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. From the carriageway a separate footpath, grass strip, timber railing, transverse drive and signals are visible on the west side."
+  },
+  {
+    "id": "w14",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf",
+    "evidence": "The west-side asphalt path is separated from the road by a narrow grass strip and a timber barrier. Trees and bushes enclose the walk.",
+    "render": "The unmarked asphalt path follows the thin grassy strip and low rail, with leaf litter at the margins. The road camera sits several metres to the east, so the view through the trees is uncertain.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. The path runs behind the trees and low rail. Fallen leaves obscure some of the margins. The Google camera is on the road."
+  },
+  {
+    "id": "w15",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf",
+    "evidence": "The route through the trees has an unstriped asphalt surface, a grass verge and pale low timber rails along the road.",
+    "render": "The hedge, clearway plate, leaf litter and rail frame the path. The road camera is several metres to the right of this viewpoint and the real verge appears wider.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. The white lamp between the road and footpath carries a yellow urban clearway sign with weekday morning hours. A high hedge backs the path."
+  },
+  {
+    "id": "w16",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2032221%2C0.1118732&heading=167.66&pitch=-10&fov=84",
+    "evidence": "The October 2024 road panorama shows an unmarked asphalt stretch from the lights towards West Road, low verge rail, grass and a grey footway. It is on the carriageway just to the east of the sample.",
+    "render": "The footpath and rail approach the junction beside an unmarked asphalt road. The width of the side path and the tree cover beyond West Road are approximate.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "w17",
+    "source": "https://theedkins.co.uk/jo/walks/laqueensb.jpg",
+    "evidence": "The narrow Queens Lane has paired yellow lines and asphalt between the college walls with a gated end and dark ironwork.",
+    "render": "The new paired leaded windows face the dished strip of cobbles and raised footway. Narrow flags continue by the chapel. The next block north of the gate and stone relief are approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. Double yellow lines follow the turn. Plain slabs lie by the chapel, and a dished cobble strip below a raised strip of stone paving lines the other side."
+  },
+  {
+    "id": "w18",
+    "source": "https://www.cambridge2000.com/cambridge2000/images/0002/P2260180.jpg",
+    "evidence": "The view towards Trinity has a narrow smooth, dark walk in deep shade, close turf edges and two receding ranks of lime trees.",
+    "render": "The long central path, grass margins and strongly aligned trees agree. The canopy is more transparent and the shadows are patchier.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "December 2018, contributor Samar Layek. The photo is near the gate. A grey apron meets a gravel path lined by closely spaced trees, with lawns alongside."
+  },
+  {
+    "id": "w19",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2066642%2C0.1138401&heading=95.11&pitch=-10&fov=84&pano=CIHM0ogKEICAgID4wqeOOw",
+    "evidence": "Kaur Aare Saar’s January 2017 panorama on Trinity Bridge faces New Court. The dark asphalt deck meets the tree avenue between solid stone parapets. The long library elevation sits on the left.",
+    "render": "Dark asphalt, solid coping, lawns, library, the avenue and its terminal arched gate agree. The camera is farther down the bridge. The season, stone staining and smaller trees differ.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "w20",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2030127%2C0.1120186&heading=256.06&pitch=-10&fov=84",
+    "evidence": "The October 2024 view west from Queen’s Road has an unmarked centre, yellow margins, a speed sign, posters on the right and wooden boards on the left.",
+    "render": "The speed sign, posted rail, paired lines and board boundary agree. The far bend and canopy thin out at the edge of the model.",
+    "paving": "match",
+    "street": "partial"
+  }
+]

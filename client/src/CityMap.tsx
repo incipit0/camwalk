@@ -1,0 +1,828 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import {
+  ArrowRight,
+  Map as MapIcon,
+  Layers,
+  Utensils,
+  ShoppingBag,
+  ExternalLink,
+  ScanSearch,
+  Compass,
+  Info,
+  Store,
+  Beer,
+  Church,
+  Footprints,
+  GraduationCap,
+  Landmark,
+  LocateFixed,
+  LogOut,
+  MapPin,
+  Maximize,
+  Minus,
+  Plus,
+  Sailboat,
+  Search,
+  ShoppingBasket,
+  Square,
+  University,
+  X,
+  Waves,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
+import { clamp, type Pose, type Player } from '@camwalk/shared'
+import type { Connection } from './App'
+import type { Vec2 } from './geo'
+import { coords, ink, locator, mapPoint, paper, radar, worldPoint, type View } from './geo/atlas'
+import {
+  destinations,
+  distance,
+  inCity,
+  resolveWaypoint,
+  searchWaypoints,
+  travelIntent,
+  walkingRoute,
+  type Waypoint,
+} from './geo/walkingRoute'
+import { streetViews, streetImage } from './geo/previews'
+import {
+  addressLabels,
+  annotations,
+  categories,
+  sites,
+  kind,
+  hitPlace,
+  mapLink,
+  physicalPosition,
+  type Category,
+  type Hit,
+} from './geo/mapLabels'
+import './city.css'
+
+type Place = Waypoint & { Icon: LucideIcon; color: string }
+const gold = '#a95810',
+  mint = '#217762',
+  blue = '#146db4',
+  purple = '#8348b9'
+const places: Place[] = [
+  { name: 'Sidney Street', pos: resolveWaypoint('Sidney Street')!.pos, Icon: Store, color: blue },
+  { name: 'King’s Parade', pos: destinations.parade, Icon: Landmark, color: gold },
+  { name: 'Pembroke College Old Court', pos: destinations.court, Icon: GraduationCap, color: mint },
+  { name: 'Market Square', pos: destinations.market, Icon: ShoppingBasket, color: gold },
+  { name: 'King’s College Chapel', pos: destinations.chapel, Icon: Church, color: gold },
+  { name: 'Scudamore’s Mill Lane Punting Station', pos: destinations.dock, Icon: Sailboat, color: blue },
+  { name: 'King’s College Bridge', pos: destinations.bridge, Icon: Waves, color: blue },
+  { name: 'The Eagle', pos: resolveWaypoint('The Eagle')!.pos, Icon: Beer, color: mint },
+  {
+    name: 'Old Cavendish Laboratory',
+    pos: resolveWaypoint('Old Cavendish Laboratory')!.pos,
+    Icon: University,
+    color: purple,
+  },
+]
+
+const categoryIcons: Record<Category, LucideIcon> = {
+  Shops: ShoppingBag,
+  Food: Utensils,
+  Colleges: GraduationCap,
+  Sights: Landmark,
+  Services: Info,
+}
+const filters: Category[] = ['Food', 'Shops', 'Colleges', 'Sights']
+function pin(place: Waypoint): Place {
+  const category = kind(place.name)
+  return (
+    places.find((p) => p.name === place.name) ?? {
+      ...place,
+      color: categories[category].color,
+      Icon: categoryIcons[category],
+    }
+  )
+}
+const featured = [
+  ...places,
+  ...streetViews.filter((site) => !places.some((p) => p.name === site.name)).map(pin),
+]
+type Travel = {
+  walking: boolean
+  onSelect: (waypoint?: Waypoint) => void
+  onWalk: (waypoint: Waypoint) => void
+  onTeleport: (waypoint: Waypoint) => void
+  onStop: () => void
+}
+export type CityMapProps = Travel & {
+  pose: RefObject<Pose>
+  waypoint?: Waypoint
+  partner?: Player
+  socket: Connection
+  open: boolean
+  hidden?: boolean
+  onOpen: () => void
+  onClose: () => void
+}
+type MapState = {
+  me: Pose
+  friend?: Vec2
+  waypoint?: Waypoint
+  path: Vec2[]
+  metres: number
+}
+
+const metres = (n: number) => Math.round(n) + ' m'
+const status = ({ metres: m, path }: MapState) =>
+  !path.length ? 'No walking route' : m < 4 ? 'Arrived' : metres(m)
+const partnerColor = '#fb91ac'
+
+// Sharing a 3D pose with the simulation by ref avoids rerendering the entire
+// walk whenever the HUD needs a new heading or partner position.
+export function CityMap({
+  pose,
+  partner,
+  socket,
+  open,
+  onOpen,
+  onClose,
+  hidden,
+  waypoint,
+  ...travel
+}: CityMapProps) {
+  const [me, setMe] = useState(() => ({ ...pose.current! }))
+  const [friend, setFriend] = useState<Vec2>()
+  useEffect(() => {
+    setFriend(partner && coords(partner))
+    function track(id: string, p: Pose) {
+      if (id === partner?.id) setFriend(coords(p))
+    }
+    socket.on('moved', track)
+    return () => {
+      socket.off('moved', track)
+    }
+  }, [partner, socket])
+  useEffect(() => {
+    if (hidden) return
+    let last = 0,
+      frame = 0
+    function update(now: number) {
+      const p = pose.current
+      if (p && now - last > 32) {
+        const { x, z, yaw } = p
+        setMe((old) => (old.x === x && old.z === z && old.yaw === yaw ? old : { ...p }))
+        last = now
+      }
+      frame = requestAnimationFrame(update)
+    }
+    frame = requestAnimationFrame(update)
+    return () => cancelAnimationFrame(frame)
+  }, [pose, hidden])
+
+  // Re-evaluate at street scale. Connect a moving avatar to the route on
+  // every frame so its tail never gets left behind.
+  const route = useMemo(
+    () => (waypoint ? walkingRoute(coords(me), waypoint.pos) : []),
+    [waypoint, Math.floor(me.x / 4), Math.floor(me.z / 4)]
+  )
+  // Trim the part behind the avatar between replans, especially the first
+  // short connector from the player onto the metre grid.
+  let first = 1
+  for (let i = 1; i < route.length - 1; i++) {
+    const [x, z] = route[i],
+      [u, w] = route[i + 1]
+    if (distance(coords(me), route[i]) > 6) break
+    if ((me.x - x) * (u - x) + (me.z - z) * (w - z) >= 0) first = i + 1
+  }
+  const path = route.length ? [coords(me), ...route.slice(first)] : []
+  const m = path.slice(1).reduce((sum, p, i) => sum + distance(p, path[i]), 0)
+  const state: MapState = { me, friend, waypoint, path, metres: m }
+  if (hidden) return null
+  return open ? (
+    <Atlas state={state} partner={partner} {...travel} close={onClose} />
+  ) : (
+    <>
+      <Minimap state={state} open={onOpen} />
+      {travel.walking && (
+        <button className="city-stop" onClick={travel.onStop}>
+          <Square size={11} fill="currentColor" />
+          Stop walking
+        </button>
+      )}
+    </>
+  )
+}
+
+function setup(canvas: HTMLCanvasElement, width: number, height: number) {
+  const scale = Math.max(1.5, Math.min(2, window.devicePixelRatio))
+  const w = Math.round(width * scale),
+    h = Math.round(height * scale)
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+  const p = canvas.getContext('2d')!
+  p.setTransform(scale, 0, 0, scale, 0, 0)
+  return p
+}
+
+function Minimap({ state, open }: { state: MapState; open: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const { me, path, friend, waypoint } = state
+  useLayoutEffect(() => {
+    const p = setup(canvas.current!, 168, 168)
+    const view = { x: me.x, z: me.z, scale: 1.38, width: 168, height: 168 }
+    p.save()
+    radar(p, view, me.yaw)
+    ink(p, view, path, true)
+    function dot(pos: Vec2, color: string, r: number, edge = false) {
+      let [x, y] = mapPoint(view, pos)
+      const d = Math.hypot(x - 84, y - 84)
+      if (d > 70) {
+        if (!edge) return
+        x = 84 + ((x - 84) * 70) / d
+        y = 84 + ((y - 84) * 70) / d
+      }
+      p.beginPath()
+      p.arc(x, y, r, 0, 2 * Math.PI)
+      p.lineWidth = 2.3
+      p.strokeStyle = '#fff'
+      p.stroke()
+      p.fillStyle = color
+      p.fill()
+    }
+    for (const place of places) dot(place.pos, place.color, 4)
+    if (waypoint) dot(path.at(-1) ?? waypoint.pos, '#e3382a', 6.4, true)
+    if (friend) {
+      const d = distance(coords(me), friend)
+      const angle = Math.atan2(friend[1] - me.z, friend[0] - me.x)
+      dot(d < 12 ? [me.x + 12 * Math.cos(angle), me.z + 12 * Math.sin(angle)] : friend, partnerColor, 5.8, true)
+    }
+    p.restore()
+    locator(p, 84, 84, 0, true)
+  })
+  return (
+    <button className="city-radar" aria-label="Open city map" title="City map (M)" onClick={open}>
+      <canvas ref={canvas} />
+      <span
+        className="city-north"
+        style={{ left: 50 + 42 * Math.sin(me.yaw) + '%', top: 50 - 42 * Math.cos(me.yaw) + '%' }}
+      >
+        N
+      </span>
+      <kbd>M</kbd>
+      {waypoint && (
+        <span className="city-direction">
+          <Footprints size={16} />
+          <span>{waypoint.name}</span>
+          <b>{status(state)}</b>
+        </span>
+      )}
+    </button>
+  )
+}
+
+// Spread out nearby map symbols in screen space. Fine leader lines point
+// back to the georeferenced entrance regardless of zoom level.
+function symbolPositions(v: View, me: Pose, duo?: Vec2) {
+  const occupied = [mapPoint(v, coords(me))]
+  if (duo) occupied.push(duo)
+  return places.map(({ pos }, index) => {
+    const [x, y] = mapPoint(v, pos)
+    let best: Vec2 = [x, y]
+    const left = index === 1 || index === 4
+    for (let i = 0; i < 90; i++) {
+      const a = ((i % 12) * Math.PI) / 6 + (left ? Math.PI : 0)
+      const r = i === 0 ? 0 : 34 + Math.floor((i - 1) / 12) * 14
+      const pt: Vec2 = [x + Math.cos(a) * r, y + Math.sin(a) * r]
+      if (occupied.every((q) => distance(pt, q) > 33)) {
+        best = pt
+        break
+      }
+    }
+    occupied.push(best)
+    return { x, y, left: best[0], top: best[1] }
+  })
+}
+
+type AtlasProps = Travel & {
+  state: MapState
+  partner?: Player
+  close: () => void
+}
+function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, onStop }: AtlasProps) {
+  const { me, path, friend, waypoint } = state
+  const dialog = useRef<HTMLDialogElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [v, setView] = useState<View>({ x: -48, z: 30, width: 0, height: 0, scale: 1 })
+  const [hover, setHover] = useState<Place>()
+  const [query, setQuery] = useState('')
+
+  const [category, setCategory] = useState<Category>()
+  const [aerial, setAerial] = useState(false)
+  const [expanded, expand] = useState(false)
+  const shot =
+    waypoint && streetViews.some((site) => site.name === waypoint.name) ? streetImage(waypoint.name) : undefined
+  const [tiles, setTiles] = useState<(HTMLImageElement | undefined)[]>([])
+  const hits = useRef<Hit[]>([])
+  useEffect(() => {
+    if (!aerial || tiles.filter(Boolean).length === 16) return
+    let active = true
+    const images = Array.from({ length: 16 }, (_, i) => {
+      const img = new Image()
+      img.onload = () => {
+        if (active) setTiles((old) => Array.from({ length: 16 }, (_, j) => (j === i ? img : old[j])))
+      }
+      img.src = '/atlas/' + i + '.webp'
+      return img
+    })
+    return () => {
+      active = false
+      for (const img of images) img.onload = null
+    }
+  }, [aerial])
+  const results: Place[] = useMemo(() => {
+    if (query.trim()) return searchWaypoints(query).map(pin)
+    if (category) return sites.filter((site) => site.category === category).map(pin)
+    return featured
+  }, [query, category])
+  const cursors = useRef(new Map<number, Vec2>())
+  const origin = useRef<Vec2>()
+  const [dragging, setDragging] = useState(false)
+  const bounds = (next: View) => {
+    const edgeX = Math.min(392.5, (next.width * 0.4) / next.scale)
+    const edgeZ = Math.min(372, (next.height * 0.4) / next.scale)
+    return { ...next, x: clamp(next.x, -427 + edgeX, 358 - edgeX), z: clamp(next.z, -428 + edgeZ, 316 - edgeZ) }
+  }
+  const cityExtent = (width: number, height: number) =>
+    Math.max(0.25, Math.min((width - 58) / 785, (height - 64) / 744))
+  const zoom = (factor: number, focus?: Vec2) =>
+    setView((old) => {
+      const scale = clamp(old.scale * factor, cityExtent(old.width, old.height) * 0.9, 12)
+      const [x, z] = focus ? worldPoint(old, focus) : [old.x, old.z]
+      return bounds({
+        ...old,
+        x: x + ((old.x - x) * old.scale) / scale,
+        z: z + ((old.z - z) * old.scale) / scale,
+        scale,
+      })
+    })
+  const recenter = () => setView((old) => ({ ...old, x: me.x, z: me.z, scale: Math.max(old.scale, 2.8) }))
+  const overview = (width: number, height: number): View => ({
+    x: -43,
+    z: width < height ? -32 : 26,
+    width,
+    height,
+    scale: Math.max(0.42, Math.min(2, (width - 74) / 418, (height - 93) / (width < height ? 586 : 480))),
+  })
+  useLayoutEffect(() => {
+    const el = dialog.current!,
+      surface = canvas.current!
+    el.showModal()
+    el.querySelector<HTMLButtonElement>('.city-close')?.focus({ preventScroll: true })
+    const resize = () => {
+      const { width, height } = surface.getBoundingClientRect()
+      const initial = overview(width, height)
+      const [x, y] = mapPoint(initial, coords(me))
+      if (x < 40 || x > width - 40 || y < 42 || y > height - 42) {
+        setView(bounds({ ...initial, x: me.x, z: me.z }))
+      } else setView(initial)
+    }
+    // Establish the projection before accepting the first map click.
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(surface)
+    return () => {
+      observer.disconnect()
+      el.close()
+    }
+  }, [])
+  const duo = friend && mapPoint(v, friend)
+  if (duo) {
+    const [x, y] = mapPoint(v, coords(me))
+    if (distance(duo, [x, y]) < 25) {
+      const a = Math.atan2(duo[1] - y, duo[0] - x)
+      duo[0] = x + 25 * Math.cos(a)
+      duo[1] = y + 25 * Math.sin(a)
+    }
+  }
+  const markers = symbolPositions(v, me, duo)
+  useLayoutEffect(() => {
+    if (!v.width) return
+    const p = setup(canvas.current!, v.width, v.height)
+    paper(p, v, path, aerial ? tiles : undefined)
+    const pointers = [mapPoint(v, coords(me))]
+    if (duo) pointers.push(duo)
+    if (waypoint) pointers.push(mapPoint(v, path.at(-1) ?? waypoint.pos))
+    hits.current = annotations(
+      p,
+      v,
+      aerial,
+      markers.map((marker, i) => ({ ...marker, ...places[i] })),
+      pointers,
+      category
+    )
+    for (const { x, y, left, top } of markers) {
+      if (x === left && y === top) continue
+      p.strokeStyle = aerial ? '#ece8d4' : '#6b7888'
+      p.lineWidth = 1.2
+      p.beginPath()
+      p.moveTo(x, y)
+      p.lineTo(left, top)
+      p.stroke()
+    }
+    locator(p, ...mapPoint(v, coords(me)), me.yaw)
+  }, [v, me, waypoint, friend, category, aerial, tiles])
+  function focusPlace({ pos: [x, z] }: Waypoint) {
+    setView((old) => bounds({ ...old, x, z, scale: Math.max(old.scale, 4.4) }))
+  }
+  function choose(place: Waypoint) {
+    expand(false)
+    onSelect(place)
+    setHover(undefined)
+    setQuery('')
+    const [x, y] = mapPoint(v, place.pos)
+    if (x < 40 || x > v.width - 62 || y < 44 || y > v.height - 52) {
+      // Fit the avatar and chosen entrance together when a destination lies
+      // off-screen. Preserve the current framing for destinations in view.
+      const [u, w] = place.pos
+      const scale = Math.min(
+        v.scale,
+        (v.width - 120) / Math.max(1, Math.abs(me.x - u)),
+        (v.height - 110) / Math.max(1, Math.abs(me.z - w))
+      )
+      setView(bounds({ ...v, x: (u + me.x) / 2, z: (w + me.z) / 2, scale: Math.max(0.25, scale) }))
+    }
+  }
+  const at = (e: PointerEvent<HTMLCanvasElement>): Vec2 => {
+    const { left, top } = e.currentTarget.getBoundingClientRect()
+    return [e.clientX - left, e.clientY - top]
+  }
+  function down(e: PointerEvent<HTMLCanvasElement>) {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    cursors.current.set(e.pointerId, at(e))
+    origin.current = cursors.current.size === 1 ? at(e) : undefined
+    setDragging(true)
+  }
+  function move(e: PointerEvent<HTMLCanvasElement>) {
+    const from = cursors.current.get(e.pointerId)
+    if (!from) {
+      e.currentTarget.style.cursor = hitPlace(hits.current, at(e)) ? 'pointer' : 'grab'
+      return
+    }
+    const to = at(e)
+    cursors.current.set(e.pointerId, to)
+    if (origin.current && distance(origin.current, to) > 5) origin.current = undefined
+    const other = [...cursors.current].find(([id]) => id !== e.pointerId)?.[1]
+    if (other) zoom(distance(other, to) / Math.max(1, distance(other, from)), other)
+    else
+      setView((old) =>
+        bounds({ ...old, x: old.x - (to[0] - from[0]) / old.scale, z: old.z - (to[1] - from[1]) / old.scale })
+      )
+  }
+  function up(e: PointerEvent<HTMLCanvasElement>) {
+    if (!cursors.current.delete(e.pointerId)) return
+    if (!cursors.current.size) setDragging(false)
+    if (e.type === 'pointerup' && origin.current && distance(origin.current, at(e)) <= 5) {
+      const pos = worldPoint(v, at(e))
+      const site = hitPlace(hits.current, at(e))
+      if (site) choose(site)
+      else if (inCity(pos)) choose({ name: 'Dropped pin', pos })
+    }
+    origin.current = undefined
+  }
+  const ruler = [100, 50, 25, 10, 5].find((n) => n * v.scale < 106) ?? 5
+  const freePin =
+    waypoint && !places.some((place) => place.name === waypoint.name)
+      ? mapPoint(v, path.at(-1) ?? waypoint.pos)
+      : undefined
+  return (
+    <dialog
+      aria-label="City map"
+      className="city-atlas"
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault()
+        if (expanded) expand(false)
+        else close()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && expanded) {
+          e.preventDefault()
+          e.stopPropagation()
+          expand(false)
+          return
+        }
+        if (e.target instanceof HTMLInputElement) return
+        if (e.key === '+' || e.key === '=') zoom(1.35)
+        if (e.key === '-') zoom(1 / 1.35)
+        if (e.key === 'Home') recenter()
+        const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
+        const dz = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
+        if (dx || dz) {
+          e.preventDefault()
+          setView((old) =>
+            bounds({ ...old, x: old.x + (dx * 50) / old.scale, z: old.z + (dz * 50) / old.scale })
+          )
+        }
+      }}
+    >
+      <div className="city-stage">
+        <canvas
+          ref={canvas}
+          className={dragging ? 'dragging' : ''}
+          aria-label="Map of central Cambridge"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onLostPointerCapture={up}
+          onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.002), [e.nativeEvent.offsetX, e.nativeEvent.offsetY])}
+        />
+        {places.map(({ Icon, color, name }, i) => {
+          const { left, top } = markers[i]
+          return (
+            <button
+              key={name}
+              className="city-symbol"
+              aria-label={'Set waypoint at ' + name}
+              aria-pressed={waypoint?.name === name}
+              style={{ left, top, background: color }}
+              onClick={() => choose(places[i])}
+              onMouseEnter={() => setHover(places[i])}
+              onMouseLeave={() => setHover(undefined)}
+              onFocus={() => setHover(places[i])}
+              onBlur={() => setHover(undefined)}
+            >
+              <Icon size={17} />
+            </button>
+          )
+        })}
+        {duo && partner && (
+          <div title={partner.name} className="city-friend" style={{ left: duo[0], top: duo[1] }}>
+            {partner.name[0]}
+          </div>
+        )}
+        {freePin && <MapPin size={32} style={{ left: freePin[0], top: freePin[1] }} className="city-pin" />}
+        {hover && (
+          <div
+            className="city-tooltip"
+            style={{
+              left: clamp(markers[places.indexOf(hover)].left, 112, v.width - 112),
+              top: Math.max(48, markers[places.indexOf(hover)].top - 24),
+            }}
+          >
+            {hover.name}
+          </div>
+        )}
+        <button autoFocus type="button" className="city-close" aria-label="Close city map" onClick={close}>
+          <X size={20} />
+          <kbd>Esc</kbd>
+        </button>
+
+        <div className="city-filters" role="group" aria-label="Explore by category">
+          {filters.map((key) => {
+            const Icon = categoryIcons[key]
+            return (
+              <button
+                key={key}
+                aria-pressed={category === key}
+                onClick={() => {
+                  setQuery('')
+                  setCategory(key === category ? undefined : key)
+                }}
+              >
+                <Icon size={16} />
+                {key}
+              </button>
+            )
+          })}
+        </div>
+        <button
+          className="city-layer"
+          aria-label={aerial ? 'Show street map' : 'Show aerial map'}
+          onClick={() => setAerial(!aerial)}
+        >
+          {aerial ? (
+            <>
+              <MapIcon size={20} />
+              Map
+            </>
+          ) : (
+            <>
+              <Layers size={20} />
+              Aerial
+            </>
+          )}
+        </button>
+        <div className="city-controls">
+          <span aria-label="North" className="city-compass">
+            <Compass size={24} />
+          </span>
+          <button title="Zoom in" aria-label="Zoom in" onClick={() => zoom(1.4)}>
+            <Plus />
+          </button>
+          <button title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1 / 1.4)}>
+            <Minus />
+          </button>
+          <button title="Centre on me" aria-label="Centre on me" onClick={recenter}>
+            <LocateFixed />
+          </button>
+          <button
+            title="Map overview"
+            aria-label="Map overview"
+            onClick={() => setView({ ...v, x: -34.5, z: -56, scale: cityExtent(v.width, v.height) })}
+          >
+            <Maximize />
+          </button>
+        </div>
+        <div className="city-legend">
+          <span>You</span>
+          {partner && <span>{partner.name}</span>}
+        </div>
+        {expanded && shot && (
+          <button
+            className="city-street-lightbox"
+            aria-label="Close street preview"
+            onClick={() => expand(false)}
+          >
+            <span>
+              <img src={shot} alt={waypoint!.name} />
+              <b>{waypoint!.name} · Street preview</b>
+              <X size={24} />
+            </span>
+          </button>
+        )}
+        <div className="city-scale">
+          <span style={{ width: ruler * v.scale }}>{ruler} m</span>
+          {aerial && <small>3D reconstruction</small>}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            © OpenStreetMap contributors
+          </a>
+        </div>
+      </div>
+      <aside className="city-key">
+        <header>
+          <MapPin size={22} />
+          <h2>Cambridge</h2>
+        </header>
+        <form
+          className="city-find"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!query.trim() || !results.length) return
+            const intent = travelIntent(query)
+            const destination = resolveWaypoint(query)
+            if (intent && destination) {
+              if (intent === 'walk') onWalk(destination)
+              else onTeleport(destination)
+            } else if (!intent) {
+              const result = destination ?? results[0]
+              choose(result)
+              focusPlace(result)
+            }
+          }}
+        >
+          <Search size={19} />
+          <input
+            type="search"
+            placeholder="Search streets or places"
+            aria-label="Search Cambridge"
+            value={query}
+            autoComplete="off"
+            enterKeyHint="search"
+            onChange={(e) => {
+              expand(false)
+              setCategory(undefined)
+              setQuery(e.target.value)
+            }}
+          />
+          {query.trim() && (
+            <button
+              aria-label="Go to search result"
+              disabled={!results.length || (!!travelIntent(query) && !resolveWaypoint(query))}
+            >
+              <ArrowRight size={17} />
+            </button>
+          )}
+        </form>
+        {(!query.trim() || walking) && (
+          <>
+            {shot && (
+              <button
+                aria-label="Toggle street preview"
+                aria-pressed={expanded}
+                className="city-image"
+                onClick={() => expand(!expanded)}
+              >
+                <img src={shot} alt="" />
+                <span>
+                  <Maximize size={15} />
+                  Street preview
+                </span>
+              </button>
+            )}
+            <div className="city-selection" aria-live="polite">
+              {waypoint ? (
+                <>
+                  <Footprints size={21} />
+                  <div>
+                    <b>{waypoint.name}</b>
+                    {addressLabels[waypoint.name] && <small>{addressLabels[waypoint.name]}</small>}
+                    <small>
+                      {walking ? 'Walking · ' : path.length && state.metres >= 4 ? 'Walking distance · ' : ''}
+                      {status(state)}
+                    </small>
+                  </div>
+                  <button
+                    aria-label="Clear waypoint"
+                    title="Clear waypoint"
+                    onClick={() => {
+                      expand(false)
+                      onSelect()
+                    }}
+                  >
+                    <X size={19} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <MapPin size={22} />
+                  <div>
+                    <b>Set a waypoint</b>
+                    <small>Choose a place or tap the map.</small>
+                  </div>
+                </>
+              )}
+            </div>
+            {waypoint && (
+              <div className="city-travel">
+                {walking ? (
+                  <button onClick={onStop}>
+                    <Square size={12} fill="currentColor" />
+                    Stop walking
+                  </button>
+                ) : (
+                  <button onClick={() => onWalk(waypoint)} disabled={!path.length}>
+                    <Footprints size={16} />
+                    Walk here
+                  </button>
+                )}
+                <button onClick={() => onTeleport(waypoint)}>
+                  <Zap size={15} />
+                  Teleport here
+                </button>
+              </div>
+            )}
+            {waypoint && (
+              <div className="city-links">
+                <button onClick={() => focusPlace(waypoint)}>
+                  <ScanSearch size={15} />
+                  Zoom to place
+                </button>
+                <a href={mapLink(physicalPosition(waypoint))} target="_blank" rel="noreferrer">
+                  <ExternalLink size={14} />
+                  Google Maps
+                </a>
+              </div>
+            )}
+          </>
+        )}
+        <div className="city-title">
+          {query.trim() ? 'Search results' : (category ?? 'Explore Cambridge')}
+          {category && <button onClick={() => setCategory(undefined)}>Clear</button>}
+        </div>
+        <nav aria-label="Places">
+          {!results.length && (
+            <span className="city-empty" role="status">
+              No match. Try another name or tap the map to drop a pin.
+            </span>
+          )}
+          {results.map((place) => {
+            const { name, Icon, color } = place
+            return (
+              <button
+                key={name}
+                aria-label={'Route to ' + name}
+                aria-pressed={waypoint?.name === name}
+                onMouseMove={() => setHover(places.includes(place) ? place : undefined)}
+                onMouseLeave={() => setHover(undefined)}
+                onClick={() => {
+                  choose(place)
+                  if (category || query.trim()) focusPlace(place)
+                }}
+              >
+                <i style={{ color, background: color + '15' }}>
+                  <Icon size={18} />
+                </i>
+                <span>{name}</span>
+                <small title="Direct distance">{metres(distance(coords(me), place.pos))}</small>
+              </button>
+            )
+          })}
+        </nav>
+        <a className="city-leave" href="/">
+          <LogOut size={16} />
+          Leave this walk
+        </a>
+      </aside>
+    </dialog>
+  )
+}

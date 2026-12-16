@@ -12,6 +12,12 @@ build/
 *.sqlite3
 *.db-wal
 *.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.tsbuildinfo
+test-results/
+__pycache__/
+.venv/
 
 # Secrets & environment variables
 .env

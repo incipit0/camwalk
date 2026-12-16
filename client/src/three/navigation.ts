@@ -1,0 +1,143 @@
+import type Rapier from '@dimforge/rapier3d-compat'
+import { clamp, type Pose } from '@camwalk/shared'
+import type { Vec2 } from '../geo'
+import {
+  viewpoints,
+  destinations,
+  distance,
+  inCity,
+  snapDestination,
+  walkingRoute,
+  publicApproach,
+} from '../geo/walkingRoute'
+import { cafe, marketFurniture, fountain, raised } from './CitySurface'
+import { axisHeight, halfHeight, radius } from './motor'
+import { bridges, nearest, roadWidth, streetClear } from './streetPlan'
+import { streetObstacles } from './fixtures'
+
+export type Travel = { id: number; kind: 'walk' | 'teleport'; point: Vec2; label: string }
+
+const down = { x: 0, y: -1, z: 0 },
+  upright = { x: 0, y: 0, z: 0, w: 1 }
+const decks = bridges.filter(raised)
+function framing(point: Vec2) {
+  return viewpoints.find((site) => distance(site.pos, point) < 0.01)
+}
+function facing(point: Vec2) {
+  const site = framing(point)
+  if (site) return Math.atan2(point[0] - site.view[0], point[1] - site.view[1])
+  if (distance(point, destinations.parade) < 0.01) return 0.16
+  if (distance(point, destinations.court) < 0.01) return 1.23
+  if (distance(point, destinations.market) < 0.01)
+    return Math.atan2(point[0] - fountain[0], point[1] - fountain[1])
+  if (distance(point, destinations.dock) < 0.3) return Math.atan2(point[0] + 107.8, point[1] - 274.2)
+}
+
+// A map coordinate has no altitude. Check the mapped solids first (a
+// hollow trimesh building may look clear from inside), then find the
+// true surface height and test the whole player against live physics.
+export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: Rapier.RigidBody, point: Vec2) {
+  if (!inCity(point)) return
+  const approach: Vec2 = publicApproach([clamp(point[0], -426.6, 357.6), clamp(point[1], -427.6, 315.6)])
+  const shape = new rapier.Capsule(halfHeight, radius + 0.012)
+  function probe(pos: Vec2) {
+    const [x, z] = pos
+    if (!streetClear(x, z, radius + 0.04)) return
+    // The fountain and café have thin rings of triangles around their rims.
+    if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return
+    if (streetObstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
+    if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
+    const ground = world.castRayAndGetNormal(
+      new rapier.Ray({ x, y: 2, z }, down),
+      2.1,
+      true,
+      rapier.QueryFilterFlags.ONLY_FIXED
+    )
+    if (!ground || ground.normal.y < 0.75) return
+    const y = 2 - ground.timeOfImpact
+    // Ignore table tops and other fixed props. The two arched stone
+    // bridges are the only elevated parts of the outdoor street model.
+    if (
+      y > 1.65 ||
+      (y > 0.25 &&
+        !decks.some(
+          (b) =>
+            nearest(x, z, b.points[0], b.points.at(-1)!) <
+            (b.tags.name === 'Silver Street' ? 5.3 : roadWidth(b) / 2) ** 2
+        ))
+    )
+      return
+    const centre = { x, y: y + axisHeight + 0.02, z }
+    if (
+      world.intersectionWithShape(
+        centre,
+        upright,
+        shape,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        player
+      )
+    )
+      return
+    return {
+      x,
+      y: y + 0.02,
+      z,
+      snapped: distance(point, pos) > 0.001,
+      yaw: facing(approach),
+      pitch: framing(approach)?.pitch,
+    }
+  }
+  // Preserve unrounded pins on open ground. A bicycle may be blocking
+  // the nearest map cell, so also sample a small area around each option.
+  function nearby(p: Vec2) {
+    const exact = probe(p)
+    if (exact) return exact
+    for (let i = 1; i <= 6; i++) {
+      const r = i * 0.4
+      for (let j = 0; j < 8 * i; j++) {
+        const a = (j * Math.PI) / (4 * i)
+        const landing = probe([p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)])
+        if (landing) return landing
+      }
+    }
+  }
+  const exact = nearby(approach)
+  if (exact) return exact
+  const snapped = snapDestination(approach)
+  if (snapped) return nearby(snapped)
+}
+
+// Advance along the same path drawn by the map. Steering only supplies a
+// desired velocity. Every step still goes through the ordinary controller.
+export function followRoute(start: Pose, point: Vec2) {
+  const path = walkingRoute([start.x, start.z], point)
+  let index = 1,
+    best = Infinity,
+    stalled = 0
+  return {
+    step(p: Pick<Pose, 'x' | 'z'>, speed: number, dt: number) {
+      if (!path.length) return 'unreachable' as const
+      while (index < path.length) {
+        const [x, z] = path[index]
+        const dx = x - p.x,
+          dz = z - p.z,
+          d = Math.hypot(dx, dz)
+        if (d < 0.15) {
+          index++
+          best = Infinity
+          stalled = 0
+          continue
+        }
+        if (d < best - 0.035) {
+          best = d
+          stalled = 0
+        } else if ((stalled += dt) > 1.6) return 'blocked' as const
+        const scale = Math.min(speed / d, 1 / dt)
+        return { x: dx * scale, z: dz * scale }
+      }
+      return 'arrived' as const
+    },
+  }
+}

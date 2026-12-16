@@ -1,0 +1,30 @@
+{
+  "name": "camwalk",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "typecheck": "tsc --noEmit",
+    "blocks": "tsx tools/blocks/catalog.mts",
+    "survey": "node tools/atlas/render.mjs --survey",
+    "survey:report": "node tools/streets/report.mjs",
+    "survey:check": "node tools/streets/check.mjs",
+    "survey:walk": "tsx tools/streets/walk.mts",
+    "build": "npm run typecheck && npm run build -w client",
+    "start": "npm start -w server",
+    "test": "npm test -w server",
+    "test:browser": "npm run build && tsx server/test/browser.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/three": "^0.174.0",
+    "concurrently": "^9.2.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "3.5",
+    "typescript": "~5.8.3"
+  }
+}

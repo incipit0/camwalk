@@ -1,0 +1,187 @@
+[
+  {
+    "id": "m01",
+    "source": "https://theedkins.co.uk/jo/walks/laandrew2b.jpg",
+    "evidence": "Reverse view of Church Walk. Small grey herringbone blocks lead to the shaded arcade. A transverse row abuts the rail plinth under ball-topped posts.",
+    "render": "The grey herringbone and darker border align with the rail and blue bicycle. Google opened Lion Yard. The photograph looks the other way and does not establish the transition to the pavement.",
+    "paving": "partial",
+    "street": "partial"
+  },
+  {
+    "id": "m02",
+    "source": "https://greatercambridgeplanning.org/media/t2dlztir/corn-exchange-street.pdf#page=1",
+    "evidence": "Looking south with the red cycle lane beside Grand Arcade, broken white line and black bollards. The exchange has patterned masonry.",
+    "render": "Poster cases, the narrow flag walk and the dashed line now flank the asphalt. The opposite inset bay, stripes and bins are present but the upper windows repeat.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. Thin raised flag walk, double yellow lines and poster cases on the Corn Exchange side. Broken white line, inset blocks and a narrow striped pavement beside the bins opposite."
+  },
+  {
+    "id": "m03",
+    "source": "https://greatercambridgeplanning.org/media/t2dlztir/corn-exchange-street.pdf#page=3",
+    "evidence": "Below the buff hotel arcade the road is asphalt with yellow edge markings. The car park and ramps enclose the street.",
+    "render": "The kerb, worn dashes, narrow brown footway and parking exit with no-entry signs are in place. The car park overhang and window bays are simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024. A narrow brown pavement and yellow lines run past the bins on the left. Faded white lane divider, paired driveway markings, curved overhang and exit under the arcade to the right."
+  },
+  {
+    "id": "m04",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2045646%2C0.1200712&heading=142.61&pitch=-10&fov=84",
+    "evidence": "July 2024. York slabs and charcoal threshold strips give way to diagonal bands of red and grey setts. Blue shop fascia at right opposite a brick entrance.",
+    "render": "Paving transition, lamp, white frames, metal bays and blue fascia are in place. The far side of Fisher Square still lacks the rounded shopping centre.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "m05",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2048804%2C0.1196553&heading=337.16&pitch=-10&fov=84",
+    "evidence": "July 2024. Close grey and buff rectangular paving across the lane, Guildhall poster cases to the left, many bikes and a red gable opposite.",
+    "render": "The merged flags, poster cases, cycle row and Guildhall flank correspond. Optical Express on the far corner is modelled from the council photo. The exact number and positions of bikes differ.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "m06",
+    "source": "https://theedkins.co.uk/jo/walks/lahobson2b.jpg",
+    "evidence": "A narrow tarmac strip with small grey channels against high service walls, drainpipes and metal escape stairs.",
+    "render": "The concrete strips, narrow asphalt, suspended landings, black service doors and render with a vent line up. The pair of bins and tree canopy at the end are in view. The spacing of doors and bins is estimated.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "July 2024. Narrow asphalt lane below suspended metal landings. Thin continuous concrete edges, red and magenta bins and blank service walls either side."
+  },
+  {
+    "id": "m07",
+    "source": "https://theedkins.co.uk/jo/walks/lahobson1b.jpg",
+    "evidence": "A pale slab apron and a narrow rectangular Waterstones entrance under a dark sign, framed in dressed stone.",
+    "render": "The flag apron, rectangular cover, jambs and timber book display align. A red bin is visible deep in the lane. The magenta bin at the entrance is missing and the next shop window is blurred. The street and slot drain are outside the frame.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "July 2024, 18 Sidney Street. Maps faces the shops from the opposite side. Herringbone street, continuous drain, pale flagged apron and a magenta bin just inside the portal.",
+    "references": {
+      "Shopfront photograph": "https://www.geograph.org.uk/photo/5737489"
+    }
+  },
+  {
+    "id": "m08",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2057399%2C0.1191943&heading=56.5&pitch=-10&fov=84",
+    "evidence": "September 2020, looking into Market Street. The dark herringbone lane curves between slot drains, pale flags by Five Guys and a broad grey-brown sett apron beside the arched frontage.",
+    "render": "The flags, herringbone blocks, paired channels, covers and posts frame the bend. The right arcade carries the later Market House sign where the panorama shows Don Pasquale.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "m09",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2059363%2C0.1197266&heading=65.39&pitch=-10&fov=84",
+    "evidence": "September 2020. Dark herringbone road, slot drains and a staggered grey and ochre half-flag border near TK Maxx and Caffè Nero.",
+    "render": "Those edges now continue on both sides. The 2025 retail photos place TK Maxx just west of Nero, outside this frame. The shops differ from 2020.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "m10",
+    "source": "https://greatercambridgeplanning.org/media/mb3hcw3x/wheeler-street-parson-s-court.pdf#page=1",
+    "evidence": "The Parson’s Court photograph shows small grey-brown herringbone blocks with a narrow border. An iron stair, purple and blue trade bins, poster and cycles stand opposite dark service doors.",
+    "render": "Herringbone paving, left channel, cycles, poster, bins and dark service doors correspond. The stair is outside the crop, the brickwork is darker and the lower arcade at the far end is simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019, 1 Parson’s Court. Narrow herringbone paving shows beside the parked cars and the service bins. Bands of decorative red brick run between the high windows."
+  },
+  {
+    "id": "m11",
+    "source": "https://greatercambridgeplanning.org/media/0aqbabor/peas-hill.pdf#page=1",
+    "evidence": "North view towards the market shows sandstone flags and bike racks on the Guildhall side. The council entrance photo shows a linear drain, banded stone and bronze balcony.",
+    "render": "Stone flags, flush granite kerbs, linear grilles and cycle stands continue north alongside the Guildhall. The bike row is sparser and the western shop windows are generic.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "June 2018, 11 Peas Hill. Two runs of linear drainage border brown and grey flags. Long row of parked cycles on the left and the Guildhall entrance on the right."
+  },
+  {
+    "id": "m12",
+    "source": "https://theedkins.co.uk/jo/walks/lapettyb.jpg",
+    "evidence": "Looking west along Petty Cury, warm flagstones are crossed by staggered dark slabs. Linear strips run parallel to the shops.",
+    "render": "Two narrow runs intersect the stepped grey patches and grates beside Phone Boss. The shop displays are simplified and the Guildhall is obscured.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "July 2024, 24 Petty Cury. The canopy on the Oseyo side faces Phone Boss. Two narrow grey bands and a recessed cover interrupt the flags."
+  },
+  {
+    "id": "m13",
+    "source": "https://www.love-cambridge.com/wp-content/uploads/2025/12/Petty-Cury-scaled.jpg",
+    "evidence": "Stazione’s blue terrace by Trailfinders and POP MART faces the Shake Shack and Tesco arcade. Darker paving strips cross and border the buff flags.",
+    "render": "The terrace, canopy, named shops on both sides and arcade line up across buff paving with grey crossbands. The tables and signs are simplified, and the far end of the street is less detailed.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "July 2024, 3 Petty Cury. The longitudinal strips and wide dark panels lead past the arcade. The Body Shop sign is visible on the left in this view."
+  },
+  {
+    "id": "m14",
+    "source": "https://unsplash.com/photos/R5P1haqb7YU",
+    "evidence": "Reverse view from Market Hill shows flat rectangular paving between a carved stone return and the awnings of Franco Manca, a fingerpost and bicycles. The reference predates Barbour at 16.",
+    "render": "Grey flags turn between the red awnings, stone shop and a narrow strip of blocks on the right. The projecting signs and stalls beyond are visible. The curvature and the shop interiors remain approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019, 11 Rose Crescent. Grey flagstones turn between Franco Manca’s red awnings and a then vacant stone shopfront. A thin strip of smaller pavers edges the right wall."
+  },
+  {
+    "id": "m15",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2048006%2C0.118607&heading=82.53&pitch=-10&fov=84",
+    "evidence": "April 2019, camera a few metres north. Grey staggered slabs meet a cream brick wall with a low vent. A vestry door, low wall and shrubs line the church. The Guildhall is ahead.",
+    "render": "The grey flags, vent, door, planting and view of the Guildhall agree. The mouth of the passage still appears wider than the photograph.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "m16",
+    "source": "https://www.geograph.org.uk/photo/7798653",
+    "evidence": "Looking north towards David’s. Staggered rectangular flags reach the low church wall without a dark border. A drain sits by the cottages opposite a post lantern and two bicycles.",
+    "render": "Staggered flags meet the low church wall beneath the lantern, gate and ivy. Blue cottage doors and cellar grilles are opposite. Two cycles follow the later photograph, and the entrance beyond is partly screened.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "April 2019. Staggered flags, blue doors with cellar grilles on the left, an iron gate between hedges and a lantern at the church on the right."
+  },
+  {
+    "id": "m17",
+    "source": "https://panoramax.openstreetmap.fr/#focus=pic&pic=b327f76b-a19c-4cca-88fc-cbd6ab1dc557",
+    "evidence": "A nearby westbound view shows flags across the lane, railings crowded with bikes and notices, a line of shops and Senate House beyond.",
+    "render": "The rail, cycles, notices and yews face the blue Cambridge Satchel shop. Domestic sashes still replace several nearby shopfronts and the church porch is oversized.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019. St Mary’s Passage looking west. Grey flags and a short band of small pavers by the blue shop. Dense cycle parking along the church rail.",
+    "references": {
+      "Cambridge Satchel shop photo": "https://www.cambridgesatchel.com/pages/our-stores"
+    }
+  },
+  {
+    "id": "m18",
+    "source": "https://panoramax.ign.fr/api/pictures/8999e7ec-1213-4d9b-b20c-a7caf11ea259/sd.jpg",
+    "evidence": "Cross-section nearby. Grey herringbone blocks and two grilles, narrow granite kerbs, rough setts on the shop side and smaller pavers before the cobbled stall pitches.",
+    "render": "Grey herringbone, grilles, kerbs and the two different sett margins align. The paving is less worn and the market tents and traders are more uniform than in the side view.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020, 19 Market Hill. Herringbone between channels, rough setts by the shops and a mix of smaller blocks and cobbles under the stalls. Two oblique metal covers are visible."
+  },
+  {
+    "id": "m19",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2036784%2C0.1219504&heading=140.61&pitch=-10&fov=84",
+    "evidence": "June 2017. A narrow kerb and vent below a glazed wall face the elevated Hilton walk. Double yellow lines and a broken centre line run across a short central drain and a second, full-width drain.",
+    "render": "The two drain lengths, wall louvre, glazing, exposed supports and raised metal rail line up. The carriageway is flatter in the game and the supports are evenly spaced.",
+    "paving": "match",
+    "street": "match"
+  },
+  {
+    "id": "m20",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2033523%2C0.1223337&heading=330.24&pitch=-10&fov=84",
+    "evidence": "June 2017. Double yellow lines wrap around a raised island at the Hilton arches. A stairwell behind dark-framed glazing and buff cladding on the right lead to the green service entrance.",
+    "render": "The ramp, lines, glazed stairwell and narrow second window lead round the bend to the relief and barrier arms. The camera appears closer to the Hilton in the game and the bend looks sharper in the photograph. The sculpture and stairwell are simplified.",
+    "paving": "match",
+    "street": "match",
+    "references": {
+      "Norwich Union relief": "https://www.theedkins.co.uk/jo/walks/sctibbsb.jpg",
+      "Entrance facing the service tunnel": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.20367%2C0.12195&heading=320&pitch=-10&fov=84"
+    },
+    "details": {
+      "Grand Arcade service entrance from St Tibb’s Row": "w273015950"
+    }
+  }
+]

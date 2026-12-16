@@ -1,0 +1,193 @@
+[
+  {
+    "id": "e01",
+    "source": "https://www.geograph.org.uk/photo/7481429",
+    "evidence": "Reverse view along Christ’s Lane shows buff rectangular slabs, a narrow slot and a dark brick library wall opposite Tesco and Starbucks. Wooden screens enclose the café tables.",
+    "render": "The drain, shop glazing, round pier and barred library windows align. Tables and timber screens flank Starbucks. The shop recess is shallow and the grocery display is an approximation.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "July 2024, 3 Christ’s Lane. The opposite angle confirms the flags, brick wall and covered stone pier. Metro Bank occupied the left frontage in this view. Vans obscure part of the channel."
+  },
+  {
+    "id": "e02",
+    "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2049441%2C0.1223849&heading=229.94&pitch=-10&fov=84",
+    "evidence": "July 2024. Pale flags around recessed covers, a strip of tactile paving, black bollards, paired yellow lines. KFC, The Cambridge, the narrow passage and TIME2VAPE are across the road.",
+    "render": "The tactile band, iron covers, black posts, shop order, narrow passage and lower roof above TIME2VAPE now agree. The shop divisions and the detail of the bank glazing are approximate.",
+    "paving": "match",
+    "street": "partial"
+  },
+  {
+    "id": "e03",
+    "source": "https://www.greatercambridgeplanning.org/media/iqkh5sid/green-street.pdf#page=1",
+    "evidence": "A narrow sett carriageway lies between stone channels and pale flagged footways. The 2025 Cambridge BID street photographs show the mix of pink and grey stone.",
+    "render": "Grey stone courses, two lines of edging, bikes and stands occupy the narrow street. The shop displays and bay spacings are approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2018, 1 Green Street. Small square grey setts, larger stones in two longitudinal courses, pale flags, cycles along the left. The council appraisal also describes setts."
+  },
+  {
+    "id": "e04",
+    "source": "https://greatercambridgeplanning.org/media/a2njyths/hobson-street.pdf",
+    "evidence": "The council photo looking down Hobson shows a narrow tarmac road, close-set kerbs, yellow lines, a tall red-brick row and a white façade farther down.",
+    "render": "Dark footways and repaired asphalt taper past the curved shop windows. The parking dashes, cycle stands and trees behind the wall replace the false roofline. The cinema beyond is largely hidden.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020, 29 Hobson Street. Dark footways taper beside the furniture shop. A dashed white bay on the right faces cycle stands at the college wall."
+  },
+  {
+    "id": "e05",
+    "source": "https://www.geograph.org.uk/photo/7481431",
+    "evidence": "Rear of Lloyds looking north, with high masonry and trees opposite. Patched asphalt, narrow dark side walks, parallel yellow lines and no centre line.",
+    "render": "Brick and stone bank, service door, high wall and tree canopy flank the contraflow marks. The centre is clear with yellow ticks by the bank. Crown shapes and repairs are estimated.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "September 2020. The centre is clear, but there is a broken contraflow stripe beside the college wall, with a cycle, arrow and paired yellow kerb ticks."
+  },
+  {
+    "id": "e06",
+    "source": "https://greatercambridgeplanning.org/media/a2njyths/hobson-street.pdf",
+    "evidence": "The page two photo captioned Narrow pavements looks towards the church. A broken line hugs the college side on the left. Yellow lines follow the bank-side kerb on the right.",
+    "render": "Lane markings are now on the college side. The paired lines and kerbs continue through the turn without the Sidney flags crossing them. The church elevation is recognisable but the skyline beyond it is incomplete.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020. The short white dash follows the left kerb. Honey flags widen around the tree and the line of black posts at the turn."
+  },
+  {
+    "id": "e07",
+    "source": "https://www.geograph.org.uk/photo/7602071",
+    "evidence": "Looking southwest along Jesus Lane, a broken white line divides the asphalt approach. Paired yellow lines follow the raised kerbs. A narrow dark margin runs beside the college wall on the left, with stone flags on the right.",
+    "render": "The kiosk, no-entry signs and broad left footway oppose the darker block-paved right corner. A short white dash and paired lines reach the turn. The college frontage is simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024, 5 Jesus Lane. A red phone kiosk and a no-entry sign stand on the left. The pale walk on that side is broader than the block-paved corner on the right."
+  },
+  {
+    "id": "e08",
+    "source": "https://www.geograph.org.uk/photo/7695699",
+    "evidence": "Looking east, the Brew House is on the left with bikes by the corner. Across the damp asphalt are pale, projecting upper bays, light blue panels and a dark shopfront.",
+    "render": "The motorcycle bay and worn lettering run along the pub pavement opposite yellow pairs. The projecting bays are in place but the shop windows and roofline differ.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024, 18 King Street. The Brew House faces Poco Kids. A worn motorcycle bay occupies the left kerb opposite a pair of yellow lines on the right."
+  },
+  {
+    "id": "e09",
+    "source": "https://www.cambridgebid.co.uk/news/2026/2/26/the-king-street-mural-is-now-complete",
+    "evidence": "Cambridge BID’s February 2026 photographs show red and blue mural panels along the college wall, wide pale rectangular flags and two short black posts. The yellow pair ends at a cap near the eastern post.",
+    "render": "The flags, posts and paint stop match the photographed side. The wall art is a simplified illustration. The Google camera was unusable. The opposite footway and yellow lines remain unverified.",
+    "paving": "partial",
+    "street": "partial"
+  },
+  {
+    "id": "e10",
+    "source": "https://www.geograph.org.uk/photo/7485252",
+    "evidence": "Malcolm Street looking south, with an offset white cycle lane, double yellow edge, pale flag pavements, tight terraces and black basement rails.",
+    "render": "The cycle lane, kerbs, sashes and railings align. The blue shop at the end follows the newer 2026 view, while the terrace door spacing and brick tones are repetitive.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024, 10 Malcolm Street. Left cycle line, chipped stone kerbs, yellow pairs, white sashes, basement rails and a blank, boarded frontage straight ahead.",
+    "references": {
+      "Completed frontage": "https://camra.org.uk/pubs/handsome-prince-cambridge-199489"
+    }
+  },
+  {
+    "id": "e11",
+    "source": "https://www.geograph.org.uk/photo/7530130",
+    "evidence": "Approaching King Street the cycle lane breaks up, paired yellow lines continue and a high college wall faces buff housing with white sashes.",
+    "render": "The lane line breaks up before the junction. Across it the 2026 blue frontage, three sash pairs and rounded bays replace the old hoarding. The new pavement band by the pub is too far away to assess in this frame. Displays and shop widths are approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "October 2024, 9 Malcolm Street. The white stripe stops before the corner and double yellow lines turn at the Brew House. The site opposite is boarded up.",
+    "references": {
+      "The Handsome Prince, March 2026": "https://camra.org.uk/pubs/handsome-prince-cambridge-199489",
+      "Four-unit plan": "https://propertylinkassets.estatesgazette.com/images/20250206/1-125216808.pdf#page=3",
+      "Kimchili": "https://www.kimchili.co.uk/",
+      "CORPUS Gallery": "https://www.corpus-gallery.com/"
+    }
+  },
+  {
+    "id": "e12",
+    "source": "https://www.geograph.org.uk/photo/7393572",
+    "evidence": "Looking west from Sidney along the slot between light stone flags. David Clulow on the left faces black café windows, signs and outdoor tables.",
+    "render": "Both photographed shopfronts flank the flagstones and slot. Black café chairs, tables and a fabric divider sit below the green awning. The angle of the canopy and furniture spacing are estimates.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "April 2019. A shallow stone channel has dark sett borders, small grates and square covers. Trailfinders appears in the space occupied by the café in the later reference."
+  },
+  {
+    "id": "e13",
+    "source": "https://www.tripadvisor.com/Restaurant_Review-g186225-d23700957-Reviews-Town_And_Gown_Pub_Theatre-Cambridge_Cambridgeshire_England.html",
+    "evidence": "Theatre side of Market Passage has a blue-black pub wall, rounded recesses, gilded trim, flowers and red ropes separating outdoor seating from the narrow run of flags near the bend.",
+    "render": "Tables and flower boxes behind ropes now follow the dark theatre wall. A clear run of flags and the drain continue around the bend. The interior is generic and the upper crest is incomplete.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "April 2019. At the bend a square grating interrupts the centre channel. The right frontage was signed Baroosh, with chalkboards and tables."
+  },
+  {
+    "id": "e14",
+    "source": "https://stores.size.co.uk/united-kingdom/cambridge/24-market-street",
+    "evidence": "The exact Market Street shop opposite the passage has a red-orange size? sign in a pointed arch. Smaller pointed lights flank it above pale rectangular flags.",
+    "render": "The sign, dark display, pointed arches, chequered surrounds and flags are in their expected positions. The pavement service covers and flint texture are simplified.",
+    "paving": "match",
+    "street": "match",
+    "panorama": "September 2020, 24 Market Street. Camera at the exit facing the three pointed bays of size? opposite. Buff slabs, darker borders and recessed covers."
+  },
+  {
+    "id": "e15",
+    "source": "https://greatercambridgeplanning.org/media/l5ffwrjg/st-andrew-s-street.pdf#page=1",
+    "evidence": "The council photograph of Christ’s Entrance Court shows a narrow buff stone apron between the turret bases and the dark asphalt, with a low kerb and a short white road marking near the gate.",
+    "render": "The narrow flagstones, low kerb, asphalt and short white stroke now agree with the gate photograph. The inset timber door and layered arch are visible, but the relief carving and opposite street furniture remain incomplete.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020. The timber gate, crest, dropped kerb and warm flags face a long off-road taxi rank, surfaced with small setts."
+  },
+  {
+    "id": "e16",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACambridge_-_St_Andrews_Street_-_View_North_on_Christ%27s_College.jpg",
+    "evidence": "View north from Christ’s Lane shows long mullioned bays below a parapet, an asphalt street with two narrow yellow stripes and a broad paved shop-side footway.",
+    "render": "The road and flags follow the turn and the gate and linear bay rhythm are visible. The college stone is too clean, with fewer recesses and worn surfaces.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020. Narrow grey edge stones follow the yellow pair beside the pale college footway. Taxis obscure the opposite kerb."
+  },
+  {
+    "id": "e17",
+    "source": "https://panterhudspith.com/project/christs-lane/",
+    "evidence": "The northwest view shows Christ’s pale gable, a bronze window above a columned entrance and cycles on the kerb.",
+    "render": "Paired yellow lines follow the crossing and the bank. The gable, post line and bronze window align. The building detailing is simplified.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020, 68 St Andrew’s Street. Double yellow lines continue past the bank, the crossing and a cycle symbol on the right. No bus stop lettering at this location."
+  },
+  {
+    "id": "e18",
+    "source": "https://www.sid.cam.ac.uk/conferences-and-events/why-sidney-sussex",
+    "evidence": "College photograph from the reverse direction shows red block paving and narrow flags beside a long pale wall, dense wisteria and parked bicycles.",
+    "render": "The clay centre and flagged edge follow the wall, with an oriel and climbing plants. The shops opposite are patchy in detail and the vine canopy is too regular.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "September 2020, 37 Sidney Street. Dark herringbone clay lies between linear grilles. Plain flags on the college side, with a broader, banded area for cycles opposite."
+  },
+  {
+    "id": "e19",
+    "source": "https://www.geograph.org.uk/photo/5945377",
+    "evidence": "From Hobson the passage has pale flags and three black posts beneath the low brick bridge. Millers and the corner café face the pedestrian route.",
+    "render": "Three posts, twin strips and transverse bands now mark the change to brown blocks. The arch and shop window divisions are still estimated.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "July 2024, 14 Sussex Street. Three posts at the change from flags to small brown blocks. Two sett strips and short transverse bands on the approach to Hobson Street."
+  },
+  {
+    "id": "e20",
+    "source": "https://www.theedkins.co.uk/jo/walks/lanes.htm",
+    "evidence": "Sussex Street near the curving colonnade shows light slab paving, a slot, red brick with white sashes, columns, mature trees and projecting signs.",
+    "render": "Steps, projecting signs, tables, the curved seat and a tree now flank the arcs of small setts around the drain. The window displays, gallery details and table spacing are approximate.",
+    "paving": "match",
+    "street": "partial",
+    "panorama": "July 2024, 8 Sussex Street. Both sides of a straight stone channel have arcs of small grey setts. Pale slabs run along the colonnades, with a curved bench beside the tree.",
+    "references": {
+      "Staircase and colonnade": "https://theedkins.co.uk/jo/walks/lasussex2b.jpg",
+      "Sussex Street appraisal": "https://greatercambridgeplanning.org/media/3fqhk3q4/sussex-street.pdf"
+    }
+  }
+]

@@ -1,0 +1,51 @@
+.exploring :is(.location, .tools, .view-tools, .world) :is(.key, .tool, .control-tip) {
+  background: #101a1ad4;
+  color: #fffaf0;
+  border: 1px solid #ffffff4a;
+  box-shadow: 0 2px 9px #10151928;
+  backdrop-filter: blur(14px);
+  border-radius: 28px;
+}
+.exploring :is(.location, .tools, .view-tools, .world) :is(.key, .tool) {
+  padding-block: 5px;
+  font-weight: 800;
+}
+.exploring .utilities.tools .key span {
+  color: #fff;
+  background: #ffffff21;
+}
+.exploring :is(.location, .tools, .view-tools, .world) :is(.key, .tool):hover {
+  background: #29403fef;
+}
+.exploring .tools .key.bell,
+.exploring :is(.location, .tools, .view-tools, .world) [aria-pressed='true'] {
+  background: #ffd28a;
+  color: #292212;
+  border-color: #fbe8be;
+}
+.exploring .tools .key.bell:hover {
+  background: #ffe1aa;
+}
+.exploring .view-tools .control-tip {
+  font-size: 13px;
+}
+
+.exploring .osm-credit {
+  font-size: 10px;
+}
+.world-loading {
+  padding: 12px 20px;
+  white-space: nowrap;
+  border-radius: 32px;
+  color: #fff9e6;
+  background: #152828e6;
+  font-size: 16px;
+}
+@media (max-width: 650px) {
+  .exploring .summon.tools:has(.item) {
+    bottom: 68px;
+  }
+  .exploring .osm-credit {
+    font-size: 9px;
+  }
+}

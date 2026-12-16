@@ -1,0 +1,103 @@
+# CamWalk
+
+**Walk Cambridge, from anywhere.**
+
+A two-person walk through one continuous Cambridge city centre in Three.js and Rapier. Explore together, ask Pip for a walking route, make a shared scrapbook and join opt-in voice chat. Use a browser with WebGL 2 and hardware acceleration.
+
+## Run locally
+
+Use Node.js 22 LTS and npm. Run these commands from the repository root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173). Vite proxies the API and Socket.IO to Express on port 3001. No key, database setup or image downloads are needed. If a native SQLite binary isn't available for your platform, npm needs the local Node native build tools.
+
+New installations store rooms and scrapbooks in `server/camwalk.db`. Existing installations keep using `server/camcozy.db` if the new file is absent. Set `DB_PATH` to override either default.
+
+1. Pick a name and coat, then create a session. Open **Invite** to copy the room link and use it in a second browser window for local co-op. Keep the link to return to the same scrapbook. Each code admits two concurrent visitors.
+2. Click the street once to lock the mouse, then move it freely to look around. If your browser blocks pointer lock, drag the scene or use the arrow keys. **Scroll the wheel** over the street to zoom in or out (1×–4×). **Middle-click** or press **0** to reset the lens. Walk with **WASD**, hold **Shift** to walk faster, jump with **Space** and switch between first person and over the shoulder with **V**. **Tab** or **Esc** releases the cursor for the HUD. The gear adjusts walking speed (1–8 m/s), mouse sensitivity and Comfort Mode and saves your settings in this browser. Enable **Centre third-person view** to put your avatar and the path straight ahead on the same vertical line as the crosshair. The default right-shoulder view leaves the centre clear for looking at signs and doors. Both manual and automatic walking use your chosen speed. **Comfort Mode** starts in third person and reduces turn sensitivity by 40%. Touch users can swipe to look, move with the left stick and tap the jump, view and interaction buttons.
+3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Ring **Hey Pip!** for a story or a treat. Press **G** to put down a held item.
+4. Try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
+5. Select headphones to join voice in the current zone. The mic toggles mute and the phone disconnects. Voices fade with distance. Text chat works without microphone access.
+6. Press **M** or click the minimap or location name to open the city map. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. **Teleport here** moves only you to the selected point. An obstructed pin uses the closest available safe spot. Shop pins on King’s Parade use the pavement in front of the shop. **Private Duo** switches to public visibility in free zones. Public visitors see and chat with other public visitors in the same zone. Photos stay with your pair. Use the rain and moon buttons to set your local weather and lighting. The camera saves a view of the scene without the HUD. Add a caption and open the book to browse or download photos.
+
+## Cambridge map
+
+Press **M** to switch between the street map and an aerial rendering of the playable city. Select a shop, college, sight or café, or use the search box. Try **David Clulow**, **Superdrug**, **Sidney Street**, **Waterstones**, **Montagu House** and **Sidney Sussex College**. The search also understands “Sydney Street”. The street previews show the 3D game in daylight. Click one to enlarge it. The Google Maps link opens the corresponding coordinates in a separate tab.
+
+The street layer uses local OpenStreetMap data. The overhead tiles and street previews are rendered locally from the game. No map API key is required. After changing city geometry, run `node tools/atlas/render.mjs` and `node tools/atlas/render.mjs --street` from the repository root with Chrome installed. Each command accepts optional zero-based tile or view indices. Photo attributions for the reconstructed blocks are linked from `client/public/reconstructions/credits.html`.
+
+To compare the game at 100 fixed sites, run `npm run survey`, `npm run survey:walk` and `npm run survey:report`, then open `test-results/streets/index.html`. The [street review guide](tools/streets/README.md) explains the photographic evidence, grading and controls.
+
+### Editing a single Cambridge building
+
+The renderer groups the city into 100 m districts for culling. Each mapped building can have its own independently discovered module in `client/src/three/blocks`. The shared map and height survey stay read-only during building work.
+
+The shopping streets have separate frontage models for Market Street, Petty Cury, Rose Crescent and 13–22 King’s Parade. Shop signs belong to an explicit elevation. A nearby map marker alone does not place a sign. Give a single storefront its address and trading name in the block title or `aliases`. For multiple entrances along one building, use individual viewing positions in `walkingRoute.ts`. Check both the current business and the date of its reference photograph before replacing a sign. The former TGJones and Claire’s units show shutters, and Freckleface retains its photographed fit-out.
+
+The paving sections in [ShoppingStreets.ts](client/src/three/ShoppingStreets.ts) follow the [Market Street curve](https://www.geograph.org.uk/photo/7393550), [Market Hill approach](https://www.geograph.org.uk/photo/8164910), [Petty Cury bands](https://www.love-cambridge.com/wp-content/uploads/2025/12/Petty-Cury-scaled.jpg) and [Rose Crescent channel](https://www.geograph.org.uk/photo/5293036). The [St Mary’s Street appraisal](https://www.greatercambridgeplanning.org/media/uezg0gez/st-mary-s-street-market-street.pdf) describes the stone kerbs, flagged footways and brick carriageway. The dimensions, shop interiors and patterns are visual estimates. See the [material sources](client/public/materials/README.md) for the photographic samples.
+
+1. Check placement with `node client/src/geo/convert.mjs --check`. This compares mapped outlines and inner courts with an OpenStreetMap extract. An optional file path uses a saved OSM API response. Run `npm run blocks -- --inventory` for the district, footprint ID, first vertex, height survey and map link, or `npm run blocks -- "Peas Hill"` to filter the list.
+2. Assign one ID per editor. For example, `w165500554.ts` owns the Arts Theatre. The default export follows `blocks/types.ts`. Geometry uses metres east and south of the map origin. Each elevation is centred at ground level on the wall, with local +X along the edge and +Z facing out. Return true to replace the standard trim. The optional `extra` function works in map coordinates and can also augment existing hand-built landmarks. Record references and estimates in the module.
+3. Run `node tools/atlas/render.mjs --blocks w165500554` to render just this site to `test-results/blocks`. Omit the ID for all site models or add `--night` or `--rain` for weather checks. Inspect adjoining walls, roof junctions, door positions and the approach at eye level.
+4. After integrating the individual files, run `npm run blocks -- --write` once. It validates the site IDs, camera clearance and aim, checks routes from King's Parade, and refreshes `client/src/geo/blockViews.json` for map search and previews. Enclosed courts can still be visited by teleport. Run both atlas commands above and `npm test` after integration.
+
+## Getting around
+
+In third person, the mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
+
+Say “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in **Hey Pip!**, chat or the map search box. These commands run locally and also work without a model key. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.
+
+Search **King’s College Gate**, **King’s Parade shops**, **Senate House**, **The Old Schools**, **Gonville & Caius College**, **Cambridge University Press Bookshop**, **Cambridge Guildhall**, **Market Hill shops**, **Market House**, **Great St Mary’s** or **Corpus Clock** for a street-level view of a [photographed building or object](client/public/market-photo/credits.html). The game projects real photos onto the model. Some parts repeat where source imagery is incomplete. The interiors behind generic shop windows use [Comfy Café](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda (CC0).
+
+For a walking tour through the newer reconstructions, search for **Trinity Great Gate**, **Heffers Bookshop** and **Trinity Street shops**. Follow King’s Parade south to **Cambridge Chop House**, then turn into Bene’t Street for **The Eagle**, **St Bene’t’s Church** and **Free School Lane**. **Silver Street** and **Queens’ College** give two angles on the approach to the Mathematical Bridge.
+
+The [Trinity Street](client/public/trinity/credits.html), [Bene’t Street](client/public/benet/credits.html) and [Queens’](client/public/queens/credits.html) textures come from photographs taken in different years. The shops reflect the dates of the photographs. [Tree crowns](client/public/vegetation/credits.html) combine LiDAR estimates, mapped trees and placements based on street views. The positions of individual trunks are approximate.
+
+## Explore Cambridge
+
+You arrive on King's Parade facing north. The map tracks both walkers. Follow the eastern pavement to Cambridge Wine Merchants, The Copper Kettle, Indelibly Cambridge and Fudge Kitchen. Continue past Great St Mary’s to Market Square to see the fountain remnant and the market stalls. The historic Cavendish gateway is on Free School Lane.
+
+Head south along Trumpington Street and take the turn towards Pembroke. Pass through the arch into Old Court to meet Pip on the lawn. Walk back through the arch, head north to Silver Street and turn west towards the Cam. For Scudamore’s, take Mill Lane to Granta Place. For a second crossing, follow the route through King's College to King's Bridge and the Backs. These are game routes. They do not indicate public access.
+
+The bundled [map database](client/src/geo/README.md) uses 606 building outlines and 1,034 road and path features from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under ODbL 1.0. The city uses metres. An [Environment Agency LiDAR survey](tools/heights/README.md) covers 538 of the 606 mapped outlines with height estimates and 524 with roof profiles. The scan took place in December 2019. Surveyed heights guide generic buildings, with separate models for prominent landmarks, manual photo alignments and estimates where coverage is missing. Terrain and some façades are simplified. Access through colleges is simplified. Street photographs span different years and show some previous tenants. The aerial layer is rendered from the model.
+
+### Cambridge in 3D
+
+The city renders locally from the map, elevation data and licensed images. No map key or streaming imagery is required. The sources span several years. Shops, stonework, traffic markings and signs can differ from the current streets. Where photography covers one elevation, portions of it may recur on the other sides.
+
+- On Sidney Street the [Boots and Petty Cury photographs](client/public/sidney-south/credits.html) guide the limestone bays, MODO gallery, pharmacy windows and Wasabi corner. Press **M** and search for **Charles Darwin plaques** to see the two markers for [Darwin’s lodgings](https://www.christs.cam.ac.uk/about/history/darwin-and-christs-college). Use **V** for first person and scroll to read the upper plaque. Signs and displays reflect several years of photography. The merchandise and obscured sections of the Petty Cury frontage are reconstructed.
+- The [Sidney Street](client/public/sidney-south/credits.html) and [Market Passage](client/public/sidney-north/credits.html) shopfronts use the [street survey](https://greatercambridgeplanning.org/media/1544/historic-core-appraisal-2016-sidney-street.pdf#page=6), the roof elevation grid and ground-level photos. The two corner buildings use separate display cases, window frames, fascia boards and shop signs. The plate glass reflects the opposite street photograph. Shelf layouts, hidden details and merchandise are approximations.
+- See [King’s Parade photographs](client/public/parade-photo/credits.html) for the shop windows and upper floors at Nos. 2–12A. The six restored shopfronts use photographs from 2023. Numbers 9 and 10 are labelled by address because occupants have changed. The Yorkstone footways, aggregate street, granite channels and [Richardson Candles](https://historicengland.org.uk/listing/the-list/list-entry/1400896) follow the street appraisal and local listings.
+- [Senate House Hill photographs](client/public/senate/credits.html) cover the [Senate House](https://historicengland.org.uk/listing/the-list/list-entry/1322818), Old Schools, Waterhouse Building and University Press Bookshop. Projected window bays, cornices, columns and the projecting entrance have different depths to preserve parallax while walking.
+- On supported WebGL devices, `Optics.tsx` uses the scene depth for contact shading and rain reflections. Reflections are limited to objects visible in the frame. A direct render path is retained for browsers without floating-point colour attachments.
+
+### Reconstruction references
+
+- The [King's Parade historic core appraisal](https://greatercambridgeplanning.org/media/1510/historic-core-appraisal-2016-kings-parade-senate-house-hill.pdf) and [King's College guide](https://www.kings.cam.ac.uk/sites/default/files/documents/about/accessibility-guide.pdf) informed the frontage and street scene. See the [chapel and screen photographs](client/public/chapel/README.md).
+- The [college site plan](https://www.pem.cam.ac.uk/sites/default/files/downloads/postgraduate_pembroke_map_ip.pdf), [Historic England's Pembroke listing](https://historicengland.org.uk/listing/the-list/list-entry/1125509) and [Andreas Mischok's courtyard photograph](https://polyhaven.com/a/cambridge) informed the arch, cloisters and court. Portions of the photograph are projected onto geometry. The [earlier photo reconstruction experiments](tools/reconstruction/README.md) are archived.
+- See [Free School Lane](client/public/free-school-lane/credits.html) for the Old Cavendish stone portal and [Mill Lane](client/public/mill-lane/credits.html) for the river landing. [Market Hill](client/public/market-hill/credits.html) lists the photographs behind the market frontages.
+- See the listings for [King's Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1125535) and the [Market Hill fountain](https://historicengland.org.uk/listing/the-list/list-entry/1101735), and the [city council's punting locations](https://www.cambridge.gov.uk/punting). Stone paving uses [Poly Haven cobblestones](https://polyhaven.com/a/cobblestone_pavement). See [material credits](client/public/materials/README.md) and [photo credits](client/public/reconstructions/credits.html).
+
+### World and physics
+
+`client/src/three/WorldModel.tsx` selects the bundled city or a [Blender GLB](client/public/models/README.md) at startup. The default world uses a shared triangle mesh for streets, walls and sloped decks, plus separate college collision geometry. Rapier runs at 60 Hz with gravity of −20 m/s². The player capsule, step height and slope settings live in `motor.ts`. `Pilot.tsx` handles controls and the camera. Socket.IO shares poses, dropped items and messages. Rigid body motion after a drop or bump is simulated locally and can differ between devices.
+
+## Optional configuration
+
+Copy `.env.example` to `.env` at the root to enable OpenAI Chat Completions. With a key, Pip sends the request and current zone to the configured model for strict tool selection. Missing keys, timeouts and invalid tool results use the local parser. Keys stay on the server.
+
+`npm run build` typechecks and bundles the client. `npm start` serves the built game and API from one Express process on port 3001. For remote play, serve that process at a shared HTTPS address with WebSocket forwarding and persistent storage for SQLite. A localhost invitation works only on the same computer. Voice uses peer-to-peer WebRTC with STUN and no bundled TURN relay. Some networks will require text chat.
+
+Room links are bearer invites for this MVP. There are no user accounts, moderation tools or real purchases. Chat and avatar positions are transient. Existing SQLite scrapbooks stay available. Retired ticket records have no effect on navigation.
+
+## Checks
+
+- `npm run typecheck` runs `tsc --noEmit`.
+- `npm test` runs SQLite, Socket.IO, walking routes, Rapier collision and Pip tests, including a mocked OpenAI response.
+- `npm run test:browser` builds the client and exercises two browser tabs against an isolated in-memory server. It checks motion and look angles in both directions, jumping, camera controls, map navigation, dropped items, Pip, WebGL photos, real landmark search and voice. It uses installed Chrome and simulated microphones. Set `BROWSER_CHANNEL=msedge` to use installed Edge.
+
+The npm workspaces are `shared` (types, poses, zones and events), `server` (Express, Socket.IO, SQLite and Pip) and `client` (React, Three.js, React Three Fiber, Drei, Rapier, Tailwind and Web Audio). The walk uses WebGL.

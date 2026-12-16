@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#191b18" />
+    <title>Photographs &amp; credits · CamWalk</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #fff1d8;
+        --ink: #dedacf;
+        --muted: #bab8a9;
+        --gold: #ffce91;
+        --rule: #48493e;
+        --serif: Georgia, 'Times New Roman', serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse 65rem 34rem at 76% 0, #322f23, transparent), #191b18;
+        color: var(--ink);
+        font:
+          1.04rem/1.7 system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 58rem;
+        margin: auto;
+        padding-inline: clamp(1.2rem, 5vw, 3rem);
+      }
+      a {
+        color: var(--gold);
+        text-underline-offset: 0.22em;
+        text-decoration-color: #a38156;
+        overflow-wrap: anywhere;
+      }
+      a:hover {
+        color: white;
+        text-decoration-color: currentColor;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 0.3em;
+        border-radius: 0.1em;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        font-weight: normal;
+        color: var(--paper);
+        text-wrap: balance;
+      }
+      h1 {
+        margin: 0.22em 0;
+        font-size: clamp(2.65rem, 6.5vw, 4.75rem);
+        line-height: 1.06;
+        letter-spacing: -0.042em;
+      }
+      h2 {
+        font-size: clamp(1.8rem, 4vw, 2.35rem);
+        line-height: 1.15;
+        margin: 0 0 0.55em;
+        letter-spacing: -0.023em;
+      }
+      h3 {
+        font-size: 1.38rem;
+        margin: 1.1em 0 0.25em;
+        line-height: 1.32;
+      }
+      p {
+        max-width: 70ch;
+        margin: 0.6em 0 1em;
+      }
+      strong {
+        color: var(--paper);
+        font-weight: 600;
+      }
+      header {
+        padding-top: clamp(2.8rem, 8vw, 5.65rem);
+      }
+      .mast {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        align-items: end;
+        gap: 1rem;
+      }
+      .mast svg {
+        width: 100%;
+        color: #d8b77d;
+      }
+      .brand {
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.165em;
+        color: var(--gold);
+        font-size: 0.775rem;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55em 1.55em;
+        padding: 1.4rem 0;
+        margin-top: 1.4rem;
+        border-top: 1px solid var(--rule);
+        font-size: 0.95rem;
+      }
+      main {
+        counter-reset: section;
+      }
+      section {
+        position: relative;
+        padding: 2.4rem 0 2.6rem 3.65rem;
+        border-top: 1px solid var(--rule);
+      }
+      section::before {
+        counter-increment: section;
+        content: counter(section, decimal-leading-zero);
+        color: #ddbb87;
+        font: italic 1.16rem/1.2 var(--serif);
+        position: absolute;
+        left: 0;
+        top: 3.03rem;
+        font-variant-numeric: tabular-nums;
+      }
+      section > :last-child {
+        margin-bottom: 0;
+      }
+      ul {
+        padding-left: 1.3em;
+      }
+      li {
+        padding: 0.24rem 0;
+      }
+      li::marker {
+        color: #bea272;
+      }
+      .sources {
+        list-style: none;
+        padding: 0;
+        margin: 1.2rem 0;
+      }
+      .sources li {
+        display: grid;
+        grid-template-columns: minmax(12rem, 1fr) 1.12fr;
+        gap: 0.35rem 1.3rem;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid #373931;
+      }
+      .sources li:first-child {
+        border-top: 1px solid #373931;
+      }
+      .sources li > a {
+        justify-self: start;
+        font-weight: 600;
+      }
+      .sources span,
+      details,
+      footer {
+        font-size: 0.94rem;
+        color: var(--muted);
+      }
+      details {
+        margin: 1rem 0 1.55rem;
+      }
+      summary {
+        color: var(--gold);
+        cursor: pointer;
+        padding: 0.55em 0;
+      }
+      summary:hover {
+        color: white;
+      }
+      details ul {
+        margin: 0 0 0.5em;
+      }
+      footer {
+        padding-block: 0 3.5rem;
+      }
+      footer div {
+        padding-top: 1.45rem;
+        border-top: 1px solid var(--rule);
+      }
+      @media (max-width: 42rem) {
+        .mast {
+          grid-template-columns: 1fr;
+        }
+        .mast svg {
+          width: min(90%, 19rem);
+          justify-self: center;
+        }
+        nav {
+          gap: 0.7rem 1.25rem;
+          margin-top: 0.9rem;
+        }
+        section {
+          padding: 1.8rem 0;
+        }
+        section::before {
+          position: static;
+          display: block;
+          margin-bottom: 0.55rem;
+        }
+        .sources li {
+          grid-template-columns: 1fr;
+          gap: 0.12em;
+        }
+      }
+      @media print {
+        :root {
+          --paper: black;
+          --ink: black;
+          --muted: #333;
+          --gold: #542900;
+        }
+        body {
+          background: white;
+        }
+        .mast svg,
+        nav,
+        footer {
+          display: none;
+        }
+        .mast {
+          display: block;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        li {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="top">
+      <div class="mast">
+        <div>
+          <div class="brand">CamWalk · Cambridge in 3D</div>
+          <h1>Photographs &amp; credits</h1>
+        </div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 352 179"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.15"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <defs>
+            <g id="spire">
+              <path
+                d="M0 164V58l3-4V32l4 4 5-19 5 19 4-4v22l3 4v106M1 59h22M0 66h24M0 119h24M0 155h24M3 53h18M12 17V9M10 13h4"
+              />
+              <path d="M5 155V67m14 88V67M7 52V41l5-6 5 6v11m-5 0V35m0 42v11m0 13v11m0 17v13" />
+            </g>
+            <g id="bay">
+              <path d="M0 164V78h4v-6l4-3 4 3v6h6v-6l4-3 4 3v6h4v86M0 82h30M0 135h30M0 141h30" />
+              <path
+                d="M4 134v-31q0-10 11-15 11 5 11 15v31M4 113h22M9 134v-34m6 34V89m6 45v-34M4 105q2-8 5 0 3-8 6 0 3-8 6 0 3-8 5 0M5 160v-9l10-6 10 6v9H5m10 0v-15"
+              />
+              <path d="M-3 164v-31l1-6V65L0 47l2 18v62l1 6v31M-3 68h6M-3 92h6M-3 120h6" />
+            </g>
+          </defs>
+          <circle cx="237" cy="73" r="46" opacity=".32" />
+          <path
+            d="M3 164h345M17 169h86m10 0h184m10 0h21M142 175h89M83 27l7 4 7-5m41 14 6 3 6-4m106-24 6 4 7-5"
+          />
+          <use href="#spire" x="26" />
+          <use href="#bay" x="53" />
+          <use href="#bay" x="83" />
+          <use href="#bay" x="113" />
+          <use href="#bay" x="143" />
+          <use href="#bay" x="173" />
+          <use href="#bay" x="203" />
+          <use href="#bay" x="233" />
+          <use href="#bay" x="263" />
+          <use href="#spire" x="294" />
+          <path d="M5 149l21-5m292 0 29-9m-29 14 29-9M5 153l21-5" />
+        </svg>
+      </div>
+      <nav aria-label="Credits">
+        <a href="/market-photo/credits.html">Market Hill, St Mary’s &amp; the clock</a>
+        <a href="/parade-photo/credits.html">King’s Parade shops</a>
+        <a href="/senate/credits.html">Senate House Hill</a>
+        <a href="/benet/credits.html">Bene’t Street and St Bene’t’s Church</a>
+        <a href="/trinity/credits.html">Trinity Street</a>
+        <a href="/mill-lane/credits.html">Mill Lane</a>
+        <a href="/free-school-lane/credits.html">Old Cavendish Laboratory</a>
+        <a href="/market-hill/credits.html">Market Hill</a>
+        <a href="/sidney-north/credits.html">North Sidney Street</a>
+        <a href="/sidney-south/credits.html">South Sidney Street</a>
+        <a href="/sidney-college/credits.html">Sidney Sussex College</a>
+        <a href="/queens/credits.html">Queens’ College and Silver Street</a>
+        <a href="/vegetation/credits.html">Trees and vegetation</a>
+        <a href="/chapel/README.md">Chapel and Wilkins’ Screen photographs</a>
+        <a href="/heights/credits.html">LiDAR heights</a>
+        <a href="#photos">Photographs</a>
+        <a href="#reconstruction">Reconstruction</a>
+        <a href="#chapel">King’s College</a>
+        <a href="#materials">Materials</a>
+        <a href="#map">Map data</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="photos">
+        <h2>Cambridge in photographs</h2>
+        <p>
+          <a href="/market-photo/credits.html">Market Hill and city centre photo sources</a> include the
+          Guildhall, shops, Corpus Clock and Great St Mary’s. The scene uses measured portions of these images
+          as textures on the buildings. Some windows and architectural bays repeat.
+        </p>
+        <h3>Pembroke College</h3>
+        <p>
+          <strong>Andreas Mischok</strong> photographed the courtyard for
+          <a href="https://polyhaven.com/a/cambridge">Cambridge on Poly Haven</a>. The college walls and welcome
+          screen use the
+          <a href="https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cambridge.jpg"
+            >8K panorama</a
+          >, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
+        </p>
+        <h3>Archive · Trumpington Street and Fen Causeway</h3>
+        <p>
+          <strong>Bastian Greshake Tzovaras</strong> captured these photographs on 17 July 2024. The
+          <a href="https://panoramax.openstreetmap.fr/api/collections/f7a1bf29-2576-413f-81fc-98bd1ce80257"
+            >Panoramax sequence</a
+          >
+          is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Each
+          location below links to its source photograph.
+        </p>
+        <ul class="sources">
+          <li>
+            <a href="https://panoramax.openstreetmap.fr/images/66/60/8f/08/8673-4d2a-90b0-f3152ff62a16.jpg"
+              >The Little Rose</a
+            >
+            <span
+              >Archived reconstruction ·
+              <a href="little-rose.depth" download aria-label="Download The Little Rose depth grid"
+                >Depth grid</a
+              ></span
+            >
+          </li>
+          <li>
+            <a href="https://panoramax.openstreetmap.fr/images/a3/20/da/cb/0549-42fb-bf89-27ffd0870192.jpg"
+              >Fitzwilliam Museum</a
+            >
+            <span
+              >Archived reconstruction ·
+              <a href="fitzwilliam.depth" download aria-label="Download Fitzwilliam Museum depth grid"
+                >Depth grid</a
+              ></span
+            >
+          </li>
+          <li>
+            <a href="https://panoramax.openstreetmap.fr/images/74/78/b5/6b/b7ed-4478-96a2-df7096f1aca7.jpg"
+              >Museum Terraces</a
+            >
+            <span
+              >Archived reconstruction ·
+              <a href="terraces.depth" download aria-label="Download Museum Terraces depth grid"
+                >Depth grid</a
+              ></span
+            >
+          </li>
+          <li>
+            <a href="https://panoramax.openstreetmap.fr/images/25/cc/89/e0/0209-40dd-8251-aa7b40e838db.jpg"
+              >Peterhouse Chapel</a
+            ><span>Source photograph</span>
+          </li>
+          <li>
+            <a href="https://panoramax.openstreetmap.fr/images/2f/03/db/fa/cb09-4802-bc0f-6806781c554f.jpg"
+              >Trumpington Street</a
+            ><span>Source photograph</span>
+          </li>
+          <li>
+            <a
+              href="https://panoramax.openstreetmap.fr/derivates/7d/a4/1c/ab/7f17-4034-a74e-db2fe8389af6/sd.jpg"
+              >Fen Causeway</a
+            ><span>Source photograph</span>
+          </li>
+        </ul>
+        <details>
+          <summary>Six neighbouring photographs used for depth measurements</summary>
+          <ul>
+            <li>
+              The Little Rose ·
+              <a href="https://panoramax.openstreetmap.fr/images/44/24/32/4f/f698-4b03-818f-cb6480621322.jpg"
+                >Frame 45</a
+              >
+              and
+              <a href="https://panoramax.openstreetmap.fr/images/05/6c/20/fd/f0f0-455a-887f-d30ba87ca8c2.jpg"
+                >frame 47</a
+              >
+            </li>
+            <li>
+              Fitzwilliam Museum ·
+              <a href="https://panoramax.openstreetmap.fr/images/80/91/6e/55/37b5-49ba-b43f-bdd63846959a.jpg"
+                >Frame 48</a
+              >
+              and
+              <a href="https://panoramax.openstreetmap.fr/images/26/90/a7/7e/2b85-4ff3-9685-c5bb37c4b4d4.jpg"
+                >frame 50</a
+              >
+            </li>
+            <li>
+              Museum Terraces ·
+              <a href="https://panoramax.openstreetmap.fr/images/d6/f7/30/82/bc71-47d4-93f7-dd0bf46c5152.jpg"
+                >Frame 51</a
+              >
+              and
+              <a href="https://panoramax.openstreetmap.fr/images/75/6e/ee/cf/0283-4500-9d7c-7f7b5105164c.jpg"
+                >frame 53</a
+              >
+            </li>
+          </ul>
+        </details>
+        <p>
+          The adapted street models, depth grids, triangulated measurements and rendered views based on these
+          Panoramax photographs are shared under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >Creative Commons Attribution–ShareAlike 4.0</a
+          >. When sharing an adaptation, credit the photographer, link the source and licence, describe your
+          changes and share the adaptation under the same licence.
+        </p>
+      </section>
+
+      <section id="reconstruction">
+        <h2>Earlier depth reconstruction experiments</h2>
+        <p>
+          Earlier prototypes used four individual photo meshes. We estimated depth in overlapping views of each
+          panorama using
+          <a href="https://github.com/DepthAnything/Depth-Anything-V2">Depth Anything V2 Small</a>
+          and the
+          <a href="https://huggingface.co/onnx-community/depth-anything-v2-small"
+            >ONNX conversion by onnx-community</a
+          >
+          (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>).
+        </p>
+        <p>
+          For the three street scenes we also matched features across neighbouring photographs and triangulated
+          their positions. We used those measurements to adjust the estimated distances. The prototype joined
+          points on the resulting depth grid into triangles and projected the photograph onto them.
+        </p>
+        <p>
+          The camera vehicle hid part of the road. We filled those areas with modelled asphalt and paving. At
+          Pembroke, we used nearby patches of grass and cobbles to fill the ground behind the planter. Distances
+          are approximate, and edges can stretch as you move away from the camera. Rain and night lighting are
+          simulated.
+        </p>
+      </section>
+
+      <section id="chapel">
+        <h2>King’s College Chapel and Wilkins’ Screen</h2>
+        <p>
+          Four photographs from Wikimedia Commons supply details for the stonework, stained glass and gatehouse.
+          Each adapted texture retains its source licence.
+        </p>
+        <ul class="sources">
+          <li>
+            <a href="https://commons.wikimedia.org/wiki/File:20130808_Kings_College_Chapel_01.jpg"
+              >Chapel from Front Court</a
+            >
+            <span
+              >Dmitry Tonkonog ·
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span
+            >
+          </li>
+          <li>
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Cambridge_-_King%27s_College_Chapel_1446-1544_-_King%27s_Parade_-_View_Up_along_Chapel%27s_East_Wall.jpg"
+              >East wall from King’s Parade</a
+            >
+            <span
+              >Txllxt TxllxT · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span
+            >
+          </li>
+          <li>
+            <a href="https://commons.wikimedia.org/wiki/File:20130215_Kings_College_Chapel_Hi-res_01.jpg"
+              >West front and Gibbs’ Building</a
+            >
+            <span
+              >Dmitry Tonkonog ·
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span
+            >
+          </li>
+          <li>
+            <a href="https://commons.wikimedia.org/wiki/File:20130808_Kings_College_Entrance_Hi-res.jpg"
+              >King’s College entrance</a
+            >
+            <span
+              >Dmitry Tonkonog ·
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span
+            >
+          </li>
+        </ul>
+        <p>
+          We selected portions of the images, corrected perspective, fitted them to the model and adjusted
+          colour and lighting. The north side reuses bays from the south. The west window borrows the east
+          window’s glass, and both sides of the gatehouse use details from the courtyard view.
+        </p>
+      </section>
+
+      <section id="materials">
+        <h2>Surfaces, sky and light</h2>
+        <p>
+          Shop windows use <a href="https://polyhaven.com/a/comfy_cafe">Comfy Café</a> and
+          <a href="https://polyhaven.com/a/decor_shop">Decor Shop</a> by Sergej Majboroda, both CC0. They
+          illustrate possible interiors.
+        </p>
+        <p>
+          <a href="https://polyhaven.com/license">Poly Haven</a> supplies these material textures and lighting
+          panoramas under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
+        </p>
+        <ul class="sources">
+          <li>
+            <a href="https://polyhaven.com/a/cambridge">Cambridge</a
+            ><span>Andreas Mischok · courtyard light</span>
+          </li>
+          <li>
+            <a href="https://polyhaven.com/a/kloppenheim_06_puresky">Kloppenheim 06 Pure Sky</a
+            ><span>Greg Zaal and Jarod Guest</span>
+          </li>
+          <li>
+            <a href="https://polyhaven.com/a/sandstone_blocks_08">Sandstone Blocks 08</a><span>Rob Tuytel</span>
+          </li>
+          <li><a href="https://polyhaven.com/a/brick_wall_006">Brick Wall 006</a><span>Jan Burghardt</span></li>
+          <li>
+            <a href="https://polyhaven.com/a/large_grey_tiles">Large Grey Tiles</a><span>Rob Tuytel</span>
+          </li>
+          <li>
+            <a href="https://polyhaven.com/a/asphalt_04">Asphalt 04</a
+            ><span>Sergej Majboroda, photography<br />Jenelle van Heerden, processing</span>
+          </li>
+          <li>
+            <a href="https://polyhaven.com/a/cobblestone_pavement">Cobblestone Pavement</a>
+            <span>Charlotte Baglioni</span>
+          </li>
+          <li><a href="https://polyhaven.com/a/roof_slates_03">Roof Slates 03</a><span>Rob Tuytel</span></li>
+          <li><a href="https://polyhaven.com/a/grass_path_2">Grass Path 2</a><span>Rob Tuytel</span></li>
+          <li><a href="https://polyhaven.com/a/herringbone_brick">Herringbone Brick</a><span>Rob Tuytel · Sidney Street</span></li>
+        </ul>
+      </section>
+
+      <section id="map">
+        <h2>Map data</h2>
+        <p>
+          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>. We adapted a
+          <a href="https://api.openstreetmap.org/api/0.6/map.json?bbox=0.111,52.201,0.123,52.208"
+            >Cambridge map extract</a
+          >
+          for the streets, buildings, river and grounds. The adapted map database is shared under the
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence 1.0</a>.
+        </p>
+        <p>
+          Building heights and architectural details are often estimated. Paths in the game can cross private
+          college grounds.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div><a href="#top">Back to top ↑</a></div>
+    </footer>
+  </body>
+</html>
