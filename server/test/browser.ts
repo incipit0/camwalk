@@ -64,7 +64,7 @@ async function player(link: string, name: string) {
   await page.fill('#name', name)
   if (link !== home) await page.getByTitle('Lagoon').click()
   await page
-    .getByRole('button', { name: link === home ? 'Create Private Cambridge Session' : 'Join Private Session' })
+    .getByRole('button', { name: link === home ? 'Explore as guest' : 'Join Private Session' })
     .click()
   await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 45000 })
   await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()

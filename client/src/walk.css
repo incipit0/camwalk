@@ -209,6 +209,31 @@
 .mic {
   position: relative;
 }
+.talk .key.voice-channel {
+  font-size: 14px;
+  padding-inline: 11px;
+}
+@media (max-width: 830px) and (pointer: coarse), (max-width: 480px) {
+  .talk .voice-channel {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    min-height: 30px;
+    padding-block: 4px;
+  }
+  .talk:has(.mic) {
+    gap: 5px;
+  }
+}
+@media (max-width: 830px) and (pointer: fine) {
+  .talk .key:not(.voice-channel) {
+    font-size: 0;
+    gap: 0;
+  }
+  .talk:has(.mic) {
+    gap: 5px;
+  }
+}
 .mic small {
   position: absolute;
   top: -9px;

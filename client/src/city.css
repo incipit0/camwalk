@@ -31,6 +31,8 @@
   border-color: #fac575;
 }
 .city-stop {
+  overflow-wrap: anywhere;
+  max-width: min(240px, 50vw);
   position: absolute;
   bottom: 106px;
   left: calc(clamp(132px, 20vh, 168px) + 35px);
@@ -47,6 +49,7 @@
   border-radius: 24px;
 }
 .city-stop svg {
+  flex-shrink: 0;
   color: #ffc36a;
 }
 .city-stop:hover {
@@ -191,15 +194,87 @@
     0 0 0 6px #c7453138,
     var(--shadow);
 }
-.city-friend,
 .city-pin,
 .city-tooltip {
   pointer-events: none;
 }
 .city-friend {
-  color: #912447;
-  background: #ffacc8;
+  color: white;
   font-weight: 800;
+}
+.city-friend:is(:hover, [aria-pressed='true']) {
+  outline: 3px solid #103876;
+  z-index: 1;
+}
+.city-key .team-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #1859ab;
+  background: #e5f0ff;
+  padding: 6px 10px;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+.city-key .team-toggle svg {
+  color: inherit;
+}
+@media (max-width: 360px) {
+  .city-key header:has(.team-toggle) h2 {
+    font-size: 15px;
+  }
+  .city-key:has(.team-toggle) .city-leave {
+    font-size: 11px;
+    padding-inline: 9px;
+  }
+}
+.team-heading {
+  padding: 0 18px;
+  overflow-wrap: anywhere;
+}
+.team-heading small,
+.team-roster em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: #526881;
+  line-height: 1.5;
+}
+.team-stop {
+  margin-top: 8px;
+  color: #ad342a;
+  font-size: 14px;
+}
+.city-key nav.team-roster {
+  margin-top: 8px;
+  display: block;
+}
+.team-roster i {
+  font-style: normal;
+}
+.team-actions button {
+  white-space: normal;
+  padding: 4px;
+}
+@media (max-width: 740px) {
+  .city-key header:has(.team-toggle) > svg {
+    display: none;
+  }
+  .city-key .team-toggle {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .city-key:has(.team-roster) .city-find {
+    display: none;
+  }
+  .team-heading small {
+    font-size: 11px;
+  }
+  .team-actions button {
+    font-size: 12px;
+  }
 }
 .city-pin {
   position: absolute;

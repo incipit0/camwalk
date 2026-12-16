@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { Check, CircleHelp, Globe2, Pencil, Volume2, VolumeX, X } from 'lucide-react'
-import { coats, type Join } from '@camwalk/shared'
+import { useEffect, useState } from 'react'
+import { Check, CircleHelp, Globe2, Pencil, Users, UserPlus, Volume2, VolumeX, X } from 'lucide-react'
+import { coats, teamSize, type Join } from '@camwalk/shared'
+import { SignIn, sessionHeaders, sessionKey } from './SignIn'
+import { Friends } from './Friends'
 
 const letters: Record<string, string[]> = {
   C: [
@@ -30,7 +32,18 @@ const letters: Record<string, string[]> = {
     '0110000110',
   ],
   l: ['110', '110', '110', '110', '110', '110', '110', '110', '110', '011'],
-  k: ['1100000', '1100000', '1100000', '1100111', '1101110', '1111100', '1111000', '1111100', '1101110', '1100111'],
+  k: [
+    '1100000',
+    '1100000',
+    '1100000',
+    '1100111',
+    '1101110',
+    '1111100',
+    '1111000',
+    '1111100',
+    '1101110',
+    '1100111',
+  ],
 }
 function Wordmark() {
   const path: string[] = []
@@ -87,6 +100,32 @@ export function Landing({
   const [coat, setCoat] = useState(localStorage.getItem('cc-coat') || coats.Rose)
   const [about, setAbout] = useState(false)
   const code = new URLSearchParams(location.search).get('room')?.toUpperCase()
+  const legacy = code?.length === 4
+  const [signIn, setSignIn] = useState<'create' | 'login'>()
+  const [friends, setFriends] = useState(false)
+  const [playerId, setPlayerId] = useState<string>()
+  const [handle, setHandle] = useState('')
+  const [clientId, setClientId] = useState<string>()
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/session', { headers: sessionHeaders(), signal: controller.signal })
+      .then((res) => res.json())
+      .then((info) => {
+        setClientId(info.clientId)
+        if (info.handle) {
+          setPlayerId(info.playerId)
+          setHandle(info.handle)
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+  function signOut() {
+    void fetch('/api/session', { method: 'DELETE', headers: sessionHeaders() }).catch(() => {})
+    sessionStorage.removeItem(sessionKey)
+    setHandle('')
+    setPlayerId(undefined)
+  }
   return (
     <main className="landing">
       <div
@@ -98,6 +137,14 @@ export function Landing({
         }}
       />
       <div className="flex gap-3 utilities">
+        {playerId && (
+          <Friends
+            playerId={playerId}
+            open={friends}
+            onOpen={() => setFriends(true)}
+            onClose={() => setFriends(false)}
+          />
+        )}
         <button
           className="tool"
           onClick={onSound}
@@ -114,17 +161,25 @@ export function Landing({
         className="paper welcome"
         onSubmit={(e) => {
           e.preventDefault()
-          const pub = (e.nativeEvent as SubmitEvent).submitter?.id === 'public'
+          const mode = (e.nativeEvent as SubmitEvent).submitter?.id
+          const team = mode === 'match' || mode === 'invite' ? mode : undefined
+          if (team && !handle) return setSignIn('login')
           localStorage.setItem('cc-name', name.trim())
           localStorage.setItem('cc-coat', coat)
-          join({ name: name.trim(), coat, public: pub, room: pub ? undefined : code || undefined })
+          join({ name: name.trim(), coat, public: !!team || mode === 'public', team, room: code || undefined })
         }}
       >
         <div className="corner-bolts" />
         <h1>
           <Wordmark />
         </h1>
-        <p className="subtitle">{code ? 'You’re invited to room ' + code : 'Walk Cambridge, from anywhere.'}</p>
+        <p className="subtitle">
+          {legacy
+            ? 'You’re invited to room ' + code
+            : code
+              ? 'You’re invited to a team walk'
+              : 'Walk Cambridge, from anywhere.'}
+        </p>
         <div className="ornament">
           <Heart />
         </div>
@@ -166,10 +221,40 @@ export function Landing({
             {error}
           </p>
         )}
-        <button disabled={loading} className="action primary" type="submit">
-          <Heart color="#fff3ce" />
-          {loading ? 'Opening the gate…' : code ? 'Join Private Session' : 'Create Private Cambridge Session'}
-        </button>
+        {legacy ? (
+          <button disabled={loading} className="action primary" type="submit">
+            Join Private Session
+          </button>
+        ) : (
+          <>
+            <button
+              id={code ? 'invite' : 'match'}
+              disabled={loading}
+              className="action primary"
+              type="submit"
+              formNoValidate={!handle}
+            >
+              <Users size={20} />
+              {loading
+                ? 'Opening the gate…'
+                : !handle
+                  ? 'Sign in for team play'
+                  : code
+                    ? 'Join team'
+                    : 'Find a team'}
+            </button>
+            {handle && !code && (
+              <button id="invite" className="action" disabled={loading} type="submit">
+                <UserPlus size={20} /> Create invite-only team
+              </button>
+            )}
+            <p className="team-note">
+              {code || handle
+                ? 'Ready up in the lobby before your walk.'
+                : 'Match or invite friends · Up to ' + teamSize + ' walkers'}
+            </p>
+          </>
+        )}
         {code ? (
           <a href="/" className="action">
             Start a new session
@@ -177,10 +262,38 @@ export function Landing({
         ) : (
           <button id="public" disabled={loading} className="action" type="submit">
             <Globe2 size={20} />
-            Join Public Commons
+            Explore as guest
           </button>
         )}
+        {handle ? (
+          <button type="button" className="account-link" disabled={loading} onClick={signOut}>
+            {handle} · Sign out
+          </button>
+        ) : (
+          !legacy && (
+            <button
+              type="button"
+              className="account-link"
+              disabled={loading}
+              onClick={() => setSignIn('create')}
+            >
+              Create account
+            </button>
+          )
+        )}
       </form>
+      {signIn && (
+        <SignIn
+          clientId={clientId}
+          register={signIn === 'create'}
+          close={() => setSignIn(undefined)}
+          success={(username, id) => {
+            setHandle(username)
+            setPlayerId(id)
+            setSignIn(undefined)
+          }}
+        />
+      )}
       {about && (
         <div className="veil" onClick={() => setAbout(false)}>
           <section role="dialog" className="paper panel" onClick={(e) => e.stopPropagation()}>
@@ -189,8 +302,17 @@ export function Landing({
             </button>
             <h2>Welcome to Cambridge</h2>
             <p>
-              Create a private walk and share your invite link with one friend. You can also wander solo or meet
-              other visitors in the Public Commons.
+              Find a team or create an invite-only lobby. Share a link, chat and ready up. The leader starts the
+              walk once everyone present is ready. Your team shares a map and scrapbook. Guests can explore
+              without an account.
+            </p>
+            <p>
+              Open Friends to copy your player ID, find someone by ID or add a walker you meet. Both players
+              need accounts.
+            </p>
+            <p>
+              Headphones start voice chat. Team voice reaches teammates anywhere. Nearby voice fades over 25
+              metres and is the only channel for guests. The microphone starts off.
             </p>
             <p>
               Click the scene once to look around. Use WASD to walk, Shift to move faster and Space to jump. Aim
@@ -200,7 +322,8 @@ export function Landing({
             </p>
             <p>
               Press M to pick a landmark or drop a pin. Choose to teleport or walk there automatically. You can
-              also tell Pip “Walk me to Pembroke”. Press a movement key to take over.
+              also tell Pip “Walk me to Pembroke”. Select a teammate to follow on foot or mirror their
+              teleports. Press a movement key to take over.
             </p>
             <p>
               Ask Pip for a local story or a treat. Press G to put it down. Take a Polaroid to save a view in

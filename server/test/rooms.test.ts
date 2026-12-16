@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join as joinPath } from 'node:path'
+import { tmpdir } from 'node:os'
 import { test, type TestContext } from 'node:test'
 import { io, type Socket } from 'socket.io-client'
 import { coats, spawn, type ClientEvents, type ServerEvents, type PipReply, type Zone } from '@camwalk/shared'
@@ -29,8 +32,8 @@ function next<E extends keyof ServerEvents>(
   })
 }
 
-async function setup(t: TestContext) {
-  const world = createWorld(':memory:')
+async function setup(t: TestContext, filename = ':memory:') {
+  const world = createWorld(filename)
   const clients: Visitor[] = []
   t.after(async () => {
     for (const client of clients) client.disconnect()
@@ -41,8 +44,13 @@ async function setup(t: TestContext) {
   const address = world.http.address()
   assert(address && typeof address !== 'string')
   const url = 'http://127.0.0.1:' + address.port
-  function connect(): Visitor {
-    const client: Visitor = io(url, { reconnection: false, transports: ['websocket'], ackTimeout: 3000 })
+  function connect(session?: string): Visitor {
+    const client: Visitor = io(url, {
+      auth: { session },
+      reconnection: false,
+      transports: ['websocket'],
+      ackTimeout: 3000,
+    })
     clients.push(client)
     return client
   }
@@ -337,4 +345,269 @@ test('voice signals reach only opted-in, visible peers in the same zone', async 
   await publicSignal
   assert.deepEqual(privateInbox, [[sender.id, ice]])
   assert.deepEqual(publicInbox, [[sender.id, offer]])
+})
+
+async function account(url: string, username: string, create = true, password = 'a test passphrase') {
+  const response = await fetch(url + '/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, create, password }),
+  })
+  return {
+    status: response.status,
+    ...((await response.json()) as { token?: string; playerId?: string; error?: string }),
+  }
+}
+const teamProfile = { name: 'Walker', coat: coats.Honey, public: true, team: 'match' as const }
+async function readyUp(client: Visitor, value = true) {
+  const changed = next(client, 'room', (r) => !!r.lobby && r.lobby.ready.includes(client.id!) === value)
+  client.emit('ready', value)
+  await changed
+}
+async function startTeam(...clients: Visitor[]) {
+  await Promise.all(clients.map((c) => readyUp(c)))
+  const started = clients.map((c) => next(c, 'room', (r) => !r.lobby))
+  assert.equal(await clients[0].emitWithAck('startWalk'), true)
+  await Promise.all(started)
+}
+test('lobby isolates chat and world actions, enforces readiness and promotes the next leader', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const visitor = (await join('Guest', undefined, true)).socket
+  const host = connect((await account(url, 'lobby_host')).token)
+  const b = connect((await account(url, 'lobby_b')).token)
+  const c = connect((await account(url, 'lobby_c')).token)
+  const observed: string[] = []
+  visitor.on('chat', (m) => observed.push(m.text))
+  visitor.on('nearby', (players) => observed.push(...players.map((p) => p.name)))
+  const joined = await host.emitWithAck('join', teamProfile)
+  if ('error' in joined) assert.fail(joined.error)
+  assert.deepEqual(joined.room.lobby, { ready: [], chat: [] })
+  await b.emitWithAck('join', teamProfile)
+  host.emit('move', spawn('market', 0))
+  host.emit('voice', true, 'nearby')
+  assert.equal(await b.emitWithAck('follow', host.id!), false)
+  const sent = next(b, 'room', (r) => r.lobby?.chat.at(-1)?.text === 'Lobby only')
+  host.emit('lobbyChat', 'Lobby only')
+  const [state] = await sent
+  assert.equal(state.members[0].voice, false)
+  assert.equal(state.members[0].zone, 'parade')
+  const res = await fetch(url + '/api/concierge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: joined.token, request: 'Tea' }),
+  })
+  assert.equal(res.status, 409)
+  await readyUp(host)
+  assert.equal(await host.emitWithAck('startWalk'), false)
+  await readyUp(b)
+  assert.equal(await b.emitWithAck('startWalk'), false)
+  await readyUp(b, false)
+  assert.equal(await host.emitWithAck('startWalk'), false)
+  await readyUp(b)
+  await c.emitWithAck('join', teamProfile)
+  assert.equal(await host.emitWithAck('startWalk'), false)
+  const promoted = next(b, 'room', (r) => r.members[0].id === b.id)
+  host.disconnect()
+  assert.deepEqual((await promoted)[0].lobby?.ready, [b.id])
+  await readyUp(c)
+  const barrier = next(visitor, 'chat', (m) => m.text === 'barrier')
+  visitor.emit('chat', 'barrier')
+  await barrier
+  assert.deepEqual(observed, ['barrier'])
+  const present = next(visitor, 'nearby', (ps) => ps.some((p) => p.id === b.id))
+  assert.equal(await b.emitWithAck('startWalk'), true)
+  await present
+  const afterLaunch = next(visitor, 'chat', (m) => m.text === 'Walking')
+  b.emit('lobbyChat', 'Late lobby message')
+  b.emit('chat', 'Walking')
+  await afterLaunch
+  assert(!observed.includes('Late lobby message'))
+  const nextMatch = connect((await account(url, 'another_walker')).token)
+  const fresh = await nextMatch.emitWithAck('join', teamProfile)
+  if ('error' in fresh) assert.fail(fresh.error)
+  assert.notEqual(fresh.room.code, joined.room.code)
+  assert.ok(fresh.room.lobby)
+  const late = connect((await account(url, 'late_walker')).token)
+  const live = await late.emitWithAck('join', { ...teamProfile, room: joined.room.code })
+  if ('error' in live) assert.fail(live.error)
+  assert.equal(live.room.lobby, undefined)
+})
+test('accounts, six-person backfill, secure invites, duplicate sessions and follow loops', async (t) => {
+  const { url, connect } = await setup(t)
+  const token = (await account(url, 'walker0')).token!
+  assert(token)
+  assert.equal((await account(url, 'Walker0')).status, 409)
+  assert.equal((await account(url, 'walker0', false, 'wrong password')).status, 401)
+  const login = await account(url, 'walker0', false)
+  assert.equal(login.status, 200)
+  assert.notEqual(login.token, token)
+  const headers = { Authorization: 'Bearer ' + login.token }
+  assert.equal((await (await fetch(url + '/api/session', { headers })).json()).handle, 'walker0')
+  await fetch(url + '/api/session', { method: 'DELETE', headers })
+  assert('error' in (await connect(login.token).emitWithAck('join', teamProfile)))
+  const first = connect(token)
+  const initial = await first.emitWithAck('join', teamProfile)
+  if ('error' in initial) assert.fail(initial.error)
+  const room = initial.room.code
+  assert.match(room, /^[0-9A-F]{32}$/)
+  assert(!JSON.stringify(initial.room).includes('walker0'))
+  assert('error' in (await connect().emitWithAck('join', { ...teamProfile, room, team: undefined })))
+  assert('error' in (await connect(token).emitWithAck('join', teamProfile)))
+  const members = [first]
+  for (let i = 1; i <= 6; i++) {
+    const visitor = connect((await account(url, 'walker' + i)).token)
+    const reply = await visitor.emitWithAck('join', teamProfile)
+    if ('error' in reply) assert.fail(reply.error)
+    assert.equal(reply.room.code === room, i < 6)
+    assert.equal(reply.room.members.length, i < 6 ? i + 1 : 1)
+    assert.equal(new Set(reply.room.members.map((p) => p.x + ',' + p.z)).size, reply.room.members.length)
+    members.push(visitor)
+  }
+  const extra = connect((await account(url, 'another')).token)
+  assert('error' in (await extra.emitWithAck('join', { ...teamProfile, room })))
+  const leave = next(first, 'room', (r) => r.members.length === 5)
+  members[2].disconnect()
+  await leave
+  const filled = await extra.emitWithAck('join', teamProfile)
+  if ('error' in filled) assert.fail(filled.error)
+  assert.equal(filled.room.code, room)
+  assert.equal(filled.room.members.at(-1)?.slot, 2)
+  members[2] = extra
+  await startTeam(...members.slice(0, 6))
+  assert.ok(await first.emitWithAck('follow', members[1].id!))
+  assert.ok(await members[1].emitWithAck('follow', members[2].id!))
+  assert.equal(await members[2].emitWithAck('follow', first.id!), false)
+  assert.equal(await first.emitWithAck('follow', members[6].id!), false)
+  const moved = next(first, 'moved')
+  members[1].emit('move', spawn('market', 1), true)
+  assert.equal((await moved)[2], true)
+})
+
+test('team voice crosses the city, mixed channels are directional, guests can only speak nearby', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = connect((await account(url, 'team_one')).token)
+  const b = connect((await account(url, 'team_two')).token)
+  const invitation = await a.emitWithAck('join', { ...teamProfile, team: 'invite' })
+  if ('error' in invitation) assert.fail(invitation.error)
+  const room = invitation.room.code
+  const match = await connect((await account(url, 'team_three')).token).emitWithAck('join', teamProfile)
+  if ('error' in match) assert.fail(match.error)
+  assert.notEqual(match.room.code, room)
+  assert('room' in (await b.emitWithAck('join', { ...teamProfile, room, zone: 'river' })))
+  await startTeam(a, b)
+  const guest = (await join('Guest', undefined, true)).socket
+  assert.equal(await guest.emitWithAck('follow', a.id!), false)
+  const visible = next(guest, 'room', (r) => r.members[0].voice)
+  guest.emit('voice', true, 'team')
+  assert.equal((await visible)[0].members[0].voiceScope, 'nearby')
+  const linked = next(a, 'voiceLinks', (_, links) => links.length === 1)
+  a.emit('voice', true, 'team')
+  b.emit('voice', true, 'team')
+  assert.deepEqual(await linked, ['team', [{ id: b.id, send: true, hear: 'team' }]])
+  const offer = { description: { type: 'offer' as const, sdp: 'v=0' } }
+  const received = next(b, 'signal')
+  a.emit('signal', b.id!, offer)
+  assert.deepEqual(await received, [a.id, offer])
+  const mixed = next(b, 'voiceLinks', (scope) => scope === 'nearby')
+  b.emit('voice', true, 'nearby')
+  assert.deepEqual((await mixed)[1], [{ id: a.id, send: false, hear: 'team' }])
+  const local = next(a, 'voiceLinks', (scope) => scope === 'nearby')
+  a.emit('voice', true, 'nearby')
+  assert.deepEqual((await local)[1], [{ id: guest.id, send: true, hear: 0 }])
+  const out = next(guest, 'voiceLinks', (_, links) => !links.length)
+  a.emit('move', { ...spawn('parade', 0), z: -40 })
+  await out
+  const back = next(guest, 'voiceLinks', (_, links) => links.length === 1)
+  a.emit('move', spawn('parade', 0))
+  await back
+  const isolated = next(guest, 'voiceLinks', (_, links) => !links.length)
+  a.emit('voice', true, 'team')
+  await isolated
+})
+
+async function social(url: string, token?: string, playerId = '', action?: string) {
+  const response = await fetch(url + '/api/friends' + (playerId ? '/' + playerId : ''), {
+    method: action ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: action && JSON.stringify({ action }),
+  })
+  return { status: response.status, data: await response.json() }
+}
+
+test('strangers in separate teams can exchange IDs and become friends only by mutual consent', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = await account(url, 'private_first')
+  const b = await account(url, 'private_second')
+  const c = await account(url, 'third_account')
+  assert.match(a.playerId!, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  assert.notEqual(a.playerId, b.playerId)
+  const first = connect(a.token)
+  const second = connect(b.token)
+  const seen = next(first, 'nearby', (players) => players.some((p) => p.playerId === b.playerId))
+  await first.emitWithAck('join', { ...teamProfile, name: 'Ruby', team: 'invite' })
+  await second.emitWithAck('join', { ...teamProfile, name: 'Jun', team: 'invite' })
+  await startTeam(first)
+  await startTeam(second)
+  const [[walker]] = await seen
+  assert.equal(walker.name, 'Jun')
+  assert(!JSON.stringify(walker).includes('private_second'))
+  const guest = await join('Guest', undefined, true)
+  assert.equal(guest.room.members[0].playerId, undefined)
+  assert.equal((await social(url, guest.token, b.playerId, 'request')).status, 401)
+  assert.equal((await social(url, undefined, b.playerId)).status, 401)
+  assert.equal((await social(url, a.token, a.playerId, 'request')).status, 400)
+  assert.equal((await social(url, a.token, 'missing')).status, 404)
+  const lookup = await social(url, a.token, b.playerId!.toLowerCase().replace('-', ''))
+  assert.deepEqual(lookup.data, { name: 'Jun', playerId: b.playerId })
+  const alert = next(second, 'friendsChanged')
+  const sent = await social(url, a.token, b.playerId, 'request')
+  assert.equal(sent.status, 200)
+  await alert
+  assert.deepEqual(sent.data, [{ name: 'Jun', playerId: b.playerId, state: 'outgoing' }])
+  assert.deepEqual((await social(url, b.token)).data, [
+    { name: 'Ruby', playerId: a.playerId, state: 'incoming' },
+  ])
+  for (const action of ['request', 'accept', 'decline', 'remove', 'toString'])
+    assert.equal((await social(url, a.token, b.playerId, action)).status, 409)
+  assert.equal((await social(url, b.token, a.playerId, 'request')).status, 409)
+  assert.equal((await social(url, c.token, a.playerId, 'accept')).status, 409)
+  assert.deepEqual((await social(url, c.token)).data, [])
+  assert.equal((await social(url, b.token, a.playerId, 'decline')).status, 200)
+  assert.deepEqual((await social(url, a.token)).data, [])
+  await social(url, a.token, b.playerId, 'request')
+  assert.equal((await social(url, a.token, b.playerId, 'cancel')).status, 200)
+  await social(url, a.token, b.playerId, 'request')
+  const accepted = await social(url, b.token, a.playerId, 'accept')
+  assert.equal(accepted.data[0].state, 'friends')
+  assert.equal((await social(url, a.token)).data[0].state, 'friends')
+  assert.equal((await social(url, b.token, a.playerId, 'remove')).status, 200)
+  assert.deepEqual((await social(url, a.token)).data, [])
+})
+
+test('local accounts, IDs and friendships survive a full SQLite server restart', async (t) => {
+  const dir = mkdtempSync(joinPath(tmpdir(), 'camwalk-registration-'))
+  const file = joinPath(dir, 'test.db')
+  try {
+    let savedId = '',
+      oldToken = ''
+    await t.test('register on localhost without email or Google', async (t) => {
+      const { url } = await setup(t, file)
+      const a = await account(url, 'testing')
+      const b = await account(url, 'testing2')
+      assert.equal(a.status, 200)
+      savedId = a.playerId!
+      oldToken = a.token!
+      assert.equal((await social(url, a.token, b.playerId, 'request')).status, 200)
+      assert.equal((await social(url, b.token, savedId, 'accept')).status, 200)
+    })
+    await t.test('sign in to the same account after restarting', async (t) => {
+      const { url } = await setup(t, file)
+      assert.equal((await social(url, oldToken)).status, 401)
+      const login = await account(url, 'TESTING', false)
+      assert.equal(login.playerId, savedId)
+      assert.equal((await social(url, login.token)).data[0].state, 'friends')
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Headphones, Mic, MicOff, PhoneOff } from 'lucide-react'
-import type { Player, Pose, Signal, Room } from '@camwalk/shared'
+import type { Signal, VoiceLink, VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
 
 type Peer = {
   pc: RTCPeerConnection
+  track: MediaStreamTrack
+  send: boolean
   gain: GainNode
   audio: HTMLAudioElement
   source?: MediaStreamAudioSourceNode
@@ -19,43 +21,31 @@ export function volumeAt(tiles: number) {
 }
 class VoiceRoom {
   private peers = new Map<string, Peer>()
-  private positions = new Map<string, Pose>()
-  private me: Pose
-  private team: Player[] = []
-  private nearby: Player[] = []
+  private muted = false
   constructor(
     private socket: Connection,
     private ctx: AudioContext,
     private stream: MediaStream,
-    local: Player,
+    private scope: VoiceScope,
     private count: (n: number) => void,
     private fallback: () => void
   ) {
-    this.me = local
-    socket.on('room', this.roomChanged)
-    socket.on('nearby', this.nearbyChanged)
-    socket.on('moved', this.moved)
+    socket.on('voiceLinks', this.update)
     socket.on('signal', this.signal)
-    socket.emit('voice', true)
+    socket.emit('voice', true, scope)
   }
 
   setMuted(muted: boolean) {
+    this.muted = muted
     for (const track of this.stream.getAudioTracks()) track.enabled = !muted
+    for (const peer of this.peers.values()) peer.track.enabled = peer.send && !muted
   }
 
-  moved = (id: string, p: Pose) => {
-    if (id === this.socket.id) this.me = p
-    else if (this.peers.has(id)) this.positions.set(id, p)
-    else return
-    this.adjust()
-  }
-
-  private adjust() {
-    for (const [id, peer] of this.peers) {
-      const pos = this.positions.get(id)
-      const target = pos ? volumeAt(Math.hypot(this.me.x - pos.x, this.me.y - pos.y, this.me.z - pos.z) / 2) : 0
-      peer.gain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.09)
-    }
+  setScope(scope: VoiceScope) {
+    this.scope = scope
+    // Silence existing senders immediately, even before the server round-trip.
+    for (const peer of this.peers.values()) peer.track.enabled = peer.send = false
+    this.socket.emit('voice', true, scope)
   }
 
   private refresh = () => {
@@ -64,36 +54,18 @@ class VoiceRoom {
 
   // Reconcile on the socket event itself. The next packet may contain an
   // offer, which can arrive before React commits a new list of visitors.
-  private roomChanged = (room: Room) => {
-    const me = room.members.find((p) => p.id === this.socket.id)
-    const previous = this.team.find((p) => p.id === this.socket.id)
-    if (me && me.zone !== previous?.zone) this.me = me
-    this.team = room.members
-    for (const p of this.team) if (p.id !== this.socket.id) this.positions.set(p.id, p)
-    this.update()
-  }
-
-  private nearbyChanged = (nearby: Player[]) => {
-    this.nearby = nearby
-    for (const p of this.nearby) if (p.voice) this.positions.set(p.id, p)
-    this.update()
-  }
-
-  private update() {
-    const local = this.team.find((p) => p.id === this.socket.id)
-    if (!local?.voice) return
-    const others = local.public ? [...this.team, ...this.nearby] : this.team
-    const active = others.filter((p) => p.id !== local.id && p.voice && p.zone === local.zone)
+  private update = (scope: VoiceScope, links: VoiceLink[]) => {
+    if (scope !== this.scope) return
     for (const id of this.peers.keys()) {
-      if (!active.some((p) => p.id === id)) this.drop(id)
+      if (!links.some((l) => l.id === id)) this.drop(id)
     }
-    for (const p of active) {
-      if (!this.peers.has(p.id)) {
-        this.positions.set(p.id, p)
-        this.connect(p.id)
-      }
+    for (const link of links) {
+      const peer = this.peers.get(link.id) ?? this.connect(link.id)
+      peer.send = link.send
+      peer.track.enabled = link.send && !this.muted
+      const volume = link.hear === 'team' ? 1 : link.hear === null ? 0 : volumeAt(link.hear / 2)
+      peer.gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.09)
     }
-    this.adjust()
     this.refresh()
   }
 
@@ -108,7 +80,10 @@ class VoiceRoom {
     const audio = new Audio()
     audio.muted = true
     audio.autoplay = true
-    const peer: Peer = { pc, gain, audio, pending: [] }
+    // An out-of-range teammate can still speak to us without receiving our nearby mic.
+    const track = this.stream.getAudioTracks()[0].clone()
+    track.enabled = false
+    const peer: Peer = { pc, gain, audio, track, send: false, pending: [] }
     this.peers.set(id, peer)
     pc.ontrack = (e) => {
       const stream = e.streams[0] ?? new MediaStream([e.track])
@@ -124,7 +99,7 @@ class VoiceRoom {
       this.refresh()
       if (pc.connectionState === 'failed') this.fallback()
     }
-    for (const track of this.stream.getAudioTracks()) pc.addTrack(track, this.stream)
+    pc.addTrack(track, new MediaStream([track]))
     // Exactly one side originates an offer, independent of join order.
     if (this.socket.id && this.socket.id < id) {
       void pc
@@ -137,6 +112,7 @@ class VoiceRoom {
           if (pc.signalingState !== 'closed') this.fallback()
         })
     }
+    return peer
   }
 
   private signal = async (id: string, data: Signal) => {
@@ -170,13 +146,11 @@ class VoiceRoom {
     peer.gain.disconnect()
     peer.audio.srcObject = null
     this.peers.delete(id)
-    this.positions.delete(id)
+    peer.track.stop()
   }
 
   stop() {
-    this.socket.off('room', this.roomChanged)
-    this.socket.off('nearby', this.nearbyChanged)
-    this.socket.off('moved', this.moved)
+    this.socket.off('voiceLinks', this.update)
     this.socket.off('signal', this.signal)
     if (this.socket.connected) this.socket.emit('voice', false)
     for (const id of this.peers.keys()) this.drop(id)
@@ -185,12 +159,12 @@ class VoiceRoom {
   }
 }
 
-export function useVoice(socket: Connection, me: Player, fallback: (reason: string) => void) {
+export function useVoice(socket: Connection, team: boolean, fallback: (reason: string) => void) {
   const session = useRef<VoiceRoom>()
   const alive = useRef(true)
   const [status, setStatus] = useState<'off' | 'asking' | 'open' | 'muted'>('off')
   const [connected, setConnected] = useState(0)
-  const localMove = useCallback((p: Pose) => session.current?.moved(socket.id!, p), [socket])
+  const [scope, setScope] = useState<VoiceScope>(team ? 'team' : 'nearby')
   useEffect(() => {
     alive.current = true
     return () => {
@@ -216,7 +190,7 @@ export function useVoice(socket: Connection, me: Player, fallback: (reason: stri
         audio: { echoCancellation: true, noiseSuppression: true },
       })
       if (!alive.current) throw Error()
-      session.current = new VoiceRoom(socket, ctx, stream, me, setConnected, () => {
+      session.current = new VoiceRoom(socket, ctx, stream, scope, setConnected, () => {
         leave()
         fallback('Voice couldn’t connect. Text chat is still open.')
       })
@@ -259,5 +233,32 @@ export function useVoice(socket: Connection, me: Player, fallback: (reason: stri
         </button>
       </>
     )
-  return { controls, localMove }
+  const channel = team ? (
+    <button
+      className="key voice-channel"
+      disabled={status === 'asking'}
+      title={
+        scope === 'team'
+          ? 'Team voice anywhere · Switch to nearby voice'
+          : 'Nearby voice within 25 m · Switch to team voice'
+      }
+      onClick={() => {
+        const next = scope === 'team' ? 'nearby' : 'team'
+        session.current?.setScope(next)
+        setScope(next)
+      }}
+    >
+      {scope === 'team' ? 'Team' : 'Nearby'}
+    </button>
+  ) : (
+    <span className="key voice-channel" title="Voice fades over 25 metres">
+      Nearby
+    </span>
+  )
+  return (
+    <>
+      {channel}
+      {controls}
+    </>
+  )
 }

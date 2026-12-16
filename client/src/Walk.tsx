@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookHeart,
   PackageOpen,
@@ -16,16 +16,17 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { zones, type Pose, type Player, type Room, type Chat, type PipReply } from '@camwalk/shared'
+import { teamSize, zones, type Pose, type Player, type Room, type Chat, type PipReply } from '@camwalk/shared'
 import { type Connection } from './App'
 import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
 import { resolveWaypoint, travelIntent, type Waypoint } from './geo/walkingRoute'
-import type { Travel } from './three/navigation'
+import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
 import { Bell, Invite, Pip } from './Dialogs'
+import { Friends } from './Friends'
 import { Album, snapshot } from './Album'
 import { type Place, outdoor } from './three/layout'
 import { ambience, chime } from './sound'
@@ -44,13 +45,14 @@ type Props = {
   socket: Connection
   token: string
 }
-type Open = 'guide' | 'invite' | 'pip' | 'chat' | 'album' | 'settings' | null
+type Open = 'guide' | 'invite' | 'pip' | 'chat' | 'album' | 'settings' | 'friends' | null
 export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
   const [travel, setTravel] = useState<Travel | null>(null)
   const tripId = useRef(0)
+  const following = useRef<Leader>()
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)
   const [open, setOpen] = useState<Open>(null)
@@ -62,12 +64,12 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
   const [busy, setBusy] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const timeout = useRef<number>()
-  const partner = room.members.find((p) => p.id !== me.id)
+  const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
   const mingles = outdoor(me.zone)
   const background = rain ? 'rain' : undefined
   useEffect(() => ambience(background), [background, sound])
   const close = () => setOpen(null)
-  const { controls, localMove } = useVoice(socket, me, (reason) => {
+  const controls = useVoice(socket, !!room.team, (reason) => {
     notify(reason)
     setOpen('chat')
   })
@@ -91,17 +93,62 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
   }
   function stopTravel() {
     tripId.current++
+    if (following.current) socket.emit('follow', null)
+    following.current = undefined
     setTravel(null)
   }
+  function follow(player: Player, mirror: boolean) {
+    stopTravel()
+    close()
+    const id = tripId.current
+    socket.emit('follow', player.id, (pose) => {
+      if (id !== tripId.current) {
+        if (pose && !following.current) socket.emit('follow', null)
+        return
+      }
+      if (!pose) return notify('Can’t follow this player. Check they’re still here and not following you.')
+      // Start from the server pose, since the map refreshes at a lower frequency.
+      following.current = { id: player.id, pose, slot: me.slot, mirror, warp: mirror }
+      setWaypoint(undefined)
+      setTravel({
+        id,
+        label: player.name,
+        kind: 'walk',
+        point: [pose.x, pose.z],
+        leader: following.current,
+      })
+      notify('Following ' + player.name + (mirror ? ' · Teleports on' : ' · On foot'))
+    })
+  }
+  useEffect(() => {
+    const leader = travel?.leader
+    if (!leader) return
+    if (!teammates.some((p) => p.id === leader.id)) {
+      finishTravel(travel.id, travel.label + ' left the walk.')
+    }
+  }, [travel, teammates])
+  useEffect(() => {
+    function track(id: string, pose: Pose, teleport?: boolean) {
+      const leader = following.current
+      if (!leader || leader.id !== id) return
+      leader.pose = pose
+      if (teleport && leader.mirror) leader.warp = true
+    }
+    socket.on('moved', track)
+    return () => {
+      socket.off('moved', track)
+    }
+  }, [socket])
   function finishTravel(id: number, message?: string) {
     if (id !== tripId.current) return
     stopTravel()
     if (message) notify(message)
   }
   function startTravel(destination: Waypoint, kind: Travel['kind']) {
+    stopTravel()
     close()
     setWaypoint(destination)
-    setTravel({ id: ++tripId.current, point: destination.pos, label: destination.name, kind })
+    setTravel({ id: tripId.current, point: destination.pos, label: destination.name, kind })
     if (kind === 'walk') notify('Walking to ' + destination.name + ' · WASD to stop')
   }
   function travelRequest(text: string) {
@@ -209,7 +256,6 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
         localMove={(p) => {
           currentPosition.current = p
           setStreet(streetName(p))
-          localMove(p)
         }}
         settings={() => setOpen('settings')}
         paused={!!open}
@@ -228,8 +274,11 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
           >
             {me.public ? <Globe2 size={17} /> : <LockKeyhole size={16} />}
             {me.public
-              ? 'Public · ' + (nearby.length + 1 + (partner?.public && partner.zone === me.zone ? 1 : 0))
-              : 'Private Duo'}
+              ? 'Public · ' +
+                (nearby.length + 1 + teammates.filter((p) => p.public && p.zone === me.zone).length)
+              : room.team
+                ? 'Team only'
+                : 'Private'}
           </button>
         )}
       </header>
@@ -244,7 +293,9 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
         onTeleport={(p) => startTravel(p, 'teleport')}
         onStop={stopTravel}
         pose={currentPosition}
-        partner={partner}
+        teammates={teammates}
+        onFollow={room.team ? follow : undefined}
+        following={travel?.leader && travel.label}
         socket={socket}
         open={open === 'guide'}
         onOpen={() => setOpen('guide')}
@@ -261,9 +312,25 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
         </a>
       </div>
       <div className="utilities tools">
+        {me.playerId && (
+          <Friends
+            playerId={me.playerId}
+            socket={socket}
+            open={open === 'friends'}
+            onOpen={() => setOpen('friends')}
+            onClose={close}
+            people={[...teammates, ...nearby]}
+          />
+        )}
         <button className="key" title="Invite a friend" onClick={() => setOpen('invite')}>
           <UserPlus size={20} />
-          {partner ? partner.name : 'Invite'} <span>{room.code}</span>
+          {room.team ? (
+            'Team · ' + room.members.length + '/' + teamSize
+          ) : (
+            <>
+              {teammates[0]?.name ?? 'Invite'} <span>{room.code}</span>
+            </>
+          )}
         </button>
         <button
           className="tool"
@@ -340,11 +407,11 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
             <button className="close" aria-label="Close" onClick={close}>
               <X />
             </button>
-            <h2>{me.public && mingles ? 'Commons chat' : 'Duo chat'}</h2>
+            <h2>{me.public && mingles ? 'Commons chat' : 'Private chat'}</h2>
             <p className="fine">
               {me.public && mingles
-                ? 'Your duo and public visitors here can read new messages.'
-                : 'Only your duo can read new messages.'}{' '}
+                ? 'Your group and public visitors here can read new messages.'
+                : 'Only your group can read new messages.'}{' '}
               Try “walk me to Market Square” or /pip tea for two.
             </p>
             <div className="messages" ref={list} aria-live="polite">

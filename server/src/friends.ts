@@ -1,0 +1,107 @@
+import { randomInt } from 'node:crypto'
+import type Database from 'better-sqlite3'
+import type { Express } from 'express'
+import type { ConnectionEntry, FriendAction, Walker } from '@camwalk/shared'
+
+// Public codes have no relationship to a login, a Google subject, a session or an invite.
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+function newId() {
+  const part = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
+  return part() + '-' + part()
+}
+
+export function openFriends(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS walkers(
+      subject TEXT PRIMARY KEY,
+      playerId TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL DEFAULT 'CamWalk player'
+    );
+    CREATE TABLE IF NOT EXISTS friendships(
+      sender TEXT NOT NULL REFERENCES walkers(playerId),
+      recipient TEXT NOT NULL REFERENCES walkers(playerId),
+      accepted INTEGER NOT NULL DEFAULT 0,
+      CHECK(sender <> recipient),
+      PRIMARY KEY(sender, recipient)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS friendship_pair
+      ON friendships(min(sender, recipient), max(sender, recipient));
+    CREATE INDEX IF NOT EXISTS incoming_requests ON friendships(recipient);
+  `)
+  const bySubject = db.prepare('SELECT playerId FROM walkers WHERE subject=?').pluck()
+  const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId) VALUES(?,?)')
+  const rename = db.prepare('UPDATE walkers SET name=? WHERE playerId=? AND name<>?')
+  const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
+  const list = db.prepare(`
+    SELECT w.playerId, w.name,
+      CASE WHEN f.accepted THEN 'friends' WHEN f.sender=@me THEN 'outgoing' ELSE 'incoming' END AS state
+    FROM friendships f
+    JOIN walkers w ON w.playerId=CASE WHEN f.sender=@me THEN f.recipient ELSE f.sender END
+    WHERE f.sender=@me OR f.recipient=@me
+    ORDER BY w.name COLLATE NOCASE, w.playerId
+  `)
+  // Each statement enforces who may transition a pending or confirmed relationship.
+  const changes = {
+    request: db.prepare('INSERT OR IGNORE INTO friendships(sender,recipient) VALUES(@me,@other)'),
+    accept: db.prepare(
+      'UPDATE friendships SET accepted=1 WHERE sender=@other AND recipient=@me AND accepted=0'
+    ),
+    decline: db.prepare('DELETE FROM friendships WHERE sender=@other AND recipient=@me AND accepted=0'),
+    cancel: db.prepare('DELETE FROM friendships WHERE sender=@me AND recipient=@other AND accepted=0'),
+    remove: db.prepare(`DELETE FROM friendships WHERE accepted=1 AND
+      ((sender=@me AND recipient=@other) OR (sender=@other AND recipient=@me))`),
+  }
+  return {
+    id(subject: string): string {
+      let id = bySubject.get(subject) as string | undefined
+      while (!id) {
+        add.run(subject, newId())
+        id = bySubject.get(subject) as string | undefined
+      }
+      return id
+    },
+    displayName: (id: string, name: string) => rename.run(name, id, name),
+    find: (id: string) => lookup.get(id) as Walker | undefined,
+    list: (me: string) => list.all({ me }) as ConnectionEntry[],
+    update: (me: string, other: string, action: FriendAction) =>
+      Object.hasOwn(changes, action) && changes[action].run({ me, other }).changes === 1,
+  }
+}
+
+export function friendRoutes(
+  app: Express,
+  friends: ReturnType<typeof openFriends>,
+  lookup: (token: string) => { playerId: string } | undefined,
+  changed: (id: string) => void
+) {
+  const attempts = new Map<string, { until: number; count: number }>()
+  app.use('/api/friends', (req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    const me = lookup(req.get('authorization')?.replace(/^Bearer /, '') ?? '')?.playerId
+    if (!me) return void res.status(401).json({ error: 'Sign in again to manage friends.' })
+    res.locals.me = me
+    next()
+  })
+  app.get('/api/friends', (_, res) => res.json(friends.list(res.locals.me)))
+  app.all('/api/friends/:id', (req, res) => {
+    const me = res.locals.me as string
+    const now = Date.now()
+    for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
+    const rate = attempts.get(me) ?? { until: now + 60000, count: 0 }
+    attempts.set(me, rate)
+    if (++rate.count > 40)
+      return void res.status(429).json({ error: 'Please wait a minute before trying again.' })
+    const raw = req.params.id.toUpperCase().replace(/[ -]/g, '')
+    const other = raw.slice(0, 4) + '-' + raw.slice(4)
+    if (me === other) return void res.status(400).json({ error: 'That’s your own player ID.' })
+    const person = raw.length === 8 && friends.find(other)
+    if (!person) return void res.status(404).json({ error: 'No player found. Check the ID and try again.' })
+    if (req.method === 'GET') return void res.json(person)
+    if (req.method !== 'POST') return void res.sendStatus(405)
+    const action = req.body?.action
+    if (typeof action !== 'string' || !friends.update(me, other, action as FriendAction))
+      return void res.status(409).json({ error: 'That action is no longer available. Check your requests.' })
+    changed(other)
+    res.json(friends.list(me))
+  })
+}

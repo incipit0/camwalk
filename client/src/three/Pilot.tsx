@@ -70,6 +70,8 @@ export function Pilot(props: PilotProps) {
   const motor = useRef<ReturnType<typeof pedestrian>>()
   const trip = useRef<number>()
   const guide = useRef<ReturnType<typeof followRoute>>()
+  const teleported = useRef(false)
+  const replan = useRef({ x: 0, z: 0, wait: 0 })
   const cancel = useRef(false)
   const inGrass = useRef(false)
   const cameraBall = useRef<InstanceType<typeof rapier.Ball>>()
@@ -299,23 +301,31 @@ export function Pilot(props: PilotProps) {
       guide.current = undefined
       cancel.current = false
     } else if (!paused) {
-      const { id, kind, point, label } = travel
+      const { id, kind, point, label, leader } = travel
       const finish = (message?: string) => {
         guide.current = undefined
         finishTravel(id, message)
       }
       if (cancel.current || f || s || pad.current.jump || pad.current.use || trigger.current) {
         cancel.current = false
-        if (trip.current !== id || guide.current) finish('Walk stopped')
+        if (leader || trip.current !== id || guide.current) finish('Walk stopped')
         trip.current = id
-      } else if (trip.current !== id) {
+      } else if (trip.current !== id || leader?.warp) {
         trip.current = id
         guide.current = undefined
-        if (kind === 'teleport') {
-          const landing = safeLanding(world, rapier, player, point)
+        if (kind === 'teleport' || leader?.warp) {
+          // Leave room for the other walkers around the destination.
+          const a = leader ? (leader.slot * Math.PI) / 3 : 0
+          const landing = leader
+            ? (safeLanding(world, rapier, player, [
+                leader.pose.x + 1.65 * Math.cos(a),
+                leader.pose.z + 1.65 * Math.sin(a),
+              ]) ?? safeLanding(world, rapier, player, [leader.pose.x, leader.pose.z]))
+            : safeLanding(world, rapier, player, point)
+          if (leader) leader.warp = false
           if (!landing) finish('No safe ground nearby. Try a different pin.')
           else {
-            setZoom(1)
+            if (!leader) setZoom(1)
             Object.assign(p, {
               x: landing.x,
               y: landing.y,
@@ -328,13 +338,15 @@ export function Pilot(props: PilotProps) {
             kcc.place(player, p)
             beforeSeat.current = undefined
             lastEmit.current = 0
-            finish(
-              landing.snapped
-                ? 'Moved to the nearest safe spot.'
-                : label === 'Dropped pin'
-                  ? 'Arrived at your pin'
-                  : 'Arrived at ' + label
-            )
+            teleported.current = true
+            if (!leader)
+              finish(
+                landing.snapped
+                  ? 'Moved to the nearest safe spot.'
+                  : label === 'Dropped pin'
+                    ? 'Arrived at your pin'
+                    : 'Arrived at ' + label
+              )
           }
           return
         }
@@ -343,12 +355,27 @@ export function Pilot(props: PilotProps) {
           beforeSeat.current = undefined
           kcc.place(player, p)
         }
-        guide.current = followRoute(p, point)
+        if (!leader) guide.current = followRoute(p, point)
         return
+      } else if (leader) {
+        const { x, z } = leader.pose
+        const gap = Math.hypot(x - p.x, z - p.z)
+        const last = replan.current
+        last.wait -= world.timestep
+        // Hysteresis keeps walkers still when their leader stops or turns in place.
+        if (gap < (guide.current ? 1.55 : 2.15)) guide.current = undefined
+        else if (!guide.current || (last.wait <= 0 && Math.hypot(x - last.x, z - last.z) > 0.8)) {
+          guide.current = followRoute(p, [x, z])
+          replan.current = { x, z, wait: 0.45 }
+        }
       }
       if (guide.current) {
         const motion = guide.current.step(p, speed, world.timestep)
-        if (motion === 'arrived')
+        if (motion === 'arrived' && leader) {
+          guide.current = undefined
+          if (Math.hypot(p.x - leader.pose.x, p.z - leader.pose.z) > 3)
+            finish('No closer walking route to ' + label + '.')
+        } else if (motion === 'arrived')
           finish(label === 'Dropped pin' ? 'Arrived at your pin' : 'Arrived at ' + label)
         else if (motion === 'unreachable') finish('No walking route found. Try another pin.')
         else if (motion === 'blocked') finish('The way is blocked. Walk around it or pick another pin.')
@@ -391,7 +418,8 @@ export function Pilot(props: PilotProps) {
     const now = performance.now(),
       old = previous.current
     if (
-      (!old ||
+      (teleported.current ||
+        !old ||
         Math.abs(p.x - old.x) > 0.001 ||
         Math.abs(p.y - old.y) > 0.002 ||
         Math.abs(p.z - old.z) > 0.001 ||
@@ -402,7 +430,9 @@ export function Pilot(props: PilotProps) {
       now - lastEmit.current > 45
     ) {
       previous.current = samplePose(p)
-      socket.emit('move', previous.current)
+      if (teleported.current) socket.emit('move', previous.current, true)
+      else socket.emit('move', previous.current)
+      teleported.current = false
       props.localMove(previous.current)
       lastEmit.current = now
     }

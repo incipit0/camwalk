@@ -1,0 +1,357 @@
+.lobby-page {
+  display: flex;
+  overflow: auto;
+  padding: clamp(14px, 3.8vh, 44px) 24px;
+  background:
+    linear-gradient(#17272357, #0a1a1fb5),
+    url(/panoramas/cambridge.jpg) 74% 47% / auto max(170vh, 93vw) no-repeat #273e35;
+}
+.lobby-shell {
+  margin: auto;
+  width: min(100%, 1020px);
+  min-width: 0;
+}
+.lobby-bar,
+.lobby-bar .tool,
+.lobby-card header,
+.lobby-mode,
+.lobby-card h1,
+.lobby-card h2,
+.lobby-seat small,
+.lobby-chat form,
+.lobby-start > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lobby-bar {
+  margin-bottom: 16px;
+}
+.lobby-bar .tool:first-child {
+  margin-right: auto;
+  width: auto;
+  font-weight: 900;
+  padding-inline: 15px;
+}
+.lobby-card {
+  padding: clamp(26px, 3.3vw, 44px);
+  display: grid;
+  gap: clamp(18px, 3vh, 28px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.lobby-card header {
+  justify-content: space-between;
+}
+.lobby-mode {
+  color: #40714d;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-size: 12px;
+  font-weight: 900;
+  gap: 6px;
+}
+.lobby-card h1 {
+  margin: 4px 0 3px;
+  color: var(--pine);
+  font:
+    700 clamp(34px, 4vw, 48px) / 1.05 'Pixelify Sans',
+    monospace;
+  gap: 14px;
+}
+.lobby-card h1 span {
+  font:
+    900 16px/1.3 Nunito,
+    sans-serif;
+  background: #e3ebcb;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.lobby-card p {
+  font-size: 15px;
+  color: #76573b;
+}
+.lobby-card .action {
+  min-height: 44px;
+  font-size: 15px;
+  padding: 8px 14px 10px;
+}
+.lobby-card .action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.lobby-card .action + .action {
+  margin: 0;
+}
+.lobby-link {
+  min-width: 0;
+}
+.lobby-seats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 14px);
+}
+.lobby-seats li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 13px;
+  text-align: center;
+  overflow: hidden;
+}
+.lobby-seat {
+  background: #fffaf0;
+  border: 2px solid #ae8450;
+  box-shadow: 0 3px #ddba87;
+  padding-bottom: 9px;
+}
+.lobby-picture {
+  width: 100%;
+  position: relative;
+}
+.lobby-portrait {
+  margin: 0 auto;
+  height: clamp(86px, 13vh, 132px);
+  max-width: 100%;
+}
+.lobby-picture > svg:first-child:not(.lobby-portrait) {
+  position: absolute;
+  top: 8px;
+  left: 7px;
+  fill: #ffcb4e;
+  color: #8a4b14;
+}
+.lobby-picture span {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-weight: 900;
+  font-size: 11px;
+  color: white;
+  background: #2d523b;
+  border-radius: 7px;
+  padding: 2px 6px;
+}
+.lobby-seat strong {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 6px 1px;
+  font-weight: 900;
+}
+.lobby-seat small {
+  color: #875d39;
+  gap: 3px;
+  line-height: 20px;
+}
+.lobby-seat.is-ready {
+  border-color: #3a7850;
+  background: #f1f8de;
+  box-shadow: 0 3px #96b381;
+}
+.lobby-seat.is-ready small {
+  color: #256041;
+  font-weight: 900;
+}
+.lobby-empty {
+  background: #f9ebc9;
+  border: 2px dashed #d2b582;
+  justify-content: center;
+  gap: 9px;
+  color: #8c6841;
+}
+.lobby-empty span {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  opacity: 0.78;
+}
+.lobby-empty small {
+  font-size: 13px;
+  font-weight: 800;
+}
+.lobby-empty svg {
+  stroke-width: 1.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-empty .lucide-search {
+    animation: looking 3.5s ease-in-out infinite;
+  }
+}
+@keyframes looking {
+  0%,
+  100% {
+    transform: translate(-3px, 1px);
+  }
+  50% {
+    transform: translate(3px, -2px);
+  }
+}
+.lobby-bottom {
+  border-top: 2px solid #ebd2a3;
+  padding-top: clamp(16px, 2.6vh, 26px);
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(16px, 3.5vw, 44px);
+}
+.lobby-bottom section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lobby-bottom h2 {
+  font-size: 18px;
+  color: var(--pine);
+  font-weight: 900;
+  gap: 7px;
+}
+.lobby-chat [role='log'] {
+  height: 76px;
+  overflow: auto;
+  margin: 6px 0 10px;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.lobby-chat p {
+  font-size: 14px;
+}
+.lobby-chat strong {
+  color: #2b613f;
+  font-weight: 900;
+  margin-right: 4px;
+}
+.lobby-chat form {
+  background: #fffdf3;
+  border: 2px solid #d0ad78;
+  border-radius: 10px;
+  padding: 0 4px 0 12px;
+  gap: 4px;
+  margin-top: auto;
+}
+.lobby-chat input {
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+}
+.lobby-chat button {
+  width: 35px;
+  height: 34px;
+  display: grid;
+  place-content: center;
+  color: var(--pine);
+}
+.lobby-chat button:disabled {
+  cursor: default;
+}
+.lobby-start p {
+  margin-block: 6px 15px;
+  overflow-wrap: anywhere;
+}
+.lobby-start p[role='alert'] {
+  color: #932c28;
+}
+.lobby-start > div {
+  margin-top: auto;
+}
+.lobby-start .action {
+  flex: 1;
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .lobby-seats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .lobby-portrait {
+    height: 75px;
+  }
+  .lobby-bottom {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lobby-start .action {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .lobby-chat [role='log'] {
+    height: 55px;
+  }
+}
+@media (max-width: 680px) {
+  .lobby-page {
+    padding: 12px 9px 24px;
+  }
+  .lobby-bar {
+    margin: 0 5px 12px;
+  }
+  .lobby-card {
+    padding: 22px 21px 26px;
+    gap: 13px;
+  }
+  .lobby-card header {
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .lobby-card header .action {
+    min-height: 37px;
+    font-size: 14px;
+    padding-block: 4px 6px;
+  }
+  @media (min-width: 370px) {
+    .lobby-card header .action {
+      position: absolute;
+      right: 0;
+      top: 13px;
+      font-size: 12px;
+      padding-inline: 7px;
+      gap: 4px;
+    }
+    .lobby-card header .action svg {
+      display: none;
+    }
+    .lobby-card header h1 {
+      font-size: 25px;
+    }
+  }
+  .lobby-card h1 {
+    font-size: 31px;
+    gap: 8px;
+  }
+  .lobby-card h1 span {
+    font-size: 14px;
+  }
+  .lobby-portrait {
+    height: 56px;
+  }
+  .lobby-card p,
+  .lobby-seat strong {
+    font-size: 14px;
+  }
+  .lobby-seat strong {
+    padding-top: 3px;
+  }
+  .lobby-seat {
+    padding-bottom: 3px;
+  }
+  .lobby-seats small {
+    font-size: 12px;
+  }
+  .lobby-bottom {
+    grid-template-columns: 1fr;
+    padding-top: 10px;
+    gap: 12px;
+  }
+  .lobby-start {
+    grid-row: 1;
+  }
+  .lobby-chat [role='log'] {
+    height: 42px;
+    margin: 3px 0;
+  }
+}

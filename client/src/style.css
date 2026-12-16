@@ -210,6 +210,9 @@ kbd {
     );
 }
 .welcome {
+  max-height: calc(100dvh - 34px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   width: clamp(390px, 32vw, 465px);
   margin-left: 9%;
   padding: 36px 38px 44px;
@@ -220,6 +223,31 @@ kbd {
   width: 100%;
   max-height: 100px;
 }
+.team-note, .account-link {
+  font-size: 14px;
+  text-align: center;
+  color: #70543b;
+}
+.team-note { margin: 12px 0; }
+.account-link {
+  margin-top: 15px;
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account[open] {
+  position: fixed;
+  margin: auto;
+  color: var(--ink);
+}
+.account::backdrop { background: #14291fc4; }
+.account form { display: grid; gap: 15px; }
+.account .entry { display: block; margin-top: 5px; }
+.password-wrap { position: relative; }
+.password-wrap button { position: absolute; inset: 0 3px 0 auto; width: 39px; display: grid; place-items: center; }
+.account .error, .account .account-link { margin: 0; }
+.google-button { align-self: center; }
+.welcome > * { flex-shrink: 0; }
 .subtitle {
   font-size: 18px;
   text-align: center;

@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { type ClientEvents, type Join, type Player, type Room, type ServerEvents } from '@camwalk/shared'
 import { Landing } from './Landing'
+import { TeamLobby } from './Lobby'
+import { sessionKey } from './SignIn'
 import { chime, soundOn, toggleSound } from './sound'
 
 export type Connection = Socket<ServerEvents, ClientEvents>
@@ -64,7 +66,17 @@ export function App() {
     setError('')
     chime([392, 523, 659])
     info.current = options
+    socket.auth = options.team ? { session: sessionStorage.getItem(sessionKey) } : {}
     socket.connect()
+  }
+  function leaveLobby() {
+    info.current = undefined
+    token.current = ''
+    socket.disconnect()
+    setNearby([])
+    setOffline(false)
+    setRoom(undefined)
+    history.replaceState(null, '', location.pathname)
   }
   const onSound = () => setSound(toggleSound())
   if (offline && room && !error)
@@ -74,8 +86,18 @@ export function App() {
       </div>
     )
   if (!room || !me) return <Landing {...{ sound, onSound, join, error, loading }} />
+  if (room.lobby)
+    return <TeamLobby {...{ room, me, socket, sound, onSound }} lobby={room.lobby} leave={leaveLobby} />
   return (
-    <Suspense fallback={<Landing {...{ sound, onSound, join, error }} loading />}>
+    <Suspense
+      fallback={
+        <div className="veil">
+          <div className="paper panel" role="status">
+            Opening Cambridge…
+          </div>
+        </div>
+      }
+    >
       <Walk {...{ room, me, nearby, sound, onSound, socket }} token={token.current} />
     </Suspense>
   )

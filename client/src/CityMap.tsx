@@ -26,6 +26,7 @@ import {
   ShoppingBasket,
   Square,
   University,
+  Users,
   X,
   Waves,
   Zap,
@@ -105,6 +106,8 @@ const featured = [
   ...streetViews.filter((site) => !places.some((p) => p.name === site.name)).map(pin),
 ]
 type Travel = {
+  following?: string
+  onFollow?: (player: Player, mirror: boolean) => void
   walking: boolean
   onSelect: (waypoint?: Waypoint) => void
   onWalk: (waypoint: Waypoint) => void
@@ -114,7 +117,7 @@ type Travel = {
 export type CityMapProps = Travel & {
   pose: RefObject<Pose>
   waypoint?: Waypoint
-  partner?: Player
+  teammates: Player[]
   socket: Connection
   open: boolean
   hidden?: boolean
@@ -123,7 +126,7 @@ export type CityMapProps = Travel & {
 }
 type MapState = {
   me: Pose
-  friend?: Vec2
+  friends: Player[]
   waypoint?: Waypoint
   path: Vec2[]
   metres: number
@@ -132,13 +135,14 @@ type MapState = {
 const metres = (n: number) => Math.round(n) + ' m'
 const status = ({ metres: m, path }: MapState) =>
   !path.length ? 'No walking route' : m < 4 ? 'Arrived' : metres(m)
-const partnerColor = '#fb91ac'
+const teamColors = ['#a42d60', '#106b61', '#8850be', '#a3510a', '#423cb6', '#8e3731']
+const playerColor = (p: Player) => teamColors[p.slot] ?? '#a42d60'
 
 // Sharing a 3D pose with the simulation by ref avoids rerendering the entire
 // walk whenever the HUD needs a new heading or partner position.
 export function CityMap({
   pose,
-  partner,
+  teammates,
   socket,
   open,
   onOpen,
@@ -148,17 +152,27 @@ export function CityMap({
   ...travel
 }: CityMapProps) {
   const [me, setMe] = useState(() => ({ ...pose.current! }))
-  const [friend, setFriend] = useState<Vec2>()
+  const [friends, setFriends] = useState(teammates)
   useEffect(() => {
-    setFriend(partner && coords(partner))
+    const live = new Map(teammates.map((p) => [p.id, p]))
+    setFriends(teammates)
+    let timer: number | undefined
     function track(id: string, p: Pose) {
-      if (id === partner?.id) setFriend(coords(p))
+      const old = live.get(id)
+      if (!old || (p.x === old.x && p.z === old.z)) return
+      live.set(id, { ...old, ...p })
+      if (timer === undefined)
+        timer = window.setTimeout(() => {
+          timer = undefined
+          setFriends([...live.values()])
+        }, 100)
     }
     socket.on('moved', track)
     return () => {
+      clearTimeout(timer)
       socket.off('moved', track)
     }
-  }, [partner, socket])
+  }, [teammates, socket])
   useEffect(() => {
     if (hidden) return
     let last = 0,
@@ -193,17 +207,17 @@ export function CityMap({
   }
   const path = route.length ? [coords(me), ...route.slice(first)] : []
   const m = path.slice(1).reduce((sum, p, i) => sum + distance(p, path[i]), 0)
-  const state: MapState = { me, friend, waypoint, path, metres: m }
+  const state: MapState = { me, friends, waypoint, path, metres: m }
   if (hidden) return null
   return open ? (
-    <Atlas state={state} partner={partner} {...travel} close={onClose} />
+    <Atlas state={state} {...travel} close={onClose} />
   ) : (
     <>
       <Minimap state={state} open={onOpen} />
       {travel.walking && (
         <button className="city-stop" onClick={travel.onStop}>
           <Square size={11} fill="currentColor" />
-          Stop walking
+          {travel.following ? 'Stop following ' + travel.following : 'Stop walking'}
         </button>
       )}
     </>
@@ -223,7 +237,7 @@ function setup(canvas: HTMLCanvasElement, width: number, height: number) {
 
 function Minimap({ state, open }: { state: MapState; open: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { me, path, friend, waypoint } = state
+  const { me, path, friends, waypoint } = state
   useLayoutEffect(() => {
     const p = setup(canvas.current!, 168, 168)
     const view = { x: me.x, z: me.z, scale: 1.38, width: 168, height: 168 }
@@ -248,10 +262,16 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
     }
     for (const place of places) dot(place.pos, place.color, 4)
     if (waypoint) dot(path.at(-1) ?? waypoint.pos, '#e3382a', 6.4, true)
-    if (friend) {
+    for (const player of friends) {
+      const friend = coords(player)
       const d = distance(coords(me), friend)
       const angle = Math.atan2(friend[1] - me.z, friend[0] - me.x)
-      dot(d < 12 ? [me.x + 12 * Math.cos(angle), me.z + 12 * Math.sin(angle)] : friend, partnerColor, 5.8, true)
+      dot(
+        d < 12 ? [me.x + 12 * Math.cos(angle), me.z + 12 * Math.sin(angle)] : friend,
+        playerColor(player),
+        5.8,
+        true
+      )
     }
     p.restore()
     locator(p, 84, 84, 0, true)
@@ -279,9 +299,8 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
 
 // Spread out nearby map symbols in screen space. Fine leader lines point
 // back to the georeferenced entrance regardless of zoom level.
-function symbolPositions(v: View, me: Pose, duo?: Vec2) {
-  const occupied = [mapPoint(v, coords(me))]
-  if (duo) occupied.push(duo)
+function symbolPositions(v: View, me: Pose, team: Vec2[]) {
+  const occupied = [mapPoint(v, coords(me)), ...team]
   return places.map(({ pos }, index) => {
     const [x, y] = mapPoint(v, pos)
     let best: Vec2 = [x, y]
@@ -302,11 +321,20 @@ function symbolPositions(v: View, me: Pose, duo?: Vec2) {
 
 type AtlasProps = Travel & {
   state: MapState
-  partner?: Player
   close: () => void
 }
-function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, onStop }: AtlasProps) {
-  const { me, path, friend, waypoint } = state
+function Atlas({
+  state,
+  following,
+  onFollow,
+  onSelect,
+  close,
+  walking,
+  onWalk,
+  onTeleport,
+  onStop,
+}: AtlasProps) {
+  const { me, path, friends, waypoint } = state
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [v, setView] = useState<View>({ x: -48, z: 30, width: 0, height: 0, scale: 1 })
@@ -392,22 +420,34 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
       el.close()
     }
   }, [])
-  const duo = friend && mapPoint(v, friend)
-  if (duo) {
-    const [x, y] = mapPoint(v, coords(me))
-    if (distance(duo, [x, y]) < 25) {
-      const a = Math.atan2(duo[1] - y, duo[0] - x)
-      duo[0] = x + 25 * Math.cos(a)
-      duo[1] = y + 25 * Math.sin(a)
-    }
+  const [roster, setRoster] = useState(!!following)
+  const [selected, select] = useState<string>()
+  const active = friends.find((p) => p.id === selected)
+  function pickPlayer(p: Player) {
+    setRoster(true)
+    setQuery('')
+    select(p.id)
+    setView((old) => bounds({ ...old, x: p.x, z: p.z, scale: Math.max(old.scale, 3) }))
   }
-  const markers = symbolPositions(v, me, duo)
+  const occupied = [mapPoint(v, coords(me))]
+  const team = friends.map((p) => {
+    const [x, y] = mapPoint(v, coords(p))
+    let pt: Vec2 = [x, y]
+    for (let i = 0; i < 48 && occupied.some((q) => distance(pt, q) < 34); i++) {
+      const a = ((p.slot + i) * Math.PI) / 3
+      const r = 37 * (1 + Math.floor(i / 6))
+      pt = [x + Math.cos(a) * r, y + Math.sin(a) * r]
+    }
+    occupied.push(pt)
+    return pt
+  })
+  const markers = symbolPositions(v, me, team)
   useLayoutEffect(() => {
     if (!v.width) return
     const p = setup(canvas.current!, v.width, v.height)
     paper(p, v, path, aerial ? tiles : undefined)
     const pointers = [mapPoint(v, coords(me))]
-    if (duo) pointers.push(duo)
+    pointers.push(...team)
     if (waypoint) pointers.push(mapPoint(v, path.at(-1) ?? waypoint.pos))
     hits.current = annotations(
       p,
@@ -426,12 +466,21 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
       p.lineTo(left, top)
       p.stroke()
     }
+    friends.forEach((player, i) => {
+      p.beginPath()
+      p.moveTo(...mapPoint(v, coords(player)))
+      p.lineTo(...team[i])
+      p.strokeStyle = playerColor(player)
+      p.stroke()
+    })
     locator(p, ...mapPoint(v, coords(me)), me.yaw)
-  }, [v, me, waypoint, friend, category, aerial, tiles])
+  }, [v, me, waypoint, friends, category, aerial, tiles])
   function focusPlace({ pos: [x, z] }: Waypoint) {
     setView((old) => bounds({ ...old, x, z, scale: Math.max(old.scale, 4.4) }))
   }
   function choose(place: Waypoint) {
+    setRoster(false)
+    select(undefined)
     expand(false)
     onSelect(place)
     setHover(undefined)
@@ -554,11 +603,19 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
             </button>
           )
         })}
-        {duo && partner && (
-          <div title={partner.name} className="city-friend" style={{ left: duo[0], top: duo[1] }}>
-            {partner.name[0]}
-          </div>
-        )}
+        {friends.map((player, i) => (
+          <button
+            key={player.id}
+            title={player.name}
+            aria-label={'Locate ' + player.name}
+            className="city-friend"
+            aria-pressed={roster && active?.id === player.id}
+            style={{ left: team[i][0], top: team[i][1], background: playerColor(player) }}
+            onClick={() => pickPlayer(player)}
+          >
+            {player.name.charAt(0).toUpperCase()}
+          </button>
+        ))}
         {freePin && <MapPin size={32} style={{ left: freePin[0], top: freePin[1] }} className="city-pin" />}
         {hover && (
           <div
@@ -585,6 +642,7 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
                 aria-pressed={category === key}
                 onClick={() => {
                   setQuery('')
+                  setRoster(false)
                   setCategory(key === category ? undefined : key)
                 }}
               >
@@ -634,7 +692,7 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
         </div>
         <div className="city-legend">
           <span>You</span>
-          {partner && <span>{partner.name}</span>}
+          {friends.length > 0 && <span>{friends.length} walking with you</span>}
         </div>
         {expanded && shot && (
           <button
@@ -661,6 +719,19 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
         <header>
           <MapPin size={22} />
           <h2>Cambridge</h2>
+          {onFollow && (
+            <button
+              className="team-toggle"
+              aria-pressed={roster}
+              onClick={() => {
+                setRoster(!roster)
+                setQuery('')
+              }}
+            >
+              {roster ? <MapIcon size={15} /> : <Users size={15} />}{' '}
+              {roster ? 'Places' : 'Team · ' + (friends.length + 1)}
+            </button>
+          )}
         </header>
         <form
           className="city-find"
@@ -691,6 +762,7 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
             onChange={(e) => {
               expand(false)
               setCategory(undefined)
+              setRoster(false)
               setQuery(e.target.value)
             }}
           />
@@ -703,121 +775,181 @@ function Atlas({ state, partner, onSelect, close, walking, onWalk, onTeleport, o
             </button>
           )}
         </form>
-        {(!query.trim() || walking) && (
+        {roster ? (
           <>
-            {shot && (
-              <button
-                aria-label="Toggle street preview"
-                aria-pressed={expanded}
-                className="city-image"
-                onClick={() => expand(!expanded)}
-              >
-                <img src={shot} alt="" />
-                <span>
-                  <Maximize size={15} />
-                  Street preview
-                </span>
-              </button>
-            )}
-            <div className="city-selection" aria-live="polite">
-              {waypoint ? (
-                <>
-                  <Footprints size={21} />
-                  <div>
-                    <b>{waypoint.name}</b>
-                    {addressLabels[waypoint.name] && <small>{addressLabels[waypoint.name]}</small>}
-                    <small>
-                      {walking ? 'Walking · ' : path.length && state.metres >= 4 ? 'Walking distance · ' : ''}
-                      {status(state)}
-                    </small>
-                  </div>
-                  <button
-                    aria-label="Clear waypoint"
-                    title="Clear waypoint"
-                    onClick={() => {
-                      expand(false)
-                      onSelect()
-                    }}
-                  >
-                    <X size={19} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <MapPin size={22} />
-                  <div>
-                    <b>Set a waypoint</b>
-                    <small>Choose a place or tap the map.</small>
-                  </div>
-                </>
+            <div className="team-heading">
+              <strong>{active?.name ?? (following ? 'Following ' + following : 'Walking together')}</strong>
+              <small>
+                {active
+                  ? 'Walk after them or teleport now and mirror their next teleports.'
+                  : 'Select a walker on the map or below.'}
+              </small>
+              {!active && (
+                <small>
+                  You · X {me.x.toFixed(1)} · Z {me.z.toFixed(1)} m
+                </small>
               )}
             </div>
-            {waypoint && (
-              <div className="city-travel">
-                {walking ? (
-                  <button onClick={onStop}>
-                    <Square size={12} fill="currentColor" />
-                    Stop walking
-                  </button>
-                ) : (
-                  <button onClick={() => onWalk(waypoint)} disabled={!path.length}>
-                    <Footprints size={16} />
-                    Walk here
+            {active && onFollow && (
+              <div className="city-travel team-actions">
+                <button onClick={() => onFollow(active, false)}>Follow on foot</button>
+                <button onClick={() => onFollow(active, true)}>Teleport &amp; follow</button>
+              </div>
+            )}
+            {following && (
+              <button className="team-stop" onClick={onStop}>
+                Stop following {following}
+              </button>
+            )}
+            <nav className="team-roster" aria-label="Walking group">
+              {friends.map((player) => (
+                <button
+                  key={player.id}
+                  aria-pressed={active?.id === player.id}
+                  onClick={() => pickPlayer(player)}
+                >
+                  <i style={{ background: playerColor(player), color: 'white' }}>
+                    {player.name.charAt(0).toUpperCase()}
+                  </i>
+                  <span>
+                    {player.name}
+                    <em>
+                      X {player.x.toFixed(1)} · Z {player.z.toFixed(1)} m
+                    </em>
+                  </span>
+                  <small>{metres(distance(coords(me), coords(player)))}</small>
+                </button>
+              ))}
+              {!friends.length && (
+                <span className="city-empty">You’re first here. Other walkers will appear as they join.</span>
+              )}
+            </nav>
+          </>
+        ) : (
+          <>
+            {(!query.trim() || walking) && (
+              <>
+                {shot && (
+                  <button
+                    aria-label="Toggle street preview"
+                    aria-pressed={expanded}
+                    className="city-image"
+                    onClick={() => expand(!expanded)}
+                  >
+                    <img src={shot} alt="" />
+                    <span>
+                      <Maximize size={15} />
+                      Street preview
+                    </span>
                   </button>
                 )}
-                <button onClick={() => onTeleport(waypoint)}>
-                  <Zap size={15} />
-                  Teleport here
-                </button>
-              </div>
+                <div className="city-selection" aria-live="polite">
+                  {following ? (
+                    <button onClick={() => setRoster(true)}>Following {following} · Open team</button>
+                  ) : waypoint ? (
+                    <>
+                      <Footprints size={21} />
+                      <div>
+                        <b>{waypoint.name}</b>
+                        {addressLabels[waypoint.name] && <small>{addressLabels[waypoint.name]}</small>}
+                        <small>
+                          {walking
+                            ? 'Walking · '
+                            : path.length && state.metres >= 4
+                              ? 'Walking distance · '
+                              : ''}
+                          {status(state)}
+                        </small>
+                      </div>
+                      <button
+                        aria-label="Clear waypoint"
+                        title="Clear waypoint"
+                        onClick={() => {
+                          expand(false)
+                          onSelect()
+                        }}
+                      >
+                        <X size={19} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <MapPin size={22} />
+                      <div>
+                        <b>Set a waypoint</b>
+                        <small>Choose a place or tap the map.</small>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {waypoint && (
+                  <div className="city-travel">
+                    {walking ? (
+                      <button onClick={onStop}>
+                        <Square size={12} fill="currentColor" />
+                        Stop walking
+                      </button>
+                    ) : (
+                      <button onClick={() => onWalk(waypoint)} disabled={!path.length}>
+                        <Footprints size={16} />
+                        Walk here
+                      </button>
+                    )}
+                    <button onClick={() => onTeleport(waypoint)}>
+                      <Zap size={15} />
+                      Teleport here
+                    </button>
+                  </div>
+                )}
+                {waypoint && (
+                  <div className="city-links">
+                    <button onClick={() => focusPlace(waypoint)}>
+                      <ScanSearch size={15} />
+                      Zoom to place
+                    </button>
+                    <a href={mapLink(physicalPosition(waypoint))} target="_blank" rel="noreferrer">
+                      <ExternalLink size={14} />
+                      Google Maps
+                    </a>
+                  </div>
+                )}
+              </>
             )}
-            {waypoint && (
-              <div className="city-links">
-                <button onClick={() => focusPlace(waypoint)}>
-                  <ScanSearch size={15} />
-                  Zoom to place
-                </button>
-                <a href={mapLink(physicalPosition(waypoint))} target="_blank" rel="noreferrer">
-                  <ExternalLink size={14} />
-                  Google Maps
-                </a>
-              </div>
-            )}
+            <div className="city-title">
+              {query.trim() ? 'Search results' : (category ?? 'Explore Cambridge')}
+              {category && <button onClick={() => setCategory(undefined)}>Clear</button>}
+            </div>
+            <nav aria-label="Places">
+              {!results.length && (
+                <span className="city-empty" role="status">
+                  No match. Try another name or tap the map to drop a pin.
+                </span>
+              )}
+              {results.map((place) => {
+                const { name, Icon, color } = place
+                return (
+                  <button
+                    key={name}
+                    aria-label={'Route to ' + name}
+                    aria-pressed={waypoint?.name === name}
+                    onMouseMove={() => setHover(places.includes(place) ? place : undefined)}
+                    onMouseLeave={() => setHover(undefined)}
+                    onClick={() => {
+                      choose(place)
+                      if (category || query.trim()) focusPlace(place)
+                    }}
+                  >
+                    <i style={{ color, background: color + '15' }}>
+                      <Icon size={18} />
+                    </i>
+                    <span>{name}</span>
+                    <small title="Direct distance">{metres(distance(coords(me), place.pos))}</small>
+                  </button>
+                )
+              })}
+            </nav>
           </>
         )}
-        <div className="city-title">
-          {query.trim() ? 'Search results' : (category ?? 'Explore Cambridge')}
-          {category && <button onClick={() => setCategory(undefined)}>Clear</button>}
-        </div>
-        <nav aria-label="Places">
-          {!results.length && (
-            <span className="city-empty" role="status">
-              No match. Try another name or tap the map to drop a pin.
-            </span>
-          )}
-          {results.map((place) => {
-            const { name, Icon, color } = place
-            return (
-              <button
-                key={name}
-                aria-label={'Route to ' + name}
-                aria-pressed={waypoint?.name === name}
-                onMouseMove={() => setHover(places.includes(place) ? place : undefined)}
-                onMouseLeave={() => setHover(undefined)}
-                onClick={() => {
-                  choose(place)
-                  if (category || query.trim()) focusPlace(place)
-                }}
-              >
-                <i style={{ color, background: color + '15' }}>
-                  <Icon size={18} />
-                </i>
-                <span>{name}</span>
-                <small title="Direct distance">{metres(distance(coords(me), place.pos))}</small>
-              </button>
-            )
-          })}
-        </nav>
         <a className="city-leave" href="/">
           <LogOut size={16} />
           Leave this walk

@@ -15,7 +15,8 @@ import { axisHeight, halfHeight, radius } from './motor'
 import { bridges, nearest, roadWidth, streetClear } from './streetPlan'
 import { streetObstacles } from './fixtures'
 
-export type Travel = { id: number; kind: 'walk' | 'teleport'; point: Vec2; label: string }
+export type Leader = { id: string; pose: Pose; mirror: boolean; warp: boolean; slot: number }
+export type Travel = { id: number; kind: 'walk' | 'teleport'; point: Vec2; label: string; leader?: Leader }
 
 const down = { x: 0, y: -1, z: 0 },
   upright = { x: 0, y: 0, z: 0, w: 1 }

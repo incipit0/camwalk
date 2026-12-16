@@ -18,7 +18,8 @@
     "build": "npm run typecheck && npm run build -w client",
     "start": "npm start -w server",
     "test": "npm test -w server",
-    "test:browser": "npm run build && tsx server/test/browser.ts"
+    "test:browser": "npm run build && tsx server/test/browser.ts",
+    "test:team": "npm run build && tsx server/test/team-browser.ts"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",

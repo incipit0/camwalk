@@ -39,6 +39,16 @@ export type Pose = {
   seated?: boolean
 }
 export type Profile = { name: string; coat: string }
+export type Walker = { playerId: string; name: string }
+export type FriendState = 'incoming' | 'outgoing' | 'friends'
+export type ConnectionEntry = Walker & { state: FriendState }
+export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove'
+export const teamSize = 6
+export const voiceRadius = 25
+export type Team = 'match' | 'invite'
+export type VoiceScope = 'team' | 'nearby'
+// The two directions can differ when only one teammate has selected team voice.
+export type VoiceLink = { id: string; send: boolean; hear: 'team' | number | null }
 export type Item = { itemName: string; emoji: string; description: string }
 export type PipAction =
   | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
@@ -49,11 +59,13 @@ export type PipReply = { message: string; action: PipAction }
 export type Player = Profile &
   Pose & {
     id: string
+    playerId?: string
     zone: Zone
     public: boolean
     slot: number
     item?: Item
     voice: boolean
+    voiceScope?: VoiceScope
   }
 export type Photo = { id: number; caption: string; data: string; takenAt: number }
 export type Chat = { id: string; by: string; text: string; name: string }
@@ -73,18 +85,26 @@ export type GameInput = Partial<Pick<GameState, 'bot' | 'pan' | 'focus' | 'lane'
   mirror?: Point & { index: number }
 }
 export type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }
+export type Lobby = { ready: string[]; chat: Chat[] }
 export type Room = {
   code: string
+  team?: Team
+  // Only waiting teams have a lobby. The first member in join order is the leader.
+  lobby?: Lobby
   members: Player[]
   unlocked: Landmark[]
   fire: boolean
   game: GameState | null
 }
-export type Join = Profile & { room?: string; public: boolean; zone?: Zone }
+export type Join = Profile & { room?: string; public: boolean; zone?: Zone; team?: Team }
 export type Welcome = { room: Room; token: string } | { error: string }
 export interface ClientEvents {
   join: (options: Join, done: (reply: Welcome) => void) => void
-  move: (point: Pose) => void
+  ready: (value: boolean) => void
+  lobbyChat: (text: string) => void
+  startWalk: (done: (started: boolean) => void) => void
+  move: (point: Pose, teleport?: boolean) => void
+  follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
   mingle: (value: boolean) => void
   fire: (value: boolean) => void
@@ -97,14 +117,16 @@ export interface ClientEvents {
   play: (type: GameType) => void
   input: (event: GameInput) => void
   end: () => void
-  voice: (active: boolean) => void
+  voice: (active: boolean, scope?: VoiceScope) => void
   signal: (id: string, data: Signal) => void
 }
 export interface ServerEvents {
+  friendsChanged: () => void
   warp: (point: Pose) => void
   room: (room: Room) => void
   nearby: (players: Player[]) => void
-  moved: (id: string, point: Pose) => void
+  moved: (id: string, point: Pose, teleport?: boolean) => void
+  voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
   chat: (message: Chat) => void
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
@@ -137,7 +159,9 @@ export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose
   }
   if (zone === 'market') stop = 'square'
   const { x, z, yaw, pitch } = cityStops[stop]
-  if (slot && stop === 'parade') return { x: 7.15, y: 0, z: -13.55, yaw: 2.72, pitch: 0, seated: false }
+  if (slot === 1 && stop === 'parade') return { x: 7.15, y: 0, z: -13.55, yaw: 2.72, pitch: 0, seated: false }
+  if (slot >= 2 && stop === 'parade')
+    return { x: 4.6 + (slot % 2) * 2, y: 0, z: -11.8 + (slot >= 4 ? 3.4 : 0), yaw, pitch, seated: false }
   return { x: x + slot * Math.cos(yaw), y: 0, z: z - slot * Math.sin(yaw), yaw, pitch, seated: false }
 }
 // Area names drive Pip and proximity chat. Walking never swaps scenes.
