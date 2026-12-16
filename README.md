@@ -15,9 +15,9 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). Vite proxies the API and Socket.IO to Express on port 3001. No key, database setup or image downloads are needed. If a native SQLite binary isn't available for your platform, npm needs the local Node native build tools.
 
-New installations store accounts, friendships and rooms in `server/camwalk.db`. Existing installations keep using `server/camcozy.db` if the new file is absent. Set `DB_PATH` to override either default. On upgrade, CamWalk permanently deletes the old photo table and compacts the database.
+CamWalk stores accounts, player profiles, friendships and direct messages in `server/camwalk.db` by default. If your database has a different filename, set `DB_PATH` to its path before starting the server. On upgrade, CamWalk permanently removes the old room, team, ticket and photo tables and compacts the database.
 
-1. Pick a name and coat. **Explore as guest** goes straight into the public world. Sign in for team play. **Find a team** fills the oldest waiting public lobby with up to six players. **Create invite-only team** opens a lobby that only signed-in players with your link can join. Both show the team roster, invite link and lobby chat. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Matchmaking skips walks in progress. An explicit room link can still join a live walk with space. Existing four-character private walk links still work.
+1. Pick a name and coat. **Explore as guest** goes straight into the public world. Sign in for team play. **Find a team** fills the oldest waiting public lobby with up to six players. **Create invite-only team** opens a lobby that only signed-in players with your link can join. Both show the team roster, invite link and lobby chat. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Matchmaking skips walks in progress. An invitation can still join a live walk with space. Links expire when the last player disconnects or the server restarts.
 2. Click the street once to lock the mouse, then move it freely to look around. If your browser blocks pointer lock, drag the scene or use the arrow keys. **Scroll the wheel** over the street to zoom in or out (1×–4×). **Middle-click** or press **0** to reset the lens. Walk with **WASD**, hold **Shift** to walk faster, jump with **Space** and switch between first person and over the shoulder with **V**. **Tab** or **Esc** releases the cursor for the HUD. The gear adjusts walking speed (1–8 m/s), mouse sensitivity and Comfort Mode and saves your settings in this browser. Enable **Centre third-person view** to put your avatar and the path straight ahead on the same vertical line as the crosshair. The default right-shoulder view leaves the centre clear for looking at signs and doors. Both manual and automatic walking use your chosen speed. **Comfort Mode** starts in third person and reduces turn sensitivity by 40%. Touch users can swipe to look, move with the left stick and tap the jump, view and interaction buttons.
 3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Ring **Hey Pip!** for a story or a treat. Press **G** to put down a held item.
 4. Try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
@@ -92,7 +92,7 @@ The city renders locally from the map, elevation data and licensed images. No ma
 
 Copy `.env.example` to `.env` at the root to enable OpenAI Chat Completions. With a key, Pip sends the request and current zone to the configured model for strict tool selection. Missing keys, timeouts and invalid tool results use the local parser. Keys stay on the server.
 
-`npm run build` typechecks and bundles the client. `npm start` serves the built game and API from one Express process on port 3001. For remote play, serve that process at a shared HTTPS address with WebSocket forwarding and persistent storage for SQLite. A localhost invitation works only on the same computer. Voice uses peer-to-peer WebRTC with STUN and no bundled TURN relay. Some networks will require text chat.
+`npm run build` typechecks and bundles the client. `npm start` serves the built game and API from one Express process on port 3001. For remote play, serve that process at a shared HTTPS address with WebSocket forwarding and persistent storage for SQLite. Keep players on one server instance because rooms, matchmaking and sign-ins live in memory. A localhost invitation works only on the same computer. Voice uses peer-to-peer WebRTC with STUN and no bundled TURN relay. Some networks will require text chat.
 
 ### Team accounts
 
@@ -100,13 +100,21 @@ On the home screen choose **Create account**. A local username accepts 3–24 le
 
 Local registration works with no external service. SQLite stores a username and a salted scrypt password hash. To offer Google sign-in, [create a Google web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid), add the exact JavaScript origins (e.g. `http://localhost:5173` and your production HTTPS origin), set `GOOGLE_CLIENT_ID` in the root `.env` and restart Express. The server [verifies Google ID tokens](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) and uses the Google subject as the account ID. Only the public client ID goes into the page. No Google client secret is needed.
 
-Team membership requires a signed-in account, with one active walk per account. Invite-only controls who can join the team. It starts with public street visibility. Share team links carefully since any signed-in holder can join if there is space. Legacy private room links still grant access without an account. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Leave via **M → Leave this walk** to sign out on the landing page. Chat and avatar positions are transient. Retired ticket records have no effect on navigation. The MVP has no account recovery or moderation tools.
+Team membership requires a signed-in account, with one active walk per account. Invite-only controls who can join the team. It starts with public street visibility. Share team links carefully since any signed-in holder can join if there is space. A guest can share a four-character link for a two-person walk without an account. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Leave via **M → Leave this walk** to sign out on the landing page. Lobby chat, group chat, public chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
 
 ### Friends
 
 Sign in and open **Friends** on the home screen or in a team walk to copy your permanent ID. Each account has an eight-character ID that works with or without the hyphen. **In this walk** lists teammates and signed-in public walkers in your area. Choose **Add friend** there or search by exact ID. **Requests** lets you accept, decline or cancel. You can remove someone from your friends list. A friendship grants no access to a private room or live location.
 
 Your first team walk sets the display name other walkers see when they search your ID. Joining a team with a different name updates it. Neither your username nor your Google account details are part of the public profile. Guests can still walk and use nearby voice, but have no permanent profile.
+
+### Direct messages
+
+Open **Friends** on the home screen, in the lobby or during a walk. Choose **Message** beside a friend to start a conversation. A badge counts unread messages, including messages that arrived while you were offline. Open the conversation and scroll to the newest message to clear the count. **Earlier messages** loads another 50 at a time.
+
+Only signed-in players with an accepted friendship can send or retrieve messages. Removing a friend blocks access for both players. Becoming friends again restores access to messages still within the 30-day window. Each message holds up to 500 characters of plain text. The server stores the text in SQLite, so a database administrator can read it. Use HTTPS for online deployments.
+
+Messages disappear from history and unread counts after 30 days. The server deletes expired rows on startup and hourly while running. Walk and lobby sockets notify the two accounts of changes without broadcasting the message text. The home screen checks for updates periodically.
 
 ### Testing voice before an online playtest
 
@@ -121,7 +129,7 @@ Browsers allow [microphone access on localhost or HTTPS](https://developer.mozil
 - `npm run typecheck` runs `tsc --noEmit`.
 - `npm test` runs SQLite, Socket.IO, walking routes, Rapier collision and Pip tests, including a mocked OpenAI response.
 - `npm run test:browser` builds the client and exercises two browser tabs against an isolated in-memory server. It checks motion and look angles in both directions, jumping, camera controls, map navigation, dropped items, Pip, HUD visibility, real landmark search and voice. It uses installed Chrome and simulated microphones. Set `BROWSER_CHANNEL=msedge` to use installed Edge.
-- `npm run test:team` builds and exercises registration, public and invite-only lobbies, leader transfer, chat, readiness, joint entry, friends, map selection, both follow modes and voice switching in two browser tabs with simulated microphones.
+- `npm run test:team` builds and exercises registration, public and invite-only lobbies, expired invitations, leader transfer, chat, readiness, joint entry, friends, direct messages, offline delivery, map selection, both follow modes and voice switching in two browser tabs with simulated microphones.
 
 The npm workspaces are `shared` (types, poses, zones and events), `server` (Express, Socket.IO, SQLite and Pip) and `client` (React, Three.js, React Three Fiber, Drei, Rapier, Tailwind and Web Audio). The walk uses WebGL.
 

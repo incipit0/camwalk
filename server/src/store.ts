@@ -1,67 +1,46 @@
 import Database from 'better-sqlite3'
 import { openFriends } from './friends'
-import { randomBytes, randomInt } from 'node:crypto'
-import { landmarks, type Landmark, type Team } from '@camwalk/shared'
 
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+// Drop only the known CamWalk schemas, with dependent tables before rooms.
+const retired = {
+  photos: 'id,room,caption,data,takenAt',
+  tickets: 'room,kind,until',
+  teams: 'room,kind',
+  rooms: 'code,created',
+}
 
 export function openStore(filename: string) {
   const db = new Database(filename)
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
-  // Reclaim space once, only for the former CamWalk photo schema.
-  const columns = db.pragma('table_info(photos)') as { name: string }[]
-  if (columns.map((column) => column.name).join(',') === 'id,room,caption,data,takenAt') {
-    db.exec('DROP TABLE photos; VACUUM;')
+  const obsolete = Object.entries(retired).filter(([table, schema]) => {
+    const columns = db.pragma(`table_info(${table})`) as { name: string }[]
+    return columns.map((column) => column.name).join(',') === schema
+  })
+  if (obsolete.length) {
+    db.transaction(() => {
+      for (const [table] of obsolete) db.exec(`DROP TABLE ${table}`)
+    })()
+    db.exec('VACUUM')
   }
   db.exec(`
-    CREATE TABLE IF NOT EXISTS rooms(
-      code TEXT PRIMARY KEY,
-      created INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS tickets(
-      room TEXT REFERENCES rooms(code),
-      kind TEXT NOT NULL,
-      until INTEGER NOT NULL,
-      PRIMARY KEY(room,kind)
-    );
     CREATE TABLE IF NOT EXISTS accounts(
       handle TEXT PRIMARY KEY, salt BLOB NOT NULL, hash BLOB NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS teams(
-      room TEXT PRIMARY KEY REFERENCES rooms(code), kind TEXT NOT NULL
-    );
   `)
-  const create = db.prepare('INSERT OR IGNORE INTO rooms VALUES(?, ?)')
-  const exists = db.prepare('SELECT code FROM rooms WHERE code=?')
-  const team = db.prepare('SELECT kind FROM teams WHERE room=?').pluck()
   const register = db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?)')
   const account = db.prepare('SELECT salt,hash FROM accounts WHERE handle=?')
-  const tickets = db.prepare('SELECT kind FROM tickets WHERE room=? AND until>?').pluck()
-  const ticket = db.prepare('INSERT OR REPLACE INTO tickets VALUES(?,?,?)')
+  const friends = openFriends(db)
+  friends.messages.purge()
+  // Reads exclude expired messages immediately, even between cleanup runs.
+  const cleanup = setInterval(friends.messages.purge, 60 * 60 * 1000).unref()
   return {
-    friends: openFriends(db),
+    friends,
     register: (handle: string, salt: Buffer, hash: Buffer) => register.run(handle, salt, hash).changes === 1,
     account: (handle: string) => account.get(handle) as { salt: Buffer; hash: Buffer } | undefined,
-    team: (code: string) => team.get(code) as Team | undefined,
-    create(kind?: Team) {
-      let code: string
-      do {
-        code = kind
-          ? randomBytes(16).toString('hex').toUpperCase()
-          : Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
-      } while (!create.run(code, Date.now()).changes)
-      if (kind) db.prepare('INSERT INTO teams VALUES(?,?)').run(code, kind)
-      return code
+    close() {
+      clearInterval(cleanup)
+      db.close()
     },
-    exists: (code: string) => !!exists.get(code),
-    unlocked(code: string) {
-      const active = tickets.all(code, Date.now())
-      return landmarks.filter((kind) => active.includes(kind) || active.includes('pass'))
-    },
-    unlock(code: string, kind: Landmark | 'pass') {
-      ticket.run(code, kind, Date.now() + (kind === 'pass' ? 30 : 1) * 86_400_000)
-    },
-    close: () => db.close(),
   }
 }

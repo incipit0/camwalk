@@ -1,6 +1,6 @@
 import express from 'express'
 import { createServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
@@ -15,6 +15,7 @@ import {
   type ServerEvents,
   type Player,
   type Room,
+  type Team,
 } from '@camwalk/shared'
 import { openStore } from './store'
 import { concierge } from './concierge'
@@ -22,6 +23,18 @@ import { accounts } from './accounts'
 import { friendRoutes } from './friends'
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+function newRoomCode(rooms: ReadonlyMap<string, Room>, team?: Team) {
+  let code: string
+  do {
+    code = team
+      ? randomBytes(16).toString('hex').toUpperCase()
+      : Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
+  } while (rooms.has(code))
+  return code
+}
+
 type Guest = {
   player: Player
   room: Room
@@ -145,9 +158,14 @@ export function createWorld(filename: string) {
       if (typeof done !== 'function') return
       const name = clean(options?.name, 20)
       if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
-      const invite = clean(options.room, 32).toUpperCase()
-      const team = invite
-        ? db.team(invite)
+      const invite = typeof options.room === 'string' ? options.room.trim().toUpperCase() : ''
+      const invited = rooms.get(invite)
+      if (options.room != null && !invited)
+        return done({
+          error: 'This invitation has expired or is invalid. Ask for a new link or start a new walk.',
+        })
+      const team = invited
+        ? invited.team
         : options.team === 'match' || options.team === 'invite'
           ? options.team
           : undefined
@@ -157,21 +175,20 @@ export function createWorld(filename: string) {
         return done({ error: 'You already have a team walk open. Leave that walk first.' })
       // Matchmaking only fills waiting teams. An explicit link can rejoin an active walk.
       const match =
-        !invite && team === 'match'
+        invited ??
+        (team === 'match'
           ? [...rooms.values()].find((r) => r.team === 'match' && r.lobby && r.members.length < teamSize)
-          : undefined
-      const code = invite || match?.code || db.create(team)
-      if (!db.exists(code)) return done({ error: 'Unknown invitation. Check your link or start a new walk.' })
-      const room: Room = rooms.get(code) ?? {
-        code,
+          : undefined)
+      const room: Room = match ?? {
+        code: newRoomCode(rooms, team),
         team,
         lobby: team ? { ready: [], chat: [] } : undefined,
         members: [],
         // Legacy fields stay neutral for existing clients.
-        unlocked: [],
         game: null,
         fire: false,
       }
+      const { code } = room
       if (room.members.length >= (team ? teamSize : 2))
         return done({ error: 'This walk is full. Try a new walk.' })
       let slot = 0

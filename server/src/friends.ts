@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { Express } from 'express'
 import type { ConnectionEntry, FriendAction, Walker } from '@camwalk/shared'
+import { messageCutoff, messageRoutes, openMessages } from './messages'
 
 // Public codes have no relationship to a login, a Google subject, a session or an invite.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -28,17 +29,22 @@ export function openFriends(db: Database.Database) {
       ON friendships(min(sender, recipient), max(sender, recipient));
     CREATE INDEX IF NOT EXISTS incoming_requests ON friendships(recipient);
   `)
+  const messages = openMessages(db)
   const bySubject = db.prepare('SELECT playerId FROM walkers WHERE subject=?').pluck()
   const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId) VALUES(?,?)')
   const rename = db.prepare('UPDATE walkers SET name=? WHERE playerId=? AND name<>?')
   const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
   const list = db.prepare(`
     SELECT w.playerId, w.name,
-      CASE WHEN f.accepted THEN 'friends' WHEN f.sender=@me THEN 'outgoing' ELSE 'incoming' END AS state
+      CASE WHEN f.accepted THEN 'friends' WHEN f.sender=@me THEN 'outgoing' ELSE 'incoming' END AS state,
+      CASE WHEN f.accepted THEN (
+        SELECT count(*) FROM messages m WHERE m.recipient=@me AND m.sender=w.playerId
+          AND m.readAt IS NULL AND m.sentAt>@cutoff
+      ) ELSE 0 END AS unread
     FROM friendships f
     JOIN walkers w ON w.playerId=CASE WHEN f.sender=@me THEN f.recipient ELSE f.sender END
     WHERE f.sender=@me OR f.recipient=@me
-    ORDER BY w.name COLLATE NOCASE, w.playerId
+    ORDER BY unread DESC, w.name COLLATE NOCASE, w.playerId
   `)
   // Each statement enforces who may transition a pending or confirmed relationship.
   const changes = {
@@ -52,6 +58,7 @@ export function openFriends(db: Database.Database) {
       ((sender=@me AND recipient=@other) OR (sender=@other AND recipient=@me))`),
   }
   return {
+    messages,
     id(subject: string): string {
       let id = bySubject.get(subject) as string | undefined
       while (!id) {
@@ -62,7 +69,7 @@ export function openFriends(db: Database.Database) {
     },
     displayName: (id: string, name: string) => rename.run(name, id, name),
     find: (id: string) => lookup.get(id) as Walker | undefined,
-    list: (me: string) => list.all({ me }) as ConnectionEntry[],
+    list: (me: string) => list.all({ me, cutoff: messageCutoff() }) as ConnectionEntry[],
     update: (me: string, other: string, action: FriendAction) =>
       Object.hasOwn(changes, action) && changes[action].run({ me, other }).changes === 1,
   }
@@ -83,6 +90,7 @@ export function friendRoutes(
     next()
   })
   app.get('/api/friends', (_, res) => res.json(friends.list(res.locals.me)))
+  messageRoutes(app, friends.messages, changed)
   app.all('/api/friends/:id', (req, res) => {
     const me = res.locals.me as string
     const now = Date.now()

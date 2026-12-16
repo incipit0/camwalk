@@ -148,7 +148,7 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
                   ? 'Your team is full.'
                   : matched
                     ? 'Looking for more walkers…'
-                    : 'Share your link to invite other walkers.'}
+                    : 'Share your link to invite friends. It expires when everyone leaves.'}
               </p>
             </div>
             <button className="action" onClick={copyInvite}>

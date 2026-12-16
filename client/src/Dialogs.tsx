@@ -45,7 +45,7 @@ export function Invite({ room, close }: { room: Room; close: () => void }) {
             ? 'Your team is full.'
             : 'Share this link with friends. They’ll need to sign in to join.'
           : room.members.length === 2
-            ? 'You’re both here. Keep this link to walk together again.'
+            ? 'You’re both here.'
             : 'Share this link with one friend to walk together.'}
       </p>
       {room.team ? (
@@ -56,6 +56,7 @@ export function Invite({ room, close }: { room: Room; close: () => void }) {
       ) : (
         <p className="code">{room.code}</p>
       )}
+      <p className="fine">This link expires when everyone leaves or the server restarts.</p>
       <input readOnly id="room-link" className="entry" value={link} onClick={(e) => e.currentTarget.select()} />
       <button className="action primary" onClick={copy}>
         {copied ? <Check /> : <Copy size={19} />}

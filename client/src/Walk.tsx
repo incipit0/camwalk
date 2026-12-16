@@ -405,7 +405,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
             <button className="close" aria-label="Close" onClick={close}>
               <X />
             </button>
-            <h2>{me.public && mingles ? 'Commons chat' : 'Private chat'}</h2>
+            <h2>{me.public && mingles ? 'Commons chat' : 'Group chat'}</h2>
             <p className="fine">
               {me.public && mingles
                 ? 'Your group and public visitors here can read new messages.'

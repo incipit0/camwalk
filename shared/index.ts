@@ -14,8 +14,6 @@ export const zones = {
   cavendish: 'King’s Parade',
 } as const
 export type Zone = keyof typeof zones
-export const landmarks = ['observatory', 'cavendish'] as const
-export type Landmark = (typeof landmarks)[number]
 export const games = { punting: 'river', telescope: 'observatory', cavendish_prism: 'cavendish' } as const
 export type GameType = keyof typeof games
 export const coats = {
@@ -41,7 +39,11 @@ export type Pose = {
 export type Profile = { name: string; coat: string }
 export type Walker = { playerId: string; name: string }
 export type FriendState = 'incoming' | 'outgoing' | 'friends'
-export type ConnectionEntry = Walker & { state: FriendState }
+export type ConnectionEntry = Walker & { state: FriendState; unread: number }
+export const directMessageLimit = 500
+export const messageHistoryDays = 30
+export type DirectMessage = { id: number; sender: string; text: string; sentAt: number }
+export type MessageHistory = { messages: DirectMessage[]; hasOlder: boolean; cutoff: number }
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove'
 export const teamSize = 6
 export const voiceRadius = 25
@@ -53,7 +55,6 @@ export type Item = { itemName: string; emoji: string; description: string }
 export type PipAction =
   | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
   | { kind: 'tell_cambridge_lore'; topic: string }
-  | { kind: 'offer_ticket'; landmarkId: Landmark }
   | { kind: 'start_minigame'; gameType: GameType }
 export type PipReply = { message: string; action: PipAction }
 export type Player = Profile &
@@ -91,7 +92,6 @@ export type Room = {
   // Only waiting teams have a lobby. The first member in join order is the leader.
   lobby?: Lobby
   members: Player[]
-  unlocked: Landmark[]
   fire: boolean
   game: GameState | null
 }
@@ -110,7 +110,6 @@ export interface ClientEvents {
   chat: (text: string) => void
   bell: () => void
   sip: () => void
-  unlock: (ticket: Landmark | 'pass') => void
   play: (type: GameType) => void
   input: (event: GameInput) => void
   end: () => void
@@ -127,7 +126,6 @@ export interface ServerEvents {
   dropped: (id: string, item: Item, origin: Pose) => void
   chat: (message: Chat) => void
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
-  ticket: (target: Landmark) => void
   notice: (text: string) => void
   game: (game: GameState) => void
   signal: (id: string, data: Signal) => void
@@ -144,7 +142,7 @@ export const cityStops = {
 } as const
 export type CityStop = keyof typeof cityStops
 export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose {
-  // Old venue IDs fall through to a street spawn when rejoining a saved room.
+  // Old venue IDs fall through to a street spawn when reconnecting.
   if (zone === 'court') return { x: 61 + slot, z: 237, y: 0, yaw: -2, pitch: 0, seated: false }
   if (zone === 'trumpington') return { x: 4 + slot, z: 70, y: 0, yaw: 0, pitch: 0, seated: false }
   if (zone === 'river') {

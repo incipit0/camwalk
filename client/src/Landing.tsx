@@ -308,7 +308,7 @@ export function Landing({
             </p>
             <p>
               Open Friends to copy your player ID, find someone by ID or add a walker you meet. Both players
-              need accounts.
+              need accounts. Choose Message next to a friend to send a private message, even if they’re offline.
             </p>
             <p>
               Headphones start voice chat. Team voice reaches teammates anywhere. Nearby voice fades over 25

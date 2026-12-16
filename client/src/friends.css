@@ -16,6 +16,21 @@
   background: #b04434;
   font-size: 13px;
 }
+.friends-open .dm-count {
+  background: #276042;
+  border: 1px solid #fff3cd;
+  line-height: 19px;
+}
+.friends-open b + .dm-count {
+  top: auto;
+  bottom: -6px;
+}
+.friend-unread {
+  border-radius: 12px;
+  padding: 2px 6px;
+  color: #214c37;
+  background: #ffdf98;
+}
 .friends-panel[open] {
   position: fixed;
   margin: auto;
@@ -24,6 +39,9 @@
 }
 .friends-panel::backdrop {
   background: #0a1b19a8;
+}
+.friends-panel .close {
+  z-index: 1;
 }
 .my-id,
 .friend-actions,
@@ -126,6 +144,118 @@
   padding: 12px 6px;
   text-align: center;
 }
+.friends-panel .dm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  height: min(520px, 92dvh - 85px);
+}
+.dm header,
+.dm form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.dm header {
+  padding-right: 25px;
+}
+.dm header h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 25px;
+}
+.dm header small {
+  letter-spacing: 0.08em;
+  font-weight: 800;
+}
+.friends-panel .dm header button,
+.friends-panel .dm .dm-older {
+  background: #f8e5bd;
+  color: #59442c;
+}
+.dm-history {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding: 10px 9px;
+  border-block: 1px solid #e5c48e;
+  background: #edcf8924;
+}
+.dm-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100%;
+  gap: 6px;
+  color: #2f6146;
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.dm-empty p {
+  max-width: 26ch;
+}
+.dm-date,
+.dm-note {
+  text-align: center;
+}
+.dm-date {
+  margin: 4px 0 12px;
+  font-weight: 800;
+}
+.dm-bubble {
+  width: fit-content;
+  max-width: 88%;
+  margin: 7px 0;
+  padding: 9px 13px 7px;
+  color: #3c2e22;
+  background: #fffdf6;
+  border: 1px solid #e8c68d;
+  border-radius: 14px 14px 14px 3px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.4;
+  font-weight: 600;
+  user-select: text;
+}
+.dm-bubble.mine {
+  margin-left: auto;
+  color: #fffbee;
+  background: #2c5c44;
+  border-color: #23533c;
+  border-radius: 14px 14px 3px 14px;
+}
+.dm-bubble time {
+  display: block;
+  font-size: 11px;
+  text-align: right;
+  opacity: 0.82;
+  margin-top: 2px;
+}
+.friends-panel .dm .dm-older {
+  display: flex;
+  margin: 0 auto 10px;
+}
+.friends-panel .dm .dm-latest {
+  align-self: center;
+  min-height: 28px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+.dm .entry {
+  min-width: 0;
+  padding-right: 10px;
+}
+.friends-panel .dm form button {
+  min-height: 46px;
+  width: 46px;
+  flex: none;
+}
+.dm [role='alert'] {
+  color: #923620;
+}
 @media (max-width: 950px) {
   .friends-open span {
     display: none;
@@ -166,5 +296,9 @@
   }
   .friends-panel li {
     flex-wrap: wrap;
+  }
+  .friends-panel .dm header button,
+  .friends-panel .friend-actions .minor {
+    min-width: 35px;
   }
 }

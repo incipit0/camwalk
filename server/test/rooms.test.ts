@@ -105,6 +105,28 @@ test('an invitation admits a second visitor, syncs position and chat, and refuse
   assert.equal((await message)[0].name, 'Charles')
 })
 
+test('a guest link works while someone remains and expires when the last walker leaves', async (t) => {
+  const { join, connect } = await setup(t)
+  const a = await join('Ada', undefined, true)
+  const code = a.room.code
+  const b = await join('Charles', code, true)
+  const remaining = next(b.socket, 'room', (r) => r.members.length === 1)
+  a.socket.disconnect()
+  await remaining
+  const returned = await join('Ada', code.toLowerCase(), true)
+  assert.equal(returned.room.code, code)
+
+  // A public observer sees the last disconnect only after the room has been removed.
+  const observer = await join('Edith', undefined, true)
+  const empty = next(observer.socket, 'nearby', (players) => players.length === 0)
+  returned.socket.disconnect()
+  b.socket.disconnect()
+  await empty
+  const stale = await connect().emitWithAck('join', { name: 'Ada', coat: coats.Moss, public: true, room: code })
+  assert('error' in stale)
+  assert.match(stale.error, /expired/)
+})
+
 test('visitors cross city districts at the same coordinates and Pip follows their area', async (t) => {
   const { join, url } = await setup(t)
   const a = await join('Ada'),
@@ -179,7 +201,7 @@ test('joining from a saved indoor location takes visitors to King’s Parade', a
     assert.equal(p.y, 0)
     assert.equal(p.z, spawn('parade', 0).z)
     assert.equal(room.game, null)
-    assert.deepEqual(room.unlocked, [])
+    assert(!('unlocked' in room))
   }
 })
 
@@ -192,12 +214,13 @@ test('legacy game and ticket packets cannot start an activity or interrupt a sha
     if (
       event === 'ticket' ||
       event === 'game' ||
-      (event === 'room' && (args[0].game || args[0].unlocked.length || args[0].fire))
+      (event === 'room' && (args[0].game || 'unlocked' in args[0] || args[0].fire))
     )
       stale.push(event)
   })
   a.socket.emit('play', 'telescope')
-  a.socket.emit('unlock', 'pass')
+  const legacy = a.socket as Socket
+  legacy.emit('unlock', 'pass')
   a.socket.emit('play', 'punting')
   a.socket.emit('input', { pole: true })
   a.socket.emit('end')
@@ -211,7 +234,7 @@ test('legacy game and ticket packets cannot start an activity or interrupt a sha
   const [room] = await sync
   assert.deepEqual(stale, [])
   assert.equal(room.game, null)
-  assert.deepEqual(room.unlocked, [])
+  assert(!('unlocked' in room))
 })
 
 test('café chairs seat both visitors but cannot be claimed twice', async (t) => {
@@ -296,7 +319,7 @@ test('Pip gives directions without creating unwanted props or changing rooms', a
   const [room] = await synced
   assert.ok(room.members.every((p) => !p.item && p.zone === 'parade'))
   assert.equal(room.game, null)
-  assert.deepEqual(room.unlocked, [])
+  assert(!('unlocked' in room))
 })
 
 test('voice signals reach only opted-in, visible peers in the same zone', async (t) => {
@@ -562,9 +585,9 @@ test('strangers in separate teams can exchange IDs and become friends only by mu
   const sent = await social(url, a.token, b.playerId, 'request')
   assert.equal(sent.status, 200)
   await alert
-  assert.deepEqual(sent.data, [{ name: 'Jun', playerId: b.playerId, state: 'outgoing' }])
+  assert.deepEqual(sent.data, [{ name: 'Jun', playerId: b.playerId, state: 'outgoing', unread: 0 }])
   assert.deepEqual((await social(url, b.token)).data, [
-    { name: 'Ruby', playerId: a.playerId, state: 'incoming' },
+    { name: 'Ruby', playerId: a.playerId, state: 'incoming', unread: 0 },
   ])
   for (const action of ['request', 'accept', 'decline', 'remove', 'toString'])
     assert.equal((await social(url, a.token, b.playerId, action)).status, 409)
@@ -583,14 +606,94 @@ test('strangers in separate teams can exchange IDs and become friends only by mu
   assert.deepEqual((await social(url, a.token)).data, [])
 })
 
-test('local accounts, IDs and friendships survive a full SQLite server restart', async (t) => {
+async function direct(
+  url: string,
+  token: string | undefined,
+  id: string | undefined,
+  body?: object,
+  suffix = ''
+) {
+  const response = await fetch(url + '/api/friends/' + id + '/messages' + suffix, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  })
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/)
+  return { status: response.status, data: await response.json() }
+}
+
+test('direct messages stay between accepted friends, even in a shared lobby', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = await account(url, 'sender')
+  const b = await account(url, 'recipient')
+  const c = await account(url, 'bystander')
+  const guest = await join('Guest')
+  const text = 'Meet me by the river.'
+  assert.equal((await direct(url, guest.token, b.playerId, { text })).status, 401)
+  assert.equal((await direct(url, a.token, a.playerId, { text })).status, 403)
+  await social(url, a.token, b.playerId, 'request')
+  assert.equal((await direct(url, a.token, b.playerId, { text })).status, 403)
+  assert.equal((await direct(url, b.token, a.playerId)).status, 403)
+  await social(url, b.token, a.playerId, 'accept')
+  const sender = connect(a.token),
+    recipient = connect(b.token),
+    bystander = connect(c.token)
+  for (const client of [sender, recipient, bystander]) await client.emitWithAck('join', teamProfile)
+  const leaks: string[] = []
+  bystander.onAny((event, ...args) => {
+    if (event === 'friendsChanged' || JSON.stringify(args).includes(text)) leaks.push(event)
+  })
+  for (const invalid of ['', '   ', 'x'.repeat(501), { image: 'attachment' }])
+    assert.equal((await direct(url, a.token, b.playerId, { text: invalid })).status, 400)
+  const changed = next(recipient, 'friendsChanged')
+  const sent = await direct(url, a.token, b.playerId, { text, sender: c.playerId, recipient: c.playerId })
+  assert.equal(sent.status, 201)
+  assert.equal(sent.data.sender, a.playerId)
+  await changed
+  assert.equal((await direct(url, c.token, b.playerId)).status, 403)
+  assert.equal((await direct(url, c.token, a.playerId, { through: sent.data.id }, '/read')).status, 403)
+  const history = await direct(url, b.token, a.playerId)
+  assert.deepEqual(history.data.messages, [sent.data])
+  assert.equal((await social(url, b.token)).data[0].unread, 1)
+  assert.equal((await social(url, a.token)).data[0].unread, 0)
+  const second = await direct(url, a.token, b.playerId, { text: 'Later today' })
+  assert.equal((await social(url, b.token)).data[0].unread, 2)
+  await direct(url, b.token, a.playerId, { through: sent.data.id }, '/read')
+  assert.equal((await social(url, b.token)).data[0].unread, 1)
+  await direct(url, b.token, a.playerId, { through: second.data.id }, '/read')
+  assert.equal((await social(url, b.token)).data[0].unread, 0)
+  const lobby = next(bystander, 'room', (room) => room.lobby?.chat.at(-1)?.text === 'Team hello')
+  sender.emit('lobbyChat', 'Team hello')
+  await lobby
+  assert.deepEqual(leaks, [])
+  // Even an accepted friend of the sender only sees their own thread.
+  await social(url, c.token, a.playerId, 'request')
+  await social(url, a.token, c.playerId, 'accept')
+  assert.deepEqual((await direct(url, c.token, a.playerId)).data.messages, [])
+  await direct(url, c.token, a.playerId, { text: 'Other conversation' })
+  const earlier = await direct(url, a.token, b.playerId, undefined, '?before=' + second.data.id)
+  assert.deepEqual(earlier.data.messages, [sent.data])
+  assert.equal((await direct(url, a.token, b.playerId, undefined, '?before=-1')).status, 400)
+  await social(url, a.token, b.playerId, 'remove')
+  assert.equal((await direct(url, b.token, a.playerId)).status, 403)
+  assert.equal((await direct(url, a.token, b.playerId, { text })).status, 403)
+  await social(url, a.token, b.playerId, 'request')
+  assert.equal((await direct(url, b.token, a.playerId)).status, 403)
+  await social(url, b.token, a.playerId, 'accept')
+  const restored = await direct(url, b.token, a.playerId)
+  assert.deepEqual(restored.data.messages, [sent.data, second.data])
+})
+
+test('a restart keeps accounts, IDs, friendships and offline messages but expires invitations', async (t) => {
   const dir = mkdtempSync(joinPath(tmpdir(), 'camwalk-registration-'))
   const file = joinPath(dir, 'test.db')
   try {
     let savedId = '',
-      oldToken = ''
+      oldToken = '',
+      guestCode = '',
+      teamCode = ''
     await t.test('register on localhost without email or Google', async (t) => {
-      const { url } = await setup(t, file)
+      const { url, join, connect } = await setup(t, file)
       const a = await account(url, 'testing')
       const b = await account(url, 'testing2')
       assert.equal(a.status, 200)
@@ -598,13 +701,28 @@ test('local accounts, IDs and friendships survive a full SQLite server restart',
       oldToken = a.token!
       assert.equal((await social(url, a.token, b.playerId, 'request')).status, 200)
       assert.equal((await social(url, b.token, savedId, 'accept')).status, 200)
+      assert.equal((await direct(url, b.token, savedId, { text: 'A walk tomorrow?' })).status, 201)
+      guestCode = (await join('Guest')).room.code
+      const team = await connect(a.token).emitWithAck('join', { ...teamProfile, team: 'invite' })
+      if ('error' in team) assert.fail(team.error)
+      teamCode = team.room.code
     })
     await t.test('sign in to the same account after restarting', async (t) => {
-      const { url } = await setup(t, file)
+      const { url, connect } = await setup(t, file)
       assert.equal((await social(url, oldToken)).status, 401)
       const login = await account(url, 'TESTING', false)
       assert.equal(login.playerId, savedId)
-      assert.equal((await social(url, login.token)).data[0].state, 'friends')
+      const friend = (await social(url, login.token)).data[0]
+      assert.equal(friend.state, 'friends')
+      assert.equal(friend.unread, 1)
+      assert.equal((await direct(url, oldToken, friend.playerId)).status, 401)
+      const history = await direct(url, login.token, friend.playerId)
+      assert.equal(history.data.messages[0].text, 'A walk tomorrow?')
+      for (const room of [guestCode, teamCode]) {
+        const reply = await connect(login.token).emitWithAck('join', { ...teamProfile, room })
+        assert('error' in reply)
+        assert.match(reply.error, /expired/)
+      }
     })
   } finally {
     rmSync(dir, { recursive: true, force: true })

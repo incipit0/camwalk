@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, Search, Users, X } from 'lucide-react'
+import { Check, Copy, MessageCircle, Search, UserMinus, Users, X } from 'lucide-react'
 import type { ConnectionEntry, FriendAction, Player, Walker } from '@camwalk/shared'
 import type { Connection } from './App'
-import { sessionHeaders } from './SignIn'
+import { friendApi } from './friendApi'
+import { DirectMessages } from './DirectMessages'
 import './friends.css'
 
 type Props = {
@@ -16,27 +17,22 @@ type Props = {
   onClose: () => void
 }
 type Tab = 'Friends' | 'Requests' | 'Here'
-async function api<T>(id = '', action?: FriendAction): Promise<T> {
-  const response = await fetch('/api/friends' + (id ? '/' + encodeURIComponent(id) : ''), {
-    method: action ? 'POST' : 'GET',
-    headers: { ...sessionHeaders(), 'Content-Type': 'application/json' },
-    body: action && JSON.stringify({ action }),
-  })
-  const result = await response.json().catch(() => null)
-  if (!result || !response.ok) throw Error(result?.error ?? 'Friends are unavailable. Try again shortly.')
-  return result
-}
 
 export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose }: Props) {
   const [entries, setEntries] = useState<ConnectionEntry[]>([])
+  const [talkingTo, setTalkingTo] = useState('')
+  const selected = entries.find((e) => e.playerId === talkingTo && e.state === 'friends')
   const [unavailable, setUnavailable] = useState('')
   const version = useRef(0)
   const refresh = useCallback(async () => {
     const id = ++version.current
     try {
-      const data = await api<ConnectionEntry[]>()
+      const data = await friendApi<ConnectionEntry[]>()
       if (id === version.current) {
         setEntries(data)
+        setTalkingTo((current) =>
+          data.some((entry) => entry.playerId === current && entry.state === 'friends') ? current : ''
+        )
         setUnavailable('')
       }
     } catch (error) {
@@ -46,8 +42,13 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
   useEffect(() => {
     void refresh()
     socket?.on('friendsChanged', refresh)
-    // There is no live socket until the player enters a walk.
-    const timer = !socket && open ? window.setInterval(refresh, 10000) : undefined
+    // Home has no walk socket. Keep its badge updated even with the panel closed.
+    const timer = window.setInterval(
+      () => {
+        if (!document.hidden) void refresh()
+      },
+      socket ? 60_000 : open ? 4000 : 15000
+    )
     window.addEventListener('focus', refresh)
     return () => {
       version.current++
@@ -57,6 +58,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     }
   }, [socket, open, refresh])
   const pending = entries.filter((e) => e.state === 'incoming').length
+  const unread = entries.reduce((total, e) => total + e.unread, 0)
   const [tab, setTab] = useState<Tab>('Friends')
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Walker>()
@@ -72,6 +74,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     return () => el.close()
   }, [open])
   function select(next: Tab) {
+    setTalkingTo('')
     setQuery('')
     setFound(undefined)
     setMessage('')
@@ -84,7 +87,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     setBusy(true)
     setMessage('')
     try {
-      setFound(await api<Walker>(query.trim()))
+      setFound(await friendApi<Walker>('/' + encodeURIComponent(query.trim())))
     } catch (error) {
       setMessage((error as Error).message)
     } finally {
@@ -96,7 +99,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     setBusy(true)
     setMessage('')
     try {
-      const data = await api<ConnectionEntry[]>(person.playerId, action)
+      const data = await friendApi<ConnectionEntry[]>('/' + encodeURIComponent(person.playerId), { action })
       version.current++
       setEntries(data)
       setRemoving('')
@@ -128,7 +131,8 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
       : entries.filter((e) => (tab === 'Requests' ? e.state !== 'friends' : e.state === 'friends'))
   function row(person: Walker) {
     const { playerId: id, name } = person
-    const state = entries.find((e) => e.playerId === id)?.state
+    const entry = entries.find((e) => e.playerId === id)
+    const state = entry?.state
     const action = (label: string, kind: FriendAction, secondary = false) => (
       <button className={secondary ? 'minor' : ''} disabled={busy} onClick={() => void update(person, kind)}>
         {label}
@@ -152,10 +156,8 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
             </>
           )}
           {state === 'outgoing' && action('Cancel request', 'cancel', true)}
-          {state === 'friends' &&
-            (tab !== 'Friends' || found ? (
-              <span>Friends</span>
-            ) : removing === id ? (
+          {entry?.state === 'friends' &&
+            (removing === id ? (
               <>
                 {action('Remove', 'remove')}
                 <button className="minor" onClick={() => setRemoving('')}>
@@ -163,9 +165,29 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
                 </button>
               </>
             ) : (
-              <button className="minor" onClick={() => setRemoving(id)}>
-                Remove friend
-              </button>
+              <>
+                <button
+                  aria-label={'Message ' + name}
+                  onClick={() => {
+                    setRemoving('')
+                    setMessage('')
+                    setTalkingTo(id)
+                  }}
+                >
+                  <MessageCircle size={15} /> Message
+                  {entry.unread > 0 && <b className="friend-unread">{entry.unread}</b>}
+                </button>
+                {tab === 'Friends' && !found && (
+                  <button
+                    className="minor"
+                    aria-label={'Remove friend ' + name}
+                    title="Remove friend"
+                    onClick={() => setRemoving(id)}
+                  >
+                    <UserMinus size={16} />
+                  </button>
+                )}
+              </>
             ))}
         </div>
       </li>
@@ -179,7 +201,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
         aria-label="Friends"
         type="button"
         onClick={() => {
-          select(pending ? 'Requests' : people ? 'Here' : 'Friends')
+          select(unread ? 'Friends' : pending ? 'Requests' : people ? 'Here' : 'Friends')
           setCopied(false)
           onOpen()
         }}
@@ -187,6 +209,11 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
         <Users size={20} />
         <span>Friends</span>
         {pending > 0 && <b aria-label="Incoming requests">{pending}</b>}
+        {unread > 0 && (
+          <b className="dm-count" aria-label="Unread messages">
+            {unread}
+          </b>
+        )}
       </button>
       {open &&
         createPortal(
@@ -194,72 +221,84 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
             <button className="close" aria-label="Close friends" onClick={onClose}>
               <X />
             </button>
-            <h2>Friends</h2>
-            <div className="my-id">
-              <div>
-                <small>Your player ID</small>
-                <strong>{playerId}</strong>
-              </div>
-              <button
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(playerId)
-                    setCopied(true)
-                  } catch {
-                    setMessage('Select your player ID above to copy it.')
-                  }
-                }}
-              >
-                {copied ? <Check size={15} /> : <Copy size={15} />}
-                {copied ? 'Copied' : 'Copy ID'}
-              </button>
-            </div>
-            <form
-              className="friend-find"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void search()
-              }}
-            >
-              <input
-                type="search"
-                className="entry"
-                aria-label="Player ID"
-                placeholder="Search by player ID"
-                autoComplete="off"
-                value={query}
-                maxLength={16}
-                disabled={busy}
-                onChange={(e) => {
-                  setQuery(e.target.value)
-                  setFound(undefined)
-                  setMessage('')
-                }}
+            {selected && !unavailable ? (
+              <DirectMessages
+                key={selected.playerId}
+                friend={selected}
+                refresh={refresh}
+                back={() => setTalkingTo('')}
               />
-              <button aria-label="Search player ID" disabled={busy || !query.trim()}>
-                <Search size={19} />
-              </button>
-            </form>
-            <div className="friend-tabs" role="group" aria-label="Friend lists">
-              {(['Friends', 'Requests', ...(people ? ['Here'] : [])] as Tab[]).map((key) => (
-                <button key={key} aria-pressed={!found && key === tab} onClick={() => select(key)}>
-                  {key === 'Here' ? (lobby ? 'In this lobby' : 'In this walk') : key}
-                  {key === 'Requests' && pending > 0 ? ' · ' + pending : ''}
-                </button>
-              ))}
-            </div>
-            {(unavailable || message) && <p role="status">{unavailable || message}</p>}
-            <ul>{found ? row(found) : rows.map(row)}</ul>
-            {!found && !rows.length && !unavailable && (
-              <p className="friend-empty">
-                {tab === 'Here'
-                  ? lobby
-                    ? 'Other walkers will appear here when they join your lobby.'
-                    : 'Signed-in teammates and public walkers in your area appear here.'
-                  : tab === 'Requests'
-                    ? 'No pending requests.'
-                    : 'Search for a player ID or add someone you meet on a walk.'}
-              </p>
+            ) : (
+              <>
+                <h2>Friends</h2>
+                <div className="my-id">
+                  <div>
+                    <small>Your player ID</small>
+                    <strong>{playerId}</strong>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(playerId)
+                        setCopied(true)
+                      } catch {
+                        setMessage('Select your player ID above to copy it.')
+                      }
+                    }}
+                  >
+                    {copied ? <Check size={15} /> : <Copy size={15} />}
+                    {copied ? 'Copied' : 'Copy ID'}
+                  </button>
+                </div>
+                <form
+                  className="friend-find"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void search()
+                  }}
+                >
+                  <input
+                    type="search"
+                    className="entry"
+                    aria-label="Player ID"
+                    placeholder="Search by player ID"
+                    autoComplete="off"
+                    value={query}
+                    maxLength={16}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setQuery(e.target.value)
+                      setFound(undefined)
+                      setMessage('')
+                    }}
+                  />
+                  <button aria-label="Search player ID" disabled={busy || !query.trim()}>
+                    <Search size={19} />
+                  </button>
+                </form>
+                <div className="friend-tabs" role="group" aria-label="Friend lists">
+                  {(['Friends', 'Requests', ...(people ? ['Here'] : [])] as Tab[]).map((key) => (
+                    <button key={key} aria-pressed={!found && key === tab} onClick={() => select(key)}>
+                      {key === 'Here' ? (lobby ? 'In this lobby' : 'In this walk') : key}
+                      {key === 'Requests' && pending > 0 ? ' · ' + pending : ''}
+                      {key === 'Friends' && unread > 0 ? ' · ' + unread : ''}
+                    </button>
+                  ))}
+                </div>
+                {(unavailable || message) && <p role="status">{unavailable || message}</p>}
+                <ul>{found ? row(found) : rows.map(row)}</ul>
+                {!found && !rows.length && !unavailable && (
+                  <p className="friend-empty">
+                    {tab === 'Here'
+                      ? lobby
+                        ? 'Other walkers will appear here when they join your lobby.'
+                        : 'Signed-in teammates and public walkers in your area appear here.'
+                      : tab === 'Requests'
+                        ? 'No pending requests.'
+                        : 'Search for a player ID or add someone you meet on a walk.'}
+                  </p>
+                )}
+              </>
             )}
           </dialog>,
           document.body
