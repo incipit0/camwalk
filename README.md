@@ -101,3 +101,9 @@ Room links are bearer invites for this MVP. There are no user accounts, moderati
 - `npm run test:browser` builds the client and exercises two browser tabs against an isolated in-memory server. It checks motion and look angles in both directions, jumping, camera controls, map navigation, dropped items, Pip, WebGL photos, real landmark search and voice. It uses installed Chrome and simulated microphones. Set `BROWSER_CHANNEL=msedge` to use installed Edge.
 
 The npm workspaces are `shared` (types, poses, zones and events), `server` (Express, Socket.IO, SQLite and Pip) and `client` (React, Three.js, React Three Fiber, Drei, Rapier, Tailwind and Web Audio). The walk uses WebGL.
+
+## Licence
+
+Copyright 2026 [Ji Zhang](https://github.com/jizhang495). CamWalk’s original source code is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
+
+Map data, LiDAR surveys, photographs, textures, fonts and third-party software retain their own licences. See [third-party notices](THIRD_PARTY_NOTICES.md) for sources, credits and reuse terms.
