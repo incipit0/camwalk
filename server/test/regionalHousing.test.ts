@@ -9,11 +9,11 @@ import {
   housePlan,
   paintHouseFront,
   pathDepth,
-  sharedHouseWalls,
+  sharedBuildingWalls,
 } from '../../client/src/three/regional/housing'
 import { length, yawOf } from '../../client/src/three/streetPlan'
 
-const walls = sharedHouseWalls(region.buildings)
+const walls = sharedBuildingWalls(region.buildings)
 const get = (id: string) => region.buildings.find((f) => f.id === id)!
 function rectangle(w: number, building = 'house'): Feature {
   return {
@@ -33,7 +33,7 @@ test('Party walls use the whole surveyed edge in either winding, leaving passage
     neighbour = rectangle(5)
   neighbour.points = neighbour.points.map(([x, z]): Vec2 => [x + 5, z])
   for (const other of [neighbour, { ...neighbour, points: neighbour.points.slice().reverse() }]) {
-    const shared = sharedHouseWalls([house, other])
+    const shared = sharedBuildingWalls([house, other])
     assert.deepEqual(
       house.points.map((p) => shared.has(p)),
       [false, true, false, false]
@@ -43,7 +43,7 @@ test('Party walls use the whole surveyed edge in either winding, leaving passage
     assert.equal(housePlan(house, house.points[0], shared, 6.74, 2)?.attached, true)
   }
   neighbour.points[0][0] += 0.1
-  assert.ok(!sharedHouseWalls([house, neighbour]).has(house.points[1]))
+  assert.ok(!sharedBuildingWalls([house, neighbour]).has(house.points[1]))
   for (const kind of ['garage', 'apartments', 'university', 'residential', 'yes']) {
     const b = rectangle(5, kind)
     assert.equal(housePlan(b, b.points[0], walls, 6.74, 2), undefined)

@@ -34,7 +34,15 @@ const walks = [
   ],
 ]
 
-test('Chesterton Road, Mill Road and West Cambridge approaches are walkable in both directions', async () => {
+// These three pairs join a new viewpoint to an existing place. The shaft
+// and the painted gable are sight lines, not pedestrian entrances.
+const landmarks = [
+  ['Castle Mound', 'Cambridge and County Folk Museum'],
+  ['Cambridge Museum of Technology', 'Pumping station chimney'],
+  ['Eddington', 'Burkitt Lane Energy Centre'],
+]
+
+test('Regional streets and landmark approaches are walkable in both directions', async () => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   const motor = pedestrian(world)
@@ -49,8 +57,8 @@ test('Chesterton Road, Mill Road and West Cambridge approaches are walkable in b
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
     world.step()
-    for (const walk of walks) {
-      const stops = walk.map(([id, query]) => {
+    const streets = walks.map((walk) =>
+      walk.map(([id, query]) => {
         const building = region.buildings.find((f) => f.id === id)!
         const place = resolveWaypoint(query)
         assert.ok(place, query)
@@ -67,6 +75,19 @@ test('Chesterton Road, Mill Road and West Cambridge approaches are walkable in b
         assert.ok(landing && !landing.snapped, 'Unsafe approach at ' + query)
         return place
       })
+    )
+    const links = landmarks.map((pair) =>
+      pair.map((name) => {
+        const place = resolveWaypoint(name)
+        assert.ok(place, name)
+        const landing = safeLanding(world, R, body, place.pos)
+        assert.ok(landing && !landing.snapped, 'Unsafe approach at ' + name)
+        return place
+      })
+    )
+    for (const stops of [...streets, ...links]) {
+      // Castle Mound to the museum covers 181 m each way.
+      const limit = links.includes(stops) ? 3600 : 2400
       // Start once per district, then carry the same player through all the
       // intervening joins, turn around at the far stop and retrace the walk.
       const [x, z] = stops[0].pos
@@ -76,7 +97,7 @@ test('Chesterton Road, Mill Road and West Cambridge approaches are walkable in b
       for (const target of [...stops.slice(1), ...stops.slice(0, -1).reverse()]) {
         const guide = followRoute(p, target.pos)
         for (let tick = 0; ; tick++) {
-          assert.ok(tick < 2400, 'Timed out walking to ' + target.name)
+          assert.ok(tick < limit, 'Timed out walking to ' + target.name)
           const step = guide.step(p, 4, world.timestep)
           if (typeof step === 'string') {
             assert.equal(step, 'arrived', target.name)

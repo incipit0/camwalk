@@ -8,6 +8,8 @@ import { physicalPosition } from '../../client/src/geo/mapLabels'
 import { region } from '../../client/src/geo/region'
 import { distance, publicApproach, resolveWaypoint } from '../../client/src/geo/walkingRoute'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
+import silo from '../../client/src/three/blocks/w1113723206'
+import square from '../../client/src/three/blocks/w915481006'
 import office from '../../client/src/three/blocks/w455715705'
 import hotel from '../../client/src/three/blocks/w52158647'
 import hall from '../../client/src/three/blocks/w5639400'
@@ -45,6 +47,13 @@ function frontage(model: BuildingDetail) {
     signs.set(name, [...(signs.get(name) ?? []), point(x, z)])
   }
   k.box = (x, y, z, w, h, d) => {
+    if ((model === square || model === silo) && y - h / 2 < 2) {
+      for (const u of [-1, 1])
+        for (const v of [-1, 1]) {
+          const corner = point(x + (u * w) / 2, z + (v * d) / 2)
+          assert.ok(occupies(...corner, building, 0.32), model.name + ' extends into the walk at ' + corner)
+        }
+    }
     // The seats are the only long, low slabs outside these buildings.
     if (w > 3 && y > 0.3 && y < 0.6 && h < 0.15 && d > 0.5)
       benches.push([point(x - w / 2, z), point(x + w / 2, z), d / 2])
@@ -125,6 +134,34 @@ test('All four pedestrian areas are paved up to their mapped edges and clear of 
   }
 })
 
+test('The south side of Station Square keeps the recessed shops behind the public walk', () => {
+  for (const model of [silo, square]) {
+    const building = region.buildings.find((b) => b.id === model.id)!
+    const ring = model.shell!(building).points
+    assert.equal(ring.length, building.points.length)
+    for (const [x, z] of ring) assert.ok(occupies(x, z, building, 0), model.id)
+    const [x, z, u, v] = model.view
+    const stop = resolveWaypoint(model.aliases![0])!
+    assert.deepEqual(stop.pos, [x, z])
+    assert.equal(stop.name, model.name)
+    assert.deepEqual(resolveWaypoint(model.name[0] + ' The Square'), stop)
+    const signs = frontage(model).signs
+    const name = model === silo ? 'GAIL’S' : '4  STATION SQUARE'
+    assert.ok(signs.get(name)?.length)
+    if (model === silo) {
+      assert.deepEqual(resolveWaypoint('Gails Bakery Station Square'), stop)
+      assert.deepEqual(resolveWaypoint('Gails Station Square'), stop)
+      assert.notEqual(resolveWaypoint('Gails')?.name, stop.name)
+      assert.ok(distance([u, v], signs.get(name)![0]) < 0.35)
+      // A camera farther up the square can be clear yet see only the edge
+      // of the bakery fascia. Keep it on the outer side, within 45 degrees.
+      const [a, b] = building.points.slice(3, 5)
+      const yaw = yawOf(a, b)
+      assert.ok(((x - u) * Math.sin(yaw) + (z - v) * Math.cos(yaw)) / distance([x, z], [u, v]) > Math.SQRT1_2)
+    }
+  }
+})
+
 test('A single capsule walks from the hotel to the shops, ticket hall and Station Place and back', async () => {
   const start = resolveWaypoint(hotel.name)!.pos
   const stops: Vec2[] = [
@@ -141,6 +178,8 @@ test('A single capsule walks from the hotel to the shops, ticket hall and Statio
     ...shops.map(([name]) => resolveWaypoint(name)!.pos).reverse(),
     [1318.8, 1069.2],
     station.pos,
+    resolveWaypoint(square.name)!.pos,
+    resolveWaypoint(silo.name)!.pos,
     [1351.6, 1082.8],
     [1350.6, 1089.4],
     ...crossing.points,

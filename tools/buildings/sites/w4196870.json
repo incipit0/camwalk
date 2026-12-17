@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Leisure Park car park",
+      "address": "Clifton Way, Cambridge Leisure Park, Cambridge CB1 7DY",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7646198.jpg",
+      "windows": "The view from the Junction on 3 March 2023 shows a green stair tower with vertical white lettering and a glazed strip. The car park stands north of Clifton Way and the approach lanes w1337816023 and w1337816024 meet the south face immediately east of that tower."
+    },
+    {
+      "name": "Railway elevation",
+      "source": "https://commons.wikimedia.org/wiki/File:Car_park,_Cambridge_Leisure_Park_-_geograph.org.uk_-_5570671.jpg",
+      "windows": "The railway view of 10 June 2017 shows a galvanised frame, a fine wire veil, horizontal open slots and a projecting top rail above the parapet. The fabricator confirms the four-storey steel structure at https://www.caunton.co.uk/Project.aspx?id=100."
+    }
+  ],
+  "issues": [
+    "The park operator’s postal address is Clifton Road CB1 7DY. The venue access guide at https://www.junction.co.uk/wp-content/uploads/2022/10/Accessibility-download-PDF.pdf locates vehicle access on Clifton Way.",
+    "The enclosure follows the mapped chamfers. Deck heights, grille density, the extent of paving between the stair and Clifton Way, lane markings and entrance lettering are estimates. The concrete bands imply depth behind the screen. The garage remains a solid collision footprint with no interior or ramps."
+  ],
+  "lastVerified": "2026-12-17"
+}

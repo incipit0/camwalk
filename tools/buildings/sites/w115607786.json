@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Cheddars Lane chimney",
+      "address": "Former pumping station, Cheddars Lane, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1006896",
+      "windows": "The 1894 pumping station has a high octagonal shaft with a projecting crown and contrasting red brick bands. Use the mapped 53.34 m height and taper the shaft to the head."
+    }
+  ],
+  "issues": [
+    "The panelled base follows the mapped octagon. The square plinth, exact batter, brick course counts and band spacing are simplified. The existing museum entrance is separate."
+  ],
+  "lastVerified": "2026-12-17"
+}

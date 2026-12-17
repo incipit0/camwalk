@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Junction",
+      "address": "Clifton Way, Cambridge CB1 7GX",
+      "source": "https://www.junction.co.uk/wp-content/uploads/2025/10/Snow-White-School-Pack-2025.pdf#page=5",
+      "windows": "The 2025 school pack shows J2 facing south towards the accessible bays. Twin box offices with side entrances flank three glazed banks, tilt lights and signwriting. Six square windows pierce the weathered larch. A high slatted auditorium with an orange 2 rises behind the foyer."
+    },
+    {
+      "name": "Junction studios and music venue",
+      "address": "Clifton Way, Cambridge CB1 7GX",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7646198.jpg",
+      "windows": "The 3 March 2023 photograph looks east along the theatre front towards the cinema. The silver wing marked 4 is west of J2. The steel arcade and lower dark doors of J1 continue east, also visible in the companion view 7646199."
+    }
+  ],
+  "issues": [
+    "The original larch cladding is documented at https://www.cambridge2000.com/cambridge2000/html/2005/P31317292.html. The current stain, roof heights, upper wall setbacks and individual slats are estimates. The small posters are representative.",
+    "The entrance porches follow the two short projections on the mapped south wall. The central link, J1 door count, sign lettering, studio returns and Clifton Way service elevations need closer views. The collision line remains at the outer edge of the arcade.",
+    "The venue lists the address at https://www.junction.co.uk/wp-content/uploads/2022/10/Cambridge-Junction-Autumn-2022-Arts-Guide.pdf#page=16. The square and apron belong to w135859534. Bay stripes, racks and temporary equipment are omitted."
+  ],
+  "lastVerified": "2026-12-17"
+}

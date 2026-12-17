@@ -5,6 +5,7 @@ import { region } from '../geo/region'
 import { plane } from './Architecture'
 import { partyWalls, regionalBuilding } from './regionalBuilding'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
+import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { sighs } from './regionalSites'
 import { perimeter, paintPerimeter } from './Perimeter'
 import type { Kit } from './kit'
@@ -118,6 +119,7 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
           : road || cycle || hard.has(surface) || tags.highway === 'service'
             ? 'asphalt:#c6c1b7'
             : 'pavement:#dbd6cb'
+  if (isEddingtonSquare(f)) return
   // Keep a narrow foundation below the mapped surfaces at the edges of
   // the plazas, where the estimated road widths can miss the kerb.
   if (isStationSquare(f)) {
@@ -284,7 +286,7 @@ function chunks() {
       b,
     ])
   }
-  const squares = region.roads.filter(isStationSquare)
+  const squares = region.roads.filter((f) => isStationSquare(f) || isEddingtonSquare(f))
   for (const kind of ['buildings', 'grass', 'water', 'squares'] as const) {
     for (const f of kind === 'squares' ? squares : region[kind]) {
       if (f.points.length < 3) continue
@@ -381,7 +383,8 @@ function chunks() {
       }
       for (const f of c.water) plane(k, f, -0.025, 'water:#365854')
       for (const f of c.squares) {
-        paveStationSquare(k, f)
+        if (isEddingtonSquare(f)) paveEddingtonSquare(k, f)
+        else paveStationSquare(k, f)
         if (f.id === 'w1442894849') stationRoadApron(k)
       }
       for (const span of c.spans) ribbon(k, span)

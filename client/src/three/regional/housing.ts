@@ -18,14 +18,13 @@ const doors = ['#264b4b', '#7b3730', '#2a3748', '#486052', '#ddd5bf', '#4b3935',
 
 // Keys are survey vertices by identity, as in the frontage search. Only a
 // complete coincident edge counts. Leave alleys and offset returns open.
-export function sharedHouseWalls(buildings: Feature[]) {
+export function sharedBuildingWalls(buildings: Feature[]) {
   const shared = new WeakSet<Vec2>()
   // The regional decoder works in decimetres. Pack each vertex into one
   // integer to avoid formatting several hundred thousand decimal strings.
   const key = ([x, z]: Vec2) => Math.round(x * 10) * 1_000_000 + Math.round(z * 10)
   const edges = new Map<number, Map<number, Vec2>>()
-  for (const { points, tags } of buildings) {
-    if (!houses.has(tags.building)) continue
+  for (const { points } of buildings) {
     for (const [i, a] of points.entries()) {
       const b = points[(i + 1) % points.length]
       const u = key(a),
@@ -148,7 +147,7 @@ export function gabledRoof(k: Kit, plan: Plan, h: number, rise: number, wall: st
 // Intersect the outward door axis with the back edge of this exact pavement.
 // Reject oblique walls, side roads beyond the end of a span and long gardens.
 // The flat flags tuck under the pavement and any independently mapped ways.
-export function pathDepth(pavement: Pavement, x: number, z: number, yaw: number) {
+export function pathDepth(pavement: Pavement, x: number, z: number, yaw: number, limit = 4.6) {
   const { p, q, edge, sidewalk } = pavement
   const dx = q[0] - p[0],
     dz = q[1] - p[1],
@@ -161,7 +160,26 @@ export function pathDepth(pavement: Pavement, x: number, z: number, yaw: number)
   if ((sidewalk === 'left' && dot < 0) || (sidewalk === 'right' && dot > 0)) return
   const d = (((p[1] - z) * dx - (p[0] - x) * dz) / length - Math.sign(dot) * edge) / dot
   const along = ((x + d * nx - p[0]) * dx + (z + d * nz - p[1]) * dz) / length
-  if (d > 0.22 && d < 4.6 && along > 0.6 && along < length - 0.6) return d + 0.16
+  if (d > 0.22 && d < limit && along > 0.6 && along < length - 0.6) return d + 0.16
+}
+
+export function entrancePath(
+  k: Kit,
+  pavement: Pavement,
+  x: number,
+  z: number,
+  yaw: number,
+  door: number,
+  limit?: number
+) {
+  const d = pathDepth(pavement, x + door * Math.cos(yaw), z - door * Math.sin(yaw), yaw, limit)
+  if (!d) return
+  const a: Point = [door - 0.554, -0.041, 0],
+    b: Point = [door + 0.554, -0.041, 0]
+  const c: Point = [b[0], b[1], d],
+    e: Point = [a[0], a[1], d]
+  k.tri(a, e, c, 'flags:#d1c6b3')
+  k.tri(a, c, b, 'flags:#d1c6b3')
 }
 
 function entrance(k: Kit, x: number, paint: string, head: string) {
@@ -209,17 +227,7 @@ export function paintHouseFront(
     const bay = unit / cols
     const door = centre + side * (unit / 2 - Math.max(0.95, Math.min(bay * 0.53, 1.17)))
     entrance(k, door, doors[(seed + 3 * j) % doors.length], head)
-    if (pavement) {
-      const d = pathDepth(pavement, x + door * Math.cos(yaw), z - door * Math.sin(yaw), yaw)
-      if (d) {
-        const a: Point = [door - 0.554, -0.041, 0],
-          b: Point = [door + 0.554, -0.041, 0]
-        const c: Point = [b[0], b[1], d],
-          e: Point = [a[0], a[1], d]
-        k.tri(a, e, c, 'flags:#d1c6b3')
-        k.tri(a, c, b, 'flags:#d1c6b3')
-      }
-    }
+    if (pavement) entrancePath(k, pavement, x, z, yaw, door)
     for (let col = 0; col < cols; col++) {
       const atDoor = col === (side > 0 ? cols - 1 : 0)
       const axis = atDoor ? door : centre + (col + 0.5) * bay - unit / 2

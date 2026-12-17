@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Hyatt Centric Cambridge",
+      "address": "37 Eddington Avenue, Cambridge CB3 1SE",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2022/P3260193o.html",
+      "windows": "The 26 March 2022 view across Eddington Place shows alternating chamfered brick bays above the south colonnade and a folded roof over the southeast corner. The avenue entrance faces east. dRMM’s project photographs show pale panel cladding and vertical glazing around the courtyard."
+    }
+  ],
+  "issues": [
+    "Heights, bay counts, folded canopy supports and the timber entrance position are estimates. The rounded corner, Ryle Yard and the transition to the adjoining hotel are simplified.",
+    "The mapped building blocks the covered public passage to the garden. The model preserves that boundary with inset glazing behind the pillars. The upper floors extend back to the mapped line."
+  ],
+  "lastVerified": "2026-12-17"
+}

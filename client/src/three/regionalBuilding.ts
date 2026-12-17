@@ -4,47 +4,57 @@ import type { Kit } from './kit'
 import { buildingDetails } from './blocks'
 import { length, yawOf } from './streetPlan'
 import { blocks, clay, doorway, paints, roof, stone } from './Architecture'
-import { gabledRoof, housePlan, paintHouseFront, sharedHouseWalls, type Pavement } from './regional/housing'
+import { gabledRoof, paintHouseFront, sharedBuildingWalls, type Pavement } from './regional/housing'
+import { paintApartments } from './regional/apartments'
+import { paintInstitution } from './regional/institutions'
+import { duplicateOutlines } from './regional/outlines'
+import { buildingLayout } from './regional/layout'
+import { paintOtherHome } from './regional/otherHomes'
+import { paintCivic } from './regional/civic'
+import { paintWorkplace } from './regional/workplaces'
+import { paintStructure } from './regional/structures'
+import { garageRoof, paintGarage } from './regional/garages'
+import { shopPaving } from './regional/shopPaving'
 
-export const partyWalls = sharedHouseWalls(region.buildings.filter((b) => !buildingDetails.has(b.id)))
+const duplicates = duplicateOutlines(region.buildings)
+// The Marque's apex starts on the fifth-floor roof of the projecting wings.
+export const partyWalls = sharedBuildingWalls(
+  region.buildings.filter((b) => !duplicates.has(b.id) && !buildingDetails.has(b.id) && b.id !== 'w384977572')
+)
 
 // For buildings outside the detailed core, use the actual surveyed footprint
 // and tagged dimensions. Only the elevation facing a street gets a doorway.
 export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavement?: Pavement) {
+  if (duplicates.has(footprint.id)) return
   const model = buildingDetails.get(footprint.id)
   const b = model?.shell?.(footprint) ?? footprint
   const t = b.tags,
     id = Number.parseInt(b.id.slice(1)) || 0
-  const college = ['church', 'chapel', 'university', 'college'].includes(t.building)
-  const house = ['house', 'residential', 'terrace', 'semidetached_house', 'detached'].includes(t.building)
-  const ancillary = ['shed', 'garage', 'garages', 'outbuilding', 'hut', 'greenhouse'].includes(t.building)
-  const industrial = ['industrial', 'warehouse', 'hangar'].includes(t.building)
-  const levels = Number(t['building:levels'])
-  const floors = Math.max(
-    1,
-    Math.min(14, Math.round(levels || (ancillary || industrial ? 1 : college ? 3 : 2 + (house ? 0 : id % 2))))
-  )
-  const h =
-    model?.eaves ??
-    Math.max(
-      1.8,
-      Math.min(
-        62,
-        Number.parseFloat(t.height) ||
-          (ancillary ? 2.3 : industrial ? 6.5 : (college ? 3.85 : 3.05) * floors + 0.64)
-      )
-    )
-  const plan = !model && front ? housePlan(b, front, partyWalls, h, floors) : undefined
+  const {
+    floors,
+    h,
+    wall,
+    roof: material,
+    rise,
+    plan,
+    flats,
+    institution,
+    home,
+    workplace,
+    civic,
+    garage,
+    structure,
+    house,
+    college,
+    industrial,
+  } = buildingLayout(b, partyWalls, front, model)
   const tint =
-    model?.wall ??
-    plan?.wall ??
+    wall ??
     (t['building:material'] === 'brick' ? 'brick:#cfaa8b' : college ? stone : blocks[id % blocks.length])
-  // Do not subdivide huge estates into thousands of tiny roof triangles.
-  const flat = t['roof:shape'] === 'flat' || t.building === 'commercial' || b.points.length > 24 || industrial
-  const rise = model?.roofRise ?? (flat ? 0 : ancillary ? 0.62 : house ? 2.2 : 1.75)
-  const finish = model?.roof ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af')
+  const finish = material ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af')
+  const bottom = home?.base ?? -0.12
   const ridge = plan && gabledRoof(k, plan, h, rise, tint, finish)
-  if (!ridge) roof(k, b, h, rise, finish)
+  if (!ridge && !(garage && garageRoof(k, garage, b, h))) roof(k, b, h, rise, finish)
   model?.extra?.(k, footprint, h)
   for (const loop of [b.points, ...(b.holes ?? [])]) {
     const signed = loop.reduce((s, [x, z], i) => {
@@ -61,21 +71,31 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         z = (a[1] + v[1]) / 2,
         yaw = yawOf(a, v)
       k.at(x, 0, z, yaw, () => {
-        k.box(0, (h - 0.12) / 2, -0.1, w + 0.04, h + 0.12, 0.2, tint)
-        if (model?.facade?.(k, { a, b: v, w, h, x, z, yaw })) return
+        k.box(0, (h + bottom) / 2, -0.1, w + 0.04, h - bottom, 0.2, tint)
+        const face = { a, b: v, w, h, x, z, yaw }
+        if (model?.facade?.(k, face)) return
         const start = ring === loop ? a : v
-        if (ancillary || w < 1.8 || partyWalls.has(start)) return
-        k.box(0, h - 0.05, 0.028, w, 0.17, 0.26, 'stone:#a99e90')
-        if (industrial) return
+        if (partyWalls.has(start)) return
         // The street normal is always the local positive Z axis. A front
         // point is the first endpoint in the original, un-reversed ring.
         const facade = start === front
+        if (facade) shopPaving(k, b.id, face)
+        if (home) return paintOtherHome(k, home, face, facade, pavement)
+        if (workplace) return paintWorkplace(k, workplace, face, facade)
+        if (civic) return paintCivic(k, civic, face, facade)
+        if (garage) return paintGarage(k, garage, face, facade, pavement)
+        if (structure) return paintStructure(k, structure, face, facade, floors, pavement)
+        if (w < 1.8) return
+        if (flats && paintApartments(k, flats, face, facade, pavement)) return
+        if (institution && paintInstitution(k, institution, face, facade)) return
+        k.box(0, h - 0.05, 0.028, w, 0.17, 0.26, 'stone:#a99e90')
+        if (industrial) return
         if (facade) {
           k.box(0, 0.154, 0.047, w, 0.326, 0.157, 'stone:#91877a')
           k.box(0, h - 0.254, 0.081, w, 0.088, 0.224, 'metal:#4e4841')
           k.cyl(0.198 - w / 2, h / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27, 'metal:#4e4841', 7)
           if (plan) {
-            paintHouseFront(k, plan, { a, b: v, w, h, x, z, yaw }, tint, rise, ridge, pavement)
+            paintHouseFront(k, plan, face, tint, rise, ridge, pavement)
             return
           }
           if (house && rise && w > 4.5) {

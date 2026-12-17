@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Sainsbury’s Eddington",
+      "address": "27 Eddington Avenue, Cambridge CB3 1SE",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2018/P50614271m.html",
+      "windows": "The north entrance faces Market Square on the west side of Eddington Avenue. The 6 May 2018 photo shows dark brick, a wide canopy and orange lettering. Tall three-part windows sit above timber screens on the east side. The store locator confirms the branch address."
+    }
+  ],
+  "issues": [
+    "Canopy depth, shutter spacing and the single retail storey’s height are estimated. The sheltered doors sit behind the footprint edge to keep supports out of the public walk.",
+    "Loading doors and return elevations are approximate. The model omits other businesses, temporary signs and cycle stands."
+  ],
+  "lastVerified": "2026-12-17"
+}

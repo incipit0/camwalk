@@ -1,5 +1,6 @@
-import type { Feature, Vec2 } from '../../geo'
+import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
+import { recessed } from '../regional/stationCourts'
 import { stationArcade } from '../regional/stationSquare'
 import { length, yawOf } from '../streetPlan'
 import { near } from './regionalDetails'
@@ -27,23 +28,6 @@ const shops = [
   '★ PRET ★',
   'Sainsbury’s Local',
 ]
-
-// The mapped ring follows the outer colonnade. Intersect the parallel
-// offsets of its five walls to close the inner glazing line at each corner.
-// Only the rendering shell moves. The public walk stays outside the piers.
-function recessed({ points }: Feature) {
-  const normal = points.map((a, i) => {
-    const b = points[(i + 1) % points.length]
-    const d = length(a, b)
-    return [(b[1] - a[1]) / d, (a[0] - b[0]) / d]
-  })
-  return points.map(([x, z], i): Vec2 => {
-    const [u, v] = normal[i],
-      [a, b] = normal.at(i - 1)!
-    const scale = 3.2 / (1 + a * u + b * v)
-    return [x + (a + u) * scale, z + (b + v) * scale]
-  })
-}
 
 // The three upper office floors sit behind projecting vertical fins on
 // the square, with much closer horizontal sunshades facing Station Road.
@@ -228,7 +212,7 @@ const model: BuildingDetail = {
   roofRise: 0,
   wall: stone,
   shell(f) {
-    return { ...f, points: recessed(f) }
+    return { ...f, points: recessed(f, 3.2) }
   },
   // The fifth floor and louvred roof enclosure follow the inset shell.
   facade(k, { w }) {
@@ -241,7 +225,7 @@ const model: BuildingDetail = {
     return true
   },
   extra(k, f) {
-    const inner = recessed(f)
+    const inner = recessed(f, 3.2)
     f.points.forEach((a, i) => {
       const j = (i + 1) % f.points.length,
         b = f.points[j],

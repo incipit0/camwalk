@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Travelodge Cambridge Central",
+      "address": "Cambridge Leisure Park, Clifton Road, Cambridge CB1 7DY",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2004/P71915823.html",
+      "windows": "The 19 July 2004 photograph looks north along the east front. Four storeys of blue and cyan vertical panels wrap narrow full-height lights, with projecting horizontal metal rails between floors. The photographer notes brown panels on the west. The hotel confirms its address at https://www.travelodge.co.uk/hotels/255/Cambridge-Central-hotel."
+    },
+    {
+      "name": "Travelodge south elevation",
+      "address": "Cambridge Leisure Park, Clifton Road, Cambridge CB1 7DY",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7163967.jpg",
+      "windows": "The 26 June 2021 photograph from Cherry Hinton Road confirms the vertical hotel sign, sloping rooftop screen and Sainsbury’s Local fascia at the stone-faced south end of the podium. The entrance to the square passes between this corner and the central lawn."
+    }
+  ],
+  "issues": [
+    "The four room floors follow the dated photographs. Room count, panel sequence, rear colours and plant screen dimensions are estimates based on the 64.7 m long east wall.",
+    "The ground-floor retail strip was unfinished in 2004. The lobby position towards the north end, other unit boundaries and openings on the west and north require closer current views. Other ground-floor occupants remain unlabelled."
+  ],
+  "lastVerified": "2026-12-17"
+}
