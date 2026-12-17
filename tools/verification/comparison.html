@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CamWalk · Street comparison</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --ink: #f6f2e7;
+        --muted: #b8c6c1;
+        --line: #40504d;
+        --gold: #ffcf86;
+        --bg: #111d1d;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.52 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1150px, 94vw);
+        margin: 0 auto;
+        padding: clamp(14px, 3vh, 30px) 0;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(1.8rem, 4vw, 3rem) / 1.15 Georgia,
+          serif;
+        overflow-wrap: anywhere;
+      }
+      .kicker {
+        letter-spacing: 0.15em;
+        font-size: 0.71rem;
+        font-weight: 750;
+        color: var(--gold);
+        text-transform: uppercase;
+        margin-bottom: 0.35rem;
+      }
+      .row,
+      header,
+      nav {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 1rem;
+      }
+      .tools {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      button,
+      a {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button,
+      .tools a {
+        border: 1px solid var(--line);
+        border-radius: 0.55rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 0.55rem 0.9rem;
+        min-height: 42px;
+        text-decoration: none;
+        background: #1e302f;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+      button:disabled {
+        opacity: 0.36;
+        cursor: default;
+      }
+      button[aria-current='true'] {
+        background: var(--gold);
+        color: #242116;
+        border-color: var(--gold);
+      }
+      button:enabled:hover,
+      .tools a:hover {
+        border-color: var(--gold);
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      .tools svg {
+        width: 16px;
+        height: 16px;
+      }
+      .stage {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        aspect-ratio: 16/9;
+        background: #233331;
+        border-radius: 0.9rem;
+        --split: 50%;
+      }
+      .stage img,
+      .stage input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        display: block;
+        user-select: none;
+      }
+      .stage img {
+        object-fit: contain;
+        pointer-events: none;
+      }
+      #before {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .stage input {
+        appearance: none;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      .stage input::-webkit-slider-thumb {
+        appearance: none;
+        width: 1px;
+        height: 1px;
+      }
+      .stage input::-moz-range-thumb {
+        width: 1px;
+        height: 1px;
+        border: none;
+      }
+      .stage:focus-within {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      .rail {
+        position: absolute;
+        inset: 0 auto 0 var(--split);
+        transform: translateX(-50%);
+        width: 2px;
+        background: #fff;
+        box-shadow: 0 0 5px #000b;
+        pointer-events: none;
+      }
+      .rail svg {
+        width: clamp(32px, 4vw, 46px);
+        height: auto;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--gold);
+        padding: 0.38rem;
+        border-radius: 50%;
+        box-shadow: 0 2px 14px #0007;
+      }
+      .tag {
+        position: absolute;
+        top: 14px;
+        padding: 5px 12px;
+        background: #0b1717e8;
+        border: 1px solid #fff3;
+        border-radius: 2rem;
+        font-size: 0.84rem;
+        font-weight: 650;
+        pointer-events: none;
+      }
+      #oldTag {
+        left: 14px;
+      }
+      #newTag {
+        right: 14px;
+        color: var(--gold);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .controls {
+        margin: 0.72rem 0;
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      .controls button {
+        background: none;
+        border: 0;
+        font-size: 0.87rem;
+        padding: 0.35rem 0.4rem;
+        color: var(--ink);
+      }
+      .controls button:hover {
+        text-decoration: underline;
+      }
+      #proportion {
+        font-variant-numeric: tabular-nums;
+      }
+      .views {
+        padding: 1rem 0;
+        border-block: 1px solid var(--line);
+      }
+      nav {
+        gap: 0.4rem;
+      }
+      nav button {
+        font-variant-numeric: tabular-nums;
+        min-width: 42px;
+        padding: 0.4rem 0.7rem;
+      }
+      #position {
+        font-size: 0.89rem;
+        color: var(--muted);
+      }
+      .review {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr;
+        gap: 1.7rem;
+        padding-top: 1.15rem;
+      }
+      .review h2 {
+        font-weight: 650;
+        font-size: 1rem;
+        margin-bottom: 0.3rem;
+      }
+      .review p,
+      footer {
+        color: var(--muted);
+        font-size: 0.93rem;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        padding-top: 1.3rem;
+        font-size: 0.78rem;
+      }
+      @media (max-width: 700px) {
+        main {
+          width: 92vw;
+        }
+        header {
+          gap: 0.8rem;
+        }
+        .tools {
+          width: 100%;
+        }
+        .tools a {
+          font-size: 0.8rem;
+          padding: 0.45rem 0.56rem;
+          flex: auto;
+        }
+        .tag {
+          top: 8px;
+          padding: 3px 8px;
+          font-size: 0.73rem;
+        }
+        #oldTag {
+          left: 8px;
+        }
+        #newTag {
+          right: 8px;
+        }
+        .controls {
+          gap: 0.15rem;
+          justify-content: space-between;
+        }
+        .controls button {
+          padding: 0.25rem 0.05rem;
+          font-size: 0.8rem;
+        }
+        #proportion {
+          font-size: 0.74rem;
+        }
+        .views {
+          padding: 0.65rem 0;
+        }
+        .review {
+          grid-template-columns: 1fr;
+          gap: 0.8rem;
+        }
+        .stage {
+          border-radius: 0.55rem;
+        }
+        .stage input {
+          touch-action: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="kicker">CamWalk &nbsp;/&nbsp; Street comparison</p>
+          <h1 id="name"></h1>
+        </div>
+        <div class="tools">
+          <a id="source" target="_blank" rel="noreferrer"
+            >Reference photo
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M3 13 13 3M4 3h9v9" /></svg
+          ></a>
+          <a id="street" target="_blank" rel="noreferrer"
+            >Street View
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M3 13 13 3M4 3h9v9" /></svg
+          ></a>
+        </div>
+      </header>
+      <figure>
+        <div class="stage" id="stage">
+          <img id="after" alt="" />
+          <img id="before" alt="" />
+          <div id="rail" class="rail" aria-hidden="true">
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
+              stroke="#30251b"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m11 9-7 7 7 7m10-14 7 7-7 7" />
+            </svg>
+          </div>
+          <span class="tag" id="oldTag">Before</span>
+          <span class="tag" id="newTag">After</span>
+          <input
+            id="slider"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="50"
+            aria-label="Percentage of archived image visible"
+            aria-describedby="help"
+          />
+        </div>
+        <figcaption>
+          <div class="row controls" id="controls">
+            <button id="old" type="button">Show before</button>
+            <button id="reset" type="button" title="Reset to an even split">
+              <span id="proportion">50% before · 50% after</span>
+            </button>
+            <button id="new" type="button">Show after</button>
+          </div>
+          <p class="controls" id="missing" hidden>Only the new render is available for this view.</p>
+        </figcaption>
+      </figure>
+      <section class="row views" aria-label="Camera selection">
+        <nav aria-label="Captured views">
+          <button id="previous" aria-label="Previous view">←</button>
+          <button id="next" aria-label="Next view">→</button>
+        </nav>
+        <p id="position" aria-live="polite"></p>
+      </section>
+      <section class="review">
+        <div>
+          <h2>What the archived review found</h2>
+          <p id="notes"></p>
+        </div>
+        <div>
+          <h2 id="timing">Same camera, two renders</h2>
+          <p id="dates"></p>
+          <p id="help">
+            Drag the divider or use the arrow keys on it. Select the percentages to reset the split.
+          </p>
+        </div>
+      </section>
+      <footer>
+        These are in-game views. The original review applies only to the archived capture. Street View may use a
+        nearby position or a different date. Map data ©
+        <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank"
+          >OpenStreetMap contributors</a
+        >.
+      </footer>
+    </main>
+    <script>
+      const data = /*REPLAY*/ null
+      const el = (id) => document.getElementById(id)
+      let current = 0
+      const slider = el('slider')
+      const views = data.views
+      el('name').textContent = data.name
+      document.title = data.name + ' · CamWalk street comparison'
+      const buttons = views.map(({ id }, i) => {
+        const b = document.createElement('button')
+        b.textContent = String(i + 1).padStart(2, '0')
+        b.title = id
+        b.setAttribute('aria-label', 'View ' + (i + 1) + ' · ' + id)
+        b.onclick = () => show(i)
+        el('next').before(b)
+        return b
+      })
+      function divide(value) {
+        slider.value = value
+        const fraction = Number(slider.value)
+        const label = fraction + '% before · ' + (100 - fraction) + '% after'
+        slider.setAttribute('aria-valuetext', label)
+        el('proportion').textContent = label
+        el('stage').style.setProperty('--split', fraction + '%')
+        el('rail').hidden = !views[current].before || fraction === 0 || fraction === 100
+        el('oldTag').hidden = !views[current].before || fraction < 24
+        el('newTag').hidden = views[current].before && fraction > 76
+      }
+      function date(value) {
+        const d = new Date(value)
+        return Number.isFinite(d.valueOf())
+          ? d.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+          : value
+      }
+      function show(i) {
+        const { id, heading, lat, lon, before, after, source, notes } = views[i]
+        current = i
+        el('after').src = after
+        el('after').alt = data.name + ' · ' + id + ' after changes'
+        if (before) el('before').src = before
+        else el('before').removeAttribute('src')
+        el('before').alt = data.name + ' · ' + id + ' before changes'
+        for (const item of ['before', 'slider', 'controls', 'help']) el(item).hidden = !before
+        el('missing').hidden = Boolean(before)
+        el('timing').textContent = before ? 'Same camera, two renders' : 'New capture'
+        el('dates').textContent =
+          (before ? 'Before ' + date(data.archived) + ' · ' : '') + 'After ' + date(data.timestamp)
+        el('position').textContent =
+          id.toUpperCase() + ' · ' + heading.toFixed(1) + '° · ' + lat.toFixed(6) + ', ' + lon.toFixed(6)
+        el('notes').textContent = notes || 'No archived notes for this camera.'
+        el('street').href =
+          'https://www.google.com/maps/@?' +
+          new URLSearchParams({
+            api: '1',
+            map_action: 'pano',
+            viewpoint: lat + ',' + lon,
+            heading,
+            pitch: -10.9,
+            fov: 107.5,
+          })
+        const valid = source && URL.canParse(source) && new URL(source).protocol === 'https:'
+        el('source').hidden = !valid
+        if (valid) el('source').href = source
+        else el('source').removeAttribute('href')
+        el('previous').disabled = i === 0
+        el('next').disabled = i === views.length - 1
+        buttons.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false'))
+        history.replaceState(null, '', '#' + id)
+        divide(slider.value)
+      }
+      slider.oninput = () => divide(slider.value)
+      el('reset').onclick = () => divide(50)
+      el('old').onclick = () => divide(100)
+      el('new').onclick = () => divide(0)
+      el('previous').onclick = () => show(current - 1)
+      el('next').onclick = () => show(current + 1)
+      show(
+        Math.max(
+          0,
+          views.findIndex((v) => v.id === location.hash.slice(1))
+        )
+      )
+    </script>
+  </body>
+</html>

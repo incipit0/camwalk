@@ -2,7 +2,8 @@ import type Rapier from '@dimforge/rapier3d-compat'
 import { clamp, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import {
-  viewpoints,
+  arrivalViews,
+  mapDirectory,
   destinations,
   distance,
   inCity,
@@ -14,6 +15,7 @@ import { cafe, marketFurniture, fountain, raised } from './CitySurface'
 import { axisHeight, halfHeight, radius } from './motor'
 import { bridges, nearest, roadWidth, streetClear } from './streetPlan'
 import { streetObstacles } from './fixtures'
+import { streetViews } from '../geo/previews'
 
 export type Leader = { id: string; pose: Pose; mirror: boolean; warp: boolean; slot: number }
 export type Travel = { id: number; kind: 'walk' | 'teleport'; point: Vec2; label: string; leader?: Leader }
@@ -22,13 +24,10 @@ const down = { x: 0, y: -1, z: 0 },
   upright = { x: 0, y: 0, z: 0, w: 1 }
 const decks = bridges.filter(raised)
 function framing(point: Vec2) {
-  return viewpoints.find((site) => distance(site.pos, point) < 0.01)
+  return arrivalViews.find((site) => distance(site.pos, point) < 0.01)
 }
 function facing(point: Vec2) {
-  const site = framing(point)
-  if (site) return Math.atan2(point[0] - site.view[0], point[1] - site.view[1])
   if (distance(point, destinations.parade) < 0.01) return 0.16
-  if (distance(point, destinations.court) < 0.01) return 1.23
   if (distance(point, destinations.market) < 0.01)
     return Math.atan2(point[0] - fountain[0], point[1] - fountain[1])
   if (distance(point, destinations.dock) < 0.3) return Math.atan2(point[0] + 107.8, point[1] - 274.2)
@@ -40,6 +39,9 @@ function facing(point: Vec2) {
 export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: Rapier.RigidBody, point: Vec2) {
   if (!inCity(point)) return
   const approach: Vec2 = publicApproach([clamp(point[0], -426.6, 357.6), clamp(point[1], -427.6, 315.6)])
+  const site =
+    framing(approach) ??
+    (facing(approach) === undefined ? streetViews.find((v) => distance(v.pos, approach) < 0.01) : undefined)
   const shape = new rapier.Capsule(halfHeight, radius + 0.012)
   function probe(pos: Vec2) {
     const [x, z] = pos
@@ -86,8 +88,18 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
       y: y + 0.02,
       z,
       snapped: distance(point, pos) > 0.001,
-      yaw: facing(approach),
-      pitch: framing(approach)?.pitch,
+      // A bicycle or visitor can force a nearby landing. Re-aim from
+      // where the capsule actually landed, keeping the same subject.
+      yaw: site
+        ? Math.atan2(x - site.view[0], z - site.view[1])
+        : (facing(approach) ??
+          (distance(pos, approach) > 2 && mapDirectory.some((w) => distance(w.pos, approach) < 0.01)
+            ? Math.atan2(x - approach[0], z - approach[1])
+            : undefined)),
+      pitch:
+        site && distance(site.pos, pos) > 0.001
+          ? Math.atan2(Math.tan(site.pitch) * distance(site.pos, site.view), distance(pos, site.view))
+          : site?.pitch,
     }
   }
   // Preserve unrounded pins on open ground. A bicycle may be blocking

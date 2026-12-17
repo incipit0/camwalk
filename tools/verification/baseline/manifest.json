@@ -1,0 +1,2819 @@
+{
+  "round": "a921b5b6607a89dc028f88187fd4a22c93faa25f0d2689102e3787378128b9e8",
+  "seed": 4231354212,
+  "timestamp": "2026-12-16T22:51:35.675Z",
+  "commit": "4b46bb00358407049160e49c5f84877f1a6a952c",
+  "dirty": true,
+  "night": false,
+  "rain": false,
+  "note": "Final P0 geometry and street displays. Same cameras as the first run for direct comparison.",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "sites": [
+    {
+      "id": "h-n01",
+      "name": "All Saints' Passage",
+      "way": "w3993016",
+      "pos": [
+        101.02,
+        -417.53
+      ],
+      "view": [
+        109.79,
+        -424.17
+      ],
+      "pitch": -0.19,
+      "lat": 52.2077524,
+      "lon": 0.1189776,
+      "heading": 52.87
+    },
+    {
+      "id": "h-e01",
+      "name": "Green Street",
+      "way": "w3993026",
+      "pos": [
+        140.05,
+        -312.72
+      ],
+      "view": [
+        130.6,
+        -307.08
+      ],
+      "pitch": -0.19,
+      "lat": 52.2068104,
+      "lon": 0.1195486,
+      "heading": 239.17
+    },
+    {
+      "id": "h-s01",
+      "name": "Bene't Street",
+      "way": "w3993043",
+      "pos": [
+        97.21,
+        -20.37
+      ],
+      "view": [
+        103.2,
+        -29.59
+      ],
+      "pitch": -0.19,
+      "lat": 52.2041831,
+      "lon": 0.1189219,
+      "heading": 33.01
+    },
+    {
+      "id": "h-m01",
+      "name": "Church Walk",
+      "way": "w147493263",
+      "pos": [
+        287.5,
+        -98.65
+      ],
+      "view": [
+        276.9,
+        -95.69
+      ],
+      "pitch": -0.19,
+      "lat": 52.2048866,
+      "lon": 0.1217053,
+      "heading": 254.4
+    },
+    {
+      "id": "h-w01",
+      "name": "Garret Hostel Lane",
+      "way": "w143623494",
+      "pos": [
+        -108.78,
+        -233.57
+      ],
+      "view": [
+        -119.67,
+        -235.13
+      ],
+      "pitch": -0.19,
+      "lat": 52.2060991,
+      "lon": 0.1159088,
+      "heading": 278.15
+    },
+    {
+      "id": "h-n02",
+      "name": "All Saints' Passage",
+      "way": "w3993016",
+      "pos": [
+        87.44,
+        -406.37
+      ],
+      "view": [
+        94.97,
+        -414.39
+      ],
+      "pitch": -0.19,
+      "lat": 52.2076521,
+      "lon": 0.118779,
+      "heading": 43.2
+    },
+    {
+      "id": "h-e02",
+      "name": "Green Street",
+      "way": "w3993026",
+      "pos": [
+        122.02,
+        -301.96
+      ],
+      "view": [
+        112.57,
+        -296.32
+      ],
+      "pitch": -0.19,
+      "lat": 52.2067137,
+      "lon": 0.1192848,
+      "heading": 239.17
+    },
+    {
+      "id": "h-s02",
+      "name": "Bene't Street",
+      "way": "w3993043",
+      "pos": [
+        65.31,
+        -2.64
+      ],
+      "view": [
+        74.99,
+        -7.87
+      ],
+      "pitch": -0.19,
+      "lat": 52.2040237,
+      "lon": 0.1184553,
+      "heading": 61.62
+    },
+    {
+      "id": "h-m02",
+      "name": "Corn Exchange Street",
+      "way": "w42038439",
+      "pos": [
+        159.59,
+        -44.08
+      ],
+      "view": [
+        152.95,
+        -52.85
+      ],
+      "pitch": -0.19,
+      "lat": 52.2043961,
+      "lon": 0.1198344,
+      "heading": 322.87
+    },
+    {
+      "id": "h-w02",
+      "name": "Garret Hostel Lane",
+      "way": "w143623495",
+      "pos": [
+        -408.54,
+        -194.04
+      ],
+      "view": [
+        -397.57,
+        -193.29
+      ],
+      "pitch": -0.19,
+      "lat": 52.2057438,
+      "lon": 0.1115242,
+      "heading": 93.91
+    },
+    {
+      "id": "h-n03",
+      "name": "All Saints' Passage",
+      "way": "w1025473838",
+      "pos": [
+        49.04,
+        -374.49
+      ],
+      "view": [
+        59.6,
+        -377.58
+      ],
+      "pitch": -0.19,
+      "lat": 52.2073656,
+      "lon": 0.1182173,
+      "heading": 73.69
+    },
+    {
+      "id": "h-e03",
+      "name": "Green Street",
+      "way": "w3993026",
+      "pos": [
+        106.05,
+        -292.43
+      ],
+      "view": [
+        96.6,
+        -286.79
+      ],
+      "pitch": -0.19,
+      "lat": 52.2066281,
+      "lon": 0.1190512,
+      "heading": 239.17
+    },
+    {
+      "id": "h-s03",
+      "name": "Botolph Lane",
+      "way": "w40801389",
+      "pos": [
+        93.72,
+        174.23
+      ],
+      "view": [
+        104.29,
+        171.17
+      ],
+      "pitch": -0.19,
+      "lat": 52.2024342,
+      "lon": 0.1188709,
+      "heading": 73.85
+    },
+    {
+      "id": "h-m03",
+      "name": "Corn Exchange Street",
+      "way": "w1366627903",
+      "pos": [
+        182.78,
+        -14
+      ],
+      "view": [
+        189.59,
+        -5.37
+      ],
+      "pitch": -0.19,
+      "lat": 52.2041258,
+      "lon": 0.1201736,
+      "heading": 141.72
+    },
+    {
+      "id": "h-w03",
+      "name": "Garret Hostel Lane",
+      "way": "w143623495",
+      "pos": [
+        -298.89,
+        -193.95
+      ],
+      "view": [
+        -309.89,
+        -193.83
+      ],
+      "pitch": -0.19,
+      "lat": 52.205743,
+      "lon": 0.1131281,
+      "heading": 269.37
+    },
+    {
+      "id": "h-n04",
+      "name": "King's Parade",
+      "way": "w3993048",
+      "pos": [
+        4.28,
+        12.63
+      ],
+      "view": [
+        5.04,
+        23.6
+      ],
+      "pitch": -0.19,
+      "lat": 52.2038865,
+      "lon": 0.1175626,
+      "heading": 176.04
+    },
+    {
+      "id": "h-e04",
+      "name": "Green Street",
+      "way": "w3993026",
+      "pos": [
+        70.53,
+        -275.56
+      ],
+      "view": [
+        59.79,
+        -273.17
+      ],
+      "pitch": -0.19,
+      "lat": 52.2064765,
+      "lon": 0.1185317,
+      "heading": 257.45
+    },
+    {
+      "id": "h-s04",
+      "name": "Downing Street",
+      "way": "w3993066",
+      "pos": [
+        279.1,
+        103.21
+      ],
+      "view": [
+        289.34,
+        99.2
+      ],
+      "pitch": -0.19,
+      "lat": 52.2030724,
+      "lon": 0.1215825,
+      "heading": 68.61
+    },
+    {
+      "id": "h-m04",
+      "name": "Corn Exchange Street",
+      "way": "w1366627900",
+      "pos": [
+        195.8,
+        3.07
+      ],
+      "view": [
+        189.31,
+        -5.81
+      ],
+      "pitch": -0.19,
+      "lat": 52.2039724,
+      "lon": 0.120364,
+      "heading": 323.84
+    },
+    {
+      "id": "h-w04",
+      "name": "Garret Hostel Lane",
+      "way": "w143623495",
+      "pos": [
+        -393.92,
+        -193.04
+      ],
+      "view": [
+        -382.95,
+        -192.28
+      ],
+      "pitch": -0.19,
+      "lat": 52.2057349,
+      "lon": 0.111738,
+      "heading": 93.96
+    },
+    {
+      "id": "h-n05",
+      "name": "Senate House Passage",
+      "way": "w3993019",
+      "pos": [
+        -6.32,
+        -179.82
+      ],
+      "view": [
+        4.67,
+        -180.39
+      ],
+      "pitch": -0.19,
+      "lat": 52.2056161,
+      "lon": 0.1174076,
+      "heading": 87.03
+    },
+    {
+      "id": "h-e05",
+      "name": "Hobson Street",
+      "way": "w80997314",
+      "pos": [
+        276.83,
+        -269.42
+      ],
+      "view": [
+        279.17,
+        -258.67
+      ],
+      "pitch": -0.19,
+      "lat": 52.2064213,
+      "lon": 0.1215493,
+      "heading": 167.72
+    },
+    {
+      "id": "h-s05",
+      "name": "Free School Lane",
+      "way": "w365877271",
+      "pos": [
+        92.61,
+        84.34
+      ],
+      "view": [
+        86.61,
+        75.12
+      ],
+      "pitch": -0.19,
+      "lat": 52.203242,
+      "lon": 0.1188546,
+      "heading": 326.95
+    },
+    {
+      "id": "h-m05",
+      "name": "Corn Exchange Street",
+      "way": "w3993051",
+      "pos": [
+        222.48,
+        39.36
+      ],
+      "view": [
+        215.83,
+        30.6
+      ],
+      "pitch": -0.19,
+      "lat": 52.2036463,
+      "lon": 0.1207543,
+      "heading": 322.8
+    },
+    {
+      "id": "h-w05",
+      "name": "Garret Hostel Lane Bridge",
+      "way": "w143623493",
+      "pos": [
+        -251.89,
+        -199.89
+      ],
+      "view": [
+        -242.52,
+        -205.65
+      ],
+      "pitch": -0.19,
+      "lat": 52.2057964,
+      "lon": 0.1138155,
+      "heading": 58.42
+    },
+    {
+      "id": "h-n06",
+      "name": "Senate House Passage",
+      "way": "w3993019",
+      "pos": [
+        -25.94,
+        -178.75
+      ],
+      "view": [
+        -36.92,
+        -178.03
+      ],
+      "pitch": -0.19,
+      "lat": 52.2056064,
+      "lon": 0.1171206,
+      "heading": 266.25
+    },
+    {
+      "id": "h-e06",
+      "name": "Hobson Street",
+      "way": "w80997314",
+      "pos": [
+        282.58,
+        -243.04
+      ],
+      "view": [
+        284.92,
+        -232.29
+      ],
+      "pitch": -0.19,
+      "lat": 52.2061842,
+      "lon": 0.1216334,
+      "heading": 167.72
+    },
+    {
+      "id": "h-s06",
+      "name": "Granta Place",
+      "way": "w3993079",
+      "pos": [
+        -88.67,
+        314.41
+      ],
+      "view": [
+        -92.72,
+        304.18
+      ],
+      "pitch": -0.19,
+      "lat": 52.2011744,
+      "lon": 0.116203,
+      "heading": 338.4
+    },
+    {
+      "id": "h-m06",
+      "name": "Corn Exchange Street",
+      "way": "w3993051",
+      "pos": [
+        267.94,
+        81.14
+      ],
+      "view": [
+        276.38,
+        88.2
+      ],
+      "pitch": -0.19,
+      "lat": 52.2032708,
+      "lon": 0.1214192,
+      "heading": 129.91
+    },
+    {
+      "id": "h-w06",
+      "name": "Queen's Road",
+      "way": "w862944906",
+      "pos": [
+        -421.01,
+        -125.43
+      ],
+      "view": [
+        -420.35,
+        -114.45
+      ],
+      "pitch": -0.19,
+      "lat": 52.2051272,
+      "lon": 0.1113418,
+      "heading": 176.56
+    },
+    {
+      "id": "h-n07",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        -53.03,
+        -266.8
+      ],
+      "view": [
+        -64.03,
+        -266.72
+      ],
+      "pitch": -0.19,
+      "lat": 52.2063977,
+      "lon": 0.1167243,
+      "heading": 269.58
+    },
+    {
+      "id": "h-e07",
+      "name": "Hobson Street",
+      "way": "w80997314",
+      "pos": [
+        284.52,
+        -223.36
+      ],
+      "view": [
+        284.21,
+        -234.36
+      ],
+      "pitch": -0.19,
+      "lat": 52.2060073,
+      "lon": 0.1216618,
+      "heading": 358.39
+    },
+    {
+      "id": "h-s07",
+      "name": "Kings Lane",
+      "way": "w225253275",
+      "pos": [
+        -21.73,
+        53.59
+      ],
+      "view": [
+        -10.78,
+        52.52
+      ],
+      "pitch": -0.19,
+      "lat": 52.2035184,
+      "lon": 0.1171821,
+      "heading": 84.42
+    },
+    {
+      "id": "h-m07",
+      "name": "Guildhall Place",
+      "way": "w3993056",
+      "pos": [
+        183.27,
+        -50.21
+      ],
+      "view": [
+        176.59,
+        -58.95
+      ],
+      "pitch": -0.19,
+      "lat": 52.2044512,
+      "lon": 0.1201807,
+      "heading": 322.61
+    },
+    {
+      "id": "h-w07",
+      "name": "Queen's Road",
+      "way": "w53601936",
+      "pos": [
+        -368.95,
+        127.49
+      ],
+      "view": [
+        -371.52,
+        116.8
+      ],
+      "pitch": -0.19,
+      "lat": 52.2028542,
+      "lon": 0.1121033,
+      "heading": 346.48
+    },
+    {
+      "id": "h-n08",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        -33.07,
+        -266.19
+      ],
+      "view": [
+        -44.03,
+        -267.09
+      ],
+      "pitch": -0.19,
+      "lat": 52.2063923,
+      "lon": 0.1170163,
+      "heading": 274.69
+    },
+    {
+      "id": "h-e08",
+      "name": "King Street",
+      "way": "w37793114",
+      "pos": [
+        309.91,
+        -373.18
+      ],
+      "view": [
+        299.16,
+        -370.86
+      ],
+      "pitch": -0.19,
+      "lat": 52.2073538,
+      "lon": 0.1220331,
+      "heading": 257.82
+    },
+    {
+      "id": "h-s08",
+      "name": "Laundress Lane",
+      "way": "w670071389",
+      "pos": [
+        -113.03,
+        219.06
+      ],
+      "view": [
+        -116.26,
+        208.54
+      ],
+      "pitch": -0.19,
+      "lat": 52.2020313,
+      "lon": 0.1158467,
+      "heading": 342.93
+    },
+    {
+      "id": "h-m08",
+      "name": "Guildhall Street",
+      "way": "w147493262",
+      "pos": [
+        154.49,
+        -83.07
+      ],
+      "view": [
+        158.76,
+        -72.93
+      ],
+      "pitch": -0.19,
+      "lat": 52.2047466,
+      "lon": 0.1197598,
+      "heading": 157.16
+    },
+    {
+      "id": "h-w08",
+      "name": "Queen's Road",
+      "way": "w53601936",
+      "pos": [
+        -321.85,
+        310.74
+      ],
+      "view": [
+        -324.91,
+        300.18
+      ],
+      "pitch": -0.19,
+      "lat": 52.2012074,
+      "lon": 0.1127922,
+      "heading": 343.84
+    },
+    {
+      "id": "h-n09",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        -72.66,
+        -266.15
+      ],
+      "view": [
+        -83.65,
+        -265.69
+      ],
+      "pitch": -0.19,
+      "lat": 52.2063919,
+      "lon": 0.1164372,
+      "heading": 267.6
+    },
+    {
+      "id": "h-e09",
+      "name": "Market Passage",
+      "way": "w123474941",
+      "pos": [
+        183.89,
+        -272.05
+      ],
+      "view": [
+        173.91,
+        -267.43
+      ],
+      "pitch": -0.19,
+      "lat": 52.2064449,
+      "lon": 0.1201898,
+      "heading": 245.16
+    },
+    {
+      "id": "h-s09",
+      "name": "Little St Mary's Lane",
+      "way": "w3993082",
+      "pos": [
+        17.23,
+        307.6
+      ],
+      "view": [
+        6.74,
+        310.92
+      ],
+      "pitch": -0.19,
+      "lat": 52.2012356,
+      "lon": 0.117752,
+      "heading": 252.44
+    },
+    {
+      "id": "h-m09",
+      "name": "Hobsons Passage",
+      "way": "w28736502",
+      "pos": [
+        257.54,
+        -269.49
+      ],
+      "view": [
+        267.98,
+        -272.95
+      ],
+      "pitch": -0.19,
+      "lat": 52.2064219,
+      "lon": 0.1212671,
+      "heading": 71.66
+    },
+    {
+      "id": "h-w09",
+      "name": "Queen's Road (shared-use path)",
+      "way": "w80993449",
+      "pos": [
+        -426.79,
+        -111.36
+      ],
+      "view": [
+        -426.69,
+        -100.36
+      ],
+      "pitch": -0.19,
+      "lat": 52.2050008,
+      "lon": 0.1112572,
+      "heading": 179.48
+    },
+    {
+      "id": "h-n10",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        -8.82,
+        -263.47
+      ],
+      "view": [
+        -19.63,
+        -265.51
+      ],
+      "pitch": -0.19,
+      "lat": 52.2063678,
+      "lon": 0.117371,
+      "heading": 280.69
+    },
+    {
+      "id": "h-e10",
+      "name": "Market Passage",
+      "way": "w123474941",
+      "pos": [
+        159.79,
+        -252.65
+      ],
+      "view": [
+        164.02,
+        -242.5
+      ],
+      "pitch": -0.19,
+      "lat": 52.2062706,
+      "lon": 0.1198373,
+      "heading": 157.38
+    },
+    {
+      "id": "h-s10",
+      "name": "Mill Lane",
+      "way": "w143476477",
+      "pos": [
+        -81.46,
+        267.66
+      ],
+      "view": [
+        -70.52,
+        266.47
+      ],
+      "pitch": -0.19,
+      "lat": 52.2015945,
+      "lon": 0.1163085,
+      "heading": 83.79
+    },
+    {
+      "id": "h-m10",
+      "name": "Market Hill",
+      "way": "w1212634130",
+      "pos": [
+        80.75,
+        -158
+      ],
+      "view": [
+        81.74,
+        -147.04
+      ],
+      "pitch": -0.19,
+      "lat": 52.20542,
+      "lon": 0.1186812,
+      "heading": 174.84
+    },
+    {
+      "id": "h-w10",
+      "name": "Queen's Road (shared-use path)",
+      "way": "w80993449",
+      "pos": [
+        -406.23,
+        -11.7
+      ],
+      "view": [
+        -403.87,
+        -0.96
+      ],
+      "pitch": -0.19,
+      "lat": 52.2041051,
+      "lon": 0.111558,
+      "heading": 167.61
+    },
+    {
+      "id": "h-n11",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        13.5,
+        -258
+      ],
+      "view": [
+        24.15,
+        -255.24
+      ],
+      "pitch": -0.19,
+      "lat": 52.2063187,
+      "lon": 0.1176975,
+      "heading": 104.53
+    },
+    {
+      "id": "h-e11",
+      "name": "Saint Andrew's Street",
+      "way": "w147493289",
+      "pos": [
+        344.7,
+        -70.74
+      ],
+      "view": [
+        349.79,
+        -60.99
+      ],
+      "pitch": -0.19,
+      "lat": 52.2046357,
+      "lon": 0.122542,
+      "heading": 152.43
+    },
+    {
+      "id": "h-s11",
+      "name": "Pembroke Street",
+      "way": "w3993065",
+      "pos": [
+        161.82,
+        148.16
+      ],
+      "view": [
+        172.11,
+        144.27
+      ],
+      "pitch": -0.19,
+      "lat": 52.2026685,
+      "lon": 0.119867,
+      "heading": 69.29
+    },
+    {
+      "id": "h-m11",
+      "name": "Market Hill",
+      "way": "w1212634130",
+      "pos": [
+        82.19,
+        -142.07
+      ],
+      "view": [
+        81.2,
+        -153.03
+      ],
+      "pitch": -0.19,
+      "lat": 52.2052768,
+      "lon": 0.1187022,
+      "heading": 354.84
+    },
+    {
+      "id": "h-w11",
+      "name": "Queens Lane",
+      "way": "w148215570",
+      "pos": [
+        -88.17,
+        88.11
+      ],
+      "view": [
+        -88.87,
+        77.13
+      ],
+      "pitch": -0.19,
+      "lat": 52.2032082,
+      "lon": 0.1162103,
+      "heading": 356.35
+    },
+    {
+      "id": "h-n12",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        30.92,
+        -253.48
+      ],
+      "view": [
+        41.57,
+        -250.72
+      ],
+      "pitch": -0.19,
+      "lat": 52.206278,
+      "lon": 0.1179523,
+      "heading": 104.53
+    },
+    {
+      "id": "h-e12",
+      "name": "Saint Andrew's Street",
+      "way": "w147493289",
+      "pos": [
+        352.56,
+        -55.66
+      ],
+      "view": [
+        347.47,
+        -65.41
+      ],
+      "pitch": -0.19,
+      "lat": 52.2045002,
+      "lon": 0.122657,
+      "heading": 332.43
+    },
+    {
+      "id": "h-s12",
+      "name": "Pembroke Street",
+      "way": "w3993065",
+      "pos": [
+        127.33,
+        176.87
+      ],
+      "view": [
+        135.06,
+        169.04
+      ],
+      "pitch": -0.19,
+      "lat": 52.2024105,
+      "lon": 0.1193625,
+      "heading": 44.63
+    },
+    {
+      "id": "h-m12",
+      "name": "Market Street",
+      "way": "w169385438",
+      "pos": [
+        201.88,
+        -235.83
+      ],
+      "view": [
+        212.37,
+        -239.13
+      ],
+      "pitch": -0.19,
+      "lat": 52.2061194,
+      "lon": 0.120453,
+      "heading": 72.54
+    },
+    {
+      "id": "h-w12",
+      "name": "Queens Lane",
+      "way": "w148215570",
+      "pos": [
+        -87.15,
+        104.08
+      ],
+      "view": [
+        -86.45,
+        115.06
+      ],
+      "pitch": -0.19,
+      "lat": 52.2030646,
+      "lon": 0.1162252,
+      "heading": 176.35
+    },
+    {
+      "id": "h-n13",
+      "name": "Trinity Lane",
+      "way": "w3993027",
+      "pos": [
+        -79.23,
+        -239.5
+      ],
+      "view": [
+        -78.53,
+        -250.48
+      ],
+      "pitch": -0.19,
+      "lat": 52.2061524,
+      "lon": 0.1163411,
+      "heading": 3.65
+    },
+    {
+      "id": "h-e13",
+      "name": "Sidney Street",
+      "way": "w24446571",
+      "pos": [
+        131.98,
+        -407.73
+      ],
+      "view": [
+        127.5,
+        -417.78
+      ],
+      "pitch": -0.19,
+      "lat": 52.2076643,
+      "lon": 0.1194305,
+      "heading": 335.97
+    },
+    {
+      "id": "h-s13",
+      "name": "Post Office Terrace",
+      "way": "w273025319",
+      "pos": [
+        281.39,
+        -80.72
+      ],
+      "view": [
+        291.34,
+        -85.41
+      ],
+      "pitch": -0.19,
+      "lat": 52.2047254,
+      "lon": 0.121616,
+      "heading": 64.76
+    },
+    {
+      "id": "h-m13",
+      "name": "Parsons Court",
+      "way": "w3993061",
+      "pos": [
+        146.07,
+        -24.4
+      ],
+      "view": [
+        151.86,
+        -15.04
+      ],
+      "pitch": -0.19,
+      "lat": 52.2042193,
+      "lon": 0.1196366,
+      "heading": 148.26
+    },
+    {
+      "id": "h-w13",
+      "name": "Queens Lane",
+      "way": "w148215570",
+      "pos": [
+        -76.31,
+        175.02
+      ],
+      "view": [
+        -74.25,
+        185.82
+      ],
+      "pitch": -0.19,
+      "lat": 52.2024271,
+      "lon": 0.1163838,
+      "heading": 169.2
+    },
+    {
+      "id": "h-n14",
+      "name": "Trinity Lane",
+      "way": "w43045543",
+      "pos": [
+        -87.5,
+        -173.26
+      ],
+      "view": [
+        -79.37,
+        -180.67
+      ],
+      "pitch": -0.19,
+      "lat": 52.2055571,
+      "lon": 0.1162201,
+      "heading": 47.65
+    },
+    {
+      "id": "h-e14",
+      "name": "Sidney Street",
+      "way": "w24446571",
+      "pos": [
+        138.91,
+        -392.21
+      ],
+      "view": [
+        134.43,
+        -402.26
+      ],
+      "pitch": -0.19,
+      "lat": 52.2075248,
+      "lon": 0.1195319,
+      "heading": 335.97
+    },
+    {
+      "id": "h-s14",
+      "name": "Silver Street",
+      "way": "w143724342",
+      "pos": [
+        -97.98,
+        206.01
+      ],
+      "view": [
+        -108.72,
+        208.39
+      ],
+      "pitch": -0.19,
+      "lat": 52.2021486,
+      "lon": 0.1160668,
+      "heading": 257.51
+    },
+    {
+      "id": "h-m14",
+      "name": "Peas Hill",
+      "way": "w3993045",
+      "pos": [
+        88.55,
+        -103.46
+      ],
+      "view": [
+        89,
+        -92.47
+      ],
+      "pitch": -0.19,
+      "lat": 52.2049298,
+      "lon": 0.1187952,
+      "heading": 177.66
+    },
+    {
+      "id": "h-w14",
+      "name": "The Avenue",
+      "way": "w12373797",
+      "pos": [
+        -405.5,
+        -313.48
+      ],
+      "view": [
+        -416.45,
+        -314.55
+      ],
+      "pitch": -0.19,
+      "lat": 52.2068173,
+      "lon": 0.1115686,
+      "heading": 275.58
+    },
+    {
+      "id": "h-n15",
+      "name": "Trinity Lane",
+      "way": "w43045543",
+      "pos": [
+        -99.41,
+        -132.95
+      ],
+      "view": [
+        -98.99,
+        -121.96
+      ],
+      "pitch": -0.19,
+      "lat": 52.2051948,
+      "lon": 0.1160459,
+      "heading": 177.81
+    },
+    {
+      "id": "h-e15",
+      "name": "Sidney Street",
+      "way": "w24446571",
+      "pos": [
+        172.18,
+        -335.97
+      ],
+      "view": [
+        166.57,
+        -345.43
+      ],
+      "pitch": -0.19,
+      "lat": 52.2070194,
+      "lon": 0.1200185,
+      "heading": 329.33
+    },
+    {
+      "id": "h-s15",
+      "name": "Tennis Court Road",
+      "way": "w3993098",
+      "pos": [
+        271.13,
+        306.56
+      ],
+      "view": [
+        266.25,
+        296.7
+      ],
+      "pitch": -0.19,
+      "lat": 52.2012449,
+      "lon": 0.1214659,
+      "heading": 333.67
+    },
+    {
+      "id": "h-m15",
+      "name": "Petty Cury",
+      "way": "w53517174",
+      "pos": [
+        253.47,
+        -150.77
+      ],
+      "view": [
+        263.85,
+        -154.4
+      ],
+      "pitch": -0.19,
+      "lat": 52.205355,
+      "lon": 0.1212076,
+      "heading": 70.72
+    },
+    {
+      "id": "h-w15",
+      "name": "The Avenue",
+      "way": "w12373797",
+      "pos": [
+        -381.61,
+        -311.15
+      ],
+      "view": [
+        -392.56,
+        -312.22
+      ],
+      "pitch": -0.19,
+      "lat": 52.2067963,
+      "lon": 0.1119181,
+      "heading": 275.58
+    },
+    {
+      "id": "h-n16",
+      "name": "Trinity Lane",
+      "way": "w43045543",
+      "pos": [
+        -97.46,
+        -118.05
+      ],
+      "view": [
+        -99.66,
+        -128.83
+      ],
+      "pitch": -0.19,
+      "lat": 52.2050609,
+      "lon": 0.1160744,
+      "heading": 348.47
+    },
+    {
+      "id": "h-e16",
+      "name": "Sidney Street",
+      "way": "w3993125",
+      "pos": [
+        188.23,
+        -310.35
+      ],
+      "view": [
+        182.36,
+        -319.65
+      ],
+      "pitch": -0.19,
+      "lat": 52.2067891,
+      "lon": 0.1202533,
+      "heading": 327.74
+    },
+    {
+      "id": "h-s16",
+      "name": "Tennis Court Terrace",
+      "way": "w157556181",
+      "pos": [
+        249.98,
+        287.68
+      ],
+      "view": [
+        239.78,
+        291.8
+      ],
+      "pitch": -0.19,
+      "lat": 52.2014146,
+      "lon": 0.1211565,
+      "heading": 248.01
+    },
+    {
+      "id": "h-m16",
+      "name": "Rose Crescent",
+      "way": "w13864094",
+      "pos": [
+        60.7,
+        -253.12
+      ],
+      "view": [
+        49.82,
+        -254.74
+      ],
+      "pitch": -0.19,
+      "lat": 52.2062748,
+      "lon": 0.1183879,
+      "heading": 278.47
+    },
+    {
+      "id": "h-w16",
+      "name": "The Avenue",
+      "way": "w12373797",
+      "pos": [
+        -311.25,
+        -303.2
+      ],
+      "view": [
+        -300.32,
+        -301.95
+      ],
+      "pitch": -0.19,
+      "lat": 52.2067249,
+      "lon": 0.1129473,
+      "heading": 96.52
+    },
+    {
+      "id": "h-n17",
+      "name": "Trinity Street",
+      "way": "w5094873",
+      "pos": [
+        36.69,
+        -359.98
+      ],
+      "view": [
+        34.67,
+        -370.79
+      ],
+      "pitch": -0.19,
+      "lat": 52.2072352,
+      "lon": 0.1180367,
+      "heading": 349.42
+    },
+    {
+      "id": "h-e17",
+      "name": "Sidney Street",
+      "way": "w147493283",
+      "pos": [
+        242.3,
+        -180.77
+      ],
+      "view": [
+        237.75,
+        -190.79
+      ],
+      "pitch": -0.19,
+      "lat": 52.2056246,
+      "lon": 0.1210442,
+      "heading": 335.58
+    },
+    {
+      "id": "h-s17",
+      "name": "Trumpington Street",
+      "way": "w3993069",
+      "pos": [
+        4.58,
+        80.47
+      ],
+      "view": [
+        4.18,
+        69.48
+      ],
+      "pitch": -0.19,
+      "lat": 52.2032768,
+      "lon": 0.117567,
+      "heading": 357.92
+    },
+    {
+      "id": "h-m17",
+      "name": "St Edward's Passage",
+      "way": "w3993037",
+      "pos": [
+        72.69,
+        -64.18
+      ],
+      "view": [
+        83.68,
+        -64.52
+      ],
+      "pitch": -0.19,
+      "lat": 52.2045768,
+      "lon": 0.1185633,
+      "heading": 88.23
+    },
+    {
+      "id": "h-w17",
+      "name": "The Avenue",
+      "way": "w12373797",
+      "pos": [
+        -288.4,
+        -300.59
+      ],
+      "view": [
+        -299.33,
+        -301.84
+      ],
+      "pitch": -0.19,
+      "lat": 52.2067014,
+      "lon": 0.1132815,
+      "heading": 276.52
+    },
+    {
+      "id": "h-n18",
+      "name": "Trinity Street",
+      "way": "w5094873",
+      "pos": [
+        48.87,
+        -317.16
+      ],
+      "view": [
+        52.05,
+        -306.63
+      ],
+      "pitch": -0.19,
+      "lat": 52.2068503,
+      "lon": 0.1182148,
+      "heading": 163.2
+    },
+    {
+      "id": "h-e18",
+      "name": "Sidney Street",
+      "way": "w760780336",
+      "pos": [
+        271.57,
+        -153.61
+      ],
+      "view": [
+        281.67,
+        -149.26
+      ],
+      "pitch": -0.19,
+      "lat": 52.2053805,
+      "lon": 0.1214723,
+      "heading": 113.3
+    },
+    {
+      "id": "h-s18",
+      "name": "Trumpington Street",
+      "way": "w3993069",
+      "pos": [
+        14.1,
+        138.09
+      ],
+      "view": [
+        12.08,
+        127.28
+      ],
+      "pitch": -0.19,
+      "lat": 52.202759,
+      "lon": 0.1177062,
+      "heading": 349.42
+    },
+    {
+      "id": "h-m18",
+      "name": "St Mary's Passage",
+      "way": "w147493297",
+      "pos": [
+        81.2,
+        -127.92
+      ],
+      "view": [
+        92.15,
+        -128.92
+      ],
+      "pitch": -0.19,
+      "lat": 52.2051496,
+      "lon": 0.1186877,
+      "heading": 84.78
+    },
+    {
+      "id": "h-w18",
+      "name": "The Avenue",
+      "way": "w218221811",
+      "pos": [
+        -217.52,
+        -292.97
+      ],
+      "view": [
+        -206.59,
+        -291.7
+      ],
+      "pitch": -0.19,
+      "lat": 52.2066329,
+      "lon": 0.1143183,
+      "heading": 96.63
+    },
+    {
+      "id": "h-n19",
+      "name": "Trinity Street",
+      "way": "w5094873",
+      "pos": [
+        51.99,
+        -293.62
+      ],
+      "view": [
+        51.67,
+        -282.62
+      ],
+      "pitch": -0.19,
+      "lat": 52.2066388,
+      "lon": 0.1182605,
+      "heading": 181.67
+    },
+    {
+      "id": "h-e19",
+      "name": "Sussex Street",
+      "way": "w3993029",
+      "pos": [
+        260.79,
+        -340.72
+      ],
+      "view": [
+        253.83,
+        -332.2
+      ],
+      "pitch": -0.19,
+      "lat": 52.2070621,
+      "lon": 0.1213146,
+      "heading": 219.25
+    },
+    {
+      "id": "h-s19",
+      "name": "Trumpington Street",
+      "way": "w24448524",
+      "pos": [
+        21.72,
+        180.09
+      ],
+      "view": [
+        23.5,
+        190.95
+      ],
+      "pitch": -0.19,
+      "lat": 52.2023815,
+      "lon": 0.1178177,
+      "heading": 170.69
+    },
+    {
+      "id": "h-m19",
+      "name": "St Mary's Street",
+      "way": "w147493298",
+      "pos": [
+        61.56,
+        -167.82
+      ],
+      "view": [
+        72.55,
+        -168.32
+      ],
+      "pitch": -0.19,
+      "lat": 52.2055082,
+      "lon": 0.1184005,
+      "heading": 87.4
+    },
+    {
+      "id": "h-w19",
+      "name": "The Avenue",
+      "way": "w218221811",
+      "pos": [
+        -186.59,
+        -289.35
+      ],
+      "view": [
+        -197.49,
+        -290.84
+      ],
+      "pitch": -0.19,
+      "lat": 52.2066004,
+      "lon": 0.1147707,
+      "heading": 277.78
+    },
+    {
+      "id": "h-n20",
+      "name": "Trinity Street",
+      "way": "w64528328",
+      "pos": [
+        41.69,
+        -238.69
+      ],
+      "view": [
+        39.72,
+        -227.87
+      ],
+      "pitch": -0.19,
+      "lat": 52.2061451,
+      "lon": 0.1181098,
+      "heading": 190.32
+    },
+    {
+      "id": "h-e20",
+      "name": "Sussex Street",
+      "way": "w3993029",
+      "pos": [
+        224.92,
+        -295.88
+      ],
+      "view": [
+        218.11,
+        -287.24
+      ],
+      "pitch": -0.19,
+      "lat": 52.2066591,
+      "lon": 0.12079,
+      "heading": 218.24
+    },
+    {
+      "id": "h-s20",
+      "name": "Wheeler Street",
+      "way": "w3993059",
+      "pos": [
+        110.99,
+        -32.02
+      ],
+      "view": [
+        101.13,
+        -27.15
+      ],
+      "pitch": -0.19,
+      "lat": 52.2042878,
+      "lon": 0.1191235,
+      "heading": 243.71
+    },
+    {
+      "id": "h-m20",
+      "name": "St Tibb's Row",
+      "way": "w41189619",
+      "pos": [
+        316.3,
+        50.48
+      ],
+      "view": [
+        323.28,
+        58.98
+      ],
+      "pitch": -0.19,
+      "lat": 52.2035463,
+      "lon": 0.1221266,
+      "heading": 140.61
+    },
+    {
+      "id": "h-w20",
+      "name": "West Road",
+      "way": "w143475565",
+      "pos": [
+        -414.19,
+        119.03
+      ],
+      "view": [
+        -425.12,
+        120.24
+      ],
+      "pitch": -0.19,
+      "lat": 52.2029303,
+      "lon": 0.1114415,
+      "heading": 263.68
+    }
+  ],
+  "frames": [
+    {
+      "id": "h-n01",
+      "sha256": "8111c77a4a6c975029f0e8bee76a7c8f7f77e49403532c9f4ed4fac31dfd6aca",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e01",
+      "sha256": "9613f92c1ced5a3dc1a8c626403cda7b492d556bbbcb442dab475698637aa621",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s01",
+      "sha256": "9125b45a0febce3ddfd25482e8cd1bc6c205ead5702782aa3499bc9f851110ec",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m01",
+      "sha256": "fc054ea2e1c341e8e7bde483d3ba0a153f9125d3b43cf780a4a1627f06a1a9fe",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w01",
+      "sha256": "b9ea300ac03c7a4ea6deca6e3e46b440f6390d45a146ff1ec588bcacd27f5a56",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n02",
+      "sha256": "c945bf4c1219dca6e63fc1ce102d8c85f68a137a79a23c398885da6f6e200951",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e02",
+      "sha256": "9090f0161575a4c3f525704e162d34e2fd3e7b83a2bf4c56e0207bab3dc7c5a7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s02",
+      "sha256": "8e9e051dab692bc8fb26eb803055ed6736ae40453bcb3708b7f0059f37315ca0",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m02",
+      "sha256": "80a39dc0dd9cb6b3afd472356b2b3181d4e97e9290e62e751180e7cd3cf4adca",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w02",
+      "sha256": "71e3e74885520933f6adbb5304dc07030c933b4b54cff1691384a820b08956eb",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n03",
+      "sha256": "bcb8b3bb09243194aad87d6ee93e2df2cece8ee8432089d0536c0240f1d4fbe4",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e03",
+      "sha256": "53633a3fb39ab6f8299e55c47ca7639b3dc1bdc114b00e9264542d2eab900bfa",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s03",
+      "sha256": "71f8749bea5ae8276ab12c6b8302344976b91b9ea407d72d873afe4aa373e4a0",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m03",
+      "sha256": "0d9d22965814ffd444bc2f84d53c371b23e877da37b77d6172b1f42562ea4838",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w03",
+      "sha256": "566390b18faaf01cecb70c80e0457576915d8452b41ec3b02153004573b03c12",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n04",
+      "sha256": "1f543647ad67be959fa8f682defe365d1d568566e7116b75390d20d22123874f",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e04",
+      "sha256": "0446a43db277961ff9aadf9bd3c31170e42073b228c573c6027da19c8141ada2",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s04",
+      "sha256": "12df650e2052dbfa0f736213f6c0333cf2e47561e713d8ddc98a804427b3396c",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m04",
+      "sha256": "6642f2cc1a3cddb9d52a0261057d78c7ac71cb8c0fb067e0854a84b99459338f",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w04",
+      "sha256": "13ab89b8803edeeff4b71f542d4e8215497c9acf3a3e4a35cc28a52cf02fafae",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n05",
+      "sha256": "c742e2e5ebe73ab1859c52a78c1f9e0fabc0373e264717a8c1fcb341f59bb7e2",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e05",
+      "sha256": "359f460ea1dce8a5e116a9d96dc84b7c74165aca6b8ace081151c465ba6d3bca",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s05",
+      "sha256": "3623bca8e85b634db3f4aedbf45d421a56ad39d77f8f2679f24430e7dc248011",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m05",
+      "sha256": "70e4de2d6d2a1f47a82088ae50e7ce4426799775cc89307b4ba71b3679b046e0",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w05",
+      "sha256": "a36485560790df75f99648f63874d824eff22a385b7d3ac86c8ac7d542898829",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0.6209770441055298,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n06",
+      "sha256": "ea790dbddd33b8dcbd8f51d9f2328831a55fc34eff84fbd203489e7d4f3133c7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e06",
+      "sha256": "b1ade10dac889597eae2cc03be13625df7cd6376ade0b8fd959c12bdbc9339aa",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s06",
+      "sha256": "195975550e89f6a7e6a76f63953af9e41f1f94e33c10c91facba0f29b6574a76",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m06",
+      "sha256": "a1b94a9e9112264fbe87fa924c3c03cd98dd73ee94413f6db22e68e6c59e1662",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w06",
+      "sha256": "2340e0b2d1f683c59a0f6579e52daaac9b993f81670755e38f433def6e8c42ed",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n07",
+      "sha256": "2553bf1c68e9e04abb51de45a2a61549e6a5ec03a91391170928e60314785b23",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e07",
+      "sha256": "3206abe68bed44088d60c9543b0a50028e1f66d8a751d10c9a3c2bf7aaec353a",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s07",
+      "sha256": "846d962b74825ad1f889ba519506e341632b490bc945fe89ba4f10c43a905c8c",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m07",
+      "sha256": "cda61f4fb9336ed411fe1d63cac74d08884500432ed0985dd87203117fd84dcc",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w07",
+      "sha256": "8aca05d061838f8ace838078455ec8aba980860cf3d31111b88f334144c7aec4",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n08",
+      "sha256": "78ac772fd4e544c0508bfcba83de5b7f535491c538408cebd3a995e6e9303de9",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e08",
+      "sha256": "bbd98d4d78b487643f5817c7b8f2fdcc3b6d97013190477e88d085d58990be9d",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s08",
+      "sha256": "fd8c49dad882da47a7cde8ffabfd476f500eb057030a464b4e9a09bfb2216db1",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m08",
+      "sha256": "43eb99a782bec0329d3e24722ffe8f9d64f5b8a8f54fcb5cf01afbbc41980628",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w08",
+      "sha256": "e3523e5d842cc059ecc7d38772ed3d10f23d13eb180e4adf462f71166c046cc3",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n09",
+      "sha256": "7db79cd40c3c59d80f21b74f6fe08810647dca4a6734df681df03ae189a619c8",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e09",
+      "sha256": "dea41d33f44c99473434671282fda214c9fdc195538d1ee83a7a93a50c5de764",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s09",
+      "sha256": "c18ba761bf3bcc85f431fe5b6ff54d80404fb108b3939e0d318acea187f1fa01",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m09",
+      "sha256": "db5556f5bfdbd91371e7f9605471a996d32d8b5bccae73df47827353e1d628d1",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w09",
+      "sha256": "64b273e3b1115a1cbd0a5e0dfa4a8105174b00be538da549010d1b8a76cbd1cf",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n10",
+      "sha256": "78a2a5290147c68c0673a4fa242d937b768ce263f189c2920cea26d19a7cff3c",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e10",
+      "sha256": "d63c6b2abf7712a47dc06ab548443ad1ab41c1d1054d816d71b1ae7368823a73",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s10",
+      "sha256": "9bf2594f660fb9df36270702c46f6c9c2d451d35aa5bb66f59b8af82966674d2",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m10",
+      "sha256": "c697aa1dbeb2c4cf4b45add508ff9162c31074d336f07294276e1a16b5e99ff3",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w10",
+      "sha256": "4e96607d9ced9e64f6bbe768c7d8088aa124fac462ec68c66dc391b0e8d545dd",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n11",
+      "sha256": "5ff8b63a94bd91df52ba48931a67e56b9cf74bb6fffc6d2324e90166f08aecf5",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e11",
+      "sha256": "dc25636d2e07e05308cda10d4e61cf8b1dbb7c40a34c1157c0dc76cb321e4ae1",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s11",
+      "sha256": "7c913d2ba6b1489b32ee4a245f5dabdd681027f7333231113496b926c9edb3eb",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m11",
+      "sha256": "b6368ed20e14b464843c4af6b9467578fdffefc92a747e66f200e6d0b410efbe",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w11",
+      "sha256": "2c953e45c17216cf522765cf4d80ab66d5c5b1c983f5c6d87d14b79ffc56c0a7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n12",
+      "sha256": "19ec0a4865dbd15aed9dc26d99aa310076bec7509da8b1d7c8673a170dfb88f7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e12",
+      "sha256": "c935fc96cc73a9131e923bff19d35929242d5adfbba91e09238fc7c14597f837",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s12",
+      "sha256": "4b0725ffadcec8d52bf29a3c6d93c5215b657a0ace30bc5389e35cfcc9dec4d1",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m12",
+      "sha256": "6b804ae4ac6db615de072b4c19a316d0de0839738bf287c9afdab2f7f3ac864b",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w12",
+      "sha256": "8e479866b0ce16cc71b87896111982e17eba9f9760b943d25aa316cdd5dacfb7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n13",
+      "sha256": "28dca84e14a32cd29f225d307a70de6395daf126b1aef7650e258abace216662",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e13",
+      "sha256": "e1dcc01a965838f93651901e64bec3a5cc1a5ed8bdba5da9879a7e8ef037572a",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s13",
+      "sha256": "ca6da3bc865c2e56f07e7cfcd41b4a42cbedc390eec1dc7e887fdba79c86d588",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m13",
+      "sha256": "a6a1094ade8245033e8bbab7f99ffd7c3bbdb2254e42697f0b819426d542405e",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w13",
+      "sha256": "27f6064ff66337da2a1dda95b5d10e9a64314676d41c6a2535318afc65e9a361",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n14",
+      "sha256": "d597a634726140cf30e8e3f53e61bd117b6a7bed1c98ef1f68ae04a875821c66",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e14",
+      "sha256": "3c85b82d10654dd6652238474ed06a2d492f51b8d4da2207dd873be8b9ed23dc",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s14",
+      "sha256": "c7acfbfe95789116807160240777fb5920616b40788aae1dfd7bd23798277a03",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m14",
+      "sha256": "434baea7117fd80c03113eac30fb5bbcbba336ee32683ec7a9f258973c9fdae0",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w14",
+      "sha256": "8dd22cc9979d175c7ce841df67323eb58007503aca3657f7bb913f994ba33869",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n15",
+      "sha256": "3cc8246b55e658caf738dc0663c00209f49a1713ce3562d8ac331da9bec418e1",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e15",
+      "sha256": "e5ebe0bc2816890242404fa2d5e3c66fec713cf5dbaf28f52eed2bf81209d8b7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s15",
+      "sha256": "dba9adee3251d5fd8baa9b2dd5ad15fd5428b0574942fa4a37867cda0cc8e30c",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m15",
+      "sha256": "ee19ce11b81bc4af9d67b698da1e135ba676f018435e984972b32e7c874acba5",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w15",
+      "sha256": "d0c64eaec257c7dc0ad4e268c903d01d22f2bad9220be55b21c2e6e1b6bbdd91",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n16",
+      "sha256": "5000574ecb380e0be8f991252bd86d7555e00bd25f9ea3882554aefca5522b2b",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e16",
+      "sha256": "f1d747eb5116b39fc2a71c781db99620d738a9f0044f25cd7e7b5706cbc617bd",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s16",
+      "sha256": "d944fd7cb5ae4834bb3114f754e2280a2b6ad55f616de5bba38299aed7ffe20d",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m16",
+      "sha256": "10d5fe2441b0a9890b4c1d5486d4af4fd2984b12dcf08c62dbe457e9dd1a7dcd",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w16",
+      "sha256": "d9b39c2ea99ffd9a4cf88f52db33fb5b860fffcf161da8d901a09efe10ac071d",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n17",
+      "sha256": "32e409c547474c420372e63d5140ec64386a85f9e7f941aa54e0810ded9a7276",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e17",
+      "sha256": "369338175489788b6c467500169f9882882677986dfce4d5b9d64572af79fd09",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s17",
+      "sha256": "3bc15b6cc958bdce33c7e01896a054fd7b6b9e821c1f18dddd1103db84342dcc",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m17",
+      "sha256": "00477e557bcb25ffb5c7e4b59942cbeb1514e1e9a600c776edbc7d648f53b167",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w17",
+      "sha256": "1786fe065e08cfa5a08ba3d73e36aa154c9ee55f1db29b2f56680040b351a746",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n18",
+      "sha256": "455b84f0873d1881f865d2b46c430c268940c5212e5d31ca4cb23007e3ac0a02",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e18",
+      "sha256": "3d7f4077d9bfc3a8d46d8015d556183ed8371b19fb704ba1d9d45084e50a5b89",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s18",
+      "sha256": "e628e6cbe8fc555d71af4b04a9bf850649a62859e525a9c9ce5ddeded8f88961",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m18",
+      "sha256": "4ec84651ba09b74e7fa36c6d9370676e8f061510e14e51d33b66a754504d0704",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w18",
+      "sha256": "41e7707ac796433f09cae6754782d12f55394cce236acb05f6c5e36d112442a7",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n19",
+      "sha256": "d882d0daa1d483e66d323ed9d45cbd90b12ece552fbdaf6664fd95f2cece953c",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e19",
+      "sha256": "6197c71e2e0cda5f9046f64df4695eca945d472525ca9f4ade0228e0a8873ad6",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s19",
+      "sha256": "6ffb424e1ca77590104472efaec43ef29798f4f14ccdd5db1322c84cf71cc6ba",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m19",
+      "sha256": "704caca4ee331fd7f3cf4ee11259652bf0bf737ec26e5f754b6ccd4f7483e46f",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w19",
+      "sha256": "3a4f24fc0ee94b1b91c9111de797aba6b82ac5fc09f54c81d8407d97296069a2",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-n20",
+      "sha256": "b3b806fd3d79b66de3f9fcef084d0e1deeaa83f75b6a8b7658b5242c64afe710",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-e20",
+      "sha256": "2c7b7cdaff8688c42b7a070b4d683c7cf2c5503a5e9d33fd819639bf75510237",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-s20",
+      "sha256": "87baf4052ba175bbbe604437b50b422a8e15f056485f74ee651264ef80fa8b81",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-m20",
+      "sha256": "f97dd238bda9fb3224ea44768de10c0cdf55f3283b04d3a1dbe40a053ee8081a",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    },
+    {
+      "id": "h-w20",
+      "sha256": "97eb611af309a101acecb2949fb0ae8fbef677aecf93433996856bdcba127b41",
+      "camera": {
+        "fov": 75,
+        "aspect": 1.7777777777777777,
+        "eyeHeight": 1.62,
+        "elevation": 0,
+        "optics": "Optics"
+      }
+    }
+  ],
+  "unavailable": []
+}

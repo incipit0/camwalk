@@ -4,6 +4,7 @@ import { RigidBody } from '@react-three/rapier'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Model } from './Model'
+import { hitchamTablet } from './Memorials'
 import type { Kit } from './kit'
 import { PembrokePhoto } from './PembrokePhoto'
 import {
@@ -213,9 +214,7 @@ function cloister(k: Kit) {
     const z = arcade.start + (i + 0.5) * arcade.bay
     k.at(6.995, 0, z, turn, () => {
       arch(k, (arcade.bay - arcade.width) * 0.5, 2.41, 1.175, 3.94, 0.89)
-      k.box(0, 1.669, -3.576, 1.53, 1.88, 0.07, grey)
-      k.box(0, 1.669, -3.51, 1.291, 1.624, 0.096, '#6d6760')
-      for (let line = 0; line < 11; line++) k.box(0, 2.26 - line * 0.119, -3.454, 0.91, 0.025, 0.01, '#9a9080')
+      if (i >= 1 && i <= 3) k.at(0, 1.669, -3.56, 0, () => hitchamTablet(k, 3 - i))
     })
     k.box(6.927, 5.328, z, 0.221, 0.114, 1.957, stone)
   }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 
@@ -40,6 +40,13 @@ const walks = [
   [-120.6, 216.18, -88, 200.67, 1.1, 0.93, 1],
   [42.4, -342.8, 44.1, -327.6, 0.74, 1.16, 1],
   [51.15, -283.1, 50, -303, 0.54, 0.99, 2],
+  // Green Street. Separate the two flows between bollards, then single
+  // file in the narrowest passage between the Trinity Street shops.
+  [165, -326.79, 123, -301.73, 0.73, 1.06, 2],
+  [106, -293.33, 154, -321.98, 1.38, 1.23, 1],
+  [118, -298.72, 86, -279.62, 0.55, 0.94, 1],
+  [89, -283.11, 102, -290.87, 0.12, 1.07, 1],
+  [55, -274.45, 72, -275.51, 1.57, 1.11, 1],
 ] as const
 
 const jackets = [
@@ -282,9 +289,18 @@ function crowd() {
   return { group, update, dispose }
 }
 
+// A street comparison should show the same walking phase regardless of
+// capture order or frame rate. Keep map thumbnails clear of passing figures.
+export const CrowdMode = createContext<'live' | 'still' | 'hidden'>('live')
+
 export function People() {
+  const mode = useContext(CrowdMode)
+  return mode === 'hidden' ? null : <Walkers still={mode === 'still'} />
+}
+
+function Walkers({ still }: { still: boolean }) {
   const people = useMemo(crowd, [])
   useEffect(() => people.dispose, [people])
-  useFrame(({ clock }) => people.update(clock.elapsedTime))
+  useFrame(({ clock }) => people.update(still ? 0 : clock.elapsedTime))
   return <primitive object={people.group} />
 }

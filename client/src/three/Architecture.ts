@@ -1,5 +1,6 @@
 import type { RoofSampler } from '../surveyMesh'
 import { buildingDetails } from './blocks'
+import { blueBoarShells } from './BlueBoar'
 import { gibbsId, wallSegments } from './blocks/gibbsPassage'
 import { walks, underStorey, coveredWalk } from './coveredWalks'
 import { eastFacade } from './EastFrontages'
@@ -278,7 +279,8 @@ function queens(k: Kit, h: number) {
 
 // The Michaelhouse block outlines overlap Nos. 1–6 Trinity Street. Render
 // the surveyed individual shops so the block does not mask their frontages.
-const custom = new Set(['w164848633', 'w164708972', 'w26344507', 'w137017428', 'w137017430'])
+// w131625063 is the Sedgwick stair, rendered with its parent w40900608.
+const custom = new Set(['w164848633', 'w164708972', 'w26344507', 'w137017428', 'w137017430', 'w131625063'])
 const doors = new Set(city.entrances.filter((p) => p.tags.entrance).map((p) => p.point.join(',')))
 const shared = new Map<string, number>()
 const edgeId = (a: Vec2, b: Vec2) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? a + '|' + b : b + '|' + a)
@@ -680,9 +682,9 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
 
 // Group buildings spatially to let Three cull distant streets together.
 const grid = new Map<string, Feature[]>()
-const ordinary = new Set(buildings)
-for (const b of [...city.buildings, ...backdrop]) {
-  if (!ordinary.has(b) && !backdrop.has(b) && !buildingDetails.has(b.id)) continue
+const ordinary = new Set(buildings.flatMap(blueBoarShells))
+const special = city.buildings.filter((b) => buildingDetails.has(b.id) && !buildings.includes(b))
+for (const b of [...ordinary, ...special, ...backdrop]) {
   if (ordinary.has(b) && !custom.has(b.id) && b.tags.building !== 'roof') {
     const ring = straight(b.points)
     for (let i = 0; i < ring.length; i++) {

@@ -1,4 +1,5 @@
 import type { BuildingDetail } from './types'
+import { sedgwickCourt } from '../Sedgwick'
 
 // The laboratory return, viewed from Downing Place.
 // https://www.greatercambridgeplanning.org/media/ambp0xt2/downing-place.pdf#page=1
@@ -6,7 +7,13 @@ export default {
   id: 'w40900608',
   name: 'Sedgwick Building',
   view: [351.93, 105.16, 340.97, 109.13, 6.37],
-  facade(k, { x, z, w, h }) {
+  wall: 'stock:#be907d',
+  extra(k, _, h) {
+    sedgwickCourt(k, h)
+  },
+  facade(k, { x, z, w, h, yaw }) {
+    // Omit generic windows on the courtyard portal and stair turret.
+    if (x > 300 && x < 324 && z > 101 && z < 115 && Math.cos(yaw) > -0.55) return true
     if (x < 334 || z > 121 || w < 35) return false
     const stone = 'portland:#d4bf9f',
       brick = 'brick:#d8a492',

@@ -34,6 +34,7 @@ const receiverOnly = new Set([
   'flags',
   'grate',
   'setts',
+  'greenSetts',
   'graniteFan',
   'herringbone',
   'asphalt',
@@ -178,6 +179,7 @@ export class Kit {
       pixelsPerMetre?: number
       raised?: boolean
       smallCaps?: boolean
+      vertical?: boolean
     }
   ) {
     const image = document.createElement('canvas')
@@ -229,6 +231,7 @@ export class Kit {
     )
     mesh.receiveShadow = true
     mesh.rotation.y = yaw
+    if (style?.vertical) mesh.rotateZ(-Math.PI / 2)
     mesh.position.set(x, y, z)
     mesh.applyMatrix4(this.base)
     this.root.add(mesh)

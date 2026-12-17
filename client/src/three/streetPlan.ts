@@ -13,6 +13,24 @@ export const buildings = city.buildings.filter(
   (b) => b.id !== 'w147487987' && !pembrokeIds.has(b.id) && !['bridge', 'pedestrian'].includes(b.tags.building)
 )
 export const bridges = city.bridges.filter((f) => !!f.tags.highway)
+
+// On Green Street the corner doors project about 23 cm from the chamfered
+// walls. Keep the survey vertices for rendering and the map. Blue Boar
+// shares Marvin's old square corner, with the opposite ring direction.
+const entranceRings = new Map<Feature, Vec2[]>()
+const marvins: Vec2[] = [
+  [108.116, -299.081],
+  [109.441, -298.75],
+]
+for (const b of buildings) {
+  const p = b.points
+  if (b.id === 'w1288648592')
+    entranceRings.set(b, [...p.slice(0, 4), [100.783, -285.269], [100.255, -283.577], ...p.slice(5)])
+  if (b.id === 'w1288644221') entranceRings.set(b, [...p.slice(0, -1), ...marvins])
+  if (b.id === 'w166139209') entranceRings.set(b, [...p.slice(0, 10), marvins[1], marvins[0], ...p.slice(11)])
+}
+export const collisionRing = (f: Feature) => entranceRings.get(f) ?? f.points
+
 // At numbers 1–5 the nominal width of King's Parade left almost no
 // footway against the shop windows. Offset the two inner nodes of the
 // vehicle lane within the street, keeping the surveyed junctions fixed.
@@ -82,7 +100,7 @@ export function occupies(x: number, z: number, f: Feature, r = 0) {
   if (walk) return inside(x, z, walk.lower, r)
   if (f.id === gibbsId && Math.abs(offset(x, z)) < gateRadius - 0.174 - r) return false
   if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
-  return inside(x, z, f.points, r) && !f.holes?.some((h) => inside(x, z, h, 0))
+  return inside(x, z, collisionRing(f), r) && !f.holes?.some((h) => inside(x, z, h, 0))
 }
 function cells(features: Feature[]) {
   const grid = new Map<number, Feature[]>()

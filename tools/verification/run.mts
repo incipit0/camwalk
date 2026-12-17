@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import type { Capture } from '../../client/src/verify'
 import { heldOutSites } from './sample.mjs'
+import { archivedStreet, writeComparison } from './replay.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -17,10 +18,17 @@ const { values } = parseArgs({
     night: { type: 'boolean' },
     rain: { type: 'boolean' },
     note: { type: 'string' },
+    replay: { type: 'string' },
   },
 })
-const seed = values.seed === undefined ? randomInt(1, 2 ** 32) : Number(values.seed)
-const sites = heldOutSites(seed)
+if (values.replay !== undefined)
+  assert(
+    !values.night && !values.rain && values.limit === undefined && values.seed === undefined,
+    '--replay uses the archived weather, positions and seed'
+  )
+const archive = values.replay === undefined ? undefined : await archivedStreet(values.replay)
+const seed = archive?.seed ?? (values.seed === undefined ? randomInt(1, 2 ** 32) : Number(values.seed))
+const sites = archive?.sites ?? heldOutSites(seed)
 const limit = Number(values.limit ?? sites.length)
 assert(
   Number.isInteger(limit) && limit >= 1 && limit <= sites.length,
@@ -43,6 +51,7 @@ const plan = {
   night: Boolean(values.night),
   rain: Boolean(values.rain),
   note: values.note,
+  replay: archive?.round,
   viewport,
   sites,
 }
@@ -50,7 +59,14 @@ const plan = {
 // the whole denominator, without borrowing grades from the development sample.
 await mkdir(folder, { recursive: true })
 await save('plan.json', JSON.stringify(plan, null, 2))
-console.log('Sampled', sites.length, 'held-out sites. Seed', seed, '·', folder)
+console.log(
+  archive ? 'Replaying' : 'Sampled',
+  sites.length,
+  archive ? 'archived sites. Seed' : 'held-out sites. Seed',
+  seed,
+  '·',
+  folder
+)
 if (values.plan) process.exit(0)
 
 const frames: { id: string; sha256: string; camera: Omit<Capture, 'image'> }[] = []
@@ -117,13 +133,18 @@ assert(frames.length, 'No camera had walkable ground. Check the physics setup.')
 const manifest = { ...plan, frames, unavailable }
 const round = hash(JSON.stringify(manifest))
 await save('manifest.json', JSON.stringify({ round, ...manifest }, null, 2))
-const template = await readFile('tools/verification/review.html', 'utf8')
-const data = JSON.stringify({ round, ...manifest, images }).replaceAll('<', '\\u003c')
-const marker = /\/\*ROUND\*\/\s*null/
-assert(marker.test(template), 'Missing verification data marker')
-await save(
-  'index.html',
-  template.replace(marker, () => data)
-)
-console.log(path.join(folder, 'index.html'), '·', frames.length, 'captured · 100 unverified')
-if (unavailable.length) process.exitCode = 1
+if (archive) {
+  assert.equal(unavailable.length, 0, 'Archived viewpoint could not be reached')
+  await writeComparison(archive, folder, timestamp, frames, images)
+} else {
+  const template = await readFile('tools/verification/review.html', 'utf8')
+  const data = JSON.stringify({ round, ...manifest, images }).replaceAll('<', '\\u003c')
+  const marker = /\/\*ROUND\*\/\s*null/
+  assert(marker.test(template), 'Missing verification data marker')
+  await save(
+    'index.html',
+    template.replace(marker, () => data)
+  )
+  console.log(path.join(folder, 'index.html'), '·', frames.length, 'captured · 100 unverified')
+  if (unavailable.length) process.exitCode = 1
+}

@@ -8,7 +8,7 @@ import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks
 import { walks } from './coveredWalks'
 import * as THREE from 'three'
 import { city, type Vec2, type Feature } from '../geo'
-import { bridges, buildings, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
+import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 
 export { bridgeSection, woodenRise } from './bridgeProfile'
@@ -139,7 +139,7 @@ export function collisionSurface() {
         : f.tags.building === 'roof'
           ? 2.25
           : Math.max(5, Number(f.tags['building:levels'] || 3) * 3.4)
-    for (const ring of [f.points, ...(f.holes ?? [])]) {
+    for (const ring of [collisionRing(f), ...(f.holes ?? [])]) {
       const walk = walks[f.id]
       if (walk) {
         loop(walk.lower, walk.clearance)

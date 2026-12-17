@@ -39,3 +39,32 @@ The requested threshold is at least 96 **whole-street matches out of 100**. Capt
 The sampler uses clear points along named ways, stratified across five districts with 20 positions each. It favours different street names before sampling additional metres of eligible road. Each camera is at least 14 m from the other cameras and the frozen survey, and at least 8 m from hand-picked map previews. Like the fixed survey, it looks along the way and 10.9° down to include the paving. The map link uses the camera heading, pitch and horizontal field of view.
 
 Nearby cameras may still share a street, building or reference. These checks measure the selected positions. They cannot establish citywide fidelity. If a round informs edits, retain its evidence for regression checks and use a new seed for the next independent assessment.
+
+## Archived photo comparison
+
+`npm run verify:baseline` validates the five district review files and the original capture manifest in [baseline](baseline/). The 16 December 2026 daylight capture used seed 4231354212 on revision `4b46bb00` with local changes. It predates the memorial and museum entrance work. Reviewers used published and locally archived photographs, with different years and camera angles. Many references cover only part of a street. Follow **View inspected source** to see the reference for a grade. **Open Street View** is a separate link for further checks.
+
+| Scope | Match | Partial | Miss | Unverified |
+| --- | ---: | ---: | ---: | ---: |
+| Whole street | 0 | 76 | 13 | 11 |
+| Paving | 3 | 79 | 0 | 18 |
+
+The command exports `test-results/baseline.json`, which can be imported in the original round’s review page. The WebP captures stay outside Git. If the original frames are in `test-results/verification/4231354212/2026-12-16T22-51-35.675Z/`, the command checks each SHA-256 and builds `test-results/baseline.html` with the images and reviews already paired. Re-rendering the same seed produces a separate round. Do not carry these grades forward.
+
+## Replaying a street
+
+Run `npm run verify:streets -- --replay "Green Street"` to capture all four original viewpoints. Open `test-results/compare-green-street.html` and move the divider to compare each view. The page embeds the images and works offline. The reference photograph and Street View links need an internet connection. Add a frame ID to the URL, such as `#h-e03`, to open a particular camera.
+
+Replay reads the archived positions, headings and pitch directly. A new sample with the same seed can move when the map gains preview cameras. Replay checks the manifest and each available original image against its stored hash. If an original WebP is absent, the page shows only the new capture. New street captures freeze pedestrians at the start of their walks, so their positions can differ from the original. Map thumbnails omit passing pedestrians. The notes describe the archived image and the new frames receive no automatic grade.
+
+Use a street name from the archive. Replay fixes the seed, weather and camera count, so omit `--seed`, `--night`, `--rain` and `--limit`. Use `--plan` to inspect the camera selection without launching Chrome.
+
+## Destination checks
+
+`npm run verify:destinations` writes `test-results/destinations.html` and `test-results/destinations.json`. Open the HTML locally to search names, filter by a problem, or check memorials. Map links use the physical subject where known. Landing and route offsets are measured from the requested waypoint, which can be a separate public approach. The preview links use the local checkout.
+
+The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip or an unsafe landing. Inspect large offsets individually. For example, a shop pin can be inside a solid building. A route from King’s Parade can end at its pavement, or a college court may be reachable only from inside the court. An absent route from this origin does not rule out a route from another location.
+
+The directory check plans paths. The navigation tests in `npm test` also move the capsule along selected routes, including the connected memorial approaches, museums and all 27 Green Street stops. Neither test establishes that the object looks correct. Inspect the previews and references separately.
+
+After running both verification commands, use `node tools/verification/check-reports.mjs` to exercise the reports offline in Chrome. This checks the mobile and desktop layouts, search, filters, local preview links and the archived image pairings when the original captures are available. If you have generated a Green Street comparison, it also checks frame navigation, image decoding, reference links and the slider controls.

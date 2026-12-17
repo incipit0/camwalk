@@ -322,8 +322,9 @@ function theatre(k: Kit, w: number, h: number) {
     k.cyl(u, 3.35, 0.374, 0.203, 0.154, 0.116, brass)
     k.cyl(u, 0.214, 0.374, 0.168, 0.21, 0.353, brass)
   }
-  k.box(0, 2.78, 0.527, w * 0.468, 0.124, 0.777, navy)
-  k.box(0, 2.842, 0.885, w * 0.476, 0.032, 0.087, brass)
+  // Leave the gold fascia legible from eye level across the narrow passage.
+  k.box(0, 2.78, 0.367, w * 0.468, 0.124, 0.457, navy)
+  k.box(0, 2.842, 0.565, w * 0.476, 0.032, 0.087, brass)
   k.rod(3.122, 4.125, 0.064, 3.122, 4.125, 1.398, 0.041, iron)
   k.box(3.122, 3.694, 1.033, 0.109, 0.854, 0.821, navy)
   for (const s of [-1, 1])
@@ -529,17 +530,6 @@ export function eastFacade(
   else if (id === 'w1288730359' && nz < -0.8 && w > 18) {
     georgian(k, w, h, 'stock:#f4e3c8', 7)
     shop(k, 0, w - 0.11, '#222123', 'glass:#514845', 'MASH', white, sans)
-  } else if (id === 'w1288648569' && nz < -0.81 && w > 10) {
-    cover(k, w, h, buff)
-    row(k, w, 5.017, 4)
-    shop(k, 0, w - 0.11, '#384141', 'restaurantWindow:#c2b496', 'YORI', trim, sans)
-  } else if (id === 'w1288648575' && nz < -0.8 && w > 6) {
-    georgian(k, w, h, buff, 3)
-    shop(k, 0, w - 0.08, '#505457', 'shopWindow:#b4ad9c')
-  } else if (id === 'w1288644219' && nz > 0.8 && w > 10) {
-    georgian(k, w, h, brick, 5)
-    shop(k, w / 4, w / 2 - 0.1, '#3a3734', 'retailWindow:#e4d6b9', 'MODISH', trim)
-    shop(k, -w / 4, w / 2 - 0.1, '#233132', 'retailWindow:#d2c9b8', 'LAIRD HATTERS', trim)
   } else if (id === 'w1038002873' && nx < -0.91 && w > 18) {
     georgian(k, w, h, 'plaster:#f4ede3', 7)
     shop(k, w * 0.245, w * 0.49, '#373231', 'restaurantWindow:#cfc1b4', 'Lei Yue Mun', trim)

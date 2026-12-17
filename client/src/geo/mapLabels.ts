@@ -1,11 +1,18 @@
 import { streetAxes } from '../three/streetPlan'
 import { city, type Vec2 } from './index'
 import { xuZhimo } from './xuZhimo'
+import { crippsApproach, landmarkSites } from './landmarkSites'
+import { greenAddresses } from './greenStreet'
 import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
 import { mapPoint, type View } from './atlas'
 
 // Addresses refer to the buildings. The pin itself sits on the walkable approach.
 export const addressLabels: Record<string, string> = {
+  ...greenAddresses,
+  ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
+  'Scott’s Building · Alan Turing plaque': 'King’s College · Trumpington Street',
+  Michaelhouse: 'Michaelhouse Café · Trinity Street',
+  'Scudamore’s Punting Company': 'South boathouse · Granta Place',
   [xuZhimo.name]: '徐志摩诗碑 · King’s College Bridge',
   'Le Creuset': '15 Rose Crescent',
   Freckleface: '16 Rose Crescent · photographed frontage',
@@ -30,6 +37,11 @@ export const addressLabels: Record<string, string> = {
   '10 King’s Parade': 'Primavera in the 2023 photograph',
   'Fudge Kitchen': '11 King’s Parade',
   'Old Cavendish Laboratory': 'Free School Lane',
+  'Whipple Museum of the History of Science': 'Free School Lane · Visitor entrance',
+  'Museum of Zoology': 'Pembroke Arch · Exterior only',
+  'Sedgwick Museum of Earth Sciences': 'Downing Site · Museum approach',
+  'Corpus Playroom': '10 St Edward’s Passage',
+  'Town and Gown': '6–8 Market Passage',
   'House of Wizard': '5 Market Hill',
   'The Eagle': '8 Bene’t Street',
   'The Mill': '14 Mill Lane',
@@ -54,10 +66,31 @@ const photographed = new Set(viewpoints.map((s) => s.name))
 const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
 facade.set('Scudamore’s Mill Lane Punting Station', [-107.2, 277.02])
 // Street views look down a lane. Keep the geographic pin at the actual stop.
-for (const name of ['Sidney Street', 'North Sidney Street', 'Silver Street', 'Free School Lane'])
+for (const name of [
+  'Sidney Street',
+  'North Sidney Street',
+  'Silver Street',
+  'Free School Lane',
+  'Green Street',
+])
   facade.delete(name)
 export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
+  'TK Maxx Green Street entrance': 'Shops',
+  'Oliver Brown': 'Shops',
+  'Bill’s': 'Food',
+  '40 Green Street': 'Shops',
+  OSKA: 'Shops',
+  'Cambridge Gin Laboratory': 'Food',
+  '25 Green Street': 'Colleges',
+  '26–27 Green Street': 'Colleges',
+  'Cloud & Co Hairdressers': 'Services',
+  CSL: 'Services',
+  [crippsApproach.name]: 'Sights',
+  'Pembroke College’s War Memorial': 'Sights',
+  'G. David Bookseller · 16 St Edward’s Passage': 'Shops',
+  'Cambridge Satchel · 2 St Mary’s Passage': 'Shops',
+  'Optical Express · 39–41 Petty Cury': 'Shops',
   'King Street Brew House': 'Food',
   'King’s Dough': 'Food',
   'Shops at 7–21 King Street': 'Shops',
@@ -122,7 +155,7 @@ export const sites = mapDirectory
     ({ name }) =>
       !streetNames.has(name) &&
       !['Sidney Street', 'North Sidney Street', 'Trinity Street shops', 'King’s Parade shops'].includes(name) &&
-      (tags.has(name) || photographed.has(name))
+      (tags.has(name) || photographed.has(name) || name === crippsApproach.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))

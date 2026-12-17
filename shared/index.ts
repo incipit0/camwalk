@@ -134,7 +134,7 @@ export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.ma
 // All locations share the same local metre grid. X points east and Z points south.
 export const cityStops = {
   parade: { name: "King's Parade", x: 5.45, z: -10, yaw: 0.16, pitch: -0.025 },
-  chapel: { name: "King's College Chapel", x: 12.1, z: -61, yaw: 1.03, pitch: 0.32 },
+  chapel: { name: "King's College Chapel", x: 10, z: -97, yaw: Math.atan2(40, 4), pitch: 0.32 },
   senate: { name: 'Senate House Hill', x: 21, z: -128, yaw: -0.72, pitch: 0.36 },
   square: { name: 'Market Square', x: 88.6, z: -133.5, yaw: -0.86, pitch: 0.02 },
   bridge: { name: 'Silver Street', x: -144.85, z: 229.1, yaw: 0.67, pitch: -0.055 },

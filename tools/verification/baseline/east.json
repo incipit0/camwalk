@@ -1,0 +1,162 @@
+[
+  {
+    "id": "h-e01",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/iqkh5sid/green-street.pdf#page=1",
+    "evidence": "The 2016 westward photograph shows small setts enclosed by shallow channels, flagstone margins and narrow shops with hanging signs on both sides.",
+    "notes": "The centre and footway materials are broadly right. The dark edging lacks the photographed variation, and a run of domestic sashes and a blind pale wall replace the shops."
+  },
+  {
+    "id": "h-e02",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/iqkh5sid/green-street.pdf#page=1",
+    "evidence": "Looking west along Green Street, the council photographs show closely spaced doors and projecting shop signs, with cast bollards and narrow stone margins to the setts.",
+    "notes": "The matching street width and bollards do not account for the tall uninterrupted wall on the right. The setts are uniformly blue-grey and the kerb strips look much more regular."
+  },
+  {
+    "id": "h-e03",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/iqkh5sid/green-street.pdf#page=1",
+    "evidence": "The westward view and the reverse view near the bend show three-storey shop buildings continuing around the turn, with flags outside and a narrow sett carriageway.",
+    "notes": "The bend, left bollards and two paving scales read correctly. The uninterrupted, nearly windowless north side and repeated red-brick window modules opposite contradict the shop-lined bend."
+  },
+  {
+    "id": "h-e04",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/iqkh5sid/green-street.pdf#page=1",
+    "evidence": "The photograph from the western end looking back shows a yellow timber corner shop and a rounded stone detail opposite. Slim side paving follows the sett run around the corner.",
+    "notes": "The constriction is present but the turn is framed by two blind walls. The left stone margin virtually disappears. The reverse angle does not resolve every joint."
+  },
+  {
+    "id": "h-e05",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/8024987",
+    "evidence": "The southward photo beside the former Central Cinema shows a tiled white facade, steps, a dark canopy, a brick boundary with overhanging trees, cycle racks in the road and a painted cycle symbol.",
+    "notes": "The projecting cinema and narrowing asphalt road appear, but the dark ground-floor recesses lack the stepped entrance. The bicycle bay and cycle paint are absent from the visible approach."
+  },
+  {
+    "id": "h-e06",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/7731076",
+    "evidence": "Looking back north, a roller shutter and low service buildings precede the cinema. A brick wall lines the opposite pavement. The asphalt has patches and the kerb markings vary along the run.",
+    "notes": "The wall and bend are recognisable in reverse. A long red building with a regular window grid stands in for the mixed service frontage. The two continuous yellow pairs overstate the marking continuity."
+  },
+  {
+    "id": "h-e07",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/7731076",
+    "evidence": "The northward view along the wall shows the pale cinema projecting past a brick service entrance, a gated gap, short kerb markings and cycles farther up.",
+    "notes": "The wall side and direction of the road agree. Repeated sashes and doors replace the gated service opening, and the cinema loses its vertical tiling and projecting entrance. The asphalt lacks the photographed patching and short edge ticks."
+  },
+  {
+    "id": "h-e08",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://greatercambridgeplanning.org/media/teyn0xkk/king-street.pdf#page=2",
+    "evidence": "The lower left photograph shows the high Sidney Sussex wall with strongly projecting dark piers and a tall arched window on the building at the bend. The 2016 view predates the mural.",
+    "notes": "The brick wall and upper pier rhythm appear behind the panels, but the terminal facade has a plain rectangular window grid. The photo crops out too much carriageway to judge the white dashes or kerb markings."
+  },
+  {
+    "id": "h-e09",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/lamarket2b.jpg",
+    "evidence": "The reverse view along the cafe stretch shows planters, canopies, blind dark display bays opposite and a narrow central course of paving flanked by small setts.",
+    "notes": "The tables, dark bays and paired centre strips align broadly in reverse. The canopy and planters differ and the much darker regular floor does not reproduce the subtle central channel."
+  },
+  {
+    "id": "h-e10",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/lamarket1b.jpg",
+    "evidence": "Looking into the southern leg from Market Street, the low covered threshold frames glass displays, dark pilasters and a white return. Two bands of small blocks run into a slight dogleg.",
+    "notes": "The two bands and tight corridor survive. Recessed domestic windows with brick lintels occupy both shop sides and the opening lacks the photographed soffit and displays. The bands are dead straight."
+  },
+  {
+    "id": "h-e11",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/7414775",
+    "evidence": "Looking north back along this block, large shop windows and a continuous projecting fascia sit below red brick on the east side. A bus shelter, bay lettering and pale kerbs appear opposite.",
+    "notes": "This southbound view puts the red-brick elevation on the expected left but substitutes opaque repeated windows for shopfronts. The broad asphalt and footways agree, while the reverse view cannot establish the full extent of the yellow lines here."
+  },
+  {
+    "id": "h-e12",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/7414775",
+    "evidence": "The northbound photo shows Santander, HSBC and neighbouring shop bays below an overhang on the right. The opposite pavement has a bus shelter and the roadway has a marked stop.",
+    "notes": "The distant pale college gable is recognisable. The right side is almost entirely generic red-brick sashes without shops or canopy. The road has paired yellow lines but no bus bay lettering or shelter."
+  },
+  {
+    "id": "h-e13",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://commons.wikimedia.org/wiki/File:Cambridge_-_Sidney_Street_-_View_East_on_Cloister_Court_of_Sidney_Sussex_College.jpg",
+    "evidence": "Looking back from the north end, the college wall, canopy, red phone box and rectangular flags lead towards the quieter narrow section of Sidney Street. The view does not include the junction behind the photographer.",
+    "notes": "The camera has passed the wall and faces an asphalt crossing between bollards. The road crossing, pole positions and corner building straight ahead lie outside the reverse photograph, so the junction layout and paving transition are unverified."
+  },
+  {
+    "id": "h-e14",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://commons.wikimedia.org/wiki/File:Cambridge_-_Sidney_Street_-_View_East_on_Cloister_Court_of_Sidney_Sussex_College.jpg",
+    "evidence": "The reverse photograph shows the high red wall, mature tree, kiosk and street cabinets. Brick paving is bordered by drainage strips, with darker inset blocks interrupting the flags.",
+    "notes": "The tree, wall, kiosk and contrasting footway are identifiable in reverse. The model omits the wall-side equipment and darker footway insets, and uses a much more uniform brick field."
+  },
+  {
+    "id": "h-e15",
+    "street": "partial",
+    "paving": "match",
+    "source": "https://commons.wikimedia.org/wiki/File:New_bike_racks_outside_Sainsbury's_-_geograph.org.uk_-_3363338.jpg",
+    "evidence": "The view along the Sainsbury’s frontage shows herringbone red paving, narrow channel grilles, rectangular flags, utility lids and a long run of cycle stands at the white corner.",
+    "notes": "The visible brick bond, drainage edges and flags agree. The cycle row and white fascia are recognisable, but the shop windows are compressed and a full view of the opposite college gate is missing from the photo."
+  },
+  {
+    "id": "h-e16",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://commons.wikimedia.org/wiki/File:Tea_4_U_-_geograph.org.uk_-_8212137.jpg",
+    "evidence": "The oblique photograph shows T4 beside a closed white double-fronted unit, plain upper sashes and a broad paved shop apron. Narrow red bricks meet the channel at its edge.",
+    "notes": "T4 and the colour break at the drain are clear. The adjoining red and black bank frontage differs from the photographed white unit. The far side and full herringbone field cannot be checked from this angle."
+  },
+  {
+    "id": "h-e17",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://commons.wikimedia.org/wiki/File:Shops,_Sidney_St_-_geograph.org.uk_-_3780921.jpg",
+    "evidence": "The reverse photograph along Boots shows stepped gables above a long pale stone frontage, a red pillar box, benches, cycle stands and small reddish paving blocks beside the flagged edge.",
+    "notes": "Boots, the post box and benches are in the expected sequence. The render makes the block field notably coarser and mottled. The reverse photo does not establish the entire Marks & Spencer frontage across the street."
+  },
+  {
+    "id": "h-e18",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/zq2mkxpo/sidney-street.pdf#page=4",
+    "evidence": "The view back across the south end shows a tall, vertically articulated bank with gables and a clock tower beside the St Andrew’s Street turn. Page one also shows the paved shopping street curving at its end.",
+    "notes": "The corner on the left is much plainer, though the break into the cross street reads clearly. The approach is block paved but the distant reverse view does not resolve the exact join with the carriageway."
+  },
+  {
+    "id": "h-e19",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://greatercambridgeplanning.org/media/3fqhk3q4/sussex-street.pdf#page=2",
+    "evidence": "The reverse view through the Hobson Street footbridge shows the brick upper storey, light arch surround, central cartouche and bollards beneath. A vehicle partly obscures the paving.",
+    "notes": "The framed opening and bollards are present, with simplified masonry and shop returns. The reverse photo gives no reliable check of the approach’s transverse white bars or change from asphalt to blocks."
+  },
+  {
+    "id": "h-e20",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/lasussex2b.jpg",
+    "evidence": "The view towards Sidney Street shows the stair beside the obelisk, corner shop glazing and the row of pale arcade columns. The light paving has visible rectangular joints.",
+    "notes": "The stairs and bend agree. The arcade is reduced to a flat shop line with little depth and the stone paving is darker. The photograph does not establish the exact central strip at the player position."
+  }
+]

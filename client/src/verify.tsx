@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
 import { useProgress } from '@react-three/drei'
 import { PlayScene } from './three/PlayScene'
+import { CrowdMode } from './three/People'
 import { standingEyeHeight } from './three/motor'
 import type { Vec2 } from './geo'
 
@@ -76,7 +77,9 @@ function Camera() {
 
 const params = new URLSearchParams(location.search)
 createRoot(document.querySelector('main')!).render(
-  <PlayScene rain={params.has('rain')} night={params.has('night')}>
-    <Camera />
-  </PlayScene>
+  <CrowdMode.Provider value="still">
+    <PlayScene rain={params.has('rain')} night={params.has('night')}>
+      <Camera />
+    </PlayScene>
+  </CrowdMode.Provider>
 )

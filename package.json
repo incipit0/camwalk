@@ -14,6 +14,8 @@
     "buildings": "tsx tools/buildings/catalog.mts",
     "buildings:review": "npm run buildings -- --write && node tools/buildings/review.mjs",
     "verify:streets": "tsx tools/verification/run.mts",
+    "verify:destinations": "tsx tools/verification/destinations.mts",
+    "verify:baseline": "node tools/verification/baseline.mjs",
     "survey": "node tools/atlas/render.mjs --survey",
     "survey:report": "node tools/streets/report.mjs",
     "survey:check": "node tools/streets/check.mjs",

@@ -115,7 +115,7 @@ for (const [i, [x, z]] of [
   [39, -394],
   [40, -401],
   [47, -385],
-  [49, -395],
+  [51.8, -397.4], // Keep the inferred crown behind the All Saints' Cross steps.
   [53, -390],
   [58, -388],
 ].entries())

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "h-w01",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.geograph.org.uk/photo/7790493",
+    "evidence": "The view down Garret Hostel Lane shows yellow pairs along the brick walls, patches of worn asphalt and a pale turret at the far end.",
+    "notes": "The high brick walls, basement openings on the right and lack of a full pavement fit. The two sets of lines are missing and the view ends in a plain wall instead of the bright tower."
+  },
+  {
+    "id": "h-w02",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://www.greatercambridgeplanning.org/media/k14fr2v5/garret-hostel-lane.pdf#page=2",
+    "evidence": "The 2016 appraisal documents the green western entrance and photographs the metal rails further along the causeway. It does not isolate this short crossing.",
+    "notes": "Low pale timber rails interrupt the black railing run in the game. The extent of the timber section and the surface right at this approach need a closer view."
+  },
+  {
+    "id": "h-w03",
+    "street": "partial",
+    "paving": "match",
+    "source": "https://www.greatercambridgeplanning.org/media/k14fr2v5/garret-hostel-lane.pdf#page=2",
+    "evidence": "West of the river the council photograph shows a muted reddish sealed path, thin pale margins, and a low stone bed below the iron rails. Taller vegetation screens the south side.",
+    "notes": "The path colour, continuous surface, edges and rail bases agree. The short open gaps through the hedge and the row of widely separated small crowns on the left make that side far less enclosed."
+  },
+  {
+    "id": "h-w04",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/lagarretb.jpg",
+    "evidence": "The view onto the lane between hedges shows a traditional lantern, iron guard rails, a light edge and a warm, even path. The precise camera station is unclear.",
+    "notes": "The lantern and rails are convincing. The right side of the game is open meadow with a slab spur beside the rail. The reference does not establish that junction or its edging."
+  },
+  {
+    "id": "h-w05",
+    "street": "partial",
+    "paving": "match",
+    "source": "https://www.greatercambridgeplanning.org/media/k14fr2v5/garret-hostel-lane.pdf#page=2",
+    "evidence": "The council bridge photograph looks back towards the west along the crowned deck. Broad rectangular flags cross it inside dark vertical balusters.",
+    "notes": "The large flags, joint direction and rise are consistent. The reverse photograph does not establish the elevation facing the camera. The brick frontage on the right has broad blank bands."
+  },
+  {
+    "id": "h-w06",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf#page=1",
+    "evidence": "The road appraisal shows a tree-lined carriageway, low timber barriers, an offset path and parkland. The road photograph includes a traffic island.",
+    "notes": "Timber rails and grass margins are present. The game has sparse vegetation behind the black fence and very even yellow lines. The photo does not locate the traffic island precisely enough to establish the markings here."
+  },
+  {
+    "id": "h-w07",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://www.geograph.org.uk/photo/7710773",
+    "evidence": "The spring photograph looks across the open green by Queen’s Road, with separate paths and tree cover. The road surface and coach entrance are outside the photo.",
+    "notes": "The game shows a barrier on the left and dark patches in the road. A closer photograph from the carriageway is needed to verify this stretch."
+  },
+  {
+    "id": "h-w08",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf#page=2",
+    "evidence": "The southern end is illustrated by detached villas, garden walls and deep planted setbacks. The photographs show the roadside context more clearly than the carriageway.",
+    "notes": "The hedge and trees on the left follow the broad arrangement. The repeating flat walls and block on the right lack the depth and changing garden boundaries. The centre dashes cannot be assessed."
+  },
+  {
+    "id": "h-w09",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf#page=2",
+    "evidence": "The appraisal locates a paved route behind a grass verge and timber fence. The images do not identify this specific west-side path camera.",
+    "notes": "The game shows a long strip between black vertical railings and a single wooden rail. The paving finish, fence and lighting at this station need a closer reference."
+  },
+  {
+    "id": "h-w10",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/lcuasgyd/queen-s-road.pdf#page=2",
+    "evidence": "The mounting-stone photograph shows a warm aggregate surface meeting a grey paved access through the timber barrier. The accompanying survey describes the separated path.",
+    "notes": "The timber rail and verge read correctly. The rendered footway runs uninterrupted into the distance. The reference shows varied materials but does not establish the exact location of each change."
+  },
+  {
+    "id": "h-w11",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/hovnqyd5/queen-s-land-and-king-s-lane.pdf#page=2",
+    "evidence": "The photograph of Webb’s Court shows a recessed pointed portal, carved stone detail and narrow leaded lights above the arch. Narrow footways approach the entrance.",
+    "notes": "The centre gate and red ranges are legible, but the upper stone window and relief are simplified. The yellow lines are continuous and very bright and I cannot verify their termination."
+  },
+  {
+    "id": "h-w12",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/hovnqyd5/queen-s-land-and-king-s-lane.pdf#page=1",
+    "evidence": "The lane photographs show a tight corridor of projecting bays, contrasting masonry, narrow kerbs and a surface that changes towards the gateway.",
+    "notes": "The general width and alignment fit. The right side appears much flatter with repeated unbroken brick windows. The near strip of paving is too uniform to resolve the different surface sections."
+  },
+  {
+    "id": "h-w13",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/laqueensb.jpg",
+    "evidence": "The view towards Silver Street has a narrow running lane, yellow lines, corner turrets and a distinct brick building with dormers across the exit.",
+    "notes": "The bend, slender kerb strips and yellow lines are present. The large plain stone block straight ahead, missing tower profile and smooth road differ from the photograph."
+  },
+  {
+    "id": "h-w14",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://theedkins.co.uk/jo/walks/gatrinityb.jpg",
+    "evidence": "The view towards the Avenue gates shows a decorated wrought iron screen, a low fence, posts and a broad, lighter entrance surface. This is a reverse angle.",
+    "notes": "The rails reach a featureless horizon beyond the lawn. There is no visible gate silhouette. The photograph does not cover the full transition from road to avenue."
+  },
+  {
+    "id": "h-w15",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_Trinity_College_avenue.jpg",
+    "evidence": "The gate seen from the Backs frames the path between the trees with iron scrollwork overhead. The viewpoint is on the opposite side of the opening.",
+    "notes": "The rendered approach has a line of uniformly spaced vertical bars, a bright empty horizon and little enclosure. The photograph does not verify the paving this far behind the gate."
+  },
+  {
+    "id": "h-w16",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.cambridge2000.com/cambridge2000/images/0002/P2260180.jpg",
+    "evidence": "The winter view looks east along the walk between tall slender parallel trunks, with narrow worn edges and a college range visible on the left.",
+    "notes": "The centre line and open side lawns agree. The game uses much stouter trunks, a consistently straight pale border and a coarser dark path with no change along the visible length."
+  },
+  {
+    "id": "h-w17",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://asymptotia.com/wp-images/2007/08/path_to_trinity.jpg",
+    "evidence": "The 2007 photograph of the Avenue shows a vaulted tree canopy, mottled dark surface, white marker posts and a leaf-covered verge. It faces along the same walk.",
+    "notes": "The axial composition is convincing. The game has very thick irregular trunks, a brighter kerb and bare grass margins without the white posts. The far gateway is indistinct."
+  },
+  {
+    "id": "h-w18",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://www.rua.co.uk/portfolio/major-refurbishment-to-169nr-student-accommodation-rooms-new-court-trinity-college",
+    "evidence": "The gateway photograph shows a crenellated parapet, high corner shafts and two tiers of grouped arched lights. It does not show the path through the meadow.",
+    "notes": "The game presents a broad flat dark range with a much plainer entrance. The different approach direction prevents verifying the entire elevation or the forecourt paving."
+  },
+  {
+    "id": "h-w19",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.cambridge2000.com/cambridge2000/images/0002/P2260180.jpg",
+    "evidence": "The photograph looks back along the tree-lined Avenue towards the college, showing an unbroken path, close planting and buildings beyond the lawn. It does not cover the nearer crossing.",
+    "notes": "Two rows of trees and the straight surface agree. The model shows wide rectangular paving joining both sides and a very sharp change in the central path colour. The junction needs a photo from the college end."
+  },
+  {
+    "id": "h-w20",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://www.latin-american.cam.ac.uk/about/location",
+    "evidence": "The university photograph shows an entrance on West Road between modern buildings, further along than the camera by Queen’s Road.",
+    "notes": "The game opens into an empty skyline with repeated pale walls and a broad lawn. The photograph does not establish this exact stretch or the double yellow lines."
+  }
+]

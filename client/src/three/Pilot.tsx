@@ -4,6 +4,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { MathUtils, Ray, Vector3, Euler } from 'three'
 import { clamp, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
+import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
 import { streetTargets } from './streetPlan'
 import { marketTargets } from './MarketLife'
@@ -339,14 +340,7 @@ export function Pilot(props: PilotProps) {
             beforeSeat.current = undefined
             lastEmit.current = 0
             teleported.current = true
-            if (!leader)
-              finish(
-                landing.snapped
-                  ? 'Moved to the nearest safe spot.'
-                  : label === 'Dropped pin'
-                    ? 'Arrived at your pin'
-                    : 'Arrived at ' + label
-              )
+            if (!leader) finish(arrivalMessage([landing.x, landing.z], point, label))
           }
           return
         }
@@ -375,8 +369,7 @@ export function Pilot(props: PilotProps) {
           guide.current = undefined
           if (Math.hypot(p.x - leader.pose.x, p.z - leader.pose.z) > 3)
             finish('No closer walking route to ' + label + '.')
-        } else if (motion === 'arrived')
-          finish(label === 'Dropped pin' ? 'Arrived at your pin' : 'Arrived at ' + label)
+        } else if (motion === 'arrived') finish(arrivalMessage([p.x, p.z], point, label))
         else if (motion === 'unreachable') finish('No walking route found. Try another pin.')
         else if (motion === 'blocked') finish('The way is blocked. Walk around it or pick another pin.')
         else {

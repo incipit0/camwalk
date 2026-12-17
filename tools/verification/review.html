@@ -211,6 +211,7 @@
             <div class="label" id="district"></div>
             <h2 id="name"></h2>
           </div>
+          <a id="reference" target="_blank" rel="noreferrer" hidden>View inspected source ↗</a>
           <a id="map" target="_blank" rel="noreferrer">Open Street View ↗</a>
         </div>
         <p class="meta" id="camera"></p>
@@ -278,7 +279,8 @@
       </form>
     </main>
     <script>
-      const { round, seed, timestamp, commit, dirty, sites, frames, images, night, rain, note } = /*ROUND*/ null
+      const { round, seed, timestamp, commit, dirty, sites, frames, images, night, rain, note, baseline } =
+        /*ROUND*/ null
       const el = (id) => document.getElementById(id)
       const message = (s) => {
         el('message').textContent = s
@@ -287,10 +289,10 @@
       const districts = { n: 'North', e: 'East', s: 'South', m: 'Market', w: 'West' }
       const grades = ['unverified', 'match', 'partial', 'miss']
       const fields = ['street', 'paving', 'source', 'evidence', 'notes']
-      const storage = 'camwalk-verify-' + round
+      const storage = (baseline ? 'camwalk-baseline-' : 'camwalk-verify-') + round
       const total = sites.length
       let at = 0,
-        saved = {},
+        saved = baseline ?? {},
         editing = false
       const daylight = night ? 'night' : 'day'
       el('run').textContent = [
@@ -299,7 +301,10 @@
         timestamp.slice(0, 10),
         rain ? daylight + ' rain' : daylight,
       ].join(' · ')
-      if (note) el('run').textContent += ' · ' + note
+      if (baseline) {
+        document.querySelector('h1').textContent = 'Street review · Archived baseline'
+        el('run').textContent += ' · Graded against published photos. Local edits apply to this copy only.'
+      } else if (note) el('run').textContent += ' · ' + note
       for (const field of ['street', 'paving'])
         for (const value of grades) el(field).add(new Option(value[0].toUpperCase() + value.slice(1), value))
       const getSite = (i) => sites.find((site) => site.id === frames[i].id)
@@ -354,6 +359,8 @@
         const counts = [
           frames.length + '/' + total + ' captured',
           matches('street') + '/' + total + ' street matches',
+          items.filter((g) => g.street === 'partial').length + ' partial',
+          items.filter((g) => g.street === 'miss').length + ' misses',
           matches('paving') + '/' + total + ' paving matches',
           unverified + ' streets unverified',
         ]
@@ -365,6 +372,12 @@
           const g = saved[f.id]?.street ?? 'unverified'
           el('list').options[i].text = f.id.toUpperCase() + ' · ' + getSite(i).name + ' · ' + g
         }
+      }
+      function sourceLink() {
+        const source = saved[frames[at].id]?.source
+        el('reference').hidden = !source
+        if (source) el('reference').href = source
+        else el('reference').removeAttribute('href')
       }
       function show(i) {
         if (editing && !confirm('Discard the unsaved changes to this view?')) {
@@ -407,6 +420,7 @@
         el('previous').disabled = i === 0
         el('next').disabled = i === frames.length - 1
         history.replaceState(null, '', '#' + id)
+        sourceLink()
         for (const k of fields)
           el(k).value = saved[id]?.[k] ?? (k === 'paving' || k === 'street' ? 'unverified' : '')
         message('')
@@ -423,6 +437,7 @@
           return message(err.message)
         }
         saved[frames[at].id] = review
+        sourceLink()
         editing = false
         store()
         stats()
@@ -467,7 +482,7 @@
         show(at)
         store()
       }
-      for (const frame of frames) el('list').add(new Option(frame.id))
+      for (const frame of frames) el('list').add(new Option(frame.id, frame.id))
       show(
         Math.max(
           0,

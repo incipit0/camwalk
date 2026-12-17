@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CamWalk · Destination checks</title>
+    <style>
+      :root {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #1b302e;
+        background: #f5f6f2;
+        --green: #075f53;
+        --muted: #536863;
+        --line: #ccd5cd;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 1240px;
+        margin: auto;
+        padding: clamp(14px, 3vw, 42px);
+      }
+      h1,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(2rem, 4vw, 3rem) / 1.25 Georgia,
+          serif;
+      }
+      header,
+      form,
+      nav,
+      .results {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      header,
+      .results {
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--green);
+        font-weight: 700;
+      }
+      nav,
+      .results,
+      small,
+      details {
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 0.2em;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      :focus-visible {
+        outline: 3px solid #bb721c;
+        outline-offset: 3px;
+      }
+      dl {
+        margin: 22px 0 14px;
+        padding: 16px 0;
+        border-block: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+      }
+      dt {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      dd {
+        font-size: 1.75rem;
+        color: var(--green);
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      details p {
+        max-width: 85ch;
+        margin-top: 8px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--green);
+        font-weight: 600;
+      }
+      form {
+        margin: 26px 0 12px;
+        align-items: end;
+      }
+      input,
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #9fafa8;
+        border-radius: 6px;
+        padding: 9px 12px;
+        min-height: 44px;
+        max-width: 100%;
+      }
+      input[type='search'],
+      select {
+        width: 100%;
+        display: block;
+        margin-top: 4px;
+      }
+      .field {
+        flex: 1 1 248px;
+        min-width: 0;
+      }
+      .field span {
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      input[type='checkbox'] {
+        width: 18px;
+        height: 18px;
+        min-height: 0;
+        accent-color: var(--green);
+      }
+      button {
+        cursor: pointer;
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+      }
+      .results {
+        margin-bottom: 10px;
+      }
+      output {
+        color: #1b302e;
+        font-weight: 650;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        text-align: left;
+        font-size: 0.94rem;
+      }
+      thead {
+        background: #e4ede7;
+        color: #24463f;
+      }
+      th,
+      td {
+        vertical-align: top;
+        padding: 13px;
+        border-bottom: 1px solid var(--line);
+      }
+      tbody th {
+        width: 34%;
+        overflow-wrap: anywhere;
+      }
+      tbody tr:hover {
+        background: #f9fbf8;
+      }
+      small {
+        display: block;
+        font-weight: 400;
+      }
+      .distance {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .warning {
+        color: #894019;
+        font-weight: 600;
+      }
+      .flag {
+        display: inline-block;
+        font-size: 0.82rem;
+        border-radius: 4px;
+        background: #fff0d9;
+        color: #77390e;
+        padding: 3px 7px;
+        margin: 0 4px 4px 0;
+      }
+      .links {
+        white-space: nowrap;
+      }
+      .links a {
+        display: block;
+        line-height: 1.9;
+      }
+      #empty {
+        padding: 26px 12px;
+        text-align: center;
+      }
+      @media (max-width: 900px) {
+        dl {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .field {
+          flex-basis: 40%;
+        }
+        .check {
+          flex-basis: calc(100% - 90px);
+        }
+      }
+      @media (max-width: 700px) {
+        .field {
+          flex-basis: 100%;
+        }
+        table,
+        tbody {
+          display: block;
+          background: transparent;
+        }
+        thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          background: white;
+          padding: 14px;
+          margin-bottom: 10px;
+          border: 1px solid var(--line);
+          border-radius: 8px;
+        }
+        tbody th,
+        td {
+          padding: 0;
+          border: 0;
+        }
+        tbody th,
+        .links,
+        .flags {
+          grid-column: 1/-1;
+          width: auto;
+        }
+        .distance::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 0.82rem;
+          color: var(--muted);
+          font-weight: 400;
+        }
+        .links {
+          display: flex;
+          gap: 18px;
+          flex-wrap: wrap;
+        }
+        .links a {
+          padding: 6px 0;
+        }
+      }
+      @media (max-width: 425px) {
+        dl {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="brand">CamWalk · Cambridge</p>
+        <h1>Destination checks</h1>
+      </div>
+      <nav aria-label="Sources">
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+        <a href="../client/public/reconstructions/credits.html">Photo credits</a>
+        <a href="destinations.json">JSON</a>
+      </nav>
+    </header>
+    <main>
+      <dl id="summary"></dl>
+      <p>
+        Walks start at King’s Parade. Both offsets measure the straight-line distance from the requested
+        waypoint.
+      </p>
+      <details>
+        <summary>How to interpret these results</summary>
+        <p>
+          Landing measures where the player capsule fits on the static collision surfaces. Walk end measures
+          where the planned route stops. Both checks flag offsets over 2 m. A nearby pavement may be the
+          intended approach to a doorway, plaque or private site.
+        </p>
+        <p>
+          A route plan cannot confirm a complete walk, a clear sightline or visual accuracy. The direction check
+          compares available landing and preview headings, flagging differences over 15°. Previews are saved
+          game views. Google Maps opens the mapped pin, which may differ from the approach, and requires
+          internet access.
+        </p>
+      </details>
+      <form id="filters" role="search">
+        <label class="field"
+          ><span>Search destinations</span
+          ><input type="search" id="query" placeholder="Name, category or memorial ID"
+        /></label>
+        <label class="field"
+          ><span>Flag</span
+          ><select id="flag">
+            <option value="">All destinations</option>
+          </select></label
+        >
+        <label class="check"><input type="checkbox" id="memorials" />Memorials only</label>
+        <button type="reset">Reset</button>
+      </form>
+      <div class="results"><output id="count" aria-live="polite"></output><span>Offsets in metres</span></div>
+      <table aria-label="Destination checks">
+        <thead>
+          <tr>
+            <th>Destination</th>
+            <th>Landing</th>
+            <th>Walk end</th>
+            <th>Flags</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p hidden id="empty">No destinations found. Try a different search or reset the filters.</p>
+    </main>
+    <script id="data" type="application/json">
+      "__DESTINATIONS__"
+    </script>
+    <script>
+      const byId = (id) => document.getElementById(id)
+      const report = JSON.parse(byId('data').textContent)
+      const { rows, counts, total } = report
+      const flagged = rows.filter((row) => row.flags.length).length
+      function element(tag, text, css = '') {
+        const node = document.createElement(tag)
+        node.className = css
+        node.textContent = text
+        return node
+      }
+      for (const [label, value] of [
+        ['Destinations', total],
+        ['Safe landings', total - (counts['No safe landing'] || 0)],
+        ['Route plans', total - (counts['No route from Parade'] || 0)],
+        ['Flagged places', flagged],
+        ['Memorials', report.memorials],
+        ['Local previews', report.previews - (counts['Missing preview'] || 0)],
+      ]) {
+        const item = document.createElement('div')
+        item.append(element('dt', label), element('dd', value))
+        byId('summary').append(item)
+      }
+      const flag = byId('flag')
+      flag.add(new Option('Any flag (' + flagged + ')', 'any'))
+      flag.add(new Option('No flags (' + (total - flagged) + ')', 'none'))
+      for (const name of Object.keys(counts).sort())
+        flag.add(new Option(name + ' (' + counts[name] + ')', name))
+      function link(label, url) {
+        const a = element('a', label)
+        a.href = url
+        a.target = '_blank'
+        a.rel = 'noreferrer'
+        return a
+      }
+      function offset(label, value, missing) {
+        const cell = element('td', value === null ? missing : value.toFixed(2) + ' m', 'distance')
+        cell.dataset.label = label
+        if (value === null || value > 2) cell.classList.add('warning')
+        return cell
+      }
+      function entry(row) {
+        const tr = document.createElement('tr')
+        const place = element('th', row.name)
+        place.scope = 'row'
+        place.append(element('small', row.category + (row.memorial ? ' · Memorial ' + row.memorial : '')))
+        const tags = element('td', '', 'flags')
+        for (const name of row.flags) tags.append(element('span', name, 'flag'))
+        if (!row.flags.length) tags.append(element('small', 'No flags'))
+        const links = element('td', '', 'links')
+        if (row.photo && !row.flags.includes('Missing preview'))
+          links.append(link('Preview', '../client/public' + row.photo))
+        links.append(link('Google Maps', row.map))
+        tr.append(
+          place,
+          offset('Landing', row.shift, 'No landing'),
+          offset('Walk end', row.gap, 'No route'),
+          tags,
+          links
+        )
+        return tr
+      }
+      function normalise(text) {
+        return text
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[’'\u0300-\u036f]/g, '')
+      }
+      const entries = rows.map((row) => ({
+        row,
+        node: entry(row),
+        text: normalise([row.name, row.category, row.memorial].join(' ')),
+      }))
+      function update() {
+        const query = normalise(byId('query').value.trim())
+        const memorials = byId('memorials').checked
+        const matches = entries.filter(({ row, text }) => {
+          if (!text.includes(query) || (memorials && !row.memorial)) return false
+          if (flag.value === 'any') return row.flags.length > 0
+          if (flag.value === 'none') return row.flags.length === 0
+          return !flag.value || row.flags.includes(flag.value)
+        })
+        byId('rows').replaceChildren(...matches.map((item) => item.node))
+        byId('count').textContent = matches.length + ' of ' + total + ' destinations'
+        byId('empty').hidden = matches.length !== 0
+      }
+      byId('filters').addEventListener('input', update)
+      byId('filters').addEventListener('submit', (event) => event.preventDefault())
+      byId('filters').addEventListener('reset', () => setTimeout(update, 0))
+      update()
+    </script>
+  </body>
+</html>

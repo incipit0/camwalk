@@ -13,6 +13,7 @@ import { streetImage, streetViews } from './geo/previews'
 import sample from '../../tools/streets/sample.json'
 import { buildingDetails } from './three/blocks'
 import { Neighbourhood, Sunlight } from './three/Cambridge'
+import { CrowdMode } from './three/People'
 import { Pembroke } from './three/Pembroke'
 
 declare global {
@@ -145,7 +146,9 @@ function Overhead({ tile }: { tile: number }) {
 function Blocks() {
   return (
     <Physics paused gravity={[0, -20, 0]}>
-      <Neighbourhood sample={street ? undefined : surveyMesh} />
+      <CrowdMode.Provider value={survey || review ? 'still' : 'hidden'}>
+        <Neighbourhood sample={street ? undefined : surveyMesh} />
+      </CrowdMode.Provider>
       <Pembroke />
     </Physics>
   )

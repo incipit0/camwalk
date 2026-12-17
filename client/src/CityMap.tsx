@@ -35,6 +35,7 @@ import {
 import { clamp, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
+import { pinGap } from './geo/arrival'
 import { coords, ink, locator, mapPoint, paper, radar, worldPoint, type View } from './geo/atlas'
 import {
   destinations,
@@ -133,8 +134,12 @@ type MapState = {
 }
 
 const metres = (n: number) => Math.round(n) + ' m'
-const status = ({ metres: m, path }: MapState) =>
-  !path.length ? 'No walking route' : m < 4 ? 'Arrived' : metres(m)
+const status = ({ metres: m, path, waypoint, me }: MapState) => {
+  if (!path.length) return 'No walking route'
+  if (m >= 4) return metres(m)
+  const gap = waypoint && pinGap(coords(me), waypoint.pos)
+  return gap ? metres(gap) + ' from pin' : 'Arrived'
+}
 const teamColors = ['#a42d60', '#106b61', '#8850be', '#a3510a', '#423cb6', '#8e3731']
 const playerColor = (p: Player) => teamColors[p.slot] ?? '#a42d60'
 
@@ -261,7 +266,7 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
       p.fill()
     }
     for (const place of places) dot(place.pos, place.color, 4)
-    if (waypoint) dot(path.at(-1) ?? waypoint.pos, '#e3382a', 6.4, true)
+    if (waypoint) dot(waypoint.pos, '#e3382a', 6.4, true)
     for (const player of friends) {
       const friend = coords(player)
       const d = distance(coords(me), friend)
@@ -335,6 +340,7 @@ function Atlas({
   onStop,
 }: AtlasProps) {
   const { me, path, friends, waypoint } = state
+  const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [v, setView] = useState<View>({ x: -48, z: 30, width: 0, height: 0, scale: 1 })
@@ -342,6 +348,7 @@ function Atlas({
   const [query, setQuery] = useState('')
 
   const [category, setCategory] = useState<Category>()
+  const [placingPin, setPlacingPin] = useState(false)
   const [aerial, setAerial] = useState(false)
   const [expanded, expand] = useState(false)
   const shot =
@@ -415,7 +422,14 @@ function Atlas({
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(surface)
+    // Canvas gestures finish on pointerup. A synthetic touch click can
+    // otherwise activate a newly uncovered marker and replace the pin.
+    const suppressClick = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault()
+    }
+    surface.addEventListener('touchend', suppressClick, { passive: false })
     return () => {
+      surface.removeEventListener('touchend', suppressClick)
       observer.disconnect()
       el.close()
     }
@@ -424,6 +438,7 @@ function Atlas({
   const [selected, select] = useState<string>()
   const active = friends.find((p) => p.id === selected)
   function pickPlayer(p: Player) {
+    setPlacingPin(false)
     setRoster(true)
     setQuery('')
     select(p.id)
@@ -448,7 +463,20 @@ function Atlas({
     paper(p, v, path, aerial ? tiles : undefined)
     const pointers = [mapPoint(v, coords(me))]
     pointers.push(...team)
-    if (waypoint) pointers.push(mapPoint(v, path.at(-1) ?? waypoint.pos))
+    if (waypoint) pointers.push(mapPoint(v, waypoint.pos))
+    // Leave the pin where it was selected. A distinct blue endpoint
+    // identifies the last walkable point without drawing a path through walls.
+    if (shortfall > 0) {
+      const end = mapPoint(v, path[path.length - 1])
+      pointers.push(end)
+      p.beginPath()
+      p.arc(...end, 5, 0, 2 * Math.PI)
+      p.fillStyle = '#174aaf'
+      p.fill()
+      p.strokeStyle = '#fff'
+      p.lineWidth = 2
+      p.stroke()
+    }
     hits.current = annotations(
       p,
       v,
@@ -479,6 +507,7 @@ function Atlas({
     setView((old) => bounds({ ...old, x, z, scale: Math.max(old.scale, 4.4) }))
   }
   function choose(place: Waypoint) {
+    setPlacingPin(false)
     setRoster(false)
     select(undefined)
     expand(false)
@@ -530,7 +559,9 @@ function Atlas({
     if (!cursors.current.size) setDragging(false)
     if (e.type === 'pointerup' && origin.current && distance(origin.current, at(e)) <= 5) {
       const pos = worldPoint(v, at(e))
-      const site = hitPlace(hits.current, at(e))
+      // At low zoom a label can cover a street several blocks away.
+      // Pin mode uses the actual pointer position, even over a label.
+      const site = placingPin ? undefined : hitPlace(hits.current, at(e))
       if (site) choose(site)
       else if (inCity(pos)) choose({ name: 'Dropped pin', pos })
     }
@@ -538,9 +569,7 @@ function Atlas({
   }
   const ruler = [100, 50, 25, 10, 5].find((n) => n * v.scale < 106) ?? 5
   const freePin =
-    waypoint && !places.some((place) => place.name === waypoint.name)
-      ? mapPoint(v, path.at(-1) ?? waypoint.pos)
-      : undefined
+    waypoint && !places.some((place) => place.name === waypoint.name) ? mapPoint(v, waypoint.pos) : undefined
   return (
     <dialog
       aria-label="City map"
@@ -549,13 +578,15 @@ function Atlas({
       onCancel={(e) => {
         e.preventDefault()
         if (expanded) expand(false)
+        else if (placingPin) setPlacingPin(false)
         else close()
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && expanded) {
+        if (e.key === 'Escape' && (expanded || placingPin)) {
           e.preventDefault()
           e.stopPropagation()
-          expand(false)
+          if (expanded) expand(false)
+          else setPlacingPin(false)
           return
         }
         if (e.target instanceof HTMLInputElement) return
@@ -572,7 +603,7 @@ function Atlas({
         }
       }}
     >
-      <div className="city-stage">
+      <div className="city-stage" data-placing-pin={placingPin}>
         <canvas
           ref={canvas}
           className={dragging ? 'dragging' : ''}
@@ -633,7 +664,18 @@ function Atlas({
           <kbd>Esc</kbd>
         </button>
 
-        <div className="city-filters" role="group" aria-label="Explore by category">
+        <div className="city-filters" role="group" aria-label="Map tools and categories">
+          <button
+            aria-pressed={placingPin}
+            title="Place a pin anywhere, including under a label"
+            onClick={() => {
+              setPlacingPin(!placingPin)
+              setHover(undefined)
+            }}
+          >
+            <MapPin size={16} />
+            Drop pin
+          </button>
           {filters.map((key) => {
             const Icon = categoryIcons[key]
             return (
@@ -642,6 +684,7 @@ function Atlas({
                 aria-pressed={category === key}
                 onClick={() => {
                   setQuery('')
+                  setPlacingPin(false)
                   setRoster(false)
                   setCategory(key === category ? undefined : key)
                 }}
@@ -691,8 +734,14 @@ function Atlas({
           </button>
         </div>
         <div className="city-legend">
-          <span>You</span>
-          {friends.length > 0 && <span>{friends.length} walking with you</span>}
+          {placingPin ? (
+            <strong role="status">Tap the map to drop a pin</strong>
+          ) : (
+            <>
+              <span>You</span>
+              {friends.length > 0 && <span>{friends.length} walking with you</span>}
+            </>
+          )}
         </div>
         {expanded && shot && (
           <button
@@ -859,6 +908,7 @@ function Atlas({
                               ? 'Walking distance · '
                               : ''}
                           {status(state)}
+                          {shortfall > 0 && state.metres >= 4 && ' · Ends ' + metres(shortfall) + ' from pin'}
                         </small>
                       </div>
                       <button

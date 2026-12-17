@@ -1,7 +1,9 @@
 import { allTrees } from './trees'
 import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
+import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSites'
 import { rails, channels } from '../three/causeway'
 import blockViews from './blockViews.json'
+import { greenFronts, greenShops } from './greenStreet'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
 import { city, type Vec2 } from './index'
@@ -54,10 +56,35 @@ const normal = (s: string) =>
     .replace(/ ln$/, ' lane')
 
 type Viewpoint = Waypoint & { view: Vec2; pitch: number; aliases: string[] }
-const buildingViews = blockViews as (Viewpoint & { id: string; connected: boolean })[]
+// Keep the generated block catalogue separate from search terms. In
+// particular, a named OSM node on a wall must use the matching block view.
+const extraAliases: Record<string, string[]> = {
+  w1288730358: ['TK Maxx Market Street', 'TK Maxx Market Street entrance'],
+  w28343062: ['MAA', 'Museum of Archaeology & Anthropology'],
+  w164830069: ['Alan Turing', 'Turing', 'Turing plaque', 'Alan Turing memorial', 'Alan Turing blue plaque'],
+  r2196957: ['G. David', 'G David Books', 'G David Bookshop'],
+  w95406730: ['Michaelhouse Café', 'Michaelhouse Centre'],
+  w119881004: ['The Cambridge Satchel Company', 'Cambridge Satchel Co'],
+  w149032878: ['Fitzbillies Trumpington', 'Fitzbillies Trumpington Street'],
+  w1222243457: ['Fitzbillies King’s Parade'],
+  w1222243455: ['Caffe Nero King’s Parade', 'Cafe Nero', 'Cafe Nero King’s Parade'],
+  w169783538: ['Scudamore’s boathouse', 'Scudamore’s Granta Place', 'South boathouse'],
+}
+const buildingViews = (blockViews as (Viewpoint & { id: string; connected: boolean })[]).map((site) => ({
+  ...site,
+  aliases: [...site.aliases, ...(extraAliases[site.id] ?? [])],
+}))
 // Use an unobstructed approach to photographed landmarks, rather than
 // aiming for the centre of an inaccessible footprint.
 export const landmarks = [
+  {
+    name: 'Green Street',
+    pos: [141.085, -313.335],
+    view: [108.2, -293.71],
+    pitch: 0.012,
+    aliases: ['Green Street shops'],
+  },
+  ...greenShops,
   {
     name: 'Sidney Street',
     pos: [234.9, -191.2],
@@ -111,7 +138,7 @@ export const landmarks = [
     pos: [161, -218.5],
     view: [157.93, -224.74],
     pitch: 0.24,
-    aliases: ['caffe nero market st'],
+    aliases: ['caffe nero market st', 'Cafe Nero Market Street'],
   },
   {
     name: 'Taco Bell',
@@ -236,7 +263,7 @@ export const landmarks = [
     pos: [31.1, 17.01],
     view: [40.9, 6.24],
     pitch: 0.21,
-    aliases: ['pub', 'eagle', 'eagle pub', 'the eagle pub', 'dna plaque'],
+    aliases: ['pub', 'eagle', 'eagle pub', 'the eagle pub'],
   },
   {
     name: 'St Bene’t’s Church',
@@ -312,7 +339,7 @@ export const landmarks = [
     pos: [131, -124],
     view: [139, -138],
     pitch: 0.21,
-    aliases: ['market hill shops', 'optical express', 'lululemon'],
+    aliases: ['market hill shops', 'optical express market hill', 'lululemon'],
   },
   { name: 'Market House', pos: [120, -191.5], view: [129, -192], pitch: 0.31, aliases: ['12 market hill'] },
   {
@@ -320,7 +347,12 @@ export const landmarks = [
     pos: [50, -124],
     view: [45, -136],
     pitch: 0.18,
-    aliases: ['great st marys church', 'st marys', 'university church'],
+    aliases: [
+      'great st marys church',
+      'st marys',
+      'university church',
+      'Great Saint Mary, The University Church',
+    ],
   },
   {
     name: 'Corpus Clock',
@@ -517,14 +549,41 @@ export const landmarks = [
   },
   // Keep the arrival clear of the pedestrian turning point outside the Chop House.
   { name: 'Bene’t Street', pos: [16.68, 20.36], view: [19.91, 11.52], pitch: 0.148, aliases: ['Benet St'] },
+  // The Whipple's visitor entrance is the recessed bay beside the Perse
+  // plaque, south of the laboratory's other door. See w131111124.
+  {
+    name: 'Whipple Museum of the History of Science',
+    pos: [115.35, 144.15],
+    view: [119.31, 142.49],
+    pitch: 0.185,
+    aliases: ['Whipple', 'Whipple Museum', 'Museum of the History of Science'],
+  },
+  // Downing Site, facing the main entrance (OSM n1448453500) rather
+  // than the separate view of the Sedgwick Building's east elevation.
+  {
+    name: 'Sedgwick Museum of Earth Sciences',
+    pos: [313.35, 123.506],
+    view: [307.11, 108.77],
+    pitch: 0.305,
+    aliases: ['Sedgwick Museum', 'Sedgwick', 'Earth Sciences Museum'],
+  },
+  {
+    name: 'Town and Gown',
+    pos: [166.8, -262.8],
+    view: [165.94, -266.995],
+    pitch: 0.28,
+    aliases: ['Town & Gown', 'Town and Gown Theatre', '6–8 Market Passage'],
+  },
   xuZhimo,
   xuGardenSite,
+  ...landmarkSites.filter((site) => site.connected),
 ] satisfies Viewpoint[]
 
 // Enclosed college courts have valid landing sites but no path from the
 // parade. Keep them available in the map without inventing gate openings.
 export const viewpoints: Viewpoint[] = [
   ...landmarks,
+  ...landmarkSites.filter((site) => !site.connected),
   ...buildingViews.filter((site) => !site.connected),
   {
     name: 'Nevile’s Court',
@@ -534,6 +593,10 @@ export const viewpoints: Viewpoint[] = [
     aliases: ['Wren Library courtyard', 'Neviles Court Trinity'],
   },
 ]
+
+// A useful exterior approach can have a viewing direction without claiming
+// there is a model or a preview of the object inside.
+export const arrivalViews: Viewpoint[] = [...viewpoints, crippsApproach]
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
@@ -574,6 +637,7 @@ function makeDirectory() {
     destinations.dock,
     'punting dock',
     'scudamores',
+    'Scudamore’s Mill Lane',
     'mill lane punting station',
     'river',
     'river cam',
@@ -587,8 +651,8 @@ function makeDirectory() {
   // Two surveyed elevations can share a building name (for instance
   // Scott’s Building and its Turing plaque). A specific pin takes priority
   // over another site's shorthand, regardless of the order of OSM IDs.
-  const names = new Set(viewpoints.map((site) => normal(site.name)))
-  for (const site of viewpoints)
+  const names = new Set(arrivalViews.map((site) => normal(site.name)))
+  for (const site of arrivalViews)
     add(site.name, site.pos, ...site.aliases.filter((alias) => !names.has(normal(alias))))
   // Streets span multiple OSM ways. Take the midpoint of their longest
   // in-bounds segment, never the centroid of a curve across a city block.
@@ -786,7 +850,51 @@ const frontage = city.buildings
     return { b, stops }
   })
   .filter((f) => f.stops.length)
+for (const id of new Set(greenFronts.map((s) => s.id))) {
+  const b = city.buildings.find((f) => f.id === id)!
+  const stops = greenFronts.filter((s) => s.id === id).map((s) => ({ name: s.name, pos: s.pos as Vec2 }))
+  frontage.push({ b, stops })
+}
+// Pins can come from the original OSM feature, a relocated wall anchor or
+// a rendered map icon. All three should lead to the same camera.
+// Raw OSM names can be shared by different branches, so bind these
+// particular nodes to their own entrances instead of taking the first hit.
+const branch: Record<string, string> = {
+  n1448802317: 'Whipple Museum',
+  n8687402376: 'Museum of Zoology',
+  n497841920: 'Sedgwick Museum',
+  n497841913: 'Museum of Archaeology and Anthropology',
+  n298291229: 'Fitzbillies King’s Parade',
+  n1469982916: 'Fitzbillies Trumpington Street',
+  n298291231: 'Caffè Nero King’s Parade',
+  n302365445: 'Caffè Nero Market Street',
+  n581171315: 'Scudamore’s Mill Lane',
+  n470931043: 'Michaelhouse Café',
+  n781634625: 'G. David',
+  n4510848039: 'The Cambridge Satchel Company',
+}
+const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
+  const key =
+    branch[id] ??
+    ((['memorial', 'monument'].includes(tags.historic) ||
+      tags['addr:street'] === 'Green Street' ||
+      greenFronts.some((site) => site.name === tags.name)) &&
+      tags.name)
+  if (!key) return []
+  const destination = resolveWaypoint(key)
+  if (!destination) return []
+  const view = arrivalViews.find((v) => v.name === destination.name)?.view
+  return [{ point, view, pos: destination.pos }]
+})
 export function publicApproach(pos: Vec2): Vec2 {
+  const wall = greenFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)
+  if (wall) return wall.pos as Vec2
+  const pin = subjectPins.find(
+    ({ point, view }) => distance(point, pos) < 0.01 || (view && distance(view, pos) < 0.01)
+  )
+  if (pin) return pin.pos
+  for (const obstacle of landmarkObstacles)
+    if (distance(obstacle.pos, pos) <= obstacle.r) return obstacle.approach
   // A dropped pin directly on the stone should face the poem too.
   if (xuZhimoObstacles.some((o) => distance(o.pos, pos) <= o.r)) return xuZhimo.pos
   const match = frontage.find(({ b }) => occupies(...pos, b))

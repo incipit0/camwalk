@@ -1,5 +1,6 @@
 import { RiverBirds } from './RiverBirds'
 import { XuMemorial } from './XuMemorial'
+import { memorialModels } from './Memorials'
 import { xuZhimo } from '../geo/xuZhimo'
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
@@ -213,6 +214,9 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
         ))}
       <Model paint={ground} />
       <Model paint={details} />
+      {memorialModels.map(({ id, view: [x, z], paint }) =>
+        Math.hypot(x - at.x, z - at.z) < 158 ? <Model key={id} paint={paint} /> : null
+      )}
       <Model paint={kings} />
       <ChapelPhoto />
       <MarketPhoto />

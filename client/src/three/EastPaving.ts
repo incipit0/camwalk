@@ -600,10 +600,13 @@ const green: Row[] = [
   [108.2, -293.71, 1.56, 4.05, 4.01],
   [96.75, -286.88, 1.58, 4.03, 4.3],
   [85.84, -280.37, 1.51, 3.77, 5.15],
-  [77.85, -277.19, 1.47, 3.41, 4.86],
-  [68.01, -275, 1.36, 2.62, 4.91],
-  [61.8, -274.42, 1.27, 1.98, 3.02],
-  [52.37, -273.38, 1.5, 2.7, 3.35],
+  [77.85, -277.19, 1.44, 3.41, 4.86],
+  // Follow the passage centre between Nos 10 and 13 Trinity Street.
+  // Its narrowest cross-section is just 3.64 m between the two walls.
+  [68.01, -275.26, 1.09, 2.62, 4.91],
+  [61.8, -274.69, 1.04, 2.14, 2.47],
+  [57.4, -274.39, 1.09, 2.37, 2.41],
+  [52.37, -274.09, 1.26, 2.69, 2.81],
 ]
 const greenPosts: Vec2[] = []
 const greenNodes = profile(green)
@@ -629,7 +632,53 @@ const greenCycles: [number, number, number][] = [
   [152.665, -317.712, -1.046],
 ]
 
+// The two granite channels each have a narrow, pale stone lip. Lay separate
+// lengths on the mitred cross-sections, so joints follow the turn without
+// leaving holes or filling the walking surface with thin box colliders.
+function lip(k: Kit, a: Station, b: Station, side: number) {
+  const length = b.chain - a.chain
+  const n = Math.max(1, Math.round(length / 0.856))
+  const corner = (u: number, t: number, y: number): P => {
+    const p = a.point(side * (a.half + u), y),
+      q = b.point(side * (b.half + u), y)
+    return [p[0] + (q[0] - p[0]) * t, y, p[2] + (q[2] - p[2]) * t]
+  }
+  const tones = ['stone:#978f82', 'stone:#b8aa99', 'stone:#afa08d', 'stone:#847d75', 'stone:#a49b91']
+  for (let i = 0; i < n; i++) {
+    const start = i / n,
+      end = (i + 1) / n - 0.008 / length
+    const tint = tones[Math.floor(83 * Math.abs(Math.sin((i + a.chain + side) * 16.73))) % tones.length]
+    const p = corner(0.111, start, 0.023),
+      q = corner(0.249, start, 0.023)
+    const r = corner(0.249, end, 0.023),
+      t = corner(0.111, end, 0.023)
+    k.tri(p, q, r, tint)
+    k.tri(p, r, t, tint)
+  }
+}
+
+// Unlit festoons visible above the shop signs in the 2023 view of No. 16.
+// https://www.geograph.org.uk/photo/7416908
+function festoons(k: Kit) {
+  for (let i = 0; i < 10; i++) {
+    const x = 91.35 + 6.44 * i,
+      z = -286.88 - (x - 96.75) * 0.5967
+    const dx = i % 2 === 0 ? 0.59 : 0.235,
+      dz = i % 2 === 0 ? 0.82 : 1.024
+    const height = 5.87 + Math.sin(i * 8.1) * 0.21
+    const at = (t: number): P => [x + t * dx, height - 0.67 + 0.67 * (t / 4.4) ** 2, z + t * dz]
+    for (let j = -9; j < 9; j++) {
+      const p = at(j * 0.5)
+      k.rod(...p, ...at((j + 1) * 0.5), 0.009, 'metal:#3a3833', 5)
+      if (Math.abs(j) > 7) continue
+      k.cyl(p[0], p[1] - 0.04, p[2], 0.018, 0.023, 0.087, iron, 6)
+      k.ball(p[0], p[1] - 0.119, p[2], 0.042, 0.049, 0.042, '#e4d9be')
+    }
+  }
+}
+
 function greenStreet(k: Kit) {
+  festoons(k)
   for (let i = 1; i < greenNodes.length; i++) {
     const a = greenNodes[i - 1],
       b = greenNodes[i],
@@ -639,9 +688,12 @@ function greenStreet(k: Kit) {
     // close to 10 cm and the joints continuous through the change of width.
     const A = a.half - 0.139,
       B = b.half - 0.139
-    lay(-A, A, y, 'setts:#c9d0e0', -B, B, y, 1.18)
+    // Granite is a mix of warm pink and grey. The close foreground in
+    // Cambridge BID's 2025 photos also shows a subtle crown towards mid-lane.
+    // https://www.cambridgebid.co.uk/news/2025/4/30/brand-new-sky-garden-has-arrived-on-green-street-for-the-summer
     for (const s of [-1, 1]) {
       const side = s < 0 ? 'left' : 'right'
+      lay(0, s * A, y + 0.014, 'greenSetts:#d6c2ac', 0, s * B, y, 1.12)
       // Rotate the larger scan to carry two straight 12 cm rows around
       // each curve. Map across the gutter independently of the road width.
       const edge = y - 0.008
@@ -652,7 +704,7 @@ function greenStreet(k: Kit) {
       const u = a.chain * 1.12,
         v = b.chain * 1.12,
         d = (2 * 2.15) / 15
-      const drain = 'cobble:#c7c8cd'
+      const drain = 'cobble:#eadcc3'
       k.tri(p, q, r, drain, [
         [u, 0],
         [u, d],
@@ -668,12 +720,22 @@ function greenStreet(k: Kit) {
         s * (a.half + 0.111),
         s * (a.half + 0.248),
         0.022,
-        kerb,
+        'stone:#6d665e',
         s * (b.half + 0.111),
         s * (b.half + 0.248),
         0.022
       )
-      lay(s * (a.half + 0.248), s * a[side], 0.022, stone, s * (b.half + 0.248), s * b[side])
+      lip(k, a, b, s)
+      lay(
+        s * (a.half + 0.248),
+        s * a[side],
+        0.022,
+        'flags:#dbc7af',
+        s * (b.half + 0.248),
+        s * b[side],
+        0.022,
+        0.837
+      )
     }
   }
   for (const [x, z, yaw] of greenCycles)

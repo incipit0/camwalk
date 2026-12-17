@@ -293,12 +293,22 @@ async function travel(page: Page, observer: Page) {
   assert(box)
   const scale = (box.height - 93) / 480
   poses.length = 0
+  // At overview scale the long Cambridge Satchel label can cover the
+  // pavement. Target the coordinates independently of the label layout.
+  const pin = map.getByRole('button', { name: 'Drop pin', exact: true })
+  await pin.click()
+  assert.equal(await pin.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape')
+  assert.equal(await pin.getAttribute('aria-pressed'), 'false')
+  await pin.click()
   await surface.click({
     position: {
       x: box.width / 2 + (88 + 43) * scale,
       y: box.height / 2 + (-115 - 26) * scale,
     },
   })
+  await map.getByText('Dropped pin', { exact: true }).first().waitFor()
+  assert.equal(await pin.getAttribute('aria-pressed'), 'false')
   await map.getByRole('button', { name: 'Teleport here' }).click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(p.y) < 0.05),
@@ -437,6 +447,16 @@ try {
     ['Xu Zhimo', 'xu-zhimo-memorial'],
     ['徐志摩', 'xu-zhimo-memorial'],
     ['Xu Zhimo garden', 'xu-zhimo-memorial-garden'],
+    ['Alan Turing', 'scott-s-building-alan-turing-plaque'],
+    ['DNA', 'dna-double-helix-1953'],
+    ['Hitcham Cloister', 'pembroke-college-s-war-memorial'],
+    ['William Pitt', 'william-pitt-the-younger'],
+    ['Marlowe', 'christopher-marlowe-john-fletcher'],
+    ['Green Street', 'green-street'],
+    ['10 Green Street', 'cambridge-gin-laboratory'],
+    ['TK Maxx Green Street', 'tk-maxx-green-street-entrance'],
+    ['Bill’s', 'bill-s'],
+    ['White Stuff', 'white-stuff'],
   ]) {
     await field.fill(address)
     await field.press('Enter')

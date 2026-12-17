@@ -168,6 +168,13 @@
   image-rendering: auto;
   touch-action: none;
 }
+.city-stage[data-placing-pin='true'] canvas {
+  cursor: crosshair !important;
+}
+.city-stage[data-placing-pin='true'] :is(.city-symbol, .city-friend) {
+  pointer-events: none;
+  opacity: 0.45;
+}
 .city-stage canvas.dragging {
   cursor: grabbing !important;
 }
@@ -339,6 +346,7 @@
   pointer-events: none;
 }
 .city-filters button {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;

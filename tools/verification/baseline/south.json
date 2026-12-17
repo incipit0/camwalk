@@ -1,0 +1,162 @@
+[
+  {
+    "id": "h-s01",
+    "street": "miss",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1530/historic-core-appraisal-2016-peas-hill.pdf",
+    "evidence": "The Peas Hill photographs and plan distinguish the four-storey Guildhall from the lower, set-back Old Library at the southern end. The appraisal identifies a small square here and stone paving with setted gutters.",
+    "notes": "The fork and the distant market opening are present. The model extends the full-height Guildhall treatment across the Old Library corner, losing the change of height and facade. The broad asphalt foreground has sharp yellow returns with little sign of the stone gutters."
+  },
+  {
+    "id": "h-s02",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1481/historic-core-appraisal-2016-benet-street.pdf",
+    "evidence": "The view along Bene’t Street shows painted and timber fronts, a projecting pub sign, narrow pavements and an articulated stone building at the bend.",
+    "notes": "The projecting green sign and timber front locate the pub. The row beyond it becomes a flat, repetitive wall. The tarmac and narrow kerbs are plausible, but the paint runs in unusually straight, uninterrupted pairs."
+  },
+  {
+    "id": "h-s03",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/yi3imlbj/botolph-lane.pdf",
+    "evidence": "The lane photograph shows a high brick boundary with branches over the wall, a slim footway and small painted cottages with low, differing eaves and shutters.",
+    "notes": "The tall wall and bend survive. The neat strip of paving beneath the wall and tall repeated windows opposite overstate the width and height of the cottage section. The last turn is only partly visible in the source."
+  },
+  {
+    "id": "h-s04",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/idupd2qv/downing-street.pdf",
+    "evidence": "The hotel has arched openings and a projecting glazed canopy. The university elevations have deeply modelled bays and large mullioned windows. The intersection has several separate painted markings.",
+    "notes": "The canopy and arcades identify the corner. The flat range of small rectangular windows opposite misses the university architecture. One white line and a sharp kerb point simplify the road layout."
+  },
+  {
+    "id": "h-s05",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/gisb0qtp/free-school-lane.pdf",
+    "evidence": "The northward photograph shows a dark low range with dormers on the left and projecting pale stone bays opposite, with trees, ironwork and cycles crowding the bend.",
+    "notes": "The dormers and narrow blacktop are recognisable. An open bend and long, flat brick base replace much of the projecting right side. The broad, even slabs and painted edges are much clearer than in the photograph."
+  },
+  {
+    "id": "h-s06",
+    "street": "partial",
+    "paving": "unverified",
+    "source": "https://www.greatercambridgeplanning.org/media/s2poqswe/granta-place.pdf",
+    "evidence": "The University Centre views establish the horizontal concrete bands, planted terrace and low riverside wall. They show the terrace from across the water and the building from the street.",
+    "notes": "The tree-lined waterside position is plausible. The render shows an uninterrupted black railing beside dark ground-floor bays. The angle in the photographs cannot establish the path material underfoot."
+  },
+  {
+    "id": "h-s07",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://www.greatercambridgeplanning.org/media/hovnqyd5/queen-s-land-and-king-s-lane.pdf",
+    "evidence": "The college lane photographs show tall red brick elevations in the open air and a gate across a distant sightline. The interior of this covered section is out of view.",
+    "notes": "The capture lies under repeated white beams and ceiling lights with large grey flags and blue windows. A photograph taken inside this passage is needed to check its layout and finish."
+  },
+  {
+    "id": "h-s08",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1512/historic-core-appraisal-2016-laundress-lane.pdf",
+    "evidence": "The view towards Silver Street shows a narrow asphalt passage with a dark strip along it, pale painted brick opposite darker brick, and a red brick range beyond the exit.",
+    "notes": "The render reaches the red brick range and has the dark longitudinal strip. The broad patch of regular flags and prominent single black bollard at the threshold cannot be confirmed from farther along the lane."
+  },
+  {
+    "id": "h-s09",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/0dqpyc4b/little-st-mary-s-lane.pdf",
+    "evidence": "The churchyard view shows dense foliage through iron railings, an uneven longitudinal asphalt repair, double yellow lines and a narrow paved edge beside the houses.",
+    "notes": "The railings, repair strip and yellow lines are present. The render opens onto a bare lawn and a large red block, removing much of the enclosure. The repair and margins are too straight and even."
+  },
+  {
+    "id": "h-s10",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1522/historic-core-appraisal-2016-mill-lane.pdf",
+    "evidence": "The reverse view down Mill Lane shows varied brick and painted fronts, projecting windows and low eaves, with narrow flagged footways, edge lines and covers in the road.",
+    "notes": "The asphalt and raised edges are present. The blank left forecourt and repeated high brick range on the right flatten the changing frontage. The road lacks the visible patches and ironwork."
+  },
+  {
+    "id": "h-s11",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/ekdh5zit/pembroke-street.pdf",
+    "evidence": "The photographs show a varied sequence of red and brown brick, projecting stone windows, tall chimneys and entrances. A painted white line runs along the asphalt towards the junction.",
+    "notes": "The brick and stone sides and white road line register correctly. Almost identical square windows run the full length of both sides. The regular margins lose the changes in pavement width at the entrances."
+  },
+  {
+    "id": "h-s12",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/ekdh5zit/pembroke-street.pdf",
+    "evidence": "The view through the bend shows the white road marking curling past a long college wall with stone-framed windows and chimneys. Low painted buildings meet the opposite kerb.",
+    "notes": "The rendered white line follows the turn in angular steps. The wall breaks at a low red parapet and the opposing three-storey brick and stone fronts are markedly taller and more repetitive."
+  },
+  {
+    "id": "h-s13",
+    "street": "unverified",
+    "paving": "unverified",
+    "source": "https://telephone-exchanges.org.uk/exchanges/cambridge-exchanges/",
+    "evidence": "The exchange photograph shows the service access, tall brick flank with small openings and dark surfacing. The branch towards St Andrew’s Street is obscured.",
+    "notes": "The render has the featureless brick flank on the left and a dark strip at its foot. The red doorway, diagonal paving and building across the end lie beyond the photographed area."
+  },
+  {
+    "id": "h-s14",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1545/historic-core-appraisal-2016-silver-street.pdf",
+    "evidence": "The reverse street view and college close-up show a bend past weathered red brick, small stone surrounds and high chimneys. A white line changes direction along the road.",
+    "notes": "The right brick range and bend are recognisable. The facade has few of the irregular openings and the road has two straight pairs of yellow lines without the contrasting white marking."
+  },
+  {
+    "id": "h-s15",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/tgnpsg3y/tennis-court-road.pdf",
+    "evidence": "Views along Tennis Court Road show brick institutional ranges, trees rising over boundary walls and railings, and a narrow, kerbed asphalt road. The photos cover several parts of the road.",
+    "notes": "The brick range and road bend are plausible. The render opens onto a vast field of paving on the right with little of the tree canopy, wall or planted edge. The exact extent of this forecourt remains uncertain."
+  },
+  {
+    "id": "h-s16",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/oqqn3gfl/tennis-court-terrace.pdf",
+    "evidence": "The view towards the service ramp shows small two-storey brick terraces on the left, planting behind a low wall on the right and a dark seam along pale asphalt.",
+    "notes": "The road seam and distant terrace are visible. Oversized blocks frame the foreground. The narrow garden fronts, vegetation and barrier at the ramp are lost and the yellow lines run at a constant spacing."
+  },
+  {
+    "id": "h-s17",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1558/historic-core-appraisal-2016-trumpington-street.pdf",
+    "evidence": "The Corpus Christi and northern street photographs show a pale college facade, a strongly modelled gate tower, varied opposite fronts and patched asphalt beside stone slabs.",
+    "notes": "The model has a tall stone frontage, ironwork and bikes to the right. Its dark repeated bays and the plain sash front opposite simplify both sides. The tarmac lacks the visible patchwork and differing kerb treatments."
+  },
+  {
+    "id": "h-s18",
+    "street": "unverified",
+    "paving": "partial",
+    "source": "https://www.greatercambridgeplanning.org/media/1558/historic-core-appraisal-2016-trumpington-street.pdf",
+    "evidence": "The appraisal shows the street’s college frontages and the junctions at either end. The pictures do not establish the exact pair of frontages at the pillar box in this view.",
+    "notes": "The red box, square doorway and repetitive window grid need a closer north-facing photograph. The tarmac and flagged edges are plausible, but the uninterrupted double lines and uniform slabs differ from the street photographs."
+  },
+  {
+    "id": "h-s19",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://s2.geograph.org.uk/geophotos/06/82/94/6829498_053c6e2a_1024x1024.jpg",
+    "evidence": "The Pitt Building view shows a deeply recessed arched entrance and buttresses, crossing lights, white zigzags, a kerb drain and St Botolph’s tower behind the red buildings. Photographed 2 May 2021.",
+    "notes": "The tower, red range, crossing marks and gate align. The doorway is much flatter, the foreground pavement is unusually broad and the road loses the worn gutter and drainage detail. The left shop names are outside the reference."
+  },
+  {
+    "id": "h-s20",
+    "street": "partial",
+    "paving": "partial",
+    "source": "https://greatercambridgeplanning.org/media/1560/historic-core-appraisal-2016-wheeler-street-parsons-court.pdf",
+    "evidence": "The appraisal shows the Cambridge Arts Theatre frontage with a pale fascia, distinctly scaled neighbouring shops, a dormered white building and a tight turn on the approach.",
+    "notes": "The theatre appears across the turn, but the gold sign and continuous flat tan elevation lose the varied shopfronts. The paved edges and asphalt are plausible. The large open junction and hard right-angled markings are poorly supported."
+  }
+]

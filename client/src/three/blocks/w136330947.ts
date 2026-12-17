@@ -7,7 +7,7 @@ import { sash } from './trumpingtonSashes'
 export default {
   id: 'w136330947',
   name: 'Mill Lane Studio',
-  view: [-99.22, 264.1, -97.18, 264.59, 2.766],
+  view: [-99.34, 263.2, -97.18, 264.59, 2.766],
   wall: 'plaster:#dfae93',
   facade(k, { w, h, z, yaw }) {
     if (!(Math.sin(yaw) < -0.84 || z > 264)) return false

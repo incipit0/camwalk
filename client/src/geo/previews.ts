@@ -7,7 +7,7 @@ type Shot = { name: string; pos: Vec2; view: Vec2; pitch: number }
 export const streetViews: Shot[] = [
   ...viewpoints,
   { name: 'King’s Parade', pos: destinations.parade, view: [-3, -124], pitch: 0.14 },
-  { name: 'King’s College Chapel', pos: [10, -97], view: [-30, -101], pitch: 0.32 },
+  { name: 'King’s College Chapel', pos: destinations.chapel, view: [-30, -101], pitch: 0.32 },
   { name: 'Pembroke College Old Court', pos: destinations.court, view: [142, 247], pitch: 0.16 },
   { name: 'Market Square', pos: destinations.market, view: [108.7, -152.44], pitch: 0.05 },
   {

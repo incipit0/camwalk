@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
 import { spawn } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
+import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
+import { greenFronts } from '../../client/src/geo/greenStreet'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
 import { addressLabels, physicalPosition, sites } from '../../client/src/geo/mapLabels'
 import { streetViews } from '../../client/src/geo/previews'
 import {
+  arrivalViews,
   destinations,
   distance,
   landmarks,
@@ -19,7 +22,7 @@ import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
 import { collisionSurface, fountain } from '../../client/src/three/CitySurface'
 import { collegeGeometry } from '../../client/src/three/Pembroke'
 import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
-import { pedestrian, radius, halfHeight } from '../../client/src/three/motor'
+import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { safeLanding, followRoute } from '../../client/src/three/navigation'
 import { nearbyStreet, streetClear } from '../../client/src/three/streetPlan'
 import { walks } from '../../client/src/three/coveredWalks'
@@ -152,6 +155,135 @@ test('Photographed landmarks have clear landing points and walking routes from K
     assert.ok(!land(pos).snapped, name)
     const path = walkingRoute(destinations.parade, pos)
     assert.ok(path.length && distance(path.at(-1)!, pos) < 1.5, name)
+  }
+})
+test('Every registered street preview has a directory approach facing its subject', () => {
+  for (const shot of streetViews) {
+    const stop = resolveWaypoint(shot.name)
+    assert.ok(stop, shot.name)
+    assert.deepEqual(stop.pos, shot.pos, shot.name)
+    const landing = safeLanding(world, R, player, stop.pos)
+    assert.ok(landing && landing.yaw !== undefined, shot.name)
+    const yaw = Math.atan2(landing.x - shot.view[0], landing.z - shot.view[1])
+    assert.ok(Math.cos(landing.yaw - yaw) >= Math.cos(Math.PI / 12), shot.name)
+  }
+})
+test('Every named memorial leads to its own safe approach and points the camera at its subject', () => {
+  const memorials = city.pois.filter(
+    ({ tags }) => tags.name && ['memorial', 'monument'].includes(tags.historic)
+  )
+  assert.equal(memorials.length, 10)
+  const approaches = new Set<string>()
+  for (const { id, tags, point } of memorials) {
+    const destination = resolveWaypoint('Teleport me to ' + tags.name)
+    assert.ok(destination, id)
+    const { name, pos } = destination
+    const shot = arrivalViews.find((s) => s.name === name)!
+    approaches.add(JSON.stringify(pos))
+    assert.equal(sites.find((s) => s.name === name)?.category, 'Sights', name)
+    assert.ok(addressLabels[name], name)
+    const exteriorOnly = id === crippsApproach.id
+    assert.equal(
+      streetViews.some((s) => s.name === name),
+      !exteriorOnly,
+      name
+    )
+    assert.deepEqual(physicalPosition(destination), exteriorOnly ? pos : shot.view)
+    if (exteriorOnly) assert.match(name, /exterior/i)
+    for (const pin of [point, pos, shot.view]) {
+      const to = safeLanding(world, R, player, pin)!
+      assert.deepEqual([to.x, to.z], pos, name)
+      assert.equal(to.pitch, shot.pitch, name)
+      assert.equal(to.yaw, Math.atan2(to.x - shot.view[0], to.z - shot.view[1]), name)
+    }
+    const route = walkingRoute(destinations.parade, point)
+    if (landmarkSites.find((s) => s.id === id)?.connected === false) {
+      assert.match(addressLabels[name], /teleport/i, name)
+      assert.equal(route.length, 0, name)
+    } else {
+      assert.ok(route.length && distance(route.at(-1)!, pos) < 1.5, name)
+      assertGuidedWalk(destinations.parade, pos, 4, name)
+    }
+  }
+  assert.equal(approaches.size, memorials.length)
+})
+test('Public museums and theatres have reachable exterior approaches and face their own frontage', () => {
+  for (const [query, name, id] of [
+    ['Whipple Museum', 'Whipple Museum of the History of Science', 'n1448802317'],
+    ['Pembroke Arch', 'Museum of Zoology', 'n8687402376'],
+    ['Sedgwick Museum', 'Sedgwick Museum of Earth Sciences', 'n497841920'],
+    ['MAA', 'Museum of Archaeology and Anthropology', 'n497841913'],
+    ['10 St Edward’s Passage', 'Corpus Playroom'],
+    ['Town & Gown', 'Town and Gown'],
+  ]) {
+    const shot = viewpoints.find((s) => s.name === name)!
+    assert.equal(resolveWaypoint('Walk me to ' + query)?.name, name)
+    assert.equal(sites.find((s) => s.name === name)?.category, 'Sights', name)
+    const point = id ? city.pois.find((poi) => poi.id === id)!.point : shot.pos
+    const to = safeLanding(world, R, player, point)!
+    assert.deepEqual([to.x, to.z], shot.pos, name)
+    assert.equal(to.yaw, Math.atan2(to.x - shot.view[0], to.z - shot.view[1]), name)
+    assert.equal(to.pitch, shot.pitch, name)
+    assertGuidedWalk(destinations.parade, shot.pos, 4, name)
+  }
+})
+test('A displaced landmark arrival still faces the same subject', () => {
+  const site = landmarkSites.find((s) => s.name === 'DNA Double Helix 1953')!
+  const block = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(site.pos[0], 0.45, site.pos[1]))
+  world.createCollider(R.ColliderDesc.cuboid(0.34, 0.45, 0.34), block)
+  world.step()
+  try {
+    const to = safeLanding(world, R, player, site.pos)!
+    assert.ok(to.snapped)
+    assert.equal(to.yaw, Math.atan2(to.x - site.view[0], to.z - site.view[1]))
+    assert.ok(
+      Math.abs(Math.tan(to.pitch!) * distance([to.x, to.z], site.view) - (site.y - standingEyeHeight)) < 0.001
+    )
+  } finally {
+    world.removeRigidBody(block)
+    world.step()
+  }
+})
+test('Viewing positions distinguish both sides of a lane and aliases pick the right facade', () => {
+  for (const [i, a] of streetViews.entries()) {
+    for (const b of streetViews.slice(0, i))
+      assert.ok(distance(a.pos, b.pos) >= 0.01, a.name + ' shares a camera position with ' + b.name)
+  }
+  for (const [query, name] of [
+    ['Turing', 'Scott’s Building · Alan Turing plaque'],
+    ['Alan Turing', 'Scott’s Building · Alan Turing plaque'],
+    ['Scott’s Building', "Scott's Building"],
+    ['DNA plaque', 'DNA Double Helix 1953'],
+    ['Eagle pub', 'The Eagle'],
+    ['G. David', 'G. David Bookseller · 16 St Edward’s Passage'],
+    ['The Cambridge Satchel Company', 'Cambridge Satchel · 2 St Mary’s Passage'],
+    ['Michaelhouse Café', 'Michaelhouse'],
+    ['Fitzbillies Trumpington Street', 'Fitzbillies · 52 Trumpington Street'],
+    ['Fitzbillies King’s Parade', 'Fitzbillies · 15 King’s Parade'],
+    ['Cafe Nero Market Street', 'Caffè Nero · Market Street'],
+    ['Cafe Nero King’s Parade', 'Caffè Nero · King’s Parade'],
+    ['Optical Express', 'Optical Express · 39–41 Petty Cury'],
+    ['Scudamore’s boathouse', 'Scudamore’s Punting Company'],
+    ['Great Saint Mary, The University Church', 'Great St Mary’s'],
+  ]) {
+    const site = viewpoints.find((s) => s.name === name)!
+    assert.equal(searchWaypoints(query)[0]?.name, name, query)
+    assert.deepEqual(resolveWaypoint('Walk me to ' + query)?.pos, site.pos, query)
+  }
+  for (const [id, label] of [
+    ['n1469982916', 'Fitzbillies Trumpington Street'],
+    ['n298291229', 'Fitzbillies King’s Parade'],
+    ['n302365445', 'Cafe Nero Market Street'],
+    ['n298291231', 'Cafe Nero King’s Parade'],
+    ['n581171315', 'Scudamore’s Mill Lane'],
+    ['n470931043', 'Michaelhouse Café'],
+    ['n781634625', 'G. David'],
+    ['n4510848039', 'The Cambridge Satchel Company'],
+  ]) {
+    const node = city.pois.find((s) => s.id === id)!
+    const to = safeLanding(world, R, player, node.point)!
+    assert.deepEqual([to.x, to.z], resolveWaypoint(label)?.pos, label)
+    assert.ok(Number.isFinite(to.yaw), label)
   }
 })
 test('Xu Zhimo searches select the poem, with a separate route to the garden', () => {
@@ -313,29 +445,41 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
     ['court', 'dock', 8],
     ['parade', 'market', 6.4],
     ['parade', 'bridge', 8 * 1.6],
-    ['parade', 'poem', 4],
     ['bridge', 'poem', 4],
     ['poem', 'garden', 4],
   ] as const) {
-    const { p } = land(destinationsWithShops[from])
-    const guide = followRoute(p, destinationsWithShops[to])
-    const { yaw, pitch } = p
-    for (let i = 0; ; i++) {
-      assert.ok(i < 12500)
-      const move = guide.step(p, speed, world.timestep)
-      assert.equal(p.yaw, yaw)
-      assert.equal(p.pitch, pitch)
-      if (typeof move === 'string') {
-        assert.equal(move, 'arrived', to + ' at ' + JSON.stringify(p))
-        assert.ok(distance([p.x, p.z], destinationsWithShops[to]) < 1.5)
-        break
-      }
-      assert.ok(Math.hypot(move.x, move.z) <= speed + 0.001)
-      motor.move(player, capsule, p, move.x, move.z, false)
-      world.step()
-      assert.ok(p.y >= -0.032 && p.y < 1.9)
-    }
+    assertGuidedWalk(destinationsWithShops[from], destinationsWithShops[to], speed, to)
   }
+})
+function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) {
+  const { p } = land(start)
+  const guide = followRoute(p, end)
+  const { yaw, pitch } = p
+  for (let i = 0; ; i++) {
+    assert.ok(i < 12500, label)
+    const move = guide.step(p, speed, world.timestep)
+    assert.equal(p.yaw, yaw)
+    assert.equal(p.pitch, pitch)
+    if (typeof move === 'string') {
+      assert.equal(move, 'arrived', label + ' at ' + JSON.stringify(p))
+      assert.ok(distance([p.x, p.z], end) < 1.5, label)
+      break
+    }
+    assert.ok(Math.hypot(move.x, move.z) <= speed + 0.001)
+    motor.move(player, capsule, p, move.x, move.z, false)
+    world.step()
+    assert.ok(p.y >= -0.032 && p.y < 1.9)
+  }
+}
+test('Rapier reaches all Green Street approaches in order and crosses the bend in both directions', () => {
+  const east = resolveWaypoint('Green Street')!.pos
+  let here = east
+  for (const site of [...greenFronts].sort((a, b) => b.pos[0] - a.pos[0])) {
+    const next = site.pos as Vec2
+    assertGuidedWalk(here, next, 4, site.name)
+    here = next
+  }
+  assertGuidedWalk(here, east, 5.5, 'East towards Sidney Street')
 })
 test('The player can stand on and take a step from every fixed street survey viewpoint', () => {
   const blocked: string[] = []

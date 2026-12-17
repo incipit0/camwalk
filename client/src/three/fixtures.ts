@@ -2,6 +2,7 @@ import nodes from '../geo/fixtures.json'
 import type { Vec2 } from '../geo'
 import { allTrees } from '../geo/trees'
 import { xuBenchObstacles, xuZhimoObstacles } from '../geo/xuZhimo'
+import { landmarkObstacles } from '../geo/landmarkSites'
 import { sidneyFurniture } from './SidneyPaving'
 import { passageFurniture } from './SenatePassage'
 import { northFurniture } from './NorthPaving'
@@ -21,6 +22,7 @@ import type { Kit } from './kit'
 type Obstacle = { pos: Vec2; r: number; h: number }
 type Fixture = (typeof nodes)[number] & { yaw: number }
 export const streetObstacles: Obstacle[] = [
+  ...landmarkObstacles,
   ...xuZhimoObstacles,
   ...xuBenchObstacles,
   ...gateObstacles,

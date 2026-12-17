@@ -344,6 +344,10 @@ function leafLitter() {
   return new T.MeshStandardMaterial({ map, roughness: 0.99, alphaTest: 0.37 })
 }
 export function surface(name: string, instanced = false): T.Material {
+  if (name === 'pitt')
+    return new T.MeshStandardMaterial({ map: photo('/memorials/pitt.jpg'), roughness: 0.68, metalness: 0.16 })
+  if (name === 'marlowe' || name === 'hitcham')
+    return new T.MeshStandardMaterial({ map: photo('/memorials/' + name + '.jpg'), roughness: 0.83 })
   if (name === 'xuLeaves')
     return new T.MeshStandardMaterial({
       map: photo('/vegetation/vegetation_tree_branch_30.png'),
@@ -613,6 +617,8 @@ export function surface(name: string, instanced = false): T.Material {
     mat.customProgramCacheKey = () => name
     return mat
   }
+  const greenSetts = name === 'greenSetts'
+  if (greenSetts) name = 'setts'
   if (!spans[name]) return new T.MeshStandardMaterial({ roughness: 0.86, metalness: 0.025 })
   const map = texture(name)
   const mat = new T.MeshStandardMaterial({
@@ -645,7 +651,7 @@ export function surface(name: string, instanced = false): T.Material {
     mat.color.setRGB(1.45, 1.59, 1.71)
   }
   if (['pavement', 'cobble', 'asphalt', 'pavers', 'herringbone', 'setts', 'flags'].includes(name)) {
-    mat.customProgramCacheKey = () => 'paving-' + name
+    mat.customProgramCacheKey = () => (greenSetts ? 'green-street-granite' : 'paving-' + name)
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.wetness = wetness
       shader.uniforms.shelter = shelter
@@ -682,6 +688,32 @@ export function surface(name: string, instanced = false): T.Material {
       `
         )
       if (name === 'flags') dressFlags(shader)
+      if (greenSetts) {
+        // Preserve the scanned joints, normals and drainage. Change mineral
+        // colour by course and stone instead of repeating a blue-grey slab.
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
+          #include <map_fragment>
+          vec2 course = vMapUv*29.;
+          float row = floor(course.y);
+          vec2 tile = vec2(floor(course.x+.5*mod(row,2.)),row);
+          float grain = fract(sin(dot(mod(tile,211.),vec2(37.223,12.719)))*4375.419);
+          float fade = 1.-smoothstep(.18,1.,length(fwidth(course)));
+          float joint = smoothstep(.025,.116,diffuseColor.g);
+          // Groups of replacement stones and wheel wear break up the
+          // uniform tint over the long view down to the bend.
+          vec2 patchUv = mat2(.27,-.13,.13,.27)*vMapUv;
+          float weather = texture2D(map,patchUv).g;
+          float patchTone = smoothstep(.13,.34,weather);
+          vec3 mixStone = mix(vec3(.74,.84,.94),vec3(1.21,1.01,.91),grain);
+          float track = 1.-smoothstep(.025,.124,abs(abs(vMapUv.x)-.228));
+          diffuseColor.rgb *= mix(vec3(1.),mixStone,fade*joint)
+            * mix(vec3(.76,.73,.68),vec3(1.15,1.18,1.26),patchTone)
+            * (1.+.14*track);
+        `
+        )
+      }
     }
   } else if (name === 'grass' && !instanced) {
     mat.onBeforeCompile = (shader) => {

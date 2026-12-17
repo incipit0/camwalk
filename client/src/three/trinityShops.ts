@@ -196,7 +196,7 @@ const shops: Shop[] = [
     shopTop: 3.43,
     trim: '#957452',
     strength: 1.31,
-    bottom: 0.54,
+    bottom: 0.06,
   },
   {
     file: '9',
@@ -318,7 +318,9 @@ function elevation(s: Shop) {
   } else if (s.file === 'sage') {
     // Brickwork above this shop continues from the adjacent site.
   } else p.patch(edge, 0, 1, shopTop - 0.02, top, upper, depth)
-  if (s.file !== '20') p.patch(edge, 0, 1, s.bottom ?? 0.016, shopTop, glass, depth + 0.034)
+  // Nos. 10, 13 and 14 now have their own street-level joinery and displays.
+  if (!['20', '10', '13', '14'].includes(s.file))
+    p.patch(edge, 0, 1, s.bottom ?? 0.016, shopTop, glass, depth + 0.034)
   if (s.file === '20') {
     // The second bookshop survey provides unoccluded display windows.
     p.patch(edge, 0, 1, 0.36, shopTop, glass, depth + 0.036)
@@ -328,11 +330,6 @@ function elevation(s: Shop) {
   }
   if (s.file === '19')
     p.patch(edge, 0.55, 0.654, 0.02, 2.57, [230, 510, 252, 510, 252, 602, 229, 602], depth + 0.04)
-  if (s.file === '10') {
-    // North return of the projecting street corner.
-    const side: Wall = [[69.94, -273.55], edge[0]]
-    p.patch(side, 0.58, 1, 0, top, [102, 205, 193, 158, 186, 493, 63, 494], 0.088)
-  }
   return p.geometry()
 }
 function books() {
@@ -395,7 +392,7 @@ export function shopTrim(k: Kit) {
       k.box(w / 2, h - 0.116, z + 0.025, w, 0.067, 0.261, trim)
       const bottom = shop.bottom ?? (file === '20' ? 0.372 : 0.136)
       k.box(w / 2, bottom / 2, z - 0.046, w, bottom, 0.239, trim)
-      for (const t of shop.post ?? [])
+      for (const t of file === '13' || file === '14' ? [] : (shop.post ?? []))
         k.box(
           w * t,
           (h - (file === '20' ? 1.1 : 0.08)) / 2,
@@ -466,30 +463,6 @@ export function shopTrim(k: Kit) {
             k.box(w * (x + (t * span) / 2), (h + top) * 0.5, z + 0.049, 0.097, top - h, 0.13, iron)
         }
         for (const y of [h + 0.085, h + (top - h) * 0.49]) k.box(w * 0.5, y, z + 0.045, w, 0.117, 0.29, iron)
-      }
-      if (file === '10') {
-        k.cyl(0.033, 9.671, 0.013, 0.068, 1.078, 3.92, 'slate:#554c40', 12)
-        k.cyl(0.03, 5.462, 0.016, 1.011, 0.941, 4.828, 'stone:#c3aa86', 12)
-        k.cyl(0.03, 1.39, 0.016, 0.52, 0.562, 2.82, 'stone:#aa926a', 12)
-        k.cyl(0.03, 3.012, 0.016, 1.045, 0.221, 0.97, 'stone:#a68c71', 12)
-        k.cyl(0.03, 11.933, 0.013, 0.018, 0.029, 0.627, iron, 6)
-        for (const t of [0, -0.785, -1.57, -2.355])
-          k.at(0.033, 0, 0.013, t, () => {
-            for (const y of [4.43, 6.74]) k.box(0, y, 0.966, 0.413, 1.439, 0.024, 'leaded:#3c3730')
-          })
-      }
-      if (file === '13') {
-        // Stone street signs and sash windows on the passage return.
-        k.at(w, 0, 0, Math.PI / 2 + 0.161, () => {
-          for (const x of [2.22, 4.89]) {
-            for (const y of [2.18, 5.8, 9.3]) {
-              k.box(x, y, 0.12, 1.125, 1.89, 0.276, 'sash:#e3d5b9')
-              k.box(x, y - 0.975, 0.17, 1.36, 0.112, 0.355, sill)
-              k.box(x, y + 0.992, 0.178, 1.281, 0.178, 0.297, sill)
-            }
-          }
-          k.sign(1.39, 3.835, 0.255, 2.163, 0.42, 'TRINITY STREET', '#ddd4bd', '#292522')
-        })
       }
     })
   }
