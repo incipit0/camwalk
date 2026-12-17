@@ -429,6 +429,104 @@ input::placeholder {
 .panel p {
   font-size: 16px;
 }
+.help-dialog {
+  position: fixed;
+  margin: auto;
+  padding: 0;
+  width: min(800px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  color: var(--ink);
+}
+.help-dialog::backdrop {
+  background: #14291fb0;
+}
+.help-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 32px);
+  padding: 24px 32px 28px;
+}
+.help-card header,
+.help-card footer,
+.help-card h3,
+.help-card a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pine);
+}
+.help-card header {
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dfbd85;
+}
+.help-card h2 {
+  font: 700 clamp(22px, 4vw, 30px)/1.1 'Pixelify Sans', monospace;
+}
+.help-card .close {
+  position: static;
+  flex: none;
+}
+.help-text {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 20px 32px;
+  margin-block: 10px;
+  padding-block: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b88c54 transparent;
+  outline-offset: -2px;
+}
+.help-card h3 {
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 900;
+}
+.help-card h3 svg {
+  width: 19px;
+  height: 19px;
+}
+.help-card p {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.help-card strong {
+  font-weight: 900;
+}
+.help-card footer {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 9px;
+  padding-top: 14px;
+  border-top: 1px solid #dfbd85;
+  font-size: 14px;
+}
+.help-card a {
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px), (max-height: 490px) {
+  .help-card {
+    padding: 18px 22px 22px;
+  }
+  .help-card header {
+    padding-bottom: 8px;
+  }
+  .help-card footer {
+    padding-top: 8px;
+  }
+  .help-text {
+    gap: 14px 24px;
+    padding-block: 2px;
+  }
+}
 .close {
   position: absolute;
   right: 20px;
