@@ -245,6 +245,14 @@
   gap: 4px;
   margin-top: auto;
 }
+.lobby-chat form:focus-within {
+  border-color: var(--pine);
+}
+@media (forced-colors: none) {
+  .lobby-chat input:focus {
+    outline: none;
+  }
+}
 .lobby-chat input {
   background: transparent;
   flex: 1;

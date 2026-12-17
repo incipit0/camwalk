@@ -287,16 +287,13 @@ export function Landing({
           <Users size={20} />
           {loading ? 'Opening the gate…' : !handle ? 'Sign in for team play' : 'Find a team'}
         </button>
-        {handle && (
+        {handle ? (
           <button id="invite" className="action" disabled={loading} type="submit">
-            <UserPlus size={20} /> Create team
+            <UserPlus size={20} /> Team up with friends
           </button>
+        ) : (
+          <p className="team-note">Match or invite friends · Up to {teamSize} walkers</p>
         )}
-        <p className="team-note">
-          {handle
-            ? 'Find other walkers or create a team for friends.'
-            : 'Match or invite friends · Up to ' + teamSize + ' walkers'}
-        </p>
         <button id="public" disabled={loading} className="action" type="submit">
           <Globe2 size={20} />
           Explore as guest
@@ -368,9 +365,9 @@ export function Landing({
                 Team walks
               </h3>
               <p>
-                Explore as a guest or sign in to find a team. Choose <strong>Create team</strong> to walk with
-                friends. Select an open seat to invite someone. Once everyone is ready, the leader starts the
-                walk.
+                Explore as a guest or sign in to find a team. Choose <strong>Team up with friends</strong> to
+                open a lobby, then select an open seat to invite someone. The leader starts the walk when
+                everyone is ready.
               </p>
             </section>
             <section>

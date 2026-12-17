@@ -99,7 +99,7 @@ async function walker(name: string) {
   await code.waitFor()
   await code.fill(inbox.get(email)!)
   await form.getByRole('button', { name: 'Verify and create account' }).click()
-  await page.getByText('Find a team').waitFor()
+  await page.getByRole('button', { name: 'Find a team', exact: true }).waitFor()
   await page.screenshot({ path: 'test-results/team-landing.png' })
   return page
 }
@@ -129,7 +129,7 @@ try {
   const lobby = (page: Page) => page.getByRole('main', { name: 'Team lobby' })
   const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
   const friends = (page: Page) => page.getByRole('dialog', { name: 'Friends' })
-  await button(a, 'Create team').click()
+  await button(a, 'Team up with friends').click()
   await lobby(a).getByText('Friends only').waitFor()
   assert.equal(await a.getByLabel('Cambridge 3D world').count(), 0)
   assert.equal(await lobby(a).getByRole('listitem').count(), 6)
@@ -153,7 +153,7 @@ try {
   await button(duplicate, 'Find a team').click()
   await duplicate.getByRole('alert').filter({ hasText: 'already have a team walk open' }).waitFor()
   await duplicate.close()
-  await button(b, 'Create team').click()
+  await button(b, 'Team up with friends').click()
   await lobby(b).getByText('Friends only').waitFor()
   await button(b, 'Leave lobby').click()
   await button(b, 'Find a team').waitFor()
@@ -193,7 +193,7 @@ try {
   await button(a, 'Leave lobby').click()
   await button(b, 'Start walk').waitFor()
   // Switching teams must be explicit, even if the recipient is alone in a lobby.
-  await button(a, 'Create team').click()
+  await button(a, 'Team up with friends').click()
   await lobby(a).getByText('Friends only').waitFor()
   await button(b, 'Invite friends').click()
   await button(b, 'Invite Rowan').click()
