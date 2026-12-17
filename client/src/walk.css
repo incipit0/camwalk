@@ -206,63 +206,115 @@
   bottom: 25px;
   left: 24px;
 }
-.mic {
-  position: relative;
-}
 .talk .key.voice-channel {
+  position: relative;
   font-size: 14px;
   padding-inline: 11px;
 }
-@media (max-width: 830px) and (pointer: coarse), (max-width: 480px) {
-  .talk .voice-channel {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 6px);
-    min-height: 30px;
-    padding-block: 4px;
-  }
-  .talk:has(.mic) {
-    gap: 5px;
-  }
-}
-@media (max-width: 830px) and (pointer: fine) {
-  .talk .key:not(.voice-channel) {
-    font-size: 0;
-    gap: 0;
-  }
-  .talk:has(.mic) {
-    gap: 5px;
-  }
-}
-.mic small {
+.voice-channel small {
   position: absolute;
-  top: -9px;
-  right: -7px;
+  top: -7px;
+  right: -4px;
   background: #27503a;
   color: white;
   border-radius: 99px;
   min-width: 18px;
+  font-size: 12px;
   line-height: 18px;
 }
-.talk.in-game {
-  z-index: 9;
+.talk .mic {
+  position: relative;
 }
-@media (max-width: 1180px) {
-  .talk.in-game {
-    top: 8px;
-    bottom: auto;
-    left: 12px;
+.talk .mic span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 22px;
+  white-space: nowrap;
+  padding: 0 9px;
+  background: #a23229;
+  border-radius: 16px;
+  color: white;
+}
+.talk .mic[aria-busy='true'] {
+  cursor: progress;
+  outline: 2px solid #ffd28a;
+}
+.camera-menu.voice-menu {
+  inset: auto auto 85px max(12px, min(2vw, 24px));
+}
+.voice-menu .comfort-switch {
+  margin: 0;
+  padding-top: 10px;
+}
+.voice-scopes {
+  display: flex;
+  background: #eddbb4;
+  padding: 4px;
+  border-radius: 14px;
+}
+.voice-scopes button {
+  flex: 1;
+  padding: 7px;
+  border-radius: 10px;
+  font-weight: 900;
+}
+.voice-scopes [aria-pressed='true'] {
+  background: var(--pine);
+  color: white;
+}
+.voice-menu h3 {
+  font-size: 16px;
+  border-top: 1px solid #dfbf82;
+  padding-top: 12px;
+}
+.voice-person,
+.voice-person button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--pine);
+}
+.voice-person span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.voice-person button {
+  border: 1px solid #bd995f;
+  border-radius: 10px;
+  padding: 7px;
+}
+.voice-person button:hover {
+  background: #ffd28a;
+}
+@media (max-width: 900px) {
+  .talk.tools {
+    gap: 5px;
   }
-  .talk.in-game .key {
-    display: none;
+  .talk.tools .key {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    width: 37px;
+    padding-inline: 0;
   }
 }
-@media (max-width: 480px) {
-  .talk:has(.mic) {
-    flex-direction: column-reverse;
+@media (max-width: 370px) {
+  .talk.tools {
+    left: 5px;
+    gap: 3px;
   }
-  .talk.in-game:has(.mic) {
-    flex-direction: row;
+  .talk.tools :is(.tool, .key) {
+    width: 32px;
+  }
+}
+@media (max-width: 410px) {
+  .exploring .summon.tools:not(:has(.item)) {
+    left: calc(50% + 20px);
   }
 }
 .exploring[data-hud-hidden='true'] > :is(.location, .tools, .osm-credit) {

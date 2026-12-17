@@ -4,7 +4,7 @@ import { type ClientEvents, type Join, type Player, type Room, type ServerEvents
 import { Landing } from './Landing'
 import { TeamLobby } from './Lobby'
 import { sessionKey } from './SignIn'
-import { chime, soundOn, toggleSound } from './sound'
+import { audioContext, chime, soundOn, toggleSound, voiceOn } from './sound'
 
 export type Connection = Socket<ServerEvents, ClientEvents>
 // Keep the landing page independent of the renderer and the physics WASM.
@@ -71,6 +71,8 @@ export function App() {
     if (!options.name) return setError('Enter a display name first.')
     setLoading(true)
     setError('')
+    // Unlock listening on the join gesture even if the user muted game sounds.
+    if (!sound && voiceOn() && window.AudioContext) void audioContext().resume()
     chime([392, 523, 659])
     info.current = options
     socket.auth = options.team ? { session: sessionStorage.getItem(sessionKey) } : {}

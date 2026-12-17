@@ -25,6 +25,7 @@ type WorldProps = {
   night: boolean
   paused: boolean
   hudHidden: boolean
+  speaking: ReadonlySet<string>
   preferences: CameraPreferences
   settings: () => void
   canvas: MutableRefObject<HTMLCanvasElement | null>
@@ -39,8 +40,10 @@ function Visitor({
   pose,
   third,
   hudHidden,
+  speaking,
 }: {
   hudHidden: boolean
+  speaking: boolean
   player: Player
   socket: Connection
   pose?: MutableRefObject<Pose>
@@ -94,6 +97,7 @@ function Visitor({
       third={third}
       ages={ages}
       hudHidden={hudHidden}
+      speaking={speaking}
     />
   )
 }
@@ -110,6 +114,7 @@ export function World({
   rain,
   paused,
   hudHidden,
+  speaking,
   preferences,
   settings,
   canvas,
@@ -161,6 +166,7 @@ export function World({
             socket={socket}
             third={third}
             hudHidden={hudHidden}
+            speaking={speaking.has(p.id)}
             pose={p.id === me.id ? pose : undefined}
           />
         ))}

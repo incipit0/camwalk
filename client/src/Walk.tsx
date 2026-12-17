@@ -26,7 +26,7 @@ import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
 import { type Place, outdoor } from './three/layout'
 import { ambience, chime } from './sound'
-import { useVoice } from './voice'
+import { useVoice, VoiceControls, VoiceSettings } from './voice'
 import './walk.css'
 import './survey.css'
 
@@ -42,7 +42,7 @@ type Props = {
   token: string
   switchTeam: (id: string) => void
 }
-type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'friends' | 'hidden' | null
+type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'hidden' | null
 export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
@@ -67,10 +67,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
   const background = rain ? 'rain' : undefined
   useEffect(() => ambience(background), [background, sound])
   const close = () => setOpen(null)
-  const controls = useVoice(socket, !!room.team, (reason) => {
-    notify(reason)
-    setOpen('chat')
-  })
+  const voice = useVoice(socket, !!room.team, notify)
   const currentPosition = useRef<Pose>(me)
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
@@ -258,6 +255,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
       onClickCapture={releaseForHud}
     >
       <World
+        speaking={voice.speaking}
         {...{ travel, finishTravel, hudHidden }}
         {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
         localMove={(p) => {
@@ -277,7 +275,10 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
             className="key"
             title="Switch visibility"
             aria-pressed={me.public}
-            onClick={() => socket.emit('mingle', !me.public)}
+            onClick={() => {
+              voice.muteNearby()
+              socket.emit('mingle', !me.public)
+            }}
           >
             {me.public ? <Globe2 size={17} /> : <LockKeyhole size={16} />}
             {me.public
@@ -349,7 +350,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
         >
           {night ? <Sun /> : <Moon />}
         </button>
-        <button className="tool" title="Toggle sound" onClick={onSound}>
+        <button className="tool" title="Toggle game sounds" onClick={onSound}>
           {sound ? <Volume2 /> : <VolumeX />}
         </button>
       </div>
@@ -358,7 +359,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
           <MessageCircle size={21} />
           Chat
         </button>
-        {controls}
+        <VoiceControls voice={voice} visible={me.public} open={() => setOpen('voice')} />
       </div>
       <div className="summon tools">
         <button className="key bell" onClick={() => summon()}>
@@ -389,6 +390,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
         )}
       </div>
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
+      {open === 'voice' && <VoiceSettings voice={voice} visible={me.public} close={close} />}
       {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>

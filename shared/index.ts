@@ -62,7 +62,13 @@ export const voiceRadius = 25
 export type Team = 'match' | 'invite'
 export type VoiceScope = 'team' | 'nearby'
 // The two directions can differ when only one teammate has selected team voice.
-export type VoiceLink = { id: string; send: boolean; hear: 'team' | number | null }
+export type VoiceLink = {
+  id: string
+  name: string
+  send: boolean
+  hear: 'team' | number | null
+  pan: number
+}
 export type Item = { itemName: string; emoji: string; description: string }
 export type PipAction =
   | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
@@ -133,7 +139,7 @@ export interface ClientEvents {
   play: (type: GameType) => void
   input: (event: GameInput) => void
   end: () => void
-  voice: (active: boolean, scope?: VoiceScope) => void
+  voice: (listening: boolean, scope?: VoiceScope, microphone?: boolean) => void
   signal: (id: string, data: Signal) => void
 }
 export interface ServerEvents {

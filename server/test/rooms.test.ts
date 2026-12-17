@@ -16,6 +16,7 @@ import {
   type Zone,
 } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { volumeAt } from '../../client/src/VoiceRoom'
 
 process.env.OPENAI_API_KEY = ''
 type Visitor = Socket<ServerEvents, ClientEvents>
@@ -576,6 +577,59 @@ test('accounts, six-person backfill, secure invites, duplicate sessions and foll
   assert.equal((await moved)[2], true)
 })
 
+test('nearby voice fades from three metres to silence at the boundary', () => {
+  assert.equal(volumeAt(0), 1)
+  assert.equal(volumeAt(3), 1)
+  assert(volumeAt(3) > volumeAt(10) && volumeAt(10) > volumeAt(24.5))
+  assert(volumeAt(24.5) > 0)
+  assert.equal(volumeAt(25), 0)
+  assert.equal(volumeAt(100), 0)
+})
+
+test('nearby voice connects a listener only to live public speakers and follows camera yaw', async (t) => {
+  const { join } = await setup(t)
+  const a = (await join('Ada', undefined, true)).socket
+  const b = (await join('Charles', undefined, true)).socket
+  for (const socket of [a, b]) {
+    const silent = next(socket, 'voiceLinks')
+    socket.emit('voice', true, 'nearby', false)
+    assert.deepEqual(await silent, ['nearby', []])
+  }
+  const origin = { ...spawn('parade', 0), x: 5, yaw: 0 }
+  const received: unknown[] = []
+  b.on('signal', (...message) => received.push(message))
+  a.emit('signal', b.id!, { description: { type: 'offer', sdp: 'v=0' } })
+  const moved = next(b, 'moved', (id) => id === a.id)
+  a.emit('move', origin)
+  await moved
+  assert.deepEqual(received, [])
+
+  const listen = next(a, 'voiceLinks', (_, links) => links.length === 1)
+  const broadcast = next(b, 'voiceLinks', (_, links) => links.length === 1)
+  b.emit('move', { ...origin, x: origin.x + 5 })
+  b.emit('voice', true, 'nearby', true)
+  assert.deepEqual((await listen)[1], [{ id: b.id, name: 'Charles', send: false, hear: 5, pan: 1 }])
+  assert.deepEqual((await broadcast)[1], [{ id: a.id, name: 'Ada', send: true, hear: null, pan: 0 }])
+  const turn = next(a, 'voiceLinks')
+  a.emit('move', { ...origin, yaw: Math.PI, bodyYaw: 0 })
+  assert.equal((await turn)[1][0].pan, -1)
+  const far = next(a, 'voiceLinks', (_, links) => !links.length)
+  a.emit('move', { ...origin, x: origin.x - 20 })
+  await far
+  const close = next(a, 'voiceLinks', (_, links) => links.length === 1)
+  a.emit('move', origin)
+  await close
+  const hidden = next(b, 'voiceLinks', (_, links) => !links.length)
+  a.emit('mingle', false)
+  await hidden
+  const restored = next(a, 'voiceLinks', (_, links) => links.length === 1)
+  a.emit('mingle', true)
+  await restored
+  const stopped = next(a, 'voiceLinks', (_, links) => !links.length)
+  b.emit('voice', true, 'nearby', false)
+  await stopped
+})
+
 test('team voice crosses the city, mixed channels are directional, guests can only speak nearby', async (t) => {
   const { url, connect, join } = await setup(t)
   const one = await account(url, 'team_one'),
@@ -599,17 +653,17 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   const linked = next(a, 'voiceLinks', (_, links) => links.length === 1)
   a.emit('voice', true, 'team')
   b.emit('voice', true, 'team')
-  assert.deepEqual(await linked, ['team', [{ id: b.id, send: true, hear: 'team' }]])
+  assert.deepEqual(await linked, ['team', [{ id: b.id, name: 'Walker', send: true, hear: 'team', pan: 0 }]])
   const offer = { description: { type: 'offer' as const, sdp: 'v=0' } }
   const received = next(b, 'signal')
   a.emit('signal', b.id!, offer)
   assert.deepEqual(await received, [a.id, offer])
   const mixed = next(b, 'voiceLinks', (scope) => scope === 'nearby')
   b.emit('voice', true, 'nearby')
-  assert.deepEqual((await mixed)[1], [{ id: a.id, send: false, hear: 'team' }])
+  assert.deepEqual((await mixed)[1], [{ id: a.id, name: 'Walker', send: false, hear: 'team', pan: 0 }])
   const local = next(a, 'voiceLinks', (scope) => scope === 'nearby')
   a.emit('voice', true, 'nearby')
-  assert.deepEqual((await local)[1], [{ id: guest.id, send: true, hear: 0 }])
+  assert.deepEqual((await local)[1], [{ id: guest.id, name: 'Guest', send: true, hear: 0, pan: 0 }])
   const out = next(guest, 'voiceLinks', (_, links) => !links.length)
   a.emit('move', { ...spawn('parade', 0), z: -40 })
   await out

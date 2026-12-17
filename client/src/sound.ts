@@ -2,6 +2,17 @@ let audio: AudioContext | undefined
 let enabled = localStorage.getItem('cc-sound') !== 'off'
 export const soundOn = () => enabled
 
+export const voiceOn = () => localStorage.getItem('cw-voice') !== 'off'
+export function saveVoice(value: boolean) {
+  localStorage.setItem('cw-voice', value ? 'on' : 'off')
+}
+
+// The join click unlocks this context before the 3D scene mounts. Voice and
+// game sounds have independent controls and share the same output device.
+export function audioContext() {
+  return (audio ??= new AudioContext())
+}
+
 // A soft noise bed and short, irregular transients for rain and the hearth.
 export function ambience(kind: 'rain' | 'fire' | undefined) {
   if (!kind || !enabled || !audio) return
@@ -40,7 +51,7 @@ export function toggleSound() {
 }
 export function chime(notes = [659, 988], length = 0.43) {
   if (!enabled || !window.AudioContext) return
-  const ctx = (audio ??= new AudioContext())
+  const ctx = audioContext()
   if (ctx.state === 'suspended') void ctx.resume()
   notes.forEach((freq, i) => {
     const oscillator = ctx.createOscillator(),

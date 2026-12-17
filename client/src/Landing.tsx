@@ -387,9 +387,9 @@ export function Landing({
                 Voice chat
               </h3>
               <p>
-                Your mic starts off. Select the headphones to join. <strong>Team</strong> reaches teammates
-                anywhere. <strong>Nearby</strong> fades out at 25 metres and is the only voice channel for
-                guests.
+                Listen with your mic off. Guests hear public <strong>Nearby</strong> voices within 25 metres.
+                Teams start in private <strong>Team</strong> voice. Use the headphones to mute people or
+                change channels. Only the mic button turns on your microphone.
               </p>
             </section>
             <section>

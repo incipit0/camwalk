@@ -354,7 +354,7 @@ try {
   await b.bringToFront()
   await b.getByText('Stop following Rowan').click()
   console.log('Player marker, live coordinates, walk, takeover, mirrored teleport and stop passed.')
-  for (const page of [a, b]) await page.getByTitle('Start voice chat').click()
+  for (const page of [a, b]) await page.getByTitle('Enable microphone').click()
   for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   await a.getByTitle('Text chat').click()
   await a.getByPlaceholder('Say hello…').fill('/pip teleport me to King’s Parade')
@@ -367,9 +367,20 @@ try {
     )
   }
   console.log('Both accounts received non-silent WebRTC audio.')
-  for (const page of [a, b]) await page.getByRole('button', { name: 'Team', exact: true }).click()
+  async function changeChannel(page: Page, channel: 'Team' | 'Nearby') {
+    await page.getByTitle('Voice settings').click()
+    const panel = page.getByRole('dialog', { name: 'Voice settings' })
+    await panel.getByRole('button', { name: channel, exact: true }).click()
+    await page.keyboard.press('Escape')
+    await page.getByTitle('Enable microphone').waitFor()
+  }
+  for (const page of [a, b]) {
+    await changeChannel(page, 'Nearby')
+    await page.getByTitle('Enable microphone').click()
+  }
   for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
-  await b.getByRole('button', { name: 'Nearby', exact: true }).click()
+  await changeChannel(b, 'Team')
+  await b.getByTitle('Enable microphone').click()
   await b.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   await follow(b, 'Teleport & follow')
   await a.goto('about:blank')

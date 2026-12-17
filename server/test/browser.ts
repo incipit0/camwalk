@@ -418,10 +418,120 @@ async function ask(page: Page, text: string) {
   await page.getByTitle('Send', { exact: true }).click()
 }
 
+type MicWindow = typeof window & {
+  mic: { requests: number; tracks: MediaStreamTrack[]; live(): boolean }
+  approve(): void
+}
+
+function observeMics() {
+  const devices = navigator.mediaDevices
+  const capture = devices.getUserMedia.bind(devices)
+  const tracks: MediaStreamTrack[] = []
+  const state = {
+    requests: 0,
+    tracks,
+    live() {
+      return tracks.some((t) => t.readyState === 'live')
+    },
+  }
+  Object.assign(window, { mic: state })
+  devices.getUserMedia = async (constraints) => {
+    state.requests++
+    const stream = await capture(constraints)
+    tracks.push(...stream.getAudioTracks())
+    return stream
+  }
+}
+
+function micState(page: Page) {
+  return page.evaluate(() => {
+    const { mic } = window as MicWindow
+    return { requests: mic.requests, live: mic.live() }
+  })
+}
+
+async function publicVoice(listener: Page) {
+  const speaker = await browser.newPage({ viewport, permissions: ['microphone'] })
+  await speaker.addInitScript(observeMics)
+  await speaker.goto(home)
+  await speaker.fill('#name', 'Alex')
+  await speaker.getByRole('button', { name: 'Explore as guest' }).click()
+  await speaker.getByTitle('First person (V)').waitFor({ timeout: 90000 })
+  for (const page of [listener, speaker]) {
+    await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
+    assert.deepEqual(await micState(page), { requests: 0, live: false })
+  }
+  await speaker.getByTitle('Enable microphone').click()
+  await speaker.getByTitle('Mute microphone').waitFor()
+  await speaker.getByText('Live · Public').waitFor()
+  await listener.bringToFront()
+  await listener.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
+  await listener.getByTitle('Voice settings').click()
+  const panel = listener.getByRole('dialog', { name: 'Voice settings' })
+  // The speaking meter needs non-silent incoming audio, not just a connected socket.
+  await panel.getByLabel('Speaking').waitFor()
+  assert.deepEqual(await micState(listener), { requests: 0, live: false })
+  await listener.screenshot({ path: 'test-results/voice-settings.png' })
+  await panel.getByLabel('Mute Alex for me').click()
+  await panel.getByLabel('Speaking').waitFor({ state: 'detached' })
+  await panel.getByLabel('Unmute Alex for me').click()
+  await panel.getByLabel('Speaking').waitFor()
+  const audio = panel.getByRole('switch', { name: 'Voice audio' })
+  await audio.click()
+  await speaker.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
+  await audio.click()
+  await panel.getByLabel('Speaking').waitFor()
+  await listener.keyboard.press('Escape')
+  await listener.setViewportSize({ width: 375, height: 730 })
+  await listener.screenshot({ path: 'test-results/voice-mobile.png' })
+  await listener.getByTitle('Enable microphone').click()
+  await listener.getByText(/Microphone unavailable/).waitFor()
+  await listener.getByTitle('Voice settings').click()
+  await panel.getByLabel('Speaking').waitFor()
+  assert.deepEqual(await micState(listener), { requests: 1, live: false })
+  await speaker.getByTitle('Switch visibility').click()
+  await speaker.getByTitle('Switch visibility').filter({ hasText: 'Private' }).waitFor()
+  assert.equal(await speaker.getByTitle('Mute microphone').count(), 0)
+  assert.deepEqual(await micState(speaker), { requests: 1, live: false })
+  await panel.getByText('No active microphones in range.').waitFor()
+  // Simulate granting a browser prompt after the player cancelled their request.
+  await speaker.getByTitle('Switch visibility').click()
+  await speaker.evaluate(() => {
+    const devices = navigator.mediaDevices
+    const capture = devices.getUserMedia.bind(devices)
+    devices.getUserMedia = (args) =>
+      new Promise((resolve) => {
+        Object.assign(window, {
+          approve() {
+            resolve(capture(args))
+          },
+        })
+      })
+  })
+  await speaker.getByTitle('Enable microphone').click()
+  await speaker.getByTitle('Cancel microphone').click()
+  await speaker.evaluate(() => (window as MicWindow).approve())
+  await speaker.waitForFunction(() => {
+    const { mic } = window as MicWindow
+    return mic.tracks.length === 2 && !mic.live()
+  })
+  await speaker.getByTitle('Enable microphone').waitFor()
+  await speaker.close()
+  await audio.click()
+  await listener.reload()
+  await listener.fill('#name', 'Visitor')
+  await listener.getByRole('button', { name: 'Explore as guest' }).click()
+  await listener.getByTitle('Voice settings').filter({ hasText: 'Voice off' }).waitFor()
+  assert.deepEqual(await micState(listener), { requests: 0, live: false })
+  console.log('Public listening, individual mute, voice opt-out, permission denial and mic release passed.')
+}
+
 try {
-  const guest = await browser.newPage({ viewport })
+  const guest = await browser.newPage({ viewport, permissions: [] })
+  await guest.addInitScript(observeMics)
   await guest.goto(home)
   await guest.fill('#name', 'Visitor')
+  assert.equal(await guest.getByText(/Hear other walkers/).count(), 0)
   const downloads = new Set<string>()
   guest.on('response', (r) => {
     if (r.ok()) downloads.add(new URL(r.url()).pathname)
@@ -442,6 +552,7 @@ try {
     )
   assert.equal(await guest.getByTitle('Invite friends').count(), 0)
   assert.equal(new URL(guest.url()).search, '')
+  await publicVoice(guest)
   await guest.close()
   const a = await player('Rowan')
   const b = await player('Charlie')
@@ -565,25 +676,21 @@ try {
   await city.waitFor({ state: 'detached' })
   assert.deepEqual(warps, [], 'Browsing the map moved a player')
   console.log('Real Cambridge destinations and removal of fictional venues passed.')
-  // Synthetic audio only. The first session has no microphone permission.
-  await a.getByTitle('Start voice chat').click()
-  await a.getByPlaceholder('Say hello…').waitFor()
-  await a.keyboard.press('Escape')
+  // Add the second mic to an existing listen-only connection, then mute each in turn.
   for (const page of [a, b]) {
     await page.context().grantPermissions(['microphone'])
-    await page.getByTitle('Start voice chat').click()
-  }
-  for (const page of [a, b]) {
+    await page.getByTitle('Enable microphone').click()
+    await page.getByTitle('Mute microphone').waitFor()
     await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor({ timeout: 15000 })
   }
+  await a.getByTitle('Mute microphone').click()
+  await a.getByTitle('Voice settings').click()
+  await a.getByLabel('Speaking').waitFor()
+  await a.keyboard.press('Escape')
   await b.getByTitle('Mute microphone').click()
-  await b.getByTitle('Unmute microphone').click()
-  await a.getByTitle('Leave voice chat').click()
   await b.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
-  await b.getByTitle('Leave voice chat').click()
-  console.log('Voice fallback, connection, mute, unmute and disconnect passed.')
+  console.log('Muting the mic kept team audio playing until the last speaker muted.')
 
-  // Voice is proximity-based. Visit the far bank after the nearby call.
   await a.bringToFront()
   await a.keyboard.press('Escape')
   const poses = frames.get(b)!

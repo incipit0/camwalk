@@ -10,6 +10,7 @@ type Props = {
   pose: MutableRefObject<Pose>
   local: boolean
   hudHidden: boolean
+  speaking: boolean
   third: MutableRefObject<number>
   ages: MutableRefObject<Effects>
 }
@@ -475,6 +476,30 @@ function label(name: string, coat: string) {
   return sprite
 }
 
+function voiceBadge() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 96
+  const c = canvas.getContext('2d')!
+  c.beginPath()
+  c.arc(48, 48, 44, 0, tau)
+  c.fillStyle = '#165748'
+  c.fill()
+  c.strokeStyle = '#fff2cc'
+  c.lineWidth = 5
+  c.stroke()
+  c.lineCap = 'round'
+  c.lineWidth = 7
+  for (const [i, half] of [6, 15, 23, 12, 6].entries()) {
+    c.beginPath()
+    c.moveTo(24 + i * 12, 48 - half)
+    c.lineTo(24 + i * 12, 48 + half)
+    c.stroke()
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  return new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false, toneMapped: false }))
+}
+
 function particles() {
   const spark = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
@@ -564,6 +589,11 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
   })
   const tag = local ? null : label(name, coat)
   if (tag) person.add(tag)
+  const badge = local ? null : voiceBadge()
+  if (badge) {
+    badge.visible = false
+    person.add(badge)
+  }
   root.add(person, pip.root)
   const hand = new T.Group(),
     viewSleeve = body.lower[1].clone()
@@ -573,7 +603,7 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
   root.add(hand)
   const fx = particles()
   hand.add(fx.spark, fx.steam)
-  return { root, person, tag, pip, head, body, hand, viewSleeve, fx }
+  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx }
 }
 
 // Attached primitives opt out of Fiber disposal. Dispose every shared resource exactly once.
@@ -597,7 +627,7 @@ function rigMotion() {
   return { x: 0, z: 0, move: 0, step: 0, init: false, axis: new T.Vector3(), aim: new T.Vector3() }
 }
 
-export function Avatar({ player, pose, local, third, ages, hudHidden }: Props) {
+export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }: Props) {
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
   const gift = useMemo(() => (item ? present(item) : null), [item?.itemName, item?.emoji])
@@ -615,7 +645,7 @@ export function Avatar({ player, pose, local, third, ages, hudHidden }: Props) {
   }, [gift, rig])
 
   useFrame(({ camera, size: viewport }, delta) => {
-    const { body, person, tag, head, pip, hand, viewSleeve, fx } = rig
+    const { body, person, tag, badge, head, pip, hand, viewSleeve, fx } = rig
     const { x, y, z, yaw, pitch, bodyYaw = yaw, seated } = pose.current
     const m = motion.current!
     const t = performance.now() / 1000
@@ -667,6 +697,11 @@ export function Avatar({ player, pose, local, third, ages, hudHidden }: Props) {
       if (tag) {
         tag.position.y = height + 0.49
         tag.visible = !hudHidden && camera.position.distanceToSquared(person.position) < 360
+      }
+      if (badge) {
+        badge.visible = speaking && !hudHidden
+        badge.position.y = height + 0.75
+        badge.scale.setScalar(0.24 + Math.sin(t * 12) * 0.015)
       }
       for (let i = 0; i < 2; i++) {
         const s = i === 0 ? -1 : 1

@@ -1,264 +1,211 @@
 import { useEffect, useRef, useState } from 'react'
-import { Headphones, Mic, MicOff, PhoneOff } from 'lucide-react'
-import type { Signal, VoiceLink, VoiceScope } from '@camwalk/shared'
+import { AudioLines, HeadphoneOff, Headphones, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react'
+import { voiceRadius, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
+import { audioContext, saveVoice, voiceOn } from './sound'
+import { VoiceRoom, type Listener, type MicState } from './VoiceRoom'
 
-type Peer = {
-  pc: RTCPeerConnection
-  track: MediaStreamTrack
-  send: boolean
-  gain: GainNode
-  audio: HTMLAudioElement
-  source?: MediaStreamAudioSourceNode
-  pending: RTCIceCandidateInit[]
-}
-
-// The same radius is used for every listener. Disconnecting a peer also
-// disconnects its Web Audio nodes, even when leaving through a doorway.
-export function volumeAt(tiles: number) {
-  const d = Math.max(0, tiles - 1.5)
-  return Math.max(0, 1 - d / 11) / (1 + 0.045 * d * d)
-}
-class VoiceRoom {
-  private peers = new Map<string, Peer>()
-  private muted = false
-  constructor(
-    private socket: Connection,
-    private ctx: AudioContext,
-    private stream: MediaStream,
-    private scope: VoiceScope,
-    private count: (n: number) => void,
-    private fallback: () => void
-  ) {
-    socket.on('voiceLinks', this.update)
-    socket.on('signal', this.signal)
-    socket.emit('voice', true, scope)
-  }
-
-  setMuted(muted: boolean) {
-    this.muted = muted
-    for (const track of this.stream.getAudioTracks()) track.enabled = !muted
-    for (const peer of this.peers.values()) peer.track.enabled = peer.send && !muted
-  }
-
-  setScope(scope: VoiceScope) {
-    this.scope = scope
-    // Silence existing senders immediately, even before the server round-trip.
-    for (const peer of this.peers.values()) peer.track.enabled = peer.send = false
-    this.socket.emit('voice', true, scope)
-  }
-
-  private refresh = () => {
-    this.count([...this.peers.values()].filter((peer) => peer.pc.connectionState === 'connected').length)
-  }
-
-  // Reconcile on the socket event itself. The next packet may contain an
-  // offer, which can arrive before React commits a new list of visitors.
-  private update = (scope: VoiceScope, links: VoiceLink[]) => {
-    if (scope !== this.scope) return
-    for (const id of this.peers.keys()) {
-      if (!links.some((l) => l.id === id)) this.drop(id)
-    }
-    for (const link of links) {
-      const peer = this.peers.get(link.id) ?? this.connect(link.id)
-      peer.send = link.send
-      peer.track.enabled = link.send && !this.muted
-      const volume = link.hear === 'team' ? 1 : link.hear === null ? 0 : volumeAt(link.hear / 2)
-      peer.gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.09)
-    }
-    this.refresh()
-  }
-
-  private connect(id: string) {
-    const stun = import.meta.env.VITE_STUN_URL || 'stun:stun.l.google.com:19302'
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: stun }] })
-    const gain = this.ctx.createGain()
-    gain.gain.value = 0
-    gain.connect(this.ctx.destination)
-    // Chromium needs an audio sink attached to the inbound stream. Only the
-    // Web Audio path is audible, so the raw stream cannot bypass attenuation.
-    const audio = new Audio()
-    audio.muted = true
-    audio.autoplay = true
-    // An out-of-range teammate can still speak to us without receiving our nearby mic.
-    const track = this.stream.getAudioTracks()[0].clone()
-    track.enabled = false
-    const peer: Peer = { pc, gain, audio, track, send: false, pending: [] }
-    this.peers.set(id, peer)
-    pc.ontrack = (e) => {
-      const stream = e.streams[0] ?? new MediaStream([e.track])
-      audio.srcObject = stream
-      peer.source?.disconnect()
-      peer.source = this.ctx.createMediaStreamSource(stream)
-      peer.source.connect(gain)
-    }
-    pc.onicecandidate = (e) => {
-      if (e.candidate) this.socket.emit('signal', id, { candidate: e.candidate.toJSON() })
-    }
-    pc.onconnectionstatechange = () => {
-      this.refresh()
-      if (pc.connectionState === 'failed') this.fallback()
-    }
-    pc.addTrack(track, new MediaStream([track]))
-    // Exactly one side originates an offer, independent of join order.
-    if (this.socket.id && this.socket.id < id) {
-      void pc
-        .setLocalDescription()
-        .then(() => {
-          if (pc.localDescription && pc.signalingState !== 'closed')
-            this.socket.emit('signal', id, { description: pc.localDescription.toJSON() })
-        })
-        .catch(() => {
-          if (pc.signalingState !== 'closed') this.fallback()
-        })
-    }
-    return peer
-  }
-
-  private signal = async (id: string, data: Signal) => {
-    const peer = this.peers.get(id)
-    if (!peer) return
-    const { pc, pending } = peer
-    try {
-      if (data.description) {
-        await pc.setRemoteDescription(data.description)
-        if (data.description.type === 'offer') {
-          await pc.setLocalDescription()
-          this.socket.emit('signal', id, { description: pc.localDescription!.toJSON() })
-        }
-        for (const ice of pending.splice(0)) await pc.addIceCandidate(ice)
-      } else if (data.candidate) {
-        if (pc.remoteDescription) await pc.addIceCandidate(data.candidate)
-        else pending.push(data.candidate)
-      }
-    } catch {
-      if (pc.signalingState !== 'closed') this.fallback()
-    }
-  }
-
-  private drop(id: string) {
-    const peer = this.peers.get(id)!
-    peer.pc.onconnectionstatechange = null
-    peer.pc.onicecandidate = null
-    peer.pc.ontrack = null
-    peer.pc.close()
-    peer.source?.disconnect()
-    peer.gain.disconnect()
-    peer.audio.srcObject = null
-    this.peers.delete(id)
-    peer.track.stop()
-  }
-
-  stop() {
-    this.socket.off('voiceLinks', this.update)
-    this.socket.off('signal', this.signal)
-    if (this.socket.connected) this.socket.emit('voice', false)
-    for (const id of this.peers.keys()) this.drop(id)
-    for (const track of this.stream.getTracks()) track.stop()
-    void this.ctx.close()
-  }
-}
-
-export function useVoice(socket: Connection, team: boolean, fallback: (reason: string) => void) {
+export function useVoice(socket: Connection, team: boolean, notify: (text: string) => void) {
   const session = useRef<VoiceRoom>()
-  const alive = useRef(true)
-  const [status, setStatus] = useState<'off' | 'asking' | 'open' | 'muted'>('off')
-  const [connected, setConnected] = useState(0)
+  const muted = useRef(new Set<string>())
+  const [enabled, setEnabled] = useState(voiceOn)
+  const [people, setPeople] = useState<Listener[]>([])
   const [scope, setScope] = useState<VoiceScope>(team ? 'team' : 'nearby')
+  const [mic, setMic] = useState<MicState>('off')
+  const [unavailable, setUnavailable] = useState(false)
+
   useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
-      session.current?.stop()
-    }
-  }, [])
-  const leave = () => {
-    session.current?.stop()
-    session.current = undefined
-    setStatus('off')
-    setConnected(0)
-  }
-  async function start() {
-    if (session.current || status === 'asking') return
-    let ctx: AudioContext | undefined, stream: MediaStream | undefined
-    setStatus('asking')
+    if (!enabled) return
+    let ctx: AudioContext
     try {
-      if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) throw Error()
-      ctx = new AudioContext()
-      await ctx.resume()
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      })
-      if (!alive.current) throw Error()
-      session.current = new VoiceRoom(socket, ctx, stream, scope, setConnected, () => {
-        leave()
-        fallback('Voice couldn’t connect. Text chat is still open.')
-      })
-      stream.getAudioTracks()[0].onended = () => {
-        leave()
-        fallback('Microphone disconnected. You can keep typing here.')
-      }
-      setStatus('open')
+      if (!window.RTCPeerConnection || !window.AudioContext?.prototype.createStereoPanner) throw Error()
+      ctx = audioContext()
+      session.current = new VoiceRoom(socket, ctx, scope, muted.current, setPeople, setMic, notify)
     } catch {
-      stream?.getTracks().forEach((t) => t.stop())
-      void ctx?.close()
-      if (alive.current) {
-        setStatus('off')
-        fallback('Microphone unavailable. You can chat here instead.')
-      }
+      setUnavailable(true)
+      return
     }
+    const resume = () => {
+      if (ctx.state !== 'running') void ctx.resume()
+    }
+    resume()
+    window.addEventListener('pointerdown', resume)
+    window.addEventListener('keydown', resume)
+    return () => {
+      window.removeEventListener('pointerdown', resume)
+      window.removeEventListener('keydown', resume)
+      session.current?.stop()
+      session.current = undefined
+    }
+    // Channel changes update the existing session, preserving connections.
+  }, [socket, enabled])
+
+  function toggle() {
+    if (enabled) session.current?.stop()
+    session.current = undefined
+    setEnabled(!enabled)
+    saveVoice(!enabled)
   }
-  const muted = status === 'muted'
-  const controls =
-    status === 'off' || status === 'asking' ? (
-      <button className="tool" title="Start voice chat" disabled={status === 'asking'} onClick={start}>
-        <Headphones size={20} />
-      </button>
-    ) : (
-      <>
-        <button
-          className="tool mic"
-          aria-pressed={!muted}
-          title={muted ? 'Unmute microphone' : 'Mute microphone'}
-          onClick={() => {
-            session.current?.setMuted(!muted)
-            setStatus(muted ? 'open' : 'muted')
-          }}
-        >
-          {muted ? <MicOff size={19} /> : <Mic size={19} />}
-          <small aria-label="Connected listeners">{connected}</small>
-        </button>
-        <button className="tool" title="Leave voice chat" onClick={leave}>
-          <PhoneOff size={18} />
-        </button>
-      </>
-    )
-  const channel = team ? (
-    <button
-      className="key voice-channel"
-      disabled={status === 'asking'}
-      title={
-        scope === 'team'
-          ? 'Team voice anywhere · Switch to nearby voice'
-          : 'Nearby voice within 25 m · Switch to team voice'
-      }
-      onClick={() => {
-        const next = scope === 'team' ? 'nearby' : 'team'
-        session.current?.setScope(next)
-        setScope(next)
-      }}
-    >
-      {scope === 'team' ? 'Team' : 'Nearby'}
-    </button>
-  ) : (
-    <span className="key voice-channel" title="Voice fades over 25 metres">
-      Nearby
-    </span>
-  )
+  function changeChannel(next: VoiceScope) {
+    session.current?.setScope(next)
+    setScope(next)
+  }
+  function muteNearby() {
+    if (scope === 'nearby' && mic !== 'off') session.current?.muteMic()
+  }
+  function toggleMic() {
+    if (mic === 'off') void session.current?.enableMic()
+    else session.current?.muteMic()
+  }
+  return {
+    enabled: enabled && !unavailable,
+    unavailable,
+    team,
+    scope,
+    changeChannel,
+    toggle,
+    mic,
+    toggleMic,
+    muteNearby,
+    people,
+    togglePerson: (id: string) => session.current?.togglePerson(id),
+    speaking: new Set(people.filter((p) => p.speaking).map((p) => p.id)),
+  }
+}
+
+type Voice = ReturnType<typeof useVoice>
+
+export function VoiceControls({ voice, visible, open }: { voice: Voice; visible: boolean; open: () => void }) {
+  const { enabled, mic, scope, people } = voice
+  const live = mic === 'live'
+  const publicMic = visible && scope === 'nearby'
+  const micLabel = live ? 'Mute microphone' : mic === 'asking' ? 'Cancel microphone' : 'Enable microphone'
+  const count = people.filter((p) => p.connected).length
   return (
     <>
-      {channel}
-      {controls}
+      <button className="key voice-channel" title="Voice settings" aria-haspopup="dialog" onClick={open}>
+        {enabled ? <Headphones size={19} /> : <HeadphoneOff size={19} />}
+        {!enabled ? 'Voice off' : scope === 'team' ? 'Team' : 'Nearby'}
+        {enabled && <small aria-label="Connected listeners">{count}</small>}
+      </button>
+      {enabled && (visible || voice.team) && (
+        <button
+          className="tool mic"
+          title={micLabel}
+          aria-label={micLabel}
+          aria-description={
+            publicMic
+              ? 'Public to nearby walkers within ' + voiceRadius + ' metres'
+              : 'Only teammates can hear you'
+          }
+          aria-pressed={live}
+          aria-busy={mic === 'asking'}
+          onClick={voice.toggleMic}
+        >
+          {mic === 'off' ? <MicOff size={20} /> : <Mic size={20} />}
+          {live && <span>Live · {publicMic ? 'Public' : 'Team'}</span>}
+        </button>
+      )}
     </>
+  )
+}
+
+export function VoiceSettings({
+  voice,
+  visible,
+  close,
+}: {
+  voice: Voice
+  visible: boolean
+  close: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const panel = dialog.current!
+    panel.showModal()
+    return () => panel.close()
+  }, [])
+  const { enabled, unavailable, team, scope, people } = voice
+  return (
+    <dialog
+      ref={dialog}
+      className="camera-menu voice-menu"
+      aria-label="Voice settings"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <div className="paper panel">
+        <h2>Voice settings</h2>
+        <button className="close" aria-label="Close voice settings" onClick={close}>
+          <X />
+        </button>
+        <button
+          className="camera-row comfort-switch"
+          role="switch"
+          aria-checked={enabled}
+          disabled={unavailable}
+          onClick={voice.toggle}
+        >
+          Voice audio <span aria-hidden="true" />
+        </button>
+        {!enabled ? (
+          <p className="fine">
+            {unavailable
+              ? 'Voice is unavailable in this browser.'
+              : 'Voice and microphone are off. You can still use text chat.'}
+          </p>
+        ) : (
+          <>
+            {team && (
+              <div className="voice-scopes" role="group" aria-label="Voice channel">
+                <button aria-pressed={scope === 'team'} onClick={() => voice.changeChannel('team')}>
+                  Team
+                </button>
+                <button aria-pressed={scope === 'nearby'} onClick={() => voice.changeChannel('nearby')}>
+                  Nearby
+                </button>
+              </div>
+            )}
+            <p className="fine">
+              {scope === 'team'
+                ? 'Your mic reaches only teammates, anywhere on the map.'
+                : visible
+                  ? 'Nearby is public. Other Nearby walkers can hear you within ' +
+                    voiceRadius +
+                    ' metres when your mic is on.'
+                  : team
+                    ? 'Only teammates within ' + voiceRadius + ' metres can hear your mic.'
+                    : 'Switch to Public to hear or speak to nearby walkers.'}
+              {team && ' Switching channels turns your mic off.'}
+            </p>
+            <h3>Walkers in voice</h3>
+            {!people.length && (
+              <p className="fine">
+                {voice.mic === 'live' ? 'No other listeners in range.' : 'No active microphones in range.'}
+              </p>
+            )}
+            {people.map(({ id, name, muted, connected, speaking }) => (
+              <div key={id} className="voice-person">
+                <span>{name}</span>
+                {speaking ? (
+                  <AudioLines size={19} aria-label="Speaking" />
+                ) : (
+                  !connected && <small>Connecting…</small>
+                )}
+                <button
+                  onClick={() => voice.togglePerson(id)}
+                  aria-label={(muted ? 'Unmute ' : 'Mute ') + name + ' for me'}
+                >
+                  {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                  {muted ? 'Unmute' : 'Mute'}
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    </dialog>
   )
 }

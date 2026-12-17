@@ -32,22 +32,41 @@ type Guest = {
   token: string
   pending?: boolean
   links?: string
+  microphone?: boolean
   following?: string
 }
 
 function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
   const p = a.player,
     q = b.player
-  if (a === b || !p.voice || !q.voice) return
+  if (a === b || !p.voice || !q.voice || (!a.microphone && !b.microphone)) return
   const same = a.room === b.room
   if (!same && (!p.public || !q.public || p.voiceScope === 'team' || q.voiceScope === 'team')) return
-  const distance = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)
+  const dx = q.x - p.x,
+    dz = q.z - p.z
+  const distance = Math.hypot(dx, p.y - q.y, dz)
   const near = distance < voiceRadius
-  if (!near && p.voiceScope !== 'team' && q.voiceScope !== 'team') return
+  const send = !!a.microphone && (p.voiceScope === 'team' || near)
+  const hear = !b.microphone
+    ? null
+    : q.voiceScope === 'team'
+      ? 'team'
+      : near
+        ? Math.floor(distance * 2) / 2
+        : null
+  if (!send && hear === null) return
+  // Project onto the listener's camera-right axis, including when strafing.
+  // Round to suppress tiny changes and centre voices at coincident spawns.
+  const pan =
+    typeof hear === 'number'
+      ? Math.round((20 * (dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw))) / Math.max(1, distance)) / 20
+      : 0
   return {
     id: q.id,
-    send: p.voiceScope === 'team' || near,
-    hear: q.voiceScope === 'team' ? 'team' : near ? Math.floor(distance * 2) / 2 : null,
+    name: q.name,
+    send,
+    hear,
+    pan,
   }
 }
 
@@ -71,10 +90,15 @@ export function createWorld(
   function sync(room: Room) {
     io.to(room.code).emit('room', room)
   }
-  function updateVoice() {
+  function updateVoice(moved?: Guest) {
     const active = [...guests.values()].filter((g) => g.player.voice)
+    const speakers = active.filter((g) => g.microphone)
+    if (moved && !speakers.length) return
     for (const g of active) {
-      const links = active.map((b) => voiceLink(g, b)).filter((l): l is VoiceLink => !!l)
+      // Moving a listener can only change their own links and the speakers'.
+      if (moved && !moved.microphone && g !== moved && !g.microphone) continue
+      const candidates = g.microphone ? active : speakers
+      const links = candidates.map((b) => voiceLink(g, b)).filter((l): l is VoiceLink => !!l)
       const scope = g.player.voiceScope ?? 'nearby'
       const key = scope + JSON.stringify(links)
       if (key === g.links) continue
@@ -333,7 +357,7 @@ export function createWorld(
           nearby()
         } else {
           Object.assign(player, point)
-          if (player.voice) updateVoice()
+          if (player.voice) updateVoice(guest)
         }
         const peers = audience(guest).except(socket.id)
         if (teleport === true) peers.emit('moved', socket.id, point, true)
@@ -352,8 +376,10 @@ export function createWorld(
         sync(room)
         nearby()
       })
-      socket.on('voice', (active, scope) => {
+      socket.on('voice', (active, scope, microphone) => {
         player.voice = active === true
+        // Legacy clients joined only after acquiring a microphone.
+        guest.microphone = player.voice && (microphone === undefined || microphone === true)
         player.voiceScope = team && scope !== 'nearby' ? 'team' : 'nearby'
         guest.links = undefined
         sync(room)

@@ -1,0 +1,302 @@
+import { voiceRadius, type Signal, type VoiceLink, type VoiceScope } from '@camwalk/shared'
+import type { Connection } from './App'
+
+export type Listener = {
+  id: string
+  name: string
+  connected: boolean
+  speaking: boolean
+  muted: boolean
+}
+
+type Peer = {
+  pc: RTCPeerConnection
+  link: VoiceLink
+  sender?: RTCRtpSender
+  track?: MediaStreamTrack
+  source?: MediaStreamAudioSourceNode
+  analyser: AnalyserNode
+  gain: GainNode
+  pan: StereoPannerNode
+  audio: HTMLAudioElement
+  pending: RTCIceCandidateInit[]
+  speakingUntil: number
+  speaking: boolean
+}
+
+export function volumeAt(metres: number) {
+  const d = Math.max(0, metres - 3)
+  return Math.max(0, 1 - d / (voiceRadius - 3)) / (1 + 0.01125 * d * d)
+}
+
+export type MicState = 'off' | 'asking' | 'live'
+
+export class VoiceRoom {
+  private peers = new Map<string, Peer>()
+  private mic?: MediaStreamTrack
+  private request = 0
+  private timer?: number
+  private samples = new Float32Array(512)
+
+  constructor(
+    private socket: Connection,
+    private ctx: AudioContext,
+    private scope: VoiceScope,
+    private muted: Set<string>,
+    private listeners: (people: Listener[]) => void,
+    private micState: (state: MicState) => void,
+    private notify: (message: string) => void
+  ) {
+    socket.on('voiceLinks', this.update)
+    socket.on('signal', this.signal)
+    socket.emit('voice', true, scope, false)
+  }
+
+  async enableMic() {
+    if (this.mic) return
+    const request = ++this.request
+    this.micState('asking')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      })
+      const track = stream.getAudioTracks()[0]
+      if (request !== this.request || !track || track.readyState !== 'live') {
+        stream.getTracks().forEach((t) => t.stop())
+        if (request === this.request) throw Error()
+        return
+      }
+      this.mic = track
+      track.onended = () => {
+        if (this.mic !== track) return
+        this.muteMic()
+        this.notify('Microphone disconnected. You can still listen.')
+      }
+      this.micState('live')
+      this.socket.emit('voice', true, this.scope, true)
+    } catch {
+      if (request !== this.request) return
+      this.micState('off')
+      this.notify('Microphone unavailable. You can still listen.')
+    }
+  }
+
+  private releaseMic() {
+    // A permission prompt can outlive the walk or a channel change.
+    this.request++
+    this.mic?.stop()
+    this.mic = undefined
+    for (const peer of this.peers.values()) {
+      peer.link.send = false
+      this.routeMic(peer)
+    }
+    this.micState('off')
+  }
+
+  muteMic() {
+    this.releaseMic()
+    this.socket.emit('voice', true, this.scope, false)
+  }
+
+  setScope(scope: VoiceScope) {
+    if (scope === this.scope) return
+    // Never carry an open team microphone into the public channel.
+    this.scope = scope
+    this.muteMic()
+  }
+
+  togglePerson(id: string) {
+    const peer = this.peers.get(id)
+    if (!peer) return
+    if (this.muted.has(id)) this.muted.delete(id)
+    else this.muted.add(id)
+    this.mix(peer)
+    this.refresh()
+  }
+
+  private refresh = () => {
+    this.listeners(
+      Array.from(this.peers, ([id, p]) => ({
+        id,
+        name: p.link.name,
+        connected: p.pc.connectionState === 'connected',
+        speaking: p.speaking,
+        muted: this.muted.has(id),
+      }))
+    )
+  }
+
+  private mix(peer: Peer) {
+    const { id, hear, pan } = peer.link
+    const now = this.ctx.currentTime
+    if (this.muted.has(id) || hear === null) {
+      peer.gain.gain.cancelScheduledValues(now)
+      peer.gain.gain.setValueAtTime(0, now)
+      peer.speaking = false
+      peer.speakingUntil = 0
+    } else {
+      peer.gain.gain.setTargetAtTime(hear === 'team' ? 1 : volumeAt(hear), now, 0.06)
+      peer.pan.pan.setTargetAtTime(pan * 0.85, now, 0.055)
+    }
+  }
+
+  // Detect speech from audible peers locally. No audio levels go to the server.
+  private meter = () => {
+    let changed = false
+    const now = performance.now()
+    for (const p of this.peers.values()) {
+      if (!p.source || p.link.hear === null || this.muted.has(p.link.id)) continue
+      p.analyser.getFloatTimeDomainData(this.samples)
+      let energy = 0
+      for (const v of this.samples) energy += v * v
+      if (energy / this.samples.length > 0.0001) p.speakingUntil = now + 240
+      const speaking = now < p.speakingUntil && this.ctx.state === 'running'
+      if (p.speaking !== speaking) {
+        p.speaking = speaking
+        changed = true
+      }
+    }
+    if (changed) this.refresh()
+  }
+
+  // A single negotiated audio slot can start empty and later carry a mic
+  // without a second offer. Stop each clone synchronously on loss of access.
+  private routeMic(peer: Peer) {
+    if (!peer.sender) return
+    const track = peer.link.send ? this.mic : undefined
+    if (!!track === !!peer.track) return
+    peer.track?.stop()
+    peer.track = track?.clone()
+    void peer.sender.replaceTrack(peer.track ?? null).catch(() => this.failed(peer))
+  }
+
+  private update = (scope: VoiceScope, links: VoiceLink[]) => {
+    if (scope !== this.scope) return
+    const ids = new Set(links.map((l) => l.id))
+    let changed = false
+    for (const id of this.peers.keys()) {
+      if (ids.has(id)) continue
+      this.drop(id)
+      changed = true
+    }
+    for (const link of links) {
+      let peer = this.peers.get(link.id)
+      if (!peer) {
+        peer = this.connect(link)
+        changed = true
+      }
+      const speaking = peer.speaking
+      peer.link = link
+      this.routeMic(peer)
+      this.mix(peer)
+      if (speaking !== peer.speaking) changed = true
+    }
+    if (changed) this.refresh()
+  }
+
+  private connect(link: VoiceLink) {
+    const { id } = link
+    const stun = import.meta.env.VITE_STUN_URL || 'stun:stun.l.google.com:19302'
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: stun }] })
+    const gain = this.ctx.createGain()
+    const pan = this.ctx.createStereoPanner()
+    const analyser = this.ctx.createAnalyser()
+    analyser.fftSize = this.samples.length
+    gain.gain.value = 0
+    analyser.connect(gain).connect(pan).connect(this.ctx.destination)
+    // Chromium needs a media element sink. Only the spatial mix is audible.
+    const audio = new Audio()
+    audio.muted = true
+    audio.autoplay = true
+    const peer: Peer = { pc, link, gain, pan, analyser, audio, pending: [], speaking: false, speakingUntil: 0 }
+    this.peers.set(id, peer)
+    this.timer ??= window.setInterval(this.meter, 80)
+    pc.ontrack = (e) => {
+      const stream = e.streams[0] ?? new MediaStream([e.track])
+      audio.srcObject = stream
+      peer.source?.disconnect()
+      peer.source = this.ctx.createMediaStreamSource(stream)
+      peer.source.connect(analyser)
+    }
+    pc.onicecandidate = (e) => {
+      if (e.candidate) this.socket.emit('signal', id, { candidate: e.candidate.toJSON() })
+    }
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') this.failed(peer)
+      else this.refresh()
+    }
+    // Only the offerer creates a transceiver. The answerer reuses it.
+    if (this.socket.id && this.socket.id < id) {
+      peer.sender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender
+      this.routeMic(peer)
+      void this.describe(peer).catch(() => this.failed(peer))
+    }
+    return peer
+  }
+
+  private async describe({ pc, link }: Peer) {
+    await pc.setLocalDescription()
+    if (pc.localDescription && pc.signalingState !== 'closed')
+      this.socket.emit('signal', link.id, { description: pc.localDescription.toJSON() })
+  }
+
+  private signal = async (id: string, data: Signal) => {
+    const peer = this.peers.get(id)
+    if (!peer) return
+    const { pc, pending } = peer
+    try {
+      if (data.description) {
+        await pc.setRemoteDescription(data.description)
+        if (data.description.type === 'offer') {
+          const audio = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio')
+          if (!audio) throw Error()
+          audio.direction = 'sendrecv'
+          peer.sender = audio.sender
+          this.routeMic(peer)
+          await this.describe(peer)
+        }
+        for (const ice of pending.splice(0)) await pc.addIceCandidate(ice)
+      } else if (data.candidate) {
+        if (pc.remoteDescription) await pc.addIceCandidate(data.candidate)
+        else pending.push(data.candidate)
+      }
+    } catch {
+      this.failed(peer)
+    }
+  }
+
+  private failed(peer: Peer) {
+    if (this.peers.get(peer.link.id) !== peer) return
+    this.drop(peer.link.id)
+    this.refresh()
+    this.notify('Couldn’t connect to ' + peer.link.name + '. Text chat is still available.')
+  }
+
+  private drop(id: string) {
+    const peer = this.peers.get(id)!
+    peer.pc.onconnectionstatechange = null
+    peer.pc.onicecandidate = null
+    peer.pc.ontrack = null
+    peer.pc.close()
+    peer.source?.disconnect()
+    peer.analyser.disconnect()
+    peer.gain.disconnect()
+    peer.pan.disconnect()
+    peer.audio.srcObject = null
+    peer.track?.stop()
+    this.peers.delete(id)
+    if (!this.peers.size) {
+      clearInterval(this.timer)
+      this.timer = undefined
+    }
+  }
+
+  stop() {
+    this.socket.off('voiceLinks', this.update)
+    this.socket.off('signal', this.signal)
+    if (this.socket.connected) this.socket.emit('voice', false)
+    for (const id of this.peers.keys()) this.drop(id)
+    this.releaseMic()
+    this.refresh()
+  }
+}
