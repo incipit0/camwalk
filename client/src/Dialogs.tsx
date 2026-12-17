@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, Send, Sparkles, X } from 'lucide-react'
-import { teamSize, type Room } from '@camwalk/shared'
+import { Send, Sparkles, X } from 'lucide-react'
 
 export function Panel({
   children,
@@ -23,46 +22,6 @@ export function Panel({
         {children}
       </section>
     </div>
-  )
-}
-
-export function Invite({ room, close }: { room: Room; close: () => void }) {
-  const [copied, setCopied] = useState(false)
-  const link = location.origin + '/?room=' + room.code
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopied(true)
-    } catch {
-      document.querySelector<HTMLInputElement>('#room-link')?.select()
-    }
-  }
-  return (
-    <Panel title={room.team ? 'Invite to your team' : 'An invitation for two'} close={close}>
-      <p>
-        {room.team
-          ? room.members.length === teamSize
-            ? 'Your team is full.'
-            : 'Share this link with friends. They’ll need to sign in to join.'
-          : room.members.length === 2
-            ? 'You’re both here.'
-            : 'Share this link with one friend to walk together.'}
-      </p>
-      {room.team ? (
-        <p>
-          {room.members.length} / {teamSize} · {room.team === 'match' ? 'Open to matchmaking' : 'Invite only'}.{' '}
-          Everyone who joins can see you on the team map.
-        </p>
-      ) : (
-        <p className="code">{room.code}</p>
-      )}
-      <p className="fine">This link expires when everyone leaves or the server restarts.</p>
-      <input readOnly id="room-link" className="entry" value={link} onClick={(e) => e.currentTarget.select()} />
-      <button className="action primary" onClick={copy}>
-        {copied ? <Check /> : <Copy size={19} />}
-        {copied ? 'Link copied' : 'Copy invite link'}
-      </button>
-    </Panel>
   )
 }
 

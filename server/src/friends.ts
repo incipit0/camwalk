@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { Express } from 'express'
-import type { ConnectionEntry, FriendAction, Walker } from '@camwalk/shared'
+import type { teamInvitations } from './invitations'
+import type { ConnectionEntry, FriendAction, Room, Walker } from '@camwalk/shared'
 import { messageCutoff, messageRoutes, openMessages } from './messages'
 
 // Public codes have no relationship to a login, a Google subject, a session or an invite.
@@ -34,6 +35,8 @@ export function openFriends(db: Database.Database) {
   const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId) VALUES(?,?)')
   const rename = db.prepare('UPDATE walkers SET name=? WHERE playerId=? AND name<>?')
   const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
+  const accepted = db.prepare(`SELECT 1 FROM friendships WHERE accepted=1
+    AND min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)`)
   const list = db.prepare(`
     SELECT w.playerId, w.name,
       CASE WHEN f.accepted THEN 'friends' WHEN f.sender=@me THEN 'outgoing' ELSE 'incoming' END AS state,
@@ -69,6 +72,7 @@ export function openFriends(db: Database.Database) {
     },
     displayName: (id: string, name: string) => rename.run(name, id, name),
     find: (id: string) => lookup.get(id) as Walker | undefined,
+    isFriend: (me: string, other: string) => !!accepted.get({ me, other }),
     list: (me: string) => list.all({ me, cutoff: messageCutoff() }) as ConnectionEntry[],
     update: (me: string, other: string, action: FriendAction) =>
       Object.hasOwn(changes, action) && changes[action].run({ me, other }).changes === 1,
@@ -79,8 +83,11 @@ export function friendRoutes(
   app: Express,
   friends: ReturnType<typeof openFriends>,
   lookup: (token: string) => { playerId: string } | undefined,
-  changed: (id: string) => void
+  changed: (id: string) => void,
+  invites: ReturnType<typeof teamInvitations>,
+  roomByCode: (code: string) => Room | undefined
 ) {
+  const list = (me: string) => invites.list(me, friends.list(me))
   const attempts = new Map<string, { until: number; count: number }>()
   app.use('/api/friends', (req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -89,8 +96,8 @@ export function friendRoutes(
     res.locals.me = me
     next()
   })
-  app.get('/api/friends', (_, res) => res.json(friends.list(res.locals.me)))
-  messageRoutes(app, friends.messages, changed)
+  app.get('/api/friends', (_, res) => res.json(list(res.locals.me)))
+  messageRoutes(app, friends.messages, friends.isFriend, changed)
   app.all('/api/friends/:id', (req, res) => {
     const me = res.locals.me as string
     const now = Date.now()
@@ -107,9 +114,21 @@ export function friendRoutes(
     if (req.method === 'GET') return void res.json(person)
     if (req.method !== 'POST') return void res.sendStatus(405)
     const action = req.body?.action
+    if (action === 'invite' || action === 'dismissInvite') {
+      if (!friends.isFriend(me, other))
+        return void res.status(403).json({ error: 'Only friends can exchange invitations.' })
+      if (action === 'invite') {
+        const error = invites.send(me, other, roomByCode(req.body.room))
+        if (error) return void res.status(409).json({ error })
+      } else if (!invites.dismiss(me, other, req.body.id)) {
+        return void res.status(410).json({ error: 'This invitation has expired.' })
+      }
+      return void res.json(list(me))
+    }
     if (typeof action !== 'string' || !friends.update(me, other, action as FriendAction))
       return void res.status(409).json({ error: 'That action is no longer available. Check your requests.' })
+    if (action === 'remove') invites.unfriend(me, other)
     changed(other)
-    res.json(friends.list(me))
+    res.json(list(me))
   })
 }

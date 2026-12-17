@@ -1,6 +1,6 @@
 import express from 'express'
 import { createServer } from 'node:http'
-import { randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
@@ -17,25 +17,14 @@ import {
   type ServerEvents,
   type Player,
   type Room,
-  type Team,
 } from '@camwalk/shared'
 import { openStore } from './store'
 import { concierge } from './concierge'
 import { accounts, type AuthServices } from './accounts'
 import { friendRoutes } from './friends'
+import { teamInvitations } from './invitations'
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-function newRoomCode(rooms: ReadonlyMap<string, Room>, team?: Team) {
-  let code: string
-  do {
-    code = team
-      ? randomBytes(16).toString('hex').toUpperCase()
-      : Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
-  } while (rooms.has(code))
-  return code
-}
 
 type Guest = {
   player: Player
@@ -73,6 +62,7 @@ export function createWorld(
   const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
+  const reconnects = new Map<string, { token: string; code: string }>()
   let restarting = false
   function canSee(a: Guest, b: Guest) {
     if (a.room.lobby || b.room.lobby) return false
@@ -114,11 +104,9 @@ export function createWorld(
 
   app.use(express.json({ limit: '8kb' }))
   const session = accounts(app, db, auth)
-  friendRoutes(app, db.friends, session.lookup, (playerId) => {
-    for (const { player } of guests.values()) {
-      if (player.playerId === playerId) io.to(player.id).emit('friendsChanged')
-    }
-  })
+  const changed = (id: string) => io.to('friends:' + id).emit('friendsChanged')
+  const invites = teamInvitations(changed, auth?.now)
+  friendRoutes(app, db.friends, session.lookup, changed, invites, (code) => rooms.get(code))
   app.post('/api/concierge', async (req, res) => {
     const request = clean(req.body?.request, 400)
     const guest = [...guests.values()].find((g) => g.token === req.body?.token)
@@ -164,34 +152,56 @@ export function createWorld(
   // Allow clients to probe for the optional Blender export without an error on a procedural install.
   app.head('/models/cambridge.glb', (_, res) => res.sendStatus(204))
   io.on('connection', (socket) => {
+    const account = session.lookup(socket.handshake.auth?.session)
+    if (account) socket.join('friends:' + account.playerId)
     socket.on('join', (options, done) => {
       if (typeof done !== 'function') return
       if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
       const name = clean(options?.name, 20)
       if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
-      const invite = typeof options.room === 'string' ? options.room.trim().toUpperCase() : ''
-      const invited = rooms.get(invite)
-      if (options.room != null && !invited)
+      const signedIn = session.lookup(socket.handshake.auth?.session)
+      // A raw room code never grants admission. Briefly allow an interrupted
+      // socket to resume its own seat using the previous walk's private token.
+      const resume = signedIn && reconnects.get(signedIn.playerId)
+      const invited =
+        options.room != null
+          ? resume && resume.token === options.resume && resume.code === options.room
+            ? rooms.get(resume.code)
+            : undefined
+          : invites.resolve(options.invitation, signedIn?.playerId)
+      if ((options.room != null || options.invitation != null) && !invited)
         return done({
-          error: 'This invitation has expired or is invalid. Ask for a new link or start a new walk.',
+          error: 'This invitation has expired or is invalid. Ask for a new invitation or start a new walk.',
         })
       const team = invited
         ? invited.team
         : options.team === 'match' || options.team === 'invite'
           ? options.team
           : undefined
-      const playerId = team ? session.lookup(socket.handshake.auth?.session)?.playerId : undefined
+      const playerId = team ? signedIn?.playerId : undefined
       if (team && !playerId) return done({ error: 'Sign in to join a team.' })
       if (playerId && [...guests.values()].some((g) => g.player.playerId === playerId))
         return done({ error: 'You already have a team walk open. Leave that walk first.' })
-      // Matchmaking only fills waiting teams. An explicit link can rejoin an active walk.
+      // A home-screen invitation can only create a new friends-only lobby.
+      const target = options.invitePlayerId
+      if (
+        target != null &&
+        (invited ||
+          team !== 'invite' ||
+          !playerId ||
+          typeof target !== 'string' ||
+          target.length !== 9 ||
+          !db.friends.isFriend(playerId, target))
+      )
+        return done({ error: 'Add this player as a friend before inviting them.' })
+      // Matchmaking only fills waiting public teams.
       const match =
         invited ??
         (team === 'match'
           ? [...rooms.values()].find((r) => r.team === 'match' && r.lobby && r.members.length < teamSize)
           : undefined)
       const room: Room = match ?? {
-        code: newRoomCode(rooms, team),
+        code: randomBytes(16).toString('hex').toUpperCase(),
         team,
         lobby: team ? { ready: [], chat: [] } : undefined,
         members: [],
@@ -200,7 +210,7 @@ export function createWorld(
         fire: false,
       }
       const { code } = room
-      if (room.members.length >= (team ? teamSize : 2))
+      if (room.members.length >= (team ? teamSize : 1))
         return done({ error: 'This walk is full. Try a new walk.' })
       let slot = 0
       while (room.members.some((m) => m.slot === slot)) slot++
@@ -223,13 +233,23 @@ export function createWorld(
         voice: false,
         voiceScope: team ? 'team' : 'nearby',
       }
-      if (playerId) db.friends.displayName(playerId, name)
+      room.members.push(player)
+      // The new room is still private to this handler. If sending fails, no
+      // membership or empty lobby is left behind.
+      if (target && playerId) {
+        const error = invites.send(playerId, target, room)
+        if (error) return done({ error })
+      }
+      if (playerId) {
+        reconnects.delete(playerId)
+        db.friends.displayName(playerId, name)
+      }
       const guest: Guest = { room, player, token: randomUUID() }
       guests.set(socket.id, guest)
-      room.members.push(player)
       rooms.set(code, room)
+      if (team) invites.roomChanged(room)
       socket.join(code)
-      done({ room, token: guest.token })
+      done({ room, token: guest.token, invitedName: target ? db.friends.find(target)?.name : undefined })
       sync(room)
       if (!room.lobby) nearby()
       // Joining reserves a seat only. Keep all world actions out of the lobby,
@@ -253,6 +273,7 @@ export function createWorld(
           return ack(false)
         }
         delete room.lobby
+        invites.roomChanged(room)
         sync(room)
         nearby()
         ack(true)
@@ -368,9 +389,22 @@ export function createWorld(
       socket.on('sip', () => {
         if (player.item) audience(guest).emit('effect', player.id, 'sip')
       })
-      socket.on('disconnect', () => {
+      socket.on('disconnect', (reason) => {
         guests.delete(player.id)
         room.members = room.members.filter((m) => m !== player)
+        if (
+          playerId &&
+          room.members.length &&
+          reason !== 'client namespace disconnect' &&
+          reason !== 'server namespace disconnect'
+        ) {
+          const proof = { token: guest.token, code }
+          reconnects.set(playerId, proof)
+          setTimeout(() => {
+            if (reconnects.get(playerId) === proof) reconnects.delete(playerId)
+          }, 60_000).unref()
+        }
+        if (team) invites.roomChanged(room)
         if (room.lobby) room.lobby.ready = room.lobby.ready.filter((id) => id !== player.id)
         if (!room.members.length) rooms.delete(code)
         else sync(room)
@@ -387,6 +421,7 @@ export function createWorld(
       return true
     },
     close: async () => {
+      invites.close()
       session.close()
       await io.close()
       db.close()

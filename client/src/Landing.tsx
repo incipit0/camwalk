@@ -1,8 +1,26 @@
-import { useEffect, useState } from 'react'
-import { Check, CircleHelp, Globe2, Pencil, Users, UserPlus, Volume2, VolumeX, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Check,
+  CircleHelp,
+  Footprints,
+  Github,
+  Globe2,
+  Headphones,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Sparkles,
+  Users,
+  UserPlus,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { coats, teamSize, type Join } from '@camwalk/shared'
 import { SignIn, sessionHeaders, sessionKey } from './SignIn'
 import { Friends } from './Friends'
+
+const repository = 'https://github.com/jizhang495/camwalk'
 
 const letters: Record<string, string[]> = {
   C: [
@@ -97,10 +115,18 @@ export function Landing({
   onSound: () => void
 }) {
   const [name, setName] = useState(localStorage.getItem('cc-name') || '')
+  const landing = useRef<HTMLElement>(null)
+  const nameField = useRef<HTMLInputElement>(null)
   const [coat, setCoat] = useState(localStorage.getItem('cc-coat') || coats.Rose)
-  const [about, setAbout] = useState(false)
-  const code = new URLSearchParams(location.search).get('room')?.toUpperCase()
-  const legacy = code?.length === 4
+  const about = useRef<HTMLDialogElement>(null)
+  const helpText = useRef<HTMLDivElement>(null)
+  const [oldLink] = useState(() => new URLSearchParams(location.search).has('room'))
+  useEffect(() => {
+    if (!oldLink) return
+    const url = new URL(location.href)
+    url.searchParams.delete('room')
+    history.replaceState(null, '', url)
+  }, [oldLink])
   const [signIn, setSignIn] = useState<'create' | 'login'>()
   const [friends, setFriends] = useState(false)
   const [playerId, setPlayerId] = useState<string>()
@@ -128,8 +154,19 @@ export function Landing({
     setHandle('')
     setPlayerId(undefined)
   }
+  function enter(team?: Join['team'], options?: Pick<Join, 'invitation' | 'invitePlayerId'>) {
+    if (loading) return
+    if (team && !handle) return setSignIn('login')
+    if (!name.trim()) {
+      requestAnimationFrame(() => nameField.current?.reportValidity())
+      return
+    }
+    localStorage.setItem('cc-name', name.trim())
+    localStorage.setItem('cc-coat', coat)
+    join({ name: name.trim(), coat, public: true, team, ...options })
+  }
   return (
-    <main className="landing">
+    <main className="landing" ref={landing}>
       <div
         className="backdrop"
         aria-hidden="true"
@@ -141,7 +178,17 @@ export function Landing({
       <div className="flex gap-3 utilities">
         {playerId && (
           <Friends
+            key={playerId}
             playerId={playerId}
+            notificationTarget={landing.current}
+            onCreateTeam={(invitePlayerId) => {
+              setFriends(false)
+              enter('invite', { invitePlayerId })
+            }}
+            onJoin={(invitation) => {
+              setFriends(false)
+              enter('invite', { invitation })
+            }}
             open={friends}
             onOpen={() => setFriends(true)}
             onClose={() => setFriends(false)}
@@ -155,7 +202,25 @@ export function Landing({
         >
           {sound ? <Volume2 /> : <VolumeX />}
         </button>
-        <button className="tool" aria-label="How to play" title="How to play" onClick={() => setAbout(true)}>
+        <a
+          className="tool"
+          href={repository}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="CamWalk on GitHub"
+          title="CamWalk on GitHub"
+        >
+          <Github aria-hidden="true" />
+        </a>
+        <button
+          className="tool"
+          aria-label="How to play"
+          title="How to play"
+          onClick={() => {
+            about.current?.showModal()
+            helpText.current?.scrollTo(0, 0)
+          }}
+        >
           <CircleHelp />
         </button>
       </div>
@@ -164,11 +229,7 @@ export function Landing({
         onSubmit={(e) => {
           e.preventDefault()
           const mode = (e.nativeEvent as SubmitEvent).submitter?.id
-          const team = mode === 'match' || mode === 'invite' ? mode : undefined
-          if (team && !handle) return setSignIn('login')
-          localStorage.setItem('cc-name', name.trim())
-          localStorage.setItem('cc-coat', coat)
-          join({ name: name.trim(), coat, public: !!team || mode === 'public', team, room: code || undefined })
+          enter(mode === 'match' || mode === 'invite' ? mode : undefined)
         }}
       >
         <div className="corner-bolts" />
@@ -176,11 +237,9 @@ export function Landing({
           <Wordmark />
         </h1>
         <p className="subtitle">
-          {legacy
-            ? 'You’re invited to room ' + code
-            : code
-              ? 'You’re invited to a team walk'
-              : 'Walk Cambridge, from anywhere.'}
+          {oldLink
+            ? 'Room links no longer work. Ask a friend to invite you in CamWalk.'
+            : 'Walk Cambridge, from anywhere.'}
         </p>
         <div className="ornament">
           <Heart />
@@ -188,6 +247,7 @@ export function Landing({
         <label htmlFor="name">Display name</label>
         <div className="name-field">
           <input
+            ref={nameField}
             id="name"
             name="name"
             placeholder="Enter your name"
@@ -223,65 +283,29 @@ export function Landing({
             {error}
           </p>
         )}
-        {legacy ? (
-          <button disabled={loading} className="action primary" type="submit">
-            Join Private Session
+        <button id="match" disabled={loading} className="action primary" type="submit" formNoValidate={!handle}>
+          <Users size={20} />
+          {loading ? 'Opening the gate…' : !handle ? 'Sign in for team play' : 'Find a team'}
+        </button>
+        {handle ? (
+          <button id="invite" className="action" disabled={loading} type="submit">
+            <UserPlus size={20} /> Team up with friends
           </button>
         ) : (
-          <>
-            <button
-              id={code ? 'invite' : 'match'}
-              disabled={loading}
-              className="action primary"
-              type="submit"
-              formNoValidate={!handle}
-            >
-              <Users size={20} />
-              {loading
-                ? 'Opening the gate…'
-                : !handle
-                  ? 'Sign in for team play'
-                  : code
-                    ? 'Join team'
-                    : 'Find a team'}
-            </button>
-            {handle && !code && (
-              <button id="invite" className="action" disabled={loading} type="submit">
-                <UserPlus size={20} /> Create invite-only team
-              </button>
-            )}
-            <p className="team-note">
-              {code || handle
-                ? 'Ready up in the lobby before your walk.'
-                : 'Match or invite friends · Up to ' + teamSize + ' walkers'}
-            </p>
-          </>
+          <p className="team-note">Match or invite friends · Up to {teamSize} walkers</p>
         )}
-        {code ? (
-          <a href="/" className="action">
-            Start a new session
-          </a>
-        ) : (
-          <button id="public" disabled={loading} className="action" type="submit">
-            <Globe2 size={20} />
-            Explore as guest
-          </button>
-        )}
+        <button id="public" disabled={loading} className="action" type="submit">
+          <Globe2 size={20} />
+          Explore as guest
+        </button>
         {handle ? (
           <button type="button" className="account-link" disabled={loading} onClick={signOut}>
             {handle} · Sign out
           </button>
         ) : (
-          !legacy && (
-            <button
-              type="button"
-              className="account-link"
-              disabled={loading}
-              onClick={() => setSignIn('create')}
-            >
-              Create account
-            </button>
-          )
+          <button type="button" className="account-link" disabled={loading} onClick={() => setSignIn('create')}>
+            Create account
+          </button>
         )}
       </form>
       {signIn && (
@@ -297,44 +321,98 @@ export function Landing({
           }}
         />
       )}
-      {about && (
-        <div className="veil" onClick={() => setAbout(false)}>
-          <section role="dialog" className="paper panel" onClick={(e) => e.stopPropagation()}>
-            <button className="close" onClick={() => setAbout(false)} aria-label="Close">
+      <dialog
+        ref={about}
+        className="help-dialog"
+        aria-labelledby="help-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
+      >
+        <div className="paper help-card">
+          <header>
+            <h2 id="help-title">Welcome to Cambridge</h2>
+            <button className="close" onClick={() => about.current?.close()} aria-label="Close">
               <X />
             </button>
-            <h2>Welcome to Cambridge</h2>
-            <p>
-              Find a team or create an invite-only lobby. Share a link, chat and ready up. The leader starts the
-              walk once everyone present is ready. Your team shares a map. Guests can explore without an
-              account.
-            </p>
-            <p>
-              Open Friends to copy your player ID, find someone by ID or add a walker you meet. Both players
-              need accounts. Choose Message next to a friend to send a private message, even if they’re offline.
-            </p>
-            <p>
-              Headphones start voice chat. Team voice reaches teammates anywhere. Nearby voice fades over 25
-              metres and is the only channel for guests. The microphone starts off.
-            </p>
-            <p>
-              Click the scene once to look around. Use WASD to walk, Shift to move faster and Space to jump. Aim
-              at a café chair or marked landmark and press E. Press V to switch views and Tab or Esc for the
-              cursor. The gear adjusts walking speed, mouse sensitivity and Comfort Mode. On touchscreens, swipe
-              to look and use the stick to walk.
-            </p>
-            <p>
-              Press M to pick a landmark or drop a pin. Choose to teleport or walk there automatically. You can
-              also tell Pip “Walk me to Pembroke”. Select a teammate to follow on foot or mirror their
-              teleports. Press a movement key to take over.
-            </p>
-            <p>
-              Ask Pip for a local story or a treat. Press G to put it down. For a clean screenshot, press H to
-              hide the controls and player names. Press H again to bring them back.
-            </p>
-          </section>
+          </header>
+          <div ref={helpText} className="help-text" tabIndex={0} role="region" aria-label="How to play">
+            <section>
+              <h3>
+                <Footprints />
+                Getting around
+              </h3>
+              <p>
+                Click to look around. Use <strong>WASD</strong> to walk, <strong>Shift</strong> to speed up and{' '}
+                <strong>Space</strong> to jump. On touchscreens, swipe to look and use the stick to walk. The
+                gear adjusts speed, sensitivity and Comfort Mode.
+              </p>
+            </section>
+            <section>
+              <h3>
+                <MapPin />
+                Map and directions
+              </h3>
+              <p>
+                Press <strong>M</strong> to find a landmark or drop a pin. Walk there automatically or teleport.
+                Select a teammate to follow on foot or copy their teleports. Press a movement key to take over.
+                Use <strong>E</strong> at a café chair or marked landmark.
+              </p>
+            </section>
+            <section>
+              <h3>
+                <Users />
+                Team walks
+              </h3>
+              <p>
+                Explore as a guest or sign in to find a team. Choose <strong>Team up with friends</strong> to
+                open a lobby, then select an open seat to invite someone. The leader starts the walk when
+                everyone is ready.
+              </p>
+            </section>
+            <section>
+              <h3>
+                <MessageCircle />
+                Friends and messages
+              </h3>
+              <p>
+                Sign in and open <strong>Friends</strong> to copy your ID or add someone by ID. You can also add
+                walkers you meet. Choose <strong>Invite</strong> to start a team together or{' '}
+                <strong>Message</strong> to chat privately, even if they’re offline.
+              </p>
+            </section>
+            <section>
+              <h3>
+                <Headphones />
+                Voice chat
+              </h3>
+              <p>
+                Your mic starts off. Select the headphones to join. <strong>Team</strong> reaches teammates
+                anywhere. <strong>Nearby</strong> fades out at 25 metres and is the only voice channel for
+                guests.
+              </p>
+            </section>
+            <section>
+              <h3>
+                <Sparkles />
+                Pip and shortcuts
+              </h3>
+              <p>
+                Ask Pip for a story, a treat or directions. Try “Walk me to Pembroke”. Press <strong>G</strong>{' '}
+                to put down an item, <strong>V</strong> to switch views and <strong>H</strong> to hide or show
+                names and controls. <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
+              </p>
+            </section>
+          </div>
+          <footer>
+            <span>CamWalk is open source.</span>
+            <a href={repository} target="_blank" rel="noopener noreferrer">
+              <Github size={17} aria-hidden="true" />
+              github.com/jizhang495/camwalk
+            </a>
+          </footer>
         </div>
-      )}
+      </dialog>
     </main>
   )
 }

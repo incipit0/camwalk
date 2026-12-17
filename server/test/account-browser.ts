@@ -50,8 +50,63 @@ const dialog = page.getByRole('dialog', { name: 'Team sign-in' })
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const input = (name: string) => dialog.getByLabel(name, { exact: true })
 const signedIn = button('ada · Sign out')
+async function checkHelp() {
+  const repository = 'https://github.com/jizhang495/camwalk'
+  const github = page.getByRole('link', { name: 'CamWalk on GitHub' })
+  assert.equal(await github.getAttribute('href'), repository)
+  assert.equal(await github.getAttribute('target'), '_blank')
+  assert(
+    await github.evaluate(
+      (el) =>
+        el.previousElementSibling?.getAttribute('aria-label')?.startsWith('Turn sound') &&
+        el.nextElementSibling?.getAttribute('aria-label') === 'How to play'
+    )
+  )
+  const help = page.getByRole('dialog', { name: 'Welcome to Cambridge' })
+  const guide = help.getByRole('region', { name: 'How to play' })
+  const source = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
+  for (const [width, height] of [
+    [1280, 720],
+    [375, 667],
+    [667, 375],
+    [320, 480],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await button('How to play').click()
+    await help.getByText('CamWalk is open source.').waitFor()
+    assert.equal(await source.getAttribute('href'), repository)
+    assert.equal(await source.getAttribute('target'), '_blank')
+    assert(
+      await help.evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        return rect.top >= 0 && rect.bottom <= innerHeight && el.scrollWidth <= el.clientWidth
+      })
+    )
+    assert(
+      await guide.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.clientHeight > 0 && el.scrollTop === 0
+      )
+    )
+    if (width === 1280) assert(await guide.evaluate((el) => el.scrollHeight <= el.clientHeight))
+    await page.screenshot({ path: 'test-results/help-' + width + '.png' })
+    const footer = await source.boundingBox()
+    assert(footer && footer.y >= 0 && footer.y + footer.height <= height)
+    assert(
+      await guide.evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+        return el.lastElementChild!.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1
+      })
+    )
+    assert.deepEqual(await source.boundingBox(), footer)
+    if (width === 375) await help.getByRole('button', { name: 'Close' }).click()
+    else await page.keyboard.press('Escape')
+    await help.waitFor({ state: 'hidden' })
+  }
+  await page.setViewportSize({ width: 1200, height: 780 })
+}
 try {
   await page.goto('http://127.0.0.1:' + addr.port)
+  await checkHelp()
   await button('Create account').click()
   await button('Continue with Google').waitFor()
   await button('Send verification code').click()

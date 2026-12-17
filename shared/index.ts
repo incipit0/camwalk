@@ -45,7 +45,13 @@ export type Pose = {
 export type Profile = { name: string; coat: string }
 export type Walker = { playerId: string; name: string }
 export type FriendState = 'incoming' | 'outgoing' | 'friends'
-export type ConnectionEntry = Walker & { state: FriendState; unread: number }
+export type TeamInvitation = { id: string; walking: boolean; members: number }
+export type ConnectionEntry = Walker & {
+  state: FriendState
+  unread: number
+  invitation?: TeamInvitation
+  sentInvite?: string
+}
 export const directMessageLimit = 500
 export const messageHistoryDays = 30
 export type DirectMessage = { id: number; sender: string; text: string; sentAt: number }
@@ -101,8 +107,16 @@ export type Room = {
   fire: boolean
   game: GameState | null
 }
-export type Join = Profile & { room?: string; public: boolean; zone?: Zone; team?: Team }
-export type Welcome = { room: Room; token: string } | { error: string }
+export type Join = Profile & {
+  room?: string
+  resume?: string
+  invitation?: string
+  invitePlayerId?: string
+  public: boolean
+  zone?: Zone
+  team?: Team
+}
+export type Welcome = { room: Room; token: string; invitedName?: string } | { error: string }
 export interface ClientEvents {
   join: (options: Join, done: (reply: Welcome) => void) => void
   ready: (value: boolean) => void

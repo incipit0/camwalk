@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, MessageCircle, Search, UserMinus, Users, X } from 'lucide-react'
-import type { ConnectionEntry, FriendAction, Player, Walker } from '@camwalk/shared'
+import { Check, Copy, MessageCircle, Search, UserMinus, UserRoundPlus, Users, X } from 'lucide-react'
+import { io } from 'socket.io-client'
+import {
+  teamSize,
+  type ConnectionEntry,
+  type FriendAction,
+  type Player,
+  type Walker,
+  type Room,
+} from '@camwalk/shared'
 import type { Connection } from './App'
+import { sessionKey } from './SignIn'
 import { friendApi } from './friendApi'
 import { DirectMessages } from './DirectMessages'
 import './friends.css'
@@ -11,14 +20,31 @@ type Props = {
   playerId: string
   socket?: Connection
   people?: Player[]
-  lobby?: boolean
+  room?: Room
+  notificationTarget?: HTMLElement | null
+  onCreateTeam?: (playerId: string) => void
+  onJoin: (invitation: string) => void
   open: boolean
   onOpen: () => void
   onClose: () => void
 }
 type Tab = 'Friends' | 'Requests' | 'Here'
 
-export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose }: Props) {
+export function Friends({
+  playerId,
+  socket,
+  people,
+  room,
+  notificationTarget,
+  onCreateTeam,
+  open,
+  onOpen,
+  onClose,
+  onJoin,
+}: Props) {
+  const lobby = !!room?.lobby
+  const full = !!room && room.members.length >= teamSize
+  const label = room ? 'Invite friends' : 'Friends'
   const [entries, setEntries] = useState<ConnectionEntry[]>([])
   const [talkingTo, setTalkingTo] = useState('')
   const selected = entries.find((e) => e.playerId === talkingTo && e.state === 'friends')
@@ -40,23 +66,31 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     }
   }, [])
   useEffect(() => {
+    // At home subscribe to this account's notifications without joining a walk.
+    const feed: Connection =
+      socket ?? io({ forceNew: true, auth: { session: sessionStorage.getItem(sessionKey) } })
+    feed.on('connect', refresh)
+    feed.on('friendsChanged', refresh)
     void refresh()
-    socket?.on('friendsChanged', refresh)
-    // Home has no walk socket. Keep its badge updated even with the panel closed.
-    const timer = window.setInterval(
-      () => {
-        if (!document.hidden) void refresh()
-      },
-      socket ? 60_000 : open ? 4000 : 15000
-    )
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh()
+    }, 60_000)
     window.addEventListener('focus', refresh)
     return () => {
       version.current++
       window.clearInterval(timer)
-      socket?.off('friendsChanged', refresh)
+      feed.off('connect', refresh)
+      feed.off('friendsChanged', refresh)
+      if (!socket) feed.disconnect()
       window.removeEventListener('focus', refresh)
     }
-  }, [socket, open, refresh])
+  }, [socket, refresh])
+  useEffect(() => {
+    if (open) void refresh()
+  }, [open, refresh])
+  const invitations = entries.filter((e) => e.invitation)
+  const [snoozed, setSnoozed] = useState<string[]>([])
+  const notification = invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
   const pending = entries.filter((e) => e.state === 'incoming').length
   const unread = entries.reduce((total, e) => total + e.unread, 0)
   const [tab, setTab] = useState<Tab>('Friends')
@@ -73,6 +107,11 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     el.showModal()
     return () => el.close()
   }, [open])
+  function close() {
+    select('Friends')
+    setCopied(false)
+    onClose()
+  }
   function select(next: Tab) {
     setTalkingTo('')
     setQuery('')
@@ -94,16 +133,22 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
       setBusy(false)
     }
   }
-  async function update(person: Walker, action: FriendAction) {
+  async function update(person: Walker, action: FriendAction | 'invite' | 'dismissInvite', id?: string) {
     if (busy) return
     setBusy(true)
     setMessage('')
     try {
-      const data = await friendApi<ConnectionEntry[]>('/' + encodeURIComponent(person.playerId), { action })
+      const data = await friendApi<ConnectionEntry[]>('/' + encodeURIComponent(person.playerId), {
+        action,
+        id,
+        room: action === 'invite' ? room?.code : undefined,
+      })
       version.current++
       setEntries(data)
       setRemoving('')
-      if (action === 'accept') {
+      if (action === 'invite') setMessage('Invitation sent to ' + person.name + '.')
+      else if (action === 'dismissInvite') setMessage('')
+      else if (action === 'accept') {
         select('Friends')
         setMessage('You and ' + person.name + ' are now friends.')
       } else if (action === 'request') setMessage('Request sent to ' + person.name + '.')
@@ -122,6 +167,46 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
       setBusy(false)
     }
   }
+  function invitationCard(friend: ConnectionEntry, compact = false) {
+    const invitation = friend.invitation!
+    return (
+      <section
+        className="team-invitation"
+        key={invitation.id}
+        aria-label={'Team invitation from ' + friend.name}
+      >
+        <span className="invite-icon" aria-hidden>
+          <UserRoundPlus size={18} />
+        </span>
+        <div>
+          <strong>{friend.name} invited you</strong>
+          <small>
+            {invitation.walking ? 'Walk in progress' : 'Team lobby'} · {invitation.members}/{teamSize} walkers
+          </small>
+        </div>
+        <div className="invite-actions">
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (compact && room) {
+                select('Friends')
+                onOpen()
+              } else onJoin(invitation.id)
+            }}
+          >
+            {room ? (compact ? 'View invite' : 'Leave & join') : 'Join team'}
+          </button>
+          <button
+            className="minor"
+            disabled={busy}
+            onClick={() => void update(friend, 'dismissInvite', invitation.id)}
+          >
+            Decline
+          </button>
+        </div>
+      </section>
+    )
+  }
   const here: Walker[] = (people ?? []).flatMap((p) =>
     p.playerId ? [{ playerId: p.playerId, name: p.name }] : []
   )
@@ -133,6 +218,7 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
     const { playerId: id, name } = person
     const entry = entries.find((e) => e.playerId === id)
     const state = entry?.state
+    const teammate = room?.members.some((p) => p.playerId === id)
     const action = (label: string, kind: FriendAction, secondary = false) => (
       <button className={secondary ? 'minor' : ''} disabled={busy} onClick={() => void update(person, kind)}>
         {label}
@@ -166,8 +252,32 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
               </>
             ) : (
               <>
+                {teammate ? (
+                  <small>In team</small>
+                ) : entry.sentInvite ? (
+                  <button
+                    className="minor"
+                    disabled={busy}
+                    aria-label={'Cancel invite to ' + name}
+                    title="Cancel invitation"
+                    onClick={() => void update(person, 'dismissInvite', entry.sentInvite)}
+                  >
+                    <Check size={15} /> Invited
+                  </button>
+                ) : (
+                  <button
+                    disabled={busy || full || (!room && !onCreateTeam)}
+                    aria-label={'Invite ' + name}
+                    title={room ? 'Invite to your team' : 'Create a team and invite ' + name}
+                    onClick={() => (room ? void update(person, 'invite') : onCreateTeam?.(id))}
+                  >
+                    <UserRoundPlus size={15} /> {full ? 'Full' : 'Invite'}
+                  </button>
+                )}
                 <button
+                  className="minor"
                   aria-label={'Message ' + name}
+                  title={'Message ' + name}
                   onClick={() => {
                     setRemoving('')
                     setMessage('')
@@ -196,29 +306,52 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
   return (
     <>
       <button
-        className="tool friends-open"
-        title="Friends"
-        aria-label="Friends"
+        className={'friends-open ' + (lobby ? 'action primary' : room ? 'key' : 'tool')}
+        title={label}
+        aria-label={label}
         type="button"
         onClick={() => {
-          select(unread ? 'Friends' : pending ? 'Requests' : people ? 'Here' : 'Friends')
+          select(pending && !unread && !invitations.length ? 'Requests' : 'Friends')
           setCopied(false)
           onOpen()
         }}
       >
-        <Users size={20} />
-        <span>Friends</span>
-        {pending > 0 && <b aria-label="Incoming requests">{pending}</b>}
+        {room ? <UserRoundPlus size={lobby ? 17 : 20} /> : <Users size={20} />}
+        <span>{label}</span>
+        {room && !lobby && (
+          <span className="team-count">
+            {room.members.length}/{teamSize}
+          </span>
+        )}
+        {pending + invitations.length > 0 && (
+          <b aria-label="Incoming requests">{pending + invitations.length}</b>
+        )}
         {unread > 0 && (
           <b className="dm-count" aria-label="Unread messages">
             {unread}
           </b>
         )}
       </button>
+      {!open &&
+        notification &&
+        createPortal(
+          <div className="paper invite-toast" aria-live="polite">
+            <button
+              className="hide-invites"
+              aria-label="Hide invitations for now"
+              title="Keep invitations in Friends"
+              onClick={() => setSnoozed(invitations.map((entry) => entry.invitation!.id))}
+            >
+              <X size={17} />
+            </button>
+            {invitationCard(notification, true)}
+          </div>,
+          notificationTarget ?? document.body
+        )}
       {open &&
         createPortal(
-          <dialog className="paper panel friends-panel" aria-label="Friends" ref={dialog} onCancel={onClose}>
-            <button className="close" aria-label="Close friends" onClick={onClose}>
+          <dialog className="paper panel friends-panel" aria-label="Friends" ref={dialog} onCancel={close}>
+            <button className="close" aria-label="Close friends" onClick={close}>
               <X />
             </button>
             {selected && !unavailable ? (
@@ -230,7 +363,13 @@ export function Friends({ playerId, socket, people, lobby, open, onOpen, onClose
               />
             ) : (
               <>
-                <h2>Friends</h2>
+                <h2>{label}</h2>
+                {room && (
+                  <p className="invite-hint">
+                    {full ? 'Your team is full.' : 'Invites last 10 minutes.'} Add friends by player ID below.
+                  </p>
+                )}
+                {invitations.map((e) => invitationCard(e))}
                 <div className="my-id">
                   <div>
                     <small>Your player ID</small>
