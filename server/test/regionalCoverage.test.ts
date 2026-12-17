@@ -127,6 +127,18 @@ test('The shop forecourts meet the right pavement along their full frontage, inc
     ...['w135037196', 'w135037199', 'w135037211', 'w135037218', 'w135037221', 'w135037193'].map(
       (id): [string, number, string[], number] => [id, id === 'w135037193' ? 3 : 1, ['w1530338643'], 1.88]
     ),
+    ...['w135037203', 'w135037208', 'w135037216'].map((id): [string, number, string[], number] => [
+      id,
+      1,
+      ['w1530338643'],
+      1.88,
+    ]),
+    ...['w135037191', 'w135037192', 'w135037214', 'w134557069', 'w134912769', 'w134912770'].map(
+      (id): [string, number, string[], number] => [id, 3, ['w1530338643'], 1.88]
+    ),
+    ['w135037195', 1, ['w1530338643'], 1.88],
+    ['w134912764', 7, ['w1530338643'], 1.88],
+    ['w135037226', 4, ['w1530338643'], 1.88],
     ...['w134808011', 'w134808010', 'w134808007'].map((id): [string, number, string[], number] => [
       id,
       3,
@@ -183,5 +195,5 @@ test('The shop forecourts meet the right pavement along their full frontage, inc
     shopPaving(k, id, { a, b, x, z, yaw, w, h: 7 })
     assert.ok(Math.abs(w - covered) < 1e-6, id)
   }
-  assert.equal(checked, 7)
+  assert.equal(checked, 15)
 })

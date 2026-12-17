@@ -18,6 +18,48 @@ const walks = [
     ['w110256311', 'Tivoli Cinema'],
     ['w175094997', 'Restaurant Twenty-Two'],
   ],
+  // Start opposite the shops. Walk both sides of the parade, including
+  // the turn into Guest Road for the surgery.
+  [
+    ['w135037196', '2 Mill Road'],
+    ['w135037199', 'Books for Amnesty'],
+    ['w135037221', '6A Mill Road'],
+    ['w135037211', '8 Mill Road'],
+    ['w135037218', '10 Mill Road'],
+    ['w135037193', 'Arjuna Wholefoods'],
+    ['w135037203', '14 Mill Road'],
+    ['w135037191', '16A Mill Road'],
+    ['w135037192', '18 Mill Road'],
+    ['w135037214', '22 Mill Road'],
+    ['w135037208', '24A Mill Road'],
+    ['w135037226', '26 Mill Road'],
+    ['w135037216', '28 Mill Road'],
+    // Continue east to the pharmacy, cross to the offices by Emery
+    // Street and return past the cemetery drive to Guest Road.
+    ['w135037195', '30 Mill Road'],
+    ['w135037205', '32 Mill Road'],
+    ['w135037198', '34 Mill Road'],
+    ['w135037197', '36A Mill Road'],
+    ['w135037194', '36 Mill Road'],
+    ['w135037190', '38 Mill Road'],
+    ['w135037223', '42 Mill Road'],
+    ['w134951136', '44A Mill Road'],
+    ['w134951127', '44 Mill Road'],
+    ['w134951135', '46 Mill Road'],
+    ['w134951132', '48 Mill Road'],
+    ['w135035482', '50 Mill Road'],
+    ['w135033204', '52 Mill Road'],
+    ['w135033205', '54 Mill Road'],
+    ['w135033202', '56 Mill Road'],
+    ['w134912771', '45 Mill Road'],
+    ['w134912762', '41 Mill Road'],
+    ['w134912760', '37 Mill Road'],
+    ['w134912763', '33 Mill Road'],
+    ['w134912764', '29 Mill Road'],
+    ['w134912770', 'Palm Villa'],
+    ['w134912769', '15 Mill Road'],
+    ['w134557069', '7 Mill Road'],
+  ],
   [
     ['w134995431', '92A Mill Road'],
     ['w134995426', '94A Mill Road'],
@@ -65,7 +107,13 @@ test('Regional streets and landmark approaches are walkable in both directions',
         const camera = regionalApproaches.find((site) => site.name === place.name)
         assert.ok(camera, query)
         assert.deepEqual(place.pos, camera.pos, query)
-        if (building.tags.name) assert.deepEqual(resolveWaypoint(building.tags.name), place, query)
+        if (id === 'w134951127') {
+          // The unqualified name belongs to the existing central branch.
+          // Both shops must remain searchable after adding Mill Road.
+          const original = resolveWaypoint("Marvin's Sandwiches")
+          assert.ok(original && distance(place.pos, original.pos) > 1000)
+          assert.deepEqual(resolveWaypoint("Marvin's Sandwiches, Mill Road"), place)
+        } else if (building.tags.name) assert.deepEqual(resolveWaypoint(building.tags.name), place, query)
         const ring = building.points
         assert.ok(
           ring.some((a, i) => nearest(...camera.view, a, ring[(i + 1) % ring.length]) < 0.5 ** 2),

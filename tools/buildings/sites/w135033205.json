@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Mr Ho",
+      "address": "54 Mill Road, Cambridge CB1 2AS",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/54-mill-road/",
+      "windows": "South side, west half of the shared gable. The Ann Horn and Suzy Oakes Collection photograph and David Betts’s 2014 view show the canted oriel, central sash and pale dressings around the circular attic opening. The restaurant is listed at https://ratings.food.gov.uk/business/1473090."
+    },
+    {
+      "name": "Misù",
+      "address": "54A Mill Road, Cambridge CB1 2AS",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=78",
+      "windows": "East half of the same building. The 2 July 2021 illustrated survey shows the matching oriel and entrances together in the middle. The 25 November 2026 café record includes outdoor seating at https://www.openstreetmap.org/node/6240800912."
+    }
+  ],
+  "issues": [
+    "The west door is identified by the 31 August 2025 restaurant pin at https://www.openstreetmap.org/node/6240800911. The photographs predate both signs.",
+    "The present fascia colours, menu and café table placement, oriel projection, 9.03 m crest, rear roof form and service openings are estimates."
+  ],
+  "lastVerified": "2026-12-17"
+}

@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "27 Mill Road",
+      "address": "27 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=47",
+      "windows": "The 2011 appraisal on printed page 43 groups the houses from Guest Road to Mackenzie Road by their double-height splayed bays, carved capitals and panelled doors. No. 27 occupies the Guest Road corner."
+    },
+    {
+      "name": "29 Mill Road",
+      "address": "29 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=10",
+      "windows": "The July 2021 sketch by Mark Skipper shows a slate cap to each bay, contrasting pale dressings, tall chimney stacks and arched fanlights along this side of Mill Road."
+    }
+  ],
+  "issues": [
+    "The position of the Guest Road plate and the blind west gable are estimates. Railings and low walls are shortened to fit the mapped pavement.",
+    "House widths, door handing and paint, bay depths, eaves, ridge and chimney dimensions and rear openings are estimates. The July 2021 drawings record street character and are not measured elevations."
+  ],
+  "lastVerified": "2026-12-17"
+}

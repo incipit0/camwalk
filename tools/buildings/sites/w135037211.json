@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Tu Casa",
+      "address": "8 Mill Road, Cambridge CB1 2AD",
+      "source": "https://www.tucasatapas.co.uk/",
+      "windows": "South side, between Nos. 6 and 10. The restaurant photo shows white fluted piers below pointed slate-coloured consoles, gold decoration on the dark fascia, window roundels, a menu on the central door and a separate deep red door to the right."
+    }
+  ],
+  "issues": [
+    "The 6 December 2017 as-built elevation shows a broad centre sash in a canted bay and paired dormer lights, https://democracy.cambridge.gov.uk/documents/s40925/Drawing%20Pack%20December%202017.pdf#page=73. Compare the street photograph uploaded in December 2023 at https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/.",
+    "Bay depth, lettering, decorative marks, roof dimensions, chimney pots and the unobserved rear are estimates. The menu and window graphics are simplified."
+  ],
+  "lastVerified": "2026-12-17"
+}

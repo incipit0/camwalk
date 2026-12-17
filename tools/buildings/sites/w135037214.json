@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Kan Zaman",
+      "address": "22 Mill Road, Cambridge CB1 2AD",
+      "source": "https://kanzaman.co.uk/wp-content/uploads/2026/09/shop01.jpg",
+      "windows": "South side. The operator’s photograph, uploaded in September 2026, shows a navy fascia with five spotlights, entrance on the left, a divided window with two rows of pendant bulbs, a timber counter, dark tiled stall riser and blue tables and chairs. https://kanzaman.co.uk/"
+    },
+    {
+      "name": "20 Mill Road",
+      "address": "20 Mill Road, Cambridge CB1 2AD",
+      "source": "https://www.openstreetmap.org/node/14417237512",
+      "windows": "The 25 November 2026 address pin is west of the restaurant. The 2011 appraisal maps both addresses in this parcel. https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64"
+    }
+  ],
+  "issues": [
+    "The side entrance width and finishes, pendant heights and seating positions are estimates. The two tables and four chairs stay by the glass, leaving both doorways clear.",
+    "The upper bay and dormer follow the July 2021 survey. The 6.4 m eaves, 8.83 m ridge, chimney and rear extension details are estimates. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=84"
+  ],
+  "lastVerified": "2026-12-17"
+}

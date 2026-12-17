@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "35 Mill Road",
+      "address": "35 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=47",
+      "windows": "The 2011 appraisal on printed page 43 identifies the two-storey bay group ending at Mackenzie Road, with leafy capitals and five moulded entrance panels."
+    },
+    {
+      "name": "37 Mill Road",
+      "address": "37 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=10",
+      "windows": "Mark Skipper’s July 2021 view shows projecting slate hips, pale bays and arched entrance heads. The central address agrees with the street archive at https://capturingcambridge.org/mill-road-area/mill-road/37-mill-road/."
+    },
+    {
+      "name": "39 Mill Road",
+      "address": "39 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=11",
+      "windows": "The return facing Mackenzie Road in the July 2021 sketch has paired upper lights, then a run of smaller windows facing the side street."
+    }
+  ],
+  "issues": [
+    "The model treats the mapped edge as the front of the bays and sets the main wall back 0.90 m. The real garden by Mackenzie Road is omitted where the mapped corner narrows.",
+    "House widths, door handing and paint, bay depths, eaves, ridge and chimney dimensions and rear openings are estimates. The July 2021 drawings record street character and are not measured elevations."
+  ],
+  "lastVerified": "2026-12-17"
+}

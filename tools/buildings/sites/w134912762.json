@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Woodgreen Charity Shop",
+      "address": "41 Mill Road, Cambridge CB1 2AW",
+      "source": "https://woodgreen.org.uk/our-shops/cambridge-charity-shop/",
+      "windows": "The operator’s photograph uploaded in September 2025 shows three tall displays to the left of the central plaque and blade sign, then a glazed door and two further displays. White render, two green fascias and the clothing stands follow that view."
+    },
+    {
+      "name": "The Maples",
+      "address": "41–43 Mill Road, Cambridge CB1 2AW",
+      "source": "https://democracy.cambridge.gov.uk/documents/s4986/11-0193-FUL%2041-43%20Mill%20Road.pdf",
+      "windows": "The council report of 23 June 2011, sections 1.1 and 8.2, identifies six ground openings including one door, a brick upper storey, slate roof and east wall vent facing the cemetery avenue. Two dormers and paired windows appear in the July 2021 sketch at https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=12. The former name follows https://capturingcambridge.org/mill-road-area/mill-road/41-mill-road-the-maples/."
+    }
+  ],
+  "issues": [
+    "The shop lists No. 41. The building extends to No. 43. The photograph has no confirmed capture date.",
+    "Roof pitch, eaves, stack heights, exact display stock and rear lights are estimated. The east vent is placed at the back of the mapped gable because the recorded setback exceeds this wall. The photograph and logo are not reproduced."
+  ],
+  "lastVerified": "2026-12-17"
+}

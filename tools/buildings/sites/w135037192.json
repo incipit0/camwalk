@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Noshe",
+      "address": "18 Mill Road, Cambridge CB1 2AD",
+      "source": "https://noshecambridge.co.uk/",
+      "windows": "South side between ReFresh and No 20. The restaurant gives this address and describes its Afghan cooking and coffee service. The dark oriel and gabled dormer follow a photograph uploaded in December 2023. The date of photography is unknown. https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/"
+    }
+  ],
+  "issues": [
+    "OpenStreetMap records the restaurant and a separate address on the east side of the same building on 25 November 2026. https://www.openstreetmap.org/node/14417237514 and https://www.openstreetmap.org/node/14417237513",
+    "The placement of the shop door, brown and gold sign, hanging lamps, counter and cups are estimates. The operator confirms the name, with no dated photograph of the new shopfront verified.",
+    "The 6.4 m eaves, 8.83 m ridge and rear windows are estimates. The principal roof stops short of the service extension."
+  ],
+  "lastVerified": "2026-12-17"
+}

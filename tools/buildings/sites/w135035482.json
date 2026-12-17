@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Rotana Big Grill",
+      "address": "50 Mill Road, Cambridge CB1 2AS",
+      "source": "https://www.rightmove.co.uk/properties/773401063556017",
+      "windows": "South side. At the left of the letting photograph for No. 48, two pale lintels and sashes sit in red brick beneath a stepped parapet. The dark ground floor has paired glazed doors, low white infill panels and tall side windows with dining chairs behind them."
+    }
+  ],
+  "issues": [
+    "The letting lists availability on 5 August 2026. The photograph is undated. The restaurant name and address agree with the 25 November 2026 map record at https://www.openstreetmap.org/way/135035482.",
+    "The Food Standards Agency records the same address under Rotana Cafe on 25 January 2026 at https://ratings.food.gov.uk/business/1473817. The street sign follows the photograph.",
+    "The 7.19 m parapet, glazing bars, seating and yard elevations are estimates. The roof behind the parapet is simplified as flat."
+  ],
+  "lastVerified": "2026-12-17"
+}

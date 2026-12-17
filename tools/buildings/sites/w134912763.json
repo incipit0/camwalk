@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "31 Mill Road",
+      "address": "31 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=47",
+      "windows": "The central pair between Guest Road and Mackenzie Road has the canted windows and five-panel entrances described on printed page 43 of the 2011 appraisal."
+    },
+    {
+      "name": "Dorset House",
+      "address": "33 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=10",
+      "windows": "Mark Skipper’s July 2021 view records the individual hipped bay roofs. The historical name Dorset House follows https://capturingcambridge.org/mill-road-area/mill-road/33-mill-road-dorset-house/."
+    }
+  ],
+  "issues": [
+    "The name of No. 33 is historical. The model compresses the railings and garden walls in front of the two bays to keep the pavement open.",
+    "House widths, door handing and paint, bay depths, eaves, ridge and chimney dimensions and rear openings are estimates. The July 2021 drawings record street character and are not measured elevations."
+  ],
+  "lastVerified": "2026-12-17"
+}

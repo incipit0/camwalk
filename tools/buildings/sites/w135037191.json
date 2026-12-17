@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "ReFresh",
+      "address": "16A Mill Road, Cambridge CB1 2AD",
+      "source": "https://www.refreshcambridge.co.uk/",
+      "windows": "South side between Spice Gate and No 18. The salon gives 16A as its address. A blue-green shopfront and dark upper joinery appear in the eastward photograph from Willis Road uploaded in December 2023. https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/"
+    },
+    {
+      "name": "16 Mill Road",
+      "address": "16 Mill Road, Cambridge CB1 2AD",
+      "source": "https://www.openstreetmap.org/node/14417237515",
+      "windows": "The separate address pin from 25 November 2026 is west of the salon, on the viewer’s right."
+    }
+  ],
+  "issues": [
+    "The salon has one broad display and a narrower shop door in the model. The entrance width, mirrors, product display and lettering are interpretations. A vehicle hides the lower part of the dated photograph.",
+    "The slate roof follows the July 2021 survey. The 6.4 m eaves, 8.83 m ridge, stack dimensions and service openings are estimates. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=84"
+  ],
+  "lastVerified": "2026-12-17"
+}

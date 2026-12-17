@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Petersfield Pharmacy",
+      "address": "56 Mill Road, Cambridge CB1 2AS",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/56-mill-road/",
+      "windows": "South side. The October 2010 Suzy Oakes Collection photograph shows the left-hand entrance beneath No. 56, a black fascia with a green cross, a projecting display, three groups of glass blocks and a set-back upper storey with white casements below a slate roof."
+    }
+  ],
+  "issues": [
+    "The name agrees with https://petersfieldpharmacy.co.uk/about-us and the 25 November 2026 map entry at https://www.openstreetmap.org/node/14417237508.",
+    "The 3.03 m setback, 5.86 m eaves, roof pitch, display depth and rear elevations are estimates. Simplified posters stand in for the historic advertisements."
+  ],
+  "lastVerified": "2026-12-17"
+}

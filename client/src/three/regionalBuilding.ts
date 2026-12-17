@@ -14,7 +14,7 @@ import { paintCivic } from './regional/civic'
 import { paintWorkplace } from './regional/workplaces'
 import { paintStructure } from './regional/structures'
 import { garageRoof, paintGarage } from './regional/garages'
-import { shopPaving } from './regional/shopPaving'
+import { pavedFront, shopPaving } from './regional/shopPaving'
 
 const duplicates = duplicateOutlines(region.buildings)
 // The Marque's apex starts on the fifth-floor roof of the projecting wings.
@@ -56,6 +56,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const ridge = plan && gabledRoof(k, plan, h, rise, tint, finish)
   if (!ridge && !(garage && garageRoof(k, garage, b, h))) roof(k, b, h, rise, finish)
   model?.extra?.(k, footprint, h)
+  const paved = pavedFront(b, front)
   for (const loop of [b.points, ...(b.holes ?? [])]) {
     const signed = loop.reduce((s, [x, z], i) => {
       const [u, v] = loop[(i + 1) % loop.length]
@@ -73,13 +74,13 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
       k.at(x, 0, z, yaw, () => {
         k.box(0, (h + bottom) / 2, -0.1, w + 0.04, h - bottom, 0.2, tint)
         const face = { a, b: v, w, h, x, z, yaw }
-        if (model?.facade?.(k, face)) return
         const start = ring === loop ? a : v
+        if (start === paved) shopPaving(k, b.id, face)
+        if (model?.facade?.(k, face)) return
         if (partyWalls.has(start)) return
         // The street normal is always the local positive Z axis. A front
         // point is the first endpoint in the original, un-reversed ring.
         const facade = start === front
-        if (facade) shopPaving(k, b.id, face)
         if (home) return paintOtherHome(k, home, face, facade, pavement)
         if (workplace) return paintWorkplace(k, workplace, face, facade)
         if (civic) return paintCivic(k, civic, face, facade)

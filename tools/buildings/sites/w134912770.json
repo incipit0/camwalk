@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Petersfield Medical Practice",
+      "address": "25 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.petersfieldmedicalpractice.co.uk/contact-us",
+      "windows": "The practice identifies its address and a small entrance ramp. The 2011 townscape map marks the corner as a surgery at https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64."
+    },
+    {
+      "name": "Palm Villa",
+      "address": "Guest Road return of 25 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/25-mill-road-palm-villa/",
+      "windows": "The archive image labelled 28 April 2021 shows a pale painted gable with a small attic sash, blind corner, horizontal band, street plate and black plinth. Three groups of windows line Guest Road. The arched practice door and plaques stand between the last two. A projecting practice board faces along Mill Road. The side of a dormer appears above the front slope."
+    }
+  ],
+  "issues": [
+    "The archive photograph has no confirmed capture date. The OSM retail tag describes the shell. The practice uses the Guest Road entrance and no shop display is shown.",
+    "The Mill Road bay, other front lights, dormer position, roof profile of the rear wing, plaque positions and all dimensions are estimates. The ramp is depicted as a shallow threshold and does not create a playable interior."
+  ],
+  "lastVerified": "2026-12-17"
+}

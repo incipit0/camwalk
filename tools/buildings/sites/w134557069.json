@@ -1,0 +1,34 @@
+{
+  "frontages": [
+    {
+      "name": "3 Mill Road",
+      "address": "3 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/3-mill-road/",
+      "windows": "The Cambridgeshire Collection photograph and a second view uploaded in December 2023 show the tall stair sash in the otherwise blind west gable, a red corner strip, pointed entrance, two-storey canted bays, decorative parapets, row of four dormers and long chimney stack. No. 3 has been used as guest accommodation."
+    },
+    {
+      "name": "Plemont House",
+      "address": "5 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/5-mill-road-plemont-house/",
+      "windows": "The second bay in the archive view of No. 3 has a darker parapet over the stone-framed windows."
+    },
+    {
+      "name": "Waverley House",
+      "address": "7 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/",
+      "windows": "The picture looking towards Willis Road shows the double-height bays and low garden walls. The Waverley name is historical."
+    },
+    {
+      "name": "Mill House, Mill Road",
+      "address": "9 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/9-mill-road-mill-house/",
+      "windows": "The postcard looking east shows the projecting end bay, contrasting panel between floors and garden boundary at the Willis Road corner."
+    }
+  ],
+  "issues": [
+    "The 2011 council townscape map locates the four plots at https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64. The council's photograph of 11 January 2012 shows part of the return at https://democracy.cambridge.gov.uk/documents/s8904/Enfrcmnt%20Ntc%20Rep%20Land%20Rear%207-9%20Mill%20Rd_1a%20Willis%20Rd_lores.pdf#page=22.",
+    "No. 3 appears as accommodation at https://www.luxietystays.co.uk/best-guest-house-in-cambridge. Current operator and external signage are uncertain. The other house names identify historical addresses only.",
+    "The roof heights, depths, middle door positions, colours, chimney groups, garden dimensions and rear windows are estimates. The older picture of No. 3 predates the present adjoining building."
+  ],
+  "lastVerified": "2026-12-17"
+}

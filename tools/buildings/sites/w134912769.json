@@ -1,0 +1,39 @@
+{
+  "frontages": [
+    {
+      "name": "11–13 Mill Road",
+      "address": "11 and 13 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.capturingcambridge.org/wp-content/uploads/2015/09/Mill_Road_Early-Development_1823-1851_2nd_edn.pdf#page=69",
+      "windows": "The left picture of figure 4.3 in the September 2015 Mill Road History Project report shows a two-storey canted bay below a steep red-edged front gable and a two-light attic sash. The Willis Road end is blind and bears a street plate in the December 2023 archive upload at https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/."
+    },
+    {
+      "name": "15–17 Mill Road",
+      "address": "15 and 17 Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=46",
+      "windows": "The 2011 photograph on printed page 42 shows paired entrances below flat heads, red glazed and blue doors, a central pipe, white and warm stone bays, attic casements, low brick walls and clipped hedges of unequal height."
+    },
+    {
+      "name": "19 and 19A–B Mill Road",
+      "address": "19, 19A and 19B Mill Road, Cambridge CB1 2AB",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64",
+      "windows": "The 2011 townscape map places 19A and 19B together in one of the eight plots between Willis Road and No. 25. The lighter brick and contrasting string courses alongside No. 17 are visible at the edge of the photograph on printed page 42."
+    },
+    {
+      "name": "21 Mill Road",
+      "address": "21 Mill Road, Cambridge CB1 2AB",
+      "source": "https://media.onthemarket.com/properties/7099692/1005414434/document-0.pdf",
+      "windows": "The sales particulars describe residential accommodation on three floors. The attic opening and double bay follow the adjacent group."
+    },
+    {
+      "name": "Laurel Villa",
+      "address": "23 Mill Road, Cambridge CB1 2AB",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/23-mill-road-laurel-villa/",
+      "windows": "The archive records the historical name in 1901. This last frontage before Palm Villa continues the paired bays. The east wall adjoins the practice."
+    }
+  ],
+  "issues": [
+    "The council map gives plot order. Equal frontage widths, the common entrance to 19A and 19B, all colours beyond the photographed houses, roof dimensions, stacks and rear windows are estimates.",
+    "Small garden depths are compressed to leave a usable public pavement within the surveyed street. The photograph dates from the 2011 appraisal and later changes to doors or hedging are unknown."
+  ],
+  "lastVerified": "2026-12-17"
+}

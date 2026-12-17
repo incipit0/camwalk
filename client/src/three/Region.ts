@@ -6,6 +6,8 @@ import { plane } from './Architecture'
 import { partyWalls, regionalBuilding } from './regionalBuilding'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
+import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
+import { millFootways, millJunction } from './regional/millStreet'
 import { sighs } from './regionalSites'
 import { perimeter, paintPerimeter } from './Perimeter'
 import type { Kit } from './kit'
@@ -140,7 +142,9 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   // separately mapped across the paved area. The walking paths are flush.
   band(-half, half, f.id === 'w636422252' ? 0.003 : y, finish)
   const arterial = /^(trunk|primary|secondary|tertiary|motorway)$/.test(tags.highway)
-  if (arterial && half > 2.64 && tags.oneway !== 'yes' && tags.junction !== 'roundabout') {
+  // The narrow carriageway opposite Willis Road has no centre dashes.
+  const millParade = f.id === 'w1530338643' && [a, b].some(([x, z]) => x === 1072.5 && z === 262)
+  if (!millParade && arterial && half > 2.64 && tags.oneway !== 'yes' && tags.junction !== 'roundabout') {
     repeat(6, 1.985, 1.86, (s, t) => band(-0.055, 0.055, y + 0.006, 'marking:#d9d7c7', s, t))
   }
   // Use a lower layer for the side walk and gutter so a crossing road
@@ -159,6 +163,13 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
         }
     }
   }
+  if (f.id === 'w1530338643') {
+    millFootways(k, a, b, half, point)
+    petersfieldStreet(k, a, b, half, point)
+  }
+  if (f.id === 'w3987082' && index === 1) cemeteryDrive(k, a, b)
+  if (f.id === 'w3987087' && index === points.length - 2) millJunction(k, b, a, half, false)
+  if (f.id === 'w3987083' && index === 0) millJunction(k, a, b, half, true)
   if (bridge) {
     if (f.id === 'w172186487') {
       sighs(k, a, b, half)

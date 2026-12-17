@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "48 Mill Road",
+      "address": "48 Mill Road, Cambridge CB1 2AS",
+      "source": "https://www.rightmove.co.uk/properties/773401063556017",
+      "windows": "South side. The premises sit behind the line of Nos. 46 and 50. Letting photos show two banks of dark upper windows with four and three lights, brown horizontal boarding, separate right-hand door, red shop surround and a freestanding blade sign."
+    }
+  ],
+  "issues": [
+    "The agent gives availability on 5 August 2026. The undated pictures show the former tenant. The 25 November 2026 entry at https://www.openstreetmap.org/node/14417237510 records a vacant unit. The model leaves the signs unbranded.",
+    "The extent of retained signage, 6.33 m parapet, blade position, glass colour and rear doors and windows are estimates."
+  ],
+  "lastVerified": "2026-12-17"
+}

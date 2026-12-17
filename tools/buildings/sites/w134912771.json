@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Pocock + Shaw",
+      "address": "45 Mill Road, Cambridge CB1 2AW",
+      "source": "https://www.pocock.co.uk/contact/cambridge/",
+      "windows": "The operator’s exterior photograph shows a dark glazed side door, shallow projecting two-pane window with property sheets and cream fascia, two narrow sashes and a slate-capped bay. The unpainted west gable faces the cemetery gates. The operator gives CB1 2AW where the mapped point gives CB1 2AS."
+    },
+    {
+      "name": "Home Instead Cambridge",
+      "address": "45–53 Mill Road, Cambridge CB1 2AW",
+      "source": "https://www.netcare.group/media/pages/cambridge/c6b0ed7ab3-1752080855/england-statement-of-purpose-cambirdge-v42025.pdf#page=1",
+      "windows": "The operator’s 9 July 2025 statement gives the shared address. Mark Skipper’s 18 July 2021 views on pages 13–15 show narrow upper lights, small pitched canopies, a low wall and planted strips at https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=13."
+    }
+  ],
+  "issues": [
+    "The operator photograph is undated. Further east the entrance allocation, signage and bay spacing follow the mapped businesses and sketches. The precise office boundaries within the row are unknown.",
+    "Roof dimensions, upper window heights, rear and east windows, fence and planting depths are estimates. The small window cards use original geometric shapes."
+  ],
+  "lastVerified": "2026-12-17"
+}

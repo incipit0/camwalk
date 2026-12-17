@@ -1,3 +1,4 @@
+import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
@@ -19,6 +20,12 @@ function pavement(ids: string[], width: number) {
 }
 const mill = pavement(['w1530338643'], 1.88)
 const hills = pavement(['w894616968'], 1.88)
+// Follow Mill Road along the north side even where an end wall is
+// nearer the side road. The last apron continues east of Guest Road.
+const north = new Set(['w134557069', 'w134912769', 'w134912770', 'w134912764'])
+export function pavedFront(b: Feature, front?: Vec2) {
+  return north.has(b.id) ? b.points[b.id === 'w134912764' ? 7 : 3] : front
+}
 const sites = new Map([
   ['w191546289', pavement(['w147495430', 'w3986748'], 1.48)],
   ['w134636570', pavement(['w3987006'], 1.48)],
@@ -28,6 +35,15 @@ const sites = new Map([
   ['w135037211', mill],
   ['w135037218', mill],
   ['w135037193', mill],
+  ['w135037203', mill],
+  ['w135037191', mill],
+  ['w135037192', mill],
+  ['w135037214', mill],
+  ['w135037208', mill],
+  ['w135037226', mill],
+  ['w135037216', mill],
+  ['w135037195', mill], // Continue across the passage at No. 28.
+  ...Array.from(north, (id): [string, typeof mill] => [id, mill]),
   ['w134808011', hills],
   ['w134808010', hills],
   ['w134808007', hills],
@@ -41,7 +57,7 @@ export function shopPaving(k: Kit, id: string, { x, z, yaw, w }: Elevation) {
   // gaps in the pavement between shops that share a survey vertex.
   const direction =
     segments === mill
-      ? yawOf([1090.8, 283.5], [1056.7, 261.4])
+      ? yawOf([1128.6, 299], [1072.5, 262]) + (north.has(id) ? Math.PI : 0)
       : segments === hills
         ? yawOf([926.9, 960.9], [935.9, 977])
         : yaw
@@ -70,6 +86,14 @@ export function shopPaving(k: Kit, id: string, { x, z, yaw, w }: Elevation) {
     }
     return best
   }
+  // Keep the slab joints in register across changes in the shopfront
+  // angle. Use the same origin and scale as the kerbside courses.
+  function lay(a: Point, b: Point, c: Point) {
+    if (segments !== mill) return k.tri(a, b, c, 'flags:#c3b9aa')
+    const uv = ([u, , v]: Point): Vec2 =>
+      millUV(x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw))
+    k.tri(a, b, c, north.has(id) ? 'flags:#c9c3b7' : 'york:#dbccb6', [uv(a), uv(b), uv(c)])
+  }
   const n = Math.ceil(w / 1.25)
   let left = -w / 2,
     d = reach(left)
@@ -81,10 +105,16 @@ export function shopPaving(k: Kit, id: string, { x, z, yaw, w }: Elevation) {
         b: Point = [left + side * d, -0.041, out * d]
       const c: Point = [right + side * e, -0.041, out * e],
         end: Point = [right, -0.041, 0]
-      k.tri(a, b, c, 'flags:#c3b9aa')
-      k.tri(a, c, end, 'flags:#c3b9aa')
+      lay(a, b, c)
+      lay(a, c, end)
     }
     left = right
     d = e
   }
+}
+
+export function millUV(x: number, z: number): Vec2 {
+  const u = x - 1072.5,
+    v = z - 262
+  return [1.48 * (0.835 * u + 0.551 * v), 1.48 * (0.551 * u - 0.835 * v)]
 }
