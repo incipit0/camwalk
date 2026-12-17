@@ -11,7 +11,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 832 }, offline: true })
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
-  page.on('requestfailed', (r) => errors.push(r.url()))
+  page.on('requestfailed', (r) => errors.push(r.failure()?.errorText + ' ' + r.url()))
   page.setDefaultTimeout(8000)
   const url = new URL('buildings.html', output).href
   await page.goto(url)
@@ -26,7 +26,7 @@ try {
   const original = await page.locator('svg').getAttribute('viewBox')
   await page.getByRole('button', { name: 'Zoom in' }).click()
   assert.notEqual(await page.locator('svg').getAttribute('viewBox'), original)
-  await page.getByRole('button', { name: 'Full map' }).click()
+  await page.getByRole('button', { name: 'City centre', exact: true }).click()
   assert.equal(await page.locator('svg').getAttribute('viewBox'), original)
   await query.fill('Tindalls')
   assert.equal(await active(), 'w1037990951')
@@ -67,6 +67,14 @@ try {
     assert.ok((await preview.getAttribute('src')).endsWith('/' + image + '.webp'))
     await preview.evaluate((img) => img.decode())
   }
+  await query.fill('w5639400')
+  assert.equal(await active(), 'w5639400')
+  assert.match(await page.locator('#detail').innerText(), /Cambridge Railway Station/)
+  const station = page.locator('#detail img')
+  if (await station.count()) {
+    assert.equal(await station.getAttribute('src'), 'blocks/w5639400.webp')
+    await station.evaluate((img) => img.decode())
+  }
   await query.fill('no such building here')
   assert.equal(await page.locator('path.active').count(), 0)
   await query.clear()
@@ -76,9 +84,11 @@ try {
     buildings.filter((b) => b.confidence.height === 'unknown').length
   )
   await page.locator('#filter').selectOption('all')
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     for (const button of document.querySelectorAll('#list button')) {
       button.click()
+      // Wait for each file before the next selection detaches its image.
+      await document.querySelector('#detail img')?.decode()
       const id = document.querySelector('path.active')?.dataset.id
       if ('#' + id !== location.hash || !document.querySelector('#detail').textContent.includes(id))
         throw new Error('Desynchronised record ' + id)

@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { city, type Feature, type Vec2 } from '../../client/src/geo'
+import { blockFile, buildingFootprints, buildingUrl } from '../../client/src/geo/buildingFootprints'
+import { region } from '../../client/src/geo/region'
 import heights from '../../client/src/geo/heights.json'
-import views from '../../client/src/geo/blockViews.json'
+import { views } from '../blocks/views'
 import { landmarks } from '../../client/src/geo/walkingRoute'
 import { streetImage } from '../../client/src/geo/previews'
 import { nearest } from '../../client/src/three/streetPlan'
@@ -14,7 +16,13 @@ export { normalize, searchBuildings } from './search'
 const blockDir = new URL('../../client/src/three/blocks/', import.meta.url)
 const sitesDir = new URL('./sites/', import.meta.url)
 const sources = {
-  osm: { url: city.source, attribution: city.attribution, copyright: city.copyright, license: city.license },
+  osm: {
+    url: city.source,
+    regionalUrl: 'https://download.geofabrik.de/europe/united-kingdom/england/cambridgeshire.html',
+    attribution: city.attribution,
+    copyright: city.copyright,
+    license: city.license,
+  },
   lidar: {
     urls: [
       'https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178',
@@ -41,6 +49,7 @@ type Block = {
 }
 type RoofGrid = { origin: Vec2; width: number; height: number; offsetsDmBase64: string }
 export type BuildingRecord = Feature & {
+  regional: boolean
   holes: Vec2[][]
   district: string
   name: string
@@ -151,7 +160,8 @@ async function readModel(site: (typeof views)[number]) {
     [site.id, site.name, site.pos, site.view, site.pitch],
     stale
   )
-  for (const alias of m.aliases ?? []) assert(site.aliases.includes(alias), stale)
+  const aliases: string[] = site.aliases
+  for (const alias of m.aliases ?? []) assert(aliases.includes(alias), stale)
   const model: Block = {
     path: 'client/src/three/blocks/' + path,
     pos: [x, z],
@@ -171,35 +181,36 @@ async function readModel(site: (typeof views)[number]) {
     .flatMap((line) => line.match(/https?:\/\/[^\s<>"`]+/g) ?? [])
     .map((s) => s.replace(/[.,;]$/, ''))
   assert(references.every(validSource), 'Invalid model reference ' + path)
-  return { model, references, name: m.name, aliases: site.aliases }
+  return { model, references, name: m.name, aliases }
 }
 
-export async function loadCatalogue() {
-  const ids = new Set(city.buildings.map((b) => b.id))
-  assert.equal(ids.size, city.buildings.length, 'Duplicate building ID')
+export async function loadCatalogue({ includeRegion = false } = {}) {
   const surveys = new Map(Object.entries(heights))
-  const files = (await readdir(blockDir)).filter((f) => /^[wr]\d+\.ts$/.test(f))
+  const files = (await readdir(blockDir)).filter(blockFile)
   assert.deepEqual(files.sort(), views.map((v) => v.id + '.ts').sort(), 'Run npm run blocks -- --write')
   const notes = new Map<string, SiteNotes>()
   for (const filename of await readdir(sitesDir)) {
     if (!filename.endsWith('.json')) continue
     const id = filename.slice(0, -5)
-    assert(ids.has(id), 'Unmapped building ' + filename)
+    assert(buildingFootprints.has(id), 'Unmapped building ' + filename)
     try {
       notes.set(id, parseSiteNotes(await readFile(new URL(filename, sitesDir), 'utf8')))
     } catch (error) {
       throw new Error(filename + ': ' + error)
     }
   }
-  for (const id of [...surveys.keys(), ...views.map((v) => v.id)]) assert(ids.has(id), 'Unmapped ID ' + id)
+  for (const id of [...surveys.keys(), ...views.map((v) => v.id)])
+    assert(buildingFootprints.has(id), 'Unmapped ID ' + id)
   const blocks = new Map(await Promise.all(views.map(async (v) => [v.id, await readModel(v)] as const)))
-  const buildings = city.buildings.map((b): BuildingRecord => {
+  // Keep the offline review small. A new model or evidence file automatically
+  // promotes a regional building into the default catalogue.
+  const outer = region.buildings.filter(({ id }) => includeRegion || blocks.has(id) || notes.has(id))
+  const buildings = [...city.buildings, ...outer].map((b, index): BuildingRecord => {
     const { id, tags, points, holes = [] } = b
     assert(
-      /^[wr]\d+$/.test(id) &&
-        [points, ...holes].every(
-          (ring) => ring.length >= 3 && ring.every((p) => p.length === 2 && p.every(Number.isFinite))
-        ),
+      [points, ...holes].every(
+        (ring) => ring.length >= 3 && ring.every((p) => p.length === 2 && p.every(Number.isFinite))
+      ),
       id + ' invalid footprint'
     )
     const [x, z] = points[0]
@@ -238,7 +249,8 @@ export async function loadCatalogue() {
       points,
       holes,
       district: Math.floor(x / 100) + ',' + Math.floor(z / 100),
-      osmUrl: 'https://www.openstreetmap.org/' + (id.startsWith('r') ? 'relation/' : 'way/') + id.slice(1),
+      regional: index >= city.buildings.length,
+      osmUrl: buildingUrl(id),
       survey: measured,
       model: block?.model ?? null,
       references,

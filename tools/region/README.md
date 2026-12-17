@@ -82,8 +82,10 @@ and the PBF are present. Keep the PBF and raw extracts out of version control.
   and rebuild instead of hand-editing compressed rows.
 - Named destinations have separate arrival and view coordinates. In build.py,
   `targets` selects OSM objects and `approaches` overrides automatic locations.
-  Check these after a map update. Add specific landmarks in
-  [regionalSites.ts](../../client/src/three/regionalSites.ts).
+  Check these after a map update. Give buildings their own [footprint module](../../README.md#editing-a-single-cambridge-building).
+  Use the existing destination name to retain its search aliases. Its authored
+  camera takes precedence over the generated approach. Keep non-building
+  features such as the Bridge of Sighs in [regionalSites.ts](../../client/src/three/regionalSites.ts).
 - Road and building layouts are approximate. Most outer architecture uses
   estimated heights and repeated materials. Bridge decks are level, and
   buffered track boundaries leave openings for mapped crossings. Navigation

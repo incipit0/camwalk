@@ -68,7 +68,7 @@ const views = survey
       ]
     : streetViews
 window.framesToRender = street
-  ? views.map((site) => streetImage(site.name))
+  ? views.map((site) => (review ? site.name + '.webp' : streetImage(site.name)))
   : Array.from({ length: 16 }, (_, i) => '/atlas/' + i + '.webp')
 function Street({ tile }: { tile: number }) {
   const camera = useThree((s) => s.camera)

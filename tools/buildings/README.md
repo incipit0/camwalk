@@ -6,6 +6,7 @@ Run from the repository root. These commands work offline.
 npm run buildings
 npm run buildings -- "King’s Dough"
 npm run buildings -- w1037990951
+npm run buildings -- --all w5639400
 npm run buildings -- --missing-height
 npm run buildings -- --issues
 npm run --silent buildings -- "Malcolm Street" --json
@@ -13,7 +14,12 @@ npm run buildings -- --write
 npm run buildings:review
 ```
 
-`--write` validates the entire map and writes `test-results/buildings.json`.
+The default catalogue covers the central layer and any regional footprints with
+a building module or site notes. Use `--all` to search every footprint, including
+generic buildings and scenery outside the playable boundary. Preserve any part
+suffix in the ID, for example `r10603420.2`. The link opens the parent OSM relation.
+
+`--write` exports the default catalogue to `test-results/buildings.json`.
 `--json` sends the current selection to stdout. Both exports carry attribution and
 the coordinate projection. The review command builds `test-results/buildings.html`.
 Open that file locally with the repository in place so its previews can load.
@@ -21,6 +27,10 @@ Search for a tenant such as Tindalls or select a building and use its camera
 menu to compare individual frontages. The arrow on the enlarged map shows
 the approach, and the Street View link uses that preview's position and angle.
 Google may open a different camera or date. Only the external links need a connection.
+For a regional model, run `node tools/atlas/render.mjs --blocks w5639400`
+with the desired ID before `npm run buildings:review`. The report links to the
+local image in `test-results/blocks` when available. Re-render after edits to
+avoid comparing a stale image. Regional previews stay out of the game atlas.
 Run `node tools/buildings/check.mjs` with Chrome installed to test the report.
 In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
 `searchBuildings(catalogue.buildings, query)` from [search.ts](search.ts).
@@ -34,8 +44,10 @@ In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
    URL. Add an address, window notes and outstanding issues when known. Only set
    `lastVerified` (`YYYY-MM-DD`) after checking the site against dated evidence.
 3. Site notes add evidence to the developer catalogue. To change what players see,
-   edit the linked [model](../../client/src/three/blocks/) and run
-   `npm run blocks -- --write` to refresh viewpoints. Then run `npm run buildings`.
+   edit the linked [model](../../client/src/three/blocks/). Check ownership with
+   `npm run areas -- <id>`. Use `npm run blocks -- --write --core` or
+   `npm run blocks -- --write --region` to refresh that layer’s viewpoints.
+   Then run `npm run buildings`.
 
 ## Read the evidence
 

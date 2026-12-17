@@ -408,7 +408,7 @@
         </svg>
         <div class="toolbar">
           <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button
-          ><button id="reset">Full map</button><button id="locate">Locate</button>
+          ><button id="reset">City centre</button><button id="locate">Locate</button>
         </div>
         <div id="north">↑ N</div>
         <div class="legend">
@@ -440,6 +440,7 @@
       /* SEARCH */
       const data = JSON.parse(document.getElementById('catalogue').textContent)
       const { buildings, sources } = data
+      const centre = buildings.filter((building) => !building.regional)
       const $ = (id) => document.getElementById(id)
       const svg = document.querySelector('svg')
       const map = $('map'),
@@ -577,7 +578,7 @@
         cy += y * (1 / old - 1 / scale)
         redraw()
       }
-      $('reset').onclick = () => fit(buildings, 40)
+      $('reset').onclick = () => fit(centre, 40)
       $('locate').onclick = () => chosen && fit([chosen], 55)
       $('plus').onclick = () => zoom(1.6)
       $('minus').onclick = () => zoom(1 / 1.6)
@@ -760,7 +761,7 @@
         const requested = initial ? byId.get(location.hash.slice(1)) : null
         list.scrollTop = 0
         choose(requested ?? (initial ? byId.get('w93900090') : null) ?? results[0], false, initial)
-        if (initial && !requested) fit(buildings, 40)
+        if (!requested && results.length === buildings.length) fit(centre, 40)
         else if (results.length) fit(requested ? [requested] : results, 55)
       }
       query.oninput = sel.onchange = () => search()

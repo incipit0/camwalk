@@ -4,6 +4,8 @@
 
 Explore central Cambridge in Three.js and Rapier as a guest or in a team of up to six. Ask Pip for a walking route, follow friends on the map and join opt-in voice chat. Use a browser with WebGL 2 and hardware acceleration.
 
+For parallel development, see the [roadmap and assignments](ROADMAP.md) and [contributor guide](AGENTS.md).
+
 ## Run locally
 
 Use Node.js 22 LTS and npm. Run these commands from the repository root.
@@ -44,7 +46,7 @@ When the nearest walkable point is more than two metres from a pin, the map show
 
 ### Editing a single Cambridge building
 
-The renderer groups the city into 100 m districts for culling. Each mapped building can have its own independently discovered module in `client/src/three/blocks`. The shared map and height survey stay read-only during building work.
+The renderer groups the city into 100 m districts for culling. Both the centre and the outer region use one independently discovered module per detailed building in `client/src/three/blocks`. The shared map and height survey stay read-only during building work. Use `npm run buildings -- --all w5639400` to look up a footprint across both layers. [Cambridge Railway Station](client/src/three/blocks/w5639400.ts) is a regional example.
 
 Run `npm run buildings:review` and open `test-results/buildings.html` for the [building atlas](tools/buildings/README.md). Select an outline or search for a shop, address or OpenStreetMap ID. Use **Locate** to see the preview camera and **Compare in Street View** to check a model against street photography. Missing heights and unresolved questions are filterable. Run `npm run buildings -- "King Street"` to inspect the same records at the command line.
 
@@ -59,7 +61,7 @@ The paving sections in [ShoppingStreets.ts](client/src/three/ShoppingStreets.ts)
 1. Check placement with `node client/src/geo/convert.mjs --check`. This compares mapped outlines and inner courts with an OpenStreetMap extract. An optional file path uses a saved OSM API response. Run `npm run blocks -- --inventory` for the district, footprint ID, first vertex, height survey and map link, or `npm run blocks -- "Peas Hill"` to filter the list.
 2. Assign one ID per editor. For example, `w165500554.ts` owns the Arts Theatre. The default export follows `blocks/types.ts`. Geometry uses metres east and south of the map origin. Each elevation is centred at ground level on the wall, with local +X along the edge and +Z facing out. Return true to replace the standard trim. The optional `extra` function works in map coordinates and can also augment existing hand-built landmarks. Record references and estimates in the module.
 3. Run `node tools/atlas/render.mjs --blocks w165500554` to render just this site to `test-results/blocks`. Omit the ID for all site models or add `--night` or `--rain` for weather checks. Inspect adjoining walls, roof junctions, door positions and the approach at eye level.
-4. After integrating the individual files, run `npm run blocks -- --write` once. It validates the site IDs, camera clearance and aim, checks routes from King's Parade, and refreshes `client/src/geo/blockViews.json` for map search and previews. Enclosed courts can still be visited by teleport. Run both atlas commands above and `npm test` after integration.
+4. Check ownership with `npm run areas -- <id>`. Use `npm run blocks -- --write --core` or `npm run blocks -- --write --region` to refresh your layer’s [viewpoints](client/src/geo/README.md). This validates IDs, camera clearance and aim and checks routes from King's Parade. Enclosed courts can still be visited by teleport. Run `npm test` after integration. Refresh the atlas tiles and street previews for affected central sites. Regional viewpoints use local block renders for review.
 
 ## Getting around
 

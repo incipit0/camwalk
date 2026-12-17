@@ -2,11 +2,23 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdir } from 'node:fs/promises'
 import { city } from '../../client/src/geo'
-import views from '../../client/src/geo/blockViews.json'
+import { views } from '../../tools/blocks/views'
+import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFootprints'
 import { region } from '../../client/src/geo/region'
-import { inCity, resolveWaypoint } from '../../client/src/geo/walkingRoute'
+import { arrivalViews, inCity, resolveWaypoint, viewpoints } from '../../client/src/geo/walkingRoute'
 import { occupies, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
+
+test('Road and path ownership follows the full feature ID even when a street spans both layers', () => {
+  const ids = new Set<string>()
+  for (const roads of [city.roads, region.roads]) {
+    assert.ok(roads.some((road) => road.tags.name === 'Silver Street'))
+    for (const { id } of roads) {
+      assert.ok(!ids.has(id), 'Duplicate road or path ' + id)
+      ids.add(id)
+    }
+  }
+})
 
 test('Regional buildings are distinct from the detailed core and block movement along their walls', () => {
   const ids = new Set(city.buildings.map((b) => b.id))
@@ -20,17 +32,18 @@ test('Regional buildings are distinct from the detailed core and block movement 
 
 test('Each building file owns a single mapped site with a current, searchable viewing position', async () => {
   const root = new URL('../../client/src/three/blocks/', import.meta.url)
-  const files = (await readdir(root)).filter((f) => /^[wr]\d+\.ts$/.test(f)).sort()
+  const files = (await readdir(root)).filter(blockFile).sort()
   assert.deepEqual(
     files,
-    views.map((site) => site.id + '.ts'),
+    views.map((site) => site.id + '.ts').sort(),
     'Refresh the map directory with npm run blocks -- --write'
   )
-  const outlines = new Map(city.buildings.map((b) => [b.id, b]))
-  assert.equal(outlines.size, city.buildings.length)
+  const core = new Set(city.buildings.map((b) => b.id))
+  assert.equal(buildingFootprints.size, core.size + region.buildings.length)
   for (const site of views) {
-    const b = outlines.get(site.id)
+    const b = buildingFootprints.get(site.id)
     assert.ok(b, site.id)
+    assert.equal(site.regional, !core.has(site.id), site.id)
     const { default: m }: { default: BuildingDetail } = await import(new URL(site.id + '.ts', root).href)
     assert.equal(m.id, b.id)
     assert.equal(m.name, site.name)
@@ -42,4 +55,16 @@ test('Each building file owns a single mapped site with a current, searchable vi
     assert.ok(occupies(u, v, b, 1.6), m.name)
     assert.deepEqual(resolveWaypoint(m.name)?.pos, site.pos, m.name)
   }
+})
+
+test('Regional blocks keep one arrival per place without claiming a centre street preview', () => {
+  for (const id of ['w5639400', 'w1064052676', 'w5649709', 'w674380818']) {
+    const site = views.find((v) => v.id === id)
+    assert.ok(site?.regional && site.connected, id)
+    const arrivals = arrivalViews.filter((v) => v.name === site.name)
+    assert.equal(arrivals.length, 1, id)
+    assert.deepEqual(arrivals[0].view, site.view)
+    assert.ok(!viewpoints.some((v) => v.name === site.name), id)
+  }
+  assert.deepEqual(resolveWaypoint('Cambridge Station')?.pos, views.find((v) => v.id === 'w5639400')?.pos)
 })

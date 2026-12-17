@@ -16,8 +16,11 @@ Use `--check` to compare building IDs, outer rings and holes without writing any
 Use `--fixtures` to refresh just the street furniture. The renderer uses a mapped
 direction when available and estimates alignment from the closest street otherwise.
 It leaves out duplicates, obstructions and points already modelled by hand.
-The site-specific camera positions in `blockViews.json` come from the building
-modules. Regenerate them with `npm run blocks -- --write`.
+Building modules supply camera positions. Use `npm run blocks -- --write --core`
+for `blockViews.json` or `npm run blocks -- --write --region` for
+`regionalBlockViews.json`. The integration command `npm run blocks -- --write`
+regenerates both. Use `npm run areas` for the current building and road/path
+inventories by [area](../../../AGENTS.md#find-the-area).
 
 The playable [regional layer](../../../tools/region/README.md) uses a wider
 [Geofabrik extract](https://download.geofabrik.de/europe/united-kingdom/england/cambridgeshire.html).

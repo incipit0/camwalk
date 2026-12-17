@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { city } from '../../client/src/geo'
+import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFootprints'
 import heights from '../../client/src/geo/heights.json'
-import views from '../../client/src/geo/blockViews.json'
+import { views } from '../../tools/blocks/views'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { loadCatalogue, parseSiteNotes, searchBuildings } from '../../tools/buildings/records'
 
@@ -27,7 +28,8 @@ test('every mapped building has a unique source-linked record, including all cou
   assert.equal(sources.osm.url, city.source)
   assert.deepEqual(projection, city.projection)
   const records = new Map(buildings.map((b) => [b.id, b]))
-  assert.equal(records.size, city.buildings.length)
+  assert.equal(buildings.filter((b) => !b.regional).length, city.buildings.length)
+  assert.ok(buildings.filter((b) => b.regional).every((b) => b.model || b.frontages.length))
   assert.equal(buildings.length, records.size)
   for (const b of city.buildings) {
     const record = records.get(b.id)!
@@ -41,6 +43,21 @@ test('every mapped building has a unique source-linked record, including all cou
   }
   assert(records.get('r3240')!.holes.length > 0)
   assert.equal(buildings.filter((b) => b.model).length, views.length)
+})
+
+test('Regional discovery keeps split parts separate and links to the source relation', async () => {
+  const { buildings } = await loadCatalogue({ includeRegion: true })
+  assert.equal(buildings.length, buildingFootprints.size)
+  const [station] = searchBuildings((await catalogue).buildings, 'w5639400')
+  assert.ok(station.regional && station.model?.connected)
+  assert.equal(station.model.path, 'client/src/three/blocks/w5639400.ts')
+  assert.ok(blockFile('r10603420.2.ts'))
+  const result = searchBuildings(buildings, 'R10603420.2')
+  assert.deepEqual(
+    result.map((b) => b.id),
+    ['r10603420.2']
+  )
+  assert.equal(result[0].osmUrl, 'https://www.openstreetmap.org/relation/10603420')
 })
 
 test('catalogue keeps survey profiles, block overrides and missing height data distinct', async () => {

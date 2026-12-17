@@ -12,9 +12,10 @@ export function normalize(text: string) {
 }
 
 export function searchBuildings(buildings: BuildingRecord[], query: string) {
+  const id = query.trim().toLowerCase()
+  if (/^[wr]\d+(?:\.\d+)?$/.test(id)) return buildings.filter((b) => b.id === id)
   const key = normalize(query)
   if (!key) return buildings
-  if (/^[wr]\d+$/.test(key)) return buildings.filter((b) => b.id === key)
   const words = key.split(' ')
   // A partial match can span unrelated fields, e.g. Cambridge Central
   // Telephone Exchange on Post Office Terrace. Show the named shop first.

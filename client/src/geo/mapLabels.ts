@@ -7,6 +7,7 @@ import { crippsApproach, landmarkSites } from './landmarkSites'
 import { greenAddresses } from './greenStreet'
 import { andrewAddresses } from './stAndrews'
 import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
+import { regionalApproaches } from './regionalApproaches'
 import { majorRoad, mapPoint, worldPoint, type View } from './atlas'
 
 // Addresses refer to the buildings. The pin itself sits on the walkable approach.
@@ -61,7 +62,7 @@ export const categories = {
 }
 export type Category = keyof typeof categories
 const streetNames = new Set([...streetAxes, ...region.roads].map((f) => f.tags.name))
-const regionalNames = new Set(region.pois.map((place) => place.tags.name))
+const regionalNames = new Set(regionalApproaches.map((place) => place.name))
 const tags = new Map(
   [...region.pois, ...city.buildings, ...city.pois]
     .filter(({ tags }) => tags.name)
@@ -71,7 +72,7 @@ const photographed = new Set(viewpoints.map((s) => s.name))
 // Centre labels on the destination facade, even when its usable approach
 // lies across the street. Travel continues to use the unobstructed approach.
 const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
-for (const { tags, view } of region.pois) if (!facade.has(tags.name)) facade.set(tags.name, view)
+for (const { name, view } of regionalApproaches) if (!facade.has(name)) facade.set(name, view)
 facade.set('Scudamore’s Mill Lane Punting Station', [-107.2, 277.02])
 // Street views look down a lane. Keep the geographic pin at the actual stop.
 for (const name of [
@@ -202,7 +203,7 @@ export const sites = mapDirectory
         'Trinity Street shops',
         'King’s Parade shops',
       ].includes(name) &&
-      (tags.has(name) || photographed.has(name) || name === crippsApproach.name)
+      (tags.has(name) || photographed.has(name) || regionalNames.has(name) || name === crippsApproach.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))

@@ -14,10 +14,17 @@ const { outputText } = ts.transpileModule(search, {
 })
 const data = JSON.parse(catalogue)
 const files = new Set(previews)
+const localBlocks = new Set(
+  await readdir(new URL('../../test-results/blocks/', import.meta.url)).catch((error) => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+)
 for (const b of data.buildings) {
   // Match client/src/geo/previews.ts. A missing preview must not substitute another entrance.
   const filename = b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.webp'
-  if (b.model && files.has(filename)) b.preview = '../client/public/atlas/views/' + filename
+  if (b.model && b.regional && localBlocks.has(b.id + '.webp')) b.preview = 'blocks/' + b.id + '.webp'
+  if (b.model && !b.regional && files.has(filename)) b.preview = '../client/public/atlas/views/' + filename
   for (const approach of b.approaches) {
     const path = approach.image.split('/').pop()
     if (files.has(path)) approach.preview = '../client/public/atlas/views/' + path

@@ -22,6 +22,8 @@ export type BuildingDetail = {
   view: [number, number, number, number, number]
   wall?: string
   roof?: string
+  /** Height above the eaves in metres. Zero gives a flat roof. */
+  roofRise?: number
   eaves?: number
   /** Main roof and wall line where lower bays project from the ground plan. */
   shell?: (building: Feature) => Feature

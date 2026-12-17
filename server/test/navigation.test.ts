@@ -4,6 +4,7 @@ import R from '@dimforge/rapier3d-compat'
 import { cityBoundary, insetCityPoint, spawn, withinCity } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
+import { regionalApproaches } from '../../client/src/geo/regionalApproaches'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
@@ -493,12 +494,16 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) 
   }
 }
 test('Regional landmarks land facing their subjects and have a walking route from King’s Parade', () => {
-  for (const {
-    point,
-    view,
-    tags: { name },
-    pitch,
-  } of region.pois) {
+  for (const { tags } of region.pois)
+    assert.ok(
+      regionalApproaches.some((v) => v.name === tags.name),
+      tags.name
+    )
+  for (const { pos: point, view, name, pitch } of regionalApproaches) {
+    assert.ok(
+      sites.some((site) => site.name === name),
+      name
+    )
     assert.deepEqual(resolveWaypoint(name)?.pos, point, name)
     const target = safeLanding(world, R, player, point)
     assert.ok(target && !target.snapped && target.yaw !== undefined, name)
