@@ -4,3 +4,6 @@
 *.jpg binary
 *.png binary
 *.webp binary
+deploy/*.sh text eol=lf
+deploy/*.py text eol=lf
+.github/workflows/*.yml text eol=lf

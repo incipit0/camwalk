@@ -6,6 +6,8 @@ Explore central Cambridge in Three.js and Rapier as a guest or in a team of up t
 
 For parallel development, see the [roadmap and assignments](ROADMAP.md) and [contributor guide](AGENTS.md).
 
+See [Releasing CamWalk](deploy/README.md) for pull request checks, one-time production setup and rollback.
+
 ## Run locally
 
 Use Node.js 22 LTS and npm. Run these commands from the repository root.

@@ -82,6 +82,12 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
   const canStart = lobby.ready.length === total
   const lastMessage = lobby.chat.at(-1)?.id
   useEffect(() => {
+    socket.on('notice', setError)
+    return () => {
+      socket.off('notice', setError)
+    }
+  }, [socket])
+  useEffect(() => {
     if (messages.current) messages.current.scrollTop = messages.current.scrollHeight
   }, [lastMessage])
   useEffect(() => {

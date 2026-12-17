@@ -1,6 +1,7 @@
 import express from 'express'
 import { createServer } from 'node:http'
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
@@ -61,13 +62,14 @@ function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
   }
 }
 
-export function createWorld(filename: string) {
+export function createWorld(filename: string, web?: { current: string; previous?: string }) {
   const db = openStore(filename)
   const app = express()
   const http = createServer(app)
   const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
+  let restarting = false
   function canSee(a: Guest, b: Guest) {
     if (a.room.lobby || b.room.lobby) return false
     return a.room === b.room || (a.player.zone === b.player.zone && a.player.public && b.player.public)
@@ -150,13 +152,17 @@ export function createWorld(filename: string) {
       guest.pending = false
     }
   })
-  app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))))
+  // Resolve the deployment symlink on each request, even if Node is still
+  // running from an older release. Lazy imports from open tabs may use old hashes.
+  app.use(express.static(web?.current ?? fileURLToPath(new URL('../../client/dist', import.meta.url))))
+  if (web?.previous) app.use('/assets', express.static(join(web.previous, 'assets'), { index: false }))
 
   // Allow clients to probe for the optional Blender export without an error on a procedural install.
   app.head('/models/cambridge.glb', (_, res) => res.sendStatus(204))
   io.on('connection', (socket) => {
     socket.on('join', (options, done) => {
       if (typeof done !== 'function') return
+      if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
       const name = clean(options?.name, 20)
       if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
       const invite = typeof options.room === 'string' ? options.room.trim().toUpperCase() : ''
@@ -370,6 +376,12 @@ export function createWorld(filename: string) {
   })
   return {
     http,
+    warnBeforeRestart(seconds: number) {
+      if (!guests.size) return false
+      restarting = true
+      io.emit('notice', `CamWalk restarts in ${seconds} seconds. Please rejoin after the update.`)
+      return true
+    },
     close: async () => {
       await io.close()
       db.close()

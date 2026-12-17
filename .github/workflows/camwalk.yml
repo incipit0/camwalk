@@ -1,0 +1,103 @@
+name: CamWalk
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: CamWalk checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: camwalk-checks-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+      - run: npm ci
+      - run: npm run buildings
+      - run: npm test
+      - run: npm run build
+      - name: Test release switching and rollback
+        run: python3 -m unittest discover -s deploy -v
+      - name: Build and smoke-test the production archive
+        id: package
+        run: |
+          bash deploy/package.sh
+          echo "digest=$(sha256sum camwalk.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && vars.CAMWALK_WIF_PROVIDER != ''
+        with:
+          name: camwalk-${{ github.sha }}
+          path: camwalk.tgz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: Release camwalk.app
+    needs: checks
+    if: >-
+      github.repository == 'jizhang495/camwalk' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      vars.CAMWALK_WIF_PROVIDER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: camwalk-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: camwalk-${{ github.sha }}
+      - name: Verify the archive and skip superseded runs
+        id: verify
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$DIGEST  camwalk.tgz" | sha256sum -c -
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'A newer main revision exists. Skipping this release.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        if: steps.verify.outputs.current == 'true'
+        with:
+          project_id: camwalk
+          workload_identity_provider: ${{ vars.CAMWALK_WIF_PROVIDER }}
+          service_account: camwalk-release@camwalk.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: steps.verify.outputs.current == 'true'
+      - name: Install the checked release over IAP
+        if: steps.verify.outputs.current == 'true'
+        env:
+          DIGEST: ${{ needs.checks.outputs.digest }}
+        run: |
+          opts=(--project=camwalk --zone=europe-west2-b --tunnel-through-iap --ssh-key-expire-after=10m --quiet)
+          gcloud compute scp "${opts[@]}" camwalk.tgz deploy/release.py camwalk-live:./
+          gcloud compute ssh "${opts[@]}" camwalk-live \
+            --command="python3 -I release.py $GITHUB_SHA $DIGEST"

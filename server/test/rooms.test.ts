@@ -75,8 +75,20 @@ async function setup(t: TestContext, filename = ':memory:') {
     if ('error' in welcome) assert.fail(welcome.error)
     return { ...welcome, socket }
   }
-  return { join, connect, url }
+  return { join, connect, url, world }
 }
+
+test('an idle restart skips the wait, an active one warns players and pauses admissions', async (t) => {
+  const { join, connect, world } = await setup(t)
+  assert.equal(world.warnBeforeRestart(20), false)
+  const player = await join('Ada')
+  const notice = next(player.socket, 'notice')
+  assert.equal(world.warnBeforeRestart(20), true)
+  assert.match((await notice)[0], /20 seconds/)
+  assert.equal(player.socket.connected, true)
+  const reply = await connect().emitWithAck('join', { name: 'Grace', coat: coats.Moss, public: true })
+  assert.ok('error' in reply && reply.error.includes('restarting'))
+})
 
 test('an invitation admits a second visitor, syncs position and chat, and refuses a third', async (t) => {
   const { join, connect } = await setup(t)

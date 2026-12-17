@@ -16,12 +16,14 @@ build/
 *.sqlite-shm
 *.tsbuildinfo
 test-results/
+/camwalk.tgz
 __pycache__/
 .venv/
 
 # Secrets & environment variables
 .env
 .env.local
+gha-creds-*.json
 
 # OS & editor clutter
 .DS_Store
