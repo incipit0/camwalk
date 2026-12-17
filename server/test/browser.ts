@@ -521,6 +521,15 @@ try {
     await shot.waitFor()
     await shot.evaluate((img: HTMLImageElement) => img.decode())
   }
+  for (const [name, entrance] of [
+    ["Christ's College", 'Great Gate · St Andrew’s Street'],
+    ['Upper Hall', 'Christ’s College · Great Gate · Exterior only'],
+    ['Whale Cafe', 'Museum of Zoology · Pembroke Arch · Exterior only'],
+  ]) {
+    await field.fill(name)
+    await field.press('Enter')
+    await city.locator('.city-selection').getByText(entrance, { exact: true }).waitFor()
+  }
   await a.keyboard.press('Escape')
   await city.waitFor({ state: 'detached' })
   assert.deepEqual(warps, [], 'Browsing the map moved a player')
@@ -547,6 +556,30 @@ try {
   await a.bringToFront()
   await a.keyboard.press('Escape')
   const poses = frames.get(b)!
+  // These shops have no atlas preview. Typing the address must still select
+  // the correct frontage, with both visits visible to the other player.
+  poses.length = 0
+  await a.keyboard.press('m')
+  await field.fill('52 Sydney St')
+  await field.press('Enter')
+  await city.locator('.city-selection').filter({ hasText: 'Lakeland' }).getByText('52 Sidney Street').waitFor()
+  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 193.17, p.z + 303.47) < 0.2),
+    'Partner did not see the arrival outside Lakeland'
+  )
+  poses.length = 0
+  await a.keyboard.press('m')
+  await field.fill('53 Sidney Street')
+  await field.press('Enter')
+  await city.locator('.city-selection').getByText('Ryman').waitFor()
+  await city.getByRole('button', { name: 'Walk here' }).click()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 198.96, p.z + 293.16) < 1.5),
+    'Partner did not see the walk from Lakeland to Ryman'
+  )
+  await a.getByRole('button', { name: 'Stop walking' }).waitFor({ state: 'hidden' })
+  console.log('Sidney Street address search, teleport and shop-to-shop walk passed in both tabs.')
   poses.length = 0
   await a.keyboard.press('m')
   await field.fill('Grand Arcade')

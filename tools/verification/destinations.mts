@@ -8,6 +8,7 @@ import {
   mapDirectory,
   resolveWaypoint,
   destinations,
+  exteriorStops,
   distance,
   walkingRoute,
 } from '../../client/src/geo/walkingRoute'
@@ -64,7 +65,12 @@ function inspect() {
     if (!walk) flags.push('No route from Parade')
     if (gap !== null && gap > 2) flags.push('Walk ends over 2 m away')
     if (photo && !existsSync('client/public' + photo)) flags.push('Missing preview')
-    if (name === crippsApproach.name || name === 'Museum of Zoology') flags.push('Exterior only')
+    if (
+      name === crippsApproach.name ||
+      name === 'Museum of Zoology' ||
+      exteriorStops.some((s) => s.name === name)
+    )
+      flags.push('Exterior only')
     else if (!shot && site) flags.push('No dedicated preview')
     if (shot && landing) {
       const expected = Math.atan2(landing.x - shot.view[0], landing.z - shot.view[1])

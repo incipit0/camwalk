@@ -5,6 +5,7 @@ import { rails, channels } from '../three/causeway'
 import blockViews from './blockViews.json'
 import { edgeApproaches, regionalApproaches } from './regionalApproaches'
 import { greenFronts, greenShops } from './greenStreet'
+import { shopApproaches, shopFootprints, shopNodes } from './shopApproaches'
 import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
@@ -606,14 +607,55 @@ export const viewpoints: Viewpoint[] = [
   },
 ]
 
+// Main entrance n1607012452, on the gatehouse of w147487949. An exact
+// college search takes precedence over the Hobson Street cycle court alias.
+export const christsGate: Viewpoint = {
+  name: 'Christ’s College',
+  pos: [298.25, -136.59],
+  view: [304.57, -141.68],
+  pitch: 0.32,
+  aliases: ['Christ’s College Great Gate', 'Christ’s Great Gate', 'Christ’s College Porters’ Lodge'],
+}
+
 // A useful exterior approach can have a viewing direction without claiming
 // there is a model or a preview of the object inside.
 export const arrivalViews: Viewpoint[] = [
   ...viewpoints,
   crippsApproach,
+  christsGate,
+  ...shopApproaches,
   ...regionalApproaches,
   ...edgeApproaches,
 ]
+
+function buildingPin(points: Vec2[]): Vec2 {
+  const [x, z] = points.reduce(([x, z], [u, w]) => [x + u, z + w], [0, 0])
+  return [x / points.length, z / points.length]
+}
+
+// Keep the geographic label at the room. The route and landing share the
+// public gate's position and camera without adding a second camera there.
+function viaEntrance(id: string, gate: Viewpoint | undefined, address: string, ...aliases: string[]) {
+  const site = city.pois.find((p) => p.id === id) ?? city.buildings.find((b) => b.id === id)
+  if (!site?.tags.name || !gate) return
+  const pin = 'point' in site ? site.point : buildingPin(site.points)
+  return { name: site.tags.name, pin, pos: gate.pos, address, aliases }
+}
+export const exteriorStops = [
+  viaEntrance(
+    'n5694726358',
+    buildingViews.find((v) => v.id === 'w131662340'),
+    'Museum of Zoology · Pembroke Arch · Exterior only',
+    'Whale Hall Café'
+  ),
+  viaEntrance(
+    'n13240602369',
+    christsGate,
+    'Christ’s College · Great Gate · Exterior only',
+    'Christ’s Upper Hall'
+  ),
+  viaEntrance('w147488007', christsGate, 'Christ’s College · Great Gate · Exterior only', 'Christ’s Library'),
+].filter((site) => site !== undefined)
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
@@ -671,6 +713,7 @@ function makeDirectory() {
   const names = new Set(arrivalViews.map((site) => normal(site.name)))
   for (const site of arrivalViews)
     add(site.name, site.pos, ...site.aliases.filter((alias) => !names.has(normal(alias))))
+  for (const site of exteriorStops) add(site.name, site.pos, ...site.aliases)
   // Nearby public street nodes for the district labels on the overview.
   add('Petersfield', [1245.5, 447.6]) // Mill Street / Mawson Road, w3241037
   add('The Kite', [880.1, -224.7]) // Eden Street, w165503471
@@ -717,11 +760,7 @@ function makeDirectory() {
   // Retain the original data for future resurvey and geometry comparisons.
   const replaced = new Set(['n9250947559', 'n2379150447', 'n2379150457', 'n2379150442'])
   for (const { id, tags, point } of city.pois) if (!replaced.has(id)) add(tags.name, point)
-  for (const { tags, points } of city.buildings) {
-    if (!tags.name) continue
-    const [x, z] = points.reduce(([x, z], [u, w]) => [x + u, z + w], [0, 0])
-    add(tags.name, [x / points.length, z / points.length])
-  }
+  for (const { tags, points } of city.buildings) if (tags.name) add(tags.name, buildingPin(points))
   return entries
 }
 const directory = makeDirectory()
@@ -730,11 +769,14 @@ function matches(key: string) {
   const exact: Waypoint[] = [],
     prefix: Waypoint[] = [],
     partial: Waypoint[] = []
+  // "2 King Street" must not match the last digit of "24–32 King Street".
+  // Still allow a house number after a shop name and partial text searches.
+  const fragment = /^\d/.test(key) ? ' ' + key : key
   if (key)
     for (const { place, keys } of directory) {
       if (keys.includes(key)) exact.push(place)
       else if (keys.some((k) => k.startsWith(key))) prefix.push(place)
-      else if (keys.some((k) => k.includes(key))) partial.push(place)
+      else if (keys.some((k) => k.includes(fragment))) partial.push(place)
     }
   return { exact, prefix, partial }
 }
@@ -769,6 +811,17 @@ function grid() {
       false,
       ['Hobsons Passage', 'Market Passage', 'Post Office Terrace', 'Kings Lane'].includes(f.tags.name)
     )
+  // The aisle between market roofs w400160684 and w400160683 is about
+  // two metres wide. Use the same capsule-checked diagonals as Market Passage.
+  stroke(
+    [
+      [118, -150.6],
+      [120.65, -129.88],
+    ],
+    1,
+    false,
+    true
+  )
   stroke(pembrokeRoute, 1.3)
   for (const f of city.walls.filter(visibleWall)) stroke(f.points, 0.85, true)
   for (const line of rails) stroke(line, 0.66, true)
@@ -810,12 +863,13 @@ const frontage = city.buildings
     return { b, stops }
   })
   .filter((f) => f.stops.length)
-const streetFronts = [...greenFronts, ...andrewFronts]
+const streetFronts = [...greenFronts, ...andrewFronts, ...shopFootprints]
 for (const id of new Set(streetFronts.map((s) => s.id))) {
   // These two shopping centres extend across several streets. Only redirect
   // known shops and frontage pins, never the entire footprint.
   if (id === 'w273015950' || id === 'w4273290') continue
-  const b = city.buildings.find((f) => f.id === id)!
+  const b = city.buildings.find((f) => f.id === id)
+  if (!b) continue
   const stops = streetFronts.filter((s) => s.id === id).map((s) => ({ name: s.name, pos: s.pos as Vec2 }))
   frontage.push({ b, stops })
 }
@@ -825,6 +879,8 @@ for (const id of new Set(streetFronts.map((s) => s.id))) {
 // particular nodes to their own entrances instead of taking the first hit.
 const branch: Record<string, string> = {
   ...andrewNodes,
+  ...shopNodes,
+  n4566837192: '17 Rose Crescent',
   n1448802317: 'Whipple Museum',
   n8687402376: 'Museum of Zoology',
   n497841920: 'Sedgwick Museum',
@@ -852,6 +908,9 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
+  if (distance(christsGate.view, pos) < 0.01) return christsGate.pos
+  const indoor = exteriorStops.find((site) => distance(site.pin, pos) < 0.01)
+  if (indoor) return indoor.pos
   const regional = regionalApproaches.find((site) => distance(site.view, pos) < 0.01)
   if (regional) return regional.pos
   const wall = streetFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)

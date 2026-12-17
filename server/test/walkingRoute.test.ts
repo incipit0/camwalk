@@ -115,6 +115,14 @@ test('Map, chat and Pip travel commands share aliases and street spellings', () 
   assert.ok(searchWaypoints('Trinity').length > 1)
 })
 
+test('A street number cannot match the last digit of a different address', () => {
+  assert.equal(resolveWaypoint('2 King Street')?.name, '13 Weeks')
+  assert.ok(!searchWaypoints('2 King Street').some((s) => s.name === 'Flannels'))
+  assert.ok(!searchWaypoints('3 King Street').some((s) => s.name === 'King’s Dough'))
+  assert.equal(resolveWaypoint('24–32 King Street')?.name, 'Flannels')
+  assert.equal(resolveWaypoint('Walk me to 52 Sydney St')?.name, 'Lakeland')
+})
+
 test('Pins inside restored King’s Parade shops snap to walkable ground', () => {
   const footprints = new Set(['w134519859', 'w134519864', 'w134519861', 'w134519860', 'w134519862'])
   const shops = city.buildings.filter((b) => footprints.has(b.id))

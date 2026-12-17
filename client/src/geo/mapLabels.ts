@@ -5,15 +5,27 @@ import { region } from './region'
 import { xuZhimo } from './xuZhimo'
 import { crippsApproach, landmarkSites } from './landmarkSites'
 import { greenAddresses } from './greenStreet'
+import { shopApproaches, shopNodes } from './shopApproaches'
 import { andrewAddresses } from './stAndrews'
-import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
+import {
+  christsGate,
+  distance,
+  exteriorStops,
+  inCity,
+  viewpoints,
+  mapDirectory,
+  type Waypoint,
+} from './walkingRoute'
 import { regionalApproaches } from './regionalApproaches'
 import { majorRoad, mapPoint, worldPoint, type View } from './atlas'
 
-// Addresses refer to the buildings. The pin itself sits on the walkable approach.
+// The label describes the building. Travel uses its separate walkable approach.
 export const addressLabels: Record<string, string> = {
   ...greenAddresses,
   ...andrewAddresses,
+  [christsGate.name]: 'Great Gate · St Andrew’s Street',
+  ...Object.fromEntries(exteriorStops.map(({ name, address }) => [name, address])),
+  ...Object.fromEntries(shopApproaches.map(({ name, address }) => [name, address])),
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
   'Scott’s Building · Alan Turing plaque': 'King’s College · Trumpington Street',
   Michaelhouse: 'Michaelhouse Café · Trinity Street',
@@ -63,16 +75,20 @@ export const categories = {
 export type Category = keyof typeof categories
 const streetNames = new Set([...streetAxes, ...region.roads].map((f) => f.tags.name))
 const regionalNames = new Set(regionalApproaches.map((place) => place.name))
+// Keep the correct category when two branches share an OSM name.
 const tags = new Map(
   [...region.pois, ...city.buildings, ...city.pois]
     .filter(({ tags }) => tags.name)
-    .map((f) => [f.tags.name, f.tags])
+    .map((f) => [shopNodes[f.id] ?? f.tags.name, f.tags])
 )
 const photographed = new Set(viewpoints.map((s) => s.name))
 // Centre labels on the destination facade, even when its usable approach
 // lies across the street. Travel continues to use the unobstructed approach.
 const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
-for (const { name, view } of regionalApproaches) if (!facade.has(name)) facade.set(name, view)
+facade.set(christsGate.name, christsGate.view)
+for (const { name, pin } of exteriorStops) facade.set(name, pin)
+for (const { name, view } of [...shopApproaches, ...regionalApproaches])
+  if (!facade.has(name)) facade.set(name, view)
 facade.set('Scudamore’s Mill Lane Punting Station', [-107.2, 277.02])
 // Street views look down a lane. Keep the geographic pin at the actual stop.
 for (const name of [
@@ -203,7 +219,11 @@ export const sites = mapDirectory
         'Trinity Street shops',
         'King’s Parade shops',
       ].includes(name) &&
-      (tags.has(name) || photographed.has(name) || regionalNames.has(name) || name === crippsApproach.name)
+      (tags.has(name) ||
+        photographed.has(name) ||
+        regionalNames.has(name) ||
+        name === crippsApproach.name ||
+        name === christsGate.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))
@@ -402,7 +422,8 @@ export function annotations(
     }
     for (const place of byPriority) {
       const { name } = place
-      const t = tags.get(name)!
+      // Authored buildings and shop entrances can have no named OSM point.
+      const t = tags.get(name) ?? {}
       const area = t.place === 'suburb' || name === 'Darwin Green'
       const green = t.leisure === 'park' || t.leisure === 'garden' || name === 'Coe Fen'
       const transit = t.railway === 'station'

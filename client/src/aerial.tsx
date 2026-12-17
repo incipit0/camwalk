@@ -10,6 +10,8 @@ import { surveyMesh } from './surveyMesh'
 import { bridges, nearest } from './three/streetPlan'
 import { bridgeSection, raised } from './three/CitySurface'
 import { streetImage, streetViews } from './geo/previews'
+import { shopApproaches } from './geo/shopApproaches'
+import { christsGate } from './geo/walkingRoute'
 import sample from '../../tools/streets/sample.json'
 import { buildingDetails } from './three/blocks'
 import { Neighbourhood, Sunlight } from './three/Cambridge'
@@ -65,6 +67,9 @@ const views = survey
         { name: 'chop-corner', pos: [3.89, 20.04], view: [9, 16.4], pitch: 0.256 },
         { name: 'senate-post', pos: [16.52, -179.68], view: [21.11, -181.51], pitch: 0.214, zoom: 2.25 },
         { name: 'senate-plate', pos: [4.4, -179.97], view: [4.47, -183.36], pitch: 0.35, zoom: 2 },
+        // Review shop arrivals without publishing them as atlas photographs.
+        ...shopApproaches.map((site) => ({ ...site, name: 'approach-' + (site.node ?? site.id) })),
+        { ...christsGate, name: 'christs-gate' },
       ]
     : streetViews
 window.framesToRender = street

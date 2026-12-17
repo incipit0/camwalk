@@ -2,9 +2,42 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cityBoundary, withinCity } from '@camwalk/shared'
 import { centreView, regionView, constrainView } from '../../client/src/geo/mapView'
+import { annotations } from '../../client/src/geo/mapLabels'
 import { mapPoint, worldPoint } from '../../client/src/geo/atlas'
 import context from '../../client/src/geo/mapContext.json'
 import { decode, region } from '../../client/src/geo/region'
+
+test('Full map draws the regional directory even when a destination has no matching OSM tags', () => {
+  // Exercise the real label layout without requiring a browser in the unit suite.
+  const noop = () => {}
+  const canvas = {
+    measureText: (label: string) => ({ width: label.length * 7 }),
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    fillText: noop,
+    strokeText: noop,
+    beginPath: noop,
+    arc: noop,
+    fill: noop,
+    stroke: noop,
+  } as unknown as CanvasRenderingContext2D
+  for (const [width, height] of [
+    [360, 415],
+    [973, 720],
+  ]) {
+    const hits = annotations(canvas, regionView(width, height), false, [], [])
+    assert.ok(hits.some(({ place }) => place.name === 'Cambridge Railway Station'))
+  }
+  // At this scale the overview also has room for independently added buildings.
+  const mappedNames = new Set(region.pois.map(({ tags }) => tags.name))
+  const wide = annotations(canvas, regionView(1558, 1080), false, [], [])
+  assert.ok(
+    wide.some(({ place }) => !mappedNames.has(place.name)),
+    'Expected an authored regional label'
+  )
+})
 
 test('Full map fits every boundary corner above the map credits on phone, tablet and desktop', () => {
   for (const [width, height] of [

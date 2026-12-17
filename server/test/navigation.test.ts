@@ -7,6 +7,7 @@ import { region } from '../../client/src/geo/region'
 import { regionalApproaches } from '../../client/src/geo/regionalApproaches'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
+import { shopApproaches } from '../../client/src/geo/shopApproaches'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
@@ -14,9 +15,11 @@ import { addressLabels, physicalPosition, sites } from '../../client/src/geo/map
 import { streetViews } from '../../client/src/geo/previews'
 import {
   arrivalViews,
+  christsGate,
   destinations,
   distance,
   landmarks,
+  publicApproach,
   viewpoints,
   walkingRoute,
   resolveWaypoint,
@@ -28,7 +31,7 @@ import { collegeGeometry } from '../../client/src/three/Pembroke'
 import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
 import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { safeLanding, followRoute } from '../../client/src/three/navigation'
-import { nearbyStreet, streetClear } from '../../client/src/three/streetPlan'
+import { nearbyStreet, occupies, streetClear } from '../../client/src/three/streetPlan'
 import { walks } from '../../client/src/three/coveredWalks'
 import sample from '../../tools/streets/sample.json'
 
@@ -493,6 +496,80 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) 
     assert.ok(p.y >= -0.032 && p.y < 1.9)
   }
 }
+test('Central shop addresses, mapped POIs and frontage pins share a walkable stop facing the right building', () => {
+  for (const { id, node, name, address, pos, view, aliases } of shopApproaches) {
+    const building = city.buildings.find((b) => b.id === id)!
+    const place = sites.find((site) => site.name === name)!
+    assert.deepEqual(place.pos, pos, name)
+    assert.deepEqual(physicalPosition(place), view, name)
+    assert.equal(addressLabels[name], address, name)
+    assert.ok(occupies(...view, building, 1.2), name)
+    for (const query of [name, ...aliases]) {
+      assert.deepEqual(resolveWaypoint('Walk me to ' + query), { name, pos }, query)
+      assert.equal(searchWaypoints(query)[0]?.name, name, query)
+    }
+    // A named building without a POI used to be pinned at its vertex mean.
+    const pin = node
+      ? city.pois.find((p) => p.id === node)!.point
+      : building.points.reduce<Vec2>(
+          ([x, z], [u, v]) => [x + u / building.points.length, z + v / building.points.length],
+          [0, 0]
+        )
+    for (const target of [pin, view, pos]) {
+      assert.deepEqual(publicApproach(target), pos, name)
+      const to = safeLanding(world, R, player, target)!
+      assert.deepEqual([to.x, to.z], pos, name)
+      assert.equal(to.yaw, Math.atan2(to.x - view[0], to.z - view[1]), name)
+    }
+    assertGuidedWalk(destinations.parade, pos, 5.5, name)
+  }
+})
+
+test('College and museum rooms keep their own pins but send visitors to the public gates', () => {
+  const gate = resolveWaypoint("Christ's College")!
+  assert.equal(gate.name, christsGate.name)
+  assert.deepEqual(gate, resolveWaypoint('Christ’s College Great Gate'))
+  assert.deepEqual(physicalPosition(gate), [304.57, -141.68])
+  assert.deepEqual(publicApproach(physicalPosition(gate)), gate.pos)
+  assert.equal(sites.find((s) => s.name === gate.name)?.category, 'Colleges')
+  assert.notDeepEqual(resolveWaypoint('Hobson Street cycle court')?.pos, gate.pos)
+  assert.notDeepEqual(resolveWaypoint('Christ’s College Chapel')?.pos, gate.pos)
+  const arch = viewpoints.find((v) => v.name === 'Museum of Zoology')!
+  for (const [name, entrance] of [
+    ['Whale Café', arch],
+    ['Upper Hall', christsGate],
+    ["Christ's College Library", christsGate],
+  ] as const) {
+    const place = resolveWaypoint('Walk me to ' + name)!
+    const pin = physicalPosition(place)
+    assert.equal(place.name, name)
+    assert.match(addressLabels[name], /Exterior only/)
+    assert.ok(distance(pin, entrance.pos) > 30, name)
+    assert.deepEqual(place.pos, entrance.pos)
+    assert.deepEqual(publicApproach(pin), entrance.pos)
+    const to = safeLanding(world, R, player, pin)!
+    assert.deepEqual([to.x, to.z], entrance.pos)
+    assert.equal(to.yaw, Math.atan2(to.x - entrance.view[0], to.z - entrance.view[1]))
+    assertGuidedWalk(destinations.parade, place.pos, 5.5, name)
+  }
+})
+
+test('The market aisle is walkable back out and shared buildings keep separate destinations', () => {
+  const stall = resolveWaypoint("Coe's Fruit")!
+  assertGuidedWalk(stall.pos, destinations.market, 4, stall.name)
+  const main = resolveWaypoint("Jack's Gelato")!
+  const second = resolveWaypoint('7 All Saints Passage')!
+  assert.equal(main.name, resolveWaypoint('6 Benet St')?.name)
+  assert.ok(distance(main.pos, second.pos) > 400)
+  for (const s of [main, second]) assert.equal(sites.find((p) => p.name === s.name)?.category, 'Food')
+  const oldPin = city.pois.find((n) => n.id === 'n4566837192')!.point
+  assert.deepEqual(publicApproach(oldPin), resolveWaypoint('17 Rose Crescent')?.pos)
+  assert.deepEqual(publicApproach([58.32, -91.85]), resolveWaypoint('G. David')?.pos)
+  assert.deepEqual(publicApproach([74, -95]), [74, -95])
+  const college = resolveWaypoint('Blue Boar R, S and T')!
+  assert.deepEqual(publicApproach(college.pos), college.pos)
+})
+
 test('Regional landmarks land facing their subjects and have a walking route from King’s Parade', () => {
   for (const { tags } of region.pois)
     assert.ok(
