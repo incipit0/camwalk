@@ -5,7 +5,7 @@ import { readdir, writeFile } from 'node:fs/promises'
 import { city, type Vec2 } from '../../client/src/geo'
 import { surveyHeight } from '../../client/src/geo/heights'
 import { destinations, walkingRoute, distance } from '../../client/src/geo/walkingRoute'
-import { occupies, streetClear } from '../../client/src/three/streetPlan'
+import { occupies, streetAxes, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 
 const blocks = '../../client/src/three/blocks/'
@@ -14,6 +14,7 @@ const args = process.argv.slice(2)
 const filter = args.find((a) => !a.startsWith('--'))?.toLowerCase()
 const sites = []
 const listed = new Set<string>()
+const streetNames = new Set(streetAxes.map((way) => way.tags.name))
 const { lat, lon, east, north } = city.projection
 for (const file of models) {
   const { default: m }: { default: BuildingDetail } = await import(blocks + file)
@@ -40,7 +41,9 @@ for (const file of models) {
   // Search for a trader or their full address without first selecting a
   // second, stale directory pin in the middle of the building.
   const aliases = new Set(m.aliases)
-  if (b.tags.name && b.tags.name !== m.name) aliases.add(b.tags.name)
+  // Some retail buildings carry the name of the whole development.
+  // Preserve the street search, e.g. Christ’s Lane beside Zara and HSBC.
+  if (b.tags.name && b.tags.name !== m.name && !streetNames.has(b.tags.name)) aliases.add(b.tags.name)
   if (m.name.includes(' · ')) {
     for (const part of m.name.split(' · ')) {
       if (!['Petty Cury', 'Market Street', 'King’s Parade', 'Rose Crescent'].includes(part)) aliases.add(part)

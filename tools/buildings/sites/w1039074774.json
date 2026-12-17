@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Rudy’s Pizza Napoletana",
+      "address": "6 St Andrew’s Street",
+      "source": "https://www.rudyspizza.co.uk/location/cambridge/"
+    },
+    {
+      "name": "Clamp Optometrists",
+      "address": "7 St Andrew’s Street",
+      "source": "https://www.clampoptometrists.com/contact-us"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { type Pose } from '@camwalk/shared'
+import { cityBoundary, type Pose } from '@camwalk/shared'
 import { city, type Vec2, type Feature } from './index'
 import { roadWidth, bridges, streetAxes } from '../three/streetPlan'
 import { collegePoint, collegeWalls, pembrokeIds, pembrokeRoute } from '../three/pembrokePlan'
@@ -164,12 +164,14 @@ export function paper(p: Pen, v: View, path: Vec2[], aerial?: (HTMLImageElement 
   p.fillStyle = aerial ? '#1726228c' : '#e6efeda6'
   p.beginPath()
   p.rect(-450, -450, worldWidth, worldHeight)
-  p.rect(-427, -428, 785, 744)
+  trace(p, cityBoundary, true)
   p.fill('evenodd')
   p.setLineDash([5 / v.scale, 4 / v.scale])
   p.lineWidth = 1.4 / v.scale
   p.strokeStyle = aerial ? '#e0e9e1ad' : '#8ca4a2'
-  p.strokeRect(-427, -428, 785, 744)
+  p.beginPath()
+  trace(p, cityBoundary, true)
+  p.stroke()
   p.restore()
   ink(p, v, path)
 }

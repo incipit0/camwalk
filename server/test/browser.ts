@@ -457,6 +457,10 @@ try {
     ['TK Maxx Green Street', 'tk-maxx-green-street-entrance'],
     ['Bill’s', 'bill-s'],
     ['White Stuff', 'white-stuff'],
+    ['Saint Andrews Street', 'st-andrew-s-street'],
+    ['60 St Andrew’s Street', 'santander'],
+    ['Grand Arcade', 'grand-arcade'],
+    ['Uniqlo', 'uniqlo'],
   ]) {
     await field.fill(address)
     await field.press('Enter')
@@ -490,6 +494,16 @@ try {
   await a.bringToFront()
   await a.keyboard.press('Escape')
   const poses = frames.get(b)!
+  poses.length = 0
+  await a.keyboard.press('m')
+  await field.fill('Grand Arcade')
+  await field.press('Enter')
+  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 366.45, p.z + 28.58) < 0.14),
+    'Partner did not see the arrival at the main Grand Arcade entrance'
+  )
+  console.log('Both tabs reached the new street extension without clipping the position.')
   poses.length = 0
   const inscription = a.waitForResponse((r) => r.url().endsWith('/xu-zhimo/stone.jpg'))
   await a.keyboard.press('m')

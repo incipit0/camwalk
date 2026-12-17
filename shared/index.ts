@@ -132,6 +132,40 @@ export interface ServerEvents {
 }
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 // All locations share the same local metre grid. X points east and Z points south.
+// The old rectangular edge cut St Andrew's Street lengthwise. Only open the
+// extra strip backed by mapped pavement, shops and the Grand Arcade approach.
+export const cityBounds = { west: -427, east: 358, north: -428, south: 316 }
+const extension = { north: -87, south: -10, east: 380 }
+export function eastLimit(z: number, inset = 0) {
+  return z >= extension.north + inset && z <= extension.south - inset ? extension.east : cityBounds.east
+}
+export function withinCity(x: number, z: number, inset = 0) {
+  return (
+    x >= cityBounds.west + inset &&
+    x <= eastLimit(z, inset) - inset &&
+    z >= cityBounds.north + inset &&
+    z <= cityBounds.south - inset
+  )
+}
+export function insetCityPoint(x: number, z: number, inset: number): [number, number] {
+  const segment = x > cityBounds.east && eastLimit(z) === extension.east ? extension : cityBounds
+  return [
+    clamp(x, cityBounds.west + inset, segment.east - inset),
+    clamp(z, segment.north + inset, segment.south - inset),
+  ]
+}
+export const cityBoundary: [number, number][] = [
+  [cityBounds.west, cityBounds.north],
+  [cityBounds.east, cityBounds.north],
+  [cityBounds.east, extension.north],
+  [extension.east, extension.north],
+  [extension.east, extension.south],
+  [cityBounds.east, extension.south],
+  [cityBounds.east, cityBounds.south],
+  [cityBounds.west, cityBounds.south],
+]
+export const mapEast = extension.east
+
 export const cityStops = {
   parade: { name: "King's Parade", x: 5.45, z: -10, yaw: 0.16, pitch: -0.025 },
   chapel: { name: "King's College Chapel", x: 10, z: -97, yaw: Math.atan2(40, 4), pitch: 0.32 },

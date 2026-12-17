@@ -5,6 +5,8 @@ import { spawn } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
+import { andrewFronts } from '../../client/src/geo/stAndrews'
+import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
 import { addressLabels, physicalPosition, sites } from '../../client/src/geo/mapLabels'
 import { streetViews } from '../../client/src/geo/previews'
@@ -480,6 +482,18 @@ test('Rapier reaches all Green Street approaches in order and crosses the bend i
     here = next
   }
   assertGuidedWalk(here, east, 5.5, 'East towards Sidney Street')
+})
+test('Rapier reaches the St Andrew’s Street shops and enters and leaves the Grand Arcade lobby', () => {
+  const start = resolveWaypoint('St Andrews Street')!.pos
+  let here = start
+  for (const site of [...andrewFronts].sort((a, b) => a.pos[1] - b.pos[1])) {
+    const next = site.pos as Vec2
+    assertGuidedWalk(here, next, 4, site.name)
+    here = next
+  }
+  const lobby = arcadePoint(0, 1.25 - lobbyDepth)
+  assertGuidedWalk(here, lobby, 4, 'Grand Arcade lobby')
+  assertGuidedWalk(lobby, start, 5.5, 'Return past the bus stops')
 })
 test('The player can stand on and take a step from every fixed street survey viewpoint', () => {
   const blocked: string[] = []

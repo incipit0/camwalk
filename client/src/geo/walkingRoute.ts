@@ -4,10 +4,11 @@ import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSite
 import { rails, channels } from '../three/causeway'
 import blockViews from './blockViews.json'
 import { greenFronts, greenShops } from './greenStreet'
+import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
 import { city, type Vec2 } from './index'
-import { cityStops } from '@camwalk/shared'
+import { cityStops, withinCity } from '@camwalk/shared'
 import { bridges, nearest, occupies, roadWidth, streetAxes, streetClear } from '../three/streetPlan'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
@@ -26,7 +27,7 @@ export const destinations = {
 
 export type Waypoint = { name: string; pos: Vec2 }
 export function inCity([x, z]: Vec2) {
-  return x >= -427 && x <= 358 && z >= -428 && z <= 316
+  return withinCity(x, z)
 }
 
 // Use the same vocabulary for the map search box, chat and Pip. Only act
@@ -77,6 +78,14 @@ const buildingViews = (blockViews as (Viewpoint & { id: string; connected: boole
 // Use an unobstructed approach to photographed landmarks, rather than
 // aiming for the centre of an inaccessible footprint.
 export const landmarks = [
+  {
+    name: 'St Andrew’s Street',
+    pos: [352.56, -55.66],
+    view: [347.47, -65.41],
+    pitch: -0.04,
+    aliases: ['St Andrews Street shops'],
+  },
+  ...andrewShops,
   {
     name: 'Green Street',
     pos: [141.085, -313.335],
@@ -850,9 +859,13 @@ const frontage = city.buildings
     return { b, stops }
   })
   .filter((f) => f.stops.length)
-for (const id of new Set(greenFronts.map((s) => s.id))) {
+const streetFronts = [...greenFronts, ...andrewFronts]
+for (const id of new Set(streetFronts.map((s) => s.id))) {
+  // These two shopping centres extend across several streets. Only redirect
+  // known shops and frontage pins, never the entire footprint.
+  if (id === 'w273015950' || id === 'w4273290') continue
   const b = city.buildings.find((f) => f.id === id)!
-  const stops = greenFronts.filter((s) => s.id === id).map((s) => ({ name: s.name, pos: s.pos as Vec2 }))
+  const stops = streetFronts.filter((s) => s.id === id).map((s) => ({ name: s.name, pos: s.pos as Vec2 }))
   frontage.push({ b, stops })
 }
 // Pins can come from the original OSM feature, a relocated wall anchor or
@@ -860,6 +873,7 @@ for (const id of new Set(greenFronts.map((s) => s.id))) {
 // Raw OSM names can be shared by different branches, so bind these
 // particular nodes to their own entrances instead of taking the first hit.
 const branch: Record<string, string> = {
+  ...andrewNodes,
   n1448802317: 'Whipple Museum',
   n8687402376: 'Museum of Zoology',
   n497841920: 'Sedgwick Museum',
@@ -887,7 +901,7 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
-  const wall = greenFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)
+  const wall = streetFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)
   if (wall) return wall.pos as Vec2
   const pin = subjectPins.find(
     ({ point, view }) => distance(point, pos) < 0.01 || (view && distance(view, pos) < 0.01)

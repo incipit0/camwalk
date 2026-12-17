@@ -4,6 +4,15 @@ import { bicycle } from './furniture'
 import { roadStencil } from './roadStencil'
 import { kingArtwork, kingPosts } from './KingStreetArt'
 import { sussexCourt, sussexFurniture } from './SussexCourt'
+import {
+  andrewAxis,
+  andrewHalf,
+  andrewPoint,
+  andrewBays,
+  andrewCycles,
+  andrewFurniture,
+  andrewStops,
+} from './AndrewStops'
 import { length, yawOf } from './streetPlan'
 
 // Street-level sources and per-view findings are in tools/streets/east.json.
@@ -34,7 +43,14 @@ type P = [number, number, number]
 // Widths in metres from the local centre to the kerb and the two building
 // lines, respectively. Varying independently prevents pavement spilling
 // into adjoining courts. Offsets are estimated from the mapped wall lines.
-type Row = [x: number, z: number, half: number, left: number, right: number]
+type Row = [
+  x: number,
+  z: number,
+  half: number,
+  left: number,
+  right: number,
+  kerb?: { inset?: number; bay?: boolean },
+]
 function profile(rows: Row[]) {
   const normals = rows.slice(1).map(([x, z], i) => {
     const dx = x - rows[i][0],
@@ -43,14 +59,24 @@ function profile(rows: Row[]) {
     return [-dz / d, dx / d] as Vec2
   })
   let chain = 0
-  return rows.map(([x, z, half, left, right], i) => {
+  return rows.map(([x, z, half, left, right, kerb], i) => {
     if (i) chain += Math.hypot(x - rows[i - 1][0], z - rows[i - 1][1])
     const n = normals[i - 1] ?? normals[0],
       m = normals[i] ?? n
     const q = 1 + n[0] * m[0] + n[1] * m[1]
     const px = (n[0] + m[0]) / q,
       pz = (n[1] + m[1]) / q
-    return { x, z, half, left, right, chain, point: (d: number, y: number): P => [x + d * px, y, z + d * pz] }
+    return {
+      x,
+      z,
+      half,
+      leftHalf: half - (kerb?.inset ?? 0),
+      bay: kerb?.bay,
+      left,
+      right,
+      chain,
+      point: (d: number, y: number): P => [x + d * px, y, z + d * pz],
+    }
   })
 }
 type Station = ReturnType<typeof profile>[number]
@@ -332,13 +358,39 @@ function motorcycleBay(k: Kit, a: Station, b: Station) {
 }
 
 function roads(k: Kit) {
-  // St Andrew's has a narrow carriageway next to Christ's and a wide
-  // shop-side pavement. The long stretch outside Lloyds is narrower still.
+  // The OSM line runs along the through lane beside the three bus stands.
+  // Set back the west kerb and keep the east cycle stands on the footway.
+  // https://www.geograph.org.uk/photo/7414775
+  const platform = (t: number, kerb?: Row[5], right = 9.85): Row => [
+    ...andrewPoint(andrewAxis, t),
+    andrewHalf,
+    9.25,
+    right,
+    kerb,
+  ]
+  // The west pavement projects into the road beside each bin. Trace
+  // that kerb independently to avoid putting a kink in the opposite side.
+  const [s1, s2, s3] = andrewBays
+  const betweenStops = (south: number, north: number) =>
+    [
+      [0, 0],
+      [0.11, 0.036],
+      [0.23, 0.217],
+      [0.436, 0.63],
+      [0.54, 0.696],
+      [0.76, 0.696],
+      [0.86, 0.589],
+      [0.96, 0.119],
+      [1, 0],
+    ].map(([f, inset]) => platform(south + (north - south) * f, { inset, bay: f === 1 }))
   const route: Row[] = [
-    [379, -4.33, 3.14, 10, 7],
-    [366.66, -28.62, 3.14, 10, 7.2],
-    [343.5, -73, 3.14, 10.5, 6.7],
-    [334.3, -90.5, 3.06, 10.3, 7.9],
+    [379, -4.33, 3.14, 10, 12.5],
+    platform(59.5, undefined, 12.5),
+    platform(s3.end, { bay: true }),
+    ...betweenStops(s3.start, s2.end),
+    ...betweenStops(s2.start, s1.end),
+    platform(s1.start),
+    platform(-19.547),
     [328.99, -100.87, 3.01, 9.8, 7.8],
     [322.71, -111.05, 2.77, 9.6, 4.39],
     [301.4, -138.2, 2.28, 9.65, 5.5],
@@ -394,7 +446,8 @@ function roads(k: Kit) {
       const mouth = spur && i === nodes.length - 1,
         open = king && a.x === 307.47
       const y = spur ? 0 : -0.006
-      lay(-a.half, a.half, y, road, -b.half, b.half)
+      const byStops = andrew && a.z >= -90
+      lay(-a.leftHalf, a.half, y, byStops ? 'asphalt:#94928e' : road, -b.leftHalf, b.half)
       const d = b.chain - a.chain
       const yaw = yawOf([a.x, a.z], [b.x, b.z])
       // The King Street centre line ends at Malcolm Street. The contraflow
@@ -410,8 +463,10 @@ function roads(k: Kit) {
       for (const s of [-1, 1]) {
         if (mouth || (open && s === -1)) continue
         const side = s === -1 ? 'left' : 'right'
+        const halfA = s === -1 ? a.leftHalf : a.half,
+          halfB = s === -1 ? b.leftHalf : b.half
         const strip = (l: number, r: number, h: number, color: string, high = h) =>
-          lay(s * (a.half + l), s * (a.half + r), h, color, s * (b.half + l), s * (b.half + r), high)
+          lay(s * (halfA + l), s * (halfA + r), h, color, s * (halfB + l), s * (halfB + r), high)
         // A continuous polygonal lip, with the low side on the road surface.
         const apron = andrew && s === 1 && (a.z === -100.87 || b.z === -100.87)
         const kerbHeight = 0.029
@@ -420,7 +475,7 @@ function roads(k: Kit) {
         else {
           strip(-0.006, 0, y, 'stone:#766f64', kerbHeight - 0.005)
           strip(0, 0.018, kerbHeight - 0.005, 'stone:#ccc4b5', kerbHeight)
-          strip(0.018, 0.162, kerbHeight, kerb, kerbHeight - 0.003)
+          strip(0.018, 0.162, kerbHeight, byStops ? 'stone:#d3c8b6' : kerb, kerbHeight - 0.003)
           // 6–8 King Street after the hoardings came down. CAMRA's
           // March 2026 photo shows small blocks on the road side,
           // with pale rectangular flags continuing to the frontage.
@@ -446,21 +501,23 @@ function roads(k: Kit) {
                 ? prince
                   ? 'york:#cbc3b7'
                   : 'asphalt:#a59f94'
-                : stone
+                : byStops
+                  ? 'flags:#ccbeaa'
+                  : stone
           lay(
-            s * (a.half + margin),
+            s * (halfA + margin),
             s * a[side],
             kerbHeight - 0.003,
             paving,
-            s * (b.half + margin),
+            s * (halfB + margin),
             s * b[side],
             kerbHeight - 0.003,
             0.89
           )
           for (let n = 1, count = Math.ceil(d / 0.898); n < count; n++) {
             const f = n / count
-            const [x, , z] = a.point(s * (a.half + 0.08), 0),
-              [u, , v] = b.point(s * (b.half + 0.08), 0)
+            const [x, , z] = a.point(s * (halfA + 0.08), 0),
+              [u, , v] = b.point(s * (halfB + 0.08), 0)
             k.box(x + (u - x) * f, kerbHeight - 0.0007, z + (v - z) * f, 0.008, 0.003, 0.151, '#736e66', 0, yaw)
           }
         }
@@ -495,7 +552,13 @@ function roads(k: Kit) {
           }
           continue
         }
-        if (!rank && !parking && (!king || a.x < 281 || (s === -1 && a.x < 318) || (s === 1 && a.x >= 318))) {
+        const busBay = s === -1 && a.bay
+        if (
+          !busBay &&
+          !rank &&
+          !parking &&
+          (!king || a.x < 281 || (s === -1 && a.x < 318) || (s === 1 && a.x >= 318))
+        ) {
           for (const l of [0.185, 0.301]) strip(-l, -l - 0.046, y + 0.0045, yellow)
         }
         if (d > 11) {
@@ -848,6 +911,7 @@ const cycles: [number, number, number][] = [
   [335.15, -99.663, 0.471],
   [336.401, -100.474, 0.493],
   ...greenCycles,
+  ...andrewCycles,
 ]
 // Measured along the three surveyed frontages. The shop wall is v = 0,
 // positive v points out onto the pavement. Keep the pavement slot and
@@ -997,6 +1061,7 @@ function terracesAt(k: Kit) {
 }
 
 export const eastFurniture = [
+  ...andrewFurniture,
   ...kingPosts.map((pos) => ({ pos, r: 0.131, h: 0.973 })),
   ...sussexFurniture,
   ...christBins.map((pos) => ({ pos, r: 0.392, h: 1.215 })),
@@ -1177,6 +1242,7 @@ function sussexStreet(k: Kit) {
 
 export function eastPaving(k: Kit) {
   terracesAt(k)
+  andrewStops(k)
   for (const [x, z] of christBins)
     k.at(x, 0.035, z, 0.697, () => {
       const black = 'metal:#222724'

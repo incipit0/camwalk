@@ -54,6 +54,19 @@ try {
     await page.locator('#detail img').evaluate((img) => img.decode().then(() => img.naturalWidth)),
     850
   )
+  for (const [name, building, image] of [
+    ['Cambridge Central Post Office', 'w1039073567', 'cambridge-central-post-office'],
+    ['Grand Arcade', 'w273015950', 'grand-arcade'],
+    ['UNIQLO', 'w273015950', 'uniqlo'],
+    ['Metro Bank', 'w4273290', 'metro-bank'],
+  ]) {
+    await query.fill(name)
+    assert.equal(await active(), building, name)
+    assert.equal(await page.getByLabel('Preview camera').inputValue(), name)
+    const preview = page.locator('#detail img')
+    assert.ok((await preview.getAttribute('src')).endsWith('/' + image + '.webp'))
+    await preview.evaluate((img) => img.decode())
+  }
   await query.fill('no such building here')
   assert.equal(await page.locator('path.active').count(), 0)
   await query.clear()

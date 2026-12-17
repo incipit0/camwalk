@@ -1,8 +1,9 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
+import { arcadeFront } from '../ArcadeFront'
 
-// St Tibb's Row only. The change from w41189619 to underground w27110491
+// On St Tibb's Row, the change from w41189619 to underground w27110491
 // is a node on the arcade's south-east wall. Service access stays behind
 // the two lowered barriers at the existing limit of the playable road.
 // https://capturingcambridge.org/centre/st-tibbs-row/st-tibbs-row/
@@ -223,15 +224,20 @@ export default {
       position(left + skew, -depth),
       position(left, 0),
     ]
-    return { ...b, points: [...b.points.slice(0, i), ...inset, ...b.points.slice(i + 1)] }
+    // Stop the 20 m mall roof at the rear of the two lower historic
+    // elevations on St Andrew's Street. ArcadeFront supplies these bays.
+    const first = b.points.findIndex(([x, z]) => x === 351.64 && z === -15.48)
+    return { ...b, points: [...b.points.slice(Math.max(first, 0), i), ...inset, ...b.points.slice(i + 1)] }
   },
   facade(_k, { x, z }) {
+    if (x > 343 && x < 347 && z > -29 && z < -26) return true
     // Suppress only the repeated sash windows inside the service bay.
     const u = (x - mouth[0]) * cos - (z - mouth[1]) * sin
     const v = (x - mouth[0]) * sin + (z - mouth[1]) * cos
     return u > west && u < east && v > -depth - 0.012 && v < 0.023
   },
   extra(k, _b, h) {
+    arcadeFront(k)
     k.at(mouth[0], 0, mouth[1], yaw, () => {
       const mid = (east + west) / 2
       // Reinstate the full upper span and roof directly over the apron.

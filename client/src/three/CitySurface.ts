@@ -8,6 +8,8 @@ import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks
 import { walks } from './coveredWalks'
 import * as THREE from 'three'
 import { city, type Vec2, type Feature } from '../geo'
+import { cityBoundary } from '@camwalk/shared'
+import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 
@@ -122,15 +124,25 @@ export function collisionSurface() {
   function loop(points: Vec2[], height: number) {
     for (const [i, a] of points.entries()) wall(a, points[(i + 1) % points.length], height)
   }
-  loop(
-    [
-      [-427, -428],
-      [358, -428],
-      [358, 316],
-      [-427, 316],
-    ],
-    12
-  )
+  loop(cityBoundary, 12)
+  // The glazed sides have their own standing obstacles. Leave the floor
+  // open to walking, while blocking jumps through each low shelter roof.
+  for (const { x, z, yaw } of andrewShelters) {
+    const at = (u: number, v: number): Vec2 => [
+      x + u * Math.cos(yaw) + v * Math.sin(yaw),
+      z - u * Math.sin(yaw) + v * Math.cos(yaw),
+    ]
+    const roof = [
+      at(-andrewHalfRoof, -0.18),
+      at(andrewHalfRoof, -0.18),
+      at(andrewHalfRoof, 1.53),
+      at(-andrewHalfRoof, 1.53),
+    ]
+    const [a, b, c, d] = roof
+    quad(a, b, c, d, 2.43, 2.43)
+    quad(d, c, b, a, 2.57, 2.57)
+    roof.forEach((point, i) => wall(point, roof[(i + 1) % 4], 2.57, 2.43))
+  }
   for (const f of buildings) {
     if (f.tags.building === 'roof' && !f.id.startsWith('w400')) continue
     const h =

@@ -1,9 +1,8 @@
 import type { Kit } from './kit'
 import { gatePanels, gateRelief } from './ChristsGate'
-import { bankDisplay, christsLane } from './ChristsLane'
+import { christsLane } from './ChristsLane'
 import { christsGable, christsRange } from './ChristsRange'
 import { malcolmTerrace } from './MalcolmStreet'
-import { walks } from './coveredWalks'
 import { yusufHamied } from './YusufHamied'
 
 // Front walls in the eastern street survey (tools/streets/east.json).
@@ -72,52 +71,6 @@ function shop(
   k.box(door, 0.096, 0.199, step - 0.06, 0.161, 0.346, 'stone:#aba094')
   k.rod(door - step * 0.33, 0.77, 0.248, door - step * 0.33, 1.31, 0.248, 0.024, brass)
   for (const y of [0.79, 1.29]) k.rod(door - step * 0.33, y, 0.175, door - step * 0.33, y, 0.25, 0.018, brass)
-}
-
-function bank(k: Kit, w: number, h: number) {
-  const passage = walks.w274090660
-  // The two upper storeys span the carriage opening. At street level
-  // the bank's display and entrance stop at the left reveal.
-  k.at(0, passage.clearance, 0, 0, () => cover(k, w, h - passage.clearance, 'stock:#dfdccb'))
-  // The two shops divide the available frontage approximately equally.
-  // Exclude the carriage opening from the division so the bank occupies
-  // its full width, with the signs kept either side of its display.
-  const split = -passage.width / 2
-  const span = w / 2 - passage.width - split - 0.04
-  k.box(w / 2 - passage.width / 2, passage.clearance + 0.14, 0.101, passage.width, 0.29, 0.17, white)
-  k.box(w / 2 - 0.048, passage.clearance / 2, 0.087, 0.225, passage.clearance, 0.241, 'portland:#e1dccb')
-  k.box(w / 2 - 0.048, 0.245, 0.11, 0.275, 0.491, 0.282, 'stone:#968d82')
-  row(k, w * 0.97, 5.126, 6, 1.86, white, 3)
-  row(k, w * 0.97, 8.173, 6, 1.43, trim, 3)
-  for (const y of [6.334, 9.42]) k.box(0, y, 0.112, w, 0.133, 0.17, white)
-  for (let i = 0; i < 3; i++) {
-    const u = (w * (i + 0.5)) / 6
-    k.box(u, 6.17, 0.128, 2.065, 0.157, 0.179, trim)
-    for (const s of [-1, 1]) k.box(u + s * 0.937, 5.123, 0.121, 0.191, 2.26, 0.17, white)
-  }
-  shop(k, split - span / 2 - 0.04, span, '#25252a', 'restaurantWindow:#b49b8d', 'KFC', white, {
-    ...sans,
-    height: 0.86,
-  })
-  const door = -w / 2 + 0.764
-  k.box(door, 1.387, 0.176, 1.214, 2.747, 0.149, '#5a2a29')
-  k.box(door, 1.308, 0.257, 1.012, 2.569, 0.023, '#9c2b2c')
-  k.box(door, 2.118, 0.275, 0.839, 0.817, 0.035, '#852121')
-  k.box(door + 0.372, 1.037, 0.293, 0.034, 0.215, 0.041, brass)
-  // Red window poster at the first pane beside the end column, visible
-  // from the crossing in Geograph 7662590 and 7481457.
-  const paneWidth = span / Math.round(span / 1.52)
-  const poster = -w / 2 + 1.5 * paneWidth
-  k.box(poster, 1.397, 0.11, 0.79, 1.088, 0.012, '#b6292d')
-  for (const s of [-1, 0, 1]) k.box(poster + 0.101 * s, 1.817, 0.12, 0.053, 0.208, 0.009, white)
-  for (const [i, word] of ['WE’RE', 'HIRING'].entries())
-    k.sign(poster, 1.517 - 0.217 * i, 0.125, 0.683, 0.227, word, 'transparent', white, 0, {
-      ...sans,
-      weight: 900,
-      height: 0.893,
-    })
-  for (const y of [1.027, 1.071]) k.box(poster, y, 0.12, 0.539, 0.017, 0.009, '#ecd8cd')
-  k.at(split, 0, 0, 0, () => bankDisplay(k, span))
 }
 
 function lancet(k: Kit, x: number, y: number, w: number, h: number, n = 3) {
@@ -488,7 +441,6 @@ export function eastFacade(
   if (id === 'w4273290' && ((x < 351 && nz < -0.71 && w > 15) || (x < 342 && nx < -0.82 && w > 8)))
     christsLane(k, w, h)
   else if (id === 'w147488007' && nx > 0.58 && nz > 0.5) plainWall(k, w, h, true)
-  else if (id === 'w274090660' && nx > 0.82 && w > 13) bank(k, w, h)
   else if (id === 'w147487949' && nx < -0.68 && nz > 0.5 && z < -110 && z > -151) {
     if (w < 5 && x > 303 && x < 306) greatGate(k, w)
     else if (w > 8) christsRange(k, w, h)

@@ -14,6 +14,16 @@
       "source": "https://www.geograph.org.uk/photo/7481429"
     },
     {
+      "name": "Zara",
+      "address": "66 St Andrew’s Street",
+      "source": "https://www.zara.com/uk/en/stores-locator/zara-cambridge-bradswells-s3478"
+    },
+    {
+      "name": "H&M",
+      "address": "68 St Andrew’s Street",
+      "source": "https://www.openstreetmap.org/node/301281536"
+    },
+    {
       "name": "Metro Bank",
       "address": "1 Christ’s Lane",
       "source": "https://www.openstreetmap.org/node/301281537"

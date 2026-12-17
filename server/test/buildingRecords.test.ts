@@ -3,9 +3,24 @@ import { test } from 'node:test'
 import { city } from '../../client/src/geo'
 import heights from '../../client/src/geo/heights.json'
 import views from '../../client/src/geo/blockViews.json'
+import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { loadCatalogue, parseSiteNotes, searchBuildings } from '../../tools/buildings/records'
 
 const catalogue = loadCatalogue()
+
+test('St Andrew’s Street shops retain their sources and individual cameras on shared buildings', async () => {
+  const { buildings } = await catalogue
+  for (const { id, name, pos, view } of andrewFronts) {
+    const building = buildings.find((b) => b.id === id)!
+    assert.ok(
+      building.frontages.some((f) => f.name === name && f.source),
+      name
+    )
+    const camera = building.name === name ? building.model : building.approaches.find((a) => a.name === name)
+    assert.deepEqual(camera?.view, view, name)
+    assert.deepEqual(camera?.pos, pos, name)
+  }
+})
 
 test('every mapped building has a unique source-linked record, including all courtyard rings', async () => {
   const { buildings, sources, projection } = await catalogue
@@ -70,6 +85,10 @@ test('search resolves units and source IDs without merging adjacent sites or inf
     assert.deepEqual(ids(name), ['w1211951046'])
   }
   assert.deepEqual(ids('KFC'), ['w274090660'])
+  const postOffice = ids('Cambridge Central Post Office')
+  assert.equal(ids('Grand Arcade')[0], 'w273015950')
+  assert.equal(postOffice[0], 'w1039073567')
+  assert.ok(postOffice.includes('w273016497')) // partial match across the exchange name and address
   assert.deepEqual(ids('TIME2VAPE'), ['w40937938'])
   assert.deepEqual(ids('King’s Dough'), ['w1037990951'])
   assert.deepEqual(ids('1 King Street'), ['w93900090'])

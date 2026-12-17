@@ -1,5 +1,5 @@
 import type Rapier from '@dimforge/rapier3d-compat'
-import { clamp, type Pose } from '@camwalk/shared'
+import { insetCityPoint, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import {
   arrivalViews,
@@ -38,7 +38,7 @@ function facing(point: Vec2) {
 // true surface height and test the whole player against live physics.
 export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: Rapier.RigidBody, point: Vec2) {
   if (!inCity(point)) return
-  const approach: Vec2 = publicApproach([clamp(point[0], -426.6, 357.6), clamp(point[1], -427.6, 315.6)])
+  const approach = publicApproach(insetCityPoint(...point, 0.4))
   const site =
     framing(approach) ??
     (facing(approach) === undefined ? streetViews.find((v) => distance(v.pos, approach) < 0.01) : undefined)

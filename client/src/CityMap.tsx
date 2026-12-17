@@ -32,7 +32,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { clamp, type Pose, type Player } from '@camwalk/shared'
+import { clamp, cityBounds, mapEast, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
 import { pinGap } from './geo/arrival'
@@ -379,13 +379,19 @@ function Atlas({
   const cursors = useRef(new Map<number, Vec2>())
   const origin = useRef<Vec2>()
   const [dragging, setDragging] = useState(false)
+  const mapWidth = mapEast - cityBounds.west,
+    mapHeight = cityBounds.south - cityBounds.north
   const bounds = (next: View) => {
-    const edgeX = Math.min(392.5, (next.width * 0.4) / next.scale)
-    const edgeZ = Math.min(372, (next.height * 0.4) / next.scale)
-    return { ...next, x: clamp(next.x, -427 + edgeX, 358 - edgeX), z: clamp(next.z, -428 + edgeZ, 316 - edgeZ) }
+    const edgeX = Math.min(mapWidth / 2, (next.width * 0.4) / next.scale)
+    const edgeZ = Math.min(mapHeight / 2, (next.height * 0.4) / next.scale)
+    return {
+      ...next,
+      x: clamp(next.x, cityBounds.west + edgeX, mapEast - edgeX),
+      z: clamp(next.z, cityBounds.north + edgeZ, cityBounds.south - edgeZ),
+    }
   }
   const cityExtent = (width: number, height: number) =>
-    Math.max(0.25, Math.min((width - 58) / 785, (height - 64) / 744))
+    Math.max(0.25, Math.min((width - 58) / mapWidth, (height - 64) / mapHeight))
   const zoom = (factor: number, focus?: Vec2) =>
     setView((old) => {
       const scale = clamp(old.scale * factor, cityExtent(old.width, old.height) * 0.9, 12)
@@ -728,7 +734,14 @@ function Atlas({
           <button
             title="Map overview"
             aria-label="Map overview"
-            onClick={() => setView({ ...v, x: -34.5, z: -56, scale: cityExtent(v.width, v.height) })}
+            onClick={() =>
+              setView({
+                ...v,
+                x: cityBounds.west + mapWidth / 2,
+                z: cityBounds.north + mapHeight / 2,
+                scale: cityExtent(v.width, v.height),
+              })
+            }
           >
             <Maximize />
           </button>

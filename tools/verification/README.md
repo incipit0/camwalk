@@ -53,6 +53,8 @@ The command exports `test-results/baseline.json`, which can be imported in the o
 
 ## Replaying a street
 
+Run `npm run verify:streets -- --replay "Saint Andrew's Street"` for the two views past Barclays and HSBC. Open `test-results/compare-saint-andrew-s-street.html` to compare the captures for `h-e11` and `h-e12`.
+
 Run `npm run verify:streets -- --replay "Green Street"` to capture all four original viewpoints. Open `test-results/compare-green-street.html` and move the divider to compare each view. The page embeds the images and works offline. The reference photograph and Street View links need an internet connection. Add a frame ID to the URL, such as `#h-e03`, to open a particular camera.
 
 Replay reads the archived positions, headings and pitch directly. A new sample with the same seed can move when the map gains preview cameras. Replay checks the manifest and each available original image against its stored hash. If an original WebP is absent, the page shows only the new capture. New street captures freeze pedestrians at the start of their walks, so their positions can differ from the original. Map thumbnails omit passing pedestrians. The notes describe the archived image and the new frames receive no automatic grade.
@@ -65,6 +67,6 @@ Use a street name from the archive. Replay fixes the seed, weather and camera co
 
 The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip or an unsafe landing. Inspect large offsets individually. For example, a shop pin can be inside a solid building. A route from King’s Parade can end at its pavement, or a college court may be reachable only from inside the court. An absent route from this origin does not rule out a route from another location.
 
-The directory check plans paths. The navigation tests in `npm test` also move the capsule along selected routes, including the connected memorial approaches, museums and all 27 Green Street stops. Neither test establishes that the object looks correct. Inspect the previews and references separately.
+The directory check plans paths. The navigation tests in `npm test` also move the capsule along selected routes, including the connected memorial approaches, museums, all 27 Green Street stops, all 18 St Andrew’s Street stops and the Grand Arcade lobby. Neither test establishes that the object looks correct. Inspect the previews and references separately.
 
-After running both verification commands, use `node tools/verification/check-reports.mjs` to exercise the reports offline in Chrome. This checks the mobile and desktop layouts, search, filters, local preview links and the archived image pairings when the original captures are available. If you have generated a Green Street comparison, it also checks frame navigation, image decoding, reference links and the slider controls.
+After running both verification commands, use `node tools/verification/check-reports.mjs` to exercise the reports offline in Chrome. This checks the mobile and desktop layouts, search, filters, local preview links and the archived image pairings when the original captures are available. For generated Green Street and St Andrew’s Street comparisons it also checks frame navigation, image decoding, reference links and the slider controls.

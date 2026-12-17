@@ -1,0 +1,38 @@
+{
+  "frontages": [
+    {
+      "name": "HSBC UK",
+      "address": "63–64 St Andrew’s Street",
+      "source": "https://www.geograph.org.uk/photo/4243229",
+      "windows": "Twin cash machines and a separate pair of doors under the continuous projecting canopy."
+    },
+    {
+      "name": "Milano",
+      "address": "62 St Andrew’s Street",
+      "source": "https://www.geograph.org.uk/photo/4243229"
+    },
+    {
+      "name": "Santander",
+      "address": "60 St Andrew’s Street",
+      "source": "https://www.openstreetmap.org/node/301281531"
+    },
+    {
+      "name": "St Andrew’s House",
+      "address": "59 St Andrew’s Street",
+      "source": "https://m.search-prop.com/part-second-floor-st-andrews-house-59-st-andrews-street-cambridge"
+    },
+    {
+      "name": "Cambridge Central Post Office",
+      "address": "57–58 St Andrew’s Street",
+      "source": "https://www.postoffice.co.uk/branch-finder/0081132/Cambridge"
+    },
+    {
+      "name": "Wendy’s",
+      "address": "56 St Andrew’s Street",
+      "source": "https://uklocations.wendys.com/cambridge/56-saint-andrews-st"
+    }
+  ],
+  "issues": [
+    "Verify the unit divisions and the depth of the canopy on site. The references show different years."
+  ]
+}

@@ -70,17 +70,24 @@ try {
     .evaluateAll((as) => as.filter((a) => a.protocol === 'file:').map((a) => a.href))
   assert.equal(links.length, audit.previews)
   for (const url of links) assert(existsSync(new URL(url)), url)
-  const comparison = file('compare-green-street.html')
-  if (existsSync(comparison)) {
-    await page.goto(comparison.href + '#h-e03')
+  for (const [name, ids] of [
+    ['green-street', ['h-e01', 'h-e02', 'h-e03', 'h-e04']],
+    ['saint-andrew-s-street', ['h-e11', 'h-e12']],
+  ]) {
+    const comparison = file('compare-' + name + '.html')
+    if (!existsSync(comparison)) continue
+    await page.goto(comparison.href + '#' + ids.at(-2))
     await checkWidth(desktop)
-    assert.equal(await page.locator('button[aria-current=true]').innerText(), '03')
+    assert.equal(
+      await page.locator('button[aria-current=true]').innerText(),
+      String(ids.length - 1).padStart(2, '0')
+    )
     await page.click('#next')
-    assert.equal(new URL(page.url()).hash, '#h-e04')
+    assert.equal(new URL(page.url()).hash, '#' + ids.at(-1))
     assert(await page.isDisabled('#next'))
     await checkWidth(mobile)
-    for (let i = 4; i >= 1; i--) {
-      const id = 'h-e0' + i
+    for (let i = ids.length - 1; i >= 0; i--) {
+      const id = ids[i]
       assert.equal(new URL(page.url()).hash, '#' + id)
       assert.equal(await page.getAttribute('#source', 'href'), reviews[id].source)
       assert.equal(new URL(await page.getAttribute('#street', 'href')).searchParams.get('map_action'), 'pano')
@@ -109,10 +116,10 @@ try {
         await page.press('#slider', 'ArrowRight')
         assert.equal(await page.inputValue('#slider'), '51')
       }
-      if (i > 1) await page.click('#previous')
+      if (i > 0) await page.click('#previous')
     }
     assert(await page.isDisabled('#previous'))
-    console.log('All four Green Street comparison views passed')
+    console.log('All ' + ids.length + ' ' + name + ' comparison views passed')
   }
   assert.deepEqual(errors, [])
   console.log(

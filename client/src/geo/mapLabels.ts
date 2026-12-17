@@ -3,12 +3,14 @@ import { city, type Vec2 } from './index'
 import { xuZhimo } from './xuZhimo'
 import { crippsApproach, landmarkSites } from './landmarkSites'
 import { greenAddresses } from './greenStreet'
+import { andrewAddresses } from './stAndrews'
 import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
 import { mapPoint, type View } from './atlas'
 
 // Addresses refer to the buildings. The pin itself sits on the walkable approach.
 export const addressLabels: Record<string, string> = {
   ...greenAddresses,
+  ...andrewAddresses,
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
   'Scott’s Building · Alan Turing plaque': 'King’s College · Trumpington Street',
   Michaelhouse: 'Michaelhouse Café · Trinity Street',
@@ -72,10 +74,23 @@ for (const name of [
   'Silver Street',
   'Free School Lane',
   'Green Street',
+  'St Andrew’s Street',
 ])
   facade.delete(name)
 export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
+  Barclays: 'Services',
+  'HSBC UK': 'Services',
+  Santander: 'Services',
+  'Metro Bank': 'Services',
+  'Grand Arcade': 'Shops',
+  UNIQLO: 'Shops',
+  'Wendy’s': 'Food',
+  'Rudy’s Pizza Napoletana': 'Food',
+  'St Andrew’s House': 'Services',
+  'Cambridge Magistrates’ Court': 'Services',
+  'The Cambridge Building Society': 'Services',
+  'Cambridge Central Post Office': 'Services',
   'TK Maxx Green Street entrance': 'Shops',
   'Oliver Brown': 'Shops',
   'Bill’s': 'Food',
@@ -153,8 +168,14 @@ export function kind(name: string): Category {
 export const sites = mapDirectory
   .filter(
     ({ name }) =>
-      !streetNames.has(name) &&
-      !['Sidney Street', 'North Sidney Street', 'Trinity Street shops', 'King’s Parade shops'].includes(name) &&
+      (!streetNames.has(name) || name === 'Grand Arcade') &&
+      ![
+        'St Andrew’s Street',
+        'Sidney Street',
+        'North Sidney Street',
+        'Trinity Street shops',
+        'King’s Parade shops',
+      ].includes(name) &&
       (tags.has(name) || photographed.has(name) || name === crippsApproach.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))

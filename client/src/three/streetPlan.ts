@@ -1,3 +1,5 @@
+import { withinCity } from '@camwalk/shared'
+import { arcadeEntrance } from './arcadePlan'
 import { channels, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
@@ -24,6 +26,7 @@ const marvins: Vec2[] = [
 ]
 for (const b of buildings) {
   const p = b.points
+  if (b.id === 'w273015950') entranceRings.set(b, arcadeEntrance(p))
   if (b.id === 'w1288648592')
     entranceRings.set(b, [...p.slice(0, 4), [100.783, -285.269], [100.255, -283.577], ...p.slice(5)])
   if (b.id === 'w1288644221') entranceRings.set(b, [...p.slice(0, -1), ...marvins])
@@ -125,7 +128,7 @@ const crossing = (x: number, z: number) =>
     b.points.some((v, i) => i > 0 && nearest(x, z, v, b.points[i - 1]) < (roadWidth(b) * 0.5 + 0.35) ** 2)
   )
 export function streetClear(x: number, z: number, r = 0.33, camera = false) {
-  if (x < -427 || x > 358 || z < -428 || z > 316) return false
+  if (!withinCity(x, z, r)) return false
   if (!pembrokeClear(x, z, r)) return false
   if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
   if (camera) return true

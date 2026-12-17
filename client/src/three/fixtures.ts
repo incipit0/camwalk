@@ -40,6 +40,7 @@ for (const pos of [directionPost, restrictionPost, chopPost, benetPost])
 const fittings: Fixture[] = []
 // These sites have bespoke fixtures in Streets, MarketLife or SidneyPaving.
 const bespoke = new Set([
+  'n595417855', // St Andrew's Street cycle stands sit along the bus stop kerb.
   'n12051094287', // Crescent seat by the Sussex Street birch
   'n1495612750', // Group of three posts at the mouth of Laundress Lane
   'n66555389',

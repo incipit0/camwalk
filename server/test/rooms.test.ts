@@ -165,6 +165,10 @@ test('non-finite coordinates are ignored and extreme inputs stay on the metre gr
   a.socket.emit('move', { ...position, x: Number.NaN })
   a.socket.emit('move', position)
   assert.deepEqual(await moved, [a.socket.id, { ...position, x: 358, z: -428 }])
+  const east = next(b.socket, 'moved')
+  const atPostOffice = { ...position, x: 370, z: -30 }
+  a.socket.emit('move', atPostOffice)
+  assert.deepEqual(await east, [a.socket.id, atPostOffice])
 })
 
 test('only opt-in visitors meet in the commons and private chat stays in its room', async (t) => {
