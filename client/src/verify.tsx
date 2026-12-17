@@ -7,6 +7,7 @@ import { useProgress } from '@react-three/drei'
 import { PlayScene } from './three/PlayScene'
 import { CrowdMode } from './three/People'
 import { standingEyeHeight } from './three/motor'
+import { buildingDetails } from './three/blocks'
 import type { Vec2 } from './geo'
 
 type Pose = { pos: Vec2; view: Vec2; pitch: number }
@@ -75,6 +76,7 @@ function Camera() {
   return null
 }
 
+await buildingDetails.loadAll()
 const params = new URLSearchParams(location.search)
 createRoot(document.querySelector('main')!).render(
   <CrowdMode.Provider value="still">

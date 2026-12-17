@@ -44,6 +44,8 @@ if (baseline !== undefined) {
 }
 
 async function measure({ layer, sites }) {
+  const { buildingDetails } = await import('/src/three/blocks/index.ts')
+  await buildingDetails.loadAll()
   const districts =
     layer === 'core'
       ? (await import('/src/three/Architecture.ts')).districts

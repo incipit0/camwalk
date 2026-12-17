@@ -2,7 +2,7 @@ import { RiverBirds } from './RiverBirds'
 import { XuMemorial } from './XuMemorial'
 import { memorialModels } from './Memorials'
 import { xuZhimo } from '../geo/xuZhimo'
-import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
@@ -10,6 +10,7 @@ import { Stars } from '@react-three/drei'
 import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
 import { regionalDistricts } from './Region'
+import { requestDetail, type DetailPack } from './blocks/detailPacks'
 import { ground, details, lamps } from './Streets'
 import { stMary } from './StMary'
 import { kings } from './Kings'
@@ -194,6 +195,42 @@ export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
   )
 }
 
+function FetchDetail({ pack }: { pack: DetailPack }) {
+  useEffect(() => requestDetail(pack), [pack])
+  return null
+}
+
+type Tile = (typeof regionalDistricts)[number]
+function DetailedTile({ tile }: { tile: Tile }) {
+  const { subscribe, revision } = tile.detail!
+  const version = useSyncExternalStore(subscribe, revision)
+  // Replace the fitted geometry through Model's normal disposal path.
+  return <Model key={version} paint={tile.paint} />
+}
+
+function RegionalTiles({ x, z }: { x: number; z: number }) {
+  const visible: Tile[] = []
+  const packs = new Set<DetailPack>()
+  for (const tile of regionalDistricts) {
+    if (tile.near(x, z)) visible.push(tile)
+    // One diagonal centre update ahead of the 344 m paint radius. Use
+    // actual tile extents so a teleport requests its destination directly.
+    if (tile.detail && tile.near(x, z, 416)) {
+      for (const pack of tile.detail.packs) packs.add(pack)
+    }
+  }
+  return (
+    <>
+      {Array.from(packs, (pack) => (
+        <FetchDetail key={pack.key} pack={pack} />
+      ))}
+      {visible.map((t) =>
+        t.detail ? <DetailedTile key={t.key} tile={t} /> : <Model key={t.key} paint={t.paint} />
+      )}
+    </>
+  )
+}
+
 export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   const blocks = useMemo(
     () =>
@@ -216,11 +253,7 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
           <Model key={t.key} paint={t.paint} />
         ))}
       <Model paint={ground} />
-      {regionalDistricts
-        .filter((t) => t.near(at.x, at.z))
-        .map((t) => (
-          <Model key={t.key} paint={t.paint} />
-        ))}
+      <RegionalTiles x={at.x} z={at.z} />
       <Model paint={details} />
       {memorialModels.map(({ id, view: [x, z], paint }) =>
         Math.hypot(x - at.x, z - at.z) < 158 ? <Model key={id} paint={paint} /> : null

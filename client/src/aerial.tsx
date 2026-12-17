@@ -25,6 +25,10 @@ declare global {
     drawnTile: number
   }
 }
+// Never bake a fitted fallback into the atlas or omit deferred camera IDs.
+await buildingDetails.loadAll()
+// Keep frame numbers stable regardless of the network completion order.
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 const params = new URLSearchParams(location.search)
 const review = params.has('blocks')
 const survey = params.has('survey')
@@ -33,7 +37,7 @@ const views = survey
   ? sample.map((site) => ({ ...site, name: site.id }))
   : review
     ? [
-        ...[...buildingDetails.values()].map(({ id, view: [x, z, tx, tz, y] }) => ({
+        ...[...buildingDetails.values()].sort(byId).map(({ id, view: [x, z, tx, tz, y] }) => ({
           name: id,
           pos: [x, z],
           view: [tx, tz],

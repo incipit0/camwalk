@@ -3,6 +3,7 @@ import type { Feature, Marker, Vec2 } from '../geo'
 import { rng } from '../art/pixel'
 import { region } from '../geo/region'
 import { plane } from './Architecture'
+import { buildingDetails } from './blocks'
 import { partyWalls, regionalBuilding } from './regionalBuilding'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
@@ -379,13 +380,14 @@ function chunks() {
     }
   return Array.from(cells, ([key, c]) => ({
     key,
+    detail: buildingDetails.tile(c.buildings),
     // The neighbourhood centre moves in 45 m increments. Keep one extra
     // interval beyond the visible fog range so a walking turn never reveals
     // a missing strip. Distance uses the complete bounds of each feature.
-    near(x: number, z: number) {
+    near(x: number, z: number, radius = 344) {
       const dx = Math.max(c.left - x, 0, x - c.right),
         dz = Math.max(c.back - z, 0, z - c.forward)
-      return dx * dx + dz * dz < 344 ** 2
+      return dx * dx + dz * dz < radius ** 2
     },
     paint(k: Kit) {
       for (const f of c.grass) {

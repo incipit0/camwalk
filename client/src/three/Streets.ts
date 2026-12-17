@@ -1,6 +1,6 @@
 import { visibleWall, raised } from './CitySurface'
 import { city, type Vec2, type Feature } from '../geo'
-import { cityBounds } from '@camwalk/shared'
+import { groundBase } from './groundBase'
 import { plane } from './Architecture'
 import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
@@ -280,17 +280,7 @@ function carriageways(k: Kit, roads: Feature[]) {
 }
 
 export function ground(k: Kit) {
-  // Carry the ground beyond the far plane even at the walkable boundary.
-  // Restrict the historic centre's stone infill to its original survey.
-  const { west, north, east, south } = cityBounds
-  const [[x, z], [u, v]] = city.bounds
-  for (const [left, back, right, forward, y, base] of [
-    [west - 410, north - 410, east + 410, south + 410, -0.1, 'grass:#84994d'],
-    [x, z, u, v, -0.085, 'pavement:#dbd8cc'],
-  ] as const) {
-    k.tri([left, y, back], [left, y, forward], [right, y, forward], base)
-    k.tri([left, y, back], [right, y, forward], [right, y, back], base)
-  }
+  groundBase(k)
   for (const f of city.plazas)
     plane(
       k,

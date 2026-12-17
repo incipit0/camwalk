@@ -54,6 +54,8 @@ try {
         waitUntil: 'networkidle',
         timeout: 60000,
       })
+      // Network idle can precede evaluation of the deferred building packs.
+      await page.waitForFunction(() => Array.isArray(window.framesToRender))
       const frames = await page.evaluate(() => window.framesToRender)
       const order = process.argv
         .slice(2)

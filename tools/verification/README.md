@@ -85,6 +85,26 @@ Regional baseline measured on `39c1414` with a clean client and shared layer.
 | Cambridge Leisure Park | 48 | 733 | 91,678 | 1,213,486 |
 | Eddington | 46 | 355 | 41,236 | 532,725 |
 
+## Regional loading
+
+Run these checks from the root with Chrome and the procedural city. They start a local server with an in-memory database and use the production client.
+
+```sh
+npm run build
+node --import tsx server/test/region-loading-browser.ts
+node --import tsx tools/verification/region-performance.mjs current
+```
+
+The [browser check](../../server/test/region-loading-browser.ts) verifies that King’s Parade starts without the Mill Road download and both Marvin’s Sandwiches branches are searchable. It delays the response during a teleport to 44A Mill Road, returns HTTP 503 once and checks the Co-op sign in the rendered scene after recovery and a return trip from the station. The fitted and detailed screenshots are saved in `test-results/`.
+
+The [performance check](region-performance.mjs) writes `test-results/region-bench/current.json`. Use a different report name for each run. Pass a production output directory after the name to test a saved build. Compare the same machine, browser, viewport and street data with other benchmarks stopped. The local server uses unthrottled loopback without compression.
+
+* Entry measures a guest click to the first rendered player frame, first in a fresh browser and then in the same tab. HTTP byte counts cover resources completed in that interval. JavaScript heap samples exclude GPU memory.
+* The player walks from Guest Road to Emery Street and back at the fastest slider setting. Frame intervals around the 45 m camera threshold estimate the cost of changing tiles. Check the sample counts alongside the 95th percentile and worst interval.
+* Repeated teleports between the station and 44A Mill Road sample Three.js geometry and texture counts and the JavaScript heap after garbage collection. Compare later visits to the same stop after the initial loads.
+
+Regional building files join a neighbourhood download automatically when their cameras enter `regionalBlockViews.json`. Newly created files stay eager until camera generation. Atlas, verification and geometry tools load all detail before measuring or capturing a scene.
+
 ## Destination checks
 
 `npm run verify:destinations` writes `test-results/destinations.html` and `test-results/destinations.json`. Open the HTML locally to search names and entrances, filter by a problem, or check memorials. Map links use the physical subject where known. Landing and route offsets are measured from the requested waypoint, which can be a separate public approach. The preview links use the local checkout.
