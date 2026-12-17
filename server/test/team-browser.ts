@@ -6,7 +6,12 @@ import { createWorld } from '../src/world'
 
 process.env.OPENAI_API_KEY = ''
 process.env.GOOGLE_CLIENT_ID = ''
-const world = createWorld(':memory:')
+const inbox = new Map<string, string>()
+const world = createWorld(':memory:', undefined, {
+  sendCode: async (email, code) => {
+    inbox.set(email, code)
+  },
+})
 world.http.listen(0, '127.0.0.1')
 await once(world.http, 'listening')
 const addr = world.http.address()
@@ -77,14 +82,20 @@ async function walker(name: string) {
   await page.goto(home)
   await page.fill('#name', name)
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  const email = name.toLowerCase() + '@example.org'
+  await page.getByLabel('Email address').fill(email)
   await page.getByLabel('CamWalk username').fill(name)
   const form = page.getByRole('dialog', { name: 'Team sign-in' })
-  const create = form.getByRole('button', { name: 'Create account', exact: true })
+  const create = form.getByRole('button', { name: 'Send verification code', exact: true })
   await form.getByLabel('Password', { exact: true }).fill('short')
   await create.click()
   await form.getByRole('alert').filter({ hasText: '12–128' }).waitFor()
   await form.getByLabel('Password', { exact: true }).fill('Only for this isolated test')
   await create.click()
+  const code = form.getByLabel('Verification code', { exact: true })
+  await code.waitFor()
+  await code.fill(inbox.get(email)!)
+  await form.getByRole('button', { name: 'Verify and create account' }).click()
   await page.getByText('Find a team').waitFor()
   await page.screenshot({ path: 'test-results/team-landing.png' })
   return page

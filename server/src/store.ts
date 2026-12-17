@@ -28,16 +28,47 @@ export function openStore(filename: string) {
       handle TEXT PRIMARY KEY, salt BLOB NOT NULL, hash BLOB NOT NULL
     );
   `)
-  const register = db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?)')
-  const account = db.prepare('SELECT salt,hash FROM accounts WHERE handle=?')
   const friends = openFriends(db)
+  // Keep the original accounts table and walker subjects intact, including on rollback.
+  // A Google login linked to a password account keeps that account's local: subject.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS identities(
+      subject TEXT PRIMARY KEY REFERENCES walkers(subject),
+      email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+      googleSub TEXT UNIQUE
+    );
+  `)
+  const insert = db.prepare('INSERT INTO accounts(handle,salt,hash) VALUES(?,?,?)')
+  const account = db.prepare('SELECT salt,hash FROM accounts WHERE handle=?')
+  const byEmail = db.prepare('SELECT subject,googleSub FROM identities WHERE email=?')
+  const byGoogle = db.prepare('SELECT subject FROM identities WHERE googleSub=?').pluck()
+  const walker = db.prepare('SELECT 1 FROM walkers WHERE subject=?')
+  const identify = db.prepare('INSERT INTO identities(subject,email,googleSub) VALUES(?,?,?)')
+  const linkGoogle = db.prepare('UPDATE identities SET googleSub=? WHERE subject=? AND googleSub IS NULL')
   friends.messages.purge()
   // Reads exclude expired messages immediately, even between cleanup runs.
   const cleanup = setInterval(friends.messages.purge, 60 * 60 * 1000).unref()
   return {
     friends,
-    register: (handle: string, salt: Buffer, hash: Buffer) => register.run(handle, salt, hash).changes === 1,
+    register: db.transaction((handle: string, salt: Buffer, hash: Buffer, email: string) => {
+      if (account.get(handle) || byEmail.get(email)) return false
+      insert.run(handle, salt, hash)
+      const subject = 'local:' + handle
+      friends.id(subject)
+      identify.run(subject, email, null)
+      return true
+    }),
     account: (handle: string) => account.get(handle) as { salt: Buffer; hash: Buffer } | undefined,
+    identity: (email: string) =>
+      byEmail.get(email) as { subject: string; googleSub: string | null } | undefined,
+    googleSubject: (sub: string) => byGoogle.get(sub) as string | undefined,
+    existingGoogle: (sub: string) => !!walker.get('google:' + sub),
+    registerGoogle: db.transaction((sub: string, email: string) => {
+      const subject = 'google:' + sub
+      friends.id(subject)
+      identify.run(subject, email, sub)
+    }),
+    linkGoogle: (subject: string, sub: string) => linkGoogle.run(sub, subject).changes === 1,
     close() {
       clearInterval(cleanup)
       db.close()

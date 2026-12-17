@@ -106,12 +106,14 @@ export function Landing({
   const [playerId, setPlayerId] = useState<string>()
   const [handle, setHandle] = useState('')
   const [clientId, setClientId] = useState<string>()
+  const [emailSignup, setEmailSignup] = useState<boolean>()
   useEffect(() => {
     const controller = new AbortController()
     fetch('/api/session', { headers: sessionHeaders(), signal: controller.signal })
       .then((res) => res.json())
       .then((info) => {
         setClientId(info.clientId)
+        setEmailSignup(info.emailSignup === true)
         if (info.handle) {
           setPlayerId(info.playerId)
           setHandle(info.handle)
@@ -285,6 +287,7 @@ export function Landing({
       {signIn && (
         <SignIn
           clientId={clientId}
+          emailSignup={emailSignup}
           register={signIn === 'create'}
           close={() => setSignIn(undefined)}
           success={(username, id) => {

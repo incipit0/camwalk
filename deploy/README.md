@@ -89,6 +89,34 @@ In **Settings → Secrets and variables → Actions → Variables**, create a **
 
 **Choose a quiet moment for the first merge.** The original server predates restart notices. The first managed release restarts it once and disconnects active walks. Monitor **Actions → CamWalk → Release camwalk.app**. After it succeeds, check the public website and test a guest walk. Check the installed revision on the VM against the merged commit with `cat /opt/camwalk/current/REVISION`.
 
+## Account providers
+
+Before merging the account update, prepare [the verified Resend sender and Google web client](../README.md#team-accounts). These settings live on the VM, outside GitHub Actions and the release directory. Without either provider, existing password sign-ins and guest access remain available but nobody can create a new account.
+
+1. As the VM administrator, run `sudo install -d -m 0700 /etc/camwalk`, `sudo touch /etc/camwalk/auth.env`, `sudo chmod 0600 /etc/camwalk/auth.env` and `sudoedit /etc/camwalk/auth.env`. Enter the real values in the editor. Keep the sending key out of shell history, logs and screenshots.
+
+```ini
+GOOGLE_CLIENT_ID=replace-with-web-client-id
+RESEND_API_KEY=replace-with-domain-scoped-sending-key
+CAMWALK_EMAIL_FROM="CamWalk <accounts@mail.camwalk.app>"
+CAMWALK_CLOUDFLARE=1
+```
+
+2. The original VM service strips the Google client ID and restricts networking to loopback. Review `systemctl cat camwalk.service` and your egress policy. Google certificate validation and Resend delivery need DNS and outbound HTTPS to `www.googleapis.com` and `api.resend.com`. Keep the listener on `127.0.0.1` behind the tunnel. Only enable `CAMWALK_CLOUDFLARE` for a loopback origin reached through trusted cloudflared, where [CF-Connecting-IP](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip) identifies visitors for rate limiting.
+
+3. For the original VM, create `sudoedit /etc/systemd/system/camwalk.service.d/30-accounts.conf`. The following example allows public internet egress from the service, **including destinations beyond the two providers**. It keeps private and link-local networks (including VM metadata) blocked. If your deployment requires domain-restricted egress, enforce that separately. Check that DNS uses a loopback resolver. Preserve any additional local exclusions when resetting [UnsetEnvironment](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#UnsetEnvironment=) and [IP address filters](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html#IPAddressAllow=).
+
+```ini
+[Service]
+EnvironmentFile=/etc/camwalk/auth.env
+UnsetEnvironment=
+UnsetEnvironment=OPENAI_API_KEY TUNNEL_TOKEN
+IPAddressDeny=
+IPAddressDeny=link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7
+```
+
+4. Run `sudo systemctl daemon-reload`. The backend release will restart CamWalk and load the file. For later credential changes, schedule `sudo systemctl restart camwalk` when nobody is walking. Verify `curl -fsS http://127.0.0.1:31471/api/session` includes `"emailSignup":true` and the public Google client ID. Test receipt of an actual code, both password login formats and Google sign-in from the public origin. The configuration flags alone cannot confirm successful delivery or OAuth setup.
+
 ## Day-to-day operation
 
 - For a client-only update, the server reads the newly selected static directory without restarting. Existing tabs can load the prior build's hashed assets for one more release. Refresh a tab to load the latest app. Purge stale public assets in Cloudflare if necessary. Keep the API and Socket.IO uncached.

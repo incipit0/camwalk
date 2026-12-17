@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict'
+import { scryptSync } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, test, type TestContext } from 'node:test'
+import Database from 'better-sqlite3'
+import { createWorld } from '../src/world'
+import { emailSender, normalizeEmail } from '../src/verification'
+import type { AuthServices } from '../src/accounts'
+
+const password = 'verified test password'
+const email = 'ada+walk@example.org'
+const signup = { create: true, email: ' Ada+Walk@Example.org ', username: 'Ada', password }
+const google = {
+  clientId: 'example.apps.googleusercontent.com',
+  async verify(token: string) {
+    if (token === 'invalid') throw new Error('bad signature')
+    return {
+      sub: token === 'renamed' ? '123' : token,
+      given_name: 'Ada G',
+      email: token === 'renamed' ? 'renamed@example.com' : email,
+      email_verified: token !== 'unverified',
+    }
+  },
+}
+
+// Remove the files only after all per-test server and SQLite handles have closed.
+const root = mkdtempSync(join(tmpdir(), 'camwalk-accounts-'))
+after(() => rmSync(root, { recursive: true, force: true }))
+function fixture() {
+  return join(mkdtempSync(join(root, 'db-')), 'camwalk.db')
+}
+
+async function server(t: TestContext, file = ':memory:', options: AuthServices = {}) {
+  let time = Date.now()
+  const mail: { to: string; code: string }[] = []
+  const world = createWorld(file, undefined, {
+    now: () => time,
+    sendCode: async (to, code) => {
+      mail.push({ to, code })
+    },
+    google,
+    ...options,
+  })
+  t.after(world.close)
+  world.http.listen(0, '127.0.0.1')
+  await once(world.http, 'listening')
+  const address = world.http.address()
+  assert.ok(address && typeof address !== 'string')
+  const url = 'http://127.0.0.1:' + address.port + '/api/session'
+  async function post(input: object, expected: number) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    const body = await response.json()
+    assert.equal(response.status, expected, body.error)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    if (expected !== 200) {
+      assert.equal(body.token, undefined)
+      assert.equal(body.playerId, undefined)
+    }
+    return body
+  }
+  return {
+    post,
+    mail,
+    url,
+    advance(ms: number) {
+      time += ms
+    },
+  }
+}
+
+test('a password registration creates no account, session or walker until its code is consumed', async (t) => {
+  const file = fixture()
+  const { post, mail, url } = await server(t, file)
+  await post({ create: true, username: 'ada', password }, 400)
+  await post({ ...signup, email: 'no domain' }, 400)
+  await post({ ...signup, password: 'short' }, 400)
+  const pending = await post(signup, 202)
+  assert.deepEqual(Object.keys(pending).sort(), ['challenge', 'resendSeconds'])
+  assert.equal(mail.length, 1)
+  const { code, to } = mail[0]
+  assert.equal(to, email)
+  assert.match(code, /^\d{6}$/)
+  const db = new Database(file, { readonly: true })
+  t.after(() => db.close())
+  for (const table of ['accounts', 'identities', 'walkers'])
+    assert.equal(
+      db
+        .prepare('SELECT count(*) FROM ' + table)
+        .pluck()
+        .get(),
+      0
+    )
+  await post({ username: 'ada', password }, 401)
+  await post({ username: email, password }, 401)
+  await post({ challenge: 'nonexistent', code }, 410)
+  const verified = await post({ ...pending, code, username: 'wrong', email: 'wrong@example.org' }, 200)
+  assert.equal(verified.handle, 'ada')
+  assert.ok(verified.token && verified.playerId)
+  await post({ ...pending, code }, 410)
+  for (const username of ['ADA', '  ADA+WALK@EXAMPLE.ORG  ']) {
+    const signedIn = await post({ username, password }, 200)
+    assert.equal(signedIn.playerId, verified.playerId)
+    assert.equal(signedIn.handle, 'ada')
+    assert.notEqual(signedIn.token, verified.token)
+    const session = await fetch(url, { headers: { Authorization: 'Bearer ' + signedIn.token } })
+    assert.equal((await session.json()).email, undefined)
+  }
+  await post({ username: email, password: 'another password' }, 401)
+  assert.equal((await post({ email, password }, 200)).playerId, verified.playerId)
+  assert.equal(db.prepare('SELECT email FROM identities').pluck().get(), email)
+  assert.deepEqual(db.prepare('SELECT length(salt), length(hash) FROM accounts').raw().get(), [16, 64])
+})
+
+test('resend waits a minute, replaces the challenge, and the last code expires in ten minutes', async (t) => {
+  const { post, mail, advance } = await server(t)
+  const old = await post(signup, 202)
+  await post({ ...old, resend: true }, 429)
+  assert.equal(mail.length, 1)
+  advance(60_001)
+  const next = await post({ ...old, resend: true }, 202)
+  assert.notEqual(next.challenge, old.challenge)
+  assert.equal(mail.length, 2)
+  await post({ ...old, code: mail[0].code }, 410)
+  advance(600_000)
+  await post({ ...next, code: mail[1].code }, 410)
+  await post({ username: email, password }, 401)
+})
+
+test('five incorrect guesses invalidate a challenge, including for the right code', async (t) => {
+  const { post, mail } = await server(t)
+  const pending = await post(signup, 202)
+  const correct = mail[0].code
+  const code = correct === '000000' ? '123456' : '000000'
+  for (let i = 1; i <= 5; i++) await post({ ...pending, code }, i === 5 ? 410 : 400)
+  await post({ ...pending, code: correct }, 410)
+})
+
+test('racing signups cannot claim the same handle or overwrite a verified email', async (t) => {
+  const { post, mail, advance } = await server(t)
+  const a = await post(signup, 202)
+  const b = await post({ ...signup, email: 'other@example.org' }, 202)
+  const verified = await post({ ...a, code: mail[0].code }, 200)
+  await post({ ...b, code: mail[1].code }, 409)
+  advance(65_000)
+  const c = await post({ ...signup, username: 'other' }, 202)
+  await post({ ...c, code: mail[2].code }, 409)
+  await post({ username: 'other', password }, 401)
+  assert.equal((await post({ username: email, password }, 200)).playerId, verified.playerId)
+})
+
+test('missing or failed mail delivery cannot create users, failed resend preserves the first code', async (t) => {
+  const off = await server(t, ':memory:', { sendCode: undefined, google: undefined })
+  await off.post(signup, 503)
+  await off.post({ credential: '123' }, 400)
+  assert.equal((await (await fetch(off.url)).json()).emailSignup, false)
+  let code = ''
+  const { post, advance } = await server(t, ':memory:', {
+    sendCode: async (_, sent) => {
+      if (code) throw new Error('provider diagnostic must stay private')
+      code = sent
+    },
+  })
+  const a = await post(signup, 202)
+  advance(60_000)
+  const failed = await post({ ...a, resend: true }, 503)
+  assert.doesNotMatch(failed.error, /provider diagnostic/)
+  await post({ ...a, code }, 200)
+})
+
+test('Google registration rejects invalid credentials and follows a stable subject if the email changes', async (t) => {
+  const { post, mail } = await server(t)
+  await post({ credential: 'invalid' }, 401)
+  await post({ credential: 'unverified' }, 401)
+  const a = await post({ credential: '123' }, 200)
+  assert.equal(a.handle, 'Ada G')
+  assert.equal((await post({ credential: 'renamed' }, 200)).playerId, a.playerId)
+  await post({ credential: 'second' }, 409)
+  assert.equal(mail.length, 0)
+})
+
+test('connecting Google requires the matching local password once and survives a restart', async (t) => {
+  const file = fixture()
+  let playerId: string
+  await t.test('explicit proof before linking', async (t) => {
+    const { post, mail } = await server(t, file)
+    const pending = await post(signup, 202)
+    playerId = (await post({ ...pending, code: mail[0].code }, 200)).playerId
+    assert.equal((await post({ credential: '123' }, 409)).linkRequired, true)
+    await post({ credential: '123', password: 'wrong password' }, 401)
+    assert.equal((await post({ credential: '123', password }, 200)).playerId, playerId)
+  })
+  const { post } = await server(t, file)
+  assert.equal((await post({ credential: '123' }, 200)).playerId, playerId!)
+  assert.equal((await post({ username: email, password }, 200)).playerId, playerId!)
+  await post({ credential: '456' }, 409)
+})
+
+test('pre-upgrade usernames and Google subjects keep their original player IDs', async (t) => {
+  const file = fixture()
+  const db = new Database(file)
+  db.exec(`
+    CREATE TABLE accounts(handle TEXT PRIMARY KEY, salt BLOB NOT NULL, hash BLOB NOT NULL);
+    CREATE TABLE walkers(subject TEXT PRIMARY KEY, playerId TEXT UNIQUE NOT NULL, name TEXT NOT NULL);
+    INSERT INTO walkers VALUES('local:ada','AAAA-AAAA','Ada'), ('google:123','BBBB-BBBB','Lin');
+  `)
+  const salt = Buffer.alloc(16)
+  const hash = scryptSync(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+  db.prepare('INSERT INTO accounts VALUES(?,?,?)').run('ada', salt, hash)
+  db.close()
+  const { post } = await server(t, file)
+  assert.equal((await post({ username: 'Ada', password }, 200)).playerId, 'AAAA-AAAA')
+  assert.equal((await post({ credential: '123' }, 200)).playerId, 'BBBB-BBBB')
+})
+
+test('delivery sends one plain text email via Resend without exposing the key to the client', async (t) => {
+  for (const bad of [
+    'a@localhost',
+    '.bad@example.com',
+    'bad..name@example.com',
+    'a@-bad.test',
+    'one@example.com,two@example.com',
+    'name@host.org\r\nBcc: x@host.org',
+    'a@b@c.test',
+  ])
+    assert.equal(normalizeEmail(bad), undefined)
+  const saved = { ...process.env }
+  t.after(() => {
+    process.env = saved
+  })
+  process.env.RESEND_API_KEY = 'test-only'
+  process.env.CAMWALK_EMAIL_FROM = 'CamWalk <no-reply@example.org>'
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, 'https://api.resend.com/emails')
+    const message = JSON.parse(String(init.body))
+    assert.deepEqual(message.to, [email])
+    assert.match(message.text, /012345/)
+    assert.equal(message.from, process.env.CAMWALK_EMAIL_FROM)
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer test-only')
+    return Response.json({ id: 'mail-id' })
+  })
+  await emailSender()!(email, '012345')
+})
