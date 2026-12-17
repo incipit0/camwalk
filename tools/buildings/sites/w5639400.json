@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Railway Station",
+      "address": "Station Road, Cambridge CB1 2JW",
+      "source": "https://www.nationalrail.co.uk/stations/cambridge/",
+      "windows": "The public entrance faces west across Station Square. N Chadwick’s 4 March and 29 July 2023 views show the brick arcade, stone sills, deep arch reveals and stepped bollard line. The One Station Square brochure (pp. 3–4) shows the four open bays. Counting from the taxi rank, bays 7 and 8 have no-entry signs and bays 9 and 10 carry Cambridge signs."
+    }
+  ],
+  "issues": [
+    "The 15-bay spacing uses the mapped wall length. Heights, recesses and the visible ticket barriers are estimates. The ticket hall is scenery and the public approach ends outside.",
+    "The CB1 landscape plan and photographs guide the paving, drainage, lighting and bollards. The precise finishes, fixture positions and gaps between posts are approximate.",
+    "The roundels have simplified motifs. Tenants, the clock, the sculpture, the taxi queue and the side wings need further review."
+  ],
+  "lastVerified": "2026-12-17"
+}

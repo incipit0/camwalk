@@ -1,0 +1,45 @@
+{
+  "frontages": [
+    {
+      "name": "One Station Square",
+      "address": "1 Station Square, Cambridge CB1 2GA",
+      "source": "https://www.cb1cambridge.co.uk/offices/one-station-square",
+      "windows": "The office entrance faces Station Road, in the middle of three broad frames. The August 2026 letting brochure shows the horizontal blades wrapping both corners on p. 2 and the square-facing shop order on p. 8. The square side uses vertical fins and a double-height colonnade."
+    },
+    {
+      "name": "Caffè Nero",
+      "address": "1 Station Square, Cambridge CB1 2GA",
+      "source": "https://www.geograph.org.uk/photo/6334724",
+      "windows": "The first two display bays from the Station Road corner. John Sutton’s 2 December 2019 photograph shows the return and the first display."
+    },
+    {
+      "name": "Greggs",
+      "address": "Unit 2, 1 Station Square, Cambridge CB1 2GA",
+      "source": "https://cb1community.org.uk/eat-drink-shop/",
+      "windows": "Bays 3 and 4. The Carter Jonas first-floor brochure shows the white letters behind the glass."
+    },
+    {
+      "name": "Wasabi",
+      "address": "Unit 3, 1 Station Square, Cambridge CB1 2GA",
+      "source": "https://cb1community.org.uk/eat-drink-shop/",
+      "windows": "Bay 5 between Greggs and Pret."
+    },
+    {
+      "name": "Pret",
+      "address": "Unit 4, 1 Station Square, Cambridge CB1 2GA",
+      "source": "https://cb1community.org.uk/eat-drink-shop/",
+      "windows": "Pret A Manger occupies bays 6 and 7. The fascia and CB1 directory both use Pret. John Sutton’s 8 July 2020 photograph looks south along the paved arcade."
+    },
+    {
+      "name": "Sainsbury’s Local",
+      "address": "1 Station Square, Cambridge CB1 2GA",
+      "source": "https://cb1community.org.uk/eat-drink-shop/",
+      "windows": "Bay 8 beside the north return."
+    }
+  ],
+  "issues": [
+    "The 2013 planning report for 12/1608/FUL gives a 22.5 m occupied height, 24.6 m with plant and a 2.5 m shopfront setback. No as-built survey was available. Frame sizes, the west service doors and the roof screen are estimates.",
+    "The station-side colonnade is recessed visually. The shared collision ring follows the outer pillars. Display interiors are representative and the café furniture and bicycle parking are incomplete."
+  ],
+  "lastVerified": "2026-12-17"
+}

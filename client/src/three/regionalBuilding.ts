@@ -1,12 +1,16 @@
 import type { Feature, Vec2 } from '../geo'
+import { region } from '../geo/region'
 import type { Kit } from './kit'
 import { buildingDetails } from './blocks'
 import { length, yawOf } from './streetPlan'
 import { blocks, clay, doorway, paints, roof, stone } from './Architecture'
+import { gabledRoof, housePlan, paintHouseFront, sharedHouseWalls, type Pavement } from './regional/housing'
+
+export const partyWalls = sharedHouseWalls(region.buildings.filter((b) => !buildingDetails.has(b.id)))
 
 // For buildings outside the detailed core, use the actual surveyed footprint
 // and tagged dimensions. Only the elevation facing a street gets a doorway.
-export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2) {
+export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavement?: Pavement) {
   const model = buildingDetails.get(footprint.id)
   const b = model?.shell?.(footprint) ?? footprint
   const t = b.tags,
@@ -30,13 +34,17 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2) {
           (ancillary ? 2.3 : industrial ? 6.5 : (college ? 3.85 : 3.05) * floors + 0.64)
       )
     )
+  const plan = !model && front ? housePlan(b, front, partyWalls, h, floors) : undefined
   const tint =
     model?.wall ??
+    plan?.wall ??
     (t['building:material'] === 'brick' ? 'brick:#cfaa8b' : college ? stone : blocks[id % blocks.length])
   // Do not subdivide huge estates into thousands of tiny roof triangles.
   const flat = t['roof:shape'] === 'flat' || t.building === 'commercial' || b.points.length > 24 || industrial
   const rise = model?.roofRise ?? (flat ? 0 : ancillary ? 0.62 : house ? 2.2 : 1.75)
-  roof(k, b, h, rise, model?.roof ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af'))
+  const finish = model?.roof ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af')
+  const ridge = plan && gabledRoof(k, plan, h, rise, tint, finish)
+  if (!ridge) roof(k, b, h, rise, finish)
   model?.extra?.(k, footprint, h)
   for (const loop of [b.points, ...(b.holes ?? [])]) {
     const signed = loop.reduce((s, [x, z], i) => {
@@ -55,16 +63,21 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2) {
       k.at(x, 0, z, yaw, () => {
         k.box(0, (h - 0.12) / 2, -0.1, w + 0.04, h + 0.12, 0.2, tint)
         if (model?.facade?.(k, { a, b: v, w, h, x, z, yaw })) return
-        if (ancillary || w < 1.8) return
+        const start = ring === loop ? a : v
+        if (ancillary || w < 1.8 || partyWalls.has(start)) return
         k.box(0, h - 0.05, 0.028, w, 0.17, 0.26, 'stone:#a99e90')
         if (industrial) return
         // The street normal is always the local positive Z axis. A front
         // point is the first endpoint in the original, un-reversed ring.
-        const facade = (ring === loop ? a : v) === front
+        const facade = start === front
         if (facade) {
           k.box(0, 0.154, 0.047, w, 0.326, 0.157, 'stone:#91877a')
           k.box(0, h - 0.254, 0.081, w, 0.088, 0.224, 'metal:#4e4841')
           k.cyl(0.198 - w / 2, h / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27, 'metal:#4e4841', 7)
+          if (plan) {
+            paintHouseFront(k, plan, { a, b: v, w, h, x, z, yaw }, tint, rise, ridge, pavement)
+            return
+          }
           if (house && rise && w > 4.5) {
             const cx = (id % 2 ? 1 : -1) * w * 0.322
             k.box(cx, h + 0.95, -1.245, 0.69, 2.16, 0.824, tint)

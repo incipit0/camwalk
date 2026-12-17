@@ -3,7 +3,8 @@ import type { Feature, Marker, Vec2 } from '../geo'
 import { rng } from '../art/pixel'
 import { region } from '../geo/region'
 import { plane } from './Architecture'
-import { regionalBuilding } from './regionalBuilding'
+import { partyWalls, regionalBuilding } from './regionalBuilding'
+import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { sighs } from './regionalSites'
 import { perimeter, paintPerimeter } from './Perimeter'
 import type { Kit } from './kit'
@@ -27,6 +28,7 @@ const streets = new Set([
   'living_street',
 ])
 const hard = new Set(['asphalt', 'concrete', 'paved', 'tarmac'])
+const localFootway = 1.48
 const soft = new Set(['fine_gravel', 'gravel', 'dirt', 'earth', 'unpaved', 'compacted', 'grass'])
 // At the three hand-modelled exits, taper to the surveyed kerb position
 // and carry the double yellow lines to the next junction.
@@ -116,7 +118,25 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
           : road || cycle || hard.has(surface) || tags.highway === 'service'
             ? 'asphalt:#c6c1b7'
             : 'pavement:#dbd6cb'
-  band(-half, half, y, finish)
+  // Keep a narrow foundation below the mapped surfaces at the edges of
+  // the plazas, where the estimated road widths can miss the kerb.
+  if (isStationSquare(f)) {
+    band(-half, half, -0.061, finish)
+    return
+  }
+  // A contrasting flush band follows the cycle route through the hotel
+  // plaza. Keep the original strip beneath the carriageway at both ends.
+  if (f.id === 'w455716257') {
+    band(-half, half, y, finish)
+    const from = index === 0 ? 3.32 / d : 0
+    const end = index === points.length - 2 ? 1 - 3.55 / d : 1
+    band(-half, half, 0.003, 'flags:#c8c4b6', from, end)
+    for (const side of [-1, 1]) band(side * (half - 0.12), side * half, 0.006, 'flags:#aba69a', from, end)
+    return
+  }
+  // The asphalt service lane at the south end of the ticket hall is
+  // separately mapped across the paved area. The walking paths are flush.
+  band(-half, half, f.id === 'w636422252' ? 0.003 : y, finish)
   const arterial = /^(trunk|primary|secondary|tertiary|motorway)$/.test(tags.highway)
   if (arterial && half > 2.64 && tags.oneway !== 'yes' && tags.junction !== 'roundabout') {
     repeat(6, 1.985, 1.86, (s, t) => band(-0.055, 0.055, y + 0.006, 'marking:#d9d7c7', s, t))
@@ -127,7 +147,7 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
     for (const side of [-1, 1]) {
       const r = half * side
       if (tags.sidewalk !== 'no' && tags.sidewalk !== 'separate')
-        band(r, r + side * (arterial ? 1.88 : 1.48), -0.037, 'pavement:#cbc5b9')
+        band(r, r + side * (arterial ? 1.88 : localFootway), -0.037, 'pavement:#cbc5b9')
       band(r, r + side * 0.198, -0.031, 'pavement:#a49b8e')
       band(r, r + side * 0.039, -0.026, 'asphalt:#655f58')
       if (exit)
@@ -170,33 +190,52 @@ function frontage({ points }: Feature, nearby: Span[]) {
     }, 0)
   )
   let best = 24 ** 2,
-    front: Vec2 | undefined
+    front: Vec2 | undefined,
+    road: Span | undefined
   for (let i = 0; i < points.length; i++) {
     const a = points[i],
       b = points[(i + 1) % points.length],
       w = length(a, b)
-    if (w < 2.41) continue
+    if (w < 2.41 || partyWalls.has(a)) continue
     const x = (a[0] + b[0]) / 2,
       z = (a[1] + b[1]) / 2
     const nx = (orientation * (b[1] - a[1])) / w,
       nz = (orientation * (a[0] - b[0])) / w
-    for (const { f, index } of nearby) {
+    for (const span of nearby) {
+      const { f, index } = span
       const p = f.points[index],
         q = f.points[index + 1]
       const d = nearest(x, z, p, q)
       if (d < best && nearest(x + nx, z + nz, p, q) < d - Math.sqrt(d)) {
         front = a
+        road = span
         best = d
       }
     }
   }
-  return front
+  if (road) {
+    const { f, index } = road
+    const { highway, sidewalk, bridge } = f.tags
+    if (highway === 'residential' && sidewalk !== 'no' && sidewalk !== 'separate' && !bridge) {
+      return {
+        front,
+        pavement: {
+          p: f.points[index],
+          q: f.points[index + 1],
+          edge: roadWidth(f) / 2 + localFootway,
+          sidewalk,
+        },
+      }
+    }
+  }
+  return { front }
 }
 
 type Tile = {
   buildings: Feature[]
   grass: Feature[]
   water: Feature[]
+  squares: Feature[]
   spans: Span[]
   fences: [Vec2, Vec2][]
   edges: [Vec2, Vec2][]
@@ -221,6 +260,7 @@ function chunks() {
         buildings: [],
         grass: [],
         water: [],
+        squares: [],
         spans: [],
         fences: [],
         edges: [],
@@ -244,8 +284,9 @@ function chunks() {
       b,
     ])
   }
-  for (const kind of ['buildings', 'grass', 'water'] as const) {
-    for (const f of region[kind]) {
+  const squares = region.roads.filter(isStationSquare)
+  for (const kind of ['buildings', 'grass', 'water', 'squares'] as const) {
+    for (const f of kind === 'squares' ? squares : region[kind]) {
       if (f.points.length < 3) continue
       let left = Infinity,
         back = Infinity,
@@ -339,6 +380,10 @@ function chunks() {
         plane(k, f, field ? -0.054 : -0.046, field ? 'grass:#9cac59' : 'grass:#78a556')
       }
       for (const f of c.water) plane(k, f, -0.025, 'water:#365854')
+      for (const f of c.squares) {
+        paveStationSquare(k, f)
+        if (f.id === 'w1442894849') stationRoadApron(k)
+      }
       for (const span of c.spans) ribbon(k, span)
       if (c.edges.length) paintPerimeter(k, c.edges, cells)
       for (const [a, b] of c.fences) {
@@ -354,7 +399,10 @@ function chunks() {
         }
       }
       const nearby = roads.get(key.split(':')[1]) ?? []
-      for (const b of c.buildings) regionalBuilding(k, b, frontage(b, nearby))
+      for (const b of c.buildings) {
+        const { front, pavement } = frontage(b, nearby)
+        regionalBuilding(k, b, front, pavement)
+      }
     },
   }))
 }

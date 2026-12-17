@@ -55,7 +55,20 @@ for (const { name, pos, view, pitch, aliases } of regionalBlockViews) {
     aliases: [...new Set([...prior, ...aliases])],
   })
 }
-export const regionalApproaches = [...regionalStops.values()]
+// The office lobby of w455715705 faces Station Road. These five doors
+// face Station Square, behind the pillars. Qualify the shop names so
+// existing searches for their central branches still land in the centre.
+function stationShop(name: string, pos: Vec2, view: Vec2, ...aliases: string[]): Viewpoint {
+  return { name: name + ' · Station Square', pos, view, pitch: 0.17, aliases }
+}
+export const regionalApproaches = [
+  ...regionalStops.values(),
+  stationShop('Caffè Nero', [1316.4, 1056], [1308.39, 1052.38], 'Nero Station Square'),
+  stationShop('Greggs', [1323.6, 1041.6], [1315.14, 1037.72]),
+  stationShop('Wasabi', [1329.6, 1027.2], [1321.88, 1023.06]),
+  stationShop('Pret A Manger', [1333.2, 1020], [1325.25, 1015.74], 'Pret Station Square'),
+  stationShop('Sainsbury’s Local', [1339.2, 1006.8], [1332, 1001.08], 'Sainsburys Station Square'),
+]
 
 // The playable side of these streets is the pavement or verge. Their
 // centrelines run outside the map or touch it only at a junction. Use

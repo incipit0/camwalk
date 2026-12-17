@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "William Gates Building",
+      "address": "15 J J Thomson Avenue, Cambridge CB3 0FD",
+      "source": "https://www.cl.cam.ac.uk/newlabphotos/WGBJune.2006/index.html",
+      "windows": "The west colonnade faces the avenue. June 2006 views show the high glazed gallery, oversailing timber roof, solid lower bays and glazed café corner. The department's floor plan puts the main doors north of the cycle compound and the student doors just south of it."
+    }
+  ],
+  "issues": [
+    "The openings, projecting lecture-room screens and timber grid are proportioned from the university's 2002 and 2006 photos. There is no local height survey. The inner courts and service elevations use an estimated brick and window rhythm.",
+    "Columns mark the mapped outer edge. The recessed doors and café glazing are visible behind it. The paved undercroft is outside the walkable area."
+  ],
+  "lastVerified": "2026-12-17"
+}

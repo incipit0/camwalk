@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "94A Mill Road",
+      "address": "94A Mill Road, Cambridge CB1 2BD",
+      "source": "https://docs.planning.org.uk/20250307/179/SSNS3RDXI4B00/xyr94ivz1w0l0541.pdf#page=4",
+      "windows": "South side, between Taank and Fancett’s. The March 2025 statement shows a vacant, fire-damaged shop, pale ground-floor hoarding, timber boarding at the missing upper bay and the surviving chimney to the right."
+    }
+  ],
+  "issues": [
+    "The map still names the former H Gee shop. No tenant is shown. Application 26/04274/S73, validated 25 November 2026, concerns proposed joinery and repairs. The state of the work on site is unconfirmed.",
+    "The model retains the neighbouring roof profile above the boarding. Roof condition, chimney height, back wall and panel divisions are estimates. Graffiti and temporary street clutter are omitted."
+  ],
+  "lastVerified": "2026-12-17"
+}
