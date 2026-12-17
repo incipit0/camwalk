@@ -1,8 +1,7 @@
-import { useRef, useEffect, useState, Suspense, type MutableRefObject } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { useRef, useEffect, useState, type MutableRefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
-import { Physics } from '@react-three/rapier'
-import { WorldModel } from './three/WorldModel'
+import { PlayScene } from './three/PlayScene'
 import { DroppedItems } from './three/MarketLife'
 import { Footprints, Plus, Settings, UserRound, View } from 'lucide-react'
 import { type Player, type Pose, type Room } from '@camwalk/shared'
@@ -13,8 +12,6 @@ import { Avatar, type Effects } from './three/Characters'
 import type { Travel } from './three/navigation'
 import { Pilot, type Pad } from './three/Pilot'
 import type { Place } from './three/layout'
-import { Rain } from './three/Environment'
-import { Optics } from './three/Optics'
 
 type WorldProps = {
   travel: Travel | null
@@ -101,13 +98,6 @@ function Visitor({
   )
 }
 
-const renderer = {
-  antialias: true,
-  alpha: false,
-  powerPreference: 'high-performance',
-} as const
-const camera = { near: 0.08, far: 310, fov: 75 }
-
 export function World({
   travel,
   finishTravel,
@@ -152,46 +142,29 @@ export function World({
   }
   return (
     <div className="world">
-      <Canvas
-        gl={renderer}
-        camera={camera}
-        dpr={[1, 1.5]}
-        flat
-        shadows
-        onCreated={({ gl }) => {
-          canvas.current = gl.domElement
-        }}
-      >
-        <Optics />
-        <Suspense fallback={null}>
-          <Physics gravity={[0, -20, 0]} timeStep={1 / 60} updatePriority={-2} colliders={false}>
-            <WorldModel night={night} rain={rain}>
-              <DroppedItems socket={socket} />
-              {rain && <Rain />}
-              <Pilot
-                {...{ travel, finishTravel }}
-                walkingSpeed={preferences.walkingSpeed}
-                centred={preferences.centred}
-                paused={paused}
-                notify={notify}
-                {...{ socket, pose, third, follow, toggle, pad, lock, show, localMove, interact }}
-                sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
-                onZoom={setZoom}
-              />
-              {[...room.members, ...nearby].map((p) => (
-                <Visitor
-                  key={p.id}
-                  player={p}
-                  socket={socket}
-                  third={third}
-                  hudHidden={hudHidden}
-                  pose={p.id === me.id ? pose : undefined}
-                />
-              ))}
-            </WorldModel>
-          </Physics>
-        </Suspense>
-      </Canvas>
+      <PlayScene canvas={canvas} night={night} rain={rain}>
+        <DroppedItems socket={socket} />
+        <Pilot
+          {...{ travel, finishTravel }}
+          walkingSpeed={preferences.walkingSpeed}
+          centred={preferences.centred}
+          paused={paused}
+          notify={notify}
+          {...{ socket, pose, third, follow, toggle, pad, lock, show, localMove, interact }}
+          sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
+          onZoom={setZoom}
+        />
+        {[...room.members, ...nearby].map((p) => (
+          <Visitor
+            key={p.id}
+            player={p}
+            socket={socket}
+            third={third}
+            hudHidden={hudHidden}
+            pose={p.id === me.id ? pose : undefined}
+          />
+        ))}
+      </PlayScene>
       {!paused && !hudHidden && (
         <>
           <div className={'reticle' + (target ? ' aimed' : '')} aria-hidden="true">

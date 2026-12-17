@@ -1,0 +1,10 @@
+{
+  "frontages": [
+    {
+      "name": "Senate House · south elevation",
+      "source": "https://commons.wikimedia.org/wiki/File:Senate_House,_Cambridge_facade.jpg",
+      "windows": "The model uses the south elevation to position the window bays and pilasters."
+    }
+  ],
+  "issues": ["Other elevations reuse parts of the south façade. Check them separately."]
+}

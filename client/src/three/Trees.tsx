@@ -187,7 +187,11 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker) {
           const q = new T.Quaternion().setFromEuler(
             new T.Euler(Math.PI - 0.07, yaw + r(Math.PI), r(0.21) - 0.105, 'YXZ')
           )
-          const hang = Math.min(7.4, anchor.y - 0.3) * (0.51 + r(0.51))
+          // The riverside willow can trail over the bank. Lift the sprays
+          // above the footpath to the stone, including the shoulder camera.
+          const overPath = id === 't1836' && anchor.x < -249.4
+          const clearance = overPath ? 4.2 : 0.3
+          const hang = Math.max(0.2, Math.min(7.4, anchor.y - clearance)) * (0.51 + r(0.51))
           g.trails.push({
             matrix: new T.Matrix4().compose(anchor, q, new T.Vector3(0.82 + r(0.74), hang, 0.98)),
             color: tint.clone().multiplyScalar(0.64 + r(0.61)),

@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Yippee Noodle Bar",
+      "address": "7–9 King Street",
+      "source": "https://ratings.food.gov.uk/business/1473870/yippee-noodle-bar-cambridge"
+    },
+    {
+      "name": "King Street Post Office",
+      "address": "11 King Street",
+      "source": "https://www.royalmail.com/find-locations/post-office/king-street-cb1-1lh"
+    },
+    {
+      "name": "King’s Dough",
+      "address": "13 King Street",
+      "source": "https://cambridgelocal.org/places/shops/kings-dough/"
+    },
+    {
+      "name": "Tindalls",
+      "address": "15–21 King Street",
+      "source": "https://www.tindalls.co.uk/"
+    }
+  ],
+  "issues": [
+    "The four shop widths and materials are estimates. Check the partitions against street-level photographs."
+  ]
+}

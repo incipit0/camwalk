@@ -234,5 +234,14 @@ for (let i = 0; i < 31; i++) {
     },
   })
 }
+// The Grove encloses the Xu Zhimo garden on three sides. Estimated infill
+// behind the planting beds, clear of the walking loop and both approaches.
+// https://howardguest.co.uk/xu-zhimo-garden/
+plant(-253.8, 42.2, 12.3, 8.6, false)
+plant(-259.3, 44.8, 14.8, 10.1, false)
+plant(-264.1, 46.2, 11.2, 8.7, false)
+plant(-268.9, 42.5, 13.6, 10.4, false)
+plant(-271.6, 38.1, 10.7, 8.5, true)
+plant(-258.9, 34.2, 8.6, 5.9, false)
 export const allTrees = [...mapped, ...shade]
 export const canopySizes: Record<string, number[] | undefined> = canopy.measured

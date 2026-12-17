@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "iMobile",
+      "address": "19–20 Market Street",
+      "source": "https://www.imobile.co.uk/stores/cambridge"
+    },
+    {
+      "name": "Ben’s Cookies",
+      "address": "21 Market Street",
+      "source": "https://www.benscookies.com/stores/cambridge-city-centre/"
+    },
+    {
+      "name": "Pret A Manger",
+      "address": "22 Market Street",
+      "source": "https://www.pret.com/en-GB/shop-finder/l/cambridge/22-market-street/10882"
+    }
+  ]
+}

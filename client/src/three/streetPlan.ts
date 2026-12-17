@@ -3,6 +3,7 @@ import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
 import { city, type Feature, type Vec2 } from '../geo'
+import { xuZhimo } from '../geo/xuZhimo'
 import { target, type Place } from './layout'
 
 export const marketRoofs = city.buildings.filter((b) => b.tags.building === 'roof' && b.id.startsWith('w400'))
@@ -124,18 +125,21 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
   return true
 }
 
-const namedWays = streetAxes.filter((f) => f.tags.name && !f.tags.bridge)
+// The approach to the memorial crosses King's College Bridge. Both paths
+// adjoining its named deck are unnamed in OSM.
+const namedWays = streetAxes.filter((f) => f.tags.name && (!f.tags.bridge || f.id === 'w12727892'))
 const streetSegments = namedWays.flatMap((f) =>
   f.points.slice(1).map((b, i) => ({
     name: f.tags.name.replaceAll("'", '’'),
     a: f.points[i],
     b,
-    range: roadWidth(f) / 2 + 2.85,
+    range: roadWidth(f) / 2 + (f.tags.bridge ? 0.35 : 2.85),
   }))
 )
 // The HUD shows the actual street. The wider multiplayer zones
 // are deliberately left unchanged so nearby visitors can keep chatting.
 export function nearbyStreet({ x, z }: { x: number; z: number }) {
+  if (Math.hypot(x - xuZhimo.view[0], z - xuZhimo.view[1]) <= 4.5) return xuZhimo.name
   if (x > 80 && x < 134 && z < -123 && z > -188) return 'Market Square'
   if (x > -111 && x < -100 && z > 270 && z < 283) return 'Mill Lane'
   let best = Infinity,

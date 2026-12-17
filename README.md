@@ -34,9 +34,17 @@ The street layer uses local OpenStreetMap data. The overhead tiles and street pr
 
 To compare the game at 100 fixed sites, run `npm run survey`, `npm run survey:walk` and `npm run survey:report`, then open `test-results/streets/index.html`. The [street review guide](tools/streets/README.md) explains the photographic evidence, grading and controls.
 
+For a fresh sample, run `npm run verify:streets` with Chrome installed. The [independent review](tools/verification/README.md) selects 100 new cameras away from the fixed survey and map previews, then captures the first-person gameplay renderer. Open the printed report to compare against dated photos and record grades. A successful render alone leaves a site unverified.
+
 ### Editing a single Cambridge building
 
 The renderer groups the city into 100 m districts for culling. Each mapped building can have its own independently discovered module in `client/src/three/blocks`. The shared map and height survey stay read-only during building work.
+
+Run `npm run buildings:review` and open `test-results/buildings.html` for the [building atlas](tools/buildings/README.md). Select an outline or search for a shop, address or OpenStreetMap ID. Use **Locate** to see the preview camera and **Compare in Street View** to check a model against street photography. Missing heights and unresolved questions are filterable. Run `npm run buildings -- "King Street"` to inspect the same records at the command line.
+
+The King Street modules separate the corner pub, the 7–21 shop row and New Court. Their shop widths, interiors and merchandise are estimates. The [Malcolm Street terrace](https://historicengland.org.uk/listing/the-list/list-entry/1347815) shares joinery across fourteen mapped houses. The [Great Gate](https://www.christs.cam.ac.uk/great-gate) and [Christ’s Lane](https://panterhudspith.com/project/christs-lane/) use simplified architectural details. The reference photographs span different years, so tenancy and signage can differ from a current visit.
+
+Try “Walk me to 11 King Street” for the post office or “Walk me to Morresi” for the opposite side. King’s Dough, Tindalls and Flannels lie beyond the eastern walking boundary. Their destinations face the storefronts from the last accessible section of King Street.
 
 The shopping streets have separate frontage models for Market Street, Petty Cury, Rose Crescent and 13–22 King’s Parade. Shop signs belong to an explicit elevation. A nearby map marker alone does not place a sign. Give a single storefront its address and trading name in the block title or `aliases`. For multiple entrances along one building, use individual viewing positions in `walkingRoute.ts`. Check both the current business and the date of its reference photograph before replacing a sign. The former TGJones and Claire’s units show shutters, and Freckleface retains its photographed fit-out.
 
@@ -48,6 +56,8 @@ The paving sections in [ShoppingStreets.ts](client/src/three/ShoppingStreets.ts)
 4. After integrating the individual files, run `npm run blocks -- --write` once. It validates the site IDs, camera clearance and aim, checks routes from King's Parade, and refreshes `client/src/geo/blockViews.json` for map search and previews. Enclosed courts can still be visited by teleport. Run both atlas commands above and `npm test` after integration.
 
 ## Getting around
+
+Search the map for **Xu Zhimo** or **徐志摩** to visit the engraved stone by King’s College Bridge. Choose **Xu Zhimo memorial garden** for the circular walk beyond it. The stone uses its [mapped position](https://www.openstreetmap.org/node/7344664781) and [a photograph of the inscription](client/public/reconstructions/credits.html#xu-zhimo). Its depth, the path widths, tablet layout and planting are estimates informed by [photographs of the garden](https://howardguest.co.uk/xu-zhimo-garden/).
 
 In third person, the mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
 

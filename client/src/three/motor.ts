@@ -7,6 +7,7 @@ export const radius = 0.32,
   halfHeight = 0.53,
   clearance = 0.015
 export const axisHeight = radius + halfHeight + clearance
+export const standingEyeHeight = 1.62
 export const gravity = -20
 export function pedestrian(world: World) {
   const k = world.createCharacterController(clearance)

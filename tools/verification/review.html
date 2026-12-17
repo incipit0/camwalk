@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CamWalk · Independent street review</title>
+    <style>
+      :root {
+        color: #1b302e;
+        background: #f5f6f2;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+        --green: #075f53;
+        --line: #ccd5cd;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 1520px;
+        margin: auto;
+        padding: clamp(12px, 3vw, 44px);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(28px, 3vw, 48px) / 1.25 Georgia,
+          serif;
+      }
+      h2 {
+        font-size: 1.3rem;
+        line-height: 1.2;
+      }
+      small,
+      .meta {
+        color: #556663;
+        font-size: 14px;
+      }
+      .label {
+        color: var(--green);
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      header,
+      .row,
+      nav {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header,
+      nav {
+        justify-content: space-between;
+      }
+      .stats {
+        margin: 20px 0;
+        padding: 14px 0;
+        border-block: 1px solid var(--line);
+        column-gap: 28px;
+        font-weight: 600;
+      }
+      button,
+      .button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: white;
+        padding: 8px 12px;
+        max-width: 100%;
+      }
+      button,
+      .button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover,
+      .button:hover {
+        border-color: var(--green);
+      }
+      button[type='submit'],
+      .solid {
+        background: var(--green);
+        border-color: var(--green);
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #bf7a27;
+        outline-offset: 1px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(290px, 0.43fr);
+        gap: 22px;
+      }
+      article,
+      form {
+        min-width: 0;
+      }
+      article img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16/9;
+        display: block;
+        border-radius: 10px;
+        background: #dedfd8;
+      }
+      article > .row,
+      article > p,
+      nav {
+        margin-top: 12px;
+      }
+      #location {
+        margin-right: auto;
+      }
+      nav select {
+        flex: 1;
+        min-width: 0;
+      }
+      a {
+        color: var(--green);
+        font-weight: 600;
+      }
+      form {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        padding: 20px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      form label {
+        display: grid;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 600;
+        flex: 1;
+      }
+      form label :is(input, textarea, select) {
+        width: 100%;
+        font-weight: 400;
+        font-size: 16px;
+      }
+      textarea {
+        resize: vertical;
+      }
+      details {
+        margin: 18px 0;
+        max-width: 78ch;
+        font-size: 15px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details p {
+        margin-top: 8px;
+      }
+      #message {
+        font-size: 14px;
+        color: #71491c;
+      }
+      @media (max-width: 920px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          gap: 8px 22px;
+        }
+        form {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="label">CamWalk &nbsp; / &nbsp; Verification</div>
+        <h1>Independent street review</h1>
+        <p class="meta" id="run"></p>
+      </div>
+      <div class="row">
+        <button id="load">Import grades</button>
+        <input id="file" type="file" accept="application/json" hidden />
+        <button id="export">Export grades</button>
+      </div>
+    </header>
+    <div class="row stats" id="stats"></div>
+    <main>
+      <article>
+        <img id="photo" alt="" width="1280" height="720" />
+        <div class="row">
+          <div id="location">
+            <div class="label" id="district"></div>
+            <h2 id="name"></h2>
+          </div>
+          <a id="map" target="_blank" rel="noreferrer">Open Street View ↗</a>
+        </div>
+        <p class="meta" id="camera"></p>
+        <nav>
+          <button id="previous">← Prev</button>
+          <select id="list" aria-label="Jump to captured site"></select>
+          <button id="next">Next →</button>
+        </nav>
+        <details>
+          <summary>How to assess a view</summary>
+          <p>
+            Check the reference camera’s position, direction and date. A map link may point to a nearby street
+            or a different year. Use another photograph if it shows the scene more clearly.
+          </p>
+          <p>
+            Compare paving material, laying pattern, kerbs, drainage and markings. For a whole street, also
+            check the buildings on both sides, their proportions, shop divisions and landmarks. A street match
+            requires a paving match.
+          </p>
+          <p>
+            Choose partial for visible differences and miss for a contradictory layout. Leave the grade
+            unverified when the reference does not establish the result. Only whole-street matches count towards
+            96 of 100.
+          </p>
+          <p>
+            The round excludes the fixed survey and map camera positions. Nearby views can still share
+            buildings. After using results to revise the scene, choose a new seed for independent evaluation.
+          </p>
+        </details>
+        <small
+          >Map data ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+            >OpenStreetMap contributors</a
+          ></small
+        >
+      </article>
+      <form id="review">
+        <h2>Record evidence</h2>
+        <div class="row">
+          <label>Whole street<select id="street"></select></label>
+          <label>Paving<select id="paving"></select></label>
+        </div>
+        <label
+          >Reference inspected<input id="source" type="url" placeholder="https://…" maxlength="2048"
+        /></label>
+        <label
+          >View and date<textarea
+            id="evidence"
+            rows="3"
+            placeholder="What does the reference show? Include the capture date if known."
+            maxlength="4000"
+          ></textarea>
+        </label>
+        <label
+          >Differences in CamWalk<textarea
+            id="notes"
+            rows="3"
+            placeholder="What matches, differs or cannot be seen?"
+            maxlength="4000"
+          ></textarea>
+        </label>
+        <button type="submit">Save review</button>
+        <p role="status" id="message"></p>
+        <small>Export grades to keep a portable copy. Only the current round can load its grades.</small>
+      </form>
+    </main>
+    <script>
+      const { round, seed, timestamp, commit, dirty, sites, frames, images, night, rain, note } = /*ROUND*/ null
+      const el = (id) => document.getElementById(id)
+      const message = (s) => {
+        el('message').textContent = s
+        if (s) el('message').scrollIntoView({ block: 'nearest' })
+      }
+      const districts = { n: 'North', e: 'East', s: 'South', m: 'Market', w: 'West' }
+      const grades = ['unverified', 'match', 'partial', 'miss']
+      const fields = ['street', 'paving', 'source', 'evidence', 'notes']
+      const storage = 'camwalk-verify-' + round
+      const total = sites.length
+      let at = 0,
+        saved = {},
+        editing = false
+      const daylight = night ? 'night' : 'day'
+      el('run').textContent = [
+        'Seed ' + seed,
+        commit.slice(0, 8) + (dirty ? ' + local changes' : ''),
+        timestamp.slice(0, 10),
+        rain ? daylight + ' rain' : daylight,
+      ].join(' · ')
+      if (note) el('run').textContent += ' · ' + note
+      for (const field of ['street', 'paving'])
+        for (const value of grades) el(field).add(new Option(value[0].toUpperCase() + value.slice(1), value))
+      const getSite = (i) => sites.find((site) => site.id === frames[i].id)
+      function validate(item) {
+        if (
+          !item ||
+          fields.some((k) => typeof item[k] !== 'string') ||
+          !grades.includes(item.street) ||
+          !grades.includes(item.paving)
+        )
+          throw Error('Invalid grade.')
+        if (item.street === 'match' && item.paving !== 'match')
+          throw Error('A whole-street match requires a paving match.')
+        if (
+          (item.street !== 'unverified' || item.paving !== 'unverified') &&
+          !(item.evidence.trim() && item.source.trim() && item.notes.trim())
+        )
+          throw Error('Add the source, observation and comparison before grading this view.')
+        if (item.source && !(URL.canParse(item.source) && new URL(item.source).protocol === 'https:'))
+          throw Error('Enter an HTTPS reference.')
+      }
+      function restore(raw) {
+        const data = JSON.parse(raw)
+        if (
+          data.round !== round ||
+          !data.reviews ||
+          typeof data.reviews !== 'object' ||
+          Array.isArray(data.reviews)
+        )
+          throw Error('That file belongs to a different capture round.')
+        for (const [id, item] of Object.entries(data.reviews)) {
+          if (!frames.some((f) => f.id === id)) throw Error('Unknown capture ' + id)
+          validate(item)
+        }
+        saved = data.reviews
+      }
+      function serialise() {
+        return JSON.stringify({ round, seed, commit, timestamp, reviews: saved }, null, 2)
+      }
+      function store() {
+        try {
+          localStorage.setItem(storage, serialise())
+          message('Saved in this browser. Export grades before moving the report.')
+        } catch {
+          message('Saved in memory. Export grades before closing this page.')
+        }
+      }
+      function stats() {
+        const items = Object.values(saved)
+        const matches = (k) => items.filter((g) => g[k] === 'match').length
+        const unverified = total - items.filter((g) => g.street !== 'unverified').length
+        const counts = [
+          frames.length + '/' + total + ' captured',
+          matches('street') + '/' + total + ' street matches',
+          matches('paving') + '/' + total + ' paving matches',
+          unverified + ' streets unverified',
+        ]
+        if (frames.length < total) counts.push('Partial capture')
+        el('stats').replaceChildren(
+          ...counts.map((s) => Object.assign(document.createElement('span'), { textContent: s }))
+        )
+        for (const [i, f] of frames.entries()) {
+          const g = saved[f.id]?.street ?? 'unverified'
+          el('list').options[i].text = f.id.toUpperCase() + ' · ' + getSite(i).name + ' · ' + g
+        }
+      }
+      function show(i) {
+        if (editing && !confirm('Discard the unsaved changes to this view?')) {
+          el('list').selectedIndex = at
+          return
+        }
+        at = i
+        editing = false
+        const site = getSite(i),
+          { camera } = frames[i]
+        const { lat, lon, heading, id, name } = site
+        el('name').textContent = name
+        el('district').textContent = districts[id[2]] + ' · ' + id.toUpperCase()
+        el('photo').src = images[i]
+        el('photo').alt = name + ' looking ' + heading + '°'
+        el('camera').textContent =
+          lat +
+          ', ' +
+          lon +
+          ' · Heading ' +
+          heading +
+          '° · ' +
+          camera.fov.toFixed(0) +
+          '° vertical · ' +
+          camera.eyeHeight +
+          ' m · ' +
+          camera.optics
+        const hfov = (2 * Math.atan(camera.aspect * Math.tan((camera.fov * Math.PI) / 360)) * 180) / Math.PI
+        el('map').href =
+          'https://www.google.com/maps/@?' +
+          new URLSearchParams({
+            api: '1',
+            map_action: 'pano',
+            viewpoint: lat + ',' + lon,
+            heading,
+            pitch: ((site.pitch * 180) / Math.PI).toFixed(2),
+            fov: hfov.toFixed(2),
+          })
+        el('list').selectedIndex = at
+        el('previous').disabled = i === 0
+        el('next').disabled = i === frames.length - 1
+        history.replaceState(null, '', '#' + id)
+        for (const k of fields)
+          el(k).value = saved[id]?.[k] ?? (k === 'paving' || k === 'street' ? 'unverified' : '')
+        message('')
+      }
+      el('review').oninput = () => {
+        editing = true
+      }
+      el('review').onsubmit = (e) => {
+        e.preventDefault()
+        const review = Object.fromEntries(fields.map((k) => [k, el(k).value.trim()]))
+        try {
+          validate(review)
+        } catch (err) {
+          return message(err.message)
+        }
+        saved[frames[at].id] = review
+        editing = false
+        store()
+        stats()
+      }
+      el('previous').onclick = () => show(at - 1)
+      el('next').onclick = () => show(at + 1)
+      el('list').onchange = (e) => show(e.target.selectedIndex)
+      window.addEventListener('keydown', (event) => {
+        if (event.target.closest('input,select,textarea') || event.altKey || event.metaKey || event.ctrlKey)
+          return
+        if (event.key === 'ArrowLeft' && at > 0) show(at - 1)
+        if (event.key === 'ArrowRight' && at < frames.length - 1) show(at + 1)
+      })
+      window.addEventListener('beforeunload', (event) => {
+        if (editing) event.preventDefault()
+      })
+      el('export').onclick = () => {
+        if (editing) return message('Save your review before exporting grades.')
+        const link = document.createElement('a')
+        link.download = 'camwalk-' + seed + '-' + round.slice(0, 8) + '.json'
+        link.href = URL.createObjectURL(new Blob([serialise()], { type: 'application/json' }))
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      }
+      el('load').onclick = () => el('file').click()
+      el('file').onchange = async (e) => {
+        const file = e.target.files[0]
+        e.target.value = ''
+        if (!file) return
+        if (
+          (editing || Object.keys(saved).length) &&
+          !confirm('Replace this browser’s reviews with those from the selected file?')
+        )
+          return
+        try {
+          restore(await file.text())
+        } catch (err) {
+          return message(err.message)
+        }
+        editing = false
+        stats()
+        show(at)
+        store()
+      }
+      for (const frame of frames) el('list').add(new Option(frame.id))
+      show(
+        Math.max(
+          0,
+          frames.findIndex((frame) => frame.id === location.hash.slice(1))
+        )
+      )
+      try {
+        const cached = localStorage.getItem(storage)
+        if (cached) {
+          restore(cached)
+          show(at)
+        }
+      } catch {
+        message('No saved browser grades available. Use Import grades to restore a review.')
+      }
+      stats()
+    </script>
+  </body>
+</html>

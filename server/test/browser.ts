@@ -63,9 +63,7 @@ async function player(link: string, name: string) {
   await page.getByRole('img', { name: 'CamWalk', exact: true }).waitFor()
   await page.fill('#name', name)
   if (link !== home) await page.getByTitle('Lagoon').click()
-  await page
-    .getByRole('button', { name: link === home ? 'Explore as guest' : 'Join Private Session' })
-    .click()
+  await page.getByRole('button', { name: link === home ? 'Explore as guest' : 'Join Private Session' }).click()
   await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 45000 })
   await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   await page.getByTitle('First person (V)').waitFor()
@@ -432,6 +430,20 @@ try {
   await field.press('Enter')
   await city.getByRole('button', { name: 'Clear waypoint' }).waitFor()
   await city.getByText('Old Cavendish Laboratory', { exact: true }).first().waitFor()
+  for (const [address, preview] of [
+    ['11 King Street', 'king-street-post-office'],
+    ['20 King Street', 'morresi'],
+    ['Tindalls', 'tindalls-art'],
+    ['Xu Zhimo', 'xu-zhimo-memorial'],
+    ['徐志摩', 'xu-zhimo-memorial'],
+    ['Xu Zhimo garden', 'xu-zhimo-memorial-garden'],
+  ]) {
+    await field.fill(address)
+    await field.press('Enter')
+    const shot = city.locator('img[src="/atlas/views/' + preview + '.webp"]').first()
+    await shot.waitFor()
+    await shot.evaluate((img: HTMLImageElement) => img.decode())
+  }
   await a.keyboard.press('Escape')
   await city.waitFor({ state: 'detached' })
   assert.deepEqual(warps, [], 'Browsing the map moved a player')
@@ -453,6 +465,30 @@ try {
   await b.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
   await b.getByTitle('Leave voice chat').click()
   console.log('Voice fallback, connection, mute, unmute and disconnect passed.')
+
+  // Voice is proximity-based. Visit the far bank after the nearby call.
+  await a.bringToFront()
+  await a.keyboard.press('Escape')
+  const poses = frames.get(b)!
+  poses.length = 0
+  const inscription = a.waitForResponse((r) => r.url().endsWith('/xu-zhimo/stone.jpg'))
+  await a.keyboard.press('m')
+  await field.fill('徐志摩')
+  await field.press('Enter')
+  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await a.getByTitle('Travel map').filter({ hasText: 'Xu Zhimo memorial' }).waitFor()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x + 252.14, p.z - 32.72) < 0.14 && p.pitch < -0.25),
+    'Partner did not see the arrival facing the memorial'
+  )
+  const photo = await inscription
+  assert.ok(photo.ok(), 'Missing inscription photograph')
+  assert.equal(await photo.finished(), null)
+  await a.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame)
+  })
+  await a.screenshot({ path: 'test-results/xu-live.png' })
+  console.log('Xu Zhimo search, inscription photo and arrival in two tabs passed.')
   assert.deepEqual(errors, [])
   console.log('No browser console or page errors.')
 } finally {

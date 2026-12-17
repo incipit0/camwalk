@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { paintedPanels } from './KingStreetArt'
+import { xuMosaic } from './XuPaths'
 import { shelter } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 
@@ -343,6 +344,18 @@ function leafLitter() {
   return new T.MeshStandardMaterial({ map, roughness: 0.99, alphaTest: 0.37 })
 }
 export function surface(name: string, instanced = false): T.Material {
+  if (name === 'xuLeaves')
+    return new T.MeshStandardMaterial({
+      map: photo('/vegetation/vegetation_tree_branch_30.png'),
+      alphaTest: 0.44,
+      roughness: 0.87,
+    })
+  if (name === 'xuMosaic') return xuMosaic()
+  if (name === 'xuGravel') {
+    const grit = surface('aggregate') as T.MeshStandardMaterial
+    grit.color.setRGB(2.38, 2.12, 1.94)
+    return grit
+  }
   if (name === 'kingArt') return paintedPanels()
   if (name === 'litter') return leafLitter()
   if (name === 'tactile') {

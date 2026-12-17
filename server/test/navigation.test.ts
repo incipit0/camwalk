@@ -2,7 +2,10 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
 import { spawn } from '@camwalk/shared'
-import type { Vec2 } from '../../client/src/geo'
+import { city, type Vec2 } from '../../client/src/geo'
+import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
+import { addressLabels, physicalPosition, sites } from '../../client/src/geo/mapLabels'
+import { streetViews } from '../../client/src/geo/previews'
 import {
   destinations,
   distance,
@@ -10,6 +13,7 @@ import {
   viewpoints,
   walkingRoute,
   resolveWaypoint,
+  searchWaypoints,
 } from '../../client/src/geo/walkingRoute'
 import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
 import { collisionSurface, fountain } from '../../client/src/three/CitySurface'
@@ -17,7 +21,7 @@ import { collegeGeometry } from '../../client/src/three/Pembroke'
 import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
 import { pedestrian, radius, halfHeight } from '../../client/src/three/motor'
 import { safeLanding, followRoute } from '../../client/src/three/navigation'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { nearbyStreet, streetClear } from '../../client/src/three/streetPlan'
 import { walks } from '../../client/src/three/coveredWalks'
 import sample from '../../tools/streets/sample.json'
 
@@ -150,6 +154,67 @@ test('Photographed landmarks have clear landing points and walking routes from K
     assert.ok(path.length && distance(path.at(-1)!, pos) < 1.5, name)
   }
 })
+test('Xu Zhimo searches select the poem, with a separate route to the garden', () => {
+  const node = city.pois.find((p) => p.id === 'n7344664781')!
+  const stone = { name: node.tags.name, pos: xuZhimo.pos }
+  for (const query of [
+    'Xu Zhimo memorial',
+    'Walk me to Xu Zhimo',
+    'teleport to Xu Zhi Mo',
+    '徐志摩',
+    'Hey Pip, take me to 徐志摩诗碑',
+    '再別康橋',
+    'Second Farewell to Cambridge',
+  ]) {
+    assert.deepEqual(searchWaypoints(query)[0], stone, query)
+    assert.deepEqual(resolveWaypoint(query), stone, query)
+  }
+  const garden = resolveWaypoint('Xu Zhimo memorial garden')!
+  for (const query of ['Xu Zhimo garden', '徐志摩花园', '徐志摩紀念花園']) {
+    assert.deepEqual(resolveWaypoint(query), garden)
+  }
+  assert.ok(distance(garden.pos, stone.pos) > 8)
+  const label = ([x, z]: Vec2) => nearbyStreet({ x, z })
+  assert.equal(label(destinations.bridge), 'King’s College Bridge')
+  assert.equal(label(stone.pos), stone.name)
+  assert.equal(label(garden.pos), garden.name)
+  assert.equal(sites.find((s) => s.name === stone.name)?.category, 'Sights')
+  assert.match(addressLabels[stone.name], /徐志摩/)
+  assert.deepEqual(physicalPosition(stone), node.point)
+  const preview = streetViews.find((s) => s.name === stone.name)!
+  assert.deepEqual(preview.pos, stone.pos)
+  assert.deepEqual(preview.view, node.point)
+  for (const pin of [node.point, stone.pos]) {
+    const to = safeLanding(world, R, player, pin)!
+    assert.deepEqual([to.x, to.z], stone.pos)
+    assert.equal(to.pitch, preview.pitch)
+    assert.equal(to.yaw, Math.atan2(to.x - node.point[0], to.z - node.point[1]))
+  }
+})
+test('A player walking up to the Xu Zhimo stone stops at its engraved face', () => {
+  const { view, yaw, depth } = xuZhimo
+  const dx = Math.sin(yaw),
+    dz = Math.cos(yaw)
+  const { p } = land([view[0] + 2 * dx, view[1] + 2 * dz])
+  for (let i = 0; i < 50; i++) {
+    motor.move(player, capsule, p, -4 * dx, -4 * dz, false)
+    world.step()
+  }
+  const gap = (p.x - view[0]) * dx + (p.z - view[1]) * dz - depth / 2
+  assert.ok(Math.abs(gap - radius) < 0.08, 'Distance from the stone face ' + gap)
+})
+test('Garden furniture and fence reject pins while the path beside the memorial stays open', () => {
+  const [a, b] = xuFence
+  const middle: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const { board, view, yaw } = xuZhimo
+  const plaque: Vec2 = [
+    view[0] + board.x * Math.cos(yaw) + board.z * Math.sin(yaw),
+    view[1] - board.x * Math.sin(yaw) + board.z * Math.cos(yaw),
+  ]
+  for (const pin of [middle, xuBench, plaque]) assert.ok(land(pin).snapped, String(pin))
+  assert.ok(!land([-255.4, 35.4]).snapped)
+  assert.ok(!land([-262.65, 39.42]).snapped)
+})
 test('Enclosed courts have clear landings and exact map search results', () => {
   for (const { name, pos } of viewpoints.slice(landmarks.length)) {
     assert.ok(!land(pos).snapped, name)
@@ -230,6 +295,8 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
     pharmacy: resolveWaypoint('Superdrug')!.pos,
     lab: resolveWaypoint('Old Cavendish Laboratory')!.pos,
     mill: resolveWaypoint('The Mill')!.pos,
+    poem: resolveWaypoint('Xu Zhimo')!.pos,
+    garden: resolveWaypoint('Xu Zhimo memorial garden')!.pos,
   }
   for (const [from, to, speed] of [
     ['market', 'sidney', 5],
@@ -246,6 +313,9 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
     ['court', 'dock', 8],
     ['parade', 'market', 6.4],
     ['parade', 'bridge', 8 * 1.6],
+    ['parade', 'poem', 4],
+    ['bridge', 'poem', 4],
+    ['poem', 'garden', 4],
   ] as const) {
     const { p } = land(destinationsWithShops[from])
     const guide = followRoute(p, destinationsWithShops[to])

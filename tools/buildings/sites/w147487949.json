@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Christ’s College Great Gate",
+      "source": "https://www.christs.cam.ac.uk/great-gate",
+      "windows": "Paired windows flank the figure above the painted arms. The upper rose is on the left and the portcullis on the right."
+    },
+    {
+      "name": "Christ’s College · Gatehouse approach",
+      "source": "https://greatercambridgeplanning.org/media/l5ffwrjg/st-andrew-s-street.pdf#page=1"
+    },
+    {
+      "name": "Christ’s College · St Andrew’s Street",
+      "source": "https://commons.wikimedia.org/wiki/File%3ACambridge_-_St_Andrews_Street_-_View_North_on_Christ%27s_College.jpg",
+      "windows": "Long mullioned bays below the parapet."
+    }
+  ],
+  "issues": [
+    "The relief above the arch simplifies the heraldic supporters and the canopy over the figure. The stonework needs more variation near pavement level."
+  ]
+}

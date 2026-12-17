@@ -24,6 +24,8 @@ export function projectsOnGround(a: Vec, b: Vec, c: Vec) {
 // Flat terrain receives the building shadows. Writing the same near-coplanar
 // road, markings and lawn layers to the light's depth buffer creates moiré.
 const receiverOnly = new Set([
+  'xuMosaic',
+  'xuGravel',
   'grass',
   'brindle',
   'york',

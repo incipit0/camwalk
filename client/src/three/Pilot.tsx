@@ -16,7 +16,7 @@ import {
   type RapierCollider,
   type RapierRigidBody,
 } from '@react-three/rapier'
-import { axisHeight, halfHeight, radius, pedestrian } from './motor'
+import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
 import { focusLens, wheelZoom } from './zoom'
 import { cameraArm } from './cameraArm'
@@ -442,7 +442,7 @@ export function Pilot(props: PilotProps) {
     const destination = props.follow ? 1 : 0
     const blend = MathUtils.damp(third.current, destination, 9, dt)
     third.current = Math.abs(blend - destination) < 0.0001 ? destination : blend
-    const height = p.seated ? 1.3 : 1.62
+    const height = p.seated ? 1.3 : standingEyeHeight
     eye.set(p.x, p.y + height, p.z)
     camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
     camera.getWorldDirection(forward)

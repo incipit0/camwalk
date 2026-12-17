@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "KFC",
+      "address": "5 St Andrew’s Street",
+      "source": "https://www.openstreetmap.org/node/301281538"
+    },
+    {
+      "name": "The Cambridge Building Society",
+      "address": "4 St Andrew’s Street",
+      "source": "https://www.openstreetmap.org/node/301281540"
+    }
+  ],
+  "issues": [
+    "Confirm the shop widths beside the passage. The map nodes identify addresses but do not measure the glass bays."
+  ]
+}

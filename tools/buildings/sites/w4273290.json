@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Christ’s Lane · St Andrew’s Street corner",
+      "source": "https://panterhudspith.com/project/christs-lane/",
+      "windows": "The upper corner glazing turns the return above a round stone pier. The architect’s photographs show an earlier retail fit-out."
+    },
+    {
+      "name": "Tesco Express",
+      "source": "https://www.geograph.org.uk/photo/7481429"
+    },
+    {
+      "name": "Starbucks",
+      "source": "https://www.geograph.org.uk/photo/7481429"
+    },
+    {
+      "name": "Metro Bank",
+      "address": "1 Christ’s Lane",
+      "source": "https://www.openstreetmap.org/node/301281537"
+    }
+  ],
+  "issues": [
+    "Check the depth of the entrance recesses from both ends of Christ’s Lane. The shop displays are estimates."
+  ]
+}

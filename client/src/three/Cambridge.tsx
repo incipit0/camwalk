@@ -1,4 +1,6 @@
 import { RiverBirds } from './RiverBirds'
+import { XuMemorial } from './XuMemorial'
+import { xuZhimo } from '../geo/xuZhimo'
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as T from 'three'
@@ -228,6 +230,7 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
       <Model paint={stMary} />
       <Model paint={stalls} />
       <Model paint={riverside} />
+      {Math.hypot(at.x - xuZhimo.view[0], at.z - xuZhimo.view[1]) < 208 && <XuMemorial />}
       {Math.hypot(at.x + 103, at.z - 275) < 255 && <MillLane />}
       <River />
       <RiverBirds />

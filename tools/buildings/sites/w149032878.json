@@ -1,0 +1,10 @@
+{
+  "frontages": [
+    {
+      "name": "Fitzbillies",
+      "source": "https://www.fitzbillies.com/cdn/shop/files/trumpington.jpg",
+      "windows": "Two glazed displays under the blind, a curved transom and a separate house entrance."
+    }
+  ],
+  "issues": ["Check the model’s 8.5 m eaves against the higher LiDAR estimate before changing the roof."]
+}

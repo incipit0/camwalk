@@ -6,6 +6,7 @@
   {"id":"r9449788","name":"Wren Library","pos":[-215.4,-338],"view":[-183.66,-336.075],"pitch":0.2203,"aliases":[],"connected":true},
   {"id":"r9449789","name":"Trinity College · New Court, Garret Hostel Lane","pos":[-180.21,-242.66],"view":[-170.11,-243.77],"pitch":0.2123,"aliases":["New Court","Trinity College","New Court, Garret Hostel Lane"],"connected":true},
   {"id":"w1036521057","name":"King’s College Visitor Centre","pos":[13.68,-67.08],"view":[19.07,-66.665],"pitch":0.2707,"aliases":["13 King’s Parade"],"connected":true},
+  {"id":"w1037990951","name":"Shops at 7–21 King Street","pos":[345,-372],"view":[349,-379],"pitch":0.1743,"aliases":[],"connected":true},
   {"id":"w104421677","name":"Little St Mary's Church","pos":[75.2,288.7],"view":[60.6,304.7],"pitch":0.2517,"aliases":[],"connected":true},
   {"id":"w1099847936","name":"Giles & Co · 4 Trinity Street","pos":[32.24,-199.12],"view":[36.16,-196.83],"pitch":0.119,"aliases":["Cambridge Contemporary Art","6 Trinity Street","Giles and Co","Giles & Co","4 Trinity Street"],"connected":true},
   {"id":"w1099847938","name":"3 Trinity Street","pos":[30.76,-191.18],"view":[35.06,-190.02],"pitch":0.0811,"aliases":[],"connected":true},
@@ -41,6 +42,7 @@
   {"id":"w1288738592","name":"35–37 Trinity Street","pos":[51.28,-265.52],"view":[44.9,-267.34],"pitch":0.2,"aliases":["Aesop","Up & Running","Rohan","35 Trinity Street","36 Trinity Street","37 Trinity Street"],"connected":true},
   {"id":"w131111124","name":"Old Physical Chemistry · Free School Lane","pos":[117.866,149.03],"view":[119.23,146.117],"pitch":0.4961,"aliases":["Old Physical Chemistry","Free School Lane"],"connected":true},
   {"id":"w131662301","name":"Heycock Wing · Free School Lane","pos":[126.78,162.86],"view":[128.41,161.34],"pitch":0.6631,"aliases":["Heycock Wing","Free School Lane"],"connected":true},
+  {"id":"w13219655","name":"New Court · King Street shops","pos":[348,-374],"view":[344,-367.2],"pitch":0.2025,"aliases":["New Court","King Street shops"],"connected":true},
   {"id":"w134387864","name":"19 King’s Parade · Parade Gifts","pos":[16.52,-100.51],"view":[22.55,-100.06],"pitch":0.2832,"aliases":["19 King’s Parade","Parade Gifts"],"connected":true},
   {"id":"w134387866","name":"21 King’s Parade · Benets","pos":[16.84,-111.93],"view":[23.08,-109.97],"pitch":0.2414,"aliases":["21 King’s Parade","Benets"],"connected":true},
   {"id":"w134387870","name":"20 King’s Parade · Kiltane","pos":[16.47,-105.58],"view":[22.45,-104.92],"pitch":0.2998,"aliases":["20 King’s Parade","Kiltane"],"connected":true},
@@ -128,6 +130,7 @@
   {"id":"w5094871","name":"Corn Exchange","pos":[151.3,-62.8],"view":[146.45,-47.85],"pitch":0.3022,"aliases":[],"connected":true},
   {"id":"w59609430","name":"Corpus Christi · Conservation, Free School Lane","pos":[123.07,157.582],"view":[115.34,155.68],"pitch":0.052,"aliases":["Conservation","Corpus Christi","Conservation, Free School Lane"],"connected":true},
   {"id":"w59620751","name":"St Botolph’s","pos":[5.9,182.1],"view":[32,169],"pitch":0.2245,"aliases":["St. Botolph"],"connected":true},
+  {"id":"w93900090","name":"King Street Brew House","pos":[324,-372],"view":[327,-379.2],"pitch":0.1925,"aliases":["The Cambridge Brew House","King Street Brewhouse","1 King Street"],"connected":true},
   {"id":"w95406725","name":"Gonville and Caius · Cockerell Building","pos":[-96.12,-164.013],"view":[-89.09,-163.97],"pitch":0.5052,"aliases":["Gonville and Caius College Library and Archives","Gonville and Caius","Cockerell Building"],"connected":true},
   {"id":"w95406730","name":"Michaelhouse","pos":[35.1,-211.2],"view":[42.53,-222.1],"pitch":0.2572,"aliases":["St Michael"],"connected":true}
 ]

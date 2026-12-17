@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "King’s College Chapel · east window",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_-_King%27s_College_Chapel_1446-1544_-_King%27s_Parade_-_View_Up_along_Chapel%27s_East_Wall.jpg"
+    },
+    {
+      "name": "King’s College Chapel · south elevation",
+      "source": "https://commons.wikimedia.org/wiki/File:20130808_Kings_College_Chapel_01.jpg"
+    }
+  ],
+  "issues": ["The north elevation repeats bays from the south. The west window reuses the east window glass."]
+}

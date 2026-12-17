@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Reiss",
+      "address": "26 Trinity Street",
+      "source": "https://commons.wikimedia.org/wiki/File:Reiss,_Trinity_St_-_geograph.org.uk_-_4806478.jpg"
+    },
+    {
+      "name": "Angel Court",
+      "address": "26 Trinity Street",
+      "source": "https://commons.wikimedia.org/wiki/File:1126067_II_26,_TRINITY_STREET_Cambridge_20260523_0002.jpg",
+      "windows": "A three-light oriel marks the corner with Trinity Lane."
+    }
+  ]
+}

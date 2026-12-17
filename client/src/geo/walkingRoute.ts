@@ -1,4 +1,5 @@
 import { allTrees } from './trees'
+import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
 import { rails, channels } from '../three/causeway'
 import blockViews from './blockViews.json'
 import { sidneyFurniture } from '../three/SidneyPaving'
@@ -41,7 +42,7 @@ const normal = (s: string) =>
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/['’.]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .replace(/^the /, '')
     .replace(/\bplease$/, '')
@@ -462,6 +463,51 @@ export const landmarks = [
     aliases: ['16 Rose Crescent'],
   },
   ...buildingViews.filter((site) => site.connected),
+  // Several businesses share one outline. Route to the opposite pavement,
+  // not the POI inside the shop. The last three units are visible from the
+  // edge of the walking area, so keep their map labels on the real frontage.
+  {
+    name: 'Yippee Noodle Bar',
+    pos: [343.8, -370.1],
+    view: [345.16, -378.88],
+    pitch: 0.15,
+    aliases: ['Yippee', '7 King Street', '9 King Street', '7–9 King Street'],
+  },
+  {
+    name: 'King Street Post Office',
+    pos: [351.4, -369.85],
+    view: [354.66, -378.71],
+    pitch: 0.16,
+    aliases: ['11 King Street', 'Kings Convenience Shop'],
+  },
+  {
+    name: 'Morresi',
+    pos: [344.84, -376.1],
+    view: [344.53, -367.94],
+    pitch: 0.16,
+    aliases: ['20 King Street', 'Morresi Hair Stylist'],
+  },
+  {
+    name: 'King’s Dough',
+    pos: [356.65, -370.23],
+    view: [362.31, -378.57],
+    pitch: 0.14,
+    aliases: ['13 King Street'],
+  },
+  {
+    name: 'Tindalls Art',
+    pos: [357.25, -369.58],
+    view: [374.14, -378.36],
+    pitch: 0.095,
+    aliases: ['Tindalls', '15–21 King Street'],
+  },
+  {
+    name: 'Flannels',
+    pos: [357.18, -376.5],
+    view: [364.64, -366.59],
+    pitch: 0.136,
+    aliases: ['24–32 King Street'],
+  },
   {
     name: 'Senate House Passage',
     pos: [18.24, -180.85],
@@ -471,6 +517,8 @@ export const landmarks = [
   },
   // Keep the arrival clear of the pedestrian turning point outside the Chop House.
   { name: 'Bene’t Street', pos: [16.68, 20.36], view: [19.91, 11.52], pitch: 0.148, aliases: ['Benet St'] },
+  xuZhimo,
+  xuGardenSite,
 ] satisfies Viewpoint[]
 
 // Enclosed college courts have valid landing sites but no path from the
@@ -659,6 +707,7 @@ function grid() {
   stroke(pembrokeRoute, 1.3)
   for (const f of city.walls.filter(visibleWall)) stroke(f.points, 0.85, true)
   for (const line of rails) stroke(line, 0.66, true)
+  stroke(xuFence, 0.75, true)
   for (const line of channels) stroke(line, 1.38, true)
   for (const b of bridges) {
     if (!b.tags.name) continue
@@ -738,6 +787,8 @@ const frontage = city.buildings
   })
   .filter((f) => f.stops.length)
 export function publicApproach(pos: Vec2): Vec2 {
+  // A dropped pin directly on the stone should face the poem too.
+  if (xuZhimoObstacles.some((o) => distance(o.pos, pos) <= o.r)) return xuZhimo.pos
   const match = frontage.find(({ b }) => occupies(...pos, b))
   if (!match) return pos
   return match.stops.reduce((best, stop) => (distance(stop.pos, pos) < distance(best.pos, pos) ? stop : best))

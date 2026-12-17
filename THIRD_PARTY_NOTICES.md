@@ -11,6 +11,7 @@ The [Apache License, Version 2.0](LICENSE) covers CamWalk’s original source co
 
 The [photo credits](client/public/reconstructions/credits.html) list photographers, original images, changes and licences by location. In the running app, open **Photo credits** to browse them. The licence and version vary by image, including CC BY and CC BY-SA. The same credits are relevant when sharing [map tiles and street previews](client/public/atlas) that incorporate those images.
 
+- [Xu Zhimo memorial stone Kings College Cambridge 1 of 2](https://commons.wikimedia.org/wiki/File:Xu_Zhimo_memorial_stone_Kings_College_Cambridge_1_of_2.JPG) by Charles01, via Wikimedia Commons. The [original photograph](client/public/xu-zhimo/stone.jpg) and adapted marble texture (cropped, projected, contrast adjusted on the inscription and tiled on the rough sides and back) are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - [King’s College Chapel and Wilkins’ Screen](client/public/chapel/README.md) lists the source for each façade texture.
 - [Panorama sources](client/public/panoramas/README.md) covers the CC0 Pembroke photograph and Bastian Greshake Tzovaras’s CC BY-SA 4.0 street photographs. The [reconstruction notes](tools/reconstruction/README.md) identify the street adaptations, triangulated points and depth grids shared under CC BY-SA 4.0.
 - [Material sources](client/public/materials/README.md) and [vegetation credits](client/public/vegetation/credits.html) identify the CC0 surfaces, lighting environments, shop interiors and plant textures.

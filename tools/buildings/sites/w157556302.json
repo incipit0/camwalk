@@ -1,0 +1,11 @@
+{
+  "frontages": [
+    {
+      "name": "Tennis Court Terrace · Row houses",
+      "address": "1–6 Tennis Court Terrace",
+      "source": "https://www.greatercambridgeplanning.org/media/oqqn3gfl/tennis-court-terrace.pdf#page=1",
+      "windows": "Two storeys with six panes per sash. The front slope has no dormers."
+    }
+  ],
+  "issues": ["The model uses slate. Check the tiled roofs described on page 2 and the setbacks of the gardens."]
+}

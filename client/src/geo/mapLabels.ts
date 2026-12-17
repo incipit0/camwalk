@@ -1,10 +1,12 @@
 import { streetAxes } from '../three/streetPlan'
 import { city, type Vec2 } from './index'
+import { xuZhimo } from './xuZhimo'
 import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
 import { mapPoint, type View } from './atlas'
 
 // Addresses refer to the buildings. The pin itself sits on the walkable approach.
 export const addressLabels: Record<string, string> = {
+  [xuZhimo.name]: '徐志摩诗碑 · King’s College Bridge',
   'Le Creuset': '15 Rose Crescent',
   Freckleface: '16 Rose Crescent · photographed frontage',
   'TK Maxx': '12–13 Market Street',
@@ -56,6 +58,11 @@ for (const name of ['Sidney Street', 'North Sidney Street', 'Silver Street', 'Fr
   facade.delete(name)
 export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
+  'King Street Brew House': 'Food',
+  'King’s Dough': 'Food',
+  'Shops at 7–21 King Street': 'Shops',
+  'New Court · King Street shops': 'Shops',
+  'King Street Post Office': 'Services',
   'Le Creuset': 'Shops',
   Freckleface: 'Shops',
   'TK Maxx': 'Shops',

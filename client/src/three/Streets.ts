@@ -24,6 +24,7 @@ import { wayfinding } from './Wayfinding'
 import type { Kit } from './kit'
 import { makeShelter } from './surfaceWear'
 import { walks } from './coveredWalks'
+import { xuPaths } from './XuPaths'
 
 const metal = 'metal:#363a38'
 const stone = 'stone:#e7ddcf'
@@ -290,7 +291,14 @@ export function ground(k: Kit) {
     )
   for (const f of city.grass) plane(k, f, -0.04, f.id === 'w229900115' ? 'aggregate:#ac9177' : 'grass:#70a34e')
   const main: Feature[] = []
+  let gardenEdges: Vec2[][] = []
   for (const f of streetAxes) {
+    // The two garden branches and loop share edges with the bridge approach.
+    if (f.id === 'w785727625' || f.id === 'w1053163073') continue
+    if (f.id === 'w228254616') {
+      gardenEdges = xuPaths(k, f.points)
+      continue
+    }
     if (southWays.has(f.id) || eastWays.has(f.id) || northWays.has(f.id) || westWays.has(f.id)) continue
     if (f.tags.name === 'Sidney Street' || shoppingWays.has(f.id) || passageWays.has(f.id)) continue
     if (f.id === 'w147493268') {
@@ -324,6 +332,8 @@ export function ground(k: Kit) {
   senatePassage(k)
   sidneyPaving(k)
   makeShelter((line) => {
+    for (const edge of gardenEdges)
+      for (let i = 1; i < edge.length; i++) line(edge[i - 1], edge[i], 0.67, 189)
     for (const [x, z, u, v] of k.kerbs()) line([x, z], [u, v], 0.72, 138)
     for (const f of city.walls.filter(visibleWall)) along(f, (a, b) => line(a, b, 0.95, 174))
     for (const f of city.buildings)
