@@ -8,6 +8,8 @@ import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
 import { city, type Vec2 } from './index'
+import { isCentre, region } from './region'
+import { navigationGrid } from './navigationGrid'
 import { cityStops, withinCity } from '@camwalk/shared'
 import { bridges, nearest, occupies, roadWidth, streetAxes, streetClear } from '../three/streetPlan'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
@@ -603,9 +605,69 @@ export const viewpoints: Viewpoint[] = [
   },
 ]
 
+// Address the public approach rather than e.g. a similarly named car park.
+// Regional stops have no generated preview, so do not mix them into the
+// surveyed camera catalogue.
+const regionAliases: Record<string, string[]> = {
+  'Cambridge Railway Station': [
+    'Cambridge Station',
+    'Cambridge train station',
+    'railway station',
+    'train station',
+    'station',
+  ],
+  'Cambridge University Library': ['University Library', 'Cambridge UL', 'UL'],
+  'Cambridge University Botanic Garden': [
+    'Cambridge Botanic Garden',
+    'Cambridge Botanic Gardens',
+    'Cambridge University Botanic Gardens',
+    'Botanic Garden',
+    'Botanic Gardens',
+    'Botanical Garden',
+    'Botanical Gardens',
+  ],
+  'Fitzwilliam Museum': ['Fitzwilliam', 'Fitz'],
+  'Cambridge Central Mosque': ['Cambridge Mosque', 'Mill Road Mosque', 'Central Mosque'],
+  'The Centre for Computing History': ['Computer museum', 'Computing museum', 'Center for Computing History'],
+  'The Grafton': ['Grafton Centre', 'Grafton shopping centre'],
+  'West Hub': ['West Cambridge', 'West Cambridge Hub'],
+  'University of Cambridge Sports Centre': ['University Sports Centre', 'Cambridge University Sports Centre'],
+}
+const regionalApproaches: Viewpoint[] = region.pois.map(({ tags, point, view, pitch }) => ({
+  name: tags.name,
+  pos: point,
+  view,
+  pitch: pitch ?? (tags.amenity || tags.railway || tags.tourism ? 0.075 : 0),
+  aliases: regionAliases[tags.name] ?? [],
+}))
+
+// The playable side of these streets is the pavement or verge. Their
+// centrelines run outside the map or touch it only at a junction. Use
+// a clear spot on the inside and look along the mapped carriageway.
+function roadside(name: string, pos: Vec2, view: Vec2, ...aliases: string[]): Viewpoint {
+  return { name, pos, view, pitch: 0, aliases }
+}
+const edgeApproaches = [
+  roadside('Tavistock Road', [-620.23, -2170.51], [-606.6, -2166.2]), // w4076114
+  roadside('Carisbrooke Road', [-525.34, -2090.04], [-519.3, -2082.5]), // w4076110
+  roadside('Gilbert Road', [235.39, -1760.9], [304.8, -1702.1]), // w3994632
+  roadside('High Street', [1473.84, -1489.18], [1448.3, -1477.1], 'Chesterton High Street'), // w58535225
+  roadside('Camside', [1695.79, -1425.27], [1683.4, -1446.2]), // w4008131
+  roadside('Brooks Road', [2692.45, 495.04], [2691.4, 509.9]), // w3752135
+  roadside('Perne Road', [2486.47, 1494.34], [2518.9, 1374.5]), // w4040907
+  roadside('Cherry Hinton Road', [1831.93, 1766.14], [1787.8, 1761.2]), // w44367572, footway w176821643
+  roadside('Brooklands Avenue', [503.2, 1382.89], [516.6, 1389.7]), // w434890578, shared path w87281292
+  roadside('Driftway', [-230.74, 921.35], [-263, 911.1]), // w44960948
+]
+
 // A useful exterior approach can have a viewing direction without claiming
 // there is a model or a preview of the object inside.
-export const arrivalViews: Viewpoint[] = [...viewpoints, crippsApproach]
+export const arrivalViews: Viewpoint[] = [
+  ...viewpoints,
+  crippsApproach,
+  ...regionalApproaches,
+  ...edgeApproaches,
+]
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
@@ -663,22 +725,31 @@ function makeDirectory() {
   const names = new Set(arrivalViews.map((site) => normal(site.name)))
   for (const site of arrivalViews)
     add(site.name, site.pos, ...site.aliases.filter((alias) => !names.has(normal(alias))))
+  // Nearby public street nodes for the district labels on the overview.
+  add('Petersfield', [1245.5, 447.6]) // Mill Street / Mawson Road, w3241037
+  add('The Kite', [880.1, -224.7]) // Eden Street, w165503471
+  add('Castle Hill', [-554.2, -1101.9]) // Buckingham Road, w4195886
+  add('Newnham', [-838.4, 395.8]) // Grange Road / Sidgwick Avenue, w3997769
   // Streets span multiple OSM ways. Take the midpoint of their longest
   // in-bounds segment, never the centroid of a curve across a city block.
   const roads = new Map<string, { length: number; pos: Vec2 }>()
   for (const {
     tags: { name },
     points,
-  } of streetAxes) {
+  } of [...streetAxes, ...region.roads]) {
     if (!name) continue
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
         b = points[i]
       const pos: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+      // A through-road may extend several kilometres past the centre.
+      // Keep its established central approach ahead of outlying sections.
       const length = Math.hypot(a[0] - b[0], a[1] - b[1])
-      if (length > (roads.get(name)?.length ?? -1) && inCity(pos)) roads.set(name, { length, pos })
-      else if (!roads.has(name) && (inCity(a) || inCity(b)))
-        roads.set(name, { length: 0, pos: inCity(a) ? a : b })
+      const prior = roads.get(name)
+      const prefer =
+        !prior || (isCentre(...pos) === isCentre(...prior.pos) ? length > prior.length : isCentre(...pos))
+      if (prefer && inCity(pos)) roads.set(name, { length, pos })
+      else if (!prior && (inCity(a) || inCity(b))) roads.set(name, { length: 0, pos: inCity(a) ? a : b })
     }
   }
   // The centres of these narrow ways are behind gates or too tight for
@@ -690,6 +761,10 @@ function makeDirectory() {
     'Mathematical Bridge': [-173.38, 202.6],
     'Kitchen Lane': [23.59, -391.69],
     'Post Office Terrace': [319.44, -98.64],
+    'Blackmoor Head Yard': [35.4, -538.5],
+    "Jordan's Yard": [44, -526.7],
+    'Hope Street Yard': [1838.2, 736.3],
+    'Tredgold Lane': [1116.6, -418.9],
   }
   for (const [name, { pos }] of roads) add(name, junctions[name] ?? pos)
   // Historic tenant nodes replaced by more recent photographed shopfronts.
@@ -730,45 +805,16 @@ export function resolveWaypoint(query: string): Waypoint | undefined {
   return prefix.length === 1 ? prefix[0] : !prefix.length && partial.length === 1 ? partial[0] : undefined
 }
 
-// Local grid with a margin around the city boundary. Distances are in metres.
-// Sample the actual city collision plan lazily. This allows paths across squares
-// and up to doors where the street centre lines don't reach.
-const step = 1.2,
-  width = 700,
-  count = width * 667
-const cell = (x: number) => Math.round((x + 450) / step)
-const world = (x: number) => x * step - 450
-const xAt = (i: number) => world(i % width)
-const zAt = (i: number) => world(Math.floor(i / width))
-const point = (i: number): Vec2 => [xAt(i), zAt(i)]
 export const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
 function grid() {
-  const cost = new Uint8Array(count).fill(19)
-  const blocked = new Int8Array(count)
-  // The 1.2 m grid can miss a narrow diagonal walk entirely if it needs
-  // 75 cm to *both* neighbouring cells. Mark only these two known passages.
-  const narrow = new Set<number>()
-  // Prefer the middle of mapped pavements and lanes over shortcuts on lawns.
-  function stroke(points: Vec2[], r: number, obstacle = false, passage = false) {
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1],
-        b = points[i],
-        pad = r + 1.3
-      const lo = Math.max(0, cell(Math.min(a[0], b[0]) - pad)),
-        hi = Math.min(width - 1, cell(Math.max(a[0], b[0]) + pad))
-      const top = Math.max(0, cell(Math.min(a[1], b[1]) - pad)),
-        bottom = Math.min(count / width - 1, cell(Math.max(a[1], b[1]) + pad))
-      for (let z = top; z <= bottom; z++)
-        for (let x = lo; x <= hi; x++) {
-          const d = Math.sqrt(nearest(world(x), world(z), a, b))
-          const id = x + z * width
-          if (passage && d < 1.32) narrow.add(id)
-          if (obstacle) {
-            if (d < r) blocked[id] = -1
-          } else if (d < pad) cost[id] = Math.min(cost[id], d <= r ? 10 : 14)
-        }
-    }
+  const graph = navigationGrid()
+  const { stroke } = graph
+  for (const f of region.roads) {
+    const { highway, access, foot } = f.tags
+    if (!highway || foot === 'no' || access === 'private' || access === 'no' || highway.startsWith('motorway'))
+      continue
+    stroke(f.points, Math.max(1, roadWidth(f) * 0.42))
   }
   for (const f of streetAxes)
     stroke(
@@ -804,50 +850,9 @@ function grid() {
   for (const { x, z } of chairs) avoid([x, z], 1)
   avoid(fountain, 2.66)
   for (const { pos, r } of marketFurniture) avoid(pos, r + 0.77)
-  const clear = (id: number) => {
-    if (id < 0 || id >= count) return false
-    if (!blocked[id]) blocked[id] = streetClear(xAt(id), zAt(id), narrow.has(id) ? 0.49 : 0.75) ? 1 : -1
-    return blocked[id] === 1
-  }
-  function snap([x, z]: Vec2, landing = false) {
-    if (!inCity([x, z])) return -1
-    const col = cell(x),
-      row = cell(z)
-    let best = -1,
-      min = Infinity
-    for (let r = 0; r < 96 && r * step < min + step; r++)
-      for (let i = -r; i <= r; i++)
-        for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : 2 * r) {
-          if (col + i < 0 || col + i >= width) continue
-          const id = (row + j) * width + (col + i)
-          const d = Math.hypot(xAt(id) - x, zAt(id) - z)
-          if (d < min && clear(id) && (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))) {
-            min = d
-            best = id
-          }
-        }
-    return best
-  }
-  function openDiagonal(a: number, b: number) {
-    if (!narrow.has(a) || !narrow.has(b)) return false
-    const [x, z] = point(a),
-      [u, v] = point(b)
-    for (let i = 1; i < 9; i++) {
-      const X = x + ((u - x) * i) / 9,
-        Z = z + ((v - z) * i) / 9
-      if (
-        !streetClear(X, Z, 0.47) ||
-        streetObstacles.some((f) => Math.hypot(X - f.pos[0], Z - f.pos[1]) < f.r + 0.46)
-      )
-        return false
-    }
-    return true
-  }
-  return { cost, clear, snap, openDiagonal, prev: new Int32Array(count), score: new Int32Array(count) }
+  return graph
 }
 let cache: ReturnType<typeof grid> | undefined
-const edges = [1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width]
-const maxScore = 2147483647
 
 // The closest free cell behind a terrace can be an enclosed yard. A pin
 // inside a mapped King's Parade shop should take you to its street front.
@@ -901,6 +906,8 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
+  const regional = regionalApproaches.find((site) => distance(site.view, pos) < 0.01)
+  if (regional) return regional.pos
   const wall = streetFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)
   if (wall) return wall.pos as Vec2
   const pin = subjectPins.find(
@@ -917,60 +924,9 @@ export function publicApproach(pos: Vec2): Vec2 {
     .pos
 }
 export function snapDestination(pos: Vec2): Vec2 | undefined {
-  const id = (cache ??= grid()).snap(publicApproach(pos), true)
-  return id < 0 ? undefined : point(id)
+  return (cache ??= grid()).nearestGround(publicApproach(pos))
 }
 
 export function walkingRoute(start: Vec2, end: Vec2): Vec2[] {
-  const { cost, clear, snap, openDiagonal, prev, score } = (cache ??= grid())
-  const src = snap(start),
-    dest = snap(publicApproach(end))
-  if (src < 0 || dest < 0) return []
-  // A* with integer distance buckets. Process only unvisited cells of the
-  // current lowest estimated cost, breaking ties in favour of straight lines.
-  score.fill(maxScore)
-  const queue = new Map<number, number[]>()
-  let next = maxScore
-  function offer(id: number, g: number, parent: number) {
-    if (g >= score[id]) return
-    prev[id] = parent
-    score[id] = g
-    const dx = Math.abs((id % width) - (dest % width)),
-      dz = Math.abs(Math.floor(id / width) - Math.floor(dest / width))
-    const f = g + 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz)
-    if (!queue.has(f)) queue.set(f, [])
-    queue.get(f)!.push(id)
-    next = Math.min(next, f)
-  }
-  offer(src, 0, -1)
-  while (queue.size) {
-    while (!queue.has(next)) next++
-    const at = queue.get(next)!
-    const id = at.pop()!
-    if (!at.length) queue.delete(next)
-    if (score[id] < 0) continue
-    if (id === dest) {
-      // Drop intermediate samples on straight runs.
-      const route = [point(dest)]
-      for (let i = dest; prev[i] !== -1; i = prev[i]) {
-        if (prev[prev[i]] !== -1 && i - prev[i] !== prev[i] - prev[prev[i]]) route.push(point(prev[i]))
-      }
-      if (src !== dest) route.push(point(src))
-      route.push(start)
-      return route.reverse()
-    }
-    const g = score[id]
-    score[id] = -1
-    for (const edge of edges) {
-      const to = id + edge
-      if (score[to] < 0 || !clear(to)) continue
-      const diagonal = Math.abs(edge) !== width && Math.abs(edge) !== 1
-      if (diagonal) {
-        const dz = Math.sign(edge) * width
-        if ((!clear(id + dz) || !clear(to - dz)) && !openDiagonal(id, to)) continue
-      }
-      offer(to, g + Math.round(cost[to] * (diagonal ? 1.4 : 1)) + (id - prev[id] === edge ? 0 : 2), id)
-    }
-  }
-  return []
+  return (cache ??= grid()).route(start, publicApproach(end))
 }

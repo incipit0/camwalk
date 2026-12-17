@@ -46,7 +46,7 @@ test('Grand Arcade keeps the main entrance, service road, and UNIQLO separate', 
   assert.ok(!streetClear(...arcadePoint(4, -3)))
 })
 
-test('Street-edge pins stay on the same block when giving the player room', () => {
+test('Pins on the former city edge keep their exact location after expansion', () => {
   for (const point of [
     [380, -87],
     [380, -10],
@@ -55,6 +55,6 @@ test('Street-edge pins stay on the same block when giving the player room', () =
   ] as Vec2[]) {
     const adjusted = insetCityPoint(...point, 0.4)
     assert.ok(withinCity(...adjusted, 0.4))
-    assert.ok(distance(adjusted, point) < 0.57)
+    assert.deepEqual(adjusted, point)
   }
 })

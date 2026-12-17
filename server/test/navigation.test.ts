@@ -1,8 +1,9 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
-import { spawn } from '@camwalk/shared'
+import { cityBoundary, insetCityPoint, spawn, withinCity } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
+import { region } from '../../client/src/geo/region'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
@@ -95,12 +96,29 @@ test('Both players can jump on the first step after strafing on King’s Parade'
     }
   }
 })
+test('Repeated jumps at the Darwin Green fence joint keep the capsule inside', () => {
+  const joint: Vec2 = [-785.5, -2354]
+  const start = insetCityPoint(...joint, 2.8)
+  const { p } = land(start)
+  const speed = 7.3 / distance(joint, start)
+  const dx = (joint[0] - start[0]) * speed
+  const dz = (joint[1] - start[1]) * speed
+  let high = 0
+  for (let i = 0; i < 150; i++) {
+    motor.move(player, capsule, p, dx, dz, true)
+    world.step()
+    high = Math.max(high, p.y)
+    assert.ok(withinCity(p.x, p.z, radius))
+  }
+  assert.ok(high > 0.7 && high < 1, 'Unexpected jump height ' + high)
+  assert.ok(distance([p.x, p.z], joint) < 0.5)
+})
 test('Teleport preserves open pins, finds bridge elevation and redirects blocked pins to the King’s Parade shopfronts', () => {
   const pin: Vec2 = [5.723, -25.733]
   const { p, snapped } = land(pin)
   assert.ok(!snapped && distance([p.x, p.z], pin) < 0.01)
   assert.ok(land(destinations.bridge).p.y > 1.4)
-  for (const point of [fountain, [13, -9], [-158, 220], [358, 316]] as Vec2[]) {
+  for (const point of [fountain, [13, -9], [-158, 220], cityBoundary[0]] as Vec2[]) {
     assert.ok(land(point).snapped, 'Expected a blocked location at ' + point)
   }
   for (const point of [
@@ -457,8 +475,9 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) 
   const { p } = land(start)
   const guide = followRoute(p, end)
   const { yaw, pitch } = p
+  const maxSteps = Math.max(12500, Math.ceil((distance(start, end) * 2.2) / (speed * world.timestep)))
   for (let i = 0; ; i++) {
-    assert.ok(i < 12500, label)
+    assert.ok(i < maxSteps, label)
     const move = guide.step(p, speed, world.timestep)
     assert.equal(p.yaw, yaw)
     assert.equal(p.pitch, pitch)
@@ -473,6 +492,56 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) 
     assert.ok(p.y >= -0.032 && p.y < 1.9)
   }
 }
+test('Regional landmarks land facing their subjects and have a walking route from King’s Parade', () => {
+  for (const {
+    point,
+    view,
+    tags: { name },
+    pitch,
+  } of region.pois) {
+    assert.deepEqual(resolveWaypoint(name)?.pos, point, name)
+    const target = safeLanding(world, R, player, point)
+    assert.ok(target && !target.snapped && target.yaw !== undefined, name)
+    assert.ok(Math.cos(target.yaw - Math.atan2(point[0] - view[0], point[1] - view[1])) > 0.999, name)
+    if (pitch !== undefined) assert.equal(target.pitch, pitch)
+    const route = walkingRoute(destinations.parade, point)
+    assert.ok(route.length && distance(route.at(-1)!, point) < 1.5, name)
+  }
+})
+test('The street search targets the playable side of the roads along the boundary', () => {
+  for (const name of [
+    'Tavistock Road',
+    'Carisbrooke Road',
+    'Gilbert Road',
+    'High Street',
+    'Camside',
+    'Brooks Road',
+    'Perne Road',
+    'Cherry Hinton Road',
+    'Brooklands Avenue',
+    'Driftway',
+  ]) {
+    const goal = resolveWaypoint('Walk me to ' + name)
+    assert.equal(goal?.name, name)
+    assert.ok(goal && withinCity(...goal.pos, 1), name)
+    const target = safeLanding(world, R, player, goal.pos)
+    assert.ok(target && !target.snapped && target.yaw !== undefined, name)
+    assert.equal(nearbyStreet(target), name)
+    const end = walkingRoute(destinations.parade, goal.pos).at(-1)
+    assert.ok(end && distance(end, goal.pos) < 1, name)
+    assert.equal(nearbyStreet({ x: end[0], z: end[1] }), name)
+  }
+  assert.equal(resolveWaypoint('Chesterton High Street')?.name, 'High Street')
+})
+test('Rapier auto-walk crosses the centre, reaches both sides of the railway and returns over the Cam', () => {
+  for (const [from, to] of [
+    ['Eddington', 'Cambridge Station'],
+    ['King’s Parade', 'Cambridge Central Mosque'],
+    ['Bridge of Sighs', 'King’s Parade'],
+  ]) {
+    assertGuidedWalk(resolveWaypoint(from)!.pos, resolveWaypoint(to)!.pos, 7.5, from + ' to ' + to)
+  }
+})
 test('Rapier reaches all Green Street approaches in order and crosses the bend in both directions', () => {
   const east = resolveWaypoint('Green Street')!.pos
   let here = east

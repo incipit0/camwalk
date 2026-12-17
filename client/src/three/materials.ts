@@ -667,7 +667,11 @@ export function surface(name: string, instanced = false): T.Material {
         float worn=texture2D(roughnessMap,spot*.063).r;
         diffuseColor.rgb*=.82+.24*worn;
         float dust=texture2D(roughnessMap,spot*.791).g;
-        float edge=texture2D(shelter,(spot+450.)/840.).r*(1.-smoothstep(.19,.49,abs(place.y)));
+        // The shelter atlas covers just the original core. Fade at its
+        // bounds so clamped edge texels don't streak into the countryside.
+        vec2 shelterUv=(spot+450.)/840.;
+        float rim=max(abs(shelterUv.x-.5),abs(shelterUv.y-.5));
+        float edge=texture2D(shelter,shelterUv).r*(1.-smoothstep(.497,.5,rim))*(1.-smoothstep(.19,.49,abs(place.y)));
         float dirt=edge*clamp(.81+.94*(dust-.6)+.47*(worn-.6),.38,1.42);
         diffuseColor.rgb*=1.-vec3(.51,.56,.62)*dirt;
         roughnessFactor=mix(roughnessFactor,.9,edge*.52);

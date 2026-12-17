@@ -4,6 +4,12 @@ export const zones = {
   museum: 'Fitzwilliam Museum',
   terraces: 'Museum Terraces',
   centre: 'Cambridge city centre',
+  west: 'West Cambridge',
+  northwest: 'Northwest Cambridge',
+  north: 'North Cambridge',
+  east: 'East Cambridge',
+  southeast: 'Southeast Cambridge',
+  south: 'South Cambridge',
   parade: 'King’s Parade',
   market: 'Market Square',
   river: 'River Cam',
@@ -131,40 +137,7 @@ export interface ServerEvents {
   signal: (id: string, data: Signal) => void
 }
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
-// All locations share the same local metre grid. X points east and Z points south.
-// The old rectangular edge cut St Andrew's Street lengthwise. Only open the
-// extra strip backed by mapped pavement, shops and the Grand Arcade approach.
-export const cityBounds = { west: -427, east: 358, north: -428, south: 316 }
-const extension = { north: -87, south: -10, east: 380 }
-export function eastLimit(z: number, inset = 0) {
-  return z >= extension.north + inset && z <= extension.south - inset ? extension.east : cityBounds.east
-}
-export function withinCity(x: number, z: number, inset = 0) {
-  return (
-    x >= cityBounds.west + inset &&
-    x <= eastLimit(z, inset) - inset &&
-    z >= cityBounds.north + inset &&
-    z <= cityBounds.south - inset
-  )
-}
-export function insetCityPoint(x: number, z: number, inset: number): [number, number] {
-  const segment = x > cityBounds.east && eastLimit(z) === extension.east ? extension : cityBounds
-  return [
-    clamp(x, cityBounds.west + inset, segment.east - inset),
-    clamp(z, segment.north + inset, segment.south - inset),
-  ]
-}
-export const cityBoundary: [number, number][] = [
-  [cityBounds.west, cityBounds.north],
-  [cityBounds.east, cityBounds.north],
-  [cityBounds.east, extension.north],
-  [extension.east, extension.north],
-  [extension.east, extension.south],
-  [cityBounds.east, extension.south],
-  [cityBounds.east, cityBounds.south],
-  [cityBounds.west, cityBounds.south],
-]
-export const mapEast = extension.east
+export { cityBoundary, cityBounds, mapEast, withinCity, insetCityPoint } from './region'
 
 export const cityStops = {
   parade: { name: "King's Parade", x: 5.45, z: -10, yaw: 0.16, pitch: -0.025 },
@@ -194,6 +167,16 @@ export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose
 }
 // Area names drive Pip and proximity chat. Walking never swaps scenes.
 export function area(x: number, z: number): Zone {
+  // Coarse social areas beyond the historic centre. The HUD uses the
+  // nearest named street or landmark when a more specific label is known.
+  if (Math.hypot(x - 164, z - 401) < 50) return 'museum'
+  if (x < -450) return z < -1100 ? 'northwest' : 'west'
+  if (z < -450 && x < 1100) return 'north'
+  if (x > 390 || z > 335) {
+    if (z > 150 && x > 1860 - z * 0.42) return 'southeast'
+    if (z > 335) return 'south'
+    return 'east'
+  }
   if (x > 49 && x < 125 && z > 198 && z < 284 && x > 0.52 * (z - 243) + 50) return 'court'
   if (x > 77 && x < 138 && z < -113 && z > -195) return 'market'
   if (x < -110 && (z > 183 || x < -193)) return 'river'

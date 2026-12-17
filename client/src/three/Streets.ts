@@ -1,5 +1,6 @@
 import { visibleWall, raised } from './CitySurface'
 import { city, type Vec2, type Feature } from '../geo'
+import { cityBounds } from '@camwalk/shared'
 import { plane } from './Architecture'
 import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
@@ -279,9 +280,17 @@ function carriageways(k: Kit, roads: Feature[]) {
 }
 
 export function ground(k: Kit) {
-  const base = 'pavement:#dbd8cc'
-  k.tri([-650, -0.085, -660], [-650, -0.085, 640], [640, -0.085, 640], base)
-  k.tri([-650, -0.085, -660], [640, -0.085, 640], [640, -0.085, -660], base)
+  // Carry the ground beyond the far plane even at the walkable boundary.
+  // Restrict the historic centre's stone infill to its original survey.
+  const { west, north, east, south } = cityBounds
+  const [[x, z], [u, v]] = city.bounds
+  for (const [left, back, right, forward, y, base] of [
+    [west - 410, north - 410, east + 410, south + 410, -0.1, 'grass:#84994d'],
+    [x, z, u, v, -0.085, 'pavement:#dbd8cc'],
+  ] as const) {
+    k.tri([left, y, back], [left, y, forward], [right, y, forward], base)
+    k.tri([left, y, back], [right, y, forward], [right, y, back], base)
+  }
   for (const f of city.plazas)
     plane(
       k,
@@ -332,8 +341,7 @@ export function ground(k: Kit) {
   senatePassage(k)
   sidneyPaving(k)
   makeShelter((line) => {
-    for (const edge of gardenEdges)
-      for (let i = 1; i < edge.length; i++) line(edge[i - 1], edge[i], 0.67, 189)
+    for (const edge of gardenEdges) for (let i = 1; i < edge.length; i++) line(edge[i - 1], edge[i], 0.67, 189)
     for (const [x, z, u, v] of k.kerbs()) line([x, z], [u, v], 0.72, 138)
     for (const f of city.walls.filter(visibleWall)) along(f, (a, b) => line(a, b, 0.95, 174))
     for (const f of city.buildings)

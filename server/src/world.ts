@@ -5,8 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
   clamp,
-  cityBounds,
-  eastLimit,
+  insetCityPoint,
   coats,
   area,
   spawn,
@@ -269,10 +268,11 @@ export function createWorld(filename: string) {
         if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return
         const { bodyYaw } = pos
         if (bodyYaw !== undefined && !Number.isFinite(bodyYaw)) return
+        const [x, z] = insetCityPoint(pos.x, pos.z)
         const point = {
-          x: clamp(pos.x, cityBounds.west, eastLimit(pos.z)),
+          x,
           y: clamp(pos.y, -1, 64),
-          z: clamp(pos.z, cityBounds.north, cityBounds.south),
+          z,
           yaw: Math.atan2(Math.sin(pos.yaw), Math.cos(pos.yaw)),
           bodyYaw: bodyYaw === undefined ? undefined : Math.atan2(Math.sin(bodyYaw), Math.cos(bodyYaw)),
           pitch: clamp(pos.pitch, -1.5, 1.5),

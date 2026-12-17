@@ -1,0 +1,244 @@
+import { cityBounds, withinCity } from '@camwalk/shared'
+import type { Vec2 } from './index'
+import { nearest, streetClear } from '../three/streetPlan'
+import { streetObstacles } from '../three/fixtures'
+
+// Preserve the 1.2 m lattice through the college gates. A dense grid of
+// predecessor and distance arrays would cost hundreds of MB at city scale.
+// Roads and collision probes share one byte per cell in 64 x 64 tiles.
+// Only tiles touched by the current search need scores and predecessors.
+const step = 1.2,
+  side = 64,
+  area = side * side
+const offset = 12 * Math.ceil((4 - Math.min(cityBounds.west, cityBounds.north)) / 12)
+const cell = (x: number) => Math.round((x + offset) / step)
+const world = (x: number) => x * step - offset
+// The empty halo outside the polygon prevents a neighbour from wrapping
+// around a row when a route runs up against the playable boundary.
+const cols = Math.ceil((cell(cityBounds.east) + 4) / side),
+  width = cols * side
+const rows = Math.ceil((cell(cityBounds.south) + 4) / side),
+  count = width * rows * side
+const xAt = (i: number) => world(i % width)
+const zAt = (i: number) => world(Math.floor(i / width))
+const point = (i: number): Vec2 => [xAt(i), zAt(i)]
+const tile = (id: number) => Math.floor(id / (width * side)) * cols + Math.floor((id % width) / side)
+const index = (id: number) => (Math.floor(id / width) % side) * side + (id % side)
+// Five low bits hold the road cost. The remaining bits distinguish
+// obstacles and cells whose full collision query is already cached.
+const blocked = 64,
+  checked = 32,
+  mask = 31
+const edges = [1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width]
+type Scratch = { prev: Int8Array; score: Int32Array }
+const maxScore = 2147483647
+
+export function navigationGrid() {
+  const tiles: Uint8Array[] = new Array(cols * rows)
+  const scratch: Scratch[] = []
+  const cells = (id: number) => (tiles[tile(id)] ??= new Uint8Array(area).fill(19))
+  const narrow = new Set<number>()
+  // Prefer mapped streets over shortcuts across lawns and open yards.
+  function stroke(points: Vec2[], r: number, obstacle = false, passage = false) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i],
+        pad = r + 1.3
+      const lo = Math.max(0, cell(Math.min(a[0], b[0]) - pad)),
+        hi = Math.min(width - 1, cell(Math.max(a[0], b[0]) + pad))
+      const top = Math.max(0, cell(Math.min(a[1], b[1]) - pad)),
+        bottom = Math.min(count / width - 1, cell(Math.max(a[1], b[1]) + pad))
+      // Clip long diagonal roads to a narrow interval on each scanline.
+      // Any point within pad is within pad of the line in both axes.
+      const slope = a[1] === b[1] ? 0 : (b[0] - a[0]) / (b[1] - a[1])
+      const reach = pad * (1 + Math.abs(slope))
+      for (let z = top; z <= bottom; z++) {
+        const y = world(z)
+        const centre = a[0] + (y - a[1]) * slope
+        const left = slope ? Math.max(lo, cell(centre - reach)) : lo
+        const right = slope ? Math.min(hi, cell(centre + reach)) : hi
+        for (let x = left; x <= right; x++) {
+          const d = nearest(world(x), y, a, b)
+          if (d >= pad * pad) continue
+          const id = x + z * width
+          if (passage && d < 1.32 ** 2) narrow.add(id)
+          const page = cells(id),
+            j = index(id)
+          if (obstacle) {
+            if (d < r * r) page[j] = blocked
+          } else if (page[j] !== blocked) page[j] = Math.min(page[j], d <= r * r ? 10 : 14)
+        }
+      }
+    }
+  }
+  const clear = (id: number) => {
+    const page = cells(id),
+      j = index(id)
+    if (page[j] < checked)
+      page[j] = streetClear(xAt(id), zAt(id), narrow.has(id) ? 0.49 : 0.75) ? page[j] | checked : blocked
+    return page[j] !== blocked
+  }
+  function snap([x, z]: Vec2, landing = false) {
+    if (!withinCity(x, z)) return -1
+    const col = cell(x),
+      row = cell(z)
+    let best = -1,
+      min = Infinity
+    for (let r = 0; r < 96 && r * step < min + step; r++)
+      for (let i = -r; i <= r; i++)
+        for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : 2 * r) {
+          if (col + i < 0 || col + i >= width) continue
+          const id = (row + j) * width + (col + i)
+          if (id < 0 || id >= count) continue
+          const d = Math.hypot(xAt(id) - x, zAt(id) - z)
+          if (d < min && clear(id) && (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))) {
+            min = d
+            best = id
+          }
+        }
+    return best
+  }
+  function openDiagonal(a: number, b: number) {
+    if (!narrow.has(a) || !narrow.has(b)) return false
+    const [x, z] = point(a),
+      [u, v] = point(b)
+    for (let i = 1; i < 9; i++) {
+      const X = x + ((u - x) * i) / 9,
+        Z = z + ((v - z) * i) / 9
+      if (
+        !streetClear(X, Z, 0.47) ||
+        streetObstacles.some((f) => Math.hypot(X - f.pos[0], Z - f.pos[1]) < f.r + 0.46)
+      )
+        return false
+    }
+    return true
+  }
+
+  // The map replans every few metres. Reuse the remaining turns only when
+  // the walker is on a cell of the very same route, never across a wall.
+  let lastDestination = -1
+  const remaining = new Map<number, number>()
+  const turns: Vec2[] = []
+  function tail(start: Vec2, src: number) {
+    return [start, point(src), ...turns.slice(0, remaining.get(src)).reverse()]
+  }
+
+  function route(start: Vec2, end: Vec2): Vec2[] {
+    const src = snap(start),
+      dest = snap(end)
+    if (src < 0 || dest < 0) return []
+    if (dest === lastDestination && remaining.has(src)) return tail(start, src)
+    const pages: Scratch[] = new Array(cols * rows)
+    let used = 0
+    function page(id: number) {
+      const n = tile(id)
+      if (pages[n]) return pages[n]
+      const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area) }
+      // Keep a bounded pool between requests. Large one-off detours can release their memory.
+      if (used < 256) scratch[used] = buffer
+      used++
+      buffer.score.fill(maxScore)
+      return (pages[n] = buffer)
+    }
+    if (src === dest) return [start, point(dest)]
+    // Search from both ends. If a courtyard is closed, the search from
+    // that side runs out of space almost immediately. A one-sided search
+    // could otherwise flood the entire city before reporting no route.
+    // The two frontiers share the same tiles. Predecessors 0…7 lead
+    // towards the start, 8…15 towards the destination.
+    function join(a: number, b: number) {
+      const path: number[] = []
+      function trace(id: number, root: number) {
+        while (true) {
+          path.push(id)
+          if (id === root) return
+          id -= edges[page(id).prev[index(id)] % 8]
+        }
+      }
+      trace(a, src)
+      path.reverse()
+      trace(b, dest)
+      remaining.clear()
+      turns.length = 0
+      lastDestination = dest
+      for (let i = path.length - 1; i >= 0; i--) {
+        remaining.set(path[i], turns.length)
+        if (i && (i === path.length - 1 || path[i + 1] - path[i] !== path[i] - path[i - 1]))
+          turns.push(point(path[i]))
+      }
+      return tail(start, src)
+    }
+    // Integer A* buckets, biased toward the goal on long trips so a single
+    // walk does not exhaustively search kilometres of side streets.
+    const metres = Math.hypot(start[0] - end[0], start[1] - end[1])
+    const weight = metres > 550 ? 21 : 10
+    function frontier(origin: number, goal: number, reverse: boolean) {
+      const x = goal % width,
+        z = Math.floor(goal / width)
+      const queue = new Map<number, number[]>()
+      let next = maxScore
+      function offer(id: number, g: number, dir: number) {
+        const { prev, score } = page(id),
+          j = index(id)
+        if (g >= score[j]) return
+        score[j] = g
+        prev[j] = reverse ? dir + 8 : dir
+        const dx = Math.abs((id % width) - x),
+          dz = Math.abs(Math.floor(id / width) - z)
+        const f = g + weight * Math.max(dx, dz) + Math.round(weight * 0.4) * Math.min(dx, dz)
+        if (!queue.has(f)) queue.set(f, [])
+        queue.get(f)!.push(id)
+        next = Math.min(next, f)
+      }
+      offer(origin, 0, 0)
+      return (): Vec2[] | undefined => {
+        while (queue.size) {
+          while (!queue.has(next)) next++
+          const at = queue.get(next)!
+          const id = at.pop()!
+          if (!at.length) queue.delete(next)
+          const { score, prev } = page(id),
+            j = index(id)
+          const g = score[j]
+          if (g < 0) continue
+          score[j] = -1
+          for (let dir = 0; dir < edges.length; dir++) {
+            const edge = edges[dir],
+              to = id + edge
+            if (!clear(to)) continue
+            const neighbour = page(to),
+              k = index(to)
+            const other = neighbour.score[k] !== maxScore && neighbour.prev[k] >= 8 !== reverse
+            if (!other && neighbour.score[k] < 0) continue
+            const diagonal = dir >= 4
+            if (diagonal) {
+              const dz = Math.sign(edge) * width
+              if ((!clear(id + dz) || !clear(to - dz)) && !openDiagonal(id, to)) continue
+            }
+            if (other) return reverse ? join(to, id) : join(id, to)
+            const cost = cells(to)[k] & mask
+            const bend = id !== origin && prev[j] % 8 !== dir ? 2 : 0
+            offer(to, g + Math.round(cost * (diagonal ? 1.4 : 1)) + bend, dir)
+          }
+          return
+        }
+        return []
+      }
+    }
+    const forward = frontier(src, dest, false),
+      backward = frontier(dest, src, true)
+    for (;;) {
+      const result = forward() ?? backward()
+      if (result) return result
+    }
+  }
+
+  return {
+    stroke,
+    route,
+    nearestGround(pos: Vec2) {
+      const id = snap(pos, true)
+      return id < 0 ? undefined : point(id)
+    },
+  }
+}

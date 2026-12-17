@@ -5,7 +5,16 @@ import { join as joinPath } from 'node:path'
 import { tmpdir } from 'node:os'
 import { test, type TestContext } from 'node:test'
 import { io, type Socket } from 'socket.io-client'
-import { coats, spawn, type ClientEvents, type ServerEvents, type PipReply, type Zone } from '@camwalk/shared'
+import {
+  coats,
+  cityBoundary,
+  spawn,
+  withinCity,
+  type ClientEvents,
+  type ServerEvents,
+  type PipReply,
+  type Zone,
+} from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
 process.env.OPENAI_API_KEY = ''
@@ -140,6 +149,13 @@ test('visitors cross city districts at the same coordinates and Pip follows thei
     ['market', 90, -131, /Market/],
     ['parade', 5, -0.5, /King’s Parade/],
     ['centre', 163, -344, /Sidney Sussex/],
+    ['west', -1888, -675, /West Cambridge/],
+    ['northwest', -2086.2, -1586.9, /Eddington/],
+    ['north', 369, -889.5, /Jesus Green/],
+    ['east', 1778, -953, /Museum of Technology/],
+    ['south', 1334, 1076, /Railway Station/],
+    ['southeast', 2369, 801, /Romsey/],
+    ['museum', 164.08, 400.99, /Fitzwilliam/],
   ] as const) {
     const move = next(b.socket, 'moved')
     const entered = next(a.socket, 'room', (r) => r.members[0].zone === zone)
@@ -164,11 +180,22 @@ test('non-finite coordinates are ignored and extreme inputs stay on the metre gr
   const position = { ...spawn('parade', 0), x: 1e10, z: -1e10, yaw: 0 }
   a.socket.emit('move', { ...position, x: Number.NaN })
   a.socket.emit('move', position)
-  assert.deepEqual(await moved, [a.socket.id, { ...position, x: 358, z: -428 }])
+  const [id, clipped] = await moved
+  assert.equal(id, a.socket.id)
+  assert.ok(withinCity(clipped.x, clipped.z))
+  // At this distance the nearest edge is the furthest extent northeast.
+  const northeast = Math.max(...cityBoundary.map(([x, z]) => x - z))
+  assert.ok(Math.abs(clipped.x - clipped.z - northeast) < 0.001)
   const east = next(b.socket, 'moved')
   const atPostOffice = { ...position, x: 370, z: -30 }
   a.socket.emit('move', atPostOffice)
   assert.deepEqual(await east, [a.socket.id, atPostOffice])
+  const romsey = next(b.socket, 'moved')
+  const atMosque = { ...position, x: 2369, z: 801 }
+  a.socket.emit('move', atMosque, true)
+  const [sender, marker] = await romsey
+  assert.equal(sender, a.socket.id)
+  assert.deepEqual(marker, atMosque)
 })
 
 test('only opt-in visitors meet in the commons and private chat stays in its room', async (t) => {

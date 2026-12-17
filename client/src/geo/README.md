@@ -1,7 +1,8 @@
 # Cambridge map data
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The local
-database in `city.json`, `landscape.json`, `fixtures.json` and `surroundings.json` is adapted from OpenStreetMap and released under the
+database in `city.json`, `landscape.json`, `fixtures.json`, `region.json`,
+`mapContext.json` and `surroundings.json` is adapted from OpenStreetMap and released under the
 [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 Keep this attribution and licence with the data and display the linked credit in the game.
 
@@ -18,11 +19,11 @@ It leaves out duplicates, obstructions and points already modelled by hand.
 The site-specific camera positions in `blockViews.json` come from the building
 modules. Regenerate them with `npm run blocks -- --write`.
 
-Run `node client/src/geo/convert.mjs --surroundings` after a map update to
-regenerate the outer buildings from a [wider extract](https://api.openstreetmap.org/api/0.6/map.json?bbox=0.1085,52.1995,0.1255,52.2095).
-These background buildings extend sightlines past the walking boundary. Their
-floor counts and finishes are estimates where tags are missing. They are
-excluded from searches, physics and routing.
+The playable [regional layer](../../../tools/region/README.md) uses a wider
+[Geofabrik extract](https://download.geofabrik.de/europe/united-kingdom/england/cambridgeshire.html).
+Regenerate it after refreshing the core so that both layers use the same
+building IDs. The older `--surroundings` command and `surroundings.json`
+describe the retired backdrop and are retained for reference.
 
 Coordinates are metres east and south of 52.204° N, 0.1175° E. The converter
 uses WGS84 local curvature at that origin and rounds coordinates to centimetres.

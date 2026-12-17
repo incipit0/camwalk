@@ -5,6 +5,7 @@ import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
 import { city, type Feature, type Vec2 } from '../geo'
+import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
 import { target, type Place } from './layout'
 
@@ -31,6 +32,17 @@ for (const b of buildings) {
     entranceRings.set(b, [...p.slice(0, 4), [100.783, -285.269], [100.255, -283.577], ...p.slice(5)])
   if (b.id === 'w1288644221') entranceRings.set(b, [...p.slice(0, -1), ...marvins])
   if (b.id === 'w166139209') entranceRings.set(b, [...p.slice(0, 10), marvins[1], marvins[0], ...p.slice(11)])
+}
+// The projecting Fitzwilliam portico is part of the walkable street
+// silhouette. Keep the imported survey intact for the map.
+const museum = region.buildings.find((b) => b.id === 'w5649709')
+if (museum) {
+  const index = museum.points.findIndex(([x, z]) => x === 161 && z === 420.8)
+  if (index >= 0) {
+    const ring = museum.points.slice()
+    ring.splice(index + 1, 0, [163.35, 418.73], [146.75, 399.83])
+    entranceRings.set(museum, ring)
+  }
 }
 export const collisionRing = (f: Feature) => entranceRings.get(f) ?? f.points
 
@@ -70,6 +82,16 @@ export function roadWidth({ id, tags }: Feature) {
     case 'unclassified':
     case 'tertiary':
       return 5.9
+    case 'motorway':
+    case 'trunk':
+      return 10
+    case 'motorway_link':
+    case 'trunk_link':
+    case 'primary_link':
+    case 'secondary_link':
+      return 5
+    case 'secondary':
+      return 7
     case 'primary':
       return 8
     case 'cycleway':
@@ -105,23 +127,34 @@ export function occupies(x: number, z: number, f: Feature, r = 0) {
   if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
   return inside(x, z, collisionRing(f), r) && !f.holes?.some((h) => inside(x, z, h, 0))
 }
-function cells(features: Feature[]) {
+function cells(features: Feature[], margin = 1) {
   const grid = new Map<number, Feature[]>()
   const cell = (x: number) => Math.floor(x / 16)
   for (const f of features) {
-    const u = f.points.map((v) => v[0]),
-      v = f.points.map((v) => v[1])
-    for (let x = cell(Math.min(...u) - 1); x <= cell(Math.max(...u) + 1); x++)
-      for (let z = cell(Math.min(...v) - 1); z <= cell(Math.max(...v) + 1); z++) {
-        const key = x * 256 + z
+    const ring = collisionRing(f)
+    const u = ring.map((v) => v[0]),
+      v = ring.map((v) => v[1])
+    for (let x = cell(Math.min(...u) - margin); x <= cell(Math.max(...u) + margin); x++)
+      for (let z = cell(Math.min(...v) - margin); z <= cell(Math.max(...v) + margin); z++) {
+        const key = x * 2048 + z
         if (!grid.has(key)) grid.set(key, [])
         grid.get(key)!.push(f)
       }
   }
-  return (x: number, z: number) => grid.get(cell(x) * 256 + cell(z))
+  return (x: number, z: number) => grid.get(cell(x) * 2048 + cell(z))
 }
-const solid = cells(buildings),
-  water = cells(city.water)
+export const waterAreas = [...city.water, ...region.water]
+const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
+  water = cells(waterAreas),
+  regionalDecks = cells(
+    region.roads.filter((f) => f.tags.bridge),
+    9
+  )
+export function regionalCrossing(x: number, z: number, margin: number) {
+  return regionalDecks(x, z)?.some((f) =>
+    f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < (roadWidth(f) * 0.5 + margin) ** 2)
+  )
+}
 const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083'].includes(w.id))
 const crossing = (x: number, z: number) =>
   bridges.some((b) =>
@@ -142,13 +175,18 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
     lowWalls.some((w) => w.points.some((a, i) => i > 0 && nearest(x, z, a, w.points[i - 1]) < (r + 0.14) ** 2))
   )
     return false
-  if (water(x, z)?.some((b) => occupies(x, z, b, r)) && !crossing(x, z)) return false
+  if (water(x, z)?.some((b) => occupies(x, z, b, r)) && !crossing(x, z) && !regionalCrossing(x, z, 0.22))
+    return false
   return true
 }
 
 // The approach to the memorial crosses King's College Bridge. Both paths
 // adjoining its named deck are unnamed in OSM.
 const namedWays = streetAxes.filter((f) => f.tags.name && (!f.tags.bridge || f.id === 'w12727892'))
+const regionalStreets = cells(
+  region.roads.filter((f) => f.tags.name),
+  11
+)
 const streetSegments = namedWays.flatMap((f) =>
   f.points.slice(1).map((b, i) => ({
     name: f.tags.name.replaceAll("'", '’'),
@@ -177,6 +215,16 @@ export function nearbyStreet({ x, z }: { x: number; z: number }) {
     if (d < best && d <= range * range) {
       best = d
       label = name
+    }
+  }
+  for (const f of regionalStreets(x, z) ?? []) {
+    const range = roadWidth(f) / 2 + 2.85
+    for (let i = 1; i < f.points.length; i++) {
+      const d = nearest(x, z, f.points[i - 1], f.points[i])
+      if (d < best && d <= range * range) {
+        best = d
+        label = f.tags.name.replaceAll("'", '’')
+      }
     }
   }
   return label

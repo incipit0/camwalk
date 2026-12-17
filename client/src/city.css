@@ -169,7 +169,7 @@
   touch-action: none;
 }
 .city-stage[data-placing-pin='true'] canvas {
-  cursor: crosshair !important;
+  cursor: var(--pin-cursor, crosshair) !important;
 }
 .city-stage[data-placing-pin='true'] :is(.city-symbol, .city-friend) {
   pointer-events: none;

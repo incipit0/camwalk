@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import * as T from 'three'
 import type { Marker } from '../geo'
+import { region } from '../geo/region'
+import { outerWood } from './Region'
 import { allTrees, canopySizes, trinityTrees } from '../geo/trees'
 import { Model } from './Model'
 import type { Kit } from './kit'
@@ -83,7 +85,7 @@ function leafyShape(trailing: boolean) {
   return g
 }
 
-function grow(g: Grove, { id, point: [x, z], tags }: Marker) {
+function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
   const r = rng(Number(id.slice(1)))
   const chestnut = id === 'n1106279121',
     yew = tags.genus === 'Taxus',
@@ -143,6 +145,24 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker) {
   }
   const top = base.clone().add(polar(angle, radius * (0.08 + r(0.19)), height * 0.754))
   limb(base, top, girth, true)
+  // Reuse the centre's scanned bark and foliage but keep a much smaller
+  // branch structure for the thousands of individual mapped outer trees.
+  if (simple) {
+    for (let i = 0; i < 8; i++) {
+      const t = i / 8
+      const a = angle + i * 2.4
+      const fork = base.clone().lerp(top, 0.29 + 0.64 * t)
+      const tip = fork.clone().add(polar(a, (0.63 - t * t * 0.34) * radius, height * (0.08 + r(0.09))))
+      limb(fork, tip, girth * (0.47 - 0.26 * t))
+      for (const side of [-1, 1]) {
+        spray(tip, a + side * 0.74, 0.4 + r(0.69), radius * (0.71 + r(0.28)), 0.67 + 0.52 * t)
+        spray(tip, a + side * 1.33, r(1.15), radius * 0.66, 0.79 + 0.28 * t, true)
+      }
+      spray(fork, a, 0.69, radius * 0.95, 0.57 + t * 0.4)
+    }
+    for (let i = 0; i < 6; i++) spray(top, angle + i * 2.4, r(0.83), height * 0.263, 1.2)
+    return
+  }
   for (let i = 0; i < (chestnut ? 10 : 5); i++) {
     const a = angle + i * 2.4 + r(0.38)
     const start = base.clone().add(polar(a, girth * 0.77, girth * (0.67 + r(0.81))))
@@ -249,7 +269,7 @@ function garden([twig, bark, normal]: T.Texture[]) {
     group.add(mesh)
     return mesh
   }
-  const tiles = Array.from(cells, ([key, g]) => {
+  function plant(key: string, g: Grove) {
     const [x, z] = key.split(',').map((n) => (Number(n) + 0.5) * cellWidth)
     const base = draw(trunk, wood, g.trunks),
       branches = draw(limbs, wood, g.wood)
@@ -265,9 +285,54 @@ function garden([twig, bark, normal]: T.Texture[]) {
       near: g.leaves.length + g.detail.length,
       far: g.leaves.length,
     }
+  }
+  const tiles = Array.from(cells, ([key, g]) => plant(key, g))
+  const plots = new Map<string, Marker[]>()
+  const sampled = new Set<string>()
+  region.trees.forEach((point, i) => {
+    const [x, z] = point
+    const key = Math.floor(x / cellWidth) + ',' + Math.floor(z / cellWidth)
+    if (!plots.has(key)) plots.set(key, [])
+    plots.get(key)!.push({ id: 'r' + (i + 1), point, tags: {} })
   })
+  const active = new Map<string, ReturnType<typeof plant>>()
+  let prevX = Infinity,
+    prevZ = Infinity
+  function load(x: number, z: number) {
+    // A margin on either side of the visibility threshold prevents constant
+    // churn when standing near a tile edge. Keep texture data shared.
+    if (Math.abs(prevX - x) < 20 && Math.abs(prevZ - z) < 20) return
+    prevX = x
+    prevZ = z
+    for (const [key, tile] of active) {
+      if ((tile.x - x) ** 2 + (tile.z - z) ** 2 < 390 ** 2) continue
+      for (const mesh of [tile.base, tile.branches, tile.leavesMesh]) {
+        group.remove(mesh)
+        mesh.dispose()
+      }
+      active.delete(key)
+    }
+    for (let i = Math.floor((x - 340) / cellWidth); i <= Math.floor((x + 340) / cellWidth); i++)
+      for (let j = Math.floor((z - 340) / cellWidth); j <= Math.floor((z + 340) / cellWidth); j++) {
+        const key = i + ',' + j
+        if (active.has(key) || ((i + 0.5) * cellWidth - x) ** 2 + ((j + 0.5) * cellWidth - z) ** 2 > 340 ** 2)
+          continue
+        if (!sampled.has(key)) {
+          const trees = plots.get(key) ?? []
+          outerWood(i, j, cellWidth, trees)
+          if (trees.length) plots.set(key, trees)
+          sampled.add(key)
+        }
+        const trees = plots.get(key)
+        if (!trees) continue
+        const grove: Grove = { trunks: [], wood: [], leaves: [], detail: [], trails: [] }
+        for (const tree of trees) grow(grove, tree, true)
+        active.set(key, plant(key, grove))
+      }
+  }
   function cull(x: number, z: number) {
-    for (const tile of tiles) {
+    load(x, z)
+    for (const tile of [...tiles, ...active.values()]) {
       const d = (x - tile.x) ** 2 + (z - tile.z) ** 2
       tile.base.visible = tile.leavesMesh.visible = d < 300 ** 2
       tile.branches.visible = d < 178 ** 2

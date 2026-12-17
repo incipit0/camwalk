@@ -8,7 +8,10 @@ import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks
 import { walks } from './coveredWalks'
 import * as THREE from 'three'
 import { city, type Vec2, type Feature } from '../geo'
-import { cityBoundary } from '@camwalk/shared'
+import { cityBounds } from '@camwalk/shared'
+import { perimeter } from './Perimeter'
+import { region } from '../geo/region'
+import { regionalCrossing, waterAreas } from './streetPlan'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -111,20 +114,60 @@ export function collisionSurface() {
   }
   // Short triangles avoid GJK precision loss on a single city-size cuboid.
   // Share vertices at cell edges so the capsule can traverse them smoothly.
-  const grid = 8
-  const nx = 104,
-    nz = 98
-  for (let i = 0; i <= nz; i++) {
-    for (let j = 0; j <= nx; j++) {
+  // Keep the original 8 m centre mesh. Larger outer cells share their
+  // edges with the central grid so there is no gap at the old boundary.
+  function axis(min: number, max: number, centreEnd: number) {
+    const values: number[] = []
+    for (
+      let n = -448 - 32 * Math.ceil((-448 - min) / 32);
+      n < max + 32;
+      n += n >= -448 && n < centreEnd ? 8 : 32
+    )
+      values.push(n)
+    return values
+  }
+  const xs = axis(cityBounds.west, cityBounds.east, 384)
+  const zs = axis(cityBounds.north, cityBounds.south, 336)
+  const nx = xs.length - 1
+  for (let i = 0; i < zs.length; i++) {
+    for (let j = 0; j < xs.length; j++) {
       const n = p.length / 3
-      p.push(j * grid - 448, 0, i * grid - 448)
+      p.push(xs[j], 0, zs[i])
       if (i && j) faces.push(n - nx - 2, n - 1, n, n - nx - 2, n, n - nx - 1)
     }
   }
   function loop(points: Vec2[], height: number) {
     for (const [i, a] of points.entries()) wall(a, points[(i + 1) % points.length], height)
   }
-  loop(cityBoundary, 12)
+  // Clear the maximum jump (0.84 m) plus the controller's autostep
+  // allowance (0.29 m) while leaving sight lines over the rails clear.
+  // Slender triangles can lose a capsule contact immediately above
+  // their internal diagonal. Keep the aspect ratio close to one.
+  for (const [a, b] of perimeter) {
+    const pieces = Math.ceil(length(a, b) / 3)
+    let p = a
+    for (let j = 1; j <= pieces; j++) {
+      const v: Vec2 =
+        j === pieces ? b : [a[0] + ((b[0] - a[0]) * j) / pieces, a[1] + ((b[1] - a[1]) * j) / pieces]
+      wall(p, v, 1.25, -1.25)
+      p = v
+    }
+  }
+  // Only the outer shell collides. Reuse each vertex for adjacent faces.
+  for (const f of region.buildings) {
+    for (const ring of [collisionRing(f), ...(f.holes ?? [])]) {
+      const first = p.length / 3
+      for (const [x, z] of ring) p.push(x, -0.25, z, x, 5, z)
+      for (let i = 0; i < ring.length; i++) {
+        const a = first + 2 * i,
+          b = first + 2 * ((i + 1) % ring.length)
+        faces.push(a, b, b + 1, a, b + 1, a + 1)
+      }
+    }
+  }
+  for (const reserve of region.railReserves) {
+    for (const ring of [reserve.points, ...(reserve.holes ?? [])]) loop(ring, 1.35)
+  }
   // The glazed sides have their own standing obstacles. Leave the floor
   // open to walking, while blocking jumps through each low shelter roof.
   for (const { x, z, yaw } of andrewShelters) {
@@ -214,13 +257,14 @@ export function collisionSurface() {
   }
   function opening(x: number, z: number) {
     if (Math.hypot(x - dock.x, z - dock.z) < 3.25) return true
+    if (regionalCrossing(x, z, 0.84)) return true
     return bridges.some(
       (f) =>
         nearest(x, z, f.points[0], f.points[f.points.length - 1]) <
         (f.tags.name === 'Silver Street' ? 5.6 : roadWidth(f) * 0.5 + 0.52) ** 2
     )
   }
-  for (const f of city.water) {
+  for (const f of waterAreas) {
     for (const [i, a] of f.points.entries()) {
       const b = f.points[(i + 1) % f.points.length],
         n = Math.ceil(length(a, b) / 0.42)

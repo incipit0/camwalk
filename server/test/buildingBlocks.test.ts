@@ -3,17 +3,18 @@ import assert from 'node:assert/strict'
 import { readdir } from 'node:fs/promises'
 import { city } from '../../client/src/geo'
 import views from '../../client/src/geo/blockViews.json'
-import surroundings from '../../client/src/geo/surroundings.json'
+import { region } from '../../client/src/geo/region'
 import { inCity, resolveWaypoint } from '../../client/src/geo/walkingRoute'
 import { occupies, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 
-test('Distant buildings never replace playable buildings or introduce uncollidable street fronts', () => {
+test('Regional buildings are distinct from the detailed core and block movement along their walls', () => {
   const ids = new Set(city.buildings.map((b) => b.id))
-  for (const { id, points } of surroundings.buildings) {
+  for (const { id, points } of region.buildings) {
     assert.ok(!ids.has(id), id)
     ids.add(id)
-    assert.ok(points.length >= 3 && points.every(([x, z]) => Number.isFinite(x + z) && !inCity([x, z])), id)
+    assert.ok(points.length >= 3 && points.every(([x, z]) => Number.isFinite(x + z)), id)
+    if (inCity(points[0])) assert.ok(!streetClear(...points[0]), id)
   }
 })
 

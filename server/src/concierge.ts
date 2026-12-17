@@ -18,6 +18,12 @@ import type { PipAction, PipReply, Zone, Pose } from '@camwalk/shared'
 // https://www.fudgekitchen.co.uk/pages/cambridge-fudge-kitchen
 // https://www.corpus.cam.ac.uk/sites/default/files/files/Development%20Files/Pelicans%203/Pelican-Easter-08-v15.pdf
 const guide = {
+  west: 'You’re in West Cambridge. Try the University Library or West Hub on the map.',
+  northwest: 'You’re in northwest Cambridge. Look for Eddington and Darwin Green on the map.',
+  north: 'You’re north of the city centre. Search for Jesus Green or Castle Mound on the map.',
+  east: 'You’re east of the historic centre. Try the Cambridge Museum of Technology or the Grafton.',
+  southeast: 'You’re in southeast Cambridge. Look for Romsey or Cambridge Central Mosque on the map.',
+  south: 'You’re south of the centre. Try the Botanic Garden or Cambridge Railway Station.',
   court:
     'Pembroke College began with a Christmas Eve charter in 1347. Its first buildings stood around what’s now called Old Court.',
   museum:
@@ -41,7 +47,7 @@ const guide = {
     'Look for the Corpus Clock on the corner of Bene’t Street and Trumpington Street. The creature above the dial is called the Chronophage.',
   lab: 'The Old Cavendish Laboratory is on Free School Lane. James Clerk Maxwell was its first director when it opened in 1874.',
   astronomy:
-    'The Cambridge Observatory is on Madingley Road, beyond this city-centre walk. For science history nearby, try the Old Cavendish Laboratory on Free School Lane.',
+    'The Cambridge Observatory is on Madingley Road. For science history in the centre, try the Old Cavendish Laboratory on Free School Lane.',
   sidney:
     'Sidney Street runs north from the junction with St Andrew’s Street. Look for Sidney Sussex College’s main gate across from Sainsbury’s.',
   shops:
@@ -91,6 +97,12 @@ function nearby(zone: Zone, position?: Location): Topic {
     if (Math.hypot(x + 173, z - 203) < 13) return 'bridge'
   }
   switch (zone) {
+    case 'west':
+    case 'northwest':
+    case 'north':
+    case 'east':
+    case 'southeast':
+    case 'south':
     case 'court':
     case 'parade':
     case 'river':

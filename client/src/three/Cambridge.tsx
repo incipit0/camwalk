@@ -9,6 +9,7 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { Stars } from '@react-three/drei'
 import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
+import { regionalDistricts } from './Region'
 import { ground, details, lamps } from './Streets'
 import { stMary } from './StMary'
 import { kings } from './Kings'
@@ -110,6 +111,7 @@ const lightUp = new T.Vector3().crossVectors(sunlightOffset, lightRight).normali
 const shadowSpan = 72
 export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
   const sunlight = useRef<T.DirectionalLight>(null)
+  const stars = useRef<T.Points>(null)
   const renderer = useThree((s) => s.gl)
   const candidates = useMemo(() => lamps.slice(), [])
   const lights = useRef<T.PointLight[]>([])
@@ -126,6 +128,7 @@ export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
   useFrame(({ camera, clock }) => {
     riverTime.value = clock.elapsedTime
     const sun = sunlight.current!
+    stars.current?.position.copy(camera.position)
     const { x, z } = camera.position
     const center = sun.target.position.set(x, 3, z)
     const pitch = shadowSpan / sun.shadow.mapSize.x
@@ -148,7 +151,7 @@ export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
       <Suspense fallback={<color attach="background" args={[night ? '#182031' : '#cbdfef']} />}>
         <Sky night={night} rain={rain} />
       </Suspense>
-      {night && !rain && <Stars radius={144} depth={50} count={2600} factor={2.2} fade />}
+      {night && !rain && <Stars ref={stars} radius={105} depth={40} count={2600} factor={2.2} fade />}
       {night && <LampHalos rain={rain} />}
       <fog
         attach="fog"
@@ -213,6 +216,11 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
           <Model key={t.key} paint={t.paint} />
         ))}
       <Model paint={ground} />
+      {regionalDistricts
+        .filter((t) => t.near(at.x, at.z))
+        .map((t) => (
+          <Model key={t.key} paint={t.paint} />
+        ))}
       <Model paint={details} />
       {memorialModels.map(({ id, view: [x, z], paint }) =>
         Math.hypot(x - at.x, z - at.z) < 158 ? <Model key={id} paint={paint} /> : null

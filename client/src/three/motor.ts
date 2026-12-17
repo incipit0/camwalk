@@ -1,5 +1,5 @@
 import type { World, Collider, RigidBody } from '@dimforge/rapier3d-compat'
-import type { Pose } from '@camwalk/shared'
+import { insetCityPoint, withinCity, type Pose } from '@camwalk/shared'
 
 // The network pose is at the soles. Keep the small separation needed by
 // Rapier inside the capsule transform, independent of the camera.
@@ -43,11 +43,21 @@ export function pedestrian(world: World) {
       k.computeColliderMovement(capsule, { x: x * dt, y: velocity * dt, z: z * dt })
       const step = k.computedMovement(),
         base = body.translation()
-      grounded = k.computedGrounded()
-      if ((grounded && velocity < 0) || (velocity > 0 && step.y < velocity * dt - 0.002)) velocity = 0
       p.x = base.x + step.x
       p.z = base.z + step.z
       p.y = base.y + step.y - axisHeight
+      // The outer pavements are level. A high contact at a rail joint
+      // is not a landing, even when Rapier reports it as grounded.
+      grounded = k.computedGrounded() && (p.y < 0.08 || withinCity(p.x, p.z, radius + 0.15))
+      if ((grounded && velocity < 0) || (velocity > 0 && step.y < velocity * dt - 0.002)) velocity = 0
+      // Guard against a missed contact without changing ordinary wall slides.
+      if (!withinCity(p.x, p.z, radius)) {
+        const [x, z] = insetCityPoint(p.x, p.z, radius + clearance)
+        step.x = x - base.x
+        step.z = z - base.z
+        p.x = x
+        p.z = z
+      }
       // Follow actual travel, including wall slides. Ignore idle contact jitter
       // and keep the last heading when blocked or looking around at rest.
       if ((x || z) && Math.hypot(step.x, step.z) > 0.02 * dt) p.bodyYaw = Math.atan2(-step.x, -step.z)

@@ -26,7 +26,15 @@ function quad(k: Kit, a: V, b: V, c: V, d: V, tint: string) {
 // The cutout of a real branch has its stem at u=0.33. Start every spray at
 // that point and vary the lean of each frond so it has volume at eye level.
 // All the leaves share a single alpha-tested Kit batch.
-function spray(k: Kit, r: Random, root: V, size: number, palette: string[], count: number, narrow = false) {
+export function spray(
+  k: Kit,
+  r: Random,
+  root: V,
+  size: number,
+  palette: string[],
+  count: number,
+  narrow = false
+) {
   const [x, y, z] = root
   const phase = r(tau)
   for (let i = 0; i < count; i++) {

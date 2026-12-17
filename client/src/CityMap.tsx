@@ -32,11 +32,23 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { clamp, cityBounds, mapEast, type Pose, type Player } from '@camwalk/shared'
+import { clamp, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
 import { pinGap } from './geo/arrival'
-import { coords, ink, locator, mapPoint, paper, radar, worldPoint, type View } from './geo/atlas'
+import {
+  coords,
+  ink,
+  loadMapContext,
+  locator,
+  mapContextReady,
+  mapPoint,
+  paper,
+  radar,
+  worldPoint,
+  type View,
+} from './geo/atlas'
+import { centreView, constrainView as bounds, regionView } from './geo/mapView'
 import {
   destinations,
   distance,
@@ -52,6 +64,7 @@ import {
   addressLabels,
   annotations,
   categories,
+  regionalSites,
   sites,
   kind,
   hitPlace,
@@ -61,6 +74,7 @@ import {
   type Hit,
 } from './geo/mapLabels'
 import './city.css'
+import './regionMap.css'
 
 type Place = Waypoint & { Icon: LucideIcon; color: string }
 const gold = '#a95810',
@@ -104,6 +118,7 @@ function pin(place: Waypoint): Place {
 }
 const featured = [
   ...places,
+  ...regionalSites.filter((site) => !streetViews.some((s) => s.name === site.name)).map(pin),
   ...streetViews.filter((site) => !places.some((p) => p.name === site.name)).map(pin),
 ]
 type Travel = {
@@ -133,7 +148,7 @@ type MapState = {
   metres: number
 }
 
-const metres = (n: number) => Math.round(n) + ' m'
+const metres = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + ' km' : Math.round(n) + ' m')
 const status = ({ metres: m, path, waypoint, me }: MapState) => {
   if (!path.length) return 'No walking route'
   if (m >= 4) return metres(m)
@@ -304,10 +319,14 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
 
 // Spread out nearby map symbols in screen space. Fine leader lines point
 // back to the georeferenced entrance regardless of zoom level.
-function symbolPositions(v: View, me: Pose, team: Vec2[]) {
+function symbolPositions(v: View, me: Pose, team: Vec2[], selected?: string) {
   const occupied = [mapPoint(v, coords(me)), ...team]
-  return places.map(({ pos }, index) => {
+  return places.map(({ pos, name }, index) => {
     const [x, y] = mapPoint(v, pos)
+    // Keep the central marker and any selected stop at district scale.
+    // Fanning nine icons out over the neighbouring districts hides them.
+    if (v.scale < 0.44 && name !== 'Market Square' && name !== selected)
+      return { x, y, left: x, top: y, visible: false }
     let best: Vec2 = [x, y]
     const left = index === 1 || index === 4
     for (let i = 0; i < 90; i++) {
@@ -320,7 +339,7 @@ function symbolPositions(v: View, me: Pose, team: Vec2[]) {
       }
     }
     occupied.push(best)
-    return { x, y, left: best[0], top: best[1] }
+    return { x, y, left: best[0], top: best[1], visible: true }
   })
 }
 
@@ -342,6 +361,7 @@ function Atlas({
   const { me, path, friends, waypoint } = state
   const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
+  const background = useRef<HTMLCanvasElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [v, setView] = useState<View>({ x: -48, z: 30, width: 0, height: 0, scale: 1 })
   const [hover, setHover] = useState<Place>()
@@ -349,11 +369,26 @@ function Atlas({
 
   const [category, setCategory] = useState<Category>()
   const [placingPin, setPlacingPin] = useState(false)
+  const [outsideTap, setOutsideTap] = useState(false)
+  useEffect(() => {
+    if (!outsideTap) return
+    const timeout = window.setTimeout(() => setOutsideTap(false), 2200)
+    return () => window.clearTimeout(timeout)
+  }, [outsideTap])
   const [aerial, setAerial] = useState(false)
   const [expanded, expand] = useState(false)
   const shot =
     waypoint && streetViews.some((site) => site.name === waypoint.name) ? streetImage(waypoint.name) : undefined
   const [tiles, setTiles] = useState<(HTMLImageElement | undefined)[]>([])
+  const [contextReady, setContextReady] = useState(mapContextReady)
+  useEffect(() => {
+    if (contextReady) return
+    loadMapContext()
+      .then(() => setContextReady(true))
+      .catch((error) => {
+        console.warn('Showing the playable map without its surroundings.', error)
+      })
+  }, [contextReady])
   const hits = useRef<Hit[]>([])
   useEffect(() => {
     if (!aerial || tiles.filter(Boolean).length === 16) return
@@ -379,22 +414,11 @@ function Atlas({
   const cursors = useRef(new Map<number, Vec2>())
   const origin = useRef<Vec2>()
   const [dragging, setDragging] = useState(false)
-  const mapWidth = mapEast - cityBounds.west,
-    mapHeight = cityBounds.south - cityBounds.north
-  const bounds = (next: View) => {
-    const edgeX = Math.min(mapWidth / 2, (next.width * 0.4) / next.scale)
-    const edgeZ = Math.min(mapHeight / 2, (next.height * 0.4) / next.scale)
-    return {
-      ...next,
-      x: clamp(next.x, cityBounds.west + edgeX, mapEast - edgeX),
-      z: clamp(next.z, cityBounds.north + edgeZ, cityBounds.south - edgeZ),
-    }
-  }
-  const cityExtent = (width: number, height: number) =>
-    Math.max(0.25, Math.min((width - 58) / mapWidth, (height - 64) / mapHeight))
+  const fullMap = () => setView(regionView(v.width, v.height))
+  const wide = v.scale <= regionView(v.width, v.height).scale * 1.45
   const zoom = (factor: number, focus?: Vec2) =>
     setView((old) => {
-      const scale = clamp(old.scale * factor, cityExtent(old.width, old.height) * 0.9, 12)
+      const scale = clamp(old.scale * factor, regionView(old.width, old.height).scale * 0.9, 12)
       const [x, z] = focus ? worldPoint(old, focus) : [old.x, old.z]
       return bounds({
         ...old,
@@ -404,13 +428,6 @@ function Atlas({
       })
     })
   const recenter = () => setView((old) => ({ ...old, x: me.x, z: me.z, scale: Math.max(old.scale, 2.8) }))
-  const overview = (width: number, height: number): View => ({
-    x: -43,
-    z: width < height ? -32 : 26,
-    width,
-    height,
-    scale: Math.max(0.42, Math.min(2, (width - 74) / 418, (height - 93) / (width < height ? 586 : 480))),
-  })
   useLayoutEffect(() => {
     const el = dialog.current!,
       surface = canvas.current!
@@ -418,11 +435,18 @@ function Atlas({
     el.querySelector<HTMLButtonElement>('.city-close')?.focus({ preventScroll: true })
     const resize = () => {
       const { width, height } = surface.getBoundingClientRect()
-      const initial = overview(width, height)
-      const [x, y] = mapPoint(initial, coords(me))
-      if (x < 40 || x > width - 40 || y < 42 || y > height - 42) {
-        setView(bounds({ ...initial, x: me.x, z: me.z }))
-      } else setView(initial)
+      setView((old) => {
+        if (old.width) {
+          if (old.width === width && old.height === height) return old
+          if (old.scale <= regionView(old.width, old.height).scale * 1.01) return regionView(width, height)
+          return bounds({ ...old, width, height })
+        }
+        const initial = centreView(width, height)
+        const [x, y] = mapPoint(initial, coords(me))
+        return x < 40 || x > width - 40 || y < 42 || y > height - 42
+          ? bounds({ ...initial, x: me.x, z: me.z })
+          : initial
+      })
     }
     // Establish the projection before accepting the first map click.
     resize()
@@ -462,11 +486,17 @@ function Atlas({
     occupied.push(pt)
     return pt
   })
-  const markers = symbolPositions(v, me, team)
+  const markers = symbolPositions(v, me, team, waypoint?.name)
+  // The road and footprint layer changes only when the camera changes.
+  // Repositioning a teammate should not redraw an entire city.
+  useLayoutEffect(() => {
+    if (v.width) paper(setup(background.current!, v.width, v.height), v, aerial ? tiles : undefined)
+  }, [v, aerial, tiles, contextReady])
   useLayoutEffect(() => {
     if (!v.width) return
     const p = setup(canvas.current!, v.width, v.height)
-    paper(p, v, path, aerial ? tiles : undefined)
+    p.clearRect(0, 0, v.width, v.height)
+    ink(p, v, path)
     const pointers = [mapPoint(v, coords(me))]
     pointers.push(...team)
     if (waypoint) pointers.push(mapPoint(v, waypoint.pos))
@@ -487,7 +517,7 @@ function Atlas({
       p,
       v,
       aerial,
-      markers.map((marker, i) => ({ ...marker, ...places[i] })),
+      markers.flatMap((marker, i) => (marker.visible ? [{ ...marker, ...places[i] }] : [])),
       pointers,
       category
     )
@@ -507,12 +537,13 @@ function Atlas({
       p.strokeStyle = playerColor(player)
       p.stroke()
     })
-    locator(p, ...mapPoint(v, coords(me)), me.yaw)
-  }, [v, me, waypoint, friends, category, aerial, tiles])
+    locator(p, ...mapPoint(v, coords(me)), me.yaw, v.scale < 0.38)
+  }, [v, me, waypoint, friends, category, aerial])
   function focusPlace({ pos: [x, z] }: Waypoint) {
     setView((old) => bounds({ ...old, x, z, scale: Math.max(old.scale, 4.4) }))
   }
   function choose(place: Waypoint) {
+    setOutsideTap(false)
     setPlacingPin(false)
     setRoster(false)
     select(undefined)
@@ -530,7 +561,8 @@ function Atlas({
         (v.width - 120) / Math.max(1, Math.abs(me.x - u)),
         (v.height - 110) / Math.max(1, Math.abs(me.z - w))
       )
-      setView(bounds({ ...v, x: (u + me.x) / 2, z: (w + me.z) / 2, scale: Math.max(0.25, scale) }))
+      const full = regionView(v.width, v.height)
+      setView(scale <= full.scale ? full : bounds({ ...v, x: (u + me.x) / 2, z: (w + me.z) / 2, scale }))
     }
   }
   const at = (e: PointerEvent<HTMLCanvasElement>): Vec2 => {
@@ -539,6 +571,7 @@ function Atlas({
   }
   function down(e: PointerEvent<HTMLCanvasElement>) {
     if (e.button !== 0) return
+    setOutsideTap(false)
     e.currentTarget.setPointerCapture(e.pointerId)
     cursors.current.set(e.pointerId, at(e))
     origin.current = cursors.current.size === 1 ? at(e) : undefined
@@ -547,7 +580,10 @@ function Atlas({
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const from = cursors.current.get(e.pointerId)
     if (!from) {
-      e.currentTarget.style.cursor = hitPlace(hits.current, at(e)) ? 'pointer' : 'grab'
+      const point = at(e)
+      const inside = inCity(worldPoint(v, point))
+      e.currentTarget.style.cursor = inside && hitPlace(hits.current, point) ? 'pointer' : 'grab'
+      e.currentTarget.style.setProperty('--pin-cursor', inside ? 'crosshair' : 'not-allowed')
       return
     }
     const to = at(e)
@@ -567,13 +603,14 @@ function Atlas({
       const pos = worldPoint(v, at(e))
       // At low zoom a label can cover a street several blocks away.
       // Pin mode uses the actual pointer position, even over a label.
-      const site = placingPin ? undefined : hitPlace(hits.current, at(e))
-      if (site) choose(site)
-      else if (inCity(pos)) choose({ name: 'Dropped pin', pos })
+      if (inCity(pos)) {
+        const site = placingPin ? undefined : hitPlace(hits.current, at(e))
+        choose(site ?? { name: 'Dropped pin', pos })
+      } else setOutsideTap(true)
     }
     origin.current = undefined
   }
-  const ruler = [100, 50, 25, 10, 5].find((n) => n * v.scale < 106) ?? 5
+  const ruler = [3000, 2000, 1000, 500, 250, 100, 50, 25, 10, 5].find((n) => n * v.scale < 106) ?? 5
   const freePin =
     waypoint && !places.some((place) => place.name === waypoint.name) ? mapPoint(v, waypoint.pos) : undefined
   return (
@@ -610,10 +647,11 @@ function Atlas({
       }}
     >
       <div className="city-stage" data-placing-pin={placingPin}>
+        <canvas aria-hidden="true" ref={background} style={{ pointerEvents: 'none' }} />
         <canvas
           ref={canvas}
           className={dragging ? 'dragging' : ''}
-          aria-label="Map of central Cambridge"
+          aria-label="Map of central Cambridge and surrounding districts"
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -623,6 +661,7 @@ function Atlas({
         />
         {places.map(({ Icon, color, name }, i) => {
           const { left, top } = markers[i]
+          if (!markers[i].visible) return null
           return (
             <button
               key={name}
@@ -672,8 +711,15 @@ function Atlas({
 
         <div className="city-filters" role="group" aria-label="Map tools and categories">
           <button
+            className="city-region"
+            onClick={wide ? () => setView(centreView(v.width, v.height)) : fullMap}
+          >
+            {wide ? <Landmark size={16} /> : <MapIcon size={16} />}
+            {wide ? 'City centre' : 'Full map'}
+          </button>
+          <button
             aria-pressed={placingPin}
-            title="Place a pin anywhere, including under a label"
+            title="Place a pin inside the dashed line, including under a label"
             onClick={() => {
               setPlacingPin(!placingPin)
               setHover(undefined)
@@ -687,6 +733,9 @@ function Atlas({
             return (
               <button
                 key={key}
+                className="city-category"
+                aria-label={key}
+                title={key}
                 aria-pressed={category === key}
                 onClick={() => {
                   setQuery('')
@@ -731,23 +780,14 @@ function Atlas({
           <button title="Centre on me" aria-label="Centre on me" onClick={recenter}>
             <LocateFixed />
           </button>
-          <button
-            title="Map overview"
-            aria-label="Map overview"
-            onClick={() =>
-              setView({
-                ...v,
-                x: cityBounds.west + mapWidth / 2,
-                z: cityBounds.north + mapHeight / 2,
-                scale: cityExtent(v.width, v.height),
-              })
-            }
-          >
+          <button title="Map overview" aria-label="Map overview" onClick={fullMap}>
             <Maximize />
           </button>
         </div>
         <div className="city-legend">
-          {placingPin ? (
+          {outsideTap ? (
+            <strong role="status">Outside the walking area</strong>
+          ) : placingPin ? (
             <strong role="status">Tap the map to drop a pin</strong>
           ) : (
             <>
@@ -770,8 +810,8 @@ function Atlas({
           </button>
         )}
         <div className="city-scale">
-          <span style={{ width: ruler * v.scale }}>{ruler} m</span>
-          {aerial && <small>3D reconstruction</small>}
+          <span style={{ width: ruler * v.scale }}>{ruler >= 1000 ? ruler / 1000 + ' km' : ruler + ' m'}</span>
+          {aerial && <small>3D reconstruction · centre</small>}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             © OpenStreetMap contributors
           </a>

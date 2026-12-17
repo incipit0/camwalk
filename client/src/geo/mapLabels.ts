@@ -1,11 +1,13 @@
+import { insetCityPoint, withinCity } from '@camwalk/shared'
 import { streetAxes } from '../three/streetPlan'
 import { city, type Vec2 } from './index'
+import { region } from './region'
 import { xuZhimo } from './xuZhimo'
 import { crippsApproach, landmarkSites } from './landmarkSites'
 import { greenAddresses } from './greenStreet'
 import { andrewAddresses } from './stAndrews'
 import { distance, inCity, viewpoints, mapDirectory, type Waypoint } from './walkingRoute'
-import { mapPoint, type View } from './atlas'
+import { majorRoad, mapPoint, worldPoint, type View } from './atlas'
 
 // Addresses refer to the buildings. The pin itself sits on the walkable approach.
 export const addressLabels: Record<string, string> = {
@@ -58,14 +60,18 @@ export const categories = {
   Services: { color: '#537580', symbol: 'M0 -4v.1M-1 0h1v4M-2 4h4' },
 }
 export type Category = keyof typeof categories
-const streetNames = new Set(streetAxes.map((f) => f.tags.name))
+const streetNames = new Set([...streetAxes, ...region.roads].map((f) => f.tags.name))
+const regionalNames = new Set(region.pois.map((place) => place.tags.name))
 const tags = new Map(
-  [...city.buildings, ...city.pois].filter(({ tags }) => tags.name).map((f) => [f.tags.name, f.tags])
+  [...region.pois, ...city.buildings, ...city.pois]
+    .filter(({ tags }) => tags.name)
+    .map((f) => [f.tags.name, f.tags])
 )
 const photographed = new Set(viewpoints.map((s) => s.name))
 // Centre labels on the destination facade, even when its usable approach
 // lies across the street. Travel continues to use the unobstructed approach.
 const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
+for (const { tags, view } of region.pois) if (!facade.has(tags.name)) facade.set(tags.name, view)
 facade.set('Scudamore’s Mill Lane Punting Station', [-107.2, 277.02])
 // Street views look down a lane. Keep the geographic pin at the actual stop.
 for (const name of [
@@ -79,6 +85,21 @@ for (const name of [
   facade.delete(name)
 export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
+  'The Grafton': 'Shops',
+  'Cambridge University Botanic Garden': 'Sights',
+  'Castle Mound': 'Sights',
+  'Mill Road Cemetery': 'Sights',
+  'Coe Fen': 'Sights',
+  'Fitzwilliam Museum': 'Sights',
+  'West Road Concert Hall': 'Sights',
+  'Bridge of Sighs': 'Sights',
+  'Romsey Recreation Ground': 'Sights',
+  'Cambridge Leisure Park': 'Sights',
+  'Jesus Green Lido': 'Sights',
+  'West Hub': 'Colleges',
+  'Cambridge Judge Business School': 'Colleges',
+  'Sidgwick Site': 'Colleges',
+  'Department of Materials Science and Metallurgy': 'Colleges',
   Barclays: 'Services',
   'HSBC UK': 'Services',
   Santander: 'Services',
@@ -160,7 +181,12 @@ export function kind(name: string): Category {
     )
       return 'Food'
     if (t.shop || t.amenity === 'pharmacy' || t.building === 'retail') return 'Shops'
-    if (t.tourism || t.historic || ['arts_centre', 'theatre', 'place_of_worship', 'cinema'].includes(t.amenity))
+    if (
+      t.tourism ||
+      t.historic ||
+      ['park', 'garden', 'nature_reserve'].includes(t.leisure) ||
+      ['arts_centre', 'theatre', 'place_of_worship', 'cinema'].includes(t.amenity)
+    )
       return 'Sights'
   }
   return photographed.has(name) ? 'Sights' : 'Services'
@@ -168,7 +194,7 @@ export function kind(name: string): Category {
 export const sites = mapDirectory
   .filter(
     ({ name }) =>
-      (!streetNames.has(name) || name === 'Grand Arcade') &&
+      (!streetNames.has(name) || regionalNames.has(name) || name === 'Grand Arcade') &&
       ![
         'St Andrew’s Street',
         'Sidney Street',
@@ -180,6 +206,17 @@ export const sites = mapDirectory
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))
+export const regionalSites = sites.filter((s) => regionalNames.has(s.name))
+// Reserve room for the rail station and entrances by the eastern edge
+// before fitting the broader district labels around them.
+const overviewPins: Record<string, string> = {
+  'Cambridge Central Mosque': 'Mosque',
+  'Cambridge Railway Station': 'Station',
+  'Cambridge Junction': 'Junction',
+}
+const byPriority = [...regionalSites].sort(
+  (a, b) => Number(!!overviewPins[b.name]) - Number(!!overviewPins[a.name])
+)
 export function mapLink([x, z]: Vec2) {
   const { east, north, lat, lon } = city.projection
   return (
@@ -190,29 +227,67 @@ export function mapLink([x, z]: Vec2) {
   )
 }
 
-type Road = { name: string; pos: Vec2; angle: number; length: number }
+type Road = { name: string; pos: Vec2; angle: number; length: number; major: boolean; inward?: Vec2 }
 function roadLabels() {
   const candidates: Road[] = []
-  for (const { points, tags } of streetAxes) {
+  for (const { points, tags } of [...streetAxes, ...region.roads]) {
     if (!tags.name) continue
+    const major = majorRoad(tags.highway)
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
         b = points[i],
         dx = b[0] - a[0],
         dz = b[1] - a[1]
       const pos: Vec2 = [a[0] + dx / 2, a[1] + dz / 2]
-      if (!inCity(pos)) continue
-      candidates.push({
-        name: tags.name,
-        pos,
-        angle: Math.atan2(dz, dx) - (dx < 0 ? Math.sign(dz || 1) * Math.PI : 0),
-        length: distance(a, b),
-      })
+      const length = distance(a, b)
+      if (length < 1.5) continue
+      const angle = Math.atan2(dz, dx) - (dx < 0 ? Math.sign(dz || 1) * Math.PI : 0)
+      const road = { name: tags.name, pos, angle, length, major }
+      if (inCity(pos)) candidates.push(road)
+      else if (major || tags.highway === 'residential') {
+        // The perimeter follows the near kerb on roads such as Gilbert
+        // Road. Keep anchors on that kerb, parallel to the actual street.
+        // Leave an alternative alongside a selected pin on narrow screens.
+        const count = Math.ceil(length / 12)
+        const nx = (7 * dz) / length,
+          nz = (-7 * dx) / length
+        for (let j = 0; j < count; j++) {
+          const t = (j + 0.5) / count
+          const x = a[0] + t * dx,
+            z = a[1] + t * dz
+          if (!withinCity(x + nx, z + nz) && !withinCity(x - nx, z - nz)) continue
+          const edge = insetCityPoint(x, z)
+          const d = Math.hypot(edge[0] - x, edge[1] - z)
+          if (!d || d > 6.5) continue
+          const inward: Vec2 = [(edge[0] - x) / d, (edge[1] - z) / d]
+          if (Math.abs(dx * inward[0] + dz * inward[1]) < length * 0.25)
+            candidates.push({ ...road, pos: edge, inward })
+        }
+      }
     }
   }
-  return candidates.sort((a, b) => b.length - a.length)
+  return candidates.sort((a, b) => Number(b.major) - Number(a.major) || b.length - a.length)
 }
 const roads = roadLabels()
+// Orientation labels are geographic areas, separate from the precise
+// searchable stops. Thresholds are pixels per metre.
+const areas: [string, number, number, number][] = [
+  ['West Cambridge', -1668, -741, 0],
+  ['Petersfield', 1275, 447, 0],
+  ['Castle Hill', -522, -1093, 0],
+  ['Newnham', -913, 421, 0],
+  ['The Kite', 897, -237, 0.11],
+]
+// Keep the overview readable without moving any waypoint to make room.
+// Captions for large parks are clickable across the whole text box.
+const shortNames: Record<string, string> = {
+  'Cambridge University Botanic Garden': 'Botanic Garden',
+  'Cambridge Railway Station': 'Cambridge station',
+  'Cambridge Central Mosque': 'Central Mosque',
+  'The Centre for Computing History': 'Computing History',
+  'Cambridge Museum of Technology': 'Museum of Technology',
+  'Cambridge University Library': 'University Library',
+}
 const districts: [string, number, number, number][] = [
   ['The Backs', -324, -43, 0.6],
   ['King’s College', -111, -30, 0.62],
@@ -244,7 +319,7 @@ export function annotations(
 ) {
   const compact = v.width < 640
   const space: Box[] = [
-    [0, 0, compact ? v.width : 435, 62],
+    [0, 0, compact ? v.width : 676, 62],
     [v.width - 112, 0, v.width, 62],
     [0, v.height - 118, 105, v.height],
     [v.width - 71, v.height - (compact ? 188 : 270), v.width, v.height],
@@ -275,6 +350,13 @@ export function annotations(
       b = Math.abs(Math.cos(angle))
     const box = reserve(x, y, b * w + a * h, a * w + b * h)
     if (!clear(box)) return
+    // Check along the caption so a bend between its ends cannot cross the halo.
+    const steps = Math.ceil(w / 10)
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps - 0.5) * w
+      const pt = worldPoint(v, [x + t * Math.cos(angle), y + t * Math.sin(angle)])
+      if (!withinCity(...pt, 10 / v.scale)) return
+    }
     space.push(box)
     p.save()
     p.translate(x, y)
@@ -302,6 +384,74 @@ export function annotations(
       text(name, x, y - 28, font, color)
     if (box) hits.push({ box, place: { name, pos } })
   }
+  if (v.scale < 0.8 && !filter) {
+    for (const [name, x, z, minScale] of areas) {
+      if (
+        v.scale >= minScale &&
+        text(
+          name,
+          ...mapPoint(v, [x, z]),
+          compact ? '600 12px Arial,sans-serif' : '600 14px Arial,sans-serif',
+          '#526379',
+          0,
+          14
+        )
+      )
+        names.add(name)
+    }
+    for (const place of byPriority) {
+      const { name } = place
+      const t = tags.get(name)!
+      const area = t.place === 'suburb' || name === 'Darwin Green'
+      const green = t.leisure === 'park' || t.leisure === 'garden' || name === 'Coe Fen'
+      const transit = t.railway === 'station'
+      const marked = !!overviewPins[name]
+      if (!green && !area && !marked && v.scale < 0.18) continue
+      const title = compact && marked ? overviewPins[name] : (shortNames[name] ?? name)
+      const color = green
+        ? '#246f43'
+        : transit
+          ? '#125aa6'
+          : area
+            ? '#526379'
+            : categories[place.category].color
+      const font = area && !compact ? '600 14px Arial,sans-serif' : '600 12px Arial,sans-serif'
+      const [x, y] = mapPoint(v, physicalPosition(place))
+      p.font = font
+      const d = p.measureText(title).width / 2 + (compact ? 8 : 12)
+      if (marked && (!clear(reserve(x, y, 14, 14)) || !withinCity(...worldPoint(v, [x, y]), 7 / v.scale)))
+        continue
+      const box = marked
+        ? text(title, x - d, y, font, color) ||
+          text(title, x + d, y, font, color) ||
+          text(title, x - d + 10, y - 18, font, color) ||
+          text(title, x + d - 10, y - 18, font, color) ||
+          text(title, x - d + 10, y + 18, font, color)
+        : text(title, x, y, font, color, 0, 8) ||
+          (area
+            ? text(title, x, y - 20, font, color, 0, 8) ||
+              text(title, x - 10, y - 30, font, color, 0, 8) ||
+              text(title, x - 14, y + 16, font, color, 0, 8) ||
+              text(title, x + 17, y, font, color, 0, 8)
+            : undefined)
+      if (box || marked) {
+        if (marked) {
+          p.beginPath()
+          p.arc(x, y, 4, 0, 2 * Math.PI)
+          p.fillStyle = color
+          p.fill()
+          p.strokeStyle = '#fff'
+          p.lineWidth = 1.6
+          p.stroke()
+          const dot = reserve(x, y, 14, 14)
+          space.push(dot)
+          hits.push({ box: dot, place })
+        }
+        if (box) hits.push({ box, place })
+        names.add(name)
+      }
+    }
+  }
   for (const [name, x, z, scale] of districts) {
     if (v.scale < scale || v.scale > 4) continue
     if (
@@ -314,19 +464,29 @@ export function annotations(
     )
       names.add(name)
   }
-  for (const [x, z, degrees] of [
-    [-233, -40, 85],
-    [-206, 96, 67],
-    [-241, -177, 82],
-  ]) {
-    text('River Cam', ...mapPoint(v, [x, z]), 'italic 13px Georgia', '#12659b', (degrees * Math.PI) / 180)
-  }
-  const drawn = new Map<string, Vec2>()
+  if (v.scale > 0.53)
+    for (const [x, z, degrees] of [
+      [-233, -40, 85],
+      [-206, 96, 67],
+      [-241, -177, 82],
+    ]) {
+      text('River Cam', ...mapPoint(v, [x, z]), 'italic 13px Georgia', '#12659b', (degrees * Math.PI) / 180)
+    }
+  const drawn = new Map<string, Vec2[]>()
   function street(name: string, pos: Vec2, angle: number) {
     const pt = mapPoint(v, pos)
-    const last = drawn.get(name)
-    if (last && distance(last, pt) < 355) return
-    if (text(name, ...pt, '500 12px Arial,sans-serif', '#455366', angle)) drawn.set(name, pt)
+    const anchors = drawn.get(name) ?? []
+    if (anchors.some((other) => distance(other, pt) < 355)) return
+    if (
+      text(
+        name,
+        ...pt,
+        v.scale < 0.34 ? '500 11px Arial,sans-serif' : '500 12px Arial,sans-serif',
+        '#455366',
+        angle
+      )
+    )
+      drawn.set(name, [...anchors, pt])
   }
   // Long streets made up of many short ways need stable anchors at low zoom.
   const main: [string, number, number, number][] = [
@@ -340,20 +500,42 @@ export function annotations(
     ['Pembroke Street', 107, 193, -36],
   ]
   if (v.scale > 0.85) for (const [name, x, z, a] of main) street(name, [x, z], (a * Math.PI) / 180)
-  for (const { name, pos, angle, length } of roads) {
-    if (v.scale * length < Math.min(65, 8 + 3 * name.length)) continue
-    street(name, pos, angle)
+  for (const { name, pos, angle, length, major, inward } of roads) {
+    if (v.scale < 0.22 && !major) break
+    if (v.scale * length < (major ? Math.min(14, 6 + name.length * 0.5) : Math.min(65, 8 + 3 * name.length)))
+      continue
+    if (Math.abs(pos[0] - v.x) * v.scale > v.width / 2 || Math.abs(pos[1] - v.z) * v.scale > v.height / 2)
+      continue
+    if (inward) {
+      if (v.scale < 1) continue
+      const d = 13 / v.scale
+      street(name, [pos[0] + d * inward[0], pos[1] + d * inward[1]], angle)
+    } else street(name, pos, angle)
   }
   const gap = filter ? 25 : v.scale < 2 ? 54 : 32
   const used: Vec2[] = []
   for (const place of sites) {
     const { name, category } = place
     if (names.has(name) || (filter && category !== filter)) continue
-    if (!filter && !photographed.has(name) && v.scale < (category === 'Services' ? 2.4 : 1.1)) continue
+    if (!filter) {
+      const minScale = regionalNames.has(name)
+        ? 0.24
+        : photographed.has(name)
+          ? 0.44
+          : category === 'Services'
+            ? 2.4
+            : 1.1
+      if (v.scale < minScale) continue
+    }
     const pt = mapPoint(v, physicalPosition(place)),
       [x, y] = pt
     const icon = reserve(x, y, 23, 23)
-    if (!clear(icon) || used.some((q) => distance(q, pt) < gap)) continue
+    if (
+      !clear(icon) ||
+      !withinCity(...worldPoint(v, pt), 12 / v.scale) ||
+      used.some((q) => distance(q, pt) < gap)
+    )
+      continue
     const { color, symbol } = categories[category]
     p.font = font
     const d = p.measureText(name).width / 2 + 17

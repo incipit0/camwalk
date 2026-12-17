@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { cityBounds } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
+import { region } from '../../client/src/geo/region'
 import { mapPoint, worldPoint } from '../../client/src/geo/atlas'
 import {
   destinations,
@@ -149,7 +151,9 @@ test('Street names select their own approaches, with room past the signs and par
 })
 
 test('Every mapped street inside the playable region is searchable, including clipped streets', () => {
-  const names = new Set(city.roads.filter((f) => f.tags.name && f.points.some(inCity)).map((f) => f.tags.name))
+  const names = new Set(
+    [...city.roads, ...region.roads].filter((f) => f.tags.name && f.points.some(inCity)).map((f) => f.tags.name)
+  )
   for (const name of names) {
     const target = resolveWaypoint(name)
     assert.ok(target && inCity(target.pos), name)
@@ -166,6 +170,56 @@ test('Every mapped street inside the playable region is searchable, including cl
   }
 })
 
+test('Map search and Pip reach the regional landmarks ahead of similarly named streets and car parks', () => {
+  for (const [query, name] of [
+    ['Cambridge station', 'Cambridge Railway Station'],
+    ['Mill Road Mosque', 'Cambridge Central Mosque'],
+    ['Computer museum', 'The Centre for Computing History'],
+    ['Train station', 'Cambridge Railway Station'],
+    ['Botanic Gardens', 'Cambridge University Botanic Garden'],
+    ['University Library', 'Cambridge University Library'],
+    ['The Fitzwilliam', 'Fitzwilliam Museum'],
+    ['West Cambridge', 'West Hub'],
+    ['Petersfield', 'Petersfield'],
+    ['Newnham', 'Newnham'],
+    ['The Kite', 'The Kite'],
+    ['Castle Hill', 'Castle Hill'],
+  ]) {
+    const first = searchWaypoints(query)[0]
+    assert.equal(first.name, name)
+    assert.deepEqual(resolveWaypoint('Walk me to ' + query), first)
+    assert.deepEqual(resolveWaypoint('Teleport to ' + query), first)
+  }
+})
+
+test('Long navigation replans from the walker’s new position and rejects points beyond the polygon', () => {
+  const goal = resolveWaypoint('Cambridge Station')!.pos
+  const route = walkingRoute(parade, goal)
+  assert.ok(route.length > 3)
+  const mid = Math.floor(route.length / 2)
+  const resume = walkingRoute(route[mid], goal)
+  assert.deepEqual(resume.slice(1), route.slice(mid))
+  const offPath = resolveWaypoint('Eddington')!.pos
+  const corrected = walkingRoute(offPath, goal)
+  assert.deepEqual(corrected[0], offPath)
+  assert.ok(distance(corrected.at(-1)!, goal) < 1.5)
+  const outside: Vec2 = [cityBounds.east - 1, cityBounds.north + 1]
+  assert.ok(!inCity(outside))
+  assert.equal(snapDestination(outside), undefined)
+  assert.deepEqual(walkingRoute(parade, outside), [])
+  assert.deepEqual(walkingRoute(outside, goal), [])
+})
+
+test('The route from King’s Parade to the mosque uses Mill Road Bridge across the railway', () => {
+  const deck = region.roads.find((f) => f.id === 'w4241931')!
+  assert.equal(deck.tags.name, 'Mill Road')
+  assert.ok(deck.tags.bridge)
+  const [a, b] = [deck.points[0], deck.points.at(-1)!]
+  const midpoint: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const path = walkingRoute(parade, resolveWaypoint('Cambridge Central Mosque')!.pos)
+  assert.ok(path.slice(1).some((to, i) => nearest(...midpoint, path[i], to) < 5 ** 2))
+})
+
 test('Snapping arbitrary pins stays on dry ground or a bridge and rejects invalid coordinates', () => {
   for (let x = -427; x <= 358; x += 31)
     for (let z = -428; z <= 316; z += 31) {
@@ -175,5 +229,5 @@ test('Snapping arbitrary pins stays on dry ground or a bridge and rejects invali
   assert.ok(distance(snapDestination(bridge)!, bridge) < 1)
   assert.equal(snapDestination([Infinity, 0]), undefined)
   assert.equal(snapDestination([0, NaN]), undefined)
-  assert.equal(snapDestination([-500, 100]), undefined)
+  assert.equal(snapDestination([cityBounds.west - 1, 100]), undefined)
 })

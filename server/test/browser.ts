@@ -228,7 +228,11 @@ async function cityMap(page: Page) {
   const radar = page.getByRole('button', { name: 'Open city map' })
   const dialog = page.getByRole('dialog', { name: 'City map' })
   const marker = dialog.getByRole('button', { name: 'Set waypoint at Market Square' })
-  const position = async () => marker.evaluate((el) => el.getBoundingClientRect().left)
+  const position = () =>
+    marker.evaluate((el) => {
+      const { left, top } = el.getBoundingClientRect()
+      return { left, top }
+    })
   const clear = dialog.getByRole('button', { name: 'Clear waypoint' })
   await page.keyboard.press('m')
   await dialog.waitFor()
@@ -249,13 +253,32 @@ async function cityMap(page: Page) {
   await dialog.getByRole('button', { name: 'Shops', exact: true }).click()
   await dialog.getByRole('button', { name: 'Show street map' }).click()
   await clear.click()
+  await dialog.getByRole('button', { name: 'Full map', exact: true }).click()
+  const wide = await position()
+  await page.screenshot({ path: 'test-results/full-region-map.png' })
+  // The streets beyond the northeast edge are visible for orientation.
+  // Tapping them must keep the pin tool active without setting a route.
+  const surface = dialog.getByLabel('Map of central Cambridge')
+  const bounds = await surface.boundingBox()
+  assert(bounds)
+  const drop = dialog.getByRole('button', { name: 'Drop pin', exact: true })
+  await drop.click()
+  await surface.click({ position: { x: bounds.width * 0.81, y: bounds.height * 0.24 } })
+  await dialog.getByText('Outside the walking area').waitFor()
+  assert.equal(await clear.count(), 0)
+  assert.equal(await drop.getAttribute('aria-pressed'), 'true')
+  await drop.click()
+  await dialog.getByRole('button', { name: 'City centre', exact: true }).click()
+  const centre = await position()
+  assert(Math.hypot(centre.left - wide.left, centre.top - wide.top) > 100, 'City centre did not zoom in')
   await dialog.getByRole('button', { name: 'Map overview' }).click()
   const before = await position()
+  assert.deepEqual(before, wide, 'Both overview controls should show the entire playable region')
   await dialog.getByRole('button', { name: 'Zoom in' }).click()
   const after = await position()
-  assert(Math.abs(after - before) > 5, 'Zoom did not move the Market Square marker')
+  assert(Math.hypot(after.left - before.left, after.top - before.top) > 5, 'Zoom did not move the marker')
   await page.keyboard.press('ArrowLeft')
-  assert(Math.abs((await position()) - after) > 5, 'Arrow key did not pan the city map')
+  assert(Math.abs((await position()).left - after.left) > 5, 'Arrow key did not pan the city map')
   await dialog.getByRole('button', { name: 'Map overview' }).click()
   await dialog.getByRole('button', { name: 'Route to Pembroke College Old Court' }).click()
   await clear.waitFor()
@@ -504,6 +527,22 @@ try {
     'Partner did not see the arrival at the main Grand Arcade entrance'
   )
   console.log('Both tabs reached the new street extension without clipping the position.')
+  for (const [name, x, z] of [
+    ['Eddington', -2086.2, -1586.9],
+    ['Cambridge Central Mosque', 2369, 801],
+    ['Cambridge Junction', 1280, 1492.8],
+  ] as const) {
+    poses.length = 0
+    await a.keyboard.press('m')
+    await field.fill(name)
+    await field.press('Enter')
+    await city.getByRole('button', { name: 'Teleport here' }).click()
+    await waitUntil(
+      () => poses.some((p) => Math.hypot(p.x - x, p.z - z) < 0.2 && Math.abs(p.y) < 0.15),
+      'Missing regional arrival at ' + name
+    )
+  }
+  console.log('West and southeast arrivals reached both tabs.')
   poses.length = 0
   const inscription = a.waitForResponse((r) => r.url().endsWith('/xu-zhimo/stone.jpg'))
   await a.keyboard.press('m')

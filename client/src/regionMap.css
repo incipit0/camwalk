@@ -1,0 +1,40 @@
+.city-filters .city-region {
+  color: #0c536f;
+  background: #f5fcff;
+  box-shadow:
+    inset 0 0 0 1.5px #1e6688,
+    var(--shadow);
+}
+
+@media (max-width: 530px) and (orientation: portrait) {
+  .city-filters {
+    gap: 4px;
+  }
+  .city-filters button {
+    padding: 0 clamp(4px, 2vw, 9px);
+  }
+  .city-filters .city-category {
+    width: clamp(28px, 8vw, 34px);
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+    flex: none;
+  }
+  .city-filters .city-category svg {
+    display: block;
+  }
+}
+
+@media (min-width: 912px) and (max-width: 1150px) {
+  .city-filters {
+    gap: 6px;
+  }
+  .city-filters button {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .city-filters button svg {
+    display: none;
+  }
+}
