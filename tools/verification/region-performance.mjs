@@ -63,7 +63,7 @@ function observe() {
         z = pos.z
       }
       stats.memory = renderer.info.memory
-      if (document.querySelector('.city-stop')) stats.frames.push({ time, change })
+      if (document.querySelector('.city-stop')) stats.frames.push({ time, change, x: pos.x, z: pos.z })
     }
   })
 }
@@ -94,15 +94,19 @@ async function enter(page) {
       .getEntriesByType('resource')
       .filter((r) => r.startTime >= start && r.responseEnd <= ready)
     const byType = {}
+    const images = []
     for (const r of resources) {
-      const ext = new URL(r.name).pathname.match(/\.([a-z\d]+)$/i)?.[1] || 'other'
+      const path = new URL(r.name).pathname
+      const ext = path.match(/\.([a-z\d]+)$/i)?.[1] || 'other'
       byType[ext] = (byType[ext] ?? 0) + r.transferSize
+      if (['jpg', 'webp', 'png', 'hdr', 'avif'].includes(ext)) images.push({ path, bytes: r.transferSize })
     }
     return {
       gpu: window.bench.gpu,
       joinToControlMs: Math.round(ready - start),
       transferBytes: resources.reduce((sum, r) => sum + r.transferSize, 0),
       byType,
+      images: images.sort((a, b) => b.bytes - a.bytes),
       peakHeapBytes: entryPeak,
       scripts: resources
         .filter((r) => new URL(r.name).pathname.endsWith('.js'))
@@ -153,8 +157,11 @@ async function visit(page, pose) {
     const intervals = frames.slice(1).map((frame, i) => frame.time - frames[i].time)
     const changes = frames.flatMap((f, i) => (f.change ? [i] : []))
     assert(changes.length && intervals.length, 'Expected a neighbourhood crossing')
+    const worst = intervals.indexOf(Math.max(...intervals))
+    const { x, z, time } = frames[worst]
     return {
       allMs: times(intervals),
+      worstAt: { x, z, frame: worst, elapsedMs: Math.round(time - frames[0].time) },
       changeCount: changes.length,
       // The crossing interval and 23 following frames allow for a delayed rebuild.
       changeMs: times(changes.flatMap((i) => intervals.slice(Math.max(0, i - 1), i + 23))),
@@ -212,7 +219,7 @@ try {
     scripts.length = 0
     const entry = await enter(page)
     report[phase] = { ...entry, startScripts: scripts.slice() }
-    console.log(phase, entry)
+    console.log(phase, { ...entry, images: entry.images.length })
     await writeFile(file, JSON.stringify(report, null, 2))
     if (phase === 'warm') {
       await page.getByTitle('Camera settings').click()

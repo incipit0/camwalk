@@ -99,11 +99,17 @@ The [browser check](../../server/test/region-loading-browser.ts) verifies that K
 
 The [performance check](region-performance.mjs) writes `test-results/region-bench/current.json`. Use a different report name for each run. Pass a production output directory after the name to test a saved build. Compare the same machine, browser, viewport and street data with other benchmarks stopped. The local server uses unthrottled loopback without compression.
 
-* Entry measures a guest click to the first rendered player frame, first in a fresh browser and then in the same tab. HTTP byte counts cover resources completed in that interval. JavaScript heap samples exclude GPU memory.
-* The player walks from Guest Road to Emery Street and back at the fastest slider setting. Frame intervals around the 45 m camera threshold estimate the cost of changing tiles. Check the sample counts alongside the 95th percentile and worst interval.
+* Entry measures a guest click to the first rendered player frame, first in a fresh browser and then in the same tab. HTTP byte counts cover resources completed in that interval. Each entry lists image paths and transfer sizes in descending order. JavaScript heap samples exclude GPU memory.
+* The player walks from Guest Road to Emery Street and back at the fastest slider setting. Frame intervals around the 45 m camera threshold estimate the cost of changing tiles. Check the sample counts alongside the 95th percentile and worst interval. Each walk records the camera position and elapsed time just before its longest frame gap in `worstAt`.
 * Repeated teleports between the station and 44A Mill Road sample Three.js geometry and texture counts and the JavaScript heap after garbage collection. Compare later visits to the same stop after the initial loads.
 
 Regional building files join a neighbourhood download automatically when their cameras enter `regionalBlockViews.json`. Newly created files stay eager until camera generation. Atlas, verification and geometry tools load all detail before measuring or capturing a scene.
+
+### Scene textures
+
+[Vite](../../client/sceneTextures.ts) prepares photographs and diffuse maps from local originals on the first development run or build. It reuses the results in `client/.vite/scene` while the source bytes, recipe and encoder versions are unchanged. Production copies go into `dist/assets`. Keep the original photographs and attribution pages in `client/public`. Leave generated files out of Git.
+
+Run `npm run test:browser` to check the production walk uses the prepared backdrops and original outdoor HDR lighting. For a visual comparison, inspect the shop windows at Tindalls and Grand Arcade, the Eagle sign on Bene’t Street and the north and west walls inside Pembroke Old Court. The full Cambridge panorama is still used on the landing page.
 
 ## Destination checks
 

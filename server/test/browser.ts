@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
 import { spawn, type Pose, type Item } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
 process.env.OPENAI_API_KEY = ''
 const world = createWorld(':memory:', undefined, {
@@ -421,9 +422,24 @@ try {
   const guest = await browser.newPage({ viewport })
   await guest.goto(home)
   await guest.fill('#name', 'Visitor')
+  const downloads = new Set<string>()
+  guest.on('response', (r) => {
+    if (r.ok()) downloads.add(new URL(r.url()).pathname)
+  })
   await guest.getByRole('button', { name: 'Explore as guest' }).click()
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
   await guest.getByTitle('First person (V)').waitFor()
+  // The original Cambridge panorama belongs to the landing page. Entering
+  // the walk should fetch prepared backdrops while retaining outdoor HDR.
+  for (const source of [...Object.keys(photoSizes), ...Object.keys(roomExposures)])
+    assert(!downloads.has(source), 'Walk downloaded the full source ' + source)
+  for (const source of ['/materials/cambridge.hdr', '/materials/sky.hdr'])
+    assert(downloads.has(source), 'Missing outdoor lighting ' + source)
+  for (const name of ['gear_store', 'warm_restaurant', 'comfy_cafe', 'brick-diff'])
+    assert(
+      [...downloads].some((url) => url.startsWith('/assets/scene-' + name + '-') && url.endsWith('.webp')),
+      'Missing prepared texture ' + name
+    )
   assert.equal(await guest.getByTitle('Invite friends').count(), 0)
   assert.equal(new URL(guest.url()).search, '')
   await guest.close()

@@ -2,6 +2,8 @@
 
 These original files come from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They are stored locally under shorter names.
 
+The 3D scene uses WebP copies of diffuse maps when they are smaller at the same resolution. The original files, linear normal and roughness maps, sky and lighting panoramas remain unchanged.
+
 | Local prefix | Source | Creator | Width per repeat |
 | --- | --- | --- | --- |
 | `stone` | [Sandstone Blocks 08](https://polyhaven.com/a/sandstone_blocks_08) | Rob Tuytel | 3 m |
@@ -30,8 +32,10 @@ Additional 1K diffuse, normal and roughness sets are from the same CC0 library. 
 | `setts` | [Pavement 05](https://polyhaven.com/a/pavement_05) | Jan Burghardt | 3.45 m |
 | `herringbone` | [Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement) | Charlotte Baglioni | 2 m |
 
-The herringbone maps use 2K resolution. The flagstone shader samples individual stones from the granite scan in 450 mm courses of varying length. These are photographic material samples laid to match Cambridge street references. They were not surveyed in place.
+The herringbone diffuse map is 2K, with 1K normal and roughness maps. The flagstone shader samples individual stones from the granite scan in 450 mm courses of varying length. These are photographic material samples laid to match Cambridge street references. They were not surveyed in place.
 
 ## Window backdrops
 
 The room views use Poly Haven’s CC0 [Comfy Cafe](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda, [Phone Shop](https://polyhaven.com/a/phone_shop) by Philip Modin, [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal and Jarod Guest, and [Gear Store](https://polyhaven.com/a/gear_store) by Dimitrios Savva and Jarod Guest. These photographic interiors approximate depth behind the shop-specific glazing, fittings and merchandise. They do not document each tenant's actual interior.
+
+The build prepares 3072 × 1536 WebP copies of Comfy Cafe, Decor Shop and Phone Shop from the 8K JPEGs. It tone maps the Warm Restaurant and Gear Store HDR panoramas into 2048 × 1024 sRGB WebP textures at their original resolution. Window reflections and night lighting remain dynamic.

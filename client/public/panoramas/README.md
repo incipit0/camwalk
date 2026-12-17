@@ -6,6 +6,8 @@ The landing page and Pembroke College model use `cambridge.jpg`. The [reconstruc
 
 [Cambridge](https://polyhaven.com/a/cambridge) by **Andreas Mischok** via Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The local file `cambridge.jpg` is the [8K tonemapped JPEG](https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cambridge.jpg). The camera location is also recorded on [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cambridge_%E2%80%93_Panorama_(Andreas_Mischok_via_Poly_Haven).jpg).
 
+The landing page uses the full JPEG. For the Pembroke College model, the build saves a 2560 × 768 crop as lossless WebP at the original pixel density.
+
 ## Trumpington Street and Fen Causeway
 
 All six street photographs are by **Bastian Greshake Tzovaras**, photographed on 17 July 2024 and published by Panoramax under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [original sequence and rights metadata](https://panoramax.openstreetmap.fr/api/collections/f7a1bf29-2576-413f-81fc-98bd1ce80257). These JPEGs retain their original licence. The camera vehicle is visible at the bottom of the street photos.

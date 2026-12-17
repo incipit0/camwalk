@@ -3,6 +3,7 @@ import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
 import { shelter } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
+import { photoSizes, roomExposures, textureURL } from './textureURL'
 
 // Shared maps stay resident when moving between the two scenes. The renderer
 // recreates GPU resources on a context change without downloading them again.
@@ -29,7 +30,7 @@ export function texture(name: string, kind = 'diff') {
   const key = name + '-' + kind
   let tex = maps.get(key)
   if (!tex) {
-    tex = new T.TextureLoader().load('/materials/' + key + '.jpg')
+    tex = new T.TextureLoader().load(textureURL('/materials/' + key + '.jpg'))
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     tex.anisotropy = 8
     if (kind === 'diff') tex.colorSpace = T.SRGBColorSpace
@@ -46,16 +47,16 @@ export function photo(file: string, interior = false) {
   const cached = maps.get(file)
   if (cached) return cached
   let map: T.Texture
-  const bookshop = file === '/senate/trinity.jpg' || file === '/senate/shop.jpg'
-  const eagle = file === '/benet/eagle.jpg'
-  if ((interior || bookshop || eagle) && typeof createImageBitmap === 'function') {
-    // Downsample the 8K originals at decode time for a smaller GPU footprint.
+  const url = textureURL(file)
+  const size = photoSizes[file]
+  if (url === file && size && typeof createImageBitmap === 'function') {
+    // Standalone tools without Vite's prepared assets still cap GPU usage.
     map = new T.Texture()
     const loader = new T.ImageBitmapLoader()
     loader.setOptions({
       imageOrientation: 'flipY',
-      resizeWidth: eagle ? 2304 : bookshop ? (file === '/senate/shop.jpg' ? 2160 : 1152) : 3072,
-      resizeHeight: eagle ? 1728 : bookshop ? (file === '/senate/shop.jpg' ? 1728 : 1536) : 1536,
+      resizeWidth: size[0],
+      resizeHeight: size[1],
       resizeQuality: 'high',
     })
     loader.load(
@@ -72,8 +73,8 @@ export function photo(file: string, interior = false) {
         })
       }
     )
-    if (interior) map.wrapS = T.RepeatWrapping
-  } else map = new T.TextureLoader().load(file)
+  } else map = new T.TextureLoader().load(url)
+  if (interior) map.wrapS = T.RepeatWrapping
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
   map.userData.shared = true
@@ -153,15 +154,14 @@ function sash(large: boolean) {
 // Look through a shared plate-glass shopfront into a photographed interior.
 // Project from the viewer through the pane to a plane behind it, so the
 // furniture shifts behind the physical mullions as the player walks past.
-const rooms = new Map<string, [string, number]>([
-  ['cafeWindow', ['comfy_cafe.jpg', 0]],
-  ['shopWindow', ['decor_shop.jpg', 0]],
-  ['phoneWindow', ['phone_shop.jpg', 0]],
-  ['restaurantWindow', ['warm_restaurant.hdr', 0.84]],
-  ['retailWindow', ['gear_store.hdr', 3.12]],
+const rooms = new Map([
+  ['cafeWindow', '/materials/comfy_cafe.jpg'],
+  ['shopWindow', '/materials/decor_shop.jpg'],
+  ['phoneWindow', '/materials/phone_shop.jpg'],
+  ['restaurantWindow', '/materials/warm_restaurant.hdr'],
+  ['retailWindow', '/materials/gear_store.hdr'],
 ])
-function interiorTexture(file: string) {
-  if (!file.endsWith('.hdr')) return photo(file, true)
+function hdrInterior(file: string) {
   const cached = maps.get(file)
   if (cached) return cached
   const tex = new RGBELoader().load(file)
@@ -173,8 +173,11 @@ function interiorTexture(file: string) {
   maps.set(file, tex)
   return tex
 }
-function shopInterior([file, exposure]: [string, number]) {
-  const map = interiorTexture('/materials/' + file)
+function shopInterior(file: string) {
+  // Prepared backdrops already include the fixed exposure. Keep the glass
+  // reflection, parallax and day/night tint live in both paths.
+  const exposure = textureURL(file) === file ? (roomExposures[file] ?? 0) : 0
+  const map = exposure ? hdrInterior(file) : photo(file, true)
   const mat = new T.MeshStandardMaterial({ map, roughness: 0.26, metalness: 0.13, envMapIntensity: 1.08 })
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.nightGlow = nightGlow

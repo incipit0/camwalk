@@ -2,15 +2,26 @@ import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import { texture, nightGlow } from './materials'
+import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './pembrokeCrop'
+import { textureURL } from './textureURL'
 
 // Andreas Mischok's CC0 Cambridge photograph (Poly Haven). Each guide is a
 // vertical line from sill to eaves in a 5600 × 2800 measurement of the source.
 // The mesh stays in the same fixed position as the rest of the architecture.
 type Guide = [along: number, pixel: number, bottom: number, top: number]
-function measuredWalls() {
+export function pembrokeWalls(cropped: boolean) {
   const positions: number[] = [],
     uv: number[] = [],
     faces: number[] = []
+  function guide(x: number, y: number) {
+    const u = (2760 + x) / 5600,
+      v = (710 + y) / 2800
+    // Convert the survey to source pixels before flipping the texture Y axis.
+    if (cropped) {
+      const { left, top, width, height } = pembrokeCrop
+      uv.push((u * pembrokeSourceWidth - left) / width, 1 - (v * pembrokeSourceHeight - top) / height)
+    } else uv.push(u, 1 - v)
+  }
   function panel(north: boolean, plane: number, base: number, height: number, guides: Guide[]) {
     for (let i = 1; i < guides.length; i++) {
       const [a, x, y, v] = guides[i - 1],
@@ -22,7 +33,7 @@ function measuredWalls() {
         const s = a + (b - a) * t
         for (const upper of [false, true]) {
           const pixel = upper ? v + (V - v) * t : y + (Y - y) * t
-          uv.push((x + (X - x) * t + 2760) / 5600, 1 - (pixel + 710) / 2800)
+          guide(x + (X - x) * t, pixel)
           positions.push(north ? s : plane, upper ? height : base, north ? plane : s)
         }
         if (j) faces.push(n - 2, n, n + 1, n - 2, n + 1, n - 1)
@@ -72,7 +83,7 @@ function measuredWalls() {
     [14.475, 12.24, 691, 432],
   ]) {
     positions.push(6.919, h, z)
-    uv.push((2760 + x) / 5600, 1 - (710 + y) / 2800)
+    guide(x, y)
   }
   faces.push(start, start + 1, start + 3, start + 1, start + 2, start + 3)
   panel(false, 6.9, 0.1, 8.3, [
@@ -103,8 +114,10 @@ function measuredWalls() {
 }
 
 export function PembrokePhoto() {
-  const map = useLoader(T.TextureLoader, '/panoramas/cambridge.jpg')
-  const geo = useMemo(measuredWalls, [])
+  const source = '/panoramas/cambridge.jpg'
+  const url = textureURL(source)
+  const map = useLoader(T.TextureLoader, url)
+  const geo = useMemo(() => pembrokeWalls(url !== source), [url])
   const material = useMemo(() => {
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
@@ -142,8 +155,9 @@ export function PembrokePhoto() {
     () => () => {
       geo.dispose()
       material.dispose()
+      map.dispose()
     },
-    [geo, material]
+    [geo, material, map]
   )
   return <mesh geometry={geo} material={material} receiveShadow />
 }
