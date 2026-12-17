@@ -5,6 +5,7 @@ import { angelCourt } from './angelCourt'
 import { westShops, westShopTrim } from './trinityWest'
 import { Panels } from './MarketPhoto'
 import { length, yawOf } from './streetPlan'
+import { dressForm } from './blocks/displayForms'
 
 // Surveyed street edges from city.json. Each entry pairs corners of a shop
 // with the same points in the Commons picture. Fractions of the elevation
@@ -27,6 +28,9 @@ type Shop = {
   bay?: number[]
 }
 
+// The 1983 view of 30–31 shows the pilaster between Buckles and the
+// children's shop. No. 31 occupies only the south end of w1288738589.
+const sageEnd = 0.375
 const shops: Shop[] = [
   {
     file: 'past',
@@ -40,7 +44,7 @@ const shops: Shop[] = [
     glass: [0, 97, 476, 111, 476, 275, 2, 277],
     shopTop: 4.14,
     trim: '#333139',
-    post: [0.013, 0.375, 0.988],
+    post: [0.013, sageEnd],
     bay: [0.117, 0.318, 0.509, 0.693, 0.861],
     strength: 1.15,
   },
@@ -55,8 +59,7 @@ const shops: Shop[] = [
     upper: [56, 1, 435, 1, 435, 40, 55, 41],
     glass: [48, 5, 425, 5, 428, 313, 48, 312],
     shopTop: 4.24,
-    trim: '#4b304b',
-    post: [0.021, 0.962],
+    trim: '#25354a',
     strength: 1.25,
   },
   {
@@ -316,10 +319,12 @@ function elevation(s: Shop) {
         depth
       )
   } else if (s.file === 'sage') {
-    // Brickwork above this shop continues from the adjacent site.
+    // The photograph is of 31. The neighbouring 29 bay is dressed below.
+    const range = shops.find((s) => s.file === 'past')!
+    p.patch(range.edge, 0, sageEnd, 0.02, range.shopTop, glass, depth + 0.034)
   } else p.patch(edge, 0, 1, shopTop - 0.02, top, upper, depth)
-  // Nos. 10, 13 and 14 now have their own street-level joinery and displays.
-  if (!['20', '10', '13', '14'].includes(s.file))
+  // Leave the old ground-floor signage out where current joinery is modelled.
+  if (!['20', '10', '13', '14', 'past', 'sage', '32'].includes(s.file))
     p.patch(edge, 0, 1, s.bottom ?? 0.016, shopTop, glass, depth + 0.034)
   if (s.file === '20') {
     // The second bookshop survey provides unoccluded display windows.
@@ -363,6 +368,114 @@ export const shopFacades = [
 
 const iron = 'metal:#2b2928',
   sill = 'stone:#d9d0c1'
+
+function clothingRail(k: Kit, x: number, z: number, shades: string[]) {
+  k.box(x, 1.997, z, 0.758, 0.028, 0.028, iron)
+  for (const s of [-1, 1]) k.box(x + s * 0.369, 1.231, z, 0.028, 1.53, 0.028, iron)
+  shades.forEach((shade, i) => {
+    const u = x + (i - (shades.length - 1) / 2) * 0.126
+    const h = 0.717 + 0.113 * (i % 3)
+    k.box(u, 1.908, z, 0.014, 0.178, 0.014, 'metal:#cdb179')
+    k.box(u, 1.836 - h / 2, z, 0.106, h, 0.193, shade, 0, -0.22)
+    k.box(u + 0.026, 1.515, z + 0.081, 0.091, 0.599, 0.101, shade, -0.073, -0.22)
+  })
+}
+
+// Reference elevations and tenancy dates in docs/trinity-approaches.md.
+// A recessed glass door, two display bays and separate fanlights fit the
+// measured span of each shop, including the change in bearing at no. 30.
+function boutique(k: Kit, w: number, h: number, number: 29 | 30 | 32) {
+  const monsoon = number === 32
+  const frame = monsoon ? '#302426' : '#19344e'
+  const trim = monsoon ? '#55403a' : '#2b4a63'
+  const paint = monsoon ? '#e2c281' : '#ece6d6'
+  const door = monsoon ? 1.85 : 1.51
+  const span = (w - door) / 2
+  const spring = h - 1.7
+  k.box(0, h / 2, 0.061, w, h, 0.139, frame)
+  for (const y of [0.185, h - 0.776, h - 0.143]) k.box(0, y, 0.183, w, 0.092, 0.237, trim)
+  k.sign(0, h - 0.449, 0.145, w * 0.56, 0.46, monsoon ? 'MONSOON' : 'SEASALT', 'transparent', paint, 0, {
+    font: monsoon ? 'Georgia' : 'Arial',
+    tracking: 0.118,
+    weight: 500,
+    raised: true,
+  })
+  k.box(0, spring / 2, 0.154, door - 0.158, spring, 0.036, 'shopWindow:#847368')
+  k.box(0, spring / 2, 0.208, 0.063, spring, 0.077, trim)
+  for (const side of [-1, 1]) {
+    k.cyl(side * 0.129, 1.17, 0.265, 0.017, 0.017, 0.621, 'metal:#c19e67', 8)
+    for (const y of [0.91, 1.43]) k.box(side * 0.129, y, 0.21, 0.024, 0.024, 0.103, 'metal:#c19e67')
+    const x = (side * (door + span)) / 2
+    const radius = span / 2 - 0.136
+    k.box(x, (spring + 0.43) / 2, 0.165, radius * 2, spring - 0.43, 0.047, 'shopWindow:#756358')
+    if (side === 1)
+      clothingRail(k, x - radius + 0.47, 0.306, ['#413733', '#6a5445', '#a57454', '#d6bc9b', '#ece4cd'])
+    k.box(x, (spring + 0.43) / 2, 0.548, radius * 2, spring - 0.43, 0.008, 'plateGlass:#8b999f')
+    k.box(x, 0.43, 0.338, span - 0.164, 0.12, 0.465, trim)
+    for (const s of [-1, 1]) k.box(x + s * radius, (spring + 0.43) / 2, 0.37, 0.053, spring - 0.43, 0.397, trim)
+    k.box(x, spring, 0.374, 2 * radius + 0.052, 0.078, 0.395, trim)
+    k.at(x, 0.486, 0.159, 0, () =>
+      dressForm(
+        k,
+        side * 0.131,
+        0,
+        monsoon ? (side > 0 ? '#526254' : '#c57959') : side > 0 ? '#284060' : '#a03c33',
+        monsoon ? 'skirt' : number === 30 ? 'jacket' : 'breton'
+      )
+    )
+  }
+  for (const x of [-w / 2 + 0.075, -door / 2, door / 2, w / 2 - 0.075])
+    k.box(x, (h - 0.75) / 2, 0.231, 0.144, h - 0.75, 0.255, trim)
+  for (const side of [-1, 0, 1]) {
+    const x = (side * (door + span)) / 2
+    const r = (side ? span : door) / 2 - 0.128
+    const edge = (a: number) =>
+      [x + r * Math.cos(a), spring + 0.806 * Math.sin(a), 0.194] as [number, number, number]
+    k.box(x, spring, 0.219, 2 * r + 0.11, 0.072, 0.12, trim)
+    for (let j = 0; j < 12; j++) {
+      const a = edge((j * Math.PI) / 12),
+        b = edge(((j + 1) * Math.PI) / 12)
+      k.tri([x, spring, 0.194], a, b, 'glass:#463e32')
+      k.rod(...a, ...b, 0.044, monsoon ? '!#ffdfaa' : trim, 6)
+      if (j && j % 3 === 0) k.rod(x, spring, 0.216, ...a, 0.017, paint, 5)
+    }
+  }
+}
+
+// The source photograph of 27–28 predates Jigsaw. Retain its columns and
+// fanlights, replacing the former bank's posters, cash machine and badges.
+function jigsaw(k: Kit, w: number, h: number) {
+  const cream = '#d8cfc0'
+  k.box(w * 0.5, h - 0.265, 0.176, w * 0.954, 0.424, 0.118, cream)
+  k.sign(w * 0.5, h - 0.27, 0.239, 2.28, 0.331, 'JIGSAW', 'transparent', '#2d2825', 0, {
+    font: 'Georgia',
+    tracking: 0.18,
+    weight: 500,
+  })
+  for (const [start, end] of [
+    [0.026, 0.289],
+    [0.431, 0.68],
+    [0.803, 0.969],
+  ]) {
+    const x = ((start + end) * w) / 2
+    const width = (end - start) * w
+    k.box(x, 1.976, 0.157, width, 3.088, 0.024, 'shopWindow:#83766b')
+    k.box(x, 1.976, 0.515, width, 3.088, 0.008, 'plateGlass:#8b999f')
+    for (const y of [0.436, 3.556]) k.box(x, y, 0.338, width, 0.069, 0.474, cream)
+    for (const y of [1.248, 2.016, 2.795]) k.box(x, y, 0.532, width, 0.049, 0.067, cream)
+    for (let i = 0; i <= 3; i++) {
+      const jamb = i === 0 || i === 3
+      k.box(start * w + (width * i) / 3, 1.99, jamb ? 0.338 : 0.536, 0.046, 3.141, jamb ? 0.474 : 0.062, cream)
+    }
+    clothingRail(k, x, 0.301, ['#364759', '#786456', '#987f6a', '#c6c1ae', '#e0ded5'])
+  }
+  for (const t of [0.353, 0.748]) {
+    const x = t * w
+    k.box(x, 1.354, 0.251, 1.017, 2.707, 0.078, '#514738')
+    k.box(x, 1.481, 0.296, 0.837, 2.206, 0.042, 'shopWindow:#746759')
+    k.cyl(x - 0.318, 1.228, 0.36, 0.022, 0.022, 0.671, 'metal:#b79b65', 8)
+  }
+}
 function balcony(k: Kit, x: number, y: number, z: number, w: number) {
   k.box(x, y, z + 0.16, w + 0.12, 0.085, 0.37, sill)
   for (let i = 0; i <= 10; i++) {
@@ -392,6 +505,10 @@ export function shopTrim(k: Kit) {
       k.box(w / 2, h - 0.116, z + 0.025, w, 0.067, 0.261, trim)
       const bottom = shop.bottom ?? (file === '20' ? 0.372 : 0.136)
       k.box(w / 2, bottom / 2, z - 0.046, w, bottom, 0.239, trim)
+      if (file === 'past') k.at((w * (1 + sageEnd)) / 2, 0, 0, 0, () => boutique(k, w * (1 - sageEnd), h, 30))
+      if (file === 'sage' || file === '32')
+        k.at(w / 2, 0, 0, 0, () => boutique(k, w, h, file === '32' ? 32 : 29))
+      if (file === '27') jigsaw(k, w, h)
       for (const t of file === '13' || file === '14' ? [] : (shop.post ?? []))
         k.box(
           w * t,

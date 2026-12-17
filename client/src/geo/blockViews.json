@@ -78,6 +78,7 @@
   {"id":"w135595981","name":"St Andrew the Great","pos":[309,-133],"view":[295.9,-116.2],"pitch":0.2553,"aliases":["St Andrew The Great"],"connected":true},
   {"id":"w136330935","name":"Pembroke College Auditorium","pos":[79.72,302.16],"view":[58.1,279.38],"pitch":0.3641,"aliases":["Auditorium"],"connected":true},
   {"id":"w136330938","name":"Laundress Lane Buildings","pos":[-99.22,264.1],"view":[-100.87,265.51],"pitch":0.4639,"aliases":[],"connected":true},
+  {"id":"w136330945","name":"The Anchor","pos":[-136.65,230.13],"view":[-129.35,230.16],"pitch":0.1842,"aliases":["Anchor Pub","The Anchor Silver Street","Anchor Cambridge"],"connected":true},
   {"id":"w136330947","name":"Mill Lane Studio","pos":[-99.34,263.2],"view":[-97.18,264.59],"pitch":0.4,"aliases":[],"connected":true},
   {"id":"w137017426","name":"Gonville and Caius · Bateman Auditorium","pos":[-83.622,-185.717],"view":[-78.807,-184.07],"pitch":0.3166,"aliases":["Bateman Auditorium","Gonville and Caius"],"connected":true},
   {"id":"w137017433","name":"12–18 Rose Crescent","pos":[101.53,-210.8],"view":[94.17,-218.52],"pitch":0.148,"aliases":[],"connected":true},

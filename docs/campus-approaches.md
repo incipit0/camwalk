@@ -1,6 +1,6 @@
 # Central Cambridge campus arrivals
 
-Checked on 17 December 2026 against the core extract and the sources below. [Campus stops](../client/src/geo/campusApproaches.ts) lists the individual node, way and relation IDs. Each entry keeps the original geographic pin. The walk, teleport and **Entrance preview** use the same street-side camera. The **Exterior only** label means the route ends at the entrance. Access beyond it depends on the institution and may be restricted.
+Checked on 17 December 2026 against the core extract and the sources below. [Indoor stops](../client/src/geo/indoorStops.ts) lists the individual node, way and relation IDs. Each entry keeps the original geographic pin. The walk, teleport and **Entrance preview** use the same street-side camera. The **Exterior only** label means the route ends at the entrance. Access beyond it depends on the institution and may be restricted.
 
 | Destination group | Where the walk ends | Evidence |
 | --- | --- | --- |

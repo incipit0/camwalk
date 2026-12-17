@@ -7,8 +7,9 @@ export function buildingPin(points: Vec2[]): Vec2 {
 }
 
 // Keep the original room pin for directions and the physical map. The walk,
-// teleport and exterior preview share one gate. See docs/campus-approaches.md.
-export function campusStops(views: Viewpoint[]) {
+// teleport and exterior preview share one entrance. See docs/campus-approaches.md
+// and docs/core-shop-approaches.md for the sites and evidence.
+export function indoorStops(views: Viewpoint[]) {
   function via(entrance: string, address: string, rooms: [string, ...string[]][]) {
     const gate = views.find((v) => v.name === entrance)
     if (!gate) return []
@@ -22,6 +23,9 @@ export function campusStops(views: Viewpoint[]) {
     })
   }
   return [
+    ...via('John Lewis & Partners', 'John Lewis · 10 Downing Street', [
+      ['n13343462329', 'Tapi Cambridge', 'Tapi Carpets and Floors'],
+    ]),
     ...via('Museum of Zoology', 'Museum of Zoology · Pembroke Arch', [
       ['n5694726358', 'Whale Hall Café'],
       ['n12656814305', 'Zoology Department Library'],

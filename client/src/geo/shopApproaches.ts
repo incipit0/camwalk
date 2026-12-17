@@ -1,21 +1,42 @@
-import type { Vec2 } from './index'
+import { shop } from './shopApproach'
+import { trinityApproaches } from './trinityApproaches'
+import { paradeApproaches } from './paradeApproaches'
+import { roseApproaches } from './roseApproaches'
 
-// Central storefronts without dedicated atlas photography. Addresses and
+// Central storefronts with street-level arrivals. Addresses and
 // estimated sight lines are documented in docs/core-shop-approaches.md.
-// id is the parent building. node is the original POI, often deep indoors.
-function shop(
-  id: string,
-  node: string | null,
-  name: string,
-  address: string,
-  pos: Vec2,
-  view: Vec2,
-  ...aliases: string[]
-) {
-  return { id, node, name, address, pos, view, pitch: 0.14, aliases: [address, ...aliases] }
-}
-
 export const shopApproaches = [
+  ...trinityApproaches,
+  ...paradeApproaches,
+  ...roseApproaches,
+  // The store and gable centre are offset on the long Sidney Street facade.
+  {
+    ...shop(
+      'w1047150807',
+      null,
+      'Next',
+      '13–15 Sidney Street',
+      [224.12, -221.27],
+      [230.96, -224.58],
+      'Next Sidney Street',
+      '13 Sidney Street',
+      '14 Sidney Street',
+      '15 Sidney Street'
+    ),
+    pitch: 0.22,
+  },
+  // The shop unit wraps the corner of the Joshua Taylor Building. Preserve
+  // 59 Sidney Street for the building, and Unit B for Superdrug.
+  shop(
+    'w1099846442',
+    'n2382422542',
+    'Pizza Pilgrims',
+    'Unit A, 59 Sidney Street',
+    [205.69, -239.9],
+    [203.97, -244.91],
+    'Pizza Pilgrims Cambridge'
+  ),
+  shop('w1288730363', 'n2382449978', 'Scribbler', '2 Market Street', [198.81, -238.74], [197.29, -242.44]),
   // The photographed east wall in trinityShops.ts includes both 17 and 18 on w1288648574.
   shop(
     'w1288730364',
@@ -223,6 +244,8 @@ export const shopNodes: Record<string, string> = Object.fromEntries(
 // The Blue Boar accommodation overlaps the Trinity Street shops. Other
 // mixed blocks also contain unrelated addresses or open onto another street.
 const singleFrontage = new Set([
+  'w1047150807',
+  'w1288730363',
   'w1288730364',
   'w1288648567',
   'w1288648590',

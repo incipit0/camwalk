@@ -516,6 +516,10 @@ try {
     ['Uniqlo', 'uniqlo'],
     ['Department of Social Anthropology', 'social-anthropology'],
     ['St Catharines College', 'st-catharine-s-college'],
+    ['13 Sidney Street', 'next'],
+    ['5A Rose Crescent', 'la-raza'],
+    ['31 Trinity Street', 'sagebrown'],
+    ['Anchor Pub', 'the-anchor'],
   ]) {
     await field.fill(address)
     await field.press('Enter')
@@ -529,6 +533,7 @@ try {
     ['Whale Cafe', 'Museum of Zoology · Pembroke Arch · Exterior only'],
     ['Parker Library', 'Corpus Christi · Main Gate · Exterior only'],
     ['Psychology Library', 'Downing Site · Downing Street · Exterior only'],
+    ['Tapi Cambridge', 'John Lewis · 10 Downing Street · Exterior only'],
     ['Winstanley', 'Trinity College · Whewell’s Court · Exterior only'],
   ]) {
     await field.fill(name)

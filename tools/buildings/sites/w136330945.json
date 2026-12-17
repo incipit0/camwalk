@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "The Anchor",
+      "address": "Silver Street, Cambridge CB3 9EL",
+      "source": "https://bluemt11.hatenablog.jp/entry/2023/08/09/105710",
+      "windows": "August 2023 street photograph. The main door at n1769222811 faces the bridge approach from the lower return beside the steps. Top lights, sidelights, suspended baskets and the stepped Anchor and harp parapet are visible. The pub confirms its Silver Street address at https://www.anchorcambridge.com/."
+    },
+    {
+      "name": "The Anchor riverside frontage",
+      "address": "Mill Pond beside Silver Street Bridge",
+      "source": "https://www.geograph.org.uk/photo/2971397",
+      "windows": "Stephen McKay, 27 May 2012. Three canted bays overlook the water. The three lower arched fanlights and the pale exterior trim are clearer in https://static.designmynight.com/uploads/2015/04/The-Anchor-Cambridge-optimised.jpg. The older dark sign and sashes have been superseded in the 2023 photograph."
+    },
+    {
+      "name": "The Anchor service elevation",
+      "address": "West side of Laundress Lane",
+      "source": "https://www.greatercambridgeplanning.org/media/1512/historic-core-appraisal-2016-laundress-lane.pdf",
+      "windows": "The 2016 historic core appraisal distinguishes the rusticated Silver Street frontage from the plainer service elevation, partly weatherboarded."
+    }
+  ],
+  "issues": [
+    "The flat playable riverbank does not descend from bridge level to the pub terrace. The lower arches are compressed to stay above ground. The separate bridge, landing and punts are unchanged.",
+    "The one-storey wing height, corners, glazing, upper roof plan, chimney heights and lane window spacing are estimates. The river range rises to the mapped 5.8 m eaves and approximately 8.3 m ridge.",
+    "The doorway is shown closed. There is no walk-in interior or sunken terrace. Chalkboard lettering in the side recess is illustrative."
+  ]
+}

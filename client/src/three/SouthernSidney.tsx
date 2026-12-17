@@ -11,6 +11,7 @@ import { Model } from './Model'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { bicycle } from './furniture'
+import { dressForm } from './blocks/displayForms'
 
 // Street-facing OSM way segments in walking order. Keep the measured turns
 // at Foster's Bank and around the chancel: the photos end at these corners.
@@ -154,12 +155,15 @@ const images = [
   photo(15, 500, 375, 1.12, (p) => {
     p.patch(marks, 0.098, 0.594, 4.067, 5.818, [4, 257, 495, 256, 494, 318, 2, 320], 0.202)
   }),
-  photo(110, 500, 375, 1.27, (p) => {
-    p.patch(next, 0, 0.604, 0.189, 4.53, [4, 49, 384, 142, 386, 224, 6, 273], 0.172)
-    p.patch(next, 0.599, 1, 0.19, 4.51, [318, 119, 398, 144, 400, 224, 316, 234], 0.163)
+  // Mr Ignavy, Geograph 5293057. Fit each lit display independently.
+  // The central opening is below the oriel at 42.6% of the measured wall.
+  photo(110, 500, 375, 0.89, (p) => {
+    p.patch(next, 0.105, 0.312, 0.201, 3.13, [95, 105, 199, 121, 199, 235, 95, 245], 0.175)
+    p.patch(next, 0.335, 0.517, 0.09, 3.13, [227, 159, 279, 165, 279, 230, 227, 233], 0.09)
+    p.patch(next, 0.54, 0.789, 0.201, 3.13, [323, 146, 401, 159, 401, 217, 323, 226], 0.175)
   }),
   photo(109, 500, 375, 1.03, (p) => {
-    p.patch(next, 0.585, 1, 0.199, 3.453, [276, 177, 475, 166, 475, 302, 272, 285], 0.18)
+    p.patch(next, 0.793, 1, 0.201, 3.13, [280, 182, 475, 166, 475, 302, 280, 285], 0.175)
   }),
   photo(82, 960, 840, 1.18, (p) => {
     p.patch(next, 0, 1, 4.36, 8.63, [427, 275, 909, 363, 922, 449, 427, 393], 0.121)
@@ -496,7 +500,7 @@ function shops(k: Kit) {
     })
   }
   fascia(marks, 5.79, 12, [], 'metal:#484038')
-  fascia(next, 4.47, 8.57, [0.171, 0.377, 0.405, 0.588, 0.759, 0.894], iron)
+  fascia(next, 4.47, 8.57, [], iron)
   fascia(itsu, 4.38, 10.25, [0.076, 0.919], '#ded7c9')
   fascia(jack, 4.39, 16.359, [0.065, 0.339, 0.523, 0.675, 0.916], '#44352c')
   fascia(span(taylor, 0, 0.294), 4.118, 8.81, [0.348, 0.628], 'metal:#1e4432', iron)
@@ -532,8 +536,66 @@ function shops(k: Kit) {
   local(k, itsu, (W) => gable(k, W * 0.584, 10.235, W * 0.53, 3.412, red))
   local(k, next, (W) => {
     gable(k, W * 0.426, 8.527, W * 0.28, 3.171, red)
-    k.box(0.5 * W, 3.764, 0.214, W - 0.047, 1.367, 0.143, '#2d2926')
-    k.sign(0.42 * W, 3.788, 0.323, 5.312, 1.146, 'next', '#2d2926', '#f9edcd')
+    const trim = 'metal:#353432'
+    const brick = 'brick:#a47666'
+    const mid = 0.426 * W
+    const half = 0.091 * W
+    // Recessed side access, brick jambs and projecting head moulding.
+    k.box(W * 0.048, 1.61, 0.085, W * 0.095, 3.16, 0.105, 'metal:#44464b')
+    k.box(W * 0.048, 1.12, 0.165, 0.048, 2.24, 0.097, trim)
+    k.box(W * 0.048, 2.24, 0.165, W * 0.096, 0.07, 0.097, trim)
+    for (const [x, width] of [
+      [0.1, 0.012],
+      [0.3235, 0.023],
+      [0.5285, 0.023],
+      [0.791, 0.01],
+    ])
+      k.box(W * x, 1.57, 0.22, W * width, 3.14, 0.44, brick)
+    k.box(W / 2, 4.35, 0.22, W, 0.26, 0.463, limestone)
+    k.box(W / 2, 4.187, 0.217, W, 0.075, 0.385, trim)
+    k.box(W / 2, 3.66, 0.21, W, 1.01, 0.157, trim)
+    k.box(W / 2, 3.129, 0.226, W, 0.064, 0.393, trim)
+    k.sign(mid, 3.648, 0.306, 3.54, 0.945, 'next', '#353432', '#fff5d9', 0, {
+      font: 'Arial',
+      weight: 400,
+      tracking: -0.06,
+      height: 1.02,
+      border: false,
+    })
+    // Place the display forms between the photograph and the glass. The
+    // rail across each window casts a narrow shadow below the fascia.
+    for (const [left, right] of [
+      [0.105, 0.312],
+      [0.54, 0.789],
+      [0.797, 0.996],
+    ]) {
+      const x = (W * (left + right)) / 2
+      const width = W * (right - left)
+      k.box(x, 0.192, 0.285, width, 0.135, 0.438, trim)
+      k.box(x, 2.937, 0.284, width, 0.052, 0.261, trim)
+      k.box(x, 1.673, 0.565, width, 2.861, 0.008, 'plateGlass:#a7b2b6')
+      for (const side of [-1, 1]) {
+        k.box(x + (side * width) / 6, 1.667, 0.54, 0.024, 2.854, 0.061, trim)
+        const u = x + side * width * 0.241
+        k.box(u, 0.314, 0.356, 0.893, 0.145, 0.369, '#ded8c7')
+        k.cyl(u, 2.85, 0.304, 0.067, 0.072, 0.18, trim, 8)
+        k.cyl(u, 2.751, 0.304, 0.059, 0.059, 0.021, '!#fff1c8', 8)
+      }
+      k.at(x, 0.387, 0.145, 0, () => {
+        dressForm(k, -width * 0.241, 0, left < 0.3 ? '#3a4b63' : '#9c5f52', 'jacket')
+        dressForm(k, width * 0.241, 0, left < 0.6 ? '#5a736a' : '#a4835a', 'skirt')
+      })
+    }
+    // Keep the glass doors shut on the existing collision line. Thin
+    // metal rails sit proud of the warm interior and the threshold.
+    k.box(mid, 0.119, 0.205, half * 2, 0.117, 0.416, 'stone:#b3a593')
+    for (const y of [0.253, 2.62]) k.box(mid, y, 0.143, 2 * half, 0.092, 0.081, trim)
+    for (const side of [-1, 1]) {
+      for (const u of [0.012, 0.517, 0.985])
+        k.box(mid + side * half * u, 1.423, 0.156, 0.062, 2.384, 0.098, trim)
+      k.cyl(mid + side * 0.171, 1.275, 0.245, 0.026, 0.026, 0.955, 'metal:#d6c7a7', 8)
+      for (const y of [0.91, 1.64]) k.box(mid + side * 0.171, y, 0.189, 0.045, 0.05, 0.147, trim)
+    }
     k.box(0.199 * W, 5.904, 0.167, 0.098, 2.718, 0.206, '#b9b4ab')
     k.box(0.981 * W, 5.805, 0.15, 0.103, 2.72, 0.212, iron)
   })

@@ -28,6 +28,7 @@ export const addressLabels: Record<string, string> = {
   'St Catharine’s College': 'Porters’ Lodge · Trumpington Street',
   'Downing Site': 'University of Cambridge · Downing Street entrance',
   'Social Anthropology': 'Main entrance · Free School Lane',
+  'The Anchor': 'Silver Street · Riverside entrance',
   ...Object.fromEntries(exteriorStops.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(shopApproaches.map(({ name, address }) => [name, address])),
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
@@ -108,6 +109,9 @@ export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? p
 const overrides: Record<string, Category> = {
   'Downing Site': 'Colleges',
   'Social Anthropology': 'Colleges',
+  '14A Trinity Street': 'Services',
+  'Philip Helliar': 'Services',
+  'Tapi Carpets': 'Shops',
   'Sidney Sussex Chapel': 'Sights',
   'The Bar': 'Food', // Trinity College
   // Authored entrances without a matching OSM point. Classify the destination

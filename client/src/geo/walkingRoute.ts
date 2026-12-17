@@ -1,5 +1,5 @@
 import { allTrees } from './trees'
-import { buildingPin, campusStops } from './campusApproaches'
+import { buildingPin, indoorStops } from './indoorStops'
 import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
 import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSites'
 import { rails, channels } from '../three/causeway'
@@ -68,6 +68,7 @@ export type Viewpoint = Waypoint & { view: Vec2; pitch: number; aliases: string[
 const extraAliases: Record<string, string[]> = {
   r3240: ['Whewell’s Court', 'Blue Boar Court', 'Blue Boar Court entrance'],
   w148880379: ['Corpus Christi'],
+  w40937939: ['10 Downing Street', 'John Lewis Cambridge'],
   w131662340: ['New Museums Site', 'New Museums Site Pembroke Arch'],
   w1288730358: ['TK Maxx Market Street', 'TK Maxx Market Street entrance'],
   w28343062: ['MAA', 'Museum of Archaeology & Anthropology'],
@@ -93,6 +94,22 @@ export const christsGate: Viewpoint = {
   pitch: 0.32,
   aliases: ['Christ’s College Great Gate', 'Christ’s Great Gate', 'Christ’s College Porters’ Lodge'],
 }
+
+// A shop's atlas thumbnail uses its existing walkable approach. Register
+// that camera only once, even if it also has a named street address.
+const shopPreviews = new Set([
+  'Next',
+  'Ittou Noodle Bar',
+  'Pizza Pilgrims',
+  'Scribbler',
+  'Neal’s Yard Remedies',
+  'La Raza',
+  'Loake',
+  'Seasalt',
+  'SageBrown',
+  'Monsoon',
+  'Jigsaw',
+])
 
 // Use an unobstructed approach to photographed landmarks, rather than
 // aiming for the centre of an inaccessible footprint.
@@ -606,6 +623,7 @@ export const landmarks = [
   xuGardenSite,
   christsGate,
   ...landmarkSites.filter((site) => site.connected),
+  ...shopApproaches.filter((site) => shopPreviews.has(site.name)),
 ] satisfies Viewpoint[]
 
 // Enclosed college courts have valid landing sites but no path from the
@@ -627,12 +645,12 @@ export const viewpoints: Viewpoint[] = [
 export const arrivalViews: Viewpoint[] = [
   ...viewpoints,
   crippsApproach,
-  ...shopApproaches,
+  ...shopApproaches.filter((site) => !shopPreviews.has(site.name)),
   ...regionalApproaches,
   ...edgeApproaches,
 ]
-export const exteriorStops = campusStops(arrivalViews)
-const campusEntrances = [...new Set(exteriorStops.map((s) => s.gate))]
+export const exteriorStops = indoorStops(arrivalViews)
+const sharedEntrances = [...new Set(exteriorStops.map((s) => s.gate))]
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
@@ -847,8 +865,9 @@ const streetFronts = [
   ...greenFronts,
   ...andrewFronts,
   ...shopFootprints,
-  // Social Anthropology has a separate door on Free School Lane (n921621548).
-  ...buildingViews.filter((v) => v.id === 'w500707195'),
+  // Single premises with a mapped street door. Free School Lane n921621548
+  // and the riverside corner of the Anchor n1769222811.
+  ...buildingViews.filter((v) => v.id === 'w500707195' || v.id === 'w136330945'),
 ]
 for (const id of new Set(streetFronts.map((s) => s.id))) {
   // These two shopping centres extend across several streets. Only redirect
@@ -894,7 +913,7 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
-  const gate = campusEntrances.find((site) => distance(site.view, pos) < 0.01)
+  const gate = sharedEntrances.find((site) => distance(site.view, pos) < 0.01)
   if (gate) return gate.pos
   const indoor = exteriorStops.find((site) => distance(site.pin, pos) < 0.01)
   if (indoor) return indoor.pos

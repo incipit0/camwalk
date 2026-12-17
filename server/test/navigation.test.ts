@@ -555,7 +555,7 @@ test('College and museum rooms keep their own pins but send visitors to the publ
   }
 })
 
-test('Campus rooms keep their pins and preview only the entrance that the player can reach', () => {
+test('Indoor destinations keep their pins and preview the shared exterior entrance', () => {
   // A missing OSM feature or renamed camera must not silently drop a room.
   assert.ok(exteriorStops.length >= 55)
   for (const { name, aliases, pin, gate } of exteriorStops) {
@@ -591,6 +591,7 @@ test('Campus rooms keep their pins and preview only the entrance that the player
     ['Department of Plant Sciences', 'Downing Site'],
     ['Cockcroft Building', 'Pembroke Arch'],
     ['Rayleigh Wing', 'Old Cavendish Laboratory'],
+    ['Tapi Carpets', '10 Downing Street'],
   ]) {
     const place = resolveWaypoint('Teleport to ' + room)!
     const gate = resolveWaypoint(entrance)!
@@ -604,6 +605,54 @@ test('Campus rooms keep their pins and preview only the entrance that the player
     resolveWaypoint('Parker Library')?.pos
   )
   assert.deepEqual(resolveWaypoint('Corpus Christi'), resolveWaypoint('Corpus Christi College'))
+})
+
+test('Nearby and historic shop aliases resolve to the right side of the street', () => {
+  for (const [query, name] of [
+    ['2648', '14A Trinity Street'],
+    ['14 Trinity Street', 'Free People'],
+    ['29 Trinity Street', 'Seasalt'],
+    ['31 Trinity Street', 'SageBrown'],
+    ['9A Kings Parade', 'Ittou Noodle Bar'],
+    ['PH', 'Philip Helliar'],
+    ['Campkins Future Vision', 'Campkins Cameras'],
+    ['4 Rose Crescent', 'Cellini'],
+    ['5 Rose Crescent', 'Molton Brown'],
+    ['5A Rose Crescent', 'La Raza'],
+    ['6 Rose Crescent', 'Jimmy Fairly'],
+    ['Unit A, 59 Sidney Street', 'Pizza Pilgrims'],
+    ['59 Sidney Street', 'Joshua Taylor Building'],
+    ['13 Sidney Street', 'Next'],
+  ])
+    assert.equal(resolveWaypoint('Walk me to ' + query)?.name, name, query)
+  const next = resolveWaypoint('Next')!
+  assert.deepEqual(publicApproach([258.71, -237.44]), next.pos)
+  assert.equal(sites.find((s) => s.name === '14A Trinity Street')?.category, 'Services')
+  assert.equal(sites.find((s) => s.name === 'Tapi Carpets')?.category, 'Shops')
+  const stops = ['Neal’s Yard Remedies', 'Cellini', 'La Raza', 'McDonald’s', 'Loake', '12 Rose Crescent']
+  for (let i = 1; i < stops.length; i++) {
+    const a = resolveWaypoint(stops[i - 1])!,
+      b = resolveWaypoint(stops[i])!
+    assertGuidedWalk(a.pos, b.pos, 4, b.name)
+    assertGuidedWalk(b.pos, a.pos, 4, a.name)
+  }
+})
+
+test('The Anchor reaches the riverside door from Silver Street and back', () => {
+  const pub = resolveWaypoint('Anchor Pub')!
+  const door = city.entrances.find((n) => n.id === 'n1769222811')!.point
+  assert.equal(pub.name, 'The Anchor')
+  assert.deepEqual(physicalPosition(pub), door)
+  assert.deepEqual(publicApproach(door), pub.pos)
+  assert.deepEqual(publicApproach([-123.35, 228.9]), pub.pos)
+  const to = safeLanding(world, R, player, door)!
+  assert.deepEqual([to.x, to.z], pub.pos)
+  assert.equal(to.yaw, Math.atan2(to.x - door[0], to.z - door[1]))
+  const bridge = resolveWaypoint('Mathematical Bridge')!.pos
+  for (const start of [destinations.parade, bridge]) {
+    assertGuidedWalk(start, pub.pos, 4, pub.name)
+    assertGuidedWalk(pub.pos, start, 4, 'Leaving The Anchor')
+  }
 })
 
 test('Free School Lane has a separate Social Anthropology door south of Old Cavendish', () => {

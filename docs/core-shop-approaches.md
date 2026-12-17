@@ -14,6 +14,26 @@ Checked 17 December 2026 against base `34d519a`. The [shop list](../client/src/g
 | King Street, south | [2, 13 Weeks](https://find-and-update.company-information.service.gov.uk/company/12805775) is a registered address, with no confirmation of walk-in service. [2–4 d’Arry’s](https://www.darrys.co.uk/contact-us/) also hosts [The Cheesemonger](https://thecheesemonger.co.uk/the-cheesemonger/). [6–8 The Handsome Prince](https://www.thehandsomeprince.co.uk/), [10–12 Kimchili](https://www.kimchili.co.uk/) and [14–16 Corpus Gallery](https://www.corpus-gallery.com/) follow [YusufHamied.ts](../client/src/three/YusufHamied.ts). The gallery’s own address takes precedence over the map node tagged 18. |
 | Market Square | For Coe’s, use the sign over counter 83 in [Stalls.ts](../client/src/three/Stalls.ts) and the aisle between roofs `w400160683` and `w400160684`. The approach is from the north. Frank’s Burgers occupies the south end. The current real-world stall allocation is unverified. |
 
+## Additional storefront checks · 17 December 2026
+
+See the separate [King’s Parade and Bene’t Street](parade-approaches.md) and [Trinity Street](trinity-approaches.md) notes for the door positions and named aliases. Each camera is an estimate at pedestrian height. The original mapped node and the marker on the public door both lead to the same walkable position.
+
+### Rose Crescent
+
+The outside of the bend shares a single terrace, [w1288730353](../client/src/three/blocks/w1288730353.ts). The [nine stops](../client/src/geo/roseApproaches.ts) follow its window bays from Trinity Street to Market Hill. No whole-building redirect is safe on either side of this lane.
+
+| Door | Evidence |
+| --- | --- |
+| 1, 3 and 4 | [Neal’s Yard Remedies](https://www.nealsyardremedies.com/a/stores/locations/cambridge-store), [Joseph Cheaney & Sons](https://www.cheaney.co.uk/cambridge-i119) and [Cellini](https://cellini.co.uk/contact-us) |
+| 5, 5A and 6 | [Molton Brown](https://www.locaji.co.uk/cambridgeshire/cambridge/molton-brown-cambridge/343445/) and [Jimmy Fairly](https://www.jimmyfairly.com/en-gb/pages/stores/cambridge) have street-level shops. [La Raza](https://laraza.co.uk/) gives 4–6 as its address. The in-game stair door between the two shops is also searchable at 5A, following n302366787. |
+| 7–8, 9 and 11 | [R.M.Williams](https://www.rmwilliams.com/uk/cambridge.html) spans two bays. Use its southern door. [McDonald’s](https://www.mcdonalds.com/gb/en-gb/location/cambridge/cambridge/9-rose-crescent/8260451.html) is north of the carriage doors. [Loake](https://www.alumni.cam.ac.uk/benefits/camcard/loake-shoemakers-cambridge) faces the south end. |
+
+### Sidney Street, Market Street and Downing Street
+
+- [Next](https://www.next.co.uk/storelocator/cambridge-sidneystreet/0568) at 13–15 Sidney Street occupies w1047150807. Its vertex average falls deep in the rear of the shop. Use the central opening below the gable instead. The door frame, window divisions and colours are estimates from [Mr Ignavy’s photograph](https://www.geograph.org.uk/photo/5293057). The [existing textures and credits](../client/public/sidney-south/credits.html) cover different years. Window stock and signage can change.
+- [Pizza Pilgrims](https://www.pizzapilgrims.co.uk/pizzerias/cambridge/) at 59 Sidney Street occupies the corner of w1099846442. Aim at the door on the Market Street return. Search for Unit A to distinguish it from Unit B and the building’s own viewpoint. [Scribbler](https://www.cambridgeonline.co.uk/listings/60368/) at 2 Market Street uses n2382449978 on w1288730363. Both targets follow [the photographed elevations](../client/src/three/SouthernSidney.tsx).
+- [Tapi](https://www.tapi.co.uk/stores/cambridge-within-john-lewis) is a concession inside John Lewis at 10 Downing Street. Keep the pin on n13343462329 and show the exterior of w40937939. There is no separate shopfront on Downing Street.
+
 ## Exterior stops
 
 - The [Great Gate](https://www.christs.cam.ac.uk/great-gate) on St Andrew’s Street is the main entrance to Christ’s College. Node `n1607012452` on `w147487949` is the subject. The [Upper Hall](https://www.christs.cam.ac.uk/facilities/canteen) and [library](https://www.christs.cam.ac.uk/library-and-archives/third-court-library) retain their own geographic markers. Both visits end at the gate. The cycle court and chapel retain separate destinations.
