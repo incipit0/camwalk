@@ -61,9 +61,35 @@ Replay reads the archived positions, headings and pitch directly. A new sample w
 
 Use a street name from the archive. Replay fixes the seed, weather and camera count, so omit `--seed`, `--night`, `--rain` and `--limit`. Use `--plan` to inspect the camera selection without launching Chrome.
 
+## Geometry checks
+
+Run `npm run verify:geometry` for the regional layer or add `-- --core` for central architecture. Each check starts local Vite and headless Chrome, builds the chunks around six fixed locations and saves a JSON report under `test-results/geometry/`. The report includes the Git revision and flags local changes in `client/` or `shared/`. Use a previous report from the same layer to measure changes.
+
+```sh
+npm run verify:geometry -- --compare "test-results/geometry/<timestamp>.json"
+npm run verify:geometry -- --core --compare "test-results/geometry/<core-timestamp>.json"
+```
+
+The core check uses the game's 285 m district radius at King's Parade, Market Square, Trinity Street, Sidney Street, Trumpington Street and Downing Street. It measures the building batches in `Architecture.ts` with standard roofs. Standalone landmarks, photographic overlays, ground, actors and other separate models are outside this count. The regional check uses each regional chunk's distance filter, so it sees very little of central King's Parade.
+
+Meshes include signs and instanced batches. Instances count individual copies within those batches. Triangles include every copy before camera culling. Use these counts to spot changes in scene complexity. Frame rate, texture memory and actual draw calls require separate profiling. The command fails on an empty site, invalid triangle count or non-finite mesh attributes or transforms.
+
+Regional baseline measured on `39c1414` with a clean client and shared layer.
+
+| Site | Chunks | Meshes | Instances | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| King's Parade | 20 | 50 | 872 | 12,445 |
+| Castle Street | 41 | 576 | 80,538 | 1,054,037 |
+| Station Square | 49 | 698 | 88,074 | 1,173,897 |
+| Mill Road | 50 | 739 | 136,462 | 1,790,070 |
+| Cambridge Leisure Park | 48 | 733 | 91,678 | 1,213,486 |
+| Eddington | 46 | 355 | 41,236 | 532,725 |
+
 ## Destination checks
 
-`npm run verify:destinations` writes `test-results/destinations.html` and `test-results/destinations.json`. Open the HTML locally to search names, filter by a problem, or check memorials. Map links use the physical subject where known. Landing and route offsets are measured from the requested waypoint, which can be a separate public approach. The preview links use the local checkout.
+`npm run verify:destinations` writes `test-results/destinations.html` and `test-results/destinations.json`. Open the HTML locally to search names and entrances, filter by a problem, or check memorials. Map links use the physical subject where known. Landing and route offsets are measured from the requested waypoint, which can be a separate public approach. The preview links use the local checkout.
+
+For [campus stops](../../docs/campus-approaches.md), filter by **Exterior only** and search the gate name to see all rooms sharing it. Each **Entrance** link opens the same view as the in-game map. The report counts these links separately from dedicated previews.
 
 The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip or an unsafe landing. Inspect large offsets individually. For example, a shop pin can be inside a solid building. A route from King’s Parade can end at its pavement, or a college court may be reachable only from inside the court. An absent route from this origin does not rule out a route from another location.
 

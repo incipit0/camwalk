@@ -514,6 +514,8 @@ try {
     ['60 St Andrew’s Street', 'santander'],
     ['Grand Arcade', 'grand-arcade'],
     ['Uniqlo', 'uniqlo'],
+    ['Department of Social Anthropology', 'social-anthropology'],
+    ['St Catharines College', 'st-catharine-s-college'],
   ]) {
     await field.fill(address)
     await field.press('Enter')
@@ -525,11 +527,19 @@ try {
     ["Christ's College", 'Great Gate · St Andrew’s Street'],
     ['Upper Hall', 'Christ’s College · Great Gate · Exterior only'],
     ['Whale Cafe', 'Museum of Zoology · Pembroke Arch · Exterior only'],
+    ['Parker Library', 'Corpus Christi · Main Gate · Exterior only'],
+    ['Psychology Library', 'Downing Site · Downing Street · Exterior only'],
+    ['Winstanley', 'Trinity College · Whewell’s Court · Exterior only'],
   ]) {
     await field.fill(name)
     await field.press('Enter')
     await city.locator('.city-selection').getByText(entrance, { exact: true }).waitFor()
   }
+  await city.getByRole('button', { name: 'Toggle street preview' }).click()
+  const entranceView = city.getByRole('button', { name: 'Close street preview' })
+  await entranceView.getByText('Whewell’s Court, Trinity College · Entrance preview').waitFor()
+  await entranceView.locator('img').evaluate((img: HTMLImageElement) => img.decode())
+  await entranceView.click()
   await a.keyboard.press('Escape')
   await city.waitFor({ state: 'detached' })
   assert.deepEqual(warps, [], 'Browsing the map moved a player')

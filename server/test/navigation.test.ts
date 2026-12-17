@@ -12,10 +12,11 @@ import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
 import { addressLabels, physicalPosition, sites } from '../../client/src/geo/mapLabels'
-import { streetViews } from '../../client/src/geo/previews'
+import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
 import {
   arrivalViews,
   christsGate,
+  exteriorStops,
   destinations,
   distance,
   landmarks,
@@ -552,6 +553,69 @@ test('College and museum rooms keep their own pins but send visitors to the publ
     assert.equal(to.yaw, Math.atan2(to.x - entrance.view[0], to.z - entrance.view[1]))
     assertGuidedWalk(destinations.parade, place.pos, 5.5, name)
   }
+})
+
+test('Campus rooms keep their pins and preview only the entrance that the player can reach', () => {
+  // A missing OSM feature or renamed camera must not silently drop a room.
+  assert.ok(exteriorStops.length >= 55)
+  for (const { name, aliases, pin, gate } of exteriorStops) {
+    const place = resolveWaypoint(name)!
+    assert.equal(place.name, name)
+    assert.deepEqual(place.pos, gate.pos, name)
+    assert.deepEqual(physicalPosition(place), pin, name)
+    assert.notDeepEqual(pin, gate.view, name)
+    assert.deepEqual(publicApproach(pin), gate.pos, name)
+    assert.match(addressLabels[name], /Exterior only$/, name)
+    assert.ok(
+      sites.some((s) => s.name === name),
+      name
+    )
+    assert.deepEqual(streetPreview(name), {
+      subject: gate.name,
+      src: streetImage(gate.name),
+      label: 'Entrance preview',
+    })
+    for (const alias of aliases) assert.deepEqual(resolveWaypoint('Walk me to ' + alias), place, alias)
+    const to = safeLanding(world, R, player, pin)!
+    assert.deepEqual([to.x, to.z], gate.pos, name)
+    assert.equal(to.yaw, Math.atan2(to.x - gate.view[0], to.z - gate.view[1]), name)
+  }
+  for (const [room, entrance] of [
+    ['Winstanley Lecture Theatre', 'Whewell’s Court'],
+    ['Blue Boar R, S and T', 'Blue Boar Court'],
+    ['King’s Hostel', 'Trinity Great Gate'],
+    ['William Mong Hall', 'Sidney Sussex College'],
+    ['Parker Library', 'Corpus Christi College'],
+    ['Shakeshaft Library', 'St Catharine’s College'],
+    ['Yusuf Hamied Centre', 'Christ’s College'],
+    ['Department of Plant Sciences', 'Downing Site'],
+    ['Cockcroft Building', 'Pembroke Arch'],
+    ['Rayleigh Wing', 'Old Cavendish Laboratory'],
+  ]) {
+    const place = resolveWaypoint('Teleport to ' + room)!
+    const gate = resolveWaypoint(entrance)!
+    assert.deepEqual(place.pos, gate.pos, room)
+    assert.deepEqual(publicApproach(physicalPosition(gate)), gate.pos, entrance)
+    assertGuidedWalk(destinations.parade, gate.pos, 5.5, room)
+  }
+  assert.notDeepEqual(resolveWaypoint('Blue Boar Court')?.pos, resolveWaypoint('Trinity Great Gate')?.pos)
+  assert.notDeepEqual(
+    resolveWaypoint('Corpus Christi College Chapel')?.pos,
+    resolveWaypoint('Parker Library')?.pos
+  )
+  assert.deepEqual(resolveWaypoint('Corpus Christi'), resolveWaypoint('Corpus Christi College'))
+})
+
+test('Free School Lane has a separate Social Anthropology door south of Old Cavendish', () => {
+  const department = resolveWaypoint('Department of Social Anthropology')!
+  const entrance = city.entrances.find((p) => p.id === 'n921621548')!
+  assert.equal(department.name, 'Social Anthropology')
+  assert.deepEqual(physicalPosition(department), entrance.point)
+  assert.deepEqual(publicApproach(entrance.point), department.pos)
+  assert.deepEqual(publicApproach([110, 89]), department.pos)
+  assert.notDeepEqual(department.pos, resolveWaypoint('Old Cavendish Laboratory')?.pos)
+  assert.equal(streetPreview(department.name)?.label, 'Street preview')
+  assertGuidedWalk(destinations.parade, department.pos, 5.5, department.name)
 })
 
 test('The market aisle is walkable back out and shared buildings keep separate destinations', () => {

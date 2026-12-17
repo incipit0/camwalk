@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "St Catharine’s College",
+      "address": "Porters’ Lodge, Trumpington Street, Cambridge",
+      "source": "https://www.caths.cam.ac.uk/sites/default/files/StCatharines-VisitorMap.pdf",
+      "windows": "The college plan distinguishes the lodge path from the central gate. The path w157588945 turns into CATHS010 at the third vertex. Red brick, pale dressings and tiled roof colours follow the 2016 Trumpington Street appraisal, pages 3 and 11."
+    },
+    {
+      "name": "Main Court gates and screen",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1332213",
+      "windows": "The 2015 amended Grade I record describes two iron leaves, paired stone piers with Doric details and pointed ironwork over a low wall. The gate is at the junction of w157588990 and w580264550 on the central path w157588947, set back from the street."
+    }
+  ],
+  "issues": [
+    "The college plan and survey locate the entrances. The lodge sash counts, door surround, joinery and lettering are estimates. The gate dimensions, wheel and scrollwork are simplified from the appraisal and Malcolm Reading Consultants’ entrance photograph.",
+    "The original collision lines and waist rail remain. The ceremonial gate is shown closed. This block does not add access to the lodge or court."
+  ],
+  "lastVerified": "2026-12-17"
+}

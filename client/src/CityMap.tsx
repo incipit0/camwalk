@@ -59,7 +59,7 @@ import {
   walkingRoute,
   type Waypoint,
 } from './geo/walkingRoute'
-import { streetViews, streetImage } from './geo/previews'
+import { streetViews, streetPreview } from './geo/previews'
 import {
   addressLabels,
   annotations,
@@ -377,8 +377,7 @@ function Atlas({
   }, [outsideTap])
   const [aerial, setAerial] = useState(false)
   const [expanded, expand] = useState(false)
-  const shot =
-    waypoint && streetViews.some((site) => site.name === waypoint.name) ? streetImage(waypoint.name) : undefined
+  const shot = waypoint && streetPreview(waypoint.name)
   const [tiles, setTiles] = useState<(HTMLImageElement | undefined)[]>([])
   const [contextReady, setContextReady] = useState(mapContextReady)
   useEffect(() => {
@@ -803,8 +802,10 @@ function Atlas({
             onClick={() => expand(false)}
           >
             <span>
-              <img src={shot} alt={waypoint!.name} />
-              <b>{waypoint!.name} · Street preview</b>
+              <img src={shot.src} alt={shot.subject} />
+              <b>
+                {shot.subject} · {shot.label}
+              </b>
               <X size={24} />
             </span>
           </button>
@@ -938,10 +939,10 @@ function Atlas({
                     className="city-image"
                     onClick={() => expand(!expanded)}
                   >
-                    <img src={shot} alt="" />
+                    <img src={shot.src} alt="" />
                     <span>
                       <Maximize size={15} />
-                      Street preview
+                      {shot.label}
                     </span>
                   </button>
                 )}

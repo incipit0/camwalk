@@ -24,6 +24,10 @@ export const addressLabels: Record<string, string> = {
   ...greenAddresses,
   ...andrewAddresses,
   [christsGate.name]: 'Great Gate · St Andrew’s Street',
+  'Corpus Christi College': 'Main Gate · Trumpington Street',
+  'St Catharine’s College': 'Porters’ Lodge · Trumpington Street',
+  'Downing Site': 'University of Cambridge · Downing Street entrance',
+  'Social Anthropology': 'Main entrance · Free School Lane',
   ...Object.fromEntries(exteriorStops.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(shopApproaches.map(({ name, address }) => [name, address])),
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
@@ -82,10 +86,10 @@ const tags = new Map(
     .map((f) => [shopNodes[f.id] ?? f.tags.name, f.tags])
 )
 const photographed = new Set(viewpoints.map((s) => s.name))
+const campusRooms = new Set(exteriorStops.map((s) => s.name))
 // Centre labels on the destination facade, even when its usable approach
 // lies across the street. Travel continues to use the unobstructed approach.
 const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
-facade.set(christsGate.name, christsGate.view)
 for (const { name, pin } of exteriorStops) facade.set(name, pin)
 for (const { name, view } of [...shopApproaches, ...regionalApproaches])
   if (!facade.has(name)) facade.set(name, view)
@@ -102,6 +106,29 @@ for (const name of [
   facade.delete(name)
 export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
+  'Downing Site': 'Colleges',
+  'Social Anthropology': 'Colleges',
+  'Sidney Sussex Chapel': 'Sights',
+  'The Bar': 'Food', // Trinity College
+  // Authored entrances without a matching OSM point. Classify the destination
+  // of the walk, since one building can have shops and a separate office lobby.
+  'The Museum of Cambridge': 'Sights',
+  'Cheddars Lane chimney': 'Sights',
+  'William Gates Building': 'Colleges',
+  'Physics of Medicine': 'Colleges',
+  'Maxwell Centre': 'Colleges',
+  'Sainsbury’s Eddington': 'Shops',
+  'Sainsbury’s Local · Station Square': 'Shops',
+  'Al-Amin': 'Shops',
+  'Taank Optometrists': 'Shops',
+  '3 Station Square': 'Food', // The approach faces GAIL’s Bakery.
+  'Greggs · Station Square': 'Food',
+  'Wasabi · Station Square': 'Food',
+  'Pret A Manger · Station Square': 'Food',
+  'Restaurant 22': 'Food',
+  'The Boathouse': 'Food',
+  'The Tivoli': 'Food',
+  "Fancett's": 'Food',
   'The Grafton': 'Shops',
   'Cambridge University Botanic Garden': 'Sights',
   'Castle Mound': 'Sights',
@@ -206,6 +233,7 @@ export function kind(name: string): Category {
     )
       return 'Sights'
   }
+  if (campusRooms.has(name)) return 'Colleges'
   return photographed.has(name) ? 'Sights' : 'Services'
 }
 export const sites = mapDirectory
@@ -219,11 +247,7 @@ export const sites = mapDirectory
         'Trinity Street shops',
         'King’s Parade shops',
       ].includes(name) &&
-      (tags.has(name) ||
-        photographed.has(name) ||
-        regionalNames.has(name) ||
-        name === crippsApproach.name ||
-        name === christsGate.name)
+      (tags.has(name) || photographed.has(name) || regionalNames.has(name) || name === crippsApproach.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))

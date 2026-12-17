@@ -12,6 +12,7 @@ import { cityBounds } from '@camwalk/shared'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
 import { regionalCrossing, waterAreas } from './streetPlan'
+import { stationFurniture, stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -153,9 +154,9 @@ export function collisionSurface() {
       p = v
     }
   }
-  // Only the outer shell collides. Reuse each vertex for adjacent faces.
+  // Reuse each vertex for adjacent faces, including detached arcade piers.
   for (const f of region.buildings) {
-    for (const ring of [collisionRing(f), ...(f.holes ?? [])]) {
+    for (const ring of [collisionRing(f), ...(f.holes ?? []), ...(stationPiers.get(f) ?? [])]) {
       const first = p.length / 3
       for (const [x, z] of ring) p.push(x, -0.25, z, x, 5, z)
       for (let i = 0; i < ring.length; i++) {
@@ -164,6 +165,10 @@ export function collisionSurface() {
         faces.push(a, b, b + 1, a, b + 1, a + 1)
       }
     }
+  }
+  for (const { points, height } of stationFurniture) {
+    loop(points, height)
+    quad(points[3], points[2], points[1], points[0], height, height)
   }
   for (const reserve of region.railReserves) {
     for (const ring of [reserve.points, ...(reserve.holes ?? [])]) loop(ring, 1.35)

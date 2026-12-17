@@ -70,6 +70,7 @@ const views = survey
         // Review shop arrivals without publishing them as atlas photographs.
         ...shopApproaches.map((site) => ({ ...site, name: 'approach-' + (site.node ?? site.id) })),
         { ...christsGate, name: 'christs-gate' },
+        { name: 'caths-court-gate', pos: [7.92, 104.7], view: [-13.89, 109.23], pitch: 0.08 },
       ]
     : streetViews
 window.framesToRender = street

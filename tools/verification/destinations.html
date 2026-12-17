@@ -310,14 +310,14 @@
         <p>
           A route plan cannot confirm a complete walk, a clear sightline or visual accuracy. The direction check
           compares available landing and preview headings, flagging differences over 15°. Previews are saved
-          game views. Google Maps opens the mapped pin, which may differ from the approach, and requires
-          internet access.
+          game views. An Entrance link shows the shared gate for an exterior stop. Google Maps opens the mapped
+          pin, which may differ from the approach, and requires internet access.
         </p>
       </details>
       <form id="filters" role="search">
         <label class="field"
           ><span>Search destinations</span
-          ><input type="search" id="query" placeholder="Name, category or memorial ID"
+          ><input type="search" id="query" placeholder="Name, entrance, category or memorial ID"
         /></label>
         <label class="field"
           ><span>Flag</span
@@ -392,12 +392,15 @@
         const place = element('th', row.name)
         place.scope = 'row'
         place.append(element('small', row.category + (row.memorial ? ' · Memorial ' + row.memorial : '')))
+        if (row.entrance) place.append(element('small', 'Via ' + row.entrance))
         const tags = element('td', '', 'flags')
         for (const name of row.flags) tags.append(element('span', name, 'flag'))
         if (!row.flags.length) tags.append(element('small', 'No flags'))
         const links = element('td', '', 'links')
         if (row.photo && !row.flags.includes('Missing preview'))
           links.append(link('Preview', '../client/public' + row.photo))
+        if (row.entrancePhoto && !row.flags.includes('Missing preview'))
+          links.append(link('Entrance', '../client/public' + row.entrancePhoto))
         links.append(link('Google Maps', row.map))
         tr.append(
           place,
@@ -417,7 +420,7 @@
       const entries = rows.map((row) => ({
         row,
         node: entry(row),
-        text: normalise([row.name, row.category, row.memorial].join(' ')),
+        text: normalise([row.name, row.category, row.memorial, row.entrance].join(' ')),
       }))
       function update() {
         const query = normalise(byId('query').value.trim())

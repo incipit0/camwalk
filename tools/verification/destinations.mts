@@ -13,7 +13,7 @@ import {
   walkingRoute,
 } from '../../client/src/geo/walkingRoute'
 import { sites, physicalPosition, mapLink } from '../../client/src/geo/mapLabels'
-import { streetImage, streetViews } from '../../client/src/geo/previews'
+import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
 import { crippsApproach } from '../../client/src/geo/landmarkSites'
 import { collisionSurface } from '../../client/src/three/CitySurface'
 import { collegeGeometry } from '../../client/src/three/Pembroke'
@@ -52,6 +52,8 @@ function inspect() {
     const site = sites.find((s) => s.name === name)
     const shot = streetViews.find((v) => v.name === name)
     const photo = shot ? streetImage(name) : null
+    const entrance = exteriorStops.find((s) => s.name === name)?.gate
+    const entrancePhoto = entrance && streetPreview(name)?.src
     const pin = physicalPosition(place)
     const landing = safeLanding(world, R, actor, pos)
     const route = walkingRoute(destinations.parade, pos)
@@ -64,16 +66,14 @@ function inspect() {
     if (shift !== null && shift > 2) flags.push('Landing over 2 m away')
     if (!walk) flags.push('No route from Parade')
     if (gap !== null && gap > 2) flags.push('Walk ends over 2 m away')
-    if (photo && !existsSync('client/public' + photo)) flags.push('Missing preview')
-    if (
-      name === crippsApproach.name ||
-      name === 'Museum of Zoology' ||
-      exteriorStops.some((s) => s.name === name)
-    )
-      flags.push('Exterior only')
+    const preview = entrance ? entrancePhoto : photo
+    if ((entrance || shot) && (!preview || !existsSync('client/public' + preview)))
+      flags.push('Missing preview')
+    if (name === crippsApproach.name || name === 'Museum of Zoology' || entrance) flags.push('Exterior only')
     else if (!shot && site) flags.push('No dedicated preview')
-    if (shot && landing) {
-      const expected = Math.atan2(landing.x - shot.view[0], landing.z - shot.view[1])
+    const camera = entrance ?? shot
+    if (camera && landing) {
+      const expected = Math.atan2(landing.x - camera.view[0], landing.z - camera.view[1])
       if (landing.yaw === undefined || Math.cos(landing.yaw - expected) < Math.cos(Math.PI / 12))
         flags.push('Check view direction')
     }
@@ -85,6 +85,8 @@ function inspect() {
       pin,
       map: mapLink(pin),
       photo,
+      entrance: entrance?.name,
+      entrancePhoto,
       landing: landing ? [landing.x, landing.z] : null,
       shift,
       gap,
@@ -105,6 +107,7 @@ const report = {
   total: rows.length,
   memorials: rows.filter((x) => x.memorial).length,
   previews: rows.filter((x) => x.photo).length,
+  entrancePreviews: rows.filter((x) => x.entrancePhoto).length,
   counts,
   rows,
 }
@@ -121,7 +124,9 @@ console.log(
   report.memorials,
   'memorials,',
   report.previews,
-  'preview targets',
+  'preview targets,',
+  report.entrancePreviews,
+  'shared entrance previews',
   counts
 )
 console.log(

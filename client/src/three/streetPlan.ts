@@ -4,6 +4,7 @@ import { channels, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
+import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -20,7 +21,7 @@ export const bridges = city.bridges.filter((f) => !!f.tags.highway)
 // On Green Street the corner doors project about 23 cm from the chamfered
 // walls. Keep the survey vertices for rendering and the map. Blue Boar
 // shares Marvin's old square corner, with the opposite ring direction.
-const entranceRings = new Map<Feature, Vec2[]>()
+const entranceRings = new Map(stationEntrances)
 const marvins: Vec2[] = [
   [108.116, -299.081],
   [109.441, -298.75],
@@ -125,6 +126,7 @@ export function occupies(x: number, z: number, f: Feature, r = 0) {
   if (walk) return inside(x, z, walk.lower, r)
   if (f.id === gibbsId && Math.abs(offset(x, z)) < gateRadius - 0.174 - r) return false
   if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
+  if (stationPiers.get(f)?.some((ring) => inside(x, z, ring, r))) return true
   return inside(x, z, collisionRing(f), r) && !f.holes?.some((h) => inside(x, z, h, 0))
 }
 function cells(features: Feature[], margin = 1) {
@@ -145,6 +147,7 @@ function cells(features: Feature[], margin = 1) {
 }
 export const waterAreas = [...city.water, ...region.water]
 const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
+  seats = cells(stationFurniture),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),
@@ -165,6 +168,7 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
   if (!pembrokeClear(x, z, r)) return false
   if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
   if (camera) return true
+  if (seats(x, z)?.some((f) => inside(x, z, f.points, r))) return false
   if (x < -249 && x > -405 && z > -206 && z < -186) {
     for (const line of rails) if (nearest(x, z, line[0], line[1]) < (r + 0.064) ** 2) return false
     for (const line of channels)

@@ -1,4 +1,5 @@
 import { allTrees } from './trees'
+import { buildingPin, campusStops } from './campusApproaches'
 import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
 import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSites'
 import { rails, channels } from '../three/causeway'
@@ -14,6 +15,7 @@ import { isCentre, region } from './region'
 import { navigationGrid } from './navigationGrid'
 import { cityStops, withinCity } from '@camwalk/shared'
 import { bridges, nearest, occupies, roadWidth, streetAxes, streetClear } from '../three/streetPlan'
+import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
 
@@ -64,6 +66,9 @@ export type Viewpoint = Waypoint & { view: Vec2; pitch: number; aliases: string[
 // Keep the generated block catalogue separate from search terms. In
 // particular, a named OSM node on a wall must use the matching block view.
 const extraAliases: Record<string, string[]> = {
+  r3240: ['Whewell’s Court', 'Blue Boar Court', 'Blue Boar Court entrance'],
+  w148880379: ['Corpus Christi'],
+  w131662340: ['New Museums Site', 'New Museums Site Pembroke Arch'],
   w1288730358: ['TK Maxx Market Street', 'TK Maxx Market Street entrance'],
   w28343062: ['MAA', 'Museum of Archaeology & Anthropology'],
   w164830069: ['Alan Turing', 'Turing', 'Turing plaque', 'Alan Turing memorial', 'Alan Turing blue plaque'],
@@ -79,6 +84,16 @@ const buildingViews = (blockViews as (Viewpoint & { id: string; connected: boole
   ...site,
   aliases: [...site.aliases, ...(extraAliases[site.id] ?? [])],
 }))
+// Main entrance n1607012452, on the gatehouse of w147487949. An exact
+// college search takes precedence over the Hobson Street cycle court alias.
+export const christsGate: Viewpoint = {
+  name: 'Christ’s College',
+  pos: [298.25, -136.59],
+  view: [304.57, -141.68],
+  pitch: 0.32,
+  aliases: ['Christ’s College Great Gate', 'Christ’s Great Gate', 'Christ’s College Porters’ Lodge'],
+}
+
 // Use an unobstructed approach to photographed landmarks, rather than
 // aiming for the centre of an inaccessible footprint.
 export const landmarks = [
@@ -589,6 +604,7 @@ export const landmarks = [
   },
   xuZhimo,
   xuGardenSite,
+  christsGate,
   ...landmarkSites.filter((site) => site.connected),
 ] satisfies Viewpoint[]
 
@@ -607,55 +623,16 @@ export const viewpoints: Viewpoint[] = [
   },
 ]
 
-// Main entrance n1607012452, on the gatehouse of w147487949. An exact
-// college search takes precedence over the Hobson Street cycle court alias.
-export const christsGate: Viewpoint = {
-  name: 'Christ’s College',
-  pos: [298.25, -136.59],
-  view: [304.57, -141.68],
-  pitch: 0.32,
-  aliases: ['Christ’s College Great Gate', 'Christ’s Great Gate', 'Christ’s College Porters’ Lodge'],
-}
-
-// A useful exterior approach can have a viewing direction without claiming
-// there is a model or a preview of the object inside.
+// These entrances have a viewing direction without claiming an interior preview.
 export const arrivalViews: Viewpoint[] = [
   ...viewpoints,
   crippsApproach,
-  christsGate,
   ...shopApproaches,
   ...regionalApproaches,
   ...edgeApproaches,
 ]
-
-function buildingPin(points: Vec2[]): Vec2 {
-  const [x, z] = points.reduce(([x, z], [u, w]) => [x + u, z + w], [0, 0])
-  return [x / points.length, z / points.length]
-}
-
-// Keep the geographic label at the room. The route and landing share the
-// public gate's position and camera without adding a second camera there.
-function viaEntrance(id: string, gate: Viewpoint | undefined, address: string, ...aliases: string[]) {
-  const site = city.pois.find((p) => p.id === id) ?? city.buildings.find((b) => b.id === id)
-  if (!site?.tags.name || !gate) return
-  const pin = 'point' in site ? site.point : buildingPin(site.points)
-  return { name: site.tags.name, pin, pos: gate.pos, address, aliases }
-}
-export const exteriorStops = [
-  viaEntrance(
-    'n5694726358',
-    buildingViews.find((v) => v.id === 'w131662340'),
-    'Museum of Zoology · Pembroke Arch · Exterior only',
-    'Whale Hall Café'
-  ),
-  viaEntrance(
-    'n13240602369',
-    christsGate,
-    'Christ’s College · Great Gate · Exterior only',
-    'Christ’s Upper Hall'
-  ),
-  viaEntrance('w147488007', christsGate, 'Christ’s College · Great Gate · Exterior only', 'Christ’s Library'),
-].filter((site) => site !== undefined)
+export const exteriorStops = campusStops(arrivalViews)
+const campusEntrances = [...new Set(exteriorStops.map((s) => s.gate))]
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
@@ -710,7 +687,7 @@ function makeDirectory() {
   // Two surveyed elevations can share a building name (for instance
   // Scott’s Building and its Turing plaque). A specific pin takes priority
   // over another site's shorthand, regardless of the order of OSM IDs.
-  const names = new Set(arrivalViews.map((site) => normal(site.name)))
+  const names = new Set([...arrivalViews, ...exteriorStops].map((site) => normal(site.name)))
   for (const site of arrivalViews)
     add(site.name, site.pos, ...site.aliases.filter((alias) => !names.has(normal(alias))))
   for (const site of exteriorStops) add(site.name, site.pos, ...site.aliases)
@@ -823,6 +800,9 @@ function grid() {
     true
   )
   stroke(pembrokeRoute, 1.3)
+  // Allow the final step between café seats and piers while checking the
+  // diagonals against the same walls used by the character controller.
+  for (const approach of stationThresholds) stroke(approach, 1, false, true)
   for (const f of city.walls.filter(visibleWall)) stroke(f.points, 0.85, true)
   for (const line of rails) stroke(line, 0.66, true)
   stroke(xuFence, 0.75, true)
@@ -863,7 +843,13 @@ const frontage = city.buildings
     return { b, stops }
   })
   .filter((f) => f.stops.length)
-const streetFronts = [...greenFronts, ...andrewFronts, ...shopFootprints]
+const streetFronts = [
+  ...greenFronts,
+  ...andrewFronts,
+  ...shopFootprints,
+  // Social Anthropology has a separate door on Free School Lane (n921621548).
+  ...buildingViews.filter((v) => v.id === 'w500707195'),
+]
 for (const id of new Set(streetFronts.map((s) => s.id))) {
   // These two shopping centres extend across several streets. Only redirect
   // known shops and frontage pins, never the entire footprint.
@@ -908,7 +894,8 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
-  if (distance(christsGate.view, pos) < 0.01) return christsGate.pos
+  const gate = campusEntrances.find((site) => distance(site.view, pos) < 0.01)
+  if (gate) return gate.pos
   const indoor = exteriorStops.find((site) => distance(site.pin, pos) < 0.01)
   if (indoor) return indoor.pos
   const regional = regionalApproaches.find((site) => distance(site.view, pos) < 0.01)

@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Downing Site",
+      "address": "Downing Street, south side, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4363564",
+      "windows": "N Chadwick, 11 January 2015. Three gated round arches below the projecting library windows. The central cartouche and no-entry sign on its left pier identify the Downing Street approach."
+    },
+    {
+      "name": "Haddon Library",
+      "address": "Downing Site, Downing Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6885205",
+      "windows": "Colin Smith, 6 June 2021. Canted stone bays with three tiers of leaded lights, brick piers and a clock above the centre. This footprint covers the middle three bays between the museum wings."
+    }
+  ],
+  "lastVerified": "2026-12-17",
+  "issues": [
+    "The camera faces OSM gate n311289669 from w28342992. The closed leaves follow the 2015 photograph and retain the solid collision boundary. The real central gate was open in the 2021 view.",
+    "Pier spacing, materials, gate scrollwork and the clock are estimates. The ornamental carving is simplified. The outer blind arches and turrets extend onto the adjoining museum footprints.",
+    "This stop shows the site entrance. The library is upstairs. See https://www.haddon.lib.cam.ac.uk/about-the-library/accessibility for visitor access."
+  ]
+}
