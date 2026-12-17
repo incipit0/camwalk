@@ -58,7 +58,18 @@ gcloud.cmd compute scp deploy/install-vm.sh camwalk-live:./ --configuration=camw
 gcloud.cmd compute ssh camwalk-live --configuration=camwalk-prod --project=camwalk --zone=europe-west2-b --tunnel-through-iap
 ```
 
-In the Ubuntu shell, run the **VM setup command** printed by step 2. It looks like `bash install-vm.sh sa_123456789012345678901`. Use the printed numeric account, never your own login. If OS Login cannot resolve it, wait for IAM propagation and check the OS Login mapping before proceeding.
+In the Ubuntu shell, run the **VM setup command** printed by step 2. It looks like `bash install-vm.sh sa_123456789012345678901`. Use the printed numeric account, never your own login.
+
+If the installer says **OS Login cannot resolve** the account, it stopped before changing the VM. A new service account can have the correct IAM roles and still lack a Linux profile. Keep SSH open. In a separate local PowerShell window at the repository root, check that the first command prints your intended administrator email, then run the second.
+
+```powershell
+gcloud.cmd config get-value account --configuration=camwalk-prod
+.\deploy\initialize-os-login.ps1 -TemporaryGrant
+```
+
+Review [the helper](initialize-os-login.ps1) before running it. It calls Google's [POSIX account provisioning API](https://docs.cloud.google.com/compute/docs/oslogin/rest/v1/users.projects/provisionPosixAccount) with a five-minute token. If impersonation is denied, `-TemporaryGrant` allows a [Token Creator](https://docs.cloud.google.com/iam/docs/service-account-permissions) binding for that user on `camwalk-release` alone. It attempts to remove the exact binding even after a failure. The binding expires after ten minutes regardless. Already issued tokens remain usable until they expire. Omit the switch to forbid IAM changes.
+
+Wait for the helper to print the verified command, then run it in the original Ubuntu window. If it fails, keep deployments disabled and check the error. Do not create a local Linux user or repeat the one-time GCP setup.
 
 The bootstrap takes an SQLite backup, preserves the existing release, prepares managed symlinks and installs a systemd override. It grants the release user control of versioned application files and two exact sudo commands for backup and restart. It leaves the current process running. Run these checks in Ubuntu before signing out.
 
