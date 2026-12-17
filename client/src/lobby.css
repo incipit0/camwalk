@@ -83,8 +83,19 @@
 .lobby-card .action + .action {
   margin: 0;
 }
-.lobby-link {
-  min-width: 0;
+.lobby-empty button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  align-self: stretch;
+  flex: 1;
+  color: inherit;
+}
+.lobby-empty:has(button:hover, button:focus-visible) {
+  color: #285c40;
+  border-color: #598461;
+  background: #eef1d9;
 }
 .lobby-seats {
   display: grid;

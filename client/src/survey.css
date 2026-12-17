@@ -10,10 +10,6 @@
   padding-block: 5px;
   font-weight: 800;
 }
-.exploring .utilities.tools .key span {
-  color: #fff;
-  background: #ffffff21;
-}
 .exploring :is(.location, .tools, .view-tools, .world) :is(.key, .tool):hover {
   background: #29403fef;
 }

@@ -5,7 +5,17 @@ import { spawn, type Pose, type Item } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
 process.env.OPENAI_API_KEY = ''
-const world = createWorld(':memory:')
+const world = createWorld(':memory:', undefined, {
+  google: {
+    clientId: 'browser-test',
+    verify: async (name) => ({
+      sub: name,
+      given_name: name,
+      email: name.toLowerCase() + '@example.org',
+      email_verified: true,
+    }),
+  },
+})
 world.http.listen(0, '127.0.0.1')
 await once(world.http, 'listening')
 const addr = world.http.address()
@@ -23,7 +33,7 @@ const browser = await chromium
     throw error
   })
 
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+const viewport = { width: 1280, height: 720 }
 const frames = new Map<Page, Pose[]>()
 
 type Drop = { id: string; item: Item; pos: Pose }
@@ -38,8 +48,8 @@ async function waitUntil(check: () => boolean, failure: string) {
   }
 }
 
-async function player(link: string, name: string) {
-  const page = await context.newPage()
+async function player(name: string) {
+  const page = await browser.newPage({ viewport })
   const received: Pose[] = []
   frames.set(page, received)
   const items: Drop[] = []
@@ -58,15 +68,21 @@ async function player(link: string, name: string) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
-  await page.goto(link)
+  const session = await fetch(home + '/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential: name }),
+  })
+  const { token } = await session.json()
+  assert(token)
+  await page.addInitScript((value) => sessionStorage.setItem('camwalk-session', value), token)
+  await page.goto(home)
   assert.match(await page.title(), /^CamWalk\b/)
   await page.getByRole('img', { name: 'CamWalk', exact: true }).waitFor()
   await page.fill('#name', name)
-  if (link !== home) await page.getByTitle('Lagoon').click()
-  await page.getByRole('button', { name: link === home ? 'Explore as guest' : 'Join Private Session' }).click()
-  await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 45000 })
-  await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
-  await page.getByTitle('First person (V)').waitFor()
+  if (name === 'Charlie') await page.getByTitle('Lagoon').click()
+  await page.getByRole('button', { name: 'Find a team', exact: true }).click()
+  await page.getByRole('button', { name: 'Ready up', exact: true }).click()
   return page
 }
 
@@ -402,10 +418,24 @@ async function ask(page: Page, text: string) {
 }
 
 try {
-  const a = await player(home, 'Rowan')
-  assert.match(a.url(), /\?room=[A-Z0-9]{4}$/)
-  const b = await player(a.url(), 'Charlie')
-  await a.getByTitle('Invite a friend').filter({ hasText: 'Charlie' }).waitFor()
+  const guest = await browser.newPage({ viewport })
+  await guest.goto(home)
+  await guest.fill('#name', 'Visitor')
+  await guest.getByRole('button', { name: 'Explore as guest' }).click()
+  await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
+  await guest.getByTitle('First person (V)').waitFor()
+  assert.equal(await guest.getByTitle('Invite friends').count(), 0)
+  assert.equal(new URL(guest.url()).search, '')
+  await guest.close()
+  const a = await player('Rowan')
+  const b = await player('Charlie')
+  await a.getByRole('button', { name: 'Start walk' }).click()
+  for (const page of [a, b]) {
+    await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
+    await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
+    await page.getByTitle('First person (V)').waitFor()
+  }
+  await a.getByTitle('Invite friends').filter({ hasText: '2/6' }).waitFor()
   await walkAndLook(a, b, 'd', 0, 'Tab')
   await walkAndLook(b, a, 'a', 1, 'Escape')
   await cameraSettings(a, b)
@@ -445,7 +475,7 @@ try {
   await a.getByTitle('Travel map').waitFor({ state: 'hidden' })
   await a.keyboard.press('Escape')
   await a.getByTitle('Travel map').waitFor()
-  console.log('Invite, Pip, two servings and local HUD toggling passed.')
+  console.log('Guest entry, team play, Pip, two servings and local HUD toggling passed.')
   await dropItems(a, b)
   await a.bringToFront()
   await cityMap(a)

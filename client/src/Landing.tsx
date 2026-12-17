@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, CircleHelp, Globe2, Pencil, Users, UserPlus, Volume2, VolumeX, X } from 'lucide-react'
 import { coats, teamSize, type Join } from '@camwalk/shared'
 import { SignIn, sessionHeaders, sessionKey } from './SignIn'
@@ -97,10 +97,17 @@ export function Landing({
   onSound: () => void
 }) {
   const [name, setName] = useState(localStorage.getItem('cc-name') || '')
+  const landing = useRef<HTMLElement>(null)
+  const nameField = useRef<HTMLInputElement>(null)
   const [coat, setCoat] = useState(localStorage.getItem('cc-coat') || coats.Rose)
   const [about, setAbout] = useState(false)
-  const code = new URLSearchParams(location.search).get('room')?.toUpperCase()
-  const legacy = code?.length === 4
+  const [oldLink] = useState(() => new URLSearchParams(location.search).has('room'))
+  useEffect(() => {
+    if (!oldLink) return
+    const url = new URL(location.href)
+    url.searchParams.delete('room')
+    history.replaceState(null, '', url)
+  }, [oldLink])
   const [signIn, setSignIn] = useState<'create' | 'login'>()
   const [friends, setFriends] = useState(false)
   const [playerId, setPlayerId] = useState<string>()
@@ -128,8 +135,19 @@ export function Landing({
     setHandle('')
     setPlayerId(undefined)
   }
+  function enter(team?: Join['team'], options?: Pick<Join, 'invitation' | 'invitePlayerId'>) {
+    if (loading) return
+    if (team && !handle) return setSignIn('login')
+    if (!name.trim()) {
+      requestAnimationFrame(() => nameField.current?.reportValidity())
+      return
+    }
+    localStorage.setItem('cc-name', name.trim())
+    localStorage.setItem('cc-coat', coat)
+    join({ name: name.trim(), coat, public: true, team, ...options })
+  }
   return (
-    <main className="landing">
+    <main className="landing" ref={landing}>
       <div
         className="backdrop"
         aria-hidden="true"
@@ -141,7 +159,17 @@ export function Landing({
       <div className="flex gap-3 utilities">
         {playerId && (
           <Friends
+            key={playerId}
             playerId={playerId}
+            notificationTarget={landing.current}
+            onCreateTeam={(invitePlayerId) => {
+              setFriends(false)
+              enter('invite', { invitePlayerId })
+            }}
+            onJoin={(invitation) => {
+              setFriends(false)
+              enter('invite', { invitation })
+            }}
             open={friends}
             onOpen={() => setFriends(true)}
             onClose={() => setFriends(false)}
@@ -164,11 +192,7 @@ export function Landing({
         onSubmit={(e) => {
           e.preventDefault()
           const mode = (e.nativeEvent as SubmitEvent).submitter?.id
-          const team = mode === 'match' || mode === 'invite' ? mode : undefined
-          if (team && !handle) return setSignIn('login')
-          localStorage.setItem('cc-name', name.trim())
-          localStorage.setItem('cc-coat', coat)
-          join({ name: name.trim(), coat, public: !!team || mode === 'public', team, room: code || undefined })
+          enter(mode === 'match' || mode === 'invite' ? mode : undefined)
         }}
       >
         <div className="corner-bolts" />
@@ -176,11 +200,9 @@ export function Landing({
           <Wordmark />
         </h1>
         <p className="subtitle">
-          {legacy
-            ? 'You’re invited to room ' + code
-            : code
-              ? 'You’re invited to a team walk'
-              : 'Walk Cambridge, from anywhere.'}
+          {oldLink
+            ? 'Room links no longer work. Ask a friend to invite you in CamWalk.'
+            : 'Walk Cambridge, from anywhere.'}
         </p>
         <div className="ornament">
           <Heart />
@@ -188,6 +210,7 @@ export function Landing({
         <label htmlFor="name">Display name</label>
         <div className="name-field">
           <input
+            ref={nameField}
             id="name"
             name="name"
             placeholder="Enter your name"
@@ -223,65 +246,32 @@ export function Landing({
             {error}
           </p>
         )}
-        {legacy ? (
-          <button disabled={loading} className="action primary" type="submit">
-            Join Private Session
-          </button>
-        ) : (
-          <>
-            <button
-              id={code ? 'invite' : 'match'}
-              disabled={loading}
-              className="action primary"
-              type="submit"
-              formNoValidate={!handle}
-            >
-              <Users size={20} />
-              {loading
-                ? 'Opening the gate…'
-                : !handle
-                  ? 'Sign in for team play'
-                  : code
-                    ? 'Join team'
-                    : 'Find a team'}
-            </button>
-            {handle && !code && (
-              <button id="invite" className="action" disabled={loading} type="submit">
-                <UserPlus size={20} /> Create invite-only team
-              </button>
-            )}
-            <p className="team-note">
-              {code || handle
-                ? 'Ready up in the lobby before your walk.'
-                : 'Match or invite friends · Up to ' + teamSize + ' walkers'}
-            </p>
-          </>
-        )}
-        {code ? (
-          <a href="/" className="action">
-            Start a new session
-          </a>
-        ) : (
-          <button id="public" disabled={loading} className="action" type="submit">
-            <Globe2 size={20} />
-            Explore as guest
+        <button id="match" disabled={loading} className="action primary" type="submit" formNoValidate={!handle}>
+          <Users size={20} />
+          {loading ? 'Opening the gate…' : !handle ? 'Sign in for team play' : 'Find a team'}
+        </button>
+        {handle && (
+          <button id="invite" className="action" disabled={loading} type="submit">
+            <UserPlus size={20} /> Create team
           </button>
         )}
+        <p className="team-note">
+          {handle
+            ? 'Find other walkers or create a team for friends.'
+            : 'Match or invite friends · Up to ' + teamSize + ' walkers'}
+        </p>
+        <button id="public" disabled={loading} className="action" type="submit">
+          <Globe2 size={20} />
+          Explore as guest
+        </button>
         {handle ? (
           <button type="button" className="account-link" disabled={loading} onClick={signOut}>
             {handle} · Sign out
           </button>
         ) : (
-          !legacy && (
-            <button
-              type="button"
-              className="account-link"
-              disabled={loading}
-              onClick={() => setSignIn('create')}
-            >
-              Create account
-            </button>
-          )
+          <button type="button" className="account-link" disabled={loading} onClick={() => setSignIn('create')}>
+            Create account
+          </button>
         )}
       </form>
       {signIn && (
@@ -305,9 +295,9 @@ export function Landing({
             </button>
             <h2>Welcome to Cambridge</h2>
             <p>
-              Find a team or create an invite-only lobby. Share a link, chat and ready up. The leader starts the
-              walk once everyone present is ready. Your team shares a map. Guests can explore without an
-              account.
+              Find a team or create one for friends. Choose an open seat in the lobby to invite a friend. The
+              leader starts the walk once everyone present is ready. Your team shares a map. Guests can explore
+              without an account.
             </p>
             <p>
               Open Friends to copy your player ID, find someone by ID or add a walker you meet. Both players

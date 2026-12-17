@@ -15,6 +15,7 @@ export function App() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [room, setRoom] = useState<Room>()
+  const [invitedName, setInvitedName] = useState<string>()
   const [nearby, setNearby] = useState<Player[]>([])
   const [offline, setOffline] = useState(false)
   const info = useRef<Join>()
@@ -32,9 +33,15 @@ export function App() {
           return
         }
         token.current = reply.token
-        info.current = { ...info.current!, room: reply.room.code }
-        history.replaceState(null, '', '?room=' + reply.room.code)
+        info.current = {
+          ...info.current!,
+          invitation: undefined,
+          invitePlayerId: undefined,
+          room: reply.room.team ? reply.room.code : undefined,
+          resume: reply.token,
+        }
         setRoom(reply.room)
+        setInvitedName(reply.invitedName)
         setOffline(false)
       })
     }
@@ -79,6 +86,11 @@ export function App() {
     history.replaceState(null, '', location.pathname)
   }
   const onSound = () => setSound(toggleSound())
+  function switchTeam(invitation: string) {
+    if (!me) return
+    leaveLobby()
+    join({ invitation, name: me.name, coat: me.coat, public: me.public, team: 'invite' })
+  }
   if (offline && room && !error)
     return (
       <div className="veil">
@@ -87,7 +99,13 @@ export function App() {
     )
   if (!room || !me) return <Landing {...{ sound, onSound, join, error, loading }} />
   if (room.lobby)
-    return <TeamLobby {...{ room, me, socket, sound, onSound }} lobby={room.lobby} leave={leaveLobby} />
+    return (
+      <TeamLobby
+        {...{ room, me, socket, sound, onSound, switchTeam, invitedName }}
+        lobby={room.lobby}
+        leave={leaveLobby}
+      />
+    )
   return (
     <Suspense
       fallback={
@@ -98,7 +116,7 @@ export function App() {
         </div>
       }
     >
-      <Walk {...{ room, me, nearby, sound, onSound, socket }} token={token.current} />
+      <Walk {...{ room, me, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
     </Suspense>
   )
 }

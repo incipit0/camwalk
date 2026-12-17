@@ -9,12 +9,11 @@ import {
   Sun,
   MessageCircle,
   Send,
-  UserPlus,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
-import { teamSize, zones, type Pose, type Player, type Room, type Chat, type PipReply } from '@camwalk/shared'
+import { zones, type Pose, type Player, type Room, type Chat, type PipReply } from '@camwalk/shared'
 import { type Connection } from './App'
 import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
@@ -23,7 +22,7 @@ import { nearbyStreet } from './three/streetPlan'
 import { resolveWaypoint, travelIntent, type Waypoint } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
-import { Bell, Invite, Pip } from './Dialogs'
+import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
 import { type Place, outdoor } from './three/layout'
 import { ambience, chime } from './sound'
@@ -41,9 +40,10 @@ type Props = {
   onSound: () => void
   socket: Connection
   token: string
+  switchTeam: (id: string) => void
 }
-type Overlay = 'guide' | 'invite' | 'pip' | 'chat' | 'settings' | 'friends' | 'hidden' | null
-export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props) {
+type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'friends' | 'hidden' | null
+export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
@@ -323,22 +323,14 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
           <Friends
             playerId={me.playerId}
             socket={socket}
+            room={room}
+            onJoin={switchTeam}
             open={open === 'friends'}
             onOpen={() => setOpen('friends')}
             onClose={close}
             people={[...teammates, ...nearby]}
           />
         )}
-        <button className="key" title="Invite a friend" onClick={() => setOpen('invite')}>
-          <UserPlus size={20} />
-          {room.team ? (
-            'Team · ' + room.members.length + '/' + teamSize
-          ) : (
-            <>
-              {teammates[0]?.name ?? 'Invite'} <span>{room.code}</span>
-            </>
-          )}
-        </button>
         <button
           className="tool"
           title="Toggle rain"
@@ -397,7 +389,6 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token }: Props)
         )}
       </div>
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
-      {open === 'invite' && <Invite room={room} close={close} />}
       {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>

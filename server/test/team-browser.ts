@@ -7,7 +7,9 @@ import { createWorld } from '../src/world'
 process.env.OPENAI_API_KEY = ''
 process.env.GOOGLE_CLIENT_ID = ''
 const inbox = new Map<string, string>()
+let clockOffset = 0
 const world = createWorld(':memory:', undefined, {
+  now: () => Date.now() + clockOffset,
   sendCode: async (email, code) => {
     inbox.set(email, code)
   },
@@ -30,14 +32,10 @@ const browser = await chromium
     await world.close()
     throw error
   })
-const context = await browser.newContext({
-  viewport: { width: 1280, height: 720 },
-  permissions: ['microphone'],
-})
 const errors: string[] = []
 const positions = new Map<Page, Pose[]>()
 // Observe actual inbound media from Chrome's synthetic microphone, beyond ICE connectivity.
-await context.addInitScript(() => {
+function observeAudio() {
   const peers = new Set<RTCPeerConnection>()
   window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
     construct(Target, args: [RTCConfiguration?]) {
@@ -66,8 +64,13 @@ await context.addInitScript(() => {
       return false
     },
   })
-})
+}
 async function walker(name: string) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 720 },
+    permissions: ['microphone'],
+  })
+  await context.addInitScript(observeAudio)
   const page = await context.newPage()
   page.setDefaultTimeout(30000)
   page.on('pageerror', (e) => errors.push(e.message))
@@ -125,26 +128,112 @@ try {
   const b = await walker('Charlie')
   const lobby = (page: Page) => page.getByRole('main', { name: 'Team lobby' })
   const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-  await button(a, 'Create invite-only team').click()
-  await lobby(a).getByText('Invite only').waitFor()
+  const friends = (page: Page) => page.getByRole('dialog', { name: 'Friends' })
+  await button(a, 'Create team').click()
+  await lobby(a).getByText('Friends only').waitFor()
   assert.equal(await a.getByLabel('Cambridge 3D world').count(), 0)
   assert.equal(await lobby(a).getByRole('listitem').count(), 6)
   await a.setViewportSize({ width: 375, height: 740 })
   await a.screenshot({ path: 'test-results/lobby-mobile.png' })
   assert(await lobby(a).evaluate((el) => el.scrollWidth <= el.clientWidth))
   await a.setViewportSize({ width: 1280, height: 720 })
-  const inviteLink = a.url()
-  await b.goto(inviteLink)
-  await b.fill('#name', 'Charlie')
+  assert.equal(new URL(a.url()).search, '')
+  assert.equal(await button(a, 'Copy invite link').count(), 0)
+  assert.equal(await button(a, 'Friends').count(), 0)
+  assert.equal(await button(a, 'Invite friends').count(), 1)
+  await a.screenshot({ path: 'test-results/friends-only-lobby.png' })
+  // A fresh tab has no login. Simulate duplicating the tab, including its session storage.
+  const duplicate = await a.context().newPage()
+  await duplicate.goto(home)
+  await button(duplicate, 'Sign in for team play').waitFor()
+  const token = await a.evaluate(() => sessionStorage.getItem('camwalk-session'))
+  assert(token)
+  await duplicate.evaluate((value) => sessionStorage.setItem('camwalk-session', value), token)
+  await duplicate.reload()
+  await button(duplicate, 'Find a team').click()
+  await duplicate.getByRole('alert').filter({ hasText: 'already have a team walk open' }).waitFor()
+  await duplicate.close()
+  await button(b, 'Create team').click()
+  await lobby(b).getByText('Friends only').waitFor()
+  await button(b, 'Leave lobby').click()
+  await button(b, 'Find a team').waitFor()
+  await button(b, 'Friends').click()
+  const charlie = await friends(b).locator('.my-id strong').innerText()
+  await friends(b).getByLabel('Close friends').click()
+  await button(a, 'Invite a friend · open seat 2').click()
+  await friends(a).getByRole('searchbox').fill(charlie)
+  await button(a, 'Search player ID').click()
+  await button(a, 'Add friend').click()
+  await friends(a).getByText('Request sent to Charlie.').waitFor()
+  assert.equal(await button(a, 'Invite Charlie').count(), 0)
+  await friends(a).getByLabel('Close friends').click()
+  await b.getByLabel('Incoming requests').waitFor()
+  await button(b, 'Friends').click()
+  await button(b, 'Accept').click()
+  await friends(b).getByText('You and Rowan are now friends.').waitFor()
+  await friends(b).getByLabel('Close friends').click()
+  await button(a, 'Invite friends').click()
+  await button(a, 'Invite Charlie').waitFor()
+  await a.screenshot({ path: 'test-results/invite-friends.png' })
+  await a.setViewportSize({ width: 375, height: 740 })
+  assert(await friends(a).evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await a.screenshot({ path: 'test-results/invite-friends-mobile.png' })
+  await button(a, 'Invite Charlie').click()
+  await button(a, 'Cancel invite to Charlie').waitFor()
+  await a.setViewportSize({ width: 1280, height: 720 })
+  await b.getByText('Rowan invited you').waitFor()
+  await b.screenshot({ path: 'test-results/invite-received.png' })
+  await button(b, 'Hide invitations for now').click()
+  await b.getByText('Rowan invited you').waitFor({ state: 'hidden' })
+  await button(b, 'Friends').click()
   await button(b, 'Join team').click()
+  await friends(a).getByText('In team').waitFor()
+  await friends(a).getByLabel('Close friends').click()
+  await lobby(a).getByText('Charlie', { exact: true }).waitFor()
+  await button(a, 'Leave lobby').click()
+  await button(b, 'Start walk').waitFor()
+  // Switching teams must be explicit, even if the recipient is alone in a lobby.
+  await button(a, 'Create team').click()
+  await lobby(a).getByText('Friends only').waitFor()
+  await button(b, 'Invite friends').click()
+  await button(b, 'Invite Rowan').click()
+  await button(b, 'Cancel invite to Rowan').waitFor()
+  await friends(b).getByLabel('Close friends').click()
+  await button(a, 'View invite').click()
+  await button(a, 'Leave & join').click()
+  await lobby(a).getByText('Charlie', { exact: true }).waitFor()
+  await button(a, 'Leave lobby').click()
+  await button(b, 'Leave lobby').click()
+  await button(b, 'Find a team').waitFor()
+  clockOffset += 31_000
+  await button(a, 'Friends').click()
+  await button(a, 'Message Charlie').waitFor()
+  await button(a, 'Invite Charlie').waitFor()
+  await a.screenshot({ path: 'test-results/home-friends.png' })
+  await a.setViewportSize({ width: 375, height: 740 })
+  assert(await friends(a).evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await a.screenshot({ path: 'test-results/home-friends-mobile.png' })
+  await button(a, 'Invite Charlie').click()
+  await lobby(a).getByText('Invitation sent to Charlie.').waitFor()
+  await lobby(a).getByText('Friends only').waitFor()
+  await a.setViewportSize({ width: 1280, height: 720 })
+  await b.getByText('Rowan invited you').waitFor()
+  await button(b, 'Join team').click()
+  await lobby(a).getByText('Charlie', { exact: true }).waitFor()
+  console.log('Home Friends invitation created a lobby and brought both players together.')
+  await button(a, 'Invite friends').click()
+  await button(a, 'Remove friend Charlie').click()
+  await button(a, 'Remove').click()
+  await friends(a).getByText('Friend removed.').waitFor()
+  await friends(a).getByLabel('Close friends').click()
   await lobby(a).getByText('Charlie', { exact: true }).waitFor()
   await button(a, 'Leave lobby').click()
   await button(b, 'Start walk').waitFor()
   await button(b, 'Leave lobby').click()
-  await a.goto(inviteLink)
-  await button(a, 'Join team').click()
-  await a.getByRole('alert').filter({ hasText: 'expired' }).waitFor()
-  await a.getByRole('link', { name: 'Start a new session' }).click()
+  await a.goto(home + '/?room=ABCD')
+  await a.getByText(/Room links no longer work/).waitFor()
+  await button(a, 'Find a team').waitFor()
+  assert.equal(new URL(a.url()).search, '')
   for (const page of [a, b]) {
     await page.fill('#name', page === a ? 'Rowan' : 'Charlie')
     if (page === b) await page.getByTitle('Lagoon').click()
@@ -170,6 +259,8 @@ try {
   await button(b, 'Undo ready').click()
   await lobby(a).getByText('1 of 2 ready').waitFor()
   await button(b, 'Ready up').click()
+  // Keep the two simultaneous WebGL views small on memory-constrained test machines.
+  for (const page of [a, b]) await page.setViewportSize({ width: 920, height: 580 })
   await button(a, 'Start walk').click()
   console.log('Invite lobby, leader transfer, matchmaking, team chat and ready checks passed.')
   for (const page of [a, b]) {
@@ -183,15 +274,16 @@ try {
   )
   console.log('Transferred through first world load:', Math.round(bytes / 1048576), 'MiB')
   assert.equal(a.url(), b.url())
-  await a.getByTitle('Invite a friend').filter({ hasText: '2/6' }).waitFor()
+  await button(a, 'Invite friends').filter({ hasText: '2/6' }).waitFor()
+  assert.equal(await button(a, 'Friends').count(), 0)
   console.log('Two independent accounts joined the same team.')
-  const friends = (page: Page) => page.getByRole('dialog', { name: 'Friends' })
-  await b.getByTitle('Friends', { exact: true }).click()
+  await button(b, 'Invite friends').click()
+  await button(b, 'In this walk').click()
   await friends(b).getByText('Rowan', { exact: true }).waitFor()
   const id = await friends(b).locator('.my-id strong').innerText()
   await friends(b).getByLabel('Close friends').click()
   await a.bringToFront()
-  await a.getByTitle('Friends', { exact: true }).click()
+  await button(a, 'Invite friends').click()
   await friends(a).getByRole('searchbox').fill(id)
   await friends(a).getByRole('button', { name: 'Search player ID' }).click()
   await friends(a).getByText('Charlie', { exact: true }).waitFor()
@@ -200,7 +292,7 @@ try {
   await friends(a).getByLabel('Close friends').click()
   await b.bringToFront()
   await b.getByLabel('Incoming requests').waitFor()
-  await b.getByTitle('Friends', { exact: true }).click()
+  await button(b, 'Invite friends').click()
   await friends(b).getByRole('button', { name: 'Accept' }).waitFor()
   await b.screenshot({ path: 'test-results/friend-request.png' })
   await friends(b).getByRole('button', { name: 'Accept' }).click()
@@ -214,7 +306,7 @@ try {
   await friends(b).getByText('A walk along the Cam tomorrow?').waitFor()
   await unread(a).filter({ hasText: '1' }).waitFor()
   await a.bringToFront()
-  await a.getByTitle('Friends', { exact: true }).click()
+  await button(a, 'Invite friends').click()
   await friends(a).locator('.friend-unread').filter({ hasText: '1' }).waitFor()
   await button(a, 'Message Charlie').click()
   await friends(a).getByText('A walk along the Cam tomorrow?').waitFor()
@@ -283,8 +375,11 @@ try {
   await a.goto('about:blank')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })
   await b.getByText('Rowan left the walk.').waitFor()
-  await b.getByTitle('Friends', { exact: true }).click()
-  await friends(b).getByRole('button', { name: 'Friends', exact: true }).click()
+  // Advance past the per-friend cooldown on fast machines.
+  clockOffset += 31_000
+  await button(b, 'Invite friends').click()
+  await button(b, 'Invite Rowan').click()
+  await button(b, 'Cancel invite to Rowan').waitFor()
   await button(b, 'Message Rowan').click()
   await dm(b).fill('I’ll bring tea!')
   await dm(b).press('Enter')
@@ -293,6 +388,19 @@ try {
   await a.bringToFront()
   await a.goto(home)
   await unread(a).filter({ hasText: '1' }).waitFor()
+  const invitation = a.getByRole('region', { name: 'Team invitation from Charlie' })
+  await invitation.getByText(/Walk in progress/).waitFor()
+  assert(
+    await a
+      .locator('.invite-toast')
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <= document.querySelector('.welcome')!.getBoundingClientRect().top
+      )
+  )
+  await a.screenshot({ path: 'test-results/invite-live-mobile.png' })
+  await invitation.getByRole('button', { name: 'Decline' }).click()
+  await invitation.waitFor({ state: 'detached' })
   await a.getByTitle('Friends', { exact: true }).click()
   await button(a, 'Message Charlie').click()
   await friends(a).getByText('I’ll bring tea!').waitFor()
@@ -313,7 +421,10 @@ try {
   assert.deepEqual(errors, [])
   console.log('Team and nearby voice, mixed channels and departure passed.')
 } catch (error) {
-  for (const [i, page] of context.pages().entries())
+  for (const [i, page] of browser
+    .contexts()
+    .flatMap((context) => context.pages())
+    .entries())
     await page.screenshot({ path: 'test-results/team-failure-' + i + '.png', timeout: 5000 }).catch(() => {})
   console.error(errors)
   throw error

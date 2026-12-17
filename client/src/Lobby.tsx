@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
-  Copy,
   Crown,
   Footprints,
   Globe2,
@@ -61,18 +60,24 @@ type Props = {
   me: Player
   socket: Connection
   leave: () => void
+  switchTeam: (id: string) => void
+  invitedName?: string
   sound: boolean
   onSound: () => void
 }
 
-export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Props) {
+export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedName, sound, onSound }: Props) {
   const [friends, setFriends] = useState(false)
+  const [confirmation, setConfirmation] = useState(invitedName)
+  useEffect(() => {
+    if (!confirmation) return
+    const timer = window.setTimeout(() => setConfirmation(undefined), 5000)
+    return () => window.clearTimeout(timer)
+  }, [confirmation])
   const [text, setText] = useState('')
-  const [invite, setInvite] = useState<'idle' | 'copied' | 'manual'>('idle')
   const [error, setError] = useState('')
   const [starting, setStarting] = useState(false)
   const messages = useRef<HTMLDivElement>(null)
-  const link = location.origin + '/?room=' + room.code
   const leader = room.members[0]
   const host = leader.id === me.id
   const ready = lobby.ready.includes(me.id)
@@ -90,19 +95,6 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
   useEffect(() => {
     if (messages.current) messages.current.scrollTop = messages.current.scrollHeight
   }, [lastMessage])
-  useEffect(() => {
-    if (invite !== 'copied') return
-    const timer = window.setTimeout(() => setInvite('idle'), 2300)
-    return () => window.clearTimeout(timer)
-  }, [invite])
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setInvite('copied')
-    } catch {
-      setInvite('manual')
-    }
-  }
   function start() {
     if (!host || !canStart || starting) return
     setStarting(true)
@@ -120,17 +112,6 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
             <ArrowLeft size={19} />
             Leave lobby
           </button>
-          {me.playerId && (
-            <Friends
-              lobby
-              playerId={me.playerId}
-              people={room.members.filter((p) => p.id !== me.id)}
-              socket={socket}
-              open={friends}
-              onOpen={() => setFriends(true)}
-              onClose={() => setFriends(false)}
-            />
-          )}
           <button className="tool" aria-label={sound ? 'Turn sound off' : 'Turn sound on'} onClick={onSound}>
             {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
@@ -141,7 +122,7 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
             <div>
               <div className="lobby-mode">
                 {matched ? <Globe2 size={15} /> : <LockKeyhole size={14} />}
-                {matched ? 'Matchmaking' : 'Invite only'}
+                {matched ? 'Matchmaking' : 'Friends only'}
               </div>
               <h1>
                 Team lobby{' '}
@@ -154,25 +135,24 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
                   ? 'Your team is full.'
                   : matched
                     ? 'Looking for more walkers…'
-                    : 'Share your link to invite friends. It expires when everyone leaves.'}
+                    : confirmation && total === 1
+                      ? 'Invitation sent to ' + confirmation + '.'
+                      : 'Choose an open seat to invite a friend.'}
               </p>
             </div>
-            <button className="action" onClick={copyInvite}>
-              {invite === 'copied' ? <Check size={17} /> : <Copy size={17} />}
-              {invite === 'copied' ? 'Link copied' : 'Copy invite link'}
-            </button>
+            {me.playerId && (
+              <Friends
+                room={room}
+                onJoin={switchTeam}
+                playerId={me.playerId}
+                people={room.members.filter((p) => p.id !== me.id)}
+                socket={socket}
+                open={friends}
+                onOpen={() => setFriends(true)}
+                onClose={() => setFriends(false)}
+              />
+            )}
           </header>
-          {invite === 'manual' && (
-            <input
-              autoFocus
-              readOnly
-              className="entry lobby-link"
-              aria-label="Invite link"
-              value={link}
-              onFocus={(e) => e.target.select()}
-              onClick={(e) => e.currentTarget.select()}
-            />
-          )}
           <ol className="lobby-seats" aria-label="Team slots">
             {Array.from({ length: teamSize }, (_, i) => {
               const player = room.members.find((p) => p.slot === i)
@@ -180,8 +160,14 @@ export function TeamLobby({ room, lobby, me, socket, leave, sound, onSound }: Pr
                 return (
                   <li key={i} className="lobby-empty">
                     <span>{String(i + 1).padStart(2, '0')}</span>
-                    {matched ? <Search size={27} /> : <UserRoundPlus size={28} />}
-                    <small>{matched ? 'Searching' : 'Open seat'}</small>
+                    <button
+                      type="button"
+                      aria-label={'Invite a friend · open seat ' + (i + 1)}
+                      onClick={() => setFriends(true)}
+                    >
+                      {matched ? <Search size={27} /> : <UserRoundPlus size={28} />}
+                      <small>{matched ? 'Searching' : 'Open seat'}</small>
+                    </button>
                   </li>
                 )
               const isReady = lobby.ready.includes(player.id)

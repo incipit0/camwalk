@@ -25,8 +25,6 @@ export function openMessages(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS unread_messages ON messages(recipient,sender,sentAt) WHERE readAt IS NULL;
     CREATE INDEX IF NOT EXISTS message_expiry ON messages(sentAt);
   `)
-  const accepted = db.prepare(`SELECT 1 FROM friendships WHERE accepted=1
-    AND min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)`)
   const history = db.prepare(`SELECT id,sender,text,sentAt FROM messages
     WHERE min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)
       AND sentAt>@cutoff AND id<@before ORDER BY id DESC LIMIT @limit`)
@@ -36,7 +34,6 @@ export function openMessages(db: Database.Database) {
     AND readAt IS NULL AND id<=? AND sentAt>?`)
   const expire = db.prepare('DELETE FROM messages WHERE sentAt<=?')
   return {
-    allowed: (me: string, other: string) => !!accepted.get({ me, other }),
     history(me: string, other: string, before: number): MessageHistory {
       const cutoff = messageCutoff()
       const rows = history.all({ me, other, cutoff, before, limit: pageSize + 1 }) as DirectMessage[]
@@ -53,12 +50,13 @@ export function openMessages(db: Database.Database) {
 export function messageRoutes(
   app: Express,
   messages: ReturnType<typeof openMessages>,
+  isFriend: (me: string, other: string) => boolean,
   changed: (id: string) => void
 ) {
   const path = '/api/friends/:id/messages'
   const sent = new Map<string, { until: number; count: number }>()
   app.use(path, (req, res, next) => {
-    if (!messages.allowed(res.locals.me, req.params.id))
+    if (!isFriend(res.locals.me, req.params.id))
       return void res.status(403).json({ error: 'You can only message current friends.' })
     next()
   })

@@ -42,8 +42,9 @@ function next<E extends keyof ServerEvents>(
 }
 
 const inbox = new Map<string, string>()
-async function setup(t: TestContext, filename = ':memory:') {
+async function setup(t: TestContext, filename = ':memory:', now = Date.now) {
   const world = createWorld(filename, undefined, {
+    now,
     sendCode: async (email, code) => {
       inbox.set(email, code)
     },
@@ -80,7 +81,19 @@ async function setup(t: TestContext, filename = ':memory:') {
     if ('error' in welcome) assert.fail(welcome.error)
     return { ...welcome, socket }
   }
-  return { join, connect, url, world }
+  async function pair() {
+    async function member(name: string) {
+      const socket = connect((await account(url, name)).token)
+      const welcome = await socket.emitWithAck('join', { ...teamProfile, name, public: false })
+      if ('error' in welcome) assert.fail(welcome.error)
+      return { ...welcome, socket }
+    }
+    const a = await member('Ada')
+    const b = await member('Charles')
+    await startTeam(a.socket, b.socket)
+    return { a, b }
+  }
+  return { join, pair, connect, url, world }
 }
 
 test('an idle restart skips the wait, an active one warns players and pauses admissions', async (t) => {
@@ -95,11 +108,9 @@ test('an idle restart skips the wait, an active one warns players and pauses adm
   assert.ok('error' in reply && reply.error.includes('restarting'))
 })
 
-test('an invitation admits a second visitor, syncs position and chat, and refuses a third', async (t) => {
-  const { join, connect } = await setup(t)
-  const a = await join('Ada')
-  assert.match(a.room.code, /^[a-z0-9]{4}$/i)
-  const b = await join('Charles', a.room.code)
+test('a team syncs position and chat, and refuses admission by room code', async (t) => {
+  const { pair, connect } = await setup(t)
+  const { a, b } = await pair()
   assert.equal(b.room.members.length, 2)
   assert.deepEqual(
     b.room.members.map(({ zone, x, y, z, yaw, pitch }) => [zone, x, y, z, yaw, pitch]),
@@ -131,22 +142,20 @@ test('an invitation admits a second visitor, syncs position and chat, and refuse
   assert.equal((await message)[0].name, 'Charles')
 })
 
-test('a guest link works while someone remains and expires when the last walker leaves', async (t) => {
+test('guest rooms never accept a room code, even when the original guest is present', async (t) => {
   const { join, connect } = await setup(t)
   const a = await join('Ada', undefined, true)
   const code = a.room.code
-  const b = await join('Charles', code, true)
-  const remaining = next(b.socket, 'room', (r) => r.members.length === 1)
-  a.socket.disconnect()
-  await remaining
-  const returned = await join('Ada', code.toLowerCase(), true)
-  assert.equal(returned.room.code, code)
-
-  // A public observer sees the last disconnect only after the room has been removed.
+  const blocked = await connect().emitWithAck('join', {
+    name: 'Charles',
+    coat: coats.Moss,
+    public: true,
+    room: code,
+  })
+  assert('error' in blocked)
   const observer = await join('Edith', undefined, true)
   const empty = next(observer.socket, 'nearby', (players) => players.length === 0)
-  returned.socket.disconnect()
-  b.socket.disconnect()
+  a.socket.disconnect()
   await empty
   const stale = await connect().emitWithAck('join', { name: 'Ada', coat: coats.Moss, public: true, room: code })
   assert('error' in stale)
@@ -154,9 +163,8 @@ test('a guest link works while someone remains and expires when the last walker 
 })
 
 test('visitors cross city districts at the same coordinates and Pip follows their area', async (t) => {
-  const { join, url } = await setup(t)
-  const a = await join('Ada'),
-    b = await join('Charles', a.room.code)
+  const { pair, url } = await setup(t)
+  const { a, b } = await pair()
   const warps: unknown[] = []
   a.socket.on('warp', (p) => warps.push(p))
   for (const [zone, x, z, pattern] of [
@@ -190,9 +198,8 @@ test('visitors cross city districts at the same coordinates and Pip follows thei
   assert.deepEqual(warps, [])
 })
 test('non-finite coordinates are ignored and extreme inputs stay on the metre grid', async (t) => {
-  const { join } = await setup(t)
-  const a = await join('Ada'),
-    b = await join('Charles', a.room.code)
+  const { pair } = await setup(t)
+  const { a, b } = await pair()
   const moved = next(b.socket, 'moved')
   const position = { ...spawn('parade', 0), x: 1e10, z: -1e10, yaw: 0 }
   a.socket.emit('move', { ...position, x: Number.NaN })
@@ -254,9 +261,8 @@ test('joining from a saved indoor location takes visitors to King’s Parade', a
 })
 
 test('legacy game and ticket packets cannot start an activity or interrupt a shared walk', async (t) => {
-  const { join } = await setup(t)
-  const a = await join('Ada')
-  const b = await join('Charles', a.room.code)
+  const { pair } = await setup(t)
+  const { a, b } = await pair()
   const stale: string[] = []
   a.socket.onAny((event, ...args) => {
     if (
@@ -286,9 +292,8 @@ test('legacy game and ticket packets cannot start an activity or interrupt a sha
 })
 
 test('café chairs seat both visitors but cannot be claimed twice', async (t) => {
-  const { join } = await setup(t)
-  const a = await join('Ada', undefined, false, 'parade')
-  const b = await join('Charles', a.room.code)
+  const { pair } = await setup(t)
+  const { a, b } = await pair()
   const chair = { x: 5.7, y: 0, z: 12.85, yaw: 0, pitch: -0.11, seated: true }
   const first = next(b.socket, 'moved')
   a.socket.emit('move', chair)
@@ -319,9 +324,8 @@ test('legacy clients cannot save or request photos during a walk', async (t) => 
 })
 
 test('Pip serves both visitors over HTTP and Socket.IO with no API key', async (t) => {
-  const { join, url } = await setup(t)
-  const a = await join('Ada')
-  const b = await join('Charles', a.room.code)
+  const { pair, url } = await setup(t)
+  const { a, b } = await pair()
   const served = next(b.socket, 'room', (room) => room.members.every((m) => !!m.item))
   const visits: string[] = []
   b.socket.on('effect', (id, kind) => {
@@ -349,9 +353,8 @@ test('Pip serves both visitors over HTTP and Socket.IO with no API key', async (
 })
 
 test('Pip gives directions without creating unwanted props or changing rooms', async (t) => {
-  const { join, url } = await setup(t)
-  const a = await join('Ada')
-  const b = await join('Charles', a.room.code)
+  const { pair, url } = await setup(t)
+  const { a, b } = await pair()
   const message = next(b.socket, 'chat', (m) => m.by === 'pip')
   const response = await fetch(url + '/api/concierge', {
     method: 'POST',
@@ -370,10 +373,12 @@ test('Pip gives directions without creating unwanted props or changing rooms', a
   assert(!('unlocked' in room))
 })
 
-test('voice signals reach only opted-in, visible peers in the same zone', async (t) => {
-  const { join } = await setup(t)
-  const a = await join('Ada')
-  const { socket: partner } = await join('Charles', a.room.code)
+test('nearby voice signals reach only opted-in, visible peers in range', async (t) => {
+  const { pair, join } = await setup(t)
+  const {
+    a,
+    b: { socket: partner },
+  } = await pair()
   const { socket: stranger } = await join('Edith', undefined, true)
   const sender = a.socket
   const privateInbox: Parameters<ServerEvents['signal']>[] = []
@@ -385,7 +390,7 @@ test('voice signals reach only opted-in, visible peers in the same zone', async 
     const changed = next(socket, 'room', (room) =>
       room.members.some((p) => p.id === socket.id && p.voice === on)
     )
-    socket.emit('voice', on)
+    socket.emit('voice', on, 'nearby')
     await changed
   }
   const offer = { description: { type: 'offer' as const, sdp: 'v=0\r\n' } }
@@ -396,10 +401,10 @@ test('voice signals reach only opted-in, visible peers in the same zone', async 
   await voice(partner, true)
   await voice(stranger, true)
   sender.emit('signal', partner.id!, offer) // Sender has opted out.
-  sender.emit('voice', true)
-  sender.emit('signal', stranger.id!, ice) // Private duo.
+  sender.emit('voice', true, 'nearby')
+  sender.emit('signal', stranger.id!, ice) // Private team.
   sender.emit('move', spawn('market', 0))
-  sender.emit('signal', partner.id!, offer) // Same duo, different zone.
+  sender.emit('signal', partner.id!, offer) // Same team, out of range.
   sender.emit('mingle', true)
   sender.emit('signal', stranger.id!, ice) // Both public, different zones.
   sender.emit('move', spawn('parade', 0))
@@ -452,7 +457,8 @@ test('lobby isolates chat and world actions, enforces readiness and promotes the
   const { url, connect, join } = await setup(t)
   const visitor = (await join('Guest', undefined, true)).socket
   const host = connect((await account(url, 'lobby_host')).token)
-  const b = connect((await account(url, 'lobby_b')).token)
+  const leaderAccount = await account(url, 'lobby_b')
+  const b = connect(leaderAccount.token)
   const c = connect((await account(url, 'lobby_c')).token)
   const observed: string[] = []
   visitor.on('chat', (m) => observed.push(m.text))
@@ -505,14 +511,18 @@ test('lobby isolates chat and world actions, enforces readiness and promotes the
   if ('error' in fresh) assert.fail(fresh.error)
   assert.notEqual(fresh.room.code, joined.room.code)
   assert.ok(fresh.room.lobby)
-  const late = connect((await account(url, 'late_walker')).token)
-  const live = await late.emitWithAck('join', { ...teamProfile, room: joined.room.code })
+  const lateAccount = await account(url, 'late_walker')
+  const late = connect(lateAccount.token)
+  assert('error' in (await late.emitWithAck('join', { ...teamProfile, room: joined.room.code })))
+  const invitation = await inviteFriend(url, leaderAccount, lateAccount, joined.room.code)
+  const live = await late.emitWithAck('join', { ...teamProfile, invitation })
   if ('error' in live) assert.fail(live.error)
   assert.equal(live.room.lobby, undefined)
 })
 test('accounts, six-person backfill, secure invites, duplicate sessions and follow loops', async (t) => {
   const { url, connect } = await setup(t)
-  const token = (await account(url, 'walker0')).token!
+  const leader = await account(url, 'walker0')
+  const token = leader.token
   assert(token)
   assert.equal((await account(url, 'Walker0')).status, 409)
   assert.equal((await account(url, 'walker0', false, 'wrong password')).status, 401)
@@ -531,6 +541,8 @@ test('accounts, six-person backfill, secure invites, duplicate sessions and foll
   assert(!JSON.stringify(initial.room).includes('walker0'))
   assert('error' in (await connect().emitWithAck('join', { ...teamProfile, room, team: undefined })))
   assert('error' in (await connect(token).emitWithAck('join', teamProfile)))
+  const waiting = await account(url, 'another')
+  const invitation = await inviteFriend(url, leader, waiting, room)
   const members = [first]
   for (let i = 1; i <= 6; i++) {
     const visitor = connect((await account(url, 'walker' + i)).token)
@@ -541,11 +553,14 @@ test('accounts, six-person backfill, secure invites, duplicate sessions and foll
     assert.equal(new Set(reply.room.members.map((p) => p.x + ',' + p.z)).size, reply.room.members.length)
     members.push(visitor)
   }
-  const extra = connect((await account(url, 'another')).token)
+  const extra = connect(waiting.token)
+  assert.equal((await social(url, waiting.token)).data[0].invitation, undefined)
+  assert.equal((await social(url, leader.token, waiting.playerId, 'invite', { room })).status, 409)
   assert('error' in (await extra.emitWithAck('join', { ...teamProfile, room })))
   const leave = next(first, 'room', (r) => r.members.length === 5)
   members[2].disconnect()
   await leave
+  assert('error' in (await extra.emitWithAck('join', { ...teamProfile, invitation })))
   const filled = await extra.emitWithAck('join', teamProfile)
   if ('error' in filled) assert.fail(filled.error)
   assert.equal(filled.room.code, room)
@@ -563,15 +578,18 @@ test('accounts, six-person backfill, secure invites, duplicate sessions and foll
 
 test('team voice crosses the city, mixed channels are directional, guests can only speak nearby', async (t) => {
   const { url, connect, join } = await setup(t)
-  const a = connect((await account(url, 'team_one')).token)
-  const b = connect((await account(url, 'team_two')).token)
+  const one = await account(url, 'team_one'),
+    two = await account(url, 'team_two')
+  const a = connect(one.token)
+  const b = connect(two.token)
   const invitation = await a.emitWithAck('join', { ...teamProfile, team: 'invite' })
   if ('error' in invitation) assert.fail(invitation.error)
   const room = invitation.room.code
   const match = await connect((await account(url, 'team_three')).token).emitWithAck('join', teamProfile)
   if ('error' in match) assert.fail(match.error)
   assert.notEqual(match.room.code, room)
-  assert('room' in (await b.emitWithAck('join', { ...teamProfile, room, zone: 'river' })))
+  const inviteId = await inviteFriend(url, one, two, room)
+  assert('room' in (await b.emitWithAck('join', { ...teamProfile, invitation: inviteId, zone: 'river' })))
   await startTeam(a, b)
   const guest = (await join('Guest', undefined, true)).socket
   assert.equal(await guest.emitWithAck('follow', a.id!), false)
@@ -603,14 +621,150 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   await isolated
 })
 
-async function social(url: string, token?: string, playerId = '', action?: string) {
+async function social(url: string, token?: string, playerId = '', action?: string, details?: object) {
   const response = await fetch(url + '/api/friends' + (playerId ? '/' + playerId : ''), {
     method: action ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: action && JSON.stringify({ action }),
+    body: action && JSON.stringify({ action, ...details }),
   })
   return { status: response.status, data: await response.json() }
 }
+
+type Account = Awaited<ReturnType<typeof account>>
+async function inviteFriend(url: string, from: Account, to: Account, room: string) {
+  assert.equal((await social(url, from.token, to.playerId, 'request')).status, 200)
+  assert.equal((await social(url, to.token, from.playerId, 'accept')).status, 200)
+  const sent = await social(url, from.token, to.playerId, 'invite', { room })
+  assert.equal(sent.status, 200)
+  assert.ok(sent.data[0].sentInvite)
+  return sent.data[0].sentInvite as string
+}
+
+test('inviting from home creates a friends-only lobby only if the invitation can be sent', async (t) => {
+  const { url, connect } = await setup(t)
+  const a = await account(url, 'rowan')
+  const b = await account(url, 'charlie')
+  const host = connect(a.token)
+  const create = { ...teamProfile, team: 'invite' as const, invitePlayerId: b.playerId }
+  assert('error' in (await connect().emitWithAck('join', create)))
+  assert('error' in (await host.emitWithAck('join', create)))
+  await social(url, a.token, b.playerId, 'request')
+  assert('error' in (await host.emitWithAck('join', create)))
+  await social(url, b.token, a.playerId, 'accept')
+  assert('error' in (await host.emitWithAck('join', { ...create, team: 'match' })))
+  const created = await host.emitWithAck('join', create)
+  if ('error' in created) assert.fail(created.error)
+  assert.equal(created.room.team, 'invite')
+  assert.equal(created.room.members.length, 1)
+  assert.ok(created.invitedName)
+  const invitation = (await social(url, b.token)).data[0].invitation.id
+  const friend = connect(b.token)
+  const joined = await friend.emitWithAck('join', { ...teamProfile, invitation })
+  assert('room' in joined && joined.room.code === created.room.code)
+  const left = next(friend, 'room', (room) => room.members.length === 1)
+  host.disconnect()
+  await left
+  const retry = connect(a.token)
+  const limited = await retry.emitWithAck('join', create)
+  assert('error' in limited && limited.error.includes('30 seconds'))
+  assert('room' in (await retry.emitWithAck('join', teamProfile)))
+})
+
+test('only accepted friends can send invites, only the recipient can join, and duplicate tabs cannot move a second avatar', async (t) => {
+  const { url, connect } = await setup(t)
+  const a = await account(url, 'host'),
+    b = await account(url, 'friend'),
+    c = await account(url, 'third')
+  const host = connect(a.token),
+    guest = connect(b.token),
+    stranger = connect(c.token)
+  const lobby = await host.emitWithAck('join', { ...teamProfile, team: 'invite' })
+  if ('error' in lobby) assert.fail(lobby.error)
+  const room = lobby.room.code
+  const send = () => social(url, a.token, b.playerId, 'invite', { room })
+  assert.equal((await send()).status, 403)
+  assert.equal((await social(url, a.token, b.playerId, 'request')).status, 200)
+  assert.equal((await send()).status, 403)
+  await social(url, b.token, a.playerId, 'accept')
+  assert.equal((await social(url, b.token, a.playerId, 'invite', { room })).status, 409)
+  assert.equal((await social(url, a.token, b.playerId, 'invite', { room: 'fake' })).status, 409)
+  const incoming = next(guest, 'friendsChanged')
+  const sent = await send()
+  await incoming
+  assert.equal(sent.status, 200)
+  const invitation = sent.data[0].sentInvite
+  const list = (await social(url, b.token)).data
+  assert.deepEqual(list[0].invitation, { id: invitation, walking: false, members: 1 })
+  assert(!JSON.stringify(list).includes(room))
+  assert.equal((await send()).status, 409)
+  assert('error' in (await stranger.emitWithAck('join', { ...teamProfile, invitation })))
+  assert('error' in (await connect().emitWithAck('join', { ...teamProfile, invitation })))
+  assert('error' in (await guest.emitWithAck('join', { ...teamProfile, room })))
+  const joined = await guest.emitWithAck('join', { ...teamProfile, invitation })
+  if ('error' in joined) assert.fail(joined.error)
+  assert.equal(joined.room.code, room)
+  assert.equal((await social(url, a.token)).data[0].sentInvite, undefined)
+  assert.equal((await social(url, b.token)).data[0].invitation, undefined)
+  const duplicate = connect((await account(url, 'friend', false)).token)
+  const denied = await duplicate.emitWithAck('join', teamProfile)
+  assert('error' in denied && denied.error.includes('already'))
+  await startTeam(host, guest)
+  const seen = next(host, 'moved')
+  duplicate.emit('move', spawn('market', 1), true)
+  assert('error' in (await duplicate.emitWithAck('join', teamProfile)))
+  const target = spawn('river', 1)
+  guest.emit('move', target, true)
+  const [mover, pose] = await seen
+  assert.equal(mover, guest.id)
+  assert.equal(pose.x, target.x)
+  const remaining = next(host, 'room', (r) => r.members.length === 1)
+  guest.io.engine.close()
+  await remaining
+  assert('error' in (await duplicate.emitWithAck('join', { ...teamProfile, invitation })))
+  assert('error' in (await stranger.emitWithAck('join', { ...teamProfile, room, resume: joined.token })))
+  assert('error' in (await duplicate.emitWithAck('join', { ...teamProfile, room, resume: 'not-the-token' })))
+  const resumed = await connect(b.token).emitWithAck('join', { ...teamProfile, room, resume: joined.token })
+  assert('room' in resumed && resumed.room.code === room)
+})
+
+test('decline, cancellation, expiry, removal and leaving a team invalidate pending invitations', async (t) => {
+  let time = Date.now()
+  const { url, connect } = await setup(t, ':memory:', () => time)
+  const a = await account(url, 'inviter'),
+    b = await account(url, 'recipient')
+  const host = connect(a.token),
+    guest = connect(b.token)
+  const lobby = await host.emitWithAck('join', { ...teamProfile, team: 'invite' })
+  if ('error' in lobby) assert.fail(lobby.error)
+  const room = lobby.room.code
+  const stale = async (invitation: string) => {
+    assert('error' in (await guest.emitWithAck('join', { ...teamProfile, invitation })))
+    assert.equal((await social(url, b.token)).data[0]?.invitation, undefined)
+    time += 31_000
+  }
+  const send = async () => {
+    const sent = await social(url, a.token, b.playerId, 'invite', { room })
+    assert.equal(sent.status, 200)
+    return sent.data[0].sentInvite
+  }
+  let id = await inviteFriend(url, a, b, room)
+  assert.equal((await social(url, b.token, a.playerId, 'dismissInvite', { id })).status, 200)
+  await stale(id)
+  id = await send()
+  assert.equal((await social(url, a.token, b.playerId, 'dismissInvite', { id })).status, 200)
+  await stale(id)
+  id = await send()
+  time += 600_000
+  await stale(id)
+  id = await send()
+  await social(url, a.token, b.playerId, 'remove')
+  await stale(id)
+  id = await inviteFriend(url, a, b, room)
+  const expired = next(guest, 'friendsChanged')
+  host.disconnect()
+  await expired
+  await stale(id)
+})
 
 test('strangers in separate teams can exchange IDs and become friends only by mutual consent', async (t) => {
   const { url, connect, join } = await setup(t)
