@@ -19,7 +19,7 @@ function checkTables(file: string) {
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .pluck()
       .all()
-    assert.deepEqual(tables, ['accounts', 'friendships', 'messages', 'walkers'])
+    assert.deepEqual(tables, ['accounts', 'friendships', 'identities', 'messages', 'walkers'])
     assert.deepEqual(db.pragma('foreign_key_check'), [])
     assert.equal(db.pragma('freelist_count', { simple: true }), 0)
   } finally {
@@ -27,7 +27,7 @@ function checkTables(file: string) {
   }
 }
 
-test('a new database stores only accounts, walkers, friendships and direct messages', (t) => {
+test('a new database stores identities separately from public profiles and messages', (t) => {
   const file = databaseFile(t)
   openStore(file).close()
   checkTables(file)
@@ -89,7 +89,7 @@ test('upgrading removes old rooms, teams, tickets and photos while preserving so
   const ada = first.friends.id('local:ada')
   const lin = first.friends.id('google:123')
   try {
-    first.register('ada', salt, hash)
+    first.register('ada', salt, hash, 'ada@example.org')
     first.friends.displayName(lin, 'Lin')
     first.friends.update(ada, lin, 'request')
     first.friends.update(lin, ada, 'accept')
@@ -116,6 +116,7 @@ test('upgrading removes old rooms, teams, tickets and photos while preserving so
   const upgraded = openStore(file)
   try {
     assert.deepEqual(upgraded.account('ada'), { salt, hash })
+    assert.equal(upgraded.identity('ada@example.org')?.subject, 'local:ada')
     assert.equal(upgraded.friends.id('local:ada'), ada)
     assert.equal(upgraded.friends.id('google:123'), lin)
     assert.deepEqual(upgraded.friends.list(ada), [{ playerId: lin, name: 'Lin', state: 'friends', unread: 0 }])

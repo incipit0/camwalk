@@ -58,7 +58,18 @@ gcloud.cmd compute scp deploy/install-vm.sh camwalk-live:./ --configuration=camw
 gcloud.cmd compute ssh camwalk-live --configuration=camwalk-prod --project=camwalk --zone=europe-west2-b --tunnel-through-iap
 ```
 
-In the Ubuntu shell, run the **VM setup command** printed by step 2. It looks like `bash install-vm.sh sa_123456789012345678901`. Use the printed numeric account, never your own login. If OS Login cannot resolve it, wait for IAM propagation and check the OS Login mapping before proceeding.
+In the Ubuntu shell, run the **VM setup command** printed by step 2. It looks like `bash install-vm.sh sa_123456789012345678901`. Use the printed numeric account, never your own login.
+
+If the installer says **OS Login cannot resolve** the account, it stopped before changing the VM. A new service account can have the correct IAM roles and still lack a Linux profile. Keep SSH open. In a separate local PowerShell window at the repository root, check that the first command prints your intended administrator email, then run the second.
+
+```powershell
+gcloud.cmd config get-value account --configuration=camwalk-prod
+.\deploy\initialize-os-login.ps1 -TemporaryGrant
+```
+
+Review [the helper](initialize-os-login.ps1) before running it. It calls Google's [POSIX account provisioning API](https://docs.cloud.google.com/compute/docs/oslogin/rest/v1/users.projects/provisionPosixAccount) with a five-minute token. If impersonation is denied, `-TemporaryGrant` allows a [Token Creator](https://docs.cloud.google.com/iam/docs/service-account-permissions) binding for that user on `camwalk-release` alone. It attempts to remove the exact binding even after a failure. The binding expires after ten minutes regardless. Already issued tokens remain usable until they expire. Omit the switch to forbid IAM changes.
+
+Wait for the helper to print the verified command, then run it in the original Ubuntu window. If it fails, keep deployments disabled and check the error. Do not create a local Linux user or repeat the one-time GCP setup.
 
 The bootstrap takes an SQLite backup, preserves the existing release, prepares managed symlinks and installs a systemd override. It grants the release user control of versioned application files and two exact sudo commands for backup and restart. It leaves the current process running. Run these checks in Ubuntu before signing out.
 
@@ -77,6 +88,34 @@ Expect three active services, an integrity result of `ok`, the original release 
 In **Settings → Secrets and variables → Actions → Variables**, create a **repository variable** named `CAMWALK_WIF_PROVIDER`. Paste the full `projects/.../locations/global/workloadIdentityPools/camwalk-actions/providers/github` value printed by step 2. An environment-only variable arrives too late for the job condition.
 
 **Choose a quiet moment for the first merge.** The original server predates restart notices. The first managed release restarts it once and disconnects active walks. Monitor **Actions → CamWalk → Release camwalk.app**. After it succeeds, check the public website and test a guest walk. Check the installed revision on the VM against the merged commit with `cat /opt/camwalk/current/REVISION`.
+
+## Account providers
+
+Before merging the account update, prepare [the verified Resend sender and Google web client](../README.md#team-accounts). These settings live on the VM, outside GitHub Actions and the release directory. Without either provider, existing password sign-ins and guest access remain available but nobody can create a new account.
+
+1. As the VM administrator, run `sudo install -d -m 0700 /etc/camwalk`, `sudo touch /etc/camwalk/auth.env`, `sudo chmod 0600 /etc/camwalk/auth.env` and `sudoedit /etc/camwalk/auth.env`. Enter the real values in the editor. Keep the sending key out of shell history, logs and screenshots.
+
+```ini
+GOOGLE_CLIENT_ID=replace-with-web-client-id
+RESEND_API_KEY=replace-with-domain-scoped-sending-key
+CAMWALK_EMAIL_FROM="CamWalk <accounts@mail.camwalk.app>"
+CAMWALK_CLOUDFLARE=1
+```
+
+2. The original VM service strips the Google client ID and restricts networking to loopback. Review `systemctl cat camwalk.service` and your egress policy. Google certificate validation and Resend delivery need DNS and outbound HTTPS to `www.googleapis.com` and `api.resend.com`. Keep the listener on `127.0.0.1` behind the tunnel. Only enable `CAMWALK_CLOUDFLARE` for a loopback origin reached through trusted cloudflared, where [CF-Connecting-IP](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip) identifies visitors for rate limiting.
+
+3. For the original VM, create `sudoedit /etc/systemd/system/camwalk.service.d/30-accounts.conf`. The following example allows public internet egress from the service, **including destinations beyond the two providers**. It keeps private and link-local networks (including VM metadata) blocked. If your deployment requires domain-restricted egress, enforce that separately. Check that DNS uses a loopback resolver. Preserve any additional local exclusions when resetting [UnsetEnvironment](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#UnsetEnvironment=) and [IP address filters](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html#IPAddressAllow=).
+
+```ini
+[Service]
+EnvironmentFile=/etc/camwalk/auth.env
+UnsetEnvironment=
+UnsetEnvironment=OPENAI_API_KEY TUNNEL_TOKEN
+IPAddressDeny=
+IPAddressDeny=link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7
+```
+
+4. Run `sudo systemctl daemon-reload`. The backend release will restart CamWalk and load the file. For later credential changes, schedule `sudo systemctl restart camwalk` when nobody is walking. Verify `curl -fsS http://127.0.0.1:31471/api/session` includes `"emailSignup":true` and the public Google client ID. Test receipt of an actual code, both password login formats and Google sign-in from the public origin. The configuration flags alone cannot confirm successful delivery or OAuth setup.
 
 ## Day-to-day operation
 

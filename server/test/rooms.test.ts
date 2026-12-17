@@ -41,8 +41,13 @@ function next<E extends keyof ServerEvents>(
   })
 }
 
+const inbox = new Map<string, string>()
 async function setup(t: TestContext, filename = ':memory:') {
-  const world = createWorld(filename)
+  const world = createWorld(filename, undefined, {
+    sendCode: async (email, code) => {
+      inbox.set(email, code)
+    },
+  })
   const clients: Visitor[] = []
   t.after(async () => {
     for (const client of clients) client.disconnect()
@@ -413,11 +418,19 @@ test('voice signals reach only opted-in, visible peers in the same zone', async 
 })
 
 async function account(url: string, username: string, create = true, password = 'a test passphrase') {
-  const response = await fetch(url + '/api/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, create, password }),
-  })
+  const email = username.toLowerCase() + '@example.org'
+  const post = (body: object) =>
+    fetch(url + '/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  let response = await post({ username, email, create, password })
+  if (response.status === 202) {
+    const { challenge } = await response.json()
+    response = await post({ challenge, code: inbox.get(email) })
+    inbox.delete(email)
+  }
   return {
     status: response.status,
     ...((await response.json()) as { token?: string; playerId?: string; error?: string }),

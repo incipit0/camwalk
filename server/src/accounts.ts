@@ -1,7 +1,9 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import type { Express } from 'express'
+import { isIP } from 'node:net'
+import type { Express, Request } from 'express'
 import { OAuth2Client } from 'google-auth-library'
 import type { openStore } from './store'
+import { emailSender, normalizeEmail, verification, type SendCode } from './verification'
 
 type Session = { playerId: string; handle: string; expires: number }
 function derive(password: string, salt: Buffer) {
@@ -12,15 +14,56 @@ function derive(password: string, salt: Buffer) {
   )
 }
 
-export function accounts(app: Express, db: ReturnType<typeof openStore>) {
+type GoogleUser = { sub: string; email?: string; email_verified?: boolean; given_name?: string }
+export type AuthServices = {
+  sendCode?: SendCode
+  google?: { clientId: string; verify: (credential: string) => Promise<GoogleUser | undefined> }
+  now?: () => number
+}
+function configuredServices(): AuthServices {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim()
-  const google = clientId && new OAuth2Client(clientId)
+  const sendCode = emailSender()
+  if (!clientId) return { sendCode }
+  const google = new OAuth2Client(clientId)
+  return {
+    sendCode,
+    google: {
+      clientId,
+      verify: async (idToken) => (await google.verifyIdToken({ idToken, audience: clientId })).getPayload(),
+    },
+  }
+}
+
+const validHandle = /^[a-z0-9_-]{3,24}$/i
+function clientAddress(req: Request) {
+  const peer = req.socket.remoteAddress ?? ''
+  // Trust only the explicitly configured local tunnel, never arbitrary forwarded headers.
+  if (process.env.CAMWALK_CLOUDFLARE !== '1' || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer))
+    return peer
+  const forwarded = req.get('CF-Connecting-IP')
+  return forwarded && isIP(forwarded) ? forwarded : peer
+}
+
+async function matches(password: string, account?: { salt: Buffer; hash: Buffer }) {
+  const hash = await derive(password, account?.salt ?? randomBytes(16))
+  return !!account && timingSafeEqual(account.hash, hash)
+}
+
+export function accounts(app: Express, db: ReturnType<typeof openStore>, services = configuredServices()) {
+  const { google, sendCode, now = Date.now } = services
+  const codes = verification(sendCode, now)
   const sessions = new Map<string, Session>()
   const attempts = new Map<string, { until: number; count: number }>()
   let pending = 0
+  const cleanup = setInterval(() => {
+    codes.cleanup()
+    const time = now()
+    for (const [key, s] of sessions) if (s.expires <= time) sessions.delete(key)
+    for (const [key, a] of attempts) if (a.until <= time) attempts.delete(key)
+  }, 60_000).unref()
   function lookup(token: unknown) {
     const session = typeof token === 'string' && sessions.get(token)
-    return session && session.expires > Date.now() ? session : undefined
+    return session && session.expires > now() ? session : undefined
   }
   app.use('/api/session', (_, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -28,7 +71,12 @@ export function accounts(app: Express, db: ReturnType<typeof openStore>) {
   })
   app.get('/api/session', (req, res) => {
     const session = lookup(req.get('authorization')?.replace(/^Bearer /, ''))
-    res.json({ clientId, handle: session?.handle, playerId: session?.playerId })
+    res.json({
+      clientId: google?.clientId,
+      emailSignup: !!sendCode,
+      handle: session?.handle,
+      playerId: session?.playerId,
+    })
   })
   app.delete('/api/session', (req, res) => {
     sessions.delete(req.get('authorization')?.replace(/^Bearer /, '') ?? '')
@@ -38,49 +86,89 @@ export function accounts(app: Express, db: ReturnType<typeof openStore>) {
     const fail = (status: number, error: string) => {
       res.status(status).json({ error })
     }
-    const now = Date.now()
-    for (const [key, s] of sessions) if (s.expires <= now) sessions.delete(key)
-    for (const [key, a] of attempts) if (a.until <= now) attempts.delete(key)
-    const ip = req.ip ?? ''
-    const limit = attempts.get(ip) ?? { until: now + 60_000, count: 0 }
+    const time = now()
+    const ip = clientAddress(req)
+    const previous = attempts.get(ip)
+    const limit = previous && previous.until > time ? previous : { until: time + 60_000, count: 0 }
     attempts.set(ip, limit)
     if (++limit.count > 20 || pending >= 4) return fail(429, 'Too many attempts. Try again in a minute.')
     pending++
     try {
-      const { credential, username, password, create } = req.body ?? {}
+      const { credential, username, email, password, create, challenge, code, resend } = req.body ?? {}
+      const issued = ({ status, ...body }: { status: number; error?: string; challenge?: string }) => {
+        res.status(status).json(body)
+      }
       let subject: string, handle: string
-      if (typeof credential === 'string') {
+      if (typeof challenge === 'string') {
+        if (resend === true) return issued(await codes.resend(challenge, ip))
+        const verified = codes.consume(challenge, code)
+        if ('error' in verified) return issued(verified)
+        const signup = verified.signup
+        if (!db.register(signup.handle, signup.salt, signup.hash, signup.email))
+          return fail(409, 'That username or email is already registered. Try signing in.')
+        handle = signup.handle
+        subject = 'local:' + handle
+      } else if (typeof credential === 'string') {
         if (!google) return fail(400, 'Google sign-in is not configured.')
-        const ticket = await google.verifyIdToken({ idToken: credential, audience: clientId })
-        const payload = ticket.getPayload()
-        if (!payload?.sub) return fail(401, 'Google sign-in failed.')
-        subject = 'google:' + payload.sub
-        handle = payload.given_name || 'Google user'
+        const payload = await google.verify(credential).catch(() => undefined)
+        const address = normalizeEmail(payload?.email)
+        if (!payload?.sub || !address || payload.email_verified !== true)
+          return fail(401, 'Sign in with a verified Google account.')
+        const linked = db.googleSubject(payload.sub)
+        const identity = db.identity(address)
+        subject = linked ?? 'google:' + payload.sub
+        if (!linked && !db.existingGoogle(payload.sub) && identity) {
+          // A matching email alone never authorises access to an existing player.
+          if (!identity.subject.startsWith('local:') || identity.googleSub)
+            return fail(409, 'Use the Google account originally linked to this address.')
+          if (password === undefined) {
+            res.status(409).json({ linkRequired: true })
+            return
+          }
+          if (
+            typeof password !== 'string' ||
+            password.length > 128 ||
+            !(await matches(password, db.account(identity.subject.slice(6))))
+          )
+            return fail(401, 'Incorrect CamWalk password.')
+          if (!db.linkGoogle(identity.subject, payload.sub)) return fail(409, 'Please sign in again.')
+          subject = identity.subject
+        } else if (!linked && !identity) {
+          db.registerGoogle(payload.sub, address)
+        }
+        handle = subject.startsWith('local:') ? subject.slice(6) : payload.given_name || 'Google user'
       } else {
-        if (typeof username !== 'string' || !/^[a-z0-9_-]{3,24}$/i.test(username.trim()))
-          return fail(400, 'Use 3–24 letters, numbers, underscores or hyphens for the username.')
+        const identifier = typeof username === 'string' ? username.trim().toLowerCase() : ''
         if (typeof password !== 'string' || password.length < 12 || password.length > 128)
           return fail(400, 'Use a password with 12–128 characters.')
-        handle = username.trim().toLowerCase()
-        subject = 'local:' + handle
-        const account = db.account(handle)
-        const salt = create === true || !account ? randomBytes(16) : account.salt
-        const hash = await derive(password, salt)
         if (create === true) {
-          if (!db.register(handle, salt, hash)) return fail(409, 'That username is taken.')
-        } else if (!account || !timingSafeEqual(account.hash, hash)) {
-          return fail(401, 'Incorrect username or password.')
+          const address = normalizeEmail(email)
+          if (!address) return fail(400, 'Enter a valid email address.')
+          if (!validHandle.test(identifier))
+            return fail(400, 'Use 3–24 letters, numbers, underscores or hyphens for the username.')
+          if (!sendCode) return fail(503, 'Email registration is unavailable. Please try again later.')
+          if (db.account(identifier)) return fail(409, 'That username is taken.')
+          const salt = randomBytes(16)
+          const hash = await derive(password, salt)
+          return issued(await codes.issue({ email: address, handle: identifier, salt, hash }, ip))
         }
+        const address = normalizeEmail(identifier || email)
+        const owner = address ? db.identity(address)?.subject : undefined
+        handle = validHandle.test(identifier) ? identifier : ''
+        if (owner?.startsWith('local:')) handle = owner.slice(6)
+        if (!(await matches(password, db.account(handle))))
+          return fail(401, 'Incorrect username, email or password.')
+        subject = 'local:' + handle
       }
       const token = randomBytes(32).toString('hex')
       const playerId = db.friends.id(subject)
-      sessions.set(token, { playerId, handle, expires: Date.now() + 86_400_000 })
+      sessions.set(token, { playerId, handle, expires: now() + 86_400_000 })
       res.json({ token, handle, playerId })
     } catch {
-      fail(401, 'Could not sign in. Please try again.')
+      fail(500, 'Could not sign in. Please try again.')
     } finally {
       pending--
     }
   })
-  return lookup
+  return { lookup, close: () => clearInterval(cleanup) }
 }

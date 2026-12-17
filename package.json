@@ -25,7 +25,8 @@
     "start": "npm start -w server",
     "test": "npm test -w server",
     "test:browser": "npm run build && tsx server/test/browser.ts",
-    "test:team": "npm run build && tsx server/test/team-browser.ts"
+    "test:team": "npm run build && tsx server/test/team-browser.ts",
+    "test:accounts": "npm run build && tsx server/test/account-browser.ts"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",

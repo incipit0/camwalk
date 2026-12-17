@@ -21,7 +21,7 @@ import {
 } from '@camwalk/shared'
 import { openStore } from './store'
 import { concierge } from './concierge'
-import { accounts } from './accounts'
+import { accounts, type AuthServices } from './accounts'
 import { friendRoutes } from './friends'
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
@@ -62,7 +62,11 @@ function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
   }
 }
 
-export function createWorld(filename: string, web?: { current: string; previous?: string }) {
+export function createWorld(
+  filename: string,
+  web?: { current: string; previous?: string },
+  auth?: AuthServices
+) {
   const db = openStore(filename)
   const app = express()
   const http = createServer(app)
@@ -109,8 +113,8 @@ export function createWorld(filename: string, web?: { current: string; previous?
   }
 
   app.use(express.json({ limit: '8kb' }))
-  const session = accounts(app, db)
-  friendRoutes(app, db.friends, session, (playerId) => {
+  const session = accounts(app, db, auth)
+  friendRoutes(app, db.friends, session.lookup, (playerId) => {
     for (const { player } of guests.values()) {
       if (player.playerId === playerId) io.to(player.id).emit('friendsChanged')
     }
@@ -176,7 +180,7 @@ export function createWorld(filename: string, web?: { current: string; previous?
         : options.team === 'match' || options.team === 'invite'
           ? options.team
           : undefined
-      const playerId = team ? session(socket.handshake.auth?.session)?.playerId : undefined
+      const playerId = team ? session.lookup(socket.handshake.auth?.session)?.playerId : undefined
       if (team && !playerId) return done({ error: 'Sign in to join a team.' })
       if (playerId && [...guests.values()].some((g) => g.player.playerId === playerId))
         return done({ error: 'You already have a team walk open. Leave that walk first.' })
@@ -383,6 +387,7 @@ export function createWorld(filename: string, web?: { current: string; previous?
       return true
     },
     close: async () => {
+      session.close()
       await io.close()
       db.close()
     },
