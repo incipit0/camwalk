@@ -4,24 +4,25 @@
       "name": "35 Mill Road",
       "address": "35 Mill Road, Cambridge CB1 2AB",
       "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=47",
-      "windows": "The 2011 appraisal on printed page 43 identifies the two-storey bay group ending at Mackenzie Road, with leafy capitals and five moulded entrance panels."
+      "windows": "Printed page 43 of the 2011 appraisal identifies the bay group ending at Mackenzie Road, leafy capitals and five moulded door panels. The April 2026 view across the side passage shows plain sashes on three faces of each bay, a red eaves band and a low brick base. https://www.google.com/maps/@?api=1&map_action=pano&pano=wn-8kzUaTWNFklNt6yzxWQ&heading=36.06&pitch=27.42&fov=75"
     },
     {
       "name": "37 Mill Road",
       "address": "37 Mill Road, Cambridge CB1 2AB",
       "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=10",
-      "windows": "Mark Skipper’s July 2021 view shows projecting slate hips, pale bays and arched entrance heads. The central address agrees with the street archive at https://capturingcambridge.org/mill-road-area/mill-road/37-mill-road/."
+      "windows": "Mark Skipper’s July 2021 view shows the projecting slate hips, pale bays and arched door heads. The April 2026 panorama shows blue doors at Nos 35 and 37, gridded fanlights and contrasting red brick courses. https://www.google.com/maps/@?api=1&map_action=pano&pano=G94TeiINnXHDlImGlg_6eA&heading=32&pitch=12&fov=90"
     },
     {
       "name": "39 Mill Road",
       "address": "39 Mill Road, Cambridge CB1 2AB",
       "source": "https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=11",
-      "windows": "The return facing Mackenzie Road in the July 2021 sketch has paired upper lights, then a run of smaller windows facing the side street."
+      "windows": "The July 2021 drawing and the October 2024 Mackenzie Road views show a projecting chimney breast, paired upper lights above the single-storey bay with a scalloped top and smaller red-headed windows along the pale side wing. https://www.google.com/maps/@?api=1&map_action=pano&pano=Nzu49Fw4FwPM3EeLcO4jRg&heading=294.64&pitch=14&fov=65 https://www.google.com/maps/@?api=1&map_action=pano&pano=Nzu49Fw4FwPM3EeLcO4jRg&heading=254.41&pitch=13&fov=65"
     }
   ],
   "issues": [
-    "The model treats the mapped edge as the front of the bays and sets the main wall back 0.90 m. The real garden by Mackenzie Road is omitted where the mapped corner narrows.",
-    "House widths, door handing and paint, bay depths, eaves, ridge and chimney dimensions and rear openings are estimates. The July 2021 drawings record street character and are not measured elevations."
+    "The mapped edge follows the bay fronts. The existing 0.90 m setback and all entrance positions are retained. The April 2026 view appears to put the door at No 39 to the left of its bay, whereas the model retains it on the right.",
+    "The Mackenzie Road bay is compressed to the depth of the sills to keep the narrow mapped pavement clear. The real garden and boundary are omitted. No side entrance has been added.",
+    "House widths, 6.4 m eaves, 9.06 m main ridge, chimney positions, pots, bay profiles and paint are estimates. The rear pitches, hidden returns and yard windows have limited evidence."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
