@@ -1,7 +1,8 @@
 import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
-import { iron, red, slate } from './millNorth'
-import { baySections, bevel, ellipse, face, largeSash, quad, stripe } from './millWillisJoinery'
+import { foregarden, iron, red, slate } from './millNorth'
+import { bevel, panel as face, quad, strip as stripe } from './millPanels'
+import { baySections, largeSash, ovalBorder } from './millWillisJoinery'
 
 // The April 2026 view of 11 and 13 and the June 2024 panorama from
 // Spice Gate show new paint on several doors since the earlier photos.
@@ -38,41 +39,52 @@ const row: House[] = [
   { number: '23', trim: white, paint: '#153883', hedge: 0.428 },
 ]
 
-// Paired Romanesque doorways from No. 19 eastwards. The inner fanlight
-// is round, with a raised hood sweeping up to a point outside it.
-function archedDoorway(k: Kit, trim: string) {
-  const y = 2.22
-  const segments = 10
-  const at = (i: number, r: number, z: number, tip = 0): Point => {
-    const a = (i * Math.PI) / segments
-    return [r * Math.cos(a), y + r * Math.sin(a) + tip * Math.pow(Math.sin(a), 12), z]
+// The round head at Laurel Villa and the pointed hoods from No. 19
+// share a springing line. Trace each arch once from the glass outwards.
+// Each step specifies radius, projection, finish and any extra peak rise.
+function fanlight(k: Kit, trim?: string) {
+  const y = 2.22,
+    segments = trim ? 10 : 12
+  const profile: [number, number, string | null, number?][] = trim
+    ? [
+        [0.55, 0.065, 'glass:#49494b'],
+        [0.581, 0.177, ledge],
+        [0.608, 0.212, ivory],
+        [0.737, 0.203, trim, 0.065],
+        [0.805, 0.026, ivory, 0.144],
+        // Separate brass ring inside the fanlight.
+        [0.39, 0.079, null],
+        [0.41, 0.079, '#8f8878'],
+      ]
+    : [
+        [0.548, 0.064, 'glass:#454b52'],
+        [0.592, 0.151, '#716c66'],
+        [0.793, 0.151, frame],
+        [0.803, 0.018, '#b8b4a8'],
+      ]
+  const section = (i: number) => {
+    const a = (i * Math.PI) / segments,
+      dx = Math.cos(a),
+      dy = Math.sin(a),
+      tip = trim ? dy ** 12 : 0
+    return profile.map(([r, z, , rise = 0]): Point => [r * dx, y + r * dy + rise * tip, z])
   }
-  // Walk the profile once. The dark inside reveal runs directly from
-  // the glass to the arris and the stone hood tapers back into the wall.
-  const section = (i: number) => [
-    at(i, 0.55, 0.065),
-    at(i, 0.581, 0.177),
-    at(i, 0.608, 0.212),
-    at(i, 0.737, 0.203, 0.065),
-    at(i, 0.805, 0.026, 0.144),
-    at(i, 0.39, 0.079),
-    at(i, 0.41, 0.079),
-  ]
   let a = section(0)
+  const centre: Point = [0, y, a[0][2]]
   for (let i = 1; i <= segments; i++) {
     const b = section(i)
-    k.tri([0, y, 0.065], a[0], b[0], 'glass:#49494b')
-    quad(k, a[0], a[1], b[1], b[0], ledge)
-    quad(k, a[1], a[2], b[2], b[1], ivory)
-    quad(k, a[2], a[3], b[3], b[2], trim)
-    quad(k, a[3], a[4], b[4], b[3], ivory)
-    quad(k, a[5], a[6], b[6], b[5], '#8f8878')
-    if (i % 2) {
+    k.tri(centre, a[0], b[0], profile[0][2]!)
+    for (let j = 1; j < profile.length; j++) {
+      const finish = profile[j][2]
+      if (finish) quad(k, a[j - 1], a[j], b[j], b[j - 1], finish)
+    }
+    if (trim && i % 2) {
       const [x, v] = b[0]
       stripe(k, x * 0.69, y + (v - y) * 0.69, x, v, 0.087, 0.018, '#9b998c')
     }
     a = b
   }
+  if (!trim) return
   for (const s of [-1, 1]) {
     const x = 0.655 * s
     k.box(x, y / 2, 0.081, 0.202, y, 0.19, trim)
@@ -110,7 +122,7 @@ function entrance(k: Kit, house: House, east: boolean) {
     bevel(k, 0, 1.586, 0.091, 0.804, 1.004, 0.034, 0.018, paint)
     face(k, 0, 1.586, 0.073, 0.742, 0.941, 'glass:#333f3f')
   }
-  if (east && number !== '23') archedDoorway(k, trim)
+  if (east && number !== '23') fanlight(k, trim)
   if (!east) {
     face(k, 0, 2.439, 0.059, 1.076, 0.335, 'glass:#483e38')
     // The stone head is cut back slightly at the soffit, with a darker
@@ -121,7 +133,9 @@ function entrance(k: Kit, house: House, east: boolean) {
     for (const s of [-1, 1])
       k.tri([s * 0.56, 2.705, 0.179], [s * 0.56, 2.654, 0.179], [s * 0.689, 2.654, 0.179], ledge)
   }
-  k.sign(0, east ? 2.344 : 2.429, 0.104, 0.61, 0.199, number, 'transparent', frame, 0, {
+  // Two digits fit the minimum 128 px canvas. Keep the full width for 19A/B.
+  const labelWidth = number.length === 2 ? (0.61 * 128) / 162 : 0.61
+  k.sign(0, east ? 2.344 : 2.429, 0.104, labelWidth, 0.199, number, 'transparent', frame, 0, {
     font: 'Georgia,serif',
     height: 0.88,
   })
@@ -132,7 +146,7 @@ function entrance(k: Kit, house: House, east: boolean) {
   face(k, 0.387, 1.234, 0.147, 0.038, 0.064, shade)
   if (!glazed) {
     face(k, 0, 1.647, 0.09, 0.072, 0.121, '#bda272')
-    ellipse(k, 0, 1.591, 0.107, 0.117, 0.139, 0.024, '#bda272', 7)
+    ovalBorder(k, 0, 1.591, 0.107, 0.117, 0.139, 0.024, '#bda272', 7)
   }
   k.box(0, 0.049, 0.131, 1.319, 0.112, 0.335, 'portland:#b1a28d')
   if (number === '23') return
@@ -263,23 +277,24 @@ function projectingBay(k: Kit, house: House, index: number) {
   // Continuous stone cills and weather courses wrap all three lights.
   for (const y of [0.715, 3.689]) bay.course(y - 0.043, 0.145, 0.103, trim)
   bay.course(2.969, 0.092, 0.059, trim)
-  bay.sweep(5.977, 0, 6.042, 0.044, ledge)
-  bay.sweep(6.042, 0.044, 6.175, 0.082, red)
-  bay.sweep(6.175, 0.082, 6.242, 0.102, '#353335')
-  if (!east) bay.close(6.242, 0.102, '#353335')
+  bay.sweep(5.977, 0)
+  bay.sweep(6.042, 0.044, ledge)
+  bay.sweep(6.175, 0.082, red)
+  const rim = bay.sweep(6.242, 0.102, '#353335')
+  if (!east) bay.close('#353335')
   if (east) {
     // Hipped slate caps with light lead ridges, visible below the shared
     // main roof. Their high point is against the wall, clear of the gutter.
     const apex: Point = [0, 7.173, -0.325]
-    const corner = (s: number) => bay.corner(s, 6.242, 0.102)
-    k.tri(corner(-1), corner(1), apex, slate, [
+    const [west, left, right, eastEnd] = rim
+    k.tri(left, right, apex, slate, [
       [-0.917, 0],
       [0.917, 0],
       [0, 1.322],
     ])
     for (const s of [-1, 1]) {
-      const edge = bay.edge(s, 6.242, 0.102)
-      const a = corner(s)
+      const edge = s < 0 ? west : eastEnd,
+        a = s < 0 ? left : right
       k.tri(a, edge, apex, slate, [
         [0, 0],
         [1.104, 0],
@@ -301,7 +316,9 @@ function projectingBay(k: Kit, house: House, index: number) {
 
 function crossGable(k: Kit, h: number, trim: string, wall: string) {
   const half = 1.953,
-    rise = 2.585
+    rise = 2.585,
+    run = Math.hypot(half, rise),
+    pitch = Math.atan2(rise, half)
   const apex: Point = [0, h + rise, 0.025],
     rear: Point = [0, h + rise, -3.83]
   k.tri([-half, h, 0.025], [half, h, 0.025], apex, wall)
@@ -309,12 +326,11 @@ function crossGable(k: Kit, h: number, trim: string, wall: string) {
     const x = s * half
     k.tri([x, h, 0.025], apex, rear, slate, [
       [0, 0],
-      [0, Math.hypot(half, rise)],
-      [3.855, Math.hypot(half, rise)],
+      [0, run],
+      [3.855, run],
     ])
     // Double red-brick verge and narrow contrasting flush courses.
-    const angle = -s * Math.atan2(rise, half)
-    k.box(x / 2, h + rise / 2, 0.045, Math.hypot(half, rise) + 0.075, 0.184, 0.18, red, 0, 0, angle)
+    k.box(x / 2, h + rise / 2, 0.045, run + 0.075, 0.184, 0.18, red, 0, 0, -s * pitch)
     stripe(k, x, h + 0.055, 0, h + rise + 0.055, 0.142, 0.026, ledge)
     stripe(k, x, h - 0.108, 0, h + rise - 0.108, 0.136, 0.055, '#99563d')
     k.box(x, h - 0.069, 0.049, 0.201, 0.299, 0.193, red)
@@ -324,34 +340,6 @@ function crossGable(k: Kit, h: number, trim: string, wall: string) {
   k.box(0, h + 0.233, 0.081, 1.535, 0.109, 0.211, trim)
   face(k, 0, h + 0.779, 0.113, 0.066, 1.045, frame)
   k.rod(...apex, ...rear, 0.065, '#8d523c')
-}
-
-// Keep the existing wall, gate clearance and vegetation exactly as placed
-// by millNorth. Its house builder also draws eight cross gables, so the
-// unexported garden routine is repeated here to keep this change local.
-function foregarden(k: Kit, w: number, side: number, depth: number, hedge: number) {
-  const span = w - 2.408,
-    x = -side * 1.204,
-    z = depth - 0.145
-  k.box(x, 0.324, z, span, 0.728, 0.169, 'stock:#b69476')
-  k.box(x, 0.695, z, span + 0.007, 0.117, 0.218, 'brick:#ae8064')
-  const end = side * (w / 2 - 0.095)
-  k.box(end, 0.313, z / 2, 0.171, 0.702, z + 0.205, 'stock:#b99d7a')
-  k.box(end, 0.683, z / 2, 0.182, 0.104, z + 0.225, 'brick:#b38269')
-  if (!hedge) return
-  k.box(x, 0.686 + hedge / 2, z - 0.074, span - 0.07, hedge, 0.303, 'grass:#56703d')
-  for (let j = 0; j < 12; j++) {
-    const y = 0.683 + hedge + 0.033 * Math.sin(j * 2.3 + hedge * 5)
-    k.ball(
-      x + span * ((j + 0.5) / 12 - 0.5),
-      y - 0.086,
-      z - 0.072,
-      span / 14,
-      0.126,
-      0.171,
-      j % 3 ? 'grass:#58703f' : 'grass:#617a41'
-    )
-  }
 }
 
 // Laurel Villa is the pale partner to Palm Villa. The street photographs
@@ -375,38 +363,7 @@ function laurel(k: Kit, w: number, h: number, door: number, bay: number) {
   // Preserve the original threshold and centre line through the garden.
   // This fixes the doorway to the west and the bay to its east in game.
   k.at(door, 0, 0, 0, () => {
-    const point = (i: number, r: number, z: number): Point => [
-      r * Math.cos((i * Math.PI) / 12),
-      2.22 + r * Math.sin((i * Math.PI) / 12),
-      z,
-    ]
-    for (let i = 0; i < 12; i++) {
-      k.tri([0, 2.22, 0.064], point(i, 0.548, 0.064), point(i + 1, 0.548, 0.064), 'glass:#454b52')
-      quad(
-        k,
-        point(i, 0.548, 0.064),
-        point(i, 0.592, 0.151),
-        point(i + 1, 0.592, 0.151),
-        point(i + 1, 0.548, 0.064),
-        '#716c66'
-      )
-      quad(
-        k,
-        point(i, 0.592, 0.151),
-        point(i, 0.793, 0.151),
-        point(i + 1, 0.793, 0.151),
-        point(i + 1, 0.592, 0.151),
-        frame
-      )
-      quad(
-        k,
-        point(i, 0.793, 0.151),
-        point(i, 0.803, 0.018),
-        point(i + 1, 0.803, 0.018),
-        point(i + 1, 0.793, 0.151),
-        '#b8b4a8'
-      )
-    }
+    fanlight(k)
     for (const s of [-1, 1]) {
       k.box(s * 0.664, 1.093, 0.064, 0.237, 2.258, 0.158, frame)
       k.box(s * 0.671, 2.224, 0.095, 0.317, 0.122, 0.187, stone)
@@ -418,17 +375,18 @@ function laurel(k: Kit, w: number, h: number, door: number, bay: number) {
   })
   k.at(bay, 0, 0, 0, () => {
     const front = baySections(k, 0.839, 0.578, 0.543)
-    front.sweep(-0.022, 0, 0.292, 0, iron)
-    front.sweep(0.292, 0, 0.702, 0, frame)
-    front.sweep(0.702, 0, 0.718, 0.078, stone)
-    front.sweep(0.718, 0.078, 0.812, 0.078, stone)
-    front.sweep(0.812, 0.078, 0.821, 0, stone)
-    front.sweep(0.821, 0, 2.756, 0, frame)
-    front.sweep(2.756, 0, 2.831, 0.072, frame)
-    front.sweep(2.831, 0.072, 3.241, 0.034, stone)
-    front.sweep(3.241, 0.034, 3.316, 0.093, frame)
-    front.sweep(3.316, 0.093, 3.404, 0.103, metal)
-    front.close(3.404, 0.103, metal)
+    front.sweep(-0.022, 0)
+    front.sweep(0.292, 0, iron)
+    front.sweep(0.702, 0, frame)
+    front.sweep(0.718, 0.078, stone)
+    front.sweep(0.812, 0.078, stone)
+    front.sweep(0.821, 0, stone)
+    front.sweep(2.756, 0, frame)
+    front.sweep(2.831, 0.072, frame)
+    front.sweep(3.241, 0.034, stone)
+    front.sweep(3.316, 0.093, frame)
+    front.sweep(3.404, 0.103, metal)
+    front.close(metal)
     front.each((width, side) =>
       largeSash(k, 0, 1.788, 0.009, width - 0.164, 1.861, frame, side ? 'curtains' : 'blind')
     )

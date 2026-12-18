@@ -3,7 +3,8 @@ import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
 import { eaves, paradeRoof, type Point } from './millParadeRoof'
-import { baySections, bevel, face, largeSash, quad, stripe } from './millWillisJoinery'
+import { bevel, panel as face, quad, strip as stripe } from './millPanels'
+import { baySections, largeSash } from './millWillisJoinery'
 
 // Nos. 8, 10 and 12, on the south side opposite Willis Road. The measured
 // single sash at 8 contrasts with the two three-light oriels to its east.
@@ -50,15 +51,20 @@ function dormer(k: Kit, shop: Shop) {
     timber = shop.number === 10 ? shop.bay : white
   const h = 7.857,
     ridge = 8.552,
-    toe = -0.44
-  const apex: Point = [0, ridge, 0.133]
+    toe = -0.44,
+    overhang = half + 0.097,
+    rise = ridge - h + 0.055,
+    run = Math.hypot(overhang, rise),
+    pitch = Math.atan2(rise, overhang)
+  const apex: Point = [0, ridge, 0.133],
+    back: Point = [0, ridge, -3.34]
   k.at(0, 0, toe, 0, () => {
     face(k, 0, (h + 6.578) / 2, 0, half * 2, h - 6.578, timber)
     k.tri([-half, h, 0], [half, h, 0], [0, ridge, 0], lead)
     k.box(0, 6.655, 0.045, half * 2 + 0.117, 0.118, 0.157, lead)
     for (const s of [-1, 1]) {
       const x = s * half,
-        edge = s * (half + 0.097)
+        edge = s * overhang
       largeSash(k, x * 0.49, 7.254, 0, half - 0.096, 1.177, timber, s === -1 ? 'curtains' : 'clear')
       // Cut each cheek into the common roof slope instead of leaving a
       // rectangular box visible above the slates at the valley.
@@ -68,9 +74,7 @@ function dormer(k: Kit, shop: Shop) {
         [2.116, 1.279],
       ])
       const verge: Point = [edge, h - 0.055, 0.133]
-      const valley: Point = [edge, h - 0.055, -2.055],
-        back: Point = [0, ridge, -3.34]
-      const run = Math.hypot(edge, ridge - h + 0.055)
+      const valley: Point = [edge, h - 0.055, -2.055]
       k.tri(apex, verge, valley, slate, [
         [0, 0],
         [run, 0],
@@ -81,18 +85,7 @@ function dormer(k: Kit, shop: Shop) {
         [run, 2.188],
         [0, 3.473],
       ])
-      k.box(
-        edge / 2,
-        (ridge + h - 0.055) / 2,
-        0.119,
-        run + 0.058,
-        0.11,
-        0.097,
-        timber,
-        0,
-        0,
-        -s * Math.atan2(ridge - h + 0.055, Math.abs(edge))
-      )
+      k.box(edge / 2, (ridge + h - 0.055) / 2, 0.119, run + 0.058, 0.11, 0.097, timber, 0, 0, -s * pitch)
       stripe(k, 0, h + 0.026, x * 0.53, h + 0.307, 0.043, 0.081, timber)
       face(k, x * 0.965, 7.271, 0.046, 0.082, 1.209, timber)
     }
@@ -114,14 +107,14 @@ function oriel(k: Kit, shop: Shop) {
   const bonnet = shop.number === 10,
     head = bonnet ? 5.684 : 5.79
   // Swept convex apron, fine bead below the lights and stepped architrave.
-  bay.close(3.466, -0.223, paint)
-  bay.sweep(3.466, -0.223, 3.508, -0.109, paint)
-  bay.sweep(3.508, -0.109, 3.601, -0.034, paint)
-  bay.sweep(3.601, -0.034, 3.694, 0, paint)
-  bay.sweep(3.694, 0, 3.731, 0.041, paint)
-  bay.sweep(3.731, 0.041, 3.776, 0.041, paint)
-  bay.sweep(3.776, 0.041, 3.783, 0, lead)
-  bay.sweep(3.783, 0, head, 0, paint)
+  bay.sweep(3.466, -0.223, paint)
+  bay.sweep(3.508, -0.109, paint)
+  bay.sweep(3.601, -0.034, paint)
+  bay.sweep(3.694, 0, paint)
+  bay.sweep(3.731, 0.041, paint)
+  bay.sweep(3.776, 0.041, paint)
+  bay.sweep(3.783, 0, lead)
+  bay.sweep(head, 0, paint)
   bay.each((w, side) => {
     const count = side || shop.number === 8 ? 1 : 3,
       pitch = (w - 0.084) / count
@@ -142,20 +135,19 @@ function oriel(k: Kit, shop: Shop) {
     }
     for (const s of [-1, 1]) face(k, s * (w / 2 - 0.049), (3.783 + head) / 2, 0.046, 0.056, head - 3.789, paint)
   })
-  bay.sweep(head, 0, head + 0.092, 0.041, paint)
-  bay.sweep(head + 0.092, 0.041, head + 0.123, 0.052, lead)
-  bay.sweep(head + 0.123, 0.052, head + 0.181, 0.073, paint)
-  const top = head + 0.181
+  bay.sweep(head + 0.092, 0.041, paint)
+  bay.sweep(head + 0.123, 0.052, lead)
+  const top = head + 0.181,
+    rim = bay.sweep(top, 0.073, paint)
   if (bonnet) {
-    const a = bay.corner(-1, top, 0.073),
-      b = bay.corner(1, top, 0.073)
+    const [west, a, b, east] = rim
     const l: Point = [-half + 0.145, 6.218, 0],
       r: Point = [half - 0.145, 6.218, 0]
     quad(k, a, b, r, l, slate)
     for (const s of [-1, 1]) {
       const start = s === -1 ? a : b,
         end = s === -1 ? l : r
-      k.tri(start, bay.edge(s, top, 0.073), end, slate)
+      k.tri(start, s === -1 ? west : east, end, slate)
       quad(
         k,
         [start[0] - 0.032, top + 0.015, 0.696],
@@ -177,9 +169,9 @@ function oriel(k: Kit, shop: Shop) {
     )
     face(k, 0, 6.255, 0.123, shop.span - 0.223, 0.097, lead)
   } else {
-    bay.sweep(top, 0.073, 6.085, 0.097, paint)
-    bay.sweep(6.085, 0.097, 6.124, 0.113, lead)
-    bay.close(6.124, 0.113, lead)
+    bay.sweep(6.085, 0.097, paint)
+    bay.sweep(6.124, 0.113, lead)
+    bay.close(lead)
   }
 }
 

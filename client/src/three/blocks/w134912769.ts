@@ -2,8 +2,8 @@ import type { BuildingDetail } from './types'
 import { near } from './regionalDetails'
 import { iron, red, rowRoof, slate } from '../regional/millNorth'
 import { willisFront, willisRear } from '../regional/millWillisTerrace'
-import { face } from '../regional/millWillisJoinery'
-import { paintedLine } from '../regional/millWillisLettering'
+import { panel as face } from '../regional/millPanels'
+import { paintedLine } from '../regional/millLettering'
 
 // The 2011 appraisal shows the gabled pair at 15–17. Skipper's July
 // 2021 survey and the letting photograph at 19A locate three hipped

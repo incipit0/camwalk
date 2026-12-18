@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
-import { ellipse, face, quad } from '../regional/millWillisJoinery'
-import { paintedLine } from '../regional/millWillisLettering'
+import { panel as face, quad } from '../regional/millPanels'
+import { ovalBorder } from '../regional/millWillisJoinery'
+import { paintedLine } from '../regional/millLettering'
 import { display, post, privateDoor, shopDoor, willisShop } from '../regional/millWillisShops'
 import type { BuildingDetail } from './types'
 
@@ -94,7 +95,7 @@ function agents(k: Kit, w: number) {
   face(k, left, 2.364, 0.402, 0.126, 0.049, wine)
   shopDoor(k, entry, 1.068, cream, room, 0.524)
   face(k, entry, 2.453, 0.093, 0.967, 0.497, cream)
-  ellipse(k, entry, 2.462, 0.102, 0.174, 0.174, 0.065, '#766453', 11)
+  ovalBorder(k, entry, 2.462, 0.102, 0.174, 0.174, 0.065, '#766453', 11)
   for (const s of [-1, 1]) {
     doorMotif(k, (s < 0 ? left : right) - s * 0.55)
     const a = s < 0 ? left + 0.105 : entry + 0.554,

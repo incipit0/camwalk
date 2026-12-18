@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
-import { bevel, ellipse, face, stripe } from '../regional/millWillisJoinery'
-import { paintedLine } from '../regional/millWillisLettering'
+import { bevel, panel as face, strip as stripe } from '../regional/millPanels'
+import { ovalBorder } from '../regional/millWillisJoinery'
+import { paintedLine } from '../regional/millLettering'
 import { display, post, privateDoor, shopDoor, willisShop } from '../regional/millWillisShops'
 import type { BuildingDetail } from './types'
 
@@ -39,7 +40,7 @@ function fan(k: Kit, x: number) {
 }
 
 function roundel(k: Kit, x: number) {
-  ellipse(k, x, 1.557, 0.241, 0.886, 1.101, 0.029, etch, 20)
+  ovalBorder(k, x, 1.557, 0.241, 0.886, 1.101, 0.029, etch, 20)
   for (const s of [-1, 1]) {
     face(k, x, 1.557 + s * 0.099, 0.242, 0.592, 0.018, etch)
     for (let i = -2; i <= 2; i++) {
@@ -95,7 +96,7 @@ function restaurant(k: Kit, w: number) {
   face(k, entry, 0.146, 0.137, 0.271, 0.065, '#94877b')
   // Small bell box below the left console.
   k.box(left, 2.384, 0.283, 0.122, 0.135, 0.074, '#e5bf78')
-  ellipse(k, left, 2.389, 0.327, 0.085, 0.085, 0.027, '#255074', 8)
+  ovalBorder(k, left, 2.389, 0.327, 0.085, 0.085, 0.027, '#255074', 8)
   for (const s of [-1, 1]) {
     const pier = s < 0 ? left : right
     post(k, pier, white, charcoal, 0.234)

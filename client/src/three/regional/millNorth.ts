@@ -234,7 +234,7 @@ function entrance(k: Kit, house: House, dormer: boolean) {
 
 // Keep a full-width opening opposite each threshold. The actual gardens
 // are deeper than the map allows behind the continuous public pavement.
-function foregarden(k: Kit, w: number, side: number, depth: number, hedge: number) {
+export function foregarden(k: Kit, w: number, side: number, depth: number, hedge: number) {
   const span = w - 2.408,
     x = -side * 1.204,
     z = depth - 0.145

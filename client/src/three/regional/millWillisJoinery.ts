@@ -1,66 +1,9 @@
 import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
+import { panel as face, quad } from './millPanels'
 
-// Detail shared by the oriels opposite Willis Road and the two rows of
-// projecting bays on the north side. Instance the frames and use open
-// surfaces for fine beads and for the swept returns of projecting bays.
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, finish: string) {
-  k.tri(a, b, c, finish)
-  k.tri(a, c, d, finish)
-}
-
-export function face(k: Kit, x: number, y: number, z: number, w: number, h: number, finish: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], finish)
-}
-
-export function stripe(
-  k: Kit,
-  x: number,
-  y: number,
-  u: number,
-  v: number,
-  z: number,
-  w: number,
-  finish: string
-) {
-  const scale = w / (2 * Math.hypot(u - x, v - y)),
-    dx = (y - v) * scale,
-    dy = (u - x) * scale
-  quad(k, [x - dx, y - dy, z], [u - dx, v - dy, z], [u + dx, v + dy, z], [x + dx, y + dy, z], finish)
-}
-
-// Four raking surfaces between the outer arris and the inset panel.
-export function bevel(
-  k: Kit,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  margin: number,
-  recess: number,
-  finish: string
-) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2,
-    d = z - recess,
-    a: Point = [l + margin, b + margin, d],
-    c: Point = [r - margin, b + margin, d],
-    e: Point = [r - margin, t - margin, d],
-    f: Point = [l + margin, t - margin, d]
-  quad(k, [l, b, z], [r, b, z], c, a, finish)
-  quad(k, [r, b, z], [r, t, z], e, c, finish)
-  quad(k, [r, t, z], [l, t, z], f, e, finish)
-  quad(k, [l, t, z], [l, b, z], a, f, finish)
-}
-
-export function ellipse(
+// Narrow painted rings, including the two etched Tu Casa transfers.
+export function ovalBorder(
   k: Kit,
   x: number,
   y: number,
@@ -69,57 +12,99 @@ export function ellipse(
   h: number,
   line: number,
   finish: string,
-  count = 20
+  count: number,
+  start = 0,
+  end = 2 * Math.PI
 ) {
-  const at = (i: number, d: number): Point => {
-    const t = (i * Math.PI * 2) / count
-    return [x + (w / 2 - d) * Math.cos(t), y + (h / 2 - d) * Math.sin(t), z]
+  let outer: Point | undefined, inner: Point | undefined
+  for (let i = 0; i <= count; i++) {
+    const t = start + (i * (end - start)) / count,
+      u = Math.cos(t),
+      v = Math.sin(t)
+    const a: Point = [x + (w / 2) * u, y + (h / 2) * v, z],
+      b: Point = [x + (w / 2 - line) * u, y + (h / 2 - line) * v, z]
+    if (outer && inner) quad(k, outer, a, b, inner, finish)
+    outer = a
+    inner = b
   }
-  for (let i = 0; i < count; i++) quad(k, at(i, 0), at(i + 1, 0), at(i + 1, line), at(i, line), finish)
 }
 
-// Offsets measured normal to each face. Compute the mitres once at every
-// change of section so the returns meet even at strongly oblique angles.
-export function baySections(k: Kit, half: number, run: number, depth: number) {
+// The canted bays on Mill Road share a straight front and two cheeks.
+// At each height, offset the three faces along their normals and intersect
+// them to get the mitres. Adjacent courses reuse the same four points.
+export function baySections(k: Kit, half: number, run: number, depth: number, wrapUV = false) {
   const cheek = Math.hypot(run, depth),
-    angle = Math.atan2(depth, run)
-  const edge = (s: number, y: number, p: number): Point => [s * (half + run + (p * cheek) / depth), y, 0]
-  const corner = (s: number, y: number, p: number): Point => [
-    s * (half + (p * (cheek - run)) / depth),
-    y,
-    depth + p,
-  ]
+    angle = Math.atan2(depth, run),
+    edgeAt = (p: number) => half + run + (p * cheek) / depth,
+    cornerAt = (p: number) => half + (p * (cheek - run)) / depth
+  function ring(y: number, p: number): [Point, Point, Point, Point] {
+    const edge = edgeAt(p),
+      corner = cornerAt(p)
+    return [
+      [-edge, y, 0],
+      [-corner, y, depth + p],
+      [corner, y, depth + p],
+      [edge, y, 0],
+    ]
+  }
+  type Draw = (width: number, side: number) => void
+  function sides(draw: Draw) {
+    for (const s of [-1, 1]) k.at(s * (half + run / 2), 0, depth / 2, s * angle, () => draw(cheek, s))
+  }
+  let bottom: ReturnType<typeof ring> | undefined
   return {
-    corner,
-    edge,
-    each(draw: (w: number, side: number) => void) {
+    sides,
+    each(draw: Draw) {
       k.at(0, 0, depth, 0, () => draw(half * 2, 0))
-      for (const s of [-1, 1]) k.at(s * (half + run / 2), 0, depth / 2, s * angle, () => draw(cheek, s))
+      sides(draw)
     },
-    // Three instanced slabs for a square-edged course. The front corners
-    // meet the same mitres as the sloping sweeps. Set the returns back
+    // Square-edged courses are three instanced slabs. Set the returns back
     // slightly on the top and bottom to keep overlapping joints hidden.
     course(y: number, h: number, p: number, finish: string) {
-      const [x, , z] = corner(1, y, p),
-        end = edge(1, y, p)[0],
+      const x = cornerAt(p),
+        end = edgeAt(p),
+        z = depth + p,
         d = p + 0.012
       k.box(0, y, z - d / 2, 2 * x, h, d, finish)
-      const sideX = (x + end - (d * depth) / cheek) / 2
-      const sideZ = (z - (d * run) / cheek) / 2
-      for (const s of [-1, 1])
-        k.box(s * sideX, y, sideZ, Math.hypot(end - x, z), h - 0.004, d, finish, 0, s * angle)
+      const sideX = (x + end - (d * depth) / cheek) / 2,
+        sideZ = (z - (d * run) / cheek) / 2,
+        span = (z * cheek) / depth
+      for (const s of [-1, 1]) k.box(s * sideX, y, sideZ, span, h - 0.004, d, finish, 0, s * angle)
     },
-    sweep(y: number, p: number, top: number, projection: number, finish: string) {
-      const a = corner(-1, y, p),
-        b = corner(1, y, p),
-        c = corner(1, top, projection),
-        d = corner(-1, top, projection)
-      quad(k, a, b, c, d, finish)
-      quad(k, edge(-1, y, p), a, d, edge(-1, top, projection), finish)
-      quad(k, b, edge(1, y, p), edge(1, top, projection), c, finish)
+    // A finish on the first level closes the underside. Omit it to skip
+    // the enclosed backing at an opening or at a change of section.
+    sweep(y: number, p: number, finish?: string | null) {
+      const top = ring(y, p)
+      if (finish && !bottom) quad(k, ...top, finish)
+      if (finish && bottom) {
+        // At the town end, align the stone grain to each vertical face.
+        // The shallow weatherings keep the usual projection from above.
+        const wrap = wrapUV && Math.abs(depth + p - bottom[1][2]) <= y - bottom[0][1]
+        for (let i = 0; i < 3; i++) {
+          const a = bottom[i],
+            b = bottom[i + 1],
+            c = top[i + 1],
+            d = top[i]
+          if (wrap) {
+            const span = i === 1 ? b[0] - a[0] : (bottom[1][2] * cheek) / depth
+            k.tri(a, b, c, finish, [
+              [0, a[1]],
+              [span, b[1]],
+              [span, y],
+            ])
+            k.tri(a, c, d, finish, [
+              [0, a[1]],
+              [span, y],
+              [0, y],
+            ])
+          } else quad(k, a, b, c, d, finish)
+        }
+      }
+      bottom = top
+      return top
     },
-    close(y: number, p: number, finish: string) {
-      quad(k, edge(-1, y, p), corner(-1, y, p), corner(1, y, p), edge(1, y, p), finish)
+    close(finish: string) {
+      if (bottom) quad(k, ...bottom, finish)
     },
   }
 }
@@ -151,8 +136,9 @@ export function largeSash(
     pane = z + (recessed ? 0.004 : 0.049)
   if (drapery === 'shutters') {
     face(k, x, y, pane, glassW, glassH, 'glass:#bfc6ca')
-    for (let i = 0; i < 9; i++)
-      face(k, x, top - ((i + 0.5) * glassH) / 9, pane + 0.004, glassW, 0.019, '#686864')
+    // No. 19's meeting rail encloses the middle slat on all six lights.
+    for (let i = 4; i >= -4; i--)
+      if (i) face(k, x, y + (i * glassH) / 9, pane + 0.004, glassW, 0.019, '#686864')
     face(k, x, y, pane + 0.008, 0.038, glassH, paint)
   } else if (drapery === 'net') {
     // Nets cover the full opening. Keep the dark folds, omitting the

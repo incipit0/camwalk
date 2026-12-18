@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
-import { face, quad } from '../regional/millWillisJoinery'
-import { paintedLine } from '../regional/millWillisLettering'
+import { panel as face, quad } from '../regional/millPanels'
+import { paintedLine } from '../regional/millLettering'
 import { display, privateDoor, shopDoor, willisShop } from '../regional/millWillisShops'
 import type { BuildingDetail } from './types'
 
