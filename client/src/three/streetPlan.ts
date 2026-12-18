@@ -5,6 +5,7 @@ import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
+import { homertonRails } from './regional/homerton'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -158,8 +159,9 @@ function cells(features: Feature[], margin = 1) {
   return (x: number, z: number) => grid.get(cell(x) * 2048 + cell(z))
 }
 export const waterAreas = [...city.water, ...region.water]
+export const regionalFurniture = [...stationFurniture, ...homertonRails]
 const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
-  seats = cells(stationFurniture),
+  furniture = cells(regionalFurniture),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),
@@ -180,7 +182,7 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
   if (!pembrokeClear(x, z, r)) return false
   if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
   if (camera) return true
-  if (seats(x, z)?.some((f) => inside(x, z, f.points, r))) return false
+  if (furniture(x, z)?.some((f) => inside(x, z, f.points, r))) return false
   if (x < -249 && x > -405 && z > -206 && z < -186) {
     for (const line of rails) if (nearest(x, z, line[0], line[1]) < (r + 0.064) ** 2) return false
     for (const line of channels)
@@ -234,12 +236,16 @@ export function nearbyStreet({ x, z }: { x: number; z: number }) {
     }
   }
   for (const f of regionalStreets(x, z) ?? []) {
-    const range = roadWidth(f) / 2 + 2.85
+    const half = roadWidth(f) / 2
+    const range = half + 2.85
     for (let i = 1; i < f.points.length; i++) {
       const d = nearest(x, z, f.points[i - 1], f.points[i])
       if (d < best && d <= range * range) {
         best = d
         label = f.tags.name.replaceAll("'", '’')
+        // On Hills Road the nearest named line from the college pavement
+        // is the bike lane. Show its qualifier only on the lane itself.
+        if (f.tags.highway === 'cycleway' && d > half * half) label = label.replace(/ \(cycleway\)$/, '')
       }
     }
   }

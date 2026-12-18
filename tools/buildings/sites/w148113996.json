@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Queen’s Wing",
+      "address": "Homerton College, Hills Road, Cambridge CB2 8PH",
+      "source": "https://www.homerton.cam.ac.uk/history-homerton-college",
+      "windows": "The College dates the opening to 1957 and records its coat of arms at the entrance. The long wing extends south from the eastern part of the Cavendish Building (w148113981)."
+    },
+    {
+      "name": "Queen’s Wing Archway",
+      "source": "https://www.homerton.cam.ac.uk/sites/default/files/2025-02/homerton_site_plan_2025.pdf#page=1",
+      "windows": "The 2024.1 site plan identifies the archway as the approach to the guest rooms and archive. Private passage w148114078 lies at the north end where the two buildings meet."
+    }
+  ],
+  "issues": [
+    "The mapped buildings share a continuous edge at the passage. The span and clearance of the arch need checking on site."
+  ],
+  "lastVerified": "2026-12-18"
+}

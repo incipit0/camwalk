@@ -5,6 +5,7 @@ import * as T from 'three'
 import type { Marker } from '../geo'
 import { region } from '../geo/region'
 import { outerWood } from './Region'
+import { homertonLimes } from './regional/homerton'
 import { allTrees, canopySizes, trinityTrees } from '../geo/trees'
 import { Model } from './Model'
 import type { Kit } from './kit'
@@ -307,12 +308,14 @@ function garden([twig, bark, normal]: T.Texture[]) {
   const tiles = centreTiles()
   const plots = new Map<string, Marker[]>()
   const sampled = new Set<string>()
-  region.trees.forEach((point, i) => {
-    const [x, z] = point
+  function plot(tree: Marker) {
+    const [x, z] = tree.point
     const key = Math.floor(x / cellWidth) + ',' + Math.floor(z / cellWidth)
     if (!plots.has(key)) plots.set(key, [])
-    plots.get(key)!.push({ id: 'r' + (i + 1), point, tags: {} })
-  })
+    plots.get(key)!.push(tree)
+  }
+  region.trees.forEach((point, i) => plot({ id: 'r' + (i + 1), point, tags: {} }))
+  homertonLimes.forEach((point, i) => plot({ id: 'h' + (148113995 + i), point, tags: { height: '14' } }))
   const active = new Map<string, ReturnType<typeof plant>>()
   let prevX = Infinity,
     prevZ = Infinity

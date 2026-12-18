@@ -46,6 +46,25 @@ test('Membership and capsule clearance agree with the full perimeter around ever
     for (let z = north - 15; z <= south + 120; z += 153.3) check(x, z)
 })
 
+test('The southern edge follows the brooks, playing fields and inside pavements beyond Homerton', () => {
+  for (const [x, z] of [
+    [872.6, 1326.7], // former Brooklands Avenue edge
+    [1200, 1480], // Hills Road railway bridge
+    [1706.5, 1736.6], // former Cherry Hinton Road edge
+    [956.7, 2226.5], // south-west corner of the college grounds
+    [1420.3, 2073.1], // Hills Road entrance
+  ])
+    assert.ok(withinCity(x, z, 10), String([x, z]))
+  for (const [x, z] of [
+    [594, 1752], // across Vicar’s Brook
+    [820, 2180], // Clare College Sports Ground
+    [1358, 2245], // south of Luard Road
+    [1799, 2114], // south of Cavendish Avenue
+    [2220, 1945], // east of Hinton Avenue
+  ])
+    assert.equal(withinCity(x, z), false, String([x, z]))
+})
+
 test('An extreme finite network pose is clipped to the perimeter, and invalid pins are rejected', () => {
   for (const x of [-Number.MAX_VALUE, Number.MAX_VALUE]) {
     const p = insetCityPoint(x, 0)

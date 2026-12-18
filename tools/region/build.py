@@ -37,7 +37,7 @@ places = {}
 # landmark, even where several stops and buildings carry the same name.
 targets = set("""
 n314662327 n612997462 n847881111 n5073034382 n12058104321
-w3218253 w3987091 w3997938 w3998381 w3998385 w23793778 w26199288
+w3218253 w3987091 w3997938 w3998381 w3998385 w4235901 w23793778 w26199288
 w39640956 w82608357 w112682562 w115606610 w143760224 w143760226
 w147488008 w166274631 w166274632 w172147515 w225277280 w269589749
 w501347128 w576816647 w1064052676 n573566827
@@ -50,6 +50,8 @@ w674380818 w860708398 w626624817 w132852503
 approaches = {
     'n573566827': ([1334, 1076], [1359, 1087]),
     'n847881111': ([584, 608], [600, 618]),
+    # Hills Road pavement opposite Blinco Grove, facing the Mary Allan entrance.
+    'w4235901': ([1420.3, 2073.1], [1371.2, 2087.1]),
     'w1064052676': ([-1888, -675], [-1886, -690]),
     'w115606610': ([1778, -953], [1764, -967]),
     'w166274631': ([-593, -108], [-616, -113]),
@@ -161,10 +163,10 @@ def add(layer, uid, t, shape, keys):
         if layer in ('buildings', 'water', 'railReserves'):
             solids.append(shape)
     props = tuple((k,t[k]) for k in keys.split() if k in t and not (k == 'bridge' and t[k] == 'no'))
-    index = tags.setdefault(props, len(tags))
+    tags.setdefault(props, None)
     parts[layer][uid] += 1
     part_id = uid if parts[layer][uid] == 1 else f'{uid}.{parts[layer][uid]}'
-    rows[layer].append(f'{part_id} {index} {coords}')
+    rows[layer].append((part_id, props, coords))
 
 
 for line in open(sys.argv[1], encoding='utf8'):
@@ -183,6 +185,12 @@ for line in open(sys.argv[1], encoding='utf8'):
                 'name highway width bridge surface access foot sidewalk oneway junction')
         elif t.get('railway') in ('rail','light_rail','narrow_gauge'):
             collect('railways', uid, t, s.LineString(p), 'railway bridge')
+        elif uid in ('w503089919', 'w784275647', 'w1029356423', 'w1029356424') and t.get('waterway') == 'stream':
+            # Vicar’s Brook, Hobson’s Brook and their two open links. These
+            # have only centrelines. Estimate a 2.4 m channel for the same
+            # water layer used by the atlas, collision and bridge openings.
+            channel = s.LineString(p).buffer(1.2, quad_segs=3, cap_style='flat')
+            collect('water', uid, t, channel, 'name waterway')
         continue
     if len(p) < 4:
         continue
@@ -223,6 +231,8 @@ for uid in sorted(places):
             info = {k:t[k] for k in ['name','tourism','leisure','amenity','railway','place','historic'] if k in t}
             if uid == 'n573566827':
                 info['name'] = 'Cambridge Railway Station'
+            elif uid == 'w4235901':
+                info['name'] = 'Homerton College'
             arrival, view = approaches.get(uid, ([round(n, 1) for n in dest.coords[0]],
                                                   [round(n, 1) for n in point.coords[0]]))
             pois.append(dict(id=uid, point=arrival, view=view, tags=info))
@@ -231,8 +241,19 @@ for uid in sorted(places):
             print(uid, info['name'], arrival)
             break
 
+# Keep existing tag indices stable when an extension adds new features early
+# in the extract. Reuse only the checked-in order, never tags or geometry.
+# Without a previous file, first appearance in the extract determines order.
+output = geo / 'region.json'
+if output.exists():
+    prior = {tuple(t.items()): i for i, t in enumerate(load(output)['properties'])}
+    tags = dict.fromkeys(sorted(tags, key=lambda t: prior.get(t, len(prior))))
+indices = {t: i for i, t in enumerate(tags)}
+for layer in layers:
+    rows[layer] = [f'{uid} {indices[t]} {coords}' for uid, t, coords in rows[layer]]
+
 # Keep one independently diffable record per line, in source order.
-with (geo / 'region.json').open('w', encoding='utf8', newline='\n') as out:
+with output.open('w', encoding='utf8', newline='\n') as out:
     print('{', file=out)
     for name, values in [*rows.items(), ('properties', list(map(dict,tags))), ('pois',pois)]:
         print(name,len(values))

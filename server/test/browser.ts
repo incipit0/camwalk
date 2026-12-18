@@ -887,6 +887,7 @@ try {
     ['Eddington', -2086.2, -1586.9],
     ['Cambridge Central Mosque', 2369, 801],
     ['Cambridge Junction', 1280, 1492.8],
+    ['Homerton College', 1420.3, 2073.1],
   ] as const) {
     poses.length = 0
     await a.keyboard.press('m')
@@ -898,7 +899,7 @@ try {
       'Missing regional arrival at ' + name
     )
   }
-  console.log('West and southeast arrivals reached both tabs.')
+  console.log('West, southeast and Homerton arrivals reached both tabs.')
   poses.length = 0
   const inscription = a.waitForResponse((r) => r.url().endsWith('/xu-zhimo/stone.jpg'))
   await a.keyboard.press('m')

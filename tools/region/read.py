@@ -15,7 +15,9 @@ def project(p):
 
 
 def nearby(p):
-    return -.003 < p.lon < .207 and 52.167 < p.lat < 52.261
+    # Include the 2.1 km map context south of Homerton and the start
+    # of ways which cross into it from Trumpington and Addenbrooke’s.
+    return -.003 < p.lon < .207 and 52.16 < p.lat < 52.261
 
 
 def read(path):

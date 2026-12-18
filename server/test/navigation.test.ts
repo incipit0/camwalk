@@ -840,6 +840,9 @@ test('The street search targets the playable side of the roads along the boundar
     'Brooks Road',
     'Perne Road',
     'Cherry Hinton Road',
+    'Hinton Avenue',
+    'Cavendish Avenue',
+    'Luard Road',
     'Brooklands Avenue',
     'Driftway',
   ]) {
@@ -854,6 +857,36 @@ test('The street search targets the playable side of the roads along the boundar
     assert.equal(nearbyStreet({ x: end[0], z: end[1] }), name)
   }
   assert.equal(resolveWaypoint('Chesterton High Street')?.name, 'High Street')
+})
+test('Homerton College faces Mary Allan from Hills Road and keeps its street namesake distinct', () => {
+  const stop = resolveWaypoint('Walk me to Homerton')!
+  assert.equal(stop.name, 'Homerton College')
+  assert.deepEqual(resolveWaypoint('Mary Allan Building'), stop)
+  assert.deepEqual(resolveWaypoint('Homerton College Porters’ Lodge'), stop)
+  assert.equal(nearbyStreet({ x: stop.pos[0], z: stop.pos[1] }), 'Hills Road')
+  assert.equal(nearbyStreet({ x: 1424.4, z: 2077 }), 'Hills Road (cycleway)')
+  assert.equal(resolveWaypoint('Homerton Street')?.name, 'Homerton Street')
+  assert.equal(sites.find((s) => s.name === stop.name)?.category, 'Colleges')
+  const lodge = region.buildings.find((b) => b.id === 'w148113995')!
+  assert.ok(occupies(...physicalPosition(stop), lodge, 0.2))
+  assert.ok(streetClear(...stop.pos, 0.5))
+  assert.equal(land(stop.pos).snapped, false)
+  assert.equal(streetClear(1414.84, 2073.2), false) // the signed rail between the two gates
+  assert.ok(streetClear(1413.73, 2066.75, 0.6) && streetClear(1418.34, 2078.72, 0.6))
+  assertGuidedWalk(stop.pos, [1375.2, 2085.85], 4, 'Hills Road to the lodge forecourt')
+  for (const id of ['w148113995', 'w148113986', 'w148113996', 'w148113985', 'w1054171495', 'w1054171496']) {
+    const building = region.buildings.find((b) => b.id === id)
+    assert.ok(building && building.points.every(([x, z]) => withinCity(x, z, 1)), id)
+  }
+})
+test('The new riverbanks stop walkers while the Brooklands Avenue and Hills Road bridges stay open', () => {
+  assert.equal(streetClear(599.9, 1720, 0), false) // Vicar’s Brook
+  assert.equal(streetClear(671.4, 2002.4, 0), false) // Hobson’s Brook
+  assert.equal(land([528.6, 1388]).snapped, false)
+  assert.equal(land([1199.4, 1478.3]).snapped, false)
+  const stop = resolveWaypoint('Homerton College')!.pos
+  assertGuidedWalk(resolveWaypoint('Brooklands Avenue')!.pos, stop, 7.5, 'Brooklands to Homerton')
+  assertGuidedWalk(stop, resolveWaypoint('Cambridge Station')!.pos, 7.5, 'Homerton to station')
 })
 test('Rapier auto-walk crosses the centre, reaches both sides of the railway and returns over the Cam', () => {
   for (const [from, to] of [

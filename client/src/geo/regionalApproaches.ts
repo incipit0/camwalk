@@ -14,6 +14,12 @@ const regionAliases: Record<string, string[]> = {
     'station',
   ],
   'Cambridge University Library': ['University Library', 'Cambridge UL', 'UL'],
+  'Homerton College': [
+    'Homerton',
+    'Homerton College (University of Cambridge)',
+    'Homerton College Porters’ Lodge',
+    'Homerton Porters’ Lodge',
+  ],
   'Cambridge University Botanic Garden': [
     'Cambridge Botanic Garden',
     'Cambridge Botanic Gardens',
@@ -173,9 +179,8 @@ export const regionalApproaches = [
   stationShop('Sainsbury’s Local', [1339.2, 1006.8], [1332, 1001.08], 'Sainsburys Station Square'),
 ]
 
-// The playable side of these streets is the pavement or verge. Their
-// centrelines run outside the map or touch it only at a junction. Use
-// a clear spot on the inside and look along the mapped carriageway.
+// Keep arrivals on the inside pavement where road centrelines leave the map.
+// Retain the established approaches on streets now inside the southern edge.
 function roadside(name: string, pos: Vec2, view: Vec2, ...aliases: string[]): Viewpoint {
   return { name, pos, view, pitch: 0, aliases }
 }
@@ -188,6 +193,9 @@ export const edgeApproaches = [
   roadside('Brooks Road', [2692.45, 495.04], [2691.4, 509.9]), // w3752135
   roadside('Perne Road', [2486.47, 1494.34], [2518.9, 1374.5]), // w4040907
   roadside('Cherry Hinton Road', [1831.93, 1766.14], [1787.8, 1761.2]), // w44367572, footway w176821643
+  roadside('Hinton Avenue', [2210, 1945], [2189.98, 2038.6]), // w173463226
+  roadside('Cavendish Avenue', [1799, 2104.8], [1868.95, 2095.84]), // w3292985
+  roadside('Luard Road', [1358, 2236], [1397.2, 2223.76]), // w840595006
   roadside('Brooklands Avenue', [503.2, 1382.89], [516.6, 1389.7]), // w434890578, shared path w87281292
   roadside('Driftway', [-230.74, 921.35], [-263, 911.1]), // w44960948
 ]

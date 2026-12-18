@@ -4,7 +4,7 @@ Follow [AGENTS.md](../../AGENTS.md). Bring **all surrounding districts** up to t
 
 ## Extent
 
-Run `npm run areas` for `test-results/areas/region.tsv`. The current [regional layer](../../client/src/geo/region.ts) contains **19,319 buildings and 9,855 road/path features**, plus regional railways, water, greenery, trees and landmarks. It includes the station, Mill Road and Romsey, West Cambridge, and the northern and southern approaches. Prioritise playable streets. Keep scenery beyond the [playable boundary](../../tools/region/README.md) visible.
+Run `npm run areas` for `test-results/areas/region.tsv`. The current [regional layer](../../client/src/geo/region.ts) contains **19,872 buildings and 10,048 road/path features**, plus regional railways, water, greenery, trees and landmarks. It includes the station, Mill Road and Romsey, West Cambridge, and the northern and southern approaches. Prioritise playable streets. Keep scenery beyond the [playable boundary](../../tools/region/README.md) visible.
 
 The layer owns each listed feature in full. Where a street crosses the [centre](core.md), check the adjoining way and match its width, height and surface at the join. Keep central IDs untouched.
 

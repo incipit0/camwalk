@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Great Hall",
+      "address": "Homerton College, Hills Road, Cambridge CB2 8PH",
+      "source": "https://www.homerton.cam.ac.uk/sites/default/files/Homerton%20Freshers%20Guide%202020-21.pdf#page=15",
+      "windows": "The 2020–21 guide shows the lawn side of the Cavendish range. A red brick gable with a circular rose window, tall arched lights and a slim green spire marks the projecting hall."
+    },
+    {
+      "name": "Great Hall approach through the Cavendish Building",
+      "source": "https://www.homerton.cam.ac.uk/sites/default/files/2025-02/homerton_site_plan_2025.pdf#page=1",
+      "windows": "The 2024.1 plan lists the Great Hall under the Cavendish and Griffin doors. The hall shares walls with w148113978 to the north, w148113981 to the east and w148113994 to the west. The newer Dining Hall is farther west at w1054171496."
+    }
+  ],
+  "issues": [
+    "The mapped party walls establish the extent of the hall at ground level. The junctions of the adjoining roofs and the position of the spire along the ridge remain unmeasured."
+  ],
+  "lastVerified": "2026-12-18"
+}

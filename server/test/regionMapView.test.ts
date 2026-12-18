@@ -29,6 +29,7 @@ test('Full map draws the regional directory even when a destination has no match
   ]) {
     const hits = annotations(canvas, regionView(width, height), false, [], [])
     assert.ok(hits.some(({ place }) => place.name === 'Cambridge Railway Station'))
+    assert.ok(hits.some(({ place }) => place.name === 'Homerton College'))
   }
   // At this scale the overview also has room for independently added buildings.
   const mappedNames = new Set(region.pois.map(({ tags }) => tags.name))

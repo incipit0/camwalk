@@ -12,8 +12,8 @@ import { city, type Vec2, type Feature } from '../geo'
 import { cityBounds } from '@camwalk/shared'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
-import { regionalCrossing, waterAreas } from './streetPlan'
-import { stationFurniture, stationPiers } from './stationAccess'
+import { regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
+import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -215,7 +215,7 @@ export function collisionTrimesh() {
     f.holes?.forEach(regionalRing)
     stationPiers.get(f)?.forEach(regionalRing)
   }
-  for (const { points, height } of stationFurniture) {
+  for (const { points, height } of regionalFurniture) {
     loop(points, height)
     quad(points[3], points[2], points[1], points[0], height, height)
   }

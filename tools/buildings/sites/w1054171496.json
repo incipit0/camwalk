@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "New Dining Hall",
+      "address": "Homerton College, Hills Road, Cambridge CB2 8PH",
+      "source": "https://www.feildenfowles.co.uk/projects/homerton-dining-hall/",
+      "windows": "Feilden Fowles’ 2022 hall stands west of the Ibberson Building. Ribs of green glazed ceramic narrow towards the top, opening up views through the clerestory. The roof falls to a central valley. The College entrance lines up with the Great Hall and Griffin Bar, while the Buttery has an approach from Harrison Drive."
+    },
+    {
+      "name": "East colonnade",
+      "source": "https://www.homerton.cam.ac.uk/homersphere/homertons-arts-and-crafts-heritage",
+      "windows": "On 28 February 2022 the College described the concrete colonnade at the east end and the ornamental brickwork inspired by the neighbouring Ibberson Building."
+    }
+  ],
+  "issues": [
+    "OpenStreetMap flags the L-shaped outline and entrance positions for further survey. The two approaches do not establish precise door locations."
+  ],
+  "lastVerified": "2026-12-18"
+}

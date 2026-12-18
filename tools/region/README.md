@@ -8,11 +8,9 @@ The game uses the local extract and does not fetch tiles during play.
 
 ## Extent
 
-[boundary.json](../../shared/boundary.json) contains the 321 vertices of the
+[boundary.json](../../shared/boundary.json) contains the 341 vertices of the
 playable area in clockwise map order. Coordinates are metres east and south
-of 52.204° N, 0.1175° E. The ring covers about 15.49 km². It uses the two
-project sketches as a guide. It includes the southeast extension through
-Romsey and Cambridge Junction.
+of 52.204° N, 0.1175° E. The ring covers about 16.4 km².
 
 The perimeter follows local features in the OSM extract. Road edges are
 estimated from mapped centrelines, using the local pavement side where
@@ -23,8 +21,12 @@ The main stretches, starting in the northwest and going clockwise, are
   Warwick and Gilbert roads.
 - Milton Road, Elizabeth Way and Chesterton High Street, the Cam, the
   southern edge of Stourbridge Common and the railway by Coldham’s Common.
-- Brooks Road, Perne Road, Cherry Hinton Road, Hills Road and Brooklands
-  Avenue, keeping the Botanic Garden and Cambridge Junction on the inside.
+- Brooks Road, Perne Road and the eastern end of Cherry Hinton Road.
+- The inside pavements of Hinton Avenue and Cavendish Avenue, across
+  Hills Road and west along Luard Road.
+- The track past the end of Luard Road, the railway and the east and north
+  edges of Clare College Sports Ground, then Hobson’s Brook and the short
+  channel across to Vicar’s Brook.
 - Vicar’s Brook, the Lammas Land side of Driftway, Barton Road, Bin Brook
   Diversion Channel, the fields by Coton Path and the M11 verge.
 
@@ -33,11 +35,9 @@ The 3D scene uses low railings, posts and planting along exposed stretches.
 These are visual cues for gameplay. Their individual positions are artistic
 choices and do not establish conditions or access on the real streets.
 
-The main image was 1082 × 725. The overlay used an origin near pixel
-(532.5, 494.5), a horizontal scale of 6.49 m/pixel and a vertical scale of
-6.473 m/pixel, aligned against mapped roads and the Cam. The second image
-shifted that origin to (537.5, 488.5). The screenshots serve only as a
-reference for the requested perimeter. The geographic features come from OSM.
+OSM maps Vicar’s Brook, Hobson’s Brook and their open links as centrelines.
+The regional layer uses an estimated channel width of 2.4 m for rendering
+and collision. Culverts remain covered.
 
 The [shared perimeter functions](../../shared/region.ts) control the server
 pose limit, map mask, pin bounds and physical walls. If the perimeter changes,
@@ -62,9 +62,11 @@ npm test
 npm run verify:destinations
 ```
 
-The second step can reuse the intermediate file when editing the perimeter
-or choosing a new arrival point. Both scripts run offline once dependencies
-and the PBF are present. Keep the PBF and raw extracts out of version control.
+The extraction window reaches 52.160° N to cover the southern map context.
+Rebuild the intermediate file if it uses a different window or PBF. Otherwise
+the second step can reuse it when editing the perimeter or choosing a new
+arrival point. Both scripts run offline once dependencies and the PBF are
+present. Keep the PBF and raw extracts out of version control.
 
 ## Editing this layer
 
@@ -80,6 +82,9 @@ and the PBF are present. Keep the PBF and raw extracts out of version control.
   rings separated by dots. IDs with a numeric suffix are additional parts.
   Positions use signed deltas in decimetres. Edit the source or generator
   and rebuild instead of hand-editing compressed rows.
+- Leave the tracked `region.json` in place to keep existing tag indices
+  stable. A clean generation without it assigns indices in extract order.
+  The decoded features are identical.
 - Named destinations have separate arrival and view coordinates. In build.py,
   `targets` selects OSM objects and `approaches` overrides automatic locations.
   Check these after a map update. Give buildings their own [footprint module](../../README.md#editing-a-single-cambridge-building).

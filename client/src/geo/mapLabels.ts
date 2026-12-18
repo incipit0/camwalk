@@ -39,6 +39,7 @@ export const addressLabels: Record<string, string> = {
   [christsGate.name]: 'Great Gate · St Andrew’s Street',
   'Corpus Christi College': 'Main Gate · Trumpington Street',
   'St Catharine’s College': 'Porters’ Lodge · Trumpington Street',
+  'Homerton College': 'Hills Road · Porters’ Lodge · Exterior only',
   'Downing Site': 'University of Cambridge · Downing Street entrance',
   'Social Anthropology': 'Main entrance · Free School Lane',
   'The Anchor': 'Silver Street · Riverside entrance',
@@ -275,12 +276,13 @@ export const sites = mapDirectory
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))
 export const regionalSites = sites.filter((s) => regionalNames.has(s.name))
-// Reserve room for the rail station and entrances by the eastern edge
+// Reserve room for the rail station and entrances near the edges
 // before fitting the broader district labels around them.
 const overviewPins: Record<string, string> = {
   'Cambridge Central Mosque': 'Mosque',
   'Cambridge Railway Station': 'Station',
   'Cambridge Junction': 'Junction',
+  'Homerton College': 'Homerton',
 }
 const byPriority = [...regionalSites].sort(
   (a, b) => Number(!!overviewPins[b.name]) - Number(!!overviewPins[a.name])
@@ -506,7 +508,8 @@ export function annotations(
       const green = t.leisure === 'park' || t.leisure === 'garden' || name === 'Coe Fen'
       const transit = t.railway === 'station'
       const marked = !!overviewPins[name]
-      if (!green && !area && !marked && v.scale < 0.18) continue
+      // The full north-to-south span fits at about 0.172 px/m on a 1080p map.
+      if (!green && !area && !marked && v.scale < 0.17) continue
       const title = compact && marked ? overviewPins[name] : (shortNames[name] ?? name)
       const color = green
         ? '#246f43'
@@ -518,9 +521,11 @@ export function annotations(
       const font = area && !compact ? '600 14px Arial,sans-serif' : '600 12px Arial,sans-serif'
       const [x, y] = mapPoint(v, physicalPosition(place))
       const d = width(title, font) / 2 + (compact ? 8 : 12)
+      // Keep the visible dot (4 px radius plus outline) inside the boundary.
+      // Its larger click target still reserves 14 px between markers.
       if (
         marked &&
-        (!clear(reserve(x, y, 14, 14)) || (!interior && !withinCity(...worldPoint(v, [x, y]), 7 / v.scale)))
+        (!clear(reserve(x, y, 14, 14)) || (!interior && !withinCity(...worldPoint(v, [x, y]), 5 / v.scale)))
       )
         continue
       const box = marked
@@ -528,6 +533,7 @@ export function annotations(
           text(title, x + d, y, font, color) ||
           text(title, x - d + 10, y - 18, font, color) ||
           text(title, x + d - 10, y - 18, font, color) ||
+          text(overviewPins[name], x, y - 18, font, color) ||
           text(title, x - d + 10, y + 18, font, color)
         : text(title, x, y, font, color, 0, 8) ||
           (area

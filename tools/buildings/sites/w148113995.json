@@ -1,0 +1,29 @@
+{
+  "frontages": [
+    {
+      "name": "Mary Allan Building",
+      "address": "Homerton College, Hills Road, Cambridge CB2 8PH",
+      "source": "https://www.accessable.co.uk/university-of-cambridge/hills-road/access-guides/faculty-of-education-mary-allan-building",
+      "windows": "The curved end of the long wing faces Hills Road. Private footway w148114066 reaches the inside corner beside the north wing. AccessAble records three floors, a bollard and a gentle ramp up to two automatic door sets, double then single."
+    },
+    {
+      "name": "Main entrance from Hills Road",
+      "source": "https://cdcstudio.co.uk/projects/homerton-college-porters-lodge-competition/",
+      "windows": "CDC Studio’s existing entrance photographs show red brick, pale bands and tall windows beside glazed doors. Views from Hills Road show the stone college name on a brick plinth, black railings and a row of mature trees. The other drawings illustrate a competition proposal."
+    },
+    {
+      "name": "Porters’ Lodge",
+      "source": "https://www.homerton.cam.ac.uk/contact/how-find-us",
+      "windows": "The College directs visitors to this reception. The mapped lodge (n3525272182) sits at the junction of the two wings."
+    },
+    {
+      "name": "Homerton College Library",
+      "source": "https://www.homerton.cam.ac.uk/sites/default/files/2025-02/homerton_site_plan_2025.pdf#page=1",
+      "windows": "The College’s 2024.1 plan groups the library and lodge under the Mary Allan entrance. The library point (n1612155683) lies in the north wing."
+    }
+  ],
+  "issues": [
+    "The mapped path locates the entrance approximately. The eaves, window spacing along the curved end, railings, sign, planting and paving are estimates."
+  ],
+  "lastVerified": "2026-12-18"
+}

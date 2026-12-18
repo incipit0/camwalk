@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Ibberson Building",
+      "address": "Homerton College, Hills Road, Cambridge CB2 8PH",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126038",
+      "windows": "Historic England records a row of semicircular high windows between brick piers on the south side of the former gymnasium. The recessed east wing has a three-bay loggia, a large stone-framed window above and flint and brick chequerwork in the gable."
+    },
+    {
+      "name": "Combination Room and Harrison Drive extension",
+      "source": "https://www.homerton.cam.ac.uk/homersphere/homertons-arts-and-crafts-heritage",
+      "windows": "The College’s account dated 28 February 2022 documents new windows and glazed doors in the 2002 gym conversion. The two-storey extension towards Harrison Drive has red and purple brickwork and a stainless steel roof. The original 1914 roof is tiled."
+    }
+  ],
+  "issues": [
+    "Check the present glazing against the 2002 alterations before using the historic gymnasium window pattern. The split between the two roof finishes is unverified."
+  ],
+  "lastVerified": "2026-12-18"
+}
