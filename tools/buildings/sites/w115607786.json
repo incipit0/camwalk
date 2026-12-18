@@ -4,11 +4,12 @@
       "name": "Cheddars Lane chimney",
       "address": "Former pumping station, Cheddars Lane, Cambridge",
       "source": "https://historicengland.org.uk/listing/the-list/list-entry/1006896",
-      "windows": "The 1894 pumping station has a high octagonal shaft with a projecting crown and contrasting red brick bands. Use the mapped 53.34 m height and taper the shaft to the head."
+      "windows": "The Museum of Technology gives a 175 ft shaft, four 35 ft 6 in sections and a 6 ft internal opening at the crown. Historic England describes the pumping station’s red brick bands. Steve Crammond’s November 2018 panorama shows the octagon, five intermediate hoops, ribbed neck and conductor points. https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDqjbv9TA&heading=322&pitch=45&fov=15"
     }
   ],
   "issues": [
-    "The panelled base follows the mapped octagon. The square plinth, exact batter, brick course counts and band spacing are simplified. The existing museum entrance is separate."
+    "The model uses the surveyed 53.34 m height and mapped octagon. Shaft taper, hoop heights, brick courses, soot and cap profile are estimated. The bore ends at a dark inset cap. https://www.museumoftechnology.com/the-chimney",
+    "The square pedestal is concealed by the surrounding mapped building w115606600. The visual transition stays within the mapped octagon. The museum entrance belongs to a different building."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
