@@ -4,11 +4,12 @@
       "name": "Physics of Medicine",
       "address": "19 J J Thomson Avenue, Cambridge CB3 0DY",
       "source": "https://www.cambridge2000.com/cambridge2000/html/2008/P92017995.html",
-      "windows": "The 20 September 2008 southwest view shows the glass corridor, projecting louvres and dark upper lounge over the west doors near the south end. BDP's exterior photographs show the shallow barrel roof, rooftop cowl and sparsely glazed zinc return. The north end now adjoins the Maxwell Centre."
+      "windows": "The 20 September 2008 photograph, BDP’s elevations and the April 2026 avenue views show the segmented silver sun screens, flared rooftop cowl and curved zinc lounge over the glazed entrance. The contemporary view has no large lettering on the door head. VMZINC’s Maxwell Centre photographs and the access survey show the tall eastern laboratory windows and recessed plant grilles."
     }
   ],
   "issues": [
-    "The west elevation and address are checked against the project photographs and access guide. The roof rise, heights, louvre count, service openings and projecting lounge depth are estimated. The enclosed links to Maxwell and internal changes after 2008 are not modelled."
+    "The camber, cowl height, number of individual louvres, service grilles and lounge projection are estimated. The eastern glazing follows the visible groups. The rear access survey’s 1.60 m opening applies only to that side.",
+    "The two internal connections to Maxwell and the freestanding blue sign are outside the building model. The existing entrance and ground level are retained."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
