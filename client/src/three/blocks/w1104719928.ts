@@ -23,44 +23,70 @@ const steel = 'metal:#97a2a6',
   depth = 5.015,
   rim = 0.38
 
-// Two rows of six funnels. Fabric rises sharply at each open collar and
-// sags towards four tie points. Only free edges pull back into a scallop.
-// Adjacent panels share a valley curve, including the higher central ridge.
-function sail(k: Kit, bay: number, row: number, step: number) {
-  const x = (bay - 2.5) * step,
-    z = -0.15 - (row + 0.5) * depth
-  const corner = [
+// Concentrate facets at the sharp change in pitch near the collar.
+const folds = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+  const r = t ** 1.37
+  return { r, rise: (1 - r) ** 2.24 }
+})
+
+// The twelve funnels share eight profiles. Each side either meets another
+// panel along a valley or pulls back into a scallop at the free edge.
+function profiles(step: number) {
+  const corners = [
     [-step / 2, -depth / 2],
     [step / 2, -depth / 2],
     [step / 2, depth / 2],
     [-step / 2, depth / 2],
   ]
-  const free = [row === 1, bay === 5, row === 0, bay === 0]
-  for (let side = 0; side < 4; side++) {
-    const [a, b] = corner[side],
-      [u, v] = corner[(side + 1) % 4]
-    function fabric(t: number, r: number): Point {
-      const dx = a + (u - a) * t,
-        dz = b + (v - b) * t,
-        radius = Math.hypot(dx, dz)
-      const arch = 4 * t * (1 - t)
-      const f = (rim + (radius - rim - (free[side] ? 0.31 * arch : 0)) * r) / radius
-      const y = 2.32 + arch * (free[side] ? 0.385 : 0.7)
-      return [x + dx * f, y + (neck - y) * (1 - r) ** 2.24, z + dz * f]
+  return corners.map(([a, b], side) => {
+    const [u, v] = corners[(side + 1) % 4]
+    function profile(free: boolean) {
+      const spans = free ? 6 : 4,
+        rays: Point[][] = [],
+        bolts: [number, number][] = []
+      for (let i = 0; i <= spans; i++) {
+        const t = i / spans,
+          dx = a + (u - a) * t,
+          dz = b + (v - b) * t,
+          radius = Math.hypot(dx, dz)
+        const arch = 4 * t * (1 - t)
+        const length = radius - rim - (free ? 0.31 * arch : 0)
+        const y = 2.32 + arch * (free ? 0.385 : 0.7)
+        rays.push(
+          folds.map(({ r, rise }): Point => {
+            const f = (rim + length * r) / radius
+            return [dx * f, y + (neck - y) * rise, dz * f]
+          })
+        )
+        if (i % 2 === 0 && i < spans) {
+          const mid = (i + 0.5) / spans,
+            x = a + (u - a) * mid,
+            z = b + (v - b) * mid,
+            f = rim / Math.hypot(x, z)
+          bolts.push([x * f, z * f])
+        }
+      }
+      return { rays, bolts }
     }
-    const spans = free[side] ? 6 : 4
-    for (let i = 0; i < spans; i++) {
-      const t = i / spans,
-        s = (i + 1) / spans
+    return { edge: profile(true), valley: profile(false) }
+  })
+}
+
+function sail(k: Kit, bay: number, row: number, sides: ReturnType<typeof profiles>) {
+  const free = [row === 1, bay === 5, row === 0, bay === 0]
+  const lip = (x: number, z: number): Point => [x * 1.08, neck + 0.074, z * 1.08]
+  for (let side = 0; side < 4; side++) {
+    const { rays, bolts } = free[side] ? sides[side].edge : sides[side].valley
+    for (let i = 0; i < rays.length - 1; i++) {
+      const a = rays[i],
+        b = rays[i + 1]
       // Fold a steel band and a narrow bolted lip around the clear opening.
-      const [l, , f] = fabric(t, 0),
-        [r, , g] = fabric(s, 0)
+      const [l, , f] = a[0],
+        [r, , g] = b[0]
       sheet(k, [l, neck - 0.039, f], [r, neck - 0.039, g], [r, neck + 0.068, g], [l, neck + 0.068, f], steel)
-      const lip = (h: number, d: number): Point => [x + (h - x) * 1.08, neck + 0.074, z + (d - z) * 1.08]
       sheet(k, [l, neck + 0.068, f], [r, neck + 0.068, g], lip(r, g), lip(l, f), grey)
       if (i % 2 === 0) {
-        const mid = (t + s) / 2
-        const [X, , Z] = fabric(mid, 0)
+        const [X, Z] = bolts[i / 2]
         const dx = (r - l) * 0.132,
           dz = (g - f) * 0.132
         sheet(
@@ -73,18 +99,15 @@ function sail(k: Kit, bay: number, row: number, step: number) {
         )
       }
       if (free[side]) {
-        const [p, y, q] = fabric(t, 1),
-          [U, Y, V] = fabric(s, 1)
-        sheet(k, [p, y, q], [U, Y, V], [U, Y - 0.043, V], [p, y - 0.043, q], '#e1dfd0')
+        const [p, y, q] = a[4],
+          [U, Y, V] = b[4]
+        sheet(k, a[4], b[4], [U, Y - 0.043, V], [p, y - 0.043, q], '#e1dfd0')
       }
       for (let j = 0; j < 4; j++) {
-        // Concentrate facets at the sharp change in pitch near the crown.
-        const start = (j / 4) ** 1.37,
-          end = ((j + 1) / 4) ** 1.37
-        sheet(k, fabric(t, start), fabric(s, start), fabric(s, end), fabric(t, end), i % 3 ? canvas : '#f3f4f3')
+        sheet(k, a[j], b[j], b[j + 1], a[j + 1], i % 3 ? canvas : '#f3f4f3')
         if (i !== 0) continue
-        const [X, H, Z] = fabric(t, start),
-          [P, T, Q] = fabric(t, end)
+        const [X, H, Z] = a[j],
+          [P, T, Q] = a[j + 1]
         sheet(
           k,
           [X - 0.017, H + 0.009, Z],
@@ -99,13 +122,12 @@ function sail(k: Kit, bay: number, row: number, step: number) {
 
   // A single mast rakes towards the throat. The short crosshead meets
   // the ring from the inside and supports a light below the membrane.
-  const foot = z + (row ? 0.91 : -0.91)
-  k.rod(x, base, foot, x, neck + 0.009, z, 0.066, steel)
-  k.cyl(x, base + 0.044, foot, 0.107, 0.107, 0.088, grey, 8)
-  k.rod(x, neck + 0.012, z - rim, x, neck + 0.012, z + rim, 0.028, grey)
-  const light = (foot + z) / 2
-  k.box(x, 2.566, light, 0.219, 0.128, 0.247, grey)
-  k.box(x, 2.551, light + 0.198, 0.211, 0.056, 0.176, '#ebe7d6')
+  const foot = row ? 0.91 : -0.91
+  k.rod(0, base, foot, 0, neck + 0.009, 0, 0.066, steel)
+  k.cyl(0, base + 0.044, foot, 0.107, 0.107, 0.088, grey, 8)
+  k.rod(0, neck + 0.012, -rim, 0, neck + 0.012, rim, 0.028, grey)
+  k.box(0, 2.566, foot / 2, 0.219, 0.128, 0.247, grey)
+  k.box(0, 2.551, foot / 2 + 0.198, 0.211, 0.056, 0.176, '#ebe7d6')
 }
 
 const tyre = '#282a2c'
@@ -275,8 +297,11 @@ const model: BuildingDetail = {
   facade(k, { a, w }) {
     k.box(0, 0.075, -0.093, w, 0.08, 0.183, 'stone:#938f86')
     if (!near(a, -1787.5, -790.8)) return true
-    const step = (w - 0.418) / 6
-    for (let i = 0; i < 6; i++) for (let row = 0; row < 2; row++) sail(k, i, row, step)
+    const step = (w - 0.418) / 6,
+      sides = profiles(step)
+    for (let i = 0; i < 6; i++)
+      for (let row = 0; row < 2; row++)
+        k.at((i - 2.5) * step, 0, -0.15 - (row + 0.5) * depth, 0, () => sail(k, i, row, sides))
     for (let i = 0; i <= 6; i++) {
       const x = (i - 3) * step
       for (const s of [-1, 1]) {

@@ -10,6 +10,7 @@ import { forecourt, near } from './regionalDetails'
 // https://rmjm.com/portfolio/william-gates-building/
 // https://www.cl.cam.ac.uk/newlabphotos/April.2002/cl6.jpg
 // https://www.cl.cam.ac.uk/newlabphotos/April.2002/1757-134m.jpg
+// https://www.cl.cam.ac.uk/newlabphotos/April.2002/1757-146m.jpg
 // https://www.cl.cam.ac.uk/newlabphotos/April.2002/1757-159m.jpg
 // https://www.cl.cam.ac.uk/newlabphotos/April.2002/courtyard0302.jpg
 // https://www.cl.cam.ac.uk/newlabphotos/April.2002/CL-viewfromNWok.jpg
@@ -102,7 +103,9 @@ function tiles(k: Kit, x: number, w: number, h: number) {
 function bow(k: Kit, x: number, y: number) {
   const low = y - 1.213,
     high = y + 1.213
-  const profile = (u: number) => 1.198 - 0.195 * u * u
+  // The reflected strip dips below its chord when seen from below.
+  // The centre of the screen falls back towards the tiled wall.
+  const profile = (u: number) => 1.003 + 0.195 * u * u
   panel(k, x, y, 0.481, 3.213, 2.413, '#563428')
   for (let i = 0; i < 6; i++) {
     const t = i / 3 - 1,
@@ -112,9 +115,17 @@ function bow(k: Kit, x: number, y: number) {
       z = profile(t),
       d = profile(u)
     sheet(k, [a, low, z], [b, low, d], [b, high, d], [a, high, z], '#d98560')
-    // Flashing and dark undersides close the void back to the clay wall.
+    // The silver flashing folds down over the top course of each bow.
     sheet(k, [a, low, 0.465], [b, low, 0.465], [b, low, d], [a, low, z], '#784633')
-    sheet(k, [a, high, 0.465], [b, high, 0.465], [b, high, d], [a, high, z], 'metal:#b09585')
+    sheet(k, [a, high, 0.465], [b, high, 0.465], [b, high, d + 0.006], [a, high, z + 0.006], silver)
+    sheet(
+      k,
+      [a, high - 0.046, z + 0.006],
+      [b, high - 0.046, d + 0.006],
+      [b, high, d + 0.006],
+      [a, high, z + 0.006],
+      silver
+    )
     for (let j = 1; j < 10; j++) {
       const Y = low + j * 0.2426
       sheet(
@@ -228,13 +239,33 @@ function galleryGlass(k: Kit, w: number, h: number, door: number[], cafe = false
   for (const x of door) entrance(k, x)
 }
 
+const roofBeams = [3.944, 10.035, 16.126, 22.217]
+
+function cafe(k: Kit, w: number, h: number) {
+  const door = 3.96
+  galleryGlass(k, w, h, [door], true)
+  // Bring the south columns back to the glass line to keep the footway
+  // clear. A short header spans the beam over the sliding doors.
+  function support(x: number, top: number) {
+    k.cyl(x, top / 2, 0.184, 0.105, 0.105, top, silver, 10)
+    k.box(x, top - 0.021, 0.169, 0.262, 0.155, 0.287, frame)
+  }
+  for (const distance of roofBeams) {
+    const x = distance - w / 2
+    if (Math.abs(x - door) > 2.31) support(x, h - 0.51)
+    else {
+      k.box(door, h - 0.578, 0.174, 4.91, 0.206, 0.257, wood)
+      for (const s of [-1, 1]) support(door + s * 2.318, h - 0.69)
+    }
+  }
+}
+
 function roofGrid(k: Kit, w: number, h: number) {
   // The main and student approaches must each pass between column centres.
   const step = (w - 0.61) / 15
   k.box(0, h + 0.121, -10.272, w + 5.288, 0.248, 30.172, '#be8e60')
   k.box(0, h + 0.261, -10.272, w + 5.365, 0.079, 30.249, 'metal:#716b65')
-  for (const z of [2.147, -3.944, -10.035, -16.126, -22.217])
-    k.box(0, h - 0.247, z, w + 4.993, 0.502, 0.207, wood)
+  for (const distance of [-2.147, ...roofBeams]) k.box(0, h - 0.247, -distance, w + 4.993, 0.502, 0.207, wood)
   for (let i = 0; i <= 15; i++) {
     const x = (i - 7.5) * step
     k.box(x, h - 0.278, -10.265, 0.213, 0.584, 29.912, wood)
@@ -388,7 +419,7 @@ const model: BuildingDetail = {
   },
   facade(k, { a, w, h }) {
     if (w > 80) gallery(k, w, h)
-    else if (near(a, -1786.6, -731.71)) galleryGlass(k, w, h, [3.96], true)
+    else if (near(a, -1786.6, -731.71)) cafe(k, w, h)
     else if (near(a, -1761.9, -724.9)) galleryGlass(k, w, h, [])
     else offices(k, a, w, h)
     return true

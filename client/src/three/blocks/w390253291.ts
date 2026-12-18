@@ -261,6 +261,11 @@ function blade(k: Kit, x: number, base: number, top: number, tint: string) {
 }
 
 function spectrum(k: Kit, l: number, head: Height) {
+  // Two short white shafts bear on the folded sill between the top fins.
+  for (const offset of [2.24, 14.402]) {
+    const x = l + offset
+    column(k, x, 0.536, head(x), sill + 2 * floor + 0.329)
+  }
   for (let i = 0; i < 3; i++) {
     const y = sill + i * floor,
       base = y + 0.429
@@ -295,6 +300,25 @@ function spectrum(k: Kit, l: number, head: Height) {
   }
 }
 
+// The dark returns are clearest in VMZINC views 1 and 5. Taper each
+// projecting cheek above head height to leave the existing ramp clear.
+function jamb(k: Kit, x: number) {
+  k.box(x, 1.993, 0.176, 0.216, 4.013, 0.424, charcoal)
+  courses(k, x - 0.11, x + 0.11, 0, 2.347, 0.391)
+  const left = x - 0.113,
+    right = x + 0.113,
+    back = 0.373,
+    nose = 1.771
+  for (const u of [left, right]) {
+    sheet(k, [u, 2.308, back], [u, 2.852, nose], [u, 3.971, nose], [u, 3.971, back], charcoal)
+    const seam = u + Math.sign(u - x) * 0.004
+    for (const y of [2.917, 3.478])
+      sheet(k, [seam, y, back], [seam, y, nose], [seam, y + 0.017, nose], [seam, y + 0.017, back], mullion)
+  }
+  sheet(k, [left, 2.308, back], [right, 2.308, back], [right, 2.852, nose], [left, 2.852, nose], mullion)
+  courses(k, left, right, 2.852, 3.971, nose)
+}
+
 function lobby(k: Kit, l: number, r: number, head: Height) {
   for (let i = 0; i < 7; i++) {
     const a = l + ((r - l) * i) / 7,
@@ -320,8 +344,7 @@ function lobby(k: Kit, l: number, r: number, head: Height) {
   // returns of the canopy frame a narrow, dark glass lobby.
   const x = portal
   for (const s of [-1, 1]) {
-    k.box(x + s * 2.617, 1.993, 0.176, 0.224, 4.013, 0.424, charcoal)
-    courses(k, x + s * 2.617 - 0.114, x + s * 2.617 + 0.114, 0, 4.021, 0.391)
+    jamb(k, x + s * 2.558)
     panel(k, x + s * 1.828, 1.366, 0.152, 1.205, 2.732, 'glass:#4f656c')
     panel(k, x + s * 1.694, 1.202, 0.173, 0.538, 2.19, 'glass:#7d746a')
     panel(k, x + s * 0.611, 1.353, 0.172, 1.195, 2.686, 'glass:#405665')
@@ -336,8 +359,8 @@ function lobby(k: Kit, l: number, r: number, head: Height) {
   k.box(x, 1.36, 0.273, 4.981, 2.702, 0.016, 'plateGlass:#b4c3ca')
   k.box(x, 1.359, 0.302, 0.049, 2.731, 0.071, mullion)
   k.box(x, 0.042, 0.281, 4.997, 0.081, 0.152, light)
-  k.box(x, 4.049, 0.869, 5.509, 0.282, 1.862, charcoal)
-  panel(k, x, 3.997, 1.806, 5.503, 0.038, mullion)
+  k.box(x, 4.049, 0.869, 5.354, 0.282, 1.862, charcoal)
+  panel(k, x, 3.997, 1.806, 5.348, 0.038, mullion)
   for (const a of [-1.481, 1.481]) k.box(x + a, 3.902, 1.121, 0.244, 0.036, 0.132, '#e5dfc7')
   k.box(x, 2.86, 0.229, 5.001, 0.328, 0.254, mullion)
   k.sign(x, 2.859, 0.362, 1.967, 0.258, 'Maxwell Centre', 'transparent', '#dddeda', 0, {

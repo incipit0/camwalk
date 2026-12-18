@@ -105,8 +105,8 @@ function roof(k: Kit, w: number, h: number) {
   cowl(k, h + rise(0))
 }
 
-// Four banks of silver blades stand clear of the glazing. Carry their
-// narrow lips between instanced full-depth stiffeners.
+// Four banks of silver blades stand clear of the glazing. The lower edge
+// of each slat tips out from the uprights, leaving daylight in the gaps.
 function screen(k: Kit, x: number, roofHeight: number, top: number) {
   const width = 1.324,
     low = 1.272
@@ -123,11 +123,21 @@ function screen(k: Kit, x: number, roofHeight: number, top: number) {
   for (let j = 0; j < 4; j++) {
     const base = low + (j * (top - low)) / 4,
       d = (top - low) / 4 - 0.064,
-      blades = 19
+      blades = 19,
+      pitch = d / blades,
+      half = (0.73 * pitch) / 2
     for (let i = 0; i < blades; i++) {
-      const y = base + (d * i) / blades
-      if (i === 0 || i === 10) k.box(x, y, 0.624, width, 0.054, 0.117, frame)
-      else panel(k, x, y, 0.624, width, 0.058, i % 4 === 0 ? 'metal:#e2dfd5' : 'metal:#d3d1c6')
+      const y = base + pitch * i
+      if (i === 0 || i === 10) k.box(x, y, 0.624, width, 2 * half, 0.117, pearl)
+      else
+        sheet(
+          k,
+          [x - width / 2, y - half, 0.646],
+          [x + width / 2, y - half, 0.646],
+          [x + width / 2, y + half, 0.622],
+          [x - width / 2, y + half, 0.622],
+          i % 4 === 0 ? 'metal:#ede0c8' : 'metal:#f6e7d0'
+        )
     }
   }
 }
