@@ -1,5 +1,5 @@
 import type { Kit } from '../kit'
-import { column, panel, quad, reveal, shelf, wall, type Point } from '../regional/eddingtonElevations'
+import { pane, panel, quad, reveal, shelf, slats, wall, type Point } from '../regional/eddingtonElevations'
 import { forecourt, near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -21,7 +21,7 @@ const split = 'stock:#bc9893'
 const bronze = 'metal:#554941'
 const steel = 'metal:#a8a8a4'
 const dark = 'metal:#333739'
-const concrete = '#beb49e'
+const concrete = 'portland:#e6ded1'
 const datum = 3.94,
   south = 2.84,
   east = 1.52
@@ -40,18 +40,9 @@ function canopy(k: Kit, edge: number, h: number) {
   const underside = ([x, y, z]: Point): Point => [x, y - 0.123, z]
   function facet(a: Point, b: Point, c: Point) {
     k.tri(a, b, c, 'metal:#b7bfbe')
-    const trim = a[0] === b[0] ? '#d4d3cb' : '#faf4e9'
-    k.tri(underside(a), underside(c), underside(b), trim)
+    const trim = a[0] === b[0] ? '#e4dfd4' : '#fffdf3'
     // Narrow aluminium soffit boards run to the diagonal valley.
-    const line = (v: Point, t: number): Point => [
-      a[0] + t * (v[0] - a[0]),
-      a[1] + t * (v[1] - a[1]) - 0.135,
-      a[2] + t * (v[2] - a[2]),
-    ]
-    for (let i = 1; i < 19; i++) {
-      const t = i / 19
-      quad(k, line(b, t), line(c, t), line(c, t + 0.002), line(b, t + 0.002), '#a6a399')
-    }
+    slats(k, underside(a), underside(c), underside(b), null, 19, trim, 0.244)
     // One hairline joint per shared seam.
     if (a[0] > c[0]) return
     const p = underside(a),
@@ -104,20 +95,22 @@ function canopy(k: Kit, edge: number, h: number) {
   }
 }
 
+// The 327 room windows share the same glass instance batch. Preserve the
+// stepped reflections by holding the drawn curtain just in front of the
+// darker inner pane and behind the metal transom.
 function sash(k: Kit, x: number, y: number, z: number, w: number, t: number, index: number) {
   const b = y - t / 2
-  panel(k, x, y, z - 0.012, w, t, dark)
   const glass = ['glass:#6d787c', 'glass:#626b6c', 'glass:#7d847f', 'glass:#556169', 'glass:#949697']
-  panel(k, x, y - 0.027, z, w - 0.117, t - 0.206, glass[index % 5])
+  pane(k, x, y - 0.027, z, w - 0.117, t - 0.206, glass[index % 5])
   const s = index % 2 ? 1 : -1
   const cloth = (w - 0.152) * [0.24, 0.71, 0.38, 0.13, 0.47, 0.21, 0.86][index % 7]
   const edge = x + s * (w / 2 - 0.074)
   const tint = ['glass:#a29e94', 'glass:#b2b1ad', 'glass:#888b89', 'glass:#8a8d88'][index % 4]
-  panel(k, edge - (s * cloth) / 2, y - 0.026, z + 0.018, cloth, t - 0.231, tint)
-  for (let i = 1; i < 4; i++)
-    panel(k, edge - (s * i * cloth) / 4, y - 0.026, z + 0.028, 0.016, t - 0.24, 'glass:#7e7f80')
+  if (cloth > 0.366) {
+    pane(k, edge - (s * cloth) / 2, y - 0.026, z + 0.018, cloth, t - 0.231, tint)
+    if (cloth > 0.74) pane(k, edge - s * cloth * 0.68, y - 0.026, z + 0.028, 0.021, t - 0.24, 'glass:#7e7f80')
+  }
   panel(k, x, b + t * 0.392, z + 0.041, w, 0.069, bronze)
-  panel(k, x, y + t / 2 - 0.085, z + 0.046, w, 0.099, '#403832')
 }
 
 // On each floor the bay extends from the back of one sloped reveal
@@ -147,9 +140,8 @@ function bays(k: Kit, start: number, end: number, h: number, n: number, z: numbe
       sash(k, x, b + rise / 2, back + 0.013, window, rise, i + 9 * j)
       const width = R - L,
         u = (R + L) / 2
-      shelf(k, u, b, width, back - 0.013, z + 0.057, bronze)
+      k.box(u, b + 0.016, (back + z + 0.044) / 2, width + 0.025, 0.046, z - back + 0.07, bronze)
       shelf(k, u, t - 0.021, width, back - 0.013, z + 0.013, 'metal:#625550')
-      panel(k, u, b + 0.016, z + 0.057, width + 0.025, 0.046, bronze)
       panel(k, u, t - 0.03, z + 0.018, width + 0.025, 0.047, dark)
       last = R
     }
@@ -216,6 +208,7 @@ function returnBays(k: Kit, w: number, h: number, n: number, z: number, juliets 
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5 - n / 2) * pitch,
       opening = pitch * 0.437
+    panel(k, x, (floors[0] + h - 0.91) / 2, back + 0.021, opening, h - 0.91 - floors[0], dark)
     for (const s of [-1, 1]) {
       const edge = x + (s * opening) / 2
       const a = s > 0 ? edge : x - pitch / 2,
@@ -225,8 +218,7 @@ function returnBays(k: Kit, w: number, h: number, n: number, z: number, juliets 
     }
     for (const [j, b] of floors.entries()) {
       sash(k, x, b + rise / 2, back + 0.033, opening, rise - 0.184, j * 11 + i)
-      panel(k, x, b + 0.046, z, opening, 0.137, bronze)
-      shelf(k, x, b + 0.114, opening, back, z + 0.051, bronze)
+      k.box(x, b + 0.046, (z + back + 0.045) / 2, opening + 0.01, 0.137, z + 0.057 - back, bronze)
       if (juliets) {
         panel(k, x, b + 1.143, z - 0.04, opening, 0.045, bronze)
         for (let m = 0; m < 11; m++)
@@ -253,7 +245,7 @@ function yard(k: Kit, w: number, h: number, screen: boolean) {
     const x = left + (i + 0.5) * pitch
     if (screen && i < 6) continue
     panel(k, x, 1.964, 0.058, 1.867, 2.924, dark)
-    panel(k, x, 1.948, 0.097, 1.72, 2.753, 'glass:#546260')
+    pane(k, x, 1.948, 0.097, 1.72, 2.753, 'glass:#546260')
     reveal(k, x, 1.964, 1.86, 2.924, 0.057, 0.214, bronze)
     panel(k, x, 1.49, 0.145, 1.726, 0.041, dark)
   }
@@ -295,7 +287,7 @@ function arcade(k: Kit, w: number, depth: number, n: number) {
     const tint = recessed
       ? 'glass:#223636'
       : ['glass:#53574f', 'glass:#455151', 'glass:#727571', 'glass:#5b625a'][i % 4]
-    panel(k, x, 2.047, 0.059, pitch - 0.037, 3.707, tint)
+    pane(k, x, 2.047, 0.059, pitch - 0.037, 3.707, tint)
     if (!recessed) {
       if (i % 6 < 3) {
         const edge = x - pitch / 2 + 0.198
@@ -321,21 +313,26 @@ function arcade(k: Kit, w: number, depth: number, n: number) {
       if (i % 3 === 1) panel(k, x, 2.041, 0.106, 0.172, 3.575, '#797666')
     }
     const edge = x - pitch / 2
-    panel(k, edge, 2.087, 0.267, 0.058, 3.746, dark)
-    wall(k, edge, 0.051, edge, 0.261, 0.181, 3.931, bronze)
+    k.box(edge, 2.087, 0.155, 0.058, 3.746, 0.224, dark)
     if (i % 4 === 1) {
       const u = w * ((i + 0.5) / (2 * n) - 0.5)
-      column(k, u, depth - 0.441, 0.199, datum, concrete, 16)
+      k.cyl(u, (datum - 0.051) / 2, depth - 0.441, 0.199, 0.199, datum + 0.051, concrete, 12)
     }
   }
   k.box(mid, 0.106, 0.146, end - start, 0.298, 0.297, bronze)
   panel(k, mid, 0.269, 0.295, end - start, 0.054, steel)
   k.box(mid, 3.864, 0.199, end - start - 0.063, 0.138, 0.257, dark)
   // Standing joints between the soffit boards.
-  for (let i = 0; i < n * 10; i++) {
-    const x = start + (i * pitch) / 5
-    shelf(k, x, datum - 0.014, 0.019, 0.294, depth - 0.15, '#58534e')
-  }
+  const y = datum - 0.014
+  slats(
+    k,
+    [start, y, 0.294],
+    [end, y, 0.294],
+    [end, y, depth - 0.15],
+    [start, y, depth - 0.15],
+    n * 10,
+    '#8e877b'
+  )
   forecourt(k, -w / 2, w / 2, depth)
 }
 
@@ -356,10 +353,10 @@ function lobby(k: Kit, x: number) {
   for (const s of [-1, 1]) {
     const u = x + s * 0.676
     panel(k, u, 1.521, 0.382, 1.281, 3.112, '#a97e58')
-    panel(k, u, 1.595, 0.417, 1.069, 2.698, 'glass:#42555c')
+    pane(k, u, 1.595, 0.417, 1.069, 2.698, 'glass:#42555c')
     panel(k, u - s * 0.43, 1.62, 0.44, 0.039, 2.616, '#86765c')
     panel(k, u, 0.141, 0.458, 1.218, 0.132, bronze)
-    panel(k, x + s * 1.812, 1.789, 0.409, 0.824, 3.316, 'glass:#546365')
+    pane(k, x + s * 1.812, 1.789, 0.409, 0.824, 3.316, 'glass:#546365')
     for (let i = 0; i < 7; i++) panel(k, x + s * (1.46 + 0.118 * i), 1.788, 0.441, 0.041, 3.208, '#5e5c4e')
     const handle = x + s * 0.164
     k.box(handle, 1.254, 0.55, 0.048, 1.294, 0.047, 'metal:#ddc097')
@@ -375,7 +372,7 @@ function lobby(k: Kit, x: number) {
       wall(k, side - s * 0.014, z, side - s * 0.014, z + 0.126, 0, 3.552, timber[i % 4])
     }
   }
-  panel(k, x, 3.297, 0.398, 2.647, 0.345, 'glass:#536167')
+  pane(k, x, 3.297, 0.398, 2.647, 0.345, 'glass:#536167')
   shelf(k, x, 3.442, 5.814, 0.344, 2.814, '#765947')
   for (let i = 0; i < 36; i++) shelf(k, x + (i - 17.5) * 0.16, 3.427, 0.133, 0.347, 2.804, timber[i % 4])
   for (const s of [-1, 1]) wall(k, x + s * 2.908, 0.341, x + s * 2.908, 2.819, 3.44, 3.968, '#815b42')
@@ -409,22 +406,32 @@ function court(k: Kit, w: number, h: number) {
     pitch = w / n
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5 - n / 2) * pitch
-    panel(k, x, (h + datum) / 2, 0.037, 1.416, h - datum, steel)
+    panel(k, x, (h - 0.909 + datum) / 2, 0.037, 1.416, h - 0.909 - datum, dark)
     for (const s of [-1, 1]) {
       panel(k, x + s * 0.738, (h + datum) / 2, 0.056, 0.019, h - datum - 0.345, '#707579')
       wall(k, x + s * 0.71, 0.038, x + s * 0.71, 0.109, datum, h - 0.716, steel)
       const u = x + s * pitch * 0.25
-      panel(k, u, 2.036, 0.073, pitch * 0.5 - 0.058, 3.68, i % 3 ? 'glass:#4e6263' : 'glass:#6d766f')
+      pane(k, u, 2.036, 0.073, pitch * 0.5 - 0.058, 3.68, i % 3 ? 'glass:#4e6263' : 'glass:#6d766f')
       panel(k, u + s * 0.621, 2.036, 0.096, 0.318, 3.643, i % 2 ? '#62645a' : '#7d8071')
     }
     panel(k, x, 0.539, 0.118, pitch - 0.093, 0.645, '#484b43')
-    if (i % 2) column(k, x, 0.064, 0.178, datum, '#c4bfae', 12, true)
+    if (i % 2) k.cyl(x, (datum - 0.051) / 2, 0.064, 0.178, 0.178, datum + 0.051, concrete, 12)
     for (const [j, b] of floors.entries()) {
       sash(k, x, b + rise / 2 - 0.026, 0.071, 1.348, rise - 0.214, i + j * 3)
-      for (let m = 0; m < 3; m++) panel(k, x, b + 0.011 + m * 0.05, 0.118, 1.341, 0.019, '#66695f')
+      slats(
+        k,
+        [x - 0.67, b, 0.118],
+        [x - 0.67, b + 0.15, 0.118],
+        [x + 0.67, b + 0.15, 0.118],
+        [x + 0.67, b, 0.118],
+        3,
+        '#acaea9',
+        0.14
+      )
     }
     panel(k, x + pitch / 2 - 0.023, (h + datum) / 2, 0.056, 0.014, h - datum, '#828584')
   }
+  for (const b of floors.slice(1)) panel(k, 0, b - 0.021, 0.047, w, 0.181, '#d6dedd')
   for (let i = 1; i < 10; i++) panel(k, 0, datum - 0.128 + i * 1.011, 0.035, w, 0.027, '#808884')
   panel(k, 0, h - 0.119, 0.057, w, 0.238, '#d3d8d6')
   k.box(0, h, 0.058, w + 0.047, 0.088, 0.224, steel)

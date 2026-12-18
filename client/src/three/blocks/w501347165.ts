@@ -1,5 +1,5 @@
 import type { Kit } from '../kit'
-import { panel, quad, reveal, shelf, wall } from '../regional/eddingtonElevations'
+import { pane, panel, quad, reveal, shelf, wall } from '../regional/eddingtonElevations'
 import { forecourt, near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -24,12 +24,6 @@ const fascia = {
   raised: true,
   border: false,
   pixelsPerMetre: 104,
-}
-
-// Give the bright and shaded panes the same front datum as the metal
-// reveals. These thin leaves share the tile's instanced exterior glass.
-function pane(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  k.box(x, y, z - 0.004, w, h, 0.008, tint)
 }
 
 // The fascia and thin blade sign sit above a single machine inside the
@@ -108,7 +102,9 @@ function salesFloor(k: Kit, span: number, pitch: number) {
     wall(k, u + 0.058, 0.052, u + 0.058, 0.113, 0.061, 5.623, frame)
     const top = i % 3 === 1 ? 1.898 : 1.565
     panel(k, x, (top + 0.141) / 2, 0.121, 2 * pitch - 0.156, top - 0.141, '#534e47')
-    for (let j = 0; j < 3; j++) {
+    // A low counter hides the first row in the alternate bays.
+    const counter = i % 2 === 1
+    for (let j = counter ? 1 : 0; j < 3; j++) {
       const y = 0.661 + (j * (top - 0.825)) / 2
       for (let m = 0; m < 5; m++) {
         const u = x + (m - 2) * 0.566
@@ -128,7 +124,7 @@ function salesFloor(k: Kit, span: number, pitch: number) {
       panel(k, x, y - 0.162, 0.172, 2 * pitch - 0.278, 0.058, '#c3af98')
       shelf(k, x, y - 0.131, 2 * pitch - 0.278, 0.128, 0.185, '#574938')
     }
-    if (i % 2) {
+    if (counter) {
       panel(k, x, 0.514, 0.319, 2 * pitch - 0.084, 0.858, '#5b5849')
       shelf(k, x, 0.948, 2 * pitch - 0.097, 0.216, 0.395, '#827457')
       panel(k, x, 0.903, 0.387, 2 * pitch - 0.087, 0.062, '#b4a088')

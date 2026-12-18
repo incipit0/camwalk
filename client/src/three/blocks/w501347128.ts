@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import { satin } from '../regional/eddington'
-import { panel, quad, reveal, shelf, wall, type Point } from '../regional/eddingtonElevations'
+import { panel, quad, shelf, slats, wall, type Point } from '../regional/eddingtonElevations'
 import {
   buff,
   circle,
@@ -31,25 +31,45 @@ const top = 15.85,
   head = 11.04,
   drain = -2.91
 
-// Staggered Flemish headers give way to actual air slots on the two
-// ends. Model their shadow as a pair of facets instead of solid bricks.
+// The 17 staggered header courses admit air at the ends of the hall.
+// Map one short run of the perforation pattern to each course, leaving
+// the underlying stock exposed above, below and beside the rainwater pipe.
 function attic(k: Kit, w: number, end: boolean, west = false) {
   k.box(0, top - 0.361, 0.011, 0.639, w, 0.057, buff, 0, 0, Math.PI / 2)
   k.box(0, top, -0.06, w + 0.05, 0.076, 0.23, satin)
   k.box(0, head + 0.122, 0.008, 0.213, w - 0.018, 0.051, 'stock:#efe5d2', 0, 0, Math.PI / 2)
-  const count = Math.floor((w - 0.64) / 0.36)
+  const pitch = 0.36,
+    count = Math.floor((w - 0.64) / pitch)
   for (let j = 0; j < 17; j++) {
-    const y = 11.333 + 0.227 * j
-    for (let i = 0; i < count; i++) {
-      const x = (i + 0.25 + 0.5 * (j % 2) - count / 2) * 0.36
-      if (west && Math.abs(x - drain) < (j > 10 ? 0.38 : 0.219)) continue
-      const a: Point = [x - 0.057, y, 0.022],
-        b: Point = [x + 0.057, y, 0.022]
-      const c: Point = [x + 0.057, y + 0.084, 0.047],
-        d: Point = [x - 0.057, y + 0.084, 0.047]
-      k.tri(a, b, c, end ? '#4d453e' : '#907c65')
-      k.tri(a, c, d, end ? '#564636' : '#795f48')
+    const y = 11.338 + 0.227 * j,
+      start = (0.5 * (j % 2) - 0.25 - count / 2) * pitch
+    function course(l: number, r: number) {
+      const x = start + l * pitch,
+        X = start + r * pitch,
+        a: Point = [x, y, 0.022],
+        b: Point = [X, y, 0.022],
+        c: Point = [X, y + 0.074, 0.031],
+        d: Point = [x, y + 0.074, 0.031]
+      const tint = end ? 'perforated:#c7b59f' : 'perforated:#ddc4a1',
+        u = (r - l) / 19,
+        v = (end ? 0.29 : 0.176) / 23,
+        V = (end ? 0.71 : 0.386) / 23
+      k.tri(a, b, c, tint, [
+        [0, v],
+        [u, v],
+        [u, V],
+      ])
+      k.tri(a, c, d, tint, [
+        [0, v],
+        [u, V],
+        [0, V],
+      ])
     }
+    if (west) {
+      const gap = j > 10 ? 0.38 : 0.219
+      course(0, Math.round((drain - gap - start) / pitch))
+      course(Math.round((drain + gap - start) / pitch), count)
+    } else course(0, count)
   }
 }
 
@@ -69,8 +89,7 @@ function clerestoryWall(k: Kit, w: number, h: number) {
   k.box(0, clerestory - 0.037, 0.104, light + 0.15, 0.046, 0.274, 'metal:#86867b')
   for (let i = 1; i < 23; i++) {
     const x = light * (i / 23 - 0.5)
-    panel(k, x, y, 0.079, 0.032, t - 0.111, 'metal:#83847b')
-    wall(k, x, 0.04, x, 0.079, clerestory + 0.056, head - 0.056, 'metal:#675f54')
+    k.box(x, y, 0.0595, 0.032, t - 0.111, 0.039, 'metal:#83847b')
   }
   for (const a of [5.48, 6.29, 6.78]) {
     k.box(0, a, 0.008, 0.205, w - 0.037, 0.051, 'stock:#f1e6d4', 0, 0, Math.PI / 2)
@@ -127,22 +146,31 @@ function interior(k: Kit, w: number, d: number, h: number) {
     ash = '#95a3a2'
   shelf(k, w / 2, h + 0.047, w, -d, 0, '#745235')
   shelf(k, w / 2, head - 0.088, w, -d, 0, '#455c64')
-  function upright(x: number, z: number, width: number, depth: number, tint: string) {
+  // The frame is seen only through the north glass. Line the front and
+  // returns in the existing timber finish, leaving the hidden backs open.
+  function beam(x: number, y: number, z: number, width: number, height: number, depth: number, tint: string) {
+    panel(k, x, y, z - depth / 2, width, height, tint)
     for (const s of [-1, 1]) {
-      panel(k, x, (h + head) / 2, z + (s * depth) / 2, width, head - h - 0.09, tint)
       const u = x + (s * width) / 2
-      wall(k, u, z - depth / 2, u, z + depth / 2, h + 0.045, head - 0.045, tint)
+      wall(k, u, z - depth / 2, u, z + depth / 2, y - height / 2, y + height / 2, tint)
     }
   }
-  for (let i = 0; i < 49; i++) {
-    const z = -0.376 - i * 0.235
-    shelf(k, w / 2, head - 0.109, w - 0.801, z - 0.103, z, '#707976')
-  }
+  const y = head - 0.109
+  slats(
+    k,
+    [0.4, y, -0.34],
+    [0.4, y, 0.34 - d],
+    [w - 0.4, y, 0.34 - d],
+    [w - 0.4, y, -0.34],
+    49,
+    '#879695',
+    0.085
+  )
   for (let i = 0; i < 9; i++) {
     const x = 1.312 + ((w - 2.624) * i) / 8 + (i % 2 ? 0.287 : 0)
-    for (const z of [-0.758, 0.758 - d]) upright(x, z, 0.167, 0.349, ash)
-    reveal(k, x, head - 0.227, 0.182, 0.413, 0.64 - d, -0.64, ash)
-    panel(k, x, head - 0.227, 0.64 - d, 0.182, 0.413, ash)
+    for (const z of [-0.758, 0.758 - d]) beam(x, (h + head) / 2, z, 0.167, head - h - 0.09, 0.349, ash)
+    beam(x, head - 0.227, -d / 2, 0.182, 0.413, d - 1.28, ash)
+    shelf(k, x, head - 0.4335, 0.182, 0.64 - d, -0.64, ash)
   }
   // The stair and tall light occupy opposite sides of the west wall.
   // A winding oak balustrade is visible through the north clerestory.
@@ -155,7 +183,7 @@ function interior(k: Kit, w: number, d: number, h: number) {
     const p = turn(j, 0)
     k.tri(p, turn(j + 1, -0.155), [1.178, p[1], 1.967 - d], ash)
   }
-  upright(1.178, 1.967 - d, 0.096, 0.096, wood)
+  beam(1.178, (h + head) / 2, 1.967 - d, 0.096, head - h - 0.09, 0.096, wood)
 }
 
 function hall(k: Kit, h: number) {
@@ -257,13 +285,22 @@ function sunburst(k: Kit, w: number) {
   ring(k, x, y, r, 0.082, r, 0.187, 48, ['#81705d'])
   ring(k, x, y, r, 0.187, r + 0.188, 0.056, 48, radialBrick)
   for (const s of [-1, 1]) {
-    const count = s === 1 ? 9 : 11
-    for (let i = 0; i < count; i++)
-      for (let j = 0; j < 10; j++) {
-        const u = x + s * (1.696 + i * 0.227)
-        if (u > w / 2 - 0.166) continue
-        panel(k, u, 0.908 + j * 0.242, 0.041, 0.096, 0.078, '#645545')
-      }
+    const count = s === 1 ? Math.min(9, Math.floor((w / 2 - 0.166 - x - 1.696) / 0.227) + 1) : 11
+    const l = x + s * (1.696 - 0.227 / 2),
+      X = l + s * count * 0.227
+    for (let j = 0; j < 10; j++) {
+      const y = 0.869 + j * 0.242
+      slats(
+        k,
+        [l, y, 0.041],
+        [X, y, 0.041],
+        [X, y + 0.078, 0.041],
+        [l, y + 0.078, 0.041],
+        count,
+        '#b69e80',
+        0.213
+      )
+    }
   }
 }
 // The real five risers are represented by their nosings, flush for the

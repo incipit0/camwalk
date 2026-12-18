@@ -68,11 +68,15 @@ export function ring(
 
 export const radialBrick = ['stock:#f9ebd7', 'stock:#f2e2ca', 'stock:#fff7e5', 'stock:#faead1', 'stock:#f2e8db']
 export function port(k: Kit, x: number, y: number, r: number, glazed: boolean, background = 'glass:#34464b') {
-  const n = r > 0.6 ? 40 : r > 0.2 ? 24 : 16
+  const n = r > 0.6 ? 40 : r > 0.2 ? 24 : 12
   const inner = glazed ? r - 0.078 : r
   const z = glazed ? 0.092 : 0.063
-  ring(k, x, y, 0, 0.027, inner, 0.027, n, [background])
-  ring(k, x, y, inner, 0.027, inner, z, n, glazed ? ['#615c54'] : ['#7b6046', '#624e3a', '#715945'])
+  if (!glazed && r < 0.2) {
+    k.cyl(x, y, 0.042, inner, inner, 0.054, background, n, Math.PI / 2)
+  } else {
+    ring(k, x, y, 0, 0.027, inner, 0.027, n, [background])
+    ring(k, x, y, inner, 0.027, inner, z, n, glazed ? ['#615c54'] : ['#7b6046', '#624e3a', '#715945'])
+  }
   if (glazed) ring(k, x, y, inner, z, r, z + 0.006, n, [satin])
   ring(k, x, y, r, z + 0.006, r + Math.min(0.19, r * 0.88), 0.019, n, radialBrick)
 }
@@ -175,10 +179,10 @@ export function lights(
     if (i > 0) k.box(u - p / 2, y, z, 0.075, h - 0.066, 0.074, satin)
   }
   k.box(x, y, 0.146, w - 0.101, h - 0.11, 0.022, 'plateGlass:#9ab9c7')
-  reveal(k, x, y, w, h, back, z + 0.022, satin)
+  // Box sections close the head, sill and both inside returns.
   for (const s of [-1, 1]) {
-    panel(k, x + s * (w / 2 - 0.053), y, z + 0.028, 0.107, h, satin)
-    panel(k, x, y + s * (h / 2 - 0.043), z + 0.033, w, 0.086, satin)
+    k.box(x + s * (w / 2 - 0.053), y, 0.128, 0.107, h, 0.152, satin)
+    k.box(x, y + s * (h / 2 - 0.043), 0.136, w, 0.086, 0.146, satin)
     if (door) {
       k.box(x + s * 0.127, 1.17, 0.239, 0.035, 0.761, 0.044, satin)
       for (const u of [0.897, 1.45]) k.box(x + s * 0.127, u, 0.218, 0.032, 0.031, 0.081, satin)

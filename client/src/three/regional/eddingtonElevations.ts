@@ -17,6 +17,12 @@ export function panel(k: Kit, x: number, y: number, z: number, w: number, h: num
   quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
 }
 
+// Thin glass sheets use the tile's existing box instances. Place the
+// front surface at z so recessed panes can share the same reveal datum.
+export function pane(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
+  k.box(x, y, z - 0.004, w, h, 0.008, tint)
+}
+
 // Continue courses at full scale around a turn, including returns viewed
 // end-on. Use the running distance along the face for the horizontal UV.
 export function wall(
@@ -50,33 +56,35 @@ export function shelf(k: Kit, x: number, y: number, w: number, back: number, fro
   quad(k, [l, y, front], [r, y, front], [r, y, back], [l, y, back], tint)
 }
 
-// Slender supports terminate inside the slab and soffit. Reuse the
-// elevation finish with no hidden caps, including the engaged half-rounds.
-export function column(
+// Map a run of slots along the first edge of a soffit or louvred panel.
+// A narrow slice of each aperture on the standard 19 x 23 perforated
+// sheet gives a thin standing seam. Broader slices are used for vents.
+export function slats(
   k: Kit,
-  x: number,
-  z: number,
-  radius: number,
-  h: number,
+  a: Point,
+  b: Point,
+  c: Point,
+  d: Point | null,
+  n: number,
   tint: string,
-  sides: number,
-  half = false
+  offset = 0.227
 ) {
-  const step = (2 * Math.PI) / sides
-  for (let i = 0; i < (half ? sides / 2 : sides); i++) {
-    const a = i * step,
-      b = a + step
-    wall(
-      k,
-      x + radius * Math.cos(a),
-      z + radius * Math.sin(a),
-      x + radius * Math.cos(b),
-      z + radius * Math.sin(b),
-      -0.051,
-      h,
-      tint
-    )
-  }
+  const mat = 'perforated:' + tint
+  const u = 0,
+    U = n / 19,
+    v = (0.5 + offset) / 23,
+    V = (0.505 + offset) / 23
+  k.tri(a, b, c, mat, [
+    [u, v],
+    [U, v],
+    [U, V],
+  ])
+  if (d)
+    k.tri(a, c, d, mat, [
+      [u, v],
+      [U, V],
+      [u, V],
+    ])
 }
 
 export function reveal(

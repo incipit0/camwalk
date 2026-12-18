@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import { satin } from '../regional/eddington'
-import { column, panel, quad, reveal, shelf, wall, type Point } from '../regional/eddingtonElevations'
+import { panel, quad, reveal, shelf, slats, wall, type Point } from '../regional/eddingtonElevations'
 import {
   buff,
   lights,
@@ -83,7 +83,7 @@ function triangle(k: Kit, x: number) {
 
 function round(k: Kit, x: number, r: number) {
   const y = 1.25,
-    n = 36
+    n = 30
   ring(k, x, y, 0, 0.027, r * 0.731, 0.027, n, ['glass:#273632'])
   ring(k, x, y, r * 0.731, 0.027, r * 0.77, 0.069, n, ['#a94436'])
   ring(k, x, y, r * 0.77, 0.069, r * 0.807, 0.101, n, ['#4a4139'])
@@ -151,15 +151,6 @@ function lantern(k: Kit, x: number, h: number, s: number) {
       [u(c), run * 0.572],
       [u(d), run * 0.572],
     ])
-    const course = (a: Point, b: Point, f: number): Point => [
-      a[0] * (1 - f) + b[0] * f,
-      a[1] + (b[1] - a[1]) * f + 0.015,
-      a[2] * (1 - f) + b[2] * f,
-    ]
-    for (let j = 1; j < 15; j++) {
-      const f = j / 15
-      quad(k, course(a, d, f), course(b, c, f), course(b, c, f + 0.012), course(a, d, f + 0.012), '#654835')
-    }
   }
   k.box(cap, t, -4.78, 2.524, 0.101, 2.619, satin)
   k.box(cap, t + 0.14, -4.78, 2.169, 0.263, 2.311, satin, 0, 0, 0.053 * s)
@@ -230,13 +221,14 @@ function cloister(k: Kit, w: number) {
   for (let i = 0; i < bays; i++) {
     const x = (i - 2) * pitch
     lights(k, x, 1.591, pitch - 0.282, 3.202, 3)
-    for (let j = 0; j < 15; j++)
-      shelf(k, x + ((j - 7) * pitch) / 15, 3.133, pitch / 15 - 0.097, 0.137, 0.86, '#b48a61')
+    const l = x - pitch / 2,
+      r = x + pitch / 2
+    slats(k, [l, 3.133, 0.137], [r, 3.133, 0.137], [r, 3.133, 0.86], [l, 3.133, 0.86], 15, '#cb9f7b', 0.18)
   }
   reveal(k, 0, 3.241, w - 0.416, 0.179, -0.044, 0.89, '#8e7152')
   panel(k, 0, 3.241, 0.89, w - 0.416, 0.179, '#8e7152')
   k.box(0, 3.298, 0.897, w - 0.087, 0.253, 0.108, satin)
-  for (let i = 0; i <= bays; i++) column(k, w * (i / bays - 0.5), 0.218, 0.088, 3.165, satin, 8)
+  for (let i = 0; i <= bays; i++) k.cyl(w * (i / bays - 0.5), 1.557, 0.218, 0.088, 0.088, 3.216, '#c2c2b9', 12)
 }
 
 const model: BuildingDetail = {
