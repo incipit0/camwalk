@@ -1,4 +1,5 @@
 import { destinations, exteriorEntrances, viewpoints } from './walkingRoute'
+import { regionalCourtViews, regionalStreetViews } from './regionalApproaches'
 import type { Vec2 } from './index'
 
 // Fixed eye-level views, rendered during asset preparation only. The map
@@ -17,6 +18,8 @@ export const streetViews: Shot[] = [
     pitch: -0.02,
   },
   { name: 'King’s College Bridge', pos: destinations.bridge, view: [-93, -13], pitch: 0.13 },
+  ...regionalCourtViews,
+  ...regionalStreetViews,
 ]
 export const streetImage = (name: string) =>
   '/atlas/views/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.webp'
@@ -26,7 +29,13 @@ export const streetImage = (name: string) =>
 const shots = new Set(streetViews.map((s) => s.name))
 export function streetPreview(name: string) {
   const gate = exteriorEntrances.get(name)
-  const subject = gate ?? name
-  if (!shots.has(subject)) return
-  return { src: streetImage(subject), subject, label: gate ? 'Entrance preview' : 'Street preview' }
+  // Court views have their own street-side cameras, even when several
+  // look towards the same gate. Indoor rooms share the gate's camera.
+  if (shots.has(name))
+    return {
+      src: streetImage(name),
+      subject: gate ?? name,
+      label: gate ? 'Exterior preview' : 'Street preview',
+    }
+  if (gate && shots.has(gate)) return { src: streetImage(gate), subject: gate, label: 'Entrance preview' }
 }

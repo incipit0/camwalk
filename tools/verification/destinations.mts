@@ -8,6 +8,7 @@ import {
   mapDirectory,
   resolveWaypoint,
   destinations,
+  exteriorEntrances,
   exteriorStops,
   distance,
   publicApproach,
@@ -71,7 +72,8 @@ function inspect() {
     const preview = entrance ? entrancePhoto : photo
     if ((entrance || shot) && (!preview || !existsSync('client/public' + preview)))
       flags.push('Missing preview')
-    if (name === crippsApproach.name || name === 'Museum of Zoology' || entrance) flags.push('Exterior only')
+    if (name === crippsApproach.name || name === 'Museum of Zoology' || exteriorEntrances.has(name))
+      flags.push('Exterior only')
     else if (!shot && site) flags.push('No dedicated preview')
     const camera = entrance ?? shot
     if (camera && landing) {
@@ -87,7 +89,7 @@ function inspect() {
       pin,
       map: mapLink(pin),
       photo,
-      entrance: entrance?.name,
+      entrance: exteriorEntrances.get(name),
       walkAlternative: gate?.name,
       entrancePhoto,
       landing: landing ? [landing.x, landing.z] : null,

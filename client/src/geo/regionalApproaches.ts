@@ -4,8 +4,7 @@ import { region } from './region'
 import regionalBlockViews from './regionalBlockViews.json'
 
 // Address the public approach rather than e.g. a similarly named car park.
-// Regional stops have no generated preview, so do not mix them into the
-// surveyed camera catalogue.
+// Only the way cameras below have atlas previews.
 const regionAliases: Record<string, string[]> = {
   'Cambridge Railway Station': [
     'Cambridge Station',
@@ -65,11 +64,13 @@ function stationShop(name: string, pos: Vec2, view: Vec2, ...aliases: string[]):
 // These ways have a distinct subject and a public approach. Keep the original
 // longest-segment midpoint as the physical pin (view). Search, walking and
 // teleporting to that pin all use the street-side camera (pos).
-const wayApproaches: Viewpoint[] = [
+type WayView = Viewpoint & { address: string }
+export const regionalCourtViews: WayView[] = [
   // Robinson College. The ramp w106337100 is private and High Court is
   // upstairs. Face the entrance corner from Herschel Road and Grange Road.
   {
     name: 'High Court',
+    address: 'Robinson College · Herschel Road',
     pos: [-818.4, -24],
     view: [-833, -174.15], // w143413306
     pitch: 0.1,
@@ -77,6 +78,7 @@ const wayApproaches: Viewpoint[] = [
   },
   {
     name: 'Long Court',
+    address: 'Robinson College · Herschel Road',
     pos: [-820.8, -24],
     view: [-826.35, -121.45], // w143413290
     pitch: 0.1,
@@ -84,6 +86,7 @@ const wayApproaches: Viewpoint[] = [
   },
   {
     name: 'Hershel Court',
+    address: 'Robinson College · Grange Road',
     pos: [-810, -48],
     view: [-887.65, -62.15], // w143413326
     pitch: 0.1,
@@ -92,24 +95,17 @@ const wayApproaches: Viewpoint[] = [
   // Trumpington Street, opposite Nos. 33–34. The passage is private.
   {
     name: "Tunwell's Court",
+    address: 'Trumpington Street · opposite Nos. 33–34',
     pos: [156, 399.6],
     view: [170.35, 396.75], // w1218908458
     pitch: 0.16,
-    aliases: [],
-  },
-  // The midpoint overlaps water w431162577 west of the tagged bridge.
-  // Stand on the level Lammas Land footway w87285855, clear of the kerb.
-  {
-    name: 'The Fen Causeway',
-    pos: [-210, 674.4],
-    view: [-198.5, 671.7], // w53456163
-    pitch: 0,
     aliases: [],
   },
   // The two Old Schools courts lie behind the Trinity Lane arch
   // n1490411025. Stay on the lane, outside private way w135762316.
   {
     name: 'Cobble Court',
+    address: 'Old Schools · Trinity Lane',
     pos: [-102, -138],
     view: [-56.5, -140.1], // w135762299
     pitch: 0.16,
@@ -117,6 +113,7 @@ const wayApproaches: Viewpoint[] = [
   },
   {
     name: 'West Court',
+    address: 'Old Schools · Trinity Lane',
     pos: [-102, -136.8],
     view: [-63.1, -141.35], // w135762303
     pitch: 0.16,
@@ -126,6 +123,7 @@ const wayApproaches: Viewpoint[] = [
   // to the original pin passes through the gate at [6, -349.25].
   {
     name: 'Half-Moon Steps',
+    address: 'Trinity Great Gate · Trinity Street',
     pos: [20.4, -355.16],
     view: [-89.45, -310.1], // w681099118
     pitch: 0.38,
@@ -133,6 +131,7 @@ const wayApproaches: Viewpoint[] = [
   },
   {
     name: 'The Cloisters',
+    address: 'Trinity Great Gate · Trinity Street',
     pos: [26.4, -348.95],
     view: [-134.35, -351.3], // w681114790
     pitch: 0.34,
@@ -140,6 +139,7 @@ const wayApproaches: Viewpoint[] = [
   },
   {
     name: 'Tribunal',
+    address: 'Trinity Great Gate · Trinity Street',
     pos: [21.6, -352.76],
     view: [-112.8, -322.55], // w681114787
     pitch: 0.38,
@@ -147,9 +147,25 @@ const wayApproaches: Viewpoint[] = [
   },
 ]
 
+export const regionalCourtNames = new Set(regionalCourtViews.map(({ name }) => name))
+
+export const regionalStreetViews: WayView[] = [
+  // The midpoint overlaps water w431162577 west of the tagged bridge.
+  // Stand on the level Lammas Land footway w87285855, clear of the kerb.
+  {
+    name: 'The Fen Causeway',
+    address: 'Lammas Land footway',
+    pos: [-210, 674.4],
+    view: [-198.5, 671.7], // w53456163
+    pitch: 0,
+    aliases: [],
+  },
+]
+
 export const regionalApproaches = [
   ...regionalStops.values(),
-  ...wayApproaches,
+  ...regionalCourtViews,
+  ...regionalStreetViews,
   stationShop('Caffè Nero', [1316.4, 1056], [1308.39, 1052.38], 'Nero Station Square'),
   stationShop('Greggs', [1323.6, 1041.6], [1315.14, 1037.72]),
   stationShop('Wasabi', [1329.6, 1027.2], [1321.88, 1023.06]),

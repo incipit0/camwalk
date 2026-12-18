@@ -13,7 +13,8 @@ test('The map directory distinguishes authored entrances from their neighbours',
   const directory = new Map(regionalSites.map(({ name, category }) => [name, category]))
   const expected: Record<Category, string[]> = {
     Sights: ['The Museum of Cambridge', 'Cheddars Lane chimney', 'Cambridge Junction'],
-    Colleges: ['William Gates Building', 'Physics of Medicine', 'Maxwell Centre'],
+    Colleges: ['William Gates Building', 'Physics of Medicine', 'Maxwell Centre', 'High Court', 'Tribunal'],
+    Streets: ['The Fen Causeway'],
     Shops: ['Al-Amin', 'Taank Optometrists', 'Sainsbury’s Eddington', 'Sainsbury’s Local · Station Square'],
     Food: [
       'The Tivoli',
@@ -64,6 +65,16 @@ test('Search aliases lead to clickable map pins under the matching filter', (t) 
   for (const [query, filter] of [
     ['Museum of Cambridge', 'Sights'],
     ['Centre for Physics of Medicine', 'Colleges'],
+    ['High Court', 'Colleges'],
+    ['Long Court', 'Colleges'],
+    ['Herschel Court', 'Colleges'],
+    ['Tunwells Court', 'Colleges'],
+    ['Cobble Court', 'Colleges'],
+    ['West Court', 'Colleges'],
+    ['Halfmoon Steps', 'Colleges'],
+    ['Trinity Cloisters', 'Colleges'],
+    ['Tribunal', 'Colleges'],
+    ['Fen Causeway', 'Streets'],
     ['Restaurant Twenty-Two', 'Food'],
     ['Gails Station Square', 'Food'],
     ['Sainsburys Station Square', 'Shops'],

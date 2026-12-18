@@ -778,6 +778,9 @@ try {
     ['71 Bridge Street', 'lilac-rose'],
     ['Premier Inn', 'premier-inn-cambridge-city-centre'],
     ['75 Trumpington Street', 'pembroke-college-mill-lane-gatehouse'],
+    ['Herschel Court', 'hershel-court'],
+    ['Halfmoon Steps', 'half-moon-steps'],
+    ['Fen Causeway', 'the-fen-causeway'],
   ]) {
     await field.fill(address)
     await field.press('Enter')
@@ -786,6 +789,10 @@ try {
     await shot.evaluate((img: HTMLImageElement) => img.decode())
   }
   for (const [name, entrance] of [
+    ['Fen Causeway', 'Lammas Land footway'],
+    ['High Court', 'Robinson College · Herschel Road · Exterior only'],
+    ['West Court', 'Old Schools · Trinity Lane · Exterior only'],
+    ['The Cloisters', 'Trinity Great Gate · Trinity Street · Exterior only'],
     ["Christ's College", 'Great Gate · St Andrew’s Street'],
     ['Upper Hall', 'Christ’s College · Great Gate · Exterior only'],
     ['Whale Cafe', 'Museum of Zoology · Pembroke Arch · Exterior only'],

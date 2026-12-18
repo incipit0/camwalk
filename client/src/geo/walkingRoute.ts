@@ -4,7 +4,7 @@ import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
 import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSites'
 import { rails, channels } from '../three/causeway'
 import blockViews from './blockViews.json'
-import { edgeApproaches, regionalApproaches } from './regionalApproaches'
+import { edgeApproaches, regionalApproaches, regionalCourtViews } from './regionalApproaches'
 import { greenFronts, greenShops } from './greenStreet'
 import { frontageAddresses, frontageNodes } from './frontageNodes'
 import { shopApproaches, shopFootprints, shopNodes } from './shopApproaches'
@@ -680,6 +680,9 @@ export const arrivalViews: Viewpoint[] = [
 ]
 export const exteriorStops = indoorStops(arrivalViews)
 export const exteriorEntrances = new Map(exteriorStops.map(({ name, gate }) => [name, gate.name]))
+// These courts have individual views of the public approach. Keep their
+// own pins and arrival positions while naming where travel actually ends.
+for (const { name, address } of regionalCourtViews) exteriorEntrances.set(name, address)
 
 // Looking down a street does not make the far end of the view a destination.
 // A shop, exhibit or doorway has a distinct subject which may be inside a

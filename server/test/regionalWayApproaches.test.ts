@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Vec2 } from '../../client/src/geo'
+import { addressLabels } from '../../client/src/geo/mapLabels'
+import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
 import { region } from '../../client/src/geo/region'
 import {
   destinations,
   distance,
+  exteriorEntrances,
   physicalPosition,
   publicApproach,
   resolveWaypoint,
@@ -48,6 +51,30 @@ test('Regional way pins and searches reach the same public approaches in both di
     const back = walkingRoute(stop, destinations.parade).at(-1)
     assert.ok(arrival && distance(arrival, stop) < 1, id)
     assert.ok(back && distance(back, destinations.parade) < 1, id)
+  }
+})
+
+test('Regional previews show the actual public stop and identify exterior arrivals', () => {
+  for (const [id, stop] of cases) {
+    const { name } = region.roads.find((way) => way.id === id)!.tags
+    const place = resolveWaypoint(name)!
+    const shot = streetViews.find((view) => view.name === name)!
+    assert.deepEqual(shot.pos, stop, name)
+    assert.deepEqual(shot.view, physicalPosition(place), name)
+    if (name === 'The Fen Causeway') {
+      assert.equal(exteriorEntrances.has(name), false)
+      assert.equal(addressLabels[name], 'Lammas Land footway')
+      assert.deepEqual(streetPreview(name), { src: streetImage(name), subject: name, label: 'Street preview' })
+      continue
+    }
+    const address = exteriorEntrances.get(name)
+    assert.ok(address && address !== name, name)
+    assert.equal(addressLabels[name], address + ' · Exterior only', name)
+    assert.deepEqual(streetPreview(name), {
+      src: streetImage(name),
+      subject: address,
+      label: 'Exterior preview',
+    })
   }
 })
 

@@ -20,7 +20,12 @@ import {
   physicalPosition,
   type Waypoint,
 } from './walkingRoute'
-import { regionalApproaches } from './regionalApproaches'
+import {
+  regionalApproaches,
+  regionalCourtNames,
+  regionalCourtViews,
+  regionalStreetViews,
+} from './regionalApproaches'
 import { majorRoad, mapPoint, worldPoint, type View } from './atlas'
 export { physicalPosition }
 
@@ -39,6 +44,8 @@ export const addressLabels: Record<string, string> = {
   'The Anchor': 'Silver Street · Riverside entrance',
   ...Object.fromEntries(entranceViews.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(exteriorStops.map(({ name, address }) => [name, address])),
+  ...Object.fromEntries(regionalCourtViews.map(({ name, address }) => [name, address + ' · Exterior only'])),
+  ...Object.fromEntries(regionalStreetViews.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(shopApproaches.map(({ name, address }) => [name, address])),
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
   'Scott’s Building · Alan Turing plaque': 'King’s College · Trumpington Street',
@@ -76,6 +83,7 @@ export const categories = {
   Colleges: { color: '#406c84', symbol: 'M-6 -2l6 -3 6 3 -6 3zM-3 0v3q3 2 6 0v-3M6 -2v5' },
   Sights: { color: '#834cc0', symbol: 'M-5 -2L0 -5 5 -2ZM-3 0v3M0 0v3M3 0v3M-5 5h10' },
   Services: { color: '#537580', symbol: 'M0 -4v.1M-1 0h1v4M-2 4h4' },
+  Streets: { color: '#526379', symbol: 'M-5 5l2-10M5 5L3-5M0-4v2m0 3v3' },
 }
 export type Category = keyof typeof categories
 const streetNames = new Set([...streetAxes, ...region.roads].map((f) => f.tags.name))
@@ -89,6 +97,7 @@ const tags = new Map(
 const photographed = new Set(viewpoints.map((s) => s.name))
 const campusRooms = new Set(exteriorStops.map((s) => s.name))
 const overrides: Record<string, Category> = {
+  ...Object.fromEntries(regionalStreetViews.map(({ name }) => [name, 'Streets'])),
   'Downing Site': 'Colleges',
   'Social Anthropology': 'Colleges',
   '14A Trinity Street': 'Services',
@@ -222,6 +231,7 @@ const overrides: Record<string, Category> = {
 export function kind(name: string): Category {
   const t = tags.get(name)
   if (overrides[name]) return overrides[name]
+  if (regionalCourtNames.has(name)) return 'Colleges'
   if (/Halifax|Nationwide/.test(name)) return 'Services'
   if (/Fitzbillies|Benets|Caffè Nero|Nanna México|Amorino|Héfaure/.test(name)) return 'Food'
   if (/Petty Cury|Rose Crescent|Market Street|King’s Parade/.test(name) && photographed.has(name))
@@ -288,8 +298,12 @@ export function mapLink([x, z]: Vec2) {
 type Road = { name: string; pos: Vec2; angle: number; length: number; major: boolean; inward?: Vec2 }
 function roadLabels() {
   const candidates: Road[] = []
+  const streetPins = new Map(regionalStreetViews.map(({ name, view }) => [name, view]))
   for (const { points, tags } of [...streetAxes, ...region.roads]) {
-    if (!tags.name) continue
+    // A court caption at the original way midpoint would reserve exactly
+    // the space needed by its clickable college pin.
+    if (!tags.name || regionalCourtNames.has(tags.name)) continue
+    const pin = streetPins.get(tags.name)
     const major = majorRoad(tags.highway)
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
@@ -297,6 +311,8 @@ function roadLabels() {
         dx = b[0] - a[0],
         dz = b[1] - a[1]
       const pos: Vec2 = [a[0] + dx / 2, a[1] + dz / 2]
+      // Retain street captions along the rest of a through-road.
+      if (pin && distance(pos, pin) < 0.01) continue
       const length = distance(a, b)
       if (length < 1.5) continue
       const angle = Math.atan2(dz, dx) - (dx < 0 ? Math.sign(dz || 1) * Math.PI : 0)

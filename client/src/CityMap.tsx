@@ -70,6 +70,7 @@ import {
   type Waypoint,
 } from './geo/walkingRoute'
 import { streetViews, streetPreview } from './geo/previews'
+import { regionalCourtNames } from './geo/regionalApproaches'
 import {
   addressLabels,
   annotations,
@@ -114,6 +115,7 @@ const categoryIcons: Record<Category, LucideIcon> = {
   Colleges: GraduationCap,
   Sights: Landmark,
   Services: Info,
+  Streets: MapIcon,
 }
 const filters: Category[] = ['Food', 'Shops', 'Colleges', 'Sights']
 function pin(place: Waypoint): Place {
@@ -165,6 +167,7 @@ const status = ({ metres: m, path, waypoint, me }: MapState) => {
   if (m >= 4) return metres(m)
   const gap = waypoint && pinGap(coords(me), waypoint.pos)
   if (gap) return metres(gap) + ' from pin'
+  if (waypoint && regionalCourtNames.has(waypoint.name)) return 'At exterior stop'
   return waypoint && exteriorEntrances.has(waypoint.name) ? 'At entrance' : 'Arrived'
 }
 const teamColors = ['#a42d60', '#106b61', '#8850be', '#a3510a', '#423cb6', '#8e3731']
