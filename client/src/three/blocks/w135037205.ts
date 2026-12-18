@@ -1,5 +1,5 @@
 import type { Kit } from '../kit'
-import { guestGableRoof, guestShop } from '../regional/millGuestGables'
+import { cafeRoof, guestGableRoof, guestShop } from '../regional/millGuestGables'
 import { face, field, hungLight, quad, type Point } from '../regional/millGuestRelief'
 import type { BuildingDetail } from './types'
 
@@ -213,13 +213,14 @@ const model: BuildingDetail = {
   ...guestShop({ front: [1147.1, 320.4], wall }, (k, w) => {
     for (const s of [-1, 1]) {
       const width = w / 2 - 1.251
-      const x = s * (w / 2 - width / 2)
-      k.box(x, 6.21, 0.08, width - 0.016, 0.229, 0.135, 'brick:#bb7357')
+      const x = s * (w / 2 - width / 2),
+        y = cafeRoof.eaves - 0.19
+      k.box(x, y, 0.08, width - 0.016, 0.229, 0.135, 'brick:#bb7357')
       for (let i = 0; i < 12; i++)
-        face(k, x + width * ((i + 0.5) / 12 - 0.5), 6.212, 0.156, 0.12, 0.097, '#804937')
+        face(k, x + width * ((i + 0.5) / 12 - 0.5), y + 0.002, 0.156, 0.12, 0.097, '#804937')
     }
-    oriel(k)
     guestGableRoof(k, 0, wall)
+    oriel(k)
     frontage(k, w)
   }),
 }

@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
+import { cafeAttic, cafeRoof } from '../regional/millGuestGables'
 import { chimney, face, lip, panel, sashLight, stopEnd, type Point } from '../regional/millPenguin'
 import type { BuildingDetail } from './types'
 
@@ -7,6 +8,7 @@ import type { BuildingDetail } from './types'
 // sashes have curved returns and a swept apron with three painted straps.
 // https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=33
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=wn-8kzUaTWNFklNt6yzxWQ&heading=239.85&pitch=43&fov=49
+// https://www.eddisons.com/property-search/mill-road-cambridge-cambridgeshire-cb1-2ad-3022892
 const wall = 'stock:#ccbda1',
   ivory = '#f6f2eb',
   slate = 'slate:#838087',
@@ -15,49 +17,55 @@ const wall = 'stock:#ccbda1',
   zinc = '#576e74'
 
 function gable(k: Kit, w: number) {
+  const { eaves, ridge } = cafeRoof
+  const { base, sill, sash, height } = cafeAttic
   const half = 1.446,
-    head = 7.991,
-    peak = 8.914,
+    head = eaves + 1.591,
+    peak = ridge + 0.084,
     slope = Math.atan2(peak - head, half)
   // The straight east rake bridges a 16 cm jog in the party wall.
   // Close its underside from the shop corner to the 8.16 m rear eave.
   const end = -w / 2
   face(
     k,
-    [end, 6.4, 0],
-    [end + 0.161, 6.4, -1.129],
-    [end - 0.048, 6.4, -8.159],
-    [end - 0.105, 6.4, -8.159],
+    [end, eaves, 0],
+    [end + 0.161, eaves, -1.129],
+    [end - 0.048, eaves, -8.159],
+    [end - 0.105, eaves, -8.159],
     '#9a8b72'
   )
   // Stop the dentilled course where the paired gable cuts the gutter.
   for (const s of [-1, 1]) {
     const d = w / 2 - half,
       x = s * (half + d / 2)
-    k.box(x, 6.222, 0.096, d - 0.014, 0.233, 0.093, red)
+    k.box(x, eaves - 0.178, 0.096, d - 0.014, 0.233, 0.093, red)
     const n = Math.floor(d / 0.24)
     for (let i = 0; i < n; i++) {
       const u = x + d * ((i + 0.5) / n - 0.5)
-      lip(k, u, 6.215, 0.174, 0.139, 0.114, 0.057, '#a76250')
+      lip(k, u, eaves - 0.185, 0.174, 0.139, 0.114, 0.057, '#a76250')
     }
-    lip(k, x, 6.332, 0.173, d - 0.028, 0.047, 0.066, '#834936')
+    lip(k, x, eaves - 0.068, 0.173, d - 0.028, 0.047, 0.066, '#834936')
   }
-  k.box(0, 7.147, -1.51, half * 2, 1.688, 3.31, wall)
-  for (const z of [0.146, -3.165]) k.tri([-half, head, z], [half, head, z], [0, peak, z], wall)
+  // Carry the brickwork in front of the gutter, down to the attic sill.
+  const front = 0.212,
+    back = -3.165
+  k.box(0, (head + base) / 2, (front + back) / 2, half * 2, head - base, front - back, wall)
+  for (const z of [front, back]) k.tri([-half, head, z], [half, head, z], [0, peak, z], wall)
   for (const s of [-1, 1]) {
     const x = s * 0.562
-    sashLight(k, x, 7.224, 0.159, 0.979, 1.29, 'glass:#71869b', ivory, 0.559, s < 0 ? -0.898 : 0)
-    k.box(x, 6.527, 0.218, 1.121, 0.081, 0.217, zinc)
-    const lintel = x + s * 0.022
-    k.box(lintel, 7.99, 0.166, 1.108, 0.209, 0.089, red)
+    sashLight(k, x, sash, 0.226, 0.979, height, 'glass:#71869b', ivory, 0.559, s < 0 ? -0.898 : 0)
+    k.box(x, sill, 0.285, 1.121, 0.081, 0.217, zinc)
+    const lintel = x + s * 0.022,
+      spring = sash + 0.73
+    k.box(lintel, spring + 0.1, 0.233, 1.108, 0.209, 0.089, red)
     for (let i = -5; i <= 5; i++) {
       const l = lintel + i * 0.102
       face(
         k,
-        [l - 0.043, 7.89, 0.218],
-        [l + 0.043, 7.89, 0.218],
-        [l + 0.046 + i * 0.007, 8.09, 0.218],
-        [l - 0.046 + i * 0.007, 8.09, 0.218],
+        [l - 0.043, spring, 0.285],
+        [l + 0.043, spring, 0.285],
+        [l + 0.046 + i * 0.007, spring + 0.2, 0.285],
+        [l - 0.046 + i * 0.007, spring + 0.2, 0.285],
         i % 3 === 0 ? '#9e5942' : '#aa634d'
       )
     }
@@ -68,9 +76,14 @@ function gable(k: Kit, w: number) {
     k.box((s * span) / 2, y - 0.057, 0.377, len + 0.004, 0.184, 0.123, ivory, 0, 0, -s * slope)
     k.box((s * span) / 2, y + 0.049, 0.394, len + 0.038, 0.043, 0.12, iron, 0, 0, -s * slope)
   }
-  k.box(0, 7.247, 0.185, 0.099, 1.41, 0.159, 'portland:#dacea8')
-  k.rod(0, 8.964, 0.402, 0, 8.964, -3.784, 0.045, iron, 6)
-  chimney(k, -w / 2 + 0.294, 9.856, -4.077, 0.592, 1.516, wall, ['#ac654c', '#ce855e', '#ae694b', '#af7150'])
+  k.box(0, sash, 0.252, 0.099, 1.47, 0.159, 'portland:#dacea8')
+  k.rod(0, peak + 0.05, 0.402, 0, peak + 0.05, -3.784, 0.045, iron, 6)
+  chimney(k, -w / 2 + 0.294, ridge + 1.026, -4.077, 0.592, 1.516, wall, [
+    '#ac654c',
+    '#ce855e',
+    '#ae694b',
+    '#af7150',
+  ])
 }
 
 // A single continuous section wraps round both cheeks. Use the same path
@@ -333,10 +346,12 @@ const model: BuildingDetail = {
   name: '34 Mill Road',
   aliases: ['34A Mill Road'],
   view: [1160.55, 314.11, 1150.95, 322.6, 3.94],
-  ...coventShop({ front: [1154.8, 324.8], wall, eaves: 6.4, ridge: 8.83, end: 'east' }, (k, w) => {
+  ...coventShop({ front: [1154.8, 324.8], wall, ...cafeRoof, end: 'east' }, (k, w) => {
     gable(k, w)
-    stopEnd(k, w, 6.4)
-    k.rod(0.102 - w / 2, 5.901, 0.077, w / 2 - 0.042, 6.332, 0.077, 0.042, iron, 8)
+    stopEnd(k, w, cafeRoof.eaves)
+    // The diagonal branch crosses above the oriel to meet the downpipe
+    // just below its cap, well below the gutter at the No.32 end.
+    k.rod(0.118 - w / 2, 5.901, 0.102, w / 2 - 0.042, cafeRoof.eaves - 0.068, 0.164, 0.042, iron, 8)
     oriel(k)
     cafe(k, w)
   }),

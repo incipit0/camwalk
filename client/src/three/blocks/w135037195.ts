@@ -108,7 +108,6 @@ function rack(k: Kit, x: number) {
 // A display of stocked shelves and the illustrated bakery panel visible
 // beyond the glazing. Keep the clear opening between the two showcases.
 function display(k: Kit, x: number, width: number, left: boolean) {
-  k.box(x, 1.413, 0.048, width, 2.417, 0.057, 'shopWindow:#897966')
   k.box(x, 1.412, 0.219, width, 2.414, 0.016, 'plateGlass:#b6c1c7')
   k.box(x, 0.166, 0.105, width, 0.337, 0.226, charcoal)
   for (const s of [-1, 1]) k.box(x + s * (width / 2 - 0.026), 1.432, 0.164, 0.055, 2.419, 0.207, alloy)
@@ -117,18 +116,24 @@ function display(k: Kit, x: number, width: number, left: boolean) {
   for (let row = left ? 0 : 3; row < 4; row++) {
     const y = 0.384 + 0.342 * row
     k.box(x, y, 0.126, width - 0.105, 0.055, 0.124, '#755035')
-    for (let i = 0; i < 15; i++) {
-      const u = x + (i - 7) * ((width - 0.313) / 14)
+    // Larger packs behind the pavement stand. The last two spaces on this
+    // side are covered by the long orange notices beside the entrance.
+    const n = left && row < 3 ? 12 : 15
+    const pitch = (width - 0.313) / (n - 1)
+    for (let i = 0; i < (left ? n - 2 : n); i++) {
+      const u = x + (i - (n - 1) / 2) * pitch
       const colour = ['#8a4934', '#a56b35', '#cf9c50', '#6c7547', '#8d4337', '#cdac69', '#587352'][
         (Math.floor(i / 2) + 3 * row) % 7
       ]
       const height = 0.176 + 0.02 * (i % 3) + 0.041 * Math.sin(i * 1.24 + row * 1.973)
-      k.box(u, y + height / 2 + 0.023, 0.123, 0.128, height, 0.095, colour)
-      face(k, u, y + 0.11, 0.175, 0.107, i % 3 === 0 ? 0.077 : 0.053, i % 2 ? '#cfb48a' : cream)
+      k.box(u, y + height / 2 + 0.023, 0.123, pitch * 0.83, height, 0.095, colour)
+      face(k, u, y + 0.11, 0.175, pitch * 0.694, i % 3 === 0 ? 0.077 : 0.053, i % 2 ? '#cfb48a' : cream)
     }
   }
   k.box(x, 2.257, 0.147, width - 0.115, 0.027, 0.139, '#ddd9c6')
   if (left) {
+    // The stock bank sits forward of the aisle behind the left display.
+    k.box(x, 1.39, -0.319, width, 2.428, 0.751, 'retailWindow:#676d65')
     const u = x - width / 2 + 0.364
     face(k, u, 1.672, 0.202, 0.518, 0.699, '#c9572d')
     for (let i = 0; i < 3; i++) face(k, u, 1.532 + 0.12 * i, 0.205, 0.348, 0.034, '#ede2b0')
@@ -180,6 +185,29 @@ function display(k: Kit, x: number, width: number, left: boolean) {
       face(k, v, 0.726, 0.212, 0.166, 0.228, i === 1 ? '#9a6541' : '#dac18b')
     }
   }
+}
+
+// The property photograph shows a dark aisle between the two glazed
+// showcases. A short return of shelving stands just inside each jamb.
+function aisle(k: Kit, door: number, w: number) {
+  k.box(0.345, 1.29, -0.095, w - 2.25, 2.61, 0.28, 'retailWindow:#797565')
+  k.box(door, 1.189, 0.141, 1.038, 2.242, 0.01, 'plateGlass:#a4b4b9')
+  for (const s of [-1, 1]) {
+    const x = door + s * 0.443
+    face(k, x, 0.989, 0.054, 0.166, 1.452, '#413b34')
+    for (let i = 0; i < 4; i++) {
+      const y = 0.392 + i * 0.35
+      k.box(x, y + 0.016, 0.085, 0.187, 0.034, 0.091, '#aa8a65')
+      const tint = ['#bbae66', '#6d864e', '#bf6a43', '#bd9b61'][(i + (s < 0 ? 1 : 0)) % 4]
+      k.box(x, y + 0.143, 0.092, 0.111, 0.22, 0.055, tint)
+      face(k, x, y + 0.168, 0.124, 0.069, 0.065, cream)
+    }
+  }
+  for (const [y, z, width] of [
+    [2.157, 0.119, 0.551],
+    [1.967, 0.063, 0.296],
+  ])
+    face(k, door, y, z, width, 0.027, '#fff9da')
 }
 
 // The six small category signs and the two faces of the blade use the
@@ -391,7 +419,7 @@ function nipIn(k: Kit, w: number) {
   }
   const door = 0.52,
     clear = 1.203
-  k.box(door, 1.186, 0.076, clear, 2.398, 0.059, 'shopWindow:#938673')
+  aisle(k, door, w)
   k.box(door, 2.347, 0.119, clear, 0.096, 0.156, alloy)
   k.box(door, 0.048, 0.118, clear, 0.077, 0.23, alloy)
   for (const s of [-1, 1]) {

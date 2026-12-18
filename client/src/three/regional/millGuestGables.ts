@@ -13,14 +13,28 @@ const slate = 'slate:#70707a',
   grey = '#989598',
   white = '#ece9dd'
 
-// Use the continuous roof and rear elevations of the Covent Garden range.
-// A rolled gutter runs over stone at the west end and the café's red brick
-// cornice on the next property. Set the backing board inside the end caps.
+// Eddisons' two views show about a sash-height step above No.30 and
+// matching red cornices at Nos.32–34. Keep the roof pitch and the oriels
+// at their old datums. Only the upper brickwork rises with the slates.
+// https://www.eddisons.com/property-search/mill-road-cambridge-cambridgeshire-cb1-2ad-3022892
+const nipRoof = { eaves: 6.4, ridge: 8.83 },
+  cafeStep = 1.3
+export const cafeRoof = { eaves: nipRoof.eaves + cafeStep, ridge: nipRoof.ridge + cafeStep }
+// The attic sills sit just below the dentils on each side of the gables.
+export const cafeAttic = {
+  base: cafeRoof.eaves - 0.39,
+  sill: cafeRoof.eaves - 0.26,
+  sash: cafeRoof.eaves + 0.49,
+  height: 1.43,
+}
+
 export function guestShop(
   site: { front: Vec2; wall: string; end?: 'west' },
   draw: (k: Kit, w: number) => void
 ): ReturnType<typeof coventShop> {
-  const range = coventShop({ ...site, eaves: 6.4, ridge: 8.83, chimney: site.end === 'west' }, draw)
+  // Both west rakes are exposed. No.30 owns the chimney at the step.
+  const nipIn = site.end === 'west'
+  const range = coventShop({ ...site, ...(nipIn ? nipRoof : cafeRoof), end: 'west', chimney: nipIn }, draw)
   return {
     ...range,
     facade(k, elevation) {
@@ -42,9 +56,9 @@ export function guestShop(
 export function guestGableRoof(k: Kit, x: number, brick?: string) {
   const z = brick ? 0.203 : -0.653
   const half = brick ? 1.257 : 0.631
-  const eaves = brick ? 7.965 : 7.933
+  const eaves = brick ? cafeRoof.eaves + 1.565 : 7.933
   const rise = brick ? 0.943 : 0.79
-  const base = brick ? 6.163 : 6.666
+  const base = brick ? cafeAttic.base : 6.666
   const run = half + 0.105,
     drop = (run * rise) / half
   const top = eaves + rise
@@ -58,11 +72,15 @@ export function guestGableRoof(k: Kit, x: number, brick?: string) {
   for (const s of [-1, 1]) {
     const u = x + s * half
     const length = z + 2.666
-    k.tri([u, base, z], [u, eaves, z], [u, eaves, -2.666], cladding, [
-      [0, base],
-      [0, eaves],
-      [length, eaves],
-    ])
+    if (brick) {
+      quad(k, [u, base, z], [u, eaves, z], [u, eaves, -2.666], [u, base, 0], brick, ([, y, d]) => [z - d, y])
+    } else {
+      k.tri([u, base, z], [u, eaves, z], [u, eaves, -2.666], cladding, [
+        [0, base],
+        [0, eaves],
+        [length, eaves],
+      ])
+    }
     const edge: Point = [x + s * run, top - drop, z + 0.157]
     // Slate courses run parallel to the ridge and down the true pitch.
     const slope = Math.hypot(run, drop) / drop
@@ -94,9 +112,10 @@ export function guestGableRoof(k: Kit, x: number, brick?: string) {
     )
     if (brick) {
       const centre = x + s * 0.457
-      k.box(centre, 7.208, z + 0.052, 0.904, 1.339, 0.112, black)
-      hungLight(k, centre, 7.208, z + 0.111, 0.795, 1.25, white, 'glass:#748391')
-      soldiers(k, centre, 7.886, z + 0.015, 0.791, 0.231)
+      const { sash, height } = cafeAttic
+      k.box(centre, sash, z + 0.052, 0.904, height + 0.082, 0.112, black)
+      hungLight(k, centre, sash, z + 0.111, 0.795, height, white, 'glass:#748391')
+      soldiers(k, centre, sash + 0.77, z + 0.048, 0.791, 0.231)
     } else {
       // Curved fretwork under the verge, terminating in a central spear.
       const a: Point = [x, eaves + 0.418, z + 0.057],
@@ -108,10 +127,12 @@ export function guestGableRoof(k: Kit, x: number, brick?: string) {
     }
   }
   if (brick) {
-    k.box(x, 6.514, z + 0.045, 1.951, 0.122, 0.315, 'stone:#c5beb5')
-    k.box(x, 6.441, z + 0.104, 1.852, 0.055, 0.124, grey)
+    const { sill, sash } = cafeAttic
+    quad(k, [x - half, base, z], [x + half, base, z], [x + half, base, 0], [x - half, base, 0], '#83735f')
+    k.box(x, sill, z + 0.045, 1.951, 0.122, 0.315, 'stone:#c5beb5')
+    k.box(x, sill - 0.073, z + 0.104, 1.852, 0.055, 0.124, grey)
     // Vertical brick pier between the two sashes.
-    k.box(x, 7.211, z + 0.111, 0.064, 1.298, 0.131, '#9b866c')
+    k.box(x, sash, z + 0.111, 0.064, 1.47, 0.131, '#9b866c')
     k.tri([x - half, eaves, -2.666], [x + half, eaves, -2.666], ridge, brick)
   } else {
     k.tri([x - half, eaves, z + 0.007], [x + half, eaves, z + 0.007], [x, top, z + 0.007], black)

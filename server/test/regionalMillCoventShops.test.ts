@@ -47,20 +47,48 @@ test('Mill Road 30–42 face the opposite footway and only 5 Blends wraps onto C
   }
 })
 
-test('The two continuous roof lines meet across party walls and step down behind the short return', () => {
+test('Roofs step up from No.30 to the matching gables at 32–34, then down behind the short return', () => {
   function roof(shop: BuildingDetail) {
-    const vertices = new Set<string>()
+    const vertices = new Map<string, number>()
+    const gables: Map<string, number>[] = []
     const k = new Kit()
     k.tri = (a, b, c, tint) => {
-      if (tint.startsWith('slate:')) for (const p of [a, b, c]) vertices.add(p.join(','))
+      if (!tint.startsWith('slate:') && tint !== shop.wall) return
+      const face = tint === shop.wall ? new Map<string, number>() : vertices
+      for (const [x, y, z] of [a, b, c]) {
+        const point = [x, z].join(',')
+        if (face.has(point)) assert.equal(face.get(point), y, shop.name)
+        face.set(point, y)
+      }
+      if (tint === shop.wall) gables.push(face)
     }
     shop.extra!(k, site(shop), shop.eaves!)
     assert.equal(vertices.size, 6, shop.name)
-    return vertices
+    return { vertices, gables }
   }
   const ranges = shops.map(roof)
-  const joins = ranges.slice(1).map((roof, i) => [...roof].filter((p) => ranges[i].has(p)).length)
-  assert.deepEqual(joins, [3, 3, 0, 3, 0, 0])
+  const joins = ranges
+    .slice(1)
+    .map(({ vertices }, i) => [...vertices].filter(([point, y]) => ranges[i].vertices.get(point) === y).length)
+  assert.deepEqual(joins, [0, 3, 0, 3, 0, 0])
+
+  // At 30/32 all three points coincide in plan. The higher building
+  // must close the exposed west rake right up to its own ridge.
+  const [low, high, adjoining] = ranges
+  const rake = new Map([...high.vertices].filter(([point]) => low.vertices.has(point)))
+  assert.equal(rake.size, 3)
+  assert.equal(rake.get(elevation(mill, 2).b.join(',')), mill.eaves)
+  const heights = (roof: Map<string, number>, points = rake.keys()) =>
+    [...points].map((p) => roof.get(p)!).sort((a, b) => a - b)
+  assert.equal(nipIn.eaves, 6.4)
+  assert.deepEqual(heights(low.vertices), [6.4, 6.4, 8.83])
+  assert.deepEqual(heights(high.vertices), [7.7, 7.7, 10.13])
+  assert.deepEqual(high.gables, [rake])
+  assert.equal(no34.eaves, mill.eaves)
+  for (const { vertices } of [high, adjoining]) {
+    assert.deepEqual(heights(vertices, vertices.keys()), [7.7, 7.7, 7.7, 7.7, 10.13, 10.13])
+  }
+
   const step = elevation(no34, 3)
   assert.ok(step.w > 1 && step.w < 1.2)
   assert.deepEqual(step.a, elevation(zis, 1).b)
