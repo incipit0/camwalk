@@ -4,7 +4,7 @@
       "name": "Fitzwilliam Museum",
       "address": "Trumpington Street, Cambridge CB2 1RB",
       "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126276",
-      "windows": "The main front faces north-east. Basevi’s elevation and plan, the 17 July 2024 Trumpington Street panorama (frame 49) and Daniel Åkerman’s July 2022 Street View show the forward eight-column portico, return colonnades, coffered soffit and end pavilions. The round shafts are smooth. The pilasters are fluted. The paired bronze leaves have a round relief above the lintel."
+      "windows": "Trumpington Street, west side. The main front faces north-east. The Grade I description and Basevi’s elevation identify thirteen bays, an eight-column pediment, a deep coffered portico, fluted pilasters and wreath panels. Nine Muses, the fountain and Pegasus occupy the pediment. Seated chimaerae stand near its lower corners."
     },
     {
       "name": "Fitzwilliam Museum",
@@ -17,12 +17,48 @@
       "address": "Trumpington Street, Cambridge CB2 1RB",
       "source": "https://www.museums.cam.ac.uk/sites/default/files/Fitzwilliam%20Museum%20visual%20story%20Nov%2023%20update%20FINAL%20small.pdf#page=3",
       "windows": "The November 2023 guide and April 2026 street view confirm the level glass door and canopy on the mapped footpath at the south end, next to the four lower Henderson lights."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://schools.fitzmuseum.cam.ac.uk/wp-content/uploads/2022/01/LTD-Fitzwilliam-Museum-Portico.pdf#page=1",
+      "windows": "The museum’s frontal photograph shows the spacing of the eight smooth shafts, staggered return colonnades, horizontal and raking modillions, and the distribution of upright and reclining figures."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://historyworks-media-01.s3.amazonaws.com/media/uploads/the_lions_at_the_fitzwilliam_museum_laminate.pdf",
+      "windows": "The four stone lions carved by William Grinsell Nicholl in 1839 flank the north and south flights. The photographs show the shoulders, paws and high ruff. Compare J. D. M. Harvey’s drawing published in The Architects’ Journal, 12 March 1924."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge,_fitzwilliam_museum,_esterno_02.JPG",
+      "windows": "Sailko’s February 2011 photograph shows Phoebus and the chariot in the semicircle above the Latin dedication. Daniel Åkerman’s July 2022 Street View shows the soffit and deep bronze doors. The visitor guide places a glass revolving door behind them."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=QM8qH1DXDyT2vleQ72T37A&heading=222&pitch=4",
+      "windows": "April 2026, looking towards the south court. A low amber brick range holds four dark-framed windows beside the level entrance. The 17 July 2024 Trumpington Street panorama and later street views show hanging banners between the columns of the Founder’s Building."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://commons.wikimedia.org/wiki/File:Fitzwilliam_Museum_Cambridge_3.jpg",
+      "windows": "Oxyman’s 2007 oblique view and Historic England show wreaths, the small paired chimaerae and lamp between the capitals, and the outer corner pilasters. The side stair opening runs through to the colonnade. Compare Sailko’s 2011 view of the return."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge,_fitzwilliam_museum,_esterno_04.JPG",
+      "windows": "The inner pair of fluted shafts rises behind the lions. The short projecting side of the Courtauld stair, farther south, carries its own tall niche between panelled uprights. The April 2026 view along the street locates the niche beside the two-window return."
     }
   ],
   "issues": [
-    "The plan and mapped plinth set the bay spacing. Heights, lantern, hidden court roofs and service windows are estimates. The catalogue eaves refer to the lower Henderson gallery.",
-    "The Muses, horse, lions, door relief and plant carving are simplified. Banners keep the museum and free entry wording without reproducing a particular exhibition.",
-    "The return porches are shallow representations. Side stair projections, outer gates and street railings are omitted to leave the walking surfaces clear."
+    "The plan and mapped plinth set the bay spacing. Heights, lantern details, inner roofs, service openings and rooms seen through the glass are estimates. The catalogue eaves refer to the lower Henderson gallery.",
+    "The pediment figures, lions, chariot and acanthus leaves are modelled in simplified relief. Banner artwork is an original illustration. Exhibitions and colours change.",
+    "Both side stair flights and the lions fit inside the original recesses. Their real landings project farther into the grounds. The original walking limits, forecourt and entrance positions remain fixed. Outer gates and railings are outside this building pass."
   ],
   "lastVerified": "2026-12-18"
 }

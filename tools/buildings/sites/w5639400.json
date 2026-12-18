@@ -10,13 +10,51 @@
       "name": "Old Ticket Office",
       "address": "Cambridge Railway Station, Station Road, Cambridge CB1 2JW",
       "source": "https://docs.planning.org.uk/20260427/179/TDSF9IDXG8F00/lumdt9f9hkoo9917.pdf#page=8",
-      "windows": "Robinson + Hall’s roof works report, issued 17 April 2026, pp. 8, 13–14. The north range faces the taxi rank. Seven stone-framed openings below seven small roundels. The first, fourth and fifth openings from the north have door leaves, with lettering above the second and third bays. The aerial photograph and section show a hipped slate roof behind a shallow parapet."
+      "windows": "Robinson Kenning & Gallagher’s roof report, issued 17 April 2026, pp. 8 and 13–19. Seven stone-framed openings and seven roundels face the taxi rank. The first, fourth and fifth openings from the north have paired door leaves. The remaining four have raised sills with continuous brickwork underneath. Large lettering spans the second and third bays. A hipped slate roof sits between stepped end parapets. The low southern link has a small window beside a recessed blue service door."
+    },
+    {
+      "name": "M&S Simply Food",
+      "address": "Cambridge Railway Station, Station Road, Cambridge CB1 2JW",
+      "source": "https://www.marksandspencer.com/stores/cambridge-rail-sf-7605",
+      "windows": "The AccessAble guide places the shop entrance inside the hall on the left. Greater Anglia’s Taxi Rank panorama and the One Station Square brochure show food graphics and a small M&S sign behind the north arcade glazing, with dark open heads above. The fruit artwork, shelf stock and fittings are illustrative."
+    },
+    {
+      "name": "Booking hall",
+      "source": "https://virtualtourcompany.co.uk/cms/text_version.php?tour=Anglia#scene_pano_cms_786wg2xrwhan",
+      "windows": "The operator’s Ticket Gate and Ticket Counters panoramas show cream walls with red tile bands, a coffered ceiling, blue departure screens, ticket barriers and three openings to the platform. The vending machines face the ticket hall. Their backs are visible below the roller blinds from Station Square."
+    },
+    {
+      "name": "South court",
+      "source": "https://www.cambridge.gov.uk/media/2781/station-area-development-framework.pdf#page=45",
+      "windows": "The 2004 Station Area Conservation Appraisal, E1–E5, describes the end carriage arches and successive ranges. June 2017 Street View confirms the small arched sash in the southern infill, ten bays of offices with a continuous hood over bays 3–5, then a lower five-bay range. Its first opening is blind. Five roundels sit between horizontal mouldings."
+    },
+    {
+      "name": "Subway",
+      "address": "Unit 2 Cambridge Station, Station Road, Cambridge CB1 2JW",
+      "source": "https://restaurants.subway.com/united-kingdom/en/cambridge/unit-2-cambridge-station",
+      "windows": "The photograph and drawings published by Twenty-Nine Architecture on 5 November 2021 show two projecting two-bay wings, a four-bay centre, twin stacks, and two pairs of doors with white fanlights. July 2024 Street View from Station Place shows white Subway lettering on each wing and a small yellow and green sign above the doors. The proposed wine bar fit-out is excluded."
+    },
+    {
+      "name": "Station Place bus stop range",
+      "source": "https://virtualtourcompany.co.uk/cms/text_version.php?tour=Anglia#scene_pano_cms_786zyfbncq6n",
+      "windows": "July 2024 Street View shows a dark door south of Unit 2, then a blind opening and white sashes. The bus stop panorama shows three further sashes in the setback and three bricked-up windows in the projecting end wall."
+    },
+    {
+      "name": "Platforms 1 to 4",
+      "source": "https://virtualtourcompany.co.uk/cms/text_version.php?tour=Anglia#scene_pano_cms_786gnothpupa",
+      "windows": "Greater Anglia’s panoramas show white projecting hoods, painted doors with glazed heads, a blue-grey sill course and three gate openings between kiosks. The view from platform 2 shows the white end wall facing the buffers. Platform 3 has a narrower canopy with dark double doors at the end. Greater Anglia reported replacing 200 translucent panels above platforms 1 and 4 on 29 January 2025."
+    },
+    {
+      "name": "Stone roundels",
+      "source": "https://www.theedkins.co.uk/jo/walks/plaques.htm#station",
+      "windows": "Jo Edkins’s photographic index and Cambridgeshire Historic Environment Record 04906 give the sequence of arms. The west arcade carries 16, the pub 7, the south court 5 and the carriage returns 3. A photograph by Paul Read places Newnham above the southern platform canopy. Greater Anglia reported further restoration in June 2025."
     }
   ],
   "issues": [
-    "The 15-bay spacing uses the mapped wall length. Heights, recesses and the visible ticket barriers are estimates. The ticket hall is scenery and the public approach ends outside.",
+    "The 15-bay spacing uses the mapped wall length. Heights, recesses, chimneys, rooflights and pitches are estimates. The four portals share a shallow view of the booking hall. Travel still ends outside.",
     "The CB1 landscape plan and photographs guide the paving, drainage, lighting and bollards. The precise finishes, fixture positions and gaps between posts are approximate.",
-    "The roundel colours follow the published views. Individual heraldic charges, the pub window subdivisions and the roof pitches are approximations. The south precinct, platform face, clock, sculpture and remaining outlets require further evidence."
+    "The 32 painted roundels simplify heraldic details. The pub uses the existing licensed room backdrop. The finish of its dark door panels, the service openings near the taxi rank, ticket machine covers, poster designs and window subdivisions are approximate.",
+    "The rear door sequence, kiosk sizes, screen layout and canopy bay lengths are estimated. The overhead structure stops at the mapped building ends. Freestanding platform posts, floor surfaces, the clock and sculpture remain outside this building model."
   ],
   "lastVerified": "2026-12-18"
 }

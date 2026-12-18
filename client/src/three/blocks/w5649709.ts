@@ -5,6 +5,8 @@ import { length, yawOf } from '../streetPlan'
 import {
   ashlar,
   column,
+  coffer,
+  lantern,
   entablature,
   lip,
   niche,
@@ -12,7 +14,9 @@ import {
   pilaster,
   roundHead,
   weathered,
+  wreathPanel,
 } from '../regional/fitzwilliam'
+import { lionStair, entrance, exhibition } from '../regional/fitzPortico'
 import { near, forecourt } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -38,18 +42,48 @@ const world = (x: number, z: number): Vec2 => [
   origin[1] - x * Math.sin(yaw) + z * Math.cos(yaw),
 ]
 
-// Only the backing wall of the open order is recessed. The two podia,
-// return walls and column bases still meet the surveyed outer edges.
+type Point = [number, number, number]
+
+// A rectangle let into a wall. There is no reverse or internal box face
+// behind a pane, painted trim or closed light.
+function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
+  const a: Point = [x - w / 2, y - h / 2, z],
+    b: Point = [x + w / 2, y - h / 2, z]
+  const c: Point = [x - w / 2, y + h / 2, z],
+    d: Point = [x + w / 2, y + h / 2, z]
+  k.tri(a, b, c, tint)
+  k.tri(b, d, c, tint)
+}
+
+// Recess only the visual backing for the side stairs, portico and
+// revolving door. The flight, walls and front order keep the original
+// thresholds and podium edges.
 function backing(p: Vec2[]) {
+  const recess = (a: Vec2, b: Vec2, start: number, end: number, d: number) => {
+    const bearing = yawOf(a, b)
+    const at = (t: number, inset: number): Vec2 => [
+      a[0] + Math.cos(bearing) * t - Math.sin(bearing) * inset,
+      a[1] - Math.sin(bearing) * t - Math.cos(bearing) * inset,
+    ]
+    return [at(start, 0), at(start, d), at(end, d), at(end, 0)]
+  }
   return [
-    ...p.slice(0, 54),
-    world(-18.91, -6.7),
-    world(-11.54, -6.7),
+    ...p.slice(0, 27),
+    ...recess(p[26], p[27], 0.261, 5.823, 3.866),
+    // The corner pavilions stand on their own piers. Recess the wall
+    // all the way through the side passage between the two lion flights.
+    ...p.slice(27, 50),
+    world(-25.756, -8.388),
+    world(-11.54, -8.388),
     world(-11.54, -8.84),
+    world(-1.292, -8.84),
+    world(-1.292, -11.827),
+    world(1.292, -11.827),
+    world(1.292, -8.84),
     world(11.54, -8.84),
-    world(11.54, -6.7),
-    world(18.5, -6.7),
-    ...p.slice(60),
+    world(11.54, -8.388),
+    world(25.863, -8.388),
+    ...p.slice(64),
   ]
 }
 
@@ -65,48 +99,9 @@ function range(k: Kit, ring: Vec2[], top: number, finish: string) {
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length]
     k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
-      k.box(0, (top + low) / 2, -0.106, length(a, b) + 0.045, top - low + 0.012, 0.212, finish)
+      panel(k, 0, (top + low) / 2, 0, length(a, b), top - low, finish)
     })
   })
-}
-
-function entrance(k: Kit) {
-  const door = 2.74
-  k.box(0, 4.25, 0.029, door, 4.58, 0.097, '#241f1c')
-  for (const s of [-1, 1]) {
-    k.box(s * 0.661, 4.218, 0.087, 1.308, 4.44, 0.085, bronze)
-    for (let i = 0; i < 4; i++) {
-      const y = 2.596 + i * 1.059
-      k.box(s * 0.655, y, 0.137, 1.076, 0.895, 0.049, 'metal:#887253')
-      k.box(s * 0.655, y, 0.17, 0.98, 0.8, 0.024, i === 2 ? 'glass:#4d5556' : 'metal:#392f29')
-      if (i !== 2) k.box(s * 0.655, y, 0.19, 0.826, 0.67, 0.023, bronze)
-    }
-    k.box(s * 0.156, 3.251, 0.248, 0.045, 0.661, 0.162, 'metal:#caa66d')
-    k.box(s * 1.637, 4.27, 0.185, 0.502, 4.56, 0.456, weathered)
-    k.box(s * 1.637, 6.46, 0.223, 0.634, 0.25, 0.519, lip)
-    k.box(s * 2.67, 2.551, 0.431, 0.86, 1.1, 0.909, weathered)
-    k.box(s * 2.67, 3.141, 0.431, 1.03, 0.132, 1.06, lip)
-  }
-  roundHead(k, 0, 7.351, 2.071, 0.37, weathered)
-  for (let i = -6; i <= 6; i++) {
-    const a = i * 0.23
-    k.box(1.2 * Math.sin(a), 7.352 + 1.2 * Math.cos(a), 0.105, 0.075, 1.36, 0.18, ashlar, 0, 0, -a)
-  }
-  k.cyl(0, 7.446, 0.136, 0.48, 0.48, 0.143, lip, 16, Math.PI / 2)
-  k.box(0, 6.87, 0.25, 4.572, 0.586, 0.567, ashlar)
-  k.box(0, 7.234, 0.267, 4.93, 0.193, 0.707, lip)
-  k.sign(
-    0,
-    6.883,
-    0.543,
-    4.359,
-    0.264,
-    'MVNIFICENTIA RICARDI VICECOMITIS FITZWILLIAM A.D. MDCCCXVI',
-    'transparent',
-    '#58483a',
-    0,
-    { weight: 500, tracking: 0.044, pixelsPerMetre: 380 }
-  )
 }
 
 function steps(k: Kit) {
@@ -116,8 +111,12 @@ function steps(k: Kit) {
   for (let i = 0; i < 12; i++) {
     const y = (i + 1) / 6,
       z = run * (1 - (i + 0.5) / 12)
-    k.box(0, y / 2, z, w - 1.498, y, run / 12 + 0.004, 'portland:#beb6ab')
-    k.box(0, y - 0.021, z + 0.131, w - 1.487, 0.043, 0.048, weathered)
+    const rz = z + run / 24
+    const x = w / 2 - 0.749
+    panel(k, 0, y - 1 / 12, rz, 2 * x, 1 / 6, 'portland:#aea595')
+    panel(k, 0, y - 0.019, rz + 0.007, 2 * x, 0.038, weathered)
+    k.tri([-x, y, rz + 0.008], [x, y, rz + 0.008], [-x, y, rz - run / 12], 'portland:#beb6ab')
+    k.tri([-x, y, rz - run / 12], [x, y, rz + 0.008], [x, y, rz - run / 12], 'portland:#beb6ab')
   }
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - 0.395)
@@ -142,24 +141,22 @@ function order(k: Kit) {
   k.box(0, 0.95, -4.413, w, 2.098, 8.826, ashlar)
   // Shade at the back of the portico is visible even beyond the player's
   // moving shadow map. Do not mask the projecting mouldings.
-  k.box(0, 7.318, -8.843, 23.079, 11.051, 0.021, 'portland:#c8bdad')
+  for (const s of [-1, 1]) k.box(s * 6.433, 7.318, -8.843, 10.189, 11.051, 0.021, 'portland:#c8bdad')
   // The central portico is three coffers deep, seven across.
   k.box(0, 12.876, -4.411, w, 0.148, 8.971, weathered)
   for (let i = -3; i <= 3; i++) {
     for (let j = 0; j < 3; j++) {
       const z = -1.44 - j * 2.927
-      k.box(i * pitch, 12.795, z, 2.658, 0.067, 2.465, dark)
-      k.box(i * pitch, 12.746, z, 2.225, 0.078, 2.092, weathered)
-      k.box(i * pitch, 12.693, z, 1.938, 0.071, 1.862, dark)
-      k.box(i * pitch, 12.61, z, 0.446, 0.132, 0.446, lip, 0, Math.PI / 4)
+      coffer(k, i * pitch, z)
     }
   }
   k.at(0, 0, -8.838, 0, () => entrance(k))
   for (let i = -3.5; i < 4; i++) column(k, i * pitch, -0.932)
   for (const s of [-1, 1]) {
     const x = s * 15.57
-    k.box(x, 0.95, -4.754, 6.72, 2.09, 3.986, weathered)
-    k.box(x, 1.907, -4.666, 6.722, 0.184, 4.13, ashlar)
+    k.box(s * 17.391, 0.952, -5.617, 10.166, 2.083, 5.649, weathered)
+    k.box(s * 17.391, 1.907, -5.607, 10.171, 0.184, 5.642, ashlar)
+    k.box(s * 17.307, 12.979, -5.788, 10.691, 0.343, 5.922, weathered)
     k.box(x, 0.258, -2.78, 6.72, 0.573, 0.386, dark)
     for (const i of [3.5, 4.5, 5.5]) column(k, s * i * pitch, -3.778)
     k.at(x, 0, -2.79, 0, () => entablature(k, 6.595, 4.134))
@@ -169,10 +166,10 @@ function order(k: Kit) {
       niche(k, s * 7.24, 5.204, 7.837, 0.914)
       // Barry's bronze grilles, separated from the glazed bronze doors.
       k.box(s * 7.24, 3.336, 0.072, 1.81, 2.677, 0.146, '#242222')
-      for (let i = -5; i <= 5; i++) k.box(s * 7.24 + i * 0.152, 3.34, 0.158, 0.027, 2.647, 0.033, bronze)
-      for (let i = 0; i < 6; i++) k.box(s * 7.24, 2.46 + i * 0.363, 0.163, 1.78, 0.026, 0.036, bronze)
+      for (let i = -5; i <= 5; i++) panel(k, s * 7.24 + i * 0.152, 3.34, 0.158, 0.027, 2.647, bronze)
+      for (let i = 0; i < 6; i++) panel(k, s * 7.24, 2.46 + i * 0.363, 0.166, 1.78, 0.026, bronze)
     })
-    k.at(s * 15.29, 0, -6.7, 0, () => {
+    k.at(s * 15.29, 0, -8.388, 0, () => {
       niche(k, 0, 5.204, 7.837, 0.861)
       k.box(0, 5.043, 0.089, 6.389, 0.23, 0.286, lip)
     })
@@ -184,29 +181,15 @@ function order(k: Kit) {
         ['FITZWILLIAM', 0.314, 5.481],
         ['MUSEUM', -0.378, 3.852],
       ] as const)
-        k.sign(banner + offset, 8.18, -0.807, span, 0.784, name, 'transparent', '#f6f1df', 0, {
+        k.sign(banner + offset, 8.18, -0.807, span, 0.672, name, 'transparent', '#f6f1df', 0, {
           vertical: true,
           tracking: 0.041,
           weight: 600,
-          pixelsPerMetre: 298,
+          height: 0.79,
+          pixelsPerMetre: 192,
         })
     } else {
-      // Non-exhibition-specific banner. No reproduction of temporary art.
-      k.box(banner, 8.852, -0.815, 1.829, 4.961, 0.032, '#80493c')
-      for (const i of [-1, 0, 1]) {
-        k.box(
-          banner + i * 0.467,
-          8.811 - i * 0.408,
-          -0.782,
-          0.387,
-          3.52,
-          0.032,
-          ['#a47148', '#c39960', '#754836'][i + 1],
-          0,
-          0,
-          -0.08
-        )
-      }
+      k.at(banner, 7.681, -0.831, 0, () => exhibition(k))
       k.sign(banner, 5.748, -0.818, 1.716, 0.59, 'FREE ENTRY', 'transparent', '#fcf4dc', 0, {
         weight: 700,
         tracking: 0.02,
@@ -219,76 +202,42 @@ function order(k: Kit) {
   // Attic and stair-hall lantern behind the pediment.
   k.box(0, 15.32, -17.92, 22.19, 4.89, 18.542, ashlar)
   k.box(0, 17.808, -17.92, 22.59, 0.246, 18.861, weathered)
-  k.cyl(0, 18.829, -17.72, 4.171, 4.171, 1.972, 'glass:#737d81', 16)
-  k.cyl(0, 19.852, -17.72, 4.45, 4.45, 0.173, weathered, 16)
-  k.cyl(0, 20.666, -17.72, 0.91, 4.464, 1.53, 'metal:#746f65', 16)
+  lantern(k)
 }
 
-function pavilion(k: Kit, width: number, side: boolean) {
+function pavilion(k: Kit, width: number) {
   entablature(k, width, 0.728)
   k.box(0, 15.618, -0.599, width - 0.139, 1.314, 1.17, ashlar)
   k.box(0, 16.322, -0.6, width + 0.015, 0.156, 1.418, weathered)
   for (const s of [-1, 1]) pilaster(k, s * (width / 2 - 0.807))
-  if (side) {
-    // Lateral portico, with a shadowed passage and lion pedestals. Keep
-    // the pedestals tight to the building, clear of the public footway.
-    k.box(0, 7.388, 0.031, 2.927, 10.83, 0.087, '#52483e')
-    k.box(0, 8.018, 0.088, 2.134, 9.231, 0.045, dark)
-    for (let i = 0; i < 8; i++) k.box(0, 0.114 + i * 0.25, 0.396 - i * 0.041, 2.062, 0.25, 0.186, weathered)
-    for (const s of [-1, 1]) {
-      const x = s * 1.434
-      k.box(x, 1.47, 0.172, 0.828, 3.131, 0.521, weathered)
-      k.box(x, 3.113, 0.189, 0.898, 0.151, 0.608, lip)
-      k.ball(x, 3.584, 0.297, 0.341, 0.512, 0.354, weathered)
-      k.ball(x, 3.985, 0.379, 0.339, 0.382, 0.336, dark)
-      k.ball(x + s * 0.055, 4.073, 0.528, 0.248, 0.256, 0.277, ashlar)
-      for (const u of [-1, 1]) k.box(x + u * 0.146, 3.435, 0.55, 0.12, 0.517, 0.126, ashlar, -0.172)
-    }
-  } else {
-    niche(k, 0, 5.201, 7.847, 0.896)
-    k.box(0, 5.036, 0.091, width - 1.211, 0.208, 0.351, lip)
-    k.box(0, 3.631, 0.036, 2.125, 1.78, 0.118, weathered)
-    k.box(0, 3.631, 0.113, 1.889, 1.522, 0.086, ashlar)
-    k.box(0, 10.407, 0.04, 2.214, 2.057, 0.109, ashlar)
-    for (let i = 0; i < 16; i++) {
-      const a = (i * Math.PI) / 8
-      k.box(
-        0.526 * Math.sin(a),
-        10.373 + 0.526 * Math.cos(a),
-        0.165,
-        0.287,
-        0.197,
-        0.209,
-        i % 2 ? weathered : dark,
-        0,
-        0,
-        -a + 0.55
-      )
-    }
-    k.box(0, 12.255, 0.035, width - 2.334, 1.047, 0.111, weathered)
-    for (const s of [-1, 1]) k.box(0.618 * s, 12.238, 0.147, 0.882, 0.117, 0.203, ashlar, 0, 0, s * 0.44)
-  }
+  niche(k, 0, 5.201, 7.847, 0.896)
+  k.box(0, 5.036, 0.091, width - 1.211, 0.208, 0.351, lip)
+  k.box(0, 3.631, 0.036, 2.125, 1.78, 0.118, weathered)
+  k.box(0, 3.631, 0.113, 1.889, 1.522, 0.086, ashlar)
+  k.box(0, 10.407, 0.04, 2.214, 2.057, 0.109, ashlar)
+  k.box(0, 12.255, 0.035, width - 2.334, 1.047, 0.111, weathered)
+  wreathPanel(k)
   k.box(0, 1.883, 0.047, width + 0.091, 0.248, 0.484, weathered)
-  k.box(0, 0.319, 0.071, width, 0.692, 0.33, dark)
+  k.box(0, 0.319, 0.071, width + 0.064, 0.692, 0.33, dark)
 }
 
 // Slim metal lights. Use planar bars set just in front of the glass: these
 // are 2–3 cm wide, and there are more than 400 on the gallery windows.
 function panes(k: Kit, x: number, base: number, width: number, h: number, n: number, m: number, tint: string) {
   const l = x - width / 2
-  k.box(x, base + h / 2, 0.039, width + 0.121, h + 0.095, 0.112, iron)
-  k.box(x, base + h / 2, 0.097, width, h, 0.031, tint)
+  panel(k, x, base + h / 2, 0.024, width + 0.121, h + 0.095, iron)
+  panel(k, x, base + h / 2, 0.031, width, h, tint)
   function bar(a: number, b: number, c: number, d: number, z: number) {
     k.tri([a, b, z], [c, b, z], [a, d, z], iron)
     k.tri([a, d, z], [c, b, z], [c, d, z], iron)
   }
   for (let i = 1; i < n; i++) {
     const u = l + (i * width) / n
-    bar(u - 0.018, base, u + 0.018, base + h, 0.129)
+    bar(u - 0.018, base, u + 0.018, base + h, 0.045)
   }
   for (let i = 1; i < m; i++) {
     const y = base + (i * h) / m
-    bar(l, y - 0.016, l + width, y + 0.016, 0.136)
+    bar(l, y - 0.016, l + width, y + 0.016, 0.052)
   }
 }
 function founderWall(k: Kit, width: number, n: number, rear: boolean) {
@@ -328,12 +277,22 @@ function founderWall(k: Kit, width: number, n: number, rear: boolean) {
 
 function gallery(k: Kit, width: number, count: number, top: number) {
   k.box(0, 0.446, 0.025, width, 0.974, 0.223, weathered)
-  k.box(0, 1.004, 0.073, width, 0.162, 0.296, ashlar)
+  k.box(0, 1.004, 0.073, width + 0.022, 0.162, 0.296, ashlar)
   k.box(0, top - 1.129, 0.072, width, 0.214, 0.266, weathered)
   k.box(0, top - 0.141, 0.03, width + 0.146, 0.316, 0.416, dark)
   for (let i = 0; i < count; i++) {
     const x = width * ((i + 0.5) / count - 0.5)
-    panes(k, x, 1.432, 1.372, 2.839, 3, 5, i % 3 === 0 ? 'glass:#666b63' : 'glass:#475250')
+    const henderson = top === low
+    panes(
+      k,
+      x,
+      1.432,
+      1.372,
+      2.839,
+      henderson ? 4 : 3,
+      henderson ? 3 : 5,
+      henderson ? 'glass:#c5c3ad' : i % 3 === 0 ? 'glass:#7a8074' : 'glass:#596661'
+    )
     for (const s of [-1, 1]) k.box(x + s * 0.827, 2.929, 0.091, 0.186, 3.137, 0.249, ashlar)
     k.box(x, 1.297, 0.099, 2.083, 0.179, 0.352, weathered)
     k.box(x, 4.511, 0.113, 1.866, 0.263, 0.319, ashlar)
@@ -350,13 +309,13 @@ function courtauld(k: Kit, width: number) {
   k.box(0, 0.531, 0.053, width, 1.163, 0.319, weathered)
   const r = 1.434
   panes(k, 0, 2.049, 2 * r, 4.526, 6, 4, 'glass:#535b5d')
-  k.at(0, 0, 0.071, 0, () => roundHead(k, 0, 6.612, r, 0.286, 'glass:#535b5d'))
+  k.at(0, 0, -0.004, 0, () => roundHead(k, 0, 6.612, r, 0.286, 'glass:#535b5d'))
   for (let i = 0; i < 13; i++) {
     const t = ((i + 0.5) * Math.PI) / 13
     k.box(
       1.739 * Math.cos(t),
       6.612 + 1.739 * Math.sin(t),
-      0.156,
+      i % 2 ? 0.156 : 0.168,
       0.241,
       0.438,
       0.371,
@@ -376,22 +335,25 @@ function courtauld(k: Kit, width: number) {
   k.box(0, 1.923, 0.135, 3.45, 0.233, 0.489, weathered)
   for (let i = 1; i < 8; i++) {
     const a = (i * Math.PI) / 8
-    k.box((r * Math.cos(a)) / 2, 6.612 + (r * Math.sin(a)) / 2, 0.147, r, 0.043, 0.053, iron, 0, 0, a)
+    k.box(
+      ((r + 0.5) * Math.cos(a)) / 2,
+      6.612 + ((r + 0.5) * Math.sin(a)) / 2,
+      0.148,
+      r - 0.5,
+      0.043,
+      0.052,
+      iron,
+      0,
+      0,
+      a
+    )
   }
   for (let j = 0; j < 10; j++) {
     const t = (j * Math.PI) / 10,
       u = ((j + 1) * Math.PI) / 10
-    k.rod(
-      0.51 * Math.cos(t),
-      6.612 + 0.51 * Math.sin(t),
-      0.152,
-      0.51 * Math.cos(u),
-      6.612 + 0.51 * Math.sin(u),
-      0.152,
-      0.021,
-      iron,
-      5
-    )
+    const spoke = (a: number, r: number): Point => [r * Math.cos(a), 6.612 + r * Math.sin(a), 0.176]
+    k.tri(spoke(t, 0.49), spoke(t, 0.53), spoke(u, 0.49), iron)
+    k.tri(spoke(u, 0.49), spoke(t, 0.53), spoke(u, 0.53), iron)
   }
   k.tri([-0.477, 9.488, 0.291], [0.477, 9.488, 0.291], [0, 7.687, 0.394], lip)
   k.box(0, 9.694, 0.099, width + 0.163, 0.316, 0.467, ashlar)
@@ -405,20 +367,64 @@ function courtauld(k: Kit, width: number) {
 }
 
 function courtyard(k: Kit) {
-  k.box(0, 5.833, 0.022, 6.196, 11.847, 0.072, 'stock:#e1ba91')
-  k.box(0, 11.801, 0.02, 6.252, 0.116, 0.315, iron)
-  k.box(0, 8.028, 0.063, 6.115, 0.086, 0.179, weathered)
-  k.box(0, 2.461, 0.081, 5.38, 5.132, 0.065, 'glass:#697a7d')
-  const silver = 'metal:#cbc6b7'
-  for (const x of [-2.43, -0.864, 0.864, 2.43]) k.box(x, 2.494, 0.145, 0.166, 5.122, 0.184, silver)
-  k.box(0, 5.077, 0.112, 5.514, 0.175, 0.314, silver)
-  k.box(0, 1.414, 0.248, 4.432, 2.846, 0.225, 'glass:#35454b')
-  for (const x of [-2.194, -1.092, 0, 1.092, 2.194]) k.box(x, 1.412, 0.412, 0.075, 2.819, 0.103, silver)
-  k.box(0, 2.858, 0.353, 4.474, 0.139, 0.287, silver)
-  for (const s of [-1, 1]) k.box(s * 1.637, 1.148, 0.407, 1.15, 0.057, 0.072, silver)
-  // A glazed suspended hood, no changes to the path or the entrance.
+  // The individual silver panes return under the canopy, with two sets
+  // of automatic doors between the path and the reception desk.
+  const silver = 'metal:#dee0e0'
+  const pane = 'plateGlass:#a5bfc0'
+  k.box(0, 6.704, -3.171, 6.187, 3.491, 6.445, 'stock:#ffdaaa')
+  k.box(0, 8.512, -3.181, 6.238, 0.16, 6.499, iron)
+  k.box(0.337, 8.713, -3.347, 5.418, 0.147, 6.112, weathered)
+  k.box(0, 4.998, 0.091, 6.273, 0.143, 0.34, silver)
+  // Entrance mat stays inside the lobby behind the outer sliding doors.
+  k.box(0, 0.014, -1.703, 5.421, 0.058, 4.039, '#494640')
+  k.box(0, 0.034, -2.861, 5.366, 0.052, 1.592, '#bfb7a6')
+  k.box(0, 2.468, -3.711, 5.883, 5.226, 0.136, '#575a50')
+  k.box(0, 2.298, -3.603, 3.409, 3.916, 0.132, '#dddacf')
+  for (const x of [-0.568, 0.568]) panel(k, x, 2.316, -3.532, 0.025, 3.846, '#8a877a')
+  k.box(0, 1.075, -2.738, 3.357, 0.092, 0.161, '#262625')
+  k.box(0, 0.881, -2.502, 2.588, 0.033, 0.395, 'plateGlass:#b1d6ce')
+  for (const x of [-0.986, 0.986]) k.box(x, 0.934, -2.516, 0.036, 0.21, 0.392, 'metal:#777b75')
+  for (const [x, w, h, tint] of [
+    [-0.667, 0.17, 0.197, '#eee7ce'],
+    [0.294, 0.157, 0.226, '#944f31'],
+    [0.581, 0.126, 0.151, '#e6af5e'],
+  ] as const)
+    k.box(x, 0.894 + h / 2, -2.469, w, h, 0.077, tint)
+  k.box(0, 0.527, -3.106, 3.211, 1.117, 0.705, '#a49c88')
+  k.box(0, 1.077, -3.06, 3.299, 0.083, 0.872, '#24252a')
+  k.box(0, 3.878, 0.077, 5.619, 2.139, 0.046, pane)
+  for (const x of [-2.791, -1.437, 0, 1.437, 2.791]) k.box(x, 3.89, 0.112, 0.147, 2.096, 0.258, silver)
+  k.box(0, 3.278, 0.178, 5.673, 0.119, 0.267, silver)
+  for (const s of [-1, 1]) {
+    k.box(s * 2.823, 1.46, 0.083, 0.166, 3.145, 0.34, silver)
+    k.box(s * 2.527, 1.449, 0.126, 0.555, 2.937, 0.181, pane)
+    k.box(s * 2.735, 2.486, -1.821, 0.069, 5.062, 3.794, '#978a70')
+    k.box(s * 0.813, 1.348, -3.19, 0.549, 0.336, 0.133, '#333038')
+    k.box(s * 0.813, 1.152, -3.19, 0.114, 0.12, 0.11, '#413937')
+    k.box(s * 2.528, 1.148, 0.218, 0.565, 0.081, 0.104, silver)
+  }
+  for (const z of [-2.07, 0.412]) {
+    k.box(0, 1.398, z - 0.048, 4.407, 2.887, 0.064, pane)
+    for (const x of [-2.186, -1.096, 0, 1.096, 2.186]) k.box(x, 1.414, z, 0.074, 2.819, 0.099, silver)
+    k.box(0, 2.867, z - 0.101, 4.474, 0.141, 0.356, silver)
+    for (const s of [-1, 1]) {
+      k.box(s * 1.637, 1.148, z, 1.15, 0.063, 0.082, silver)
+      if (z > 0) {
+        k.box(s * 0.166, 1.405, z + 0.023, 0.191, 0.332, 0.041, '#587990')
+        panel(k, s * 0.166, 1.299, z + 0.048, 0.142, 0.038, '#e2e5ef')
+        panel(k, s * 0.166, 1.454, z + 0.048, 0.021, 0.093, '#fbffff')
+        k.tri(
+          [s * 0.122, 1.478, z + 0.048],
+          [s * 0.21, 1.478, z + 0.048],
+          [s * 0.166, 1.537, z + 0.048],
+          '#fbffff'
+        )
+      }
+    }
+  }
   k.box(0, 3.625, 1.474, 6.166, 0.063, 3.037, 'plateGlass:#96babe')
   k.box(0, 3.57, 2.954, 6.275, 0.143, 0.159, silver)
+  k.box(0, 3.516, 1.891, 6.231, 0.124, 0.12, silver)
   for (let i = -3; i <= 3; i++) k.box(i * 0.977, 3.541, 1.487, 0.069, 0.128, 3.088, silver)
 }
 
@@ -434,7 +440,7 @@ const model: BuildingDetail = {
   },
   extra(k, { points: p }) {
     const q = backing(p)
-    range(k, [...q.slice(43), p[0], p[1]], 14.81, ashlar)
+    range(k, [...q.slice(q.indexOf(p[43])), p[0], p[1]], 14.81, ashlar)
     // The Marlay link is top-lit behind its parapet.
     range(k, [p[1], p[2], p[42], p[43]], 8.134, ashlar)
     // The four low windows stop short of the Courtyard entrance. The
@@ -443,13 +449,44 @@ const model: BuildingDetail = {
       const a = yawOf(p[26], p[27])
       return [p[26][0] + x * Math.cos(a) + z * Math.sin(a), p[26][1] - x * Math.sin(a) + z * Math.cos(a)]
     }
-    range(
-      k,
-      [...p.slice(2, 27), along(6.33, 0), along(6.33, -6.71), along(24.86, -6.71), ...p.slice(27, 43)],
-      11.78,
-      ashlar
-    )
+    range(k, [...p.slice(2, 26), along(24.86, -6.315), ...p.slice(27, 43)], 11.78, ashlar)
 
+    const court = along(3.015, 0)
+    k.at(court[0], 0, court[1], yawOf(p[26], p[27]), () => courtyard(k))
+    const galleryWidth = length(p[26], p[27]) - 6.33
+    const front = along(6.33 + galleryWidth / 2, 0)
+    k.at(front[0], 0, front[1], yawOf(p[26], p[27]), () => gallery(k, galleryWidth, 4, low))
+    for (const i of [52, 60]) {
+      const a = p[i],
+        b = p[i + 1],
+        width = length(a, b)
+      k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+        k.box(0, 6.377, -1.031, width, 12.944, 2.063, ashlar)
+        k.box(0, 13.919, -1.309, width + 0.012, 2.119, 1.258, weathered)
+        pavilion(k, width)
+      })
+    }
+    // Four fluted pilasters on each return, the outer pair on the
+    // shoulders, and the inner pair rising behind Nicholl's lions.
+    for (const i of [47, 51, 61, 65]) {
+      const a = p[i],
+        b = p[i + 1],
+        span = length(a, b)
+      k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+        pilaster(k, 0)
+        k.box(0, 0.932, 0.067, span, 2.148, 0.255, weathered)
+        k.box(0, 1.884, 0.081, span + 0.023, 0.262, 0.621, ashlar)
+        k.box(0, 0.318, 0.086, span + 0.054, 0.692, 0.326, dark)
+        entablature(k, span, 0.614)
+        k.box(0, 15.578, -0.37, span, 1.286, 0.977, ashlar)
+        k.box(0, 16.323, -0.388, span + 0.183, 0.182, 1.211, weathered)
+      })
+    }
+    for (const i of [49, 63]) {
+      const a = p[i],
+        b = p[i + 1]
+      k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => lionStair(k, length(a, b)))
+    }
     // Front and rear edges of the 1920s glazed roof.
     k.at(origin[0], 0, origin[1], yaw, () => {
       order(k)
@@ -465,21 +502,34 @@ const model: BuildingDetail = {
     })
   },
   facade(k, { a, w: width }) {
-    if (near(a, 168.2, 431.1) || near(a, 139.6, 398.2)) pavilion(k, width, false)
-    else if (width > 5 && (near(a, 163.1, 436.5) || near(a, 133.4, 394))) pavilion(k, width, true)
-    else if (near(a, 130.1, 402.5)) founderWall(k, width, 3, false)
+    if (near(a, 130.1, 402.5)) founderWall(k, width, 3, false)
     else if (near(a, 107.2, 422.3)) founderWall(k, width, 5, true)
     else if (near(a, 146.6, 447.3) || near(a, 152.3, 440.7)) founderWall(k, width, 1, false)
     else if (near(a, 167, 470.7)) gallery(k, width, 7, 8.134)
     else if (near(a, 139.3, 452.6)) gallery(k, width, 5, 8.134)
     else if (near(a, 187.8, 466.4)) courtauld(k, width)
-    else if (near(a, 175.9, 463)) {
+    else if (near(a, 178.4, 458.5)) {
+      niche(k, 0, 3.348, 7.302, 0.812)
+      k.box(0, 3.226, 0.078, 2.12, 0.228, 0.326, lip)
+      for (const s of [-1, 1]) {
+        const u = s * (width / 2 - 0.426)
+        k.box(u, 5.973, 0.079, 0.675, 7.749, 0.267, weathered)
+        panel(k, u, 5.916, 0.214, 0.474, 7.13, ashlar)
+      }
+      k.box(0, 1.017, 0.034, width, 2.091, 0.202, weathered)
+      k.box(0, 2.13, 0.063, width + 0.123, 0.223, 0.377, ashlar)
+      k.box(0, 9.692, 0.096, width + 0.151, 0.31, 0.467, ashlar)
+      k.box(0, 10.217, 0.057, width, 0.768, 0.27, weathered)
+      k.box(0, 10.684, 0.126, width + 0.641, 0.23, 0.744, lip)
+      k.box(0, 11.811, 0.014, width + 0.321, 0.161, 0.422, weathered)
+    } else if (near(a, 175.9, 463)) {
       gallery(k, width, 2, 11.78)
-      niche(k, -width / 2 + 1.15, 5.035, 7.649, 0.789)
-    } else if (near(a, 203.8, 488.2)) {
-      k.at(-width / 2 + 3.015, 0, 0, 0, () => courtyard(k))
-      k.at(3.165, 0, 0, 0, () => gallery(k, width - 6.33, 4, low))
-    } else if (width >= 6.3 && a[1] > 470) {
+      k.box(0, 5.837, 0.179, 0.101, 11.804, 0.126, iron)
+    } else if (near(a, 199, 492.3)) {
+      // The short return beside the glazed entrance stops at the low roof.
+      k.box(0, 0.446, 0.025, width, 0.974, 0.223, weathered)
+      k.box(0, low - 0.141, 0.03, width + 0.146, 0.316, 0.416, dark)
+    } else if (width >= 6.3 && a[1] > 470 && a[0] < 199) {
       // Quiet service elevations. No invented runs of domestic sashes.
       k.box(0, 0.43, 0.02, width, 0.974, 0.178, weathered)
       k.box(0, 5.287, 0.044, width, 0.173, 0.211, weathered)
@@ -489,7 +539,7 @@ const model: BuildingDetail = {
         const x = width * ((i + 0.5) / count - 0.5)
         for (const y of [1.656, 6.169]) {
           panes(k, x, y, 1.204, 2.122, 3, 4, 'glass:#555858')
-          k.box(x, y - 0.091, 0.082, 1.684, 0.123, 0.319, ashlar)
+          k.box(x, y - 0.091, 0.082, 1.684, 0.123, 0.319, weathered)
         }
       }
     }
