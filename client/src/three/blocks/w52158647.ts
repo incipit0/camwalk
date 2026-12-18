@@ -143,11 +143,45 @@ function lamp(k: Kit, x: number, y: number, z: number) {
   }
 }
 
+// Oppermann p.29 shows the charcoal panelled walls of the library and
+// the warmer walnut and pale curtains of the adjoining lounge. The exact
+// arrangement behind each window and the framed prints are estimates.
+type Lining = 'charcoal' | 'walnut' | 'curtain'
+
+function lining(k: Kit, x: number, w: number, finish: Lining) {
+  if (finish === 'curtain') {
+    face(k, x, 1.537, -0.843, w, 3.158, 'glass:#607679')
+    const folds = Math.ceil(w / 0.295)
+    for (let i = 0; i < folds; i++) {
+      const u = x + ((i + 0.5) / folds - 0.5) * w
+      k.box(u, 1.552, -0.797, (w / folds) * 0.794, 3.104, 0.077, i % 3 ? 'metal:#b8b6a4' : 'metal:#cccbbb')
+    }
+    return
+  }
+  const dark = finish === 'charcoal'
+  const wood = dark ? 'metal:#35423f' : 'metal:#76432e'
+  const moulding = dark ? 'metal:#4e5b53' : 'metal:#956043'
+  face(k, x, 1.545, -0.839, w, 3.178, wood)
+  const panels = Math.max(2, Math.round(w / 1.1))
+  for (let i = 1; i < panels; i++)
+    k.box(x + (i / panels - 0.5) * w, 1.565, -0.812, 0.059, 3.087, 0.073, moulding)
+  for (const y of [0.812, 2.551]) face(k, x, y, -0.766, w, 0.078, moulding)
+  for (let i = dark ? 0 : 1; i < panels; i += 2) {
+    const u = x + ((i + 0.5) / panels - 0.5) * w
+    k.box(u, 1.821, -0.796, 0.568, 0.665, 0.074, brass)
+    face(k, u, 1.821, -0.749, 0.519, 0.614, 'metal:#eee3cb')
+    face(k, u, 1.821, -0.741, 0.37, 0.457, i % 3 ? 'metal:#856b50' : 'metal:#596e70')
+    face(k, u, 1.737, -0.733, 0.369, 0.116, 'metal:#b69e7a')
+    face(k, u, 2.256, -0.727, 0.248, 0.044, '!#ffe5aa')
+  }
+}
+
 // The original brasserie and lounge use folding bronze-framed glazing.
 // Chairs, shaded lamps and brass-edged tables sit inside the glass line.
-function lounge(k: Kit, x: number, w: number, shade?: 'sage' | 'print') {
+function lounge(k: Kit, x: number, w: number, shade?: 'sage' | 'print', finish?: Lining) {
   const n = Math.ceil(w / 1.44)
-  k.box(x, 1.534, -0.849, w - 0.024, 3.155, 0.057, 'cafeWindow:#664e3c')
+  if (finish) lining(k, x, w - 0.024, finish)
+  else k.box(x, 1.534, -0.849, w - 0.024, 3.155, 0.057, 'cafeWindow:#664e3c')
   face(k, x, 3.684, -0.783, w, 1.259, 'glass:#385156')
   k.box(x, 2.126, 0.12, w, 4.271, 0.025, pane)
   for (let j = 0; j <= n; j++) {
@@ -189,8 +223,10 @@ function lounge(k: Kit, x: number, w: number, shade?: 'sage' | 'print') {
 function entrance(k: Kit) {
   // A glimpse into the book-lined lounge to the west of the fixed
   // entrance. Layered glass keeps the pair of hanging lights visible.
-  k.box(0, 1.662, -0.852, 7.076, 3.411, 0.052, 'cafeWindow:#433533')
+  k.box(0, 1.662, -0.852, 3.186, 3.411, 0.052, 'cafeWindow:#433533')
   face(k, 0, 3.791, -0.756, 7.08, 1.038, frame)
+  face(k, 2.531, 3.237, -0.857, 1.912, 0.339, frame)
+  lining(k, 2.531, 1.912, 'charcoal')
   face(k, -2.487, 1.962, -0.691, 1.853, 3.995, 'metal:#353331')
   for (let i = 0; i < 6; i++) {
     const y = 0.688 + i * 0.393
@@ -208,10 +244,10 @@ function entrance(k: Kit) {
   }
   face(k, -2.485, 3.024, -0.47, 1.775, 0.066, bronze)
   for (const u of [-3.348, -2.486, -1.628]) face(k, u, 1.824, -0.461, 0.069, 2.564, frame)
-  // The salon returns behind the right-hand glazing.
-  face(k, 2.49, 0.463, -0.396, 1.631, 0.836, 'metal:#6f3b33')
-  face(k, 2.49, 0.824, -0.389, 1.659, 0.073, brass)
-  for (let i = -3; i <= 3; i++) face(k, 2.49 + i * 0.227, 0.437, -0.377, 0.022, 0.674, bronze)
+  // Fluted brass reception desk glimpsed behind the right-hand glazing.
+  k.box(2.49, 0.516, -0.531, 1.631, 0.949, 0.27, 'metal:#a48352')
+  k.box(2.49, 1.006, -0.52, 1.683, 0.071, 0.314, brass)
+  for (let i = -9; i <= 9; i++) k.box(2.49 + i * 0.083, 0.515, -0.391, 0.039, 0.9, 0.042, 'metal:#d2b775')
   for (const s of [-1, 1]) {
     lamp(k, s * 1.042, 3.259, -0.39)
     jamb(k, s * 3.456, 2.136, -0.354, 1.047, 4.293, frame)
@@ -294,13 +330,13 @@ function street(k: Kit, w: number) {
       bedroom(k, s * (row === 0 ? 18.7 : 18.4), row, -s)
     }
     for (const u of [3.72, 8.38, 11.96, 16.11, w / 2 - 0.37]) pier(k, s * u, 0.748)
-    lounge(k, s * 6.05, 3.962, 'print')
-    lounge(k, s * 10.17, 2.876)
-    lounge(k, s * 14.035, 3.462, 'sage')
+    lounge(k, s * 6.05, 3.962, 'print', s < 0 ? 'charcoal' : 'walnut')
+    lounge(k, s * 10.17, 2.876, undefined, s < 0 ? 'curtain' : undefined)
+    lounge(k, s * 14.035, 3.462, 'sage', s < 0 ? undefined : 'curtain')
     for (let j = 0; j < 3; j++)
       face(k, s * (20.712 + j * 1.017), (top + base) / 2, 0.011, 0.014, top - base, join)
   }
-  lounge(k, 19.7, 6.47, 'sage')
+  lounge(k, 19.7, 6.47, 'sage', 'charcoal')
   screen(k)
   entrance(k)
 }
@@ -323,8 +359,9 @@ function east(k: Kit, w: number) {
   pier(k, corner + 4.148, 0.5)
   pier(k, slit - 1.569, 0.486)
   lounge(k, corner + 2.304, 3.281, 'sage')
-  lounge(k, corner + 5.98, 3.278, 'print')
-  lounge(k, slit, 2.768, 'print')
+  lounge(k, corner + 5.98, 3.278, 'print', 'walnut')
+  lounge(k, slit, 2.768, 'print', 'charcoal')
+  const rooms: (Lining | undefined)[] = [undefined, 'walnut', 'curtain', undefined, 'charcoal', 'walnut']
   for (let i = 0; i <= 6; i++) {
     const u = start + i * span
     pier(k, u, 0.632, base + pitch)
@@ -332,7 +369,7 @@ function east(k: Kit, w: number) {
     const x = u + span / 2,
       width = span - 0.591
     for (let row = 1; row < 5; row++) bedroom(k, x + (i % 2 ? -0.716 : 0.716), row, i % 2 ? 1 : -1, true)
-    lounge(k, x, width, i === 0 ? 'print' : undefined)
+    lounge(k, x, width, i === 0 ? 'print' : undefined, rooms[i])
     face(k, x, 5.844, -0.381, width, 3.186, 'glass:#3a5159')
     const n = i < 3 ? 6 : 12
     for (let j = 0; j < n; j++) {

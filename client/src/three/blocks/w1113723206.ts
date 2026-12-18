@@ -103,6 +103,51 @@ function bakeryWindow(k: Kit, x: number, w: number, counter: boolean) {
   }
 }
 
+// Bidwells p.7 separates the stair and lift core from the bakery. The
+// lift, letterboxes and oak lining are an interpretation of the hall
+// glimpsed through the original doors on the lane to Four.
+function residentialHall(k: Kit, x: number, w: number) {
+  const wall = 'portland:#d4c6b0',
+    oak = '#ab7951'
+  face(k, x, 3.445, -1.712, w, 6.898, wall)
+  soffit(k, x, 6.864, -0.947, w, 1.547, 'portland:#f1e5d3')
+  soffit(k, x, 0.026, -1.276, w, 0.891, '#9d9689')
+  for (const s of [-1, 1]) {
+    jamb(k, x + s * (w / 2 - 0.009), 3.447, -0.954, 1.543, 6.891, wall)
+    const post = x + s * 1.254
+    face(k, post, 1.634, -0.502, 0.436, 3.27, '#825638')
+    jamb(k, post - s * 0.219, 1.634, -0.703, 0.405, 3.27, oak)
+    for (let i = -2; i <= 2; i++) face(k, post + i * 0.088, 1.64, -0.489, 0.053, 3.249, '#cb9567')
+    const pendant = x + s * 0.553
+    const y = s < 0 ? 2.871 : 3.067
+    face(k, pendant, (6.866 + y) / 2, -1.138, 0.023, 6.866 - y, bronze)
+    face(k, pendant, y, -1.106, 0.228, 0.271, '#d5aa6d')
+    face(k, pendant, y - 0.125, -1.096, 0.216, 0.044, '#fff1cd')
+  }
+  const lift = x - 0.397
+  face(k, lift, 1.46, -1.663, 1.784, 2.891, oak)
+  face(k, lift, 1.181, -1.616, 1.406, 2.343, bronze)
+  for (const s of [-1, 1]) {
+    const u = lift + s * 0.303
+    face(k, u, 1.131, -1.594, 0.588, 2.201, s < 0 ? 'metal:#ada99e' : 'metal:#939087')
+    face(k, u + s * 0.172, 1.128, -1.578, 0.061, 2.183, 'metal:#c7c3b6')
+    jamb(k, lift + s * 0.631, 1.142, -1.518, 0.219, 2.263, rail)
+  }
+  face(k, lift, 2.497, -1.623, 0.328, 0.145, rail)
+  face(k, lift, 2.501, -1.61, 0.076, 0.047, '#ffcc78')
+  face(k, lift + 0.79, 1.13, -1.626, 0.082, 0.299, bronze)
+  face(k, lift + 0.79, 1.143, -1.606, 0.051, 0.048, '#efe6d6')
+  const post = x + 1.14
+  face(k, post, 1.283, -1.552, 0.956, 1.213, rail)
+  for (let i = 0; i < 5; i++) {
+    const y = 0.82 + i * 0.231
+    face(k, post, y, -1.536, 0.902, 0.21, 'metal:#907863')
+    face(k, post, y + 0.042, -1.519, 0.787, 0.032, bronze)
+    face(k, post + 0.292, y - 0.037, -1.511, 0.133, 0.043, '#d5c9b2')
+  }
+  face(k, x, 3.071, -1.547, w, 0.051, '#fff2ce')
+}
+
 function plinthBay(
   k: Kit,
   x: number,
@@ -129,7 +174,7 @@ function plinthBay(
   face(k, x, head, 0.024, clear, 0.091, limestone)
   // Deep windows turn the facets at both ends. The office above the shop
   // is separated by a continuous bronze panel and a narrow dark cap.
-  k.box(x, 5.364, -0.315, clear, 3.071, 0.018, pane)
+  k.box(x, 5.364, -0.315, clear, 3.071, 0.018, lobbyDoor ? 'plateGlass:#94b2bd' : pane)
   if (w > 3) face(k, x + clear * 0.184, 5.353, -0.27, 0.046, 2.986, rail)
   face(k, x, 3.641, -0.202, clear, 0.598, bronzeBand)
   face(k, x, 3.337, -0.2, clear, 0.048, rail)
@@ -137,15 +182,10 @@ function plinthBay(
     k.box(x, 1.696, -0.754, inner, 3.38, 0.091, 'cafeWindow:#695843')
     if (!door && clear > 1.64) bakeryWindow(k, x, inner, counter)
     if (!bakeryDoor) face(k, x, 2.55, -0.213, inner, 0.178, '#cf1625')
-  } else {
-    if (lobbyDoor) k.box(x, 1.696, -0.754, inner, 3.38, 0.091, 'cafeWindow:#705d48')
-    else k.box(x, 1.706, -0.702, clear, 3.347, 0.018, 'glass:#423d39')
-    if (lobbyDoor) {
-      for (const s of [-1, 1]) {
-        face(k, x + s * 1.248, 1.58, -0.502, 0.406, 3.144, '#986441')
-        for (let i = 0; i < 4; i++) face(k, x + s * (1.121 + i * 0.087), 1.59, -0.489, 0.036, 3.107, '#cb9567')
-      }
-    } else for (let i = 1; i < 4; i++) face(k, x + (i / 4 - 0.5) * clear, 1.66, -0.212, 0.049, 3.29, bronze)
+  } else if (lobbyDoor) residentialHall(k, x, inner)
+  else {
+    k.box(x, 1.706, -0.702, clear, 3.347, 0.018, 'glass:#423d39')
+    for (let i = 1; i < 4; i++) face(k, x + (i / 4 - 0.5) * clear, 1.66, -0.212, 0.049, 3.29, bronze)
   }
   if (door) {
     const z = lobbyDoor ? 0.062 : -0.489

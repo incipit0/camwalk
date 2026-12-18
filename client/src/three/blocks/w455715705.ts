@@ -25,6 +25,7 @@ const stone = 'portland:#e6d7c3',
   frame = 'metal:#353534',
   glazing = 'glass:#7995ae'
 const ledge = 18.9
+const signPixelsPerMetre = 196
 const shops = [
   'CAFFÈ NERO',
   'CAFFÈ NERO',
@@ -289,6 +290,7 @@ function shop(k: Kit, x: number, w: number, i: number) {
         weight: i < 2 ? 800 : 700,
         tracking: 0.031,
         height: 0.857,
+        pixelsPerMetre: i === 7 || i === 4 ? undefined : signPixelsPerMetre,
         raised: true,
       }
     )
@@ -395,6 +397,7 @@ function lobby(k: Kit, x: number, w: number) {
     weight: 550,
     height: 0.931,
     tracking: 0.091,
+    pixelsPerMetre: signPixelsPerMetre,
     raised: true,
   })
   k.sign(x, 3.239, -1.691, 3.693, 0.45, 'STATION SQUARE', 'transparent', '#eee9d8', 0, {
@@ -402,6 +405,7 @@ function lobby(k: Kit, x: number, w: number) {
     weight: 600,
     tracking: 0.152,
     height: 0.768,
+    pixelsPerMetre: signPixelsPerMetre,
   })
 }
 
