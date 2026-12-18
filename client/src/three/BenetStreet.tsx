@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
@@ -852,6 +853,7 @@ function Elevation({ plate }: { plate: Plate }) {
     }
     return mat
   }, [plate])
+  useProjectionCleanup(geometry, material)
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 export function BenetStreet() {

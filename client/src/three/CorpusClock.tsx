@@ -1,5 +1,6 @@
 import { Suspense, useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto, useProjectionCleanup } from './usePhoto'
+import { usePrepareShader } from './Optics'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import * as T from 'three'
 import type { Kit } from './kit'
@@ -126,12 +127,13 @@ function clockGeometry() {
   return g
 }
 function Chronophage() {
-  const map = useLoader(T.TextureLoader, '/market-photo/clock.jpg')
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+  const map = usePhoto('/market-photo/clock.jpg')
+  const ref = usePrepareShader()
   const geometry = useMemo(clockGeometry, [])
+  useProjectionCleanup(geometry)
+  if (!map.image) return null
   return (
-    <mesh geometry={geometry}>
+    <mesh ref={ref} geometry={geometry}>
       <meshBasicMaterial vertexColors map={map} toneMapped={false} />
     </mesh>
   )

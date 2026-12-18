@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --college-view: url(/panoramas/cambridge.jpg) 74% 47% / auto max(170vh, 93vw) no-repeat;
   --paper: #fff5d9;
   --ink: #3c3429;
   --pine: #244d3e;
@@ -114,7 +115,7 @@ kbd {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:#384842;
+  background: linear-gradient(90deg, #061a2377, transparent 68%), var(--college-view);
 }
 .backdrop canvas{
   width:100%;height:100%;touch-action:none;cursor:grab;

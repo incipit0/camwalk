@@ -654,12 +654,14 @@ const sharedEntrances = [...new Set(exteriorStops.map((s) => s.gate))]
 
 function makeDirectory() {
   const entries: { place: Waypoint; keys: string[] }[] = []
-  const indexed = new Set<string>()
+  const indexed = new Map<string, Waypoint>()
   function add(name: string, pos: Vec2, ...aliases: string[]) {
     if (!name || !inCity(pos) || indexed.has(normal(name))) return
     const keys = [name, ...aliases].map(normal)
-    for (const k of keys) indexed.add(k)
-    entries.push({ place: { name, pos }, keys })
+    // Keep the first exact alias, just like the ranked map results.
+    const place = { name, pos }
+    for (const k of keys) if (!indexed.has(k)) indexed.set(k, place)
+    entries.push({ place, keys })
   }
   add('King’s Parade', destinations.parade, 'kings', 'parade', 'king parade', 'start', 'spawn')
   add(
@@ -756,9 +758,9 @@ function makeDirectory() {
   const replaced = new Set(['n9250947559', 'n2379150447', 'n2379150457', 'n2379150442'])
   for (const { id, tags, point } of city.pois) if (!replaced.has(id)) add(tags.name, point)
   for (const { tags, points } of city.buildings) if (tags.name) add(tags.name, buildingPin(points))
-  return entries
+  return { directory: entries, exactPlaces: indexed }
 }
-const directory = makeDirectory()
+const { directory, exactPlaces } = makeDirectory()
 export const mapDirectory = directory.map(({ place }) => place)
 function matches(key: string) {
   const exact: Waypoint[] = [],
@@ -782,9 +784,10 @@ export function searchWaypoints(query: string) {
 }
 export function resolveWaypoint(query: string): Waypoint | undefined {
   const key = searchKey(query)
-  const { exact, prefix, partial } = matches(key)
-  if (exact.length) return exact[0]
-  if (key.length < 3) return
+  if (!key) return
+  const exact = exactPlaces.get(key)
+  if (exact || key.length < 3) return exact
+  const { prefix, partial } = matches(key)
   return prefix.length === 1 ? prefix[0] : !prefix.length && partial.length === 1 ? partial[0] : undefined
 }
 
@@ -913,17 +916,16 @@ const subjectPins = city.pois.flatMap(({ id, point, tags }) => {
   return [{ point, view, pos: destination.pos }]
 })
 export function publicApproach(pos: Vec2): Vec2 {
-  const gate = sharedEntrances.find((site) => distance(site.view, pos) < 0.01)
+  const atPin = (p: Vec2) => Math.abs(p[0] - pos[0]) < 0.01 && distance(p, pos) < 0.01
+  const gate = sharedEntrances.find((site) => atPin(site.view))
   if (gate) return gate.pos
-  const indoor = exteriorStops.find((site) => distance(site.pin, pos) < 0.01)
+  const indoor = exteriorStops.find((site) => atPin(site.pin))
   if (indoor) return indoor.pos
-  const regional = regionalApproaches.find((site) => distance(site.view, pos) < 0.01)
+  const regional = regionalApproaches.find((site) => atPin(site.view))
   if (regional) return regional.pos
-  const wall = streetFronts.find((site) => distance(site.view as Vec2, pos) < 0.01)
+  const wall = streetFronts.find((site) => atPin(site.view as Vec2))
   if (wall) return wall.pos as Vec2
-  const pin = subjectPins.find(
-    ({ point, view }) => distance(point, pos) < 0.01 || (view && distance(view, pos) < 0.01)
-  )
+  const pin = subjectPins.find(({ point, view }) => atPin(point) || (view && atPin(view)))
   if (pin) return pin.pos
   for (const obstacle of landmarkObstacles)
     if (distance(obstacle.pos, pos) <= obstacle.r) return obstacle.approach

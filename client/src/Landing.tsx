@@ -172,14 +172,7 @@ export function Landing({
   }
   return (
     <main className="landing" ref={landing}>
-      <div
-        className="backdrop"
-        aria-hidden="true"
-        style={{
-          background:
-            'linear-gradient(90deg,#061a2377,transparent 68%), url(/panoramas/cambridge.jpg) 74% 47% / auto max(170vh, 93vw) no-repeat',
-        }}
-      />
+      <div className="backdrop" aria-hidden="true" />
       <div className="flex gap-3 utilities">
         {playerId && (
           <Friends

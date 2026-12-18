@@ -260,6 +260,47 @@ export function xuMosaic() {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
   canvas.height = 2048
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const material = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.006, roughness: 0.84 })
+
+  // The ground spans the whole centre, but the poetry walk is behind the
+  // starting camera. Paint in short idle slices. A turn or direct arrival
+  // finishes any remaining rows before Three uploads the first visible map.
+  const rows = paintMosaic(canvas)
+  let pending: number | undefined
+  // On a busy renderer idle callbacks can starve until the very first
+  // turn towards the river. Allow a small slice even on a busy frame.
+  const schedule = () => requestIdleCallback(paint, { timeout: 16 })
+  function cancel() {
+    if (pending !== undefined) cancelIdleCallback(pending)
+    pending = undefined
+  }
+  function paint(deadline?: IdleDeadline) {
+    const until = performance.now() + 3
+    while (!rows.next().done) {
+      if (deadline && ((!deadline.didTimeout && deadline.timeRemaining() < 1) || performance.now() >= until)) {
+        pending = schedule()
+        return
+      }
+    }
+    map.needsUpdate = true
+    material.onBeforeRender = T.Material.prototype.onBeforeRender
+    material.removeEventListener('dispose', cancel)
+  }
+  material.onBeforeRender = () => {
+    cancel()
+    paint()
+  }
+  if (typeof requestIdleCallback === 'function') {
+    pending = schedule()
+    material.addEventListener('dispose', cancel)
+  }
+  return material
+}
+
+function* paintMosaic(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   const cjk = '31px KaiTi, STKaiti, "Noto Serif CJK SC", SimSun, serif'
   // A browser without CJK fonts may draw the same .notdef box for both.
@@ -298,6 +339,7 @@ export function xuMosaic() {
       ctx.fill()
       ctx.restore()
     }
+    yield
   }
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -320,15 +362,22 @@ export function xuMosaic() {
     ctx.font = chinese ? cjk : '22px Georgia, serif'
     ctx.fillStyle = '#392f26'
     ctx.fillText(chinese ? characters : pinyin, centre(cy), cy, 237)
+    yield
   }
-  const pixels = ctx.getImageData(0, 0, 1024, 2048)
-  for (let j = 0; j < pixels.data.length; j += 4) {
+  // Keep the seeded noise in scanline order with just a 128 KiB readback.
+  for (let y = 0; y < canvas.height; y += 32) {
+    const pixels = ctx.getImageData(0, y, canvas.width, 32)
+    addGrain(pixels.data, rand)
+    ctx.putImageData(pixels, 0, y)
+    yield
+  }
+}
+
+function addGrain(data: Uint8ClampedArray, rand: ReturnType<typeof rng>) {
+  for (let j = 0; j < data.length; j += 4) {
     const grain = rand() * 21 - 10.5
-    for (let c = 0; c < 3; c++) pixels.data[j + c] += grain
+    data[j] += grain
+    data[j + 1] += grain
+    data[j + 2] += grain
   }
-  ctx.putImageData(pixels, 0, 0)
-  const map = new T.CanvasTexture(canvas)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.006, roughness: 0.84 })
 }

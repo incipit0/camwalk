@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { crowd } from '../../client/src/three/People'
+import { flockMotion } from '../../client/src/three/RiverBirds'
+
+function frustum(camera: T.Camera) {
+  camera.updateMatrixWorld()
+  return new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  )
+}
+
+test('Walking, turning and returning keep visible poses, colours and off-screen shadow casters', () => {
+  const all = crowd()
+  const live = crowd()
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  const sun = new T.OrthographicCamera(-36, 36, 36, -36, 0.5, 142)
+  const expected = new T.Matrix4()
+  const actual = new T.Matrix4()
+  const colour = new T.Color()
+  const reference = new T.Color()
+  const bounds = new T.Box3()
+  let shadowOnly = 0
+  let skipped = 0
+  for (const [x, z, yaw, time] of [
+    [8, -13, 0, 0],
+    [8, -13, Math.PI, 2.9],
+    [1334, 1076, 0, 33],
+    [224, -222, Math.PI / 2, 65.4],
+    [8, -13, 0, 84.3],
+  ]) {
+    camera.position.set(x, 1.65, z)
+    camera.rotation.y = yaw
+    sun.position.set(x + 6, 36, z + 48)
+    sun.lookAt(x, 3, z)
+    const view = frustum(camera)
+    const shadow = frustum(sun)
+    all.update(time)
+    live.update(time, camera)
+    assert.equal(live.group.visible, x !== 1334)
+    all.group.children.forEach((source, id) => {
+      const batch = live.group.children[id]
+      assert.ok(source instanceof T.InstancedMesh && batch instanceof T.InstancedMesh)
+      const count = live.group.visible ? batch.count : 0
+      if (count) assert.deepEqual(batch.instanceMatrix.updateRanges, [{ start: 0, count: 16 * count }])
+      source.geometry.computeBoundingBox()
+      let matched = 0
+      for (let i = 0; i < source.count; i++) {
+        source.getMatrixAt(i, expected)
+        bounds.copy(source.geometry.boundingBox!).applyMatrix4(expected)
+        const seen = view.intersectsBox(bounds)
+        const casts = shadow.intersectsBox(bounds)
+        if (casts && !seen) shadowOnly++
+        if (matched < count) batch.getMatrixAt(matched, actual)
+        if (matched < count && expected.equals(actual)) {
+          source.getColorAt(i, reference)
+          batch.getColorAt(matched++, colour)
+          assert.ok(reference.equals(colour))
+        } else {
+          assert.ok(!seen && !casts)
+          skipped++
+        }
+      }
+      assert.equal(matched, count)
+    })
+  }
+  assert.ok(shadowOnly && skipped)
+  all.dispose()
+  live.dispose()
+})
+
+test('The Cam mirror can see beyond the main camera depth range and survey poses upload once', () => {
+  const people = crowd()
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 20)
+  camera.position.set(-230, 1.7, 13)
+  camera.rotation.y = -Math.PI / 2
+  camera.updateMatrixWorld()
+  people.update(31, camera)
+  assert.ok(people.group.visible)
+  // Facing the same crowds from outside the river corridor should not
+  // upload anything hundreds of metres beyond the far plane.
+  camera.position.x = -1100
+  camera.updateMatrixWorld()
+  people.update(32, camera)
+  assert.equal(people.group.visible, false)
+  people.update(0)
+  const mesh = people.group.children[0] as T.InstancedMesh
+  const version = mesh.instanceMatrix.version
+  assert.equal(mesh.count, mesh.instanceMatrix.count)
+  people.update(0)
+  assert.equal(mesh.instanceMatrix.version, version)
+  people.dispose()
+})
+
+test('Culling two duck flocks preserves the third flock’s tangent, wake and time', () => {
+  const update = flockMotion()
+  const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 12)
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  camera.position.set(-240, 1.65, 13)
+  camera.rotation.y = Math.PI / 2
+  camera.updateMatrixWorld()
+  update(mesh, 4, camera)
+  assert.ok(!mesh.visible)
+  camera.rotation.y *= -1
+  camera.updateMatrixWorld()
+  update(mesh, 23, camera, true)
+  assert.equal(mesh.count, 12)
+  const last = mesh.instanceMatrix.array.slice(8 * 16)
+  update(mesh, 23, camera)
+  assert.equal(mesh.count, 4)
+  assert.deepEqual(mesh.instanceMatrix.array.slice(0, 4 * 16), last)
+  mesh.geometry.dispose()
+  mesh.material.dispose()
+  mesh.dispose()
+})

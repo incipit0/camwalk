@@ -30,12 +30,15 @@ export type Travel = {
 const down = { x: 0, y: -1, z: 0 },
   upright = { x: 0, y: 0, z: 0, w: 1 }
 const decks = bridges.filter(raised)
-function framing(point: Vec2) {
-  return arrivalViews.find((site) => distance(site.pos, point) < 0.01)
+
+// Keep the circular 1 cm tolerance, but skip the distance calculation for
+// directory entries that cannot share this approach.
+function sameApproach(a: Vec2, b: Vec2) {
+  return Math.abs(a[0] - b[0]) <= 0.01 && distance(a, b) < 0.01
 }
 function facing(point: Vec2) {
-  if (distance(point, destinations.parade) < 0.01) return 0.16
-  if (distance(point, destinations.market) < 0.01)
+  if (sameApproach(point, destinations.parade)) return 0.16
+  if (sameApproach(point, destinations.market))
     return Math.atan2(point[0] - fountain[0], point[1] - fountain[1])
   if (distance(point, destinations.dock) < 0.3) return Math.atan2(point[0] + 107.8, point[1] - 274.2)
 }
@@ -47,15 +50,15 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
   if (!inCity(point)) return
   const approach = publicApproach(insetCityPoint(...point, 0.4))
   const site =
-    framing(approach) ??
-    (facing(approach) === undefined ? streetViews.find((v) => distance(v.pos, approach) < 0.01) : undefined)
+    arrivalViews.find((v) => sameApproach(v.pos, approach)) ??
+    (facing(approach) === undefined ? streetViews.find((v) => sameApproach(v.pos, approach)) : undefined)
   const shape = new rapier.Capsule(halfHeight, radius + 0.012)
-  function probe(pos: Vec2) {
+  function probe(pos: Vec2, obstacles: typeof streetObstacles) {
     const [x, z] = pos
     if (!streetClear(x, z, radius + 0.04)) return
     // The fountain and café have thin rings of triangles around their rims.
     if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return
-    if (streetObstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
+    if (obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
     if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
     const ground = world.castRayAndGetNormal(
       new rapier.Ray({ x, y: 2, z }, down),
@@ -100,7 +103,7 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
       yaw: site
         ? Math.atan2(x - site.view[0], z - site.view[1])
         : (facing(approach) ??
-          (distance(pos, approach) > 2 && mapDirectory.some((w) => distance(w.pos, approach) < 0.01)
+          (distance(pos, approach) > 2 && mapDirectory.some((w) => sameApproach(w.pos, approach))
             ? Math.atan2(x - approach[0], z - approach[1])
             : undefined)),
       pitch:
@@ -112,13 +115,22 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
   // Preserve unrounded pins on open ground. A bicycle may be blocking
   // the nearest map cell, so also sample a small area around each option.
   function nearby(p: Vec2) {
-    const exact = probe(p)
+    const rings = 6,
+      spacing = 0.4
+    // All 169 probes share this conservative box. Recompute it around the
+    // snapped point if the first search fails. Each probe still checks the
+    // exact fixture radii and live Rapier colliders.
+    const reach = Math.ceil(rings * spacing + radius + 0.04)
+    const obstacles = streetObstacles.filter(
+      (f) => Math.abs(p[0] - f.pos[0]) <= reach + f.r && Math.abs(p[1] - f.pos[1]) <= reach + f.r
+    )
+    const exact = probe(p, obstacles)
     if (exact) return exact
-    for (let i = 1; i <= 6; i++) {
-      const r = i * 0.4
+    for (let i = 1; i <= rings; i++) {
+      const r = i * spacing
       for (let j = 0; j < 8 * i; j++) {
         const a = (j * Math.PI) / (4 * i)
-        const landing = probe([p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)])
+        const landing = probe([p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)], obstacles)
         if (landing) return landing
       }
     }

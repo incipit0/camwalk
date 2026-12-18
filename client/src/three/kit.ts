@@ -1,9 +1,12 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { surface } from './materials'
 
 type Vec = [number, number, number]
-type Batch = { geometry: T.BufferGeometry; finish: string; instances: { matrix: T.Matrix4; color: T.Color }[] }
+type Instance = { matrix: T.Matrix4; color: T.Color }
+type Batch = { geometry: T.BufferGeometry; finish: string; instances: Instance[] }
 type Faces = { positions: number[]; colors: number[]; uv: number[] }
+const up = new T.Vector3(0, 1, 0)
 
 // Slopes and crowned paving still take their UVs from the ground plane.
 // A strict equal-height test collapses the long axis of a drained pavement
@@ -53,12 +56,128 @@ function paint(tint: string): [string, T.Color] {
   return [i < 0 ? 'matte' : tint.slice(0, i), new T.Color(tint.slice(i + 1))]
 }
 
+// A single street-furniture batch can span the whole city. A longer row
+// has more to gain from culling, especially for the sun's 72 m shadow map.
+// At one shadow span split from 24k triangles, at twice that distance
+// from 12k, and so on. Keep the smallest draws intact even on long roads.
+const shadowSpan = 72
+function* spatialBatches(instances: Instance[], triangles: number): Generator<Instance[]> {
+  const total = instances.length * triangles
+  if (total >= 3000) {
+    let west = Infinity,
+      east = -Infinity,
+      north = Infinity,
+      south = -Infinity
+    for (const { matrix } of instances) {
+      const x = matrix.elements[12],
+        z = matrix.elements[14]
+      west = Math.min(west, x)
+      east = Math.max(east, x)
+      north = Math.min(north, z)
+      south = Math.max(south, z)
+    }
+    const span = Math.max(east - west, south - north)
+    if (total * span >= 24000 * shadowSpan) {
+      const axis = east - west > south - north ? 12 : 14
+      const mid = axis === 12 ? (west + east) / 2 : (north + south) / 2
+      const a: Instance[] = [],
+        b: Instance[] = []
+      for (const item of instances) (item.matrix.elements[axis] < mid ? a : b).push(item)
+      yield* spatialBatches(a, triangles)
+      yield* spatialBatches(b, triangles)
+      return
+    }
+  }
+  yield instances
+}
+
+// Three scales each instance's sphere by its longest axis. That makes a
+// thin railing as wide as it is long. Enclose the actual transformed boxes
+// about the midpoint of this static group, using the same floats as the GPU.
+function fitBounds(batch: T.InstancedMesh) {
+  const { geometry, instanceMatrix } = batch
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  const { min, max } = geometry.boundingBox!
+  const half = min.clone().negate().max(max)
+  const m = instanceMatrix.array
+  const bounds = new T.Box3()
+  const point = new T.Vector3()
+  for (let i = 0; i < m.length; i += 16) bounds.expandByPoint(point.fromArray(m, i + 12))
+  const center = bounds.getCenter(point)
+  // Maximum distance along one world axis, including rotation and scale.
+  const extent = (i: number, c: number) =>
+    Math.abs(m[i + 12] - c) +
+    half.x * Math.abs(m[i]) +
+    half.y * Math.abs(m[i + 4]) +
+    half.z * Math.abs(m[i + 8])
+  let radiusSq = 0
+  for (let i = 0; i < m.length; i += 16) {
+    const x = extent(i, center.x),
+      y = extent(i + 1, center.y),
+      z = extent(i + 2, center.z)
+    radiusSq = Math.max(radiusSq, x * x + y * y + z * z)
+  }
+  batch.boundingSphere = new T.Sphere(center, Math.sqrt(radiusSq))
+}
+
+// A district can have dozens of unique cylinder tapers for lamps, bollards
+// and ironwork. Bake only a handful of copies per shape to bound vertex
+// storage. Textured surfaces need their instance matrices for metre UVs.
+function bakeFittings(batches: Batch[], root: T.Group) {
+  const baked = new Set<Batch>()
+  for (const finish of ['metal', 'matte']) {
+    const fittings = batches.filter(
+      (b) => b.finish === finish && b.geometry instanceof T.CylinderGeometry && b.instances.length <= 4
+    )
+    if (fittings.length < 2) continue
+    const parts: T.BufferGeometry[] = []
+    for (const batch of fittings) {
+      for (const { matrix, color } of batch.instances) {
+        const part = new T.BufferGeometry().copy(batch.geometry).applyMatrix4(matrix)
+        const colors = new Float32Array(part.attributes.position.count * 3)
+        for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i)
+        part.setAttribute('color', new T.BufferAttribute(colors, 3))
+        parts.push(part)
+      }
+      batch.geometry.dispose()
+      baked.add(batch)
+    }
+    const material = surface(finish)
+    material.vertexColors = true
+    const mesh = new T.Mesh(mergeGeometries(parts), material)
+    mesh.castShadow = mesh.receiveShadow = true
+    root.add(mesh)
+    for (const part of parts) part.dispose()
+  }
+  return baked
+}
+
 // Thousands of small masonry and woodwork pieces share a few instanced draws.
 export class Kit {
   private root = new T.Group()
   private batches = new Map<string, Batch>()
   private base = new T.Matrix4()
+  private signs = new Map<string, T.MeshStandardMaterial>()
   private faces = new Map<string, Faces>()
+  // Geometry takes copies of these values. Keep parsing and scratch storage
+  // local to one build, even when walking through many different districts.
+  private palette = new Map<string, [string, T.Color]>()
+  private point = new T.Vector3()
+  private scale = new T.Vector3()
+  private angles = new T.Euler()
+  private rotation = new T.Quaternion()
+  private turn(rx: number, ry: number, rz: number) {
+    if (rx === 0 && ry === 0 && rz === 0) return
+    return this.rotation.setFromEuler(this.angles.set(rx, ry, rz))
+  }
+  private tint(value: string) {
+    let entry = this.palette.get(value)
+    if (!entry) {
+      entry = paint(value)
+      this.palette.set(value, entry)
+    }
+    return entry
+  }
   at(x: number, y: number, z: number, yaw: number, paint: () => void) {
     const before = this.base
     this.base = before.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z))
@@ -71,29 +190,26 @@ export class Kit {
     point: Vec,
     size: Vec,
     tint: string,
-    rotation: T.Quaternion
+    rotation?: T.Quaternion
   ) {
-    const [finish, color] = paint(tint)
+    const [finish, color] = this.tint(tint)
     const id = finish + key
     let batch = this.batches.get(id)
     if (!batch) {
       batch = { geometry: make(), finish, instances: [] }
       this.batches.set(id, batch)
     }
-    const matrix = new T.Matrix4()
-      .compose(new T.Vector3(...point), rotation, new T.Vector3(...size))
-      .premultiply(this.base)
+    // Most masonry is aligned with its parent façade. Its local matrix
+    // only scales the three base axes and moves the origin.
+    const position = this.point.fromArray(point)
+    const scale = this.scale.fromArray(size)
+    const matrix = rotation
+      ? new T.Matrix4().compose(position, rotation, scale).premultiply(this.base)
+      : this.base.clone().scale(scale).setPosition(position.applyMatrix4(this.base))
     batch.instances.push({ matrix, color })
   }
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, rx = 0, ry = 0, rz = 0) {
-    this.instance(
-      'box',
-      () => new T.BoxGeometry(),
-      [x, y, z],
-      [w, h, d],
-      color,
-      new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz))
-    )
+    this.instance('box', () => new T.BoxGeometry(), [x, y, z], [w, h, d], color, this.turn(rx, ry, rz))
   }
   cyl(
     x: number,
@@ -117,11 +233,11 @@ export class Kit {
       [x, y, z],
       [r, h, r],
       color,
-      new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz))
+      this.turn(rx, ry, rz)
     )
   }
   rod(x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, color: string, sides = 8) {
-    const v = new T.Vector3(X - x, Y - y, Z - z)
+    const v = this.point.set(X - x, Y - y, Z - z)
     const length = v.length()
     if (length < 0.00001) return
     this.instance(
@@ -130,21 +246,14 @@ export class Kit {
       [(x + X) * 0.5, (y + Y) * 0.5, (z + Z) * 0.5],
       [r, length, r],
       color,
-      new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())
+      this.rotation.setFromUnitVectors(up, v.normalize())
     )
   }
   ball(x: number, y: number, z: number, a: number, b: number, d: number, color: string) {
-    this.instance(
-      'ball',
-      () => new T.IcosahedronGeometry(1, 1),
-      [x, y, z],
-      [a, b, d],
-      color,
-      new T.Quaternion()
-    )
+    this.instance('ball', () => new T.IcosahedronGeometry(1, 1), [x, y, z], [a, b, d], color)
   }
   tri(a: Vec, b: Vec, c: Vec, color: string, coords?: [number, number][]) {
-    const [finish, rgb] = paint(color)
+    const [finish, rgb] = this.tint(color)
     let face = this.faces.get(finish)
     if (!face) {
       face = { positions: [], colors: [], uv: [] }
@@ -153,11 +262,13 @@ export class Kit {
     const flat = !coords && projectsOnGround(a, b, c)
     let index = 0
     for (const p of [a, b, c]) {
-      const v = new T.Vector3(...p).applyMatrix4(this.base)
+      const v = this.point.fromArray(p).applyMatrix4(this.base)
       face.positions.push(v.x, v.y, v.z)
-      if (coords) face.uv.push(...coords[index++])
-      else face.uv.push(flat ? v.x : p[0], flat ? -v.z : p[1])
-      face.colors.push(...rgb.toArray())
+      if (coords) {
+        const uv = coords[index++]
+        face.uv.push(uv[0], uv[1])
+      } else face.uv.push(flat ? v.x : p[0], flat ? -v.z : p[1])
+      face.colors.push(rgb.r, rgb.g, rgb.b)
     }
   }
   sign(
@@ -182,53 +293,68 @@ export class Kit {
       vertical?: boolean
     }
   ) {
-    const image = document.createElement('canvas')
-    image.width = Math.max(
+    const width = Math.max(
       128,
       Math.min(style?.pixelsPerMetre ? 2048 : 1024, Math.round((style?.pixelsPerMetre ?? 265) * w))
     )
-    image.height = Math.max(48, Math.min(1024, Math.round((image.width * h) / w)))
-    const ctx = image.getContext('2d')!
-    ctx.fillStyle = background
-    ctx.fillRect(0, 0, image.width, image.height)
-    ctx.fillStyle = ctx.strokeStyle = foreground
-    const line = Math.max(1.2, Math.min(image.height, image.width) * 0.027)
-    ctx.lineWidth = line
-    if (style?.border ?? !style)
-      ctx.strokeRect(line * 2, line * 2, image.width - line * 4, image.height - line * 4)
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const size = image.height * (style?.height ?? 0.68)
-    ctx.font =
-      (style?.smallCaps ? 'small-caps ' : '') +
-      (style?.weight ?? 700) +
-      ' ' +
-      size +
-      'px ' +
-      (style?.font ?? 'Georgia,serif')
-    if (style?.tracking) ctx.letterSpacing = style.tracking * size + 'px'
-    const metrics = ctx.measureText(text)
-    const baseline = (image.height + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
-    const maxWidth = image.width * (style?.border === false ? 0.969 : 0.906)
-    if (style?.raised) {
-      ctx.fillStyle = 'rgba(9,8,7,.5)'
-      ctx.fillText(text, image.width * 0.5 + size * 0.016, baseline + size * 0.038, maxWidth)
-      ctx.fillStyle = foreground
-    }
-    ctx.fillText(text, image.width / 2, baseline, maxWidth)
-    const map = new T.CanvasTexture(image)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = style?.pixelsPerMetre ? 12 : 4
-    const mesh = new T.Mesh(
-      new T.PlaneGeometry(w, h),
-      new T.MeshStandardMaterial({
+    const height = Math.max(48, Math.min(1024, Math.round((width * h) / w)))
+    // Opposite faces of hanging signs often use the same artwork. Keep it
+    // within this Kit so disposeGroup releases it with the rest of the tile.
+    const key = JSON.stringify([width, height, text, background, foreground, style])
+    let material = this.signs.get(key)
+    if (!material) {
+      const map = new T.Texture()
+      map.colorSpace = T.SRGBColorSpace
+      map.anisotropy = style?.pixelsPerMetre ? 12 : 4
+      material = new T.MeshStandardMaterial({
         map,
         roughness: 0.53,
         emissiveMap: map,
         emissive: 0x534c42,
         alphaTest: background === 'transparent' ? 0.42 : 0,
       })
-    )
+      // The shader can compile with the texture in place. Only allocate and
+      // draw the canvas after frustum culling, before the first GPU upload.
+      const options = style && { ...style }
+      material.onBeforeRender = function () {
+        const image = document.createElement('canvas')
+        image.width = width
+        image.height = height
+        const ctx = image.getContext('2d')!
+        ctx.fillStyle = background
+        ctx.fillRect(0, 0, width, height)
+        ctx.fillStyle = ctx.strokeStyle = foreground
+        const line = Math.max(1.2, Math.min(height, width) * 0.027)
+        ctx.lineWidth = line
+        if (options?.border ?? !options) ctx.strokeRect(line * 2, line * 2, width - line * 4, height - line * 4)
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        const size = height * (options?.height ?? 0.68)
+        ctx.font =
+          (options?.smallCaps ? 'small-caps ' : '') +
+          (options?.weight ?? 700) +
+          ' ' +
+          size +
+          'px ' +
+          (options?.font ?? 'Georgia,serif')
+        if (options?.tracking) ctx.letterSpacing = options.tracking * size + 'px'
+        const metrics = ctx.measureText(text)
+        const baseline = (height + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
+        const maxWidth = width * (options?.border === false ? 0.969 : 0.906)
+        if (options?.raised) {
+          ctx.fillStyle = 'rgba(9,8,7,.5)'
+          ctx.fillText(text, width * 0.5 + size * 0.016, baseline + size * 0.038, maxWidth)
+          ctx.fillStyle = foreground
+        }
+        ctx.fillText(text, width / 2, baseline, maxWidth)
+        map.image = image
+        map.needsUpdate = true
+        this.onBeforeRender = T.Material.prototype.onBeforeRender
+      }
+      this.signs.set(key, material)
+    }
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
+    mesh.userData.sign = true
     mesh.receiveShadow = true
     mesh.rotation.y = yaw
     if (style?.vertical) mesh.rotateZ(-Math.PI / 2)
@@ -259,17 +385,32 @@ export class Kit {
   }
   finish() {
     const materials = new Map<string, T.Material>()
-    for (const { geometry, finish, instances } of this.batches.values()) {
-      if (!materials.has(finish)) materials.set(finish, surface(finish, true))
-      const batch = new T.InstancedMesh(geometry, materials.get(finish), instances.length)
-      instances.forEach(({ matrix, color }, i) => {
-        batch.setMatrixAt(i, matrix)
-        batch.setColorAt(i, color)
-      })
-      batch.castShadow = !['light', 'glass', 'leaded', 'plateGlass'].includes(finish)
-      batch.receiveShadow = finish !== 'light'
-      batch.computeBoundingSphere()
-      this.root.add(batch)
+    const batches = Array.from(this.batches.values())
+    const baked = bakeFittings(batches, this.root)
+    for (const item of batches) {
+      if (baked.has(item)) continue
+      const { geometry, finish, instances } = item
+      let material = materials.get(finish)
+      if (!material) {
+        material = surface(finish, true)
+        materials.set(finish, material)
+      }
+      // Keep the existing draw order for transparent panes. Opaque parts
+      // share the same geometry and each instance still has one transform.
+      const triangles = (geometry.index ?? geometry.attributes.position).count / 3
+      const groups = material.transparent ? [instances] : spatialBatches(instances, triangles)
+      for (const group of groups) {
+        const batch = new T.InstancedMesh(geometry, material, group.length)
+        group.forEach(({ matrix, color }, i) => {
+          batch.setMatrixAt(i, matrix)
+          batch.setColorAt(i, color)
+        })
+        batch.castShadow = !['light', 'glass', 'leaded', 'plateGlass'].includes(finish)
+        batch.receiveShadow = finish !== 'light'
+        if (material.transparent) batch.computeBoundingSphere()
+        else fitBounds(batch)
+        this.root.add(batch)
+      }
     }
     this.faces.forEach(({ positions, colors, uv }, finish) => {
       if (!positions.length) return
@@ -296,13 +437,15 @@ export function build(paint: (k: Kit) => void) {
 }
 export function disposeGroup(root: T.Object3D) {
   const mats = new Set<T.Material>()
+  const geometries = new Set<T.BufferGeometry>()
   root.traverse((obj) => {
     if (obj instanceof T.Mesh) {
       if (obj instanceof T.InstancedMesh) obj.dispose()
-      obj.geometry.dispose()
+      geometries.add(obj.geometry)
       for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) mats.add(m)
     }
   })
+  for (const geometry of geometries) geometry.dispose()
   for (const m of mats) {
     if ('map' in m && m.map instanceof T.Texture && !m.map.userData.shared) m.map.dispose()
     m.dispose()

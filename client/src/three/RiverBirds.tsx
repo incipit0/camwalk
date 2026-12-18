@@ -1,7 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { StreetFrustum } from './streetFrustum'
 
 const pi = Math.PI
 function duck() {
@@ -43,16 +44,26 @@ const flocks = [
   [-135, 249, 4, 2.4],
   [-150.3, 220, 2.8, 1.4],
   [-230, 13, 2.4, 3.6],
-]
-export function RiverBirds() {
-  const ducks = useRef<THREE.InstancedMesh>(null)
-  const bird = useMemo(duck, [])
-  const pose = useMemo(() => new THREE.Object3D(), [])
-  useFrame(({ clock, camera }) => {
-    ducks.current!.visible = camera.position.x < -38
-    if (!ducks.current!.visible) return
-    const t = clock.elapsedTime
-    flocks.forEach(([x, z, u, v], i) => {
+].map(([x, z, u, v]) => ({
+  x,
+  z,
+  u,
+  v,
+  // Include the trailing wake and 12 cm of lateral drift at the ellipse edge.
+  bounds: new THREE.Sphere(new THREE.Vector3(x, 0, z), Math.max(u, v) + 1.25),
+}))
+
+export function flockMotion() {
+  const pose = new THREE.Object3D()
+  const view = new StreetFrustum()
+  return (mesh: THREE.InstancedMesh, t: number, camera: THREE.Camera, xr = false) => {
+    mesh.visible = camera.position.x < -38
+    if (!mesh.visible) return
+    view.update(camera)
+    let count = 0
+    for (let i = 0; i < flocks.length; i++) {
+      const { x, z, u, v, bounds } = flocks[i]
+      if (!xr && !view.intersectsSphere(bounds)) continue
       for (let j = 0; j < 4; j++) {
         const a = t * 0.18 + i * 1.87 - j * 0.35
         pose.position.set(
@@ -63,11 +74,21 @@ export function RiverBirds() {
         pose.rotation.set(0.04 * Math.sin(t * 3 + j), Math.atan2(-u * Math.sin(a), v * Math.cos(a)), 0)
         pose.scale.setScalar(j === 0 ? 0.63 : 0.44)
         pose.updateMatrix()
-        ducks.current!.setMatrixAt(i * 4 + j, pose.matrix)
+        mesh.setMatrixAt(count++, pose.matrix)
       }
-    })
-    ducks.current!.instanceMatrix.needsUpdate = true
-  })
+    }
+    mesh.visible = count > 0
+    mesh.count = count
+    if (mesh.visible) mesh.instanceMatrix.needsUpdate = true
+  }
+}
+
+export function RiverBirds() {
+  const ducks = useRef<THREE.InstancedMesh>(null)
+  const bird = useMemo(duck, [])
+  const update = useMemo(flockMotion, [])
+  useEffect(() => () => bird.dispose(), [bird])
+  useFrame(({ clock, camera, gl }) => update(ducks.current!, clock.elapsedTime, camera, gl.xr.isPresenting))
   return (
     <instancedMesh ref={ducks} args={[bird, undefined, flocks.length * 4]} frustumCulled={false}>
       <meshLambertMaterial vertexColors />

@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { build, disposeGroup } from '../../client/src/three/kit'
+
+function frustum(camera: T.Camera) {
+  camera.updateMatrixWorld()
+  return new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  )
+}
+
+test('Aligned and tilted fittings share a nested façade transform without reusing a previous rotation', () => {
+  const turns = [0, -0.4, 0, 0.18, 0]
+  const group = build((k) => {
+    k.at(-98.8, 1, 71.1, 2.53, () => {
+      k.at(4, 2, -3, -0.8, () => {
+        for (const turn of turns) k.box(3.5, 2.2, -0.26, 2, 0.5, 0.09, '#c09065', turn)
+      })
+    })
+  })
+  const batch = group.children[0]
+  assert.ok(batch instanceof T.InstancedMesh)
+  const base = new T.Matrix4()
+    .makeRotationY(2.53)
+    .setPosition(-98.8, 1, 71.1)
+    .multiply(new T.Matrix4().makeRotationY(-0.8).setPosition(4, 2, -3))
+  turns.forEach((turn, i) => {
+    const local = new T.Matrix4()
+      .makeRotationX(turn)
+      .scale(new T.Vector3(2, 0.5, 0.09))
+      .setPosition(3.5, 2.2, -0.26)
+    const expected = new Float32Array(local.premultiply(base).elements)
+    const actual = batch.instanceMatrix.array.slice(i * 16, i * 16 + 16)
+    assert.ok(actual.every((value, index) => value === expected[index]))
+  })
+  disposeGroup(group)
+})
+
+test('Distant street details cull independently for the walk and the shadow map', () => {
+  const model = build((k) => {
+    for (const x of [-260, 260])
+      for (const z of [-160, 160])
+        k.at(x, 0, z, 0, () => {
+          for (let i = 0; i < 1024; i++)
+            k.box((i % 32) - 16, 1, Math.floor(i / 32) - 16, 0.2, 2, 0.2, x < 0 ? '#f00' : '#00f')
+        })
+  })
+  const batches = model.children.map((obj) => {
+    assert.ok(obj instanceof T.InstancedMesh)
+    return obj
+  })
+  assert.equal(batches.length, 4)
+  const { geometry, material } = batches[0]
+  assert.ok(material instanceof T.Material)
+  const walk = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  walk.position.set(-260, 1.65, -118)
+  const sun = new T.OrthographicCamera(-36, 36, 36, -36, 0.5, 142)
+  sun.position.set(266, 36, 208)
+  sun.lookAt(260, 3, 160)
+  const view = frustum(walk),
+    shadow = frustum(sun)
+  const matrix = new T.Matrix4(),
+    color = new T.Color()
+  const positions = new Set<string>()
+  let released = 0
+  for (const batch of batches) {
+    assert.equal(batch.geometry, geometry)
+    assert.equal(batch.material, material)
+    assert.ok(batch.castShadow && batch.receiveShadow)
+    assert.equal(batch.count, 1024)
+    for (let i = 0; i < batch.count; i++) {
+      batch.getMatrixAt(i, matrix)
+      batch.getColorAt(i, color)
+      const point = new T.Vector3().setFromMatrixPosition(matrix)
+      const { x, z } = point
+      positions.add([x, z].join(','))
+      assert.equal(color.getHex(), x < 0 ? 0xff0000 : 0x0000ff)
+      assert.ok(batch.boundingSphere?.containsPoint(point))
+    }
+    const center = batch.boundingSphere!.center
+    assert.equal(view.intersectsObject(batch), center.x < 0 && center.z < 0)
+    assert.equal(shadow.intersectsObject(batch), center.x > 0 && center.z > 0)
+    batch.addEventListener('dispose', () => released++)
+  }
+  assert.equal(positions.size, 4096)
+  let geometryDisposals = 0,
+    materialDisposals = 0
+  geometry.addEventListener('dispose', () => geometryDisposals++)
+  material.addEventListener('dispose', () => materialDisposals++)
+  disposeGroup(model)
+  assert.equal(released, 4)
+  assert.equal(geometryDisposals, 1)
+  assert.equal(materialDisposals, 1)
+})
+
+test('A scaled instance stays visible when its centre falls outside the frustum', () => {
+  const model = build((k) => {
+    for (const x of [-240, 240]) for (let i = 0; i < 100; i++) k.ball(x, 1, i / 10, 12, 0.2, 0.2, '#fff')
+  })
+  assert.equal(model.children.length, 2)
+  const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 50)
+  camera.position.set(230, 1, 20)
+  const view = frustum(camera)
+  assert.ok(!view.containsPoint(new T.Vector3(240, 1, 0)))
+  const visible = model.children.filter((mesh) => view.intersectsObject(mesh))
+  assert.equal(visible.length, 1)
+  assert.ok(visible[0] instanceof T.InstancedMesh && visible[0].boundingSphere!.center.x > 0)
+  disposeGroup(model)
+})
+
+test('Sparse, compact and transparent batches retain a single draw and the original pane order', () => {
+  const model = build((k) => {
+    for (const x of [-240, 240]) k.box(x, 1, 0, 1, 1, 1, 'metal:#fff')
+    for (let i = 0; i < 1024; i++) {
+      k.ball(i / 100, 1, 0, 0.2, 0.2, 0.2, '#fff')
+      k.box(i % 2 ? -240 : 240, 1, i / 100, 1, 1, 1, 'plateGlass:#fff')
+    }
+  })
+  assert.equal(model.children.length, 3)
+  const panes = model.children[2]
+  assert.ok(panes instanceof T.InstancedMesh)
+  assert.equal(panes.castShadow, false)
+  assert.equal(panes.count, 1024)
+  const matrix = new T.Matrix4()
+  for (let i = 0; i < panes.count; i++) {
+    panes.getMatrixAt(i, matrix)
+    assert.equal(matrix.elements[12], i % 2 ? -240 : 240)
+  }
+  disposeGroup(model)
+})
+
+test('Tight bounds cull a long railing behind the camera and contain every rotated vertex', () => {
+  const model = build((k) => {
+    k.box(0, 1, 40, 50, 0.1, 0.1, 'metal:#fff')
+    k.at(16, 0, 8, 0.3, () => {
+      for (const x of [-7, 1, 23]) {
+        k.box(x, 0.4, x * 2, 1, 7, 0.4, '#fff', 1.1, 0.4, 0.3)
+        k.cyl(x, 1, 0, 0.8, 0.6, 0.2, '#ff0', 7, -0.3, 0.2)
+        k.ball(15, x, -3, 0.3, 1.7, 0.1, '#f00')
+      }
+    })
+  })
+  const view = frustum(new T.PerspectiveCamera(75, 16 / 9, 0.08, 310))
+  assert.ok(!view.intersectsObject(model.children[0]))
+  const matrix = new T.Matrix4()
+  const vertex = new T.Vector3()
+  for (const batch of model.children) {
+    assert.ok(batch instanceof T.InstancedMesh && batch.boundingSphere)
+    const position = batch.geometry.attributes.position
+    for (let i = 0; i < batch.count; i++) {
+      batch.getMatrixAt(i, matrix)
+      for (let j = 0; j < position.count; j++) {
+        vertex.fromBufferAttribute(position, j).applyMatrix4(matrix)
+        assert.ok(batch.boundingSphere.distanceToPoint(vertex) < 1e-6)
+      }
+    }
+  }
+  disposeGroup(model)
+})
+
+test('Distinct ironwork tapers share one draw with their colour, normals, placement and shadows intact', () => {
+  const model = build((k) => {
+    k.at(4, 5, 6, 0.4, () => {
+      k.cyl(0, 0, 0, 0.5, 1, 2, 'metal:#f00', 8)
+      k.cyl(0, 0, 1, 0.5, 1, 2, 'metal:#0f0', 8)
+      k.cyl(0, 0, 2, 0.25, 1, 2, 'metal:#00f', 8)
+      for (let i = 0; i < 20; i++) k.cyl(i, 0, 10, 1, 1, 2, 'metal:#fff', 8)
+    })
+  })
+  assert.equal(model.children.length, 2)
+  const [mesh, repeated] = model.children
+  assert.ok(repeated instanceof T.InstancedMesh && repeated.count === 20)
+  assert.ok(mesh instanceof T.Mesh && !(mesh instanceof T.InstancedMesh))
+  assert.ok(
+    mesh.material instanceof T.MeshStandardMaterial && repeated.material instanceof T.MeshStandardMaterial
+  )
+  assert.ok(mesh.castShadow && mesh.receiveShadow && mesh.material.vertexColors)
+  assert.equal(mesh.material.metalness, repeated.material.metalness)
+  const g = mesh.geometry
+  let offset = 0
+  for (const [i, color] of [0xff0000, 0x00ff00, 0x0000ff].entries()) {
+    const part = new T.CylinderGeometry(i === 2 ? 0.25 : 0.5, 1, 1, 8)
+    const placement = new T.Matrix4().makeRotationY(0.4).setPosition(4, 5, 6)
+    part.applyMatrix4(placement.multiply(new T.Matrix4().makeScale(1, 2, 1).setPosition(0, 0, i)))
+    for (const key of ['position', 'normal', 'uv']) {
+      const src = part.attributes[key]
+      const start = offset * src.itemSize
+      assert.deepEqual(g.attributes[key].array.slice(start, start + src.array.length), src.array)
+    }
+    for (let j = 0; j < part.attributes.position.count; j++) {
+      const rgb = new T.Color().fromBufferAttribute(g.attributes.color, offset++)
+      assert.equal(rgb.getHex(), color)
+    }
+    part.dispose()
+  }
+  assert.equal(g.attributes.position.count, offset)
+  assert.equal(g.index?.count, 3 * 8 * 4 * 3)
+  disposeGroup(model)
+})
+
+test('Paving keeps world UVs alongside explicit survey coordinates in the same finish', () => {
+  const model = build((k) => {
+    k.at(1, 0, 2, 0, () => k.tri([0, 0, 0], [1, 0, 0], [1, 0, 2], '#f00'))
+    k.tri([0, 0, 0], [0, 1, 0], [1, 0, 0], '#00f', [
+      [1, 2],
+      [3, 4],
+      [5, 6],
+    ])
+  })
+  const mesh = model.children[0]
+  assert.ok(mesh instanceof T.Mesh)
+  assert.deepEqual([...mesh.geometry.attributes.uv.array], [1, -2, 2, -2, 2, -4, 1, 2, 3, 4, 5, 6])
+  assert.deepEqual(
+    [...mesh.geometry.attributes.color.array],
+    [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1]
+  )
+  disposeGroup(model)
+})

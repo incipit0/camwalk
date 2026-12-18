@@ -17,26 +17,36 @@ export function makeShelter(paint: (line: (a: Vec2, b: Vec2, radius: number, wei
       pz = (z + 450) * pixels - 0.5
     const dx = (u - x) * pixels,
       dz = (v - z) * pixels
-    const len = Math.hypot(dx, dz)
-    // Sample the segment at half-pixel spacing and splat the profile into
-    // a small neighbourhood. A maximum avoids seams at mitred junctions.
-    const steps = Math.max(1, Math.ceil(len * 2))
+    // The strongest stamp at a pixel is the nearest half-pixel sample.
+    // Project onto the segment and round to the original discrete step,
+    // including both endpoints. A point obstacle uses step zero.
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) * 2))
+    const project = steps / (dx * dx + dz * dz || 1)
     const r = Math.max(1.32, radius * pixels),
       scale = 1 / (r * r)
-    for (let i = 0; i <= steps; i++) {
-      const a = px + (dx * i) / steps,
-        b = pz + (dz * i) / steps
-      const x0 = Math.max(0, Math.ceil(a - r)),
-        x1 = Math.min(n - 1, Math.floor(a + r))
-      const z0 = Math.max(0, Math.ceil(b - r)),
-        z1 = Math.min(n - 1, Math.floor(b + r))
-      for (let j = z0; j <= z1; j++)
-        for (let h = x0; h <= x1; h++) {
-          const d2 = ((a - h) ** 2 + (b - j) ** 2) * scale
-          if (d2 >= 1) continue
-          const k = j * n + h
-          data[k] = Math.max(data[k], weight * (1 - d2) ** 3)
-        }
+    const x0 = Math.max(0, Math.ceil(px + Math.min(0, dx) - r)),
+      x1 = Math.min(n - 1, Math.floor(px + Math.max(0, dx) + r))
+    const z0 = Math.max(0, Math.ceil(pz + Math.min(0, dz) - r)),
+      z1 = Math.min(n - 1, Math.floor(pz + Math.max(0, dz) + r))
+    // A stamp can only reach rows within r of its centre. Clip each
+    // scanline to that strip to avoid scanning a long diagonal's whole box.
+    const slope = Math.abs(dz) > r ? dx / dz : 0
+    const reach = slope ? r * (1 + Math.abs(slope)) : Infinity
+    for (let j = z0; j <= z1; j++) {
+      const centre = px + (j - pz) * slope
+      const left = Math.max(x0, Math.ceil(centre - reach)),
+        right = Math.min(x1, Math.floor(centre + reach))
+      for (let h = left; h <= right; h++) {
+        const k = j * n + h
+        if (data[k] >= weight) continue
+        const i = Math.max(0, Math.min(steps, Math.round(((h - px) * dx + (j - pz) * dz) * project)))
+        const a = px + (dx * i) / steps,
+          b = pz + (dz * i) / steps
+        const d2 = ((a - h) ** 2 + (b - j) ** 2) * scale
+        if (d2 >= 1) continue
+        const t = 1 - d2
+        data[k] = Math.max(data[k], weight * (t * t * t))
+      }
     }
   })
   const map = new T.DataTexture(data, n, n, T.RedFormat)

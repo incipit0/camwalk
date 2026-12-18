@@ -1,3 +1,5 @@
+import type { Texture } from 'three'
+
 // Vite supplies content-hashed URLs for the prepared textures. Node
 // geometry tools and standalone Vite probes can still use the originals.
 declare const __CAMWALK_TEXTURES__: Record<string, string>
@@ -5,6 +7,76 @@ const urls: Record<string, string> = typeof __CAMWALK_TEXTURES__ === 'undefined'
 
 export function textureURL(source: string) {
   return urls[source] ?? source
+}
+
+// Both outdoor maps retain the original angular resolution. The courtyard
+// peaks below 4 in linear radiance. The sky needs a wider range for the sun.
+export const outdoor = {
+  environment: '/materials/cambridge.hdr',
+  sky: '/materials/sky.hdr',
+  range: 4,
+  skyKnee: 2,
+}
+
+// Trim only unused borders, in multiples of 64 source pixels. Leave at
+// least another 64 before the first UV sample on each trimmed edge for
+// anisotropic filtering and mipmaps. See photoCrops.test.ts.
+function trim(
+  sourceWidth: number,
+  sourceHeight: number,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number
+) {
+  const width = sourceWidth - left - right
+  const height = sourceHeight - top - bottom
+  return { sourceWidth, sourceHeight, rect: { left, top, width, height } }
+}
+type PhotoCrop = ReturnType<typeof trim>
+export const photoCrops: Record<string, PhotoCrop> = {
+  '/chapel/south.jpg': trim(3785, 1785, 704, 768, 512, 192),
+  '/chapel/east.jpg': trim(3024, 2016, 256, 640, 512, 0),
+  '/chapel/west.jpg': trim(1920, 1430, 64, 192, 1344, 0),
+  '/chapel/gate.jpg': trim(1920, 1280, 768, 768, 448, 0),
+  '/chapel/screen.jpg': trim(3024, 2016, 448, 0, 64, 832),
+  '/chapel/east-wall.jpg': trim(2016, 3024, 192, 832, 768, 640),
+  '/memorials/pitt.jpg': trim(2112, 2816, 384, 0, 448, 448),
+  '/memorials/hitcham.jpg': trim(2816, 2112, 320, 0, 320, 384),
+  '/parade-photo/4.jpg': trim(1996, 3000, 64, 256, 64, 448),
+  '/parade-photo/5.jpg': trim(960, 1276, 0, 192, 576, 192),
+  '/parade-photo/6.jpg': trim(1996, 3000, 192, 320, 128, 64),
+  '/parade-photo/13.jpg': trim(960, 1443, 128, 256, 64, 0),
+  '/queens/lodge.jpg': trim(1920, 1440, 832, 0, 0, 704),
+  '/queens/essex.jpg': trim(1920, 1469, 128, 320, 448, 320),
+  '/queens/tower.jpg': trim(1920, 2559, 192, 640, 832, 256),
+  '/queens/bridge.jpg': trim(1920, 1440, 0, 192, 192, 512),
+  // Keep the full books and market-passage photos for the reflection shader.
+  '/sidney-north/blue-boar.jpg': trim(1920, 1440, 0, 0, 64, 384),
+  '/sidney-north/book-upper.jpg': trim(960, 1446, 0, 320, 576, 512),
+  '/sidney-north/fopp.jpg': trim(960, 720, 0, 64, 384, 192),
+  '/sidney-north/green.jpg': trim(960, 1200, 448, 128, 0, 320),
+  '/sidney-north/grocer.jpg': trim(1920, 1440, 640, 0, 128, 192),
+  '/sidney-north/grocer-entrance.jpg': trim(960, 960, 640, 384, 0, 128),
+  '/sidney-north/hobbs.jpg': trim(960, 720, 320, 192, 128, 192),
+  '/sidney-north/posters.jpg': trim(960, 720, 192, 192, 320, 192),
+  '/sidney-north/stationer.jpg': trim(960, 641, 256, 256, 512, 128),
+  '/sidney-north/tea.jpg': trim(960, 720, 0, 64, 448, 128),
+  '/sidney-north/whewell.jpg': trim(960, 1442, 256, 256, 256, 384),
+  '/trinity/10.jpg': trim(960, 1283, 448, 192, 64, 384),
+  '/trinity/14.jpg': trim(960, 1440, 64, 192, 0, 448),
+  '/trinity/aesop.jpg': trim(960, 1440, 64, 768, 128, 0),
+  '/trinity/angel.jpg': trim(960, 1440, 256, 192, 320, 128),
+  '/trinity/gate.jpg': trim(1920, 2261, 320, 320, 384, 192),
+  '/trinity/pier.jpg': trim(960, 757, 256, 0, 256, 64),
+}
+
+// Keep the survey geometry in its original UV system. Texture coordinates
+// start at the bottom left, while Sharp measures from the top left.
+export function applyPhotoCrop(map: Texture, { sourceWidth, sourceHeight, rect }: PhotoCrop) {
+  const { left, top, width, height } = rect
+  map.repeat.set(sourceWidth / width, sourceHeight / height)
+  map.offset.set(-left / width, (top + height - sourceHeight) / height)
 }
 
 // Share the same dimensions and linear exposures between Vite's encoder

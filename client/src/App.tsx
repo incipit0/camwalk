@@ -8,7 +8,13 @@ import { audioContext, chime, soundOn, toggleSound, voiceOn } from './sound'
 
 export type Connection = Socket<ServerEvents, ClientEvents>
 // Keep the landing page independent of the renderer and the physics WASM.
-const Walk = lazy(() => import('./Walk').then(({ Walk }) => ({ default: Walk })))
+// Share the whole Vite import (including its stylesheet promise) between the
+// join gesture and React, even if the socket replies before CSS has arrived.
+let pendingWalk: Promise<typeof import('./Walk')> | undefined
+function loadWalk() {
+  return (pendingWalk ??= import('./Walk'))
+}
+const Walk = lazy(() => loadWalk().then(({ Walk }) => ({ default: Walk })))
 const socket: Connection = io({ autoConnect: false })
 export function App() {
   const [sound, setSound] = useState(soundOn)
@@ -82,6 +88,14 @@ export function App() {
   }, [])
   function join(options: Join) {
     if (!options.name) return setError('Enter a display name first.')
+    // On a direct walk, fetch the renderer while sound starts and the socket
+    // connects. A team can stay in the lobby without ever needing WebGL.
+    if (!options.team || options.team === 'solo') {
+      void loadWalk().catch(() => {
+        // A failed speculative request must not poison a later join.
+        pendingWalk = undefined
+      })
+    }
     setLoading(true)
     setError('')
     // Unlock listening on the join gesture even if the user muted game sounds.

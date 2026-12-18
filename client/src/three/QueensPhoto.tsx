@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo } from 'react'
 import * as T from 'three'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto } from './usePhoto'
 import { type Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -431,19 +431,24 @@ function architecture(k: Kit) {
   southGeometry(k)
   embankment(k)
 }
-const elevations = [
+export const queensElevations = [
   ['lodge', lodge, 1.18],
   ['essex', essexWalls, 1.2],
   ['bridge', river, 1.016],
   ['tower', towers, 1.21],
   ['range', southRange, 1.214],
 ] as const
-function Layer({ entry: [file, build, exposure] }: { entry: (typeof elevations)[number] }) {
-  const map = useLoader(T.TextureLoader, '/queens/' + file + '.jpg')
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+function Layer({ entry: [file, build, exposure] }: { entry: (typeof queensElevations)[number] }) {
+  const map = usePhoto('/queens/' + file + '.jpg')
   const geometry = useMemo(build, [build])
-  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      map.dispose()
+    },
+    [geometry, map]
+  )
+  if (!map.image) return null
   return (
     <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial map={map} color={new T.Color().setScalar(exposure)} roughness={0.81} />
@@ -457,7 +462,7 @@ export function QueensPhoto() {
       <Suspense fallback={null}>
         <QueensBridge />
       </Suspense>
-      {elevations.map((entry) => (
+      {queensElevations.map((entry) => (
         <Suspense key={entry[0]} fallback={null}>
           <Layer entry={entry} />
         </Suspense>

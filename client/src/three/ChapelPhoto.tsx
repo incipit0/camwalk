@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto } from './usePhoto'
 import * as T from 'three'
 import { chapelPlan, crown, lodgePlan, screenPlan, screenRise, screenSpring } from './Kings'
 import { nightGlow, texture } from './materials'
@@ -454,8 +454,6 @@ function eastWall() {
 // Keep photographic masonry under the world's sun, shadows and fog. Only
 // translucent parts of each leaded light pick up the warm evening illumination.
 function photographic(map: T.Texture, exposure: number, shadeCorrection: number) {
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
   const mat = new T.MeshStandardMaterial({
     map,
     roughness: 0.86,
@@ -501,7 +499,7 @@ function photographic(map: T.Texture, exposure: number, shadeCorrection: number)
 
 // Each elevation loads independently. A slower full-resolution image
 // does not hold back any of the other façades.
-const survey = [
+export const chapelSurvey = [
   ['south', south, 0.86, 0],
   ['east', east, 2.2, 0],
   ['west', west, 0.79, 0],
@@ -511,10 +509,10 @@ const survey = [
   ['east-wall', eastWall, 4.47, 0.68],
 ] as const
 
-function Projection({ sheet: [name, make, exposure, shade] }: { sheet: (typeof survey)[number] }) {
-  const image = useLoader(T.TextureLoader, '/chapel/' + name + '.jpg')
+function Projection({ sheet: [name, make, exposure, shade] }: { sheet: (typeof chapelSurvey)[number] }) {
+  const map = usePhoto('/chapel/' + name + '.jpg')
   const geometry = useMemo(make, [make])
-  const material = useMemo(() => photographic(image, exposure, shade), [image, exposure, shade])
+  const material = useMemo(() => photographic(map, exposure, shade), [map, exposure, shade])
   useEffect(
     () => () => {
       geometry.dispose()
@@ -522,13 +520,14 @@ function Projection({ sheet: [name, make, exposure, shade] }: { sheet: (typeof s
     },
     [geometry, material]
   )
+  if (!map.image) return null
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 
 export function ChapelPhoto() {
   return (
     <>
-      {survey.map((sheet) => (
+      {chapelSurvey.map((sheet) => (
         <Suspense key={sheet[0]} fallback={null}>
           <Projection sheet={sheet} />
         </Suspense>

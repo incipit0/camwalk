@@ -2,6 +2,7 @@ import { Suspense, type MutableRefObject, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Optics } from './Optics'
+import { preloadLighting } from './Sky'
 import { WorldModel } from './WorldModel'
 import { Rain } from './Environment'
 
@@ -35,6 +36,8 @@ export function PlayScene({
       flat
       shadows
       onCreated={({ gl }) => {
+        // Fetch in parallel with Rapier startup and the optional GLB probe.
+        preloadLighting()
         if (canvas) canvas.current = gl.domElement
       }}
     >

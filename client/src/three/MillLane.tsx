@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
@@ -202,6 +202,12 @@ function architecture(k: Kit) {
 }
 export function MillLane() {
   const geo = useMemo(walls, [])
+  useEffect(
+    () => () => {
+      for (const geometry of Object.values(geo)) geometry.dispose()
+    },
+    [geo]
+  )
   return (
     <>
       <Model paint={architecture} />

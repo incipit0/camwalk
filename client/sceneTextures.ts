@@ -6,64 +6,93 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { normalizePath, type Plugin } from 'vite'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './src/three/pembrokeCrop'
-import { photoSizes, roomExposures } from './src/three/textureURL'
-import { toneWindow } from './windowTone'
+import { outdoor, photoCrops, photoSizes, roomExposures } from './src/three/textureURL'
+import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const cache = join(root, '.vite/scene')
 const panorama = '/panoramas/cambridge.jpg'
+// The welcome and lobby CSS anchor the same courtyard at 74% / 47%.
+// Only 1/1.86 of its width and 1/1.7 of its height can be on screen.
+// Trim around that anchor, retaining full resolution and a gutter on every side.
+const backdrop = { left: 2368, top: 752, width: 4992, height: 2496 }
+const compactWidth = backdrop.width / 2
 const webp = { quality: 92, smartSubsample: true }
+const projectedWebp = { ...webp, quality: 95 }
+const isOutdoor = (source: string) => source === outdoor.environment || source === outdoor.sky
 
-async function encode(source: string, input: Buffer) {
+async function encode(source: string, input: Buffer, welcomeWidth: number) {
   if (source === panorama) {
     const image = sharp(input)
     const { width, height } = await image.metadata()
     if (width !== pembrokeSourceWidth || height !== pembrokeSourceHeight)
       throw new Error('Update the Pembroke panorama measurements before changing its resolution')
+    if (welcomeWidth) return image.extract(backdrop).resize(welcomeWidth).webp(webp).toBuffer()
     return image.extract(pembrokeCrop).webp({ lossless: true }).toBuffer()
   }
-  if (roomExposures[source]) {
-    const { data, width, height } = toneWindow(input, roomExposures[source])
+  if (roomExposures[source] || isOutdoor(source)) {
+    const { data, width, height } =
+      source === outdoor.environment
+        ? scaleEnvironment(input, outdoor.range)
+        : source === outdoor.sky
+          ? encodeSky(input, outdoor.skyKnee)
+          : toneWindow(input, roomExposures[source])
     return sharp(data, { raw: { width, height, channels: 3 } })
-      .webp(webp)
+      .webp(isOutdoor(source) ? { lossless: true } : webp)
       .toBuffer()
   }
   const image = sharp(input)
+  const crop = photoCrops[source]
+  if (crop) {
+    const { width, height } = await image.metadata()
+    if (width !== crop.sourceWidth || height !== crop.sourceHeight)
+      throw new Error('Update the photo crop before changing the resolution of ' + source)
+    return image.extract(crop.rect).webp(projectedWebp).toBuffer()
+  }
   const size = photoSizes[source]
   if (size) image.resize(...size, { fit: 'fill' })
   return image.webp(webp).toBuffer()
 }
 
-async function prepare(source: string) {
+async function prepare(source: string, welcomeWidth = 0) {
   const input = await readFile(join(root, 'public', source))
   // Bump the recipe version for changes to the exposure curve or resampling.
   const recipe = [
     1,
     sharp.versions,
-    webp,
+    isOutdoor(source) ? outdoor : photoCrops[source] ? projectedWebp : webp,
     photoSizes[source],
     roomExposures[source],
-    source === panorama && [pembrokeCrop, pembrokeSourceWidth, pembrokeSourceHeight],
+    photoCrops[source] ??
+      (source === panorama && [
+        welcomeWidth ? { ...backdrop, welcomeWidth } : pembrokeCrop,
+        pembrokeSourceWidth,
+        pembrokeSourceHeight,
+      ]),
   ]
   const key = createHash('sha256').update(input).update(JSON.stringify(recipe)).digest('hex').slice(0, 16)
-  const file = 'scene-' + parse(source).name + '-' + key + '.webp'
+  const prefix = welcomeWidth ? 'welcome-' : isOutdoor(source) ? 'scene-outdoor-' : 'scene-'
+  const file = prefix + parse(source).name + '-' + key + '.webp'
   const path = join(cache, file)
   let bytes = statSync(path, { throwIfNoEntry: false })?.size
   if (!bytes) {
-    const output = await encode(source, input)
+    const output = await encode(source, input, welcomeWidth)
     const temp = path + '.' + randomUUID()
     await writeFile(temp, output)
     await rename(temp, path)
     bytes = output.length
   }
-  // Some of the smaller diffuse maps are already well compressed.
-  if (source.endsWith('-diff.jpg') && bytes >= input.length) return
+  // A replacement original may already be smaller. Only apply the UV
+  // transform in the client if we actually serve a cropped image.
+  if ((source.endsWith('-diff.jpg') || photoCrops[source]) && bytes >= input.length) return
   return file
 }
 
 export function sceneTextures(): Plugin {
   const assets = new Map<string, string>()
   const inputs: string[] = []
+  let welcomeURL: string
+  let compactURL: string
   return {
     name: 'camwalk-scene-textures',
     async config(_, { command }) {
@@ -71,6 +100,9 @@ export function sceneTextures(): Plugin {
       const materials = await readdir(join(root, 'public/materials'))
       const sources = [
         panorama,
+        outdoor.environment,
+        outdoor.sky,
+        ...Object.keys(photoCrops),
         ...Object.keys(photoSizes),
         ...Object.keys(roomExposures),
         ...materials.filter((f) => f.endsWith('-diff.jpg')).map((f) => '/materials/' + f),
@@ -78,16 +110,60 @@ export function sceneTextures(): Plugin {
       for (const source of sources) inputs.push(normalizePath(join(root, 'public', source)))
       // Bound the number of 8K images decoded concurrently, including on CI.
       const urls: Record<string, string> = {}
+      const add = (file: string) => {
+        const url = (command === 'serve' ? '/.vite/scene/' : '/assets/') + file
+        assets.set(url, join(cache, file))
+        return url
+      }
+      welcomeURL = add((await prepare(panorama, backdrop.width))!)
+      compactURL = add((await prepare(panorama, compactWidth))!)
+      // The first frame can beat the full PBR scans by many seconds. Keep a
+      // tiny version of each real surface in the walk bundle for that interval.
+      const previews: Record<string, string> = {}
+      for (const file of materials.filter((f) => f.endsWith('-diff.jpg'))) {
+        const pixels = await sharp(join(root, 'public/materials', file))
+          .resize(16, 16, { fit: 'fill' })
+          .toColourspace('srgb')
+          .ensureAlpha()
+          .raw()
+          .toBuffer()
+        previews['/materials/' + file] = pixels.toString('base64')
+      }
       for (let i = 0; i < sources.length; i += 2) {
-        const files = await Promise.all(sources.slice(i, i + 2).map(prepare))
+        const files = await Promise.all(sources.slice(i, i + 2).map((source) => prepare(source)))
         files.forEach((file, j) => {
           if (!file) return
-          const url = (command === 'serve' ? '/.vite/scene/' : '/assets/') + file
-          urls[sources[i + j]] = url
-          assets.set(url, join(cache, file))
+          urls[sources[i + j]] = add(file)
         })
       }
-      return { define: { __CAMWALK_TEXTURES__: JSON.stringify(urls) } }
+      return {
+        define: {
+          __CAMWALK_TEXTURES__: JSON.stringify(urls),
+          __CAMWALK_SCAN_PREVIEWS__: JSON.stringify(previews),
+        },
+      }
+    },
+    transformIndexHtml() {
+      // Keep the original field of view as the window changes shape. The
+      // separate in-world Pembroke crop never needs to load on the landing page.
+      const ratio = backdrop.height / pembrokeSourceHeight
+      // In a short embed the backdrop's minimum height can exceed the viewport.
+      const size = `max(100%, ${170 * ratio}vh, ${93 * ratio}vw)`
+      const view = (url: string) => `#root{--college-view:url("${url}") 74% 47% / auto ${size} no-repeat}`
+      // At 1920 × 1080 physical pixels the image is at most 2238 × 1119.
+      // Select the smaller file only when it still covers every device pixel.
+      const compact = [1, 1.25, 1.5, 2]
+        .map(
+          (dpr) =>
+            `(max-resolution:${dpr}dppx) and (max-width:${1920 / dpr}px) and (max-height:${1080 / dpr}px)`
+        )
+        .join(',')
+      return [
+        {
+          tag: 'style',
+          children: `${view(welcomeURL)}@media ${compact}{${view(compactURL)}}`,
+        },
+      ]
     },
     configResolved(config) {
       // A normal page reload would reuse the old URL after a photo is

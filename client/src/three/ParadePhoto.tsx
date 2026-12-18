@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto, useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
@@ -54,7 +54,7 @@ export function hasParadePhoto(id: string) {
 // Pixel coordinates in reference previews at 499 x 750, except No. 5.
 // Where the storefront projects forward of the brickwork, survey the
 // two planes separately to keep the windows and fascia aligned.
-const photos: Photo[] = [
+export const paradePhotos: Photo[] = [
   {
     no: 4,
     wall: [bend, copper],
@@ -346,7 +346,7 @@ function details(k: Kit) {
     wall: [a, b],
     top,
     base,
-  } of photos) {
+  } of paradePhotos) {
     const w = length(a, b)
     k.at(a[0], 0, a[1], yawOf(a, b), () => {
       const small = no === 4 || no === 5 || no === 6 || no === 12 || no === 13
@@ -401,32 +401,32 @@ function details(k: Kit) {
   }
 }
 
-function Facade({ photo }: { photo: Photo }) {
-  const map = useLoader(T.TextureLoader, '/parade-photo/' + photo.no + '.jpg')
-  const geom = useMemo(() => {
-    const { wall, base, top, crop, width = 499, height = 750, glass, aperture, shopTop } = photo
-    const p = new Panels(width, height)
-    const fringe = photo.no === 7 ? 0.165 : 0
-    // The first-floor sash spans the join. Align the left and right
-    // photographs at its centre bar, independently of the two doorways.
-    if (photo.no === 10) p.patch([news, gallery], 0, 0.5, base, top, crop, 0.045)
-    else if (photo.no === 11) p.patch([news, gallery], 0.5, 1, base, top, crop, 0.045)
-    else p.patch(wall, fringe, 1, photo.no === 5 ? 3.55 : base, top, crop, 0.045)
-    if (glass && shopTop) {
-      const [left, right] = aperture ?? [fringe, 1]
-      p.patch(wall, left, right, photo.no === 5 ? 0.46 : 0, shopTop, glass, 0.064)
-      if (photo.no === 7) {
-        // The left margin is outside the source frame. Carry the same
-        // brick courses and displays around to the adjoining party wall.
-        p.patch(wall, 0, fringe, base, top, [310, 94, 374, 94, 407, 469, 330, 470], 0.045)
-        p.patch(wall, 0, fringe, 0, base, [289, 471, 369, 470, 384, 724, 298, 724], 0.064)
-      }
+export function paradeGeometry(photo: Photo) {
+  const { wall, base, top, crop, width = 499, height = 750, glass, aperture, shopTop } = photo
+  const p = new Panels(width, height)
+  const fringe = photo.no === 7 ? 0.165 : 0
+  // The first-floor sash spans the join. Align the left and right
+  // photographs at its centre bar, independently of the two doorways.
+  if (photo.no === 10) p.patch([news, gallery], 0, 0.5, base, top, crop, 0.045)
+  else if (photo.no === 11) p.patch([news, gallery], 0.5, 1, base, top, crop, 0.045)
+  else p.patch(wall, fringe, 1, photo.no === 5 ? 3.55 : base, top, crop, 0.045)
+  if (glass && shopTop) {
+    const [left, right] = aperture ?? [fringe, 1]
+    p.patch(wall, left, right, photo.no === 5 ? 0.46 : 0, shopTop, glass, 0.064)
+    if (photo.no === 7) {
+      // The left margin is outside the source frame. Carry the same
+      // brick courses and displays around to the adjoining party wall.
+      p.patch(wall, 0, fringe, base, top, [310, 94, 374, 94, 407, 469, 330, 470], 0.045)
+      p.patch(wall, 0, fringe, 0, base, [289, 471, 369, 470, 384, 724, 298, 724], 0.064)
     }
-    return p.geometry()
-  }, [photo])
+  }
+  return p.geometry()
+}
+
+function Facade({ photo }: { photo: Photo }) {
+  const map = usePhoto('/parade-photo/' + photo.no + '.jpg')
+  const geom = useMemo(() => paradeGeometry(photo), [photo])
   const material = useMemo(() => {
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
     const mat = new T.MeshStandardMaterial({
       map,
       roughness: 0.77,
@@ -458,6 +458,8 @@ function Facade({ photo }: { photo: Photo }) {
     }
     return mat
   }, [map, photo])
+  useProjectionCleanup(geom, material)
+  if (!map.image) return null
   return <mesh geometry={geom} material={material} receiveShadow />
 }
 
@@ -465,7 +467,7 @@ export function ParadePhoto() {
   return (
     <>
       <Model paint={details} />
-      {photos.map((photo) => (
+      {paradePhotos.map((photo) => (
         <Suspense key={photo.no} fallback={null}>
           <Facade photo={photo} />
         </Suspense>

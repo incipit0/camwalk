@@ -1,9 +1,9 @@
-import { useLoader } from '@react-three/fiber'
+import { usePhoto } from './usePhoto'
+import { usePrepareShader } from './Optics'
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import { texture, nightGlow } from './materials'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './pembrokeCrop'
-import { textureURL } from './textureURL'
 
 // Andreas Mischok's CC0 Cambridge photograph (Poly Haven). Each guide is a
 // vertical line from sill to eaves in a 5600 × 2800 measurement of the source.
@@ -114,13 +114,10 @@ export function pembrokeWalls(cropped: boolean) {
 }
 
 export function PembrokePhoto() {
-  const source = '/panoramas/cambridge.jpg'
-  const url = textureURL(source)
-  const map = useLoader(T.TextureLoader, url)
-  const geo = useMemo(() => pembrokeWalls(url !== source), [url])
+  const map = usePhoto('/panoramas/cambridge.jpg')
+  const ref = usePrepareShader()
+  const geo = useMemo(() => pembrokeWalls(map.userData.prepared), [map])
   const material = useMemo(() => {
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
     const mat = new T.MeshStandardMaterial({
       map,
       roughness: 0.9,
@@ -159,5 +156,6 @@ export function PembrokePhoto() {
     },
     [geo, material, map]
   )
-  return <mesh geometry={geo} material={material} receiveShadow />
+  if (!map.image) return null
+  return <mesh ref={ref} geometry={geo} material={material} receiveShadow />
 }

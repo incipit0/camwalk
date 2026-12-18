@@ -2,6 +2,7 @@ import { useMemo, useEffect } from 'react'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useLoader } from '@react-three/fiber'
+import { WoodLoader } from './usePhoto'
 import { woodenRise } from './CitySurface'
 import { bridges, roadWidth, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -121,7 +122,7 @@ function timbers() {
   return result
 }
 export function QueensBridge() {
-  const [map, normal] = useLoader(T.TextureLoader, ['/queens/wood-diff.jpg', '/queens/wood-nor_gl.jpg'])
+  const [map, normal] = useLoader(WoodLoader, ['/queens/wood-diff.jpg', '/queens/wood-nor_gl.jpg'])
   const geometry = useMemo(timbers, [])
   useEffect(() => () => geometry.dispose(), [geometry])
   map.colorSpace = T.SRGBColorSpace

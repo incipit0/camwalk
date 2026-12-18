@@ -1,25 +1,39 @@
 import { useEffect, useMemo } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type RootState } from '@react-three/fiber'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import { city } from '../geo'
 import { nightGlow, riverTime, wetness } from './materials'
 import { nearest } from './streetPlan'
+import { mirrorDistance, nearRiver, river } from './streetFrustum'
 
-const river = city.water.filter((f) => f.tags.name === 'River Cam' || f.tags.name === 'Mill Pond')
+// The combined sphere covers almost 2 km. Reject a triangle only if a single
+// plane excludes all three corners, allowing 1 cm for rounding at the edge.
+function inView(frustum: T.Frustum, vertices: T.Vector3[]) {
+  triangle: for (let i = 0; i < vertices.length; i += 3) {
+    for (const plane of frustum.planes) {
+      if (
+        plane.distanceToPoint(vertices[i]) < -0.01 &&
+        plane.distanceToPoint(vertices[i + 1]) < -0.01 &&
+        plane.distanceToPoint(vertices[i + 2]) < -0.01
+      )
+        continue triangle
+    }
+    return true
+  }
+  return false
+}
 
 // One shared planar reflection across the mapped river polygons. Render the
 // extra pass only near a bank. The distant surface uses the HDR sky instead.
-function makeMirror() {
-  const coords: number[] = []
+export function makeRiverMirror() {
+  const vertices: T.Vector3[] = []
   for (const f of river) {
     const rings = [f.points, ...(f.holes ?? [])].map((r) => r.map(([x, z]) => new T.Vector2(x, -z)))
     const indices = T.ShapeUtils.triangulateShape(rings[0], rings.slice(1))
-    const flat = rings.flat()
-    for (const tri of indices) for (const i of tri) coords.push(flat[i].x, flat[i].y, 0)
+    const flat = rings.flat().map(({ x, y }) => new T.Vector3(x, y, 0))
+    for (const tri of indices) for (const i of tri) vertices.push(flat[i])
   }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+  const geometry = new T.BufferGeometry().setFromPoints(vertices)
   const water = new Reflector(geometry, {
     textureWidth: 768,
     textureHeight: 480,
@@ -79,10 +93,38 @@ function makeMirror() {
   water.rotation.x = -Math.PI / 2
   const mat = water.material as T.ShaderMaterial
   Object.assign(mat.uniforms, { time: riverTime, rain: wetness, night: nightGlow })
-  return water
+  const projection = new T.Matrix4()
+  const frustum = new T.Frustum()
+  water.visible = false
+  function update({ camera, gl, scene }: Pick<RootState, 'camera' | 'gl' | 'scene'>) {
+    const { x, z } = camera.position
+    // Keep overhead map tiles consistent. In play the camera has already
+    // moved at priority -1. Test the frustum in the water mesh's local space.
+    let visible =
+      nearRiver(camera) &&
+      river.some((f) =>
+        f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < mirrorDistance ** 2)
+      )
+    if (visible && !gl.xr.isPresenting && !(camera instanceof T.ArrayCamera)) {
+      water.updateWorldMatrix(true, false)
+      projection
+        .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        .multiply(water.matrixWorld)
+      visible = inView(frustum.setFromProjectionMatrix(projection), vertices)
+    }
+    if (water.visible && !visible) {
+      // Reflector's nested pass stops here. Finish an empty list at depth 1
+      // so its last draw no longer retains districts unloaded after a teleport.
+      const reflection = gl.renderLists.get(scene, 1)
+      reflection.init()
+      reflection.finish()
+    }
+    water.visible = visible
+  }
+  return { mirror: water, update }
 }
 export function River() {
-  const mirror = useMemo(makeMirror, [])
+  const { mirror, update } = useMemo(makeRiverMirror, [])
   useEffect(
     () => () => {
       mirror.dispose()
@@ -90,14 +132,6 @@ export function River() {
     },
     [mirror]
   )
-  useFrame(({ camera }) => {
-    const { x, z } = camera.position
-    // Overhead map tiles must all use the same HDR water surface. Switching
-    // reflection methods with the tile centre produces seams on the Cam.
-    mirror.visible =
-      camera instanceof T.PerspectiveCamera &&
-      x < 0 &&
-      river.some((f) => f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < 75 * 75))
-  })
+  useFrame(update)
   return <primitive object={mirror} />
 }

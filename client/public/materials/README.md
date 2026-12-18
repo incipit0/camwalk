@@ -2,7 +2,9 @@
 
 These original files come from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They are stored locally under shorter names.
 
-The 3D scene uses WebP copies of diffuse maps when they are smaller at the same resolution. The original files, linear normal and roughness maps, sky and lighting panoramas remain unchanged.
+The 3D scene uses WebP copies of diffuse maps when they are smaller at the same resolution. The walk also uses [prepared versions of the two outdoor HDR panoramas](../../../tools/verification/README.md#scene-textures) at their original dimensions. The source files remain unchanged. The renderer uploads the grayscale roughness scans as single-channel R8 textures. [Scan tests](../../../server/test/scanMaterials.test.ts) check that the red and green samples agree before the shaders use red.
+
+The walk bundle includes a 16 × 16 colour preview of each diffuse scan from the same photograph. Paving, planting and walls can render while the full maps download. The renderer uses a flat normal and matte roughness until their scans arrive. If a prepared WebP fails, the renderer requests the original JPEG. A failed original gets one delayed retry while the preview remains visible.
 
 | Local prefix | Source | Creator | Width per repeat |
 | --- | --- | --- | --- |

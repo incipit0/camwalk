@@ -1,0 +1,95 @@
+import { useEffect } from 'react'
+import { useLoader } from '@react-three/fiber'
+import {
+  CanvasTexture,
+  Loader,
+  type LoadingManager,
+  Texture,
+  TextureLoader,
+  type BufferGeometry,
+  type Material,
+} from 'three'
+import { configurePhoto } from './materials'
+import { textureURL } from './textureURL'
+
+// These decorative maps load behind the same Suspense boundary as the player.
+// A stalled response must not lock out controls. Resolve only once, so a late
+// image can't trigger another shader compilation in the middle of a walk.
+export async function optionalMap<T>(request: Promise<T>, fallback: () => T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(reject, 15000)
+  })
+  try {
+    return await Promise.race([request, timeout])
+  } catch {
+    return fallback()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// An HTML image's load event can precede pixel decoding. A whole row of
+// elevations then decodes synchronously at first draw. Decode off the render
+// path and let the browser reclaim decoded pixels between district visits.
+export async function loadElevation(file: string, url: string, manager?: LoadingManager) {
+  const html = new TextureLoader(manager)
+  for (const path of url === file ? [file] : [url, file]) {
+    try {
+      const map = await html.loadAsync(path)
+      await map.image.decode?.()
+      // A missing prepared WebP can be served from the original JPEG. Its
+      // UVs are already in the original coordinate system.
+      map.userData.prepared = path !== file
+      return configurePhoto(map, file, path)
+    } catch {
+      // A missing optional photograph must not abort its whole neighbourhood.
+    }
+  }
+  return new Texture()
+}
+
+class ElevationLoader extends Loader<Texture> {
+  override load(file: string, loaded: (texture: Texture) => void) {
+    void loadElevation(file, textureURL(file), this.manager).then(loaded)
+  }
+}
+
+// The physics foundation waits on the tree maps. A failed decorative
+// download must not keep the whole city behind the loading screen.
+export class WoodLoader extends Loader<Texture> {
+  override load(file: string, loaded: (map: Texture) => void) {
+    void optionalMap(new TextureLoader(this.manager).loadAsync(file), () => {
+      const image = document.createElement('canvas')
+      image.width = image.height = 1
+      // Leave missing cutout foliage transparent, with the branch geometry
+      // intact. Use a flat normal or plain timber for bark and bridge beams.
+      if (!file.endsWith('.png')) {
+        const ctx = image.getContext('2d')!
+        ctx.fillStyle = file.includes('nor_gl') ? '#8080ff' : '#795f48'
+        ctx.fillRect(0, 0, 1, 1)
+      }
+      return new CanvasTexture(image)
+    }).then(loaded)
+  }
+}
+
+export function preloadPhoto(file: string) {
+  useLoader.preload(ElevationLoader, file)
+}
+
+// R3F cannot release geometry and material passed as mesh props. Each
+// projection owns these objects, but its photograph can have other users.
+export function useProjectionCleanup(geometry: BufferGeometry, material?: Material) {
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => material?.dispose(), [material])
+}
+
+// Keep each photographed elevation in its own Suspense boundary.
+export function usePhoto(file: string) {
+  const map = useLoader(ElevationLoader, file)
+  useEffect(() => {
+    if (!map.image) return () => useLoader.clear(ElevationLoader, file)
+  }, [file, map])
+  return map
+}

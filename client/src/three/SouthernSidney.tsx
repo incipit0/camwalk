@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
@@ -621,12 +621,10 @@ function shops(k: Kit) {
   })
 }
 function Projection({ id, exposure, build }: (typeof images)[number]) {
-  const original = useLoader(T.TextureLoader, '/sidney-south/' + id + '.jpg')
+  const original = usePhoto('/sidney-south/' + id + '.jpg')
   const geometry = useMemo(build, [build])
   const material = useMemo(() => {
     const map = original.clone()
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
     map.needsUpdate = true
     const m = new T.MeshStandardMaterial({ map, color: new T.Color().setScalar(exposure), roughness: 0.82 })
     m.onBeforeCompile = (shader) => {
@@ -656,6 +654,7 @@ function Projection({ id, exposure, build }: (typeof images)[number]) {
     },
     [geometry, material]
   )
+  if (!original.image) return null
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 export function SouthernSidney() {

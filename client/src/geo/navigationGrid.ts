@@ -30,53 +30,82 @@ const blocked = 64,
   checked = 32,
   mask = 31
 const edges = [1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width]
-type Scratch = { prev: Int8Array; score: Int32Array }
+// Each diagonal needs two of the preceding cardinal steps to be open.
+const diagonalMasks = [0b0101, 0b0110, 0b1001, 0b1010]
+type Scratch = { prev: Int8Array; score: Int32Array; costs: Uint8Array }
 const maxScore = 2147483647
 
 export function navigationGrid() {
   const tiles: Uint8Array[] = new Array(cols * rows)
   const scratch: Scratch[] = []
-  const cells = (id: number) => (tiles[tile(id)] ??= new Uint8Array(area).fill(19))
+  // Keep strokes in registration order, but rasterise only the 76.8 m tiles
+  // a route actually visits. The first pin no longer paints the whole city.
+  type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean }
+  const pending = new Array<Stroke[] | undefined>(cols * rows)
   const narrow = new Set<number>()
-  // Prefer mapped streets over shortcuts across lawns and open yards.
-  function stroke(points: Vec2[], r: number, obstacle = false, passage = false) {
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1],
-        b = points[i],
-        pad = r + 1.3
-      const lo = Math.max(0, cell(Math.min(a[0], b[0]) - pad)),
-        hi = Math.min(width - 1, cell(Math.max(a[0], b[0]) + pad))
-      const top = Math.max(0, cell(Math.min(a[1], b[1]) - pad)),
-        bottom = Math.min(count / width - 1, cell(Math.max(a[1], b[1]) + pad))
-      // Clip long diagonal roads to a narrow interval on each scanline.
-      // Any point within pad is within pad of the line in both axes.
-      const slope = a[1] === b[1] ? 0 : (b[0] - a[0]) / (b[1] - a[1])
-      const reach = pad * (1 + Math.abs(slope))
-      for (let z = top; z <= bottom; z++) {
-        const y = world(z)
-        const centre = a[0] + (y - a[1]) * slope
-        const left = slope ? Math.max(lo, cell(centre - reach)) : lo
-        const right = slope ? Math.min(hi, cell(centre + reach)) : hi
-        for (let x = left; x <= right; x++) {
-          const d = nearest(world(x), y, a, b)
-          if (d >= pad * pad) continue
-          const id = x + z * width
-          if (passage && d < 1.32 ** 2) narrow.add(id)
-          const page = cells(id),
-            j = index(id)
-          if (obstacle) {
-            if (d < r * r) page[j] = blocked
-          } else if (page[j] !== blocked) page[j] = Math.min(page[j], d <= r * r ? 10 : 14)
-        }
+  function paint(page: Uint8Array, n: number, { a, b, r, obstacle, passage }: Stroke) {
+    const x0 = (n % cols) * side,
+      z0 = Math.floor(n / cols) * side
+    const pad = r + 1.3
+    const lo = Math.max(x0, cell(Math.min(a[0], b[0]) - pad)),
+      hi = Math.min(x0 + side - 1, cell(Math.max(a[0], b[0]) + pad))
+    const top = Math.max(z0, cell(Math.min(a[1], b[1]) - pad)),
+      bottom = Math.min(z0 + side - 1, cell(Math.max(a[1], b[1]) + pad))
+    // Clip long diagonal roads to a narrow interval on each scanline.
+    // Any point within pad is within pad of the line in both axes.
+    const slope = a[1] === b[1] ? 0 : (b[0] - a[0]) / (b[1] - a[1])
+    const reach = pad * (1 + Math.abs(slope))
+    for (let z = top; z <= bottom; z++) {
+      const y = world(z)
+      const centre = a[0] + (y - a[1]) * slope
+      const left = slope ? Math.max(lo, cell(centre - reach)) : lo
+      const right = slope ? Math.min(hi, cell(centre + reach)) : hi
+      for (let x = left; x <= right; x++) {
+        const d = nearest(world(x), y, a, b)
+        if (d >= pad * pad) continue
+        if (passage && d < 1.32 ** 2) narrow.add(x + z * width)
+        const j = (z - z0) * side + x - x0
+        if (obstacle) {
+          if (d < r * r) page[j] = blocked
+        } else if (page[j] !== blocked) page[j] = Math.min(page[j], d <= r * r ? 10 : 14)
       }
     }
   }
-  const clear = (id: number) => {
-    const page = cells(id),
-      j = index(id)
+  function cells(n: number) {
+    if (tiles[n]) return tiles[n]
+    const page = new Uint8Array(area).fill(19)
+    tiles[n] = page
+    const strokes = pending[n]
+    if (strokes) {
+      for (const line of strokes) paint(page, n, line)
+      pending[n] = undefined
+    }
+    return page
+  }
+  // Prefer mapped streets over shortcuts across lawns and open yards.
+  function stroke(points: Vec2[], r: number, obstacle = false, passage = false) {
+    const pad = r + 1.3
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i]
+      const line = { a, b, r, obstacle, passage }
+      const lo = Math.max(0, Math.floor(cell(Math.min(a[0], b[0]) - pad) / side)),
+        hi = Math.min(cols - 1, Math.floor(cell(Math.max(a[0], b[0]) + pad) / side))
+      const top = Math.max(0, Math.floor(cell(Math.min(a[1], b[1]) - pad) / side)),
+        bottom = Math.min(rows - 1, Math.floor(cell(Math.max(a[1], b[1]) + pad) / side))
+      for (let z = top; z <= bottom; z++)
+        for (let x = lo; x <= hi; x++) {
+          const n = z * cols + x
+          if (tiles[n]) paint(tiles[n], n, line)
+          else (pending[n] ??= []).push(line)
+        }
+    }
+  }
+  const cellCost = (id: number, page: Uint8Array, j: number) => {
     if (page[j] < checked)
       page[j] = streetClear(xAt(id), zAt(id), narrow.has(id) ? 0.49 : 0.75) ? page[j] | checked : blocked
-    return page[j] !== blocked
+    // A blocked cell has no cost bits. All other cells cost 10, 14 or 19.
+    return page[j] & mask
   }
   function snap([x, z]: Vec2, landing = false) {
     if (!withinCity(x, z)) return -1
@@ -91,7 +120,11 @@ export function navigationGrid() {
           const id = (row + j) * width + (col + i)
           if (id < 0 || id >= count) continue
           const d = Math.hypot(xAt(id) - x, zAt(id) - z)
-          if (d < min && clear(id) && (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))) {
+          if (
+            d < min &&
+            cellCost(id, cells(tile(id)), index(id)) &&
+            (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))
+          ) {
             min = d
             best = id
           }
@@ -107,7 +140,9 @@ export function navigationGrid() {
         Z = z + ((v - z) * i) / 9
       if (
         !streetClear(X, Z, 0.47) ||
-        streetObstacles.some((f) => Math.hypot(X - f.pos[0], Z - f.pos[1]) < f.r + 0.46)
+        streetObstacles.some(
+          (f) => Math.abs(X - f.pos[0]) < f.r + 0.46 && Math.hypot(X - f.pos[0], Z - f.pos[1]) < f.r + 0.46
+        )
       )
         return false
     }
@@ -133,7 +168,10 @@ export function navigationGrid() {
     function page(id: number) {
       const n = tile(id)
       if (pages[n]) return pages[n]
-      const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area) }
+      // A pooled score page can belong to a different tile on the next walk.
+      const costs = cells(n)
+      const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area), costs }
+      buffer.costs = costs
       // Keep a bounded pool between requests. Large one-off detours can release their memory.
       if (used < 256) scratch[used] = buffer
       used++
@@ -177,24 +215,23 @@ export function navigationGrid() {
         z = Math.floor(goal / width)
       const queue = new Map<number, number[]>()
       let next = maxScore
-      function offer(id: number, g: number, dir: number) {
-        const { prev, score } = page(id),
-          j = index(id)
+      function offer(id: number, g: number, dir: number, { prev, score }: Scratch, j: number) {
         if (g >= score[j]) return
         score[j] = g
         prev[j] = reverse ? dir + 8 : dir
         const dx = Math.abs((id % width) - x),
           dz = Math.abs(Math.floor(id / width) - z)
         const f = g + weight * Math.max(dx, dz) + Math.round(weight * 0.4) * Math.min(dx, dz)
-        if (!queue.has(f)) queue.set(f, [])
-        queue.get(f)!.push(id)
+        const bucket = queue.get(f)
+        if (bucket) bucket.push(id)
+        else queue.set(f, [id])
         next = Math.min(next, f)
       }
-      offer(origin, 0, 0)
+      offer(origin, 0, 0, page(origin), index(origin))
       return (): Vec2[] | undefined => {
         while (queue.size) {
-          while (!queue.has(next)) next++
-          const at = queue.get(next)!
+          let at = queue.get(next)
+          while (!at) at = queue.get(++next)
           const id = at.pop()!
           if (!at.length) queue.delete(next)
           const { score, prev } = page(id),
@@ -202,23 +239,26 @@ export function navigationGrid() {
           const g = score[j]
           if (g < 0) continue
           score[j] = -1
+          let open = 0
           for (let dir = 0; dir < edges.length; dir++) {
             const edge = edges[dir],
               to = id + edge
-            if (!clear(to)) continue
             const neighbour = page(to),
               k = index(to)
+            const cost = cellCost(to, neighbour.costs, k)
+            if (!cost) continue
+            // A settled cardinal still counts as open for the diagonals.
+            if (dir < 4) open |= 1 << dir
             const other = neighbour.score[k] !== maxScore && neighbour.prev[k] >= 8 !== reverse
             if (!other && neighbour.score[k] < 0) continue
             const diagonal = dir >= 4
             if (diagonal) {
-              const dz = Math.sign(edge) * width
-              if ((!clear(id + dz) || !clear(to - dz)) && !openDiagonal(id, to)) continue
+              const needed = diagonalMasks[dir - 4]
+              if ((open & needed) !== needed && !openDiagonal(id, to)) continue
             }
             if (other) return reverse ? join(to, id) : join(id, to)
-            const cost = cells(to)[k] & mask
             const bend = id !== origin && prev[j] % 8 !== dir ? 2 : 0
-            offer(to, g + Math.round(cost * (diagonal ? 1.4 : 1)) + bend, dir)
+            offer(to, g + Math.round(cost * (diagonal ? 1.4 : 1)) + bend, dir, neighbour, k)
           }
           return
         }

@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
 import { spawn, type Pose, type Item } from '@camwalk/shared'
 import { createWorld } from '../src/world'
-import { photoSizes, roomExposures } from '../../client/src/three/textureURL'
+import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
 process.env.OPENAI_API_KEY = ''
 const world = createWorld(':memory:', undefined, {
@@ -559,10 +559,33 @@ async function publicVoice(listener: Page) {
 try {
   const guest = await browser.newPage({ viewport, permissions: [] })
   await guest.addInitScript(observeMics)
+  const landing = new Set<string>()
+  guest.on('request', (r) => landing.add(new URL(r.url()).pathname))
   await guest.goto(home)
   await guest.fill('#name', 'Visitor')
   await guest.getByTitle('Honey').click()
   assert.equal(await guest.getByText(/Hear other walkers/).count(), 0)
+  assert(!landing.has('/panoramas/cambridge.jpg'), 'Landing requested the full 8K panorama')
+  assert.equal(
+    [...landing].filter((p) => p.startsWith('/assets/welcome-cambridge-')).length,
+    1,
+    'The landing page should only request one courtyard size'
+  )
+  const courtyardWidth = () =>
+    guest.locator('.backdrop').evaluate(async (el) => {
+      const url = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+      if (!url) throw new Error('Missing courtyard backdrop')
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      return image.naturalWidth
+    })
+  assert.equal(await courtyardWidth(), 2496)
+  await guest.setViewportSize({ width: 2560, height: 1440 })
+  assert.equal(await courtyardWidth(), 4992)
+  await guest.setViewportSize(viewport)
+  for (const p of landing)
+    assert(!/^\/assets\/(three-core|webgl|render-runtime|rapier-physics|Walk)-/.test(p), 'Premature load ' + p)
   const downloads = new Set<string>()
   guest.on('response', (r) => {
     if (r.ok()) downloads.add(new URL(r.url()).pathname)
@@ -570,13 +593,27 @@ try {
   await guest.getByRole('button', { name: 'Explore as guest' }).click()
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
   await guest.getByTitle('First person (V)').waitFor()
-  // The original Cambridge panorama belongs to the landing page. Entering
-  // the walk should fetch prepared backdrops while retaining outdoor HDR.
-  for (const source of [...Object.keys(photoSizes), ...Object.keys(roomExposures)])
+  // The landing panorama is separate. In the walk the light, sky, shop
+  // windows and projected elevations each use their own prepared textures.
+  for (const source of [
+    ...Object.keys(photoSizes),
+    ...Object.keys(photoCrops),
+    ...Object.keys(roomExposures),
+    outdoor.environment,
+    outdoor.sky,
+  ])
     assert(!downloads.has(source), 'Walk downloaded the full source ' + source)
-  for (const source of ['/materials/cambridge.hdr', '/materials/sky.hdr'])
-    assert(downloads.has(source), 'Missing outdoor lighting ' + source)
-  for (const name of ['gear_store', 'warm_restaurant', 'comfy_cafe', 'brick-diff'])
+  for (const name of [
+    'gear_store',
+    'warm_restaurant',
+    'comfy_cafe',
+    'brick-diff',
+    'outdoor-cambridge',
+    'outdoor-sky',
+    'screen',
+    'hitcham',
+    '5',
+  ])
     assert(
       [...downloads].some((url) => url.startsWith('/assets/scene-' + name + '-') && url.endsWith('.webp')),
       'Missing prepared texture ' + name

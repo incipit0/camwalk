@@ -2,10 +2,18 @@ import { RiverBirds } from './RiverBirds'
 import { XuMemorial } from './XuMemorial'
 import { memorialModels } from './Memorials'
 import { xuZhimo } from '../geo/xuZhimo'
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { Stars } from '@react-three/drei'
 import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
@@ -33,30 +41,8 @@ import { River } from './River'
 import { GroundShadows } from './GroundShadows'
 import { riverside } from './Bridges'
 import { Model } from './Model'
-import { riverTime, nightGlow, wetness } from './materials'
-
-function Sky({ night, rain }: { night: boolean; rain: boolean }) {
-  const [light, sky] = useLoader(RGBELoader, ['/materials/cambridge.hdr', '/materials/sky.hdr'])
-  const scene = useThree((s) => s.scene)
-  useLayoutEffect(() => {
-    light.mapping = sky.mapping = T.EquirectangularReflectionMapping
-    scene.environment = light
-    scene.environmentIntensity = night ? 0.115 : rain ? 0.54 : 0.46
-    nightGlow.value = night ? 1 : 0
-    wetness.value = rain ? 1 : 0
-    scene.background = night ? new T.Color('#131e33') : sky
-    scene.backgroundIntensity = rain ? 0.42 : 0.685
-    scene.backgroundRotation.y = 1.55
-    return () => {
-      scene.environment = null
-      scene.background = null
-      scene.environmentIntensity = scene.backgroundIntensity = 1
-      scene.backgroundRotation.y = 0
-      nightGlow.value = wetness.value = 0
-    }
-  }, [night, rain, scene, light, sky])
-  return null
-}
+import { riverTime } from './materials'
+import { useSky } from './Sky'
 
 function LampHalos({ rain }: { rain: boolean }) {
   const locations = useMemo(
@@ -110,7 +96,10 @@ const sunlightOffset = new T.Vector3(6, 33, 48)
 const lightRight = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), sunlightOffset).normalize()
 const lightUp = new T.Vector3().crossVectors(sunlightOffset, lightRight).normalize()
 const shadowSpan = 72
-export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
+export function Sunlight({ night, rain, children }: { night: boolean; rain: boolean; children?: ReactNode }) {
+  // Build the city with its reflection environment from the first frame.
+  // Adding it after the first draw recompiles every lit shader during play.
+  const sky = useSky(night, rain)
   const sunlight = useRef<T.DirectionalLight>(null)
   const stars = useRef<T.Points>(null)
   const renderer = useThree((s) => s.gl)
@@ -139,19 +128,19 @@ export function Sunlight({ night, rain }: { night: boolean; rain: boolean }) {
     }
     sun.position.copy(center).add(sunlightOffset)
     sun.target.updateMatrixWorld()
+    if (!night) return
     const d = ([a, b]: number[]) => (a - x) ** 2 + (b - z) ** 2
     candidates.sort((a, b) => d(a) - d(b))
     lights.current.forEach((l, i) => {
       const [a, b] = candidates[i]
       l.position.set(a, 4.2, b)
-      l.intensity = night ? 48 : 0
+      l.intensity = 48
     })
   })
   return (
     <>
-      <Suspense fallback={<color attach="background" args={[night ? '#182031' : '#cbdfef']} />}>
-        <Sky night={night} rain={rain} />
-      </Suspense>
+      {sky}
+      {children}
       {night && !rain && <Stars ref={stars} radius={105} depth={40} count={2600} factor={2.2} fade />}
       {night && <LampHalos rain={rain} />}
       <fog

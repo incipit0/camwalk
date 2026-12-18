@@ -28,7 +28,7 @@ const errors = []
 // Install observers in this browser context only. No telemetry in the game.
 function observe() {
   performance.setResourceTimingBufferSize(3000)
-  const stats = (window.bench = { peakHeapBytes: 0, frames: [] })
+  const stats = (window.bench = { peakHeapBytes: 0, frames: [], entryFrames: [] })
   const sample = () => {
     if (stats.start) stats.peakHeapBytes = Math.max(stats.peakHeapBytes, performance.memory.usedJSHeapSize)
   }
@@ -52,11 +52,31 @@ function observe() {
       if (!stats.ready) {
         stats.ready = time
         stats.entryPeak = stats.peakHeapBytes
+        stats.firstPrograms = renderer.info.programs.length
         const gl = renderer.getContext()
         const debug = gl.getExtension('WEBGL_debug_renderer_info')
         stats.gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
       }
+      // Late lighting or photo uploads can stall a walk after controls
+      // appear. Record the next 120 frame gaps separately from entry time.
+      if (stats.entryFrames.length <= 120) {
+        stats.entryFrames.push(time)
+        if (stats.entryFrames.length === 121) {
+          stats.street = {
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            programs: renderer.info.programs.length,
+            ...renderer.info.memory,
+          }
+        }
+      }
       const pos = camera.position
+      // Allow for the third-person camera arm. The emitted player position
+      // is checked separately to within 1.5 m of the pin.
+      const trip = stats.teleport
+      if (trip?.clicked && trip.frames.length <= 60) {
+        if (trip.frames.length || Math.hypot(pos.x - trip.x, pos.z - trip.z) < 8) trip.frames.push(time)
+      }
       const change = Math.abs(x - pos.x) > 45 || Math.abs(z - pos.z) > 45
       if (change) {
         x = pos.x
@@ -74,8 +94,28 @@ function times(intervals) {
 }
 
 async function enter(page) {
+  // Chrome occasionally omits the CSS background from Resource Timing, even
+  // after a successful multi-megabyte transfer. Capture actual network bytes
+  // for the landing page, then detach before timing the game.
+  const cdp = await page.context().newCDPSession(page)
+  const paths = new Map()
+  let landingTransferBytes = 0
+  let landingScriptBytes = 0
+  await cdp.send('Network.enable')
+  cdp.on('Network.requestWillBeSent', ({ requestId, type, request }) => {
+    if (type !== 'Document' && request.url.startsWith(home + '/'))
+      paths.set(requestId, new URL(request.url).pathname)
+  })
+  cdp.on('Network.loadingFinished', ({ requestId, encodedDataLength }) => {
+    const path = paths.get(requestId)
+    if (!path) return
+    landingTransferBytes += encodedDataLength
+    if (path.endsWith('.js')) landingScriptBytes += encodedDataLength
+  })
   await page.goto(home)
   await page.fill('#name', 'Riley')
+  await page.waitForLoadState('networkidle')
+  await cdp.detach()
   await page.evaluate(() => {
     document.addEventListener(
       'click',
@@ -86,13 +126,17 @@ async function enter(page) {
     )
   })
   await page.getByRole('button', { name: 'Explore as guest' }).click()
-  await page.waitForFunction(() => window.bench.ready, null, { timeout: 90000 })
-  return page.evaluate(() => {
-    const { ready, start, entryPeak } = window.bench
+  await page.waitForFunction(() => window.bench.street, null, { timeout: 90000 })
+  const { entryFrames, ...entry } = await page.evaluate(() => {
+    const { ready, start, entryPeak, firstPrograms, entryFrames, street } = window.bench
     // Resource Timing reports complete HTTP resources, excludes Socket.IO frames.
-    const resources = performance
-      .getEntriesByType('resource')
-      .filter((r) => r.startTime >= start && r.responseEnd <= ready)
+    const observed = performance.getEntriesByType('resource').filter((r) => r.responseEnd <= entryFrames.at(-1))
+    const completed = observed.filter((r) => r.startTime >= start)
+    const resources = completed.filter((r) => r.responseEnd <= ready)
+    const postControlTransferBytes = completed.reduce(
+      (sum, r) => sum + (r.responseEnd > ready ? r.transferSize : 0),
+      0
+    )
     const byType = {}
     const images = []
     for (const r of resources) {
@@ -104,7 +148,11 @@ async function enter(page) {
     return {
       gpu: window.bench.gpu,
       joinToControlMs: Math.round(ready - start),
+      entryFrames,
+      firstPrograms,
+      street,
       transferBytes: resources.reduce((sum, r) => sum + r.transferSize, 0),
+      postControlTransferBytes,
       byType,
       images: images.sort((a, b) => b.bytes - a.bytes),
       peakHeapBytes: entryPeak,
@@ -113,6 +161,12 @@ async function enter(page) {
         .map((r) => new URL(r.name).pathname),
     }
   })
+  return {
+    ...entry,
+    landingTransferBytes,
+    landingScriptBytes,
+    entryFrameGapsMs: times(entryFrames.slice(1).map((t, i) => t - entryFrames[i])),
+  }
 }
 
 // Drop exact pins at both ends of the stretch on w1530338643, and at
@@ -131,18 +185,75 @@ async function pin(page, [x, z], action) {
   await map.getByRole('button', { name: action }).click()
 }
 
+// Run inside the page. Start each clock in the capture phase so Playwright's
+// waits for actionability and gaps between gestures do not count as UI work.
+function armTeleport([x, z]) {
+  const trip = (window.bench.teleport = { x, z, frames: [], mapOpenMs: null, fullMapMs: null, pinMs: null })
+  const controller = new AbortController()
+  const options = { capture: true, signal: controller.signal }
+  function untilFrame(key, ready) {
+    const start = performance.now()
+    requestAnimationFrame(function check() {
+      if (ready()) trip[key] = Math.round(performance.now() - start)
+      else if (!trip.clicked) requestAnimationFrame(check)
+    })
+  }
+  window.addEventListener(
+    'keydown',
+    () => untilFrame('mapOpenMs', () => document.querySelector('.city-atlas[open]')),
+    { ...options, once: true }
+  )
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.target.matches('.city-stage[data-placing-pin="true"] canvas'))
+        untilFrame('pinMs', () => document.querySelector('.city-stage[data-placing-pin="false"] .city-pin'))
+    },
+    options
+  )
+  window.addEventListener(
+    'click',
+    (e) => {
+      const button = e.target.closest('button')
+      if (button?.matches('.city-region'))
+        untilFrame('fullMapMs', () => button.textContent.trim() === 'City centre')
+      if (button?.closest('.city-travel')) {
+        trip.clicked = performance.now()
+        controller.abort()
+      }
+    },
+    options
+  )
+}
+
 async function visit(page, pose) {
   const cdp = await page.context().newCDPSession(page)
+  const teleports = []
   function arrived([x, z]) {
     const last = pose()
     assert(last && Math.hypot(last.x - x, last.z - z) < 1.5, 'Unexpected arrival ' + JSON.stringify(last))
   }
-  async function teleport(pos) {
+  async function teleport(stop, pos) {
+    await page.evaluate(armTeleport, pos)
     await pin(page, pos, 'Teleport here')
-    await page.evaluate(async () => {
-      for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame)
+    await page.waitForFunction(() => window.bench.teleport.frames.length === 61, null, {
+      polling: 100,
+      timeout: 60000,
+    })
+    const { mapOpenMs, fullMapMs, pinMs, clicked, frames } = await page.evaluate(() => {
+      const trip = window.bench.teleport
+      window.bench.teleport = null
+      return trip
     })
     arrived(pos)
+    teleports.push({
+      stop,
+      mapOpenMs,
+      fullMapMs,
+      pinMs,
+      clickToArrivalMs: Math.round(frames[0] - clicked),
+      arrivalFrameGapsMs: times(frames.slice(1).map((time, i) => time - frames[i])),
+    })
   }
   async function walk(pos) {
     await page.evaluate(() => {
@@ -169,26 +280,28 @@ async function visit(page, pose) {
   }
   const guest = [1128.6, 299],
     emery = [1227.8, 361.8]
-  await teleport(guest)
+  await teleport('guest', guest)
   const walks = [await walk(emery), await walk(guest)]
   console.log('Mill Road out and back', JSON.stringify(walks))
   const stops = []
   const station = [1334, 1076],
     coop = [1195.63, 334.83]
   for (const pos of [station, coop, station, coop, station]) {
-    await teleport(pos)
+    const stop = pos === station ? 'station' : 'coop'
+    await teleport(stop, pos)
     await cdp.send('HeapProfiler.collectGarbage')
     const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage')
     const memory = await page.evaluate(() => ({ ...window.bench.memory }))
     stops.push({
-      stop: pos === station ? 'station' : 'coop',
+      stop,
       ...memory,
       heapBytes: usedSize,
       backingStorageSize,
     })
   }
   console.table(stops)
-  return { walks, stops, peakHeapBytes: await page.evaluate(() => window.bench.peakHeapBytes) }
+  console.log('Map and arrival times', JSON.stringify(teleports))
+  return { walks, stops, teleports, peakHeapBytes: await page.evaluate(() => window.bench.peakHeapBytes) }
 }
 
 let browser

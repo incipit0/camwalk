@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useEffect } from 'react'
-import { useLoader } from '@react-three/fiber'
 import * as T from 'three'
+import { usePhoto } from './usePhoto'
 import { type Vec2 } from '../geo'
 import { bicycle } from './furniture'
 import { Model } from './Model'
@@ -34,7 +34,7 @@ export function trinityFront(id: string, x: number, z: number, y: number) {
   return shopWall(id, x, z, y)
 }
 
-function eastGate() {
+export function eastGate() {
   const p = new Panels(1920, 2261)
   const wall: [Vec2, Vec2] = [
     [-3.81, 0],
@@ -161,7 +161,7 @@ function gateDetails(k: Kit) {
 }
 
 // Additional, less foreshortened views of the carved niche and heraldry.
-function carvings() {
+export function carvings() {
   const p = new Panels(480, 378)
   const edge: [Vec2, Vec2] = [
     [-3.81, 0],
@@ -202,7 +202,7 @@ const ranges: [Vec2, Vec2][] = [
   ],
 ]
 const rangeBays = [2, 2, 2, 4, 3, 1, 1]
-function sideRanges() {
+export function sideRanges() {
   const p = new Panels(1920, 2261)
   for (const [i, edge] of ranges.entries()) {
     const n = rangeBays[i]
@@ -290,11 +290,9 @@ function Exposure({
   create: () => T.BufferGeometry
   strength?: number
 }) {
-  const map = useLoader(T.TextureLoader, '/trinity/' + file + '.jpg')
+  const map = usePhoto('/trinity/' + file + '.jpg')
   const geometry = useMemo(create, [create])
   const material = useMemo(() => {
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
     const m = new T.MeshStandardMaterial({ map, color: new T.Color().setScalar(strength), roughness: 0.78 })
     m.onBeforeCompile = (s) => {
       s.uniforms.nightGlow = nightGlow
@@ -323,6 +321,7 @@ function Exposure({
     },
     [geometry, map, material]
   )
+  if (!map.image) return null
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 

@@ -99,12 +99,41 @@ export function visibleWall(f: Feature) {
   )
 }
 
+// The shoreline cuts and passages determine the final size as we build.
+// Stage the values in small typed pages to avoid growing two large JS
+// arrays, then join them once into exact-size buffers for Rapier.
+function meshBuffer<T extends Float32Array | Uint32Array>(Type: new (length: number) => T) {
+  const capacity = 65536
+  const pages: T[] = []
+  let used = 0
+  return {
+    get length() {
+      return used
+    },
+    push(...values: number[]) {
+      for (let i = 0; i < values.length; i++) {
+        const offset = used++ % capacity
+        if (offset === 0) pages.push(new Type(capacity))
+        pages[pages.length - 1][offset] = values[i]
+      }
+    },
+    finish() {
+      const data = new Type(used)
+      for (const [i, page] of pages.entries()) {
+        const offset = i * capacity
+        data.set(page.subarray(0, used - offset), offset)
+      }
+      return data
+    },
+  }
+}
+
 // Use the same mapped edges as the visual model. Keep rendering details
 // (sills, flowers, roof tracery) out of the broad phase. Dense detail
 // can then stream in and out without ever changing a physical boundary.
-export function collisionSurface() {
-  const p: number[] = [],
-    faces: number[] = []
+export function collisionTrimesh() {
+  const p = meshBuffer(Float32Array),
+    faces = meshBuffer(Uint32Array)
   function quad(a: Vec2, b: Vec2, c: Vec2, d: Vec2, lo: number, hi: number) {
     const n = p.length / 3
     p.push(a[0], lo, a[1], b[0], lo, b[1], c[0], hi, c[1], d[0], hi, d[1])
@@ -260,14 +289,20 @@ export function collisionSurface() {
       for (const v of [-w, w]) wall(point(0, v), point(1, v), 1.12)
     }
   }
+  // Test bank samples every 42 cm. Resolve each approach width once and
+  // skip bridges outside the sample's easting before the distance test.
+  const spans = bridges.map((f) => {
+    const a = f.points[0],
+      b = f.points[f.points.length - 1]
+    const r = f.tags.name === 'Silver Street' ? 5.6 : roadWidth(f) * 0.5 + 0.52
+    return { a, b, radiusSq: r ** 2, west: Math.min(a[0], b[0]) - r, east: Math.max(a[0], b[0]) + r }
+  })
   function opening(x: number, z: number) {
     if (Math.hypot(x - dock.x, z - dock.z) < 3.25) return true
     if (regionalCrossing(x, z, 0.84)) return true
-    return bridges.some(
-      (f) =>
-        nearest(x, z, f.points[0], f.points[f.points.length - 1]) <
-        (f.tags.name === 'Silver Street' ? 5.6 : roadWidth(f) * 0.5 + 0.52) ** 2
-    )
+    for (const span of spans)
+      if (x >= span.west && x <= span.east && nearest(x, z, span.a, span.b) < span.radiusSq) return true
+    return false
   }
   for (const f of waterAreas) {
     for (const [i, a] of f.points.entries()) {
@@ -312,8 +347,14 @@ export function collisionSurface() {
       quad(shift(a, w - 0.09), shift(a, w + 0.11), shift(b, w + 0.11), shift(b, w - 0.09), 0.046, 0.046)
     }
   }
+  return { vertices: p.finish(), indices: faces.finish() }
+}
+
+// Keep the geometry interface used by the walk audits and reconstruction tests.
+export function collisionSurface() {
+  const { vertices, indices } = collisionTrimesh()
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-  geometry.setIndex(faces)
+  geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1))
   return geometry
 }

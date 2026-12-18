@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { DoubleSide, Color } from 'three'
 import type { Vec2 } from '../geo'
 import { photo } from './materials'
@@ -190,6 +190,12 @@ function masonry(k: Kit) {
 }
 export function OldCavendish() {
   const walls = useMemo(projected, [])
+  useEffect(
+    () => () => {
+      for (const wall of walls) wall.geometry.dispose()
+    },
+    [walls]
+  )
   return (
     <>
       <Model paint={masonry} />

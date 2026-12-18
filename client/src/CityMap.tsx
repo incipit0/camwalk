@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import {
   ArrowRight,
   Map as MapIcon,
@@ -216,18 +225,25 @@ export function CityMap({
     () => (waypoint ? walkingRoute(coords(me), waypoint.pos) : []),
     [waypoint, Math.floor(me.x / 4), Math.floor(me.z / 4)]
   )
-  // Trim the part behind the avatar between replans, especially the first
-  // short connector from the player onto the metre grid.
-  let first = 1
-  for (let i = 1; i < route.length - 1; i++) {
-    const [x, z] = route[i],
-      [u, w] = route[i + 1]
-    if (distance(coords(me), route[i]) > 6) break
-    if ((me.x - x) * (u - x) + (me.z - z) * (w - z) >= 0) first = i + 1
-  }
-  const path = route.length ? [coords(me), ...route.slice(first)] : []
-  const m = path.slice(1).reduce((sum, p, i) => sum + distance(p, path[i]), 0)
-  const state: MapState = { me, friends, waypoint, path, metres: m }
+  // Trim the part behind the avatar between replans. Turning in place or
+  // receiving a teammate update doesn't change the remaining distance.
+  const remaining = useMemo(() => {
+    if (!route.length) return { path: [], metres: 0 }
+    const here: Vec2 = [me.x, me.z]
+    let first = 1
+    for (let i = 1; i < route.length - 1; i++) {
+      const [x, z] = route[i],
+        [u, w] = route[i + 1]
+      if (distance(here, route[i]) > 6) break
+      if ((me.x - x) * (u - x) + (me.z - z) * (w - z) >= 0) first = i + 1
+    }
+    const path = route.slice(first - 1)
+    path[0] = here
+    let metres = 0
+    for (let i = 1; i < path.length; i++) metres += distance(path[i], path[i - 1])
+    return { path, metres }
+  }, [route, me.x, me.z])
+  const state: MapState = { me, friends, waypoint, ...remaining }
   if (hidden) return null
   return open ? (
     <Atlas state={state} {...travel} close={onClose} />
@@ -295,7 +311,7 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
     }
     p.restore()
     locator(p, 84, 84, 0, true)
-  })
+  }, [me, path, friends, waypoint])
   return (
     <button className="city-radar" aria-label="Open city map" title="City map (M)" onClick={open}>
       <canvas ref={canvas} />
@@ -347,6 +363,26 @@ type AtlasProps = Travel & {
   state: MapState
   close: () => void
 }
+
+// Preserve an in-view selection. For an off-screen entrance fit the player
+// and the pin together before optionally zooming to the search result.
+function fitSelection(v: View, me: Pose, place: Waypoint) {
+  const [x, y] = mapPoint(v, place.pos)
+  if (x >= 40 && x <= v.width - 62 && y >= 44 && y <= v.height - 52) return v
+  const [u, w] = place.pos
+  const scale = Math.min(
+    v.scale,
+    (v.width - 120) / Math.max(1, Math.abs(me.x - u)),
+    (v.height - 110) / Math.max(1, Math.abs(me.z - w))
+  )
+  const full = regionView(v.width, v.height)
+  return scale <= full.scale ? full : bounds({ ...v, x: (u + me.x) / 2, z: (w + me.z) / 2, scale })
+}
+
+function focusPlace(v: View, { pos: [x, z] }: Waypoint) {
+  return bounds({ ...v, x, z, scale: Math.max(v.scale, 4.4) })
+}
+
 function Atlas({
   state,
   following,
@@ -391,18 +427,26 @@ function Atlas({
   const hits = useRef<Hit[]>([])
   useEffect(() => {
     if (!aerial || tiles.filter(Boolean).length === 16) return
-    let active = true
+    // Several survey tiles often complete together. Paint at most one
+    // streetscape per frame, keeping partial imagery visible as it arrives.
+    const loaded = tiles.slice()
+    let frame: number | undefined
     const images = Array.from({ length: 16 }, (_, i) => {
+      if (loaded[i]) return
       const img = new Image()
       img.onload = () => {
-        if (active) setTiles((old) => Array.from({ length: 16 }, (_, j) => (j === i ? img : old[j])))
+        loaded[i] = img
+        frame ??= requestAnimationFrame(() => {
+          frame = undefined
+          setTiles(loaded.slice())
+        })
       }
       img.src = '/atlas/' + i + '.webp'
       return img
     })
     return () => {
-      active = false
-      for (const img of images) img.onload = null
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      for (const img of images) if (img) img.onload = null
     }
   }, [aerial])
   const results: Place[] = useMemo(() => {
@@ -538,32 +582,58 @@ function Atlas({
     })
     locator(p, ...mapPoint(v, coords(me)), me.yaw, v.scale < 0.38)
   }, [v, me, waypoint, friends, category, aerial])
-  function focusPlace({ pos: [x, z] }: Waypoint) {
-    setView((old) => bounds({ ...old, x, z, scale: Math.max(old.scale, 4.4) }))
-  }
-  function choose(place: Waypoint) {
-    setOutsideTap(false)
-    setPlacingPin(false)
-    setRoster(false)
-    select(undefined)
-    expand(false)
-    onSelect(place)
-    setHover(undefined)
-    setQuery('')
-    const [x, y] = mapPoint(v, place.pos)
-    if (x < 40 || x > v.width - 62 || y < 44 || y > v.height - 52) {
-      // Fit the avatar and chosen entrance together when a destination lies
-      // off-screen. Preserve the current framing for destinations in view.
-      const [u, w] = place.pos
-      const scale = Math.min(
-        v.scale,
-        (v.width - 120) / Math.max(1, Math.abs(me.x - u)),
-        (v.height - 110) / Math.max(1, Math.abs(me.z - w))
-      )
-      const full = regionView(v.width, v.height)
-      setView(scale <= full.scale ? full : bounds({ ...v, x: (u + me.x) / 2, z: (w + me.z) / 2, scale }))
-    }
-  }
+  const choose = useCallback(
+    (place: Waypoint, focus = false) => {
+      setOutsideTap(false)
+      setPlacingPin(false)
+      setRoster(false)
+      select(undefined)
+      expand(false)
+      onSelect(place)
+      setHover(undefined)
+      setQuery('')
+      setView((old) => {
+        const view = fitSelection(old, me, place)
+        return focus ? focusPlace(view, place) : view
+      })
+    },
+    [onSelect, me]
+  )
+  // Broad searches can show over a thousand buttons. Keep the whole list
+  // accessible but independent of pan, zoom, tile loads and teammate motion.
+  const placeList = useMemo(() => {
+    if (roster) return null
+    const origin = coords(me)
+    const focus = !!category || !!query.trim()
+    return (
+      <nav aria-label="Places">
+        {!results.length && (
+          <span className="city-empty" role="status">
+            No match. Try another name or tap the map to drop a pin.
+          </span>
+        )}
+        {results.map((place) => {
+          const { name, Icon, color } = place
+          return (
+            <button
+              key={name}
+              aria-label={'Route to ' + name}
+              aria-pressed={waypoint?.name === name}
+              onMouseMove={() => setHover(places.includes(place) ? place : undefined)}
+              onMouseLeave={() => setHover(undefined)}
+              onClick={() => choose(place, focus)}
+            >
+              <i style={{ color, background: color + '15' }}>
+                <Icon size={18} />
+              </i>
+              <span>{name}</span>
+              <small title="Direct distance">{metres(distance(origin, place.pos))}</small>
+            </button>
+          )
+        })}
+      </nav>
+    )
+  }, [results, roster, me, category, query, waypoint?.name, choose])
   const at = (e: PointerEvent<HTMLCanvasElement>): Vec2 => {
     const { left, top } = e.currentTarget.getBoundingClientRect()
     return [e.clientX - left, e.clientY - top]
@@ -847,11 +917,7 @@ function Atlas({
             if (intent && destination) {
               if (intent === 'walk') onWalk(destination)
               else onTeleport(destination)
-            } else if (!intent) {
-              const result = destination ?? results[0]
-              choose(result)
-              focusPlace(result)
-            }
+            } else if (!intent) choose(destination ?? results[0], true)
           }}
         >
           <Search size={19} />
@@ -1007,7 +1073,7 @@ function Atlas({
                 )}
                 {waypoint && (
                   <div className="city-links">
-                    <button onClick={() => focusPlace(waypoint)}>
+                    <button onClick={() => setView((old) => focusPlace(old, waypoint))}>
                       <ScanSearch size={15} />
                       Zoom to place
                     </button>
@@ -1023,35 +1089,7 @@ function Atlas({
               {query.trim() ? 'Search results' : (category ?? 'Explore Cambridge')}
               {category && <button onClick={() => setCategory(undefined)}>Clear</button>}
             </div>
-            <nav aria-label="Places">
-              {!results.length && (
-                <span className="city-empty" role="status">
-                  No match. Try another name or tap the map to drop a pin.
-                </span>
-              )}
-              {results.map((place) => {
-                const { name, Icon, color } = place
-                return (
-                  <button
-                    key={name}
-                    aria-label={'Route to ' + name}
-                    aria-pressed={waypoint?.name === name}
-                    onMouseMove={() => setHover(places.includes(place) ? place : undefined)}
-                    onMouseLeave={() => setHover(undefined)}
-                    onClick={() => {
-                      choose(place)
-                      if (category || query.trim()) focusPlace(place)
-                    }}
-                  >
-                    <i style={{ color, background: color + '15' }}>
-                      <Icon size={18} />
-                    </i>
-                    <span>{name}</span>
-                    <small title="Direct distance">{metres(distance(coords(me), place.pos))}</small>
-                  </button>
-                )
-              })}
-            </nav>
+            {placeList}
           </>
         )}
         <a className="city-leave" href="/">

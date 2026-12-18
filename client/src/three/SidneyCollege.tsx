@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useEffect } from 'react'
 import * as T from 'three'
-import { useLoader } from '@react-three/fiber'
+import { usePhoto } from './usePhoto'
 import { city, type Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
@@ -634,16 +634,22 @@ const images = [
   ['oxfam', bookshop, 1.203],
 ] as const
 function Layer({ entry: [file, paint, exposure] }: { entry: (typeof images)[number] }) {
-  const map = useLoader(T.TextureLoader, '/sidney-college/' + file + '.jpg')
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+  const map = usePhoto('/sidney-college/' + file + '.jpg')
   const geometry = useMemo(() => {
+    if (!map.image) return
     const s = new Survey()
     paint(s)
     const im = map.image as HTMLImageElement
     return im.width === 1920 ? s.finish(960, im.height / 2) : s.finish(im.width, im.height)
   }, [paint, map])
-  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(
+    () => () => {
+      geometry?.dispose()
+      map.dispose()
+    },
+    [geometry, map]
+  )
+  if (!geometry) return null
   return (
     <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial map={map} color={new T.Color().setScalar(exposure)} roughness={0.79} />

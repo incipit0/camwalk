@@ -3,7 +3,8 @@ import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
 import { shelter } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
-import { photoSizes, roomExposures, textureURL } from './textureURL'
+import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, textureURL } from './textureURL'
+import { loadScan } from './scanPreview'
 
 // Shared maps stay resident when moving between the two scenes. The renderer
 // recreates GPU resources on a context change without downloading them again.
@@ -30,15 +31,26 @@ export function texture(name: string, kind = 'diff') {
   const key = name + '-' + kind
   let tex = maps.get(key)
   if (!tex) {
-    tex = new T.TextureLoader().load(textureURL('/materials/' + key + '.jpg'))
+    const file = '/materials/' + key + '.jpg'
+    tex = loadScan(file, textureURL(file))
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     tex.anisotropy = 8
     if (kind === 'diff') tex.colorSpace = T.SRGBColorSpace
+    // All roughness scans are grayscale. Keep just one channel at every mip.
+    if (kind === 'rough') tex.format = T.RedFormat
     tex.userData.shared = true
     tex.repeat.setScalar(1 / spans[name])
     maps.set(key, tex)
   }
   return tex
+}
+
+export function configurePhoto(map: T.Texture, file: string, url = textureURL(file)) {
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const crop = photoCrops[file]
+  if (crop && url !== file) applyPhotoCrop(map, crop)
+  return map
 }
 
 // The market shots are also used for detailed sash and casement windows
@@ -73,10 +85,25 @@ export function photo(file: string, interior = false) {
         })
       }
     )
+  } else if (url !== file && photoCrops[file]) {
+    // Memorials and north Sidney Street share this texture among several
+    // meshes. On a WebP miss, repair the same object in original UV space.
+    map = new T.TextureLoader().load(url, undefined, undefined, () => {
+      new T.ImageLoader().load(
+        file,
+        (image) => {
+          map.offset.set(0, 0)
+          map.repeat.set(1, 1)
+          map.image = image
+          map.needsUpdate = true
+        },
+        undefined,
+        () => maps.delete(file)
+      )
+    })
   } else map = new T.TextureLoader().load(url)
   if (interior) map.wrapS = T.RepeatWrapping
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+  configurePhoto(map, file)
   map.userData.shared = true
   maps.set(file, map)
   return map
@@ -229,6 +256,7 @@ function shopInterior(file: string) {
 export const riverTime = { value: 0 }
 export const nightGlow = { value: 0 }
 export const wetness = { value: 0 }
+export const probeScale = { value: 1 }
 // The dark interior colour should not tint the reflection from the outside
 // surface. Reuse the Cambridge HDR probe and soften its brightest highlights.
 const windowReflection = `
@@ -248,6 +276,8 @@ const windowReflection = `
 function exteriorGlass() {
   const mat = new T.MeshStandardMaterial({ metalness: 0.24, roughness: 0.155, envMapIntensity: 1.13 })
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.probeScale = probeScale
+    shader.fragmentShader = 'uniform float probeScale;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
@@ -264,7 +294,8 @@ function exteriorGlass() {
         // Recessed Venetian blinds, fading out before they alias.
         float curtain=upperPane*(.23+.57*smoothstep(.16,.66,lintel));
         diffuseColor.rgb*=1.-.49*curtain;
-        totalEmissiveRadiance+=curtain*vec3(.115,.098,.079)*mix(.71,slat,stop)*envMapIntensity;
+        // The blinds follow the weather. Only sampled reflections need HDR decoding.
+        totalEmissiveRadiance+=curtain*vec3(.115,.098,.079)*mix(.71,slat,stop)*(envMapIntensity/probeScale);
         totalEmissiveRadiance+=skyReflection*(.87+edge*1.7);
       #endif`
     )
@@ -346,6 +377,26 @@ function leafLitter() {
   map.anisotropy = 4
   return new T.MeshStandardMaterial({ map, roughness: 0.99, alphaTest: 0.37 })
 }
+// Three reads green for packed ORM textures. These individual scans use R8.
+// Leave Three's shared chunks and all other materials unchanged.
+const scanRoughness = T.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g', 'texelRoughness.r')
+function useScanRoughness(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', scanRoughness)
+}
+
+class ScanMaterial extends T.MeshStandardMaterial {
+  override onBeforeCompile: T.Material['onBeforeCompile'] = useScanRoughness
+
+  // Three normally drops shader hooks on clone, which would read a zero
+  // green channel. Keep the matching surface program along with these maps.
+  override copy(source: T.MeshStandardMaterial) {
+    super.copy(source)
+    this.onBeforeCompile = source.onBeforeCompile
+    this.customProgramCacheKey = source.customProgramCacheKey
+    return this
+  }
+}
+
 export function surface(name: string, instanced = false): T.Material {
   if (name === 'pitt')
     return new T.MeshStandardMaterial({ map: photo('/memorials/pitt.jpg'), roughness: 0.68, metalness: 0.16 })
@@ -365,26 +416,6 @@ export function surface(name: string, instanced = false): T.Material {
   }
   if (name === 'kingArt') return paintedPanels()
   if (name === 'litter') return leafLitter()
-  if (name === 'tactile') {
-    const m = surface('aggregate') as T.MeshStandardMaterial
-    const finish = m.onBeforeCompile
-    m.onBeforeCompile = (s, gl) => {
-      finish(s, gl)
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <metalnessmap_fragment>',
-        `
-        #include <metalnessmap_fragment>
-        vec2 tile=vMapUv*4.04*6.;
-        vec2 bump=fract(tile)-.5;
-        float blister=1.-smoothstep(.135,.202,length(bump));
-        float resolved=1.-smoothstep(.07,.57,fwidth(tile.x)+fwidth(tile.y));
-        diffuseColor.rgb*=1.+blister*resolved*(.22-3.26*(bump.x+bump.y));
-      `
-      )
-    }
-    m.customProgramCacheKey = () => name
-    return m
-  }
   if (name === 'graniteFan') {
     // Segmental arcs on Senate House Hill. Lay the sett scan on a single
     // grid through both bends and the triangular forecourt. Use the same
@@ -577,7 +608,7 @@ export function surface(name: string, instanced = false): T.Material {
   if (name === 'enamel') {
     // Reflected sky over red paint, with a little of the cast texture
     // showing through the finish. Reuse the fine grain of a resident scan.
-    return new T.MeshStandardMaterial({
+    return new ScanMaterial({
       metalness: 0.095,
       roughness: 0.46,
       roughnessMap: texture('stone', 'rough'),
@@ -591,7 +622,7 @@ export function surface(name: string, instanced = false): T.Material {
     stone.color.setRGB(1.65, 1.92, 2.42)
     return stone
   }
-  if (name === 'marking' || name === 'aggregate') {
+  if (name === 'marking' || name === 'aggregate' || name === 'tactile') {
     const mat = surface('asphalt') as T.MeshStandardMaterial
     const paint = name === 'marking'
     mat.color.setScalar(paint ? 1.08 : 1.22)
@@ -616,15 +647,35 @@ export function surface(name: string, instanced = false): T.Material {
         diffuseColor.rgb*=mix(grain,variation,.285);
       `
       )
+      if (!paint) {
+        // Use the warm aggregate program at crossings. A separate shader
+        // used to block the walk on the first visible tactile slab.
+        s.uniforms.tactilePaving = { value: name === 'tactile' }
+        s.fragmentShader =
+          'uniform bool tactilePaving;\n' +
+          s.fragmentShader.replace(
+            '#include <metalnessmap_fragment>',
+            `
+          #include <metalnessmap_fragment>
+          if (tactilePaving) {
+            vec2 tile=vMapUv*4.04*6.;
+            vec2 bump=fract(tile)-.5;
+            float blister=1.-smoothstep(.135,.202,length(bump));
+            float resolved=1.-smoothstep(.07,.57,fwidth(tile.x)+fwidth(tile.y));
+            diffuseColor.rgb*=1.+blister*resolved*(.22-3.26*(bump.x+bump.y));
+          }
+          `
+          )
+      }
     }
-    mat.customProgramCacheKey = () => name
+    mat.customProgramCacheKey = () => (paint ? 'marking' : 'aggregate')
     return mat
   }
   const greenSetts = name === 'greenSetts'
   if (greenSetts) name = 'setts'
   if (!spans[name]) return new T.MeshStandardMaterial({ roughness: 0.86, metalness: 0.025 })
   const map = texture(name)
-  const mat = new T.MeshStandardMaterial({
+  const mat = new ScanMaterial({
     map,
     normalMap: texture(name, 'normal'),
     roughnessMap: texture(name, 'rough'),
@@ -654,7 +705,10 @@ export function surface(name: string, instanced = false): T.Material {
     mat.color.setRGB(1.45, 1.59, 1.71)
   }
   if (['pavement', 'cobble', 'asphalt', 'pavers', 'herringbone', 'setts', 'flags'].includes(name)) {
-    mat.customProgramCacheKey = () => (greenSetts ? 'green-street-granite' : 'paving-' + name)
+    // Other stones differ only in maps and material uniforms. Reuse the
+    // same program for their wear, shelter and rain calculations.
+    mat.customProgramCacheKey = () =>
+      greenSetts ? 'green-street-granite' : name === 'asphalt' || name === 'flags' ? 'paving-' + name : 'paving'
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.wetness = wetness
       shader.uniforms.shelter = shelter
@@ -669,7 +723,7 @@ export function surface(name: string, instanced = false): T.Material {
         vec2 spot=place.xz;
         float worn=texture2D(roughnessMap,spot*.063).r;
         diffuseColor.rgb*=.82+.24*worn;
-        float dust=texture2D(roughnessMap,spot*.791).g;
+        float dust=texture2D(roughnessMap,spot*.791).r;
         // The shelter atlas covers just the original core. Fade at its
         // bounds so clamped edge texels don't streak into the countryside.
         vec2 shelterUv=(spot+450.)/840.;
@@ -695,6 +749,7 @@ export function surface(name: string, instanced = false): T.Material {
       `
         )
       if (name === 'flags') dressFlags(shader)
+      else useScanRoughness(shader)
       if (greenSetts) {
         // Preserve the scanned joints, normals and drainage. Change mineral
         // colour by course and stone instead of repeating a blue-grey slab.
@@ -724,6 +779,7 @@ export function surface(name: string, instanced = false): T.Material {
     }
   } else if (name === 'grass' && !instanced) {
     mat.onBeforeCompile = (shader) => {
+      useScanRoughness(shader)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -741,6 +797,7 @@ export function surface(name: string, instanced = false): T.Material {
     // Each instance uses unit geometry. Scale the UVs by its actual edge
     // lengths so the brickwork has one physical size across the entire street.
     mat.onBeforeCompile = (shader) => {
+      useScanRoughness(shader)
       shader.vertexShader =
         'varying float elevation;\n' +
         shader.vertexShader.replace(
@@ -827,7 +884,7 @@ function dressFlags(shader: { fragmentShader: string }) {
     .replace(
       '#include <roughnessmap_fragment>',
       `
-    float roughnessFactor=roughness*(.5+.5*textureGrad(roughnessMap,stoneUV,dxStone,dyStone).g);
+    float roughnessFactor=roughness*(.5+.5*textureGrad(roughnessMap,stoneUV,dxStone,dyStone).r);
   `
     )
     .replace(

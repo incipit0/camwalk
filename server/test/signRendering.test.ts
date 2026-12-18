@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { build, disposeGroup } from '../../client/src/three/kit'
+import { signVisibility } from '../../client/src/three/signFaces'
+
+function signs(model: T.Group) {
+  return model.children.map((child) => {
+    assert.ok(child instanceof T.Mesh && child.material instanceof T.MeshStandardMaterial)
+    return child as T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>
+  })
+}
+
+test('A double-sided sign paints its artwork once before the first side is drawn', (t) => {
+  const style = { raised: true, height: 0.5, pixelsPerMetre: 300, font: 'Georgia' }
+  const model = build((k) => {
+    for (const yaw of [0, Math.PI]) k.sign(1, 3, 2, 2, 0.4, 'Mill Road', 'transparent', '#fff', yaw, style)
+  })
+  const [front, back] = signs(model)
+  const { material } = front
+  assert.equal(material, back.material)
+  const map = material.map!
+  assert.equal(map, material.emissiveMap)
+  assert.equal(map.image, null)
+  assert.equal(map.anisotropy, 12)
+  assert.equal(material.alphaTest, 0.42)
+  assert.ok(front.receiveShadow && !front.castShadow)
+  style.font = 'Arial'
+
+  const fills: string[] = []
+  const ctx = {
+    font: '',
+    fillRect() {},
+    measureText: () => ({ actualBoundingBoxAscent: 36, actualBoundingBoxDescent: 4 }),
+    fillText: (text: string) => fills.push(text),
+  }
+  const canvas = { width: 0, height: 0, getContext: () => ctx }
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => canvas } })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'document')
+    disposeGroup(model)
+  })
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera()
+  for (const side of [back, front, back]) {
+    side.material.onBeforeRender({} as T.WebGLRenderer, scene, camera, side.geometry, side, model)
+    assert.equal(map.image, canvas)
+    assert.equal(map.version, 1)
+    assert.deepEqual(fills, ['Mill Road', 'Mill Road']) // Raised shadow and foreground
+  }
+  assert.deepEqual([canvas.width, canvas.height, ctx.font], [600, 120, '700 60px Georgia'])
+})
+
+test('Sign artwork stays local to each model and releases unseen materials without creating a canvas', () => {
+  const tile = () =>
+    build((k) => {
+      for (const z of [0, 1]) k.sign(0, 2, z, 1, 0.3, 'Cambridge', '#000', '#fff')
+      k.sign(0, 2, 2, 1, 0.3, 'Cambridge', '#000', '#fff', 0, { border: false })
+      k.sign(0, 2, 3, 1, 0.3, 'Cambridge', '#000', '#aaa')
+      k.sign(0, 2, 4, 2, 0.3, 'Cambridge', '#000', '#fff')
+    })
+  const a = tile()
+  const b = tile()
+  const materials = new Set(signs(a).map((mesh) => mesh.material))
+  assert.equal(materials.size, 4)
+  let released = 0
+  for (const material of materials) {
+    assert.equal(material.map!.image, null)
+    material.map!.addEventListener('dispose', () => released++)
+  }
+  for (const mesh of signs(b)) assert.ok(!materials.has(mesh.material))
+  disposeGroup(a)
+  disposeGroup(b)
+  assert.equal(released, 4)
+})
+
+test('Only back faces are skipped through transformed models, reflections and camera switches', (t) => {
+  const model = build((k) => {
+    k.at(4, 0, -3, Math.PI / 2, () => {
+      for (const yaw of [0, Math.PI]) k.sign(0, 2, 0, 2, 0.4, 'A', '#000', '#fff', yaw, { vertical: true })
+    })
+  })
+  t.after(() => disposeGroup(model))
+  const update = signVisibility(model)
+  const visible = () => model.children.map((mesh) => mesh.visible)
+  const parent = new T.Group().add(model)
+  parent.position.set(-140, 1, 70)
+  parent.rotation.y = 0.42
+  parent.scale.set(2, 1, 0.5)
+  const camera = new T.PerspectiveCamera()
+  const rig = new T.Group().add(camera)
+  rig.position.set(6, 1, -9)
+  function move(x: number, y: number) {
+    const point = model.localToWorld(new T.Vector3(4 + x, y, -3))
+    camera.position.copy(rig.worldToLocal(point))
+    update(camera, false)
+  }
+  move(1, 1.62)
+  assert.deepEqual(visible(), [true, false])
+  move(1, -3.64)
+  assert.deepEqual(visible(), [true, false])
+  move(-0.005, 0)
+  assert.deepEqual(visible(), [true, true])
+  move(-1, 0)
+  assert.deepEqual(visible(), [false, true])
+  model.visible = false
+  move(1, 0)
+  assert.equal(model.visible, false)
+  model.visible = true
+  for (const alternate of [new T.OrthographicCamera(), new T.ArrayCamera(), camera]) {
+    update(camera, false)
+    assert.deepEqual(visible(), [true, false])
+    update(alternate, alternate === camera)
+    assert.deepEqual(visible(), [true, true])
+  }
+  parent.rotation.x = 0.2
+  move(1, 0)
+  assert.deepEqual(visible(), [true, true])
+})

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
+import { StreetFrustum } from './streetFrustum'
 
 // Open walking lanes in the mapped city, measured in metres. The last three
 // values describe the starting point in the round trip, m/s and party size.
@@ -74,9 +75,9 @@ function joint(parent: T.Object3D, x: number, y: number, z = 0) {
   return bone
 }
 
-type Part = { bone: T.Object3D; local: T.Matrix4; color: number }
+type Part = { bone: T.Object3D; local: T.Matrix4; color: T.Color; walker: number }
 
-function crowd() {
+export function crowd() {
   const group = new T.Group()
   const fabric = new T.MeshStandardMaterial({ roughness: 0.88 })
   const sphere = new T.SphereGeometry(1, 10, 7)
@@ -102,7 +103,10 @@ function crowd() {
     [0.09, 0],
   ])
   const parts = new Map<T.BufferGeometry, Part[]>()
-  const animate: ((t: number) => void)[] = []
+  const animate: ((t: number, eye?: T.Vector3) => boolean)[] = []
+  const view = new StreetFrustum()
+  const body = new T.Sphere(new T.Vector3(), 2.25)
+  const palette = new Map<number, T.Color>()
 
   function add(
     geo: T.BufferGeometry,
@@ -123,7 +127,8 @@ function crowd() {
       new T.Vector3(w, h, d)
     )
     if (!parts.has(geo)) parts.set(geo, [])
-    parts.get(geo)!.push({ bone, local, color })
+    if (!palette.has(color)) palette.set(color, new T.Color(color))
+    parts.get(geo)!.push({ bone, local, color: palette.get(color)!, walker: animate.length })
   }
 
   for (const [x, z, a, b, phase, speed, size] of walks) {
@@ -134,6 +139,8 @@ function crowd() {
     for (let n = 0; n < size; n++) {
       const id = animate.length
       const lane = (n - (size - 1) * 0.5) * 0.92
+      const xOffset = Math.cos(yaw) * lane
+      const zOffset = Math.sin(yaw) * lane
       const person = new T.Object3D()
       const scale = 0.934 + ((id * 7) % 13) * 0.011
       person.scale.setScalar(scale)
@@ -209,21 +216,25 @@ function crowd() {
         add(sphere, ankle, sole, 0, -0.073, -0.061, 0.064, 0.018, 0.134)
         return { arm, elbow, thigh, shin, ankle, side }
       })
-      animate.push((t) => {
+      animate.push((t, eye) => {
         const time = (t + duration * phase) % (2 * duration)
         const returning = time >= duration
         const local = time % duration
         const distance = Math.min(length, local * speed)
         const u = returning ? 1 - distance / length : distance / length
+        const px = x + (a - x) * u + xOffset
+        const pz = z + (b - z) * u - zOffset
+        // Sunlight's 72 m shadow map projects to within 80 m of the camera
+        // on the pavement. Keep those casters even behind the player's back.
+        if (eye && (px - eye.x) ** 2 + (pz - eye.z) ** 2 > 90 ** 2) {
+          body.center.set(px, 0, pz)
+          if (!view.intersectsSphere(body)) return false
+        }
         const turn = ease(clamp((local - length / speed) / turnaround))
         const walking = clamp(Math.min(distance, length - distance) / 0.42)
         const gait = ((t * speed) / (1.15 * scale) + id * 0.317) % 1
         const sway = Math.cos(gait * tau) * walking
-        person.position.set(
-          x + (a - x) * u + Math.cos(yaw) * lane,
-          x >= 22 ? -0.018 : -0.074,
-          z + (b - z) * u - Math.sin(yaw) * lane
-        )
+        person.position.set(px, x >= 22 ? -0.018 : -0.074, pz)
         person.rotation.y = yaw + (returning ? Math.PI : 0) + turn * Math.PI
         const hip = 0.881 - 0.017 * walking * Math.cos(gait * tau * 2)
         waist.position.y = hip
@@ -254,6 +265,7 @@ function crowd() {
           elbow.rotation.x = 0.233 + 0.083 * sway * side
         }
         person.updateMatrixWorld(true)
+        return true
       })
     }
   }
@@ -264,18 +276,45 @@ function crowd() {
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.frustumCulled = false
-    pieces.forEach(({ color }, i) => mesh.setColorAt(i, new T.Color(color)))
+    mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(pieces.length * 3), 3)
     group.add(mesh)
-    return { mesh, pieces }
+    return { mesh, pieces, active: [] as Part[], range: { start: 0, count: 0 } }
   })
   const scratch = new T.Matrix4()
-  function update(t: number) {
-    for (const move of animate) move(t)
-    for (const { mesh, pieces } of batches) {
-      for (let i = 0; i < pieces.length; i++) {
-        const { bone, local } = pieces[i]
+  const visible = new Array<boolean>(animate.length)
+  let frozenAt: number | undefined
+  function update(t: number, camera?: T.Camera) {
+    if (camera) view.update(camera)
+    else if (frozenAt === t) return
+    frozenAt = camera ? undefined : t
+    let changed = false
+    for (let i = 0; i < animate.length; i++) {
+      const show = animate[i](t, camera?.position)
+      if (show !== visible[i]) changed = true
+      visible[i] = show
+    }
+    // Stable instance order keeps colours attached to their walker. Repack
+    // only when the cast changes. Returning poses use the absolute clock.
+    group.visible = visible.includes(true)
+    if (!group.visible) return
+    for (const { mesh, pieces, active, range } of batches) {
+      if (changed) {
+        active.length = 0
+        for (const piece of pieces) {
+          if (!visible[piece.walker]) continue
+          mesh.setColorAt(active.length, piece.color)
+          active.push(piece)
+        }
+        mesh.count = active.length
+        range.count = active.length * 16
+        mesh.instanceColor!.needsUpdate = true
+      }
+      for (let i = 0; i < active.length; i++) {
+        const { bone, local } = active[i]
         mesh.setMatrixAt(i, scratch.multiplyMatrices(bone.matrixWorld, local))
       }
+      // WebGL clears ranges after upload. Reuse the one contiguous range.
+      mesh.instanceMatrix.updateRanges[0] = range
       mesh.instanceMatrix.needsUpdate = true
     }
   }
@@ -301,6 +340,8 @@ export function People() {
 function Walkers({ still }: { still: boolean }) {
   const people = useMemo(crowd, [])
   useEffect(() => people.dispose, [people])
-  useFrame(({ clock }) => people.update(still ? 0 : clock.elapsedTime))
+  useFrame(({ clock, camera, gl }) =>
+    people.update(still ? 0 : clock.elapsedTime, still || gl.xr.isPresenting ? undefined : camera)
+  )
   return <primitive object={people.group} />
 }

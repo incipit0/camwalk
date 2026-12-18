@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
@@ -154,9 +154,29 @@ function setup(renderer: T.WebGLRenderer) {
   }
 }
 
+// The clock and Pembroke can finish loading just after the initial compile.
+// Queue only these late meshes, without uploading their off-screen photos.
+const late = new WeakMap<T.Scene, Set<T.Mesh>>()
+export function usePrepareShader() {
+  const scene = useThree((s) => s.scene)
+  const ref = useRef<T.Mesh>(null)
+  useLayoutEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const queue = late.get(scene) ?? new Set<T.Mesh>()
+    late.set(scene, queue)
+    queue.add(mesh)
+    return () => {
+      queue.delete(mesh)
+    }
+  }, [scene])
+  return ref
+}
+
 export function Optics() {
   const renderer = useThree((s) => s.gl)
   const fx = useMemo(() => setup(renderer), [renderer])
+  const prepared = useRef(false)
   useEffect(() => () => fx?.dispose(), [fx])
   useFrame(({ gl, camera, scene }) => {
     if (!fx || gl.xr.isPresenting) return gl.render(scene, camera)
@@ -172,6 +192,16 @@ export function Optics() {
     u.projection.value.set(P[10], P[14])
     u.world.value.copy(camera.matrixWorld)
     gl.setRenderTarget(target)
+    // Queue links together before the first draw waits for shader uniforms.
+    // Compile with the actual HDR target bound so these programs match play.
+    const queue = late.get(scene)
+    if (!prepared.current && scene.environment) {
+      gl.compile(scene, camera)
+      prepared.current = true
+    } else if (queue?.size) {
+      for (const mesh of queue) gl.compile(mesh, camera, scene)
+    }
+    if (queue?.size) queue.clear()
     gl.render(scene, camera)
     gl.setRenderTarget(null)
     quad.render(gl)

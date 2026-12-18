@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
@@ -126,7 +127,7 @@ type Plate = { file: string; height: number; gain: number; paint: (p: Panels) =>
 // Photo coordinates are measured in a 960px wide reference frame.
 // Rectify shop windows separately from the wall where they project or
 // recede. Split around occluding passers-by and repeat clear glazing.
-const plates: Plate[] = [
+export const northSidneyPlates: Plate[] = [
   {
     file: 'books',
     height: 720,
@@ -134,13 +135,13 @@ const plates: Plate[] = [
     paint(p) {
       p.patch(books, 0, 1, 4.27, 7.94, [64, 98, 781, -18, 815, 230, 53, 319])
       p.patch(books, 0, 1, 2.79, 4.27, [53, 319, 815, 230, 825, 344, 46, 394])
-      p.patch(books, 0, .763, 2.1, 2.79, [46,394,640,360,643,405,42,430])
+      p.patch(books, 0, 0.763, 2.1, 2.79, [46, 394, 640, 360, 643, 405, 42, 430])
       p.patch(books, 0, 0.231, 0, 2.1, [54, 430, 171, 424, 164, 486, 51, 480])
       // Register the unobstructed bookshelves to the projecting oak
       // bays. Stop at the door stiles and keep people out of the panes.
-      p.patch(books, 0.233, 0.405, 0.393, 2.324, [209,416,292,415,291,505,206,507], .091)
-      p.patch(books, 0.405, 0.571, 0.106, 2.324, [333,415,403,412,403,529,332,529], .091)
-      p.patch(books, 0.571, 0.722, 0.393, 2.324, [221,417,306,415,304,505,217,507], .091)
+      p.patch(books, 0.233, 0.405, 0.393, 2.324, [209, 416, 292, 415, 291, 505, 206, 507], 0.091)
+      p.patch(books, 0.405, 0.571, 0.106, 2.324, [333, 415, 403, 412, 403, 529, 332, 529], 0.091)
+      p.patch(books, 0.571, 0.722, 0.393, 2.324, [221, 417, 306, 415, 304, 505, 217, 507], 0.091)
       // Hobsons Passage runs below the right-hand Waterstones sign.
     },
   },
@@ -512,12 +513,13 @@ const plates: Plate[] = [
     },
   },
 ]
+export function northSidneyGeometry(plate: Plate) {
+  const p = new Panels(960, plate.height)
+  plate.paint(p)
+  return p.geometry()
+}
 function Elevation({ plate }: { plate: Plate }) {
-  const geometry = useMemo(() => {
-    const p = new Panels(960, plate.height)
-    plate.paint(p)
-    return p.geometry()
-  }, [plate])
+  const geometry = useMemo(() => northSidneyGeometry(plate), [plate])
   const material = useMemo(() => {
     const texture = photo('/sidney-north/' + plate.file + '.jpg')
     const mat = new T.MeshStandardMaterial({
@@ -548,13 +550,14 @@ function Elevation({ plate }: { plate: Plate }) {
     }
     return mat
   }, [plate])
+  useProjectionCleanup(geometry, material)
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 export function NorthSidney() {
   return (
     <>
       <Model paint={details} />
-      {plates.map((plate) => (
+      {northSidneyPlates.map((plate) => (
         <Elevation plate={plate} key={plate.file} />
       ))}
     </>
@@ -621,7 +624,7 @@ function details(k: Kit) {
     cap(w, 4.25, limestone, 0.46)
     cap(w, 4.02, limestone, 0.26)
     posts(w, [0.02, 0.222], 4, limestone, 0.32)
-    waterstonesFront(k,w)
+    waterstonesFront(k, w)
     cap(w, 7.94, limestone)
     for (const u of [0.191, 0.372, 0.59]) balcony(w * u, 4.32, 1.55)
     sign(w * 0.805, 5.36, 'W', '#28272a', '#f9eee3')

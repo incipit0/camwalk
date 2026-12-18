@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
+import { WoodLoader } from './usePhoto'
 import * as T from 'three'
 import type { Marker } from '../geo'
 import { region } from '../geo/region'
@@ -10,6 +11,7 @@ import type { Kit } from './kit'
 import { rng } from '../art/pixel'
 import { barkSurface, boughMap, leafSurface } from './vegetation/foliage'
 import { Banks } from './vegetation/Banks'
+import { TreeInstances } from './vegetation/treeInstances'
 
 const up = new T.Vector3(0, 1, 0)
 const tau = Math.PI * 2
@@ -27,13 +29,20 @@ function treeWells(k: Kit) {
     }
   }
 }
-type Instance = { matrix: T.Matrix4; color: T.Color }
-type Grove = {
-  trunks: Instance[]
-  wood: Instance[]
-  leaves: Instance[]
-  trails: Instance[]
-  detail: Instance[]
+
+class Grove {
+  trunks = new TreeInstances()
+  wood = new TreeInstances()
+  leaves = new TreeInstances()
+  trails = new TreeInstances()
+  detail = new TreeInstances()
+  clear() {
+    this.trunks.clear()
+    this.wood.clear()
+    this.leaves.clear()
+    this.trails.clear()
+    this.detail.clear()
+  }
 }
 const polar = (angle: number, length: number, height: number) =>
   new T.Vector3(Math.sin(angle) * length, height, Math.cos(angle) * length)
@@ -108,23 +117,27 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
         : new T.Color().setHSL(0.18 + r(0.13), 0.14 + r(0.21), 0.64 + r(0.19))
   const grey = 1.02 + r(0.51)
   const barkTint = new T.Color(grey, grey * (0.93 + r(0.13)), grey * (0.86 + r(0.22)))
+  const m = new T.Matrix4(),
+    q = new T.Quaternion(),
+    spin = new T.Quaternion(),
+    angles = new T.Euler()
+  const d = new T.Vector3(),
+    midpoint = new T.Vector3(),
+    scale = new T.Vector3(),
+    color = new T.Color()
   function limb(a: T.Vector3, b: T.Vector3, width: number, trunk = false) {
-    const d = b.clone().sub(a)
+    d.subVectors(b, a)
     const length = d.length()
-    const q = new T.Quaternion().setFromUnitVectors(up, d.normalize())
-    const m = new T.Matrix4().compose(
-      a.clone().lerp(b, 0.5),
-      q,
-      new T.Vector3(width, length + (trunk ? 0 : width * 0.7), width)
-    )
-    ;(trunk ? g.trunks : g.wood).push({ matrix: m, color: barkTint })
+    q.setFromUnitVectors(up, d.normalize())
+    m.compose(midpoint.copy(a).lerp(b, 0.5), q, scale.set(width, length + (trunk ? 0 : width * 0.7), width))
+    ;(trunk ? g.trunks : g.wood).add(m, barkTint)
   }
   function spray(start: T.Vector3, yaw: number, tilt: number, size: number, brightness: number, extra = false) {
-    const q = new T.Quaternion().setFromEuler(new T.Euler(tilt, yaw, r(0.66) - 0.33, 'YXZ'))
-    q.multiply(new T.Quaternion().setFromAxisAngle(up, r(Math.PI)))
-    const scale = new T.Vector3(size * (0.85 + r(0.32)), size, size)
-    const color = tint.clone().multiplyScalar(brightness * (0.89 + r(0.53)))
-    ;(extra ? g.detail : g.leaves).push({ matrix: new T.Matrix4().compose(start, q, scale), color })
+    q.setFromEuler(angles.set(tilt, yaw, r(0.66) - 0.33, 'YXZ'))
+    q.multiply(spin.setFromAxisAngle(up, r(Math.PI)))
+    scale.set(size * (0.85 + r(0.32)), size, size)
+    color.copy(tint).multiplyScalar(brightness * (0.89 + r(0.53)))
+    ;(extra ? g.detail : g.leaves).add(m.compose(start, q, scale), color)
   }
 
   const base = new T.Vector3(x, -0.125, z)
@@ -204,18 +217,16 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
       if (willow && t < 0.79) {
         for (let j = 0; j < 4; j++) {
           const anchor = end.clone().add(polar(yaw + j * 1.57, r(0.95), r(0.52)))
-          const q = new T.Quaternion().setFromEuler(
-            new T.Euler(Math.PI - 0.07, yaw + r(Math.PI), r(0.21) - 0.105, 'YXZ')
-          )
+          q.setFromEuler(angles.set(Math.PI - 0.07, yaw + r(Math.PI), r(0.21) - 0.105, 'YXZ'))
           // The riverside willow can trail over the bank. Lift the sprays
           // above the footpath to the stone, including the shoulder camera.
           const overPath = id === 't1836' && anchor.x < -249.4
           const clearance = overPath ? 4.2 : 0.3
           const hang = Math.max(0.2, Math.min(7.4, anchor.y - clearance)) * (0.51 + r(0.51))
-          g.trails.push({
-            matrix: new T.Matrix4().compose(anchor, q, new T.Vector3(0.82 + r(0.74), hang, 0.98)),
-            color: tint.clone().multiplyScalar(0.64 + r(0.61)),
-          })
+          g.trails.add(
+            m.compose(anchor, q, scale.set(0.82 + r(0.74), hang, 0.98)),
+            color.copy(tint).multiplyScalar(0.64 + r(0.61))
+          )
         }
       }
     }
@@ -232,16 +243,6 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
 }
 
 function garden([twig, bark, normal]: T.Texture[]) {
-  const cells = new Map<string, Grove>()
-  for (const tree of allTrees) {
-    const key = tree.point.map((n) => Math.floor(n / cellWidth)).join(',')
-    let g = cells.get(key)
-    if (!g) {
-      g = { trunks: [], wood: [], leaves: [], detail: [], trails: [] }
-      cells.set(key, g)
-    }
-    grow(g, tree)
-  }
   const wood = barkSurface(bark, normal)
   const broad = boughMap(twig.image, false),
     drape = boughMap(twig.image, true)
@@ -255,26 +256,31 @@ function garden([twig, bark, normal]: T.Texture[]) {
   function draw(
     geometry: T.BufferGeometry,
     material: T.Material,
-    instances: Instance[],
-    depth?: T.MeshDepthMaterial
+    instances: TreeInstances,
+    depth?: T.MeshDepthMaterial,
+    detail?: TreeInstances
   ) {
-    const mesh = new T.InstancedMesh(geometry, material, instances.length)
-    instances.forEach(({ matrix, color }, i) => {
-      mesh.setMatrixAt(i, matrix)
-      mesh.setColorAt(i, color)
-    })
+    const mesh = instances.mesh(geometry, material, detail)
+    mesh.matrixAutoUpdate = false
     mesh.castShadow = mesh.receiveShadow = true
     if (depth) mesh.customDepthMaterial = depth
-    mesh.computeBoundingSphere()
+    if (geometry === trunk) {
+      // Scaling a sphere by a trunk's longest axis greatly exaggerates
+      // its width. Fit the sphere around the transformed trunk boxes.
+      mesh.computeBoundingBox()
+      mesh.boundingSphere = mesh.boundingBox!.getBoundingSphere(new T.Sphere())
+    } else mesh.computeBoundingSphere()
     group.add(mesh)
     return mesh
   }
-  function plant(key: string, g: Grove) {
+  function plant(key: string, markers: Marker[], g: Grove, simple = false) {
+    g.clear()
+    for (const tree of markers) grow(g, tree, simple)
     const [x, z] = key.split(',').map((n) => (Number(n) + 0.5) * cellWidth)
     const base = draw(trunk, wood, g.trunks),
       branches = draw(limbs, wood, g.wood)
-    const leavesMesh = draw(leaves, foliage.mat, g.leaves.concat(g.detail), foliage.depth)
-    const trails = g.trails.length ? draw(trail, willow.mat, g.trails, willow.depth) : null
+    const leavesMesh = draw(leaves, foliage.mat, g.leaves, foliage.depth, g.detail)
+    const trails = g.trails.count ? draw(trail, willow.mat, g.trails, willow.depth) : null
     return {
       x,
       z,
@@ -282,11 +288,23 @@ function garden([twig, bark, normal]: T.Texture[]) {
       branches,
       leavesMesh,
       trails,
-      near: g.leaves.length + g.detail.length,
-      far: g.leaves.length,
+      near: g.leaves.count + g.detail.count,
+      far: g.leaves.count,
     }
   }
-  const tiles = Array.from(cells, ([key, g]) => plant(key, g))
+  function centreTiles() {
+    // Keep central trees ready for a teleport to the dense riverbanks, but
+    // only keep one cell's temporary instance data while growing the city.
+    const cells = new Map<string, Marker[]>()
+    for (const tree of allTrees) {
+      const key = tree.point.map((n) => Math.floor(n / cellWidth)).join(',')
+      if (!cells.has(key)) cells.set(key, [])
+      cells.get(key)!.push(tree)
+    }
+    const grove = new Grove()
+    return Array.from(cells, ([key, markers]) => plant(key, markers, grove))
+  }
+  const tiles = centreTiles()
   const plots = new Map<string, Marker[]>()
   const sampled = new Set<string>()
   region.trees.forEach((point, i) => {
@@ -304,6 +322,7 @@ function garden([twig, bark, normal]: T.Texture[]) {
     if (Math.abs(prevX - x) < 20 && Math.abs(prevZ - z) < 20) return
     prevX = x
     prevZ = z
+    let grove: Grove | undefined
     for (const [key, tile] of active) {
       if ((tile.x - x) ** 2 + (tile.z - z) ** 2 < 390 ** 2) continue
       for (const mesh of [tile.base, tile.branches, tile.leavesMesh]) {
@@ -325,20 +344,23 @@ function garden([twig, bark, normal]: T.Texture[]) {
         }
         const trees = plots.get(key)
         if (!trees) continue
-        const grove: Grove = { trunks: [], wood: [], leaves: [], detail: [], trails: [] }
-        for (const tree of trees) grow(grove, tree, true)
-        active.set(key, plant(key, grove))
+        grove ??= new Grove()
+        active.set(key, plant(key, trees, grove, true))
       }
   }
-  function cull(x: number, z: number) {
-    load(x, z)
-    for (const tile of [...tiles, ...active.values()]) {
+  function update(collection: Iterable<ReturnType<typeof plant>>, x: number, z: number) {
+    for (const tile of collection) {
       const d = (x - tile.x) ** 2 + (z - tile.z) ** 2
       tile.base.visible = tile.leavesMesh.visible = d < 300 ** 2
       tile.branches.visible = d < 178 ** 2
       tile.leavesMesh.count = d < 104 ** 2 ? tile.near : tile.far
       if (tile.trails) tile.trails.visible = d < 232 ** 2
     }
+  }
+  function cull(x: number, z: number) {
+    load(x, z)
+    update(tiles, x, z)
+    update(active.values(), x, z)
   }
   function dispose() {
     for (const mesh of group.children) if (mesh instanceof T.InstancedMesh) mesh.dispose()
@@ -360,12 +382,21 @@ function garden([twig, bark, normal]: T.Texture[]) {
   return { group, dispose, cull }
 }
 
+const treeMaps = [
+  '/vegetation/vegetation_tree_branch_30.png',
+  '/vegetation/bark_willow_diff_1k.jpg',
+  '/vegetation/bark_willow_nor_gl_1k.jpg',
+]
+
+export function preloadTrees() {
+  useLoader.preload(WoodLoader, treeMaps)
+}
+export function useTreeTextures() {
+  return useLoader(WoodLoader, treeMaps)
+}
+
 export function Trees() {
-  const assets = useLoader(T.TextureLoader, [
-    '/vegetation/vegetation_tree_branch_30.png',
-    '/vegetation/bark_willow_diff_1k.jpg',
-    '/vegetation/bark_willow_nor_gl_1k.jpg',
-  ])
+  const assets = useTreeTextures()
   const { group, dispose, cull } = useMemo(() => garden(assets), [assets])
   useEffect(() => dispose, [dispose])
   useFrame(({ camera }) => cull(camera.position.x, camera.position.z))

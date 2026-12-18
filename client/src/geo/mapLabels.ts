@@ -381,30 +381,51 @@ export function annotations(
     x + w * 0.5,
     y + h * 0.5,
   ]
-  const clear = ([l, t, r, b]: Box) =>
-    l > 3 &&
-    r < v.width - 3 &&
-    t > 4 &&
-    b < v.height - 22 &&
-    !space.some(([x, y, u, w]) => x < r && u > l && y < b && w > t)
+  const clear = ([l, t, r, b]: Box) => {
+    if (!(l > 3 && r < v.width - 3 && t > 4 && b < v.height - 22)) return false
+    // This inner loop runs for every label candidate and fallback position.
+    for (let i = 0; i < space.length; i++) {
+      const box = space[i]
+      if (box[0] < r && box[2] > l && box[1] < b && box[3] > t) return false
+    }
+    return true
+  }
   for (const { left, top } of icons) space.push(reserve(left, top, 34, 34))
   for (const [x, y] of pointers) space.push(reserve(x, y, 36, 36))
   const names = new Set(icons.map((i) => i.name))
+  // clear() keeps each candidate inside the viewport. If the entire view
+  // fits, including the largest icon margin, no label can cross the border.
+  const interior = withinCity(v.x, v.z, (Math.hypot(v.width / 2, v.height / 2) + 12) / v.scale)
+  // A caption can be tried in several positions. Measure it once per paint
+  // and font, without keeping stale metrics across font or canvas changes.
+  const widths = new Map<string, number>()
+  let activeFont = ''
+  function width(name: string, font: string) {
+    if (font !== activeFont) p.font = activeFont = font
+    const key = font + '\n' + name
+    const cached = widths.get(key)
+    if (cached !== undefined) return cached
+    const size = p.measureText(name).width
+    widths.set(key, size)
+    return size
+  }
   function text(name: string, x: number, y: number, font: string, color: string, angle = 0, gap = 6) {
     if (x < 0 || x > v.width || y < 0 || y > v.height) return
-    p.font = font
-    const w = p.measureText(name).width + gap,
+    const w = width(name, font) + gap,
       h = 17
     const a = Math.abs(Math.sin(angle)),
       b = Math.abs(Math.cos(angle))
     const box = reserve(x, y, b * w + a * h, a * w + b * h)
     if (!clear(box)) return
-    // Check along the caption so a bend between its ends cannot cross the halo.
-    const steps = Math.ceil(w / 10)
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps - 0.5) * w
-      const pt = worldPoint(v, [x + t * Math.cos(angle), y + t * Math.sin(angle)])
-      if (!withinCity(...pt, 10 / v.scale)) return
+    // In wider views, try the caption's enclosing circle. Near an edge,
+    // retain the point checks so a bend cannot cross the halo.
+    if (!interior && !withinCity(...worldPoint(v, [x, y]), (w / 2 + 10) / v.scale)) {
+      const steps = Math.ceil(w / 10)
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps - 0.5) * w
+        const pt = worldPoint(v, [x + t * Math.cos(angle), y + t * Math.sin(angle)])
+        if (!withinCity(...pt, 10 / v.scale)) return
+      }
     }
     space.push(box)
     p.save()
@@ -424,8 +445,7 @@ export function annotations(
   const font = '600 12px Arial,sans-serif'
   for (const { left: x, top: y, name, color, pos } of icons) {
     if (x < 0 || x > v.width || y < 0 || y > v.height) continue
-    p.font = font
-    const d = p.measureText(name).width / 2 + 23
+    const d = width(name, font) / 2 + 23
     const box =
       text(name, x + d, y, font, color) ||
       text(name, x - d, y, font, color) ||
@@ -467,9 +487,11 @@ export function annotations(
             : categories[place.category].color
       const font = area && !compact ? '600 14px Arial,sans-serif' : '600 12px Arial,sans-serif'
       const [x, y] = mapPoint(v, physicalPosition(place))
-      p.font = font
-      const d = p.measureText(title).width / 2 + (compact ? 8 : 12)
-      if (marked && (!clear(reserve(x, y, 14, 14)) || !withinCity(...worldPoint(v, [x, y]), 7 / v.scale)))
+      const d = width(title, font) / 2 + (compact ? 8 : 12)
+      if (
+        marked &&
+        (!clear(reserve(x, y, 14, 14)) || (!interior && !withinCity(...worldPoint(v, [x, y]), 7 / v.scale)))
+      )
         continue
       const box = marked
         ? text(title, x - d, y, font, color) ||
@@ -582,13 +604,12 @@ export function annotations(
     const icon = reserve(x, y, 23, 23)
     if (
       !clear(icon) ||
-      !withinCity(...worldPoint(v, pt), 12 / v.scale) ||
+      (!interior && !withinCity(...worldPoint(v, pt), 12 / v.scale)) ||
       used.some((q) => distance(q, pt) < gap)
     )
       continue
     const { color, symbol } = categories[category]
-    p.font = font
-    const d = p.measureText(name).width / 2 + 17
+    const d = width(name, font) / 2 + 17
     const label =
       text(name, x + d, y, font, color) ||
       text(name, x - d, y, font, color) ||

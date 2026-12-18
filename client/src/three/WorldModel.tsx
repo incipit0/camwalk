@@ -1,10 +1,14 @@
-import { Component, Suspense, useRef, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Component, Suspense, useRef, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useGLTF, Html } from '@react-three/drei'
-import { RigidBody, useAfterPhysicsStep, type RapierRigidBody } from '@react-three/rapier'
+import { RigidBody, useAfterPhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier'
 import { Neighbourhood, Sunlight } from './Cambridge'
-import { collisionSurface } from './CitySurface'
+import { collisionTrimesh } from './CitySurface'
 import { Pembroke } from './Pembroke'
 import { MarketLife } from './MarketLife'
+import { preloadTrees, useTreeTextures } from './Trees'
+import { chapelSurvey } from './ChapelPhoto'
+import { paradePhotos } from './ParadePhoto'
+import { preloadPhoto } from './usePhoto'
 
 const url = '/models/cambridge.glb'
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -16,19 +20,36 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
     return this.state.failed ? this.props.fallback : this.props.children
   }
 }
-// Automatic mesh colliders are built in an effect. Wait for a completed
-// simulation step containing the new body before spawning the KCC/props.
-function Foundation({ mesh, children }: { mesh: ReactNode; children: ReactNode }) {
-  const ref = useRef<RapierRigidBody>(null)
+// Wait for a completed simulation step containing the new body before
+// spawning the KCC/props. Imported GLBs still need automatic mesh colliders.
+function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode }) {
+  const ref = useRef<RapierRigidBody | null>(null)
+  const { world, rapier } = useRapier()
+  const attachSurface = useCallback(
+    (body: RapierRigidBody | null) => {
+      ref.current = body
+      if (!body || body.numColliders() > 0) return
+      // The local mesh is already in world metres. Skip cloning a hidden
+      // mesh and scaling every vertex by 1. Rapier removes the collider
+      // with its fixed body when the world unmounts.
+      const { vertices, indices } = collisionTrimesh()
+      world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices), body)
+    },
+    [world, rapier]
+  )
   const [ready, show] = useState(false)
   useAfterPhysicsStep(() => {
     if (!ready && ref.current && ref.current.numColliders() > 0) show(true)
   })
   return (
     <>
-      <RigidBody ref={ref} type="fixed" colliders="trimesh" includeInvisible>
-        {mesh}
-      </RigidBody>
+      {mesh ? (
+        <RigidBody ref={ref} type="fixed" colliders="trimesh" includeInvisible>
+          {mesh}
+        </RigidBody>
+      ) : (
+        <RigidBody ref={attachSurface} type="fixed" colliders={false} />
+      )}
       {ready ? children : <Loading />}
     </>
   )
@@ -45,14 +66,25 @@ function ExportedCity({ children }: { children: ReactNode }) {
   if (!usable) throw new Error('The Cambridge model needs mesh geometry.')
   return <Foundation mesh={<primitive object={scene} dispose={null} />}>{children}</Foundation>
 }
+// Room and voice changes update the players. Keep the scenery elements stable
+// so only their own camera, asset and physics updates revisit these subtrees.
+const scenery = (
+  <>
+    <Neighbourhood />
+    <Pembroke />
+  </>
+)
+const market = <MarketLife />
+
 function LocalCity({ children }: { children: ReactNode }) {
-  const shell = useMemo(collisionSurface, [])
+  // Trees reads this same loader cache near the end of Neighbourhood. Suspend
+  // here first so the initial texture wait doesn't discard a whole city build.
+  useTreeTextures()
   return (
     <>
-      <Neighbourhood />
-      <Pembroke />
-      <Foundation mesh={<mesh geometry={shell} visible={false} />}>
-        <MarketLife />
+      {scenery}
+      <Foundation>
+        {market}
         {children}
       </Foundation>
     </>
@@ -93,20 +125,31 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
       controller.abort()
     }
   }, [])
+  // These two frontages are always mounted in the procedural city. Start
+  // decoding them while the ground and districts are built. A slow photo
+  // still suspends only its own elevation, and a GLB needs none of them.
+  useEffect(() => {
+    if (custom !== false) return
+    // Do not wait for the sky to finish before fetching the tree maps.
+    preloadTrees()
+    for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
+    for (const { no } of paradePhotos) preloadPhoto('/parade-photo/' + no + '.jpg')
+  }, [custom])
   if (custom === undefined) return <Loading />
   // Mount the player only once its ground exists. Entering a room never
   // changes the selected model, camera, or physics world.
   const local = <LocalCity>{children}</LocalCity>
   return (
     <Suspense fallback={<Loading />}>
-      <Sunlight night={night} rain={rain} />
-      {custom ? (
-        <ModelBoundary fallback={local}>
-          <ExportedCity>{children}</ExportedCity>
-        </ModelBoundary>
-      ) : (
-        local
-      )}
+      <Sunlight night={night} rain={rain}>
+        {custom ? (
+          <ModelBoundary fallback={local}>
+            <ExportedCity>{children}</ExportedCity>
+          </ModelBoundary>
+        ) : (
+          local
+        )}
+      </Sunlight>
     </Suspense>
   )
 }

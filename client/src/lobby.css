@@ -4,7 +4,7 @@
   padding: clamp(14px, 3.8vh, 44px) 24px;
   background:
     linear-gradient(#17272357, #0a1a1fb5),
-    url(/panoramas/cambridge.jpg) 74% 47% / auto max(170vh, 93vw) no-repeat #273e35;
+    var(--college-view) #273e35;
 }
 .lobby-shell {
   margin: auto;

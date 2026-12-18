@@ -13,10 +13,13 @@ export default defineConfig({
           if (id.includes('/@dimforge/rapier3d-compat/')) return 'rapier-physics'
           if (id.endsWith('/geo/city.json')) return 'cambridge-buildings'
           if (id.endsWith('/geo/landscape.json')) return 'cambridge-landscape'
+          if (id.endsWith('/geo/region.json')) return 'cambridge-region'
+          if (id.endsWith('/geo/heights.json')) return 'cambridge-heights'
           if (id.includes('/three/build/three.core')) return 'three-core'
           if (id.includes('/three/build/three.module')) return 'webgl'
-          if (/node_modules\/(react|react-dom|scheduler|react-reconciler|@react-three\/fiber)\//.test(id))
-            return 'react-runtime'
+          // Fiber imports Three. Keep it out of the DOM runtime used by sign-in and the lobby.
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-runtime'
+          if (/node_modules\/(react-reconciler|@react-three\/fiber)\//.test(id)) return 'render-runtime'
         },
       },
     },
