@@ -1,5 +1,7 @@
 import type { Kit } from '../kit'
-import { face, field, inscription, millSpiceTerrace, quad } from '../regional/millSpiceTerrace'
+import { inscription } from '../regional/millLettering'
+import { panel as face, quad } from '../regional/millPanels'
+import { field, millSpiceTerrace } from '../regional/millSpiceTerrace'
 import { bottle, bulb, shopEntrance, taper, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
@@ -95,7 +97,7 @@ function salon(k: Kit, w: number) {
     // lettering in these three panels.
     inscription(k, i * panel, 2.59, 0.317, 0.066, ['HAIR', 'BEAUTY', 'MASSAGE'][i + 1], '#cbb69e', false, 9)
   }
-  shopEntrance(k, left, 1.077, black, 'shopWindow:#a69f8f', 2.444, 0.12, -0.025)
+  shopEntrance(k, left, 1.077, black, 'shopWindow:#a69f8f', 2.444, 0.12, -0.025, -1)
   windowBay(k, x, pane, 0.386, 2.427, black, 'shopWindow:#b8ad9f', 'plateGlass:#cddee0')
   const centre = x - 0.142
   k.box(centre, 1.409, 0.265, 0.049, 2.058, 0.081, black)

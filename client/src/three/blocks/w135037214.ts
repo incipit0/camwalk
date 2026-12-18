@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
-import { face, field, inscription, millSpiceTerrace, oval, quad } from '../regional/millSpiceTerrace'
-import { bulb, lamps, notice, shopEntrance, taper, windowBay } from '../regional/millSpiceWindows'
+import { inscription } from '../regional/millLettering'
+import { panel as face, oval, quad } from '../regional/millPanels'
+import { field, millSpiceTerrace } from '../regional/millSpiceTerrace'
+import { bulb, lamps, notice, ribbon, shopEntrance, taper, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
 // September 2026 upload. Blue-black joinery, five brass lights, two banks
@@ -111,14 +113,7 @@ function counter(k: Kit, x: number, pane: number) {
     for (let j = 0; j < 4; j++) {
       const u = right + 0.218 + i * 0.109 + (j % 2) * 0.054,
         y = 1.881 + j * 0.109
-      quad(
-        k,
-        [u - 0.044, y, 0.201],
-        [u, y - 0.043, 0.201],
-        [u + 0.044, y, 0.201],
-        [u, y + 0.043, 0.201],
-        ['#c8c6b9', '#d4cbb8', '#bfb7a5'][(i + 8 * j + 8) % 3]
-      )
+      oval(k, u, y, 0.201, 0.088, 0.086, ['#c8c6b9', '#d4cbb8', '#bfb7a5'][(i + 8 * j + 8) % 3], 4)
     }
   // The clock hangs on a dark timber partition under a stepped cornice.
   // The shelves stop short of the opening to the kitchen on the right.
@@ -130,8 +125,8 @@ function counter(k: Kit, x: number, pane: number) {
   face(k, partition - 0.174, 1.53, 0.086, 0.018, 1.216, '#6b5b51')
   face(k, partition, 1.494, 0.093, 1.077, 0.021, '#95826d')
   face(k, clock, 1.993, 0.109, 0.012, 0.306, '#857156')
-  oval(k, clock, 1.736, 0.123, 0.333, 0.343, '#c5ae81')
-  oval(k, clock, 1.736, 0.127, 0.312, 0.319, '#382b2a')
+  oval(k, clock, 1.736, 0.123, 0.333, 0.343, '#c5ae81', 18)
+  oval(k, clock, 1.736, 0.127, 0.312, 0.319, '#382b2a', 18)
   for (let i = 0; i < 12; i++) {
     const angle = (i * Math.PI) / 6
     const dx = Math.cos(angle),
@@ -170,8 +165,8 @@ function transfer(k: Kit, x: number) {
     weight: 600,
     raised: true,
   })
-  for (const s of [-1, 1]) face(k, x, 1.075 + s * 0.101, 0.291, 0.816, 0.012, enamel)
   for (const s of [-1, 1]) {
+    face(k, x, 1.075 + s * 0.101, 0.291, 0.816, 0.012, enamel)
     quad(
       k,
       [x, 1.202, 0.292],
@@ -185,16 +180,18 @@ function transfer(k: Kit, x: number) {
   oval(k, x, 1.292, 0.296, 0.252, 0.026, enamel, 10)
   oval(k, x, 1.294, 0.298, 0.197, 0.011, blue, 10)
   k.at(x + 0.029, 1.407, 0.294, 0, () => {
-    const point = (angle: number, r: number): [number, number, number] => [
-      0.095 * Math.cos(angle) * r + 0.026 * Math.sin(angle) * r,
-      -0.083 * Math.cos(angle) * r + 0.029 * Math.sin(angle) * r,
-      0,
-    ]
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5,
-        b = ((i + 1) * Math.PI) / 5
-      quad(k, point(a, 1), point(b, 1), point(b, 0.74), point(a, 0.74), enamel)
-    }
+    // Project each rim position once for both edges of the tilted handle.
+    ribbon(k, 10, enamel, (i) => {
+      const t = (i * Math.PI) / 5,
+        c = Math.cos(t),
+        s = Math.sin(t),
+        u = 0.095 * c + 0.026 * s,
+        v = -0.083 * c + 0.029 * s
+      return [
+        [u, v, 0],
+        [u * 0.74, v * 0.74, 0],
+      ]
+    })
   })
 }
 
@@ -233,9 +230,10 @@ function kanZaman(k: Kit, w: number) {
     x = 0.509,
     run = 0.368,
     front = x + run / 2
-  shopEntrance(k, 0.721 - w / 2, 1.018, blue, room, 2.212, 0.5, 0.029)
-  k.box(0.721 - w / 2, 2.489, 0.13, 1.02, 0.574, 0.218, blue)
-  field(k, 0.721 - w / 2, 2.479, 0.271, 0.737, 0.466, blue, '#202937')
+  const door = 0.721 - w / 2
+  shopEntrance(k, door, 1.018, blue, room, 2.212, 0.5, 0.029)
+  k.box(door, 2.489, 0.13, 1.02, 0.574, 0.218, blue)
+  field(k, door, 2.479, 0.271, 0.737, 0.466, blue, '#202937')
   k.box(x + pane / 4, 1.062, 0.26, pane / 2 - 0.1, 0.494, 0.01, 'plateGlass:#becac3')
   returnLight(k, x - pane / 2, run)
   windowBay(k, front, pane - run, 0.377, 2.666, blue, room, 'plateGlass:#ced7d6', '#443435', 0.021)
@@ -261,16 +259,16 @@ function kanZaman(k: Kit, w: number) {
   lamps(k, w, '#c1a075')
   // The exposed flex hangs in shallow loops between the brass lights.
   for (let i = -2; i < 2; i++) {
-    const cord = (s: number, t: number): [number, number, number] => [
-      (i + s) * w * 0.177,
-      3.546 + t - (i === -1 || i === 0 ? 0.812 : 0.496) * s * (1 - s),
-      0.538,
-    ]
-    for (let j = 0; j < 4; j++) {
-      const a = j / 4,
-        b = (j + 1) / 4
-      quad(k, cord(a, -0.004), cord(b, -0.004), cord(b, 0.004), cord(a, 0.004), '#b2afa3')
-    }
+    const sag = i === -1 || i === 0 ? 0.812 : 0.496
+    ribbon(k, 4, '#b2afa3', (j) => {
+      const t = j / 4,
+        u = (i + t) * w * 0.177,
+        y = 3.546 - sag * t * (1 - t)
+      return [
+        [u, y - 0.004, 0.538],
+        [u, y + 0.004, 0.538],
+      ]
+    })
   }
   for (const s of [-1, 1]) cafeTable(k, x + (s * pane) / 4)
 }

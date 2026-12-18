@@ -1,5 +1,8 @@
 import type { Kit } from '../kit'
-import { face, field, inscription, millSpiceTerrace, oval, quad } from '../regional/millSpiceTerrace'
+import type { Point } from '../regional/millParadeRoof'
+import { inscription } from '../regional/millLettering'
+import { panel as face, oval, quad } from '../regional/millPanels'
+import { field, millSpiceTerrace } from '../regional/millSpiceTerrace'
 import { bulb, notice, shopEntrance, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
@@ -20,23 +23,16 @@ function carpetBand(k: Kit, w: number, y: number) {
   face(k, 0, y, 0.338, w, 0.078, red)
   for (let i = 0; i < 26; i++) {
     const x = ((i - 12.5) * w) / 26
-    quad(
-      k,
-      [x - 0.067, y, 0.345],
-      [x, y - 0.033, 0.345],
-      [x + 0.067, y, 0.345],
-      [x, y + 0.033, 0.345],
-      i % 2 ? cream : gold
-    )
-    if (i % 2)
-      quad(k, [x - 0.037, y, 0.348], [x, y - 0.021, 0.348], [x + 0.037, y, 0.348], [x, y + 0.021, 0.348], red)
+    oval(k, x, y, 0.345, 0.134, 0.066, i % 2 ? cream : gold, 4)
+    if (i % 2) oval(k, x, y, 0.348, 0.074, 0.042, red, 4)
   }
 }
 
 function nameboard(k: Kit, w: number) {
   face(k, 0, 3.02, 0.325, w - 0.523, 0.71, cream)
   for (const y of [2.708, 3.332]) carpetBand(k, w - 0.531, y)
-  k.sign(0, 3.093, 0.339, 2.449, 0.411, 'Noshe', 'transparent', ink, 0, {
+  // Omit 70 transparent columns per side without scaling the artwork.
+  k.sign(0, 3.093, 0.339, (2.449 * 509) / 649, 0.411, 'Noshe', 'transparent', ink, 0, {
     height: 1.108,
     weight: 500,
     tracking: 0.062,
@@ -62,10 +58,12 @@ function nameboard(k: Kit, w: number) {
     [-0.085, 0.12],
     [-0.235, 0.144],
     [-0.367, 0.103],
-  ]
-  for (const [i, [u, v]] of outline.entries()) {
-    const [p, q] = outline[(i + 1) % outline.length]
-    k.tri([-1.811, 3.083, 0.339], [-1.811 + u, 3.083 + v, 0.339], [-1.811 + p, 3.083 + q, 0.339], gold)
+  ].map(([u, v]): Point => [-1.811 + u, 3.083 + v, 0.339])
+  const centre: Point = [-1.811, 3.083, 0.339]
+  let prev = outline.at(-1)!
+  for (const next of outline) {
+    k.tri(centre, prev, next, gold)
+    prev = next
   }
   const x = w / 2 - 0.306
   k.box(x, 2.765, 0.437, 0.058, 0.071, 0.362, paint)
@@ -99,14 +97,7 @@ function coffeeBar(k: Kit, x: number, w: number) {
       const a = u + (i - 2) * 0.153,
         b = 1.167 + j * 0.155
       face(k, a, b, 0.09, 0.146, 0.147, '#e7d6b0')
-      quad(
-        k,
-        [a - 0.071, b, 0.095],
-        [a, b - 0.067, 0.095],
-        [a + 0.071, b, 0.095],
-        [a, b + 0.067, 0.095],
-        (i + j) % 2 ? red : '#736043'
-      )
+      oval(k, a, b, 0.095, 0.142, 0.134, (i + j) % 2 ? red : '#736043', 4)
     }
   k.box(u, 1.137, 0.176, 0.469, 0.106, 0.134, '#555047')
   k.cyl(u, 1.289, 0.135, 0.117, 0.117, 0.514, '#302c29', 8, 0, 0, Math.PI / 2)
@@ -139,13 +130,12 @@ function noshe(k: Kit, w: number) {
     pane = w - 1.656
   windowBay(k, x, pane, 0.278, 2.668, paint, 'cafeWindow:#af8b71', 'plateGlass:#d9e1dc', paint, -0.02)
   k.box(x, 1.446, 0.267, 0.071, 2.402, 0.101, paint)
-  k.box(x, 2.719, 0.195, pane, 0.127, 0.223, paint)
   coffeeBar(k, x, pane)
   face(k, x, 0.095, 0.247, pane - 0.028, 0.261, cream)
   inscription(k, x, 0.124, 0.255, 0.114, 'CAMBRIDGE', ink, false, 12)
   face(k, x, -0.01, 0.253, pane, 0.037, red)
   const door = w / 2 - 0.767
-  shopEntrance(k, door, 1.126, paint, 'cafeWindow:#80695a', 2.287, 0.378, 0.0085)
+  shopEntrance(k, door, 1.126, paint, 'cafeWindow:#80695a', 2.287, 0.378, 0.0085, 1)
   k.box(door, 2.479, 0.145, 1.129, 0.389, 0.253, paint)
   field(k, door, 2.474, 0.298, 0.968, 0.266, '#696664', '#37363b')
   const open = x + pane * 0.338

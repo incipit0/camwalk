@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
-import { face, oval, quad } from './millSpiceTerrace'
+import { panel as face, oval, quad } from './millPanels'
 
 // Conventional timber framing around the four quite different windows.
 // Keep the room in one instance behind the projecting cabinets. The
@@ -37,7 +37,8 @@ export function shopEntrance(
   room: string,
   head: number,
   base: number,
-  backdrop: number
+  backdrop: number,
+  pier: -1 | 0 | 1 = 0
 ) {
   face(k, x, 1.366, 0.023, w, 2.787, '#19171a')
   const panelTop = Math.min(2.241, head - 0.03)
@@ -46,7 +47,8 @@ export function shopEntrance(
   k.box(x + backdrop, (panelTop + base) / 2 - 0.021, 0.141, w - 0.161, panelTop - base - 0.084, 0.026, room)
   if (base > 0.25) k.box(x, base / 2, 0.147, w - 0.23, base - 0.131, 0.042, paint)
   for (const s of [-1, 1]) {
-    k.box(x + s * (w / 2 - 0.032), head / 2, 0.125, 0.061, head, 0.122, paint)
+    // At 16A and 18 the outer jamb lies entirely inside the painted pier.
+    if (s !== pier) k.box(x + s * (w / 2 - 0.032), head / 2, 0.125, 0.061, head, 0.122, paint)
     face(k, x + s * (w / 2 - 0.093), panelTop / 2, 0.167, 0.086, panelTop, paint)
     face(k, x + s * (w / 2 - 0.076), panelTop / 2, 0.173, 0.009, panelTop - 0.106, '#202025')
   }
@@ -61,6 +63,17 @@ export function shopEntrance(
   k.box(x, 0.014, 0.121, w, 0.066, 0.261, '#9f9380')
 }
 
+// Join consecutive sections of a narrow strip, sharing the endpoints
+// along the bend. Used for the flex and enamel handle as well as tapers.
+export function ribbon(k: Kit, steps: number, tint: string, section: (i: number) => [Point, Point]) {
+  let edge = section(0)
+  for (let i = 1; i <= steps; i++) {
+    const next = section(i)
+    quad(k, edge[0], next[0], next[1], edge[1], tint)
+    edge = next
+  }
+}
+
 // Front half of a tapered container behind the window.
 export function taper(
   k: Kit,
@@ -72,32 +85,28 @@ export function taper(
   h: number,
   tint: string
 ) {
-  const edge = (i: number, r: number, v: number): Point => [
-    x + r * Math.sin((i * Math.PI) / 3),
-    v,
-    z + r * Math.cos((i * Math.PI) / 3),
-  ]
-  for (let i = -1.5; i < 1.5; i++)
-    quad(
-      k,
-      edge(i, base, y - h / 2),
-      edge(i + 1, base, y - h / 2),
-      edge(i + 1, top, y + h / 2),
-      edge(i, top, y + h / 2),
-      tint
-    )
+  // Three faces of a regular hexagon, open against the window backing.
+  const offsets = [-1, -0.5, 0.5, 1]
+  ribbon(k, 3, tint, (i) => {
+    const u = offsets[i],
+      v = Math.sqrt(1 - u * u)
+    return [
+      [x + u * base, y - h / 2, z + v * base],
+      [x + u * top, y + h / 2, z + v * top],
+    ]
+  })
 }
 
 // Rolled and swept lamp arms, a folded metal shade and a lit underside.
 export function lamps(k: Kit, span: number, metal: string) {
+  const points = [
+    [3.385, 0.353],
+    [3.546, 0.538],
+    [3.508, 0.589],
+    [3.413, 0.623],
+  ]
   for (let i = -2; i <= 2; i++) {
     const x = i * span * 0.177
-    const points = [
-      [3.385, 0.353],
-      [3.546, 0.538],
-      [3.508, 0.589],
-      [3.413, 0.623],
-    ]
     for (let j = 1; j < points.length; j++) {
       const [a, b] = points[j - 1],
         [c, d] = points[j]

@@ -3,6 +3,9 @@ import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
 import { eaves, paradeRoof, type Point } from './millParadeRoof'
+import { inscription } from './millLettering'
+import { bar as moulding, bevel, panel as face, quad } from './millPanels'
+import { baySections } from './millWillisJoinery'
 
 // Nos 14–22. Two pairs with the flat doors together, opposite Willis Road.
 // October 2024 shows the entrance pairs clearly. April 2026 shows the dark
@@ -17,123 +20,6 @@ const slate = 'slate:#88878b',
   clay = '#aa6248',
   shadow = '#27232a'
 
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
-  k.tri(a, b, c, tint)
-  k.tri(a, c, d, tint)
-}
-
-// Exposed face on a solid backing. Stock, labels, glazing bars and
-// recessed mouldings share a single coloured triangle mesh per finish.
-export function face(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const a = x - w / 2,
-    b = x + w / 2,
-    c = y - h / 2,
-    d = y + h / 2
-  quad(k, [a, c, z], [b, c, z], [b, d, z], [a, d, z], tint)
-}
-
-// The small, applied house numbers and stock lettering share the same
-// geometry as the woodwork. Stroke paths on a 4 by 7 grid, baseline at 0.
-const lettering: Record<string, number[][]> = {
-  ' ': [],
-  0: [[1, 0, 0, 1, 0, 6, 1, 7, 3, 7, 4, 6, 4, 1, 3, 0, 1, 0]],
-  1: [
-    [0.5, 5.8, 2.3, 7, 2.3, 0],
-    [0.5, 0, 4, 0],
-  ],
-  2: [[0, 6, 1, 7, 3, 7, 4, 6, 4, 5, 0, 0, 4, 0]],
-  4: [[3, 0, 3, 7, 0, 2.2, 4.4, 2.2]],
-  6: [[3.8, 7, 2, 7, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 3, 4, 0, 4]],
-  8: [[1, 0, 0, 1, 0, 2.5, 4, 4.5, 4, 6, 3, 7, 1, 7, 0, 6, 0, 4.5, 4, 2.5, 4, 1, 3, 0, 1, 0]],
-  A: [
-    [0, 0, 2, 7, 4, 0],
-    [1, 2.5, 3, 2.5],
-  ],
-  B: [
-    [0, 0, 0, 7, 3, 7, 4, 5.1, 3, 3.5, 4, 1.9, 3, 0, 0, 0],
-    [0, 3.5, 3, 3.5],
-  ],
-  C: [[4, 7, 0, 7, 0, 0, 4, 0]],
-  D: [[0, 0, 0, 7, 2.5, 7, 4, 5.5, 4, 1.5, 2.5, 0, 0, 0]],
-  E: [
-    [4, 7, 0, 7, 0, 0, 4, 0],
-    [0, 3.5, 3.2, 3.5],
-  ],
-  G: [[4, 7, 0, 7, 0, 0, 4, 0, 4, 3, 2.5, 3]],
-  H: [
-    [0, 0, 0, 7],
-    [4, 0, 4, 7],
-    [0, 3.5, 4, 3.5],
-  ],
-  I: [[2, 0, 2, 7]],
-  K: [
-    [0, 0, 0, 7],
-    [4, 7, 0, 3],
-    [1.2, 4.2, 4, 0],
-  ],
-  L: [[0, 7, 0, 0, 4, 0]],
-  M: [[0, 0, 0, 7, 2, 3.5, 4, 7, 4, 0]],
-  N: [[0, 0, 0, 7, 4, 0, 4, 7]],
-  P: [[0, 0, 0, 7, 3.6, 7, 4, 3.5, 0, 3.5]],
-  S: [[4, 7, 0, 7, 0, 4, 4, 3, 4, 0, 0, 0]],
-  T: [
-    [0, 7, 4, 7],
-    [2, 7, 2, 0],
-  ],
-  U: [[0, 7, 0, 0, 4, 0, 4, 7]],
-  V: [[0, 7, 2, 0, 4, 7]],
-  Y: [
-    [0, 7, 2, 3.5, 4, 7],
-    [2, 3.5, 2, 0],
-  ],
-  Z: [[0, 7, 4, 7, 0, 0, 4, 0]],
-}
-lettering.O = lettering[0]
-lettering.R = [...lettering.P, [1.6, 3.5, 4, 0]]
-
-export function inscription(
-  k: Kit,
-  x: number,
-  y: number,
-  z: number,
-  h: number,
-  text: string,
-  tint: string,
-  vertical = false,
-  spacing = 6
-) {
-  const scale = h / 8
-  const pt = (u: number, v: number): Point =>
-    vertical ? [x + v * scale, y - u * scale, z] : [x + u * scale, y + v * scale, z]
-  for (const [i, ch] of [...text].entries()) {
-    const left = spacing * (i - (text.length - 1) / 2) - 2
-    for (const path of lettering[ch]) {
-      for (let j = 0; j + 3 < path.length; j += 2) {
-        const a = left + path[j],
-          b = path[j + 1] - 3.5,
-          c = left + path[j + 2],
-          d = path[j + 3] - 3.5
-        const r = 0.51 / Math.hypot(c - a, d - b),
-          dx = (c - a) * r,
-          dy = (d - b) * r
-        quad(
-          k,
-          pt(a - dx - dy, b - dy + dx),
-          pt(c + dx - dy, d + dy + dx),
-          pt(c + dx + dy, d + dy - dx),
-          pt(a - dx + dy, b - dy - dx),
-          tint
-        )
-      }
-    }
-  }
-}
-
-// Set the profile out from the face of the cornice.
-function moulding(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, tint: string) {
-  k.box(x, y, z - d / 2, w, h, d, tint)
-}
-
 export function field(
   k: Kit,
   x: number,
@@ -145,30 +31,8 @@ export function field(
   inside: string,
   margin = 0.023
 ) {
-  const a = x - w / 2,
-    b = x + w / 2,
-    c = y - h / 2,
-    d = y + h / 2,
-    r = z - 0.016
-  const l: Point = [a + margin, c + margin, r],
-    m: Point = [b - margin, c + margin, r],
-    n: Point = [b - margin, d - margin, r],
-    p: Point = [a + margin, d - margin, r]
-  quad(k, l, m, n, p, inside)
-  quad(k, [a, c, z], [b, c, z], m, l, tint)
-  quad(k, [b, c, z], [b, d, z], n, m, tint)
-  quad(k, [b, d, z], [a, d, z], p, n, tint)
-  quad(k, [a, d, z], [a, c, z], l, p, tint)
-}
-
-export function oval(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string, steps = 18) {
-  const end = (i: number): Point => [
-    x + (w * Math.cos((i * 2 * Math.PI) / steps)) / 2,
-    y + (h * Math.sin((i * 2 * Math.PI) / steps)) / 2,
-    z,
-  ]
-  const first = end(0)
-  for (let i = 1; i < steps - 1; i++) k.tri(first, end(i), end(i + 1), tint)
+  face(k, x, y, z - 0.016, w - 2 * margin, h - 2 * margin, inside)
+  bevel(k, x, y, z, w, h, margin, 0.016, tint)
 }
 
 function stack(k: Kit, [x, y, z]: Point, yaw: number, wall: string) {
@@ -212,7 +76,7 @@ function sash(
   paint: string,
   rail: number,
   curtain: number,
-  front = 0
+  front: number
 ) {
   const glassW = w - 0.12,
     glassH = h - 0.118
@@ -244,38 +108,21 @@ function sash(
 function oriel(k: Kit, { bayWidth, frame, cap = frame, flat }: House) {
   const half = bayWidth / 2,
     run = 0.509,
-    depth = 0.61,
-    cheek = Math.hypot(run, depth)
-  // A single continuous splayed section joins the front and both returns
-  // at every change of profile. No overlapping rectangular sill ends.
-  const ring = (h: number, p: number): Point[] => {
-    const end = half + run + (p * cheek) / depth,
-      x = half + (p * (cheek - run)) / depth
-    return [
-      [-end, h, 0],
-      [-x, h, depth + p],
-      [x, h, depth + p],
-      [end, h, 0],
-    ]
-  }
-  let prev = ring(3.522, -0.196)
-  quad(k, prev[0], prev[1], prev[2], prev[3], lead)
-  const course = (h: number, p: number, finish: string) => {
-    const current = ring(h, p)
-    for (let j = 0; j < 3; j++) quad(k, prev[j], prev[j + 1], current[j + 1], current[j], finish)
-    prev = current
-  }
-  course(3.654, -0.037, frame)
-  course(3.681, 0.034, flat === 14 ? '#6d645b' : lead)
-  course(3.798, 0.088, frame)
-  course(3.807, 0, lead)
-  course(5.803, 0, frame)
-  course(5.841, 0.048, cap)
-  course(5.869, 0.021, lead)
-  course(5.966, 0.026, cap)
-  course(6.001, 0.074, cap)
-  course(6.103, 0.105, lead)
-  quad(k, prev[0], prev[1], prev[2], prev[3], lead)
+    depth = 0.61
+  // Use the same mitre construction as the houses opposite Willis Road.
+  const bay = baySections(k, half, run, depth)
+  bay.sweep(3.522, -0.196, lead)
+  bay.sweep(3.654, -0.037, frame)
+  bay.sweep(3.681, 0.034, flat === 14 ? '#6d645b' : lead)
+  bay.sweep(3.798, 0.088, frame)
+  bay.sweep(3.807, 0, lead)
+  bay.sweep(5.803, 0, frame)
+  bay.sweep(5.841, 0.048, cap)
+  bay.sweep(5.869, 0.021, lead)
+  bay.sweep(5.966, 0.026, cap)
+  bay.sweep(6.001, 0.074, cap)
+  bay.sweep(6.103, 0.105, lead)
+  bay.close(lead)
   const paintLight = (x: number, w: number, curtain: number, z = 0) => {
     sash(k, x, 4.802, w, 1.891, frame, flat === 18 ? -0.024 : 0.048, curtain, z)
     for (const s of [-1, 1]) {
@@ -286,11 +133,10 @@ function oriel(k: Kit, { bayWidth, frame, cap = frame, flat }: House) {
   for (const s of [-1, 1])
     paintLight((s * half) / 2, half - 0.042, flat === 14 ? 0.93 : flat === 20 ? 0.33 : 0, depth)
   k.box(0, 4.804, depth + 0.042, 0.06, 2.006, 0.083, frame)
-  for (const s of [-1, 1])
-    k.at(s * (half + run / 2), 0, depth / 2, s * Math.atan2(depth, run), () => {
-      paintLight(0, cheek - 0.11, flat === 14 ? 0.58 : 0)
-      face(k, s * (cheek / 2 - 0.043), 4.82, 0.011, 0.032, 1.917, cap)
-    })
+  bay.sides((cheek, s) => {
+    paintLight(0, cheek - 0.11, flat === 14 ? 0.58 : 0)
+    face(k, s * (cheek / 2 - 0.043), 4.82, 0.011, 0.032, 1.917, cap)
+  })
 }
 
 function dormer(k: Kit, { flat, frame, cap = frame }: House) {
@@ -303,19 +149,18 @@ function dormer(k: Kit, { flat, frame, cap = frame }: House) {
   // runs up the slope. No 18 has the plain triangular pediment.
   k.box(0, (y + 6.469) / 2, z - 0.075, half * 2, y - 6.469, 0.148, frame)
   k.box(0, 6.592, z + 0.021, half * 2 + 0.077, 0.1, 0.23, frame)
-  k.at(0, 0, z, 0, () => {
-    for (const s of [-1, 1])
-      sash(
-        k,
-        s * half * 0.49,
-        (y + 6.657) / 2,
-        half - 0.075,
-        y - 6.671,
-        frame,
-        flat === 20 ? 0.27 : flat === 16 ? -0.11 : 0,
-        0
-      )
-  })
+  for (const s of [-1, 1])
+    sash(
+      k,
+      s * half * 0.49,
+      (y + 6.657) / 2,
+      half - 0.075,
+      y - 6.671,
+      frame,
+      flat === 20 ? 0.27 : flat === 16 ? -0.11 : 0,
+      0,
+      z
+    )
   k.tri([-half, y - 0.006, z], [half, y - 0.006, z], [0, y + rise, z], flat === 18 ? '#4f3937' : '#473d3c')
   const length = Math.hypot(half, rise),
     pitch = Math.atan2(rise, half)
@@ -344,16 +189,11 @@ function dormer(k: Kit, { flat, frame, cap = frame }: House) {
   k.box(0, top, -1.929, 0.113, 0.087, 3.475, clay)
   // Both halves of each pierced crest tile meet just at the apex.
   for (let i = 0; i < 10; i++) {
-    const u = -0.42 - i * 0.278
+    const u = -0.42 - i * 0.278,
+      apex: Point = [0, top + 0.159, u],
+      notch: Point = [0, top + 0.118, u]
     for (const s of [-1, 1])
-      quad(
-        k,
-        [0, top + 0.041, u + s * 0.132],
-        [0, top + 0.159, u],
-        [0, top + 0.118, u],
-        [0, top + 0.041, u + s * 0.066],
-        clay
-      )
+      quad(k, [0, top + 0.041, u + s * 0.132], apex, notch, [0, top + 0.041, u + s * 0.066], clay)
   }
   k.box(0, top + 0.102, -0.27, 0.065, 0.219, 0.065, iron)
   k.box(0, top + 0.237, -0.27, 0.084, 0.073, 0.084, clay)
@@ -365,17 +205,25 @@ function bracket(k: Kit, x: number, paint: string) {
     b = x + 0.122
   k.box(x, 3.233, 0.231, 0.244, 0.578, 0.444, paint)
   k.box(x, 3.235, 0.453, 0.196, 0.417, 0.027, paint)
-  const start: Point = [a, 2.735, 0.322],
-    end: Point = [b, 2.735, 0.322]
-  quad(k, start, end, [b, 2.86, 0.348], [a, 2.86, 0.348], paint)
-  quad(k, [a, 2.86, 0.348], [b, 2.86, 0.348], [b, 2.949, 0.45], [a, 2.949, 0.45], paint)
-  quad(k, [a, 2.705, 0.016], [b, 2.705, 0.016], end, start, paint)
-  for (const u of [a, b]) {
-    quad(k, [u, 2.705, 0.016], [u, 2.735, 0.322], [u, 2.86, 0.348], [u, 2.949, 0.016], paint)
-    k.tri([u, 2.949, 0.016], [u, 2.86, 0.348], [u, 2.949, 0.45], paint)
-    const edge = u + Math.sign(u - x) * 0.02
-    quad(k, [edge, 3.507, 0.486], [x, 3.678, 0.486], [x, 3.678, 0.005], [edge, 3.507, 0.005], lead)
-    quad(k, [edge, 3.507, 0.486], [x, 3.678, 0.486], [x, 3.64, 0.486], [edge, 3.469, 0.486], lead)
+  // Reuse the same mitres on the two cheeks and the front of the sweep.
+  const cheek = (u: number): Point[] => [
+    [u, 2.705, 0.016],
+    [u, 2.735, 0.322],
+    [u, 2.86, 0.348],
+    [u, 2.949, 0.45],
+    [u, 2.949, 0.016],
+  ]
+  const left = cheek(a),
+    right = cheek(b),
+    ridge: Point = [x, 3.678, 0.486]
+  for (let i = 0; i < 3; i++) quad(k, left[i], right[i], right[i + 1], left[i + 1], paint)
+  for (const side of [left, right]) {
+    quad(k, side[0], side[1], side[2], side[4], paint)
+    k.tri(side[4], side[2], side[3], paint)
+    const edge = x + (side === left ? -0.142 : 0.142)
+    const tip: Point = [edge, 3.507, 0.486]
+    quad(k, tip, ridge, [x, 3.678, 0.005], [edge, 3.507, 0.005], lead)
+    quad(k, tip, ridge, [x, 3.64, 0.486], [edge, 3.469, 0.486], lead)
   }
   k.tri([a, 3.516, 0.452], [b, 3.516, 0.452], [x, 3.672, 0.473], paint)
 }
@@ -428,6 +276,7 @@ export function millSpiceTerrace(
   shop: (k: Kit, span: number) => void
 ): Pick<BuildingDetail, 'wall' | 'roof' | 'eaves' | 'roofRise' | 'extra' | 'facade'> {
   const { wall, front, offset, flat } = house
+  const side = flat === 14 || flat === 18 ? -1 : 1
   return {
     wall,
     roof: slate,
@@ -451,9 +300,8 @@ export function millSpiceTerrace(
           k.box(0, 0.55, 0.083, 0.886, 0.774, 0.028, lead)
           face(k, 0, 1.564, 0.108, 0.875, 0.031, iron)
           face(k, 0, 1.564, 0.107, 0.028, 0.929, iron)
-          const latch = flat === 14 || flat === 18 ? -1 : 1
-          face(k, latch * 0.419, 1.015, 0.095, 0.042, 0.111, '#9b9487')
-          k.box(latch * 0.366, 1.039, 0.103, 0.142, 0.028, 0.058, '#d1c3ad')
+          face(k, side * 0.419, 1.015, 0.095, 0.042, 0.111, '#9b9487')
+          k.box(side * 0.366, 1.039, 0.103, 0.142, 0.028, 0.058, '#d1c3ad')
           k.box(0, 0.014, 0.064, 1.068, 0.064, 0.132, '#93816f')
           k.box(0, 6.349, 0.047, w, 0.113, 0.162, lead)
         }
@@ -470,7 +318,6 @@ export function millSpiceTerrace(
         oriel(k, house)
         dormer(k, house)
       })
-      const side = flat === 14 || flat === 18 ? -1 : 1
       flatDoor(k, (side * (w - 1.04)) / 2, house)
       k.at(-side * 0.52, 0, 0, 0, () => {
         joinery(k, w - 1.04, house)

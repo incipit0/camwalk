@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
 import type { Point } from '../regional/millParadeRoof'
-import { face, inscription, millSpiceTerrace, oval, quad } from '../regional/millSpiceTerrace'
+import { inscription } from '../regional/millLettering'
+import { panel as face, oval, quad } from '../regional/millPanels'
+import { millSpiceTerrace } from '../regional/millSpiceTerrace'
 import { bottle, lamps, notice, shopEntrance, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
@@ -30,11 +32,9 @@ function badge(k: Kit, w: number) {
     height: 0.94,
     tracking: 0.08,
   })
-  k.sign(-1.557, 3.032, 0.328, 1.443, 0.179, 'INTERNATIONAL', 'transparent', cream, 0, {
-    height: 0.97,
-    weight: 600,
-  })
-  k.sign(1.403, 3.032, 0.328, 1.164, 0.18, 'FINE FOODS', 'transparent', cream, 0, { height: 0.97, weight: 600 })
+  const letters = { height: 0.97, weight: 600 }
+  k.sign(-1.557, 3.032, 0.328, 1.443, 0.179, 'INTERNATIONAL', 'transparent', cream, 0, letters)
+  k.sign(1.403, 3.032, 0.328, 1.164, 0.18, 'FINE FOODS', 'transparent', cream, 0, letters)
   inscription(k, w / 2 - 0.542, 3.044, 0.328, 0.169, '14', '#fff1bf')
   const x = -w / 2 - 0.51
   k.box(x, 3.898, 0.42, 0.136, 0.442, 0.644, '#e5d7ae')
@@ -57,27 +57,31 @@ function badge(k: Kit, w: number) {
 function produce(k: Kit, x: number) {
   // Tapered piles of produce in the red three-level rack. The physical
   // centres rise towards the pane so the stock also reads from the side.
-  const fruit = ['#8baf6b', '#d5b733', '#c47038']
+  // All 21 pieces use the same eight offsets around their centres.
+  const rim = Array.from({ length: 8 }, (_, i) => {
+    const t = ((i + 1) * Math.PI) / 4
+    return [0.092 * Math.cos(t), 0.085 * Math.sin(t)]
+  })
   for (const s of [-1, 1]) k.box(x + s * 0.398, 1.164, 0.207, 0.035, 1.423, 0.053, red)
-  for (const [i, y] of [0.805, 1.181, 1.562].entries()) {
+  const rows = [
+    [0.805, '#8baf6b', '#b7c879'],
+    [1.181, '#d5b733', '#f9de75'],
+    [1.562, '#c47038', '#f7b268'],
+  ] as const
+  for (const [i, [y, fruit, light]] of rows.entries()) {
     k.box(x, y, 0.154, 0.845, 0.069, 0.183, red)
     face(k, x, y + 0.104, 0.101, 0.761, 0.179, '#644736')
     for (let j = 0; j < 7; j++) {
       const u = x + (j < 4 ? j - 1.5 : j - 5) * 0.179,
         v = y + (j < 4 ? 0.094 : 0.227) + 0.009 * Math.sin(i + j * 2),
         z = j < 4 ? 0.182 : 0.15
-      const edge = (a: number): Point => [
-        u + 0.092 * Math.cos((a * Math.PI) / 4),
-        v + 0.085 * Math.sin((a * Math.PI) / 4),
-        z,
-      ]
-      for (let a = 0; a < 8; a++)
-        k.tri(
-          [u - 0.014, v + 0.012, z + 0.045],
-          edge(a),
-          edge(a + 1),
-          a === 2 ? ['#b7c879', '#f9de75', '#f7b268'][i] : fruit[i]
-        )
+      const peak: Point = [u - 0.014, v + 0.012, z + 0.045]
+      let prev: Point = [u + 0.092, v, z]
+      for (let a = 0; a < rim.length; a++) {
+        const next: Point = [u + rim[a][0], v + rim[a][1], z]
+        k.tri(peak, prev, next, a === 2 ? light : fruit)
+        prev = next
+      }
       k.tri(
         [u - 0.024, v + 0.088, z + 0.003],
         [u + 0.032, v + 0.075, z + 0.005],
@@ -136,7 +140,8 @@ function grocer(k: Kit, w: number) {
   for (const s of [-1, 1]) {
     const x = s * (opening + pane / 2)
     windowBay(k, x, pane, 0.367, 2.457, cream, room, 'plateGlass:#d7e3e0', '#416050', s === 1 ? 0.003 : -0.011)
-    for (const y of [0.073, 0.202, 0.331]) face(k, x, y, 0.246, pane - 0.016, 0.005, '#627160')
+    // The third horizontal joint falls inside the projecting sill.
+    for (const y of [0.073, 0.202]) face(k, x, y, 0.246, pane - 0.016, 0.005, '#627160')
     for (let i = -6; i <= 6; i++) face(k, x + (i * pane) / 14, 0.157, 0.245, 0.005, 0.356, '#627160')
     if (s === 1) produce(k, x + 0.339)
     else shelves(k, x - 0.025, pane)
@@ -183,28 +188,25 @@ function grocer(k: Kit, w: number) {
     face(k, a, 1.517, 0.193, 0.039, 2.357, cream)
   }
   // Segmental arch. Use a continuous strip to keep its soffit joined.
-  const curve = (i: number, h: number, z: number): [number, number, number] => {
-    const t = i / 5
-    return [opening * t, 2.65 + h - 0.218 * t * t, z]
+  const section = (i: number): Point[] => {
+    const t = i / 5,
+      x = opening * t,
+      y = 2.65 - 0.218 * t * t
+    return [
+      [x, y, 0.292],
+      [x, y + 0.041, 0.292],
+      [x, y, 0.152],
+      [x, y + 0.038, 0.279],
+      [x, 2.757, 0.279],
+    ]
   }
-  for (let j = -5; j < 5; j++) {
-    quad(
-      k,
-      curve(j, 0, 0.292),
-      curve(j + 1, 0, 0.292),
-      curve(j + 1, 0.041, 0.292),
-      curve(j, 0.041, 0.292),
-      cream
-    )
-    quad(k, curve(j, 0, 0.292), curve(j + 1, 0, 0.292), curve(j + 1, 0, 0.152), curve(j, 0, 0.152), '#b7b1a5')
-    quad(
-      k,
-      curve(j, 0.038, 0.279),
-      curve(j + 1, 0.038, 0.279),
-      [((j + 1) * opening) / 5, 2.757, 0.279],
-      [(j * opening) / 5, 2.757, 0.279],
-      '#69745e'
-    )
+  let a = section(-5)
+  for (let j = -4; j <= 5; j++) {
+    const b = section(j)
+    quad(k, a[0], b[0], b[1], a[1], cream)
+    quad(k, a[0], b[0], b[2], a[2], '#b7b1a5')
+    quad(k, a[3], b[3], b[4], a[4], '#69745e')
+    a = b
   }
 }
 
