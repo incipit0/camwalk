@@ -33,11 +33,16 @@ export function decode(encoded: string): Vec2[] {
 const properties = data.properties as Record<string, string>[]
 function features(rows: string[]): Feature[] {
   return rows.map((row) => {
-    const [id, property, encoded] = row.split(' ')
+    const idEnd = row.indexOf(' ')
+    const propertyEnd = row.indexOf(' ', idEnd + 1)
+    const id = row.slice(0, idEnd)
+    const tags = properties[Number(row.slice(idEnd + 1, propertyEnd))]
+    const encoded = row.slice(propertyEnd + 1)
+    // Avoid temporary arrays for single rings. Only the coordinates use
+    // dots as ring separators because IDs can have a dotted part suffix.
+    if (!encoded.includes('.')) return { id, points: decode(encoded), tags }
     const [points, ...holes] = encoded.split('.').map(decode)
-    const feature: Feature = { id, points, tags: properties[Number(property)] }
-    if (holes.length) feature.holes = holes
-    return feature
+    return { id, points, tags, holes }
   })
 }
 export const region = {

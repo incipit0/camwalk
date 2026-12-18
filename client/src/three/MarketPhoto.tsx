@@ -638,7 +638,7 @@ const sources = [
   { url: '/senate/shop.jpg', surface: pressShop, exposure: 0.94 },
 ]
 function Elevation({ url, surface, exposure }: (typeof sources)[number]) {
-  const map = photo(url)
+  const map = photo(url, 'opening')
   const geom = useMemo(surface, [surface])
   const mat = useMemo(() => {
     map.colorSpace = T.SRGBColorSpace

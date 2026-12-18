@@ -133,14 +133,26 @@ function cells(features: Feature[], margin = 1) {
   const grid = new Map<number, Feature[]>()
   const cell = (x: number) => Math.floor(x / 16)
   for (const f of features) {
-    const ring = collisionRing(f)
-    const u = ring.map((v) => v[0]),
-      v = ring.map((v) => v[1])
-    for (let x = cell(Math.min(...u) - margin); x <= cell(Math.max(...u) + margin); x++)
-      for (let z = cell(Math.min(...v) - margin); z <= cell(Math.max(...v) + margin); z++) {
+    // Scan the ring once. Long river polygons can cover thousands of cells.
+    let west = Infinity,
+      north = Infinity,
+      east = -Infinity,
+      south = -Infinity
+    for (const [x, z] of collisionRing(f)) {
+      west = Math.min(west, x)
+      north = Math.min(north, z)
+      east = Math.max(east, x)
+      south = Math.max(south, z)
+    }
+    const lastX = cell(east + margin),
+      firstZ = cell(north - margin),
+      lastZ = cell(south + margin)
+    for (let x = cell(west - margin); x <= lastX; x++)
+      for (let z = firstZ; z <= lastZ; z++) {
         const key = x * 2048 + z
-        if (!grid.has(key)) grid.set(key, [])
-        grid.get(key)!.push(f)
+        const bucket = grid.get(key)
+        if (bucket) bucket.push(f)
+        else grid.set(key, [f])
       }
   }
   return (x: number, z: number) => grid.get(cell(x) * 2048 + cell(z))

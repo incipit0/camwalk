@@ -1,4 +1,5 @@
 import { ImageLoader, Texture, TextureLoader } from 'three'
+import { firstUpload } from './firstUpload'
 
 declare const __CAMWALK_SCAN_PREVIEWS__: Record<string, string>
 const previews = typeof __CAMWALK_SCAN_PREVIEWS__ === 'undefined' ? {} : __CAMWALK_SCAN_PREVIEWS__
@@ -36,7 +37,9 @@ export function loadScan(file: string, url: string) {
   // failure of the original JPEG one retry, even for direct normal scans.
   const retry = () => setTimeout(() => loader.load(file, replace), 1200)
   const original = () => loader.load(file, replace, undefined, retry)
-  if (url === file) original()
+  const prepared = firstUpload(map, url, true)
+  if (prepared) void prepared.catch(original)
+  else if (url === file) original()
   else loader.load(url, replace, undefined, original)
   return map
 }

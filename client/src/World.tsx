@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, type MutableRefObject } from 'react'
+import { useRef, useEffect, useLayoutEffect, useState, type MutableRefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
@@ -131,7 +131,13 @@ export function World({
   const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
   const [zoom, setZoom] = useState(1)
   const [target, show] = useState<Place>()
-  const pad = useRef<Pad>({ x: 0, z: 0, jump: false, use: false })
+  const pad = useRef<Pad>({ x: 0, z: 0, jump: false, use: false, paused })
+  // The HUD and the Three canvas commit separately. Resume input as the
+  // dialog leaves the DOM, even if the canvas is still drawing its last frame.
+  useLayoutEffect(() => {
+    pad.current.paused = paused
+    pad.current.onPauseChange?.(paused)
+  }, [paused])
   const toggle = () => setFollow((v) => !v)
   function stick(e: React.PointerEvent<HTMLDivElement>) {
     if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId)
@@ -153,7 +159,6 @@ export function World({
           {...{ travel, finishTravel }}
           walkingSpeed={preferences.walkingSpeed}
           centred={preferences.centred}
-          paused={paused}
           notify={notify}
           {...{ socket, pose, third, follow, toggle, pad, lock, show, localMove, interact }}
           sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}

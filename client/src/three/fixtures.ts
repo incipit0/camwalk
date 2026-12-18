@@ -51,11 +51,11 @@ const bespoke = new Set([
   'n7073211379',
   'n428857600',
 ])
-const axes = streetAxes.flatMap((f) => f.points.slice(1).map((b, i) => [f.points[i], b]))
+const axes = streetAxes.flatMap((f) => f.points.slice(1).map((b, i) => ({ a: f.points[i], b })))
 function orientation(x: number, z: number) {
   let best = Infinity,
     yaw = 0
-  for (const [a, b] of axes) {
+  for (const { a, b } of axes) {
     const d = nearest(x, z, a, b)
     if (d >= best) continue
     best = d
@@ -63,6 +63,13 @@ function orientation(x: number, z: number) {
     if ((a[0] - x) * Math.sin(yaw) + (a[1] - z) * Math.cos(yaw) < 0) yaw += Math.PI
   }
   return yaw
+}
+
+// Most trees and fixtures are far outside this footprint. Reject them by
+// easting before computing the exact clearance for nearby objects.
+function overlaps(x: number, z: number, point: Vec2, gap: number) {
+  const dx = x - point[0]
+  return Math.abs(dx) < gap && Math.hypot(dx, z - point[1]) < gap
 }
 
 for (const node of nodes) {
@@ -94,9 +101,9 @@ for (const node of nodes) {
     footprint.some(
       ({ pos: [a, b] }) =>
         !streetClear(a, b, r + 0.02) ||
-        allTrees.some(({ point: [u, v] }) => Math.hypot(a - u, b - v) < r + 0.27) ||
-        sidneyFurniture.some((o) => Math.hypot(a - o.pos[0], b - o.pos[1]) < o.r + r + 0.17) ||
-        streetObstacles.some((o) => Math.hypot(a - o.pos[0], b - o.pos[1]) < o.r + r)
+        allTrees.some((t) => overlaps(a, b, t.point, r + 0.27)) ||
+        sidneyFurniture.some((o) => overlaps(a, b, o.pos, o.r + r + 0.17)) ||
+        streetObstacles.some((o) => overlaps(a, b, o.pos, o.r + r))
     )
   )
     continue

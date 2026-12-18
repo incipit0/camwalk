@@ -191,6 +191,10 @@ function range(k: Kit, left: number, right: number, north: boolean) {
 function gable(k: Kit, x: number, north: boolean) {
   const w = 3.687,
     h = north ? 12.543 : 13.093
+  // The south gable is turned with the street. Align its far end with
+  // the return ridge at gate-local X = -23.878 m and overlap it by about 20 cm.
+  const ridge: [number, number, number] = north ? [0, h, -7.81] : [0.61, 12.88, -8.9]
+  const depth = -ridge[2]
   k.at(x, 0, 0, 0, () => {
     k.box(0, 4.403, -0.11, 2 * w, 8.81, 0.234, red)
     k.tri([-w, 8.79, 0.009], [w, 8.79, 0.009], [0, h, 0.009], red)
@@ -198,15 +202,15 @@ function gable(k: Kit, x: number, north: boolean) {
     k.box(0, 0.704, 0.045, 2 * w, 0.101, 0.171, aged)
     for (const s of sides) {
       k.rod(s * w, 8.797, 0.015, 0, h, 0.015, 0.124, ash, 8)
-      k.tri([s * w, 8.797, 0], [0, h, 0], [0, h, -7.81], roof, [
+      k.tri([s * w, 8.797, 0], [0, h, 0], ridge, roof, [
         [0, 0],
         [5.281, 0],
-        [5.281, 7.81],
+        [5.281, depth],
       ])
-      k.tri([s * w, 8.797, 0], [s * w, 8.797, -7.81], [0, h, -7.81], roof, [
+      k.tri([s * w, 8.797, 0], [ridge[0] + s * w, 8.797, -depth], ridge, roof, [
         [0, 0],
-        [0, 7.81],
-        [5.281, 7.81],
+        [0, depth],
+        [5.281, depth],
       ])
     }
     light(k, 0, 9.43, 1.417, 1.161, false)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
-import { build, disposeGroup } from '../../client/src/three/kit'
+import { build, disposeGroup, Kit } from '../../client/src/three/kit'
 
 function frustum(camera: T.Camera) {
   camera.updateMatrixWorld()
@@ -216,4 +216,43 @@ test('Paving keeps world UVs alongside explicit survey coordinates in the same f
     [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1]
   )
   disposeGroup(model)
+})
+
+test('Growing face buffers preserve kerb precision, winding and exact Three normals', () => {
+  const kit = new Kit()
+  const positions: number[] = [],
+    colors: number[] = [],
+    uv: number[] = [],
+    kerbs: number[][] = []
+  for (let i = 0; i < 137; i++) {
+    // Both heights round to the same GPU float, on opposite sides of the kerb limit.
+    const x = 122.123456789 + i
+    const y = i % 2 ? 0.13 : 0.130000001
+    const a: [number, number, number] = [x, y, 0]
+    const b: [number, number, number] = [x + 0.13, y + i / 137, 0.212]
+    const c: [number, number, number] = i === 0 ? a : [x + 0.91, y, 0]
+    const rgb = i % 2 ? [1, 0, 0] : [0, 0, 1]
+    kit.tri(a, b, c, i % 2 ? 'metal:#f00' : 'metal:#00f', [
+      [i, 0],
+      [i, 1],
+      [i + 1, 1],
+    ])
+    if (i % 2) kerbs.push([x, 0, x + 0.91, 0])
+    positions.push(...a, ...b, ...c)
+    colors.push(...rgb, ...rgb, ...rgb)
+    uv.push(i, 0, i, 1, i + 1, 1)
+  }
+  assert.deepEqual([...kit.kerbs()], kerbs)
+  const group = kit.finish()
+  const mesh = group.children[0]
+  assert.ok(mesh instanceof T.Mesh)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.computeVertexNormals()
+  assert.deepEqual(mesh.geometry.attributes.position.array, geometry.attributes.position.array)
+  assert.deepEqual(mesh.geometry.attributes.normal.array, geometry.attributes.normal.array)
+  assert.deepEqual(mesh.geometry.attributes.color.array, new Float32Array(colors))
+  assert.deepEqual(mesh.geometry.attributes.uv.array, new Float32Array(uv))
+  geometry.dispose()
+  disposeGroup(group)
 })

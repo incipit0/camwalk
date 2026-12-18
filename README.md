@@ -48,6 +48,8 @@ When the nearest walkable point is more than two metres from a pin, the map show
 
 ### Editing a single Cambridge building
 
+Run `npm run export:buildings` to try three [standalone building exports](tools/export/README.md) in Blender. Each binary glTF comes with a placement and credits file. These are offline assets. The walk still builds its own view of each building from source.
+
 The renderer groups the city into 100 m districts for culling. Both the centre and the outer region use one independently discovered module per detailed building in `client/src/three/blocks`. The shared map and height survey stay read-only during building work. Use `npm run buildings -- --all w5639400` to look up a footprint across both layers. [Cambridge Railway Station](client/src/three/blocks/w5639400.ts) is a regional example.
 
 Run `npm run buildings:review` and open `test-results/buildings.html` for the [building atlas](tools/buildings/README.md). Select an outline or search for a shop, address or OpenStreetMap ID. Use **Locate** to see the preview camera and **Compare in Street View** to check a model against street photography. Missing heights and unresolved questions are filterable. Run `npm run buildings -- "King Street"` to inspect the same records at the command line.

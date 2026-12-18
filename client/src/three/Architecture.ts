@@ -459,7 +459,11 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
       : shade === 'red' || material === 'roof_tiles'
         ? '#e1a18a'
         : ['#c3c4c9', '#c2b8ac', '#cfcdc7', '#b7c0cb', '#d3d0cb'][id % 5]
-  roof(k, top, h, rise, model?.roof ?? (old ? clay : 'slate:' + slate), sample)
+  // A traced roof can lie exactly on the wall caps for several metres.
+  // Seat the exported roof 4 mm into the walls to avoid coincident faces
+  // casting black seams in offline renders. Preserve the live mesh.
+  const roofBase = k.scope === 'building' ? h - 0.004 : h
+  roof(k, top, roofBase, rise, model?.roof ?? (old ? clay : 'slate:' + slate), sample)
   model?.extra?.(k, footprint, h)
   coveredWalk(k, b.id, wall)
   if (lodge) queens(k, h)
@@ -680,3 +684,11 @@ export const districts = [...grid].map(([key, group]) => {
     paint: (k: Kit, sample?: RoofSampler) => group.forEach((b) => building(k, b, sample)),
   }
 })
+
+// Use the district's actual shells. A single Blue Boar footprint can have
+// several, and ordinary.has() relies on their identity for wall dispatch.
+export function paintCoreBuilding(k: Kit, id: string, sample?: RoofSampler) {
+  for (const group of grid.values()) {
+    for (const b of group) if (b.id === id) building(k, b, sample)
+  }
+}

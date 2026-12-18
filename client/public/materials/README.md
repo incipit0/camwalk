@@ -33,6 +33,7 @@ Additional 1K diffuse, normal and roughness sets are from the same CC0 library. 
 | `flags` | [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) | Charlotte Baglioni | 1.802 m |
 | `setts` | [Pavement 05](https://polyhaven.com/a/pavement_05) | Jan Burghardt | 3.45 m |
 | `herringbone` | [Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement) | Charlotte Baglioni | 2 m |
+| `pavers` | [Herringbone Brick](https://polyhaven.com/a/herringbone_brick) | Rob Tuytel | 1.82 m |
 
 The herringbone diffuse map is 2K, with 1K normal and roughness maps. The flagstone shader samples individual stones from the granite scan in 450 mm courses of varying length. These are photographic material samples laid to match Cambridge street references. They were not surveyed in place.
 

@@ -9,6 +9,9 @@ export function textureURL(source: string) {
   return urls[source] ?? source
 }
 
+// Keep only this build's content-addressed textures in the opening cache.
+export const preparedTextures = new Set(Object.values(urls))
+
 // Both outdoor maps retain the original angular resolution. The courtyard
 // peaks below 4 in linear radiance. The sky needs a wider range for the sun.
 export const outdoor = {

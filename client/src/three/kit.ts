@@ -1,12 +1,32 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { surface } from './materials'
+import { profiling } from './startup'
 
 type Vec = [number, number, number]
 type Instance = { matrix: T.Matrix4; color: T.Color }
 type Batch = { geometry: T.BufferGeometry; finish: string; instances: Instance[] }
-type Faces = { positions: number[]; colors: number[]; uv: number[] }
 const up = new T.Vector3(0, 1, 0)
+
+// A street can have tens of thousands of triangles in one finish. Grow the
+// typed buffers together and trim once, avoiding large generic JS arrays.
+// Keep the original coordinates until kerbs have been sampled for shelter.
+class Faces {
+  count = 0
+  positions = new Float64Array(9 * 32)
+  colors = new Float32Array(9 * 32)
+  uv = new Float32Array(6 * 32)
+
+  grow() {
+    const { positions, colors, uv } = this
+    this.positions = new Float64Array(positions.length * 2)
+    this.colors = new Float32Array(colors.length * 2)
+    this.uv = new Float32Array(uv.length * 2)
+    this.positions.set(positions)
+    this.colors.set(colors)
+    this.uv.set(uv)
+  }
+}
 
 // Slopes and crowned paving still take their UVs from the ground plane.
 // A strict equal-height test collapses the long axis of a drained pavement
@@ -152,8 +172,37 @@ function bakeFittings(batches: Batch[], root: T.Group) {
   return baked
 }
 
+// Kit faces are non-indexed. Three normalizes each of the three copies
+// separately. Round the cross product to float first, just as its buffer
+// does, and normalize each triangle only once.
+function faceNormals(positions: ArrayLike<number>) {
+  const normals = new Float32Array(positions.length)
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3()
+  for (let i = 0; i < positions.length; i += 9) {
+    b.fromArray(positions, i + 3)
+    a.fromArray(positions, i).sub(b)
+    c.fromArray(positions, i + 6)
+      .sub(b)
+      .cross(a)
+      .toArray(normals, i)
+    c.fromArray(normals, i).normalize()
+    c.toArray(normals, i)
+    c.toArray(normals, i + 3)
+    c.toArray(normals, i + 6)
+  }
+  const attribute = new T.BufferAttribute(normals, 3)
+  attribute.needsUpdate = true
+  return attribute
+}
+
 // Thousands of small masonry and woodwork pieces share a few instanced draws.
 export class Kit {
+  // A few frontage painters also supply adjacent street surfaces. Leave
+  // those in the district when baking an individual building for reuse.
+  constructor(readonly scope: 'district' | 'building' = 'district') {}
+
   private root = new T.Group()
   private batches = new Map<string, Batch>()
   private base = new T.Matrix4()
@@ -256,19 +305,23 @@ export class Kit {
     const [finish, rgb] = this.tint(color)
     let face = this.faces.get(finish)
     if (!face) {
-      face = { positions: [], colors: [], uv: [] }
+      face = new Faces()
       this.faces.set(finish, face)
     }
     const flat = !coords && projectsOnGround(a, b, c)
-    let index = 0
-    for (const p of [a, b, c]) {
+    let i = face.count * 9
+    let j = face.count * 6
+    if (i === face.positions.length) face.grow()
+    face.count++
+    const { positions, colors, uv } = face
+    for (let n = 0; n < 3; n++) {
+      const p = n === 0 ? a : n === 1 ? b : c
       const v = this.point.fromArray(p).applyMatrix4(this.base)
-      face.positions.push(v.x, v.y, v.z)
-      if (coords) {
-        const uv = coords[index++]
-        face.uv.push(uv[0], uv[1])
-      } else face.uv.push(flat ? v.x : p[0], flat ? -v.z : p[1])
-      face.colors.push(rgb.r, rgb.g, rgb.b)
+      v.toArray(positions, i)
+      rgb.toArray(colors, i)
+      i += 3
+      uv[j++] = coords ? coords[n][0] : flat ? v.x : p[0]
+      uv[j++] = coords ? coords[n][1] : flat ? -v.z : p[1]
     }
   }
   sign(
@@ -365,9 +418,10 @@ export class Kit {
   // Only the street builder needs to weather the edges of its kerbs.
   *kerbs() {
     for (const finish of ['grate', 'stone', 'metal']) {
-      const p = this.faces.get(finish)?.positions
-      if (!p) continue
-      for (let j = 0; j < p.length; j += 9) {
+      const face = this.faces.get(finish)
+      if (!face) continue
+      const p = face.positions
+      for (let j = 0; j < face.count * 9; j += 9) {
         const x = p[j],
           z = p[j + 2]
         if (p[j + 1] > 0.13 || p[j + 1] < -0.1) continue
@@ -393,6 +447,7 @@ export class Kit {
       let material = materials.get(finish)
       if (!material) {
         material = surface(finish, true)
+        if (this.scope === 'building') material.name = finish
         materials.set(finish, material)
       }
       // Keep the existing draw order for transparent panes. Opaque parts
@@ -412,14 +467,14 @@ export class Kit {
         this.root.add(batch)
       }
     }
-    this.faces.forEach(({ positions, colors, uv }, finish) => {
-      if (!positions.length) return
+    this.faces.forEach(({ count, positions, colors, uv }, finish) => {
       const geometry = new T.BufferGeometry()
-      geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-      geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-      geometry.computeVertexNormals()
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      geometry.setAttribute('position', new T.Float32BufferAttribute(positions.subarray(0, count * 9), 3))
+      geometry.setAttribute('color', new T.Float32BufferAttribute(colors.subarray(0, count * 9), 3))
+      geometry.setAttribute('normal', faceNormals(geometry.attributes.position.array))
+      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
       const mat = surface(finish)
+      if (this.scope === 'building') mat.name = finish
       mat.vertexColors = true
       mat.side = T.DoubleSide
       const mesh = new T.Mesh(geometry, mat)
@@ -431,9 +486,12 @@ export class Kit {
   }
 }
 export function build(paint: (k: Kit) => void) {
+  const start = profiling() ? performance.now() : undefined
   const k = new Kit()
   paint(k)
-  return k.finish()
+  const group = k.finish()
+  if (start !== undefined) performance.measure('camwalk:geometry', { start })
+  return group
 }
 export function disposeGroup(root: T.Object3D) {
   const mats = new Set<T.Material>()

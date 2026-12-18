@@ -5,6 +5,7 @@ import { Optics } from './Optics'
 import { preloadLighting } from './Sky'
 import { WorldModel } from './WorldModel'
 import { Rain } from './Environment'
+import { startupMark } from './startup'
 
 const renderer = {
   antialias: true,
@@ -36,6 +37,7 @@ export function PlayScene({
       flat
       shadows
       onCreated={({ gl }) => {
+        startupMark('renderer-ready')
         // Fetch in parallel with Rapier startup and the optional GLB probe.
         preloadLighting()
         if (canvas) canvas.current = gl.domElement

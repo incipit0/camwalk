@@ -22,7 +22,14 @@ import { followRoute, safeLanding, type Travel } from './navigation'
 import { focusLens, wheelZoom } from './zoom'
 import { cameraArm } from './cameraArm'
 
-export type Pad = { x: number; z: number; jump: boolean; use: boolean }
+export type Pad = {
+  x: number
+  z: number
+  jump: boolean
+  use: boolean
+  paused: boolean
+  onPauseChange?: (paused: boolean) => void
+}
 export type PilotProps = {
   travel: Travel | null
   walkingSpeed: number
@@ -31,7 +38,6 @@ export type PilotProps = {
   pose: MutableRefObject<Pose>
   socket: Connection
   pad: MutableRefObject<Pad>
-  paused: boolean
   third: MutableRefObject<number>
   follow: boolean
   centred: boolean
@@ -101,22 +107,24 @@ export function Pilot(props: PilotProps) {
   // PointerLockControls applies each mouse delta straight to the camera.
   // Changing sensitivity or switching views must never recreate the controls.
   useLayoutEffect(() => {
-    if (mouse.current) {
-      mouse.current.pointerSpeed = props.sensitivity / camera.zoom
-      mouse.current.enabled = !props.paused
-    }
-  }, [props.sensitivity, props.paused, camera])
+    if (mouse.current) mouse.current.pointerSpeed = props.sensitivity / camera.zoom
+  }, [props.sensitivity, camera])
 
   useEffect(() => {
     const canvas = gl.domElement
+    const input = pad.current
     const controls = new PointerLockControls(camera, canvas)
     mouse.current = controls
     controls.pointerSpeed = current.current.sensitivity / camera.zoom
-    controls.enabled = !current.current.paused
+    controls.enabled = !input.paused
+    input.onPauseChange = (paused) => {
+      controls.enabled = !paused
+      if (paused) blur()
+    }
     controls.minPolarAngle = 0.16
     controls.maxPolarAngle = Math.PI - 0.16
     const look = () => {
-      if (current.current.paused || document.pointerLockElement !== canvas) return
+      if (input.paused || document.pointerLockElement !== canvas) return
       rotation.setFromQuaternion(camera.quaternion, 'YXZ')
       pose.current.yaw = rotation.y
       pose.current.pitch = rotation.x
@@ -126,7 +134,7 @@ export function Pilot(props: PilotProps) {
     const locked = () => {
       blocked = false
       touch = undefined
-      if (current.current.paused) return controls.unlock()
+      if (input.paused) return controls.unlock()
       current.current.lock('locked')
       canvas.focus({ preventScroll: true })
     }
@@ -143,14 +151,14 @@ export function Pilot(props: PilotProps) {
     }
     let touch: { x: number; y: number; id: number } | undefined
     function wheel(e: WheelEvent) {
-      if (current.current.paused || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+      if (input.paused || e.ctrlKey || e.metaKey || e.defaultPrevented) return
       const next = wheelZoom(zoom.current, e)
       if (!e.deltaY) return
       e.preventDefault()
       setZoom(next)
     }
     function down(e: PointerEvent) {
-      if (current.current.paused) return
+      if (input.paused) return
       if (e.button === 1) {
         e.preventDefault()
         setZoom(1)
@@ -176,7 +184,7 @@ export function Pilot(props: PilotProps) {
       if (
         (e.pointerType !== 'touch' && (!blocked || !(e.buttons & 1))) ||
         touch?.id !== e.pointerId ||
-        current.current.paused ||
+        input.paused ||
         controls.isLocked
       )
         return
@@ -202,8 +210,7 @@ export function Pilot(props: PilotProps) {
       if (document.pointerLockElement === canvas) controls.unlock()
     }
     function press(e: KeyboardEvent) {
-      if (current.current.paused || e.target instanceof HTMLInputElement || e.altKey || e.metaKey || e.ctrlKey)
-        return
+      if (input.paused || e.target instanceof HTMLInputElement || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.code === 'Digit0' || e.code === 'Numpad0') {
         setZoom(1)
         return
@@ -252,6 +259,7 @@ export function Pilot(props: PilotProps) {
     window.addEventListener('blur', blur)
     socket.on('warp', warp)
     return () => {
+      delete input.onPauseChange
       reset()
       socket.off('warp', warp)
       canvas.removeEventListener('wheel', wheel)
@@ -268,14 +276,6 @@ export function Pilot(props: PilotProps) {
       controls.dispose()
     }
   }, [camera, gl, pose, socket, pad])
-  useEffect(() => {
-    if (!props.paused) return
-    keys.current.clear()
-    trigger.current = false
-    pad.current.x = pad.current.z = 0
-    pad.current.jump = pad.current.use = false
-    if (document.pointerLockElement === gl.domElement) document.exitPointerLock()
-  }, [props.paused, gl, pad])
 
   useBeforePhysicsStep(() => {
     const player = body.current,
@@ -285,7 +285,8 @@ export function Pilot(props: PilotProps) {
     const p = pose.current,
       k = keys.current,
       held = (code: string) => +k.has(code)
-    const { paused, travel, walkingSpeed, finishTravel } = current.current
+    const { paused } = pad.current
+    const { travel, walkingSpeed, finishTravel } = current.current
     const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
     const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
     if (!paused) {
@@ -396,7 +397,7 @@ export function Pilot(props: PilotProps) {
     const dt = Math.min(elapsed, 0.09),
       p = pose.current,
       k = keys.current
-    const { paused } = props
+    const { paused } = pad.current
     if (
       p.seated &&
       !paused &&

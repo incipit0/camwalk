@@ -104,21 +104,27 @@ export function visibleWall(f: Feature) {
 // Stage the values in small typed pages to avoid growing two large JS
 // arrays, then join them once into exact-size buffers for Rapier.
 function meshBuffer<T extends Float32Array | Uint32Array>(Type: new (length: number) => T) {
-  const capacity = 65536
-  const pages: T[] = []
-  let used = 0
+  // A vertex or triangle always fits within one page.
+  const capacity = 3 * 16384
+  let page = new Type(capacity)
+  const pages: T[] = [page]
+  let cursor = 0
   return {
     get length() {
-      return used
+      return (pages.length - 1) * capacity + cursor
     },
-    push(...values: number[]) {
-      for (let i = 0; i < values.length; i++) {
-        const offset = used++ % capacity
-        if (offset === 0) pages.push(new Type(capacity))
-        pages[pages.length - 1][offset] = values[i]
+    push(a: number, b: number, c: number) {
+      if (cursor === capacity) {
+        page = new Type(capacity)
+        pages.push(page)
+        cursor = 0
       }
+      page[cursor++] = a
+      page[cursor++] = b
+      page[cursor++] = c
     },
     finish() {
+      const used = this.length
       const data = new Type(used)
       for (const [i, page] of pages.entries()) {
         const offset = i * capacity
@@ -135,10 +141,17 @@ function meshBuffer<T extends Float32Array | Uint32Array>(Type: new (length: num
 export function collisionTrimesh() {
   const p = meshBuffer(Float32Array),
     faces = meshBuffer(Uint32Array)
+  function quadFaces(a: number, b: number, c: number, d: number) {
+    faces.push(a, b, c)
+    faces.push(a, c, d)
+  }
   function quad(a: Vec2, b: Vec2, c: Vec2, d: Vec2, lo: number, hi: number) {
     const n = p.length / 3
-    p.push(a[0], lo, a[1], b[0], lo, b[1], c[0], hi, c[1], d[0], hi, d[1])
-    faces.push(n, n + 1, n + 2, n, n + 2, n + 3)
+    p.push(a[0], lo, a[1])
+    p.push(b[0], lo, b[1])
+    p.push(c[0], hi, c[1])
+    p.push(d[0], hi, d[1])
+    quadFaces(n, n + 1, n + 2, n + 3)
   }
   function wall(a: Vec2, b: Vec2, h: number, base = -0.25) {
     if (length(a, b) > 0.004) quad(a, b, b, a, base, h)
@@ -164,7 +177,7 @@ export function collisionTrimesh() {
     for (let j = 0; j < xs.length; j++) {
       const n = p.length / 3
       p.push(xs[j], 0, zs[i])
-      if (i && j) faces.push(n - nx - 2, n - 1, n, n - nx - 2, n, n - nx - 1)
+      if (i && j) quadFaces(n - nx - 2, n - 1, n, n - nx - 1)
     }
   }
   function loop(points: Vec2[], height: number) {
@@ -185,16 +198,22 @@ export function collisionTrimesh() {
     }
   }
   // Reuse each vertex for adjacent faces, including detached arcade piers.
-  for (const f of region.buildings) {
-    for (const ring of [collisionRing(f), ...(f.holes ?? []), ...(stationPiers.get(f) ?? [])]) {
-      const first = p.length / 3
-      for (const [x, z] of ring) p.push(x, -0.25, z, x, 5, z)
-      for (let i = 0; i < ring.length; i++) {
-        const a = first + 2 * i,
-          b = first + 2 * ((i + 1) % ring.length)
-        faces.push(a, b, b + 1, a, b + 1, a + 1)
-      }
+  function regionalRing(ring: Vec2[]) {
+    const first = p.length / 3
+    for (const [x, z] of ring) {
+      p.push(x, -0.25, z)
+      p.push(x, 5, z)
     }
+    for (let i = 0; i < ring.length; i++) {
+      const a = first + 2 * i,
+        b = first + 2 * ((i + 1) % ring.length)
+      quadFaces(a, b, b + 1, a + 1)
+    }
+  }
+  for (const f of region.buildings) {
+    regionalRing(collisionRing(f))
+    f.holes?.forEach(regionalRing)
+    stationPiers.get(f)?.forEach(regionalRing)
   }
   for (const { points, height } of stationFurniture) {
     loop(points, height)
@@ -300,7 +319,7 @@ export function collisionTrimesh() {
     return { a, b, radiusSq: r ** 2, west: Math.min(a[0], b[0]) - r, east: Math.max(a[0], b[0]) + r }
   })
   function opening(x: number, z: number) {
-    if (Math.hypot(x - dock.x, z - dock.z) < 3.25) return true
+    if (Math.abs(x - dock.x) < 3.25 && Math.hypot(x - dock.x, z - dock.z) < 3.25) return true
     if (regionalCrossing(x, z, 0.84)) return true
     for (const span of spans)
       if (x >= span.west && x <= span.east && nearest(x, z, span.a, span.b) < span.radiusSq) return true

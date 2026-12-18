@@ -109,11 +109,28 @@ The [performance check](region-performance.mjs) writes `test-results/region-benc
 
 Regional building files join a neighbourhood download automatically when their cameras enter `regionalBlockViews.json`. Newly created files stay eager until camera generation. Atlas, verification and geometry tools load all detail before measuring or capturing a scene.
 
+### Startup profiling
+
+Run `npm run build` followed by `npm run profile:startup` to capture a fresh guest entry and a repeat visit in `test-results/region-bench/startup.json`. The extra instrumentation is confined to this benchmark. It stops timing WebGL calls at the first control frame. Ordinary players send no measurements.
+
+For comparisons, run the lighter check several times per build on the same machine, alternating build order. Use different names to keep the reports.
+
+```sh
+node --import tsx tools/verification/region-performance.mjs before01 path/to/saved/dist --entry-only
+node --import tsx tools/verification/region-performance.mjs after01 client/dist --entry-only
+```
+
+Add `--profile` for a breakdown. The marks cover scene startup, physics, city assembly, collider creation, shader submission and the first physics step. `geometry` aggregates timed Kit builds. `resources` gives the first and last request times by file type. Compare the first pass, first nonempty draw and control pass with the next 120 frame gaps. The main-thread long tasks, geometry work and WebGL waits can overlap. Do not add them together. A WebGL call can wait for earlier driver work, and the shader submission mark can precede actual shader completion.
+
+Use `node --import tsx tools/verification/region-performance.mjs slow client/dist --entry-only --throttle` for a separate test with 25 Mbps down, 5 Mbps up and 50 ms of emulated latency. It waits for active street image requests to finish before reloading. `settled` reports image transfer, the last image response after the click, the number of responses after the 120-frame sample and frame gaps through the wait. The last response can precede decoding and drawing. The browser still uses the host CPU and GPU.
+
 ### Scene textures
 
 [Vite](../../client/sceneTextures.ts) prepares photographs, diffuse maps and outdoor lighting from local originals on the first development run or build. It reuses the results in `client/.vite/scene` while the source bytes, recipe and encoder versions are unchanged. Production copies go into `dist/assets`. Keep the original photographs and attribution pages in `client/public`. Leave generated files out of Git.
 
 The [crop table](../../client/src/three/textureURL.ts) trims unused borders in source pixels. Keep authoring UVs against the complete original. The [coverage test](../../server/test/photoCrops.test.ts) checks each projection and a 64-pixel filtering margin at trimmed edges. After changing a projection, relax or remove its crop if necessary.
+
+During startup [firstUpload](../../client/src/three/firstUpload.ts) decodes up to four prepared images at a time. Each bitmap closes after upload. A regular image remains available for WebGL context recovery. The optional `camwalk-opening-v1` browser cache holds compressed files with content-based names and drops superseded names on the next visit. The walk can run with browser storage disabled. Clear site data as well as the browser’s HTTP cache when testing a cold start manually.
 
 The 2K HDR panoramas retain their angular resolution. Vite converts the courtyard and sky to 8-bit sRGB using different curves and encodes those samples as lossless WebP. [Sky](../../client/src/three/Sky.tsx) restores the courtyard's scale after filtering and expands the sky's highlights before applying weather. A replacement courtyard with brighter highlights needs a larger `outdoor.range`.
 

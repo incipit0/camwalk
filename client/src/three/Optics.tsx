@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { wetness, nightGlow } from './materials'
+import { startupMark } from './startup'
 
 // One scene render. Reconstruct metric view coordinates from the same depth
 // buffer as the colour pass, so even moving characters contact the street.
@@ -196,8 +197,15 @@ export function Optics() {
     // Compile with the actual HDR target bound so these programs match play.
     const queue = late.get(scene)
     if (!prepared.current && scene.environment) {
+      startupMark('compile-start')
       gl.compile(scene, camera)
+      startupMark('compile-end')
       prepared.current = true
+      queue?.clear()
+      // Let shader linking overlap the first physics commit instead of
+      // immediately drawing a disposable frame from the default camera.
+      gl.setRenderTarget(null)
+      return
     } else if (queue?.size) {
       for (const mesh of queue) gl.compile(mesh, camera, scene)
     }

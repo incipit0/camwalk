@@ -217,9 +217,26 @@ async function cameraSettings(page: Page, observer: Page) {
       await slider.press('ArrowLeft')
     }
     await comfort.click()
+    // Observe the exact DOM transition. Waiting another frame can hide a
+    // lost keydown while the canvas still thinks the dialog is open.
+    const input = await page.evaluateHandle(() => {
+      const key = { key: 'w', code: 'KeyW', cancelable: true }
+      const accepted = [!window.dispatchEvent(new KeyboardEvent('keydown', key))]
+      window.dispatchEvent(new KeyboardEvent('keyup', key))
+      const observer = new MutationObserver(() => {
+        if (document.querySelector('.camera-menu') || !document.querySelector('.reticle')) return
+        observer.disconnect()
+        accepted.push(!window.dispatchEvent(new KeyboardEvent('keydown', key)))
+        window.dispatchEvent(new KeyboardEvent('keyup', key))
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+      return accepted
+    })
     await page.keyboard.press('Escape')
     await comfort.waitFor({ state: 'hidden' })
     await page.getByTitle('First person (V)').waitFor()
+    assert.deepEqual(await input.jsonValue(), [false, true], 'Movement must resume as the dialog closes')
+    await input.dispose()
     // Capture the same spot between the end of the first walk and the start of the second.
     if (!enabled) {
       await page.waitForTimeout(1100)

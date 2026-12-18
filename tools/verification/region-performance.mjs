@@ -1,17 +1,24 @@
 // Run after npm run build.
 // node --import tsx tools/verification/region-performance.mjs baseline client/dist
+// Add --entry-only for just the cold and warm joins, --profile for their timelines.
 // Use the same machine, browser and viewport for comparisons. The server
-// serves production files over unthrottled loopback, without gzip.
+// serves production files without gzip. Use --throttle for a slower connection.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 import { createWorld } from '../../server/src/world.ts'
 import { regionView } from '../../client/src/geo/mapView.ts'
 
-const [name = 'current', dist = 'client/dist'] = process.argv.slice(2)
+const { positionals, values } = parseArgs({
+  options: { 'entry-only': { type: 'boolean' }, profile: { type: 'boolean' }, throttle: { type: 'boolean' } },
+  allowPositionals: true,
+})
+const [name = 'current', dist = 'client/dist'] = positionals
 assert(/^[\w-]+$/.test(name), 'Use a simple report name')
 assert(existsSync(path.join(dist, 'index.html')), 'Build the client first')
 assert(!existsSync(path.join(dist, 'models/cambridge.glb')), 'Expected the procedural city')
@@ -26,9 +33,55 @@ const home = 'http://127.0.0.1:' + world.http.address().port
 const errors = []
 
 // Install observers in this browser context only. No telemetry in the game.
-function observe() {
+function observe({ profile: profiling, throttle }) {
   performance.setResourceTimingBufferSize(3000)
   const stats = (window.bench = { peakHeapBytes: 0, frames: [], entryFrames: [] })
+  if (throttle) stats.settling = []
+  const profile = profiling && (stats.profile = { longTasks: [], resources: {} })
+  const restore = []
+  if (profile) {
+    window.__CAMWALK_PROFILE__ = true
+    // Time synchronous JS waits in a few expensive WebGL paths. The driver
+    // can finish earlier work during these calls. They are not GPU timers.
+    profile.webgl = {}
+    const gl = WebGL2RenderingContext.prototype
+    for (const key of ['texSubImage2D', 'bufferData', 'getProgramInfoLog', 'getProgramParameter']) {
+      const original = gl[key]
+      const timing = (profile.webgl[key] = { calls: 0, durationMs: 0, worstMs: 0 })
+      gl[key] = function (...args) {
+        const start = performance.now()
+        const result = original.apply(this, args)
+        const duration = performance.now() - start
+        timing.calls++
+        timing.durationMs += duration
+        timing.worstMs = Math.max(timing.worstMs, duration)
+        return result
+      }
+      restore.push(() => {
+        gl[key] = original
+        timing.durationMs = Math.round(timing.durationMs)
+        timing.worstMs = Math.round(timing.worstMs)
+      })
+    }
+    // Clip long tasks to click → first control frame. Their elapsed time
+    // includes renderer waits and overlaps the marks and main passes below.
+    new PerformanceObserver((list, observer) => {
+      if (!stats.start) return
+      for (const task of list.getEntries()) {
+        const from = Math.max(stats.start, task.startTime)
+        const to = Math.min(stats.ready ?? Infinity, task.startTime + task.duration)
+        if (from < to)
+          profile.longTasks.push({ atMs: Math.round(from - stats.start), durationMs: Math.round(to - from) })
+      }
+      if (stats.ready) observer.disconnect()
+    }).observe({ type: 'longtask' })
+  }
+  const snapshot = ({ info }) => ({
+    calls: info.render.calls,
+    triangles: info.render.triangles,
+    programs: info.programs.length,
+    ...info.memory,
+  })
   const sample = () => {
     if (stats.start) stats.peakHeapBytes = Math.max(stats.peakHeapBytes, performance.memory.usedJSHeapSize)
   }
@@ -40,14 +93,40 @@ function observe() {
   window.__THREE_DEVTOOLS__ = new EventTarget()
   window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail: scene }) => {
     if (!scene.isScene) return
+    let passStart
+    if (profile) {
+      const before = scene.onBeforeRender
+      scene.onBeforeRender = function (renderer, scene, camera, ...args) {
+        if (camera.isPerspectiveCamera && camera.far === 310) passStart = performance.now()
+        before.call(this, renderer, scene, camera, ...args)
+      }
+    }
     const render = scene.onAfterRender
     scene.onAfterRender = function (renderer, scene, camera, ...args) {
       render.call(this, renderer, scene, camera, ...args)
       // Pilot sets the canvas label when it binds the controls, after the
       // Rapier foundation is ready. Only sample the main PlayScene camera.
-      if (!camera.isPerspectiveCamera || camera.far !== 310 || !renderer.domElement.hasAttribute('aria-label'))
-        return
+      if (!camera.isPerspectiveCamera || camera.far !== 310 || !stats.start) return
+      const controls = renderer.domElement.hasAttribute('aria-label')
       const time = performance.now()
+      if (profile && !stats.ready) {
+        // Three's main pass excludes Optics compilation and post-processing.
+        // These timestamps describe JS callbacks, not GPU presentation.
+        const pass = {
+          atMs: Math.round(passStart - stats.start),
+          durationMs: Math.round(time - passStart),
+          ...snapshot(renderer),
+        }
+        profile.firstPass ??= pass
+        if (pass.calls) profile.firstDraw ??= pass
+        if (controls) {
+          profile.controlPass = pass
+          for (const reset of restore) reset()
+          window.__CAMWALK_PROFILE__ = false
+        }
+      }
+      if (!controls) return
+      stats.settling?.push(time)
       sample()
       if (!stats.ready) {
         stats.ready = time
@@ -61,14 +140,7 @@ function observe() {
       // appear. Record the next 120 frame gaps separately from entry time.
       if (stats.entryFrames.length <= 120) {
         stats.entryFrames.push(time)
-        if (stats.entryFrames.length === 121) {
-          stats.street = {
-            calls: renderer.info.render.calls,
-            triangles: renderer.info.render.triangles,
-            programs: renderer.info.programs.length,
-            ...renderer.info.memory,
-          }
-        }
+        if (stats.entryFrames.length === 121) stats.street = snapshot(renderer)
       }
       const pos = camera.position
       // Allow for the third-person camera arm. The emitted player position
@@ -91,6 +163,50 @@ function observe() {
 function times(intervals) {
   const sorted = intervals.map((ms) => Math.round(ms * 10) / 10).sort((a, b) => a - b)
   return { count: sorted.length, p95: sorted[Math.ceil(sorted.length * 0.95) - 1], worst: sorted.at(-1) }
+}
+
+// On a slower connection the first 120 frames can finish before many
+// images arrive. Don't count reloading a half-populated cache as warm.
+async function slowerConnection(page, report) {
+  const cdp = await page.context().newCDPSession(page)
+  const settings = { latency: 50, downloadThroughput: 25e6 / 8, uploadThroughput: 5e6 / 8 }
+  report.network = settings
+  await cdp.send('Network.enable')
+  await cdp.send('Network.emulateNetworkConditions', { ...settings, offline: false })
+  const pending = new Set()
+  let lastActivity = 0
+  page.on('request', (r) => {
+    if (r.url().startsWith(home + '/') && /\.(webp|jpg|png|hdr|avif)$/i.test(new URL(r.url()).pathname))
+      pending.add(r)
+  })
+  const finished = (r) => {
+    if (pending.delete(r)) lastActivity = Date.now()
+  }
+  page.on('requestfinished', finished)
+  page.on('requestfailed', finished)
+  return async () => {
+    const start = Date.now()
+    // The landing page already emitted networkidle before the guest
+    // click. Observe the walk's image requests instead of that event.
+    while (pending.size || Date.now() - lastActivity < 750) {
+      assert(Date.now() - start < 90000, 'Street image downloads did not settle')
+      await delay(100)
+    }
+    const { frames, ...summary } = await page.evaluate(() => {
+      const { settling: frames, start, entryFrames } = window.bench
+      window.bench.settling = undefined
+      const images = performance
+        .getEntriesByType('resource')
+        .filter((r) => r.startTime >= start && /\.(webp|jpg|png|hdr|avif)$/i.test(new URL(r.name).pathname))
+      return {
+        frames,
+        lastImageMs: Math.round(images.reduce((end, r) => Math.max(end, r.responseEnd), start) - start),
+        imageBytes: images.reduce((sum, r) => sum + r.transferSize, 0),
+        imagesAfter120: images.filter((r) => r.responseEnd > entryFrames.at(-1)).length,
+      }
+    })
+    return { ...summary, frameGapsMs: times(frames.slice(1).map((t, i) => t - frames[i])) }
+  }
 }
 
 async function enter(page) {
@@ -128,7 +244,7 @@ async function enter(page) {
   await page.getByRole('button', { name: 'Explore as guest' }).click()
   await page.waitForFunction(() => window.bench.street, null, { timeout: 90000 })
   const { entryFrames, ...entry } = await page.evaluate(() => {
-    const { ready, start, entryPeak, firstPrograms, entryFrames, street } = window.bench
+    const { ready, start, entryPeak, firstPrograms, entryFrames, street, profile } = window.bench
     // Resource Timing reports complete HTTP resources, excludes Socket.IO frames.
     const observed = performance.getEntriesByType('resource').filter((r) => r.responseEnd <= entryFrames.at(-1))
     const completed = observed.filter((r) => r.startTime >= start)
@@ -144,8 +260,36 @@ async function enter(page) {
       const ext = path.match(/\.([a-z\d]+)$/i)?.[1] || 'other'
       byType[ext] = (byType[ext] ?? 0) + r.transferSize
       if (['jpg', 'webp', 'png', 'hdr', 'avif'].includes(ext)) images.push({ path, bytes: r.transferSize })
+      if (profile) {
+        // Resource entries are sorted by start, not completion.
+        const group = (profile.resources[ext] ??= {
+          count: 0,
+          firstStartMs: Math.round(r.startTime - start),
+          lastEndMs: 0,
+        })
+        group.count++
+        group.lastEndMs = Math.max(group.lastEndMs, Math.round(r.responseEnd - start))
+      }
+    }
+    if (profile) {
+      profile.longTaskTotalMs = profile.longTasks.reduce((sum, task) => sum + task.durationMs, 0)
+      const builds = performance
+        .getEntriesByName('camwalk:geometry', 'measure')
+        .filter((m) => m.startTime >= start && m.startTime <= ready)
+      profile.geometry = {
+        groups: builds.length,
+        durationMs: Math.round(builds.reduce((total, m) => total + m.duration, 0)),
+        worstMs: Math.round(builds.reduce((max, m) => Math.max(max, m.duration), 0)),
+      }
+      profile.marks = performance
+        .getEntriesByType('mark')
+        .filter(
+          (m) => m.name.startsWith('camwalk:') && m.startTime >= start && m.startTime <= entryFrames.at(-1)
+        )
+        .map((m) => ({ name: m.name, atMs: Math.round(m.startTime - start) }))
     }
     return {
+      profile,
       gpu: window.bench.gpu,
       joinToControlMs: Math.round(ready - start),
       entryFrames,
@@ -311,9 +455,10 @@ try {
     args: ['--disable-background-networking', '--enable-precise-memory-info'],
   })
   const context = await browser.newContext({ viewport })
-  await context.addInitScript(observe)
+  await context.addInitScript(observe, values)
   const report = { browser: browser.version(), viewport, dist, errors }
   const page = await context.newPage()
+  const settle = values.throttle && (await slowerConnection(page, report))
   page.on('pageerror', (e) => errors.push(e.message))
   let last
   page.on('websocket', (ws) =>
@@ -331,10 +476,11 @@ try {
   for (const phase of ['cold', 'warm']) {
     scripts.length = 0
     const entry = await enter(page)
+    if (settle) entry.settled = await settle()
     report[phase] = { ...entry, startScripts: scripts.slice() }
     console.log(phase, { ...entry, images: entry.images.length })
     await writeFile(file, JSON.stringify(report, null, 2))
-    if (phase === 'warm') {
+    if (phase === 'warm' && !values['entry-only']) {
       await page.getByTitle('Camera settings').click()
       await page.getByRole('slider', { name: 'Walking speed' }).press('End')
       await page.keyboard.press('Escape')

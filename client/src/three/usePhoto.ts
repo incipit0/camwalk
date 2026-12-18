@@ -11,6 +11,7 @@ import {
 } from 'three'
 import { configurePhoto } from './materials'
 import { textureURL } from './textureURL'
+import { firstUpload } from './firstUpload'
 
 // These decorative maps load behind the same Suspense boundary as the player.
 // A stalled response must not lock out controls. Resolve only once, so a late
@@ -36,6 +37,14 @@ export async function loadElevation(file: string, url: string, manager?: Loading
   const html = new TextureLoader(manager)
   for (const path of url === file ? [file] : [url, file]) {
     try {
+      if (path !== file) {
+        const prepared = firstUpload(configurePhoto(new Texture(), file, path), path)
+        if (prepared) {
+          const map = await prepared
+          map.userData.prepared = true
+          return map
+        }
+      }
       const map = await html.loadAsync(path)
       await map.image.decode?.()
       // A missing prepared WebP can be served from the original JPEG. Its

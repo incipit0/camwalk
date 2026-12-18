@@ -260,9 +260,26 @@ type Tile = {
 }
 
 const cells = new Map<string, Tile>()
+const roads = new Map<string, Span[]>()
+
+function paintBuildings(k: Kit, key: string, buildings: Feature[]) {
+  const nearby = roads.get(key.split(':')[1]) ?? []
+  for (const b of buildings) {
+    const { front, pavement } = frontage(b, nearby)
+    regionalBuilding(k, b, front, pavement)
+  }
+}
+
+// Keep the district's street context for doorways without painting scenery.
+export function paintRegionalBuilding(k: Kit, id: string) {
+  for (const [key, cell] of cells) {
+    const b = cell.buildings.find((b) => b.id === id)
+    if (b) return paintBuildings(k, key, [b])
+  }
+}
+
 function chunks() {
   const size = 135
-  const roads = new Map<string, Span[]>()
   function bucket(left: number, back: number, right: number, forward: number) {
     const x = Math.floor(((left + right) * 0.5) / size),
       z = Math.floor(((back + forward) * 0.5) / size)
@@ -414,11 +431,7 @@ function chunks() {
           k.box(a[0] + t * (b[0] - a[0]), 0.504, a[1] + t * (b[1] - a[1]), 0.084, 1.221, 0.077, iron, 0, yaw)
         }
       }
-      const nearby = roads.get(key.split(':')[1]) ?? []
-      for (const b of c.buildings) {
-        const { front, pavement } = frontage(b, nearby)
-        regionalBuilding(k, b, front, pavement)
-      }
+      paintBuildings(k, key, c.buildings)
     },
   }))
 }

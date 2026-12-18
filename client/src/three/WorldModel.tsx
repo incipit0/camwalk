@@ -1,5 +1,6 @@
 import { Component, Suspense, useRef, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useGLTF, Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import { RigidBody, useAfterPhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier'
 import { Neighbourhood, Sunlight } from './Cambridge'
 import { collisionTrimesh } from './CitySurface'
@@ -9,6 +10,9 @@ import { preloadTrees, useTreeTextures } from './Trees'
 import { chapelSurvey } from './ChapelPhoto'
 import { paradePhotos } from './ParadePhoto'
 import { preloadPhoto } from './usePhoto'
+import { startupMark } from './startup'
+import { beginUploads, endUploads } from './firstUpload'
+import { preloadSurfaceColours } from './materials'
 
 const url = '/models/cambridge.glb'
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -32,14 +36,28 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
       // The local mesh is already in world metres. Skip cloning a hidden
       // mesh and scaling every vertex by 1. Rapier removes the collider
       // with its fixed body when the world unmounts.
+      startupMark('surface-start')
       const { vertices, indices } = collisionTrimesh()
-      world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices), body)
+      startupMark('surface-built')
+      // Fixed scenery never moves. Skip mass and inertia integration over
+      // the entire city mesh without changing contact geometry.
+      world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices).setDensity(0), body)
+      startupMark('collider-ready')
     },
     [world, rapier]
   )
   const [ready, show] = useState(false)
+  const stepped = useRef(false)
+  const gl = useThree((s) => s.gl)
   useAfterPhysicsStep(() => {
-    if (!ready && ref.current && ref.current.numColliders() > 0) show(true)
+    // Rapier can take several fixed steps before React commits the state
+    // update on a busy first frame. Publish readiness only once.
+    if (!stepped.current && ref.current && ref.current.numColliders() > 0) {
+      stepped.current = true
+      startupMark('foundation-stepped')
+      endUploads(gl)
+      show(true)
+    }
   })
   return (
     <>
@@ -100,7 +118,10 @@ function Loading() {
 }
 export function WorldModel({ night, rain, children }: { night: boolean; rain: boolean; children: ReactNode }) {
   const [custom, setCustom] = useState<boolean>()
+  const gl = useThree((s) => s.gl)
   useEffect(() => {
+    startupMark('physics-ready')
+    const stopUploads = beginUploads(gl)
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 4500)
     let alive = true
@@ -121,19 +142,22 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
       .finally(() => clearTimeout(timer))
     return () => {
       alive = false
+      stopUploads()
       clearTimeout(timer)
       controller.abort()
     }
-  }, [])
+  }, [gl])
   // These two frontages are always mounted in the procedural city. Start
   // decoding them while the ground and districts are built. A slow photo
   // still suspends only its own elevation, and a GLB needs none of them.
   useEffect(() => {
     if (custom !== false) return
+    startupMark('procedural-city')
     // Do not wait for the sky to finish before fetching the tree maps.
     preloadTrees()
     for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
     for (const { no } of paradePhotos) preloadPhoto('/parade-photo/' + no + '.jpg')
+    preloadSurfaceColours()
   }, [custom])
   if (custom === undefined) return <Loading />
   // Mount the player only once its ground exists. Entering a room never

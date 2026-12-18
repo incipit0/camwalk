@@ -5,6 +5,7 @@ import { shelter } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, textureURL } from './textureURL'
 import { loadScan } from './scanPreview'
+import { firstUpload } from './firstUpload'
 
 // Shared maps stay resident when moving between the two scenes. The renderer
 // recreates GPU resources on a context change without downloading them again.
@@ -45,6 +46,12 @@ export function texture(name: string, kind = 'diff') {
   return tex
 }
 
+// The initial districts use this entire shared palette. Request their
+// colours while the sky and trees load, before Kit builds the streets.
+export function preloadSurfaceColours() {
+  for (const name of Object.keys(spans)) texture(name)
+}
+
 export function configurePhoto(map: T.Texture, file: string, url = textureURL(file)) {
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
@@ -55,7 +62,7 @@ export function configurePhoto(map: T.Texture, file: string, url = textureURL(fi
 
 // The market shots are also used for detailed sash and casement windows
 // on nearby buildings. Share one decode per source across the whole city.
-export function photo(file: string, interior = false) {
+export function photo(file: string, usage: 'district' | 'opening' | 'interior' = 'district') {
   const cached = maps.get(file)
   if (cached) return cached
   let map: T.Texture
@@ -85,10 +92,10 @@ export function photo(file: string, interior = false) {
         })
       }
     )
-  } else if (url !== file && photoCrops[file]) {
+  } else if (url !== file) {
     // Memorials and north Sidney Street share this texture among several
     // meshes. On a WebP miss, repair the same object in original UV space.
-    map = new T.TextureLoader().load(url, undefined, undefined, () => {
+    const original = () => {
       new T.ImageLoader().load(
         file,
         (image) => {
@@ -100,9 +107,15 @@ export function photo(file: string, interior = false) {
         undefined,
         () => maps.delete(file)
       )
-    })
+    }
+    map = new T.Texture()
+    // Nearby streets can be mounted behind the camera. Leave those
+    // textures on the CPU until Three actually draws their elevations.
+    const prepared = usage === 'district' ? undefined : firstUpload(map, url)
+    if (prepared) void prepared.catch(original)
+    else map = new T.TextureLoader().load(url, undefined, undefined, original)
   } else map = new T.TextureLoader().load(url)
-  if (interior) map.wrapS = T.RepeatWrapping
+  if (usage === 'interior') map.wrapS = T.RepeatWrapping
   configurePhoto(map, file)
   map.userData.shared = true
   maps.set(file, map)
@@ -181,7 +194,7 @@ function sash(large: boolean) {
 // Look through a shared plate-glass shopfront into a photographed interior.
 // Project from the viewer through the pane to a plane behind it, so the
 // furniture shifts behind the physical mullions as the player walks past.
-const rooms = new Map([
+export const rooms: ReadonlyMap<string, string> = new Map([
   ['cafeWindow', '/materials/comfy_cafe.jpg'],
   ['shopWindow', '/materials/decor_shop.jpg'],
   ['phoneWindow', '/materials/phone_shop.jpg'],
@@ -204,7 +217,7 @@ function shopInterior(file: string) {
   // Prepared backdrops already include the fixed exposure. Keep the glass
   // reflection, parallax and day/night tint live in both paths.
   const exposure = textureURL(file) === file ? (roomExposures[file] ?? 0) : 0
-  const map = exposure ? hdrInterior(file) : photo(file, true)
+  const map = exposure ? hdrInterior(file) : photo(file, 'interior')
   const mat = new T.MeshStandardMaterial({ map, roughness: 0.26, metalness: 0.13, envMapIntensity: 1.08 })
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.nightGlow = nightGlow

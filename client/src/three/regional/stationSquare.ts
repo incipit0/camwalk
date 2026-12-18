@@ -150,6 +150,8 @@ export function stationArcade(k: Kit, pitch: number) {
 // https://www.orr.gov.uk/sites/default/files/om/land-disposal-notice-cambridge-station.pdf#page=23
 // https://www.geograph.org.uk/photo/7915163
 export function stationThreshold(k: Kit, width: number) {
+  // The taxi rank, bus turn and footway belong to the public square.
+  if (k.scope === 'building') return
   const strip = pavingBands(k)
   const edge = width / 2
   const band = 'flags:#f0dcc6'
