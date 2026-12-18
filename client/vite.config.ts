@@ -5,7 +5,23 @@ import { sceneTextures } from './sceneTextures'
 
 const target = 'http://127.0.0.1:3001'
 export default defineConfig({
-  plugins: [react(), buildingPacks(), sceneTextures()],
+  plugins: [
+    react(),
+    buildingPacks(),
+    sceneTextures(),
+    {
+      name: 'camwalk:dev-cache',
+      apply: 'serve',
+      config({ cacheDir, server }) {
+        // Atlas and survey servers share this root but can have different
+        // plugins. Replacing a live server's optimized chunks splits React
+        // into two module instances. Keep explicit tool caches intact.
+        if (cacheDir) return
+        const kind = server?.hmr === false ? 'preview' : 'dev'
+        return { cacheDir: `node_modules/.vite-${kind}-${server?.port ?? 5173}` }
+      },
+    },
+  ],
   build: {
     rollupOptions: {
       output: {
