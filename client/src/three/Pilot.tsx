@@ -315,16 +315,22 @@ export function Pilot(props: PilotProps) {
         trip.current = id
         guide.current = undefined
         if (kind === 'teleport' || leader?.warp) {
-          // Leave room for the other walkers around the destination.
-          const a = leader ? (leader.slot * Math.PI) / 3 : 0
-          const landing = leader
-            ? (safeLanding(world, rapier, player, [
-                leader.pose.x + 1.65 * Math.cos(a),
-                leader.pose.z + 1.65 * Math.sin(a),
-              ]) ?? safeLanding(world, rapier, player, [leader.pose.x, leader.pose.z]))
-            : safeLanding(world, rapier, player, point)
+          // Leave room beside a friend on arrival without starting follow mode.
+          const slot = leader?.slot ?? travel.meetSlot
+          const a = ((slot ?? 0) * Math.PI) / 3
+          const [x, z] = leader ? [leader.pose.x, leader.pose.z] : point
+          const landing =
+            slot !== undefined
+              ? (safeLanding(world, rapier, player, [x + 1.65 * Math.cos(a), z + 1.65 * Math.sin(a)]) ??
+                safeLanding(world, rapier, player, [x, z]))
+              : safeLanding(world, rapier, player, point)
           if (leader) leader.warp = false
-          if (!landing) finish('No safe ground nearby. Try a different pin.')
+          if (!landing)
+            finish(
+              travel.meetSlot !== undefined
+                ? 'No safe spot beside ' + label + '. Find them on the map.'
+                : 'No safe ground nearby. Try a different pin.'
+            )
           else {
             if (!leader) setZoom(1)
             Object.assign(p, {
@@ -340,7 +346,8 @@ export function Pilot(props: PilotProps) {
             beforeSeat.current = undefined
             lastEmit.current = 0
             teleported.current = true
-            if (!leader) finish(arrivalMessage([landing.x, landing.z], point, label))
+            if (travel.meetSlot !== undefined) finish('Joined ' + label + ' on their walk.')
+            else if (!leader) finish(arrivalMessage([landing.x, landing.z], point, label))
           }
           return
         }

@@ -113,6 +113,7 @@ export function Landing({
   const [friends, setFriends] = useState(false)
   const [playerId, setPlayerId] = useState<string>()
   const [handle, setHandle] = useState('')
+  const [checkingSession, setCheckingSession] = useState(() => !!sessionStorage.getItem(sessionKey))
   const [clientId, setClientId] = useState<string>()
   const [emailSignup, setEmailSignup] = useState<boolean>()
   useEffect(() => {
@@ -128,6 +129,7 @@ export function Landing({
         }
       })
       .catch(() => {})
+      .finally(() => setCheckingSession(false))
     return () => controller.abort()
   }, [])
   function signOut() {
@@ -192,7 +194,7 @@ export function Landing({
         onSubmit={(e) => {
           e.preventDefault()
           const mode = (e.nativeEvent as SubmitEvent).submitter?.id
-          enter(mode === 'match' || mode === 'invite' ? mode : undefined)
+          enter(mode === 'match' || mode === 'invite' ? mode : handle ? 'solo' : undefined)
         }}
       >
         <div className="corner-bolts" />
@@ -257,9 +259,9 @@ export function Landing({
         ) : (
           <p className="team-note">Match or invite friends · Up to {teamSize} walkers</p>
         )}
-        <button id="public" disabled={loading} className="action" type="submit">
+        <button id="public" disabled={loading || checkingSession} className="action" type="submit">
           <Globe2 size={20} />
-          Explore as guest
+          {handle ? 'Explore solo' : 'Explore as guest'}
         </button>
         {handle ? (
           <button type="button" className="account-link" disabled={loading} onClick={signOut}>

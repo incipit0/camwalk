@@ -25,6 +25,8 @@ import { friendRoutes } from './friends'
 import { teamInvitations } from './invitations'
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+// Prefer the Parade views facing the chapel before using the reverse view.
+const paradeStarts = [0, 2, 3, 4, 5, 1].map((slot) => spawn('parade', slot))
 
 type Guest = {
   player: Player
@@ -187,25 +189,34 @@ export function createWorld(
       // A raw room code never grants admission. Briefly allow an interrupted
       // socket to resume its own seat using the previous walk's private token.
       const resume = signedIn && reconnects.get(signedIn.playerId)
+      const invitation =
+        options.room == null ? invites.resolve(options.invitation, signedIn?.playerId) : undefined
       const invited =
         options.room != null
           ? resume && resume.token === options.resume && resume.code === options.room
             ? rooms.get(resume.code)
             : undefined
-          : invites.resolve(options.invitation, signedIn?.playerId)
+          : invitation?.room
       if ((options.room != null || options.invitation != null) && !invited)
         return done({
           error: 'This invitation has expired or is invalid. Ask for a new invitation or start a new walk.',
         })
       const team = invited
-        ? invited.team
+        ? (invited.team ?? 'invite')
         : options.team === 'match' || options.team === 'invite'
           ? options.team
           : undefined
-      const playerId = team ? signedIn?.playerId : undefined
+      const solo = !team && options.team === 'solo'
+      const playerId = team || solo ? signedIn?.playerId : undefined
+      if (solo && !playerId) return done({ error: 'Sign in again to explore solo.' })
       if (team && !playerId) return done({ error: 'Sign in to join a team.' })
-      if (playerId && [...guests.values()].some((g) => g.player.playerId === playerId))
-        return done({ error: 'You already have a team walk open. Leave that walk first.' })
+      const existing = playerId && [...guests.values()].find((g) => g.player.playerId === playerId)
+      if (existing)
+        return done({
+          error: existing.room.team
+            ? 'You already have a team walk open. Leave that walk first.'
+            : 'You already have a solo walk open. Leave that walk first.',
+        })
       // A home-screen invitation can only create a new friends-only lobby.
       const target = options.invitePlayerId
       if (
@@ -239,12 +250,19 @@ export function createWorld(
       let slot = 0
       while (room.members.some((m) => m.slot === slot)) slot++
       const coat = Object.values(coats).includes(options.coat) ? options.coat : coats.Rose
-      const wanted = options.zone ?? room.members[0]?.zone ?? 'parade'
+      const inviter =
+        invitation && !room.lobby ? room.members.find((p) => p.playerId === invitation.from) : undefined
+      const wanted = inviter?.zone ?? options.zone ?? room.members[0]?.zone ?? 'parade'
       // Reconnections from older versions can still request an obsolete indoor zone.
-      const start = spawn(
-        ['court', 'market', 'river', 'trumpington'].includes(wanted) ? wanted : 'parade',
-        slot
-      )
+      let start = spawn(['court', 'market', 'river', 'trumpington'].includes(wanted) ? wanted : 'parade', slot)
+      // Separate public arrivals without changing their room slot or avatar.
+      if (!team && options.public && wanted === 'parade') {
+        const street = [...guests.values()].filter((g) => g.player.public && !g.room.lobby)
+        start =
+          paradeStarts.find(({ x, z }) =>
+            street.every(({ player }) => Math.hypot(player.x - x, player.z - z) >= 1.2)
+          ) ?? start
+      }
       const player: Player = {
         ...start,
         id: socket.id,
@@ -256,6 +274,14 @@ export function createWorld(
         zone: area(start.x, start.z),
         voice: false,
         voiceScope: team ? 'team' : 'nearby',
+      }
+      // Promote the existing walk only after a valid invitation is accepted.
+      // Keep the host's socket and position, but never carry a live mic across channels.
+      if (inviter && !room.team) {
+        room.team = 'invite'
+        inviter.voiceScope = 'team'
+        guests.get(inviter.id)!.microphone = false
+        io.to(inviter.id).emit('notice', name + ' joined your walk. Your mic is off.')
       }
       room.members.push(player)
       // The new room is still private to this handler. If sending fails, no
@@ -273,7 +299,12 @@ export function createWorld(
       rooms.set(code, room)
       if (team) invites.roomChanged(room)
       socket.join(code)
-      done({ room, token: guest.token, invitedName: target ? db.friends.find(target)?.name : undefined })
+      done({
+        room,
+        token: guest.token,
+        invitedName: target ? db.friends.find(target)?.name : undefined,
+        meet: inviter?.id,
+      })
       sync(room)
       if (!room.lobby) nearby()
       // Joining reserves a seat only. Keep all world actions out of the lobby,
@@ -309,7 +340,7 @@ export function createWorld(
         }
         if (typeof done !== 'function') return
         const target = guests.get(id)
-        if (!team || target?.room !== room) return done(false)
+        if (!room.team || target?.room !== room) return done(false)
         // A cycle would make each mirrored teleport trigger the next one forever.
         let leader: Guest | undefined = target
         while (leader) {
@@ -380,7 +411,7 @@ export function createWorld(
         player.voice = active === true
         // Legacy clients joined only after acquiring a microphone.
         guest.microphone = player.voice && (microphone === undefined || microphone === true)
-        player.voiceScope = team && scope !== 'nearby' ? 'team' : 'nearby'
+        player.voiceScope = room.team && scope !== 'nearby' ? 'team' : 'nearby'
         guest.links = undefined
         sync(room)
         nearby()
@@ -430,7 +461,7 @@ export function createWorld(
             if (reconnects.get(playerId) === proof) reconnects.delete(playerId)
           }, 60_000).unref()
         }
-        if (team) invites.roomChanged(room)
+        if (playerId) invites.roomChanged(room)
         if (room.lobby) room.lobby.ready = room.lobby.ready.filter((id) => id !== player.id)
         if (!room.members.length) rooms.delete(code)
         else sync(room)

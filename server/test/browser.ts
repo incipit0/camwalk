@@ -580,6 +580,7 @@ try {
       'Missing prepared texture ' + name
     )
   assert.equal(await guest.getByTitle('Invite friends').count(), 0)
+  assert.equal(await guest.getByTitle('Friends', { exact: true }).count(), 0)
   assert.equal(new URL(guest.url()).search, '')
   await walkHelp(guest, false)
   await publicVoice(guest)

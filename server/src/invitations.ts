@@ -51,7 +51,8 @@ export function teamInvitations(changed: (id: string) => void, now = Date.now) {
       return entries
     },
     send(from: string, to: string, room: Room | undefined) {
-      if (!room?.team || !room.members.some((p) => p.playerId === from)) return 'Join a team first.'
+      // A signed-in solo walker can invite directly into the current walk.
+      if (!room?.members.some((p) => p.playerId === from)) return 'Join a walk first.'
       if (room.members.length >= teamSize) return 'Your team is full.'
       if (room.members.some((p) => p.playerId === to)) return 'Your friend is already on this team.'
       prune()
@@ -86,7 +87,7 @@ export function teamInvitations(changed: (id: string) => void, now = Date.now) {
       if (!me || typeof id !== 'string') return
       prune()
       const invite = pending.get(id)
-      return invite?.to === me ? invite.room : undefined
+      return invite?.to === me ? invite : undefined
     },
   }
 }

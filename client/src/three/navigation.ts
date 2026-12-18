@@ -18,7 +18,14 @@ import { streetObstacles } from './fixtures'
 import { streetViews } from '../geo/previews'
 
 export type Leader = { id: string; pose: Pose; mirror: boolean; warp: boolean; slot: number }
-export type Travel = { id: number; kind: 'walk' | 'teleport'; point: Vec2; label: string; leader?: Leader }
+export type Travel = {
+  id: number
+  kind: 'walk' | 'teleport'
+  point: Vec2
+  label: string
+  leader?: Leader
+  meetSlot?: number
+}
 
 const down = { x: 0, y: -1, z: 0 },
   upright = { x: 0, y: 0, z: 0, w: 1 }

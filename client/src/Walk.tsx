@@ -36,6 +36,7 @@ const streetName = (p: Pose) => (onSidneyStreet(p) ? 'Sidney Street' : nearbyStr
 type Props = {
   room: Room
   me: Player
+  meet?: string
   nearby: Player[]
   sound: boolean
   onSound: () => void
@@ -44,12 +45,16 @@ type Props = {
   switchTeam: (id: string) => void
 }
 type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | 'hidden' | null
-export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTeam }: Props) {
+export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
-  const [travel, setTravel] = useState<Travel | null>(null)
   const tripId = useRef(0)
+  const [travel, setTravel] = useState<Travel | null>(() => {
+    const host = room.members.find((p) => p.id === meet)
+    if (!host) return null
+    return { id: 0, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot }
+  })
   const following = useRef<Leader>()
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)

@@ -50,6 +50,10 @@ export function useVoice(socket: Connection, team: boolean, notify: (text: strin
     session.current?.setScope(next)
     setScope(next)
   }
+  // The host stays mounted when a friend accepts a solo walk invitation.
+  useEffect(() => {
+    if (team) changeChannel('team')
+  }, [team])
   function muteNearby() {
     if (scope === 'nearby' && mic !== 'off') session.current?.muteMic()
   }

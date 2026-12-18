@@ -16,6 +16,7 @@ export function App() {
   const [loading, setLoading] = useState(false)
   const [room, setRoom] = useState<Room>()
   const [invitedName, setInvitedName] = useState<string>()
+  const [meet, setMeet] = useState<string>()
   const [nearby, setNearby] = useState<Player[]>([])
   const [offline, setOffline] = useState(false)
   const info = useRef<Join>()
@@ -42,6 +43,7 @@ export function App() {
         }
         setRoom(reply.room)
         setInvitedName(reply.invitedName)
+        setMeet(reply.meet)
         setOffline(false)
       })
     }
@@ -58,6 +60,11 @@ export function App() {
       if (info.current && local) {
         info.current.zone = local.zone
         info.current.public = local.public
+        // A friend may have joined a solo walk since the initial handshake.
+        if (state.team) {
+          info.current.team = state.team
+          info.current.room = state.code
+        }
       }
       setRoom(state)
     })
@@ -99,6 +106,14 @@ export function App() {
         <div className="paper panel">Reconnecting to your walk…</div>
       </div>
     )
+  if (loading && info.current?.invitation)
+    return (
+      <div className="veil">
+        <div className="paper panel" role="status">
+          Joining the team…
+        </div>
+      </div>
+    )
   if (!room || !me) return <Landing {...{ sound, onSound, join, error, loading }} />
   if (room.lobby)
     return (
@@ -118,7 +133,7 @@ export function App() {
         </div>
       }
     >
-      <Walk {...{ room, me, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
+      <Walk {...{ room, me, meet, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
     </Suspense>
   )
 }

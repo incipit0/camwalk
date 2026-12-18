@@ -93,12 +93,12 @@ export function HelpDialog({ close }: { close: () => void }) {
           <section>
             <h3>
               <Users />
-              Team walks
+              Solo and team walks
             </h3>
             <p>
-              Explore as a guest or sign in to find a team. Choose <strong>Team up with friends</strong> to open
-              a lobby, then select an open seat to invite someone. The leader starts the walk when everyone is
-              ready.
+              Sign in and choose <strong>Explore solo</strong> to walk with Friends available. Invite someone to
+              meet you on the street, or choose <strong>Team up with friends</strong> to gather in a lobby
+              before you start.
             </p>
           </section>
           <section>
@@ -118,9 +118,9 @@ export function HelpDialog({ close }: { close: () => void }) {
               Voice chat
             </h3>
             <p>
-              Listen with your mic off. Guests hear public <strong>Nearby</strong> voices within 25 metres.
-              Teams start in private <strong>Team</strong> voice. Use the headphones to mute people or change
-              channels. Only the mic button turns on your microphone.
+              Listen with your mic off. Solo walkers and guests hear <strong>Nearby</strong> voices within 25
+              metres. Teams start in private <strong>Team</strong> voice. Use the headphones to mute people or
+              change channels. Only the mic button turns on your microphone.
             </p>
           </section>
           <section>

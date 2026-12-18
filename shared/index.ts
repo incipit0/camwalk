@@ -120,9 +120,10 @@ export type Join = Profile & {
   invitePlayerId?: string
   public: boolean
   zone?: Zone
-  team?: Team
+  // Solo authenticates the walker without creating a team or waiting lobby.
+  team?: Team | 'solo'
 }
-export type Welcome = { room: Room; token: string; invitedName?: string } | { error: string }
+export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {
   join: (options: Join, done: (reply: Welcome) => void) => void
   ready: (value: boolean) => void

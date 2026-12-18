@@ -44,7 +44,7 @@ export function Friends({
 }: Props) {
   const lobby = !!room?.lobby
   const full = !!room && room.members.length >= teamSize
-  const label = room ? 'Invite friends' : 'Friends'
+  const label = room?.team ? 'Invite friends' : 'Friends'
   const [entries, setEntries] = useState<ConnectionEntry[]>([])
   const [talkingTo, setTalkingTo] = useState('')
   const selected = entries.find((e) => e.playerId === talkingTo && e.state === 'friends')
@@ -194,7 +194,7 @@ export function Friends({
               } else onJoin(invitation.id)
             }}
           >
-            {room ? (compact ? 'View invite' : 'Leave & join') : 'Join team'}
+            {compact && room ? 'View invite' : room?.team ? 'Leave & join' : 'Join team'}
           </button>
           <button
             className="minor"
@@ -268,7 +268,7 @@ export function Friends({
                   <button
                     disabled={busy || full || (!room && !onCreateTeam)}
                     aria-label={'Invite ' + name}
-                    title={room ? 'Invite to your team' : 'Create a team and invite ' + name}
+                    title={room ? 'Invite to your walk' : 'Create a team and invite ' + name}
                     onClick={() => (room ? void update(person, 'invite') : onCreateTeam?.(id))}
                   >
                     <UserRoundPlus size={15} /> {full ? 'Full' : 'Invite'}
@@ -316,9 +316,9 @@ export function Friends({
           onOpen()
         }}
       >
-        {room ? <UserRoundPlus size={lobby ? 17 : 20} /> : <Users size={20} />}
+        {room?.team ? <UserRoundPlus size={lobby ? 17 : 20} /> : <Users size={20} />}
         <span>{label}</span>
-        {room && !lobby && (
+        {room?.team && !lobby && (
           <span className="team-count">
             {room.members.length}/{teamSize}
           </span>
@@ -366,7 +366,12 @@ export function Friends({
                 <h2>{label}</h2>
                 {room && (
                   <p className="invite-hint">
-                    {full ? 'Your team is full.' : 'Invites last 10 minutes.'} Add friends by player ID below.
+                    {room.team
+                      ? full
+                        ? 'Your team is full.'
+                        : 'Invites last 10 minutes.'
+                      : 'Invite a friend to join you here. Your team starts when they accept.'}{' '}
+                    Add friends by player ID below.
                   </p>
                 )}
                 {invitations.map((e) => invitationCard(e))}

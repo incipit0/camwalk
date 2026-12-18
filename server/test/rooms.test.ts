@@ -646,6 +646,8 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   assert('room' in (await b.emitWithAck('join', { ...teamProfile, invitation: inviteId, zone: 'river' })))
   await startTeam(a, b)
   const guest = (await join('Guest', undefined, true)).socket
+  // Test the centred audio mix when two walkers reach the same position.
+  guest.emit('move', spawn('parade', 0))
   assert.equal(await guest.emitWithAck('follow', a.id!), false)
   const visible = next(guest, 'room', (r) => r.members[0].voice)
   guest.emit('voice', true, 'team')
@@ -693,6 +695,95 @@ async function inviteFriend(url: string, from: Account, to: Account, room: strin
   assert.ok(sent.data[0].sentInvite)
   return sent.data[0].sentInvite as string
 }
+
+test('solo walks require a session, skip matchmaking and preserve the guest identity boundary', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = await account(url, 'solo')
+  const b = await account(url, 'matching')
+  const solo = { ...teamProfile, name: 'Ada', team: 'solo' as const }
+  assert('error' in (await connect().emitWithAck('join', solo)))
+  const host = connect(a.token)
+  const created = await host.emitWithAck('join', solo)
+  if ('error' in created) assert.fail(created.error)
+  assert.equal(created.room.team, undefined)
+  assert.equal(created.room.lobby, undefined)
+  assert.equal(created.room.members[0].playerId, a.playerId)
+  assert.equal(created.room.members[0].voiceScope, 'nearby')
+  const duplicate = connect(a.token)
+  assert('error' in (await duplicate.emitWithAck('join', solo)))
+  assert('error' in (await duplicate.emitWithAck('join', teamProfile)))
+  const other = connect(b.token)
+  assert('error' in (await other.emitWithAck('join', { ...solo, room: created.room.code })))
+  const match = await other.emitWithAck('join', teamProfile)
+  assert('room' in match && match.room.lobby && match.room.code !== created.room.code)
+  const publicWalker = next(host, 'nearby', (players) => players.some((p) => p.name === 'Visitor'))
+  const guest = await join('Visitor', undefined, true)
+  assert.equal((await publicWalker)[0][0].playerId, undefined)
+  const visitor = guest.room.members[0]
+  const owner = created.room.members[0]
+  assert.equal(visitor.slot, 0)
+  assert(Math.hypot(visitor.x - owner.x, visitor.z - owner.z) >= 1.2)
+  const visible = next(guest.socket, 'nearby', (players) => players.some((p) => p.playerId === a.playerId))
+  host.emit('mingle', true)
+  await visible
+  const hidden = next(guest.socket, 'nearby', (players) => !players.length)
+  host.emit('mingle', false)
+  await hidden
+})
+
+test('accepting a solo invitation forms a live team in place and silences the public mic', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = await account(url, 'solo_host')
+  const b = await account(url, 'solo_friend')
+  const host = connect(a.token)
+  const created = await host.emitWithAck('join', { ...teamProfile, team: 'solo', name: 'Ada' })
+  if ('error' in created) assert.fail(created.error)
+  const code = created.room.code
+  const guest = (await join('Nearby', undefined, true, 'market')).socket
+  const live = next(guest, 'voiceLinks', (_, links) => links.some((l) => l.id === host.id))
+  guest.emit('voice', true, 'nearby', false)
+  const position = spawn('market', 0)
+  host.emit('move', position, true)
+  host.emit('voice', true, 'nearby', true)
+  await live
+  const invitation = await inviteFriend(url, a, b, code)
+  assert.equal((await social(url, b.token)).data[0].invitation.walking, true)
+  assert('error' in (await connect().emitWithAck('join', { ...teamProfile, invitation })))
+  const stillSolo = next(host, 'room')
+  host.emit('mingle', true)
+  assert.equal((await stillSolo)[0].team, undefined)
+  const joined = next(host, 'room', (r) => r.members.length === 2)
+  const stopped = next(guest, 'voiceLinks', (_, links) => !links.length)
+  const friend = connect(b.token)
+  const result = await friend.emitWithAck('join', { ...teamProfile, invitation })
+  if ('error' in result) assert.fail(result.error)
+  assert.equal(result.meet, host.id)
+  const [room] = await joined
+  assert.equal(room.code, code)
+  assert.equal(room.team, 'invite')
+  assert.equal(room.lobby, undefined)
+  assert.equal(room.members[0].id, host.id)
+  assert.equal(room.members[0].x, position.x)
+  assert.equal(room.members[0].z, position.z)
+  assert(room.members.every((p) => p.voiceScope === 'team'))
+  await stopped
+  const silent = next(friend, 'voiceLinks')
+  friend.emit('voice', true, 'team', false)
+  assert.deepEqual(await silent, ['team', []])
+  const teamAudio = next(friend, 'voiceLinks', (_, links) => links.length === 1)
+  host.emit('voice', true, 'team', true)
+  assert.equal((await teamAudio)[1][0].hear, 'team')
+  assert(await host.emitWithAck('follow', friend.id!))
+  const left = next(friend, 'room', (r) => r.members.length === 1)
+  host.io.engine.close()
+  await left
+  const rejoined = await connect(a.token).emitWithAck('join', {
+    ...teamProfile,
+    room: code,
+    resume: created.token,
+  })
+  assert('room' in rejoined && rejoined.room.code === code && !rejoined.meet)
+})
 
 test('inviting from home creates a friends-only lobby only if the invitation can be sent', async (t) => {
   const { url, connect } = await setup(t)
