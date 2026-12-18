@@ -1,13 +1,19 @@
 import type { BuildingDetail } from './types'
 import { near } from './regionalDetails'
-import { cream, houses, iron, rearWindows, red, rowRoof, slate } from '../regional/millNorth'
+import { iron, red, rowRoof, slate } from '../regional/millNorth'
+import { willisFront, willisRear } from '../regional/millWillisTerrace'
+import { face } from '../regional/millWillisJoinery'
+import { paintedLine } from '../regional/millWillisLettering'
 
-// The appraisal identifies eight plots between Willis and the surgery.
-// Two flats at 19A/B share a plot. A red glazed door, deep-blue door and
-// contrasting bay mouldings at 15 and 17 appear on printed page 42.
+// The 2011 appraisal shows the gabled pair at 15–17. Skipper's July
+// 2021 survey and the letting photograph at 19A locate three hipped
+// bays, then a pale pair at 23 and 25 with single-storey bays.
+// https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=8
+// https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=9
 // https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=46
-const wall = 'stock:#b9b9b3',
-  sandstone = 'portland:#d9b778'
+// https://www.rightmove.co.uk/house-prices/details/65b89961-243f-4a6e-b208-79ecc0c60d19
+// https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/
+const wall = 'stock:#c3beb0'
 const model: BuildingDetail = {
   id: 'w134912769',
   name: '11–23 Mill Road',
@@ -32,35 +38,20 @@ const model: BuildingDetail = {
     rowRoof(k, b, h, wall, 2.846, [0.479, 12.56, 25.09, 37.63, 49.628], 4)
   },
   facade(k, { a, w, h }) {
-    if (near(a, 1079.9, 260.3)) {
-      // A lighter patch of stock and red courses starts alongside No. 17.
-      k.box(w / 8, h / 2, 0.008, w / 4, h, 0.018, 'stock:#ecce95')
-      for (const y of [2.971, 5.879]) k.box(w / 8, y, 0.025, w / 4, 0.126, 0.028, red)
-      houses(
-        k,
-        w,
-        h,
-        wall,
-        [
-          { number: '11', doorSide: 1, paint: '#57403b', trim: cream, hedge: 0 },
-          { number: '13', doorSide: -1, paint: '#364747', trim: 'portland:#e4d5ac', hedge: 0.35, glazed: true },
-          { number: '15', doorSide: 1, paint: '#913036', trim: 'portland:#f6f0e4', hedge: 0.787, glazed: true },
-          { number: '17', doorSide: -1, paint: '#152f60', trim: sandstone, hedge: 1.544 },
-          { number: '19', doorSide: 1, paint: '#403938', trim: cream, hedge: 0.422 },
-          { number: '19A/B', doorSide: -1, paint: '#3c554b', trim: sandstone, hedge: 0.227, glazed: true },
-          { number: '21', doorSide: 1, paint: '#704134', trim: 'portland:#ede7d5', hedge: 0.65 },
-          { number: '23', doorSide: -1, paint: '#383b42', trim: cream, hedge: 0.428, glazed: true },
-        ],
-        false
-      )
-      k.box(-w / 8 + 2.424, 0.792, 0.116, 0.494, 0.671, 0.169, '#d6d2c3')
-    } else if (near(a, 1084.4, 253.4)) {
-      // A blind gable in the 2023 photograph from the Waverley House page.
-      k.box(w / 2 - 0.134, h / 2, 0.012, 0.276, h, 0.071, red)
-      k.sign(w / 2 - 1.494, 3.442, 0.069, 1.184, 0.193, 'WILLIS ROAD', '#eee4d0', '#332f2c')
-      k.cyl(w / 2 - 0.367, h / 2, 0.102, 0.059, 0.059, h, iron, 8)
-    } else if (near(a, 1126.5, 280.6)) rearWindows(k, w, 8)
-    // No lights or door against the shared west wall of Palm Villa.
+    if (near(a, 1079.9, 260.3)) willisFront(k, w, h, wall)
+    else if (near(a, 1084.4, 253.4)) {
+      // Blind end facing Willis Road. Alternating red headers run up
+      // the corner beside the small enamel street name plate.
+      const end = w / 2
+      k.box(end - 0.124, h / 2, 0.012, 0.238, h, 0.069, red)
+      for (let i = 0; i < 20; i++) k.box(end - 0.292, 0.153 + i * 0.312, 0.011, 0.115, 0.142, 0.052, red)
+      k.box(end - 1.494, 3.442, 0.034, 1.582, 0.242, 0.07, iron)
+      face(k, end - 1.494, 3.442, 0.075, 1.542, 0.207, '#fff5df')
+      paintedLine(k, end - 1.494, 3.442, 0.082, 1.29, 0.119, 'WILLIS ROAD', '#332f2c')
+      k.cyl(end - 0.371, h / 2, 0.102, 0.049, 0.049, h, iron, 8)
+      for (const y of [1.03, 3.051, 5.224, 6.165]) k.box(end - 0.371, y, 0.101, 0.163, 0.043, 0.136, iron)
+    } else if (near(a, 1126.5, 280.6)) willisRear(k, w, h)
+    // East wall shared with Palm Villa.
     return true
   },
 }
