@@ -18,8 +18,8 @@ const paint = '#515154',
 
 function carpetBand(k: Kit, w: number, y: number) {
   face(k, 0, y, 0.338, w, 0.078, red)
-  for (let i = 0; i < 32; i++) {
-    const x = ((i - 15.5) * w) / 32
+  for (let i = 0; i < 26; i++) {
+    const x = ((i - 12.5) * w) / 26
     quad(
       k,
       [x - 0.067, y, 0.345],
@@ -28,7 +28,8 @@ function carpetBand(k: Kit, w: number, y: number) {
       [x, y + 0.033, 0.345],
       i % 2 ? cream : gold
     )
-    quad(k, [x - 0.037, y, 0.348], [x, y - 0.021, 0.348], [x + 0.037, y, 0.348], [x, y + 0.021, 0.348], red)
+    if (i % 2)
+      quad(k, [x - 0.037, y, 0.348], [x, y - 0.021, 0.348], [x + 0.037, y, 0.348], [x, y + 0.021, 0.348], red)
   }
 }
 
@@ -69,17 +70,10 @@ function nameboard(k: Kit, w: number) {
   const x = w / 2 - 0.306
   k.box(x, 2.765, 0.437, 0.058, 0.071, 0.362, paint)
   k.at(x, 2.733, 0.659, Math.PI / 2, () => {
-    const edge = (i: number, z: number): [number, number, number] => [
-      0.246 * Math.cos((i * Math.PI) / 9),
-      0.246 * Math.sin((i * Math.PI) / 9),
-      z,
-    ]
-    for (let i = 0; i < 18; i++)
-      quad(k, edge(i, -0.057), edge(i + 1, -0.057), edge(i + 1, 0.057), edge(i, 0.057), '#bcb9b1')
+    k.cyl(0, 0, 0, 0.246, 0.246, 0.114, 'metal:#f8f5df', 14, Math.PI / 2)
     for (const s of [-1, 1]) {
-      oval(k, 0, 0, 0.057 * s, 0.492, 0.492, '#f8f5df')
-      oval(k, 0, 0.074, 0.061 * s, 0.133, 0.133, '#b87148', 12)
-      oval(k, 0, 0.074, 0.063 * s, 0.101, 0.101, '#e3b478', 12)
+      oval(k, 0, 0.074, 0.061 * s, 0.133, 0.133, '#b87148', 9)
+      oval(k, 0, 0.074, 0.063 * s, 0.101, 0.101, '#e3b478', 9)
       k.sign(0, -0.05, 0.072 * s, 0.378, 0.131, 'Noshe', 'transparent', ink, s === 1 ? 0 : Math.PI, {
         height: 0.99,
       })
@@ -115,7 +109,7 @@ function coffeeBar(k: Kit, x: number, w: number) {
       )
     }
   k.box(u, 1.137, 0.176, 0.469, 0.106, 0.134, '#555047')
-  k.cyl(u, 1.289, 0.135, 0.117, 0.117, 0.514, '#302c29', 9, 0, 0, Math.PI / 2)
+  k.cyl(u, 1.289, 0.135, 0.117, 0.117, 0.514, '#302c29', 8, 0, 0, Math.PI / 2)
   for (const s of [-1, 1]) face(k, u + s * 0.173, 1.28, 0.255, 0.019, 0.189, '#bc9b75')
   k.box(u - 0.291, 1.969, 0.153, 0.099, 1.381, 0.068, '#989388')
   face(k, u - 0.301, 1.973, 0.193, 0.018, 1.362, '#ded9cd')

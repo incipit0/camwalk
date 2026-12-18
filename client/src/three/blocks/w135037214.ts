@@ -34,18 +34,10 @@ function cafeTable(k: Kit, x: number) {
 // Show the plate edges behind the privacy screen. Each stack has one
 // back and a stepped profile rising towards the glass.
 function plates(k: Kit, x: number, count: number, tint: string) {
-  face(k, x, 0.834 + count * 0.021, 0.156, 0.214, count * 0.043, tint)
+  k.box(x, 0.834 + count * 0.021, 0.153, 0.219, count * 0.043, 0.082, tint)
   for (let i = 0; i < count; i++) {
     const y = 0.829 + i * 0.043
-    quad(
-      k,
-      [x - 0.104, y, 0.166],
-      [x + 0.104, y, 0.166],
-      [x + 0.122, y + 0.034, 0.21],
-      [x - 0.122, y + 0.034, 0.21],
-      tint
-    )
-    face(k, x, y + 0.037, 0.215, 0.236, 0.008, '#b5a794')
+    face(k, x, y + 0.037, 0.199, 0.236, 0.008, '#b5a794')
   }
 }
 
@@ -59,15 +51,14 @@ function counter(k: Kit, x: number, pane: number) {
   for (let i = 0; i < 17; i++) {
     const u = left + 0.228 + ((i - 8) * length) / 17
     const dx = length / 34 - 0.005
-    for (const s of [-1, 1])
-      quad(
-        k,
-        [u, 0.341, 0.212],
-        [u + s * dx, 0.341, 0.184],
-        [u + s * dx, 0.933, 0.184],
-        [u, 0.933, 0.212],
-        ['#edb46b', '#db994d', '#d79950'][i % 3]
-      )
+    quad(
+      k,
+      [u - dx, 0.341, 0.184],
+      [u + dx, 0.341, 0.206],
+      [u + dx, 0.933, 0.206],
+      [u - dx, 0.933, 0.184],
+      ['#edb46b', '#db994d', '#d79950'][i % 3]
+    )
   }
   k.box(left + 0.167, 0.972, 0.154, pane / 2 - 0.377, 0.107, 0.175, '#d6c8ab')
   for (const i of [-1, 0, 1]) {
@@ -116,16 +107,16 @@ function counter(k: Kit, x: number, pane: number) {
   }
   k.box(right + 0.242, 2.035, 0.133, pane / 2 - 0.594, 0.521, 0.123, '#9a9890')
   face(k, right + 0.242, 1.81, 0.201, pane / 2 - 0.602, 0.027, '#d4cebd')
-  for (let i = -7; i <= 7; i++)
-    for (let j = 0; j < 6; j++) {
-      const u = right + 0.218 + i * 0.067 + (j % 2) * 0.033,
-        y = 1.865 + j * 0.077
+  for (let i = -5; i <= 5; i++)
+    for (let j = 0; j < 4; j++) {
+      const u = right + 0.218 + i * 0.089 + (j % 2) * 0.045,
+        y = 1.881 + j * 0.109
       quad(
         k,
-        [u - 0.026, y, 0.201],
-        [u, y - 0.032, 0.201],
-        [u + 0.026, y, 0.201],
-        [u, y + 0.034, 0.201],
+        [u - 0.036, y, 0.201],
+        [u, y - 0.043, 0.201],
+        [u + 0.036, y, 0.201],
+        [u, y + 0.043, 0.201],
         ['#c8c6b9', '#d4cbb8', '#bfb7a5'][(i + 8 * j + 8) % 3]
       )
     }
@@ -214,8 +205,8 @@ function kanZaman(k: Kit, w: number) {
   for (let i = 0; i < 4; i++) {
     const y = 0.012 + i * 0.083
     face(k, x, y, 0.244, pane - 0.016, 0.006, '#a6a093')
-    for (let j = 0; j < 15; j++) {
-      const u = x + ((j - 7.5 + (i % 2) * 0.5) * pane) / 15
+    for (let j = 0; j < 12; j++) {
+      const u = x + ((j - 6 + (i % 2) * 0.5) * pane) / 12
       face(k, u, y + 0.041, 0.246, 0.006, 0.079, '#a6a093')
     }
   }
@@ -231,7 +222,11 @@ function kanZaman(k: Kit, w: number) {
     tracking: -0.054,
   })
   inscription(k, w / 2 - 0.441, 2.937, 0.331, 0.122, '22', white)
-  inscription(k, 0.794 - w / 2, 2.937, 0.331, 0.107, '01223643255', white)
+  k.sign(0.794 - w / 2, 2.937, 0.331, 0.933, 0.132, '01223643255', 'transparent', white, 0, {
+    height: 1.025,
+    font: 'Arial,sans-serif',
+    tracking: 0.016,
+  })
   lamps(k, w, '#c1a075')
   // The exposed flex hangs in shallow loops between the brass lights.
   for (let i = -2; i < 2; i++) {
@@ -240,9 +235,9 @@ function kanZaman(k: Kit, w: number) {
       3.546 + t - (i === -1 || i === 0 ? 0.812 : 0.496) * s * (1 - s),
       0.538,
     ]
-    for (let j = 0; j < 6; j++) {
-      const a = j / 6,
-        b = (j + 1) / 6
+    for (let j = 0; j < 4; j++) {
+      const a = j / 4,
+        b = (j + 1) / 4
       quad(k, cord(a, -0.004), cord(b, -0.004), cord(b, 0.004), cord(a, 0.004), '#b2afa3')
     }
   }

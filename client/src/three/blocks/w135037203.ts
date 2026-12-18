@@ -23,7 +23,7 @@ function badge(k: Kit, w: number) {
     [0.367, 1.464, 0.879, cream],
     [0.382, 1.396, 0.828, green],
   ] as const)
-    oval(k, 0, 3.04, z, a, b, colour, 30)
+    oval(k, 0, 3.04, z, a, b, colour, 24)
   k.sign(0, 3.143, 0.389, 1.178, 0.395, 'Spice', 'transparent', '#fffbea', 0, { weight: 600, height: 0.96 })
   k.sign(0.07, 2.858, 0.394, 0.774, 0.215, 'GATE', 'transparent', cream, 0, {
     weight: 600,
@@ -92,7 +92,7 @@ function produce(k: Kit, x: number) {
       y = i === 1 ? 0.991 : 0.806,
       z = i === 1 ? 0.168 : 0.205
     oval(k, u, y, z, 0.348, 0.31, '#6c9459', 10)
-    for (const s of [-1, 0, 1]) oval(k, u + s * 0.086, y, z + 0.005, 0.037, 0.248, '#3e5c3b', 6)
+    for (const s of [-1, 0, 1]) oval(k, u + s * 0.086, y, z + 0.005, 0.037, 0.248, '#3e5c3b', 4)
   }
 }
 
@@ -184,10 +184,10 @@ function grocer(k: Kit, w: number) {
   }
   // Segmental arch. Use a continuous strip to keep its soffit joined.
   const curve = (i: number, h: number, z: number): [number, number, number] => {
-    const t = i / 7
+    const t = i / 5
     return [opening * t, 2.65 + h - 0.218 * t * t, z]
   }
-  for (let j = -7; j < 7; j++) {
+  for (let j = -5; j < 5; j++) {
     quad(
       k,
       curve(j, 0, 0.292),
@@ -201,8 +201,8 @@ function grocer(k: Kit, w: number) {
       k,
       curve(j, 0.038, 0.279),
       curve(j + 1, 0.038, 0.279),
-      [((j + 1) * opening) / 7, 2.757, 0.279],
-      [(j * opening) / 7, 2.757, 0.279],
+      [((j + 1) * opening) / 5, 2.757, 0.279],
+      [(j * opening) / 5, 2.757, 0.279],
       '#69745e'
     )
   }

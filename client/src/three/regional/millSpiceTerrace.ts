@@ -42,9 +42,7 @@ const lettering: Record<string, number[][]> = {
     [0.5, 0, 4, 0],
   ],
   2: [[0, 6, 1, 7, 3, 7, 4, 6, 4, 5, 0, 0, 4, 0]],
-  3: [[0, 7, 4, 7, 2, 4, 4, 3, 4, 1, 3, 0, 0, 0]],
   4: [[3, 0, 3, 7, 0, 2.2, 4.4, 2.2]],
-  5: [[4, 7, 0, 7, 0, 4, 3, 4, 4, 3, 4, 1, 3, 0, 0, 0]],
   6: [[3.8, 7, 2, 7, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 3, 4, 0, 4]],
   8: [[1, 0, 0, 1, 0, 2.5, 4, 4.5, 4, 6, 3, 7, 1, 7, 0, 6, 0, 4.5, 4, 2.5, 4, 1, 3, 0, 1, 0]],
   A: [
@@ -52,16 +50,16 @@ const lettering: Record<string, number[][]> = {
     [1, 2.5, 3, 2.5],
   ],
   B: [
-    [0, 0, 0, 7, 3, 7, 4, 6, 4, 4.5, 3, 3.5, 4, 2.5, 4, 1, 3, 0, 0, 0],
+    [0, 0, 0, 7, 3, 7, 4, 5.1, 3, 3.5, 4, 1.9, 3, 0, 0, 0],
     [0, 3.5, 3, 3.5],
   ],
-  C: [[4, 6, 3, 7, 1, 7, 0, 6, 0, 1, 1, 0, 3, 0, 4, 1]],
+  C: [[4, 7, 0, 7, 0, 0, 4, 0]],
   D: [[0, 0, 0, 7, 2.5, 7, 4, 5.5, 4, 1.5, 2.5, 0, 0, 0]],
   E: [
     [4, 7, 0, 7, 0, 0, 4, 0],
     [0, 3.5, 3.2, 3.5],
   ],
-  G: [[4, 6, 3, 7, 1, 7, 0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 2.5, 3]],
+  G: [[4, 7, 0, 7, 0, 0, 4, 0, 4, 3, 2.5, 3]],
   H: [
     [0, 0, 0, 7],
     [4, 0, 4, 7],
@@ -76,13 +74,13 @@ const lettering: Record<string, number[][]> = {
   L: [[0, 7, 0, 0, 4, 0]],
   M: [[0, 0, 0, 7, 2, 3.5, 4, 7, 4, 0]],
   N: [[0, 0, 0, 7, 4, 0, 4, 7]],
-  P: [[0, 0, 0, 7, 3, 7, 4, 6, 4, 4.5, 3, 3.5, 0, 3.5]],
-  S: [[4, 6, 3, 7, 1, 7, 0, 6, 0, 4.5, 4, 2.5, 4, 1, 3, 0, 1, 0, 0, 1]],
+  P: [[0, 0, 0, 7, 3.6, 7, 4, 3.5, 0, 3.5]],
+  S: [[4, 7, 0, 7, 0, 4, 4, 3, 4, 0, 0, 0]],
   T: [
     [0, 7, 4, 7],
     [2, 7, 2, 0],
   ],
-  U: [[0, 7, 0, 1, 1, 0, 3, 0, 4, 1, 4, 7]],
+  U: [[0, 7, 0, 0, 4, 0, 4, 7]],
   V: [[0, 7, 2, 0, 4, 7]],
   Y: [
     [0, 7, 2, 3.5, 4, 7],
@@ -131,14 +129,9 @@ export function inscription(
   }
 }
 
-// A horizontal run between two posts. Only the front and the soffit
-// are exposed when looking up from the street.
+// Set the profile out from the face of the cornice.
 function moulding(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, tint: string) {
-  const a = x - w / 2,
-    b = x + w / 2,
-    bottom = y - h / 2
-  face(k, x, y, z, w, h, tint)
-  quad(k, [a, bottom, z - d], [b, bottom, z - d], [b, bottom, z], [a, bottom, z], tint)
+  k.box(x, y, z - d / 2, w, h, d, tint)
 }
 
 export function field(
@@ -178,18 +171,6 @@ export function oval(k: Kit, x: number, y: number, z: number, w: number, h: numb
   for (let i = 1; i < steps - 1; i++) k.tri(first, end(i), end(i + 1), tint)
 }
 
-// Open terracotta tubes with slightly flared lips, also used for the
-// collars on the rainwater heads. There are no caps inside these joints.
-function tube(k: Kit, x: number, y: number, z: number, r: number, h: number, lip: number, colour: string) {
-  const p = (i: number, t: number, radius: number): Point => [
-    x + radius * Math.sin((i * Math.PI) / 3),
-    t,
-    z + radius * Math.cos((i * Math.PI) / 3),
-  ]
-  for (let i = 0; i < 6; i++)
-    quad(k, p(i, y, r), p(i + 1, y, r), p(i + 1, y + h, lip), p(i, y + h, lip), colour)
-}
-
 function stack(k: Kit, [x, y, z]: Point, yaw: number, wall: string) {
   k.at(x, y, z, yaw, () => {
     k.box(0, 0.13, 0, 0.73, 1.87, 1.38, wall)
@@ -201,8 +182,8 @@ function stack(k: Kit, [x, y, z]: Point, yaw: number, wall: string) {
         const h = 0.37 + (s === i ? 0.077 : i === 0 ? 0.05 : 0),
           px = s * 0.168,
           pz = i * 0.415
-        tube(k, px, 1.094, pz, 0.127, h, 0.111, i === s ? '#b86347' : '#c77c5d')
-        tube(k, px, 1.094 + h, pz, 0.111, 0.061, 0.139, '#99513b')
+        k.cyl(px, 1.094 + h / 2, pz, 0.118, 0.118, h, i === s ? '#b86347' : '#c77c5d', 6)
+        k.cyl(px, 1.119 + h, pz, 0.139, 0.139, 0.061, '#99513b', 6)
       }
   })
 }
@@ -235,7 +216,8 @@ function sash(
 ) {
   const glassW = w - 0.12,
     glassH = h - 0.118
-  field(k, x, y, front + 0.033, w, h, paint, 'glass:#5f717d', 0.056)
+  // The bay and dormer already provide a solid painted surround.
+  k.box(x, y, front + 0.009, glassW, glassH, 0.02, 'glass:#5f717d')
   if (curtain) {
     const edge = (glassW * curtain) / 8
     for (const s of [-1, 1])
@@ -255,9 +237,8 @@ function sash(
       }
     k.box(x, y, front + 0.037, glassW, glassH, 0.005, 'plateGlass:#c6d2da')
   }
-  face(k, x, y + rail - 0.017, front + 0.045, w - 0.092, 0.071, shadow)
-  moulding(k, x, y + rail, front + 0.067, w - 0.073, 0.049, 0.036, paint)
-  for (const s of [-1, 1]) face(k, x + s * (w / 2 - 0.032), y, front + 0.038, 0.025, h, paint)
+  k.box(x, y + rail, front + 0.038, w - 0.073, 0.052, 0.061, paint)
+  face(k, x, y + rail - 0.029, front + 0.066, w - 0.092, 0.027, shadow)
 }
 
 function oriel(k: Kit, { bayWidth, frame, cap = frame, flat }: House) {
@@ -286,24 +267,19 @@ function oriel(k: Kit, { bayWidth, frame, cap = frame, flat }: House) {
   }
   course(3.654, -0.037, frame)
   course(3.681, 0.034, flat === 14 ? '#6d645b' : lead)
-  course(3.747, 0.084, frame)
   course(3.798, 0.088, frame)
   course(3.807, 0, lead)
   course(5.803, 0, frame)
-  course(5.824, 0.046, cap)
-  course(5.851, 0.048, cap)
+  course(5.841, 0.048, cap)
   course(5.869, 0.021, lead)
   course(5.966, 0.026, cap)
   course(6.001, 0.074, cap)
-  course(6.024, 0.062, lead)
-  course(6.079, 0.093, cap)
   course(6.103, 0.105, lead)
   quad(k, prev[0], prev[1], prev[2], prev[3], lead)
   const paintLight = (x: number, w: number, curtain: number, z = 0) => {
     sash(k, x, 4.802, w, 1.891, frame, flat === 18 ? -0.024 : 0.048, curtain, z)
     for (const s of [-1, 1]) {
-      face(k, x + s * (w / 2 - 0.057), 4.8, z + 0.041, 0.012, 1.855, cap)
-      face(k, x + s * (w / 2 - 0.071), 4.726, z + 0.048, 0.022, 0.133, frame)
+      face(k, x + s * (w / 2 - 0.057), 4.8, z + 0.041, 0.019, 1.855, cap)
     }
   }
 
@@ -344,7 +320,7 @@ function dormer(k: Kit, { flat, frame, cap = frame }: House) {
   const length = Math.hypot(half, rise),
     pitch = Math.atan2(rise, half)
   for (const s of [-1, 1]) {
-    k.box(s * (half - 0.059), (y + 6.513) / 2, -1.556, 0.116, y - 6.513, 2.32, 'slate:#7b7879')
+    k.box(s * (half - 0.059), (y + 6.513) / 2, -1.584, 0.116, y - 6.513, 2.32, 'slate:#7b7879')
     const run = (y - 6.728) / 0.593
     k.box(
       s * (half + 0.018),
@@ -366,50 +342,42 @@ function dormer(k: Kit, { flat, frame, cap = frame }: House) {
   if (flat !== 18) k.box(0, y + rise * 0.471, z + 0.079, 0.066, rise * 0.922, 0.082, roof)
   const top = y + rise + 0.05
   k.box(0, top, -1.929, 0.113, 0.087, 3.475, clay)
-  // Small pierced crest tiles seen in long views from Guest Road.
-  for (let i = 0; i < 11; i++) {
+  // Both halves of each pierced crest tile meet just at the apex.
+  for (let i = 0; i < 10; i++) {
     const u = -0.42 - i * 0.278
-    const a: Point = [0, top + 0.159, u - 0.055],
-      b: Point = [0, top + 0.159, u + 0.055],
-      c: Point = [0, top + 0.111, u + 0.04],
-      d: Point = [0, top + 0.111, u - 0.04]
-    quad(k, a, b, c, d, clay)
-    quad(k, a, d, [0, top + 0.041, u - 0.066], [0, top + 0.041, u - 0.132], clay)
-    quad(k, c, b, [0, top + 0.041, u + 0.132], [0, top + 0.041, u + 0.066], clay)
+    for (const s of [-1, 1])
+      quad(
+        k,
+        [0, top + 0.041, u + s * 0.132],
+        [0, top + 0.159, u],
+        [0, top + 0.118, u],
+        [0, top + 0.041, u + s * 0.066],
+        clay
+      )
   }
-  tube(k, 0, top, -0.27, 0.042, 0.219, 0.025, iron)
-  tube(k, 0, top + 0.201, -0.27, 0.052, 0.073, 0.039, clay)
+  k.box(0, top + 0.102, -0.27, 0.065, 0.219, 0.065, iron)
+  k.box(0, top + 0.237, -0.27, 0.084, 0.073, 0.084, clay)
 }
 
 function bracket(k: Kit, x: number, paint: string) {
-  // Continuous small ogee console leading into a pedimented capital.
-  // Join the return faces to the wall, including the sloping underside.
+  // Boxed capital with a swept corbel and a thin metal pediment.
   const a = x - 0.122,
-    b = x + 0.122,
-    path = [
-      [2.698, 0.228],
-      [2.74, 0.352],
-      [2.803, 0.346],
-      [2.895, 0.376],
-      [2.971, 0.452],
-      [3.456, 0.452],
-      [3.503, 0.473],
-      [3.525, 0.473],
-    ]
-  for (let i = 1; i < path.length; i++) {
-    const [y, z] = path[i - 1],
-      [h, d] = path[i]
-    quad(k, [a, y, z], [b, y, z], [b, h, d], [a, h, d], paint)
-    for (const u of [a, b]) k.tri([u, 3.525, 0.02], [u, y, z], [u, h, d], paint)
-  }
+    b = x + 0.122
+  k.box(x, 3.233, 0.231, 0.244, 0.578, 0.444, paint)
+  k.box(x, 3.235, 0.453, 0.196, 0.417, 0.027, paint)
+  const start: Point = [a, 2.735, 0.322],
+    end: Point = [b, 2.735, 0.322]
+  quad(k, start, end, [b, 2.86, 0.348], [a, 2.86, 0.348], paint)
+  quad(k, [a, 2.86, 0.348], [b, 2.86, 0.348], [b, 2.949, 0.45], [a, 2.949, 0.45], paint)
+  quad(k, [a, 2.705, 0.016], [b, 2.705, 0.016], end, start, paint)
   for (const u of [a, b]) {
-    k.tri([u, 3.525, 0.02], [u, 2.698, 0.02], [u, 2.698, 0.228], paint)
+    quad(k, [u, 2.705, 0.016], [u, 2.735, 0.322], [u, 2.86, 0.348], [u, 2.949, 0.016], paint)
+    k.tri([u, 2.949, 0.016], [u, 2.86, 0.348], [u, 2.949, 0.45], paint)
     const edge = u + Math.sign(u - x) * 0.02
     quad(k, [edge, 3.507, 0.486], [x, 3.678, 0.486], [x, 3.678, 0.005], [edge, 3.507, 0.005], lead)
     quad(k, [edge, 3.507, 0.486], [x, 3.678, 0.486], [x, 3.64, 0.486], [edge, 3.469, 0.486], lead)
   }
-  k.tri([a, 3.525, 0.473], [b, 3.525, 0.473], [x, 3.672, 0.473], paint)
-  field(k, x, 3.233, 0.472, 0.196, 0.417, paint, paint)
+  k.tri([a, 3.516, 0.452], [b, 3.516, 0.452], [x, 3.672, 0.473], paint)
 }
 
 function flatDoor(k: Kit, x: number, { flat, flatPaint: paint }: House) {
@@ -419,9 +387,8 @@ function flatDoor(k: Kit, x: number, { flat, flatPaint: paint }: House) {
     for (const s of [-1, 1]) {
       k.box(s * 0.472, 1.355, 0.113, 0.09, 2.789, 0.249, paint)
       face(k, s * 0.451, 1.378, 0.244, 0.019, 2.736, lead)
-      for (const y of [0.59, 1.689]) {
-        field(k, s * 0.19, y, 0.196, 0.302, 0.821, paint, flat === 16 && y > 1 ? 'glass:#5b6365' : paint, 0.035)
-      }
+      k.box(s * 0.19, 0.59, 0.181, 0.296, 0.811, 0.029, paint)
+      field(k, s * 0.19, 1.689, 0.196, 0.302, 0.821, paint, flat === 16 ? 'glass:#5b6365' : paint, 0.035)
     }
     face(k, 0, 2.495, 0.135, 0.856, 0.426, 'glass:#454650')
     moulding(k, 0, 2.29, 0.207, 0.89, 0.064, 0.171, paint)
@@ -444,14 +411,14 @@ function joinery(k: Kit, w: number, { paint, flat }: House) {
   moulding(k, 0, 3.445, 0.368, w - 0.033, 0.053, 0.347, paint)
   moulding(k, 0, 3.508, 0.412, w - 0.012, 0.074, 0.408, paint)
   face(k, 0, 3.468, 0.373, w - 0.06, 0.017, lead)
-  for (let i = 0; i < 32; i++) face(k, ((i - 15.5) * (w - 0.53)) / 32, 3.394, 0.358, 0.066, 0.031, shadow)
+  for (let i = 0; i < 18; i++) face(k, ((i - 8.5) * (w - 0.53)) / 18, 3.394, 0.358, 0.081, 0.031, shadow)
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - 0.146)
     k.box(x, 1.42, 0.123, 0.244, 2.911, 0.274, paint)
     k.box(x, 0.236, 0.152, 0.258, 0.551, 0.318, paint)
     k.box(x, 0.519, 0.165, 0.258, 0.048, 0.342, paint)
-    field(k, x, 1.592, 0.286, 0.192, 2.02, paint, paint)
-    for (const i of [-1, 0, 1]) face(k, x + i * 0.04, 1.618, 0.274, 0.011, 1.82, shadow)
+    k.box(x, 1.592, 0.269, 0.192, 2.02, 0.034, paint)
+    for (const i of [-1, 0, 1]) face(k, x + i * 0.04, 1.618, 0.289, 0.011, 1.82, shadow)
     bracket(k, x, paint)
   }
 }
@@ -480,8 +447,8 @@ export function millSpiceTerrace(
           }
           k.box(0, 1.084, 0.032, 1.046, 2.269, 0.089, iron)
           k.box(0, 2.289, 0.036, 1.271, 0.148, 0.135, 'brick:#b89073')
-          field(k, 0, 1.564, 0.109, 0.919, 0.971, lead, 'glass:#566463')
-          field(k, 0, 0.55, 0.111, 0.898, 0.785, lead, iron)
+          k.box(0, 1.564, 0.085, 0.869, 0.925, 0.026, 'glass:#566463')
+          k.box(0, 0.55, 0.083, 0.886, 0.774, 0.028, lead)
           face(k, 0, 1.564, 0.108, 0.875, 0.031, iron)
           face(k, 0, 1.564, 0.107, 0.028, 0.929, iron)
           const latch = flat === 14 || flat === 18 ? -1 : 1
@@ -497,8 +464,8 @@ export function millSpiceTerrace(
       k.box(0, 6.376, 0.061, w, 0.08, 0.206, iron)
       k.box(0, 6.432, 0.074, w, 0.032, 0.222, lead)
       const drain = 0.114 - w / 2
-      tube(k, drain, 3.477, 0.093, 0.054, 2.872, 0.054, iron)
-      for (const y of [3.819, 5.853, 6.266]) tube(k, drain, y - 0.039, 0.093, 0.059, 0.079, 0.072, lead)
+      k.cyl(drain, 4.913, 0.093, 0.054, 0.054, 2.872, iron, 6)
+      for (const y of [3.819, 5.853, 6.266]) k.box(drain, y, 0.074, 0.121, 0.067, 0.177, lead)
       k.at(offset, 0, 0, 0, () => {
         oriel(k, house)
         dormer(k, house)
