@@ -2,8 +2,8 @@ import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
 
 // Detail shared by the oriels opposite Willis Road and the two rows of
-// projecting bays on the north side. Use the exposed faces of each piece of
-// joinery. A closed box per moulding, rail or bead is expensive at this scale.
+// projecting bays on the north side. Instance the frames and use open
+// surfaces for fine beads and for the swept returns of projecting bays.
 export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, finish: string) {
   k.tri(a, b, c, finish)
   k.tri(a, c, d, finish)
@@ -81,7 +81,8 @@ export function ellipse(
 // Offsets measured normal to each face. Compute the mitres once at every
 // change of section so the returns meet even at strongly oblique angles.
 export function baySections(k: Kit, half: number, run: number, depth: number) {
-  const cheek = Math.hypot(run, depth)
+  const cheek = Math.hypot(run, depth),
+    angle = Math.atan2(depth, run)
   const edge = (s: number, y: number, p: number): Point => [s * (half + run + (p * cheek) / depth), y, 0]
   const corner = (s: number, y: number, p: number): Point => [
     s * (half + (p * (cheek - run)) / depth),
@@ -93,8 +94,20 @@ export function baySections(k: Kit, half: number, run: number, depth: number) {
     edge,
     each(draw: (w: number, side: number) => void) {
       k.at(0, 0, depth, 0, () => draw(half * 2, 0))
+      for (const s of [-1, 1]) k.at(s * (half + run / 2), 0, depth / 2, s * angle, () => draw(cheek, s))
+    },
+    // Three instanced slabs for a square-edged course. The front corners
+    // meet the same mitres as the sloping sweeps. Set the returns back
+    // slightly on the top and bottom to keep overlapping joints hidden.
+    course(y: number, h: number, p: number, finish: string) {
+      const [x, , z] = corner(1, y, p),
+        end = edge(1, y, p)[0],
+        d = p + 0.012
+      k.box(0, y, z - d / 2, 2 * x, h, d, finish)
+      const sideX = (x + end - (d * depth) / cheek) / 2
+      const sideZ = (z - (d * run) / cheek) / 2
       for (const s of [-1, 1])
-        k.at(s * (half + run / 2), 0, depth / 2, s * Math.atan2(depth, run), () => draw(cheek, s))
+        k.box(s * sideX, y, sideZ, Math.hypot(end - x, z), h - 0.004, d, finish, 0, s * angle)
     },
     sweep(y: number, p: number, top: number, projection: number, finish: string) {
       const a = corner(-1, y, p),
@@ -127,57 +140,43 @@ export function largeSash(
   drapery: Drapery,
   rail: number | null = 0
 ) {
+  // One instanced casing closes the jambs, head and sill. Fit the glass
+  // and its dressing just off the painted front, inside the outer arris.
+  k.box(x, y, z + 0.021, w, h, 0.049, paint)
   const glassW = w - 0.096,
     glassH = h - 0.096,
-    half = glassW / 2,
-    top = y + glassH / 2
-  bevel(k, x, y, z + 0.065, w, h, 0.048, 0.044, paint)
-  // Close the jambs against the bay. Their depth is particularly visible
-  // from Willis Road and when looking along the line of oriels.
-  const base = y - h / 2,
-    head = y + h / 2
-  for (const s of [-1, 1]) {
-    const edge = x + (s * w) / 2
-    quad(k, [edge, base, z], [edge, base, z + 0.065], [edge, head, z + 0.065], [edge, head, z], paint)
-  }
-  if (w > 0.9)
-    quad(
-      k,
-      [x - w / 2, base, z],
-      [x + w / 2, base, z],
-      [x + w / 2, base, z + 0.065],
-      [x - w / 2, base, z + 0.065],
-      paint
-    )
-  face(k, x, y, z + 0.009, w, h, 'glass:#505e70')
-  if (drapery === 'blind' || drapery === 'shutters') {
-    const drop = drapery === 'blind' ? glassH * 0.49 : glassH
-    face(k, x, top - drop / 2, z + 0.014, glassW, drop, 'glass:#bfc6ca')
-    face(k, x, top - drop, z + 0.018, glassW, 0.027, '#625f59')
-    if (drapery === 'shutters') {
-      face(k, x, y, z + 0.017, 0.038, glassH, paint)
-      for (let i = 0; i < 12; i++)
-        face(k, x, top - ((i + 0.5) * glassH) / 12, z + 0.016, glassW, 0.019, '#686864')
+    top = y + glassH / 2,
+    pane = z + 0.049
+  if (drapery === 'shutters') {
+    face(k, x, y, pane, glassW, glassH, 'glass:#bfc6ca')
+    for (let i = 0; i < 9; i++)
+      face(k, x, top - ((i + 0.5) * glassH) / 9, pane + 0.004, glassW, 0.019, '#686864')
+    face(k, x, y, pane + 0.008, 0.038, glassH, paint)
+  } else if (drapery === 'net') {
+    // Nets cover the full opening. Keep the dark folds, omitting the
+    // panes behind them and the back half of each pleat.
+    face(k, x, y, pane, glassW, glassH, 'glass:#b7b8ba')
+    const count = Math.ceil(glassW * 4)
+    for (let i = 0; i < count; i++) {
+      const centre = x + ((i + 0.5) / count - 0.5) * glassW
+      face(k, centre, y, pane + 0.004, (glassW * 0.406) / count, glassH, 'glass:#a1a3a7')
     }
-  } else if (rail !== null) face(k, x, (top + y + rail) / 2, z + 0.011, glassW, top - y - rail, 'glass:#63778d')
-  if (drapery === 'curtains' || drapery === 'net') {
-    const net = drapery === 'net'
-    const n = Math.ceil(w * (net ? 6 : 3))
-    for (const s of [-1, 1]) {
-      const step = (glassW * (net ? 0.488 : 0.19)) / n
-      const fold = (i: number, upper: boolean): Point => [
-        x + s * (half - step * (i + 0.139 * Math.sin(2.04 * i)) * (upper ? 1 : net ? 0.977 : 0.856)),
-        upper ? top : top - glassH,
-        z + 0.016 + (i % 2) * 0.004,
-      ]
-      for (let i = 0; i < n; i++) {
-        const tone = i % 2 ? 'glass:#a1a3a7' : i % 3 ? 'glass:#abaeb3' : 'glass:#b7b8ba'
-        quad(k, fold(i, false), fold(i + 1, false), fold(i + 1, true), fold(i, true), tone)
+  } else {
+    // The meeting rail hides the join between the two lights.
+    if (rail === null) face(k, x, y, pane, glassW, glassH, 'glass:#505e70')
+    else {
+      const upper = glassH / 2 - rail
+      face(k, x, y - upper / 2, pane, glassW, glassH - upper, 'glass:#505e70')
+      face(k, x, top - upper / 2, pane, glassW, upper, drapery === 'blind' ? 'glass:#bfc6ca' : 'glass:#63778d')
+    }
+    if (drapery === 'curtains') {
+      const fold = glassW * 0.098
+      for (const s of [-1, 1]) {
+        const edge = x + (s * glassW) / 2
+        face(k, edge - (s * fold) / 2, y, pane + 0.004, fold, glassH, 'glass:#a1a3a7')
+        face(k, edge - s * fold * 1.5, y, pane + 0.004, fold, glassH, 'glass:#b7b8ba')
       }
     }
   }
-  if (rail !== null) {
-    face(k, x, y + rail - 0.024, z + 0.053, w - 0.074, 0.055, '#4d4945')
-    face(k, x, y + rail, z + 0.068, w - 0.026, 0.055, paint)
-  }
+  if (rail !== null) k.box(x, y + rail, z + 0.057, w - 0.026, 0.055, 0.025, paint)
 }

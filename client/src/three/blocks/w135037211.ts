@@ -39,16 +39,19 @@ function fan(k: Kit, x: number) {
 }
 
 function roundel(k: Kit, x: number) {
-  ellipse(k, x, 1.557, 0.241, 0.886, 1.101, 0.029, etch, 24)
+  ellipse(k, x, 1.557, 0.241, 0.886, 1.101, 0.029, etch, 20)
   for (const s of [-1, 1]) {
     face(k, x, 1.557 + s * 0.099, 0.242, 0.592, 0.018, etch)
     for (let i = -2; i <= 2; i++) {
       const dx = i * 0.101
       const y = 1.557 + s * (0.336 - 0.037 * Math.abs(i))
       stripe(k, x, 1.557 + s * 0.135, x + dx, y, 0.242, 0.017, etch)
-      for (const side of [-1, 1])
-        stripe(k, x + dx, y, x + dx * 0.824 + 0.041 * side, y - 0.058 * s, 0.242, 0.013, etch)
-      face(k, x + dx, 1.557 + s * (0.394 - 0.039 * Math.abs(i)), 0.242, 0.032, 0.039, etch)
+      k.tri(
+        [x + dx, y + 0.028 * s, 0.242],
+        [x + dx * 0.824 - 0.034, y - 0.046 * s, 0.242],
+        [x + dx * 0.824 + 0.034, y - 0.046 * s, 0.242],
+        etch
+      )
     }
   }
   paintedLine(k, x, 1.557, 0.246, 0.601, 0.107, 'TU CASA', etch)
@@ -112,7 +115,7 @@ function restaurant(k: Kit, w: number) {
       face(k, x + offset, 2.224, 0.129, 0.124, 0.029, '!#ffe8b3')
     }
     face(k, x, 0.532, 0.128, b - a - 0.059, 0.127, '#3c3027')
-    bevel(k, x, 0.208, 0.253, b - a - 0.071, 0.309, 0.024, 0.019, white)
+    k.box(x, 0.208, 0.232, b - a - 0.087, 0.288, 0.033, white)
     roundel(k, x)
   }
 }

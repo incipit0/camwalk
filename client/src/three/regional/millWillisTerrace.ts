@@ -42,44 +42,36 @@ const row: House[] = [
 // is round, with a raised hood sweeping up to a point outside it.
 function archedDoorway(k: Kit, trim: string) {
   const y = 2.22
+  const segments = 10
   const at = (i: number, r: number, z: number, tip = 0): Point => {
-    const a = (i * Math.PI) / 12
+    const a = (i * Math.PI) / segments
     return [r * Math.cos(a), y + r * Math.sin(a) + tip * Math.pow(Math.sin(a), 12), z]
   }
-  for (let i = 0; i < 12; i++) {
-    k.tri([0, y, 0.065], at(i, 0.55, 0.065), at(i + 1, 0.55, 0.065), 'glass:#49494b')
-    quad(k, at(i, 0.55, 0.064), at(i, 0.565, 0.183), at(i + 1, 0.565, 0.183), at(i + 1, 0.55, 0.064), ledge)
-    quad(k, at(i, 0.565, 0.183), at(i, 0.605, 0.161), at(i + 1, 0.605, 0.161), at(i + 1, 0.565, 0.183), trim)
-    quad(k, at(i, 0.605, 0.161), at(i, 0.636, 0.212), at(i + 1, 0.636, 0.212), at(i + 1, 0.605, 0.161), ledge)
-    quad(
-      k,
-      at(i, 0.636, 0.212),
-      at(i, 0.75, 0.203, 0.071),
-      at(i + 1, 0.75, 0.203, 0.071),
-      at(i + 1, 0.636, 0.212),
-      trim
-    )
-    quad(
-      k,
-      at(i, 0.75, 0.203, 0.071),
-      at(i, 0.798, 0.164, 0.144),
-      at(i + 1, 0.798, 0.164, 0.144),
-      at(i + 1, 0.75, 0.203, 0.071),
-      ivory
-    )
-    quad(
-      k,
-      at(i, 0.798, 0.164, 0.144),
-      at(i, 0.805, 0.026, 0.144),
-      at(i + 1, 0.805, 0.026, 0.144),
-      at(i + 1, 0.798, 0.164, 0.144),
-      ledge
-    )
-    quad(k, at(i, 0.39, 0.079), at(i, 0.41, 0.079), at(i + 1, 0.41, 0.079), at(i + 1, 0.39, 0.079), '#8f8878')
+  // Walk the profile once. The dark inside reveal runs directly from
+  // the glass to the arris and the stone hood tapers back into the wall.
+  const section = (i: number) => [
+    at(i, 0.55, 0.065),
+    at(i, 0.581, 0.177),
+    at(i, 0.608, 0.212),
+    at(i, 0.737, 0.203, 0.065),
+    at(i, 0.805, 0.026, 0.144),
+    at(i, 0.39, 0.079),
+    at(i, 0.41, 0.079),
+  ]
+  let a = section(0)
+  for (let i = 1; i <= segments; i++) {
+    const b = section(i)
+    k.tri([0, y, 0.065], a[0], b[0], 'glass:#49494b')
+    quad(k, a[0], a[1], b[1], b[0], ledge)
+    quad(k, a[1], a[2], b[2], b[1], ivory)
+    quad(k, a[2], a[3], b[3], b[2], trim)
+    quad(k, a[3], a[4], b[4], b[3], ivory)
+    quad(k, a[5], a[6], b[6], b[5], '#8f8878')
     if (i % 2) {
-      const [x, v] = at(i, 0.54, 0.086)
-      stripe(k, x * 0.681, y + (v - y) * 0.681, x, v, 0.087, 0.018, '#9b998c')
+      const [x, v] = b[0]
+      stripe(k, x * 0.69, y + (v - y) * 0.69, x, v, 0.087, 0.018, '#9b998c')
     }
+    a = b
   }
   for (const s of [-1, 1]) {
     const x = 0.655 * s
@@ -89,7 +81,7 @@ function archedDoorway(k: Kit, trim: string) {
     face(k, x, 1.214, 0.181, 0.045, 1.857, 'portland:#d2bf9a')
     k.box(x, 0.286, 0.124, 0.24, 0.175, 0.163, trim)
     stripe(k, s * 0.174, 3.019, s * 0.042, 3.179, 0.206, 0.056, trim)
-    ellipse(k, s * 0.052, 3.165, 0.211, 0.093, 0.109, 0.034, trim, 7)
+    k.tri([s * 0.106, 3.125, 0.211], [s * 0.042, 3.217, 0.211], [0, 3.153, 0.211], trim)
   }
   face(k, 0, 3.172, 0.192, 0.064, 0.077, ledge)
 }
@@ -106,9 +98,8 @@ function entrance(k: Kit, house: House, east: boolean) {
       [1.578, 0.921],
     ]) {
       if (glazed && y > 1) continue
-      face(k, x, y, 0.066, 0.38, h, '#403633')
-      bevel(k, x, y, 0.087, 0.36, h - 0.022, 0.036, 0.017, paint)
-      face(k, x, y, 0.073, 0.292, h - 0.087, paint)
+      face(k, x, y, 0.066, 0.38, h, number === '17' ? '#78898a' : '#403633')
+      k.box(x, y, 0.073, 0.347, h - 0.037, 0.027, paint)
     }
     if (!east) {
       k.box(0.559 * s, 1.341, 0.063, 0.077, 2.622, 0.091, frame)
@@ -141,7 +132,7 @@ function entrance(k: Kit, house: House, east: boolean) {
   face(k, 0.387, 1.234, 0.147, 0.038, 0.064, shade)
   if (!glazed) {
     face(k, 0, 1.647, 0.09, 0.072, 0.121, '#bda272')
-    ellipse(k, 0, 1.591, 0.107, 0.117, 0.139, 0.024, '#bda272', 10)
+    ellipse(k, 0, 1.591, 0.107, 0.117, 0.139, 0.024, '#bda272', 7)
   }
   k.box(0, 0.049, 0.131, 1.319, 0.112, 0.335, 'portland:#b1a28d')
   if (number === '23') return
@@ -164,7 +155,7 @@ function entrance(k: Kit, house: House, east: boolean) {
     for (const s of [-1, 1]) face(k, s * 0.49, 3.681, 0.166, 0.071, 0.103, trim)
   } else {
     face(k, 0, 5.82, 0.066, width + 0.192, 0.308, trim)
-    eyebrow(k, 0, 5.66, 0.11, width - 0.1, trim)
+    eyebrow(k, 0, 5.66, 0.11, width - 0.1)
   }
 }
 
@@ -176,7 +167,7 @@ function relief(k: Kit, centre: boolean, trim: string) {
     stripe(k, 0, 3.223, s * 0.144, 3.313, 0.035, 0.069, trim)
     if (!centre) continue
     const x = s * 0.375
-    bevel(k, x, 3.24, 0.038, 0.256, 0.252, 0.028, 0.023, trim)
+    k.box(x, 3.24, 0.004, 0.256, 0.252, 0.018, trim)
     face(k, x, 3.24, 0.016, 0.204, 0.196, ledge)
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4,
@@ -192,24 +183,18 @@ function relief(k: Kit, centre: boolean, trim: string) {
   }
 }
 
-// Shallow carved arcades over the sashes, doubled over the wider middle
-// light. The shadow line sits inside the projecting stone moulding.
-function eyebrow(k: Kit, x: number, y: number, z: number, w: number, trim: string) {
-  for (let i = 0; i < 6; i++) {
-    const point = (j: number, r: number, d: number): Point => [
-      x + r * w * Math.cos((j * Math.PI) / 6),
-      y + r * 0.497 * Math.sin((j * Math.PI) / 6),
-      z + d,
-    ]
-    quad(k, point(i, 0.395, 0), point(i, 0.5, 0.014), point(i + 1, 0.5, 0.014), point(i + 1, 0.395, 0), trim)
-    quad(
-      k,
-      point(i, 0.373, -0.014),
-      point(i, 0.395, 0),
-      point(i + 1, 0.395, 0),
-      point(i + 1, 0.373, -0.014),
-      ledge
-    )
+// The blind arcades share the stone lintel. Trace the narrow recessed
+// line on that face, doubling it over the wide middle sash.
+function eyebrow(k: Kit, x: number, y: number, z: number, w: number) {
+  const r = 0.39 * w
+  let a = x + r,
+    b = y
+  for (let i = 1; i <= 5; i++) {
+    const u = x + r * Math.cos((i * Math.PI) / 5)
+    const v = y + 0.192 * Math.sin((i * Math.PI) / 5)
+    stripe(k, a, b, u, v, z, 0.014, ledge)
+    a = u
+    b = v
   }
 }
 
@@ -240,7 +225,7 @@ function projectingBay(k: Kit, house: House, index: number) {
       if (east) {
         const span = centre ? 2 : 1
         for (let i = 0; i < span; i++)
-          eyebrow(k, ((i - (span - 1) / 2) * width) / span, base + h - 0.008, 0.051, width / span, trim)
+          eyebrow(k, ((i - (span - 1) / 2) * width) / span, base + h - 0.008, 0.043, width / span)
       } else {
         face(k, 0, base + h + 0.035, 0.038, width + 0.141, 0.08, trim)
         face(k, 0, base + h + 0.006, 0.043, width - 0.057, 0.04, ledge)
@@ -250,24 +235,18 @@ function projectingBay(k: Kit, house: House, index: number) {
     if (east) {
       relief(k, centre, trim)
     } else {
-      face(k, 0, 3.275, 0.033, widthP, 0.3, 'portland:#ddd5c3')
-      bevel(k, 0, 3.275, 0.064, widthP, 0.3, 0.04, 0.031, trim)
+      k.box(0, 3.275, 0.024, widthP, 0.3, 0.079, trim)
+      face(k, 0, 3.275, 0.069, widthP - 0.08, 0.22, 'portland:#ddd5c3')
       for (const s of [-1, 1]) face(k, s * (w / 2 - 0.118), 3.486, 0.082, 0.092, 0.174, trim)
     }
   })
-  // Continuous profiled cills and weather courses wrap all three lights.
-  for (const y of [0.715, 3.689]) {
-    bay.sweep(y - 0.142, 0, y - 0.084, 0.103, trim)
-    bay.sweep(y - 0.084, 0.103, y + 0.022, 0.103, trim)
-    bay.sweep(y + 0.022, 0.103, y + 0.039, 0, trim)
-  }
-  bay.sweep(2.914, 0, 2.964, 0.059, trim)
-  bay.sweep(2.964, 0.059, 3.004, 0.059, trim)
-  bay.sweep(3.004, 0.059, 3.021, 0, ledge)
+  // Continuous stone cills and weather courses wrap all three lights.
+  for (const y of [0.715, 3.689]) bay.course(y - 0.043, 0.145, 0.103, trim)
+  bay.course(2.969, 0.092, 0.059, trim)
   bay.sweep(5.977, 0, 6.042, 0.044, ledge)
   bay.sweep(6.042, 0.044, 6.175, 0.082, red)
   bay.sweep(6.175, 0.082, 6.242, 0.102, '#353335')
-  bay.close(6.242, 0.102, '#353335')
+  if (!east) bay.close(6.242, 0.102, '#353335')
   if (east) {
     // Hipped slate caps with light lead ridges, visible below the shared
     // main roof. Their high point is against the wall, clear of the gutter.
@@ -366,7 +345,8 @@ function laurel(k: Kit, w: number, h: number, door: number, bay: number) {
     metal = '#444347'
   face(k, 0, h / 2, 0.014, w, h, putty)
   for (let y = 0.39; y < h - 0.12; y += 0.0777) face(k, 0, y, 0.018, w, 0.006, '#c4beb5')
-  k.box(0, 0.147, 0.022, w, 0.357, 0.075, iron)
+  // The tarred plinth passes behind the door reveal at z = 0.039.
+  k.box(0, 0.147, 0.002, w, 0.357, 0.057, iron)
   k.box(0, 3.41, 0.063, w, 0.107, 0.163, frame)
   face(k, 0, 3.34, 0.022, w, 0.031, '#989990')
   k.box(0, h, 0.047, w, 0.123, 0.175, iron)
@@ -504,7 +484,11 @@ export function willisRear(k: Kit, w: number, h: number) {
     if (i === 7) face(k, x, h / 2, 0.008, width, h, '#dfd9cc')
     for (const y of [1.805, 4.727]) {
       const centre = x + side * 0.815
-      largeSash(k, centre, y, 0.014, y < 2 ? 1.32 : 1.115, 1.69, frame, i % 3 === 0 ? 'blind' : 'clear')
+      // The rear openings have no visible canted cheeks. The shared
+      // sash finish supplies the frames, curtains and night illumination.
+      const span = y < 2 ? 1.32 : 1.115
+      k.box(centre, y, 0.035, span, 1.69, 0.079, 'sash:#e5e1d9')
+      k.box(centre, y, 0.08, span - 0.038, 0.053, 0.024, frame)
       k.box(centre, y - 0.889, 0.054, y < 2 ? 1.477 : 1.335, 0.099, 0.183, ivory)
       face(k, centre, y + 0.898, 0.036, 1.332, 0.094, i === 7 ? ivory : red)
     }

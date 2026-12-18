@@ -248,8 +248,7 @@ export function privateDoor(k: Kit, x: number, w: number, paint: string, shadow:
       [1.994, 0.252],
     ]) {
       face(k, u, y, 0.069, w * 0.363, h, shadow)
-      bevel(k, u, y, 0.086, w * 0.348, h - 0.019, 0.034, 0.014, shadow)
-      face(k, u, y, 0.078, w * 0.348 - 0.068, h - 0.086, paint)
+      k.box(u, y, 0.066, w * 0.348 - 0.068, h - 0.086, 0.043, paint)
     }
     k.box(x + s * (w / 2 + 0.009), 1.349, 0.077, 0.071, 2.8, 0.156, paint)
   }
@@ -262,14 +261,14 @@ export function privateDoor(k: Kit, x: number, w: number, paint: string, shadow:
 export function post(k: Kit, x: number, timber: string, cap: string, depth: number) {
   k.box(x, 1.361, depth / 2, 0.219, 2.831, depth, timber)
   k.box(x, 0.283, depth / 2 + 0.012, 0.256, 0.668, depth + 0.035, timber)
-  bevel(k, x, 0.344, depth + 0.052, 0.182, 0.424, 0.021, 0.012, timber)
+  k.box(x, 0.344, depth + 0.039, 0.155, 0.413, 0.031, timber)
   for (const s of [-1, 0, 1]) face(k, x + s * 0.052, 1.617, depth + 0.006, 0.014, 1.886, '#bdb7ad')
   k.box(x, 3.101, depth / 2 + 0.029, 0.239, 0.669, depth + 0.152, cap)
   k.box(x, 2.735, depth - 0.014, 0.158, 0.306, 0.154, cap, -0.34)
   for (const y of [2.845, 3.398]) k.box(x, y, depth / 2 + 0.054, 0.269, 0.069, depth + 0.169, cap)
   k.tri([x - 0.124, 3.422, depth + 0.111], [x + 0.124, 3.422, depth + 0.111], [x, 3.59, depth + 0.111], cap)
   for (const s of [-1, 1]) k.box(x + s * 0.063, 3.504, depth + 0.028, 0.208, 0.04, 0.221, cap, 0, 0, -s * 0.915)
-  bevel(k, x, 3.219, depth + 0.123, 0.158, 0.306, 0.021, 0.014, cap)
+  k.box(x, 3.219, depth + 0.111, 0.158, 0.306, 0.037, cap)
   k.box(x, 2.591, depth + 0.029, 0.136, 0.069, 0.144, cap)
 }
 

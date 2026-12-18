@@ -57,32 +57,10 @@ function shelf(k: Kit, x: number, w: number, h: number, seed: number) {
       mid = h + 0.019 + tall / 2
     const tint = colours[(i + seed) % 6]
     const front = span * (i % 3 ? 0.736 : 0.927)
-    face(k, px, mid, 0.126, front, tall, tint)
-    for (const side of [-1, 1]) {
-      const edge = px + (side * front) / 2,
-        back = px + (side * span) / 2
-      quad(
-        k,
-        [edge, mid - tall / 2, 0.126],
-        [back, mid - tall / 2, 0.068],
-        [back, mid + tall / 2, 0.068],
-        [edge, mid + tall / 2, 0.126],
-        tint
-      )
-    }
-    const lid = mid + tall / 2
-    quad(
-      k,
-      [px - front / 2, lid, 0.126],
-      [px + front / 2, lid, 0.126],
-      [px + span / 2, lid, 0.068],
-      [px - span / 2, lid, 0.068],
-      '#c6bb97'
-    )
+    k.box(px, mid, 0.097, front, tall, 0.058, tint)
     face(k, px, mid + tall / 2 - 0.018, 0.132, front, 0.024, '#c6bb97')
     face(k, px, mid, 0.13, front - 0.008, 0.107, '#ecdfbb')
     face(k, px, mid - 0.014, 0.134, front * 0.719, 0.032, tint)
-    face(k, px - front * 0.386, mid, 0.137, 0.008, tall - 0.018, '#ebe3bb')
   }
 }
 

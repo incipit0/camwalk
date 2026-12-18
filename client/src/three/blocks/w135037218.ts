@@ -19,15 +19,8 @@ const room = { finish: 'shopWindow:#33312b', left: 0.039, door: -0.008, right: 0
 
 function doorMotif(k: Kit, x: number) {
   face(k, x, 3.08, 0.324, 0.245, 0.443, wine)
-  face(k, x, 3.083, 0.329, 0.196, 0.393, '#c28869')
-  for (const s of [-1, 1])
-    for (const [h, d] of [
-      [2.93, 0.088],
-      [3.038, 0.087],
-      [3.147, 0.093],
-      [3.245, 0.073],
-    ])
-      face(k, x + s * 0.052, h, 0.336, 0.083, d, '#6d2631')
+  face(k, x, 3.083, 0.329, 0.019, 0.393, '#c28869')
+  for (const h of [2.984, 3.089, 3.197]) face(k, x, h, 0.329, 0.196, 0.019, '#c28869')
   face(k, x, 3.089, 0.342, 0.079, 0.019, '#e6c08c')
 }
 
@@ -62,10 +55,7 @@ function particulars(k: Kit, x: number, y: number, index: number) {
     )
   face(k, house - 0.018, y - 0.01, 0.25, 0.031, 0.064, letter)
   for (const s of [-1, 1]) {
-    for (const yy of [0.046, -0.011]) {
-      face(k, house + s * 0.072, y + yy, 0.247, 0.049, 0.044, '#efedd9')
-      face(k, house + s * 0.072, y + yy, 0.25, 0.038, 0.035, '#5a6667')
-    }
+    for (const yy of [0.046, -0.011]) face(k, house + s * 0.072, y + yy, 0.25, 0.041, 0.037, '#4c5559')
     k.tri(
       [house + s * 0.18 - 0.038, y - 0.046, 0.25],
       [house + s * 0.18 + 0.032, y - 0.046, 0.25],
@@ -74,7 +64,6 @@ function particulars(k: Kit, x: number, y: number, index: number) {
     )
   }
   face(k, x - 0.056, y - 0.109, 0.252, 0.409, 0.017, wine)
-  face(k, x - 0.082, y - 0.14, 0.252, 0.355, 0.009, '#655f59')
   face(k, x + 0.221, y - 0.127, 0.252, 0.071, 0.046, '#b39a72')
 }
 
