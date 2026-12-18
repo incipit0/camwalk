@@ -4,12 +4,18 @@
       "name": "4 Station Square",
       "address": "4 Station Square, Cambridge",
       "source": "https://formationarchitects.co.uk/projects/3-4-station-square",
-      "windows": "The architect’s late-2022 completion account and oblique view show two-storey colonnades, pale masonry over deep commercial windows, rows of paired lights beside inset balconies and dark roof screens. The longer return towards the Mill carries projecting metal balconies."
+      "windows": "Formation’s late-2022 completion account, July 2024 Street View and Bidwells’ October 2026 plans and photographs show a double-height colonnade, buff brick piers, paired lights, deep loggias facing the square and projecting metal trays on the Mill side. Four apartment floors rise to the shoulder of the main wall with two further floors set back."
+    },
+    {
+      "name": "Tesco Express",
+      "address": "4 Station Square, Cambridge CB1 2GE",
+      "source": "https://www.tesco.com/store-locator/cambridge/4-station-square",
+      "windows": "The operator confirms the address. The October 2026 Bidwells brochure shows the projecting blades and square-facing frontage on p. 6, the store outline on p. 7 and the display windows, linear lights and grocery aisles on p. 8."
     }
   ],
   "issues": [
-    "The arcade depth, heights, subdivisions, access positions and less visible returns are estimates. The retail unit is left unnamed. The CB1 office listing gives 2021 and Formation reports late 2022 for the completed pair.",
-    "The surveyed outer piers remain the collision line. The recessed retail threshold is visual only."
+    "The map gives six levels. The 2016 I1 design for 15/1759/FUL and the 2026 accommodation schedule support eight, including two set-back floors above the 20.6 m shoulder. The model estimates the main terrace at 20.24 m and the upper roof at 25.82 m. Balcony depths, window widths and roof screens are approximate.",
+    "The piers and two entrance thresholds retain their mapped arcade positions. The western address sign, lobby fittings and grocery displays are representative. The CB1 office page gives 2021 for the pair and Formation reports late 2022."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }

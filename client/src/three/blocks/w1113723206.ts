@@ -1,37 +1,258 @@
 import type { Kit } from '../kit'
-import { arcade, bronze, doors, limestone, pane, rail, recessed } from '../regional/stationCourts'
+import { arcade, bronze, limestone, pane, rail, recessed } from '../regional/stationCourts'
+import { courtDoors, face, jamb, soffit } from '../regional/stationSquareFacades'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
-// The silo's replacement. The architect's completed view (2022) shows the
-// continuous stringcourses, tall brick crown and red band below the fascia.
+// K1, on the lost silo's footprint. The 2016 report §§8.35–42 describes
+// the clear and frosted lights, stone liners and two open crown levels.
+// The July 2024 approach along Station Place shows the solid vent stacks,
+// red window stripe, canopy and seated counter at the rounded end.
+// https://democracy.cambridge.gov.uk/documents/s36398/151759FUL%20-%20Murdoch%20House%2040-44%20Station%20Road.pdf#page=40
 // https://formationarchitects.co.uk/projects/3-4-station-square
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=dwLY3TjjIbmKavxqh4jE7w&heading=257.57&pitch=16
+// https://s3-eu-west-1.amazonaws.com/agents-society-assets-files/08c4c61a4b0723fda58cf24de8120fb8-bidwells-3-4-station-square-investment-final-brochure.pdf#page=7
 // https://gails.com/pages/cambridge-station-square
-const brick = 'brick:#ce8a63',
+const brick = 'stock:#be9574',
   depth = 0.84,
+  penthouse = 1.84,
   plinth = 7.04,
   terrace = 22.34,
   top = 28.4
 
-function bakery(k: Kit, x: number, w: number, door: boolean) {
-  k.box(x, 1.809, -0.724, w, 3.62, 0.26, 'cafeWindow:#99836a')
-  k.box(x, 5.374, -0.731, w, 3.37, 0.24, pane)
-  k.box(x, 3.683, -0.514, w, 0.493, 0.278, bronze)
-  k.box(x, 2.72, -0.52, w, 0.143, 0.227, '#a72c24')
+// Low joinery behind the window, separate from the exterior seating.
+// The survey photographs on p.8 show timber tables, a long glazed case
+// of pastries and pale walls. Individual displays are representative.
+function bakeryWindow(k: Kit, x: number, w: number, counter: boolean) {
+  const wood = '#a86a42',
+    oak = '#dcaa72'
+  const width = Math.min(2.6, w - 0.28)
+  // White pendant shades behind the red band.
+  for (const side of [-1, 1]) {
+    const u = x + side * width * 0.391
+    const level = counter ? 2.061 : 2.18
+    face(k, u, (level + 3.4) / 2, -0.493, 0.021, 3.4 - level, bronze)
+    const edge = (n: number, y: number, r: number): [number, number, number] => [
+      u + r * Math.cos((n * Math.PI) / 4),
+      level + y,
+      -0.493 + r * Math.sin((n * Math.PI) / 4),
+    ]
+    for (let n = 0; n < 8; n++) {
+      k.tri(edge(n, 0, 0.181), edge(n + 1, 0, 0.181), edge(n, 0.154, 0.051), '#f2e6d7')
+      k.tri(edge(n + 1, 0, 0.181), edge(n + 1, 0.154, 0.051), edge(n, 0.154, 0.051), '#f2e6d7')
+      k.tri([u, level - 0.052, -0.493], edge(n, 0, 0.181), edge(n + 1, 0, 0.181), '#fff2bf')
+    }
+    face(k, u, level + 0.174, -0.497, 0.08, 0.047, bronze)
+  }
+  if (counter) {
+    face(k, x, 0.461, -0.436, width, 0.816, wood)
+    face(k, x, 0.112, -0.412, width, 0.215, bronze)
+    for (let i = -10; i <= 10; i++) face(k, x + (width * i) / 22, 0.506, -0.428, 0.012, 0.574, '#714831')
+    face(k, x, 0.818, -0.384, width, 0.042, rail)
+    k.box(x, 1.115, -0.275, width, 0.569, 0.014, 'plateGlass:#bbbac5')
+    for (let j = 1; j <= 2; j++) {
+      const y = 0.518 + j * 0.33
+      soffit(k, x, y, -0.526, width, 0.442, oak)
+      face(k, x, y, -0.299, width, 0.056, oak)
+      for (let i = 0; i < 7; i++) {
+        const u = x + ((i - 3) * width) / 7
+        const z = -0.382 - (i % 3) * 0.023
+        const r = width * (i % 2 ? 0.052 : 0.046)
+        const crust = (i + j) % 3 ? '#cc7732' : '#9e4d24'
+        const h = (i + j) % 2 ? 0.124 : 0.101
+        // Rounded crusts with a darker cut end and a flour-dusted ridge.
+        const roll = (angle: number, back: boolean): [number, number, number] => [
+          u + r * Math.cos(angle),
+          y + 0.025 + h * Math.sin(angle),
+          z - (back ? 0.196 : 0),
+        ]
+        for (let n = 0; n < 4; n++) {
+          const a = (n * Math.PI) / 4,
+            b = ((n + 1) * Math.PI) / 4
+          const top = n === 1 || n === 2 ? '#e6a957' : crust
+          k.tri([u, y + 0.025, z], roll(a, false), roll(b, false), crust)
+          k.tri(roll(a, false), roll(a, true), roll(b, true), top)
+          k.tri(roll(a, false), roll(b, true), roll(b, false), top)
+        }
+        if (i % 3 === 0) face(k, u, y + 0.063, z + 0.031, 0.138, 0.094, '#f7e8c4')
+      }
+    }
+    for (const s of [-1, 1]) {
+      jamb(k, x + (s * width) / 2, 0.722, -0.518, 0.445, 1.344, wood)
+      face(k, x + (s * width) / 2, 1.104, -0.286, 0.043, 0.558, bronze)
+    }
+    face(k, x, 1.396, -0.29, width, 0.026, bronze)
+    return
+  }
+  soffit(k, x, 0.776, -0.528, width, 0.403, oak)
+  face(k, x, 0.743, -0.322, width, 0.069, wood)
   for (const s of [-1, 1]) {
-    k.box(x + s * (w / 2 - 0.19), 3.52, -0.298, 0.385, 7.04, 0.64, brick)
-    k.box(x + s * (w / 2 - 0.408), 3.49, -0.214, 0.068, 6.98, 0.51, limestone)
+    face(k, x + s * width * 0.388, 0.38, -0.419, 0.073, 0.764, wood)
+    const u = x + s * width * 0.219
+    for (const side of [-1, 1]) face(k, u + side * 0.164, 0.461, -0.272, 0.035, 0.871, wood)
+    face(k, u, 0.832, -0.266, 0.39, 0.119, oak)
+    face(k, u, 0.466, -0.259, 0.398, 0.054, wood)
+    soffit(k, u, 0.49, -0.455, 0.394, 0.388, oak)
+    face(k, u, 0.84, -0.47, 0.106, 0.112, '#fff1df')
+    face(k, u, 0.905, -0.464, 0.127, 0.026, wood)
+    for (const side of [-1, 1]) {
+      jamb(k, u + side * 0.164, 0.463, -0.289, 0.037, 0.87, wood)
+      face(k, u + side * 0.164, 0.238, -0.615, 0.036, 0.482, wood)
+      jamb(k, u + side * 0.164, 0.457, -0.455, 0.365, 0.055, wood)
+    }
   }
-  if (w > 3) for (const s of [-1, 1]) k.box(x + s * w * 0.238, 3.52, -0.526, 0.057, 6.92, 0.136, bronze)
+}
+
+function plinthBay(
+  k: Kit,
+  x: number,
+  w: number,
+  shop: boolean,
+  bakeryDoor: boolean,
+  lobbyDoor: boolean,
+  counter: boolean
+) {
+  const clear = w - (w > 3 ? 1.017 : 0.76)
+  const inner = clear - 0.128
+  const door = lobbyDoor || bakeryDoor
+  const bronzeBand = 'metal:#71604f'
+  const head = 6.931
+  for (const s of [-1, 1]) {
+    const reveal = x + (s * clear) / 2
+    const width = (w - clear) / 2
+    k.box(x + (s * (w - width)) / 2, 3.472, -0.347, width, 6.978, 0.694, brick)
+    face(k, reveal, head / 2, 0.023, 0.094, head, limestone)
+    jamb(k, reveal - s * 0.043, head / 2, -0.287, 0.622, head, limestone)
+    face(k, reveal - s * 0.071, head / 2, -0.183, 0.069, head, bronze)
+  }
+  soffit(k, x, head - 0.042, -0.281, clear, 0.606, limestone)
+  face(k, x, head, 0.024, clear, 0.091, limestone)
+  // Deep windows turn the facets at both ends. The office above the shop
+  // is separated by a continuous bronze panel and a narrow dark cap.
+  face(k, x, 5.364, -0.306, clear, 3.071, pane)
+  if (w > 3) face(k, x + clear * 0.184, 5.353, -0.27, 0.046, 2.986, rail)
+  face(k, x, 3.641, -0.202, clear, 0.598, bronzeBand)
+  face(k, x, 3.337, -0.2, clear, 0.048, rail)
+  if (shop) {
+    k.box(x, 1.696, -0.754, inner, 3.38, 0.091, 'cafeWindow:#695843')
+    if (!door && clear > 1.64) bakeryWindow(k, x, inner, counter)
+    if (!bakeryDoor) face(k, x, 2.55, -0.213, inner, 0.178, '#cf1625')
+  } else {
+    if (lobbyDoor) k.box(x, 1.696, -0.754, inner, 3.38, 0.091, 'cafeWindow:#705d48')
+    else face(k, x, 1.706, -0.693, clear, 3.347, 'glass:#423d39')
+    if (lobbyDoor) {
+      for (const s of [-1, 1]) {
+        face(k, x + s * 1.248, 1.58, -0.502, 0.406, 3.144, '#986441')
+        for (let i = 0; i < 4; i++) face(k, x + s * (1.121 + i * 0.087), 1.59, -0.489, 0.036, 3.107, '#cb9567')
+      }
+    } else for (let i = 1; i < 4; i++) face(k, x + (i / 4 - 0.5) * clear, 1.66, -0.212, 0.049, 3.29, bronze)
+  }
   if (door) {
-    doors(k, x, -0.489)
-    k.box(x, 3.712, -0.181, w - 0.71, 0.68, 0.733, bronze)
-    k.sign(x, 3.728, 0.196, 2.23, 0.568, 'GAIL’S', '#483e37', '#fff6df', 0, {
-      font: 'Georgia',
-      weight: 700,
-      tracking: 0.03,
-    })
+    const z = lobbyDoor ? 0.062 : -0.489
+    courtDoors(k, x, z, bronze)
+    for (const s of [-1, 1]) {
+      const panel = (inner - 1.99) / 2
+      k.box(x + s * (0.995 + panel / 2), 1.682, -0.189, panel, 3.331, 0.013, 'plateGlass:#acc6cc')
+      jamb(k, x + s * 0.997, 1.306, (z - 0.188) / 2, Math.abs(z + 0.188), 2.612, bronze)
+    }
+    k.box(x, 2.992, -0.191, 1.99, 0.735, 0.013, 'plateGlass:#bccfd0')
+    const hood = clear + 0.09
+    face(k, x, 3.648, 0.211, hood, 0.638, bronzeBand)
+    soffit(k, x, 3.329, -0.133, hood, 0.687, bronzeBand)
+    for (const s of [-1, 1]) jamb(k, x + (s * hood) / 2, 3.648, -0.133, 0.687, 0.638, bronzeBand)
+    if (bakeryDoor)
+      k.sign(x, 3.674, 0.226, 2.218, 0.554, 'GAIL’S', 'transparent', '#fff6e9', 0, {
+        font: 'Arial',
+        weight: 450,
+        height: 0.91,
+        tracking: 0.16,
+        raised: true,
+      })
+    else
+      k.sign(x, 3.634, 0.226, 2.39, 0.324, '3  STATION SQUARE', 'transparent', '#ffebce', 0, {
+        font: 'Arial',
+        tracking: 0.129,
+      })
+  } else {
+    k.box(x, 1.693, -0.184, inner, 3.331, 0.018, 'plateGlass:#a3b3bc')
+    if (w > 3) face(k, x + clear * 0.184, 1.689, -0.163, 0.035, 3.27, bronze)
   }
+  if (lobbyDoor) {
+    const u = x + 1.274
+    face(k, u, 1.425, -0.121, 0.192, 0.394, bronze)
+    face(k, u, 1.507, -0.104, 0.14, 0.116, '#bcc6ba')
+    for (let i = 0; i < 3; i++) face(k, u, 1.286 + i * 0.047, -0.104, 0.129, 0.019, '#d0c1a1')
+  }
+  face(k, x, 0.096, -0.158, inner, 0.131, bronze)
+}
+
+function apartments(k: Kit, w: number, front: boolean, west: boolean) {
+  const count = Math.max(1, Math.round(w / 2.03))
+  const step = w / count,
+    bottom = 7.823,
+    height = 2.786
+  // The opaque stack on either side of the principal bend is ventilation,
+  // not a glazed loggia. The brick jambs run through all five floors.
+  const clear = step * 0.524
+  face(k, 0, 14.7, -0.342, w, 15.148, bronze)
+  for (let i = 0; i <= count; i++) {
+    const end = i === 0 || i === count
+    const post = (step - clear) * (end ? 0.5 : 1)
+    const x = i * step - w / 2 + (i === 0 ? post / 2 : i === count ? -post / 2 : 0)
+    k.box(x, 14.662, -0.177, post, 15.026, 0.354, brick)
+    // The outer piers continue up as an open brick screen. Slim metal
+    // ties and perimeter guarding sit well forward of the penthouse.
+    const pier = end ? 0.229 : 0.462
+    const u = i * step - w / 2 + (i === 0 ? pier / 2 : i === count ? -pier / 2 : 0)
+    k.box(u, 25.19, -0.315, pier, 5.86, 0.63, brick)
+    if (i === count) break
+    const centre = (i + 0.5) * step - w / 2
+    const vent = count > 5 && (front ? i === count - 2 : west ? i === 2 : i === 1)
+    const hash = i * 3 + count
+    for (let j = 0; j < 5; j++) {
+      const y = bottom + (j + 0.5) * height
+      const shade = (hash + 7 * j) % 11
+      const glass = shade < 2 ? 'glass:#3a555e' : shade < 6 ? 'glass:#617985' : 'glass:#8fa3af'
+      if (vent) {
+        face(k, centre, y, -0.189, clear - 0.049, height - 0.118, 'metal:#746857')
+        for (let l = 0; l < 12; l++)
+          face(k, centre, y - 1.175 + l * 0.212, -0.167, clear - 0.087, 0.031, bronze)
+      } else {
+        face(k, centre, y + 0.48, -0.189, clear - 0.099, height - 1.102, glass)
+        face(k, centre, y - 0.862, -0.189, clear - 0.099, 0.886, shade % 3 ? 'glass:#a6b1b2' : 'glass:#778a91')
+        face(k, centre, y - 0.393, -0.149, clear, 0.068, rail)
+        if (shade < 4)
+          face(
+            k,
+            centre,
+            y + 1.153 - shade * 0.142,
+            -0.167,
+            clear - 0.135,
+            0.291 + shade * 0.269,
+            'metal:#c3bdae'
+          )
+      }
+      face(k, centre, y - height / 2 + 0.049, -0.078, clear, 0.099, rail)
+      soffit(k, centre, y + height / 2 - 0.037, -0.153, clear, 0.331, bronze)
+    }
+    face(k, centre, 22.864, -0.392, step, 0.988, 'glass:#777272')
+    face(k, centre, 22.893, -0.366, 0.046, 1.022, rail)
+    soffit(k, centre, 27.906, -1.1, 0.073, 1.552, rail)
+  }
+  k.box(0, 7.378, -0.381, w + 0.008, 0.796, 0.785, brick)
+  k.box(0, 22.01, -0.37, w + 0.008, 0.634, 0.78, brick)
+  for (let i = 0; i <= 5; i++) {
+    const y = bottom + height * i
+    face(k, 0, y, 0.062, w + 0.035, 0.084, limestone)
+    soffit(k, 0, y - 0.042, -0.119, w + 0.035, 0.362, limestone)
+    soffit(k, 0, y + 0.042, -0.119, w + 0.035, 0.362, limestone)
+  }
+  face(k, 0, 23.395, -0.299, w + 0.021, 0.066, rail)
+  soffit(k, 0, 23.362, -0.353, w + 0.021, 0.107, rail)
+  k.box(0, 28.142, -0.331, w + 0.035, 0.521, 0.783, brick)
+  face(k, 0, 28.42, 0.089, w + 0.056, 0.081, bronze)
+  soffit(k, 0, 28.38, -0.356, w + 0.056, 0.89, bronze)
+  soffit(k, 0, 28.46, -0.356, w + 0.056, 0.89, bronze)
 }
 
 const model: BuildingDetail = {
@@ -50,61 +271,48 @@ const model: BuildingDetail = {
   wall: brick,
   roofRise: 0,
   roof: 'metal:#74645a',
-  shell: (f) => ({ ...f, points: recessed(f, depth) }),
+
+  // Keep the original threshold and colonnade. Only the backing wall
+  // of the penthouse moves inboard to leave the tall brick frame open.
+  shell: (f) => ({ ...f, points: recessed(f, penthouse) }),
   facade(k, { w }) {
-    // Behind the brick screen are the recessed upper storeys.
-    k.box(0, 25.28, 0.012, w, 5.64, 0.063, 'glass:#555a60')
-    k.box(0, 25.18, 0.053, w, 0.293, 0.083, bronze)
+    face(k, 0, 25.321, 0.024, w, 5.898, 'glass:#535f67')
+    for (const y of [22.492, 25.31, 28.106]) face(k, 0, y, 0.079, w, 0.243, bronze)
+    const n = Math.ceil(w / 1.847)
+    for (let i = 0; i < n; i++) face(k, w * (i / n - 0.5), 25.273, 0.08, 0.089, 5.966, rail)
     return true
   },
   extra(k, f) {
+    // Finish the terrace across the additional setback on the roof, with
+    // mitred corners on both sides of each short facet.
+    const backing = recessed(f, penthouse),
+      ring = recessed(f, depth)
+    for (let i = 0; i < ring.length; i++) {
+      const j = (i + 1) % ring.length
+      const point = ([x, z]: number[]): [number, number, number] => [x, terrace, z]
+      k.tri(point(ring[i]), point(ring[j]), point(backing[i]), limestone)
+      k.tri(point(ring[j]), point(backing[j]), point(backing[i]), limestone)
+    }
     arcade(k, f, depth, plinth, terrace, (a, w) => {
       const east = near(a, 1287.4, 1144.9),
         south = near(a, 1273.6, 1153.9)
       const lobby = near(a, 1289.3, 1128.7),
-        northTip = a[0] > 1291
-      const n = Math.max(1, Math.round(w / 4.73)),
-        bay = w / n
-      for (let i = 0; i < n; i++) {
-        const x = (i + 0.5) * bay - w / 2
-        if (east || south || northTip) bakery(k, x, bay, east && i === 1)
-        else {
-          k.box(x, 3.515, -0.435, bay + 0.015, 7.051, 0.83, brick)
-          if (bay < 3.1) continue
-          k.box(x, 3.425, -0.007, bay - 1.024, 6.67, 0.091, lobby ? pane : 'glass:#48565d')
-          k.box(x, 3.46, 0.064, bay - 1.003, 0.28, 0.127, bronze)
-          for (const s of [-1, 1]) k.box(x + s * (bay / 2 - 0.492), 3.426, 0.054, 0.097, 6.718, 0.14, limestone)
-          if (lobby && i === 1) {
-            doors(k, x, 0.062)
-            k.sign(x, 3.43, 0.136, 2.39, 0.235, '3  STATION SQUARE', '#483e37', '#ffebce')
-          }
-        }
+        west = near(a, 1277.2, 1136.8)
+      const count = Math.max(1, Math.round(w / 4.73)),
+        step = w / count
+      for (let i = 0; i < count; i++) {
+        const shop = (!west && !lobby) || (west && i === count - 1) || (lobby && i === 0)
+        plinthBay(
+          k,
+          (i + 0.5) * step - w / 2,
+          step,
+          shop,
+          east && i === 1,
+          lobby && i === 1,
+          (east && i === 0) || (south && i % 2 === 1)
+        )
       }
-      k.box(0, (plinth + terrace) / 2, -0.411, w + 0.045, terrace - plinth, 0.842, brick)
-      const bays = Math.max(1, Math.round(w / 2.025)),
-        step = w / bays
-      for (let i = 0; i < bays; i++) {
-        const x = (i + 0.5) * step - w / 2
-        const loggia = bays > 5 && (i === 1 || i === bays - 2)
-        const span = step * (loggia ? 0.81 : 0.575)
-        for (let level = 0; level < 5; level++) {
-          const y = plinth + 1.52 + level * 3.06
-          k.box(x, y, 0.018, span + 0.172, 2.844, 0.082, bronze)
-          k.box(x, y, 0.067, span, 2.7, 0.048, loggia ? 'glass:#383c40' : pane)
-          k.box(x, y - 0.51, 0.112, span + 0.079, 0.063, 0.063, rail)
-          if (loggia) {
-            k.box(x, y - 0.947, 0.137, span, 0.872, 0.048, 'glass:#777571')
-            k.box(x, y - 0.49, 0.166, span + 0.13, 0.062, 0.087, rail)
-          }
-        }
-        // The tall outer piers continue past the two inset roof levels.
-        k.box(x - step / 2 + 0.162, 25.3, -0.264, 0.377, 5.998, 0.63, brick)
-        k.box(x, 22.865, -0.11, step, 0.984, 0.058, 'glass:#6c635a')
-        k.box(x, 23.37, -0.084, step, 0.083, 0.103, rail)
-      }
-      for (let i = 0; i <= 5; i++) k.box(0, plinth + 3.06 * i, 0.021, w + 0.085, 0.096, 0.194, limestone)
-      k.box(0, 28.17, -0.331, w + 0.08, 0.469, 0.783, brick)
-      k.box(0, 28.42, -0.356, w + 0.083, 0.081, 0.89, bronze)
+      apartments(k, w, east, west)
     })
   },
 }
