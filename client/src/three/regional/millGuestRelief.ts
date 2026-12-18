@@ -24,7 +24,7 @@ export function face(k: Kit, x: number, y: number, z: number, w: number, h: numb
   quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
 }
 
-// The raised edges catch light differently above and below a door field.
+// The shadow line, panel and two sloping rails share the joinery batch.
 export function field(
   k: Kit,
   x: number,
@@ -36,25 +36,11 @@ export function field(
   paint: string,
   shade: string
 ) {
-  const outline = (inset: number, front: number): Point[] => {
-    const a = w / 2 - inset,
-      b = h / 2 - inset
-    return [
-      [x - a, y - b, front],
-      [x + a, y - b, front],
-      [x + a, y + b, front],
-      [x - a, y + b, front],
-    ]
-  }
-  const outer = outline(0, z),
-    lip = outline(bevel * 0.47, z + 0.019),
-    inner = outline(bevel, z + 0.003)
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4
-    quad(k, outer[i], outer[j], lip[j], lip[i], paint)
-    quad(k, lip[i], lip[j], inner[j], inner[i], shade)
-  }
-  quad(k, inner[0], inner[1], inner[2], inner[3], paint)
+  k.box(x, y, z + 0.003, w, h, 0.014, shade)
+  k.box(x, y, z + 0.017, w - bevel * 1.33, h - bevel * 1.33, 0.024, paint)
+  if (bevel > 0.02)
+    for (const s of [-1, 1])
+      k.box(x, y + s * (h / 2 - 0.011), z + 0.012, w - 0.014, 0.022, 0.013, paint, -s * 0.68)
 }
 
 // A red gauged brick flat arch with radiating mortar joints.
@@ -87,22 +73,22 @@ export function hungLight(
   glass: string,
   draw = 0
 ) {
-  face(k, x, y, z + 0.006, w + 0.035, h + 0.023, '#282526')
-  face(k, x, y, z + 0.012, w, h, paint)
   const width = w - 0.119,
     height = h - 0.105
   k.box(x, y, z + 0.022, width, height, 0.017, glass)
   if (draw) {
     const lined = draw > 0.8
+    const folds = width < 0.6 ? 2 : 4
     for (const sign of [-1, 1]) {
       const edge = x + (sign * width) / 2
       let prev = edge,
         prevTop = edge,
         back = z + 0.037
-      for (let i = 1; i <= 7; i++) {
-        const u = edge - (sign * i * width * draw) / 14
-        const uTop = edge - (sign * i * width * draw * (1 + sign * 0.062)) / 14
-        const v = z + (i % 2 ? 0.047 + 0.006 * Math.sin(i) : 0.038)
+      const step = (sign * width * draw) / (folds * 2)
+      for (let i = 1; i <= folds; i++) {
+        const u = edge - step * i
+        const uTop = edge - step * i * (1 + sign * 0.062)
+        const v = z + (i % 2 ? 0.051 : 0.038)
         const bottom = y - height / 2,
           top = y + height / 2
         quad(
@@ -121,21 +107,8 @@ export function hungLight(
     k.box(x, y, z + 0.067, width, height, 0.012, 'plateGlass:#aec2cc')
   }
   for (const s of [-1, 1]) {
-    k.box(x + s * (w / 2 - 0.027), y, z + 0.049, 0.057, h, 0.088, paint)
-    const height = y + (s * h) / 2,
-      rail = height - s * 0.053
-    const l = x - w / 2 + 0.054,
-      r = x + w / 2 - 0.054
-    face(k, x, (rail + height) / 2, z + 0.094, w - 0.108, 0.053, paint)
-    quad(k, [l, rail, z + 0.015], [l, rail, z + 0.094], [r, rail, z + 0.094], [r, rail, z + 0.015], paint)
-    quad(
-      k,
-      [l, height, z + 0.015],
-      [l, height, z + 0.094],
-      [r, height, z + 0.094],
-      [r, height, z + 0.015],
-      paint
-    )
+    k.box(x + s * (w / 2 - 0.029), y, z + 0.044, 0.063, h, 0.098, paint)
+    k.box(x, y + s * (h / 2 - 0.027), z + 0.045, w - 0.121, 0.056, 0.098, paint)
   }
   k.box(x, y + 0.022, z + 0.061, w - 0.105, 0.064, 0.083, paint)
 }

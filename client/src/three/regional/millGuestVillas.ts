@@ -14,16 +14,19 @@ const pale = 'portland:#fcf6ec',
 const dark = '#36272a',
   white = '#e6e2d9'
 
-// Match the mitres through the angled cheeks instead of overlapping
-// three boxes at every corner of the sill and the moulded string courses.
+// Match the mitres where a sill turns into the cheeks. Only the lowest
+// sill shows its upper face from the pavement. Its apron and the higher
+// courses end against the next moulding.
 const half = 0.871,
   run = 0.632,
   depth = 0.524,
-  angle = Math.atan2(depth, run)
+  angle = Math.atan2(depth, run),
+  mitre = Math.tan(angle / 2),
+  sideLength = Math.hypot(run, depth)
 function course(k: Kit, y: number, h: number, front: number, tint: string) {
   const edge = (v: number, offset: number): Point[] => {
-    const corner = half + Math.tan(angle / 2) * offset,
-      end = half + run + offset / Math.sin(angle)
+    const corner = half + mitre * offset,
+      end = half + run + (offset * sideLength) / depth
     return [
       [-end, v, 0],
       [-corner, v, depth + offset],
@@ -34,11 +37,11 @@ function course(k: Kit, y: number, h: number, front: number, tint: string) {
   const a = edge(y - h / 2, front),
     b = edge(y + h / 2, front)
   const inner = edge(y - h / 2, 0),
-    upper = edge(y + h / 2, 0)
+    upper = y < 1 && front > 0.15 ? edge(y + h / 2, 0) : undefined
   for (let i = 0; i < 3; i++) {
     quad(k, a[i], a[i + 1], b[i + 1], b[i], tint)
     quad(k, inner[i], inner[i + 1], a[i + 1], a[i], tint)
-    quad(k, b[i], b[i + 1], upper[i + 1], upper[i], tint)
+    if (upper) quad(k, b[i], b[i + 1], upper[i + 1], upper[i], tint)
   }
 }
 
@@ -63,29 +66,13 @@ function columns(k: Kit, y: number, carved: boolean) {
   for (const s of [-1, 1]) {
     const x = s * (half - 0.029)
     if (carved) {
-      // Engaged shafts are round in front but die into the splayed masonry.
-      // The ends disappear inside the square bases and necking.
-      const column = (i: number, v: number): Point => {
-        const a = -1.916 + i * 0.526
-        return [x + s * 0.112 * Math.sin(a), v, depth + 0.037 + 0.112 * Math.cos(a)]
-      }
-      for (let i = 0; i < 8; i++)
-        quad(
-          k,
-          column(i, y - 0.93),
-          column(i + 1, y - 0.93),
-          column(i + 1, y + 0.93),
-          column(i, y + 0.93),
-          pale,
-          ([u, v, z]) => [0.112 * Math.atan2(s * (u - x), z - depth - 0.037), v]
-        )
+      k.cyl(x, y, depth + 0.037, 0.112, 0.112, 1.86, pale, 10)
       leaves(k, x, y + 0.883, depth + 0.129, 1.18)
     } else {
       k.box(x, y, depth + 0.034, 0.215, 1.965, 0.219, pale)
       for (const fluting of [-2, -1, 0, 1, 2]) {
         const u = x + fluting * 0.036
-        face(k, u, y, depth + 0.146, 0.018, 1.723, '#aea698')
-        face(k, u + 0.006, y, depth + 0.149, 0.006, 1.723, '#d7d2c4')
+        face(k, u, y, depth + 0.146, 0.015, 1.723, '#a49b8d')
       }
     }
     for (const t of [-1, 1]) {
@@ -95,8 +82,9 @@ function columns(k: Kit, y: number, carved: boolean) {
   }
 }
 
-function bayFace(k: Kit, centre: boolean, h: number, number: number, wall: string) {
-  const width = centre ? half * 2 : Math.hypot(run, depth)
+function bayFace(k: Kit, side: number, h: number, number: number, wall: string) {
+  const centre = side === 0,
+    width = centre ? half * 2 : sideLength
   const carved = number > 29,
     paint = carved ? white : dark
   face(k, 0, 0.321, 0, width, 0.734, wall)
@@ -130,7 +118,8 @@ function bayFace(k: Kit, centre: boolean, h: number, number: number, wall: strin
     }
     for (const s of [-1, 1]) {
       const x = s * (width / 2 - 0.063)
-      if (!centre) {
+      // The inner end of each cheek is already behind a front column.
+      if (s === side) {
         k.box(x, y, 0.039, 0.132, 2.063, 0.161, pale)
         if (carved) leaves(k, x, y + 0.911, 0.127, 0.706)
       }
@@ -150,9 +139,9 @@ function bayFace(k: Kit, centre: boolean, h: number, number: number, wall: strin
 }
 
 function bay(k: Kit, h: number, number: number, wall: string) {
-  bayFace(k, true, h, number, wall)
+  bayFace(k, 0, h, number, wall)
   for (const s of [-1, 1])
-    k.at(s * (half + run / 2), 0, -depth / 2, s * angle, () => bayFace(k, false, h, number, wall))
+    k.at(s * (half + run / 2), 0, -depth / 2, s * angle, () => bayFace(k, s, h, number, wall))
   // Coordinates below use the original wall line as their depth datum.
   k.at(0, 0, -depth, 0, () => {
     for (const y of [1.757, 4.837]) {
@@ -189,60 +178,58 @@ function bay(k: Kit, h: number, number: number, wall: string) {
   })
 }
 
-// A deep hood, two rolls and a recessed fanlight. Keep the photographed
-// arches centred over the game's existing entrances on either side.
-function entranceArch(k: Kit) {
-  const level = 2.415
-  const arc = (n: number, r: number, z: number): Point => [
-    r * Math.cos((n * Math.PI) / 16),
-    level + r * Math.sin((n * Math.PI) / 16),
-    z,
-  ]
-  const profile = [
+// A deep hood, two rolls and a recessed fanlight. The four doors share a
+// cut profile. Draw the thin bronze spokes independently of the masonry.
+const level = 2.415,
+  divisions = 14
+function arc(t: number, r: number, z: number): Point {
+  return [r * Math.cos(t * Math.PI), level + r * Math.sin(t * Math.PI), z]
+}
+const arch = Array.from({ length: divisions + 1 }, (_, i) =>
+  [
+    [0.171, 0.073],
+    [0.184, 0.073],
+    [0.538, 0.055],
     [0.516, 0.063],
-    [0.553, 0.137],
+    [0.548, 0.137],
     [0.61, 0.14],
     [0.636, 0.201],
     [0.751, 0.201],
-    [0.79, 0.178],
-    [0.842, 0.218],
+    [0.79, 0.151],
     [0.902, 0.217],
     [0.916, 0],
-  ]
-  for (let i = 0; i < 16; i++) {
-    k.tri([0, level, 0.055], arc(i, 0.538, 0.055), arc(i + 1, 0.538, 0.055), '#23262c')
-    for (let j = 1; j < profile.length; j++) {
-      const [a, u] = profile[j - 1],
-        [b, v] = profile[j]
+  ].map(([r, z]) => arc(i / divisions, r, z))
+)
+function entranceArch(k: Kit) {
+  for (let i = 0; i < divisions; i++) {
+    const a = arch[i],
+      b = arch[i + 1]
+    quad(k, a[0], a[1], b[1], b[0], '#776555')
+    k.tri([0, level, 0.055], a[2], b[2], '#23262c')
+    for (let j = 4; j < a.length; j++) {
       // Unroll the deep outer return along its arc. Its front projection
       // is only 14 mm wide despite a depth of more than 200 mm.
       quad(
         k,
-        arc(i, a, u),
-        arc(i, b, v),
-        arc(i + 1, b, v),
-        arc(i + 1, a, u),
-        j === 5 || j === 1 ? aged : pale,
-        j === profile.length - 1 ? ([x, y, z]) => [0.909 * Math.atan2(y - level, x), z] : undefined
+        a[j - 1],
+        a[j],
+        b[j],
+        b[j - 1],
+        j === 4 || j === 8 ? aged : pale,
+        j === a.length - 1 ? ([x, y, z]) => [0.909 * Math.atan2(y - level, x), z] : undefined
       )
     }
+  }
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8
     quad(
       k,
-      arc(i, 0.171, 0.073),
-      arc(i, 0.184, 0.073),
-      arc(i + 1, 0.184, 0.073),
-      arc(i + 1, 0.171, 0.073),
-      '#776555'
+      arc(t - 0.0094, 0.179, 0.072),
+      arc(t + 0.0094, 0.179, 0.072),
+      arc(t + 0.0026, 0.525, 0.072),
+      arc(t - 0.0026, 0.525, 0.072),
+      '#766350'
     )
-    if (i && i % 2 === 0)
-      quad(
-        k,
-        arc(i - 0.15, 0.179, 0.072),
-        arc(i + 0.15, 0.179, 0.072),
-        arc(i + 0.042, 0.525, 0.072),
-        arc(i - 0.042, 0.525, 0.072),
-        '#766350'
-      )
   }
   for (const s of [-1, 1]) {
     k.box(0.712 * s, level, 0.118, 0.465, 0.083, 0.25, pale)
@@ -329,30 +316,27 @@ function boundary(k: Kit, side: number, width: number, number: number) {
   k.box(x, h / 2 - 0.026, 0.858, span, h + 0.063, 0.16, brick)
   k.box(side * (width - 0.145), h / 2 - 0.026, 0.392, 0.151, h + 0.062, 0.791, brick)
   k.box(side * (width - 0.145), h + 0.052, 0.394, 0.158, 0.101, 0.784, fresh ? '#c99c79' : '#8b7d6d')
-  k.box(x, h + 0.06, 0.858, span + 0.023, 0.108, 0.186, '#786c5c')
-  const n = Math.ceil(span / 0.096),
-    step = span / n
-  for (let i = 0; i < n; i++) {
-    const u = x - span / 2 + step * i
-    const tint = (fresh ? ['#c69473', '#e1b38a', '#ce9c6e'] : ['#9a8a72', '#af9d80', '#917d66'])[i % 3]
-    face(k, u + step / 2, h + 0.064, 0.955, step - 0.009, 0.108, tint)
-    quad(
-      k,
-      [u, h + 0.118, 0.768],
-      [u + step - 0.008, h + 0.118, 0.768],
-      [u + step - 0.008, h + 0.118, 0.955],
-      [u, h + 0.118, 0.955],
-      tint
-    )
-  }
+  // Turn the brick courses vertically on the coping. The mortar beds
+  // then separate the upright bricks on both the top and front.
+  k.box(
+    x,
+    h + 0.063,
+    0.858,
+    0.11,
+    span + 0.023,
+    0.194,
+    fresh ? 'stock:#ffe4bc' : 'stock:#cbbaa4',
+    0,
+    0,
+    Math.PI / 2
+  )
 }
 
 // The alternating red quoins continue just around each gable corner.
 export function quoins(k: Kit, x: number, h: number, direction: number) {
-  for (let i = 0; i < h / 0.239; i++) {
-    const width = i % 2 ? 0.22 : 0.349
-    face(k, x + (direction * (width - 0.021)) / 2, 0.111 + i * 0.239, 0.021, width + 0.021, 0.239, red)
-  }
+  face(k, x + direction * 0.0995, h / 2, 0.021, 0.241, h, red)
+  for (let i = 0; i < h / 0.239; i += 2)
+    face(k, x + direction * 0.2845, 0.111 + i * 0.239, 0.021, 0.129, 0.239, red)
 }
 
 export function guestPair(k: Kit, w: number, h: number, first: 27 | 31, wall: string) {
@@ -376,7 +360,7 @@ export function guestPair(k: Kit, w: number, h: number, first: 27 | 31, wall: st
     k.box(2.006, 0.49, 0.074, 0.387, 0.51, 0.175, '#b4ac9c')
     field(k, 2.006, 0.49, 0.166, 0.349, 0.471, 0.019, '#cfc7b6', '#a89d8f')
     k.box(1.918, 0.127, 0.059, 0.052, 0.257, 0.053, '#827560')
-    face(k, 2.132, 0.497, 0.174, 0.021, 0.044, '#4a4643')
+    face(k, 2.132, 0.497, 0.2, 0.021, 0.044, '#4a4643')
   }
 }
 

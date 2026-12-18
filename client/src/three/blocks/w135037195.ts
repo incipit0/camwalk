@@ -66,40 +66,18 @@ function packet(k: Kit, x: number, y: number, z: number, tint: string) {
   face(k, x, y + 0.275, z - 0.036, 0.105, 0.019, tint)
 }
 
-// Eight facets wrap the cylindrical body. Carry the printed band around
-// the front half and taper the shoulder directly into the screw cap.
+// The bottles use the same octagonal mould as the wheels. Wrap the
+// printed stripe just around the two visible front facets of the label.
 function bottle(k: Kit, x: number, neck: number, paint: string, label: string) {
-  const point = (i: number, y: number, radius: number): Point => {
-    const angle = (Math.PI * i) / 4
-    return [x + radius * Math.sin(angle), y, 0.558 + radius * Math.cos(angle)]
-  }
-  for (let i = -4; i < 4; i++) {
-    const a = point(i, neck - 0.037, 0.053),
-      b = point(i + 1, neck - 0.037, 0.053),
-      c = point(i + 1, neck, 0.027),
-      d = point(i, neck, 0.027)
-    quad(k, point(i, 1, 0.059), point(i + 1, 1, 0.059), b, a, paint)
-    quad(k, a, b, c, d, paint)
-    if (i >= -2 && i <= 1)
-      quad(
-        k,
-        point(i, 1.067, 0.061),
-        point(i + 1, 1.067, 0.061),
-        point(i + 1, 1.163, 0.058),
-        point(i, 1.163, 0.058),
-        label
-      )
-    if (i === -1 || i === 0)
-      quad(
-        k,
-        point(i, 1.116, 0.062),
-        point(i + 1, 1.116, 0.062),
-        point(i + 1, 1.137, 0.062),
-        point(i, 1.137, 0.062),
-        '#986751'
-      )
-  }
+  const base = neck - 0.037
+  k.cyl(x, (base + 1) / 2, 0.558, 0.056, 0.056, base - 1, paint, 8)
+  k.cyl(x, neck - 0.0185, 0.558, 0.027, 0.056, 0.037, paint, 8)
   k.cyl(x, neck + 0.017, 0.558, 0.029, 0.029, 0.035, '#ecdbae', 8)
+  k.cyl(x, 1.115, 0.558, 0.059, 0.059, 0.096, label, 8)
+  for (const s of [-1, 1]) {
+    const u = x + s * 0.044
+    quad(k, [x, 1.116, 0.62], [u, 1.116, 0.602], [u, 1.137, 0.602], [x, 1.137, 0.62], '#986751')
+  }
 }
 
 function rack(k: Kit, x: number) {
