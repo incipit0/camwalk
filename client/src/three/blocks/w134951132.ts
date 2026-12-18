@@ -19,23 +19,26 @@ const brown = 'stock:#ac9483',
   red = '#ee3035',
   ochre = '#e8be64'
 
-function windowBank(k: Kit, x: number, w: number, n: number) {
-  const unit = (w - 0.122) / n
+function windowBank(k: Kit, x: number, w: number, n: 3 | 4) {
+  const span = w - 0.122,
+    unit = span / n,
+    wide = unit - 0.082,
+    fixed = unit * 3,
+    centre = x + (fixed - span) / 2
   k.box(x, 4.703, 0.036, w, 1.678, 0.094, frame)
-  for (let i = 0; i < n; i++) {
-    const u = x + (i - (n - 1) / 2) * unit,
-      wide = unit - 0.082,
-      open = n === 4 && i === 3
-    // The outermost sash is held open at the foot of the pane.
-    if (!open) k.box(u, 4.879, 0.084, wide, 1.227, 0.021, 'glass:#899eb3')
-    k.box(u, 4.077, 0.086, wide, 0.258, 0.025, 'glass:#aab6bf')
-    bevel(k, u, 4.882, 0.133, wide + 0.062, 1.275, 0.034, -0.042, '#555148')
-    if (open) {
-      k.box(u, 4.888, 0.19, wide + 0.054, 1.208, 0.056, dark, -0.115)
-      k.box(u, 4.89, 0.224, wide - 0.032, 1.118, 0.026, 'glass:#506a91', -0.115)
-      k.box(u, 4.915, 0.253, wide, 0.03, 0.043, dark, -0.115)
-    } else bar(k, u, 4.916, 0.138, wide + 0.036, 0.031, 0.055, dark)
-    bar(k, u, 4.078, 0.137, unit, 0.026, 0.062, dark)
+  // The lower pair of lights runs across the entire bank. Each bank
+  // has three closed upper panes, split by the same projecting stiles.
+  k.box(x, 4.077, 0.086, span - 0.082, 0.258, 0.025, 'glass:#aab6bf')
+  bar(k, x, 4.078, 0.137, span, 0.026, 0.062, dark)
+  k.box(centre, 4.879, 0.084, fixed - 0.082, 1.227, 0.021, 'glass:#899eb3')
+  bar(k, centre, 4.916, 0.138, fixed - 0.046, 0.031, 0.055, dark)
+  bevel(k, x, 4.882, 0.133, span - 0.02, 1.275, 0.034, -0.042, '#555148')
+  // The fourth sash is held open at the foot of the pane.
+  if (n === 4) {
+    const u = x + 1.5 * unit
+    k.box(u, 4.888, 0.19, wide + 0.054, 1.208, 0.056, dark, -0.115)
+    k.box(u, 4.89, 0.224, wide - 0.032, 1.118, 0.026, 'glass:#506a91', -0.115)
+    k.box(u, 4.915, 0.253, wide, 0.03, 0.043, dark, -0.115)
   }
   for (let i = 0; i <= n; i++) bar(k, x + (i - n / 2) * unit, 4.683, 0.16, 0.062, 1.591, 0.112, dark)
   bar(k, x, 4.238, 0.177, w - 0.083, 0.069, 0.105, '#464346')
@@ -110,7 +113,7 @@ function shop(k: Kit, span: number) {
     for (const side of [-1, 1]) {
       bar(k, x + side * (w / 2 - 0.028), 1.076, 0.301, 0.059, 1.953, 0.293, dark)
       bar(k, door + side * 0.427, 1.076, 0.235, 0.065, 1.929, 0.217, dark)
-      bar(k, x + side * (w / 2 - 0.166), 1.543, 0.138, 0.028, 1.03, 0.072, '#999c9c')
+      bar(k, x + side * (w / 2 - 0.166), 1.543, 0.138, 0.028, 1.03, 0.066, '#999c9c')
     }
     k.box(door, 1.08, 0.154, 0.793, 1.888, 0.022, 'plateGlass:#bac9c9')
     bar(k, door, 0.197, 0.237, 0.899, 0.096, 0.209, dark)
@@ -135,7 +138,7 @@ function shop(k: Kit, span: number) {
   panel(k, 0, 2.417, 0.33, span - 0.384, 0.683, '#edca82')
   k.box(span / 2 - 0.073, 1.777, 0.214, 0.133, 3.387, 0.232, red)
   for (const y of [0.077, 3.499]) k.box(0, y, 0.172, span, 0.132, 0.342, red)
-  bar(k, 0, 3.546, 0.357, span, 0.023, 0.026, '#ce4443')
+  bar(k, 0, 3.546, 0.357, span - 0.012, 0.023, 0.026, '#ce4443')
 }
 
 function blade(k: Kit) {
@@ -162,8 +165,10 @@ const model: BuildingDetail = {
   view: [1216.53, 349.21, 1209.9, 358.85, 3.46],
   ...millShop([1212.7, 360.7], brown, 6.334, (k, w) => {
     k.box(0, 6.326, 0.03, w, 0.092, 0.224, '#756e64')
-    bar(k, 0, 6.262, 0.087, w, 0.042, 0.113, dark)
-    // Only the centre pier is boarded. The flanking reveals are brick.
+    bar(k, 0, 6.262, 0.087, w - 0.012, 0.042, 0.113, dark)
+    // The sloping boards share one shadowed backing on the centre pier.
+    // The flanking reveals are brick.
+    panel(k, 0.369, 4.678, 0.058, 1.042, 1.722, dark)
     for (let i = 0; i < 14; i++) {
       const y = 3.821 + i * 0.123
       quad(
@@ -174,7 +179,6 @@ const model: BuildingDetail = {
         [-0.152, y + 0.119, 0.063],
         i % 4 ? '#816350' : '#745747'
       )
-      quad(k, [-0.152, y, 0.103], [0.89, y, 0.103], [0.89, y - 0.004, 0.063], [-0.152, y - 0.004, 0.063], dark)
     }
     windowBank(k, -1.574, 2.933, 4)
     windowBank(k, 1.958, 2.192, 3)

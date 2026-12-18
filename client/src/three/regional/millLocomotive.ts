@@ -3,8 +3,7 @@ import { ivory } from './millCoopShops'
 
 type Point = [number, number, number]
 
-// Joinery on the four frontages opposite the cemetery. Keep the small
-// mouldings in one mesh. Their ends butt against the stiles and rails.
+// Joinery on the four frontages opposite the cemetery.
 export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
   k.tri(a, b, c, tint)
   k.tri(a, c, d, tint)
@@ -19,13 +18,9 @@ export function panel(k: Kit, x: number, y: number, z: number, w: number, h: num
 }
 
 export function bar(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, tint: string) {
-  panel(k, x, y, z, w, h, tint)
-  for (const s of [-1, 1]) {
-    const u = x + (s * w) / 2,
-      v = y + (s * h) / 2
-    if (w < h) quad(k, [u, y - h / 2, z], [u, y + h / 2, z], [u, y + h / 2, z - d], [u, y - h / 2, z - d], tint)
-    else quad(k, [x - w / 2, v, z], [x + w / 2, v, z], [x + w / 2, v, z - d], [x - w / 2, v, z - d], tint)
-  }
+  // Align repeated stock mouldings by the outer face, including sills
+  // and lintels with exposed ends. All share the instanced box batch.
+  k.box(x, y, z - d / 2, w, h, d, tint)
 }
 
 // Four mitred slopes, rising for raised timber panels or falling for a
@@ -54,7 +49,7 @@ export function bevel(
 
 const lead = '#514d48'
 
-// Exposed brick flaunching and small hollow clay pots. The count at
+// Exposed brick flaunching and tapered clay pots. The count at
 // No. 46 follows the two pots in the Cheffins view looking west.
 // https://www.rightmove.co.uk/properties/773401063556017
 export function chimney(k: Kit, x: number, y: number, z: number, width: number, pots: number, wall: string) {
@@ -65,23 +60,8 @@ export function chimney(k: Kit, x: number, y: number, z: number, width: number, 
   k.box(x, y + 0.076, z, width + 0.075, 0.037, depth + 0.076, lead)
   for (let i = 0; i < pots; i++) {
     const centre = z + (i - (pots - 1) / 2) * 0.384,
-      top = y + 0.418 + 0.053 * i
-    function point(j: number, r: number, a: number): Point {
-      return [x + r * Math.cos((j * Math.PI) / 4), a, centre + r * Math.sin((j * Math.PI) / 4)]
-    }
-    for (let j = 0; j < 8; j++) {
-      const a = point(j, 0.113, top),
-        b = point(j + 1, 0.113, top)
-      quad(
-        k,
-        a,
-        b,
-        point(j + 1, 0.138, y + 0.09),
-        point(j, 0.138, y + 0.09),
-        pots === 1 ? '#805043' : '#b48460'
-      )
-      k.tri(a, b, [x, top, centre], '#403734')
-    }
+      height = 0.328 + 0.053 * i
+    k.cyl(x, y + 0.09 + height / 2, centre, 0.113, 0.138, height, pots === 1 ? '#805043' : '#b48460', 6)
   }
 }
 
@@ -174,14 +154,13 @@ export function locomotiveRoof(k: Kit, w: number, number: 44 | 46) {
       if (east) bar(k, x, y + 0.025, z + 0.093, width - 0.087, 0.067, 0.055, ivory)
       else bar(k, x, y, z + 0.093, 0.074, opening - 0.044, 0.054, ivory)
       k.box(x, y - opening / 2 - 0.038, z + 0.07, width + 0.186, 0.082, 0.197, '#c5bca9')
-      for (let i = -5; i <= 5; i++) {
-        const unit = (width + 0.077) / 11
-        panel(k, x + i * unit, h - 0.215, z + 0.017, unit - 0.008, 0.179, i % 3 ? '#7b6955' : '#8e7b68')
-      }
+      const unit = (width + 0.077) / 11
+      panel(k, x, h - 0.215, z + 0.011, width + 0.077, 0.179, '#7b6955')
+      for (const i of [-3, 0, 3]) panel(k, x + i * unit, h - 0.215, z + 0.017, unit - 0.008, 0.179, '#8e7b68')
     }
     const pipe = r(front) - 0.068
     bar(k, pipe, (h + bottom) / 2, 0.118 - front, 0.075, h - bottom, 0.125, '#393837')
-    for (const y of [bottom + 0.36, h - 0.41]) bar(k, pipe, y, 0.135 - front, 0.113, 0.043, 0.055, lead)
+    for (const y of [bottom + 0.36, h - 0.41]) panel(k, pipe, y, 0.135 - front, 0.113, 0.043, lead)
   }
   if (east) {
     range(left, right, 5.938, 1.89, 'stock:#cbbb99', [0.371])
@@ -197,7 +176,7 @@ export function locomotiveRoof(k: Kit, w: number, number: 44 | 46) {
     chimney(k, left(ridge) + 0.41, 8.295, -ridge, 0.487, 1, 'stock:#977d61')
     // Only the tops of the condenser and cowl clear the low shop roof.
     k.box(-1.735, 3.925, -3.365, 0.861, 0.712, 0.476, '#b2aea4')
-    for (let i = 0; i < 7; i++) panel(k, -1.735, 4.219 - i * 0.072, -3.112, 0.698, 0.037, '#5a5754')
+    for (let i = 0; i < 4; i++) panel(k, -1.735, 4.219 - i * 0.072, -3.112, 0.698, 0.037, '#5a5754')
     k.box(2.038, 3.886, -2.172, 0.902, 0.647, 0.665, lead)
     k.box(2.038, 4.214, -2.172, 0.865, 0.12, 0.695, '#393736')
   }

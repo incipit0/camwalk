@@ -18,26 +18,19 @@ const lemon = '#f9e69a',
   blue = '#283a50'
 
 function tiles(k: Kit, x: number, z: number, w: number) {
-  const n = Math.ceil(w / 0.301)
-  panel(k, x, 0.197, z, w, 0.438, '#99a2a2')
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < n; j++)
-      panel(
-        k,
-        x + w * ((j + 0.5) / n - 0.5),
-        0.043 + i * 0.106,
-        z + 0.008,
-        w / n - 0.007,
-        0.101,
-        (i + j) % 3 ? blue : '#33425a'
-      )
-  }
+  const n = Math.ceil(w / 0.301),
+    grout = '#99a2a2'
+  // Lay out the long joints once across the four courses.
+  panel(k, x, 0.197, z, w, 0.438, blue)
+  for (const y of [0.043, 0.255]) panel(k, x, y, z + 0.006, w, 0.102, '#2e3e55')
+  for (let i = 0; i < 4; i++) panel(k, x, 0.096 + i * 0.106, z + 0.012, w, 0.005, grout)
+  for (let i = 1; i < n; i++) panel(k, x + w * (i / n - 0.5), 0.202, z + 0.017, 0.007, 0.424, grout)
 }
 
 function mural(k: Kit) {
   // The 1.86 m exposed cheek carries a black chair in profile and
   // vertical lettering. Draw the angled back, scroll and seat separately.
-  tiles(k, -0.928, 0.013, 1.85)
+  tiles(k, -0.928, 0.024, 1.85)
   quad(k, [-1.826, 0.616, 0.032], [-0.622, 0.65, 0.032], [-0.642, 1.428, 0.032], [-1.826, 1.333, 0.032], ink)
   quad(k, [-0.898, 1.149, 0.038], [-0.632, 1.121, 0.038], [-0.409, 2.168, 0.038], [-0.526, 2.183, 0.038], ink)
   quad(k, [-1.25, 1.311, 0.041], [-0.64, 1.321, 0.041], [-0.598, 1.807, 0.041], [-0.82, 1.432, 0.041], ink)

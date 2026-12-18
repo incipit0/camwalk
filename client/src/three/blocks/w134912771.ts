@@ -20,8 +20,9 @@ const wall = 'stock:#c8b293',
   slateEdge = '#625c59',
   plum = '#743858'
 
-// Keep the fine grain continuous across the steps. Offset the texture axes
-// from the horizontal bed joints, at roughly 13 cm to a repeat.
+type Point = [number, number, number]
+
+// Keep the fine grain continuous across the steps, at roughly 13 cm to a repeat.
 function paintwork(k: Kit, x: number, bottom: number, width: number, height: number) {
   const a = x - width / 2,
     b = x + width / 2,
@@ -33,29 +34,51 @@ function paintwork(k: Kit, x: number, bottom: number, width: number, height: num
   k.tri([a, top, z], [b, bottom, z], [b, top, z], colour, [uv(a, top), uv(b, bottom), uv(b, top)])
 }
 
+// Use the filtered slots of the grate finish for fine, evenly spaced
+// shadows. Cancel its 7:19 diagonal while retaining a second UV axis.
+function slats(
+  k: Kit,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  count: number,
+  colour: string,
+  vertical = false
+) {
+  const a: Point = [x - w / 2, y - h / 2, z],
+    b: Point = [x + w / 2, y - h / 2, z],
+    c: Point = [x + w / 2, y + h / 2, z],
+    d: Point = [x - w / 2, y + h / 2, z]
+  const uv = (u: number, v: number): Vec2 => [u, (v * count - 0.5 - 7 * u) / 19]
+  const start = uv(0, 0),
+    end = uv(1, 1),
+    right = vertical ? uv(0, 1) : uv(1, 0),
+    left = vertical ? uv(1, 0) : uv(0, 1)
+  k.tri(a, b, c, colour, [start, right, end])
+  k.tri(a, c, d, colour, [start, end, left])
+}
+
 function sash(k: Kit, x: number, y: number, divided: boolean, blind = 0, bay = false) {
-  // The outer case sits proud of the masonry. The lower leaf and its
-  // thinner meeting rail sit behind the top sash.
+  // Single projecting case with a sloping reveal on the ground floor.
   const w = bay ? 0.899 : 1.021,
     z = 0.136,
     height = 1.671
   panel(k, x, y, 0.039, w + 0.068, height + 0.034, '#524b43')
-  bevel(k, x, y, 0.042, w + 0.013, height, 0.046, 0.086, '#d3c9b9')
-  bevel(k, x, y, 0.128, w - 0.079, height - 0.092, 0.044, -0.047, trim)
+  bar(k, x, y, 0.074, w + 0.013, height, 0.068, trim)
+  if (y < 2.4) bevel(k, x, y, 0.128, w + 0.013, height, 0.087, -0.047, trim)
   k.box(x, y, 0.057, w - 0.125, height - 0.117, 0.047, divided ? 'glass:#65737b' : 'glass:#90979a')
   if (blind) {
-    const top = y + 0.742,
-      bottom = top - blind
-    panel(k, x, top - blind / 2, 0.087, w - 0.161, blind, '#d2c9b7')
+    const middle = y + 0.742 - blind / 2
     if (y < 2.4) {
-      for (let i = 0; i < Math.floor(blind / 0.054); i++)
-        panel(k, x, bottom + i * 0.054, 0.095, w - 0.168, 0.016, '#aca493')
+      slats(k, x, middle, 0.087, w - 0.161, blind, Math.round(blind / 0.031), 'grate:#fffaf0')
     } else {
-      for (const dx of [-0.29, -0.149, 0.138, 0.233])
-        panel(k, x + dx, top - blind / 2, 0.094, 0.03, blind, '#b9af9d')
+      panel(k, x, middle, 0.087, w - 0.161, blind, '#d2c9b7')
+      for (const dx of [-0.29, -0.149, 0.138, 0.233]) panel(k, x + dx, middle, 0.094, 0.03, blind, '#b9af9d')
     }
   }
-  if (divided) panel(k, x, y, 0.115, 0.029, 1.496, trim)
+  if (divided) panel(k, x, y, 0.096, 0.029, height - 0.081, trim)
   bar(k, x, y + 0.048, z, w - 0.131, 0.065, 0.064, trim)
   if (!bay) {
     bar(k, x, y + 0.918, 0.149, w + 0.247, 0.171, 0.136, lintel)
@@ -118,7 +141,7 @@ function porch(k: Kit, x: number) {
   k.tri([x - 1.051, 2.429, 0.955], [x + 1.051, 2.429, 0.955], [x, 3.014, 0.955], trim)
   k.box(x, 2.411, 0.476, 2.113, 0.094, 0.994, slateEdge)
   for (const s of [-1, 1]) {
-    k.box(x + s * 0.533, 2.768, 0.484, 1.328, 0.119, 1.074 + s * 0.013, slate, 0, 0, -s * 0.505)
+    k.box(x + s * 0.533, 2.768, 0.484, 1.328, 0.119, 1.074 + s * 0.013, slateEdge, 0, 0, -s * 0.505)
     k.box(x + s * 0.53, 2.753, 1.02, 1.339, 0.157, 0.077, frame, 0, 0, -s * 0.505)
     k.box(x + s * 0.762, 2.102, 0.381, 0.093, 0.929, 0.113, slateEdge, 0.922)
   }
@@ -255,8 +278,6 @@ function hedge(k: Kit, x: number, w: number) {
   }
 }
 
-type Point = [number, number, number]
-
 // The two-storey rear wing has a flat roof. Run the pitched street roof
 // only to the step in the Emery Street wall, about 8.6 m from Mill Road.
 function pitchedRoof(k: Kit, h: number, [r, backR, backL, l]: Vec2[]) {
@@ -298,8 +319,8 @@ function pitchedRoof(k: Kit, h: number, [r, backR, backL, l]: Vec2[]) {
 }
 
 function rainPipe(k: Kit, x: number, h: number, paint: string) {
-  bar(k, x, h / 2, 0.172, 0.098, h, 0.166, paint)
-  for (const y of [0.356, 2.93, h - 0.528]) bar(k, x, y, 0.189, 0.147, 0.054, 0.171, paint)
+  bar(k, x, h / 2, 0.172, 0.098, h + 0.014, 0.16, paint)
+  for (const y of [0.356, 2.93, h - 0.528]) panel(k, x, y, 0.189, 0.147, 0.054, paint)
 }
 
 // April 2026. Black plinth, two bands over the lower windows, white
@@ -308,7 +329,7 @@ function rainPipe(k: Kit, x: number, h: number, paint: string) {
 function emery(k: Kit, w: number, h: number) {
   const run = 8.56,
     x = (run - w) / 2
-  k.box(0, h / 2, 0.009, w, h, 0.018, stucco)
+  k.box(0, h / 2, 0.009, w + 0.012, h, 0.018, stucco)
   paintwork(k, 0, 0, w, h)
   bar(k, 0, 0.097, 0.064, w, 0.328, 0.063, frame)
   // The stepped coping encloses the slate slope and stops at the wing.
@@ -346,7 +367,7 @@ function rear(k: Kit, w: number, h: number) {
   for (const dx of [-0.491, -0.151, 0.202, 0.49]) rainPipe(k, w * dx, h, '#827d76')
   function light(x: number, y: number, width: number, height: number, divided = false) {
     k.box(x, y, 0.022, width, height, 0.057, 'glass:#79878e')
-    bevel(k, x, y, 0.014, width + 0.148, height + 0.148, 0.078, 0.083, trim)
+    panel(k, x, y, 0.022, width + 0.148, height + 0.148, trim)
     if (height > 1) {
       panel(k, x, y + 0.074, 0.077, width, 0.057, trim)
       if (divided) panel(k, x, y, 0.071, 0.042, height, trim)
@@ -361,7 +382,7 @@ function rear(k: Kit, w: number, h: number) {
   for (const x of [-5.524, -4.338]) light(x, 1.725, 0.847, 0.579)
   for (const x of [-3.006, 5.826]) {
     panel(k, x, 1.736, 0.034, 0.398, 0.374, frame)
-    for (let j = 0; j < 5; j++) panel(k, x, 1.589 + j * 0.072, 0.044, 0.37, 0.024, '#797878')
+    slats(k, x, 1.733, 0.044, 0.37, 0.351, 5, 'grate:#a5a19d')
   }
   for (const x of [-1.309, 4.118]) {
     k.box(x, 1.119, 0.029, 1.167, 2.305, 0.082, x < 0 ? '#484445' : '#a09f9b')
@@ -378,11 +399,10 @@ function cornice(k: Kit, w: number, h: number) {
     [0.211, 0.166, 90, frame],
     [0.339, 0.089, 115, '#baaf9f'],
   ] as const) {
-    const d = w / n
     bar(k, 0, h - offset, z, w, 0.119, z + 0.016, colour)
-    for (let i = 0; i < n; i++) panel(k, d * (i + 0.5) - w / 2, h - offset, z + 0.008, d * 0.669, 0.118, stucco)
+    slats(k, 0, h - offset, z + 0.008, w, 0.118, n, 'grate:#fffbf2', true)
   }
-  bar(k, 0, h - 0.389, 0.119, w, 0.049, 0.123, trim)
+  bar(k, 0, h - 0.389, 0.119, w + 0.024, 0.049, 0.123, trim)
 }
 
 const model: BuildingDetail = {
@@ -406,10 +426,8 @@ const model: BuildingDetail = {
   },
   facade(k, { a, w, h }) {
     if (near(a, 1208.3, 340.6)) {
-      k.box(0, h / 2, 0.011, w, h, 0.021, stucco)
+      k.box(0, h / 2, 0.011, w + 0.012, h, 0.021, stucco)
       paintwork(k, 0, 0, w, h)
-      // Faint bed joints show through the cream paint on Mill Road.
-      for (let y = 0.286; y < h - 0.406; y += 0.078) panel(k, 0, y, 0.036, w, 0.006, '#d6ccbd')
       bar(k, 0, 0.112, 0.046, w, 0.301, 0.042, frame)
       cornice(k, w, h)
       const lights = [-10.423, -8.267, -6.111, -3.955, -0.968, 1.247, 3.462, 5.677, 8.679, 10.912]

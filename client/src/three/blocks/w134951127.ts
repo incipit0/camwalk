@@ -146,7 +146,7 @@ const model: BuildingDetail = {
     // keeps the reflected horizon continuous along the former pub front.
     k.box(-0.407, 2.123, 0.034, w - 1.24, 2.184, 0.076, 'cafeWindow:#8a7565')
     k.box(0, 3.355, 0.097, w, 0.348, 0.221, red)
-    bar(k, 0, 3.496, 0.311, w, 0.039, 0.337, '#b9b6ae')
+    bar(k, 0, 3.496, 0.311, w - 0.024, 0.039, 0.337, '#b9b6ae')
     k.box(0, 3.543, 0.172, w - 0.012, 0.073, 0.408, ivory)
     bar(k, 0, 3.583, 0.334, w, 0.029, 0.36, '#888582')
     k.sign(0, 3.344, 0.222, 0.384, 0.113, '44', 'transparent', ivory, 0, { ...sans, tracking: 0.21 })
@@ -170,11 +170,12 @@ const model: BuildingDetail = {
         k.box(u, 1.782, 0.122, 0.239, 2.833, 0.264, ivory)
         k.box(u, 0.19, 0.14, 0.246, 0.452, 0.297, red)
       }
-      // A dark bench, timber rail and two backs visible below the transoms.
-      for (const dx of [-0.853, 0.54]) {
-        panel(k, x + dx, 1.194, 0.093, 0.515, 0.216, '#563c31')
-        bar(k, x + dx, 1.279, 0.121, 0.538, 0.039, 0.036, '#a68a6c')
-      }
+      // The right-hand bench is hidden by the opaque window vinyl.
+      if (s < 0)
+        for (const dx of [-0.853, 0.54]) {
+          panel(k, x + dx, 1.194, 0.093, 0.515, 0.216, '#563c31')
+          bar(k, x + dx, 1.279, 0.121, 0.538, 0.039, 0.036, '#a68a6c')
+        }
       k.box(x, 2.102, 0.147, span - 0.017, 2.176, 0.013, 'plateGlass:#cfdeee')
       if (s > 0) {
         panel(k, x, 1.477, 0.163, span, 0.773, '#e2e8ef')
@@ -184,18 +185,21 @@ const model: BuildingDetail = {
       bar(k, x, 1.689, 0.264, 0.081, 1.211, 0.197, red)
       k.box(x, 1.099, 0.148, span, 0.073, 0.337, red)
       k.box(x, 0.532, 0.078, span, 1.083, 0.171, red)
-      bar(k, x, 0.072, 0.222, span, 0.157, 0.16, shadow)
+      bar(k, x, 0.072, 0.222, span + 0.012, 0.157, 0.16, shadow)
       bar(k, x, 0.158, 0.232, span, 0.036, 0.158, red)
       for (let i = 0; i < 6; i++) field(k, x + ((i - 2.5) * span) / 6, 0.611, 0.172, span / 6 - 0.092, 0.631)
     }
+    // The rails continue behind the white pilasters across all three lights.
+    const middle = (right - left) / 2,
+      run = left + right + 2.046
+    bar(k, middle, 2.287, 0.249, run + 0.012, 0.071, 0.181, red)
+    for (let i = 0; i <= 4; i++) bar(k, middle, 2.339 + i * 0.211, 0.239, run, 0.044, 0.083, ivory)
     for (const [x, width, n] of [
       [-1.023 - left / 2, left, 12],
       [0, 1.59, 6],
       [1.023 + right / 2, right, 12],
     ]) {
-      bar(k, x, 2.287, 0.249, width, 0.071, 0.181, red)
       for (let i = 1; i < n; i++) bar(k, x + (i / n - 0.5) * width, 2.757, 0.226, 0.044, 0.884, 0.067, ivory)
-      for (let i = 0; i <= 4; i++) bar(k, x, 2.339 + i * 0.211, 0.239, width, 0.044, 0.083, ivory)
     }
     entrance(k)
     endBoard(k, w / 2 - 0.514)
