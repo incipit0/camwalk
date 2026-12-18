@@ -260,8 +260,13 @@ function moonGate(k: Kit) {
       for (const s of [-1, 1]) k.box(x + s * (a / 2 + 0.052), rise / 2, z / 2, 0.107, rise, z + 0.033, buff)
   }
   ring(k, x, y, r + 0.548, 0.233, r + 0.607, 0.031, 48, ['#a18a70'], true)
-  panel(k, x, (y + r) / 2, 0.088, 0.018, y + r, '#573923')
-  for (const s of [-1, 1]) k.box(x + s * 0.073, 1.11, 0.113, 0.029, 0.402, 0.083, satin)
+  // MUMA C7 shows a single leaf. The university photograph places the
+  // recessed pull at its right stile, just inside the fixed oak cheek.
+  const stile = (8 * r) / 15,
+    height = y + Math.sqrt(r * r - stile * stile)
+  for (const s of [-1, 1]) panel(k, x + s * stile, height / 2, 0.073, 0.014, height, '#714b30')
+  panel(k, x + stile - 0.049, 1.057, 0.077, 0.061, 0.187, '#483120')
+  panel(k, x + stile - 0.052, 1.054, 0.089, 0.033, 0.159, '#231c18')
 }
 
 function sunburst(k: Kit, w: number) {
@@ -284,22 +289,17 @@ function sunburst(k: Kit, w: number) {
   ring(k, x, y, 0, 0.111, 0.228, 0.111, 24, ['#4f5959'])
   ring(k, x, y, r, 0.082, r, 0.187, 48, ['#81705d'])
   ring(k, x, y, r, 0.187, r + 0.188, 0.056, 48, radialBrick)
+  // Eight rows of hit-and-miss brickwork. The outer edge stays plumb
+  // while the lower four rows step in beneath the circular inlet.
   for (const s of [-1, 1]) {
     const count = s === 1 ? Math.min(9, Math.floor((w / 2 - 0.166 - x - 1.696) / 0.227) + 1) : 11
-    const l = x + s * (1.696 - 0.227 / 2),
-      X = l + s * count * 0.227
-    for (let j = 0; j < 10; j++) {
-      const y = 0.869 + j * 0.242
-      slats(
-        k,
-        [l, y, 0.041],
-        [X, y, 0.041],
-        [X, y + 0.078, 0.041],
-        [l, y + 0.078, 0.041],
-        count,
-        '#b69e80',
-        0.213
-      )
+    const end = x + s * (1.696 + (count - 0.5) * 0.227)
+    for (let j = 0; j < 8; j++) {
+      const n = count + Math.max(4 - j, 0),
+        l = end - s * n * 0.227,
+        b = 0.816 + j * 0.302,
+        t = b + 0.084
+      slats(k, [l, b, 0.041], [end, b, 0.041], [end, t, 0.041], [l, t, 0.041], n, '#b19a83', 0.13)
     }
   }
 }

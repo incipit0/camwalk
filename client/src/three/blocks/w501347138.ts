@@ -1,5 +1,5 @@
 import type { Kit } from '../kit'
-import { panel, quad, wall } from '../regional/eddingtonElevations'
+import { panel, quad, shelf, wall } from '../regional/eddingtonElevations'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -159,6 +159,22 @@ function stack(k: Kit) {
   })
 }
 
+// Above the lower roof on the south return, Cambridge 2000, 11 June
+// 2018. The parapet conceals the foot of the panel from Burkitt Lane.
+function roofPanel(k: Kit, roof: number) {
+  k.at(shoulder - 0.027, roof, -4.31, Math.PI / 2, () => {
+    panel(k, 0, 1.34, 0.017, 1.177, 2.68, '#4a4140')
+    panel(k, 0, 1.31, 0.031, 1.067, 2.62, '#85817a')
+    // The wording on the green plaque is illegible in the photograph.
+    panel(k, 0, 2.317, 0.048, 0.607, 0.239, '#2d7067')
+    panel(k, -0.176, 2.317, 0.061, 0.167, 0.172, '#e1e6da')
+    quad(k, [-0.227, 2.824, 0.12], [0.227, 2.824, 0.12], [0.227, 3.035, 0], [-0.227, 3.035, 0], '#eeeade')
+    panel(k, 0, 2.748, 0.304, 1.28, 0.152, '#433e3b')
+    shelf(k, 0, 2.672, 1.28, 0, 0.304, shadow)
+    wall(k, -0.64, 0, -0.64, 0.304, 2.672, 2.824, '#5c5550')
+  })
+}
+
 const model: BuildingDetail = {
   id: 'w501347138',
   name: 'Eddington Energy Centre',
@@ -188,6 +204,7 @@ const model: BuildingDetail = {
         services(k, w)
         screen(k)
         stack(k)
+        roofPanel(k, h)
       })
     } else {
       const north = near(a, -2041.9, -1478.5),
@@ -200,7 +217,7 @@ const model: BuildingDetail = {
         for (let i = 0; i < n; i++) {
           const x = w * ((i + 0.5) / n - 0.5)
           panel(k, x, 3.04, 0.027, 3.41, 1.263, shadow)
-          for (let j = 0; j < 8; j++) panel(k, x, 2.51 + j * 0.15, 0.041, 3.33, 0.072, '#655b55')
+          for (let j = -3; j <= 3; j++) panel(k, x, 3.04 + j * 0.173, 0.041, 3.33, 0.084, '#655b55')
           k.box(x, 3.664, 0.078, 3.518, 0.08, 0.179, bronze)
         }
       }

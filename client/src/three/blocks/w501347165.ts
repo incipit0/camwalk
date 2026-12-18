@@ -174,7 +174,8 @@ function glassScreen(k: Kit, span: number, pitch: number, door: number) {
 function canopy(k: Kit, span: number, pitch: number) {
   k.box(0, 5.833, 2.088, span + 1.387, 0.401, 4.361, bronze)
   k.box(0, 6.074, 2.105, span + 1.446, 0.117, 4.417, 'metal:#78817b')
-  k.box(0, 5.796, 4.276, span + 1.408, 0.266, 0.042, frame)
+  // Photo 5 shows a pale blue-green fascia between the dark edge trims.
+  k.box(0, 5.829, 4.276, span + 1.408, 0.266, 0.042, 'metal:#d3f4ef')
   for (let i = 0; i < 32; i++) {
     const z = 0.591 + 0.114 * i
     shelf(k, 0, 5.607, span + 0.018, z, z + 0.097, i % 3 ? '#956e50' : '#a77857')

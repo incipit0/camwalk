@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import { satin } from '../regional/eddington'
-import { panel, quad, reveal, shelf, slats, wall, type Point } from '../regional/eddingtonElevations'
+import { panel, quad, reveal, shelf, wall, type Point } from '../regional/eddingtonElevations'
 import {
   buff,
   lights,
@@ -21,6 +21,8 @@ import type { BuildingDetail } from './types'
 // https://www.gooood.cn/the-community-centre-and-nursery-of-university-of-cambridge-by-muma.htm
 // https://www.brick.org.uk/brick-bulletin/storeys-field
 // https://architecturetoday.co.uk/storeys-fields-forever/
+// https://www.architecturalrecord.com/articles/13927-storeys-field-community-center-and-eddington-nursery-by-muma
+// https://www.woodawards.com/portfolio/storeys-field-centre-eddington-nursery-3/
 // https://dac.dk/en/magazine/places/storeys-field-centre-and-eddington-nursery-566
 // https://eddington-cambridge.co.uk/wp-content/uploads/SFC_Poster_AW_WebPDF.pdf#page=2
 // https://www.google.com/maps/@52.2194508,0.0881014,24a,75y,150.26h,92.61t/data=!3m8!1e1!3m6!1sroHyMXc2oaAwoOgnmf05EA!2e0!5s20221101T000000
@@ -83,7 +85,7 @@ function triangle(k: Kit, x: number) {
 
 function round(k: Kit, x: number, r: number) {
   const y = 1.25,
-    n = 30
+    n = r < 0.6 ? 26 : 30
   ring(k, x, y, 0, 0.027, r * 0.731, 0.027, n, ['glass:#273632'])
   ring(k, x, y, r * 0.731, 0.027, r * 0.77, 0.069, n, ['#a94436'])
   ring(k, x, y, r * 0.77, 0.069, r * 0.807, 0.101, n, ['#4a4139'])
@@ -118,8 +120,26 @@ function square(k: Kit, x: number) {
   k.box(x, 0.428, 0.091, 1.729, 0.058, 0.231, satin)
 }
 
-// Keep independent UVs on each pitched surface so the shingle courses
-// remain horizontal even on the almost vertical cheeks of the rooflights.
+// Western red cedar on the lanterns and cloister soffits. Borrow the
+// staggered joints in the middle of the slate scan for the weathered laps.
+// Twelve horizontal courses meet at each hip, even on the steep cheeks.
+function cedar(k: Kit, a: Point, b: Point, c: Point, d: Point, soffit = false) {
+  const u = (p: Point) => (a[0] === b[0] ? p[2] : p[0]) * (soffit ? 0.66 : 1.32)
+  const tint = soffit ? 'slate:#ffd4a5' : 'slate:#ffe5cb'
+  const start = 0.538,
+    end = start + (soffit ? 15 : 12) * (3 / 28)
+  k.tri(a, b, c, tint, [
+    [u(a), start],
+    [u(b), start],
+    [u(c), end],
+  ])
+  k.tri(a, c, d, tint, [
+    [u(a), start],
+    [u(c), end],
+    [u(d), end],
+  ])
+}
+
 function lantern(k: Kit, x: number, h: number, s: number) {
   const offset = x + 3 * s,
     cap = offset + s * 1.23,
@@ -133,24 +153,8 @@ function lantern(k: Kit, x: number, h: number, s: number) {
   const lower = rim(offset, h - 0.025, 2.953, 3.863),
     upper = rim(cap, t, 1.226, 1.271)
   for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4,
-      a = lower[i],
-      b = lower[j],
-      c = upper[j],
-      d = upper[i]
-    const u = (p: Point) => (i % 2 ? p[2] : p[0])
-    const run = Math.hypot(d[1] - a[1], i % 2 ? d[0] - a[0] : d[2] - a[2])
-    const tint = 'stock:#d59e75'
-    k.tri(a, b, c, tint, [
-      [u(a), 0],
-      [u(b), 0],
-      [u(c), run * 0.572],
-    ])
-    k.tri(a, c, d, tint, [
-      [u(a), 0],
-      [u(c), run * 0.572],
-      [u(d), run * 0.572],
-    ])
+    const j = (i + 1) % 4
+    cedar(k, lower[i], lower[j], upper[j], upper[i])
   }
   k.box(cap, t, -4.78, 2.524, 0.101, 2.619, satin)
   k.box(cap, t + 0.14, -4.78, 2.169, 0.263, 2.311, satin, 0, 0, 0.053 * s)
@@ -162,6 +166,18 @@ function classroom(k: Kit, x: number, h: number, direction: number) {
   round(k, x, 0.835)
   square(k, x + direction * 2.12)
   for (const s of [-1, 1]) lantern(k, x, h, s)
+}
+
+// Narrow square noses stand well clear of the darker recessed cheeks.
+function fin(k: Kit, x: number, b: number) {
+  const l = x - 0.037,
+    r = x + 0.037,
+    z = 0.194,
+    t = 3.427
+  wall(k, l, -0.006, l, z, b, t, 'stock:#988f88', x)
+  wall(k, r, z, r, -0.006, b, t, 'stock:#beaf98', x)
+  wall(k, l, z, r, z, b, t, buff, x)
+  shelf(k, x, b, r - l, -0.006, z, '#91846e')
 }
 
 function avenue(k: Kit, w: number) {
@@ -177,23 +193,20 @@ function avenue(k: Kit, w: number) {
     }
   }
   // The actual street elevation has a silver, two-tier glazed screen.
-  // The projecting brick fins stop at the circular kitchen light.
+  // Two banks of nine fins bracket the circular kitchen light.
   lights(k, left + 17.53, 2.057, 16.437, 2.721, 12, 2.589)
   seat(k, left + 17.53, 16.715, 5)
   const eye = left + 32.64,
     door = left + 38.92
   port(k, eye, 1.87, 0.356, true)
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const x = eye + s * (1.393 + 0.177 * i)
-      wall(k, x - 0.081, 0.022, x, 0.194, 1.53, 3.43, buff)
-      wall(k, x, 0.194, x + 0.081, 0.022, 1.53, 3.43, 'stock:#e8dbbf')
-      k.tri([x - 0.081, 1.53, 0.022], [x, 1.53, 0.194], [x + 0.081, 1.53, 0.022], '#ae987c')
-    }
+    const mid = eye + s * 2.325
+    wall(k, mid - 0.71, 0.021, mid + 0.71, 0.021, 1.53, 3.427, 'stock:#908880')
+    for (let i = -4; i <= 4; i++) fin(k, mid + i * 0.168, 1.53)
   }
   for (let i = 0; i < 5; i++) {
     const h = [0.906, 1.801, 1.664, 1.15, 1.311][i]
-    k.box(eye + 3.236 + i * 0.311, 3.427 - h / 2, 0.078, 0.105, h, 0.173, buff)
+    fin(k, eye + 3.34 + i * 0.329, 3.427 - h)
   }
   seat(k, eye, 9.971, 3)
   panel(k, door, 1.693, 0.049, 2.324, 3.424, '#4d3628')
@@ -223,7 +236,7 @@ function cloister(k: Kit, w: number) {
     lights(k, x, 1.591, pitch - 0.282, 3.202, 3)
     const l = x - pitch / 2,
       r = x + pitch / 2
-    slats(k, [l, 3.133, 0.137], [r, 3.133, 0.137], [r, 3.133, 0.86], [l, 3.133, 0.86], 15, '#cb9f7b', 0.18)
+    cedar(k, [l, 3.133, 0.137], [l, 3.133, 0.86], [r, 3.133, 0.86], [r, 3.133, 0.137], true)
   }
   reveal(k, 0, 3.241, w - 0.416, 0.179, -0.044, 0.89, '#8e7152')
   panel(k, 0, 3.241, 0.89, w - 0.416, 0.179, '#8e7152')

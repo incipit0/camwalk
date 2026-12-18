@@ -85,9 +85,8 @@ function canopy(k: Kit, edge: number, h: number) {
   const last = edge - 1.539
   const support = corner(4, 1)[1] - h - 0.113 + (0.815 * (x + span - last)) / step
   k.box(last, h + support / 2, corner(4, 1)[2], 0.145, support + 0.028, 0.181, steel)
-  // Thin rails avoid closing the gaps over the lower parapet sections.
-  k.box(x + 14.318, h + 0.357, 1.958, 29.13, 0.058, 0.059, dark)
-  for (let i = 0; i < 118; i++) panel(k, x + i * 0.244, h + 0.128, 1.954, 0.026, 0.449, bronze)
+  // The east rail returns behind the round corner. The south balustrade
+  // follows the four drops in the brick parapet below.
   wall(k, edge - 0.487, 1.946, edge - 0.487, -9.479, h + 0.324, h + 0.384, dark)
   for (let i = 0; i < 47; i++) {
     const z = 1.907 - i * 0.243
@@ -122,7 +121,8 @@ function bays(k: Kit, start: number, end: number, h: number, n: number, z: numbe
   function brick(x: number, X: number, b: number, t: number, depth = z) {
     if (X - x > 0.001) wall(k, x, depth, X, depth, b, t, rose, x * 0.537, 0.537)
   }
-  panel(k, (start + end) / 2, (datum + h) / 2, z - 0.441, end - start, h - datum, dark)
+  const low = z === south ? h - 0.325 : h
+  panel(k, (start + end) / 2, (datum + low) / 2, z - 0.441, end - start, low - datum, dark)
   for (const [j, b] of floors.entries()) {
     const reversed = j === 1
     const t = b + rise
@@ -153,21 +153,41 @@ function bays(k: Kit, start: number, end: number, h: number, n: number, z: numbe
     [datum, floors[0]],
     [floors[2] + rise, h],
   ]) {
-    const back = z - 0.126
-    brick(start, end, b, t, back)
-    for (let i = 0; i < n; i++) {
-      const x = start + (i + 0.452) * pitch,
-        X = start + (i + 0.971) * pitch
+    const back = z - 0.126,
+      paired = b !== datum && z === south
+    // dRMM's south photograph shows one projecting crest over each
+    // pair of rooms. The four gaps under the folded roof admit a rail.
+    if (paired) {
+      const terrace = end - 8 * pitch
+      brick(start, terrace, b, t, back)
+      brick(terrace, end, b, low, back)
+      shelf(k, (start + terrace) / 2, t + 0.012, terrace - start, 0, back, bronze)
+      shelf(k, (terrace + end) / 2, low + 0.012, end - terrace, 0, back, bronze)
+    } else brick(start, end, b, t, back)
+    for (let i = 0; i < n; i += paired ? 2 : 1) {
+      const l = start + i * pitch,
+        x = l + (paired ? 0.904 : 0.452) * pitch,
+        X = l + (paired ? 2 : 0.971) * pitch
       wall(k, x, back, x, z, b, t, rose, x * 0.537)
       brick(x, X, b, t)
       wall(k, X, z, X, back, b, t, rose, X * 0.537)
       shelf(k, (x + X) / 2, t, X - x, back, z, bronze)
       if (b === datum) shelf(k, (x + X) / 2, b, X - x, back, z, 'metal:#8a8178')
+      if (paired) {
+        panel(k, (x + X) / 2, t, z + 0.014, X - x, 0.07, bronze)
+        const rail = i >= n - 8
+        panel(k, (l + x) / 2, rail ? low : t, back + 0.013, x - l, 0.07, bronze)
+        if (rail) {
+          panel(k, (l + x) / 2, h + 0.061, back - 0.081, x - l, 0.054, dark)
+          for (let j = 0; j < 28; j++)
+            panel(k, l + ((j + 0.5) * (x - l)) / 28, h - 0.147, back - 0.089, 0.034, 0.406, dark)
+        }
+      }
     }
     if (b === datum) shelf(k, (start + end) / 2, b, end - start, 0, back, 'metal:#857d74')
-    else shelf(k, (start + end) / 2, t + 0.012, end - start, 0, back, bronze)
+    else if (!paired) shelf(k, (start + end) / 2, t + 0.012, end - start, 0, back, bronze)
   }
-  panel(k, (start + end) / 2, h, z + 0.014, end - start, 0.07, bronze)
+  if (z !== south) panel(k, (start + end) / 2, h, z + 0.014, end - start, 0.07, bronze)
 }
 
 // A rounded stack of banded brick specials centred on the end of the
@@ -175,9 +195,10 @@ function bays(k: Kit, start: number, end: number, h: number, n: number, z: numbe
 // Use a short straight extension to absorb the small change in street yaw.
 function bend(k: Kit, x: number, h: number) {
   const d = south - east
-  function point(i: number) {
+  function point(i: number, offset = 0) {
     const a = (i * Math.PI) / 20
-    return i === 11 ? [x + east, -0.018] : [x + east * Math.sin(a), d + east * Math.cos(a)]
+    const r = east + offset
+    return i === 11 ? [x + east, -0.018] : [x + r * Math.sin(a), d + r * Math.cos(a)]
   }
   let u = x * 0.537
   for (let i = 0; i < 11; i++) {
@@ -187,15 +208,17 @@ function bend(k: Kit, x: number, h: number) {
     u += Math.hypot(a - c, b - e) * 0.537
     k.tri([x, datum, 0], [a, datum, b], [c, datum, e], 'metal:#857d74')
     k.tri([x, h, 0], [c, h, e], [a, h, b], bronze)
-    const dax = i === 10 ? 0.026 : (a - x) * 0.017,
-      db = i === 10 ? 0 : (b - d) * 0.017
-    const dc = i === 10 ? 0.026 : (c - x) * 0.017,
-      de = i === 10 ? 0 : (e - d) * 0.017
+    // Each projecting course has a shaded underside that runs back to
+    // the wall, tapering out where the turn meets the avenue elevation.
+    const [A, B] = point(i, 0.067),
+      [C, E] = point(i + 1, 0.067)
     for (let j = 0; j < 44; j++) {
-      const y = 4.633 + j * 0.201
-      wall(k, a + dax, b + db, c + dc, e + de, y, y + 0.045, '#8c706a')
+      const y = 4.633 + j * 0.2
+      // Use the diagonal to A so both facets still stand proud as the
+      // final corner C returns to the underlying masonry.
+      quad(k, [c, y, e], [C, y + 0.054, E], [A, y + 0.054, B], [a, y, b], '#644941')
     }
-    for (const y of [...floors, h]) wall(k, a + dax, b + db, c + dc, e + de, y - 0.022, y + 0.036, bronze)
+    for (const y of [...floors, h]) wall(k, A, B, C, E, y - 0.022, y + 0.036, bronze)
   }
 }
 
