@@ -48,36 +48,39 @@ function sail(k: Kit, bay: number, row: number, step: number) {
       const y = 2.32 + arch * (free[side] ? 0.385 : 0.7)
       return [x + dx * f, y + (neck - y) * (1 - r) ** 2.24, z + dz * f]
     }
-    for (let i = 0; i < 6; i++) {
-      const t = i / 6,
-        s = (i + 1) / 6
+    const spans = free[side] ? 6 : 4
+    for (let i = 0; i < spans; i++) {
+      const t = i / spans,
+        s = (i + 1) / spans
       // Fold a steel band and a narrow bolted lip around the clear opening.
       const [l, , f] = fabric(t, 0),
         [r, , g] = fabric(s, 0)
       sheet(k, [l, neck - 0.039, f], [r, neck - 0.039, g], [r, neck + 0.068, g], [l, neck + 0.068, f], steel)
       const lip = (h: number, d: number): Point => [x + (h - x) * 1.08, neck + 0.074, z + (d - z) * 1.08]
       sheet(k, [l, neck + 0.068, f], [r, neck + 0.068, g], lip(r, g), lip(l, f), grey)
-      const mid = (t + s) / 2
-      const [X, , Z] = fabric(mid, 0)
-      const dx = (r - l) * 0.132,
-        dz = (g - f) * 0.132
-      sheet(
-        k,
-        [X - dx, neck - 0.004, Z - dz],
-        [X + dx, neck - 0.004, Z + dz],
-        [X + dx, neck + 0.032, Z + dz],
-        [X - dx, neck + 0.032, Z - dz],
-        cable
-      )
+      if (i % 2 === 0) {
+        const mid = (t + s) / 2
+        const [X, , Z] = fabric(mid, 0)
+        const dx = (r - l) * 0.132,
+          dz = (g - f) * 0.132
+        sheet(
+          k,
+          [X - dx, neck - 0.004, Z - dz],
+          [X + dx, neck - 0.004, Z + dz],
+          [X + dx, neck + 0.032, Z + dz],
+          [X - dx, neck + 0.032, Z - dz],
+          cable
+        )
+      }
       if (free[side]) {
         const [p, y, q] = fabric(t, 1),
           [U, Y, V] = fabric(s, 1)
         sheet(k, [p, y, q], [U, Y, V], [U, Y - 0.043, V], [p, y - 0.043, q], '#e1dfd0')
       }
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < 4; j++) {
         // Concentrate facets at the sharp change in pitch near the crown.
-        const start = (j / 5) ** 1.4,
-          end = ((j + 1) / 5) ** 1.4
+        const start = (j / 4) ** 1.37,
+          end = ((j + 1) / 4) ** 1.37
         sheet(k, fabric(t, start), fabric(s, start), fabric(s, end), fabric(t, end), i % 3 ? canvas : '#f3f4f3')
         if (i !== 0) continue
         const [X, H, Z] = fabric(t, start),
@@ -106,53 +109,62 @@ function sail(k: Kit, bay: number, row: number, step: number) {
 }
 
 const tyre = '#282a2c'
-function wheel(k: Kit, x: number) {
-  // Separate annular side and tread. Even the bikes seen end-on have width.
-  const p = (i: number, r: number, z = 0): Point => {
-    const a = (Math.PI * i) / 8
-    return [x + Math.sin(a) * r, 0.352 - Math.cos(a) * r, z]
+// Lay the narrower tread through the sidewall. Every second point is
+// enough for the edge seen between adjacent wheels. Share the two profiles
+// across the ranks, including the spokes running right across the hub.
+function tyreProfile(count: number, spokes: number) {
+  const faces: [Point, Point, Point, Point][] = [],
+    wires: [Point, Point, Point, Point][] = []
+  const p = (i: number, r: number, z = 0): Point => [
+    Math.sin((2 * Math.PI * i) / count) * r,
+    0.352 - Math.cos((2 * Math.PI * i) / count) * r,
+    z,
+  ]
+  for (let i = 0; i < count; i++) {
+    faces.push([p(i, 0.352), p(i + 1, 0.352), p(i + 1, 0.305), p(i, 0.305)])
+    if (i % 2 === 0)
+      faces.push([p(i, 0.352, -0.017), p(i, 0.352, 0.017), p(i + 2, 0.352, 0.017), p(i + 2, 0.352, -0.017)])
   }
-  for (let i = 0; i < 16; i++) {
-    sheet(k, p(i, 0.352), p(i + 1, 0.352), p(i + 1, 0.307), p(i, 0.307), tyre)
-    sheet(k, p(i, 0.352, -0.019), p(i, 0.352, 0.019), p(i + 1, 0.352, 0.019), p(i + 1, 0.352, -0.019), tyre)
-    // A spoke crosses the hub, so the first half covers the entire ring.
-    if (i < 8)
-      sheet(
-        k,
-        p(i, 0.309, 0.007),
-        p(i + 0.048, 0.309, 0.007),
-        p(i + 8, 0.309, 0.007),
-        p(i + 8.048, 0.309, 0.007),
-        steel
-      )
+  for (let i = 0; i < spokes; i++) {
+    const a = (count * i) / (2 * spokes),
+      b = a + count / 2
+    // Tilt each wire across its width so both tips meet the sidewall
+    // without laying the metal and rubber surfaces on the same plane.
+    wires.push([p(a, 0.311, -0.002), p(a + 0.05, 0.311, 0.002), p(b, 0.311, 0.002), p(b + 0.05, 0.311, -0.002)])
   }
-  // The short axle reaches the spokes and the laterally offset forks.
-  sheet(k, [x, 0.333, -0.042], [x, 0.371, -0.042], [x, 0.371, 0.042], [x, 0.333, 0.042], grey)
-  sheet(
-    k,
-    [x - 0.019, 0.352, -0.042],
-    [x + 0.019, 0.352, -0.042],
-    [x + 0.019, 0.352, 0.042],
-    [x - 0.019, 0.352, 0.042],
-    grey
-  )
+  return { faces, wires }
+}
+const outerWheel = tyreProfile(16, 5),
+  innerWheel = tyreProfile(12, 4)
+function wheel(k: Kit, x: number, inside: boolean) {
+  const { faces, wires } = inside ? innerWheel : outerWheel
+  k.at(x, 0, 0, 0, () => {
+    for (const [a, b, c, d] of faces) sheet(k, a, b, c, d, tyre)
+    for (const [a, b, c, d] of wires) sheet(k, a, b, c, d, steel)
+    k.box(0, 0.352, 0, 0.033, 0.033, 0.092, grey)
+  })
 }
 
-// Narrow tubes use crossed strips in the wheel plane and across the rack.
-// Keep the silhouette of a diamond frame, crank, forks, saddle and handlebars.
-function cycle(k: Kit, index: number) {
+function cycle(k: Kit, index: number, inside: boolean) {
   const paint = ['#314b5c', '#5b645a', '#8a4431', '#414849', '#3b5564', '#bebdb2', '#32616e', '#2c3037'][
     index % 8
   ]
-  for (const x of [-0.519, 0.519]) wheel(k, x)
+  for (const x of [-0.519, 0.519]) wheel(k, x, inside)
   function tube(x: number, y: number, a: number, b: number, r: number, tint: string) {
-    const d = Math.hypot(a - x, b - y),
-      dx = ((y - b) * r) / d,
-      dy = ((a - x) * r) / d
-    // Keep the fork clear of the tyre and the stays beside the frame.
-    const z = tint === paint ? 0.024 : tint === grey ? 0.013 : 0.009
-    sheet(k, [x - dx, y - dy, z], [a - dx, b - dy, z], [a + dx, b + dy, z], [x + dx, y + dy, z], tint)
-    sheet(k, [x, y, z - r], [x, y, z + r], [a, b, z + r], [a, b, z - r], tint)
+    // Instanced square sections stay legible from both sides of the rack.
+    const z = tint === paint ? 0.042 : tint === grey ? 0.036 : 0.012
+    k.box(
+      (x + a) / 2,
+      (y + b) / 2,
+      z,
+      Math.hypot(a - x, b - y),
+      2 * r,
+      2 * r,
+      tint,
+      0,
+      0,
+      Math.atan2(b - y, a - x)
+    )
   }
   const bar = index % 3 ? 0.74 : 0.46,
     height = 0.98 + (index % 4) * 0.037
@@ -198,29 +210,10 @@ function cycle(k: Kit, index: number) {
 function stand(k: Kit) {
   // Galvanised Sheffield hoop, with a small bevel at the two shoulders.
   for (const side of [-1, 1]) {
-    panel(k, side * 0.376, 0.374, 0, 0.044, 0.748, steel)
-    const x = side * 0.376,
-      end = side * 0.295
-    sheet(k, [x, 0, -0.021], [x, 0, 0.021], [x, 0.75, 0.021], [x, 0.75, -0.021], grey)
-    sheet(
-      k,
-      [x + side * 0.022, 0.748, 0],
-      [x - side * 0.022, 0.748, 0],
-      [end, 0.807, 0],
-      [end, 0.851, 0],
-      steel
-    )
-    sheet(k, [x, 0.748, -0.021], [x, 0.748, 0.021], [end, 0.829, 0.021], [end, 0.829, -0.021], grey)
+    k.box(side * 0.376, 0.38, 0, 0.044, 0.76, 0.042, steel)
+    k.box(side * 0.3355, 0.7885, 0, 0.139, 0.039, 0.041, steel, 0, 0, (-side * Math.PI) / 4)
   }
-  panel(k, 0, 0.829, 0, 0.59, 0.044, steel)
-  sheet(
-    k,
-    [-0.295, 0.829, -0.021],
-    [0.295, 0.829, -0.021],
-    [0.295, 0.829, 0.021],
-    [-0.295, 0.829, 0.021],
-    steel
-  )
+  k.box(0, 0.829, 0, 0.614, 0.044, 0.042, steel)
 }
 
 function fence(k: Kit, length: number, returns = false) {
@@ -254,13 +247,17 @@ function racks(k: Kit, step: number) {
         if (j === 2) continue // inclined roof masts
         k.at(x, base, z, Math.PI / 2, () => stand(k))
         if (index % 9 === 0 || (i === 5 && row === 1 && j === 4)) continue
+        const inside = row === 1 || row === 2
+        // Racks beside both entrances are busier than the middle aisle.
+        const end = i === 0 || i === 5
+        if (!end && (inside ? index % 11 > 1 : index % 4 === 3)) continue
         const sign = index % 2 ? -1 : 1
         k.at(
           x + sign * 0.204,
           base,
           z + ((index % 5) - 2) * 0.037,
           (sign * Math.PI) / 2 + ((index % 7) - 3) * 0.045,
-          () => cycle(k, index)
+          () => cycle(k, index, !end && inside)
         )
       }
     }

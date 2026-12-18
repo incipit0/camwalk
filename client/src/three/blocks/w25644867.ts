@@ -30,9 +30,9 @@ function rise(t: number) {
 // outer sleeve slightly higher on one side, raised clear of the roof.
 function cowl(k: Kit, h: number) {
   const point = (t: number, r: number, y: number): Point => [Math.sin(t) * r, h + y, -9.6 + Math.cos(t) * r]
-  for (let i = 0; i < 24; i++) {
-    const t = (i * Math.PI) / 12,
-      u = ((i + 1) * Math.PI) / 12
+  for (let i = 0; i < 16; i++) {
+    const t = (i * Math.PI) / 8,
+      u = ((i + 1) * Math.PI) / 8
     const at = (a: number, s: number, lip = 0) =>
       point(a, 2.238 - 0.351 * s + lip, 0.519 + s * (4.013 + 0.242 * Math.sin(a)))
     sheet(k, at(t, 0), at(u, 0), at(u, 1), at(t, 1), i % 3 ? 'metal:#a8aaac' : 'metal:#b2b3b2')
@@ -51,7 +51,7 @@ function cowl(k: Kit, h: number) {
         'metal:#888c91'
       )
     }
-    if (i % 3 === 0) {
+    if (i % 2 === 0) {
       k.rod(...point(t, 1.437, -0.063), ...point(t, 1.437, 0.594), 0.062, dark, 8)
       k.cyl(0.596 * Math.sin(t), h + 2.76, -9.6 + 0.596 * Math.cos(t), 0.112, 0.112, 5.702, dark, 8)
     }
@@ -105,8 +105,8 @@ function roof(k: Kit, w: number, h: number) {
   cowl(k, h + rise(0))
 }
 
-// Far fewer hidden faces than a stack of solid bars. Four cassettes of
-// extruded slats on a separate upright, with brackets back to the wall.
+// Four banks of silver blades stand clear of the glazing. Carry their
+// narrow lips between instanced full-depth stiffeners.
 function screen(k: Kit, x: number, roofHeight: number, top: number) {
   const width = 1.324,
     low = 1.272
@@ -114,36 +114,20 @@ function screen(k: Kit, x: number, roofHeight: number, top: number) {
   k.box(x, roofHeight - 0.157, 0.205, 0.261, 0.279, 0.289, frame)
   for (const s of [-1, 1]) {
     const a = x + s * 0.556
-    panel(k, a, (low + top) / 2, 0.576, 0.042, top - low, frame)
+    k.box(a, (low + top) / 2, 0.609, 0.042, top - low + 0.048, 0.033, frame)
     for (let j = 0; j <= 4; j++) {
       const y = low + 0.087 + (j * (top - low - 0.174)) / 4
-      sheet(
-        k,
-        [a - 0.023, y, 0.012],
-        [a + 0.023, y, 0.012],
-        [a + 0.023, y, 0.621],
-        [a - 0.023, y, 0.621],
-        frame
-      )
-      sheet(k, [a, y - 0.034, 0.012], [a, y + 0.034, 0.012], [a, y + 0.034, 0.621], [a, y - 0.034, 0.621], dark)
+      k.box(a, y, 0.317, 0.045, 0.058, 0.61, dark)
     }
   }
   for (let j = 0; j < 4; j++) {
     const base = low + (j * (top - low)) / 4,
-      d = (top - low) / 4 - 0.053
-    for (let i = 0; i < 25; i++) {
-      const y = base + (d * i) / 25
-      const a = x - width / 2,
-        b = x + width / 2
-      sheet(
-        k,
-        [a, y + 0.019, 0.678],
-        [b, y + 0.019, 0.678],
-        [b, y + 0.066, 0.566],
-        [a, y + 0.066, 0.566],
-        frame
-      )
-      panel(k, x, y, 0.678, width, 0.044, i % 4 === 0 ? 'metal:#e2dfd5' : 'metal:#d3d1c6')
+      d = (top - low) / 4 - 0.064,
+      blades = 19
+    for (let i = 0; i < blades; i++) {
+      const y = base + (d * i) / blades
+      if (i === 0 || i === 10) k.box(x, y, 0.624, width, 0.054, 0.117, frame)
+      else panel(k, x, y, 0.624, width, 0.058, i % 4 === 0 ? 'metal:#e2dfd5' : 'metal:#d3d1c6')
     }
   }
 }
@@ -239,8 +223,8 @@ function lounge(k: Kit, x: number) {
     top = 11.159
   const edge: [number, number][] = [[-half, 0.16]]
   for (const s of [-1, 1])
-    for (let i = 0; i <= 6; i++) {
-      const a = ((s < 0 ? i : 6 - i) * Math.PI) / 12
+    for (let i = 0; i <= 5; i++) {
+      const a = ((s < 0 ? i : 5 - i) * Math.PI) / 10
       edge.push([s * (half - radius + radius * Math.cos(a)), front - radius + radius * Math.sin(a)])
     }
   edge.push([half, 0.16])
@@ -265,7 +249,7 @@ function lounge(k: Kit, x: number) {
         p(0, y + 0.293, 0.002),
         ['metal:#59575d', 'metal:#57565b', 'metal:#5c595e'][j % 3]
       )
-      if (i === 7)
+      if (i === 6)
         for (let u = 0; u < 3; u++) {
           const t = (u + 0.25 + (j % 2) * 0.49) / 3
           sheet(
@@ -281,7 +265,7 @@ function lounge(k: Kit, x: number) {
     for (const y of [top + 0.087, top + 0.514, top + 0.814]) {
       sheet(k, p(0, y, -0.043), p(1, y, -0.043), p(1, y + 0.032, -0.043), p(0, y + 0.032, -0.043), frame)
     }
-    if (i % 3 === 1 || i === 0 || i === 14)
+    if (i % 3 === 0 || i === 1 || i === 11)
       k.rod(...p(0, top, -0.043), ...p(0, top + 0.841, -0.043), 0.022, frame, 8)
   }
   k.box(x + half * 0.957, top + 0.42, 0.16, 0.042, 0.846, 0.043, frame)
@@ -337,17 +321,10 @@ function standingSeams(k: Kit, w: number, h: number, panels: number, curved = fa
   for (let i = 0; i < panels; i++) {
     const x = w * (i / panels - 0.5)
     const head = curved ? h + rise((2 * i) / panels - 1) - 0.048 : h
-    panel(
-      k,
-      x + (0.5 * w) / panels,
-      head / 2,
-      0.011,
-      w / panels - 0.023,
-      head,
-      [zinc, 'metal:#555458', 'metal:#515055', 'metal:#57565a'][i % 4]
-    )
-    sheet(k, [x, 0, 0], [x + 0.028, 0, 0.057], [x + 0.028, head, 0.057], [x, head, 0], dark)
-    panel(k, x + 0.031, head / 2, 0.057, 0.017, head, 'metal:#656367')
+    // Each raised joint catches the light along one side of the fold.
+    if (i % 3 === 1)
+      panel(k, x + (0.5 * w) / panels, head / 2, 0.011, w / panels - 0.023, head, 'metal:#56555a')
+    k.box(x + 0.014, head / 2, 0.029, 0.027, head, 0.061, 'metal:#666468')
   }
 }
 

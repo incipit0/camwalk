@@ -41,7 +41,7 @@ function roofline({ a, b, w, h }: Elevation) {
 type Height = ReturnType<typeof roofline>
 
 function clerestory(k: Kit, w: number, h: number, head: Height) {
-  const n = Math.max(2, Math.ceil(w / 1.708))
+  const n = Math.max(2, Math.ceil(w / 2.07))
   for (let i = 0; i < n; i++) {
     const a = w * (i / n - 0.5),
       b = w * ((i + 1) / n - 0.5)
@@ -65,12 +65,21 @@ function canopy(k: Kit, h: number) {
       sheet(k, [a, A, z], [b, B, z], [b, B + 0.359, z], [a, A + 0.359, z], light)
       panel(k, a, A + 0.174, z + Math.sign(z) * 0.006, 0.016, 0.347, zinc)
     }
-    // Continuous narrow cedar strips, visible all round the oversail.
-    for (let i = 0; i < 12; i++) {
-      const x = a + ((b - a) * i) / 12,
-        y = A + ((B - A) * i) / 12
-      const u = x + (b - a) / 12,
-        v = y + (B - A) / 12
+    // Lay open-jointed cedar boards over a single dark backing sheet.
+    sheet(
+      k,
+      [a, A + 0.008, front],
+      [b, B + 0.008, front],
+      [b, B + 0.008, back],
+      [a, A + 0.008, back],
+      '#5c3c2a'
+    )
+    const boards = 9
+    for (let i = 0; i < boards; i++) {
+      const x = a + ((b - a) * i) / boards,
+        y = A + ((B - A) * i) / boards
+      const u = x + (b - a) / boards - 0.013,
+        v = y + ((B - A) * (u - x)) / (b - a)
       sheet(
         k,
         [x, y, front],
@@ -78,14 +87,6 @@ function canopy(k: Kit, h: number) {
         [u, v, back],
         [x, y, back],
         ['#b47a4b', '#c2844e', '#af7240', '#ac7344', '#bf8050'][(j + i) % 5]
-      )
-      sheet(
-        k,
-        [x, y - 0.006, front],
-        [x + 0.014, y - 0.006, front],
-        [x + 0.014, y - 0.006, back],
-        [x, y - 0.006, back],
-        '#5c3c2a'
       )
     }
   }
@@ -96,9 +97,9 @@ function canopy(k: Kit, h: number) {
 }
 
 // Cropped courses of anthracite flat-lock zinc. Keep the shadow gap and
-// half lap at corners where the outer stair folds back onto the atrium.
+// half lap at quarter where the outer stair folds back onto the atrium.
 function courses(k: Kit, left: number, right: number, base: number, top: number, z: number) {
-  const n = Math.max(1, Math.round((top - base) / 0.512)),
+  const n = Math.max(1, Math.round((top - base) / 0.574)),
     h = (top - base) / n
   panel(k, (left + right) / 2, (base + top) / 2, z, right - left, top - base, mullion)
   for (let i = 0; i < n; i++) {
@@ -112,7 +113,7 @@ function courses(k: Kit, left: number, right: number, base: number, top: number,
       h - 0.023,
       ['metal:#686367', 'metal:#646063', 'metal:#635e63', 'metal:#686366', 'metal:#656064'][i % 5]
     )
-    for (let x = left + (i % 2 ? 0.608 : 1.569); x < right - 0.021; x += 1.943)
+    for (let x = left + (i % 2 ? 0.608 : 1.569); x < right - 0.021; x += 2.174)
       panel(k, x, y, z + 0.019, 0.014, h - 0.018, 'metal:#403b40')
   }
 }
@@ -254,22 +255,7 @@ function blade(k: Kit, x: number, base: number, top: number, tint: string) {
   panel(k, x, (top + base) / 2, depth + 0.002, 0.036, top - base, tint)
   k.box(x, (top + base) / 2, 0.7, 0.034, top - base, 0.954, 'plateGlass:' + tint)
   for (const a of [base + 0.024, top - 0.024]) {
-    sheet(
-      k,
-      [x - 0.061, a, 0.022],
-      [x + 0.061, a, 0.022],
-      [x + 0.042, a, 1.212],
-      [x - 0.042, a, 1.212],
-      mullion
-    )
-    sheet(
-      k,
-      [x + 0.034, a - 0.029, 0.022],
-      [x + 0.034, a + 0.031, 0.022],
-      [x + 0.034, a + 0.031, 1.217],
-      [x + 0.034, a - 0.029, 1.217],
-      mullion
-    )
+    k.box(x, a, 0.619, 0.094, 0.066, 1.193, mullion)
     panel(k, x, a, 1.219, 0.088, 0.06, light)
   }
 }
@@ -366,14 +352,17 @@ function lobby(k: Kit, l: number, r: number, head: Height) {
 // The south elevation has two suspended meeting rooms clad in silver
 // AZENGAR. The narrower end bay turns the corner over the service court.
 function pod(k: Kit, left: number, right: number, head: Height, end: boolean) {
-  const radius = 1.128,
+  const quarter = 4,
+    face = quarter + 1,
+    side = 2 * face,
+    radius = 1.128,
     front = end ? 1.966 : 2.108,
     base = 7.038,
     centre = (left + right) / 2
   const path: [number, number][] = [[left, 0.048]]
   for (const s of [-1, 1]) {
-    for (let i = 0; i <= 5; i++) {
-      const a = ((s < 0 ? i : 5 - i) * Math.PI) / 10
+    for (let i = 0; i <= quarter; i++) {
+      const a = ((s < 0 ? i : quarter - i) * Math.PI) / (2 * quarter)
       path.push([
         (s < 0 ? left : right) + s * radius * (Math.cos(a) - 1),
         front - radius + radius * Math.sin(a),
@@ -386,10 +375,11 @@ function pod(k: Kit, left: number, right: number, head: Height, end: boolean) {
   for (let i = 0; i < path.length - 1; i++) {
     const [l, z] = path[i],
       [r, d] = path[i + 1]
+    const lipDirection = i > 0 && i < side ? 4 : i === side + 1 ? -4 : 0
     const v = (u: number, y: number, lip = 0): Point => [
       centre + (l - centre + (r - l) * u) * (1 + lip),
       y,
-      z + (d - z) * u + (i > 0 && i < 12 ? lip * 4 : i === 13 ? -lip * 4 : 0),
+      z + (d - z) * u + lip * lipDirection,
     ]
     const lower = v(0, base),
       upper = v(1, base)
@@ -398,7 +388,7 @@ function pod(k: Kit, left: number, right: number, head: Height, end: boolean) {
     k.tri([centre, base, 0.037], lower, upper, 'metal:#9b9d9d')
     sheet(k, lower, upper, v(1, b), v(0, a), '#b1b4b3')
     // Cut the last tile to the slope, including the long east return.
-    const courseHeight = 0.383
+    const courseHeight = 0.446
     const limit = base + Math.floor((Math.min(a, b) - base) / courseHeight) * courseHeight
     if (Math.abs(a - b) > 0.2)
       sheet(k, v(0, limit, 0.001), v(1, limit, 0.001), v(1, b, 0.001), v(0, a, 0.001), '#dbddd9')
@@ -414,8 +404,8 @@ function pod(k: Kit, left: number, right: number, head: Height, end: boolean) {
         v(0, at(a), 0.002),
         ['#d9d9d3', '#e1e0da', '#d7d9d6', '#e3e3dd'][j % 4]
       )
-      if ((i === 6 || i === 12) && Math.abs(r - l) + Math.abs(d - z) > 3) {
-        const n = Math.ceil((Math.abs(r - l) + Math.abs(d - z)) / 1.732)
+      if ((i === face || i === side) && Math.abs(r - l) + Math.abs(d - z) > 3) {
+        const n = Math.ceil((Math.abs(r - l) + Math.abs(d - z)) / 2.041)
         for (let m = 0; m < n; m++) {
           const t = (m + 0.206 + (j % 2) * 0.5) / n
           sheet(

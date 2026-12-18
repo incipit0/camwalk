@@ -104,9 +104,9 @@ function bow(k: Kit, x: number, y: number) {
     high = y + 1.213
   const profile = (u: number) => 1.198 - 0.195 * u * u
   panel(k, x, y, 0.481, 3.213, 2.413, '#563428')
-  for (let i = 0; i < 8; i++) {
-    const t = i / 4 - 1,
-      u = (i + 1) / 4 - 1
+  for (let i = 0; i < 6; i++) {
+    const t = i / 3 - 1,
+      u = (i + 1) / 3 - 1
     const a = x + t * 1.57,
       b = x + u * 1.57,
       z = profile(t),
@@ -126,7 +126,7 @@ function bow(k: Kit, x: number, y: number) {
         joint
       )
     }
-    if (i % 2 === 0 && i) panel(k, a, y, z + 0.008, 0.015, 2.414, joint)
+    if (i % 2) panel(k, a, y, z + 0.008, 0.015, 2.414, joint)
   }
   for (const s of [-1, 1]) {
     const a = x + s * 1.57
@@ -326,17 +326,31 @@ function offices(k: Kit, start: [number, number], w: number, h: number) {
     const x = (length * (i + 0.5)) / bays - w / 2
     for (let j = 0; j < 3; j++) {
       const y = 1.927 + 3.551 * j
-      reveal(
-        k,
-        x,
-        y,
-        0.017,
-        1.326,
-        1.638,
-        0.16,
-        court ? '#786456' : '#e5d5bd',
-        ['glass:#526364', 'glass:#596b72', 'glass:#47575e', 'glass:#6a7776'][(i + 3 * j) % 4]
-      )
+      const tint = court ? '#786456' : '#e5d5bd'
+      const pane = ['glass:#526364', 'glass:#596b72', 'glass:#47575e', 'glass:#6a7776'][(i + 3 * j) % 4]
+      // All three floors share the thin projecting hood. At street height
+      // keep the deeper reveals and separate sill visible along each court.
+      k.box(x, y + 0.818, 0.103, 1.396, 0.044, 0.233, tint)
+      if (!j) {
+        panel(k, x, y, 0.017, 1.326, 1.638, black)
+        panel(k, x, y, 0.031, 1.209, 1.519, pane)
+        for (const side of [-1, 1]) {
+          const a = x + 0.663 * side,
+            b = x + 0.62 * side
+          sheet(
+            k,
+            [a, y - 0.818, 0.017],
+            [b, y - 0.818, 0.177],
+            [b, y + 0.81, 0.177],
+            [a, y + 0.81, 0.017],
+            tint
+          )
+        }
+        k.box(x, y - 0.833, 0.084, 1.34, 0.061, 0.201, tint)
+      } else {
+        k.box(x, y, 0.043, 1.326, 1.638, 0.099, tint)
+        panel(k, x, y, 0.099, 1.218, 1.519, pane)
+      }
     }
   }
   if (stair) landing(k, 0)
