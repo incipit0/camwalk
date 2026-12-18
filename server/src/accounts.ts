@@ -49,16 +49,27 @@ async function matches(password: string, account?: { salt: Buffer; hash: Buffer 
   return !!account && timingSafeEqual(account.hash, hash)
 }
 
-export function accounts(app: Express, db: ReturnType<typeof openStore>, services = configuredServices()) {
+export function accounts(
+  app: Express,
+  db: ReturnType<typeof openStore>,
+  services = configuredServices(),
+  onEnd?: (playerId: string, token: string) => void
+) {
   const { google, sendCode, now = Date.now } = services
   const codes = verification(sendCode, now)
   const sessions = new Map<string, Session>()
+  function end(token: string) {
+    const session = sessions.get(token)
+    if (!session) return
+    sessions.delete(token)
+    onEnd?.(session.playerId, token)
+  }
   const attempts = new Map<string, { until: number; count: number }>()
   let pending = 0
   const cleanup = setInterval(() => {
     codes.cleanup()
     const time = now()
-    for (const [key, s] of sessions) if (s.expires <= time) sessions.delete(key)
+    for (const [key, s] of sessions) if (s.expires <= time) end(key)
     for (const [key, a] of attempts) if (a.until <= time) attempts.delete(key)
   }, 60_000).unref()
   function lookup(token: unknown) {
@@ -79,7 +90,7 @@ export function accounts(app: Express, db: ReturnType<typeof openStore>, service
     })
   })
   app.delete('/api/session', (req, res) => {
-    sessions.delete(req.get('authorization')?.replace(/^Bearer /, '') ?? '')
+    end(req.get('authorization')?.replace(/^Bearer /, '') ?? '')
     res.sendStatus(204)
   })
   app.post('/api/session', async (req, res) => {

@@ -23,6 +23,7 @@ import { concierge } from './concierge'
 import { accounts, type AuthServices } from './accounts'
 import { friendRoutes } from './friends'
 import { teamInvitations } from './invitations'
+import { friendPresence } from './presence'
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 // Prefer the Parade views facing the chapel before using the reverse view.
@@ -145,10 +146,10 @@ export function createWorld(
   }
 
   app.use(express.json({ limit: '8kb' }))
-  const session = accounts(app, db, auth)
-  const changed = (id: string) => io.to('friends:' + id).emit('friendsChanged')
-  const invites = teamInvitations(changed, auth?.now)
-  friendRoutes(app, db.friends, session.lookup, changed, invites, (code) => rooms.get(code))
+  const presence = friendPresence(io, db.friends.contacts)
+  const session = accounts(app, db, auth, presence.endSession)
+  const invites = teamInvitations(presence.changed, auth?.now)
+  friendRoutes(app, db.friends, session.lookup, presence, invites, (code) => rooms.get(code))
   app.post('/api/concierge', async (req, res) => {
     const request = clean(req.body?.request, 400)
     const guest = [...guests.values()].find((g) => g.token === req.body?.token)
@@ -195,7 +196,7 @@ export function createWorld(
   app.head('/models/cambridge.glb', (_, res) => res.sendStatus(204))
   io.on('connection', (socket) => {
     const account = session.lookup(socket.handshake.auth?.session)
-    if (account) socket.join('friends:' + account.playerId)
+    if (account) presence.connect(socket, account.playerId)
     socket.on('join', (options, done) => {
       if (typeof done !== 'function') return
       if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
@@ -534,6 +535,7 @@ export function createWorld(
       invites.close()
       session.close()
       await io.close()
+      presence.close()
       db.close()
     },
   }

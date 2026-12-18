@@ -1015,6 +1015,91 @@ test('strangers in separate teams can exchange IDs and become friends only by mu
   assert.deepEqual((await social(url, a.token)).data, [])
 })
 
+function connected(client: Visitor) {
+  return new Promise<void>((resolve, reject) => {
+    client.once('connect', resolve)
+    client.once('connect_error', reject)
+  })
+}
+
+test('presence is private to accepted friends and follows the last connected tab', async (t) => {
+  const { url, connect } = await setup(t)
+  const a = await account(url, 'observer')
+  const b = await account(url, 'walker')
+  const c = await account(url, 'pending')
+  const observer = connect(a.token)
+  const pending = connect(c.token)
+  await Promise.all([connected(observer), connected(pending)])
+  await social(url, a.token, b.playerId, 'request')
+  await social(url, b.token, a.playerId, 'accept')
+  await social(url, c.token, b.playerId, 'request')
+  const status = async () => (await social(url, a.token)).data[0]?.online
+  assert.equal(await status(), false)
+  const leaks: string[] = []
+  pending.on('friendsChanged', () => leaks.push('pending'))
+  const appeared = next(observer, 'friendsChanged')
+  const home = connect(b.token)
+  await appeared
+  assert.equal(await status(), true)
+  assert.equal((await social(url, c.token)).data[0].online, undefined)
+  assert.equal(
+    (await social(url, b.token)).data.find((e: { playerId: string }) => e.playerId === c.playerId).online,
+    undefined
+  )
+  assert.equal((await social(url, c.token, b.playerId)).data.online, undefined)
+
+  let updates = 0
+  observer.on('friendsChanged', () => updates++)
+  const walk = connect(b.token)
+  await walk.emitWithAck('join', { ...teamProfile, team: 'solo', public: false })
+  home.disconnect()
+  assert.equal(await status(), true)
+  walk.disconnect()
+  const reconnected = connect(b.token)
+  await connected(reconnected)
+  assert.equal(await status(), true)
+  assert.equal(updates, 0)
+  const offline = next(observer, 'friendsChanged')
+  reconnected.disconnect()
+  await offline
+  assert.equal(await status(), false)
+  assert.equal(updates, 1)
+  assert.deepEqual(leaks, [])
+  await social(url, a.token, b.playerId, 'remove')
+  assert.deepEqual((await social(url, a.token)).data, [])
+  const before = updates
+  const again = connect(b.token)
+  await connected(again)
+  assert.equal(updates, before)
+})
+
+test('signing out revokes presence for that session across tabs without affecting another session', async (t) => {
+  const { url, connect } = await setup(t)
+  const a = await account(url, 'amy')
+  const b = await account(url, 'ben')
+  const second = await account(url, 'ben', false)
+  const observer = connect(a.token)
+  const tabs = [observer, connect(b.token), connect(b.token), connect(second.token)]
+  await Promise.all(tabs.map(connected))
+  await social(url, b.token, a.playerId, 'request')
+  const accepted = await social(url, a.token, b.playerId, 'accept')
+  assert.equal(accepted.data[0].online, true)
+  const signOut = (token?: string) =>
+    fetch(url + '/api/session', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + token },
+    })
+  await signOut(b.token)
+  assert.equal((await social(url, a.token)).data[0].online, true)
+  const offline = next(observer, 'friendsChanged')
+  await signOut(second.token)
+  await offline
+  assert.equal((await social(url, a.token)).data[0].online, false)
+  const revoked = connect(b.token)
+  await connected(revoked)
+  assert.equal((await social(url, a.token)).data[0].online, false)
+})
+
 async function direct(
   url: string,
   token: string | undefined,

@@ -37,6 +37,14 @@ export function openFriends(db: Database.Database) {
   const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
   const accepted = db.prepare(`SELECT 1 FROM friendships WHERE accepted=1
     AND min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)`)
+  const contacts = db
+    .prepare(
+      `
+    SELECT CASE WHEN sender=@me THEN recipient ELSE sender END
+    FROM friendships WHERE accepted=1 AND (sender=@me OR recipient=@me)
+  `
+    )
+    .pluck()
   const list = db.prepare(`
     SELECT w.playerId, w.name,
       CASE WHEN f.accepted THEN 'friends' WHEN f.sender=@me THEN 'outgoing' ELSE 'incoming' END AS state,
@@ -73,6 +81,7 @@ export function openFriends(db: Database.Database) {
     displayName: (id: string, name: string) => rename.run(name, id, name),
     find: (id: string) => lookup.get(id) as Walker | undefined,
     isFriend: (me: string, other: string) => !!accepted.get({ me, other }),
+    contacts: (me: string) => contacts.all({ me }) as string[],
     list: (me: string) => list.all({ me, cutoff: messageCutoff() }) as ConnectionEntry[],
     update: (me: string, other: string, action: FriendAction) =>
       Object.hasOwn(changes, action) && changes[action].run({ me, other }).changes === 1,
@@ -83,11 +92,18 @@ export function friendRoutes(
   app: Express,
   friends: ReturnType<typeof openFriends>,
   lookup: (token: string) => { playerId: string } | undefined,
-  changed: (id: string) => void,
+  presence: { changed: (id: string) => void; online: (id: string) => boolean },
   invites: ReturnType<typeof teamInvitations>,
   roomByCode: (code: string) => Room | undefined
 ) {
-  const list = (me: string) => invites.list(me, friends.list(me))
+  const { changed, online } = presence
+  const list = (me: string) => {
+    const entries = friends.list(me)
+    for (const entry of entries) {
+      if (entry.state === 'friends') entry.online = online(entry.playerId)
+    }
+    return invites.list(me, entries)
+  }
   const attempts = new Map<string, { until: number; count: number }>()
   app.use('/api/friends', (req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -129,6 +145,7 @@ export function friendRoutes(
       return void res.status(409).json({ error: 'That action is no longer available. Check your requests.' })
     if (action === 'remove') invites.unfriend(me, other)
     changed(other)
+    changed(me)
     res.json(list(me))
   })
 }

@@ -165,6 +165,7 @@ try {
   await button(a, 'Search player ID').click()
   await button(a, 'Add friend').click()
   await friends(a).getByText('Request sent to Charlie.').waitFor()
+  assert.equal(await friends(a).locator('.friend-status').count(), 0)
   assert.equal(await button(a, 'Invite Charlie').count(), 0)
   await friends(a).getByLabel('Close friends').click()
   await b.getByLabel('Incoming requests').waitFor()
@@ -181,6 +182,7 @@ try {
     0
   )
   await button(a, 'Invite Charlie').waitFor()
+  await friends(a).getByText('Online', { exact: true }).waitFor()
   await a.screenshot({ path: 'test-results/invite-friends.png' })
   await a.setViewportSize({ width: 375, height: 740 })
   assert(await friends(a).evaluate((el) => el.scrollWidth <= el.clientWidth))
@@ -304,6 +306,7 @@ try {
   await b.screenshot({ path: 'test-results/friend-request.png' })
   await friends(b).getByRole('button', { name: 'Accept' }).click()
   await friends(b).getByText('You and Rowan are now friends.').waitFor()
+  await friends(b).getByText('Online', { exact: true }).waitFor()
   console.log('Friend search, request badge and acceptance passed.')
   const dm = (page: Page) => friends(page).getByRole('textbox', { name: 'Direct message', exact: true })
   const unread = (page: Page) => page.locator('.friends-open .dm-count')
@@ -404,10 +407,12 @@ try {
       .count(),
     0
   )
+  await friends(b).getByText('Offline', { exact: true }).waitFor()
   await b.screenshot({ path: 'test-results/friends-team-panel.png' })
   await button(b, 'Invite Rowan').click()
   await button(b, 'Cancel invite to Rowan').waitFor()
   await button(b, 'Message Rowan').click()
+  await friends(b).getByText('Offline', { exact: true }).waitFor()
   await dm(b).fill('I’ll bring tea!')
   await dm(b).press('Enter')
   await friends(b).getByText('I’ll bring tea!').waitFor()
@@ -415,6 +420,8 @@ try {
   await a.bringToFront()
   await a.goto(home)
   await unread(a).filter({ hasText: '1' }).waitFor()
+  await friends(b).getByText('Online', { exact: true }).waitFor()
+  console.log('Only accepted friends saw presence, including live changes in the conversation.')
   const invitation = a.getByRole('region', { name: 'Team invitation from Charlie' })
   await invitation.getByText(/Walk in progress/).waitFor()
   assert(
@@ -478,6 +485,7 @@ try {
   await button(a, 'Friends').click()
   await button(a, 'Message Charlie').click()
   await friends(a).getByText('Where shall we meet?').waitFor()
+  await friends(a).getByText('Online', { exact: true }).waitFor()
   await friends(a).getByLabel('Close friends').click()
   await a.getByTitle('Text chat').click()
   await a.getByPlaceholder('Say hello…').fill('/pip teleport me to Market Square')

@@ -14,6 +14,7 @@ import type { Connection } from './App'
 import { sessionKey } from './SignIn'
 import { friendApi } from './friendApi'
 import { DirectMessages } from './DirectMessages'
+import { FriendStatus } from './FriendStatus'
 import './friends.css'
 
 type Props = {
@@ -243,6 +244,7 @@ export function Friends({
         <div>
           <strong>{name}</strong>
           <small>{id}</small>
+          {state === 'friends' && <FriendStatus online={entry?.online} />}
         </div>
         <div className="friend-actions">
           {!state && action('Add friend', 'request')}

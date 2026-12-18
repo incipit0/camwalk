@@ -49,6 +49,7 @@ export type TeamInvitation = { id: string; walking: boolean; members: number }
 export type ConnectionEntry = Walker & {
   state: FriendState
   unread: number
+  online?: boolean
   invitation?: TeamInvitation
   sentInvite?: string
 }

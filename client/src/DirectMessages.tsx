@@ -7,6 +7,7 @@ import {
   type MessageHistory,
 } from '@camwalk/shared'
 import { friendApi } from './friendApi'
+import { FriendStatus } from './FriendStatus'
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 const date = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -122,7 +123,10 @@ export function DirectMessages({ friend, refresh, back }: Props) {
         </button>
         <div>
           <h2>{friend.name}</h2>
-          <small>{friend.playerId}</small>
+          <div className="dm-identity">
+            <small>{friend.playerId}</small>
+            <FriendStatus online={friend.online} />
+          </div>
         </div>
       </header>
       <div

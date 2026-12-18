@@ -127,6 +127,35 @@
   display: block;
   overflow-wrap: anywhere;
 }
+.friend-status,
+.dm-identity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.dm-identity {
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.friend-status {
+  color: #73604d;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+.friend-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.friend-status[data-online='true'] {
+  color: #236344;
+}
+.friend-status[data-online='true']::before {
+  background: #2c895b;
+}
 .friends-panel .friend-initial {
   display: grid;
   place-items: center;

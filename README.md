@@ -146,6 +146,8 @@ On the home screen, open **Friends** and select **Invite** beside an accepted fr
 
 Only the invited account can join with that invitation. It expires after ten minutes, when the inviter leaves, when the team fills, when the friendship ends or when the server restarts. Room links no longer work.
 
+Only accepted friends see **Online** or **Offline** in the friend list and in direct messages. Online means at least one signed-in tab is connected, including the home screen and lobby. A brief reconnect keeps your status steady. CamWalk stores no last-seen history.
+
 Starting a signed-in walk or joining a lobby sets the display name other walkers see when they search your ID. Neither your username nor your Google account details are part of the public profile. Guests can still walk and use nearby voice, but have no permanent profile.
 
 ### Direct messages
