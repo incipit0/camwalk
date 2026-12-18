@@ -106,6 +106,45 @@ const wayApproaches: Viewpoint[] = [
     pitch: 0,
     aliases: [],
   },
+  // The two Old Schools courts lie behind the Trinity Lane arch
+  // n1490411025. Stay on the lane, outside private way w135762316.
+  {
+    name: 'Cobble Court',
+    pos: [-102, -138],
+    view: [-56.5, -140.1], // w135762299
+    pitch: 0.16,
+    aliases: ['Old Schools Cobble Court'],
+  },
+  {
+    name: 'West Court',
+    pos: [-102, -136.8],
+    view: [-63.1, -141.35], // w135762303
+    pitch: 0.16,
+    aliases: ['Old Schools West Court'],
+  },
+  // Trinity visitors meet at Great Gate. Each bearing from the forecourt
+  // to the original pin passes through the gate at [6, -349.25].
+  {
+    name: 'Half-Moon Steps',
+    pos: [20.4, -355.16],
+    view: [-89.45, -310.1], // w681099118
+    pitch: 0.38,
+    aliases: ['Halfmoon Steps', 'Trinity Half-Moon Steps'],
+  },
+  {
+    name: 'The Cloisters',
+    pos: [26.4, -348.95],
+    view: [-134.35, -351.3], // w681114790
+    pitch: 0.34,
+    aliases: ['Trinity Cloisters'],
+  },
+  {
+    name: 'Tribunal',
+    pos: [21.6, -352.76],
+    view: [-112.8, -322.55], // w681114787
+    pitch: 0.38,
+    aliases: ['Trinity Tribunal'],
+  },
 ]
 
 export const regionalApproaches = [
