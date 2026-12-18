@@ -210,13 +210,13 @@ function bend(k: Kit, x: number, h: number) {
     k.tri([x, h, 0], [c, h, e], [a, h, b], bronze)
     // Each projecting course has a shaded underside that runs back to
     // the wall, tapering out where the turn meets the avenue elevation.
-    const [A, B] = point(i, 0.067),
-      [C, E] = point(i + 1, 0.067)
+    const [A, B] = point(i, 0.04),
+      [C, E] = point(i + 1, 0.04)
     for (let j = 0; j < 44; j++) {
       const y = 4.633 + j * 0.2
       // Use the diagonal to A so both facets still stand proud as the
       // final corner C returns to the underlying masonry.
-      quad(k, [c, y, e], [C, y + 0.054, E], [A, y + 0.054, B], [a, y, b], '#644941')
+      quad(k, [c, y, e], [C, y + 0.04, E], [A, y + 0.04, B], [a, y, b], '#dfbda6')
     }
     for (const y of [...floors, h]) wall(k, A, B, C, E, y - 0.022, y + 0.036, bronze)
   }
