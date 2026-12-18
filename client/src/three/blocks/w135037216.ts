@@ -2,6 +2,7 @@ import type { Kit } from '../kit'
 import {
   bevel,
   consoleBracket,
+  disc,
   handle,
   oval,
   panel,
@@ -111,11 +112,11 @@ function entrance(k: Kit) {
   handle(k, -0.378, 1.132, 0.168, 0.623, silver)
   // Printed produce strip on the return beside the single leaf.
   panel(k, 0.641, 1.183, 0.15, 0.29, 2.089, '#35402a')
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 11; i++) {
     const u = 0.647 + ((i % 2) - 0.5) * 0.075,
-      v = 0.252 + i * 0.151
-    oval(k, u, v, 0.153 + i * 0.002, 0.099, 0.097, fruit[i % fruit.length], 8)
-    strip(k, u - 0.057, v + 0.042, u - 0.014, v + 0.064, 0.185, 0.022, '#e6b671')
+      v = 0.265 + i * 0.182
+    disc(k, u, v, 0.154 + (i % 2) * 0.004, 0.107, fruit[i % fruit.length], 0.003, 8)
+    if (i % 2) strip(k, u - 0.057, v + 0.042, u - 0.014, v + 0.064, 0.161, 0.022, '#e6b671')
   }
   panel(k, -0.646, 1.446, 0.151, 0.26, 0.349, white)
   for (let i = 0; i < 4; i++) panel(k, -0.646, 1.52 - i * 0.044, 0.155, 0.187, 0.013, '#61605a')
@@ -128,17 +129,17 @@ function provisions(k: Kit, w: number) {
     const y = 0.551 + j * 0.42
     k.box(0, y, 0.122, w - 0.104, 0.063, 0.157, wood)
     panel(k, 0, y + 0.014, 0.204, w - 0.096, 0.021, '#d3a676')
-    for (let i = 0; i < 12; i++) {
-      const step = (w - 0.151) / 12,
-        x = step * (i - 5.5),
+    for (let i = 0; i < 10; i++) {
+      const step = (w - 0.151) / 10,
+        x = step * (i - 4.5),
         d = (Math.floor(i / 3) + j * 2) % 7,
         h = 0.198 + (((i % 3) * 7 + j * 4) % 5) * 0.026
       const pigment = d === 6 ? '#c7ad80' : fruit[d]
       panel(k, x, y + 0.034 + h / 2, 0.164, step - 0.021, h, pigment)
-      panel(k, x + step * 0.369, y + 0.033 + h / 2, 0.168, 0.029, h, '#725438')
+      if (i % 3 === 2) panel(k, x + step * 0.399, y + 0.033 + h / 2, 0.168, 0.029, h, '#725438')
       if ((i + j) % 3) {
         panel(k, x - 0.011, y + 0.067 + h / 2, 0.171, step - 0.077, 0.078, '#dac895')
-        panel(k, x - 0.021, y + 0.067 + h / 2, 0.175, 0.133, 0.023, pigment)
+        if (i % 2) panel(k, x - 0.021, y + 0.067 + h / 2, 0.175, 0.133, 0.023, pigment)
       } else {
         panel(k, x, y + 0.044 + h, 0.172, step - 0.059, 0.031, '#f0e2bf')
         panel(k, x, y, 0.209, 0.123, 0.05, white)
@@ -150,10 +151,9 @@ function provisions(k: Kit, w: number) {
     k.box(x, 1.809, 0.101, w * 0.459, 0.21, 0.087, '#805631')
     for (let i = 0; i < 7; i++) {
       const u = x + (i - 3) * 0.194
-      oval(k, u, 1.965, 0.137 + (i % 2) * 0.005, 0.112, 0.093, fruit[(i + s + 1) % fruit.length], 8)
-      oval(k, u - 0.079, 1.884, 0.155, 0.094, 0.083, fruit[(i + s + 2) % fruit.length], 7)
+      disc(k, u, 1.965, 0.139 + (i % 2) * 0.005, 0.111, fruit[(i + s + 1) % fruit.length], 0.055)
+      if (i % 2) disc(k, u - 0.079, 1.884, 0.157, 0.094, fruit[(i + s + 2) % fruit.length], 0.046)
       strip(k, u - 0.061, 1.993, u - 0.026, 2.016, 0.148, 0.023, '#ddad6c')
-      strip(k, u - 0.121, 1.92, u - 0.095, 1.931, 0.159, 0.018, '#e4b66f')
     }
     for (const y of [1.764, 1.83]) panel(k, x, y, 0.168, w * 0.454, 0.036, '#cf9764')
   }
@@ -167,12 +167,12 @@ function counter(k: Kit, w: number) {
     const step = (w - 0.139) / 4,
       x = (j - 1.5) * step
     panel(k, x, 0.824, 0.185, step - 0.025, 0.621, j % 2 ? '#674236' : '#4f392f')
-    oval(k, x, 0.839, 0.19, 0.342, 0.225, '#e0d2b0', 12)
-    for (let i = -1; i <= 1; i++) {
-      const u = x + 0.159 * i,
+    oval(k, x, 0.839, 0.19, 0.342, 0.225, '#e0d2b0', 10)
+    for (let i = -1; i <= 1; i += 2) {
+      const u = x + 0.101 * i,
         y = 0.831 + 0.067 * Math.cos(i + j)
-      oval(k, u, y, 0.199 + i * 0.003, 0.128, 0.091, j % 2 ? '#a64631' : '#ca8353', 8)
-      for (let n = -1; n <= 1; n++)
+      oval(k, u, y, 0.199 + i * 0.003, 0.159, 0.106, j % 2 ? '#a64631' : '#ca8353', 7)
+      for (let n = -1; n <= 1; n += 2)
         strip(
           k,
           u - 0.067 + n * 0.042,
@@ -206,9 +206,8 @@ function supermarket(k: Kit, w: number) {
     k.at(s * (0.852 + width / 2), 0, 0, 0, () => {
       k.box(0, 1.506, 0.035, width, 2.169, 0.061, 'retailWindow:#776958')
       k.box(0, 0.182, 0.107, width, 0.481, 0.218, putty)
-      for (const i of [-1, 1])
-        bevel(k, (i * width) / 4, 0.193, 0.234, width / 2 - 0.068, 0.337, 0.022, white, '#a89f8f')
-      oval(k, -s * width * 0.286, 0.185, 0.238, 0.135, 0.133, black, 16)
+      for (const i of [-1, 1]) k.box((i * width) / 4, 0.193, 0.221, width / 2 - 0.081, 0.325, 0.026, white)
+      oval(k, -s * width * 0.286, 0.185, 0.238, 0.135, 0.133, black, 12)
       for (let i = -2; i <= 2; i++)
         panel(k, -s * width * 0.286, 0.185 + 0.037 * i, 0.241, 0.218 - 0.027 * Math.abs(i), 0.01, '#5a5853')
       k.box(0, 0.441, 0.119, width, 0.089, 0.263, silver)

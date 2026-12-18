@@ -42,46 +42,40 @@ function chimney(k: Kit, [x, y, z]: Point, yaw: number, end: boolean) {
 function oriel(k: Kit, painted: boolean) {
   const half = painted ? 0.795 : 0.746,
     radius = painted ? 0.604 : 0.592
+  // Sweep both returns as a single section. The middle rail is continuous
+  // behind its centre mullion. Adjacent bands share every edge point.
+  const arc = Array.from({ length: 12 }, (_, i) => {
+    const a = ((i < 6 ? i - 5 : i - 6) * Math.PI) / 10
+    return [i < 6 ? -half : half, Math.sin(a), Math.cos(a)]
+  })
+  const section = (y: number, r: number): Point[] => arc.map(([x, s, c]) => [x + r * s, y, r * c])
+  const foot = section(3.53, 0.276)
+  let prev = foot
+  const band = (y: number, r: number, paint: string) => {
+    const top = section(y, r)
+    for (let i = 1; i < top.length; i++) quad(k, prev[i - 1], prev[i], top[i], top[i - 1], paint)
+    prev = top
+  }
+  band(3.771, radius - 0.04, stone)
+  band(3.821, radius + 0.081, '#aaa798')
+  band(3.895, radius + 0.081, white)
+  band(4.025, radius, stone)
+  band(4.909, radius, painted ? 'glass:#8f999d' : 'glass:#a5b0b4')
+  band(4.92, radius + 0.052, '#8c8880')
+  band(4.984, radius + 0.052, white)
+  band(5.807, radius + 0.025, painted ? 'glass:#c0cace' : 'glass:#87969d')
+  band(5.965, radius + 0.115, '#c5c3ba')
+  band(6.045, radius + 0.115, white)
+  band(6.102, radius + 0.146, lead)
+  for (const cap of [foot, prev]) for (let i = 2; i < cap.length; i++) k.tri(cap[0], cap[i - 1], cap[i], lead)
   for (const s of [-1, 1]) {
-    const point = (i: number, y: number, r: number): Point => {
-      if (i === 0) return [0, y, r]
-      const angle = ((i - 1) * Math.PI) / 10
-      return [s * (half + r * Math.sin(angle)), y, r * Math.cos(angle)]
-    }
-    const band = (y: number, r: number, top: number, t: number, paint: string) => {
-      for (let i = 0; i < 6; i++)
-        quad(k, point(i, y, r), point(i + 1, y, r), point(i + 1, top, t), point(i, top, t), paint)
-    }
-    band(3.53, 0.276, 3.627, 0.443, '#b9b3a7')
-    band(3.627, 0.443, 3.771, radius - 0.04, stone)
-    band(3.771, radius - 0.04, 3.821, radius + 0.081, '#aaa798')
-    band(3.821, radius + 0.081, 3.895, radius + 0.081, white)
-    band(3.895, radius + 0.081, 3.932, radius + 0.008, stone)
-    band(3.932, radius + 0.008, 4.025, radius, white)
-    band(4.025, radius, 4.909, radius, painted ? 'glass:#8f999d' : 'glass:#a5b0b4')
-    band(4.909, radius, 4.92, radius + 0.052, '#8c8880')
-    band(4.92, radius + 0.052, 4.984, radius + 0.052, white)
-    band(4.984, radius + 0.052, 5.807, radius + 0.025, painted ? 'glass:#c0cace' : 'glass:#87969d')
-    band(5.807, radius + 0.025, 5.9, radius + 0.044, white)
-    band(5.9, radius + 0.044, 5.965, radius + 0.115, '#c5c3ba')
-    band(5.965, radius + 0.115, 6.045, radius + 0.115, white)
-    band(6.045, radius + 0.115, 6.102, radius + 0.146, lead)
-    // Cap the top and underside of each return with a fan. The flat
-    // apices close against the uninterrupted wall behind the projection.
-    for (const [y, r] of [
-      [6.102, radius + 0.146],
-      [3.53, 0.276],
-    ]) {
-      quad(k, [0, y, 0], [s * half, y, 0], point(1, y, r), point(0, y, r), lead)
-      for (let i = 1; i < 6; i++) k.tri([s * half, y, 0], point(i, y, r), point(i + 1, y, r), lead)
-    }
-    k.box(s * half, 4.91, radius + 0.01, 0.142, 1.992, 0.117, white)
+    k.box(s * half, 4.916, radius + 0.01, 0.142, 1.819, 0.117, white)
     k.box(s * (half + radius + 0.018), 4.91, 0.051, 0.107, 1.984, 0.114, white)
   }
   for (const x of [-half, 0, half]) {
-    if (!x) k.box(0, 4.91, radius + 0.01, 0.162, 1.992, 0.117, white)
-    for (const i of [-1, 1]) panel(k, x + i * 0.041, 4.916, radius + 0.073, 0.016, 1.865, '#bdb8ad')
-    for (const y of [4.038, 5.794]) bevel(k, x, y, radius + 0.096, 0.191, 0.094, 0.031, white, stone, 0.016)
+    if (!x) k.box(0, 4.916, radius + 0.01, 0.162, 1.819, 0.117, white)
+    for (const i of [-1, 1]) panel(k, x + i * 0.041, 4.916, radius + 0.073, 0.016, 1.762, '#bdb8ad')
+    for (const y of [4.038, 5.794]) k.box(x, y, radius + 0.077, 0.18, 0.081, 0.038, white)
   }
 }
 
@@ -112,7 +106,7 @@ function attic(k: Kit, wall: string, painted: boolean) {
     strip(k, 0, ridge - 0.073, x, top - 0.073, 0.09, 0.06, painted ? iron : stone)
     const cx = s * 0.506
     panel(k, cx, 6.978, 0.015, 0.776, 1.211, '#665e51')
-    bevel(k, cx, 6.976, 0.051, 0.729, 1.16, 0.035, white, '#aba495', 0.023)
+    k.box(cx, 6.976, 0.031, 0.703, 1.142, 0.04, white)
     panel(k, cx, 6.977, 0.055, 0.587, 1.029, painted ? 'glass:#839398' : 'glass:#c2cbcd')
     panel(k, cx, 6.977, 0.075, 0.034, 1.054, white)
     if (painted) {
@@ -135,21 +129,10 @@ function eavesRun(k: Kit, start: number, end: number, painted: boolean) {
   const w = end - start,
     x = (end + start) / 2,
     bricks = Math.floor(w / 0.193)
-  panel(k, x, 6.217, 0.009, w, 0.196, painted ? '#cccac2' : '#a26c57')
-  for (let i = 0; i < bricks; i++) {
+  panel(k, x, 6.217, 0.009, w, 0.196, painted ? '#deddd6' : '#a26c57')
+  for (let i = 0; i < bricks; i += 2) {
     const u = start + ((i + 0.5) * w) / bricks
-    panel(k, u, 6.222, 0.016, w / bricks - 0.011, 0.181, painted ? '#e2e1dc' : i % 3 ? '#a6684e' : '#af7359')
-    if (i % 2 === 0) {
-      // The upper face of each projecting header is buried in the bed
-      // course. Keep the two shaded sides and exposed underside only.
-      const shadow = painted ? '#ccc7b9' : '#844f38'
-      const l = u - 0.055,
-        r = u + 0.055
-      panel(k, u, 6.226, 0.083, 0.11, 0.162, painted ? white : '#b3765b')
-      for (const edge of [l, r])
-        quad(k, [edge, 6.145, 0.015], [edge, 6.145, 0.083], [edge, 6.307, 0.083], [edge, 6.307, 0.015], shadow)
-      quad(k, [l, 6.145, 0.015], [l, 6.145, 0.083], [r, 6.145, 0.083], [r, 6.145, 0.015], shadow)
-    }
+    k.box(u, 6.226, 0.043, 0.11, 0.162, 0.08, painted ? white : i % 3 ? '#b3765b' : '#b07b5f')
   }
   k.box(x, 6.334, 0.042, w - 0.014, 0.056, 0.155, painted ? stone : '#bf8c6a')
   k.box(x, 6.402, 0.116, w, 0.112, 0.185, iron)
@@ -205,7 +188,7 @@ function upperStorey(k: Kit, w: number, n: Front, wall: string) {
       const x = s * 2.365
       k.at(x, 0, 0, 0, () => passageDormer(k))
       head(k, x, 5.623, 2.449, 0.034, buff)
-      bevel(k, x, 4.871, 0.052, 2.456, 1.495, 0.047, white, '#928777', 0.029)
+      k.box(x, 4.871, 0.027, 2.428, 1.465, 0.05, white)
       for (const i of [-1.5, -0.5, 0.5, 1.5]) {
         const u = x + i * 0.586
         panel(k, u, 4.866, 0.063, 0.512, 1.336, s < 0 ? 'glass:#b7c4ca' : 'glass:#7a8c96')
@@ -220,13 +203,14 @@ function upperStorey(k: Kit, w: number, n: Front, wall: string) {
     if (n === 24) {
       // Paint has obscured most of the mortar on the raised gable.
       for (let i = 0; i < 64; i++) {
+        if ((i * 4) % 11 > 3) continue
         const y = 3.595 + i * 0.078
         const width = y < 6.38 ? w - 0.01 : 2.416 * Math.min(1, (8.714 - y) / 0.98)
         panel(k, 0, y, 0.007, width, i % 4 ? 0.004 : 0.006, i % 5 ? '#cbcfce' : '#c2c4c3')
         // Where the paint has worn, short staggered joints read through.
-        if (y < 6.2) {
+        if (y < 6.2 && i % 2) {
           const x = 1.604 + ((i * 7) % 15) * 0.113
-          panel(k, i % 2 ? x : -x, y + 0.039, 0.008, 0.007, 0.071, '#c5c7c8')
+          panel(k, i % 4 === 1 ? x : -x, y + 0.039, 0.008, 0.007, 0.071, '#c5c7c8')
         }
       }
     }
@@ -260,7 +244,7 @@ function yard(k: Kit, w: number, n: Front) {
   panel(k, 0, 1.564, 0.09, 0.862, 0.887, 'glass:#8a9695')
   panel(k, 0, 1.564, 0.107, 0.043, 0.914, timber)
   panel(k, 0, 1.576, 0.111, 0.877, 0.041, timber)
-  bevel(k, 0, 0.565, 0.106, 0.822, 0.747, 0.029, timber, '#242629')
+  k.box(0, 0.565, 0.087, 0.804, 0.731, 0.038, timber)
   panel(k, 0.431, 1.021, 0.112, 0.037, 0.149, '#b0a698')
   k.box(0.386, 1.056, 0.124, 0.155, 0.026, 0.057, '#b0a698')
 }

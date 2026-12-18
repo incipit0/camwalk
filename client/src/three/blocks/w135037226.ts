@@ -44,11 +44,17 @@ function ring(
   start = 0,
   end = 2 * Math.PI
 ) {
-  const p = (i: number, rad: number): Point => {
+  const point = (a: number, rad: number): Point => [x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]
+  let outer = point(start, r),
+    inner = point(start, r - w)
+  for (let i = 1; i <= segments; i++) {
     const a = start + ((end - start) * i) / segments
-    return [x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]
+    const rim = point(a, r),
+      edge = point(a, r - w)
+    quad(k, outer, rim, edge, inner, color)
+    outer = rim
+    inner = edge
   }
-  for (let i = 0; i < segments; i++) quad(k, p(i, r), p(i + 1, r), p(i + 1, r - w), p(i, r - w), color)
 }
 
 function cycle(k: Kit, basket: boolean) {
@@ -59,10 +65,10 @@ function cycle(k: Kit, basket: boolean) {
     // Tyre, machined rim and alternating silver spokes. All of the very
     // thin detail fits between the interior backing and the plate glass.
     const z = 0.155
-    ring(k, x, axle, z, tire, 0.039, dark, 28)
-    ring(k, x, axle, z + 0.003, tire - 0.039, 0.014, chrome, 28)
-    for (let i = 0; i < 16; i++) {
-      const a = (i * Math.PI) / 8
+    ring(k, x, axle, z, tire, 0.039, dark, 24)
+    ring(k, x, axle, z + 0.003, tire - 0.039, 0.014, chrome, 24)
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6
       strip(
         k,
         x - 0.018 * Math.cos(a),
@@ -74,8 +80,8 @@ function cycle(k: Kit, basket: boolean) {
         i % 2 ? chrome : '#babbb5'
       )
     }
-    oval(k, x, axle, z + 0.007, 0.029, 0.029, chrome)
-    if (basket) ring(k, x, axle, z + 0.009, 0.362, 0.017, '#c9bba5', 11, 0.297, 2.969)
+    oval(k, x, axle, z + 0.007, 0.029, 0.029, chrome, 6)
+    if (basket) ring(k, x, axle, z + 0.009, 0.362, 0.017, '#c9bba5', 9, 0.297, 2.969)
   }
   // Sloping step-through on the town side, diamond frame opposite.
   const bar = (x: number, y: number, u: number, v: number, w: number, color = frame) => {
@@ -103,8 +109,8 @@ function cycle(k: Kit, basket: boolean) {
     bar(-0.312 + side * 0.039, 0.783, -0.312, 0.741, 0.022, dark)
   }
   k.box(-0.266, 1.097, 0.176, 0.225, 0.048, 0.071, dark, 0, 0, -0.048)
-  oval(k, -0.063, 0.453, 0.186, 0.092, 0.092, chrome, 14)
-  oval(k, -0.063, 0.453, 0.19, 0.067, 0.067, dark)
+  oval(k, -0.063, 0.453, 0.186, 0.092, 0.092, chrome, 10)
+  oval(k, -0.063, 0.453, 0.19, 0.067, 0.067, dark, 8)
   for (const s of [-1, 1]) {
     strip(k, -0.535, axle + s * 0.04, -0.063, 0.453 + s * 0.09, 0.19, 0.009, dark)
     strip(k, -0.063, 0.453, -0.063 + 0.092 * s, 0.453 + 0.104 * s, 0.192, 0.017, chrome)
@@ -127,11 +133,12 @@ function display(k: Kit, x: number, w: number, s: number) {
     k.box(0, 1.374, 0.039, w, 2.553, 0.062, 'retailWindow:#8f886e')
     panel(k, 0, 2.35, 0.083, w, 0.509, '#332d26')
     panel(k, 0.101, 2.513, 0.088, 1.113, 0.027, '!#ffedb6')
-    for (let i = -1; i <= 1; i++) {
+    // Hang two spares in the open half of the display. The other
+    // half is occupied by the jacket and the paper transfer.
+    for (const i of [0, 1]) {
       const u = i * 0.541
       panel(k, u, 2.191, 0.094, 0.022, 0.379, '#989583')
-      ring(k, u, 1.791 + (i % 2) * 0.115, 0.105, 0.338, 0.039, '#2f2d27', 18)
-      ring(k, u - 0.063, 1.78 + (i % 2) * 0.115, 0.106, 0.304, 0.015, '#706c5a', 16)
+      ring(k, u, 1.791 + i * 0.115, 0.105, 0.338, 0.039, '#2f2d27', 16)
     }
     if (s < 0) {
       // High-visibility jacket hanging from the rail behind the cycle.
@@ -169,7 +176,7 @@ function display(k: Kit, x: number, w: number, s: number) {
     panel(k, u, 1.653, 0.211, 0.496, 0.312, s < 0 ? '#3e6864' : '#2f766e')
     oval(k, u - 0.068, 1.676, 0.213, 0.108, 0.108, s < 0 ? '#aa372b' : '#edb547')
     if (s > 0) {
-      for (const j of [-1, 1]) ring(k, u + j * 0.081, 1.624, 0.215, 0.071, 0.012, '#e1dab3', 14)
+      for (const j of [-1, 1]) ring(k, u + j * 0.081, 1.624, 0.215, 0.071, 0.012, '#e1dab3', 9)
       strip(k, u - 0.081, 1.624, u + 0.028, 1.705, 0.218, 0.015, '#f5edce')
       strip(k, u + 0.028, 1.705, u + 0.081, 1.624, 0.218, 0.015, '#f5edce')
       panel(k, u, 1.753, 0.218, 0.377, 0.034, '#e5bd5e')
@@ -225,8 +232,7 @@ function cycleShop(k: Kit, w: number) {
     for (const y of [2.68, 3.428]) k.box(0, y, 0.162, span - 0.017, 0.072, 0.331, red)
     k.box(0, 3.499, 0.145, span - 0.01, 0.082, 0.393, dark)
     for (const x of [-1, 1])
-      for (const y of [2.864, 3.081, 3.298])
-        bevel(k, x * (span / 2 - 0.117), y, 0.302, 0.208, 0.209, 0.052, red, shadow, 0.014)
+      for (const y of [2.864, 3.081, 3.298]) k.box(x * (span / 2 - 0.117), y, 0.276, 0.191, 0.194, 0.052, red)
     k.sign(0.245, 3.049, 0.267, 4.832, 0.607, 'BIKE SHED', 'transparent', cream, 0, wordmark)
     smallPrint(k, -2.495, 3.186, 0.261, 0.463, 0.159, 'THE', cream)
     smallPrint(k, -2.476, 2.895, 0.261, 0.528, 0.073, '26 MILL ROAD', cream)

@@ -1,5 +1,14 @@
 import type { Kit } from '../kit'
-import { bevel, consoleBracket, handle, oval, panel, smallPrint, strip } from '../regional/millGuestJoinery'
+import {
+  bevel,
+  consoleBracket,
+  disc,
+  handle,
+  oval,
+  panel,
+  smallPrint,
+  strip,
+} from '../regional/millGuestJoinery'
 import { millOrielShop } from '../regional/millOrielParade'
 import type { BuildingDetail } from './types'
 
@@ -50,20 +59,19 @@ function menu(k: Kit, x: number, flip: boolean) {
       v = 0.778 + (Math.floor(i / 2) - 0.5) * 0.321,
       dish = (i + (flip ? 2 : 0)) % 4
     panel(k, u, v, 0.221, 0.466, 0.307, dish === 2 ? '#282423' : dish === 1 ? '#976043' : '#70503a')
-    oval(k, u, v, 0.224, 0.207, 0.139, dish === 2 ? '#37342a' : '#e7e1cd')
+    oval(k, u, v, 0.224, 0.207, 0.139, dish === 2 ? '#37342a' : '#e7e1cd', 8)
     if (dish === 2) {
-      for (let j = 0; j < 6; j++) {
-        const a = (Math.PI * j) / 3
+      for (let j = 0; j < 5; j++) {
+        const a = (Math.PI * j * 2) / 5
         const dx = u + 0.127 * Math.cos(a),
           dy = v + 0.087 * Math.sin(a)
-        oval(k, dx, dy, 0.228, 0.054, 0.042, '#edc587', 7)
+        disc(k, dx, dy, 0.228, 0.054, '#edc587')
         strip(k, dx - 0.027, dy + 0.013, dx + 0.008, dy + 0.024, 0.232, 0.015, '#fff0be')
-        strip(k, dx + 0.011, dy - 0.024, dx + 0.034, dy - 0.006, 0.232, 0.014, '#b88645')
       }
     } else {
-      oval(k, u, v, 0.228, 0.168, 0.102, ['#718941', '#c78f55', '#473323', '#993922'][dish], 11)
-      for (let j = 0; j < 5; j++) {
-        const a = 1.257 * j + dish * 0.51
+      oval(k, u, v, 0.228, 0.168, 0.102, ['#718941', '#c78f55', '#473323', '#993922'][dish], 8)
+      for (let j = 0; j < 3; j++) {
+        const a = 2.094 * j + dish * 0.51
         oval(
           k,
           u + 0.113 * Math.cos(a),
@@ -72,7 +80,7 @@ function menu(k: Kit, x: number, flip: boolean) {
           0.043,
           0.03,
           j % 2 ? '#f3cd85' : dish === 3 ? '#712419' : '#c4b76a',
-          6
+          5
         )
       }
       for (let j = -2; j <= 2; j++) {
@@ -80,22 +88,12 @@ function menu(k: Kit, x: number, flip: boolean) {
         strip(
           k,
           u + t - 0.064,
-          v - 0.032 + t,
-          u + t + 0.028,
-          v + 0.041 + t,
+          v - 0.041 + t * 0.35,
+          u + t + 0.048,
+          v + 0.041 + t * 0.35,
           0.235,
           0.015,
           dish === 1 ? '#c2522c' : dish === 3 ? '#b83e24' : '#f7e9c7'
-        )
-        strip(
-          k,
-          u + t + 0.027,
-          v + 0.041 + t,
-          u + t + 0.078,
-          v + 0.009 + t,
-          0.238,
-          0.012,
-          dish === 3 ? '#71912e' : '#edce83'
         )
       }
     }
@@ -113,7 +111,7 @@ function kitchen(k: Kit, x: number, w: number) {
   for (const dx of [-1.417, 1.394]) {
     panel(k, x + dx, 2.102, 0.088, 0.169, 0.828, '#769430')
     panel(k, x + dx, 2.373, 0.09, 0.268, 0.249, '#882c1c')
-    oval(k, x + dx, 2.373, 0.093, 0.097, 0.081, '#d9b679')
+    disc(k, x + dx, 2.373, 0.094, 0.094, '#d9b679', 0.007, 8)
   }
   for (const dx of [-0.732, 0.719]) panel(k, x + dx, 2.361, 0.097, 1.038, 0.043, '!#f5e5bb')
   for (let i = 0; i < 4; i++) {
@@ -122,7 +120,7 @@ function kitchen(k: Kit, x: number, w: number) {
       const v = 1.505 + j * 0.093
       panel(k, u, v, 0.119, 0.314, 0.087, j % 2 ? '#a46539' : '#c08c5c')
       panel(k, u, v + 0.027, 0.125, 0.317, 0.014, '#e1bc82')
-      for (const side of [-1, 1]) panel(k, u + side * 0.139, v, 0.126, 0.022, 0.087, '#84502e')
+      panel(k, u + 0.139, v, 0.126, 0.022, 0.087, '#84502e')
     }
   }
   k.box(x, 1.417, 0.105, w, 0.069, 0.147, silver)
@@ -145,8 +143,8 @@ function kitchen(k: Kit, x: number, w: number) {
   for (const dx of [-0.44, -0.026, 0.407]) {
     panel(k, notice + dx, 1.622, 0.182, 0.324, 0.034, '#817d61')
     if (dx < 0) {
-      oval(k, notice + dx - 0.11, 1.505, 0.193, 0.068, 0.066, '#daa879')
-      oval(k, notice + dx - 0.114, 1.499, 0.196, 0.053, 0.04, '#926445')
+      disc(k, notice + dx - 0.11, 1.505, 0.193, 0.068, '#daa879')
+      disc(k, notice + dx - 0.114, 1.499, 0.196, 0.049, '#926445', 0.004)
     }
     for (const dy of [-0.062, -0.002, 0.059]) panel(k, notice + dx, 1.501 + dy, 0.184, 0.244, 0.011, '#68685e')
   }

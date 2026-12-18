@@ -27,6 +27,8 @@ function brickwork(k: Kit, w: number, h: number, guest: boolean) {
   for (let i = 0; i < 113; i++) {
     const y = 0.39 + i * 0.0777
     if (y > h && !guest) break
+    // The paint obscures most of the joints, especially beside the band.
+    if ((i * 7) % 17 > 6 || Math.abs(y - 3.4) < 0.25) continue
     const inset = y > h ? ((y - h) * 4.144) / 2.846 : 0
     const width = y > h ? 8.288 - 2 * inset : w
     panel(
@@ -47,7 +49,6 @@ function brickwork(k: Kit, w: number, h: number, guest: boolean) {
 function windowLight(k: Kit, x: number, y: number, w: number, h: number, blinds = false, sharedSill = false) {
   const top = y + h / 2,
     bottom = y - h / 2
-  panel(k, x, y, 0.012, w + 0.058, h + 0.065, '#62615c')
   // Angled soffit and inner jambs. The head has a shallow segmental arc.
   for (const s of [-1, 1]) {
     const a = x + s * (w / 2 + 0.034),
@@ -80,7 +81,7 @@ function windowLight(k: Kit, x: number, y: number, w: number, h: number, blinds 
   }
   if (blinds) {
     panel(k, x, y, 0.043, w - 0.189, h - 0.221, '#989c98')
-    for (let v = bottom + 0.131; v < top - 0.117; v += 0.064) panel(k, x, v, 0.048, w - 0.188, 0.018, '#747c79')
+    for (let v = bottom + 0.151; v < top - 0.117; v += 0.105) panel(k, x, v, 0.048, w - 0.188, 0.031, '#747c79')
     k.box(x, y, 0.057, w - 0.183, h - 0.185, 0.01, 'plateGlass:#dde4e3')
   }
   panel(k, x, rail, 0.068, w - 0.08, 0.09, white)
@@ -90,13 +91,14 @@ function windowLight(k: Kit, x: number, y: number, w: number, h: number, blinds 
 
 function porch(k: Kit, entry: boolean) {
   const r = entry ? 0.613 : 0.708,
+    n = entry ? 12 : 10,
     spring = entry ? 2.319 : 2.272
   const edge = (i: number, rad: number, z: number): Point => [
-    rad * Math.cos((i * Math.PI) / 14),
-    spring + rad * Math.sin((i * Math.PI) / 14),
+    rad * Math.cos((i * Math.PI) / n),
+    spring + rad * Math.sin((i * Math.PI) / n),
     z,
   ]
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < n; i++) {
     k.tri([0, spring, 0.027], edge(i, r, 0.027), edge(i + 1, r, 0.027), entry ? '#292826' : 'glass:#758185')
     quad(
       k,
@@ -139,12 +141,12 @@ function porch(k: Kit, entry: boolean) {
   if (!entry) {
     // The original arched opening on Mill Road is closed off. Keep a
     // fixed privacy light here and locate all access furniture on Guest.
-    for (const s of [-1, 1]) bevel(k, s * r, spring, 0.138, 0.162, 0.086, 0.127, white, '#c5c5c1', 0.012)
-    bevel(k, 0, spring + r, 0.133, 0.17, 0.194, 0.125, white, '#c1c0bd')
+    for (const s of [-1, 1]) k.box(s * r, spring, 0.072, 0.155, 0.082, 0.132, white)
+    k.box(0, spring + r, 0.07, 0.156, 0.181, 0.126, white)
     panel(k, 0, 1.137, 0.052, 2 * r - 0.205, 2.221, '#434746')
     panel(k, 0, 1.433, 0.056, 2 * r - 0.363, 1.477, 'glass:#8e9ea5')
     for (let i = 0; i < 11; i++) panel(k, 0, 0.751 + i * 0.121, 0.061, 2 * r - 0.353, 0.043, '#adb3ae')
-    bevel(k, 0, 0.497, 0.087, 2 * r - 0.371, 0.225, 0.032, '#454744', '#626660')
+    k.box(0, 0.497, 0.068, 2 * r - 0.398, 0.208, 0.038, '#454744')
     return
   }
   k.sign(0, 2.49, 0.042, 0.897, 0.166, 'SURGERY', '#292826', '#e8dfbd', 0, {
@@ -194,7 +196,7 @@ function board(k: Kit, x: number) {
         panel(k, edge * 0.525, 0, 0.002, 0.009, 0.682, '#c0bfae')
         panel(k, 0, edge * 0.34, 0.002, 1.055, 0.009, '#c0bfae')
       }
-      smallPrint(k, 0, 0.105, 0.006, 0.971, 0.136, 'PETERSFIELD', white)
+      smallPrint(k, 0, 0.105, 0.006, 0.971, 0.136, 'PETERSFIELD', white, 0.01)
     })
     k.sign(x + s * 0.055, 3.9, 0.891, 1.074, 0.146, 'MEDICAL PRACTICE', navy, white, yaw, {
       weight: 700,
@@ -224,7 +226,7 @@ function bay(k: Kit) {
         x = (i - (count - 1) / 2) * span
       panel(k, x, 1.781, 0.024, span - 0.044, 1.874, '#e3e2dc')
       panel(k, x, 1.778, 0.033, span - 0.142, 1.712, '#919995')
-      for (let j = 0; j < 21; j++) panel(k, x, 0.962 + 0.081 * j, 0.038, span - 0.142, 0.022, '#757e7d')
+      for (let j = 0; j < 15; j++) panel(k, x, 0.994 + 0.112 * j, 0.038, span - 0.142, 0.031, '#757e7d')
       k.box(x, 1.778, 0.046, span - 0.142, 1.712, 0.009, 'plateGlass:#c0cfcb')
       panel(k, x, 1.867, 0.058, span - 0.033, 0.066, white)
     }
@@ -295,7 +297,7 @@ function dormer(k: Kit, h: number) {
     )
     k.box(x * 0.531, top + 0.274, -0.381, 1.103, 0.092, 0.12, '#d1cfca', 0, 0, -s * 0.674)
     const u = s * 0.297
-    bevel(k, u, h + 0.905, -0.466, 0.588, 0.973, 0.037, white, '#a79e90', 0.026)
+    k.box(u, h + 0.905, -0.487, 0.556, 0.945, 0.042, white)
     panel(k, u, h + 0.905, -0.456, 0.441, 0.818, 'glass:#84949b')
     panel(k, u, h + 0.941, -0.443, 0.472, 0.039, white)
   }
@@ -319,7 +321,7 @@ function guestSide(k: Kit, w: number, h: number) {
   for (let i = -1.5; i <= 1.5; i++) {
     k.box(ridge + i * 0.318, h + 3.757, -0.355, 0.204, 0.324, 0.205, '#e5e1d8')
     k.box(ridge + i * 0.318, h + 3.903, -0.355, 0.243, 0.065, 0.243, '#c3bfb5')
-    k.cyl(back, h + 3.102, -3.271 + i * 0.281, 0.114, 0.114, 0.307, '#ccb792', 7)
+    k.cyl(back, h + 3.102, -3.271 + i * 0.281, 0.114, 0.114, 0.307, '#ccb792', 6)
   }
   // Strapwork, risers and wiring on the blind corner.
   k.box(left + 1.904, 4.742, 0.045, 0.096, 2.601, 0.085, white)
@@ -359,10 +361,10 @@ function guestSide(k: Kit, w: number, h: number) {
   }
   windowLight(k, left + 5.472, h + 0.762, 0.614, 0.938)
   k.at(left + 10.367, 0, 0, 0, () => porch(k, true))
-  k.cyl(w / 2 - 0.211, h / 2, 0.102, 0.061, 0.061, h, iron, 7)
+  k.cyl(w / 2 - 0.211, h / 2, 0.102, 0.061, 0.061, h, iron, 6)
   for (const y of [0.575, 2.418, 4.056, 5.643]) k.box(w / 2 - 0.211, y, 0.078, 0.172, 0.053, 0.207, iron)
   k.box((rear + w / 2) / 2, h, 0.08, w / 2 - rear, 0.121, 0.186, iron)
-  bevel(k, left + 10.053, 5.869, 0.093, 0.215, 0.237, 0.087, white, '#b4b5b1')
+  k.box(left + 10.053, 5.869, 0.049, 0.19, 0.21, 0.088, white)
   panel(k, left + 10.053, 5.878, 0.097, 0.121, 0.034, navy)
 }
 const model: BuildingDetail = {
@@ -400,8 +402,8 @@ const model: BuildingDetail = {
     k.tri(east, backEast, valley, slate)
     quad(k, backEast, end, rear, valley, slate)
     quad(k, corner, backWest, valley, rear, slate)
-    k.rod(...west, ...east, 0.078, '#796a60', 7)
-    k.rod(...valley, ...rear, 0.069, '#796a60', 7)
+    k.rod(...west, ...east, 0.078, '#796a60', 6)
+    k.rod(...valley, ...rear, 0.069, '#796a60', 6)
   },
   facade(k, { a, w, h }) {
     if (near(a, 1127.6, 291.2)) {
@@ -416,13 +418,18 @@ const model: BuildingDetail = {
       k.box(1.247, 3.941, 0.096, 2.621, 0.116, 0.253, white)
       windowLight(k, arch, 4.831, 1.084, 1.814)
       k.at(arch, 0, 0, 0, () => porch(k, false))
-      k.cyl(2.789, 1.662, 0.095, 0.049, 0.049, 3.35, iron, 7)
+      k.cyl(2.789, 1.662, 0.095, 0.049, 0.049, 3.35, iron, 6)
       for (const y of [0.423, 2.853]) k.box(2.789, y, 0.076, 0.139, 0.043, 0.166, iron)
       k.box(0, h, 0.047, w, 0.123, 0.175, iron)
       board(k, w / 2 - 0.393)
     } else if (near(a, 1135, 279.8)) {
       k.tri([-w / 2, h, 0], [w / 2, h, 0], [0, h + 0.972, 0], wall)
-      for (const y of [1.773, 4.747]) windowLight(k, 0, y, 1.134, 1.62)
+      for (const y of [1.773, 4.747]) {
+        k.box(0, y, 0.038, 1.157, 1.646, 0.091, white)
+        panel(k, 0, y, 0.088, 0.973, 1.438, 'glass:#84949b')
+        panel(k, 0, y + (y > 3 ? 0.284 : 0), 0.095, 0.995, 0.081, white)
+        k.box(0, y - 0.852, 0.078, 1.354, 0.098, 0.245, cill)
+      }
       k.box(0, 0.147, 0.022, w, 0.357, 0.075, iron)
     }
     return true
