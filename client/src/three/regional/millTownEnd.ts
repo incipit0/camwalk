@@ -257,28 +257,35 @@ export function bay(
   }
   let bottom = ring(profile[0][0], profile[0][1])
   if (profile[0][0] > 0 && profile[0][2]) quad(k, ...bottom, profile[0][2])
-  for (const [y, offset, tint] of profile.slice(1)) {
+  for (let i = 1; i < profile.length; i++) {
+    const [y, offset, tint] = profile[i]
     const top = ring(y, offset)
     if (tint === null) {
       bottom = top
       continue
     }
+    // Let the kit project shallow ledges in plan, so the stone grain
+    // continues across their full depth. Vertical faces follow the cant.
+    const ledge = Math.abs(offset - profile[i - 1][1]) > y - bottom[0][1]
     for (let j = 0; j < 3; j++) {
       const a = bottom[j],
         b = bottom[j + 1],
         c = top[j + 1],
         d = top[j]
+      if (ledge) {
+        quad(k, a, b, c, d, tint)
+        continue
+      }
       const span = Math.hypot(b[0] - a[0], b[2] - a[2])
-      const upper = y === a[1] ? y + Math.hypot(a[0] - d[0], a[2] - d[2]) : y
       k.tri(a, b, c, tint, [
         [0, a[1]],
         [span, b[1]],
-        [span, upper],
+        [span, y],
       ])
       k.tri(a, c, d, tint, [
         [0, a[1]],
-        [span, upper],
-        [0, upper],
+        [span, y],
+        [0, y],
       ])
     }
     bottom = top
