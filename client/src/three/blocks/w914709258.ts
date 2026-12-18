@@ -1,132 +1,434 @@
 import type { Kit } from '../kit'
+import { column, panel, quad, reveal, shelf, wall, type Point } from '../regional/eddingtonElevations'
 import { forecourt, near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
-// dRMM's southern hotel, seen from the Ridgeway on 26 March 2022.
-// The two outer street fronts have chamfered bays. The courtyard has
-// pale panel cladding. The entrance addresses the avenue to the east.
+// dRMM. Council sections 2.11–2.15 and 8.31 distinguish the elongated
+// Lignacite blocks, the rusticated north end and the chromatic glass court.
+// The 2022–25 photographs show rotating chamfers, a rounded south-east
+// turn and a pleated soffit above the terrace balustrade.
+// https://democracy.cambridge.gov.uk/documents/s45818/190156finalreport.pdf#page=6
+// https://democracy.cambridge.gov.uk/documents/s45807/190156FUL%20-%20Appendix%20-%20Quality%20Panel%20Report.pdf#page=6
 // https://www.cambridge2000.com/cambridge2000/html/2022/P3260193o.html
 // https://drmmstudio.com/project/turing-locke-hotel/
-// https://democracy.cambridge.gov.uk/documents/s45818/190156finalreport.pdf#page=6
+// https://architecturetoday.co.uk/eddington-hotel-drmm-cambridge/
+// https://eddington-cambridge.co.uk/wp-content/uploads/NWC.07_Design-and-Access-Statement_September-2025_P00_part_2.pdf#page=2
+// https://www.google.com/maps/@52.2191798,0.0881356,24a,75y,230.1h,104.02t/data=!3m7!1e1!3m5!1sxKl1wXnUrzuH-sQj2P89Sw!2e0
 // https://www.hyatt.com/hyatt-centric/en-US/stnct-hyatt-centric-cambridge/hotel-info
-const rose = 'stock:#c19383'
-const bronze = 'metal:#4d4541'
+// https://democracy.cambridge.gov.uk/documents/s45818/190156finalreport.pdf#page=27
+const rose = 'stock:#ddcad3'
+const split = 'stock:#bc9893'
+const bronze = 'metal:#554941'
 const steel = 'metal:#a8a8a4'
 const dark = 'metal:#333739'
-const concrete = 'portland:#d2c6b2'
-type Point = [number, number, number]
+const concrete = '#beb49e'
+const datum = 3.94,
+  south = 2.84,
+  east = 1.52
+const floors = [4.59, 7.561, 10.532]
+const rise = 2.971
 
-// Folded plate, with a high point over the south-east corner. Both the
-// dark soffit and the silver weathering face show from the square.
+// The outer fascia zigzags. The underside has four shallow folded diamonds
+// on the street side, each picking up the light at a different angle.
 function canopy(k: Kit, edge: number, h: number) {
-  const x = edge - 28.9
+  const x = edge - 28.94,
+    span = 30.807,
+    step = span / 4
   function corner(i: number, j: number): Point {
-    return [x + i * 7.04, h + 2.48 + ((i + j) % 2 ? 0 : 0.94), 1.27 - 6.34 * j]
+    return [x + i * step, h + 2.485 + ((i + j) % 2 ? 0 : 0.815), 4.615 - 7.075 * j]
   }
-  const underside = ([x, y, z]: Point): Point => [x, y - 0.117, z]
-  function panel(a: Point, b: Point, c: Point) {
+  const underside = ([x, y, z]: Point): Point => [x, y - 0.123, z]
+  function facet(a: Point, b: Point, c: Point) {
     k.tri(a, b, c, 'metal:#b7bfbe')
-    k.tri(underside(a), underside(c), underside(b), 'metal:#807972')
+    const trim = a[0] === b[0] ? '#d4d3cb' : '#faf4e9'
+    k.tri(underside(a), underside(c), underside(b), trim)
+    // Narrow aluminium soffit boards run to the diagonal valley.
+    const line = (v: Point, t: number): Point => [
+      a[0] + t * (v[0] - a[0]),
+      a[1] + t * (v[1] - a[1]) - 0.135,
+      a[2] + t * (v[2] - a[2]),
+    ]
+    for (let i = 1; i < 19; i++) {
+      const t = i / 19
+      quad(k, line(b, t), line(c, t), line(c, t + 0.002), line(b, t + 0.002), '#a6a399')
+    }
+    // One hairline joint per shared seam.
+    if (a[0] > c[0]) return
+    const p = underside(a),
+      q = underside(c)
+    quad(k, p, q, [q[0] + 0.039, q[1] - 0.019, q[2]], [p[0] + 0.039, p[1] - 0.019, p[2]], '#aba69c')
   }
   function fascia(a: Point, b: Point) {
-    k.tri(a, underside(a), b, steel)
-    k.tri(underside(a), underside(b), b, steel)
+    quad(k, a, underside(a), underside(b), b, 'metal:#e2e2dc')
   }
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i++)
     for (let j = 0; j < 2; j++) {
       const a = corner(i, j),
         b = corner(i + 1, j),
         c = corner(i + 1, j + 1),
         d = corner(i, j + 1)
-      panel(a, b, c)
-      panel(a, c, d)
+      if ((i + j) % 2) {
+        facet(b, c, d)
+        facet(d, a, b)
+      } else {
+        facet(a, b, c)
+        facet(c, d, a)
+      }
       if (!j) fascia(a, b)
-      if (j === 1) fascia(c, d)
+      else fascia(c, d)
       if (!i) fascia(d, a)
       if (i === 3) fascia(b, c)
     }
-  }
-  for (let i = 0; i <= 4; i++) {
-    const [u, y] = corner(i, 1)
-    const height = y - h - 0.053
-    k.cyl(u, h + height / 2, -5.07, 0.11, 0.11, height, steel, 10)
-    if (i % 2) {
-      k.rod(u, h + 0.14, -5.07, u - 3.1, h + 2.971, -5.07, 0.074, steel)
-      k.rod(u, h + 0.14, -5.07, u + 3.1, h + 2.971, -5.07, 0.074, steel)
+  for (let i = 0; i < 4; i++) {
+    const [u, y, z] = corner(i, 1)
+    const a = y - h - 0.105
+    k.box(u, h + a / 2, z, 0.145, a, 0.181, steel)
+    for (const s of [-1, 1]) {
+      if (i === 0 && s === -1) continue
+      const dx = 1.801 * s,
+        base = h + 0.973
+      const dy = y - 0.114 + ((corner(i + s, 1)[1] - y) * Math.abs(dx)) / step - base
+      k.box(u + dx / 2, base + dy / 2, z, Math.hypot(dx, dy), 0.083, 0.112, steel, 0, 0, Math.atan2(dy, dx))
     }
   }
-  k.box(x + 14, h + 0.51, -0.94, 28.13, 1.041, 0.087, 'glass:#86928e')
-  k.box(x + 14, h + 1.039, -0.94, 28.19, 0.046, 0.111, bronze)
+  const last = edge - 1.539
+  const support = corner(4, 1)[1] - h - 0.113 + (0.815 * (x + span - last)) / step
+  k.box(last, h + support / 2, corner(4, 1)[2], 0.145, support + 0.028, 0.181, steel)
+  // Thin rails avoid closing the gaps over the lower parapet sections.
+  k.box(x + 14.318, h + 0.357, 1.958, 29.13, 0.058, 0.059, dark)
+  for (let i = 0; i < 118; i++) panel(k, x + i * 0.244, h + 0.128, 1.954, 0.026, 0.449, bronze)
+  wall(k, edge - 0.487, 1.946, edge - 0.487, -9.479, h + 0.324, h + 0.384, dark)
+  for (let i = 0; i < 47; i++) {
+    const z = 1.907 - i * 0.243
+    wall(k, edge - 0.487, z, edge - 0.487, z - 0.028, h - 0.018, h + 0.324, bronze)
+  }
 }
 
-function rooms(k: Kit, w: number, h: number, n: number, projection: number) {
-  const pitch = w / n,
-    step = (h - 3.94) / 3
-  if (projection) {
-    k.box(0, (3.94 + h) / 2, projection / 2, w, h - 3.94, projection, rose)
-    k.box(0, 3.951, projection / 2, w, 0.083, projection + 0.064, 'metal:#696159')
+function sash(k: Kit, x: number, y: number, z: number, w: number, t: number, index: number) {
+  const b = y - t / 2
+  panel(k, x, y, z - 0.012, w, t, dark)
+  const glass = ['glass:#6d787c', 'glass:#626b6c', 'glass:#7d847f', 'glass:#556169', 'glass:#949697']
+  panel(k, x, y - 0.027, z, w - 0.117, t - 0.206, glass[index % 5])
+  const s = index % 2 ? 1 : -1
+  const cloth = (w - 0.152) * [0.24, 0.71, 0.38, 0.13, 0.47, 0.21, 0.86][index % 7]
+  const edge = x + s * (w / 2 - 0.074)
+  const tint = ['glass:#a29e94', 'glass:#b2b1ad', 'glass:#888b89', 'glass:#8a8d88'][index % 4]
+  panel(k, edge - (s * cloth) / 2, y - 0.026, z + 0.018, cloth, t - 0.231, tint)
+  for (let i = 1; i < 4; i++)
+    panel(k, edge - (s * i * cloth) / 4, y - 0.026, z + 0.028, 0.016, t - 0.24, 'glass:#7e7f80')
+  panel(k, x, b + t * 0.392, z + 0.041, w, 0.069, bronze)
+  panel(k, x, y + t / 2 - 0.085, z + 0.046, w, 0.099, '#403832')
+}
+
+// On each floor the bay extends from the back of one sloped reveal
+// through a flush pier to the next. The upper and lower storeys share a
+// handing. The middle swaps both the wide jamb and the projecting pier.
+function bays(k: Kit, start: number, end: number, h: number, n: number, z: number) {
+  const pitch = (end - start) / n,
+    window = pitch * 0.393
+  function brick(x: number, X: number, b: number, t: number, depth = z) {
+    if (X - x > 0.001) wall(k, x, depth, X, depth, b, t, rose, x * 0.537, 0.537)
   }
-  k.at(0, 0, projection, 0, () => {
+  panel(k, (start + end) / 2, (datum + h) / 2, z - 0.441, end - start, h - datum, dark)
+  for (const [j, b] of floors.entries()) {
+    const reversed = j === 1
+    const t = b + rise
+    let last = start
     for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) * pitch - w / 2
-      for (let floor = 0; floor < 3; floor++) {
-        const y = 3.94 + (floor + 0.5) * step
-        const forward = (i + floor) % 2 === 0
-        const z = forward ? 0.181 : 0.026
-        const u = x + (floor === 1 ? -0.688 : 0.688)
-        if (forward) k.box(x, y, 0.067, pitch - 0.031, step - 0.024, 0.211, 'stock:#c99787')
-        k.box(u, y, z, 1.477, 2.893, 0.077, bronze)
-        k.box(u, y, z + 0.06, 1.328, 2.74, 0.056, i % 4 ? 'glass:#7f8790' : 'glass:#968f87')
-        k.box(u, y - 0.296, z + 0.092, 1.352, 0.063, 0.049, dark)
-        k.box(u, y - 1.423, z + 0.106, 1.617, 0.058, 0.217, bronze)
-        const s = floor === 1 ? 1 : -1
-        k.box(u + s * 0.856, y, z + 0.082, 0.391, 2.922, 0.098, rose, 0, s * 0.541)
-        k.box(u, y + 1.461, z + 0.083, 1.65, 0.087, 0.282, 'stock:#996e60')
+      const x = start + (i + (reversed ? 0.728 : 0.272)) * pitch
+      const l = x - window / 2,
+        r = x + window / 2,
+        back = z - 0.372
+      const L = Math.max(start + 0.028, l - (reversed ? 0.031 : 0.653))
+      const R = Math.min(end - 0.028, r + (reversed ? 0.653 : 0.031))
+      brick(last, L, b, t)
+      wall(k, L, z, l, back, b, t, rose, L * 0.537, 0.537)
+      wall(k, r, back, R, z, b, t, rose, (R - Math.hypot(R - r, z - back)) * 0.537, 0.537)
+      sash(k, x, b + rise / 2, back + 0.013, window, rise, i + 9 * j)
+      const width = R - L,
+        u = (R + L) / 2
+      shelf(k, u, b, width, back - 0.013, z + 0.057, bronze)
+      shelf(k, u, t - 0.021, width, back - 0.013, z + 0.013, 'metal:#625550')
+      panel(k, u, b + 0.016, z + 0.057, width + 0.025, 0.046, bronze)
+      panel(k, u, t - 0.03, z + 0.018, width + 0.025, 0.047, dark)
+      last = R
+    }
+    brick(last, end, b, t)
+  }
+  // Project the lower and upper collar over alternate sections of the
+  // brick face. The return edges carry the long bond round the fold.
+  for (const [b, t] of [
+    [datum, floors[0]],
+    [floors[2] + rise, h],
+  ]) {
+    const back = z - 0.126
+    brick(start, end, b, t, back)
+    for (let i = 0; i < n; i++) {
+      const x = start + (i + 0.452) * pitch,
+        X = start + (i + 0.971) * pitch
+      wall(k, x, back, x, z, b, t, rose, x * 0.537)
+      brick(x, X, b, t)
+      wall(k, X, z, X, back, b, t, rose, X * 0.537)
+      shelf(k, (x + X) / 2, t, X - x, back, z, bronze)
+      if (b === datum) shelf(k, (x + X) / 2, b, X - x, back, z, 'metal:#8a8178')
+    }
+    if (b === datum) shelf(k, (start + end) / 2, b, end - start, 0, back, 'metal:#857d74')
+    else shelf(k, (start + end) / 2, t + 0.012, end - start, 0, back, bronze)
+  }
+  panel(k, (start + end) / 2, h, z + 0.014, end - start, 0.07, bronze)
+}
+
+// A rounded stack of banded brick specials centred on the end of the
+// recessed ground floor. Carry the soffit all the way to the east return.
+// Use a short straight extension to absorb the small change in street yaw.
+function bend(k: Kit, x: number, h: number) {
+  const d = south - east
+  function point(i: number) {
+    const a = (i * Math.PI) / 20
+    return i === 11 ? [x + east, -0.018] : [x + east * Math.sin(a), d + east * Math.cos(a)]
+  }
+  let u = x * 0.537
+  for (let i = 0; i < 11; i++) {
+    const [a, b] = point(i),
+      [c, e] = point(i + 1)
+    wall(k, a, b, c, e, datum, h, rose, u, 0.537)
+    u += Math.hypot(a - c, b - e) * 0.537
+    k.tri([x, datum, 0], [a, datum, b], [c, datum, e], 'metal:#857d74')
+    k.tri([x, h, 0], [c, h, e], [a, h, b], bronze)
+    const dax = i === 10 ? 0.026 : (a - x) * 0.017,
+      db = i === 10 ? 0 : (b - d) * 0.017
+    const dc = i === 10 ? 0.026 : (c - x) * 0.017,
+      de = i === 10 ? 0 : (e - d) * 0.017
+    for (let j = 0; j < 44; j++) {
+      const y = 4.633 + j * 0.201
+      wall(k, a + dax, b + db, c + dc, e + de, y, y + 0.045, '#8c706a')
+    }
+    for (const y of [...floors, h]) wall(k, a + dax, b + db, c + dc, e + de, y - 0.022, y + 0.036, bronze)
+  }
+}
+
+// The northern bays switch to vertical recesses in darker rusticated
+// blockwork. No new street entrance is implied on the adjoining frontage.
+function returnBays(k: Kit, w: number, h: number, n: number, z: number, juliets = false) {
+  const pitch = w / n,
+    back = z - 0.218
+  wall(k, -w / 2, back, w / 2, back, datum, h, split, 0, 0.536)
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5 - n / 2) * pitch,
+      opening = pitch * 0.437
+    for (const s of [-1, 1]) {
+      const edge = x + (s * opening) / 2
+      const a = s > 0 ? edge : x - pitch / 2,
+        b = s > 0 ? x + pitch / 2 : edge
+      wall(k, a, z, b, z, datum, h, split, 0.531 * a, 0.531)
+      wall(k, edge, z, edge, back, datum, h, 'stock:#996e64', 0, 0.54)
+    }
+    for (const [j, b] of floors.entries()) {
+      sash(k, x, b + rise / 2, back + 0.033, opening, rise - 0.184, j * 11 + i)
+      panel(k, x, b + 0.046, z, opening, 0.137, bronze)
+      shelf(k, x, b + 0.114, opening, back, z + 0.051, bronze)
+      if (juliets) {
+        panel(k, x, b + 1.143, z - 0.04, opening, 0.045, bronze)
+        for (let m = 0; m < 11; m++)
+          panel(k, x + ((m - 5) * opening) / 11, b + 0.621, z - 0.049, 0.024, 1.03, dark)
       }
     }
-    k.box(0, h, 0.045, w, 0.092, 0.353, bronze)
-  })
+    panel(k, x, h - 0.452, z, opening, 0.901, split)
+    shelf(k, x, h - 0.91, opening, back, z, bronze)
+  }
+  panel(k, 0, h, z + 0.016, w, 0.092, bronze)
+  for (const y of [datum, h + 0.012]) shelf(k, 0, y, w, 0, z, bronze)
 }
 
-function arcade(k: Kit, w: number, depth: number, n: number) {
-  k.box(0, 1.964, 0.034, w, 4.057, 0.128, dark)
-  for (let i = 0; i < n * 2; i++) {
-    const pitch = w / (2 * n)
-    const x = (i + 0.5) * pitch - w / 2
-    k.box(x, 1.985, 0.1, pitch - 0.061, 3.773, 0.065, 'glass:#495854')
-    if (i % 4 === 1) k.cyl(x, 1.953, depth - 0.441, 0.219, 0.219, 4.042, concrete, 12)
+// Council report 8.34 and the north-west view on sheet 6 show the
+// expanded aluminium screen along part of Ryle Yard. The ramp behind it
+// and the continuation into Turing Locke are outside this footprint.
+function yard(k: Kit, w: number, h: number, screen: boolean) {
+  const n = Math.round(w / 3.57),
+    pitch = w / n,
+    left = -w / 2
+  returnBays(k, w, h, n, 0.284, screen)
+  panel(k, 0, 1.914, 0.027, w, 4.03, split)
+  for (let i = 0; i < n; i++) {
+    const x = left + (i + 0.5) * pitch
+    if (screen && i < 6) continue
+    panel(k, x, 1.964, 0.058, 1.867, 2.924, dark)
+    panel(k, x, 1.948, 0.097, 1.72, 2.753, 'glass:#546260')
+    reveal(k, x, 1.964, 1.86, 2.924, 0.057, 0.214, bronze)
+    panel(k, x, 1.49, 0.145, 1.726, 0.041, dark)
   }
-  k.box(0, 0.103, 0.127, w, 0.301, 0.283, bronze)
+  if (!screen) return
+  for (let i = 0; i < 3; i++) {
+    const x = left + (2 * i + 1) * pitch,
+      a = x - pitch + 0.239,
+      b = x + pitch - 0.239
+    panel(k, x, 1.884, 0.062, b - a, 3.72, '#383c39')
+    reveal(k, x, 1.884, b - a, 3.72, 0.057, 0.218, bronze)
+    for (const s of [-1, 1]) {
+      const y = 1.88 - s * 1.841,
+        z = 0.112 + s * 0.006
+      for (let u = a - 1.95; u < b - 0.046; u += 0.171) {
+        const l = Math.max(u, a),
+          r = Math.min(u + 2.03, b - 0.024)
+        const rise = (t: number) => y + ((t - u) * s * 3.682) / 2.03
+        quad(k, [l, rise(l), z], [l + 0.024, rise(l), z], [r + 0.024, rise(r), z], [r, rise(r), z], '#777f79')
+      }
+    }
+    for (let m = -2; m <= 2; m++) panel(k, x + (m * (b - a)) / 6, 1.884, 0.15, 0.039, 3.724, bronze)
+    panel(k, x, 3.686, 0.164, b - a, 0.113, dark)
+  }
+}
+
+// Lobby and dining room glimpses behind the plate glass. The dark centre
+// screen under the southern canopy remains closed at the mapped route.
+function arcade(k: Kit, w: number, depth: number, n: number) {
+  const market = depth === south
+  const start = -w / 2 - (market ? 0 : 0.246),
+    end = w / 2 - (market ? east - 0.244 : 0)
+  const pitch = (end - start) / (n * 2),
+    mid = (end + start) / 2
+  panel(k, mid, 1.935, 0.026, end - start, 4.026, dark)
+  k.box(mid, 2.071, 0.236, end - start - 0.035, 3.748, 0.022, 'plateGlass:#9ebdca')
+  for (let i = 0; i < n * 2; i++) {
+    const x = start + (i + 0.5) * pitch
+    const recessed = market ? Math.abs(x + 3.23) < 11.1 : Math.abs(x - 7) < 5.6
+    const tint = recessed
+      ? 'glass:#223636'
+      : ['glass:#53574f', 'glass:#455151', 'glass:#727571', 'glass:#5b625a'][i % 4]
+    panel(k, x, 2.047, 0.059, pitch - 0.037, 3.707, tint)
+    if (!recessed) {
+      if (i % 6 < 3) {
+        const edge = x - pitch / 2 + 0.198
+        for (let j = 0; j < 5; j++)
+          panel(k, edge + j * 0.099, 2.084, 0.094, 0.073, 3.498, j % 2 ? '#68675a' : '#868675')
+      } else {
+        panel(k, x, 0.647, 0.093, pitch - 0.066, 0.793, '#594b3f')
+        panel(k, x, 1.053, 0.127, pitch - 0.062, 0.057, '#a48c6d')
+        if (i % 3 === 0) pendant(k, x, 2.647)
+      }
+      if ((market && i >= 26) || (!market && i <= 4)) {
+        // Dining room glazing wraps the corner. Pendant groups and the
+        // back of the banquette sit behind the low silver sill.
+        for (const s of [-1, 1]) pendant(k, x + s * 0.499, 2.515 + ((i + s) % 3) * 0.121)
+        panel(k, x, 0.737, 0.148, pitch - 0.031, 0.274, '#493f36')
+        panel(k, x, 0.861, 0.163, pitch - 0.032, 0.035, '#9e8057')
+        panel(k, x, 0.541, 0.183, pitch - 0.031, 0.135, '#917257')
+        shelf(k, x, 0.605, pitch - 0.031, 0.109, 0.185, '#ac8552')
+      }
+    } else {
+      // Deep shade at the arcade and the reflected column line.
+      panel(k, x, 2.837, 0.081, pitch - 0.041, 1.885, '#2a3131')
+      if (i % 3 === 1) panel(k, x, 2.041, 0.106, 0.172, 3.575, '#797666')
+    }
+    const edge = x - pitch / 2
+    panel(k, edge, 2.087, 0.267, 0.058, 3.746, dark)
+    wall(k, edge, 0.051, edge, 0.261, 0.181, 3.931, bronze)
+    if (i % 4 === 1) {
+      const u = w * ((i + 0.5) / (2 * n) - 0.5)
+      column(k, u, depth - 0.441, 0.199, datum, concrete, 16)
+    }
+  }
+  k.box(mid, 0.106, 0.146, end - start, 0.298, 0.297, bronze)
+  panel(k, mid, 0.269, 0.295, end - start, 0.054, steel)
+  k.box(mid, 3.864, 0.199, end - start - 0.063, 0.138, 0.257, dark)
+  // Standing joints between the soffit boards.
+  for (let i = 0; i < n * 10; i++) {
+    const x = start + (i * pitch) / 5
+    shelf(k, x, datum - 0.014, 0.019, 0.294, depth - 0.15, '#58534e')
+  }
   forecourt(k, -w / 2, w / 2, depth)
 }
 
+function pendant(k: Kit, x: number, y: number) {
+  panel(k, x, (y + 3.819) / 2, 0.113, 0.018, 3.819 - y, '#544940')
+  panel(k, x, y + 0.11, 0.128, 0.063, 0.078, bronze)
+  const rim = (i: number): Point => [
+    x + 0.112 * Math.cos((i * Math.PI) / 4),
+    y + 0.114 * Math.sin((i * Math.PI) / 4),
+    0.142,
+  ]
+  for (let i = 0; i < 8; i++) k.tri([x, y, 0.142], rim(i), rim(i + 1), i < 4 ? '!#d7a368' : '!#f6ddad')
+}
+
 function lobby(k: Kit, x: number) {
-  k.box(x, 1.964, 0.237, 5.79, 3.994, 0.262, '#644131')
+  const timber = ['#8c6649', '#86634c', '#936f52', '#79543d']
+  panel(k, x, 1.933, 0.346, 5.779, 4.013, '#4f3929')
   for (const s of [-1, 1]) {
-    k.box(x + s * 0.676, 1.512, 0.394, 1.251, 2.983, 0.135, 'glass:#415963')
-    k.box(x + s * 1.836, 1.64, 0.386, 0.844, 3.261, 0.12, 'glass:#556973')
-    k.cyl(x + s * 0.162, 1.264, 0.533, 0.027, 0.027, 1.361, 'metal:#d6b37f', 8)
-    k.box(x + s * 2.524, 1.913, 0.827, 0.491, 3.868, 1.349, '#995d3f')
+    const u = x + s * 0.676
+    panel(k, u, 1.521, 0.382, 1.281, 3.112, '#a97e58')
+    panel(k, u, 1.595, 0.417, 1.069, 2.698, 'glass:#42555c')
+    panel(k, u - s * 0.43, 1.62, 0.44, 0.039, 2.616, '#86765c')
+    panel(k, u, 0.141, 0.458, 1.218, 0.132, bronze)
+    panel(k, x + s * 1.812, 1.789, 0.409, 0.824, 3.316, 'glass:#546365')
+    for (let i = 0; i < 7; i++) panel(k, x + s * (1.46 + 0.118 * i), 1.788, 0.441, 0.041, 3.208, '#5e5c4e')
+    const handle = x + s * 0.164
+    k.box(handle, 1.254, 0.55, 0.048, 1.294, 0.047, 'metal:#ddc097')
+    for (const y of [0.758, 1.75]) k.box(handle, y, 0.494, 0.038, 0.037, 0.118, 'metal:#ba9566')
+    // Staved returns to the timber portal, within the old column line.
+    const side = x + s * 2.265
+    wall(k, side, 1.519, side, 0.319, 0, 3.589, '#735341')
+    wall(k, x + s * 2.817, 1.519, x + s * 2.817, 0.294, 0, 3.589, '#705440')
+    panel(k, x + s * 2.541, 1.782, 1.519, 0.554, 3.616, '#453129')
+    for (let i = 0; i < 8; i++) {
+      panel(k, side + s * (0.039 + i * 0.068), 1.778, 1.539, 0.048, 3.619, timber[i % 4])
+      const z = 0.357 + i * 0.147
+      wall(k, side - s * 0.014, z, side - s * 0.014, z + 0.126, 0, 3.552, timber[i % 4])
+    }
   }
-  k.box(x, 3.721, 1.526, 5.81, 0.53, 2.593, '#976345')
-  k.sign(x, 3.704, 2.837, 4.753, 0.423, 'HYATT CENTRIC', 'transparent', '#ffeed4', 0, {
+  panel(k, x, 3.297, 0.398, 2.647, 0.345, 'glass:#536167')
+  shelf(k, x, 3.442, 5.814, 0.344, 2.814, '#765947')
+  for (let i = 0; i < 36; i++) shelf(k, x + (i - 17.5) * 0.16, 3.427, 0.133, 0.347, 2.804, timber[i % 4])
+  for (const s of [-1, 1]) wall(k, x + s * 2.908, 0.341, x + s * 2.908, 2.819, 3.44, 3.968, '#815b42')
+  shelf(k, x, 3.968, 5.814, 0.344, 2.818, bronze)
+  panel(k, x, 3.704, 2.818, 5.821, 0.532, '#78543d')
+  panel(k, x, 3.484, 2.831, 5.819, 0.032, '#ab8365')
+  k.sign(x, 3.709, 2.842, 5.19, 0.382, 'HYATT CENTRIC CAMBRIDGE', 'transparent', '#fff2de', 0, {
     font: 'Arial,sans-serif',
     weight: 500,
-    height: 0.802,
-    tracking: 0.149,
+    height: 0.738,
+    tracking: 0.092,
+    raised: true,
+    border: false,
   })
 }
 
 function court(k: Kit, w: number, h: number) {
-  k.box(0, h / 2, 0.029, w, h, 0.104, '#dce0d9')
-  const n = Math.round(w / 3.524)
-  for (let i = 0; i < n; i++) {
-    const x = ((i + 0.5) / n - 0.5) * w
-    k.box(x, h / 2, 0.091, 1.338, h - 0.518, 0.079, 'glass:#8fa5ad')
-    for (const y of [3.947, 7.411, 10.873]) k.box(x, y, 0.146, 1.36, 0.331, 0.077, steel)
+  if (w < 2) {
+    panel(k, 0, h / 2, 0.025, w, h, '#c7c8c3')
+    return
   }
+  panel(k, 0, (h + datum) / 2, 0.022, w, h - datum, '#dfe8e2')
+  // The courtyard returns are shaded by the white rainscreen. Model
+  // the column line as engaged piers to keep the passage closed.
+  panel(k, 0, 1.952, 0.024, w, 4.003, dark)
+  shelf(k, 0, datum, w, 0.028, 0.29, steel)
+  panel(k, 0, datum + 0.278, 0.294, w, 0.56, '#dbe5dd')
+  shelf(k, 0, datum + 0.558, w, 0.021, 0.295, steel)
+  panel(k, 0, 0.089, 0.212, w, 0.251, steel)
+  const n = Math.round(w / 3.524),
+    pitch = w / n
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5 - n / 2) * pitch
+    panel(k, x, (h + datum) / 2, 0.037, 1.416, h - datum, steel)
+    for (const s of [-1, 1]) {
+      panel(k, x + s * 0.738, (h + datum) / 2, 0.056, 0.019, h - datum - 0.345, '#707579')
+      wall(k, x + s * 0.71, 0.038, x + s * 0.71, 0.109, datum, h - 0.716, steel)
+      const u = x + s * pitch * 0.25
+      panel(k, u, 2.036, 0.073, pitch * 0.5 - 0.058, 3.68, i % 3 ? 'glass:#4e6263' : 'glass:#6d766f')
+      panel(k, u + s * 0.621, 2.036, 0.096, 0.318, 3.643, i % 2 ? '#62645a' : '#7d8071')
+    }
+    panel(k, x, 0.539, 0.118, pitch - 0.093, 0.645, '#484b43')
+    if (i % 2) column(k, x, 0.064, 0.178, datum, '#c4bfae', 12, true)
+    for (const [j, b] of floors.entries()) {
+      sash(k, x, b + rise / 2 - 0.026, 0.071, 1.348, rise - 0.214, i + j * 3)
+      for (let m = 0; m < 3; m++) panel(k, x, b + 0.011 + m * 0.05, 0.118, 1.341, 0.019, '#66695f')
+    }
+    panel(k, x + pitch / 2 - 0.023, (h + datum) / 2, 0.056, 0.014, h - datum, '#828584')
+  }
+  for (let i = 1; i < 10; i++) panel(k, 0, datum - 0.128 + i * 1.011, 0.035, w, 0.027, '#808884')
+  panel(k, 0, h - 0.119, 0.057, w, 0.238, '#d3d8d6')
+  k.box(0, h, 0.058, w + 0.047, 0.088, 0.224, steel)
 }
-
 const model: BuildingDetail = {
   id: 'w914709258',
   name: 'Hyatt Centric Cambridge',
@@ -152,24 +454,32 @@ const model: BuildingDetail = {
   facade(k, { a, w, h }) {
     if (near(a, -2084.684, -1654.34)) {
       k.at(0.76, 0, 0, 0, () => {
-        const span = w + 1.52
-        rooms(k, span, h, 16, 2.84)
-        arcade(k, span, 2.84, 16)
+        const span = w + 1.52,
+          turn = span / 2 - east
+        bays(k, -span / 2, turn, h, 16, south)
+        wall(k, -span / 2, 0, -span / 2, south, datum, h, rose, 0, 0.537)
+        bend(k, turn, h)
+        arcade(k, span, south, 16)
         canopy(k, span / 2, h)
       })
     } else if (near(a, -2028.01, -1655.8)) {
-      rooms(k, w, h, 23, 1.52)
-      arcade(k, w, 1.52, 23)
+      const splitAt = w * (17 / 23 - 0.5)
+      bays(k, -w / 2, splitAt, h, 17, east)
+      k.at((splitAt + w / 2) / 2, 0, 0, 0, () => returnBays(k, w / 2 - splitAt, h, 6, east))
+      wall(k, w / 2, east, w / 2, 0, datum, h, split)
+      arcade(k, w, east, 23)
       lobby(k, -w / 4)
       k.at(0, 0, 1.52, 0, () => forecourt(k, -w / 2, w / 2, 5.479))
-    } else if (near(a, -2042.1, -1738.5) || near(a, -2039.6, -1667.7) || near(a, -2068.9, -1666.6))
+    } else if (
+      near(a, -2042.1, -1738.5) ||
+      near(a, -2039.6, -1667.7) ||
+      near(a, -2067.6, -1666.6) ||
+      near(a, -2068.9, -1666.6)
+    )
       court(k, w, h)
-    else if (w > 20) {
-      rooms(k, w, h, Math.round(w / 3.57), 0)
-      k.box(0, 1.947, 0.028, w, 3.95, 0.098, 'stock:#a38073')
-      for (let x = -w / 2 + 2.12; x < w / 2 - 1; x += 3.78)
-        k.box(x, 1.926, 0.084, 1.763, 2.761, 0.116, 'glass:#5a6064')
-    }
+    // Leave the two party walls against w1064072659 unfenestrated.
+    else if (near(a, -2091.6, -1737.3)) yard(k, w, h, true)
+    else if (near(a, -2090.2, -1691.4) || near(a, -2081.4, -1691.6)) yard(k, w, h, false)
     return true
   },
 }
