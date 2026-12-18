@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import { fascia, millGables, panel } from '../regional/millGables'
+import { fascia, millGables } from '../regional/millGables'
+import { panel } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // 98A. The 2024 property photograph and October Street View show a white
@@ -51,7 +52,8 @@ function particulars(k: Kit) {
 
 function office(k: Kit, w: number) {
   fascia(k, w, blue)
-  k.sign(0, 3.153, 0.384, 3.485, 0.379, 'PURE LIVING', 'transparent', silver, 0, {
+  // Trim 42 transparent columns per side at the same pixel density.
+  k.sign(0, 3.153, 0.384, (3.485 * 840) / 924, 0.379, 'PURE LIVING', 'transparent', silver, 0, {
     height: 0.886,
     weight: 600,
     raised: true,

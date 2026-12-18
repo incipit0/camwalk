@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import { fascia, millGables, panel, quad, strip } from '../regional/millGables'
+import { cresting, fascia, millGables } from '../regional/millGables'
+import { panel, quad, strip } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // Both 100A and 102A are in this outline. September 2021 shows the pair
@@ -116,15 +117,17 @@ function blinds(k: Kit, w: number) {
   k.sign(0, 3.018, 0.434, 0.357, 0.292, 'حلال', 'transparent', ivory, 0, { font: 'Arial', height: 0.642 })
   // Narrow cresting along the iron cornice, interrupted by the central
   // corbel, above the two canopies.
-  for (let i = -28; i <= 28; i++) {
-    const x = i * 0.191
-    if (i) k.tri([x - 0.043, 3.461, 0.455], [x + 0.043, 3.461, 0.455], [x, 3.587, 0.455], jade.shade)
-  }
+  cresting(k, 28, 0.191, 0.043, 3.461, 3.587, 0.455, jade.shade, w / 4)
+}
+
+// Green marble-look dado below the larger pale tiles.
+function dado(k: Kit, x: number, w: number) {
+  panel(k, x, 0.154, 0.154, w, 0.412, 'plaster:#67736e')
+  panel(k, x, 0.558, 0.155, w, 0.391, 'plaster:#efeee6')
 }
 
 function plan(k: Kit) {
-  panel(k, 0, 0.154, 0.154, 1.193, 0.412, 'plaster:#67736e')
-  panel(k, 0, 0.558, 0.155, 1.193, 0.391, 'plaster:#efeee6')
+  dado(k, 0, 1.193)
   panel(k, 0, 0.377, 0.16, 0.011, 0.737, '#878984')
   panel(k, 0, 1.517, 0.177, 1.097, 1.622, jade.shade)
   panel(k, 0, 1.517, 0.189, 0.997, 1.527, ivory)
@@ -192,9 +195,7 @@ function grocer(k: Kit, w: number) {
   blinds(k, w)
   for (const s of [-1, 1]) {
     const x = s * 3.642
-    // Green marble-look dado below the larger pale tiles.
-    panel(k, x, 0.154, 0.154, 3.804, 0.412, 'plaster:#67736e')
-    panel(k, x, 0.558, 0.155, 3.804, 0.391, 'plaster:#efeee6')
+    dado(k, x, 3.804)
     for (let j = -3; j <= 3; j++) panel(k, x + j * 0.493, 0.384, 0.16, 0.011, 0.764, '#878984')
     const door = s * 1.157
     k.box(door, 1.233, 0.052, 1.044, 2.419, 0.054, 'retailWindow:#96a696')

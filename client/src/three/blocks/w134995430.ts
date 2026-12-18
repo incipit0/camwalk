@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import { fascia, field, millGables, panel, quad, strip } from '../regional/millGables'
+import { fascia, field, millGables } from '../regional/millGables'
+import { panel, quad, strip } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // 96A. The name is written on the glass, under a plain green blind.

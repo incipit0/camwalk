@@ -2,7 +2,9 @@ import type { Vec2 } from '../../geo'
 import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
-import { millRoadShop } from './millRoad'
+import { jamb, panel, quad, strip } from './millPanels'
+import type { Point } from './millParadeRoof'
+import { eaves, millRoadRoof, slate as mainSlate } from './millRoad'
 
 // The double oriels belong to the single parade at 92A–102A. KCG's August
 // 2024 sheets P1-110/111 show the returns, split casements and bargeboards.
@@ -11,42 +13,11 @@ import { millRoadShop } from './millRoad'
 // https://docs.planning.org.uk/20250307/179/SSNS3RDXI4B00/4bwxn9s0z7x0uh94.pdf
 // https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=68
 
-type Point = [number, number, number]
 const ivory = '#fbf8ef',
   zinc = '#7e8080',
   slate = 'slate:#797c86',
-  stock = 'stock:#e2dccc'
-
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
-  k.tri(a, b, c, tint)
-  k.tri(a, c, d, tint)
-}
-
-// Inset panels, shadows and glazing beads have only one visible face.
-// Keep the deep reveals, projecting cills and glazing themselves in relief.
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const a = x - w / 2,
-    b = x + w / 2,
-    u = y - h / 2,
-    v = y + h / 2
-  quad(k, [a, u, z], [b, u, z], [b, v, z], [a, v, z], tint)
-}
-
-export function strip(k: Kit, x: number, y: number, u: number, v: number, z: number, w: number, tint: string) {
-  const d = w / (2 * Math.hypot(u - x, v - y))
-  const a = (v - y) * d,
-    b = (x - u) * d
-  quad(k, [x + a, y + b, z], [u + a, v + b, z], [u - a, v - b, z], [x - a, y - b, z], tint)
-}
-
-// Only the face and both reveals show between the head and sill.
-function mullion(k: Kit, x: number, y: number, h: number, tint: string) {
-  panel(k, x, y, 0.715, 0.064, h, tint)
-  const a = y - h / 2,
-    b = y + h / 2
-  for (const u of [x - 0.032, x + 0.032])
-    quad(k, [u, a, 0.665], [u, a, 0.715], [u, b, 0.715], [u, b, 0.665], tint)
-}
+  stock = 'stock:#e2dccc',
+  cheek = 1.181
 
 function gable(k: Kit, timber: string, plaster: string) {
   // The cross roof valleys run into the main pitch below its ridge. The
@@ -89,11 +60,20 @@ type Bay = {
   curtains?: boolean
 }
 
-function casements(k: Kit, bay: Bay, upper: boolean) {
-  const y = upper ? 7.372 : 4.91,
-    h = upper ? 1.292 : 1.958,
+// Both storeys use the same axis on each cheek. Keep their heads, sills
+// and timber bands in a single schedule so no returns need a second pass.
+const lights = [
+  [4.91, 1.958],
+  [7.372, 1.292],
+]
+const spandrels = [
+  [3.683, 0.43],
+  [6.304, 0.834],
+]
+
+function casements(k: Kit, bay: Bay, y: number, h: number, frame: string) {
+  const upper = y > eaves,
     pitch = 0.574
-  const frame = bay.blinds ? '#fdfbf8' : '#f1f0ec'
   // A continuous backing gives an uninterrupted reflection across the
   // lights. Rebated white stiles and the meeting rail stand proud of it.
   panel(k, 0, y, 0.644, 2.386, h, frame)
@@ -104,7 +84,7 @@ function casements(k: Kit, bay: Bay, upper: boolean) {
   for (const i of [-1, 0, 1]) {
     const x = i * pitch
     panel(k, x, y, 0.674, 0.09, h - 0.109, '#998e81')
-    mullion(k, x, y, h - 0.053, frame)
+    jamb(k, x, y, 0.69, 0.064, h - 0.053, 0.05, frame)
   }
   if (!upper) {
     panel(k, 0, 5.348, 0.677, 2.233, 0.109, '#938a7f')
@@ -112,17 +92,6 @@ function casements(k: Kit, bay: Bay, upper: boolean) {
   }
   const sill = y - h / 2
   for (const s of [-1, 1]) {
-    k.at(s * 1.187, 0, 0.303, (s * Math.PI) / 2, () => {
-      panel(k, -s * 0.023, y, 0.014, 0.681, h, frame)
-      if (!upper) panel(k, 0, 5.36, 0.046, 0.463, 0.062, frame)
-      // Exposed lacing along the cheeks of the attic, up the slope.
-      if (upper) {
-        panel(k, 1.13 * s, 7.23, 0.008, 1.58, 0.068, bay.timber)
-        panel(k, 1.143 * s, 7.25, 0.014, 0.074, 1.49, bay.timber)
-        strip(k, 0.32 * s, 6.707, 1.867 * s, 7.952, 0.022, 0.071, bay.timber)
-        strip(k, 1.143 * s, 7.38, 1.94 * s, 7.748, 0.027, 0.06, bay.timber)
-      }
-    })
     panel(k, 1.148 * s, y, 0.695, 0.086, h, frame)
     panel(k, 0, y + s * (h / 2 - 0.038), 0.684, 2.283, 0.056, frame)
   }
@@ -162,25 +131,31 @@ function oriel(k: Kit, bay: Bay) {
   const { timber, plaster } = bay
   // The underside projects beyond the shop cornice. Use the same mesh
   // for all the roughcast planes, including the cheeks above the gutter.
-  panel(k, 0, 5.72, 0.59, 2.362, 4.575, plaster)
-  quad(k, [-1.181, 3.433, 0.48], [-1.181, 3.433, 0.59], [1.181, 3.433, 0.59], [1.181, 3.433, 0.48], timber)
+  panel(k, 0, 5.72, 0.59, 2 * cheek, 4.575, plaster)
+  quad(k, [-cheek, 3.433, 0.48], [-cheek, 3.433, 0.59], [cheek, 3.433, 0.59], [cheek, 3.433, 0.48], timber)
+  const frame = bay.blinds ? '#fdfbf8' : '#f1f0ec'
   for (const s of [-1, 1]) {
-    k.at(s * 1.181, 0, 0, (s * Math.PI) / 2, () => {
+    const yaw = (s * Math.PI) / 2
+    k.at(s * cheek, 0, 0, yaw, () => {
       panel(k, -0.295 * s, 5.72, 0, 0.59, 4.575, plaster)
       panel(k, 1.2305 * s, 7.234, 0, 2.461, 1.578, plaster)
     })
-  }
-  for (const [y, h] of [
-    [3.683, 0.43],
-    [6.304, 0.834],
-  ]) {
-    for (const t of [-1, 1]) panel(k, 0, y + (t * h) / 2, 0.602, 2.385, 0.082, timber)
-    for (const s of [-1, 1]) {
-      k.at(s * 1.181, 0, 0.293, (s * Math.PI) / 2, () => {
+    k.at(s * cheek, 0, 0.293, yaw, () => {
+      for (const [y, h] of spandrels) {
         panel(k, 0, y, 0.01, 0.59, h, plaster)
         for (const t of [-1, 1]) panel(k, t * 0.25, y, 0.017, 0.077, h, timber)
-      })
-    }
+      }
+    })
+    k.at(s * 1.187, 0, 0.303, yaw, () => {
+      for (const [y, h] of lights) panel(k, -s * 0.023, y, 0.014, 0.681, h, frame)
+      panel(k, 0, 5.36, 0.046, 0.463, 0.062, frame)
+      // Exposed lacing along the cheeks of the attic, up the slope.
+      panel(k, 1.13 * s, 7.23, 0.008, 1.58, 0.068, timber)
+      panel(k, 1.143 * s, 7.25, 0.014, 0.074, 1.49, timber)
+      strip(k, 0.32 * s, 6.707, 1.867 * s, 7.952, 0.022, 0.071, timber)
+      strip(k, 1.143 * s, 7.38, 1.94 * s, 7.748, 0.027, 0.06, timber)
+    })
+    for (const [y, h] of spandrels) panel(k, 0, y + (s * h) / 2, 0.602, 2.385, 0.082, timber)
   }
   for (let i = -2; i <= 2; i++) {
     panel(k, i * 0.573, 3.694, 0.608, 0.084, 0.454, timber)
@@ -190,20 +165,20 @@ function oriel(k: Kit, bay: Bay) {
     strip(k, 0.018 * s, 5.917, s * 1.153, 6.689, 0.613, 0.075, timber)
     strip(k, 0.018 * s, 6.689, s * 1.153, 5.917, 0.617, 0.075, timber)
   }
-  casements(k, bay, false)
-  casements(k, bay, true)
+  for (const [y, h] of lights) casements(k, bay, y, h, frame)
   gable(k, timber, plaster)
 }
 
 // Red ornamental string courses and a toothed frieze below the gutter.
 // Only the pieces between projecting bays are visible.
-function masonry(k: Kit, w: number, centres: number[], pipe: string) {
+function masonry(k: Kit, w: number, count: number, pipe: string) {
   const clay = '#a95943',
     gutter = '#454748'
-  const limits = [-w / 2, ...centres.flatMap((c) => [c - 1.15, c + 1.15]), w / 2]
-  for (let j = 0; j < limits.length; j += 2) {
-    const a = limits[j],
-      b = limits[j + 1]
+  const pitch = w / count
+  for (let j = 0; j <= count; j++) {
+    const axis = j * pitch - w / 2,
+      a = j ? axis - pitch / 2 + 1.15 : axis,
+      b = j < count ? axis + pitch / 2 - 1.15 : axis
     // At the splayed corner of 92A the return projects 46 mm past the
     // wall face. Carry each course clear of that corner, with a soffit.
     for (const y of [3.856, 5.425, 6.175]) {
@@ -232,8 +207,8 @@ function masonry(k: Kit, w: number, centres: number[], pipe: string) {
         quad(k, [x, 6.249, 0], [x, 6.249, 0.154], [x, 6.381, 0.154], [x, 6.381, 0], gutter)
     }
   }
-  for (let j = 0; j < centres.length; j++) {
-    const x = -w / 2 + 0.107 + (j * w) / centres.length
+  for (let j = 0; j < count; j++) {
+    const x = -w / 2 + 0.107 + j * pitch
     k.cyl(x, 4.878, 0.106, 0.045, 0.045, 2.886, pipe, 8)
     for (const y of [3.72, 5.87, 6.228]) panel(k, x, y, 0.155, 0.133, 0.076, '#646263')
   }
@@ -261,6 +236,13 @@ function rearDormer(k: Kit, x: number) {
   })
 }
 
+// Six directions shared by all fifteen flues. Keep the two open rings
+// and reuse each rim edge on the next face.
+const flue = Array.from({ length: 6 }, (_, i) => {
+  const angle = ((i + 1) * Math.PI) / 3
+  return [Math.cos(angle), Math.sin(angle)]
+})
+
 function stack(k: Kit, x: number, z: number) {
   k.box(x, 8.113, z, 0.764, 2.466, 1.204, stock)
   for (const h of [8.875, 9.285]) k.box(x, h, z, 0.841, 0.12, 1.301, 'stock:#d1bda2')
@@ -268,21 +250,16 @@ function stack(k: Kit, x: number, z: number) {
   for (const d of [-1, 0, 1]) {
     const u = x + d * 0.163,
       v = z + (d ? 0.287 : -0.274)
-    const rim = (i: number, r: number, h: number): Point => [
-      u + r * Math.cos((i * Math.PI) / 3),
-      h,
-      v + r * Math.sin((i * Math.PI) / 3),
-    ]
     const top = d ? 9.586 : 9.673
-    for (let j = 0; j < 6; j++)
-      quad(
-        k,
-        rim(j, 0.127, 9.339),
-        rim(j + 1, 0.127, 9.339),
-        rim(j + 1, 0.103, top),
-        rim(j, 0.103, top),
-        '#a4654d'
-      )
+    let foot: Point = [u + 0.127, 9.339, v],
+      lip: Point = [u + 0.103, top, v]
+    for (const [dx, dz] of flue) {
+      const a: Point = [u + 0.127 * dx, 9.339, v + 0.127 * dz],
+        b: Point = [u + 0.103 * dx, top, v + 0.103 * dz]
+      quad(k, foot, a, b, lip, '#a4654d')
+      foot = a
+      lip = b
+    }
   }
 }
 
@@ -301,7 +278,7 @@ function wingRoof(k: Kit, wing: Wing, points: Vec2[]) {
     const t = d / Math.hypot(u - x, v - z)
     return [x + (u - x) * t, z + (v - z) * t]
   }
-  const eave = ([x, z]: Vec2): Point => [x, 6.36, z]
+  const eave = ([x, z]: Vec2): Point => [x, eaves, z]
   // Mono-pitch over the extension at 92A. The eaves bend at the corner
   // of 94A. Both ends of the pitch stop on the mapped wall lines.
   if (wing === 'optician') {
@@ -376,7 +353,7 @@ function service(k: Kit, wing: Wing, w: number) {
   const dark = wing === 'optician' ? '#424244' : '#61534b'
   const half = w / 2
   if (wing === 'optician') {
-    strip(k, -half, 7.561, half, 6.36, 0.018, 0.097, dark)
+    strip(k, -half, 7.561, half, eaves, 0.018, 0.097, dark)
     panel(k, -1.621, 5.835, 0.023, 0.141, 0.168, dark)
     for (const x of [-0.649, 0.666]) rearLight(k, x, true)
     strip(k, 1.532, 6.461, 1.532, 3.92, 0.072, 0.108, zinc)
@@ -402,13 +379,13 @@ function service(k: Kit, wing: Wing, w: number) {
       panel(k, x - 0.05, y - 0.035, 0.018, 0.039, 0.197, '#9d8f7e')
     }
     // Satellite dish to the left of the service entrance.
-    for (let j = 0; j < 8; j++) {
-      const rim = (i: number): Point => [
-        -1.129 + 0.27 * Math.cos((i * Math.PI) / 4),
-        3.042 + 0.266 * Math.sin((i * Math.PI) / 4),
-        0.192,
-      ]
-      k.tri(rim(j), rim(j + 1), [-1.129, 3.042, 0.051], dark)
+    const hub: Point = [-1.129, 3.042, 0.051]
+    let rim: Point = [hub[0] + 0.27, hub[1], 0.192]
+    for (let j = 1; j <= 8; j++) {
+      const angle = (j * Math.PI) / 4
+      const next: Point = [hub[0] + 0.27 * Math.cos(angle), hub[1] + 0.266 * Math.sin(angle), 0.192]
+      k.tri(rim, next, hub, dark)
+      rim = next
     }
   } else if (wing === 'grocer') {
     k.box(2.041, 6.371, 0.028, w - 4.082, 0.112, 0.196, dark)
@@ -454,22 +431,24 @@ export function millGables({
   shop,
 }: Parade): Pick<BuildingDetail, 'wall' | 'roof' | 'roofRise' | 'eaves' | 'extra' | 'facade'> {
   // Retain the survey-based roof, party-line joins and apron unchanged.
-  const range = millRoadShop(front, shop, 0)
   return {
-    ...range,
+    eaves,
+    roof: mainSlate,
+    roofRise: 0,
     wall: 'stock:#fffef5',
-    extra(k, building, h) {
-      range.extra!(k, building, h)
-      wingRoof(k, wing, building.points)
+    extra(k, { points }) {
+      millRoadRoof(k, points, front)
+      wingRoof(k, wing, points)
     },
     facade(k, { a, b, w }) {
       if (!near(a, ...front)) {
         if (b[0] > a[0] && b[1] > a[1] && w > 3) service(k, wing, w)
         return true
       }
-      const centres = bays.map((_, i) => w * ((i + 0.5) / bays.length - 0.5))
-      masonry(k, w, centres.length ? centres : [0], downpipe)
-      bays.forEach((bay, i) => k.at(centres[i], 0, 0, 0, () => oriel(k, bay)))
+      // The boarded site keeps one bay's gap in the string courses.
+      masonry(k, w, bays.length || 1, downpipe)
+      if (bays.length === 1) oriel(k, bays[0])
+      else bays.forEach((bay, i) => k.at(w * ((i + 0.5) / bays.length - 0.5), 0, 0, 0, () => oriel(k, bay)))
       if (stackAt !== undefined) {
         stack(k, stackAt, -2.12)
         stack(k, stackAt, -6.32)
@@ -508,6 +487,26 @@ export function fascia(k: Kit, w: number, { body, shade, edge }: Paint, consoles
       }
       panel(k, x, 3.032, 0.492, 0.086, 0.451, shade)
     }
+  }
+}
+
+// The cornice teeth disappear inside each projecting bay. Retain any
+// tooth crossing a cheek. The double front has a corbel at the centre.
+export function cresting(
+  k: Kit,
+  eachSide: number,
+  pitch: number,
+  halfWidth: number,
+  base: number,
+  peak: number,
+  z: number,
+  paint: string,
+  bayOffset = 0
+) {
+  for (let i = -eachSide; i <= eachSide; i++) {
+    const x = i * pitch
+    if ((bayOffset && i === 0) || Math.abs(Math.abs(x) - bayOffset) + halfWidth < cheek) continue
+    k.tri([x - halfWidth, base, z], [x + halfWidth, base, z], [x, peak, z], paint)
   }
 }
 

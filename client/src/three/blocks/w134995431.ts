@@ -1,5 +1,7 @@
 import type { Kit } from '../kit'
-import { fascia, field, millGables, panel, quad } from '../regional/millGables'
+import { cresting, fascia, field, millGables } from '../regional/millGables'
+import { panel, quad } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
 import type { BuildingDetail } from './types'
 
 // 92A. Ian Olsson's March 2021 photographs show the splayed entrance,
@@ -18,22 +20,20 @@ const navy = { body: '#24324b', shade: '#131d2d', edge: '#405676' },
 // Three tapering bands round the lower rim more than the brow. The
 // upholstered seats use the same profile with much smaller corner cuts.
 function rounded(k: Kit, x: number, y: number, z: number, w: number, h: number, cut: number, tint: string) {
-  const row = (t: number, inset: number, side: number): [number, number, number] => [
-    x + side * w * (0.5 - inset),
-    y + t * h,
-    z,
-  ]
-  const bands = [
-    [0, cut],
-    [cut, 0.03],
-    [1 - cut * 0.79, 0],
-    [1, cut * 0.67],
-  ]
-  for (let i = 0; i < 3; i++) {
-    const [a, u] = bands[i],
-      [b, v] = bands[i + 1]
-    quad(k, row(a, u, -1), row(a, u, 1), row(b, v, 1), row(b, v, -1), tint)
+  const base = w * (0.5 - cut)
+  let left: Point = [x - base, y, z],
+    right: Point = [x + base, y, z]
+  function band(t: number, inset: number) {
+    const half = w * (0.5 - inset)
+    const a: Point = [x - half, y + t * h, z],
+      b: Point = [x + half, y + t * h, z]
+    quad(k, left, right, b, a, tint)
+    left = a
+    right = b
   }
+  band(cut, 0.03)
+  band(1 - cut * 0.79, 0)
+  band(1, cut * 0.67)
 }
 
 function display(k: Kit, x: number, y: number, h: number, frame: string, lens: string) {
@@ -74,18 +74,16 @@ function optician(k: Kit, w: number) {
     height: 0.805,
     raised: true,
   })
-  k.sign(0.628, 3.035, 0.384, 2.03, 0.346, 'OPTOMETRISTS', 'transparent', '#f8d998', 0, {
+  // Trim the 14 blank rows above and below the smaller type only.
+  k.sign(0.628, 3.035, 0.384, 2.03, (0.346 * 64) / 92, 'OPTOMETRISTS', 'transparent', '#f8d998', 0, {
     font: 'Arial',
     weight: 400,
     tracking: 0.184,
-    height: 0.614,
+    height: (0.614 * 92) / 64,
     raised: true,
   })
   panel(k, 0, 2.862, 0.382, w - 0.51, 0.027, '!#ffe3a0')
-  for (let i = -15; i <= 15; i++) {
-    const x = i * 0.124
-    k.tri([x - 0.039, 3.446, 0.477], [x + 0.039, 3.446, 0.477], [x, 3.558, 0.477], navy.shade)
-  }
+  cresting(k, 15, 0.124, 0.039, 3.446, 3.558, 0.477, navy.shade)
   // One continuous room extends behind the door and both displays. The
   // outer glass sits forward of the brass legs and the hanging lamps.
   k.box(0.061, 1.526, 0.041, 4.194, 2.48, 0.031, 'shopWindow:#ffedcd')

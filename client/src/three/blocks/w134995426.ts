@@ -1,5 +1,7 @@
 import type { Kit } from '../kit'
-import { millGables, panel, quad, strip } from '../regional/millGables'
+import { millGables } from '../regional/millGables'
+import { panel, quad, strip } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
 import type { BuildingDetail } from './types'
 
 // 94A. KCG P1-111 marks both dormers and the roof lost. The temporary
@@ -45,15 +47,15 @@ function wrap(k: Kit, w: number) {
     for (let i = 0; i < 5; i++) {
       const a = deck + i * 0.81,
         b = a + 0.81
-      const c: [number, number, number] = [
+      const c: Point = [
         x + width * (0.53 + 0.264 * Math.sin(i * 2.752 + j)),
         a + 0.441 + 0.138 * Math.cos(i + j * 3.996),
         front + 0.013,
       ]
-      const left: [number, number, number] = [x, a, front],
-        right: [number, number, number] = [x + width, a, front],
-        upper: [number, number, number] = [x + width, b, front],
-        lower: [number, number, number] = [x, b, front]
+      const left: Point = [x, a, front],
+        right: Point = [x + width, a, front],
+        upper: Point = [x + width, b, front],
+        lower: Point = [x, b, front]
       k.tri(left, right, c, '#dadbd8')
       k.tri(right, upper, c, '#dddedb')
       k.tri(upper, lower, c, '#dfdfdd')
@@ -62,15 +64,12 @@ function wrap(k: Kit, w: number) {
         const u = c[0] + 0.158
         k.tri([c[0], c[1], front + 0.023], [u, b, front + 0.023], [u + 0.056, b, front + 0.023], '#f1f0ed')
       }
-    }
-  }
-  for (let i = 1; i <= 4; i++) {
-    const y = deck + i * 0.81
-    for (let j = 0; j < 3; j++) {
-      const x = -half + width * j
-      const sag = y - 0.048 + 0.034 * Math.cos(i + j)
-      strip(k, x, y, x + width / 2, sag, front + 0.027, 0.066, '#fffef7')
-      strip(k, x + width / 2, sag, x + width, y, front + 0.027, 0.066, '#fffef7')
+      // The tie on each internal seam sags between the same uprights.
+      if (i) {
+        const sag = a - 0.048 + 0.034 * Math.cos(i + j)
+        strip(k, x, a, x + width / 2, sag, front + 0.027, 0.066, '#fffef7')
+        strip(k, x + width / 2, sag, x + width, a, front + 0.027, 0.066, '#fffef7')
+      }
     }
   }
   strip(k, -half, 7.149, 1.017, 10.417, front + 0.034, 0.038, '#c7c8c5')
