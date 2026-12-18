@@ -366,6 +366,58 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('s')
   await stopped.waitFor({ state: 'hidden' })
 
+  // Pip and the map's command box must not start an impossible walk or
+  // silently teleport. The street gate is a separate, explicit destination.
+  poses.length = 0
+  await ask(page, 'walk me to Trinity Chapel')
+  const choice = map.locator('.city-selection')
+  const gate = map.getByRole('button', { name: 'Walk to gate' })
+  await gate.waitFor()
+  assert.match(await choice.innerText(), /Trinity College Chapel/)
+  assert.match(await choice.innerText(), /No walking route here · Walk to Trinity Great Gate instead/)
+  assert.ok(!poses.some((p) => p.z < -300), 'An inaccessible walk teleported the player')
+  await page.screenshot({ path: 'test-results/college-gate-choice.png' })
+  await gate.click()
+  await stopped.waitFor()
+  await page.getByText('Walking to Trinity Great Gate · WASD to stop').waitFor()
+  await stopped.click()
+  await stopped.waitFor({ state: 'hidden' })
+
+  await page.keyboard.press('m')
+  await search.fill('walk me to St Catharine’s Main Court')
+  await search.press('Enter')
+  await gate.waitFor()
+  assert.equal(await search.inputValue(), '')
+  assert.match(await choice.innerText(), /St Catharine’s Main Court/)
+  poses.length = 0
+  await map.getByRole('button', { name: 'Teleport here' }).click()
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x + 51, p.z - 117) < 0.2),
+    'Explicit teleport did not preserve the selected court'
+  )
+  // Once inside, two viewpoints in the same court are connected on foot.
+  poses.length = 0
+  await ask(page, 'walk me to Catz Chapel')
+  await stopped.waitFor()
+  await stopped.waitFor({ state: 'hidden' })
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x + 31.1, p.z - 119.4) < 1.5),
+    'Partner did not see the walk inside St Catharine’s'
+  )
+  assert.ok(
+    poses.some((p) => p.x > -47 && p.x < -36),
+    'The court walk skipped its intermediate positions'
+  )
+
+  poses.length = 0
+  await ask(page, 'teleport to Caius Chapel')
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 39.8, p.z + 209.5) < 0.2),
+    'Caius Chapel did not use the street lodge'
+  )
+  await page.getByText('Arrived at Gonville & Caius · Trinity Street Lodge · Exterior only').waitFor()
+  console.log('Court alternatives, a local chapel walk and exterior-only arrivals passed in two tabs.')
+
   poses.length = 0
   await ask(page, 'teleport me to King’s Parade')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Pip teleport failed')
@@ -721,6 +773,11 @@ try {
     ['5A Rose Crescent', 'la-raza'],
     ['31 Trinity Street', 'sagebrown'],
     ['Anchor Pub', 'the-anchor'],
+    ['Caius Porters’ Lodge', 'gonville-caius-trinity-street-lodge'],
+    ['21 Hobson Street', 'central-cinema'],
+    ['71 Bridge Street', 'lilac-rose'],
+    ['Premier Inn', 'premier-inn-cambridge-city-centre'],
+    ['75 Trumpington Street', 'pembroke-college-mill-lane-gatehouse'],
   ]) {
     await field.fill(address)
     await field.press('Enter')

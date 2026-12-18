@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Honest Burgers",
+      "address": "1–6 Corn Exchange Street",
+      "source": "https://www.honestburgers.co.uk/locations/cambridge"
+    }
+  ],
+  "issues": [
+    "The entrance faces the junction. The restaurant uses Corn Exchange Street. The local map node gives 10 Guildhall Street."
+  ],
+  "lastVerified": "2026-12-18"
+}

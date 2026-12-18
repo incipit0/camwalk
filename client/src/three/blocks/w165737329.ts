@@ -2,7 +2,7 @@ import type { BuildingDetail } from './types'
 import { leaded, stone, iron } from './garretWindows'
 import { bicycle } from '../furniture'
 
-// Trinity Hall, Front Court entrance at the mapped centre door n(-88.19,-193.63).
+// Trinity Hall, Front Court entrance at the mapped centre door n1203884667.
 // https://www.cambridge2000.com/cambridge2000/html/0009/P9052367.html
 // https://www.greatercambridgeplanning.org/media/1556/historic-core-appraisal-2016-trinity-lane.pdf#page=5
 const ashlar = 'stone:#eadbc0',
@@ -10,7 +10,7 @@ const ashlar = 'stone:#eadbc0',
 export default {
   id: 'w165737329',
   name: 'Trinity Hall · Front Court',
-  view: [-82.235, -191.524, -88.19, -193.63, 4.364],
+  view: [-82.235, -191.524, -88.19, -193.63, 2.9],
   wall: ashlar,
   facade(k, { x, z, yaw }) {
     return x > -91 && Math.sin(yaw) > 0.82 && z < -179
@@ -21,7 +21,13 @@ export default {
         k.at(u, 0.032, 0.583, 1.58 + 0.18 * Math.sin(u), () => bicycle(k, u > 9 ? '#324659' : '#403b30', false))
       const mid = 2.937,
         w = 35.523
-      for (const y of [0.455, 1.006, 3.788, 6.251, 10.427, 11.088, 12.375])
+      // The lower courses stop at the pilasters on either side of the door.
+      for (const y of [0.455, 1.006])
+        for (const side of [-1, 1]) {
+          const span = w / 2 + side * mid - 1.352
+          k.box(side * (1.352 + span / 2), y, 0.148, span, 0.114, 0.354, rim)
+        }
+      for (const y of [3.788, 6.251, 10.427, 11.088, 12.375])
         k.box(mid, y, 0.148, w, y > 10 ? 0.192 : 0.114, 0.354, rim)
       for (const x of [-12.861, -5.484, 5.484, 13.783, 20.163]) {
         for (let i = 0; i < 18; i++) k.box(x, 0.37 + i * 0.696, 0.138, 0.82, 0.661, 0.314, ashlar)

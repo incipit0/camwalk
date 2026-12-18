@@ -17,4 +17,10 @@ Checked on 17 December 2026 against the core extract and the sources below. [Ind
 
 For buildings with several possible approaches, the choice is an estimate based on the site plans. A gate is a common meeting point. It does not establish the shortest route to every room or its opening hours. The college courtyards and chapels that already have their own inside views retain those views. Some remain disconnected from King’s Parade.
 
+## Gates and courts checked on 18 December 2026
+
+The [river colleges](river-college-stops.md), [southern colleges](south-college-stops.md), [eastern courts](east-court-stops.md), [university departments](downing-stops.md) and [courtyard artworks](artwork-approaches.md) have separate feature lists, references and limitations. The [other street approaches](core-shop-approaches.md) include shared entrances on Mill Lane, Post Office Terrace and in Grand Arcade.
+
+For an enclosed view, the map checks the route from the player’s current position. A player inside St Catharine’s Main Court can walk to its chapel and Sherlock Library. From the street, **Walk to gate** goes to the Porters’ Lodge. **Teleport here** retains the individual viewpoint. The same choice applies to Trinity Chapel and Nevile’s Court, Christ’s Chapel, Corpus Christi Chapel and the Marlowe and Fletcher plaque when their respective gates are reachable. [Restricted passages](core-junctions.md) without a dedicated interior view use an exterior stop.
+
 For changes, check the model and evidence by ID using `npm run buildings -- <id>`. Regenerate only the core block cameras, then check the actual street preview, search aliases and walking route. The [destination audit](../tools/verification/README.md#destination-checks) counts a shared entrance separately from a dedicated room preview. The [navigation tests](../server/test/navigation.test.ts) move the player capsule to the entrances and check the pin, yaw and preview for each room.

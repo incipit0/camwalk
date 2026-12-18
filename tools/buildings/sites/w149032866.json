@@ -1,0 +1,11 @@
+{
+  "frontages": [
+    {
+      "name": "The Eagle",
+      "address": "8 Bene’t Street",
+      "source": "https://www.greeneking.co.uk/pubs/cambridgeshire/eagle/find-us"
+    }
+  ],
+  "issues": ["The pub lists Bene’t Street. The house number comes from the mapped building."],
+  "lastVerified": "2026-12-18"
+}

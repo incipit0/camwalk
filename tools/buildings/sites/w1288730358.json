@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Taco Bell",
+      "address": "10 Market Street",
+      "source": "https://ratings.food.gov.uk/business/1527807/tacobell-cambridge-cambridge"
+    }
+  ],
+  "issues": [
+    "The 10–15 range contains several units. The inspection gives Market Street while the local map node uses Market Passage."
+  ],
+  "lastVerified": "2026-12-18"
+}

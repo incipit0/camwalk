@@ -66,6 +66,14 @@ try {
     /corpus-christi-college\.webp$/
   )
   await page.click('button[type=reset]')
+  await page.fill('#query', 'Trinity Great Gate')
+  await page.selectOption('#flag', 'No route from Parade')
+  assert.equal(await rows.count(), 2)
+  for (const subject of ['Trinity College Chapel', 'Nevile’s Court']) {
+    const choice = rows.filter({ hasText: subject })
+    assert.match(await choice.innerText(), /Walk to Trinity Great Gate instead/)
+  }
+  await page.click('button[type=reset]')
   for (const [flag, count] of Object.entries(audit.counts)) {
     await page.selectOption('#flag', flag)
     assert.equal(await rows.count(), count, flag)

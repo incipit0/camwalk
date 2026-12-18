@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Pembroke College · Mill Lane Gatehouse",
+      "address": "75 Trumpington Street, Cambridge",
+      "source": "https://www.haworthtompkins.com/work/pembroke-college-cambridge",
+      "windows": "Fred Howarth’s photographs show the three stone-framed gallery lights with oak transoms over the Trumpington Street grille and a smaller ground-floor light. The Cambridge 2000 view of 16 June 2024 shows the second entrance on the return beside 74 Trumpington Street. Both openings have shallow brick arches."
+    }
+  ],
+  "issues": [
+    "The two iron grilles are closed at the street boundary. The covered passage and Chiu Court are inaccessible. The shield pattern, crest, window depths and roofline are estimates from photographs.",
+    "The footprint includes the lower range to the west and the adjoining street elevation to the south. Only the Gatehouse corner has been modelled in detail."
+  ],
+  "lastVerified": "2026-12-18"
+}

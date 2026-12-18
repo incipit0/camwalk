@@ -22,6 +22,7 @@ type Plate = {
 }
 const chalk = 'stone:#eee4cf',
   lead = 'metal:#38352f',
+  brass = 'metal:#be9254',
   lintel = 'stone:#c7b28c'
 const parade: Wall = [
   [8.82, 6.61],
@@ -48,6 +49,7 @@ const gifts: Wall = [
 ]
 const friar: Wall = [gifts[1], [57.68, 4.9]]
 const lane: Wall = [friar[1], [62.77, 11.03]]
+const smokeworks: Wall = [lane[1], [67.37, 16.36]]
 const library: Wall = [
   [31.39, 19.11],
   [21.7, 22.86],
@@ -276,8 +278,15 @@ const street: Plate[] = [
         [150, 6],
         [251, 51],
       ])
-      for (let i = 0; i < 2; i++)
-        p.patch(lane, i * 0.5, (i + 1) * 0.5, 0.17, 3.61, [268, 392, 379, 414, 376, 593, 269, 622])
+      // Two different windows on the return. The round sign and doorway
+      // continue into the first bay of no. 2 beyond the change of plane.
+      p.patch(lane, 0, 1, 0.17, 3.61, [268, 392, 411, 426, 422, 573, 269, 622])
+      const face = 0.283 // Just beyond the generic stone sill.
+      p.patch(smokeworks, 0, 0.29, 0.08, 3.61, [411, 426, 461, 435, 472, 554, 422, 573], face)
+      // The photo cuts off the lettering beneath the next window. Use
+      // the adjacent white plaster for the plain panel below the sill.
+      p.patch(smokeworks, 0.29, 0.5, 0.86, 3.61, [461, 435, 490, 442, 499, 521, 471, 523], face)
+      p.patch(smokeworks, 0.29, 0.5, 0.08, 0.86, [456, 494, 467, 494, 468, 502, 457, 502], face)
     },
   },
   {
@@ -575,8 +584,7 @@ function chopAwning(k: Kit, start: number, end: number) {
 // https://commons.wikimedia.org/wiki/File:Cambridge_Chop_House_-_geograph.org.uk_-_7780995.jpg
 function chopFront(k: Kit) {
   const oak = '#37251f',
-    bead = '#684732',
-    brass = 'metal:#be9254'
+    bead = '#684732'
   // Close the mitre where the glazed bays project past the brick corner.
   const [x, z] = offset(parade, length(...parade) + 0.107, 0.137)
   k.at(x, 0, z, (yawOf(...parade) + yawOf(...turn)) / 2, () => {
@@ -748,6 +756,20 @@ function decoration(k: Kit) {
   on(k, friar, (w) => {
     k.tri([0, 9.03, 0], [w, 9.03, 0], [w / 2, 11.78, 0], chalk)
     for (const s of [-1, 1]) k.rod(w / 2, 11.785, 0.07, w * (0.5 + s * 0.5), 9.06, 0.07, 0.09, lead)
+    // The Tap has a separate entrance and brass pull on Bene’t Street.
+    k.box(4.47, 0.14, 0.165, 1.21, 0.12, 0.243, lintel)
+    k.rod(4.22, 1.21, 0.14, 4.22, 1.47, 0.14, 0.018, brass)
+    for (const y of [1.21, 1.47]) k.box(4.22, y, 0.091, 0.035, 0.035, 0.1, brass)
+  })
+  on(k, smokeworks, (w) => {
+    // Close the sides of the shopfront over the generic ground-floor sill.
+    // Black jambs frame the single-width opening and low stone step.
+    k.box(w / 4, 1.82, 0.138, w / 2, 3.58, 0.28, chalk)
+    k.box(w / 4, 3.61, 0.15, w / 2 + 0.035, 0.137, 0.34, lead)
+    for (const x of [0.62, 1.49]) k.box(x, 1.82, 0.288, 0.11, 3.49, 0.056, lead)
+    k.box(1.055, 0.13, 0.293, 0.76, 0.1, 0.063, lintel)
+    for (const x of [0.29, 0.5]) k.box(w * x, 2.23, 0.282, 0.084, 2.73, 0.058, lead)
+    k.box(w * 0.395, 0.86, 0.282, w * 0.21 + 0.084, 0.081, 0.076, lead)
   })
   for (const edge of [lane, friar])
     on(k, edge, (w) => {

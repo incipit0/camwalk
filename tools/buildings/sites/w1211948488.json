@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Lululemon",
+      "address": "2 Market Hill",
+      "source": "https://www.lululemon.co.uk/en-gb/stores?storeId=60200",
+      "windows": "Double door between two pale display bays on the east side of Market Hill."
+    }
+  ],
+  "issues": [
+    "Two outlines have the same number. The approach uses the northern outline containing n2382470244."
+  ],
+  "lastVerified": "2026-12-18"
+}

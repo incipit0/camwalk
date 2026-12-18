@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Costa Coffee · Market Hill",
+      "address": "14 Market Hill",
+      "source": "https://www.costa.co.uk/stores/cambridge-market-hill"
+    },
+    {
+      "name": "Five Guys",
+      "address": "18 Market Street",
+      "source": "https://restaurants.fiveguys.co.uk/east-of-england/18-market-street"
+    },
+    {
+      "name": "Tortilla",
+      "address": "Unit 1, 18 Market Hill",
+      "source": "https://www.tortilla.co.uk/restaurants"
+    }
+  ],
+  "issues": [
+    "Tortilla lists Unit 1, 18 Market Hill. The 13 February 2025 inspection instead gives 18 Market Street. The model places the unit immediately east of Five Guys on the Radcliffe Court frontage."
+  ],
+  "lastVerified": "2026-12-18"
+}

@@ -5,10 +5,10 @@ import { leaded, iron, drain } from './garretWindows'
 // (57) is blocked. Repeat the iron railings only in front of basement areas.
 // https://www.cambridge2000.com/cambridge2000/html/2012/P81018767.html
 // https://historicengland.org.uk/listing/the-list/list-entry/1332171
+// https://www.trumpingtonstreetmedicalpractice.co.uk/contact
 export default {
   id: 'w148880393',
   name: 'Corpus Christi · New Buildings',
-  aliases: ['Trumpington Street Medical Practice'],
   view: [4.55, 52.326, 11.58, 58.319, 4.11],
   wall: 'stock:#b9aa8f',
   facade(k, { w, x, h, yaw, z }) {
@@ -49,6 +49,20 @@ export default {
         }
         for (let j = 0; j < 3; j++)
           k.box(door, 0.131 + 0.113 * j, 0.753 - 0.167 * j, 1.856, 0.219, 1.469 - 0.334 * j, 'stone:#9a8b77')
+        // Distinguish the surgery from the other doors of the terrace.
+        // The number is confirmed. The fittings and their positions are estimates.
+        if (Math.abs(z + door - 78.15) < 0.5) {
+          const brass = 'metal:#b4955e'
+          k.box(door, 0.577, 0.216, 1.468, 0.193, 0.019, '#745c3c')
+          k.box(door - 0.6, 1.505, 0.222, 0.099, 0.467, 0.024, brass)
+          k.rod(door - 0.6, 1.351, 0.306, door - 0.6, 1.659, 0.306, 0.022, brass)
+          for (const y of [1.36, 1.65]) k.box(door - 0.6, y, 0.268, 0.045, 0.039, 0.087, brass)
+          k.box(door, 2.379, 0.216, 0.322, 0.189, 0.035, brass)
+          k.sign(door, 2.379, 0.238, 0.291, 0.161, '56', '#282520', '#eadbb9', 0, {
+            height: 0.89,
+            border: false,
+          })
+        }
       } else leaded(k, door, 2.311, 1.391, 1.813, 2, stone)
       const low = u - pitch / 2,
         hi = blocked ? u + pitch / 2 : door - 1.017

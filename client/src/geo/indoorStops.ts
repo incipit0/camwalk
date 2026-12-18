@@ -1,5 +1,47 @@
 import { city, type Vec2 } from './index'
 import type { Viewpoint } from './walkingRoute'
+import { eastCourtGates, eastCourtStops } from './eastCourtStops'
+import { downingGates, downingStops } from './downingStops'
+import { riverCollegeGates, riverCollegeRoomNames, riverCollegeStops } from './riverCollegeStops'
+import { arcadeGates, arcadeIndoor } from './arcadeApproaches'
+import { sidneyGates } from './sidneyApproaches'
+import { southernGates, southernStops } from './southernApproaches'
+import { southCollegeGates, southCollegeRoomNames, southCollegeStops } from './southCollegeStops'
+import { artworkStops } from './artworkStops'
+
+export type EntranceView = Viewpoint & { id: string; address: string }
+export type SharedEntrance = {
+  entrance: string
+  address: string
+  rooms: [id: string, ...aliases: string[]][]
+}
+export const entranceViews: EntranceView[] = [
+  ...eastCourtGates,
+  ...downingGates,
+  ...riverCollegeGates,
+  ...arcadeGates,
+  ...sidneyGates,
+  ...southernGates,
+  ...southCollegeGates,
+]
+
+export const sharedEntrances: SharedEntrance[] = [
+  ...eastCourtStops,
+  ...downingStops,
+  ...riverCollegeStops,
+  ...arcadeIndoor,
+  ...southernStops,
+  ...southCollegeStops,
+  ...artworkStops,
+]
+
+const roomNames: Record<string, string> = {
+  ...riverCollegeRoomNames,
+  ...southCollegeRoomNames,
+  n14028804624: 'Photo-Me · Grand Arcade ground floor',
+  w635987854: 'The Screens',
+  n3625255545: 'Darwin artwork · Christ’s College',
+}
 
 export function buildingPin(points: Vec2[]): Vec2 {
   const [x, z] = points.reduce(([x, z], [u, w]) => [x + u, z + w], [0, 0])
@@ -10,19 +52,33 @@ export function buildingPin(points: Vec2[]): Vec2 {
 // teleport and exterior preview share one entrance. See docs/campus-approaches.md
 // and docs/core-shop-approaches.md for the sites and evidence.
 export function indoorStops(views: Viewpoint[]) {
-  function via(entrance: string, address: string, rooms: [string, ...string[]][]) {
-    const gate = views.find((v) => v.name === entrance)
+  const gates = new Map(views.map((v) => [v.name, v]))
+  const sites = new Map([...city.pois, ...city.buildings].map((site) => [site.id, site]))
+  // Restricted internal passages have no public junction. For these three
+  // ways the first segment is the longest. Keep the original directory pin.
+  for (const { id, tags, points } of city.roads)
+    if (['w635987854', 'w680891100', 'w680923105'].includes(id))
+      sites.set(id, { id, tags, point: buildingPin(points.slice(0, 2)) })
+  function via(entrance: string, address: string, rooms: SharedEntrance['rooms']) {
+    const gate = gates.get(entrance)
     if (!gate) return []
     return rooms.flatMap(([id, ...aliases]) => {
-      const site = city.pois.find((p) => p.id === id) ?? city.buildings.find((b) => b.id === id)
+      const site = sites.get(id)
       if (!site?.tags.name) return []
       const pin = 'point' in site ? site.point : buildingPin(site.points)
-      return [
-        { name: site.tags.name, pin, gate, pos: gate.pos, address: address + ' · Exterior only', aliases },
-      ]
+      const name = roomNames[id] ?? site.tags.name
+      return [{ id, name, pin, gate, pos: gate.pos, address: address + ' · Exterior only', aliases }]
     })
   }
   return [
+    ...via('Fisher House · Guildhall Street', 'Fisher House · Guildhall Street', [
+      [
+        'w137152224',
+        'Chapel of St John Fisher',
+        'Fisher House Chapel',
+        'Cambridge University Catholic Chaplaincy',
+      ],
+    ]),
     ...via('John Lewis & Partners', 'John Lewis · 10 Downing Street', [
       ['n13343462329', 'Tapi Cambridge', 'Tapi Carpets and Floors'],
     ]),
@@ -79,6 +135,9 @@ export function indoorStops(views: Viewpoint[]) {
       ['w147456534', 'South Court, Sidney Sussex'],
     ]),
     ...via('Trinity Great Gate', 'Trinity College · Great Gate', [
+      ['w635987854', 'Trinity Screens'],
+      ['w680891100', 'Trinity Windy Passage'],
+      ['w680923105', 'Trinity College Laundry'],
       ['w151179441'], // Great Court east
       ['w166155948', 'King’s Hostel'],
       ['w166155974'], // Great Court R and S
@@ -102,5 +161,6 @@ export function indoorStops(views: Viewpoint[]) {
       ['w681094140', 'Wolfson North, Trinity College'],
       ['w681094142', 'Wolfson South, Trinity College'],
     ]),
+    ...sharedEntrances.flatMap(({ entrance, address, rooms }) => via(entrance, address, rooms)),
   ]
 }

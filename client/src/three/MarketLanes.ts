@@ -1,4 +1,5 @@
 import { city, type Vec2 } from '../geo'
+import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
 import { spray } from './blocks/planting'
@@ -473,6 +474,27 @@ function guildhallPlace(k: Kit) {
 // The service stair and the trade recycling bays at the mouth of Parsons Court.
 function parsons(k: Kit) {
   const black = 'metal:#28262a'
+  // The private alley starts at gate n1443478323. Its two painted steel
+  // leaves are an estimate. Both physics and routing use the same jambs.
+  const [a, b] = parsonsGate
+  const span = length(a, b) / 2
+  const h = parsonsGateHeight
+  k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+    for (const side of [-1, 1]) {
+      const post = side * (span - 0.064)
+      k.box(post, h / 2, 0, 0.135, h, 0.14, black)
+      k.box(post, h, 0, 0.152, 0.036, 0.158, iron)
+      for (const y of [0.19, h - 0.16]) {
+        k.box((side * span) / 2, y, 0, span - 0.14, 0.064, 0.057, black)
+        k.cyl(side * (span - 0.17), y, -0.033, 0.031, 0.031, 0.162, iron)
+      }
+      k.box(side * 0.04, h / 2, 0, 0.058, h - 0.15, 0.063, black)
+      for (let i = 1; i <= 22; i++)
+        k.box(side * (0.04 + (i * (span - 0.2)) / 23), h / 2, 0, 0.024, h - 0.15, 0.024, black)
+    }
+    k.box(0, 1.08, -0.021, 0.24, 0.18, 0.042, black)
+    k.box(0, 1.08, -0.055, 0.31, 0.025, 0.029, iron)
+  })
   k.at(137.65, 0.009, -38.01, -0.986, () => {
     for (let i = 0; i < 18; i++) k.box(-2.42 + i * 0.269, 0.183 * (i + 1), -2.286, 0.272, 0.04, 1.366, black)
     for (const z of [-2.927, -1.645]) {

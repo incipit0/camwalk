@@ -1,0 +1,30 @@
+# Sidney Street shops and the former Central Cinema
+
+Checked 18 December 2026 against base `cb1cdd4`. The [14 shop stops](../client/src/geo/sidneyApproaches.ts) pair the original shop nodes in the [central OpenStreetMap extract](../client/src/geo/README.md) with door markers and separate outdoor landing points. Positions are estimates in CamWalk metres. The walks end outside. The mixed college and retail buildings retain separate destinations for other occupants.
+
+## East side · Waterstones to Sidney Sussex
+
+| Address and evidence | Door used in the walk |
+| --- | --- |
+| 22A, [Vinyl](https://vinylclub.co.uk/) | The venue lists 22. Keep 22A from `n2382441505` to distinguish it from Waterstones. The node falls inside Sidney House, but the [council’s 2008 report, §1.2](https://democracy.cambridge.gov.uk/Data/West%20Central%20Area%20Committee/20081030/Agenda/Item%209.3%20-%20Waterstones%2C%2020%20%E2%80%93%2022%20Sidney%20Street.pdf#page=1) places the club entrance beside the bookshop. The [2024 sale](https://www.cheffins.co.uk/about/news/view%2Csidney-sussex-college-acquires-major-retail-investment-building-in-central-_1484.htm?from=commercial-property) confirms the shared building. Use the north opening of `w135595983`, between the two stone posts in [NorthSidney.tsx](../client/src/three/NorthSidney.tsx). Hobson’s Passage is at the south end. |
+| [23–24 Finisterre](https://finisterre.com/pages/store-cambridge) and [25 Ecco, 24 October 2026](https://www.visitcambridge.org/event/ecco/) | Face the cut corners of Sidney House (`w135595261`) and Montagu House (`w147456518`) respectively. Ecco’s camera is just inside Sussex Street, clear of the bollard. The existing photographs show Britannia and Costa. The [2019 listing for 25](https://www.loopnet.com/Listing/25-Sidney-St-Cambridge/15873554/) shows the same corner. The current door fittings are unverified. |
+| [26–27 Bubble Pop, registered address](https://find-and-update.company-information.service.gov.uk/company/16444112) and [28 Oxfam Bookshop](https://www.oxfam.org.uk/shops/oxfam-bookshop-cambridge/) | On the long face of `w147456518`, aim between the two display windows at 26–27 and at the northern door of the bookshop. The narrow door to the south of the bookshop window is separate. |
+| [29 Premier Travel](https://www.premier-travel.co.uk/branches) and [30 Little Cambridge](https://capturingcambridge.org/centre/sidney-street/30-sidney-street/) | The last two bays of `w147456518` use the recessed agency doors and the steps beside the gift shop window in [SidneyCollege.tsx](../client/src/three/SidneyCollege.tsx). The [credited photographs](../client/public/sidney-college/credits.html) show the shop order and the number on the gift shop sign. |
+
+## West side · Blue Boar to Market Passage
+
+| Address and evidence | Door used in the walk |
+| --- | --- |
+| [35 Cafe No33](https://www.visitcambridge.org/place/no33-cambridge-ltd/), [36 Trespass](https://www.trespass.com/row/stores/cambridge/) and [37 Fopp](https://www.fopp.com/stores/cambridge/) | Follow the northern face of `w13864475`. Use the northern doorway of the former bank, the recessed central bay at 36 and the southern opening at 37. The [26 November 2026 café report](https://cambridgefoodies.me.uk/2026/11/26/cafe-no33-opens-in-cambridge/) supports the named café node at 35. The extract also contains a vacant node there. The extent of the café refit is uncertain. |
+| [38 Cavani](https://cavani.co.uk/pages/cambridge) and [41 Soctopus](https://towncentre.app/cambridge/soctopus) | On the southern face of `w13864475`, use the two bays between Fopp and Sainsbury’s. [Bidwells’ particulars](https://www.bidwells.co.uk/globalassets/agency-pilot/cb2/35-sidney-street-cambridge-cb2-3hx_4609/88049_eq8m6e9halqjsjd3.pdf1.pdf) also place both shops in this row. The older travel and shoe shop image is a guide to bay positions only. Cavani’s approach stands beyond the modelled cycle racks. |
+| [47 The Edinburgh Woollen Mill](https://www.ewm.co.uk/store-finder) and [50 T4 Tea For U](https://www.t4.co.uk/Store) | Aim at the entrance under the arch on `w1288648576`, clear of the separate door marked 48 on `w1288648579`. T4 uses the north half of `w1288648584`. See the [existing photo credits](../client/public/sidney-north/credits.html) for the two façades. |
+
+## Central Cinema · 21 Hobson Street
+
+The former [Central Cinema](https://capturingcambridge.org/centre/hobson-street/cambridge-automobile-and-engineering-co-hobson-street/) occupies `w1047150810`. The [6 November 2024 council elevations, pages 4–5](https://democracy.cambridge.gov.uk/documents/b18314/6%2BNovemberCommittee%2BPlans%2BPack%2B06th-Nov-2024%2B10.00%2BPlanning.pdf?T=9#page=4) place its front on the west side of Hobson Street, immediately south of Hobson’s Passage. The shops at 16–19 Sidney Street have separate frontages. The cinema later housed [Gala Bingo](https://cinematreasures.org/theaters/36845), which closed in May 2009. [John Sutton’s photograph of 20 March 2024](https://www.geograph.org.uk/photo/7731076) shows the boarded building.
+
+The original centre pin sent visitors into Hobson’s Passage, 11 m from the requested point. The exterior view now faces the middle bay beneath the canopy in [EastFrontages.ts](../client/src/three/EastFrontages.ts). The camera stands on the [opposite pavement](../client/src/three/EastPaving.ts) at `[283.2, -264.84]`. The target is the midpoint of the mapped façade. No public entrance or interior access is assumed.
+
+## Review
+
+Run `npm run verify:destinations` to check landing and walking offsets. The [navigation test](../server/test/navigation.test.ts) checks names, aliases, original nodes, door pins, facing direction and the walk from King’s Parade. To inspect both sides of the Sussex Street junction and the club entrance, run `node tools/atlas/render.mjs --blocks approach-n2382441512 approach-n302362884 approach-n2382441505`. Existing signs reflect different years. These arrival checks do not establish a street-fidelity grade.

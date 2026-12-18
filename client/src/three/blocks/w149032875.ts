@@ -9,7 +9,6 @@ import { drain } from './garretWindows'
 export default {
   id: 'w149032875',
   name: 'Bodies in the Bookshop · Botolph Lane',
-  aliases: ['Espresso Lane'],
   view: [49.55, 187.17, 44.94, 194.79, 2.382],
   wall: 'plaster:#ebe8dc',
   facade(k, { w, x, z, h }) {

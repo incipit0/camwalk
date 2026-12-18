@@ -8,6 +8,8 @@ import { regionalApproaches } from '../../client/src/geo/regionalApproaches'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
 import { shopApproaches } from '../../client/src/geo/shopApproaches'
+import { frontageAddresses, frontageNodes } from '../../client/src/geo/frontageNodes'
+import { entranceViews, sharedEntrances } from '../../client/src/geo/indoorStops'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
@@ -20,8 +22,10 @@ import {
   destinations,
   distance,
   landmarks,
+  mapDirectory,
   publicApproach,
   viewpoints,
+  walkingOptions,
   walkingRoute,
   resolveWaypoint,
   searchWaypoints,
@@ -526,6 +530,111 @@ test('Central shop addresses, mapped POIs and frontage pins share a walkable sto
   }
 })
 
+test('Address labels, unit numbers and neighbouring doors lead to the right storefront', () => {
+  for (const [name, address] of Object.entries(frontageAddresses)) {
+    const place = resolveWaypoint(name)
+    assert.equal(place?.name, name)
+    assert.equal(addressLabels[name], address)
+    assert.deepEqual(resolveWaypoint('Walk me to ' + address), place, address)
+    assert.equal(searchWaypoints(address)[0]?.name, name)
+  }
+  assert.equal(resolveWaypoint('1 Botolph Lane')?.name, 'Espresso Lane')
+  assert.equal(resolveWaypoint('1a Botolph Ln')?.name, 'Bodies in the Bookshop · Botolph Lane')
+  assert.equal(resolveWaypoint('Unit 1, 18 Market Street')?.name, 'Tortilla')
+  assert.deepEqual(
+    searchWaypoints('18 Market Street')
+      .slice(0, 2)
+      .map((s) => s.name),
+    ['Five Guys', 'Tortilla']
+  )
+  assert.equal(resolveWaypoint('19–22 Market Street')?.name, '19–22 Market Street')
+  assert.equal(resolveWaypoint('Optical Express Market Hill')?.name, 'Optical Express · 39–41 Petty Cury')
+  for (const [name, category] of [
+    ['Bodies in the Bookshop · Botolph Lane', 'Shops'],
+    ['Giles & Co · 4 Trinity Street', 'Shops'],
+    ['Honest Burgers · Corn Exchange Street', 'Food'],
+    ['Franco Manca · 15 Market Hill', 'Food'],
+  ])
+    assert.equal(sites.find((s) => s.name === name)?.category, category, name)
+})
+
+test('Map subjects, original shop pins and search select the same approach', () => {
+  function arrival(point: Vec2) {
+    const landing = safeLanding(world, R, player, point)
+    assert.ok(landing, 'No safe landing for ' + point)
+    // Only the raw pin may have been snapped. The final pose must agree.
+    return [landing.x, landing.y, landing.z, landing.yaw, landing.pitch]
+  }
+  for (const place of mapDirectory) {
+    const pin = physicalPosition(place)
+    assert.deepEqual(publicApproach(pin), place.pos, place.name)
+    if (pin === place.pos) continue
+    assert.deepEqual(arrival(pin), arrival(place.pos), place.name)
+  }
+  for (const [id, name] of Object.entries(frontageNodes)) {
+    const pin = city.pois.find((site) => site.id === id)!.point
+    const place = resolveWaypoint(name)!
+    assert.equal(place.name, name, id)
+    assert.deepEqual(publicApproach(pin), place.pos, id)
+  }
+  // A click on a solid can be off by half a pixel on each axis.
+  for (const name of ['Boots', 'Parker Library', 'Caius Chapel', 'Central Cinema']) {
+    const place = resolveWaypoint(name)!
+    const [x, z] = physicalPosition(place)
+    const blocked: Vec2 = [x - 0.11, z - 0.11]
+    assert.ok(!streetClear(...blocked))
+    assert.deepEqual(publicApproach(blocked), place.pos, name)
+  }
+  // Across the same pixel at Boots the pavement is clear.
+  const [x, z] = physicalPosition(resolveWaypoint('Boots')!)
+  const clear: Vec2 = [x + 0.11, z - 0.11]
+  assert.ok(streetClear(...clear))
+  assert.deepEqual(publicApproach(clear), clear)
+})
+
+test('Enclosed views offer a reachable gate without replacing a walk within the court', () => {
+  for (const [query, entrance] of [
+    ['Trinity Chapel', 'Trinity Great Gate'],
+    ['Nevile’s Court', 'Trinity Great Gate'],
+    ['Sherlock Library', 'St Catharine’s College'],
+    ['St Catharine’s Main Court', 'St Catharine’s College'],
+    ['Catz Chapel', 'St Catharine’s College'],
+    ['Christ’s Chapel', 'Christ’s College'],
+    ['Corpus Christi Chapel', 'Corpus Christi College'],
+    ['Marlowe plaque', 'Corpus Christi College'],
+  ]) {
+    const view = resolveWaypoint('Walk me to ' + query)!
+    assert.deepEqual(view, resolveWaypoint('Teleport to ' + query), query)
+    const { path, gate } = walkingOptions(destinations.parade, view)
+    assert.deepEqual(path, [], query)
+    assert.deepEqual(gate, resolveWaypoint(entrance), query)
+    assert.notDeepEqual(gate!.pos, view.pos)
+    const to = safeLanding(world, R, player, physicalPosition(view))!
+    assert.deepEqual([to.x, to.z], view.pos, query)
+  }
+  const court = resolveWaypoint('St Catharine’s Main Court')!
+  const chapel = resolveWaypoint('Catz Chapel')!
+  const local = walkingOptions(court.pos, chapel)
+  assert.ok(local.path.length)
+  assert.equal(local.gate, undefined)
+  assertGuidedWalk(court.pos, chapel.pos, 4, chapel.name)
+  assertGuidedWalk(chapel.pos, court.pos, 4, court.name)
+  // Neither this other enclosed court nor its street gate is reachable.
+  const other = resolveWaypoint('Trinity Chapel')!
+  assert.deepEqual(walkingOptions(court.pos, other), { path: [] })
+  assert.deepEqual(walkingOptions(destinations.parade, { name: 'Dropped pin', pos: other.pos }), { path: [] })
+})
+
+test('The public end of Dead Man’s Alley is reachable in both directions and stops at the gate', () => {
+  const alley = resolveWaypoint("Dead Man's Alley")!
+  const court = resolveWaypoint('Parsons Court')!
+  assert.deepEqual(publicApproach([148.29, -10.47]), alley.pos)
+  assertGuidedWalk(destinations.parade, court.pos, 5.5, court.name)
+  assertGuidedWalk(court.pos, alley.pos, 4, alley.name)
+  assertGuidedWalk(alley.pos, destinations.parade, 5.5, 'Returning from the gate')
+  assert.deepEqual(walkingRoute(alley.pos, [143.9, -7.6]), [])
+})
+
 test('College and museum rooms keep their own pins but send visitors to the public gates', () => {
   const gate = resolveWaypoint("Christ's College")!
   assert.equal(gate.name, christsGate.name)
@@ -557,7 +666,17 @@ test('College and museum rooms keep their own pins but send visitors to the publ
 
 test('Indoor destinations keep their pins and preview the shared exterior entrance', () => {
   // A missing OSM feature or renamed camera must not silently drop a room.
-  assert.ok(exteriorStops.length >= 55)
+  assert.ok(exteriorStops.length >= 164)
+  for (const { entrance, rooms } of sharedEntrances) {
+    for (const [id] of rooms) assert.equal(exteriorStops.find((s) => s.id === id)?.gate.name, entrance, id)
+  }
+  for (const { name, pos, aliases } of entranceViews) {
+    const gate = resolveWaypoint(name)!
+    assert.deepEqual(gate.pos, pos, name)
+    assert.ok(streetPreview(name), name)
+    for (const alias of aliases) assert.deepEqual(resolveWaypoint(alias), gate, alias)
+    assertGuidedWalk(destinations.parade, pos, 5.5, name)
+  }
   for (const { name, aliases, pin, gate } of exteriorStops) {
     const place = resolveWaypoint(name)!
     assert.equal(place.name, name)
@@ -584,6 +703,14 @@ test('Indoor destinations keep their pins and preview the shared exterior entran
     ['Winstanley Lecture Theatre', 'Whewell’s Court'],
     ['Blue Boar R, S and T', 'Blue Boar Court'],
     ['King’s Hostel', 'Trinity Great Gate'],
+    ['The Screens', 'Trinity Great Gate'],
+    ['Windy Passage', 'Trinity Great Gate'],
+    ['Trinity College Laundry', 'Trinity Great Gate'],
+    ['Caius Chapel', 'Caius Porters’ Lodge'],
+    ['Westcott House Chapel', 'Westcott House'],
+    ['The Old Granary', 'Darwin College'],
+    ['Harvey Court', 'Caius West Road'],
+    ['New Court Cloisters', 'Emmanuel College'],
     ['William Mong Hall', 'Sidney Sussex College'],
     ['Parker Library', 'Corpus Christi College'],
     ['Shakeshaft Library', 'St Catharine’s College'],

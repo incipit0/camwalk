@@ -15,3 +15,16 @@ Checked 17 December 2026. The [seven stops](../client/src/geo/trinityApproaches.
 [Trinity photo credits](../client/public/trinity/credits.html) identify the existing photographs. No external image is shipped by this change. The old Buckles and children's clothing signs in the 1983 image are excluded. The upper windows use that image as an estimate of the repeated upper bays. The Arthur Shepherd shopfront in the no. 32 photograph is replaced with a model of Monsoon. Display figures, door widths and glazing divisions are estimates.
 
 Review with `node tools/atlas/render.mjs --blocks approach-n302359385 approach-n2379150443 approach-n2379150454 approach-n2379150455 approach-n2379150435 approach-n2379150440 approach-n2379150446`. The [navigation test](../server/test/navigation.test.ts) checks the physical pin, original POI, aliases, arrival yaw and a capsule walk to every shop.
+
+## Separate entrances at 6 and 35–37
+
+Checked 18 December 2026 against core revision `cb1cdd4`. The [four additional stops](../client/src/geo/trinityUnits.ts) keep each shop’s name, street number and original OpenStreetMap node together. The block views for Giles & Co at no. 4 and the full 35–37 row remain separate. All four door targets are estimates from the model.
+
+| Side | Address and evidence | Door target |
+| --- | --- | --- |
+| East | 6 · [Cambridge Contemporary Art](https://www.cambridgegallery.co.uk/about-us/), [2014 Cambridge Art Map](https://www.cambridgeartsalon.org.uk/wp-content/uploads/2014/07/Map-listing-v4.pdf#page=1) | `n2379150444` on [w1099847936](../client/src/three/blocks/w1099847936.ts). The recessed entrance lies between the gallery displays, north of the blue door that separates the gallery from Giles & Co. |
+| West | 35 · [Aesop](https://www.aesop.com/stores/gb/cambridge/2037.html) | `n4566835981` on `w1288738592`. The brown recessed door is immediately left of the curved glass when facing the shop. |
+| West | 36 · [Up & Running](https://upandrunning.co.uk/pages/up-running-cambridge) | `n2379150439` on `w1288738592`. Aim under the narrow arch numbered 36, to the right of the running display. The directory also accepts “Up and Running”. |
+| West | 37 · [Rohan](https://www.rohan.co.uk/our-shops/cambridge/) | `n2379150453` on `w1288738592`. The grey arch numbered 37 is between the Rohan display and the next shop’s black frame. |
+
+The [site record](../tools/buildings/sites/w1288738592.json) links the two west-side photographs from 23 May 2026. The [Aesop photograph](../client/public/trinity/aesop.jpg) also shows the separate doorway at 36. The [Rohan photograph](../client/public/trinity/rohan.jpg) shows 37. The three targets follow the projected openings in [trinityWest.ts](../client/src/three/trinityWest.ts). Review them and the gallery with `node tools/atlas/render.mjs --blocks approach-n2379150444 approach-n4566835981 approach-n2379150439 approach-n2379150453`.

@@ -39,8 +39,34 @@ The outside of the bend shares a single terrace, [w1288730353](../client/src/thr
 - The [Great Gate](https://www.christs.cam.ac.uk/great-gate) on St Andrew’s Street is the main entrance to Christ’s College. Node `n1607012452` on `w147487949` is the subject. The [Upper Hall](https://www.christs.cam.ac.uk/facilities/canteen) and [library](https://www.christs.cam.ac.uk/library-and-archives/third-court-library) retain their own geographic markers. Both visits end at the gate. The cycle court and chapel retain separate destinations.
 - The [Whale Café](https://www.museum.zoo.cam.ac.uk/visit-us) shares the museum’s [approach through Pembroke Arch](https://www.museum.zoo.cam.ac.uk/visit-us/access-information). The playable walk ends outside the arch on Downing Street.
 
+## Additional approaches checked on 18 December 2026
+
+The street notes list the source IDs, dated evidence and remaining visual gaps against `cb1cdd4`.
+
+| Area | What to check |
+| --- | --- |
+| [Bridge Street and All Saints’ Passage](bridge-approaches.md) | The Lilac Rose doorway, passage shops and uncertain tenancies |
+| [Trinity Street](trinity-approaches.md) | No. 6 and the three separate doors on the 35–37 frontage |
+| [Market Square and Market Passage](market-approaches.md) | Opposite sides of the square and shared retail buildings |
+| [Sidney Street](sidney-approaches.md) | Shared footprints, upper floors and the former cinema on Hobson Street |
+| [Sussex Street](sussex-approaches.md) | Two salon nodes, the passage and the former music showroom |
+| [Grand Arcade and Lion Yard](arcade-approaches.md) | The Premier Inn lobby, the BPP recess, both photo booths and Post Office Terrace |
+| [Guildhall Street and the lanes](guildhall-approaches.md) | Short views, street corners and [Parsons Court](core-junctions.md) |
+| [Southern streets and Mill Lane](southern-approaches.md) | Shop bays, shared college entrances and the Dolby Quarter gatehouse |
+
+An authored approach has a subject on the map and a safe place to stand. [Original shop nodes](../client/src/geo/frontageNodes.ts) bind older or duplicate labels to a particular stop by ID. Clicking a label uses the exact stop. A free pin on clear ground keeps its position. On a blocked surface the nearest registered subject within 17 cm is accepted to cover pointer rounding at search zoom. Only documented single-frontage buildings redirect an entire footprint.
+
+### Shared and conflicting addresses
+
+Checked on 18 December 2026. The [catalogue](../tools/buildings/README.md) links the individual street views to the site records. The physical shop order and map nodes determine which side of the street to face.
+
+- At [Radcliffe Court](../tools/buildings/sites/w212711605.json), [Five Guys](https://restaurants.fiveguys.co.uk/east-of-england/18-market-street) and the [2025 Tortilla inspection](https://ratings.food.gov.uk/business/1472671) both give 18 Market Street. [Tortilla’s directory](https://www.tortilla.co.uk/restaurants) gives Unit 1, 18 Market Hill. Both restaurants appear for 18 Market Street. Either spelling with Unit 1 selects Tortilla, one door east of Five Guys. The unqualified 17–18 Market Hill frontage belongs to [Mappin & Webb](market-approaches.md).
+- The [three shops at 19–22 Market Street](../tools/buildings/sites/w1211951046.json) have separate numbers and a shared building view. [Taco Bell’s inspection](https://ratings.food.gov.uk/business/1527807/tacobell-cambridge-cambridge) gives 10 Market Street. The source node says Market Passage. Both resolve to the same frontage.
+- The [Sidney Street supermarket](https://stores.sainsburys.co.uk/0728/sidney-street) and [Heffers](https://www.lib.cam.ac.uk/files/1abuymap.pdf#page=1) are on opposite sides of the Blue Boar complex. Use 20 Trinity Street for Heffers. No. 19 retains [TOAST](https://www.toa.st/pages/stores).
+- [Bodies in the Bookshop](https://bodiesinthebookshop.co.uk/pages/contact) uses 1A Botolph Lane, next to [Espresso Lane](https://www.espressolane.co.uk/find-us/) at no. 1. The surgery [confirms 56 Trumpington Street](https://www.trumpingtonstreetmedicalpractice.co.uk/contact). The number plate and pull are approximate visual cues.
+
 ## Review
 
-Run `npm run verify:destinations` for the directory and `npm test` for simulated walks. Use `node tools/atlas/render.mjs --blocks approach-n2382422540 approach-w149032883 approach-n2712508021 christs-gate w131662340` for example eye-level checks. For any other shop, append its node ID to `approach-`, using the building ID for The Bath House. Captures stay in `test-results/blocks`.
+Run `npm run verify:destinations` for the directory and `npm test` for simulated walks. Use `node tools/atlas/render.mjs --blocks approach-n2382422540 approach-w149032883 approach-n2712508021 christs-gate w131662340` for example eye-level checks. For other shops, append the node ID to `approach-`, using the building ID when the approach has no node. Independent block cameras also accept the bare building ID. Captures stay in `test-results/blocks`.
 
 These checks cover navigation and camera direction. Some photographs still show older tenants, especially on Trinity Street and at 54 Sidney Street. Some St Mary’s Passage and All Saints’ Passage units have generic windows. Do not treat the approach checks as a street-fidelity grade.

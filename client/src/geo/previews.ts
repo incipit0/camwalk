@@ -1,4 +1,4 @@
-import { destinations, exteriorStops, viewpoints } from './walkingRoute'
+import { destinations, exteriorEntrances, viewpoints } from './walkingRoute'
 import type { Vec2 } from './index'
 
 // Fixed eye-level views, rendered during asset preparation only. The map
@@ -24,9 +24,8 @@ export const streetImage = (name: string) =>
 // A room can show the actual entrance the walk uses. Keep the gate's name
 // and the exterior label so this never looks like a photograph of the room.
 const shots = new Set(streetViews.map((s) => s.name))
-const entrances = new Map(exteriorStops.map((s) => [s.name, s.gate.name]))
 export function streetPreview(name: string) {
-  const gate = entrances.get(name)
+  const gate = exteriorEntrances.get(name)
   const subject = gate ?? name
   if (!shots.has(subject)) return
   return { src: streetImage(subject), subject, label: gate ? 'Entrance preview' : 'Street preview' }

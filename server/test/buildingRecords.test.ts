@@ -5,9 +5,39 @@ import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFoot
 import heights from '../../client/src/geo/heights.json'
 import { views } from '../../tools/blocks/views'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
+import { frontageAddresses } from '../../client/src/geo/frontageNodes'
+import { streetImage, streetViews } from '../../client/src/geo/previews'
 import { loadCatalogue, parseSiteNotes, searchBuildings } from '../../tools/buildings/records'
 
 const catalogue = loadCatalogue()
+
+test('Shared storefronts remain discoverable by address and use the individual game camera', async () => {
+  const { buildings } = await catalogue
+  for (const [name, address] of Object.entries({
+    ...frontageAddresses,
+    'Cambridge Contemporary Art': '6 Trinity Street',
+    Aesop: '35 Trinity Street',
+    'Up & Running': '36 Trinity Street',
+    Rohan: '37 Trinity Street',
+    Lululemon: '2 Market Hill',
+    Podarok: '12 Bene’t Street',
+    'SmokeWorks Tap': '13 Bene’t Street',
+    Smokeworks: '2 Free School Lane',
+    'Espresso Lane': '1 Botolph Lane',
+    'Trumpington Street Medical Practice': '56 Trumpington Street',
+  })) {
+    const [building] = searchBuildings(buildings, address)
+    assert.ok(building, address)
+    assert.equal(searchBuildings(buildings, name)[0]?.id, building.id, name)
+    const site = streetViews.find((s) => s.name === name)!
+    const camera =
+      building.name === name && building.model
+        ? building.model
+        : building.approaches.find((a) => a.image === streetImage(name))
+    assert.deepEqual(camera?.pos, site.pos, name)
+    assert.deepEqual(camera?.view, site.view, name)
+  }
+})
 
 test('St Andrew’s Street shops retain their sources and individual cameras on shared buildings', async () => {
   const { buildings } = await catalogue

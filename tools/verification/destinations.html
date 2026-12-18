@@ -393,6 +393,7 @@
         place.scope = 'row'
         place.append(element('small', row.category + (row.memorial ? ' · Memorial ' + row.memorial : '')))
         if (row.entrance) place.append(element('small', 'Via ' + row.entrance))
+        if (row.walkAlternative) place.append(element('small', 'Walk to ' + row.walkAlternative + ' instead'))
         const tags = element('td', '', 'flags')
         for (const name of row.flags) tags.append(element('span', name, 'flag'))
         if (!row.flags.length) tags.append(element('small', 'No flags'))
@@ -420,7 +421,7 @@
       const entries = rows.map((row) => ({
         row,
         node: entry(row),
-        text: normalise([row.name, row.category, row.memorial, row.entrance].join(' ')),
+        text: normalise([row.name, row.category, row.memorial, row.entrance, row.walkAlternative].join(' ')),
       }))
       function update() {
         const query = normalise(byId('query').value.trim())

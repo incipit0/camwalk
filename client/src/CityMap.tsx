@@ -61,11 +61,12 @@ import { centreView, constrainView as bounds, regionView } from './geo/mapView'
 import {
   destinations,
   distance,
+  exteriorEntrances,
   inCity,
   resolveWaypoint,
   searchWaypoints,
   travelIntent,
-  walkingRoute,
+  walkingOptions,
   type Waypoint,
 } from './geo/walkingRoute'
 import { streetViews, streetPreview } from './geo/previews'
@@ -153,6 +154,7 @@ type MapState = {
   me: Pose
   friends: Player[]
   waypoint?: Waypoint
+  gate?: Waypoint
   path: Vec2[]
   metres: number
 }
@@ -162,7 +164,8 @@ const status = ({ metres: m, path, waypoint, me }: MapState) => {
   if (!path.length) return 'No walking route'
   if (m >= 4) return metres(m)
   const gap = waypoint && pinGap(coords(me), waypoint.pos)
-  return gap ? metres(gap) + ' from pin' : 'Arrived'
+  if (gap) return metres(gap) + ' from pin'
+  return waypoint && exteriorEntrances.has(waypoint.name) ? 'At entrance' : 'Arrived'
 }
 const teamColors = ['#a42d60', '#106b61', '#8850be', '#a3510a', '#423cb6', '#8e3731']
 const playerColor = (p: Player) => teamColors[p.slot] ?? '#a42d60'
@@ -221,8 +224,8 @@ export function CityMap({
 
   // Re-evaluate at street scale. Connect a moving avatar to the route on
   // every frame so its tail never gets left behind.
-  const route = useMemo(
-    () => (waypoint ? walkingRoute(coords(me), waypoint.pos) : []),
+  const { path: route, gate } = useMemo(
+    () => (waypoint ? walkingOptions(coords(me), waypoint) : { path: [] }),
     [waypoint, Math.floor(me.x / 4), Math.floor(me.z / 4)]
   )
   // Trim the part behind the avatar between replans. Turning in place or
@@ -243,7 +246,7 @@ export function CityMap({
     for (let i = 1; i < path.length; i++) metres += distance(path[i], path[i - 1])
     return { path, metres }
   }, [route, me.x, me.z])
-  const state: MapState = { me, friends, waypoint, ...remaining }
+  const state: MapState = { me, friends, waypoint, gate, ...remaining }
   if (hidden) return null
   return open ? (
     <Atlas state={state} {...travel} close={onClose} />
@@ -394,7 +397,7 @@ function Atlas({
   onTeleport,
   onStop,
 }: AtlasProps) {
-  const { me, path, friends, waypoint } = state
+  const { me, path, friends, waypoint, gate } = state
   const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
   const background = useRef<HTMLCanvasElement>(null)
@@ -485,6 +488,7 @@ function Atlas({
           return bounds({ ...old, width, height })
         }
         const initial = centreView(width, height)
+        if (waypoint && !path.length) return focusPlace(initial, waypoint)
         const [x, y] = mapPoint(initial, coords(me))
         return x < 40 || x > width - 40 || y < 42 || y > height - 42
           ? bounds({ ...initial, x: me.x, z: me.z })
@@ -915,8 +919,12 @@ function Atlas({
             const intent = travelIntent(query)
             const destination = resolveWaypoint(query)
             if (intent && destination) {
-              if (intent === 'walk') onWalk(destination)
-              else onTeleport(destination)
+              if (intent === 'walk') {
+                // An unreachable command leaves the dialog open.
+                setQuery('')
+                setView((old) => focusPlace(old, destination))
+                onWalk(destination)
+              } else onTeleport(destination)
             } else if (!intent) choose(destination ?? results[0], true)
           }}
         >
@@ -1028,6 +1036,7 @@ function Atlas({
                               ? 'Walking distance · '
                               : ''}
                           {status(state)}
+                          {gate && ' here · Walk to ' + gate.name + ' instead'}
                           {shortfall > 0 && state.metres >= 4 && ' · Ends ' + metres(shortfall) + ' from pin'}
                         </small>
                       </div>
@@ -1060,9 +1069,9 @@ function Atlas({
                         Stop walking
                       </button>
                     ) : (
-                      <button onClick={() => onWalk(waypoint)} disabled={!path.length}>
+                      <button onClick={() => onWalk(gate ?? waypoint)} disabled={!path.length && !gate}>
                         <Footprints size={16} />
-                        Walk here
+                        {gate ? 'Walk to gate' : 'Walk here'}
                       </button>
                     )}
                     <button onClick={() => onTeleport(waypoint)}>

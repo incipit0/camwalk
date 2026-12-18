@@ -1,14 +1,30 @@
 import { shop } from './shopApproach'
 import { trinityApproaches } from './trinityApproaches'
+import { trinityUnits } from './trinityUnits'
 import { paradeApproaches } from './paradeApproaches'
 import { roseApproaches } from './roseApproaches'
+import { bridgeApproaches } from './bridgeApproaches'
+import { marketApproaches } from './marketApproaches'
+import { sidneyApproaches } from './sidneyApproaches'
+import { sussexApproaches } from './sussexApproaches'
+import { arcadeApproaches, arcadeNodes } from './arcadeApproaches'
+import { guildhallApproaches } from './guildhallApproaches'
+import { southernApproaches } from './southernApproaches'
 
 // Central storefronts with street-level arrivals. Addresses and
 // estimated sight lines are documented in docs/core-shop-approaches.md.
 export const shopApproaches = [
   ...trinityApproaches,
+  ...trinityUnits,
   ...paradeApproaches,
   ...roseApproaches,
+  ...bridgeApproaches,
+  ...marketApproaches,
+  ...sidneyApproaches,
+  ...sussexApproaches,
+  ...arcadeApproaches,
+  ...guildhallApproaches,
+  ...southernApproaches,
   // The store and gable centre are offset on the long Sidney Street facade.
   {
     ...shop(
@@ -236,9 +252,12 @@ export const shopApproaches = [
   },
 ]
 
-export const shopNodes: Record<string, string> = Object.fromEntries(
-  shopApproaches.flatMap(({ node, name }) => (node ? [[node, name]] : []))
-)
+export const shopNodes: Record<string, string> = {
+  ...Object.fromEntries(shopApproaches.flatMap(({ node, name }) => (node ? [[node, name]] : []))),
+  ...arcadeNodes,
+  // The same salon at 8 Sussex Street has a second POI behind its entrance.
+  n13630126403: 'Riccirizzo',
+}
 
 // Redirect arbitrary indoor pins only for these single-street footprints.
 // The Blue Boar accommodation overlaps the Trinity Street shops. Other
@@ -255,5 +274,16 @@ const singleFrontage = new Set([
   'w1080560696',
   'w1038002874',
   'w1037990957',
+  'w400160677',
+  'w400160686',
+  'w131662342',
+  'w134519981',
+  'w1095394772',
+  'w136330934',
+  'w136330937',
+  'w1212210960',
+  'w1212210962',
+  'w1212210963',
+  'w1212210964',
 ])
 export const shopFootprints = shopApproaches.filter((site) => singleFrontage.has(site.id))

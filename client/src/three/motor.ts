@@ -9,10 +9,12 @@ export const radius = 0.32,
 export const axisHeight = radius + halfHeight + clearance
 export const standingEyeHeight = 1.62
 export const gravity = -20
+const maxStep = 0.29
+const pavementHeight = 0.08
 export function pedestrian(world: World) {
   const k = world.createCharacterController(clearance)
   k.setSlideEnabled(true)
-  k.enableAutostep(0.29, 0.19, false)
+  k.enableAutostep(maxStep, 0.19, false)
   k.enableSnapToGround(0.21)
   k.setMaxSlopeClimbAngle((42 * Math.PI) / 180)
   k.setMinSlopeSlideAngle((48 * Math.PI) / 180)
@@ -20,6 +22,15 @@ export function pedestrian(world: World) {
   k.setCharacterMass(68)
   let velocity = 0,
     grounded = false
+  // A seam between wall triangles can register as ground in midair. For
+  // elevated jumps, check the nearest surface just below the lower sphere's
+  // centre, favouring the floor when the capsule is also touching a wall.
+  function supported(p: Pose, capsule: Collider) {
+    const foot = { x: p.x, y: p.y + radius, z: p.z }
+    const hit = world.projectPoint(foot, false, undefined, undefined, capsule)
+    if (!hit || hit.collider.isSensor() || hit.point.y > p.y + maxStep) return false
+    return Math.hypot(foot.x - hit.point.x, foot.y - hit.point.y, foot.z - hit.point.z) <= radius + clearance
+  }
   return {
     reset() {
       velocity = 0
@@ -38,7 +49,7 @@ export function pedestrian(world: World) {
     },
     move(body: RigidBody, capsule: Collider, p: Pose, x: number, z: number, jump: boolean) {
       const dt = world.timestep
-      if (jump && grounded) velocity = 5.8
+      if (jump && grounded && (p.y < pavementHeight || supported(p, capsule))) velocity = 5.8
       velocity = Math.max(-30, velocity + gravity * dt)
       k.computeColliderMovement(capsule, { x: x * dt, y: velocity * dt, z: z * dt })
       const step = k.computedMovement(),
@@ -48,7 +59,7 @@ export function pedestrian(world: World) {
       p.y = base.y + step.y - axisHeight
       // The outer pavements are level. A high contact at a rail joint
       // is not a landing, even when Rapier reports it as grounded.
-      grounded = k.computedGrounded() && (p.y < 0.08 || withinCity(p.x, p.z, radius + 0.15))
+      grounded = k.computedGrounded() && (p.y < pavementHeight || withinCity(p.x, p.z, radius + 0.15))
       if ((grounded && velocity < 0) || (velocity > 0 && step.y < velocity * dt - 0.002)) velocity = 0
       // Guard against a missed contact without changing ordinary wall slides.
       if (!withinCity(p.x, p.z, radius)) {

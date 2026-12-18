@@ -10,7 +10,8 @@ import {
   destinations,
   exteriorStops,
   distance,
-  walkingRoute,
+  publicApproach,
+  walkingOptions,
 } from '../../client/src/geo/walkingRoute'
 import { sites, physicalPosition, mapLink } from '../../client/src/geo/mapLabels'
 import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
@@ -56,12 +57,13 @@ function inspect() {
     const entrancePhoto = entrance && streetPreview(name)?.src
     const pin = physicalPosition(place)
     const landing = safeLanding(world, R, actor, pos)
-    const route = walkingRoute(destinations.parade, pos)
+    const { path: route, gate } = walkingOptions(destinations.parade, place)
     const walk = route.at(-1)
     const shift = landing ? metres(pos, [landing.x, landing.z]) : null
     const gap = walk ? metres(pos, walk) : null
     const flags: string[] = []
     if (resolveWaypoint(name)?.name !== name) flags.push('Name conflict')
+    if (distance(publicApproach(pin), publicApproach(pos)) > 0.01) flags.push('Map pin mismatch')
     if (!landing) flags.push('No safe landing')
     if (shift !== null && shift > 2) flags.push('Landing over 2 m away')
     if (!walk) flags.push('No route from Parade')
@@ -86,6 +88,7 @@ function inspect() {
       map: mapLink(pin),
       photo,
       entrance: entrance?.name,
+      walkAlternative: gate?.name,
       entrancePhoto,
       landing: landing ? [landing.x, landing.z] : null,
       shift,
@@ -132,4 +135,10 @@ console.log(
 console.log(
   'Open test-results/destinations.html to review checks offline. Raw data in test-results/destinations.json'
 )
-if (counts['Missing preview'] || counts['Name conflict'] || counts['No safe landing']) process.exitCode = 1
+if (
+  counts['Missing preview'] ||
+  counts['Name conflict'] ||
+  counts['No safe landing'] ||
+  counts['Map pin mismatch']
+)
+  process.exitCode = 1

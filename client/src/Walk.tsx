@@ -19,7 +19,13 @@ import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
-import { resolveWaypoint, travelIntent, type Waypoint } from './geo/walkingRoute'
+import {
+  exteriorEntrances,
+  resolveWaypoint,
+  travelIntent,
+  walkingRoute,
+  type Waypoint,
+} from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
 import { Bell, Pip } from './Dialogs'
@@ -160,10 +166,20 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   }
   function startTravel(destination: Waypoint, kind: Travel['kind']) {
     stopTravel()
-    close()
     setWaypoint(destination)
-    setTravel({ id: tripId.current, point: destination.pos, label: destination.name, kind })
-    if (kind === 'walk') notify('Walking to ' + destination.name + ' · WASD to stop')
+    const { x, z } = currentPosition.current
+    // Commands from Pip, chat and map search can bypass the disabled Walk
+    // button. Keep the selected view and let the player choose an alternative.
+    if (kind === 'walk' && !walkingRoute([x, z], destination.pos).length) {
+      setToast('')
+      setOpen('guide')
+      return
+    }
+    close()
+    const entrance = exteriorEntrances.get(destination.name)
+    const label = entrance ? entrance + ' · Exterior only' : destination.name
+    setTravel({ id: tripId.current, point: destination.pos, label, kind })
+    if (kind === 'walk') notify('Walking to ' + label + ' · WASD to stop')
   }
   function travelRequest(text: string) {
     if (/^(?:\/?pip[,! ]+)?(?:stop walking|stop auto[- ]?walk|cancel walk)[.!]?$/i.test(text.trim())) {

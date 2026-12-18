@@ -129,7 +129,7 @@ Run `npm run test:browser` to check which textures the production walk downloads
 
 For [campus stops](../../docs/campus-approaches.md), filter by **Exterior only** and search the gate name to see all rooms sharing it. Each **Entrance** link opens the same view as the in-game map. The report counts these links separately from dedicated previews.
 
-The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip or an unsafe landing. Inspect large offsets individually. For example, a shop pin can be inside a solid building. A route from King’s Parade can end at its pavement, or a college court may be reachable only from inside the court. An absent route from this origin does not rule out a route from another location.
+The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip, a physical map pin that resolves to a different approach from search, or an unsafe landing. Inspect large offsets individually. A shop pin can be inside a solid building and a route from King’s Parade can end at its pavement. An enclosed college view can be reachable from within the same court. When a separate gate is reachable, the report lists it as an alternative and still flags the missing direct route.
 
 The directory check plans paths. The navigation tests in `npm test` also move the capsule along selected routes, including the connected memorial approaches, museums, all 27 Green Street stops, all 18 St Andrew’s Street stops and the Grand Arcade lobby. Neither test establishes that the object looks correct. Inspect the previews and references separately.
 

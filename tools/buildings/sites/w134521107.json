@@ -1,0 +1,12 @@
+{
+  "frontages": [
+    {
+      "name": "Podarok",
+      "address": "12 Bene’t Street",
+      "source": "https://podarok.co.uk/pages/shipping-returns",
+      "windows": "Door between the two gift displays facing north towards Bene’t Street."
+    }
+  ],
+  "issues": ["The door position is estimated from the shop photograph."],
+  "lastVerified": "2026-12-18"
+}

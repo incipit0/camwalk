@@ -5,6 +5,9 @@ import { region } from './region'
 import { xuZhimo } from './xuZhimo'
 import { crippsApproach, landmarkSites } from './landmarkSites'
 import { greenAddresses } from './greenStreet'
+import { frontageAddresses, frontageNodes } from './frontageNodes'
+import { entranceViews } from './indoorStops'
+import { southernAddresses } from './southernApproaches'
 import { shopApproaches, shopNodes } from './shopApproaches'
 import { andrewAddresses } from './stAndrews'
 import {
@@ -14,21 +17,27 @@ import {
   inCity,
   viewpoints,
   mapDirectory,
+  physicalPosition,
   type Waypoint,
 } from './walkingRoute'
 import { regionalApproaches } from './regionalApproaches'
 import { majorRoad, mapPoint, worldPoint, type View } from './atlas'
+export { physicalPosition }
 
 // The label describes the building. Travel uses its separate walkable approach.
 export const addressLabels: Record<string, string> = {
   ...greenAddresses,
+  ...frontageAddresses,
   ...andrewAddresses,
+  ...southernAddresses,
+  'Premier Inn - Cambridge City Centre': 'Lion Yard · Guildhall Street entrance',
   [christsGate.name]: 'Great Gate · St Andrew’s Street',
   'Corpus Christi College': 'Main Gate · Trumpington Street',
   'St Catharine’s College': 'Porters’ Lodge · Trumpington Street',
   'Downing Site': 'University of Cambridge · Downing Street entrance',
   'Social Anthropology': 'Main entrance · Free School Lane',
   'The Anchor': 'Silver Street · Riverside entrance',
+  ...Object.fromEntries(entranceViews.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(exteriorStops.map(({ name, address }) => [name, address])),
   ...Object.fromEntries(shopApproaches.map(({ name, address }) => [name, address])),
   ...Object.fromEntries([...landmarkSites, crippsApproach].map((site) => [site.name, site.address])),
@@ -41,20 +50,12 @@ export const addressLabels: Record<string, string> = {
   'TK Maxx': '12–13 Market Street',
   'Flat Iron & Butch Annie’s': '23 Market Street',
   'Henry Martyn Hall & size?': '24 Market Street',
-  'Five Guys': '18 Market Street',
-  Tortilla: '18 Market Street',
-  iMobile: '19–20 Market Street',
-  'Ben’s Cookies': '21 Market Street',
-  'Pret A Manger': '22 Market Street',
   Boots: 'Sidney Street entrance · 28 Petty Cury',
   'Charles Darwin plaques': 'Sidney Street · Boots',
   MODO: '62 Sidney Street',
-  Wasabi: '23–23A Petty Cury',
   'David Clulow': 'Unit C, 59 Sidney Street',
   Superdrug: 'Unit B, 59 Sidney Street',
   'Cambridge Wine Merchants': '2 King’s Parade',
-  'The Copper Kettle': '3–4 King’s Parade',
-  'Indelibly Cambridge': '7–8 King’s Parade',
   '9 King’s Parade': 'Wilfreds in the 2023 photograph',
   '10 King’s Parade': 'Primavera in the 2023 photograph',
   'Fudge Kitchen': '11 King’s Parade',
@@ -65,7 +66,6 @@ export const addressLabels: Record<string, string> = {
   'Corpus Playroom': '10 St Edward’s Passage',
   'Town and Gown': '6–8 Market Passage',
   'House of Wizard': '5 Market Hill',
-  'The Eagle': '8 Bene’t Street',
   'The Mill': '14 Mill Lane',
   'Scudamore’s Mill Lane Punting Station': 'Granta Place, Mill Lane',
 }
@@ -84,34 +84,39 @@ const regionalNames = new Set(regionalApproaches.map((place) => place.name))
 const tags = new Map(
   [...region.pois, ...city.buildings, ...city.pois]
     .filter(({ tags }) => tags.name)
-    .map((f) => [shopNodes[f.id] ?? f.tags.name, f.tags])
+    .map((f) => [shopNodes[f.id] ?? frontageNodes[f.id] ?? f.tags.name, f.tags])
 )
 const photographed = new Set(viewpoints.map((s) => s.name))
 const campusRooms = new Set(exteriorStops.map((s) => s.name))
-// Centre labels on the destination facade, even when its usable approach
-// lies across the street. Travel continues to use the unobstructed approach.
-const facade = new Map(viewpoints.map((site) => [site.name, site.view]))
-for (const { name, pin } of exteriorStops) facade.set(name, pin)
-for (const { name, view } of [...shopApproaches, ...regionalApproaches])
-  if (!facade.has(name)) facade.set(name, view)
-facade.set('Scudamore’s Mill Lane Punting Station', [-107.2, 277.02])
-// Street views look down a lane. Keep the geographic pin at the actual stop.
-for (const name of [
-  'Sidney Street',
-  'North Sidney Street',
-  'Silver Street',
-  'Free School Lane',
-  'Green Street',
-  'St Andrew’s Street',
-])
-  facade.delete(name)
-export const physicalPosition = (place: Waypoint) => facade.get(place.name) ?? place.pos
 const overrides: Record<string, Category> = {
   'Downing Site': 'Colleges',
   'Social Anthropology': 'Colleges',
   '14A Trinity Street': 'Services',
   'Philip Helliar': 'Services',
   'Tapi Carpets': 'Shops',
+  'Premier Inn - Cambridge City Centre': 'Services',
+  'Parish Centre': 'Services',
+  'Trumpington Street Medical Practice': 'Services',
+  'Darwin artwork · Christ’s College': 'Sights',
+  'Pathology Building': 'Colleges',
+  'Sidgwick Site · Sidgwick Avenue entrance': 'Colleges',
+  'Language Centre - Old Music School': 'Colleges',
+  'Gonville & Caius · West Road Lodge': 'Colleges',
+  'Gonville & Caius · Trinity Street Lodge': 'Colleges',
+  'Spalding Hostel · St Edward’s Passage': 'Colleges',
+  'Pembroke College · Mill Lane Gatehouse': 'Colleges',
+  '16 Mill Lane gate': 'Colleges',
+  '17 Mill Lane gate': 'Colleges',
+  'Westcott House': 'Colleges',
+  'Malcolm Place': 'Services',
+  'Malcolm Place · King Street steps': 'Services',
+  "St Columba's Halls": 'Sights',
+  'Photo-Me': 'Services',
+  'Photo-Me · Grand Arcade ground floor': 'Services',
+  'Cambridge Central Telephone Exchange': 'Services',
+  Peterhouse: 'Colleges',
+  'Kenmare House': 'Colleges',
+  'McCrum Theatre': 'Sights',
   'Sidney Sussex Chapel': 'Sights',
   'The Bar': 'Food', // Trinity College
   // Authored entrances without a matching OSM point. Classify the destination
@@ -243,7 +248,7 @@ export function kind(name: string): Category {
 export const sites = mapDirectory
   .filter(
     ({ name }) =>
-      (!streetNames.has(name) || regionalNames.has(name) || name === 'Grand Arcade') &&
+      (!streetNames.has(name) || campusRooms.has(name) || regionalNames.has(name) || name === 'Grand Arcade') &&
       ![
         'St Andrew’s Street',
         'Sidney Street',
@@ -251,7 +256,11 @@ export const sites = mapDirectory
         'Trinity Street shops',
         'King’s Parade shops',
       ].includes(name) &&
-      (tags.has(name) || photographed.has(name) || regionalNames.has(name) || name === crippsApproach.name)
+      (tags.has(name) ||
+        campusRooms.has(name) ||
+        photographed.has(name) ||
+        regionalNames.has(name) ||
+        name === crippsApproach.name)
   )
   .map((place) => ({ ...place, category: kind(place.name) }))
   .sort((a, b) => Number(photographed.has(b.name)) - Number(photographed.has(a.name)))
@@ -337,19 +346,24 @@ const shortNames: Record<string, string> = {
   'Cambridge Museum of Technology': 'Museum of Technology',
   'Cambridge University Library': 'University Library',
 }
-const districts: [string, number, number, number][] = [
-  ['The Backs', -324, -43, 0.6],
-  ['King’s College', -111, -30, 0.62],
-  ['Trinity College', -102, -322, 0.6],
-  ['Clare College', -137, -139, 0.75],
-  ['Queens’ College', -123, 136, 0.81],
-  ['Pembroke College', 152, 251, 0.8],
-  ['Grand Arcade', 266, -58, 0.77],
-  ['St Catharine’s College', -62, 92, 1.58],
-  ['Corpus Christi College', 74, 100, 1.7],
-  ['Sidney Sussex College', 230, -396, 0.85],
-  ['Gonville & Caius', -46, -210, 1.23],
-  ['New Museums Site', 155, 76, 1.26],
+// A caption can sit over an enclosed court. Bind its whole text box to
+// the exact directory stop once, leaving the label at the centre of the site.
+function district(name: string, x: number, z: number, scale: number, stop = name) {
+  return { name, x, z, scale, place: mapDirectory.find((p) => p.name === stop) }
+}
+const districts = [
+  district('The Backs', -324, -43, 0.6, 'King’s College Bridge'),
+  district('King’s College', -111, -30, 0.62, 'King’s College Chapel'),
+  district('Trinity College', -102, -322, 0.6, 'Trinity Great Gate'),
+  district('Clare College', -137, -139, 0.75, 'Clare College · Old Court'),
+  district('Queens’ College', -123, 136, 0.81),
+  district('Pembroke College', 152, 251, 0.8, 'Pembroke College Old Court'),
+  district('Grand Arcade', 266, -58, 0.77),
+  district('St Catharine’s College', -62, 92, 1.58),
+  district('Corpus Christi College', 74, 100, 1.7),
+  district('Sidney Sussex College', 230, -396, 0.85),
+  district('Gonville & Caius', -46, -210, 1.23, 'Gonville & Caius College'),
+  district('New Museums Site', 155, 76, 1.26, 'Museum of Zoology'),
 ]
 type Box = [number, number, number, number]
 export type Hit = { box: Box; place: Waypoint }
@@ -524,17 +538,17 @@ export function annotations(
       }
     }
   }
-  for (const [name, x, z, scale] of districts) {
+  for (const { name, x, z, scale, place } of districts) {
     if (v.scale < scale || v.scale > 4) continue
-    if (
-      text(
-        name,
-        ...mapPoint(v, [x, z]),
-        '600 14px Arial,sans-serif',
-        name === 'The Backs' ? '#368550' : '#58636e'
-      )
+    const box = text(
+      name,
+      ...mapPoint(v, [x, z]),
+      '600 14px Arial,sans-serif',
+      name === 'The Backs' ? '#368550' : '#58636e'
     )
-      names.add(name)
+    if (!box) continue
+    names.add(name)
+    if (place) hits.push({ box, place })
   }
   if (v.scale > 0.53)
     for (const [x, z, degrees] of [

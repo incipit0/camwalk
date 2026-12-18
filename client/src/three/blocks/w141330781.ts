@@ -2,36 +2,56 @@ import type { BuildingDetail } from './types'
 
 // The western elevation of Downing Place URC, formerly St Columba's.
 // https://www.greatercambridgeplanning.org/media/ambp0xt2/downing-place.pdf#page=1
+// https://www.downingplaceurc.org/redevelopment-blog/
+// https://www.downingplaceurc.org/about/where-we-are/
+// https://urceastern.org.uk/wp-content/uploads/2024/02/Synod-papers-Mar-2024-final.pdf#page=1
+const frame = 'metal:#625f57'
+const trim = 'portland:#d5c19e'
+
 export default {
   id: 'w141330781',
   name: 'Downing Place United Reformed Church',
-  view: [346.61, 98.105, 353.194, 98.574, 4.506],
+  aliases: ['Downing Place URC', 'Downing Place Church'],
+  view: [346.8, 104.8, 350.54, 94.09, 3.67],
   wall: 'stock:#ead7b8',
   roof: 'slate:#978a7f',
+  extra(k) {
+    // The 1.32 m return at n9915819414 is too short for the facade pass.
+    k.at(350.54, 0, 94.09, Math.atan2(0.62, 1.17), () => {
+      k.box(0, 1.37, 0.031, 1.32, 2.74, 0.05, 'glass:#67747e')
+      for (const x of [-0.62, 0, 0.62]) k.box(x, 1.36, 0.08, 0.06, 2.72, 0.08, frame)
+      for (const y of [0.08, 2.36, 2.72]) k.box(0, y, 0.081, 1.31, 0.086, 0.086, frame)
+      for (const y of [0.88, 1.48]) k.box(0, y, 0.06, 1.25, 0.05, 0.006, '#d9ded7')
+      k.box(0, 3.04, 0.071, 1.38, 0.56, 0.15, trim)
+    })
+  },
   facade(k, { x, z, w, h }) {
     if (x > 358 || z < 85) return false
-    const trim = 'portland:#d5c19e'
-    k.box(0, 0.31, 0.093, w, 0.633, 0.18, 'stone:#87796c')
+    const welcome = z > 96 && w > 10
+    if (!welcome) k.box(0, 0.31, 0.093, w, 0.633, 0.18, 'stone:#87796c')
     if (w < 4) {
       k.box(0, 1.328, 0.118, 1.528, 2.656, 0.172, '#493c2f')
       for (let i = -3; i <= 3; i++) k.box(i * 0.205, 1.307, 0.214, 0.196, 2.59, 0.033, '#664634')
       k.box(0, 2.733, 0.114, 1.892, 0.177, 0.241, trim)
       return true
     }
-    if (z > 96 && w > 10) {
-      const u = w / 2 - 0.947
-      k.box(u, 1.249, 0.209, 1.484, 2.498, 0.083, '#4b493e')
-      k.box(u, 1.2, 0.255, 1.274, 2.382, 0.061, '#565949')
-      for (const i of [-1, 1]) {
-        k.box(u + i * 0.687, 1.238, 0.289, 0.077, 2.46, 0.068, '#777964')
-        for (const y of [0.59, 1.746]) k.box(u + i * 0.291, y, 0.29, 0.465, 0.918, 0.038, '#41483c')
-      }
-      k.box(u + 0.486, 1.07, 0.348, 0.153, 0.046, 0.098, 'metal:#bcab79')
-      k.box(u, 2.527, 0.172, 1.675, 0.153, 0.321, trim)
+    if (welcome) {
+      // The glazed Welcome area continues around the corner beneath the arches.
+      const span = w - 1.2
+      k.box(-0.6, 1.37, 0.036, span, 2.74, 0.062, 'glass:#748389')
+      for (let i = 0; i <= 7; i++) k.box((i * span) / 7 - w / 2, 1.37, 0.102, 0.058, 2.74, 0.088, frame)
+      for (const y of [0.1, 2.36, 2.72]) k.box(-0.6, y, 0.109, span, 0.078, 0.096, frame)
+      k.box(w / 2 - 0.6, 0.31, 0.093, 1.2, 0.633, 0.18, 'stone:#87796c')
+      k.box(-0.6, 3.04, 0.098, span + 0.09, 0.56, 0.22, trim)
+      k.sign(-0.6, 3.04, 0.217, span - 0.32, 0.49, 'DOWNING PLACE CHURCH', 'transparent', '#b52224', 0, {
+        font: 'Arial, sans-serif',
+        tracking: 0.09,
+        raised: true,
+      })
     }
     for (const i of [-1, 0, 1]) {
       const u = i * w * 0.264,
-        base = 1.75,
+        base = welcome ? 3.57 : 1.75,
         top = h - 3.165 + (i === 0 ? 1.023 : 0)
       k.box(u, (base + top) / 2, 0.055, 1.357, top - base, 0.096, 'glass:#343338')
       k.box(u, base, 0.151, 1.745, 0.163, 0.278, trim)

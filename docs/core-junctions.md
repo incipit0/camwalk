@@ -1,0 +1,18 @@
+# Parsons Court and Dead Man’s Alley
+
+Checked 18 December 2026 against the [core map](../client/src/geo/README.md) at `cb1cdd4`. Positions are metres east and south of the map origin.
+
+| Named way | Walk and teleport target | Evidence |
+| --- | --- | --- |
+| Parsons Court `w3993061` | Keep the midpoint `[143.305, -28.875]`. Enter from Wheeler Street `w3993059` at `[133.71, -44.39]`. | [Cambridge City Council’s March 2026 report](https://democracy.cambridge.gov.uk/documents/s72507/2504386FUL%2BCorn%2BExchange.pdf#page=17) describes a public highway ending in the court (§§12.9 and 17.20). [AccessAble](https://www.accessable.co.uk/cambridgeshire/cambridgeshire-county-council/access-guides/cambridge-corn-exchange) locates the drop-off on Wheeler Street and the accessible venue entrance at the far end. |
+| Dead Man’s Alley `w93900102` | Use the shared vertex `[152.9, -13.36]` on Parsons Court. It is 5.44 m short of the University gate `n1443478323` at `[148.29, -10.47]`. | The [2018 New Museums Site framework](https://www.greatercambridgeplanning.org/media/rb1h1ovc/new-museums-site-development-framework-spd.pdf#page=34) describes pedestrian access by the Corn Exchange (§4.6.2). The local extract marks both the alley and gate private. Current opening arrangements are unverified. |
+
+The [2016 Historic Core Appraisal, pp. 1–2](https://www.greatercambridgeplanning.org/media/mb3hcw3x/wheeler-street-parson-s-court.pdf) shows the stair, cycles and bins on the Corn Exchange side. [Survey m10](../tools/streets/market.json) also records bins in the April 2019 panorama. In [MarketLanes](../client/src/three/MarketLanes.ts) the west side remains clear. The usual grid clearance disconnects this passage. [The short guide line](../client/src/geo/coreJunctions.ts) from `[138.5, -35.1]` to `[140.9, -32.7]` lets the planner check the diagonal between `[138, -34.8]` and `[140.4, -32.4]` against the buildings and fixtures.
+
+The gate is mapped as a point. Its estimated span runs from No. 4 (`w131662342`) at `[146.25, -13.21]` to the junction of wall `w780634447` and the Corn Exchange (`w5094871`) at `[150.26, -8.08]`. That line passes within 8 cm of the gate point. The model treats the gate as closed. The 1.9 m height, painted steel leaves and iron posts are estimates. The [Corn Exchange redevelopment](https://cambridge.gov.uk/corn-exchange-redevelopment) could change access and the street furniture. Recheck the approach when the venue reopens.
+
+For regression checks, approach both stops and No. 4 from King’s Parade and from both sides of the Wheeler Street junction. Check the return walks too. A pin on the gate node should use the same junction as the alley search. Pins on clear ground either side keep their coordinates. From the court, the planner should find no route to the first bend inside the gate at `[143.9, -7.6]`. The player should be unable to walk or jump through the gate from either side.
+
+## Trinity College passages
+
+The Screens (`w635987854`), Windy Passage (`w680891100`) and Laundry (`w680923105`) have restricted access in the extract. They pass through the Hall, between the southern ranges of Great Court and through Angel Court respectively. Their physical map pins retain the midpoint of the longest segment of each way. The [college’s visitor guidance](https://www.trin.cam.ac.uk/about/visiting-trinity-college/) identifies Great Gate on Trinity Street as the meeting place. All three searches use that exterior approach. The separate camera locations in Trinity Chapel and Nevile’s Court remain available for visits within the game. Neither the gate nor these cameras imply public access in Cambridge.

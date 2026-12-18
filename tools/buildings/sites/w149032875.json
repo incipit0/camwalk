@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Bodies in the Bookshop",
+      "address": "1A Botolph Lane",
+      "source": "https://bodiesinthebookshop.co.uk/pages/contact",
+      "windows": "Blue shopfront east of Espresso Lane."
+    },
+    {
+      "name": "Espresso Lane",
+      "address": "1 Botolph Lane",
+      "source": "https://www.espressolane.co.uk/find-us/",
+      "windows": "Black shopfront opposite St Botolph’s Church."
+    }
+  ],
+  "issues": ["Both doors sit on one footprint. The positions are estimates from the model."],
+  "lastVerified": "2026-12-18"
+}

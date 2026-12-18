@@ -281,6 +281,9 @@ function queens(k: Kit, h: number) {
 // w131625063 is the Sedgwick stair, rendered with its parent w40900608.
 const custom = new Set(['w164848633', 'w164708972', 'w26344507', 'w137017428', 'w137017430', 'w131625063'])
 const doors = new Set(city.entrances.filter((p) => p.tags.entrance).map((p) => p.point.join(',')))
+// n1478951921 survives as a vertex of the north range, without its
+// entrance tag in the compact extract. See docs/river-college-stops.md.
+doors.add('75.07,-59.83')
 const shared = new Map<string, number>()
 const edgeId = (a: Vec2, b: Vec2) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? a + '|' + b : b + '|' + a)
 
@@ -574,13 +577,15 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
           k.box(0, 0.531, 0.081, w, 0.059, 0.163, college ? 'stone:#c5b698' : '#888077')
         }
         k.box(0, 0.27, 0.035, w, 0.54, 0.141, college ? 'stone:#afa699' : '#716861')
-        const bays = Math.max(1, Math.round(w / (college ? 3.44 : 2.85)))
+        const door = entrances.find((p) => nearest(p[0], p[1], a, v) < 0.025)
+        // Fit the north range around the mapped St Edward’s Passage door.
+        const northRange = b.id === 'w164853890' && door
+        const bays = northRange ? 6 : Math.max(1, Math.round(w / (college ? 3.44 : 2.85)))
         const step = w / bays
         const height = h / n
         const win = Math.min(step * 0.62, 1.53)
         // Only surveyed frontage modules place shop signs. POIs near a wall
         // can belong to a neighbouring unit or to the opposite side of a lane.
-        const door = entrances.find((p) => nearest(p[0], p[1], a, v) < 0.025)
         const entry =
           step < 1.74
             ? -1
@@ -591,7 +596,14 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
                 : -1
         for (let j = 0; j < bays; j++) {
           const u = (j + 0.5) * step - w / 2
-          if (j === entry) doorway(k, u, step - 0.154, college, college ? oak : paints[id % paints.length])
+          if (j === entry)
+            doorway(
+              k,
+              northRange ? length(a, northRange) - w / 2 : u,
+              step - 0.154,
+              college,
+              college ? oak : paints[id % paints.length]
+            )
           for (let l = j === entry ? 1 : 0; l < n; l++) {
             const y = (l + 0.53) * height,
               wh = Math.max(0.86, Math.min(height * 0.58, 2.65) - l * 0.076)
@@ -622,7 +634,10 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
             if (detail || framed) k.box(u, y - wh / 2 - 0.098, 0.132, win + 0.31, 0.122, 0.281, rim)
             if (rich) k.box(u, y + wh / 2 + 0.122, 0.139, win + 0.44, 0.139, 0.287, rim)
           }
-          if (rich && !old) k.box(u - step / 2, h / 2, 0.102, 0.231, h, 0.296, rim)
+          if (rich && !old) {
+            const clearJamb = northRange && j === entry + 1 ? 0.18 : 0
+            k.box(u - step / 2 + clearJamb, h / 2, 0.102, 0.231, h, 0.296, rim)
+          }
         }
         if (w > 8 && rise > 0 && id % 4 !== 1) {
           const u = -w * 0.223

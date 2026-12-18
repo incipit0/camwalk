@@ -1,5 +1,6 @@
 import { allTrees } from '../geo/trees'
 import { xuFence } from '../geo/xuZhimo'
+import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
 import { bridgeSection } from './bridgeProfile'
 import { rails, channels } from './causeway'
 import { sidneyFurniture } from './SidneyPaving'
@@ -268,6 +269,7 @@ export function collisionTrimesh() {
   }
   for (const [a, b] of rails) wall(a, b, 1.03)
   wall(...xuFence, 1.23)
+  wall(...parsonsGate, parsonsGateHeight)
   for (const line of channels) for (let i = 1; i < line.length; i++) wall(line[i - 1], line[i], 0.97)
   for (const f of city.walls.filter(visibleWall)) {
     const low = f.id === 'w95406723' || f.id === 'w95406726'

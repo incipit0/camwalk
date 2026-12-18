@@ -1,0 +1,12 @@
+{
+  "frontages": [
+    {
+      "name": "SmokeWorks Tap",
+      "address": "13 Bene’t Street",
+      "source": "https://camra.org.uk/pubs/smokeworks-tap-cambridge-131434",
+      "windows": "Dark doorway on the gabled wall facing Bene’t Street. The restaurant entrance is around the corner."
+    }
+  ],
+  "issues": ["The wall overlaps the duplicate outline w500921624, which is omitted in the scene."],
+  "lastVerified": "2026-12-18"
+}

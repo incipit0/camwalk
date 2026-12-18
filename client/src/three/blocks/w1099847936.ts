@@ -154,7 +154,7 @@ function giles(k: Kit, w: number) {
 export default {
   id: 'w1099847936',
   name: 'Giles & Co · 4 Trinity Street',
-  aliases: ['Cambridge Contemporary Art', '6 Trinity Street', 'Giles and Co'],
+  aliases: ['Giles and Co'],
   wall: 'brick:#ad8a71',
   eaves: 10.76,
   view: [32.24, -199.12, 36.16, -196.83, 2.223],
