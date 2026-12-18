@@ -4,17 +4,18 @@
       "name": "Cambridge Leisure Park car park",
       "address": "Clifton Way, Cambridge Leisure Park, Cambridge CB1 7DY",
       "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7646198.jpg",
-      "windows": "The view from the Junction on 3 March 2023 shows a green stair tower with vertical white lettering and a glazed strip. The car park stands north of Clifton Way and the approach lanes w1337816023 and w1337816024 meet the south face immediately east of that tower."
+      "windows": "The 3 March 2023 view shows the sage stair tower with two vertical lines of white lettering. The October 2024 view from Clifton Way shows ten glazed lights, the low canted booth and two exit roundels. The three decks above the exits are open, with a screened level and roof parapet above them. See https://www.google.com/maps/@?api=1&map_action=pano&pano=xOrXdGiQJUgtmxT2enTMwA&heading=356&pitch=24."
     },
     {
       "name": "Railway elevation",
       "source": "https://commons.wikimedia.org/wiki/File:Car_park,_Cambridge_Leisure_Park_-_geograph.org.uk_-_5570671.jpg",
-      "windows": "The railway view of 10 June 2017 shows a galvanised frame, a fine wire veil, horizontal open slots and a projecting top rail above the parapet. The fabricator confirms the four-storey steel structure at https://www.caunton.co.uk/Project.aspx?id=100."
+      "windows": "The railway view of 10 June 2017 shows a galvanised frame, wire screens, horizontal open slots and a projecting top rail. The galvanizing case study at https://www.galvanizing.org.nz/docs/Design-for-Galvanizing.pdf#page=129 documents 220 mm circular columns, 200 mm rails, overlapping curved screens and six pairs of decks."
     }
   ],
   "issues": [
-    "The park operator’s postal address is Clifton Road CB1 7DY. The venue access guide at https://www.junction.co.uk/wp-content/uploads/2022/10/Accessibility-download-PDF.pdf locates vehicle access on Clifton Way.",
-    "The enclosure follows the mapped chamfers. Deck heights, grille density, the extent of paving between the stair and Clifton Way, lane markings and entrance lettering are estimates. The concrete bands imply depth behind the screen. The garage remains a solid collision footprint with no interior or ramps."
+    "The operator lists Clifton Road CB1 7DY and barrier-controlled parking at https://www.cambridgeleisure.co.uk/en/plan-my-visit/parking. The two mapped lanes w1337816023 and w1337816024 meet the south wall on Clifton Way, east of the stair tower.",
+    "The fabricator at https://www.caunton.co.uk/Project.aspx?id=100 describes a four-storey frame. The elevation follows the visible five covered levels and open roof in the later street view. Floor heights, split levels, screen curvature and mesh spacing are approximate.",
+    "The stair and booth follow the mapped chamfers. The lobby, controls, barriers and glimpses of parked cars suggest depth within the solid footprint. Interior ramps and the far escape stair are omitted. The existing apron is unchanged."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }

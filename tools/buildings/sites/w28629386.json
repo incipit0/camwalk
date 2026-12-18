@@ -3,19 +3,19 @@
     {
       "name": "Travelodge Cambridge Central",
       "address": "Cambridge Leisure Park, Clifton Road, Cambridge CB1 7DY",
-      "source": "https://www.cambridge2000.com/cambridge2000/html/2004/P71915823.html",
-      "windows": "The 19 July 2004 photograph looks north along the east front. Four storeys of blue and cyan vertical panels wrap narrow full-height lights, with projecting horizontal metal rails between floors. The photographer notes brown panels on the west. The hotel confirms its address at https://www.travelodge.co.uk/hotels/255/Cambridge-Central-hotel."
+      "source": "https://proctorandmatthews.com/project/hotel-cambridge",
+      "windows": "The architect’s July 2004 project record includes a floor plan, a night elevation and photographs of the completed building. Four floors of rooms sit above the shops. The square has narrow windows, projecting floor rails and 78 blue light boxes with pale edge strips. The west face has short windows, blue fins, horizontal timber boards and metal panels. The end elevations have vertical stair glazing, with the blue panels wrapping the corners. The development team confirms 120 rooms at https://www.carterjonas.co.uk/case-studies/travelodge-cambridge-leisure-park."
     },
     {
       "name": "Travelodge south elevation",
       "address": "Cambridge Leisure Park, Clifton Road, Cambridge CB1 7DY",
       "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7163967.jpg",
-      "windows": "The 26 June 2021 photograph from Cherry Hinton Road confirms the vertical hotel sign, sloping rooftop screen and Sainsbury’s Local fascia at the stone-faced south end of the podium. The entrance to the square passes between this corner and the central lawn."
+      "windows": "The 26 June 2021 view from Cherry Hinton Road shows the angled plant screen, vertical hotel sign and Sainsbury’s Local fascia over the stone podium. Companion view 7163961 shows two signs along the square. The 11 December 2007 close-up at https://commons.wikimedia.org/wiki/File:Bicycle_Parking,_Cambridge_Leisure_-_geograph.org.uk_-_631624.jpg shows wire baskets of stone at the north corner."
     }
   ],
   "issues": [
-    "The four room floors follow the dated photographs. Room count, panel sequence, rear colours and plant screen dimensions are estimates based on the 64.7 m long east wall.",
-    "The ground-floor retail strip was unfinished in 2004. The lobby position towards the north end, other unit boundaries and openings on the west and north require closer current views. Other ground-floor occupants remain unlabelled."
+    "The blue panel sequence and individual lights are estimated from the 19 July 2004 view at https://www.cambridge2000.com/cambridge2000/html/2004/P71915823.html and the architect’s gallery. The night drawing differs from the finished elevation. The current lighting pattern, fin depths and screen heights are unverified.",
+    "The original lobby bay and rear openings are retained. Their precise positions differ from the architect’s early plan. The canopy, bar glazing, shop displays and service details are approximate. The hotel and grocer are listed at https://www.travelodge.co.uk/hotels/255/Cambridge-Central-hotel and https://stores.sainsburys.co.uk/4246/cambridge-cherry-hinton-road-local."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
