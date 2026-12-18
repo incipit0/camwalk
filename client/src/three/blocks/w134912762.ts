@@ -1,8 +1,10 @@
 import type { BuildingDetail } from './types'
 import type { Kit } from '../kit'
+import type { Point } from '../regional/millParadeRoof'
 import { near } from './regionalDetails'
 import { iron, rowRoof, slate, stack } from '../regional/millNorth'
-import { dormerSlope, face, oval, quad, stroke, twoLights } from '../regional/coventGardenJunction'
+import { dormerSlope, profile, twoLights } from '../regional/coventGardenJunction'
+import { oval, panel as face, quad, strip as stroke } from '../regional/millPanels'
 
 const wall = 'stock:#d9caa6',
   white = '#f5f1e7',
@@ -26,7 +28,7 @@ function outfit(k: Kit, style: number) {
   face(k, 0, 1.076, 0.126, 0.029, 1.72, cream)
   face(k, 0, 1.974, 0.135, 0.158, 0.155, '#d6c6a8')
   face(k, 0, 2.068, 0.137, 0.09, 0.056, '#8b724a')
-  quad(k, [-0.22, 1.269, depth], [0.22, 1.269, depth], [0.238, 1.85, depth], [-0.238, 1.85, depth], top)
+  profile(k, 0, 1.269, depth, 0.22, 1.85, depth, 0.238, top)
   for (const s of [-1, 1]) {
     const a = 0.199 * s,
       b = 0.289 * s
@@ -248,6 +250,7 @@ function gable(k: Kit, x: number, h: number) {
     k.box(0, 0.559, -0.082, 2 * run, 1.36, 0.187, wall)
     k.tri([-run, shoulder, 0.011], [run, shoulder, 0.011], [0, peak, 0.011], wall)
     sash(k, 0, 0.598, 0.951, 1.217)
+    const pitch = Math.atan2(peak - shoulder, run)
     for (const s of [-1, 1]) {
       // The cheek butts into the rear face of the stock brickwork.
       const edge = run * s,
@@ -258,7 +261,7 @@ function gable(k: Kit, x: number, h: number) {
         [2.284 + reveal, shoulder - 0.071],
       ])
       dormerSlope(k, edge, shoulder, peak, 0.157, -2.294, -4.082, slate)
-      const a = -s * Math.atan2(peak - shoulder, run)
+      const a = -s * pitch
       k.box(edge / 2, 1.721, 0.103, 1.641, 0.127, 0.164, paint, 0, 0, a)
       k.box(edge / 2, 1.799, 0.146, 1.605, 0.066, 0.124, iron, 0, 0, a)
     }
@@ -307,15 +310,23 @@ function mackenzie(k: Kit, w: number) {
         face(k, s * 0.274, y, 0.116, 0.338, 0.512, '#858f8e')
       }
     }
+    const arch = (i: number) => {
+      const angle = (i * Math.PI) / 15,
+        u = Math.cos(angle),
+        v = Math.sin(angle)
+      return (r: number): Point => [r * u, 2.389 + r * v, 0.096]
+    }
+    let prev = arch(0)
     for (let i = 0; i < 15; i++) {
-      const p = (j: number, r: number): [number, number, number] => [
-        r * Math.cos((j * Math.PI) / 15),
-        2.389 + r * Math.sin((j * Math.PI) / 15),
-        0.096,
-      ]
-      k.tri([0, 2.389, 0.089], p(i, 0.59), p(i + 1, 0.59), '#514a42')
-      quad(k, p(i, 0.593), p(i, 0.798), p(i + 1, 0.798), p(i + 1, 0.593), i % 2 ? '#985942' : '#b97456')
-      if (i % 3 === 0) stroke(k, 0, 2.389, p(i, 0.582)[0], p(i, 0.582)[1], 0.113, 0.021, cream)
+      const next = arch(i + 1)
+      k.tri([0, 2.389, 0.089], prev(0.59), next(0.59), '#514a42')
+      quad(k, prev(0.593), prev(0.798), next(0.798), next(0.593), i % 2 ? '#985942' : '#b97456')
+      // The bottom rail covers the horizontal spoke.
+      if (i && i % 3 === 0) {
+        const [x, y] = prev(0.582)
+        stroke(k, 0, 2.389, x, y, 0.113, 0.021, cream)
+      }
+      prev = next
     }
     k.box(0, 2.365, 0.074, 1.28, 0.074, 0.12, cream)
   })
@@ -332,14 +343,7 @@ function avenue(k: Kit, w: number) {
   k.box(x, 2.634, 0.041, 1.255, 0.65, 0.102, iron)
   for (let i = 0; i < 9; i++) {
     const y = 2.374 + i * 0.066
-    quad(
-      k,
-      [x - 0.589, y, 0.149],
-      [x + 0.589, y, 0.149],
-      [x + 0.589, y + 0.051, 0.102],
-      [x - 0.589, y + 0.051, 0.102],
-      '#a39880'
-    )
+    profile(k, x, y, 0.149, 0.589, y + 0.051, 0.102, 0.589, '#a39880')
   }
   k.cyl(w / 2 - 0.128, 3.355, 0.078, 0.053, 0.053, 6.796, iron, 8)
   k.box(0, 0.215, 0.093, w, 0.487, 0.193, 'stock:#ada285')

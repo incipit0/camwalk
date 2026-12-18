@@ -1,12 +1,21 @@
 import type { Kit } from '../kit'
+import { panel as face, quad } from './millPanels'
 
-// The four shops at Covent Garden. Use instances for repeated joinery and
-// reserve the hand-drawn faces for small details and irregular surfaces.
-type Point = [number, number, number]
-
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, paint: string) {
-  k.tri(a, b, c, paint)
-  k.tri(a, c, d, paint)
+// A tapered or folded panel set out from two horizontal edges. The
+// last three dimensions specify the height, depth and half-span of
+// the second edge. Cup rims, cartons and louvres all use this profile.
+export function profile(
+  k: Kit,
+  x: number,
+  y: number,
+  z: number,
+  half: number,
+  top: number,
+  back: number,
+  end: number,
+  tint: string
+) {
+  quad(k, [x - half, y, z], [x + half, y, z], [x + end, top, back], [x - end, top, back], tint)
 }
 
 // Slate courses run parallel to the eaves on both shops' dormers.
@@ -21,50 +30,11 @@ export function dormerSlope(
   ridgeEnd: number,
   tint: string
 ) {
-  const a: Point = [0, peak, front],
-    b: Point = [run, eave, front],
-    c: Point = [run, eave, eaveEnd],
-    d: Point = [0, peak, ridgeEnd]
   const rake = Math.hypot(run, peak - eave)
-  k.tri(a, b, c, tint, [
-    [0, rake],
-    [0, 0],
-    [front - eaveEnd, 0],
+  quad(k, [0, peak, front], [run, eave, front], [run, eave, eaveEnd], [0, peak, ridgeEnd], tint, ([x, , z]) => [
+    front - z,
+    x === 0 ? rake : 0,
   ])
-  k.tri(a, c, d, tint, [
-    [0, rake],
-    [front - eaveEnd, 0],
-    [front - ridgeEnd, rake],
-  ])
-}
-
-export function face(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
-}
-
-export function stroke(k: Kit, x: number, y: number, u: number, v: number, z: number, w: number, tint: string) {
-  const scale = w / (2 * Math.hypot(u - x, v - y)),
-    dx = (y - v) * scale,
-    dy = (u - x) * scale
-  quad(k, [x - dx, y - dy, z], [u - dx, v - dy, z], [u + dx, v + dy, z], [x + dx, y + dy, z], tint)
-}
-
-export function oval(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string, sides = 12) {
-  function rim(i: number): Point {
-    const a = (Math.PI * 2 * i) / sides
-    return [x + (Math.cos(a) * w) / 2, y + (Math.sin(a) * h) / 2, z]
-  }
-  const first = rim(0)
-  let last = rim(1)
-  for (let i = 2; i < sides; i++) {
-    const next = rim(i)
-    k.tri(first, last, next, tint)
-    last = next
-  }
 }
 
 // The narrow casements at 38–40 and all five faces of the oriel at

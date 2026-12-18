@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
-import { casements, dormerSlope, face, oval, quad, stroke, twoLights } from '../regional/coventGardenJunction'
+import { casements, dormerSlope, profile, twoLights } from '../regional/coventGardenJunction'
+import { oval, panel as face, quad, strip as stroke } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // Lucy Walker's 2017 view records the empty fixing holes in the old board,
@@ -116,14 +117,7 @@ function display(k: Kit, x: number, width: number, side: number) {
     if (i % 2 === 0 || i === 3) {
       const size = i === 2 ? 0.144 : 0.23
       const bx = u * 0.29 + tip * 0.71
-      quad(
-        k,
-        [bx - 0.005, y + 0.26, 0.268],
-        [bx + 0.005, y + 0.26, 0.268],
-        [bx + 0.005, y + 0.136, 0.352],
-        [bx - 0.005, y + 0.136, 0.352],
-        '#b78d58'
-      )
+      profile(k, bx, y + 0.26, 0.268, 0.005, y + 0.136, 0.352, 0.005, '#b78d58')
       paperBag(k, bx, y + 0.042 - size * 0.622, size, 0.346, i === 2 ? '#c8a675' : '#d7bb8e')
     }
   }
@@ -186,7 +180,8 @@ function shop(k: Kit, w: number) {
   k.box(0.676, 1.361, 0.119, 1.475, 2.585, 0.013, 'plateGlass:#c3cfcc')
   for (const x of [-1.527, door, -0.27, -0.066, 0.417, 0.913, 1.406]) {
     k.box(x, 1.344, 0.115, 0.048, 2.691, 0.068, green)
-    face(k, x - 0.016, 1.339, 0.152, 0.009, 2.55, '#5d695d')
+    // The central post covers the inner edge of the first sidelight.
+    if (x !== -0.066) face(k, x - 0.016, 1.339, 0.152, 0.009, 2.55, '#5d695d')
   }
   for (const y of [0.128, 2.181]) k.box(-0.061, y, 0.125, 2.968, 0.071, 0.071, green)
   face(k, door + 0.321, 0.129, 0.166, 0.312, 0.042, '#b0aaa0')

@@ -1,6 +1,8 @@
 import { iron, ivory, sans, slate } from '../regional/millCoopShops'
-import { face, oval, quad, stroke } from '../regional/coventGardenJunction'
+import { profile } from '../regional/coventGardenJunction'
+import { oval, panel as face, quad, strip as stroke } from '../regional/millPanels'
 import type { Kit } from '../kit'
+import type { Point } from '../regional/millParadeRoof'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -34,33 +36,15 @@ function auditorium(k: Kit) {
       render = z === front ? '#b5bfc4' : wall
     face(k, m, 6.685, z, r - l, 1.87, render)
     k.tri([l, eave, z], [r, eave, z], [m, top, z], render)
+    const span = Math.hypot(m - l, top - eave),
+      height = (eave + top) / 2,
+      pitch = Math.atan((top - eave) / (m - l))
     for (const x of [l, r]) {
-      const angle = Math.atan((top - eave) / (m - x))
-      k.box(
-        (x + m) / 2,
-        (eave + top) / 2,
-        z,
-        Math.hypot(m - x, top - eave) + 0.203,
-        0.192,
-        0.24,
-        grey,
-        0,
-        0,
-        angle
-      )
-      k.box(
-        (x + m) / 2,
-        (eave + top) / 2 + 0.099,
-        z,
-        Math.hypot(m - x, top - eave) + 0.248,
-        0.066,
-        0.267,
-        trim,
-        0,
-        0,
-        angle
-      )
-      k.box(x + (x < m ? 0.076 : -0.076), 6.739, z + s * 0.04, 0.197, 1.917, 0.193, grey)
+      const angle = x === l ? pitch : -pitch,
+        ridge = (x + m) / 2
+      k.box(ridge, height, z, span + 0.203, 0.192, 0.24, grey, 0, 0, angle)
+      k.box(ridge, height + 0.099, z, span + 0.248, 0.066, 0.267, trim, 0, 0, angle)
+      k.box(x + (x === l ? 0.076 : -0.076), 6.739, z + s * 0.04, 0.197, 1.917, 0.193, grey)
     }
     k.box(m, 8.141, z + s * 0.046, 0.083, 4.73, 0.105, trim)
     for (const y of [6.59, 8.25, 9.94]) k.box(m, y, z + s * 0.062, 0.127, 0.042, 0.137, iron)
@@ -110,20 +94,28 @@ function letters(k: Kit, x: number, y: number, z: number, r: number, blade = fal
         k.cyl(cx, cy, z, r * 0.5, r * 0.5, 0.01, '#253443', 16, Math.PI / 2)
       } else {
         const segments = blade ? 10 : 12
-        const p = (i: number, radius: number, d: number): [number, number, number] => {
-          const theta = gap + (i * (2 * Math.PI - 2 * gap)) / segments
-          return [cx + Math.cos(theta) * radius * r, cy + Math.sin(theta) * radius * r, d]
+        // Share the inner and outer vertices between adjoining sectors
+        // and the returns. Only the C on the wall needs depth.
+        const rim = (i: number): Point[] => {
+          const angle = gap + (i * (2 * Math.PI - 2 * gap)) / segments,
+            u = Math.cos(angle) * r,
+            v = Math.sin(angle) * r
+          const ring: Point[] = [
+            [cx + u / 2, cy + v / 2, z],
+            [cx + u, cy + v, z],
+          ]
+          if (!blade) ring.push([cx + u / 2, cy + v / 2, 0.159], [cx + u, cy + v, 0.159])
+          return ring
         }
-        for (let i = 0; i < segments; i++) {
-          quad(k, p(i, 0.5, z), p(i, 1, z), p(i + 1, 1, z), p(i + 1, 0.5, z), colour)
-          if (!blade)
-            for (const rad of [0.5, 1])
-              quad(k, p(i, rad, z), p(i + 1, rad, z), p(i + 1, rad, 0.159), p(i, rad, 0.159), teal)
+        const first = rim(0)
+        let prev = first
+        for (let i = 1; i <= segments; i++) {
+          const next = rim(i)
+          quad(k, prev[0], prev[1], next[1], next[0], colour)
+          if (!blade) for (const j of [0, 1]) quad(k, prev[j], next[j], next[j + 2], prev[j + 2], teal)
+          prev = next
         }
-        if (!blade)
-          for (const end of [0, segments]) {
-            quad(k, p(end, 1, z), p(end, 0.5, z), p(end, 0.5, 0.159), p(end, 1, 0.159), teal)
-          }
+        if (!blade) for (const end of [first, prev]) quad(k, end[1], end[0], end[2], end[3], teal)
       }
       if (sx > 0 && sy < 0) {
         if (blade) face(k, cx - 0.75 * r, cy - r * 0.935, z + 0.003, r * 0.5, r * 1.87, colour)
@@ -281,14 +273,7 @@ function chiller(k: Kit, x: number, w: number) {
         for (const s of [-1, 1]) oval(k, u + s * 0.053, y + 0.155, 0.141, 0.117, 0.112, shade, 5)
       } else {
         const high = y + 0.25 + (i % 2) * 0.028
-        quad(
-          k,
-          [u - b / 2, y, 0.158],
-          [u + b / 2, y, 0.158],
-          [u + b * 0.358, high, 0.147],
-          [u - b * 0.358, high, 0.147],
-          shade
-        )
+        profile(k, u, y, 0.158, b / 2, high, 0.147, b * 0.358, shade)
         face(k, u, y + 0.16, 0.162, b * 0.757, 0.097, '#e9dbc0')
         if (j === 2)
           k.tri(
@@ -316,8 +301,9 @@ function cash(k: Kit, x: number) {
   for (let i = 0; i < 3; i++) face(k, x - 0.098, 1.449 - i * 0.036, 0.196, 0.284 - i * 0.058, 0.008, ivory)
   face(k, x + 0.348, 1.483, 0.187, 0.156, 0.086, '#454946')
   face(k, x + 0.348, 1.483, 0.194, 0.123, 0.013, '!#6ee195')
+  // The projecting screen encloses three keys in the first column.
   for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 4; j++)
+    for (let j = i ? 0 : 3; j < 4; j++)
       face(k, x + 0.257 + i * 0.046, 1.367 - j * 0.034, 0.181, 0.028, 0.023, '#adaea8')
   k.box(x, 1.147, 0.166, 0.78, 0.062, 0.072, trim)
   face(k, x - 0.062, 1.005, 0.179, 0.482, 0.042, black)
@@ -399,14 +385,7 @@ function coventGarden(k: Kit, w: number) {
   k.box(v, 2.535, 0.053, 1.552, 0.876, 0.117, frame)
   for (let i = 0; i < 8; i++) {
     const y = 2.208 + i * 0.093
-    quad(
-      k,
-      [v - 0.729, y, 0.183],
-      [v + 0.729, y, 0.183],
-      [v + 0.729, y + 0.058, 0.107],
-      [v - 0.729, y + 0.058, 0.107],
-      trim
-    )
+    profile(k, v, y, 0.183, 0.729, y + 0.058, 0.107, 0.729, trim)
   }
 }
 const model: BuildingDetail = {

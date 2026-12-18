@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
+import type { Point } from '../regional/millParadeRoof'
 import { coventShop } from '../regional/millCoventShops'
-import { casements, face, oval, quad, stroke, twoLights } from '../regional/coventGardenJunction'
+import { casements, profile, twoLights } from '../regional/coventGardenJunction'
+import { oval, panel as face, strip as stroke } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // The two window faces wrap the entrance on Covent Garden. The central
@@ -18,7 +20,8 @@ const blue = '#435966',
   lead = 'metal:#b6b5b0',
   coffee = 'cafeWindow:#533e31'
 
-function swanNeck(k: Kit, x: number) {
+function swanNecks(k: Kit, pitch: number) {
+  const lamps = [-pitch, 0, pitch]
   // Four short brass sections carry the shade forward and down.
   const hook = [
     [0.537, 3.502],
@@ -30,24 +33,23 @@ function swanNeck(k: Kit, x: number) {
   for (let i = 1; i < hook.length; i++) {
     const [a, b] = hook[i - 1],
       [c, d] = hook[i]
-    k.box(
-      x,
-      (b + d) / 2,
-      (a + c) / 2,
-      0.022,
-      0.022,
-      Math.hypot(c - a, d - b) + 0.012,
-      brass,
-      Math.atan2(b - d, c - a)
-    )
+    const length = Math.hypot(c - a, d - b) + 0.012,
+      angle = Math.atan2(b - d, c - a)
+    for (const x of lamps) k.box(x, (b + d) / 2, (a + c) / 2, 0.022, 0.022, length, brass, angle)
   }
-  k.box(x, 3.491, 0.553, 0.093, 0.071, 0.045, brass)
-  k.cyl(x, 3.39, 1.027, 0.054, 0.139, 0.168, brass, 8, -0.457)
-  const edge = (i: number): [number, number, number] => {
-    const t = (i * Math.PI) / 4
-    return [x + 0.093 * Math.cos(t), 3.31 + 0.041 * Math.sin(t), 1.067 + 0.083 * Math.sin(t)]
+  for (const x of lamps) {
+    k.box(x, 3.491, 0.553, 0.093, 0.071, 0.045, brass)
+    k.cyl(x, 3.39, 1.027, 0.054, 0.139, 0.168, brass, 8, -0.457)
+    const first: Point = [x + 0.093, 3.31, 1.067]
+    let previous = first
+    for (let i = 1; i < 8; i++) {
+      const t = (i * Math.PI) / 4,
+        s = Math.sin(t)
+      const next: Point = [x + 0.093 * Math.cos(t), 3.31 + 0.041 * s, 1.067 + 0.083 * s]
+      if (i > 1) k.tri(first, previous, next, '!#ffe8b3')
+      previous = next
+    }
   }
-  for (let i = 1; i < 7; i++) k.tri(edge(0), edge(i), edge(i + 1), '!#ffe8b3')
 }
 function menu(k: Kit, x: number, side: number) {
   k.box(x, 1.779, 0.571, 0.456, 0.681, 0.045, '#d1b08e')
@@ -88,14 +90,7 @@ function counter(k: Kit, x: number, w: number, front: boolean) {
       const v = u + (i - 1) * 0.16,
         y = 1.211 + (i === 1 && s > 0 ? 0.057 : 0)
       if (i === 1 && s > 0) face(k, v, 1.248, 0.283, 0.116, 0.065, '#ddd2b6')
-      quad(
-        k,
-        [v - 0.052, y, 0.312],
-        [v + 0.052, y, 0.312],
-        [v + 0.067, y + 0.141, 0.312],
-        [v - 0.067, y + 0.141, 0.312],
-        i === 1 ? '#bd5942' : '#ded3b7'
-      )
+      profile(k, v, y, 0.312, 0.052, y + 0.141, 0.312, 0.067, i === 1 ? '#bd5942' : '#ded3b7')
       face(k, v, y + 0.141, 0.32, 0.14, 0.017, white)
       face(k, v, y + 0.084, 0.32, 0.108, 0.025, '#a34a36')
     }
@@ -120,14 +115,7 @@ function counter(k: Kit, x: number, w: number, front: boolean) {
       face(k, u, 1.363, 0.234, 0.146, 0.315, '#343031')
       face(k, u, 1.448, 0.246, 0.109, 0.088, '#baa680')
       face(k, u, 1.371, 0.249, 0.081, 0.041, '#171819')
-      quad(
-        k,
-        [u - 0.042, 1.51, 0.238],
-        [u + 0.042, 1.51, 0.238],
-        [u + 0.094, 1.71, 0.234],
-        [u - 0.094, 1.71, 0.234],
-        i % 2 ? '#72492b' : '#694634'
-      )
+      profile(k, u, 1.51, 0.238, 0.042, 1.71, 0.234, 0.094, i % 2 ? '#72492b' : '#694634')
       stroke(k, u - 0.026, 1.531, u - 0.064, 1.69, 0.244, 0.012, '#d8b48c')
       face(k, u, 1.713, 0.25, 0.202, 0.032, '#241d1b')
     }
@@ -159,7 +147,7 @@ function coffeeWindow(k: Kit, w: number, side: -1 | 1) {
     height: 1.131,
     border: false,
   })
-  for (const i of [-1, 0, 1]) swanNeck(k, i * w * 0.302)
+  swanNecks(k, w * 0.302)
   k.box(x, 0.134, 0.252, span, 0.355, 0.561, blue)
   k.box(x, 1.515, 0.056, span, 2.427, 0.079, coffee)
   counter(k, x, span, front)
@@ -243,7 +231,7 @@ function cornerDoor(k: Kit) {
     })
     oval(k, 0, 0.494, 0.119, 0.393, 0.292, '#ece6d3')
     oval(k, 0, 0.494, 0.126, 0.349, 0.259, blue)
-    quad(k, [-0.054, 0.445, 0.135], [0.038, 0.445, 0.135], [0.069, 0.54, 0.135], [-0.085, 0.54, 0.135], white)
+    profile(k, -0.008, 0.445, 0.135, 0.046, 0.54, 0.135, 0.077, white)
     oval(k, 0.068, 0.505, 0.137, 0.059, 0.066, white, 6)
     oval(k, 0.068, 0.505, 0.141, 0.033, 0.038, blue, 6)
     face(k, 0, 0.428, 0.139, 0.193, 0.013, white)
@@ -267,14 +255,15 @@ function oriel(k: Kit) {
   const half = 1.279,
     run = 0.603,
     depth = 0.651
-  const span = Math.hypot(run, depth)
+  const span = Math.hypot(run, depth),
+    sideAngle = Math.atan2(depth, run)
   k.at(0, 0, depth, 0, () => casements(k, 2 * half, 3, 5.745, 3.719))
   k.box(0, 3.666, depth / 2, 2 * half, 0.132, depth + 0.221, '#746956')
   k.box(0, 5.816, depth / 2, 2 * half, 0.16, depth + 0.306, iron)
-  quad(k, [-1.431, 5.887, 0.821], [1.431, 5.887, 0.821], [1.163, 6.406, 0], [-1.163, 6.406, 0], 'slate:#878581')
+  profile(k, 0, 5.887, 0.821, 1.431, 6.406, 0, 1.163, 'slate:#878581')
   k.box(0, 6.406, 0.038, 2.401, 0.105, 0.127, lead)
   for (const s of [-1, 1]) {
-    k.at(s * (half + run / 2), 0, depth / 2, s * Math.atan2(depth, run), () => {
+    k.at(s * (half + run / 2), 0, depth / 2, s * sideAngle, () => {
       casements(k, span, 1, 5.745, 3.719)
       k.box(0, 3.664, 0.045, span + 0.088, 0.128, 0.181, '#746956')
       k.box(0, 5.814, 0.065, span + 0.128, 0.16, 0.222, iron)
@@ -294,9 +283,10 @@ function fiveBlends(k: Kit, w: number) {
   face(k, w / 2 - 0.409, 0.361, 0.567, 0.636, 0.722, blue)
   k.at(-w / 2, 0, 0, 0, () => cornerDoor(k))
   oriel(k)
+  const pitch = Math.atan2(2.29, w / 2),
+    span = Math.hypot(w / 2, 2.29)
   for (const s of [-1, 1]) {
-    const angle = -s * Math.atan2(2.29, w / 2)
-    const span = Math.hypot(w / 2, 2.29)
+    const angle = -s * pitch
     k.box((s * w) / 4, 7.284, 0.052, span + 0.144, 0.131, 0.205, 'stock:#998666', 0, 0, angle)
     k.box((s * w) / 4, 7.369, 0.071, span + 0.16, 0.054, 0.231, iron, 0, 0, angle)
   }
