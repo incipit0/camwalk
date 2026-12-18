@@ -1,27 +1,45 @@
 import type { Kit } from '../kit'
+import { panel as face, quad } from './millPanels'
+
+export { face, quad }
 
 // Joinery shared by the two Guest Road pairs and the two shops opposite.
 // Use exposed faces for mouldings. The backing walls are already solid.
 export type Point = [number, number, number]
-export function quad(
-  k: Kit,
-  a: Point,
-  b: Point,
-  c: Point,
-  d: Point,
-  tint: string,
-  project?: (p: Point) => [number, number]
-) {
-  k.tri(a, b, c, tint, project && [project(a), project(b), project(c)])
-  k.tri(a, c, d, tint, project && [project(a), project(c), project(d)])
+
+// The shop returns, lamps and fascia curves all use six chords over
+// a quarter or half turn. Adjacent faces share the same two edge points.
+export const arc = Array.from({ length: 13 }, (_, i) => {
+  const angle = (i * Math.PI) / 12
+  return [Math.sin(angle), Math.cos(angle)]
+})
+type Cap = [centre: Point, paint: string]
+export function band(k: Kit, tint: string, section: (i: number) => [Point, Point], bottom?: Cap, top?: Cap) {
+  let [a, b] = section(0)
+  for (let i = 1; i <= 6; i++) {
+    const [c, d] = section(i)
+    quad(k, a, c, d, b, tint)
+    if (bottom) k.tri(bottom[0], a, c, bottom[1])
+    if (top) k.tri(top[0], b, d, top[1])
+    a = c
+    b = d
+  }
 }
 
-export function face(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
+// Evenly spaced dentils, slats or fluting centred on a member.
+export function repeatPanels(
+  k: Kit,
+  x: number,
+  y: number,
+  z: number,
+  count: number,
+  pitch: number,
+  w: number,
+  h: number,
+  tint: string
+) {
+  const half = (count - 1) / 2
+  for (let i = -half; i <= half; i++) face(k, x + i * pitch, y, z, w, h, tint)
 }
 
 // The shadow line, panel and two sloping rails share the joinery batch.
@@ -77,31 +95,22 @@ export function hungLight(
     height = h - 0.105
   k.box(x, y, z + 0.022, width, height, 0.017, glass)
   if (draw) {
-    const lined = draw > 0.8
-    const folds = width < 0.6 ? 2 : 4
+    const lined = draw > 0.8,
+      folds = width < 0.6 ? 2 : 4,
+      bottom = y - height / 2,
+      top = y + height / 2
     for (const sign of [-1, 1]) {
       const edge = x + (sign * width) / 2
-      let prev = edge,
-        prevTop = edge,
-        back = z + 0.037
+      let low: Point = [edge, bottom, z + 0.037],
+        high: Point = [edge, top, z + 0.037]
       const step = (sign * width * draw) / (folds * 2)
       for (let i = 1; i <= folds; i++) {
-        const u = edge - step * i
-        const uTop = edge - step * i * (1 + sign * 0.062)
-        const v = z + (i % 2 ? 0.051 : 0.038)
-        const bottom = y - height / 2,
-          top = y + height / 2
-        quad(
-          k,
-          [prev, bottom, back],
-          [u, bottom, v],
-          [uTop, top, v],
-          [prevTop, top, back],
-          lined ? (i % 2 ? '#a59e91' : '#979188') : i % 2 ? '#969693' : '#908d87'
-        )
-        prev = u
-        prevTop = uTop
-        back = v
+        const v = z + (i % 2 ? 0.051 : 0.038),
+          a: Point = [edge - step * i, bottom, v],
+          b: Point = [edge - step * i * (1 + sign * 0.062), top, v]
+        quad(k, low, a, b, high, lined ? (i % 2 ? '#a59e91' : '#979188') : i % 2 ? '#969693' : '#908d87')
+        low = a
+        high = b
       }
     }
     k.box(x, y, z + 0.067, width, height, 0.012, 'plateGlass:#aec2cc')

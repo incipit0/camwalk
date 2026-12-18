@@ -1,7 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { face, field, hungLight, quad, soldiers, type Point } from './millGuestRelief'
+import { band, face, field, hungLight, quad, repeatPanels, soldiers, type Point } from './millGuestRelief'
 import { iron, slate, rowRoof } from './millNorth'
 
 // Nos 27–33 have related stonework, but the two pairs differ in almost
@@ -70,10 +70,7 @@ function columns(k: Kit, y: number, carved: boolean) {
       leaves(k, x, y + 0.883, depth + 0.129, 1.18)
     } else {
       k.box(x, y, depth + 0.034, 0.215, 1.965, 0.219, pale)
-      for (const fluting of [-2, -1, 0, 1, 2]) {
-        const u = x + fluting * 0.036
-        face(k, u, y, depth + 0.146, 0.015, 1.723, '#a49b8d')
-      }
+      repeatPanels(k, x, y, depth + 0.146, 5, 0.036, 0.015, 1.723, '#a49b8d')
     }
     for (const t of [-1, 1]) {
       k.box(x, y + t * 0.994, depth + 0.046, 0.295, 0.075, 0.258, pale)
@@ -82,6 +79,13 @@ function columns(k: Kit, y: number, carved: boolean) {
   }
 }
 
+// Folded lining drawn across each lower and upper light.
+const linings: Record<number, [number, number]> = {
+  27: [0.761, 0],
+  29: [0.942, 0.735],
+  31: [0.266, 0.684],
+  33: [0.758, 0.915],
+}
 function bayFace(k: Kit, side: number, h: number, number: number, wall: string) {
   const centre = side === 0,
     width = centre ? half * 2 : sideLength
@@ -91,15 +95,7 @@ function bayFace(k: Kit, side: number, h: number, number: number, wall: string) 
   face(k, 0, (h + 0.673) / 2, 0, width, h - 0.673, pale)
   const span = width - (centre ? 0.327 : 0.235)
   for (const y of [1.757, 4.837]) {
-    const draws =
-      number === 27
-        ? [0.761, 0]
-        : number === 29
-          ? [0.942, 0.735]
-          : number === 31
-            ? [0.266, 0.684]
-            : [0.758, 0.915]
-    const draw = draws[y < 2 ? 0 : 1] * (centre ? 1 : 0.725)
+    const draw = linings[number][y < 2 ? 0 : 1] * (centre ? 1 : 0.725)
     hungLight(k, 0, y, 0, span, 2.032, paint, y < 2 ? 'glass:#455356' : 'glass:#63727d', draw)
     if (number === 31 && y < 2) {
       face(k, 0, y - 0.461, 0.057, span - 0.119, 0.94, '#858580')
@@ -107,14 +103,15 @@ function bayFace(k: Kit, side: number, h: number, number: number, wall: string) 
     }
     if (carved) {
       // Shallow segmental moulding directly above each sash.
-      for (let i = -3; i < 3; i++) {
-        const p = (n: number, top: boolean): Point => [
-          (n * span) / 6,
-          y + 0.988 + (top ? 0.061 : 0) - 0.006 * n * n,
-          0.112,
+      band(k, aged, (i) => {
+        const n = i - 3,
+          x = (n * span) / 6,
+          bottom = y + 0.988 - 0.006 * n * n
+        return [
+          [x, bottom, 0.112],
+          [x, bottom + 0.061, 0.112],
         ]
-        quad(k, p(i, false), p(i + 1, false), p(i + 1, true), p(i, true), aged)
-      }
+      })
     }
     for (const s of [-1, 1]) {
       const x = s * (width / 2 - 0.063)
@@ -182,55 +179,49 @@ function bay(k: Kit, h: number, number: number, wall: string) {
 // cut profile. Draw the thin bronze spokes independently of the masonry.
 const level = 2.415,
   divisions = 14
-function arc(t: number, r: number, z: number): Point {
-  return [r * Math.cos(t * Math.PI), level + r * Math.sin(t * Math.PI), z]
-}
-const arch = Array.from({ length: divisions + 1 }, (_, i) =>
-  [
-    [0.171, 0.073],
-    [0.184, 0.073],
-    [0.538, 0.055],
-    [0.516, 0.063],
-    [0.548, 0.137],
-    [0.61, 0.14],
-    [0.636, 0.201],
-    [0.751, 0.201],
-    [0.79, 0.151],
-    [0.902, 0.217],
-    [0.916, 0],
-  ].map(([r, z]) => arc(i / divisions, r, z))
-)
+const profile = [
+  [0.171, 0.073],
+  [0.184, 0.073],
+  [0.538, 0.055],
+  [0.516, 0.063],
+  [0.548, 0.137],
+  [0.61, 0.14],
+  [0.636, 0.201],
+  [0.751, 0.201],
+  [0.79, 0.151],
+  [0.902, 0.217],
+  [0.916, 0],
+]
+const arch = Array.from({ length: divisions + 1 }, (_, i) => {
+  const angle = (i / divisions) * Math.PI,
+    x = Math.cos(angle),
+    y = Math.sin(angle)
+  const edge = profile.map(([r, z]): Point => [r * x, level + r * y, z])
+  // The outer return is 217 mm deep but only 14 mm wide in elevation.
+  // Its texture follows the measured distance around the hood.
+  const uv = edge.slice(-2).map(([, , z]): Vec2 => [0.909 * angle, z])
+  return { edge, uv }
+})
+const spokes = Array.from({ length: 7 }, (_, i) => {
+  const point = (r: number, offset: number): Point => {
+    const a = ((i + 1) / 8 + offset) * Math.PI
+    return [r * Math.cos(a), level + r * Math.sin(a), 0.072]
+  }
+  return [point(0.179, -0.0094), point(0.179, 0.0094), point(0.525, 0.0026), point(0.525, -0.0026)] as const
+})
 function entranceArch(k: Kit) {
   for (let i = 0; i < divisions; i++) {
-    const a = arch[i],
-      b = arch[i + 1]
+    const { edge: a, uv: u } = arch[i],
+      { edge: b, uv: v } = arch[i + 1]
     quad(k, a[0], a[1], b[1], b[0], '#776555')
-    k.tri([0, level, 0.055], a[2], b[2], '#23262c')
-    for (let j = 4; j < a.length; j++) {
-      // Unroll the deep outer return along its arc. Its front projection
-      // is only 14 mm wide despite a depth of more than 200 mm.
-      quad(
-        k,
-        a[j - 1],
-        a[j],
-        b[j],
-        b[j - 1],
-        j === 4 || j === 8 ? aged : pale,
-        j === a.length - 1 ? ([x, y, z]) => [0.909 * Math.atan2(y - level, x), z] : undefined
-      )
+    if (i) k.tri(arch[0].edge[2], a[2], b[2], '#23262c')
+    for (let j = 4; j < 10; j++) {
+      quad(k, a[j - 1], a[j], b[j], b[j - 1], j === 4 || j === 8 ? aged : pale)
     }
+    k.tri(a[9], a[10], b[10], pale, [u[0], u[1], v[1]])
+    k.tri(a[9], b[10], b[9], pale, [u[0], v[1], v[0]])
   }
-  for (let i = 1; i < 8; i++) {
-    const t = i / 8
-    quad(
-      k,
-      arc(t - 0.0094, 0.179, 0.072),
-      arc(t + 0.0094, 0.179, 0.072),
-      arc(t + 0.0026, 0.525, 0.072),
-      arc(t - 0.0026, 0.525, 0.072),
-      '#766350'
-    )
-  }
+  for (const spoke of spokes) quad(k, ...spoke, '#766350')
   for (const s of [-1, 1]) {
     k.box(0.712 * s, level, 0.118, 0.465, 0.083, 0.25, pale)
     k.box(0.712 * s, level - 0.067, 0.079, 0.387, 0.067, 0.171, aged)
@@ -344,8 +335,7 @@ export function guestPair(k: Kit, w: number, h: number, first: 27 | 31, wall: st
   for (const y of [0.706, 3.766, 5.782]) face(k, 0, y, 0.015, w, 0.148, red)
   k.box(0, h - 0.234, 0.027, w, 0.211, 0.112, red)
   k.box(0, h - 0.051, 0.067, w + 0.089, 0.143, 0.23, iron)
-  for (let i = -14; i <= 14; i++)
-    face(k, i * 0.147, h - 0.226, 0.088, 0.086, 0.083, first === 27 ? '#baa58a' : '#86543e')
+  repeatPanels(k, 0, h - 0.226, 0.088, 29, 0.147, 0.086, 0.083, first === 27 ? '#baa58a' : '#86543e')
   for (const side of [-1, 1]) {
     const number = first + (side + 1),
       pipe = side * (width - 0.294)

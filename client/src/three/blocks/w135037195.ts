@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { guestGableRoof, guestShop } from '../regional/millGuestGables'
-import { face, field, quad, type Point } from '../regional/millGuestRelief'
+import { arc, band, face, field, quad, repeatPanels, type Point } from '../regional/millGuestRelief'
+import { grocerLabel as label } from '../regional/millLettering'
 import type { BuildingDetail } from './types'
 
 // April 2026. The shop is left of the passage when viewed from Mill Road.
@@ -50,20 +51,20 @@ function upstairs(k: Kit, w: number) {
 
 // Folded sacks and smaller groceries on the two low shelves. The bottles
 // have a shoulder and cap, and sit behind the timber lip of the rack.
-function packet(k: Kit, x: number, y: number, z: number, tint: string) {
-  const a: Point = [x - 0.065, y, z],
-    b: Point = [x + 0.065, y, z]
-  const c: Point = [x + 0.069, y + 0.204, z + 0.029],
-    d: Point = [x - 0.069, y + 0.204, z + 0.029]
-  const e: Point = [x - 0.048, y + 0.272, z - 0.039],
-    f: Point = [x + 0.048, y + 0.272, z - 0.039]
+function packet(k: Kit, tint: string) {
+  const a: Point = [-0.065, 0, 0],
+    b: Point = [0.065, 0, 0]
+  const c: Point = [0.069, 0.204, 0.029],
+    d: Point = [-0.069, 0.204, 0.029]
+  const e: Point = [-0.048, 0.272, -0.039],
+    f: Point = [0.048, 0.272, -0.039]
   quad(k, a, b, c, d, tint)
   quad(k, c, d, e, f, tint)
-  quad(k, a, d, e, [x - 0.063, y, z - 0.127], '#866237')
-  quad(k, b, c, f, [x + 0.063, y, z - 0.127], '#b68c50')
-  face(k, x, y + 0.128, z + 0.026, 0.099, 0.057, cream)
-  face(k, x, y + 0.128, z + 0.03, 0.062, 0.014, '#95694c')
-  face(k, x, y + 0.275, z - 0.036, 0.105, 0.019, tint)
+  quad(k, a, d, e, [-0.063, 0, -0.127], '#866237')
+  quad(k, b, c, f, [0.063, 0, -0.127], '#b68c50')
+  face(k, 0, 0.128, 0.026, 0.099, 0.057, cream)
+  face(k, 0, 0.128, 0.03, 0.062, 0.014, '#95694c')
+  face(k, 0, 0.275, -0.036, 0.105, 0.019, tint)
 }
 
 // The bottles use the same octagonal mould as the wheels. Wrap the
@@ -95,7 +96,7 @@ function rack(k: Kit, x: number) {
   for (let i = 0; i < 12; i++) {
     const u = x + (i - 5.5) * 0.157,
       tint = ['#c4b25a', '#f3ddac', '#9a4235', '#3c684c', '#dda456', '#68865f'][Math.floor(i / 2)]
-    k.at(u, 0.197, 0.614 + 0.02 * Math.sin(i), 0.103 * Math.sin(i * 1.71), () => packet(k, 0, 0, 0, tint))
+    k.at(u, 0.197, 0.614 + 0.02 * Math.sin(i), 0.103 * Math.sin(i * 1.71), () => packet(k, tint))
     k.box(u, 0.762, 0.581, 0.141, 0.246, 0.223, i % 3 ? '#594738' : '#93694b')
     face(k, u, 0.763, 0.701, 0.106, 0.122, tint)
     const top = i < 6 ? '#557152' : '#8eafbd'
@@ -156,14 +157,21 @@ function display(k: Kit, x: number, width: number, left: boolean) {
       )
     }
     const u = x - 0.45
-    for (let i = 0; i < 12; i++) {
-      const p = (j: number, m: number): Point => [
-        u + 0.493 * Math.cos((j * Math.PI) / 6) * m,
-        0.788 + 0.296 * Math.sin((j * Math.PI) / 6) * m,
-        0.207,
-      ]
-      k.tri(p(i, 0), p(i, 1), p(i + 1, 1), i < 6 ? '#c38a4d' : '#b47b41')
-      quad(k, p(i, 1), p(i + 1, 1), p(i + 1, 1.076), p(i, 1.076), '#e4b777')
+    for (const s of [1, -1]) {
+      band(
+        k,
+        '#e4b777',
+        (i) => {
+          const [sin, cos] = arc[2 * i],
+            dx = s * 0.493 * cos,
+            dy = s * 0.296 * sin
+          return [
+            [u + dx, 0.788 + dy, 0.207],
+            [u + 1.076 * dx, 0.788 + 1.076 * dy, 0.207],
+          ]
+        },
+        [[u, 0.788, 0.207], s > 0 ? '#c38a4d' : '#b47b41']
+      )
     }
     for (let i = -1; i <= 1; i++) k.box(u + i * 0.175, 0.818, 0.213, 0.046, 0.28, 0.009, '#ebd9b0', 0, 0, -0.37)
     for (let i = 0; i < 3; i++) {
@@ -210,86 +218,6 @@ function aisle(k: Kit, door: number, w: number) {
     face(k, door, y, z, width, 0.027, '#fff9da')
 }
 
-// The six small category signs and the two faces of the blade use the
-// same 4×6 stroke alphabet so all eight labels can join the fascia mesh.
-const strokes: Record<string, number[][]> = {
-  A: [
-    [0, 0, 2, 6, 4, 0],
-    [1, 2, 3, 2],
-  ],
-  B: [
-    [0, 0, 0, 6, 3, 6, 4, 5, 4, 4, 3, 3, 0, 3],
-    [3, 3, 4, 2, 4, 1, 3, 0, 0, 0],
-  ],
-  C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
-  E: [
-    [4, 0, 0, 0, 0, 6, 4, 6],
-    [0, 3, 3, 3],
-  ],
-  F: [
-    [0, 0, 0, 6, 4, 6],
-    [0, 3, 3, 3],
-  ],
-  G: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 2, 3]],
-  I: [[2, 0, 2, 6]],
-  K: [
-    [0, 0, 0, 6],
-    [4, 6, 0, 2],
-    [1, 3, 4, 0],
-  ],
-  L: [[0, 6, 0, 0, 4, 0]],
-  N: [[0, 0, 0, 6, 4, 0, 4, 6]],
-  O: [[1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5, 4, 1, 3, 0, 1, 0]],
-  P: [[0, 0, 0, 6, 3, 6, 4, 5, 4, 4, 3, 3, 0, 3]],
-  R: [
-    [0, 0, 0, 6, 3, 6, 4, 5, 4, 4, 3, 3, 0, 3],
-    [2, 3, 4, 0],
-  ],
-  T: [
-    [0, 6, 4, 6],
-    [2, 0, 2, 6],
-  ],
-  U: [[0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 6]],
-  V: [[0, 6, 2, 0, 4, 6]],
-  Y: [
-    [0, 6, 2, 3, 4, 6],
-    [2, 3, 2, 0],
-  ],
-  '&': [[4, 0, 1, 5, 2, 6, 3, 5, 0, 2, 0, 1, 1, 0, 2, 0, 4, 3]],
-  '-': [[0, 3, 4, 3]],
-  ' ': [],
-}
-
-function label(k: Kit, x: number, y: number, z: number, word: string, blade = false) {
-  const pitch = blade ? 0.067 : Math.min(0.095, 0.858 / word.length)
-  const scale = pitch / 6.5,
-    tint = blade ? orange : '#b14627'
-  for (let i = 0; i < word.length; i++) {
-    const left = x + pitch * (i - (word.length - 1) / 2) - 2 * scale
-    for (const path of strokes[word[i]]) {
-      const px = (j: number) => left + path[j] * scale
-      const py = (j: number) => y + (path[j] - 3) * (blade ? 0.013 : 0.016)
-      for (let j = 0; j < path.length - 2; j += 2) {
-        const a = px(j),
-          b = py(j + 1),
-          c = px(j + 2),
-          d = py(j + 3)
-        const h = (scale * 0.639) / Math.hypot(c - a, d - b),
-          u = (c - a) * h,
-          v = (d - b) * h
-        quad(
-          k,
-          [a - u - v, b - v + u, z],
-          [a - u + v, b - v - u, z],
-          [c + u + v, d + v - u, z],
-          [c + u - v, d + v + u, z],
-          tint
-        )
-      }
-    }
-  }
-}
-
 // The large orange slab capitals sit inside a cream keyline. Draw both
 // layers directly on the board, including the curved bowl of the P.
 function capitals(k: Kit) {
@@ -319,8 +247,8 @@ function capitals(k: Kit) {
     stem(-2.022, 0.109, 0.214)
     for (const s of [-1, 1]) bar(-1.948, 0.083 + s * 0.106, 0.163, 0.07)
     const bowl = (side: number, r: number): Point => {
-      const a = Math.PI * (side / 6 - 0.5)
-      return [-1.867 + r * Math.cos(a), 3.31 + r * Math.sin(a), z]
+      const [sin, cos] = arc[2 * side]
+      return [-1.867 + r * sin, 3.31 - r * cos, z]
     }
     for (let side = 0; side < 6; side++)
       quad(
@@ -356,12 +284,15 @@ function fascia(k: Kit, w: number) {
       const y = 3.364 - i * 0.266
       face(k, u, y, 0.249, 0.768, 0.196, '#ede5d7')
       for (const s of [-1, 1]) {
-        const p = (j: number): Point => [
-          u + s * (0.384 + 0.098 * Math.sin((j * Math.PI) / 6)),
-          y + 0.098 * Math.cos((j * Math.PI) / 6),
-          0.249,
-        ]
-        for (let j = 0; j < 6; j++) k.tri([u + s * 0.384, y, 0.249], p(j), p(j + 1), '#ede5d7')
+        const x = u + s * 0.384,
+          start: Point = [x, y + 0.098, 0.249]
+        let previous = start
+        for (let j = 1; j <= 6; j++) {
+          const [sin, cos] = arc[j * 2],
+            next: Point = [x + s * 0.098 * sin, y + 0.098 * cos, 0.249]
+          if (j > 1) k.tri(start, previous, next, '#ede5d7')
+          previous = next
+        }
       }
       label(k, u, y, 0.259, word)
     }
@@ -413,8 +344,7 @@ function nipIn(k: Kit, w: number) {
   ]) {
     k.box(x, 1.229, 0.094, width, 2.526, 0.199, '#79787a')
     const n = Math.round(width / 0.062)
-    for (let j = 0; j < n; j++)
-      face(k, x + width * ((j + 0.5) / n - 0.5), 1.216, 0.201, 0.023, 2.486, '#58595e')
+    repeatPanels(k, x, 1.216, 0.201, n, width / n, 0.023, 2.486, '#58595e')
     k.box(x, 0.677, 0.208, width - 0.014, 0.562, 0.034, '#454b59')
   }
   const door = 0.52,

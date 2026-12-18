@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
+import { bistro } from '../regional/millCoventShops'
 import { cafeRoof, guestGableRoof, guestShop } from '../regional/millGuestGables'
-import { face, field, hungLight, quad, type Point } from '../regional/millGuestRelief'
+import { arc, band, face, field, hungLight, quad, repeatPanels, type Point } from '../regional/millGuestRelief'
 import type { BuildingDetail } from './types'
 
 // June 2011, p.29. The return lights are *curved*, with four sashes in
@@ -21,24 +22,30 @@ function oriel(k: Kit) {
   k.box(0, 4.859, front - 0.043, 2 * half, 2.169, 0.092, frame)
   for (const s of [-1, 1]) {
     hungLight(k, s * 0.463, 4.869, front + 0.011, 0.758, 1.947, '#f1eee7', 'glass:#8897a3')
-    // Roll both glass and mouldings through the same quarter circle.
-    const rim = (i: number, r: number, y: number): Point => {
-      const angle = (i * Math.PI) / 12
-      return [s * (half + r * Math.sin(angle)), y, r * Math.cos(angle)]
+    const strip = (r: number, lower: number, upper: number, paint: string, bottom?: string, top?: string) => {
+      band(
+        k,
+        paint,
+        (i) => {
+          const [sin, cos] = arc[i],
+            x = s * (half + r * sin),
+            z = r * cos
+          return [
+            [x, lower, z],
+            [x, upper, z],
+          ]
+        },
+        bottom ? [[s * half, lower, 0], bottom] : undefined,
+        top ? [[s * half, upper, 0], top] : undefined
+      )
     }
-    for (let i = 0; i < 6; i++) {
-      const strip = (radius: number, b: number, t: number, paint: string) =>
-        quad(k, rim(i, radius, b), rim(i + 1, radius, b), rim(i + 1, radius, t), rim(i, radius, t), paint)
-      strip(front, 3.768, 5.953, frame)
-      strip(front + 0.012, 3.896, 5.836, '#eeece4')
-      strip(front + 0.019, 3.959, 5.771, 'glass:#919fa3')
-      strip(front + 0.061, 4.838, 4.897, '#e1e0da')
-      strip(front + 0.104, 3.683, 3.799, frame)
-      strip(front + 0.121, 5.899, 6.027, frame)
-      strip(front + 0.139, 6.018, 6.064, '#5d6063')
-      k.tri([s * half, 3.683, 0], rim(i, front + 0.104, 3.683), rim(i + 1, front + 0.104, 3.683), '#786a55')
-      k.tri([s * half, 6.064, 0], rim(i, front + 0.139, 6.064), rim(i + 1, front + 0.139, 6.064), frame)
-    }
+    strip(front, 3.768, 5.953, frame)
+    strip(front + 0.012, 3.896, 5.836, '#eeece4')
+    strip(front + 0.019, 3.959, 5.771, 'glass:#919fa3')
+    strip(front + 0.061, 4.838, 4.897, '#e1e0da')
+    strip(front + 0.104, 3.683, 3.799, frame, '#786a55')
+    strip(front + 0.121, 5.899, 6.027, frame)
+    strip(front + 0.139, 6.018, 6.064, '#5d6063', undefined, frame)
     k.box(s * half, 4.852, 0.603, 0.118, 2.216, 0.143, frame)
     k.box(s * (half + 0.079), 4.866, 0.586, 0.052, 1.94, 0.051, '#ebe9df')
     k.box(s * 1.494, 4.852, 0.061, 0.153, 2.171, 0.127, frame)
@@ -52,39 +59,19 @@ function oriel(k: Kit) {
   k.box(0, 6.041, 0.353, 1.856, 0.046, 0.711, '#5d6063')
 }
 
-// Keep the existing seating from the private bistro in millCoventShops.ts.
-function bistro(k: Kit, x: number) {
-  const ivory = 'metal:#e8e4d6'
-  k.cyl(x, 0.731, 0.688, 0.316, 0.316, 0.044, ivory, 16)
-  k.cyl(x, 0.358, 0.688, 0.042, 0.042, 0.72, ivory, 8)
-  k.cyl(x, 0.025, 0.688, 0.186, 0.22, 0.053, ivory, 10)
-  for (const s of [-1, 1]) {
-    k.at(x + s * 0.558, 0, 0.675, 0, () => {
-      k.box(0, 0.456, 0, 0.37, 0.043, 0.391, ivory)
-      for (const j of [-1, 1]) {
-        k.rod(s * 0.166, 0, j * 0.156, -s * 0.164, 0.461, j * 0.156, 0.018, ivory, 6)
-        k.rod(-s * 0.166, 0, j * 0.156, s * 0.197, 0.474, j * 0.156, 0.018, ivory, 6)
-        k.rod(s * 0.197, 0.474, j * 0.156, s * 0.222, 0.867, j * 0.156, 0.019, ivory, 6)
-      }
-      for (const y of [0.712, 0.825]) k.box(s * 0.214, y, 0, 0.038, 0.067, 0.353, ivory)
-    })
-    k.cyl(x + s * 0.151, 0.803, 0.688, 0.054, 0.044, 0.099, '#f1d9b8', 8)
-  }
-}
-
 // Counter and pastry trays between the parallax room and the outer pane.
 // https://www.millmediterraneancoffeespot.co.uk/
 // https://cambridgefoodies.me.uk/2025/02/18/mill-mediterranean-coffee-spot-mill-road/
 function counter(k: Kit, width: number) {
   k.box(-0.24, 0.763, 0.114, width - 0.537, 0.544, 0.123, '#a68256')
-  for (let i = 0; i < 25; i++) face(k, -0.236 + (i - 12) * 0.147, 0.743, 0.181, 0.017, 0.428, '#684b31')
+  repeatPanels(k, -0.236, 0.743, 0.181, 25, 0.147, 0.017, 0.428, '#684b31')
   k.box(-0.24, 1.058, 0.137, width - 0.476, 0.082, 0.163, '#73472c')
   for (const i of [-1, 0, 1]) {
     const x = 0.087 + i * 0.592
     k.box(x, 1.129, 0.127, 0.516, 0.058, 0.158, '#ebddcc')
+    const crust = ['#d79b50', '#cc823e', '#b8753b'][i + 1]
     for (const j of [-1, 0, 1]) {
       const u = x + j * 0.147
-      const crust = ['#d79b50', '#cc823e', '#b8753b'][i + 1]
       const a: Point = [u - 0.067, 1.157, 0.183],
         b: Point = [u + 0.067, 1.157, 0.183]
       const top = 1.222 + (i + j) * 0.009
@@ -95,9 +82,11 @@ function counter(k: Kit, width: number) {
       k.tri(a, d, peak, '#e5a350')
       k.tri(b, c, peak, '#c78a4a')
       k.tri(c, d, peak, '#ecc07a')
-      quad(k, c, d, [u - 0.063, 1.201, 0.086], [u + 0.062, 1.201, 0.086], '#e1b462')
-      k.tri(a, d, [u - 0.063, 1.201, 0.086], crust)
-      k.tri(b, c, [u + 0.062, 1.201, 0.086], crust)
+      const left: Point = [u - 0.063, 1.201, 0.086],
+        right: Point = [u + 0.062, 1.201, 0.086]
+      quad(k, c, d, left, right, '#e1b462')
+      k.tri(a, d, left, crust)
+      k.tri(b, c, right, crust)
     }
   }
   // Espresso machine and cups at the end of the bar.
@@ -118,19 +107,19 @@ function counter(k: Kit, width: number) {
   for (const i of [-1, 0, 1]) {
     const x = (i * width) / 3
     face(k, x, 2.458, 0.132, 0.016, 0.687, '#342d29')
-    const rim = (side: number, top: boolean): Point => {
-      const a = (side * Math.PI) / 6
-      return [
-        x + Math.sin(a) * (top ? 0.047 : 0.125),
-        top ? 2.117 : 1.991,
-        0.133 + Math.cos(a) * (top ? 0.032 : 0.075),
-      ]
-    }
-    for (let side = -3; side < 3; side++) {
-      quad(k, rim(side, false), rim(side + 1, false), rim(side + 1, true), rim(side, true), '#ac7650')
-      k.tri([x, 1.966, 0.132], rim(side, false), rim(side + 1, false), '#ffdc93')
-      k.tri([x, 2.117, 0.132], rim(side, true), rim(side + 1, true), '#805638')
-    }
+    band(
+      k,
+      '#ac7650',
+      (i) => {
+        const [sin, cos] = arc[2 * i]
+        return [
+          [x - cos * 0.125, 1.991, 0.133 + sin * 0.075],
+          [x - cos * 0.047, 2.117, 0.133 + sin * 0.032],
+        ]
+      },
+      [[x, 1.966, 0.132], '#ffdc93'],
+      [[x, 2.117, 0.132], '#805638']
+    )
   }
 }
 
@@ -170,8 +159,7 @@ function frontage(k: Kit, w: number) {
       k.box(u, 1.673, 0.168, 0.105, 2.454, 0.263, green)
       k.box(x + (s * opening) / 6, 1.651, 0.268, 0.046, 2.304, 0.037, green)
       k.box(s * (span / 2 - 0.129), 1.394, 0.135, 0.236, 2.898, 0.305, green)
-      for (let i = -2; i <= 2; i++)
-        face(k, s * (span / 2 - 0.129) + i * 0.038, 1.711, 0.296, 0.012, 2.003, shade)
+      repeatPanels(k, s * (span / 2 - 0.129), 1.711, 0.296, 5, 0.038, 0.012, 2.003, shade)
     }
     k.box(x, 0.499, 0.141, opening, 0.079, 0.355, green)
     k.box(x, 2.428, 0.266, opening, 0.053, 0.061, green)
@@ -185,7 +173,7 @@ function frontage(k: Kit, w: number) {
   k.box(0, 3.454, 0.146, w, 0.098, 0.344, green)
   k.box(0, 3.26, 0.167, w, 0.086, 0.268, green)
   k.box(0, 3.189, 0.207, width, 0.083, 0.241, cream)
-  for (let i = 0; i < 61; i++) face(k, width * ((i + 0.5) / 61 - 0.5), 3.346, 0.199, 0.065, 0.103, green)
+  repeatPanels(k, 0, 3.346, 0.199, 61, width / 61, 0.065, 0.103, green)
   k.box(0, 3.033, 0.542, width, 0.046, 0.666, '#e8a149', 0.356)
   k.box(0, 2.812, 0.848, width - 0.012, 0.224, 0.041, orange)
   face(k, 0, 2.726, 0.875, width - 0.012, 0.018, cream)
@@ -200,7 +188,8 @@ function frontage(k: Kit, w: number) {
     k.box(x, 3.193, 0.189, 0.306, 0.892, 0.377, green)
     k.box(x, 3.184, 0.39, 0.197, 0.73, 0.061, shade)
     k.tri([x - 0.151, 3.635, 0.379], [x + 0.151, 3.635, 0.379], [x, 3.802, 0.379], green)
-    k.box(x, 2.723, 0.143, 0.151, 0.17, 0.275, shade)
+    // On the right the awning heel is completely inside the green casing.
+    if (s < 0) k.box(x, 2.723, 0.143, 0.151, 0.17, 0.275, shade)
     k.rod(x, 2.696, 0.213, s * (width / 2 - 0.03), 2.917, 0.849, 0.018, 'metal:#777966', 6)
   }
 }
@@ -216,8 +205,7 @@ const model: BuildingDetail = {
       const x = s * (w / 2 - width / 2),
         y = cafeRoof.eaves - 0.19
       k.box(x, y, 0.08, width - 0.016, 0.229, 0.135, 'brick:#bb7357')
-      for (let i = 0; i < 12; i++)
-        face(k, x + width * ((i + 0.5) / 12 - 0.5), y + 0.002, 0.156, 0.12, 0.097, '#804937')
+      repeatPanels(k, x, y + 0.002, 0.156, 12, width / 12, 0.12, 0.097, '#804937')
     }
     guestGableRoof(k, 0, wall)
     oriel(k)

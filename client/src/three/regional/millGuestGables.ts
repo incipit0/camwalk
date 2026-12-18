@@ -1,5 +1,4 @@
 import type { Vec2 } from '../../geo'
-import { near } from '../blocks/regionalDetails'
 import type { Kit } from '../kit'
 import { coventShop } from './millCoventShops'
 import { face, hungLight, quad, soldiers, type Point } from './millGuestRelief'
@@ -34,23 +33,16 @@ export function guestShop(
 ): ReturnType<typeof coventShop> {
   // Both west rakes are exposed. No.30 owns the chimney at the step.
   const nipIn = site.end === 'west'
-  const range = coventShop({ ...site, ...(nipIn ? nipRoof : cafeRoof), end: 'west', chimney: nipIn }, draw)
-  return {
-    ...range,
-    facade(k, elevation) {
-      const { a, w, h } = elevation
-      if (!near(a, ...site.front)) return range.facade!(k, elevation)
-      const pipe = 0.118 - w / 2,
-        iron = 'metal:#47454a'
-      if (site.end === 'west') k.box(0, h - 0.166, 0.029, w - 0.037, 0.168, 0.117, 'stone:#d4c7af')
-      k.box(0, h - 0.053, 0.042, w - 0.022, 0.108, 0.109, iron)
-      k.rod(-w / 2, h - 0.014, 0.128, w / 2, h - 0.014, 0.128, 0.064, iron, 8)
-      k.cyl(pipe, (h + 3.45) / 2, 0.102, 0.048, 0.048, h - 3.45, iron, 8)
-      for (const y of [3.75, h - 0.304]) k.cyl(pipe, y, 0.102, 0.065, 0.065, 0.079, iron, 8)
-      draw(k, w)
-      return true
+  return coventShop(
+    {
+      ...site,
+      ...(nipIn ? nipRoof : cafeRoof),
+      end: 'west',
+      chimney: nipIn,
+      gutter: nipIn ? 'banded' : 'plain',
     },
-  }
+    draw
+  )
 }
 
 export function guestGableRoof(k: Kit, x: number, brick?: string) {
@@ -60,7 +52,10 @@ export function guestGableRoof(k: Kit, x: number, brick?: string) {
   const rise = brick ? 0.943 : 0.79
   const base = brick ? cafeAttic.base : 6.666
   const run = half + 0.105,
-    drop = (run * rise) / half
+    drop = (run * rise) / half,
+    rake = Math.hypot(run, drop),
+    slope = rake / drop,
+    angle = Math.atan2(rise, half)
   const top = eaves + rise
   const peak: Point = [x, top, z + 0.157]
   const ridge: Point = [x, top, -4.085]
@@ -83,33 +78,12 @@ export function guestGableRoof(k: Kit, x: number, brick?: string) {
     }
     const edge: Point = [x + s * run, top - drop, z + 0.157]
     // Slate courses run parallel to the ridge and down the true pitch.
-    const slope = Math.hypot(run, drop) / drop
     quad(k, peak, edge, [x + s * run, top - drop, -2.683], ridge, slate, ([, y, z]) => [z, (y - top) * slope])
-    const pitch = -s * Math.atan2(rise, half)
-    k.box(
-      x + (s * run) / 2,
-      top - drop / 2,
-      z + 0.134,
-      Math.hypot(run, drop) + 0.045,
-      0.124,
-      0.152,
-      black,
-      0,
-      0,
-      pitch
-    )
-    k.box(
-      x + (s * run) / 2,
-      top - drop / 2 + 0.057,
-      z + 0.212,
-      Math.hypot(run, drop) + 0.04,
-      0.029,
-      0.058,
-      '#47484a',
-      0,
-      0,
-      pitch
-    )
+    const pitch = -s * angle,
+      midX = x + (s * run) / 2,
+      midY = top - drop / 2
+    k.box(midX, midY, z + 0.134, rake + 0.045, 0.124, 0.152, black, 0, 0, pitch)
+    k.box(midX, midY + 0.057, z + 0.212, rake + 0.04, 0.029, 0.058, '#47484a', 0, 0, pitch)
     if (brick) {
       const centre = x + s * 0.457
       const { sash, height } = cafeAttic
