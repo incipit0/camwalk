@@ -3,13 +3,15 @@
     {
       "name": "The Grill Peri Peri",
       "address": "52 Mill Road, Cambridge CB1 2AS",
-      "source": "https://capturingcambridge.org/mill-road-area/mill-road/52-mill-road/",
-      "windows": "South side. David Betts’s 2014 photograph of the former steakhouse shows four display panes over a panelled stall riser and an entrance and fanlight at the right. The illustrated survey of 2 July 2021 shows two tall upper windows and a round blade sign. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=78"
+      "source": "https://cambridgefoodies.me.uk/2024/02/02/the-grill-peri-peri-mill-road/",
+      "windows": "South side. The 2 February 2024 close photograph shows two pairs of black casements, each leaf divided two by five, red soldier heads, dark sill brackets and an alarm. Four display panes, three menu posters, the right-hand entrance and a round projecting sign match the October 2024 view at https://www.google.com/maps/@?api=1&map_action=pano&pano=ZjMfwG0d5X1PcZJ76K9M_Q&heading=205&pitch=10."
     }
   ],
   "issues": [
-    "The operator confirms the location at https://thegrillperiperi.co.uk/locations. The map entry of 25 November 2026 uses a different word order at https://www.openstreetmap.org/node/9856902387.",
-    "The current lettering, round sign, food counter, paint, 6.43 m parapet and service-yard openings are estimates. The older shutters in the historical view at No. 54 are omitted."
+    "The operator identifies No. 52 at https://thegrillperiperi.co.uk/locations. The 25 November 2026 map entry reverses the word order at https://www.openstreetmap.org/node/9856902387.",
+    "David Betts’ 2014 view at https://capturingcambridge.org/mill-road-area/mill-road/52-mill-road/ and the 2 July 2021 survey at https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=78 help separate the older shop joinery from the present signs.",
+    "The 15 May 2026 view of No. 50 at https://cambridgefoodies.me.uk/2026/05/15/big-grill-mediterranean-opens-on-mill-road/ shows the 52A number plate and service lines on the passage wall. The plate is decorative. No further entrance is modelled.",
+    "The 6.43 m parapet and joinery dimensions are estimates. Lettering, printed offers and the dining room are approximations. The passage and service side lack measured elevations."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }

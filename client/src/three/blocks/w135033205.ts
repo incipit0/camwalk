@@ -1,84 +1,236 @@
 import type { Kit } from '../kit'
-import { highSash, iron, ivory, millShop, sans, slate, stone } from '../regional/millCoopShops'
-import { display, shopDoor, shopfront } from '../regional/millGuestShops'
+import { iron, ivory, sans } from '../regional/millCoopShops'
+import {
+  black,
+  ellipse,
+  glazedDoor,
+  jamb,
+  panel,
+  pot,
+  quad,
+  room,
+  slatePitch,
+  surround,
+  vinyl,
+  windmillShop,
+  type Point,
+} from '../regional/millWindmillRow'
 import type { BuildingDetail } from './types'
 
-// The Dutch gable, keystones around the oculus and two oriels belong to
-// one building. The two present shops meet underneath the central sash.
+// Fig. 23 in the September 2015 Mill Road History Project report resolves
+// the stepped gable, tall centre light and hipped roofs over the two bays.
+// https://capturingcambridge.org/wp-content/uploads/2015/09/The-Mill-in-Mill-Road-first_edn_rev-2015-09-24.pdf#page=27
 // https://capturingcambridge.org/mill-road-area/mill-road/54-mill-road/
 // https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=78
-const stock = 'stock:#d6bd95',
-  cream = '#f4e9d3',
+const stock = 'stock:#ddd2b3',
+  cream = '#eee9db',
+  putty = '#b7afa0',
+  lead = '#655f5b',
   green = '#345047',
-  wine = '#7c302a'
+  red = '#b32d2a',
+  eaves = 6.556
+
 function gable(k: Kit, w: number) {
-  const contour = [
-    [w / 2, 6.343],
-    [3.693, 6.343],
-    [3.658, 6.932],
-    [3.387, 6.99],
-    [3.194, 7.157],
-    [3.091, 7.456],
-    [2.013, 7.456],
-    [1.908, 7.87],
-    [1.732, 8.214],
-    [1.416, 8.552],
-    [1.053, 8.797],
-    [0.569, 8.971],
-    [0, 9.029],
+  // Follow the convex crown and the two concave shoulders. The coping
+  // wraps over the face with a continuous shadow line under its nose.
+  const half = [
+    [w / 2, 6.746],
+    [2.906, 6.746],
+    [2.889, 7.046],
+    [2.664, 7.086],
+    [2.476, 7.222],
+    [2.33, 7.413],
+    [2.283, 7.651],
   ]
+  for (let i = 0; i <= 9; i++) {
+    const t = (i * Math.PI) / 18
+    half.push([1.424 * Math.cos(t), 7.651 + 1.424 * Math.sin(t)])
+  }
   for (const s of [-1, 1]) {
-    for (let i = 1; i < contour.length; i++) {
-      const [a, y] = contour[i - 1],
-        [b, h] = contour[i]
-      for (const z of [0, -0.31]) {
-        k.tri([s * a, y, z], [s * b, h, z], [s * b, 6.31, z], stock)
-        k.tri([s * a, y, z], [s * b, 6.31, z], [s * a, 6.31, z], stock)
-      }
-      k.box(
-        (s * (a + b)) / 2,
-        (y + h) / 2,
-        -0.155,
-        Math.hypot(a - b, y - h) + 0.039,
-        0.135,
-        0.52,
-        stone,
-        0,
-        0,
-        -s * Math.atan2(h - y, a - b)
+    for (let i = 1; i < half.length; i++) {
+      const [x, y] = half[i - 1],
+        [u, v] = half[i],
+        a = s * x,
+        b = s * u
+      for (const z of [0, -0.266]) quad(k, [a, eaves, z], [b, eaves, z], [b, v, z], [a, y, z], stock)
+      quad(k, [a, y, -0.331], [b, v, -0.331], [b, v, 0.107], [a, y, 0.107], putty)
+      quad(
+        k,
+        [a, y - 0.124, 0.107],
+        [b, v - 0.124, 0.107],
+        [b, v, 0.107],
+        [a, y, 0.107],
+        i % 4 === 0 ? '#d3cbb8' : '#e5d8bf'
       )
+      quad(k, [a, y - 0.124, 0], [b, v - 0.124, 0], [b, v - 0.124, 0.107], [a, y - 0.124, 0.107], lead)
     }
-    k.box(s * 1.819, 6.994, -4.24, 3.926, 0.108, 7.912, slate, 0, 0, -s * 0.357)
+    k.box(s * (w / 2 - 0.04), 6.588, -0.117, 0.084, 0.191, 0.309, putty)
+    slatePitch(
+      k,
+      [s * 3.386, eaves, -0.221],
+      [s * 3.386, eaves, -8.218],
+      [0, 7.573, -8.218],
+      [0, 7.573, -0.221]
+    )
   }
-  k.rod(0, 7.728, -0.278, 0, 7.728, -8.201, 0.071, iron)
-  k.tri([-3.638, 6.315, -8.194], [0, 7.674, -8.194], [3.638, 6.315, -8.194], stock)
-  k.cyl(0, 7.469, 0.049, 0.533, 0.528, 0.163, 'brick:#ac7855', 22, Math.PI / 2)
-  k.cyl(0, 7.469, 0.139, 0.373, 0.39, 0.062, 'glass:#786e63', 22, Math.PI / 2)
-  for (let i = 0; i < 4; i++) {
-    const t = (i * Math.PI) / 2
-    k.box(-Math.sin(t) * 0.517, 7.469 + Math.cos(t) * 0.517, 0.152, 0.182, 0.31, 0.151, stone, 0, 0, t)
+  k.tri([-3.386, eaves, -8.218], [0, 7.573, -8.218], [3.386, eaves, -8.218], stock)
+  k.box(0, 7.574, -4.27, 0.102, 0.073, 8.004, lead)
+  // Splayed keys and individual radial brick faces around a deep oculus.
+  const point = (i: number, r: number, z: number): Point => [
+    r * Math.sin((i * Math.PI) / 12),
+    7.492 + r * Math.cos((i * Math.PI) / 12),
+    z,
+  ]
+  ellipse(k, 0, 7.492, 0.013, 0.274, 0.274, '#302f32', 24)
+  for (let i = 0; i < 24; i++) {
+    const a = i - 0.5,
+      b = i + 0.5,
+      key = i % 6 === 0
+    const radius = key ? 0.584 : 0.426,
+      depth = key ? 0.122 : 0.077
+    quad(
+      k,
+      point(a, 0.258, 0.009),
+      point(b, 0.258, 0.009),
+      point(b, 0.258, depth),
+      point(a, 0.258, depth),
+      '#45322b'
+    )
+    quad(
+      k,
+      point(a, 0.258, depth),
+      point(b, 0.258, depth),
+      point(b, radius, depth),
+      point(a, radius, depth),
+      key ? cream : i % 2 ? '#ab5f43' : '#904e35'
+    )
+    quad(
+      k,
+      point(a, radius, depth),
+      point(b, radius, depth),
+      point(b, radius, 0),
+      point(a, radius, 0),
+      key ? putty : '#783b2d'
+    )
+    if (key)
+      for (const t of [a, b])
+        quad(
+          k,
+          point(t, 0.258, 0.07),
+          point(t, 0.258, depth),
+          point(t, radius, depth),
+          point(t, radius, 0.004),
+          putty
+        )
   }
+  panel(k, 0, 4.917, 0.017, 0.891, 1.951, '#514640')
+  k.box(0, 4.908, 0.048, 0.831, 1.856, 0.079, cream)
+  for (const s of [-1, 1])
+    panel(k, 0, 4.915 + s * 0.445, 0.094, 0.716, 0.813, s > 0 ? 'glass:#8599aa' : 'glass:#687782')
+  k.box(0, 4.971, 0.098, 0.749, 0.065, 0.079, cream)
+  k.box(0, 3.942, 0.063, 1.04, 0.099, 0.218, putty)
+  panel(k, 0, 6.019, 0.015, 0.919, 0.276, '#843c2b')
+  for (let i = -5; i <= 5; i++) panel(k, i * 0.081, 6.019, 0.024, 0.073, 0.269, i % 2 ? '#b66443' : '#c5714f')
 }
+
 function oriel(k: Kit, x: number) {
   k.at(x, 0, 0, 0, () => {
-    k.box(0, 4.941, 0.292, 1.535, 2.151, 0.611, cream)
-    for (const s of [-1, 1]) {
-      k.at(s * 1.009, 0, 0.292, s * 0.911, () => {
-        k.box(0, 4.941, 0, 0.795, 2.163, 0.1, cream)
-        k.box(0, 4.946, 0.066, 0.586, 1.838, 0.057, 'glass:#a5b4b6')
-        k.box(0, 4.961, 0.105, 0.616, 0.073, 0.053, cream)
-        for (const y of [3.886, 5.974]) k.box(0, y, 0.066, 0.884, 0.124, 0.21, stone)
-      })
-      k.box(s * 0.722, 4.949, 0.601, 0.115, 2.082, 0.159, cream)
-      k.box(s * 0.569, 3.686, 0.238, 0.21, 0.229, 0.467, stone)
-      k.box(s * 0.45, 6.188, 0.304, 1.008, 0.076, 0.876, iron, 0, 0, -s * 0.289)
+    const shape = (h: number, scale: number): Point[] => [
+      [-1.248 * scale, h, 0],
+      [-0.718 * scale, h, 0.621 * scale],
+      [0.718 * scale, h, 0.621 * scale],
+      [1.248 * scale, h, 0],
+    ]
+    const apron = shape(3.567, 0.955),
+      base = shape(3.776, 1.016),
+      sill = shape(3.864, 1.067),
+      head = shape(5.957, 1.043),
+      crown = shape(6.056, 1.107),
+      cap = shape(6.277, 0.721)
+    const band = (a: Point[], b: Point[], paint: string) => {
+      for (let j = 0; j < 3; j++) quad(k, a[j], a[j + 1], b[j + 1], b[j], paint)
     }
-    k.tri([-0.972, 6.031, 0.628], [0.972, 6.031, 0.628], [0, 6.327, 0.628], stone)
-    k.box(0, 4.941, 0.614, 1.237, 1.846, 0.056, 'glass:#97a7ad')
-    k.box(0, 4.966, 0.672, 1.284, 0.074, 0.08, cream)
-    for (const y of [3.886, 5.974]) k.box(0, y, 0.473, 1.76, 0.132, 0.552, stone)
+    band(apron, base, cream)
+    band(base, sill, putty)
+    band(sill, shape(3.91, 0.947), cream)
+    band(shape(5.903, 0.957), head, cream)
+    band(head, crown, putty)
+    for (let i = 0; i < 3; i++) slatePitch(k, crown[i], crown[i + 1], cap[i + 1], cap[i])
+    quad(k, cap[0], cap[1], cap[2], cap[3], lead)
+    quad(k, apron[0], apron[1], apron[2], apron[3], putty)
+    const line = shape(0, 1)
+    for (let j = 0; j < 3; j++) {
+      const [a, , z] = line[j],
+        [b, , v] = line[j + 1],
+        span = Math.hypot(b - a, v - z)
+      k.at((a + b) / 2, 0, (z + v) / 2, Math.atan2(z - v, b - a), () => {
+        panel(k, 0, 4.895, 0, span, 2.058, cream)
+        for (const s of [-1, 1]) {
+          const u = s * (span / 2 - 0.068)
+          jamb(k, u, 4.901, 0.024, 0.093, 2.057, 0.081, cream)
+          panel(k, u - s * 0.052, 4.911, 0.018, 0.024, 1.901, putty)
+          const front = j === 1
+          panel(
+            k,
+            0,
+            4.923 + s * 0.473,
+            0.009,
+            span - 0.252,
+            0.873,
+            front ? (s > 0 ? 'glass:#8e9daa' : 'glass:#798482') : 'glass:#6e7a83'
+          )
+          panel(k, 0, 4.928 + s * 0.919, 0.024, span - 0.17, 0.036, putty)
+        }
+        k.box(0, 4.923, 0.035, span - 0.166, 0.082, 0.064, cream)
+        panel(k, 0, 4.864, 0.025, span - 0.214, 0.026, '#8c8479')
+      })
+    }
+    for (const j of [1, 2]) {
+      const [x0, y, z] = crown[j],
+        [x1, h, v] = cap[j]
+      quad(
+        k,
+        [x0 - 0.024, y + 0.011, z],
+        [x0 + 0.024, y + 0.011, z],
+        [x1 + 0.018, h + 0.013, v],
+        [x1 - 0.018, h + 0.013, v],
+        lead
+      )
+    }
   })
 }
+
+// 17/1909/FUL describes a 9.3 m deep extension with an asymmetric slate
+// pitch. Fit it to the taper of the surveyed return and the rear wall.
+// https://democracy.cambridge.gov.uk/documents/s41622/171909FUL%20-%20Report.pdf
+function rearRoof(k: Kit) {
+  const front: Point[] = [
+    [-4.324, eaves, -14.896],
+    [-1.038, 7.787, -14.896],
+    [1.586, eaves, -14.896],
+  ]
+  const back: Point[] = [
+    [-4.308, eaves, -24.103],
+    [-1.038, 7.787, -24.258],
+    [0.849, eaves, -24.347],
+  ]
+  for (const row of [front, back]) k.tri(row[0], row[1], row[2], stock)
+  for (const i of [0, 2]) slatePitch(k, front[i], back[i], back[1], front[1])
+  k.box(-1.038, 7.787, -19.578, 0.124, 0.104, 9.462, lead)
+  // Clear the western sash and the rain pipe. The elbow returns into
+  // the wall below the sill, keeping the duct outboard of the gutter.
+  k.box(0.435, 5.643, -24.579, 0.208, 4.713, 0.216, '#898985')
+  k.box(0.435, 3.327, -24.461, 0.218, 0.198, 0.458, '#848480')
+  k.box(0.435, 5.934, -24.469, 0.241, 0.064, 0.463, lead)
+  k.box(0.435, 8.001, -24.579, 0.285, 0.092, 0.275, lead)
+  // The tall pot at the join with No 52 is above the roof behind the west bay.
+  k.at(3.674, 0, -1.489, 0, () => {
+    k.box(0, 7.295, 0, 0.641, 1.583, 0.62, stock)
+    for (const y of [7.936, 8.113]) k.box(0, y, 0, 0.747, 0.092, 0.731, '#ad8061')
+    pot(k, 0, 8.142, 0)
+  })
+}
+
 function terrace(k: Kit, x: number) {
   k.cyl(x, 0.713, 0.787, 0.315, 0.315, 0.044, '#bd996c', 14)
   k.cyl(x, 0.336, 0.787, 0.031, 0.048, 0.727, iron)
@@ -94,56 +246,135 @@ function terrace(k: Kit, x: number) {
     })
   }
 }
+
+// October 2024 panorama looking across the pharmacy towards No. 54.
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=ZjMfwG0d5X1PcZJ76K9M_Q&heading=142&pitch=10
+// The close photograph resolves the traditional characters and the
+// frameless entry under the left end of the sign.
+// https://www.feinfood.com/restaurant/ff80808177728ed4017e34af6e443a7d.xhtml
+function restaurant(k: Kit, w: number) {
+  const x = 0.516,
+    pane = w - 1.461,
+    door = 0.721 - w / 2
+  surround(k, w, 0.214, 3.548, '#e6dfd1', '#aba492', true)
+  k.box(0, 3.144, 0.226, w - 0.479, 0.647, 0.076, '#33343d')
+  k.sign(-0.414, 3.215, 0.28, 1.456, 0.362, '闔 家 飯 館', 'transparent', '#ef3739', 0, {
+    font: '"Noto Serif CJK TC",serif',
+    height: 0.871,
+    raised: true,
+  })
+  k.sign(-0.408, 2.987, 0.273, 1.504, 0.132, 'CHINESE RESTAURANT', 'transparent', ivory, 0, {
+    height: 0.907,
+    tracking: 0.021,
+  })
+  k.sign(0.892, 3.148, 0.28, 0.882, 0.308, 'MR HO', 'transparent', '#fffaf0', 0, {
+    ...sans,
+    font: '"Arial Rounded MT Bold", Arial',
+    height: 1.016,
+    raised: true,
+  })
+  ellipse(k, -1.514, 3.155, 0.278, 0.216, 0.198, '#b73733', 14)
+  ellipse(k, -1.53, 3.137, 0.282, 0.149, 0.112, '#f2d7b5', 12)
+  ellipse(k, -1.549, 3.273, 0.288, 0.144, 0.061, ivory, 10)
+  for (const s of [-1, 1]) ellipse(k, -1.541 + s * 0.047, 3.172, 0.289, 0.015, 0.026, black, 6)
+  ellipse(k, -1.549, 3.112, 0.292, 0.046, 0.027, '#c9695c', 8)
+  panel(k, -1.582, 3.055, 0.295, 0.228, 0.027, '#edb042')
+  vinyl(k, 1.569, 3.201, 0.276, 0.263, 0.064, '01223', ivory)
+  vinyl(k, 1.569, 3.095, 0.276, 0.333, 0.064, '359777', ivory)
+  room(k, 0, w - 0.398, 2.741, 'restaurantWindow:#626378')
+  // The door is set behind a frameless return. Keep the opening at the
+  // existing west-shop entrance with no sill on the pedestrian route.
+  k.box(door, 0.007, 0.091, 1.031, 0.049, 0.19, '#7f7b77')
+  k.box(door, 1.37, 0.061, 0.994, 2.671, 0.009, 'plateGlass:#bfcacc')
+  k.box(door, 2.195, 0.075, 1.034, 0.048, 0.073, '#9d9994')
+  k.box(door + 0.442, 1.215, 0.094, 0.036, 0.473, 0.043, '#c6c1ae')
+  k.box(x - pane / 2 + 0.014, 1.385, 0.137, 0.037, 2.717, 0.229, '#888683')
+  k.box(x, 1.421, 0.237, pane - 0.051, 2.551, 0.013, 'plateGlass:#cbdee9')
+  k.box(x, 0.1, 0.134, pane, 0.219, 0.247, '#505054')
+  k.box(x, 0.479, 0.072, pane - 0.129, 0.587, 0.076, '#49434a')
+  panel(k, x, 0.793, 0.114, pane - 0.142, 0.084, '#726669')
+  // A low band of small menu photographs, below the line of sight.
+  panel(k, x, 0.954, 0.2, pane - 0.06, 0.303, '#efeadc')
+  const colours = ['#ab6d38', '#80523a', '#d4ac71', '#995338', '#8f8655']
+  for (let i = 0; i < 11; i++) {
+    const px = x + (i - 5) * 0.25
+    for (const j of [-1, 1]) {
+      const y = 0.955 + j * 0.072
+      panel(k, px, y, 0.207, 0.235, 0.133, colours[(i + (j + 1) * 2) % 5])
+      ellipse(k, px - 0.012, y, 0.212, 0.078, 0.044, colours[(i + 2 + j) % 5], 6)
+    }
+  }
+  // Cylindrical pendants over the booth with narrow dark vertical ribs.
+  for (const j of [-1, 0, 1]) {
+    const px = x + j * 0.893,
+      y = 2.21 - 0.056 * j
+    panel(k, px, 2.524, 0.098, 0.014, 0.469, black)
+    k.box(px, y, 0.111, 0.169, 0.272, 0.118, '#df4141')
+    panel(k, px, y, 0.179, 0.112, 0.273, '!#fa8664')
+    for (const s of [-1, 1]) {
+      panel(k, px + s * 0.041, y, 0.186, 0.008, 0.271, '#d34836')
+      panel(k, px, y + s * 0.142, 0.182, 0.133, 0.031, '#aa7137')
+    }
+  }
+  panel(k, x + 0.746, 1.601, 0.166, 0.494, 0.677, ivory)
+  for (let i = 0; i < 8; i++)
+    panel(k, x + 0.729, 1.392 + i * 0.064, 0.172, 0.372, i % 3 ? 0.021 : 0.036, i % 3 ? '#998d80' : '#b74237')
+}
+
+// Red joinery and number in April 2026, looking from Emery Street.
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=pvJ2yjfgDhL-BJsuU7FSsw&heading=232&pitch=7
+function cafe(k: Kit, w: number) {
+  const x = -0.516,
+    pane = w - 1.461
+  surround(k, w, 0.205, 3.548, red, '#df5650', true)
+  k.box(0, 3.143, 0.22, w - 0.479, 0.638, 0.086, '#30292d')
+  panel(k, -1.642, 2.929, 0.272, 0.383, 0.168, red)
+  vinyl(k, -1.642, 2.929, 0.279, 0.159, 0.059, '54A', ivory)
+  k.sign(0, 3.101, 0.285, 2.773, 0.543, 'Misù', 'transparent', ivory, 0, {
+    font: '"Segoe Script", "Brush Script MT", "Z003", cursive',
+    height: 1.133,
+    raised: true,
+  })
+  room(k, 0, w - 0.381, 2.749, 'cafeWindow:#bfa284')
+  glazedDoor(k, w / 2 - 0.721, 1.033, red, -1, 0.408)
+  k.box(x, 0.261, 0.084, pane, 0.612, 0.19, red)
+  k.box(x, 0.58, 0.118, pane + 0.024, 0.076, 0.241, '#962521')
+  k.box(x, 2.288, 0.157, pane, 0.07, 0.114, red)
+  k.box(x, 1.442, 0.218, pane - 0.036, 1.662, 0.012, 'plateGlass:#b6d8d7')
+  for (const s of [-1, 1]) {
+    k.box(x + s * (pane / 2 - 0.041), 1.45, 0.151, 0.078, 2.607, 0.169, red)
+    k.box(x + (s * pane) / 6, 2.516, 0.154, 0.05, 0.399, 0.081, red)
+    panel(k, x + (s * pane) / 4, 0.294, 0.189, pane / 2 - 0.179, 0.315, '#88211e')
+    panel(k, x + (s * pane) / 4, 0.294, 0.196, pane / 2 - 0.213, 0.285, '#bc3530')
+  }
+  k.box(x - 0.31, 0.736, 0.087, 1.802, 0.256, 0.085, '#926847')
+  k.box(x - 0.31, 0.884, 0.11, 1.836, 0.059, 0.149, '#e5d2af')
+  for (let i = 0; i < 5; i++) {
+    const u = x - 1.017 + i * 0.357
+    panel(k, u, 1.024, 0.094, 0.305, 0.213, i % 2 ? '#b8783e' : '#ce9e66')
+    for (const j of [-1, 1]) panel(k, u, 1.009 + j * 0.051, 0.102, 0.305, 0.028, '#f1dcad')
+    panel(k, u, 1.132, 0.105, 0.307, 0.033, '#694128')
+  }
+  k.box(x - 0.31, 1.206, 0.119, 1.853, 0.039, 0.146, '#706455')
+  for (const s of [-1, 1]) panel(k, x - 0.31 + s * 0.894, 1.054, 0.162, 0.028, 0.303, '#786d5a')
+  panel(k, x + 0.953, 1.578, 0.092, 0.45, 0.466, '#342e29')
+  for (let i = 0; i < 5; i++) panel(k, x + 0.953, 1.437 + i * 0.065, 0.104, 0.297, 0.018, '#ece1ce')
+  terrace(k, x)
+}
+
 const model: BuildingDetail = {
   id: 'w135033205',
   name: 'Mr Ho and Misù',
   aliases: ['54 Mill Road', '54A Mill Road', 'Mr Ho', 'Mr Ho Chinese Restaurant', 'Misù', 'Misu'],
   view: [1234.61, 361.4, 1228.6, 368.05, 4.02],
-  ...millShop([1232.2, 370.5], stock, 6.329, (k, w) => {
+  ...windmillShop([1232.2, 370.5], stock, eaves, (k, w) => {
     gable(k, w)
-    highSash(k, 0, 4.942, 0.877, 1.789)
+    rearRoof(k)
     for (const s of [-1, 1]) {
-      oriel(k, s * 2.199)
-      const cafe = s < 0,
-        paint = cafe ? green : wine
-      k.at((s * w) / 4, 0, 0, 0, () =>
-        shopfront(k, w / 2, paint, 0, (span) => {
-          shopDoor(k, -s * (span / 2 - 0.721), 1.033, paint)
-          const x = 0.516 * s,
-            pane = span - 1.461
-          display(k, x, pane, paint, cafe ? 'cafeWindow:#c5a784' : 'restaurantWindow:#bd9c83', 0.652)
-          k.box(x, 2.273, 0.155, pane, 0.076, 0.104, paint)
-          for (const side of [-1, 1]) {
-            k.box(x + (side * pane) / 6, 1.674, 0.157, 0.064, 2.067, 0.113, paint)
-            k.box(
-              x + (side * pane) / 4,
-              0.343,
-              0.163,
-              pane / 2 - 0.176,
-              0.39,
-              0.07,
-              cafe ? '#496253' : '#983e32'
-            )
-          }
-          if (cafe) {
-            k.box(0, 3.121, 0.26, span - 0.451, 0.555, 0.053, cream)
-            k.sign(0, 3.127, 0.302, 2.391, 0.517, 'Misù', 'transparent', green, 0, { height: 0.813 })
-            terrace(k, x)
-          } else {
-            k.sign(0, 3.122, 0.27, 2.491, 0.488, 'MR HO', 'transparent', '#efcf84', 0, {
-              ...sans,
-              tracking: 0.12,
-            })
-            for (const i of [-1, 1]) {
-              k.ball(x + i * 0.851, 1.977, 0.167, 0.137, 0.148, 0.07, '#c63525')
-              k.cyl(x + i * 0.851, 1.978, 0.172, 0.059, 0.059, 0.356, '#cc984c', 8)
-            }
-            k.box(x, 1.469, 0.235, pane - 0.102, 1.576, 0.013, 'plateGlass:#cbd8d8')
-            k.box(x + 0.941, 1.247, 0.257, 0.422, 0.538, 0.03, ivory)
-            for (let i = 0; i < 6; i++) k.box(x + 0.941, 1.104 + i * 0.058, 0.28, 0.304, 0.022, 0.024, wine)
-          }
-        })
-      )
+      oriel(k, s * 2.655)
+      k.box(s * (w / 2 - 0.111), 5.119, 0.068, 0.079, 3.167, 0.112, lead)
+      k.box(s * (w / 2 - 0.111), 6.624, 0.104, 0.196, 0.18, 0.211, putty)
+      k.at((s * w) / 4, 0, 0, 0, () => (s < 0 ? cafe(k, w / 2) : restaurant(k, w / 2)))
     }
   }),
 }

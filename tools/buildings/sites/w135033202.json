@@ -3,13 +3,14 @@
     {
       "name": "Petersfield Pharmacy",
       "address": "56 Mill Road, Cambridge CB1 2AS",
-      "source": "https://capturingcambridge.org/mill-road-area/mill-road/56-mill-road/",
-      "windows": "South side. The October 2010 Suzy Oakes Collection photograph shows the left-hand entrance beneath No. 56, a black fascia with a green cross, a projecting display, three groups of glass blocks and a set-back upper storey with white casements below a slate roof."
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=pvJ2yjfgDhL-BJsuU7FSsw&heading=232&pitch=7",
+      "windows": "South side. The April 2026 view from Emery Street shows a teal frame, lettering and rules around a white fascia. The October 2024 view at https://www.google.com/maps/@?api=1&map_action=pano&pano=EfhalqHyEBhF4dTlho0TEg&heading=258&pitch=10 confirms the four courses of prismatic glass above the projecting display. The left-hand door and numbered fanlight are recessed behind the angled return."
     }
   ],
   "issues": [
-    "The name agrees with https://petersfieldpharmacy.co.uk/about-us and the 25 November 2026 map entry at https://www.openstreetmap.org/node/14417237508.",
-    "The 3.03 m setback, 5.86 m eaves, roof pitch, display depth and rear elevations are estimates. Simplified posters stand in for the historic advertisements."
+    "The October 2010 Suzy Oakes Collection photograph at https://capturingcambridge.org/mill-road-area/mill-road/56-mill-road/ shows the former black fascia, detailed transom divisions, poster positions and white casements. The operator at https://petersfieldpharmacy.co.uk/about-us and the NHS at https://www.nhs.uk/services/pharmacy/petersfield-pharmacy/FAN68 confirm the address.",
+    "The existing plans and elevations on BBS 13504/08c and 06c, dated 6 November 2013, show the flat shop extension, long slate pitch and chimney on the right at https://democracy.cambridge.gov.uk/documents/g2391/Public%20reports%20pack%2010th-Apr-2014%2019.00%20East%20Area%20Committee.pdf?T=10#page=99. Only No. 56’s portion of the roof is modelled. The proposed redevelopment is excluded.",
+    "The 2.12 m setback, 5.29 m eaves, 8.06 m ridge and bay depth are estimates. Posters and stock are illustrative. The rear openings and service fittings are unverified."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
