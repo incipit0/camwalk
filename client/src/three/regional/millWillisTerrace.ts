@@ -205,14 +205,34 @@ function projectingBay(k: Kit, house: House, index: number) {
     depth = 0.512,
     run = 0.762
   const bay = baySections(k, half, run, depth)
-  bay.sweep(-0.046, 0, 6.011, 0, trim)
+  // Nos. 15 and 19A have broad dressed corners and a narrow shadow
+  // inside the stone heads. Continue the jambs through both storeys,
+  // keeping the arrises on the original mitres of the canted bay.
+  const h = east ? 1.979 : 2.039,
+    bases = [0.741, 3.715],
+    recess = 0.066,
+    foot = -0.046,
+    cap = 6.011
+  const stone = (x: number, span: number, bottom = foot, top = cap) =>
+    face(k, x, (bottom + top) / 2, 0, span, top - bottom, trim)
   bay.each((w, side) => {
     const centre = !side,
-      width = w - (centre ? 0.32 : 0.227)
-    for (const [level, base] of [0.741, 3.717].entries()) {
-      const h = east ? 1.979 : 2.039
-      const y = base + h / 2
-      face(k, 0, y, 0.007, width + 0.045, h + 0.033, shade)
+      jamb = centre ? 0.25 : 0.14,
+      width = w - 2 * jamb,
+      a = width / 2
+    for (const s of [-1, 1]) {
+      stone(s * (a + jamb / 2), jamb)
+      // Turn the stone grain into the reveal at full scale.
+      k.at(s * a, 0, -recess / 2, (s * Math.PI) / 2, () => stone(0, recess))
+    }
+    stone(0, width, foot, bases[0])
+    stone(0, width, bases[0] + h, bases[1])
+    stone(0, width, bases[1] + h, cap)
+    for (const [level, base] of bases.entries()) {
+      const y = base + h / 2,
+        head = base + h
+      quad(k, [-a, head, 0], [a, head, 0], [a, head, -recess], [-a, head, -recess], ledge)
+      quad(k, [-a, base, 0], [a, base, 0], [a, base + 0.006, -recess], [-a, base + 0.006, -recess], trim)
       const curtain =
         index === 4
           ? 'shutters'
@@ -221,14 +241,14 @@ function projectingBay(k: Kit, house: House, index: number) {
             : index === 5 || (index + level) % 2 === 0
               ? 'net'
               : 'curtains'
-      largeSash(k, 0, y, 0.011, width, h, frame, curtain, index === 3 ? -0.085 : 0.017)
+      largeSash(k, 0, y, -recess, width, h, frame, curtain, index === 3 ? -0.085 : 0.017, true)
       if (east) {
         const span = centre ? 2 : 1
         for (let i = 0; i < span; i++)
-          eyebrow(k, ((i - (span - 1) / 2) * width) / span, base + h - 0.008, 0.043, width / span)
+          eyebrow(k, ((i - (span - 1) / 2) * width) / span, head, 0.008, width / span)
       } else {
-        face(k, 0, base + h + 0.035, 0.038, width + 0.141, 0.08, trim)
-        face(k, 0, base + h + 0.006, 0.043, width - 0.057, 0.04, ledge)
+        face(k, 0, head + 0.035, 0.012, width + 0.141, 0.08, trim)
+        face(k, 0, head + 0.006, 0.017, width - 0.057, 0.04, ledge)
       }
     }
     const widthP = w - 0.251

@@ -138,15 +138,17 @@ export function largeSash(
   h: number,
   paint: string,
   drapery: Drapery,
-  rail: number | null = 0
+  rail: number | null = 0,
+  recessed = false
 ) {
-  // One instanced casing closes the jambs, head and sill. Fit the glass
-  // and its dressing just off the painted front, inside the outer arris.
-  k.box(x, y, z + 0.021, w, h, 0.049, paint)
+  // The stone reveals of a recessed sash enclose all but the painted
+  // front of its casing. Exposed frames need their side faces as well.
+  if (recessed) face(k, x, y, z, w, h, paint)
+  else k.box(x, y, z + 0.021, w, h, 0.049, paint)
   const glassW = w - 0.096,
     glassH = h - 0.096,
     top = y + glassH / 2,
-    pane = z + 0.049
+    pane = z + (recessed ? 0.004 : 0.049)
   if (drapery === 'shutters') {
     face(k, x, y, pane, glassW, glassH, 'glass:#bfc6ca')
     for (let i = 0; i < 9; i++)
@@ -178,5 +180,5 @@ export function largeSash(
       }
     }
   }
-  if (rail !== null) k.box(x, y + rail, z + 0.057, w - 0.026, 0.055, 0.025, paint)
+  if (rail !== null) k.box(x, y + rail, pane + 0.008, w - 0.026, 0.055, 0.025, paint)
 }

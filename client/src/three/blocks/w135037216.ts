@@ -94,7 +94,21 @@ function fascia(k: Kit, w: number) {
 
 function entrance(k: Kit) {
   k.box(0, 1.286, 0.034, 1.704, 2.622, 0.067, black)
-  k.box(0, 1.207, 0.082, 1.653, 2.358, 0.019, 'retailWindow:#897c66')
+  // Align the aisle in the shared retail panorama with the clear leaf.
+  // Carry the backing behind both jambs, keeping the door on its axis.
+  k.box(0.05, 1.207, 0.082, 1.694, 2.358, 0.019, 'retailWindow:#867960')
+  // Foreshorten the ribbed entrance mat into the aisle. Paint it on
+  // the room side of the glass to leave the threshold clear.
+  quad(k, [-0.46, 0.106, 0.096], [0.46, 0.106, 0.096], [0.271, 0.866, 0.096], [-0.271, 0.866, 0.096], '#524d44')
+  quad(
+    k,
+    [-0.392, 0.108, 0.099],
+    [0.392, 0.108, 0.099],
+    [0.226, 0.804, 0.099],
+    [-0.226, 0.804, 0.099],
+    '#6d6659'
+  )
+  for (const y of [0.285, 0.466, 0.608, 0.725]) panel(k, 0, y, 0.102, 0.826 - 0.48 * y, 0.011, '#4b453d')
   k.box(0, 1.187, 0.121, 0.901, 2.248, 0.011, 'plateGlass:#c3c2bd')
   for (const s of [-1, 1]) {
     k.box(s * 0.45, 1.169, 0.123, 0.069, 2.305, 0.083, silver)
@@ -115,7 +129,7 @@ function entrance(k: Kit) {
   for (let i = 0; i < 11; i++) {
     const u = 0.647 + ((i % 2) - 0.5) * 0.075,
       v = 0.265 + i * 0.182
-    disc(k, u, v, 0.154 + (i % 2) * 0.004, 0.107, fruit[i % fruit.length], 0.003, 8)
+    disc(k, u, v, 0.154 + (i % 2) * 0.004, 0.107, fruit[i % fruit.length], 0.003, i === 0 || i === 10 ? 6 : 8)
     if (i % 2) strip(k, u - 0.057, v + 0.042, u - 0.014, v + 0.064, 0.161, 0.022, '#e6b671')
   }
   panel(k, -0.646, 1.446, 0.151, 0.26, 0.349, white)
@@ -204,7 +218,10 @@ function supermarket(k: Kit, w: number) {
     k.box(post, 0.24, 0.139, 0.302, 0.548, 0.262, putty)
     consoleBracket(k, post, 0.273, white, putty)
     k.at(s * (0.852 + width / 2), 0, 0, 0, () => {
-      k.box(0, 1.506, 0.035, width, 2.169, 0.061, 'retailWindow:#776958')
+      // The checkout looks past a shelf end. The stock on the other
+      // side hides most of the internal shelving beyond the fruit stand.
+      const offset = s < 0 ? -0.052 : 0.016
+      k.box(offset, 1.506, 0.035, width + 0.024, 2.169, 0.061, 'retailWindow:#514d3c')
       k.box(0, 0.182, 0.107, width, 0.481, 0.218, putty)
       for (const i of [-1, 1]) k.box((i * width) / 4, 0.193, 0.221, width / 2 - 0.081, 0.325, 0.026, white)
       oval(k, -s * width * 0.286, 0.185, 0.238, 0.135, 0.133, black, 12)

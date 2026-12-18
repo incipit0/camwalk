@@ -15,8 +15,8 @@ const yellow = '#f7d65d',
   dark = '#2a3028',
   sage = '#97ad87'
 // The common interior gives a dark wall to the left, a clear aisle
-// through the door and timber cupboards behind the three pendants.
-const room = { finish: 'shopWindow:#2a2518', left: -0.003, door: 0, right: -0.025 }
+// through the door and stocked shelves behind the three pendants.
+const room = { finish: 'shopWindow:#2a2518', left: -0.003, door: 0, right: -0.01 }
 
 function fascia(k: Kit, w: number) {
   k.box(0, 3.108, 0.128, w - 0.031, 0.662, 0.243, yellow)

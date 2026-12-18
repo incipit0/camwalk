@@ -91,9 +91,9 @@ function fishButchery(k: Kit, w: number) {
     edge = half - 0.156,
     width = edge - 0.611
   const door = 1.194
-  // One piece of glass backing maintains continuity across all seven
-  // fanlights instead of putting a different room behind each display.
-  k.box(0.04, 1.386, 0.024, 2 * edge, 2.716, 0.031, 'restaurantWindow:#a2907e')
+  // Line up the open pass with the glazed door. The single backing keeps
+  // the view continuous through the two displays and all seven fanlights.
+  k.box(0.008, 1.386, 0.024, 2 * edge - 0.036, 2.716, 0.031, 'cafeWindow:#c6b494')
   counter(k, w)
   for (const s of [-1, 1]) {
     const x = s * (0.611 + width / 2)

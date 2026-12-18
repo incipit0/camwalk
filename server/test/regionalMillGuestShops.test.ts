@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Matrix4, Vector3 } from 'three'
 import { region } from '../../client/src/geo/region'
 import spice from '../../client/src/three/blocks/w135037203'
 import salon from '../../client/src/three/blocks/w135037191'
@@ -80,28 +81,58 @@ test('The blue tables and chairs sit against the glazing, clear of both entrance
     b = points[(i + 1) % points.length]
   const k = new Kit()
   const furniture: { x: number; z: number; radius: number }[] = []
-  let pane = 0,
-    width = 0
+  let frame = new Matrix4()
+  const project = (x: number, z: number) => new Vector3(x, 0, z).applyMatrix4(frame)
+  const panes: { left: Vector3; right: Vector3 }[] = []
+  const doors: { left: number; right: number }[] = []
+  const posts: { left: number; right: number; back: number; front: number }[] = []
+  const place = (x: number, z: number, radius: number) => {
+    const p = project(x, z)
+    furniture.push({ x: p.x, z: p.z, radius })
+  }
   k.sign = () => {}
-  // All seating and glazing are local to the same retail opening. Account
-  // for each chair's diagonal as it turns slightly towards its table.
-  k.box = (x, _y, _z, w, _h, _d, finish) => {
-    if (finish.startsWith('plateGlass:')) {
-      pane = x
-      width = w
-    }
+  // Project the two full-height lights and both door leaves into the
+  // frontage plane. The shorter privacy screen is inside the counter.
+  k.box = (x, y, z, w, h, d, finish) => {
+    if (h < 2 || y > 1.6) return
+    const left = project(x - w / 2, z),
+      right = project(x + w / 2, z)
+    if (finish.startsWith('plateGlass:')) panes.push({ left, right })
+    else if (y < 1.2 && w > 0.8 && w < 1) doors.push({ left: left.x, right: right.x })
+    else if (w < 0.09 && d > 0.07)
+      posts.push({ left: left.x, right: right.x, back: left.z - d / 2, front: left.z + d / 2 })
   }
   k.cyl = (x, _y, z, r) => {
-    if (r > 0.25) furniture.push({ x, z, radius: r })
+    if (r > 0.25) place(x, z, r)
   }
-  k.at = (x, _y, z, _yaw, paint) => {
-    if (z > 0.5) furniture.push({ x, z, radius: 0.3 })
+  k.at = (x, _y, z, yaw, paint) => {
+    const before = frame
+    frame = frame.clone().multiply(new Matrix4().makeRotationY(yaw).setPosition(x, 0, z))
+    // The diagonal of a turned chair fits inside a 0.3 m radius.
+    if (z > 0.5) place(0, 0, 0.3)
     paint()
+    frame = before
   }
   kanZaman.facade!(k, { a, b, w: length(a, b), h: kanZaman.eaves!, x, z, yaw: yawOf(a, b) })
+  assert.equal(panes.length, 2)
+  const [splay, front] = panes.sort((p, q) => p.left.x - q.left.x)
+  assert.ok(splay.right.z - splay.left.z > 0.1)
+  assert.equal(front.left.z, front.right.z)
+  assert.ok(
+    posts.some((post) =>
+      [splay.right, front.left].every(
+        (p) => p.x >= post.left && p.x <= post.right && p.z >= post.back && p.z <= post.front
+      )
+    ),
+    'The corner post must capture both pane ends'
+  )
+  assert.equal(doors.length, 2)
   assert.equal(furniture.length, 6)
   for (const item of furniture) {
+    const left = item.x - item.radius,
+      right = item.x + item.radius
     assert.ok(item.z + item.radius < 1.5 && item.z - item.radius > 0.25)
-    assert.ok(Math.abs(item.x - pane) + item.radius < width / 2)
+    assert.ok(left > splay.left.x && right < front.right.x)
+    for (const door of doors) assert.ok(right < door.left || left > door.right)
   }
 })

@@ -48,9 +48,9 @@ function counter(k: Kit, x: number, pane: number) {
   // front of stacks of dishes on the right.
   k.box(left + 0.228, 0.629, 0.124, pane / 2 - 0.487, 0.653, 0.11, '#89532e')
   const length = pane / 2 - 0.523
-  for (let i = 0; i < 17; i++) {
-    const u = left + 0.228 + ((i - 8) * length) / 17
-    const dx = length / 34 - 0.005
+  for (let i = 0; i < 15; i++) {
+    const u = left + 0.228 + ((i - 7) * length) / 15
+    const dx = length / 30 - 0.005
     quad(
       k,
       [u - dx, 0.341, 0.184],
@@ -73,10 +73,10 @@ function counter(k: Kit, x: number, pane: number) {
     k.box(tubs + s * 0.21, 1.17, 0.16, 0.033, 0.34, 0.031, '#948b72', 0, 0, s * 0.328)
     const u = tubs - 0.028 + s * 0.09
     taper(k, u, 1.555, 0.177, 0.086, 0.076, 0.327, '#d7923e')
-    for (let i = 0; i < 9; i++) face(k, u, 1.419 + i * 0.036, 0.264, 0.159, 0.008, '#fabe64')
+    for (let i = 0; i < 7; i++) face(k, u, 1.419 + i * 0.047, 0.264, 0.159, 0.008, '#fabe64')
   }
-  oval(k, tubs - 0.086, 1.656, 0.269, 0.181, 0.182, '#e1bb6a', 12)
-  oval(k, tubs - 0.086, 1.656, 0.273, 0.139, 0.139, '#403538', 12)
+  oval(k, tubs - 0.086, 1.656, 0.269, 0.181, 0.182, '#e1bb6a', 10)
+  oval(k, tubs - 0.086, 1.656, 0.273, 0.139, 0.139, '#403538', 10)
   k.box(right, 0.794, 0.146, pane / 2 - 0.083, 0.089, 0.184, '#a6a096')
   face(k, right, 0.533, 0.121, pane / 2 - 0.126, 0.403, '#6b726e')
   for (let j = -2; j <= 2; j++)
@@ -88,9 +88,9 @@ function counter(k: Kit, x: number, pane: number) {
   k.box(spit, 1.451, 0.128, 0.028, 1.23, 0.026, '#c3b7a9')
   k.box(right + 0.24, 2.37, 0.12, pane / 2 - 0.612, 0.575, 0.074, '#706e66')
   // Irregular tapered layers above the dishes, with a narrow lit edge.
-  for (let i = 0; i < 16; i++) {
-    const width = 0.135 + 0.029 * Math.sin(i * 1.73) - Math.max(0, i - 10) * 0.011
-    const y = 1.26 + i * 0.028,
+  for (let i = 0; i < 13; i++) {
+    const width = 0.135 + 0.029 * Math.sin(i * 1.73) - Math.max(0, i - 8) * 0.013
+    const y = 1.26 + i * 0.034,
       z = 0.165 + 0.021 * Math.cos(i * 0.347)
     for (const s of [-1, 1]) {
       const u = spit + s * width,
@@ -100,28 +100,36 @@ function counter(k: Kit, x: number, pane: number) {
         [spit, y, z + 0.055],
         [u, y + 0.01, z],
         [v, y + 0.047, z],
-        [spit, y + 0.028, z + 0.055],
+        [spit, y + 0.034, z + 0.055],
         ['#cf8841', '#b3713d', '#e4b368', '#eda864'][(i + (s === 1 ? 2 : 0)) % 4]
       )
     }
   }
   k.box(right + 0.242, 2.035, 0.133, pane / 2 - 0.594, 0.521, 0.123, '#9a9890')
   face(k, right + 0.242, 1.81, 0.201, pane / 2 - 0.602, 0.027, '#d4cebd')
-  for (let i = -5; i <= 5; i++)
+  for (let i = -4; i <= 4; i++)
     for (let j = 0; j < 4; j++) {
-      const u = right + 0.218 + i * 0.089 + (j % 2) * 0.045,
+      const u = right + 0.218 + i * 0.109 + (j % 2) * 0.054,
         y = 1.881 + j * 0.109
       quad(
         k,
-        [u - 0.036, y, 0.201],
+        [u - 0.044, y, 0.201],
         [u, y - 0.043, 0.201],
-        [u + 0.036, y, 0.201],
+        [u + 0.044, y, 0.201],
         [u, y + 0.043, 0.201],
         ['#c8c6b9', '#d4cbb8', '#bfb7a5'][(i + 8 * j + 8) % 3]
       )
     }
-  const clock = left - 0.082
-  face(k, clock, 2.171, 0.109, 0.012, 0.958, '#857156')
+  // The clock hangs on a dark timber partition under a stepped cornice.
+  // The shelves stop short of the opening to the kitchen on the right.
+  const clock = left - 0.082,
+    partition = left + 0.132
+  face(k, partition, 1.571, 0.078, 1.084, 1.472, '#372f2b')
+  face(k, partition, 2.225, 0.096, 1.111, 0.125, '#6f5e51')
+  face(k, partition, 2.159, 0.108, 1.121, 0.025, '#aa9880')
+  face(k, partition - 0.174, 1.53, 0.086, 0.018, 1.216, '#6b5b51')
+  face(k, partition, 1.494, 0.093, 1.077, 0.021, '#95826d')
+  face(k, clock, 1.993, 0.109, 0.012, 0.306, '#857156')
   oval(k, clock, 1.736, 0.123, 0.333, 0.343, '#c5ae81')
   oval(k, clock, 1.736, 0.127, 0.312, 0.319, '#382b2a')
   for (let i = 0; i < 12; i++) {
@@ -190,28 +198,51 @@ function transfer(k: Kit, x: number) {
   })
 }
 
+function tileJoints(k: Kit, x: number, z: number, width: number, count: number) {
+  for (let i = 0; i < 4; i++) {
+    const y = 0.012 + i * 0.083
+    face(k, x, y, z, width, 0.006, '#a6a093')
+    for (let j = 0; j < count; j++) {
+      const u = x + ((j + (i % 2) * 0.5) / count - 0.5) * width
+      face(k, u, y + 0.041, z + 0.002, 0.006, 0.079, '#a6a093')
+    }
+  }
+}
+
+// The short light next to the entrance turns back to the recessed jamb.
+// Continue the tiled riser, sill and glazing along the same splay.
+function returnLight(k: Kit, start: number, run: number) {
+  const depth = 0.118,
+    length = Math.hypot(run, depth)
+  k.box(start + 0.028, 1.522, 0.109, 0.056, 2.295, 0.163, blue)
+  k.at(start + run / 2, 0, 0.281 - depth / 2, -Math.atan2(depth, run), () => {
+    face(k, 0, 1.529, -0.022, length, 2.256, '#433b34')
+    k.box(0, 1.523, 0, length + 0.016, 2.253, 0.007, 'plateGlass:#bdcfce')
+    face(k, 0, 2.641, 0.012, length + 0.006, 0.046, blue)
+    notice(k, 0.026, 1.591, 0.008, 0.188, 0.329, '#f6e9d3', '#674b32')
+    const inset = (0.04 * depth) / run
+    face(k, -inset, 0.143, -0.04, length, 0.394, '#443435')
+    tileJoints(k, -inset, -0.036, length, 1)
+    face(k, -inset, 0.307, -0.029, length, 0.029, '#242027')
+    k.box(0.007, 0.371, -0.015, length + 0.012, 0.068, 0.091, blue)
+  })
+}
+
 function kanZaman(k: Kit, w: number) {
   const pane = w - 1.433,
-    x = 0.509
-  shopEntrance(k, 0.721 - w / 2, 1.018, blue, room, 2.212, 0.5, 0.033)
+    x = 0.509,
+    run = 0.368,
+    front = x + run / 2
+  shopEntrance(k, 0.721 - w / 2, 1.018, blue, room, 2.212, 0.5, 0.029)
   k.box(0.721 - w / 2, 2.489, 0.13, 1.02, 0.574, 0.218, blue)
   field(k, 0.721 - w / 2, 2.479, 0.271, 0.737, 0.466, blue, '#202937')
   k.box(x + pane / 4, 1.062, 0.26, pane / 2 - 0.1, 0.494, 0.01, 'plateGlass:#becac3')
-  windowBay(k, x, pane, 0.377, 2.666, blue, room, 'plateGlass:#ced7d6', '#443435', -0.001)
+  returnLight(k, x - pane / 2, run)
+  windowBay(k, front, pane - run, 0.377, 2.666, blue, room, 'plateGlass:#ced7d6', '#443435', 0.021)
   k.box(x, 2.718, 0.168, pane, 0.129, 0.252, blue)
   k.box(x, 1.506, 0.287, 0.05, 2.327, 0.07, blue)
-  k.box(x - pane / 2 + 0.396, 1.497, 0.278, 0.043, 2.299, 0.053, blue)
-  // Dark tiled stall riser in running bond, below the blue stepped sill.
-  for (let i = 0; i < 4; i++) {
-    const y = 0.012 + i * 0.083
-    face(k, x, y, 0.244, pane - 0.016, 0.006, '#a6a093')
-    for (let j = 0; j < 12; j++) {
-      const u = x + ((j - 6 + (i % 2) * 0.5) * pane) / 12
-      face(k, u, y + 0.041, 0.246, 0.006, 0.079, '#a6a093')
-    }
-  }
+  tileJoints(k, front, 0.244, pane - run, 10)
   counter(k, x, pane)
-  notice(k, x - pane * 0.427, 1.591, 0.293, 0.226, 0.329, '#f6e9d3', '#674b32')
   notice(k, x - pane * 0.342, 1.573, 0.293, 0.178, 0.263, '#64977d', '#41483a')
   transfer(k, x - pane * 0.229)
   k.sign(0.288, 3.061, 0.328, 1.857, 0.485, 'Kan Zaman', 'transparent', white, 0, {
