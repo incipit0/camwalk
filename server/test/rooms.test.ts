@@ -785,6 +785,60 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   assert('room' in rejoined && rejoined.room.code === code && !rejoined.meet)
 })
 
+test('switching walks keeps the socket and rejects invalid invitations before leaving', async (t) => {
+  const { url, connect, join } = await setup(t)
+  const a = await account(url, 'traveller')
+  const b = await account(url, 'inviter')
+  const c = await account(url, 'lobby_host')
+  const traveller = connect(a.token)
+  const inviter = connect(b.token)
+  const lobbyHost = connect(c.token)
+  const solo = { ...teamProfile, team: 'solo' as const, public: false }
+  const initial = await traveller.emitWithAck('join', solo)
+  const walk = await inviter.emitWithAck('join', solo)
+  const lobby = await lobbyHost.emitWithAck('join', { ...teamProfile, team: 'invite', public: false })
+  assert('room' in initial && 'room' in walk && 'room' in lobby)
+  const id = traveller.id!
+  const live = await inviteFriend(url, b, a, walk.room.code)
+  const guest = (await join('Guest')).socket
+  assert('error' in (await guest.emitWithAck('acceptInvite', live)))
+  assert('error' in (await lobbyHost.emitWithAck('acceptInvite', live)))
+  assert('error' in (await traveller.emitWithAck('acceptInvite', 'invalid')))
+  const unchanged = next(traveller, 'room')
+  traveller.emit('voice', true, 'nearby', true)
+  assert.equal((await unchanged)[0].code, initial.room.code)
+  const joined = await traveller.emitWithAck('acceptInvite', live)
+  assert('room' in joined)
+  assert.equal(joined.room.code, walk.room.code)
+  assert.equal(joined.token, initial.token)
+  assert.equal(joined.meet, inviter.id)
+  assert.equal(joined.room.members[1].id, id)
+  assert.equal(joined.room.members[1].voice, false)
+  assert.equal(joined.room.members[1].voiceScope, 'team')
+  assert('error' in (await traveller.emitWithAck('acceptInvite', live)))
+  assert(await traveller.emitWithAck('follow', inviter.id!))
+  const pending = await inviteFriend(url, c, a, lobby.room.code)
+  const left = next(inviter, 'room', (r) => r.members.length === 1)
+  const waiting = await traveller.emitWithAck('acceptInvite', pending)
+  assert('room' in waiting && waiting.room.lobby)
+  assert.equal(waiting.room.members[1].id, id)
+  assert.equal((await left)[0].members[0].id, inviter.id)
+  assert.equal(await traveller.emitWithAck('follow', inviter.id!), false)
+  await startTeam(lobbyHost, traveller)
+  const moved = next(lobbyHost, 'moved', (who) => who === id)
+  traveller.emit('move', spawn('market', 0), true)
+  await moved
+  const disconnected = next(lobbyHost, 'room', (r) => r.members.length === 1)
+  traveller.io.engine.close()
+  await disconnected
+  const resume = await connect(a.token).emitWithAck('join', {
+    ...teamProfile,
+    room: lobby.room.code,
+    resume: initial.token,
+  })
+  assert('room' in resume && resume.room.code === lobby.room.code)
+})
+
 test('inviting from home creates a friends-only lobby only if the invitation can be sent', async (t) => {
   const { url, connect } = await setup(t)
   const a = await account(url, 'rowan')

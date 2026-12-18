@@ -593,7 +593,7 @@ try {
     await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
     await page.getByTitle('First person (V)').waitFor()
   }
-  await a.getByTitle('Invite friends').filter({ hasText: '2/6' }).waitFor()
+  await a.getByTitle('Friends', { exact: true }).filter({ hasText: '2/6' }).waitFor()
   await a.setViewportSize({ width: 375, height: 667 })
   await walkHelp(a, true)
   await a.setViewportSize(viewport)

@@ -126,6 +126,7 @@ export type Join = Profile & {
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {
   join: (options: Join, done: (reply: Welcome) => void) => void
+  acceptInvite: (id: string, done: (reply: Welcome) => void) => void
   ready: (value: boolean) => void
   lobbyChat: (text: string) => void
   startWalk: (done: (started: boolean) => void) => void

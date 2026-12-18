@@ -17,16 +17,19 @@ export function PlayScene({
   canvas,
   night,
   rain,
+  suspended,
   children,
 }: {
   canvas?: MutableRefObject<HTMLCanvasElement | null>
   night: boolean
   rain: boolean
+  suspended?: boolean
   children: ReactNode
 }) {
   return (
     <Canvas
       gl={renderer}
+      frameloop={suspended ? 'never' : 'always'}
       camera={camera}
       dpr={[1, 1.5]}
       flat

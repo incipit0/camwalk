@@ -42,7 +42,7 @@ type Props = {
   onSound: () => void
   socket: Connection
   token: string
-  switchTeam: (id: string) => void
+  switchTeam: (id: string) => Promise<void>
 }
 type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | 'hidden' | null
 export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, switchTeam }: Props) {
@@ -50,11 +50,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
   const tripId = useRef(0)
-  const [travel, setTravel] = useState<Travel | null>(() => {
-    const host = room.members.find((p) => p.id === meet)
-    if (!host) return null
-    return { id: 0, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot }
-  })
+  const [travel, setTravel] = useState<Travel | null>(null)
   const following = useRef<Leader>()
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)
@@ -70,13 +66,30 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const timeout = useRef<number>()
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
   const mingles = outdoor(me.zone)
-  const background = rain ? 'rain' : undefined
+  const waiting = !!room.lobby
+  const background = rain && !waiting ? 'rain' : undefined
   useEffect(() => ambience(background), [background, sound])
   const close = () => setOpen(null)
-  const voice = useVoice(socket, !!room.team, notify)
+  const voice = useVoice(socket, room, notify)
   const currentPosition = useRef<Pose>(me)
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
+  // Switching rooms keeps the same renderer and controls. Discard the previous
+  // walk's chat and navigation, and meet the inviter exactly once.
+  useEffect(() => {
+    following.current = undefined
+    const id = ++tripId.current
+    setWaypoint(undefined)
+    setChat([])
+    setMessage('')
+    setReply('')
+    setToast('')
+    close()
+    const host = room.members.find((p) => p.id === meet)
+    setTravel(
+      host ? { id, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot } : null
+    )
+  }, [room.code, meet])
   useEffect(() => {
     const track = (p: Pose) => {
       currentPosition.current = p
@@ -176,6 +189,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     if (action === 'lore') summon('Tell me a local story')
   }
   useEffect(() => {
+    if (waiting) return
     const onChat = (line: Chat) => {
       setChat((history) => [...history.slice(-79), line])
       if (open !== 'chat' && line.by !== me.id && line.by !== 'pip') notify(line.name + ' · ' + line.text)
@@ -213,7 +227,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item])
+  }, [socket, open, me.id, me.item, waiting])
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [chat, open])
@@ -256,6 +270,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   return (
     <main
       className="relative exploring"
+      aria-hidden={waiting || undefined}
       data-hud-hidden={hudHidden}
       onPointerDownCapture={releaseForHud}
       onClickCapture={releaseForHud}
@@ -269,7 +284,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
           setStreet(streetName(p))
         }}
         settings={() => setOpen('settings')}
-        paused={!!open}
+        paused={waiting || !!open}
       />
       <header className="location">
         <button className="key" title="Travel map" onClick={() => setOpen('guide')}>
@@ -326,7 +341,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         </a>
       </div>
       <div className="utilities tools">
-        {me.playerId && (
+        {me.playerId && !waiting && (
           <Friends
             playerId={me.playerId}
             socket={socket}

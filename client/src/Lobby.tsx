@@ -60,7 +60,7 @@ type Props = {
   me: Player
   socket: Connection
   leave: () => void
-  switchTeam: (id: string) => void
+  switchTeam: (id: string) => Promise<void>
   invitedName?: string
   sound: boolean
   onSound: () => void

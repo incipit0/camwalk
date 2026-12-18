@@ -38,6 +38,12 @@ type Guest = {
   following?: string
 }
 
+function freeSlot(room: Room) {
+  let slot = 0
+  while (room.members.some((m) => m.slot === slot)) slot++
+  return slot
+}
+
 function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
   const p = a.player,
     q = b.player
@@ -92,6 +98,16 @@ export function createWorld(
   function sync(room: Room) {
     io.to(room.code).emit('room', room)
   }
+  function addMember(room: Room, player: Player, inviter?: Player) {
+    // Promote a solo host only on acceptance. Keep their position, never their live mic.
+    if (inviter && !room.team) {
+      room.team = 'invite'
+      inviter.voiceScope = 'team'
+      guests.get(inviter.id)!.microphone = false
+      io.to(inviter.id).emit('notice', player.name + ' joined your walk. Your mic is off.')
+    }
+    room.members.push(player)
+  }
   function updateVoice(moved?: Guest) {
     const active = [...guests.values()].filter((g) => g.player.voice)
     const speakers = active.filter((g) => g.microphone)
@@ -143,7 +159,7 @@ export function createWorld(
     guest.pending = true
     try {
       const reply = await concierge(request, player.zone, player)
-      if (!guests.has(player.id)) return void res.sendStatus(410)
+      if (guests.get(player.id)?.room !== room) return void res.sendStatus(410)
       const action = reply.action
       if (action.kind === 'spawn_item') {
         const { itemName, emoji, description, targetPlayers } = action
@@ -235,7 +251,7 @@ export function createWorld(
         (team === 'match'
           ? [...rooms.values()].find((r) => r.team === 'match' && r.lobby && r.members.length < teamSize)
           : undefined)
-      const room: Room = match ?? {
+      let room: Room = match ?? {
         code: randomBytes(16).toString('hex').toUpperCase(),
         team,
         lobby: team ? { ready: [], chat: [] } : undefined,
@@ -247,8 +263,7 @@ export function createWorld(
       const { code } = room
       if (room.members.length >= (team ? teamSize : 1))
         return done({ error: 'This walk is full. Try a new walk.' })
-      let slot = 0
-      while (room.members.some((m) => m.slot === slot)) slot++
+      const slot = freeSlot(room)
       const coat = Object.values(coats).includes(options.coat) ? options.coat : coats.Rose
       const inviter =
         invitation && !room.lobby ? room.members.find((p) => p.playerId === invitation.from) : undefined
@@ -275,15 +290,7 @@ export function createWorld(
         voice: false,
         voiceScope: team ? 'team' : 'nearby',
       }
-      // Promote the existing walk only after a valid invitation is accepted.
-      // Keep the host's socket and position, but never carry a live mic across channels.
-      if (inviter && !room.team) {
-        room.team = 'invite'
-        inviter.voiceScope = 'team'
-        guests.get(inviter.id)!.microphone = false
-        io.to(inviter.id).emit('notice', name + ' joined your walk. Your mic is off.')
-      }
-      room.members.push(player)
+      addMember(room, player, inviter)
       // The new room is still private to this handler. If sending fails, no
       // membership or empty lobby is left behind.
       if (target && playerId) {
@@ -310,7 +317,14 @@ export function createWorld(
       // Joining reserves a seat only. Keep all world actions out of the lobby,
       // including if another client version sends movement before the start.
       socket.use(([event, ...args], next) => {
-        if (!room.lobby || event === 'ready' || event === 'startWalk' || event === 'lobbyChat') return next()
+        if (
+          !room.lobby ||
+          event === 'ready' ||
+          event === 'startWalk' ||
+          event === 'lobbyChat' ||
+          event === 'acceptInvite'
+        )
+          return next()
         const ack = args.at(-1)
         if (typeof ack === 'function') ack(false)
       })
@@ -446,16 +460,16 @@ export function createWorld(
       socket.on('sip', () => {
         if (player.item) audience(guest).emit('effect', player.id, 'sip')
       })
-      socket.on('disconnect', (reason) => {
-        guests.delete(player.id)
+      function leaveRoom(reason?: string) {
         room.members = room.members.filter((m) => m !== player)
         if (
+          reason &&
           playerId &&
           room.members.length &&
           reason !== 'client namespace disconnect' &&
           reason !== 'server namespace disconnect'
         ) {
-          const proof = { token: guest.token, code }
+          const proof = { token: guest.token, code: room.code }
           reconnects.set(playerId, proof)
           setTimeout(() => {
             if (reconnects.get(playerId) === proof) reconnects.delete(playerId)
@@ -463,8 +477,47 @@ export function createWorld(
         }
         if (playerId) invites.roomChanged(room)
         if (room.lobby) room.lobby.ready = room.lobby.ready.filter((id) => id !== player.id)
-        if (!room.members.length) rooms.delete(code)
+        if (!room.members.length) rooms.delete(room.code)
         else sync(room)
+      }
+      socket.on('acceptInvite', (id, ack) => {
+        if (typeof ack !== 'function') return
+        if (restarting) return ack({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
+        if (!playerId || session.lookup(socket.handshake.auth?.session)?.playerId !== playerId)
+          return ack({ error: 'Sign in again to join a team.' })
+        const invite = invites.resolve(id, playerId)
+        const next = invite?.room
+        const host = next?.members.find((p) => p.playerId === invite?.from)
+        if (!next || !host || next === room || next.members.length >= teamSize)
+          return ack({ error: 'This invitation is no longer available. Ask for a new invitation.' })
+
+        // Validate before leaving. All handlers on this socket follow the new room.
+        socket.leave(room.code)
+        leaveRoom()
+        room = next
+        guest.room = room
+        guest.following = undefined
+        guest.links = undefined
+        guest.microphone = false
+        player.voice = false
+        player.voiceScope = 'team'
+        player.slot = freeSlot(room)
+        if (room.lobby) {
+          Object.assign(player, spawn('parade', player.slot))
+          player.zone = 'parade'
+          player.bodyYaw = player.yaw
+          socket.emit('warp', player)
+        }
+        addMember(room, player, host)
+        socket.join(room.code)
+        invites.roomChanged(room)
+        ack({ room, token: guest.token, meet: room.lobby ? undefined : host.id })
+        sync(room)
+        nearby()
+      })
+      socket.on('disconnect', (reason) => {
+        guests.delete(player.id)
+        leaveRoom(reason)
         if (!room.lobby) nearby()
       })
     })

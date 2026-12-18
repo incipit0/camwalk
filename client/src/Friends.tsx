@@ -23,7 +23,7 @@ type Props = {
   room?: Room
   notificationTarget?: HTMLElement | null
   onCreateTeam?: (playerId: string) => void
-  onJoin: (invitation: string) => void
+  onJoin: (invitation: string) => void | Promise<void>
   open: boolean
   onOpen: () => void
   onClose: () => void
@@ -44,7 +44,6 @@ export function Friends({
 }: Props) {
   const lobby = !!room?.lobby
   const full = !!room && room.members.length >= teamSize
-  const label = room?.team ? 'Invite friends' : 'Friends'
   const [entries, setEntries] = useState<ConnectionEntry[]>([])
   const [talkingTo, setTalkingTo] = useState('')
   const selected = entries.find((e) => e.playerId === talkingTo && e.state === 'friends')
@@ -167,6 +166,18 @@ export function Friends({
       setBusy(false)
     }
   }
+  async function accept(id: string) {
+    setBusy(true)
+    try {
+      await onJoin(id)
+      if (room) close()
+    } catch (error) {
+      setMessage((error as Error).message)
+      void refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
   function invitationCard(friend: ConnectionEntry, compact = false) {
     const invitation = friend.invitation!
     return (
@@ -191,7 +202,7 @@ export function Friends({
               if (compact && room) {
                 select('Friends')
                 onOpen()
-              } else onJoin(invitation.id)
+              } else void accept(invitation.id)
             }}
           >
             {compact && room ? 'View invite' : room?.team ? 'Leave & join' : 'Join team'}
@@ -307,8 +318,8 @@ export function Friends({
     <>
       <button
         className={'friends-open ' + (lobby ? 'action primary' : room ? 'key' : 'tool')}
-        title={label}
-        aria-label={label}
+        title="Friends"
+        aria-label="Friends"
         type="button"
         onClick={() => {
           select(pending && !unread && !invitations.length ? 'Requests' : 'Friends')
@@ -316,8 +327,8 @@ export function Friends({
           onOpen()
         }}
       >
-        {room?.team ? <UserRoundPlus size={lobby ? 17 : 20} /> : <Users size={20} />}
-        <span>{label}</span>
+        <Users size={lobby ? 17 : 20} />
+        <span>Friends</span>
         {room?.team && !lobby && (
           <span className="team-count">
             {room.members.length}/{teamSize}
@@ -363,17 +374,7 @@ export function Friends({
               />
             ) : (
               <>
-                <h2>{label}</h2>
-                {room && (
-                  <p className="invite-hint">
-                    {room.team
-                      ? full
-                        ? 'Your team is full.'
-                        : 'Invites last 10 minutes.'
-                      : 'Invite a friend to join you here. Your team starts when they accept.'}{' '}
-                    Add friends by player ID below.
-                  </p>
-                )}
+                <h2>Friends</h2>
                 {invitations.map((e) => invitationCard(e))}
                 <div className="my-id">
                   <div>

@@ -239,11 +239,6 @@
   background: #f8e5bd;
   color: #59442c;
 }
-.friends-panel .invite-hint {
-  font-size: 14px;
-  line-height: 1.35;
-  color: #6d503a;
-}
 .friends-panel p {
   font-size: 14px;
   color: #5d4a31;
@@ -375,7 +370,8 @@
 }
 @media (max-width: 650px) {
   .friends-open .team-count {
-    display: none;
+    padding-left: 5px;
+    font-size: 12px;
   }
 }
 @media (max-width: 460px) {

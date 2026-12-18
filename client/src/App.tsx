@@ -17,6 +17,7 @@ export function App() {
   const [room, setRoom] = useState<Room>()
   const [invitedName, setInvitedName] = useState<string>()
   const [meet, setMeet] = useState<string>()
+  const [keepWorld, setKeepWorld] = useState(false)
   const [nearby, setNearby] = useState<Player[]>([])
   const [offline, setOffline] = useState(false)
   const info = useRef<Join>()
@@ -26,6 +27,7 @@ export function App() {
     function connected() {
       if (!info.current) return
       socket.emit('join', info.current, (reply) => {
+        setKeepWorld(false)
         setLoading(false)
         if ('error' in reply) {
           setRoom(undefined)
@@ -66,6 +68,8 @@ export function App() {
           info.current.room = state.code
         }
       }
+      // The inviter may have been visible as a public walker one frame earlier.
+      setNearby((current) => current.filter((p) => !state.members.some((member) => member.id === p.id)))
       setRoom(state)
     })
     socket.on('nearby', setNearby)
@@ -92,13 +96,24 @@ export function App() {
     setNearby([])
     setOffline(false)
     setRoom(undefined)
+    setKeepWorld(false)
     history.replaceState(null, '', location.pathname)
   }
   const onSound = () => setSound(toggleSound())
-  function switchTeam(invitation: string) {
-    if (!me) return
-    leaveLobby()
-    join({ invitation, name: me.name, coat: me.coat, public: me.public, team: 'invite' })
+  async function switchTeam(invitation: string) {
+    if (!room || !socket.connected) throw Error('Reconnect before joining a team.')
+    const reply = await socket
+      .timeout(10000)
+      .emitWithAck('acceptInvite', invitation)
+      .catch(() => {
+        throw Error('Couldn’t confirm the invitation. Check your connection and try again.')
+      })
+    if ('error' in reply) throw Error(reply.error)
+    if (!room.lobby) setKeepWorld(true)
+    if (reply.room.lobby) setNearby([])
+    setMeet(reply.meet)
+    setInvitedName(undefined)
+    setRoom(reply.room)
   }
   if (offline && room && !error)
     return (
@@ -115,25 +130,29 @@ export function App() {
       </div>
     )
   if (!room || !me) return <Landing {...{ sound, onSound, join, error, loading }} />
-  if (room.lobby)
-    return (
-      <TeamLobby
-        {...{ room, me, socket, sound, onSound, switchTeam, invitedName }}
-        lobby={room.lobby}
-        leave={leaveLobby}
-      />
-    )
   return (
-    <Suspense
-      fallback={
-        <div className="veil">
-          <div className="paper panel" role="status">
-            Opening Cambridge…
-          </div>
-        </div>
-      }
-    >
-      <Walk {...{ room, me, meet, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
-    </Suspense>
+    <>
+      {room.lobby && (
+        <TeamLobby
+          key={room.code}
+          {...{ room, me, socket, sound, onSound, switchTeam, invitedName }}
+          lobby={room.lobby}
+          leave={leaveLobby}
+        />
+      )}
+      {(!room.lobby || keepWorld) && (
+        <Suspense
+          fallback={
+            <div className="veil">
+              <div className="paper panel" role="status">
+                Opening Cambridge…
+              </div>
+            </div>
+          }
+        >
+          <Walk {...{ room, me, meet, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
+        </Suspense>
+      )}
+    </>
   )
 }

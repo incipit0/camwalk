@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
-import { area, type Pose } from '@camwalk/shared'
+import { area, spawn, type Pose } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
 process.env.OPENAI_API_KEY = ''
@@ -139,8 +139,8 @@ try {
   await a.setViewportSize({ width: 1280, height: 720 })
   assert.equal(new URL(a.url()).search, '')
   assert.equal(await button(a, 'Copy invite link').count(), 0)
-  assert.equal(await button(a, 'Friends').count(), 0)
-  assert.equal(await button(a, 'Invite friends').count(), 1)
+  assert.equal(await button(a, 'Invite friends').count(), 0)
+  assert.equal(await button(a, 'Friends').count(), 1)
   await a.screenshot({ path: 'test-results/friends-only-lobby.png' })
   // A fresh tab has no login. Simulate duplicating the tab, including its session storage.
   const duplicate = await a.context().newPage()
@@ -172,7 +172,14 @@ try {
   await button(b, 'Accept').click()
   await friends(b).getByText('You and Rowan are now friends.').waitFor()
   await friends(b).getByLabel('Close friends').click()
-  await button(a, 'Invite friends').click()
+  await button(a, 'Friends').click()
+  await friends(a).getByRole('heading', { name: 'Friends', exact: true }).waitFor()
+  assert.equal(
+    await friends(a)
+      .getByText(/Invites last|Add friends by player ID below/)
+      .count(),
+    0
+  )
   await button(a, 'Invite Charlie').waitFor()
   await a.screenshot({ path: 'test-results/invite-friends.png' })
   await a.setViewportSize({ width: 375, height: 740 })
@@ -195,7 +202,7 @@ try {
   // Switching teams must be explicit, even if the recipient is alone in a lobby.
   await button(a, 'Team up with friends').click()
   await lobby(a).getByText('Friends only').waitFor()
-  await button(b, 'Invite friends').click()
+  await button(b, 'Friends').click()
   await button(b, 'Invite Rowan').click()
   await button(b, 'Cancel invite to Rowan').waitFor()
   await friends(b).getByLabel('Close friends').click()
@@ -221,7 +228,7 @@ try {
   await button(b, 'Join team').click()
   await lobby(a).getByText('Charlie', { exact: true }).waitFor()
   console.log('Home Friends invitation created a lobby and brought both players together.')
-  await button(a, 'Invite friends').click()
+  await button(a, 'Friends').click()
   await button(a, 'Remove friend Charlie').click()
   await button(a, 'Remove').click()
   await friends(a).getByText('Friend removed.').waitFor()
@@ -274,16 +281,16 @@ try {
   )
   console.log('Transferred through first world load:', Math.round(bytes / 1048576), 'MiB')
   assert.equal(a.url(), b.url())
-  await button(a, 'Invite friends').filter({ hasText: '2/6' }).waitFor()
-  assert.equal(await button(a, 'Friends').count(), 0)
+  await button(a, 'Friends').filter({ hasText: '2/6' }).waitFor()
+  assert.equal(await button(a, 'Invite friends').count(), 0)
   console.log('Two independent accounts joined the same team.')
-  await button(b, 'Invite friends').click()
+  await button(b, 'Friends').click()
   await button(b, 'In this walk').click()
   await friends(b).getByText('Rowan', { exact: true }).waitFor()
   const id = await friends(b).locator('.my-id strong').innerText()
   await friends(b).getByLabel('Close friends').click()
   await a.bringToFront()
-  await button(a, 'Invite friends').click()
+  await button(a, 'Friends').click()
   await friends(a).getByRole('searchbox').fill(id)
   await friends(a).getByRole('button', { name: 'Search player ID' }).click()
   await friends(a).getByText('Charlie', { exact: true }).waitFor()
@@ -292,7 +299,7 @@ try {
   await friends(a).getByLabel('Close friends').click()
   await b.bringToFront()
   await b.getByLabel('Incoming requests').waitFor()
-  await button(b, 'Invite friends').click()
+  await button(b, 'Friends').click()
   await friends(b).getByRole('button', { name: 'Accept' }).waitFor()
   await b.screenshot({ path: 'test-results/friend-request.png' })
   await friends(b).getByRole('button', { name: 'Accept' }).click()
@@ -306,7 +313,7 @@ try {
   await friends(b).getByText('A walk along the Cam tomorrow?').waitFor()
   await unread(a).filter({ hasText: '1' }).waitFor()
   await a.bringToFront()
-  await button(a, 'Invite friends').click()
+  await button(a, 'Friends').click()
   await friends(a).locator('.friend-unread').filter({ hasText: '1' }).waitFor()
   await button(a, 'Message Charlie').click()
   await friends(a).getByText('A walk along the Cam tomorrow?').waitFor()
@@ -386,9 +393,18 @@ try {
   await a.goto('about:blank')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })
   await b.getByText('Rowan left the walk.').waitFor()
+  await button(b, 'Friends').filter({ hasText: '1/6' }).waitFor()
   // Advance past the per-friend cooldown on fast machines.
   clockOffset += 31_000
-  await button(b, 'Invite friends').click()
+  await button(b, 'Friends').click()
+  await friends(b).getByRole('heading', { name: 'Friends', exact: true }).waitFor()
+  assert.equal(
+    await friends(b)
+      .getByText(/Invites last|Add friends by player ID below/)
+      .count(),
+    0
+  )
+  await b.screenshot({ path: 'test-results/friends-team-panel.png' })
   await button(b, 'Invite Rowan').click()
   await button(b, 'Cancel invite to Rowan').waitFor()
   await button(b, 'Message Rowan').click()
@@ -431,6 +447,7 @@ try {
   await friends(a).getByLabel('Close friends').click()
   await b.goto(home)
   for (const page of [a, b]) {
+    await page.bringToFront()
     await page.fill('#name', page === a ? 'Rowan' : 'Charlie')
     await button(page, 'Explore solo').waitFor()
     assert.equal(await button(page, 'Explore as guest').count(), 0)
@@ -473,6 +490,20 @@ try {
   const host = positions.get(a)!.at(-1)!
   await a.getByTitle('Enable microphone').click()
   await a.getByTitle('Mute microphone').waitFor()
+  await b.getByTitle('Enable microphone').click()
+  await b.getByTitle('Mute microphone').waitFor()
+  await b.getByTitle('First person (V)').click()
+  const scene = await b.getByLabel('Cambridge 3D world').elementHandle()
+  const sameScene = () =>
+    scene.evaluate(
+      (el) => el.isConnected && el === document.querySelector('canvas[aria-label="Cambridge 3D world"]')
+    )
+  let extraConnections = 0
+  b.on('websocket', () => extraConnections++)
+  let modelProbes = 0
+  b.on('request', (request) => {
+    if (request.url().endsWith('/models/cambridge.glb')) modelProbes++
+  })
   clockOffset += 31_000
   await button(a, 'Friends').click()
   await button(a, 'Invite Charlie').click()
@@ -483,7 +514,8 @@ try {
   await button(b, 'View invite').click()
   await button(b, 'Join team').click()
   for (const page of [a, b]) {
-    await button(page, 'Invite friends').filter({ hasText: '2/6' }).waitFor()
+    await button(page, 'Friends').filter({ hasText: '2/6' }).waitFor()
+    await page.locator('.team-count').waitFor()
     await page.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
     await page.getByTitle('Enable microphone').waitFor()
     assert.equal(await lobby(page).count(), 0)
@@ -495,7 +527,53 @@ try {
   }, 'The invited walker did not arrive by the solo host')
   const after = positions.get(a)!.at(-1)!
   assert(Math.hypot(after.x - host.x, after.z - host.z) < 0.2)
+  assert(await sameScene())
+  await b.getByTitle('Third person (V)').waitFor()
+  assert(
+    await a.locator('.team-count').evaluate((el) => {
+      const toast = document.querySelector('.toast')
+      return !toast || toast.getBoundingClientRect().top > el.getBoundingClientRect().bottom
+    })
+  )
+  await a.screenshot({ path: 'test-results/friends-count-mobile.png' })
   console.log('Solo friends, messages, live invitations, team voice and arrival by the host passed.')
+  // Existing walkers retain the map through a waiting lobby too. Fresh
+  // visitors entering directly into a lobby still defer loading the map.
+  await a.goto(home)
+  await button(b, 'Friends').filter({ hasText: '1/6' }).waitFor()
+  clockOffset += 31_000
+  await button(a, 'Friends').click()
+  await button(a, 'Invite Charlie').click()
+  await lobby(a).waitFor()
+  await button(b, 'View invite').click()
+  await button(b, 'Leave & join').click()
+  await lobby(b).waitFor()
+  assert(await sameScene())
+  assert(await b.getByLabel('Cambridge 3D world').isHidden())
+  await button(a, 'Ready up').click()
+  await button(b, 'Ready up').click()
+  await button(a, 'Start walk').click()
+  await b.getByTitle('Third person (V)').waitFor()
+  await b.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
+  await b.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
+  await b.getByTitle('Enable microphone').waitFor()
+  assert(await sameScene())
+  assert.equal(extraConnections, 0)
+  assert.equal(modelProbes, 0)
+  await b.bringToFront()
+  await b.getByLabel('Cambridge 3D world').click()
+  await b.waitForFunction(() => document.pointerLockElement !== null)
+  await b.keyboard.press('v')
+  await b.getByTitle('First person (V)').waitFor()
+  positions.get(b)!.length = 0
+  const start = spawn('parade', 1)
+  await b.keyboard.down('w')
+  await until(() => {
+    const pose = positions.get(b)!.at(-1)
+    return !!pose && area(pose.x, pose.z) === 'parade' && Math.hypot(pose.x - start.x, pose.z - start.z) > 0.4
+  }, 'Walking did not resume after the lobby')
+  await b.keyboard.up('w')
+  console.log('Live and waiting teams preserved the same canvas, camera mode and socket.')
   await a.close()
   assert.deepEqual(errors, [])
   console.log('Team and nearby voice, mixed channels and departure passed.')

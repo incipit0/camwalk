@@ -147,7 +147,7 @@ export function World({
   }
   return (
     <div className="world">
-      <PlayScene canvas={canvas} night={night} rain={rain}>
+      <PlayScene canvas={canvas} night={night} rain={rain} suspended={!!room.lobby}>
         <DroppedItems socket={socket} />
         <Pilot
           {...{ travel, finishTravel }}

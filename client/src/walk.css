@@ -1,3 +1,11 @@
+/* Keep the canvas measured while the lobby is open so input and rendering
+   resume together, without waiting for a resize from zero. */
+.exploring[aria-hidden='true'] {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .tools,
 .location {
   position: absolute;
@@ -390,6 +398,11 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+@media (max-width: 1380px) {
+  .exploring:has(.utilities .friends-open) .toast {
+    top: 136px;
+  }
+}
 .messages {
   overflow: auto;
   min-height: 130px;
@@ -507,6 +520,11 @@
   }
   .exploring:has(.utilities .friends-open) .view-tools {
     top: 108px;
+  }
+  .exploring:has(.utilities .friends-open) .toast {
+    top: 155px;
+    font-size: 14px;
+    padding: 8px 12px;
   }
   .location {
     max-width: min(51%, 100vw - 168px);

@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, HeadphoneOff, Headphones, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react'
-import { voiceRadius, type VoiceScope } from '@camwalk/shared'
+import { voiceRadius, type Room, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
 import { audioContext, saveVoice, voiceOn } from './sound'
 import { VoiceRoom, type Listener, type MicState } from './VoiceRoom'
 
-export function useVoice(socket: Connection, team: boolean, notify: (text: string) => void) {
+export function useVoice(socket: Connection, room: Room, notify: (text: string) => void) {
+  const team = !!room.team
+  const waiting = !!room.lobby
   const session = useRef<VoiceRoom>()
   const muted = useRef(new Set<string>())
   const [enabled, setEnabled] = useState(voiceOn)
   const [people, setPeople] = useState<Listener[]>([])
-  const [scope, setScope] = useState<VoiceScope>(team ? 'team' : 'nearby')
+  const [channel, setChannel] = useState<{ code: string; scope: VoiceScope }>()
+  const scope = !team ? 'nearby' : channel?.code === room.code ? channel.scope : 'team'
   const [mic, setMic] = useState<MicState>('off')
   const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || waiting) return
     let ctx: AudioContext
     try {
       if (!window.RTCPeerConnection || !window.AudioContext?.prototype.createStereoPanner) throw Error()
@@ -37,8 +40,8 @@ export function useVoice(socket: Connection, team: boolean, notify: (text: strin
       session.current?.stop()
       session.current = undefined
     }
-    // Channel changes update the existing session, preserving connections.
-  }, [socket, enabled])
+    // Release the old microphone and peer connections even on team-to-team switches.
+  }, [socket, enabled, room.code, waiting])
 
   function toggle() {
     if (enabled) session.current?.stop()
@@ -48,12 +51,12 @@ export function useVoice(socket: Connection, team: boolean, notify: (text: strin
   }
   function changeChannel(next: VoiceScope) {
     session.current?.setScope(next)
-    setScope(next)
+    setChannel({ code: room.code, scope: next })
   }
   // The host stays mounted when a friend accepts a solo walk invitation.
   useEffect(() => {
-    if (team) changeChannel('team')
-  }, [team])
+    session.current?.setScope(scope)
+  }, [scope])
   function muteNearby() {
     if (scope === 'nearby' && mic !== 'off') session.current?.muteMic()
   }
