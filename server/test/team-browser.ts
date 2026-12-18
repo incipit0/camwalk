@@ -455,8 +455,9 @@ try {
   await b.goto(home)
   for (const page of [a, b]) {
     await page.bringToFront()
-    await page.fill('#name', page === a ? 'Rowan' : 'Charlie')
     await button(page, 'Explore solo').waitFor()
+    assert.equal(await page.locator('#name').inputValue(), page === a ? 'Rowan' : 'Charlie')
+    assert.equal(await page.getByTitle(page === a ? 'Rose' : 'Lagoon').getAttribute('aria-pressed'), 'true')
     assert.equal(await button(page, 'Explore as guest').count(), 0)
     positions.get(page)!.length = 0
     await button(page, 'Explore solo').click()

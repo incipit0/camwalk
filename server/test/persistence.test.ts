@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import Database from 'better-sqlite3'
+import { coats } from '@camwalk/shared'
 import { openStore } from '../src/store'
 
 function databaseFile(t: TestContext) {
@@ -90,7 +91,7 @@ test('upgrading removes old rooms, teams, tickets and photos while preserving so
   const lin = first.friends.id('google:123')
   try {
     first.register('ada', salt, hash, 'ada@example.org')
-    first.friends.displayName(lin, 'Lin')
+    first.friends.saveProfile(lin, { name: 'Lin', coat: coats.Lagoon })
     first.friends.update(ada, lin, 'request')
     first.friends.update(lin, ada, 'accept')
   } finally {
@@ -119,6 +120,7 @@ test('upgrading removes old rooms, teams, tickets and photos while preserving so
     assert.equal(upgraded.identity('ada@example.org')?.subject, 'local:ada')
     assert.equal(upgraded.friends.id('local:ada'), ada)
     assert.equal(upgraded.friends.id('google:123'), lin)
+    assert.deepEqual(upgraded.friends.profile(lin), { name: 'Lin', coat: coats.Lagoon })
     assert.deepEqual(upgraded.friends.list(ada), [{ playerId: lin, name: 'Lin', state: 'friends', unread: 0 }])
   } finally {
     upgraded.close()

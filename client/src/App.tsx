@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { type ClientEvents, type Join, type Player, type Room, type ServerEvents } from '@camwalk/shared'
-import { Landing } from './Landing'
+import { Landing, rememberGuest } from './Landing'
 import { TeamLobby } from './Lobby'
 import { sessionKey } from './SignIn'
 import { audioContext, chime, soundOn, toggleSound, voiceOn } from './sound'
@@ -35,6 +35,8 @@ export function App() {
           socket.disconnect()
           return
         }
+        const local = reply.room.members.find((player) => player.id === socket.id)
+        if (local && !local.playerId) rememberGuest(local)
         token.current = reply.token
         info.current = {
           ...info.current!,

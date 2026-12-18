@@ -548,7 +548,8 @@ async function publicVoice(listener: Page) {
   await speaker.close()
   await audio.click()
   await listener.reload()
-  await listener.fill('#name', 'Visitor')
+  assert.equal(await listener.locator('#name').inputValue(), 'Visitor')
+  assert.equal(await listener.getByTitle('Honey').getAttribute('aria-pressed'), 'true')
   await listener.getByRole('button', { name: 'Explore as guest' }).click()
   await listener.getByTitle('Voice settings').filter({ hasText: 'Voice off' }).waitFor()
   assert.deepEqual(await micState(listener), { requests: 0, live: false })
@@ -560,6 +561,7 @@ try {
   await guest.addInitScript(observeMics)
   await guest.goto(home)
   await guest.fill('#name', 'Visitor')
+  await guest.getByTitle('Honey').click()
   assert.equal(await guest.getByText(/Hear other walkers/).count(), 0)
   const downloads = new Set<string>()
   guest.on('response', (r) => {

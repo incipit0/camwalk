@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { mkdirSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { chromium, type Page } from 'playwright-core'
+import { coats } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
 // Exercise the production client and API without a delivery service or a real Google account.
 mkdirSync('test-results', { recursive: true })
 const email = 'ada+walk@example.org'
 const password = 'A long test password'
+let expectedEmail = email
 let delivered = ''
 const world = createWorld(':memory:', undefined, {
   sendCode: async (to, code) => {
-    assert.equal(to, email)
+    assert.equal(to, expectedEmail)
     delivered = code
   },
   google: {
@@ -24,18 +26,21 @@ world.http.listen(0, '127.0.0.1')
 await once(world.http, 'listening')
 const addr = world.http.address()
 assert(addr && typeof addr !== 'string')
+const home = 'http://127.0.0.1:' + addr.port
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' }).catch(async (e) => {
   await world.close()
   throw e
 })
-const page = await browser.newPage({ viewport: { width: 1200, height: 780 } })
-page.setDefaultTimeout(9500)
 const errors: string[] = []
-page.on('pageerror', (error) => errors.push(error.message))
-await page.route('https://accounts.google.com/gsi/client', (route) =>
-  route.fulfill({
-    contentType: 'text/javascript',
-    body: `window.google = {accounts: {id: {
+async function newDevice() {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 780 } })
+  const page = await context.newPage()
+  page.setDefaultTimeout(9500)
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google = {accounts: {id: {
     initialize({callback}) { this.callback = callback },
     renderButton(container) {
       const button = document.createElement('button')
@@ -44,12 +49,51 @@ await page.route('https://accounts.google.com/gsi/client', (route) =>
       container.replaceChildren(button)
     }
   }}}`,
-  })
-)
+    })
+  )
+  return page
+}
+const page = await newDevice()
 const dialog = page.getByRole('dialog', { name: 'Team sign-in' })
-const button = (name: string) => page.getByRole('button', { name, exact: true })
+const button = (name: string, target = page) => target.getByRole('button', { name, exact: true })
 const input = (name: string) => dialog.getByLabel(name, { exact: true })
 const signedIn = button('ada · Sign out')
+async function checkProfile(target: Page, name: string, coat: keyof typeof coats) {
+  assert.equal(await target.getByLabel('Display name').inputValue(), name)
+  assert.equal(await button(coat + ' coat', target).getAttribute('aria-pressed'), 'true')
+}
+async function visitLobby(target: Page, name: string) {
+  await button('Team up with friends', target).click()
+  await target.getByRole('main', { name: 'Team lobby' }).getByText(name, { exact: true }).waitFor()
+  await button('Leave lobby', target).click()
+  await button('Explore solo', target).waitFor()
+}
+async function editOnAnotherDevice() {
+  const other = await newDevice()
+  try {
+    // A previous version stored both guests and account holders in these keys.
+    await other.addInitScript(() => {
+      localStorage.setItem('cc-name', 'Previous walker')
+      localStorage.setItem('cc-coat', '#E5A339')
+    })
+    await other.goto(home)
+    await checkProfile(other, '', 'Rose')
+    await button('Sign in for team play', other).click()
+    await other.getByLabel('Username or email', { exact: true }).fill('ada')
+    await other.getByLabel('Password', { exact: true }).fill(password)
+    await button('Sign in', other).click()
+    await button('Explore solo', other).waitFor()
+    await checkProfile(other, 'Countess', 'Lilac')
+    await other.fill('#name', 'River guide')
+    await button('Lagoon coat', other).click()
+    await visitLobby(other, 'River guide')
+    await checkProfile(other, 'River guide', 'Lagoon')
+    await button('ada · Sign out', other).click()
+    await checkProfile(other, '', 'Rose')
+  } finally {
+    await other.context().close()
+  }
+}
 async function checkHelp() {
   const repository = 'https://github.com/jizhang495/camwalk'
   const github = page.getByRole('link', { name: 'CamWalk on GitHub' })
@@ -105,8 +149,17 @@ async function checkHelp() {
   await page.setViewportSize({ width: 1200, height: 780 })
 }
 try {
-  await page.goto('http://127.0.0.1:' + addr.port)
+  await page.goto(home)
   await checkHelp()
+  // Seed a returning guest without starting the 3D renderer.
+  await page.evaluate((coat) => {
+    localStorage.setItem('camwalk-guest-name', 'Local guest')
+    localStorage.setItem('camwalk-guest-coat', coat)
+  }, coats.Moss)
+  await page.reload()
+  await checkProfile(page, 'Local guest', 'Moss')
+  await page.fill('#name', 'Countess')
+  await button('Lilac coat').click()
   await button('Create account').click()
   await button('Continue with Google').waitFor()
   await button('Send verification code').click()
@@ -129,12 +182,19 @@ try {
   await code.fill(delivered)
   await code.press('Enter')
   await signedIn.waitFor()
+  await checkProfile(page, 'Countess', 'Lilac')
+  await visitLobby(page, 'Countess')
+  await checkProfile(page, 'Countess', 'Lilac')
   await signedIn.click()
+  await checkProfile(page, 'Local guest', 'Moss')
+  await editOnAnotherDevice()
   for (const login of ['ADA', email.toUpperCase()]) {
     await button('Sign in for team play').click()
     await input('Username or email').fill(login)
     await input('Password').fill(password)
     await button('Sign in').click()
+    await signedIn.waitFor()
+    await checkProfile(page, 'River guide', 'Lagoon')
     await signedIn.click()
   }
   await button('Sign in for team play').click()
@@ -142,14 +202,44 @@ try {
   await button('Connect and sign in').waitFor()
   await input('Password').fill(password)
   await button('Connect and sign in').click()
+  await signedIn.waitFor()
+  await checkProfile(page, 'River guide', 'Lagoon')
   await signedIn.click()
   await button('Sign in for team play').click()
   await button('Continue with Google').click()
+  await signedIn.waitFor()
+  await checkProfile(page, 'River guide', 'Lagoon')
   await signedIn.click()
+  await checkProfile(page, 'Local guest', 'Moss')
   await button('Create account').click()
   await input('Email address').waitFor()
   assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
   await page.screenshot({ path: 'test-results/account-signup-mobile.png' })
+  // A second user on the same browser starts with a blank profile.
+  expectedEmail = 'grace@example.org'
+  await input('Email address').fill(expectedEmail)
+  await input('CamWalk username').fill('Grace')
+  await input('Password').fill(password)
+  await button('Send verification code').click()
+  await code.waitFor()
+  await code.fill(delivered)
+  await code.press('Enter')
+  await button('grace · Sign out').waitFor()
+  await checkProfile(page, '', 'Rose')
+  await page.fill('#name', 'Harbour')
+  await button('Sky coat').click()
+  await visitLobby(page, 'Harbour')
+  await checkProfile(page, 'Harbour', 'Sky')
+  await button('grace · Sign out').click()
+  await checkProfile(page, 'Local guest', 'Moss')
+  await button('Sign in for team play').click()
+  await button('Continue with Google').click()
+  await signedIn.waitFor()
+  await checkProfile(page, 'River guide', 'Lagoon')
+  await page.reload()
+  await signedIn.waitFor()
+  await checkProfile(page, 'River guide', 'Lagoon')
+  console.log('Profile restore, cross-device edits, shared-browser accounts and guest separation passed.')
   assert.deepEqual(errors, [])
   console.log(
     'Verified registration, invalid code, username and email sign-in, Google linking and repeat sign-in passed.'

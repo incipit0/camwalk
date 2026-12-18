@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test, type TestContext } from 'node:test'
 import Database from 'better-sqlite3'
+import { io, type Socket } from 'socket.io-client'
+import { coats, type ClientEvents, type ServerEvents } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { emailSender, normalizeEmail } from '../src/verification'
 import type { AuthServices } from '../src/accounts'
@@ -62,6 +64,7 @@ async function server(t: TestContext, file = ':memory:', options: AuthServices =
     if (expected !== 200) {
       assert.equal(body.token, undefined)
       assert.equal(body.playerId, undefined)
+      assert.equal(body.profile, undefined)
     }
     return body
   }
@@ -73,6 +76,25 @@ async function server(t: TestContext, file = ':memory:', options: AuthServices =
       time += ms
     },
   }
+}
+
+function connect(t: TestContext, url: string, session: string) {
+  const socket: Socket<ServerEvents, ClientEvents> = io(new URL(url).origin, {
+    auth: { session },
+    transports: ['websocket'],
+    reconnection: false,
+    ackTimeout: 3000,
+  })
+  t.after(() => {
+    socket.disconnect()
+  })
+  return socket
+}
+
+async function profile(url: string, token: string) {
+  const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } })
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  return (await response.json()).profile
 }
 
 test('a password registration creates no account, session or walker until its code is consumed', async (t) => {
@@ -103,6 +125,7 @@ test('a password registration creates no account, session or walker until its co
   const verified = await post({ ...pending, code, username: 'wrong', email: 'wrong@example.org' }, 200)
   assert.equal(verified.handle, 'ada')
   assert.ok(verified.token && verified.playerId)
+  assert.equal(verified.profile, undefined)
   await post({ ...pending, code }, 410)
   for (const username of ['ADA', '  ADA+WALK@EXAMPLE.ORG  ']) {
     const signedIn = await post({ username, password }, 200)
@@ -202,7 +225,29 @@ test('connecting Google requires the matching local password once and survives a
   await post({ credential: '456' }, 409)
 })
 
-test('pre-upgrade usernames and Google subjects keep their original player IDs', async (t) => {
+test('only a successful signed-in walk saves a public name and a private coat preference', async (t) => {
+  const { url, post, mail } = await server(t)
+  const signupCode = await post(signup, 202)
+  const owner = await post({ ...signupCode, code: mail[0].code }, 200)
+  const socket = connect(t, url, owner.token)
+  const solo = { name: '  River  ', coat: coats.Moss, public: true, team: 'solo' as const }
+  assert('error' in (await socket.emitWithAck('join', { ...solo, name: ' ' })))
+  assert.equal(await profile(url, owner.token), undefined)
+  assert('room' in (await socket.emitWithAck('join', solo)))
+  const saved = { name: 'River', coat: coats.Moss }
+  assert.deepEqual(await profile(url, owner.token), saved)
+  assert.equal(await profile(url, 'invalid'), undefined)
+
+  const fresh = await post({ username: email, password }, 200)
+  assert.deepEqual(fresh.profile, saved)
+  const another = connect(t, url, fresh.token)
+  const edits = { name: 'Different', coat: coats.Lilac, public: true }
+  assert('error' in (await another.emitWithAck('join', { ...edits, team: 'match' })))
+  assert('room' in (await another.emitWithAck('join', edits)))
+  assert.deepEqual(await profile(url, fresh.token), saved)
+})
+
+test('pre-upgrade walkers retain their IDs and names, then persist coats across restarts', async (t) => {
   const file = fixture()
   const db = new Database(file)
   db.exec(`
@@ -214,9 +259,39 @@ test('pre-upgrade usernames and Google subjects keep their original player IDs',
   const hash = scryptSync(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
   db.prepare('INSERT INTO accounts VALUES(?,?,?)').run('ada', salt, hash)
   db.close()
-  const { post } = await server(t, file)
-  assert.equal((await post({ username: 'Ada', password }, 200)).playerId, 'AAAA-AAAA')
-  assert.equal((await post({ credential: '123' }, 200)).playerId, 'BBBB-BBBB')
+  await t.test('legacy names prefill before a coat is chosen', async (t) => {
+    const { post, url } = await server(t, file)
+    const local = await post({ username: 'Ada', password }, 200)
+    assert.equal(local.playerId, 'AAAA-AAAA')
+    assert.deepEqual(local.profile, { name: 'Ada' })
+    const linked = await post({ credential: '123' }, 200)
+    assert.equal(linked.playerId, 'BBBB-BBBB')
+    assert.deepEqual(linked.profile, { name: 'Lin' })
+    const walker = connect(t, url, linked.token)
+    assert(
+      'room' in
+        (await walker.emitWithAck('join', { name: 'Lin', coat: coats.Lagoon, team: 'invite', public: false }))
+    )
+    const lookup = await fetch(new URL('/api/friends/BBBB-BBBB', url), {
+      headers: { Authorization: 'Bearer ' + local.token },
+    })
+    assert.deepEqual(await lookup.json(), { playerId: 'BBBB-BBBB', name: 'Lin' })
+  })
+  const { post, url } = await server(t, file)
+  const restored = await post({ credential: '123' }, 200)
+  assert.deepEqual(restored.profile, { name: 'Lin', coat: coats.Lagoon })
+  assert.deepEqual(await profile(url, restored.token), restored.profile)
+  const walker = connect(t, url, restored.token)
+  assert(
+    'room' in
+      (await walker.emitWithAck('join', {
+        name: 'CamWalk player',
+        coat: 'unknown',
+        team: 'match',
+        public: true,
+      }))
+  )
+  assert.deepEqual(await profile(url, restored.token), { name: 'CamWalk player', coat: coats.Rose })
 })
 
 test('delivery sends one plain text email via Resend without exposing the key to the client', async (t) => {

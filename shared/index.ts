@@ -43,6 +43,8 @@ export type Pose = {
   seated?: boolean
 }
 export type Profile = { name: string; coat: string }
+// Accounts created before coat preferences were saved may have only a name.
+export type SavedProfile = { name: string; coat?: string }
 export type Walker = { playerId: string; name: string }
 export type FriendState = 'incoming' | 'outgoing' | 'friends'
 export type TeamInvitation = { id: string; walking: boolean; members: number }

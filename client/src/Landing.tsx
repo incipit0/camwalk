@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Globe2, Pencil, Users, UserPlus, Volume2, VolumeX } from 'lucide-react'
-import { coats, teamSize, type Join } from '@camwalk/shared'
-import { SignIn, sessionHeaders, sessionKey } from './SignIn'
+import { coats, teamSize, type Join, type Profile } from '@camwalk/shared'
+import { SignIn, sessionHeaders, sessionKey, type SignedInPlayer } from './SignIn'
 import { Friends } from './Friends'
 import { GitHubLink, HelpButton, HelpDialog } from './ProjectLinks'
 
@@ -84,6 +84,26 @@ export function Heart({ color = '#e67158' }: { color?: string }) {
   )
 }
 
+// Older cc-name and cc-coat values could belong to any account on this device.
+const guestName = 'camwalk-guest-name'
+const guestCoat = 'camwalk-guest-coat'
+function guestProfile(): Profile {
+  const coat = localStorage.getItem(guestCoat)
+  return {
+    name: localStorage.getItem(guestName) ?? '',
+    coat: coat && Object.values(coats).includes(coat) ? coat : coats.Rose,
+  }
+}
+
+export function rememberGuest({ name, coat }: Profile) {
+  try {
+    localStorage.setItem(guestName, name)
+    localStorage.setItem(guestCoat, coat)
+  } catch {
+    // A full storage quota must not prevent entering a walk.
+  }
+}
+
 export function Landing({
   join,
   error,
@@ -97,10 +117,8 @@ export function Landing({
   sound: boolean
   onSound: () => void
 }) {
-  const [name, setName] = useState(localStorage.getItem('cc-name') || '')
   const landing = useRef<HTMLElement>(null)
   const nameField = useRef<HTMLInputElement>(null)
-  const [coat, setCoat] = useState(localStorage.getItem('cc-coat') || coats.Rose)
   const [help, setHelp] = useState(false)
   const [oldLink] = useState(() => new URLSearchParams(location.search).has('room'))
   useEffect(() => {
@@ -111,9 +129,16 @@ export function Landing({
   }, [oldLink])
   const [signIn, setSignIn] = useState<'create' | 'login'>()
   const [friends, setFriends] = useState(false)
-  const [playerId, setPlayerId] = useState<string>()
-  const [handle, setHandle] = useState('')
+  const [account, setAccount] = useState<SignedInPlayer>()
+  const { handle, playerId } = account ?? {}
   const [checkingSession, setCheckingSession] = useState(() => !!sessionStorage.getItem(sessionKey))
+  const disabled = loading || checkingSession
+  const [guest, setGuest] = useState(guestProfile)
+  // Explicit edits survive registration. Untouched guest values never become account defaults.
+  const [edits, setEdits] = useState<Partial<Profile>>({})
+  const defaults = checkingSession ? undefined : account ? account.profile : guest
+  const name = edits.name ?? defaults?.name ?? ''
+  const coat = edits.coat ?? defaults?.coat ?? coats.Rose
   const [clientId, setClientId] = useState<string>()
   const [emailSignup, setEmailSignup] = useState<boolean>()
   useEffect(() => {
@@ -123,10 +148,7 @@ export function Landing({
       .then((info) => {
         setClientId(info.clientId)
         setEmailSignup(info.emailSignup === true)
-        if (info.handle) {
-          setPlayerId(info.playerId)
-          setHandle(info.handle)
-        }
+        if (info.handle && info.playerId) setAccount(info)
       })
       .catch(() => {})
       .finally(() => setCheckingSession(false))
@@ -135,18 +157,17 @@ export function Landing({
   function signOut() {
     void fetch('/api/session', { method: 'DELETE', headers: sessionHeaders() }).catch(() => {})
     sessionStorage.removeItem(sessionKey)
-    setHandle('')
-    setPlayerId(undefined)
+    setAccount(undefined)
+    setEdits({})
+    setGuest(guestProfile())
   }
   function enter(team?: Join['team'], options?: Pick<Join, 'invitation' | 'invitePlayerId'>) {
-    if (loading) return
+    if (disabled) return
     if (team && !handle) return setSignIn('login')
     if (!name.trim()) {
       requestAnimationFrame(() => nameField.current?.reportValidity())
       return
     }
-    localStorage.setItem('cc-name', name.trim())
-    localStorage.setItem('cc-coat', coat)
     join({ name: name.trim(), coat, public: true, team, ...options })
   }
   return (
@@ -220,12 +241,13 @@ export function Landing({
             maxLength={20}
             required
             pattern=".*\S.*"
+            disabled={disabled}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setEdits({ ...edits, name: e.target.value })}
           />
           <Pencil size={17} />
         </div>
-        <fieldset>
+        <fieldset disabled={disabled}>
           <legend>Coat colour</legend>
           <div className="swatches">
             {Object.entries(coats).map(([label, value]) => (
@@ -236,7 +258,7 @@ export function Landing({
                 aria-pressed={coat === value}
                 style={{ backgroundColor: value }}
                 type="button"
-                onClick={() => setCoat(value)}
+                onClick={() => setEdits({ ...edits, coat: value })}
               >
                 {coat === value && <Check size={22} strokeWidth={3.5} />}
               </button>
@@ -248,27 +270,38 @@ export function Landing({
             {error}
           </p>
         )}
-        <button id="match" disabled={loading} className="action primary" type="submit" formNoValidate={!handle}>
+        <button
+          id="match"
+          disabled={disabled}
+          className="action primary"
+          type="submit"
+          formNoValidate={!handle}
+        >
           <Users size={20} />
           {loading ? 'Opening the gate…' : !handle ? 'Sign in for team play' : 'Find a team'}
         </button>
         {handle ? (
-          <button id="invite" className="action" disabled={loading} type="submit">
+          <button id="invite" className="action" disabled={disabled} type="submit">
             <UserPlus size={20} /> Team up with friends
           </button>
         ) : (
           <p className="team-note">Match or invite friends · Up to {teamSize} walkers</p>
         )}
-        <button id="public" disabled={loading || checkingSession} className="action" type="submit">
+        <button id="public" disabled={disabled} className="action" type="submit">
           <Globe2 size={20} />
           {handle ? 'Explore solo' : 'Explore as guest'}
         </button>
         {handle ? (
-          <button type="button" className="account-link" disabled={loading} onClick={signOut}>
+          <button type="button" className="account-link" disabled={disabled} onClick={signOut}>
             {handle} · Sign out
           </button>
         ) : (
-          <button type="button" className="account-link" disabled={loading} onClick={() => setSignIn('create')}>
+          <button
+            type="button"
+            className="account-link"
+            disabled={disabled}
+            onClick={() => setSignIn('create')}
+          >
             Create account
           </button>
         )}
@@ -279,9 +312,8 @@ export function Landing({
           emailSignup={emailSignup}
           register={signIn === 'create'}
           close={() => setSignIn(undefined)}
-          success={(username, id) => {
-            setHandle(username)
-            setPlayerId(id)
+          success={(player) => {
+            setAccount(player)
             setSignIn(undefined)
           }}
         />

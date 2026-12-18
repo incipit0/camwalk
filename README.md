@@ -148,7 +148,9 @@ Only the invited account can join with that invitation. It expires after ten min
 
 Only accepted friends see **Online** or **Offline** in the friend list and in direct messages. Online means at least one signed-in tab is connected, including the home screen and lobby. A brief reconnect keeps your status steady. CamWalk stores no last-seen history.
 
-Starting a signed-in walk or joining a lobby sets the display name other walkers see when they search your ID. Neither your username nor your Google account details are part of the public profile. Guests can still walk and use nearby voice, but have no permanent profile.
+Starting a signed-in walk or joining a lobby saves your display name and coat colour to your account. Both are filled in the next time you sign in, even on another device. You can change them before your next walk. Other walkers see your display name when they search your ID. Neither your username nor your Google account details are part of the public profile.
+
+Guest walks remember your name and coat only in that browser. Signing out restores the browser’s guest choices.
 
 ### Direct messages
 

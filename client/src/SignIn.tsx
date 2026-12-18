@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff, MailCheck, X } from 'lucide-react'
+import type { SavedProfile } from '@camwalk/shared'
 
+export type SignedInPlayer = { handle: string; playerId: string; profile?: SavedProfile }
 export const sessionKey = 'camwalk-session'
 export function sessionHeaders() {
   return { Authorization: 'Bearer ' + (sessionStorage.getItem(sessionKey) ?? '') }
@@ -40,7 +42,7 @@ export function SignIn({
   emailSignup?: boolean
   register: boolean
   close: () => void
-  success: (name: string, playerId: string) => void
+  success: (player: SignedInPlayer) => void
 }) {
   const [step, setStep] = useState<Step>(register ? 'create' : 'login')
   const [show, setShow] = useState(false)
@@ -100,7 +102,7 @@ export function SignIn({
         return
       }
       sessionStorage.setItem(sessionKey, result.token)
-      success(result.handle, result.playerId)
+      success({ handle: result.handle, playerId: result.playerId, profile: result.profile })
     } catch {
       setError('Can’t reach the account server. Try again in a moment.')
     } finally {

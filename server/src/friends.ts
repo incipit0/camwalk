@@ -2,11 +2,20 @@ import { randomInt } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { Express } from 'express'
 import type { teamInvitations } from './invitations'
-import type { ConnectionEntry, FriendAction, Room, Walker } from '@camwalk/shared'
+import {
+  coats,
+  type ConnectionEntry,
+  type FriendAction,
+  type Profile,
+  type Room,
+  type SavedProfile,
+  type Walker,
+} from '@camwalk/shared'
 import { messageCutoff, messageRoutes, openMessages } from './messages'
 
 // Public codes have no relationship to a login, a Google subject, a session or an invite.
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const defaultName = 'CamWalk player'
 function newId() {
   const part = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
   return part() + '-' + part()
@@ -17,7 +26,8 @@ export function openFriends(db: Database.Database) {
     CREATE TABLE IF NOT EXISTS walkers(
       subject TEXT PRIMARY KEY,
       playerId TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL DEFAULT 'CamWalk player'
+      name TEXT NOT NULL DEFAULT 'CamWalk player',
+      coat TEXT
     );
     CREATE TABLE IF NOT EXISTS friendships(
       sender TEXT NOT NULL REFERENCES walkers(playerId),
@@ -30,10 +40,20 @@ export function openFriends(db: Database.Database) {
       ON friendships(min(sender, recipient), max(sender, recipient));
     CREATE INDEX IF NOT EXISTS incoming_requests ON friendships(recipient);
   `)
+  // Older walkers already have a public display name. Keep their IDs and
+  // social data intact, leaving their unrecorded coat unset until next entry.
+  const columns = db.pragma('table_info(walkers)') as { name: string }[]
+  if (!columns.some((column) => column.name === 'coat')) db.exec('ALTER TABLE walkers ADD COLUMN coat TEXT')
   const messages = openMessages(db)
   const bySubject = db.prepare('SELECT playerId FROM walkers WHERE subject=?').pluck()
-  const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId) VALUES(?,?)')
-  const rename = db.prepare('UPDATE walkers SET name=? WHERE playerId=? AND name<>?')
+  const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId, name) VALUES(?,?,?)')
+  const save = db.prepare(`
+    UPDATE walkers SET name=@name, coat=@coat
+    WHERE playerId=@id AND (name<>@name OR coat IS NOT @coat)
+  `)
+  const profile = db.prepare<[string], { name: string; coat: string | null }>(
+    'SELECT name, coat FROM walkers WHERE playerId=?'
+  )
   const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
   const accepted = db.prepare(`SELECT 1 FROM friendships WHERE accepted=1
     AND min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)`)
@@ -73,12 +93,18 @@ export function openFriends(db: Database.Database) {
     id(subject: string): string {
       let id = bySubject.get(subject) as string | undefined
       while (!id) {
-        add.run(subject, newId())
+        add.run(subject, newId(), defaultName)
         id = bySubject.get(subject) as string | undefined
       }
       return id
     },
-    displayName: (id: string, name: string) => rename.run(name, id, name),
+    saveProfile: (id: string, { name, coat }: Profile) => save.run({ id, name, coat }),
+    profile(id: string): SavedProfile | undefined {
+      const saved = profile.get(id)
+      if (!saved?.name || (!saved.coat && saved.name === defaultName)) return
+      const { name, coat } = saved
+      return coat && Object.values(coats).includes(coat) ? { name, coat } : { name }
+    },
     find: (id: string) => lookup.get(id) as Walker | undefined,
     isFriend: (me: string, other: string) => !!accepted.get({ me, other }),
     contacts: (me: string) => contacts.all({ me }) as string[],

@@ -300,7 +300,7 @@ export function createWorld(
       }
       if (playerId) {
         reconnects.delete(playerId)
-        db.friends.displayName(playerId, name)
+        db.friends.saveProfile(playerId, player)
       }
       const guest: Guest = { room, player, token: randomUUID() }
       guests.set(socket.id, guest)

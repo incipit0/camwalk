@@ -87,6 +87,7 @@ export function accounts(
       emailSignup: !!sendCode,
       handle: session?.handle,
       playerId: session?.playerId,
+      profile: session && db.friends.profile(session.playerId),
     })
   })
   app.delete('/api/session', (req, res) => {
@@ -174,7 +175,7 @@ export function accounts(
       const token = randomBytes(32).toString('hex')
       const playerId = db.friends.id(subject)
       sessions.set(token, { playerId, handle, expires: now() + 86_400_000 })
-      res.json({ token, handle, playerId })
+      res.json({ token, handle, playerId, profile: db.friends.profile(playerId) })
     } catch {
       fail(500, 'Could not sign in. Please try again.')
     } finally {
