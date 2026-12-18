@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://netmagmedia.s3.amazonaws.com/uploads/2023/01/ADF01_2023-lo.pdf#page=32",
+      "windows": "The 2023 Architects’ Datafile plan, section and photographs (pp. 32–39) locate the service court, canteen, bar and bright orange stair between the two wings. Compare the March 2018 city planning pack, 17/1896/FUL, sheets 21–23. The opening layout follows the built photographs."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgID2q-zLbA&heading=7.59&pitch=12",
+      "windows": "May 2022, looking from the south-east. A clear corner turns into narrow vents on JJ Thomson Avenue. The folded aluminium veil has large uninterrupted areas. The upper band wraps a glass corner above a closed bay. The south recess shelters a silver revolving door."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=W18wm4ME5Xp7fnUd8YWADg&heading=233.36&pitch=6.68",
+      "windows": "April 2026, looking south-west from JJ Thomson Avenue. The garden elevation has eight narrow upper lights on the projecting end, two broad lower lights, a glazed main entrance and canteen. AccessAble shows a sliding pair with a 1.58 m opening, and stacked WEST HUB lettering to the right."
+    }
+  ],
+  "issues": [
+    "Heights, metal fold pitch, west end windows, service screens and the depth of the plant enclosure are estimates. Fine perforations and the changing lighting behind them are omitted.",
+    "The stairs, tables and pendant fittings occupy shallow spaces inside the surveyed perimeter. The generic CAFE BAR lettering is based on the 2022 Concrete Quarterly photographs. Its continued display is uncertain.",
+    "The existing camera and forecourt remain on the campus side. The garden-side entrance has no new navigation target."
+  ],
+  "lastVerified": "2026-12-18"
+}

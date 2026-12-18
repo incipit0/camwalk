@@ -4,13 +4,19 @@
       "name": "Cambridge Railway Station",
       "address": "Station Road, Cambridge CB1 2JW",
       "source": "https://www.nationalrail.co.uk/stations/cambridge/",
-      "windows": "The public entrance faces west across Station Square. N Chadwick’s 4 March and 29 July 2023 views show the brick arcade, stone sills, deep arch reveals and stepped bollard line. The One Station Square brochure (pp. 3–4) shows the four open bays. Counting from the taxi rank, bays 7 and 8 have no-entry signs and bays 9 and 10 carry Cambridge signs."
+      "windows": "The public entrance faces west across Station Square. N Chadwick’s 4 March and 29 July 2023 views show the brick arcade, stone sills, deep arch reveals and stepped bollard line. The One Station Square brochure (pp. 3–4) shows the four open bays. Counting from the taxi rank, bays 7 and 8 have no-entry signs and bays 9 and 10 carry Cambridge signs. The photographs also show timber transoms, curved brick soffits, deep fanlights, a row of small bosses below the bracket cornice and stone-framed painted roundels including one at each end."
+    },
+    {
+      "name": "Old Ticket Office",
+      "address": "Cambridge Railway Station, Station Road, Cambridge CB1 2JW",
+      "source": "https://docs.planning.org.uk/20260427/179/TDSF9IDXG8F00/lumdt9f9hkoo9917.pdf#page=8",
+      "windows": "Robinson + Hall’s roof works report, issued 17 April 2026, pp. 8, 13–14. The north range faces the taxi rank. Seven stone-framed openings below seven small roundels. The first, fourth and fifth openings from the north have door leaves, with lettering above the second and third bays. The aerial photograph and section show a hipped slate roof behind a shallow parapet."
     }
   ],
   "issues": [
     "The 15-bay spacing uses the mapped wall length. Heights, recesses and the visible ticket barriers are estimates. The ticket hall is scenery and the public approach ends outside.",
     "The CB1 landscape plan and photographs guide the paving, drainage, lighting and bollards. The precise finishes, fixture positions and gaps between posts are approximate.",
-    "The roundels have simplified motifs. Tenants, the clock, the sculpture, the taxi queue and the side wings need further review."
+    "The roundel colours follow the published views. Individual heraldic charges, the pub window subdivisions and the roof pitches are approximations. The south precinct, platform face, clock, sculpture and remaining outlets require further evidence."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
