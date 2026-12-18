@@ -4,18 +4,19 @@
       "name": "ReFresh",
       "address": "16A Mill Road, Cambridge CB1 2AD",
       "source": "https://www.refreshcambridge.co.uk/",
-      "windows": "South side between Spice Gate and No 18. The salon gives 16A as its address. A blue-green shopfront and dark upper joinery appear in the eastward photograph from Willis Road uploaded in December 2023. https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/"
+      "windows": "South side between Spice Gate and No 18. ReFresh gives 16A as its address. Its exterior photograph shows a dark frame, Green Salon Collective window transfer, honey-coloured product shelves, cartons, bottles and white pendant shades. The dark olive fascia, three framed panels, charcoal bay and trussed dormer follow April 2026 Street View. https://www.google.com/maps/@?api=1&map_action=pano&pano=OBjSZhYRyE54BJqLavhoOg&heading=280&pitch=2&fov=15"
     },
     {
       "name": "16 Mill Road",
       "address": "16 Mill Road, Cambridge CB1 2AD",
       "source": "https://www.openstreetmap.org/node/14417237515",
-      "windows": "The separate address pin from 25 November 2026 is west of the salon, on the viewer’s right."
+      "windows": "The 25 November 2026 address pin lies west of the salon. The separate white flat entrance on the right adjoins the red door at No 14."
     }
   ],
   "issues": [
-    "The salon has one broad display and a narrower shop door in the model. The entrance width, mirrors, product display and lettering are interpretations. A vehicle hides the lower part of the dated photograph.",
-    "The slate roof follows the July 2021 survey. The 6.4 m eaves, 8.83 m ridge, stack dimensions and service openings are estimates. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=84"
+    "The view from Willis Road uploaded in December 2023 shows a bluer shopfront. The April 2026 view takes precedence. https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/",
+    "Vehicles and the oblique angle obscure part of the lower shop. Existing entrance and display positions are retained. Door recess, station layout, product mix and lettering are approximate. Text on the three small panels was indistinct. Hair, beauty and massage reflect the services on the salon website.",
+    "The slate roof follows the July 2021 survey. The 6.4 m eaves, 8.83 m ridge, stack and pot dimensions and rear service openings are estimates. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=84"
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }

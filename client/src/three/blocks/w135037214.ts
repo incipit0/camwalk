@@ -1,13 +1,20 @@
 import type { Kit } from '../kit'
-import { display, guestShop, shopDoor, shopfront } from '../regional/millGuestShops'
+import { face, field, inscription, millSpiceTerrace, oval, quad } from '../regional/millSpiceTerrace'
+import { bulb, lamps, notice, shopEntrance, taper, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
-// Uploaded September 2026. Five fascia lights, two groups of suspended bulbs,
-// entrance at the left and blue folding furniture under the display glass.
+// September 2026 upload. Blue-black joinery, five brass lights, two banks
+// of five bulbs behind the glass, brick-bond tiles and a narrow return.
 // https://kanzaman.co.uk/wp-content/uploads/2026/09/shop01.jpg
-const blue = '#263d57',
+// March 2022. Slatted counter, plate stacks and a silver extractor hood.
+// https://www.google.com/maps/@52.201325,0.133743,3a,85y,213h,99t/data=!3m5!1e1!3m3!1sCIHM0ogKEICAgIDWpOq47QE!2e10!3e12
+// October 2024. White oriel with a deep dark cap, short split dormer.
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=fZFMP5ja6DN8uqZ6wqCcrg&heading=278&pitch=1&fov=28
+const blue = '#395876',
   tin = 'metal:#4275a0',
-  iron = 'metal:#35383d'
+  iron = 'metal:#35383d',
+  white = '#f9edd7',
+  room = 'restaurantWindow:#584939'
 function cafeTable(k: Kit, x: number) {
   k.cyl(x, 0.702, 0.808, 0.329, 0.329, 0.048, tin, 14)
   for (const s of [-1, 1]) {
@@ -23,51 +30,243 @@ function cafeTable(k: Kit, x: number) {
     })
   }
 }
-function kanZaman(k: Kit, w: number) {
-  shopfront(k, w, blue, 1, (span) => {
-    k.sign(0.288, 3.106, 0.263, 2.824, 0.506, 'Kan Zaman', 'transparent', '#f1e7cd', 0, {
-      raised: true,
-      weight: 600,
-    })
-    k.sign(span / 2 - 0.424, 2.991, 0.267, 0.284, 0.181, '22', 'transparent', '#faf4de', 0, { font: 'Arial' })
-    for (let i = -2; i <= 2; i++) {
-      const x = i * span * 0.176
-      k.rod(x, 3.438, 0.2, x, 3.531, 0.515, 0.021, iron)
-      k.cyl(x, 3.451, 0.512, 0.044, 0.109, 0.136, 'metal:#b48b61', 8)
-      k.ball(x, 3.386, 0.512, 0.055, 0.034, 0.055, '!#fbe6a6')
-    }
-    const x = 0.509,
-      pane = span - 1.433
-    shopDoor(k, 0.721 - span / 2, 1.018, blue, 'restaurantWindow:#ae997b')
-    display(k, x, pane, blue, 'restaurantWindow:#c9ab83', 0.365)
-    k.box(x, 0.142, 0.156, pane, 0.346, 0.046, 'brick:#593739')
-    k.box(x, 0.971, 0.165, pane - 0.12, 0.049, 0.085, '#d4bf9a')
-    k.box(x - pane / 4, 0.661, 0.147, pane / 2 - 0.076, 0.513, 0.064, '#b4763c')
-    for (let i = -5; i <= 5; i++) k.box(x - pane / 4 + i * 0.136, 0.677, 0.19, 0.035, 0.539, 0.042, '#e2b074')
+
+// Show the plate edges behind the privacy screen. Each stack has one
+// back and a stepped profile rising towards the glass.
+function plates(k: Kit, x: number, count: number, tint: string) {
+  face(k, x, 0.834 + count * 0.021, 0.156, 0.214, count * 0.043, tint)
+  for (let i = 0; i < count; i++) {
+    const y = 0.829 + i * 0.043
+    quad(
+      k,
+      [x - 0.104, y, 0.166],
+      [x + 0.104, y, 0.166],
+      [x + 0.122, y + 0.034, 0.21],
+      [x - 0.122, y + 0.034, 0.21],
+      tint
+    )
+    face(k, x, y + 0.037, 0.215, 0.236, 0.008, '#b5a794')
+  }
+}
+
+function counter(k: Kit, x: number, pane: number) {
+  const left = x - pane / 4,
+    right = x + pane / 4
+  // Cane counter front on the left and a blue-grey privacy band in
+  // front of stacks of dishes on the right.
+  k.box(left + 0.228, 0.629, 0.124, pane / 2 - 0.487, 0.653, 0.11, '#89532e')
+  const length = pane / 2 - 0.523
+  for (let i = 0; i < 17; i++) {
+    const u = left + 0.228 + ((i - 8) * length) / 17
+    const dx = length / 34 - 0.005
+    for (const s of [-1, 1])
+      quad(
+        k,
+        [u, 0.341, 0.212],
+        [u + s * dx, 0.341, 0.184],
+        [u + s * dx, 0.933, 0.184],
+        [u, 0.933, 0.212],
+        ['#edb46b', '#db994d', '#d79950'][i % 3]
+      )
+  }
+  k.box(left + 0.167, 0.972, 0.154, pane / 2 - 0.377, 0.107, 0.175, '#d6c8ab')
+  for (const i of [-1, 0, 1]) {
+    const u = left + 0.488 + i * 0.204
+    taper(k, u, 1.087, 0.161, 0.081, 0.059, 0.134, '#eee9d6')
+    for (let j = 0; j < 4; j++) face(k, u, 1.043 + j * 0.036, 0.24, 0.142, 0.012, '#bbb4a6')
+  }
+  // Clear counter case with angled uprights carrying the stack of tubs.
+  const tubs = left + 0.331
+  k.box(tubs, 1.361, 0.154, 0.437, 0.09, 0.131, '#d5b764')
+  for (const s of [-1, 1]) {
+    k.box(tubs + s * 0.21, 1.17, 0.16, 0.033, 0.34, 0.031, '#948b72', 0, 0, s * 0.328)
+    const u = tubs - 0.028 + s * 0.09
+    taper(k, u, 1.555, 0.177, 0.086, 0.076, 0.327, '#d7923e')
+    for (let i = 0; i < 9; i++) face(k, u, 1.419 + i * 0.036, 0.264, 0.159, 0.008, '#fabe64')
+  }
+  oval(k, tubs - 0.086, 1.656, 0.269, 0.181, 0.182, '#e1bb6a', 12)
+  oval(k, tubs - 0.086, 1.656, 0.273, 0.139, 0.139, '#403538', 12)
+  k.box(right, 0.794, 0.146, pane / 2 - 0.083, 0.089, 0.184, '#a6a096')
+  face(k, right, 0.533, 0.121, pane / 2 - 0.126, 0.403, '#6b726e')
+  for (let j = -2; j <= 2; j++)
+    plates(k, right + j * 0.267, 4 + ((j + 2) % 3), j === 0 || j === -1 ? '#a0644a' : '#f8f1df')
+  face(k, right, 1.31, 0.269, pane / 2 - 0.1, 0.012, '#b4b9ae')
+  // Rotary spit and a brushed steel extractor with a chequered lip.
+  const spit = right + 0.357
+  face(k, spit - 0.095, 1.479, 0.082, 0.976, 1.298, '#393434')
+  k.box(spit, 1.451, 0.128, 0.028, 1.23, 0.026, '#c3b7a9')
+  k.box(right + 0.24, 2.37, 0.12, pane / 2 - 0.612, 0.575, 0.074, '#706e66')
+  // Irregular tapered layers above the dishes, with a narrow lit edge.
+  for (let i = 0; i < 16; i++) {
+    const width = 0.135 + 0.029 * Math.sin(i * 1.73) - Math.max(0, i - 10) * 0.011
+    const y = 1.26 + i * 0.028,
+      z = 0.165 + 0.021 * Math.cos(i * 0.347)
     for (const s of [-1, 1]) {
-      const centre = x + (s * pane) / 4
-      for (let i = -2; i <= 2; i++) {
-        const px = centre + i * 0.151
-        k.cyl(px, 2.374, 0.164, 0.009, 0.009, 0.726, '#5b4833', 6)
-        k.cyl(px, 2.027, 0.164, 0.026, 0.035, 0.1, 'metal:#bf8e5a', 7)
-        k.ball(px, 1.958, 0.164, 0.046, 0.062, 0.046, '!#ffda85')
-      }
-      for (let i = -1; i <= 1; i++)
-        for (let j = 0; j <= i + 2; j++)
-          k.cyl(centre + i * 0.27, 1.032 + j * 0.052, 0.167, 0.118, 0.085, 0.055, '#e4ddc9', 9)
-      cafeTable(k, centre)
+      const u = spit + s * width,
+        v = spit + s * (width + 0.016 * Math.sin(i * 0.92))
+      quad(
+        k,
+        [spit, y, z + 0.055],
+        [u, y + 0.01, z],
+        [v, y + 0.047, z],
+        [spit, y + 0.028, z + 0.055],
+        ['#cf8841', '#b3713d', '#e4b368', '#eda864'][(i + (s === 1 ? 2 : 0)) % 4]
+      )
     }
-    k.box(x, 1.541, 0.244, pane - 0.101, 2.242, 0.012, 'plateGlass:#cfdad6')
-    k.box(x, 1.521, 0.241, 0.044, 2.392, 0.06, blue)
+  }
+  k.box(right + 0.242, 2.035, 0.133, pane / 2 - 0.594, 0.521, 0.123, '#9a9890')
+  face(k, right + 0.242, 1.81, 0.201, pane / 2 - 0.602, 0.027, '#d4cebd')
+  for (let i = -7; i <= 7; i++)
+    for (let j = 0; j < 6; j++) {
+      const u = right + 0.218 + i * 0.067 + (j % 2) * 0.033,
+        y = 1.865 + j * 0.077
+      quad(
+        k,
+        [u - 0.026, y, 0.201],
+        [u, y - 0.032, 0.201],
+        [u + 0.026, y, 0.201],
+        [u, y + 0.034, 0.201],
+        ['#c8c6b9', '#d4cbb8', '#bfb7a5'][(i + 8 * j + 8) % 3]
+      )
+    }
+  const clock = left - 0.082
+  face(k, clock, 2.171, 0.109, 0.012, 0.958, '#857156')
+  oval(k, clock, 1.736, 0.123, 0.333, 0.343, '#c5ae81')
+  oval(k, clock, 1.736, 0.127, 0.312, 0.319, '#382b2a')
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6
+    const dx = Math.cos(angle),
+      dy = Math.sin(angle)
+    k.tri(
+      [clock + dx * 0.106, 1.736 + dy * 0.106, 0.136],
+      [clock + dx * 0.148 + dy * 0.011, 1.736 + dy * 0.148 - dx * 0.011, 0.136],
+      [clock + dx * 0.148 - dy * 0.011, 1.736 + dy * 0.148 + dx * 0.011, 0.136],
+      '#d3b684'
+    )
+  }
+  for (const s of [-1, 1])
+    k.tri(
+      [clock - 0.011, 1.727, 0.144],
+      [clock + 0.011, 1.741, 0.144],
+      [clock + 0.077 * s, 1.801, 0.144],
+      white
+    )
+  for (const s of [-1, 1]) {
+    const centre = x + (s * pane) / 4
+    for (let i = -2; i <= 2; i++) bulb(k, centre + i * 0.113, 1.993, 0.241, 2.664)
+  }
+}
+
+// Enamel transfer on the left pane. The covered bowl sits just above
+// the horizontal bars and the pale lettering on the glass.
+function transfer(k: Kit, x: number) {
+  const enamel = '#c6eeea'
+  k.sign(x, 1.075, 0.294, 0.859, 0.18, 'Kan Zaman', 'transparent', enamel, 0, {
+    height: 0.96,
+    weight: 600,
+    raised: true,
+  })
+  k.sign(x, 0.847, 0.294, 0.955, 0.104, 'The Taste of Lebanon', 'transparent', white, 0, {
+    height: 0.984,
+    weight: 600,
+    raised: true,
+  })
+  for (const s of [-1, 1]) face(k, x, 1.075 + s * 0.101, 0.291, 0.816, 0.012, enamel)
+  for (const s of [-1, 1]) {
+    quad(
+      k,
+      [x, 1.202, 0.292],
+      [x + s * 0.054, 1.202, 0.292],
+      [x + s * 0.119, 1.293, 0.292],
+      [x, 1.293, 0.292],
+      enamel
+    )
+    k.tri([x + s * 0.039, 1.285, 0.29], [x + s * 0.005, 1.285, 0.29], [x + s * 0.066, 1.397, 0.29], enamel)
+  }
+  oval(k, x, 1.292, 0.296, 0.252, 0.026, enamel, 10)
+  oval(k, x, 1.294, 0.298, 0.197, 0.011, blue, 10)
+  k.at(x + 0.029, 1.407, 0.294, 0, () => {
+    const point = (angle: number, r: number): [number, number, number] => [
+      0.095 * Math.cos(angle) * r + 0.026 * Math.sin(angle) * r,
+      -0.083 * Math.cos(angle) * r + 0.029 * Math.sin(angle) * r,
+      0,
+    ]
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5,
+        b = ((i + 1) * Math.PI) / 5
+      quad(k, point(a, 1), point(b, 1), point(b, 0.74), point(a, 0.74), enamel)
+    }
   })
 }
+
+function kanZaman(k: Kit, w: number) {
+  const pane = w - 1.433,
+    x = 0.509
+  shopEntrance(k, 0.721 - w / 2, 1.018, blue, room, 2.212, 0.5, 0.033)
+  k.box(0.721 - w / 2, 2.489, 0.13, 1.02, 0.574, 0.218, blue)
+  field(k, 0.721 - w / 2, 2.479, 0.271, 0.737, 0.466, blue, '#202937')
+  k.box(x + pane / 4, 1.062, 0.26, pane / 2 - 0.1, 0.494, 0.01, 'plateGlass:#becac3')
+  windowBay(k, x, pane, 0.377, 2.666, blue, room, 'plateGlass:#ced7d6', '#443435', -0.001)
+  k.box(x, 2.718, 0.168, pane, 0.129, 0.252, blue)
+  k.box(x, 1.506, 0.287, 0.05, 2.327, 0.07, blue)
+  k.box(x - pane / 2 + 0.396, 1.497, 0.278, 0.043, 2.299, 0.053, blue)
+  // Dark tiled stall riser in running bond, below the blue stepped sill.
+  for (let i = 0; i < 4; i++) {
+    const y = 0.012 + i * 0.083
+    face(k, x, y, 0.244, pane - 0.016, 0.006, '#a6a093')
+    for (let j = 0; j < 15; j++) {
+      const u = x + ((j - 7.5 + (i % 2) * 0.5) * pane) / 15
+      face(k, u, y + 0.041, 0.246, 0.006, 0.079, '#a6a093')
+    }
+  }
+  counter(k, x, pane)
+  notice(k, x - pane * 0.427, 1.591, 0.293, 0.226, 0.329, '#f6e9d3', '#674b32')
+  notice(k, x - pane * 0.342, 1.573, 0.293, 0.178, 0.263, '#64977d', '#41483a')
+  transfer(k, x - pane * 0.229)
+  k.sign(0.288, 3.061, 0.328, 1.857, 0.485, 'Kan Zaman', 'transparent', white, 0, {
+    raised: true,
+    font: 'Trebuchet MS,Arial,sans-serif',
+    height: 1.011,
+    weight: 600,
+    tracking: -0.054,
+  })
+  inscription(k, w / 2 - 0.441, 2.937, 0.331, 0.122, '22', white)
+  inscription(k, 0.794 - w / 2, 2.937, 0.331, 0.107, '01223643255', white)
+  lamps(k, w, '#c1a075')
+  // The exposed flex hangs in shallow loops between the brass lights.
+  for (let i = -2; i < 2; i++) {
+    const cord = (s: number, t: number): [number, number, number] => [
+      (i + s) * w * 0.177,
+      3.546 + t - (i === -1 || i === 0 ? 0.812 : 0.496) * s * (1 - s),
+      0.538,
+    ]
+    for (let j = 0; j < 6; j++) {
+      const a = j / 6,
+        b = (j + 1) / 6
+      quad(k, cord(a, -0.004), cord(b, -0.004), cord(b, 0.004), cord(a, 0.004), '#b2afa3')
+    }
+  }
+  for (const s of [-1, 1]) cafeTable(k, x + (s * pane) / 4)
+}
+
 const model: BuildingDetail = {
   id: 'w135037214',
   name: 'Kan Zaman',
   aliases: ['20 Mill Road', '22 Mill Road'],
   view: [1116.8, 286.41, 1110.3, 296.25, 3.97],
-  ...guestShop(
-    { front: [1112.8, 297.8], wall: 'stock:#d8c4a0', offset: -0.18, bayWidth: 1.583, stack: true },
+  ...millSpiceTerrace(
+    {
+      front: [1112.8, 297.8],
+      wall: 'stock:#d4cdbb',
+      offset: -0.18,
+      bayWidth: 1.583,
+      frame: '#f6f0e4',
+      cap: '#36404a',
+      flat: 20,
+      flatPaint: '#363943',
+      paint: blue,
+      stack: true,
+    },
     kanZaman
   ),
 }

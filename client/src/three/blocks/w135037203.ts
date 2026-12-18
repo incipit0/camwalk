@@ -1,68 +1,211 @@
 import type { Kit } from '../kit'
-import { display, guestShop, shopDoor, shopfront } from '../regional/millGuestShops'
+import type { Point } from '../regional/millParadeRoof'
+import { face, inscription, millSpiceTerrace, oval, quad } from '../regional/millSpiceTerrace'
+import { bottle, lamps, notice, shopEntrance, windowBay } from '../regional/millSpiceWindows'
 import type { BuildingDetail } from './types'
 
-// The photograph shows a low arch, small green overlights and shelves on
-// both sides of the door. Keep the stock inside the window line.
+// The central arch and green square lights survive from the earlier front.
 // https://millroadtraders.wordpress.com/2014/10/26/spice-gate/
-// A later photograph shows the red fascia with a line of spotlights.
-// https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/
-const red = '#923b35',
-  trim = '#683734'
-function grocer(k: Kit, w: number) {
-  shopfront(k, w, red, -1, (span) => {
-    k.sign(0, 3.119, 0.259, span - 0.49, 0.549, 'SPICE GATE', 'transparent', '#f6e5c8', 0, {
-      weight: 600,
-      tracking: 0.07,
-    })
-    for (const i of [-1.5, -0.5, 0.5, 1.5]) {
-      const x = i * span * 0.207
-      k.rod(x, 3.493, 0.273, x, 3.498, 0.62, 0.021, 'metal:#382f2d')
-      k.cyl(x, 3.468, 0.614, 0.052, 0.111, 0.138, 'metal:#7d715b', 8)
-      k.cyl(x, 3.395, 0.614, 0.087, 0.084, 0.022, '!#fbe9ce', 8)
-    }
-    const pane = (span - 1.58) / 2
-    shopDoor(k, 0, 1.176, trim, 'shopWindow:#e6cfaa')
-    for (const s of [-1, 1]) {
-      const x = s * (0.588 + pane / 2)
-      display(k, x, pane, trim, 'shopWindow:#e6cfaa', 0.37)
-      for (const y of [0.716, 1.128, 1.551]) {
-        k.box(x, y, 0.183, pane - 0.113, 0.069, 0.118, red)
-        for (let i = 0; i < 6; i++) {
-          const height = 0.18 + ((i + 1) % 3) * 0.039
-          const jar = x + ((i - 2.5) * (pane - 0.16)) / 6
-          k.box(
-            jar,
-            y + 0.04 + height / 2,
-            0.16,
-            0.181,
-            height,
-            0.073,
-            ['#b88844', '#cb5c3c', '#8d9f67', '#dab56d'][i % 4]
-          )
-          k.box(jar, y + 0.16, 0.202, 0.124, 0.079, 0.023, '#f3ddab')
-        }
-      }
-      k.box(x, 1.385, 0.231, pane - 0.104, 1.919, 0.009, 'plateGlass:#ccd9cc')
-      k.box(x, 2.538, 0.169, pane, 0.37, 0.094, trim)
-      for (let i = 0; i < 9; i++)
-        k.box(
-          x + ((i - 4) * pane) / 9,
-          2.537,
-          0.225,
-          pane / 9 - 0.044,
-          0.22,
-          0.028,
-          i % 2 ? '#929854' : '#d2d7a2'
-        )
-      k.box(x, 2.318, 0.212, 1.83 * Math.min(1, pane / 2), 0.041, 0.05, '!#f7e3ad')
-    }
-    for (let i = -3; i <= 3; i++) {
-      const y = 2.619 - 0.021 * i * i
-      k.box(i * 0.167, y, 0.211, 0.19, 0.075, 0.092, trim, 0, 0, -i * 0.236)
-      k.box(i * 0.167, y + 0.083, 0.173, 0.129, 0.095, 0.041, '#b4ba82')
-    }
+// June 2024 panorama shows five swan neck lights, an oval badge, a white
+// door and green glazed tiles below the red window strips. April 2026
+// confirms the colours and projecting sign from the other end of the row.
+// https://www.google.com/maps/@52.2014648,0.1335721,3a,78y,213h,99t/data=!3m5!1e1!3m3!1sCIHM0ogKEICAgICLxrnWMA!2e10!3e12
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=OBjSZhYRyE54BJqLavhoOg&heading=280&pitch=2&fov=15
+const red = '#bd4248',
+  cream = '#ece6dd',
+  green = '#43714e',
+  room = 'retailWindow:#b5ada4'
+
+function badge(k: Kit, w: number) {
+  lamps(k, w, '#e0d9ca')
+  for (const [z, a, b, colour] of [
+    [0.343, 1.488, 0.904, '#212d23'],
+    [0.367, 1.464, 0.879, cream],
+    [0.382, 1.396, 0.828, green],
+  ] as const)
+    oval(k, 0, 3.04, z, a, b, colour, 30)
+  k.sign(0, 3.143, 0.389, 1.178, 0.395, 'Spice', 'transparent', '#fffbea', 0, { weight: 600, height: 0.96 })
+  k.sign(0.07, 2.858, 0.394, 0.774, 0.215, 'GATE', 'transparent', cream, 0, {
+    weight: 600,
+    height: 0.94,
+    tracking: 0.08,
   })
+  k.sign(-1.557, 3.032, 0.328, 1.443, 0.179, 'INTERNATIONAL', 'transparent', cream, 0, {
+    height: 0.97,
+    weight: 600,
+  })
+  k.sign(1.403, 3.032, 0.328, 1.164, 0.18, 'FINE FOODS', 'transparent', cream, 0, { height: 0.97, weight: 600 })
+  inscription(k, w / 2 - 0.542, 3.044, 0.328, 0.169, '14', '#fff1bf')
+  const x = -w / 2 - 0.51
+  k.box(x, 3.898, 0.42, 0.136, 0.442, 0.644, '#e5d7ae')
+  k.box(x, 3.898, 0.096, 0.106, 0.211, 0.198, '#544d41')
+  for (const s of [-1, 1])
+    k.sign(
+      x + s * 0.072,
+      3.888,
+      0.423,
+      0.58,
+      0.249,
+      'SPICE GATE',
+      'transparent',
+      '#303037',
+      (s * Math.PI) / 2,
+      { height: 0.88, font: 'Arial,sans-serif' }
+    )
+}
+
+function produce(k: Kit, x: number) {
+  // Tapered piles of produce in the red three-level rack. The physical
+  // centres rise towards the pane so the stock also reads from the side.
+  const fruit = ['#8baf6b', '#d5b733', '#c47038']
+  for (const s of [-1, 1]) k.box(x + s * 0.398, 1.164, 0.207, 0.035, 1.423, 0.053, red)
+  for (const [i, y] of [0.805, 1.181, 1.562].entries()) {
+    k.box(x, y, 0.154, 0.845, 0.069, 0.183, red)
+    face(k, x, y + 0.104, 0.101, 0.761, 0.179, '#644736')
+    for (let j = 0; j < 7; j++) {
+      const u = x + (j < 4 ? j - 1.5 : j - 5) * 0.179,
+        v = y + (j < 4 ? 0.094 : 0.227) + 0.009 * Math.sin(i + j * 2),
+        z = j < 4 ? 0.182 : 0.15
+      const edge = (a: number): Point => [
+        u + 0.092 * Math.cos((a * Math.PI) / 4),
+        v + 0.085 * Math.sin((a * Math.PI) / 4),
+        z,
+      ]
+      for (let a = 0; a < 8; a++)
+        k.tri(
+          [u - 0.014, v + 0.012, z + 0.045],
+          edge(a),
+          edge(a + 1),
+          a === 2 ? ['#b7c879', '#f9de75', '#f7b268'][i] : fruit[i]
+        )
+      k.tri(
+        [u - 0.024, v + 0.088, z + 0.003],
+        [u + 0.032, v + 0.075, z + 0.005],
+        [u + 0.009, v + 0.061, z + 0.021],
+        '#49603c'
+      )
+    }
+  }
+  face(k, x - 0.826, 0.602, 0.232, 0.756, 0.251, '#a56838')
+  for (let i = 0; i < 3; i++) {
+    const u = x - 0.64 - i * 0.182,
+      y = i === 1 ? 0.991 : 0.806,
+      z = i === 1 ? 0.168 : 0.205
+    oval(k, u, y, z, 0.348, 0.31, '#6c9459', 10)
+    for (const s of [-1, 0, 1]) oval(k, u + s * 0.086, y, z + 0.005, 0.037, 0.248, '#3e5c3b', 6)
+  }
+}
+
+function shelves(k: Kit, x: number, w: number) {
+  const palette = ['#d5a140', '#898349', '#586332', '#a23d22', '#e4ba73', '#c4c48c']
+  const span = w * 0.784
+  face(k, x, 1.268, 0.071, span, 1.752, '#463c2f')
+  for (const s of [-1, 1]) k.box(x + (s * span) / 2, 1.274, 0.139, 0.038, 1.75, 0.156, '#876446')
+  for (const [j, y] of [0.799, 1.128, 1.471, 1.808].entries()) {
+    k.box(x, y, 0.149, span, 0.042, 0.144, '#967456')
+    for (let i = 0; i < 8; i++) {
+      const px = x + ((i - 3.5) * span) / 8
+      const height = 0.226 + ((i + j) % 3) * 0.031
+      if ((i + j) % 3 === 0) {
+        face(k, px, y + height / 2 + 0.02, 0.187, span / 8 - 0.012, height, palette[(i + j) % 6])
+        for (const s of [-1, 1])
+          face(k, px, y + height / 2 + 0.02 + s * 0.049, 0.195, span / 8 - 0.019, 0.025, '#f5ce7f')
+      } else
+        bottle(
+          k,
+          px,
+          y + 0.019,
+          0.196,
+          span / 8 - 0.014,
+          height,
+          palette[(Math.floor(i / 2) + j) % 6],
+          i % 3 === 2 ? cream : '#c6a158'
+        )
+    }
+  }
+  notice(k, x + 0.208, 1.148, 0.243, 0.367, 0.331, '#cadaeb', '#30629f')
+}
+
+function grocer(k: Kit, w: number) {
+  badge(k, w)
+  const opening = 0.824,
+    outside = w / 2 - 0.259,
+    pane = outside - opening
+  shopEntrance(k, 0, 1.176, cream, room, 2.72, 0.463, 0.014)
+  notice(k, 0, 1.524, 0.162, 0.207, 0.268, cream, green)
+  for (const s of [-1, 1]) {
+    const x = s * (opening + pane / 2)
+    windowBay(k, x, pane, 0.367, 2.457, cream, room, 'plateGlass:#d7e3e0', '#416050', s === 1 ? 0.003 : -0.011)
+    for (const y of [0.073, 0.202, 0.331]) face(k, x, y, 0.246, pane - 0.016, 0.005, '#627160')
+    for (let i = -6; i <= 6; i++) face(k, x + (i * pane) / 14, 0.157, 0.245, 0.005, 0.356, '#627160')
+    if (s === 1) produce(k, x + 0.339)
+    else shelves(k, x - 0.025, pane)
+    face(k, x, 0.544, 0.288, pane - 0.063, 0.276, '#ac4337')
+    k.sign(
+      x,
+      0.526,
+      0.296,
+      pane - 0.114,
+      0.101,
+      s === 1 ? 'HERBS & SPICES • MIDDLE EASTERN SPECIALITIES' : 'FRESH HALAL MEAT • FRESH FRUIT & VEG',
+      'transparent',
+      '#fdefd7',
+      0,
+      { height: 0.92, weight: 700, font: 'Arial,sans-serif' }
+    )
+    notice(k, x - s * pane * 0.334, 1.535, 0.291, 0.193, 0.29, cream, green)
+    // Coloured small panes above the displays, with the lead left dark.
+    face(k, x, 2.599, 0.247, pane, 0.287, '#34393a')
+    for (let i = 0; i < 14; i++)
+      for (let j = 0; j < 2; j++)
+        face(
+          k,
+          x + ((i - 6.5) * pane) / 14,
+          2.543 + 0.121 * j,
+          0.261,
+          pane / 14 - 0.009,
+          0.111,
+          ['#838b82', '#839480', '#637762', '#606b68'][(i * 3 + j) % 4]
+        )
+    face(k, x, 2.389, 0.233, pane - 0.19, 0.038, '!#ffefca')
+    // Chamfered window returns frame the original door and threshold.
+    const a = 0.586 * s,
+      b = opening * s
+    for (const [lo, hi, colour] of [
+      [-0.035, 0.348, '#26322e'],
+      [0.348, 0.406, cream],
+      [0.406, 0.684, '#993e39'],
+      [0.684, 2.409, 'glass:#424c4d'],
+      [2.409, 2.703, '#626954'],
+    ] as const)
+      quad(k, [a, lo, 0.175], [b, lo, 0.285], [b, hi, 0.285], [a, hi, 0.175], colour)
+    k.box(b, 1.539, 0.278, 0.052, 2.346, 0.064, cream)
+    face(k, a, 1.517, 0.193, 0.039, 2.357, cream)
+  }
+  // Segmental arch. Use a continuous strip to keep its soffit joined.
+  const curve = (i: number, h: number, z: number): [number, number, number] => {
+    const t = i / 7
+    return [opening * t, 2.65 + h - 0.218 * t * t, z]
+  }
+  for (let j = -7; j < 7; j++) {
+    quad(
+      k,
+      curve(j, 0, 0.292),
+      curve(j + 1, 0, 0.292),
+      curve(j + 1, 0.041, 0.292),
+      curve(j, 0.041, 0.292),
+      cream
+    )
+    quad(k, curve(j, 0, 0.292), curve(j + 1, 0, 0.292), curve(j + 1, 0, 0.152), curve(j, 0, 0.152), '#b7b1a5')
+    quad(
+      k,
+      curve(j, 0.038, 0.279),
+      curve(j + 1, 0.038, 0.279),
+      [((j + 1) * opening) / 7, 2.757, 0.279],
+      [(j * opening) / 7, 2.757, 0.279],
+      '#69745e'
+    )
+  }
 }
 
 const model: BuildingDetail = {
@@ -70,6 +213,18 @@ const model: BuildingDetail = {
   name: 'Spice Gate',
   aliases: ['14 Mill Road'],
   view: [1100.05, 275.56, 1093.55, 285.4, 3.97],
-  ...guestShop({ front: [1096.3, 287.3], wall: 'stock:#dbc49f', offset: 0.21, bayWidth: 1.684 }, grocer),
+  ...millSpiceTerrace(
+    {
+      front: [1096.3, 287.3],
+      wall: 'stock:#dacfc0',
+      offset: 0.21,
+      bayWidth: 1.684,
+      frame: '#f6f2e8',
+      flat: 14,
+      flatPaint: red,
+      paint: red,
+    },
+    grocer
+  ),
 }
 export default model
