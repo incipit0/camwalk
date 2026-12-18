@@ -1,56 +1,402 @@
 import { iron, ivory, sans, slate } from '../regional/millCoopShops'
+import { face, oval, quad, rail, stroke } from '../regional/coventGardenJunction'
 import type { Kit } from '../kit'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
-// The projecting shop cuts across the old cinema. Its two oblique edges
-// turn into Covent Garden well before the gable of the auditorium.
-// https://capturingcambridge.org/mill-road-area/mill-road/44amillroad/
-// https://www.rightmove.co.uk/properties/773401063556017
-const wall = 'stock:#d3d0bc',
-  cladding = 'metal:#525b69',
-  frame = '#272c32'
+const wall = 'plaster:#fffef5',
+  grey = 'plaster:#c3c5c1',
+  frame = '#24272a',
+  black = '#141a21',
+  cladding = 'metal:#4e5663',
+  trim = 'metal:#b0b2af',
+  pier = 'brick:#796775',
+  pane = 'plateGlass:#bacccd',
+  blue = '#73e1f7',
+  teal = '#007790'
+
+// The 1913 Playhouse side walls were 25 feet high. The 1960s work took
+// down the two towers, closed the auditorium with a gable, and added the
+// low splayed shop in front of it. The flank walls converge towards the yard.
+// https://capturingcambridge.org/wp-content/uploads/2015/09/Sally_Ann-_Report_3rd_edn.pdf#page=14
+const eave = 7.62,
+  top = 10.71
 function auditorium(k: Kit) {
-  const left = -5.362,
-    right = 9.812,
-    ridge = (left + right) / 2
-  k.box(ridge, 6.52, -17.201, right - left, 1.736, 20.6, 'plaster:#bcbab2')
-  for (const z of [-6.901, -27.501]) {
-    k.tri([left, 7.388, z], [right, 7.388, z], [ridge, 9.873, z], 'plaster:#bcbab2')
-    for (const x of [left, right]) k.rod(x, 7.388, z, ridge, 9.873, z, 0.093, iron)
+  const front = -6.185,
+    back = -27.866
+  for (const [z, l, r] of [
+    [front, -5.707, 10.819],
+    [back, -5.41, 9.897],
+  ]) {
+    const m = (l + r) * 0.5,
+      s = z === front ? 1 : -1
+    face(k, m, 6.685, z, r - l, 1.87, wall)
+    k.tri([l, eave, z], [r, eave, z], [m, top, z], wall)
+    for (const x of [l, r]) {
+      const angle = Math.atan((top - eave) / (m - x))
+      k.box(
+        (x + m) / 2,
+        (eave + top) / 2,
+        z,
+        Math.hypot(m - x, top - eave) + 0.203,
+        0.192,
+        0.24,
+        grey,
+        0,
+        0,
+        angle
+      )
+      k.box(
+        (x + m) / 2,
+        (eave + top) / 2 + 0.099,
+        z,
+        Math.hypot(m - x, top - eave) + 0.248,
+        0.066,
+        0.267,
+        trim,
+        0,
+        0,
+        angle
+      )
+      k.box(x + (x < m ? 0.076 : -0.076), 6.739, z + s * 0.04, 0.197, 1.917, 0.193, grey)
+    }
+    k.box(m, 8.141, z + s * 0.046, 0.083, 4.73, 0.105, trim)
+    for (const y of [6.59, 8.25, 9.94]) k.box(m, y, z + s * 0.062, 0.127, 0.042, 0.137, iron)
   }
-  for (const s of [-1, 1])
-    k.box(ridge + (s * (right - left)) / 4, 8.631, -17.201, 8.024, 0.138, 20.704, slate, 0, 0, -s * 0.316)
-  k.rod(ridge, 9.902, -6.834, ridge, 9.902, -27.558, 0.094, iron)
+  for (const [x, u] of [
+    [-5.707, -5.41],
+    [10.819, 9.897],
+  ]) {
+    quad(k, [x, eave, front], [2.556, top, front], [2.2435, top, back], [u, eave, back], slate)
+    k.rod(x, eave, front, u, eave, back, 0.103, iron)
+  }
+  k.rod(2.556, top, front, 2.2435, top, back, 0.107, trim)
 }
-function glazing(k: Kit, x: number, w: number, count: number) {
-  const boxes = ['#c1bf82', '#d39d61', '#a6bda7', '#cb7763', '#e2d5b5', '#84a7aa']
-  // Shallow shelving behind the continuous pane. Keep the mullions in
-  // front of the packages and the horizontal safety strip on the glass.
-  k.box(x, 1.447, 0.029, w, 2.819, 0.066, '#655d50')
-  k.box(x, 2.521, 0.065, w, 0.731, 0.037, '#a69b84')
-  const shelf = w / count
-  for (let i = 0; i < count; i++) {
-    const centre = x - w / 2 + (i + 0.5) * shelf
-    k.box(centre, 2.593, 0.096, shelf * 0.78, 0.068, 0.037, '!#f3eacb')
-    k.box(centre, 0.387, 0.095, shelf - 0.125, 0.52, 0.066, '#414a47')
-    for (let j = 0; j < 4; j++) {
-      const y = 0.631 + j * 0.378
-      k.box(centre, y, 0.118, shelf - 0.086, 0.061, 0.136, '#dbd2b9')
-      if (j === 3) continue
-      for (let col = 0; col < 7; col++) {
-        const px = centre + ((col - 3) * (shelf - 0.103)) / 7,
-          idx = i + j * 2 + col
-        const h = 0.241 + 0.032 * (idx % 3)
-        k.box(px, y + 0.032 + h / 2, 0.114, (shelf - 0.229) / 7, h, 0.081, boxes[idx % boxes.length])
-        k.box(px, y + h * 0.624, 0.159, (shelf - 0.573) / 7, 0.058, 0.023, '#f1e0b8')
+
+// A two-by-two setting of round letters. Extrude the large cyan ones
+// back to the folded sheet. The blade is a two-sided, flat print.
+// https://www.rightmove.co.uk/properties/773401063556017
+function letters(k: Kit, x: number, y: number, z: number, r: number, blade = false) {
+  const segments = blade ? 12 : 16
+  const colour = blade ? ivory : blue
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const cx = x + sx * r * 1.024,
+        cy = y + sy * r * 1.016
+      const gap = sx < 0 && sy > 0 ? 0.627 : 0
+      const p = (i: number, radius: number, d: number): [number, number, number] => {
+        const theta = gap + (i * (2 * Math.PI - 2 * gap)) / segments
+        return [cx + Math.cos(theta) * radius * r, cy + Math.sin(theta) * radius * r, d]
+      }
+      for (let i = 0; i < segments; i++) {
+        quad(k, p(i, 0.5, z), p(i, 1, z), p(i + 1, 1, z), p(i + 1, 0.5, z), colour)
+        if (!blade)
+          for (const rad of [0.5, 1])
+            quad(k, p(i, rad, z), p(i + 1, rad, z), p(i + 1, rad, 0.159), p(i, rad, 0.159), teal)
+      }
+      if (gap && !blade)
+        for (const end of [0, segments]) {
+          quad(k, p(end, 1, z), p(end, 0.5, z), p(end, 0.5, 0.159), p(end, 1, 0.159), teal)
+        }
+      if (sx > 0 && sy < 0) {
+        if (blade) face(k, cx - 0.75 * r, cy - r * 0.935, z + 0.003, r * 0.5, r * 1.87, colour)
+        else k.box(cx - 0.75 * r, cy - r * 0.935, (z + 0.165) * 0.5, r * 0.5, r * 1.87, z - 0.155, colour)
       }
     }
+}
+function blade(k: Kit, x: number) {
+  k.box(x, 4.137, 0.191, 0.168, 0.877, 0.125, iron)
+  for (const y of [3.856, 4.418]) k.box(x, y, 0.377, 0.054, 0.054, 0.342, frame)
+  k.box(x, 4.133, 0.902, 0.119, 0.812, 0.792, teal)
+  for (const s of [-1, 1])
+    k.at(x + s * 0.063, 4.177, 0.902, (s * Math.PI) / 2, () => letters(k, 0, 0, 0, 0.137, true))
+}
+
+// The black box fascia wraps both bends. The near-black folded panels
+// have a narrow bright arris and a much broader shadow face.
+// October 2024, https://www.google.com/maps/@?api=1&map_action=pano&pano=dau_1LURbNgfxqRQusG01w&heading=244&pitch=5
+function parapet(k: Kit, w: number, corner: boolean) {
+  const side = corner ? 0.06 : 0.018
+  k.box(0, 4.577, 0.073, w + side, 2.383, 0.175, cladding)
+  const ribs = Math.round(w / 0.166)
+  for (let i = 0; i < ribs; i++) {
+    const x = ((i + 0.5) / ribs - 0.5) * w
+    for (const s of [-1, 1]) {
+      const v = x + (s < 0 ? -0.008 : 0.022)
+      quad(
+        k,
+        [v, 3.439, 0.157],
+        [v, 5.776, 0.157],
+        [x, 5.776, 0.184],
+        [x, 3.439, 0.184],
+        s < 0 ? '#535a62' : '#262830'
+      )
+    }
   }
-  k.box(x, 1.459, 0.204, w - 0.047, 2.817, 0.016, 'plateGlass:#c4d6d3')
-  for (let i = 0; i <= count; i++) k.box(x - w / 2 + i * shelf, 1.447, 0.176, 0.061, 2.916, 0.183, frame)
-  k.box(x, 0.061, 0.174, w, 0.172, 0.196, frame)
-  k.box(x, 1.411, 0.218, w - 0.105, 0.074, 0.021, '#d7dbc9')
+  k.box(0, 5.772, 0.086, w + 0.114, 0.132, 0.325, trim)
+  k.box(0, 5.701, 0.164, w + 0.098, 0.033, 0.186, frame)
+  k.box(0, 3.187, 0.139, w + 0.143, 0.591, 0.36, black)
+  k.box(0, 3.488, 0.184, w + 0.202, 0.066, 0.451, iron)
+  k.box(0, 2.895, 0.154, w + 0.156, 0.056, 0.367, cladding)
+  k.box(0, 3.443, 0.322, w + 0.15, 0.018, 0.043, '#747676')
+  for (const s of [-1, 1]) k.box(s * (w / 2 - 0.109), 1.43, 0.103, 0.268, 2.937, 0.241, pier)
+}
+
+// Two rows of narrow obscured overlights and a row of white vinyl dots
+// above four courses of dark brick. Keep the junction clear of the frame.
+function overlights(k: Kit, x: number, w: number) {
+  k.box(x, 2.629, 0.16, w, 0.476, 0.078, 'glass:#b8c3c4')
+  for (const y of [2.407, 2.846]) rail(k, x, y, 0.194, w, 0.057, 0.122, frame)
+  face(k, x, 2.626, 0.213, w, 0.022, '#544e48')
+  const n = Math.round(w / 0.162)
+  for (let i = 0; i < n; i++) {
+    const u = x + w * ((i + 0.5) / n - 0.5)
+    face(k, u - (w / n) * 0.5, 2.626, 0.211, 0.013, 0.408, frame)
+    face(k, u - (w / n) * 0.5 + 0.018, 2.626, 0.205, 0.014, 0.382, i % 3 ? '#b1b5ad' : '#969d97')
+  }
+}
+function dots(k: Kit, x: number, w: number, z: number) {
+  const n = Math.round(w / 0.198)
+  for (let i = 0; i < n; i++) oval(k, x + ((i + 0.5) / n - 0.5) * w, 1.415, z, 0.051, 0.051, ivory, 6)
+}
+
+function display(k: Kit, x: number, w: number) {
+  k.box(x, 1.367, 0.215, w, 2.096, 0.012, pane)
+  k.box(x, 0.138, 0.107, w, 0.367, 0.25, pier)
+  k.box(x, 0.339, 0.143, w, 0.055, 0.291, 'metal:#979690')
+  for (const s of [-1, 0, 1]) rail(k, x + s * (w / 2 - 0.029), 1.365, 0.199, 0.064, 2.064, 0.124, frame)
+  for (const s of [-1, 1]) {
+    dots(k, x + (s * w) / 4, w / 2 - 0.066, 0.223)
+    face(k, x + (s * w) / 4, 2.275, 0.064, w * 0.361, 0.038, '!#e6e6ce')
+  }
+  overlights(k, x, w)
+}
+
+// The council plan has a bank of checkouts against the Mill Road glass,
+// the staffed counter by No. 44 and four aisles running towards the rear.
+// https://democracy.cambridge.gov.uk/documents/s55843/Appendix%202%20-%20Plans.pdf
+function till(k: Kit, x: number) {
+  k.box(x, 0.708, 0.095, 0.619, 0.733, 0.091, '#595952')
+  k.box(x, 1.044, 0.106, 0.682, 0.066, 0.173, trim)
+  face(k, x, 0.699, 0.147, 0.548, 0.558, '#70716b')
+  for (let i = 0; i < 4; i++) face(k, x - 0.118, 0.523 + i * 0.027, 0.154, 0.187, 0.011, frame)
+  rail(k, x, 1.245, 0.07, 0.067, 0.357, 0.063, iron)
+  k.box(x, 1.486, 0.102, 0.46, 0.31, 0.112, '#363b40', 0.117)
+  face(k, x - 0.006, 1.473, 0.184, 0.268, 0.116, frame)
+  face(k, x + 0.181, 1.377, 0.183, 0.018, 0.019, '!#72cd92')
+  k.box(x + 0.218, 1.168, 0.132, 0.118, 0.192, 0.086, '#2c2d2e', 0.285)
+  face(k, x, 1.008, 0.198, 0.672, 0.022, teal)
+}
+function entrance(k: Kit, x: number) {
+  // The survey and the licence drawing put the doors further round on
+  // the diagonal. Retain CamWalk's entrance centre and the clear approach.
+  // https://www.openstreetmap.org/node/11232465414
+  k.box(x, 1.226, -0.758, 3.224, 2.481, 1.595, 'retailWindow:#675e50')
+  for (const s of [-1, 1]) {
+    const c = x + s * 0.782
+    k.box(x + s * 1.305, 0.73, 0.09, 0.102, 1.434, 0.083, trim)
+    face(k, x + s * 1.305, 1.369, 0.139, 0.101, 0.056, '!#a8c974')
+    k.box(c, 1.219, 0.145, 1.507, 2.389, 0.018, pane)
+    for (const dir of [-1, 1]) rail(k, c + dir * 0.754, 1.211, 0.165, 0.048, 2.446, 0.084, frame)
+    rail(k, c, 0.134, 0.163, 1.46, 0.165, 0.071, iron)
+    face(k, c, 0.147, 0.202, 1.437, 0.096, '#83898a')
+    dots(k, c + s * 0.219, 0.955, 0.162)
+    const mark = x + s * 0.344
+    oval(k, mark, 1.416, 0.168, 0.229, 0.229, teal, 16)
+    for (const d of [-1, 1])
+      stroke(k, mark + s * 0.034, 1.416, mark - s * 0.023, 1.416 + d * 0.055, 0.174, 0.022, ivory)
+  }
+  k.box(x, 0.034, 0.124, 3.162, 0.061, 0.239, trim)
+  k.box(x, 2.345, 0.103, 3.201, 0.152, 0.223, frame)
+  overlights(k, x, 3.189)
+  k.box(x, 2.338, 0.223, 0.311, 0.122, 0.113, black)
+  face(k, x, 2.331, 0.284, 0.185, 0.048, '#313638')
+  face(k, x - 0.065, 2.331, 0.288, 0.019, 0.012, '!#89c488')
+  const notice = x + 0.711
+  face(k, notice, 1.792, 0.162, 0.409, 0.393, ivory)
+  k.sign(notice, 1.915, 0.167, 0.411, 0.154, 'Co-op Food', teal, ivory, 0, sans)
+  for (let i = 0; i < 5; i++)
+    face(k, notice - 0.02, 1.798 - i * 0.033, 0.169, i === 4 ? 0.167 : 0.29, 0.01, '#474a47')
+}
+
+function mill(k: Kit, w: number) {
+  auditorium(k)
+  parapet(k, w, false)
+  letters(k, 0.097, 4.65, 0.316, 0.364)
+  blade(k, w / 2 - 0.249)
+  k.sign(0.351, 3.171, 0.337, 8.235, 0.48, 'Welcome to 44a Mill Road’s Co-op', 'transparent', ivory, 0, {
+    ...sans,
+    height: 0.889,
+    weight: 500,
+    pixelsPerMetre: 175,
+  })
+  const door = w / 2 - 1.875,
+    left = 0.227 - w / 2,
+    right = door - 1.794,
+    mid = (left + right) / 2
+  const span = (right - left) / 2 - 0.195
+  // A single room spans both bays behind the checkout bank. The sample
+  // looks towards the stock shelves while the door looks down an aisle.
+  k.box(mid, 1.363, -0.858, right - left, 2.103, 1.798, 'retailWindow:#4b4b4c')
+  for (const s of [-1, 1]) {
+    const x = mid + s * (span / 2 + 0.19)
+    display(k, x, span)
+    for (let i = 0; i < 3; i++) till(k, x + (i - 1) * 0.875 + (s < 0 ? 0.363 : 0.056))
+  }
+  k.box(mid, 1.433, 0.121, 0.385, 2.936, 0.311, pier)
+  k.box(right + 0.089, 1.432, 0.116, 0.194, 2.936, 0.291, pier)
+  k.box(left + 0.431, 0.697, 0.109, 0.817, 0.702, 0.136, '#676864')
+  k.box(left + 0.431, 1.065, 0.119, 0.849, 0.062, 0.176, trim)
+  k.box(left + 0.37, 1.228, 0.113, 0.051, 0.299, 0.064, iron)
+  k.box(left + 0.364, 1.437, 0.107, 0.462, 0.31, 0.103, black, 0, -0.243)
+  entrance(k, door)
+}
+
+// Low ends of chillers, folded sandwich cartons and fruit trays. Leave
+// the upper lights and the ends of the return clear of shelving.
+function chiller(k: Kit, x: number, w: number) {
+  k.box(x, 0.882, 0.087, w, 1.074, 0.085, '#444640')
+  for (let j = 0; j < 3; j++) {
+    const y = 0.595 + j * 0.379,
+      n = Math.floor(w / (j ? 0.167 : 0.266))
+    for (let i = 0; i < n; i++) {
+      const u = x + w * ((i + 0.5) / n - 0.5),
+        b = (w / n) * 0.856
+      const shade = ['#b5633a', '#7c9146', '#a4af91', '#d9ba8d', '#ba9951'][(i + 2 * j + (x < 0 ? 2 : 0)) % 5]
+      if (j === 0) {
+        face(k, u, y + 0.054, 0.146, b, 0.135, '#5e5441')
+        for (const s of [-1, 1]) oval(k, u + s * 0.046, y + 0.155, 0.141, 0.097, 0.096, shade, 6)
+      } else {
+        const high = y + 0.25 + (i % 2) * 0.028
+        quad(
+          k,
+          [u - b / 2, y, 0.158],
+          [u + b / 2, y, 0.158],
+          [u + b * 0.358, high, 0.147],
+          [u - b * 0.358, high, 0.147],
+          shade
+        )
+        face(k, u, y + 0.16, 0.162, b * 0.757, 0.097, '#e9dbc0')
+        if (j === 2)
+          k.tri(
+            [u - b * 0.29, y + 0.124, 0.169],
+            [u + b * 0.26, y + 0.124, 0.169],
+            [u + b * 0.26, y + 0.196, 0.169],
+            '#705739'
+          )
+        else face(k, u, y + 0.124, 0.171, b * 0.461, 0.024, '#915631')
+      }
+      if (i % 2 === 0) face(k, u, y - 0.022, 0.206, 0.074, 0.037, ivory)
+    }
+    rail(k, x, y - 0.029, 0.141, w, 0.057, 0.114, iron)
+    face(k, x, y - 0.054, 0.202, w, 0.014, '#bfa885')
+  }
+}
+
+function cash(k: Kit, x: number) {
+  // Mapped as indoor. Keep the machine behind the angled plate glass.
+  // https://www.openstreetmap.org/node/12385256895
+  k.box(x, 1.093, 0.082, 1.16, 1.492, 0.067, trim)
+  k.box(x, 1.319, 0.138, 0.946, 0.911, 0.066, frame)
+  k.box(x, 1.452, 0.157, 0.579, 0.382, 0.057, black)
+  face(k, x - 0.09, 1.462, 0.19, 0.519, 0.349, '!#76b5c3')
+  face(k, x - 0.09, 1.546, 0.196, 0.517, 0.088, teal)
+  for (let i = 0; i < 3; i++) face(k, x - 0.098, 1.449 - i * 0.036, 0.196, 0.284 - i * 0.058, 0.008, ivory)
+  face(k, x + 0.348, 1.483, 0.187, 0.156, 0.086, '#454946')
+  face(k, x + 0.348, 1.483, 0.194, 0.123, 0.013, '!#6ee195')
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 4; j++)
+      face(k, x + 0.257 + i * 0.046, 1.367 - j * 0.034, 0.181, 0.028, 0.023, '#adaea8')
+  k.box(x, 1.147, 0.166, 0.78, 0.062, 0.072, trim)
+  face(k, x - 0.062, 1.005, 0.179, 0.482, 0.042, black)
+  k.box(x, 1.842, 0.114, 1.18, 0.074, 0.17, teal)
+  face(k, x, 1.804, 0.192, 0.96, 0.015, '!#dfedf1')
+}
+
+// Coins and overlapping scratched lines on the painted courses at child
+// height. Reconstruct the relief without transcribing individual initials.
+// Simon Middleton, August 2015, and Lucy Walker, January 2019
+// https://capturingcambridge.org/mill-road-area/mill-road/44amillroad/
+// https://www.openstreetmap.org/node/11232465415
+function coinMarks(k: Kit, x: number) {
+  const shade = '#847d70'
+  for (const [u, y, r] of [
+    [-0.39, 1.03, 0.021],
+    [-0.248, 1.219, 0.029],
+    [-0.117, 1.154, 0.019],
+    [0, 1.172, 0.036],
+    [0.044, 0.992, 0.017],
+    [0.141, 1.177, 0.018],
+    [0.23, 1.021, 0.023],
+    [0.284, 0.872, 0.019],
+    [0.334, 0.96, 0.016],
+    [0.441, 1.012, 0.034],
+    [0.531, 1.1, 0.015],
+  ]) {
+    oval(k, x + u, y, 0.011, r * 1.36, r * 1.37, ivory, 6)
+    oval(k, x + u + r * 0.09, y + r * 0.187, 0.016, r, r, '#534c42', 6)
+  }
+  for (let j = 0; j < 5; j++) {
+    const y = 0.941 + j * 0.077
+    for (let i = 0; i < 16; i++) {
+      if ((i + j) % 5 === 1) continue
+      const a = x - 0.534 + i * 0.072 - j * 0.009
+      const b = a + ((i % 3) - 1) * 0.026
+      stroke(k, a, y, b, y + 0.059, 0.019, 0.004, shade)
+      if ((i + j) % 3 === 2) stroke(k, b, y + 0.059, a + 0.033, y, 0.019, 0.004, shade)
+      if (i % 4 === 0) stroke(k, a, y + 0.033, a + 0.039, y + 0.029, 0.019, 0.004, shade)
+    }
+  }
+}
+
+// October 2024, https://www.google.com/maps/@?api=1&map_action=pano&pano=AI0aryZ3dT6NJ27QdEdw1g&heading=144&pitch=11
+function coventGarden(k: Kit, w: number) {
+  const edge = -w / 2
+  k.box(0, 5.306, -0.054, w, eave - 2.992, 0.194, grey)
+  k.box(0, 0.127, 0.038, w, 0.317, 0.103, pier)
+  k.box(0, 0.292, 0.037, w, 0.042, 0.127, '#968b80')
+  k.box(0, 3.049, 0.039, w, 0.162, 0.133, wall)
+  for (const y of [5.437, 5.813]) k.box(0, y, 0.047, w, 0.137, 0.069, wall)
+  for (let i = 0; i < 6; i++) {
+    const x = edge + ((i + 0.5) * w) / 6
+    k.box(x, 5.315, 0.038, 0.386, 4.493, 0.076, grey)
+  }
+  // Painted stock is visible low down where the 1960s render stops.
+  for (let i = 0; i < 8; i++) {
+    const y = 0.782 + i * 0.077
+    face(k, edge + 2.076, y, 0.005, 1.923 - (i % 3) * 0.126, 0.003, '#a9a59b')
+    for (let j = 0; j < 6; j++)
+      face(k, edge + 1.427 + (i % 2) * 0.111 + j * 0.223, y + 0.0385, 0.006, 0.004, 0.073, '#a9a59b')
+  }
+  coinMarks(k, edge + 2.142)
+  for (const x of [edge + 0.357, edge + 7.763, w / 2 - 0.455]) {
+    k.cyl(x, 3.778, 0.152, 0.06, 0.06, 7.61, iron, 8)
+    for (const y of [0.616, 3.178, 5.48, 7.261]) k.box(x, y, 0.118, 0.151, 0.067, 0.224, iron)
+  }
+  const d = w / 2 - 2.714,
+    v = w / 2 - 5.907
+  k.box(d, 1.178, 0.065, 2.321, 2.426, 0.139, iron)
+  for (const s of [-1, 1]) {
+    const u = d + s * 0.542
+    k.box(u, 1.145, 0.149, 1.043, 2.28, 0.062, 'metal:#777977')
+    face(k, u, 1.169, 0.188, 0.957, 2.113, '#6c716f')
+    for (const h of [0.221, 1.214, 2.069]) k.box(d + s * 1.081, h, 0.193, 0.067, 0.124, 0.05, iron)
+    k.box(d + s * 0.098, 1.103, 0.188, 0.108, 0.267, 0.049, trim)
+    k.box(d + s * 0.139, 1.145, 0.221, 0.149, 0.033, 0.058, iron)
+  }
+  k.box(d, 2.476, 0.106, 2.494, 0.106, 0.274, trim, 0.066)
+  k.box(v, 2.535, 0.053, 1.552, 0.876, 0.117, frame)
+  for (let i = 0; i < 8; i++) {
+    const y = 2.208 + i * 0.093
+    quad(
+      k,
+      [v - 0.729, y, 0.183],
+      [v + 0.729, y, 0.183],
+      [v + 0.729, y + 0.058, 0.107],
+      [v - 0.729, y + 0.058, 0.107],
+      trim
+    )
+  }
 }
 const model: BuildingDetail = {
   id: 'w134951136',
@@ -62,73 +408,27 @@ const model: BuildingDetail = {
   roofRise: 0,
   roof: slate,
   facade(k, { a, w }) {
-    const street = near(a, 1195.6, 347.3),
-      splay = near(a, 1185.3, 342),
-      atm = near(a, 1181.9, 343.6)
-    if (street || splay || atm) {
-      k.box(0, 4.364, 0.064, w, 2.834, 0.159, cladding)
-      const ribs = Math.ceil(w / 0.176)
-      for (let i = 0; i < ribs; i++)
-        k.box(((i + 0.5) / ribs - 0.5) * w, 4.591, 0.15, 0.027, 2.245, 0.054, 'metal:#272e36')
-      for (const y of [2.916, 3.455, 5.779]) k.box(0, y, 0.122, w + 0.154, 0.112, 0.328, frame)
-      k.box(0, 3.187, 0.146, w + 0.084, 0.464, 0.172, frame)
-      for (const s of [-1, 1]) k.box(s * (w / 2 - 0.122), 1.454, 0.053, 0.25, 2.96, 0.224, cladding)
-      if (street) {
-        auditorium(k)
-        k.sign(0.372, 4.621, 0.192, w * 0.54, 1.055, 'Co-op Food', 'transparent', ivory, 0, {
-          ...sans,
-          raised: true,
-        })
-        k.sign(1.3, 3.179, 0.252, 4.37, 0.4, 'Welcome to Mill Road', 'transparent', ivory, 0, sans)
-        glazing(k, -1.644, w - 3.748, 3)
-        const x = w / 2 - 1.875
-        k.box(x, 1.404, 0.026, 3.223, 2.934, 0.077, '#1d2424')
-        for (const s of [-1, 1]) {
-          k.box(x + s * 0.781, 1.269, 0.102, 1.475, 2.403, 0.059, 'glass:#90a5a6')
-          k.box(x + s * 0.777, 1.324, 0.142, 1.471, 0.082, 0.025, ivory)
-          k.box(x + s * 0.777, 0.083, 0.149, 1.51, 0.158, 0.069, iron)
-          const mark = x + s * 0.352
-          k.cyl(mark, 1.324, 0.163, 0.146, 0.146, 0.024, '#327982', 14, Math.PI / 2)
-          for (const d of [-1, 1])
-            k.rod(mark + s * 0.047, 1.324, 0.182, mark - s * 0.027, 1.324 + d * 0.064, 0.182, 0.015, ivory, 6)
-        }
-        k.box(x, 2.707, 0.126, 3.145, 0.276, 0.163, iron)
-        k.ball(x, 2.65, 0.229, 0.119, 0.072, 0.11, frame)
-      } else if (splay) glazing(k, 0, w - 0.426, 2)
-      else {
-        glazing(k, -0.897, w - 2.248, 1)
-        const x = w / 2 - 1.131
-        k.box(x, 1.403, 0.078, 1.754, 2.882, 0.17, cladding)
-        k.box(x, 1.247, 0.192, 1.235, 1.649, 0.141, 'metal:#949894')
-        k.box(x, 1.312, 0.266, 0.895, 1.156, 0.075, iron)
-        k.box(x - 0.121, 1.513, 0.315, 0.509, 0.402, 0.058, '!#6ca4a7')
-        k.box(x + 0.303, 1.468, 0.312, 0.157, 0.059, 0.064, '#84be88')
-        k.box(x, 1.107, 0.358, 0.857, 0.092, 0.247, 'metal:#a9aaa5')
-        k.box(x, 0.895, 0.317, 0.498, 0.069, 0.101, '#161819')
-        k.box(x, 2.125, 0.267, 1.372, 0.1, 0.468, iron)
+    if (near(a, 1195.6, 347.3)) mill(k, w)
+    else if (near(a, 1185.3, 342) || near(a, 1181.9, 343.6)) {
+      parapet(k, w, true)
+      const splay = near(a, 1185.3, 342),
+        depth = splay ? 0.224 : 0.129
+      k.box(0, 1.363, 0.041 - depth / 2, w - 0.423, 2.103, depth, 'retailWindow:#565149')
+      display(k, 0, w - 0.423)
+      if (splay) {
+        letters(k, 0.442, 4.628, 0.306, 0.318)
+        chiller(k, 0.262, 2.54)
+      } else {
+        chiller(k, -0.954, 1.559)
+        cash(k, w / 2 - 1.131)
       }
-    } else if (near(a, 1178, 345.2)) {
-      // The coin marks at child height survive beside the former cinema.
-      const edge = -w / 2
-      for (const [d, y] of [
-        [1.914, 1.012],
-        [2.049, 1.134],
-        [2.164, 0.999],
-        [2.281, 0.884],
-        [2.391, 1.007],
-      ])
-        k.cyl(edge + d, y, 0.012, 0.029, 0.034, 0.026, '#584d41', 8, Math.PI / 2)
-      k.box(0, 0.189, 0.039, w, 0.432, 0.081, 'brick:#655d54')
-      k.box(0, 5.76, 0.056, w, 0.148, 0.158, iron)
-      for (const x of [edge + 0.357, edge + 7.763, w / 2 - 0.455]) {
-        k.cyl(x, 2.86, 0.097, 0.07, 0.07, 5.824, iron, 9)
-        for (const y of [0.616, 3.178, 5.48]) k.cyl(x, y, 0.097, 0.09, 0.09, 0.073, iron, 9)
-      }
-      k.box(w / 2 - 2.714, 1.178, 0.065, 2.321, 2.426, 0.139, iron)
-      for (const s of [-1, 1])
-        k.box(w / 2 - 2.714 + s * 0.542, 1.145, 0.149, 1.043, 2.28, 0.062, 'metal:#777977')
-      for (let i = 0; i < 8; i++)
-        k.box(w / 2 - 5.907, 2.21 + i * 0.093, 0.054, 1.452, 0.081, 0.141, 'metal:#666562', 0.34)
+    } else if (near(a, 1178, 345.2)) coventGarden(k, w)
+    else if (near(a, 1182.3, 372.3)) {
+      // The white wall above Marvin's rises again behind the fascia.
+      const cut = w / 2 - 6.185,
+        end = 0.45 - w / 2
+      k.box((cut + end) / 2, 6.666, -0.099, cut - end, eave - 5.712, 0.201, wall)
+      k.box(w / 2 - 3.095, 5.744, 0.018, 6.334, 0.104, 0.172, iron)
     }
     return true
   },
