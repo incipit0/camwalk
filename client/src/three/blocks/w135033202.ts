@@ -1,15 +1,8 @@
 import type { Kit } from '../kit'
-import { ivory, sans } from '../regional/millCoopShops'
-import {
-  glazedDoor,
-  panel,
-  pot,
-  room,
-  slatePitch,
-  surround,
-  windmillShop,
-  type Point,
-} from '../regional/millWindmillRow'
+import { ivory, sans, slate } from '../regional/millCoopShops'
+import { panel, slates } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
+import { glazedDoor, pot, room, surround, windmillShop } from '../regional/millWindmillRow'
 import type { BuildingDetail } from './types'
 
 // Existing block plan and elevations on BBS 13504/08c and 06c, November
@@ -59,7 +52,7 @@ function upstairs(k: Kit, w: number) {
       width = y - x,
       drip = height - (0.094 * (peak - height)) / Math.abs(z - ridge)
     panel(k, mid, (3.57 + height) / 2, -z, width, height - 3.57, stock)
-    slatePitch(k, [x, drip, -z + s * 0.094], [y, drip, -z + s * 0.094], [r, peak, -ridge], [l, peak, -ridge])
+    slates(k, [x, drip, -z + s * 0.094], [y, drip, -z + s * 0.094], [r, peak, -ridge], slate, [l, peak, -ridge])
     k.box(mid, height - 0.041, -z + s * 0.06, width, 0.125, 0.188, '#494643')
     k.box(mid, height - 0.148, -z + s * 0.025, width, 0.087, 0.069, shadow)
     for (const pos of s > 0 ? [0.174, 0.622] : [0.232, 0.724]) {
@@ -97,9 +90,9 @@ function prism(k: Kit, span: number, cols: number) {
   panel(k, 0, 2.488, 0, span, 0.493, 'glass:#9daea9')
   for (let i = 0; i < cols; i++) {
     const u = step * (i - cols / 2)
-    if (i > 0) panel(k, u, 2.489, 0.012, 0.013, 0.494, '#6a7978')
+    if (i % 8) panel(k, u, 2.489, 0.012, 0.013, 0.494, '#6a7978')
+    else if (i > 0) k.box(u, 2.488, 0.018, 0.042, 0.519, 0.036, dark)
     if (i % 3 === 1) panel(k, u + 0.018, 2.488, 0.008, 0.008, 0.478, '#adb5ae')
-    if (i % 8 === 0 && i > 0) k.box(u, 2.488, 0.018, 0.042, 0.519, 0.036, dark)
     if (cols === 24) {
       // Broken highlights convey the fluting of the individual blocks.
       const y = 2.263 + ((i * 7 + Math.floor(i / 5)) % 4) * 0.121

@@ -1,17 +1,8 @@
 import type { Kit } from '../kit'
 import { ivory, sans } from '../regional/millCoopShops'
-import {
-  black,
-  ellipse,
-  glazedDoor,
-  panel,
-  pendant,
-  quad,
-  room,
-  surround,
-  vinyl,
-  windmillShop,
-} from '../regional/millWindmillRow'
+import { vinyl } from '../regional/millLettering'
+import { ellipse, panel, quad } from '../regional/millPanels'
+import { black, glazedDoor, pendant, room, surround, windmillShop } from '../regional/millWindmillRow'
 import type { BuildingDetail } from './types'
 
 // The 15 May 2026 front-on and interior views show the sawtooth header
@@ -53,8 +44,8 @@ function sash(k: Kit, x: number) {
   for (const s of [-1, 1]) {
     k.box(x + s * 0.569, 4.555, 0.084, 0.063, 1.833, 0.092, '#e1e3de')
     panel(k, x + s * 0.52, 4.55, 0.084, 0.019, 1.72, '#758089')
-    for (const y of [3.689, 5.425]) panel(k, x + s * 0.266, y, 0.086, 0.543, 0.063, '#dfded5')
   }
+  for (const y of [3.689, 5.425]) panel(k, x, y, 0.086, 1.075, 0.063, '#dfded5')
   k.box(x, 4.568, 0.098, 1.087, 0.086, 0.076, ivory)
   panel(k, x, 4.498, 0.093, 1.08, 0.029, '#656162')
   k.box(x, 3.619, 0.076, 1.288, 0.077, 0.201, 'portland:#fff7e5')

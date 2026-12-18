@@ -3,142 +3,24 @@ import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
 import { slate } from './millCoopShops'
+import { ellipse, jamb, panel, quad } from './millPanels'
+import type { Point } from './millParadeRoof'
 
 // The row on either side of the old windmill site, Nos 50–56 Mill Road.
 // Keep slender strips and inlaid details in one mesh per finish. The room
 // surfaces stay instanced so their projected interiors retain parallax.
 // https://capturingcambridge.org/wp-content/uploads/2015/09/The-Mill-in-Mill-Road-first_edn_rev-2015-09-24.pdf#page=27
-export type Point = [number, number, number]
-export const black = '#252326',
-  nickel = '#c1bfb5'
-
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, paint: string) {
-  k.tri(a, b, c, paint)
-  k.tri(a, c, d, paint)
-}
-
-// Align the slates with the local eaves, including the short hips on
-// the oriels. The default plan projection runs diagonally across them.
-export function slatePitch(k: Kit, a: Point, b: Point, c: Point, d: Point) {
-  const dx = b[0] - a[0],
-    dz = b[2] - a[2],
-    length = Math.hypot(dx, dz)
-  function uv([x, y, z]: Point): [number, number] {
-    const u = ((x - a[0]) * dx + (z - a[2]) * dz) / length
-    const run = ((x - a[0]) * dz - (z - a[2]) * dx) / length
-    return [u, Math.hypot(y - a[1], run)]
-  }
-  k.tri(a, b, c, slate, [uv(a), uv(b), uv(c)])
-  k.tri(a, c, d, slate, [uv(a), uv(c), uv(d)])
-}
-
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, paint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    t = y + h / 2,
-    b = y - h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], paint)
-}
-
-// Vertical joinery between two rails only exposes its face and cheeks.
-export function jamb(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, paint: string) {
-  const front = z + d / 2,
-    back = z - d / 2,
-    top = y + h / 2,
-    bottom = y - h / 2
-  panel(k, x, y, front, w, h, paint)
-  for (const u of [x - w / 2, x + w / 2])
-    quad(k, [u, bottom, back], [u, bottom, front], [u, top, front], [u, top, back], paint)
-}
-
-// Small cut-vinyl labels have no separate texture or draw call. Each
-// path is a list of (x, y) pairs, measured in tenths of the cap height.
-const strokes: Record<string, number[][]> = {
-  '0': [[0, 2, 0, 8, 2, 10, 5, 10, 7, 8, 7, 2, 5, 0, 2, 0, 0, 2]],
-  '1': [
-    [0, 8, 3, 10, 3, 0],
-    [0, 0, 6, 0],
-  ],
-  '2': [[0, 8, 2, 10, 5, 10, 7, 8, 7, 6, 0, 0, 7, 0]],
-  '3': [
-    [0, 9, 2, 10, 6, 10, 7, 8, 5, 5, 7, 3, 6, 0, 1, 0, 0, 1],
-    [2, 5, 5, 5],
-  ],
-  '4': [[5, 0, 5, 10, 0, 3, 7, 3]],
-  '5': [[7, 10, 0, 10, 0, 5, 5, 5, 7, 4, 7, 1, 5, 0, 0, 0]],
-  '7': [[0, 10, 7, 10, 2, 0]],
-  '9': [[0, 0, 5, 0, 7, 2, 7, 9, 5, 10, 1, 10, 0, 9, 0, 6, 2, 5, 7, 5]],
-  ' ': [[0, 0, 2, 0]],
-  H: [
-    [0, 0, 0, 10],
-    [7, 0, 7, 10],
-    [0, 5, 7, 5],
-  ],
-  A: [
-    [0, 0, 3, 10, 4, 10, 7, 0],
-    [1, 3, 6, 3],
-  ],
-  L: [[0, 10, 0, 0, 6, 0]],
-  M: [[0, 0, 0, 10, 4, 4, 8, 10, 8, 0]],
-  i: [
-    [0, 0, 0, 6],
-    [0, 8, 0, 10],
-  ],
-  l: [[0, 0, 0, 10]],
-  R: [
-    [0, 0, 0, 10, 5, 10, 7, 8, 7, 6, 5, 5, 0, 5],
-    [3, 5, 7, 0],
-  ],
-  o: [[0, 1, 0, 5, 1, 6, 5, 6, 6, 5, 6, 1, 5, 0, 1, 0, 0, 1]],
-  a: [[0, 6, 5, 6, 6, 5, 6, 0, 0, 0, 0, 3, 6, 3]],
-  d: [[6, 10, 6, 0, 1, 0, 0, 1, 0, 5, 1, 6, 6, 6]],
-}
-export function vinyl(
-  k: Kit,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  text: string,
-  ink: string
-) {
-  const letters = Array.from(text)
-  const widths = letters.map((c) => 3 + Math.max(...strokes[c].flat().filter((_, i) => i % 2 === 0)))
-  const sx = w / (widths.reduce((sum, t) => sum + t, 0) - 3),
-    sy = h / 10
-  let left = x - w / 2
-  for (const [index, c] of letters.entries()) {
-    if (c !== ' ')
-      for (const path of strokes[c]) {
-        for (let i = 2; i < path.length; i += 2) {
-          const u = left + sx * path[i - 2],
-            v = y + sy * (path[i - 1] - 5),
-            dx = sx * (path[i] - path[i - 2]),
-            dy = sy * (path[i + 1] - path[i - 1]),
-            scale = (0.074 * h) / Math.hypot(dx, dy),
-            a = dx * scale,
-            b = dy * scale
-          const point = (s: number, t: number): Point => [
-            u + s * dx + (2 * s - 1) * a * 0.72 - t * b,
-            v + s * dy + (2 * s - 1) * b * 0.72 + t * a,
-            z + i * 0.0003,
-          ]
-          quad(k, point(0, -1), point(1, -1), point(1, 1), point(0, 1), ink)
-        }
-      }
-    left += widths[index] * sx
-  }
-}
+export const black = '#252326'
+const nickel = '#c1bfb5'
 
 // The pots above Nos. 54 and 56 have flared rims and a dark open throat.
+const octagon = Array.from({ length: 8 }, (_, i) => {
+  const angle = (i * Math.PI) / 4
+  return [Math.cos(angle), Math.sin(angle)]
+})
+
 export function pot(k: Kit, x: number, y: number, z: number) {
-  const ring = (h: number, r: number): Point[] =>
-    Array.from({ length: 8 }, (_, i) => [
-      x + r * Math.cos((i * Math.PI) / 4),
-      y + h,
-      z + r * Math.sin((i * Math.PI) / 4),
-    ])
+  const ring = (h: number, r: number): Point[] => octagon.map(([u, v]) => [x + r * u, y + h, z + r * v])
   const bottom = ring(0, 0.144),
     neck = ring(0.391, 0.139),
     lip = ring(0.478, 0.165)
@@ -148,24 +30,6 @@ export function pot(k: Kit, x: number, y: number, z: number) {
     quad(k, neck[i], neck[j], lip[j], lip[i], '#97593d')
     if (i > 0 && i < 7) k.tri(lip[0], lip[i], lip[j], '#49362c')
   }
-}
-
-export function ellipse(
-  k: Kit,
-  x: number,
-  y: number,
-  z: number,
-  rx: number,
-  ry: number,
-  paint: string,
-  n = 10
-) {
-  const pt = (i: number): Point => [
-    x + rx * Math.cos((i * 2 * Math.PI) / n),
-    y + ry * Math.sin((i * 2 * Math.PI) / n),
-    z,
-  ]
-  for (let i = 1; i < n - 1; i++) k.tri(pt(0), pt(i), pt(i + 1), paint)
 }
 
 // Two cast bracket patterns survive. Pointed sunk panels flank the two
@@ -321,12 +185,12 @@ export function windmillShop(
         panel(k, 0, 0.116, 0.079, 0.968, 0.054, '#69645b')
         k.box(0, 2.263, 0.027, 1.267, 0.116, 0.124, '#c6b79c')
         panel(k, -0.407, 1.04, 0.087, 0.118, 0.035, nickel)
+        const aperture = (x: number, y: number, width: number, h: number) => {
+          k.box(x, y, 0.038, width, h, 0.091, 'sash:#d8cdc0')
+          k.box(x, y - h / 2, 0.056, width + 0.2, 0.093, 0.202, '#c0b19a')
+          panel(k, x, y + h / 2 + 0.07, 0.007, width + 0.18, 0.139, '#ab8465')
+        }
         for (const s of [-1, 1]) {
-          const aperture = (x: number, y: number, width: number, h: number) => {
-            k.box(x, y, 0.038, width, h, 0.091, 'sash:#d8cdc0')
-            k.box(x, y - h / 2, 0.056, width + 0.2, 0.093, 0.202, '#c0b19a')
-            panel(k, x, y + h / 2 + 0.07, 0.007, width + 0.18, 0.139, '#ab8465')
-          }
           aperture(s * w * 0.286, 1.541, 0.931, 1.122)
           if (eaves > 5) aperture(s * w * 0.234, 4.598, 1.069, 1.539)
         }

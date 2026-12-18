@@ -1,17 +1,7 @@
 import type { Kit } from '../kit'
-import {
-  black,
-  ellipse,
-  glazedDoor,
-  jamb,
-  panel,
-  pendant,
-  quad,
-  room,
-  surround,
-  vinyl,
-  windmillShop,
-} from '../regional/millWindmillRow'
+import { vinyl } from '../regional/millLettering'
+import { ellipse, jamb, panel, quad } from '../regional/millPanels'
+import { black, glazedDoor, pendant, room, surround, windmillShop } from '../regional/millWindmillRow'
 import type { BuildingDetail } from './types'
 
 // Simon Tompkins, 2 February 2024. The dark paired casements each have
@@ -190,7 +180,8 @@ function counter(k: Kit, door: number) {
   // Clip each diagonal at the frame and keep both rows behind the glass.
   for (const s of [-1, 1]) {
     const z = 0.05 + s * 0.002
-    for (let i = -11; i <= 11; i++) {
+    // The stall riser hides the lowest two descending strips.
+    for (let i = s < 0 ? -9 : -11; i <= 11; i++) {
       const y = 0.884 + i * 0.046
       const a = Math.max(-0.37, (0.553 - y) * 2),
         b = Math.min(0.37, (1.213 - y) * 2),

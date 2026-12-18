@@ -1,20 +1,9 @@
 import type { Kit } from '../kit'
-import { iron, ivory, sans } from '../regional/millCoopShops'
-import {
-  black,
-  ellipse,
-  glazedDoor,
-  jamb,
-  panel,
-  pot,
-  quad,
-  room,
-  slatePitch,
-  surround,
-  vinyl,
-  windmillShop,
-  type Point,
-} from '../regional/millWindmillRow'
+import { iron, ivory, sans, slate } from '../regional/millCoopShops'
+import { vinyl } from '../regional/millLettering'
+import { ellipse, jamb, panel, quad, slates } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
+import { black, glazedDoor, pot, room, surround, windmillShop } from '../regional/millWindmillRow'
 import type { BuildingDetail } from './types'
 
 // Fig. 23 in the September 2015 Mill Road History Project report resolves
@@ -34,6 +23,7 @@ function gable(k: Kit, w: number) {
   // Follow the convex crown and the two concave shoulders. The coping
   // wraps over the face with a continuous shadow line under its nose.
   const half = [
+    [w / 2, eaves],
     [w / 2, 6.746],
     [2.906, 6.746],
     [2.889, 7.046],
@@ -47,12 +37,15 @@ function gable(k: Kit, w: number) {
     half.push([1.424 * Math.cos(t), 7.651 + 1.424 * Math.sin(t)])
   }
   for (const s of [-1, 1]) {
-    for (let i = 1; i < half.length; i++) {
-      const [x, y] = half[i - 1],
-        [u, v] = half[i],
+    // Each half rises towards the centre. A single fan on each face
+    // preserves the brick courses and the outline under the coping.
+    for (let i = 0; i < half.length - 1; i++) {
+      const [x, y] = half[i],
+        [u, v] = half[i + 1],
         a = s * x,
         b = s * u
-      for (const z of [0, -0.266]) quad(k, [a, eaves, z], [b, eaves, z], [b, v, z], [a, y, z], stock)
+      for (const z of [0, -0.266]) k.tri([0, eaves, z], [b, v, z], [a, y, z], stock)
+      if (i === 0) continue
       quad(k, [a, y, -0.331], [b, v, -0.331], [b, v, 0.107], [a, y, 0.107], putty)
       quad(
         k,
@@ -65,63 +58,38 @@ function gable(k: Kit, w: number) {
       quad(k, [a, y - 0.124, 0], [b, v - 0.124, 0], [b, v - 0.124, 0.107], [a, y - 0.124, 0.107], lead)
     }
     k.box(s * (w / 2 - 0.04), 6.588, -0.117, 0.084, 0.191, 0.309, putty)
-    slatePitch(
+    slates(
       k,
       [s * 3.386, eaves, -0.221],
       [s * 3.386, eaves, -8.218],
       [0, 7.573, -8.218],
+      slate,
       [0, 7.573, -0.221]
     )
   }
   k.tri([-3.386, eaves, -8.218], [0, 7.573, -8.218], [3.386, eaves, -8.218], stock)
   k.box(0, 7.574, -4.27, 0.102, 0.073, 8.004, lead)
   // Splayed keys and individual radial brick faces around a deep oculus.
-  const point = (i: number, r: number, z: number): Point => [
-    r * Math.sin((i * Math.PI) / 12),
-    7.492 + r * Math.cos((i * Math.PI) / 12),
-    z,
-  ]
   ellipse(k, 0, 7.492, 0.013, 0.274, 0.274, '#302f32', 24)
   for (let i = 0; i < 24; i++) {
-    const a = i - 0.5,
-      b = i + 0.5,
-      key = i % 6 === 0
-    const radius = key ? 0.584 : 0.426,
+    const key = i % 6 === 0,
+      radius = key ? 0.584 : 0.426,
       depth = key ? 0.122 : 0.077
-    quad(
-      k,
-      point(a, 0.258, 0.009),
-      point(b, 0.258, 0.009),
-      point(b, 0.258, depth),
-      point(a, 0.258, depth),
-      '#45322b'
-    )
-    quad(
-      k,
-      point(a, 0.258, depth),
-      point(b, 0.258, depth),
-      point(b, radius, depth),
-      point(a, radius, depth),
-      key ? cream : i % 2 ? '#ab5f43' : '#904e35'
-    )
-    quad(
-      k,
-      point(a, radius, depth),
-      point(b, radius, depth),
-      point(b, radius, 0),
-      point(a, radius, 0),
-      key ? putty : '#783b2d'
-    )
-    if (key)
-      for (const t of [a, b])
-        quad(
-          k,
-          point(t, 0.258, 0.07),
-          point(t, 0.258, depth),
-          point(t, radius, depth),
-          point(t, radius, 0.004),
-          putty
-        )
+    const edge = (step: number) => {
+      const angle = (step * Math.PI) / 12,
+        x = Math.sin(angle),
+        y = Math.cos(angle)
+      const point = (r: number, z: number): Point => [r * x, 7.492 + r * y, z]
+      const inner = point(0.258, depth),
+        outer = point(radius, depth)
+      if (key) quad(k, point(0.258, 0.07), inner, outer, point(radius, 0.004), putty)
+      return [point(0.258, 0.009), inner, outer, point(radius, 0)]
+    }
+    const [a, b, c, d] = edge(i - 0.5),
+      [a1, b1, c1, d1] = edge(i + 0.5)
+    quad(k, a, a1, b1, b, '#45322b')
+    quad(k, b, b1, c1, c, key ? cream : i % 2 ? '#ab5f43' : '#904e35')
+    quad(k, c, c1, d1, d, key ? putty : '#783b2d')
   }
   panel(k, 0, 4.917, 0.017, 0.891, 1.951, '#514640')
   k.box(0, 4.908, 0.048, 0.831, 1.856, 0.079, cream)
@@ -155,7 +123,7 @@ function oriel(k: Kit, x: number) {
     band(sill, shape(3.91, 0.947), cream)
     band(shape(5.903, 0.957), head, cream)
     band(head, crown, putty)
-    for (let i = 0; i < 3; i++) slatePitch(k, crown[i], crown[i + 1], cap[i + 1], cap[i])
+    for (let i = 0; i < 3; i++) slates(k, crown[i], crown[i + 1], cap[i + 1], slate, cap[i])
     quad(k, cap[0], cap[1], cap[2], cap[3], lead)
     quad(k, apron[0], apron[1], apron[2], apron[3], putty)
     const line = shape(0, 1)
@@ -215,7 +183,7 @@ function rearRoof(k: Kit) {
     [0.849, eaves, -24.347],
   ]
   for (const row of [front, back]) k.tri(row[0], row[1], row[2], stock)
-  for (const i of [0, 2]) slatePitch(k, front[i], back[i], back[1], front[1])
+  for (const i of [0, 2]) slates(k, front[i], back[i], back[1], slate, front[1])
   k.box(-1.038, 7.787, -19.578, 0.124, 0.104, 9.462, lead)
   // Clear the western sash and the rain pipe. The elbow returns into
   // the wall below the sill, keeping the duct outboard of the gutter.
@@ -340,7 +308,8 @@ function cafe(k: Kit, w: number) {
   k.box(0, 3.143, 0.22, w - 0.479, 0.638, 0.086, '#30292d')
   panel(k, -1.642, 2.929, 0.272, 0.383, 0.168, red)
   vinyl(k, -1.642, 2.929, 0.279, 0.159, 0.059, '54A', ivory)
-  k.sign(0, 3.101, 0.285, 2.773, 0.543, 'Misù', 'transparent', ivory, 0, {
+  // Crop 80 transparent columns per side, keeping room for script flourishes.
+  k.sign(0, 3.101, 0.285, (2.773 * 575) / 735, 0.543, 'Misù', 'transparent', ivory, 0, {
     font: '"Segoe Script", "Brush Script MT", "Z003", cursive',
     height: 1.133,
     raised: true,
