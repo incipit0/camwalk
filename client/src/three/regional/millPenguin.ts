@@ -49,17 +49,11 @@ export function lip(
   w: number,
   h: number,
   depth: number,
-  tint: string,
-  capEnds = false
+  tint: string
 ) {
-  // A free end needs a solid return. Instance the complete piece to
-  // avoid uploading ten individual triangles at every capital and sill.
-  if (capEnds) return k.box(x, y, z - depth / 2, w, h, depth, tint)
-  panel(k, x, y, z, w, h, tint)
-  const a = x - w / 2,
-    b = x + w / 2
-  for (const v of [y - h / 2, y + h / 2])
-    face(k, [a, v, z], [b, v, z], [b, v, z - depth], [a, v, z - depth], tint)
+  // Instance the complete moulding. A single transform covers fascia,
+  // soffit, top and ends across all of the shops and adjoining villas.
+  k.box(x, y, z - depth / 2, w, h, depth, tint)
 }
 
 // Rebate shadows and a projecting meeting rail keep the white
@@ -78,11 +72,7 @@ export function sashLight(
 ) {
   const middle = y + h * (divide - 0.5)
   panel(k, x, y, z, w + 0.046, h + 0.046, '#463d36')
-  const lower = y - h / 2,
-    upper = y + h / 2
-  for (const u of [x - w / 2, x + w / 2])
-    face(k, [u, lower, z + 0.009], [u, upper, z + 0.009], [u, upper, z - 0.031], [u, lower, z - 0.031], paint)
-  panel(k, x, y, z + 0.009, w, h, paint)
+  k.box(x, y, z - 0.012, w, h, 0.042, paint)
   panel(k, x, y, z + 0.017, w - 0.095, h - 0.108, '#877e6e')
   panel(k, x, y, z + 0.023, w - 0.115, h - 0.135, glass)
   if (curtain) {
@@ -90,7 +80,7 @@ export function sashLight(
     // visible dark room on alternate sides of the window.
     const span = (w - 0.138) * Math.abs(curtain),
       left = curtain < 0 ? x - w / 2 + 0.069 : x + w / 2 - 0.069 - span,
-      n = Math.max(4, Math.round(span / 0.073))
+      n = Math.max(3, Math.round(span / 0.115))
     for (let i = 0; i < n; i++) {
       const edge = left + (i * span) / n,
         a = z + (i % 2 ? 0.035 : 0.041),
@@ -108,10 +98,9 @@ export function sashLight(
     k.box(x, y, z + 0.047, w - 0.11, h - 0.127, 0.008, 'plateGlass:#b8cad6')
   }
   lip(k, x, middle, z + 0.073, w - 0.072, 0.059, 0.071, paint)
-  panel(k, x, middle - 0.041, z + 0.057, w - 0.089, 0.019, '#817969')
 }
 
-// Slim coloured rims, with a dark throat visible on the lower stacks.
+// Corbelled stacks and alternating heights of buff and red pots.
 export function chimney(
   k: Kit,
   x: number,
@@ -135,31 +124,6 @@ export function chimney(
   for (const [i, tint] of pots.entries()) {
     const dz = z + (i - (pots.length - 1) / 2) * pitch
     const h = i % 3 === 0 ? 0.41 : 0.487
-    // Only the outer faces are visible from the walk. Join the moulded
-    // rims to the slightly tapered neck instead of capping both cylinders.
-    const point = (j: number, r: number, y: number): Point => [
-      x + r * Math.sin((j * Math.PI) / 3),
-      top + y,
-      dz + r * Math.cos((j * Math.PI) / 3),
-    ]
-    for (let j = 0; j < 6; j++) {
-      face(
-        k,
-        point(j, 0.12, 0.02),
-        point(j + 1, 0.12, 0.02),
-        point(j + 1, 0.09, h - 0.085),
-        point(j, 0.09, h - 0.085),
-        tint
-      )
-      face(
-        k,
-        point(j, 0.09, h - 0.085),
-        point(j + 1, 0.09, h - 0.085),
-        point(j + 1, 0.108, h),
-        point(j, 0.108, h),
-        tint
-      )
-      k.tri(point(j, 0.108, h), point(j + 1, 0.108, h), [x, top + h, dz], '#332727')
-    }
+    k.cyl(x, top + h / 2 - 0.008, dz, 0.106, 0.106, h + 0.016, tint, 6)
   }
 }

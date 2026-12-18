@@ -55,7 +55,7 @@ function garments(k: Kit, w: number) {
   panel(k, 0, 1.794, 0.051, w, 0.023, '#a9a79d')
   panel(k, 0, 1.801, 0.064, w, 0.008, '#d6d8cd')
   const cloth = ['#4c4b47', '#756c6c', '#8c7353', '#393743', '#4c4150', '#d0c7b6', '#71615c']
-  const n = 18
+  const n = 16
   for (let i = 0; i < n; i++) {
     const x = ((i - (n - 1) / 2) * (w - 1.127)) / n + 0.031 * Math.sin(i * 1.75),
       hem = 0.81 + Math.sin(i * 4.8) * 0.117
@@ -64,7 +64,6 @@ function garments(k: Kit, w: number) {
     const lean = Math.sin(i * 2.65) * 0.052,
       bottom = x + lean
     panel(k, x, 1.744, z - 0.005, 0.01, 0.112, '#c5b99d')
-    panel(k, x - 0.011, 1.809, z + 0.011, 0.032, 0.009, '#d6ccba')
     k.tri([x - 0.104, 1.608, z], [x, 1.715, z], [x + 0.106, 1.608, z], shade)
     face(
       k,
@@ -96,11 +95,11 @@ function garments(k: Kit, w: number) {
   }
   panel(k, 0, 0.472, 0.091, 3.331, 0.735, '#638779')
   panel(k, 0, 0.445, 0.097, 3.319, 0.36, '#deded6')
-  lip(k, 0, 0.855, 0.126, 3.382, 0.047, 0.088, '#8d8374', true)
+  lip(k, 0, 0.855, 0.126, 3.382, 0.047, 0.088, '#8d8374')
   for (let i = 0; i < 4; i++) {
     const x = -1.392 + Math.sin(i * 2) * 0.026,
       y = 0.909 + i * 0.057
-    lip(k, x, y, 0.141, 0.377, 0.056, 0.045, i % 2 ? '#c6c4b8' : '#8293a8', true)
+    lip(k, x, y, 0.141, 0.377, 0.056, 0.045, i % 2 ? '#c6c4b8' : '#8293a8')
     panel(k, x + 0.03, y, 0.148, 0.037, 0.056, '#fcf3df')
   }
   // Small collection notices low on the right pane.

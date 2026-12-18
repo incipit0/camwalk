@@ -79,19 +79,20 @@ function roofs(k: Kit, b: Feature, h: number) {
 
 // Shallow segmental heads spring off the capitals. The brick voussoirs
 // on the secondary windows differ from the pale stone over the bays.
-function windowHead(k: Kit, x: number, y: number, z: number, w: number, tint: string, brick = false, n = 6) {
-  for (let i = 0; i < n; i++) {
-    const a = i / n - 0.5,
-      b = (i + 1) / n - 0.5
-    const u = x + w * a,
-      v = x + w * b
-    const l = y + 0.061 * (1 - 4 * a * a),
-      r = y + 0.061 * (1 - 4 * b * b)
-    face(k, [u, l, z], [v, r, z], [v, y + 0.191, z], [u, y + 0.191, z], brick && i % 2 === 1 ? '#b4795d' : tint)
-    face(k, [u, l, z], [v, r, z], [v, r, z - 0.087], [u, l, z - 0.087], mortar)
+function windowHead(k: Kit, x: number, y: number, z: number, w: number, tint: string, brick = false) {
+  // A straight lintel and two tapered springers preserve the shallow
+  // segmental profile. The narrow exposed soffit follows the same line.
+  const top = y + 0.057
+  lip(k, x, y + 0.124, z, w, 0.134, z + 0.01, tint)
+  for (const s of [-1, 1]) {
+    const u = x + (s * w) / 2,
+      v = x + s * w * 0.105
+    k.tri([u, y, z], [v, top, z], [u, top, z], tint)
+    face(k, [u, y, z], [v, top, z], [v, top, z - 0.087], [u, y, z - 0.087], tint)
   }
-  for (const u of [x - w / 2, x + w / 2])
-    face(k, [u, y, z], [u, y + 0.191, z], [u, y + 0.191, 0], [u, y, 0], tint)
+  if (brick) {
+    for (let i = -3; i <= 3; i += 2) panel(k, x + (w * i) / 9, y + 0.124, z + 0.007, w / 9, 0.134, '#b4795d')
+  }
 }
 
 function upperLight(k: Kit, x: number, tint: string, curtain: number) {
@@ -104,33 +105,21 @@ function upperLight(k: Kit, x: number, tint: string, curtain: number) {
   }
 }
 
-// Rounded shafts with a flared collar and folded leaf shapes on the abacus.
-// Project only the outward semicircle, leaving the joint inside the bay.
+// A round shaft and collar support each abacus. Keep the three
+// separately folded leaves on the outward-facing quadrant.
 // https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=47
 function column(k: Kit, x: number, y: number, z: number, tint: string, angle = 0) {
   k.at(x, y, z, angle, () => {
-    const p = (i: number, r: number, h: number): Point => [
-      r * Math.sin((i * Math.PI) / 6),
-      h,
-      r * Math.cos((i * Math.PI) / 6),
-    ]
-    for (let i = -3; i < 3; i++) {
-      face(k, p(i, 0.123, -0.88), p(i + 1, 0.123, -0.88), p(i + 1, 0.118, 0.722), p(i, 0.118, 0.722), tint)
-      face(k, p(i, 0.123, 0.717), p(i + 1, 0.123, 0.717), p(i + 1, 0.161, 0.874), p(i, 0.161, 0.874), mortar)
-    }
+    k.cyl(0, -0.071, 0, 0.122, 0.122, 1.622, tint, 6)
+    k.cyl(0, 0.801, 0, 0.138, 0.138, 0.159, mortar, 6)
     for (const s of [-1, 0, 1]) {
-      const x = s * 0.095
-      const root: Point = [x * 0.65, 0.718, 0.114],
-        ridge: Point = [x, 0.797, 0.165],
-        tip: Point = [x * 1.12, 0.865, 0.152]
-      for (const side of [-1, 1]) {
-        const edge: Point = [x + side * 0.051, 0.832, 0.127]
-        k.tri(root, edge, ridge, tint)
-        k.tri(ridge, edge, tip, tint)
-      }
+      const u = s * 0.094
+      const root: Point = [u * 0.64, 0.718, 0.113],
+        ridge: Point = [u, 0.874, 0.166]
+      for (const side of [-1, 1]) k.tri(root, [u + side * 0.055, 0.837, 0.117], ridge, tint)
     }
-    lip(k, 0, 0.905, 0.17, 0.352, 0.083, 0.213, tint, true)
-    lip(k, 0, -0.875, 0.149, 0.281, 0.096, 0.184, tint, true)
+    lip(k, 0, 0.905, 0.17, 0.352, 0.083, 0.213, tint)
+    lip(k, 0, -0.875, 0.149, 0.281, 0.096, 0.184, tint)
   })
 }
 
@@ -194,10 +183,9 @@ function bay(k: Kit, h: number, tint: string, house: number) {
         centre ? close : close * 0.75
       )
       windowHead(k, 0, y + 0.866, 0.119, width - 0.057, tint)
-      lip(k, 0, y - 0.993, 0.156, width + 0.132, 0.138, 0.212, tint, true)
+      lip(k, 0, y - 0.993, 0.156, width + 0.132, 0.138, 0.212, tint)
       for (const s of [-1, 1]) {
         const x = s * (width / 2 - 0.142)
-        panel(k, x, y - 1.132, 0.08, 0.109, 0.151, mortar)
         lip(k, x, y - 1.108, 0.118, 0.113, 0.107, 0.119, tint)
       }
     }
@@ -218,25 +206,33 @@ function bay(k: Kit, h: number, tint: string, house: number) {
   bayCap(k, h)
 }
 
-function doorHead(k: Kit, trim: string, n: number) {
-  const y = 2.385,
-    count = 16
-  const point = (i: number, r: number, z: number): Point => [
-    Math.cos((i * Math.PI) / count) * r,
-    y + Math.sin((i * Math.PI) / count) * r,
-    z,
+// Each doorway has the same arch. Share the radial sections between
+// neighbours and between the four mouldings around the fanlight.
+const spring = 2.385
+const arch = Array.from({ length: 13 }, (_, i) => {
+  const angle = (i * Math.PI) / 12,
+    x = Math.cos(angle),
+    y = Math.sin(angle)
+  const point = (r: number, z: number): Point => [x * r, spring + y * r, z]
+  return [
+    point(0.538, 0.052),
+    point(0.529, 0.061),
+    point(0.615, 0.18),
+    point(0.745, 0.18),
+    point(0.794, 0.219),
+    point(0.794, 0.002),
   ]
+})
+
+function doorHead(k: Kit, trim: string, n: number) {
+  const y = spring,
+    centre: Point = [0, y, 0.052]
   // Stepped archivolt, dark leaded fan and cut stone key.
-  for (let i = 0; i < count; i++) {
-    k.tri([0, y, 0.052], point(i, 0.538, 0.052), point(i + 1, 0.538, 0.052), 'glass:#343432')
-    for (const [r1, r2, z1, z2, tint] of [
-      [0.529, 0.593, 0.061, 0.138, trim],
-      [0.593, 0.62, 0.138, 0.18, mortar],
-      [0.62, 0.746, 0.181, 0.181, trim],
-      [0.746, 0.794, 0.181, 0.219, trim],
-      [0.794, 0.794, 0.219, 0.002, trim],
-    ] as const)
-      face(k, point(i, r1, z1), point(i + 1, r1, z1), point(i + 1, r2, z2), point(i, r2, z2), tint)
+  for (let i = 1; i < arch.length; i++) {
+    const a = arch[i - 1],
+      b = arch[i]
+    k.tri(centre, a[0], b[0], 'glass:#343432')
+    for (let j = 1; j < a.length - 1; j++) face(k, a[j], b[j], b[j + 1], a[j + 1], j === 1 ? mortar : trim)
   }
   for (let i = -3; i <= 3; i++) {
     const x = i * 0.132,
@@ -310,11 +306,11 @@ function doorway(k: Kit, n: number, paint: string, trim: string) {
 }
 
 function quoins(k: Kit, x: number, side: number) {
-  // Three-course alternation matches the quoins across the passage.
-  for (let i = 0; i < 26; i++) {
-    const width = i % 2 === 0 ? 0.316 : 0.176
-    panel(k, x + (side * (width - 0.022)) / 2, i * 0.239 + 0.111, 0.022, width + 0.022, 0.239, red)
-  }
+  // A single spine runs up each corner. Only the longer courses extend
+  // into the surrounding gault. Their world-space joints stay aligned.
+  const step = 0.239
+  panel(k, x + side * 0.077, 12.5 * step + 0.111, 0.022, 0.198, 26 * step, red)
+  for (let i = 0; i < 26; i += 2) panel(k, x + side * 0.246, i * step + 0.111, 0.022, 0.14, step, red)
 }
 
 function mainFront(k: Kit, w: number, h: number) {
@@ -352,14 +348,14 @@ function returnBay(k: Kit) {
   const trim = '#e2d2b8'
   k.box(0, 0.323, 0.013, 2.591, 0.767, 0.158, wall)
   k.box(0, 1.893, 0.011, 2.58, 2.42, 0.08, trim)
-  lip(k, 0, 0.764, 0.202, 2.648, 0.137, 0.193, trim, true)
+  lip(k, 0, 0.764, 0.202, 2.648, 0.137, 0.193, trim)
   for (const s of [-1, 1]) {
     const x = 0.591 * s
     sashLight(k, x, 1.765, 0.061, 0.951, 1.824, 'glass:#77807e', timber, 0.5, s === 1 ? -0.54 : 0.76)
     windowHead(k, x, 2.656, 0.16, 1.149, trim)
-    for (let i = 0; i < 9; i++) {
-      const u = (i / 9 - 0.5) * 1.182,
-        v = ((i + 1) / 9 - 0.5) * 1.182
+    for (let i = 0; i < 6; i++) {
+      const u = (i / 6 - 0.5) * 1.182,
+        v = ((i + 1) / 6 - 0.5) * 1.182
       const height = (a: number) => 3.508 - 0.218 * Math.cos(a * 2.66)
       const a = height(u),
         b = height(v)
@@ -387,7 +383,7 @@ function side(k: Kit, w: number, h: number) {
   k.box(left + 1.896, 6.638, 0.038, 0.683, 0.923, 0.113, wall)
   k.box(left + 6.527, 3.086, 0.036, 0.696, 6.293, 0.141, wall)
   k.box(start + wing / 2, h / 2, 0.015, wing, h, 0.062, 'plaster:#dbd2be')
-  lip(k, start + wing / 2, h - 0.121, 0.174, wing + 0.022, 0.111, 0.188, iron, true)
+  lip(k, start + wing / 2, h - 0.121, 0.174, wing + 0.022, 0.111, 0.188, iron)
   for (const x of [left + 0.248, start + 0.182, start + 1.844]) k.cyl(x, h / 2, 0.114, 0.053, 0.053, h, iron, 8)
   for (const [u, y] of [
     [1.096, 4.924],
@@ -398,7 +394,7 @@ function side(k: Kit, w: number, h: number) {
     const x = start + u
     sashLight(k, x, y, 0.062, 0.885, 1.528, 'glass:#7d858b', timber, 0.583)
     if (y > 3) panel(k, x, y, 0.131, 0.034, 1.46, timber)
-    windowHead(k, x, y + 0.729, 0.149, 1.132, '#995840', true, 9)
+    windowHead(k, x, y + 0.729, 0.149, 1.132, '#995840', true)
     k.box(x, y - 0.835, 0.122, 1.1, 0.096, 0.169, stone)
   }
   // Level the plaque over the change in depth at the chimney breast.
@@ -415,8 +411,9 @@ function yard(k: Kit, w: number, h: number) {
       [4.72, 1.046],
       [1.79, 1.205],
     ]) {
-      sashLight(k, x, y, 0.018, width, 1.666, 'glass:#74838a')
-      windowHead(k, x, y + 0.793, 0.112, width + 0.217, '#a26549', true, 5)
+      // The screened yard lights share a single sash insert per opening.
+      k.box(x, y, 0.032, width, 1.666, 0.074, 'sash:#c2c4c2')
+      lip(k, x, y + 0.923, 0.112, width + 0.217, 0.179, 0.121, red)
       k.box(x, y - 0.903, 0.087, width + 0.121, 0.113, 0.189, stone)
     }
   }

@@ -40,7 +40,7 @@ function gable(k: Kit, w: number) {
       const u = x + d * ((i + 0.5) / n - 0.5)
       lip(k, u, 6.215, 0.174, 0.139, 0.114, 0.057, '#a76250')
     }
-    lip(k, x, 6.332, 0.173, d, 0.047, 0.066, '#834936')
+    lip(k, x, 6.332, 0.173, d - 0.028, 0.047, 0.066, '#834936')
   }
   k.box(0, 7.147, -1.51, half * 2, 1.688, 3.31, wall)
   for (const z of [0.146, -3.165]) k.tri([-half, head, z], [half, head, z], [0, peak, z], wall)
@@ -185,19 +185,16 @@ function privateDoor(k: Kit, x: number) {
 // Small articles on the worktop occupy the shallow space between
 // the shared interior and the glass. Keep their front edge behind the pane.
 function arrangement(k: Kit, x: number) {
-  // Tapered ceramic with an open, soil-filled top. Only the side and
-  // lip are visible above the counter.
-  const pot = (i: number, r: number, y: number): Point => [
-    x + r * Math.sin((i * Math.PI) / 4),
-    y,
-    0.106 + r * Math.cos((i * Math.PI) / 4),
-  ]
-  for (let i = 0; i < 8; i++) {
-    const a = pot(i, 0.081, 1.188),
-      b = pot(i + 1, 0.081, 1.188)
-    face(k, pot(i, 0.061, 0.996), pot(i + 1, 0.061, 0.996), b, a, '#d5cdb4')
-    k.tri(a, b, [x, 1.185, 0.106], '#514733')
-  }
+  // The two ceramic pots share the six-sided chimney-pot mesh.
+  k.cyl(x, 1.092, 0.106, 0.075, 0.075, 0.192, '#d5cdb4', 6)
+  face(
+    k,
+    [x - 0.057, 1.191, 0.082],
+    [x + 0.057, 1.191, 0.082],
+    [x + 0.045, 1.191, 0.15],
+    [x - 0.045, 1.191, 0.15],
+    '#514733'
+  )
   for (let i = -2; i <= 2; i++) {
     const v = x + i * 0.048,
       y = 1.313 + 0.089 * Math.cos(i * 1.71)
@@ -221,7 +218,7 @@ function arrangement(k: Kit, x: number) {
 function espresso(k: Kit, x: number) {
   k.box(x, 1.219, 0.106, 0.658, 0.427, 0.112, 'metal:#bfbeb5')
   panel(k, x, 1.166, 0.169, 0.544, 0.226, '#27262a')
-  lip(k, x, 1.372, 0.192, 0.681, 0.107, 0.096, '#4c4744', true)
+  lip(k, x, 1.372, 0.192, 0.681, 0.107, 0.096, '#4c4744')
   lip(k, x, 1.054, 0.19, 0.582, 0.033, 0.093, '#b5aa9b')
   for (const dx of [-0.159, 0, 0.159]) {
     const u = x + dx
