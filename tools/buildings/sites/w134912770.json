@@ -4,18 +4,18 @@
       "name": "Petersfield Medical Practice",
       "address": "25 Mill Road, Cambridge CB1 2AB",
       "source": "https://www.petersfieldmedicalpractice.co.uk/contact-us",
-      "windows": "The practice identifies its address and a small entrance ramp. The 2011 townscape map marks the corner as a surgery at https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64."
+      "windows": "The practice identifies its address and a small entrance ramp. The 2011 townscape map marks the surgery at https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf#page=64. The August 2023 view from Mill Road shows two small dormers in slate, a flat three-light opening over a single-storey canted bay, a narrower upper sash, an arched opening to the west and a blue board projecting near the Guest Road corner. https://www.google.com/maps/@?api=1&map_action=pano&pano=t56uDGukQREpenGRq4Nqzg&heading=344&pitch=14&fov=75"
     },
     {
       "name": "Palm Villa",
       "address": "Guest Road return of 25 Mill Road, Cambridge CB1 2AB",
       "source": "https://capturingcambridge.org/mill-road-area/mill-road/25-mill-road-palm-villa/",
-      "windows": "The archive image labelled 28 April 2021 shows a pale painted gable with a small attic sash, blind corner, horizontal band, street plate and black plinth. Three groups of windows line Guest Road. The arched practice door and plaques stand between the last two. A projecting practice board faces along Mill Road. The side of a dormer appears above the front slope."
+      "windows": "The archive image labelled 28 April 2021 and April 2026 panorama show a painted brick gable, small attic window, blind corner with angled trim, horizontal band, street plate and black plinth. The surgery fanlight, entrance and plaques stand between the last two of three window groups. The lower rear wing has its own chimney. https://www.google.com/maps/@?api=1&map_action=pano&pano=OBjSZhYRyE54BJqLavhoOg&heading=332&pitch=11&fov=72"
     }
   ],
   "issues": [
-    "The archive photograph has no confirmed capture date. The OSM retail tag describes the shell. The practice uses the Guest Road entrance and no shop display is shown.",
-    "The Mill Road bay, other front lights, dormer position, roof profile of the rear wing, plaque positions and all dimensions are estimates. The ramp is depicted as a shallow threshold and does not create a playable interior."
+    "The archive label is not a confirmed capture date. The OSM retail tag describes the shell. Guest Road remains the only modelled practice entrance. The threshold suggests the ramp. The July 2021 sketch shows paired arches at Nos 23 and 25, while the adjacent entrance in the model retains its original position. The Mill Road arch at No 25 is treated as a closed privacy light. https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=9",
+    "Roof junctions, chimney caps, bay depth, partially obscured ground-floor joinery, privacy blinds, plaque sizes, rear windows and all heights are estimates. The surveyed outline excludes the low extension farther down Guest Road."
   ],
-  "lastVerified": "2026-12-17"
+  "lastVerified": "2026-12-18"
 }
