@@ -24,6 +24,7 @@ import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
 import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
+import { HelpButton, HelpDialog } from './ProjectLinks'
 import { type Place, outdoor } from './three/layout'
 import { ambience, chime } from './sound'
 import { useVoice, VoiceControls, VoiceSettings } from './voice'
@@ -42,7 +43,7 @@ type Props = {
   token: string
   switchTeam: (id: string) => void
 }
-type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'hidden' | null
+type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | 'hidden' | null
 export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
@@ -353,6 +354,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
         <button className="tool" title="Toggle game sounds" onClick={onSound}>
           {sound ? <Volume2 /> : <VolumeX />}
         </button>
+        <HelpButton onClick={() => setOpen('help')} />
       </div>
       <div className="talk tools">
         <button className="key" title="Text chat" onClick={() => setOpen('chat')}>
@@ -390,6 +392,7 @@ export function Walk({ room, me, nearby, sound, onSound, socket, token, switchTe
         )}
       </div>
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
+      {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} visible={me.public} close={close} />}
       {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
       {open === 'chat' && (

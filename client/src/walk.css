@@ -128,6 +128,10 @@
   display: none;
 }
 @media (max-width: 900px) {
+  .utilities.tools {
+    top: 14px;
+    right: 12px;
+  }
   .camera-menu {
     top: 68px;
     right: 12px;
@@ -146,10 +150,6 @@
   }
   .camera-menu .panel {
     max-height: calc(100dvh - 134px);
-  }
-  .view-tools {
-    right: 14px;
-    top: 114px;
   }
   .control-tip {
     display: none;
@@ -483,19 +483,33 @@
   }
 }
 @media (max-width: 650px) {
+  /* Help shares the last row with the two camera buttons. */
   .utilities.tools {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(3, 37px);
     justify-items: end;
+    right: 14px;
+    pointer-events: none;
+  }
+  .utilities.tools > * {
+    pointer-events: auto;
   }
   .utilities.tools .key {
-    grid-column: 1/4;
+    grid-column: 1/-1;
     max-width: 135px;
     font-size: 12px;
     overflow-wrap: anywhere;
   }
+  .view-tools {
+    top: 61px;
+    right: 14px;
+    gap: 7px;
+  }
+  .exploring:has(.utilities .friends-open) .view-tools {
+    top: 108px;
+  }
   .location {
-    max-width: 51%;
+    max-width: min(51%, 100vw - 168px);
     align-items: start;
   }
   .location .key {
@@ -504,7 +518,8 @@
   .location svg {
     flex-shrink: 0;
   }
-  .tools .tool {
+  .tools .tool,
+  .view-tools .tool {
     width: 37px;
   }
   .talk .key {

@@ -450,6 +450,35 @@ function micState(page: Page) {
   })
 }
 
+async function walkHelp(page: Page, mobile: boolean) {
+  const button = page.getByRole('button', { name: 'How to play' })
+  assert.equal(await page.getByRole('link', { name: 'CamWalk on GitHub' }).count(), 0)
+  const controls = page.locator('.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key')
+  assert(
+    await controls.evaluateAll((buttons) =>
+      buttons.every((button) => {
+        const box = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+      })
+    ),
+    'A HUD button is obscured'
+  )
+  await page.screenshot({ path: 'test-results/walk-tools-' + (mobile ? 'mobile' : 'desktop') + '.png' })
+  await button.click()
+  const help = page.getByRole('dialog', { name: 'Welcome to Cambridge' })
+  await help.getByRole('region', { name: 'How to play' }).waitFor()
+  const github = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
+  assert.equal(await github.getAttribute('href'), 'https://github.com/jizhang495/camwalk')
+  assert.equal(await github.getAttribute('target'), '_blank')
+  assert.equal(await page.locator('.reticle').count(), 0)
+  await page.keyboard.press('m')
+  assert(await help.isVisible())
+  if (mobile) await help.getByRole('button', { name: 'Close' }).click()
+  else await page.keyboard.press('Escape')
+  await help.waitFor({ state: 'hidden' })
+  await page.locator('.reticle').waitFor()
+}
+
 async function publicVoice(listener: Page) {
   const speaker = await browser.newPage({ viewport, permissions: ['microphone'] })
   await speaker.addInitScript(observeMics)
@@ -552,6 +581,7 @@ try {
     )
   assert.equal(await guest.getByTitle('Invite friends').count(), 0)
   assert.equal(new URL(guest.url()).search, '')
+  await walkHelp(guest, false)
   await publicVoice(guest)
   await guest.close()
   const a = await player('Rowan')
@@ -563,6 +593,9 @@ try {
     await page.getByTitle('First person (V)').waitFor()
   }
   await a.getByTitle('Invite friends').filter({ hasText: '2/6' }).waitFor()
+  await a.setViewportSize({ width: 375, height: 667 })
+  await walkHelp(a, true)
+  await a.setViewportSize(viewport)
   await walkAndLook(a, b, 'd', 0, 'Tab')
   await walkAndLook(b, a, 'a', 1, 'Escape')
   await cameraSettings(a, b)
@@ -575,6 +608,7 @@ try {
   assert.equal(await a.getByTitle(/Polaroid|scrapbook/i).count(), 0)
   const hud = [
     a.getByTitle('Travel map'),
+    a.getByTitle('How to play'),
     a.getByTitle('Text chat'),
     a.getByLabel('Open city map'),
     a.getByTitle('Camera settings'),
