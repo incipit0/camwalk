@@ -1,7 +1,7 @@
 import type { Feature } from '../../geo'
 import type { Kit } from '../kit'
 import { arcade, bronze, limestone, pane, rail, recessed } from '../regional/stationCourts'
-import { courtDoors, face, grocery, jamb, soffit } from '../regional/stationSquareFacades'
+import { courtDoors, face, grocery, jamb, ribs, soffit } from '../regional/stationSquareFacades'
 import { length, yawOf } from '../streetPlan'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
@@ -39,31 +39,23 @@ function shelving(k: Kit, x: number, w: number, bay: number) {
   face(k, x, 0.895, -1.801, w, 1.71, zinc)
   for (let j = 0; j <= 4; j++) {
     const y = 0.186 + j * 0.355
-    face(k, x, y, -1.64, w, 0.085, rail)
-    soffit(k, x, y + 0.043, -1.727, w, 0.175, anodised)
+    k.box(x, y, -1.727, w, 0.085, 0.175, rail)
     if (j === 4) break
-    const n = 11
-    for (let i = 0; i < n; i++) {
-      const u = x + w * ((i + 0.5) / n - 0.5)
-      const seed = bay + 5 * j + Math.floor(i / 3)
+    // Three packs per run, sharing one label strip along the shelf.
+    for (let i = 0; i < 4; i++) {
+      const u = x + w * ((i + 0.5) / 4 - 0.5)
+      const seed = bay + 5 * j + i
       const height = 0.187 + 0.023 * (seed % 4)
-      face(
-        k,
-        u,
-        y + 0.042 + height / 2,
-        -1.696 + (seed % 3) * 0.013,
-        w / n - 0.012,
-        height,
-        paint[seed % paint.length]
-      )
-      face(k, u, y + 0.164, -1.645, (w / n) * 0.734, 0.047, seed % 2 ? 'metal:#ebe3d5' : 'metal:#293749')
-      if (j === 2) face(k, u, y + height + 0.065, -1.675, 0.071, 0.071, paint[seed % paint.length])
-      if (i % 3 === 0) face(k, u, y, -1.628, 0.116, 0.065, 'metal:#fcde76')
+      const colour = paint[seed % paint.length]
+      face(k, u, y + 0.042 + height / 2, -1.696 + (seed % 3) * 0.013, w / 4 - 0.014, height, colour)
+      if (j === 2)
+        ribs(k, u, y + height + 0.066, -1.675, w / 4, 0.067, colour.replace('metal', 'grate'), 3, true)
+      if (seed % 2) face(k, u, y, -1.628, 0.116, 0.065, 'metal:#fcde76')
     }
+    ribs(k, x, y + 0.164, -1.645, w, 0.047, j % 2 ? 'grate:#f8eac9' : 'grate:#556276', 12, true)
   }
   for (const s of [-1, 1]) {
-    jamb(k, x + (s * w) / 2, 0.909, -1.728, 0.217, 1.78, zinc)
-    face(k, x + (s * w) / 2, 0.908, -1.618, 0.036, 1.782, rail)
+    k.box(x + (s * w) / 2, 0.908, -1.728, 0.036, 1.782, 0.221, rail)
   }
 }
 
@@ -71,18 +63,15 @@ function shelving(k: Kit, x: number, w: number, bay: number) {
 // show pale oak slats, linear lights and a suspended ring. Their exact
 // positions behind this entrance are estimates.
 function reception(k: Kit, x: number) {
-  const oak = 'metal:#c79765'
   face(k, x, 1.619, -1.751, 2.379, 3.141, 'glass:#997e68')
   for (const side of [-1, 1]) {
     const u = x + side * 0.925
-    face(k, u, 1.571, -1.706, 0.382, 3.086, oak)
-    for (let j = -2; j <= 2; j++) face(k, u + j * 0.072, 1.564, -1.685, 0.019, 3.074, bronze)
+    ribs(k, u, 1.571, -1.706, 0.382, 3.086, 'grate:#d4a672', 5, true)
     face(k, x + side * 0.692, 1.598, -1.664, 0.034, 2.988, '!#d8c8a6')
     face(k, x + side * 0.451, 2.807, -1.645, 0.015, 0.677, bronze)
   }
   const desk = x + 0.497
-  face(k, desk, 0.484, -1.65, 1.019, 0.967, oak)
-  for (let j = -5; j <= 5; j++) face(k, desk + j * 0.084, 0.491, -1.621, 0.022, 0.831, anodised)
+  ribs(k, desk, 0.484, -1.65, 1.019, 0.967, 'grate:#daa16f', 11, true)
   face(k, desk, 0.898, -1.594, 1.046, 0.044, '!#d5b986')
   face(k, desk, 0.961, -1.582, 1.109, 0.083, limestone)
   soffit(k, desk, 1.002, -1.637, 1.11, 0.119, limestone)
@@ -122,11 +111,10 @@ function colonnade(
       face(k, edge, cornice / 2, 0.01, 0.093, cornice, limestone)
       for (const u of [-1, 1]) jamb(k, edge + u * 0.0465, cornice / 2, -0.454, 0.928, cornice, limestone)
       face(k, edge, cornice / 2, -0.918, 0.093, cornice, limestone)
-      for (let j = 1; j < 7; j++) jamb(k, edge - s * 0.052, j * 1.04, -0.45, 0.903, 0.012, anodised)
+      for (let j = 1; j < 4; j++) jamb(k, edge - s * 0.052, j * 1.764, -0.45, 0.903, 0.012, anodised)
       jamb(k, edge - s * 0.069, 5.994, -0.318, 0.147, 0.293, rail)
       jamb(k, edge - s * 0.08, 5.994, -0.318, 0.102, 0.181, 'metal:#ffe6b7')
-      face(k, centre + s * (span / 2 + 0.117), 3.507, -1.562, 0.263, 7.025, bronze)
-      jamb(k, centre + s * (span / 2 + 0.249), 3.53, -1.706, 0.339, 7.031, bronze)
+      k.box(centre + s * (span / 2 + 0.117), 3.53, -1.706, 0.263, 7.031, 0.288, bronze)
     }
     // The first floor is office space. Its frit below the transom and
     // the bronze floor edge divide the two otherwise continuous lights.
@@ -138,10 +126,8 @@ function colonnade(
     const lights = Math.max(3, Math.round(span / 1.58))
     for (let j = 0; j <= lights; j++) {
       const u = centre + (j / lights - 0.5) * span
-      face(k, u, 5.476, -1.462, 0.066, 3.064, windowBar)
-      if (i === door && Math.abs(u - x) < 1.05) continue
-      face(k, u, 1.636, -1.428, 0.071, 3.249, windowBar)
-      jamb(k, u, 1.631, -1.561, 0.267, 3.239, windowBar)
+      if (i === door && Math.abs(u - x) < 1.05) face(k, u, 5.476, -1.462, 0.066, 3.064, windowBar)
+      else k.box(u, 3.513, -1.561, 0.071, 7.001, 0.267, windowBar)
     }
     const shop = retail(i)
     k.box(centre, 1.657, -1.55, span - 0.018, 3.258, 0.094, 'plateGlass:#92afbb')
@@ -176,14 +162,12 @@ function colonnade(
       }
     } else {
       face(k, centre, 1.64, -1.786, span, 3.298, rear ? 'glass:#414e52' : 'glass:#606c70')
-      if (rear && i !== door)
-        for (let j = 1; j < 13; j++) face(k, centre, 0.328 + j * 0.226, -1.65, span, 0.052, zinc)
+      if (rear && i !== door) ribs(k, centre, 1.68, -1.65, span, 2.711, 'grate:#596569', 12)
       if (i === door) {
         reception(k, x)
         for (const s of [-1, 1]) {
           const u = x + s * 1.666
-          face(k, u, 1.62, -1.707, 0.961, 3.179, anodised)
-          for (let j = 0; j < 9; j++) face(k, u + (j - 4) * 0.098, 1.629, -1.681, 0.048, 3.142, bronze)
+          ribs(k, u, 1.62, -1.707, 0.961, 3.179, 'grate:#926f58', 9, true)
           face(k, u, 1.47, -1.452, 0.29, 0.418, rail)
           face(k, u, 1.518, -1.417, 0.152, 0.121, 'metal:#e7cf99')
         }
@@ -191,11 +175,14 @@ function colonnade(
     }
     face(k, centre, 0.102, -1.412, span, 0.171, rail)
     // Window manifestations run up to, but not through, the paired leaves.
-    const dots = Math.floor(span / 0.218)
-    for (let j = 0; j < dots; j++) {
-      const u = centre + ((j + 0.5) / dots - 0.5) * span
-      if (i !== door || Math.abs(u - x) > 1.041) face(k, u, 1.077, -1.469, 0.062, 0.053, 'metal:#dbd5c4')
-    }
+    const markings = (u: number, w: number) =>
+      ribs(k, u, 1.077, -1.469, w, 0.036, 'grate:#c3bdaf', Math.round(w / 0.182), true)
+    if (i === door)
+      for (const s of [-1, 1]) {
+        const extent = span / 2 - 1.041 + s * (centre - x)
+        markings(x + s * (1.041 + extent / 2), extent)
+      }
+    else markings(centre, span)
     if (i === door) {
       courtDoors(k, x, -1.351, bronze)
       k.box(x, 3.212, -1.037, 3.83, 0.152, 1.159, bronze)
@@ -218,37 +205,42 @@ function colonnade(
 
 // The guard in the sandstone-coloured openings sits just behind the
 // brickwork. On the Mill side it wraps the projecting metal trays instead.
-function loggia(k: Kit, x: number, y: number, w: number, rear: boolean) {
+function loggias(k: Kit, x: number, bottom: number, w: number, rear: boolean) {
   const out = rear ? 1.36 : -0.063,
     back = rear ? -0.169 : -1.46
   const height = 3.05
-  face(k, x, y, back, w, height, rail)
-  face(k, x, y, back + 0.059, w - 0.229, 2.679, 'glass:#3c464e')
-  face(k, x + (rear ? 0.29 : -0.285), y, back + 0.09, 0.071, 2.715, bronze)
-  const slab = rear ? zinc : 'portland:#c8b18d'
-  const floor = y - 1.47,
-    edge = out + 0.047
-  soffit(k, x, floor - 0.074, (back + edge) / 2, w, edge - back, slab)
-  soffit(k, x, floor + 0.087, (back + edge) / 2, w, edge - back, slab)
-  face(k, x, floor, edge, w, 0.173, slab)
-  const width = w - 0.104,
-    middle = y - 0.882
-  k.box(x, middle, out, width, 1.02, 0.033, 'plateGlass:#475866')
-  face(k, x, middle + 0.519, out + 0.024, width + 0.046, 0.049, rail)
-  soffit(k, x, middle + 0.545, out, width + 0.046, 0.07, rail)
+  const mid = bottom + 2 * height
+  // The glazing and reveals continue behind the floor slabs. Each slab
+  // forms the ceiling of the loggia below it.
+  face(k, x, mid, back, w, 4 * height, rail)
+  face(k, x, mid, back + 0.059, w - 0.229, 4 * height - 0.37, 'glass:#3c464e')
+  face(k, x + (rear ? 0.29 : -0.285), mid, back + 0.09, 0.071, 4 * height - 0.33, bronze)
   if (!rear) {
-    soffit(k, x, y + 1.498, back / 2, w, -back, 'portland:#ae906f')
-    for (let i = 1; i <= 4; i++) soffit(k, x, y + 1.487, back + 0.285 * i, w, 0.017, anodised)
+    soffit(k, x, bottom + 4 * height - 0.03, back / 2, w, -back, 'portland:#ae906f')
+    for (const s of [-1, 1])
+      jamb(k, x + s * (w / 2 - 0.011), mid, back / 2, -back, 4 * height, 'portland:#917f66')
   }
-  for (let j = 0; j <= 4; j++) face(k, x + (j / 4 - 0.5) * width, middle, out + 0.029, 0.041, 1.071, rail)
-  for (const s of [-1, 1]) {
-    const u = x + s * (w / 2 - 0.011)
+  const edge = out + 0.047,
+    width = w - 0.104
+  for (let row = 0; row < 4; row++) {
+    const floor = bottom + row * height + 0.055,
+      middle = floor + 0.588
     if (rear) {
-      jamb(k, u, floor, (back + edge) / 2, edge - back, 0.161, zinc)
-      k.box(u - s * 0.03, middle, (back + out) / 2, 0.035, 1.026, out - back, 'plateGlass:#465158')
-      jamb(k, u - s * 0.006, middle + 0.519, (back + out) / 2, out - back, 0.064, rail)
-      jamb(k, u - s * 0.006, middle, (back + out) / 2, 0.046, 1.027, rail)
-    } else jamb(k, u, y, back / 2, -back, height, 'portland:#917f66')
+      k.box(x, floor, (back + edge) / 2, w, 0.173, edge - back, zinc)
+      for (const s of [-1, 1]) {
+        const u = x + s * (w / 2 - 0.011)
+        k.box(u - s * 0.03, middle, (back + out) / 2, 0.035, 1.026, out - back, 'plateGlass:#465158')
+        k.box(u - s * 0.006, middle + 0.519, (back + out) / 2, 0.046, 0.064, out - back, rail)
+        jamb(k, u - s * 0.006, middle, (back + out) / 2, 0.046, 1.027, rail)
+      }
+    } else {
+      face(k, x, floor, edge, w, 0.173, 'portland:#c8b18d')
+      soffit(k, x, floor - 0.086, (back + edge) / 2, w, edge - back, 'portland:#ae906f')
+    }
+    k.box(x, middle, out, width, 1.02, 0.033, 'plateGlass:#475866')
+    k.box(x, middle + 0.519, out, width + 0.046, 0.049, 0.07, rail)
+    for (let j = 0; j <= 4; j++)
+      k.box(x + (j / 4 - 0.5) * width, middle, out + 0.013, 0.041, 1.071, 0.032, rail)
   }
 }
 
@@ -273,29 +265,32 @@ function apartments(k: Kit, w: number, count: number, rear: boolean, endBay: boo
       k.box(x + (s * (step - pier)) / 2, 13.72, -0.226, pier, 12.26, 0.452, edge)
       k.box(x + (s < 0 ? -unit : 0), 13.72, -0.171, 0.235, 12.26, 0.342, edge)
     }
-    for (let j = 0; j < 3; j++) {
-      const big = j === 2
-      const cx = x + (big ? 1 : j - 1.5) * unit
-      const width = big ? wide : narrow
-      const z = big && open && !rear ? -1.515 : -0.274
-      face(k, cx, 13.731, z, width + 0.026, 12.388, bronze)
+    if (open) loggias(k, x + unit, bottom, wide, rear)
+    for (let j = 0; j < (open ? 1 : 2); j++) {
+      const big = j === 1
+      const cx = x + (big ? 1 : -1) * unit
+      face(k, cx, 13.731, -0.274, wide + 0.026, 12.388, bronze)
+      if (big) {
+        face(k, cx + 0.287, 13.732, -0.132, 0.374, 12.085, anodised)
+        face(k, cx + 0.291, 13.732, -0.118, 0.031, 12.085, bronze)
+      }
       for (let row = 0; row < 4; row++) {
         const y = bottom + height * (row + 0.5)
-        const shade = (11 * i + 3 * j + row * 5) % 8
-        if (big && open) {
-          loggia(k, cx, y, width, rear)
-          continue
-        }
+        const shade = (11 * i + (big ? 6 : 0) + row * 5) % 8
         const light = shade === 0 ? 'glass:#a8b6ba' : shade < 4 ? pane : 'glass:#566b78'
-        face(k, cx, y + 0.475, -0.201, width - 0.119, 1.912, light)
-        face(k, cx, y - 0.986, -0.201, width - 0.119, 0.868, shade % 3 ? 'glass:#93a1a4' : 'glass:#afbab9')
-        face(k, cx, y - 0.515, -0.149, width, 0.071, rail)
+        face(k, cx, y + 0.475, -0.201, wide - 0.119, 1.912, light)
+        face(k, cx, y - 0.986, -0.201, wide - 0.119, 0.868, shade % 3 ? 'glass:#93a1a4' : 'glass:#afbab9')
+        k.box(cx, y - 0.515, -0.18, wide - 0.012, 0.071, 0.062, rail)
         if (shade < 3)
-          face(k, cx, y + 1.173 - shade * 0.153, -0.171, width - 0.139, 0.435 + shade * 0.311, 'metal:#c2baab')
-        if (big) {
-          face(k, cx + 0.287, y, -0.15, 0.374, 2.988, anodised)
-          face(k, cx + 0.291, y, -0.136, 0.031, 2.99, bronze)
-        }
+          face(
+            k,
+            big ? cx : cx + (shade % 2 ? -0.5 : 0.5) * unit,
+            y + 1.173 - shade * 0.153,
+            -0.171,
+            (big ? wide : narrow) - 0.139,
+            0.435 + shade * 0.311,
+            'metal:#c2baab'
+          )
       }
     }
   }
@@ -349,11 +344,7 @@ const model: BuildingDetail = {
       face(k, x, 20.726, 0.126, width, 0.591, 'glass:#526772')
       face(k, x, 21.036, 0.125, width, 0.061, rail)
       face(k, x - step / 2, 21.798, 0.036, 0.031, 3.17, rail)
-      for (let l = 0; l < 5; l++) {
-        const z = 0.232 * l + 0.155
-        soffit(k, x, 23.149, z, width + 0.392, 0.121, rail)
-        face(k, x, 23.14, z + 0.061, width + 0.392, 0.048, rail)
-      }
+      for (let l = 0; l < 5; l++) k.box(x, 23.14, 0.232 * l + 0.155, width + 0.392, 0.048, 0.121, rail)
       for (const s of [-1, 1]) jamb(k, x + s * (width / 2 + 0.186), 23.139, 0.575, 1.169, 0.146, rail)
     }
     return true

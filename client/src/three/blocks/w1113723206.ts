@@ -32,22 +32,22 @@ function bakeryWindow(k: Kit, x: number, w: number, counter: boolean) {
     const u = x + side * width * 0.391
     const level = counter ? 2.061 : 2.18
     face(k, u, (level + 3.4) / 2, -0.493, 0.021, 3.4 - level, bronze)
-    const edge = (n: number, y: number, r: number): [number, number, number] => [
-      u + r * Math.cos((n * Math.PI) / 4),
-      level + y,
-      -0.493 + r * Math.sin((n * Math.PI) / 4),
-    ]
-    for (let n = 0; n < 8; n++) {
-      k.tri(edge(n, 0, 0.181), edge(n + 1, 0, 0.181), edge(n, 0.154, 0.051), '#f2e6d7')
-      k.tri(edge(n + 1, 0, 0.181), edge(n + 1, 0.154, 0.051), edge(n, 0.154, 0.051), '#f2e6d7')
-      k.tri([u, level - 0.052, -0.493], edge(n, 0, 0.181), edge(n + 1, 0, 0.181), '#fff2bf')
+    // Two visible folds and the warm underside of the shade.
+    const tip: [number, number, number] = [u, level, -0.322]
+    const cap: [number, number, number] = [u, level + 0.154, -0.442]
+    for (const s of [-1, 1]) {
+      const rim: [number, number, number] = [u + s * 0.181, level, -0.492]
+      const edge: [number, number, number] = [u + s * 0.051, level + 0.154, -0.492]
+      k.tri(tip, rim, cap, '#f2e6d7')
+      k.tri(rim, edge, cap, '#f2e6d7')
+      k.tri(tip, [u, level - 0.042, -0.642], rim, '#fff1be')
     }
     face(k, u, level + 0.174, -0.497, 0.08, 0.047, bronze)
   }
   if (counter) {
     face(k, x, 0.461, -0.436, width, 0.816, wood)
+    for (let i = -10; i <= 10; i++) face(k, x + (i * width) / 22, 0.505, -0.429, 0.013, 0.57, '#765131')
     face(k, x, 0.112, -0.412, width, 0.215, bronze)
-    for (let i = -10; i <= 10; i++) face(k, x + (width * i) / 22, 0.506, -0.428, 0.012, 0.574, '#714831')
     face(k, x, 0.818, -0.384, width, 0.042, rail)
     k.box(x, 1.115, -0.275, width, 0.569, 0.014, 'plateGlass:#bbbac5')
     for (let j = 1; j <= 2; j++) {
@@ -129,7 +129,7 @@ function plinthBay(
   face(k, x, head, 0.024, clear, 0.091, limestone)
   // Deep windows turn the facets at both ends. The office above the shop
   // is separated by a continuous bronze panel and a narrow dark cap.
-  face(k, x, 5.364, -0.306, clear, 3.071, pane)
+  k.box(x, 5.364, -0.315, clear, 3.071, 0.018, pane)
   if (w > 3) face(k, x + clear * 0.184, 5.353, -0.27, 0.046, 2.986, rail)
   face(k, x, 3.641, -0.202, clear, 0.598, bronzeBand)
   face(k, x, 3.337, -0.2, clear, 0.048, rail)
@@ -139,7 +139,7 @@ function plinthBay(
     if (!bakeryDoor) face(k, x, 2.55, -0.213, inner, 0.178, '#cf1625')
   } else {
     if (lobbyDoor) k.box(x, 1.696, -0.754, inner, 3.38, 0.091, 'cafeWindow:#705d48')
-    else face(k, x, 1.706, -0.693, clear, 3.347, 'glass:#423d39')
+    else k.box(x, 1.706, -0.702, clear, 3.347, 0.018, 'glass:#423d39')
     if (lobbyDoor) {
       for (const s of [-1, 1]) {
         face(k, x + s * 1.248, 1.58, -0.502, 0.406, 3.144, '#986441')
@@ -195,6 +195,23 @@ function apartments(k: Kit, w: number, front: boolean, west: boolean) {
   // not a glazed loggia. The brick jambs run through all five floors.
   const clear = step * 0.524
   face(k, 0, 14.7, -0.342, w, 15.148, bronze)
+  k.box(0, 22.864, -0.401, w - 0.065, 0.988, 0.018, 'glass:#777272')
+  // A single run of glass and frit behind the brick piers, separated
+  // at each storey by a bronze transom. The blinds vary within each run.
+  for (let j = 0; j < 5; j++) {
+    const y = bottom + (j + 0.5) * height
+    k.box(
+      0,
+      y + 0.48,
+      -0.198,
+      w - 0.065,
+      height - 1.102,
+      0.018,
+      (j + count) % 3 ? 'glass:#718999' : 'glass:#8fa3af'
+    )
+    k.box(0, y - 0.862, -0.198, w - 0.065, 0.886, 0.018, (j + count) % 3 ? 'glass:#a6b1b2' : 'glass:#778a91')
+    face(k, 0, y - 0.393, -0.149, w - 0.065, 0.068, rail)
+  }
   for (let i = 0; i <= count; i++) {
     const end = i === 0 || i === count
     const post = (step - clear) * (end ? 0.5 : 1)
@@ -207,37 +224,31 @@ function apartments(k: Kit, w: number, front: boolean, west: boolean) {
     k.box(u, 25.19, -0.315, pier, 5.86, 0.63, brick)
     if (i === count) break
     const centre = (i + 0.5) * step - w / 2
+    face(k, centre, 22.893, -0.366, 0.046, 1.022, rail)
+    soffit(k, centre, 27.906, -1.1, 0.073, 1.552, rail)
     const vent = count > 5 && (front ? i === count - 2 : west ? i === 2 : i === 1)
     const hash = i * 3 + count
+    if (vent) {
+      face(k, centre, bottom + height * 2.5, -0.128, clear + 0.008, 5 * height, 'metal:#746857')
+      for (let j = 0; j < 50; j++)
+        face(k, centre, bottom + ((j + 0.5) * height) / 10, -0.076, clear + 0.008, 0.034, bronze)
+      continue
+    }
     for (let j = 0; j < 5; j++) {
       const y = bottom + (j + 0.5) * height
       const shade = (hash + 7 * j) % 11
-      const glass = shade < 2 ? 'glass:#3a555e' : shade < 6 ? 'glass:#617985' : 'glass:#8fa3af'
-      if (vent) {
-        face(k, centre, y, -0.189, clear - 0.049, height - 0.118, 'metal:#746857')
-        for (let l = 0; l < 12; l++)
-          face(k, centre, y - 1.175 + l * 0.212, -0.167, clear - 0.087, 0.031, bronze)
-      } else {
-        face(k, centre, y + 0.48, -0.189, clear - 0.099, height - 1.102, glass)
-        face(k, centre, y - 0.862, -0.189, clear - 0.099, 0.886, shade % 3 ? 'glass:#a6b1b2' : 'glass:#778a91')
-        face(k, centre, y - 0.393, -0.149, clear, 0.068, rail)
-        if (shade < 4)
-          face(
-            k,
-            centre,
-            y + 1.153 - shade * 0.142,
-            -0.167,
-            clear - 0.135,
-            0.291 + shade * 0.269,
-            'metal:#c3bdae'
-          )
-      }
-      face(k, centre, y - height / 2 + 0.049, -0.078, clear, 0.099, rail)
-      soffit(k, centre, y + height / 2 - 0.037, -0.153, clear, 0.331, bronze)
+      if (shade < 2) k.box(centre, y + 0.48, -0.181, clear - 0.056, height - 1.114, 0.008, 'glass:#3a555e')
+      if (shade < 4)
+        face(
+          k,
+          centre,
+          y + 1.153 - shade * 0.142,
+          -0.167,
+          clear - 0.135,
+          0.291 + shade * 0.269,
+          'metal:#c3bdae'
+        )
     }
-    face(k, centre, 22.864, -0.392, step, 0.988, 'glass:#777272')
-    face(k, centre, 22.893, -0.366, 0.046, 1.022, rail)
-    soffit(k, centre, 27.906, -1.1, 0.073, 1.552, rail)
   }
   k.box(0, 7.378, -0.381, w + 0.008, 0.796, 0.785, brick)
   k.box(0, 22.01, -0.37, w + 0.008, 0.634, 0.78, brick)
@@ -245,7 +256,6 @@ function apartments(k: Kit, w: number, front: boolean, west: boolean) {
     const y = bottom + height * i
     face(k, 0, y, 0.062, w + 0.035, 0.084, limestone)
     soffit(k, 0, y - 0.042, -0.119, w + 0.035, 0.362, limestone)
-    soffit(k, 0, y + 0.042, -0.119, w + 0.035, 0.362, limestone)
   }
   face(k, 0, 23.395, -0.299, w + 0.021, 0.066, rail)
   soffit(k, 0, 23.362, -0.353, w + 0.021, 0.107, rail)
@@ -276,7 +286,7 @@ const model: BuildingDetail = {
   // of the penthouse moves inboard to leave the tall brick frame open.
   shell: (f) => ({ ...f, points: recessed(f, penthouse) }),
   facade(k, { w }) {
-    face(k, 0, 25.321, 0.024, w, 5.898, 'glass:#535f67')
+    k.box(0, 25.321, 0.015, w, 5.898, 0.018, 'glass:#535f67')
     for (const y of [22.492, 25.31, 28.106]) face(k, 0, y, 0.079, w, 0.243, bronze)
     const n = Math.ceil(w / 1.847)
     for (let i = 0; i < n; i++) face(k, w * (i / n - 0.5), 25.273, 0.08, 0.089, 5.966, rail)

@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { face, grocery, jamb, soffit } from '../regional/stationSquareFacades'
+import { face, grocery, jamb, ribs, soffit } from '../regional/stationSquareFacades'
 import { limestone, recessed } from '../regional/stationCourts'
 import { stationArcade } from '../regional/stationSquare'
 import { length, yawOf } from '../streetPlan'
@@ -45,31 +45,33 @@ function office(k: Kit, x: number, w: number, louvres = false) {
   const count = louvres ? 2 * Math.max(1, Math.round(w / 2.88)) : 6
   const width = w / count
   face(k, x, 12.721, -0.53, w, 10.753, frame)
+  // Continuous vertical lights. The floor bands pass in front of the
+  // glazing and behind the projecting fins on all three office floors.
   for (let j = 0; j < count; j++) {
     const centre = x + width * (j + 0.5 - count / 2)
+    const column = j * 7 + Math.floor(Math.abs(centre))
+    const tint = column % 13 < 4 ? 'glass:#426479' : column % 13 < 9 ? 'glass:#5b8096' : glazing
+    face(k, centre, 12.708, -0.441, width - 0.032, 10.643, tint)
     for (let i = 0; i < 3; i++) {
       const y = base + i * step
-      const shade = (j * 7 + i * 11 + Math.floor(Math.abs(centre))) % 13
-      const tint = shade < 4 ? 'glass:#426479' : shade < 9 ? 'glass:#5b8096' : glazing
-      face(k, centre, y + 1.388, -0.441, width - 0.032, 2.75, tint)
-      face(k, centre, y + 2.976, -0.425, width - 0.032, 0.421, 'glass:#354e64')
+      const shade = (column + i * 11) % 13
       if (shade < 5)
-        face(
-          k,
+        k.box(
           centre,
           y + 2.462 - shade * 0.131,
-          -0.403,
+          -0.417,
           width - 0.053,
           0.557 + shade * 0.249,
+          0.028,
           'metal:#b5b7ac'
         )
     }
   }
   for (let i = 0; i < 3; i++) {
     const y = base + i * step
+    face(k, x, y + 2.976, -0.425, w, 0.421, 'glass:#354e64')
     face(k, x, y + 3.367, -0.382, w, 0.349, stone)
-    face(k, x, y + 3.189, -0.362, w, 0.039, frame)
-    face(k, x, y + 0.062, -0.37, w, 0.101, bronze)
+    if (!louvres) face(k, x, y + 3.189, -0.362, w, 0.039, frame)
   }
   for (let j = 1; j < count; j++) {
     const u = x + (j / count - 0.5) * w
@@ -80,19 +82,9 @@ function office(k: Kit, x: number, w: number, louvres = false) {
       face(k, u - 0.064, 12.712, 0.236, 0.023, 10.683, 'portland:#a49686')
     }
   }
+  // Each folded blade is a single pitched extrusion, including both ends.
   if (louvres)
-    for (let i = 0; i < 15; i++) {
-      const y = 7.667 + i * 0.707
-      // Light folded leading edge. The blade is supported by the verticals
-      // above and below the dark shadow gap, including on the corner return.
-      const l = x - w / 2,
-        r = x + w / 2
-      const tint = 'metal:#d2c2ab'
-      k.tri([l, y + 0.064, -0.324], [r, y + 0.064, -0.324], [l, y, 0.33], tint)
-      k.tri([r, y + 0.064, -0.324], [r, y, 0.33], [l, y, 0.33], tint)
-      face(k, x, y - 0.044, 0.331, w, 0.091, 'metal:#e7d8bf')
-      for (const s of [-1, 1]) jamb(k, x + (s * w) / 2, y - 0.013, 0.003, 0.655, 0.089, tint)
-    }
+    for (let i = 0; i < 15; i++) k.box(x, 7.655 + i * 0.707, 0.003, w, 0.089, 0.657, 'metal:#e5d5bc', 0.098)
 }
 
 function doors(k: Kit, x: number, z: number) {
@@ -155,17 +147,16 @@ function counter(k: Kit, x: number, w: number, i: number) {
     const rows = i === 7 ? 5 : 3
     for (let j = 0; j < rows; j++) {
       const y = 0.849 + j * 0.233
-      face(k, centre, y, -2.571, width, 0.051, oak)
-      soffit(k, centre, y, -2.757, width, 0.369, oak)
-      for (let n = 0; n < 8; n++) {
-        const u = centre + width * ((n + 0.5) / 8 - 0.5)
-        const seed = (i * 3 + j + Math.floor(n / 2)) % 5
+      k.box(centre, y, -2.757, width - 0.022, 0.051, 0.369, oak)
+      for (let n = 0; n < 4; n++) {
+        const u = centre + width * ((n + 0.5) / 4 - 0.5)
+        const seed = (i * 3 + j + n) % 5
         const pack = [oak, 'metal:#e8c276', 'metal:#d3d4ba', colour, 'metal:#c38851'][seed]
         const h = 0.116 + (seed % 4) * 0.018
         const z = -2.68 + 0.014 * (n % 3)
-        face(k, u, y + h / 2 + 0.021, z, 0.189, h, pack)
-        face(k, u, y + 0.087, z + 0.019, 0.134, 0.041, seed % 2 ? frame : stone)
+        face(k, u, y + h / 2 + 0.021, z, 0.405, h, pack)
       }
+      ribs(k, centre, y + 0.087, -2.634, width, 0.041, j % 2 ? 'grate:#5c5347' : 'grate:#eddfc4', 8, true)
     }
     for (const s of [-1, 1]) {
       const h = 0.76 + 0.233 * rows
@@ -241,7 +232,7 @@ function counter(k: Kit, x: number, w: number, i: number) {
 
 function shop(k: Kit, x: number, w: number, i: number) {
   const name = shops[i]
-  const display = i < 2 || i === 4 ? 'cafeWindow:#685647' : 'restaurantWindow:#524a43'
+  const display = i < 2 || i === 4 ? 'cafeWindow:#685647' : 'cafeWindow:#524a43'
   const span = w - 1.381
   k.box(x, 2.48, -3.106, w, 5.06, 0.183, stone)
   face(k, x, 5.98, -3.086, w, 2.06, glazing)
@@ -251,7 +242,9 @@ function shop(k: Kit, x: number, w: number, i: number) {
   // signage rail is inside it, leaving a clear strip above the letters.
   if (i === 7) grocery(k, x, -2.993, span, 1, true, 'Sainsbury')
   else {
-    const inset = [2.98, 2.98, 3.006, 2.976, 3.012, 2.935, 3.031][i]
+    // Vary the backing depth to show the counter and seating areas of
+    // the same café interior through adjoining display windows.
+    const inset = [2.98, 2.98, 2.945, 3.002, 3.012, 2.985, 3.045][i]
     k.box(x, 1.612, -inset, span - 0.024, 3.259, 0.09, display)
   }
   k.box(x, 2.257, -2.448, span - 0.018, 4.474, 0.021, 'plateGlass:#9aafc0')
@@ -433,7 +426,7 @@ function road(k: Kit, w: number) {
         width - 0.11,
         3.283,
         0.135,
-        i === 2 ? 'cafeWindow:#65523f' : 'restaurantWindow:#494745'
+        i === 2 ? 'cafeWindow:#65523f' : 'cafeWindow:#494745'
       )
       face(k, centre, 3.967, -2.513, width - 0.092, 1.439, 'glass:#3e5966')
       k.box(centre, 2.334, -1.786, width - 0.092, 4.621, 0.016, 'plateGlass:#829fa9')
@@ -478,19 +471,13 @@ function side(k: Kit, w: number, north: boolean) {
     const service = !north && i === 1,
       span = step - 1.011
     if (service) {
-      face(k, x, 2.184, -0.412, span, 4.399, frame)
-      for (let j = 0; j < 19; j++) {
-        const y = 0.191 + 0.219 * j
-        face(k, x, y, -0.313, span, 0.064, bronze)
-        soffit(k, x, y - 0.031, -0.359, span, 0.11, bronze)
-      }
+      ribs(k, x, 2.184, -0.313, span, 4.399, 'grate:#766354', 19)
       for (const s of [-1, 1]) face(k, x + (s * span) / 3, 2.184, -0.282, 0.066, 4.317, frame)
     } else {
       if (north) {
         if (i === 0) grocery(k, x, -0.637, span, 2, false, 'Sainsbury')
         else {
-          face(k, x, 1.597, -0.637, span, 3.212, 'glass:#495967')
-          for (let j = 1; j < 9; j++) face(k, x, 0.258 + j * 0.303, -0.589, span, 0.107, 'metal:#737772')
+          ribs(k, x, 1.597, -0.637, span, 3.212, 'grate:#71797c', 9)
         }
         face(k, x, 3.741, -0.621, span, 1.254, 'glass:#486373')
         k.box(x, 2.177, -0.343, span - 0.018, 4.372, 0.027, 'plateGlass:#92a7b3')
@@ -522,14 +509,14 @@ const model: BuildingDetail = {
     face(k, 0, 20.52, 0.071, w, 3.365, glazing)
     face(k, 0, 19.09, 0.092, w, 0.412, 'glass:#577186')
     const panels = Math.round(w / 1.42)
-    for (let j = 0; j < panels; j++) face(k, w * (j / panels - 0.5), 20.53, 0.145, 0.083, 3.437, frame)
+    for (let j = 0; j < panels; j++) k.box(w * (j / panels - 0.5), 20.53, 0.106, 0.083, 3.437, 0.078, frame)
     k.box(0, 22.2, 0.191, w + 0.274, 0.176, 0.539, frame)
     // The light mask over the fifth-floor terrace is open between its ribs.
     for (let i = 0; i < 6; i++) soffit(k, 0, 22.301, 0.59 + i * 0.212, w + 0.078, 0.139, bronze)
     for (let i = 1; i < panels; i += 2) jamb(k, w * (i / panels - 0.5), 22.24, 0.919, 1.705, 0.181, frame)
     face(k, 0, 22.279, 1.749, w + 0.139, 0.129, bronze)
     k.box(0, 23.505, -2.98, w - 4.73, 2.08, 0.18, frame)
-    for (let j = 0; j < 9; j++) face(k, 0, 22.61 + 0.226 * j, -2.788, w - 4.72, 0.073, 'metal:#989c9c')
+    ribs(k, 0, 23.505, -2.788, w - 4.72, 2.078, 'grate:#929494', 9)
     return true
   },
   extra(k, f) {

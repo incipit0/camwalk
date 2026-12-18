@@ -12,6 +12,33 @@ export function face(k: Kit, x: number, y: number, z: number, w: number, h: numb
   k.tri([l, b, z], [r, t, z], [l, t, z], tint)
 }
 
+// Use the existing slotted metal finish for the fine repeats on vents,
+// display strips and joinery. Its slots normally run diagonally at 7:19.
+// Shear the UVs so the ribs follow the panel, with an explicit repeat count.
+export function ribs(
+  k: Kit,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  tint: string,
+  count: number,
+  vertical = false
+) {
+  const uv = (u: number, v: number): [number, number] => {
+    const along = vertical ? v : u,
+      across = vertical ? u : v
+    return [along, (across * count - 0.5 - along * 7) / 19]
+  }
+  const l = x - w / 2,
+    r = x + w / 2,
+    b = y - h / 2,
+    t = y + h / 2
+  k.tri([l, b, z], [r, b, z], [r, t, z], tint, [uv(0, 0), uv(1, 0), uv(1, 1)])
+  k.tri([l, b, z], [r, t, z], [l, t, z], tint, [uv(0, 0), uv(1, 1), uv(0, 1)])
+}
+
 export function jamb(k: Kit, x: number, y: number, z: number, d: number, h: number, tint: string) {
   const l = z + d / 2,
     r = z - d / 2,
@@ -100,12 +127,17 @@ export function grocery(
     for (let i = 0; i < 4; i++) {
       const y = 0.998 + i * 0.179
       face(k, x, y, z + 0.019, end, 0.024, edge)
-      for (let j = 0; j < 7; j++) {
-        const u = x + ((j - 3) * end) / 7
-        const pack = (bay + i * 5 + Math.floor(j / 2)) % packets.length
-        face(k, u, y + 0.076, z + 0.014, end / 7 - 0.014, 0.125, packets[pack])
-        face(k, u, y + 0.086, z + 0.023, end / 7 - 0.042, 0.027, 'metal:#dbd3bc')
-      }
+      for (let j = -1; j <= 1; j++)
+        face(
+          k,
+          x + (j * end) / 3,
+          y + 0.076,
+          z + 0.014,
+          end / 3 - 0.013,
+          0.125,
+          packets[(bay + i * 5 + j + 1) % packets.length]
+        )
+      ribs(k, x, y + 0.086, z + 0.023, end, 0.027, 'grate:#e8dec1', 9, true)
     }
     face(k, x, 1.776, z + 0.017, end, 0.117, timber ? 'metal:#ba6734' : 'metal:#456993')
     face(k, x, 1.702, z + 0.031, end, 0.021, '!#c4c7b8')
@@ -136,14 +168,15 @@ export function grocery(
         k.tri(bl, tr, tl, tint)
       }
       strip(0, 1, 0, 1, 0, rail)
-      const spacing = [0, 0.349, 0.628, 0.842, 1]
+      const spacing = [0, 0.412, 0.749, 1]
       for (let i = 0; i < 5; i++) {
         const row = 0.075 + i * 0.177
         strip(0, 1, row, 0.021, 0.026, edge)
-        for (let j = 0; j < 4; j++) {
+        for (let j = 0; j < 3; j++) {
           const tint = packets[(i + 3 * j + bay + s + packets.length) % packets.length]
           strip(spacing[j] + 0.012, spacing[j + 1] - 0.012, row + 0.021, 0.119, 0.009, tint)
-          strip(spacing[j] + 0.032, spacing[j + 1] - 0.032, row + 0.08, 0.023, 0.018, 'metal:#dbcfbb')
+          if (j === 0 || j === i % 3)
+            strip(spacing[j] + 0.044, spacing[j + 1] - 0.044, row + 0.08, 0.023, 0.018, 'metal:#dbcfbb')
         }
       }
       strip(0, 1, 0.943, 0.026, 0.019, '!#d8d3c1')
@@ -164,36 +197,43 @@ export function grocery(
         i % 2 ? '!#e4dec6' : '!#a6acaa'
       )
   }
-  const n = door ? 3 : 4
-  const span = w / n
-  for (let i = 0; i < n; i++) {
-    const u = x + span * (i + 0.5 - n / 2)
-    if (door && i === 1) continue
-    const seed = bay * 3 + i * 2
+  // Group like-coloured cartons and run the ticket strips across the
+  // full chiller. Only the door interrupts the shelves for an aisle.
+  const span = door ? w / 3 : w
+  const units = door ? 1 : 3
+  for (let i = 0; i < (door ? 2 : 1); i++) {
+    const u = door ? x + (2 * i - 1) * span : x
+    const seed = bay * 5 + i * 4
     const height = 1.928 + (seed % 3) * 0.079
     face(k, u, height / 2, z + 0.006, span - 0.053, height, 'metal:#413d36')
     face(k, u, height - 0.055, z + 0.023, span - 0.055, 0.126, timber ? 'metal:#b25a22' : 'metal:#344b63')
     face(k, u, height - 0.142, z + 0.025, span - 0.125, 0.026, '!#b5b9a8')
+    const width = span - 0.118
     for (let j = 0; j < 5; j++) {
       const y = 0.165 + (j * (height - 0.369)) / 5
-      face(k, u, y, z + 0.03, span - 0.063, 0.039, edge)
-      for (let l = 0; l < 5; l++) {
-        const v = u + ((l - 2) * (span - 0.121)) / 5
-        const pack = (seed + 3 * j + 2 * Math.floor(l / 2) + Math.floor(l / 4)) % packets.length
+      face(k, u, y, z + 0.03, width + 0.035, 0.039, edge)
+      const packs = 2 * units + 1
+      for (let l = 0; l < packs; l++) {
+        const pack = (seed + 3 * j + 2 * l) % packets.length
         const h = 0.185 + 0.011 * ((l + pack) % 6)
-        face(k, v, y + h / 2 + 0.02, z + 0.017, (span - 0.216) / 5, h, packets[pack])
-        face(
-          k,
-          v,
-          y + 0.127,
-          z + 0.026,
-          (span - 0.238) * (pack % 2 ? 0.117 : 0.154),
-          pack % 3 ? 0.035 : 0.069,
-          pack % 2 ? 'metal:#ecddbd' : rail
-        )
-        if (l % 3 === 0) face(k, v, y, z + 0.037, 0.096, 0.048, 'metal:#ddb977')
+        const centre = u + width * ((l + 0.5) / packs - 0.5)
+        face(k, centre, y + h / 2 + 0.02, z + 0.017, width / packs - 0.025, h, packets[pack])
       }
+      ribs(
+        k,
+        u,
+        y + 0.127,
+        z + 0.026,
+        width,
+        j % 2 ? 0.035 : 0.063,
+        (j + seed / 2) % 3 < 1 ? 'grate:#736858' : 'grate:#f8e6c7',
+        units * (j % 2 ? 9 : 6),
+        true
+      )
+      if (units > 1 || (seed + j) % 2)
+        face(k, u + ((j % 3) - 1) * width * 0.306, y, z + 0.037, 0.12, 0.048, 'metal:#ddb977')
     }
-    face(k, u - span / 2 + 0.031, height / 2, z + 0.031, 0.053, height, edge)
+    for (let j = 0; j < units; j++)
+      face(k, u + span * (j / units - 0.5) + 0.031, height / 2, z + 0.031, 0.053, height, edge)
   }
 }

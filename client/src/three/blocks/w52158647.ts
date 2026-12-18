@@ -33,30 +33,25 @@ const backing = 0.906,
 function bedroom(k: Kit, x: number, row: number, side: number, panel = false, publicSide = true) {
   const y = base + (row + 0.5) * pitch
   const fold = (Math.round(Math.abs(5 * x)) + 7 * row + side) % 9
-  face(k, x, y, 0.018, 1.789, 2.745, frame)
+  face(k, x, y, 0.018, 1.789, 2.745, publicSide ? frame : bronze)
   face(k, x, y, 0.034, 1.66, 2.621, fold < 4 ? 'glass:#486b79' : 'glass:#66838b')
-  if (publicSide) {
-    const width = fold < 3 ? 0.334 : fold < 6 ? 0.514 : 0.773
-    for (const s of [-1, 1]) {
-      const w = s === side && fold % 3 ? width * 0.62 : width
-      const u = x + s * (0.811 - w / 2)
-      face(k, u, y, 0.047, w, 2.582, fold % 4 ? 'metal:#668b89' : 'metal:#96a8a4')
-      for (let j = 0; j < 3; j++)
-        face(k, u + ((j - 1) * w) / 3, y, 0.055, w * 0.135, 2.58, j === 1 ? 'metal:#759997' : 'metal:#547b7d')
-    }
-    k.box(x, y, 0.065, 1.655, 2.6, 0.009, pane)
-  }
+  k.box(x + side * 0.223, y, 0.08, 0.069, 2.625, 0.026, bronze)
+  face(k, x + side * 0.517, y + 0.121, 0.094, 0.584, 0.077, bronze)
+  k.box(x, y - 1.379, 0.101, 1.795, 0.063, 0.201, bronze)
+  // The recessed courtyard lights have a simpler bronze lining. The
+  // projecting reveal, transparent cover and drapes face the public roads.
+  if (!publicSide) return
+  const width = fold < 3 ? 0.334 : fold < 6 ? 0.514 : 0.773
   for (const s of [-1, 1]) {
-    const u = x + s * 0.861
-    jamb(k, u, y, 0.065, 0.116, 2.731, bronze)
-    face(k, u, y, 0.123, 0.057, 2.735, bronze)
+    const w = s === side && fold % 3 ? width * 0.62 : width
+    const u = x + s * (0.811 - w / 2)
+    face(k, u, y, 0.047, w, 2.582, fold % 4 ? 'metal:#668b89' : 'metal:#96a8a4')
+    face(k, u + s * w * 0.274, y, 0.055, w * 0.18, 2.58, 'metal:#547b7d')
+    if (w > 0.45) face(k, u - s * w * 0.221, y, 0.054, w * 0.126, 2.58, 'metal:#759997')
   }
-  face(k, x + side * 0.223, y, 0.083, 0.069, 2.625, bronze)
-  face(k, x + side * 0.517, y + 0.121, 0.094, 0.584, 0.077, frame)
-  face(k, x + side * 0.517, y + 0.146, 0.107, 0.584, 0.028, bronze)
+  k.box(x, y, 0.065, 1.655, 2.6, 0.009, pane)
+  for (const s of [-1, 1]) k.box(x + s * 0.861, y, 0.065, 0.057, 2.735, 0.116, bronze)
   face(k, x, y + 1.34, 0.12, 1.671, 0.062, bronze)
-  soffit(k, x, y - 1.347, 0.101, 1.795, 0.201, bronze)
-  face(k, x, y - 1.379, 0.204, 1.795, 0.063, bronze)
   if (panel) {
     const u = x + side * 1.709
     // Paired pale infill panels meet the sill at a narrow folded joint.
@@ -75,7 +70,7 @@ function slot(k: Kit, x: number, side: number) {
     for (const s of [-1, 1]) {
       const u = x + s * (1.359 - width / 2)
       face(k, u, y, 0.071, width, 2.71, 'metal:#596f72')
-      for (let j = -1; j <= 1; j++) face(k, u + j * width * 0.271, y, 0.083, 0.058, 2.705, 'metal:#738882')
+      for (const edge of [-1, 1]) face(k, u + edge * width * 0.27, y, 0.082, 0.078, 2.697, 'metal:#748f8d')
     }
     k.box(x, y, 0.094, 2.746, 2.742, 0.012, pane)
     face(k, x + side * 0.518, y, 0.121, 0.061, 2.746, bronze)
@@ -129,8 +124,7 @@ function awning(k: Kit, x: number, w: number, patterned: boolean) {
       for (const s of [-1, 1]) {
         const tip = point(u + s * 0.135, v + 0.138, 0.009)
         const tint = s === 1 ? 'metal:#7eaaa1' : 'metal:#98ac8e'
-        k.tri(point(u, v, 0.009), point(u + s * 0.041, v + 0.11, 0.009), tip, tint)
-        k.tri(point(u, v, 0.009), point(u + s * 0.106, v + 0.05, 0.009), tip, tint)
+        k.tri(point(u, v, 0.009), point(u + s * 0.019, v + 0.125, 0.009), tip, tint)
       }
     }
   }
@@ -145,7 +139,7 @@ function lamp(k: Kit, x: number, y: number, z: number) {
     const v = y - j * 0.148
     face(k, x, v, z + 0.025, width, 0.157, bronze)
     face(k, x, v, z + 0.036, width - 0.043, 0.115, j === 1 ? '!#ffefbb' : '!#ebb574')
-    for (const s of [-1, 1]) face(k, x + s * width * 0.306, v, z + 0.052, 0.024, 0.144, brass)
+    if (j === 1) for (const s of [-1, 1]) face(k, x + s * width * 0.306, v, z + 0.052, 0.024, 0.144, brass)
   }
 }
 
@@ -169,8 +163,7 @@ function lounge(k: Kit, x: number, w: number, shade?: 'sage' | 'print') {
   for (let i = 0; i < Math.floor(w / 1.96); i++) {
     const u = x + ((i + 0.5) / Math.floor(w / 1.96) - 0.5) * w
     lamp(k, u, 2.506, -0.586)
-    face(k, u, 0.717, -0.431, 0.926, 0.074, brass)
-    soffit(k, u, 0.755, -0.549, 0.943, 0.264, brass)
+    k.box(u, 0.717, -0.549, 0.943, 0.074, 0.264, brass)
     face(k, u, 0.353, -0.513, 0.076, 0.674, frame)
     face(k, u, 0.058, -0.441, 0.396, 0.082, bronze)
     // The fine-edged white cups catch the light just above the brass rim.
@@ -181,15 +174,12 @@ function lounge(k: Kit, x: number, w: number, shade?: 'sage' | 'print') {
       const seat = u + s * 0.543
       const tint = i % 2 ? 'metal:#7a373a' : 'metal:#54716c'
       face(k, seat, 0.646, -0.261, 0.413, 0.457, tint)
-      face(k, seat, 0.464, -0.209, 0.434, 0.093, bronze)
+      k.box(seat, 0.444, -0.415, 0.434, 0.079, 0.412, bronze)
       face(k, seat, 0.871, -0.246, 0.406, 0.026, brass)
-      soffit(k, seat, 0.476, -0.426, 0.412, 0.419, tint)
       for (const side of [-1, 1]) {
         const leg = seat + side * 0.155
-        face(k, leg, 0.224, -0.257, 0.043, 0.458, bronze)
+        face(k, leg, 0.427, -0.245, 0.043, 0.867, bronze)
         face(k, leg, 0.224, -0.593, 0.043, 0.458, bronze)
-        jamb(k, leg, 0.499, -0.429, 0.354, 0.193, tint)
-        face(k, leg, 0.662, -0.245, 0.034, 0.407, bronze)
       }
     }
   }
@@ -212,7 +202,7 @@ function entrance(k: Kit) {
         u = -2.485 + (j - 8.5) * 0.089,
         h = 0.202 + n * 0.012
       const colour = ['metal:#ab5433', 'metal:#8c4b2a', 'metal:#9a7753', brass, 'metal:#7e6948'][n % 5]
-      face(k, u, y + 0.03 + h / 2, -0.547, 0.084, h, colour)
+      k.box(u, y + 0.03 + h / 2, -0.581, 0.084, h, 0.068, colour)
       if (n % 3) face(k, u, y + 0.092, -0.539, 0.071, 0.015, brass)
     }
   }
@@ -243,17 +233,8 @@ function entrance(k: Kit) {
   // The entrance fins meet the canopy. Cross rails read through the
   // overhead glass, including on the two signed approach elevations.
   face(k, 0, 6.056, 0.027, 7.073, 2.908, 'glass:#38535e')
-  for (let j = -14; j <= 14; j++) {
-    face(
-      k,
-      j * 0.236,
-      6.013,
-      0.061,
-      j % 2 === 0 ? 0.205 : 0.182,
-      2.768,
-      j % 2 ? 'metal:#889d96' : 'metal:#758d8d'
-    )
-  }
+  for (let j = -14; j <= 14; j++)
+    face(k, j * 0.236, 6.013, 0.061, j % 2 ? 0.182 : 0.205, 2.768, j % 2 ? 'metal:#889d96' : 'metal:#758d8d')
   k.box(0, 6.031, 0.093, 7.046, 2.835, 0.022, pane)
   for (let j = -3; j <= 3; j++) {
     k.box(j * 1.15, 6.024, 0.364, 0.077, 2.976, 0.738, bronze)
@@ -357,8 +338,7 @@ function east(k: Kit, w: number) {
     for (let j = 0; j < n; j++) {
       const v = x + width * ((j + 0.5) / n - 0.5)
       face(k, v, 5.841, -0.285, (width / n) * 0.893, 2.987, j % 3 === 1 ? 'metal:#849b9b' : 'metal:#77857f')
-      jamb(k, v, 5.842, -0.071, 0.38, 3.022, bronze)
-      face(k, v, 5.842, 0.127, 0.057, 3.126, bronze)
+      k.box(v, 5.842, -0.067, 0.057, 3.126, 0.388, bronze)
     }
     k.box(x, 5.842, -0.023, width, 3.117, 0.022, pane)
     for (const s of [-1, 1]) jamb(k, x + s * (width / 2 - 0.014), 5.847, -0.316, 0.881, 3.262, frame)
@@ -374,11 +354,7 @@ function ventilation(k: Kit, w: number) {
     const width = w / n - (louvre ? 0.688 : 1.587)
     face(k, x, 2.471, 0.026, width, 2.046, frame)
     if (louvre) {
-      for (let i = 0; i < 16; i++) {
-        const y = 1.554 + i * 0.123
-        face(k, x, y, 0.126, width, 0.036, bronze)
-        soffit(k, x, y + 0.015, 0.084, width, 0.088, bronze)
-      }
+      for (let i = 0; i < 16; i++) k.box(x, 1.554 + i * 0.123, 0.084, width - 0.048, 0.036, 0.088, bronze)
     } else {
       face(k, x, 2.471, 0.044, width - 0.139, 1.908, 'glass:#344d57')
       face(k, x, 2.471, 0.081, 0.072, 1.951, bronze)
@@ -398,10 +374,10 @@ function terrace(k: Kit, w: number) {
   k.box(13.51, top + 3.017, -25.46, 13.79, 0.146, 18.048, frame)
   function suites(width: number) {
     const n = Math.round(width / 1.816)
+    face(k, 0, top + 1.479, 0.031, width, 2.845, 'glass:#5e7076')
     for (let i = 0; i < n; i++) {
       const x = width * ((i + 0.5) / n - 0.5)
-      face(k, x, top + 1.479, 0.031, width / n - 0.092, 2.845, i % 3 ? 'glass:#53636c' : 'glass:#718790')
-      jamb(k, x - width / (2 * n), top + 1.478, 0.161, 0.341, 2.92, bronze)
+      k.box(x - width / (2 * n), top + 1.478, 0.161, 0.081, 2.92, 0.341, bronze)
     }
   }
   k.at(0, 0, -3.536, 0, () => suites(w - 6.442))
