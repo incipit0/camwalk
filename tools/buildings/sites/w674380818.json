@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://cambridgecentralmosque.org/wp-content/uploads/2021/10/Cambridge-Mosque-Press-Pack-v1.pdf#page=42",
+      "windows": "On the north side of Mill Road. Marks Barfield’s June 2019 photographs show two central and two outer timber trees, glazed doors behind them, inset circular lights, a taller central fascia and ribbons of side windows. The April 2026 street view shows the later gold inscription."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.blumer-lehmann.com/dam/jcr%3Abafa75c4-6040-40e4-bace-4a89e65fbeaf/2019-07-aj-the%20architects-journal-definding-the-english-mosque.pdf#page=7",
+      "windows": "The 2019 Architects’ Journal plans, section and junction drawings show the 8.1 m structural bays, three rows of front rooflights, lower service ranges, two rear columns and the turn of the prayer hall."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://cambridgecentralmosque.org/wp-content/uploads/2021/10/Cambridge-Mosque-Press-Pack-v1.pdf#page=20",
+      "windows": "The 31.7 m square hall has a dome offset toward the qibla wall. The construction section shows a 4.2 m outer radius, 48 gold sheets, a glazed 16-panel drum and crescent. Pages 18–19 and 43–44 show buff gault and red tiles, cast stone parapets, diamond grilles and high octagonal windows."
+    }
+  ],
+  "issues": [
+    "The 3.5 m mapped height applies to the lower wings. Portico heights, drum level, secondary windows and café fittings are estimates based on the sections and photographs.",
+    "The meander pattern and typed entry verse approximate the tile modules and calligraphy. The geometry omits individual projecting tiles and concealed plant. The lobby is shallow and the interior does not extend to the prayer hall.",
+    "The two porticoes have recessed visual backings inside the original closed outline. The garden and its mapped walking limits are unchanged."
+  ],
+  "lastVerified": "2026-12-18"
+}

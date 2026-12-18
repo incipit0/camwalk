@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126276",
+      "windows": "The main front faces north-east. Basevi’s elevation and plan, the 17 July 2024 Trumpington Street panorama (frame 49) and Daniel Åkerman’s July 2022 Street View show the forward eight-column portico, return colonnades, coffered soffit and end pavilions. The round shafts are smooth. The pilasters are fluted. The paired bronze leaves have a round relief above the lintel."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=M6VMrFfvkzL9T9-gg3eH5A&heading=248&pitch=7",
+      "windows": "April 2026, looking west from Trumpington Street. The Founder’s side has pedimented tripartite windows below blind niches. Seven metal windows span the set-back Marlay link. The projecting Courtauld stair window has a radial fanlight and tall keystone."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://www.museums.cam.ac.uk/sites/default/files/Fitzwilliam%20Museum%20visual%20story%20Nov%2023%20update%20FINAL%20small.pdf#page=3",
+      "windows": "The November 2023 guide and April 2026 street view confirm the level glass door and canopy on the mapped footpath at the south end, next to the four lower Henderson lights."
+    }
+  ],
+  "issues": [
+    "The plan and mapped plinth set the bay spacing. Heights, lantern, hidden court roofs and service windows are estimates. The catalogue eaves refer to the lower Henderson gallery.",
+    "The Muses, horse, lions, door relief and plant carving are simplified. Banners keep the museum and free entry wording without reproducing a particular exhibition.",
+    "The return porches are shallow representations. Side stair projections, outer gates and street railings are omitted to leave the walking surfaces clear."
+  ],
+  "lastVerified": "2026-12-18"
+}
