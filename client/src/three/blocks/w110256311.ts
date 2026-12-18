@@ -19,8 +19,9 @@ import type { BuildingDetail } from './types'
 const blue = '#25567d',
   navy = '#112e4a',
   lightBlue = '#467595',
-  trim = 'portland:#f9fcff',
-  white = '#f9f7ec',
+  trim = '#edf0f1',
+  white = '#fbfcfa',
+  paintedBrick = '#dce0e3',
   coping = 'metal:#50565a',
   brass = 'metal:#d0a763',
   timber = '#603a29',
@@ -58,14 +59,14 @@ function parapet(k: Kit, w: number) {
     for (const j of [-1, 0, 1]) {
       const u = x + j * 1.432
       round(k, u, 8.447, 0.319, 0.215, 0.215, white, 0, 2 * Math.PI, 14)
-      round(k, u, 8.447, 0.318, 0.215, 0.215, '#e4e0d9', 0, 2 * Math.PI, 14, 1.052, -0.091)
+      round(k, u, 8.447, 0.318, 0.215, 0.215, '#c7cdd1', 0, 2 * Math.PI, 14, 1.052, -0.091)
     }
   }
-  round(k, 0, 10.242, 0.218, 0.551, 0.551, trim, 0, 2 * Math.PI, 32)
-  round(k, 0, 10.242, 0.219, 0.561, 0.561, white, 0, 2 * Math.PI, 32, 0.79, -0.071)
+  round(k, 0, 10.242, 0.218, 0.551, 0.551, '#d8dce0', 0, 2 * Math.PI, 24)
+  round(k, 0, 10.242, 0.219, 0.561, 0.561, white, 0, 2 * Math.PI, 24, 0.79, -0.071)
   for (let i = 0; i < 36; i++) {
     const t = (i * Math.PI) / 18
-    panel(k, 0.542 * Math.cos(t), 10.242 + 0.542 * Math.sin(t), 0.249, 0.159, 0.042, '#c2bbaf', t)
+    panel(k, 0.542 * Math.cos(t), 10.242 + 0.542 * Math.sin(t), 0.249, 0.159, 0.048, '#a0a8ad', t)
     panel(
       k,
       0.541 * Math.cos(t + 0.055),
@@ -211,7 +212,7 @@ function wing(k: Kit, s: number) {
           [u + 0.384, y - 0.022, 0.219],
           [u + 0.384, y, 0.243],
           [u - 0.384, y, 0.243],
-          bottom ? '#aca695' : navy
+          bottom ? '#b6bfc4' : navy
         )
         quad(
           k,
@@ -225,7 +226,7 @@ function wing(k: Kit, s: number) {
     }
     for (const y of [2.463, 7.963]) {
       k.box(u, y, 0.25, 0.337, 0.252, 0.153, y < 3 ? blue : trim)
-      round(k, u, y, 0.328, 0.081, 0.081, y < 3 ? navy : '#d0c7b7', 0, 2 * Math.PI, 10)
+      round(k, u, y, 0.328, 0.081, 0.081, y < 3 ? navy : '#c8ced2', 0, 2 * Math.PI, 10)
       round(k, u, y + 0.015, 0.335, 0.069, 0.07, y < 3 ? lightBlue : white, 0, 2 * Math.PI, 10)
     }
     k.box(x + j * 0.496, 4.684, 0.126, 0.079, 0.074, 0.238, iron, -0.373)
@@ -282,7 +283,7 @@ function marquee(k: Kit) {
   for (let i = -15; i <= 15; i++) {
     const x = i * 0.132
     panel(k, x, 2.464, 0.608, 0.04, 0.062, '#716247')
-    round(k, x, 2.439, 0.617, 0.02, 0.024, '!#fff2c5', 0, Math.PI * 2, 7)
+    round(k, x, 2.439, 0.617, 0.02, 0.024, '!#fff2c5', 0, Math.PI * 2, 6)
   }
 }
 
@@ -321,9 +322,18 @@ function foyer(k: Kit) {
   marquee(k)
 }
 
+// Shallow shadows of filled bed joints on the recessed white panels.
+function whitePanel(k: Kit, x: number, w: number, z: number) {
+  panel(k, x, 5.947, z, w, 4.306, paintedBrick)
+  for (let i = 1; i < 56; i += 3) {
+    const u = 0.084 * w * ((i % 5) - 2)
+    panel(k, x + u, 3.795 + i * 0.076, z + 0.004, w - 2 * Math.abs(u), 0.007, '#c5ccd1')
+  }
+}
+
 function front(k: Kit, w: number) {
   k.box(0, 6.403, -0.191, w, 5.314, recess + 0.041, trim)
-  courses(k, -w / 2, w / 2, 3.794, 8.921, 0.031, trim)
+  for (const s of [-1, 1]) whitePanel(k, s * 4.415, 2.142, 0.031)
   k.box(0, 3.734, 0.136, w + 0.121, 0.129, 0.527, trim)
   for (const s of [-1, 1]) {
     const width = w / 2 - 2.186
@@ -337,11 +347,11 @@ function front(k: Kit, w: number) {
 }
 
 function returnWall(k: Kit, w: number) {
-  k.box(0, 1.865, 0.031, w, 3.774, 0.107, blue)
+  k.box(0, 1.814, 0.031, w, 3.876, 0.107, blue)
   courses(k, -w / 2, w / 2, 0, 3.742, 0.096, 'portland:#296496')
-  courses(k, -w / 2, w / 2, 3.794, 8.921, 0.03, trim)
+  whitePanel(k, 0, w, 0.03)
   // Wrap the painted corner of the recessed backing as far as the front pier.
-  k.box(w / 2 + 0.086, 1.859, 0.033, 0.225, 3.789, 0.114, blue)
+  k.box(w / 2 + 0.086, 1.815, 0.033, 0.225, 3.877, 0.114, blue)
   k.box(w / 2 + 0.009, 6.421, 0.038, 0.438, 5.376, 0.154, trim)
   for (const [y, d] of [
     [3.734, 0.353],

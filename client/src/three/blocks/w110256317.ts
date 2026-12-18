@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import { chestertonApron } from '../regional/chestertonRoad'
-import { bevel, courses, panel, quad, round, type Point } from '../regional/chestertonCastleJoinery'
+import { bevel, panel, quad, round, type Point } from '../regional/chestertonCastleJoinery'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -21,7 +21,7 @@ import type { BuildingDetail } from './types'
 const paint = '#252931',
   light = '#444751',
   shadow = '#14171e',
-  chalk = 'portland:#fffdf7',
+  chalk = '#e3e8ec',
   cream = '#f7f2e6',
   slate = 'slate:#918e8f',
   gold = '#b9995d',
@@ -43,12 +43,12 @@ function upper(
     h = top - base,
     frame = rear ? cream : paint
   if (arched) {
-    round(k, x, top - 0.006, 0.036, width / 2 + 0.116, 0.239, '#cbc4b8', 0, Math.PI, 12)
+    round(k, x, top - 0.006, 0.036, width / 2 + 0.116, 0.239, '#c5c7cb', 0, Math.PI, 12)
     round(k, x, top - 0.009, 0.053, width / 2 + 0.072, 0.161, paint, 0, Math.PI, 12)
     round(k, x, top - 0.012, 0.056, width / 2 + 0.035, 0.099, 'glass:#84919a', 0, Math.PI, 12)
   }
   panel(k, x, y, 0.029, width + 0.173, h + 0.114, shadow)
-  bevel(k, x, y, 0.031, width + 0.23, h + 0.117, 0.066, 0.084, '#dfd8ca')
+  bevel(k, x, y, 0.031, width + 0.23, h + 0.117, 0.066, 0.084, '#d3d7d9')
   bevel(k, x, y, 0.114, width + 0.103, h - 0.009, 0.067, -0.019, frame)
   panel(k, x, y, 0.069, width + 0.019, h - 0.039, 'glass:#80919e')
   const paneY = triple ? top - 0.447 : y + 0.017
@@ -217,7 +217,7 @@ function projectingSign(k: Kit) {
 function wing(k: Kit, w: number) {
   const x = 15.989
   k.box((w + 14.67) / 2, 3.843, 0.007, w - 14.65, 0.908, 0.036, paint)
-  k.box((w + 14.67) / 2, 3.191, 0.047, w - 14.65, 0.054, 0.053, '#dbd5cc')
+  k.box((w + 14.67) / 2, 3.191, 0.047, w - 14.65, 0.054, 0.053, '#d2d8dd')
   for (const u of [16.99, 20.617, 25.966]) upper(k, u, 3.492, 5.318, 1.036, true)
   for (const u of [18.1, 21.49, 24.98]) {
     k.box(u, 5.056, 0.311, 0.034, 0.036, 0.63, paint)
@@ -297,29 +297,24 @@ function wing(k: Kit, w: number) {
   projectingSign(k)
 }
 
+// Most joints are filled with paint. Traces of the original brickwork
+// still catch the light on the long wall around the iron ties.
+function limewash(k: Kit, a: number, b: number, bottom: number, top: number, z: number) {
+  panel(k, (a + b) / 2, (bottom + top) / 2, z, b - a, top - bottom, chalk)
+  for (let row = Math.ceil(bottom / 0.076); row * 0.076 < top; row++) {
+    if ((row * 7) % 17 > 4 || row < 6) continue
+    const left = a + (b - a) * (((row * 13) % 7) / 20)
+    const right = b - (b - a) * (((row * 5) % 9) / 20)
+    panel(k, (left + right) / 2, row * 0.076, z + 0.005, right - left, 0.008, row % 3 ? '#cbd1d6' : '#bbc3cb')
+  }
+}
+
 // Three eaves levels above the continuous ground floor. The rear corners
 // follow the surveyed west wall and the two returns of the garden range.
 function roofs(k: Kit, w: number) {
   const rear = 5.956
-  // Project each near-perpendicular cheek along its length, including
-  // the first ridge step, which runs exactly down the local depth axis.
   const cheek = (front: Point, back: Point, bottom: number) => {
-    const [x, y, z] = front,
-      [u, , v] = back
-    const p: Point = [x, bottom, z],
-      q: Point = [u, bottom, v]
-    const run = Math.hypot(x - u, v - z),
-      rise = y - bottom
-    k.tri(p, q, back, chalk, [
-      [0, 0],
-      [run, 0],
-      [run, rise],
-    ])
-    k.tri(p, back, front, chalk, [
-      [0, 0],
-      [run, rise],
-      [0, rise],
-    ])
+    quad(k, [front[0], bottom, front[2]], [back[0], bottom, back[2]], back, front, chalk)
   }
   for (const [a, b, c, d, z, h] of [
     [0, 4.12, 0.356, 4.12, rear, 6.484],
@@ -333,25 +328,18 @@ function roofs(k: Kit, w: number) {
       rearB: Point = [d, h, -z],
       left: Point = [(a + c) / 2, h + rise, -rear / 2],
       right: Point = [(b + d) / 2, h + rise, -z / 2]
-    courses(k, a, b, lower, h, 0.006, chalk)
+    limewash(k, a, b, lower, h, 0.006)
     quad(k, rearA, rearB, [d, lower, -z], [c, lower, -rear], chalk)
     quad(k, [a, h, 0.163], [b, h, 0.163], right, left, slate)
     quad(k, left, right, [d, h, -z - 0.119], [c, h, -rear - 0.119], slate)
     // At the steps in the ridge only the upper range needs a cheek.
-    if (!a) cheek(frontA, rearA, lower)
-    if (!a)
-      k.tri(frontA, rearA, left, chalk, [
-        [0, 0],
-        [rear, 0],
-        [rear / 2, rise],
-      ])
+    if (!a) {
+      cheek(frontA, rearA, lower)
+      k.tri(frontA, rearA, left, chalk)
+    }
     if (b < w) {
       cheek(frontB, rearB, h - 0.526)
-      k.tri(frontB, rearB, right, chalk, [
-        [0, 0],
-        [z, 0],
-        [z / 2, rise],
-      ])
+      k.tri(frontB, rearB, right, chalk)
     }
     const angle = Math.atan2((z - rear) / 2, right[0] - left[0])
     k.box(
@@ -427,12 +415,8 @@ function roofs(k: Kit, w: number) {
 
 function west(k: Kit, w: number) {
   const h = wingHeight
-  courses(k, -w / 2, w / 2, 0, h, 0.013, chalk)
-  k.tri([-w / 2, h, 0.013], [w / 2, h, 0.013], [0, h + 1.708, 0.013], chalk, [
-    [-w * 2.71, 0],
-    [w * 2.71, 0],
-    [0, 9.257],
-  ])
+  limewash(k, -w / 2, w / 2, 0, h, 0.013)
+  k.tri([-w / 2, h, 0.013], [w / 2, h, 0.013], [0, h + 1.708, 0.013], chalk)
   for (const s of [-1, 1]) {
     k.box(
       (s * w) / 4,
@@ -464,7 +448,7 @@ function west(k: Kit, w: number) {
     raised: true,
   })
   k.box(-w / 2 + 0.155, h / 2, 0.105, 0.091, h, 0.106, paint)
-  k.box(0, 2.932, 0.027, w, 0.071, 0.092, '#c6bcaa')
+  k.box(0, 2.932, 0.027, w, 0.071, 0.092, '#c6cdd1')
 }
 
 // The Cam side has two low black pediments. Keep the taller pub range
@@ -523,11 +507,11 @@ const model: BuildingDetail = {
   roofRise: 0,
   facade(k, { a, w }) {
     if (near(a, 426.5, -1077.8)) return true
-    k.box(0, 0.201, 0.048, w, 0.441, 0.122, paint)
+    k.box(0, 0.149, 0.048, w, 0.545, 0.122, paint)
     if (near(a, 423, -1088.1)) {
       k.at(-w / 2, 0, 0, 0, () => {
         roofs(k, w)
-        courses(k, 14.618, w, 0, lower, 0.009, chalk)
+        limewash(k, 14.618, w, 0, lower, 0.009)
         upper(k, 1.672, 4.393, 6.066, 1.927, false, true)
         for (const x of [5.986, 9.274, 12.383]) upper(k, x, 4.082, 5.685, 0.983)
         pub(k)

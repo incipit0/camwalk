@@ -197,14 +197,56 @@ function burgerCounter(k: Kit, x: number, w: number) {
   k.box(x, 1.924, 0.202, span, 3.907, 0.022, 'plateGlass:#7693a2')
 }
 
+// The restaurant windows read as dark rooms behind the pendant lamps.
+// Keep low tables to either side of the sliding doors. Furniture and
+// finishes are representative of the restaurants around the square.
+// https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7646199.jpg
+// https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7176770.jpg
+function diningRoom(k: Kit, x: number, w: number, kind: 'grill' | 'dining' | 'noodles') {
+  const width = (w - 3.502) / 2
+  const wood = kind === 'grill' ? '#b97b48' : kind === 'noodles' ? '#cca878' : '#a57e5d'
+  const bench = kind === 'grill' ? '#733f32' : kind === 'noodles' ? '#67503a' : '#44504a'
+  // Dark bronze and charcoal backing panes catch the reflected sky
+  // between the lamps, tables and the entrance glazing.
+  k.box(x, 1.855, 0.059, w - 0.369, 3.747, 0.012, 'glass:#614a3a')
+  k.box(x, 1.206, 0.081, 2.409, 2.468, 0.012, 'glass:#26353a')
+  for (const s of [-1, 1]) {
+    const u = x + s * (1.491 + width / 2)
+    // The open kitchen has a longer pass. In the smaller dining rooms
+    // leave a framed print and shaded lamp on the opposite wall.
+    if (kind === 'noodles' || s === (x < 85 ? -1 : 1)) {
+      const pass = u + s * (kind === 'grill' ? 0.49 : -0.458)
+      panel(k, pass, 1.722, 0.092, 2.238, 1.041, '#604739')
+      panel(k, pass, 2.114, 0.121, 1.867, 0.039, '!#eab875')
+      panel(k, pass, 1.297, 0.132, 2.371, 0.113, wood)
+      // Stacks of dishes on the serving counter.
+      for (const [j, h] of [0.157, 0.231, 0.086].entries())
+        panel(k, pass + s * (0.086 + j * 0.338), 1.352 + h / 2, 0.139, 0.281, h, '#c0ad91')
+    } else {
+      const frame = u + s * 0.643
+      panel(k, frame, 1.818, 0.094, 0.852, 1.021, '#b99d75')
+      panel(k, frame, 1.831, 0.116, 0.726, 0.862, bench)
+      panel(k, frame, 1.953, 0.122, 0.445, 0.239, wood)
+      panel(k, frame, 1.631, 0.127, 0.381, 0.052, '#d1b88a')
+      panel(k, frame - s * 1.874, 1.907, 0.126, 0.222, 0.158, '!#e2aa72')
+    }
+    panel(k, u, 0.693, 0.159, width, 0.732, bench)
+    panel(k, u, 1.054, 0.171, width, 0.056, wood)
+    for (const end of [-1, 1]) {
+      const table = u + end * width * 0.243
+      panel(k, table, 0.472, 0.186, 0.088, 0.554, charcoal)
+      k.box(table, 0.753, 0.196, kind === 'noodles' ? 1.636 : 1.061, 0.092, 0.046, wood)
+      panel(k, table + end * 0.684, 0.519, 0.235, 0.347, 0.514, '#392e28')
+    }
+  }
+  k.box(x, 1.918, 0.265, w - 0.369, 3.897, 0.019, 'plateGlass:#77929c')
+}
+
 function restaurant(k: Kit, x: number, w: number, kind: 'grill' | 'burger' | 'dining' | 'noodles') {
   const l = x - w / 2
   panel(k, x, 2.662, 0.042, w + 0.034, 5.428, '#24282b')
   if (kind === 'burger') burgerCounter(k, x, w)
-  else {
-    const tint = { grill: '#72604b', dining: '#716055', noodles: '#5d5046' }[kind]
-    k.box(x, 1.918, 0.123, w - 0.369, 3.897, 0.092, 'restaurantWindow:' + tint)
-  }
+  else diningRoom(k, x, w, kind)
   for (const s of [-1, 1]) {
     for (const j of [1, 2, 3]) {
       const u = x + s * (1.274 + ((w / 2 - 1.53) * (j - 1)) / 2)
@@ -216,9 +258,12 @@ function restaurant(k: Kit, x: number, w: number, kind: 'grill' | 'burger' | 'di
         panel(k, d, 2.898, 0.231, 0.205, 0.045, '!#f6cb92')
       }
     }
-    for (const y of [0.133, 2.513])
-      k.box(x + (s * (w + 2.491)) / 4, y, 0.237, (w - 2.458) / 2, y < 1 ? 0.286 : 0.096, 0.169, steel)
+    const centre = x + (s * (w + 2.491)) / 4
+    const sill = (w - 2.458) / 2
+    panel(k, centre, 0.133, 0.322, sill, 0.286, steel)
+    shelf(k, centre, 0.276, sill, 0.152, 0.322, steel)
   }
+  k.box(x, 2.513, 0.237, w, 0.096, 0.169, steel)
   k.box(x, 3.819, 0.237, w, 0.143, 0.184, steel)
   sliders(k, x, 0.306, 2.326, kind === 'burger' ? aluminium : charcoal)
   for (const s of [-1, 1]) k.box(x + s * 0.132, 1.151, 0.439, 0.036, 0.922, 0.069, aluminium)

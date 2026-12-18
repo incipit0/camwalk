@@ -14,10 +14,14 @@ import { near } from './regionalDetails'
 // https://www.museumofcambridge.org.uk/visit/
 // https://www.museumofcambridge.org.uk/2022/10/bricks-and-mortar/
 // https://www.museumofcambridge.org.uk/2023/06/how-to-paint-a-pub/
+// https://capturingcambridge.org/museum-of-cambridge/museum-exhibit-stories/2-castle-street-cambridge/
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=mahJoiI-4AC9W5fFyt4hpA&heading=235&pitch=10&fov=90
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=IS6f2MeLp4_MOo3NidRUdw&heading=301&pitch=8&fov=75
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=47A1iK6w6mYMZ9WrZTE4_A&heading=35&pitch=10&fov=80
-const lime = 'portland:#ffefbc',
+const lime = '#d5b985',
+  render = 'plaster:#ffebb2',
+  grain = 52,
+  paintedBrick = 'portland:#fff0c5',
   green = '#2c4a35',
   highlight = '#496651',
   shadow = '#182919',
@@ -84,7 +88,7 @@ function passage(k: Kit, x: number, h: number) {
   k.box(x, 3.051, 0.041, span + 0.514, 0.087, 0.393, lime)
   panel(k, x, 2.974, 0.179, span + 0.451, 0.035, highlight)
   k.box(x, 0, -depth / 2, span + 0.01, 0.043, depth, 'stock:#675949')
-  panel(k, x, 1.519, 0.014 - depth, span, 3.02, 'portland:#a0895e')
+  panel(k, x, 1.519, 0.014 - depth, span, 3.02, '#88724b')
   for (const z of [-0.24, -1.26, -2.31]) k.box(x, 2.794, z, span, 0.167, 0.16, oak)
   for (const s of [-1, 1]) {
     const u = x + s * (span / 2 + 0.119)
@@ -117,10 +121,10 @@ function street(k: Kit, w: number, h: number) {
   // The plastered upper floor projects slightly beyond the brick underbuild.
   const start = x + span / 2 + 0.169
   k.box(0, (h + 2.47) / 2, 0.045, w + 0.008, h - 2.47, 0.123, lime)
-  // Fine limewash above a coarser, later underbuild. Break up the large
-  // stone scan into short courses without altering the glass reveals.
-  courses(k, -w / 2, w / 2, 2.47, h, 0.117, lime, 2.431)
-  courses(k, x + span / 2 + 0.159, w / 2, 0, 2.47, 0.011, lime)
+  // Only the later underbuild has visible courses. Use a finer plaster
+  // grain on the timber first floor and the faces of the dormers.
+  courses(k, -w / 2, w / 2, 2.47, h, 0.117, render, grain)
+  courses(k, x + span / 2 + 0.159, w / 2, 0, 2.47, 0.011, paintedBrick)
   k.box((start + w / 2) / 2, 2.454, 0.075, w / 2 - start, 0.064, 0.174, green)
   for (const u of [start + 0.422, w / 2 - 0.856]) {
     k.box(u, 1.198, 0.059, 0.842, 2.427, 0.073, green)
@@ -166,15 +170,15 @@ function street(k: Kit, w: number, h: number) {
 // the roof slope so no rear edge hangs out into the valley.
 function dormer(k: Kit, x: number, w: number, tall: number, rise: number, run: number, rear = false) {
   const y = height + tall
-  panel(k, x, height + tall / 2, 0, w, tall, lime)
-  k.tri([x - w / 2, y, 0], [x + w / 2, y, 0], [x, y + rise, 0], lime)
+  courses(k, x - w / 2, x + w / 2, height, y, 0, render, grain)
+  k.tri([x - w / 2, y, 0], [x + w / 2, y, 0], [x, y + rise, 0], render, [
+    [0, 0],
+    [w * grain, 0],
+    [(w * grain) / 2, rise * grain],
+  ])
   for (const s of [-1, 1]) {
     const side = x + (s * w) / 2
-    k.tri([side, height, 0], [side, y, 0], [side, y, -run], lime, [
-      [0, 0],
-      [0, tall],
-      [run, tall],
-    ])
+    k.tri([side, height, 0], [side, y, 0], [side, y, -run], lime)
     const edge = Math.hypot(w / 2, rise),
       slope = -s * Math.atan2(rise, w / 2)
     k.box(x + (s * w) / 4, y + rise / 2, 0.067 - run / 2, edge + 0.181, 0.103, run + 0.264, tile, 0, 0, slope)
@@ -210,19 +214,20 @@ function roof(k: Kit, w: number, h: number) {
   for (const s of [-1, 1])
     k.box(centre + s * 0.982, h + 2.755, -5.215, 3.081, 0.105, 5.762, tile, 0, 0, -s * Math.atan2(2.222, 1.964))
   k.box(0, h + rise + 0.024, -run, w + 0.187, 0.136, 0.17, 'slate:#935c44')
-  k.tri([w / 2, h, -2 * run], [w / 2, h, 0], [w / 2, h + rise, -run], lime, [
-    [0, 0],
-    [run * 2, 0],
-    [run, rise],
-  ])
+  k.tri([w / 2, h, -2 * run], [w / 2, h, 0], [w / 2, h + rise, -run], lime)
   k.box(0, h - 0.049, 0.137, w + 0.24, 0.128, 0.179, shadow)
   k.at(0, 0, 0.119, 0, () => {
     for (const x of [-3.96, 0, 3.96]) dormer(k, x, 1.893, 1.328, 1.015, 2.233)
   })
-  for (const x of [-2.78, -0.54]) {
-    k.box(x, h + 2.499, x < -1 ? -3.352 : -7.401, x < -1 ? 1.198 : 0.724, 3.154, x < -1 ? 0.774 : 0.693, stock)
-  }
-  k.box(-2.78, h + 4.102, -3.352, 1.316, 0.126, 0.853, stock)
+  // The 2025 visitor photograph shows a stepped outline and a dark
+  // shoulder on the large original gault stack behind the near gable.
+  k.box(-2.78, h + 2.822, -3.352, 1.316, 3.576, 0.992, stock)
+  k.box(-2.78, h + 4.628, -3.352, 1.415, 0.112, 1.091, 'stock:#b7aa8a')
+  k.box(-2.347, h + 3.401, -2.601, 0.664, 1.644, 0.624, 'stock:#c4b698')
+  k.box(-2.347, h + 4.242, -2.601, 0.758, 0.102, 0.714, stock)
+  k.box(-2.347, h + 3.593, -2.601, 0.723, 0.116, 0.693, 'stock:#897d69')
+  // The rebuilt kitchen chimney carries the only long terracotta pot.
+  k.box(-0.54, h + 2.499, -7.401, 0.724, 3.154, 0.693, stock)
   k.box(-0.54, h + 4.07, -7.401, 0.831, 0.184, 0.797, stock)
   k.box(-0.54, h + 4.734, -7.401, 0.234, 1.155, 0.222, '#9b6444')
 }
@@ -232,9 +237,9 @@ function roof(k: Kit, w: number, h: number) {
 function rearRange(k: Kit, w: number, h: number) {
   const run = 3.831,
     rise = 3.547
-  k.box(0, 1.276, 0.035, w, 2.637, 0.134, stock)
+  k.box(0, 1.235, 0.035, w, 2.719, 0.134, stock)
   k.box(0, 2.588, 0.057, w + 0.036, 0.086, 0.249, stock)
-  courses(k, -w / 2, w / 2, 2.609, h, 0.014, lime, 2.431)
+  courses(k, -w / 2, w / 2, 2.609, h, 0.014, render, grain)
   casement(k, -2.183, 4.406, 1.106, 1.063)
   casement(k, 2.115, 3.994, 0.751, 1.341, 2)
   for (const s of [-1, 1]) {
@@ -249,11 +254,7 @@ function rearRange(k: Kit, w: number, h: number) {
       s * Math.atan2(rise, run)
     )
     const x = (s * w) / 2
-    k.tri([x, h, 0], [x, h, -2 * run], [x, h + rise, -run], lime, [
-      [0, 0],
-      [run * 2, 0],
-      [run, rise],
-    ])
+    k.tri([x, h, 0], [x, h, -2 * run], [x, h + rise, -run], lime)
   }
   k.box(0, h + rise, -run, w + 0.201, 0.14, 0.184, tile)
   k.box(0, h - 0.047, 0.027, w, 0.109, 0.199, green)
@@ -266,10 +267,14 @@ function endWall(k: Kit, w: number, h: number) {
     dx = 2.025,
     dy = 1.812,
     r = 0.235
-  k.box(0, 1.38, 0.033, w, 2.817, 0.131, stock)
+  k.box(0, 1.332, 0.033, w, 2.913, 0.131, stock)
   k.box(0, 2.796, 0.056, w + 0.026, 0.089, 0.163, 'stock:#b7a686')
-  k.tri([-w / 2, h, 0], [w / 2, h, 0], [0, h + 3.062, 0], lime)
-  courses(k, -w / 2, w / 2, 2.815, h, 0.014, lime, 2.431)
+  k.tri([-w / 2, h, 0], [w / 2, h, 0], [0, h + 3.062, 0], render, [
+    [0, 0],
+    [w * grain, 0],
+    [(w * grain) / 2, 3.062 * grain],
+  ])
+  courses(k, -w / 2, w / 2, 2.815, h, 0.014, render, grain)
   // A painted cartouche with four re-entrant quadrant corners.
   panel(k, 0, y, 0.032, 2 * dx - 2 * r, 2 * dy, '#f8e4b7')
   for (const s of [-1, 1]) panel(k, s * (dx - r / 2), y, 0.032, r, 2 * dy - 2 * r, '#f8e4b7')
@@ -345,9 +350,9 @@ const model: BuildingDetail = {
     if (near(a, -183.8, -750.4)) endWall(k, w, h)
     else if (near(a, -191.2, -749.7)) rearRange(k, w, h)
     else if (near(a, -185.6, -752.6)) {
-      k.box(0, 1.38, 0.03, w, 2.817, 0.133, stock)
+      k.box(0, 1.332, 0.03, w, 2.913, 0.133, stock)
       k.box(0, h - 0.031, 0.089, w, 0.097, 0.192, shadow)
-      courses(k, -w / 2, w / 2, 2.701, h, 0.014, lime, 2.431)
+      courses(k, -w / 2, w / 2, 2.701, h, 0.014, render, grain)
       casement(k, -0.506, 4.027, 0.936, 1.419, 2)
     } else if (near(a, -195.9, -756.5)) {
       for (const x of [-2.056, 0.672]) casement(k, x, 4.016, 1.156, 1.187)

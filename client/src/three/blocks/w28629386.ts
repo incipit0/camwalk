@@ -124,30 +124,32 @@ function gabions(k: Kit, x: number, w: number) {
   for (const end of [l, r]) jamb(k, end, h / 2, h, 0, 0.074, steel)
 }
 
-// Sainsbury's fascia wraps the stone corner. The shop windows have
-// a shallow illuminated display behind the glass, distinct from the bar.
+// The grocery fascia wraps the stone corner. The two signs and glazed
+// bays are visible from the square. Aisles and displays are estimates.
 // https://commons.wikimedia.org/wiki/File:Cambridge_Leisure_Park_-_geograph.org.uk_-_7163961.jpg
-function arcade(k: Kit, w: number) {
-  const half = w / 2,
-    bay = w / 16,
-    entrance = 4.5 * bay
-  gabions(k, -half + bay / 2, bay)
-  gabions(k, half - bay / 2, bay)
-  const shop = -3.5 * bay
-  k.box(shop, 1.435, 0.191, 7 * bay, 2.85, 0.029, 'plateGlass:#738b95')
+function grocer(k: Kit, bay: number) {
+  const width = 7 * bay,
+    shop = -width / 2
+  // The rear run of low shelves is broken by dark cross aisles. Keep
+  // the stock behind the window displays and the hanging offer boards.
+  panel(k, shop, 1.47, 0.021, width, 3.033, '#303739')
+  panel(k, shop, 1.604, 0.034, width, 1.265, '#675847')
+  panel(k, shop, 2.161, 0.046, width, 0.184, '#b36334')
+  panel(k, shop, 2.048, 0.054, width, 0.044, '!#ddbb8d')
   for (let i = 0; i < 7; i++) {
     const x = (i - 6.5) * bay
-    k.box(x, 1.46, 0.047, bay, 2.997, 0.114, 'retailWindow:#657883')
-    for (let j = 0; j < (i % 2 ? 2 : 3); j++) {
-      const y = 0.452 + j * 0.346
-      for (let n = 0; n < 4; n++) {
-        const seed = n * 5 + i * 3 + j
-        const fill = ['#8d7355', '#af8938', '#7d453f', '#878b71', '#3b5251', '#bdb089'][seed % 6]
-        panel(k, x + (n - 1.5) * 0.89, y, 0.132, 0.869, 0.197 + (seed % 3) * 0.035, fill)
+    const rack = x + (i % 2 ? 0.411 : -0.447)
+    panel(k, rack, 1.219, 0.061, 2.621, 1.491, '#363430')
+    for (let j = 0; j < 2; j++) {
+      const y = 1.314 + j * 0.302
+      for (let n = 0; n < 3; n++) {
+        const seed = i * 3 + j + n * 2
+        const tint = ['#966c4f', '#929573', '#956356', '#747d77', '#b99d6d'][seed % 5]
+        panel(k, rack + (n - 1) * 0.829, y + 0.112, 0.074, 0.793, 0.204, tint)
       }
-      shelf(k, x, y - 0.108, bay - 0.33, 0.123, 0.18, steel)
-      panel(k, x, y - 0.108, 0.18, bay - 0.33, 0.048, '#b5b6aa')
+      panel(k, rack, y, 0.087, 2.595, 0.054, '#b0a38a')
     }
+    panel(k, rack, 1.926, 0.079, 2.267, 0.036, '!#e8d7ad')
     panel(k, x, 2.413, 0.137, bay - 0.74, 0.061, '!#fff5d7')
     if (i % 3 !== 1) {
       const p = x + (i % 2 ? -0.89 : 1.07)
@@ -156,6 +158,39 @@ function arcade(k: Kit, w: number) {
       for (const offset of [-0.153, 0.172, 0.231]) panel(k, p, 1.55 + offset, 0.19, 0.5, 0.031, '#eddfc1')
     }
   }
+  // The two lower shelves run the full length of the windows. Alternate
+  // bays have a third course below the hanging cards.
+  const display = (x: number, y: number, span: number) => {
+    shelf(k, x, y, span - 0.33, 0.112, 0.167, steel)
+    panel(k, x, y, 0.167, span - 0.33, 0.048, '#b5b6aa')
+  }
+  const packs = ['#8d7355', '#af8938', '#7d453f', '#878b71', '#3b5251', '#bdb089']
+  for (let j = 0; j < 3; j++) {
+    const y = 0.344 + j * 0.346
+    if (j < 2) display(shop, y, width)
+    for (let i = 0; i < 7; i += j === 2 ? 2 : 1) {
+      const x = (i - 6.5) * bay
+      if (j === 2) display(x, y, bay)
+      for (let n = 0; n < 4; n++) {
+        const seed = n * 5 + i * 3 + j
+        const u = x + (n - 1.5) * 0.89
+        const h = 0.197 + (seed % 3) * 0.035
+        panel(k, u, y + h / 2, 0.132, 0.869, h, packs[seed % packs.length])
+        if (seed % 2) panel(k, u, y + 0.059, 0.175, 0.217, 0.086, '#e6d9b6')
+      }
+    }
+  }
+  k.box(shop, 1.435, 0.191, width, 2.85, 0.029, 'plateGlass:#738b95')
+}
+
+function arcade(k: Kit, w: number) {
+  const half = w / 2,
+    bay = w / 16,
+    entrance = 4.5 * bay
+  gabions(k, -half + bay / 2, bay)
+  gabions(k, half - bay / 2, bay)
+  const shop = -3.5 * bay
+  grocer(k, bay)
   // Square-facing lobby remains on its original bay.
   for (let i = 8; i < 15; i++) {
     const x = (i - 7.5) * bay
