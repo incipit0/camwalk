@@ -1,27 +1,8 @@
+import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { ivory } from './millCoopShops'
-
-type Point = [number, number, number]
-
-// Joinery on the four frontages opposite the cemetery.
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
-  k.tri(a, b, c, tint)
-  k.tri(a, c, d, tint)
-}
-
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
-}
-
-export function bar(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, tint: string) {
-  // Align repeated stock mouldings by the outer face, including sills
-  // and lintels with exposed ends. All share the instanced box batch.
-  k.box(x, y, z - d / 2, w, h, d, tint)
-}
+import { bar, panel, quad } from './millPanels'
+import type { Point } from './millParadeRoof'
 
 // Four mitred slopes, rising for raised timber panels or falling for a
 // window reveal. The interior and exterior dimensions are both explicit.
@@ -76,8 +57,7 @@ export function locomotiveRoof(k: Kit, w: number, number: 44 | 46) {
     rear = front + 7.44,
     bottom = east ? 3.581 : 3.576,
     left = (d: number) => -w / 2 + 0.012 - (east ? 0.0252 : 0.1031) * d,
-    right = (d: number) => w / 2 - 0.012 - (east ? 0.1452 : 0.0741) * d,
-    split = (d: number) => left(d) * 0.576 + right(d) * 0.424
+    right = (d: number) => w / 2 - 0.012 - (east ? 0.1452 : 0.0741) * d
   function range(
     l: (d: number) => number,
     r: (d: number) => number,
@@ -90,74 +70,62 @@ export function locomotiveRoof(k: Kit, w: number, number: 44 | 46) {
     // the shop roof and gutter, including the cill and soldier course.
     const peak = h + rise,
       opening = Math.min(1.421, h - bottom - 0.437),
-      y = h - 0.34 - opening / 2
-    for (const side of [l, r]) {
-      if (side === split && side === l) continue
+      y = h - 0.34 - opening / 2,
+      width = east ? 1.043 : 1.242,
+      unit = (width + 0.077) / 11,
+      slope = Math.hypot(ridge - front, rise),
+      u = l(ridge),
+      v = r(ridge),
+      top: Point = [u, peak, -ridge],
+      high: Point = [v, peak, -ridge],
+      uvTop: Vec2 = [u, slope],
+      uvHigh: Vec2 = [v, slope]
+    for (const side of l === left ? [l, r] : [r]) {
       // Texture each cheek along its actual run, even on the party wall
       // that's almost perpendicular to the local x axis.
       const a: Point = [side(front), h, -front],
         b: Point = [side(rear), h, -rear],
-        c: Point = [side(rear), bottom, -rear],
-        d: Point = [side(front), bottom, -front],
-        length = Math.hypot(b[0] - a[0], rear - front)
-      k.tri(a, b, c, wall, [
-        [0, h],
-        [length, h],
-        [length, bottom],
-      ])
-      k.tri(a, c, d, wall, [
-        [0, h],
-        [length, bottom],
-        [0, bottom],
-      ])
-      k.tri(a, b, [side(ridge), peak, -ridge], wall, [
-        [0, h],
-        [length, h],
-        [length / 2, peak],
-      ])
+        c: Point = [b[0], bottom, -rear],
+        d: Point = [a[0], bottom, -front],
+        length = Math.hypot(b[0] - a[0], rear - front),
+        start: Vec2 = [0, h],
+        end: Vec2 = [length, h],
+        foot: Vec2 = [length, bottom]
+      k.tri(a, b, c, wall, [start, end, foot])
+      k.tri(a, c, d, wall, [start, foot, [0, bottom]])
+      k.tri(a, b, side === l ? top : high, wall, [start, end, [length / 2, peak]])
     }
     for (const d of [front, rear]) {
       const a = l(d),
         b = r(d),
+        middle = (a + b) / 2,
+        span = b - a,
         e = d === front ? 1 : -1,
-        u = l(ridge),
-        v = r(ridge),
-        slope = Math.hypot(ridge - front, rise),
-        p: Point = [a, h, -d],
-        q: Point = [b, h, -d],
-        top: Point = [u, peak, -ridge]
-      panel(k, (a + b) / 2, (h + bottom) / 2, -d, b - a, h - bottom, wall)
-      k.tri(p, q, top, 'slate:#908c83', [
-        [a, 0],
-        [b, 0],
-        [u, slope],
-      ])
-      k.tri(top, q, [v, peak, -ridge], 'slate:#908c83', [
-        [u, slope],
-        [b, 0],
-        [v, slope],
-      ])
-      k.box((a + b) / 2, h - 0.05, -d + e * 0.033, b - a, 0.154, 0.198, '#352f2c')
-      k.box((a + b) / 2, h + 0.007, -d + e * 0.111, b - a - 0.021, 0.046, 0.134, lead)
-      if (d === rear) {
-        for (const pos of lights) k.box(a + (b - a) * pos, y, -d - 0.029, 1.111, opening, 0.083, 'sash:#d7d5c8')
+        z = -d,
+        q: Point = [b, h, z],
+        uv: Vec2 = [b, 0]
+      panel(k, middle, (h + bottom) / 2, z, span, h - bottom, wall)
+      k.tri([a, h, z], q, top, 'slate:#908c83', [[a, 0], uv, uvTop])
+      k.tri(top, q, high, 'slate:#908c83', [uvTop, uv, uvHigh])
+      k.box(middle, h - 0.05, z + e * 0.033, span, 0.154, 0.198, '#352f2c')
+      k.box(middle, h + 0.007, z + e * 0.111, span - 0.021, 0.046, 0.134, lead)
+      for (const pos of lights) {
+        const x = a + span * pos
+        if (d === rear) {
+          k.box(x, y, z - 0.029, 1.111, opening, 0.083, 'sash:#d7d5c8')
+          continue
+        }
+        bevel(k, x, y, z + 0.003, width + 0.06, opening + 0.06, 0.03, 0.093, '#4c443a')
+        bevel(k, x, y, z + 0.096, width, opening, 0.079, -0.061, ivory)
+        k.box(x, y, z + 0.028, width - 0.135, opening - 0.131, 0.024, 'glass:#8fa5b8')
+        if (east) bar(k, x, y + 0.025, z + 0.093, width - 0.087, 0.067, 0.055, ivory)
+        else bar(k, x, y, z + 0.093, 0.074, opening - 0.044, 0.054, ivory)
+        k.box(x, y - opening / 2 - 0.038, z + 0.07, width + 0.186, 0.082, 0.197, '#c5bca9')
+        panel(k, x, h - 0.215, z + 0.011, width + 0.077, 0.179, '#7b6955')
+        for (const j of [-3, 0, 3]) panel(k, x + j * unit, h - 0.215, z + 0.017, unit - 0.008, 0.179, '#8e7b68')
       }
     }
-    k.box((l(ridge) + r(ridge)) / 2, peak, -ridge, r(ridge) - l(ridge), 0.119, 0.162, lead)
-    for (const pos of lights) {
-      const x = l(front) + (r(front) - l(front)) * pos,
-        width = east ? 1.043 : 1.242,
-        z = -front
-      bevel(k, x, y, z + 0.003, width + 0.06, opening + 0.06, 0.03, 0.093, '#4c443a')
-      bevel(k, x, y, z + 0.096, width, opening, 0.079, -0.061, ivory)
-      k.box(x, y, z + 0.028, width - 0.135, opening - 0.131, 0.024, 'glass:#8fa5b8')
-      if (east) bar(k, x, y + 0.025, z + 0.093, width - 0.087, 0.067, 0.055, ivory)
-      else bar(k, x, y, z + 0.093, 0.074, opening - 0.044, 0.054, ivory)
-      k.box(x, y - opening / 2 - 0.038, z + 0.07, width + 0.186, 0.082, 0.197, '#c5bca9')
-      const unit = (width + 0.077) / 11
-      panel(k, x, h - 0.215, z + 0.011, width + 0.077, 0.179, '#7b6955')
-      for (const i of [-3, 0, 3]) panel(k, x + i * unit, h - 0.215, z + 0.017, unit - 0.008, 0.179, '#8e7b68')
-    }
+    k.box((u + v) / 2, peak, -ridge, v - u, 0.119, 0.162, lead)
     const pipe = r(front) - 0.068
     bar(k, pipe, (h + bottom) / 2, 0.118 - front, 0.075, h - bottom, 0.125, '#393837')
     for (const y of [bottom + 0.36, h - 0.41]) panel(k, pipe, y, 0.135 - front, 0.113, 0.043, lead)
@@ -171,6 +139,8 @@ export function locomotiveRoof(k: Kit, w: number, number: 44 | 46) {
     bar(k, x + 0.593, 5.684, 0.121 - front, 1.278, 0.041, 0.12, '#a3977b')
     bar(k, x + 0.409, 5.372, 0.073 - front, 0.086, 0.653, 0.077, '#6e6356')
   } else {
+    // Divider is 42.4% of the way along the frontage and the rear wall.
+    const split = (d: number) => left(d) * 0.576 + right(d) * 0.424
     range(left, split, 5.718, 1.883, 'stock:#c4b395', [0.517])
     range(split, right, 5.138, 1.901, 'stock:#b5a483', [0.274, 0.752])
     chimney(k, left(ridge) + 0.41, 8.295, -ridge, 0.487, 1, 'stock:#977d61')

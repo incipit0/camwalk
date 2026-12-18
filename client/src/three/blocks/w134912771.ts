@@ -4,7 +4,9 @@ import type { BuildingDetail } from './types'
 import type { Kit } from '../kit'
 import { near } from './regionalDetails'
 import { iron, slate } from '../regional/millNorth'
-import { bar, bevel, chimney, panel, quad } from '../regional/millLocomotive'
+import { bevel, chimney } from '../regional/millLocomotive'
+import type { Point } from '../regional/millParadeRoof'
+import { bar, panel, quad } from '../regional/millPanels'
 
 // The pale terrace east of the cemetery entrance. Two courses of dentils,
 // the mix of divided and plain sashes and the purple recessed entrance
@@ -25,8 +27,6 @@ const wall = 'stock:#c8b293',
   slateEdge = '#625c59',
   plum = '#743858'
 
-type Point = [number, number, number]
-
 // Use the filtered slots of the grate finish for fine, evenly spaced
 // shadows. Cancel its 7:19 diagonal while retaining a second UV axis.
 function slats(
@@ -44,27 +44,26 @@ function slats(
     b: Point = [x + w / 2, y - h / 2, z],
     c: Point = [x + w / 2, y + h / 2, z],
     d: Point = [x - w / 2, y + h / 2, z]
-  const uv = (u: number, v: number): Vec2 => [u, (v * count - 0.5 - 7 * u) / 19]
-  const start = uv(0, 0),
-    end = uv(1, 1),
-    right = vertical ? uv(0, 1) : uv(1, 0),
-    left = vertical ? uv(1, 0) : uv(0, 1)
-  k.tri(a, b, c, colour, [start, right, end])
-  k.tri(a, c, d, colour, [start, end, left])
+  const start: Vec2 = [0, -0.5 / 19],
+    end: Vec2 = [1, (count - 7.5) / 19],
+    top: Vec2 = [0, (count - 0.5) / 19],
+    bottom: Vec2 = [1, -7.5 / 19]
+  k.tri(a, b, c, colour, [start, vertical ? top : bottom, end])
+  k.tri(a, c, d, colour, [start, end, vertical ? bottom : top])
 }
 
 function sash(k: Kit, x: number, y: number, divided: boolean, blind = 0, bay = false) {
   // Single projecting case with a sloping reveal on the ground floor.
   const w = bay ? 0.899 : 1.021,
-    z = 0.136,
+    ground = y < 2.4,
     height = 1.671
   panel(k, x, y, 0.039, w + 0.068, height + 0.034, '#524b43')
   bar(k, x, y, 0.074, w + 0.013, height, 0.068, trim)
-  if (y < 2.4) bevel(k, x, y, 0.128, w + 0.013, height, 0.087, -0.047, trim)
+  if (ground) bevel(k, x, y, 0.128, w + 0.013, height, 0.087, -0.047, trim)
   k.box(x, y, 0.057, w - 0.125, height - 0.117, 0.047, divided ? 'glass:#65737b' : 'glass:#90979a')
   if (blind) {
     const middle = y + 0.742 - blind / 2
-    if (y < 2.4) {
+    if (ground) {
       slats(k, x, middle, 0.087, w - 0.161, blind, Math.round(blind / 0.031), 'grate:#fffaf0')
     } else {
       panel(k, x, middle, 0.087, w - 0.161, blind, '#d2c9b7')
@@ -72,7 +71,7 @@ function sash(k: Kit, x: number, y: number, divided: boolean, blind = 0, bay = f
     }
   }
   if (divided) panel(k, x, y, 0.096, 0.029, height - 0.081, trim)
-  bar(k, x, y + 0.048, z, w - 0.131, 0.065, 0.064, trim)
+  bar(k, x, y + 0.048, 0.136, w - 0.131, 0.065, 0.064, trim)
   if (!bay) {
     bar(k, x, y + 0.918, 0.149, w + 0.247, 0.171, 0.136, lintel)
     bar(k, x, y - 0.882, 0.201, w + 0.131, 0.107, 0.189, trim)
@@ -107,6 +106,20 @@ function entry(k: Kit, x: number, office: boolean) {
   bar(k, x, 2.036, 0.146, 1.143, 0.082, 0.053, paint)
 }
 
+function lettering(
+  k: Kit,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  text: string,
+  colour: string,
+  height: number
+) {
+  k.sign(x, y, z, w, h, text, 'transparent', colour, 0, { font: 'Arial', height, raised: true })
+}
+
 function lobby(k: Kit, x: number) {
   // The Home Instead entrance sits just beyond the first canted bay.
   // Keep the leaves on the mapped plane, building the facing and returns
@@ -120,11 +133,7 @@ function lobby(k: Kit, x: number) {
   }
   k.box(x, 2.737, 0.308, 1.989, 0.707, 0.655, trim)
   k.box(x, 3.127, 0.334, 2.096, 0.109, 0.739, slateEdge)
-  k.sign(x, 2.782, 0.651, 1.86, 0.338, 'Home Instead', 'transparent', plum, 0, {
-    font: 'Arial',
-    height: 0.944,
-    raised: true,
-  })
+  lettering(k, x, 2.782, 0.651, 1.86, 0.338, 'Home Instead', plum, 0.944)
   k.box(x + 0.834, 1.264, 0.632, 0.143, 0.271, 0.067, frame)
   panel(k, x + 0.833, 1.306, 0.673, 0.099, 0.064, '#c7c5b9')
 }
@@ -206,29 +215,21 @@ function display(k: Kit, x: number) {
   )
   k.box(x, 3.145, 0.31, 3.451, 0.096, 0.724, frame)
   bar(k, x, 3.076, 0.644, 3.326, 0.027, 0.094, '#a08870')
-  k.sign(x, 2.866, 0.641, 2.678, 0.391, 'Pocock + Shaw', 'transparent', frame, 0, {
-    font: 'Arial',
-    height: 0.95,
-    raised: true,
-  })
-  k.sign(x, 2.631, 0.642, 1.153, 0.149, '45 Mill Road', 'transparent', frame, 0, {
-    font: 'Arial',
-    height: 0.94,
-    raised: true,
-  })
+  lettering(k, x, 2.866, 0.641, 2.678, 0.391, 'Pocock + Shaw', frame, 0.95)
+  lettering(k, x, 2.631, 0.642, 1.153, 0.149, '45 Mill Road', frame, 0.94)
 }
 
 function bay(k: Kit, x: number) {
   const left = 1.453,
     half = 0.614,
     depth = 0.685
-  const rim: [number, number, number][] = [
+  const rim: Point[] = [
     [x - left, 2.516, 0],
     [x - half, 2.516, depth],
     [x + half, 2.516, depth],
     [x + left, 2.516, 0],
   ]
-  const top: [number, number, number] = [x, 3.039, 0]
+  const top: Point = [x, 3.039, 0]
   for (let i = 0; i < 3; i++) {
     const a = rim[i],
       b = rim[i + 1],
@@ -246,12 +247,13 @@ function bay(k: Kit, x: number) {
     if (i < 2) k.rod(...b, ...top, 0.024, iron)
   }
   // Small steps of flashing abut the masonry above the three slate hips.
-  for (const s of [-1, 1])
-    for (let i = 0; i < 7; i++) {
-      const u = ((i + 0.5) * left) / 7
-      panel(k, x + s * u, 3.039 - u * 0.36, 0.051, left / 7, 0.183, '#928d85')
-    }
+  const step = left / 7
+  for (let i = 0; i < 7; i++) {
+    const u = (i + 0.5) * step
+    for (const s of [-1, 1]) panel(k, x + s * u, 3.039 - u * 0.36, 0.051, step, 0.183, '#928d85')
+  }
 }
+
 function hedge(k: Kit, x: number, w: number) {
   k.box(x, 0.211, 1.132, w, 0.487, 0.189, 'brick:#bf8d72')
   k.box(x, 0.471, 1.132, w + 0.039, 0.083, 0.255, 'stone:#d7c7b4')
@@ -276,27 +278,28 @@ function hedge(k: Kit, x: number, w: number) {
 function pitchedRoof(k: Kit, h: number, [r, backR, backL, l]: Vec2[]) {
   const peak = h + 1.992,
     width = length(l, r)
-  function edge(p: Vec2, q: Vec2, depth: number, y: number): Point {
-    const t = depth / length(p, q)
-    return [p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t]
+  // Sample each skew boundary once at the front, ridge and back.
+  function gable(p: Vec2, q: Vec2): Point[] {
+    const t = 4.28 / length(p, q),
+      dx = (q[0] - p[0]) * t,
+      dz = (q[1] - p[1]) * t
+    return [
+      [p[0], h, p[1]],
+      [p[0] + dx, peak, p[1] + dz],
+      [p[0] + 2 * dx, h, p[1] + 2 * dz],
+    ]
   }
-  const a = edge(l, backL, 4.28, peak),
-    b = edge(r, backR, 4.28, peak)
-  for (const d of [0, 8.56]) {
-    const p = edge(l, backL, d, h),
-      q = edge(r, backR, d, h)
-    k.tri(p, q, b, slate, [
-      [0, 0],
-      [width, 0],
-      [width, 4.72],
-    ])
-    k.tri(p, b, a, slate, [
-      [0, 0],
-      [width, 4.72],
-      [0, 4.72],
-    ])
+  const left = gable(l, backL),
+    right = gable(r, backR),
+    a = left[1],
+    b = right[1],
+    origin: Vec2 = [0, 0],
+    corner: Vec2 = [width, 4.72]
+  for (const i of [0, 2]) {
+    k.tri(left[i], right[i], b, slate, [origin, [width, 0], corner])
+    k.tri(left[i], b, a, slate, [origin, corner, [0, 4.72]])
   }
-  k.tri(edge(l, backL, 0, h), a, edge(l, backL, 8.56, h), wall, [
+  k.tri(left[0], a, left[2], wall, [
     [0, h],
     [4.28, peak],
     [8.56, h],
@@ -321,14 +324,14 @@ function rainPipe(k: Kit, x: number, h: number, paint: string) {
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=pvJ2yjfgDhL-BJsuU7FSsw&heading=246&pitch=12
 function emery(k: Kit, w: number, h: number) {
   const run = 8.56,
-    x = (run - w) / 2
+    x = (run - w) / 2,
+    d = run / 9
   bar(k, 0, h / 2, paintDepth, w + 0.012, h, paintDepth, stucco)
   bar(k, 0, 0.097, 0.064, w, 0.328, 0.063, frame)
   // The stepped coping encloses the slate slope and stops at the wing.
-  for (let j = 0; j < 9; j++) {
-    const d = run / 9,
-      u = x + (j - 4) * d,
-      height = Math.min(2.122, (4.85 - Math.abs(j - 4)) * 0.446 + 0.177)
+  for (let j = -4; j <= 4; j++) {
+    const u = x + j * d,
+      height = Math.min(2.122, (4.85 - Math.abs(j)) * 0.446 + 0.177)
     bar(k, u, h + height / 2, paintDepth, d, height, 0.215, stucco)
     k.box(u, h + height, -0.078, d + 0.02, 0.082, 0.269, '#c6c2bc')
   }
@@ -340,11 +343,7 @@ function emery(k: Kit, w: number, h: number) {
   bevel(k, u, 4.657, 0.028, 1.421, 1.396, 0.089, 0.122, trim)
   bar(k, u, 4.657, 0.146, 0.072, 1.277, 0.057, trim)
   bar(k, u, 3.927, 0.165, 1.547, 0.09, 0.173, trim)
-  k.sign(x, 1.858, 0.052, 2.935, 0.567, 'Home Instead', 'transparent', plum, 0, {
-    font: 'Arial',
-    height: 0.916,
-    raised: true,
-  })
+  lettering(k, x, 1.858, 0.052, 2.935, 0.567, 'Home Instead', plum, 0.916)
   rainPipe(k, w / 2 - 0.154, h, '#8a8987')
 }
 
@@ -420,9 +419,9 @@ const model: BuildingDetail = {
       bar(k, 0, h / 2, paintDepth, w + 0.012, h, paintDepth, stucco)
       bar(k, 0, 0.112, 0.046, w, 0.301, 0.042, frame)
       cornice(k, w, h)
-      const lights = [-10.423, -8.267, -6.111, -3.955, -0.968, 1.247, 3.462, 5.677, 8.679, 10.912]
-      for (const [i, x] of lights.entries())
-        sash(k, x, 4.372, i < 2, [0, 0, 1.41, 1.335, 0, 0.936, 0.574, 0, 0, 1.219][i])
+      const lights = [-10.423, -8.267, -6.111, -3.955, -0.968, 1.247, 3.462, 5.677, 8.679, 10.912],
+        blinds = [0, 0, 1.41, 1.335, 0, 0.936, 0.574, 0, 0, 1.219]
+      for (let i = 0; i < lights.length; i++) sash(k, lights[i], 4.372, i < 2, blinds[i])
       for (const x of [-7.543, -2.022, 6.779, w / 2 - 0.128]) rainPipe(k, x, h - 0.133, '#363434')
       entry(k, -11.538, false)
       display(k, -9.298)

@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
 import { ivory, millShop, sans } from '../regional/millCoopShops'
-import { bar, bevel, locomotiveRoof, panel, quad } from '../regional/millLocomotive'
+import { bevel, locomotiveRoof } from '../regional/millLocomotive'
+import { bar, ellipse, panel, quad } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
 import type { BuildingDetail } from './types'
 
 // The Cheffins letting photos of No. 48 show the return and plain yellow
@@ -36,14 +38,7 @@ function mural(k: Kit) {
   quad(k, [-1.25, 1.311, 0.041], [-0.64, 1.321, 0.041], [-0.598, 1.807, 0.041], [-0.82, 1.432, 0.041], ink)
   quad(k, [-0.767, 1.431, 0.045], [-0.69, 1.499, 0.045], [-0.455, 2.155, 0.045], [-0.614, 2.065, 0.045], ink)
   // The carved end on the chair back curls towards the edge of the lettering.
-  for (let i = 0; i < 12; i++) {
-    const point = (j: number): [number, number, number] => [
-      -0.491 + 0.089 * Math.cos((j * Math.PI) / 6),
-      2.162 + 0.073 * Math.sin((j * Math.PI) / 6),
-      0.05,
-    ]
-    k.tri(point(i), point(i + 1), [-0.491, 2.162, 0.05], ink)
-  }
+  ellipse(k, -0.491, 2.162, 0.05, 0.089, 0.073, ink, 12)
   quad(
     k,
     [-1.717, 1.269, 0.053],
@@ -133,11 +128,19 @@ function showroom(k: Kit, x: number, w: number) {
       [0.65, 1.061],
       [0.74, 1.043],
     ]
-    for (let i = 1; i < crest.length; i++) {
-      const [a, b] = crest[i - 1],
-        [u, v] = crest[i]
-      quad(k, [a, 0.753, 0.121], [u, 0.753, 0.121], [u, v, 0.134], [a, b, 0.134], cloth)
-      quad(k, [a, b, 0.134], [u, v, 0.134], [u, v + 0.045, 0.161], [a, b + 0.045, 0.161], teak)
+    // The front and timber edging meet along the continuous crest.
+    let foot: Point | undefined, seam: Point | undefined, edge: Point | undefined
+    for (const [u, v] of crest) {
+      const a: Point = [u, 0.753, 0.121],
+        b: Point = [u, v, 0.134],
+        c: Point = [u, v + 0.045, 0.161]
+      if (foot && seam && edge) {
+        quad(k, foot, a, b, seam, cloth)
+        quad(k, seam, b, c, edge, teak)
+      }
+      foot = a
+      seam = b
+      edge = c
     }
     k.box(0, 0.706, 0.191, 1.534, 0.109, 0.192, teak)
     k.box(0, 0.817, 0.184, 1.45, 0.125, 0.191, '#459681')
@@ -149,11 +152,12 @@ function showroom(k: Kit, x: number, w: number) {
   // Both shelves and the fabric handles have depth against the darker room.
   const rack = x + w / 2 - 0.363
   k.box(rack, 1.121, 0.08, 0.634, 1.332, 0.071, wood)
+  const fabrics = ['#676765', '#d5b08a', '#6c777c', '#b56e57', '#4e5959', '#b4b29d']
   for (const y of [0.519, 0.93, 1.347]) {
-    for (const [i, tint] of ['#676765', '#d5b08a', '#6c777c', '#b56e57', '#4e5959', '#b4b29d'].entries()) {
+    for (let i = 0; i < fabrics.length; i++) {
       const u = rack + (i - 2.5) * 0.094,
         h = 0.318 + (i % 3) * 0.017
-      panel(k, u, y + h / 2, 0.173, 0.087, h, tint)
+      panel(k, u, y + h / 2, 0.173, 0.087, h, fabrics[i])
       panel(k, u, y + 0.08, 0.188, 0.063, 0.029, ivory)
       panel(k, u, y + h - 0.054, 0.188, 0.019, 0.057, ink)
     }
@@ -181,14 +185,21 @@ function flatDoor(k: Kit, x: number) {
   // Keep the decorative roundel but leave it unnumbered. The panelled
   // door in the photograph adjoins No. 44. The existing entrance in
   // the walk is on the opposite side of the window, against No. 48.
-  for (let i = 0; i < 20; i++) {
-    const p = (j: number, r: number, z: number): [number, number, number] => [
-      x + Math.cos((j * Math.PI) / 10) * r,
-      1.229 + Math.sin((j * Math.PI) / 10) * r,
-      z,
-    ]
-    quad(k, p(i, 0.243, 0.183), p(i + 1, 0.243, 0.183), p(i + 1, 0.208, 0.232), p(i, 0.208, 0.232), honey)
-    k.tri(p(i, 0.208, 0.232), p(i + 1, 0.208, 0.232), [x, 1.229, 0.232], lemon)
+  // The lip and inset disc share the same twenty rim vertices.
+  const centre: Point = [x, 1.229, 0.232]
+  let rim: Point | undefined, inset: Point | undefined
+  for (let i = 0; i <= 20; i++) {
+    const angle = (i * Math.PI) / 10,
+      c = Math.cos(angle),
+      s = Math.sin(angle),
+      outer: Point = [x + c * 0.243, 1.229 + s * 0.243, 0.183],
+      inner: Point = [x + c * 0.208, 1.229 + s * 0.208, 0.232]
+    if (rim && inset) {
+      quad(k, rim, outer, inner, inset, honey)
+      k.tri(inset, inner, centre, lemon)
+    }
+    rim = outer
+    inset = inner
   }
   k.box(x - 0.364, 1.155, 0.212, 0.057, 0.176, 0.104, '#897348')
   k.box(x - 0.315, 1.185, 0.268, 0.149, 0.027, 0.044, '#c6b289')

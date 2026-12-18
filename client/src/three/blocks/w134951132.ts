@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { iron, millShop, sans } from '../regional/millCoopShops'
-import { bar, bevel, panel, quad } from '../regional/millLocomotive'
+import { bevel } from '../regional/millLocomotive'
+import { bar, panel, quad } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // Cheffins, available 5 August 2026. The first photograph looks west
@@ -82,25 +83,27 @@ function vacantRoom(k: Kit, w: number) {
       [a, 1.752, 0.029],
       s < 0 ? '#626466' : '#7a7871'
     )
-    for (let i = 0; i < 5; i++) {
-      const t = (i / 5) ** 1.6,
-        x = a + (b - a) * t,
-        y = 1.156 - 1.08 * t,
-        top = 1.752 + 0.319 * t,
-        z = 0.04 + 0.111 * t
-      panel(k, x, (y + top) / 2, z, 0.026 + 0.037 * t, top - y, '#484747')
-      panel(k, x * 0.61, top + 0.02, z + 0.006, 0.187 + 0.332 * t, 0.021 + 0.01 * t, '#b0aca1')
-    }
     panel(k, 0.528 * s, 1.322, 0.029, 0.71, 0.226, '#474a48')
     panel(k, 0.528 * s, 1.445, 0.032, 0.73, 0.03, '#8c887e')
+  }
+  for (let i = 0; i < 5; i++) {
+    const t = (i / 5) ** 1.6,
+      x = 0.911 + (edge - 0.911) * t,
+      y = 1.156 - 1.08 * t,
+      top = 1.752 + 0.319 * t,
+      z = 0.04 + 0.111 * t
+    for (const u of [-x, x]) {
+      panel(k, u, (y + top) / 2, z, 0.026 + 0.037 * t, top - y, '#484747')
+      panel(k, u * 0.61, top + 0.02, z + 0.006, 0.187 + 0.332 * t, 0.021 + 0.01 * t, '#b0aca1')
+    }
   }
 }
 
 function shop(k: Kit, span: number) {
   vacantRoom(k, span - 0.308)
+  const w = (span - 2.276) / 2
   for (const s of [-1, 1]) {
-    const w = (span - 2.276) / 2,
-      x = s * (0.946 + w / 2),
+    const x = s * (0.946 + w / 2),
       door = s * 0.464
     // Deep timber-edged counters, glazing channels and empty shelves.
     bar(k, x, 0.583, 0.217, w - 0.076, 0.896, 0.168, '#585b5b')

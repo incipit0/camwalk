@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { ivory, millShop, sans } from '../regional/millCoopShops'
-import { bar, bevel, locomotiveRoof, panel, quad } from '../regional/millLocomotive'
+import { bevel, locomotiveRoof } from '../regional/millLocomotive'
+import { bar, panel, quad } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // Former Locomotive. Simon Middleton's 2026 photograph shows 12/6/12
@@ -18,6 +19,10 @@ const red = '#cc262f',
   brass = '#ac8957',
   type = { ...sans, weight: 900, height: 0.97, raised: true, font: 'Impact, Arial, sans-serif' }
 
+function marvins(k: Kit, x: number, y: number, z: number, w: number, h: number, yaw = 0) {
+  k.sign(x, y, z, w, h, 'MARVIN’S', 'transparent', ivory, yaw, type)
+}
+
 function field(k: Kit, x: number, y: number, z: number, w: number, h: number) {
   panel(k, x, y, z, w, h, shadow)
   bevel(k, x, y, z + 0.006, w - 0.033, h - 0.035, 0.046, 0.035, '#b9232c')
@@ -26,18 +31,16 @@ function field(k: Kit, x: number, y: number, z: number, w: number, h: number) {
 
 // Original sandwich motifs stand in for the changing window vinyls.
 function sandwich(k: Kit, x: number, y: number, z: number, size: number, ink: string, fill: string) {
-  for (const [s, dz, colour] of [
-    [1, 0, ink],
-    [0.87, 0.004, fill],
-  ] as const) {
-    const w = size * s
+  function layer(w: number, depth: number, colour: string) {
     k.tri(
-      [x - w, y - w * 0.63, z + dz],
-      [x + w, y - w * 0.43, z + dz],
-      [x + w * 0.622, y + w * 0.81, z + dz],
+      [x - w, y - w * 0.63, depth],
+      [x + w, y - w * 0.43, depth],
+      [x + w * 0.622, y + w * 0.81, depth],
       colour
     )
   }
+  layer(size, z, ink)
+  layer(size * 0.87, z + 0.004, fill)
   for (const offset of [-0.08, 0.1]) {
     const h = y - size * (0.41 + offset)
     quad(
@@ -61,21 +64,20 @@ function coffee(
   ink: string,
   fill: string
 ) {
-  for (const [s, dz, colour] of [
-    [1, 0, ink],
-    [0.909, 0.005, fill],
-  ] as const) {
-    const w = (width * s) / 2,
-      h = (height * s) / 2
+  function layer(scale: number, depth: number, colour: string) {
+    const w = width * scale,
+      h = height * scale
     quad(
       k,
-      [x - w * 0.7, y - h, z + dz],
-      [x + w * 0.7, y - h, z + dz],
-      [x + w, y + h, z + dz],
-      [x - w, y + h, z + dz],
+      [x - w * 0.7, y - h, depth],
+      [x + w * 0.7, y - h, depth],
+      [x + w, y + h, depth],
+      [x - w, y + h, depth],
       colour
     )
   }
+  layer(0.5, z, ink)
+  layer(0.909 / 2, z + 0.005, fill)
   panel(k, x, y + height * 0.471, z + 0.012, width * 1.081, height * 0.077, ink)
   panel(k, x, y + height * 0.526, z + 0.015, width * 0.914, height * 0.066, ink)
   panel(k, x, y - 0.003, z + 0.015, width * 0.845, height * 0.326, ink)
@@ -121,7 +123,7 @@ function endBoard(k: Kit, x: number) {
   k.box(x, 0.156, 0.093, 0.846, 0.384, 0.198, red)
   k.box(x + 0.276, 1.421, 0.271, 0.078, 2.913, 0.103, iron)
   k.box(x, 1.785, 0.302, 0.733, 2.654, 0.064, red)
-  k.sign(x, 2.875, 0.349, 0.61, 0.224, 'MARVIN’S', 'transparent', ivory, 0, type)
+  marvins(k, x, 2.875, 0.349, 0.61, 0.224)
   coffee(k, x, 1.937, 0.344, 0.515, 0.932, iron, '#f5f2ea')
   sandwich(k, x, 1.115, 0.346, 0.298, iron, '#f5f2ea')
   // The second, transverse blade is high above the walking line.
@@ -129,8 +131,7 @@ function endBoard(k: Kit, x: number) {
   k.box(u, 3.234, 0.529, 0.052, 0.052, 0.791, iron)
   for (const z of [0.395, 0.815]) k.box(u, 3.147, z, 0.023, 0.151, 0.025, iron)
   k.box(u, 2.874, 0.66, 0.072, 0.421, 0.576, red)
-  for (const s of [-1, 1])
-    k.sign(u + s * 0.044, 2.881, 0.66, 0.511, 0.161, 'MARVIN’S', 'transparent', ivory, (s * Math.PI) / 2, type)
+  for (const s of [-1, 1]) marvins(k, u + s * 0.044, 2.881, 0.66, 0.511, 0.161, (s * Math.PI) / 2)
 }
 
 const model: BuildingDetail = {
@@ -150,10 +151,14 @@ const model: BuildingDetail = {
     k.box(0, 3.543, 0.172, w - 0.012, 0.073, 0.408, ivory)
     bar(k, 0, 3.583, 0.334, w, 0.029, 0.36, '#888582')
     k.sign(0, 3.344, 0.222, 0.384, 0.113, '44', 'transparent', ivory, 0, { ...sans, tracking: 0.21 })
+    for (const u of [-0.906, 0.906, w / 2 - 0.93, 0.124 - w / 2, w / 2 - 0.124]) {
+      k.box(u, 1.782, 0.122, 0.239, 2.833, 0.264, ivory)
+      k.box(u, 0.19, 0.14, 0.246, 0.452, 0.297, red)
+    }
     for (const s of [-1, 1]) {
       const span = s < 0 ? left : right,
         x = s * (1.023 + span / 2)
-      k.sign(x, 3.344, 0.221, 0.863, 0.26, 'MARVIN’S', 'transparent', ivory, 0, type)
+      marvins(k, x, 3.344, 0.221, 0.863, 0.26)
       k.sign(
         x,
         3.341,
@@ -166,10 +171,6 @@ const model: BuildingDetail = {
         0,
         { ...sans, tracking: 0.16, height: 0.87 }
       )
-      for (const u of [s * 0.906, ...(s > 0 ? [w / 2 - 0.93] : []), s * (w / 2 - 0.124)]) {
-        k.box(u, 1.782, 0.122, 0.239, 2.833, 0.264, ivory)
-        k.box(u, 0.19, 0.14, 0.246, 0.452, 0.297, red)
-      }
       // The right-hand bench is hidden by the opaque window vinyl.
       if (s < 0)
         for (const dx of [-0.853, 0.54]) {
@@ -187,7 +188,8 @@ const model: BuildingDetail = {
       k.box(x, 0.532, 0.078, span, 1.083, 0.171, red)
       bar(k, x, 0.072, 0.222, span + 0.012, 0.157, 0.16, shadow)
       bar(k, x, 0.158, 0.232, span, 0.036, 0.158, red)
-      for (let i = 0; i < 6; i++) field(k, x + ((i - 2.5) * span) / 6, 0.611, 0.172, span / 6 - 0.092, 0.631)
+      const unit = span / 6
+      for (let i = 0; i < 6; i++) field(k, x + (i - 2.5) * unit, 0.611, 0.172, unit - 0.092, 0.631)
     }
     // The rails continue behind the white pilasters across all three lights.
     const middle = (right - left) / 2,
