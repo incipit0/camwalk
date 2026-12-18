@@ -1,7 +1,9 @@
 import type { Kit } from '../kit'
-import { cream, iron, red, rowRoof, slate } from '../regional/millNorth'
-import { bay, dormer, field, lead, paint, panel, quad, sash, stack, stroke } from '../regional/millTownEnd'
+import { cream, foregarden, iron, red, rowRoof, slate } from '../regional/millNorth'
+import { panel, quad, strip } from '../regional/millPanels'
 import type { Point } from '../regional/millParadeRoof'
+import { dormer, field, lead, paint, sash, stack } from '../regional/millTownEnd'
+import { baySections } from '../regional/millWillisJoinery'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
 import { near } from './regionalDetails'
@@ -12,18 +14,21 @@ import { near } from './regionalDetails'
 const wall = 'stock:#ccc3ae'
 const warm = 'portland:#d9c8a9'
 const shadow = '#483f36'
+// Door paint, stone trim and hedge height on the four plots, west to east.
 const houses = [
-  { number: '3', side: -1, door: '#354648', trim: cream, hedge: 0.81, glazed: true },
-  { number: '5', side: 1, door: '#773f32', trim: warm, hedge: 0.4, glazed: false },
-  { number: '7', side: -1, door: '#203146', trim: cream, hedge: 0.88, glazed: false },
-  { number: '9', side: 1, door: '#3a3029', trim: 'portland:#f3eee0', hedge: 0.26, glazed: true },
-]
+  ['#354648', cream, 0.81],
+  ['#773f32', warm, 0.4],
+  ['#203146', cream, 0.88],
+  ['#3a3029', 'portland:#f3eee0', 0.26],
+] as const
 
 // The door and the fanlight sit well back from the red imposts. The
 // inner stone hood and the darker voussoirs share the same pointed arc.
 function porch(k: Kit, index: number) {
-  const { door, number, trim, glazed } = houses[index]
+  const [door, trim] = houses[index]
+  const glazed = index === 0 || index === 3
   const spring = 2.456
+  const pivot: Point = [0, spring, 0.049]
   panel(k, 0, spring / 2, 0.019, 1.217, spring, shadow)
   panel(k, 0, 1.17, 0.038, 1.061, 2.158, door)
   panel(k, 0, 2.373, 0.047, 1.168, 0.169, 'glass:#413d39')
@@ -43,39 +48,46 @@ function porch(k: Kit, index: number) {
     panel(k, s * 0.552, spring / 2, 0.073, 0.063, spring, door)
     k.box(post, spring, 0.099, 0.273, 0.117, 0.214, trim)
     k.box(post, 0.188, 0.073, 0.199, 0.323, 0.174, trim)
-    const point = (i: number, r: number, z: number): Point => {
-      const angle = (i * Math.PI) / 10
-      return [s * r * Math.cos(angle), spring + r * Math.sin(angle) + 0.231 * (1 - Math.cos(angle)), z]
+    // The glass, reveal and two coloured courses all meet at the
+    // same joints. Compute each joint once, then sweep to the next.
+    const joint = (i: number) => {
+      const angle = (i * Math.PI) / 10,
+        cos = Math.cos(angle),
+        sin = Math.sin(angle),
+        height = spring + 0.231 * (1 - cos)
+      const point = (r: number, z: number): Point => [s * r * cos, height + r * sin, z]
+      return [point(0.574, 0.049), point(0.574, 0.172), point(0.675, 0.166), point(0.784, 0.043)]
     }
-    for (let i = 0; i < 5; i++) {
-      const a = point(i, 0.574, 0.049),
-        b = point(i + 1, 0.574, 0.049)
-      const c = point(i + 1, 0.574, 0.172),
-        d = point(i, 0.574, 0.172)
-      const e = point(i, 0.675, 0.166),
-        f = point(i + 1, 0.675, 0.166)
-      k.tri([0, spring, 0.049], a, b, 'glass:#413d39')
-      quad(k, a, b, c, d, '#8a6e55')
-      quad(k, d, c, f, e, trim)
-      quad(k, e, f, point(i + 1, 0.784, 0.043), point(i, 0.784, 0.043), i % 2 ? '#ddb994' : '#9e533b')
-      if (i === 1 || i === 3) stroke(k, 0, spring + 0.107, b[0], b[1], 0.062, 0.017, '#98886e')
+    let a = joint(0)
+    for (let i = 1; i <= 5; i++) {
+      const b = joint(i)
+      k.tri(pivot, a[0], b[0], 'glass:#413d39')
+      quad(k, a[0], b[0], b[1], a[1], '#8a6e55')
+      quad(k, a[1], b[1], b[2], a[2], trim)
+      quad(k, a[2], b[2], b[3], a[3], i % 2 ? '#9e533b' : '#ddb994')
+      if (i % 2 === 0) strip(k, 0, spring + 0.107, b[0][0], b[0][1], 0.062, 0.017, '#98886e')
+      a = b
     }
   }
   field(k, 0, spring + 0.863, 0.178, 0.193, 0.238, 0.027, 0.042, trim, trim)
   for (const u of [-0.043, 0, 0.043]) panel(k, u, spring + 0.853, 0.224, 0.009, 0.146, '#9a8e73')
-  for (const s of [-1, 1]) stroke(k, 0, spring + 1.036, 0.139 * s, spring + 0.973, 0.198, 0.037, trim)
+  for (const s of [-1, 1]) strip(k, 0, spring + 1.036, 0.139 * s, spring + 0.973, 0.198, 0.037, trim)
   panel(k, 0, 2.244, 0.085, 1.171, 0.088, door)
   panel(k, 0, 2.286, 0.09, 1.196, 0.029, '#978a70')
-  k.sign(0, 2.43, 0.086, 0.698, 0.248, number, 'transparent', paint, 0, { font: 'Georgia', height: 0.973 })
+  // Trim 28 blank columns from each side, keeping the original texel size.
+  k.sign(0, 2.43, 0.086, (0.698 * 129) / 185, 0.248, String(3 + 2 * index), 'transparent', paint, 0, {
+    font: 'Georgia',
+    height: 0.973,
+  })
   field(k, 0, 1.004, 0.068, 0.326, 0.093, 0.021, 0.021, '#cbb58d', '#62482f')
   const hx = (index % 2 ? -1 : 1) * 0.386
-  for (let j = 0; j < 8; j++) {
-    const point = (i: number): Point => [
-      hx + 0.052 * Math.cos((i * Math.PI) / 4),
-      1.106 + 0.052 * Math.sin((i * Math.PI) / 4),
-      0.08,
-    ]
-    k.tri(point(j), point(j + 1), [hx, 1.12, 0.153], 'metal:#d8b778')
+  const tip: Point = [hx, 1.12, 0.153]
+  let rim: Point = [hx + 0.052, 1.106, 0.08]
+  for (let i = 1; i <= 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const next: Point = [hx + 0.052 * Math.cos(angle), 1.106 + 0.052 * Math.sin(angle), 0.08]
+    k.tri(rim, next, tip, 'metal:#d8b778')
+    rim = next
   }
   k.box(0, 0.049, 0.131, 1.319, 0.112, 0.335, 'stone:#ccbda3')
 }
@@ -89,11 +101,16 @@ function hallLight(k: Kit, x: number, y: number, w: number, h: number, index: nu
     const f = (i - 4.5) / 9
     return [x + (w + 0.104 + t * 0.621) * f, head + t + 0.018 + 0.191 * (1 - f * f * 4), 0.038]
   }
+  const pivot: Point = [x, head + 0.018, 0.038]
+  let a = arc(0, 0),
+    d = arc(0, 0.167)
   for (let i = 0; i < 9; i++) {
-    const a = arc(i, 0),
-      b = arc(i + 1, 0)
-    k.tri([x, head + 0.018, 0.038], a, b, 'glass:#595857')
-    quad(k, a, b, arc(i + 1, 0.167), arc(i, 0.167), i % 4 === 2 ? '#d6b999' : i % 2 ? '#a65c42' : '#8e4e3b')
+    const b = arc(i + 1, 0),
+      c = arc(i + 1, 0.167)
+    k.tri(pivot, a, b, 'glass:#595857')
+    quad(k, a, b, c, d, i % 4 === 2 ? '#d6b999' : i % 2 ? '#a65c42' : '#8e4e3b')
+    a = b
+    d = c
   }
   panel(k, x, head - 0.011, 0.07, w + 0.119, 0.066, trim)
   k.box(x, y - h / 2 - 0.065, 0.067, w + 0.257, 0.128, 0.218, trim)
@@ -104,96 +121,61 @@ function hallLight(k: Kit, x: number, y: number, w: number, h: number, index: nu
 // https://capturingcambridge.org/mill-road-area/mill-road/3-mill-road/
 // https://capturingcambridge.org/mill-road-area/mill-road/9-mill-road-mill-house/
 function stoneBay(k: Kit, index: number) {
-  const { trim } = houses[index]
+  const [, trim] = houses[index]
   const battlement = index === 0 || index === 3
   const buff = index === 1 ? 'portland:#b6a88e' : trim
   const band = index === 1 ? 'stock:#ac957e' : 'stock:#beaa94'
-  bay(
-    k,
-    0.921,
-    0.695,
-    0.851,
-    [
-      [-0.07, -0.014, trim],
-      [0.566, -0.014, buff],
-      [0.637, 0.068, '#bbad97'],
-      [0.734, 0.068, trim],
-      [0.754, -0.139, trim],
-      [2.797, -0.139, null],
-      [2.801, 0.032, trim],
-      [2.901, 0.032, trim],
-      [3.559, -0.016, band],
-      [3.641, 0.078, '#bcad94'],
-      [3.751, 0.078, trim],
-      [3.773, -0.139, buff],
-      [5.803, -0.139, null],
-      [5.816, 0.048, trim],
-      [5.932, 0.048, trim],
-      [6.214, 0.065, buff],
-      [6.271, 0.065, battlement ? trim : lead],
-    ],
-    (length, centre) => {
-      for (const [j, y] of [1.772, 4.786].entries()) {
-        const margin = centre ? 0.133 : 0.091
-        field(k, 0, y, 0, length, 2.11, margin, -0.092, trim, shadow)
-        sash(k, 0, y, -0.048, length - 2 * margin - 0.091, 2.009 - 2 * margin, index + 2 * j + (centre ? 1 : 0))
-        // Pair of consoles beneath the upstairs cill.
-        if (j === 1)
-          for (const s of [-1, 1]) {
-            const u = s * (length / 2 - 0.144)
-            k.box(u, 3.512, 0.02, 0.121, 0.155, 0.112, trim, -0.376)
-          }
-      }
-      if (centre && index >= 2) {
-        // The name panels survive but the lettering is indistinct in the
-        // April 2026 view. Leave them blank.
-        field(k, 0, 3.247, 0.004, 1.437, 0.411, 0.049, 0.042, buff, trim)
-        field(k, 0, 3.247, 0.048, 1.271, 0.253, 0.027, 0.019, '#a3967f', warm)
-      } else if (centre) {
-        const x = 0,
-          y = 3.247
-        field(k, x, y, 0.007, 0.477, 0.474, 0.041, 0.037, buff, trim)
-        field(k, x, y, 0.049, 0.347, 0.342, 0.034, 0.024, '#a3947b', '#bcac8e')
-        for (const side of [-1, 1]) {
-          stroke(k, 0, y, side * 0.107, y + 0.104, 0.081, 0.062, trim)
-          stroke(k, 0, y, side * 0.107, y - 0.104, 0.081, 0.062, trim)
-        }
-      }
-      if (battlement)
-        for (const s of centre ? [-1, 0, 1] : [-1, 1]) {
-          const u = s * length * (centre ? 0.371 : 0.285)
-          k.box(u, 6.339, 0.019, 0.191, 0.142, 0.192, buff)
-          panel(k, u, 6.209, 0.093, 0.127, 0.072, '#ae9a7f')
-        }
+  const { sweep, close, each } = baySections(k, 0.921, 0.695, 0.851, true)
+  sweep(-0.07, -0.014)
+  sweep(0.566, -0.014, buff)
+  sweep(0.637, 0.068, '#bbad97')
+  sweep(0.734, 0.068, trim)
+  sweep(0.754, -0.139, trim)
+  sweep(2.797, -0.139)
+  sweep(2.801, 0.032, trim)
+  sweep(2.901, 0.032, trim)
+  sweep(3.559, -0.016, band)
+  sweep(3.641, 0.078, '#bcad94')
+  sweep(3.751, 0.078, trim)
+  sweep(3.773, -0.139, buff)
+  sweep(5.803, -0.139)
+  sweep(5.816, 0.048, trim)
+  sweep(5.932, 0.048, trim)
+  sweep(6.214, 0.065, buff)
+  sweep(6.271, 0.065, battlement ? trim : lead)
+  close(lead)
+  each((length, side) => {
+    const centre = side === 0,
+      margin = centre ? 0.133 : 0.091
+    for (const [j, y] of [1.772, 4.786].entries()) {
+      field(k, 0, y, 0, length, 2.11, margin, -0.092, trim, shadow)
+      sash(k, 0, y, -0.048, length - 2 * margin - 0.091, 2.009 - 2 * margin, index + 2 * j + (centre ? 1 : 0))
     }
-  )
-}
-
-// Keep a full-width opening opposite each threshold. The actual gardens
-// are deeper than the map allows behind the continuous public pavement.
-function foregarden(k: Kit, w: number, side: number, depth: number, hedge: number) {
-  const span = w - 2.408,
-    x = -side * 1.204,
-    z = depth - 0.145
-  k.box(x, 0.324, z, span, 0.728, 0.169, 'stock:#b69476')
-  k.box(x, 0.695, z, span + 0.007, 0.117, 0.218, 'brick:#ae8064')
-  const end = side * (w / 2 - 0.095)
-  k.box(end, 0.313, z / 2, 0.171, 0.702, z + 0.205, 'stock:#b99d7a')
-  k.box(end, 0.683, z / 2, 0.182, 0.104, z + 0.225, 'brick:#b38269')
-  if (!hedge) return
-  k.box(x, 0.686 + hedge / 2, z - 0.074, span - 0.07, hedge, 0.303, 'grass:#56703d')
-  for (let j = 0; j < 12; j++) {
-    const y = 0.683 + hedge + 0.033 * Math.sin(j * 2.3 + hedge * 5)
-    k.ball(
-      x + span * ((j + 0.5) / 12 - 0.5),
-      y - 0.086,
-      z - 0.072,
-      span / 14,
-      0.126,
-      0.171,
-      j % 3 ? 'grass:#58703f' : 'grass:#617a41'
-    )
-  }
+    // Pair of consoles beneath the upstairs cill.
+    for (const s of [-1, 1]) {
+      const u = s * (length / 2 - 0.144)
+      k.box(u, 3.512, 0.02, 0.121, 0.155, 0.112, trim, -0.376)
+    }
+    if (centre && index >= 2) {
+      // The name panels survive but the lettering is indistinct in the
+      // April 2026 view. Leave them blank.
+      field(k, 0, 3.247, 0.004, 1.437, 0.411, 0.049, 0.042, buff, trim)
+      field(k, 0, 3.247, 0.048, 1.271, 0.253, 0.027, 0.019, '#a3967f', warm)
+    } else if (centre) {
+      const x = 0,
+        y = 3.247
+      field(k, x, y, 0.007, 0.477, 0.474, 0.041, 0.037, buff, trim)
+      field(k, x, y, 0.049, 0.347, 0.342, 0.034, 0.024, '#a3947b', '#bcac8e')
+      for (const s of [-1, 1])
+        for (const rise of [0.104, -0.104]) strip(k, 0, y, s * 0.107, y + rise, 0.081, 0.062, trim)
+    }
+    if (battlement)
+      for (const s of centre ? [-1, 0, 1] : [-1, 1]) {
+        const u = s * length * (centre ? 0.371 : 0.285)
+        k.box(u, 6.339, 0.019, 0.191, 0.142, 0.192, buff)
+        panel(k, u, 6.209, 0.093, 0.127, 0.072, '#ae9a7f')
+      }
+  })
 }
 
 // The white insert is lower than its two neighbours. Its roof and slate
@@ -246,10 +228,11 @@ function terrace(k: Kit, w: number, h: number) {
     else panel(k, x, h / 2, 0.012, 0.252, h, red)
     if (i % 2 === 0) pipe(k, x * 0.994, h)
   }
-  for (const [i, house] of houses.entries()) {
+  for (const [i, [, trim, hedge]] of houses.entries()) {
     const x = width * (i + 0.5) - w / 2
-    const door = house.side * (width / 2 - 1.216),
-      centre = -house.side * 1.058
+    const side = i % 2 ? 1 : -1
+    const door = side * (width / 2 - 1.216),
+      centre = -side * 1.058
     k.at(x, 0, 0, 0, () => {
       // Omit the stretch of the course buried by the bay parapet.
       for (let j = 0; j < teeth; j++) {
@@ -258,11 +241,11 @@ function terrace(k: Kit, w: number, h: number) {
       }
       k.at(door, 0, 0, 0, () => {
         porch(k, i)
-        hallLight(k, 0, 4.696, 1.081, 1.812, i, house.trim)
+        hallLight(k, 0, 4.696, 1.081, 1.812, i, trim)
       })
       k.at(centre, 0, 0, 0, () => stoneBay(k, i))
       dormer(k, centre, 'house', wall, i)
-      foregarden(k, width, house.side, 1.4, house.hedge)
+      foregarden(k, width, side, 1.4, hedge)
     })
   }
   // Bias the flat insert towards the right of the paired entrances.

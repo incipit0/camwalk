@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import { dormer, field, lead, paint, panel, quad, sash, stroke } from '../regional/millTownEnd'
+import { panel, quad, strip } from '../regional/millPanels'
+import { dormer, field, lead, paint, sash } from '../regional/millTownEnd'
 import { iron, pairedSashes, parade, pendant, shelf, shopDoor, yellowStock } from '../regional/millTownParade'
 import type { BuildingDetail } from './types'
 
@@ -14,17 +15,20 @@ function upper(k: Kit) {
   panel(k, x, 4.413, 0.038, 0.932, 0.875, 'glass:#394344')
   k.box(x, 3.808, 0.065, 1.238, 0.108, 0.226, '#847868')
   panel(k, x, 5.99, 0.016, 1.158, 0.249, '#c9b79c')
+  const head = (t: number) => 5.845 + 0.057 * (1 - 4 * t * t)
+  const shades = ['#9e513d', '#b77257', '#ad6048']
   for (let i = 0; i < 13; i++) {
     const a = i / 13 - 0.5,
       b = a + 0.069
-    const head = (t: number) => 5.845 + 0.057 * (1 - 4 * t * t)
+    const left = head(a),
+      right = head(b)
     quad(
       k,
-      [x + 1.13 * a, head(a), 0.029],
-      [x + 1.13 * b, head(b), 0.029],
-      [x + 1.221 * b, head(b) + 0.284, 0.031],
-      [x + 1.221 * a, head(a) + 0.284, 0.031],
-      ['#9e513d', '#b77257', '#ad6048'][i % 3]
+      [x + 1.13 * a, left, 0.029],
+      [x + 1.13 * b, right, 0.029],
+      [x + 1.221 * b, right + 0.284, 0.031],
+      [x + 1.221 * a, left + 0.284, 0.031],
+      shades[i % 3]
     )
   }
   dormer(k, 1.84, 'brick', yellowStock, 2)
@@ -50,12 +54,13 @@ function counter(k: Kit, w: number) {
   shelf(k, desk, 1.067, 0.183, 1.232, '#cbab87')
   const rack = left + 0.796
   panel(k, rack, 1.078, 0.067, 1.399, 1.304, '#5a4737')
+  const bottles = ['#47392f', '#463e32', '#353832', '#6a5645']
   for (let j = 0; j < 3; j++) {
     const y = 0.558 + j * 0.387
     shelf(k, rack, y, 0.145, 1.402, '#b88c63')
     for (let i = 0; i < 6; i++) {
       const x = rack + 0.211 * (i - 2.5)
-      const hue = ['#47392f', '#463e32', '#353832', '#6a5645'][(j * 3 + i) % 4]
+      const hue = bottles[(j * 3 + i) % 4]
       k.box(x, y + 0.119, 0.117, 0.093, 0.201, 0.04, hue)
       k.box(x, y + 0.247, 0.115, 0.042, 0.078, 0.022, hue)
       panel(k, x, y + 0.116, 0.141, 0.088, 0.082, (i + j) % 3 ? '#eadcbb' : '#9f694c')
@@ -68,7 +73,7 @@ function counter(k: Kit, w: number) {
   for (const x of [1.293, 2.421, 3.594]) {
     field(k, x, 0.777, 0.158, 0.512, 0.249, 0.026, 0.019, '#896347', '#bf9066')
     for (const side of [-1, 1]) {
-      stroke(k, x + side * 0.226, 0.681, x + side * 0.255, 0.398, 0.159, 0.034, iron)
+      strip(k, x + side * 0.226, 0.681, x + side * 0.255, 0.398, 0.159, 0.034, iron)
       quad(
         k,
         [x + side * 0.256, 0.652, 0.158],
@@ -112,29 +117,26 @@ function fishButchery(k: Kit, w: number) {
   panel(k, 0, 2.546, 0.167, 0.992, 0.044, iron)
   // The small round device on the entrance glass is indicated by a
   // painted rim and two strokes. No third-party mark or artwork is used.
-  for (let i = 0; i < 14; i++) {
-    const a = (i * Math.PI) / 7,
-      b = a + Math.PI / 7
-    stroke(
-      k,
-      0.223 * Math.sin(a),
-      1.56 + 0.223 * Math.cos(a),
-      0.223 * Math.sin(b),
-      1.56 + 0.223 * Math.cos(b),
-      0.145,
-      0.012,
-      paint
-    )
+  let rimX = 0,
+    rimY = 1.56 + 0.223
+  for (let i = 1; i <= 14; i++) {
+    const angle = (i * Math.PI) / 7
+    const x = 0.223 * Math.sin(angle),
+      y = 1.56 + 0.223 * Math.cos(angle)
+    strip(k, rimX, rimY, x, y, 0.145, 0.012, paint)
+    rimX = x
+    rimY = y
   }
   for (const y of [1.526, 1.592]) panel(k, 0, y, 0.148, 0.36, 0.014, paint)
   k.box(0, 3.079, 0.13, w - 0.048, 0.709, 0.269, '#424244')
   k.box(0, 3.469, 0.146, w - 0.021, 0.079, 0.357, lead)
   panel(k, 0, 3.409, 0.271, w - 0.052, 0.021, '#554c44')
-  k.sign(0, 3.073, 0.277, 3.264, 0.508, 'FISH BUTCHERY', 'transparent', paint, 0, {
+  // Discard 15 blank rows at each edge. Preserve the cap height and density.
+  k.sign(0, 3.073, 0.277, 3.264, (0.508 * 105) / 135, 'FISH BUTCHERY', 'transparent', paint, 0, {
     font: 'Arial',
     weight: 600,
     tracking: 0.021,
-    height: 0.821,
+    height: (0.821 * 135) / 105,
   })
   for (const s of [-1, 1]) {
     k.sign(

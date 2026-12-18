@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
-import { bay, dormer, field, lead, paint, panel, quad, sash, stroke } from '../regional/millTownEnd'
+import { panel, quad, strip } from '../regional/millPanels'
+import { dormer, field, lead, paint, sash } from '../regional/millTownEnd'
 import { iron, parade, pendant, shelf, shopDoor } from '../regional/millTownParade'
+import { baySections } from '../regional/millWillisJoinery'
 import type { BuildingDetail } from './types'
 
 // The eastward picture from Willis Road (uploaded December 2023) shows
@@ -15,37 +17,32 @@ const wall = 'stock:#c2b59d',
 function upper(k: Kit, w: number) {
   dormer(k, 0, 'truss', wall, 1)
   for (const y of [4.223, 5.827]) k.box(0, y, 0.019, w, 0.108, 0.061, 'brick:#a65d47')
-  bay(
-    k,
-    0.746,
-    0.371,
-    0.598,
-    [
-      [3.501, -0.13, '#c2bba9'],
-      [3.619, 0.029, '#ded6c7'],
-      [3.668, 0.039, paint],
-      [3.708, 0.086, '#c6bcac'],
-      [3.781, 0.086, paint],
-      [3.784, -0.118, paint],
-      [5.852, -0.118, null],
-      [5.859, 0.009, paint],
-      [5.923, 0.015, paint],
-      [5.95, 0.054, '#d7cdbc'],
-      [6.057, 0.054, paint],
-      [6.101, 0.084, '#d7cdbc'],
-      [6.131, 0.084, paint],
-      [6.166, 0.093, lead],
-      [6.289, -0.134, '#535354'],
-    ],
-    (length, main) => {
-      field(k, 0, 4.817, 0, length, 2.081, 0.051, -0.057, paint, '#494947')
-      const n = main ? 2 : 1
-      const width = (length - 0.104) / n
-      for (let i = 0; i < n; i++)
-        sash(k, (i - (n - 1) / 2) * width, 4.819, -0.014, width - 0.028, 1.935, main ? i + 1 : 3)
-      if (main) panel(k, 0, 4.822, 0.009, 0.067, 2.075, paint)
-    }
-  )
+  const { sweep, close, each } = baySections(k, 0.746, 0.371, 0.598, true)
+  sweep(3.501, -0.13, '#c2bba9')
+  sweep(3.619, 0.029, '#ded6c7')
+  sweep(3.668, 0.039, paint)
+  sweep(3.708, 0.086, '#c6bcac')
+  sweep(3.781, 0.086, paint)
+  sweep(3.784, -0.118, paint)
+  sweep(5.852, -0.118)
+  sweep(5.859, 0.009, paint)
+  sweep(5.923, 0.015, paint)
+  sweep(5.95, 0.054, '#d7cdbc')
+  sweep(6.057, 0.054, paint)
+  sweep(6.101, 0.084, '#d7cdbc')
+  sweep(6.131, 0.084, paint)
+  sweep(6.166, 0.093, lead)
+  sweep(6.289, -0.134, '#535354')
+  close(lead)
+  each((length, side) => {
+    const main = side === 0
+    field(k, 0, 4.817, 0, length, 2.081, 0.051, -0.057, paint, '#494947')
+    const n = main ? 2 : 1
+    const width = (length - 0.104) / n
+    for (let i = 0; i < n; i++)
+      sash(k, (i - (n - 1) / 2) * width, 4.819, -0.014, width - 0.028, 1.935, main ? i + 1 : 3)
+    if (main) panel(k, 0, 4.822, 0.009, 0.067, 2.075, paint)
+  })
   for (const s of [-1, 1]) {
     k.box(s * 0.619, 3.523, 0.201, 0.098, 0.101, 0.507, paint, -0.38)
     const x = 1.392 * s
@@ -78,7 +75,7 @@ function consolePost(k: Kit, x: number, side: number) {
     '#f6edcf'
   )
   for (const s of [-1, 1]) {
-    stroke(k, u + s * 0.064, 2.317, u + s * 0.094, 2.553, 0.417, 0.022, iron)
+    strip(k, u + s * 0.064, 2.317, u + s * 0.094, 2.553, 0.417, 0.022, iron)
     quad(
       k,
       [u + s * 0.064, 2.325, 0.407],
@@ -141,21 +138,23 @@ function light(k: Kit, width: number, count: number, cheek = false) {
     const u = -width / 2 + i * pitch
     if (!cheek) k.box(u, 1.522, 0.011, 0.071, 1.348, 0.086, oak)
     if (i === count || count < 3) continue
-    for (let j = 0; j < 8; j++) {
-      const point = (n: number, y: number): [number, number, number] => [
-        u + 0.032 + ((pitch - 0.064) * n) / 8,
-        y,
-        -0.045 + (n % 2) * 0.019,
-      ]
-      const hem = (n: number) => 1.864 + 0.098 * Math.sin((n * Math.PI) / 8) + 0.012 * Math.cos(n * 2.23)
+    const fold = (j: number): [number, number, number] => [
+      u + 0.032 + ((pitch - 0.064) * j) / 8,
+      1.864 + 0.098 * Math.sin((j * Math.PI) / 8) + 0.012 * Math.cos(j * 2.23),
+      -0.045 + (j % 2) * 0.019,
+    ]
+    let previous = fold(0)
+    for (let j = 1; j <= 8; j++) {
+      const point = fold(j)
       quad(
         k,
-        point(j, hem(j)),
-        point(j + 1, hem(j + 1)),
-        point(j + 1, 2.121),
-        point(j, 2.121),
-        j % 2 ? '#e6e2d8' : '#d1cbbb'
+        previous,
+        point,
+        [point[0], 2.121, point[2]],
+        [previous[0], 2.121, previous[2]],
+        j % 2 ? '#d1cbbb' : '#e6e2d8'
       )
+      previous = point
     }
   }
 }

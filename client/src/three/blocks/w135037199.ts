@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import { dormer, lead, panel, stroke } from '../regional/millTownEnd'
+import { panel, strip } from '../regional/millPanels'
+import { dormer, lead } from '../regional/millTownEnd'
 import { iron, pairedSashes, parade, shelf, shopDoor, yellowStock } from '../regional/millTownParade'
 import type { BuildingDetail } from './types'
 
@@ -29,8 +30,8 @@ function print(k: Kit, i: number) {
   panel(k, 0, 0, 0.005, 0.704, 0.301, i === 3 ? '#e6ad2a' : '#c7d4d2')
   if (i === 0) {
     for (const x of [-0.136, 0.072]) {
-      stroke(k, x - 0.102, -0.095, x + 0.114, 0.095, 0.012, 0.069, '#a84a3a')
-      stroke(k, x - 0.144, -0.075, x + 0.063, 0.122, 0.013, 0.024, '#cb904a')
+      strip(k, x - 0.102, -0.095, x + 0.114, 0.095, 0.012, 0.069, '#a84a3a')
+      strip(k, x - 0.144, -0.075, x + 0.063, 0.122, 0.013, 0.024, '#cb904a')
     }
   } else if (i === 1) {
     for (let j = 0; j < 7; j++) {
@@ -39,7 +40,7 @@ function print(k: Kit, i: number) {
         z = 0.009 + j * 0.002
       k.tri([x - 0.135, y, z], [x + 0.123, -0.111, z], [x + 0.013, 0.122, z], j % 2 ? '#5f9553' : '#8aae60')
     }
-    stroke(k, -0.232, 0.105, 0.207, -0.137, 0.024, 0.012, '#57828a')
+    strip(k, -0.232, 0.105, 0.207, -0.137, 0.024, 0.012, '#57828a')
   } else if (i === 2) {
     panel(k, 0.122, -0.038, 0.012, 0.183, 0.192, '#495d65')
     for (let j = 0; j < 4; j++) panel(k, 0.048 + 0.049 * j, 0.066, 0.012, 0.026, 0.036, '#495d65')
@@ -68,16 +69,16 @@ function books(k: Kit, left: number, right: number) {
     const x = left + (w * (i + 0.5)) / 4
     k.at(x, 0.487, 0.179, 0, () => print(k, i))
   }
+  const pitch = (w - 0.132) / 16
   for (let row = 0; row < 2; row++) {
     const y = 0.716 + row * 0.478,
       z = 0.195 - row * 0.063
     shelf(k, mid, y, z + 0.013, w - 0.071, '#423b34')
-    const pitch = (w - 0.132) / 16
+    const base = y + 0.025
     for (let i = 0; i < 16; i++) {
       const index = 5 * i + 11 * row + Math.floor(i / 4)
       const x = left + 0.066 + pitch * (i + 0.5)
       const tint = covers[(index + 3 * row) % covers.length]
-      const base = y + 0.025
       const h = 0.305 + ((index + row) % 4) * 0.031
       const width = 0.215 + (index % 3) * 0.026
       if ((i + 3 * row) % 5 === 2) {
@@ -95,7 +96,7 @@ function books(k: Kit, left: number, right: number) {
       const print = index % 3 === 0 ? '#302b2a' : '#f2e7c9'
       panel(k, x + skew, base + h - 0.064, z + 0.005, width * 0.762, 0.023, print)
       if (index % 5 === 0) {
-        stroke(
+        strip(
           k,
           a + 0.052,
           base + 0.048,
@@ -189,19 +190,11 @@ function bookshop(k: Kit, w: number) {
   const u = half - 0.529
   panel(k, u, 3.051, 0.273, 0.096, 0.336, '#f3efdc')
   k.tri([u - 0.063, 3.246, 0.276], [u + 0.048, 3.246, 0.276], [u + 0.016, 3.376, 0.276], '#f3efdc')
+  let wireX = u - 0.146
   for (let i = 0; i < 18; i++) {
-    const t = (i * Math.PI) / 6,
-      p = t + Math.PI / 6
-    stroke(
-      k,
-      u - 0.146 * Math.cos(t),
-      2.884 + i * 0.019,
-      u - 0.146 * Math.cos(p),
-      2.903 + i * 0.019,
-      0.278,
-      0.024,
-      '#f3efdc'
-    )
+    const next = u - 0.146 * Math.cos(((i + 1) * Math.PI) / 6)
+    strip(k, wireX, 2.884 + i * 0.019, next, 2.903 + i * 0.019, 0.278, 0.024, '#f3efdc')
+    wireX = next
   }
 }
 const model: BuildingDetail = {

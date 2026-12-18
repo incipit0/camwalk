@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
+import { bevel, panel, quad, strip } from './millPanels'
 
 // Small details for Nos. 2–9 at the town end of Mill Road. Keep all the
 // panels in wall space so masonry keeps the same physical texture scale.
@@ -7,27 +8,6 @@ import type { Point } from './millParadeRoof'
 export const paint = '#f4eee0'
 export const lead = '#39383a'
 export const slate = 'slate:#87868b'
-
-export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
-  k.tri(a, b, c, tint)
-  k.tri(a, c, d, tint)
-}
-
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
-}
-
-// Flush lettering details, fine glazing bars and painted fillets.
-export function stroke(k: Kit, x: number, y: number, u: number, v: number, z: number, w: number, tint: string) {
-  const s = w / (2 * Math.hypot(v - y, u - x)),
-    dx = (v - y) * s,
-    dy = (x - u) * s
-  quad(k, [x + dx, y + dy, z], [u + dx, v + dy, z], [u - dx, v - dy, z], [x - dx, y - dy, z], tint)
-}
 
 // Chamfered joinery. One splayed surface round the front, lighter on the
 // return into the opening. Also suitable for the fielded door leaves.
@@ -38,7 +18,7 @@ export function field(
   z: number,
   w: number,
   h: number,
-  bevel: number,
+  margin: number,
   depth: number,
   trim: string,
   infill: string
@@ -47,27 +27,14 @@ export function field(
   // geometry for recessed stone openings, where the chamfer is visible.
   if (depth > 0) {
     panel(k, x, y, z, w, h, trim)
-    k.box(x, y, z + (depth - 0.003) / 2, w - 2 * bevel, h - 2 * bevel, depth + 0.003, infill)
+    k.box(x, y, z + (depth - 0.003) / 2, w - 2 * margin, h - 2 * margin, depth + 0.003, infill)
     return
   }
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  const a: Point = [l, b, z],
-    c: Point = [r, b, z],
-    d: Point = [r, t, z],
-    e: Point = [l, t, z]
-  const f: Point = [l + bevel, b + bevel, z + depth],
-    g: Point = [r - bevel, b + bevel, z + depth],
-    i: Point = [r - bevel, t - bevel, z + depth],
-    j: Point = [l + bevel, t - bevel, z + depth]
-  quad(k, a, c, g, f, trim)
-  quad(k, c, d, i, g, trim)
-  quad(k, d, e, j, i, trim)
-  quad(k, e, a, f, j, trim)
-  quad(k, f, g, i, j, infill)
+  bevel(k, x, y, z, w, h, margin, -depth, trim)
+  panel(k, x, y, z + depth, w - 2 * margin, h - 2 * margin, infill)
 }
+
+const sashGlass = ['glass:#57636a', 'glass:#697785', 'glass:#52565b', 'glass:#58616c']
 
 // Sliding meeting rail, narrow stiles and a little daylight around the
 // unevenly drawn curtains. The one-over-one lights are distinct from the
@@ -82,21 +49,21 @@ export function sash(
   variation: number,
   frame = paint
 ) {
-  const tint = ['glass:#57636a', 'glass:#697785', 'glass:#52565b', 'glass:#58616c'][variation % 4]
+  const drape = variation % 4
   panel(k, x, y, z - 0.029, w, h, frame)
-  panel(k, x, y, z - 0.024, w - 0.092, h - 0.114, tint)
-  const top = y + h / 2 - 0.058,
-    sill = y - h / 2 + 0.058
-  if (variation % 4 !== 0) {
-    const dir = variation % 2 ? 1 : -1,
+  panel(k, x, y, z - 0.024, w - 0.092, h - 0.114, sashGlass[drape])
+  if (drape) {
+    const top = y + h / 2 - 0.058,
+      sill = y - h / 2 + 0.058
+    const dir = drape % 2 ? 1 : -1,
       inset = x + dir * (w / 2 - 0.047)
-    const spread = (0.09 + 0.051 * (variation % 4)) * w
+    const spread = dir * (0.09 + 0.051 * drape) * w
     const cloth = variation % 3 === 0 ? '#a89d8c' : '#bdbab1'
     quad(
       k,
       [inset, sill, z - 0.021],
-      [inset - dir * spread, sill, z - 0.021],
-      [inset - dir * spread * 1.18, top, z - 0.021],
+      [inset - spread, sill, z - 0.021],
+      [inset - spread * 1.18, top, z - 0.021],
       [inset, top, z - 0.021],
       cloth
     )
@@ -119,15 +86,23 @@ export function stack(k: Kit, wall: string, pots: number) {
   }
 }
 
-type DormerKind = 'brick' | 'narrow' | 'truss' | 'house'
+// Half-span, setback, shoulder height, ridge height and sash width.
+const dormers = {
+  brick: [1.436, 0.028, 6.89, 8.79, 1.374],
+  narrow: [0.604, -0.535, 7.946, 8.707, 0.943],
+  truss: [0.93, -0.535, 7.946, 8.707, 1.562],
+  house: [0.93, -0.36, 8.016, 8.845, 1.562],
+} as const
 
 // Pierced clay ridge tiles. Only the two older groups have surviving
 // loops in the views from Petersfield and Willis Road.
 function crest(k: Kit, peak: number, end: number) {
   const count = Math.round(-end / 0.209)
-  const span = (0.085 - end) / count
-  k.box(0, peak + 0.004, (end + 0.085) / 2, 0.079, 0.062, span * count, '#805746')
-  k.box(0, peak + 0.105, (end + 0.085) / 2, 0.031, 0.025, span * count, '#754b3a')
+  const length = 0.085 - end,
+    mid = (end + 0.085) / 2,
+    span = length / count
+  k.box(0, peak + 0.004, mid, 0.079, 0.062, length, '#805746')
+  k.box(0, peak + 0.105, mid, 0.031, 0.025, length, '#754b3a')
   // Share the crown and foot of the little pierced tiles. The two
   // triangular webs leave a lozenge of sky between neighbouring tiles.
   for (let i = 0; i <= count; i++) {
@@ -143,16 +118,13 @@ function crest(k: Kit, peak: number, end: number) {
 // the gutter. The original white truss front at No. 6A sits further back.
 // https://www.geograph.org.uk/photo/6713959
 // https://capturingcambridge.org/mill-road-area/mill-road/7-mill-road-waverley-house/
-export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, variant: number) {
+export function dormer(k: Kit, x: number, kind: keyof typeof dormers, wall: string, variant: number) {
   const brick = kind === 'brick',
     narrow = kind === 'narrow',
     house = kind === 'house'
-  const half = brick ? 1.436 : narrow ? 0.604 : 0.93
-  const z = brick ? 0.028 : house ? -0.36 : -0.535
+  const [half, z, shoulder, peak, width] = dormers[kind]
   const base = house ? 6.31 : 6.4,
     pitch = house ? 0.673 : 2.43 / 4.1
-  const shoulder = brick ? 6.89 : house ? 8.016 : 7.946
-  const peak = brick ? 8.79 : house ? 8.845 : 8.707
   const verge = brick ? 0.03 : 0.096
   const run = half + verge,
     rise = peak - shoulder,
@@ -170,31 +142,35 @@ export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, varian
       crown,
       brick || house ? wall : narrow ? '#e8e2d5' : '#464647'
     )
-    if (house || kind === 'truss') crest(k, peak, slope(peak))
+    const trussed = house || kind === 'truss'
+    const ridgeEnd = slope(peak)
+    if (trussed) crest(k, peak, ridgeEnd)
     if (narrow)
       for (let j = 1; j < 5; j++)
         panel(k, 0, shoulder + (j * rise) / 5, 0.007, half * 2 * (1 - j / 5), 0.014, '#b3ab9f')
+    const diagonal = Math.hypot(run, drop)
+    const cheek = slope(shoulder),
+      heelZ = slope(peak - drop) - 0.031,
+      ridge: Point = [0, peak, verge + 0.046],
+      back: Point = [0, peak, ridgeEnd - 0.027]
     for (const side of [-1, 1]) {
       const end = half * side
       // Side slates need distance along Z for the horizontal UV.
-      k.tri([end, sill, 0], [end, shoulder, 0], [end, shoulder, slope(shoulder)], brick ? wall : slate, [
+      k.tri([end, sill, 0], [end, shoulder, 0], [end, shoulder, cheek], brick ? wall : slate, [
         [0, sill],
         [0, shoulder],
-        [-slope(shoulder), shoulder],
+        [-cheek, shoulder],
       ])
-      const front: Point = [side * run, peak - drop, verge + 0.046],
-        ridge: Point = [0, peak, verge + 0.046]
-      const back: Point = [0, peak, slope(peak) - 0.027],
-        heel: Point = [side * run, peak - drop, slope(peak - drop) - 0.031]
-      const width = Math.hypot(run, drop)
+      const front: Point = [side * run, peak - drop, ridge[2]],
+        heel: Point = [side * run, peak - drop, heelZ]
       k.tri(front, ridge, back, slate, [
         [0, 0],
-        [0, width],
-        [-back[2], width],
+        [0, diagonal],
+        [-back[2], diagonal],
       ])
       k.tri(front, back, heel, slate, [
         [0, 0],
-        [-back[2], width],
+        [-back[2], diagonal],
         [-heel[2], 0],
       ])
       // Bargeboards and their edge fillets below the slate overhang.
@@ -207,8 +183,8 @@ export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, varian
         [0, y - 0.073, front[2]],
         post
       )
-      stroke(k, 0, y + 0.076, side * run, y - drop + 0.076, front[2] + 0.005, 0.044, lead)
-      if (kind === 'truss' || house) stroke(k, 0, shoulder, side * 0.43, shoulder + 0.344, 0.029, 0.083, post)
+      strip(k, 0, y + 0.076, side * run, y - drop + 0.076, front[2] + 0.005, 0.044, lead)
+      if (trussed) strip(k, 0, shoulder, side * 0.43, shoulder + 0.344, 0.029, 0.083, post)
     }
     if (!brick) {
       panel(k, 0, shoulder - 0.015, 0.023, half * 2, 0.094, post)
@@ -219,7 +195,6 @@ export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, varian
       }
     }
     const n = narrow ? 1 : 2
-    const width = brick ? 1.374 : narrow ? 0.943 : 1.562
     const bottom = brick ? 6.492 : sill + 0.061
     const height = brick ? 1.197 : shoulder - bottom - 0.112
     const y = bottom + height / 2
@@ -229,68 +204,4 @@ export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, varian
       sash(k, ((i - (n - 1) / 2) * width) / n, y, 0.061, width / n - 0.024, height, variant + i, post)
     k.box(0, bottom - 0.04, 0.061, width + 0.15, 0.085, 0.164, post)
   })
-}
-
-// Sweep each change of moulding around the splayed cheeks. Intersecting
-// the two offsets gives one mitre at each corner, also on sloping courses.
-// Entries specify height, projection and the finish of the strip below.
-// A null strip is filled by the window reveal instead of a backing skin.
-export function bay(
-  k: Kit,
-  half: number,
-  run: number,
-  depth: number,
-  profile: [number, number, string | null][],
-  opening: (w: number, centre: boolean) => void
-) {
-  const angle = Math.atan2(depth, run),
-    length = Math.hypot(depth, run)
-  const ring = (y: number, d: number): [Point, Point, Point, Point] => {
-    const inner = half + d * Math.tan(angle / 2),
-      outer = half + run + (d * length) / depth
-    return [
-      [-outer, y, 0],
-      [-inner, y, depth + d],
-      [inner, y, depth + d],
-      [outer, y, 0],
-    ]
-  }
-  let bottom = ring(profile[0][0], profile[0][1])
-  if (profile[0][0] > 0 && profile[0][2]) quad(k, ...bottom, profile[0][2])
-  for (let i = 1; i < profile.length; i++) {
-    const [y, offset, tint] = profile[i]
-    const top = ring(y, offset)
-    if (tint === null) {
-      bottom = top
-      continue
-    }
-    // Let the kit project shallow ledges in plan, so the stone grain
-    // continues across their full depth. Vertical faces follow the cant.
-    const ledge = Math.abs(offset - profile[i - 1][1]) > y - bottom[0][1]
-    for (let j = 0; j < 3; j++) {
-      const a = bottom[j],
-        b = bottom[j + 1],
-        c = top[j + 1],
-        d = top[j]
-      if (ledge) {
-        quad(k, a, b, c, d, tint)
-        continue
-      }
-      const span = Math.hypot(b[0] - a[0], b[2] - a[2])
-      k.tri(a, b, c, tint, [
-        [0, a[1]],
-        [span, b[1]],
-        [span, y],
-      ])
-      k.tri(a, c, d, tint, [
-        [0, a[1]],
-        [span, y],
-        [0, y],
-      ])
-    }
-    bottom = top
-  }
-  quad(k, bottom[0], bottom[1], bottom[2], bottom[3], lead)
-  k.at(0, 0, depth, 0, () => opening(half * 2, true))
-  for (const s of [-1, 1]) k.at(s * (half + run / 2), 0, depth / 2, s * angle, () => opening(length, false))
 }

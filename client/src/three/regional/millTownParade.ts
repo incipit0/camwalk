@@ -3,7 +3,8 @@ import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
 import { eaves, paradeRoof } from './millParadeRoof'
-import { field, lead, paint, panel, quad, sash, slate, stack } from './millTownEnd'
+import { panel, quad } from './millPanels'
+import { field, lead, paint, sash, slate, stack } from './millTownEnd'
 
 export const yellowStock = 'stock:#fff1c5'
 export const iron = '#28272a'
@@ -119,10 +120,8 @@ export function shopDoor(k: Kit, x: number, w: number, tint: string, base: numbe
   panel(k, x, 2.718, z + 0.006, w, 0.065, tint)
   k.box(x, 0.047, 0.134, w - 0.066, 0.08, 0.208, '#998d7d')
   k.box(x, glazed ? 1.379 : 2.478, 0.12, w - 0.146, glazed ? 2.615 : 0.45, 0.012, 'plateGlass:#a2b8bb')
-  if (base > 0.49) {
-    panel(k, x, base - 0.083, 0.189, 0.34, 0.082, '#b0a390')
-    panel(k, x, base - 0.078, 0.193, 0.301, 0.054, '#2e2825')
-  }
+  panel(k, x, base - 0.083, 0.189, 0.34, 0.082, '#b0a390')
+  panel(k, x, base - 0.078, 0.193, 0.301, 0.054, '#2e2825')
   const u = x - w * 0.39
   k.box(u, 1.184, 0.199, 0.032, 0.278, 0.035, walnut)
   for (const y of [1.05, 1.31]) k.box(u, y, 0.177, 0.042, 0.031, 0.073, walnut)
