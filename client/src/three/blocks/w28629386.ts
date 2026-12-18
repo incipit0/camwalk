@@ -25,23 +25,27 @@ function piazza(k: Kit, w: number) {
   // boxes have a narrow perforated edge, staggered between the windows.
   // Positions estimated from the photograph, not the competition artwork.
   const windows = new Set([8, 13, 18, 24, 28, 33, 39, 44, 49, 54, 59, 64, 69, 74, 78])
+  // The opaque sill rails separate the rooms. Carry the narrow glazing
+  // and returns continuously behind the rails to avoid hidden end faces.
+  for (const j of windows) {
+    const x = (j + 0.5 - count / 2) * pitch
+    const mid = (roof + base) / 2
+    k.box(x, mid, 0.026, pitch - 0.104, roof - base, 0.012, frost[(j * 3) % 4])
+    for (const s of [-1, 1]) jamb(k, x + s * (pitch / 2 - 0.008), mid, roof - base, 0.015, 0.198, steel)
+    panel(k, x - 0.21, mid, 0.05, 0.061, roof - base, '#9eaaa9')
+  }
   for (let row = 0; row < 4; row++) {
     const y = base + (row + 0.5) * storey
     const lights = 19 + (row % 2)
     let solid = 0
     for (let j = 0; j < count; j++) {
+      if (windows.has(j)) continue
       const x = (j + 0.5 - count / 2) * pitch
-      if (windows.has(j)) {
-        panel(k, x, y, 0.032, pitch - 0.104, storey - 0.39, frost[(row * 5 + j * 3) % 4])
-        for (const s of [-1, 1]) jamb(k, x + s * (pitch / 2 - 0.008), y, storey - 0.24, 0.015, 0.198, steel)
-        panel(k, x - 0.21, y, 0.05, 0.061, storey - 0.39, '#9eaaa9')
-      } else {
-        const index = solid++ * lights + row * 13
-        const lit = index % (count - windows.size) < lights
-        const colour = lit ? '#468bc9' : blues[(j * 3 + row * 2 + Math.floor(j / 3)) % blues.length]
-        panel(k, x, y, 0.185, pitch - 0.014, storey - 0.23, colour)
-        if (lit) panel(k, x + pitch * 0.397, y, 0.198, pitch * 0.17, storey - 0.26, '!#cec8c0')
-      }
+      const index = solid++ * lights + row * 13
+      const lit = index % (count - windows.size) < lights
+      const colour = lit ? '#468bc9' : blues[(j * 3 + row * 2 + Math.floor(j / 3)) % blues.length]
+      panel(k, x, y, 0.185, pitch - 0.014, storey - 0.23, colour)
+      if (lit) panel(k, x + pitch * 0.397, y, 0.198, pitch * 0.17, storey - 0.26, '!#cec8c0')
     }
     const sill = base + row * storey
     k.box(0, sill, 0.115, w + 0.21, 0.254, 0.301, steel)
@@ -57,6 +61,7 @@ function hillsRoad(k: Kit, w: number) {
     pitch = w / 16
   for (let level = 0; level < 12; level++) {
     const y = base + (level + 0.5) * courses
+    let timberBays = 0
     for (let i = 0; i < 16; i++) {
       const x = (i - 7.5) * pitch
       const seed = i * 5 + level * 3 + Math.floor(i / 3) + Math.floor(level / 5)
@@ -70,16 +75,20 @@ function hillsRoad(k: Kit, w: number) {
         courses,
         wood ? timber[(seed + level) % 4] : ['#755044', '#b9b6af', '#9d9391', '#542f33'][(seed + 2 * i) % 4]
       )
-      if (wood && level % 3 !== 1) {
-        for (let j = -2; j <= 2; j++) panel(k, x, y + j * 0.16, 0.12, pitch - 0.022, 0.014, '#4f352b')
+      // Adjacent timber panels share five continuous horizontal joints.
+      if (wood && level % 3 !== 1) timberBays++
+      if (timberBays && (!wood || i === 15)) {
+        const centre = x + (((wood ? 1 : -1) - timberBays) * pitch) / 2
+        for (let j = -2; j <= 2; j++)
+          panel(k, centre, y + j * 0.16, 0.12, pitch * timberBays - 0.022, 0.014, '#4f352b')
+        timberBays = 0
       }
       if (level % 3 !== 1 || i === 6) continue
       const centre = x + (((i * 7 + level * 3) % 5) - 2) * 0.28
       panel(k, centre, y, 0.14, 2.259, 0.94, '#192329')
-      panel(k, centre + 0.026, y, 0.156, 2.065, 0.816, frost[(i + level) % 4])
+      k.box(centre + 0.026, y, 0.15, 2.065, 0.816, 0.012, frost[(i + level) % 4])
       const left = centre - 1.12
-      jamb(k, left, y, 0.939, 0.141, 1.044, blues[(i + level) % blues.length])
-      panel(k, left, y, 1.044, 0.066, 0.937, blues[(i + 3) % blues.length])
+      k.box(left, y, 0.592, 0.066, 0.937, 0.904, blues[(i + level) % blues.length])
       jamb(k, centre + 1.081, y, 0.915, 0.138, 0.31, steel)
     }
   }
@@ -131,10 +140,10 @@ function arcade(k: Kit, w: number) {
     k.box(x, 1.46, 0.047, bay, 2.997, 0.114, 'retailWindow:#657883')
     for (let j = 0; j < (i % 2 ? 2 : 3); j++) {
       const y = 0.452 + j * 0.346
-      for (let n = 0; n < 7; n++) {
+      for (let n = 0; n < 4; n++) {
         const seed = n * 5 + i * 3 + j
         const fill = ['#8d7355', '#af8938', '#7d453f', '#878b71', '#3b5251', '#bdb089'][seed % 6]
-        panel(k, x + (n - 3) * 0.51, y, 0.132, 0.488, 0.197 + (seed % 3) * 0.035, fill)
+        panel(k, x + (n - 1.5) * 0.89, y, 0.132, 0.869, 0.197 + (seed % 3) * 0.035, fill)
       }
       shelf(k, x, y - 0.108, bay - 0.33, 0.123, 0.18, steel)
       panel(k, x, y - 0.108, 0.18, bay - 0.33, 0.048, '#b5b6aa')
@@ -176,26 +185,51 @@ function arcade(k: Kit, w: number) {
   k.box(entrance, 2.538, 0.698, 4.194, 0.129, 1.385, steel)
   k.sign(entrance, 2.896, 0.517, 3.283, 0.559, 'Travelodge', 'transparent', '#f8f8f3', 0, wayfinding)
   k.box(-w / 4, 3.354, 0.155, half + 0.441, 0.994, 0.322, '#272c31')
-  for (const x of [-6.18 * bay, -2.02 * bay]) {
-    k.sign(x - 0.706, 3.364, 0.332, 4.807, 0.754, 'Sainsbury’s', 'transparent', '#ff842e', 0, wayfinding)
-    k.sign(x + 2.498, 3.364, 0.332, 1.589, 0.738, 'Local', 'transparent', '#f6f2e9', 0, wayfinding)
-  }
+  // Two wordmarks on the same beam. Share one strip per colour, using
+  // the Arial word and space widths to centre both over their shop bays.
+  const mid = -4.1 * bay,
+    spacing = 4.16 * bay
+  const style = { ...wayfinding, pixelsPerMetre: 96 }
+  k.sign(
+    mid - 0.706,
+    3.364,
+    0.332,
+    spacing + 4.233,
+    0.754,
+    'Sainsbury’s' + ' '.repeat(75) + 'Sainsbury’s',
+    'transparent',
+    '#ff842e',
+    0,
+    style
+  )
+  k.sign(
+    mid + 2.498,
+    3.364,
+    0.339,
+    spacing + 2.184,
+    0.738,
+    'Local' + ' '.repeat(90) + 'Local',
+    'transparent',
+    '#f6f2e9',
+    0,
+    style
+  )
 }
 
 function end(k: Kit, w: number, south: boolean) {
   gabions(k, 0, w)
   const dir = south ? 1 : -1
+  panel(k, dir * w * 0.27, (roof + base) / 2, 0.143, w * 0.457, roof - base, '#879299')
+  k.box(0, (roof + base) / 2, 0.035, 1.36, roof - base, 0.012, 'glass:#7393a1')
   for (let j = 0; j < 12; j++) {
     const y = base + ((j + 0.5) * storey) / 3
     const wood = [0, 2, 5, 7, 8, 10].includes(j)
     panel(k, -dir * w * 0.27, y, 0.142, w * 0.457, storey / 3, wood ? timber[j % 4] : '#949ba0')
-    panel(k, dir * w * 0.27, y, 0.143, w * 0.457, storey / 3, '#879299')
     for (const side of [-1, 1]) {
       const l = side * w * 0.272
       shelf(k, l, y - 0.47, w * 0.455, 0.112, 0.31, steel)
       panel(k, l, y - 0.47, 0.31, w * 0.455, 0.092, aluminium)
     }
-    panel(k, 0, y, 0.041, 1.36, storey / 3, 'glass:#7393a1')
     panel(k, 0, y - 0.47, 0.125, 1.36, 0.057, steel)
   }
   for (const s of [-1, 1]) {

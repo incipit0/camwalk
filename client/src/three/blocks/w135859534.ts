@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { aluminium, charcoal, leisureSquare, wayfinding } from '../regional/junction'
-import { disc, jamb, panel, sheet, shelf, sliders } from '../regional/leisureFacades'
+import { disc, jamb, panel, ribs, sheet, shelf, sliders } from '../regional/leisureFacades'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -59,7 +59,7 @@ function escalator(k: Kit) {
     sheet(k, [l, y, z], [r, y + 5.768, z], [r, y + 5.768 + h, z], [l, y + h, z], c)
   slope(-0.918, 1.124, 0.224, '#b2b7b3')
   slope(-0.891, 0.162, 0.235, steel)
-  slope(0.29, 0.684, 0.248, 'glass:#68858c')
+  slope(0.29, 0.684, 0.248, '#68858c')
   for (let i = 0; i < 27; i++) {
     const x = l + ((i + 0.5) * (r - l)) / 27
     const y = 0.226 + (i * 5.768) / 27
@@ -82,7 +82,7 @@ function portal(k: Kit, x: number) {
   panel(k, x, 1.176, 0.52, 3.187, 2.213, '#514b46')
   for (const s of [-1, 1]) {
     panel(k, x + s * 1.566, 1.292, 0.54, 0.898, 2.594, cream)
-    panel(k, x + s * 0.769, 1.12, 0.552, 1.42, 1.839, 'glass:#17323a')
+    k.box(x + s * 0.769, 1.12, 0.548, 1.42, 1.839, 0.008, 'glass:#17323a')
     for (const y of [1.323, 1.935]) panel(k, x + s * 0.683, y, 0.565, 0.623, 0.042, '!#e7c398')
     k.box(x + s * 2.403, 1.485, 0.852, 0.294, 3.046, 0.756, sage)
     jamb(k, x + s * 2.205, 1.428, 2.921, 0.523, 1.202, '#5d786c')
@@ -108,15 +108,15 @@ function portal(k: Kit, x: number) {
 function lobby(k: Kit) {
   const bay = 2.1,
     mid = 47.65
-  panel(k, mid, 7.085, 0.033, 27.3, 14.239, 'glass:#728e93')
-  panel(k, mid, 2.668, 0.054, 27.295, 5.414, 'glass:#33494f')
-  panel(k, mid, 8.469, 0.068, 27.299, 4.059, 'glass:#4b6972')
+  k.box(mid, 7.085, 0.027, 27.3, 14.239, 0.012, 'glass:#728e93')
+  k.box(mid, 2.668, 0.048, 27.295, 5.414, 0.012, 'glass:#33494f')
+  k.box(mid, 8.469, 0.062, 27.299, 4.059, 0.012, 'glass:#4b6972')
   panel(k, mid, 5.575, 0.086, 27.3, 1.03, '#9ea7a5')
+  k.box(mid, 6.613, 0.095, 27.277, 0.925, 0.012, 'glass:#607879')
   for (const y of [5.082, 6.058, 7.174]) panel(k, mid, y, 0.109, 27.287, 0.089, steel)
   for (let j = 0; j < 22; j++) {
     const x = 34.381 + j * 1.241
     panel(k, x, 6.597, 0.119, 0.042, 1.119, aluminium)
-    panel(k, x, 6.613, 0.101, 1.184, 0.925, 'glass:#607879')
     if (j % 3 !== 1) panel(k, x + 0.27, 9.447, 0.119, 0.132, 0.066, '!#f2dfbf')
     for (const dx of [0.159, 0.384]) panel(k, x + dx, 13.478, 0.119, 0.136, 0.052, '!#fff2d7')
   }
@@ -132,9 +132,8 @@ function lobby(k: Kit) {
     k.box(x, 7.05, 0.469, 0.068, 14.18, 0.097, aluminium)
     for (let row = 1; row < 7; row++) {
       const y = row * 2.02
-      panel(k, x, y, 0.544, 0.228, 0.058, steel)
-      panel(k, x, y, 0.551, 0.058, 0.228, charcoal)
-      for (const s of [-1, 1]) panel(k, x + s * 0.082, y, 0.566, 0.041, 0.041, aluminium)
+      // One clamp at each transom, with the steel mullion behind it.
+      k.box(x, y, 0.53, 0.188, 0.121, 0.055, steel)
     }
   }
   for (let row = 1; row <= 7; row++) k.box(mid, row * 2.02, 0.476, 27.282, 0.057, 0.091, aluminium)
@@ -163,7 +162,7 @@ function lobby(k: Kit) {
 // the displays behind the existing central pair of doors.
 function burgerCounter(k: Kit, x: number, w: number) {
   const span = w - 0.273
-  panel(k, x, 1.914, 0.067, span, 3.887, 'glass:#445056')
+  k.box(x, 1.914, 0.061, span, 3.887, 0.012, 'glass:#445056')
   panel(k, x, 1.447, 0.084, span, 1.636, '#999285')
   panel(k, x, 1.579, 0.099, span, 0.477, '#933431')
   panel(k, x, 0.552, 0.105, 6.633, 1.101, '#65443a')
@@ -181,8 +180,7 @@ function burgerCounter(k: Kit, x: number, w: number) {
   for (const s of [-1, 1]) {
     for (let j = 0; j < 9; j++) {
       const u = x + s * (3.913 + j * 0.144)
-      for (const row of [0, 1])
-        panel(k, u, 1.505 + row * 0.146, 0.14, 0.142, 0.142, (j + row) % 2 ? '#942727' : '#eadccc')
+      panel(k, u, 1.505 + (j % 2) * 0.146, 0.14, 0.142, 0.142, '#eadccc')
     }
     for (const j of [0, 1]) {
       const u = x + s * (2.324 + j * 1.886)
@@ -278,7 +276,7 @@ function gym(k: Kit) {
   const l = atriumEnd,
     w = 21.238,
     mid = l + w / 2
-  panel(k, mid, 7.968, 0.068, w, 4.55, 'glass:#667f88')
+  k.box(mid, 7.968, 0.062, w, 4.55, 0.012, 'glass:#667f88')
   panel(k, mid, 9.565, 0.104, w, 1.376, '#b7b9b3')
   panel(k, mid, 5.879, 0.115, w, 0.509, '#54676b')
   for (let i = 0; i < 10; i++) panel(k, mid + 6.776, 6.683 + i * 0.135, 0.127, 6.242, 0.076, '#885c3e')
@@ -350,7 +348,7 @@ function southWing(k: Kit, w: number) {
   panel(k, mid, 10.259, 1.037, span, 0.047, '#d1ccc4')
   gym(k)
   for (const p of [97.44, 108.32]) {
-    panel(k, p, 7.974, 0.079, 4.497, 4.516, 'glass:#6e8b98')
+    k.box(p, 7.974, 0.073, 4.497, 4.516, 0.012, 'glass:#6e8b98')
     for (const dx of [-2.214, 0, 2.214]) k.box(p + dx, 7.974, 0.228, 0.107, 4.51, 0.141, aluminium)
     k.box(p, 7.635, 0.227, 4.487, 0.102, 0.111, aluminium)
     k.box(p, 5.739, 0.563, 4.522, 0.086, 1.021, steel)
@@ -420,7 +418,7 @@ function plaza(k: Kit, w: number) {
 
 function grille(k: Kit, x: number, z: number, w = 3.239) {
   panel(k, x, 1.546, z, w, 3.144, '#353734')
-  for (let i = 0; i < 32; i++) panel(k, x, 0.048 + i * 0.097, z + 0.022, w - 0.147, 0.053, steel)
+  ribs(k, x, 1.552, z + 0.022, w - 0.147, 3.104, 32, '#708087')
   for (const s of [-1, 1]) k.box(x + (s * w) / 2, 1.541, z + 0.04, 0.096, 3.166, 0.158, charcoal)
   k.box(x, 3.184, z + 0.032, w + 0.236, 0.201, 0.287, steel)
 }
@@ -448,7 +446,7 @@ function serviceBridge(k: Kit, w: number, h: number) {
   const width = (w - gap) / 2
   panel(k, 0, 2.713, -0.046, gap, 5.503, '#423633')
   grille(k, 0, 0.015)
-  for (let j = 0; j < 12; j++) panel(k, 0, 3.784 + j * 0.092, 0.024, 2.491, 0.037, '#967965')
+  ribs(k, 0, 4.29, 0.024, 2.491, 1.104, 12, '#a48f76')
   for (const s of [-1, 1]) {
     const x = (s * (w - width)) / 2
     panel(k, x, h / 2, 0.068, width + 0.055, h, '#678779')
@@ -462,7 +460,7 @@ function serviceBridge(k: Kit, w: number, h: number) {
     panel(k, u - s * 0.482, 3.261, 0.062, 0.224, 0.084, '!#f4e5c5')
   }
   k.box(0, 6.624, -0.621, gap + 0.036, 2.511, 1.271, '#4a5754')
-  for (let j = 0; j < 15; j++) panel(k, 0, 5.519 + j * 0.156, 0.046, gap - 0.015, 0.082, '#5a6c68')
+  ribs(k, 0, 6.611, 0.046, gap - 0.015, 2.34, 15, '#70807d')
   k.box(0, 5.366, -0.432, gap + 0.038, 0.124, 1.086, charcoal)
   serviceDoor(k, -8.665, 0.106, '#dedfd8')
   for (const x of [5.302, 9.286]) serviceDoor(k, x, 0.106, '#d9dbd5')
@@ -498,7 +496,7 @@ function projection(k: Kit, points: Vec2[], i: number) {
   }
 }
 
-function blindBays(k: Kit, w: number, n: number) {
+function blindBays(k: Kit, w: number, n: number, behindWing: boolean) {
   const width = (w - 0.304) / n
   for (let j = 0; j <= n; j++) {
     const x = (j - n / 2) * width
@@ -510,7 +508,7 @@ function blindBays(k: Kit, w: number, n: number) {
   }
   k.box(0, 16.381, 0.069, w + 0.057, 0.602, 0.162, masonry)
   k.box(0, 0.417, 0.081, w, 0.901, 0.163, masonry)
-  for (let j = 1; j <= 15; j++) panel(k, 0, j * 1.029, 0.024, w, 0.046, '#c2aa8c')
+  for (let j = behindWing ? 13 : 1; j <= 15; j++) panel(k, 0, j * 1.029, 0.024, w, 0.046, '#c2aa8c')
 }
 
 const model: BuildingDetail = {
@@ -553,10 +551,11 @@ const model: BuildingDetail = {
     if (near(a, 1358.7, 1470.2)) light(k, true)
     else {
       const north = near(a, 1390, 1471.2)
-      const paired = near(a, 1388.1, 1533.3) || near(a, 1388.8, 1516.8) || near(a, 1389.4, 1498.9)
+      const behindWing = near(a, 1388.8, 1516.8) || near(a, 1389.4, 1498.9)
+      const paired = near(a, 1388.1, 1533.3) || behindWing
       const east = near(a, 1389.1, 1506.1) || near(a, 1389.7, 1488.3)
       if (north || paired || east || w > 12)
-        blindBays(k, w, north ? 4 : paired ? 2 : east ? 1 : Math.round(w / 7.58))
+        blindBays(k, w, north ? 4 : paired ? 2 : east ? 1 : Math.round(w / 7.58), behindWing)
       if (w > 12) grille(k, 0, 0.197)
     }
     k.box(0, top, 0.049, w + 0.174, 0.195, 0.362, cream)

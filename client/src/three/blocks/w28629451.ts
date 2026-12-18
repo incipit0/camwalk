@@ -1,6 +1,6 @@
 import type { Kit } from '../kit'
 import { aluminium, charcoal, wayfinding } from '../regional/junction'
-import { disc, jamb, panel, sheet, shelf } from '../regional/leisureFacades'
+import { disc, jamb, panel, ribs, sheet, shelf } from '../regional/leisureFacades'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -18,22 +18,26 @@ const larch = ['#514943', '#453d37', '#554e49', '#625953', '#493f37', '#645f5b',
 const foyerRoof = 7.82
 const hallEaves = 5.757
 
-function boards(k: Kit, w: number, front = false) {
-  const n = Math.round(w / 0.157)
-  // Dark backing makes the narrow separations between boards visible.
-  k.box(0, foyerRoof / 2, -0.016, w + 0.027, foyerRoof, 0.092, '#262423')
+function boards(k: Kit, w: number, front = false, flank = false) {
+  const n = Math.round(w / (front ? 0.157 : 0.176))
+  // The narrow side returns alternate proud and recessed strips. One
+  // continuous sheet supplies the recessed boards behind the studio.
+  k.box(0, foyerRoof / 2, -0.016, w + 0.027, foyerRoof, 0.092, flank ? '#433b35' : '#262423')
   for (let j = 0; j < n; j++) {
+    if (flank && j % 2) continue
     const x = ((j + 0.5 - n / 2) * w) / n
     if (front && Math.abs(x) < 4.077) continue
     const seed = j * 5 + Math.floor(j / 3) + Math.floor(j / 8) * 7
     const z = 0.055 + 0.004 * (j % 3)
     const b = w / n - 0.015
-    panel(k, x, 2.253, z, b, 3.841, larch[(seed * 3) % 8])
-    panel(k, x, 5.99, z, b, 3.63, larch[(seed + 2) % 8])
+    // Continuous instanced boards behind the horizontal drip. In the
+    // public frontage some lower lengths have weathered differently.
+    k.box(x, 4.069, z - 0.019, b, 7.473, 0.038, larch[(seed + 2) % 8])
+    if (front && j % 3) panel(k, x, 2.253, z + 0.006, b, 3.841, larch[(seed * 3) % 8])
     // Rain streaks below the metal drip over the lower boards.
     const run = 0.12 + (seed % 7) * 0.057
-    if (seed % 3 === 0) panel(k, x, 4.168 - run / 2, z + 0.008, b * 0.87, run, '#715341')
-    if (j % 4 === 0) panel(k, x + b * 0.29, 3.958, z + 0.011, 0.017, 7.017, '#372e29')
+    if (seed % (front ? 3 : 8) === 0) panel(k, x, 4.168 - run / 2, z + 0.013, b * 0.87, run, '#715341')
+    if (front && j % 4 === 0) panel(k, x + b * 0.29, 3.958, z + 0.019, 0.017, 7.017, '#372e29')
   }
   k.box(0, 0.162, 0.032, w, 0.416, 0.152, '#928c82')
   for (const y of [4.21, foyerRoof]) k.box(0, y, 0.079, w, 0.076, 0.173, pale)
@@ -43,7 +47,7 @@ function topLight(k: Kit, x: number) {
   const y = 5.794
   panel(k, x, y, 0.078, 1.125, 1.242, '#645348')
   panel(k, x, y, 0.106, 0.895, 0.906, dark)
-  panel(k, x, y, 0.124, 0.766, 0.704, pane)
+  k.box(x, y, 0.118, 0.766, 0.704, 0.012, pane)
   for (const s of [-1, 1]) jamb(k, x + s * 0.483, y, 1.158, 0.071, 0.249, '#6a6156')
   k.box(x, 6.367, 0.158, 1.246, 0.076, 0.328, pale)
   k.box(x, 5.26, 0.121, 1.074, 0.101, 0.219, '#71645b')
@@ -101,7 +105,7 @@ function porch(k: Kit, x: number, w: number, depth: number) {
           panel(k, u, 1.264, 0.047, 0.919, 2.557, steel)
           panel(k, u, 1.307, 0.062, 0.82, 2.329, '#566570')
           panel(k, j * 0.374, 1.462, 0.081, 0.181, 1.298, '#263033')
-          panel(k, j * 0.374, 1.464, 0.096, 0.115, 1.17, pane)
+          k.box(j * 0.374, 1.464, 0.091, 0.115, 1.17, 0.01, pane)
           k.box(j * 0.093, 1.244, 0.118, 0.036, 2.312, 0.055, aluminium)
           for (const y of [0.169, 2.309]) jamb(k, j * 0.093, y, 0.049, 0.052, 0.143, aluminium)
           k.box(j * 0.978, 1.547, 0.047, 0.081, 3.134, 0.089, steel)
@@ -119,7 +123,7 @@ function porch(k: Kit, x: number, w: number, depth: number) {
 function programme(k: Kit, side: number) {
   const mid = side * 9.573
   panel(k, mid, 1.004, 0.108, 4.705, 0.751, steel)
-  panel(k, mid, 1.015, 0.124, 4.514, 0.543, pane)
+  k.box(mid, 1.015, 0.118, 4.514, 0.543, 0.012, pane)
   for (const j of [-1, 0, 1]) panel(k, mid + j * 1.129, 1.015, 0.144, 0.067, 0.565, charcoal)
   k.box(mid, 1.394, 0.136, 4.768, 0.063, 0.181, pale)
   for (let j = 0; j < 4; j++) {
@@ -209,10 +213,7 @@ function foyer(k: Kit) {
 
 function grille(k: Kit, x: number, y: number, w: number, h: number, z: number) {
   panel(k, x, y, z, w + 0.124, h + 0.118, pale)
-  panel(k, x, y, z + 0.017, w, h, charcoal)
-  const count = Math.round(h / 0.088)
-  for (let i = 0; i < count; i++)
-    panel(k, x, y + ((i + 0.5 - count / 2) * h) / count, z + 0.036, w, 0.041, steel)
+  ribs(k, x, y, z + 0.036, w, h, Math.round(h / 0.088), '#637480')
 }
 
 function auditoriumNumber(k: Kit, height: number, z: number, rear: boolean) {
@@ -245,8 +246,7 @@ function auditoriumNumber(k: Kit, height: number, z: number, rear: boolean) {
 function loadingBay(k: Kit, w: number) {
   const mid = 7.72
   k.box(mid, 1.889, 0.134, 3.945, 3.856, 0.109, charcoal)
-  panel(k, mid, 1.849, 0.207, 3.712, 3.758, steel)
-  for (let i = 0; i < 38; i++) panel(k, mid, 0.047 + i * 0.097, 0.218, 3.703, 0.031, pale)
+  ribs(k, mid, 1.849, 0.218, 3.712, 3.758, 38, '#99a6ad')
   for (const s of [-1, 1]) k.box(mid + s * 1.911, 1.851, 0.238, 0.113, 3.796, 0.188, steel)
   k.box(mid, 3.886, 0.24, 4.063, 0.293, 0.445, pale)
   for (const x of [-10.629, -3.19, 3.728, 11.035]) {
@@ -272,7 +272,7 @@ function theatre(k: Kit) {
         for (let j = 0; j < 33; j++) {
           const y = ((j + 0.5) * height) / 33
           panel(k, 0, y, d + 0.072, w, 0.121, j % 3 ? '#423d39' : '#524a45')
-          shelf(k, 0, y - 0.06, w, d, d + 0.073, '#403630')
+          if (i % 2 === 0) shelf(k, 0, y - 0.06, w, d, d + 0.073, '#403630')
         }
         for (let j = -3; j <= 3; j++)
           panel(k, (j * (w - 0.046)) / 6, height / 2, d + 0.083, 0.044, height, steel)
@@ -336,35 +336,29 @@ function hallRoof(k: Kit) {
   }
 }
 
-// Two galvanised extract ducts turn over the rear eaves. Build folded
-// metal sheets around a continuous bend, omitting hidden end faces.
+// Two galvanised extract ducts turn over the rear eaves. The straight
+// runs and collars share the same cylinder as the four elbow segments.
 function extract(k: Kit, x: number) {
-  const ring =
-    (y: number, z: number, tilt: number, r: number) =>
-    (i: number): [number, number, number] => {
-      const a = (i * Math.PI) / 6
-      return [x + Math.sin(a) * r, y - Math.cos(a) * r * Math.sin(tilt), z + Math.cos(a) * r * Math.cos(tilt)]
-    }
-  const body = (y: number, z: number, tilt = 0) => ring(y, z, tilt, 0.465)
-  const rings = [body(3.481, 1456.182)]
-  for (const y of [3.863, 5.464, 7.065]) {
-    rings.push(
-      body(y, 1456.182),
-      ring(y + 0.019, 1456.182, 0, 0.495),
-      ring(y + 0.067, 1456.182, 0, 0.495),
-      body(y + 0.089, 1456.182)
+  k.rod(x, 3.481, 1456.182, x, 7.553, 1456.182, 0.465, aluminium)
+  for (const y of [3.906, 5.507, 7.108]) k.cyl(x, y, 1456.182, 0.495, 0.495, 0.056, pale, 8)
+  for (let j = 0; j < 4; j++) {
+    const t = ((j + 0.5) * Math.PI) / 8
+    const a = (j * Math.PI) / 8,
+      b = ((j + 1) * Math.PI) / 8
+    const dy = Math.cos(t) * 0.092,
+      dz = Math.sin(t) * 0.092
+    k.rod(
+      x,
+      7.506 + Math.sin(a) - dy,
+      1457.182 - Math.cos(a) - dz,
+      x,
+      7.506 + Math.sin(b) + dy,
+      1457.182 - Math.cos(b) + dz,
+      0.465,
+      aluminium
     )
   }
-  for (let i = 0; i <= 5; i++) {
-    const t = (i * Math.PI) / 10
-    rings.push(body(7.506 + Math.sin(t), 1457.182 - Math.cos(t), t))
-  }
-  rings.push(body(8.506, 1466.431, Math.PI / 2))
-  for (let j = 1; j < rings.length; j++) {
-    const a = rings[j - 1],
-      b = rings[j]
-    for (let i = 0; i < 12; i++) sheet(k, a(i), a(i + 1), b(i + 1), b(i), aluminium)
-  }
+  k.rod(x, 8.506, 1457.135, x, 8.506, 1466.431, 0.465, aluminium)
   k.box(x, 3.312, 1456.352, 1.27, 0.55, 1.493, steel)
 }
 
@@ -372,7 +366,7 @@ function doubleDoors(k: Kit, x: number, w: number, z: number) {
   panel(k, x, 1.273, z, w, 2.608, charcoal)
   for (const s of [-1, 1]) {
     panel(k, x + s * w * 0.237, 1.251, z + 0.024, w * 0.459, 2.518, '#3a4144')
-    panel(k, x + s * w * 0.222, 1.447, z + 0.052, 0.276, 1.124, pane)
+    k.box(x + s * w * 0.222, 1.447, z + 0.046, 0.276, 1.124, 0.012, pane)
     panel(k, x + s * w * 0.222, 1.722, z + 0.079, 0.168, 0.076, '#a99d82')
     k.box(x + s * 0.127, 1.214, z + 0.089, 0.039, 1.106, 0.112, aluminium)
     panel(k, x + s * w * 0.231, 0.166, z + 0.037, w * 0.443, 0.244, '#575d5f')
@@ -413,11 +407,11 @@ function musicHall(k: Kit, w: number) {
   k.box(u, 4.134, 0.109, pitch * 3, 2.125, 0.127, '#302b2c')
   for (let j = 0; j < 3; j++) {
     const point = (i: number) => 0.732 * Math.sin(((i + j * 7) * Math.PI) / 12)
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 60; i += 2) {
       const l = u + (i / 60 - 0.5) * (pitch * 3 - 0.293),
-        r = l + (pitch * 3 - 0.293) / 60
+        r = l + (pitch * 3 - 0.293) / 30
       const y = 4.082 + point(i),
-        t = 4.082 + point(i + 1)
+        t = 4.082 + point(i + 2)
       const z = 0.19 + j * 0.013
       sheet(
         k,
@@ -451,11 +445,15 @@ function studio(k: Kit) {
       const w = i % 2 ? 14.667 : 13.18,
         z = i % 2 ? 6.59 : 7.334
       k.at(0, 0, 0, (i * Math.PI) / 2, () => {
-        const ribs = Math.round(w / 0.117)
-        for (let j = 0; j < ribs; j++) {
-          const x = ((j + 0.5 - ribs / 2) * w) / ribs
-          panel(k, x, 2.726, z + 0.023, 0.043, 5.471, 'metal:#a6a7a5')
-        }
+        // The low contrast on the pale public face matters beside the big 4.
+        // Physical folds avoid the moiré of a dense grille near eye level.
+        const folds = Math.round(w / 0.117)
+        if (i === 0) {
+          for (let j = 0; j < folds; j++) {
+            const x = ((j + 0.5 - folds / 2) * w) / folds
+            panel(k, x, 2.726, z + 0.023, 0.043, 5.471, 'metal:#a6a7a5')
+          }
+        } else ribs(k, 0, 2.726, z + 0.023, w, 5.471, folds, '#c7c9c6', true)
         k.box(0, 5.539, z, w + 0.131, 0.114, 0.139, pale)
         panel(k, 0, 0.106, z + 0.049, w, 0.246, steel)
       })
@@ -524,7 +522,7 @@ const model: BuildingDetail = {
       panel(k, 0, 2.858, 0.027, w, 5.806, '#ddd9cf')
       panel(k, 0, 1.671, 0.064, w, 3.423, charcoal)
       for (const x of [-3.63, 0, 3.63]) {
-        panel(k, x, 1.363, 0.099, 3.171, 2.736, pane)
+        k.box(x, 1.363, 0.093, 3.171, 2.736, 0.012, pane)
         for (const i of [-1, 0, 1]) k.box(x + i * 1.556, 1.356, 0.152, 0.098, 2.788, 0.119, steel)
         for (const s of [-1, 1]) {
           k.box(x + s * 0.115, 1.251, 0.226, 0.046, 1.12, 0.078, aluminium)
@@ -537,7 +535,7 @@ const model: BuildingDetail = {
       k.box(0, hallEaves, 0.088, w, 0.172, 0.27, steel)
     } else if (near(a, 1273.4, 1491.6)) boards(k, w)
     else if (near(a, 1273.5, 1487.1) || near(a, 1273.6, 1462.3) || near(a, 1247.1, 1462.2)) {
-      boards(k, w)
+      boards(k, w, false, !near(a, 1273.6, 1462.3))
       if (near(a, 1247.1, 1462.2)) for (let j = 0; j < 5; j++) topLight(k, w / 2 - 1.916 - j * 2.907)
       else if (near(a, 1273.6, 1462.3)) loadingBay(k, w)
       else for (const s of [-1, 1]) grille(k, s * 0.317 * w, 5.825, 1.371, 0.876, 0.128)

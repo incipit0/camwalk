@@ -23,6 +23,12 @@ const rails = [0, deck, 2 * deck, 3 * deck, 4 * deck, roof, crest]
 
 function decks(k: Kit, w: number, bays: number, entrance: boolean) {
   const pitch = w / bays
+  // The crash barriers and floors already mask the inner frame. Run
+  // each pier the full height behind them, stopping above the exits.
+  const start = entrance ? deck : 0
+  for (let i = 0; i < bays; i++) {
+    panel(k, (i + 0.758 - bays / 2) * pitch, (roof + start) / 2, 0.046, 0.168, roof - start, '#464c50')
+  }
   for (let floor = 0; floor <= 5; floor++) {
     const y = floor * deck
     // The inside face is in shade. Project the concrete crash barrier
@@ -56,11 +62,11 @@ function decks(k: Kit, w: number, bays: number, entrance: boolean) {
     if (floor === 5 || (!floor && entrance)) continue
     for (let i = 0; i < bays; i++) {
       const x = (i + 0.5 - bays / 2) * pitch
-      const column = x + pitch * 0.258
-      panel(k, column, y + 1.481, 0.046, 0.168, 1.91, '#464c50')
       panel(k, x, y + 2.121, 0.042, 1.562, 0.043, '!#ecd9af')
-      panel(k, x, y + 2.193, 0.053, 1.615, 0.076, '#36393b')
-      panel(k, column, y + 0.905, 0.136, 0.04, 0.258, zinc)
+      if (entrance) {
+        panel(k, x, y + 2.193, 0.053, 1.615, 0.076, '#36393b')
+        panel(k, x + pitch * 0.258, y + 0.905, 0.136, 0.04, 0.258, zinc)
+      }
       const variant = i * 5 + floor * 3 + Math.floor(i / 3) + bays
       if (variant % 7 < 2) continue
       // Parked cars read as intermittent roofs and pillars, behind the
@@ -74,8 +80,8 @@ function decks(k: Kit, w: number, bays: number, entrance: boolean) {
         k,
         [c - 1.032, y + 0.69, 0.062],
         [c + 1.032, y + 0.69, 0.062],
-        [c + half + 0.071, crown - 0.056, 0.062],
-        [c - half - 0.071, crown - 0.056, 0.062],
+        [c + half + 0.041, crown, 0.062],
+        [c - half - 0.041, crown, 0.062],
         tint
       )
       sheet(
@@ -86,21 +92,12 @@ function decks(k: Kit, w: number, bays: number, entrance: boolean) {
         [c - half, crown - 0.114, 0.075],
         '#303a40'
       )
-      sheet(
-        k,
-        [c - half - 0.071, crown - 0.056, 0.062],
-        [c + half + 0.071, crown - 0.056, 0.062],
-        [c + half - 0.087, crown, 0.045],
-        [c - half + 0.087, crown, 0.045],
-        tint
-      )
-      for (const s of [-1, 1]) {
-        panel(k, c + s * 0.411, y + 1.034, 0.081, 0.268, 0.197, '#23272b')
-        panel(k, c + s * 0.86, y + 0.954, 0.082, 0.231, 0.104, tint)
-      }
+      // Only the open bays reveal the headrests and tail lamps.
       if (entrance) {
         panel(k, c, crown - 0.176, 0.083, 0.184, 0.067, '#26292a')
         for (const s of [-1, 1]) {
+          panel(k, c + s * 0.411, y + 1.034, 0.081, 0.268, 0.197, '#23272b')
+          panel(k, c + s * 0.86, y + 0.954, 0.082, 0.231, 0.104, tint)
           panel(k, c + s * 0.768, y + 0.869, 0.084, 0.417, 0.077, (i + floor) % 2 ? '#743836' : '#9b9380')
         }
       }
@@ -121,46 +118,45 @@ function screen(k: Kit, w: number, bays: number, entrance: boolean) {
     return 0.238 + 0.172 * (1 - Math.cos(2 * Math.PI * t))
   }
   const runs = curved ? bays / 4 : 1
+  // Adjacent bays share a plane up to each crest. Carry mesh and rails
+  // across them in one piece, breaking at the overlap or change of angle.
+  const length = curved ? 2 : bays
   for (let r = 0; r < runs; r++) {
     const first = (r * bays) / runs,
       last = first + bays / runs
-    for (let i = first; i < last; i++) {
+    for (let i = first; i < last; i += length) {
       const x0 = i * step - w / 2,
-        x1 = x0 + step
+        x1 = x0 + length * step
       const l = x0 - (i === first && r > 0 ? 0.315 : 0)
       const d0 = section(i) + (i === first && r > 0 ? 0.199 : 0),
-        d1 = section(i + 1)
+        d1 = section(i + length)
       const span = x1 - l
       const stripe = (y: number, thickness: number, offset: number, colour: string) => {
         const b = y - thickness / 2,
           t = y + thickness / 2
         sheet(k, [l, b, d0 + offset], [x1, b, d1 + offset], [x1, t, d1 + offset], [l, t, d0 + offset], colour)
       }
-      const wires = Math.ceil(span / 0.146)
+      const wires = Math.ceil(span / 0.201)
       for (let j = 0; j < wires; j++) {
         const z = d0 + ((d1 - d0) * (j + 0.5)) / wires
-        panel(
-          k,
-          l + (span * (j + 0.5)) / wires,
-          bottom + h / 2,
-          z,
-          j % 4 ? 0.013 : 0.032,
-          h,
-          j % 4 ? steel : zinc
-        )
+        const x = l + (span * (j + 0.5)) / wires
+        if (j % 3 === 0) k.box(x, bottom + h / 2, z - 0.012, 0.033, h, 0.026, zinc)
+        else panel(k, x, bottom + h / 2, z, 0.018, h, steel)
       }
       for (let floor = entrance ? 4 : 0; floor < 6; floor++) {
         const y = floor * deck
-        for (const dy of [0.433, 1.332, 1.948]) {
+        for (const dy of [1.332, 1.948]) {
           if (y + dy < crest - 0.127) stripe(y + dy, 0.015, 0.012, steel)
         }
       }
+      // One instanced square tube per uninterrupted run. Mitre the
+      // meeting edges at each crest by letting the runs lap slightly.
+      const angle = Math.atan2(d0 - d1, span)
+      const tube = Math.hypot(span, d1 - d0)
       for (const y of rails) {
         if (y < bottom) continue
-        const b = y - 0.099
-        stripe(y, 0.198, 0.057, zinc)
-        sheet(k, [l, b, d0 - 0.13], [x1, b, d1 - 0.13], [x1, b, d1 + 0.057], [l, b, d0 + 0.057], charcoal)
-        shelf(k, x0, b - 0.01, 0.141, 0.012, d0 + 0.067, steel)
+        k.box((l + x1) / 2, y, (d0 + d1) / 2 - 0.036, tube + 0.012, 0.198, 0.187, zinc, 0, angle)
+        if (y > deck) shelf(k, x0, y - 0.109, 0.141, 0.012, d0 + 0.067, steel)
       }
     }
   }
@@ -202,7 +198,7 @@ function lanes(k: Kit, w: number) {
       k.box(b, 0.483, 0.219, 0.137, 1.019, 0.199, '#d4ab47')
       for (const v of [0.625, 0.836]) panel(k, b, v, 0.326, 0.137, 0.077, '#353b3e')
     }
-    k.box(x, 0.048, 0.126, span - 0.028, 0.116, 0.27, '#585858')
+    k.box(x, 0.057, 0.141, w / 2 - 0.39, 0.153, 0.296, 'asphalt:#706e68')
     const arm = span - 0.971
     const left = x - arm / 2
     k.box(left, 0.548, 0.126, 0.319, 1.019, 0.213, '#b69445')
