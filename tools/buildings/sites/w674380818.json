@@ -17,12 +17,43 @@
       "address": "309–313 Mill Road, Cambridge CB1 3DF",
       "source": "https://cambridgecentralmosque.org/wp-content/uploads/2021/10/Cambridge-Mosque-Press-Pack-v1.pdf#page=20",
       "windows": "The 31.7 m square hall has a dome offset toward the qibla wall. The construction section shows a 4.2 m outer radius, 48 gold sheets, a glazed 16-panel drum and crescent. Pages 18–19 and 43–44 show buff gault and red tiles, cast stone parapets, diamond grilles and high octagonal windows."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.brick.org.uk/brick-bulletin/cambridge-mosque",
+      "windows": "Soraya Syed designed the square Kufic pattern in the red headers of the buff Corium cladding. The module diagram on page 19 of the 2019 mosque pack shows the quarter turns, 50 mm tile height and 8.1 m bays."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDuqK7GLA&heading=224&pitch=10&fov=86",
+      "windows": "August 2022, mjuddin, portico. Compare the perforated gold-toned grilles in rectangular reveals, flush inner brickwork, white rooflight drums, suspended rims and the glazing bars behind the laminated spruce columns."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=3-INwE-MO5tGf-CgGyGduw&heading=14.47&pitch=5&fov=48",
+      "windows": "April 2026, looking north from Mill Road. A gold line of Arabic text occupies the dark central panel under the copper-coloured coping. The earlier 2019 photograph shows the panel before the lettering was added."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://cambridgecentralmosque.org/wp-content/uploads/2021/10/Cambridge-Mosque-Press-Pack-v1.pdf#page=18",
+      "windows": "The detailed elevation shows three flared courses per cast stone crest unit, repeated twelve times in a structural bay. The lower service panel is flanked by two pairs of diamond grilles. The diagram on p. 19 gives the four-part square grid for the brick lettering."
+    },
+    {
+      "name": "Cambridge Central Mosque",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://democracy.cambridge.gov.uk/documents/s13217/11-1348-FUL%20309-313%20Mill%20Road.pdf#page=2",
+      "windows": "The 2012 city report describes the two duplexes, rear portico, roof sequence and massing in §§2.2–2.5. Section 8.22 places three openings in 700 mm recesses at the north-west corner. The Architects’ Journal, July 2019, pp. 57–58, confirms the duplexes and shows twelve square upstands and four circular openings around the dome."
     }
   ],
   "issues": [
-    "The 3.5 m mapped height applies to the lower wings. Portico heights, drum level, secondary windows and café fittings are estimates based on the sections and photographs.",
-    "The meander pattern and typed entry verse approximate the tile modules and calligraphy. The geometry omits individual projecting tiles and concealed plant. The lobby is shallow and the interior does not extend to the prayer hall.",
-    "The two porticoes have recessed visual backings inside the original closed outline. The garden and its mapped walking limits are unchanged."
+    "The mapped eaves refer to the lower wings. Secondary window positions, plant, the rooflight upstands and the height of the glazed drum are estimates.",
+    "The 15 by 15 quarter pattern is laid out as continuous bands over scaled masonry courses. Individual stepped edges of the 50 mm brick slips, the pierced grille tracery, stone returns and letterforms are simplified. The entrance verse uses the available Arabic font.",
+    "The two arcades and shallow rooms sit inside the original mapped outline. Lobby fittings and blinds are illustrative. The prayer hall interior and the plant behind the roof screens are omitted.",
+    "The two gallery and residential roof levels and side openings are scaled from plans. The deep north-west reveals follow the planning proposal. The final positions and fittings are uncertain. The short rear and passage returns use plain buff courses where the lettering pattern could not be verified."
   ],
   "lastVerified": "2026-12-18"
 }

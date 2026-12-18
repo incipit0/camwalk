@@ -17,12 +17,67 @@
       "address": "JJ Thomson Avenue, Cambridge CB3 0US",
       "source": "https://www.google.com/maps/@?api=1&map_action=pano&pano=W18wm4ME5Xp7fnUd8YWADg&heading=233.36&pitch=6.68",
       "windows": "April 2026, looking south-west from JJ Thomson Avenue. The garden elevation has eight narrow upper lights on the projecting end, two broad lower lights, a glazed main entrance and canteen. AccessAble shows a sliding pair with a 1.58 m opening, and stacked WEST HUB lettering to the right."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.westcambridgehub.uk/wp-content/themes/westhub/static/img/rooms/first-floor.png",
+      "windows": "The University’s room plan labels the balcony on the first floor. Its south edge follows the service roof and campus entrance. Four solid panels break the rear glazing to the west of the stairs."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.westcambridgehub.uk/wp-content/themes/westhub/static/img/rooms/second-floor.png",
+      "windows": "The reading room glazing turns diagonally above the west end of the terrace. The plan also shows sawtooth glazing above the café on JJ Thomson Avenue."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.jesticowhiles.com/project/university-of-cambridge-west-hub/",
+      "windows": "Jestico + Whiles describes the first-floor terrace and shows the folded aluminium screen over the concrete frame. The building opened in 2022."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.concretecentre.com/getmedia/99bc9523-4701-4c8c-b3c7-4083becb1991/CQ280_Autumn-2022_combined_PRINT-DIGITAL-v3.aspx#page=24",
+      "windows": "Concrete Quarterly, autumn 2022, p. 24. The terrace has narrow posts, a high perimeter beam, orange planter edges and a slatted soffit under the overhang. The plan and architect agree on the first floor despite the photograph’s second-floor caption."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.phy.cam.ac.uk/wp-content/uploads/2025/03/cavmag-27.pdf#page=12",
+      "windows": "University handover photograph, fig. 1. The west end has three widely separated first-floor lights and two upper openings near the canteen corner. The adjacent elevation has orange backing and narrow vertical windows."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://netmagmedia.s3.amazonaws.com/uploads/2023/01/ADF01_2023-lo.pdf#page=39",
+      "windows": "January 2023, pp. 38–39. The corner bar has two separate pink words, an entrance on the left, low red seating and pendant lamps. A continuous first-floor screen runs below five projecting study lights. Compare the glass balustrade on p. 34 and the stepped seating and orange stair on pp. 35–36."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://c2cconsulting.co.uk/portfolio/cambridge-university-stiars/",
+      "windows": "The structural engineer identifies the long spans of folded sheet steel. The orange sides, dark recessed rails and timber treads are visible in the interior photographs."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://xsign.com/case-study/west-hub-university-of-cambridge/",
+      "windows": "The sign fabricator shows paired WEST HUB lettering on a separate steel frame over a concrete plinth by the garden doors."
+    },
+    {
+      "name": "West Hub",
+      "address": "JJ Thomson Avenue, Cambridge CB3 0US",
+      "source": "https://www.accessable.co.uk/university-of-cambridge/west-cambridge-site/access-guides/west-hub-shared-facilities-hub",
+      "windows": "The access survey distinguishes the two entrances and locates the low card reader next to the automatic sliding pair."
     }
   ],
   "issues": [
-    "Heights, metal fold pitch, west end windows, service screens and the depth of the plant enclosure are estimates. Fine perforations and the changing lighting behind them are omitted.",
-    "The stairs, tables and pendant fittings occupy shallow spaces inside the surveyed perimeter. The generic CAFE BAR lettering is based on the 2022 Concrete Quarterly photographs. Its continued display is uncertain.",
-    "The existing camera and forecourt remain on the campus side. The garden-side entrance has no new navigation target."
+    "Storey heights, stair geometry, opening widths, loading doors and roof screen setbacks are estimates. The roughly 6.3 m terrace depth comes from fitting the university room diagrams to the survey.",
+    "The warm west-wing backing is inferred from a handover photograph. The final colour through the aluminium is uncertain. The upper folds use averaged colours to avoid flicker. Only the closer perforations are resolved.",
+    "The furniture, stair landings and interior lighting fit shallow rooms behind the glazing. The café lettering follows the January 2023 photographs. Its continued display is uncertain.",
+    "The camera and forecourt remain on the campus side. The garden doors and upper terrace are visual details within the existing collision boundary."
   ],
   "lastVerified": "2026-12-18"
 }

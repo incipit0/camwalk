@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { dining, lobby, parapet, slab, storey, type Opening } from '../regional/westHub'
+import { balcony, dining, lobby, parapet, slab, storey, type Opening } from '../regional/westHub'
 import type { BuildingDetail } from './types'
 import { forecourt } from './regionalDetails'
 
@@ -17,6 +17,8 @@ import { forecourt } from './regionalDetails'
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=W18wm4ME5Xp7fnUd8YWADg&heading=233.36&pitch=6.68
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=9wwMgD6l8bchwPC-40VJ-g&heading=227&pitch=10
 // https://www.geograph.org.uk/photo/7300118
+// https://www.westcambridgehub.uk/bookable-spaces/
+// https://www.phy.cam.ac.uk/wp-content/uploads/2025/03/cavmag-27.pdf#page=12
 
 // The first floor has larger study windows. The second floor has closely
 // spaced opening lights. Distances are measured from each survey corner.
@@ -25,15 +27,6 @@ function bays(k: Kit, w: number, edge: number) {
   const strip = (x: number, n: number, pitch: number) =>
     Array.from({ length: n }, (_, i) => slot(x + i * pitch, pitch * 0.49))
   const arrays: Record<number, [Opening[], Opening[], Opening[]]> = {
-    0: [
-      [],
-      [
-        [2.08, 6.41],
-        [9.15, 13.38],
-        [16.8, w],
-      ],
-      [[0.73, 3.711], ...strip(5.725, 5, 2.396), [17.612, w]],
-    ],
     1: [
       [
         [1.112, 3.229, 'd'],
@@ -44,15 +37,8 @@ function bays(k: Kit, w: number, edge: number) {
       [],
     ],
     2: [[[1.681, 3.56, 'd']], [], []],
-    3: [[[0, w]], [[0, w]], [[0, w]]],
-    4: [
-      [],
-      [],
-      [
-        [0, 7.991],
-        [9.113, 11.448, 'v'],
-      ],
-    ],
+    3: [[[0, w]], [], []],
+    4: [[], [], []],
     5: [
       [
         [4.367, 6.089, 'd'],
@@ -68,8 +54,7 @@ function bays(k: Kit, w: number, edge: number) {
       [],
       [
         [6.914, 8.45],
-        [17.916, 21.979],
-        [23.381, w],
+        [15.835, 18.877],
       ],
       [
         [0, 1.721],
@@ -78,13 +63,14 @@ function bays(k: Kit, w: number, edge: number) {
         slot(8.621),
         slot(13.612),
         slot(16.948),
-        slot(20.128),
-        slot(23.421),
+        // The plan and the ADF p.39 photograph show five zigzag
+        // reading windows immediately above the bar.
+        [w - 6.913, w - 0.472, 's'],
       ],
     ],
     7: [
       [
-        [0, 3.18, 'b'],
+        [0, 2.858, 'c'],
         [5.732, 6.916],
         [9.102, 10.392],
         [12.149, w],
@@ -114,11 +100,11 @@ function bays(k: Kit, w: number, edge: number) {
         [14.813, 16.651, 'd'],
       ],
       [
-        [0.498, 4.85],
-        [9.188, 12.392],
-        [18.626, 21.992],
+        [4.467, 6.287],
+        [11.659, 13.372],
+        [18.758, 20.611],
       ],
-      [[0, 2.313], slot(4.218), slot(6.853), slot(11.48), slot(14.189), slot(16.921)],
+      [slot(0.47, 1.761), slot(5.451, 1.732)],
     ],
     11: [
       [
@@ -127,10 +113,10 @@ function bays(k: Kit, w: number, edge: number) {
         [13.492, 15.169, 'd'],
       ],
       [
-        [1.932, 6.071],
-        [11.332, 16.013],
+        [3.096, 4.598],
+        [12.34, 13.617],
       ],
-      [slot(1.517), slot(5.128), [9.676, 13.312], slot(15.674)],
+      [slot(11.441), slot(14.361), slot(16.677)],
     ],
   }
   const [ground, middle, upper] = arrays[edge]
@@ -159,12 +145,13 @@ function bays(k: Kit, w: number, edge: number) {
       k.box(-3.671, 1.782 + j * 0.114, 0.102, 4.819, 0.073, 0.093, 'metal:#7c7b7d', 0.27)
     k.box(0, 3.939, -2.04, w, 0.278, 4.184, '#a7a6a1')
   }
-  if (edge === 1 || edge === 2) return
-  if (!atrium) storey(k, w, 1, middle)
+  // The terrace has its own upper outline inside edges 1 to 4.
+  if (edge <= 4) return
+  if (!atrium) storey(k, w, 1, middle, edge === 11)
   slab(k, w, 8.379)
-  storey(k, w, 2, upper)
+  storey(k, w, 2, upper, edge === 11)
   slab(k, w, 12.26)
-  parapet(k, w)
+  parapet(k, w, edge === 10 || edge === 11)
 }
 
 const model: BuildingDetail = {
@@ -181,7 +168,9 @@ const model: BuildingDetail = {
     const yaw = yawOf(b.points[1], b.points[2])
     const inset = [
       [-25.735, -6.971],
-      [14.279, -11.453],
+      [-5.838, -11.513],
+      [8.129, -11.679],
+      [12.272, -15.789],
       [27.97, -17.287],
       [38.986, -13.519],
       [39.01, -33.236],
@@ -211,7 +200,7 @@ const model: BuildingDetail = {
     }
     const a = b.points[0],
       v = b.points[3]
-    k.at((a[0] + v[0]) / 2, 0, (a[1] + v[1]) / 2, yawOf(a, v), () => bays(k, length(a, v), 0))
+    k.at(a[0], 0, a[1], yawOf(a, v), () => balcony(k))
   },
 }
 
