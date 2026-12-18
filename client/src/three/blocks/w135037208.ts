@@ -1,15 +1,8 @@
 import type { Kit } from '../kit'
-import {
-  bevel,
-  consoleBracket,
-  disc,
-  handle,
-  oval,
-  panel,
-  smallPrint,
-  strip,
-} from '../regional/millGuestJoinery'
+import { bevel, consoleBracket, disc, handle } from '../regional/millGuestJoinery'
+import { smallPrint } from '../regional/millLettering'
 import { millOrielShop } from '../regional/millOrielParade'
+import { ellipse, panel, strip } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // March 2015, 2021 and April 2026. The two picture panels, brushed metal
@@ -59,7 +52,7 @@ function menu(k: Kit, x: number, flip: boolean) {
       v = 0.778 + (Math.floor(i / 2) - 0.5) * 0.321,
       dish = (i + (flip ? 2 : 0)) % 4
     panel(k, u, v, 0.221, 0.466, 0.307, dish === 2 ? '#282423' : dish === 1 ? '#976043' : '#70503a')
-    oval(k, u, v, 0.224, 0.207, 0.139, dish === 2 ? '#37342a' : '#e7e1cd', 8)
+    ellipse(k, u, v, 0.224, 0.207, 0.139, dish === 2 ? '#37342a' : '#e7e1cd', 8)
     if (dish === 2) {
       for (let j = 0; j < 5; j++) {
         const a = (Math.PI * j * 2) / 5
@@ -69,10 +62,10 @@ function menu(k: Kit, x: number, flip: boolean) {
         strip(k, dx - 0.027, dy + 0.013, dx + 0.008, dy + 0.024, 0.232, 0.015, '#fff0be')
       }
     } else {
-      oval(k, u, v, 0.228, 0.168, 0.102, ['#718941', '#c78f55', '#473323', '#993922'][dish], 8)
+      ellipse(k, u, v, 0.228, 0.168, 0.102, ['#718941', '#c78f55', '#473323', '#993922'][dish], 8)
       for (let j = 0; j < 3; j++) {
         const a = 2.094 * j + dish * 0.51
-        oval(
+        ellipse(
           k,
           u + 0.113 * Math.cos(a),
           v + 0.057 * Math.sin(a),

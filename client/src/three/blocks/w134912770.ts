@@ -1,7 +1,10 @@
 import type { Kit } from '../kit'
-import { bevel, handle, oval, panel, quad, smallPrint, strip } from '../regional/millGuestJoinery'
+import { bevel, handle } from '../regional/millGuestJoinery'
+import { smallPrint } from '../regional/millLettering'
 import { slate } from '../regional/millNorth'
+import { ellipse, panel, quad, strip } from '../regional/millPanels'
 import type { Point } from '../regional/millParadeRoof'
+import { baySections } from '../regional/millWillisJoinery'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
 
@@ -26,7 +29,7 @@ function brickwork(k: Kit, w: number, h: number, guest: boolean) {
   const left = -w / 2
   for (let i = 0; i < 113; i++) {
     const y = 0.39 + i * 0.0777
-    if (y > h && !guest) break
+    if (!guest && y > h - 0.06) break // Iron gutter covers the last joint.
     // The paint obscures most of the joints, especially beside the band.
     if ((i * 7) % 17 > 6 || Math.abs(y - 3.4) < 0.25) continue
     const inset = y > h ? ((y - h) * 4.144) / 2.846 : 0
@@ -46,6 +49,17 @@ function brickwork(k: Kit, w: number, h: number, guest: boolean) {
   panel(k, 0, 3.34, 0.012, w, 0.031, '#989990')
 }
 
+// Share the projecting arris between the shaded reveal and the white return.
+// The straight jambs and curved heads meet with opposite face normals.
+type Profile = [front: Point, inner: Point, outer: Point, ...Point[]]
+
+function reveal(k: Kit, a: Profile, b: Profile, shade: string, reverse?: 'inner' | 'outer') {
+  if (reverse === 'inner') quad(k, a[0], a[1], b[1], b[0], shade)
+  else quad(k, a[0], b[0], b[1], a[1], shade)
+  if (reverse === 'outer') quad(k, a[0], a[2], b[2], b[0], white)
+  else quad(k, a[0], b[0], b[2], a[2], white)
+}
+
 function windowLight(k: Kit, x: number, y: number, w: number, h: number, blinds = false, sharedSill = false) {
   const top = y + h / 2,
     bottom = y - h / 2
@@ -53,22 +67,20 @@ function windowLight(k: Kit, x: number, y: number, w: number, h: number, blinds 
   for (const s of [-1, 1]) {
     const a = x + s * (w / 2 + 0.034),
       b = x + s * (w / 2 - 0.042)
-    quad(k, [a, bottom, 0.104], [b, bottom, 0.033], [b, top - 0.042, 0.033], [a, top, 0.104], '#b9b9b4')
-    quad(
-      k,
-      [a, bottom, 0.104],
-      [a, top, 0.104],
-      [a + s * 0.026, top, 0.009],
-      [a + s * 0.026, bottom, 0.009],
-      white
-    )
-    const halfHead = (t: number): Point => [x + (a - x) * t, top + 0.039 * (1 - t * t), 0.104]
-    const soffit = (t: number): Point => [x + (b - x) * t, top - 0.026 - 0.016 * t * t, 0.033]
-    const lip = (t: number): Point => [x + (a - x + s * 0.025) * t, top + 0.063 - 0.031 * t * t, 0.009]
-    for (const start of [0, 0.5]) {
-      quad(k, halfHead(start), halfHead(start + 0.5), soffit(start + 0.5), soffit(start), '#ada89d')
-      quad(k, halfHead(start), lip(start), lip(start + 0.5), halfHead(start + 0.5), white)
-    }
+    const jamb = (v: number, inner = v): Profile => [
+      [a, v, 0.104],
+      [b, inner, 0.033],
+      [a + s * 0.026, v, 0.009],
+    ]
+    reveal(k, jamb(bottom), jamb(top, top - 0.042), '#b9b9b4', 'inner')
+    const head = (t: number): Profile => [
+      [x + (a - x) * t, top + 0.039 * (1 - t * t), 0.104],
+      [x + (b - x) * t, top - 0.026 - 0.016 * t * t, 0.033],
+      [x + (a - x + s * 0.025) * t, top + 0.063 - 0.031 * t * t, 0.009],
+    ]
+    const mid = head(0.5)
+    reveal(k, head(0), mid, '#ada89d', 'outer')
+    reveal(k, mid, head(1), '#ada89d', 'outer')
   }
   panel(k, x, y, 0.036, w - 0.059, h - 0.051, white)
   const rail = y + h * (h < 1 ? 0 : y > 3 ? 0.174 : 0.005)
@@ -93,50 +105,23 @@ function porch(k: Kit, entry: boolean) {
   const r = entry ? 0.613 : 0.708,
     n = entry ? 12 : 10,
     spring = entry ? 2.319 : 2.272
-  const edge = (i: number, rad: number, z: number): Point => [
-    rad * Math.cos((i * Math.PI) / n),
-    spring + rad * Math.sin((i * Math.PI) / n),
-    z,
+  const section = (u: number, v: number, y: number): [Point, Point, Point, Point] => [
+    [u * r, y + v * r, 0.113],
+    [u * (r - 0.089), y + v * (r - 0.089), 0.036],
+    [u * (r + 0.037), y + v * (r + 0.037), 0.011],
+    [u * r, y + v * r, 0.027],
   ]
-  for (let i = 0; i < n; i++) {
-    k.tri([0, spring, 0.027], edge(i, r, 0.027), edge(i + 1, r, 0.027), entry ? '#292826' : 'glass:#758185')
-    quad(
-      k,
-      edge(i, r, 0.113),
-      edge(i + 1, r, 0.113),
-      edge(i + 1, r - 0.089, 0.036),
-      edge(i, r - 0.089, 0.036),
-      '#92918c'
-    )
-    quad(
-      k,
-      edge(i, r, 0.113),
-      edge(i + 1, r, 0.113),
-      edge(i + 1, r + 0.037, 0.011),
-      edge(i, r + 0.037, 0.011),
-      white
-    )
+  const center: Point = [0, spring, 0.027]
+  let prev = section(1, 0, spring)
+  for (let i = 1; i <= n; i++) {
+    const angle = (i * Math.PI) / n
+    const next = section(Math.cos(angle), Math.sin(angle), spring)
+    k.tri(center, prev[3], next[3], entry ? '#292826' : 'glass:#758185')
+    reveal(k, prev, next, '#92918c')
+    prev = next
   }
   panel(k, 0, spring / 2, 0.029, 2 * r, spring, '#37332e')
-  for (const s of [-1, 1]) {
-    const x = s * r
-    quad(
-      k,
-      [x, 0.038, 0.113],
-      [x, spring, 0.113],
-      [x - s * 0.089, spring, 0.036],
-      [x - s * 0.089, 0.038, 0.036],
-      '#c7c5bf'
-    )
-    quad(
-      k,
-      [x, 0.038, 0.113],
-      [x, spring, 0.113],
-      [x + s * 0.037, spring, 0.011],
-      [x + s * 0.037, 0.038, 0.011],
-      white
-    )
-  }
+  for (const s of [-1, 1]) reveal(k, section(s, 0, 0.038), section(s, 0, spring), '#c7c5bf')
   panel(k, 0, spring, 0.049, 2 * r - 0.145, 0.072, white)
   if (!entry) {
     // The original arched opening on Mill Road is closed off. Keep a
@@ -175,7 +160,7 @@ function porch(k: Kit, entry: boolean) {
   }
   // Bell and practice notices fixed to the narrow right pier.
   k.box(0.713, 1.366, 0.079, 0.074, 0.142, 0.084, silver)
-  oval(k, 0.713, 1.359, 0.125, 0.021, 0.022, '#454747')
+  ellipse(k, 0.713, 1.359, 0.125, 0.021, 0.022, '#454747')
   handle(k, 0.743, 1.063, 0.07, 0.338, silver)
   panel(k, 0.952, 1.484, 0.032, 0.277, 0.591, white)
   panel(k, 0.965, 1.662, 0.036, 0.139, 0.122, '#3b7396')
@@ -213,65 +198,36 @@ function board(k: Kit, x: number) {
 // The projecting stonework stops at the first-floor string. The two
 // diagonal cheeks meet the central pair of sashes without a projecting box.
 function bay(k: Kit) {
-  const half = 0.846,
-    side = 0.559,
-    depth = 0.543
-  const section = (w: number, centre: boolean) => {
+  const frame = baySections(k, 0.846, 0.559, 0.543)
+  frame.each((w, side) => {
     panel(k, 0, 1.629, 0, w, 3.297, white)
     panel(k, 0, 0.123, 0.008, w, 0.258, iron)
     panel(k, 0, 1.79, 0.013, w - 0.127, 1.975, '#76726b')
-    const count = centre ? 2 : 1
+    const count = side ? 1 : 2,
+      span = (w - 0.188) / count
     for (let i = 0; i < count; i++) {
-      const span = (w - 0.188) / count,
-        x = (i - (count - 1) / 2) * span
+      const x = (i - (count - 1) / 2) * span
       panel(k, x, 1.781, 0.024, span - 0.044, 1.874, '#e3e2dc')
       panel(k, x, 1.778, 0.033, span - 0.142, 1.712, '#919995')
       for (let j = 0; j < 15; j++) panel(k, x, 0.994 + 0.112 * j, 0.038, span - 0.142, 0.031, '#757e7d')
       k.box(x, 1.778, 0.046, span - 0.142, 1.712, 0.009, 'plateGlass:#c0cfcb')
       panel(k, x, 1.867, 0.058, span - 0.033, 0.066, white)
     }
-  }
-  k.at(0, 0, depth, 0, () => section(2 * half, true))
-  for (const s of [-1, 1])
-    k.at(s * (half + side / 2), 0, depth / 2, s * Math.atan2(depth, side), () =>
-      section(Math.hypot(side, depth), false)
-    )
-  // Mitre the sill and lead cap where the cheek meets the flat front.
-  // Follow each offset right back to the wall to close the two ends.
-  const run = Math.hypot(side, depth)
-  const course = (y: number, p: number): Point[] => {
-    const outer = half + side + (p * run) / depth,
-      corner = half + (p * depth) / (side + run)
-    return [
-      [-outer, y, 0],
-      [-corner, y, depth + p],
-      [corner, y, depth + p],
-      [outer, y, 0],
-    ]
-  }
-  const profile = [
-    [0.698, 0, cill],
-    [0.705, 0.071, cill],
-    [0.814, 0.071, cill],
-    [0.816, 0, white],
-    [2.756, 0, white],
-    [2.823, 0.074, white],
-    [2.88, 0.074, '#e4e2db'],
-    [3.243, 0.045, cill],
-    [3.296, 0.092, cill],
-    [3.345, 0.092, '#76716a'],
-    [3.413, 0.106, '#76716a'],
-  ] as const
-  for (let i = 1; i < profile.length; i++) {
-    const [y, p, color] = profile[i - 1],
-      [v, q] = profile[i]
-    if (!p && !q) continue
-    const a = course(y, p),
-      b = course(v, q)
-    for (let j = 0; j < 3; j++) quad(k, a[j], a[j + 1], b[j + 1], b[j], color)
-  }
-  const [a, b, c, d] = course(3.413, 0.106)
-  quad(k, a, b, c, d, '#76716a')
+  })
+  // The front and cheeks share a mitred sill and lead cap. Skip the
+  // area behind the sashes between the two runs of swept moulding.
+  frame.sweep(0.698, 0)
+  frame.sweep(0.705, 0.071, cill)
+  frame.sweep(0.814, 0.071, cill)
+  frame.sweep(0.816, 0, cill)
+  frame.sweep(2.756, 0)
+  frame.sweep(2.823, 0.074, white)
+  frame.sweep(2.88, 0.074, white)
+  frame.sweep(3.243, 0.045, '#e4e2db')
+  frame.sweep(3.296, 0.092, cill)
+  frame.sweep(3.345, 0.092, cill)
+  frame.sweep(3.413, 0.106, '#76716a')
+  frame.close('#76716a')
 }
 
 function dormer(k: Kit, h: number) {

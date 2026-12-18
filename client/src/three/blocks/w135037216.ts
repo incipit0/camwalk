@@ -1,16 +1,8 @@
 import type { Kit } from '../kit'
-import {
-  bevel,
-  consoleBracket,
-  disc,
-  handle,
-  oval,
-  panel,
-  quad,
-  smallPrint,
-  strip,
-} from '../regional/millGuestJoinery'
+import { bevel, consoleBracket, disc, handle } from '../regional/millGuestJoinery'
+import { smallPrint } from '../regional/millLettering'
 import { millOrielShop } from '../regional/millOrielParade'
+import { ellipse, panel, quad, strip } from '../regional/millPanels'
 import type { BuildingDetail } from './types'
 
 // The frontage and window treatments are based on the east end of the
@@ -32,8 +24,8 @@ function fascia(k: Kit, w: number) {
   k.box(0, 3.494, 0.145, w - 0.462, 0.09, 0.407, '#706e67')
   // Circular badge, simplified basket and two-line strapline.
   const x = -w / 2 + 0.809
-  oval(k, x, 3.102, 0.241, 0.314, 0.314, white, 24)
-  oval(k, x, 3.125, 0.246, 0.246, 0.212, '#b02e25', 22)
+  ellipse(k, x, 3.102, 0.241, 0.314, 0.314, white, 24)
+  ellipse(k, x, 3.125, 0.246, 0.246, 0.212, '#b02e25', 22)
   for (const s of [-1, 1]) strip(k, x, 3.258, x + s * 0.118, 3.124, 0.253, 0.02, white)
   quad(
     k,
@@ -139,13 +131,13 @@ function entrance(k: Kit) {
 function provisions(k: Kit, w: number) {
   // A few irregular runs of packets, jars and price cards behind the
   // window. Use the shared deeper interior in the gaps between the bays.
+  const step = (w - 0.151) / 10
   for (let j = 0; j < 3; j++) {
     const y = 0.551 + j * 0.42
     k.box(0, y, 0.122, w - 0.104, 0.063, 0.157, wood)
     panel(k, 0, y + 0.014, 0.204, w - 0.096, 0.021, '#d3a676')
     for (let i = 0; i < 10; i++) {
-      const step = (w - 0.151) / 10,
-        x = step * (i - 4.5),
+      const x = step * (i - 4.5),
         d = (Math.floor(i / 3) + j * 2) % 7,
         h = 0.198 + (((i % 3) * 7 + j * 4) % 5) * 0.026
       const pigment = d === 6 ? '#c7ad80' : fruit[d]
@@ -177,15 +169,15 @@ function counter(k: Kit, w: number) {
   k.box(0, 0.74, 0.109, w - 0.12, 0.509, 0.134, '#807469')
   k.box(0, 1.031, 0.11, w - 0.063, 0.061, 0.167, silver)
   panel(k, 0, 1.164, 0.134, w - 0.136, 0.185, '!#d6bb88')
+  const step = (w - 0.139) / 4
   for (let j = 0; j < 4; j++) {
-    const step = (w - 0.139) / 4,
-      x = (j - 1.5) * step
+    const x = (j - 1.5) * step
     panel(k, x, 0.824, 0.185, step - 0.025, 0.621, j % 2 ? '#674236' : '#4f392f')
-    oval(k, x, 0.839, 0.19, 0.342, 0.225, '#e0d2b0', 10)
+    ellipse(k, x, 0.839, 0.19, 0.342, 0.225, '#e0d2b0', 10)
     for (let i = -1; i <= 1; i += 2) {
       const u = x + 0.101 * i,
         y = 0.831 + 0.067 * Math.cos(i + j)
-      oval(k, u, y, 0.199 + i * 0.003, 0.159, 0.106, j % 2 ? '#a64631' : '#ca8353', 7)
+      ellipse(k, u, y, 0.199 + i * 0.003, 0.159, 0.106, j % 2 ? '#a64631' : '#ca8353', 7)
       for (let n = -1; n <= 1; n += 2)
         strip(
           k,
@@ -224,7 +216,7 @@ function supermarket(k: Kit, w: number) {
       k.box(offset, 1.506, 0.035, width + 0.024, 2.169, 0.061, 'retailWindow:#514d3c')
       k.box(0, 0.182, 0.107, width, 0.481, 0.218, putty)
       for (const i of [-1, 1]) k.box((i * width) / 4, 0.193, 0.221, width / 2 - 0.081, 0.325, 0.026, white)
-      oval(k, -s * width * 0.286, 0.185, 0.238, 0.135, 0.133, black, 12)
+      ellipse(k, -s * width * 0.286, 0.185, 0.238, 0.135, 0.133, black, 12)
       for (let i = -2; i <= 2; i++)
         panel(k, -s * width * 0.286, 0.185 + 0.037 * i, 0.241, 0.218 - 0.027 * Math.abs(i), 0.01, '#5a5853')
       k.box(0, 0.441, 0.119, width, 0.089, 0.263, silver)

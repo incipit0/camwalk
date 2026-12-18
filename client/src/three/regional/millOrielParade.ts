@@ -2,7 +2,8 @@ import type { Vec2 } from '../../geo'
 import { near } from '../blocks/regionalDetails'
 import type { BuildingDetail } from '../blocks/types'
 import type { Kit } from '../kit'
-import { bevel, head, panel, quad, strip } from './millGuestJoinery'
+import { bevel, head } from './millGuestJoinery'
+import { panel, quad, strip } from './millPanels'
 import { eaves, paradeRoof, type Point } from './millParadeRoof'
 
 // 24–28 Mill Road. The 2011 appraisal (printed p. 29) identifies the four
@@ -36,21 +37,24 @@ function chimney(k: Kit, [x, y, z]: Point, yaw: number, end: boolean) {
   })
 }
 
-// One continuous profile revolved a quarter turn at both ends. Two flat
-// centre lights and two swept return lights, including the glass and rails,
-// sit over a scalloped stone apron. The sill meets the shop cornice at 3.54 m.
+// The two oriels share a sweep. Each half turns through a right angle
+// at the same five joints, with a straight span across the middle.
+const arc = Array.from({ length: 12 }, (_, i) => {
+  const side = i < 6 ? -1 : 1
+  const angle = ((i < 6 ? i - 5 : i - 6) * Math.PI) / 10
+  return [side, Math.sin(angle), Math.cos(angle)]
+})
+
+// Two flat centre lights and two swept return lights sit over a scalloped
+// stone apron. The sill meets the shop cornice at 3.54 m.
 function oriel(k: Kit, painted: boolean) {
   const half = painted ? 0.795 : 0.746,
     radius = painted ? 0.604 : 0.592
   // Sweep both returns as a single section. The middle rail is continuous
   // behind its centre mullion. Adjacent bands share every edge point.
-  const arc = Array.from({ length: 12 }, (_, i) => {
-    const a = ((i < 6 ? i - 5 : i - 6) * Math.PI) / 10
-    return [i < 6 ? -half : half, Math.sin(a), Math.cos(a)]
-  })
-  const section = (y: number, r: number): Point[] => arc.map(([x, s, c]) => [x + r * s, y, r * c])
-  const foot = section(3.53, 0.276)
-  let prev = foot
+  const section = (y: number, r: number): Point[] => arc.map(([side, s, c]) => [side * half + r * s, y, r * c])
+  // Both shop cornices completely enclose the bottom of the apron.
+  let prev = section(3.53, 0.276)
   const band = (y: number, r: number, paint: string) => {
     const top = section(y, r)
     for (let i = 1; i < top.length; i++) quad(k, prev[i - 1], prev[i], top[i], top[i - 1], paint)
@@ -67,13 +71,10 @@ function oriel(k: Kit, painted: boolean) {
   band(5.965, radius + 0.115, '#c5c3ba')
   band(6.045, radius + 0.115, white)
   band(6.102, radius + 0.146, lead)
-  for (const cap of [foot, prev]) for (let i = 2; i < cap.length; i++) k.tri(cap[0], cap[i - 1], cap[i], lead)
-  for (const s of [-1, 1]) {
-    k.box(s * half, 4.916, radius + 0.01, 0.142, 1.819, 0.117, white)
-    k.box(s * (half + radius + 0.018), 4.91, 0.051, 0.107, 1.984, 0.114, white)
-  }
+  for (let i = 2; i < prev.length; i++) k.tri(prev[0], prev[i - 1], prev[i], lead)
+  for (const s of [-1, 1]) k.box(s * (half + radius + 0.018), 4.91, 0.051, 0.107, 1.984, 0.114, white)
   for (const x of [-half, 0, half]) {
-    if (!x) k.box(0, 4.916, radius + 0.01, 0.162, 1.819, 0.117, white)
+    k.box(x, 4.916, radius + 0.01, x ? 0.142 : 0.162, 1.819, 0.117, white)
     for (const i of [-1, 1]) panel(k, x + i * 0.041, 4.916, radius + 0.073, 0.016, 1.762, '#bdb8ad')
     for (const y of [4.038, 5.794]) k.box(x, y, radius + 0.077, 0.18, 0.081, 0.038, white)
   }
