@@ -27,7 +27,7 @@ function upper(k: Kit, w: number) {
       [3.708, 0.086, '#c6bcac'],
       [3.781, 0.086, paint],
       [3.784, -0.118, paint],
-      [5.852, -0.118, lead],
+      [5.852, -0.118, null],
       [5.859, 0.009, paint],
       [5.923, 0.015, paint],
       [5.95, 0.054, '#d7cdbc'],
@@ -141,13 +141,13 @@ function light(k: Kit, width: number, count: number, cheek = false) {
     const u = -width / 2 + i * pitch
     if (!cheek) k.box(u, 1.522, 0.011, 0.071, 1.348, 0.086, oak)
     if (i === count || count < 3) continue
-    for (let j = 0; j < 12; j++) {
+    for (let j = 0; j < 8; j++) {
       const point = (n: number, y: number): [number, number, number] => [
-        u + 0.032 + ((pitch - 0.064) * n) / 12,
+        u + 0.032 + ((pitch - 0.064) * n) / 8,
         y,
         -0.045 + (n % 2) * 0.019,
       ]
-      const hem = (n: number) => 1.864 + 0.098 * Math.sin((n * Math.PI) / 12) + 0.012 * Math.cos(n * 2.23)
+      const hem = (n: number) => 1.864 + 0.098 * Math.sin((n * Math.PI) / 8) + 0.012 * Math.cos(n * 2.23)
       quad(
         k,
         point(j, hem(j)),

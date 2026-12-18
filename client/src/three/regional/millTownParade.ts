@@ -128,13 +128,12 @@ export function shopDoor(k: Kit, x: number, w: number, tint: string, base: numbe
   for (const y of [1.05, 1.31]) k.box(u, y, 0.177, 0.042, 0.031, 0.073, walnut)
 }
 
-// Front and return of a stepped shelf, with a dark lip shadow below.
+// The shelves share the same instanced stock as the frame. Keep the
+// dark lip just beneath the front edge as the cases step back.
 export function shelf(k: Kit, x: number, y: number, z: number, w: number, tint: string) {
-  panel(k, x, y, z, w, 0.046, tint)
+  const back = 0.061
+  k.box(x, y, (z + back) / 2, w, 0.046, z - back, tint)
   panel(k, x, y - 0.026, z + 0.002, w, 0.012, '#291f1c')
-  const a = x - w / 2,
-    b = x + w / 2
-  quad(k, [a, y + 0.023, z], [b, y + 0.023, z], [b, y + 0.023, 0.056], [a, y + 0.023, 0.056], tint)
 }
 
 export function pendant(k: Kit, x: number, y: number) {

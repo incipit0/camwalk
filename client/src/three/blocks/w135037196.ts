@@ -45,19 +45,19 @@ function counter(k: Kit, w: number) {
     pendant(k, x, y)
   const desk = left + 2.47
   panel(k, desk, 0.723, 0.149, 1.126, 0.656, '#534537')
-  for (let i = 0; i < 13; i++)
-    panel(k, desk + (i - 6) * 0.083, 0.744, 0.157, 0.052, 0.612, i % 3 ? '#9a7551' : '#b48c65')
+  for (let i = 0; i < 10; i++)
+    panel(k, desk + (i - 4.5) * 0.106, 0.744, 0.157, 0.069, 0.612, i % 3 ? '#9a7551' : '#b48c65')
   shelf(k, desk, 1.067, 0.183, 1.232, '#cbab87')
   const rack = left + 0.796
   panel(k, rack, 1.078, 0.067, 1.399, 1.304, '#5a4737')
   for (let j = 0; j < 3; j++) {
     const y = 0.558 + j * 0.387
     shelf(k, rack, y, 0.145, 1.402, '#b88c63')
-    for (let i = 0; i < 8; i++) {
-      const x = rack + 0.164 * (i - 3.5)
+    for (let i = 0; i < 6; i++) {
+      const x = rack + 0.211 * (i - 2.5)
       const hue = ['#47392f', '#463e32', '#353832', '#6a5645'][(j * 3 + i) % 4]
-      panel(k, x, y + 0.119, 0.137, 0.093, 0.201, hue)
-      panel(k, x, y + 0.247, 0.126, 0.042, 0.078, hue)
+      k.box(x, y + 0.119, 0.117, 0.093, 0.201, 0.04, hue)
+      k.box(x, y + 0.247, 0.115, 0.042, 0.078, 0.022, hue)
       panel(k, x, y + 0.116, 0.141, 0.088, 0.082, (i + j) % 3 ? '#eadcbb' : '#9f694c')
     }
   }
@@ -112,9 +112,9 @@ function fishButchery(k: Kit, w: number) {
   panel(k, 0, 2.546, 0.167, 0.992, 0.044, iron)
   // The small round device on the entrance glass is indicated by a
   // painted rim and two strokes. No third-party mark or artwork is used.
-  for (let i = 0; i < 20; i++) {
-    const a = (i * Math.PI) / 10,
-      b = a + Math.PI / 10
+  for (let i = 0; i < 14; i++) {
+    const a = (i * Math.PI) / 7,
+      b = a + Math.PI / 7
     stroke(
       k,
       0.223 * Math.sin(a),

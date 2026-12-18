@@ -1,5 +1,5 @@
 import type { Kit } from '../kit'
-import { dormer, lead, panel, quad, stroke } from '../regional/millTownEnd'
+import { dormer, lead, panel, stroke } from '../regional/millTownEnd'
 import { iron, pairedSashes, parade, shelf, shopDoor, yellowStock } from '../regional/millTownParade'
 import type { BuildingDetail } from './types'
 
@@ -62,8 +62,8 @@ function books(k: Kit, left: number, right: number) {
   const w = right - left,
     mid = (left + right) / 2
   panel(k, mid, 0.938, 0.072, w - 0.094, 1.301, '#413931')
-  // Set each row a little further back. The front cover and turned spine
-  // share a vertical edge. Keep all markings abstract and unbranded.
+  // Set each row a little further back. The mounted works stay on the
+  // lower shelf and the books share the timberwork's matte box batch.
   for (let i = 0; i < 4; i++) {
     const x = left + (w * (i + 0.5)) / 4
     k.at(x, 0.487, 0.179, 0, () => print(k, i))
@@ -81,25 +81,17 @@ function books(k: Kit, left: number, right: number) {
       const h = 0.305 + ((index + row) % 4) * 0.031
       const width = 0.215 + (index % 3) * 0.026
       if ((i + 3 * row) % 5 === 2) {
-        for (let j = -2; j <= 2; j++) {
+        for (let j = -1.5; j <= 1.5; j++) {
           const t = h - 0.014 * (j + 1)
-          panel(k, x + j * 0.055, base + t / 2, z, 0.048, t, covers[(i + j + 5) % covers.length])
-          panel(k, x + j * 0.055, base + t - 0.074, z + 0.004, 0.034, 0.036, '#ece3ce')
+          panel(k, x + j * 0.069, base + t / 2, z, 0.062, t, covers[(i + j + 5.5) % covers.length])
+          if (j < 1) panel(k, x + j * 0.069, base + t - 0.074, z + 0.004, 0.034, 0.036, '#ece3ce')
         }
         continue
       }
       const a = x - width / 2,
         b = x + width / 2
       const skew = Math.sin(index * 4.27) * 0.022
-      quad(k, [a, base, z], [b, base, z], [b + skew, base + h, z], [a + skew, base + h, z], tint)
-      quad(
-        k,
-        [a, base, z],
-        [a + skew, base + h, z],
-        [a + skew - 0.022, base + h, z - 0.046],
-        [a - 0.022, base, z - 0.046],
-        '#665648'
-      )
+      k.box(x + skew / 2, base + h / 2, z - 0.023, width, h, 0.046, tint, 0, 0, -skew / h)
       const print = index % 3 === 0 ? '#302b2a' : '#f2e7c9'
       panel(k, x + skew, base + h - 0.064, z + 0.005, width * 0.762, 0.023, print)
       if (index % 5 === 0) {
@@ -135,7 +127,7 @@ function books(k: Kit, left: number, right: number) {
 function notice(k: Kit, x: number, y: number, z: number, w: number) {
   panel(k, x, y, z, w, 1.39 * w, '#f6eee1')
   panel(k, x, y + 0.437 * w, z + 0.005, w * 0.746, 0.083 * w, '#646361')
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 4; i++)
     panel(k, x, y + (0.21 - i * 0.121) * w, z + 0.005, (0.744 - 0.183 * (i % 2)) * w, 0.035 * w, '#81817d')
 }
 

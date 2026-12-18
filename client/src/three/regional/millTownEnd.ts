@@ -3,7 +3,7 @@ import type { Point } from './millParadeRoof'
 
 // Small details for Nos. 2–9 at the town end of Mill Road. Keep all the
 // panels in wall space so masonry keeps the same physical texture scale.
-// Faces are double sided. Do not build closed solids for the panel backs.
+// Faces are double sided. Repeated relief details share instanced solids.
 export const paint = '#f4eee0'
 export const lead = '#39383a'
 export const slate = 'slate:#87868b'
@@ -43,6 +43,13 @@ export function field(
   trim: string,
   infill: string
 ) {
+  // Raised fields share one instanced panel. Save the sloping reveal
+  // geometry for recessed stone openings, where the chamfer is visible.
+  if (depth > 0) {
+    panel(k, x, y, z, w, h, trim)
+    k.box(x, y, z + (depth - 0.003) / 2, w - 2 * bevel, h - 2 * bevel, depth + 0.003, infill)
+    return
+  }
   const l = x - w / 2,
     r = x + w / 2,
     b = y - h / 2,
@@ -62,7 +69,7 @@ export function field(
   quad(k, f, g, i, j, infill)
 }
 
-// Sliding meeting rail, rebated stiles and a little daylight around the
+// Sliding meeting rail, narrow stiles and a little daylight around the
 // unevenly drawn curtains. The one-over-one lights are distinct from the
 // six-pane texture on the generic Cambridge sashes.
 export function sash(
@@ -76,9 +83,10 @@ export function sash(
   frame = paint
 ) {
   const tint = ['glass:#57636a', 'glass:#697785', 'glass:#52565b', 'glass:#58616c'][variation % 4]
-  field(k, x, y, z, w, h, 0.046, -0.028, frame, tint)
-  const top = y + h / 2 - 0.048,
-    sill = y - h / 2 + 0.048
+  panel(k, x, y, z - 0.029, w, h, frame)
+  panel(k, x, y, z - 0.024, w - 0.092, h - 0.114, tint)
+  const top = y + h / 2 - 0.058,
+    sill = y - h / 2 + 0.058
   if (variation % 4 !== 0) {
     const dir = variation % 2 ? 1 : -1,
       inset = x + dir * (w / 2 - 0.047)
@@ -92,11 +100,9 @@ export function sash(
       [inset, top, z - 0.021],
       cloth
     )
-    stroke(k, inset - dir * spread * 0.59, sill, inset - dir * spread * 0.83, top, z - 0.017, 0.019, '#928c84')
   }
-  panel(k, x, y - 0.049, z - 0.014, w - 0.072, 0.036, '#3f4241')
-  panel(k, x, y - 0.013, z + 0.003, w - 0.019, 0.052, frame)
-  panel(k, x, sill + 0.015, z - 0.004, w - 0.066, 0.048, frame)
+  // Let the projecting rail cast its own shadow across the two lights.
+  k.box(x, y - 0.013, z - 0.012, w - 0.019, 0.052, 0.038, frame)
 }
 
 export function stack(k: Kit, wall: string, pots: number) {
@@ -104,34 +110,12 @@ export function stack(k: Kit, wall: string, pots: number) {
   k.box(0, 0.068, 0, 0.658, 1.918, span, wall)
   k.box(0, 0.763, 0, 0.735, 0.106, span + 0.094, 'stock:#ab8e6e')
   k.box(0, 0.966, 0, 0.825, 0.152, span + 0.17, wall)
-  // Open, flared pots with a lip. Their undersides sit in the flaunching.
+  // The same taper serves both rows. At pavement level the pot tops
+  // are above the sight line, so omit the internal surfaces.
   for (let i = 0; i < pots; i++) {
     const z = (i - (pots - 1) / 2) * 0.348,
-      top = 1.548 - (i % 3) * 0.017
-    const point = (j: number, y: number, r: number): Point => [
-      r * Math.cos((j * Math.PI) / 3),
-      y,
-      z + r * Math.sin((j * Math.PI) / 3),
-    ]
-    for (let j = 0; j < 6; j++) {
-      quad(
-        k,
-        point(j, 1.039, 0.135),
-        point(j, top, 0.104),
-        point(j + 1, top, 0.104),
-        point(j + 1, 1.039, 0.135),
-        i % 2 ? '#a95f47' : '#b87256'
-      )
-      quad(
-        k,
-        point(j, top, 0.104),
-        point(j, top + 0.061, 0.122),
-        point(j + 1, top + 0.061, 0.122),
-        point(j + 1, top, 0.104),
-        '#905541'
-      )
-      k.tri([0, top + 0.047, z], point(j, top + 0.061, 0.122), point(j + 1, top + 0.061, 0.122), '#473835')
-    }
+      height = 0.57 - (i % 3) * 0.017
+    k.cyl(0, 1.039 + height / 2, z, 0.112, 0.135, height, i % 2 ? '#a95f47' : '#b87256', 6)
   }
 }
 
@@ -140,24 +124,18 @@ type DormerKind = 'brick' | 'narrow' | 'truss' | 'house'
 // Pierced clay ridge tiles. Only the two older groups have surviving
 // loops in the views from Petersfield and Willis Road.
 function crest(k: Kit, peak: number, end: number) {
-  const count = Math.round(-end / 0.174)
+  const count = Math.round(-end / 0.209)
   const span = (0.085 - end) / count
   k.box(0, peak + 0.004, (end + 0.085) / 2, 0.079, 0.062, span * count, '#805746')
-  for (let i = 0; i < count; i++) {
-    const point = (j: number, r: number): Point => [
-      0,
-      peak + 0.032 + r * Math.sin((j * Math.PI) / 4),
-      0.085 - span * (i + 0.5) + r * Math.cos((j * Math.PI) / 4),
-    ]
-    for (let j = 0; j < 4; j++)
-      quad(
-        k,
-        point(j, span * 0.49),
-        point(j + 1, span * 0.49),
-        point(j + 1, span * 0.297),
-        point(j, span * 0.297),
-        '#7c5140'
-      )
+  k.box(0, peak + 0.105, (end + 0.085) / 2, 0.031, 0.025, span * count, '#754b3a')
+  // Share the crown and foot of the little pierced tiles. The two
+  // triangular webs leave a lozenge of sky between neighbouring tiles.
+  for (let i = 0; i <= count; i++) {
+    const z = 0.085 - span * i,
+      a = z + (i ? span * 0.49 : 0),
+      b = z - (i < count ? span * 0.49 : 0)
+    k.tri([0, peak + 0.028, a], [0, peak + 0.028, b], [0, peak + 0.064, z], '#7c5140')
+    k.tri([0, peak + 0.099, b], [0, peak + 0.099, a], [0, peak + 0.064, z], '#7c5140')
   }
 }
 
@@ -256,12 +234,13 @@ export function dormer(k: Kit, x: number, kind: DormerKind, wall: string, varian
 // Sweep each change of moulding around the splayed cheeks. Intersecting
 // the two offsets gives one mitre at each corner, also on sloping courses.
 // Entries specify height, projection and the finish of the strip below.
+// A null strip is filled by the window reveal instead of a backing skin.
 export function bay(
   k: Kit,
   half: number,
   run: number,
   depth: number,
-  profile: [number, number, string][],
+  profile: [number, number, string | null][],
   opening: (w: number, centre: boolean) => void
 ) {
   const angle = Math.atan2(depth, run),
@@ -277,9 +256,13 @@ export function bay(
     ]
   }
   let bottom = ring(profile[0][0], profile[0][1])
-  quad(k, ...bottom, profile[0][2])
+  if (profile[0][0] > 0 && profile[0][2]) quad(k, ...bottom, profile[0][2])
   for (const [y, offset, tint] of profile.slice(1)) {
     const top = ring(y, offset)
+    if (tint === null) {
+      bottom = top
+      continue
+    }
     for (let j = 0; j < 3; j++) {
       const a = bottom[j],
         b = bottom[j + 1],

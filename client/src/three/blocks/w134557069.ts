@@ -44,10 +44,10 @@ function porch(k: Kit, index: number) {
     k.box(post, spring, 0.099, 0.273, 0.117, 0.214, trim)
     k.box(post, 0.188, 0.073, 0.199, 0.323, 0.174, trim)
     const point = (i: number, r: number, z: number): Point => {
-      const angle = (i * Math.PI) / 12
+      const angle = (i * Math.PI) / 10
       return [s * r * Math.cos(angle), spring + r * Math.sin(angle) + 0.231 * (1 - Math.cos(angle)), z]
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       const a = point(i, 0.574, 0.049),
         b = point(i + 1, 0.574, 0.049)
       const c = point(i + 1, 0.574, 0.172),
@@ -58,7 +58,7 @@ function porch(k: Kit, index: number) {
       quad(k, a, b, c, d, '#8a6e55')
       quad(k, d, c, f, e, trim)
       quad(k, e, f, point(i + 1, 0.784, 0.043), point(i, 0.784, 0.043), i % 2 ? '#ddb994' : '#9e533b')
-      if (i === 2 || i === 4) stroke(k, 0, spring + 0.107, b[0], b[1], 0.062, 0.017, '#98886e')
+      if (i === 1 || i === 3) stroke(k, 0, spring + 0.107, b[0], b[1], 0.062, 0.017, '#98886e')
     }
   }
   field(k, 0, spring + 0.863, 0.178, 0.193, 0.238, 0.027, 0.042, trim, trim)
@@ -86,10 +86,10 @@ function hallLight(k: Kit, x: number, y: number, w: number, h: number, index: nu
   panel(k, x, y, 0.013, w + 0.104, h + 0.091, shadow)
   sash(k, x, y, 0.059, w, h, index)
   const arc = (i: number, t: number): Point => {
-    const f = (i - 6.5) / 13
+    const f = (i - 4.5) / 9
     return [x + (w + 0.104 + t * 0.621) * f, head + t + 0.018 + 0.191 * (1 - f * f * 4), 0.038]
   }
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 9; i++) {
     const a = arc(i, 0),
       b = arc(i + 1, 0)
     k.tri([x, head + 0.018, 0.038], a, b, 'glass:#595857')
@@ -115,26 +115,21 @@ function stoneBay(k: Kit, index: number) {
     0.851,
     [
       [-0.07, -0.014, trim],
-      [0.491, -0.014, buff],
-      [0.591, 0.011, trim],
+      [0.566, -0.014, buff],
       [0.637, 0.068, '#bbad97'],
       [0.734, 0.068, trim],
       [0.754, -0.139, trim],
-      [2.797, -0.139, shadow],
+      [2.797, -0.139, null],
       [2.801, 0.032, trim],
       [2.901, 0.032, trim],
-      [2.946, -0.016, '#cdbfa6'],
       [3.559, -0.016, band],
-      [3.603, 0.022, trim],
       [3.641, 0.078, '#bcad94'],
       [3.751, 0.078, trim],
       [3.773, -0.139, buff],
-      [5.803, -0.139, shadow],
+      [5.803, -0.139, null],
       [5.816, 0.048, trim],
-      [5.903, 0.048, trim],
-      [5.939, 0.023, '#c3b295'],
-      [6.179, 0.023, buff],
-      [6.217, 0.065, buff],
+      [5.932, 0.048, trim],
+      [6.214, 0.065, buff],
       [6.271, 0.065, battlement ? trim : lead],
     ],
     (length, centre) => {
@@ -153,7 +148,7 @@ function stoneBay(k: Kit, index: number) {
         // The name panels survive but the lettering is indistinct in the
         // April 2026 view. Leave them blank.
         field(k, 0, 3.247, 0.004, 1.437, 0.411, 0.049, 0.042, buff, trim)
-        field(k, 0, 3.247, 0.049, 1.271, 0.253, 0.027, 0.019, '#a3967f', warm)
+        field(k, 0, 3.247, 0.048, 1.271, 0.253, 0.027, 0.019, '#a3967f', warm)
       } else if (centre) {
         const x = 0,
           y = 3.247
@@ -233,7 +228,8 @@ function quoin(k: Kit, x: number, h: number, direction: number) {
   // Return past the overlap of the wall solids, meeting the adjacent
   // vertical strip at the outer corner.
   panel(k, x + direction * 0.1035, h / 2, 0.031, 0.269, h, red)
-  for (let y = 0.039; y < h; y += 0.154) panel(k, x + direction * 0.284, y, 0.031, 0.092, 0.077, red)
+  // Bond a pair of header courses into each alternating corner block.
+  for (let y = 0.077; y < h; y += 0.308) panel(k, x + direction * 0.284, y, 0.031, 0.092, 0.154, red)
 }
 
 function terrace(k: Kit, w: number, h: number) {
@@ -241,12 +237,9 @@ function terrace(k: Kit, w: number, h: number) {
   for (const y of [2.428, 3.571, 5.695]) panel(k, 0, y, 0.007, w, 0.077, red)
   k.box(0, h - 0.184, 0.017, w, 0.232, 0.157, red)
   k.box(0, h - 0.031, 0.096, w + 0.033, 0.103, 0.239, iron)
-  // Dark recesses under the red corbel course at the eaves.
-  const n = Math.round(w / 0.233)
-  for (let i = 0; i < n; i++) {
-    const x = w * ((i + 0.5) / n - 0.5)
-    panel(k, x, h - 0.218, 0.098, 0.121, 0.093, '#6a4435')
-  }
+  // Project the header course over one dark recess at the eaves.
+  panel(k, 0, h - 0.218, 0.098, w, 0.093, '#6a4435')
+  const teeth = Math.round(width / 0.248)
   for (let i = 0; i <= houses.length; i++) {
     const x = width * i - w / 2
     if (i === 0 || i === houses.length) quoin(k, x, h, i === 0 ? 1 : -1)
@@ -258,6 +251,11 @@ function terrace(k: Kit, w: number, h: number) {
     const door = house.side * (width / 2 - 1.216),
       centre = -house.side * 1.058
     k.at(x, 0, 0, 0, () => {
+      // Omit the stretch of the course buried by the bay parapet.
+      for (let j = 0; j < teeth; j++) {
+        const u = width * ((j + 0.5) / teeth - 0.5)
+        if (Math.abs(u - centre) > 1.465) k.box(u, h - 0.218, 0.109, 0.126, 0.101, 0.057, red)
+      }
       k.at(door, 0, 0, 0, () => {
         porch(k, i)
         hallLight(k, 0, 4.696, 1.081, 1.812, i, house.trim)
