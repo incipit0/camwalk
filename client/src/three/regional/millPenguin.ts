@@ -1,29 +1,6 @@
 import type { Kit } from '../kit'
-
-// The three shops and houses opposite the Covent Garden stop have one-over-one
-// lights. Keep each pane in its own plane, including the canted cheeks.
-// https://www.google.com/maps/@?api=1&map_action=pano&pano=wn-8kzUaTWNFklNt6yzxWQ&heading=220.76&pitch=8&fov=49
-export type Point = [number, number, number]
-
-export function face(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
-  k.tri(a, b, c, tint)
-  k.tri(a, c, d, tint)
-}
-
-// Use the level eave as the local horizontal axis. Courses then run
-// across each sloping face even when a hip turns the roof through 90°.
-export function slates(k: Kit, a: Point, b: Point, c: Point, tint: string, d?: Point) {
-  const dx = b[0] - a[0],
-    dz = b[2] - a[2],
-    run = Math.hypot(dx, dz)
-  function uv([x, y, z]: Point): [number, number] {
-    const across = ((x - a[0]) * dx + (z - a[2]) * dz) / run
-    const back = ((x - a[0]) * dz - (z - a[2]) * dx) / run
-    return [across, Math.hypot(y - a[1], back)]
-  }
-  k.tri(a, b, c, tint, [[0, 0], [run, 0], uv(c)])
-  if (d) k.tri(a, c, d, tint, [[0, 0], uv(c), uv(d)])
-}
+import { bar, panel, quad } from './millPanels'
+import type { Point } from './millParadeRoof'
 
 // Close the east end of the gutter where the next property steps back
 // or rises to a different height. The paired gutters meet through the wall.
@@ -31,31 +8,9 @@ export function stopEnd(k: Kit, w: number, eaves: number) {
   k.box(-w / 2, eaves - 0.006, 0.082, 0.016, 0.155, 0.24, 'metal:#47454a')
 }
 
-// Flat details seen only from the front share a single batch per finish.
-// A projecting horizontal moulding also needs its soffit and top.
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  face(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
-}
-
-export function lip(
-  k: Kit,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  depth: number,
-  tint: string
-) {
-  // Instance the complete moulding. A single transform covers fascia,
-  // soffit, top and ends across all of the shops and adjoining villas.
-  k.box(x, y, z - depth / 2, w, h, depth, tint)
-}
-
+// The three shops and houses opposite the Covent Garden stop have one-over-one
+// lights. Keep each pane in its own plane, including the canted cheeks.
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=wn-8kzUaTWNFklNt6yzxWQ&heading=220.76&pitch=8&fov=49
 // Rebate shadows and a projecting meeting rail keep the white
 // casings readable where the two lights share a single broad transom.
 export function sashLight(
@@ -66,8 +21,8 @@ export function sashLight(
   w: number,
   h: number,
   glass: string,
-  paint = '#eeeae0',
-  divide = 0.5,
+  paint: string,
+  divide: number,
   curtain = 0
 ) {
   const middle = y + h * (divide - 0.5)
@@ -80,24 +35,22 @@ export function sashLight(
     // visible dark room on alternate sides of the window.
     const span = (w - 0.138) * Math.abs(curtain),
       left = curtain < 0 ? x - w / 2 + 0.069 : x + w / 2 - 0.069 - span,
-      n = Math.max(3, Math.round(span / 0.115))
-    for (let i = 0; i < n; i++) {
+      n = Math.max(3, Math.round(span / 0.115)),
+      v = h / 2 - 0.073
+    let bottom: Point = [left, y - v, z + 0.041],
+      top: Point = [left, y + v, z + 0.041]
+    for (let i = 1; i <= n; i++) {
       const edge = left + (i * span) / n,
-        a = z + (i % 2 ? 0.035 : 0.041),
-        b = z + (i % 2 ? 0.041 : 0.035),
-        v = h / 2 - 0.073
-      face(
-        k,
-        [edge, y - v, a],
-        [edge + span / n, y - v, b],
-        [edge + span / n, y + v, b],
-        [edge, y + v, a],
-        i % 2 ? '#aaa89e' : '#b6b3ab'
-      )
+        depth = z + (i % 2 ? 0.035 : 0.041)
+      const a: Point = [edge, y - v, depth],
+        b: Point = [edge, y + v, depth]
+      quad(k, bottom, a, b, top, i % 2 ? '#b6b3ab' : '#aaa89e')
+      bottom = a
+      top = b
     }
     k.box(x, y, z + 0.047, w - 0.11, h - 0.127, 0.008, 'plateGlass:#b8cad6')
   }
-  lip(k, x, middle, z + 0.073, w - 0.072, 0.059, 0.071, paint)
+  bar(k, x, middle, z + 0.073, w - 0.072, 0.059, 0.071, paint)
 }
 
 // Corbelled stacks and alternating heights of buff and red pots.

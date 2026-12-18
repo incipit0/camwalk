@@ -1,6 +1,8 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
-import { chimney, face, lip, panel, sashLight, slates, type Point } from '../regional/millPenguin'
+import { bar, ellipse, panel, quad, slates } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
+import { chimney, sashLight } from '../regional/millPenguin'
 import type { BuildingDetail } from './types'
 
 // April 2026, west end of the lower pair. The hip follows the brick corners
@@ -62,14 +64,14 @@ function upstairs(k: Kit) {
             dz = edge[i + side][2] - z
           const f = 0.038 / Math.hypot(dx, dz)
           const lower: Point = [x + f * dx, y + 0.004, z + f * dz]
-          face(k, toe, lower, [f * dx, top[1] + 0.004, top[2] + f * dz], ridge, iron)
+          quad(k, toe, lower, [f * dx, top[1] + 0.004, top[2] + f * dz], ridge, iron)
           k.tri(edge[i], toe, lower, iron)
         }
       }
     }
     slates(k, edge[0], edge[3], top, 'slate:#858282')
-    face(k, edge[0], edge[1], edge[2], edge[3], iron)
-    face(k, [-1.303, 3.822, 0], [-half, 3.822, depth], [half, 3.822, depth], [1.303, 3.822, 0], timber)
+    quad(k, edge[0], edge[1], edge[2], edge[3], iron)
+    quad(k, [-1.303, 3.822, 0], [-half, 3.822, depth], [half, 3.822, depth], [1.303, 3.822, 0], timber)
     // Fixed flagstaff, just in front of the centre sash.
     k.rod(-0.272, 3.773, 0.69, -0.371, 5.979, 1.284, 0.018, 'metal:#e5d8c0', 8)
     k.box(-0.272, 3.845, 0.652, 0.113, 0.136, 0.136, iron)
@@ -80,39 +82,62 @@ function upstairs(k: Kit) {
 
 // Taper the broad brush strokes and carry the curves through from
 // the large board to both faces of the small projecting blade.
-function script(k: Kit, x: number, y: number, z: number, scale: number, paint: string) {
-  const point = (u: number, v: number): Point => [x + scale * u, y + scale * v, z]
-  function ribbon(...edges: [number, number, number, number][]) {
-    for (let i = 1; i < edges.length; i++) {
-      const [a, b, c, d] = edges[i - 1],
-        [e, f, g, h] = edges[i]
-      face(k, point(a, b), point(c, d), point(g, h), point(e, f), paint)
-    }
+// Pairs of brush edges in millimetres on the full-sized board.
+const strokes = [
+  [
+    [0, 609, 27, 566],
+    [948, 746, 799, 638],
+    [1006, 679, 826, 613],
+    [313, 119, 153, 57],
+    [541, 109, 146, 15],
+    [1769, 36, 1776, 18],
+  ],
+  [
+    [1045, 462, 1113, 454],
+    [930, 138, 962, 147],
+  ],
+  [
+    [1107, 584, 1174, 607],
+    [1116, 509, 1184, 532],
+  ],
+  [
+    [1259, 571, 1311, 588],
+    [1291, 477, 1314, 476],
+  ],
+  [
+    [1775, 472, 1754, 448],
+    [1629, 461, 1626, 423],
+    [1471, 425, 1526, 399],
+    [1406, 381, 1498, 380],
+    [1405, 341, 1533, 369],
+    [1481, 306, 1637, 342],
+    [1583, 266, 1715, 301],
+    [1609, 241, 1724, 266],
+    [1578, 215, 1694, 230],
+    [1470, 177, 1594, 184],
+    [1284, 148, 1318, 121],
+  ],
+]
+
+// Each new segment starts at the previous pair of points, with no
+// overdraw or breaks at changes of direction or brush width.
+function ribbon(k: Kit, z: number, paint: string) {
+  let a: Point | undefined, b: Point | undefined
+  return (u: number, v: number, r: number, t: number) => {
+    const left: Point = [u, v, z],
+      right: Point = [r, t, z]
+    if (a && b) quad(k, a, b, right, left, paint)
+    a = left
+    b = right
   }
-  ribbon(
-    [0, 0.609, 0.027, 0.566],
-    [0.948, 0.746, 0.799, 0.638],
-    [1.006, 0.679, 0.826, 0.613],
-    [0.313, 0.119, 0.153, 0.057],
-    [0.541, 0.109, 0.146, 0.015],
-    [1.769, 0.036, 1.776, 0.018]
-  )
-  ribbon([1.045, 0.462, 1.113, 0.454], [0.93, 0.138, 0.962, 0.147])
-  ribbon([1.107, 0.584, 1.174, 0.607], [1.116, 0.509, 1.184, 0.532])
-  ribbon([1.259, 0.571, 1.311, 0.588], [1.291, 0.477, 1.314, 0.476])
-  ribbon(
-    [1.775, 0.472, 1.754, 0.448],
-    [1.629, 0.461, 1.626, 0.423],
-    [1.471, 0.425, 1.526, 0.399],
-    [1.406, 0.381, 1.498, 0.38],
-    [1.405, 0.341, 1.533, 0.369],
-    [1.481, 0.306, 1.637, 0.342],
-    [1.583, 0.266, 1.715, 0.301],
-    [1.609, 0.241, 1.724, 0.266],
-    [1.578, 0.215, 1.694, 0.23],
-    [1.47, 0.177, 1.594, 0.184],
-    [1.284, 0.148, 1.318, 0.121]
-  )
+}
+
+function script(k: Kit, x: number, y: number, z: number, scale: number, paint: string) {
+  const mm = scale / 1000
+  for (const stroke of strokes) {
+    const edge = ribbon(k, z, paint)
+    for (const [u, v, r, t] of stroke) edge(x + mm * u, y + mm * v, x + mm * r, y + mm * t)
+  }
 }
 
 // The repeated small lettering can share the painted and luminous faces.
@@ -161,21 +186,19 @@ function smallText(
   for (const letter of label) {
     for (const line of letters[letter] ?? []) {
       // Bisect each bend so the front of the stroke stays continuous.
-      let last: [Point, Point] | undefined
+      const edge = ribbon(k, z, paint)
       for (let i = 0; i < line.length; i += 2) {
         const u = cursor + dx * line[i],
           v = y - h / 2 + dy * line[i + 1]
         const a = Math.max(0, i - 2),
           b = Math.min(line.length - 2, i + 2)
-        const angle = Math.atan2((line[b + 1] - line[a + 1]) * dy, (line[b] - line[a]) * dx)
-        const sx = (weight * Math.sin(angle)) / 2,
-          sy = (weight * Math.cos(angle)) / 2
-        const edge: [Point, Point] = [
-          [u - sx, v + sy, z],
-          [u + sx, v - sy, z],
-        ]
-        if (last) face(k, last[0], last[1], edge[1], edge[0], paint)
-        last = edge
+        const tx = (line[b] - line[a]) * dx,
+          ty = (line[b + 1] - line[a + 1]) * dy
+        if (!tx && !ty) continue
+        const scale = weight / (2 * Math.sqrt(tx * tx + ty * ty))
+        const sx = ty * scale,
+          sy = tx * scale
+        edge(u - sx, v + sy, u + sx, v - sy)
       }
     }
     cursor += dx * advance(letter)
@@ -190,15 +213,7 @@ function lettering(k: Kit) {
     weight: 600,
     height: 0.975,
   })
-  for (let i = 0; i < 5; i++) {
-    const x = 0.687 + i * 0.212
-    const dot = (a: number): Point => [
-      x + 0.032 * Math.cos((a * Math.PI) / 3),
-      3.291 + 0.032 * Math.sin((a * Math.PI) / 3),
-      z,
-    ]
-    for (let j = 1; j < 5; j++) k.tri(dot(0), dot(j), dot(j + 1), ivory)
-  }
+  for (let i = 0; i < 5; i++) ellipse(k, 0.687 + i * 0.212, 3.291, z, 0.032, 0.032, ivory, 6)
   k.sign(
     1.125,
     2.891,
@@ -220,7 +235,7 @@ function lettering(k: Kit) {
 
 function fascia(k: Kit, w: number) {
   k.box(0, 3.272, 0.339, w - 0.02, 1.092, 0.72, maroon)
-  lip(k, 0, 2.724, 0.701, w - 0.019, 0.055, 0.718, timber)
+  bar(k, 0, 2.724, 0.701, w - 0.019, 0.055, 0.718, timber)
   lettering(k)
   for (const side of [-1, 1])
     smallText(k, side * (w / 2 - 0.372), 3.297, 0.717, '36a', 0.347, 0.139, 0.018, ivory)
@@ -265,7 +280,7 @@ function counter(k: Kit, w: number) {
   }
   panel(k, centre, 0.682, 0.068, span - 0.032, 0.508, '#826249')
   for (let i = 1; i < 21; i++) panel(k, left + (i * span) / 21, 0.677, 0.074, 0.029, 0.484, '#533b2f')
-  lip(k, centre, 0.949, 0.131, span, 0.071, 0.109, '#d4c4ac')
+  bar(k, centre, 0.949, 0.131, span, 0.071, 0.109, '#d4c4ac')
   for (const x of [-1.474, 0.165, 1.668]) {
     for (const i of [-1, 0, 1]) {
       const y = 2.487 + i * 0.157
@@ -297,7 +312,7 @@ function counter(k: Kit, w: number) {
     0.165,
   ]
   for (let i = 0; i < 16; i++)
-    face(k, arc(i, 0.29), arc(i + 1, 0.29), arc(i + 1, 0.274), arc(i, 0.274), '!#f05c48')
+    quad(k, arc(i, 0.29), arc(i + 1, 0.29), arc(i + 1, 0.274), arc(i, 0.274), '!#f05c48')
   smallText(k, 0.403, 1.842, 0.172, 'OPEN', 0.412, 0.096, 0.017, '!#f65a44')
   k.box(centre, 1.564, 0.196, span - 0.036, 2.288, 0.011, 'plateGlass:#aaabb6')
   k.box(centre, 0.193, 0.137, span, 0.458, 0.184, timber)

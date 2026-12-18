@@ -1,7 +1,9 @@
 import type { Kit } from '../kit'
-import { coventShop } from '../regional/millCoventShops'
+import { bistro, coventShop } from '../regional/millCoventShops'
 import { cafeAttic, cafeRoof } from '../regional/millGuestGables'
-import { chimney, face, lip, panel, sashLight, stopEnd, type Point } from '../regional/millPenguin'
+import { bar, panel, quad } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
+import { chimney, sashLight, stopEnd } from '../regional/millPenguin'
 import type { BuildingDetail } from './types'
 
 // No. 34 retains the white shopfront and paired upper lights. The four
@@ -22,11 +24,14 @@ function gable(k: Kit, w: number) {
   const half = 1.446,
     head = eaves + 1.591,
     peak = ridge + 0.084,
-    slope = Math.atan2(peak - head, half)
+    slope = Math.atan2(peak - head, half),
+    span = half + 0.162,
+    y = peak - (span * (peak - head)) / (2 * half),
+    len = span / Math.cos(slope)
   // The straight east rake bridges a 16 cm jog in the party wall.
   // Close its underside from the shop corner to the 8.16 m rear eave.
   const end = -w / 2
-  face(
+  quad(
     k,
     [end, eaves, 0],
     [end + 0.161, eaves, -1.129],
@@ -35,16 +40,16 @@ function gable(k: Kit, w: number) {
     '#9a8b72'
   )
   // Stop the dentilled course where the paired gable cuts the gutter.
+  const d = w / 2 - half,
+    n = Math.floor(d / 0.24)
   for (const s of [-1, 1]) {
-    const d = w / 2 - half,
-      x = s * (half + d / 2)
+    const x = s * (half + d / 2)
     k.box(x, eaves - 0.178, 0.096, d - 0.014, 0.233, 0.093, red)
-    const n = Math.floor(d / 0.24)
     for (let i = 0; i < n; i++) {
       const u = x + d * ((i + 0.5) / n - 0.5)
-      lip(k, u, eaves - 0.185, 0.174, 0.139, 0.114, 0.057, '#a76250')
+      bar(k, u, eaves - 0.185, 0.174, 0.139, 0.114, 0.057, '#a76250')
     }
-    lip(k, x, eaves - 0.068, 0.173, d - 0.028, 0.047, 0.066, '#834936')
+    bar(k, x, eaves - 0.068, 0.173, d - 0.028, 0.047, 0.066, '#834936')
   }
   // Carry the brickwork in front of the gutter, down to the attic sill.
   const front = 0.212,
@@ -60,7 +65,7 @@ function gable(k: Kit, w: number) {
     k.box(lintel, spring + 0.1, 0.233, 1.108, 0.209, 0.089, red)
     for (let i = -5; i <= 5; i++) {
       const l = lintel + i * 0.102
-      face(
+      quad(
         k,
         [l - 0.043, spring, 0.285],
         [l + 0.043, spring, 0.285],
@@ -69,9 +74,6 @@ function gable(k: Kit, w: number) {
         i % 3 === 0 ? '#9e5942' : '#aa634d'
       )
     }
-    const span = half + 0.162,
-      y = peak - (span * Math.tan(slope)) / 2,
-      len = span / Math.cos(slope)
     k.box((s * span) / 2, y, -1.777, len, 0.116, 4.29, slate, 0, 0, -s * slope)
     k.box((s * span) / 2, y - 0.057, 0.377, len + 0.004, 0.184, 0.123, ivory, 0, 0, -s * slope)
     k.box((s * span) / 2, y + 0.049, 0.394, len + 0.038, 0.043, 0.12, iron, 0, 0, -s * slope)
@@ -103,24 +105,29 @@ function oriel(k: Kit) {
     [1.512, 0.238],
     [1.535, 0],
   ]
-  const points: [number, number][] = [
-    ...arc
-      .slice()
-      .reverse()
-      .map(([x, z]): [number, number] => [-x, z]),
-    ...arc,
-  ]
+  const points = [...arc.map(([x, z]) => [-x, z]).reverse(), ...arc]
   const profile = [
     [3.441, 0.311],
     [3.564, 0.381],
     [3.698, 0.534],
     [3.856, 0.647],
   ]
-  const point = ([x, z]: number[], i: number): Point => [
-    x * (0.933 + 0.02 * i),
-    profile[i][0],
-    (z * profile[i][1]) / front,
-  ]
+  // Build each section only once. The three straps run down the same
+  // profile, with a constant half-width and a 9 mm projection.
+  function section([x, z]: number[], offset = 0) {
+    return profile.map(
+      ([y, depth], i): Point => [
+        x * (0.933 + 0.02 * i) + offset,
+        y,
+        offset ? depth + 0.009 : (z * depth) / front,
+      ]
+    )
+  }
+  function sweep(a: Point[], b: Point[], paint?: string) {
+    for (let j = 1; j < a.length; j++)
+      quad(k, a[j - 1], b[j - 1], b[j], a[j], paint ?? (j === 1 ? '#cac2af' : '#eae3d2'))
+  }
+  let previous = section(points[0])
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i]
@@ -128,26 +135,20 @@ function oriel(k: Kit) {
     k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
       if (i !== arc.length) {
         panel(k, 0, 4.865, -0.005, width + 0.007, 2.038, 'glass:#718598')
-        lip(k, 0, 4.94, 0.039, width + 0.02, 0.061, 0.046, ivory)
+        bar(k, 0, 4.94, 0.039, width + 0.02, 0.061, 0.046, ivory)
       }
-      lip(k, 0, 3.89, 0.081, width + 0.04, 0.104, 0.134, ivory)
-      lip(k, 0, 5.879, 0.086, width + 0.042, 0.131, 0.145, ivory)
-      lip(k, 0, 5.982, 0.112, width + 0.054, 0.076, 0.137, zinc)
+      bar(k, 0, 3.89, 0.081, width + 0.04, 0.104, 0.134, ivory)
+      bar(k, 0, 5.879, 0.086, width + 0.042, 0.131, 0.145, ivory)
+      bar(k, 0, 5.982, 0.112, width + 0.054, 0.076, 0.137, zinc)
     })
-    for (let j = 1; j < profile.length; j++)
-      face(k, point(a, j - 1), point(b, j - 1), point(b, j), point(a, j), j === 1 ? '#cac2af' : '#eae3d2')
+    const next = section(b)
+    sweep(previous, next)
+    previous = next
     k.tri([a[0], 6.013, a[1]], [b[0], 6.013, b[1]], [0, 6.013, -0.01], zinc)
   }
   for (const s of [-1, 0, 1]) {
-    const x = s * 0.851
-    for (let j = 1; j < profile.length; j++) {
-      const strap = (dx: number, index: number): Point => [
-        x * (0.933 + index * 0.02) + dx,
-        profile[index][0],
-        profile[index][1] + 0.009,
-      ]
-      face(k, strap(-0.052, j - 1), strap(0.052, j - 1), strap(0.052, j), strap(-0.052, j), zinc)
-    }
+    const centre = [s * 0.851, front]
+    sweep(section(centre, -0.052), section(centre, 0.052), zinc)
   }
   for (const s of [-1, 1]) k.box(s * 1.53, 4.875, 0.038, 0.087, 1.927, 0.092, ivory)
   k.box(1.976, 5.357, 0.072, 0.197, 0.323, 0.155, '#ded9c1')
@@ -158,12 +159,12 @@ function oriel(k: Kit) {
 // blind. The trade name on the earlier blind is no longer clearly visible.
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=wn-8kzUaTWNFklNt6yzxWQ&heading=220.76&pitch=8&fov=49
 // https://www.eddisons.com/property-search/mill-road-cambridge-cambridgeshire-cb1-2ad-3022892
-function pilaster(k: Kit, x: number, width: number) {
+function pilaster(k: Kit, x: number, width: number, flutes = 5) {
   k.box(x, 1.498, 0.111, width, 3.011, 0.24, ivory)
   k.box(x, 0.231, 0.144, width + 0.023, 0.522, 0.297, '#546671')
-  lip(k, x, 0.502, 0.302, width + 0.031, 0.058, 0.197, '#8d9ca1')
-  for (let i = -2; i <= 2; i++) {
-    const u = x + (i * width) / 6
+  bar(k, x, 0.502, 0.302, width + 0.031, 0.058, 0.197, '#8d9ca1')
+  for (let i = 0; i < flutes; i++) {
+    const u = x + ((i - 2) * width) / 6
     panel(k, u, 1.493, 0.238, width / 14, 1.902, '#bcb9b1')
     panel(k, u + width / 27, 1.501, 0.249, width / 28, 1.882, '#fdfbf4')
   }
@@ -182,8 +183,9 @@ function privateDoor(k: Kit, x: number) {
   k.box(x, 1.421, 0.022, 1.031, 2.87, 0.064, '#2a3031')
   k.box(x, 1.116, 0.082, 0.863, 2.236, 0.081, '#293845')
   panel(k, x, 2.516, 0.081, 0.834, 0.429, 'glass:#455359')
+  // The end pilaster already forms the right jamb.
+  k.box(x - 0.458, 1.416, 0.117, 0.076, 2.826, 0.11, '#303843')
   for (const s of [-1, 1]) {
-    k.box(x + s * 0.458, 1.416, 0.117, 0.076, 2.826, 0.11, '#303843')
     for (const y of [0.519, 1.466]) {
       panel(k, x + s * 0.188, y, 0.129, 0.305, 0.786, '#1a2028')
       panel(k, x + s * 0.188, y, 0.139, 0.26, 0.739, '#35424d')
@@ -200,7 +202,7 @@ function privateDoor(k: Kit, x: number) {
 function arrangement(k: Kit, x: number) {
   // The two ceramic pots share the six-sided chimney-pot mesh.
   k.cyl(x, 1.092, 0.106, 0.075, 0.075, 0.192, '#d5cdb4', 6)
-  face(
+  quad(
     k,
     [x - 0.057, 1.191, 0.082],
     [x + 0.057, 1.191, 0.082],
@@ -231,8 +233,8 @@ function arrangement(k: Kit, x: number) {
 function espresso(k: Kit, x: number) {
   k.box(x, 1.219, 0.106, 0.658, 0.427, 0.112, 'metal:#bfbeb5')
   panel(k, x, 1.166, 0.169, 0.544, 0.226, '#27262a')
-  lip(k, x, 1.372, 0.192, 0.681, 0.107, 0.096, '#4c4744')
-  lip(k, x, 1.054, 0.19, 0.582, 0.033, 0.093, '#b5aa9b')
+  bar(k, x, 1.372, 0.192, 0.681, 0.107, 0.096, '#4c4744')
+  bar(k, x, 1.054, 0.19, 0.582, 0.033, 0.093, '#b5aa9b')
   for (const dx of [-0.159, 0, 0.159]) {
     const u = x + dx
     panel(k, u, 1.372, 0.196, 0.086, 0.026, '#639186')
@@ -243,7 +245,7 @@ function espresso(k: Kit, x: number) {
       [1.069, 0.177],
       [1.43, 0.115],
     ]) {
-      face(
+      quad(
         k,
         [u - 0.032, y, z],
         [u + 0.032, y, z],
@@ -266,14 +268,14 @@ function cafe(k: Kit, w: number) {
     x = (right + divider) / 2
   // A shared background preserves parallax across the door and window.
   k.box((left + right) / 2 + 0.027, 1.461, 0.025, right - left + 0.054, 2.812, 0.032, 'cafeWindow:#96908c')
-  lip(k, x, 0.971, 0.177, width - 0.034, 0.059, 0.161, '#c2a37b')
+  bar(k, x, 0.971, 0.177, width - 0.034, 0.059, 0.161, '#c2a37b')
   panel(k, x, 0.752, 0.085, width - 0.086, 0.379, '#977457')
   for (let i = 1; i < 24; i++) panel(k, divider + (i * width) / 24, 0.752, 0.094, 0.017, 0.379, '#604b3c')
   panel(k, x, 0.924, 0.102, width - 0.095, 0.035, '#67523e')
   for (const side of [-1, 0, 1]) {
     const u = x + width * side * 0.323
     // Ceiling strips recede into the shop and light the worktop below.
-    face(
+    quad(
       k,
       [u - 0.127, 2.461, 0.051],
       [u - 0.058, 2.461, 0.051],
@@ -301,7 +303,8 @@ function cafe(k: Kit, w: number) {
   for (const u of [left, divider, x, right]) k.box(u, 1.645, 0.219, 0.088, 2.251, 0.116, ivory)
   k.box((left + right) / 2, 2.236, 0.227, right - left, 0.094, 0.118, ivory)
   k.box((left + right) / 2, 2.806, 0.197, right - left, 0.126, 0.172, ivory)
-  pilaster(k, left - 0.097, 0.199)
+  // The first window frame covers the last flute on the left.
+  pilaster(k, left - 0.097, 0.199, 4)
   pilaster(k, right + 0.189, 0.345)
   pilaster(k, w / 2 - 0.076, 0.14)
   privateDoor(k, w / 2 - 0.52)
@@ -318,27 +321,6 @@ function cafe(k: Kit, w: number) {
     k.box(0, y, d * 0.48, w - 0.083 + 0.108 * d, h, d, tint)
   // Keep the original table and chair transforms in the retail bay.
   k.at(-0.52, 0, 0, 0, () => bistro(k, 0.566))
-}
-
-// As at No. 32 in millCoventShops. Kept here so this fitted front can
-// retain the existing furniture independently of the paired café helper.
-function bistro(k: Kit, x: number) {
-  const ivory = 'metal:#e8e4d6'
-  k.cyl(x, 0.731, 0.688, 0.316, 0.316, 0.044, ivory, 16)
-  k.cyl(x, 0.358, 0.688, 0.042, 0.042, 0.72, ivory, 8)
-  k.cyl(x, 0.025, 0.688, 0.186, 0.22, 0.053, ivory, 10)
-  for (const s of [-1, 1]) {
-    k.at(x + s * 0.558, 0, 0.675, 0, () => {
-      k.box(0, 0.456, 0, 0.37, 0.043, 0.391, ivory)
-      for (const j of [-1, 1]) {
-        k.rod(s * 0.166, 0, j * 0.156, -s * 0.164, 0.461, j * 0.156, 0.018, ivory, 6)
-        k.rod(-s * 0.166, 0, j * 0.156, s * 0.197, 0.474, j * 0.156, 0.018, ivory, 6)
-        k.rod(s * 0.197, 0.474, j * 0.156, s * 0.222, 0.867, j * 0.156, 0.019, ivory, 6)
-      }
-      for (const y of [0.712, 0.825]) k.box(s * 0.214, y, 0, 0.038, 0.067, 0.353, ivory)
-    })
-    k.cyl(x + s * 0.151, 0.803, 0.688, 0.054, 0.044, 0.099, '#f1d9b8', 8)
-  }
 }
 
 const model: BuildingDetail = {

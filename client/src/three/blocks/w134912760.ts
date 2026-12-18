@@ -1,6 +1,9 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { chimney, face, lip, panel, sashLight, slates, type Point } from '../regional/millPenguin'
+import { arc } from '../regional/millGuestRelief'
+import { bar, panel, quad, slates } from '../regional/millPanels'
+import type { Point } from '../regional/millParadeRoof'
+import { chimney, sashLight } from '../regional/millPenguin'
 import { length, yawOf } from '../streetPlan'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
@@ -83,12 +86,12 @@ function windowHead(k: Kit, x: number, y: number, z: number, w: number, tint: st
   // A straight lintel and two tapered springers preserve the shallow
   // segmental profile. The narrow exposed soffit follows the same line.
   const top = y + 0.057
-  lip(k, x, y + 0.124, z, w, 0.134, z + 0.01, tint)
+  bar(k, x, y + 0.124, z, w, 0.134, z + 0.01, tint)
   for (const s of [-1, 1]) {
     const u = x + (s * w) / 2,
       v = x + s * w * 0.105
     k.tri([u, y, z], [v, top, z], [u, top, z], tint)
-    face(k, [u, y, z], [v, top, z], [v, top, z - 0.087], [u, y, z - 0.087], tint)
+    quad(k, [u, y, z], [v, top, z], [v, top, z - 0.087], [u, y, z - 0.087], tint)
   }
   if (brick) {
     for (let i = -3; i <= 3; i += 2) panel(k, x + (w * i) / 9, y + 0.124, z + 0.007, w / 9, 0.134, '#b4795d')
@@ -101,7 +104,7 @@ function upperLight(k: Kit, x: number, tint: string, curtain: number) {
   k.box(x, 3.738, 0.095, 1.342, 0.133, 0.213, tint)
   for (const s of [-1, 1]) {
     k.box(x + s * 0.493, 3.619, 0.089, 0.114, 0.161, 0.151, tint)
-    lip(k, x + s * 0.493, 3.665, 0.182, 0.165, 0.054, 0.086, tint)
+    bar(k, x + s * 0.493, 3.665, 0.182, 0.165, 0.054, 0.086, tint)
   }
 }
 
@@ -118,8 +121,8 @@ function column(k: Kit, x: number, y: number, z: number, tint: string, angle = 0
         ridge: Point = [u, 0.874, 0.166]
       for (const side of [-1, 1]) k.tri(root, [u + side * 0.055, 0.837, 0.117], ridge, tint)
     }
-    lip(k, 0, 0.905, 0.17, 0.352, 0.083, 0.213, tint)
-    lip(k, 0, -0.875, 0.149, 0.281, 0.096, 0.184, tint)
+    bar(k, 0, 0.905, 0.17, 0.352, 0.083, 0.213, tint)
+    bar(k, 0, -0.875, 0.149, 0.281, 0.096, 0.184, tint)
   })
 }
 
@@ -136,7 +139,7 @@ function bayCap(k: Kit, h: number) {
     if (i < 3) k.rod(...outer[i], ...apex, 0.032, iron, 6)
   }
   slates(k, outer[0], outer[3], apex, slate)
-  face(k, outer[0], outer[1], outer[2], outer[3], iron)
+  quad(k, outer[0], outer[1], outer[2], outer[3], iron)
   // Short terracotta crest with a cross-shaped finial.
   k.rod(0, h + 1.129, -0.837, 0, h + 1.129, -1.519, 0.057, '#9a5641', 6)
   k.cyl(0, h + 1.256, -0.837, 0.051, 0.051, 0.318, '#994d34', 6)
@@ -166,7 +169,7 @@ function bay(k: Kit, h: number, tint: string, house: number) {
     k.box(0, 0.298, -0.072, width + 0.033, 0.722, 0.146, wall)
     k.box(0, 3.412, -0.069, width + 0.044, 5.517, 0.167, tint)
     raisedPanel(k, width, tint)
-    lip(k, 0, 2.987, 0.129, width + 0.065, 0.086, 0.153, tint)
+    bar(k, 0, 2.987, 0.129, width + 0.065, 0.086, 0.153, tint)
     for (const y of [1.758, 4.747]) {
       const close =
         house === 37 ? (y > 2 ? -0.819 : 0.964) : house === 35 && y < 2 ? -0.372 : house === 39 ? 0 : 0.57
@@ -183,10 +186,10 @@ function bay(k: Kit, h: number, tint: string, house: number) {
         centre ? close : close * 0.75
       )
       windowHead(k, 0, y + 0.866, 0.119, width - 0.057, tint)
-      lip(k, 0, y - 0.993, 0.156, width + 0.132, 0.138, 0.212, tint)
+      bar(k, 0, y - 0.993, 0.156, width + 0.132, 0.138, 0.212, tint)
       for (const s of [-1, 1]) {
         const x = s * (width / 2 - 0.142)
-        lip(k, x, y - 1.108, 0.118, 0.113, 0.107, 0.119, tint)
+        bar(k, x, y - 1.108, 0.118, 0.113, 0.107, 0.119, tint)
       }
     }
     k.box(0, h - 0.27, 0.039, width + 0.075, 0.157, 0.163, red)
@@ -209,10 +212,7 @@ function bay(k: Kit, h: number, tint: string, house: number) {
 // Each doorway has the same arch. Share the radial sections between
 // neighbours and between the four mouldings around the fanlight.
 const spring = 2.385
-const arch = Array.from({ length: 13 }, (_, i) => {
-  const angle = (i * Math.PI) / 12,
-    x = Math.cos(angle),
-    y = Math.sin(angle)
+const arch = arc.map(([y, x]) => {
   const point = (r: number, z: number): Point => [x * r, spring + y * r, z]
   return [
     point(0.538, 0.052),
@@ -232,7 +232,7 @@ function doorHead(k: Kit, trim: string, n: number) {
     const a = arch[i - 1],
       b = arch[i]
     k.tri(centre, a[0], b[0], 'glass:#343432')
-    for (let j = 1; j < a.length - 1; j++) face(k, a[j], b[j], b[j + 1], a[j + 1], j === 1 ? mortar : trim)
+    for (let j = 1; j < a.length - 1; j++) quad(k, a[j], b[j], b[j + 1], a[j + 1], j === 1 ? mortar : trim)
   }
   for (let i = -3; i <= 3; i++) {
     const x = i * 0.132,
@@ -243,11 +243,11 @@ function doorHead(k: Kit, trim: string, n: number) {
     panel(k, 0, y + i * 0.124, 0.069, 2 * Math.sqrt(0.521 ** 2 - (i * 0.124) ** 2), 0.014, '#756b5b')
   for (const s of [-1, 1]) {
     k.box(s * 0.676, y, 0.101, 0.364, 0.109, 0.221, trim)
-    lip(k, s * 0.676, y + 0.043, 0.239, 0.411, 0.047, 0.183, trim)
+    bar(k, s * 0.676, y + 0.043, 0.239, 0.411, 0.047, 0.183, trim)
   }
-  face(k, [-0.115, 2.947, 0.213], [0.115, 2.947, 0.213], [0.177, 3.303, 0.229], [-0.177, 3.303, 0.229], trim)
+  quad(k, [-0.115, 2.947, 0.213], [0.115, 2.947, 0.213], [0.177, 3.303, 0.229], [-0.177, 3.303, 0.229], trim)
   for (const s of [-1, 1]) {
-    face(
+    quad(
       k,
       [s * 0.115, 2.947, 0.213],
       [s * 0.177, 3.303, 0.229],
@@ -257,7 +257,7 @@ function doorHead(k: Kit, trim: string, n: number) {
     )
     k.tri([0, 2.983, 0.236], [s * 0.109, 3.207, 0.231], [0, 3.134, 0.259], mortar)
   }
-  lip(k, 0, 3.297, 0.259, 0.396, 0.052, 0.26, trim)
+  bar(k, 0, 3.297, 0.259, 0.396, 0.052, 0.26, trim)
   k.sign(0, 2.57, 0.082, 0.29, 0.144, String(n), 'transparent', '#f6ecd5', 0, { font: 'Georgia', height: 0.94 })
 }
 
@@ -278,13 +278,14 @@ function doorway(k: Kit, n: number, paint: string, trim: string) {
     [0, 0.812, 0.817, 0.235],
     [0, 0.388, 0.817, 0.235],
   ]) {
-    panel(k, x, y, 0.083, w + 0.054, h + 0.052, '#1d2534')
+    // The vertical pair shares one continuous dark surround.
+    if (x <= 0) panel(k, 0, y, 0.083, w + 0.054 - 2 * x, h + 0.052, '#1d2534')
     panel(k, x, y, 0.091, w, h, paint)
     panel(k, x, y, 0.098, w - 0.033, h - 0.04, '#161b2c')
     // Sloped inner bevel and a projecting drip at each panel foot.
     const r = w / 2 - 0.018,
       top = y + h / 2 - 0.021
-    face(
+    quad(
       k,
       [x - r, top, 0.1],
       [x + r, top, 0.1],
@@ -293,7 +294,7 @@ function doorway(k: Kit, n: number, paint: string, trim: string) {
       paint
     )
     panel(k, x, y, 0.114, w - 0.079, h - 0.071, paint)
-    lip(k, x, y - h / 2, 0.12, w + 0.035, 0.033, 0.041, paint)
+    bar(k, x, y - h / 2, 0.12, w + 0.035, 0.033, 0.041, paint)
   }
   k.box(0, 2.335, 0.079, 1.089, 0.095, 0.101, trim)
   k.box(0, 1.462, 0.103, 0.344, 0.096, 0.066, 'metal:#cbb384')
@@ -348,7 +349,7 @@ function returnBay(k: Kit) {
   const trim = '#e2d2b8'
   k.box(0, 0.323, 0.013, 2.591, 0.767, 0.158, wall)
   k.box(0, 1.893, 0.011, 2.58, 2.42, 0.08, trim)
-  lip(k, 0, 0.764, 0.202, 2.648, 0.137, 0.193, trim)
+  bar(k, 0, 0.764, 0.202, 2.648, 0.137, 0.193, trim)
   for (const s of [-1, 1]) {
     const x = 0.591 * s
     sashLight(k, x, 1.765, 0.061, 0.951, 1.824, 'glass:#77807e', timber, 0.5, s === 1 ? -0.54 : 0.76)
@@ -359,9 +360,9 @@ function returnBay(k: Kit) {
       const height = (a: number) => 3.508 - 0.218 * Math.cos(a * 2.66)
       const a = height(u),
         b = height(v)
-      face(k, [x + u, 2.93, 0.089], [x + v, 2.93, 0.089], [x + v, b, 0.089], [x + u, a, 0.089], trim)
-      face(k, [x + u, a, 0.196], [x + v, b, 0.196], [x + v, b + 0.065, 0.196], [x + u, a + 0.065, 0.196], stone)
-      face(k, [x + u, a, 0.196], [x + v, b, 0.196], [x + v, b, 0.084], [x + u, a, 0.084], mortar)
+      quad(k, [x + u, 2.93, 0.089], [x + v, 2.93, 0.089], [x + v, b, 0.089], [x + u, a, 0.089], trim)
+      quad(k, [x + u, a, 0.196], [x + v, b, 0.196], [x + v, b + 0.065, 0.196], [x + u, a + 0.065, 0.196], stone)
+      quad(k, [x + u, a, 0.196], [x + v, b, 0.196], [x + v, b, 0.084], [x + u, a, 0.084], mortar)
     }
     sashLight(k, s * 0.483, 4.652, 0.024, 0.895, 1.642, 'glass:#82949b', timber, 0.484, s === 1 ? 0 : -0.17)
     windowHead(k, s * 0.483, 5.43, 0.121, 0.956, trim)
@@ -378,12 +379,11 @@ function side(k: Kit, w: number, h: number) {
     wing = w - 6.73
   quoins(k, left, 1)
   k.at(left + 4.574, 0, 0, 0, () => returnBay(k))
-  // Projecting flue under the narrow stack, and the render on the lower wing.
+  // Bring the chimney breasts up to the narrow stacks modelled with the roof.
   k.box(left + 1.896, 3.086, 0.042, 0.971, 6.293, 0.149, wall)
-  k.box(left + 1.896, 6.638, 0.038, 0.683, 0.923, 0.113, wall)
   k.box(left + 6.527, 3.086, 0.036, 0.696, 6.293, 0.141, wall)
   k.box(start + wing / 2, h / 2, 0.015, wing, h, 0.062, 'plaster:#dbd2be')
-  lip(k, start + wing / 2, h - 0.121, 0.174, wing + 0.022, 0.111, 0.188, iron)
+  bar(k, start + wing / 2, h - 0.121, 0.174, wing + 0.022, 0.111, 0.188, iron)
   for (const x of [left + 0.248, start + 0.182, start + 1.844]) k.cyl(x, h / 2, 0.114, 0.053, 0.053, h, iron, 8)
   for (const [u, y] of [
     [1.096, 4.924],
@@ -404,7 +404,7 @@ function side(k: Kit, w: number, h: number) {
 }
 
 function yard(k: Kit, w: number, h: number) {
-  lip(k, 0, h - 0.094, 0.136, w, 0.141, 0.144, iron)
+  bar(k, 0, h - 0.094, 0.136, w, 0.141, 0.144, iron)
   for (const s of [-1, 1]) {
     const x = s * w * 0.25
     for (const [y, width] of [
@@ -413,7 +413,7 @@ function yard(k: Kit, w: number, h: number) {
     ]) {
       // The screened yard lights share a single sash insert per opening.
       k.box(x, y, 0.032, width, 1.666, 0.074, 'sash:#c2c4c2')
-      lip(k, x, y + 0.923, 0.112, width + 0.217, 0.179, 0.121, red)
+      bar(k, x, y + 0.923, 0.112, width + 0.217, 0.179, 0.121, red)
       k.box(x, y - 0.903, 0.087, width + 0.121, 0.113, 0.189, stone)
     }
   }

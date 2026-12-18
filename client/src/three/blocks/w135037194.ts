@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
-import { face, lip, panel, sashLight, stopEnd } from '../regional/millPenguin'
+import { bar, panel, quad } from '../regional/millPanels'
+import { sashLight, stopEnd } from '../regional/millPenguin'
 import type { BuildingDetail } from './types'
 
 // April 2026. The shirts on stands in the 2009 view have given way to
@@ -17,12 +18,12 @@ const green = '#36654e',
 function emblem(k: Kit, x: number) {
   const z = 0.292
   panel(k, x, 3.335, z, 0.122, 0.094, ink)
+  panel(k, x, 2.962, z, 0.225, 0.027, ink)
   for (const s of [-1, 1]) {
     const u = x + s * 0.068,
       v = x + s * 0.157
-    face(k, [u, 3.319, z], [v, 3.074, z], [v - s * 0.041, 3.046, z], [u - s * 0.019, 3.296, z], ink)
+    quad(k, [u, 3.319, z], [v, 3.074, z], [v - s * 0.041, 3.046, z], [u - s * 0.019, 3.296, z], ink)
     panel(k, x + s * 0.049, 3.04, z, 0.065, 0.125, red)
-    panel(k, x + s * 0.056, 2.962, z, 0.113, 0.027, ink)
     panel(k, x + s * 0.034, 3.177, z, 0.029, 0.032, ink)
   }
   panel(k, x, 3.246, z, 0.026, 0.03, ink)
@@ -31,14 +32,18 @@ function emblem(k: Kit, x: number) {
 
 function signage(k: Kit, w: number) {
   k.box(0, 3.178, 0.129, w - 0.016, 0.681, 0.27, white)
-  lip(k, 0, 3.525, 0.321, w, 0.066, 0.33, ink)
+  bar(k, 0, 3.525, 0.321, w, 0.066, 0.33, ink)
   for (const side of [-1, 1]) {
     panel(k, side * (w / 2 - 0.047), 3.177, 0.272, 0.029, 0.614, red)
     panel(k, 0, 3.177 + side * 0.302, 0.276, w - 0.068, 0.024, red)
     emblem(k, side * (w / 2 - 0.314))
   }
   const lettering = { weight: 900, font: '"Arial Black","DejaVu Sans",sans-serif', height: 0.94 }
-  k.sign(0, 3.219, 0.287, w - 0.897, 0.448, '1 HOUR CLEANING', 'transparent', ink, 0, lettering)
+  // The long line reaches Kit's width cap. Crop five blank rows per edge.
+  k.sign(0, 3.219, 0.287, w - 0.897, (0.448 * 95) / 105, '1 HOUR CLEANING', 'transparent', ink, 0, {
+    ...lettering,
+    height: (lettering.height * 105) / 95,
+  })
   k.sign(1.178, 2.979, 0.28, 1.164, 0.133, 'WHEN POSSIBLE', 'transparent', ink, 0, lettering)
   k.box(0, 2.284, 0.191, w - 0.439, 0.474, 0.094, green)
   k.sign(0, 2.284, 0.247, w - 0.501, 0.411, 'PENGUIN DRY CLEANERS', white, ink, 0, {
@@ -61,10 +66,10 @@ function garments(k: Kit, w: number) {
     panel(k, x, 0.453, 0.093, 1.461, 0.697, '#638779')
     for (const j of [-1, 1]) {
       const end = x + j * 0.7305
-      face(k, [end, 0.104, 0.093], [end, 0.104, 0.026], [end, 0.801, 0.026], [end, 0.801, 0.093], '#3d5a52')
+      quad(k, [end, 0.104, 0.093], [end, 0.104, 0.026], [end, 0.801, 0.026], [end, 0.801, 0.093], '#3d5a52')
     }
     panel(k, x, 0.465, 0.099, 1.407, 0.441, '#deded6')
-    lip(k, x, 0.822, 0.126, 1.49, 0.049, 0.088, '#978f83')
+    bar(k, x, 0.822, 0.126, 1.49, 0.049, 0.088, '#978f83')
   }
   const cloth = ['#536379', '#aca59a', '#574d4b', '#584955', '#3f485a', '#ddd4bf', '#72655f']
   for (let i = 0; i < 12; i++) {
@@ -77,7 +82,7 @@ function garments(k: Kit, w: number) {
       bottom = x + lean
     panel(k, x, 1.744, z - 0.005, 0.01, 0.112, '#c5b99d')
     k.tri([x - shoulder, 1.608, z], [x, 1.715, z], [x + shoulder, 1.608, z], shade)
-    face(
+    quad(
       k,
       [x - shoulder, 1.608, z],
       [x + shoulder, 1.608, z],
@@ -85,7 +90,7 @@ function garments(k: Kit, w: number) {
       [bottom - 0.092, hem - 0.038, z],
       shade
     )
-    face(
+    quad(
       k,
       [x - shoulder, 1.606, z + 0.007],
       [x - 0.05, 1.646, z + 0.017],
@@ -108,7 +113,7 @@ function garments(k: Kit, w: number) {
   for (let i = 0; i < 3; i++) {
     const x = -1.392 + Math.sin(i * 2) * 0.026,
       y = 0.874 + i * 0.057
-    lip(k, x, y, 0.141, 0.377, 0.056, 0.045, i % 2 ? '#c6c4b8' : '#8293a8')
+    bar(k, x, y, 0.141, 0.377, 0.056, 0.045, i % 2 ? '#c6c4b8' : '#8293a8')
     panel(k, x + 0.03, y, 0.148, 0.037, 0.056, '#fcf3df')
   }
   // Small collection notices low on the right pane.
@@ -132,21 +137,22 @@ function cleaners(k: Kit, w: number) {
   }
   garments(k, w - 0.381)
   signage(k, w)
+  // Continuous transom glass behind the centre post and glazing bars.
+  k.box(0, 2.666, 0.151, 1.682, 0.339, 0.017, 'glass:#798882')
+  const width = w / 2 - 1.074
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - 0.115)
     k.box(x, 1.408, 0.115, 0.211, 2.898, 0.271, '#ece8dc')
     k.box(x, 0.121, 0.133, 0.226, 0.338, 0.292, '#cbc9bd')
-    const width = w / 2 - 1.074,
-      centre = s * (0.838 + width / 2)
+    const centre = s * (0.838 + width / 2)
     k.box(centre, 1.075, 0.173, width - 0.038, 1.975, 0.01, 'plateGlass:#a8b9b9')
-    lip(k, centre, 0.107, 0.234, width, 0.138, 0.234, green)
+    bar(k, centre, 0.107, 0.234, width, 0.138, 0.234, green)
     k.box(centre, 2.673, 0.154, width, 0.348, 0.018, 'glass:#8e9b99')
     k.box(s * 0.419, 1.059, 0.149, 0.803, 1.971, 0.01, 'plateGlass:#b0c0bf')
     // The lower white panels belong to the individual leaves, visible
     // below the handles in Keith Edkins's 25 December 2009 photograph.
     panel(k, s * 0.419, 0.425, 0.162, 0.789, 0.537, green)
     panel(k, s * 0.419, 0.437, 0.17, 0.649, 0.396, '#e0e2dc')
-    k.box(s * 0.419, 2.666, 0.151, 0.844, 0.339, 0.017, 'glass:#798882')
     for (const u of [s * 0.819, s * (w / 2 - 0.245)]) k.box(u, 1.421, 0.155, 0.069, 2.878, 0.129, green)
     k.box(s * 0.419, 0.117, 0.152, 0.82, 0.139, 0.093, green)
     k.box(s * 0.087, 1.095, 0.207, 0.039, 0.428, 0.127, 'metal:#c1b49c')
@@ -158,7 +164,7 @@ function cleaners(k: Kit, w: number) {
   panel(k, 0.431, 1.557, 0.166, 0.152, 0.186, '#ddd8c6')
   panel(k, 0.431, 1.601, 0.174, 0.126, 0.056, '#705553')
   k.box(0, 1.415, 0.158, 0.079, 2.923, 0.126, green)
-  lip(k, 0, 2.822, 0.225, w - 0.415, 0.041, 0.135, green)
+  bar(k, 0, 2.822, 0.225, w - 0.415, 0.041, 0.135, green)
   k.box(0, 0.026, 0.12, 1.681, 0.076, 0.267, 'stone:#a69b8b')
 }
 
