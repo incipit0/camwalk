@@ -17,6 +17,8 @@ const masonry = 'stock:#e1cfb5'
 const steel = 'metal:#65757a'
 const top = 16.72
 const atriumEnd = 61.3
+// The parapet lettering sits over 13 m above the eye-level cameras.
+const parapetSign = { ...wayfinding, pixelsPerMetre: 96 }
 
 // The blue lettering sits beside the cinema name on the west and below
 // it on the north. Use cut metal strokes in the existing face batch.
@@ -40,7 +42,7 @@ function imax(k: Kit, x: number, y: number, z: number, w: number, h: number) {
 function light(k: Kit, north = false) {
   const x = north ? 8.643 : 6.063
   k.sign(x, north ? 15.598 : 15.579, 0.251, 6.174, 1.694, 'thelight', 'transparent', '#f3efe3', 0, {
-    ...wayfinding,
+    ...parapetSign,
     weight: 400,
     height: 1.186,
     tracking: -0.065,
@@ -367,6 +369,7 @@ function southWing(k: Kit, w: number) {
   }
   k.box(88.384, 8.096, 1.106, 4.292, 1.36, 0.193, '#272936')
   k.sign(88.384, 8.176, 1.223, 3.422, 0.974, 'nines', 'transparent', '#edead9', 0, {
+    pixelsPerMetre: 128,
     weight: 900,
     height: 1.199,
     tracking: -0.108,
@@ -397,7 +400,7 @@ function plaza(k: Kit, w: number) {
   })
   light(k)
   k.sign(28.616, 15.479, 0.258, 7.139, 1.951, 'tenpin', 'transparent', '#94cdbf', 0, {
-    ...wayfinding,
+    ...parapetSign,
     weight: 400,
     height: 1.241,
     tracking: -0.033,
@@ -410,7 +413,7 @@ function plaza(k: Kit, w: number) {
   k.box(55.716, 15.276, 0.107, 5.962, 1.523, 0.189, dark)
   disc(k, 53.292, 15.279, 0.216, 0.324, '#399faf')
   k.sign(56.167, 15.287, 0.227, 4.704, 1.093, 'PUREGYM', 'transparent', '#edefe7', 0, {
-    ...wayfinding,
+    ...parapetSign,
     weight: 700,
     height: 1.035,
   })
