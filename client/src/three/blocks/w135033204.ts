@@ -3,6 +3,7 @@ import {
   black,
   ellipse,
   glazedDoor,
+  jamb,
   panel,
   pendant,
   quad,
@@ -34,13 +35,13 @@ function casement(k: Kit, x: number) {
   const frame = '#39383a'
   panel(k, x, 4.934, 0.043, 0.943, 1.459, x > 0 ? 'glass:#738391' : 'glass:#707e8c')
   for (const s of [-1, 1]) {
-    k.box(x + s * 0.458, 4.934, 0.075, 0.066, 1.532, 0.102, frame)
+    jamb(k, x + s * 0.458, 4.934, 0.075, 0.066, 1.532, 0.102, frame)
     k.box(x, 4.934 + s * 0.738, 0.07, 1.002, 0.066, 0.082, frame)
     panel(k, x + s * 0.231, 4.934, 0.058, 0.022, 1.429, frame)
     panel(k, x + s * 0.061, 4.934, 0.062, 0.015, 1.426, edge)
     for (const j of [-2, 0, 2]) panel(k, x + s * 0.489, 4.877 + j * 0.233, 0.135, 0.021, 0.052, '#ada08d')
   }
-  k.box(x, 4.932, 0.077, 0.092, 1.526, 0.069, frame)
+  jamb(k, x, 4.932, 0.077, 0.092, 1.526, 0.069, frame)
   for (const i of [-1.5, -0.5, 0.5, 1.5]) panel(k, x, 4.936 + i * 0.286, 0.061, 0.912, 0.025, frame)
   // Brick soldiers instead of a stone lintel, and two exposed brackets.
   panel(k, x, 5.811, 0.014, 1.019, 0.216, '#be835f')
@@ -60,7 +61,7 @@ function blade(k: Kit, x: number) {
   k.cyl(x, 3.946, 0.817, 0.388, 0.388, 0.115, coal, 14, 0, 0, Math.PI / 2)
   for (const s of [-1, 1]) {
     k.at(x + s * 0.063, 3.946, 0.817, (s * Math.PI) / 2, () => {
-      ellipse(k, 0, 0, 0, 0.342, 0.342, '#151416', 20)
+      ellipse(k, 0, 0, 0, 0.342, 0.342, '#151416', 14)
       k.sign(0, 0.015, 0.008, 0.589, 0.284, 'Grill', 'transparent', gold, 0, script)
       panel(k, 0, -0.117, 0.013, 0.303, 0.028, scarlet)
     })
@@ -122,17 +123,17 @@ function lettering(k: Kit, w: number) {
     for (const t of [-1, 1]) {
       const x = -0.821 + s * 0.128,
         y = 3.154 + t * 0.114
-      k.box(x, y, 0.285, 0.224, 0.206, 0.052, black)
+      panel(k, x, y, 0.273, 0.224, 0.206, black)
       if (t > 0)
         k.tri(
-          [x - 0.081, y - 0.063, 0.319],
-          [x + 0.076, y - 0.063, 0.319],
-          [x + s * 0.046, y + 0.064, 0.319],
+          [x - 0.081, y - 0.063, 0.28],
+          [x + 0.076, y - 0.063, 0.28],
+          [x + s * 0.046, y + 0.064, 0.28],
           gold
         )
       else {
-        ellipse(k, x, y + 0.014, 0.319, 0.075, 0.045, gold, 8)
-        panel(k, x, y - 0.045, 0.319, 0.128, 0.016, gold)
+        ellipse(k, x, y + 0.014, 0.28, 0.075, 0.045, gold, 8)
+        panel(k, x, y - 0.045, 0.28, 0.128, 0.016, gold)
       }
     }
 }
@@ -163,11 +164,47 @@ function poster(k: Kit, x: number, i: number) {
       ellipse(k, u, cy + 0.021, 0.152, width * 0.214, h * 0.093, '#bd5829', 10)
       ellipse(k, u - 0.012, cy + 0.041, 0.157, width * 0.178, h * 0.067, s < 0 ? '#ac623b' : '#f5a338', 8)
     }
-    ellipse(k, x - dir * width * 0.305, cy + 0.046, 0.162, 0.107, 0.104, s > 0 ? scarlet : gold)
+    ellipse(k, x - dir * width * 0.305, cy + 0.046, 0.162, 0.107, 0.104, s > 0 ? scarlet : gold, 8)
     panel(k, x - dir * width * 0.305, cy + 0.054, 0.169, 0.142, 0.021, '#fff1c4')
     for (const j of [0, 1])
       panel(k, u, cy - h * 0.157 - j * 0.034, 0.151, 0.219 + j * 0.08, 0.014, j ? '#cc8247' : '#f8d8a1')
   }
+}
+
+// Both February 2024 photographs show the orange diamond mesh beneath
+// the counter. The end is visible through the door, back from the sill.
+function counter(k: Kit, door: number) {
+  const x = door - 0.332
+  quad(
+    k,
+    [x - 0.396, 0.407, 0.032],
+    [x + 0.406, 0.407, 0.032],
+    [x + 0.459, 0.468, 0.032],
+    [x - 0.349, 0.468, 0.032],
+    '#423531'
+  )
+  panel(k, x, 0.834, 0.036, 0.782, 0.808, '#282126')
+  panel(k, x, 0.883, 0.04, 0.786, 0.71, '#ec6829')
+  panel(k, x, 0.883, 0.044, 0.739, 0.661, '#742d1d')
+  // The left portion falls behind the offer board and the door jamb.
+  // Clip each diagonal at the frame and keep both rows behind the glass.
+  for (const s of [-1, 1]) {
+    const z = 0.05 + s * 0.002
+    for (let i = -11; i <= 11; i++) {
+      const y = 0.884 + i * 0.046
+      const a = Math.max(-0.37, (0.553 - y) * 2),
+        b = Math.min(0.37, (1.213 - y) * 2),
+        u = x + s * a,
+        v = x + s * b,
+        low = y + a / 2,
+        high = y + b / 2
+      quad(k, [u, low - 0.008, z], [v, high - 0.008, z], [v, high + 0.008, z], [u, low + 0.008, z], '#ff974d')
+    }
+  }
+  panel(k, x, 1.251, 0.06, 0.835, 0.058, coal)
+  panel(k, x, 1.29, 0.057, 0.834, 0.023, '#e5b888')
+  panel(k, x + 0.209, 1.416, 0.044, 0.227, 0.241, edge)
+  panel(k, x + 0.209, 1.466, 0.049, 0.192, 0.106, '#9ad7ea')
 }
 
 const model: BuildingDetail = {
@@ -187,7 +224,9 @@ const model: BuildingDetail = {
     lettering(k, w)
     blade(k, w / 2 - 0.291)
     passage(k, w)
-    room(k, 0, w - 2 * pier + 0.031, 2.764, 'restaurantWindow:#bfa991')
+    // Frame the bright service aisle in the shared interior panorama.
+    room(k, 0.0268, w - 2 * pier + 0.087, 2.764, 'cafeWindow:#e9dfda')
+    counter(k, door)
     glazedDoor(k, door, 1.05, coal, -1, 0.239)
     panel(k, door, 0.139, 0.167, 0.369, 0.088, '#b9a277')
     panel(k, door, 1.753, 0.108, 0.351, 0.511, '#d96433')
@@ -200,7 +239,7 @@ const model: BuildingDetail = {
     k.box(middle, 1.774, 0.203, span, 1.862, 0.015, 'plateGlass:#c5ced3')
     for (let i = 0; i < 4; i++) {
       const x = left + pane * (i + 0.5)
-      k.box(x - pane / 2, 1.768, 0.158, 0.061, 1.898, 0.147, coal)
+      jamb(k, x - pane / 2, 1.768, 0.158, 0.061, 1.898, 0.147, coal)
       panel(k, x, 0.438, 0.164, pane - 0.115, 0.489, edge)
       panel(k, x, 0.438, 0.172, pane - 0.144, 0.459, coal)
       panel(k, x, 0.652, 0.181, pane - 0.145, 0.032, black)
@@ -208,8 +247,8 @@ const model: BuildingDetail = {
         for (const s of [-1, 1]) pendant(k, x + s * 0.244, 2.398 + 0.061 * s)
         poster(k, x - (i === 3 ? 0.068 : 0), i)
       } else {
-        panel(k, x, 1.796, 0.059, pane - 0.062, 1.875, '#405239')
-        k.sign(x, 1.978, 0.091, pane - 0.196, 0.361, 'Happy Eats', 'transparent', '#ff8da1', 0, script)
+        panel(k, x, 1.796, 0.059, pane - 0.014, 1.875, 'plaster:#50734d')
+        k.sign(x, 1.978, 0.091, pane - 0.196, 0.361, 'Happy Eats', 'transparent', '#ff9bb4', 0, script)
         panel(k, x + 0.125, 1.163, 0.117, 0.431, 0.591, black)
         ellipse(k, x + 0.125, 1.18, 0.123, 0.149, 0.143, '#7b4064')
         panel(k, x + 0.125, 1.362, 0.121, 0.342, 0.031, gold)

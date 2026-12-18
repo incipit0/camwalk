@@ -7,6 +7,8 @@ import type { BuildingDetail } from './types'
 // of the exit has gone, but the transfer panel, plan and café signs remain.
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=1VeA68PFhuSjIQW7a6JxAw&heading=212&pitch=13&fov=81
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=ghIcltYJmyW2WIbKWNREHg&heading=158&pitch=3&fov=75
+// https://www.alamin.co.uk/wp-content/uploads/2020/05/abdul-kayum-arain-1-alamin.png
+// https://www.alamin.co.uk/wp-content/uploads/2020/05/abdul-kayum-arain-3-alamin.png
 // https://indiecambridge.com/wp-content/uploads/2022/04/The-Indie-93-4-Low-res.pdf#page=18
 // https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=68
 // https://docs.planning.org.uk/20250307/179/SSNS3RDXI4B00/xyr94ivz1w0l0541.pdf#page=18
@@ -126,16 +128,35 @@ function plan(k: Kit) {
   panel(k, 0, 0.377, 0.16, 0.011, 0.737, '#878984')
   panel(k, 0, 1.517, 0.177, 1.097, 1.622, jade.shade)
   panel(k, 0, 1.517, 0.189, 0.997, 1.527, ivory)
-  panel(k, 0, 2.019, 0.194, 0.803, 0.025, '#985344')
-  panel(k, 0, 1.441, 0.194, 0.711, 1.105, '#857467')
-  panel(k, 0, 1.441, 0.198, 0.669, 1.052, ivory)
-  const rows = ['#dbb335', '#814a6b', '#4169a1', '#678957']
-  for (const [i, ink] of rows.entries()) {
-    const x = i * 0.134 - 0.203,
-      y = 1.45 + (i - 2) * 0.037
-    panel(k, x, y, 0.203, 0.054, 0.752, ink)
-    panel(k, x + 0.026, y + 0.359, 0.206, 0.103, 0.042, ink)
-    panel(k, 0.412, 1.424 - i * 0.079, 0.209, 0.082, 0.034, ink)
+  // The shop's 2020 close-up shows the angled back wall of the plan,
+  // two parallel blue aisles and the yellow run around the left side.
+  // Keep the key and caption schematic at this scale.
+  panel(k, 0, 0.843, 0.194, 0.738, 0.022, '#985344')
+  function outline(inset: number, z: number, tint: string) {
+    const left = -0.261 + inset,
+      right = 0.232 - inset,
+      floor = 0.93 + inset,
+      top = 2.079 - inset
+    quad(k, [left, floor, z], [right, floor, z], [right, 1.71, z], [left - 0.037, top, z], tint)
+    k.tri([left - 0.037, top, z], [right, 1.71, z], [right - 0.076, top, z], tint)
+  }
+  outline(0, 0.194, '#343338')
+  outline(0.014, 0.198, '#faf9f2')
+  const yellow = '#eaba28',
+    blue = '#2466ac',
+    green = '#639642',
+    red = '#b4343a'
+  panel(k, -0.24, 1.492, 0.203, 0.04, 0.367, yellow)
+  for (const y of [1.326, 1.658]) panel(k, -0.149, y, 0.204, 0.145, 0.035, yellow)
+  panel(k, -0.009, 1.532, 0.203, 0.063, 0.606, blue)
+  panel(k, 0.106, 1.532, 0.203, 0.034, 0.606, blue)
+  panel(k, -0.181, 1.921, 0.203, 0.141, 0.033, green)
+  panel(k, -0.104, 1.872, 0.204, 0.028, 0.131, green)
+  panel(k, 0.044, 1.962, 0.203, 0.03, 0.112, red)
+  panel(k, -0.005, 1.922, 0.204, 0.088, 0.032, red)
+  for (const [i, ink] of [blue, green, yellow, red].entries()) {
+    const y = 1.587 - i * 0.055
+    k.tri([0.268, y - 0.017, 0.203], [0.398, y, 0.203], [0.268, y + 0.017, 0.203], ink)
   }
 }
 

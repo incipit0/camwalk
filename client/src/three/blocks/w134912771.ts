@@ -12,8 +12,13 @@ import { bar, bevel, chimney, panel, quad } from '../regional/millLocomotive'
 // 2021 Skipper sketches and the operators' later photographs.
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=6_XjcZtVAjXZF9hZl49etA&heading=39&pitch=6
 // https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-North-Side.pdf#page=13
+// The ivory paint nearly conceals the courses on the street elevations.
+// Leave the stock visible on the cemetery wall and the rear service range.
+// https://www.pocock.co.uk/contact/cambridge/
 const wall = 'stock:#c8b293',
   stucco = '#f0e7dc',
+  // The angled brick walls project up to 30 mm at the corners.
+  paintDepth = 0.033,
   frame = '#424042',
   lintel = '#fff8ee',
   trim = '#f6eee0',
@@ -21,18 +26,6 @@ const wall = 'stock:#c8b293',
   plum = '#743858'
 
 type Point = [number, number, number]
-
-// Keep the fine grain continuous across the steps, at roughly 13 cm to a repeat.
-function paintwork(k: Kit, x: number, bottom: number, width: number, height: number) {
-  const a = x - width / 2,
-    b = x + width / 2,
-    top = bottom + height,
-    z = 0.031,
-    colour = 'plaster:#fffdf8'
-  const uv = (u: number, v: number): [number, number] => [u * 7.61 - v * 1.892, v * 7.61 + u * 1.892]
-  k.tri([a, bottom, z], [b, bottom, z], [a, top, z], colour, [uv(a, bottom), uv(b, bottom), uv(a, top)])
-  k.tri([a, top, z], [b, bottom, z], [b, top, z], colour, [uv(a, top), uv(b, bottom), uv(b, top)])
-}
 
 // Use the filtered slots of the grate finish for fine, evenly spaced
 // shadows. Cancel its 7:19 diagonal while retaining a second UV axis.
@@ -329,16 +322,14 @@ function rainPipe(k: Kit, x: number, h: number, paint: string) {
 function emery(k: Kit, w: number, h: number) {
   const run = 8.56,
     x = (run - w) / 2
-  k.box(0, h / 2, 0.009, w + 0.012, h, 0.018, stucco)
-  paintwork(k, 0, 0, w, h)
+  bar(k, 0, h / 2, paintDepth, w + 0.012, h, paintDepth, stucco)
   bar(k, 0, 0.097, 0.064, w, 0.328, 0.063, frame)
   // The stepped coping encloses the slate slope and stops at the wing.
   for (let j = 0; j < 9; j++) {
     const d = run / 9,
       u = x + (j - 4) * d,
       height = Math.min(2.122, (4.85 - Math.abs(j - 4)) * 0.446 + 0.177)
-    k.box(u, h + height / 2, -0.082, d, height, 0.2, stucco)
-    paintwork(k, u, h, d, height)
+    bar(k, u, h + height / 2, paintDepth, d, height, 0.215, stucco)
     k.box(u, h + height, -0.078, d + 0.02, 0.082, 0.269, '#c6c2bc')
   }
   for (const y of [3.016, 3.226]) bar(k, x, y, 0.097, run, 0.081, 0.093, lintel)
@@ -426,8 +417,7 @@ const model: BuildingDetail = {
   },
   facade(k, { a, w, h }) {
     if (near(a, 1208.3, 340.6)) {
-      k.box(0, h / 2, 0.011, w + 0.012, h, 0.021, stucco)
-      paintwork(k, 0, 0, w, h)
+      bar(k, 0, h / 2, paintDepth, w + 0.012, h, paintDepth, stucco)
       bar(k, 0, 0.112, 0.046, w, 0.301, 0.042, frame)
       cornice(k, w, h)
       const lights = [-10.423, -8.267, -6.111, -3.955, -0.968, 1.247, 3.462, 5.677, 8.679, 10.912]

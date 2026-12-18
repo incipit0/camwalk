@@ -281,7 +281,17 @@ function restaurant(k: Kit, w: number) {
   panel(k, -1.582, 3.055, 0.295, 0.228, 0.027, '#edb042')
   vinyl(k, 1.569, 3.201, 0.276, 0.263, 0.064, '01223', ivory)
   vinyl(k, 1.569, 3.095, 0.276, 0.333, 0.064, '359777', ivory)
-  room(k, 0, w - 0.398, 2.741, 'restaurantWindow:#626378')
+  // Align the dark passage in the shared panorama with the glass door.
+  room(k, 0.0226, w - 0.352, 2.741, 'restaurantWindow:#555b6b')
+  // Successive cream ceiling drops behind the entrance, with a pair
+  // of spots visible in the underside of each.
+  panel(k, 0, 2.584, 0.035, w - 0.403, 0.321, '#d1c7b4')
+  panel(k, 0, 2.416, 0.039, w - 0.403, 0.071, '#aea998')
+  panel(k, door, 2.315, 0.034, 1.012, 0.161, '#8a8074')
+  for (const s of [-1, 1]) {
+    ellipse(k, door + s * 0.207, 2.537, 0.043, 0.038, 0.013, '!#f9d68e', 6)
+    ellipse(k, door + s * 0.139, 2.316, 0.042, 0.026, 0.009, '!#ddb376', 6)
+  }
   // The door is set behind a frameless return. Keep the opening at the
   // existing west-shop entrance with no sill on the pedestrian route.
   k.box(door, 0.007, 0.091, 1.031, 0.049, 0.19, '#7f7b77')
@@ -291,7 +301,7 @@ function restaurant(k: Kit, w: number) {
   k.box(x - pane / 2 + 0.014, 1.385, 0.137, 0.037, 2.717, 0.229, '#888683')
   k.box(x, 1.421, 0.237, pane - 0.051, 2.551, 0.013, 'plateGlass:#cbdee9')
   k.box(x, 0.1, 0.134, pane, 0.219, 0.247, '#505054')
-  k.box(x, 0.479, 0.072, pane - 0.129, 0.587, 0.076, '#49434a')
+  jamb(k, x, 0.479, 0.072, pane - 0.129, 0.587, 0.076, '#49434a')
   panel(k, x, 0.793, 0.114, pane - 0.142, 0.084, '#726669')
   // A low band of small menu photographs, below the line of sight.
   panel(k, x, 0.954, 0.2, pane - 0.06, 0.303, '#efeadc')

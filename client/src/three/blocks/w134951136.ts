@@ -20,18 +20,20 @@ const wall = 'plaster:#fffef5',
 // low splayed shop in front of it. The flank walls converge towards the yard.
 // https://capturingcambridge.org/wp-content/uploads/2015/09/Sally_Ann-_Report_3rd_edn.pdf#page=14
 const eave = 7.62,
-  top = 10.71
+  top = 10.71,
+  setback = 6.185
 function auditorium(k: Kit) {
-  const front = -6.185,
+  const front = -setback,
     back = -27.866
   for (const [z, l, r] of [
     [front, -5.707, 10.819],
     [back, -5.41, 9.897],
   ]) {
     const m = (l + r) * 0.5,
-      s = z === front ? 1 : -1
-    face(k, m, 6.685, z, r - l, 1.87, wall)
-    k.tri([l, eave, z], [r, eave, z], [m, top, z], wall)
+      s = z === front ? 1 : -1,
+      render = z === front ? '#b5bfc4' : wall
+    face(k, m, 6.685, z, r - l, 1.87, render)
+    k.tri([l, eave, z], [r, eave, z], [m, top, z], render)
     for (const x of [l, r]) {
       const angle = Math.atan((top - eave) / (m - x))
       k.box(
@@ -71,6 +73,25 @@ function auditorium(k: Kit) {
     k.rod(x, eave, front, u, eave, back, 0.103, iron)
   }
   k.rod(2.556, top, front, 2.2435, top, back, 0.107, trim)
+}
+
+// The pale return ends at the blue-grey gable. Behind it the stock wall
+// meets No. 44's lower ridge, 7.55 m down the shared edge. Its single pot
+// is separate from the neighbouring stacks at the other end of No. 44.
+// https://www.rightmove.co.uk/properties/773401063556017
+// https://capturingcambridge.org/mill-road-area/mill-road/44-mill-road-the-locomotive/
+function partyWall(k: Kit, w: number) {
+  const cut = w / 2 - setback,
+    end = 0.45 - w / 2,
+    x = w / 2 - 7.55,
+    stock = 'stock:#dbd0ae'
+  k.box(w / 2 - 3.095, 5.744, 0.018, 6.334, 0.104, 0.172, iron)
+  k.box((cut + end) / 2, 6.666, -0.099, cut - end, eave - 5.712, 0.201, stock)
+  k.box(x, 7.514, -0.156, 0.794, 2.504, 0.584, stock)
+  k.box(x, 8.612, -0.156, 0.858, 0.076, 0.646, stock)
+  k.box(x, 8.811, -0.156, 0.927, 0.153, 0.703, stock)
+  k.box(x, 8.903, -0.156, 0.861, 0.048, 0.655, '#686258')
+  k.cyl(x, 9.181, -0.156, 0.113, 0.138, 0.533, '#a26348', 6)
 }
 
 // A two-by-two setting of round letters. The closed letters share a
@@ -413,13 +434,7 @@ const model: BuildingDetail = {
         cash(k, w / 2 - 1.131)
       }
     } else if (near(a, 1178, 345.2)) coventGarden(k, w)
-    else if (near(a, 1182.3, 372.3)) {
-      // The white wall above Marvin's rises again behind the fascia.
-      const cut = w / 2 - 6.185,
-        end = 0.45 - w / 2
-      k.box((cut + end) / 2, 6.666, -0.099, cut - end, eave - 5.712, 0.201, wall)
-      k.box(w / 2 - 3.095, 5.744, 0.018, 6.334, 0.104, 0.172, iron)
-    }
+    else if (near(a, 1182.3, 372.3)) partyWall(k, w)
     return true
   },
 }
