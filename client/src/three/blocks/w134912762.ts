@@ -114,7 +114,7 @@ function entrance(k: Kit, x: number) {
 
 // Simple white animal silhouettes on green, drawn here in shop coordinates.
 function badge(k: Kit, x: number, y: number, z: number, r: number) {
-  oval(k, x, y, z, 2 * r, 2 * r, white, 18)
+  k.cyl(x, y, z - 0.007, r, r, 0.014, white, 16, Math.PI / 2)
   const p = (u: number, v: number): [number, number, number] => [x + u * r, y + v * r, z + 0.007]
   quad(k, p(-0.91, -0.076), p(-0.541, 0.326), p(0.375, 0.365), p(0.476, -0.294), green)
   k.tri(p(-0.524, 0.241), p(-0.407, 0.813), p(-0.061, 0.326), green)
@@ -205,7 +205,7 @@ function shop(k: Kit, w: number) {
     }
   }
   k.box((left + w / 2) / 2, 1.296, 0.138, w / 2 - left, 2.747, 0.314, render)
-  oval(k, 0, 1.63, 0.308, 0.487, 0.523, '#404242', 20)
+  k.cyl(0, 1.63, 0.301, 0.249, 0.249, 0.018, '#404242', 16, Math.PI / 2)
   k.sign(0, 1.63, 0.319, 0.447, 0.154, '41 – 43', 'transparent', white, 0, { font: 'Georgia', height: 0.776 })
   k.box(0, 3.61, 0.691, 0.042, 0.046, 0.895, iron)
   k.box(0, 3.105, 0.723, 0.092, 0.702, 0.696, green)
@@ -226,11 +226,13 @@ function sash(k: Kit, x: number, y: number, w: number, h: number, frame = paint)
   const top = y + h / 2 + 0.039,
     base = y - h / 2
   k.box(x, top + 0.116, 0.043, w + 0.172, 0.23, 0.109, red)
-  for (let i = -4; i <= 4; i++) {
-    const a = (i * (w + 0.089)) / 9
-    stroke(k, x + a, top, x + 1.135 * a, top + 0.222, 0.103, 0.009, '#c0a58c')
+  // The joints in the flat brick arches widen towards the top.
+  for (let i = 0; i < 6; i++) {
+    const a = ((i - 2.5) * (w + 0.089)) / 7
+    const u = x + 1.135 * a
+    k.tri([x + a, top, 0.103], [u - 0.01, top + 0.222, 0.103], [u + 0.01, top + 0.222, 0.103], '#c0a58c')
   }
-  for (const s of [-1, 1]) face(k, x + s * (w / 2 + 0.065), y, 0.031, 0.068, h + 0.076, '#92583f')
+  face(k, x, y, 0.019, w + 0.195, h + 0.076, '#92583f')
   k.box(x, base - 0.082, 0.083, w + 0.168, 0.094, 0.221, cream)
   k.box(x, base - 0.196, 0.032, w + 0.101, 0.143, 0.091, red)
 }

@@ -1,5 +1,5 @@
 import { iron, ivory, sans, slate } from '../regional/millCoopShops'
-import { face, oval, quad, rail, stroke } from '../regional/coventGardenJunction'
+import { face, oval, quad, stroke } from '../regional/coventGardenJunction'
 import type { Kit } from '../kit'
 import { near } from './regionalDetails'
 import type { BuildingDetail } from './types'
@@ -73,31 +73,37 @@ function auditorium(k: Kit) {
   k.rod(2.556, top, front, 2.2435, top, back, 0.107, trim)
 }
 
-// A two-by-two setting of round letters. Extrude the large cyan ones
-// back to the folded sheet. The blade is a two-sided, flat print.
+// A two-by-two setting of round letters. The closed letters share a
+// cylindrical profile with a dark inset. Keep the open sides on the C.
+// The small two-sided blade only needs a flat print.
 // https://www.rightmove.co.uk/properties/773401063556017
 function letters(k: Kit, x: number, y: number, z: number, r: number, blade = false) {
-  const segments = blade ? 12 : 16
   const colour = blade ? ivory : blue
   for (const sx of [-1, 1])
     for (const sy of [-1, 1]) {
       const cx = x + sx * r * 1.024,
         cy = y + sy * r * 1.016
       const gap = sx < 0 && sy > 0 ? 0.627 : 0
-      const p = (i: number, radius: number, d: number): [number, number, number] => {
-        const theta = gap + (i * (2 * Math.PI - 2 * gap)) / segments
-        return [cx + Math.cos(theta) * radius * r, cy + Math.sin(theta) * radius * r, d]
-      }
-      for (let i = 0; i < segments; i++) {
-        quad(k, p(i, 0.5, z), p(i, 1, z), p(i + 1, 1, z), p(i + 1, 0.5, z), colour)
-        if (!blade)
-          for (const rad of [0.5, 1])
-            quad(k, p(i, rad, z), p(i + 1, rad, z), p(i + 1, rad, 0.159), p(i, rad, 0.159), teal)
-      }
-      if (gap && !blade)
-        for (const end of [0, segments]) {
-          quad(k, p(end, 1, z), p(end, 0.5, z), p(end, 0.5, 0.159), p(end, 1, 0.159), teal)
+      if (!blade && !gap) {
+        k.cyl(cx, cy, (z + 0.159) / 2, r, r, z - 0.159, colour, 16, Math.PI / 2)
+        k.cyl(cx, cy, z, r * 0.5, r * 0.5, 0.01, '#253443', 16, Math.PI / 2)
+      } else {
+        const segments = blade ? 10 : 12
+        const p = (i: number, radius: number, d: number): [number, number, number] => {
+          const theta = gap + (i * (2 * Math.PI - 2 * gap)) / segments
+          return [cx + Math.cos(theta) * radius * r, cy + Math.sin(theta) * radius * r, d]
         }
+        for (let i = 0; i < segments; i++) {
+          quad(k, p(i, 0.5, z), p(i, 1, z), p(i + 1, 1, z), p(i + 1, 0.5, z), colour)
+          if (!blade)
+            for (const rad of [0.5, 1])
+              quad(k, p(i, rad, z), p(i + 1, rad, z), p(i + 1, rad, 0.159), p(i, rad, 0.159), teal)
+        }
+        if (!blade)
+          for (const end of [0, segments]) {
+            quad(k, p(end, 1, z), p(end, 0.5, z), p(end, 0.5, 0.159), p(end, 1, 0.159), teal)
+          }
+      }
       if (sx > 0 && sy < 0) {
         if (blade) face(k, cx - 0.75 * r, cy - r * 0.935, z + 0.003, r * 0.5, r * 1.87, colour)
         else k.box(cx - 0.75 * r, cy - r * 0.935, (z + 0.165) * 0.5, r * 0.5, r * 1.87, z - 0.155, colour)
@@ -112,26 +118,16 @@ function blade(k: Kit, x: number) {
     k.at(x + s * 0.063, 4.177, 0.902, (s * Math.PI) / 2, () => letters(k, 0, 0, 0, 0.137, true))
 }
 
-// The black box fascia wraps both bends. The near-black folded panels
-// have a narrow bright arris and a much broader shadow face.
+// The black box fascia wraps both bends. Reuse the same projecting
+// section for the shadow line of each folded metal panel.
 // October 2024, https://www.google.com/maps/@?api=1&map_action=pano&pano=dau_1LURbNgfxqRQusG01w&heading=244&pitch=5
 function parapet(k: Kit, w: number, corner: boolean) {
   const side = corner ? 0.06 : 0.018
   k.box(0, 4.577, 0.073, w + side, 2.383, 0.175, cladding)
-  const ribs = Math.round(w / 0.166)
+  const ribs = Math.round(w / 0.202)
   for (let i = 0; i < ribs; i++) {
     const x = ((i + 0.5) / ribs - 0.5) * w
-    for (const s of [-1, 1]) {
-      const v = x + (s < 0 ? -0.008 : 0.022)
-      quad(
-        k,
-        [v, 3.439, 0.157],
-        [v, 5.776, 0.157],
-        [x, 5.776, 0.184],
-        [x, 3.439, 0.184],
-        s < 0 ? '#535a62' : '#262830'
-      )
-    }
+    k.box(x, 4.607, 0.162, 0.026, 2.336, 0.031, '#2f323b', 0, -0.54)
   }
   k.box(0, 5.772, 0.086, w + 0.114, 0.132, 0.325, trim)
   k.box(0, 5.701, 0.164, w + 0.098, 0.033, 0.186, frame)
@@ -146,25 +142,21 @@ function parapet(k: Kit, w: number, corner: boolean) {
 // above four courses of dark brick. Keep the junction clear of the frame.
 function overlights(k: Kit, x: number, w: number) {
   k.box(x, 2.629, 0.16, w, 0.476, 0.078, 'glass:#b8c3c4')
-  for (const y of [2.407, 2.846]) rail(k, x, y, 0.194, w, 0.057, 0.122, frame)
+  for (const y of [2.407, 2.846]) k.box(x, y, 0.194, w, 0.057, 0.122, frame)
   face(k, x, 2.626, 0.213, w, 0.022, '#544e48')
   const n = Math.round(w / 0.162)
-  for (let i = 0; i < n; i++) {
-    const u = x + w * ((i + 0.5) / n - 0.5)
-    face(k, u - (w / n) * 0.5, 2.626, 0.211, 0.013, 0.408, frame)
-    face(k, u - (w / n) * 0.5 + 0.018, 2.626, 0.205, 0.014, 0.382, i % 3 ? '#b1b5ad' : '#969d97')
-  }
+  for (let i = 1; i < n; i++) face(k, x + w * (i / n - 0.5), 2.626, 0.211, 0.016, 0.408, frame)
 }
 function dots(k: Kit, x: number, w: number, z: number) {
   const n = Math.round(w / 0.198)
-  for (let i = 0; i < n; i++) oval(k, x + ((i + 0.5) / n - 0.5) * w, 1.415, z, 0.051, 0.051, ivory, 6)
+  for (let i = 0; i < n; i++) oval(k, x + ((i + 0.5) / n - 0.5) * w, 1.415, z, 0.055, 0.055, ivory, 4)
 }
 
 function display(k: Kit, x: number, w: number) {
   k.box(x, 1.367, 0.215, w, 2.096, 0.012, pane)
   k.box(x, 0.138, 0.107, w, 0.367, 0.25, pier)
   k.box(x, 0.339, 0.143, w, 0.055, 0.291, 'metal:#979690')
-  for (const s of [-1, 0, 1]) rail(k, x + s * (w / 2 - 0.029), 1.365, 0.199, 0.064, 2.064, 0.124, frame)
+  for (const s of [-1, 0, 1]) k.box(x + s * (w / 2 - 0.029), 1.365, 0.199, 0.064, 2.064, 0.124, frame)
   for (const s of [-1, 1]) {
     dots(k, x + (s * w) / 4, w / 2 - 0.066, 0.223)
     face(k, x + (s * w) / 4, 2.275, 0.064, w * 0.361, 0.038, '!#e6e6ce')
@@ -179,8 +171,8 @@ function till(k: Kit, x: number) {
   k.box(x, 0.708, 0.095, 0.619, 0.733, 0.091, '#595952')
   k.box(x, 1.044, 0.106, 0.682, 0.066, 0.173, trim)
   face(k, x, 0.699, 0.147, 0.548, 0.558, '#70716b')
-  for (let i = 0; i < 4; i++) face(k, x - 0.118, 0.523 + i * 0.027, 0.154, 0.187, 0.011, frame)
-  rail(k, x, 1.245, 0.07, 0.067, 0.357, 0.063, iron)
+  for (let i = 0; i < 2; i++) face(k, x - 0.118, 0.533 + i * 0.038, 0.154, 0.187, 0.015, frame)
+  k.box(x, 1.245, 0.07, 0.067, 0.357, 0.063, iron)
   k.box(x, 1.486, 0.102, 0.46, 0.31, 0.112, '#363b40', 0.117)
   face(k, x - 0.006, 1.473, 0.184, 0.268, 0.116, frame)
   face(k, x + 0.181, 1.377, 0.183, 0.018, 0.019, '!#72cd92')
@@ -197,8 +189,8 @@ function entrance(k: Kit, x: number) {
     k.box(x + s * 1.305, 0.73, 0.09, 0.102, 1.434, 0.083, trim)
     face(k, x + s * 1.305, 1.369, 0.139, 0.101, 0.056, '!#a8c974')
     k.box(c, 1.219, 0.145, 1.507, 2.389, 0.018, pane)
-    for (const dir of [-1, 1]) rail(k, c + dir * 0.754, 1.211, 0.165, 0.048, 2.446, 0.084, frame)
-    rail(k, c, 0.134, 0.163, 1.46, 0.165, 0.071, iron)
+    for (const dir of [-1, 1]) k.box(c + dir * 0.754, 1.211, 0.165, 0.048, 2.446, 0.084, frame)
+    k.box(c, 0.134, 0.163, 1.46, 0.165, 0.071, iron)
     face(k, c, 0.147, 0.202, 1.437, 0.096, '#83898a')
     dots(k, c + s * 0.219, 0.955, 0.162)
     const mark = x + s * 0.344
@@ -255,17 +247,17 @@ function mill(k: Kit, w: number) {
 // Low ends of chillers, folded sandwich cartons and fruit trays. Leave
 // the upper lights and the ends of the return clear of shelving.
 function chiller(k: Kit, x: number, w: number) {
-  k.box(x, 0.882, 0.087, w, 1.074, 0.085, '#444640')
+  k.box(x, 0.882, 0.087, w - 0.018, 1.074, 0.085, '#444640')
   for (let j = 0; j < 3; j++) {
     const y = 0.595 + j * 0.379,
-      n = Math.floor(w / (j ? 0.167 : 0.266))
+      n = Math.floor(w / (j ? 0.197 : 0.292))
+    if (!j) face(k, x, y + 0.054, 0.146, w - 0.041, 0.135, '#5e5441')
     for (let i = 0; i < n; i++) {
       const u = x + w * ((i + 0.5) / n - 0.5),
         b = (w / n) * 0.856
       const shade = ['#b5633a', '#7c9146', '#a4af91', '#d9ba8d', '#ba9951'][(i + 2 * j + (x < 0 ? 2 : 0)) % 5]
       if (j === 0) {
-        face(k, u, y + 0.054, 0.146, b, 0.135, '#5e5441')
-        for (const s of [-1, 1]) oval(k, u + s * 0.046, y + 0.155, 0.141, 0.097, 0.096, shade, 6)
+        for (const s of [-1, 1]) oval(k, u + s * 0.053, y + 0.155, 0.141, 0.117, 0.112, shade, 5)
       } else {
         const high = y + 0.25 + (i % 2) * 0.028
         quad(
@@ -284,11 +276,10 @@ function chiller(k: Kit, x: number, w: number) {
             [u + b * 0.26, y + 0.196, 0.169],
             '#705739'
           )
-        else face(k, u, y + 0.124, 0.171, b * 0.461, 0.024, '#915631')
       }
-      if (i % 2 === 0) face(k, u, y - 0.022, 0.206, 0.074, 0.037, ivory)
+      if (i % 3 === 0) face(k, u, y - 0.022, 0.206, 0.074, 0.037, ivory)
     }
-    rail(k, x, y - 0.029, 0.141, w, 0.057, 0.114, iron)
+    k.box(x, y - 0.029, 0.141, w, 0.057, 0.114, iron)
     face(k, x, y - 0.054, 0.202, w, 0.014, '#bfa885')
   }
 }
@@ -333,18 +324,17 @@ function coinMarks(k: Kit, x: number) {
     [0.441, 1.012, 0.034],
     [0.531, 1.1, 0.015],
   ]) {
-    oval(k, x + u, y, 0.011, r * 1.36, r * 1.37, ivory, 6)
-    oval(k, x + u + r * 0.09, y + r * 0.187, 0.016, r, r, '#534c42', 6)
+    oval(k, x + u, y, 0.011, r * 1.36, r * 1.37, ivory, 5)
+    oval(k, x + u + r * 0.09, y + r * 0.187, 0.016, r, r, '#534c42', 5)
   }
-  for (let j = 0; j < 5; j++) {
+  for (let j = 0; j < 4; j++) {
     const y = 0.941 + j * 0.077
-    for (let i = 0; i < 16; i++) {
-      if ((i + j) % 5 === 1) continue
-      const a = x - 0.534 + i * 0.072 - j * 0.009
-      const b = a + ((i % 3) - 1) * 0.026
-      stroke(k, a, y, b, y + 0.059, 0.019, 0.004, shade)
-      if ((i + j) % 3 === 2) stroke(k, b, y + 0.059, a + 0.033, y, 0.019, 0.004, shade)
-      if (i % 4 === 0) stroke(k, a, y + 0.033, a + 0.039, y + 0.029, 0.019, 0.004, shade)
+    for (let i = 0; i < 11; i++) {
+      if ((i + j) % 3 === 1) continue
+      const a = x - 0.503 + i * 0.101 - j * 0.009
+      const b = a + ((i % 3) - 1) * 0.032
+      k.tri([a, y, 0.019], [b - 0.004, y + 0.059, 0.019], [b + 0.004, y + 0.059, 0.019], shade)
+      if ((i + j) % 3 === 2) k.tri([b, y + 0.059, 0.019], [a + 0.028, y, 0.019], [a + 0.036, y, 0.019], shade)
     }
   }
 }
@@ -362,11 +352,11 @@ function coventGarden(k: Kit, w: number) {
     k.box(x, 5.315, 0.038, 0.386, 4.493, 0.076, grey)
   }
   // Painted stock is visible low down where the 1960s render stops.
-  for (let i = 0; i < 8; i++) {
+  for (let i = 1; i < 7; i++) {
     const y = 0.782 + i * 0.077
     face(k, edge + 2.076, y, 0.005, 1.923 - (i % 3) * 0.126, 0.003, '#a9a59b')
-    for (let j = 0; j < 6; j++)
-      face(k, edge + 1.427 + (i % 2) * 0.111 + j * 0.223, y + 0.0385, 0.006, 0.004, 0.073, '#a9a59b')
+    for (let j = 0; j < 3; j++)
+      face(k, edge + 1.761 + (i % 2) * 0.111 + j * 0.223, y + 0.0385, 0.006, 0.004, 0.073, '#a9a59b')
   }
   coinMarks(k, edge + 2.142)
   for (const x of [edge + 0.357, edge + 7.763, w / 2 - 0.455]) {

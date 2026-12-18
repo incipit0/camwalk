@@ -1,13 +1,13 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
-import { casements, face, oval, quad, rail, stroke, twoLights } from '../regional/coventGardenJunction'
+import { casements, face, oval, quad, stroke, twoLights } from '../regional/coventGardenJunction'
 import type { BuildingDetail } from './types'
 
 // The two window faces wrap the entrance on Covent Garden. The central
 // transoms, pine counters, copper letters and brass swan necks show in
 // both the corner view and the photograph looking down Mill Road.
 // https://dynamic-media-cdn.tripadvisor.com/media/photo-o/14/a4/47/c4/5-blends-coffee-house.jpg
-// https://www.hoteles.com/go/england/great-restaurants-cambridge
+// https://static.where-e.com/United_Kingdom/5-Blends-Coffee-House_a54fb5af53ffe5a04b1942e3d87e07f7.jpg
 // April 2026 Street View confirms the five-light oriel and its white cheeks.
 // https://www.google.com/maps/@?api=1&map_action=pano&pano=fR4cDqdtkxDSaE-AbTDyjw&heading=224&pitch=11
 const blue = '#435966',
@@ -19,45 +19,45 @@ const blue = '#435966',
   coffee = 'cafeWindow:#533e31'
 
 function swanNeck(k: Kit, x: number) {
-  // Draw the curved bracket edge-on as a narrow brass band, with a
-  // second strip for the highlight seen straight along the street.
+  // Four short brass sections carry the shade forward and down.
   const hook = [
     [0.537, 3.502],
     [0.703, 3.513],
-    [0.802, 3.597],
-    [0.878, 3.626],
-    [0.955, 3.612],
-    [0.997, 3.544],
+    [0.86, 3.625],
+    [0.976, 3.593],
     [0.991, 3.45],
   ]
   for (let i = 1; i < hook.length; i++) {
     const [a, b] = hook[i - 1],
       [c, d] = hook[i]
-    quad(k, [x - 0.012, b, a], [x + 0.012, b, a], [x + 0.012, d, c], [x - 0.012, d, c], brass)
-    quad(
-      k,
-      [x, b + 0.012, a - 0.008],
-      [x, b - 0.012, a + 0.008],
-      [x, d - 0.012, c + 0.008],
-      [x, d + 0.012, c - 0.008],
-      brass
+    k.box(
+      x,
+      (b + d) / 2,
+      (a + c) / 2,
+      0.022,
+      0.022,
+      Math.hypot(c - a, d - b) + 0.012,
+      brass,
+      Math.atan2(b - d, c - a)
     )
   }
-  oval(k, x, 3.482, 0.553, 0.102, 0.065, brass, 8)
-  k.cyl(x, 3.39, 1.027, 0.054, 0.139, 0.168, brass, 9, -0.457)
+  k.box(x, 3.491, 0.553, 0.093, 0.071, 0.045, brass)
+  k.cyl(x, 3.39, 1.027, 0.054, 0.139, 0.168, brass, 8, -0.457)
   const edge = (i: number): [number, number, number] => {
     const t = (i * Math.PI) / 4
     return [x + 0.093 * Math.cos(t), 3.31 + 0.041 * Math.sin(t), 1.067 + 0.083 * Math.sin(t)]
   }
-  for (let i = 0; i < 8; i++) k.tri([x, 3.289, 1.079], edge(i), edge(i + 1), '!#ffe8b3')
+  for (let i = 1; i < 7; i++) k.tri(edge(0), edge(i), edge(i + 1), '!#ffe8b3')
 }
 function menu(k: Kit, x: number, side: number) {
   k.box(x, 1.779, 0.571, 0.456, 0.681, 0.045, '#d1b08e')
   face(k, x, 1.779, 0.598, 0.419, 0.64, '#25292a')
-  for (let i = 0; i < 6; i++) {
-    const y = 2.024 - i * 0.057
-    face(k, x - 0.036, y, 0.609, 0.154 + ((i * side + 2) % 3) * 0.033, i ? 0.01 : 0.018, '#dfd7c2')
-    if (i > 0) face(k, x + 0.135, y, 0.609, 0.049, 0.011, '#b2b9ae')
+  for (let i = 0; i < 4; i++) {
+    const y = 2.016 - i * 0.084
+    const width = 0.163 + ((i * side + 2) % 3) * 0.034
+    face(k, x - 0.139 + width / 2, y, 0.609, width, i ? 0.011 : 0.017, '#dfd7c2')
+    if (i === 1 || i === 2)
+      k.tri([x + 0.111, y, 0.609], [x + 0.16, y - 0.009, 0.609], [x + 0.16, y + 0.009, 0.609], '#b2b9ae')
   }
   face(k, x, 1.531, 0.611, 0.193, 0.014, white)
   for (const s of [-1, 1]) stroke(k, x + 0.044 * s, 1.545, x + 0.068 * s, 1.626, 0.611, 0.012, white)
@@ -79,7 +79,7 @@ function counter(k: Kit, x: number, w: number, front: boolean) {
       const px = u + dx
       face(k, px, (y + 2.71) / 2, 0.171, 0.012, 2.71 - y, '#383332')
       face(k, px, y, 0.173, 0.041, 0.061, '#4e3c2b')
-      oval(k, px, y - 0.071, 0.179, 0.061, 0.096, '!#ffbe6c', 8)
+      oval(k, px, y - 0.071, 0.179, 0.061, 0.096, '!#ffbe6c', 6)
     }
     for (const j of [-1, 1]) stroke(k, u + j * 0.184, 0.341, u + j * 0.114, 0.793, 0.287, 0.034, '#302c25')
     face(k, u, 0.767, 0.296, 0.329, 0.043, '#705538')
@@ -149,7 +149,7 @@ function coffeeWindow(k: Kit, w: number, side: -1 | 1) {
     [right, r],
   ]) {
     k.box((a + b) / 2, 1.35, 0.26, b - a, 2.803, 0.574, blue)
-    const n = Math.floor((b - a) / 0.054)
+    const n = Math.floor((b - a) / 0.098)
     for (let i = 1; i < n; i++) face(k, a + (i * (b - a)) / n, 1.371, 0.552, 0.007, 2.742, '#394d58')
     menu(k, (a + b) / 2, side)
   }
@@ -165,17 +165,17 @@ function coffeeWindow(k: Kit, w: number, side: -1 | 1) {
   counter(k, x, span, front)
   k.box(x, 1.517, 0.487, span - 0.026, 2.419, 0.013, 'plateGlass:#bccdca')
   for (const s of [-1, 1]) {
-    rail(k, x + s * (span / 2 - 0.032), 1.517, 0.442, 0.064, 2.426, 0.191, white)
-    rail(k, x + (s * span) / 6, 2.397, 0.492, 0.066, 0.579, 0.084, white)
+    k.box(x + s * (span / 2 - 0.032), 1.517, 0.442, 0.064, 2.426, 0.191, white)
+    k.box(x + (s * span) / 6, 2.397, 0.492, 0.066, 0.579, 0.084, white)
     face(k, x + s * (span / 6 - 0.06), 2.392, 0.511, 0.039, 0.54, white)
   }
-  for (const y of [2.092, 2.681]) rail(k, x, y, 0.496, span, 0.068, 0.083, white)
+  for (const y of [2.092, 2.681]) k.box(x, y, 0.496, span, 0.068, 0.083, white)
   for (const y of [2.164, 2.617]) face(k, x, y, 0.51, span / 3 - 0.115, 0.043, white)
   k.box(x, 0.329, 0.424, span + 0.089, 0.073, 0.355, white)
   k.sign(x, 0.841, 0.505, 2.053, 0.347, '5 BLENDS', 'transparent', white, 0, { height: 1.13, weight: 600 })
   k.sign(x, 0.581, 0.501, 2.053, 0.244, 'COFFEE HOUSE', 'transparent', white, 0, { height: 1.09, weight: 600 })
   for (const y of [0.423, 1.018]) {
-    for (let i = -9; i <= 9; i++) face(k, x + i * 0.101, y, 0.507, 0.018, 0.018, white)
+    for (let i = -5; i <= 5; i++) face(k, x + i * 0.18, y, 0.507, 0.022, 0.022, white)
   }
 }
 
@@ -244,13 +244,13 @@ function cornerDoor(k: Kit) {
     oval(k, 0, 0.494, 0.119, 0.393, 0.292, '#ece6d3')
     oval(k, 0, 0.494, 0.126, 0.349, 0.259, blue)
     quad(k, [-0.054, 0.445, 0.135], [0.038, 0.445, 0.135], [0.069, 0.54, 0.135], [-0.085, 0.54, 0.135], white)
-    oval(k, 0.068, 0.505, 0.137, 0.059, 0.066, white, 8)
-    oval(k, 0.068, 0.505, 0.141, 0.033, 0.038, blue, 8)
+    oval(k, 0.068, 0.505, 0.137, 0.059, 0.066, white, 6)
+    oval(k, 0.068, 0.505, 0.141, 0.033, 0.038, blue, 6)
     face(k, 0, 0.428, 0.139, 0.193, 0.013, white)
     for (const x of [-0.038, 0.011]) stroke(k, x, 0.549, x + 0.016, 0.58, 0.136, 0.008, white)
     oval(k, 0, 1.228, 0.125, 0.257, 0.231, '#e6bc44', 12)
     for (const s of [-1, 1]) {
-      oval(k, s * 0.041, 1.227, 0.136, 0.073, 0.119, '#6c421f', 10)
+      oval(k, s * 0.041, 1.227, 0.136, 0.073, 0.119, '#6c421f', 7)
       stroke(k, s * 0.037, 1.181, s * 0.047, 1.272, 0.142, 0.01, '#e0b341')
     }
     k.box(0, 0.876, 0.181, 0.354, 0.068, 0.074, 'metal:#a5a293')

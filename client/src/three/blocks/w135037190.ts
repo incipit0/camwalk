@@ -1,15 +1,6 @@
 import type { Kit } from '../kit'
 import { coventShop } from '../regional/millCoventShops'
-import {
-  casements,
-  dormerSlope,
-  face,
-  oval,
-  quad,
-  rail,
-  stroke,
-  twoLights,
-} from '../regional/coventGardenJunction'
+import { casements, dormerSlope, face, oval, quad, stroke, twoLights } from '../regional/coventGardenJunction'
 import type { BuildingDetail } from './types'
 
 // Lucy Walker's 2017 view records the empty fixing holes in the old board,
@@ -73,8 +64,12 @@ function cottage(k: Kit, w: number) {
   // The two short lines of tooling indicate the scale of the small,
   // weathered namestone between the sash windows, below the eaves.
   face(k, 1.074, 5.661, 0.019, 0.488, 0.167, '#95876c')
-  for (const y of [5.631, 5.691])
-    for (let i = 0; i < 8; i++) face(k, 0.919 + i * 0.044, y, 0.026, 0.028, 0.018, '#716553')
+  for (const y of [5.631, 5.691]) {
+    for (let i = 0; i < 8; i++) {
+      const u = 0.919 + i * 0.044
+      k.tri([u - 0.015, y + 0.013, 0.026], [u, y - 0.014, 0.026], [u + 0.015, y + 0.013, 0.026], '#716553')
+    }
+  }
   k.box(-w / 2 + 0.061, 5.519, 0.102, 0.146, 0.062, 0.062, iron, 0, 0, -0.15)
   for (const x of [-0.653, -0.289]) {
     k.box(x, 4.273, 0.024, 0.039, 1.009, 0.058, '#e4d4ae')
@@ -88,33 +83,7 @@ function cottage(k: Kit, w: number) {
 
 function paperBag(k: Kit, x: number, y: number, w: number, z: number, tone: string) {
   const h = w * 1.244
-  face(k, x, y, z, w, h, tone)
-  const l = x - w / 2
-  quad(
-    k,
-    [l, y - h / 2, z],
-    [l - 0.044, y - h / 2 + 0.012, z - 0.089],
-    [l - 0.044, y + h / 2 + 0.014, z - 0.089],
-    [l, y + h / 2, z],
-    '#a48a60'
-  )
-  const r = x + w / 2
-  quad(
-    k,
-    [r, y - h / 2, z],
-    [r - 0.044, y - h / 2 + 0.012, z - 0.089],
-    [r - 0.044, y + h / 2 + 0.014, z - 0.089],
-    [r, y + h / 2, z],
-    '#826447'
-  )
-  quad(
-    k,
-    [l, y + h / 2, z],
-    [r, y + h / 2, z],
-    [r - 0.044, y + h / 2 + 0.014, z - 0.089],
-    [l - 0.044, y + h / 2 + 0.014, z - 0.089],
-    '#624e37'
-  )
+  k.box(x, y, z - 0.045, w, h, 0.09, tone)
   face(k, x + 0.019, y + 0.018, z + 0.007, w * 0.47, h * 0.327, '#ebd3a7')
   face(k, x + 0.022, y + 0.015, z + 0.014, w * 0.274, 0.012, '#806345')
   for (const s of [-1, 1])
@@ -140,8 +109,8 @@ function display(k: Kit, x: number, width: number, side: number) {
       '#755137'
     )
     stroke(k, (u + tip) / 2, y + 0.184, (u + tip) / 2 - branch * 0.067, y + 0.423, 0.265, 0.014, '#6d5034')
-    for (let j = 1; j < 5; j++) {
-      const t = j / 4
+    for (let j = 1; j <= 3; j++) {
+      const t = j / 3
       face(k, u + (tip - u) * t, y + 0.368 * t, 0.279, j % 2 ? 0.016 : 0.027, 0.027, '!#ffd485')
     }
     if (i % 2 === 0 || i === 3) {
@@ -197,7 +166,7 @@ function shop(k: Kit, w: number) {
               0.064,
               0.067,
               i === 1 ? '#604531' : '#ac8b60',
-              7
+              5
             )
         }
       }
@@ -216,10 +185,10 @@ function shop(k: Kit, w: number) {
   k.box(door, 1.361, 0.117, 1.255, 2.585, 0.013, 'plateGlass:#bccec6')
   k.box(0.676, 1.361, 0.119, 1.475, 2.585, 0.013, 'plateGlass:#c3cfcc')
   for (const x of [-1.527, door, -0.27, -0.066, 0.417, 0.913, 1.406]) {
-    rail(k, x, 1.344, 0.115, 0.048, 2.691, 0.068, green)
+    k.box(x, 1.344, 0.115, 0.048, 2.691, 0.068, green)
     face(k, x - 0.016, 1.339, 0.152, 0.009, 2.55, '#5d695d')
   }
-  for (const y of [0.128, 2.181]) rail(k, -0.061, y, 0.125, 2.968, 0.071, 0.071, green)
+  for (const y of [0.128, 2.181]) k.box(-0.061, y, 0.125, 2.968, 0.071, 0.071, green)
   face(k, door + 0.321, 0.129, 0.166, 0.312, 0.042, '#b0aaa0')
   for (const s of [-1, 1]) {
     const u = door + s * 0.061
@@ -235,7 +204,7 @@ function shop(k: Kit, w: number) {
     k.box(x, 2.634, 0.342, 0.079, 0.021, 0.072, '!#ffe8af')
   }
   k.box(0, 3.165, 0.246, w - 0.018, 0.653, 0.554, '#d7d7d2')
-  for (let j = 1; j < 69; j++) face(k, (j / 69 - 0.5) * w, 3.161, 0.528, 0.008, 0.624, '#c8c5bf')
+  for (let j = 1; j < 36; j++) face(k, (j / 36 - 0.5) * w, 3.161, 0.528, 0.01, 0.624, '#c8c5bf')
   k.sign(-0.064, 3.156, 0.546, 3.978, 0.539, 'BARNEYS', 'transparent', '#bdb8ad', 0, {
     weight: 900,
     tracking: 0.303,
