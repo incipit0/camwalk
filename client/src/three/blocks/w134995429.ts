@@ -1,52 +1,244 @@
 import type { Kit } from '../kit'
-import { millRoadShop, shopFrame } from '../regional/millRoad'
+import { fascia, millGables, panel, quad, strip } from '../regional/millGables'
 import type { BuildingDetail } from './types'
 
-// 100A–102A share a shop but retain both projecting bays upstairs. The
-// shopkeeper's photo shows the cash machine to the left of the exit, with
-// the store plan between that door and the entrance to the right.
-// https://www.alamin.co.uk/news-and-media
-// https://www.alamin.co.uk/wp-content/uploads/2020/05/abdul-kayum-arain-1-alamin.png
+// Both 100A and 102A are in this outline. September 2021 shows the pair
+// of green oriels and central chimney. In October 2024 the machine left
+// of the exit has gone, but the transfer panel, plan and café signs remain.
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=1VeA68PFhuSjIQW7a6JxAw&heading=212&pitch=13&fov=81
+// https://www.google.com/maps/@?api=1&map_action=pano&pano=ghIcltYJmyW2WIbKWNREHg&heading=158&pitch=3&fov=75
 // https://indiecambridge.com/wp-content/uploads/2022/04/The-Indie-93-4-Low-res.pdf#page=18
-// https://docs.planning.org.uk/20250307/179/SSNS3RDXI4B00/xyr94ivz1w0l0541.pdf#page=4
-const jade = '#15514a',
-  awning = '#277f78',
-  gold = '#d8b960'
-function grocer(k: Kit, w: number) {
-  shopFrame(k, w, jade)
-  const step = w / 2
-  k.box(0, 0.365, 0.108, w - 0.432, 0.832, 0.052, 'stone:#dfd9cb')
-  k.box(0, 0.146, 0.143, w - 0.429, 0.374, 0.044, 'stone:#6c7772')
-  for (const s of [-1, 1]) {
-    const x = (s * step) / 2
-    k.sign(x, 3.147, 0.279, 3.272, 0.483, 'AL-AMIN', 'transparent', '#f5f0dc', 0, {
-      font: 'Arial',
-      weight: 650,
-      tracking: 0.074,
-      height: 0.84,
-    })
-    k.box(x, 2.775, 0.485, step - 0.153, 0.08, 0.801, awning, 0.234)
-    k.box(x, 2.58, 0.865, step - 0.15, 0.248, 0.065, awning)
-    k.box(x, 2.46, 0.868, step - 0.159, 0.03, 0.071, '#e2dece')
-    k.box(s * 3.642, 1.536, 0.123, 3.646, 1.48, 0.082, 'shopWindow:#cfbf99')
-    k.box(s * 3.642, 2.341, 0.171, 3.646, 0.198, 0.097, gold)
-    for (let i = 1; i <= 9; i++) k.box(s * (1.826 + i * 0.366), 2.342, 0.227, 0.055, 0.179, 0.021, '#99752d')
-    k.box(s * 3.642, 0.785, 0.178, 3.653, 0.08, 0.161, jade)
-    k.box(s * 3.642, 1.534, 0.184, 0.082, 1.474, 0.108, jade)
-    const door = s * 1.157
-    k.box(door, 1.197, 0.152, 1.163, 2.493, 0.127, jade)
-    k.box(door, 1.243, 0.224, 0.993, 2.186, 0.042, 'shopWindow:#d6d5b6')
-    for (const y of [0.119, 1.075, 1.361]) k.box(door, y, 0.255, 0.992, 0.136, 0.034, '#c5c8bf')
+// https://capturingcambridge.org/wp-content/uploads/2023/12/Mill-Road-South-Side.pdf#page=68
+// https://docs.planning.org.uk/20250307/179/SSNS3RDXI4B00/xyr94ivz1w0l0541.pdf#page=18
+const jade = { body: '#166353', shade: '#16413e', edge: '#3f8978' },
+  gold = '#d4ab5c',
+  ivory = '#ece9da',
+  awning = '#438e7f'
+
+// The square capitals recur on the fascia and both glass doors. Draw
+// their strokes together with the timber work, without three extra maps.
+function wordmark(k: Kit, x: number, y: number, z: number, scale: number, ink: string) {
+  const stroke = (a: number, b: number, u: number, v: number) =>
+    strip(k, x + a * scale, y + b * scale, x + u * scale, y + v * scale, z, 0.038 * scale, ink)
+  // AL-AMIN
+  for (const c of [-0.71, -0.029]) {
+    stroke(c - 0.09, -0.105, c, 0.117)
+    stroke(c + 0.09, -0.105, c, 0.117)
+    stroke(c - 0.06, -0.032, c + 0.06, -0.032)
   }
-  // Recessed machine surround, screen, keypad and dark cash slot.
-  k.box(-3.697, 1.537, 0.25, 1.092, 1.477, 0.163, '#272a34')
-  k.box(-3.697, 1.39, 0.342, 0.808, 1.006, 0.077, 'metal:#b2b3a7')
-  k.box(-3.788, 1.61, 0.389, 0.449, 0.407, 0.028, 'glass:#5f7081')
-  k.box(-3.697, 1.24, 0.434, 0.459, 0.046, 0.163, '#444851', 0.28)
-  k.box(-3.697, 1.062, 0.395, 0.386, 0.047, 0.032, '#202427')
-  k.box(0, 1.517, 0.157, 1.017, 1.56, 0.058, '#e2dfcf')
-  for (const [i, tint] of ['#b39843', '#45709a', '#828c47', '#b25347'].entries())
-    k.box(i * 0.168 - 0.248, 1.493, 0.192, 0.061, 0.945 - i * 0.089, 0.026, tint)
+  stroke(-0.55, 0.114, -0.55, -0.113)
+  stroke(-0.552, -0.094, -0.414, -0.094)
+  stroke(-0.332, 0, -0.222, 0)
+  for (const d of [-1, 1]) {
+    const u = 0.232 + d * 0.093
+    stroke(u, -0.113, u, 0.113)
+    stroke(u, 0.102, 0.232, -0.024)
+    stroke(0.65 + d * 0.084, 0.113, 0.65 + d * 0.084, -0.113)
+  }
+  stroke(0.45, 0.113, 0.45, -0.113)
+  stroke(0.568, 0.107, 0.732, -0.107)
+}
+
+// ENTRANCE on the narrow strip across the right-hand door. The capitals
+// and the two red decals share one draw with the rest of the joinery.
+function entranceStrip(k: Kit, door: number) {
+  const stroke = (i: number, x: number, y: number, u: number, v: number) => {
+    const a = door + (i - 3.5) * 0.084 - 0.026
+    strip(k, a + 0.052 * x, 1.016 + 0.071 * y, a + 0.052 * u, 1.016 + 0.071 * v, 0.238, 0.013, '#813a36')
+  }
+  for (const i of [0, 6, 7]) {
+    stroke(i, 0, 0, 0, 1)
+    stroke(i, 0, 0, 1, 0)
+    stroke(i, 0, 1, 1, 1)
+    if (i !== 6) stroke(i, 0, 0.51, 0.78, 0.51)
+  }
+  for (const i of [1, 5]) {
+    stroke(i, 0, 0, 0, 1)
+    stroke(i, 0, 1, 1, 0)
+    stroke(i, 1, 0, 1, 1)
+  }
+  stroke(2, 0, 1, 1, 1)
+  stroke(2, 0.5, 1, 0.5, 0)
+  stroke(3, 0, 0, 0, 1)
+  stroke(3, 0, 1, 0.9, 1)
+  stroke(3, 0.9, 1, 0.9, 0.51)
+  stroke(3, 0.9, 0.51, 0, 0.51)
+  stroke(3, 0.39, 0.51, 1, 0)
+  stroke(4, -0.05, 0, 0.5, 1.05)
+  stroke(4, 1.05, 0, 0.5, 1.05)
+  stroke(4, 0.18, 0.37, 0.82, 0.37)
+}
+
+function blinds(k: Kit, w: number) {
+  const span = w / 2 - 0.196
+  for (const s of [-1, 1]) {
+    const x = (s * w) / 4
+    panel(k, x, 3.069, 0.381, span, 0.541, s > 0 ? '#218352' : '#126046')
+    panel(k, x, 3.306, 0.386, span, 0.019, gold)
+    panel(k, x, 2.824, 0.386, span, 0.017, '#a64639')
+    // Separate rollers and valances, with a gap over the store plan.
+    quad(
+      k,
+      [x - span / 2, 2.794, 0.34],
+      [x + span / 2, 2.794, 0.34],
+      [x + span / 2, 2.584, 1.081],
+      [x - span / 2, 2.584, 1.081],
+      awning
+    )
+    panel(k, x, 2.464, 1.081, span, 0.257, awning)
+    panel(k, x, 2.564, 1.089, span, 0.066, ivory)
+    for (const d of [-1, 1]) {
+      const u = x + d * (span / 2 - 0.098)
+      quad(k, [u, 2.386, 0.227], [u, 2.425, 0.227], [u, 2.592, 1.084], [u, 2.553, 1.084], '#8a918c')
+    }
+  }
+  wordmark(k, -w / 4 + 0.036, 3.043, 0.393, 1.149, ivory)
+  k.sign(
+    w / 4,
+    2.426,
+    1.096,
+    5.533,
+    0.219,
+    'FRESH MEAT · FRESH FRUITS & VEGETABLES · HERBS & SPICES',
+    'transparent',
+    ivory,
+    0,
+    {
+      font: 'Arial',
+      height: 0.761,
+      weight: 700,
+    }
+  )
+  k.box(0, 3.044, 0.291, 0.409, 0.73, 0.273, jade.shade)
+  k.tri([-0.212, 3.397, 0.429], [0.212, 3.397, 0.429], [0, 3.588, 0.429], jade.body)
+  k.sign(0, 3.018, 0.434, 0.357, 0.292, 'حلال', 'transparent', ivory, 0, { font: 'Arial', height: 0.642 })
+  // Narrow cresting along the iron cornice, interrupted by the central
+  // corbel, above the two canopies.
+  for (let i = -28; i <= 28; i++) {
+    const x = i * 0.191
+    if (i) k.tri([x - 0.043, 3.461, 0.455], [x + 0.043, 3.461, 0.455], [x, 3.587, 0.455], jade.shade)
+  }
+}
+
+function plan(k: Kit) {
+  panel(k, 0, 0.154, 0.154, 1.193, 0.412, 'plaster:#67736e')
+  panel(k, 0, 0.558, 0.155, 1.193, 0.391, 'plaster:#efeee6')
+  panel(k, 0, 0.377, 0.16, 0.011, 0.737, '#878984')
+  panel(k, 0, 1.517, 0.177, 1.097, 1.622, jade.shade)
+  panel(k, 0, 1.517, 0.189, 0.997, 1.527, ivory)
+  panel(k, 0, 2.019, 0.194, 0.803, 0.025, '#985344')
+  panel(k, 0, 1.441, 0.194, 0.711, 1.105, '#857467')
+  panel(k, 0, 1.441, 0.198, 0.669, 1.052, ivory)
+  const rows = ['#dbb335', '#814a6b', '#4169a1', '#678957']
+  for (const [i, ink] of rows.entries()) {
+    const x = i * 0.134 - 0.203,
+      y = 1.45 + (i - 2) * 0.037
+    panel(k, x, y, 0.203, 0.054, 0.752, ink)
+    panel(k, x + 0.026, y + 0.359, 0.206, 0.103, 0.042, ink)
+    panel(k, 0.412, 1.424 - i * 0.079, 0.209, 0.082, 0.034, ink)
+  }
+}
+
+function goods(k: Kit, x: number, wide: boolean) {
+  // Mixed products on two real shelves in front of the parallax room.
+  const tints = ['#b76145', '#e1b353', '#789662', '#d3c9b6', '#bf7756', '#ba993f']
+  const span = wide ? 1.331 : 1.035
+  for (const s of [-1, 1]) panel(k, x + s * (span / 2 - 0.035), 1.295, 0.162, 0.039, 1.096, '#917c5d')
+  panel(k, x, 0.938, 0.153, span - 0.071, 0.234, '#745642')
+  for (let r = 0; r < 2; r++) {
+    const y = 1.068 + r * 0.338
+    panel(k, x, y, 0.186, span, 0.056, '#cba77d')
+    quad(
+      k,
+      [x - span / 2, y + 0.028, 0.186],
+      [x + span / 2, y + 0.028, 0.186],
+      [x + span / 2, y + 0.028, 0.106],
+      [x - span / 2, y + 0.028, 0.106],
+      '#ddc196'
+    )
+    for (let j = 0; j < 6; j++) {
+      const u = x + (j - 2.5) * (wide ? 0.205 : 0.152),
+        h = 0.213 + 0.038 * ((r + j) % 3)
+      panel(k, u, y + 0.028 + h / 2, 0.173, wide ? 0.179 : 0.129, h, tints[(j + r * 2) % 6])
+      panel(k, u, y + 0.162, 0.177, wide ? 0.134 : 0.093, 0.067, '#efdfb0')
+      if ((r + j) % 2) panel(k, u, y + h + 0.036, 0.179, wide ? 0.119 : 0.087, 0.021, '#b09d72')
+    }
+  }
+}
+
+function grocer(k: Kit, w: number) {
+  fascia(k, w, jade)
+  blinds(k, w)
+  for (const s of [-1, 1]) {
+    const x = s * 3.642
+    // Green marble-look dado below the larger pale tiles.
+    panel(k, x, 0.154, 0.154, 3.804, 0.412, 'plaster:#67736e')
+    panel(k, x, 0.558, 0.155, 3.804, 0.391, 'plaster:#efeee6')
+    for (let j = -3; j <= 3; j++) panel(k, x + j * 0.493, 0.384, 0.16, 0.011, 0.764, '#878984')
+    const door = s * 1.157
+    k.box(door, 1.233, 0.052, 1.044, 2.419, 0.054, 'retailWindow:#96a696')
+    k.box(door, 1.229, 0.209, 1.046, 2.443, 0.011, 'plateGlass:#aac9be')
+    for (const d of [-1, 1]) {
+      const u = door + 0.548 * d
+      k.box(u, 1.322, 0.149, 0.093, 2.746, 0.287, jade.body)
+      panel(k, u, 1.105, 0.302, 0.033, 0.321, '#aba699')
+    }
+    panel(k, door, 0.081, 0.226, 1.039, 0.167, '#bdbdbc')
+    panel(k, door, 0.568, 0.226, 1.028, 0.672, '#82928a')
+    for (let j = -2; j <= 2; j++) panel(k, door, 0.581 + j * 0.099, 0.232, 0.677 - j * 0.04, 0.011, '#58635e')
+    panel(k, door, 1.052, 0.23, 0.949, 0.134, ivory)
+    panel(k, door, 1.369, 0.227, 0.771, 0.233, '#cbc8bf')
+    wordmark(k, door + 0.012, 1.369, 0.234, 0.391, '#8f423b')
+    if (s < 0) {
+      for (const h of [1.034, 1.071]) panel(k, door - 0.107, h, 0.237, 0.366, 0.014, '#813a36')
+      panel(k, door + 0.269, 1.051, 0.24, 0.241, 0.046, '#ab4b3e')
+      k.tri([door + 0.331, 0.986, 0.241], [door + 0.42, 1.049, 0.241], [door + 0.331, 1.116, 0.241], '#ab4b3e')
+    } else entranceStrip(k, door)
+    k.box(x, 1.569, 0.063, 3.719, 1.585, 0.074, 'retailWindow:#989678')
+    k.box(x, 1.551, 0.241, 3.753, 1.496, 0.013, 'plateGlass:#b5cfc8')
+    k.box(x, 0.772, 0.158, 3.761, 0.088, 0.291, jade.body)
+    panel(k, x, 2.352, 0.264, 3.751, 0.281, gold)
+    for (let j = -10; j <= 10; j++) {
+      const u = x + j * 0.176
+      quad(
+        k,
+        [u - 0.063, 2.359, 0.268],
+        [u, 2.26, 0.268],
+        [u + 0.063, 2.359, 0.268],
+        [u, 2.457, 0.268],
+        '#a4803f'
+      )
+    }
+    for (const u of [3.141, 4.321]) panel(k, s * u, 1.517, 0.275, 0.068, 1.472, jade.body)
+  }
+  plan(k)
+  goods(k, -2.456, true)
+  goods(k, 2.435, true)
+  goods(k, 3.739, false)
+  // The former cash-point opening is covered, with a two-tone poster
+  // beside it. Do not model an operational machine or old withdrawal sign.
+  panel(k, -3.731, 1.524, 0.201, 1.123, 1.464, jade.shade)
+  panel(k, -3.731, 1.842, 0.209, 1.038, 0.714, '#e7e1ca')
+  panel(k, -3.731, 1.168, 0.211, 1.038, 0.647, '#2f2f30')
+  panel(k, -4.924, 1.513, 0.195, 1.11, 1.356, '#262a2c')
+  panel(k, -4.924, 1.843, 0.201, 1.049, 0.633, '#e1b534')
+  for (const s of [-1, 1]) {
+    const x = -4.924 + 0.241 * s
+    const y = 1.844 + 0.075 * s
+    panel(k, -4.924, y, 0.212, 0.529, 0.046, '#373324')
+    k.tri([x, y - 0.074, 0.213], [x + s * 0.132, y, 0.213], [x, y + 0.074, 0.213], '#373324')
+  }
+  for (const h of [1.066, 1.217]) panel(k, -4.924, h, 0.204, 0.711, 0.078, gold)
+  panel(k, 4.936, 1.516, 0.212, 1.12, 1.408, ivory)
+  panel(k, 4.936, 1.943, 0.218, 0.883, 0.107, '#93403b')
+  panel(k, 4.936, 1.936, 0.222, 0.588, 0.026, ivory)
+  for (let j = 0; j < 3; j++) panel(k, 4.936, 1.663 - j * 0.103, 0.22, 0.602 + j * 0.064, 0.026, '#80766c')
+  panel(k, 3.739, 0.927, 0.191, 1.091, 0.186, ivory)
+  for (const s of [-1, 1]) {
+    strip(k, 4.607, 1.013 + s * 0.033, 5.285, 1.247 + s * 0.069, 0.226, 0.054, '#b09764')
+  }
+  strip(k, 4.752, 1.067, 5.285, 1.247, 0.229, 0.064, '#758056')
+  strip(k, 5.093, 1.183, 5.193, 1.217, 0.233, 0.063, '#a24e3a')
 }
 
 const model: BuildingDetail = {
@@ -54,6 +246,17 @@ const model: BuildingDetail = {
   name: 'Al-Amin',
   aliases: ['Al Amin', '100A–102A Mill Road', '100A Mill Road', '102A Mill Road'],
   view: [1463.4, 508.4, 1457.75, 517.55, 3.9],
-  ...millRoadShop([1462.6, 520.6], grocer, 2),
+  ...millGables({
+    front: [1462.6, 520.6],
+    wing: 'grocer',
+    shop: grocer,
+    downpipe: '#c0c4bf',
+    bays: [
+      { timber: '#1d5746', plaster: 'plaster:#eee4cf', glass: 'glass:#7f96a4', curtains: true },
+      { timber: '#185545', plaster: 'plaster:#f2ead9', glass: 'glass:#7b8d9c', curtains: true },
+    ],
+    dormers: [-2.862, 2.789],
+    stackAt: 0,
+  }),
 }
 export default model
