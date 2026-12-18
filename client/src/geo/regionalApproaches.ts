@@ -61,8 +61,56 @@ for (const { name, pos, view, pitch, aliases } of regionalBlockViews) {
 function stationShop(name: string, pos: Vec2, view: Vec2, ...aliases: string[]): Viewpoint {
   return { name: name + ' · Station Square', pos, view, pitch: 0.17, aliases }
 }
+
+// These ways have a distinct subject and a public approach. Keep the original
+// longest-segment midpoint as the physical pin (view). Search, walking and
+// teleporting to that pin all use the street-side camera (pos).
+const wayApproaches: Viewpoint[] = [
+  // Robinson College. The ramp w106337100 is private and High Court is
+  // upstairs. Face the entrance corner from Herschel Road and Grange Road.
+  {
+    name: 'High Court',
+    pos: [-818.4, -24],
+    view: [-833, -174.15], // w143413306
+    pitch: 0.1,
+    aliases: ['Robinson High Court'],
+  },
+  {
+    name: 'Long Court',
+    pos: [-820.8, -24],
+    view: [-826.35, -121.45], // w143413290
+    pitch: 0.1,
+    aliases: ['Robinson Long Court'],
+  },
+  {
+    name: 'Hershel Court',
+    pos: [-810, -48],
+    view: [-887.65, -62.15], // w143413326
+    pitch: 0.1,
+    aliases: ['Herschel Court', 'Robinson Herschel Court'],
+  },
+  // Trumpington Street, opposite Nos. 33–34. The passage is private.
+  {
+    name: "Tunwell's Court",
+    pos: [156, 399.6],
+    view: [170.35, 396.75], // w1218908458
+    pitch: 0.16,
+    aliases: [],
+  },
+  // The midpoint overlaps water w431162577 west of the tagged bridge.
+  // Stand on the level Lammas Land footway w87285855, clear of the kerb.
+  {
+    name: 'The Fen Causeway',
+    pos: [-210, 674.4],
+    view: [-198.5, 671.7], // w53456163
+    pitch: 0,
+    aliases: [],
+  },
+]
+
 export const regionalApproaches = [
   ...regionalStops.values(),
+  ...wayApproaches,
   stationShop('Caffè Nero', [1316.4, 1056], [1308.39, 1052.38], 'Nero Station Square'),
   stationShop('Greggs', [1323.6, 1041.6], [1315.14, 1037.72]),
   stationShop('Wasabi', [1329.6, 1027.2], [1321.88, 1023.06]),
