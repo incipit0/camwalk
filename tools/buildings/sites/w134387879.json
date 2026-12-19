@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "The Senate",
+      "address": "1 St Mary’s Passage",
+      "source": "https://commons.wikimedia.org/wiki/File:1_St_Mary%27s_Passage,_Cambridge.jpg",
+      "windows": "Dark-framed restaurant glazing below painted render. Three hooded sash windows on the first floor with smaller divided lights above."
+    }
+  ],
+  "lastVerified": "2026-12-19",
+  "issues": [
+    "The three visible window bays follow the 22 July 2022 street photograph. The old listing description counts five windows.",
+    "The listing records a tiled roof behind a parapet. The straight 10.98 m ridge between the taller party walls and the flat rear section are estimates. The survey peaks at 13.4 m.",
+    "The recess and counter depths are estimates. Outdoor seating varies and is omitted from the walkable area."
+  ]
+}
