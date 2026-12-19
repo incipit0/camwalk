@@ -281,9 +281,14 @@ export function World({
             </button>
             {deck ? (
               <div className="punt-tip control-tip" role="status">
-                {deck === 'helm' || deck === 'moor' ? (
+                {deck === 'launch' ? (
                   <>
-                    <span>W to push off · S to reverse · A / D to steer</span>
+                    <span>Hold S to back out of the berth</span>
+                    <span>Pull the stick down to back out of the berth</span>
+                  </>
+                ) : deck === 'helm' || deck === 'moor' ? (
+                  <>
+                    <span>W forward · S reverse · A / D to steer</span>
                     <span>Stick up / down to pole · Left / right to steer</span>
                   </>
                 ) : deck === 'seated' ? (
@@ -293,9 +298,9 @@ export function World({
                 ) : deck === 'riding' ? (
                   'Walk to the cushions to sit down'
                 ) : deck === 'berth' ? (
-                  'Walk back to step ashore'
+                  'Walk to the landing to step ashore'
                 ) : deck === 'bow' ? (
-                  'Step ashore at the bow · Steer from the stern'
+                  'Walk past the seats to take control'
                 ) : deck === 'till' ? (
                   'Return to your berth to step ashore'
                 ) : (

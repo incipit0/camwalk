@@ -17,5 +17,5 @@ export const southBerths = southSlots.map((u, i) => {
   const { edge, angle, height } = southPier
   const s = Math.sin(angle)
   const [x, z] = southPoint(u + 3.72 * s, edge + 0.67 * s + 3.72 * Math.cos(angle))
-  return { x, z, yaw: yaw + Math.PI + angle, color: i % 2 ? '#644136' : '#314255', height }
+  return { x, z, yaw: yaw + angle, color: i % 2 ? '#644136' : '#314255', height }
 })

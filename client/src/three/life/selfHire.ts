@@ -9,7 +9,7 @@ const starboard = (p: Pose, b: Hull) => (p.x - b.x) * Math.cos(b.yaw) - (p.z - b
 const aft = (p: Pose, b: Hull) => (p.x - b.x) * Math.sin(b.yaw) + (p.z - b.z) * Math.cos(b.yaw)
 
 const moored = (b: Hull & { id: number }) => b.x === hireBerths[b.id].x && b.z === hireBerths[b.id].z
-const bowFirst = (b: PuntPose) => Math.cos(b.yaw - hireBerths[b.id].yaw) < 0
+const bowFirst = (b: PuntPose) => Math.cos(b.yaw - hireBerths[b.id].yaw) > 0
 
 // Bring the last few feet alongside when the player lets go of the pole.
 // Accept either end first, but only in the open slot opposite the gate.
@@ -43,12 +43,14 @@ function freeSeat(p: Pose, b: PuntPose, fleet?: HireFleetState) {
 export function puntMode(p: Pose, fleet?: HireFleetState) {
   const b = p.punt
   if (!b) return
-  if (b.control) return !moored(b) && canMoor(b, fleet) ? 'moor' : 'helm'
+  if (b.control) {
+    if (moored(b)) return bowFirst(b) ? 'launch' : 'helm'
+    return canMoor(b, fleet) ? 'moor' : 'helm'
+  }
   if (b.seat !== undefined) return 'seated'
   const driver = fleet?.hulls[b.id].driver
   const z = aft(p, b)
-  if (z >= 2 && z <= 3.75 && (!driver || driver === fleet?.me))
-    return moored(b) && !bowFirst(b) ? 'berth' : 'till'
+  if (z >= 2 && z <= 3.75 && (!driver || driver === fleet?.me)) return moored(b) ? 'berth' : 'till'
   if (freeSeat(p, b, fleet) !== undefined) return 'sit'
   if (driver && driver !== fleet?.me) return 'riding'
   return moored(b) && bowFirst(b) ? 'bow' : 'deck'
@@ -79,7 +81,7 @@ export function togglePunt(p: Pose, fleet?: HireFleetState) {
   if (b.control) {
     if (mode === 'moor') {
       const home = hireBerths[b.id]
-      const yaw = home.yaw - (bowFirst(b) ? Math.PI : 0)
+      const yaw = bowFirst(b) ? home.yaw : home.yaw + Math.PI
       p.yaw += Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw))
       b.x = home.x
       b.z = home.z
@@ -103,6 +105,9 @@ function clear(id: number, x: number, z: number, yaw: number, fleet?: HireFleetS
 }
 
 function stroke(p: Pose, b: PuntPose, push: number, turn: number, dt: number, fleet?: HireFleetState) {
+  // Holding walk-forward while taking the pole must not nudge the bow
+  // into the landing and close boarding for the next passenger.
+  if (moored(b) && (bowFirst(b) ? push > 0 : push < 0)) push = 0
   // A tap completes a stroke. Only the planted part adds thrust. During
   // recovery the punt coasts, and steering trails the pole like a rudder.
   const drive = Math.abs(push) > 0.12 ? Math.sign(push) : 0
@@ -156,12 +161,13 @@ function board(p: Pose, dx: number, dz: number, fleet?: HireFleetState) {
   if ((!dx && !dz) || p.x < west || p.x > east || p.z < north || p.z > south) return
   for (const [id, home] of hireBerths.entries()) {
     if (Math.abs(p.x - home.x) > 5 || Math.abs(p.z - home.z) > 5 || Math.abs(p.y - home.height) > 0.18) continue
-    const z = aft(p, home)
+    // The landing stays at the home bow even after a stern-first return.
+    const forward = -aft(p, home)
     if (
-      z < 3.7 ||
-      z > 4.23 ||
+      forward < 3.7 ||
+      forward > 4.23 ||
       Math.abs(starboard(p, home)) > 0.59 ||
-      dx * Math.sin(home.yaw) + dz * Math.cos(home.yaw) >= -0.05
+      dx * Math.sin(home.yaw) + dz * Math.cos(home.yaw) <= 0.05
     )
       continue
     const boat = fleet?.hulls[id]
@@ -212,7 +218,8 @@ export function updatePunt(
     const end = moored(b) ? (bowFirst(b) ? -1 : 1) : 0
     const next = clamp(z + (dx * s + dz * c) * step, end < 0 ? -4.25 : -3.38, end > 0 ? 4.25 : 3.38)
     const width = next > 2 || next < -2.8 ? 0.44 : 0.23
-    const occupied = next > 2.35 && next < 3.49 && fleet?.hulls[b.id].driver
+    const driver = fleet?.hulls[b.id].driver
+    const occupied = next > 2.35 && next < 3.49 && driver && driver !== fleet?.me
     const side = clamp(x + (dx * c - dz * s) * step, -width, occupied ? -0.23 : width)
     if (Math.hypot(side - x, next - z) > 0.0001) p.bodyYaw = b.yaw + Math.atan2(x - side, z - next)
     x = side

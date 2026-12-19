@@ -558,7 +558,7 @@ export function Pilot(props: PilotProps) {
       props.onDeck(mode)
     }
     if (mode === 'till' || mode === 'berth') best = take
-    else if (mode === 'helm') best = release
+    else if (mode === 'helm' || mode === 'launch') best = release
     else if (mode === 'moor') best = tieUp
     else if (mode === 'sit') best = sit
     if (!mode)

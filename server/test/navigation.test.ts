@@ -542,25 +542,25 @@ test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back 
   assert.deepEqual(searchWaypoints('self hire')[0], berth)
   assert.deepEqual(resolveWaypoint('punts')?.pos, destinations.dock)
   const landing = safeLanding(world, R, player, berth.pos)!
-  assert.ok(!landing.snapped && Math.abs(landing.yaw! - millBerth.yaw) < 0.001)
+  assert.ok(!landing.snapped && Math.abs(landing.yaw! - millBerth.yaw - Math.PI) < 0.001)
   const p = assertGuidedWalk(destinations.dock, berth.pos, 4, berth.name)
-  const s = Math.sin(millBerth.yaw),
-    c = Math.cos(millBerth.yaw)
+  const s = Math.sin(landing.yaw!),
+    c = Math.cos(landing.yaw!)
   function pace(forward: number, sideways = 0) {
     motor.move(player, capsule, p, sideways * c - forward * s, -sideways * s - forward * c, false)
     world.step()
   }
-  const aft = () => (p.x - millBerth.x) * s + (p.z - millBerth.z) * c
+  const shoreward = () => (p.x - millBerth.x) * s + (p.z - millBerth.z) * c
   const across = () => (p.x - millBerth.x) * c - (p.z - millBerth.z) * s
   // Even with the punt absent the pontoon remains safe to stand on.
   for (let i = 0; i < 80; i++) pace(4)
   assert.ok(Math.abs(p.y - millGate.height) < 0.02)
-  assert.ok(aft() > 3.7 && aft() < 4.25 && Math.abs(across()) < 0.2)
+  assert.ok(shoreward() > 3.7 && shoreward() < 4.25 && Math.abs(across()) < 0.2)
   // The ramp opens onto the entire pontoon. Sidestep to the neighbouring berth and back.
   for (let i = 0; i < 30; i++) pace(0, 4)
-  assert.ok(Math.abs(across() - (millSlots[2] - millGate.u)) < 0.3 && aft() > 3.7)
+  assert.ok(Math.abs(across() - (millSlots[2] - millGate.u)) < 0.3 && shoreward() > 3.7)
   for (let i = 0; i < 30; i++) pace(0, -4)
-  assert.ok(Math.abs(across()) < 0.2 && aft() > 3.7)
+  assert.ok(Math.abs(across()) < 0.2 && shoreward() > 3.7)
   for (let i = 0; i < 50; i++) pace(-4)
   assert.ok(distance([p.x, p.z], berth.pos) < 0.7 && Math.abs(p.y) < 0.03)
 })
@@ -596,7 +596,7 @@ test('Walk onto every hire punt and back via the three landing stages', () => {
     assert.ok(!walk([b.x, b.z], 50))
     const s = Math.sin(b.yaw),
       c = Math.cos(b.yaw)
-    assert.ok(Math.abs((p.x - b.x) * s + (p.z - b.z) * c - 4.11) < 0.1, 'stern ' + i)
+    assert.ok(Math.abs((p.x - b.x) * s + (p.z - b.z) * c + 4.11) < 0.1, 'bow ' + i)
     assert.ok(Math.abs((p.x - b.x) * c - (p.z - b.z) * s) < 0.1, 'centre ' + i)
     assert.ok(Math.abs(p.y - b.height) < 0.02, 'height ' + i)
     for (const point of route.reverse()) assert.ok(walk(point), 'ashore from boat ' + i)

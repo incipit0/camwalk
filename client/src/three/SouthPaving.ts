@@ -1451,7 +1451,7 @@ function grantaPlace(k: Kit) {
       k.box(run / 2, height - 0.028, back + (j + 0.5) * plank, run, 0.056, plank - 0.009, '#8b7562')
     for (const { left, tip, corner, right, depth } of southTreads) {
       // The steps taper between adjacent boats. Keep the posts in the
-      // recesses so passengers can walk directly onto each stern.
+      // recesses so passengers can walk directly onto each bow.
       const surface = (a: number, b: number, t: number): V => [a + t * (b - a), height, edge + t * depth]
       const l = (t: number) => surface(left, tip, t)
       const r = (t: number) => surface(right, corner, t)

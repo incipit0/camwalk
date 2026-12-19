@@ -9,7 +9,7 @@ export function southOpening(X: number, Z: number) {
   return u >= 0 && u <= length && Math.abs((X - x) * s + (Z - z) * c) < 0.05
 }
 
-// The bevels follow each stern with a 2 cm gap. Truncate the narrow
+// The bevels follow each bow with a 2 cm gap. Truncate the narrow
 // tips so the sloping sides leave a clear space beside the next hull.
 export const southTreads = southSlots.map((u) => {
   const reach = 1.34 * Math.sin(angle),

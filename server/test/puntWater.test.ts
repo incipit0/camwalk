@@ -9,24 +9,27 @@ import { puntRoutes } from '../../client/src/three/life/puntMotion'
 import { canFloat, puntClearance } from '../../client/src/three/life/puntWater'
 import { togglePunt, updatePunt } from '../../client/src/three/life/selfHire'
 
-test('Each hire punt can push off and turn out of a full row without crossing a landing', () => {
+test('Each hire punt can reverse and turn out of a full row without crossing a landing', () => {
   assert.equal(hireBerths.length, 28)
   for (const [id, { x, z, yaw, height }] of hireBerths.entries()) {
     const s = Math.sin(yaw),
       c = Math.cos(yaw)
     assert.ok(canFloat(x, z, yaw, id))
     assert.equal(puntClearance(x, z), Infinity)
-    assert.equal(canFloat(x + 0.04 * s, z + 0.04 * c, yaw, id), false)
-    const p: Pose = { x: x + 4.1 * s, y: height, z: z + 4.1 * c, yaw, pitch: 0 }
-    for (let i = 0; i < 36; i++) updatePunt(p, -2 * s, -2 * c, 0, 0, 1 / 60)
+    assert.equal(canFloat(x - 0.04 * s, z - 0.04 * c, yaw, id), false)
+    const p: Pose = { x: x - 4.1 * s, y: height, z: z - 4.1 * c, yaw: yaw + Math.PI, pitch: 0 }
+    for (let i = 0; i < 215; i++) updatePunt(p, 2 * s, 2 * c, 0, 0, 1 / 60)
     togglePunt(p)
     const b = p.punt
     assert.ok(b?.control && b.id === id)
-    for (let i = 0; i < 600 && Math.hypot(b.x - x, b.z - z) < 8; i++) updatePunt(p, 0, 0, 1, 0, 1 / 60)
-    // Above the weir the stern must clear the bevels before turning
+    for (let i = 0; i < 600 && Math.hypot(b.x - x, b.z - z) < 8; i++) updatePunt(p, 0, 0, -1, 0, 1 / 60)
+    // Above the weir the bow must clear the bevels before turning
     // parallel to the narrow bank. Take the same turn on the lower Cam.
-    for (let i = 0; i < 120; i++) updatePunt(p, 0, 0, i < 60 ? 0 : 1, i < 52 ? -1 : 0, 1 / 60)
-    assert.ok(Math.hypot(b.x - x, b.z - z) > 9 && b.yaw - yaw > 0.6 && b.speed > 0.5, 'Launch from berth ' + id)
+    for (let i = 0; i < 120; i++) updatePunt(p, 0, 0, i < 60 ? 0 : -1, i < 52 ? -1 : 0, 1 / 60)
+    assert.ok(
+      Math.hypot(b.x - x, b.z - z) > 9 && b.yaw - yaw > 0.6 && b.speed < -0.5,
+      'Launch from berth ' + id
+    )
   }
 })
 
@@ -86,18 +89,18 @@ test('Each central arch admits the standing punter near its crown and blocks its
   }
 })
 
-test('W, A and D take a player through all six arches and back to Mill Lane for a bow-first landing', () => {
-  // Walk from the landing onto the till. Steer solely by the controller's inputs.
+test('Back out, turn and punt through all six arches and back to Mill Lane for a bow-first landing', () => {
+  // Walk from the bow onto the till. Steer solely by the controller's inputs.
   const { x, z, yaw } = millBerth
   const s = Math.sin(yaw),
     c = Math.cos(yaw)
-  const p: Pose = { x: x + 4 * s, z: z + 4 * c, y: millGate.height, yaw, pitch: 0 }
-  for (let i = 0; i < 30; i++) updatePunt(p, -2 * s, -2 * c, 0, 0, 1 / 60)
+  const p: Pose = { x: x - 4 * s, z: z - 4 * c, y: millGate.height, yaw: yaw + Math.PI, pitch: 0 }
+  for (let i = 0; i < 215; i++) updatePunt(p, 2 * s, 2 * c, 0, 0, 1 / 60)
   togglePunt(p)
   const boat = p.punt
   assert.ok(boat?.control)
   const outward: Vec2[] = [
-    [x - 10 * s, z - 10 * c],
+    [x + 10 * s, z + 10 * c],
     [-137.6, 241],
     [-143.35, 232.28], // Silver Street
     [-167.51, 198.865], // Mathematical
@@ -128,10 +131,11 @@ test('W, A and D take a player through all six arches and back to Mill Lane for 
     const tolerance = index === route.length - 1 ? 0.9 : 2.25
     while (Math.hypot(boat.x - a, boat.z - b) > tolerance) {
       if (++steps > 90 * 60) assert.fail(`stuck before ${a},${b}`)
-      const delta = Math.atan2(boat.x - a, boat.z - b) - boat.yaw
+      const delta = Math.atan2(boat.x - a, boat.z - b) - boat.yaw + (index === 0 ? Math.PI : 0)
       const angle = Math.atan2(Math.sin(delta), Math.cos(delta))
       const turn = Math.abs(angle) < 0.04 ? 0 : -Math.sign(angle)
-      updatePunt(p, 0, 0, Math.abs(angle) < 0.55 ? 1 : 0, turn, 1 / 60)
+      const drive = index === 0 ? -1 : 1
+      updatePunt(p, 0, 0, Math.abs(angle) < 0.55 ? drive : 0, turn, 1 / 60)
       const overhead = puntClearance(p.x, p.z) < Infinity
       if (overhead && !under) crossings++
       if (overhead) assert.ok(boat.low > 0.95, 'pole lowered before entering the arch')
@@ -143,8 +147,8 @@ test('W, A and D take a player through all six arches and back to Mill Lane for 
   assert.equal(boat.control, false)
   assert.equal(boat.x, x)
   assert.equal(boat.z, z)
-  assert.ok(Math.cos(boat.yaw - yaw) < -0.99)
-  for (let i = 0; i < 300 && p.punt; i++) updatePunt(p, 2 * s, 2 * c, 0, 0, 1 / 60)
+  assert.ok(Math.cos(boat.yaw - yaw) > 0.99)
+  for (let i = 0; i < 300 && p.punt; i++) updatePunt(p, -2 * s, -2 * c, 0, 0, 1 / 60)
   assert.equal(p.punt, undefined)
   assert.ok(Math.abs(p.y - millGate.height) < 0.01)
 })

@@ -86,7 +86,7 @@ function hireHull() {
       trim(x, 0.38, z + end * 0.307, 0.286, 0.343, 0.07, 0xffffff, end * 0.18)
       detail(x, 0.5, z + end * 0.327, 0.284, 0.017, 0.08, piping, end * 0.18)
     }
-    // Cleats at the bow, leaving the stern edge flush for boarding.
+    // Keep the bow cleats either side of the boarding path.
     detail(s * 0.43, 0.437, -3.44, 0.058, 0.076, 0.071, walnut)
     detail(s * 0.43, 0.476, -3.44, 0.057, 0.034, 0.208, brass)
   }

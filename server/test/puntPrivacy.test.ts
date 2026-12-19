@@ -84,15 +84,15 @@ test(
       return {
         x: x + aft * s + side * c,
         z: z + aft * c - side * s,
-        y: aft > 4 ? height : 0.4,
+        y: aft < -4 ? height : 0.4,
         yaw,
         pitch: 0,
         punt: { id: 0, x, z, yaw, control, speed: 0, phase: 0, stroke: 0, drive: 0, steer: 0, low: 0 },
       }
     }
     function board(client: Visitor) {
-      client.emit('move', { ...step(4.5), punt: undefined }, true)
-      client.emit('move', step(4.1))
+      client.emit('move', { ...step(-4.5), punt: undefined }, true)
+      client.emit('move', step(-4.1))
       client.emit('move', step(2.86))
     }
     function helm(client: Visitor, driver?: string) {

@@ -17,7 +17,7 @@ import {
 import { createWorld } from '../src/world'
 import { hireFleet } from '../src/punts'
 
-function deck(id = 0, aft = 4.1, input: Partial<PuntPose> = {}): Pose {
+function deck(id = 0, aft = -4.1, input: Partial<PuntPose> = {}): Pose {
   const { x, z, yaw, height } = hireBerths[id]
   const b: PuntPose = {
     id,
@@ -41,7 +41,7 @@ function deck(id = 0, aft = 4.1, input: Partial<PuntPose> = {}): Pose {
   return {
     x: b.x + side * c + d * s,
     z: b.z - side * s + d * c,
-    y: d > 4 ? height : seat ? 0.115 : 0.4,
+    y: d < -4 ? height : seat ? 0.115 : 0.4,
     yaw: b.yaw,
     pitch: 0,
     seated: !!seat,
@@ -49,7 +49,7 @@ function deck(id = 0, aft = 4.1, input: Partial<PuntPose> = {}): Pose {
   }
 }
 function shore(id = 0) {
-  return { ...deck(id, 4.6), punt: undefined }
+  return { ...deck(id, -4.6), punt: undefined }
 }
 
 async function setup(t: TestContext) {
@@ -146,9 +146,9 @@ test(
     const { x, z, yaw } = hireBerths[0]
     const moved = { x: x - 2, z: z + 0.9, yaw: yaw - 0.25 }
     const changes = a.changes
-    await a.move(deck(0, 2.86, { ...moved, control: true, speed: 1.5, drive: 3, steer: -2, low: -1 }))
+    await a.move(deck(0, 2.86, { ...moved, control: true, speed: -1.5, drive: -3, steer: -2, low: -1 }))
     assert.equal(a.changes, changes, 'motion should use moved packets only')
-    assert.equal((await a.pose()).punt?.drive, 1)
+    assert.equal((await a.pose()).punt?.drive, -1)
     assert.equal((await a.pose()).punt?.steer, -1)
     // Even a late seat packet describing the old bow must follow the current hull.
     await b.move(deck(0, 1.2, { seat: 0 }))
@@ -223,7 +223,7 @@ test('A seated listener moves with a silent driver for nearby voice', { timeout:
   assert.ok((await departing) > before + 1)
 })
 
-test('Every marked landing accepts a boarding step', { timeout: 10000 }, async (t) => {
+test('Every marked landing accepts a boarding step at the bow', { timeout: 10000 }, async (t) => {
   const join = await setup(t)
   const walker = await join('Ada')
   for (const id of hireBerths.keys()) {
@@ -244,7 +244,7 @@ test(
     await a.move(deck(0, 2.86, { control: true }))
     const { x, z } = hireBerths[0]
     const away = { x: x - 2, z: z + 0.9 }
-    await a.move(deck(0, 2.86, { ...away, control: true, speed: 1 }))
+    await a.move(deck(0, 2.86, { ...away, control: true, speed: -1 }))
     await a.move(shore(), true)
     const b = await join('Grace')
     const [empty] = await b.fleet()
@@ -272,6 +272,9 @@ test(
     const join = await setup(t)
     const a = await join('Ada')
     await a.move(deck(0), false, false)
+    // A short step at the river end still cannot bypass the landing.
+    await a.move({ ...deck(0, 3.38), punt: undefined }, true)
+    await a.move(deck(0, 3.38), false, false)
     await a.board()
     for (const invalid of [
       { id: 9999 },
@@ -315,7 +318,7 @@ function vacantBoat(t: TestContext, { isPublic = true, swapped = false } = {}) {
   const { x, z, yaw } = hireBerths[0]
   const away = swapped
     ? { x: hireBerths[1].x, z: hireBerths[1].z }
-    : { x: x - 3 * Math.sin(yaw), z: z - 3 * Math.cos(yaw) }
+    : { x: x + 3 * Math.sin(yaw), z: z + 3 * Math.cos(yaw) }
   move(deck())
   move(deck(0, 2.86, { control: true }))
   move(deck(0, 2.86, { ...away, control: true }))
@@ -328,8 +331,8 @@ test('An abandoned punt returns after one minute of continuous vacancy, includin
   t.mock.timers.tick(puntReturnMs - 1)
   assert.equal(fleet.snapshot(room, player)[0].x, away.x)
   move(deck(1))
-  move(deck(1, 0.25))
-  move(deck(0, 3.34, away))
+  move(deck(1, -0.25))
+  move(deck(0, -3.34, away))
   t.mock.timers.tick(puntReturnMs)
   assert.equal(returns(), 0)
   move(shore())

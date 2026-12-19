@@ -43,17 +43,23 @@ export function dockPoint(u: number, v: number): [number, number] {
 export const anchorSlots = Array.from({ length: 6 }, (_, i) => 4.75 + i * 1.63)
 const colors = ['#475463', '#632b24', '#325272', '#893e34']
 
-// Array index is the boat's identity. The first berth faces the mapped
-// approach on w165371916. Positions are estimated, with -Z towards the bow
-// and roughly 2 cm between each 7.4 m punt and its boarding edge.
+// Array index is the boat's identity. At rest the bow (local -Z) is about
+// 2 cm from the landing and the till (+Z) faces the river. The first slot
+// lines up with the mapped approach on w165371916.
 export const hireBerths: HireBerth[] = [
   ...millSlots.map((u, i) => {
     const [x, z] = millPoint(u, -5.32)
-    return { x, z, yaw, color: i === 0 ? '#116363' : colors[i % colors.length], height: millGate.height }
+    return {
+      x,
+      z,
+      yaw: yaw - Math.PI,
+      color: i === 0 ? '#116363' : colors[i % colors.length],
+      height: millGate.height,
+    }
   }),
   ...anchorSlots.map((u, i) => {
     const [x, z] = dockPoint(u, dock.edge + 3.72)
-    return { x, z, yaw: dock.yaw + Math.PI, color: colors[(i + 1) % colors.length], height: dock.height }
+    return { x, z, yaw: dock.yaw, color: colors[(i + 1) % colors.length], height: dock.height }
   }),
   ...southBerths,
 ]

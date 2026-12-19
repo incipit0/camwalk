@@ -9,22 +9,26 @@ const { x, z, yaw } = millBerth
 const s = Math.sin(yaw),
   c = Math.cos(yaw)
 const atGate = (offset = 0): Pose => ({
-  x: x + 4.11 * s + offset * c,
-  z: z + 4.11 * c - offset * s,
+  x: x - 4.11 * s + offset * c,
+  z: z - 4.11 * c - offset * s,
   y: millGate.height,
-  yaw,
+  yaw: yaw + Math.PI,
   pitch: 0,
 })
 function move(p: Pose, steps: number, forward = 0, turn = 0) {
-  for (let i = 0; i < steps; i++)
+  for (let i = 0; i < steps; i++) {
+    const s = Math.sin(p.yaw),
+      c = Math.cos(p.yaw)
     updatePunt(p, 4 * (turn * c - forward * s), -4 * (turn * s + forward * c), forward, turn, 1 / 60)
+  }
 }
 function board() {
   const p = atGate()
-  move(p, 38, 1)
+  move(p, 215, 1)
   assert.equal(puntMode(p), 'berth')
   togglePunt(p)
-  assert.equal(puntMode(p), 'helm')
+  assert.equal(puntMode(p), 'launch')
+  assert.equal(p.yaw, yaw)
   return p
 }
 
@@ -36,47 +40,87 @@ test('Only a walker entering through the open gate can board. The pole is on the
   const p = atGate()
   move(p, 1, -1)
   assert.equal(puntMode(p), undefined)
-  move(p, 128, 1)
-  assert.equal(puntMode(p), 'deck')
+  move(p, 24, 1)
+  assert.equal(puntMode(p), 'bow')
+  assert.ok(Math.abs(p.y - 0.4) < 1e-6)
+  togglePunt(p)
+  assert.equal(p.punt?.control, false)
+  move(p, 104, 1)
+  assert.equal(puntMode(p), 'bow')
   assert.equal(p.y, 0.115)
   togglePunt(p)
   assert.equal(p.punt?.control, false)
-  move(p, 88, -1)
+  move(p, 87, 1)
   assert.equal(puntMode(p), 'berth')
-  move(p, 50, -1)
+  assert.ok(Math.abs(p.y - 0.4) < 1e-6)
+  move(p, 50, 1)
+  assert.equal(puntMode(p), 'berth', 'the river end is not an exit')
+  move(p, 250, -1)
   assert.equal(p.punt, undefined)
   assert.ok(Math.abs(p.y - millGate.height) < 1e-6)
 })
 
-test('A tap plants one stroke, coasts, and S brings the stern back to the gate', () => {
+test('Taking the pole while still walking forward keeps the bow tied up for passengers', () => {
+  const p = board()
+  move(p, 60, 1)
+  assert.equal(puntMode(p), 'launch')
+  assert.equal(p.punt!.drive, 0)
+  const fleet = hireFleet('punter')
+  fleet.hulls[0].driver = fleet.me
+  togglePunt(p, fleet)
+  // The server may still list this player as driver until the next packet.
+  const before = [p.x, p.z, p.bodyYaw]
+  updatePunt(p, 0, 0, 0, 0, 1 / 60, fleet)
+  assert.deepEqual([p.x, p.z, p.bodyYaw], before)
+})
+
+test('A tap of S backs out and coasts, then W brings the bow back to the gate', () => {
   const p = board()
   const b = p.punt!
   const gap = () => Math.hypot(b.x - x, b.z - z)
-  move(p, 1, 1)
+  move(p, 1, -1)
   move(p, 45)
-  assert.equal(b.drive, 1)
-  assert.ok(b.stroke > 0 && b.speed > 0)
+  assert.equal(b.drive, -1)
+  assert.ok(b.stroke > 0 && b.speed < 0)
   move(p, 90)
   assert.equal(b.drive, 0)
   const speed = b.speed
   move(p, 10)
-  assert.ok(b.speed > 0 && b.speed < speed)
+  assert.ok(b.speed < 0 && b.speed > speed)
   assert.ok(gap() > 1.6)
-  move(p, 60, -1)
-  assert.ok(b.speed < 0 && b.drive === -1)
-  for (let i = 0; i < 360 && gap() > 0.5; i++) move(p, 1, -1)
+  move(p, 60, 1)
+  assert.ok(b.speed > 0 && b.drive === 1)
+  for (let i = 0; i < 360 && gap() > 0.5; i++) move(p, 1, 1)
   assert.equal(puntMode(p), 'moor')
   togglePunt(p)
   assert.equal(gap(), 0)
   assert.equal(b.speed, 0)
-  move(p, 60, -1)
+  assert.equal(b.yaw, yaw)
+  move(p, 225, 1)
   assert.equal(p.punt, undefined)
+})
+
+test('A stern-first return keeps the same shore access until the punt resets', () => {
+  const fleet = hireFleet('local')
+  const p = board()
+  Object.assign(p.punt!, { x: x + s, z: z + c, yaw: yaw + Math.PI })
+  p.yaw = yaw + Math.PI
+  assert.equal(puntMode(p, fleet), 'moor')
+  togglePunt(p, fleet)
+  assert.equal(p.punt!.yaw, yaw + Math.PI)
+  move(p, 50, -1)
+  assert.equal(p.punt, undefined)
+  const visitor = atGate()
+  for (let i = 0; i < 38; i++) updatePunt(visitor, 4 * s, 4 * c, 1, 0, 1 / 60, fleet)
+  assert.equal(puntMode(visitor, fleet), 'berth')
+  togglePunt(visitor, fleet)
+  assert.equal(puntMode(visitor, fleet), 'helm')
 })
 
 test('Steering follows the hull while looking around, releasing the pole keeps feet on deck', () => {
   const p = board()
   const b = p.punt!
-  move(p, 358, 1) // Clear both neighbouring hulls before turning.
+  move(p, 460, -1) // Clear both neighbouring hulls before turning.
   p.yaw += 0.3
   move(p, 40, 0, 1)
   assert.ok(b.yaw < yaw - 0.28 && b.steer > 0.9)
@@ -103,21 +147,21 @@ test('One shared hull carries a seated passenger who can take over after release
   fleet.sync([{ ...state, driver: 'first', riders: ['first'] }])
   const p = atGate()
   const walk = (steps: number, f = 0) => {
-    for (let i = 0; i < steps; i++) updatePunt(p, -4 * f * s, -4 * f * c, f, 0, 1 / 60, fleet)
+    for (let i = 0; i < steps; i++) updatePunt(p, 4 * f * s, 4 * f * c, f, 0, 1 / 60, fleet)
   }
-  walk(40, 1)
+  walk(24, 1)
   assert.equal(puntMode(p, fleet), 'riding')
   togglePunt(p, fleet)
   assert.equal(p.punt?.control, false)
-  walk(48, 1)
+  walk(140, 1)
   assert.equal(puntMode(p, fleet), 'sit')
   state.seats = ['first', null, null, null]
   togglePunt(p, fleet)
   assert.ok(p.seated)
   assert.equal(p.punt?.seat, 1)
   const seat = puntSeat(1)
-  move(helm, 358, 1)
-  move(helm, 60, 1, 1)
+  move(helm, 460, -1)
+  move(helm, 60, -1, 1)
   fleet.moved('first', helm)
   fleet.step(1)
   walk(1)
@@ -143,18 +187,18 @@ test('Every parked punt can be boarded, seated, steered and vacated at its own m
     const { x, z, yaw, height } = boat
     const s = Math.sin(yaw),
       c = Math.cos(yaw)
-    const p: Pose = { x: x + 4.1 * s, z: z + 4.1 * c, y: height, yaw, pitch: 0 }
+    const p: Pose = { x: x - 4.1 * s, z: z - 4.1 * c, y: height, yaw: yaw + Math.PI, pitch: 0 }
     assert.equal(area(x, z), 'river')
     assert.equal(area(p.x, p.z), 'river')
     const walk = (n: number, f: number) => {
-      for (let i = 0; i < n; i++) updatePunt(p, -3 * s * f, -3 * c * f, f, 0, 1 / 60, fleet)
+      for (let i = 0; i < n; i++) updatePunt(p, 3 * s * f, 3 * c * f, f, 0, 1 / 60, fleet)
     }
-    walk(88, 1)
+    walk(64, 1)
     assert.equal(p.punt?.id, id)
     const hull = fleet.hulls[id]
     hull.seats = [null, null, null, null]
-    for (const expected of [0, 1, 2, 3]) {
-      if (expected === 2) walk(100, 1)
+    for (const expected of [2, 3, 0, 1]) {
+      if (expected === 0) walk(100, 1)
       assert.equal(puntMode(p, fleet), 'sit')
       togglePunt(p, fleet)
       assert.equal(p.punt!.seat! < 2, expected < 2)
@@ -163,12 +207,12 @@ test('Every parked punt can be boarded, seated, steered and vacated at its own m
       hull.seats[i] = 'visitor'
       togglePunt(p, fleet)
     }
-    walk(150, -1)
+    walk(50, 1)
     assert.equal(puntMode(p, fleet), 'berth')
     togglePunt(p, fleet)
     assert.equal(p.punt?.control, true)
     togglePunt(p, fleet)
-    walk(46, -1)
+    walk(225, -1)
     assert.equal(p.punt, undefined)
     assert.ok(Math.abs(p.y - height) < 0.001)
   }

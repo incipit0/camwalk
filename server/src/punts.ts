@@ -165,7 +165,7 @@ export function hireFleet(changed: (scope: string) => void) {
     if (entering) {
       if (distance(point, player) > 2 || distance(p, hull) > 0.6) return 'Move closer to the punt to board.'
       if (!old) {
-        const gate = { x: home.x + 4.1 * Math.sin(home.yaw), z: home.z + 4.1 * Math.cos(home.yaw) }
+        const gate = { x: home.x - 4.1 * Math.sin(home.yaw), z: home.z - 4.1 * Math.cos(home.yaw) }
         if (distance(home, hull) > 0.1 || distance(gate, point) > 0.95)
           return 'This punt has already left the landing.'
       } else if (player.punt?.control || player.seated || p.control || p.seat !== undefined)

@@ -19,8 +19,8 @@ test('The Mill Pond circuit stays on the water and leaves the launch and return 
     const guide = space.sample(3, t)
     assert.ok(canFloat(guide.x, guide.z, guide.yaw - Math.PI / 2))
     for (let d = 0; d < 50; d += 0.5) {
-      const X = x - d * Math.sin(yaw),
-        Z = z - d * Math.cos(yaw)
+      const X = x + d * Math.sin(yaw),
+        Z = z + d * Math.cos(yaw)
       assert.equal(overlapsGuide(X, Z, yaw), false)
       assert.equal(overlapsGuide(X, Z, yaw + Math.PI), false)
     }
