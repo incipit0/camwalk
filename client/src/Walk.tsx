@@ -13,7 +13,15 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { zones, type Pose, type Player, type Room, type Chat, type PipReply } from '@camwalk/shared'
+import {
+  zones,
+  type Pose,
+  type Player,
+  type Room,
+  type Chat,
+  type PipReply,
+  type MarketStall,
+} from '@camwalk/shared'
 import { type Connection } from './App'
 import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
@@ -28,6 +36,7 @@ import {
 } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import { CityMap } from './CityMap'
+import { MarketMenu, servingLabel } from './MarketMenu'
 import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
@@ -53,7 +62,17 @@ type Props = {
   token: string
   switchTeam: (id: string) => Promise<void>
 }
-type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | 'hidden' | null
+type Overlay =
+  | 'guide'
+  | 'pip'
+  | 'chat'
+  | 'settings'
+  | 'voice'
+  | 'friends'
+  | 'help'
+  | 'hidden'
+  | MarketStall
+  | null
 export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
@@ -80,8 +99,21 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const voice = useVoice(socket, room, notify)
   const currentPosition = useRef<Pose>(me)
   const tips = useMemo(() => tipCoins(), [room.code])
-  const weather = useMemo(() => ({ night, rain, listener: currentPosition, tips }), [night, rain, tips])
+  const servedAt = useMemo(() => new Map<number, number>(), [room.code])
+  const weather = useMemo(
+    () => ({ night, rain, listener: currentPosition, tips, servedAt }),
+    [night, rain, tips, servedAt]
+  )
   useEffect(() => tips.dispose, [tips])
+  useEffect(() => {
+    function served(id: number) {
+      servedAt.set(id, Date.now() / 1000)
+    }
+    socket.on('servedFood', served)
+    return () => {
+      socket.off('servedFood', served)
+    }
+  }, [socket, servedAt])
   const talking = voice.speaking.size > 0 || voice.mic === 'live'
   const mix = useRef({ night, rain, talking })
   useEffect(() => {
@@ -213,7 +245,8 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     }
     return true
   }
-  function interact({ action }: Place) {
+  function interact({ action, stall }: Place) {
+    if (stall) setOpen(stall)
     if (action === 'tip') socket.emit('tip')
     if (action === 'tea') summon()
     if (action === 'lore') summon('Tell me a local story')
@@ -428,13 +461,15 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         {me.item && (
           <button
             className="key item"
+            data-market={me.item.servings !== undefined || undefined}
             title={me.item.itemName}
+            disabled={me.item.servings === 0}
             onClick={() => {
               socket.emit('sip')
               chime([480, 604], 0.16)
             }}
           >
-            {me.item.emoji} Sip / use
+            {me.item.emoji} {servingLabel(me.item)}
           </button>
         )}
         {me.item && (
@@ -448,6 +483,9 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
           </button>
         )}
       </div>
+      {open && typeof open === 'object' && (
+        <MarketMenu stall={open} item={me.item} {...{ socket, close, notify }} />
+      )}
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} visible={me.public} close={close} />}

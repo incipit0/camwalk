@@ -256,20 +256,3 @@ export const streetTargets: Place[] = [
   target('tea', 'Order tea with Pip', 20, 1.6, -77, 1.25, 3.2, 5, 6),
   target('lore', 'The Corpus Clock', 12.8, 1.5, 26.8, 3.7, 3, 4, 6),
 ]
-for (const roof of marketRoofs) {
-  const xs = roof.points.map((p) => p[0]),
-    zs = roof.points.map((p) => p[1])
-  streetTargets.push(
-    target(
-      'tea',
-      'Ask Pip for a treat',
-      (Math.min(...xs) + Math.max(...xs)) / 2,
-      1,
-      (Math.min(...zs) + Math.max(...zs)) / 2,
-      Math.max(...xs) - Math.min(...xs),
-      2.6,
-      Math.max(...zs) - Math.min(...zs),
-      3
-    )
-  )
-}

@@ -1,4 +1,6 @@
+import { marketStalls } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
+import { marketCounter } from './MarketCounters'
 import { marketStonework } from './MarketStonework'
 import { bicycle } from './furniture'
 import type { Kit } from './kit'
@@ -149,29 +151,28 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
       cycleStall(k, w)
       return
     }
-    if ((n >= 24 && n % 3 === 0) || n === 83) trader(k, n)
-    // Coe's pitch at the south-east end and the florist facing the
-    // eastern Market Hill pavement flank the central cross aisle.
-    if (n === 83) k.sign(0, 1.949, -0.211, 2.44, 0.302, 'COE’S  FRUIT  &  JUICE', '#275336', '#faf2df')
     k.box(0, 0.467, -0.591, w, 0.8, 0.724, skirt[n % skirt.length])
     k.box(0, 0.86, -0.57, w + 0.074, 0.076, 0.836, n % 3 ? '#bb9467' : '#d5cec0')
     k.box(0, 0.12, -0.207, w, 0.065, 0.044, wood)
     k.box(0, 2.2, -0.205, w + 0.117, 0.043, 0.035, steel)
     for (const x of [-0.47, 0.47]) k.box(x * w, 0.437, -0.208, 0.044, 0.816, 0.033, dark)
+    // Order counters have their own fittings and animated traders.
+    const food = marketStalls.find((stall) => stall.id === n)
+    if (food) return marketCounter(k, food, w)
+    if (n >= 24 && n % 3 === 0) trader(k, n)
     if (n % 3 === 0) {
       k.rod(0, 2.2, -0.205, 0, 1.834, -0.35, 0.015, dark, 4)
       k.cyl(0, 1.794, -0.35, 0.044, 0.143, 0.091, dark, 8)
       k.cyl(0, 1.747, -0.35, 0.094, 0.094, 0.033, '!#ffe4a4', 8)
     }
-    const kind = [83, 84, 85].includes(n) ? 0 : [102, 103, 104].includes(n) ? 3 : n % 7
-    if ([6, 7, 10, 12, 14, 19, 31, 33, 46, 55, 70, 72, 80, 88, 94, 98].includes(n)) {
+    const kind = [84, 85].includes(n) ? 0 : [102, 103, 104].includes(n) ? 3 : n % 7
+    if ([7, 10, 12, 14, 19, 31, 46, 55, 70, 72, 80, 88, 94, 98].includes(n)) {
       k.box(0, 1.073, -0.83, w * 0.967, 0.306, 0.083, '#604b32')
       k.box(0, 1.49, -1.13, w * 0.817, 0.062, 0.43, '#725736')
       for (const side of [-1, 1]) k.box(w * 0.37 * side, 1.12, -0.932, 0.034, 0.75, 0.032, steel)
       k.box(0, 1.44, -0.889, w * 0.809, 0.042, 0.026, steel)
-      if ([6, 33, 72, 88].includes(n))
+      if ([72, 88].includes(n))
         for (let j = 0; j < 7; j++) {
-          if (n === 33 && j > 3) continue
           const x = w * (j - 3) * 0.107
           k.cyl(x, 1.618, -1.152, 0.094, 0.094, w * 0.102, j % 2 ? '#c58548' : '#dfab63', 8, 0, 0, Math.PI / 2)
           k.box(x, 1.681, -1.076, 0.092, 0.012, 0.023, '#f1c08c', 0.56, 0.2)

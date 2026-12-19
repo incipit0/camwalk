@@ -229,8 +229,106 @@ function shoe(boot: Sculpture) {
   for (let i = 0; i < 2; i++) boot.box('#cf8650', [0, -0.28 - 0.035 * i, -0.082], [0.075, 0.012, 0.021])
 }
 
+// Market food uses the same grip as Pip's gifts. In either camera the
+// palm is 9 cm to the right of the centre of the serving.
+function marketBurger(b: Sculpture, bean: boolean) {
+  b.tube('#d88839', [0, -0.039, 0], 0.095, 0.084, 0.03)
+  b.tube('#f4ba65', [0, -0.022, 0], 0.094, 0.096, 0.008)
+  b.tube(bean ? '#812f2d' : '#602e21', [0, -0.004, 0], 0.096, 0.098, 0.034)
+  if (bean) {
+    for (let i = 0; i < 8; i++)
+      b.box(i % 2 ? '#ac4680' : '#f1acd2', [0, 0.019, 0], [0.206, 0.017, 0.022], [0, i * 0.39, 0.038])
+  } else {
+    b.box('#ffc32e', [0, 0.016, 0], [0.169, 0.012, 0.169], [0, 0.37, 0])
+    for (const x of [-0.045, 0.045]) b.tube('#67842d', [x, 0.026, 0], 0.042, 0.044, 0.01)
+  }
+  b.tube(cherry, [0, 0.035, 0], 0.09, 0.092, 0.015)
+  for (let i = 0; i < 9; i++) {
+    const a = (i * tau) / 9
+    b.oval(
+      i % 2 ? '#91b438' : '#639d39',
+      [Math.sin(a) * 0.078, 0.046, Math.cos(a) * 0.078],
+      [0.047, 0.009, 0.032],
+      [0.21, a, 0.17],
+      6
+    )
+  }
+  b.tube('#edaa4e', [0, 0.061, 0], 0.094, 0.098, 0.027)
+  b.oval('#ce7130', [0, 0.07, 0], [0.095, 0.047, 0.095], undefined, 14)
+  for (let i = 0; i < 12; i++) {
+    const r = 0.021 * Math.sqrt(i + 1),
+      a = i * 2.4
+    b.oval(
+      ivory,
+      [r * Math.sin(a), 0.07 + 0.047 * Math.sqrt(1 - (r / 0.095) ** 2), r * Math.cos(a)],
+      [0.003, 0.002, 0.008],
+      [0.32, a, 0],
+      6
+    )
+  }
+}
+
+function marketWrap(b: Sculpture, halloumi: boolean) {
+  // Striped paper sleeve around toasted flatbread, open at the top.
+  b.tube(ivory, [0, -0.004, 0], 0.063, 0.046, 0.105)
+  for (const y of [-0.016, 0.036])
+    b.tube(halloumi ? '#25806f' : '#ae374b', [0, y, 0], 0.057 + y * 0.16, 0.055 + y * 0.16, 0.012)
+  b.tube('#e3a15a', [0, 0.081, 0], 0.067, 0.06, 0.081)
+  b.ring('#f9ce87', [0, 0.121, 0], 0.062, 0.007, [Math.PI / 2, 0, 0])
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8
+    b.oval(
+      i % 3 ? '#72a431' : cherry,
+      [0.05 * Math.sin(a), 0.135, 0.05 * Math.cos(a)],
+      [0.018, 0.024, 0.012],
+      [0.45, a, 0.25],
+      6
+    )
+  }
+  for (const x of [-0.021, 0.021]) {
+    if (halloumi) {
+      b.box(ivory, [x, 0.134, 0], [0.032, 0.045, 0.071])
+      for (const z of [-0.018, 0.008]) b.box('#ad6329', [x, 0.157, z], [0.033, 0.002, 0.006], [0, 0.25, 0])
+    } else b.oval('#9f511c', [x, 0.134, -x * 0.66], [0.027, 0.025, 0.028])
+  }
+}
+
+function marketPastry(b: Sculpture, bun: boolean) {
+  b.box('#ecd3a2', [0, -0.029, 0], [0.212, 0.009, 0.147], [0, -0.11, 0])
+  if (bun) {
+    b.tube('#a74b24', [0, 0.009, 0], 0.08, 0.078, 0.065)
+    // Wind the dough inwards so the sticky spiral reads from above.
+    const spiral: T.Vector3[] = []
+    for (let i = 0; i <= 48; i++) {
+      const a = (i * tau) / 18,
+        r = 0.077 - 0.00155 * i
+      spiral.push(new T.Vector3(r * Math.sin(a), 0.039 + 0.00024 * i, r * Math.cos(a)))
+      if (i % 4 === 1)
+        b.oval(
+          '#53252b',
+          [(r - 0.012) * Math.sin(a), 0.05 + 0.00024 * i, (r - 0.012) * Math.cos(a)],
+          [0.007, 0.006, 0.006],
+          undefined,
+          6
+        )
+    }
+    b.add(new T.TubeGeometry(new T.CatmullRomCurve3(spiral), 54, 0.012, 6), '#de8734', [0, 0, 0], [1, 1, 1])
+  } else {
+    for (let i = -4; i <= 4; i++) {
+      const a = i * 0.32,
+        r = 0.048 - Math.abs(i) * 0.008
+      const x = 0.092 * Math.sin(a),
+        z = 0.072 - 0.092 * Math.cos(a)
+      b.oval(i % 2 ? '#e38736' : '#f3ae50', [x, r - 0.024, z], [0.032, r, r * 1.16], [0, -a, 0])
+      if (Math.abs(i) < 3) b.oval('#5e2d24', [x, r - 0.022, z], [0.004, r + 0.002, r * 1.2], [0, -a, 0])
+    }
+  }
+}
+
 export function present(item: Item) {
-  const name = item.emoji + ' ' + item.itemName.toLowerCase()
+  const label = item.itemName.toLowerCase()
+  const name = item.emoji + ' ' + label
+  const dish = item.servings === undefined ? '' : label
   const b = new Sculpture()
   const book = /📖|📙|📗|📘|📚|📕|book|novel|journal|diary|poetry/.test(name)
   const scope = /🔭|telescope|spyglass|spy glass/.test(name)
@@ -252,6 +350,7 @@ export function present(item: Item) {
         [0.006, 0.004, 0.005]
       )
   }
+  let bite: 'burger' | 'wrap' | 'pastry' | undefined
   if (book) {
     const cover = '#276e6a'
     b.tube(cover, [-0.065, 0.034, -0.044], 0.022, 0.022, 0.233)
@@ -322,13 +421,16 @@ export function present(item: Item) {
     b.tube(ivory, [0, -0.057, 0], 0.065, 0.064, 0.008)
     b.ring(ivory, [0, 0.065, 0], 0.074, 0.006, [Math.PI / 2, 0, 0])
     b.ring(color, [0.079, 0.003, 0], 0.041, 0.012)
-    b.tube(tea ? '#65924b' : beer ? '#eeae21' : '#52272a', [0, 0.066, 0], 0.069, 0.068, 0.004, 1, undefined, 20)
+    const drink = dish === 'tea' ? '#be8350' : tea ? '#65924b' : beer ? '#eeae21' : '#52272a'
+    b.tube(drink, [0, 0.066, 0], 0.069, 0.068, 0.004, 1, undefined, 20)
     for (const side of [-1, 1]) {
       for (const s of [-1, 1]) {
         b.oval(ivory, [s * 0.01, 0, side * 0.069], [0.012, 0.025, 0.004], [0, 0, -s * 0.62])
       }
     }
-    if (beer || /choc|cocoa|latte/.test(name)) {
+    if (dish === 'flat white') {
+      for (const s of [-1, 1]) b.oval(ivory, [s * 0.012, 0.069, 0], [0.017, 0.003, 0.033], [0, -s * 0.5, 0])
+    } else if (beer || /choc|cocoa|latte/.test(name)) {
       for (let i = 0; i < (beer ? 8 : 4); i++)
         b.oval(ivory, [0.04 * Math.cos(i * 1.8), 0.07, 0.04 * Math.sin(i * 1.8)], [0.019, 0.015, 0.023])
     }
@@ -336,11 +438,26 @@ export function present(item: Item) {
       b.oval('#f9e8c0', [-0.05, -0.074, 0], [0.176, 0.016, 0.105])
       scone(-0.128, -0.042, 0)
     }
+  } else if (dish === 'cheeseburger' || dish === 'bean burger') {
+    bite = 'burger'
+    marketBurger(b, dish === 'bean burger')
+  } else if (dish === 'falafel wrap' || dish === 'halloumi wrap') {
+    bite = 'wrap'
+    marketWrap(b, dish === 'halloumi wrap')
+  } else if (dish === 'chelsea bun' || dish === 'chocolate croissant') {
+    bite = 'pastry'
+    marketPastry(b, dish === 'chelsea bun')
   } else if (/🥤|juice|soda|smoothie|lemonade|milk|water/.test(name)) {
-    b.tube('#eb7184', [0, 0, 0], 0.069, 0.049, 0.172)
+    const fruit = dish === 'orange juice' ? '#f18b22' : dish === 'apple juice' ? '#83b743' : undefined
+    b.tube(fruit ?? '#eb7184', [0, 0, 0], 0.069, 0.049, 0.172)
     for (let i = -1; i <= 1; i++) b.tube(ivory, [0, i * 0.045, 0], 0.061 + 0.005 * i, 0.06 + 0.005 * i, 0.016)
     b.tube(ivory, [0, 0.084, 0], 0.075, 0.074, 0.014)
     b.tube('#e14a58', [0, 0.128, 0], 0.007, 0.007, 0.094, 1, [0, 0, 0.29])
+    if (fruit) {
+      const pulp = dish === 'orange juice' ? '#ffd85b' : ivory
+      b.tube(fruit, [0.05, 0.104, 0], 0.034, 0.034, 0.011, 1, [Math.PI / 2, 0, 0])
+      b.tube(pulp, [0.05, 0.104, 0], 0.028, 0.028, 0.012, 1, [Math.PI / 2, 0, 0])
+    }
   } else if (cookie || treat || /chocolate/.test(name)) {
     b.oval(ivory, [0, -0.035, 0], [0.128, 0.015, 0.106])
     if (treat) scone(0, 0, 0)
@@ -410,7 +527,7 @@ export function present(item: Item) {
       .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis))
       .translate(0.072, 0.012, 0)
   }
-  return { prop, hot, sparkler, long: /umbrella|☂|☔|parasol|balloon|🎈/.test(name) }
+  return { prop, hot, sparkler, bite, long: /umbrella|☂|☔|parasol|balloon|🎈/.test(name) }
 }
 
 function concierge() {
@@ -765,7 +882,10 @@ function stride(m: ReturnType<typeof rigMotion>, { x, z, punt }: Pose) {
 export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }: Props) {
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
-  const gift = useMemo(() => (item ? present(item) : null), [item?.itemName, item?.emoji])
+  const gift = useMemo(
+    () => (item ? present(item) : null),
+    [item?.itemName, item?.emoji, item?.servings !== undefined]
+  )
   const motion = useRef<ReturnType<typeof rigMotion>>()
   if (!motion.current) motion.current = rigMotion()
 
@@ -798,6 +918,10 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
       stars = t - ages.current.sparkle
     const sip = clamp(Math.min(sipAge, 1.22 - sipAge) * 3, 0, 1)
     const amount = gift ? sip * sip * (3 - 2 * sip) : 0
+    const bite = gift?.bite
+    const eating = bite ? amount : 0
+    // Two small nods during the pause at the mouth.
+    const chew = eating ? eating * Math.sin((sipAge - 0.33) * 11.3) ** 2 : 0
     const distance = stride(m, pose.current)
     // Turn the whole model, including its hand, by the shortest arc. This
     // visual turn is independent of camera input and the physics velocity.
@@ -842,7 +966,11 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     }
     if (!first && !controlling) {
       head.face.position.y = height - 0.03
-      head.face.rotation.set(look, passenger ? 1.18 * Math.sin(yaw - bodyYaw) : 0, 0)
+      head.face.rotation.set(
+        T.MathUtils.lerp(look, -0.08, eating) - 0.045 * chew,
+        passenger ? 1.18 * Math.sin(yaw - bodyYaw) * (1 - eating) : 0,
+        0
+      )
       // Bunch the hem on high benches. In the punt it rests on the cushion.
       body.torso.scale.y = seated && !passenger ? 0.84 : 1
       body.torso.position.y = bob + (1 - body.torso.scale.y) * 1.34
@@ -862,9 +990,23 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
           sleeve = body.lower[i]
         arm.position.set(s * 0.253, 1.284 + bob, 0)
         if (i === 1 && gift) {
-          // The wrist follows the rim toward the mouth, bending first at the elbow.
-          sleeve.position.set(0.305 - 0.039 * amount, 1.012 + 0.156 * amount + bob, -0.104 - 0.175 * amount)
-          worldHand.set(0.297 - 0.155 * amount, 1.038 + 0.422 * amount + bob, -0.372 + 0.092 * amount)
+          // Bring the near edge of the bun or the open top of a wrap to the mouth.
+          if (bite) {
+            const tall = bite === 'wrap'
+            sleeve.position.set(
+              0.305 - (tall ? 0.037 : 0.083) * amount,
+              1.012 + (tall ? 0.136 : 0.213) * amount + bob,
+              -0.104 - (tall ? 0.144 : 0.168) * amount
+            )
+            worldHand.set(
+              0.297 - 0.181 * amount,
+              1.038 + (tall ? 0.332 : 0.457) * amount + bob,
+              -0.372 + (bite === 'pastry' ? 0.102 : 0.076) * amount - 0.017 * chew
+            )
+          } else {
+            sleeve.position.set(0.305 - 0.039 * amount, 1.012 + 0.156 * amount + bob, -0.104 - 0.175 * amount)
+            worldHand.set(0.297 - 0.155 * amount, 1.038 + 0.422 * amount + bob, -0.372 + 0.092 * amount)
+          }
           arm.quaternion.setFromUnitVectors(down, m.axis.subVectors(sleeve.position, arm.position).normalize())
           sleeve.quaternion.setFromUnitVectors(down, m.axis.subVectors(worldHand, sleeve.position).normalize())
           sleeve.scale.y = worldHand.distanceTo(sleeve.position) / 0.275
@@ -909,19 +1051,20 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
         const d = 0.27
         hand.position.set(
           d * halfX * 0.53 * (1 - amount),
-          -d * halfY * (0.57 - 0.34 * amount),
+          -d * halfY * (0.57 - (bite ? 0.17 : 0.34) * amount + 0.04 * chew),
           -d + amount * 0.048
         )
         hand.position.applyQuaternion(camera.quaternion).add(camera.position)
         hand.quaternion.copy(camera.quaternion)
-        hand.rotateX(-amount * 0.57)
+        // Keep the first-person sleeve below the near plane during a sip.
+        hand.rotateX(amount * (bite ? 0.11 : item?.servings !== undefined ? -0.18 : -0.57))
         hand.scale.setScalar(d * Math.min(halfY * 2.45, halfX * 3.3))
       } else {
         hand.position.copy(worldHand)
         hand.position.x -= 0.09
         hand.position.applyQuaternion(person.quaternion).add(person.position)
         hand.quaternion.copy(person.quaternion)
-        hand.rotateX(amount * 0.56)
+        hand.rotateX(amount * (bite === 'wrap' ? 0.18 : bite ? 0.05 : 0.56))
         hand.scale.setScalar(1)
       }
       fx.update(t, Math.min(stars, sipAge), gift.hot, gift.sparkler)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { RigidBody, CuboidCollider, BallCollider } from '@react-three/rapier'
-import { anchorSlots, dock, type Item, type Pose } from '@camwalk/shared'
+import { anchorSlots, dock, marketStalls, type Item, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { Model } from './Model'
 import { bicycle } from './furniture'
@@ -9,10 +9,18 @@ import { present, dispose } from './Characters'
 import { target } from './layout'
 import { chairs, cafe } from './CitySurface'
 
-export const marketTargets = chairs.map((seat) => ({
-  ...target('seat', 'Sit at the café', seat.x, 0.62, seat.z, 0.82, 1.24, 0.82, 3.5),
-  seat,
-}))
+export const marketTargets = [
+  ...chairs.map((seat) => ({
+    ...target('seat', 'Sit at the café', seat.x, 0.62, seat.z, 0.82, 1.24, 0.82, 3.5),
+    seat,
+  })),
+  // The service window includes the sign and vendor. Only the aisle side
+  // can trigger an order, even where stalls share a roof back to back.
+  ...marketStalls.map((stall) => ({
+    ...target('order', 'Order · ' + stall.name, stall.x, 1.22, stall.z, 1.32, 2.2, 2.98, 3.55),
+    stall,
+  })),
+]
 const iron = 'metal:#373d3b',
   wood = '#8d5b37'
 function streetFurniture(k: Kit) {

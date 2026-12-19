@@ -1,4 +1,5 @@
 export * from './punts'
+export * from './market'
 
 export const zones = {
   court: 'Pembroke College',
@@ -120,7 +121,7 @@ export type VoiceLink = {
   hear: 'team' | number | null
   pan: number
 }
-export type Item = { itemName: string; emoji: string; description: string }
+export type Item = { itemName: string; emoji: string; description: string; servings?: number }
 export type PipAction =
   | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
   | { kind: 'tell_cambridge_lore'; topic: string }
@@ -186,6 +187,11 @@ export interface ClientEvents {
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
   tip: () => void
+  orderFood: (
+    stallId: number,
+    dishId: string,
+    done: (result: 'served' | 'hands-full' | 'too-far' | 'unavailable') => void
+  ) => void
   mingle: (value: boolean) => void
   fire: (value: boolean) => void
   chat: (text: string) => void
@@ -207,6 +213,7 @@ export interface ServerEvents {
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
   tipped: (id: string, origin: Pose) => void
+  servedFood: (stallId: number) => void
   chat: (message: Chat) => void
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
   notice: (text: string) => void

@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { saxCorner } from '@camwalk/shared'
+import { marketStalls, saxCorner } from '@camwalk/shared'
 import { StreetFrustum } from './streetFrustum'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
+import { marketCast, marketMotion } from './life/marketCrowd'
+import { aprons, uniform, serving } from './life/marketProps'
 import { Cyclists } from './life/Cyclists'
 import { Punting } from './life/Punting'
 import { Traffic } from './life/Traffic'
+import { MarketSteam } from './life/MarketSteam'
 import { Saxophonist } from './life/Saxophonist'
 
 const jackets = [
@@ -106,30 +109,40 @@ export function crowd(live = false) {
     parts.get(geo)!.push({ bone, local, color: palette.get(color)!, walker: animate.length, rainOnly })
   }
 
-  for (const plan of live ? pedestrians : surveyPedestrians) {
+  const cast = live ? [...pedestrians, ...marketCast] : surveyPedestrians
+  for (const actor of cast) {
     const id = animate.length
-    const { action, lane, seatHeight } = plan
+    const plan = 'role' in actor ? undefined : actor
+    const market = 'role' in actor ? actor : undefined
+    const { action, lane, seatHeight } = plan ?? { seatHeight: 0, lane: 0 }
+    if (live && plan?.surveyOnly) {
+      animate.push(() => false)
+      continue
+    }
+    const vendor = market?.role === 'vendor'
+    const stall = market && marketStalls.find((s) => s.id === market.stall)!
+    const visit = market && marketMotion(market)
     const seat = seatHeight > 0
     const phone = seat || action === 'photo' || action === 'record'
-    const poseAt = motion(plan)
+    const poseAt = plan && motion(plan)
     const person = new T.Object3D()
-    const scale = seat ? 1 : 0.912 + ((id * 7) % 13) * 0.014
+    const scale = vendor || seat ? 1 : 0.912 + ((id * 7) % 13) * 0.014
     person.scale.setScalar(scale)
     const waist = joint(person, 0, 0.88)
     const torso = joint(waist, 0, 0)
     const head = joint(torso, 0, 0.645, -0.023)
     const skin = skinTones[id % skinTones.length]
     const hair = hairColors[id % hairColors.length]
-    const top = jackets[id % jackets.length]
+    const top = vendor ? (id % 2 ? 0xf2dab1 : 0xf9eddf) : jackets[id % jackets.length]
     const pants = trousers[id % trousers.length]
     const bag = accessories[id % accessories.length]
     const shoe = id % 3 === 2 ? 0x563a2e : 0x282526
     const sole = id % 4 === 0 ? 0xc4baa7 : 0x1c1b1b
     const width = 0.18 + ((id * 3) % 5) * 0.009
-    const long = !seat && id % 3 === 1
+    const long = !vendor && !seat && id % 3 === 1
     const umbrella = (action === 'walk' || action === 'cross') && lane >= 0 && id % 3 !== 2
-    const hood = !umbrella && !seat && id % 2 === 0
-    const pack = !seat && (id % 4 === 0 || id % 4 === 3)
+    const hood = !vendor && !umbrella && !seat && id % 2 === 0
+    const pack = !vendor && !seat && (id % 4 === 0 || id % 4 === 3)
     const hem = long ? 0.134 : 0
     add(coat, torso, top, 0, -hem, 0, width, 1 + hem / 0.58, 0.139)
     add(box, torso, 0x383336, 0, 0.21 - hem / 2, -0.133, 0.009, 0.54 + hem, 0.009)
@@ -142,7 +155,9 @@ export function crowd(live = false) {
       add(sphere, torso, bag, 0, 0.572, -0.017, 0.134, 0.071, 0.135)
       add(box, torso, bag, -0.051, 0.393, -0.14, 0.078, 0.329, 0.023, 0, -0.07)
     }
-    if (pack) {
+    if (vendor && stall) {
+      uniform(add, box, sphere, torso, head, aprons[stall.kind])
+    } else if (pack) {
       add(box, torso, bag, 0, 0.285, 0.188, 0.292, 0.346, 0.131)
       add(sphere, torso, bag, 0, 0.457, 0.19, 0.147, 0.077, 0.071)
       add(box, torso, 0x2b2826, 0, 0.219, 0.273, 0.234, 0.181, 0.048)
@@ -166,7 +181,7 @@ export function crowd(live = false) {
       add(sphere, head, hair, 0, 0.178, 0.103, 0.061, 0.063, 0.055)
     } else if (id % 3 === 1) {
       add(sphere, head, hair, 0, 0.03, 0.09, 0.117, 0.183, 0.074, -0.18)
-    } else if (id % 4 === 0) {
+    } else if (!vendor && id % 4 === 0) {
       add(sphere, head, bag, 0, 0.211, 0, 0.102, 0.071, 0.112)
       add(sphere, head, bag, 0, 0.182, 0, 0.108, 0.027, 0.115)
     } else if (id % 3 === 2) {
@@ -217,14 +232,19 @@ export function crowd(live = false) {
       add(sphere, ankle, sole, 0, -0.073, -0.061, 0.064, 0.018, 0.134)
       return { arm, elbow, thigh, shin, ankle, side, handset }
     })
+    const parcel = stall && market?.role !== 'visitor' ? joint(legs[1].elbow, -0.05, -0.31) : undefined
+    if (parcel && stall) serving(add, box, sphere, parcel, stall.kind)
     let lastTip = Infinity
     animate.push((t, weather, eye) => {
-      if (!active(plan, weather)) return false
-      const pose = poseAt(t)
+      if (plan && !active(plan, weather)) return false
+      const shopping = visit?.(t, weather)
+      const street = poseAt?.(t)
+      const pose = shopping ?? street
+      if (!pose) return false
       const { x: px, z: pz, walk: walking } = pose
       // Sunlight's 72 m shadow map projects to within 80 m of the camera
       // on the pavement. Keep those casters even behind the player's back.
-      if (eye && (px - eye.x) ** 2 + (pz - eye.z) ** 2 > 90 ** 2) {
+      if (eye && (px - eye.x) ** 2 + (pz - eye.z) ** 2 > (market ? 22 ** 2 : 90 ** 2)) {
         // StreetFrustum drops both depth planes by the Cam. The main and
         // reflected scenes are fully fogged at 308 m, even in sunshine.
         if ((px - eye.x) * forward.x + (pz - eye.z) * forward.z - eye.y * forward.y > 316) return false
@@ -244,33 +264,47 @@ export function crowd(live = false) {
       const pointing = action === 'shop' ? ease(clamp(Math.sin(0.76 * t + id * 2.75) * 1.15)) : 0
       // Some listeners nod on the beat, others on alternate beats. A small
       // delay and different weight shifts keep friends from moving in lockstep.
-      const listening = pose.listening
+      const listening = street?.listening ?? 0
+      const tipAge = street?.tipAge ?? Infinity
+      const age = vendor && stall ? t - (weather.servedAt?.get(stall.id) ?? -Infinity) : Infinity
+      const handoff = age < 1.55 ? ease(clamp(Math.min(age / 0.46, (1.55 - age) / 0.58))) : 0
+      const serve = Math.max(handoff, shopping?.serve ?? 0)
+      const eat = shopping?.eat ?? 0
+      const highCounter = stall?.kind === 'bakery' ? 0.39 : 0
       const beat = listening ? (t * tau) / 0.8 + (id % 5) * 0.19 : 0
       const nod = listening && Math.sin(beat / (id % 2 ? 1 : 2)) * listening
       const rock = listening && Math.sin(beat / 4 + id) * listening
-      const toss = listening && ease(clamp(Math.min(pose.tipAge / 0.36, (1 - pose.tipAge) / 0.64)))
+      const toss = listening && ease(clamp(Math.min(tipAge / 0.36, (1 - tipAge) / 0.64)))
       const clasp = id % 3 === 0 && !phone ? listening * (1 - toss) : 0
       person.position.set(px, 0.033 * listening, pz)
-      person.rotation.y = pose.yaw
+      person.rotation.y = pose.yaw + 0.42 * handoff
       const hip = seat ? seatHeight + 0.099 : 0.915 - walking * (0.023 + 0.021 * Math.cos(gait * tau * 2))
       waist.position.y = hip
       torso.rotation.set(
-        (seat ? -0.17 : weather.rain ? -0.11 : -0.023) + 0.011 * idle - 0.18 * toss,
+        (seat ? -0.17 : weather.rain ? -0.11 : -0.023) +
+          0.011 * idle -
+          0.18 * toss -
+          0.29 * serve -
+          0.075 * eat,
         sway * 0.083 + 0.093 * talking,
         0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle) + 0.064 * rock
       )
       // A companion is on the other shoulder on the return leg.
-      const pair = lane * Math.cos(pose.yaw - plan.yaw)
+      const pair = plan ? lane * Math.cos(pose.yaw - plan.yaw) : 0
       head.rotation.y =
         pose.look +
         (action === 'wait' ? 0.42 : 0.13) * Math.sin(0.93 * t + id) +
-        pair * 0.58 * (1 + Math.sin(0.71 * t + plan.phase)) * (1 - listening)
+        pair * 0.58 * (1 + Math.sin(0.71 * t + (plan?.phase ?? 0))) * (1 - listening)
       head.rotation.x =
         (phone ? -0.38 + raising * 0.47 : action === 'shop' ? -0.31 : -0.04) +
         0.066 * idle -
         0.067 * talking +
         0.095 * nod -
         0.36 * toss
+      if (shopping) {
+        head.rotation.y *= 1 - eat
+        head.rotation.x -= 0.19 * eat + 0.11 * serve + (vendor ? 0.12 * (1 - serve) : 0)
+      }
       for (const { arm, elbow, thigh, shin, ankle, side, handset } of legs) {
         // Stance covers 54% of a stride. Solve both leg segments to keep
         // the planted foot still while the other swings through.
@@ -294,7 +328,21 @@ export function crowd(live = false) {
         arm.rotation.x = seat ? 0.52 : 0.286 * sway * side - 0.113 + gesture * 0.66 + 0.29 * clasp
         elbow.rotation.x = seat ? 1.3 : 0.233 + 0.083 * sway * side + gesture * 1.33 + 0.44 * clasp
         elbow.rotation.z = -side * 0.74 * clasp
-        if (handset) {
+        if (vendor) {
+          // Alternate prep hands. A live order takes priority over the next sale.
+          const chop = Math.sin(4.7 * t + id) * side
+          const offer = side === 1 ? serve : 0
+          arm.rotation.x = 0.46 + highCounter + 0.83 * offer + 0.11 * chop * (1 - offer)
+          elbow.rotation.x = 1.04 - 0.48 * offer + 0.15 * chop * (1 - offer)
+          elbow.rotation.z = -side * 0.32 * (1 - offer)
+        } else if (shopping && side === 1) {
+          // Reach across the counter, then carry the serving level between bites.
+          const carry = (shopping.food ? 1 : eat) * (1 - serve)
+          arm.rotation.x =
+            arm.rotation.x * (1 - serve - carry) + (1.23 + highCounter) * serve + (0.24 + 0.85 * eat) * carry
+          elbow.rotation.x = elbow.rotation.x * (1 - serve - carry) + 0.54 * serve + (1.53 + 0.75 * eat) * carry
+          elbow.rotation.z = -0.52 * eat
+        } else if (handset) {
           arm.rotation.set(0.58 + 1.06 * raising, 0.2, -0.05)
           elbow.rotation.x = 1.42 - 0.48 * raising
           handset.rotation.x = -arm.rotation.x - elbow.rotation.x - 0.49 * (1 - raising)
@@ -304,12 +352,20 @@ export function crowd(live = false) {
           if (open) elbow.rotation.x = 2.14
         }
       }
+      if (parcel && shopping) {
+        const { arm, elbow } = legs[1]
+        parcel.quaternion.copy(arm.quaternion).multiply(elbow.quaternion).invert()
+        parcel.position.z = -0.094 * serve
+        // A hidden portion can stay in the batch without repacking all walkers.
+        const offering = handoff > 0 ? age < 0.72 : shopping.food
+        parcel.scale.setScalar(offering ? (vendor ? Math.min(1, serve * 2) : 1) : 0)
+      }
       person.updateMatrixWorld(true)
-      if (lastTip < 0.36 && pose.tipAge >= 0.36 && pose.tipAge < 0.7 && weather.tips) {
+      if (lastTip < 0.36 && tipAge >= 0.36 && tipAge < 0.7 && weather.tips) {
         palm.set(0, -0.309, 0).applyMatrix4(legs[1].elbow.matrixWorld)
         weather.tips.toss(palm.x, palm.y, palm.z, performance.now() / 1000)
       }
-      lastTip = pose.tipAge
+      lastTip = tipAge
       return true
     })
   }
@@ -328,7 +384,7 @@ export function crowd(live = false) {
   const visible = new Array<boolean>(animate.length)
   let raining = false
   let frozenAt: number | undefined
-  function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, musicTime = t) {
+  function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, streetTime = t) {
     if (camera) {
       view.update(camera)
       forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
@@ -338,9 +394,11 @@ export function crowd(live = false) {
     raining = weather.rain
     const nearCorner =
       !camera || (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 < 60 ** 2
+    const nearMarket = !camera || (camera.position.x - 108.7) ** 2 + (camera.position.z + 152.44) ** 2 < 72 ** 2
     for (let i = 0; i < animate.length; i++) {
-      const audience = i >= surveyPedestrians.length
-      const show = (!audience || nearCorner) && animate[i](audience ? musicTime : t, weather, camera?.position)
+      const local = i >= surveyPedestrians.length
+      const nearby = i >= pedestrians.length ? nearMarket : nearCorner
+      const show = (!local || nearby) && animate[i](local ? streetTime : t, weather, camera?.position)
       if (show !== visible[i]) changed = true
       visible[i] = show
     }
@@ -393,6 +451,7 @@ export function People() {
   return (
     <>
       <Walkers still={false} />
+      <MarketSteam />
       <Saxophonist />
       <Cyclists night={night} rain={rain} />
       <Punting night={night} rain={rain} />

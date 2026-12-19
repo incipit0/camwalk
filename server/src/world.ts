@@ -5,10 +5,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
+  canOrderMarket,
   canTipSax,
   clamp,
   hireBerths,
   insetCityPoint,
+  marketItem,
   coats,
   area,
   spawn,
@@ -371,7 +373,7 @@ export function createWorld(
         )
           return next()
         const ack = args.at(-1)
-        if (typeof ack === 'function') ack(false)
+        if (typeof ack === 'function') ack(event === 'orderFood' ? 'unavailable' : false)
       })
       socket.on('ready', (value) => {
         const lobby = room.lobby
@@ -479,6 +481,22 @@ export function createWorld(
         const { x, y, z, yaw, pitch, bodyYaw } = player
         audience(guest).emit('tipped', socket.id, { x, y, z, yaw, pitch, bodyYaw })
       })
+      let nextBite = 0
+      socket.on('orderFood', (stallId, dishId, done) => {
+        if (typeof done !== 'function') return
+        // Take only menu IDs from the client. Use the walker's accepted pose
+        // in case they moved away after opening the menu.
+        const item = marketItem(stallId, dishId)
+        if (!item) return done('unavailable')
+        if (!canOrderMarket(player, stallId)) return done('too-far')
+        if (player.item) return done('hands-full')
+        player.item = item
+        nextBite = 0
+        audience(guest).emit('servedFood', stallId)
+        sync(room)
+        nearby()
+        done('served')
+      })
       socket.on('drop', () => {
         if (!player.item) return
         const { item, x, y, z, yaw, pitch, bodyYaw } = player
@@ -531,7 +549,26 @@ export function createWorld(
       })
       socket.on('bell', () => audience(guest).emit('effect', player.id, 'bell'))
       socket.on('sip', () => {
-        if (player.item) audience(guest).emit('effect', player.id, 'sip')
+        const item = player.item
+        if (!item) return
+        if (item.servings !== undefined) {
+          const now = auth?.now?.() ?? Date.now()
+          if (!item.servings || now < nextBite) return
+          nextBite = now + 1200
+          item.servings--
+          sync(room)
+          nearby()
+          // Keep the prop in hand until the final bite animation finishes.
+          if (!item.servings) {
+            setTimeout(() => {
+              if (player.item !== item || !guests.has(player.id)) return
+              delete player.item
+              sync(room)
+              nearby()
+            }, 1150).unref()
+          }
+        }
+        audience(guest).emit('effect', player.id, 'sip')
       })
       function leaveRoom(reason?: string) {
         room.members = room.members.filter((m) => m !== player)

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
 import { MathUtils, Ray, Vector3, Euler } from 'three'
-import { canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
+import { canOrderMarket, canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
@@ -66,7 +66,7 @@ const take = makeTarget('punting', 'Take control', 0, 0, 0, 1, 1, 1)
 const release = makeTarget('punting', 'Release control', 0, 0, 0, 1, 1, 1)
 const tieUp = makeTarget('punting', 'Moor & release', 0, 0, 0, 1, 1, 1)
 const tip = makeTarget('tip', 'Tip a coin', saxCase.x, 0.98, saxCase.z, 2.6, 2.15, 2.6, 3.5)
-const interactions = [...marketTargets, ...streetTargets, tip]
+const interactions: Place[] = [...marketTargets, ...streetTargets, tip]
 const forward = new Vector3(),
   shoulder = new Vector3(),
   eye = new Vector3(),
@@ -539,6 +539,13 @@ export function Pilot(props: PilotProps) {
     if (!mode)
       for (const place of interactions) {
         const id = place.action
+        if (
+          place.stall &&
+          (Math.abs(p.x - place.stall.x) > 4 ||
+            Math.abs(p.z - place.stall.z) > 4 ||
+            !canOrderMarket(p, place.stall.id))
+        )
+          continue
         // The server checks the last transmitted pose. Wait for the move
         // that crossed into reach before offering the action.
         if (

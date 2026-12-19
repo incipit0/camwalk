@@ -1,0 +1,157 @@
+.market-menu {
+  position: fixed;
+  inset: 0;
+  margin: auto auto clamp(20px, 6vh, 70px) clamp(12px, 3vw, 60px);
+  width: min(388px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: visible;
+  color: var(--ink);
+  padding: 0;
+}
+.market-menu::backdrop {
+  background: #152d243d;
+}
+.market-card {
+  --stripe: #a0382a;
+  padding: 37px 21px 21px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+}
+.market-card.grill {
+  --stripe: #872746;
+}
+.market-card.wraps {
+  --stripe: #14645e;
+}
+.market-card.coffee {
+  --stripe: #235779;
+}
+.market-card.juice {
+  --stripe: #277047;
+}
+.market-card::before {
+  inset: 0 0 auto;
+  height: 27px;
+  border: none;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--stripe) 0 7.143%, #fff9e4 7.143% 14.286%);
+  box-shadow: inset 0 -4px #63370b27;
+  mask: radial-gradient(ellipse 52% 100% at 50% 0, black 98%, transparent 100%) 0 0 / calc(100% / 14) 100%;
+}
+.market-card .close {
+  top: 35px;
+  right: 13px;
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+}
+.market-place {
+  font-weight: 900;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.market-card h2 {
+  font:
+    700 clamp(23px, 6.7vw, 30px) / 1.08 'Pixelify Sans',
+    monospace;
+  color: var(--stripe);
+  margin: 0 23px 16px 0;
+}
+.market-dish {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: 2px solid #c19459;
+  border-radius: 12px;
+  box-shadow: 0 2px #d2aa71;
+  background: #fffdf1;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #624937;
+  text-align: left;
+}
+.market-dish strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.market-dish kbd {
+  font:
+    900 15px Nunito,
+    sans-serif;
+  padding: 0 6px;
+  border: 2px solid var(--stripe);
+  border-bottom-width: 4px;
+  color: var(--stripe);
+  border-radius: 6px;
+}
+.market-dish:enabled:is(:hover, :focus-visible) {
+  border-color: var(--stripe);
+  background: #ffedb8;
+  filter: none;
+}
+.market-dish:disabled {
+  cursor: default;
+}
+.market-card p {
+  text-align: center;
+  color: var(--pine);
+  font-size: 14px;
+  font-weight: 900;
+  margin-top: 15px;
+}
+@media (pointer: coarse) {
+  .market-dish kbd {
+    display: none;
+  }
+  .market-dish {
+    grid-template-columns: 52px 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .market-menu {
+    margin: auto auto 20px;
+  }
+}
+@media (max-height: 480px) {
+  .market-menu {
+    margin-bottom: auto;
+  }
+  .market-card {
+    padding-block: 26px 15px;
+  }
+  .market-card h2 {
+    font-size: 24px;
+    margin: 0;
+  }
+  .market-card p {
+    margin-top: 9px;
+  }
+  .market-dish {
+    padding: 5px 10px;
+  }
+}
+
+.exploring:has(.market-menu[open]) > :is(.tools, .location) {
+  visibility: hidden;
+}
+/* On phones, leave a clear gap below the order prompt and above Pip. */
+@media (max-width: 900px) {
+  .exploring .summon:has([data-market]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+  }
+  .summon:has([data-market]) .bell {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}

@@ -11,6 +11,7 @@ type Walk = [
   pace: number | { seconds: number },
   size: 1 | 2,
   visit?: Visit,
+  surveyOnly?: boolean,
 ]
 type Stop = [
   x: number,
@@ -18,6 +19,7 @@ type Stop = [
   yaw: number,
   action: 'chat' | 'wait' | 'photo' | 'sit' | 'shelter' | 'shop' | 'listen' | 'record',
   seatHeight?: number,
+  surveyOnly?: boolean,
 ]
 
 // Open walking lanes in the mapped city (m), phase, pace (m/s) and party
@@ -74,9 +76,10 @@ const walks: Walk[] = [
   [222, -210, 233.3, -215.9, 0.86, { seconds: 14 }, 1, 'cross'],
   [242.2, -198.3, 230.6, -193.2, 1.36, { seconds: 14 }, 1, 'cross'],
   [14.58, -30, 15.65, -42, 0.89, 0.82, 1, 'browseRight'],
-  [93, -143, 94.53, -130, 0.66, 0.93, 1, 'browseLeft'],
+  // Live queues and diners replace these browsers and the bakery pair.
+  [93, -143, 94.53, -130, 0.66, 0.93, 1, 'browseLeft', true],
   [116.95, -301.8, 123.9, -305.9, 0.73, 0.81, 1, 'browseLeft'],
-  [89.3, -167.4, 90.8, -154.6, 0.79, 0.74, 1, 'browseLeft'],
+  [89.3, -167.4, 90.8, -154.6, 0.79, 0.74, 1, 'browseLeft', true],
 ]
 
 // June 2019, images 57 and 59. Groups on King's Parade and visitors taking
@@ -131,8 +134,8 @@ const shoppingAisles: Walk[] = [
   [98.52, -152.61, 96.82, -166.43, 1.39, 0.86, 1, 'browseLeft'],
 ]
 const shoppers: Stop[] = [
-  [99.83, -147.18, -1.45, 'shop'],
-  [99.96, -146.06, -1.21, 'shop'],
+  [99.83, -147.18, -1.45, 'shop', 0, true],
+  [99.96, -146.06, -1.21, 'shop', 0, true],
   [101.88, -156.23, -1.46, 'shop'],
   [101.65, -157.49, -1.71, 'shop'],
   [94.23, -151.21, -1.47, 'chat'],
@@ -144,7 +147,7 @@ const shoppers: Stop[] = [
 
 const ramp = 0.44
 function cast(paths: Walk[], stationary: Stop[]) {
-  const walking = paths.flatMap(([x, z, endX, endZ, phase, pace, size, action = 'walk'], party) => {
+  const walking = paths.flatMap(([x, z, endX, endZ, phase, pace, size, action = 'walk', surveyOnly], party) => {
     const dx = endX - x,
       dz = endZ - z
     const yaw = Math.atan2(-dx, -dz)
@@ -155,6 +158,7 @@ function cast(paths: Walk[], stationary: Stop[]) {
       const lane = (n - (size - 1) * 0.5) * 0.92
       return {
         action,
+        surveyOnly,
         x: x + Math.cos(yaw) * lane,
         z: z - Math.sin(yaw) * lane,
         yaw,
@@ -170,8 +174,9 @@ function cast(paths: Walk[], stationary: Stop[]) {
       }
     })
   })
-  const still = stationary.map(([x, z, yaw, action, seatHeight = 0]) => ({
+  const still = stationary.map(([x, z, yaw, action, seatHeight = 0, surveyOnly]) => ({
     action,
+    surveyOnly,
     x,
     z,
     yaw,
