@@ -382,7 +382,11 @@ export function crowd(live = false) {
   })
   const scratch = new T.Matrix4()
   const visible = new Array<boolean>(animate.length)
-  let raining = false
+  // Approximate the warm counter lamps in the existing instance batch.
+  const lamplight = new T.Color(3.4, 2.15, 1.25)
+  const lit = new T.Color()
+  let raining = false,
+    night = false
   let frozenAt: number | undefined
   function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, streetTime = t) {
     if (camera) {
@@ -390,8 +394,9 @@ export function crowd(live = false) {
       forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
     } else if (frozenAt === t && weather === daylight) return
     frozenAt = camera || weather !== daylight ? undefined : t
-    let changed = raining !== weather.rain
+    let changed = raining !== weather.rain || night !== weather.night
     raining = weather.rain
+    night = weather.night
     const nearCorner =
       !camera || (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 < 60 ** 2
     const nearMarket = !camera || (camera.position.x - 108.7) ** 2 + (camera.position.z + 152.44) ** 2 < 72 ** 2
@@ -403,7 +408,7 @@ export function crowd(live = false) {
       visible[i] = show
     }
     // Stable instance order keeps colours attached to their walker. Repack
-    // only when the cast changes. Returning poses use the absolute clock.
+    // only when the cast or lighting changes. Returning poses use the absolute clock.
     group.visible = visible.includes(true)
     if (!group.visible) return
     for (const { mesh, pieces, active, range } of batches) {
@@ -411,7 +416,11 @@ export function crowd(live = false) {
         active.length = 0
         for (const piece of pieces) {
           if (!visible[piece.walker] || (piece.rainOnly && !raining)) continue
-          mesh.setColorAt(active.length, piece.color)
+          const vendor =
+            night &&
+            piece.walker >= pedestrians.length &&
+            marketCast[piece.walker - pedestrians.length]?.role === 'vendor'
+          mesh.setColorAt(active.length, vendor ? lit.copy(piece.color).multiply(lamplight) : piece.color)
           active.push(piece)
         }
         mesh.count = active.length

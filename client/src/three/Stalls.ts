@@ -1,6 +1,7 @@
 import { marketStalls } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import { marketCounter } from './MarketCounters'
+import { marketBunting } from './MarketBunting'
 import { marketStonework } from './MarketStonework'
 import { bicycle } from './furniture'
 import type { Kit } from './kit'
@@ -12,7 +13,17 @@ const steel = 'metal:#989991',
   wood = '#966239'
 const canvas = ['#1b714f', '#a3332d', '#234c9a', '#c8922c']
 const skirt = ['#1e4232', '#4a3b35', '#354647', '#243849', '#594937']
-const fruits = ['#a82723', '#c84c1e', '#ed9522', '#709238', '#b62934', '#553947', '#d69720']
+const crusts = ['#c46d28', '#e4a453', '#ad5b21']
+// Two shades of skin, height and shoulder taper for each variety.
+const fruits = [
+  ['#a71521', '#db3327', 0.092, 1.04], // Apples
+  ['#863447', '#b5495d', 0.1, 0.89], // Plums
+  ['#ee7715', '#ff9f15', 0.093, 1], // Oranges
+  ['#86a52c', '#aec83f', 0.121, 0.67], // Pears
+  ['#cd3226', '#eb4528', 0.082, 1.07], // Tomatoes
+  ['#462444', '#6b3852', 0.122, 0.69], // Aubergines
+  ['#e7a718', '#ffd233', 0.085, 1], // Lemons
+] as const
 const books = ['#77423b', '#2d4c4a', '#414a64', '#baa084', '#baa257', '#314769', '#946044']
 const petals = ['#f5c74f', '#f8eee4', '#db725f', '#ac457c', '#d9abad']
 const mix = (a: Vec2, b: Vec2, t = 0.5): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
@@ -71,53 +82,147 @@ function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFro
   }
 }
 
-// Low-poly piles are batched into a single coloured surface for the market.
-function piece(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, colour: string) {
-  const top: Point = [x, y + h, z],
-    bottom: Point = [x, y - h, z]
-  const rim = (i: number): Point => [
-    x + Math.cos((i * Math.PI) / 3) * w,
-    y,
-    z + Math.sin((i * Math.PI) / 3) * d,
-  ]
-  for (let i = 0; i < 6; i++) {
-    const a = rim(i),
-      b = rim(i + 1)
-    k.tri(a, b, top, colour)
-    k.tri(b, a, bottom, colour)
+// Two staggered pentagons on the awning's existing vertex colour batch.
+// Omit the buried base and round off the upper tier with an extra ring.
+function fruit(k: Kit, x: number, z: number, w: number, n: number, index: number) {
+  const [shade, ripe, h, taper] = fruits[n % fruits.length]
+  const seed = n * 47 + index * 79
+  const colour = Math.sin(seed * 3) > 0.2 ? shade : ripe
+  const upper = index >= 9
+  const y = 1.045 + h * (upper ? 1.69 : 0.39) + 0.008 * Math.cos(seed)
+  const ring = (i: number, r: number, dy: number): Point => {
+    const a = index + (i * Math.PI) / 5
+    return [x + r * w * Math.cos(a), y + dy * h, z + r * 0.105 * Math.sin(a)]
+  }
+  const bottom: Point = [x, y - h, z],
+    top: Point = [x, y + 0.9 * h, z]
+  const rim: Point[] = [],
+    shoulder: Point[] = []
+  for (let i = 0; i < 10; i += 2) {
+    if (upper) {
+      rim.push(ring(i, 1, 0.04), ring(i + 1, 0.86, -0.66))
+      shoulder.push(ring(i + 1, 0.78 * taper, 0.7))
+    } else rim.push(ring(i, taper, 0.48), ring(i + 1, 1, -0.5))
+  }
+  for (let i = 0; i < 10; i += 2) {
+    const a = rim[i],
+      b = rim[i + 1],
+      c = rim[(i + 2) % 10],
+      d = rim[(i + 3) % 10]
+    k.tri(a, b, c, colour)
+    k.tri(b, c, d, colour)
+    if (upper) {
+      const l = shoulder[i / 2],
+        r = shoulder[(i / 2 + 1) % 5]
+      k.tri(b, bottom, d, colour)
+      k.tri(a, l, c, colour)
+      k.tri(l, c, r, colour)
+      k.tri(l, top, r, colour)
+    } else k.tri(a, top, c, colour)
+  }
+  if (upper || index === 1) {
+    const dx = Math.cos(seed) > 0 ? 0.084 : -0.084
+    const a: Point = [x, y + h * 0.78, z]
+    const b: Point = [x + dx, y + h + 0.026, z - 0.025]
+    k.tri(a, [x + dx * 0.4, y + h + 0.023, z + 0.029], b, '#78a336')
+    k.tri(a, [x + dx * 0.62, y + h + 0.004, z - 0.048], b, '#427720')
   }
 }
 
 function crate(k: Kit, x: number, w: number, n: number, bread: boolean) {
   k.box(x, 0.965, -0.6, w, 0.16, 0.63, wood)
   k.box(x, 1.028, -0.275, w, 0.085, 0.025, '#c59662')
-  const colour = fruits[n % fruits.length]
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < (bread ? 2 : 4); j++) {
-      const a = x + ((j + 0.5) / (bread ? 2 : 4) - 0.5) * w
-      const b = -0.38 - 0.183 * i + 0.01 * Math.cos(n + j * 6 + i)
-      if (bread) {
-        k.cyl(a, 1.09, b, 0.078, 0.078, w * 0.428, i % 2 ? '#d69952' : '#ad642e', 8, 0, 0, Math.PI / 2)
-        k.box(a, 1.164, b, 0.079, 0.009, 0.027, '#f0c17b', 0, 0.5)
-      } else {
-        piece(k, a, 1.077 + 0.012 * Math.sin(i + j), b, w * 0.126, 0.077, 0.091, colour)
-        if (i > 0 && j > 0 && j < 3) piece(k, a - 0.055, 1.16, b + 0.08, w * 0.115, 0.076, 0.081, colour)
-      }
+  if (bread) {
+    // Score each loaf along the front bevel of the crust.
+    for (let i = 0; i < 6; i++) {
+      const u = x + (i % 2 ? 0.245 : -0.245) * w
+      const v = i < 4 ? -0.409 - 0.208 * Math.floor(i / 2) : -0.513
+      const y = i < 4 ? 1.088 : 1.214
+      k.cyl(u, y, v, 0.084, 0.084, w * 0.442, crusts[(i + n) % crusts.length], 8, 0, 0, Math.PI / 2)
+      for (const dx of [-0.055, 0.012, 0.079])
+        k.tri(
+          [u + dx - 0.032, y + 0.061, v + 0.059],
+          [u + dx + 0.002, y + 0.085, v + 0.003],
+          [u + dx + 0.021, y + 0.082, v + 0.011],
+          '#ffdc95'
+        )
     }
+    return
   }
+  // Three rows of three, with four more fruits nestled in the gaps.
+  for (let i = 0; i < 13; i++) {
+    const column = i < 9 ? (i % 3) - 1 : i % 2 ? -0.5 : 0.5
+    const row = i < 9 ? Math.floor(i / 3) : i < 11 ? 0.5 : 1.5
+    const u = x + column * w * 0.329 + 0.007 * Math.sin(n * 47 + i * 79)
+    fruit(k, u, -0.402 - 0.19 * row, w * 0.166, n, i)
+  }
+  // Printed fruit pictograms on the slats, without a texture per crate.
+  const r = x + Math.sin(n) * 0.12
+  const card = (u: number, y: number, w: number, h: number, z: number, tint: string) =>
+    quad(k, [u, y, z], [u + w, y, z], [u + w, y + h, z], [u, y + h, z], tint)
+  card(r - 0.086, 0.929, 0.172, 0.106, -0.257, '#fff0c8')
+  card(r + 0.011, 0.97, 0.055, 0.012, -0.253, '#493023')
+  quad(
+    k,
+    [r - 0.068, 0.981, -0.253],
+    [r - 0.038, 0.949, -0.253],
+    [r - 0.006, 0.981, -0.253],
+    [r - 0.038, 1.005, -0.253],
+    fruits[n % fruits.length][0]
+  )
+  k.tri([r - 0.038, 1.004, -0.253], [r - 0.006, 1.026, -0.253], [r - 0.011, 1.005, -0.253], '#3c6629')
 }
 
-function bouquet(k: Kit, x: number, n: number) {
-  k.cyl(x, 1.064, -0.54, 0.183, 0.125, 0.341, n % 2 ? 'metal:#aaa69d' : '#383a37', 8)
-  k.cyl(x, 1.236, -0.54, 0.19, 0.19, 0.025, dark, 8)
-  for (let i = 0; i < 9; i++) {
-    const angle = i * 2.4
-    const u = x + Math.cos(angle) * 0.053 * Math.sqrt(i)
-    const v = -0.54 + Math.sin(angle) * 0.053 * Math.sqrt(i)
-    const h = 1.61 - 0.027 * i + 0.035 * Math.sin(i + n)
-    k.tri([x, 1.13, -0.54], [u - 0.05, h, v], [u + 0.05, h, v + 0.035], '#37623b')
-    k.tri([u, 1.23, v], [u + 0.115, h - 0.06, v + 0.09], [u - 0.07, h - 0.12, v - 0.08], '#60834d')
-    piece(k, u, h, v, 0.075, 0.066, 0.074, petals[(n + (i % 2)) % petals.length])
+function bouquet(k: Kit, n: number) {
+  k.cyl(0, 1.064, 0, 0.183, 0.125, 0.341, n % 2 ? 'metal:#aaa69d' : '#383a37', 8)
+  const soil: Point = [0, 1.237, 0]
+  const edge = (a: number): Point => [0.183 * Math.sin(a), 1.237, 0.183 * Math.cos(a)]
+  for (let i = 0; i < 8; i++) k.tri(soil, edge((i * Math.PI) / 4), edge(((i + 1) * Math.PI) / 4), '#202b21')
+  const base: Point = [0, 1.196, 0]
+  // Fold a sleeve of brown paper around alternate bunches.
+  if (n % 2) {
+    const point = (b: number): Point => [
+      0.166 * Math.sin(b),
+      1.355 + 0.058 * Math.cos(4 * b),
+      0.166 * Math.cos(b),
+    ]
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4
+      k.tri(base, point(a), point(a + Math.PI / 4), i % 2 ? '#ecbd80' : '#c48247')
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = i ? (i * Math.PI) / 3 + n : Math.sin(n) * 0.34
+    const c = Math.cos(a),
+      s = Math.sin(a)
+    const u = i ? s * 0.136 : 0
+    const v = i ? c * 0.136 : 0
+    const h = (i ? 1.474 : 1.582) + 0.042 * Math.sin(i * 4 + n) + 0.045 * Math.sin(n * 3)
+    k.tri(base, [u - c * 0.042, h, v + s * 0.042], [u + c * 0.042, h, v - s * 0.042], '#335e34')
+    k.tri(
+      [c * 0.09, 1.225, -s * 0.09],
+      [s * 0.226, h - 0.04, c * 0.226],
+      [s * 0.105 - c * 0.084, h - 0.122, c * 0.105 + s * 0.084],
+      i % 2 ? '#629941' : '#3a7339'
+    )
+    const colour = petals[(n + (i % 2)) % petals.length]
+    // Blooms turn outwards and upwards. Curve each petal up from a gold eye.
+    const point = (t: number, r: number, lift: number): Point => {
+      const side = Math.cos(t) * r
+      const up = Math.sin(t) * r
+      const out = lift * 0.72 - up * 0.69
+      return [u + c * side + s * out, h + up * 0.72 + lift * 0.69, v - s * side + c * out]
+    }
+    const eye = point(0, 0, 0.027)
+    for (let j = 0; j < 5; j++) {
+      const t = a + j * Math.PI * 0.4
+      const l = point(t, 0.025, 0),
+        r = point(t + Math.PI * 0.4, 0.025, 0)
+      k.tri(eye, l, r, colour === petals[0] ? '#74360f' : '#ffb622')
+      const p = point(t + 0.16, 0.091, 0.041),
+        q = point(t + 1.096, 0.091, 0.041)
+      quad(k, l, p, q, r, colour)
+    }
   }
 }
 
@@ -165,18 +270,13 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
       k.cyl(0, 1.794, -0.35, 0.044, 0.143, 0.091, dark, 8)
       k.cyl(0, 1.747, -0.35, 0.094, 0.094, 0.033, '!#ffe4a4', 8)
     }
-    const kind = [84, 85].includes(n) ? 0 : [102, 103, 104].includes(n) ? 3 : n % 7
-    if ([7, 10, 12, 14, 19, 31, 46, 55, 70, 72, 80, 88, 94, 98].includes(n)) {
+    const florist = [7, 12, 80, 102, 103, 104].includes(n)
+    const kind = [84, 85].includes(n) ? 0 : florist ? 3 : [72, 88].includes(n) ? 5 : n % 7
+    if ([10, 14, 19, 31, 46, 55, 70, 94, 98].includes(n)) {
       k.box(0, 1.073, -0.83, w * 0.967, 0.306, 0.083, '#604b32')
       k.box(0, 1.49, -1.13, w * 0.817, 0.062, 0.43, '#725736')
       for (const side of [-1, 1]) k.box(w * 0.37 * side, 1.12, -0.932, 0.034, 0.75, 0.032, steel)
       k.box(0, 1.44, -0.889, w * 0.809, 0.042, 0.026, steel)
-      if ([72, 88].includes(n))
-        for (let j = 0; j < 7; j++) {
-          const x = w * (j - 3) * 0.107
-          k.cyl(x, 1.618, -1.152, 0.094, 0.094, w * 0.102, j % 2 ? '#c58548' : '#dfab63', 8, 0, 0, Math.PI / 2)
-          k.box(x, 1.681, -1.076, 0.092, 0.012, 0.023, '#f1c08c', 0.56, 0.2)
-        }
       return
     }
     if (kind === 1) {
@@ -195,7 +295,17 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
         k.box(x, y + 0.026, -0.455, 0.253, 0.01, 0.32, books[(n + j) % 7], 0, 0.05 * j)
       }
     } else if (kind === 3 || kind === 6) {
-      for (let i = 0; i < 6; i++) bouquet(k, ((i - 2.5) * w) / 6, n + i)
+      // Florists stand the middle bunches on a couple of upturned crates.
+      if (florist) {
+        k.box(0, 0.979, -0.58, w / 3, 0.162, 0.44, wood)
+        k.box(0, 1.024, -0.355, w / 3, 0.05, 0.015, '#ce945b')
+      }
+      // Set the last row back from the photographic display in pitch 111.
+      for (let i = 0; i < 6; i++) {
+        const raised = florist && (i === 2 || i === 3)
+        const depth = n === 111 ? -0.62 : raised ? -0.58 : -0.54
+        k.at(((i - 2.5) * w) / 6, raised ? 0.162 : 0, depth, 0, () => bouquet(k, n + i))
+      }
     } else if (kind === 4) {
       // Glazed jars with paper labels and metal lids.
       for (let i = 0; i < 15; i++) {
@@ -206,7 +316,9 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
         k.cyl(x, 1.112, z, 0.081, 0.081, 0.036, 'metal:#b99749', 6)
       }
     } else {
-      for (let i = 0; i < 4; i++) crate(k, ((i - 1.5) * w) / 4, w / 4 - 0.024, n + i, kind === 5)
+      for (let i = 0; i < 4; i++)
+        crate(k, ((i - 1.5) * w) / 4, w / 4 - 0.024, n + i + Math.floor(n / 7), kind === 5)
+      if (kind !== 5) return
     }
     for (const i of [-1, 1]) {
       k.box(w * 0.265 * i, 0.802, -0.134, 0.185, 0.117, 0.018, '#ece2c4', 0.09)
@@ -267,6 +379,7 @@ function cycleStall(k: Kit, w: number) {
 
 export function stalls(k: Kit) {
   marketStonework(k)
+  marketBunting(counters, k)
   let n = 0
   for (const { l, r, u, v, both } of bays) {
     // At the L-shaped row northwest of the fountain, the long exposed

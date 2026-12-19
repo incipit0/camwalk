@@ -3,6 +3,7 @@ import { RigidBody, CuboidCollider, BallCollider } from '@react-three/rapier'
 import { anchorSlots, dock, marketStalls, type Item, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { Model } from './Model'
+import { MarketLights } from './MarketLights'
 import { bicycle } from './furniture'
 import type { Kit } from './kit'
 import { present, dispose } from './Characters'
@@ -110,6 +111,7 @@ const bikeRacks = [
 export function MarketLife() {
   return (
     <>
+      <MarketLights />
       <Model paint={streetFurniture} />
       {bikeRacks.map(([x, z, yaw]) => (
         <RigidBody

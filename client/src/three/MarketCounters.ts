@@ -1,5 +1,6 @@
 import type { MarketStall } from '@camwalk/shared'
 import type { Kit } from './kit'
+import { marketBoard } from './MarketBoards'
 
 const enamel = {
   bakery: '#903525',
@@ -43,18 +44,26 @@ export function marketCounter(k: Kit, stall: MarketStall, w: number) {
       }
     }
   }
-  const menu = stall.dishes.map((d) => d.itemName).join('   ·   ')
-  const y = stall.kind === 'bakery' ? 0.348 : 0.6
-  k.box(0, y, -0.206, 1.92, 0.293, 0.049, timber)
-  k.sign(0, y, -0.178, 1.87, 0.243, menu, '#20302b', cream)
+  marketBoard(k, stall)
   counters[stall.kind](k, w)
 }
 
 function bakery(k: Kit, w: number) {
-  // Back the existing photographic display panels at pitches 6 and 33.
-  const width = (w + 0.16) * 0.934
-  k.box(0, 1.074, -0.466, width, 0.352, 0.624, timber)
+  // An open oak case under the pastry trays, with a row of iced buns
+  // behind the brass rail. Keep the top clear for the handover.
+  const width = w - 0.08
+  k.box(0, 1.07, -0.738, width, 0.344, 0.08, '#593324')
+  k.box(0, 0.928, -0.466, width, 0.06, 0.624, timber)
   k.box(0, 1.254, -0.466, width, 0.026, 0.624, '#e3ba85')
+  for (const side of [-1, 0, 1]) k.box((width / 2 - 0.03) * side, 1.1, -0.466, 0.06, 0.284, 0.624, timber)
+  k.box(0, 1.005, -0.157, width, 0.016, 0.016, 'metal:#dfa153')
+  k.box(0, 1.225, -0.193, width, 0.032, 0.026, timber)
+  for (let i = 0; i < 10; i++) {
+    const x = (i - 4.5) * (width - 0.24) * 0.1
+    k.cyl(x, 1.025, -0.366, 0.113, 0.113, 0.134, i % 3 ? '#af5720' : '#d3792d', 8)
+    k.cyl(x, 1.095, -0.366, 0.108, 0.108, 0.022, cream, 8)
+    k.cyl(x, 1.115, -0.366, 0.033, 0.033, 0.023, '#982322', 6)
+  }
   for (const side of [-1, 1]) {
     k.box(0.811 * side, 1.281, -0.448, 0.832, 0.028, 0.507, iron)
     k.box(0.811 * side, 1.295, -0.448, 0.806, 0.006, 0.487, cream)

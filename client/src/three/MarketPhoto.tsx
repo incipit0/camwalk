@@ -542,22 +542,6 @@ function shopDetails(k: Kit) {
 
 // Samples from actual traders' goods. Counters are inset from the
 // measured awnings. No customer, seller or vehicle is baked into them.
-function breadDisplay() {
-  const p = new Panels(640, 360)
-  for (const n of [6, 33, 72, 88]) {
-    p.patch(display(n, 0.143), 0.033, 0.967, 0.897, 1.269, [41, 99, 530, 28, 544, 168, 36, 312])
-    p.patch(display(n, 0.151), 0.08, 0.91, 0.542, 0.89, [299, 278, 625, 167, 628, 205, 307, 316])
-  }
-  return p.geometry()
-}
-function floristDisplay() {
-  const p = new Panels(640, 422)
-  for (const n of [7, 12, 80, 102, 103, 104]) {
-    p.patch(display(n, 0.85), 0.031, 0.963, 0.89, 1.776, [462, 246, 608, 249, 607, 336, 464, 335])
-    p.patch(display(n, 0.12), 0.032, 0.963, 0.095, 0.885, [243, 251, 383, 253, 378, 338, 243, 336])
-  }
-  return p.geometry()
-}
 function fabrics() {
   const p = new Panels(640, 426)
   for (const n of [14, 19, 46, 94]) {
@@ -619,8 +603,6 @@ function tailoring() {
 const sources = [
   { url: '/sidney-south/1020.jpg', surface: sales, exposure: 1.27 },
   { url: '/market-hill/20.jpg', surface: tailoring, exposure: 1.07 },
-  { url: '/market-hill/185.jpg', surface: breadDisplay, exposure: 1.12 },
-  { url: '/market-hill/62.jpg', surface: floristDisplay, exposure: 1.91 },
   { url: '/market-hill/43.jpg', surface: fabrics, exposure: 1.57 },
   { url: '/market-hill/119.jpg', surface: dimSum, exposure: 1.31 },
   { url: '/market-hill/124.jpg', surface: seafood, exposure: 0.97 },
