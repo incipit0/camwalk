@@ -56,13 +56,9 @@ type Point = [number, number, number]
 
 // A short stroke is one quad in the existing face batch. Let adjacent
 // strokes overlap slightly like the cut ends of a stick of chalk.
-function pen(k: Kit, x: number, y: number, sx: number, sy: number, slant = 0) {
+function pen(k: Kit, x: number, y: number, sx: number, sy: number, slant = 0, z = -0.167) {
   return (colour: string, width: number, ...path: number[]) => {
-    const at = (i: number): Point => [
-      x + sx * (path[i] + slant * (4.5 - path[i + 1])),
-      y - sy * path[i + 1],
-      -0.167,
-    ]
+    const at = (i: number): Point => [x + sx * (path[i] + slant * (4.5 - path[i + 1])), y - sy * path[i + 1], z]
     let a = at(0)
     for (let i = 2; i < path.length; i += 2) {
       const b = at(i)
@@ -85,8 +81,7 @@ function pen(k: Kit, x: number, y: number, sx: number, sy: number, slant = 0) {
   }
 }
 
-function illustration(draw: ReturnType<typeof pen>, id: string) {
-  const line = 0.014
+function illustration(draw: ReturnType<typeof pen>, id: string, line = 0.014, crust = yolk) {
   switch (id) {
     case 'tea':
     case 'coffee':
@@ -98,13 +93,13 @@ function illustration(draw: ReturnType<typeof pen>, id: string) {
       else draw(coral, line, 5, 8, 6.5, 9, 8, 8, 9, 9, 6.5, 11, 4, 9, 5, 8)
       break
     case 'bun':
-      draw(yolk, line, 8, 7, 7, 9, 10, 9, 11, 6, 9, 4, 5, 5, 4, 9, 7, 12, 12, 11, 14, 7)
-      draw(yolk, line, 14, 7, 12, 3, 7, 1, 3, 3, 1, 8, 3, 13, 8, 15, 12, 14)
+      draw(crust, line, 8, 7, 7, 9, 10, 9, 11, 6, 9, 4, 5, 5, 4, 9, 7, 12, 12, 11, 14, 7)
+      draw(crust, line, 14, 7, 12, 3, 7, 1, 3, 3, 1, 8, 3, 13, 8, 15, 12, 14)
       break
     case 'croissant':
-      draw(yolk, line, 1, 13, 1, 8, 5, 5, 6, 3, 10, 3, 11, 5, 15, 8, 15, 13, 10, 9, 6, 9, 1, 13)
-      draw(yolk, line, 5, 5, 7, 9)
-      draw(yolk, line, 11, 5, 9, 9)
+      draw(crust, line, 1, 13, 1, 8, 5, 5, 6, 3, 10, 3, 11, 5, 15, 8, 15, 13, 10, 9, 6, 9, 1, 13)
+      draw(crust, line, 5, 5, 7, 9)
+      draw(crust, line, 11, 5, 9, 9)
       break
     case 'orange':
       draw(yolk, line, 4, 2, 12, 2, 15, 6, 15, 10, 12, 14, 4, 14, 1, 10, 1, 6, 4, 2)
@@ -137,9 +132,18 @@ function illustration(draw: ReturnType<typeof pen>, id: string) {
   }
 }
 
+// Stamp the menu's pastry sketches on little stock tickets at the shelf lip.
+export function pastryTicket(k: Kit, x: number, kind: 'bun' | 'croissant') {
+  k.box(x, 1.274, -0.149, 0.176, 0.119, 0.01, '#fff1ce')
+  illustration(pen(k, x - 0.052, 1.324, 0.0065, 0.0065, 0, -0.142), kind, 0.0075, '#903525')
+  k.box(x, 1.222, -0.146, 0.064, 0.027, 0.018, '#c6934e')
+}
+
 function advance(ch: string) {
   return ch === ' ' ? 4.6 : ch === 'I' ? 3.1 : ch === 'M' || ch === 'W' ? 10 : 8
 }
+
+const span = (text: string) => [...text].reduce((n, c) => n + advance(c), -3)
 
 export function marketBoard(k: Kit, stall: MarketStall) {
   const y = 0.57,
@@ -147,9 +151,12 @@ export function marketBoard(k: Kit, stall: MarketStall) {
   k.box(0, y, -0.204, 2.42, h, 0.05, '#ad6639')
   k.box(0, y, -0.18, 2.36, h - 0.054, 0.014, '#182b29')
   const labels = stall.dishes.map((d) => d.itemName.toUpperCase())
-  const length = labels.map((text) => [...text].reduce((n, c) => n + advance(c), -3))
-  const step = Math.min(0.0128, 1.54 / (length[0] + length[1]))
-  const height = Math.min(0.016, 0.006 + step)
+  const length = labels.map(span)
+  // Chocolate croissant otherwise squeezes both captions down to very
+  // narrow strokes. Split the pastry names above their individual rules.
+  const stack = stall.kind === 'bakery' && labels.every((text) => text.split(' ').length === 2)
+  const step = stack ? 0.0106 : Math.min(0.0128, 1.54 / (length[0] + length[1]))
+  const height = stack ? 0.0133 : Math.min(0.016, 0.006 + step)
   const textEdge = 0.834
   for (const [i, side] of [-1, 1].entries()) {
     // Brass pins on each end of the timber frame.
@@ -157,18 +164,22 @@ export function marketBoard(k: Kit, stall: MarketStall) {
       k.box(side * 1.194, y + edge * (h / 2 - 0.02), -0.175, 0.018, 0.018, 0.009, '#e8b464')
     const size = 0.0153
     illustration(pen(k, side * 1.002 - size * 8, y + size * 8, size, size), stall.dishes[i].id)
-    const start = i === 0 ? -textEdge : textEdge - length[i] * step
-    let x = start
-    for (const [j, ch] of [...labels[i]].entries()) {
-      const top = y + height * 4.5 + 0.003 * Math.sin(j * 4.5)
-      const draw = pen(k, x, top, step, height, 0.045 * Math.cos(j * 2))
-      for (const path of capitals[ch] ?? []) draw(white, step * 1.63, ...path)
-      x += advance(ch) * step
+    const width = stack ? 0.713 : length[i] * step
+    const start = i === 0 ? -textEdge : textEdge - width
+    const lines = stack ? labels[i].split(' ') : [labels[i]]
+    for (const [row, text] of lines.entries()) {
+      let x = start + (stack ? (width - span(text) * step) / 2 : 0)
+      const top = y + height * 4.5 + (stack ? 0.087 - row * 0.158 : 0)
+      for (const [j, ch] of [...text].entries()) {
+        const draw = pen(k, x, top + 0.003 * Math.sin(j * 4.5), step, height, 0.045 * Math.cos(j * 2))
+        for (const path of capitals[ch] ?? []) draw(white, step * 1.63, ...path)
+        x += advance(ch) * step
+      }
     }
-    const rule = pen(k, start, y - height * 4.5 - 0.037, length[i] * step, 0.003)
+    const rule = pen(k, start, y - (stack ? 0.164 : height * 4.5 + 0.037), width, 0.003)
     rule(i === 0 ? yolk : mint, 0.009, 0, 0, 0.62, 1, 1, -1)
   }
-  const mid = ((length[0] - length[1]) * step) / 2
+  const mid = stack ? 0 : ((length[0] - length[1]) * step) / 2
   const flourish = pen(k, mid, y, 0.024, 0.032)
   flourish(yolk, 0.012, 0, -1, 1, 0, 0, 1, -1, 0, 0, -1)
   if (stall.kind === 'coffee') {

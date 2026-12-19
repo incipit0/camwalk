@@ -35,6 +35,15 @@ test('Every customer queues, receives food from the vendor and steps aside to ea
         const u = stall.x + c * 0.48,
           v = stall.z - s * 0.48
         assert.ok(nearest(x, z, [u, v], [u + 2.85 * s, v + 2.85 * c]) > 0.7 ** 2)
+        // A friend can walk up the centre. Someone one metre to the left
+        // at the edge of ordering range can still see past the queue.
+        const edgeX = stall.x + 2.85 * s,
+          edgeZ = stall.z + 2.85 * c
+        assert.ok(nearest(x, z, [stall.x, stall.z], [edgeX, edgeZ]) > 0.7 ** 2)
+        if (marketCast[i].role === 'customer' && marketCast[i].stall === stall.id) {
+          const vendor = poses[counters[i]]
+          assert.ok(nearest(x, z, [vendor.x, vendor.z], [edgeX - c, edgeZ + s]) > 0.3 ** 2)
+        }
       }
       if (marketCast[i].role !== 'customer') continue
       if (serve > 0) {

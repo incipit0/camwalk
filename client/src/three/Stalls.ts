@@ -12,6 +12,7 @@ const steel = 'metal:#989991',
   dark = 'metal:#364442',
   wood = '#966239'
 const canvas = ['#1b714f', '#a3332d', '#234c9a', '#c8922c']
+const linen = ['#e7e2d5', '#f4f0df', '#ded9ca', '#f6f5ee']
 const skirt = ['#1e4232', '#4a3b35', '#354647', '#243849', '#594937']
 const crusts = ['#c46d28', '#e4a453', '#ad5b21']
 // Two shades of skin, height and shoulder taper for each variety.
@@ -34,30 +35,53 @@ function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
   k.tri(a, c, d, tint)
 }
 
-// Directly follow the two mapped eaves. Stitched strips turn over at the
-// ridge and hang down as a slightly uneven valance on the aisle side.
+// The valance stretches between seams but the hem droops and twists.
+// Keep all three faces in the roof's existing vertex colour batch.
+function valance(k: Kit, a: Point, b: Point, c: Point, d: Point, phase: number, tint: string) {
+  const t = 0.42 + 0.12 * Math.sin(phase),
+    curl = 0.036 * Math.cos(phase)
+  const fold: Point = [
+    a[0] + (b[0] - a[0]) * t - (b[2] - a[2]) * curl,
+    a[1] + (b[1] - a[1]) * t - 0.024,
+    a[2] + (b[2] - a[2]) * t + (b[0] - a[0]) * curl,
+  ]
+  k.tri(a, fold, d, tint)
+  k.tri(fold, c, d, tint)
+  k.tri(fold, b, c, tint)
+}
+
+// The ridge and valance share the same stitched strips. Keep the mapped
+// corners under tension and let the roof dip a little between them.
 function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFront: boolean) {
   const edge = 2.33 + 0.044 * Math.sin(n * 71)
   const peak = 2.94 + 0.085 * Math.cos(n * 17)
-  const colour = canvas[(n * 4 + Math.floor(n / 3)) % canvas.length]
+  const yaw = yawOf(a, b)
+  const colour = canvas[Math.floor(n / 3) % canvas.length]
+  const ivory = linen[(n + Math.floor(n / 5)) % linen.length]
+  const slack = 0.035 + 0.023 * Math.sin(n * 11)
   const strips = Math.max(4, Math.round(length(a, b) * 2.02))
   const section = (t: number) => {
     const from = mix(a, b, t),
       to = mix(c, d, t)
+    const dip = slack * 4 * t * (1 - t)
+    const gather = 0.027 * Math.sin(n * 4 + t * 11)
     return [
-      high(from, edge - 0.206 + 0.026 * Math.sin(t * 7)),
-      high(from, edge),
-      high(mix(from, to), peak),
-      high(to, edge),
-      high(to, edge - 0.18),
+      high(from, edge - dip - 0.178 + gather),
+      high(from, edge - dip),
+      high(mix(from, to), peak - dip * 0.5),
+      high(to, edge - dip),
+      high(to, edge - dip - 0.16 - gather),
     ]
   }
   let l = section(0)
   k.tri(l[1], l[2], l[3], '#e9e6d9')
   for (let j = 1; j <= strips; j++) {
-    const r = section(j / strips)
-    const tint = j % 2 && n % 6 !== 0 ? colour : n % 3 ? '#eeeada' : '#f7f5ed'
-    for (let i = 0; i < (doubleFront ? 4 : 3); i++) quad(k, l[i], r[i], r[i + 1], l[i + 1], tint)
+    const r = section(j === strips ? 1 : (j + 0.046 * Math.sin(n + j * 4)) / strips)
+    const tint = j % 2 && n % 6 !== 0 ? colour : ivory
+    valance(k, l[0], r[0], r[1], l[1], n + j * 2.7, tint)
+    quad(k, l[1], r[1], r[2], l[2], tint)
+    quad(k, l[2], r[2], r[3], l[3], tint)
+    if (doubleFront) valance(k, r[4], l[4], l[3], r[3], n - j * 2.7, tint)
     l = r
   }
   k.tri(l[1], l[2], l[3], '#e9e6d9')
@@ -66,7 +90,13 @@ function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFro
     // Keep an air gap behind each row of trade counters.
     const left = mix(c, a, 0.06),
       right = mix(d, b, 0.06)
-    quad(k, high(left, 0.09), high(right, 0.09), high(right, edge), high(left, edge), cloth)
+    // Keep the fold shallow enough to leave the crossbar visible on both sides.
+    const seam = mix(left, right, n % 2 ? 0.28 : 0.72)
+    const pleat = mix(seam, mix(a, b), 0.005)
+    const fold = high(pleat, 0.11),
+      tie = high(seam, edge)
+    quad(k, high(left, 0.09), fold, tie, high(left, edge), cloth)
+    quad(k, fold, high(right, 0.09), high(right, edge), tie, cloth)
     k.rod(...high(left, 0.9), ...high(right, 0.9), 0.036, dark, 4)
   }
   for (const [start, end] of [
@@ -75,7 +105,7 @@ function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFro
   ]) {
     const top = high(mix(start, end), peak - 0.05)
     for (const p of [mix(start, end, 0.055), mix(start, end, 0.945)]) {
-      k.rod(...high(p, 0), ...high(p, edge), 0.025, steel, 4)
+      k.box(...high(p, edge / 2), 0.039, edge, 0.039, steel, 0, yaw)
       k.rod(...high(p, edge), ...top, 0.021, steel, 4)
       k.rod(...high(p, 1.88), ...high(mix(p, mix(start, end), 0.21), edge), 0.016, dark, 4)
     }
@@ -248,6 +278,20 @@ function trader(k: Kit, n: number) {
   })
 }
 
+// A hanging cloth is gathered around the counter posts. Keep the outside
+// folds under the worktop and behind any menu and ticket boards.
+function drape(k: Kit, w: number, n: number) {
+  const tint = skirt[n % skirt.length]
+  const middle: Point = [w * 0.105 * Math.sin(n * 4), 0.153, -0.211]
+  for (const s of [-1, 1]) {
+    const tie: Point = [w * 0.454 * s, 0.825, -0.223]
+    const fold: Point = [w * s * (0.28 + 0.055 * Math.sin(s * n + 2)), 0.177, -0.17]
+    k.tri(tie, [w * s * 0.455, 0.157, -0.22], fold, tint)
+    k.tri(tie, fold, middle, tint)
+    k.tri(tie, middle, [0, 0.825, -0.222], tint)
+  }
+}
+
 function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
   const mid = mix(a, b),
     w = length(a, b) - 0.16
@@ -280,6 +324,7 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
       return
     }
     if (kind === 1) {
+      drape(k, w, n)
       // Upright second-hand books and two flat piles with exposed page edges.
       k.box(-w * 0.13, 1.01, -0.781, w * 0.655, 0.234, 0.043, wood)
       for (let j = 0; j < 19; j++) {
@@ -295,6 +340,7 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
         k.box(x, y + 0.026, -0.455, 0.253, 0.01, 0.32, books[(n + j) % 7], 0, 0.05 * j)
       }
     } else if (kind === 3 || kind === 6) {
+      if (n !== 111) drape(k, w, n)
       // Florists stand the middle bunches on a couple of upturned crates.
       if (florist) {
         k.box(0, 0.979, -0.58, w / 3, 0.162, 0.44, wood)

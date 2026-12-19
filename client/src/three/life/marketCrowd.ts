@@ -41,17 +41,17 @@ const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - 
 
 // One cycle lasts five sales. Step aside to eat with the last customer,
 // wander back to the tail and shuffle up as the two people ahead are served.
-// Coordinates are metres along and out from the eave. Queue on the left,
-// leaving the right half of the counter and its approach clear for players.
+// Coordinates are metres along and out from the eave. Approach diagonally
+// from the left so a pair can see the trader and order at the centre.
 function queue(width: number, slot: number) {
   const offset = 0.09 * Math.sin(slot * 4)
   const stops = [
     // Departure and arrival measured in sales, x, z, facing when stopped.
     [0.11, 0.49, -2.65 * width, 0.76 + offset, 2.5],
     [1.13, 1.44, -3.49 * width, 1.91 + offset, -0.62],
-    [2.07, 2.62, -1.15 + offset, 2.4, -0.37],
-    [3.32, 3.56, -0.78 + offset, 1.45, -0.27],
-    [4.22, 4.45, -0.53, 0.48, -0.31],
+    [2.03, 2.58, -1.6 + offset, 2.4, -0.51],
+    [3.24, 3.48, -1.16 + offset, 1.45, -0.5],
+    [4.22, 4.45, -0.8, 0.37, -0.43],
   ]
   let distance = 0
   return stops.map(([start, end, x, z, yaw], i) => {

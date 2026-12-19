@@ -1,6 +1,6 @@
 import type { MarketStall } from '@camwalk/shared'
 import type { Kit } from './kit'
-import { marketBoard } from './MarketBoards'
+import { marketBoard, pastryTicket } from './MarketBoards'
 
 const enamel = {
   bakery: '#903525',
@@ -18,8 +18,22 @@ const cream = '#fff1ce',
 // sides, with the hot cup and griddle on the customer's right.
 export function marketCounter(k: Kit, stall: MarketStall, w: number) {
   const colour = enamel[stall.kind]
-  k.box(0, 2.24, 0.025, 2.42, 0.36, 0.048, timber)
-  k.sign(0, 2.24, 0.052, 2.38, 0.324, stall.name.toUpperCase(), colour, cream)
+  const baker = stall.kind === 'bakery'
+  k.box(0, 2.24, 0.025, 2.42, 0.36, 0.048, baker ? '#63351c' : timber)
+  k.sign(0, 2.24, 0.052, baker ? 2.03 : 2.38, 0.324, stall.name.toUpperCase(), colour, cream)
+  if (baker) {
+    // A gilded ear of wheat on each return of the painted board.
+    for (const s of [-1, 1]) {
+      const x = 1.11 * s
+      k.box(x, 2.224, 0.053, 0.01, 0.23, 0.009, '#d79737')
+      for (let i = 0; i < 4; i++) {
+        const y = 2.155 + i * 0.046
+        for (const side of [-1, 1])
+          k.tri([x, y, 0.059], [x + side * 0.058, y + 0.072, 0.059], [x, y + 0.037, 0.059], '#ffce69')
+      }
+    }
+    for (const y of [2.07, 2.41]) k.box(0, y, 0.051, 2.434, 0.02, 0.035, 'metal:#cb9347')
+  }
   for (const x of [-1.06, 1.06]) {
     k.box(x, 2.2, -0.105, 0.042, 0.045, 0.23, iron)
     k.rod(x, 2.2, -0.21, x, 1.92, -0.32, 0.014, iron, 4)
@@ -35,6 +49,10 @@ export function marketCounter(k: Kit, stall: MarketStall, w: number) {
       k.box(x, y, -1.36, 0.79, 0.042, 0.31, timber)
       for (let i = 0; i < 3; i++) {
         const u = x + (i - 1) * 0.231
+        if (baker && y < 1.5) {
+          loaf(k, u, y + 0.021, -1.35, i + stall.id)
+          continue
+        }
         const h = 0.222 + 0.017 * Math.sin(6 * y + i * 4 + side)
         const paper = i === 1 ? '#f8dca1' : '#c28950'
         k.box(u, y + 0.021 + h / 2, -1.36, 0.186, h, 0.164, paper)
@@ -45,51 +63,122 @@ export function marketCounter(k: Kit, stall: MarketStall, w: number) {
     }
   }
   marketBoard(k, stall)
-  counters[stall.kind](k, w)
+  counters[stall.kind](k, w, stall.id)
 }
 
-function bakery(k: Kit, w: number) {
-  // An open oak case under the pastry trays, with a row of iced buns
-  // behind the brass rail. Keep the top clear for the handover.
+function loaf(k: Kit, x: number, base: number, z: number, i: number) {
+  const r = 0.087 + 0.006 * Math.sin(i * 7)
+  if (i % 3 === 0) {
+    k.ball(x, base + r * 0.8, z, 0.112, r, 0.123, '#a24e20')
+    return
+  }
+  k.cyl(x, base + r, z, r, r, 0.216, i % 3 === 1 ? '#bb6624' : '#d48736', 8, 0, 0, Math.PI / 2)
+  for (const dx of [-0.065, 0, 0.065]) {
+    const u = x + dx
+    k.tri(
+      [u - 0.025, base + 1.73 * r, z + 0.71 * r],
+      [u, base + 2.02 * r, z],
+      [u + 0.024, base + 2.02 * r, z],
+      '#ffdb91'
+    )
+  }
+}
+
+// The rear of each tray rests on a riser. Use the same pitch for the paper,
+// pastries and toppings so the buns can be seen from across the aisle.
+const tilt = 0.26,
+  sin = Math.sin(tilt),
+  cos = Math.cos(tilt)
+type Point = [number, number, number]
+function tray(x: number, h: number, z: number): Point {
+  return [x, 1.36 + cos * h - sin * z, -0.458 + sin * h + cos * z]
+}
+
+// Echo Characters.marketPastry's sticky spiral, using a short ribbon of
+// vertex-coloured triangles instead of a tube mesh for each roll.
+function chelsea(k: Kit, x: number, z: number, seed: number) {
+  k.cyl(...tray(x, 0.027, z), 0.083, 0.083, 0.054, '#af5421', 8, tilt)
+  k.cyl(...tray(x, 0.055, z), 0.089, 0.089, 0.026, seed % 2 ? '#9c461d' : '#90401e', 8, tilt)
+  const coil = (j: number, offset: number): Point => {
+    const angle = seed + j * 0.66
+    const radius = 0.005 + j * 0.00345 + offset
+    return tray(x + radius * Math.sin(angle), 0.082 - radius * 0.14, z + radius * Math.cos(angle))
+  }
+  let l = coil(0, 0),
+    r = coil(0, 0.02)
+  for (let j = 1; j <= 17; j++) {
+    const a = coil(j, 0),
+      b = coil(j, 0.02)
+    k.tri(l, r, a, '#e49036')
+    k.tri(a, r, b, '#f1a447')
+    if (j % 3 === 0) {
+      const p = coil(j - 0.5, 0.012)
+      k.tri(a, b, [p[0], p[1] + 0.008, p[2]], '#52201b')
+    }
+    l = a
+    r = b
+  }
+}
+
+function croissant(k: Kit, x: number, z: number, phase: number) {
+  // Taper the folded layers round a crescent. Two chocolate stripes share
+  // the same instanced hexagons as the dough.
+  for (let i = -3; i <= 3; i++) {
+    const angle = i * 0.41 + phase
+    const r = 0.052 - Math.abs(i) * 0.012
+    const p = tray(x + 0.09 * Math.sin(angle), r, z + 0.09 * (1 - Math.cos(angle)))
+    k.cyl(...p, r, r, 0.044, i % 2 ? '#db7627' : '#f3ae50', 6, tilt, -angle, -Math.PI / 2)
+    if (Math.abs(i) === 1) k.cyl(...p, r + 0.002, r + 0.002, 0.008, '#59281f', 6, tilt, -angle, -Math.PI / 2)
+  }
+}
+
+function bakery(k: Kit, w: number, seed: number) {
+  // Tiered stock and cream tickets after Bob Harvey's Cambridge market
+  // photograph (public/market-hill/185.jpg). Leave the middle for serving.
   const width = w - 0.08
+  // Tuck the tea cloth behind the foot rail. Its pleats follow the width
+  // of each counter, leaving both steel posts exposed.
+  const edge = (i: number): Point => [(i / 25 - 0.5) * 0.918 * w, 0.135, i % 2 ? -0.212 : -0.191]
+  let a = edge(0)
+  for (let i = 1; i <= 25; i++) {
+    const b = edge(i),
+      c: Point = [b[0], 0.823, -0.226]
+    const tint = i % 2 ? '#52847e' : '#eadfc7'
+    k.tri(a, b, c, tint)
+    k.tri(a, c, [a[0], 0.823, -0.226], tint)
+    a = b
+  }
   k.box(0, 1.07, -0.738, width, 0.344, 0.08, '#593324')
   k.box(0, 0.928, -0.466, width, 0.06, 0.624, timber)
   k.box(0, 1.254, -0.466, width, 0.026, 0.624, '#e3ba85')
   for (const side of [-1, 0, 1]) k.box((width / 2 - 0.03) * side, 1.1, -0.466, 0.06, 0.284, 0.624, timber)
   k.box(0, 1.005, -0.157, width, 0.016, 0.016, 'metal:#dfa153')
   k.box(0, 1.225, -0.193, width, 0.032, 0.026, timber)
-  for (let i = 0; i < 10; i++) {
-    const x = (i - 4.5) * (width - 0.24) * 0.1
-    k.cyl(x, 1.025, -0.366, 0.113, 0.113, 0.134, i % 3 ? '#af5720' : '#d3792d', 8)
-    k.cyl(x, 1.095, -0.366, 0.108, 0.108, 0.022, cream, 8)
-    k.cyl(x, 1.115, -0.366, 0.033, 0.033, 0.023, '#982322', 6)
-  }
   for (const side of [-1, 1]) {
-    k.box(0.811 * side, 1.281, -0.448, 0.832, 0.028, 0.507, iron)
-    k.box(0.811 * side, 1.295, -0.448, 0.806, 0.006, 0.487, cream)
-    for (let i = 0; i < 6; i++) {
-      const x = (0.553 + (i % 3) * 0.254) * side,
-        z = i < 3 ? -0.33 : -0.565
-      if (side < 0) {
-        k.cyl(x, 1.343, z, 0.107, 0.107, 0.093, '#bf6523', 8)
-        // Pipe a spiral of icing across the bun.
-        const icing = (j: number, r: number): [number, number, number] => [
-          x + (r + j * 0.004) * Math.sin(j * 0.56),
-          1.392,
-          z + (r + j * 0.004) * Math.cos(j * 0.56),
-        ]
-        for (let j = 0; j < 19; j++) {
-          k.tri(icing(j, 0), icing(j, 0.02), icing(j + 1, 0), cream)
-          k.tri(icing(j + 1, 0), icing(j, 0.02), icing(j + 1, 0.02), cream)
-        }
-      } else {
-        k.ball(x, 1.346, z, 0.092, 0.06, 0.081, '#d27c25')
-        for (const s of [-1, 1]) {
-          k.ball(x + s * 0.077, 1.337, z + 0.028, 0.044, 0.045, 0.072, '#e69532')
-          k.box(x + s * 0.027, 1.4, z, 0.011, 0.009, 0.089, '#64301f', 0, 0.22)
-        }
-      }
+    for (let i = 0; i < 5; i++)
+      loaf(
+        k,
+        side * (0.16 + (i * (width - 0.68)) / 8),
+        0.958,
+        -0.358 + 0.038 * Math.sin(i * seed),
+        i + seed + side
+      )
+
+    const centre = side * 0.824
+    k.box(centre, 1.328, -0.665, 0.81, 0.122, 0.058, timber)
+    k.box(...tray(centre, -0.016, 0), 0.842, 0.026, 0.504, iron, tilt)
+    k.box(...tray(centre, -0.003, 0), 0.818, 0.006, 0.49, cream, tilt)
+    for (const s of [-1, 1]) k.box(...tray(centre + s * 0.41, 0.006, 0), 0.02, 0.041, 0.487, '#a45323', tilt)
+    k.box(...tray(centre, 0.013, 0.24), 0.842, 0.035, 0.022, '#b9753d', tilt)
+    const cols = side < 0 ? 4 : 3
+    for (let i = 0; i < cols * 2; i++) {
+      if (side < 0 && i === seed % cols) continue
+      const x = centre + (((i % cols) - (cols - 1) / 2) * 0.78) / cols
+      const z = (i < cols ? 0.094 : -0.121) + 0.012 * Math.cos(seed + i * 7)
+      if (side < 0) chelsea(k, x, z, seed + i)
+      else croissant(k, x, z, Math.sin(seed + i * 8) * 0.17)
     }
+    pastryTicket(k, centre + side * 0.277, side < 0 ? 'bun' : 'croissant')
   }
 }
 
