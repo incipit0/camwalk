@@ -46,7 +46,11 @@ function start(ctx: AudioContext, master: GainNode, buffer: AudioBuffer) {
       position.pan.setTargetAtTime(pan, now, 0.07)
       tone.frequency.setTargetAtTime(1600 + 7400 * level, now, 0.14)
     },
+    fade(seconds: number) {
+      gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 5)
+    },
     stop() {
+      if (ctx.state !== 'running') return play.stop(ctx.currentTime)
       gain.gain.setTargetAtTime(0, ctx.currentTime, 0.025)
       play.stop(ctx.currentTime + 0.15)
     },
@@ -58,8 +62,9 @@ function start(ctx: AudioContext, master: GainNode, buffer: AudioBuffer) {
 export function saxMusic(ctx: AudioContext, master: GainNode, load = decode) {
   let buffer: AudioBuffer | undefined
   let player: ReturnType<typeof start> | undefined
+  let fadingUntil = 0
   let retry = 0
-  return (ear?: Ear, moved = true) => {
+  return (ear?: Ear, moved = true, crossfade = 0) => {
     const { x, z } = saxCorner
     const d2 = ear ? (x - ear.x) ** 2 + (z - ear.z) ** 2 : Infinity
     const tail = ear ? marketTail(ear, d2) : 0
@@ -76,11 +81,20 @@ export function saxMusic(ctx: AudioContext, master: GainNode, load = decode) {
       )
     }
     if (!ear || (d2 >= radius ** 2 && !tail)) {
+      // Keep one playhead during the release. A quick return can lift the
+      // same loop back up without two copies of the tune or another fetch.
+      if (ear && player && crossfade && !fadingUntil) {
+        player.fade(crossfade)
+        fadingUntil = ctx.currentTime + crossfade
+      }
+      if (ear && ctx.currentTime < fadingUntil) return
+      fadingUntil = 0
       player?.stop()
       player = undefined
       // Release the 6.5 MiB mono buffer once well clear of the junction.
       if (d2 > 70 ** 2) buffer = undefined
-    } else if (buffer && (!player || moved)) {
+    } else if (buffer && (!player || moved || fadingUntil)) {
+      fadingUntil = 0
       player ??= start(ctx, master, buffer)
       const { level, pan } = direction(ear, x, z, radius)
       player.set(level, pan, d2, tail)

@@ -7,7 +7,10 @@ import { marketFocus, marketSound, type Excerpt, type MarketSource } from './mar
 import { saxMusic } from './saxMusic'
 import { sampleRate, type Effect } from './synthesis'
 
-export type Listening = Conditions & { talking: boolean }
+export type Listening = Conditions & { talking: boolean; onJump?: (pose: Pose) => void }
+// Five time constants bring the outgoing layer below 1% before it stops.
+const crossfade = 0.45
+const fadeTime = crossfade / 5
 const random = (lo: number, hi: number) => lo + Math.random() * (hi - lo)
 const ranges = { car: 40, bus: 44, cycle: 19, punt: 26 }
 type Moving = Focus & { speed: number; time: number }
@@ -69,10 +72,13 @@ function mixStreet(
   master.gain.value = 0
   master.connect(ctx.destination)
   const musician = saxMusic(ctx, master)
-  const active = new Set<AudioBufferSourceNode>()
+  const active = new Map<AudioBufferSourceNode, AudioParam>()
   type Anchor = Recording | 'mary' | 'trinity'
   type Clip = Effect | Excerpt
-  const anchored = new Map<AudioBufferSourceNode, (now: number) => void>()
+  type Shot = { when: number; gain: AudioParam; follow?: (now: number) => void }
+  const shots = new Map<AudioBufferSourceNode, Shot>()
+  let arrived = -Infinity
+  let last: Pose | undefined
   let field: ReturnType<typeof surroundings>
   function source(kind: Clip, pan: number, level: number) {
     const play = ctx.createBufferSource(),
@@ -82,10 +88,10 @@ function mixStreet(
     position.pan.value = pan
     gain.gain.value = level
     gain.connect(position).connect(master)
-    active.add(play)
+    active.set(play, gain.gain)
     play.onended = () => {
       active.delete(play)
-      anchored.delete(play)
+      shots.delete(play)
       play.disconnect()
       gain.disconnect()
       position.disconnect()
@@ -103,25 +109,29 @@ function mixStreet(
   function focus(where: Anchor | MarketSource) {
     return typeof where === 'string'
       ? { level: strength(where), pan: field[where].pan }
-      : marketFocus(listener.current, where, conditions.current)
+      : marketFocus(last ?? listener.current, where, conditions.current)
   }
   function shot(kind: Clip, volume: number, where: number | Anchor | MarketSource, pitch = 1, delay = 0) {
     const start = typeof where === 'number' ? { pan: where, level: 1 } : focus(where)
     const level = volume * start.level
     if (level < 0.0003 || active.size >= 24) return
-    const { play, gain, position } = source(kind, start.pan, level)
-    // Long bell tails and voices stay at their source as the listener turns
-    // or changes location, including delayed replies after a teleport.
+    const now = ctx.currentTime
+    const amount = now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
+    const { play, gain, position } = source(kind, start.pan, level * amount)
+    if (amount < 1) gain.gain.setTargetAtTime(level, now, fadeTime)
+    const sound: Shot = { when: now + delay, gain: gain.gain }
+    // Long bell tails and voices stay at their source as the listener turns.
     if (typeof where !== 'number')
-      anchored.set(play, (now) => {
+      sound.follow = (now) => {
         const at = focus(where)
         gain.gain.setTargetAtTime(volume * at.level, now, 0.1)
         position.pan.setTargetAtTime(at.pan, now, 0.08)
-      })
+      }
+    shots.set(play, sound)
     play.connect(gain)
     play.playbackRate.value = pitch
-    if (typeof kind === 'string') play.start(ctx.currentTime + delay)
-    else play.start(ctx.currentTime + delay, kind.offset, kind.duration)
+    if (typeof kind === 'string') play.start(sound.when)
+    else play.start(sound.when, kind.offset, kind.duration)
   }
   // One shared noise buffer. Filter and crossfade beds at control rate,
   // including their stereo image as the listener turns.
@@ -140,7 +150,8 @@ function mixStreet(
       frequency = hz
     return (level: number, pan = 0, freq = hz) => {
       const t = ctx.currentTime
-      if (level !== previous) gain.gain.setTargetAtTime(level, t, 0.26)
+      const fading = t - arrived < crossfade
+      if (fading || level !== previous) gain.gain.setTargetAtTime(level, t, fading ? fadeTime : 0.26)
       previous = level
       if (!level) return
       if (pan !== balance) position.pan.setTargetAtTime(pan, t, 0.14)
@@ -168,7 +179,6 @@ function mixStreet(
     if (t - moving[kind].time > 0.025 || f.level >= moving[kind].level) moving[kind] = { ...f, speed, time: t }
   })
   const nearby = (kind: StreetSource) => (ctx.currentTime - moving[kind].time < 0.32 ? moving[kind] : silent)
-  let last: Pose | undefined
   let wasNight = false,
     wasRaining = false,
     wasTalking = false
@@ -203,7 +213,25 @@ function mixStreet(
     nextBike = start + 2,
     nextPunt = 0
   let gain = 0
-  function tick() {
+  let pending = false
+  // A suspended context can render before our first timer after resume.
+  // A target ramp cannot advance on a frozen clock. Silence the street
+  // immediately, including sounds already fading from the previous hop.
+  function silence() {
+    const now = ctx.currentTime
+    gain = 0
+    master.gain.setValueAtTime(0, now)
+    for (const [play, level] of active) {
+      if (play.loop) level.setValueAtTime(0, now)
+      else {
+        play.stop(now)
+        active.delete(play)
+      }
+    }
+    shots.clear()
+    musician()
+  }
+  function update(p: Pose, landing = false) {
     const now = ctx.currentTime
     const { night, rain, talking } = conditions.current
     const target = document.hidden || ctx.state !== 'running' ? 0 : talking ? 0.21 : 0.68
@@ -212,17 +240,35 @@ function mixStreet(
       master.gain.setTargetAtTime(target, now, target ? 0.15 : 0.035)
     }
     if (!gain) return musician()
-    const p = listener.current
-    const moved = !last || last.x !== p.x || last.z !== p.z || last.yaw !== p.yaw
-    musician(p, moved)
+    const jumped = landing || pending
+    if (jumped) {
+      arrived = now
+      // Cancel queued replies before they start. A rapid return must not
+      // re-open a departing sound when the spatial gains next update.
+      for (const [play, sound] of shots) {
+        if (pending || sound.when > now) {
+          play.stop(now)
+          active.delete(play)
+        } else {
+          sound.gain.setTargetAtTime(0, now, fadeTime)
+          play.stop(now + crossfade)
+        }
+      }
+      shots.clear()
+      pending = false
+      moving.car = moving.bus = moving.cycle = moving.punt = silent
+      next.market = next.parade = next.square = 0
+    }
+    const moved = jumped || !last || last.x !== p.x || last.z !== p.z || last.yaw !== p.yaw
+    last = p
+    musician(p, moved, jumped ? crossfade : 0)
     if (moved) field = surroundings(p)
     if (moved || night !== wasNight || rain !== wasRaining || talking !== wasTalking) {
-      for (const follow of anchored.values()) follow(now)
+      for (const sound of shots.values()) sound.follow?.(now)
       wasNight = night
       wasRaining = rain
       wasTalking = talking
     }
-    last = p
     const { water, leaves, traffic, mary, trinity } = field
     const car = nearby('car'),
       bus = nearby('bus'),
@@ -279,15 +325,36 @@ function mixStreet(
       nextBell = now + random(78, 146)
     }
   }
+  // The pose is committed before the next render. Schedule on the audio
+  // clock immediately, even if building the new scene slows the next tick.
+  function jump(pose: Pose) {
+    if (conditions.current.onJump !== jump || !last) return
+    // Stepping beside a nearby teammate leaves the same soundscape.
+    if (!pending && Math.hypot(pose.x - last.x, pose.z - last.z) < 3) return
+    try {
+      if (document.hidden || ctx.state !== 'running') {
+        pending = true
+        if (ctx.state !== 'running' && ctx.state !== 'closed') silence()
+        return
+      }
+      update({ ...pose }, true)
+    } catch (error) {
+      // An audio device failure must never interrupt the physics step.
+      console.warn('Could not move street sounds', error)
+    }
+  }
+  conditions.current.onJump = jump
+  const tick = () => update(listener.current)
   const timer = window.setInterval(tick, 80)
   document.addEventListener('visibilitychange', tick)
   return () => {
+    if (conditions.current.onJump === jump) delete conditions.current.onJump
     musician()
     stopListening()
     window.clearInterval(timer)
     document.removeEventListener('visibilitychange', tick)
     const now = ctx.currentTime
     master.gain.setTargetAtTime(0, now, 0.012)
-    for (const node of active) node.stop(now + 0.08)
+    for (const node of active.keys()) node.stop(now + 0.08)
   }
 }
