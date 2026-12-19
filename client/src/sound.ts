@@ -13,36 +13,6 @@ export function audioContext() {
   return (audio ??= new AudioContext())
 }
 
-// A soft noise bed and short, irregular transients for rain and the hearth.
-export function ambience(kind: 'rain' | 'fire' | undefined) {
-  if (!kind || !enabled || !audio) return
-  const ctx = audio,
-    rain = kind === 'rain'
-  const loop = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 5), ctx.sampleRate)
-  const data = loop.getChannelData(0)
-  let low = 0,
-    pop = 0
-  for (let i = 0; i < data.length; i++) {
-    const white = Math.random() * 2 - 1
-    if (Math.random() < (rain ? 0.003 : 0.00012)) pop = Math.random() * 0.7
-    low = 0.974 * low + 0.026 * white
-    data[i] = low * (rain ? 1 : 2.2) + white * (pop + (rain ? 0.075 : 0))
-    pop *= rain ? 0.985 : 0.995
-  }
-  const noise = ctx.createBufferSource(),
-    volume = ctx.createGain()
-  noise.buffer = loop
-  noise.loop = true
-  volume.gain.value = 0
-  volume.gain.setTargetAtTime(0.09, ctx.currentTime, 0.18)
-  noise.connect(volume).connect(ctx.destination)
-  noise.start()
-  return () => {
-    volume.gain.setTargetAtTime(0, ctx.currentTime, 0.05)
-    noise.stop(ctx.currentTime + 0.3)
-    noise.onended = () => volume.disconnect()
-  }
-}
 export function toggleSound() {
   enabled = !enabled
   localStorage.setItem('cc-sound', enabled ? 'on' : 'off')

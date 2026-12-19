@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { allTrees } from '../../client/src/geo/trees'
+import { cafe, chairs, fountain, marketFurniture } from '../../client/src/three/CitySurface'
+import { streetObstacles } from '../../client/src/three/fixtures'
+import { active, motion, pedestrians } from '../../client/src/three/life/pedestrians'
+import { crowd } from '../../client/src/three/People'
+import { sidneyFurniture } from '../../client/src/three/SidneyPaving'
+import { nearest, streetAxes, streetClear } from '../../client/src/three/streetPlan'
+
+test('Pedestrian paths clear buildings, furniture, shared seats and moving traffic', () => {
+  const obstacles = [
+    ...streetObstacles,
+    ...sidneyFurniture,
+    ...marketFurniture,
+    ...allTrees.map((t) => ({ pos: t.point, r: 0.22 })),
+    ...cafe.map((pos) => ({ pos, r: 0.53 })),
+    ...chairs.map((c) => ({ pos: [c.x, c.z], r: 0.29 })),
+    { pos: fountain, r: 2.32 },
+  ]
+  const lanes = streetAxes.filter(
+    (w) => ['w3993048', 'w3993069'].includes(w.id) || w.tags.name === 'Silver Street'
+  )
+  for (const { x, z, dx, dz, length, seatHeight } of pedestrians) {
+    const start = [x, z] as [number, number]
+    const end = [x + dx, z + dz] as [number, number]
+    if (seatHeight) {
+      for (const chair of chairs) assert.ok(Math.hypot(chair.x - x, chair.z - z) > 1)
+      continue
+    }
+    const hit = obstacles.find(({ pos, r }) => nearest(pos[0], pos[1], start, end) < (r + 0.3) ** 2)
+    assert.equal(hit, undefined, `Blocked path from ${start} by ${hit?.pos}`)
+    const steps = Math.max(1, Math.ceil(length / 0.25))
+    for (let n = 0; n <= steps; n++) {
+      const px = x + (dx * n) / steps,
+        pz = z + (dz * n) / steps
+      assert.ok(streetClear(px, pz, 0.32), `Pedestrian obstruction at ${px},${pz}`)
+      for (const lane of lanes) {
+        for (let i = 1; i < lane.points.length; i++)
+          assert.ok(nearest(px, pz, lane.points[i - 1], lane.points[i]) > 2.3 ** 2, `Too close to ${lane.id}`)
+      }
+    }
+  }
+})
+
+test('Sidney Street crossings pause, look both ways and stay clear of passing pairs through the complete cycle', () => {
+  const poses = pedestrians
+    .filter((p) => p.x > 219 && p.x < 243 && p.z < -180 && p.z > -224)
+    .map((p) => ({ at: motion(p), cross: p.action === 'cross' }))
+  assert.equal(poses.filter((p) => p.cross).length, 2)
+  let lookingLeft = false,
+    lookingRight = false
+  for (let i = 0; i < 2800; i++) {
+    const t = i / 10
+    for (const walker of poses) {
+      if (!walker.cross) continue
+      const p = walker.at(t)
+      if (p.walk === 0) {
+        lookingLeft ||= p.look > 0.6
+        lookingRight ||= p.look < -0.6
+      }
+      for (const other of poses) {
+        if (other === walker) continue
+        const q = other.at(t)
+        assert.ok((p.x - q.x) ** 2 + (p.z - q.z) ** 2 > 0.72 ** 2)
+      }
+    }
+  }
+  assert.ok(lookingLeft && lookingRight)
+})
+
+test('Night and rain thin groups, stop browsing and preserve shelter occupants and commuters', () => {
+  const visible = (night: boolean, rain: boolean) => pedestrians.filter((p) => active(p, { night, rain }))
+  for (const people of [visible(true, false), visible(false, true), visible(true, true)]) {
+    assert.ok(people.length < pedestrians.length)
+    assert.ok(people.some((p) => p.action === 'shelter'))
+    assert.ok(people.some((p) => p.x > 1300 && p.speed > 0))
+    assert.ok(!people.some((p) => p.action.startsWith('browse') || p.action === 'sit'))
+    for (const p of people)
+      if (p.lane)
+        assert.ok(people.some((q) => p.party === q.party && p.lane === -q.lane && p.phase === q.phase))
+  }
+  const browse = pedestrians.find((p) => p.action === 'browseRight')!
+  const at = motion(browse)
+  const pose = { ...at(0) }
+  assert.equal(pose.walk, 0)
+  assert.ok(Math.abs(Math.cos(pose.yaw - browse.yaw)) < 0.01)
+  at(47)
+  assert.deepEqual(at(0), pose)
+})
+
+test('Umbrellas batch only in rain and a weather change leaves the dry survey reproducible', () => {
+  const people = crowd()
+  const batches = people.group.children as T.InstancedMesh[]
+  const draws = () => batches.filter((m) => m.visible)
+  people.update(0)
+  assert.equal(draws().length, 4)
+  const dry = draws().map((m) => m.instanceMatrix.array.slice(0, m.count * 16))
+  people.update(42, undefined, { rain: true, night: false })
+  assert.equal(draws().length, 5)
+  people.update(0)
+  assert.deepEqual(
+    draws().map((m) => m.instanceMatrix.array.slice(0, m.count * 16)),
+    dry
+  )
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  camera.position.set(-230, 1.65, 13)
+  camera.rotation.y = -Math.PI / 2
+  camera.updateMatrixWorld()
+  people.update(0, camera)
+  assert.ok(people.group.visible)
+  const transform = new T.Matrix4()
+  for (const mesh of draws())
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, transform)
+      assert.ok(transform.elements[12] < 100, 'Do not draw the station past the fog in the Cam mirror')
+    }
+  people.dispose()
+})

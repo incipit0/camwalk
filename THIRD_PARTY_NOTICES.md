@@ -6,6 +6,11 @@ The [Apache License, Version 2.0](LICENSE) covers CamWalk’s original source co
 
 - **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The adapted [map database](client/src/geo/README.md), [building heights](tools/heights/README.md) and [tree canopy database](client/src/three/vegetation/README.md) are available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Environment Agency.** © Environment Agency copyright and/or database right 2022. All rights reserved. The source LiDAR data is available under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). See the [roof survey](client/public/heights/credits.html) and [vegetation survey](client/public/vegetation/credits.html) for the datasets used.
+- **Department for Transport.** CamWalk uses [National Public Transport Access Nodes (NaPTAN)](https://www.data.gov.uk/dataset/ff93ffc1-6656-47d8-9155-85ea0b8f2251/naptan) to identify and position bus stops. © Crown copyright and database right 2026. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+## Environmental audio
+
+The crowd and duck sounds use field recordings released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The [recording credits](client/src/audio/field/README.md) list the creators, original recordings and edits for each sound.
 
 ## Photographs, materials and rendered views
 

@@ -32,7 +32,9 @@ import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
 import { type Place, outdoor } from './three/layout'
-import { ambience, chime } from './sound'
+import { audioContext, chime } from './sound'
+import { streetSound } from './audio/streetSound'
+import { StreetConditions } from './three/life/conditions'
 import { useVoice, VoiceControls, VoiceSettings } from './voice'
 import './walk.css'
 import './survey.css'
@@ -73,11 +75,19 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
   const mingles = outdoor(me.zone)
   const waiting = !!room.lobby
-  const background = rain && !waiting ? 'rain' : undefined
-  useEffect(() => ambience(background), [background, sound])
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
   const currentPosition = useRef<Pose>(me)
+  const weather = useMemo(() => ({ night, rain, listener: currentPosition }), [night, rain])
+  const talking = voice.speaking.size > 0 || voice.mic === 'live'
+  const mix = useRef({ night, rain, talking })
+  useEffect(() => {
+    mix.current = { night, rain, talking }
+  }, [night, rain, talking])
+  useEffect(() => {
+    if (sound && !waiting && typeof window.AudioContext?.prototype.createStereoPanner === 'function')
+      return streetSound(audioContext(), currentPosition, mix)
+  }, [sound, waiting, room.code])
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
   // Switching rooms keeps the same renderer and controls. Discard the previous
@@ -291,17 +301,19 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
       onPointerDownCapture={releaseForHud}
       onClickCapture={releaseForHud}
     >
-      <World
-        speaking={voice.speaking}
-        {...{ travel, finishTravel, hudHidden }}
-        {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
-        localMove={(p) => {
-          currentPosition.current = p
-          setStreet(streetName(p))
-        }}
-        settings={() => setOpen('settings')}
-        paused={waiting || !!open}
-      />
+      <StreetConditions.Provider value={weather}>
+        <World
+          speaking={voice.speaking}
+          {...{ travel, finishTravel, hudHidden }}
+          {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
+          localMove={(p) => {
+            currentPosition.current = p
+            setStreet(streetName(p))
+          }}
+          settings={() => setOpen('settings')}
+          paused={waiting || !!open}
+        />
+      </StreetConditions.Provider>
       <header className="location">
         <button className="key" title="Travel map" onClick={() => setOpen('guide')}>
           <MapPin size={19} />

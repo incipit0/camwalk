@@ -1,0 +1,272 @@
+import type { Pose } from '@camwalk/shared'
+import type { Conditions } from '../three/life/conditions'
+import { listenToStreet, type StreetSource } from '../three/life/sources'
+import { direction, surroundings, type Focus } from './places'
+import { nextTake, recorded, type Recording } from './recordings'
+import { sampleRate, type Effect } from './synthesis'
+
+export type Listening = Conditions & { talking: boolean }
+const random = (lo: number, hi: number) => lo + Math.random() * (hi - lo)
+const ranges = { car: 40, bus: 44, cycle: 19, punt: 26 }
+type Moving = Focus & { speed: number; time: number }
+const silent: Moving = { level: 0, pan: 0, speed: 0, time: -Infinity }
+
+// The unmuted game keeps one synthetic bank (<0.9 MiB) across room changes. No
+// microphone or remote audio is sampled. Worker failure leaves voice and
+// normal control sounds available, and the next unmute retries loading.
+let bank: Promise<Map<Effect, AudioBuffer>> | undefined
+function loadBank(ctx: AudioContext) {
+  return new Promise<Map<Effect, AudioBuffer>>((resolve, reject) => {
+    const worker = new Worker(new URL('./effects.worker.ts', import.meta.url), { type: 'module' })
+    worker.onerror = reject
+    worker.onmessage = ({ data }: MessageEvent<[Effect, Float32Array][]>) => {
+      const sounds = new Map<Effect, AudioBuffer>()
+      for (const [name, pcm] of data) {
+        const buffer = ctx.createBuffer(1, pcm.length, sampleRate)
+        buffer.getChannelData(0).set(pcm)
+        sounds.set(name, buffer)
+      }
+      resolve(sounds)
+    }
+  })
+}
+
+export function streetSound(
+  ctx: AudioContext,
+  listener: { current: Pose },
+  conditions: { current: Listening }
+) {
+  let stopped = false
+  let stop: (() => void) | undefined
+  bank ??= loadBank(ctx)
+  bank.then(
+    (samples) => {
+      if (!stopped) stop = mixStreet(ctx, listener, conditions, samples)
+    },
+    () => {
+      bank = undefined
+    }
+  )
+  return () => {
+    stopped = true
+    stop?.()
+  }
+}
+
+// Voice chat stays on its own graph. Only game sounds pass through this
+// gain. Everything below uses the AudioContext clock.
+function mixStreet(
+  ctx: AudioContext,
+  listener: { current: Pose },
+  conditions: { current: Listening },
+  samples: Map<Effect, AudioBuffer>
+) {
+  const master = ctx.createGain()
+  master.gain.value = 0
+  master.connect(ctx.destination)
+  const active = new Set<AudioBufferSourceNode>()
+  type Anchor = Recording | 'mary' | 'trinity'
+  type Clip = Effect | { buffer: AudioBuffer; take: number }
+  const anchored = new Map<AudioBufferSourceNode, (now: number) => void>()
+  let field: ReturnType<typeof surroundings>
+  function source(kind: Clip, pan: number, level: number) {
+    const play = ctx.createBufferSource(),
+      position = ctx.createStereoPanner(),
+      gain = ctx.createGain()
+    play.buffer = typeof kind === 'string' ? samples.get(kind)! : kind.buffer
+    position.pan.value = pan
+    gain.gain.value = level
+    gain.connect(position).connect(master)
+    active.add(play)
+    play.onended = () => {
+      active.delete(play)
+      anchored.delete(play)
+      play.disconnect()
+      gain.disconnect()
+      position.disconnect()
+      if (!active.size) master.disconnect()
+    }
+    return { play, gain, position }
+  }
+  function strength(where: Anchor) {
+    const { night, rain } = conditions.current
+    const level = field[where].level
+    if (where === 'mary' || where === 'trinity') return level
+    if (where === 'ducks') return level * (night ? 0.55 : rain ? 0.8 : 1)
+    return level * (night ? 0.16 : rain ? 0.56 : 1)
+  }
+  function shot(kind: Clip, volume: number, where: number | Anchor, pitch = 1, delay = 0) {
+    const level = volume * (typeof where === 'number' ? 1 : strength(where))
+    if (level < 0.0003 || active.size >= 24) return
+    const { play, gain, position } = source(kind, typeof where === 'number' ? where : field[where].pan, level)
+    // Long bell tails and voices stay at their source as the listener turns
+    // or changes location, including delayed replies after a teleport.
+    if (typeof where !== 'number')
+      anchored.set(play, (now) => {
+        gain.gain.setTargetAtTime(volume * strength(where), now, 0.1)
+        position.pan.setTargetAtTime(field[where].pan, now, 0.08)
+      })
+    play.connect(gain)
+    play.playbackRate.value = pitch
+    if (typeof kind === 'string') play.start(ctx.currentTime + delay)
+    else {
+      const duration = kind.buffer.duration / 3
+      play.start(ctx.currentTime, kind.take * duration, duration)
+    }
+  }
+  // One shared noise buffer. Filter and crossfade beds at control rate,
+  // including their stereo image as the listener turns.
+  function bed(hz: number, type: BiquadFilterType = 'lowpass') {
+    const { play, gain, position } = source('noise', 0, 0)
+    const filter = ctx.createBiquadFilter()
+    filter.type = type
+    filter.frequency.value = hz
+    filter.Q.value = 0.65
+    play.loop = true
+    play.playbackRate.value = random(0.79, 1.12)
+    play.connect(filter).connect(gain)
+    play.start(0, random(0, 3))
+    let previous = 0,
+      balance = 0,
+      frequency = hz
+    return (level: number, pan = 0, freq = hz) => {
+      const t = ctx.currentTime
+      if (level !== previous) gain.gain.setTargetAtTime(level, t, 0.26)
+      previous = level
+      if (!level) return
+      if (pan !== balance) position.pan.setTargetAtTime(pan, t, 0.14)
+      if (freq !== frequency) filter.frequency.setTargetAtTime(freq, t, 0.23)
+      balance = pan
+      frequency = freq
+    }
+  }
+  const wind = bed(245),
+    trees = bed(1500, 'bandpass'),
+    shower = bed(3600, 'bandpass')
+  const river = bed(795),
+    roads = bed(159),
+    tyres = bed(640, 'bandpass')
+  const moving: Record<StreetSource, Moving> = { car: silent, bus: silent, cycle: silent, punt: silent }
+  const stopListening = listenToStreet((kind, x, z, speed) => {
+    const f = direction(listener.current, x, z, ranges[kind])
+    const t = ctx.currentTime
+    if (t - moving[kind].time > 0.025 || f.level >= moving[kind].level) moving[kind] = { ...f, speed, time: t }
+  })
+  const nearby = (kind: StreetSource) => (ctx.currentTime - moving[kind].time < 0.32 ? moving[kind] : silent)
+  let last: Pose | undefined
+  let wasNight = false,
+    wasRaining = false
+  const start = ctx.currentTime
+  const next = { market: 0, parade: 0, square: 0, ducks: start + 2 }
+  const previous: Partial<Record<Recording, number>> = {}
+  function ambience(at: Recording, level: number, now: number) {
+    if (now < next[at] || strength(at) * level < 0.0003) return
+    const buffer = recorded(at, now)
+    if (!buffer) return
+    const take = nextTake(previous[at])
+    previous[at] = take
+    const pitch = random(0.97, 1.03)
+    shot({ buffer, take }, level * random(0.87, 1.08), at, pitch)
+    // Overlap the baked fades in busy places. Leave more room between
+    // passing groups on the Parade, and let the river go quiet between calls.
+    const night = conditions.current.night
+    const gap =
+      at === 'ducks'
+        ? random(12, 29) * (night ? 3 : 1)
+        : night
+          ? random(7, 18)
+          : at === 'parade'
+            ? random(-1, 1.4)
+            : random(-1.7, -1.1)
+    next[at] = now + buffer.duration / (3 * pitch) + gap
+  }
+  let nextSplash = 0,
+    nextSong = start + random(1, 5)
+  let nextBell = start + random(8, 19),
+    nextBike = start + 2,
+    nextPunt = 0
+  let gain = 0
+  function tick() {
+    const now = ctx.currentTime
+    const { night, rain, talking } = conditions.current
+    const target = document.hidden || ctx.state !== 'running' ? 0 : talking ? 0.21 : 0.68
+    if (target !== gain) {
+      gain = target
+      master.gain.setTargetAtTime(target, now, target ? 0.15 : 0.035)
+    }
+    if (!gain) return
+    const p = listener.current
+    const moved = !last || last.x !== p.x || last.z !== p.z || last.yaw !== p.yaw
+    if (moved) field = surroundings(p)
+    if (moved || night !== wasNight || rain !== wasRaining) {
+      for (const follow of anchored.values()) follow(now)
+      wasNight = night
+      wasRaining = rain
+    }
+    last = p
+    const { water, leaves, traffic, mary, trinity } = field
+    const car = nearby('car'),
+      bus = nearby('bus'),
+      cycle = nearby('cycle'),
+      punt = nearby('punt')
+    const motor = car.level > bus.level ? car : bus
+    const pass = motor.level * Math.min(1, motor.speed / 7)
+    const gust = 0.55 + 0.17 * Math.sin(now * 0.56) + 0.23 * Math.sin(now * 0.177 + 0.55 * Math.sin(now * 0.44))
+    wind(0.021 + (rain ? 0.047 : 0.021) * gust, 0.2 * Math.sin(now * 0.21), 180 + gust * 170)
+    trees(leaves.level * (0.007 + 0.019 * gust), leaves.pan * 0.55, 840 + gust * 1150)
+    shower(rain ? 0.038 + 0.023 * gust : 0, 0.09 * Math.sin(now * 0.63))
+    river(water.level * (0.04 + 0.014 * Math.sin(now * 1.45)), water.pan * 0.75)
+    roads(
+      (night ? 0.041 : 0.08) * traffic.level + 0.047 * motor.level,
+      motor.level ? motor.pan : traffic.pan * 0.6,
+      150 + 130 * pass
+    )
+    tyres(
+      0.036 * pass + 0.013 * cycle.level * Math.min(1, cycle.speed / 4),
+      pass > 0.1 ? motor.pan : cycle.pan,
+      pass > 0.1 ? 730 : 1700
+    )
+    if (water.level && now >= nextSplash) {
+      shot('lap', water.level * random(0.045, 0.073), water.pan, random(0.7, 1.45))
+      nextSplash = now + random(0.38, 2.1)
+    }
+    if (punt.level && punt.speed > 0.16 && now >= nextPunt) {
+      shot('lap', punt.level * 0.12, punt.pan, 0.76)
+      nextPunt = now + random(2.1, 3.9)
+    }
+    ambience('ducks', 0.065, now)
+    ambience('market', 0.081, now)
+    ambience('parade', 0.052, now)
+    ambience('square', 0.072, now)
+    if (!night && leaves.level && now >= nextSong) {
+      const pitch = random(0.67, 1.22)
+      const level = leaves.level * (rain ? 0.008 : 0.017)
+      shot('bird', level, leaves.pan, pitch)
+      shot('bird', level * 0.74, leaves.pan, pitch * random(0.84, 1.27), random(0.14, 0.34))
+      if (Math.random() < 0.47) shot('bird', level * 0.66, leaves.pan, pitch * 0.88, 0.49)
+      nextSong = now + random(3.3, 10) * (rain ? 2 : 1)
+    }
+    if (cycle.level > 0.38 && cycle.speed > 1 && now >= nextBike) {
+      shot('ring', 0.05 * cycle.level, cycle.pan, random(0.9, 1.1))
+      nextBike = now + random(17, 42)
+    }
+    // Condensed, illustrative clock calls. Trinity replies on a higher bell.
+    if (!night && now >= nextBell && (mary.level || trinity.level)) {
+      const college = trinity.level > mary.level
+      const at = college ? 'trinity' : 'mary'
+      shot('bell', 0.051, at, college ? 0.69 : 0.92)
+      shot('bell', 0.043, at, college ? 1.17 : 0.73, 1.42)
+      nextBell = now + random(78, 146)
+    }
+  }
+  const timer = window.setInterval(tick, 80)
+  document.addEventListener('visibilitychange', tick)
+  return () => {
+    stopListening()
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', tick)
+    const now = ctx.currentTime
+    master.gain.setTargetAtTime(0, now, 0.012)
+    for (const node of active) node.stop(now + 0.08)
+  }
+}

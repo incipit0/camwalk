@@ -27,6 +27,7 @@ test('Walking, turning and returning keep visible poses, colours and off-screen 
     [8, -13, 0, 0],
     [8, -13, Math.PI, 2.9],
     [1334, 1076, 0, 33],
+    [-2089.5, -1588.5, 0, 38], // Eddington, outside both central and station crowds
     [224, -222, Math.PI / 2, 65.4],
     [8, -13, 0, 84.3],
   ]) {
@@ -38,7 +39,7 @@ test('Walking, turning and returning keep visible poses, colours and off-screen 
     const shadow = frustum(sun)
     all.update(time)
     live.update(time, camera)
-    assert.equal(live.group.visible, x !== 1334)
+    assert.equal(live.group.visible, x !== -2089.5)
     all.group.children.forEach((source, id) => {
       const batch = live.group.children[id]
       assert.ok(source instanceof T.InstancedMesh && batch instanceof T.InstancedMesh)
