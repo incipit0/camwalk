@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Great St Mary’s south porch",
+      "address": "St Mary’s Passage",
+      "source": "https://panoramax.openstreetmap.fr/#focus=pic&pic=6d6cba24-be4b-4b0d-90d8-00df60a24e84",
+      "windows": "The 11 December 2025 photograph shows a three-light window behind the gable, a figure above the entrance and small openings below the four-light window towards Senate House Hill."
+    },
+    {
+      "name": "Great St Mary’s south aisle",
+      "address": "St Mary’s Passage",
+      "source": "https://panoramax.openstreetmap.fr/#focus=pic&pic=b327f76b-a19c-4cca-88fc-cbd6ab1dc557",
+      "windows": "The westward view on 11 December 2025 shows the transoms, stepped buttresses and rainwater pipes from the Market Hill end."
+    },
+    {
+      "name": "Great St Mary’s west tower",
+      "address": "Senate House Hill",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126084",
+      "windows": "Historic England records the tall west window, four stages, polygonal corner turrets and the rebuilding of the gabled south porch in 1888."
+    }
+  ],
+  "issues": [
+    "The porch footprint follows the mapped outline. Roof height, depth of the arch and window reveals, lower opening count and spacing towards the stair turret are estimates. The south aisle repeats sections of the credited churchyard photograph."
+  ],
+  "lastVerified": "2026-12-19"
+}
