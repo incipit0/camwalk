@@ -1,6 +1,15 @@
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 import { sash } from './r14376982'
+import { marketSide, passageSide, westReturn } from './marketHostel'
+
+// The turret at 30 Market Hill and the St Mary’s Passage range.
+// https://www.greatercambridgeplanning.org/media/1550/historic-core-appraisal-2016-st-marys-passage.pdf#page=3
+// https://www.geograph.org.uk/photo/4744535
+// https://www.geograph.org.uk/photo/7866219
+// https://www.geograph.org.uk/photo/5293045
+// https://www.geograph.org.uk/photo/7561311
+// https://www.visitcambridge.org/place/iris-violet/
 
 // North side of St Edward’s churchyard. The short whitewashed frontages
 // turn into 31–33 Market Hill’s 1960s banded hostel towards Peas Hill.
@@ -113,7 +122,17 @@ export default {
   id: 'r2196957',
   name: 'G. David Bookseller · 16 St Edward’s Passage',
   view: [61.23, -86.551, 60.71, -90.239, 2.285],
-  facade(k, { x, z, w, yaw, h }) {
+  facade(k, { a, b, x, z, w, yaw, h }) {
+    // The two long walls share this footprint’s northernmost vertex.
+    if (a[1] < -124 || b[1] < -124) {
+      if (a[1] < -124) passageSide(k, w)
+      else marketSide(k, w, h)
+      return true
+    }
+    if (x < 54 && z < -113 && Math.sin(yaw) < -0.96) {
+      westReturn(k, w)
+      return true
+    }
     const peas = x > 80 && z < -93.79 && z > -124 && Math.sin(yaw) > 0.92
     if (!peas && (z < -94 || Math.cos(yaw) < 0.92)) return false
     if (x < 64.61) {
@@ -138,11 +157,6 @@ export default {
       for (let i = 0; i < n; i++)
         k.box(((i + 0.5) / n - 0.5) * w, 1.483, 0.212, w / n - 0.101, 2.534, 0.055, 'shopWindow:#c4af93')
       k.box(0, 3.089, 0.127, w, 0.627, 0.266, 'plaster:#e7dac2')
-      if (z < -110)
-        k.sign(0, 3.092, 0.265, 5.858, 0.489, 'ANTHROPOLOGIE', '#e7dac2', '#3c3934', 0, {
-          tracking: 0.158,
-          border: false,
-        })
       for (let i = 1; i < 4; i++) {
         const y = ((i + 0.517) * h) / 4
         k.box(0, y - 0.975, 0.096, w + 0.039, 0.169, 0.157, 'slate:#928b81')

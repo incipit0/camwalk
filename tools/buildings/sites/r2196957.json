@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "Iris & Violet",
+      "address": "4 St Mary’s Passage",
+      "source": "https://irisandviolet.shop/pages/where-to-find-us",
+      "windows": "Dark painted shopfront with a pale brick stallriser, textile displays and hanging flowers. The 2022 Visit Cambridge shop photograph and Geograph 7561311 show the garland and adjacent shop."
+    },
+    {
+      "name": "Hugo Boss",
+      "address": "30 Market Hill",
+      "source": "https://www.hugoboss.com/uk/boss-store-30-market-hill-cambridge/",
+      "windows": "Dark-framed windows turn beneath the corner turret. A white fascia runs above the square-facing entrance. Based on Geograph 5293045, 21 February 2017."
+    },
+    {
+      "name": "Anthropologie",
+      "address": "31–33 Market Hill",
+      "source": "https://www.anthropologie.com/en-gb/stores/cambridge-england",
+      "windows": "The white frontage south of the turret is visible from the square in Geograph 7866219, 28 July 2023. The window divisions and entrance are approximate."
+    },
+    {
+      "name": "G. David Bookseller",
+      "address": "16 St Edward’s Passage",
+      "source": "https://www.gdavidbookseller.com/contact"
+    }
+  ],
+  "issues": [
+    "Shop widths, the service opening along the passage and display layouts are estimates. The map pins record premises rather than measured doorways.",
+    "The turret, dormers and local eaves are inferred from the council appraisal, cross-square photographs and the roof survey. The shared outline includes the much lower buildings at the churchyard."
+  ],
+  "lastVerified": "2026-12-19"
+}
