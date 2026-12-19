@@ -1,38 +1,48 @@
 import { createContext, useContext } from 'react'
 import type { Pose } from '@camwalk/shared'
+import type { travelEffect } from './travelEffect'
 
 // A follow command can teleport many times under one travel id. Give each
 // landing its own token so a late draw never clears the next transition.
-export function travelTransition(show: (active: boolean) => void, arrive: (pose: Pose) => void) {
+export function travelTransition(
+  show: (active: boolean) => void,
+  arrive: (pose: Pose) => void,
+  effect?: ReturnType<typeof travelEffect>,
+  capture?: (source: HTMLCanvasElement) => void
+) {
   let sequence = 0
   let phase: 'requested' | 'landed' | undefined
   let watchdog: ReturnType<typeof setTimeout>
-  let scheduledAt = Infinity
 
   function reset() {
     if (!phase) return
+    if (phase === 'requested') effect?.clear()
     clearTimeout(watchdog)
     phase = undefined
     show(false)
   }
   function begin() {
+    effect?.clear()
     if (phase) clearTimeout(watchdog)
-    else {
-      scheduledAt = Infinity
-      show(true)
-    }
+    else show(true)
     sequence++
     phase = 'requested'
-    // Never leave a dimmed view after an interrupted or suspended render.
-    watchdog = setTimeout(reset, 2500)
+    // Never leave a frozen frame after an interrupted or suspended render.
+    watchdog = setTimeout(() => {
+      if (phase === 'landed') effect?.clear()
+      reset()
+    }, 2500)
   }
   return {
+    effect,
+    capture,
+    avatarOpacity: effect?.visitors.avatarOpacity ?? (() => 1),
     begin,
     reset,
-    // No transitionrun event for reduced motion or a request cancelled
-    // before the browser scheduled the fade.
-    scheduled() {
-      if (phase) scheduledAt = performance.now()
+    depart(from: Pose, to: Pick<Pose, 'x' | 'y' | 'z'>) {
+      if (!effect) return false
+      if (phase !== 'requested') begin()
+      return effect.rise(from, to, performance.now())
     },
     // Pilot ends the travel command as soon as the pose is accepted.
     // Only the renderer can dismiss a successful landing.
@@ -47,18 +57,13 @@ export function travelTransition(show: (active: boolean) => void, arrive: (pose:
     },
     ready(id: number) {
       if (phase !== 'landed' || sequence !== id) return
-      // The compositor may have faded past halfway (120 ms delay + 80 ms)
-      // while the document clock is still inside the delay. Reversing it
-      // in that stale frame snaps to clear. Let the clock catch up once.
-      const now = performance.now()
-      if (now - scheduledAt >= 200) {
-        const frame = document.timeline?.currentTime
-        if (typeof frame === 'number' && (frame - scheduledAt < 120 || now - frame > 120)) {
-          requestAnimationFrame(() => {
-            if (id === sequence) reset()
-          })
-          return
-        }
+      // Start the dissolve only after the destination has reached the
+      // compositor. A late draw must never release a newer trip's snapshot.
+      if (effect?.active) {
+        requestAnimationFrame(() => {
+          if (id === sequence) reset()
+        })
+        return
       }
       reset()
     },
@@ -67,6 +72,16 @@ export function travelTransition(show: (active: boolean) => void, arrive: (pose:
 
 // Like the opening milestones, this context crosses the Canvas boundary.
 // Survey views can render without a player or a transition layer.
-type Landing = Pick<ReturnType<typeof travelTransition>, 'commit' | 'ready'>
-export const TravelTransition = createContext<Landing>({ commit: () => 0, ready: () => {} })
+type Landing = Pick<
+  ReturnType<typeof travelTransition>,
+  'depart' | 'commit' | 'ready' | 'effect' | 'avatarOpacity' | 'capture'
+>
+export const TravelTransition = createContext<Landing>({
+  depart: () => false,
+  commit: () => 0,
+  ready: () => {},
+  effect: undefined,
+  capture: undefined,
+  avatarOpacity: () => 1,
+})
 export const useTravelTransition = () => useContext(TravelTransition)

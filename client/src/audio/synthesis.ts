@@ -12,12 +12,41 @@ export const durations = {
   coin: 0.24,
   bird: 0.26,
   lap: 0.56,
+  lift: 0.52,
+  settle: 0.66,
+  pickup: 0.145,
 }
 export type Effect = keyof typeof durations
+
+// A flexing plate under load. Its quieter upper mode bends by a different
+// amount as the motor glides. Two low passes soften the swish of the fluid.
+function motor(data: Float32Array, up: boolean) {
+  const ease = (x: number) => (x >= 1 ? 1 : x * x * (3 - 2 * x))
+  let phase = 0,
+    plate = 0,
+    motion = 0,
+    flow = 0
+  for (let i = 0; i < data.length; i++) {
+    const u = i / (data.length - 1)
+    const bend = up ? ease(1.37 * u) : ease(1.25 * (1 - u))
+    const hz = up ? 216 + 232 * bend + 44 * u : 143 + 299 * bend + 50 * (1 - u)
+    phase += (tau * hz) / sampleRate
+    plate += (tau * (1.54 * hz + 104 - 119 * bend)) / sampleRate
+    motion += 0.042 * (white() - motion)
+    flow += 0.12 * (motion - flow)
+    const drive = (up ? 0.27 : 0.23) * Math.sin(phase) + 0.17 * Math.sin(phase / 2)
+    const ring = (0.137 - 0.078 * bend) * Math.sin(plate)
+    const wash = flow * (0.43 + 0.85 * Math.cos(phase) + 0.33 * Math.cos(plate))
+    data[i] = ease(u * 5) * ease((1 - u) * (up ? 4.75 : 3.5)) * (drive + ring + wash)
+  }
+}
+
 export function synthesise(kind: Effect) {
   const data = new Float32Array(Math.ceil(sampleRate * durations[kind]))
   if (kind === 'noise') {
     for (let i = 0; i < data.length; i++) data[i] = white()
+  } else if (kind === 'lift' || kind === 'settle' || kind === 'pickup') {
+    motor(data, kind !== 'settle')
   } else if (kind === 'coin') {
     // Brief metal contact, followed by the softer rebound on velvet.
     for (const [start, level] of [

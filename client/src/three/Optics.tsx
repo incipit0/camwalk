@@ -9,6 +9,9 @@ import { openingUploads } from './firstUpload'
 import { progressiveTextures } from './textureDetail'
 import { clearPreparation, prepareShader, renderStreet } from './renderStreet'
 import { holdingArrival, presentArrival } from './districtPlan'
+import { useTravelTransition } from '../travelTransition'
+import { maxLights } from '../visitorTeleports'
+import { travelLight } from './travelShaders'
 
 // One scene render. Reconstruct metric view coordinates from the same depth
 // buffer as the colour pass, so even moving characters contact the street.
@@ -72,6 +75,7 @@ vec3 reflectStreet(vec3 rgb,vec3 p,vec3 wp){
   }
   return rgb;
 }
+${travelLight}
 void main(){
   vec3 p=point(screen);
   vec3 rgb=texture2D(image,screen).rgb;
@@ -115,20 +119,29 @@ void main(){
   rgb*=1.028-.063*dot(lens,lens);
   // Soft black point for daylight. Retain true darkness in night mode.
   rgb+=vec3(.0031,.0036,.0041)*(1.-night)*(1.-smoothstep(.01,.21,luma));
+  for (int i=0; i<lightCount; ++i) rgb = reveal(rgb,p,lights[i]);
   gl_FragColor=vec4(rgb,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
 
 function setup(renderer: T.WebGLRenderer) {
-  if (!renderer.extensions.has('EXT_color_buffer_float')) return null
+  const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const gl = renderer.getContext() as WebGL2RenderingContext
   // Float targets may be renderable without supporting multisample resolve.
   // Keep the full native image on large displays without a second MSAA copy.
-  const formats = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null
+  const formats = gl.getInternalformatParameter(
+    gl.RENDERBUFFER,
+    hdr ? gl.RGBA16F : gl.RGBA8,
+    gl.SAMPLES
+  ) as Int32Array | null
   const multisample = formats?.some((n) => n >= 2) ?? false
   const depth = new T.DepthTexture(1, 1, T.UnsignedIntType)
-  const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthTexture: depth })
+  // WebGL2 also supports a standard colour target with the same depth pass.
+  const target = new T.WebGLRenderTarget(1, 1, {
+    type: hdr ? T.HalfFloatType : T.UnsignedByteType,
+    depthTexture: depth,
+  })
   const uniforms = {
     image: { value: target.texture },
     zBuffer: { value: depth },
@@ -136,6 +149,8 @@ function setup(renderer: T.WebGLRenderer) {
     halfAngle: { value: new T.Vector2() },
     projection: { value: new T.Vector2() },
     world: { value: new T.Matrix4() },
+    lightCount: { value: 0 },
+    lights: { value: new Float32Array(4 * maxLights), needsUpdate: false },
     rain: wetness,
     night: nightGlow,
   }
@@ -204,14 +219,13 @@ function travelPrograms() {
 export function Optics() {
   const renderer = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
+  const { effect, capture } = useTravelTransition()
   const fx = useMemo(() => setup(renderer), [renderer])
   const prepared = useRef(false)
   const programs = useMemo(
     () =>
-      fx && progressiveTextures && renderer.extensions.has('KHR_parallel_shader_compile')
-        ? travelPrograms()
-        : null,
-    [fx, renderer]
+      progressiveTextures && renderer.extensions.has('KHR_parallel_shader_compile') ? travelPrograms() : null,
+    [renderer]
   )
   const lost = useRef(false)
   useEffect(() => {
@@ -224,7 +238,7 @@ export function Optics() {
       lost.current = true
       clearPreparation(scene)
       renderer.renderLists.dispose()
-      fx?.dispose()
+      fx.dispose()
       releaseSharedTextures()
       scene.environment?.dispose()
       const materials = new Set<T.Material>()
@@ -260,7 +274,7 @@ export function Optics() {
       canvas.removeEventListener('webglcontextlost', onLoss)
       canvas.removeEventListener('webglcontextrestored', onRestore)
       programs?.dispose()
-      fx?.dispose()
+      fx.dispose()
     }
   }, [renderer, scene, fx, programs])
   useFrame(({ gl, camera, scene }) => {
@@ -276,11 +290,7 @@ export function Optics() {
     if (holdingArrival(camera)) return
     // Start linking with the HDR lighting, but avoid drawing a temporary
     // street and hundreds of signs from the renderer's default position.
-    if (progressiveTextures && openingUploads() && (!fx || prepared.current || !scene.environment)) return
-    if (!fx) {
-      if (renderStreet(gl, scene, camera)) presentArrival(camera)
-      return
-    }
+    if (progressiveTextures && openingUploads() && (prepared.current || !scene.environment)) return
     const { target, uniforms: u, quad } = fx
     const { width, height } = gl.domElement
     if (width !== target.width || height !== target.height) {
@@ -309,7 +319,19 @@ export function Optics() {
     const drawn = renderStreet(gl, scene, camera)
     gl.setRenderTarget(null)
     if (!drawn) return
+    const now = performance.now()
+    const buffer = u.lights.value
+    const spot = effect?.sample(now)
+    if (spot) {
+      buffer[0] = spot.x
+      buffer[1] = spot.y
+      buffer[2] = spot.z
+      buffer[3] = spot.progress
+    }
+    u.lightCount.value = effect?.visitors.write(buffer, spot ? 1 : 0, camera.position, now) ?? 0
+    u.lights.needsUpdate = u.lightCount.value > 0
     quad.render(gl)
+    if (effect?.rising && spot?.progress === 1) capture?.(gl.domElement)
     presentArrival(camera)
   }, 1)
   return programs && <primitive object={programs.group} />

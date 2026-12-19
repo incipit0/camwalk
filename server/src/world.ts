@@ -15,8 +15,10 @@ import {
   area,
   spawn,
   teamSize,
+  teleportDistance,
   tipCooldownMs,
   voiceRadius,
+  type TeleportPhase,
   type VoiceLink,
   type ClientEvents,
   type ServerEvents,
@@ -413,10 +415,35 @@ export function createWorld(
         done(target.player)
       })
       socket.on('fleet', () => socket.emit('fleet', fleet.snapshot(room, player)))
+      // A lift is cosmetic. Only a validated move can announce the arrival.
+      // Use the walker's current audience and pose at each end of the jump.
+      let lift: NodeJS.Timeout | undefined
+      let nextLift = 0
+      function signalTeleport(phase: TeleportPhase) {
+        const { x, y, z, yaw, pitch, bodyYaw } = player
+        audience(guest).except(socket.id).emit('teleport', socket.id, phase, { x, y, z, yaw, pitch, bodyYaw })
+      }
+      function startLift() {
+        const now = auth?.now?.() ?? Date.now()
+        if (lift || now < nextLift) return false
+        nextLift = now + 500
+        signalTeleport('rise')
+        return true
+      }
+      function finishLift(landed = false) {
+        if (!lift) return
+        clearTimeout(lift)
+        lift = undefined
+        if (!landed) signalTeleport('cancel')
+      }
+      socket.on('teleport', (rising) => {
+        if (rising === false) finishLift()
+        if (rising === true && startLift()) lift = setTimeout(finishLift, 2500).unref()
+      })
       socket.on('move', (pos, teleport) => {
-        if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return
+        if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return finishLift()
         const { bodyYaw } = pos
-        if (bodyYaw !== undefined && !Number.isFinite(bodyYaw)) return
+        if (bodyYaw !== undefined && !Number.isFinite(bodyYaw)) return finishLift()
         const [x, z] = insetCityPoint(pos.x, pos.z)
         const point: Pose = {
           x,
@@ -443,6 +470,7 @@ export function createWorld(
               Math.hypot(point.x - other.player.x, point.z - other.player.z) < 0.45
           )
         ) {
+          finishLift()
           socket.emit('warp', player)
           socket.emit('notice', 'Someone is sitting here. Try the other chair.')
           return
@@ -450,6 +478,7 @@ export function createWorld(
         const previous = player.punt
         const change = fleet.move(room, player, point)
         if (typeof change === 'string') {
+          finishLift()
           socket.emit('fleet', fleet.snapshot(room, player))
           socket.emit('warp', player)
           socket.emit('notice', change)
@@ -458,7 +487,15 @@ export function createWorld(
         // Bow and stern can straddle the social boundary by Queens'.
         const region = point.punt ? area(point.punt.x, point.punt.z) : area(point.x, point.z)
         const crossed = region !== player.zone
+        // Older clients and instant moves have no advance signal. Send both
+        // cues in order, before a zone change removes or mounts the avatar.
+        const landed =
+          teleport === true &&
+          Math.hypot(point.x - player.x, point.z - player.z) >= teleportDistance &&
+          (!!lift || startLift())
+        if (teleport === true || crossed || change) finishLift(landed)
         Object.assign(player, point, { zone: region })
+        if (landed) signalTeleport('fall')
         if (crossed || !!previous !== !!point.punt) {
           const groups = new Set([room])
           for (const other of fleet.riders(player) ?? []) groups.add(guests.get(other.id)!.room)
@@ -506,6 +543,7 @@ export function createWorld(
         nearby()
       })
       socket.on('mingle', (value) => {
+        if (player.public !== (value === true)) finishLift()
         player.public = value === true
         moveFleet(room)
         fleetChanged()
@@ -571,6 +609,7 @@ export function createWorld(
         audience(guest).emit('effect', player.id, 'sip')
       })
       function leaveRoom(reason?: string) {
+        finishLift()
         room.members = room.members.filter((m) => m !== player)
         if (
           reason &&

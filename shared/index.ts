@@ -111,6 +111,9 @@ export type MessageHistory = { messages: DirectMessage[]; hasOlder: boolean; cut
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove'
 export const teamSize = 6
 export const voiceRadius = 25
+// Short hops beside a teammate do not light up the street.
+export const teleportDistance = 3
+export type TeleportPhase = 'rise' | 'fall' | 'cancel'
 export type Team = 'match' | 'invite'
 export type VoiceScope = 'team' | 'nearby'
 // The two directions can differ when only one teammate has selected team voice.
@@ -183,6 +186,7 @@ export interface ClientEvents {
   ready: (value: boolean) => void
   lobbyChat: (text: string) => void
   startWalk: (done: (started: boolean) => void) => void
+  teleport: (rising: boolean) => void
   move: (point: Pose, teleport?: boolean) => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
@@ -209,6 +213,7 @@ export interface ServerEvents {
   warp: (point: Pose) => void
   room: (room: Room) => void
   nearby: (players: Player[]) => void
+  teleport: (id: string, phase: TeleportPhase, point: Pose) => void
   moved: (id: string, point: Pose, teleport?: boolean) => void
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void

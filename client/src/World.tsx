@@ -78,8 +78,12 @@ function Visitor({
     target.current = player
   }, [player])
   useEffect(() => {
-    const moved = (id: string, p: Pose) => {
-      if (player.id === id) target.current = p
+    const moved = (id: string, p: Pose, teleport?: boolean) => {
+      if (player.id !== id) return
+      target.current = p
+      // Even a jump across the street changes place in a single step.
+      // Interpolating would slide the avatar between the two light columns.
+      if (teleport) remote.current = samplePose(p)
     }
     const effect = (id: string, kind: keyof Effects) => {
       if (player.id === id) {

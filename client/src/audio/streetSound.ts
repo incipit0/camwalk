@@ -7,7 +7,12 @@ import { marketFocus, marketSound, type Excerpt, type MarketSource } from './mar
 import { saxMusic } from './saxMusic'
 import { sampleRate, type Effect } from './synthesis'
 
-export type Listening = Conditions & { talking: boolean; onJump?: (pose: Pose) => void }
+type Site = Pick<Pose, 'x' | 'y' | 'z'>
+export type Listening = Conditions & {
+  talking: boolean
+  onJump?: (pose: Pose) => void
+  onTeleport?: (part: 'rise' | 'fall', site?: Site, continuing?: boolean) => (() => void) | undefined
+}
 // Five time constants bring the outgoing layer below 1% before it stops.
 const crossfade = 0.45
 const fadeTime = crossfade / 5
@@ -16,7 +21,7 @@ const ranges = { car: 40, bus: 44, cycle: 19, punt: 26 }
 type Moving = Focus & { speed: number; time: number }
 const silent: Moving = { level: 0, pan: 0, speed: 0, time: -Infinity }
 
-// The unmuted game keeps one synthetic bank (<0.9 MiB) across room changes. No
+// The unmuted game keeps one synthetic bank (<1 MiB) across room changes. No
 // microphone or remote audio is sampled. Worker failure leaves voice and
 // normal control sounds available, and the next unmute retries loading.
 let bank: Promise<Map<Effect, AudioBuffer>> | undefined
@@ -106,17 +111,24 @@ function mixStreet(
     if (where === 'ducks') return level * (night ? 0.55 : rain ? 0.8 : 1)
     return level * (night ? 0.16 : rain ? 0.56 : 1)
   }
-  function focus(where: Anchor | MarketSource) {
-    return typeof where === 'string'
-      ? { level: strength(where), pan: field[where].pan }
-      : marketFocus(last ?? listener.current, where, conditions.current)
+  function focus(where: Anchor | MarketSource | Site) {
+    if (typeof where === 'string') return { level: strength(where), pan: field[where].pan }
+    if ('cue' in where) return marketFocus(last ?? listener.current, where, conditions.current)
+    return direction(listener.current, where.x, where.z, 24)
   }
-  function shot(kind: Clip, volume: number, where: number | Anchor | MarketSource, pitch = 1, delay = 0) {
+  function shot(
+    kind: Clip,
+    volume: number,
+    where: number | Anchor | MarketSource | Site,
+    pitch = 1,
+    delay = 0
+  ) {
     const start = typeof where === 'number' ? { pan: where, level: 1 } : focus(where)
     const level = volume * start.level
-    if (level < 0.0003 || active.size >= 24) return
+    const motor = kind === 'lift' || kind === 'settle' || kind === 'pickup'
+    if (level < 0.0003 || (!motor && active.size >= 24)) return
     const now = ctx.currentTime
-    const amount = now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
+    const amount = !motor && now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
     const { play, gain, position } = source(kind, start.pan, level * amount)
     if (amount < 1) gain.gain.setTargetAtTime(level, now, fadeTime)
     const sound: Shot = { when: now + delay, gain: gain.gain }
@@ -132,6 +144,7 @@ function mixStreet(
     play.playbackRate.value = pitch
     if (typeof kind === 'string') play.start(sound.when)
     else play.start(sound.when, kind.offset, kind.duration)
+    return play
   }
   // One shared noise buffer. Filter and crossfade beds at control rate,
   // including their stereo image as the listener turns.
@@ -343,12 +356,53 @@ function mixStreet(
       console.warn('Could not move street sounds', error)
     }
   }
+  // The traveller hears one continuous gesture across the move. Witnesses
+  // hear both notes at their own end, anchored to the paving even if the
+  // traveller moves away. Keep the attack independent of the street fade.
+  function teleport(part: 'rise' | 'fall', site?: Site, continuing = false) {
+    if (conditions.current.onTeleport !== teleport || document.hidden || ctx.state !== 'running') return
+    if (site && active.size > 22) return
+    const here = site ? { x: site.x, y: site.y, z: site.z } : 0
+    const notes: AudioBufferSourceNode[] = []
+    function note(kind: 'lift' | 'settle' | 'pickup', level: number, delay = 0) {
+      const play = shot(kind, level, here, 1, delay)
+      if (play) notes.push(play)
+    }
+    function cancel() {
+      const time = ctx.currentTime
+      for (const play of notes) {
+        const sound = shots.get(play)
+        if (!sound) continue
+        shots.delete(play)
+        sound.gain.setTargetAtTime(0, time, 0.007)
+        play.stop(sound.when > time ? time : time + 0.04)
+      }
+    }
+    try {
+      if (!site) note(part === 'rise' ? 'lift' : 'settle', 0.073)
+      else if (part === 'rise') {
+        note('lift', 0.054)
+        note('settle', 0.022, 0.45)
+      } else if (continuing) {
+        note('settle', 0.054)
+      } else {
+        note('pickup', 0.035)
+        note('settle', 0.054, 0.095)
+      }
+      if (notes.length) return cancel
+    } catch (error) {
+      cancel()
+      console.warn('Could not play teleport sound', error)
+    }
+  }
   conditions.current.onJump = jump
+  conditions.current.onTeleport = teleport
   const tick = () => update(listener.current)
   const timer = window.setInterval(tick, 80)
   document.addEventListener('visibilitychange', tick)
   return () => {
     if (conditions.current.onJump === jump) delete conditions.current.onJump
+    if (conditions.current.onTeleport === teleport) delete conditions.current.onTeleport
     musician()
     stopListening()
     window.clearInterval(timer)

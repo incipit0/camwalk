@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
+import { useTravelTransition } from '../travelTransition'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
@@ -28,6 +29,20 @@ const tau = Math.PI * 2
 const down = new T.Vector3(0, -1, 0)
 const mix = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
 type XYZ = [number, number, number]
+
+// Use the same pixel mask on every solid part. Blending a translucent face
+// and coat independently would expose the eyes, hair and limbs behind them.
+// Keep one program throughout the jump and the normal opaque depth pass.
+const fadeCoverage: T.Material['onBeforeCompile'] = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <alphatest_fragment>',
+    `#include <alphatest_fragment>
+    if (opacity < 1.) {
+      float mask = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056,.00583715))));
+      if (mask >= opacity) discard;
+    }`
+  )
+}
 
 // Bake each rigid body part into one vertex-coloured draw call, including all the small decorations.
 class Sculpture {
@@ -58,6 +73,7 @@ class Sculpture {
     const geometry = mergeGeometries(this.shapes)!
     for (const part of this.shapes) part.dispose()
     const material = new T.MeshLambertMaterial({ vertexColors: true })
+    material.onBeforeCompile = fadeCoverage
     if (luminous) material.emissive.set('#6b3b0a')
     return new T.Mesh(geometry, material)
   }
@@ -635,6 +651,7 @@ function particles() {
     new T.MeshBasicMaterial({ color: '#fff190', toneMapped: false }),
     20
   )
+  spark.material.onBeforeCompile = fadeCoverage
   const steam = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
     new T.MeshBasicMaterial({ color: '#fff3e5', transparent: true, opacity: 0.32, depthWrite: false }),
@@ -705,6 +722,7 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
   const root = new T.Group(),
     person = new T.Group(),
     pip = concierge()
+  if (!local) root.name = 'Visitor'
   const shadow = new T.Mesh(
     new T.CircleGeometry(0.37, 24),
     new T.MeshBasicMaterial({ transparent: true, depthWrite: false, color: '#31202e', opacity: 0.23 })
@@ -713,8 +731,20 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
   shadow.position.y = 0.012
   shadow.scale.y = 0.73
   person.add(body.torso, ...body.upper, ...body.lower, ...body.hip, ...body.knee, head.face, shadow)
+  // Keep the sun's projected shadow in step with the fading silhouette.
+  // The packed depth shader normally omits the material opacity uniform.
+  const depth = local ? undefined : new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
+  if (depth) {
+    depth.onBeforeCompile = (shader, renderer) => {
+      shader.fragmentShader = 'uniform float opacity;\n' + shader.fragmentShader
+      fadeCoverage(shader, renderer)
+    }
+  }
   person.traverse((child) => {
-    if (child instanceof T.Mesh && child !== shadow) child.castShadow = child.receiveShadow = true
+    if (child instanceof T.Mesh && child !== shadow) {
+      child.castShadow = child.receiveShadow = true
+      child.customDepthMaterial = depth
+    }
   })
   const tag = local ? null : label(name, coat)
   if (tag) person.add(tag)
@@ -740,7 +770,25 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
       else deck.sit()
     } else if (deck?.active()) deck.release()
   }
-  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx, aboard }
+  // Materials belong to this rig. Both hands and legs reuse materials, so
+  // always scale from their original opacity. Include the held prop, name,
+  // voice badge and any punt gear attached after the rig was built.
+  const shadowAlpha = shadow.material.opacity
+  const steamAlpha = fx.steam.material.opacity
+  let opacity = 1
+  function applyFade(child: T.Object3D) {
+    if (child instanceof T.Mesh || child instanceof T.Sprite) child.material.opacity = opacity
+  }
+  function fade(value: number) {
+    if (value === opacity) return
+    opacity = value
+    root.visible = value > 0
+    if (depth) depth.opacity = value
+    root.traverse(applyFade)
+    shadow.material.opacity = shadowAlpha * value
+    fx.steam.material.opacity = steamAlpha * value
+  }
+  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx, aboard, fade }
 }
 
 // Punter and passengers both need independent shins and planted boots.
@@ -764,7 +812,10 @@ function deckRig(person: T.Group, body: ReturnType<typeof tailoring>, face: T.Ob
     feet = [boot, boot.clone()]
   extras.add(pole, ...legs, ...feet)
   extras.visible = false
-  for (const child of extras.children) child.castShadow = child.receiveShadow = true
+  for (const child of extras.children) {
+    child.castShadow = child.receiveShadow = true
+    child.customDepthMaterial = body.torso.customDepthMaterial
+  }
   person.add(extras)
   const axis = new T.Vector3()
   function link(mesh: T.Mesh, start: T.Vector3, end: T.Vector3) {
@@ -847,6 +898,7 @@ export function dispose(root: T.Object3D) {
     if (child instanceof T.Mesh) {
       resources.add(child.geometry)
       resources.add(child.material)
+      if (child.customDepthMaterial) resources.add(child.customDepthMaterial)
     }
     if (child instanceof T.Sprite) {
       if (child.material.map) resources.add(child.material.map)
@@ -880,6 +932,7 @@ function stride(m: ReturnType<typeof rigMotion>, { x, z, punt }: Pose) {
 }
 
 export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }: Props) {
+  const transition = useTravelTransition()
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
   const gift = useMemo(
@@ -892,6 +945,7 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
   useEffect(() => () => dispose(rig.root), [rig])
   useEffect(() => {
     if (!gift) return
+    gift.prop.material.opacity = rig.body.torso.material.opacity
     rig.hand.add(gift.prop)
     return () => {
       rig.hand.remove(gift.prop)
@@ -906,7 +960,8 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     const passenger = punt?.seat !== undefined
     const eye = passenger ? passengerEyeHeight : seated ? 1.3 : 1.62
     const m = motion.current!
-    const t = performance.now() / 1000
+    const now = performance.now()
+    const t = now / 1000
     const cameraDistance = Math.hypot(
       camera.position.x - x,
       camera.position.y - y - eye + (controlling ? 0.54 * punt.low : 0),
@@ -952,6 +1007,7 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     person.position.set(x, y, z)
     const look = clamp(pitch, -0.74, 0.86) * Math.max(0, Math.cos(yaw - bodyYaw))
     rig.aboard(punt, first, look)
+    if (!local) rig.fade(transition.avatarOpacity(player.id, pose.current, now))
     if (person.visible) {
       head.blink.scale.y = (t + slot * 1.7) % 4.55 < 0.108 ? 0.1 : 1
       if (tag) {

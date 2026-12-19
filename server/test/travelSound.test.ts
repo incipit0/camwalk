@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import { marketStalls, type Pose } from '@camwalk/shared'
 import { streetSound, type Listening } from '../../client/src/audio/streetSound'
-import { durations } from '../../client/src/audio/synthesis'
+import { durations, sampleRate, synthesise } from '../../client/src/audio/synthesis'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
 import { reportStreetSound } from '../../client/src/three/life/sources'
 
@@ -42,7 +42,7 @@ class Gain extends Output {
 class Source extends Output {
   playbackRate = new Param()
   loop = false
-  buffer?: { file: string }
+  buffer?: { file: string; frames?: number }
   when = 0
   end?: number
   start(when: number) {
@@ -55,6 +55,11 @@ class Source extends Output {
     const node = this.next instanceof Gain ? this.next : this.next?.next
     assert.ok(node instanceof Gain)
     return node.gain.target
+  }
+  get pan() {
+    const node = this.next?.next
+    assert.ok(node && 'pan' in node && node.pan instanceof Param)
+    return node.pan
   }
 }
 
@@ -72,7 +77,12 @@ async function setup(t: TestContext, start: Pose) {
     onmessage!: (message: unknown) => void
     constructor() {
       queueMicrotask(() =>
-        this.onmessage({ data: Object.keys(durations).map((name) => [name, new Float32Array(1)]) })
+        this.onmessage({
+          data: Object.entries(durations).map(([name, seconds]) => [
+            name,
+            new Float32Array(Math.ceil(seconds * sampleRate)),
+          ]),
+        })
       )
     }
   }
@@ -95,7 +105,11 @@ async function setup(t: TestContext, start: Pose) {
     state: 'running',
     currentTime: 0,
     destination: new Output(),
-    createBuffer: () => ({ file: '', getChannelData: () => new Float32Array(1) }),
+    createBuffer: (_channels: number, frames: number) => ({
+      file: '',
+      frames,
+      getChannelData: () => new Float32Array(frames),
+    }),
     createBufferSource() {
       const source = new Source()
       clips.push(source)
@@ -232,5 +246,88 @@ test('A suspended reversal cuts both the current song and the previous crowd sti
   move(0.2, shop)
   assert.equal(song.end, 0.2)
   assert.equal(crowd.end, 0.2)
+  stop()
+})
+
+test('Motor notes glide up and down without a high-frequency buzz', () => {
+  // Relative sample-to-sample change rises with pitch, regardless of gain.
+  // A 630 Hz sine at 22.05 kHz has a ratio of about 0.18.
+  function slope(pcm: Float32Array) {
+    let signal = 0
+    let change = 0
+    for (let i = 1; i < pcm.length; i++) {
+      signal += pcm[i] ** 2
+      change += (pcm[i] - pcm[i - 1]) ** 2
+    }
+    return Math.sqrt(change / signal)
+  }
+  for (const part of ['lift', 'pickup', 'settle'] as const) {
+    const pcm = synthesise(part)
+    const early = slope(pcm.subarray(0, pcm.length / 3))
+    const late = slope(pcm.subarray(-pcm.length / 3))
+    assert.ok(slope(pcm) < 0.18, part)
+    assert.ok(part === 'settle' ? early > late : early < late, part)
+  }
+})
+
+test('The traveller hears a centred lift and the return starts at full gain on the audio clock', async (t) => {
+  const { weather, clips, move, ctx, page, stop } = await setup(t, dock)
+  const play = weather.onTeleport!
+  const before = clips.length
+  const cancel = play('rise')
+  assert.equal(clips.length, before + 1)
+  const lift = clips.at(-1)!
+  assert.equal(lift.buffer?.frames, Math.ceil(sampleRate * durations.lift))
+  assert.equal(lift.pan.value, 0)
+  ctx.currentTime = 0.14
+  cancel!()
+  assert.equal(lift.gain.value, 0)
+  assert.ok(lift.end! > 0.14 && lift.end! < 0.2)
+  move(0.65, shop)
+  play('fall')
+  const fall = clips.at(-1)!
+  assert.equal(fall.buffer?.frames, Math.ceil(sampleRate * durations.settle))
+  assert.equal(fall.when, 0.65)
+  assert.ok(fall.next instanceof Gain && fall.next.gain.value > 0)
+  page.hidden = true
+  assert.equal(play('rise'), undefined)
+  page.hidden = false
+  ctx.state = 'suspended'
+  assert.equal(play('fall', shop), undefined)
+  ctx.state = 'running'
+  stop()
+  assert.equal(weather.onTeleport, undefined)
+  assert.equal(play('rise'), undefined)
+  assert.equal(clips.at(-1), fall)
+})
+
+test('Nearby witnesses hear both motor notes at the original spot, including when facing away', async (t) => {
+  const { weather, clips, move, stop } = await setup(t, dock)
+  const play = weather.onTeleport!
+  const before = clips.length
+  assert.equal(play('rise', shop), undefined)
+  assert.equal(play('fall', shop), undefined)
+  assert.equal(clips.length, before)
+  const traveller = pose(dock.x + 5, dock.z)
+  const cancel = play('rise', traveller)!
+  assert.equal(clips.length, before + 2)
+  const [lift, tail] = clips.slice(-2)
+  assert.equal(lift.buffer?.frames, Math.ceil(sampleRate * durations.lift))
+  assert.equal(tail.buffer?.frames, Math.ceil(sampleRate * durations.settle))
+  assert.ok(lift.pan.value > 0.4 && tail.pan.value === lift.pan.value)
+  assert.ok(tail.when > 0.3 && tail.when < durations.lift)
+  Object.assign(traveller, shop)
+  move(0.1, { ...dock, yaw: Math.PI })
+  move(0.11)
+  assert.ok(lift.pan.target.value < -0.4 && tail.pan.target.value === lift.pan.target.value)
+  assert.ok(lift.gain.value > tail.gain.value && tail.gain.value > 0)
+  cancel()
+  assert.equal(tail.end, 0.11)
+  assert.equal(lift.gain.value, 0)
+  play('fall', dock)
+  const [pickup, settle] = clips.slice(-2)
+  assert.equal(pickup.buffer?.frames, Math.ceil(sampleRate * durations.pickup))
+  assert.equal(settle.buffer?.frames, Math.ceil(sampleRate * durations.settle))
+  assert.ok(settle.when > pickup.when && settle.when - pickup.when < durations.pickup)
   stop()
 })

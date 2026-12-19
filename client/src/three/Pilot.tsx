@@ -240,6 +240,9 @@ export function Pilot(props: PilotProps) {
         return
       }
       if (e.code === 'Tab' || e.code === 'Escape') {
+        // Cancel on the physics step, like walking. Clearing the overlay
+        // alone leaves a pending trip that could start the lift again.
+        if (e.code === 'Escape' && transition.effect?.rising) cancel.current = true
         if (document.pointerLockElement === canvas) {
           e.preventDefault()
           controls.unlock()
@@ -299,7 +302,7 @@ export function Pilot(props: PilotProps) {
       mouse.current = undefined
       controls.dispose()
     }
-  }, [camera, gl, pose, socket, pad])
+  }, [camera, gl, pose, socket, pad, transition])
   // The input listeners above are live even if detail is still arriving.
   useOpeningPhase('ready')
 
@@ -342,9 +345,11 @@ export function Pilot(props: PilotProps) {
         if (leader || trip.current !== id || guide.current) finish('Walk stopped')
         trip.current = id
       } else if (trip.current !== id || leader?.warp) {
-        trip.current = id
         guide.current = undefined
         if (kind === 'teleport' || leader?.warp) {
+          // Keep the actual player here during the lift. Recheck the ground
+          // and the friend's current position once, at the handoff.
+          if (transition.effect?.waiting(performance.now())) return
           // Leave room beside a friend on arrival without starting follow mode.
           const slot = leader?.slot ?? travel.meetSlot
           const a = ((slot ?? 0) * Math.PI) / 3
@@ -354,6 +359,8 @@ export function Pilot(props: PilotProps) {
               ? (safeLanding(world, rapier, player, [x + 1.65 * Math.cos(a), z + 1.65 * Math.sin(a)]) ??
                 safeLanding(world, rapier, player, [x, z]))
               : safeLanding(world, rapier, player, point)
+          if (landing && transition.effect && !gl.xr.isPresenting && transition.depart(p, landing)) return
+          trip.current = id
           if (leader) leader.warp = false
           if (!landing)
             finish(
@@ -384,6 +391,7 @@ export function Pilot(props: PilotProps) {
           }
           return
         }
+        trip.current = id
         if (p.punt) {
           finish('Step ashore at your berth or teleport to a pin.')
           return

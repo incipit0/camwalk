@@ -16,6 +16,7 @@ import {
 import {
   zones,
   type Pose,
+  type TeleportPhase,
   type Player,
   type Room,
   type Chat,
@@ -36,6 +37,7 @@ import {
 } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import { travelTransition, TravelTransition } from './travelTransition'
+import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
 import { MarketMenu, servingLabel } from './MarketMenu'
 import { Bell, Pip } from './Dialogs'
@@ -111,19 +113,64 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const talking = voice.speaking.size > 0 || voice.localSpeaking
   const mix = useRef<Listening>({ night, rain, talking })
   const fade = useRef<HTMLDivElement>(null)
+  const effect = useMemo(
+    () =>
+      travelEffect(
+        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        () => {
+          if (socket.connected) socket.emit('teleport', true)
+          const stop = mix.current.onTeleport?.('rise')
+          return () => {
+            if (socket.connected) socket.emit('teleport', false)
+            stop?.()
+          }
+        }
+      ),
+    [socket]
+  )
+  useEffect(() => {
+    const observe = (id: string, phase: TeleportPhase, point: Pose) => {
+      if (id === me.id || (document.hidden && phase !== 'cancel')) return
+      effect.visitors.observe(id, phase, point, performance.now(), mix.current.onTeleport)
+    }
+    socket.on('teleport', observe)
+    return () => {
+      socket.off('teleport', observe)
+      effect.visitors.clear()
+    }
+  }, [effect, socket, me.id, room.code])
   const transition = useMemo(
     () =>
       travelTransition(
-        (active) => fade.current?.toggleAttribute('data-active', active),
-        (pose) => mix.current.onJump?.(pose)
+        (active) => {
+          const layer = fade.current
+          if (!layer) return
+          if (active || !effect.active) layer.replaceChildren()
+          layer.toggleAttribute('data-active', active)
+        },
+        (pose) => {
+          const visible = effect.land(currentPosition.current, pose)
+          mix.current.onJump?.(pose)
+          if (visible) mix.current.onTeleport?.('fall')
+        },
+        effect,
+        (source) => {
+          const layer = fade.current
+          if (!layer || layer.firstChild) return
+          // Copy just the final, fully lit frame while the WebGL drawing
+          // buffer is still valid. Bound the temporary surface on high-DPI displays.
+          const snapshot = document.createElement('canvas')
+          const scale = Math.min(1, 1920 / Math.max(source.width, source.height))
+          snapshot.width = Math.round(source.width * scale)
+          snapshot.height = Math.round(source.height * scale)
+          const context = snapshot.getContext('2d')
+          if (!context) return
+          context.drawImage(source, 0, 0, snapshot.width, snapshot.height)
+          layer.append(snapshot)
+        }
       ),
-    []
+    [effect]
   )
-  useEffect(() => {
-    const layer = fade.current!
-    layer.addEventListener('transitionrun', transition.scheduled)
-    return () => layer.removeEventListener('transitionrun', transition.scheduled)
-  }, [transition])
   useEffect(() => {
     Object.assign(mix.current, { night, rain, talking })
   }, [night, rain, talking])
@@ -153,7 +200,10 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     setTravel(
       host ? { id, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot } : null
     )
-    return transition.reset
+    return () => {
+      transition.effect?.clear()
+      transition.reset()
+    }
   }, [room.code, meet, transition])
   useEffect(() => {
     const track = (p: Pose) => {
@@ -407,7 +457,14 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
           />
         </StreetConditions.Provider>
       </TravelTransition.Provider>
-      <div ref={fade} aria-hidden="true" className="travel-fade" />
+      <div
+        ref={fade}
+        aria-hidden="true"
+        className="travel-fade"
+        onTransitionEnd={({ currentTarget }) => {
+          if (!currentTarget.hasAttribute('data-active')) currentTarget.replaceChildren()
+        }}
+      />
       <header className="location">
         <button className="key" title="Travel map" onClick={() => setOpen('guide')}>
           <MapPin size={19} />

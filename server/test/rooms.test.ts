@@ -9,6 +9,7 @@ import {
   coats,
   cityBoundary,
   spawn,
+  teleportDistance,
   withinCity,
   type ClientEvents,
   type ServerEvents,
@@ -575,6 +576,95 @@ test('accounts, six-person backfill, secure invites, duplicate sessions and foll
   const moved = next(first, 'moved')
   members[1].emit('move', spawn('market', 1), true)
   assert.equal((await moved)[2], true)
+})
+
+test('teleport cues reach the two street audiences in order without echoing or duplicating teammates', async (t) => {
+  const { pair, join } = await setup(t)
+  const { a, b } = await pair()
+  const sender = a.socket
+  const origin = (await join('Parade', undefined, true)).socket
+  const destination = (await join('Market', undefined, true, 'market')).socket
+  const hidden = (await join('Private', undefined, false, 'market')).socket
+  const mate = b.socket
+  const flush = (s: Visitor) => s.emitWithAck('follow', 'nobody')
+  mate.emit('mingle', true)
+  await flush(mate)
+  sender.emit('mingle', true)
+  await flush(sender)
+  function listen(s: Visitor) {
+    const log: Parameters<ServerEvents['teleport']>[] = []
+    s.on('teleport', (...event) => log.push(event))
+    return log
+  }
+  const [self, leaving, arriving, team, privateRoom] = [sender, origin, destination, mate, hidden].map(listen)
+  const order: string[] = []
+  destination.on('teleport', (_, phase) => order.push(phase))
+  destination.on('nearby', (players) => {
+    if (players.some((p) => p.id === sender.id)) order.push('nearby')
+  })
+  destination.on('moved', (id) => {
+    if (id === sender.id) order.push('moved')
+  })
+  sender.emit('teleport', true)
+  await flush(sender)
+  await flush(origin)
+  const { x, y, z, yaw, pitch } = spawn('parade', 0)
+  assert.deepEqual(leaving, [[sender.id, 'rise', { x, y, z, yaw, pitch }]])
+  assert.deepEqual(arriving, [])
+  const market = { ...spawn('market', 0), yaw: 0, pitch: 0 }
+  const moved = next(destination, 'moved')
+  sender.emit('move', { ...market, y: -1000 }, true)
+  assert.deepEqual(await moved, [sender.id, { ...market, y: -1 }, true])
+  await Promise.all([sender, origin, destination, mate, hidden].map(flush))
+  assert.deepEqual(order, ['fall', 'nearby', 'moved'])
+  assert.deepEqual(arriving, [[sender.id, 'fall', { x: market.x, y: -1, z: market.z, yaw: 0, pitch: 0 }]])
+  assert.equal(leaving.length, 1)
+  assert.deepEqual(team, [...leaving, ...arriving])
+  assert.deepEqual(self, [])
+  assert.deepEqual(privateRoom, [])
+})
+
+test('teleport cues reject spoofed phases, expire and cancel without moving the player', async (t) => {
+  let now = Date.now()
+  const { join } = await setup(t, ':memory:', () => now)
+  const sender = (await join('Walker', undefined, true)).socket
+  const peer = (await join('Witness', undefined, true)).socket
+  const phases: string[] = []
+  peer.on('teleport', (_, phase) => phases.push(phase))
+  const flush = async () => {
+    await sender.emitWithAck('follow', 'nobody')
+    await peer.emitWithAck('follow', 'nobody')
+    return phases.splice(0)
+  }
+  const raw: Socket = sender
+  raw.emit('teleport', 'fall', spawn('market', 0))
+  sender.emit('teleport', false)
+  assert.deepEqual(await flush(), [])
+  sender.emit('teleport', true)
+  sender.emit('teleport', true)
+  sender.emit('teleport', false)
+  sender.emit('teleport', true)
+  assert.deepEqual(await flush(), ['rise', 'cancel'])
+  now += 1000
+  sender.emit('teleport', true)
+  sender.emit('move', { ...spawn('market', 0), yaw: NaN }, true)
+  assert.deepEqual(await flush(), ['rise', 'cancel'])
+  now += 1000
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  sender.emit('teleport', true)
+  assert.deepEqual(await flush(), ['rise'])
+  t.mock.timers.tick(2500)
+  assert.deepEqual(await flush(), ['cancel'])
+  t.mock.timers.reset()
+
+  // A legacy client sends move alone. Check the cutoff and ordinary movement.
+  now += 3000
+  const start = spawn('parade', 0)
+  sender.emit('move', { ...start, z: start.z - teleportDistance + 1 }, true)
+  sender.emit('move', start)
+  assert.deepEqual(await flush(), [])
+  sender.emit('move', { ...start, z: start.z - teleportDistance }, true)
+  assert.deepEqual(await flush(), ['rise', 'fall'])
 })
 
 test('nearby voice fades from three metres to silence at the boundary', () => {
