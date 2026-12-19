@@ -619,37 +619,37 @@ function detail(k: Kit) {
   screens(k)
   montaguHouse(k)
 }
-const images = [
-  ['lodge', lodge, 0.977],
-  ['tower', tower, 0.912],
-  ['wall', gardenWall, 1.323],
-  ['range', ranges, 1.154],
-  ['oriel', oriels, 1.021],
-  ['wisteria', wisteria, 0.933],
-  ['montagu', montagu, 1.149],
-  ['sussex', sussex, 1.071],
-  ['little', little, 1.056],
-  ['premier', premier, 1.082],
-  ['bubble', display, 0.809],
-  ['oxfam', bookshop, 1.203],
+// Survey coordinates refer to the originals at 960 px wide. A preview's
+// rounded dimensions must never move a window or the gatehouse tracery.
+export const sidneyCollegeImages = [
+  ['lodge', lodge, 0.977, 1442.5],
+  ['tower', tower, 0.912, 1280],
+  ['wall', gardenWall, 1.323, 640],
+  ['range', ranges, 1.154, 640],
+  ['oriel', oriels, 1.021, 1446],
+  ['wisteria', wisteria, 0.933, 640],
+  ['montagu', montagu, 1.149, 1437],
+  ['sussex', sussex, 1.071, 1544],
+  ['little', little, 1.056, 638.5],
+  ['premier', premier, 1.082, 720],
+  ['bubble', display, 0.809, 720],
+  ['oxfam', bookshop, 1.203, 720],
 ] as const
-function Layer({ entry: [file, paint, exposure] }: { entry: (typeof images)[number] }) {
+function Layer({ entry: [file, paint, exposure, height] }: { entry: (typeof sidneyCollegeImages)[number] }) {
   const map = usePhoto('/sidney-college/' + file + '.jpg')
   const geometry = useMemo(() => {
-    if (!map.image) return
     const s = new Survey()
     paint(s)
-    const im = map.image as HTMLImageElement
-    return im.width === 1920 ? s.finish(960, im.height / 2) : s.finish(im.width, im.height)
-  }, [paint, map])
+    return s.finish(960, height)
+  }, [paint, height])
   useEffect(
     () => () => {
-      geometry?.dispose()
+      geometry.dispose()
       map.dispose()
     },
     [geometry, map]
   )
-  if (!geometry) return null
+  if (!map.image) return null
   return (
     <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial map={map} color={new T.Color().setScalar(exposure)} roughness={0.79} />
@@ -660,7 +660,7 @@ export function SidneyCollege() {
   return (
     <>
       <Model paint={detail} />
-      {images.map((entry) => (
+      {sidneyCollegeImages.map((entry) => (
         <Suspense key={entry[0]} fallback={null}>
           <Layer entry={entry} />
         </Suspense>

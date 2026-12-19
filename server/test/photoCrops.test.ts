@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
 import { type BufferGeometry, Texture, TextureLoader, Vector2 } from 'three'
 import { chapelSurvey } from '../../client/src/three/ChapelPhoto'
 import { Kit } from '../../client/src/three/kit'
@@ -8,10 +10,19 @@ import { hitchamTablet, memorialModels } from '../../client/src/three/Memorials'
 import { northSidneyGeometry, northSidneyPlates } from '../../client/src/three/NorthSidney'
 import { paradeGeometry, paradePhotos } from '../../client/src/three/ParadePhoto'
 import { queensElevations } from '../../client/src/three/QueensPhoto'
+import { sidneyCollegeImages } from '../../client/src/three/SidneyCollege'
 import { applyPhotoCrop, photoCrops, textureURL } from '../../client/src/three/textureURL'
 import { carvings, eastGate, sideRanges } from '../../client/src/three/TrinityPhoto'
 import { shopFacades } from '../../client/src/three/trinityShops'
 import { loadElevation } from '../../client/src/three/usePhoto'
+
+test('Sidney College survey UVs retain the exact original aspect ratio through upgrades', async () => {
+  for (const [name, , , height] of sidneyCollegeImages) {
+    const file = new URL('../../client/public/sidney-college/' + name + '.jpg', import.meta.url)
+    const source = await sharp(fileURLToPath(file)).metadata()
+    assert.equal(height * source.width, 960 * source.height, name)
+  }
+})
 
 test('Projected photographs keep every source texel and a gutter at each trimmed edge', () => {
   const checked = new Set<string>()

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-import { wetness, nightGlow } from './materials'
+import { wetness, nightGlow, releaseSharedTextures } from './materials'
 import { startupMark } from './startup'
 
 // One scene render. Reconstruct metric view coordinates from the same depth
@@ -176,10 +177,56 @@ export function usePrepareShader() {
 
 export function Optics() {
   const renderer = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
   const fx = useMemo(() => setup(renderer), [renderer])
   const prepared = useRef(false)
-  useEffect(() => () => fx?.dispose(), [fx])
+  const lost = useRef(false)
+  useEffect(() => {
+    const canvas = renderer.domElement
+    // Three recreates its resource managers on restore. Detach the old
+    // disposal callbacks while the context is lost, before a later texture
+    // upgrade or district change tries to delete handles in the new context.
+    // Keep all images, vertex arrays, materials and scene objects for reuse.
+    function onLoss() {
+      lost.current = true
+      renderer.renderLists.dispose()
+      fx?.dispose()
+      releaseSharedTextures()
+      scene.environment?.dispose()
+      const materials = new Set<T.Material>()
+      scene.traverse((object) => {
+        if (object instanceof T.DirectionalLight) object.shadow.map?.dispose()
+        if (object instanceof Reflector) object.getRenderTarget().dispose()
+        if (
+          !(
+            object instanceof T.Mesh ||
+            object instanceof T.Points ||
+            object instanceof T.Line ||
+            object instanceof T.Sprite
+          )
+        )
+          return
+        if (object instanceof T.InstancedMesh && !object.morphTexture) object.dispose()
+        object.geometry.dispose()
+        if (Array.isArray(object.material)) object.material.forEach((m) => materials.add(m))
+        else materials.add(object.material)
+      })
+      for (const material of materials)
+        for (const value of Object.values(material)) if (value instanceof T.Texture) value.dispose()
+    }
+    function onRestore() {
+      lost.current = false
+    }
+    canvas.addEventListener('webglcontextlost', onLoss)
+    canvas.addEventListener('webglcontextrestored', onRestore)
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLoss)
+      canvas.removeEventListener('webglcontextrestored', onRestore)
+      fx?.dispose()
+    }
+  }, [renderer, scene, fx])
   useFrame(({ gl, camera, scene }) => {
+    if (lost.current) return
     if (!fx || gl.xr.isPresenting) return gl.render(scene, camera)
     const { target, uniforms: u, quad } = fx
     const { width, height } = gl.domElement

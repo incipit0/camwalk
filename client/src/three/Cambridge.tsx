@@ -191,10 +191,10 @@ function FetchDetail({ pack }: { pack: DetailPack }) {
 
 type Tile = (typeof regionalDistricts)[number]
 function DetailedTile({ tile }: { tile: Tile }) {
-  const { subscribe, revision } = tile.detail!
+  const { subscribe, revision, packs } = tile.detail!
   const version = useSyncExternalStore(subscribe, revision)
   // Replace the fitted geometry through Model's normal disposal path.
-  return <Model key={version} paint={tile.paint} />
+  return <Model key={version} paint={tile.paint} awaitingDetail={version < packs.length} />
 }
 
 function RegionalTiles({ x, z }: { x: number; z: number }) {

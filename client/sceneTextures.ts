@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { normalizePath, type Plugin } from 'vite'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './src/three/pembrokeCrop'
-import { outdoor, photoCrops, photoSizes, roomExposures } from './src/three/textureURL'
+import { foreground, outdoor, photoCrops, photoSizes, roomExposures, skyline } from './src/three/textureURL'
 import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -19,6 +19,14 @@ const backdrop = { left: 2368, top: 752, width: 4992, height: 2496 }
 const compactWidth = backdrop.width / 2
 const webp = { quality: 92, smartSubsample: true }
 const projectedWebp = { ...webp, quality: 95 }
+// These scans cover the opening view and the first turn on King's Parade.
+// Keep their full data maps. Only the two foreground colours need an
+// intermediate image while the full scans are on their way.
+const openingScans = new Set(['asphalt', 'brick', 'cobble', 'flags', 'grass', 'pavement', 'stone'])
+const dataPreview = { edge: 256, kernel: sharp.kernel.linear, webp: { lossless: true } }
+const photoPreview = { edge: 384, kernel: sharp.kernel.lanczos3, webp: { ...webp, quality: 88 } }
+const frontagePreview = { ...photoPreview, edge: 768 }
+const diffusePreview = { ...photoPreview, edge: 512 }
 const isOutdoor = (source: string) => source === outdoor.environment || source === outdoor.sky
 
 async function encode(source: string, input: Buffer, welcomeWidth: number) {
@@ -70,22 +78,61 @@ async function prepare(source: string, welcomeWidth = 0) {
         pembrokeSourceHeight,
       ]),
   ]
-  const key = createHash('sha256').update(input).update(JSON.stringify(recipe)).digest('hex').slice(0, 16)
   const prefix = welcomeWidth ? 'welcome-' : isOutdoor(source) ? 'scene-outdoor-' : 'scene-'
+  const { file, bytes } = await cachedTexture(source, input, prefix, recipe, () =>
+    encode(source, input, welcomeWidth)
+  )
+  // A replacement original may already be smaller. Only apply the UV
+  // transform in the client if we actually serve a cropped image.
+  if ((source.endsWith('-diff.jpg') || photoCrops[source]) && bytes >= input.length) return
+  return file
+}
+
+async function preparePreview(source: string, path: string) {
+  const interior = source.startsWith('/materials/') && photoSizes[source]
+  const scan = source.startsWith('/materials/') && !interior
+  const input = await readFile(path)
+  // Check even small skyline photographs for savings. Their first image
+  // is requested before the city is assembled, alongside the foreground.
+  if (!scan && input.length <= 100_000 && !Object.values(skyline).includes(source)) return
+  const options = scan
+    ? source.endsWith('-diff.jpg')
+      ? diffusePreview
+      : dataPreview
+    : interior || foreground.has(source)
+      ? frontagePreview
+      : photoPreview
+  const { edge, kernel, webp } = options
+  // Normal components and roughness are linear data. Ignore embedded colour
+  // profiles and avoid the chroma subsampling of lossy WebP on these maps.
+  const { file, bytes } = await cachedTexture(source, input, 'preview-', [1, sharp.versions, options], () =>
+    sharp(input, { ignoreIcc: options === dataPreview })
+      .resize(edge, edge, { fit: 'inside', withoutEnlargement: true, kernel })
+      .webp(webp)
+      .toBuffer()
+  )
+  if (bytes < input.length * (scan ? 1 : 0.75)) return file
+}
+
+async function cachedTexture(
+  source: string,
+  input: Buffer,
+  prefix: string,
+  recipe: unknown[],
+  render: () => Promise<Buffer>
+) {
+  const key = createHash('sha256').update(input).update(JSON.stringify(recipe)).digest('hex').slice(0, 16)
   const file = prefix + parse(source).name + '-' + key + '.webp'
   const path = join(cache, file)
   let bytes = statSync(path, { throwIfNoEntry: false })?.size
   if (!bytes) {
-    const output = await encode(source, input, welcomeWidth)
+    const output = await render()
     const temp = path + '.' + randomUUID()
     await writeFile(temp, output)
     await rename(temp, path)
     bytes = output.length
   }
-  // A replacement original may already be smaller. Only apply the UV
-  // transform in the client if we actually serve a cropped image.
-  if ((source.endsWith('-diff.jpg') || photoCrops[source]) && bytes >= input.length) return
-  return file
+  return { file, bytes }
 }
 
 export function sceneTextures(): Plugin {
@@ -107,7 +154,40 @@ export function sceneTextures(): Plugin {
         ...Object.keys(roomExposures),
         ...materials.filter((f) => f.endsWith('-diff.jpg')).map((f) => '/materials/' + f),
       ].sort()
-      for (const source of sources) inputs.push(normalizePath(join(root, 'public', source)))
+      const previewSources = [
+        ...foreground,
+        ...Object.values(skyline),
+        ...Object.keys(photoSizes).filter((f) => f.startsWith('/materials/')),
+        ...materials
+          .filter((f) => /-(diff|normal|rough)\.jpg$/.test(f) && !openingScans.has(f.split('-')[0]))
+          .map((f) => '/materials/' + f),
+        '/market-photo/1-3.webp',
+        '/memorials/hitcham.jpg',
+        '/memorials/marlowe.jpg',
+        '/senate/shop.jpg',
+        '/senate/trinity.jpg',
+        '/sidney-south/wasabi-sidney.jpg',
+        // No. 5 already has a narrow crop. Nos. 4, 6 and 7 are in foreground.
+        ...[2, 3, 9, 10, 11, 12, 13].map((n) => '/parade-photo/' + n + '.jpg'),
+      ]
+      for (const folder of [
+        'benet',
+        'free-school-lane',
+        'market-hill',
+        'trinity',
+        'sidney-north',
+        'sidney-college',
+      ]) {
+        const files = await readdir(join(root, 'public', folder))
+        for (const file of files) {
+          // Market Passage also samples these as reflections via shader
+          // uniforms, which don't appear in the camera's diffuse map list.
+          if (folder === 'sidney-north' && (file === 'market-passage.jpg' || file === 'books.jpg')) continue
+          if (file.endsWith('.jpg')) previewSources.push('/' + folder + '/' + file)
+        }
+      }
+      for (const source of new Set([...sources, ...previewSources]))
+        inputs.push(normalizePath(join(root, 'public', source)))
       // Bound the number of 8K images decoded concurrently, including on CI.
       const urls: Record<string, string> = {}
       const add = (file: string) => {
@@ -136,9 +216,17 @@ export function sceneTextures(): Plugin {
           urls[sources[i + j]] = add(file)
         })
       }
+      // Resize exactly the image we will serve, including any UV crop.
+      const previewURLs: Record<string, string> = {}
+      for (const source of previewSources.sort()) {
+        const path = assets.get(urls[source]) ?? join(root, 'public', source)
+        const file = await preparePreview(source, path)
+        if (file) previewURLs[source] = add(file)
+      }
       return {
         define: {
           __CAMWALK_TEXTURES__: JSON.stringify(urls),
+          __CAMWALK_PREVIEW_URLS__: JSON.stringify(previewURLs),
           __CAMWALK_SCAN_PREVIEWS__: JSON.stringify(previews),
         },
       }

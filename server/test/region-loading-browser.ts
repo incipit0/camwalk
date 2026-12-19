@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { chromium, type Browser } from 'playwright-core'
 import type { MeshStandardMaterial, Scene } from 'three'
+import { greenShops } from '../../client/src/geo/greenStreet'
+import { landmarkSites } from '../../client/src/geo/landmarkSites'
 import sites from '../../client/src/geo/regionalBlockViews.json'
 import { shopApproaches } from '../../client/src/geo/shopApproaches'
 import { createWorld } from '../src/world'
@@ -10,14 +12,28 @@ import { createWorld } from '../src/world'
 const shop = sites.find((site) => site.id === 'w134951136')!
 const station = sites.find((site) => site.id === 'w5639400')!
 const lakeland = shopApproaches.find((site) => site.name === 'Lakeland')!
+const gallery = shopApproaches.find((site) => site.name === 'Cambridge Contemporary Art')!
+const green = greenShops.find((site) => site.name === 'Cambridge Gin Laboratory')!
+const hitcham = landmarkSites.find((site) => site.id === 'n4648698354')!
 const millRoad = /region-2-1-[\w-]+\.js(?:\?.*)?$/
+const tablet = /\/assets\/scene-hitcham-[\w-]+\.webp$/
 
 declare global {
   interface Window {
     __THREE_DEVTOOLS__: EventTarget
-    streetFrame: { n: number; x: number; z: number; shop: number; station: number }
+    streetFrame: {
+      n: number
+      x: number
+      z: number
+      shop: number
+      station: number
+      interior?: { texture: number; width: number }
+      lakelandWidth?: number
+      setts?: { normal: number; rough: number; width: number; roughWidth: number }
+      tablet?: { texture: number; material: number; version: number; width: number; uv: number[] }
+    }
     sidneyPlates: { src: string; geometryDisposed: boolean; materialDisposed: boolean }[]
-    paving: { preview: boolean; original: boolean }
+    paving: { seed?: number; preview: boolean; original: boolean }
   }
 }
 
@@ -26,7 +42,6 @@ declare global {
 function observeStreet() {
   const signs = new WeakMap<HTMLCanvasElement, string>()
   const watched = new WeakSet<object>()
-  const previews = new WeakSet<object>()
   window.paving = { preview: false, original: false }
   window.sidneyPlates = []
   const draw = CanvasRenderingContext2D.prototype.fillText
@@ -43,23 +58,37 @@ function observeStreet() {
       after.call(this, renderer, scene, camera, ...args)
       if (renderer.domElement.getAttribute('aria-label') !== 'Cambridge 3D world') return
       const { x, z } = camera.position
-      const frame = { n: (window.streetFrame?.n ?? 0) + 1, x, z, shop: 0, station: 0 }
+      const frame: Window['streetFrame'] = { n: (window.streetFrame?.n ?? 0) + 1, x, z, shop: 0, station: 0 }
       for (const { geometry, material } of renderer.renderLists.get(scene, 0).opaque) {
-        const map = (material as MeshStandardMaterial).map
+        const { map, normalMap, roughnessMap } = material as MeshStandardMaterial
         const image = map?.image
-        if (map && !window.paving.original) {
-          if (image instanceof ImageData && image.width === 16 && !previews.has(map)) {
+        if (map?.name === '/materials/decor_shop.jpg') frame.interior = { texture: map.id, width: image?.width }
+        if (map?.name === '/sidney-north/lakeland.jpg') frame.lakelandWidth = image?.width
+        if (normalMap?.name === '/materials/setts-normal.jpg' && roughnessMap) {
+          frame.setts = {
+            normal: normalMap.id,
+            rough: roughnessMap.id,
+            width: normalMap.image?.width,
+            roughWidth: roughnessMap.image?.width,
+          }
+        }
+        if (map?.name === '/memorials/hitcham.jpg') {
+          frame.tablet = {
+            texture: map.id,
+            material: material.id,
+            version: map.version,
+            width: image?.width,
+            uv: [...map.repeat.toArray(), ...map.offset.toArray()],
+          }
+        }
+        if (map?.name === '/materials/asphalt-diff.jpg' && !window.paving.original) {
+          if (image instanceof ImageData && image.width === 16) {
             if (image.data.some((value, i) => i % 4 !== 3 && value > 0)) {
-              previews.add(map)
-              window.paving.preview = true
+              window.paving.seed = map.id
             }
-          } else if (
-            previews.has(map) &&
-            image instanceof HTMLImageElement &&
-            image.src.endsWith('/materials/asphalt-diff.jpg') &&
-            image.naturalWidth > 16
-          ) {
-            window.paving.original = true
+          } else if (map.id === window.paving.seed && image instanceof HTMLImageElement) {
+            if (image.naturalWidth === 512) window.paving.preview = true
+            if (image.naturalWidth === 2048) window.paving.original = true
           }
         }
         const text = signs.get(image)
@@ -68,9 +97,10 @@ function observeStreet() {
         // The photo is shared. Only the individual plate's geometry and material
         // belong to this mount. Keep the observations independent of the scene.
         if (!geometry || watched.has(material) || !(image instanceof HTMLImageElement)) continue
-        if (!image.src.includes('/sidney-north/')) continue
+        const src = map?.name || image.src
+        if (!src.includes('/sidney-north/')) continue
         watched.add(material)
-        const plate = { src: image.src, geometryDisposed: false, materialDisposed: false }
+        const plate = { src, geometryDisposed: false, materialDisposed: false }
         window.sidneyPlates.push(plate)
         geometry.addEventListener('dispose', () => (plate.geometryDisposed = true))
         material.addEventListener('dispose', () => (plate.materialDisposed = true))
@@ -90,17 +120,44 @@ let failFirst!: () => void
 const delay = new Promise<void>((resolve) => (failFirst = resolve))
 let releasePaving!: () => void
 const pavingDelay = new Promise<void>((resolve) => (releasePaving = resolve))
+let releasePreview!: () => void
+const previewDelay = new Promise<void>((resolve) => (releasePreview = resolve))
+let failTablet!: () => void
+const tabletDelay = new Promise<void>((resolve) => (failTablet = resolve))
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
   const page = await browser.newPage({ viewport: { width: 1100, height: 650 } })
   page.setDefaultTimeout(60000)
   const errors: string[] = []
   const requests: string[] = []
+  let restoring = false
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
+    if (restoring && /WebGLRenderer: Context Lost/i.test(message.text())) return
     if (/WebGL.*(INVALID_|context lost)/i.test(message.text())) errors.push(message.text())
   })
   await page.addInitScript(observeStreet)
+  const originals = ['/materials/setts-normal.jpg', '/materials/setts-rough.jpg', '/memorials/hitcham.jpg']
+  const downloads: string[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (originals.includes(path)) downloads.push(path)
+  })
+  let tabletRequests = 0
+  let previewAttempts = 0
+  await page.route('**/assets/preview-setts-normal-*.webp', (route) => {
+    if (++previewAttempts === 1) return route.abort('connectionreset')
+    return route.continue()
+  })
+  await page.route(tablet, async (route) => {
+    tabletRequests++
+    await tabletDelay
+    await route.fulfill({ status: 503, body: 'Missing cropped tablet' })
+  })
+  await page.route('**/assets/preview-asphalt-diff-*.webp', async (route) => {
+    await previewDelay
+    await route.continue()
+  })
   await page.route('**/assets/scene-asphalt-diff-*.webp', async (route) => {
     await pavingDelay
     await route.fulfill({ status: 503, body: 'Missing prepared scan' })
@@ -135,14 +192,83 @@ try {
   await page.goto('http://127.0.0.1:' + addr.port)
   await page.fill('#name', 'Riley')
   await page.getByRole('button', { name: 'Explore as guest' }).click()
-  await page.waitForFunction(() => window.streetFrame?.n >= 8)
-  assert.ok(await page.evaluate(() => window.paving.preview), 'No street scan preview during delayed download')
+  await page.waitForFunction(() => window.paving.seed !== undefined)
+  releasePreview()
+  await page.waitForFunction(() => window.paving.preview)
   releasePaving()
   await page.waitForFunction(() => window.paving.original)
   assert.equal(attempts, 2, 'Expected one retry of the original asphalt scan')
   console.log('Paving rendered a preview and recovered after a missing WebP and a transient JPEG failure.')
   assert.deepEqual(requests, [], 'Mill Road detail was requested at King’s Parade')
   console.log('Reached King’s Parade without a Mill Road request.')
+  await page.waitForFunction(() => window.streetFrame.interior?.width === 768)
+  const interior = await page.evaluate(() => window.streetFrame.interior!.texture)
+
+  // Distant setts share one pair of textures with the nearby Green Street paving.
+  async function setts(width: number) {
+    await page.waitForFunction((size) => {
+      const scan = window.streetFrame.setts
+      return scan?.width === size && scan.roughWidth === size
+    }, width)
+    return page.evaluate(() => window.streetFrame.setts!)
+  }
+  const distant = await setts(256)
+  assert.equal(previewAttempts, 2, 'Expected one retry of the interrupted distant scan')
+  assert.deepEqual(downloads, [], 'Full detail requested at King’s Parade')
+  assert.equal(tabletRequests, 0)
+  await teleport(green, '10 Green Street')
+  const near = await setts(1024)
+  assert.equal(near.normal, distant.normal)
+  assert.equal(near.rough, distant.rough)
+
+  // Exercise a subsequent district disposal as well as the first restored
+  // render. Releasing handles from the old context must not issue GL errors.
+  restoring = true
+  await page.getByLabel('Cambridge 3D world').evaluate((canvas) => {
+    const gl = (canvas as HTMLCanvasElement).getContext('webgl2')!
+    const extension = gl.getExtension('WEBGL_lose_context')!
+    canvas.addEventListener('webglcontextlost', () => setTimeout(() => extension.restoreContext(), 250), {
+      once: true,
+    })
+    return new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('WebGL context did not recover')), 15000)
+      canvas.addEventListener(
+        'webglcontextrestored',
+        () => {
+          clearTimeout(timeout)
+          resolve()
+        },
+        { once: true }
+      )
+      extension.loseContext()
+    })
+  })
+  restoring = false
+  const restored = await page.evaluate(() => window.streetFrame.n)
+  await page.waitForFunction((n) => window.streetFrame.n > n + 4, restored)
+  assert.deepEqual(await setts(1024), near)
+
+  // A shop interior occupies just part of a repeated panorama. Check a
+  // close instance of this shared map, not its batch's aggregate bounds.
+  await teleport(gallery, gallery.address)
+  await page.waitForFunction(() => window.streetFrame.interior?.width === 3072)
+  assert.equal(await page.evaluate(() => window.streetFrame.interior!.texture), interior)
+
+  // Hold the cropped WebP until its preview is actually drawn. A failed
+  // promotion must restore the original photograph's UVs on the same mesh.
+  assert.equal(tabletRequests, 0)
+  await Promise.all([page.waitForRequest(tablet), teleport(hitcham, 'Hitcham Cloister')])
+  await page.waitForFunction(() => window.streetFrame.tablet?.width === 384)
+  const preview = await page.evaluate(() => window.streetFrame.tablet!)
+  assert(preview.uv[0] > 1 && preview.uv[2] < 0)
+  failTablet()
+  await page.waitForFunction(() => window.streetFrame.tablet?.width === 2816)
+  const original = await page.evaluate(() => window.streetFrame.tablet!)
+  assert.equal(original.texture, preview.texture)
+  assert.equal(original.material, preview.material)
+  assert(original.version > preview.version)
+  assert.deepEqual(original.uv, [1, 1, 0, 0])
+  console.log('Green Street upgraded both scans and Hitcham restored original UVs after a failed crop.')
 
   // The map must know both branches even before Mill Road geometry loads.
   await page.keyboard.press('m')
@@ -166,6 +292,7 @@ try {
   console.log('44A Mill Road rendered a single Co-op Food sign after the retry.')
 
   await teleport(lakeland, lakeland.address)
+  await page.waitForFunction(() => window.streetFrame.lakelandWidth === 960)
   await page.waitForFunction(() =>
     window.sidneyPlates.some(
       (p) => p.src.endsWith('/sidney-north/lakeland.jpg') && !p.geometryDisposed && !p.materialDisposed
@@ -185,9 +312,16 @@ try {
   await teleport(shop)
   await page.waitForFunction(() => window.streetFrame.shop === 1 && window.streetFrame.station === 0)
   assert.equal(requests.length, 2, 'Expected one failed load and one successful retry across both visits')
+  await teleport(hitcham, 'Hitcham Cloister')
+  await page.waitForFunction(() => window.streetFrame.tablet?.width === 2816)
+  assert.equal(await page.evaluate(() => window.streetFrame.tablet?.texture), original.texture)
+  assert.equal(tabletRequests, 1)
+  assert.deepEqual(downloads.sort(), originals, 'Expected a single download per shared original')
   assert.deepEqual(errors, [])
   console.log('Mill Road deferred at spawn, recovered from 503, rendered once and reused after station visit.')
 } finally {
+  failTablet()
+  releasePreview()
   releasePaving()
   failFirst()
   await browser?.close()

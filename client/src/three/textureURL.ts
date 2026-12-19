@@ -3,11 +3,42 @@ import type { Texture } from 'three'
 // Vite supplies content-hashed URLs for the prepared textures. Node
 // geometry tools and standalone Vite probes can still use the originals.
 declare const __CAMWALK_TEXTURES__: Record<string, string>
+declare const __CAMWALK_PREVIEW_URLS__: Record<string, string>
 const urls: Record<string, string> = typeof __CAMWALK_TEXTURES__ === 'undefined' ? {} : __CAMWALK_TEXTURES__
+const previews = typeof __CAMWALK_PREVIEW_URLS__ === 'undefined' ? {} : __CAMWALK_PREVIEW_URLS__
 
 export function textureURL(source: string) {
   return urls[source] ?? source
 }
+
+export function previewURL(source: string): string | undefined {
+  return previews[source]
+}
+
+// These façades are visible down King's Parade before their districts
+// have finished building. Only the small images need an early start.
+export const skyline = {
+  senate: '/senate/south.jpg',
+  schools: '/senate/schools.jpg',
+  caius: '/senate/caius.jpg',
+  stmary: '/market-photo/stmary.jpg',
+}
+
+// These fill the opening view. Show a first pass while the city is
+// assembled and start the full image as soon as that pass is ready.
+// Keep the long south elevation on the full path. Its modelled tracery
+// can stand alone briefly, but the first zoom needs the original glass.
+export const foreground = new Set([
+  '/materials/asphalt-diff.jpg',
+  '/materials/cobble-diff.jpg',
+  '/chapel/porters.jpg',
+  '/chapel/east-wall.jpg',
+  '/chapel/east.jpg',
+  '/chapel/screen.jpg',
+  '/parade-photo/4.jpg',
+  '/parade-photo/6.jpg',
+  '/parade-photo/7.jpg',
+])
 
 // Keep only this build's content-addressed textures in the opening cache.
 export const preparedTextures = new Set(Object.values(urls))

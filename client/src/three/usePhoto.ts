@@ -11,6 +11,7 @@ import {
 } from 'three'
 import { configurePhoto } from './materials'
 import { textureURL } from './textureURL'
+import { startPreview } from './textureDetail'
 import { firstUpload } from './firstUpload'
 
 // These decorative maps load behind the same Suspense boundary as the player.
@@ -35,15 +36,27 @@ export async function optionalMap<T>(request: Promise<T>, fallback: () => T): Pr
 // path and let the browser reclaim decoded pixels between district visits.
 export async function loadElevation(file: string, url: string, manager?: LoadingManager) {
   const html = new TextureLoader(manager)
+  const projection = configurePhoto(new Texture(), file, url)
+  const preview = startPreview(projection, file, true)
+  if (preview) {
+    if (!(await preview)) {
+      // Leaving the city canceled this projection. Let the next visit
+      // request it again instead of fetching the full photo on exit.
+      useLoader.clear(ElevationLoader, file)
+      return projection
+    }
+    if (projection.image) {
+      projection.userData.prepared = url !== file
+      return projection
+    }
+  }
   for (const path of url === file ? [file] : [url, file]) {
     try {
-      if (path !== file) {
-        const prepared = firstUpload(configurePhoto(new Texture(), file, path), path)
-        if (prepared) {
-          const map = await prepared
-          map.userData.prepared = true
-          return map
-        }
+      const prepared = path !== file && firstUpload(projection, path)
+      if (prepared) {
+        const map = await prepared
+        map.userData.prepared = true
+        return map
       }
       const map = await html.loadAsync(path)
       await map.image.decode?.()

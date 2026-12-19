@@ -2,11 +2,14 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { surface } from './materials'
 import { profiling } from './startup'
+import { progressiveTextures } from './textureDetail'
 
 type Vec = [number, number, number]
 type Instance = { matrix: T.Matrix4; color: T.Color }
 type Batch = { geometry: T.BufferGeometry; finish: string; instances: Instance[] }
 const up = new T.Vector3(0, 1, 0)
+const signBounds = new T.Sphere()
+const signEye = new T.Vector3()
 
 // A street can have tens of thousands of triangles in one finish. Grow the
 // typed buffers together and trim once, avoiding large generic JS arrays.
@@ -369,11 +372,42 @@ export class Kit {
       // The shader can compile with the texture in place. Only allocate and
       // draw the canvas after frustum culling, before the first GPU upload.
       const options = style && { ...style }
-      material.onBeforeRender = function () {
-        const image = document.createElement('canvas')
-        image.width = width
-        image.height = height
+      let previewFrame = -1
+      let upgrade = false
+      material.onBeforeRender = function (renderer, _scene, camera, geometry, object) {
+        // One turn can reveal several streets' worth of signs. Paint distant
+        // ones at quarter size, with at least two texels per projected pixel.
+        // The first close view of either face upgrades the shared artwork.
+        let preview = false
+        if (
+          !upgrade &&
+          progressiveTextures &&
+          camera instanceof T.PerspectiveCamera &&
+          !renderer.xr.isPresenting &&
+          geometry.boundingSphere
+        ) {
+          const sphere = signBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld)
+          const distance = sphere.distanceToPoint(signEye.setFromMatrixPosition(camera.matrixWorld))
+          const diameter = sphere.radius * renderer.domElement.height * camera.projectionMatrix.elements[5]
+          preview = distance > 22 && diameter / distance < Math.max(width, height) / 8
+        }
+        if (preview) {
+          previewFrame = renderer.info.render.frame
+          if (map.image) return
+        } else if (map.image) {
+          // Three can reuse a texture binding for consecutive faces with
+          // the same material. Never invalidate it in the middle of a pass.
+          if (previewFrame === renderer.info.render.frame) {
+            upgrade = true
+            return
+          }
+          map.dispose()
+        }
+        const image: HTMLCanvasElement = map.image ?? document.createElement('canvas')
+        image.width = preview ? Math.ceil(width / 4) : width
+        image.height = preview ? Math.ceil(height / 4) : height
         const ctx = image.getContext('2d')!
+        if (preview) ctx.scale(image.width / width, image.height / height)
         ctx.fillStyle = background
         ctx.fillRect(0, 0, width, height)
         ctx.fillStyle = ctx.strokeStyle = foreground
@@ -402,7 +436,7 @@ export class Kit {
         ctx.fillText(text, width / 2, baseline, maxWidth)
         map.image = image
         map.needsUpdate = true
-        this.onBeforeRender = T.Material.prototype.onBeforeRender
+        if (!preview) this.onBeforeRender = T.Material.prototype.onBeforeRender
       }
       this.signs.set(key, material)
     }

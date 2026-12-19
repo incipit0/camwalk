@@ -7,6 +7,7 @@ import { Model } from './Model'
 import { hitchamTablet } from './Memorials'
 import type { Kit } from './kit'
 import { PembrokePhoto } from './PembrokePhoto'
+import { progressiveTextures } from './textureDetail'
 import {
   arcade,
   collegeYaw,
@@ -469,10 +470,14 @@ export function Pembroke() {
   // Keep the collision mesh in the world, even when the visual model is
   // culled by the city fog.
   const [visible, setVisible] = useState(false)
+  const [court, showCourt] = useState(false)
   useFrame(({ camera }) => {
     const d = Math.hypot(camera.position.x - 78, camera.position.z - 246)
     if (!visible && d < 296) setVisible(true)
     else if (visible && d > 330) setVisible(false)
+    // The panorama covers the inside of Old Court. Load it on approach,
+    // well before the gate, and keep it for the rest of this visit.
+    if (!court && (!progressiveTextures || d < 150)) showCourt(true)
   })
   return (
     <>
@@ -488,9 +493,11 @@ export function Pembroke() {
       {visible && (
         <group position={[gate[0], 0, gate[1]]} rotation-y={collegeYaw}>
           <Model paint={masonry} />
-          <Suspense fallback={null}>
-            <PembrokePhoto />
-          </Suspense>
+          {court && (
+            <Suspense fallback={null}>
+              <PembrokePhoto />
+            </Suspense>
+          )}
         </group>
       )}
     </>

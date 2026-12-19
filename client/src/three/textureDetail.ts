@@ -1,0 +1,284 @@
+import { Box3, Frustum, InstancedMesh, Matrix4, Sphere, Vector3 } from 'three'
+import type {
+  BufferGeometry,
+  Camera,
+  MeshStandardMaterial,
+  Object3D,
+  Scene,
+  Texture,
+  WebGLRenderer,
+} from 'three'
+import { detailUpload, openingUploads } from './firstUpload'
+import { foreground, photoCrops, previewURL, textureURL } from './textureURL'
+
+// The same texture can be used by hundreds of meshes in several districts.
+// Only keep the texture, never a reference to a district or its geometry.
+type Detail = {
+  map: Texture
+  file: string
+  preview?: string
+  request?: AbortController
+  opening?: boolean
+  score: number
+  wantedSince?: number
+  lastWanted?: number
+  missing: boolean
+  original: boolean
+  retryAt: number
+}
+const pending = new Map<Texture, Detail>()
+export let progressiveTextures = false
+let nextSample = 0
+let refreshAt = 0
+let lastPreview = 0
+let height = 0
+const last = new Vector3()
+
+// Only the live walk opts in. Studio, atlas and export can use the same
+// material factories without a moving camera or even a renderer.
+export function beginTextureDetail() {
+  progressiveTextures = true
+  nextSample = refreshAt = lastPreview = 0
+  return () => {
+    progressiveTextures = false
+    for (const item of pending.values()) {
+      cancel(item)
+      item.wantedSince = item.lastWanted = undefined
+      item.retryAt = 0
+    }
+  }
+}
+
+function cancel(item: Detail) {
+  item.request?.abort()
+  item.request = undefined
+}
+
+async function load(item: Detail, opening = false) {
+  const { map, file, preview } = item
+  item.opening = opening
+  if (!preview) item.lastWanted = performance.now()
+  const url = preview ?? (item.original ? file : textureURL(file))
+  const controller = (item.request = new AbortController())
+  // A prepared road scan can spend over 20 seconds on a slow link. Don't
+  // replace it with an even larger original just because other maps are
+  // sharing the connection. Travel and stale requests cancel independently.
+  const timeout = preview ? undefined : setTimeout(() => controller.abort(), 60000)
+  try {
+    await detailUpload(map, url, controller.signal)
+    if (item.request !== controller) return
+    if (preview) {
+      item.preview = undefined
+      lastPreview = performance.now()
+    } else {
+      // Only the prepared photograph and its preview share a crop.
+      if (url === file && photoCrops[file]) {
+        map.offset.set(0, 0)
+        map.repeat.set(1, 1)
+        map.userData.prepared = false
+      }
+      pending.delete(map)
+    }
+  } catch {
+    if (item.request !== controller) return
+    if (preview) {
+      item.preview = undefined
+      item.missing = true
+      refreshAt = 0
+    } else if (url !== file) item.original = true
+    // Retry a transient JPEG failure once while in view. If still down,
+    // keep the preview and re-arm only on a later visit.
+    else item.retryAt = item.retryAt ? Infinity : performance.now() + 1200
+  } finally {
+    clearTimeout(timeout)
+    if (item.request === controller) item.request = undefined
+  }
+  return true
+}
+
+export function startPreview(map: Texture, file: string, suspend = false) {
+  const preview = progressiveTextures && previewURL(file)
+  if (!preview) return
+  map.name = file
+  const item: Detail = { map, file, preview, score: 0, missing: false, original: false, retryAt: 0 }
+  pending.set(map, item)
+  refreshAt = 0
+  return load(item).then((finished) => {
+    // Suspended projections won't be submitted without an image. Hand
+    // failed ones back to the ordinary elevation loader for its fallback.
+    if (suspend && !map.image) pending.delete(map)
+    else if (finished && foreground.has(file) && openingUploads()) void load(item, true)
+    return finished
+  })
+}
+
+const sphere = new Sphere()
+const box = new Box3()
+const matrix = new Matrix4()
+const projection = new Matrix4()
+const view = new Matrix4()
+const frustum = new Frustum()
+const point = new Vector3()
+
+// Street meshes batch a finish over many blocks. Even when the aggregate
+// bounds contain the camera, the closest piece of paving can be 100 m away.
+// Check the individual static boxes or Kit's non-indexed triangles, only
+// for batches close enough to resolve the smaller scan.
+function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, range: number) {
+  if (object instanceof InstancedMesh) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    for (let i = 0; i < object.count; i++) {
+      object.getMatrixAt(i, matrix)
+      box.copy(geometry.boundingBox!).applyMatrix4(matrix.premultiply(object.matrixWorld))
+      if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
+    }
+  } else {
+    if (geometry.index) return true
+    const p = geometry.attributes.position
+    for (let i = 0; i < p.count; i += 3) {
+      box.makeEmpty()
+      for (let j = 0; j < 3; j++)
+        box.expandByPoint(point.fromBufferAttribute(p, i + j).applyMatrix4(object.matrixWorld))
+      if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
+    }
+  }
+  return false
+}
+
+function consider(item: Detail | null | undefined, score: number) {
+  if (item) item.score = Math.max(item.score, score, item.missing ? 1 : 0)
+}
+
+// A sphere around a long shop elevation can fill the view even when
+// almost all the windows are off-screen. Clip the projected box to the
+// viewport. Always resolve nearby signs, even for a small crop.
+function photoScore(object: Object3D, geometry: BufferGeometry, camera: Camera, canvas: HTMLCanvasElement) {
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  box.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld)
+  if (!frustum.intersectsBox(box)) return 0
+  const distance = box.distanceToPoint(camera.position)
+  box.applyMatrix4(projection)
+  const { min, max } = box
+  const width = (Math.min(1, max.x) - Math.max(-1, min.x)) * canvas.width * 0.5
+  const height = (Math.min(1, max.y) - Math.max(-1, min.y)) * canvas.height * 0.5
+  return Math.max(15 / Math.max(distance, 0.1), Math.max(width, height) / 224)
+}
+
+// Sample the main camera's actual submissions after Optics. Shadow, river
+// reflection and compile passes should never trigger high-resolution loads.
+function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) {
+  view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  // While stationary only recheck occasionally for newly mounted meshes.
+  if (now < refreshAt && height === gl.domElement.height && projection.equals(view)) return
+  refreshAt = now + 600
+  height = gl.domElement.height
+  frustum.setFromProjectionMatrix(projection.copy(view))
+  for (const item of pending.values()) item.score = 0
+  // Projection includes wheel zoom and the drawing buffer includes device
+  // scale. Leave headroom for anisotropic filtering and the approaching walk.
+  const focal = (height * camera.projectionMatrix.elements[5]) / 2
+  for (const { object, material, geometry } of gl.renderLists.get(scene, 0).opaque) {
+    const { map, normalMap, roughnessMap } = material as MeshStandardMaterial
+    const colour = map && pending.get(map)
+    const normal = normalMap && pending.get(normalMap)
+    const rough = roughnessMap && pending.get(roughnessMap)
+    if (!geometry || !(colour || normal || rough)) continue
+    if (normalMap || object instanceof InstancedMesh) {
+      // A fitted shopfront can disappear as soon as its district arrives.
+      // Keep the small panorama on that tile until the replacement is drawn.
+      // If the pack stalls, let the fitted windows resolve normally too.
+      if (!normalMap && !colour?.missing) {
+        const fittedAt = object.parent?.userData.fittedAt
+        if (fittedAt !== undefined && now - fittedAt < 1500) continue
+      }
+      const bounds = object instanceof InstancedMesh ? object.boundingSphere : geometry.boundingSphere
+      if (!bounds) continue
+      sphere.copy(bounds).applyMatrix4(object.matrixWorld)
+      const distance = Math.max(0.1, sphere.distanceToPoint(camera.position))
+      // One repeat in world metres, at 160 px of the 256 px data map.
+      // Instanced shop windows sample just a sliver of a 768 px panorama
+      // at 2.75 m behind the glass. Promote at 60% of its 44 px per metre.
+      const range = normalMap ? focal / (160 * normalMap.repeat.x) : focal / 26
+      const near = distance <= range && nearSurface(object, geometry, camera.position, range)
+      // A batch can surround the camera. Cap its priority so it cannot
+      // starve a large shop sign when zooming past nearby roofs.
+      const score = near ? Math.min(1.5, range / distance) : 0
+      consider(colour, score)
+      consider(normal, score)
+      consider(rough, score)
+    } else if (colour) {
+      consider(colour, photoScore(object, geometry, camera, gl.domElement))
+    }
+  }
+}
+
+export function updateTextureDetail({
+  gl,
+  scene,
+  camera,
+}: {
+  gl: WebGLRenderer
+  scene: Scene
+  camera: Camera
+}) {
+  if (!pending.size || !progressiveTextures) return
+  const now = performance.now()
+  const travel = last.distanceToSquared(camera.position) > 45 ** 2
+  if (!travel && now < nextSample) return
+  nextSample = now + 120
+  last.copy(camera.position)
+  coverage(gl, scene, camera, now)
+
+  // Keep two slots for the current view, even if some of the fixed
+  // opening set is still arriving on a slow connection.
+  let slots = 2
+  const queue: Detail[] = []
+  const stale: Detail[] = []
+  for (const item of pending.values()) {
+    if (item.score < 1) {
+      item.wantedSince = undefined
+      if (item.retryAt === Infinity) item.retryAt = 0
+      if (item.request && !item.preview) {
+        if (travel) cancel(item)
+        else if (!item.opening && item.lastWanted && now - item.lastWanted > 1500) stale.push(item)
+      }
+    } else {
+      item.wantedSince ??= now
+      item.lastWanted = now
+      // On a busy link even a tiny thumbnail can spend several seconds
+      // in the browser queue. Give other previews time to arrive before
+      // treating a close surface as stalled. Bound this grace period too.
+      const stalled =
+        item.preview &&
+        item.request &&
+        (now - Math.max(item.wantedSince, lastPreview) > 3000 || now - item.wantedSince > 15000)
+      // Ignore a single marginal sample while sweeping past a shop.
+      const confirmed =
+        !item.preview &&
+        !item.request &&
+        now >= item.retryAt &&
+        (item.missing || item.score >= 1.5 || item.wantedSince < now)
+      if (stalled || confirmed) queue.push(item)
+    }
+    if (item.preview && !item.request) void load(item)
+    if (item.request && !item.preview && !item.opening) slots--
+  }
+  // Give a quick look back a chance to reuse the in-flight download.
+  // Only preempt it if another surface now needs the slot.
+  while (stale.length && queue.length && queue.length > slots) {
+    cancel(stale.pop()!)
+    slots++
+  }
+  queue.sort((a, b) => b.score - a.score)
+  for (let i = 0; i < slots && i < queue.length; i++) {
+    const item = queue[i]
+    // A delayed preview can still finish while both slots are busy.
+    // Only abandon it when we can start its replacement in this frame.
+    if (item.preview) {
+      cancel(item)
+      item.preview = undefined
+      item.missing = true
+    }
+    void load(item)
+  }
+}

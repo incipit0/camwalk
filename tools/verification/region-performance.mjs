@@ -2,7 +2,8 @@
 // node --import tsx tools/verification/region-performance.mjs baseline client/dist
 // Add --entry-only for just the cold and warm joins, --profile for their timelines.
 // Use the same machine, browser and viewport for comparisons. The server
-// serves production files without gzip. Use --throttle for a slower connection.
+// serves production files without gzip. Use --settle to include late images
+// and frame gaps, or --throttle to do the same on a slower connection.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
@@ -15,9 +16,15 @@ import { createWorld } from '../../server/src/world.ts'
 import { regionView } from '../../client/src/geo/mapView.ts'
 
 const { positionals, values } = parseArgs({
-  options: { 'entry-only': { type: 'boolean' }, profile: { type: 'boolean' }, throttle: { type: 'boolean' } },
+  options: {
+    'entry-only': { type: 'boolean' },
+    profile: { type: 'boolean' },
+    throttle: { type: 'boolean' },
+    settle: { type: 'boolean' },
+  },
   allowPositionals: true,
 })
+if (values.throttle) values.settle = true
 const [name = 'current', dist = 'client/dist'] = positionals
 assert(/^[\w-]+$/.test(name), 'Use a simple report name')
 assert(existsSync(path.join(dist, 'index.html')), 'Build the client first')
@@ -30,13 +37,15 @@ const world = createWorld(':memory:', { current: path.resolve(dist) })
 world.http.listen(0, '127.0.0.1')
 await once(world.http, 'listening')
 const home = 'http://127.0.0.1:' + world.http.address().port
+const imagePath = /\.(webp|jpg|png|hdr|avif)$/i
 const errors = []
 
 // Install observers in this browser context only. No telemetry in the game.
-function observe({ profile: profiling, throttle }) {
+function observe({ profile: profiling, settle, imagePattern }) {
   performance.setResourceTimingBufferSize(3000)
   const stats = (window.bench = { peakHeapBytes: 0, frames: [], entryFrames: [] })
-  if (throttle) stats.settling = []
+  stats.imagePath = new RegExp(imagePattern, 'i')
+  if (settle) stats.settling = []
   const profile = profiling && (stats.profile = { longTasks: [], resources: {} })
   const restore = []
   if (profile) {
@@ -140,7 +149,10 @@ function observe({ profile: profiling, throttle }) {
       // appear. Record the next 120 frame gaps separately from entry time.
       if (stats.entryFrames.length <= 120) {
         stats.entryFrames.push(time)
-        if (stats.entryFrames.length === 121) stats.street = snapshot(renderer)
+        if (stats.entryFrames.length === 121) {
+          stats.street = snapshot(renderer)
+          stats.peakHeapBytes120 = stats.peakHeapBytes
+        }
       }
       const pos = camera.position
       // Allow for the third-person camera arm. The emitted player position
@@ -162,50 +174,80 @@ function observe({ profile: profiling, throttle }) {
 
 function times(intervals) {
   const sorted = intervals.map((ms) => Math.round(ms * 10) / 10).sort((a, b) => a - b)
-  return { count: sorted.length, p95: sorted[Math.ceil(sorted.length * 0.95) - 1], worst: sorted.at(-1) }
+  return {
+    count: sorted.length,
+    p95: sorted[Math.ceil(sorted.length * 0.95) - 1],
+    worst: sorted.at(-1),
+    over50: sorted.filter((ms) => ms > 50).length,
+    over100: sorted.filter((ms) => ms > 100).length,
+  }
 }
 
-// On a slower connection the first 120 frames can finish before many
-// images arrive. Don't count reloading a half-populated cache as warm.
 async function slowerConnection(page, report) {
   const cdp = await page.context().newCDPSession(page)
   const settings = { latency: 50, downloadThroughput: 25e6 / 8, uploadThroughput: 5e6 / 8 }
   report.network = settings
   await cdp.send('Network.enable')
   await cdp.send('Network.emulateNetworkConditions', { ...settings, offline: false })
+}
+
+// Watch actual image requests across both visits. The landing page already
+// emitted networkidle before the click, and the walk can queue more work.
+function watchImages(page) {
   const pending = new Set()
+  const failed = []
   let lastActivity = 0
   page.on('request', (r) => {
-    if (r.url().startsWith(home + '/') && /\.(webp|jpg|png|hdr|avif)$/i.test(new URL(r.url()).pathname))
-      pending.add(r)
+    if (r.url().startsWith(home + '/') && imagePath.test(new URL(r.url()).pathname)) pending.add(r)
   })
   const finished = (r) => {
     if (pending.delete(r)) lastActivity = Date.now()
   }
   page.on('requestfinished', finished)
-  page.on('requestfailed', finished)
+  page.on('requestfailed', (r) => {
+    if (pending.has(r)) failed.push({ path: new URL(r.url()).pathname, error: r.failure()?.errorText })
+    finished(r)
+  })
   return async () => {
     const start = Date.now()
-    // The landing page already emitted networkidle before the guest
-    // click. Observe the walk's image requests instead of that event.
-    while (pending.size || Date.now() - lastActivity < 750) {
+    // Allow for delayed retries and uploads, even on a fully cached visit.
+    while (pending.size || Date.now() - Math.max(start, lastActivity) < 3000) {
       assert(Date.now() - start < 90000, 'Street image downloads did not settle')
       await delay(100)
     }
     const { frames, ...summary } = await page.evaluate(() => {
-      const { settling: frames, start, entryFrames } = window.bench
+      const { settling: frames, start, ready, entryFrames, peakHeapBytes, imagePath } = window.bench
       window.bench.settling = undefined
+      const at120 = entryFrames.at(-1)
       const images = performance
         .getEntriesByType('resource')
-        .filter((r) => r.startTime >= start && /\.(webp|jpg|png|hdr|avif)$/i.test(new URL(r.name).pathname))
+        .filter((r) => r.startTime >= start && imagePath.test(new URL(r.name).pathname))
+        .map((r) => ({
+          path: new URL(r.name).pathname,
+          bytes: r.transferSize,
+          startMs: r.startTime - start,
+          endMs: r.responseEnd - start,
+          phase: r.responseEnd <= ready ? 'entry' : r.responseEnd <= at120 ? 'postControl' : 'late',
+        }))
+      const late = images.filter((r) => r.phase === 'late')
       return {
         frames,
-        lastImageMs: Math.round(images.reduce((end, r) => Math.max(end, r.responseEnd), start) - start),
-        imageBytes: images.reduce((sum, r) => sum + r.transferSize, 0),
-        imagesAfter120: images.filter((r) => r.responseEnd > entryFrames.at(-1)).length,
+        elapsedMs: Math.round(performance.now() - start),
+        peakHeapBytes,
+        lastImageMs: Math.round(images.reduce((end, r) => Math.max(end, r.endMs), 0)),
+        imageBytes: images.reduce((sum, r) => sum + r.bytes, 0),
+        imagesAfter120: late.length,
+        imageBytesAfter120: late.reduce((sum, r) => sum + r.bytes, 0),
+        images: images.sort((a, b) => b.bytes - a.bytes),
       }
     })
-    return { ...summary, frameGapsMs: times(frames.slice(1).map((t, i) => t - frames[i])) }
+    const gaps = frames.slice(1).map((t, i) => t - frames[i])
+    return {
+      ...summary,
+      failedRequests: failed.splice(0),
+      frameGapsMs: times(gaps),
+      after120FrameGapsMs: times(gaps.slice(120)),
+    }
   }
 }
 
@@ -217,6 +259,7 @@ async function enter(page) {
   const paths = new Map()
   let landingTransferBytes = 0
   let landingScriptBytes = 0
+  let landingImageBytes = 0
   await cdp.send('Network.enable')
   cdp.on('Network.requestWillBeSent', ({ requestId, type, request }) => {
     if (type !== 'Document' && request.url.startsWith(home + '/'))
@@ -227,6 +270,7 @@ async function enter(page) {
     if (!path) return
     landingTransferBytes += encodedDataLength
     if (path.endsWith('.js')) landingScriptBytes += encodedDataLength
+    if (imagePath.test(path)) landingImageBytes += encodedDataLength
   })
   await page.goto(home)
   await page.fill('#name', 'Riley')
@@ -244,22 +288,20 @@ async function enter(page) {
   await page.getByRole('button', { name: 'Explore as guest' }).click()
   await page.waitForFunction(() => window.bench.street, null, { timeout: 90000 })
   const { entryFrames, ...entry } = await page.evaluate(() => {
-    const { ready, start, entryPeak, firstPrograms, entryFrames, street, profile } = window.bench
+    const { ready, start, entryPeak, firstPrograms, entryFrames, street, profile, imagePath } = window.bench
     // Resource Timing reports complete HTTP resources, excludes Socket.IO frames.
     const observed = performance.getEntriesByType('resource').filter((r) => r.responseEnd <= entryFrames.at(-1))
     const completed = observed.filter((r) => r.startTime >= start)
     const resources = completed.filter((r) => r.responseEnd <= ready)
-    const postControlTransferBytes = completed.reduce(
-      (sum, r) => sum + (r.responseEnd > ready ? r.transferSize : 0),
-      0
-    )
+    const postControl = completed.filter((r) => r.responseEnd > ready)
+    const postControlImages = postControl.filter((r) => imagePath.test(new URL(r.name).pathname))
     const byType = {}
     const images = []
     for (const r of resources) {
       const path = new URL(r.name).pathname
       const ext = path.match(/\.([a-z\d]+)$/i)?.[1] || 'other'
       byType[ext] = (byType[ext] ?? 0) + r.transferSize
-      if (['jpg', 'webp', 'png', 'hdr', 'avif'].includes(ext)) images.push({ path, bytes: r.transferSize })
+      if (imagePath.test(path)) images.push({ path, bytes: r.transferSize })
       if (profile) {
         // Resource entries are sorted by start, not completion.
         const group = (profile.resources[ext] ??= {
@@ -292,14 +334,19 @@ async function enter(page) {
       profile,
       gpu: window.bench.gpu,
       joinToControlMs: Math.round(ready - start),
+      frame120Ms: Math.round(entryFrames.at(-1) - start),
       entryFrames,
       firstPrograms,
       street,
       transferBytes: resources.reduce((sum, r) => sum + r.transferSize, 0),
-      postControlTransferBytes,
+      postControlTransferBytes: postControl.reduce((sum, r) => sum + r.transferSize, 0),
+      imageBytes: images.reduce((sum, r) => sum + r.bytes, 0),
+      postControlImageBytes: postControlImages.reduce((sum, r) => sum + r.transferSize, 0),
+      postControlImageCount: postControlImages.length,
       byType,
       images: images.sort((a, b) => b.bytes - a.bytes),
       peakHeapBytes: entryPeak,
+      peakHeapBytes120: window.bench.peakHeapBytes120,
       scripts: resources
         .filter((r) => new URL(r.name).pathname.endsWith('.js'))
         .map((r) => new URL(r.name).pathname),
@@ -309,6 +356,7 @@ async function enter(page) {
     ...entry,
     landingTransferBytes,
     landingScriptBytes,
+    landingImageBytes,
     entryFrameGapsMs: times(entryFrames.slice(1).map((t, i) => t - entryFrames[i])),
   }
 }
@@ -455,10 +503,11 @@ try {
     args: ['--disable-background-networking', '--enable-precise-memory-info'],
   })
   const context = await browser.newContext({ viewport })
-  await context.addInitScript(observe, values)
+  await context.addInitScript(observe, { ...values, imagePattern: imagePath.source })
   const report = { browser: browser.version(), viewport, dist, errors }
   const page = await context.newPage()
-  const settle = values.throttle && (await slowerConnection(page, report))
+  if (values.throttle) await slowerConnection(page, report)
+  const settle = values.settle && watchImages(page)
   page.on('pageerror', (e) => errors.push(e.message))
   let last
   page.on('websocket', (ws) =>
@@ -478,7 +527,9 @@ try {
     const entry = await enter(page)
     if (settle) entry.settled = await settle()
     report[phase] = { ...entry, startScripts: scripts.slice() }
-    console.log(phase, { ...entry, images: entry.images.length })
+    const { settled, ...summary } = entry
+    if (settled) summary.settled = { ...settled, images: settled.images.length }
+    console.log(phase, { ...summary, images: entry.images.length })
     await writeFile(file, JSON.stringify(report, null, 2))
     if (phase === 'warm' && !values['entry-only']) {
       await page.getByTitle('Camera settings').click()

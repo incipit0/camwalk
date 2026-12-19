@@ -1,5 +1,6 @@
 import { ImageLoader, Texture, TextureLoader } from 'three'
 import { firstUpload } from './firstUpload'
+import { startPreview } from './textureDetail'
 
 declare const __CAMWALK_SCAN_PREVIEWS__: Record<string, string>
 const previews = typeof __CAMWALK_SCAN_PREVIEWS__ === 'undefined' ? {} : __CAMWALK_SCAN_PREVIEWS__
@@ -25,6 +26,7 @@ export function loadScan(file: string, url: string) {
   const map = new Texture()
   map.image = small
   map.needsUpdate = true
+  if (startPreview(map, file)) return map
   const loader = new ImageLoader()
   function replace(image: HTMLImageElement) {
     // WebGL texture storage has immutable dimensions. Release the preview

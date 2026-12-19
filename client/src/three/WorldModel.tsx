@@ -155,8 +155,10 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
     startupMark('procedural-city')
     // Do not wait for the sky to finish before fetching the tree maps.
     preloadTrees()
-    for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
+    // Small projections cover the whole parade, including the shopfront
+    // right beside the player, before the large scans finish arriving.
     for (const { no } of paradePhotos) preloadPhoto('/parade-photo/' + no + '.jpg')
+    for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
     preloadSurfaceColours()
   }, [custom])
   if (custom === undefined) return <Loading />

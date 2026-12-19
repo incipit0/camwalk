@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Texture, type WebGLRenderer } from 'three'
-import { beginUploads, endUploads, firstUpload } from '../../client/src/three/firstUpload'
+import { beginUploads, detailUpload, endUploads, firstUpload } from '../../client/src/three/firstUpload'
 import { preparedTextures } from '../../client/src/three/textureURL'
 
-test('opening uploads are bounded, keep recoverable images and reuse only current scene files', async (t) => {
+test('scene uploads are bounded, keep recoverable images and reuse only current scene files', async (t) => {
   const files = Array.from({ length: 9 }, (_, i) => '/assets/scene-' + i + '.webp')
   const stale = '/assets/scene-previous.webp'
   const stored = new Map([[stale, new Response('old')]])
@@ -19,6 +19,8 @@ test('opening uploads are bounded, keep recoverable images and reuse only curren
   let storage = true
   let bitmaps = true
   let noStore = false
+  let cacheMode: RequestCache | undefined
+  let duringDecode: (() => void) | undefined
   class Image {
     onload?: () => void
     set src(url: string) {
@@ -35,8 +37,9 @@ test('opening uploads are bounded, keep recoverable images and reuse only curren
     })
   }
   provide('Image', Image)
-  provide('fetch', async () => {
+  provide('fetch', async (_: string, options: RequestInit) => {
     requests++
+    cacheMode = options.cache
     return new Response('pixels', { headers: noStore ? { 'Cache-Control': 'no-store' } : {} })
   })
   const cache = {
@@ -58,6 +61,7 @@ test('opening uploads are bounded, keep recoverable images and reuse only curren
     if (!bitmaps) throw new Error('Unsupported decoder')
     assert.equal(options.imageOrientation, 'flipY')
     peak = Math.max(peak, ++live)
+    duringDecode?.()
     await new Promise<void>((resolve) => setImmediate(resolve))
     return {
       close() {
@@ -127,4 +131,119 @@ test('opening uploads are bounded, keep recoverable images and reuse only curren
   assert.equal(stored.has(files[0]), false)
   assert.equal(uploaded, files.length + 1)
   assert.equal(closed, uploaded)
+
+  await t.test('travel during a cached decode leaves the preview and cache entry intact', async () => {
+    noStore = false
+    const stop = start()
+    endUploads(renderer)
+    const map = maps[0]
+    const preview = map.image
+    const before = uploaded
+    const trip = new AbortController()
+    duringDecode = () => trip.abort()
+    await assert.rejects(detailUpload(map, files[1], trip.signal), { name: 'AbortError' })
+    duringDecode = undefined
+    assert.equal(map.image, preview)
+    assert.equal(map.version, 1)
+    assert.equal(disposed, files.length)
+    assert.equal(uploaded, before)
+    assert.equal(closed, before + 1)
+    assert.ok(stored.has(files[1]))
+
+    const source = '/materials/brick-normal.jpg'
+    assert.equal(await detailUpload(map, source, new AbortController().signal), map)
+    assert.equal(cacheMode, 'default')
+    assert.equal(stored.has(source), false)
+    assert.ok(map.image instanceof Image)
+    assert.equal(map.version, 2)
+    assert.equal(disposed, files.length + 1)
+    assert.equal(uploaded, before + 1)
+    stop()
+  })
+
+  await t.test('late opening images run one at a time without blocking current detail', async (sub) => {
+    const stop = start()
+    const maps = [new Texture(), new Texture(), new Texture()]
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let starts = 0
+    provide('createImageBitmap', async () => {
+      if (++starts === 1) await held
+      return { close() {} }
+    })
+    const init = renderer.initTexture
+    sub.mock.method(renderer, 'initTexture', (map: Texture) => {
+      if (map === maps[0]) throw new Error('Failed opening upload')
+      init.call(renderer, map)
+    })
+    const backlog = maps.map((map, i) => firstUpload(map, '/market-photo/test-' + i + '.webp')!)
+    endUploads(renderer)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(starts, 1)
+    const current = new Texture()
+    await detailUpload(current, '/trinity/9.jpg', new AbortController().signal)
+    assert.equal(current.version, 1)
+    assert.equal(starts, 2)
+    assert.ok(maps.every((map) => !map.image))
+    const failed = assert.rejects(backlog[0], /Failed opening upload/)
+    release()
+    await Promise.all([failed, ...backlog.slice(1)])
+    assert.equal(starts, 4)
+    assert.ok(maps.slice(1).every((map) => map.version === 1))
+    stop()
+  })
+
+  await t.test('detail survives denied storage and an absent bitmap decoder', async () => {
+    storage = false
+    Reflect.deleteProperty(globalThis, 'createImageBitmap')
+    const stop = start()
+    endUploads(renderer)
+    const before = requests
+    const map = await detailUpload(new Texture(), files[1], new AbortController().signal)
+    assert.equal(requests, before + 1)
+    assert.equal(cacheMode, 'force-cache')
+    assert.ok(map.image instanceof Image)
+    assert.equal(map.version, 1)
+    stop()
+  })
+
+  await t.test('shared original window photographs use the browser HTTP cache', async () => {
+    const file = '/market-photo/12.webp'
+    storage = bitmaps = true
+    noStore = false
+    provide('createImageBitmap', async () => ({ close() {} }))
+    const stop = start()
+    const map = await firstUpload(new Texture(), file)
+    assert.ok(map?.image instanceof Image)
+    assert.equal(cacheMode, 'default')
+    assert.equal(stored.has(file), false)
+    stop()
+  })
+
+  await t.test('prepared downloads retry only a transport failure and respect travel', async () => {
+    storage = false
+    const stop = start()
+    const attempts = files.map(() => 0)
+    const trip = new AbortController()
+    provide('fetch', async (url: string) => {
+      const n = files.indexOf(url)
+      attempts[n]++
+      if (n === 0 && attempts[n] === 2) return new Response('pixels')
+      if (n === 1) return new Response(null, { status: 404 })
+      if (n === 3) trip.abort()
+      if (n === 4) {
+        if (attempts[n] === 2) return new Response('complete')
+        return new Response(new ReadableStream({ start: (body) => body.error(new TypeError('Interrupted')) }))
+      }
+      throw new TypeError('Connection reset')
+    })
+    const image = await firstUpload(new Texture(), files[0])
+    assert.ok(image?.image instanceof Image)
+    await assert.rejects(firstUpload(new Texture(), files[1])!, /Unavailable texture/)
+    await assert.rejects(firstUpload(new Texture(), files[2])!, /Connection reset/)
+    await assert.rejects(detailUpload(new Texture(), files[3], trip.signal), { name: 'AbortError' })
+    assert.equal((await firstUpload(new Texture(), files[4]))?.version, 1)
+    assert.deepEqual(attempts.slice(0, 5), [2, 1, 2, 1, 2])
+    stop()
+  })
 })

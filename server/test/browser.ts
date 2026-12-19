@@ -675,18 +675,39 @@ try {
   for (const name of [
     'gear_store',
     'warm_restaurant',
-    'comfy_cafe',
     'brick-diff',
     'outdoor-cambridge',
     'outdoor-sky',
     'screen',
-    'hitcham',
     '5',
   ])
     assert(
       [...downloads].some((url) => url.startsWith('/assets/scene-' + name + '-') && url.endsWith('.webp')),
       'Missing prepared texture ' + name
     )
+  // The far court and streets have smaller, correctly framed projections.
+  // region-loading-browser checks the full maps on approach and fallback.
+  for (const name of [
+    '4',
+    'hitcham',
+    'eagle',
+    'comfy_cafe',
+    'decor_shop',
+    'phone_shop',
+    'setts-normal',
+    'setts-rough',
+  ]) {
+    assert(
+      [...downloads].some((path) => path.startsWith('/assets/preview-' + name + '-')),
+      'Missing preview ' + name
+    )
+  }
+  assert(!downloads.has('/materials/setts-normal.jpg'))
+  assert(!downloads.has('/materials/setts-rough.jpg'))
+  assert(
+    ![...downloads].some((path) => /^\/assets\/scene-(hitcham|eagle|cambridge)-/.test(path)),
+    'Premature detail'
+  )
   assert.equal(await guest.getByTitle('Invite friends').count(), 0)
   assert.equal(await guest.getByTitle('Friends', { exact: true }).count(), 0)
   assert.equal(new URL(guest.url()).search, '')

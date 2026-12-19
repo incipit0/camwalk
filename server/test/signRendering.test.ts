@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { build, disposeGroup } from '../../client/src/three/kit'
 import { signVisibility } from '../../client/src/three/signFaces'
+import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
 function signs(model: T.Group) {
   return model.children.map((child) => {
@@ -49,6 +50,58 @@ test('A double-sided sign paints its artwork once before the first side is drawn
     assert.deepEqual(fills, ['Mill Road', 'Mill Road']) // Raised shadow and foreground
   }
   assert.deepEqual([canvas.width, canvas.height, ctx.font], [600, 120, '700 60px Georgia'])
+})
+
+test('A zoomed view upgrades both faces once and reuses the painted canvas', (t) => {
+  t.after(beginTextureDetail())
+  const model = build((k) => {
+    for (const yaw of [0, Math.PI])
+      k.sign(0, 0, 0, 2, 0.4, 'Shop', '#fff', '#222', yaw, { pixelsPerMetre: 300 })
+  })
+  let draws = 0
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: () => ({
+      scale() {},
+      fillRect() {},
+      measureText: () => ({ actualBoundingBoxAscent: 35, actualBoundingBoxDescent: 3 }),
+      fillText: () => draws++,
+    }),
+  }
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => canvas } })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'document')
+    disposeGroup(model)
+  })
+  const [front, back] = signs(model)
+  const map = front.material.map!
+  const scene = new T.Scene()
+  const renderer = {
+    domElement: { height: 650 },
+    xr: { isPresenting: false },
+    info: { render: { frame: 1 } },
+  } as T.WebGLRenderer
+  const camera = new T.PerspectiveCamera(60)
+  const draw = (side: typeof front, zoom: number) => {
+    camera.position.z = side === front ? 36 : -36
+    camera.zoom = zoom
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    side.geometry.computeBoundingSphere()
+    side.material.onBeforeRender(renderer, scene, camera, side.geometry, side, model)
+    assert.equal(side.material.map, map)
+    assert.equal(map.image, canvas)
+  }
+  draw(front, 1)
+  draw(front, 1)
+  assert.deepEqual([canvas.width, canvas.height, draws, map.version], [150, 30, 1, 1])
+  draw(back, 4)
+  assert.equal(map.version, 1, 'The shared preview is still bound in this render')
+  renderer.info.render.frame++
+  draw(front, 1)
+  draw(front, 1)
+  assert.deepEqual([canvas.width, canvas.height, draws, map.version], [600, 120, 2, 2])
 })
 
 test('Sign artwork stays local to each model and releases unseen materials without creating a canvas', () => {

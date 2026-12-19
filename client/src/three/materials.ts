@@ -3,13 +3,21 @@ import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
 import { shelter } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
-import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, textureURL } from './textureURL'
+import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, skyline, textureURL } from './textureURL'
 import { loadScan } from './scanPreview'
 import { firstUpload } from './firstUpload'
+import { progressiveTextures, startPreview } from './textureDetail'
 
 // Shared maps stay resident when moving between the two scenes. The renderer
 // recreates GPU resources on a context change without downloading them again.
 const maps = new Map<string, T.Texture>()
+
+// A promotion may replace a map first used in a district we have since
+// left. Release its old GL allocation on loss, keeping the decoded source.
+export function releaseSharedTextures() {
+  for (const map of maps.values()) map.dispose()
+}
+
 const spans: Record<string, number> = {
   stock: 2,
   plaster: 1,
@@ -46,10 +54,24 @@ export function texture(name: string, kind = 'diff') {
   return tex
 }
 
-// The initial districts use this entire shared palette. Request their
-// colours while the sky and trees load, before Kit builds the streets.
+// Start the opening colours and the smaller distant scans while loading
+// sky and trees, before Kit builds the streets.
 export function preloadSurfaceColours() {
+  // On a constrained connection put the road at the player's feet ahead
+  // of distant roofs. The normal and roughness JPEGs can start now too.
+  for (const name of ['asphalt', 'flags', 'cobble']) {
+    texture(name)
+    texture(name, 'normal')
+    texture(name, 'rough')
+  }
   for (const name of Object.keys(spans)) texture(name)
+  if (progressiveTextures) {
+    for (const file of Object.values(skyline)) photo(file)
+    // A busy Parade can also start facing south towards Bene’t Street.
+    // Warm the two small plates at the corner before the district mounts.
+    photo('/benet/corner.jpg')
+    photo('/benet/library.jpg')
+  }
 }
 
 export function configurePhoto(map: T.Texture, file: string, url = textureURL(file)) {
@@ -65,12 +87,21 @@ export function configurePhoto(map: T.Texture, file: string, url = textureURL(fi
 export function photo(file: string, usage: 'district' | 'opening' | 'interior' = 'district') {
   const cached = maps.get(file)
   if (cached) return cached
-  let map: T.Texture
+  const map = loadPhoto(file, usage)
+  if (usage === 'interior') map.wrapS = T.RepeatWrapping
+  configurePhoto(map, file)
+  map.userData.shared = true
+  maps.set(file, map)
+  return map
+}
+
+function loadPhoto(file: string, usage: 'district' | 'opening' | 'interior') {
+  let map = new T.Texture()
+  if (startPreview(map, file)) return map
   const url = textureURL(file)
   const size = photoSizes[file]
   if (url === file && size && typeof createImageBitmap === 'function') {
     // Standalone tools without Vite's prepared assets still cap GPU usage.
-    map = new T.Texture()
     const loader = new T.ImageBitmapLoader()
     loader.setOptions({
       imageOrientation: 'flipY',
@@ -92,7 +123,7 @@ export function photo(file: string, usage: 'district' | 'opening' | 'interior' =
         })
       }
     )
-  } else if (url !== file) {
+  } else if (url !== file || file.endsWith('.webp')) {
     // Memorials and north Sidney Street share this texture among several
     // meshes. On a WebP miss, repair the same object in original UV space.
     const original = () => {
@@ -108,17 +139,14 @@ export function photo(file: string, usage: 'district' | 'opening' | 'interior' =
         () => maps.delete(file)
       )
     }
-    map = new T.Texture()
     // Nearby streets can be mounted behind the camera. Leave those
     // textures on the CPU until Three actually draws their elevations.
-    const prepared = usage === 'district' ? undefined : firstUpload(map, url)
+    // The original Market Hill WebPs also supply close sash and casement
+    // windows. Avoid decoding them synchronously in the middle of a draw.
+    const prepared = usage === 'district' && url !== file ? undefined : firstUpload(map, url)
     if (prepared) void prepared.catch(original)
     else map = new T.TextureLoader().load(url, undefined, undefined, original)
   } else map = new T.TextureLoader().load(url)
-  if (usage === 'interior') map.wrapS = T.RepeatWrapping
-  configurePhoto(map, file)
-  map.userData.shared = true
-  maps.set(file, map)
   return map
 }
 
@@ -520,19 +548,19 @@ export function surface(name: string, instanced = false): T.Material {
   }
   if (name === 'schools' || name === 'caius')
     return new T.MeshStandardMaterial({
-      map: photo('/senate/' + name + '.jpg'),
+      map: photo(skyline[name]),
       roughness: 0.81,
       color: new T.Color().setScalar(name === 'schools' ? 1.64 : 0.86),
     })
   if (name === 'senate')
     return new T.MeshStandardMaterial({
-      map: photo('/senate/south.jpg'),
+      map: photo(skyline.senate),
       roughness: 0.78,
       color: new T.Color().setScalar(0.91),
     })
   if (name === 'stmary')
     return new T.MeshStandardMaterial({
-      map: photo('/market-photo/stmary.jpg'),
+      map: photo(skyline.stmary),
       roughness: 0.71,
       envMapIntensity: 0.79,
     })

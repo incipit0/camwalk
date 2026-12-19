@@ -2,6 +2,7 @@ import { useRef, useEffect, useLayoutEffect, useState, type MutableRefObject } f
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
+import { beginTextureDetail, updateTextureDetail } from './three/textureDetail'
 import { DroppedItems } from './three/MarketLife'
 import { Footprints, Plus, Settings, UserRound, View } from 'lucide-react'
 import { type Player, type Pose, type Room } from '@camwalk/shared'
@@ -33,6 +34,11 @@ type WorldProps = {
   localMove: (p: Pose) => void
 }
 const noEffects = () => ({ bell: -Infinity, sip: -Infinity, sparkle: -Infinity })
+
+function StreetDetail() {
+  useFrame(updateTextureDetail, 2)
+  return null
+}
 
 function Visitor({
   player,
@@ -121,6 +127,7 @@ export function World({
   interact,
   localMove,
 }: WorldProps) {
+  useLayoutEffect(beginTextureDetail, [])
   const { comfort, sensitivity } = preferences
   const pose = useRef<Pose>({ ...me, bodyYaw: me.bodyYaw ?? me.yaw })
   const third = useRef(1)
@@ -154,6 +161,7 @@ export function World({
   return (
     <div className="world">
       <PlayScene canvas={canvas} night={night} rain={rain} suspended={!!room.lobby}>
+        <StreetDetail />
         <DroppedItems socket={socket} />
         <Pilot
           {...{ travel, finishTravel }}
