@@ -11,14 +11,17 @@ Both areas share one quality standard. Follow [AGENTS.md](AGENTS.md) to look up 
 
 The [boundary](shared/boundary.json) defines CamWalk’s whole playable world, about 16.4 km². Scenery beyond the edge provides context for the streets inside it.
 
-## P0 · Reliable exploration
+## P0 · Performance and reliability
 
-Keep search, pins, teleport and walking consistent with safe public approaches. Preserve multiplayer and smooth movement as detail grows. Use the [destination audit](tools/verification/README.md#destination-checks) and test affected walks in game.
+- Keep exploration smooth on phones and desktops, including when turning, crossing districts or travelling across the map.
+- Load detail progressively and reuse geometry and textures to keep downloads and memory use low.
+- Keep [search, pins, walking and teleport destinations](tools/verification/README.md#destination-checks) consistent with safe public approaches.
+- Maintain reliable collision and multiplayer as the city gains detail.
 
 ## P1 · Street-level fidelity
 
-Prioritise central Cambridge while the regional branch brings the rest of the map up to the same standard. Check placement, proportions, current frontages, paving, kerbs and street furniture against dated evidence.
+- Recreate Cambridge’s distinctive buildings, shopfronts, paving and public spaces from dated evidence. Prioritise the centre while bringing surrounding districts up to the same standard.
+- Preserve the details that make each place recognisable across different lighting and weather conditions.
+- Bring streets and the river to life with [pedestrians, cyclists, traffic, punts and local sounds](docs/tasks/street-life.md).
 
-Compare streets and buildings across both areas for recurring features. Share geometry, materials and textures for features such as sash windows, brick courses and kerbs. Vary dimensions and spacing by site, and reserve bespoke work for details that make a place recognisable. Check the effect on download size, startup time and frame times.
-
-Use the [fixed survey](tools/streets/README.md) for regressions. The target is at least 96 whole-street matches out of 100 in an [independent review](tools/verification/README.md). Report the area sampled. A central result cannot establish regional coverage.
+Use the [fixed survey](tools/streets/README.md) to catch regressions. Aim for at least 96 whole-street matches out of 100 in an [independent review](tools/verification/README.md). Report which area was sampled.

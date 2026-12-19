@@ -1,6 +1,6 @@
 # Core · Central Cambridge and shared systems
 
-Follow [AGENTS.md](../../AGENTS.md). Own the detailed centre, P0 and P1 improvements and integration. Choose priorities continuously from gameplay, destination failures and street comparisons.
+Improve central Cambridge and maintain the shared systems that keep the whole city running smoothly. Use the [roadmap](../../ROADMAP.md) to prioritise work and [AGENTS.md](../../AGENTS.md) to identify the features in scope.
 
 ## Extent
 
