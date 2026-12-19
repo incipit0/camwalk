@@ -3,17 +3,24 @@
     {
       "name": "iMobile",
       "address": "19–20 Market Street",
-      "source": "https://www.imobile.co.uk/stores/cambridge"
+      "source": "https://www.imobile.co.uk/stores/cambridge",
+      "windows": "Narrow mullions and glass following the curved corner. The arrangement of stock is illustrative."
     },
     {
       "name": "Ben’s Cookies",
       "address": "21 Market Street",
-      "source": "https://www.benscookies.com/stores/cambridge-city-centre/"
+      "source": "https://www.benscookies.com/stores/cambridge-city-centre/",
+      "windows": "Recessed glass entrance between two curved display bays. Carved timber rails and open floral transoms follow the description in Historic England listing 1268373."
     },
     {
       "name": "Pret A Manger",
       "address": "22 Market Street",
-      "source": "https://www.pret.com/en-GB/shop-finder/l/cambridge/22-market-street/10882"
+      "source": "https://ratings.food.gov.uk/business/1534392/pret-a-manger-market-street-cambridge",
+      "windows": "The window counter, stools, pendants and takeaway stock are estimates."
     }
-  ]
+  ],
+  "issues": [
+    "The no. 21 glazing radius, recess depth and carved leaf and flower patterns are approximations. The figurative carving is omitted."
+  ],
+  "lastVerified": "2026-12-19"
 }

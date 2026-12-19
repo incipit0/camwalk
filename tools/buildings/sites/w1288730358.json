@@ -4,10 +4,29 @@
       "name": "Taco Bell",
       "address": "10 Market Street",
       "source": "https://ratings.food.gov.uk/business/1527807/tacobell-cambridge-cambridge"
+    },
+    {
+      "name": "Caffè Nero",
+      "address": "11 Market Street",
+      "source": "https://forge-cp.com/wp-content/uploads/2025/03/Forge-Caffe-Nero-Cambridge-Brochure.pdf#page=6",
+      "windows": "The blue fascia and ground-floor glazing sit beneath three framed first-floor bays. The counter, pastries and cup arrangement are illustrative."
+    },
+    {
+      "name": "TK Maxx",
+      "address": "12–13 Market Street",
+      "source": "https://ratings.food.gov.uk/business/1473440",
+      "windows": "Two-storey glazed entrance with projecting balcony and stone surround. The neighbouring Caffè Nero particulars show the frontage."
+    },
+    {
+      "name": "Former TGJones",
+      "address": "14–15 Market Street",
+      "source": "https://www.geograph.org.uk/photo/8147986",
+      "windows": "The blue fascia comes from the August 2025 view. The lowered grille and unlit display bays represent the closed shop."
     }
   ],
   "issues": [
-    "The 10–15 range contains several units. The inspection gives Market Street while the local map node uses Market Passage."
+    "The 10–15 range contains several units. The Taco Bell inspection gives Market Street while the local map node uses Market Passage.",
+    "The stationer closed in September 2026. The precise shutter pattern and the state of the old signs after closure remain unverified."
   ],
-  "lastVerified": "2026-12-18"
+  "lastVerified": "2026-12-19"
 }

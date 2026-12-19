@@ -12,6 +12,7 @@ const stone = 'portland:#eadbc1'
 const pale = '#f2ebdf'
 const iron = 'metal:#272734'
 const steel = 'metal:#bdbfc2'
+const pane = 'plateGlass:#88999f'
 const white = '!#fffdf0'
 const red = '#ba1435'
 const blue = '#355599'
@@ -110,9 +111,12 @@ function parapet(k: Kit, w: number, top: number, brick: string) {
 }
 
 function doors(k: Kit, x: number, w: number, frame: string) {
+  k.box(x, 0.054, 0.249, w, 0.06, 0.301, '#746e68')
+  k.box(x, 0.083, 0.248, w, 0.016, 0.111, steel)
   for (const i of [-1, 0, 1]) k.box(x + (i * w) / 2, 1.317, 0.196, 0.053, 2.576, 0.081, frame)
   for (const y of [0.089, 2.602]) k.box(x, y, 0.194, w, 0.089, 0.079, frame)
   for (const s of sides) {
+    k.box(x + s * (w / 2 + 0.032), 1.329, 0.263, 0.046, 2.632, 0.214, frame)
     const u = x + s * 0.139
     k.cyl(u, 1.285, 0.302, 0.026, 0.026, 1.415, steel)
     for (const y of [0.6, 1.97]) k.box(u, y, 0.267, 0.045, 0.045, 0.115, steel)
@@ -127,8 +131,11 @@ function stationer(k: Kit, w: number) {
   }
   // Keep the blue fascia and the two deep display bays, with unlit
   // glazing and the metal grille down behind the central doors.
-  k.box(0, 1.62, 0.12, w, 3.21, 0.058, 'glass:#43454a')
-  for (let i = 0; i < 22; i++) k.box(0, 0.14 + i * 0.14, 0.155, 4.708, 0.044, 0.015, '#757276')
+  k.box(0, 1.62, 0.12, w, 3.21, 0.058, '#36353b')
+  k.box(0, 1.561, 0.189, 4.734, 2.966, 0.009, pane)
+  for (let i = 0; i < 22; i++) k.box(0, 0.14 + i * 0.14, 0.165, 4.708, 0.04, 0.012, 'metal:#77767c', 0.28)
+  for (let i = -3; i <= 3; i++) k.box(i * 0.695, 1.58, 0.159, 0.019, 3.038, 0.014, 'metal:#5b585b')
+  k.box(0, 3.094, 0.223, 4.74, 0.19, 0.191, iron)
   for (const s of sides) {
     for (const offset of [0.32, 3.634]) {
       const x = s * (w / 2 - offset)
@@ -136,11 +143,15 @@ function stationer(k: Kit, w: number) {
       for (let i = 1; i <= 7; i++) k.box(x, i * 0.455, 0.336, 0.594, 0.016, 0.016, '#998e86')
       for (const y of [0.224, 3.2, 3.674, 4.023]) k.box(x, y, 0.256, 0.741, 0.195, 0.327, stone)
     }
-    const bay = s * 4.339
+    const bay = s * (w / 2 - 1.977)
     k.box(bay, 0.21, 0.256, 2.746, 0.42, 0.236, stone)
     k.box(bay, 0.426, 0.252, 2.694, 0.058, 0.296, pale)
-    k.box(bay, 2.59, 0.164, 2.694, 0.046, 0.044, steel)
-    k.box(bay, 1.782, 0.161, 0.031, 2.755, 0.038, steel)
+    // Shadowed head, empty sill and narrow metal stops in the outer plane.
+    k.box(bay, 3.053, 0.221, 2.71, 0.102, 0.203, '#37343b')
+    k.box(bay, 0.483, 0.216, 2.71, 0.066, 0.169, '#726c64')
+    k.box(bay, 1.759, 0.294, 2.694, 2.506, 0.009, 'glass:#43454a')
+    for (const u of [-1.339, 0, 1.339]) k.box(bay + u, 1.768, 0.312, 0.031, 2.571, 0.038, steel)
+    k.box(bay, 2.59, 0.316, 2.694, 0.046, 0.044, steel)
   }
   doors(k, 0, 3.39, steel)
   k.box(0, 3.645, 0.185, w, 0.874, 0.214, blue)
@@ -152,7 +163,7 @@ function stationer(k: Kit, w: number) {
 function maxx(k: Kit, w: number) {
   parapet(k, w, 11.64, 'stock:#c9b396')
   for (const x of [-2.59, 0, 2.59]) sash(k, x, 8.297, 2.26)
-  k.box(0, 1.452, 0.122, w - 0.68, 2.9, 0.056, 'shopWindow:#afa595')
+  k.box(0, 1.452, 0.122, w - 0.68, 2.9, 0.056, 'retailWindow:#afa595')
   k.box(0, 5.312, 0.122, w - 0.68, 3.3, 0.056, 'glass:#514c4d')
   for (const s of sides) {
     k.box(s * 1.51, 5.223, 0.186, 0.078, 2.774, 0.14, iron)
@@ -163,6 +174,7 @@ function maxx(k: Kit, w: number) {
   k.box(0, 6.646, 0.216, 4.343, 0.12, 0.075, iron)
   k.box(0, 3.31, 0.191, 4.34, 1.321, 0.169, pale)
   k.box(0, 2.936, 0.285, 4.31, 0.553, 0.059, red)
+  k.box(0, 2.651, 0.252, 4.318, 0.046, 0.243, iron)
   doors(k, 0, 3.772, iron)
   for (const s of sides) {
     k.box(s * (w / 2 - 0.238), 3.943, 0.252, 0.476, 7.886, 0.574, stone)
@@ -179,7 +191,11 @@ function maxx(k: Kit, w: number) {
     k.box(i * 0.699, 4.452, 1.01, 0.047, 1.101, 0.068, steel)
     k.cyl(i * 0.616, 3.748, 0.886, 0.044, 0.044, 0.03, '!#ffe3a0')
   }
-  for (const s of sides) k.box(s * 2.096, 5.01, 0.548, 0.082, 0.079, 1.014, steel)
+  k.box(0, 4.456, 0.992, 4.186, 1.028, 0.013, pane)
+  for (const s of sides) {
+    k.box(s * 2.096, 5.01, 0.548, 0.082, 0.079, 1.014, steel)
+    k.box(s * 2.096, 4.456, 0.564, 0.013, 1.028, 0.876, pane)
+  }
   k.box(0, 5.01, 1.011, 4.267, 0.081, 0.084, steel)
   k.box(0, 7.389, 0.255, w, 1.036, 0.57, stone)
   k.box(0, 7.976, 0.287, w, 0.163, 0.69, pale)
@@ -194,27 +210,48 @@ function nero(k: Kit, w: number) {
   for (const x of [-1.62, 1.62]) sash(k, x, 8.865, 1.746)
   k.box(0, 8.345, 0.115, w, 0.142, 0.154, stone)
   k.box(0, 1.579, 0.121, w, 3.129, 0.064, 'cafeWindow:#f0c994')
+  const bay = w / 2 - 0.566 - 1.14
   for (const s of sides) {
     k.box(s * (w / 2 - 0.283), 1.596, 0.195, 0.566, 3.18, 0.298, stone)
+    const x = s * (1.14 + bay / 2)
+    k.box(x, 1.553, 0.37, bay, 2.922, 0.01, pane)
+    for (const y of [0.087, 2.602]) k.box(x, y, 0.37, bay, 0.061, 0.061, steel)
+    k.box(s * (w / 2 - 0.594), 1.558, 0.343, 0.056, 2.966, 0.117, steel)
     k.cyl(2.294 * s, 2.738, 0.226, 0.012, 0.012, 0.76, iron)
     k.ball(2.294 * s, 2.339, 0.23, 0.133, 0.135, 0.108, '!#ffd992')
   }
   doors(k, 0, 2.176, steel)
-  // Lit pastry case, timber counter and takeaway cup stacks.
+  // The case and cups sit between the parallax room and the glass.
   k.box(-2.199, 0.403, 0.221, 1.913, 0.806, 0.13, '#704b34')
   k.box(-2.199, 1.177, 0.199, 1.899, 0.742, 0.061, '#2e2726')
-  for (const y of [0.842, 1.094, 1.346]) {
+  k.box(-2.199, 0.098, 0.267, 1.913, 0.105, 0.116, '#362d28')
+  k.box(-2.199, 1.564, 0.253, 1.932, 0.053, 0.199, iron)
+  for (const d of sides) {
+    k.box(-2.199 + d * 0.945, 1.17, 0.261, 0.042, 0.759, 0.201, iron)
+    k.box(-2.199 + d * 0.467, 0.473, 0.297, 0.854, 0.531, 0.025, '#895837')
+  }
+  for (let level = 0; level < 3; level++) {
+    const y = 0.842 + level * 0.252
     k.box(-2.199, y, 0.287, 1.906, 0.032, 0.136, steel)
-    k.box(-2.199, y + 0.19, 0.261, 1.889, 0.014, 0.062, '!#ffe8a2')
-    for (let i = -3; i <= 3; i++)
-      k.ball(-2.199 + i * 0.249, y + 0.084, 0.29, 0.105, 0.062, 0.055, y > 1.25 ? '#c38646' : '#eab268')
+    k.box(-2.199, y + 0.19, 0.261, 1.889, 0.014, 0.062, '!#fbd993')
+    for (let i = -3; i <= 3; i++) {
+      const x = -2.199 + i * 0.249
+      if (level === 0) {
+        k.box(x, y + 0.056, 0.282, 0.194, 0.08, 0.124, '#9d5a36')
+        k.box(x, y + 0.103, 0.282, 0.197, 0.017, 0.127, '#f5cf8b')
+      } else {
+        k.ball(x, y + 0.066, 0.287, 0.099, 0.055, 0.059, level === 1 ? '#e4ac62' : '#b8743c')
+      }
+    }
+    for (const s of sides) k.box(-2.199 + s * 0.378, y + 0.032, 0.351, 0.128, 0.081, 0.008, pale)
   }
   k.box(2.243, 0.912, 0.239, 1.96, 0.089, 0.19, '#704b34')
-  for (let i = 0; i < 4; i++) {
-    const x = 1.806 + i * 0.253
-    k.cyl(x, 1.051, 0.247, 0.079, 0.058, 0.198, blue)
-    k.cyl(x, 1.152, 0.247, 0.086, 0.086, 0.023, pale)
+  for (const s of sides) k.box(2.243 + s * 0.893, 0.464, 0.246, 0.067, 0.83, 0.169, '#533623')
+  for (const x of [1.806, 2.014, 2.773]) {
+    k.cyl(x, 1.031, 0.247, 0.06, 0.044, 0.148, blue)
+    k.cyl(x, 1.112, 0.247, 0.065, 0.065, 0.02, pale)
   }
+  k.box(0, 3.007, 0.248, w - 1.137, 0.087, 0.251, '#26232c')
   k.box(0, 3.637, 0.193, w, 1.041, 0.298, '#779cd8')
   k.box(0, 3.152, 0.223, w, 0.201, 0.314, iron)
   k.sign(0, 3.152, 0.389, 2.788, 0.191, 'THE ITALIAN COFFEE CO', '#232330', '#f3ebdc', 0, sans)
