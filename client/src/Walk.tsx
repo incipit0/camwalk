@@ -251,6 +251,11 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     if (action === 'tea') summon()
     if (action === 'lore') summon('Tell me a local story')
   }
+  function takeServing() {
+    if (!me.item || me.item.servings === 0) return
+    socket.emit('sip')
+    chime([480, 604], 0.16)
+  }
   useEffect(() => {
     if (waiting) return
     const onTip = (id: string) => {
@@ -262,25 +267,34 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Escape') {
+        close()
+        return
+      }
+      if (
+        e.defaultPrevented ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input, textarea, select')))
+      )
+        return
       if (!open && e.code === 'KeyH') {
-        if (
-          e.target instanceof HTMLElement &&
-          (e.target.isContentEditable || e.target.matches('input, textarea, select'))
-        )
-          return
         e.preventDefault()
         setOpen((current) => (current === 'hidden' ? null : 'hidden'))
         return
       }
-      if ((open === null || open === 'guide') && e.code === 'KeyM' && !(e.target instanceof HTMLInputElement)) {
+      if ((open === null || open === 'guide') && e.code === 'KeyM') {
         e.preventDefault()
         setOpen(open === 'guide' ? null : 'guide')
+        return
       }
-      if (!open && e.code === 'KeyG' && me.item) socket.emit('drop')
-      if (e.key === 'Escape') {
-        close()
+      if (open) return
+      if (e.code === 'KeyP') {
+        e.preventDefault()
+        summon()
       }
-      if (!open && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (e.code === 'KeyF') takeServing()
+      if (e.code === 'KeyG' && me.item) socket.emit('drop')
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         setOpen('chat')
       }
@@ -454,22 +468,22 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         <VoiceControls voice={voice} visible={me.public} open={() => setOpen('voice')} />
       </div>
       <div className="summon tools">
-        <button className="key bell" onClick={() => summon()}>
+        <button className="key bell" aria-keyshortcuts="P" onClick={() => summon()}>
           <Bell />
           Hey Pip!
+          <kbd aria-hidden="true">P</kbd>
         </button>
         {me.item && (
           <button
             className="key item"
+            aria-keyshortcuts="F"
             data-market={me.item.servings !== undefined || undefined}
             title={me.item.itemName}
             disabled={me.item.servings === 0}
-            onClick={() => {
-              socket.emit('sip')
-              chime([480, 604], 0.16)
-            }}
+            onClick={takeServing}
           >
             {me.item.emoji} {servingLabel(me.item)}
+            <kbd aria-hidden="true">F</kbd>
           </button>
         )}
         {me.item && (
@@ -477,6 +491,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
             className="tool"
             title="Drop item (G)"
             aria-label="Drop item"
+            aria-keyshortcuts="G"
             onClick={() => socket.emit('drop')}
           >
             <PackageOpen size={18} />

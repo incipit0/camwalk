@@ -129,9 +129,10 @@ export function HelpDialog({ close }: { close: () => void }) {
               Pip and shortcuts
             </h3>
             <p>
-              Ask Pip for a story, a treat or directions. Try “Walk me to Pembroke”. Press <strong>G</strong> to
-              put down an item, <strong>V</strong> to switch views and <strong>H</strong> to hide or show names
-              and controls. <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
+              Press <strong>P</strong> to ask Pip for a story, a treat or directions. Try “Walk me to Pembroke”.
+              Use <strong>F</strong> to eat or drink and <strong>G</strong> to put down an item. Press{' '}
+              <strong>V</strong> to switch views and <strong>H</strong> to hide or show names and controls.{' '}
+              <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
             </p>
           </section>
         </div>

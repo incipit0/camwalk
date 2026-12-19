@@ -333,6 +333,20 @@
   left: 50%;
   translate: -50%;
 }
+.summon kbd {
+  color: inherit;
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  font:
+    900 13px/18px Nunito,
+    sans-serif;
+  padding: 0 5px;
+}
+@media (pointer: coarse), (max-width: 1000px) {
+  .summon kbd {
+    display: none;
+  }
+}
 .key.bell {
   background: #ffd37d;
   font: 700 21px 'Pixelify Sans';
