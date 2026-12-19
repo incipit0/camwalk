@@ -1,6 +1,6 @@
 import { city, type Vec2 } from '../geo'
 import type { Kit } from './kit'
-import { laneWays, marketLanes, sections, cover, terrace, type Row } from './MarketLanes'
+import { laneWays, marketLanes, sections, cover, insetPanel, terrace, type Row } from './MarketLanes'
 
 // Cross sections follow the bends of the surveyed pedestrian ways. Each side
 // has its own width to stop the stone at shop thresholds and church walls.
@@ -43,49 +43,156 @@ function rounded(rows: Row[]) {
   output.push(rows[rows.length - 1])
   return output
 }
-function ribbon(k: Kit, rows: Row[], use: 'market' | 'rose' | 'petty' | 'mary') {
-  for (const { a, b, d, quad } of sections(k, rows)) {
-    function drain(sign: number, x: number, width: number, y: number) {
-      quad(x * sign, (x + width) * sign, y, 'grate:#544f49')
-      for (const t of [x, x + width - 0.012]) quad(sign * t, sign * (t + 0.012), y + 0.001, iron)
+type Station = {
+  along: number
+  right: number
+  point(offset: number, height: number): [number, number, number]
+}
+
+// Mitre each kerb and half-flag at the section ends. Continue a stone
+// spanning two sections through the cut, using one 610 × 450 mm slab
+// from dressFlags per tile. Each 1.8 m shift picks a new stone sample.
+function dressedEdge(k: Kit, a: Station, b: Station, sign: number, top: number, checked: boolean) {
+  function course(from: number, to: number, pitch: number, y: number, h: number, tones: string[]) {
+    const edgeAt = (offset: number, height: number) => {
+      const p = a.point(sign * offset, height),
+        q = b.point(sign * offset, height)
+      return (t: number): [number, number, number] => {
+        const f = (t - a.along) / (b.along - a.along)
+        return [p[0] + f * (q[0] - p[0]), height, p[2] + f * (q[2] - p[2])]
+      }
     }
-    if (use === 'market' || use === 'mary') {
+    const inner = edgeAt(from, y),
+      outer = edgeAt(to, h)
+    for (let i = Math.floor(a.along / pitch); i * pitch < b.along; i++) {
+      const start = Math.max(a.along, i * pitch),
+        end = Math.min(b.along, (i + 1) * pitch)
+      if (end - start < 1e-7) continue
+      const p = inner(start),
+        q = outer(start),
+        r = outer(end),
+        s = inner(end)
+      const phase = 1.8 * (i % 17)
+      const u = phase + 0.61 * (start / pitch - i),
+        v = phase + 0.61 * (end / pitch - i)
+      const tone = tones[i % tones.length]
+      k.tri(p, q, r, tone, [
+        [u, 0],
+        [u, 0.45],
+        [v, 0.45],
+      ])
+      k.tri(p, r, s, tone, [
+        [u, 0],
+        [v, 0.45],
+        [v, 0],
+      ])
+    }
+  }
+  course(1.602, 1.812, 0.943, top, top - 0.001, ['flags:#ccc7bc', 'flags:#bebaae', 'flags:#c9c3ba'])
+  if (checked) {
+    course(1.812, 2.065, 0.493, 0.031, 0.031, ['flags:#948e82', 'flags:#d6c3a2'])
+    course(2.065, 2.318, 0.493, 0.031, 0.031, ['flags:#dfcfb1', 'flags:#9e998d'])
+  }
+}
+
+// Meet the oblique end of Market Hill’s asphalt between the kerbs by
+// the lamp. The outer stones also slope onto the square at the return.
+const marketCorner = 82.97
+function apronRamp(k: Kit, a: Station, b: Station) {
+  const [road, cap] = line('w147493268').slice(-3)
+  const slope = (road[0] - cap[0]) / (road[1] - cap[1])
+  const profile = (node: Station) => {
+    const [x, , z] = node.point(0, 0)
+    const y = 0.031
+    let width = node.right,
+      lip = x >= marketCorner ? -0.026 : y
+    const crossing = x > 77.5 && x < 82.5
+    if (crossing) {
+      const [u, , v] = node.point(1, 0)
+      // Project the footway onto the cap of the final full-width span.
+      width = (cap[1] - z + slope * (cap[0] - x)) / (v - z + slope * (u - x))
+      lip = -0.008
+    }
+    const offsets = [1.588, 1.602, 1.812, width - 0.62, width - 0.167, width]
+    const heights = [0.023, y + 0.001, y, y, lip + (y - lip) * (0.167 / 0.62), lip]
+    const points = offsets.map((d, i) => node.point(d, heights[i]))
+    const uv = offsets.map((d): Vec2 => [d, node.along])
+    return { points, uv, crossing }
+  }
+  const from = profile(a),
+    to = profile(b)
+  const flags = 'flags:#e1ceab'
+  const border = 'flags:#b9b1a3'
+  if (!from.crossing && to.crossing) {
+    // Cut the last flag back to the western kerb at the dropped corner.
+    const p = from.points[5],
+      r = to.points[5],
+      x = r[0] + slope * (p[2] - r[2])
+    const [u, , v] = a.point(0, 0),
+      t = (x - p[0]) / a.right
+    k.tri(p, [x, p[1], p[2]], r, border, [
+      from.uv[5],
+      [a.right + (p[0] - u) * t, a.along + (p[2] - v) * t],
+      to.uv[5],
+    ])
+  }
+  for (const [i, material] of [edge, 'flags:#ccc7bc', flags, flags, border].entries()) {
+    k.tri(from.points[i], from.points[i + 1], to.points[i + 1], material, [
+      from.uv[i],
+      from.uv[i + 1],
+      to.uv[i + 1],
+    ])
+    k.tri(from.points[i], to.points[i + 1], to.points[i], material, [from.uv[i], to.uv[i + 1], to.uv[i]])
+  }
+}
+
+// The warm pavers cool towards the grey blocks under the telephone boxes.
+function brickLane(x: number) {
+  if (x < 79.5) return 'herringbone:#dec1ad'
+  if (x < 81) return 'herringbone:#d3bfaf'
+  if (x < 82) return 'herringbone:#ccc0b6'
+  if (x < marketCorner) return 'herringbone:#c1c0bf'
+  if (x < 126) return 'brindle:#b7c3cd'
+  if (x < 129) return 'brindle:#c0c4c6'
+  if (x < 132) return 'brindle:#c7c6c1'
+  return 'brindle:#d2c7bb'
+}
+function ribbon(k: Kit, rows: Row[], route: 'market' | 'rose' | 'petty') {
+  for (const { a, b, d, quad } of sections(k, rows)) {
+    if (route === 'market') {
       // On the north of Market Hill, the grilles have a single soldier
       // course beside them. The checked paving only begins after the
       // crossing by Market House, on the approach to Market Street.
       // https://panoramax.ign.fr/#focus=pic&pic=8999e7ec-1213-4d9b-b20c-a7caf11ea259
       const east = a.point(0, 0)[0]
-      const rim = use === 'market' && east < 122
-      const crossing = use === 'market' && east > 113.5 && east < 127.8
+      const mary = east < marketCorner
+      const rim = !mary && east < 122
+      const crossing = east > 113.5 && east < 127.8
       const run = rim ? 1.352 : 1.442
-      quad(
-        -run,
-        run,
-        0.002,
-        use === 'mary'
-          ? 'herringbone:#dec1ad'
-          : east < 126
-            ? 'brindle:#b7c3cd'
-            : east < 129
-              ? 'brindle:#c0c4c6'
-              : east < 132
-                ? 'brindle:#c7c6c1'
-                : 'herringbone:#d2c7bb'
-      )
+      quad(-run, run, 0.002, brickLane(east))
       for (const sign of [-1, 1]) {
         const side = sign === 1 ? 'right' : 'left'
         if (rim) quad(sign * run, sign * 1.442, 0.002, 'flags:#928e82', 0.002, sign * run, sign * 1.442, 2.21)
-        drain(sign, 1.442, 0.139, 0.002)
+        // Meet the channel at its flanges to keep the grating clear at
+        // grazing angles. Its UVs stay in metres through each bend.
+        quad(sign * 1.442, sign * 1.455, 0.002, 'metal:#766655', 0.003)
+        quad(sign * 1.455, sign * 1.568, 0.003, 'grate:#5b534b')
+        quad(sign * 1.568, sign * 1.581, 0.003, iron, 0.002)
         quad(sign * 1.581, sign * 1.588, 0.002, 'stone:#6d645c', 0.023)
-        // Carry the stalls' edge above the return kerb of Market Hill.
-        const top = rim && sign > 0 ? 0.051 : 0.032
+        if (sign > 0 && mary && east > 76.5) {
+          apronRamp(k, a, b)
+          continue
+        }
+        const top = 0.032
         quad(sign * 1.588, sign * 1.602, 0.023, edge, top)
-        quad(sign * 1.602, sign * 1.812, top, 'flags:#ccc7bc')
+        const checked = !mary && !rim && !crossing
+        if (mary) quad(sign * 1.602, sign * 1.812, top, 'flags:#ccc7bc', top - 0.001)
+        else dressedEdge(k, a, b, sign, top, checked)
         // The west end at Radcliffe Court (September 2020 Street View).
         // Unchecked slabs extend past the red projecting Five Guys sign,
         // which lies opposite x=127 on the centreline.
         if (crossing && sign < 0) {
-          quad(-1.812, -a.left, 0.031, 'flags:#e0d0b2', 0.031, -1.812, -b.left)
+          quad(-1.812, -a.left, 0.031, 'york:#e0d0b2', 0.031, -1.812, -b.left)
           continue
         }
         if (rim) {
@@ -95,69 +202,60 @@ function ribbon(k: Kit, rows: Row[], use: 'market' | 'rose' | 'petty' | 'mary') 
           } else {
             // Span the narrow triangular gaps where the stalls turn
             // diagonally to meet the apron of Market House.
-            const widening = (x: number) => Math.max(0, Math.min(2.351, (118 - x) * 0.676))
+            const widening = (x: number) => Math.max(0, Math.min(2.351, (118.55 - x) * 0.676, (x - 84) * 0.54))
             // The darker field turns towards the market, leaving a
             // curved shoulder of flagstones at the lip of the square.
             const arc = (x: number) => 1.812 + Math.max(0, Math.min(1, (x - 118) / 5.05)) ** 2 * 1.35
             const here = arc(east),
               next = arc(b.point(0, 0)[0])
-            if (next > 1.812 && here > 1.812) quad(1.812, here, 0.05, 'flags:#d7cbb6', 0.05, 1.812, next)
+            if (next > 1.812 || here > 1.812) quad(1.812, here, 0.031, 'flags:#d7cbb6', 0.031, 1.812, next)
             // The narrow apron outside the stall pitches repeats the
             // carriageway bond. It tapers out at the Market House corner.
             const width = (x: number) => Math.min(1.72, Math.max(0, (113.5 - x) * 0.48))
             const start = here + width(east),
               end = next + width(b.point(0, 0)[0])
-            if (start > here || end > next) quad(here, start, 0.05, 'herringbone:#b9b9af', 0.05, next, end)
-            quad(
-              start,
-              a.right + widening(a.point(0, 0)[0]),
-              0.05,
-              'cobble:#a89f94',
-              0.05,
-              end,
-              b.right + widening(b.point(0, 0)[0]),
-              1.396
-            )
+            if (start > here || end > next) {
+              // Close the cut bricks into the rougher stall pitches
+              // with a narrow course of smaller blocks (survey m18).
+              const u = Math.max(here, start - 0.157),
+                v = Math.max(next, end - 0.157)
+              quad(here, u, 0.031, 'herringbone:#b9b9af', 0.031, next, v)
+              quad(u, start, 0.031, 'setts:#a99b8c', 0.031, v, end, 1.136)
+            }
+            // The outer course falls onto the square. End the fall in a
+            // triangular cut before the level paving at Market House.
+            const outer = a.right + widening(east),
+              far = b.right + widening(b.point(0, 0)[0])
+            const u = east < 116.89 ? outer - 0.62 : outer,
+              v = b.point(0, 0)[0] < 116.89 ? far - 0.62 : far
+            const cobble = 'cobble:#a89f94',
+              scale = 1.396
+            quad(start, u, 0.031, cobble, 0.031, end, v, scale)
+            if (v < far) quad(u, outer, 0.031, cobble, -0.026, v, far, scale)
+            else if (u < outer)
+              k.tri(a.point(u, 0.031), a.point(outer, -0.026), b.point(far, 0.031), cobble, [
+                [u * scale, a.along * scale],
+                [outer * scale, a.along * scale],
+                [far * scale, b.along * scale],
+              ])
           }
           continue
         }
-        quad(sign * 1.812, sign * a[side], 0.031, 'flags:#e1ceab', 0.031, sign * 1.812, sign * b[side])
-        if (use === 'market' && !crossing) {
-          // Alternating half-flags outside the granite kerbs. Interpolate
-          // along each mitered bend so the grey insets follow the street.
-          const tile = 0.493
-          function corner(offset: number, t: number): [number, number, number] {
-            const u = a.point(sign * offset, 0.034),
-              v = b.point(sign * offset, 0.034)
-            const f = (t - a.along) / d
-            return [u[0] + f * (v[0] - u[0]), 0.034, u[2] + f * (v[2] - u[2])]
-          }
-          for (let i = Math.floor(a.along / tile); i * tile < b.along; i++) {
-            const u = Math.max(a.along, i * tile + 0.004),
-              v = Math.min(b.along, (i + 1) * tile - 0.004)
-            if (v <= u) continue
-            const x = 1.813 + (i % 2) * 0.253,
-              r = x + 0.248
-            const p = corner(x, u),
-              q = corner(r, u),
-              t = corner(x, v),
-              s = corner(r, v)
-            const m = i % 3 === 0 ? 'flags:#a59f92' : 'flags:#978f81'
-            k.tri(p, q, t, m, [
-              [x, u],
-              [r, u],
-              [x, v],
-            ])
-            k.tri(q, t, s, m, [
-              [r, u],
-              [x, v],
-              [r, v],
-            ])
-          }
-        }
+        // Lay the buff flags beside the checked strip to avoid competing
+        // depth and a second set of joints beneath the half-flags.
+        const start = sign * (checked ? 2.318 : 1.812)
+        quad(
+          start,
+          sign * a[side],
+          0.031,
+          checked ? 'york:#e1ceab' : 'flags:#e1ceab',
+          0.031,
+          start,
+          sign * b[side]
+        )
       }
     } else {
-      const rose = use === 'rose'
+      const rose = route === 'rose'
       const y = rose ? 0.006 : 0.009
       quad(
         -a.left,
@@ -246,7 +344,7 @@ function marketHouse(k: Kit) {
   const black = 'metal:#232428'
   for (const [x, z, y] of [
     [120.41, -199.86, 0.031],
-    [122.35, -196.24, 0.05],
+    [122.35, -196.24, 0.031],
   ])
     k.at(x, y, z, 0.498, () => {
       k.box(0, 0.48, 0, 0.198, 0.96, 0.198, black)
@@ -395,15 +493,26 @@ export function shoppingStreets(k: Kit) {
   ]
   // Continue around the north rim of Market Hill towards the telephone
   // boxes. The turn at Franco Manca is visible in Geograph 8164910.
+  // One mitred turn between St Mary’s Street and Market Hill. Separately
+  // capped ribbons left a gap beside the church and overlapped at GAIL’s.
+  // Extend the broad northern flags to the surveyed shop line w13864148.
+  const mary: Row[] = line('w147493298')
+    .slice(0, -1)
+    .map(([x, z]) => [x, z, x < 50 ? 6.84 : x > 77 ? 7.85 : 8.16, 5.14])
   const hill: Row[] = [
-    [82.97, -173.33, 6.35, 4.05],
+    [marketCorner, -173.33, 7.32, 4.86],
     [96.12, -179.99, 6.54, 4.85],
     [106.73, -189.36, 5.04, 4.56],
     [111.34, -193.15, 5.6, 5.16],
   ]
-  ribbon(k, rounded([...hill, ...rows]), 'market')
+  // Keep the flags out of the granite fan at Senate House Hill.
+  ribbon(k, rounded([[27.16, -169.08, 4.4, 4.62], ...mary, ...hill, ...rows]), 'market')
+  // Recessed service covers on the pavement at no. 24, opposite the
+  // mouth of Market Passage (survey e14, September 2020). Sizes estimated.
+  insetPanel(k, 172.49, -221.14, 0.031, 0.39, 0.82, 0.62)
+  insetPanel(k, 173.27, -221.47, 0.031, 0.39, 0.55, 0.42)
   // Paired, diagonally ribbed covers on the market side of the kerb.
-  for (const t of [0.45, 0.496]) cover(k, [82.97, -173.33], [96.12, -179.99], t, 2.44, 0.051)
+  for (const t of [0.45, 0.496]) cover(k, [82.97, -173.33], [96.12, -179.99], t, 2.44, 0.032)
   for (const [i, t, x] of [
     [0, 0.71, 0.68],
     [2, 0.61, -0.84],
@@ -424,7 +533,7 @@ export function shoppingStreets(k: Kit) {
   ribbon(k, rounded(roseRows), 'rose')
   // Rose Crescent, April 2019, looking south. The slim course of
   // small pavers follows the wall past Dulcis and around the bend onto
-  // w13864148. The display plinths project 0.33 m and 0.17 m respectively.
+  // w13864148. Let the edge run under the plinths and the arcade return.
   for (const { a, quad } of sections(k, [
     [95.89, -212.86, 0, 0],
     [98.18, -204.62, 0, 0],
@@ -433,12 +542,6 @@ export function shoppingStreets(k: Kit) {
     const outer = a.along === 0 ? -0.646 : -0.497
     quad(outer, 0, 0.013, 'setts:#b9b19e', 0.013, -0.497, 0, 1.254)
   }
-  const mary: Row[] = line('w147493298').map(([x, z]) => [x, z, 4.1, 5.14])
-  // Keep the flagstones out of the fan of granite at Senate House Hill.
-  // The south return rounds the base of the Richardson lamp at 28, -165.6.
-  mary.unshift([27.16, -169.08, 4.4, 4.62])
-  mary[mary.length - 1] = [82.97, -173.33, 3.98, 4.86]
-  ribbon(k, rounded(mary), 'mary')
   const petty = line('w53517174')
   // Between Timpson and Lion Yard the mapped road runs just over one
   // metre from the north doors. Use the midpoint between the thresholds

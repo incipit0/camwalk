@@ -1,6 +1,7 @@
 import { visibleWall, raised } from './CitySurface'
 import { city, type Vec2, type Feature } from '../geo'
 import { groundBase } from './groundBase'
+import { marketPaving } from './MarketPaving'
 import { plane } from './Architecture'
 import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
@@ -240,13 +241,12 @@ function carriageways(k: Kit, roads: Feature[]) {
 
 export function ground(k: Kit) {
   groundBase(k)
-  for (const f of city.plazas)
-    plane(
-      k,
-      f,
-      -0.059,
-      f.id === 'r8117433' ? 'setts:#ae9089' : f.id === 'w674008067' ? 'york:#d1cbc0' : 'pavement:#e6dcc9'
-    )
+  for (const f of city.plazas) {
+    if (f.id === 'r8117433') {
+      const { apron, lip } = marketPaving(k, f)
+      plane(k, apron, lip, 'setts:#b7a39e')
+    } else plane(k, f, -0.059, f.id === 'w674008067' ? 'york:#d1cbc0' : 'pavement:#e6dcc9')
+  }
   for (const f of city.grass) plane(k, f, -0.04, f.id === 'w229900115' ? 'aggregate:#ac9177' : 'grass:#70a34e')
   const main: Feature[] = []
   let gardenEdges: Vec2[][] = []
@@ -260,14 +260,12 @@ export function ground(k: Kit) {
     if (southWays.has(f.id) || eastWays.has(f.id) || northWays.has(f.id) || westWays.has(f.id)) continue
     if (f.tags.name === 'Sidney Street' || shoppingWays.has(f.id) || passageWays.has(f.id)) continue
     if (f.id === 'w147493268') {
-      // The edge of the Market House crossing is flush brick. A tall
-      // kerb here would cut right across the curved Market Street run.
-      path(k, {
-        ...f,
-        tags: { ...f.tags, surface: 'paving_stones', highway: 'pedestrian' },
-        points: f.points.slice(0, 2),
-      })
-      main.push({ ...f, points: f.points.slice(1) })
+      // At both ends the last span meets flush paving. Stop the kerbs
+      // before the brick bend at Market House and the flags by the lamp
+      // at St Mary’s Street. The latter span otherwise cuts across them.
+      const tags = { ...f.tags, surface: 'paving_stones', highway: 'pedestrian' }
+      for (const points of [f.points.slice(0, 2), f.points.slice(-2)]) path(k, { ...f, tags, points })
+      main.push({ ...f, points: f.points.slice(1, -1) })
       continue
     }
     if (f.tags.highway === 'steps' || (f.tags.bridge && raised(f))) continue

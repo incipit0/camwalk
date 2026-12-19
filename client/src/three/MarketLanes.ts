@@ -99,6 +99,59 @@ export function cover(k: Kit, a: Vec2, b: Vec2, t: number, offset: number, y = 0
   )
 }
 
+// A narrow metal frame with dark lifting slots around a stone infill.
+export function insetPanel(k: Kit, x: number, z: number, y: number, yaw: number, w: number, d: number) {
+  k.at(x, y, z, yaw, () => {
+    k.box(0, 0, 0, w, 0.006, d, 'metal:#38342e')
+    k.box(0, 0.002, 0, w - 0.024, 0.006, d - 0.024, 'metal:#807366')
+    k.box(0, 0.004, 0, w - 0.082, 0.006, d - 0.082, 'stone:#a99f8e')
+    for (const sign of [-1, 1]) {
+      const u = sign * (w / 2 - 0.06)
+      k.box(u, 0.006, 0, 0.058, 0.005, 0.119, iron)
+      k.box(u, 0.008, 0, 0.018, 0.004, 0.073, '#211d1a')
+    }
+  })
+}
+
+// The 2016 Historic Core Appraisal, St Mary’s Passage p2, describes riven
+// flags in varying sizes. Vary the course depth as well as the stone lengths
+// in dressFlags. A course split by a change in width keeps its UV phase.
+function rivenPassage(k: Kit, rows: Row[]) {
+  let start = 0,
+    row = 0
+  for (const { a, b, d } of sections(k, rows)) {
+    const side = (l: number, r: number) => {
+      const p = a.point(l, 0.005),
+        q = b.point(r, 0.005)
+      return (t: number): Vec => [p[0] + t * (q[0] - p[0]), 0.005, p[2] + t * (q[2] - p[2])]
+    }
+    const left = side(-a.left, -b.left),
+      right = side(a.right, b.right)
+    while (start < b.along) {
+      const depth = 0.521 + 0.105 * Math.sin(row * 4.28) + 0.065 * Math.cos(row * 1.72)
+      const t = (Math.max(start, a.along) - a.along) / d
+      const u = (Math.min(start + depth, b.along) - a.along) / d
+      const uv = (s: number, l: number, r: number): Vec2 => [
+        (l + s * (r - l)) * 0.878,
+        (row + (a.along + s * d - start) / depth) * 0.45,
+      ]
+      const p = left(t),
+        q = right(t),
+        r = right(u),
+        s = left(u)
+      const l0 = uv(t, -a.left, -b.left),
+        l1 = uv(u, -a.left, -b.left)
+      const r0 = uv(t, a.right, b.right),
+        r1 = uv(u, a.right, b.right)
+      k.tri(p, q, r, 'wornFlags:#cbc4b7', [l0, r0, r1])
+      k.tri(p, r, s, 'wornFlags:#cbc4b7', [l0, r1, l1])
+      if (start + depth > b.along) break
+      start += depth
+      row++
+    }
+  }
+}
+
 // The west face of Great St Mary's is on the Parade. This walk follows the
 // SOUTH railing instead. A continuous field of worn stone spans the whole
 // space from the sills to the cycle strip. Widths follow the surveyed walls.
@@ -113,21 +166,24 @@ function marysPassage(k: Kit) {
     [78.16, -127.65, 4.1, 3.59],
     [83.19, -128.1, 4.12, 3.22],
   ]
-  for (const { bed } of sections(k, rows)) bed(0.005, 'flags:#c6bba8')
+  rivenPassage(k, rows)
   for (const { quad } of sections(k, [
     [46.08, -129.02, 0, 0],
     [80.7, -132.03, 0, 0],
   ])) {
-    quad(-0.11, 0.53, 0.008, 'setts:#a39a8b')
+    quad(-0.11, 0.49, 0.009, 'setts:#a39a8b')
+    quad(0.49, 0.53, 0.009, 'stone:#8d8373', 0.005)
     quad(-5.72, -0.13, 0.001, 'grass:#6c894d')
   }
+  // Keep the two cast covers visible from survey m17 and use flush
+  // infills for the outlying pair. Lid types and dimensions are estimates.
   for (const [t, x] of [
-    [0.11, 1.34],
     [0.53, -0.75],
     [0.69, 2.1],
-    [0.88, -0.54],
   ])
     cover(k, [24.48, -122.8], [81.18, -127.96], t, x, 0.005)
+  insetPanel(k, 30.84, -122.03, 0.005, 0.092, 0.747, 0.594)
+  insetPanel(k, 74.33, -127.88, 0.005, 0.092, 0.608, 0.438)
   // Two clipped yews on the narrow lawn behind the south railing.
   for (const [x, z, h] of [
     [47.85, -131.89, 3.32],
@@ -157,8 +213,19 @@ function marysPassage(k: Kit) {
     [41.25, -117.4, 0, 0],
     [44.88, -118.17, 0, 0],
     [47.92, -118.84, 0, 0],
-  ]))
-    quad(-1.143, 0, 0.013, 'setts:#c0b6a2', 0.013, -1.143, 0, 1.152)
+  ])) {
+    quad(-1.143, -1.104, 0.005, 'stone:#988e7c', 0.013)
+    quad(-1.104, 0, 0.013, 'setts:#c0b6a2', 0.013, -1.104, 0, 1.152)
+  }
+  // A short pale inset also follows the BOSS return. See the view up
+  // the passage in public/market-hill/20.jpg (Geograph 5293045, 2017).
+  for (const { quad } of sections(k, [
+    [73.11, -123.405, 0, 0],
+    [82.93, -125.2, 0, 0],
+  ])) {
+    quad(-1.21, -1.154, 0.005, 'stone:#a49a8b', 0.011)
+    quad(-1.154, 0, 0.011, 'setts:#d0c4ac', 0.011, -1.154, 0, 1.17)
+  }
   for (let i = 0; i < 22; i++) {
     const x = 47.23 + i * 1.418,
       z = -128.98 - (x - 46.06) * 0.0868

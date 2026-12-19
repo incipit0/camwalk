@@ -538,10 +538,11 @@ export function surface(name: string, instanced = false): T.Material {
     const traffic = name === 'brindle'
     const m = surface(traffic ? 'herringbone' : 'flags') as T.MeshStandardMaterial
     const finish = m.onBeforeCompile
-    m.normalScale.setScalar(traffic ? 0.43 : 0.56)
+    m.normalScale.setScalar(traffic ? 0.43 : 0.34)
     m.onBeforeCompile = (shader, gl) => {
       finish(shader, gl)
       shader.uniforms.fines = { value: texture('asphalt') }
+      if (!traffic) shader.fragmentShader = '#define YORKSTONE\n' + shader.fragmentShader
       if (name === 'wornFlags') {
         shader.fragmentShader = shader.fragmentShader
           .replace(
@@ -957,6 +958,11 @@ function dressFlags(shader: { fragmentShader: string }) {
     vec2 edgeDist=min(localStone,size-localStone);
     vec2 aa=clamp(fwidth(pavement)*.52,.0003,.11);
     vec2 edgeTone=smoothstep(-aa,aa+.004,edgeDist-.0015+(.11-chips.g)*.023);
+    #ifdef YORKSTONE
+      // Subdue the coarse granite grain of the shared scan on sandstone.
+      // Keep the unfiltered joint profile and vary the tone of whole flags.
+      chips=mix(vec3(.132,.107,.089),chips,.44+.12*grain);
+    #endif
     float detailFade=1.-smoothstep(.011,.073,max(aa.x,aa.y));
     float seam=mix(1.,edgeTone.x*edgeTone.y,detailFade);
     float variation=mix(1.,.8+.36*grain,1.-smoothstep(.08,.46,max(aa.x,aa.y)));
