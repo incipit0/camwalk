@@ -14,6 +14,7 @@ export type District = {
 type Entry = {
   district: District
   priority: number
+  inFocus?: boolean
   model?: Group
   advance?: ReturnType<typeof beginBuild>
   signs?: ReturnType<typeof signVisibility>
@@ -106,8 +107,12 @@ export class DistrictStream {
       const lead = camera instanceof PerspectiveCamera ? Math.min(100, 40 * camera.zoom) : 40
       for (const job of jobs) {
         let priority = Math.max(0, job.district.distance(x, z) - 25)
-        if (view && priority > 10)
-          priority = Math.min(priority, 10 + job.district.distance(x - lead * view[8], z - lead * view[10]))
+        if (view && priority > 10) {
+          const focus = job.district.distance(x - lead * view[8], z - lead * view[10])
+          // Include the opposite bank from either eye or shoulder height.
+          job.inFocus = focus <= 38
+          priority = Math.min(priority, 10 + focus)
+        } else job.inFocus = false
         if (priority && this.ahead?.has(job.district)) priority += 1000
         job.priority = priority
       }
@@ -135,6 +140,14 @@ export class DistrictStream {
       entry.model = model
       entry.signs = signVisibility(model)
     }
+  }
+
+  // buildPending ranks the first shells along the sightline as well as
+  // those beside the player. Never wait on a replacement or distant tile.
+  hasArrivalCoverage() {
+    for (const job of this.pending)
+      if (!job.model && (job.priority <= 25 || job.inFocus) && !this.ahead?.has(job.district)) return false
+    return true
   }
 
   updateSigns(camera: Camera, xr: boolean, progressive: boolean) {

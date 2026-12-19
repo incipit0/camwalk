@@ -1,11 +1,35 @@
 import type { Camera } from 'three'
 import type { DetailPack } from './blocks/detailPacks'
-import type { District } from './districtStream'
+import type { District, DistrictStream } from './districtStream'
 
 type Point = { x: number; z: number }
 type Tile = District & { near: (x: number, z: number, radius: number) => boolean }
 type Route = { waypoints: () => Iterable<readonly [number, number]> }
 export const cameraRoutes = new WeakMap<Camera, { current?: Route }>()
+
+// A second hop replaces the previous one, including when following the same
+// friend. Only the main camera's completed draw can release its transition.
+const cameraArrivals = new WeakMap<Camera, { drawn: () => void; until: number; waitingForView?: boolean }>()
+
+export function onArrivalFrame(camera: Camera, drawn?: () => void) {
+  if (drawn) cameraArrivals.set(camera, { drawn, until: performance.now() + 150 })
+  else cameraArrivals.delete(camera)
+}
+
+// Keep the previous frame on screen while the destination's first buildings
+// and conditional geometry (e.g. the landing stage) commit. Further upgrades
+// stream normally. A delayed React commit must never lock the camera.
+export function holdingArrival(camera: Camera, nearShader = false) {
+  const arrival = cameraArrivals.get(camera)
+  return !!arrival && (nearShader || !!arrival.waitingForView) && performance.now() < arrival.until
+}
+
+export function presentArrival(camera: Camera) {
+  const arrival = cameraArrivals.get(camera)
+  if (!arrival || holdingArrival(camera)) return
+  cameraArrivals.delete(camera)
+  arrival.drawn()
+}
 
 const interval = 45
 
@@ -38,12 +62,60 @@ function crossing(at: Point, previous: Point, x: number, z: number, route?: Rout
   }
 }
 
+// Use the original mounting radii for both live and upcoming streets.
+const photos = {
+  sidneyCollege: [172, -353, 230],
+  northSidney: [186, -316, 247],
+  southernSidney: [233, -205, 245],
+  benet: [50, 10, 285],
+  trinity: [25, -342, 255],
+  queens: [-145, 203, 235],
+  oldCavendish: [83, 59, 240],
+  millLane: [-103, 275, 255],
+}
+type Photo = keyof typeof photos
+const names = Object.keys(photos) as Photo[]
+const none: readonly Photo[] = []
+
+function margin(name: Photo, p: Point) {
+  const [x, z, radius] = photos[name]
+  return Math.hypot(p.x - x, p.z - z) - radius
+}
+
+// A single crossing can start dozens of photo loads. Admit one new layer
+// per forecast sample, nearest mounting boundary first. Without a route,
+// require two predictions of the same crossing within the final 12 metres
+// and only stage a layer already inside the camera's actual radius.
+function approach(current: Plan, here: Point, next: Point, guided: boolean) {
+  if (
+    !guided &&
+    (!current.crossing || offset(current.crossing, next.x, next.z) > 12 || offset(here, next.x, next.z) > 12)
+  )
+    return none
+  const keep = current.early.filter((name) => margin(name, next) < 0)
+  let first: Photo | undefined
+  for (const name of names) {
+    if (keep.includes(name) || margin(name, current.centre) < 0 || margin(name, next) >= 0) continue
+    if (!guided && (keep.length || margin(name, here) >= 0)) continue
+    if (!first || margin(name, here) < margin(first, here)) first = name
+  }
+  if (first) return [...keep, first]
+  if (!keep.length) return none
+  return keep.length === current.early.length ? current.early : keep
+}
+
 type Plan = {
   centre: Point
+  crossing?: Point
+  early: readonly Photo[]
   wanted: Set<District>
   ahead: Set<District>
   retained: Set<District>
   packs: DetailPack[]
+}
+
+export function showPhoto(view: Plan, name: Photo) {
+  return margin(name, view.centre) < 0 || view.early.includes(name)
 }
 
 export class DistrictPlan {
@@ -60,8 +132,14 @@ export class DistrictPlan {
     this.current = this.select(at)
   }
 
+  checkArrival(camera: Camera, committed: Point, stream?: Pick<DistrictStream, 'hasArrivalCoverage'>) {
+    const arrival = cameraArrivals.get(camera)
+    if (arrival)
+      arrival.waitingForView = committed !== this.current.centre || stream?.hasArrivalCoverage() === false
+  }
+
   update(x: number, z: number, route?: Route, live = true) {
-    const { centre, ahead } = this.current
+    const { centre, ahead, early } = this.current
     const rerouted = route !== this.route
     this.route = route
     const moved = offset(centre, x, z)
@@ -72,13 +150,13 @@ export class DistrictPlan {
     const step = Math.hypot(x - this.last.x, z - this.last.z)
     if (!live) return
     if (step < 12) {
-      if (rerouted && ahead.size) return (this.current = this.select(centre))
+      if (rerouted && (ahead.size || early.length)) return (this.current = this.select(centre))
       return
     }
     // A short teleport can land inside this same selection.
     const next = moved >= interval - 30 && step < 30 ? crossing(centre, this.last, x, z, route) : undefined
     this.last = { x, z }
-    if (next || ahead.size) return (this.current = this.select(centre, next))
+    if (next || ahead.size || early.length) return (this.current = this.select(centre, next))
   }
 
   private select(centre: Point, next?: Point, live = true): Plan {
@@ -108,6 +186,15 @@ export class DistrictPlan {
         if (near || (previous?.packs.includes(pack) && tile.near(x, z, 416))) packs.add(pack)
     }
     const same = previous?.packs.length === packs.size && previous.packs.every((pack) => packs.has(pack))
-    return { centre, wanted, ahead, retained, packs: same ? previous.packs : [...packs] }
+    const early = next ? approach(this.current, this.last, next, !!this.route) : none
+    return {
+      centre,
+      crossing: this.route ? undefined : next,
+      early,
+      wanted,
+      ahead,
+      retained,
+      packs: same ? previous.packs : [...packs],
+    }
   }
 }

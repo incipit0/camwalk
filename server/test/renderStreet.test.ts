@@ -13,6 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { clearPreparation, prepareShader, renderStreet } from '../../client/src/three/renderStreet'
+import { onArrivalFrame } from '../../client/src/three/districtPlan'
 
 function street(camera = new Camera()) {
   const scene = new Scene()
@@ -163,6 +164,31 @@ test('Off-camera projections share the first turn budget while the nearby shop d
   assert.deepEqual(draw(), [objects[0], objects[2]])
   assert.deepEqual(draw(), objects)
   assert.deepEqual(batches, [3])
+})
+
+test('Only a linking photo in the near view can defer a landing, within the same deadline', (t) => {
+  const camera = new PerspectiveCamera()
+  let now = 100
+  t.mock.method(performance, 'now', () => now)
+  const { scene, draw, linking } = street(camera)
+  const mesh = new Mesh(new PlaneGeometry(), new MeshBasicMaterial({ map: new Texture() }))
+  mesh.material.map!.image = { width: 120, height: 180 }
+  mesh.position.z = -8
+  scene.add(mesh)
+  prepareShader(scene, mesh)
+  linking.add(mesh.material)
+  onArrivalFrame(camera, () => {})
+  assert.equal(draw(), undefined)
+  now += 151
+  assert.deepEqual(draw(), [])
+  linking.clear()
+  now++
+  assert.deepEqual(draw(), [mesh])
+  onArrivalFrame(camera, () => {})
+  mesh.position.z = -50
+  linking.add(mesh.material)
+  prepareShader(scene, mesh)
+  assert.deepEqual(draw(), [])
 })
 
 test('A late photograph keeps its first draw budget only while mounted', () => {

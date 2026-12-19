@@ -13,6 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { finishLamps, updateLamps } from './streetLights'
+import { holdingArrival } from './districtPlan'
 
 // Optional elevations can arrive after the initial compile. Link them with
 // the street lighting, without uploading off-screen photos or delaying input.
@@ -42,10 +43,20 @@ function linking(mesh: Mesh | Points, work: Preparation) {
   return Array.isArray(m) ? m.some((item) => work.materials.has(item)) : work.materials.has(m)
 }
 
+function photoDistance(mesh: Mesh, camera: PerspectiveCamera) {
+  mesh.updateWorldMatrix(true, false)
+  if (!frustum.intersectsObject(mesh)) return Infinity
+  const sphere = bounds.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
+  return sphere.distanceToPoint(camera.position) / camera.zoom
+}
+
 export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
   updateLamps(gl, scene, camera)
   const queue = late.get(scene)
-  if (!queue?.size) return gl.render(scene, camera)
+  if (!queue?.size) {
+    gl.render(scene, camera)
+    return true
+  }
   // compile traverses the target scene for lights. Give it a single view
   // of the newly attached subtrees without reparenting their objects.
   let batch: Group | undefined
@@ -95,19 +106,27 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
       }
       let ready = !linking(object, work)
       const map = 'map' in object.material && object.material.map
+      if (
+        map instanceof Texture &&
+        perspective &&
+        object.visible &&
+        map.image &&
+        (ready || holdingArrival(camera, true))
+      ) {
+        const distance = photoDistance(object, camera)
+        if (ready && distance === Infinity) continue
+        if (distance <= 18) {
+          // A cached elevation can still need its shader. Don't expose the
+          // bare wall for one frame or wait on downloads and distant photos.
+          if (!ready) return false
+          queue.delete(object)
+          continue
+        }
+      }
       if (ready && map instanceof Texture) {
         // Mounting an elevation behind the camera doesn't upload it. Keep
         // the limit until the turn where Three can actually submit the map.
         if (!map.image || !object.visible) continue
-        if (perspective) {
-          object.updateWorldMatrix(true, false)
-          if (!frustum.intersectsObject(object)) continue
-          const sphere = bounds.copy(object.geometry.boundingSphere!).applyMatrix4(object.matrixWorld)
-          if (sphere.distanceToPoint(camera.position) <= 18 * camera.zoom) {
-            queue.delete(object)
-            continue
-          }
-        }
         const { width, height } = map.image
         if (photos && (photos >= 5 || pixels + width * height > 1024 ** 2)) ready = false
         else {
@@ -122,6 +141,7 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
       }
     }
     gl.render(scene, camera)
+    return true
   } finally {
     for (const object of hidden) object.visible = true
   }

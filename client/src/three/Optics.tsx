@@ -8,6 +8,7 @@ import { startupMark } from './startup'
 import { openingUploads } from './firstUpload'
 import { progressiveTextures } from './textureDetail'
 import { clearPreparation, prepareShader, renderStreet } from './renderStreet'
+import { holdingArrival, presentArrival } from './districtPlan'
 
 // One scene render. Reconstruct metric view coordinates from the same depth
 // buffer as the colour pass, so even moving characters contact the street.
@@ -269,12 +270,17 @@ export function Optics() {
     if (gl.xr.isPresenting) {
       // Stereo draws these meshes directly. Do not stage them again on exit.
       clearPreparation(scene)
-      return gl.render(scene, camera)
+      gl.render(scene, camera)
+      return presentArrival(camera)
     }
+    if (holdingArrival(camera)) return
     // Start linking with the HDR lighting, but avoid drawing a temporary
     // street and hundreds of signs from the renderer's default position.
     if (progressiveTextures && openingUploads() && (!fx || prepared.current || !scene.environment)) return
-    if (!fx) return renderStreet(gl, scene, camera)
+    if (!fx) {
+      if (renderStreet(gl, scene, camera)) presentArrival(camera)
+      return
+    }
     const { target, uniforms: u, quad } = fx
     const { width, height } = gl.domElement
     if (width !== target.width || height !== target.height) {
@@ -300,9 +306,11 @@ export function Optics() {
       gl.setRenderTarget(null)
       return
     }
-    renderStreet(gl, scene, camera)
+    const drawn = renderStreet(gl, scene, camera)
     gl.setRenderTarget(null)
+    if (!drawn) return
     quad.render(gl)
+    presentArrival(camera)
   }, 1)
   return programs && <primitive object={programs.group} />
 }

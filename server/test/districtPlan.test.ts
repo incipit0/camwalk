@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DistrictPlan } from '../../client/src/three/districtPlan'
+import { PerspectiveCamera } from 'three'
+import {
+  DistrictPlan,
+  holdingArrival,
+  onArrivalFrame,
+  presentArrival,
+  showPhoto,
+} from '../../client/src/three/districtPlan'
 import { detailCatalogue } from '../../client/src/three/blocks/detailPacks'
 
 function cell(x: number, z = 0) {
@@ -11,6 +18,140 @@ function cell(x: number, z = 0) {
     paint() {},
   }
 }
+
+test('A teleport waits for the selected neighbourhood and a main-camera draw, not later upgrades', () => {
+  const camera = new PerspectiveCamera()
+  const plan = new DistrictPlan([], [], cell(0))
+  const before = plan.current.centre
+  let shown = 0
+  onArrivalFrame(camera, () => shown++)
+  const dock = plan.update(-108, 268.8)!
+  plan.checkArrival(camera, before)
+  assert.ok(holdingArrival(camera))
+  presentArrival(camera)
+  assert.equal(shown, 0, 'The old view is still mounted')
+  plan.checkArrival(camera, dock.centre, { hasArrivalCoverage: () => false })
+  assert.ok(holdingArrival(camera), 'The first facing street is still missing')
+  plan.checkArrival(camera, dock.centre)
+  assert.ok(!holdingArrival(camera))
+  presentArrival(new PerspectiveCamera())
+  assert.equal(shown, 0)
+  presentArrival(camera)
+  presentArrival(camera)
+  assert.equal(shown, 1)
+
+  // A short hop can advance the forecast without moving the selection.
+  onArrivalFrame(camera, () => shown++)
+  plan.update(-87, 268.8)
+  plan.checkArrival(camera, dock.centre)
+  presentArrival(camera)
+  assert.equal(shown, 2, 'A local hop can finish on the very first draw')
+})
+
+test('A delayed view cannot hold the same camera indefinitely', (t) => {
+  const camera = new PerspectiveCamera()
+  const plan = new DistrictPlan([], [], cell(0))
+  let clock = 1000
+  t.mock.method(performance, 'now', () => clock)
+  let draws = 0
+  onArrivalFrame(camera, () => draws++)
+  plan.checkArrival(camera, cell(99))
+  assert.ok(holdingArrival(camera))
+  clock += 160
+  plan.checkArrival(camera, cell(99))
+  assert.ok(!holdingArrival(camera))
+  presentArrival(camera)
+  assert.equal(draws, 1)
+})
+
+test('Only the latest consecutive hop is presented and an unmounted pilot cannot finish a hop', () => {
+  const camera = new PerspectiveCamera()
+  const plan = new DistrictPlan([], [], cell(0))
+  const start = plan.current.centre
+  const visible: string[] = []
+  onArrivalFrame(camera, () => visible.push('dock'))
+  const dock = plan.update(-108, 268.8)!
+  plan.checkArrival(camera, start)
+  onArrivalFrame(camera, () => visible.push('square'))
+  const square = plan.update(95, -146)!
+  plan.checkArrival(camera, dock.centre)
+  presentArrival(camera)
+  assert.equal(visible.length, 0)
+  plan.checkArrival(camera, square.centre)
+  presentArrival(camera)
+  assert.deepEqual(visible, ['square'])
+
+  // Imported models need no DistrictPlan commit.
+  onArrivalFrame(camera, () => visible.push('custom'))
+  presentArrival(camera)
+  onArrivalFrame(camera, () => visible.push('stale'))
+  onArrivalFrame(camera, undefined)
+  presentArrival(camera)
+  assert.deepEqual(visible, ['square', 'custom'])
+})
+
+test('The guided Parade walk stages one entering photo layer per sample and keeps both across the turn', () => {
+  const plan = new DistrictPlan([], [], cell(10.75, -58.03))
+  const route = { waypoints: () => [[15.59, -105.5] as const] }
+  const start = plan.current
+  assert.equal(start.early.length, 0)
+  assert.equal(showPhoto(start, 'southernSidney'), false)
+  assert.equal(showPhoto(start, 'trinity'), false)
+  const first = plan.update(15.32, -81.32, route)!
+  assert.deepEqual(first.early, ['southernSidney'])
+  assert.equal(showPhoto(first, 'trinity'), false)
+  const second = plan.update(15.55, -93.37, route)!
+  assert.deepEqual(second.early, ['southernSidney', 'trinity'])
+  assert.equal(second.centre, start.centre)
+  const turn = plan.update(15.59, -103.04, route)!
+  assert.equal(turn.early.length, 0)
+  for (const view of [second, turn]) {
+    assert(showPhoto(view, 'southernSidney'))
+    assert(showPhoto(view, 'trinity'))
+    assert(showPhoto(view, 'benet'))
+    assert.equal(showPhoto(view, 'northSidney'), false)
+  }
+})
+
+test('Cancelling a photo forecast works even without tile jobs, and a jump selects every arrival layer', () => {
+  const route = { waypoints: () => [[15, -106] as const] }
+  const plan = new DistrictPlan([], [], cell(15, -58))
+  const forecast = plan.update(15, -82, route)!
+  assert.equal(forecast.ahead.size, 0)
+  assert.equal(forecast.early.length, 1)
+  const stop = plan.update(15, -82)!
+  assert.equal(stop.early.length, 0)
+  const manual = plan.update(15, -94)!
+  assert.equal(manual.early.length, 0)
+  const jump = plan.update(-108, 268.8)!
+  assert.equal(jump.early.length, 0)
+  assert(showPhoto(jump, 'millLane'))
+  assert(showPhoto(jump, 'queens'))
+  const survey = plan.update(15, -104, route, false)!
+  assert.equal(survey.early.length, 0)
+  assert(showPhoto(survey, 'trinity'))
+  assert(showPhoto(survey, 'southernSidney'))
+})
+
+test('A sustained manual walk anticipates only one layer already in range after two consistent samples', () => {
+  const plan = new DistrictPlan([], [], cell(10.8, -58))
+  const first = plan.update(14.8, -81.4)!
+  assert.deepEqual(first.early, [])
+  const next = plan.update(15.6, -93.45)!
+  assert.deepEqual(next.early, ['trinity'])
+  assert.equal(plan.update(15.7, -95), undefined)
+  const arrival = plan.update(15.7, -103.1)!
+  assert(showPhoto(arrival, 'trinity'))
+  assert(showPhoto(arrival, 'southernSidney'))
+  assert.equal(arrival.early.length, 0)
+
+  const bend = new DistrictPlan([], [], cell(15, -58))
+  bend.update(15, -82)
+  assert.equal(bend.update(35, -94)!.early.length, 0, 'A changed forecast invalidates the previous one')
+  const short = new DistrictPlan([], [], cell(15, -48))
+  short.update(15, -72)
+  assert.equal(short.update(15, -84)!.early.length, 0, 'No speculative fetch outside the real radius')
+})
 
 test('A crossing anticipates one interval and keeps the current street intact through a turn', () => {
   const front = cell(322)

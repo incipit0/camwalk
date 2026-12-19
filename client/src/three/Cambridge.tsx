@@ -10,7 +10,7 @@ import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
 import { inSections } from './kit'
 import { DistrictStream } from './districtStream'
-import { cameraRoutes, DistrictPlan } from './districtPlan'
+import { cameraRoutes, DistrictPlan, showPhoto } from './districtPlan'
 import { progressiveTextures } from './textureDetail'
 import { usePrepareShader } from './Optics'
 import { prepareLamps } from './streetLights'
@@ -207,7 +207,8 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   const canvas = useThree((s) => s.gl.domElement)
   const plan = useMemo(() => new DistrictPlan(blocks, regionalDistricts), [blocks])
   const drawn = useRef(false)
-  const [{ centre: at, packs }, setView] = useState(plan.current)
+  const [view, setView] = useState(plan.current)
+  const { centre: at, packs } = view
   useLayoutEffect(() => {
     setView(plan.current)
     stream.select(plan.current.wanted)
@@ -222,12 +223,18 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   useFrame(({ camera, gl, scene }) => {
     if (gl.getContext().isContextLost()) return
     const { x, z } = camera.position
+    const before = plan.current
     const next = plan.update(x, z, cameraRoutes.get(camera)?.current, progressiveTextures)
     if (next) {
       stream.select(next.wanted, next.ahead, progressiveTextures ? next.retained : undefined)
-      if (next.centre !== at || next.packs !== packs) setView(next)
+      // A route can be cancelled before React has mounted the last forecast.
+      if (next.centre !== before.centre || next.packs !== before.packs || next.early !== before.early)
+        setView(next)
     }
     stream.buildPending(progressiveTextures ? 5 : Infinity, x, z, camera)
+    // Nearby geometry now exists. Conditional layers such as Mill Lane
+    // commit with the new centre, independently of later photo upgrades.
+    plan.checkArrival(camera, at, stream)
     // Let the opening view paint all its signs together. Start limiting
     // new canvases after the first street pass, as the camera moves.
     if (!drawn.current && gl.renderLists.get(scene, 0).opaque.length) drawn.current = true
@@ -247,22 +254,22 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
       <Model paint={kings} />
       <ChapelPhoto />
       <MarketPhoto />
-      {Math.hypot(at.x - 172, at.z + 353) < 230 && <SidneyCollege />}
-      {Math.hypot(at.x - 186, at.z + 316) < 247 && <NorthSidney />}
-      {Math.hypot(at.x - 233, at.z + 205) < 245 && <SouthernSidney />}
-      {Math.hypot(at.x - 50, at.z - 10) < 285 && <BenetStreet />}
-      {Math.hypot(at.x - 25, at.z + 342) < 255 && <TrinityPhoto />}
-      {Math.hypot(at.x + 145, at.z - 203) < 235 && <QueensPhoto />}
+      {showPhoto(view, 'sidneyCollege') && <SidneyCollege />}
+      {showPhoto(view, 'northSidney') && <NorthSidney />}
+      {showPhoto(view, 'southernSidney') && <SouthernSidney />}
+      {showPhoto(view, 'benet') && <BenetStreet />}
+      {showPhoto(view, 'trinity') && <TrinityPhoto />}
+      {showPhoto(view, 'queens') && <QueensPhoto />}
       <Suspense fallback={null}>
         <ParadePhoto />
       </Suspense>
-      {Math.hypot(at.x - 83, at.z - 59) < 240 && <OldCavendish />}
+      {showPhoto(view, 'oldCavendish') && <OldCavendish />}
       <CorpusClock />
       <Model paint={stMary} />
       <Model paint={stalls} />
       <Model paint={riverside} />
       {Math.hypot(at.x - xuZhimo.view[0], at.z - xuZhimo.view[1]) < 208 && <XuMemorial />}
-      {Math.hypot(at.x + 103, at.z - 275) < 255 && <MillLane />}
+      {showPhoto(view, 'millLane') && <MillLane />}
       <River />
       <RiverBirds />
       <GroundShadows />

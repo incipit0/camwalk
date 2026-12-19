@@ -48,6 +48,35 @@ test('A travel change keeps overlapping districts, discards stale jobs and paint
   assert.equal(stream.root.children.length, 0)
 })
 
+test('First arrivals wait only for nearby missing shells, never distant work', () => {
+  const stream = new DistrictStream()
+  const painted: string[] = []
+  const near = block(painted, 'near', 39)
+  const far = block(painted, 'far', 100)
+  stream.select(new Set([far, near]))
+  stream.buildPending(0)
+  assert.equal(stream.hasArrivalCoverage(), false)
+  stream.select(new Set([far]))
+  stream.buildPending(0)
+  assert.equal(stream.hasArrivalCoverage(), true)
+  assert.equal(painted.length, 0)
+  stream.dispose()
+})
+
+test('An arrival includes the opposite river bank in view, without waiting for the street behind', () => {
+  const stream = new DistrictStream()
+  const camera = new PerspectiveCamera()
+  const bank = { ...block([], 'bank'), distance: (x: number, z: number) => Math.hypot(x, z + 69) }
+  stream.select(new Set([bank]))
+  stream.buildPending(0, 0, 0, camera)
+  assert.equal(stream.hasArrivalCoverage(), false)
+  camera.rotateY(Math.PI)
+  camera.updateMatrixWorld()
+  stream.buildPending(0, 0, 0, camera)
+  assert.equal(stream.hasArrivalCoverage(), true)
+  stream.dispose()
+})
+
 test('Pack updates coalesce and preserve fitted geometry until replacement, even on a close tile', async () => {
   const stream = new DistrictStream()
   const painted: string[] = []
