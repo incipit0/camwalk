@@ -382,28 +382,6 @@ const department: Wall[] = [
     [137.2, -161.3],
   ],
 ]
-const bend: Wall[] = [
-  [
-    [64.49, -175.81],
-    [79.11, -179.47],
-  ],
-  [
-    [79.11, -179.47],
-    [92.38, -184.97],
-  ],
-  [
-    [92.38, -184.97],
-    [97.79, -187.95],
-  ],
-  [
-    [97.79, -187.95],
-    [100.98, -189.63],
-  ],
-  [
-    [100.98, -189.63],
-    [103.45, -191.2],
-  ],
-]
 const pizza: Wall = [
   [109.42, -196.88],
   [114.1, -199.25],
@@ -439,21 +417,8 @@ function marks() {
   p.patch(c, 0.5, 1, 3.78, 13.2, [445, 9, 396, 8, 396, 154, 443, 154])
   return p.geometry()
 }
-function arc() {
-  const p = new Panels(640, 458)
-  for (const [i, line] of bend.entries()) {
-    if (i === 4) continue
-    const n = i < 2 ? 4 : i === 2 ? 2 : 1
-    for (let j = 0; j < n; j++) {
-      const crop: Crop = j % 2 ? [365, 91, 412, 94, 412, 226, 365, 227] : [413, 94, 464, 99, 464, 228, 413, 227]
-      p.patch(line, j / n, (j + 1) / n, 3.77, 15.64, crop)
-    }
-  }
-  return p.geometry()
-}
 function crescent() {
   const p = new Panels(640, 640)
-  p.patch(bend[4], 0, 1, 3.77, 16.99, [276, 91, 348, 91, 347, 324, 275, 320])
   p.patch(pizza, 0, 1, 3.22, 12.85, [454, 172, 541, 174, 541, 349, 454, 347])
   p.patch(pizza, 0, 1, 2.37, 3.22, [460, 348, 541, 350, 541, 371, 464, 370], 0.22)
   return p.geometry()
@@ -462,26 +427,6 @@ function upperStore() {
   const p = new Panels(640, 426)
   p.patch(pizza, 0, 0.449, 3.22, 12.8, [328, 39, 354, 41, 355, 170, 323, 170], 0.076)
   return p.geometry()
-}
-
-// The counters at 17–18 Market Hill are shallow illuminated watch cases.
-function watchCase(k: Kit, x: number, w: number) {
-  const brass = 'metal:#b19464'
-  k.box(x, 1.26, 0.123, w, 2.37, 0.09, '#253632')
-  k.box(x, 1.39, 0.174, w * 0.84, 1.33, 0.046, '#bbc3b2')
-  for (const side of [-1, 1]) k.box(x + side * w * 0.42, 1.396, 0.199, 0.036, 1.32, 0.073, brass)
-  for (const y of [0.746, 1.215, 1.67, 2.086]) {
-    k.box(x, y, 0.23, w * 0.856, 0.046, 0.163, brass)
-    k.box(x, y - 0.027, 0.232, w * 0.789, 0.013, 0.141, '!#fff3db')
-  }
-  for (let j = 0; j < 15; j++) {
-    const u = x + ((j % 5) - 2) * w * 0.151,
-      y = 0.77 + Math.floor(j / 5) * 0.464
-    k.box(u, y + 0.067, 0.241, w * 0.102, 0.134, 0.107, '#45453c')
-    k.box(u, y + 0.232, 0.246, 0.073, 0.203, 0.048, j % 3 ? '#322e21' : brass)
-    k.cyl(u, y + 0.229, 0.272, 0.076, 0.076, 0.027, brass, 10, Math.PI * 0.5)
-    k.cyl(u, y + 0.229, 0.292, 0.062, 0.062, 0.014, j % 2 ? '#eee2c6' : '#293136', 10, Math.PI * 0.5)
-  }
 }
 
 function shopDetails(k: Kit) {
@@ -512,46 +457,30 @@ function shopDetails(k: Kit) {
       }
     })
   }
-  for (const [i, [a, b]] of [...department, ...bend, pizza].entries()) {
+  // The north arcade is built into the St Michael’s Court model (w13864148).
+  for (const [i, [a, b]] of [...department, pizza].entries()) {
     const w = length(a, b),
-      high = i < 3 ? 13.17 : i === 7 ? 16.91 : i === 8 ? 12.79 : 15.64
-    const store = i < 3,
-      arc = i >= 3 && i < 8,
-      trim = store ? 3.74 : arc ? 3.75 : i === 8 ? 2.39 : 2.2
+      store = i < 3,
+      high = store ? 13.17 : 12.79,
+      trim = store ? 3.74 : 2.39
     k.at(a[0], 0, a[1], yawOf(a, b), () => {
       k.box(w * 0.5, high, 0.118, w + 0.084, 0.129, 0.347, limestone)
-      if (i === 7) k.box(w * 0.5, 16.21, -0.235, w * 1.005, 1.429, 0.55, 'brick:#d6ad66')
-      if (arc && i !== 7)
-        for (const h of [6.59, 9.61, 12.64]) k.box(w * 0.5, h, 0.076, w + 0.06, 0.072, 0.192, limestone)
       if (i === 0) for (const j of [0, 1, 2, 3]) k.box((j * w) / 3, 8.43, 0.077, 0.215, 9.22, 0.142, limestone)
       k.box(w * 0.5, trim, 0.109, w + 0.077, 0.105, 0.379, limestone)
       const n = Math.max(1, Math.round(w / 3.34))
       for (let j = 0; j < n; j++) {
         const x = ((j + 0.5) * w) / n
-        if (i === 4 && j !== 1) watchCase(k, x, w / n - 0.13)
         k.box(x, 1.22, 0.044, w / n, 2.43, 0.12, 'cafeWindow:#c6bfab')
         k.box((j * w) / n, 1.22, 0.121, 0.119, 2.435, 0.08, iron)
         k.box(x, 0.124, 0.1, w / n, 0.244, 0.2, 'stone:#776354')
         k.box(x, 2.331, 0.092, w / n, 0.078, 0.125, iron)
       }
-      if (i === 8) {
+      if (!store) {
         k.box(w * 0.5, 2.813, 0.23, w, 0.778, 0.047, '#302c28')
         k.sign(w * 0.5, 2.815, 0.262, 4.24, 0.57, 'FRANCO MANCA', '#302c28', '#f4efde')
-      }
-      if (store || arc) {
-        k.box(w * 0.5, 2.98, 0.124, w, 1.048, 0.209, store ? '#212623' : i === 3 ? '#5b382d' : '#1e2c30')
-        const label = ['M&S', 'M&S', '', 'GAIL’S', 'MAPPIN & WEBB', 'Barbour', '', ''][i]
-        if (label)
-          k.sign(
-            w * 0.5,
-            2.968,
-            0.246,
-            Math.min(w * 0.94, label.length * 0.6),
-            0.792,
-            label,
-            i === 3 ? '#5b382d' : '#212623',
-            '#f3efdc'
-          )
+      } else {
+        k.box(w * 0.5, 2.98, 0.124, w, 1.048, 0.209, '#212623')
+        if (i < 2) k.sign(w * 0.5, 2.968, 0.246, 1.8, 0.792, 'M&S', '#212623', '#f3efdc')
       }
     })
   }
@@ -595,8 +524,7 @@ function sweets() {
   return p.geometry()
 }
 
-// Fill obscured display windows with the Sidney Street M&S and the north
-// side of Market Hill, keeping the head of the window below the fascia.
+// Fill obscured display windows with the Sidney Street M&S.
 function sales() {
   const p = new Panels(960, 640)
   for (const wall of department) {
@@ -606,20 +534,9 @@ function sales() {
   }
   return p.geometry()
 }
-function tailoring() {
-  const p = new Panels(640, 480)
-  p.patch(bend[1], 0.25, 0.5, 0.22, 2.39, [149, 166, 210, 166, 210, 313, 145, 312], 0.127)
-  for (const w of bend.slice(2)) {
-    const n = Math.max(1, Math.round(length(...w) / 5.53))
-    for (let j = 0; j < n; j++)
-      p.patch(w, j / n, (j + 1) / n, 0.22, 2.39, [74, 168, 353, 162, 357, 298, 72, 295], 0.127)
-  }
-  return p.geometry()
-}
 
 const sources = [
   { url: '/sidney-south/1020.jpg', surface: sales, exposure: 1.27 },
-  { url: '/market-hill/20.jpg', surface: tailoring, exposure: 1.07 },
   { url: '/market-hill/43.jpg', surface: fabrics, exposure: 1.57 },
   { url: '/market-hill/119.jpg', surface: dimSum, exposure: 1.31 },
   { url: '/market-hill/124.jpg', surface: seafood, exposure: 0.97 },
@@ -627,7 +544,6 @@ const sources = [
   { url: '/market-hill/145.jpg', surface: wizard, exposure: 1.13 },
   { url: '/market-hill/190.jpg', surface: shell, exposure: 1.03 },
   { url: '/market-hill/53.jpg', surface: marks, exposure: 0.88 },
-  { url: '/market-hill/199.jpg', surface: arc, exposure: 0.873 },
   { url: '/market-hill/82.jpg', surface: crescent, exposure: 0.83 },
   { url: '/market-hill/42.jpg', surface: upperStore, exposure: 0.91 },
   { url: '/market-photo/guildhall.webp', surface: guildhall, exposure: 1.38 },
