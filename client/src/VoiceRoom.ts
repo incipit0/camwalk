@@ -9,19 +9,22 @@ export type Listener = {
   muted: boolean
 }
 
-type Peer = {
+type Meter = {
+  analyser: AnalyserNode
+  speakingUntil: number
+  speaking: boolean
+}
+
+type Peer = Meter & {
   pc: RTCPeerConnection
   link: VoiceLink
   sender?: RTCRtpSender
   track?: MediaStreamTrack
   source?: MediaStreamAudioSourceNode
-  analyser: AnalyserNode
   gain: GainNode
   pan: StereoPannerNode
   audio: HTMLAudioElement
   pending: RTCIceCandidateInit[]
-  speakingUntil: number
-  speaking: boolean
 }
 
 export function volumeAt(metres: number) {
@@ -34,6 +37,7 @@ export type MicState = 'off' | 'asking' | 'live'
 export class VoiceRoom {
   private peers = new Map<string, Peer>()
   private mic?: MediaStreamTrack
+  private local?: Meter & { source: MediaStreamAudioSourceNode }
   private request = 0
   private timer?: number
   private samples = new Float32Array(512)
@@ -45,7 +49,8 @@ export class VoiceRoom {
     private muted: Set<string>,
     private listeners: (people: Listener[]) => void,
     private micState: (state: MicState) => void,
-    private notify: (message: string) => void
+    private notify: (message: string) => void,
+    private setLocalSpeaking: (speaking: boolean) => void
   ) {
     socket.on('voiceLinks', this.update)
     socket.on('signal', this.signal)
@@ -72,6 +77,7 @@ export class VoiceRoom {
         this.muteMic()
         this.notify('Microphone disconnected. You can still listen.')
       }
+      this.monitorMic(stream)
       this.micState('live')
       this.socket.emit('voice', true, this.scope, true)
     } catch {
@@ -81,11 +87,34 @@ export class VoiceRoom {
     }
   }
 
+  private monitorMic(stream: MediaStream) {
+    // Tap the already authorised track for local ducking. Leave the analyser's
+    // output disconnected so we never play the microphone back to its owner.
+    try {
+      const analyser = this.ctx.createAnalyser()
+      analyser.fftSize = this.samples.length
+      const source = this.ctx.createMediaStreamSource(stream)
+      source.connect(analyser)
+      this.local = { source, analyser, speakingUntil: 0, speaking: false }
+      this.syncMeter()
+    } catch {
+      // WebRTC can still send the track if this browser cannot analyse it.
+    }
+  }
+
   private releaseMic() {
     // A permission prompt can outlive the walk or a channel change.
     this.request++
     this.mic?.stop()
     this.mic = undefined
+    if (this.local) {
+      this.local.source.disconnect()
+      this.local.analyser.disconnect()
+      if (this.local.speaking) this.setLocalSpeaking(false)
+      this.samples.fill(0)
+      this.local = undefined
+      this.syncMeter()
+    }
     for (const peer of this.peers.values()) {
       peer.link.send = false
       this.routeMic(peer)
@@ -140,21 +169,38 @@ export class VoiceRoom {
     }
   }
 
-  // Detect speech from audible peers locally. No audio levels go to the server.
+  private syncMeter() {
+    if (this.local || this.peers.size) this.timer ??= window.setInterval(this.meter, 80)
+    else if (this.timer !== undefined) {
+      window.clearInterval(this.timer)
+      this.timer = undefined
+    }
+  }
+
+  // The same threshold and short hold bridge pauses between syllables on both
+  // sides of a call. Only send state changes to React. Levels stay local.
+  private speechChanged(input: Meter, now: number, enabled = true) {
+    if (enabled && this.ctx.state === 'running') {
+      input.analyser.getFloatTimeDomainData(this.samples)
+      let energy = 0
+      for (const v of this.samples) energy += v * v
+      if (energy / this.samples.length > 0.0001) input.speakingUntil = now + 240
+    } else input.speakingUntil = 0
+    const speaking = now < input.speakingUntil
+    if (input.speaking === speaking) return false
+    input.speaking = speaking
+    return true
+  }
+
   private meter = () => {
     let changed = false
     const now = performance.now()
+    if (this.local && this.speechChanged(this.local, now, !!this.mic?.enabled && !this.mic.muted)) {
+      this.setLocalSpeaking(this.local.speaking)
+    }
     for (const p of this.peers.values()) {
       if (!p.source || p.link.hear === null || this.muted.has(p.link.id)) continue
-      p.analyser.getFloatTimeDomainData(this.samples)
-      let energy = 0
-      for (const v of this.samples) energy += v * v
-      if (energy / this.samples.length > 0.0001) p.speakingUntil = now + 240
-      const speaking = now < p.speakingUntil && this.ctx.state === 'running'
-      if (p.speaking !== speaking) {
-        p.speaking = speaking
-        changed = true
-      }
+      if (this.speechChanged(p, now)) changed = true
     }
     if (changed) this.refresh()
   }
@@ -210,7 +256,7 @@ export class VoiceRoom {
     audio.autoplay = true
     const peer: Peer = { pc, link, gain, pan, analyser, audio, pending: [], speaking: false, speakingUntil: 0 }
     this.peers.set(id, peer)
-    this.timer ??= window.setInterval(this.meter, 80)
+    this.syncMeter()
     pc.ontrack = (e) => {
       const stream = e.streams[0] ?? new MediaStream([e.track])
       audio.srcObject = stream
@@ -285,10 +331,7 @@ export class VoiceRoom {
     peer.audio.srcObject = null
     peer.track?.stop()
     this.peers.delete(id)
-    if (!this.peers.size) {
-      clearInterval(this.timer)
-      this.timer = undefined
-    }
+    this.syncMeter()
   }
 
   stop() {

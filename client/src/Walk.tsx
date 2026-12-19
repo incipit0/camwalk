@@ -118,7 +118,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
       socket.off('servedFood', served)
     }
   }, [socket, servedAt, servedTo])
-  const talking = voice.speaking.size > 0 || voice.mic === 'live'
+  const talking = voice.speaking.size > 0 || voice.localSpeaking
   const mix = useRef({ night, rain, talking })
   useEffect(() => {
     mix.current = { night, rain, talking }

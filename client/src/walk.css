@@ -325,8 +325,23 @@
     left: calc(50% + 20px);
   }
 }
-.exploring[data-hud-hidden='true'] > :is(.location, .tools, .osm-credit) {
+/* Nearby listeners can change mid-walk. Keep the public mute and pending
+   permission cancel actions reachable even with the HUD hidden. */
+.exploring[data-hud-hidden='true'] > :is(.location, .tools:not(.talk), .osm-credit),
+.exploring[data-hud-hidden='true'] > .talk > :not([data-mic-alert]) {
   display: none;
+}
+.exploring[data-hud-hidden='true'] .talk .mic {
+  width: auto;
+  padding-inline: 10px;
+  gap: 5px;
+  cursor: pointer;
+  background: #a23229;
+  color: white;
+}
+.exploring[data-hud-hidden='true'] .talk .mic span {
+  position: static;
+  padding: 0;
 }
 .summon {
   bottom: 25px;

@@ -594,8 +594,18 @@ async function publicVoice(listener: Page) {
   assert.equal(await speaker.getByTitle('Mute microphone').count(), 0)
   assert.deepEqual(await micState(speaker), { requests: 1, live: false })
   await panel.getByText('No active microphones in range.').waitFor()
-  // Simulate granting a browser prompt after the player cancelled their request.
+  // A public mic remains visible and usable with the rest of the HUD hidden.
   await speaker.getByTitle('Switch visibility').click()
+  await speaker.getByTitle('Enable microphone').click()
+  await speaker.getByTitle('Mute microphone').waitFor()
+  await speaker.keyboard.press('h')
+  await speaker.getByTitle('Voice settings').waitFor({ state: 'hidden' })
+  await speaker.getByText('Live · Public').waitFor()
+  await speaker.getByTitle('Mute microphone').click()
+  assert.deepEqual(await micState(speaker), { requests: 2, live: false })
+  assert.equal(await speaker.getByTitle('Enable microphone').isVisible(), false)
+  await speaker.keyboard.press('h')
+  // Simulate granting a browser prompt after the player cancelled their request.
   await speaker.evaluate(() => {
     const devices = navigator.mediaDevices
     const capture = devices.getUserMedia.bind(devices)
@@ -609,12 +619,15 @@ async function publicVoice(listener: Page) {
       })
   })
   await speaker.getByTitle('Enable microphone').click()
+  await speaker.keyboard.press('h')
+  await speaker.getByTitle('Text chat').waitFor({ state: 'hidden' })
   await speaker.getByTitle('Cancel microphone').click()
   await speaker.evaluate(() => (window as MicWindow).approve())
   await speaker.waitForFunction(() => {
     const { mic } = window as MicWindow
-    return mic.tracks.length === 2 && !mic.live()
+    return mic.tracks.length === 3 && !mic.live()
   })
+  await speaker.keyboard.press('h')
   await speaker.getByTitle('Enable microphone').waitFor()
   await speaker.close()
   await audio.click()
@@ -875,6 +888,10 @@ try {
     await page.getByTitle('Mute microphone').waitFor()
     await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor({ timeout: 15000 })
   }
+  await a.getByText('Live · Team').waitFor()
+  await a.keyboard.press('h')
+  await a.getByTitle('Mute microphone').waitFor({ state: 'hidden' })
+  await a.keyboard.press('h')
   await a.getByTitle('Mute microphone').click()
   await a.getByTitle('Voice settings').click()
   await a.getByLabel('Speaking').waitFor()

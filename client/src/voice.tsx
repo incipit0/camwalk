@@ -15,6 +15,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   const [channel, setChannel] = useState<{ code: string; scope: VoiceScope }>()
   const scope = !team ? 'nearby' : channel?.code === room.code ? channel.scope : 'team'
   const [mic, setMic] = useState<MicState>('off')
+  const [localSpeaking, setLocalSpeaking] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
@@ -23,7 +24,16 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     try {
       if (!window.RTCPeerConnection || !window.AudioContext?.prototype.createStereoPanner) throw Error()
       ctx = audioContext()
-      session.current = new VoiceRoom(socket, ctx, scope, muted.current, setPeople, setMic, notify)
+      session.current = new VoiceRoom(
+        socket,
+        ctx,
+        scope,
+        muted.current,
+        setPeople,
+        setMic,
+        notify,
+        setLocalSpeaking
+      )
     } catch {
       setUnavailable(true)
       return
@@ -72,6 +82,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     changeChannel,
     toggle,
     mic,
+    localSpeaking,
     toggleMic,
     muteNearby,
     people,
@@ -98,6 +109,7 @@ export function VoiceControls({ voice, visible, open }: { voice: Voice; visible:
       {enabled && (visible || voice.team) && (
         <button
           className="tool mic"
+          data-mic-alert={(publicMic && live) || mic === 'asking' || undefined}
           title={micLabel}
           aria-label={micLabel}
           aria-description={
@@ -111,6 +123,7 @@ export function VoiceControls({ voice, visible, open }: { voice: Voice; visible:
         >
           {mic === 'off' ? <MicOff size={20} /> : <Mic size={20} />}
           {live && <span>Live · {publicMic ? 'Public' : 'Team'}</span>}
+          {mic === 'asking' && <span>Cancel</span>}
         </button>
       )}
     </>
