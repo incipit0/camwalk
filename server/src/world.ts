@@ -492,7 +492,7 @@ export function createWorld(
         if (player.item) return done('hands-full')
         player.item = item
         nextBite = 0
-        audience(guest).emit('servedFood', stallId)
+        audience(guest).emit('servedFood', stallId, player.id)
         sync(room)
         nearby()
         done('served')

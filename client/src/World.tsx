@@ -65,7 +65,15 @@ function Visitor({
   const remoteAges = useRef<Effects>(noEffects())
   const ages = self?.ages ?? remoteAges
   const pose = self?.pose
-  const { tips } = useContext(StreetConditions)
+  const { tips, walkers } = useContext(StreetConditions)
+  // Read the same interpolated positions as the avatars. Teleports replace
+  // pose.current, so keep the ref rather than a snapshot of its value.
+  useEffect(() => {
+    walkers?.set(player.id, pose ?? remote)
+    return () => {
+      walkers?.delete(player.id)
+    }
+  }, [walkers, player.id, pose])
   useEffect(() => {
     target.current = player
   }, [player])

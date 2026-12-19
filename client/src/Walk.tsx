@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   PackageOpen,
   CloudRain,
@@ -101,20 +101,23 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const currentPosition = useRef<Pose>(me)
   const tips = useMemo(() => tipCoins(), [room.code])
   const servedAt = useMemo(() => new Map<number, number>(), [room.code])
+  const servedTo = useMemo(() => new Map<number, string>(), [room.code])
+  const walkers = useMemo(() => new Map<string, RefObject<Pose>>(), [room.code])
   const weather = useMemo(
-    () => ({ night, rain, listener: currentPosition, tips, servedAt }),
-    [night, rain, tips, servedAt]
+    () => ({ night, rain, listener: currentPosition, tips, servedAt, servedTo, walkers }),
+    [night, rain, tips, servedAt, servedTo, walkers]
   )
   useEffect(() => tips.dispose, [tips])
   useEffect(() => {
-    function served(id: number) {
+    function served(id: number, buyer: string) {
       servedAt.set(id, Date.now() / 1000)
+      servedTo.set(id, buyer)
     }
     socket.on('servedFood', served)
     return () => {
       socket.off('servedFood', served)
     }
-  }, [socket, servedAt])
+  }, [socket, servedAt, servedTo])
   const talking = voice.speaking.size > 0 || voice.mic === 'live'
   const mix = useRef({ night, rain, talking })
   useEffect(() => {

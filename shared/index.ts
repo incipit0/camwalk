@@ -213,7 +213,7 @@ export interface ServerEvents {
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
   tipped: (id: string, origin: Pose) => void
-  servedFood: (stallId: number) => void
+  servedFood: (stallId: number, buyer: string) => void
   chat: (message: Chat) => void
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
   notice: (text: string) => void

@@ -120,10 +120,14 @@ test(
     const join = await market(t, () => now)
     const first = await join('Ada')
     const second = await join('Jo')
+    const buyers: string[] = []
+    second.socket.on('servedFood', (_, buyer) => buyers.push(buyer))
+    for (const { socket } of [first, second]) socket.emit('move', at(16), true)
+    await second.flush()
     for (const { socket } of [first, second]) {
-      socket.emit('move', at(16), true)
       assert.equal(await socket.emitWithAck('orderFood', 16, 'falafel'), 'served')
     }
+    assert.deepEqual(buyers, [first.socket.id, second.socket.id])
     const bites: string[] = []
     first.socket.on('effect', (id, kind) => {
       if (kind === 'sip') bites.push(id)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
-import { canOrderMarket, marketStalls } from '@camwalk/shared'
+import { canOrderMarket, marketStalls, type Pose } from '@camwalk/shared'
 import { counters } from '../../client/src/three/Stalls'
 import { streetClear, yawOf } from '../../client/src/three/streetPlan'
 import { crowd } from '../../client/src/three/People'
@@ -26,9 +26,10 @@ test('A player can stand in the aisle of each mapped food stall and only order a
   }
 })
 
-test('A sale animates the nearby vendor in the existing batches and leaves surveys and distant views alone', () => {
+test('Greetings and sales animate nearby vendors in the existing batches and leave surveys and distant views alone', () => {
   const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
-  const weather = { rain: false, night: false, servedAt: new Map<number, number>() }
+  const walkers = new Map<string, { current: Pose }>()
+  const weather = { rain: false, night: false, servedAt: new Map<number, number>(), walkers }
   const live = crowd(true),
     survey = crowd()
   const sample = (cast: typeof live) => {
@@ -56,6 +57,24 @@ test('A sale animates the nearby vendor in the existing batches and leaves surve
       else assert.deepEqual(after, before)
       weather.servedAt.set(83, 97)
       assert.deepEqual(sample(live), before)
+
+      // Compare identical queue phases with and without a visible player.
+      weather.servedAt.clear()
+      const visitor = { x: 119.5, y: 0, z: -133.8, yaw: -1.44, pitch: 0, seated: true }
+      walkers.set('guest', { current: visitor })
+      for (const seated of [true, false]) {
+        visitor.seated = seated
+        for (let i = 8; i > 0; i--) {
+          live.update(4 - i / 10, camera, weather, 100 - i / 10)
+          survey.update(4 - i / 10, camera, weather, 100 - i / 10)
+        }
+        const greeting = sample(live)
+        assert.equal(greeting.length, 4)
+        assert.deepEqual(sample(survey), still)
+        if (near && !seated) assert.notDeepEqual(greeting, before)
+        else assert.deepEqual(greeting, before)
+      }
+      walkers.clear()
     }
   } finally {
     live.dispose()

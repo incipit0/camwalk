@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { marketStalls, saxCorner } from '@camwalk/shared'
+import { marketStalls, saxCorner, type Pose } from '@camwalk/shared'
 import { StreetFrustum } from './streetFrustum'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
 import { marketCast, marketMotion } from './life/marketCrowd'
+import { attention } from './life/attention'
+import { giveWay } from './life/giveWay'
 import { aprons, uniform, serving } from './life/marketProps'
 import { Cyclists } from './life/Cyclists'
 import { Punting } from './life/Punting'
@@ -84,6 +86,7 @@ export function crowd(live = false) {
   const body = new T.Sphere(new T.Vector3(), 2.52)
   const palette = new Map<number, T.Color>()
   const forward = new T.Vector3()
+  const players: Pose[] = []
 
   function add(
     geo: T.BufferGeometry,
@@ -124,6 +127,14 @@ export function crowd(live = false) {
     const visit = market && marketMotion(market)
     const seat = seatHeight > 0
     const phone = seat || action === 'photo' || action === 'record'
+    const notice =
+      live && !phone && action !== 'cross' && action !== 'tip' && action !== 'listen'
+        ? attention(id, vendor ? stall : undefined)
+        : undefined
+    const stepAside =
+      notice && (action === 'walk' || market?.role === 'customer' || market?.role === 'visitor')
+        ? giveWay(id, market?.role === 'customer')
+        : undefined
     const poseAt = plan && motion(plan)
     const person = new T.Object3D()
     const scale = vendor || seat ? 1 : 0.912 + ((id * 7) % 13) * 0.014
@@ -174,7 +185,12 @@ export function crowd(live = false) {
     add(sphere, head, skin, 0, 0.119, 0, 0.089, 0.117, 0.1)
     add(sphere, head, skin, 0, 0.064, -0.026, 0.075, 0.072, 0.078)
     add(sphere, head, skin, 0, 0.086, -0.099, 0.014, 0.025, 0.021, 0.35)
-    add(box, head, 0x7a4039, 0, 0.048, -0.102, 0.039, 0.005, 0.006)
+    const smile = vendor ? joint(head, 0, 0.047, -0.103) : undefined
+    if (smile) {
+      add(box, smile, 0x7a4039, 0, 0, 0, 0.026, 0.006, 0.006)
+      for (const side of [-1, 1])
+        add(box, smile, 0x7a4039, side * 0.019, 0.004, 0, 0.019, 0.005, 0.006, 0, side * 0.56)
+    } else add(box, head, 0x7a4039, 0, 0.048, -0.102, 0.039, 0.005, 0.006)
     add(sphere, head, hair, 0, 0.177, 0.008, 0.097, 0.077, 0.107)
     add(sphere, head, hair, 0, 0.12, 0.056, 0.092, 0.111, 0.065)
     if (id % 5 === 1) {
@@ -270,14 +286,31 @@ export function crowd(live = false) {
       const handoff = age < 1.55 ? ease(clamp(Math.min(age / 0.46, (1.55 - age) / 0.58))) : 0
       const serve = Math.max(handoff, shopping?.serve ?? 0)
       const eat = shopping?.eat ?? 0
+      const buyer = age < 1.9 && stall ? weather.servedTo?.get(stall.id) : undefined
+      const close = !eye || (px - eye.x) ** 2 + (pz - eye.z) ** 2 < 18 ** 2
+      const reaction =
+        close && notice
+          ? notice(
+              t,
+              pose,
+              players,
+              age,
+              buyer ? (weather.walkers?.get(buyer)?.current ?? undefined) : undefined
+            )
+          : undefined
+      const shift = close ? stepAside?.(t, pose, serve || eat ? undefined : players) : undefined
+      const focus = (reaction?.focus ?? 0) * (1 - eat) * (vendor ? 1 : 1 - serve)
+      const turn = (reaction?.turn ?? 0) * focus
+      const wave = (reaction?.wave ?? 0) * (1 - serve)
+      if (smile) smile.scale.set(1 + 0.32 * focus, 0.6 + 1.35 * focus, 1)
       const highCounter = stall?.kind === 'bakery' ? 0.39 : 0
       const beat = listening ? (t * tau) / 0.8 + (id % 5) * 0.19 : 0
       const nod = listening && Math.sin(beat / (id % 2 ? 1 : 2)) * listening
       const rock = listening && Math.sin(beat / 4 + id) * listening
       const toss = listening && ease(clamp(Math.min(tipAge / 0.36, (1 - tipAge) / 0.64)))
       const clasp = id % 3 === 0 && !phone ? listening * (1 - toss) : 0
-      person.position.set(px, 0.033 * listening, pz)
-      person.rotation.y = pose.yaw + 0.42 * handoff
+      person.position.set(px + (shift?.x ?? 0), 0.033 * listening, pz + (shift?.z ?? 0))
+      person.rotation.y = pose.yaw + 0.42 * handoff * (1 - focus)
       const hip = seat ? seatHeight + 0.099 : 0.915 - walking * (0.023 + 0.021 * Math.cos(gait * tau * 2))
       waist.position.y = hip
       torso.rotation.set(
@@ -286,8 +319,8 @@ export function crowd(live = false) {
           0.18 * toss -
           0.29 * serve -
           0.075 * eat,
-        sway * 0.083 + 0.093 * talking,
-        0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle) + 0.064 * rock
+        sway * 0.083 + 0.093 * talking + turn * (vendor ? 0.42 + 0.31 * handoff : 0.19),
+        0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle) + 0.064 * rock + (shift?.lean ?? 0)
       )
       // A companion is on the other shoulder on the return leg.
       const pair = plan ? lane * Math.cos(pose.yaw - plan.yaw) : 0
@@ -305,6 +338,11 @@ export function crowd(live = false) {
         head.rotation.y *= 1 - eat
         head.rotation.x -= 0.19 * eat + 0.11 * serve + (vendor ? 0.12 * (1 - serve) : 0)
       }
+      if (focus && reaction) {
+        head.rotation.y += (reaction.turn - torso.rotation.y - head.rotation.y) * focus
+        const pitch = (vendor ? 0.08 + 0.17 * handoff : 0.02) - reaction.nod * (vendor ? 0.28 : 0.12)
+        head.rotation.x += (pitch - head.rotation.x) * focus
+      }
       for (const { arm, elbow, thigh, shin, ankle, side, handset } of legs) {
         // Stance covers 54% of a stride. Solve both leg segments to keep
         // the planted foot still while the other swings through.
@@ -312,7 +350,10 @@ export function crowd(live = false) {
         const swing = clamp((step - 0.54) / 0.46)
         const reach = (step < 0.54 ? step / 0.54 : 1 - ease(swing)) - 0.5
         const footZ = seat ? -0.45 + 0.046 * side : 0.54 * 1.15 * reach * walking
-        const lift = 0.115 * Math.sin(Math.PI * swing) ** 2 * walking
+        const aside = (shift?.stride ?? 0) * (1 - walking)
+        const lift =
+          0.115 * Math.sin(Math.PI * swing) ** 2 * walking +
+          (aside ? 0.063 * aside * Math.max(0, side * Math.sin(12 * t + id)) : 0)
         const vertical = hip - 0.09 - lift
         const r = Math.hypot(vertical, footZ)
         const slope = Math.atan2(-footZ, vertical)
@@ -335,6 +376,13 @@ export function crowd(live = false) {
           arm.rotation.x = 0.46 + highCounter + 0.83 * offer + 0.11 * chop * (1 - offer)
           elbow.rotation.x = 1.04 - 0.48 * offer + 0.15 * chop * (1 - offer)
           elbow.rotation.z = -side * 0.32 * (1 - offer)
+          if (side === -1) {
+            // Wave with the empty hand, keeping the serving level in the other.
+            arm.rotation.z = -0.091 - 0.69 * wave
+            arm.rotation.x += (1.5 - arm.rotation.x) * wave
+            elbow.rotation.x += (1.67 - elbow.rotation.x) * wave
+            elbow.rotation.z = elbow.rotation.z * (1 - wave) + (reaction?.sweep ?? 0) * 0.52 * (1 - serve)
+          }
         } else if (shopping && side === 1) {
           // Reach across the counter, then carry the serving level between bites.
           const carry = (shopping.food ? 1 : eat) * (1 - serve)
@@ -400,6 +448,14 @@ export function crowd(live = false) {
     const nearCorner =
       !camera || (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 < 60 ** 2
     const nearMarket = !camera || (camera.position.x - 108.7) ** 2 + (camera.position.z + 152.44) ** 2 < 72 ** 2
+    players.length = 0
+    if (live && weather.walkers) {
+      for (const { current: p } of weather.walkers.values()) {
+        if (!p || p.punt || p.seated || Math.abs(p.y) > 1.25) continue
+        if (!camera || (p.x - camera.position.x) ** 2 + (p.z - camera.position.z) ** 2 < 24 ** 2)
+          players.push(p)
+      }
+    }
     for (let i = 0; i < animate.length; i++) {
       const local = i >= surveyPedestrians.length
       const nearby = i >= pedestrians.length ? nearMarket : nearCorner
