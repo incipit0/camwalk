@@ -121,8 +121,8 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   }, [night, rain, talking])
   useEffect(() => {
     if (sound && !waiting && typeof window.AudioContext?.prototype.createStereoPanner === 'function')
-      return streetSound(audioContext(), currentPosition, mix)
-  }, [sound, waiting, room.code])
+      return streetSound(audioContext(), currentPosition, mix, servedAt)
+  }, [sound, waiting, servedAt])
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
   // Switching rooms keeps the same renderer and controls. Discard the previous

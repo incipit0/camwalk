@@ -3,6 +3,7 @@ import type { Conditions } from '../three/life/conditions'
 import { listenToStreet, type StreetSource } from '../three/life/sources'
 import { direction, surroundings, type Focus } from './places'
 import { nextTake, recorded, type Recording } from './recordings'
+import { marketFocus, marketSound, type Excerpt, type MarketSource } from './marketSound'
 import { saxMusic } from './saxMusic'
 import { sampleRate, type Effect } from './synthesis'
 
@@ -35,14 +36,15 @@ function loadBank(ctx: AudioContext) {
 export function streetSound(
   ctx: AudioContext,
   listener: { current: Pose },
-  conditions: { current: Listening }
+  conditions: { current: Listening },
+  servedAt: ReadonlyMap<number, number>
 ) {
   let stopped = false
   let stop: (() => void) | undefined
   bank ??= loadBank(ctx)
   bank.then(
     (samples) => {
-      if (!stopped) stop = mixStreet(ctx, listener, conditions, samples)
+      if (!stopped) stop = mixStreet(ctx, listener, conditions, samples, servedAt)
     },
     () => {
       bank = undefined
@@ -60,7 +62,8 @@ function mixStreet(
   ctx: AudioContext,
   listener: { current: Pose },
   conditions: { current: Listening },
-  samples: Map<Effect, AudioBuffer>
+  samples: Map<Effect, AudioBuffer>,
+  servedAt: ReadonlyMap<number, number>
 ) {
   const master = ctx.createGain()
   master.gain.value = 0
@@ -68,7 +71,7 @@ function mixStreet(
   const musician = saxMusic(ctx, master)
   const active = new Set<AudioBufferSourceNode>()
   type Anchor = Recording | 'mary' | 'trinity'
-  type Clip = Effect | { buffer: AudioBuffer; take: number }
+  type Clip = Effect | Excerpt
   const anchored = new Map<AudioBufferSourceNode, (now: number) => void>()
   let field: ReturnType<typeof surroundings>
   function source(kind: Clip, pan: number, level: number) {
@@ -97,24 +100,28 @@ function mixStreet(
     if (where === 'ducks') return level * (night ? 0.55 : rain ? 0.8 : 1)
     return level * (night ? 0.16 : rain ? 0.56 : 1)
   }
-  function shot(kind: Clip, volume: number, where: number | Anchor, pitch = 1, delay = 0) {
-    const level = volume * (typeof where === 'number' ? 1 : strength(where))
+  function focus(where: Anchor | MarketSource) {
+    return typeof where === 'string'
+      ? { level: strength(where), pan: field[where].pan }
+      : marketFocus(listener.current, where, conditions.current)
+  }
+  function shot(kind: Clip, volume: number, where: number | Anchor | MarketSource, pitch = 1, delay = 0) {
+    const start = typeof where === 'number' ? { pan: where, level: 1 } : focus(where)
+    const level = volume * start.level
     if (level < 0.0003 || active.size >= 24) return
-    const { play, gain, position } = source(kind, typeof where === 'number' ? where : field[where].pan, level)
+    const { play, gain, position } = source(kind, start.pan, level)
     // Long bell tails and voices stay at their source as the listener turns
     // or changes location, including delayed replies after a teleport.
     if (typeof where !== 'number')
       anchored.set(play, (now) => {
-        gain.gain.setTargetAtTime(volume * strength(where), now, 0.1)
-        position.pan.setTargetAtTime(field[where].pan, now, 0.08)
+        const at = focus(where)
+        gain.gain.setTargetAtTime(volume * at.level, now, 0.1)
+        position.pan.setTargetAtTime(at.pan, now, 0.08)
       })
     play.connect(gain)
     play.playbackRate.value = pitch
     if (typeof kind === 'string') play.start(ctx.currentTime + delay)
-    else {
-      const duration = kind.buffer.duration / 3
-      play.start(ctx.currentTime, kind.take * duration, duration)
-    }
+    else play.start(ctx.currentTime + delay, kind.offset, kind.duration)
   }
   // One shared noise buffer. Filter and crossfade beds at control rate,
   // including their stereo image as the listener turns.
@@ -142,6 +149,7 @@ function mixStreet(
       frequency = freq
     }
   }
+  const market = marketSound(shot, servedAt)
   const wind = bed(245),
     trees = bed(1500, 'bandpass'),
     shower = bed(3600, 'bandpass')
@@ -162,7 +170,8 @@ function mixStreet(
   const nearby = (kind: StreetSource) => (ctx.currentTime - moving[kind].time < 0.32 ? moving[kind] : silent)
   let last: Pose | undefined
   let wasNight = false,
-    wasRaining = false
+    wasRaining = false,
+    wasTalking = false
   const start = ctx.currentTime
   const next = { market: 0, parade: 0, square: 0, ducks: start + 2 }
   const previous: Partial<Record<Recording, number>> = {}
@@ -173,7 +182,8 @@ function mixStreet(
     const take = nextTake(previous[at])
     previous[at] = take
     const pitch = random(0.97, 1.03)
-    shot({ buffer, take }, level * random(0.87, 1.08), at, pitch)
+    const duration = buffer.duration / 3
+    shot({ buffer, offset: take * duration, duration }, level * random(0.87, 1.08), at, pitch)
     // Overlap the baked fades in busy places. Leave more room between
     // passing groups on the Parade, and let the river go quiet between calls.
     const night = conditions.current.night
@@ -206,10 +216,11 @@ function mixStreet(
     const moved = !last || last.x !== p.x || last.z !== p.z || last.yaw !== p.yaw
     musician(p, moved)
     if (moved) field = surroundings(p)
-    if (moved || night !== wasNight || rain !== wasRaining) {
+    if (moved || night !== wasNight || rain !== wasRaining || talking !== wasTalking) {
       for (const follow of anchored.values()) follow(now)
       wasNight = night
       wasRaining = rain
+      wasTalking = talking
     }
     last = p
     const { water, leaves, traffic, mary, trinity } = field
@@ -244,6 +255,7 @@ function mixStreet(
     }
     ambience('ducks', 0.065, now)
     ambience('market', 0.081, now)
+    market(p, conditions.current, now, Date.now() / 1000)
     ambience('parade', 0.052, now)
     ambience('square', 0.072, now)
     if (!night && leaves.level && now >= nextSong) {
