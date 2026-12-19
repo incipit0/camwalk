@@ -51,6 +51,7 @@ import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/
 import { safeLanding, followRoute } from '../../client/src/three/navigation'
 import { bridgeSection, raised, camDeckHeight } from '../../client/src/three/bridgeProfile'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
+import { saxCorner } from '../../client/src/three/life/saxCorner'
 import { nearbyStreet, occupies, streetClear } from '../../client/src/three/streetPlan'
 import { walks } from '../../client/src/three/coveredWalks'
 import sample from '../../tools/streets/sample.json'
@@ -198,6 +199,17 @@ test('Sidney Street is searchable from map, chat and Pip and has a continuous sh
   const route = walkingRoute(street.pos, resolveWaypoint('Sidney Sussex College')!.pos)
   assert.ok(route.length > 1)
   assert.ok(route.every(([x, z]) => onSidneyStreet({ x, z })))
+})
+test('The busker is a walkable stop facing the musician beside Holy Trinity', () => {
+  const spot = resolveWaypoint('busker')!
+  assert.equal(spot.name, 'Street saxophonist')
+  assert.deepEqual(resolveWaypoint('saxophone'), spot)
+  const route = walkingRoute(destinations.parade, spot.pos)
+  assert.ok(route.length && distance(route.at(-1)!, spot.pos) < 1.5)
+  const landing = safeLanding(world, R, player, spot.pos)
+  assert.ok(landing && !landing.snapped && landing.yaw !== undefined)
+  const yaw = Math.atan2(landing.x - saxCorner.x, landing.z - saxCorner.z)
+  assert.ok(Math.cos(landing.yaw - yaw) > 0.999)
 })
 test('Photographed landmarks have clear landing points and walking routes from King’s Parade', () => {
   for (const { name, pos } of landmarks) {

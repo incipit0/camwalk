@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
+  canTipSax,
   clamp,
   hireBerths,
   insetCityPoint,
@@ -12,6 +13,7 @@ import {
   area,
   spawn,
   teamSize,
+  tipCooldownMs,
   voiceRadius,
   type VoiceLink,
   type ClientEvents,
@@ -466,6 +468,16 @@ export function createWorld(
         const peers = audience(guest).except(socket.id)
         if (teleport === true) peers.emit('moved', socket.id, point, true)
         else peers.emit('moved', socket.id, point)
+      })
+      // Tips are brief gestures. Use the last accepted pose and the same
+      // audience as a dropped snack, without changing the carried item.
+      let nextTip = 0
+      socket.on('tip', () => {
+        const now = auth?.now?.() ?? Date.now()
+        if (now < nextTip || !canTipSax(player)) return
+        nextTip = now + tipCooldownMs
+        const { x, y, z, yaw, pitch, bodyYaw } = player
+        audience(guest).emit('tipped', socket.id, { x, y, z, yaw, pitch, bodyYaw })
       })
       socket.on('drop', () => {
         if (!player.item) return

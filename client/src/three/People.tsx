@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
+import { saxCorner } from '@camwalk/shared'
 import { StreetFrustum } from './streetFrustum'
-import { StreetConditions, type Conditions } from './life/conditions'
-import { active, motion, pedestrians } from './life/pedestrians'
+import { StreetConditions, type StreetScene } from './life/conditions'
+import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
 import { Cyclists } from './life/Cyclists'
 import { Punting } from './life/Punting'
 import { Traffic } from './life/Traffic'
+import { Saxophonist } from './life/Saxophonist'
 
 const jackets = [
   0x344654, 0xad8056, 0x773f36, 0x536859, 0x2c3542, 0x906342, 0x446673, 0x302c33, 0x918272, 0x706745, 0x34333a,
@@ -40,7 +42,7 @@ function joint(parent: T.Object3D, x: number, y: number, z = 0) {
 
 type Part = { bone: T.Object3D; local: T.Matrix4; color: T.Color; walker: number; rainOnly: boolean }
 
-export function crowd() {
+export function crowd(live = false) {
   const group = new T.Group()
   const fabric = new T.MeshStandardMaterial({ roughness: 0.88 })
   const sphere = new T.SphereGeometry(1, 8, 5)
@@ -73,7 +75,8 @@ export function crowd() {
     [0.09, 0],
   ])
   const parts = new Map<T.BufferGeometry, Part[]>()
-  const animate: ((t: number, weather: Conditions, eye?: T.Vector3) => boolean)[] = []
+  const animate: ((t: number, weather: StreetScene, eye?: T.Vector3) => boolean)[] = []
+  const palm = new T.Vector3()
   const view = new StreetFrustum()
   const body = new T.Sphere(new T.Vector3(), 2.52)
   const palette = new Map<number, T.Color>()
@@ -103,11 +106,11 @@ export function crowd() {
     parts.get(geo)!.push({ bone, local, color: palette.get(color)!, walker: animate.length, rainOnly })
   }
 
-  for (const plan of pedestrians) {
+  for (const plan of live ? pedestrians : surveyPedestrians) {
     const id = animate.length
     const { action, lane, seatHeight } = plan
     const seat = seatHeight > 0
-    const phone = seat || action === 'photo'
+    const phone = seat || action === 'photo' || action === 'record'
     const poseAt = motion(plan)
     const person = new T.Object3D()
     const scale = seat ? 1 : 0.912 + ((id * 7) % 13) * 0.014
@@ -214,6 +217,7 @@ export function crowd() {
       add(sphere, ankle, sole, 0, -0.073, -0.061, 0.064, 0.018, 0.134)
       return { arm, elbow, thigh, shin, ankle, side, handset }
     })
+    let lastTip = Infinity
     animate.push((t, weather, eye) => {
       if (!active(plan, weather)) return false
       const pose = poseAt(t)
@@ -230,26 +234,43 @@ export function crowd() {
       const gait = (pose.travelled / (1.15 * scale) + id * 0.317) % 1
       const sway = Math.cos(gait * tau) * walking
       const idle = Math.sin(t * 1.62 + id)
-      const raising = action === 'photo' ? ease(clamp(0.5 + 1.15 * Math.sin(t * 0.62 + id * 2.4))) : 0
+      const raising =
+        action === 'record'
+          ? ease(clamp(0.35 + 2.8 * Math.sin((t * tau) / 19.2)))
+          : action === 'photo'
+            ? ease(clamp(0.5 + 1.15 * Math.sin(t * 0.62 + id * 2.4)))
+            : 0
       const talking = action === 'chat' ? Math.max(0, Math.sin(t * 0.82) * (id % 2 ? 1 : -1)) : 0
       const pointing = action === 'shop' ? ease(clamp(Math.sin(0.76 * t + id * 2.75) * 1.15)) : 0
-      person.position.set(px, 0, pz)
+      // Some listeners nod on the beat, others on alternate beats. A small
+      // delay and different weight shifts keep friends from moving in lockstep.
+      const listening = pose.listening
+      const beat = listening ? (t * tau) / 0.8 + (id % 5) * 0.19 : 0
+      const nod = listening && Math.sin(beat / (id % 2 ? 1 : 2)) * listening
+      const rock = listening && Math.sin(beat / 4 + id) * listening
+      const toss = listening && ease(clamp(Math.min(pose.tipAge / 0.36, (1 - pose.tipAge) / 0.64)))
+      const clasp = id % 3 === 0 && !phone ? listening * (1 - toss) : 0
+      person.position.set(px, 0.033 * listening, pz)
       person.rotation.y = pose.yaw
       const hip = seat ? seatHeight + 0.099 : 0.915 - walking * (0.023 + 0.021 * Math.cos(gait * tau * 2))
       waist.position.y = hip
       torso.rotation.set(
-        (seat ? -0.17 : weather.rain ? -0.11 : -0.023) + 0.011 * idle,
+        (seat ? -0.17 : weather.rain ? -0.11 : -0.023) + 0.011 * idle - 0.18 * toss,
         sway * 0.083 + 0.093 * talking,
-        0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle)
+        0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle) + 0.064 * rock
       )
       // A companion is on the other shoulder on the return leg.
       const pair = lane * Math.cos(pose.yaw - plan.yaw)
       head.rotation.y =
         pose.look +
         (action === 'wait' ? 0.42 : 0.13) * Math.sin(0.93 * t + id) +
-        pair * 0.58 * (1 + Math.sin(0.71 * t + plan.phase))
+        pair * 0.58 * (1 + Math.sin(0.71 * t + plan.phase)) * (1 - listening)
       head.rotation.x =
-        (phone ? -0.38 + raising * 0.55 : action === 'shop' ? -0.31 : -0.04) + 0.066 * idle - 0.067 * talking
+        (phone ? -0.38 + raising * 0.47 : action === 'shop' ? -0.31 : -0.04) +
+        0.066 * idle -
+        0.067 * talking +
+        0.095 * nod -
+        0.36 * toss
       for (const { arm, elbow, thigh, shin, ankle, side, handset } of legs) {
         // Stance covers 54% of a stride. Solve both leg segments to keep
         // the planted foot still while the other swings through.
@@ -269,9 +290,10 @@ export function crowd() {
         )
         shin.rotation.x = shinAngle - thigh.rotation.x
         ankle.rotation.x = -shinAngle - 1.6 * lift
-        const gesture = talking * (0.54 + 0.34 * idle * side) + (side === 1 ? pointing : 0)
-        arm.rotation.x = seat ? 0.52 : 0.286 * sway * side - 0.113 + gesture * 0.66
-        elbow.rotation.x = seat ? 1.3 : 0.233 + 0.083 * sway * side + gesture * 1.33
+        const gesture = talking * (0.54 + 0.34 * idle * side) + (side === 1 ? pointing + toss : 0)
+        arm.rotation.x = seat ? 0.52 : 0.286 * sway * side - 0.113 + gesture * 0.66 + 0.29 * clasp
+        elbow.rotation.x = seat ? 1.3 : 0.233 + 0.083 * sway * side + gesture * 1.33 + 0.44 * clasp
+        elbow.rotation.z = -side * 0.74 * clasp
         if (handset) {
           arm.rotation.set(0.58 + 1.06 * raising, 0.2, -0.05)
           elbow.rotation.x = 1.42 - 0.48 * raising
@@ -283,6 +305,11 @@ export function crowd() {
         }
       }
       person.updateMatrixWorld(true)
+      if (lastTip < 0.36 && pose.tipAge >= 0.36 && pose.tipAge < 0.7 && weather.tips) {
+        palm.set(0, -0.309, 0).applyMatrix4(legs[1].elbow.matrixWorld)
+        weather.tips.toss(palm.x, palm.y, palm.z, performance.now() / 1000)
+      }
+      lastTip = pose.tipAge
       return true
     })
   }
@@ -301,7 +328,7 @@ export function crowd() {
   const visible = new Array<boolean>(animate.length)
   let raining = false
   let frozenAt: number | undefined
-  function update(t: number, camera?: T.Camera, weather: Conditions = daylight) {
+  function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, musicTime = t) {
     if (camera) {
       view.update(camera)
       forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
@@ -309,8 +336,11 @@ export function crowd() {
     frozenAt = camera || weather !== daylight ? undefined : t
     let changed = raining !== weather.rain
     raining = weather.rain
+    const nearCorner =
+      !camera || (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 < 60 ** 2
     for (let i = 0; i < animate.length; i++) {
-      const show = animate[i](t, weather, camera?.position)
+      const audience = i >= surveyPedestrians.length
+      const show = (!audience || nearCorner) && animate[i](audience ? musicTime : t, weather, camera?.position)
       if (show !== visible[i]) changed = true
       visible[i] = show
     }
@@ -363,6 +393,7 @@ export function People() {
   return (
     <>
       <Walkers still={false} />
+      <Saxophonist />
       <Cyclists night={night} rain={rain} />
       <Punting night={night} rain={rain} />
       <Traffic night={night} rain={rain} />
@@ -371,13 +402,13 @@ export function People() {
 }
 
 function Walkers({ still }: { still: boolean }) {
-  const people = useMemo(crowd, [])
+  const people = useMemo(() => crowd(!still), [still])
   const weather = useContext(StreetConditions)
   useEffect(() => people.dispose, [people])
   useFrame(({ clock, camera, gl }) =>
     still
       ? people.update(0)
-      : people.update(clock.elapsedTime, gl.xr.isPresenting ? undefined : camera, weather)
+      : people.update(clock.elapsedTime, gl.xr.isPresenting ? undefined : camera, weather, Date.now() / 1000)
   )
   return <primitive object={people.group} />
 }

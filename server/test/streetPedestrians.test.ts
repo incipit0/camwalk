@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
+import { saxCase, saxCorner } from '@camwalk/shared'
 import { allTrees } from '../../client/src/geo/trees'
 import { cafe, chairs, fountain, marketFurniture } from '../../client/src/three/CitySurface'
 import { streetObstacles } from '../../client/src/three/fixtures'
-import { active, motion, pedestrians } from '../../client/src/three/life/pedestrians'
+import { active, motion, pedestrians, surveyPedestrians } from '../../client/src/three/life/pedestrians'
 import { crowd } from '../../client/src/three/People'
 import { sidneyFurniture } from '../../client/src/three/SidneyPaving'
 import { nearest, streetAxes, streetClear } from '../../client/src/three/streetPlan'
@@ -68,6 +69,38 @@ test('Sidney Street crossings pause, look both ways and stay clear of passing pa
     }
   }
   assert.ok(lookingLeft && lookingRight)
+})
+
+test('Listeners face the musician, tip, and leave the approach clear throughout the performance', () => {
+  const audience = pedestrians.slice(surveyPedestrians.length)
+  const paths = audience.map(motion)
+  const arrivals = new Set<number>(),
+    departures = new Set<number>(),
+    tippers = new Set<number>()
+  const here = new Set<number>()
+  for (let i = 0; i <= 1024; i++) {
+    const poses = paths.map((at) => at(i / 20))
+    for (const [j, p] of poses.entries()) {
+      const { x, z, yaw } = p
+      assert.ok(nearest(x, z, [210.6, -239.4], [saxCorner.x, saxCorner.z]) > 1.2 ** 2)
+      for (let k = 0; k < j; k++) assert.ok(Math.hypot(x - poses[k].x, z - poses[k].z) > 0.8)
+      if (p.listening === 1) {
+        assert.equal(p.walk, 0)
+        assert.ok(Math.cos(yaw - Math.atan2(x - saxCorner.x, z - saxCorner.z)) > 0.99)
+        if (i && !here.has(j)) arrivals.add(j)
+        here.add(j)
+      } else if (here.delete(j)) departures.add(j)
+      if (p.tipAge >= 0 && p.tipAge < 1) {
+        assert.equal(p.listening, 1)
+        assert.ok(Math.hypot(x - saxCase.x, z - saxCase.z) < 2.85)
+        tippers.add(j)
+      }
+    }
+    assert.ok(here.size >= 3)
+  }
+  assert.ok(tippers.size >= 2)
+  for (const id of tippers) assert.ok(arrivals.has(id) && departures.has(id))
+  assert.ok(audience.filter((p) => active(p, { night: false, rain: true })).length < audience.length)
 })
 
 test('Night and rain thin groups, stop browsing and preserve shelter occupants and commuters', () => {

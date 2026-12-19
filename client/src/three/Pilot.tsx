@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
 import { MathUtils, Ray, Vector3, Euler } from 'three'
-import { clamp, type Pose } from '@camwalk/shared'
+import { canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
@@ -65,7 +65,8 @@ const sit = makeTarget('seat', 'Sit down', 0, 0, 0, 1, 1, 1)
 const take = makeTarget('punting', 'Take control', 0, 0, 0, 1, 1, 1)
 const release = makeTarget('punting', 'Release control', 0, 0, 0, 1, 1, 1)
 const tieUp = makeTarget('punting', 'Moor & release', 0, 0, 0, 1, 1, 1)
-const interactions = [...marketTargets, ...streetTargets]
+const tip = makeTarget('tip', 'Tip a coin', saxCase.x, 0.98, saxCase.z, 2.6, 2.15, 2.6, 3.5)
+const interactions = [...marketTargets, ...streetTargets, tip]
 const forward = new Vector3(),
   shoulder = new Vector3(),
   eye = new Vector3(),
@@ -80,6 +81,7 @@ export function Pilot(props: PilotProps) {
   current.current = props
   const keys = useRef(new Set<string>())
   const previous = useRef<Pose>()
+  const nextTip = useRef(0)
   const body = useRef<RapierRigidBody>(null)
   const collider = useRef<RapierCollider>(null)
   const { world, rapier } = useRapier()
@@ -537,6 +539,13 @@ export function Pilot(props: PilotProps) {
     if (!mode)
       for (const place of interactions) {
         const id = place.action
+        // The server checks the last transmitted pose. Wait for the move
+        // that crossed into reach before offering the action.
+        if (
+          id === 'tip' &&
+          (now < nextTip.current || !canTipSax(p) || !previous.current || !canTipSax(previous.current))
+        )
+          continue
         if (place.box.containsPoint(camera.position)) hit.copy(camera.position)
         else if (!aim.intersectBox(place.box, hit)) continue
         const dist = camera.position.distanceTo(hit)
@@ -569,7 +578,10 @@ export function Pilot(props: PilotProps) {
         body.current?.setEnabled(false)
         const { x, z, yaw: bodyYaw } = best.seat
         Object.assign(p, { x, z, bodyYaw, seated: true })
-      } else props.interact(best)
+      } else {
+        if (best === tip) nextTip.current = now + tipCooldownMs
+        props.interact(best)
+      }
     }
     trigger.current = pad.current.use = false
   }, -1)

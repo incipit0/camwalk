@@ -9,6 +9,7 @@ export const durations = {
   noise: 3.7,
   bell: 4.8,
   ring: 0.66,
+  coin: 0.24,
   bird: 0.26,
   lap: 0.56,
 }
@@ -17,6 +18,20 @@ export function synthesise(kind: Effect) {
   const data = new Float32Array(Math.ceil(sampleRate * durations[kind]))
   if (kind === 'noise') {
     for (let i = 0; i < data.length; i++) data[i] = white()
+  } else if (kind === 'coin') {
+    // Brief metal contact, followed by the softer rebound on velvet.
+    for (const [start, level] of [
+      [0, 1],
+      [0.16, 0.35],
+    ]) {
+      for (let i = Math.round(start * sampleRate); i < data.length; i++) {
+        const t = i / sampleRate - start
+        data[i] +=
+          level *
+          Math.exp(-40 * t) *
+          (0.4 * Math.sin(tau * 2370 * t) + 0.32 * Math.sin(tau * 3930 * t) + 0.18 * white())
+      }
+    }
   } else if (kind === 'bell' || kind === 'ring') {
     // A hum, prime, minor third, fifth and slightly sharp nominal. Upper
     // partials decay first, leaving the hum audible across the colleges.

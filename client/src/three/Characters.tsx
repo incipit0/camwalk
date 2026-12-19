@@ -2,10 +2,11 @@ import { type MutableRefObject, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { clamp, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
+import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
 import { poleLength, poleStroke } from './life/poleStroke'
+import { coinFlight, tipRelease } from './life/tipCoins'
 
-export type Effects = { bell: number; sip: number; sparkle: number }
+export type Effects = { bell: number; sip: number; sparkle: number; tip: number }
 // Passenger pose and camera share the same origin on the floorboards.
 export const passengerEyeHeight = 1.01
 type Props = {
@@ -800,7 +801,10 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     const distance = stride(m, pose.current)
     // Turn the whole model, including its hand, by the shortest arc. This
     // visual turn is independent of camera input and the physics velocity.
-    const turn = bodyYaw - person.rotation.y
+    const tipAge = t - ages.current.tip
+    const tipping = !punt && !seated && tipAge < tipRelease + coinFlight
+    const facing = tipping ? Math.atan2(x - saxCase.x, z - saxCase.z) : bodyYaw
+    const turn = facing - person.rotation.y
     const maxTurn = 4 * Math.PI * delta
     person.rotation.y =
       !m.init || seated || controlling || distance > 5
@@ -864,6 +868,20 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
           arm.quaternion.setFromUnitVectors(down, m.axis.subVectors(sleeve.position, arm.position).normalize())
           sleeve.quaternion.setFromUnitVectors(down, m.axis.subVectors(worldHand, sleeve.position).normalize())
           sleeve.scale.y = worldHand.distanceTo(sleeve.position) / 0.275
+        } else if (tipping && i === (gift ? 0 : 1)) {
+          // Draw the free hand back, release on the upswing and follow through.
+          const windup = Math.sin(Math.PI * Math.min(1, tipAge / 0.2))
+          const lift =
+            T.MathUtils.smoothstep(tipAge, 0.1, tipRelease + 0.08) *
+            (1 - T.MathUtils.smoothstep(tipAge, tipRelease + 0.11, 1.04))
+          arm.rotation.set(1.3 * lift - 0.36 * windup, 0, s * 0.118)
+          sleeve.position.set(
+            s * 0.287,
+            arm.position.y - 0.28 * Math.cos(arm.rotation.x),
+            -0.28 * Math.sin(arm.rotation.x)
+          )
+          sleeve.rotation.set(0.14 + 1.86 * lift - 0.22 * windup, 0, -s * 0.052)
+          sleeve.scale.y = 1
         } else if (passenger) {
           // Fold the forearms inwards to rest the hands on the raised knees.
           sleeve.position.set(s * 0.267, arm.position.y - 0.264, -0.106)

@@ -1,6 +1,7 @@
+import { saxCorner } from '@camwalk/shared'
 import type { Conditions } from './conditions'
 
-type Visit = 'cross' | 'browseLeft' | 'browseRight'
+type Visit = 'cross' | 'browseLeft' | 'browseRight' | 'listen' | 'tip'
 type Walk = [
   x: number,
   z: number,
@@ -15,7 +16,7 @@ type Stop = [
   x: number,
   z: number,
   yaw: number,
-  action: 'chat' | 'wait' | 'photo' | 'sit' | 'shelter' | 'shop',
+  action: 'chat' | 'wait' | 'photo' | 'sit' | 'shelter' | 'shop' | 'listen' | 'record',
   seatHeight?: number,
 ]
 
@@ -148,7 +149,7 @@ function cast(paths: Walk[], stationary: Stop[]) {
       dz = endZ - z
     const yaw = Math.atan2(-dx, -dz)
     const length = Math.hypot(dx, dz)
-    const pause = action === 'walk' ? 1.2 : action === 'cross' ? 4.5 : 6.7
+    const pause = action === 'cross' ? 4.5 : action.startsWith('browse') ? 6.7 : 1.2
     const speed = typeof pace === 'number' ? pace : length / (pace.seconds - pause - ramp)
     return Array.from({ length: size }, (_, n) => {
       const lane = (n - (size - 1) * 0.5) * 0.92
@@ -187,11 +188,31 @@ function cast(paths: Walk[], stationary: Stop[]) {
   return [...walking, ...still]
 }
 
-export const pedestrians = [
+export const surveyPedestrians = [
   ...cast(walks, stops),
   ...cast(station, regionalStops),
   ...cast(shoppingAisles, shoppers),
 ]
+
+// The performance and its audience only appear in live walks. Leave a clear
+// gap between the two groups for the route from the map stop to the case.
+const audience = cast(
+  [
+    // Friends approaching from the phone boxes and from north Sidney Street.
+    [215.26, -218.5, 210.2, -232.2, 0.55, 1.29, 2, 'listen'],
+    [207.5, -244.63, 206.4, -236.16, 1.55, 0.89, 2, 'tip'],
+    [221.8, -231.95, 209.68, -234.59, 0.48, 1.11, 1, 'tip'],
+    [191.5, -237.5, 204.77, -236.8, 1.18, 1.06, 1, 'listen'],
+    // Through traffic on the far side of the tree and the street lamp.
+    [203.4, -233.82, 187.5, -227.87, 0.28, 1.15, 2],
+    [220.8, -223.7, 214.96, -229.4, 1.31, 0.98, 2],
+  ],
+  [
+    [205.08, -235.65, 0, 'record'],
+    [210.85, -235.55, 0, 'listen'],
+  ]
+)
+export const pedestrians = [...surveyPedestrians, ...audience]
 type Pedestrian = (typeof pedestrians)[number]
 const clamp = (n: number) => Math.max(0, Math.min(n, 1))
 const ease = (n: number) => n * n * (3 - 2 * n)
@@ -201,6 +222,11 @@ const ease = (n: number) => n * n * (3 - 2 * n)
 export function active(p: Pedestrian, { night, rain }: Conditions) {
   if (p.action === 'wait' || p.action === 'shelter') return true
   if (p.action === 'shop') return !night
+  if (p.action === 'tip' || p.action === 'listen') {
+    if (!p.speed) return true
+    if (rain) return !night && p.action === 'tip' && !p.lane
+    return !night || !!p.lane || p.action === 'tip'
+  }
   if (p.action === 'walk' || p.action === 'cross')
     return (!night || p.party % 3 === 0) && (!rain || p.party % 4 !== 2)
   return !(night || rain)
@@ -211,15 +237,27 @@ export function active(p: Pedestrian, { night, rain }: Conditions) {
 // skipped. Never advance a clock separately for an individual actor.
 export function motion(p: Pedestrian) {
   const { x, z, length, speed, yaw, lane, phase, dx, dz, action } = p
-  const pose = { x, z, yaw, walk: 0, travelled: 0, look: 0 }
+  const concert = action === 'listen' || action === 'tip' || action === 'record'
+  const facing = Math.atan2(x + dx - saxCorner.x, z + dz - saxCorner.z)
+  const pose = { x, z, yaw, walk: 0, travelled: 0, look: 0, listening: 0, tipAge: Infinity }
+  if (concert && !speed) {
+    pose.yaw = facing
+    pose.listening = 1
+  }
   if (speed === 0) return () => pose
   const moving = length / speed + ramp
   const shopping = action === 'browseLeft' || action === 'browseRight'
-  const duration = moving + p.pause
+  // Sixteen bars at 75 bpm. The pairs arrive eight bars apart. Only the
+  // end beside the performer has a long pause, with a normal turn elsewhere.
+  const leg = moving + p.pause
+  const cycle = concert ? 51.2 : 2 * leg
+  const outward = cycle - leg
+  const angle = Math.atan2(Math.sin(facing - yaw), Math.cos(facing - yaw))
   return (t: number) => {
-    const clock = (t + phase * duration + lane * 0.3) % (2 * duration)
-    const returning = clock >= duration
-    const local = clock % duration
+    const clock = (t + (phase * cycle) / 2 + lane * 0.3) % cycle
+    const returning = clock >= outward
+    const local = returning ? clock - outward : clock
+    const duration = returning ? leg : outward
     const remaining = Math.max(0, moving - local)
     const d =
       local < ramp
@@ -238,6 +276,14 @@ export function motion(p: Pedestrian) {
     pose.travelled = (returning ? length : 0) + d
     pose.walk = clamp(Math.min(local, remaining) / ramp)
     pose.yaw = yaw + Math.PI * ((returning ? 1 : 0) + turn)
+    if (concert) {
+      const arriving = ease(clamp((stop + 0.35) / 1.15))
+      const leaving = ease(clamp((local - outward + 1.3) / 1.3))
+      pose.listening = returning ? 0 : arriving - leaving
+      if (!returning) pose.yaw = yaw + angle * pose.listening + Math.sign(angle) * Math.PI * leaving
+      // One friend tips while their companion keeps listening.
+      pose.tipAge = action === 'tip' && lane <= 0 && !returning ? stop - (lane ? 8 : 5) : Infinity
+    }
     pose.look =
       action === 'cross' && stop > 1.2
         ? 0.74 * Math.sin((stop - 1.2) * ((2 * Math.PI) / 3.3))

@@ -34,6 +34,7 @@ import { HelpButton, HelpDialog } from './ProjectLinks'
 import { type Place, outdoor } from './three/layout'
 import { audioContext, chime } from './sound'
 import { streetSound } from './audio/streetSound'
+import { tipCoins } from './three/life/tipCoins'
 import { StreetConditions } from './three/life/conditions'
 import { useVoice, VoiceControls, VoiceSettings } from './voice'
 import './walk.css'
@@ -78,7 +79,9 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
   const currentPosition = useRef<Pose>(me)
-  const weather = useMemo(() => ({ night, rain, listener: currentPosition }), [night, rain])
+  const tips = useMemo(() => tipCoins(), [room.code])
+  const weather = useMemo(() => ({ night, rain, listener: currentPosition, tips }), [night, rain, tips])
+  useEffect(() => tips.dispose, [tips])
   const talking = voice.speaking.size > 0 || voice.mic === 'live'
   const mix = useRef({ night, rain, talking })
   useEffect(() => {
@@ -211,11 +214,15 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     return true
   }
   function interact({ action }: Place) {
+    if (action === 'tip') socket.emit('tip')
     if (action === 'tea') summon()
     if (action === 'lore') summon('Tell me a local story')
   }
   useEffect(() => {
     if (waiting) return
+    const onTip = (id: string) => {
+      if (id === me.id) notify('You tipped the saxophonist a £1 coin')
+    }
     const onChat = (line: Chat) => {
       setChat((history) => [...history.slice(-79), line])
       if (open !== 'chat' && line.by !== me.id && line.by !== 'pip') notify(line.name + ' · ' + line.text)
@@ -245,11 +252,13 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         setOpen('chat')
       }
     }
+    socket.on('tipped', onTip)
     socket.on('notice', notify)
     socket.on('chat', onChat)
     window.addEventListener('keydown', onKey)
     return () => {
       socket.off('chat', onChat)
+      socket.off('tipped', onTip)
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }

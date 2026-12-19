@@ -76,6 +76,20 @@ export type Pose = {
   seated?: boolean
   punt?: PuntPose
 }
+// The open instrument case sits 0.817 m in front of the musician.
+export const saxCorner = { x: 207.2, z: -232.87 }
+export const saxYaw = -0.48
+export const saxCase = {
+  x: saxCorner.x - 0.817 * Math.sin(saxYaw),
+  z: saxCorner.z - 0.817 * Math.cos(saxYaw),
+}
+// Ready for another toss as soon as the previous coin lands.
+export const tipCooldownMs = 1100
+export function canTipSax(p: Pose) {
+  return (
+    !p.seated && !p.punt && Math.abs(p.y) < 0.15 && (p.x - saxCase.x) ** 2 + (p.z - saxCase.z) ** 2 <= 2.85 ** 2
+  )
+}
 export type Profile = { name: string; coat: string }
 // Accounts created before coat preferences were saved may have only a name.
 export type SavedProfile = { name: string; coat?: string }
@@ -171,6 +185,7 @@ export interface ClientEvents {
   move: (point: Pose, teleport?: boolean) => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
+  tip: () => void
   mingle: (value: boolean) => void
   fire: (value: boolean) => void
   chat: (text: string) => void
@@ -191,6 +206,7 @@ export interface ServerEvents {
   moved: (id: string, point: Pose, teleport?: boolean) => void
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
+  tipped: (id: string, origin: Pose) => void
   chat: (message: Chat) => void
   effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
   notice: (text: string) => void

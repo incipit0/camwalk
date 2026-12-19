@@ -12,6 +12,7 @@ import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
 import { millApproach, millBerth } from '../three/life/millBerth'
+import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
 import { navigationGrid } from './navigationGrid'
@@ -699,6 +700,13 @@ export const hireApproaches: Viewpoint[] = [
 export const arrivalViews: Viewpoint[] = [
   ...viewpoints,
   ...hireApproaches,
+  {
+    name: 'Street saxophonist',
+    pos: [210.6, -239.4],
+    view: pointOf(saxCorner),
+    pitch: -0.13,
+    aliases: ['sax', 'saxophone', 'saxophonist', 'busker', 'street musician'],
+  },
   crippsApproach,
   ...shopApproaches.filter((site) => !shopPreviews.has(site.name) && !blockNames.has(site.name)),
   ...regionalApproaches,

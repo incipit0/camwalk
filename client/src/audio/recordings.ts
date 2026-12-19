@@ -12,7 +12,7 @@ export type Recording = keyof typeof recordings
 // Keep mono PCM at source rate even on 48/96 kHz devices. All four locations
 // combined need about 5.2 MiB. The decoder never connects to the speakers.
 let decoder: OfflineAudioContext | undefined
-async function decode(url: URL) {
+export async function decode(url: URL) {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Street recording unavailable')
   decoder ??= new OfflineAudioContext(1, 1, sampleRate)
