@@ -1,7 +1,8 @@
 import { allTrees } from '../geo/trees'
 import { xuFence } from '../geo/xuZhimo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
-import { bridgeSection } from './bridgeProfile'
+import { anchorSteps, bridgeSection, deckSteps, raised, camDeckHeight } from './bridgeProfile'
+import { southLanding, southOpening } from './southLanding'
 import { rails, channels } from './causeway'
 import { sidneyFurniture } from './SidneyPaving'
 import { streetObstacles } from './fixtures'
@@ -9,18 +10,17 @@ import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks
 import { walks } from './coveredWalks'
 import * as THREE from 'three'
 import { city, type Vec2, type Feature } from '../geo'
-import { cityBounds } from '@camwalk/shared'
+import { cityBounds, dock, dockPoint, millGate, millPoint, millLanding } from '@camwalk/shared'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
 import { regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
 import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, streetAxes, roadWidth, nearest, length, yawOf } from './streetPlan'
-import type { Kit } from './kit'
 
-export { bridgeSection, woodenRise } from './bridgeProfile'
+export { bridgeSection, woodenRise, raised } from './bridgeProfile'
 
-export const dock = { x: -131.8, z: 234.4, yaw: -0.65 }
+export { dock }
 export const fountain: Vec2 = [108.7, -152.44]
 export const marketFurniture: { pos: Vec2; r: number; h: number }[] = [
   { pos: [82.8, -131.92], r: 0.31, h: 1.38 },
@@ -37,58 +37,16 @@ export const chairs = cafe.flatMap(([x, z]) => [
   { x, z: z + 0.98, yaw: 0 },
 ])
 
-export const raised = (f: Feature) =>
-  f.tags.name === 'Garret Hostel Lane Bridge' ||
-  f.tags.name === "King's College Bridge" ||
-  f.tags.name === 'Silver Street' ||
-  f.tags.name === 'Mathematical Bridge'
 export function deck(
   f: Feature,
-  segment: (a: Vec2, b: Vec2, c: Vec2, d: Vec2, low: number, high: number) => void
+  segment: (a: Vec2, b: Vec2, c: Vec2, d: Vec2, low: number, high: number, t: number, u: number) => void
 ) {
-  const { point, w, height } = bridgeSection(f)
-  for (let i = 0; i < 20; i++) {
-    const t = i / 20,
-      u = (i + 1) / 20
-    segment(point(t, -w), point(t, w), point(u, w), point(u, -w), height(t), height(u))
+  const { point, w, height, approach } = bridgeSection(f)
+  for (let i = -approach; i < deckSteps + approach; i++) {
+    const t = i / deckSteps,
+      u = (i + 1) / deckSteps
+    segment(point(t, -w), point(t, w), point(u, w), point(u, -w), height(t), height(u), t, u)
   }
-}
-export function stoneBridge(k: Kit, f: Feature) {
-  const { angle } = bridgeSection(f)
-  const stone = 'stone:#eddfc8'
-  deck(f, (a, b, c, d, y0, y1) => {
-    k.tri([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], 'pavement:#ddcdb8')
-    k.tri([a[0], y0, a[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], 'pavement:#ddcdb8')
-    for (const [from, to] of [
-      [a, d],
-      [b, c],
-    ]) {
-      const len = length(from, to),
-        l = Math.hypot(len, y1 - y0),
-        tilt = Math.atan2(y1 - y0, len)
-      k.at(from[0], y0, from[1], angle, () => {
-        const h = (y1 - y0) * 0.5
-        k.box(len * 0.5, h - 0.182, 0, l + 0.01, 0.43, 0.42, stone, 0, 0, tilt)
-        // Silver Street uses its own turned balusters in SouthPaving.
-        if (f.id === 'w13488289') return
-        k.box(len * 0.5, h + 0.115, 0, l + 0.012, 0.21, 0.36, stone, 0, 0, tilt)
-        k.box(len * 0.5, h + 0.92, 0, l + 0.02, 0.19, 0.34, stone, 0, 0, tilt)
-        k.box(len * 0.5, h + 1.055, 0, l + 0.023, 0.087, 0.424, '#ebdfc5', 0, 0, tilt)
-        k.box(0, 0.55, 0, 0.175, 1.065, 0.31, stone)
-        for (const side of [-1, 1]) {
-          k.rod(len * 0.5 + side * len * 0.48, h + 0.48, 0, len * 0.5, h + 0.89, 0, 0.077, stone, 8)
-          k.box(len * 0.5 + side * len * 0.39, h + 0.343, 0, 0.09, 0.32, 0.215, stone)
-        }
-      })
-    }
-  })
-  for (const v of [-1, 1])
-    for (const t of [0, 1]) {
-      const { point, w } = bridgeSection(f),
-        [x, z] = point(t, v * w)
-      k.box(x, 0.63, z, 0.64, 1.29, 0.63, stone, 0, angle)
-      k.box(x, 1.32, z, 0.74, 0.14, 0.72, '#e1d2b5', 0, angle)
-    }
 }
 export function visibleWall(f: Feature) {
   // The rail follows the upper gallery of Sussex Street, above the arcade.
@@ -180,8 +138,8 @@ export function collisionTrimesh() {
       if (i && j) quadFaces(n - nx - 2, n - 1, n, n - nx - 1)
     }
   }
-  function loop(points: Vec2[], height: number) {
-    for (const [i, a] of points.entries()) wall(a, points[(i + 1) % points.length], height)
+  function loop(points: Vec2[], height: number, base?: number) {
+    for (const [i, a] of points.entries()) wall(a, points[(i + 1) % points.length], height, base)
   }
   // Clear the maximum jump (0.84 m) plus the controller's autostep
   // allowance (0.29 m) while leaving sight lines over the rails clear.
@@ -296,20 +254,31 @@ export function collisionTrimesh() {
     for (let i = 1; i < f.points.length; i++) wall(f.points[i - 1], f.points[i], height)
   }
   for (const f of bridges) {
-    if (raised(f)) {
-      deck(f, (a, b, c, d, l, h) => {
-        quad(a, b, c, d, l, h)
-        for (const [u, v] of [
-          [a, d],
-          [b, c],
-        ])
-          wall(u, v, Math.max(l, h) + 1.15)
-      })
-    } else if (f.tags.name) {
-      const { point, w } = bridgeSection(f)
-      for (const v of [-w, w]) wall(point(0, v), point(1, v), 1.12)
-    }
+    if (!raised(f)) continue
+    const { soffit } = bridgeSection(f)
+    deck(f, (a, b, c, d, l, h, t, u) => {
+      quad(a, b, c, d, l, h)
+      const approach = t < 0 || u > 1
+      // The sides of the arch end at the soffit, clear of the river.
+      // The short road approaches have solid retaining walls to ground.
+      for (const [start, end] of [
+        [a, d],
+        [b, c],
+      ]) {
+        const n = p.length / 3
+        p.push(start[0], approach ? -0.25 : soffit(t), start[1])
+        p.push(end[0], approach ? -0.25 : soffit(u), end[1])
+        p.push(end[0], h + (approach ? 0 : 1.15), end[1])
+        p.push(start[0], l + (approach ? 0 : 1.15), start[1])
+        quadFaces(n, n + 1, n + 2, n + 3)
+      }
+    })
   }
+  // A continuous slope under the treads avoids snagging the capsule
+  // on every riser when descending to the Anchor landing.
+  const { side, rise } = anchorSteps
+  quad(side(-1, 0), side(1, 0), side(1, 1), side(-1, 1), rise, 0)
+  for (const s of [-1, 1]) wall(side(s, 0), side(s, 1), rise + 0.95)
   // Test bank samples every 42 cm. Resolve each approach width once and
   // skip bridges outside the sample's easting before the distance test.
   const spans = bridges.map((f) => {
@@ -318,8 +287,18 @@ export function collisionTrimesh() {
     const r = f.tags.name === 'Silver Street' ? 5.6 : roadWidth(f) * 0.5 + 0.52
     return { a, b, radiusSq: r ** 2, west: Math.min(a[0], b[0]) - r, east: Math.max(a[0], b[0]) + r }
   })
+  const { u, halfWidth, ramp, height, edge } = millGate
+  const [gateX, gateZ] = millPoint(u, 0.32) // mapped bank of r1943297
+  const dc = Math.cos(dock.yaw),
+    ds = Math.sin(dock.yaw)
   function opening(x: number, z: number) {
-    if (Math.abs(x - dock.x) < 3.25 && Math.hypot(x - dock.x, z - dock.z) < 3.25) return true
+    if (southOpening(x, z)) return true
+    // Remove the bank wall only where the Anchor's long deck overlaps it.
+    const dx = x - dock.x,
+      dz = z - dock.z
+    const along = dx * dc - dz * ds
+    if (along > dock.left && along < dock.right && Math.abs(dx * ds + dz * dc) < dock.edge) return true
+    if (Math.abs(x - gateX) < halfWidth && (x - gateX) ** 2 + (z - gateZ) ** 2 < halfWidth ** 2) return true
     if (regionalCrossing(x, z, 0.84)) return true
     for (const span of spans)
       if (x >= span.west && x <= span.east && nearest(x, z, span.a, span.b) < span.radiusSq) return true
@@ -339,13 +318,45 @@ export function collisionTrimesh() {
       wall(from, b, 1.5)
     }
   }
-  function barrier(x: number, z: number, r: number, h: number) {
+  // Mill Lane's short ramp and pontoon. The outer edge keeps pedestrians
+  // clear of the water even when the hire boat has left the berth.
+  const left = (v: number) => millPoint(u - halfWidth, v)
+  const right = (v: number) => millPoint(u + halfWidth, v)
+  quad(left(ramp), right(ramp), right(0), left(0), 0, height)
+  const end = millLanding.length
+  quad(millPoint(0, 0), millPoint(end, 0), millPoint(end, edge), millPoint(0, edge), height, height)
+  for (const side of [left, right]) wall(side(ramp), side(0), 1.6)
+  wall(millPoint(0, 0), left(0), 1.6)
+  wall(right(0), millPoint(end, 0), 1.6)
+  for (const a of [0, end]) wall(millPoint(a, 0), millPoint(a, edge), 1.6)
+  wall(millPoint(0, edge), millPoint(end, edge), 1.6)
+
+  // The Anchor has a square head at the steps and a narrower east arm.
+  for (const [a, b, v] of [
+    [dock.left, dock.corner, -dock.edge],
+    [dock.corner, dock.right, dock.apron],
+  ]) {
+    quad(
+      dockPoint(a, v),
+      dockPoint(a, dock.edge),
+      dockPoint(b, dock.edge),
+      dockPoint(b, v),
+      dock.height,
+      dock.height
+    )
+  }
+  wall(dockPoint(dock.left, -dock.edge), dockPoint(dock.left, dock.edge), 1.6)
+  wall(dockPoint(dock.left, dock.edge), dockPoint(dock.right, dock.edge), 1.6)
+  wall(dockPoint(dock.right, dock.edge), dockPoint(dock.right, dock.apron), 1.6)
+  southLanding(quad, wall)
+  function barrier(x: number, z: number, r: number, h: number, base?: number) {
     loop(
       Array.from(
         { length: 10 },
         (_, i): Vec2 => [x + r * Math.sin(0.2 * Math.PI * i), z + r * Math.cos(0.2 * Math.PI * i)]
       ),
-      h
+      h,
+      base
     )
   }
   for (const [x, z] of cafe) barrier(x, z, 0.5, 0.76)
@@ -354,7 +365,8 @@ export function collisionTrimesh() {
   for (const { pos, r, h } of marketFurniture) barrier(...pos, r, h)
   for (const t of allTrees) barrier(...t.point, 0.17, 3)
   for (const { pos, r, h } of sidneyFurniture) barrier(...pos, r, h)
-  for (const { pos, r, h } of streetObstacles) barrier(...pos, r, h)
+  // Only the deck carries the Silver Street benches, piers and cart.
+  for (const { pos, r, h } of streetObstacles) barrier(...pos, r, h, (camDeckHeight(...pos) ?? 0) - 0.25)
   // Raised strips alongside the Parade. Their upper surfaces coincide
   // with the bevelled stone kerb in Streets.ts.
   const road = streetAxes.find((r) => r.id === 'w3993048')!

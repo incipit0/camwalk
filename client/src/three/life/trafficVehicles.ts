@@ -417,9 +417,13 @@ function buildFleet(group: T.Group) {
     rain: boolean,
     y = 0,
     pitch = 0,
-    doors = 0
+    doors = 0,
+    lift = 0
   ) {
-    frame.makeRotationY(yaw).multiply(local.makeRotationX(-pitch)).setPosition(x, y, z)
+    frame
+      .makeRotationY(yaw)
+      .multiply(local.makeRotationX(-pitch))
+      .setPosition(x, y + lift, z)
     const large = kind === 'bus'
     const length = large ? 1 : 1 - (id % 3) * 0.058
     if (large) {
@@ -466,6 +470,7 @@ function buildFleet(group: T.Group) {
     // Only the car bodies stretch. Keep the rolling radius and ground
     // contact invariant as the wheelbase changes.
     if (!large) frame.makeRotationY(yaw).multiply(local.makeRotationX(-pitch)).setPosition(x, y, z)
+    else frame.setPosition(x, y, z)
     const r = large ? 0.485 : 0.303,
       at = large ? 1.134 : 0.822
     rolling.makeRotationX(distance / r).scale(scale.setScalar(r))

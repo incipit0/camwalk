@@ -4,10 +4,11 @@ import { centrePiers, riverFacing } from './blocks/w27411570'
 import { serviceGate, serviceYaw, gateSpan } from './blocks/dokettGate'
 import { sections, type Row } from './MarketLanes'
 import { benetPost } from './Wayfinding'
-import { bridgeSection } from './bridgeProfile'
+import { anchorSteps, bridgeSection, deckSteps } from './bridgeProfile'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
-import { punt } from './punt'
+import { southPier } from '@camwalk/shared'
+import { southTreads } from './southLanding'
 import { length, yawOf } from './streetPlan'
 import { chapelFlags, downingFurniture, downingStreet, sedgwickMargin } from './DowningStreet'
 import { pembrokeStreet, pembrokeStreetFurniture } from './PembrokeStreet'
@@ -223,6 +224,8 @@ export const southWays = new Set([
   'w225253275',
   'w225253276',
   'w148215553', // Kings Lane
+  'w1221429603', // Both bridge footways follow the raised Silver Street deck.
+  'w1488651185',
 ])
 
 function panel(k: Kit, a: V, b: V, c: V, d: V, mat: string, u: number, v: number, w: number, h: number) {
@@ -715,16 +718,17 @@ const silverSeats = [0.198, 0.402],
 function silverBridge(k: Kit) {
   const f = silverCrossing
   if (!f) return
-  const { point, height, w, angle } = bridgeSection(f)
+  const { point, height, w, angle, approach } = bridgeSection(f)
   const span = length(f.points[0], f.points.at(-1)!)
   const centre = 0.53,
     half = 2.718
   const pale = 'portland:#e6dece',
     worn = 'stone:#bfb6a5',
     cement = 'portland:#d8cdbb'
-  for (let i = 0; i < 20; i++) {
-    const t = i / 20,
-      u = (i + 1) / 20
+  for (let i = -approach; i < deckSteps + approach; i++) {
+    const t = i / deckSteps,
+      u = (i + 1) / deckSteps
+    const ramp = t < 0 || u > 1
     function at(progress: number, v: number, dy: number): V {
       const [x, z] = point(progress, v)
       return [x, height(progress) + dy, z]
@@ -754,6 +758,7 @@ function silverBridge(k: Kit) {
       if (i < 6 || i >= 17)
         for (const inset of [0.27, 0.383])
           band(x - inset * s, x - (inset + 0.042) * s, 0.012, 'marking:#d7b660')
+      if (ramp) continue
       const [px, pz] = point(t, s * w),
         y = height(t),
         rise = height(u) - y,
@@ -782,6 +787,7 @@ function silverBridge(k: Kit) {
         }
       })
     }
+    if (ramp) continue
     const zag = (t: number) => Math.abs(((t * 4) % 1) - 0.5) * 2
     // Split paint at both the slope stations and the turning points.
     const points = i % 5 === 2 ? [t, t + 0.025, u] : [t, u]
@@ -849,6 +855,22 @@ function silverBridge(k: Kit) {
   }
   const [x, z] = point(cartStation, -w + cartInset)
   k.at(x, height(cartStation) + 0.047, z, angle, silverCart.bind(null, k))
+
+  const { side, rise, run } = anchorSteps
+  const [sx, sz] = side(0, 0)
+  const stairHalf = length(side(-1, 0), side(0, 0))
+  k.at(sx, 0, sz, angle, () => {
+    for (let i = 0; i < 6; i++) {
+      const y = rise * (1 - i / 6)
+      k.box(0, y / 2, -(run * (i + 0.5)) / 6, 2 * stairHalf, y, run / 6, worn)
+      k.box(0, y - 0.018, -(run * (i + 1)) / 6, 2 * stairHalf, 0.043, 0.051, pale)
+    }
+    for (const s of [-stairHalf, stairHalf]) {
+      const rail = 'metal:#363733'
+      for (const t of [0, 0.5, 1]) k.rod(s, 0, -run * t, s, 0.95 + rise * (1 - t), -run * t, 0.038, rail)
+      k.rod(s, 0.95 + rise, 0, s, 0.95, -run, 0.039, rail)
+    }
+  })
 }
 
 function silverCart(k: Kit) {
@@ -1418,17 +1440,50 @@ function grantaPlace(k: Kit) {
         i === 3 ? '#ddc679' : chalk
       )
   })
-  const bank: Vec2 = [-105.4, 293.92],
-    end: Vec2 = [-97.89, 318.1],
-    run = length(bank, end)
-  k.at(bank[0], 0, bank[1], yawOf(bank, end), () => {
-    k.box(run / 2, 0.048, 0.327, run, 0.24, 1.049, '#736253')
-    for (let j = 0; j < 6; j++) k.box(run / 2, 0.194, j * 0.168 - 0.088, run, 0.056, 0.151, '#8b7562')
-    for (let j = 0; j < 10; j++) {
-      const u = 1.226 + j * 2.487
-      k.cyl(u, 0.313, 0.831, 0.071, 0.078, 0.719, '#51473e', 8)
-      k.cyl(u, 0.637, 0.831, 0.074, 0.074, 0.113, chalk, 8)
-      if (j < 8) punt(k, u + 0.81, 4.786, Math.PI / 2 + (j % 3) * 0.012, j % 2 ? '#644136' : '#314255')
+  // Upper river self-hire. The customer path on w1364617546 runs
+  // alongside the full landing, one step below its timber surface.
+  const { x, z, yaw, length: run, edge, back, height, angle } = southPier
+  const timber = '#736253'
+  k.at(x, 0, z, yaw, () => {
+    k.box(run / 2, 0.048, (back + edge) / 2, run, 0.24, edge - back, timber)
+    const plank = (edge - back) / 8
+    for (let j = 0; j < 8; j++)
+      k.box(run / 2, height - 0.028, back + (j + 0.5) * plank, run, 0.056, plank - 0.009, '#8b7562')
+    for (const { left, tip, corner, right, depth } of southTreads) {
+      // The steps taper between adjacent boats. Keep the posts in the
+      // recesses so passengers can walk directly onto each stern.
+      const surface = (a: number, b: number, t: number): V => [a + t * (b - a), height, edge + t * depth]
+      const l = (t: number) => surface(left, tip, t)
+      const r = (t: number) => surface(right, corner, t)
+      for (let i = 0; i < 6; i++) {
+        const start = i / 6,
+          end = (i + 1) / 6
+        const colour = i % 2 ? '#90775d' : '#a38a6b'
+        k.tri(l(start), l(end), r(end), colour)
+        k.tri(l(start), r(end), r(start), colour)
+      }
+      for (const [a, b] of [
+        [l(0), l(1)],
+        [l(1), r(1)],
+        [r(1), r(0)],
+      ]) {
+        const floor: V = [a[0], -0.07, a[2]]
+        k.tri(a, floor, b, timber)
+        k.tri(b, floor, [b[0], -0.07, b[2]], timber)
+      }
+      k.box(
+        (right + corner) / 2 - 0.046 * Math.sin(angle),
+        height,
+        edge + depth / 2 - 0.046 * Math.cos(angle),
+        1.3,
+        0.012,
+        0.08,
+        '#efbd61',
+        0,
+        angle
+      )
+      k.cyl(right + 0.08, 0.313, edge - 0.085, 0.071, 0.078, 0.719, '#51473e', 8)
+      k.cyl(right + 0.08, 0.637, edge - 0.085, 0.074, 0.074, 0.113, chalk, 8)
     }
   })
 }

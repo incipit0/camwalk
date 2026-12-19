@@ -3,7 +3,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useLoader } from '@react-three/fiber'
 import { WoodLoader } from './usePhoto'
-import { woodenRise } from './CitySurface'
+import { bridgeSection, woodenRise } from './bridgeProfile'
 import { bridges, roadWidth, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 import { Model } from './Model'
@@ -14,7 +14,8 @@ const span = length(a, b),
   half = span / 2,
   width = roadWidth(bridge)
 const centre: T.Vector3Tuple = [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2]
-const y = (x: number) => 0.036 + woodenRise * (1 - (x / half) ** 2)
+const { height } = bridgeSection(bridge)
+const y = (x: number) => height(0.5 + x / span)
 const metal = 'metal:#4c4942',
   coping = 'stone:#d8c499'
 
@@ -51,7 +52,7 @@ function fittings(k: Kit) {
 
 function timbers() {
   const parts: T.BoxGeometry[] = []
-  function beam(a: T.Vector3Tuple, b: T.Vector3Tuple, depth: number, thick: number) {
+  function beam(a: T.Vector3Tuple, b: T.Vector3Tuple, depth: number, thick: number, tilt = 0) {
     const start = new T.Vector3(...a),
       end = new T.Vector3(...b)
     const axis = end.clone().sub(start),
@@ -69,13 +70,20 @@ function timbers() {
     }
     const direction = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), axis.normalize())
     box.applyQuaternion(direction)
+    if (tilt) box.rotateZ(tilt)
     box.translate(...start.lerp(end, 0.5).toArray())
     parts.push(box)
   }
+  // Lay the transverse planks tangent to the deck, keeping the same
+  // narrow joints all the way down the steeper ends of the arch.
   const n = 60
+  const run = span / n
   for (let i = 0; i < n; i++) {
     const x = span * ((i + 0.5) / n - 0.5)
-    beam([x, y(x) - 0.054, -width / 2], [x, y(x) - 0.054, width / 2], span / n - 0.014, 0.105)
+    const dy = y(x + run / 2) - y(x - run / 2)
+    const tilt = Math.atan2(dy, run)
+    const centre = y(x) - 0.054 / Math.cos(tilt)
+    beam([x, centre, -width / 2], [x, centre, width / 2], Math.hypot(run, dy) - 0.009, 0.105, tilt)
   }
   // The historic design uses straight timbers tangent to one arch. Pair
   // each intermediate post with its next-but-one neighbours, leaving the
@@ -97,7 +105,7 @@ function timbers() {
       beam(rail(top, h), rail(q.top, q.rail), 0.183, 0.123)
       beam(rail(foot, deck), rail(q.foot, q.deck), 0.235, 0.16)
       beam(rail(foot, deck, -0.108), rail(foot, deck, -width), 0.131, 0.126)
-      beam(rail(top, 1.006), rail(q.top, 1.006), 0.123, 0.091)
+      beam(rail(top, h - 0.61), rail(q.top, q.rail - 0.61), 0.123, 0.091)
     }
     // Two interleaved sets of tangent bars. Stop each bar at the
     // intersection with the handrail or lower stringer.

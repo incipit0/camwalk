@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { StreetFrustum } from '../streetFrustum'
 import { puntRoutes, type PuntPose } from './puntMotion'
+import { HireTraffic, type Hull } from './hireFleet'
+import { poleStroke } from './poleStroke'
+import { puntSpace } from './puntSpace'
 import { reportStreetSound } from './sources'
 
 const sides = [-1, 1]
@@ -22,6 +25,7 @@ const nearCam = ({ x, z }: T.Vector3) => x < -5 && x > -360 && z > -390 && z < 5
 export function puntFleet() {
   const group = new T.Group()
   const routes = puntRoutes()
+  const space = puntSpace(routes)
   const material = new T.MeshLambertMaterial()
   function batch(geometry: T.BufferGeometry, perBoat: number) {
     const capacity = routes.length * perBoat
@@ -118,7 +122,7 @@ export function puntFleet() {
     shape(round, complexion, 0, -0.126, 0, 0.069, 0.101, 0.065)
     shape(round, complexion, 0, 0, 0, 0.11, 0.138, 0.095)
     shape(round, colour, -0.018, 0.075, 0, 0.114, 0.083, 0.103)
-    shape(round, colour, -0.072, 0.026, 0, 0.058, id % 3 ? 0.093 : 0.187, 0.096)
+    shape(round, colour, -0.072, 0.026, 0, 0.058, guide || id % 3 ? 0.093 : 0.187, 0.096)
     if (!distant) {
       shape(round, complexion, 0.102, -0.012, 0, 0.02, 0.022, 0.014)
       for (const side of sides) shape(round, shoe, 0.103, 0.012, side * 0.036, 0.006, 0.006, 0.011)
@@ -173,49 +177,62 @@ export function puntFleet() {
   // https://www.scudamores.com/how-to-punt
   // Waistcoat, shirt sleeves and low stance at Magdalene Bridge, 10 Aug 2025
   // https://www.youtube.com/watch?v=2SQKrPpGNkY&t=88s
+  const guide = poleStroke()
+  // Guides work on the port side. Map the shared stance into the hull's
+  // +X forward, -Z outboard frame without reflecting instanced geometry.
+  function link(tint: number, r: number, a: T.Vector3, b: T.Vector3) {
+    rod(tint, r, -a.z, a.y, -a.x, -b.z, b.y, -b.x)
+  }
   function punter(pose: PuntPose, id: number) {
-    const { phase, stroke } = pose
-    const recover = smoothstep(phase, 0.57, 0.92)
-    const lift = smoothstep(phase, 0.53, 0.86) - smoothstep(phase, 0.88, 1)
-    const push = sin(PI * smoothstep(phase, 0, 0.63))
-    const hip = -3.04 + push * 0.071,
-      y = 1.181 - 0.118 * push
-    const shoulder = hip + 0.084,
-      z = -0.372
-    const cloth = 0xf4efe3,
+    guide.sample(pose.phase, pose.stroke)
+    const { waist, head, heel, tip, limbs } = guide
+    body.position.set(-3.01, 0.326, -0.27)
+    body.rotation.y = 0
+    body.updateMatrix()
+    body.matrixWorld.multiplyMatrices(boat.matrixWorld, body.matrix)
+    frame = body
+    const waistcoat = id % 2 ? 0x426886 : navy,
+      cloth = 0xf4efe3,
       complexion = skin[id % skin.length]
-    shape(round, navy, hip, y, -0.283, 0.153, 0.121, 0.169)
-    shape(round, id % 2 ? 0x426886 : navy, hip + 0.036, y + 0.234, -0.31, 0.161, 0.323, 0.217, -0.17)
-    shape(round, cloth, hip + 0.147, y + 0.451, z, 0.074, 0.102, 0.096)
-    face(id, shoulder, y + 0.637, z, 0.58 + push * 0.48, true)
-    const heelX = -3.153 - stroke * (1 - recover),
-      heelY = -1.15 + lift * 1.285
-    const angle = Math.atan2(hip - heelX, y + 0.31 - heelY)
-    const dx = sin(angle),
-      dy = cos(angle)
-    rod(0xbbb8a8, 0.027, heelX, heelY, -0.826, heelX + dx * 4.1, heelY + dy * 4.1, -0.826)
-    for (const s of sides) {
-      const toe = -3.002 + 0.207 * s,
-        lateral = -0.276 + 0.184 * s
-      const knee = hip + 0.137 + push * 0.11 + 0.095 * s
-      rod(navy, 0.095, hip, y, -0.281 + 0.082 * s, knee, y - 0.39, lateral)
-      rod(navy, 0.071, knee, y - 0.39, lateral, toe, 0.412, lateral)
-      shape(round, shoe, toe + 0.044, 0.379, lateral, 0.138, 0.059, 0.071)
-      // Hands slide in opposite phases on the shaft. Both grips stay on its axis.
-      const grip = (y + 0.31 + lift * 0.179 - heelY) / dy + s * (0.175 + 0.086 * sin(phase * 4 * PI))
-      const hx = heelX + dx * grip,
-        hy = heelY + dy * grip
-      const ex = shoulder + s * 0.254,
-        ey = y + 0.21 + 0.17 * lift
-      rod(cloth, 0.077, shoulder + s * 0.15, y + 0.43, z + s * 0.09, ex, ey, -0.56)
-      rod(complexion, 0.052, ex, ey, -0.56, hx, hy, -0.826)
-      shape(round, complexion, hx, hy, -0.826, 0.054, 0.068, 0.057)
+    const tilt = Math.atan2(head.z - waist.z, head.y - waist.y)
+    shape(round, navy, -waist.z, waist.y, -waist.x, 0.153, 0.121, 0.169)
+    shape(round, waistcoat, -waist.z - 0.24 * tilt, waist.y + 0.234, -0.06, 0.184, 0.323, 0.217, tilt)
+    const a = limbs[0].shoulder,
+      b = limbs[1].shoulder
+    part.position.set(-(a.z + b.z) / 2, (a.y + b.y) / 2, -(a.x + b.x) / 2)
+    part.quaternion.setFromUnitVectors(upright, axis.set(a.z - b.z, b.y - a.y, a.x - b.x).normalize())
+    part.scale.set(0.139, 0.277, 0.139)
+    add(round, waistcoat)
+    shape(round, cloth, -head.z, head.y - 0.239, -head.x, 0.074, 0.102, 0.096)
+    face(id, -head.z, head.y, -head.x, 0.58 - tilt, true)
+    link(0xbbb8a8, 0.027, heel, tip)
+    for (const { hip, knee, ankle, shoulder, elbow, hand } of limbs) {
+      link(navy, 0.095, hip, knee)
+      link(navy, 0.071, knee, ankle)
+      shape(round, shoe, -ankle.z + 0.041, 0.082, -ankle.x, 0.138, 0.084, 0.071)
+      shape(round, cloth, -shoulder.z, shoulder.y, -shoulder.x, 0.085, 0.096, 0.086)
+      if (!distant) {
+        shape(round, navy, -knee.z, knee.y, -knee.x, 0.093, 0.093, 0.093)
+        shape(round, cloth, -elbow.z, elbow.y, -elbow.x, 0.077, 0.077, 0.077)
+      }
+      link(cloth, 0.077, shoulder, elbow)
+      link(complexion, 0.052, elbow, hand)
+      shape(round, complexion, -hand.z, hand.y, -hand.x, 0.054, 0.068, 0.057)
     }
+    frame = boat
   }
 
   const frustum = new StreetFrustum()
   const bounds = new T.Sphere(new T.Vector3(), 6)
-  function update(camera: T.Camera, t: number, rain: boolean, night: boolean, xr = false) {
+  function update(
+    camera: T.Camera,
+    t: number,
+    rain: boolean,
+    night: boolean,
+    xr = false,
+    hires?: readonly Hull[]
+  ) {
+    space.clear()
     const eye = camera.position
     group.visible = false
     if (night || !nearCam(eye)) return
@@ -223,7 +240,7 @@ export function puntFleet() {
     for (const mesh of batches) mesh.count = 0
     for (let id = 0; id < routes.length; id++) {
       if (rain && (id % 2 || id >= 6)) continue
-      const pose = routes[id].sample(t)
+      const pose = space.sample(id, t, hires)
       const { x, z, yaw, speed, ashore } = pose
       const distance = (x - eye.x) ** 2 + (z - eye.z) ** 2
       if (distance < 25 ** 2) reportStreetSound('punt', x, z, speed)
@@ -261,6 +278,7 @@ export function puntFleet() {
     }
   }
   function dispose() {
+    space.clear()
     for (const mesh of batches) {
       mesh.dispose()
       mesh.geometry.dispose()
@@ -271,6 +289,7 @@ export function puntFleet() {
 }
 
 export function Punting({ rain, night }: { rain: boolean; night: boolean }) {
+  const hires = useContext(HireTraffic)
   const root = useRef<T.Group>(null)
   const fleet = useRef<ReturnType<typeof puntFleet>>()
   useEffect(
@@ -287,7 +306,7 @@ export function Punting({ rain, night }: { rain: boolean; night: boolean }) {
       fleet.current = puntFleet()
       root.current.add(fleet.current.group)
     }
-    fleet.current.update(camera, clock.elapsedTime, rain, night, gl.xr.isPresenting)
+    fleet.current.update(camera, clock.elapsedTime, rain, night, gl.xr.isPresenting, hires)
   })
   return <group ref={root} dispose={null} />
 }

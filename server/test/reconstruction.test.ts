@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import { test, before, after } from 'node:test'
 import R from '@dimforge/rapier3d-compat'
 import { spawn, type Pose } from '@camwalk/shared'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { bridges, streetClear } from '../../client/src/three/streetPlan'
+import {
+  anchorSteps,
+  bridgeSection,
+  raised,
+  camDeckHeight,
+  camHeadroom,
+  deckSteps,
+} from '../../client/src/three/bridgeProfile'
 import { collisionSurface } from '../../client/src/three/CitySurface'
 import { collegeGeometry } from '../../client/src/three/Pembroke'
 import { collegeYaw, gate, pembrokeRoute, onPembrokeLawn } from '../../client/src/three/pembrokePlan'
@@ -29,9 +37,11 @@ before(async () => {
   world.step()
 })
 after(() => world?.free())
-function walker(x: number, z: number) {
-  const p: Pose = { ...spawn('parade', 0), x, z }
-  const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, axisHeight, z))
+function walker(x: number, z: number, y = 0) {
+  const p: Pose = { ...spawn('parade', 0), x, z, y }
+  const body = world.createRigidBody(
+    R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + axisHeight, z)
+  )
   const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
   const kcc = pedestrian(world)
   world.step()
@@ -41,7 +51,8 @@ function walker(x: number, z: number) {
     world.step()
     ticks.steps++
     ticks.peak = Math.max(ticks.peak, p.y)
-    assert.ok(p.y >= -0.032 && p.y < 2, 'Unexpected elevation at ' + JSON.stringify(p))
+    const limit = Math.max(2, (camDeckHeight(p.x, p.z) ?? 0) + 0.2)
+    assert.ok(p.y >= -0.032 && p.y < limit, 'Unexpected elevation at ' + JSON.stringify(p))
   }
   function walk(route: Vec2[]) {
     for (const [x, z] of route) {
@@ -98,6 +109,50 @@ test('step over the kerb, jump and land on level stone', () => {
   assert.ok(a.ticks.peak > 0.68 && a.p.y < 0.02)
   a.finish()
 })
+test('The six Cam crossings carry walkers in both directions above a clear navigable arch', () => {
+  const spans = bridges.filter(raised)
+  assert.equal(spans.length, 6)
+  for (const f of spans) {
+    const { point, angle, w, approach, height } = bridgeSection(f)
+    const [cx, cz] = point(0.5, 0)
+    const dx = Math.cos(angle),
+      dz = -Math.sin(angle)
+    // A horizontal ray at head height catches invisible parapet or prop
+    // collisions left behind at water level, even when the deck is clear.
+    for (const m of [-2, -1, 0, 1, 2]) {
+      const x = cx + m * dx,
+        z = cz + m * dz
+      assert.ok(camHeadroom(x, z) >= 2.55, f.id)
+      assert.equal(camHeadroom(x - dz * (w + 1), z + dx * (w + 1)), Infinity)
+      const ray = new R.Ray({ x: x - dz * (w + 0.5), y: 2.4, z: z + dx * (w + 0.5) }, { x: dz, y: 0, z: -dx })
+      assert.ok(!world.castRay(ray, 2 * w + 1, true), f.id + ' at ' + m)
+    }
+    const start = point(-(approach + 1) / deckSteps, 0)
+    // The eastern end of the timber bridge terminates flush with the
+    // Queens’ College building w148215562. Walk up to its threshold.
+    const end = point(f.id === 'w148215555' ? 0.96 : 1 + (approach + 1) / deckSteps, 0)
+    const a = walker(...start)
+    try {
+      a.walk([[cx, cz], end, [cx, cz], start])
+      assert.ok(Math.abs(a.ticks.peak - height(0.5)) < 0.08 && a.p.y < 0.1, f.id)
+    } finally {
+      a.finish()
+    }
+  }
+})
+test('The Silver Street footway connects to the landing below The Anchor', () => {
+  const { side } = anchorSteps
+  const start = side(0, -0.7)
+  const a = walker(...start, camDeckHeight(...start)! + 0.03)
+  try {
+    a.walk([side(0, 1.25)])
+    assert.ok(a.p.y < 0.1)
+    a.walk([start])
+    assert.ok(a.p.y > 0.8)
+  } finally {
+    a.finish()
+  }
+})
 test('King’s College Bridge has a climb and descent between grassy banks', () => {
   const a = walker(-216, 21.48)
   a.walk([
@@ -143,7 +198,8 @@ test('partners joining on foot start outside buildings, within reach of the dock
       const p = spawn(zone, slot)
       assert.ok(streetClear(p.x, p.z, 0.45), zone + ' spawn ' + slot + ' is obstructed')
       if (zone === 'river') {
-        const a = walker(p.x, p.z)
+        assert.ok(Math.abs(p.y - camDeckHeight(p.x, p.z)!) < 0.04)
+        const a = walker(p.x, p.z, p.y)
         try {
           // Mill Lane is around the corner from the Silver Street approach.
           a.walk(walkingRoute([p.x, p.z], destinations.dock))

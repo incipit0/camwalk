@@ -1,3 +1,5 @@
+export * from './punts'
+
 export const zones = {
   court: 'Pembroke College',
   rose: 'The Little Rose',
@@ -31,6 +33,37 @@ export const coats = {
   Lilac: '#AA82BE',
 }
 export type Point = { x: number; y: number }
+export const puntReturnMs = 60_000
+// The aft pair face the bow. The forward pair face their companions.
+export function puntSeat(index: number) {
+  return { x: index % 2 ? 0.36 : -0.36, z: index < 2 ? 1.225 : -2.025, yaw: index < 2 ? 0 : Math.PI }
+}
+// The berth index stays with the hull, even when the last rider leaves.
+export type PuntState = {
+  id: number
+  x: number
+  z: number
+  yaw: number
+  speed: number
+  driver?: string
+  riders: string[]
+  seats: (string | null)[]
+}
+// Boat centre and stroke while aboard, including when walking on deck.
+export type PuntPose = {
+  id: number
+  seat?: number
+  x: number
+  z: number
+  yaw: number
+  phase: number
+  stroke: number
+  drive: number
+  steer: number
+  low: number
+  control: boolean
+  speed: number
+}
 // Metres with Y up, radians with zero facing -Z. yaw/pitch control the view.
 // At spawn and for older clients, the initial body heading defaults to yaw.
 export type Pose = {
@@ -41,6 +74,7 @@ export type Pose = {
   pitch: number
   bodyYaw?: number
   seated?: boolean
+  punt?: PuntPose
 }
 export type Profile = { name: string; coat: string }
 // Accounts created before coat preferences were saved may have only a name.
@@ -128,6 +162,7 @@ export type Join = Profile & {
 }
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {
+  fleet: () => void
   join: (options: Join, done: (reply: Welcome) => void) => void
   acceptInvite: (id: string, done: (reply: Welcome) => void) => void
   ready: (value: boolean) => void
@@ -148,6 +183,7 @@ export interface ClientEvents {
   signal: (id: string, data: Signal) => void
 }
 export interface ServerEvents {
+  fleet: (boats: PuntState[]) => void
   friendsChanged: () => void
   warp: (point: Pose) => void
   room: (room: Room) => void
@@ -180,8 +216,10 @@ export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose
   if (zone === 'river') {
     // Both visitors arrive on the Silver Street approach, clear of The Anchor.
     const x = -134.5 + slot * 1.5,
-      z = 229.75
-    return { x, z, y: 0, yaw: Math.atan2(x + 131.8, z - 234.4), pitch: -0.16, seated: false }
+      z = 229.75,
+      // Sole heights on the sloping pavement, checked against the deck in reconstruction.test.
+      y = slot === 0 ? 1.47 : slot === 1 ? 1.17 : 0
+    return { x, z, y, yaw: Math.atan2(x + 131.8, z - 234.4), pitch: -0.16, seated: false }
   }
   if (zone === 'market') stop = 'square'
   const { x, z, yaw, pitch } = cityStops[stop]
@@ -204,6 +242,9 @@ export function area(x: number, z: number): Zone {
   }
   if (x > 49 && x < 125 && z > 198 && z < 284 && x > 0.52 * (z - 243) + 50) return 'court'
   if (x > 77 && x < 138 && z < -113 && z > -195) return 'market'
+  // Keep walkers on the Mill Lane and Granta Place approaches in sight of
+  // the crews they are about to join, including the upper side of the weir.
+  if (x < -92 && z > 235) return 'river'
   if (x < -110 && (z > 183 || x < -193)) return 'river'
   if (z > 24 && z < 315 && x > -8 && x < 82) return 'trumpington'
   if (x > -23 && x < 33 && z >= -126 && z <= 24) return 'parade'

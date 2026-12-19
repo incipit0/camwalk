@@ -1,10 +1,9 @@
-import { raised, stoneBridge, deck, bridgeSection } from './CitySurface'
+import { deck } from './CitySurface'
+import { raised, deckSteps, bridgeSection } from './bridgeProfile'
 import { type Feature, type Vec2 } from '../geo'
 import type { Kit } from './kit'
-import { bridges, length, roadWidth, yawOf } from './streetPlan'
+import { bridges, length, yawOf } from './streetPlan'
 import { coursing, surfaceCover } from './Stonework'
-
-export { punt } from './punt'
 
 const sides = [-1, 1]
 const coping = '#d8cbb2',
@@ -15,65 +14,131 @@ function span(k: Kit, from: Vec2, to: Vec2, paint: (width: number) => void) {
   k.at((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2, yawOf(from, to), () => paint(length(from, to)))
 }
 
-// Parapets of the level crossings.
-function parapet(k: Kit, span: number, z: number, name: string) {
-  if (name === 'Trinity Bridge') {
-    // James Essex's 1765 bridge has a solid ashlar parapet.
-    // https://historicengland.org.uk/listing/the-list/list-entry/1331804
-    k.box(0, 0.509, z, span, 1.104, 0.37, 'stone:#958978')
-    k.box(0, 0.091, z, span, 0.208, 0.453, base)
-    for (let i = 0; i < 3; i++) {
-      const n = 18 + (i % 2),
-        w = span / n
-      for (let j = 0; j < n; j++) {
-        const x = (j + 0.5) * w - span / 2
-        k.box(
-          x,
-          0.327 + i * 0.253,
-          z,
-          w - 0.008,
-          0.245,
-          0.393,
-          ['portland:#b7b3a9', 'portland:#bcbaab', 'portland:#b5ae9d', 'portland:#bbb2a6'][
-            (5 * i + 3 * j + Math.floor(j * 0.45)) % 4
-          ]
-        )
+// The sixteen stone balls stand on plumb piers. Short balusters follow
+// the varying deck instead of leaning with each section of coping.
+function clarePiers(k: Kit, f: Feature) {
+  const { point, angle, height, w } = bridgeSection(f)
+  const len = length(f.points[0], f.points.at(-1)!)
+  const bays = 7
+  const pitch = (len - 0.53) / bays
+  for (const side of sides) {
+    for (let i = 0; i <= bays; i++) {
+      const t = (0.265 + i * pitch) / len
+      const [x, z] = point(t, side * w)
+      k.at(x, height(t), z, angle, () => {
+        k.box(0, 0.54, 0, 0.56, 1.15, 0.48, stone)
+        k.box(0, 1.14, 0, 0.66, 0.14, 0.56, coping)
+        k.box(0, 0.14, 0, 0.66, 0.29, 0.53, base)
+        k.box(0, 0.63, -side * 0.246, 0.36, 0.57, 0.026, base)
+        k.cyl(0, 1.28, 0, 0.16, 0.21, 0.15, coping, 10)
+        k.ball(0, 1.54, 0, 0.233, 0.233, 0.233, stone)
+      })
+      if (i === bays) break
+      const open = pitch - 0.56
+      const count = Math.round(open / 0.376)
+      for (let j = 0; j < count; j++) {
+        const u = t + (0.28 + ((j + 0.5) * open) / count) / len
+        const [x, z] = point(u, side * w)
+        const y = height(u)
+        k.cyl(x, y + 0.35, z, 0.132, 0.085, 0.197, coping, 8)
+        k.cyl(x, y + 0.574, z, 0.057, 0.132, 0.255, coping, 8)
+        k.cyl(x, y + 0.79, z, 0.114, 0.057, 0.184, coping, 8)
       }
     }
-    k.box(0, 0.989, z, span, 0.063, 0.427, 'portland:#d4c6af')
-    for (let i = 0; i < 16; i++)
-      k.box(((i - 7.5) * span) / 16, 1.083, z, span / 16 - 0.009, 0.118, 0.489, 'stone:#958f85')
-    return
   }
-  const clare = name === 'Clare Bridge'
-  const bays = clare ? 7 : 5
-  const pitch = (span - 0.53) / bays
-  const normal = Math.sign(z)
-  const trim = coping
-  k.box(0, 0.07, z, span, 0.29, 0.35, base)
-  k.box(0, 0.219, z, span, 0.07, 0.4, trim)
-  k.box(0, 0.964, z, span, 0.19, 0.32, stone)
-  k.box(0, 1.087, z, span + 0.08, 0.105, 0.421, trim)
-  for (let i = 0; i <= bays; i++) {
-    const x = (i - bays / 2) * pitch
-    k.box(x, 0.54, z, 0.56, 1.15, 0.48, stone)
-    k.box(x, 1.14, z, 0.66, 0.14, 0.56, trim)
-    k.box(x, 0.14, z, 0.66, 0.29, 0.53, base)
-    k.box(x, 0.63, z - normal * 0.246, 0.36, 0.57, 0.026, base)
-    if (clare) {
-      k.cyl(x, 1.28, z, 0.16, 0.21, 0.15, trim, 10)
-      k.ball(x, 1.54, z, 0.233, 0.233, 0.233, stone)
+}
+
+function stoneBridge(k: Kit, f: Feature) {
+  const { angle, point, w, height, soffit } = bridgeSection(f)
+  const silver = f.id === 'w13488289',
+    trinity = f.id === 'w166155996',
+    clare = f.id === 'w25757308'
+  const ashlar = 'stone:#eddfc8'
+  // The Jan 2017 Trinity College panorama towards New Court shows darker
+  // asphalt across the bridge than on the footpath along the avenue.
+  const paving = trinity ? 'asphalt:#686762' : 'pavement:#ddcdb8'
+  deck(f, (a, b, c, d, y, Y, t, u) => {
+    const approach = t < 0 || u > 1
+    const bottom = approach ? -0.12 : soffit(t),
+      end = approach ? -0.12 : soffit(u)
+    // Close the full width beneath the roadway. Each stone face runs
+    // from the precisely sampled arch up to the thinner paving slab.
+    k.tri([a[0], y, a[1]], [b[0], y, b[1]], [c[0], Y, c[1]], paving)
+    k.tri([a[0], y, a[1]], [c[0], Y, c[1]], [d[0], Y, d[1]], paving)
+    if (!approach) {
+      k.tri([a[0], bottom, a[1]], [c[0], end, c[1]], [b[0], bottom, b[1]], base)
+      k.tri([a[0], bottom, a[1]], [d[0], end, d[1]], [c[0], end, c[1]], base)
     }
-    if (i === bays) break
-    const open = pitch - 0.56
-    const count = Math.round(open / 0.376)
-    for (let j = 0; j < count; j++) {
-      const u = x + 0.28 + ((j + 0.5) * open) / count
-      k.cyl(u, 0.35, z, 0.132, 0.085, 0.197, trim, 8)
-      k.cyl(u, 0.574, z, 0.057, 0.132, 0.255, trim, 8)
-      k.cyl(u, 0.79, z, 0.114, 0.057, 0.184, trim, 8)
+    const dx = length(a, d)
+    const tilt = Math.atan2(Y - y, dx)
+    const l = Math.hypot(dx, Y - y)
+    const i = Math.round(t * deckSteps)
+    for (const side of sides) {
+      const [x, z] = side < 0 ? a : b
+      k.at(x, 0, z, angle, () => {
+        const left: [number, number, number] = [0, bottom, 0],
+          right: [number, number, number] = [dx, end, 0],
+          above: [number, number, number] = [0, y, 0],
+          next: [number, number, number] = [dx, Y, 0]
+        k.tri(left, side < 0 ? next : right, side < 0 ? right : next, base)
+        k.tri(left, side < 0 ? above : next, side < 0 ? next : above, base)
+        const rail = (offset: number, h: number, w: number, tint: string, joint = 0.01) =>
+          k.box(dx / 2, (y + Y) / 2 + offset, 0, l + joint, h, w, tint, 0, 0, tilt)
+        rail(-0.078, 0.193, 0.424, ashlar)
+        if (approach) return
+        const key = i === 9 || i === 10
+        const size = key ? 0.39 : 0.284
+        k.box(
+          dx / 2,
+          (bottom + end + size) / 2,
+          0,
+          Math.hypot(dx, end - bottom) - 0.012,
+          size,
+          key ? 0.48 : 0.36,
+          key ? ashlar : i % 2 ? 'portland:#c4b49e' : 'portland:#d7c7af',
+          0,
+          0,
+          Math.atan2(end - bottom, dx)
+        )
+        // Silver Street has its own balustrade in SouthPaving.
+        if (silver) return
+        if (trinity) {
+          // James Essex's 1765 bridge has a solid ashlar parapet.
+          // https://historicengland.org.uk/listing/the-list/list-entry/1331804
+          rail(0.509, 1.104, 0.37, 'stone:#958978')
+          rail(0.091, 0.208, 0.453, base)
+          const blocks = ['portland:#b7b3a9', 'portland:#bcbaab', 'portland:#b5ae9d', 'portland:#bbb2a6']
+          for (let j = 0; j < 3; j++)
+            rail(0.327 + j * 0.253, 0.245, 0.393, blocks[(5 * j + 3 * i + Math.floor(i * 0.45)) % 4], -0.008)
+          rail(0.989, 0.063, 0.427, 'portland:#d4c6af')
+          rail(1.083, 0.118, 0.489, 'stone:#958f85', -0.009)
+        } else if (clare) {
+          rail(0.07, 0.29, 0.35, base)
+          rail(0.219, 0.07, 0.4, coping)
+          rail(0.964, 0.19, 0.32, stone)
+          rail(1.087, 0.105, 0.421, coping)
+        } else {
+          rail(0.115, 0.21, 0.36, ashlar)
+          rail(0.92, 0.19, 0.34, ashlar)
+          rail(1.055, 0.087, 0.424, '#ebdfc5')
+          k.box(0, y + 0.55, 0, 0.175, 1.065, 0.31, ashlar)
+          for (const v of [0.11, 0.89]) {
+            const rise = y + (Y - y) * v
+            k.rod(dx * v, rise + 0.48, 0, dx * 0.5, (y + Y) * 0.5 + 0.89, 0, 0.077, ashlar, 8)
+            k.box(dx * v, rise + 0.343, 0, 0.09, 0.32, 0.215, ashlar)
+          }
+        }
+      })
     }
-  }
+  })
+  if (clare) return clarePiers(k, f)
+  for (const v of sides)
+    for (const t of [0, 1]) {
+      const [x, z] = point(t, v * w)
+      const y = height(t)
+      k.box(x, y + 0.594, z, 0.64, 1.29, 0.63, ashlar, 0, angle)
+      k.box(x, y + 1.284, z, 0.74, 0.14, 0.72, '#e1d2b5', 0, angle)
+    }
 }
 
 // The east landing has worn tarmac with three iron covers. The low
@@ -257,22 +322,12 @@ function garretHostel(k: Kit, f: Feature) {
     }
   garretLanding(k, point(1, 0))
 }
-function crossing(k: Kit, f: Feature) {
-  const a = f.points[0],
-    b = f.points[f.points.length - 1]
-  // Its tangent trusses and sloped planks are rendered together in QueensBridge.
-  if (f.tags.name === 'Mathematical Bridge') return
-  if (f.tags.name === 'Garret Hostel Lane Bridge') return garretHostel(k, f)
-  if (raised(f)) return stoneBridge(k, f)
-  const { name } = f.tags
-  span(k, a, b, (len) => {
-    const width = roadWidth(f)
-    if (name) {
-      for (const s of sides) parapet(k, len, (s * width) / 2, name)
-    }
-  })
-}
 
 export function riverside(k: Kit): void {
-  for (const f of bridges) if (f.tags.name) crossing(k, f)
+  for (const f of bridges) {
+    // The tangent trusses and sloped planks are rendered together in QueensBridge.
+    if (!raised(f) || f.id === 'w148215555') continue
+    if (f.id === 'w143623493') garretHostel(k, f)
+    else stoneBridge(k, f)
+  }
 }

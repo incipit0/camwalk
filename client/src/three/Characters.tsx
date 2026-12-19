@@ -2,9 +2,12 @@ import { type MutableRefObject, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { clamp, type Item, type Player, type Pose } from '@camwalk/shared'
+import { clamp, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
+import { poleLength, poleStroke } from './life/poleStroke'
 
 export type Effects = { bell: number; sip: number; sparkle: number }
+// Passenger pose and camera share the same origin on the floorboards.
+export const passengerEyeHeight = 1.01
 type Props = {
   player: Player
   pose: MutableRefObject<Pose>
@@ -196,14 +199,8 @@ function tailoring(coat: string, skin: string, beret: boolean) {
     boot = new Sculpture()
   thigh.tube('#4b495a', [0, -0.18, 0], 0.105, 0.08, 0.36)
   thigh.oval('#4b495a', [0, -0.36, 0], [0.08, 0.08, 0.08])
-  boot.tube('#454357', [0, -0.142, 0], 0.08, 0.064, 0.284)
-  boot.tube('#eec493', [0, -0.207, 0], 0.08, 0.08, 0.061)
-  boot.tube('#7c4434', [0, -0.309, 0], 0.089, 0.08, 0.172)
-  boot.tube('#563036', [0, -0.236, 0], 0.094, 0.093, 0.034)
-  boot.oval('#743e31', [0, -0.369, -0.05], [0.091, 0.085, 0.156], undefined, 12)
-  boot.oval('#492831', [0, -0.417, -0.055], [0.096, 0.043, 0.162], undefined, 12)
-  boot.box('#693832', [0, -0.411, 0.016], [0.148, 0.066, 0.118])
-  for (let i = 0; i < 2; i++) boot.box('#cf8650', [0, -0.28 - 0.035 * i, -0.082], [0.075, 0.012, 0.021])
+  calf(boot)
+  shoe(boot)
   const upper = sleeve.mesh(),
     lower = forearm.mesh(),
     hip = thigh.mesh(),
@@ -215,6 +212,20 @@ function tailoring(coat: string, skin: string, beret: boolean) {
     hip: [hip, hip.clone()],
     knee: [knee, knee.clone()],
   }
+}
+
+function calf(boot: Sculpture) {
+  boot.tube('#454357', [0, -0.142, 0], 0.08, 0.064, 0.284)
+  boot.tube('#eec493', [0, -0.207, 0], 0.08, 0.08, 0.061)
+  boot.tube('#7c4434', [0, -0.309, 0], 0.089, 0.08, 0.172)
+  boot.tube('#563036', [0, -0.236, 0], 0.094, 0.093, 0.034)
+}
+
+function shoe(boot: Sculpture) {
+  boot.oval('#743e31', [0, -0.369, -0.05], [0.091, 0.085, 0.156], undefined, 12)
+  boot.oval('#492831', [0, -0.417, -0.055], [0.096, 0.043, 0.162], undefined, 12)
+  boot.box('#693832', [0, -0.411, 0.016], [0.148, 0.066, 0.118])
+  for (let i = 0; i < 2; i++) boot.box('#cf8650', [0, -0.28 - 0.035 * i, -0.082], [0.075, 0.012, 0.021])
 }
 
 export function present(item: Item) {
@@ -603,7 +614,111 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
   root.add(hand)
   const fx = particles()
   hand.add(fx.spark, fx.steam)
-  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx }
+  let deck: ReturnType<typeof deckRig> | undefined
+  function aboard(pose: PuntPose | undefined, first: boolean, pitch: number) {
+    if (pose && (pose.control || pose.seat !== undefined)) {
+      deck ??= deckRig(person, body, head.face)
+      if (pose.control) deck.animate(pose, first, pitch)
+      else deck.sit()
+    } else if (deck?.active()) deck.release()
+  }
+  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx, aboard }
+}
+
+// Punter and passengers both need independent shins and planted boots.
+// Build them only when the character first sits or takes the till.
+function deckRig(person: T.Group, body: ReturnType<typeof tailoring>, face: T.Object3D) {
+  const rig = poleStroke()
+  const extras = new T.Group()
+  const shaft = new Sculpture()
+  shaft.tube('#c5c0ad', [0, poleLength / 2, 0], 0.022, 0.024, poleLength)
+  shaft.tube('#514f48', [0, 0.084, 0], 0.027, 0.032, 0.17)
+  shaft.tube('#6b4132', [0, poleLength - 0.088, 0], 0.027, 0.026, 0.184)
+  shaft.tube(brass, [0, poleLength - 0.155, 0], 0.028, 0.028, 0.017)
+  const pole = shaft.mesh()
+  const lower = new Sculpture(),
+    foot = new Sculpture()
+  calf(lower)
+  shoe(foot)
+  const shin = lower.mesh(),
+    boot = foot.mesh()
+  const legs = [shin, shin.clone()],
+    feet = [boot, boot.clone()]
+  extras.add(pole, ...legs, ...feet)
+  extras.visible = false
+  for (const child of extras.children) child.castShadow = child.receiveShadow = true
+  person.add(extras)
+  const axis = new T.Vector3()
+  function link(mesh: T.Mesh, start: T.Vector3, end: T.Vector3) {
+    mesh.position.copy(start)
+    mesh.quaternion.setFromUnitVectors(down, axis.subVectors(end, start).normalize())
+  }
+  function leg(i: number, hip: T.Vector3, knee: T.Vector3, ankle: T.Vector3) {
+    body.knee[i].visible = false
+    link(body.hip[i], hip, knee)
+    link(legs[i], knee, ankle)
+    feet[i].position.set(ankle.x, 0.46, ankle.z)
+  }
+  function sit() {
+    if (extras.visible && !pole.visible) return
+    if (extras.visible) release()
+    extras.visible = true
+    pole.visible = false
+    // The cushions are only 98 mm above the floor. Bring the knees up
+    // and plant both heels out beyond the cushion, toes pointing forward.
+    for (let i = 0; i < 2; i++) {
+      const x = (i ? 1 : -1) * 0.1
+      leg(i, new T.Vector3(x, 0.188, 0), new T.Vector3(x, 0.377, -0.307), new T.Vector3(x, 0.15, -0.518))
+    }
+  }
+  function animate({ phase, stroke, drive, steer, low }: PuntPose, first: boolean, pitch: number) {
+    rig.sample(phase, stroke, drive, steer, low)
+    // The real grip sits beside the eye, outside the first-person frustum.
+    // Bring both hands and the pole forward together, keeping their contacts.
+    if (first) {
+      const reach = 0.39 - 0.24 * low
+      rig.heel.z -= reach
+      for (const { side, hand, shoulder, elbow } of rig.limbs) {
+        shoulder.set(side * 0.16, 1.075 - 0.5 * low, 0.08)
+        hand.z -= reach
+        elbow
+          .set(side * 0.127, -0.159, 0.185)
+          .setLength(0.275)
+          .add(hand)
+      }
+    }
+    extras.visible = pole.visible = true
+    pole.position.copy(rig.heel)
+    pole.quaternion.setFromUnitVectors(T.Object3D.DEFAULT_UP, rig.shaft)
+    face.visible = body.torso.visible = !first
+    face.position.copy(rig.head)
+    face.rotation.set(pitch * 0.55 - 0.16 * low, -0.23 - 0.19 * steer, 0)
+    body.torso.quaternion.copy(rig.torso)
+    body.torso.scale.y = 1
+    body.torso.position.set(0, -0.82, 0).applyQuaternion(rig.torso).add(rig.waist)
+    for (let i = 0; i < 2; i++) {
+      const { hip, ankle, knee, shoulder, elbow, hand } = rig.limbs[i]
+      leg(i, hip, knee, ankle)
+      link(body.upper[i], shoulder, elbow)
+      body.upper[i].scale.y = first ? shoulder.distanceTo(elbow) / 0.286 : 1
+      link(body.lower[i], elbow, hand)
+      body.lower[i].scale.y = 1
+    }
+  }
+  function release() {
+    extras.visible = false
+    face.visible = body.torso.visible = true
+    face.position.set(0, 0, 0)
+    face.rotation.set(0, 0, 0)
+    body.torso.position.set(0, 0, 0)
+    body.torso.quaternion.identity()
+    for (let i = 0; i < 2; i++) {
+      body.knee[i].visible = true
+      body.hip[i].quaternion.identity()
+      body.upper[i].scale.y = 1
+    }
+  }
+  return { animate, sit, release, active: () => extras.visible }
 }
 
 // Attached primitives opt out of Fiber disposal. Dispose every shared resource exactly once.
@@ -624,7 +739,26 @@ export function dispose(root: T.Object3D) {
 }
 
 function rigMotion() {
-  return { x: 0, z: 0, move: 0, step: 0, init: false, axis: new T.Vector3(), aim: new T.Vector3() }
+  return { x: 0, z: 0, boat: -1, move: 0, step: 0, init: false, axis: new T.Vector3(), aim: new T.Vector3() }
+}
+
+// Count steps on the boards. A boat translating or turning under a still
+// character must not produce a walk cycle, even at the ends of the hull.
+function stride(m: ReturnType<typeof rigMotion>, { x, z, punt }: Pose) {
+  const boat = punt?.id ?? -1
+  if (punt) {
+    const dx = x - punt.x,
+      dz = z - punt.z
+    const c = Math.cos(punt.yaw),
+      s = Math.sin(punt.yaw)
+    x = dx * c - dz * s
+    z = dx * s + dz * c
+  }
+  const distance = m.init && m.boat === boat ? Math.hypot(x - m.x, z - m.z) : 0
+  m.x = x
+  m.z = z
+  m.boat = boat
+  return distance
 }
 
 export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }: Props) {
@@ -646,12 +780,15 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
 
   useFrame(({ camera, size: viewport }, delta) => {
     const { body, person, tag, badge, head, pip, hand, viewSleeve, fx } = rig
-    const { x, y, z, yaw, pitch, bodyYaw = yaw, seated } = pose.current
+    const { x, y, z, yaw, pitch, bodyYaw = yaw, seated, punt } = pose.current
+    const controlling = !!punt?.control
+    const passenger = punt?.seat !== undefined
+    const eye = passenger ? passengerEyeHeight : seated ? 1.3 : 1.62
     const m = motion.current!
     const t = performance.now() / 1000
     const cameraDistance = Math.hypot(
       camera.position.x - x,
-      camera.position.y - y - (seated ? 1.3 : 1.62),
+      camera.position.y - y - eye + (controlling ? 0.54 * punt.low : 0),
       camera.position.z - z
     )
     const first = local && (third.current < 0.18 || cameraDistance < 0.64)
@@ -660,40 +797,35 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
       stars = t - ages.current.sparkle
     const sip = clamp(Math.min(sipAge, 1.22 - sipAge) * 3, 0, 1)
     const amount = gift ? sip * sip * (3 - 2 * sip) : 0
-    const distance = m.init ? Math.hypot(x - m.x, z - m.z) : 0
+    const distance = stride(m, pose.current)
     // Turn the whole model, including its hand, by the shortest arc. This
     // visual turn is independent of camera input and the physics velocity.
     const turn = bodyYaw - person.rotation.y
     const maxTurn = 4 * Math.PI * delta
     person.rotation.y =
-      !m.init || seated || distance > 5
+      !m.init || seated || controlling || distance > 5
         ? bodyYaw
         : person.rotation.y + clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -maxTurn, maxTurn)
     m.init = true
-    m.x = x
-    m.z = z
     m.move = T.MathUtils.damp(
       m.move,
-      seated ? 0 : Math.min(distance / Math.max(0.001, delta * 1.48), 1),
+      seated || controlling ? 0 : Math.min(distance / Math.max(0.001, delta * 1.48), 1),
       11,
       delta
     )
-    m.step += Math.min(0.52, distance * 3.7)
-    const walk = seated ? 0 : Math.sin(m.step) * m.move
-    const bob = seated ? -0.32 : Math.abs(walk) * 0.029
-    const height = 1.62 + bob
+    if (!controlling) m.step += Math.min(0.52, distance * 3.7)
+    const walk = seated || controlling ? 0 : Math.sin(m.step) * m.move
+    const bob = seated ? eye - 1.62 : Math.abs(walk) * 0.029
+    const height = 1.62 + bob - (controlling ? 0.54 * punt.low : 0)
     const halfY = 1 / camera.projectionMatrix.elements[5],
       halfX = 1 / camera.projectionMatrix.elements[0]
     const worldHand = m.aim
-    person.visible = !first
+    person.visible = !first || controlling
     person.position.set(x, y, z)
-    if (!first) {
-      head.face.position.y = height - 0.03
-      head.face.rotation.x = clamp(pitch, -0.74, 0.86) * Math.max(0, Math.cos(yaw - bodyYaw))
+    const look = clamp(pitch, -0.74, 0.86) * Math.max(0, Math.cos(yaw - bodyYaw))
+    rig.aboard(punt, first, look)
+    if (person.visible) {
       head.blink.scale.y = (t + slot * 1.7) % 4.55 < 0.108 ? 0.1 : 1
-      // Bunch the hem up at the seat, leaving the collar aligned with the head.
-      body.torso.scale.y = seated ? 0.84 : 1
-      body.torso.position.y = bob + (1 - body.torso.scale.y) * 1.34
       if (tag) {
         tag.position.y = height + 0.49
         tag.visible = !hudHidden && camera.position.distanceToSquared(person.position) < 360
@@ -703,16 +835,25 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
         badge.position.y = height + 0.75
         badge.scale.setScalar(0.24 + Math.sin(t * 12) * 0.015)
       }
+    }
+    if (!first && !controlling) {
+      head.face.position.y = height - 0.03
+      head.face.rotation.set(look, passenger ? 1.18 * Math.sin(yaw - bodyYaw) : 0, 0)
+      // Bunch the hem on high benches. In the punt it rests on the cushion.
+      body.torso.scale.y = seated && !passenger ? 0.84 : 1
+      body.torso.position.y = bob + (1 - body.torso.scale.y) * 1.34
       for (let i = 0; i < 2; i++) {
         const s = i === 0 ? -1 : 1
-        const knee = body.knee[i],
-          hip = body.hip[i]
-        const angle = seated ? Math.PI / 2 : walk * s * 0.43
-        hip.position.set(s * 0.111, seated ? 0.577 : 0.82 + bob, 0)
-        hip.rotation.x = angle
-        knee.position.set(s * 0.111, hip.position.y - 0.36 * Math.cos(angle), -0.36 * Math.sin(angle))
-        knee.rotation.x = seated ? -0.14 : angle * 0.56 - 0.12 * m.move
-        knee.scale.y = seated ? 1.25 : 1
+        if (!passenger) {
+          const knee = body.knee[i],
+            hip = body.hip[i]
+          const angle = seated ? Math.PI / 2 : walk * s * 0.43
+          hip.position.set(s * 0.111, seated ? 0.577 : 0.82 + bob, 0)
+          hip.rotation.x = angle
+          knee.position.set(s * 0.111, hip.position.y - 0.36 * Math.cos(angle), -0.36 * Math.sin(angle))
+          knee.rotation.x = seated ? -0.14 : angle * 0.56 - 0.12 * m.move
+          knee.scale.y = seated ? 1.25 : 1
+        }
         const arm = body.upper[i],
           sleeve = body.lower[i]
         arm.position.set(s * 0.253, 1.284 + bob, 0)
@@ -723,6 +864,12 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
           arm.quaternion.setFromUnitVectors(down, m.axis.subVectors(sleeve.position, arm.position).normalize())
           sleeve.quaternion.setFromUnitVectors(down, m.axis.subVectors(worldHand, sleeve.position).normalize())
           sleeve.scale.y = worldHand.distanceTo(sleeve.position) / 0.275
+        } else if (passenger) {
+          // Fold the forearms inwards to rest the hands on the raised knees.
+          sleeve.position.set(s * 0.267, arm.position.y - 0.264, -0.106)
+          arm.quaternion.setFromUnitVectors(down, m.axis.subVectors(sleeve.position, arm.position).normalize())
+          sleeve.quaternion.setFromUnitVectors(down, m.axis.set(-s * 0.146, 0.087, -0.216).normalize())
+          sleeve.scale.y = 1
         } else {
           const swing = seated ? 0.47 : -s * walk * 0.32
           arm.rotation.set(swing, 0, s * 0.118)
@@ -732,8 +879,8 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
         }
       }
     }
-    hand.visible = !!gift
-    if (gift) {
+    hand.visible = !!gift && !controlling
+    if (gift && !controlling) {
       viewSleeve.visible = first
       // Shorten long props in first person so even the top stays in the frame.
       const size = first && gift.long ? 0.34 : 1

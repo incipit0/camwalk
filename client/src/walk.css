@@ -560,3 +560,47 @@
     font-size: 24px;
   }
 }
+
+.world .punt-tip {
+  pointer-events: none;
+  display: block;
+  text-align: center;
+}
+.punt-tip span:last-child {
+  display: none;
+}
+@media (max-width: 650px), (pointer: coarse) {
+  .world .punt-tip {
+    position: fixed;
+    top: 120px;
+    left: 50%;
+    translate: -50%;
+    font-size: 12px;
+    width: max-content;
+    max-width: 90%;
+  }
+}
+@media (pointer: coarse) {
+  .punt-tip span:first-child,
+  .punt-action kbd {
+    display: none;
+  }
+  .punt-tip span:last-child {
+    display: inline;
+  }
+  .world .punt-action {
+    bottom: 112px;
+    left: auto;
+    right: 16px;
+    translate: none;
+  }
+}
+@media (max-width: 650px) and (pointer: coarse) {
+  .world .punt-tip {
+    left: 128px;
+    right: 12px;
+    translate: none;
+    width: auto;
+    text-wrap: balance;
+  }
+}

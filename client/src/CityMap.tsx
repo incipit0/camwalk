@@ -32,6 +32,7 @@ import {
   Plus,
   Sailboat,
   Search,
+  ShipWheel,
   ShoppingBasket,
   Square,
   University,
@@ -41,7 +42,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { clamp, type Pose, type Player } from '@camwalk/shared'
+import { clamp, hireBerths, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
 import { pinGap } from './geo/arrival'
@@ -62,6 +63,7 @@ import {
   destinations,
   distance,
   exteriorEntrances,
+  hireApproaches,
   inCity,
   resolveWaypoint,
   searchWaypoints,
@@ -99,6 +101,7 @@ const places: Place[] = [
   { name: 'Market Square', pos: destinations.market, Icon: ShoppingBasket, color: gold },
   { name: 'King’s College Chapel', pos: destinations.chapel, Icon: Church, color: gold },
   { name: 'Scudamore’s Mill Lane Punting Station', pos: destinations.dock, Icon: Sailboat, color: blue },
+  ...hireApproaches.map(({ name, pos }) => ({ name, pos, Icon: ShipWheel, color: mint })),
   { name: 'King’s College Bridge', pos: destinations.bridge, Icon: Waves, color: blue },
   { name: 'The Eagle', pos: resolveWaypoint('The Eagle')!.pos, Icon: Beer, color: mint },
   {
@@ -163,7 +166,8 @@ type MapState = {
 
 const metres = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + ' km' : Math.round(n) + ' m')
 const status = ({ metres: m, path, waypoint, me }: MapState) => {
-  if (!path.length) return 'No walking route'
+  if (me.punt && waypoint) return metres(distance(coords(me), waypoint.pos)) + ' from pin'
+  if (!path.length && (!waypoint || pinGap(coords(me), waypoint.pos))) return 'No walking route'
   if (m >= 4) return metres(m)
   const gap = waypoint && pinGap(coords(me), waypoint.pos)
   if (gap) return metres(gap) + ' from pin'
@@ -228,8 +232,8 @@ export function CityMap({
   // Re-evaluate at street scale. Connect a moving avatar to the route on
   // every frame so its tail never gets left behind.
   const { path: route, gate } = useMemo(
-    () => (waypoint ? walkingOptions(coords(me), waypoint) : { path: [] }),
-    [waypoint, Math.floor(me.x / 4), Math.floor(me.z / 4)]
+    () => (waypoint && !me.punt ? walkingOptions(coords(me), waypoint) : { path: [] }),
+    [waypoint, !!me.punt, Math.floor(me.x / 4), Math.floor(me.z / 4)]
   )
   // Trim the part behind the avatar between replans. Turning in place or
   // receiving a teammate update doesn't change the remaining distance.
@@ -280,6 +284,7 @@ function setup(canvas: HTMLCanvasElement, width: number, height: number) {
 function Minimap({ state, open }: { state: MapState; open: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { me, path, friends, waypoint } = state
+  const berth = me.punt && hireBerths[me.punt.id]
   useLayoutEffect(() => {
     const p = setup(canvas.current!, 168, 168)
     const view = { x: me.x, z: me.z, scale: 1.38, width: 168, height: 168 }
@@ -303,7 +308,8 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
       p.fill()
     }
     for (const place of places) dot(place.pos, place.color, 4)
-    if (waypoint) dot(waypoint.pos, '#e3382a', 6.4, true)
+    if (berth) dot([berth.x, berth.z], '#106b61', 6.4, true)
+    else if (waypoint) dot(waypoint.pos, '#e3382a', 6.4, true)
     for (const player of friends) {
       const friend = coords(player)
       const d = distance(coords(me), friend)
@@ -328,12 +334,20 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
         N
       </span>
       <kbd>M</kbd>
-      {waypoint && (
+      {me.punt && berth ? (
         <span className="city-direction">
-          <Footprints size={16} />
-          <span>{waypoint.name}</span>
-          <b>{status(state)}</b>
+          <ShipWheel size={16} />
+          <span>Home berth</span>
+          <b>{metres(Math.hypot(me.punt.x - berth.x, me.punt.z - berth.z))}</b>
         </span>
+      ) : (
+        waypoint && (
+          <span className="city-direction">
+            <Footprints size={16} />
+            <span>{waypoint.name}</span>
+            <b>{status(state)}</b>
+          </span>
+        )
       )}
     </button>
   )
@@ -346,7 +360,7 @@ function symbolPositions(v: View, me: Pose, team: Vec2[], selected?: string) {
   return places.map(({ pos, name }, index) => {
     const [x, y] = mapPoint(v, pos)
     // Keep the central marker and any selected stop at district scale.
-    // Fanning nine icons out over the neighbouring districts hides them.
+    // Fanning icons out over the neighbouring districts hides them.
     if (v.scale < 0.44 && name !== 'Market Square' && name !== selected)
       return { x, y, left: x, top: y, visible: false }
     let best: Vec2 = [x, y]

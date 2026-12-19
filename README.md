@@ -73,6 +73,12 @@ Open the map with **M**. Click a name to select its destination or click open gr
 
 Search the map for **Xu Zhimo** or **徐志摩** to visit the engraved stone by King’s College Bridge. Choose **Xu Zhimo memorial garden** for the circular walk beyond it. The stone uses its [mapped position](https://www.openstreetmap.org/node/7344664781) and [a photograph of the inscription](client/public/reconstructions/credits.html#xu-zhimo). Its depth, the path widths, tablet layout and planting are estimates informed by [photographs of the garden](https://howardguest.co.uk/xu-zhimo-garden/).
 
+Search the map for **Mill Lane self-hire punts**, **The Anchor self-hire punts** or **Granta Place self-hire punts**. Granta Place is on a separate stretch above the weir. Walk along the landing and step onto any moored hire punt. Friends can join you before you push off. Walk beside a cushion and press **E** or tap **Sit down** to take one of four passenger seats.
+
+On the deck marked with arrows, press **E** or tap **Take control**. Use **W** to push off, **S** to go backwards and **A / D** to steer. On a touchscreen, use the stick. Aim for the middle of the arches. Your character lowers the pole automatically. Release control to let another player stand up, walk to the arrows and take over.
+
+To step ashore, bring either end back to your home berth, choose **Moor & release** and walk onto the landing. If you teleport ashore, anyone still aboard can continue the trip. An empty punt stays where you left it for one minute, then returns home when the berth is clear. Boarding it again cancels the return.
+
 In third person, the mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
 
 Say “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in **Hey Pip!**, chat or the map search box. These commands run locally and also work without a model key. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.

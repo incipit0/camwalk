@@ -7,6 +7,7 @@ import { useProgress } from '@react-three/drei'
 import { PlayScene } from './three/PlayScene'
 import { CrowdMode } from './three/People'
 import { standingEyeHeight } from './three/motor'
+import { camDeckHeight } from './three/bridgeProfile'
 import { buildingDetails } from './three/blocks'
 import type { Vec2 } from './geo'
 
@@ -34,14 +35,15 @@ function Camera() {
     window.verifyAt = ({ pos: [x, z], view, pitch }) => {
       // Read the actual collision surface, including raised decks. Never snap to
       // a different location and silently grade a different view.
+      const y = 2 + (camDeckHeight(x, z) ?? 0)
       const floor = world.castRayAndGetNormal(
-        new rapier.Ray({ x, y: 2, z }, { x: 0, y: -1, z: 0 }),
-        2.1,
+        new rapier.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }),
+        y + 0.1,
         true,
         rapier.QueryFilterFlags.ONLY_FIXED
       )
       if (!floor || floor.normal.y < 0.75) return false
-      camera.position.set(x, standingEyeHeight + 2 - floor.timeOfImpact, z)
+      camera.position.set(x, standingEyeHeight + y - floor.timeOfImpact, z)
       camera.rotation.set(pitch, Math.atan2(x - view[0], z - view[1]), 0, 'YXZ')
       camera.updateMatrixWorld()
       window.verifiedFrame = undefined

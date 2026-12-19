@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Vector3 } from 'three'
-import { trafficRoutes, trafficMotion } from '../../client/src/three/life/trafficRoutes'
+import { camDeckHeight } from '../../client/src/three/bridgeProfile'
+import { trafficRoutes, trafficMotion, busSuspension } from '../../client/src/three/life/trafficRoutes'
 import { vehicleFleet } from '../../client/src/three/life/trafficVehicles'
 import { streetClear } from '../../client/src/three/streetPlan'
 
@@ -112,4 +113,27 @@ test('a quiet street allocates no traffic meshes, the whole fleet shares five ba
   fleet.end()
   assert.ok(!fleet.group.visible)
   fleet.dispose()
+})
+
+test('The bus clears the Silver Street ramps from the back bumper to the doors', () => {
+  const { bus } = trafficRoutes()
+  const p = new Vector3(),
+    a = new Vector3(),
+    b = new Vector3()
+  const centre = bus.nearest(-143.82, 232.53)
+  for (let i = centre - 30; i <= centre + 30; i += 0.15) {
+    bus.sample(i, p)
+    bus.sample(i - 2.65, a)
+    bus.sample(i + 3.2, b)
+    const yaw = Math.atan2(b.x - a.x, b.z - a.z)
+    const pitch = Math.atan2(b.y - a.y, 5.85)
+    const y = a.y + ((b.y - a.y) * 2.65) / 5.85
+    const lift = busSuspension(p.x, p.z, y, yaw, pitch)
+    assert.ok(lift < 0.32)
+    for (let j = -5.94; j <= 5.94; j += 0.54) {
+      const reach = j * Math.cos(pitch)
+      const road = camDeckHeight(p.x + reach * Math.sin(yaw), p.z + reach * Math.cos(yaw)) ?? 0
+      assert.ok(y + lift + j * Math.sin(pitch) + 0.21 * Math.cos(pitch) > road)
+    }
+  }
 })

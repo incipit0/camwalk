@@ -4,8 +4,8 @@ import type { Vec2 } from '../../geo'
 // Approximate runs along the Backs, including the moorings described at
 // https://www.scudamores.com/college-backs-guide and
 // https://www.scudamores.com/college-backs-punt-hire. Follow OSM w144555406,
-// returning on the opposite side. CamWalk's low bridge decks leave no standing
-// clearance, so turn short of each span, the duck groups and the moored fleets.
+// returning on the opposite side. Turn short of the narrow arches to
+// leave room for self-hire traffic and keep clear of the moored fleets.
 function reach(points: Vec2[], speed: number, offset: number, berth = false) {
   const path = new CatmullRomCurve3(
     points.map(([x, z]) => new Vector3(x, 0, z)),
@@ -115,18 +115,21 @@ export function puntRoutes() {
       1.14,
       1
     ),
-    // Mill Pond. Leave space for the wharf and the bows of the hire punts
-    // in the May 2026 view by Tilman2007 (client/public/mill-lane/credits.html).
+    // Mill Pond. Turn along the south bank to keep the launch line clear of
+    // the stern pole. For the wharf and moored fleet, see the May 2026 view
+    // by Tilman2007 (client/public/mill-lane/credits.html).
     reach(
       [
-        [-124, 274],
-        [-131, 261],
-        [-137, 258],
-        [-143, 261],
-        [-149, 272],
-        [-148, 280],
-        [-137, 284],
-        [-126, 281],
+        [-126.1, 280.6],
+        [-138.4, 285.1],
+        [-150.2, 290.4],
+        [-153.4, 293.3],
+        [-152.2, 296],
+        [-147.3, 294.8],
+        [-136.8, 288.9],
+        [-124.3, 285],
+        [-121.3, 281.9],
+        [-122.1, 280],
       ],
       0.78,
       2

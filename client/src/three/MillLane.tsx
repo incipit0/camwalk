@@ -5,7 +5,7 @@ import { Panels } from './MarketPhoto'
 import { photo } from './materials'
 import { Model } from './Model'
 import type { Kit } from './kit'
-import { punt } from './Bridges'
+import { millGate, millLanding, millSlots } from '@camwalk/shared'
 
 // Mapped edges of 14 Mill Lane, clockwise from the eastern end of the
 // long elevation. The change of plane is the corner with Granta Place.
@@ -147,6 +147,37 @@ function rail(k: Kit, a: Vec2, b: Vec2) {
     for (const h of [0.338, 0.757, 1.265]) k.rod(0, h, 0, w, h, 0, h > 1 ? 0.031 : 0.018, blue)
   })
 }
+function hireGate(k: Kit) {
+  const { u, halfWidth, ramp, height, edge } = millGate
+  const left = u - halfWidth,
+    right = u + halfWidth
+  const teal = '#185052',
+    gold = '#efbd61'
+  rail(k, [0, 0], [left, 0])
+  rail(k, [right, 0], [millLanding.length, 0])
+  k.box(left - 0.93, 1.01, 0.04, 1.34, 0.394, 0.04, teal)
+  k.sign(left - 0.93, 1.01, 0.065, 1.31, 0.365, 'SELF HIRE', teal, '#ffe1a1', 0, { border: true })
+
+  // End the ramp rails at the pontoon so walkers can reach every berth.
+  const angle = Math.atan2(height, ramp)
+  const board = Math.hypot(height, ramp) / 5
+  for (let i = 0; i < 5; i++) {
+    const t = (i + 0.5) / 5
+    k.box(u, (1 - t) * height - 0.027, t * ramp, halfWidth * 2, 0.06, board - 0.006, '#a38a6b', angle)
+  }
+  for (const side of [left, right]) {
+    k.cyl(side, 0.73, edge + 0.13, 0.045, 0.049, 1.09, teal, 10)
+    k.cyl(side, 1.26, edge + 0.13, 0.051, 0.051, 0.075, gold, 10)
+    k.rod(side, 1.265, 0, side, 1.035, ramp, 0.029, blue)
+    k.rod(side, 1.035, ramp, side, 0, ramp, 0.029, blue)
+  }
+  for (const slot of millSlots) {
+    k.box(slot, height - 0.018, edge + 0.055, 1.34, 0.045, 0.11, gold)
+    if (slot < right) continue
+    k.cyl(slot + 0.95, 0.455, edge + 0.05, 0.067, 0.069, 1.169, blue, 9)
+    k.cyl(slot + 0.95, 1.02, edge + 0.05, 0.072, 0.072, 0.06, chalk, 9)
+  }
+}
 function wharf(k: Kit) {
   // The kiosk and floating landing sit west of the mapped edge of the
   // pond. Leave Mill Lane and the cycle bridge unobstructed.
@@ -175,26 +206,15 @@ function wharf(k: Kit) {
     k.sign(1.341, 1.312, 0.498, 0.813, 0.196, 'PRIVATE HIRE', '#204975', '#eddaaf', Math.PI / 2)
   })
   // The north bank runs behind the Laundress Lane buildings.
-  const edge: Vec2 = [-108.82, 271.968],
-    far: Vec2 = [-119.91, 245.188]
-  const len = length(edge, far)
-  k.at(edge[0], 0, edge[1], yawOf(edge, far), () => {
-    k.box(len / 2, 0.082, -0.736, len, 0.239, 1.73, blue)
-    for (let i = 0; i < 9; i++) k.box(len / 2, 0.209, -0.038 - i * 0.175, len, 0.043, 0.163, '#8f816a')
-    for (let j = 0; j < 13; j++) {
-      const u = 1.259 + 1.997 * j
-      k.cyl(u, 0.459, -1.57, 0.067, 0.069, 1.169, blue, 9)
-      const a = (j % 4) * 0.016 - 0.038
-      punt(k, u, -5.633, a + Math.PI / 2, j % 3 ? '#475463' : '#632b24')
-      k.rod(u, 0.719, -1.57, u - 0.38, 0.392, -2.256, 0.022, '#d2c6a2')
-    }
+  const { x, z, yaw, length: len } = millLanding
+  k.at(x, 0, z, yaw, () => {
+    k.box(len / 2, 0.082, millGate.edge / 2, len, 0.239, -millGate.edge, blue)
+    for (let i = 0; i < 9; i++) k.box(len / 2, 0.209, -0.089 - i * 0.178, len, 0.043, 0.168, '#8f816a')
+    hireGate(k)
   })
   rail(k, [-105.364, 274.099], [-108.79, 271.888])
   rail(k, [-105.31, 279.911], [-111.13, 283.098])
   rail(k, [-111.19, 283.103], [-120.06, 288.166])
-  rail(k, [-108.725, 271.788], [-119.995, 245.01])
-  for (let i = 0; i < 3; i++)
-    punt(k, -110.105 - i * 1.707, 277.677 + i * 0.282, 1.582 + 0.01 * i, i === 1 ? '#93342e' : '#325272')
 }
 function architecture(k: Kit) {
   house(k)

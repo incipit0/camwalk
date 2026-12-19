@@ -11,9 +11,10 @@ import {
   walkingRoute,
   publicApproach,
 } from '../geo/walkingRoute'
-import { cafe, marketFurniture, fountain, raised } from './CitySurface'
+import { cafe, marketFurniture, fountain } from './CitySurface'
+import { camDeckHeight } from './bridgeProfile'
 import { axisHeight, halfHeight, radius } from './motor'
-import { bridges, nearest, roadWidth, streetClear } from './streetPlan'
+import { streetClear } from './streetPlan'
 import { streetObstacles } from './fixtures'
 import { streetViews } from '../geo/previews'
 
@@ -29,7 +30,6 @@ export type Travel = {
 
 const down = { x: 0, y: -1, z: 0 },
   upright = { x: 0, y: 0, z: 0, w: 1 }
-const decks = bridges.filter(raised)
 
 // Keep the circular 1 cm tolerance, but skip the distance calculation for
 // directory entries that cannot share this approach.
@@ -60,26 +60,20 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
     if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return
     if (obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
     if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
+    // Start above the local deck. A ray from street level can land on
+    // the ground plane beneath a bridge instead of its walkway.
+    const deck = camDeckHeight(x, z)
+    const origin = (deck ?? 0) + 2
     const ground = world.castRayAndGetNormal(
-      new rapier.Ray({ x, y: 2, z }, down),
-      2.1,
+      new rapier.Ray({ x, y: origin, z }, down),
+      origin + 0.1,
       true,
       rapier.QueryFilterFlags.ONLY_FIXED
     )
     if (!ground || ground.normal.y < 0.75) return
-    const y = 2 - ground.timeOfImpact
-    // Ignore table tops and other fixed props. The two arched stone
-    // bridges are the only elevated parts of the outdoor street model.
-    if (
-      y > 1.65 ||
-      (y > 0.25 &&
-        !decks.some(
-          (b) =>
-            nearest(x, z, b.points[0], b.points.at(-1)!) <
-            (b.tags.name === 'Silver Street' ? 5.3 : roadWidth(b) / 2) ** 2
-        ))
-    )
-      return
+    const y = origin - ground.timeOfImpact
+    // Reject props and any street plane reached through a missed deck.
+    if (Math.abs(y - (deck ?? 0)) > 0.25) return
     const centre = { x, y: y + axisHeight + 0.02, z }
     if (
       world.intersectionWithShape(

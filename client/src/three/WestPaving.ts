@@ -741,10 +741,9 @@ export function westPaving(k: Kit) {
   const avenue = avenues.flatMap((id, i) => points(id).slice(i ? 1 : 0))
   avenue[0] = [-436.42, -316.47]
   coursing(k, avenue, (a, _b, strip) => {
-    const deck = a.centre[0] >= -259.67 && a.centre[0] < -239.39
-    // Jan 2017 Trinity College panorama on the bridge, looking towards
-    // New Court. The asphalt deck is darker than the footpath.
-    strip(-2.065, 2.065, 0.028, deck ? 'asphalt:#686762' : 'asphalt:#958e7e')
+    // The raised deck in Bridges continues the avenue across the Cam.
+    if (a.centre[0] >= -259.67 && a.centre[0] < -239.39) return
+    strip(-2.065, 2.065, 0.028, 'asphalt:#958e7e')
     for (const s of [-1, 1]) strip(s * 2.065, s * 2.23, 0.028, 'stone:#98947f', 0.011)
   })
   crossing(k)

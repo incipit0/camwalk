@@ -7,8 +7,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Environment } from '@react-three/drei'
 import { surveyMesh } from './surveyMesh'
-import { bridges, nearest } from './three/streetPlan'
-import { bridgeSection, raised } from './three/CitySurface'
+import { camDeckHeight } from './three/bridgeProfile'
 import { streetImage, streetViews } from './geo/previews'
 import { shopApproaches } from './geo/shopApproaches'
 import { christsGate } from './geo/walkingRoute'
@@ -88,17 +87,7 @@ function Street({ tile }: { tile: number }) {
       view,
       pitch,
     } = views[tile]
-    let base = 0
-    for (const bridge of bridges.filter(raised)) {
-      const { w, height } = bridgeSection(bridge)
-      const a = bridge.points[0],
-        b = bridge.points.at(-1)!
-      if (nearest(x, z, a, b) > w * w) continue
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1]
-      const t = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)
-      if (t >= 0 && t <= 1) base = height(t)
-    }
+    const base = camDeckHeight(x, z) ?? 0
     camera.position.set(x, base + 1.68, z)
     const shot = views[tile]
     camera.zoom = 'zoom' in shot && typeof shot.zoom === 'number' ? shot.zoom : 1

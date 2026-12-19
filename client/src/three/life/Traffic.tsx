@@ -4,7 +4,7 @@ import { Sphere } from 'three'
 import { StreetFrustum } from '../streetFrustum'
 import { StreetConditions, type Conditions } from './conditions'
 import { reportStreetSound } from './sources'
-import { trafficMotion } from './trafficRoutes'
+import { busSuspension, trafficMotion } from './trafficRoutes'
 import { vehicleFleet } from './trafficVehicles'
 
 export function Traffic({ night, rain }: Conditions) {
@@ -39,7 +39,21 @@ export function Traffic({ night, rain }: Conditions) {
       const yaw = Math.atan2(b.x - a.x, b.z - a.z)
       const pitch = bus ? Math.atan2(b.y - a.y, 5.85) : 0
       const y = bus ? a.y + ((b.y - a.y) * 2.65) / 5.85 : v.pos.y
-      fleet.add(v.kind, v.id, x, z, yaw, v.at, v.braking, night, rain, y, pitch, v.doors)
+      fleet.add(
+        v.kind,
+        v.id,
+        x,
+        z,
+        yaw,
+        v.at,
+        v.braking,
+        night,
+        rain,
+        y,
+        pitch,
+        v.doors,
+        bus ? busSuspension(x, z, y, yaw, pitch) : 0
+      )
     }
     fleet.end()
   })

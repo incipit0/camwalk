@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  RigidBody,
-  CuboidCollider,
-  BallCollider,
-  useBeforePhysicsStep,
-  type RapierRigidBody,
-} from '@react-three/rapier'
-import type { Item, Pose } from '@camwalk/shared'
+import { useEffect, useMemo, useState } from 'react'
+import { RigidBody, CuboidCollider, BallCollider } from '@react-three/rapier'
+import { anchorSlots, dock, type Item, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { Model } from './Model'
 import { bicycle } from './furniture'
 import type { Kit } from './kit'
 import { present, dispose } from './Characters'
 import { target } from './layout'
-import { punt } from './Bridges'
-import { chairs, cafe, dock } from './CitySurface'
+import { chairs, cafe } from './CitySurface'
 
 export const marketTargets = chairs.map((seat) => ({
   ...target('seat', 'Sit at the café', seat.x, 0.62, seat.z, 0.82, 1.24, 0.82, 3.5),
@@ -46,19 +39,36 @@ function streetFurniture(k: Kit) {
       for (const y of [0.84, 0.96]) k.box(0, y, 0.245, 0.486, 0.09, 0.032, wood, -0.15)
     })
   k.at(dock.x, 0, dock.z, dock.yaw, () => {
-    for (let i = -9; i <= 9; i++)
-      k.box(i * 0.284, 0.058, 0, 0.275, 0.116, 3.52, i % 3 === 0 ? '#8a6544' : '#a47953')
-    for (const s of [-1, 1])
-      for (const a of [-1, 1]) {
-        k.cyl(2.48 * s, 0.29, 1.47 * a, 0.14, 0.152, 0.82, wood)
-        k.cyl(2.48 * s, 0.65, 1.47 * a, 0.146, 0.147, 0.11, '#eae1d0')
-      }
-    // The Anchor landing on Silver Street is separate from the Mill Lane booths.
-    for (const side of [-1, 1]) {
-      k.rod(side * 2.5, 0.67, 1.48, side * 2.5, 0.67, -0.52, 0.034, iron)
-      k.rod(side * 2.5, 0.67, -0.52, side * 2.5, 0.12, -0.52, 0.029, iron)
+    const { left, corner, right, edge, apron, height } = dock
+    // The landing at the foot of the steps extends towards Laundress Lane.
+    for (const [a, b, back] of [
+      [left, corner, -edge],
+      [corner, right, apron],
+    ]) {
+      const n = Math.ceil((b - a) / 0.284),
+        pitch = (b - a) / n
+      for (let i = 0; i < n; i++)
+        k.box(
+          a + (i + 0.5) * pitch,
+          height / 2,
+          (edge + back) / 2,
+          pitch - 0.009,
+          height,
+          edge - back,
+          i % 3 === 0 ? '#8a6544' : '#a47953'
+        )
     }
-    k.rod(-2.47, 0.67, 1.53, 2.47, 0.67, 1.53, 0.04, iron)
+    const stops = [left + 0.18, corner, ...anchorSlots.map((u) => u + 0.815)]
+    for (const x of stops) {
+      k.cyl(x, 0.29, edge - 0.1, 0.082, 0.087, 0.82, wood)
+      k.cyl(x, 0.65, edge - 0.1, 0.087, 0.087, 0.11, '#eae1d0')
+    }
+    for (const slot of anchorSlots) k.box(slot, height - 0.018, edge - 0.055, 1.34, 0.045, 0.11, '#efbd61')
+    k.rod(stops[0], 0.67, edge - 0.1, corner, 0.67, edge - 0.1, 0.04, iron)
+    k.rod(stops[0], 0.67, edge - 0.1, stops[0], 0.67, -edge, 0.034, iron)
+    k.rod(stops[0], 0.67, -edge, stops[0], 0, -edge, 0.029, iron)
+    k.rod(right - 0.085, 0.67, edge - 0.1, right - 0.085, 0.67, apron, 0.034, iron)
+    k.rod(right - 0.085, 0.67, apron, right - 0.085, 0, apron, 0.029, iron)
   })
 }
 function crate(k: Kit) {
@@ -88,61 +98,11 @@ const bikeRacks = [
   [132, -152, 0.11],
   [-125, 215, 0.86],
 ]
-const punts: [number, number, number, string][] = [
-  [-162.92, 215.4, -0.98, '#893e34'],
-  [-157.6, 223.5, -0.98, '#2b5555'],
-  [-150.93, 213.68, -0.96, '#743439'],
-  [-132.14, 237.49, -0.65, '#2e4a5b'],
-  [-126.57, 242.94, -0.65, '#8e413c'],
-  [-127.81, 244.55, -0.65, '#646f4f'],
-]
-
-function MooredPunt({ data: [x, z, angle, color] }: { data: [number, number, number, string] }) {
-  const body = useRef<RapierRigidBody>(null)
-  const time = useRef(x)
-  const model = useMemo(() => (k: Kit) => punt(k, 0, 0, 0, color), [color])
-  useBeforePhysicsStep((world) => {
-    if (!body.current) return
-    const b = body.current,
-      p = b.translation(),
-      v = b.linvel(),
-      t = (time.current += world.timestep)
-    // Mooring springs centre the hull in the current. The vertical spring
-    // balances gravity at the waterline and recovers from a passenger's weight.
-    const wave = 0.077 + 0.035 * Math.sin(t * 1.53)
-    const force = world.timestep * b.mass()
-    b.applyImpulse(
-      {
-        x: force * (3 * (x - p.x) - 2 * v.x),
-        y: force * (20 + 90 * (wave - p.y) - 13 * v.y),
-        z: force * (3 * (z - p.z) - 2 * v.z),
-      },
-      true
-    )
-    b.setAngvel({ x: 0.008 * Math.cos(t), y: 0.008 * Math.cos(0.7 * t), z: 0.011 * Math.sin(t) }, true)
-  })
-  return (
-    <RigidBody ref={body} position={[x, 0.08, z]} rotation={[0, angle, 0]} colliders={false} canSleep={false}>
-      <CuboidCollider args={[3.67, 0.135, 0.64]} position={[0, 0.14, 0]} mass={310} />
-      <Model paint={model} />
-    </RigidBody>
-  )
-}
 
 export function MarketLife() {
   return (
     <>
       <Model paint={streetFurniture} />
-      <RigidBody type="fixed" colliders={false} position={[dock.x, 0, dock.z]} rotation={[0, dock.yaw, 0]}>
-        <CuboidCollider position={[0, 0.058, 0]} args={[2.7, 0.058, 1.76]} />
-        <CuboidCollider position={[0, 0.7, 1.755]} args={[2.7, 0.7, 0.04]} />
-        {[-1, 1].map((side) => (
-          <CuboidCollider key={side} position={[side * 2.62, 0.68, 0.49]} args={[0.06, 0.68, 1.22]} />
-        ))}
-      </RigidBody>
-      {punts.map((data) => (
-        <MooredPunt key={data[0]} data={data} />
-      ))}
       {bikeRacks.map(([x, z, yaw]) => (
         <RigidBody
           key={z}

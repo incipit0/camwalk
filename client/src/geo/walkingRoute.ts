@@ -11,11 +11,12 @@ import { shopApproaches, shopFootprints, shopNodes } from './shopApproaches'
 import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
+import { millApproach, millBerth } from '../three/life/millBerth'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
 import { navigationGrid } from './navigationGrid'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
-import { cityStops, withinCity } from '@camwalk/shared'
+import { cityStops, dockPoint, southPoint, withinCity } from '@camwalk/shared'
 import { bridges, nearest, occupies, roadWidth, streetAxes, streetClear } from '../three/streetPlan'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
@@ -670,9 +671,34 @@ export const viewpoints: Viewpoint[] = [
   },
 ]
 
+export const hireApproaches: Viewpoint[] = [
+  {
+    name: 'Mill Lane self-hire punts',
+    pos: millApproach,
+    view: [millBerth.x, millBerth.z],
+    pitch: -0.32,
+    aliases: ['hire a punt', 'punt hire', 'self hire', 'self hire punt', 'Scudamore’s self hire'],
+  },
+  {
+    name: 'The Anchor self-hire punts',
+    pos: [-132, 229.2],
+    view: dockPoint(1, 0.7), // down the steps w165371915 onto the landing
+    pitch: -0.37,
+    aliases: ['Anchor punts', 'Silver Street punts', 'Anchor punt hire', 'Silver Street self hire'],
+  },
+  {
+    name: 'Granta Place self-hire punts',
+    pos: [-103.2, 295.2],
+    view: southPoint(1.6, 1.2),
+    pitch: -0.32,
+    aliases: ['Granta Place punts', 'Upper Cam punts', 'Upper river punts', 'Granta punt hire'],
+  },
+]
+
 // These entrances have a viewing direction without claiming an interior preview.
 export const arrivalViews: Viewpoint[] = [
   ...viewpoints,
+  ...hireApproaches,
   crippsApproach,
   ...shopApproaches.filter((site) => !shopPreviews.has(site.name) && !blockNames.has(site.name)),
   ...regionalApproaches,

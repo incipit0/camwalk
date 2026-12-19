@@ -39,7 +39,7 @@ import { useVoice, VoiceControls, VoiceSettings } from './voice'
 import './walk.css'
 import './survey.css'
 
-const streetName = (p: Pose) => (onSidneyStreet(p) ? 'Sidney Street' : nearbyStreet(p))
+const streetName = (p: Pose) => (p.punt ? 'River Cam' : onSidneyStreet(p) ? 'Sidney Street' : nearbyStreet(p))
 
 type Props = {
   room: Room

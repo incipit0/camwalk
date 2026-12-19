@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { city, type Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { bridgeSection } from '../bridgeProfile'
+import { camDeckHeight } from '../bridgeProfile'
 
 // Only these complete ways supply traffic. In particular the 24-hour
 // Silver Street bus gate and the pedestrian core never carry private cars.
@@ -98,8 +98,20 @@ export function trafficRoutes() {
   return { north, south, bus, stops }
 }
 
-const bridge = city.bridges.find((f) => f.id === 'w13488289')!
-const deck = bridgeSection(bridge)
+// The U1 has over three metres of body behind the back axle. Lift the
+// suspension at changes in slope so the 21 cm skirt clears the road.
+export function busSuspension(x: number, z: number, y: number, yaw: number, pitch: number) {
+  const reach = 5.96 * Math.cos(pitch)
+  const dx = reach * Math.sin(yaw),
+    dz = reach * Math.cos(yaw),
+    rise = 5.96 * Math.sin(pitch)
+  const road = Math.max(
+    (camDeckHeight(x - dx, z - dz) ?? 0) + rise,
+    (camDeckHeight(x + dx, z + dz) ?? 0) - rise,
+    camDeckHeight(x, z) ?? 0
+  )
+  return Math.max(0, road - y - 0.15)
+}
 
 // Arc length in metres keeps a steady speed across very unequal OSM segments.
 // Average the incoming and outgoing normals. Reduce the offset on the narrow
@@ -179,8 +191,6 @@ function lane(axis: Vec2[], bus: boolean) {
     }
     return at
   }
-  const bridgeAt = bus ? nearest(...bridge.points[0]) : 0
-  const span = bus ? nearest(...bridge.points.at(-1)!) - bridgeAt : 0
   function sample(at: number, out: Vector3) {
     if (!bus) at = (at + length) % length
     let lo = 0,
@@ -191,8 +201,8 @@ function lane(axis: Vec2[], bus: boolean) {
       else lo = i
     }
     out.lerpVectors(positions[lo], positions[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
-    if (bus && at >= bridgeAt && at <= bridgeAt + span) out.y = deck.height((at - bridgeAt) / span) + 0.005
-    else out.y = -0.008
+    const deck = bus ? camDeckHeight(out.x, out.z) : undefined
+    out.y = deck === undefined ? -0.008 : deck + 0.005
     return out
   }
   // Cache the walking position once per lane even when a queue builds.

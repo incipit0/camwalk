@@ -1,6 +1,8 @@
 import { Suspense, type MutableRefObject, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
+import { HireFleet } from './life/HirePunt'
+import { HireTraffic, type Hull } from './life/hireFleet'
 import { Optics } from './Optics'
 import { preloadLighting } from './Sky'
 import { WorldModel } from './WorldModel'
@@ -20,12 +22,14 @@ export function PlayScene({
   night,
   rain,
   suspended,
+  hulls,
   children,
 }: {
   canvas?: MutableRefObject<HTMLCanvasElement | null>
   night: boolean
   rain: boolean
   suspended?: boolean
+  hulls?: readonly Hull[]
   children: ReactNode
 }) {
   return (
@@ -46,10 +50,13 @@ export function PlayScene({
       <Optics />
       <Suspense fallback={null}>
         <Physics gravity={[0, -20, 0]} timeStep={1 / 60} updatePriority={-2} colliders={false}>
-          <WorldModel night={night} rain={rain}>
-            {rain && <Rain />}
-            {children}
-          </WorldModel>
+          <HireTraffic.Provider value={hulls}>
+            <WorldModel night={night} rain={rain}>
+              <HireFleet hulls={hulls} />
+              {rain && <Rain />}
+              {children}
+            </WorldModel>
+          </HireTraffic.Provider>
         </Physics>
       </Suspense>
     </Canvas>

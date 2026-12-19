@@ -1,4 +1,4 @@
-import { useRef, useEffect, useLayoutEffect, useState, type MutableRefObject } from 'react'
+import { useRef, useMemo, useEffect, useLayoutEffect, useState, type MutableRefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
@@ -11,8 +11,10 @@ import type { CameraPreferences } from './CameraSettings'
 import { chime } from './sound'
 import { Avatar, type Effects } from './three/Characters'
 import type { Travel } from './three/navigation'
-import { Pilot, type Pad } from './three/Pilot'
+import { Pilot, samplePose, type Pad } from './three/Pilot'
 import type { Place } from './three/layout'
+import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
+import type { PuntMode } from './three/life/selfHire'
 
 type WorldProps = {
   travel: Travel | null
@@ -47,7 +49,9 @@ function Visitor({
   third,
   hudHidden,
   speaking,
+  fleet,
 }: {
+  fleet: HireFleetState
   hudHidden: boolean
   speaking: boolean
   player: Player
@@ -55,7 +59,7 @@ function Visitor({
   pose?: MutableRefObject<Pose>
   third: MutableRefObject<number>
 }) {
-  const remote = useRef<Pose>({ ...player }),
+  const remote = useRef(samplePose(player)),
     target = useRef<Pose>(player)
   const ages = useRef<Effects>(noEffects())
   useEffect(() => {
@@ -89,12 +93,17 @@ function Visitor({
     const p = remote.current,
       to = target.current
     const blend = Math.hypot(p.x - to.x, p.z - to.z) > 5 ? 1 : 1 - Math.exp(-15 * dt)
+    if (to.punt) {
+      rideVisitor(p, to, fleet.hulls[to.punt.id], blend)
+      return
+    }
+    p.punt = undefined
     for (const key of ['x', 'y', 'z', 'pitch'] as const) p[key] = MathUtils.lerp(p[key], to[key], blend)
     const d = to.yaw - p.yaw
     p.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * blend
     p.bodyYaw = to.bodyYaw ?? to.yaw
     p.seated = to.seated
-  }, -2)
+  }, -1.5)
   return (
     <Avatar
       player={player}
@@ -129,7 +138,7 @@ export function World({
 }: WorldProps) {
   useLayoutEffect(beginTextureDetail, [])
   const { comfort, sensitivity } = preferences
-  const pose = useRef<Pose>({ ...me, bodyYaw: me.bodyYaw ?? me.yaw })
+  const pose = useRef(samplePose(me))
   const third = useRef(1)
   const [follow, setFollow] = useState(true)
   useEffect(() => {
@@ -138,6 +147,17 @@ export function World({
   const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
   const [zoom, setZoom] = useState(1)
   const [target, show] = useState<Place>()
+  const [deck, onDeck] = useState<PuntMode>()
+  const fleet = useMemo(() => hireFleet(me.id), [me.id])
+  useEffect(() => {
+    socket.on('fleet', fleet.sync)
+    socket.on('moved', fleet.moved)
+    socket.emit('fleet')
+    return () => {
+      socket.off('fleet', fleet.sync)
+      socket.off('moved', fleet.moved)
+    }
+  }, [socket, fleet])
   const pad = useRef<Pad>({ x: 0, z: 0, jump: false, use: false, paused })
   // The HUD and the Three canvas commit separately. Resume input as the
   // dialog leaves the DOM, even if the canvas is still drawing its last frame.
@@ -160,12 +180,14 @@ export function World({
   }
   return (
     <div className="world">
-      <PlayScene canvas={canvas} night={night} rain={rain} suspended={!!room.lobby}>
+      <PlayScene canvas={canvas} hulls={fleet.hulls} night={night} rain={rain} suspended={!!room.lobby}>
         <StreetDetail />
         <DroppedItems socket={socket} />
         <Pilot
           {...{ travel, finishTravel }}
           walkingSpeed={preferences.walkingSpeed}
+          fleet={fleet}
+          onDeck={onDeck}
           centred={preferences.centred}
           notify={notify}
           {...{ socket, pose, third, follow, toggle, pad, lock, show, localMove, interact }}
@@ -176,6 +198,7 @@ export function World({
           <Visitor
             key={p.id}
             player={p}
+            fleet={fleet}
             socket={socket}
             third={third}
             hudHidden={hudHidden}
@@ -186,13 +209,15 @@ export function World({
       </PlayScene>
       {!paused && !hudHidden && (
         <>
-          <div className={'reticle' + (target ? ' aimed' : '')} aria-hidden="true">
-            <Plus className="reticle-outline" strokeWidth={6} size={20} />
-            <Plus strokeWidth={3} size={20} />
-          </div>
+          {!deck && (
+            <div className={'reticle' + (target ? ' aimed' : '')} aria-hidden="true">
+              <Plus className="reticle-outline" strokeWidth={6} size={20} />
+              <Plus strokeWidth={3} size={20} />
+            </div>
+          )}
           {target && (
             <button
-              className="action primary prompt"
+              className={'action primary prompt' + (deck ? ' punt-action' : '')}
               onClick={() => {
                 pad.current.use = true
               }}
@@ -219,15 +244,40 @@ export function World({
             >
               {follow ? <View /> : <UserRound />}
             </button>
-            <span className="control-tip" role="status">
-              {zoom > 1
-                ? zoom.toFixed(1) + '× · Wheel to zoom · 0 to reset'
-                : capture === 'unavailable'
-                  ? 'Drag or arrows to look · Wheel to zoom'
-                  : capture === 'locked'
-                    ? 'Wheel to zoom · Esc for cursor · V for view'
-                    : 'Click scene to look · Esc for cursor · V for view'}
-            </span>
+            {deck ? (
+              <div className="punt-tip control-tip" role="status">
+                {deck === 'helm' || deck === 'moor' ? (
+                  <>
+                    <span>W to push off · S to reverse · A / D to steer</span>
+                    <span>Stick up / down to pole · Left / right to steer</span>
+                  </>
+                ) : deck === 'seated' ? (
+                  'Stand up to walk on deck'
+                ) : deck === 'sit' ? (
+                  'Choose a side to take a seat'
+                ) : deck === 'riding' ? (
+                  'Walk to the cushions to sit down'
+                ) : deck === 'berth' ? (
+                  'Walk back to step ashore'
+                ) : deck === 'bow' ? (
+                  'Step ashore at the bow · Steer from the stern'
+                ) : deck === 'till' ? (
+                  'Return to your berth to step ashore'
+                ) : (
+                  'Walk to the rear deck to take control'
+                )}
+              </div>
+            ) : (
+              <span className="control-tip" role="status">
+                {zoom > 1
+                  ? zoom.toFixed(1) + '× · Wheel to zoom · 0 to reset'
+                  : capture === 'unavailable'
+                    ? 'Drag or arrows to look · Wheel to zoom'
+                    : capture === 'locked'
+                      ? 'Wheel to zoom · Esc for cursor · V for view'
+                      : 'Click scene to look · Esc for cursor · V for view'}
+              </span>
+            )}
           </div>
           <div
             className="stick"
@@ -240,15 +290,17 @@ export function World({
           >
             <span />
           </div>
-          <button
-            className="tool jump"
-            title="Jump"
-            onPointerDown={() => {
-              pad.current.jump = true
-            }}
-          >
-            <Footprints />
-          </button>
+          {!deck && (
+            <button
+              className="tool jump"
+              title="Jump"
+              onPointerDown={() => {
+                pad.current.jump = true
+              }}
+            >
+              <Footprints />
+            </button>
+          )}
         </>
       )}
     </div>
