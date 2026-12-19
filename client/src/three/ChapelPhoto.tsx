@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useMemo } from 'react'
 import { usePhoto } from './usePhoto'
 import * as T from 'three'
-import { chapelPlan, crown, lodgePlan, screenPlan, screenRise, screenSpring } from './Kings'
+import { chapelPlan, crown, cupolaProfile, lodgePlan, screenPlan, screenRise, screenSpring } from './Kings'
 import { nightGlow, texture } from './materials'
 
 // All image measurements use the source's upper left as origin. See
 // public/chapel/README.md for the photographers and the reuse terms.
 type Pair = [number, number]
 type Rect = [number, number, number, number]
+type Sample = [x: number, y: number, px: number, py: number, relief?: number]
 type Origin = readonly [number, number, number, number]
 const half = Math.PI / 2
 const bounds = (a: number, b: number, t: number) => a + (b - a) * t
@@ -31,12 +32,12 @@ class Panels {
     draw()
     this.transform = previous
   }
-  grid(z: number, nx: number, ny: number, glazed: number, locate: (u: number, v: number) => Rect) {
+  grid(z: number, nx: number, ny: number, glazed: number, locate: (u: number, v: number) => Sample) {
     const p = new T.Vector3()
     for (let j = 0; j <= ny; j++) {
       for (let i = 0; i <= nx; i++) {
-        const [x, y, px, py] = locate(i / nx, j / ny)
-        p.set(x, y, z).applyMatrix4(this.transform)
+        const [x, y, px, py, relief = 0] = locate(i / nx, j / ny)
+        p.set(x, y, z + relief).applyMatrix4(this.transform)
         const n = this.glass.length
         this.points.push(p.x, p.y, p.z)
         this.uv.push(px / this.width, 1 - py / this.height)
@@ -304,6 +305,8 @@ function porters() {
       archivolt(p, 1.995, 3.257, 1.89, 9.956, 0.062, [764, 1458, 1102, 1856], 1746)
       p.stone(0, 9.994, 0.204, 5.706, 1.385, [628, 1336, 1241, 1450], 0)
       for (const s of [-1, 1]) {
+        // The small black parking plates on the two lamp standards.
+        p.stone(s * 7.04, 1.109, 1.173, 0.441, 0.54, [47, 2048, 105, 2114], 0)
         // Wrap the relief around the gatehouse return, visible from spawn.
         p.at([s * 6.962, 0, -0.635, s * half], () => {
           p.stone(0, 1.425, 0.03, 1.932, 8.543, [445, 1691, 571, 2107], 0.146)
@@ -320,9 +323,30 @@ function porters() {
         p.stone(s * 4.905, 0, 0.078, 2.96, 1.385, [1384, 2108, 1608, 2230], 0.035)
         for (const insidePier of [false, true]) {
           const u = insidePier ? 3.638 : 6.174
-          const l = insidePier ? (left ? 437 : 1254) : left ? 112 : 1541
-          const w = insidePier ? (left ? 174 : 162) : left ? 181 : 138
-          p.stone(s * u, 1.441, 0.318, 1.575, 8.505, [l, 1452, l + w, insidePier && !left ? 2001 : 2094], 0.005)
+          // Start beyond the photographed lantern on the outer left pier.
+          const l = insidePier ? (left ? 437 : 1254) : left ? 134 : 1541
+          const r = insidePier ? (left ? 611 : 1416) : left ? 293 : 1679
+          // Centre the crowned roses and portcullises on the four piers.
+          // Use the same moulding heights even where the red pillar box
+          // shortens the available crop at the foot of the right pier.
+          const emblem = insidePier ? (left ? 522 : 1338) : left ? 192 : 1624
+          const bottom = insidePier && !left ? 2001 : 2094
+          const px = [l, emblem - 51, emblem - 33, emblem, emblem + 33, emblem + 51, r]
+          const py = [2094, 1708, 1690, 1659, 1628, 1619, 1587, 1562, 1546, 1452]
+          const x = [-0.7875, -0.461, -0.298, 0, 0.298, 0.461, 0.7875]
+          const taper = [0, 0, 0.62, 1, 0.62, 0, 0]
+          const relief = [0, 0, 0.066, 0.154, 0.089, 0.19, 0.161, 0.085, 0, 0]
+          p.grid(0.318, 6, 9, -0.005, (a, b) => {
+            const col = Math.round(a * 6),
+              row = Math.round(b * 9)
+            return [
+              s * u + x[col],
+              1.441 + 8.505 * ((2094 - py[row]) / (2094 - 1452)),
+              px[col],
+              row === 0 ? bottom : py[row],
+              relief[row] * taper[col],
+            ]
+          })
           p.stone(s * u, 10.032, 0.319, 1.575, 1.306, [441, 1329, 607, 1435], 0.02)
           p.stone(s * u, 0, 0.439, 1.598, 1.399, [1385, 2114, 1526, 2229], 0.024)
           for (let i = 0; i < 8; i++)
@@ -332,9 +356,31 @@ function porters() {
         }
       }
     })
+    // Measured width of the carved band and fluting at each octagonal
+    // ring above the clock. Stop just inside the projecting stone ribs.
+    const cap = [
+      [844, 870, 1020],
+      [841, 820, 1022],
+      [846, 720, 1018],
+      [858, 655, 1004],
+      [887, 573, 970],
+      [908, 528, 948],
+    ]
     for (let i = 0; i < 8; i++)
       p.at([0, 0, 0, (i * Math.PI) / 4], () => {
         p.stone(0, 12.217, 1.811, 1.27, 2.766, i === 0 ? [841, 874, 1015, 1296] : [855, 996, 998, 1281], 0)
+        p.grid(0, 1, cap.length - 1, -0.065, (u, v) => {
+          const j = Math.round(v * (cap.length - 1)),
+            [y, radius] = cupolaProfile[j],
+            [l, py, r] = cap[j]
+          return [
+            (2 * u - 1) * radius * Math.sin(Math.PI / 8),
+            y,
+            bounds(l, r, u),
+            py,
+            radius * Math.cos(Math.PI / 8) + 0.015,
+          ]
+        })
         p.stone(0, 18.294, 0.481, 0.367, 1.918, [899, 371, 944, 512], 0.061)
       })
   })
@@ -349,9 +395,20 @@ function screenPhoto() {
         const r = (bay * 0.445) / 2,
           side = bay / 2 - r - 0.548
         for (let i = 0; i <= 5; i++) {
-          p.stone(i * bay, 1.34, 0.666, 1.134, 4.66, [698, 186, 731, 401], 0.072)
-          p.stone(i * bay, 0.056, 0.719, 1.244, 1.213, [695, 409, 734, 455], 0.19)
+          p.stone(i * bay, 1.34, 0.666, 1.15, 4.66, [698, 186, 731, 401], 0.072)
+          p.stone(i * bay, 0.056, 0.719, 1.262, 1.213, [695, 409, 734, 455], 0.19)
           p.stone(i * bay, 6.071, 0.44, 0.628, 0.776, [697, 151, 724, 180], 0.07)
+          // The raised edges of the piers are prominent looking along
+          // the screen from the start of the walk. Return each course
+          // to the wall plane for continuous weathering around corners.
+          for (const side of [-1, 1]) {
+            p.at([i * bay + side * 0.575, 0, 0.56, side * half], () =>
+              p.stone(0, 1.34, 0, 0.212, 4.66, [707, 186, 714, 401], 0.16)
+            )
+            p.at([i * bay + side * 0.631, 0, 0.594, side * half], () =>
+              p.stone(0, 0.056, 0, 0.25, 1.213, [709, 409, 717, 455], 0.19)
+            )
+          }
           if (i === 5) break
           p.at([(i + 0.5) * bay, 0, 0, 0], () => {
             // Reuse the two bays with no glare, avoiding the shrubbery at the sill.
@@ -387,7 +444,24 @@ function screenPhoto() {
       })
     for (const d of [-1, 1])
       p.at([9.748 * d, 0, lodgePlan.depth / 2 - 1.641, 0], () => {
-        p.stone(-d * 0.317, 1.402, 0.066, 4.616, 6.732, [1025, 151, 1217, 402], 0)
+        // The photograph was taken from the lawn to one side. Its three
+        // lights sit left of centre and the right reveal is foreshortened.
+        // Follow its actual edges so the stone steps stay aligned in profile.
+        const px = [1025, 1065, 1068, 1074, 1078, 1146, 1158, 1171, 1176, 1217]
+        const py = [402, 393, 389, 384, 377, 258, 245, 239, 235, 151]
+        const jamb = [0, 0, 0.084, 0.026, -0.046, -0.046, 0.025, 0.084, 0, 0]
+        const lintel = [0, 0, 0.176, 0.084, -0.046, -0.046, 0.034, 0.084, 0, 0]
+        p.grid(0.066, 9, 9, 0, (u, v) => {
+          const i = Math.round(9 * u),
+            j = Math.round(9 * v)
+          return [
+            -d * 0.317 + ((px[i] - 1121) / 192) * 4.616,
+            1.402 + ((402 - py[j]) / 251) * 6.732,
+            px[i],
+            py[j],
+            jamb[i] && lintel[j] ? Math.max(jamb[i], lintel[j]) : 0,
+          ]
+        })
         p.stone(-d * 0.317, 0, 0.066, 4.616, 1.353, [777, 409, 927, 455], 0.091)
         p.stone(-d * 0.317, 8.208, 0.066, 4.616, 1.227, [1022, 104, 1224, 151], 0.015)
         p.stone(d * 2.378, 1.403, 0.467, 0.807, 8.051, [981, 121, 1011, 399], 0.003)

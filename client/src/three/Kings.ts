@@ -54,13 +54,33 @@ function arc(
 }
 
 // A stone reveal, its raised moulding, and a punched opening with real depth.
-function arcade(k: Kit, r: number, spring: number, rise: number, depth: number, top: number, width: number) {
+function arcade(
+  k: Kit,
+  r: number,
+  spring: number,
+  rise: number,
+  depth: number,
+  top: number,
+  width: number,
+  steps: number
+) {
+  // The outermost photographic face is 49–62 mm clear of the shell.
+  // Carry three folds of the moulding forward of it, down both jambs.
+  const w = Math.min(width, 0.232)
+  const profile = [
+    [0, 0, groove],
+    [w * 0.22, 0.096, '#897865'],
+    [w * 0.48, 0.129, '#c3b299'],
+    [w * 0.65, 0.097, '#887764'],
+    [w * 0.88, 0.142, '#cfbea4'],
+    [w, 0.022, '#8e7d66'],
+  ] as const
   for (const s of [-1, 1]) {
-    const edge = (i: number, z: number): V => {
-      const f = Math.sin((i * half) / 12)
-      return [s * r * f, spring + rise * crown(f), z]
+    const edge = (i: number, z: number, t = 0): V => {
+      const f = Math.sin((i * half) / steps)
+      return [s * (r + t) * f, spring + (rise + t) * crown(f), z]
     }
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < steps; i++) {
       const a = edge(i, 0),
         b = edge(i + 1, 0),
         c = edge(i + 1, -depth),
@@ -69,15 +89,23 @@ function arcade(k: Kit, r: number, spring: number, rise: number, depth: number, 
       quad(k, a, b, [b[0], top, 0], [a[0], top, 0], ashlar)
       quad(k, d, c, [c[0], top, -depth], [d[0], top, -depth], ashlar)
     }
-    for (const [z, w, col] of [
-      [0.008, width, groove],
-      [0.021, width * 0.83, cut],
-      [0.03, width * 0.45, pale],
-    ] as const) {
-      const rim = s > 0 ? z : -depth - z
-      arc(k, 0, spring, rim, r, rise, w, col, 12)
-      for (const side of [-1, 1]) k.box(side * (r + w / 2), spring / 2, rim, w, spring, z * 1.5, col)
+    for (let j = 1; j < profile.length; j++) {
+      const [a, z] = profile[j - 1],
+        [b, Z, col] = profile[j]
+      for (let i = 0; i < steps; i++)
+        quad(k, edge(i, z, a), edge(i + 1, z, a), edge(i + 1, Z, b), edge(i, Z, b), col)
+      quad(k, [s * (r + a), 0, z], edge(steps, z, a), edge(steps, Z, b), [s * (r + b), 0, Z], col)
     }
+  }
+  for (const [z, widthScale, col] of [
+    [0.008, 1, groove],
+    [0.021, 0.83, cut],
+    [0.03, 0.45, pale],
+  ] as const) {
+    const rim = -depth - z,
+      w = width * widthScale
+    arc(k, 0, spring, rim, r, rise, w, col, steps)
+    for (const s of [-1, 1]) k.box(s * (r + w / 2), spring / 2, rim, w, spring, z * 1.5, col)
   }
 }
 
@@ -441,51 +469,73 @@ function lawn(k: Kit) {
           const u = (i * d) / n
           const v = side * 0.822
           k.cyl(u, 0.177, v, 0.012, 0.018, 0.439, steel, 6)
-          k.ball(u, 0.412, v, 0.026, 0.027, 0.026, steel)
+          k.cyl(u, 0.412, v, 0.018, 0.027, 0.048, steel, 6)
           const h = (a: number) => 0.388 - 0.412 * a * (1 - a)
-          for (let l = 0; l < 5; l++)
-            k.rod(
-              u + (l * d) / (5 * n),
-              h(l / 5),
-              v,
-              u + ((l + 1) * d) / (5 * n),
-              h((l + 1) / 5),
-              v,
-              0.008,
-              '#eceae1',
-              5
-            )
+          // Thin white cords more than ten metres back from the street.
+          // A pair of crossed ribbons keeps the sag visible from above.
+          for (let l = 0; l < 5; l++) {
+            const x = u + (l * d) / (5 * n),
+              X = u + ((l + 1) * d) / (5 * n),
+              y = h(l / 5),
+              Y = h((l + 1) / 5)
+            for (const dz of [-0.006, 0.006])
+              quad(
+                k,
+                [x, y - 0.006, v - dz],
+                [x, y + 0.006, v + dz],
+                [X, Y + 0.006, v + dz],
+                [X, Y - 0.006, v - dz],
+                '#eceae1'
+              )
+          }
         }
       }
     })
   }
 }
 
-// Thin rose borders stand in front of sections of the screen. They
-// share one triangle batch with the other untextured architectural faces.
+// The 2010 view in /chapel/screen.jpg shows a low grey-green border
+// along the whole plinth, with pink and white roses at uneven intervals.
 function roseBed(k: Kit, bay: number) {
-  const green = ['#3b5021', '#627637', '#304328', '#556433', '#4c6027']
-  const petals = ['#a24553', '#c05b6d', '#efb4aa', '#d37a8e']
+  const green = ['#4e6231', '#788449', '#334827', '#68733c', '#556737']
+  const petals = ['#ba5166', '#e78295', '#ffe7ca', '#f0a9b6']
+  const length = 5 * bay,
+    n = Math.ceil(length / 0.16)
+  k.box(length / 2, -0.042, 1.012, length, 0.068, 0.795, 'stone:#4c3622')
+  // A folded strip under the taller shoots keeps the planting grounded.
+  const top = (i: number): V => [
+    (length * i) / n,
+    0.18 + 0.052 * Math.cos(i * 0.56) + 0.046 * Math.sin(2.1 * i),
+    1.243 + 0.061 * Math.sin(i * 3.32),
+  ]
+  for (let i = 0; i < n; i++) {
+    const a = top(i),
+      b = top(i + 1)
+    quad(k, a, b, [b[0], -0.021, 1.4], [a[0], -0.021, 1.4], i % 2 ? '#485537' : '#535e42')
+    quad(k, a, b, [b[0], -0.021, 0.77], [a[0], -0.021, 0.77], i % 3 ? '#747d5a' : '#828260')
+    if (i % 3 === 1) k.tri(a, b, [a[0] + 0.073, a[1] + 0.083, a[2] + 0.073], '#7e805f')
+  }
   for (let i = 0; i < 5; i++) {
-    k.box((i + 0.5) * bay, -0.042, 0.962, bay, 0.068, 0.534, 'stone:#4c3622')
     for (let g = 0; g < 4; g++) {
       const index = i * 4 + g
-      const x = bay * (i + 0.14 + g * 0.227) + 0.192 * Math.sin(3.1 * index)
-      const y = 0.987 + 0.418 * Math.sin(27.62 * index)
+      const x = bay * (i + 0.14 + g * 0.227) + 0.213 * Math.sin(4.3 * index)
+      const y = 1.187 + 0.517 * Math.sin(bay + 27.62 * index)
       const len = g % 2 === 0 ? 4 : 6
       for (let v = 0; v < len; v++) {
         const a = v * 11.6 + index
         const h = y * (0.68 + 0.284 * Math.cos(a))
-        const u = x + 0.53 * Math.sin(a),
-          z = 0.972 + 0.176 * Math.cos(a)
-        k.rod(x, -0.06, 0.908, u, h, z, 0.013, '#473723', 5)
-        for (let j = 0; j < 21; j++) {
-          const t = (j + 1) / 21,
+        const u = x + 0.612 * Math.sin(a),
+          z = 1.038 + 0.192 * Math.cos(a)
+        // A stem seen through foliage needs only a thin face in this batch.
+        quad(k, [x - 0.014, 0, 0.891], [x + 0.014, 0, 0.891], [u + 0.008, h, z], [u - 0.008, h, z], oak)
+        for (let j = 0; j < 14; j++) {
+          const t = (j + 1) / 14,
             b = j * 2.4 + a
           const p = x + (u - x) * t,
             r = 0.891 + (z - 0.891) * t
-          const c = 0.204 * Math.cos(b),
-            s = 0.204 * Math.sin(b),
+          const spread = 0.21 + 0.062 * Math.sin(j * 1.26 + x)
+          const c = spread * Math.cos(b),
+            s = spread * Math.sin(b),
             height = t * h
           const hue = green[(j + v + g) % 5]
           k.tri(
@@ -501,17 +551,18 @@ function roseBed(k: Kit, bay: number) {
             hue
           )
         }
-        if (v % 3 === 1 && i !== 2)
-          for (let j = 0; j < 5; j++) {
-            const dx = 0.05 * Math.sin((j * 2 * pi) / 5),
-              dz = 0.05 * Math.cos((j * 2 * pi) / 5)
-            k.tri(
-              [u, h, z],
-              [u + dx - dz * 0.77, h + 0.042, z + dz + dx * 0.77],
-              [u + dx + dz * 0.77, h + 0.058, z + dz - dx * 0.77],
-              petals[(i + g + j) % 4]
-            )
-          }
+        if ((index + v) % 3 === 0 || h < 0.54) continue
+        // Face the flowers both up and out, so they read from the Parade.
+        for (let j = 0; j < 5; j++) {
+          const dx = 0.063 * Math.sin(a + (j * 2 * pi) / 5),
+            dy = 0.059 * Math.cos(a + (j * 2 * pi) / 5)
+          k.tri(
+            [u, h, z],
+            [u + dx - dy * 0.71, h + 0.031 + dy + dx * 0.71, z + 0.033 - dy * 0.63],
+            [u + dx + dy * 0.71, h + 0.031 + dy - dx * 0.71, z + 0.051 - dy * 0.63],
+            petals[(index + (j % 2)) % 4]
+          )
+        }
       }
     }
   }
@@ -539,20 +590,32 @@ function screen(k: Kit, section: number) {
       const apron = (section - opening) / 2
       for (const s of [-1, 1]) k.box((s * (opening + apron)) / 2, 3.462, 0, apron, 4.338, 0.808, ashlar)
       k.at(0, 1.303, 0.404, 0, () => {
-        arcade(k, opening / 2, screenSpring - 1.303, screenRise, 0.808, 5.63 - 1.303, 0.163)
+        // Every third node of the projected arch keeps the maximum
+        // deviation from the stone profile below 8 mm in both wings.
+        arcade(k, opening / 2, screenSpring - 1.303, screenRise, 0.808, 5.63 - 1.303, 0.163, 8)
       })
       // The ornate horizontal row at the sill, the transom and both
       // seven-light tiers stand clear of the open court behind them.
       k.box(0, 1.502, 0, opening, 0.39, 0.275, rain)
       k.box(0, 2.944, 0, opening, 0.107, 0.333, cut)
+      // Slender ironwork behind the tracery, visible against Front Court.
+      for (const y of [2.082, 2.499, 3.306, 3.609]) k.box(0, y, -0.058, opening, 0.024, 0.022, steel)
+      k.box(0, 1.69, 0, opening, 0.063, 0.393, cut)
+      k.box(0, 3.005, 0, opening, 0.052, 0.391, rain)
       for (let j = 0; j < 7; j++) {
         const a = opening / 7,
           u = (j - 3) * a
         const h = screenSpring - 0.16 + screenRise * crown(((Math.abs(u) + a / 2) * 2) / opening)
         if (j < 6) k.box(u + a / 2, (1.67 + h) / 2, 0, 0.057, h - 1.56, 0.21, rain)
+        k.box(u, 2.752, -0.056, 0.021, 2.166, 0.024, steel)
+        if (j > 0 && j < 6) {
+          // Small divided heads above the central lights.
+          arc(k, u, 3.811, 0.113, a * 0.437, 0.13, 0.045, cut, 3)
+          k.box(u, (h + 3.921) / 2, 0, 0.039, h - 3.874, 0.155, rain)
+        }
         for (const d of [-1, 1]) {
-          arc(k, u, 2.717, d * 0.125, a * 0.44, 0.147, 0.041, cut, 4)
-          arc(k, u, h, d * 0.125, a * 0.44, 0.167, 0.041, cut, 4)
+          arc(k, u, 2.717, d * 0.125, a * 0.44, 0.147, 0.041, cut, 3)
+          arc(k, u, h, d * 0.125, a * 0.44, 0.167, 0.041, cut, 3)
         }
       }
       // Thin open diamonds along the coping cast broken shadows on the lawn.
@@ -566,6 +629,16 @@ function screen(k: Kit, section: number) {
     })
   }
 }
+
+// Height and corner radius of each of the cap's octagonal rings.
+export const cupolaProfile = [
+  [15.23, 1.713],
+  [15.62, 1.958],
+  [16.31, 1.901],
+  [16.91, 1.603],
+  [17.53, 0.751],
+  [18.11, 0.31],
+] as const
 
 function cupola(k: Kit) {
   k.cyl(0, 11.771, 0, 2.094, 2.094, 0.714, ashlar, 8, 0, pi / 8)
@@ -581,17 +654,9 @@ function cupola(k: Kit) {
   ])
     k.cyl(0, y, 0, r, r, 0.226, pale, 8, 0, pi / 8)
   // Bulbous cap with a rib down each arris.
-  const profile = [
-    [15.23, 1.713],
-    [15.62, 1.958],
-    [16.31, 1.901],
-    [16.91, 1.603],
-    [17.53, 0.751],
-    [18.11, 0.31],
-  ]
-  for (let j = 1; j < profile.length; j++) {
-    const [y, r] = profile[j - 1],
-      [Y, R] = profile[j]
+  for (let j = 1; j < cupolaProfile.length; j++) {
+    const [y, r] = cupolaProfile[j - 1],
+      [Y, R] = cupolaProfile[j]
     for (let i = 0; i < 8; i++) {
       const a = (i * pi) / 4 + pi / 8,
         b = a + pi / 4
@@ -701,7 +766,8 @@ function streetLodge(k: Kit) {
       for (const d of [-1, 1]) k.cyl(s * x + 0.289 * d, 13.031, 0.706, 0.061, 0.061, 3.088, pale, 6)
     }
     k.box(4.905 * s, 6.417, 0.056, 1.05, 0.108, 0.253, cut)
-    k.box(4.905 * s, 3.202, 0.052, 1.08, 0.19, 0.255, rain)
+    k.box(4.905 * s, 1.755, 0.093, 1.013, 0.172, 0.331, rain)
+    k.box(4.905 * s, 1.637, 0.069, 0.967, 0.065, 0.218, groove)
     k.box(4.905 * s, 13.571, 0, 1.406, 0.18, 0.37, ashlar)
     arc(k, 4.905 * s, 12.877, 0.11, 0.488, 0.536, 0.119, rain)
     k.at(s * 9.748, 0, -1.641, 0, () => {
@@ -709,15 +775,18 @@ function streetLodge(k: Kit) {
       k.box(0, 1.365, 0.113, 5.586, 0.134, 0.443, rain)
       k.box(0, 8.185, 0.113, 5.586, 0.137, 0.461, rain)
       k.box(0, 9.429, 0.065, 5.586, 0.152, 0.391, ashlar)
-      for (const d of [-1, 1]) {
-        k.box(d * 1.321, 10.471, 0.042, 3.386, 0.162, 0.361, rain, 0, 0, -d * 0.723)
-        k.box(d * 1.173 - s * 0.317, 4.416, 0.106, 0.071, 3.572, 0.215, rain)
-      }
+      // The stepped stone reveals themselves are in screenPhoto().
+      k.box(-s * 0.317, 1.638, 0.108, 2.47, 0.154, 0.28, rain)
+      for (const d of [-1, 1]) k.box(d * 1.321, 10.471, 0.042, 3.386, 0.162, 0.361, rain, 0, 0, -d * 0.723)
       k.tri([-2.584, 9.427, 0], [2.584, 9.427, 0], [0, 11.668, 0], rain)
       pinnacle(k, s * 2.411, 9.316, 0, 0.413, 3.396, true)
     })
     // Freestanding black standards on either side of the gate.
     k.at(s * 7.04, 0, 1.069, 0, () => {
+      k.box(0, 2.821, 0, 0.933, 0.028, 0.032, steel)
+      k.box(0, 1.379, 0.079, 0.45, 0.549, 0.037, steel)
+      k.cyl(0, 0.856, 0, 0.111, 0.207, 0.112, steel, 8)
+      k.cyl(0, 0.119, 0, 0.179, 0.194, 0.263, steel, 8)
       for (const [y, h, r] of [
         [0.42, 0.84, 0.149],
         [1.62, 2.29, 0.064],
@@ -745,7 +814,11 @@ function streetLodge(k: Kit) {
   }
   for (const y of [1.423, 9.971, 11.401]) {
     if (y > 5) k.box(0, y, 0.141, 5.814, 0.112, 0.462, rain)
-    for (const s of [-1, 1]) k.box(s * 4.902, y, 0.143, 4.196, 0.117, 0.62, rain)
+    for (const s of [-1, 1]) {
+      k.box(s * 4.902, y, 0.143, 4.196, 0.117, 0.62, rain)
+      // Continue the projecting course around the exposed return.
+      k.box(s * 6.973, y, -0.621, 0.224, 0.117, 2.128, rain)
+    }
   }
 }
 
@@ -762,7 +835,7 @@ function lodge(k: Kit) {
   }
   k.box(0, 8.43, 0, 3.99, 5.921, depth, ashlar)
   k.box(0, 11.419, 0, 13.664, 0.164, 9.049, lead)
-  k.at(0, 0, depth / 2, 0, () => arcade(k, r, 3.257, 1.89, depth, 5.496, 0.453))
+  k.at(0, 0, depth / 2, 0, () => arcade(k, r, 3.257, 1.89, depth, 5.496, 0.453, 12))
   k.at(0, 0, depth / 2, 0, () => streetLodge(k))
   k.at(0, 0, -depth / 2, pi, () => lodgeFront(k))
   // Lierne vault with transverse ribs, diagonal webs and carved bosses.

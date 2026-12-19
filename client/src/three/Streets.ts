@@ -27,6 +27,8 @@ import { makeShelter } from './surfaceWear'
 import { walks } from './coveredWalks'
 import { xuPaths } from './XuPaths'
 import { collegeGateSpan } from './collegeGates'
+import { paradeForecourt, paradeWall } from './ParadeWall'
+import { paradeCovers, paradeVerge, paradeWear } from './ParadePaving'
 
 const metal = 'metal:#363a38'
 const stone = 'stone:#e7ddcf'
@@ -186,6 +188,7 @@ function carriageways(k: Kit, roads: Feature[]) {
     }
   }
   function verge(a: Corner, b: Corner, king: boolean, id: string, side: 1 | -1) {
+    if (king) return paradeVerge(k, a, b, side === 1)
     if (southRoad[id]) {
       const ends = southKerb(k, id, a, b, side)
       if (!ends) return
@@ -194,16 +197,10 @@ function carriageways(k: Kit, roads: Feature[]) {
     function band(inner: number, outer: number, low: number, high: number, color: string) {
       quad(a(inner, low), a(outer, high), b(outer, high), b(inner, low), color)
     }
-    // King's Parade runs from south to north. The shop side has a broad
-    // inset of darker setts, opposite a narrow channel against the lawn.
-    if (king) {
-      const wide = side === 1 ? 1.68 : 0.34
-      band(-wide, -0.065, -0.003, -0.003, 'cobble:#bca9a1')
-      band(-wide - 0.104, -wide, -0.002, -0.002, 'stone:#aba399')
-    } else band(-0.21, -0.065, -0.003, -0.003, '#57534d')
+    band(-0.21, -0.065, -0.003, -0.003, '#57534d')
     const profile = southRoad[id]
     const stand = id === 'w53601936' && side === -1 && coachBay(a, b)
-    if (!king && !profile?.unlined && (!backsRoad.has(id) || (id === 'w53601936' && !stand))) {
+    if (!profile?.unlined && (!backsRoad.has(id) || (id === 'w53601936' && !stand))) {
       // Older, thin paint near the church and the Pitt Building. Follow the
       // actual kerb mitres through the bend with a single pair of strokes.
       const worn = profile?.treatment === 'mary' || profile?.treatment === 'mill' || id === 'w53601936'
@@ -219,45 +216,6 @@ function carriageways(k: Kit, roads: Feature[]) {
     band(0.135, 0.135, 0.046, -0.086, kerb)
     if (profile) southVerge(k, profile, a, b, side)
     if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)
-    if (!king) return
-    band(0.135, 3.948, 0.041, 0.024, 'york:#d6cbb8')
-    const start = a(0.035, 0),
-      end = b(0.035, 0)
-    const dx = end[0] - start[0],
-      dz = end[2] - start[2],
-      d = Math.hypot(dx, dz)
-    const count = Math.ceil(d / 0.92),
-      yaw = Math.atan2(-dz, dx)
-    for (let i = 1; i < count; i++)
-      k.box(
-        start[0] + (dx * i) / count,
-        0.046,
-        start[2] + (dz * i) / count,
-        0.012,
-        0.002,
-        0.18,
-        'stone:#817a71',
-        0,
-        yaw
-      )
-    if (d > 8) {
-      const from = a(-0.17, 0),
-        to = b(-0.17, 0)
-      for (let j = 0; j < 10; j++) {
-        const u = 0.15 + (j * 0.038) / d
-        k.box(
-          from[0] + (to[0] - from[0]) * u,
-          0.013,
-          from[2] + (to[2] - from[2]) * u,
-          0.021,
-          0.013,
-          0.24,
-          metal,
-          0,
-          yaw
-        )
-      }
-    }
   }
   for (const { a, b, king, id } of spans) {
     const start: Vec = [a.point[0], -0.008, a.point[1]],
@@ -324,6 +282,8 @@ export function ground(k: Kit) {
     else path(k, f)
   }
   carriageways(k, main)
+  paradeForecourt(k)
+  paradeCovers(k)
   southPaving(k)
   eastPaving(k)
   northPaving(k)
@@ -332,6 +292,7 @@ export function ground(k: Kit) {
   senatePassage(k)
   sidneyPaving(k)
   makeShelter((line) => {
+    paradeWear(line)
     for (const edge of gardenEdges) for (let i = 1; i < edge.length; i++) line(edge[i - 1], edge[i], 0.67, 189)
     for (const [x, z, u, v] of k.kerbs()) line([x, z], [u, v], 0.72, 138)
     for (const f of city.walls.filter(visibleWall)) along(f, (a, b) => line(a, b, 0.95, 174))
@@ -354,7 +315,7 @@ export function ground(k: Kit) {
     const low = f.id === 'w95406723' || f.id === 'w95406726'
     const fence = f.tags.barrier === 'fence'
     const edward = f.id === 'w134521039' || f.id === 'w134521031'
-    const h = low ? 0.54 : edward ? 0.837 : Math.min(2.3, parseFloat(f.tags.height) || 1.48)
+    const h = edward ? 0.837 : Math.min(2.3, parseFloat(f.tags.height) || 1.48)
     along(f, (a, b, w, yaw) => {
       if (f.id === 'w4273267' && a[1] > -424 && a[0] < 153) return
       if (f.id === 'w134521031' && Math.max(a[0], b[0]) > 82) return
@@ -403,16 +364,15 @@ export function ground(k: Kit) {
           for (let i = 0; i < n; i++) k.box(-w / 2 + (i * w) / n, h / 2, 0, 0.032, h + 0.04, 0.032, metal)
         } else if (f.tags.barrier === 'hedge') k.box(0, 0.59, 0, w, 1.27, 0.44, 'grass:#50763c')
         else {
+          if (low) return paradeWall(k, w)
           const botolph = f.id === 'w133550242'
           const finish = botolph
             ? 'stock:#9f927b'
-            : low
-              ? 'stone:#d7c19f'
-              : f.tags.material === 'stone'
-                ? 'rubble:#fdf6e7'
-                : 'brick:#f8f3e9'
+            : f.tags.material === 'stone'
+              ? 'rubble:#fdf6e7'
+              : 'brick:#f8f3e9'
           k.box(0, h / 2 - 0.035, 0, w + 0.045, h + 0.07, 0.295, finish)
-          const n = low || botolph ? Math.ceil(w / 0.84) : 1
+          const n = botolph ? Math.ceil(w / 0.84) : 1
           for (let i = 0; i < n; i++) k.box(w * ((i + 0.5) / n - 0.5), h, 0, w / n - 0.009, 0.107, 0.42, stone)
         }
       })
@@ -522,11 +482,6 @@ export function details(k: Kit) {
   }
   // Cast-iron pavement covers and inset access panels.
   for (const [x, z] of [
-    [6, -18],
-    [9, -29],
-    [4.5, -42],
-    [10, -74],
-    [16, -118],
     [56, -122],
     [99, -120],
     [-78, 201],

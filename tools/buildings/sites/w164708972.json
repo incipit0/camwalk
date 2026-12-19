@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "King’s College · Wilkins’ Screen",
+      "address": "King’s Parade, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_-_King%27s_Parade_-_View_West_on_William_Wilkins%27_Neo_Gothic_Screen_1828.jpg",
+      "windows": "The September 2010 view shows the open tracery and ironwork above the stone plinth, projecting piers with moulded caps, roses along the screen and pale coping over the low lawn wall."
+    },
+    {
+      "name": "King’s College · Entrance Gateway",
+      "address": "King’s Parade, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:1125532_I_KING%27S_COLLEGE%2C_SCREENS_AND_ENTRANCE_GATEWAY_ON_KING%27S_PARADE_Cambridge_20260523_0005-Pano.jpg",
+      "windows": "The 23 May 2026 panorama shows the crowned emblems on the four piers, recessed lights on either side of the entrance, lamps, clock and stone bands framing the walk."
+    }
+  ],
+  "issues": [
+    "Moulding profiles, relief depths, planting, paving widths and masonry joints are estimates from the photographs. The same screen details repeat on both sides.",
+    "The gate stays open for walkers. Temporary queue barriers and the freestanding sign in the central walk are omitted."
+  ],
+  "lastVerified": "2026-12-19"
+}
