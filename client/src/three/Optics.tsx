@@ -169,11 +169,49 @@ export function usePrepareShader<Node extends T.Mesh | T.Group = T.Mesh>() {
   return ref
 }
 
+// Distant traffic, punts and timber can first appear in a reflection. Link
+// these variants alongside the opening and lamp passes, which also compile
+// hidden meshes. No vehicle or timber textures are loaded to do this.
+function travelPrograms() {
+  const map = new T.Texture()
+  const geometry = new T.BufferGeometry()
+  const materials = [
+    new T.MeshStandardMaterial({ map, vertexColors: true }), // trafficVehicles
+    new T.MeshLambertMaterial(), // Punting
+    new T.MeshLambertMaterial({ vertexColors: true }), // HirePunt accents
+  ]
+  const group = new T.Group()
+  group.visible = false
+  for (const material of materials) {
+    const mesh = new T.InstancedMesh(geometry, material, 1)
+    mesh.setColorAt(0, new T.Color())
+    group.add(mesh)
+  }
+  const timber = new T.MeshStandardMaterial({ map, normalMap: map })
+  group.add(new T.Mesh(geometry, timber))
+  return {
+    group,
+    dispose() {
+      for (const material of materials) material.dispose()
+      timber.dispose()
+      map.dispose()
+      geometry.dispose()
+    },
+  }
+}
+
 export function Optics() {
   const renderer = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const fx = useMemo(() => setup(renderer), [renderer])
   const prepared = useRef(false)
+  const programs = useMemo(
+    () =>
+      fx && progressiveTextures && renderer.extensions.has('KHR_parallel_shader_compile')
+        ? travelPrograms()
+        : null,
+    [fx, renderer]
+  )
   const lost = useRef(false)
   useEffect(() => {
     const canvas = renderer.domElement
@@ -220,9 +258,10 @@ export function Optics() {
     return () => {
       canvas.removeEventListener('webglcontextlost', onLoss)
       canvas.removeEventListener('webglcontextrestored', onRestore)
+      programs?.dispose()
       fx?.dispose()
     }
-  }, [renderer, scene, fx])
+  }, [renderer, scene, fx, programs])
   useFrame(({ gl, camera, scene }) => {
     // The context can be lost a frame before its event arrives. Entering
     // Three's draw then can interrupt shader setup and unbalance render lists.
@@ -265,5 +304,5 @@ export function Optics() {
     gl.setRenderTarget(null)
     quad.render(gl)
   }, 1)
-  return null
+  return programs && <primitive object={programs.group} />
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Vector3 } from 'three'
+import { InstancedMesh, Vector3 } from 'three'
 import { camDeckHeight } from '../../client/src/three/bridgeProfile'
 import { trafficRoutes, trafficMotion, busSuspension } from '../../client/src/three/life/trafficRoutes'
 import { vehicleFleet } from '../../client/src/three/life/trafficVehicles'
@@ -109,6 +109,14 @@ test('a quiet street allocates no traffic meshes, the whole fleet shares five ba
   fleet.end()
   assert.equal(fleet.group.children.length, 5)
   assert.ok(fleet.group.visible)
+  // Painted cars and untinted trim should take the same shader path.
+  const meshes = fleet.group.children.filter((o) => o instanceof InstancedMesh)
+  assert.equal(meshes.length, 4)
+  assert.equal(new Set(meshes.map((o) => o.material)).size, 1)
+  for (const mesh of meshes) assert.ok(mesh.instanceColor)
+  const plain = meshes.filter((m) => m.instanceColor!.array.every((value) => value === 1))
+  assert.equal(plain.length, 3)
+  assert.ok(plain.every((m) => m.instanceColor!.version === 0))
   fleet.begin()
   fleet.end()
   assert.ok(!fleet.group.visible)

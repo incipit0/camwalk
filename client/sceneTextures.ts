@@ -168,6 +168,9 @@ export function sceneTextures(): Plugin {
         '/memorials/marlowe.jpg',
         '/senate/shop.jpg',
         '/senate/trinity.jpg',
+        // Across the Cam these elevations can enter a reflection long
+        // before the player turns towards them or gets close to the bank.
+        ...['lodge', 'essex', 'tower', 'bridge', 'range'].map((name) => '/queens/' + name + '.jpg'),
         // No. 5 already has a narrow crop. Nos. 4, 6 and 7 are in foreground.
         ...[2, 3, 9, 10, 11, 12, 13].map((n) => '/parade-photo/' + n + '.jpg'),
       ]

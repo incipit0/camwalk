@@ -386,6 +386,9 @@ function buildFleet(group: T.Group) {
   const lamps = signals(map, frame)
   function batch(geometry: T.BufferGeometry, capacity: number) {
     const mesh = new T.InstancedMesh(geometry, material, capacity)
+    // Cars have per-instance paint. White on the other batches lets all
+    // four share the same colour and shadow programs at first sight.
+    mesh.setColorAt(0, tint)
     mesh.count = 0
     mesh.receiveShadow = mesh.castShadow = true
     // The traffic pass has already culled the moving instances.
@@ -494,7 +497,7 @@ function buildFleet(group: T.Group) {
       mesh.instanceMatrix.clearUpdateRanges()
       mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
       mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      if (mesh === cars) mesh.instanceColor!.needsUpdate = true
     }
   }
   function dispose() {
