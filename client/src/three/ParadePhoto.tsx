@@ -6,6 +6,7 @@ import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { Model } from './Model'
+import { paradeJoinery } from './ParadeShops'
 import type { Kit } from './kit'
 
 // West-facing edges from the local OSM extract, north to south.
@@ -171,24 +172,10 @@ function balcony(k: Kit, x: number, y: number, w: number) {
   for (let i = 0; i <= 12; i++) {
     const u = x + (i / 12 - 0.5) * w
     k.cyl(u, y + 0.36, 0.44, 0.014, 0.014, 0.72, metal, 6)
-    if (i % 2 === 0) k.ball(u, y + 0.475, 0.44, 0.035, 0.075, 0.035, metal)
+    // A pierced balcony reads as a row of small diamonds on the approach.
+    if (i % 2 === 0) k.box(u, y + 0.475, 0.44, 0.067, 0.067, 0.033, metal, 0, 0, Math.PI / 4)
   }
   for (const s of [-1, 1]) k.box(x + (s * w) / 2, y + 0.72, 0.235, 0.025, 0.03, 0.43, metal)
-}
-// Architectural depth is measured relative to the OSM wall. Window and
-// door photography sits behind projecting sills, painted pillars and rails.
-function copperAwning(k: Kit, left: number, right: number, y: number) {
-  const span = right - left
-  const count = Math.ceil(span / 0.216)
-  const blue = '#445369'
-  k.box((left + right) / 2, y, 0.246, span, 0.048, 0.49, blue, 0.29)
-  for (let j = 0; j < count; j++) {
-    const x = left + ((j + 0.5) * span) / count
-    k.box(x, y - 0.085, 0.466, 0.017, 0.177, 0.027, pale)
-    k.box(x, y, 0.246, 0.017, 0.056, 0.49, pale, 0.29)
-    k.ball(x, y - 0.134, 0.464, (span / count) * 0.55, 0.094, 0.027, blue)
-  }
-  k.rod(left, y - 0.092, 0.46, right, y - 0.092, 0.46, 0.027, blue)
 }
 function blade(k: Kit, x: number, y: number, text: string, tint: string, letter: string) {
   k.rod(x, y, 0, x, y, 1.06, 0.019, metal)
@@ -278,15 +265,10 @@ function masonry(k: Kit, no: number, w: number, top: number, base: number) {
     }
     for (const h of [9.952, 10.124]) k.box(w / 2, h, 0.267, w, 0.024, 0.02, metal)
     for (let u = 0.082; u < w; u += 0.106) k.box(u, 9.956, 0.267, 0.013, 0.336, 0.015, metal)
-    posts([0.028, 0.222, 0.826, 0.976], dark, 0.115)
     band(3.756, 0.112, dark, 0.366)
-    k.box(0.519 * w, 0.222, 0.17, 0.564 * w, 0.461, 0.183, dark)
-    k.box(0.905 * w, 0.268, 0.132, 0.114 * w, 0.573, 0.088, '#0e6555')
-    copperAwning(k, 0.051, w * 0.836, 3.805)
     drain(0.063)
   } else if (no === 7) {
     const black = '#242021'
-    band(0.217, 0.425, black)
     posts([0.018, 0.407, 0.962], black, 0.173)
     band(3.905, 0.11, black, 0.329)
     band(3.579, 0.543, black, 0.239)
@@ -299,18 +281,16 @@ function masonry(k: Kit, no: number, w: number, top: number, base: number) {
   } else if (no === 9) {
     const green = '#283c37'
     stack(0.22)
-    band(0.183, 0.361, green)
     for (const x of [0.314, 0.704]) {
       balcony(k, x * w, 3.523, 1.09)
       sill(x, 6.436, 1.187)
     }
     // No. 9A has its own narrow door beside the bow windows.
     posts([0.017, 0.357, 0.533, 0.817], green, 0.143)
-    k.box(w * 0.416, 3.466, 0.153, w * 0.83, 0.116, 0.317, green)
-    k.box(0.436 * w, 3.141, 0.207, w * 0.458, 0.394, 0.119, green)
-    k.sign(0.436 * w, 3.14, 0.269, w * 0.44, 0.316, 'WILFREDS of Cambridge', green, '#efcc94')
-    for (const u of [0.229, 0.718]) k.box(w * u, 0.167, 0.18, 1.14, 0.282, 0.158, metal)
-    blade(k, 0.896 * w, 3.827, 'ITTOU', '#7d1d2b', '#f4ede2')
+    k.box(w * 0.416, 3.431, 0.153, w * 0.83, 0.116, 0.317, green)
+    k.box(0.436 * w, 3.141, 0.214, w * 0.458, 0.394, 0.119, green)
+    k.sign(0.436 * w, 3.14, 0.281, w * 0.44, 0.316, 'WILFREDS of Cambridge', green, '#efcc94')
+    blade(k, 0.933 * w, 3.89, 'ITTOU', '#7d1d2b', '#f4ede2')
     drain(0.048)
   } else {
     const fudge = no === 10,
@@ -349,6 +329,7 @@ function details(k: Kit) {
   } of paradePhotos) {
     const w = length(a, b)
     k.at(a[0], 0, a[1], yawOf(a, b), () => {
+      paradeJoinery(k, no, w)
       const small = no === 4 || no === 5 || no === 6 || no === 12 || no === 13
       if (!small) return masonry(k, no, w, top, base)
       {
@@ -359,17 +340,24 @@ function details(k: Kit) {
         for (let y = 0.3; y < top; y += 2.72) k.cyl(u, y, 0.122, 0.069, 0.069, 0.093, metal)
       }
       if (no === 4) {
-        for (const v of [0.16, 0.395, 0.749])
-          for (const y of [4.04, 7.48, 10.67]) k.box(w * v, y, 0.079, 1.23, 0.084, 0.23, pale)
+        // The tall first-floor sashes sit beneath recessed brick lintels.
+        // The upper, narrower bays step slightly east in the projection.
+        for (const [v, width] of [
+          [0.148, 1.155],
+          [0.414, 1.18],
+          [0.749, 1.267],
+        ]) {
+          const x = v * w
+          k.box(x, 3.89, 0.095, width + 0.095, 0.072, 0.246, pale)
+          k.box(x, 6.238, 0.075, width, 0.049, 0.126, '#aa9b88')
+          k.box(x, 5.015, 0.073, width, 0.038, 0.093, '#dbd8ce')
+          for (const side of [-1, 1]) k.box(x + side * width * 0.5, 5.072, 0.071, 0.034, 2.31, 0.088, pale)
+        }
+        for (const v of [0.161, 0.419, 0.754]) k.box(w * v, 7.413, 0.079, 1.23, 0.084, 0.23, pale)
+        for (const v of [0.175, 0.431, 0.756]) k.box(w * v, 10.607, 0.086, 1.159, 0.079, 0.238, pale)
         k.box(w - 0.08, top / 2, 0.049, 0.16, top, 0.17, metal)
         k.box(w / 2, 10.53, 0.079, w, 0.115, 0.235, metal)
-        k.box(w / 2, 0.27, 0.08, w, 0.53, 0.241, '#26313d')
-        k.box(w / 2, 0.565, 0.12, w, 0.104, 0.34, '#d9d2bf')
-        k.box(w / 2, 3.96, 0.116, w, 0.112, 0.339, metal)
-        for (const x of [0.025, 0.38, 0.976]) k.box(w * x, 2.24, 0.087, 0.13, 3.42, 0.24, '#dfd6c9')
-        // Folded awnings, a gilt fascia and a hanging blade on an iron bracket.
-        k.box(w * 0.676, 3.245, 0.083, w * 0.575, 0.433, 0.122, '#17202d')
-        k.sign(w * 0.676, 3.245, 0.149, w * 0.53, 0.322, 'THE COPPER KETTLE', '#17202d', '#f8d59d')
+        k.box(w / 2, 3.826, 0.116, w, 0.112, 0.339, metal)
         const post = w * 0.39
         k.rod(post, 4.63, 0.03, post, 4.63, 1.17, 0.024, metal)
         k.rod(post, 5.1, 0.03, post, 4.63, 0.9, 0.021, metal)
@@ -380,17 +368,8 @@ function details(k: Kit) {
             k.sign(0, 0, s * 0.035, 0.762, 0.628, 'TEA', '#152130', '#f8d59d', s === 1 ? 0 : Math.PI)
         })
       }
-      if (no === 5) {
-        for (const x of [0.017, 0.983]) k.box(w * x, 1.775, 0.115, 0.149, 3.55, 0.18, '#19243b')
-        k.box(w / 2, 0.252, 0.03, w, 0.5, 0.164, '#182337')
-        k.box(w / 2, 3.56, 0.141, w, 0.108, 0.34, '#273457')
-        k.sign(w / 2, 3.282, 0.18, w * 0.87, 0.32, 'NOMADS', '#19243b', '#e5c293')
-      }
       if (no === 6) {
-        for (const v of [0.294, 0.686]) balcony(k, v * w, 4.06, 1.49)
-        k.box(w / 2, 3.94, 0.088, w, 0.094, 0.255, '#b99c63')
-        for (const x of [0.031, 0.246, 0.733, 0.964]) k.box(w * x, 1.89, 0.067, 0.132, 3.68, 0.166, '#d7ba73')
-        k.box(w / 2, 0.135, 0.113, w, 0.243, 0.28, '#bc9b60')
+        for (const v of [0.295, 0.683]) balcony(k, v * w, 3.736, 1.49)
       }
       if (no === 12 || no === 13) {
         k.box(w / 2, 3.726, 0.107, w, 0.115, 0.262, no === 12 ? '#6e1021' : '#25262a')
