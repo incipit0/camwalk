@@ -2,9 +2,11 @@ import { useMemo, useEffect, Suspense } from 'react'
 import { usePhoto, useProjectionCleanup } from './usePhoto'
 import { usePrepareShader } from './Optics'
 import * as T from 'three'
-import { build, disposeGroup, paintedSheet, type Kit } from './kit'
+import { build, disposeGroup, type Kit } from './kit'
 import { Panels } from './MarketPhoto'
-import { photo, nightGlow } from './materials'
+import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
+import { trackReflection } from './textureDetail'
 import { length, yawOf } from './streetPlan'
 import type { Vec2 } from '../geo'
 
@@ -28,7 +30,7 @@ const lead = 'metal:#524c43',
 const bay = [3.36, 8.15, 12.94, 17.73, 22.52, 27.31, 32.1]
 const pier = [0.03, 3.04, 8.03, 14.31, 21.36, 24.95, width - 0.19]
 type Crop = Parameters<Panels['patch']>[5]
-const source = (file: string) => photo('/sidney-south/' + file + '.jpg')
+const source = (file: string) => sidneyPhotos.get('/sidney-south/' + file + '.jpg')
 
 function plate(root: T.Group, p: Panels, img: T.Texture, gain = 1, emission = 0, lit = false) {
   const material = new T.MeshStandardMaterial({
@@ -458,7 +460,6 @@ function windowCards(c: CanvasRenderingContext2D) {
 }
 
 function addCards(root: T.Group) {
-  const { map, onBeforeRender } = paintedSheet(2048, 1024, windowCards)
   const posters = new Panels(2048, 1024)
   function card(x: number, w: number, y: number, h: number, col: number, z = 0.183) {
     const a = col * 512 + 2,
@@ -469,6 +470,7 @@ function addCards(root: T.Group) {
   card(33.294, 1.268, 0.683, 1.85, 1)
   card(17.722, 1.622, 0.728, 1.811, 2)
   card((pier[4] + pier[5]) / 2, 0.567, 0.621, 0.851, 3, 0.194)
+  const { map, onBeforeRender } = posters.paint(windowCards)
   plate(root, posters, map, 0.81, 0.167, true).onBeforeRender = onBeforeRender
 }
 
@@ -503,7 +505,7 @@ function createWall() {
   plate(root, windows, doc, 1, 0.112, true)
   plate(root, f, source('boots-front'), 1.09, 0.31, true)
   plate(root, side, source('east-cambridge'), 1.18, 0.255, true)
-  const { map, onBeforeRender } = paintedSheet(2048, 1024, signAtlas)
+  const { map, onBeforeRender } = sign.paint(signAtlas)
   plate(root, sign, map, 1, 0.366, true).onBeforeRender = onBeforeRender
   addCards(root)
   addTablet(root, map).onBeforeRender = onBeforeRender
@@ -667,5 +669,6 @@ function reflections(bank: T.Texture) {
         #include <colorspace_fragment>
       }`,
   })
+  trackReflection(mat, bank)
   return new T.Mesh(glass.geometry(), mat)
 }

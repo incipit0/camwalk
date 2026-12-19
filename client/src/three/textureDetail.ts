@@ -2,6 +2,7 @@ import { Box3, Frustum, InstancedMesh, Matrix4, Sphere, Vector3 } from 'three'
 import type {
   BufferGeometry,
   Camera,
+  Material,
   MeshStandardMaterial,
   Object3D,
   Scene,
@@ -19,6 +20,7 @@ type Detail = {
   preview?: string
   request?: AbortController
   opening?: boolean
+  paused?: boolean
   score: number
   wantedSince?: number
   lastWanted?: number
@@ -27,6 +29,17 @@ type Detail = {
   retryAt: number
 }
 const pending = new Map<Texture, Detail>()
+const reflections = new WeakMap<Material, Texture>()
+const dormant = new Map<Texture, number>()
+
+// A shop window can show the opposite elevation even if its own mesh
+// is behind the camera. Both views request the same cached photograph.
+export function trackReflection(material: Material, map: Texture) {
+  if (!pending.has(map)) return
+  reflections.set(material, map)
+  refreshAt = 0
+}
+
 export let progressiveTextures = false
 let nextSample = 0
 let refreshAt = 0
@@ -41,6 +54,7 @@ export function beginTextureDetail() {
   nextSample = refreshAt = lastPreview = 0
   return () => {
     progressiveTextures = false
+    dormant.clear()
     for (const item of pending.values()) {
       cancel(item)
       item.wantedSince = item.lastWanted = undefined
@@ -52,6 +66,42 @@ export function beginTextureDetail() {
 function cancel(item: Detail) {
   item.request?.abort()
   item.request = undefined
+}
+
+// Only non-suspending district photographs can go dormant. Keep the
+// preview URL and texture identity so returning never forces a full image.
+export function setPhotoActive(map: Texture, active: boolean) {
+  dormant.delete(map)
+  if (!active && progressiveTextures && map.image) dormant.set(map, performance.now() + 12000)
+  const item = pending.get(map)
+  if (!item) return
+  if (active) {
+    if (!item.paused) return
+    item.paused = false
+    nextSample = refreshAt = 0
+    return
+  }
+  cancel(item)
+  item.paused = true
+  item.score = item.retryAt = 0
+  item.wantedSince = item.lastWanted = undefined
+}
+
+export function clearDormantPhotos() {
+  dormant.clear()
+}
+
+// A quick return can reuse the current upload. After the grace period
+// release only its GPU allocation. Three can submit the same decoded
+// image again, including after a context restore. Drain a few per frame.
+function releaseDormant(now: number) {
+  let left = 3
+  for (const [map, expires] of dormant) {
+    if (now < expires) break
+    dormant.delete(map)
+    map.dispose()
+    if (!--left) break
+  }
 }
 
 async function load(item: Detail, opening = false) {
@@ -96,9 +146,19 @@ async function load(item: Detail, opening = false) {
   return true
 }
 
+// The MODO displays and Boots reflection use small crops of these
+// sheets. A close arrival should take the direct path to the original.
+// Anchors are the midpoints of the shop and bank on Sidney Street.
+const displayCrops: Record<string, [number, number]> = {
+  '/sidney-south/102.jpg': [224.55, -198.49],
+  '/sidney-south/221.jpg': [258.36, -171.36],
+}
+
 export function startPreview(map: Texture, file: string, suspend = false) {
   const preview = progressiveTextures && previewURL(file)
   if (!preview) return
+  const at = displayCrops[file]
+  if (at && Math.hypot(last.x - at[0], last.z - at[1]) < 70) return
   map.name = file
   const item: Detail = { map, file, preview, score: 0, missing: false, original: false, retryAt: 0 }
   pending.set(map, item)
@@ -107,7 +167,7 @@ export function startPreview(map: Texture, file: string, suspend = false) {
     // Suspended projections won't be submitted without an image. Hand
     // failed ones back to the ordinary elevation loader for its fallback.
     if (suspend && !map.image) pending.delete(map)
-    else if (finished && foreground.has(file) && openingUploads()) void load(item, true)
+    else if (finished && !item.paused && foreground.has(file) && openingUploads()) void load(item, true)
     return finished
   })
 }
@@ -177,7 +237,13 @@ function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) 
   // Projection includes wheel zoom and the drawing buffer includes device
   // scale. Leave headroom for anisotropic filtering and the approaching walk.
   const focal = (height * camera.projectionMatrix.elements[5]) / 2
-  for (const { object, material, geometry } of gl.renderLists.get(scene, 0).opaque) {
+  const { opaque, transparent } = gl.renderLists.get(scene, 0)
+  for (const { object, material, geometry } of transparent ?? []) {
+    const map = reflections.get(material)
+    const item = map && pending.get(map)
+    if (geometry && item) consider(item, photoScore(object, geometry, camera, gl.domElement))
+  }
+  for (const { object, material, geometry } of opaque) {
     const { map, normalMap, roughnessMap } = material as MeshStandardMaterial
     const colour = map && pending.get(map)
     const normal = normalMap && pending.get(normalMap)
@@ -221,7 +287,12 @@ export function updateTextureDetail({
   scene: Scene
   camera: Camera
 }) {
-  if (!pending.size || !progressiveTextures) return
+  if (!progressiveTextures) return
+  if (dormant.size) releaseDormant(performance.now())
+  if (!pending.size) {
+    last.copy(camera.position)
+    return
+  }
   const now = performance.now()
   const travel = last.distanceToSquared(camera.position) > 45 ** 2
   if (!travel && now < nextSample) return
@@ -234,6 +305,7 @@ export function updateTextureDetail({
   const queue: Detail[] = []
   const stale: Detail[] = []
   for (const item of pending.values()) {
+    if (item.paused) continue
     if (item.score < 1) {
       item.wantedSince = undefined
       if (item.retryAt === Infinity) item.retryAt = 0

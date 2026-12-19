@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { type BufferGeometry, Texture, TextureLoader, Vector2 } from 'three'
 import { chapelSurvey } from '../../client/src/three/ChapelPhoto'
+import { clockGeometry } from '../../client/src/three/CorpusClock'
 import { Kit } from '../../client/src/three/kit'
 import { configurePhoto } from '../../client/src/three/materials'
 import { hitchamTablet, memorialModels } from '../../client/src/three/Memorials'
@@ -59,6 +60,7 @@ test('Projected photographs keep every source texel and a gutter at each trimmed
   for (const plate of northSidneyPlates)
     mesh('/sidney-north/' + plate.file + '.jpg', northSidneyGeometry(plate))
   for (const shop of shopFacades) mesh('/trinity/' + shop.file + '.jpg', shop.create())
+  mesh('/market-photo/clock.jpg', clockGeometry())
   mesh('/trinity/gate.jpg', eastGate())
   mesh('/trinity/gate.jpg', sideRanges())
   mesh('/trinity/pier.jpg', carvings())

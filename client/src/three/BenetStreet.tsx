@@ -1,13 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
 import { Panels } from './MarketPhoto'
-import { nightGlow, photo } from './materials'
+import { nightGlow, districtPhotos } from './materials'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
+
+const photos = districtPhotos()
 
 // The walls run left-to-right when standing on the street. Use a separate
 // photograph chart at each change of plane, including the two chamfered corners.
@@ -847,7 +850,7 @@ function Elevation({ plate }: { plate: Plate }) {
   }, [plate])
   const material = useMemo(() => {
     const mat = new T.MeshStandardMaterial({
-      map: photo('/benet/' + (plate.source ?? plate.file) + '.jpg'),
+      map: photos.get('/benet/' + (plate.source ?? plate.file) + '.jpg'),
       roughness: 0.81,
       color: new T.Color().setScalar(plate.gain),
     })
@@ -875,10 +878,12 @@ function Elevation({ plate }: { plate: Plate }) {
     }
     return mat
   }, [plate])
+  const ref = usePrepareShader()
   useProjectionCleanup(geometry, material)
-  return <mesh geometry={geometry} material={material} receiveShadow />
+  return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
 }
 export function BenetStreet() {
+  useLayoutEffect(photos.mount, [])
   return (
     <>
       <Model paint={decoration} />

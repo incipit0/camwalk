@@ -5,6 +5,8 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
   Scene,
   Texture,
   type Material,
@@ -12,9 +14,8 @@ import {
 } from 'three'
 import { clearPreparation, prepareShader, renderStreet } from '../../client/src/three/renderStreet'
 
-function street() {
+function street(camera = new Camera()) {
   const scene = new Scene()
-  const camera = new Camera()
   const linking = new Set<Material>()
   const batches: number[] = []
   const draws: Mesh[][] = []
@@ -139,4 +140,48 @@ test('Simultaneous first views yield between large photos and after five small o
   assert.deepEqual(draw(), meshes.slice(0, 6))
   assert.deepEqual(draw(), meshes)
   assert.deepEqual(batches, [7])
+})
+
+test('Off-camera projections share the first turn budget while the nearby shop draws immediately', () => {
+  const camera = new PerspectiveCamera(60, 1, 0.1, 400)
+  const { scene, draw, batches } = street(camera)
+  const objects = [80, 100, 5].map((z) => {
+    const map = new Texture()
+    map.image = { width: 1024, height: 1024 }
+    const mesh = new Mesh(new PlaneGeometry(3, 3), new MeshBasicMaterial({ map }))
+    mesh.position.z = z
+    scene.add(mesh)
+    prepareShader(scene, mesh)
+    return mesh
+  })
+  // This test renderer records visibility just before frustum culling.
+  // Neither of these off-camera calls should consume the first upload.
+  assert.deepEqual(draw(), objects)
+  assert.deepEqual(draw(), objects)
+  camera.rotation.y = Math.PI
+  camera.updateMatrixWorld()
+  assert.deepEqual(draw(), [objects[0], objects[2]])
+  assert.deepEqual(draw(), objects)
+  assert.deepEqual(batches, [3])
+})
+
+test('A late photograph keeps its first draw budget only while mounted', () => {
+  const { scene, draw, batches } = street()
+  const add = () => {
+    const map = new Texture()
+    const mesh = new Mesh(undefined, new MeshBasicMaterial({ map }))
+    scene.add(mesh)
+    const remove = prepareShader(scene, mesh)
+    return { map, mesh, remove }
+  }
+  const old = add()
+  const a = add()
+  const b = add()
+  draw()
+  old.remove()
+  scene.remove(old.mesh)
+  for (const picture of [old, a, b]) picture.map.image = { width: 1024, height: 1024 }
+  assert.deepEqual(draw(), [a.mesh])
+  assert.deepEqual(draw(), [a.mesh, b.mesh])
+  assert.deepEqual(batches, [3])
 })

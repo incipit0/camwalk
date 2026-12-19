@@ -26,7 +26,12 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   let live = 0
   let peak = 0
   const variables = {
-    __CAMWALK_PREVIEW_URLS__: { ...urls, '/materials/asphalt-diff.jpg': '/road.webp' },
+    __CAMWALK_PREVIEW_URLS__: {
+      ...urls,
+      '/materials/asphalt-diff.jpg': '/road.webp',
+      '/sidney-south/102.jpg': '/display.webp',
+      '/sidney-south/221.jpg': '/bank.webp',
+    },
     Image: class {
       onload?: () => void
       fetchPriority = 'auto'
@@ -58,7 +63,7 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
     })
   }
   const { beginUploads, endUploads } = await import('../../client/src/three/firstUpload')
-  const { beginTextureDetail, startPreview, updateTextureDetail } = await import(
+  const { beginTextureDetail, startPreview, trackReflection, updateTextureDetail } = await import(
     '../../client/src/three/textureDetail'
   )
   const { loadElevation } = await import('../../client/src/three/usePhoto')
@@ -72,11 +77,17 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   const scene = new Scene()
   const camera = new PerspectiveCamera(60, 1, 0.1, 200)
   const opaque: Mesh[] = []
+  const transparent: Mesh[] = []
   const gl = {
     domElement: { width: 600, height: 600 },
     renderLists: {
       get: () => ({
         opaque: opaque.map((object) => ({ object, material: object.material, geometry: object.geometry })),
+        transparent: transparent.map((object) => ({
+          object,
+          material: object.material,
+          geometry: object.geometry,
+        })),
       }),
     },
   } as unknown as WebGLRenderer
@@ -132,10 +143,24 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   assert.deepEqual(active(), [])
   assert.equal(normalMap.version, 1)
   camera.position.x = 0
-  opaque.push(shop)
   await sample()
+  assert.deepEqual(active(), [])
+  // Only the reflection is visible. A later direct view must share its request.
+  const glass = new Mesh(shop.geometry, new MeshStandardMaterial({ transparent: true }))
+  glass.position.z = -6
+  glass.updateMatrixWorld()
+  trackReflection(glass.material, map)
+  transparent.push(glass)
   await sample()
   assert.deepEqual(active(), [files[2]])
+  const before = requests.length
+  opaque.push(shop)
+  now += 600
+  await sample()
+  assert.equal(requests.length, before)
+  assert.deepEqual(active(), [files[2]])
+  transparent.length = 0
+  glass.material.dispose()
 
   // A canceled Suspense projection must not start a full fallback on exit.
   const projection = loadElevation(files[3], files[3])
@@ -224,4 +249,15 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   await sample()
   assert.equal(ongoing.signal.aborted, false)
   assert.deepEqual(active(), [asphalt.name, normalMap.name])
+
+  // A direct Boots arrival must not wait for a preview of the opposite
+  // bank. On the gallery turn both distant sources can start smaller.
+  camera.position.set(236.74, 1.62, -191.6)
+  await sample()
+  const frontages = ['/sidney-south/102.jpg', '/sidney-south/221.jpg']
+  for (const file of frontages) assert.equal(startPreview(new Texture(), file), undefined)
+  camera.position.set(33.6, 1.62, -205.2)
+  await sample()
+  for (const file of frontages) assert.equal(await startPreview(new Texture(), file), true)
+  assert.deepEqual(previews.slice(-2), ['/display.webp', '/bank.webp'])
 })

@@ -515,6 +515,10 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
 function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) {
   const { p } = land(start)
   const guide = followRoute(p, end)
+  const upcoming = [...guide.waypoints()]
+  const last = upcoming.at(-1)!
+  assert.ok(distance([last[0], last[1]], end) < 1.5)
+  assert.deepEqual([...guide.waypoints()], upcoming)
   const { yaw, pitch } = p
   const maxSteps = Math.max(12500, Math.ceil((distance(start, end) * 2.2) / (speed * world.timestep)))
   for (let i = 0; ; i++) {

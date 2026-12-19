@@ -3,7 +3,9 @@ import * as T from 'three'
 import type { Vec2 } from '../geo'
 import { build, disposeGroup, paintedSheet, type Kit } from './kit'
 import { Panels } from './MarketPhoto'
-import { nightGlow, photo } from './materials'
+import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
+import { trackReflection } from './textureDetail'
 import { length, yawOf } from './streetPlan'
 
 // Two faces of the former Joshua Taylor block. All dimensions are metres
@@ -485,11 +487,12 @@ function labelSheet(c: CanvasRenderingContext2D, scale: number) {
 // reflected eye ray. Display stock and the reflection have different parallax.
 // This uses the bookshop plate already loaded by NorthSidney, no second render.
 function glazing(geometry: T.BufferGeometry, lane: boolean) {
+  const opposite = sidneyPhotos.get(lane ? '/sidney-north/market-passage.jpg' : '/sidney-north/books.jpg')
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: {
-      opposite: { value: photo(lane ? '/sidney-north/market-passage.jpg' : '/sidney-north/books.jpg') },
+      opposite: { value: opposite },
       distanceToWall: { value: lane ? 4.42 : 9.4 },
       night: nightGlow,
     },
@@ -524,6 +527,7 @@ function glazing(geometry: T.BufferGeometry, lane: boolean) {
         #include <colorspace_fragment>
       }`,
   })
+  trackReflection(mat, opposite)
   return new T.Mesh(geometry, mat)
 }
 
@@ -578,7 +582,7 @@ function street(start: Vec2, corner: Vec2) {
   }
   const [x, z] = point(g, 0)
   root.add(roundel(x, z, yawOf(...front)))
-  const { map, onBeforeRender } = paintedSheet(2048, 1024, labelSheet)
+  const { map, onBeforeRender } = boards.paint(labelSheet)
   const signs = new T.MeshStandardMaterial({
     map,
     emissiveMap: map,
@@ -599,7 +603,7 @@ function street(start: Vec2, corner: Vec2) {
   p.patch(lane, 0, 3.129 / L, 0.412, 2.999, [441, 251, 671, 274, 668, 452, 437, 460], 0.155)
   p.patch(lane, 3.121 / L, 5.312 / L, 0.412, 2.999, [681, 281, 799, 291, 798, 503, 682, 488], 0.152)
   p.patch(lane, 5.289 / L, 8.02 / L, 0.411, 2.999, [814, 299, 912, 310, 918, 490, 814, 505], 0.157)
-  const stock = photo('/sidney-south/59.jpg')
+  const stock = sidneyPhotos.get('/sidney-south/59.jpg')
   root.add(
     new T.Mesh(
       p.geometry(),

@@ -1,7 +1,8 @@
-import { Group, type Camera } from 'three'
+import { Group, PerspectiveCamera, type Camera } from 'three'
 import { beginBuild, build, disposeGroup, type Kit } from './kit'
 import { SignBudget, signVisibility } from './signFaces'
 import type { regionalDistricts } from './Region'
+import { DistrictReserve } from './districtReserve'
 
 export type District = {
   paint: (kit: Kit) => void
@@ -27,6 +28,10 @@ export class DistrictStream {
   private active = new Map<District, Entry>()
   private pending = new Set<Entry>()
   private retired: Group[] = []
+  private recent = new DistrictReserve((model) => this.detach(model))
+  private lastX?: number
+  private lastZ = 0
+  private ahead?: Set<District>
   private signBudget = new SignBudget()
 
   private detach(model: Group) {
@@ -41,48 +46,83 @@ export class DistrictStream {
     this.retired.length = 0
   }
 
-  select(wanted: Set<District>) {
+  select(wanted: Set<District>, ahead?: Set<District>, retained?: Set<District>) {
+    this.ahead = ahead
+    // Claim returning groups before departures can displace them.
+    for (const district of wanted) this.enter(district)
+    if (ahead) for (const district of ahead) this.enter(district)
+    if (retained) this.recent.expire(retained)
+    else this.recent.clear()
     for (const [district, entry] of this.active) {
-      if (wanted.has(district)) continue
+      if (wanted.has(district) || ahead?.has(district)) continue
       this.active.delete(district)
-      this.pending.delete(entry)
+      const pending = this.pending.delete(entry)
       entry.unsubscribe?.()
-      if (entry.model) this.detach(entry.model)
-    }
-    for (const district of wanted) {
-      if (this.active.has(district)) continue
-      const entry: Entry = { district, priority: 0 }
-      this.active.set(district, entry)
-      this.pending.add(entry)
-      // Read the latest revision at build time. Several packs can finish
-      // before the next frame, or before we even reach this tile.
-      entry.unsubscribe = district.detail?.subscribe(() => {
-        // A second pack can change a building that we passed on an earlier frame.
-        entry.advance = undefined
-        this.pending.add(entry)
-      })
+      if (!entry.model) continue
+      // Keep only complete geometry for a short reversal. Detached models
+      // have no draw, sign traversal, shader update or pack subscription.
+      const complete = !pending && entry.model.userData.fittedAt === undefined
+      const arrival = this.lastX !== undefined && district.distance(this.lastX, this.lastZ) <= 25
+      if (retained && complete && (arrival || retained.has(district))) {
+        this.root.remove(entry.model)
+        this.recent.keep(district, entry.model, arrival)
+      } else this.detach(entry.model)
     }
   }
 
-  buildPending(budgetMs: number, x = 0, z = 0) {
+  private enter(district: District) {
+    if (this.active.has(district)) return
+    const entry: Entry = { district, priority: 0 }
+    this.active.set(district, entry)
+    const model = this.recent.take(district)
+    if (model) {
+      this.root.add(model)
+      entry.model = model
+      entry.signs = signVisibility(model)
+    } else this.pending.add(entry)
+    // Read the latest revision at build time. Several packs can finish
+    // before the next frame, or before we even reach this tile.
+    entry.unsubscribe = district.detail?.subscribe(() => {
+      // A second pack can change a building that we passed on an earlier frame.
+      entry.advance = undefined
+      this.pending.add(entry)
+    })
+  }
+
+  buildPending(budgetMs: number, x = 0, z = 0, camera?: Camera) {
+    this.lastX = Number.isFinite(budgetMs) ? x : undefined
+    this.lastZ = z
+    this.recent.expire()
     if (!this.pending.size) return
     const start = performance.now()
     const jobs = [...this.pending]
     if (Number.isFinite(budgetMs)) {
       // Re-rank only outstanding jobs. A short second teleport may stay
       // inside the 45 m selection interval but land on a different tile.
-      for (const job of jobs) job.priority = Math.max(0, job.district.distance(x, z) - 25)
+      // Recheck the current view each frame in case the player has turned.
+      // Zoom pushes the focus further along the sightline. It never changes
+      // the first-coverage guarantee around the player.
+      const view = camera?.matrixWorld.elements
+      const lead = camera instanceof PerspectiveCamera ? Math.min(100, 40 * camera.zoom) : 40
+      for (const job of jobs) {
+        let priority = Math.max(0, job.district.distance(x, z) - 25)
+        if (view && priority > 10)
+          priority = Math.min(priority, 10 + job.district.distance(x - lead * view[8], z - lead * view[10]))
+        if (priority && this.ahead?.has(job.district)) priority += 1000
+        job.priority = priority
+      }
       jobs.sort((a, b) => a.priority - b.priority || Number(!!a.model) - Number(!!b.model))
     }
     for (const entry of jobs) {
       // Never defer first coverage beneath the player. An upgrade, even
       // nearby, can wait with the fitted building still in place.
       const urgent = !entry.model && entry.priority === 0
-      if (!urgent && performance.now() - start >= budgetMs) break
+      const budget = this.ahead?.has(entry.district) ? Math.min(budgetMs, 2) : budgetMs
+      if (!urgent && performance.now() - start >= budget) break
       const { paint, detail, sections } = entry.district
       // Start work within the normal frame budget. An upgrade beside
       // the player can use a little longer before the next yield.
-      const until = urgent ? Infinity : start + (entry.priority > 0 ? budgetMs : Math.max(budgetMs, 11))
+      const until = urgent ? Infinity : start + (entry.priority > 0 ? budget : Math.max(budget, 11))
       if (sections && Number.isFinite(until)) entry.advance ??= beginBuild(sections)
       // A short jump can promote a half-built block. Finish that same Kit.
       const model = entry.advance ? entry.advance(until) : build(paint)
@@ -101,6 +141,12 @@ export class DistrictStream {
     const budget = progressive && !xr ? this.signBudget : undefined
     budget?.reset(camera)
     for (const entry of this.active.values()) entry.signs?.(camera, xr, budget)
+  }
+
+  // Detached models are outside the scene traversed on context loss.
+  clearRecent() {
+    this.recent.clear()
+    this.release()
   }
 
   dispose() {

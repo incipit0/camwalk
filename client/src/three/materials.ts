@@ -6,7 +6,7 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, skyline, textureURL } from './textureURL'
 import { loadScan } from './scanPreview'
 import { firstUpload } from './firstUpload'
-import { progressiveTextures, startPreview } from './textureDetail'
+import { clearDormantPhotos, progressiveTextures, setPhotoActive, startPreview } from './textureDetail'
 
 // Shared maps stay resident when moving between the two scenes. The renderer
 // recreates GPU resources on a context change without downloading them again.
@@ -15,6 +15,7 @@ const maps = new Map<string, T.Texture>()
 // A promotion may replace a map first used in a district we have since
 // left. Release its old GL allocation on loss, keeping the decoded source.
 export function releaseSharedTextures() {
+  clearDormantPhotos()
   for (const map of maps.values()) map.dispose()
 }
 
@@ -82,12 +83,49 @@ export function configurePhoto(map: T.Texture, file: string, url = textureURL(fi
   return map
 }
 
+type Usage = 'district' | 'opening' | 'interior'
+const local = new WeakMap<T.Texture, Set<T.Texture>>()
+
+// Some elevations can have many priority previews queued long after a
+// teleport. One group can serve several components, including reflections.
+export function districtPhotos() {
+  const photos = new Set<T.Texture>()
+  let owners = 0
+  return {
+    get: (file: string) => cachedPhoto(file, 'district', photos),
+    mount() {
+      if (++owners === 1) for (const map of photos) setPhotoActive(map, true)
+      return () => {
+        if (--owners === 0) for (const map of photos) setPhotoActive(map, false)
+      }
+    },
+  }
+}
+
 // The market shots are also used for detailed sash and casement windows
 // on nearby buildings. Share one decode per source across the whole city.
-export function photo(file: string, usage: 'district' | 'opening' | 'interior' = 'district') {
+export function photo(file: string, usage: Usage = 'district') {
+  return cachedPhoto(file, usage)
+}
+
+function cachedPhoto(file: string, usage: Usage, district?: Set<T.Texture>) {
   const cached = maps.get(file)
-  if (cached) return cached
+  if (cached) {
+    // A second district or a permanent material also uses this image.
+    // It must stay available independently of either component's lifetime.
+    const owner = local.get(cached)
+    if (owner && owner !== district) {
+      owner.delete(cached)
+      local.delete(cached)
+      setPhotoActive(cached, true)
+    }
+    return cached
+  }
   const map = loadPhoto(file, usage)
+  if (district) {
+    district.add(map)
+    local.set(map, district)
+  }
   if (usage === 'interior') map.wrapS = T.RepeatWrapping
   configurePhoto(map, file)
   map.userData.shared = true
@@ -95,7 +133,7 @@ export function photo(file: string, usage: 'district' | 'opening' | 'interior' =
   return map
 }
 
-function loadPhoto(file: string, usage: 'district' | 'opening' | 'interior') {
+function loadPhoto(file: string, usage: Usage) {
   let map = new T.Texture()
   if (startPreview(map, file)) return map
   const url = textureURL(file)
@@ -136,7 +174,10 @@ function loadPhoto(file: string, usage: 'district' | 'opening' | 'interior') {
           map.needsUpdate = true
         },
         undefined,
-        () => maps.delete(file)
+        () => {
+          local.get(map)?.delete(map)
+          maps.delete(file)
+        }
       )
     }
     // Nearby streets can be mounted behind the camera. Leave those

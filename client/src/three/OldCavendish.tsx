@@ -1,11 +1,14 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { DoubleSide, Color } from 'three'
 import type { Vec2 } from '../geo'
-import { photo } from './materials'
+import { districtPhotos } from './materials'
 import { Panels } from './MarketPhoto'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
 import type { Kit } from './kit'
 import { length, yawOf } from './streetPlan'
+
+const photos = districtPhotos()
 
 // M-C, University of Cambridge. The historic portal straddles the join
 // between the East Wing and the Old Cavendish on Free School Lane.
@@ -188,7 +191,22 @@ function masonry(k: Kit) {
     }
   })
 }
+function Elevation({ file, geometry, color }: ReturnType<typeof projected>[number]) {
+  const ref = usePrepareShader()
+  return (
+    <mesh ref={ref} geometry={geometry} receiveShadow>
+      <meshStandardMaterial
+        side={DoubleSide}
+        color={color}
+        map={photos.get('/free-school-lane/' + file + '.jpg')}
+        roughness={0.86}
+      />
+    </mesh>
+  )
+}
+
 export function OldCavendish() {
+  useLayoutEffect(photos.mount, [])
   const walls = useMemo(projected, [])
   useEffect(
     () => () => {
@@ -199,15 +217,8 @@ export function OldCavendish() {
   return (
     <>
       <Model paint={masonry} />
-      {walls.map(({ file, geometry, color }) => (
-        <mesh key={file} geometry={geometry} receiveShadow>
-          <meshStandardMaterial
-            side={DoubleSide}
-            color={color}
-            map={photo('/free-school-lane/' + file + '.jpg')}
-            roughness={0.86}
-          />
-        </mesh>
+      {walls.map((wall) => (
+        <Elevation key={wall.file} {...wall} />
       ))}
     </>
   )

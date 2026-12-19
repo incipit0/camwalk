@@ -211,6 +211,9 @@ export function Optics() {
     }
     function onRestore() {
       lost.current = false
+      // The restored renderer has a fresh program cache. Link the scene
+      // together again, including any lighting changed during interruption.
+      prepared.current = false
     }
     canvas.addEventListener('webglcontextlost', onLoss)
     canvas.addEventListener('webglcontextrestored', onRestore)
@@ -221,7 +224,9 @@ export function Optics() {
     }
   }, [renderer, scene, fx])
   useFrame(({ gl, camera, scene }) => {
-    if (lost.current) return
+    // The context can be lost a frame before its event arrives. Entering
+    // Three's draw then can interrupt shader setup and unbalance render lists.
+    if (lost.current || gl.getContext().isContextLost()) return
     if (gl.xr.isPresenting) {
       // Stereo draws these meshes directly. Do not stage them again on exit.
       clearPreparation(scene)

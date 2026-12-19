@@ -26,6 +26,7 @@ import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
 import { cameraArm } from './cameraArm'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
+import { cameraRoutes } from './districtPlan'
 
 export type Pad = {
   x: number
@@ -90,6 +91,12 @@ export function Pilot(props: PilotProps) {
   const motor = useRef<ReturnType<typeof pedestrian>>()
   const trip = useRef<number>()
   const guide = useRef<ReturnType<typeof followRoute>>()
+  useLayoutEffect(() => {
+    cameraRoutes.set(camera, guide)
+    return () => {
+      cameraRoutes.delete(camera)
+    }
+  }, [camera])
   const teleported = useRef(false)
   const replan = useRef({ x: 0, z: 0, wait: 0 })
   const cancel = useRef(false)

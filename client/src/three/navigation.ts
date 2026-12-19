@@ -143,6 +143,10 @@ export function followRoute(start: Pose, point: Vec2) {
     best = Infinity,
     stalled = 0
   return {
+    // Streaming can inspect upcoming bends without steering or advancing the walker.
+    *waypoints() {
+      for (let i = index; i < path.length; i++) yield path[i] as readonly [number, number]
+    },
     step(p: Pick<Pose, 'x' | 'z'>, speed: number, dt: number) {
       if (!path.length) return 'unreachable' as const
       while (index < path.length) {

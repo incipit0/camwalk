@@ -12,6 +12,7 @@ import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const cache = join(root, '.vite/scene')
 const panorama = '/panoramas/cambridge.jpg'
+const layerTile = '/atlas/6.webp'
 // The welcome and lobby CSS anchor the same courtyard at 74% / 47%.
 // Only 1/1.86 of its width and 1/1.7 of its height can be on screen.
 // Trim around that anchor, retaining full resolution and a gutter on every side.
@@ -140,6 +141,7 @@ export function sceneTextures(): Plugin {
   const inputs: string[] = []
   let welcomeURL: string
   let compactURL: string
+  let layerURL: string
   return {
     name: 'camwalk-scene-textures',
     async config(_, { command }) {
@@ -180,19 +182,13 @@ export function sceneTextures(): Plugin {
       ]) {
         const files = await readdir(join(root, 'public', folder))
         for (const file of files) {
-          // Market Passage also samples these as reflections via shader
-          // uniforms, which don't appear in the camera's diffuse map list.
-          if (folder === 'sidney-north' && (file === 'market-passage.jpg' || file === 'books.jpg')) continue
-          // The Boots and Trinity Chambers reflections also sample these
-          // directly through custom uniforms, outside the diffuse map list.
-          if (folder === 'sidney-south' && (file === '99.jpg' || file === '221.jpg')) continue
-          // The Market Passage display and the narrow MODO returns use
-          // small regions of these sheets. Keep their first close view sharp.
-          if (folder === 'sidney-south' && (file === '59.jpg' || file === '102.jpg')) continue
+          // Both window shaders sample 99 directly. Keep the first view of
+          // the optician's small display crops in 59 at full resolution too.
+          if (folder === 'sidney-south' && (file === '99.jpg' || file === '59.jpg')) continue
           if (file.endsWith('.jpg')) previewSources.push('/' + folder + '/' + file)
         }
       }
-      for (const source of new Set([...sources, ...previewSources]))
+      for (const source of new Set([...sources, ...previewSources, layerTile]))
         inputs.push(normalizePath(join(root, 'public', source)))
       // Bound the number of 8K images decoded concurrently, including on CI.
       const urls: Record<string, string> = {}
@@ -203,6 +199,10 @@ export function sceneTextures(): Plugin {
       }
       welcomeURL = add((await prepare(panorama, backdrop.width))!)
       compactURL = add((await prepare(panorama, compactWidth))!)
+      // Opening the map shows an 81px layer button. Fetch the survey tile
+      // at its original size only when the player chooses the aerial layer.
+      const sample = await preparePreview(layerTile, join(root, 'public', layerTile))
+      layerURL = sample ? add(sample) : layerTile
       // The first frame can beat the full PBR scans by many seconds. Keep a
       // tiny version of each real surface in the walk bundle for that interval.
       const previews: Record<string, string> = {}
@@ -255,7 +255,7 @@ export function sceneTextures(): Plugin {
       return [
         {
           tag: 'style',
-          children: `${view(welcomeURL)}@media ${compact}{${view(compactURL)}}`,
+          children: `:root{--aerial-sample:url("${layerURL}")}${view(welcomeURL)}@media ${compact}{${view(compactURL)}}`,
         },
       ]
     },

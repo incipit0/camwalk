@@ -17,7 +17,7 @@ export function paintedSheet(
   width: number,
   height: number,
   paint: (ctx: CanvasRenderingContext2D, scale: number) => void,
-  anisotropy = 8
+  { anisotropy = 8, metresPerTexel }: { anisotropy?: number; metresPerTexel?: number } = {}
 ) {
   const map = new T.Texture()
   map.colorSpace = T.SRGBColorSpace
@@ -50,8 +50,11 @@ export function paintedSheet(
     ) {
       const sphere = signBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld)
       const distance = sphere.distanceToPoint(signEye.setFromMatrixPosition(camera.matrixWorld))
-      const diameter = sphere.radius * renderer.domElement.height * camera.projectionMatrix.elements[5]
-      preview = distance > 22 && diameter / distance < Math.max(width, height) / 8
+      const span = metresPerTexel
+        ? metresPerTexel * object.matrixWorld.getMaxScaleOnAxis()
+        : (2 * sphere.radius) / Math.max(width, height)
+      const focalLength = renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5
+      preview = distance > 22 && (span * focalLength) / distance < 1 / 8
     }
     if (preview) {
       previewFrame = renderer.info.render.frame
@@ -461,7 +464,7 @@ export class Kit {
           }
           ctx.fillText(text, width / 2, baseline, maxWidth)
         },
-        options?.pixelsPerMetre ? 12 : 4
+        { anisotropy: options?.pixelsPerMetre ? 12 : 4 }
       )
       material = new T.MeshStandardMaterial({
         map,

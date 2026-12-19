@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { usePhoto } from './usePhoto'
 import * as T from 'three'
@@ -13,6 +13,7 @@ import { usePrepareShader } from './Optics'
 import { progressiveTextures } from './textureDetail'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
 import { bicycle } from './furniture'
 import { dressForm } from './blocks/displayForms'
 
@@ -730,6 +731,7 @@ function Shopfronts() {
 }
 
 export function SouthernSidney() {
+  useLayoutEffect(sidneyPhotos.mount, [])
   return (
     <>
       <Model paint={fosters} />

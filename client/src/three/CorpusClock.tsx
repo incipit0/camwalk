@@ -64,7 +64,7 @@ function surround(k: Kit) {
 // Rectify the receding jambs and sloped inscriptions with independent UV
 // strips. Use a curved relief across the Chronophage and the rippled disc
 // so they retain parallax against the luminous glass at oblique angles.
-function clockGeometry() {
+export function clockGeometry() {
   const pos: number[] = [],
     uv: number[] = [],
     index: number[] = [],

@@ -405,7 +405,7 @@
   flex-direction: column;
   background:
     linear-gradient(#06263245, #061c31ae),
-    url(/atlas/6.webp) center/cover;
+    var(--aerial-sample, url(/atlas/6.webp)) center/cover;
   text-shadow: 0 1px 3px #000;
 }
 .city-layer:hover {

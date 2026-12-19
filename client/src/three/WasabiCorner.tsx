@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import { build, disposeGroup, type Kit } from './kit'
-import { photo, nightGlow } from './materials'
+import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
 import { Panels } from './MarketPhoto'
 import { length, yawOf } from './streetPlan'
 
@@ -322,7 +323,7 @@ function block() {
     upperWalls(k, facade)
     storefront(k, shop, glass)
   })
-  const map = photo('/sidney-south/wasabi-sidney.jpg')
+  const map = sidneyPhotos.get('/sidney-south/wasabi-sidney.jpg')
   const upperStone = new T.MeshStandardMaterial({ map, color: new T.Color().setScalar(1.43), roughness: 0.81 })
   const upstairs = new T.Mesh(facade.geometry(), upperStone)
   upstairs.receiveShadow = true

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
 import { build, disposeGroup } from '../../client/src/three/kit'
+import { Panels } from '../../client/src/three/MarketPhoto'
 import { SignBudget, signVisibility } from '../../client/src/three/signFaces'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
@@ -108,6 +109,66 @@ test('A zoomed view upgrades both faces once and reuses the painted canvas', (t)
   draw(emblem, 1)
   assert.equal(emblem.material.onBeforeRender, T.Material.prototype.onBeforeRender)
   assert.deepEqual([canvas.width, canvas.height, draws, map.version], [600, 120, 2, 2])
+})
+
+test('A painted atlas sizes the preview for its panels, including cropped and repeated bays', (t) => {
+  t.after(beginTextureDetail())
+  const sizes: number[] = []
+  const context = { scale() {} }
+  const createElement = () => ({ getContext: () => context })
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement } })
+  t.after(() => Reflect.deleteProperty(globalThis, 'document'))
+  const renderer = {
+    domElement: { height: 1000 },
+    xr: { isPresenting: false },
+    info: { render: { frame: 1 } },
+  } as T.WebGLRenderer
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(60)
+  function makeBays(skew = 0) {
+    const bays = new Panels(1024, 512)
+    for (const x of [-18, 16])
+      bays.patch(
+        [
+          [x, 0],
+          [x + 2, 0],
+        ],
+        0,
+        1,
+        0,
+        0.5,
+        [0, 0, 512, 0, 512, 128, skew, 128]
+      )
+    const { map, onBeforeRender } = bays.paint((_, scale) => sizes.push(scale))
+    const face = new T.Mesh(bays.geometry(), new T.MeshStandardMaterial({ map }))
+    const model = new T.Group().add(face)
+    face.geometry.computeBoundingSphere()
+    face.material.onBeforeRender = onBeforeRender
+    t.after(() => {
+      map.dispose()
+      face.material.dispose()
+      face.geometry.dispose()
+    })
+    return (distance: number, zoom: number, scale = 1) => {
+      face.scale.setScalar(scale)
+      face.updateMatrixWorld()
+      camera.position.z = distance
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      renderer.info.render.frame++
+      face.material.onBeforeRender(renderer, scene, camera, face.geometry, face, model)
+    }
+  }
+  const render = makeBays()
+  render(220, 4)
+  render(95, 1)
+  render(95, 4)
+  assert.deepEqual(sizes, [0.25, 1])
+  makeBays()(220, 4, 2)
+  makeBays()(30, 1)
+  makeBays(8)(220, 4)
+  assert.deepEqual(sizes, [0.25, 1, 1, 1, 1])
 })
 
 test('First distant sign paints are bounded across blocks without delaying nearby or zoomed signs', (t) => {

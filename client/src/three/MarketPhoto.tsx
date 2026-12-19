@@ -4,7 +4,7 @@ import type { Vec2 } from '../geo'
 import { display } from './Stalls'
 import { length, yawOf } from './streetPlan'
 import { Model } from './Model'
-import type { Kit } from './kit'
+import { paintedSheet, type Kit } from './kit'
 import { nightGlow, photo, texture } from './materials'
 
 // Coordinates run left to right when viewed from the square. The charts
@@ -56,13 +56,18 @@ export class Panels {
   positions: number[] = []
   uv: number[] = []
   faces: number[] = []
+  private metresPerTexel: number | undefined = 0
   constructor(
     private width: number,
     private height: number
   ) {}
+  paint(artwork: Parameters<typeof paintedSheet>[2]) {
+    return paintedSheet(this.width, this.height, artwork, { metresPerTexel: this.metresPerTexel })
+  }
   // A pitched elevation needs a triangular piece above the eaves. Keep
   // it in the same texture batch as the vertical wall below.
   gable([a, b]: Wall, eaves: number, peak: number, crop: [Vec2, Vec2, Vec2], depth = 0.052) {
+    this.metresPerTexel = undefined
     const w = length(a, b),
       dx = b[0] - a[0],
       dz = b[1] - a[1]
@@ -92,6 +97,18 @@ export class Panels {
     const w = length(a, b),
       nx = (b[0] - a[0]) / w,
       nz = (b[1] - a[1]) / w
+    // A sheet may repeat on widely spaced shop bays. Size it for the
+    // largest texel on a panel, excluding the gaps. Keep the bounding
+    // sphere estimate for non-rectangular or perspective-corrected crops.
+    if (this.metresPerTexel !== undefined)
+      this.metresPerTexel =
+        x === U && X === u && y === Y && v === V
+          ? Math.max(
+              this.metresPerTexel,
+              Math.abs(((right - left) * w) / (X - x)),
+              Math.abs((top - base) / (v - y))
+            )
+          : undefined
     const cols = Math.ceil((right - left) * w * 2),
       rows = Math.ceil((top - base) * 2)
     for (let j = 0; j <= rows; j++) {

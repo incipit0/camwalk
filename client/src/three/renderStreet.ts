@@ -1,10 +1,27 @@
-import { Group, Mesh, Texture, type Camera, type Material, type Scene, type WebGLRenderer } from 'three'
+import {
+  Frustum,
+  Group,
+  Matrix4,
+  Mesh,
+  PerspectiveCamera,
+  Points,
+  Sphere,
+  Texture,
+  type Camera,
+  type Material,
+  type Scene,
+  type WebGLRenderer,
+} from 'three'
+import { finishLamps, updateLamps } from './streetLights'
 
 // Optional elevations can arrive after the initial compile. Link them with
 // the street lighting, without uploading off-screen photos or delaying input.
 type Preparation = { materials: Set<Material>; until: number; checked: number }
 type Late = Map<Mesh | Group, Preparation | null>
 const late = new WeakMap<Scene, Late>()
+const projection = new Matrix4()
+const frustum = new Frustum()
+const bounds = new Sphere()
 
 export function prepareShader(scene: Scene, object: Mesh | Group) {
   const queue: Late = late.get(scene) ?? new Map()
@@ -17,14 +34,16 @@ export function prepareShader(scene: Scene, object: Mesh | Group) {
 
 export function clearPreparation(scene: Scene) {
   late.get(scene)?.clear()
+  finishLamps(scene)
 }
 
-function linking(mesh: Mesh, work: Preparation) {
+function linking(mesh: Mesh | Points, work: Preparation) {
   const m = mesh.material
   return Array.isArray(m) ? m.some((item) => work.materials.has(item)) : work.materials.has(m)
 }
 
 export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+  updateLamps(gl, scene, camera)
   const queue = late.get(scene)
   if (!queue?.size) return gl.render(scene, camera)
   // compile traverses the target scene for lights. Give it a single view
@@ -36,9 +55,14 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
     const work = { materials: gl.compile(batch, camera, scene), until: now + 900, checked: -1 }
     for (const [object, pending] of queue) if (!pending) queue.set(object, work)
   }
-  const hidden: Mesh[] = []
+  const hidden: (Mesh | Points)[] = []
   // Several Suspense boundaries can resolve together. Admit a few of
   // these new projections per frame. A single large photo can always pass.
+  const perspective = camera instanceof PerspectiveCamera && !gl.xr?.isPresenting
+  if (perspective)
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    )
   let photos = 0
   let pixels = 0
   try {
@@ -62,7 +86,7 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
         // A display shader can take longer than the surrounding stonework.
         // Draw every part of the new frontage that already has its program.
         object.traverseVisible((child) => {
-          if (child instanceof Mesh && linking(child, work)) {
+          if ((child instanceof Mesh || child instanceof Points) && linking(child, work)) {
             child.visible = false
             hidden.push(child)
           }
@@ -71,7 +95,19 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
       }
       let ready = !linking(object, work)
       const map = 'map' in object.material && object.material.map
-      if (ready && map instanceof Texture && map.image) {
+      if (ready && map instanceof Texture) {
+        // Mounting an elevation behind the camera doesn't upload it. Keep
+        // the limit until the turn where Three can actually submit the map.
+        if (!map.image || !object.visible) continue
+        if (perspective) {
+          object.updateWorldMatrix(true, false)
+          if (!frustum.intersectsObject(object)) continue
+          const sphere = bounds.copy(object.geometry.boundingSphere!).applyMatrix4(object.matrixWorld)
+          if (sphere.distanceToPoint(camera.position) <= 18 * camera.zoom) {
+            queue.delete(object)
+            continue
+          }
+        }
         const { width, height } = map.image
         if (photos && (photos >= 5 || pixels + width * height > 1024 ** 2)) ready = false
         else {

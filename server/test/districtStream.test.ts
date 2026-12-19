@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { InstancedMesh, Matrix4, Mesh } from 'three'
+import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera } from 'three'
 import { inSections } from '../../client/src/three/kit'
 import { DistrictStream, type District } from '../../client/src/three/districtStream'
 import { detailCatalogue } from '../../client/src/three/blocks/detailPacks'
@@ -226,6 +226,138 @@ test('A second pack restarts a partial upgrade before it can mix building revisi
   stream.buildPending(Infinity)
   assert.deepEqual(work, [0, 0, 1, 2, 2])
   assert.equal(stream.root.children.length, 1)
+  assert.notEqual(stream.root.children[0], fitted)
+  assert.equal(stream.root.children[0].userData.fittedAt, undefined)
+  stream.dispose()
+})
+
+test('Look, zoom and likely crossings rank work behind the street underfoot', (t) => {
+  t.mock.method(performance, 'now', () => 100)
+  const painted: string[] = []
+  const stream = new DistrictStream()
+  const camera = new PerspectiveCamera()
+  camera.rotation.y = -Math.PI / 2
+  camera.updateMatrixWorld()
+  const left = block(painted, 'left', -77)
+  const right = block(painted, 'right', 116)
+  const below = block(painted, 'here', 1)
+  const next = block(painted, 'next', 85)
+  const required = new Set([left, right, below])
+  stream.select(required, new Set([next]))
+  stream.buildPending(0, 0, 0, camera)
+  assert.deepEqual(painted, ['here'])
+  camera.zoom = 4
+  stream.buildPending(500, 0, 0, camera)
+  assert.deepEqual(painted, ['here', 'right', 'left', 'next'])
+  stream.dispose()
+})
+
+test('A retained district draws nothing, reattaches the same mesh and releases it after the outer limit', async () => {
+  const painted: string[] = []
+  const stream = new DistrictStream()
+  const street = new Set([block(painted, 'one')])
+  stream.select(street)
+  stream.buildPending(Infinity)
+  const group = stream.root.children[0]
+  const mesh = group.children[0]
+  assert(mesh instanceof Mesh)
+  let released = 0
+  mesh.geometry.addEventListener('dispose', () => released++)
+  stream.select(new Set(), new Set(), street)
+  await Promise.resolve()
+  assert.equal(group.parent, null)
+  assert.equal(released, 0)
+  stream.select(street)
+  stream.buildPending(Infinity)
+  assert.deepEqual(painted, ['one'])
+  assert.equal(stream.root.children[0], group)
+  stream.select(new Set(), new Set(), street)
+  stream.select(new Set())
+  await Promise.resolve()
+  assert.equal(released, 1)
+  stream.dispose()
+  assert.equal(released, 1)
+})
+
+test('Context loss releases detached geometry without evicting the current street', () => {
+  const painted: string[] = []
+  const stream = new DistrictStream()
+  const a = block(painted, 'a')
+  const b = block(painted, 'b')
+  stream.select(new Set([a, b]))
+  stream.buildPending(Infinity)
+  const [first, second] = stream.root.children
+  const mesh = first.children[0]
+  assert(mesh instanceof Mesh)
+  let count = 0
+  mesh.geometry.addEventListener('dispose', () => count++)
+  stream.select(new Set([b]), new Set(), new Set([a]))
+  stream.clearRecent()
+  assert.equal(count, 1)
+  assert.equal(second.parent, stream.root)
+  stream.select(new Set([a, b]))
+  stream.buildPending(Infinity)
+  assert.deepEqual(painted, ['a', 'b', 'a'])
+  stream.dispose()
+  assert.equal(count, 1)
+})
+
+test('A quick return reuses the committed arrival, even with no pending jobs at departure', (t) => {
+  let time = 50
+  t.mock.method(performance, 'now', () => time)
+  const stream = new DistrictStream()
+  const painted: string[] = []
+  const a = block(painted, 'a', 4)
+  const b = block(painted, 'b', 800)
+  function arrive(street: District, x: number) {
+    stream.select(new Set([street]), new Set(), new Set())
+    stream.buildPending(5, x)
+    return stream.root.children[0]
+  }
+  const first = arrive(a, 0)
+  const next = arrive(b, 800)
+  assert.equal(first.parent, null)
+  assert.equal(arrive(a, 0), first)
+  assert.deepEqual(painted, ['a', 'b'])
+  time += 15500
+  stream.buildPending(5, 0)
+  assert.notEqual(arrive(b, 800), next)
+  assert.deepEqual(painted, ['a', 'b', 'b'])
+  stream.dispose()
+})
+
+test('Claim the return before parking the next departure into a full reserve', () => {
+  const painted: string[] = []
+  const stream = new DistrictStream()
+  const street = Array.from({ length: 8 }, (_, i) => block(painted, String(i)))
+  const station = block(painted, 'station', 733)
+  stream.select(new Set(street))
+  stream.buildPending(0)
+  const first = stream.root.children[0]
+  stream.select(new Set([station]), new Set(), new Set())
+  stream.buildPending(0, 733)
+  stream.select(new Set([street[0]]), new Set(), new Set())
+  stream.buildPending(0)
+  assert.equal(stream.root.children[0], first)
+  assert.equal(painted.length, 9)
+  stream.dispose()
+})
+
+test('A provisional arrival is never reused after the pack lands while away', async () => {
+  const painted: string[] = []
+  const stream = new DistrictStream()
+  const site = block(painted, 'shop')
+  const catalogue = detailCatalogue(new Set(['a']), {}, [{ ids: ['a'], load: async () => [shop('a')] }])
+  site.detail = catalogue.tile([{ id: 'a' }])
+  stream.select(new Set([site]))
+  stream.buildPending(0)
+  const fitted = stream.root.children[0]
+  assert.ok(fitted.userData.fittedAt !== undefined)
+  stream.select(new Set(), new Set(), new Set([site]))
+  await catalogue.loadAll()
+  stream.select(new Set([site]), new Set(), new Set())
+  stream.buildPending(0)
+  assert.deepEqual(painted, ['shop', 'shop'])
   assert.notEqual(stream.root.children[0], fitted)
   assert.equal(stream.root.children[0].userData.fittedAt, undefined)
   stream.dispose()

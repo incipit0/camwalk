@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Vec2 } from '../geo'
 import { build, disposeGroup, type Kit } from './kit'
 import { Panels } from './MarketPhoto'
-import { photo, nightGlow } from './materials'
+import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
 import { length, yawOf } from './streetPlan'
 
 // No. 62 is the gabled end of the 1959–61 Oakes block. Photo 102 shows
@@ -274,7 +275,7 @@ function exterior() {
   root.add(lettering())
   // Separate planes for the recessed double door, displays and fanlights.
   const p = new Panels(960, 1236)
-  const sample = photo('/sidney-south/102.jpg')
+  const sample = sidneyPhotos.get('/sidney-south/102.jpg')
   const left = 0.45 / width,
     right = 1 - left,
     jamb = 0.5 - 1.034 / width,
@@ -308,7 +309,7 @@ function exterior() {
   })
   glass.onBeforeCompile = (shader) => {
     shader.uniforms.nightGlow = nightGlow
-    shader.uniforms.opposite = { value: photo('/sidney-south/99.jpg') }
+    shader.uniforms.opposite = { value: sidneyPhotos.get('/sidney-south/99.jpg') }
     shader.vertexShader =
       'varying vec3 pane;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npane=position;')

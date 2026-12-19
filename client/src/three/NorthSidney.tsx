@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import { useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
@@ -6,7 +6,8 @@ import type { Kit } from './kit'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
 import { Panels } from './MarketPhoto'
-import { nightGlow, photo } from './materials'
+import { nightGlow } from './materials'
+import { sidneyPhotos } from './sidneyPhotos'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
 import { waterstonesFront } from './WaterstonesFront'
@@ -520,9 +521,10 @@ export function northSidneyGeometry(plate: Plate) {
   return p.geometry()
 }
 function Elevation({ plate }: { plate: Plate }) {
+  const ref = usePrepareShader()
   const geometry = useMemo(() => northSidneyGeometry(plate), [plate])
   const material = useMemo(() => {
-    const texture = photo('/sidney-north/' + plate.file + '.jpg')
+    const texture = sidneyPhotos.get('/sidney-north/' + plate.file + '.jpg')
     const mat = new T.MeshStandardMaterial({
       map: texture,
       roughness: 0.81,
@@ -552,14 +554,14 @@ function Elevation({ plate }: { plate: Plate }) {
     return mat
   }, [plate])
   useProjectionCleanup(geometry, material)
-  return <mesh geometry={geometry} material={material} receiveShadow />
+  return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
 }
 export function NorthSidney() {
-  const ref = usePrepareShader<T.Group>()
+  useLayoutEffect(sidneyPhotos.mount, [])
   return (
     <>
       <Model paint={details} />
-      <group ref={ref}>
+      <group>
         {northSidneyPlates.map((plate) => (
           <Elevation plate={plate} key={plate.file} />
         ))}
