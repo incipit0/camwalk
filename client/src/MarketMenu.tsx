@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { marketStalls, type Item, type MarketDish, type MarketStall } from '@camwalk/shared'
+import type { Item, MarketDish, MarketStall } from '@camwalk/shared'
 import type { Connection } from './App'
 import { MarketIcon } from './MarketIcon'
+import { servingCue } from './audio/servingSound'
 import './market.css'
 
 export function servingLabel(item: Item) {
   if (item.servings === undefined) return 'Sip / use'
-  const kind = marketStalls.find((s) => s.dishes.some((d) => d.itemName === item.itemName))?.kind
-  return (kind === 'coffee' || kind === 'juice' ? 'Drink' : 'Eat') + ' · ' + item.servings
+  return (servingCue(item) === 'sip' ? 'Drink' : 'Eat') + ' · ' + item.servings
 }
 
 type Props = {

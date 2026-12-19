@@ -42,6 +42,7 @@ import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
 import { type Place, outdoor } from './three/layout'
 import { audioContext, chime } from './sound'
+import { servingCue, servingSound } from './audio/servingSound'
 import { streetSound } from './audio/streetSound'
 import { tipCoins } from './three/life/tipCoins'
 import { StreetConditions } from './three/life/conditions'
@@ -123,6 +124,10 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     if (sound && !waiting && typeof window.AudioContext?.prototype.createStereoPanner === 'function')
       return streetSound(audioContext(), currentPosition, mix, servedAt)
   }, [sound, waiting, servedAt])
+  const cue = me.item && servingCue(me.item)
+  useEffect(() => {
+    if (sound && !waiting && cue && window.AudioContext) return servingSound(audioContext(), socket, me.id, cue)
+  }, [sound, waiting, socket, me.id, room.code, cue])
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
   // Switching rooms keeps the same renderer and controls. Discard the previous
@@ -254,7 +259,6 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   function takeServing() {
     if (!me.item || me.item.servings === 0) return
     socket.emit('sip')
-    chime([480, 604], 0.16)
   }
   useEffect(() => {
     if (waiting) return

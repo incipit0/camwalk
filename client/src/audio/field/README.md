@@ -33,3 +33,20 @@ The stalls and their menus are illustrative. The trader voices were recorded in 
 | Chopping                 | [Cutting a Carrot by Erbsland-Music](https://freesound.org/people/Erbsland-Music/sounds/634119/)                                                                                                            | 13.99, 1.90                       |
 | Juice                    | [Pouring a drink by nataliegonzalez19](https://freesound.org/people/nataliegonzalez19/sounds/636151/)                                                                                                       | 1.28, 2.91                        |
 | Produce calls and thanks | [OxfordMarket.mp3 by AlbertinaVonStade](https://freesound.org/people/AlbertinaVonStade/sounds/514623/)                                                                                                      | 14.08, 30.92, 44.70, 16.57, 50.08 |
+
+## Eating and drinking
+
+`servings.mp3` holds three bites followed by three sips, each 0.8 seconds long.
+The edits mix short excerpts from [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+Freesound recordings, with filtering, fades, slight speed changes and peak
+limiting. The file is mono at 22.05 kHz and 64 kbps.
+
+- Bites combine [Sandwich bite by TiidWunduniik](https://freesound.org/people/TiidWunduniik/sounds/489550/)
+  (around 0.97 s) with [bite in crunchy bread by hoelme](https://freesound.org/people/hoelme/sounds/453389/)
+  (around 0.69 and 6.00 s).
+- Sips combine [Sipping Drink by VPP_2015](https://freesound.org/people/VPP_2015/sounds/411973/)
+  (around 0.69 and 3.75 s) with [Coffee sip by giddster](https://freesound.org/people/giddster/sounds/360475/)
+  (around 0.74 and 1.00 s). Short liquid sounds come from
+  [Drinking/swallowing by Nickisawsome74](https://freesound.org/people/Nickisawsome74/sounds/667132/)
+  (around 1.23 and 2.56 s) and [Drinking water from a glass by seenms](https://freesound.org/people/seenms/sounds/422263/)
+  (around 1.33 s).

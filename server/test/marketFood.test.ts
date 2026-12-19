@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, Vector3 } from 'three'
 import { marketItem, marketStalls } from '@camwalk/shared'
+import { servingCue } from '../../client/src/audio/servingSound'
 import { dispose, present } from '../../client/src/three/Characters'
 
 test('Every market order fits the hand, uses the correct motion and draws as a single mesh', (t) => {
@@ -16,6 +17,8 @@ test('Every market order fits the hand, uses the correct motion and draws as a s
       const { prop, bite, hot, sparkler, long } = present(item)
       t.after(() => dispose(prop))
       assert.equal(bite, motions[stall.kind], dish.itemName)
+      assert.equal(servingCue(item), bite ? 'bite' : 'sip', dish.itemName)
+      assert.equal(servingCue({ ...item, servings: 0 }), servingCue(item), 'Keep the final bite audible')
       assert.equal(hot, stall.kind === 'coffee', dish.itemName)
       assert.ok(!sparkler && !long)
       assert.equal(prop.children.length, 0)
@@ -28,6 +31,16 @@ test('Every market order fits the hand, uses the correct motion and draws as a s
     })
     assert.notDeepEqual(colours[0], colours[1], stall.name)
   }
+})
+
+test('Pip treats use the lifted food or cup and non-food gifts stay silent', () => {
+  const cue = (itemName: string, emoji: string) => servingCue({ itemName, emoji, description: '' })
+  assert.equal(cue('Hot chocolates and scones', '☕'), 'sip')
+  assert.equal(cue('Lemonade', '🥤'), 'sip')
+  assert.equal(cue('Chocolate croissant', '🥐'), 'bite')
+  assert.equal(cue('Cheese sandwich', '🥪'), 'bite')
+  assert.equal(cue('A book of poems', '📖'), undefined)
+  assert.equal(cue('Sparkler', '🎇'), undefined)
 })
 
 test('Pip gifts keep their existing prop and effects even when names match market foods', (t) => {
