@@ -5,6 +5,7 @@ import { MathUtils, Ray, Vector3, Euler } from 'three'
 import { canOrderMarket, canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { useOpeningPhase } from '../WalkOpening'
+import { useTravelTransition } from '../travelTransition'
 import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
 import { streetTargets } from './streetPlan'
@@ -26,7 +27,7 @@ import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
 import { cameraArm } from './cameraArm'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
-import { cameraRoutes } from './districtPlan'
+import { cameraRoutes, onArrivalFrame } from './districtPlan'
 
 export type Pad = {
   x: number
@@ -78,6 +79,7 @@ const rotation = new Euler(0, 0, 0, 'YXZ')
 
 export function Pilot(props: PilotProps) {
   const { camera, gl } = useThree()
+  const transition = useTravelTransition()
   const { pose, socket, pad, third } = props
   const current = useRef(props)
   current.current = props
@@ -95,6 +97,7 @@ export function Pilot(props: PilotProps) {
     cameraRoutes.set(camera, guide)
     return () => {
       cameraRoutes.delete(camera)
+      onArrivalFrame(camera, undefined)
     }
   }, [camera])
   const teleported = useRef(false)
@@ -334,6 +337,8 @@ export function Pilot(props: PilotProps) {
       }
       if (cancel.current || f || s || pad.current.jump || pad.current.use || trigger.current) {
         cancel.current = false
+        // Rapier may take another step before React removes this follow.
+        if (leader) leader.warp = false
         if (leader || trip.current !== id || guide.current) finish('Walk stopped')
         trip.current = id
       } else if (trip.current !== id || leader?.warp) {
@@ -369,6 +374,8 @@ export function Pilot(props: PilotProps) {
               punt: undefined,
             })
             kcc.place(player, p)
+            const hop = transition.commit(p)
+            if (hop) onArrivalFrame(camera, () => transition.ready(hop))
             beforeSeat.current = undefined
             lastEmit.current = 0
             teleported.current = true

@@ -346,6 +346,12 @@ async function travel(page: Page, observer: Page) {
 
   // A plain pin is unrestricted by the named destination directory. Use a
   // clear pavement on the west side of the Guildhall and observe from tab B.
+  await page.keyboard.press('h')
+  await page.keyboard.press('m')
+  await map.waitFor()
+  await page.keyboard.press('Escape')
+  await map.waitFor({ state: 'hidden' })
+  assert.equal(await page.getByTitle('Travel map').isVisible(), false)
   await page.keyboard.press('m')
   const surface = map.getByLabel('Map of central Cambridge')
   const box = await surface.boundingBox()
@@ -368,11 +374,24 @@ async function travel(page: Page, observer: Page) {
   })
   await map.getByText('Dropped pin', { exact: true }).first().waitFor()
   assert.equal(await pin.getAttribute('aria-pressed'), 'false')
+  const jump = await page.locator('.travel-fade').evaluateHandle((fade) => {
+    const events: boolean[] = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records) events.push(record.oldValue === null)
+      if (events.length >= 2) observer.disconnect()
+    })
+    observer.observe(fade, { attributes: true, attributeFilter: ['data-active'], attributeOldValue: true })
+    return events
+  })
   await map.getByRole('button', { name: 'Teleport here' }).click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(p.y) < 0.05),
     'Pin teleport not visible to partner'
   )
+  await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
+  assert.deepEqual(await jump.jsonValue(), [true, false])
+  assert.equal(await page.getByTitle('Travel map').isVisible(), false)
+  await page.keyboard.press('h')
 
   await page.keyboard.press('m')
   const search = map.getByRole('searchbox')
@@ -438,8 +457,30 @@ async function travel(page: Page, observer: Page) {
   console.log('Court alternatives, a local chapel walk and exterior-only arrivals passed in two tabs.')
 
   poses.length = 0
-  await ask(page, 'teleport me to King’s Parade')
+  await page.keyboard.press('h')
+  await page.keyboard.press('p')
+  const request = page.getByPlaceholder('Ask for anything…')
+  // The sax is outside the opening map's safe margin. The HUD stays
+  // hidden while travelling, so the minimap cannot refresh our position.
+  await request.fill('teleport to Street saxophonist')
+  await request.press('Enter')
+  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 210.6, p.z + 239.4) < 2), 'Sax teleport failed')
+  await page.keyboard.press('m')
+  const marker = await map.locator('.city-pin').boundingBox()
+  assert(
+    marker && Math.abs(marker.y + marker.height - box.y - box.height / 2) < 8,
+    'Map opened at old position'
+  )
+  await page.keyboard.press('Escape')
+  await map.waitFor({ state: 'hidden' })
+  poses.length = 0
+  await page.keyboard.press('p')
+  await request.fill('teleport me to King’s Parade')
+  await request.press('Enter')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Pip teleport failed')
+  assert.equal(await page.getByTitle('Travel map').isVisible(), false)
+  assert.equal(await page.locator('.reticle').isVisible(), false)
+  await page.keyboard.press('h')
   const view = poses.at(-1)!
   poses.length = 0
   await ask(page, 'walk me to Cambridge Wine Merchants')

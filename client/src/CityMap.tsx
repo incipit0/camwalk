@@ -190,7 +190,10 @@ export function CityMap({
   waypoint,
   ...travel
 }: CityMapProps) {
-  const [me, setMe] = useState(() => ({ ...pose.current! }))
+  const [tracked, setTracked] = useState(() => ({ ...pose.current! }))
+  // The hidden minimap stops polling. Atlas sets its projection on mount,
+  // before the next animation frame can report a walk or a teleport.
+  const me = useMemo(() => (open && pose.current ? { ...pose.current } : tracked), [open, pose, tracked])
   const [friends, setFriends] = useState(teammates)
   useEffect(() => {
     const live = new Map(teammates.map((p) => [p.id, p]))
@@ -220,7 +223,7 @@ export function CityMap({
       const p = pose.current
       if (p && now - last > 32) {
         const { x, z, yaw } = p
-        setMe((old) => (old.x === x && old.z === z && old.yaw === yaw ? old : { ...p }))
+        setTracked((old) => (old.x === x && old.z === z && old.yaw === yaw ? old : { ...p }))
         last = now
       }
       frame = requestAnimationFrame(update)

@@ -113,14 +113,51 @@ async function until(check: () => boolean, message: string) {
   }
 }
 
-async function follow(b: Page, mode: string) {
+async function follow(b: Page, mode: string, pending = false) {
   await b.bringToFront()
   await b.keyboard.press('m')
   await b.getByRole('button', { name: 'Locate Rowan' }).click()
   await b.getByText(/X [\d.-]+ · Z [\d.-]+ m/).waitFor()
-  await b.screenshot({ path: 'test-results/team-map.png' })
+  if (!pending) await b.screenshot({ path: 'test-results/team-map.png' })
   await b.getByRole('button', { name: mode }).click()
+  if (!pending) await b.getByText('Stop following Rowan').waitFor()
+}
+
+// Hold only follow messages, preserving the order the server receives.
+// A late cancellation can silently defeat the server's cycle guard.
+async function retryFollow(b: Page) {
+  const queue = await b.evaluateHandle(() => {
+    const send = WebSocket.prototype.send
+    const held: (() => void)[] = []
+    const commands: string[] = []
+    let waiting = true
+    WebSocket.prototype.send = function (data) {
+      if (typeof data === 'string' && /^42\d*\["follow",/.test(data)) {
+        commands.push(data.endsWith(',null]') ? 'stop' : 'follow')
+        if (waiting) return void held.push(() => send.call(this, data))
+      }
+      send.call(this, data)
+    }
+    return {
+      release() {
+        waiting = false
+        held.forEach((send) => send())
+      },
+      finish() {
+        WebSocket.prototype.send = send
+        return commands
+      },
+    }
+  })
+  await follow(b, 'Teleport & follow', true)
+  await b.keyboard.press('w')
+  await b.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
+  await follow(b, 'Follow on foot', true)
+  await follow(b, 'Teleport & follow', true)
+  await queue.evaluate((q) => q.release())
   await b.getByText('Stop following Rowan').waitFor()
+  const commands = await queue.evaluate((q) => q.finish())
+  assert.deepEqual(commands, ['follow', 'stop', 'follow', 'stop', 'follow'])
 }
 
 try {
@@ -346,7 +383,7 @@ try {
   await until(() => moves.some((p) => p.z < -14), 'Follower did not resume after the leader moved')
   await b.keyboard.press('s')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })
-  await follow(b, 'Teleport & follow')
+  await retryFollow(b)
   await a.bringToFront()
   await a.getByTitle('Text chat').click()
   await a.getByPlaceholder('Say hello…').fill('/pip teleport me to Market Square')

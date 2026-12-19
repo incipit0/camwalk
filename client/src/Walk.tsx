@@ -35,6 +35,7 @@ import {
   type Waypoint,
 } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
+import { travelTransition, TravelTransition } from './travelTransition'
 import { CityMap } from './CityMap'
 import { MarketMenu, servingLabel } from './MarketMenu'
 import { Bell, Pip } from './Dialogs'
@@ -43,7 +44,7 @@ import { HelpButton, HelpDialog } from './ProjectLinks'
 import { type Place, outdoor } from './three/layout'
 import { audioContext, chime } from './sound'
 import { servingCue, servingSound } from './audio/servingSound'
-import { streetSound } from './audio/streetSound'
+import { streetSound, type Listening } from './audio/streetSound'
 import { tipCoins } from './three/life/tipCoins'
 import { StreetConditions } from './three/life/conditions'
 import { useVoice, VoiceControls, VoiceSettings } from './voice'
@@ -63,29 +64,18 @@ type Props = {
   token: string
   switchTeam: (id: string) => Promise<void>
 }
-type Overlay =
-  | 'guide'
-  | 'pip'
-  | 'chat'
-  | 'settings'
-  | 'voice'
-  | 'friends'
-  | 'help'
-  | 'hidden'
-  | MarketStall
-  | null
+type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
 export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
   const tripId = useRef(0)
   const [travel, setTravel] = useState<Travel | null>(null)
-  const following = useRef<Leader>()
+  const following = useRef<Leader | 'pending'>()
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)
-  const [overlay, setOpen] = useState<Overlay>(null)
-  const hudHidden = overlay === 'hidden'
-  const open = hudHidden ? null : overlay
+  const [open, setOpen] = useState<Overlay>(null)
+  const [hudHidden, setHudHidden] = useState(false)
   const [toast, setToast] = useState('')
   const [chat, setChat] = useState<Chat[]>([])
   const [message, setMessage] = useState('')
@@ -119,9 +109,23 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     }
   }, [socket, servedAt, servedTo])
   const talking = voice.speaking.size > 0 || voice.localSpeaking
-  const mix = useRef({ night, rain, talking })
+  const mix = useRef<Listening>({ night, rain, talking })
+  const fade = useRef<HTMLDivElement>(null)
+  const transition = useMemo(
+    () =>
+      travelTransition(
+        (active) => fade.current?.toggleAttribute('data-active', active),
+        (pose) => mix.current.onJump?.(pose)
+      ),
+    []
+  )
   useEffect(() => {
-    mix.current = { night, rain, talking }
+    const layer = fade.current!
+    layer.addEventListener('transitionrun', transition.scheduled)
+    return () => layer.removeEventListener('transitionrun', transition.scheduled)
+  }, [transition])
+  useEffect(() => {
+    Object.assign(mix.current, { night, rain, talking })
   }, [night, rain, talking])
   useEffect(() => {
     if (sound && !waiting && typeof window.AudioContext?.prototype.createStereoPanner === 'function')
@@ -145,12 +149,17 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     setToast('')
     close()
     const host = room.members.find((p) => p.id === meet)
+    if (host) transition.begin()
     setTravel(
       host ? { id, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot } : null
     )
-  }, [room.code, meet])
+    return transition.reset
+  }, [room.code, meet, transition])
   useEffect(() => {
     const track = (p: Pose) => {
+      // A server correction can move the crew back to Mill Lane.
+      if (following.current === 'pending') stopTravel()
+      mix.current.onJump?.(p)
       currentPosition.current = p
       setStreet(streetName(p))
     }
@@ -165,7 +174,10 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     timeout.current = window.setTimeout(() => setToast(''), 3600)
   }
   function stopTravel() {
+    transition.cancelPending()
     tripId.current++
+    // Clear even a pending follow before sending a replacement. Clearing
+    // from an old reply could undo the new request and defeat cycle checks.
     if (following.current) socket.emit('follow', null)
     following.current = undefined
     setTravel(null)
@@ -174,12 +186,15 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     stopTravel()
     close()
     const id = tripId.current
+    if (mirror) transition.begin()
+    following.current = 'pending'
     socket.emit('follow', player.id, (pose) => {
-      if (id !== tripId.current) {
-        if (pose && !following.current) socket.emit('follow', null)
-        return
+      if (id !== tripId.current) return
+      if (!pose) {
+        following.current = undefined
+        transition.cancelPending()
+        return notify('Can’t follow this player. Check they’re still here and not following you.')
       }
-      if (!pose) return notify('Can’t follow this player. Check they’re still here and not following you.')
       // Start from the server pose, since the map refreshes at a lower frequency.
       following.current = { id: player.id, pose, slot: me.slot, mirror, warp: mirror }
       setWaypoint(undefined)
@@ -203,15 +218,18 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
   useEffect(() => {
     function track(id: string, pose: Pose, teleport?: boolean) {
       const leader = following.current
-      if (!leader || leader.id !== id) return
+      if (!leader || leader === 'pending' || leader.id !== id) return
       leader.pose = pose
-      if (teleport && leader.mirror) leader.warp = true
+      if (teleport && leader.mirror) {
+        leader.warp = true
+        if (!open && !waiting) transition.begin()
+      }
     }
     socket.on('moved', track)
     return () => {
       socket.off('moved', track)
     }
-  }, [socket])
+  }, [socket, transition, open, waiting])
   function finishTravel(id: number, message?: string) {
     if (id !== tripId.current) return
     stopTravel()
@@ -231,6 +249,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     close()
     const entrance = exteriorEntrances.get(destination.name)
     const label = entrance ? entrance + ' · Exterior only' : destination.name
+    if (kind === 'teleport') transition.begin()
     setTravel({ id: tripId.current, point: destination.pos, label, kind })
     if (kind === 'walk') notify('Walking to ' + label + ' · WASD to stop')
   }
@@ -274,8 +293,11 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      // Pilot only receives a Travel once the server replies.
+      if (!open && following.current === 'pending' && /^(Key[WASDE]|Space|Escape)$/.test(e.code)) stopTravel()
       if (e.key === 'Escape') {
-        close()
+        if (open) close()
+        else setHudHidden(false)
         return
       }
       if (
@@ -286,7 +308,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         return
       if (!open && e.code === 'KeyH') {
         e.preventDefault()
-        setOpen((current) => (current === 'hidden' ? null : 'hidden'))
+        setHudHidden((hidden) => !hidden)
         return
       }
       if ((open === null || open === 'guide') && e.code === 'KeyM') {
@@ -353,6 +375,12 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
     setMessage('')
   }
   function releaseForHud(e: React.SyntheticEvent) {
+    if (
+      following.current === 'pending' &&
+      e.target instanceof Element &&
+      e.target.closest('.stick, .jump, .prompt')
+    )
+      stopTravel()
     if (canvas.current && document.pointerLockElement === canvas.current && e.target !== canvas.current)
       document.exitPointerLock()
   }
@@ -364,19 +392,22 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
       onPointerDownCapture={releaseForHud}
       onClickCapture={releaseForHud}
     >
-      <StreetConditions.Provider value={weather}>
-        <World
-          speaking={voice.speaking}
-          {...{ travel, finishTravel, hudHidden }}
-          {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
-          localMove={(p) => {
-            currentPosition.current = p
-            setStreet(streetName(p))
-          }}
-          settings={() => setOpen('settings')}
-          paused={waiting || !!open}
-        />
-      </StreetConditions.Provider>
+      <TravelTransition.Provider value={transition}>
+        <StreetConditions.Provider value={weather}>
+          <World
+            speaking={voice.speaking}
+            {...{ travel, finishTravel, hudHidden }}
+            {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
+            localMove={(p) => {
+              currentPosition.current = p
+              setStreet(streetName(p))
+            }}
+            settings={() => setOpen('settings')}
+            paused={waiting || !!open}
+          />
+        </StreetConditions.Provider>
+      </TravelTransition.Provider>
+      <div ref={fade} aria-hidden="true" className="travel-fade" />
       <header className="location">
         <button className="key" title="Travel map" onClick={() => setOpen('guide')}>
           <MapPin size={19} />
@@ -420,7 +451,7 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
         open={open === 'guide'}
         onOpen={() => setOpen('guide')}
         onClose={close}
-        hidden={hudHidden || (!!open && open !== 'guide')}
+        hidden={open !== 'guide' && (hudHidden || !!open)}
       />
       <div className="osm-credit">
         <a href="/reconstructions/credits.html" target="_blank" rel="noreferrer">

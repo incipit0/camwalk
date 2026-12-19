@@ -6,6 +6,24 @@
   visibility: hidden;
   pointer-events: none;
 }
+/* Arm the delay on the compositor before the district changes. Quick hops
+   cancel it before it becomes visible. Keep the controls live throughout. */
+.travel-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #324e51, #122829);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .travel-fade {
+    transition: opacity 180ms ease-out;
+  }
+  .travel-fade[data-active] {
+    opacity: 0.94;
+    transition: opacity 160ms ease-in-out 120ms;
+  }
+}
 .tools,
 .location {
   position: absolute;
