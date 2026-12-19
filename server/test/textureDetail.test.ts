@@ -26,7 +26,7 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   let live = 0
   let peak = 0
   const variables = {
-    __CAMWALK_PREVIEW_URLS__: urls,
+    __CAMWALK_PREVIEW_URLS__: { ...urls, '/materials/asphalt-diff.jpg': '/road.webp' },
     Image: class {
       onload?: () => void
       fetchPriority = 'auto'
@@ -152,7 +152,8 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   // At the reverse Parade start the corner may be visible for three
   // seconds before Chrome reaches its image. Keep it while the preview
   // queue is moving, but bypass it if the transfer really does stall.
-  t.after(beginTextureDetail())
+  const finish = beginTextureDetail()
+  t.after(finish)
   cancelled = false
   const corner = new Texture()
   const stalled = startPreview(corner, files[3])
@@ -200,4 +201,27 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   now += 600
   await sample()
   assert(active().includes(interior.name))
+  finish()
+
+  // A jump from King's Parade to Mill Road can keep the same asphalt
+  // in view. Preserve the download and start at most one more full map.
+  t.after(beginUploads(gl))
+  t.after(beginTextureDetail())
+  const asphalt = new Texture()
+  await startPreview(asphalt, '/materials/asphalt-diff.jpg')
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const ongoing = requests.at(-1)!
+  assert.deepEqual(active(), [asphalt.name])
+  endUploads(gl)
+  camera.position.x = 100
+  shop.material.map = asphalt
+  shop.position.set(100, 0, -6)
+  shop.updateMatrixWorld()
+  paving.position.x = 100
+  paving.updateMatrixWorld()
+  opaque.splice(0, opaque.length, shop, paving)
+  await sample()
+  await sample()
+  assert.equal(ongoing.signal.aborted, false)
+  assert.deepEqual(active(), [asphalt.name, normalMap.name])
 })

@@ -4,6 +4,7 @@ import { usePhoto } from './usePhoto'
 import { type Vec2 } from '../geo'
 import { bicycle } from './furniture'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
 import { Panels } from './MarketPhoto'
 import type { Kit } from './kit'
 import { nightGlow } from './materials'
@@ -291,6 +292,7 @@ function Exposure({
   strength?: number
 }) {
   const map = usePhoto('/trinity/' + file + '.jpg')
+  const ref = usePrepareShader()
   const geometry = useMemo(create, [create])
   const material = useMemo(() => {
     const m = new T.MeshStandardMaterial({ map, color: new T.Color().setScalar(strength), roughness: 0.78 })
@@ -322,7 +324,7 @@ function Exposure({
     [geometry, map, material]
   )
   if (!map.image) return null
-  return <mesh geometry={geometry} material={material} receiveShadow />
+  return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
 }
 
 export function TrinityPhoto() {

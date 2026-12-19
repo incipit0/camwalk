@@ -13,9 +13,9 @@ import { senateHouse } from './Senate'
 import { hillDetail, replacesHillWall } from './SenateHill'
 import { guildReturn } from './Guildhall'
 import { hasParadePhoto } from './ParadePhoto'
-import { ShapeUtils, Vector2 } from 'three'
+import { Box2, ShapeUtils, Vector2 } from 'three'
 import { city, type Feature, type Vec2 } from '../geo'
-import type { Kit } from './kit'
+import { inSections, type Kit } from './kit'
 import { buildings, length, nearest, yawOf } from './streetPlan'
 
 type Point = [number, number, number]
@@ -64,31 +64,32 @@ function roof(k: Kit, b: Feature, h: number, rise: number, finish: string, sampl
   }
   if (sample) return sample(k, finish, flat, triangles, lift)
   const mid = (a: Point, b: Point) => lift((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)
-  // Split across a ridge rather than building a rectangular roof per wall.
-  // The same edge on adjacent triangles gets the same heights.
-  function fill(a: Point, b: Point, c: Point, depth = 0) {
-    if (depth < 6) {
-      const p = mid(a, b),
-        q = mid(b, c),
-        r = mid(c, a)
-      const u = Math.abs(p[1] - (a[1] + b[1]) / 2)
-      const v = Math.abs(q[1] - (b[1] + c[1]) / 2)
-      const w = Math.abs(r[1] - (c[1] + a[1]) / 2)
-      const max = Math.max(u, v, w)
-      if (max > 0.24) {
-        if (max === u) {
-          fill(a, p, c, depth + 1)
-          fill(p, b, c, depth + 1)
-        } else if (max === v) {
-          fill(b, q, a, depth + 1)
-          fill(q, c, a, depth + 1)
-        } else {
-          fill(c, r, b, depth + 1)
-          fill(r, a, b, depth + 1)
-        }
-        return
-      }
+  // Each lift scans every wall. Both children inherit one edge midpoint
+  // and share the midpoint of the new edge from the ridge to the far corner.
+  function split(a: Point, b: Point, c: Point, ab: Point, bc: Point, ca: Point, remaining: number) {
+    if (remaining === 1) {
+      emit(a, ab, c)
+      emit(ab, b, c)
+      return
     }
+    const shared = mid(ab, c)
+    fill(a, ab, c, shared, ca, remaining - 1)
+    fill(ab, b, c, bc, shared, remaining - 1)
+  }
+  function fill(a: Point, b: Point, c: Point, bc: Point, ca: Point, remaining = 6) {
+    const ab = mid(a, b)
+    const u = Math.abs(ab[1] - (a[1] + b[1]) / 2)
+    const v = Math.abs(bc[1] - (b[1] + c[1]) / 2)
+    const w = Math.abs(ca[1] - (c[1] + a[1]) / 2)
+    const max = Math.max(u, v, w)
+    if (max > 0.24) {
+      // Rotate the triangle so the chosen ridge is always on the first edge.
+      if (max === u) split(a, b, c, ab, bc, ca, remaining)
+      else if (max === v) split(b, c, a, bc, ca, ab, remaining)
+      else split(c, a, b, ca, ab, bc, remaining)
+    } else emit(a, b, c)
+  }
+  function emit(a: Point, b: Point, c: Point) {
     // The kit uses local X / Y for non-horizontal mapped triangles. Use the
     // slope's longer horizontal axis to prevent smearing rows of slate.
     const dyB = b[1] - a[1],
@@ -104,9 +105,12 @@ function roof(k: Kit, b: Feature, h: number, rise: number, finish: string, sampl
       b = flat[l],
       c = flat[j]
     const centre = lift((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)
-    fill(a, b, centre)
-    fill(b, c, centre)
-    fill(c, a, centre)
+    const toA = mid(centre, a),
+      toB = mid(centre, b),
+      toC = mid(centre, c)
+    fill(a, b, centre, toB, toA)
+    fill(b, c, centre, toC, toB)
+    fill(c, a, centre, toA, toC)
   }
   if (across.length)
     k.at(0, 0, 0, Math.PI / 2, () => {
@@ -677,11 +681,30 @@ for (const b of [...ordinary, ...special]) {
 }
 export const districts = [...grid].map(([key, group]) => {
   const [x, z] = key.split(',').map(Number)
+  // The first vertex assigns the cell, but a college can extend well into
+  // the next one. Use the actual shells to prioritise a travel arrival.
+  const point = new Vector2()
+  const bounds = group.map((b) => {
+    const box = new Box2()
+    for (const p of b.points) box.expandByPoint(point.fromArray(p))
+    return box
+  })
   return {
     key,
     x: (x + 0.5) * 100,
     z: (z + 0.5) * 100,
-    paint: (k: Kit, sample?: RoofSampler) => group.forEach((b) => building(k, b, sample)),
+    distance(x: number, z: number) {
+      point.set(x, z)
+      let d = Infinity
+      for (const box of bounds) d = Math.min(d, box.distanceToPoint(point))
+      return d
+    },
+    ...inSections(function* (k: Kit, sample?: RoofSampler) {
+      for (const b of group) {
+        building(k, b, sample)
+        yield
+      }
+    }),
   }
 })
 

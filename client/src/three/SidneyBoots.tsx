@@ -1,6 +1,8 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, Suspense } from 'react'
+import { usePhoto, useProjectionCleanup } from './usePhoto'
+import { usePrepareShader } from './Optics'
 import * as T from 'three'
-import { build, disposeGroup, type Kit } from './kit'
+import { build, disposeGroup, paintedSheet, type Kit } from './kit'
 import { Panels } from './MarketPhoto'
 import { photo, nightGlow } from './materials'
 import { length, yawOf } from './streetPlan'
@@ -53,6 +55,7 @@ function plate(root: T.Group, p: Panels, img: T.Texture, gain = 1, emission = 0,
   const mesh = new T.Mesh(p.geometry(), material)
   mesh.receiveShadow = true
   root.add(mesh)
+  return material
 }
 
 function patch(p: Panels, a: number, b: number, y: number, Y: number, crop: Crop, z: number) {
@@ -200,11 +203,7 @@ function upper(k: Kit, windows: Panels) {
 
 // The sign, its edge lights and the oval tablet are separate surfaces.
 // Render the lettering once at close-up resolution for the 4x lens.
-function signAtlas() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 2048
-  canvas.height = 1024
-  const c = canvas.getContext('2d')!
+function signAtlas(c: CanvasRenderingContext2D, scale: number) {
   c.textBaseline = 'middle'
   c.textAlign = 'center'
   for (let i = 0; i < 4; i++) {
@@ -219,7 +218,7 @@ function signAtlas() {
   }
   c.fillStyle = '#f2f9ff'
   c.shadowColor = '#a6caff'
-  c.shadowBlur = 7
+  c.shadowBlur = 7 * scale
   c.font = 'bold 106px Arial,sans-serif'
   c.fillText('pharmacy', 524, 133, 539)
   c.fillText('beauty', 1505, 133)
@@ -243,10 +242,6 @@ function signAtlas() {
     )
   )
   c.restore()
-  const map = new T.CanvasTexture(canvas)
-  map.anisotropy = 8
-  map.colorSpace = T.SRGBColorSpace
-  return map
 }
 
 function greenCross(k: Kit, x: number, y: number, z: number, size: number, projecting = false) {
@@ -402,11 +397,7 @@ function shop(k: Kit, p: Panels, f: Panels, side: Panels, sign: Panels) {
 
 // Frame the in-store notices separately from the glass. The historical
 // photograph only resolves a few pixels of text at the main entrance.
-function windowCards(root: T.Group) {
-  const sheet = document.createElement('canvas')
-  sheet.width = 2048
-  sheet.height = 1024
-  const c = sheet.getContext('2d')!
+function windowCards(c: CanvasRenderingContext2D) {
   c.textAlign = 'right'
   c.fillStyle = '#0c2362'
   c.fillRect(0, 0, 512, 1024)
@@ -464,10 +455,11 @@ function windowCards(root: T.Group) {
   c.font = '140px Georgia'
   c.fillText('GIFT', 1792, 402)
   c.fillRect(1600, 468, 384, 4)
-  const map = new T.CanvasTexture(sheet)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
-  const posters = new Panels(sheet.width, sheet.height)
+}
+
+function addCards(root: T.Group) {
+  const { map, onBeforeRender } = paintedSheet(2048, 1024, windowCards)
+  const posters = new Panels(2048, 1024)
   function card(x: number, w: number, y: number, h: number, col: number, z = 0.183) {
     const a = col * 512 + 2,
       b = a + 508
@@ -477,7 +469,7 @@ function windowCards(root: T.Group) {
   card(33.294, 1.268, 0.683, 1.85, 1)
   card(17.722, 1.622, 0.728, 1.811, 2)
   card((pier[4] + pier[5]) / 2, 0.567, 0.621, 0.851, 3, 0.194)
-  plate(root, posters, map, 0.81, 0.167, true)
+  plate(root, posters, map, 0.81, 0.167, true).onBeforeRender = onBeforeRender
 }
 
 // Boxed displays on shallow stands. Keep the coloured packs staggered,
@@ -511,12 +503,11 @@ function createWall() {
   plate(root, windows, doc, 1, 0.112, true)
   plate(root, f, source('boots-front'), 1.09, 0.31, true)
   plate(root, side, source('east-cambridge'), 1.18, 0.255, true)
-  const ink = signAtlas()
-  plate(root, sign, ink, 1, 0.366, true)
-  windowCards(root)
-  addTablet(root, ink)
+  const { map, onBeforeRender } = paintedSheet(2048, 1024, signAtlas)
+  plate(root, sign, map, 1, 0.366, true).onBeforeRender = onBeforeRender
+  addCards(root)
+  addTablet(root, map).onBeforeRender = onBeforeRender
   addPlaques(root)
-  addReflections(root)
   return root
 }
 
@@ -524,11 +515,12 @@ export function SidneyBoots() {
   const model = useMemo(createWall, [])
   useEffect(() => () => disposeGroup(model), [model])
   return (
-    <primitive
-      object={model}
-      position={[bootsFront[0][0], 0, bootsFront[0][1]]}
-      rotation={[0, yawOf(...bootsFront), 0]}
-    />
+    <group position={[bootsFront[0][0], 0, bootsFront[0][1]]} rotation={[0, yawOf(...bootsFront), 0]}>
+      <primitive object={model} />
+      <Suspense fallback={null}>
+        <Reflections />
+      </Suspense>
+    </group>
   )
 }
 
@@ -571,6 +563,7 @@ function emblem(
   )
   face.position.set(x, y, z + 0.009)
   root.add(face)
+  return face.material
 }
 function addPlaques(root: T.Group) {
   // Both markers are visible from the bench. Project the original letterforms
@@ -606,9 +599,18 @@ function addTablet(root: T.Group, atlas: T.Texture) {
   ring.position.set(x, 3.352, 0.327)
   ring.scale.set(0.865, 0.538, 0.862)
   root.add(ring)
-  emblem(root, x, 3.35, 0.318, 0.858, 0.533, atlas, [0.25, 0.875, 0.25, 0.125])
+  return emblem(root, x, 3.35, 0.318, 0.858, 0.533, atlas, [0.25, 0.875, 0.25, 0.125])
 }
-function addReflections(root: T.Group) {
+// Sample the same bank photograph as the facing elevation. Loading the
+// reflection separately keeps a slow image from holding up the shop.
+function Reflections() {
+  const bank = usePhoto('/sidney-south/221.jpg')
+  const ref = usePrepareShader()
+  const glass = useMemo(() => reflections(bank), [bank])
+  useProjectionCleanup(glass.geometry, glass.material)
+  return <primitive ref={ref} object={glass} />
+}
+function reflections(bank: T.Texture) {
   const glass = new Panels(1, 1)
   for (let i = 0; i < pier.length - 1; i++) {
     if (i === 1) continue
@@ -625,7 +627,7 @@ function addReflections(root: T.Group) {
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { opposite: { value: source('99') }, bank: { value: source('221') }, night: nightGlow },
+    uniforms: { opposite: { value: source('99') }, bank: { value: bank }, night: nightGlow },
     vertexShader: `
       varying vec3 pane,front;
       void main(){
@@ -665,5 +667,5 @@ function addReflections(root: T.Group) {
         #include <colorspace_fragment>
       }`,
   })
-  root.add(new T.Mesh(glass.geometry(), mat))
+  return new T.Mesh(glass.geometry(), mat)
 }

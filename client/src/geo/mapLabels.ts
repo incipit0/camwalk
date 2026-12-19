@@ -520,7 +520,6 @@ export function annotations(
             : categories[place.category].color
       const font = area && !compact ? '600 14px Arial,sans-serif' : '600 12px Arial,sans-serif'
       const [x, y] = mapPoint(v, physicalPosition(place))
-      const d = width(title, font) / 2 + (compact ? 8 : 12)
       // Keep the visible dot (4 px radius plus outline) inside the boundary.
       // Its larger click target still reserves 14 px between markers.
       if (
@@ -528,6 +527,9 @@ export function annotations(
         (!clear(reserve(x, y, 14, 14)) || (!interior && !withinCity(...worldPoint(v, [x, y]), 5 / v.scale)))
       )
         continue
+      // Only pins need side offsets. Let text() reject off-screen names
+      // before measuring them, especially when the whole city is open.
+      const d = marked ? width(title, font) / 2 + (compact ? 8 : 12) : 0
       const box = marked
         ? text(title, x - d, y, font, color) ||
           text(title, x + d, y, font, color) ||

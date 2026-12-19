@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { usePhoto } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
@@ -8,6 +9,8 @@ import { WasabiCorner } from './WasabiCorner'
 import { TrinityChambers } from './TrinityChambers'
 import { MarketPassage } from './MarketPassage'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
+import { progressiveTextures } from './textureDetail'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { bicycle } from './furniture'
@@ -621,11 +624,11 @@ function shops(k: Kit) {
   })
 }
 function Projection({ id, exposure, build }: (typeof images)[number]) {
-  const original = usePhoto('/sidney-south/' + id + '.jpg')
+  // Use the same texture that the detail scheduler observes and upgrades.
+  const map = usePhoto('/sidney-south/' + id + '.jpg')
+  const ref = usePrepareShader()
   const geometry = useMemo(build, [build])
   const material = useMemo(() => {
-    const map = original.clone()
-    map.needsUpdate = true
     const m = new T.MeshStandardMaterial({ map, color: new T.Color().setScalar(exposure), roughness: 0.82 })
     m.onBeforeCompile = (shader) => {
       shader.uniforms.nightGlow = nightGlow
@@ -645,7 +648,7 @@ function Projection({ id, exposure, build }: (typeof images)[number]) {
         )
     }
     return m
-  }, [original, exposure])
+  }, [map, exposure])
   useEffect(
     () => () => {
       material.map?.dispose()
@@ -654,19 +657,85 @@ function Projection({ id, exposure, build }: (typeof images)[number]) {
     },
     [geometry, material]
   )
-  if (!original.image) return null
-  return <mesh geometry={geometry} material={material} receiveShadow />
+  if (!map.image) return null
+  return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
 }
+function Shopfront({ children }: { children: ReactNode }) {
+  const ref = usePrepareShader<T.Group>()
+  return <group ref={ref}>{children}</group>
+}
+
+const shopfronts = [
+  {
+    at: bootsFront[0],
+    view: (
+      <Shopfront key="wasabi">
+        <WasabiCorner />
+      </Shopfront>
+    ),
+  },
+  {
+    at: point(bootsFront, 0.5),
+    view: (
+      <Shopfront key="boots">
+        <SidneyBoots />
+      </Shopfront>
+    ),
+  },
+  {
+    at: bootsFront[1],
+    view: (
+      <Shopfront key="trinity">
+        <TrinityChambers />
+      </Shopfront>
+    ),
+  },
+  {
+    at: taylor[1],
+    view: (
+      <Shopfront key="market">
+        <MarketPassage start={point(taylor, 0.294)} corner={taylor[1]} />
+      </Shopfront>
+    ),
+  },
+]
+
+function closest(visible: typeof shopfronts, { x, z }: T.Vector3) {
+  const distance = ({ at }: (typeof shopfronts)[number]) => Math.hypot(at[0] - x, at[1] - z)
+  const next = shopfronts.filter((shop) => !visible.includes(shop)).sort((a, b) => distance(a) - distance(b))[0]
+  return { next, distance: distance(next) }
+}
+
+// These interiors build large canvas atlases and custom materials. Start
+// with the destination, then build one per frame. Leaving cancels the rest.
+function Shopfronts() {
+  const camera = useThree((s) => s.camera)
+  const [visible, show] = useState(() => {
+    if (!progressiveTextures) return shopfronts
+    const { next, distance } = closest([], camera.position)
+    return distance < 30 ? [next] : []
+  })
+  const waited = useRef(0)
+  useFrame(({ gl, camera }, delta) => {
+    if (visible.length === shopfronts.length || gl.getContext().isContextLost()) return
+    const { next, distance } = closest(visible, camera.position)
+    // Give nearby districts the next frame if we are still catching up.
+    // Bound the delay on slower devices. Direct arrivals never wait here.
+    waited.current += delta
+    if (distance > 60 && delta > 1 / 30 && waited.current < 0.25) return
+    waited.current = 0
+    show([...visible, next])
+  })
+  return <>{visible.map((shop) => shop.view)}</>
+}
+
 export function SouthernSidney() {
   return (
     <>
       <Model paint={fosters} />
       <Model paint={church} />
       <Model paint={shops} />
-      <WasabiCorner />
-      <SidneyBoots />
-      <TrinityChambers />
-      <MarketPassage start={point(taylor, 0.294)} corner={taylor[1]} />
+      <Shopfronts />
       {images.map((props) => (
         <Suspense key={props.id} fallback={null}>
           <Projection {...props} />

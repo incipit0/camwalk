@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { type ClientEvents, type Join, type Player, type Room, type ServerEvents } from '@camwalk/shared'
 import { Landing, rememberGuest } from './Landing'
 import { TeamLobby } from './Lobby'
+import { WalkOpening } from './WalkOpening'
 import { sessionKey } from './SignIn'
 import { audioContext, chime, soundOn, toggleSound, voiceOn } from './sound'
 
@@ -157,17 +158,9 @@ export function App() {
         />
       )}
       {(!room.lobby || keepWorld) && (
-        <Suspense
-          fallback={
-            <div className="veil">
-              <div className="paper panel" role="status">
-                Opening Cambridge…
-              </div>
-            </div>
-          }
-        >
+        <WalkOpening hidden={!!room.lobby}>
           <Walk {...{ room, me, meet, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
-        </Suspense>
+        </WalkOpening>
       )}
     </>
   )

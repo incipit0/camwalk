@@ -4,6 +4,7 @@ import * as T from 'three'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
 import { Panels } from './MarketPhoto'
 import { nightGlow, photo } from './materials'
 import { length, yawOf } from './streetPlan'
@@ -554,12 +555,15 @@ function Elevation({ plate }: { plate: Plate }) {
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 export function NorthSidney() {
+  const ref = usePrepareShader<T.Group>()
   return (
     <>
       <Model paint={details} />
-      {northSidneyPlates.map((plate) => (
-        <Elevation plate={plate} key={plate.file} />
-      ))}
+      <group ref={ref}>
+        {northSidneyPlates.map((plate) => (
+          <Elevation plate={plate} key={plate.file} />
+        ))}
+      </group>
     </>
   )
 }

@@ -2,21 +2,15 @@ import { RiverBirds } from './RiverBirds'
 import { XuMemorial } from './XuMemorial'
 import { memorialModels } from './Memorials'
 import { xuZhimo } from '../geo/xuZhimo'
-import {
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { Stars } from '@react-three/drei'
 import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
+import { inSections } from './kit'
+import { DistrictStream, type District } from './districtStream'
+import { progressiveTextures } from './textureDetail'
 import { regionalDistricts } from './Region'
 import { requestDetail, type DetailPack } from './blocks/detailPacks'
 import { ground, details, lamps } from './Streets'
@@ -189,60 +183,62 @@ function FetchDetail({ pack }: { pack: DetailPack }) {
   return null
 }
 
-type Tile = (typeof regionalDistricts)[number]
-function DetailedTile({ tile }: { tile: Tile }) {
-  const { subscribe, revision, packs } = tile.detail!
-  const version = useSyncExternalStore(subscribe, revision)
-  // Replace the fitted geometry through Model's normal disposal path.
-  return <Model key={version} paint={tile.paint} awaitingDetail={version < packs.length} />
+function neighbourhood(blocks: typeof districts, x: number, z: number) {
+  const wanted = new Set<District>()
+  for (const block of blocks) if (Math.hypot(block.x - x, block.z - z) < 285) wanted.add(block)
+  for (const tile of regionalDistricts) if (tile.near(x, z)) wanted.add(tile)
+  return wanted
 }
 
-function RegionalTiles({ x, z }: { x: number; z: number }) {
-  const visible: Tile[] = []
+function nearbyPacks(x: number, z: number) {
   const packs = new Set<DetailPack>()
   for (const tile of regionalDistricts) {
-    if (tile.near(x, z)) visible.push(tile)
     // One diagonal centre update ahead of the 344 m paint radius. Use
     // actual tile extents so a teleport requests its destination directly.
     if (tile.detail && tile.near(x, z, 416)) {
       for (const pack of tile.detail.packs) packs.add(pack)
     }
   }
-  return (
-    <>
-      {Array.from(packs, (pack) => (
-        <FetchDetail key={pack.key} pack={pack} />
-      ))}
-      {visible.map((t) =>
-        t.detail ? <DetailedTile key={t.key} tile={t} /> : <Model key={t.key} paint={t.paint} />
-      )}
-    </>
-  )
+  return Array.from(packs)
 }
 
 export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   const blocks = useMemo(
-    () =>
-      sample
-        ? districts.map((d) => ({ ...d, paint: (k: Parameters<typeof d.paint>[0]) => d.paint(k, sample) }))
-        : districts,
+    () => (sample ? districts.map((d) => ({ ...d, ...inSections((k) => d.sections(k, sample)) })) : districts),
     [sample]
   )
   // Bound detail to a moving set of blocks. The far edge disappears in the fog.
-  const [at, setAt] = useState({ x: 8, z: -13 })
-  useFrame(({ camera }) => {
+  const stream = useMemo(() => new DistrictStream(), [])
+  const centre = useRef({ x: 8, z: -13 })
+  const drawn = useRef(false)
+  const [at, setAt] = useState(centre.current)
+  const packs = useMemo(() => nearbyPacks(at.x, at.z), [at])
+  useLayoutEffect(() => {
+    stream.select(neighbourhood(blocks, centre.current.x, centre.current.z))
+    stream.buildPending(Infinity)
+    return () => stream.dispose()
+  }, [stream, blocks])
+  useFrame(({ camera, gl, scene }) => {
+    if (gl.getContext().isContextLost()) return
     const { x, z } = camera.position
-    if (Math.abs(at.x - x) > 45 || Math.abs(at.z - z) > 45) setAt({ x, z })
+    if (Math.abs(centre.current.x - x) > 45 || Math.abs(centre.current.z - z) > 45) {
+      stream.select(neighbourhood(blocks, x, z))
+      centre.current = { x, z }
+      setAt(centre.current)
+    }
+    stream.buildPending(progressiveTextures ? 5 : Infinity, x, z)
+    // Let the opening view paint all its signs together. Start limiting
+    // new canvases after the first street pass, as the camera moves.
+    if (!drawn.current && gl.renderLists.get(scene, 0).opaque.length) drawn.current = true
+    stream.updateSigns(camera, gl.xr.isPresenting, progressiveTextures && drawn.current)
   })
   return (
     <>
-      {blocks
-        .filter((t) => Math.hypot(t.x - at.x, t.z - at.z) < 285)
-        .map((t) => (
-          <Model key={t.key} paint={t.paint} />
-        ))}
+      <primitive object={stream.root} />
       <Model paint={ground} />
-      <RegionalTiles x={at.x} z={at.z} />
+      {packs.map((pack) => (
+        <FetchDetail key={pack.key} pack={pack} />
+      ))}
       <Model paint={details} />
       {memorialModels.map(({ id, view: [x, z], paint }) =>
         Math.hypot(x - at.x, z - at.z) < 158 ? <Model key={id} paint={paint} /> : null

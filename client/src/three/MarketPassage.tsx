@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
-import { build, disposeGroup, type Kit } from './kit'
+import { build, disposeGroup, paintedSheet, type Kit } from './kit'
 import { Panels } from './MarketPhoto'
 import { nightGlow, photo } from './materials'
 import { length, yawOf } from './streetPlan'
@@ -202,11 +202,7 @@ function passage(k: Kit, w: number) {
 
 // The storefront reference shows the shelves but does not resolve individual
 // packaging. Make one deterministic strip of stock and light it in the recess.
-function shelves() {
-  const sheet = document.createElement('canvas')
-  sheet.width = 1536
-  sheet.height = 768
-  const c = sheet.getContext('2d')!
+function shelves(c: CanvasRenderingContext2D) {
   const palette = [
     '#bba47d',
     '#f8efe0',
@@ -260,18 +256,15 @@ function shelves() {
     c.fillStyle = '#f9e4cc'
     c.fillRect(n * 384 + 9, 54, 366, 7)
   }
-  const map = new T.CanvasTexture(sheet)
-  map.colorSpace = T.SRGBColorSpace
-  map.wrapS = T.RepeatWrapping
-  map.anisotropy = 8
-  return map
 }
 
 // Trace the view through the glass to a shelf, ceiling or floor behind
 // the door. The building collision surface can remain at the shop entrance.
 function interior(geometry: T.BufferGeometry) {
-  const map = shelves()
+  const { map, onBeforeRender } = paintedSheet(1536, 768, shelves)
+  map.wrapS = T.RepeatWrapping
   const material = new T.MeshBasicMaterial({ map })
+  material.onBeforeRender = onBeforeRender
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 pos,wall;\n' +
@@ -440,18 +433,14 @@ function roundel(x: number, z: number, yaw: number) {
   return wall
 }
 
-function labelSheet() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 2048
-  canvas.height = 1024
-  const c = canvas.getContext('2d')!
+function labelSheet(c: CanvasRenderingContext2D, scale: number) {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillStyle = '#1e2530'
   c.fillRect(0, 0, 2048, 320)
   c.shadowColor = '#080a10'
-  c.shadowBlur = 6
-  c.shadowOffsetY = 8
+  c.shadowBlur = 6 * scale
+  c.shadowOffsetY = 8 * scale
   c.font = 'bold 142px Georgia,serif'
   const brass = c.createLinearGradient(0, 96, 0, 232)
   brass.addColorStop(0, '#fff7d3')
@@ -490,10 +479,6 @@ function labelSheet() {
   c.fillStyle = '#659849'
   c.font = '219px "Segoe UI",sans-serif'
   c.fillText('✚ pharmacy', 1145, 862)
-  const map = new T.CanvasTexture(canvas)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
-  return map
 }
 
 // Project the corresponding opposite frontage into the window along the
@@ -593,19 +578,16 @@ function street(start: Vec2, corner: Vec2) {
   }
   const [x, z] = point(g, 0)
   root.add(roundel(x, z, yawOf(...front)))
-  const ink = labelSheet()
-  root.add(
-    new T.Mesh(
-      boards.geometry(),
-      new T.MeshStandardMaterial({
-        map: ink,
-        emissiveMap: ink,
-        emissive: 0xcccccc,
-        emissiveIntensity: 0.68,
-        roughness: 0.44,
-      })
-    )
-  )
+  const { map, onBeforeRender } = paintedSheet(2048, 1024, labelSheet)
+  const signs = new T.MeshStandardMaterial({
+    map,
+    emissiveMap: map,
+    emissive: 0xcccccc,
+    emissiveIntensity: 0.68,
+    roughness: 0.44,
+  })
+  signs.onBeforeRender = onBeforeRender
+  root.add(new T.Mesh(boards.geometry(), signs))
 
   // Rectify only portions unobstructed by the bicycle and pedestrians.
   // The entrance image sits behind the plane of the two display bays.

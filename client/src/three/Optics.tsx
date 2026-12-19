@@ -5,6 +5,9 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { wetness, nightGlow, releaseSharedTextures } from './materials'
 import { startupMark } from './startup'
+import { openingUploads } from './firstUpload'
+import { progressiveTextures } from './textureDetail'
+import { clearPreparation, prepareShader, renderStreet } from './renderStreet'
 
 // One scene render. Reconstruct metric view coordinates from the same depth
 // buffer as the colour pass, so even moving characters contact the street.
@@ -156,21 +159,12 @@ function setup(renderer: T.WebGLRenderer) {
   }
 }
 
-// The clock and Pembroke can finish loading just after the initial compile.
-// Queue only these late meshes, without uploading their off-screen photos.
-const late = new WeakMap<T.Scene, Set<T.Mesh>>()
-export function usePrepareShader() {
+// Survey and verification capture fixed frames. Limit deferred drawing to play.
+export function usePrepareShader<Node extends T.Mesh | T.Group = T.Mesh>() {
   const scene = useThree((s) => s.scene)
-  const ref = useRef<T.Mesh>(null)
+  const ref = useRef<Node>(null)
   useLayoutEffect(() => {
-    const mesh = ref.current
-    if (!mesh) return
-    const queue = late.get(scene) ?? new Set<T.Mesh>()
-    late.set(scene, queue)
-    queue.add(mesh)
-    return () => {
-      queue.delete(mesh)
-    }
+    if (ref.current && progressiveTextures) return prepareShader(scene, ref.current)
   }, [scene])
   return ref
 }
@@ -189,6 +183,7 @@ export function Optics() {
     // Keep all images, vertex arrays, materials and scene objects for reuse.
     function onLoss() {
       lost.current = true
+      clearPreparation(scene)
       renderer.renderLists.dispose()
       fx?.dispose()
       releaseSharedTextures()
@@ -227,7 +222,15 @@ export function Optics() {
   }, [renderer, scene, fx])
   useFrame(({ gl, camera, scene }) => {
     if (lost.current) return
-    if (!fx || gl.xr.isPresenting) return gl.render(scene, camera)
+    if (gl.xr.isPresenting) {
+      // Stereo draws these meshes directly. Do not stage them again on exit.
+      clearPreparation(scene)
+      return gl.render(scene, camera)
+    }
+    // Start linking with the HDR lighting, but avoid drawing a temporary
+    // street and hundreds of signs from the renderer's default position.
+    if (progressiveTextures && openingUploads() && (!fx || prepared.current || !scene.environment)) return
+    if (!fx) return renderStreet(gl, scene, camera)
     const { target, uniforms: u, quad } = fx
     const { width, height } = gl.domElement
     if (width !== target.width || height !== target.height) {
@@ -242,22 +245,18 @@ export function Optics() {
     gl.setRenderTarget(target)
     // Queue links together before the first draw waits for shader uniforms.
     // Compile with the actual HDR target bound so these programs match play.
-    const queue = late.get(scene)
     if (!prepared.current && scene.environment) {
       startupMark('compile-start')
       gl.compile(scene, camera)
       startupMark('compile-end')
       prepared.current = true
-      queue?.clear()
+      clearPreparation(scene)
       // Let shader linking overlap the first physics commit instead of
       // immediately drawing a disposable frame from the default camera.
       gl.setRenderTarget(null)
       return
-    } else if (queue?.size) {
-      for (const mesh of queue) gl.compile(mesh, camera, scene)
     }
-    if (queue?.size) queue.clear()
-    gl.render(scene, camera)
+    renderStreet(gl, scene, camera)
     gl.setRenderTarget(null)
     quad.render(gl)
   }, 1)

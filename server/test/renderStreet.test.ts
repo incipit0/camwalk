@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  Camera,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Scene,
+  Texture,
+  type Material,
+  type WebGLRenderer,
+} from 'three'
+import { clearPreparation, prepareShader, renderStreet } from '../../client/src/three/renderStreet'
+
+function street() {
+  const scene = new Scene()
+  const camera = new Camera()
+  const linking = new Set<Material>()
+  const batches: number[] = []
+  const draws: Mesh[][] = []
+  const renderer = {
+    compile(root: Group, view: Camera, target: Scene) {
+      assert.equal(view, camera)
+      assert.equal(target, scene)
+      batches.push(root.children.length)
+      const materials = new Set<Material>()
+      root.traverse((object) => {
+        if (object instanceof Mesh) {
+          for (const m of [object.material].flat()) materials.add(m)
+        }
+      })
+      return materials
+    },
+    properties: { get: (m: Material) => ({ currentProgram: { isReady: () => !linking.has(m) } }) },
+    render() {
+      const drawn: Mesh[] = []
+      scene.traverseVisible((object) => {
+        if (object instanceof Mesh) drawn.push(object)
+      })
+      draws.push(drawn)
+    },
+  }
+  function draw() {
+    renderStreet(renderer as unknown as WebGLRenderer, scene, camera)
+    return draws.at(-1)
+  }
+  return { scene, linking, batches, draw, renderer }
+}
+
+test('Late shaders link in one batch without withholding unrelated elevations or changing parents', () => {
+  const { scene, linking, batches, draw } = street()
+  const shop = new Group()
+  const window = new Mesh(undefined, new MeshBasicMaterial())
+  const frame = new Mesh()
+  const hidden = new Mesh()
+  hidden.visible = false
+  shop.add(window, frame, hidden)
+  const neighbour = new Mesh()
+  scene.add(shop, neighbour)
+  prepareShader(scene, shop)
+  prepareShader(scene, neighbour)
+  linking.add(window.material)
+  assert.deepEqual(draw(), [frame, neighbour])
+  assert.equal(window.visible, true)
+  assert.equal(hidden.visible, false)
+  assert.equal(neighbour.parent, scene)
+  assert.equal(shop.parent, scene)
+  linking.clear()
+  assert.deepEqual(draw(), [window, frame, neighbour])
+  assert.deepEqual(batches, [2])
+})
+
+test('Cancelling late work and losing a context leaves no old compilation requests', () => {
+  const { scene, linking, batches, draw } = street()
+  const mesh = new Mesh(undefined, new MeshBasicMaterial())
+  scene.add(mesh)
+  const cancel = prepareShader(scene, mesh)
+  cancel()
+  assert.deepEqual(draw(), [mesh])
+  prepareShader(scene, mesh)
+  linking.add(mesh.material)
+  assert.deepEqual(draw(), [])
+  clearPreparation(scene)
+  assert.deepEqual(draw(), [mesh])
+  assert.deepEqual(batches, [1])
+})
+
+test('A failed render restores the visibility of a pending projection', () => {
+  const { scene, linking, draw, renderer } = street()
+  const mesh = new Mesh(undefined, new MeshBasicMaterial())
+  scene.add(mesh)
+  prepareShader(scene, mesh)
+  linking.add(mesh.material)
+  renderer.render = () => {
+    assert.equal(mesh.visible, false)
+    throw new Error('lost')
+  }
+  assert.throws(draw, /lost/)
+  assert.equal(mesh.visible, true)
+})
+
+test('A released program can leave a batch and a pending material has a finite wait', (t) => {
+  const { scene, batches, draw, renderer } = street()
+  let now = 100
+  t.mock.method(performance, 'now', () => now)
+  const waiting = new MeshBasicMaterial()
+  const released = new MeshBasicMaterial()
+  const shop = new Mesh(undefined, [released, waiting])
+  const wall = new Mesh(undefined, released)
+  const front = new Group().add(shop, wall)
+  scene.add(front)
+  prepareShader(scene, front)
+  let polls = 0
+  t.mock.method(renderer.properties, 'get', (material: Material) => {
+    if (material === released) return {}
+    polls++
+    return { currentProgram: { isReady: () => false } }
+  })
+  assert.deepEqual(draw(), [wall])
+  now += 899
+  assert.deepEqual(draw(), [wall])
+  now++
+  assert.deepEqual(draw(), [shop, wall])
+  assert.equal(polls, 2)
+  assert.deepEqual(batches, [1])
+})
+
+test('Simultaneous first views yield between large photos and after five small ones', () => {
+  const { scene, draw, batches } = street()
+  const meshes = [2048, 384, 384, 384, 384, 384, 384].map((width) => {
+    const map = new Texture()
+    map.image = { width, height: width }
+    const mesh = new Mesh(undefined, new MeshBasicMaterial({ map }))
+    scene.add(mesh)
+    prepareShader(scene, mesh)
+    return mesh
+  })
+  assert.deepEqual(draw(), meshes.slice(0, 1))
+  assert.deepEqual(draw(), meshes.slice(0, 6))
+  assert.deepEqual(draw(), meshes)
+  assert.deepEqual(batches, [7])
+})

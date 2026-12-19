@@ -11,7 +11,7 @@ import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
 import { sighs } from './regionalSites'
 import { perimeter, paintPerimeter } from './Perimeter'
-import type { Kit } from './kit'
+import { inSections, type Kit } from './kit'
 import { length, nearest, occupies, roadWidth } from './streetPlan'
 
 type Point = [number, number, number]
@@ -262,19 +262,26 @@ type Tile = {
 const cells = new Map<string, Tile>()
 const roads = new Map<string, Span[]>()
 
-function paintBuildings(k: Kit, key: string, buildings: Feature[]) {
-  const nearby = roads.get(key.split(':')[1]) ?? []
-  for (const b of buildings) {
-    const { front, pavement } = frontage(b, nearby)
-    regionalBuilding(k, b, front, pavement)
-  }
+function distanceSq(c: Tile, x: number, z: number) {
+  const dx = Math.max(c.left - x, 0, x - c.right),
+    dz = Math.max(c.back - z, 0, z - c.forward)
+  return dx * dx + dz * dz
+}
+
+function nearbyRoads(key: string) {
+  return roads.get(key.split(':')[1]) ?? []
+}
+
+function paintBuilding(k: Kit, b: Feature, nearby: Span[]) {
+  const { front, pavement } = frontage(b, nearby)
+  regionalBuilding(k, b, front, pavement)
 }
 
 // Keep the district's street context for doorways without painting scenery.
 export function paintRegionalBuilding(k: Kit, id: string) {
   for (const [key, cell] of cells) {
     const b = cell.buildings.find((b) => b.id === id)
-    if (b) return paintBuildings(k, key, [b])
+    if (b) return paintBuilding(k, b, nearbyRoads(key))
   }
 }
 
@@ -402,11 +409,12 @@ function chunks() {
     // interval beyond the visible fog range so a walking turn never reveals
     // a missing strip. Distance uses the complete bounds of each feature.
     near(x: number, z: number, radius = 344) {
-      const dx = Math.max(c.left - x, 0, x - c.right),
-        dz = Math.max(c.back - z, 0, z - c.forward)
-      return dx * dx + dz * dz < radius ** 2
+      return distanceSq(c, x, z) < radius ** 2
     },
-    paint(k: Kit) {
+    distance(x: number, z: number) {
+      return Math.sqrt(distanceSq(c, x, z))
+    },
+    ...inSections(function* (k: Kit) {
       for (const f of c.grass) {
         const field = ['meadow', 'farmland', 'grassland'].includes(f.tags.landuse)
         plane(k, f, field ? -0.054 : -0.046, field ? 'grass:#9cac59' : 'grass:#78a556')
@@ -431,8 +439,14 @@ function chunks() {
           k.box(a[0] + t * (b[0] - a[0]), 0.504, a[1] + t * (b[1] - a[1]), 0.084, 1.221, 0.077, iron, 0, yaw)
         }
       }
-      paintBuildings(k, key, c.buildings)
-    },
+      // A tile can have a long section of road and no buildings.
+      yield
+      const nearby = nearbyRoads(key)
+      for (const b of c.buildings) {
+        paintBuilding(k, b, nearby)
+        yield
+      }
+    }),
   }))
 }
 

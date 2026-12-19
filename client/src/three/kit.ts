@@ -11,6 +11,75 @@ const up = new T.Vector3(0, 1, 0)
 const signBounds = new T.Sphere()
 const signEye = new T.Vector3()
 
+// Compile with the map in place, then paint only after frustum culling.
+// The first close or sufficiently magnified face upgrades the shared image.
+export function paintedSheet(
+  width: number,
+  height: number,
+  paint: (ctx: CanvasRenderingContext2D, scale: number) => void,
+  anisotropy = 8
+) {
+  const map = new T.Texture()
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = anisotropy
+  let previewFrame = -1
+  let upgrade = false
+  const onBeforeRender: T.Material['onBeforeRender'] = function (
+    this: T.Material,
+    renderer,
+    _scene,
+    camera,
+    geometry,
+    object
+  ) {
+    // A second material may reuse this sheet, as on the Boots emblem.
+    if (map.image?.width === width) {
+      this.onBeforeRender = T.Material.prototype.onBeforeRender
+      return
+    }
+    // One turn can reveal several streets' worth of signs. Paint distant
+    // ones at quarter size if the sheet still spans twice its projected width.
+    // The first close view of either face upgrades the shared artwork.
+    let preview = false
+    if (
+      !upgrade &&
+      progressiveTextures &&
+      camera instanceof T.PerspectiveCamera &&
+      !renderer.xr.isPresenting &&
+      geometry.boundingSphere
+    ) {
+      const sphere = signBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld)
+      const distance = sphere.distanceToPoint(signEye.setFromMatrixPosition(camera.matrixWorld))
+      const diameter = sphere.radius * renderer.domElement.height * camera.projectionMatrix.elements[5]
+      preview = distance > 22 && diameter / distance < Math.max(width, height) / 8
+    }
+    if (preview) {
+      previewFrame = renderer.info.render.frame
+      if (map.image) return
+    } else if (map.image) {
+      // Three can reuse a texture binding for consecutive faces with
+      // the same material. Never invalidate it in the middle of a pass.
+      if (previewFrame === renderer.info.render.frame) {
+        upgrade = true
+        return
+      }
+      map.dispose()
+    }
+    const image: HTMLCanvasElement = map.image ?? document.createElement('canvas')
+    image.width = preview ? Math.ceil(width / 4) : width
+    image.height = preview ? Math.ceil(height / 4) : height
+    // This canvas is copied into a texture once, never composited on
+    // the page. Avoid a separate GPU drawing queue on a busy turn.
+    const ctx = image.getContext('2d', { willReadFrequently: true })!
+    if (preview) ctx.scale(image.width / width, image.height / height)
+    paint(ctx, image.width / width)
+    map.image = image
+    map.needsUpdate = true
+    if (!preview) this.onBeforeRender = T.Material.prototype.onBeforeRender
+  }
+  return { map, onBeforeRender }
+}
+
 // A street can have tens of thousands of triangles in one finish. Grow the
 // typed buffers together and trim once, avoiding large generic JS arrays.
 // Keep the original coordinates until kerbs have been sampled for shelter.
@@ -359,9 +428,41 @@ export class Kit {
     const key = JSON.stringify([width, height, text, background, foreground, style])
     let material = this.signs.get(key)
     if (!material) {
-      const map = new T.Texture()
-      map.colorSpace = T.SRGBColorSpace
-      map.anisotropy = style?.pixelsPerMetre ? 12 : 4
+      const options = style && { ...style }
+      const { map, onBeforeRender } = paintedSheet(
+        width,
+        height,
+        (ctx) => {
+          ctx.fillStyle = background
+          ctx.fillRect(0, 0, width, height)
+          ctx.fillStyle = ctx.strokeStyle = foreground
+          const line = Math.max(1.2, Math.min(height, width) * 0.027)
+          ctx.lineWidth = line
+          if (options?.border ?? !options)
+            ctx.strokeRect(line * 2, line * 2, width - line * 4, height - line * 4)
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          const size = height * (options?.height ?? 0.68)
+          ctx.font =
+            (options?.smallCaps ? 'small-caps ' : '') +
+            (options?.weight ?? 700) +
+            ' ' +
+            size +
+            'px ' +
+            (options?.font ?? 'Georgia,serif')
+          if (options?.tracking) ctx.letterSpacing = options.tracking * size + 'px'
+          const metrics = ctx.measureText(text)
+          const baseline = (height + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
+          const maxWidth = width * (options?.border === false ? 0.969 : 0.906)
+          if (options?.raised) {
+            ctx.fillStyle = 'rgba(9,8,7,.5)'
+            ctx.fillText(text, width * 0.5 + size * 0.016, baseline + size * 0.038, maxWidth)
+            ctx.fillStyle = foreground
+          }
+          ctx.fillText(text, width / 2, baseline, maxWidth)
+        },
+        options?.pixelsPerMetre ? 12 : 4
+      )
       material = new T.MeshStandardMaterial({
         map,
         roughness: 0.53,
@@ -369,75 +470,7 @@ export class Kit {
         emissive: 0x534c42,
         alphaTest: background === 'transparent' ? 0.42 : 0,
       })
-      // The shader can compile with the texture in place. Only allocate and
-      // draw the canvas after frustum culling, before the first GPU upload.
-      const options = style && { ...style }
-      let previewFrame = -1
-      let upgrade = false
-      material.onBeforeRender = function (renderer, _scene, camera, geometry, object) {
-        // One turn can reveal several streets' worth of signs. Paint distant
-        // ones at quarter size, with at least two texels per projected pixel.
-        // The first close view of either face upgrades the shared artwork.
-        let preview = false
-        if (
-          !upgrade &&
-          progressiveTextures &&
-          camera instanceof T.PerspectiveCamera &&
-          !renderer.xr.isPresenting &&
-          geometry.boundingSphere
-        ) {
-          const sphere = signBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld)
-          const distance = sphere.distanceToPoint(signEye.setFromMatrixPosition(camera.matrixWorld))
-          const diameter = sphere.radius * renderer.domElement.height * camera.projectionMatrix.elements[5]
-          preview = distance > 22 && diameter / distance < Math.max(width, height) / 8
-        }
-        if (preview) {
-          previewFrame = renderer.info.render.frame
-          if (map.image) return
-        } else if (map.image) {
-          // Three can reuse a texture binding for consecutive faces with
-          // the same material. Never invalidate it in the middle of a pass.
-          if (previewFrame === renderer.info.render.frame) {
-            upgrade = true
-            return
-          }
-          map.dispose()
-        }
-        const image: HTMLCanvasElement = map.image ?? document.createElement('canvas')
-        image.width = preview ? Math.ceil(width / 4) : width
-        image.height = preview ? Math.ceil(height / 4) : height
-        const ctx = image.getContext('2d')!
-        if (preview) ctx.scale(image.width / width, image.height / height)
-        ctx.fillStyle = background
-        ctx.fillRect(0, 0, width, height)
-        ctx.fillStyle = ctx.strokeStyle = foreground
-        const line = Math.max(1.2, Math.min(height, width) * 0.027)
-        ctx.lineWidth = line
-        if (options?.border ?? !options) ctx.strokeRect(line * 2, line * 2, width - line * 4, height - line * 4)
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        const size = height * (options?.height ?? 0.68)
-        ctx.font =
-          (options?.smallCaps ? 'small-caps ' : '') +
-          (options?.weight ?? 700) +
-          ' ' +
-          size +
-          'px ' +
-          (options?.font ?? 'Georgia,serif')
-        if (options?.tracking) ctx.letterSpacing = options.tracking * size + 'px'
-        const metrics = ctx.measureText(text)
-        const baseline = (height + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
-        const maxWidth = width * (options?.border === false ? 0.969 : 0.906)
-        if (options?.raised) {
-          ctx.fillStyle = 'rgba(9,8,7,.5)'
-          ctx.fillText(text, width * 0.5 + size * 0.016, baseline + size * 0.038, maxWidth)
-          ctx.fillStyle = foreground
-        }
-        ctx.fillText(text, width / 2, baseline, maxWidth)
-        map.image = image
-        map.needsUpdate = true
-        if (!preview) this.onBeforeRender = T.Material.prototype.onBeforeRender
-      }
+      material.onBeforeRender = onBeforeRender
       this.signs.set(key, material)
     }
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
@@ -519,13 +552,46 @@ export class Kit {
     return this.root
   }
 }
+// A district has one painter for the live walk, survey and export. A
+// synchronous caller drains the same sections without yielding to a frame.
+export function inSections<A extends unknown[]>(sections: (kit: Kit, ...args: A) => Iterator<void>) {
+  return {
+    sections,
+    paint(kit: Kit, ...args: A) {
+      const work = sections(kit, ...args)
+      while (!work.next().done) continue
+    },
+  }
+}
+
+function measured<T>(work: () => T) {
+  if (!profiling()) return work()
+  const start = performance.now()
+  const result = work()
+  performance.measure('camwalk:geometry', { start })
+  return result
+}
+
 export function build(paint: (k: Kit) => void) {
-  const start = profiling() ? performance.now() : undefined
-  const k = new Kit()
-  paint(k)
-  const group = k.finish()
-  if (start !== undefined) performance.measure('camwalk:geometry', { start })
-  return group
+  return measured(() => {
+    const k = new Kit()
+    paint(k)
+    return k.finish()
+  })
+}
+
+// Nothing is attached or uploaded until finish. A cancelled job can just
+// drop this closure, including its partial CPU batches.
+export function beginBuild(sections: (k: Kit) => Iterator<void>) {
+  const kit = new Kit()
+  const work = sections(kit)
+  return (until: number) =>
+    measured(() => {
+      while (!work.next().done) {
+        if (performance.now() >= until) return
+      }
+      return kit.finish()
+    })
 }
 export function disposeGroup(root: T.Object3D) {
   const mats = new Set<T.Material>()

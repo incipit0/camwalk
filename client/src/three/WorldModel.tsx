@@ -1,7 +1,18 @@
-import { Component, Suspense, useRef, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useGLTF, Html } from '@react-three/drei'
+import {
+  Component,
+  Suspense,
+  useRef,
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { RigidBody, useAfterPhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier'
+import { useOpeningPhase } from '../WalkOpening'
 import { Neighbourhood, Sunlight } from './Cambridge'
 import { collisionTrimesh } from './CitySurface'
 import { Pembroke } from './Pembroke'
@@ -27,6 +38,7 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 // Wait for a completed simulation step containing the new body before
 // spawning the KCC/props. Imported GLBs still need automatic mesh colliders.
 function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode }) {
+  useOpeningPhase('movement')
   const ref = useRef<RapierRigidBody | null>(null)
   const { world, rapier } = useRapier()
   const attachSurface = useCallback(
@@ -49,13 +61,17 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
   const [ready, show] = useState(false)
   const stepped = useRef(false)
   const gl = useThree((s) => s.gl)
+  // The first fixed step can finish before React commits the player.
+  // Keep the opening active through that gap.
+  useLayoutEffect(() => {
+    if (ready) endUploads(gl)
+  }, [ready, gl])
   useAfterPhysicsStep(() => {
     // Rapier can take several fixed steps before React commits the state
     // update on a busy first frame. Publish readiness only once.
     if (!stepped.current && ref.current && ref.current.numColliders() > 0) {
       stepped.current = true
       startupMark('foundation-stepped')
-      endUploads(gl)
       show(true)
     }
   })
@@ -68,7 +84,7 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
       ) : (
         <RigidBody ref={attachSurface} type="fixed" colliders={false} />
       )}
-      {ready ? children : <Loading />}
+      {ready && children}
     </>
   )
 }
@@ -109,14 +125,8 @@ function LocalCity({ children }: { children: ReactNode }) {
   )
 }
 
-function Loading() {
-  return (
-    <Html center>
-      <div className="world-loading">Opening King’s Parade…</div>
-    </Html>
-  )
-}
 export function WorldModel({ night, rain, children }: { night: boolean; rain: boolean; children: ReactNode }) {
+  useOpeningPhase('street')
   const [custom, setCustom] = useState<boolean>()
   const gl = useThree((s) => s.gl)
   useEffect(() => {
@@ -161,12 +171,12 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
     for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
     preloadSurfaceColours()
   }, [custom])
-  if (custom === undefined) return <Loading />
+  if (custom === undefined) return null
   // Mount the player only once its ground exists. Entering a room never
   // changes the selected model, camera, or physics world.
   const local = <LocalCity>{children}</LocalCity>
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={null}>
       <Sunlight night={night} rain={rain}>
         {custom ? (
           <ModelBoundary fallback={local}>

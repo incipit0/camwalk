@@ -609,6 +609,12 @@
   text-align: left;
   min-height: 51px;
 }
+/* Preserve search, tab order and direct links across the full place list.
+   Off-screen rows can use their minimum height until they approach view. */
+.city-key nav:not(.team-roster) button {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 0px;
+}
 .city-key nav i {
   display: grid;
   place-items: center;

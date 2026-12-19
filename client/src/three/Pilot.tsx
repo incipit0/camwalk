@@ -4,6 +4,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { MathUtils, Ray, Vector3, Euler } from 'three'
 import { canOrderMarket, canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
 import type { Connection } from '../App'
+import { useOpeningPhase } from '../WalkOpening'
 import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
 import { streetTargets } from './streetPlan'
@@ -289,6 +290,8 @@ export function Pilot(props: PilotProps) {
       controls.dispose()
     }
   }, [camera, gl, pose, socket, pad])
+  // The input listeners above are live even if detail is still arriving.
+  useOpeningPhase('ready')
 
   useFrame((_, dt) => props.fleet.step(dt), -3)
   useBeforePhysicsStep(() => {

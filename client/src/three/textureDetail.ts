@@ -229,8 +229,7 @@ export function updateTextureDetail({
   last.copy(camera.position)
   coverage(gl, scene, camera, now)
 
-  // Keep two slots for the current view, even if some of the fixed
-  // opening set is still arriving on a slow connection.
+  // Two slots follow the camera, independently of the fixed opening set.
   let slots = 2
   const queue: Detail[] = []
   const stale: Detail[] = []
@@ -261,7 +260,12 @@ export function updateTextureDetail({
       if (stalled || confirmed) queue.push(item)
     }
     if (item.preview && !item.request) void load(item)
-    if (item.request && !item.preview && !item.opening) slots--
+    // Asphalt can remain in view all the way through a jump. Keep its
+    // request, but count it in the new street's normal detail budget.
+    if (item.request && !item.preview) {
+      if (travel) item.opening = false
+      if (!item.opening) slots--
+    }
   }
   // Give a quick look back a chance to reuse the in-flight download.
   // Only preempt it if another surface now needs the slot.

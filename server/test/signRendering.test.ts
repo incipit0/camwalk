@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
 import { build, disposeGroup } from '../../client/src/three/kit'
-import { signVisibility } from '../../client/src/three/signFaces'
+import { SignBudget, signVisibility } from '../../client/src/three/signFaces'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
 function signs(model: T.Group) {
@@ -93,6 +93,10 @@ test('A zoomed view upgrades both faces once and reuses the painted canvas', (t)
     assert.equal(side.material.map, map)
     assert.equal(map.image, canvas)
   }
+  // The Boots emblem and its fascia use the same artwork on two materials.
+  const emblem = new T.Mesh(front.geometry, new T.MeshStandardMaterial({ map }))
+  emblem.material.onBeforeRender = front.material.onBeforeRender
+  t.after(() => emblem.material.dispose())
   draw(front, 1)
   draw(front, 1)
   assert.deepEqual([canvas.width, canvas.height, draws, map.version], [150, 30, 1, 1])
@@ -101,7 +105,45 @@ test('A zoomed view upgrades both faces once and reuses the painted canvas', (t)
   renderer.info.render.frame++
   draw(front, 1)
   draw(front, 1)
+  draw(emblem, 1)
+  assert.equal(emblem.material.onBeforeRender, T.Material.prototype.onBeforeRender)
   assert.deepEqual([canvas.width, canvas.height, draws, map.version], [600, 120, 2, 2])
+})
+
+test('First distant sign paints are bounded across blocks without delaying nearby or zoomed signs', (t) => {
+  const budget = new SignBudget()
+  const camera = new T.PerspectiveCamera(60, 1, 0.1, 500)
+  const street = build((k) => {
+    for (let i = 0; i < 18; i++) k.sign(i * 0.3, 1, -100, 2, 0.4, String(i), '#222', '#fff')
+  })
+  const next = build((k) => {
+    k.sign(1, 0, -90, 1, 1, 'far', '#111', '#fff')
+    k.sign(1, 0, -4, 1, 1, 'near', '#111', '#fff')
+  })
+  t.after(() => {
+    disposeGroup(street)
+    disposeGroup(next)
+  })
+  const first = signVisibility(street),
+    second = signVisibility(next)
+  const tick = () => {
+    budget.reset(camera)
+    first(camera, false, budget)
+    second(camera, false, budget)
+  }
+  tick()
+  assert.equal(signs(street).filter((s) => s.visible).length, 8)
+  assert.deepEqual(
+    signs(next).map((s) => s.visible),
+    [false, true]
+  )
+  for (const sign of signs(street)) if (sign.visible) sign.material.map!.image = { width: 128 }
+  tick()
+  assert.equal(signs(street).filter((s) => s.visible).length, 16)
+  camera.zoom = 4
+  camera.updateProjectionMatrix()
+  tick()
+  assert.ok([...signs(street), ...signs(next)].every((s) => s.visible))
 })
 
 test('Sign artwork stays local to each model and releases unseen materials without creating a canvas', () => {

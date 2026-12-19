@@ -166,7 +166,6 @@ export function sceneTextures(): Plugin {
         '/memorials/marlowe.jpg',
         '/senate/shop.jpg',
         '/senate/trinity.jpg',
-        '/sidney-south/wasabi-sidney.jpg',
         // No. 5 already has a narrow crop. Nos. 4, 6 and 7 are in foreground.
         ...[2, 3, 9, 10, 11, 12, 13].map((n) => '/parade-photo/' + n + '.jpg'),
       ]
@@ -176,6 +175,7 @@ export function sceneTextures(): Plugin {
         'market-hill',
         'trinity',
         'sidney-north',
+        'sidney-south',
         'sidney-college',
       ]) {
         const files = await readdir(join(root, 'public', folder))
@@ -183,6 +183,12 @@ export function sceneTextures(): Plugin {
           // Market Passage also samples these as reflections via shader
           // uniforms, which don't appear in the camera's diffuse map list.
           if (folder === 'sidney-north' && (file === 'market-passage.jpg' || file === 'books.jpg')) continue
+          // The Boots and Trinity Chambers reflections also sample these
+          // directly through custom uniforms, outside the diffuse map list.
+          if (folder === 'sidney-south' && (file === '99.jpg' || file === '221.jpg')) continue
+          // The Market Passage display and the narrow MODO returns use
+          // small regions of these sheets. Keep their first close view sharp.
+          if (folder === 'sidney-south' && (file === '59.jpg' || file === '102.jpg')) continue
           if (file.endsWith('.jpg')) previewSources.push('/' + folder + '/' + file)
         }
       }

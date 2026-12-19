@@ -69,6 +69,22 @@ canvas {
 .world {
   animation: arrive 0.45s ease-out;
 }
+.world-loading:not(:empty) {
+  position: fixed;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  text-align: center;
+  border-radius: 32px;
+  color: #fff9e6;
+  background: #152828e6;
+  font-size: 16px;
+  pointer-events: none;
+}
 @keyframes arrive {
   from {
     opacity: 0.1;
