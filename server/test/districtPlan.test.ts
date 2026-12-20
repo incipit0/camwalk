@@ -7,8 +7,20 @@ import {
   onArrivalFrame,
   presentArrival,
   showPhoto,
+  sidneyDisplayDelay,
 } from '../../client/src/three/districtPlan'
 import { detailCatalogue } from '../../client/src/three/blocks/detailPacks'
+
+test('Distant Sidney displays yield to the arriving street until close or zoomed', () => {
+  const delay = (metres: number, dt = 1 / 60) => sidneyDisplayDelay(metres, dt, 1, false)
+  assert.equal(delay(210), 2)
+  assert.equal(delay(210, 0.1), 2)
+  assert.equal(delay(185), 0)
+  assert.equal(delay(125, 0.1), 0.25)
+  assert.equal(delay(60, 0.1), 0)
+  assert.equal(sidneyDisplayDelay(210, 0.1, 1.01, false), 0)
+  assert.equal(sidneyDisplayDelay(210, 0.1, 1, true), 0)
+})
 
 function cell(x: number, z = 0) {
   return {

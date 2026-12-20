@@ -33,6 +33,15 @@ export function presentArrival(camera: Camera) {
 
 const interval = 45
 
+// On the distant approach most views of these four frontages are blocked.
+// Spread their canvases out after the street and its photographs arrive.
+// Recheck distance every frame so an approach or a zoom ends the wait.
+export function sidneyDisplayDelay(distance: number, delta: number, zoom: number, stereo: boolean) {
+  if (distance <= 60 || zoom > 1 || stereo) return 0
+  if (distance > 185) return 2
+  return delta > 1 / 30 ? 0.25 : 0
+}
+
 function offset(a: Point, x: number, z: number) {
   return Math.max(Math.abs(a.x - x), Math.abs(a.z - z))
 }

@@ -1,4 +1,5 @@
 import type { Kit } from '../kit'
+export { panel } from '../wallPanel'
 
 export type Point = [number, number, number]
 
@@ -7,14 +8,6 @@ export type Point = [number, number, number]
 export function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, tint: string) {
   k.tri(a, b, c, tint)
   k.tri(a, c, d, tint)
-}
-
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], tint)
 }
 
 // Thin glass sheets use the tile's existing box instances. Place the

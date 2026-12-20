@@ -1,6 +1,7 @@
 import type { Feature } from '../../geo'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { panel as bar } from '../wallPanel'
 import type { BuildingDetail } from './types'
 
 // The 1930s range has a Portland stone arcade to the square and a higher
@@ -19,15 +20,6 @@ const portland = 'portland:#e8d9bf',
 
 // Thin glazing bars lie on the outside of the glass. Only the centre
 // mullion casts a noticeable shadow across the casement.
-function bar(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  k.tri([l, b, z], [r, b, z], [r, t, z], tint)
-  k.tri([l, b, z], [r, t, z], [l, t, z], tint)
-}
-
 function casement(k: Kit, x: number, y: number, w: number, h: number, lights: number, seed: number) {
   const panes = ['glass:#64584e', 'glass:#353841', 'glass:#4e5053', 'glass:#676e70', 'glass:#3c4248']
   const frame = '#ece9db'

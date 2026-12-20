@@ -1,4 +1,7 @@
 import type { Kit } from '../kit'
+import { panel } from '../wallPanel'
+
+export { panel }
 
 type Point = [number, number, number]
 
@@ -7,19 +10,6 @@ export const stone = 'portland:#c3b295'
 export const paint = '#eee9de'
 export const slate = 'slate:#626772'
 export const platformWhite = 'portland:#fcf8f0'
-
-// Keep the hundreds of glazing bars and inlaid panels on the station in
-// the existing colour batches. Only the visible faces need geometry.
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, tint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  const a: Point = [l, b, z],
-    c: Point = [r, t, z]
-  k.tri(a, [r, b, z], c, tint)
-  k.tri(a, c, [l, t, z], tint)
-}
 
 export function horizontal(k: Kit, x: number, y: number, z: number, w: number, d: number, tint: string) {
   const l = x - w / 2,

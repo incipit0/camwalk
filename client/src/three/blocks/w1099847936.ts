@@ -1,6 +1,7 @@
 import type { BuildingDetail } from './types'
 import type { Kit } from '../kit'
 import { shopReveal } from '../trinityReveal'
+import { panel } from '../wallPanel'
 // Separate premises in the 4–6 Trinity Street footprint. Facing these
 // from Tree Court, no.6 is on the left, no.4 on the right.
 // https://jacksontrinity.co.uk/
@@ -315,18 +316,7 @@ function chambers(k: Kit, w: number, h: number) {
         for (const s of offset ? sides : [1]) {
           const u = pier + s * offset,
             t = y + 0.112 * j
-          k.tri(
-            [u - 0.084, t - 0.048, 0.014],
-            [u + 0.084, t - 0.048, 0.014],
-            [u + 0.084, t + 0.048, 0.014],
-            '#514b50'
-          )
-          k.tri(
-            [u - 0.084, t - 0.048, 0.014],
-            [u + 0.084, t + 0.048, 0.014],
-            [u - 0.084, t + 0.048, 0.014],
-            '#514b50'
-          )
+          panel(k, u, t, 0.014, 0.168, 0.096, '#514b50')
         }
       }
     }

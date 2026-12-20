@@ -1,5 +1,8 @@
 import type { Kit } from '../kit'
 import type { Point } from './millParadeRoof'
+import { panel } from '../wallPanel'
+
+export { panel }
 
 // Mill Road façades share a local coordinate system with +Z towards the
 // street. Keep the same triangle diagonal and default Kit texture mapping.
@@ -21,15 +24,6 @@ export function quad(
     k.tri(a, b, c, tint)
     k.tri(a, c, d, tint)
   }
-}
-
-// Flat labels, painted fillets and glazing beads on a solid backing.
-export function panel(k: Kit, x: number, y: number, z: number, w: number, h: number, paint: string) {
-  const l = x - w / 2,
-    r = x + w / 2,
-    b = y - h / 2,
-    t = y + h / 2
-  quad(k, [l, b, z], [r, b, z], [r, t, z], [l, t, z], paint)
 }
 
 export function strip(k: Kit, x: number, y: number, u: number, v: number, z: number, w: number, paint: string) {

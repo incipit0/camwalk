@@ -10,6 +10,7 @@ import { TrinityChambers } from './TrinityChambers'
 import { MarketPassage } from './MarketPassage'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
+import { sidneyDisplayDelay } from './districtPlan'
 import { progressiveTextures } from './textureDetail'
 import { terrainHeight } from '@camwalk/shared'
 import { buildingLevel, wallFooting } from './foundations'
@@ -751,10 +752,8 @@ function Shopfronts() {
   useFrame(({ gl, camera }, delta) => {
     if (visible.length === shopfronts.length || gl.getContext().isContextLost()) return
     const { next, distance } = closest(visible, camera.position)
-    // Give nearby districts the next frame if we are still catching up.
-    // Bound the delay on slower devices. Direct arrivals never wait here.
     waited.current += delta
-    if (distance > 60 && delta > 1 / 30 && waited.current < 0.25) return
+    if (waited.current < sidneyDisplayDelay(distance, delta, camera.zoom, gl.xr.isPresenting)) return
     waited.current = 0
     show([...visible, next])
   })
