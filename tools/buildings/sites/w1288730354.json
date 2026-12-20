@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Amorino",
+      "address": "9 Market Street",
+      "source": "https://www.amorino.com/en/stores/amorino-cambridge",
+      "windows": "The entrance on Market Street lies east of the passage mouth under the upper storeys."
+    },
+    {
+      "name": "Market Passage east return",
+      "source": "https://greatercambridgeplanning.org/media/1521/historic-core-appraisal-2016-market-passage.pdf#page=1",
+      "windows": "The council photographs show two covered displays with arched fields of colour and a window with transoms in the claret return next to a pale beam framing the covered path. A blocked opening sits in the brickwork above."
+    }
+  ],
+  "issues": [
+    "The 2010 view shows the frontage painted white. The model follows the 2016 appraisal’s darker panels under the pale lintel. The printed panels are abstracted and the room is illustrative. Current colours, openings and the service door position remain uncertain."
+  ],
+  "lastVerified": "2026-12-20"
+}

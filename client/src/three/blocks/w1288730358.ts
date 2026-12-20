@@ -1,6 +1,7 @@
 import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
-import type { BuildingDetail } from './types'
+import type { BuildingDetail, Elevation } from './types'
+import { marketBlind } from './marketJoinery'
 
 // The four shopfronts west of Market Passage. Photographs, shop plan and
 // oblique views of the balcony and signs on pp. 5–9 of the 2025 particulars:
@@ -244,7 +245,7 @@ function nero(k: Kit, w: number, drop: number) {
         k.ball(x, y + 0.066, 0.287, 0.099, 0.055, 0.059, level === 1 ? '#e4ac62' : '#b8743c')
       }
     }
-    for (const s of sides) k.box(-2.199 + s * 0.378, y + 0.032, 0.351, 0.128, 0.081, 0.008, pale)
+    for (const s of sides) k.box(-2.199 + s * 0.378, y + 0.032, 0.357, 0.128, 0.081, 0.008, pale)
   }
   k.box(2.243, 0.912, 0.239, 1.96, 0.089, 0.19, '#704b34')
   for (const s of sides) k.box(2.243 + s * 0.893, 0.464, 0.246, 0.067, 0.83, 0.169, '#533623')
@@ -302,6 +303,76 @@ function tacoBell(k: Kit, w: number, drop: number) {
 }
 
 const id = 'w1288730358'
+// Looking south. The dark shop opposite the café has low risers, deep
+// consoles and a long row of blind displays. Original exposure 6 Aug 2010.
+// https://theedkins.co.uk/jo/walks/lamarket2b.jpg
+// https://greatercambridgeplanning.org/media/1521/historic-core-appraisal-2016-market-passage.pdf#page=1
+function blindWindows(k: Kit, face: Elevation) {
+  const { w, h } = face
+  const dark = '#262733'
+  const rail = '#41414b'
+  // facadeRing joins both surveyed edges, including the first 4.53 m
+  // below No. 9. Leave that bay to the two inner walls in coveredWalk.
+  const from = -w / 2 + 4.53
+  const end = w / 2
+  const span = end - from
+  const centre = (from + end) / 2
+  const floor = streetThreshold(k, id, face, centre)
+  const cornice = floor + 3.49
+  const top = h - 0.117
+  k.box(0, (h + cornice) / 2, 0.022, w, h - cornice, 0.061, 'stock:#d3c2a2')
+  k.box(0, top, 0.094, w, 0.165, 0.228, iron)
+  const bays = 7
+  const bay = span / bays
+  k.box(centre, cornice - 0.396, 0.081, span, 0.79, 0.156, dark)
+  k.box(centre, cornice - 0.091, 0.153, span, 0.101, 0.272, rail)
+  k.box(centre, cornice, 0.167, span, 0.085, 0.344, iron)
+  const head = cornice - 0.774
+  for (let i = 0; i < bays; i++) {
+    const x = from + (i + 0.5) * bay
+    const sill = streetThreshold(k, id, face, x) + (i === 1 ? 0.28 : 0.42)
+    const rise = head - sill
+    const glass = bay - 0.248
+    const shade = i < 2 ? '#d0e0da' : i === 4 ? '#deded1' : '#cfdbd6'
+    // The dark ribbon is continuous across the frosted panes. No
+    // lettering from the historical tenant is implied.
+    marketBlind(k, x, sill, head, glass, 0.035, shade)
+    k.box(x, head - 1.407, 0.053, glass, 0.115, 0.012, '#292932')
+    k.box(x, (head + sill) / 2, 0.068, glass, rise, 0.008, pane)
+    k.box(x, sill - 0.284, 0.067, bay, 0.57, 0.12, dark)
+    k.box(x, sill, 0.103, glass + 0.019, 0.068, 0.086, rail)
+    for (const y of [sill + 0.052, head]) k.box(x, y, 0.099, glass, 0.033, 0.062, 'metal:#889198')
+    // A narrower light with a dropped head adjoins some of the large panes.
+    // Its mullion breaks the dark strip. Keep the original sill projection.
+    if (i === 1 || i === 3 || i === 5) {
+      const side = i === 3 ? -1 : 1
+      const narrow = glass * 0.227
+      const u = x + side * ((glass - narrow) / 2 - 0.049)
+      k.box(u, head - 0.123, 0.092, narrow, 0.248, 0.058, dark)
+      k.box(u, head - 0.245, 0.108, narrow, 0.031, 0.058, 'metal:#889198')
+      k.box(u - (side * narrow) / 2, (head + sill) / 2, 0.103, 0.071, rise, 0.083, iron)
+    }
+    for (const s of sides) k.box(x + s * (glass / 2 - 0.027), (head + sill) / 2, 0.1, 0.052, rise, 0.061, iron)
+    const y = Math.min(cornice + 1.495, top - 3.112)
+    k.box(x, y, 0.076, 1.37, 1.98, 0.073, '#5e5044')
+    k.box(x, y, 0.119, 1.204, 1.837, 0.045, 'sash:#ece1ce')
+    k.box(x, y - 1.026, 0.132, 1.573, 0.122, 0.213, stone)
+    k.box(x, y + 1.062, 0.117, 1.496, 0.156, 0.18, 'brick:#d8b599')
+    k.box(x, top - 1.056, 0.078, 1.035, 1.406, 0.074, 'sash:#f0dbc7')
+    k.box(x, top - 1.806, 0.086, 1.329, 0.103, 0.164, stone)
+  }
+  for (let j = 0; j <= bays; j++) {
+    const u = from + j * bay
+    const x = u + (j === 0 ? 0.102 : j === bays ? -0.102 : 0)
+    const foot = streetThreshold(k, id, face, x)
+    k.box(x, (cornice + foot) / 2 - 0.06, 0.095, 0.252, cornice - foot + 0.12, 0.188, dark)
+    k.box(x, foot + 0.17, 0.107, 0.283, 0.39, 0.218, rail)
+    for (const y of [head + 0.094, cornice - 0.217]) k.box(x, y, 0.162, 0.315, 0.073, 0.244, rail)
+    k.box(x, cornice - 0.394, 0.195, 0.217, 0.278, 0.122, '#33343c', 0.39)
+    if (j === 2 || j === 6) k.cyl(x, (top + cornice) / 2, 0.119, 0.047, 0.047, top - cornice, iron, 8)
+  }
+}
+
 export default {
   id,
   name: 'TK Maxx',
@@ -309,6 +380,10 @@ export default {
   view: [162.12, -216.37, 154.3, -222.91, 3.72],
   facade(k, face) {
     const { a, b, w } = face
+    if (a[0] === 168.14 && b[0] === 156.94) {
+      blindWindows(k, face)
+      return true
+    }
     // Two surveyed shop divisions lie within 25 mm of the straightened wall.
     if (a[0] !== 135.42 || b[0] !== 168.14) return false
     const edges = [0, 12.603, 21.131, 29.49, w]

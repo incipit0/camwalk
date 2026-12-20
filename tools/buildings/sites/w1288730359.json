@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Ta Bouche",
+      "address": "10–15 Market Passage",
+      "source": "https://tabouche.co.uk/",
+      "windows": "The west-facing café occupies the inside of the passage bend. The original public approach points at the glazed doors."
+    },
+    {
+      "name": "West elevation",
+      "address": "10–15 Market Passage",
+      "source": "https://greatercambridgeplanning.org/media/1521/historic-core-appraisal-2016-market-passage.pdf#page=1",
+      "windows": "The 2016 appraisal shows pale brick, paired upper sashes with red segmental heads and pilasters below. Jo Edkins’s 6 August 2010 photograph also shows ceramic strips beside the door and projecting awnings."
+    },
+    {
+      "name": "Mash",
+      "address": "15 Market Passage",
+      "source": "https://mashcambridge.com/contact",
+      "windows": "The separate north elevation faces Town and Gown. It keeps the existing sign and entry."
+    }
+  ],
+  "issues": [
+    "The glazed doors follow the existing camera target. Their exact location, the sash spacing, the fabric shades and the tile pattern are estimates.",
+    "No freestanding seating or planters are added. Their arrangement varies and the public lane is narrow."
+  ],
+  "lastVerified": "2026-12-20"
+}

@@ -15,3 +15,32 @@ export function marketSash(k: Kit, x: number, base: number, height: number, pane
   k.box(x, y, 0.138, width, 0.062, 0.081, cream)
   k.box(x, base - 0.098, 0.087, width + 0.29, 0.109, 0.29, '#d7d2c5')
 }
+
+// Frosting in the Market Passage windows sits behind the outer glass.
+// Shade the backing under the head and above the sill in linear light.
+// The outer pane still picks up the moving reflections in plateGlass.
+export function marketBlind(
+  k: Kit,
+  x: number,
+  sill: number,
+  head: number,
+  width: number,
+  z: number,
+  tint: string
+) {
+  const stops = [
+    [sill, 0.39],
+    [sill + 0.154, 0.79],
+    [sill + (head - sill) * 0.51, 1],
+    [head - 0.192, 0.67],
+    [head, 0.24],
+  ]
+  const left = x - width / 2
+  const right = x + width / 2
+  for (let i = 1; i < stops.length; i++) {
+    const [a, low] = stops[i - 1]
+    const [b, high] = stops[i]
+    k.tri([left, a, z], [right, a, z], [right, b, z], tint, undefined, [low, low * 0.93, high * 0.93])
+    k.tri([left, a, z], [right, b, z], [left, b, z], tint, undefined, [low, high * 0.93, high])
+  }
+}

@@ -1,6 +1,9 @@
+import type { Vec2 } from '../../geo'
+import { streetThreshold } from '../coreFrontage'
+import { walks } from '../coveredWalks'
 import type { Kit } from '../kit'
-import type { BuildingDetail } from './types'
-import { marketSash } from './marketJoinery'
+import type { BuildingDetail, Elevation } from './types'
+import { marketBlind, marketSash } from './marketJoinery'
 
 // https://www.amorino.com/en/stores/amorino-cambridge
 // https://admin.amorino.com/wp-content/uploads/2023/06/Ouverture-3.jpg
@@ -82,13 +85,111 @@ function shop(k: Kit, w: number) {
   k.ball(x, 1.778, 0.37, 0.096, 0.103, 0.04, '#de8f84')
 }
 
+// The Gault brickwork runs over the public passage. The west elevation
+// of No. 9 is a blind shop return with a pale header and display recesses.
+// The 2010 Edkins image shows light paint before the darker council view.
+// https://theedkins.co.uk/jo/walks/lamarket1b.jpg
+// https://greatercambridgeplanning.org/media/1521/historic-core-appraisal-2016-market-passage.pdf#page=1
+const sideFinish = '#74363e'
+const lintel = '#eee7d9'
+function returnWall(k: Kit, face: Elevation) {
+  const { w, h } = face
+  const head = walks['w1288730354'].clearance
+  const foot = streetThreshold(k, 'w1288730354', face, 0)
+  const span = head - foot
+  // The actual lower wall is 93 mm thick, centred on this line.
+  k.box(0, foot + span / 2 - 0.079, 0.059, w, span + 0.16, 0.036, sideFinish)
+  k.box(0, head + 0.201, 0.066, w, 0.419, 0.132, lintel)
+  k.box(0, head + 0.44, 0.086, w, 0.083, 0.211, marble)
+  k.box(0, h - 0.112, 0.088, w, 0.182, 0.219, '#6b6458')
+  k.cyl(w / 2 - 0.138, (head + h) / 2, 0.137, 0.051, 0.051, h - head, '#494448', 8)
+  for (const x of [-1.694, 0.642, 2.985]) {
+    const base = streetThreshold(k, 'w1288730354', face, x) + 0.159
+    const height = head - base - 0.402
+    const y = base + height / 2
+    k.box(x, y, 0.085, 1.965, height, 0.034, '#262225')
+    // Looking north out of the tunnel, the nearest window has an interior
+    // behind its transoms. The other two were covered by printed panels.
+    const opening = height - 0.138
+    if (x > 2) {
+      k.box(x, y, 0.11, 1.865, opening, 0.012, 'cafeWindow:#b2a08c')
+      for (const dy of [-0.431, 0.518]) k.box(x, y + dy, 0.132, 1.942, 0.066, 0.051, '#493138')
+      k.box(x - 0.311, y, 0.124, 0.047, height, 0.046, '#493138')
+    } else {
+      marketBlind(k, x, y - opening / 2, y + opening / 2, 1.865, 0.109, '#e0ddd1')
+      // Retain only the arched field of colour, without the former artwork.
+      const edge = (a: number): [number, number, number] => [
+        x + 0.854 * Math.cos(a),
+        y - 0.078 + opening * 0.47 * Math.sin(a),
+        0.116,
+      ]
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 12
+        const b = ((i + 1) * Math.PI) / 12
+        k.tri([x, y - 0.078, 0.116], edge(a), edge(b), '#a65c51', undefined, [
+          1,
+          0.86 - 0.38 * Math.sin(a),
+          0.86 - 0.38 * Math.sin(b),
+        ])
+      }
+    }
+    k.box(x, y, 0.126, 1.865, opening, 0.008, 'plateGlass:#a3a8a2')
+    for (const s of sides) {
+      k.box(x + 0.998 * s, y, 0.123, 0.123, height + 0.106, 0.116, sideFinish)
+      k.box(x, y + (height * s) / 2, 0.115, 1.961, 0.109, 0.105, sideFinish)
+    }
+  }
+  const x = -w / 2 + 0.822
+  const bottom = streetThreshold(k, 'w1288730354', face, x)
+  k.box(x, bottom + 1.05, 0.085, 0.948, 2.15, 0.047, '#4f262d')
+  k.box(x, bottom + 1.058, 0.111, 0.843, 2.079, 0.027, '#633238')
+  k.box(x + 0.305, bottom + 1.056, 0.142, 0.147, 0.032, 0.054, bronze)
+}
+
+// The end wall is only 1.68 m long before the short collinear segment.
+// Place the lintel across both pieces. Keep all fitments above the walk.
+function portal(k: Kit, points: Vec2[], h: number) {
+  const { clearance, lower } = walks['w1288730354']
+  const [x, z] = points[0]
+  const [u, v] = points[7]
+  const width = Math.hypot(x - u, z - v)
+  k.at((x + u) / 2, 0, (z + v) / 2, Math.atan2(z - v, u - x), () => {
+    k.box(0, clearance + 0.21, 0.049, width + 0.043, 0.413, 0.156, lintel)
+    k.box(0, clearance + 0.444, 0.081, width + 0.074, 0.064, 0.203, marble)
+    k.box(0, clearance + 1.44, 0.061, 1.46, 1.935, 0.133, '#514b45')
+    k.box(0, clearance + 1.42, 0.132, 1.292, 1.782, 0.03, 'stock:#8c8170')
+    k.box(0, h - 0.117, 0.086, width + 0.042, 0.155, 0.222, '#6b6458')
+  })
+  const [a, b] = lower.at(-1)!
+  const side = Math.hypot(x - a, z - b)
+  k.box(
+    (x + a) / 2,
+    clearance / 2,
+    (z + b) / 2,
+    side,
+    clearance,
+    0.116,
+    sideFinish,
+    0,
+    Math.atan2(z - b, a - x)
+  )
+}
+
 export default {
   id: 'w1288730354',
   name: 'Amorino · 9 Market Street',
   view: [175.4, -225.28, 172.27, -231.615, 3.11],
   wall: 'stock:#d5c7a7',
   roof: 'slate:#827d7a',
-  facade(k, { w, h, a, b }) {
+  extra(k, building, h) {
+    portal(k, building.points, h)
+  },
+  facade(k, face) {
+    const { w, h, a, b } = face
+    if (a[0] === 165.46 && b[0] === 168.98) {
+      returnWall(k, face)
+      return true
+    }
     if (a[0] !== 168.14 || b[0] !== 175.28) return false
     // The short western section of the survey sits over the passage.
     const passage = 2.30

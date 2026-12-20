@@ -16,7 +16,7 @@ Photo credits are in [Market Hill](../client/public/market-hill/credits.html) an
 
 ## Market Passage
 
-Both mapped nodes are inside `w1288730359` and carry the range 10–15. [Ta Bouche](https://tabouche.co.uk/) uses that range. Its stop faces the west wall on the stretch leading to Market Street, estimated from `n302365014`. That wall has generic windows. The model does not establish the exact bar door.
+Both mapped nodes are inside `w1288730359` and carry the range 10–15. [Ta Bouche](https://tabouche.co.uk/) uses that range. Its stop faces the west wall on the stretch leading to Market Street, estimated from `n302365014`. The [west elevation](../client/src/three/blocks/w1288730359.ts) follows the paired arches and pale pilasters in the [2016 appraisal, p. 1](https://greatercambridgeplanning.org/media/1521/historic-core-appraisal-2016-market-passage.pdf#page=1). [Jo Edkins’s southward view](https://theedkins.co.uk/jo/walks/lamarket2b.jpg) from 6 August 2010 shows the awnings and the long dark shopfront opposite. The glazed doors line up with the existing stop. Their exact position remains uncertain.
 
 [Mash](https://mashcambridge.com/contact) gives 15. Use the door below the MASH sign on the north-facing wall in [EastFrontages.ts](../client/src/three/EastFrontages.ts), opposite Town and Gown. The bar, club and theatre each have a separate stop.
 
