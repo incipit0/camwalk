@@ -126,6 +126,18 @@ function land(point: Vec2, referenceY?: number) {
   assert.ok(streetClear(p.x, p.z))
   return { p, snapped: to.snapped }
 }
+test('Open pins on heightfield rows stay in place at Golding Road and King’s', () => {
+  const pins: Vec2[] = [
+    [2153.35, 1312],
+    [-22, -16],
+  ]
+  for (const pin of pins) {
+    const floor = probeFloor(world, R, ...pin)
+    assert.ok(floor && Math.abs(floor.y - walkHeight(...pin)) < 0.001)
+    assert.equal(land(pin).snapped, false)
+  }
+})
+
 test('Both players can jump on the first step after strafing on King’s Parade', () => {
   for (const slot of [0, 1]) {
     const start = spawn('parade', slot)

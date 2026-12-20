@@ -58,14 +58,26 @@ export function probeFloor(world: Rapier.World, rapier: typeof Rapier, x: number
   // Probe from inside the standing capsule. A low soffit can leave
   // enough clearance for the walker despite being below two metres.
   const origin = floor + standingEyeHeight
-  const ground = world.castRayAndGetNormal(
-    new rapier.Ray({ x, y: origin, z }, down),
-    standingEyeHeight + 0.25,
-    true,
-    rapier.QueryFilterFlags.ONLY_FIXED
-  )
+  const cast = (u: number, v: number) =>
+    world.castRayAndGetNormal(
+      new rapier.Ray({ x: u, y: origin, z: v }, down),
+      standingEyeHeight + 0.25,
+      true,
+      rapier.QueryFilterFlags.ONLY_FIXED
+    )
+  // Vertical rays can miss exactly along a rotated heightfield row.
+  // Borrow the normal just inside a cell on matching dry ground.
+  const centre = cast(x, z)
+  const ground = centre ?? cast(x + 0.002, z + 0.002)
   if (!ground || ground.normal.y < 0.75) return
-  const y = origin - ground.timeOfImpact
+  if (
+    !centre &&
+    (inCam(x, z) ||
+      ground.collider.shapeType() !== rapier.ShapeType.HeightField ||
+      Math.abs(ground.timeOfImpact - standingEyeHeight) > 0.002)
+  )
+    return
+  const y = centre ? origin - centre.timeOfImpact : floor
   if (Math.abs(y - floor) > 0.25) return
   if (onRailwayBelowDeck(x, z, radius + 0.04)) {
     const deck = regionalDeckHeight(x, z)
