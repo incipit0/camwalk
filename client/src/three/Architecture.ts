@@ -13,7 +13,7 @@ import { senateHouse } from './Senate'
 import { hillDetail, replacesHillWall } from './SenateHill'
 import { guildReturn } from './Guildhall'
 import { hasParadePhoto } from './ParadePhoto'
-import { courtEave, riverDrop } from './queensLevels'
+import { arcade, courtBay, courtEave, riverDrop } from './queensLevels'
 import { Box2, ShapeUtils, Vector2 } from 'three'
 import { city, type Feature, type Vec2 } from '../geo'
 import { inSections, rigid, type Kit } from './kit'
@@ -188,9 +188,9 @@ function doorway(
   width: number,
   college: boolean,
   paint: string,
-  fit?: { step: number; plinth: number }
+  fit?: { step: number; plinth: number; head?: number }
 ) {
-  const y = college ? 2.124 : 2.31,
+  const y = college ? 2.124 : (fit?.head ?? 2.31),
     w = doorWidth(width, college)
   const step = fit?.step ?? 0
   k.at(x, step, 0, 0, () => {
@@ -200,7 +200,9 @@ function doorway(
     else {
       k.box(0, y + 0.082, 0.102, w + 0.44, 0.16, 0.29, honey)
       k.box(0, y + 0.18, 0.143, w + 0.543, 0.082, 0.364, chalk)
-      k.box(0, y - 0.294, 0.155, w - 0.212, 0.372, 0.052, 'glass:#6f858f')
+      // Under a fixed arch, shorten the fanlight above the upper panels.
+      const glass = Math.max(0.12, y - 1.938)
+      k.box(0, y - 0.108 - glass / 2, 0.155, w - 0.212, glass, 0.052, 'glass:#6f858f')
     }
     for (const s of [-1, 1]) {
       const u = s * (w / 2 + 0.086)
@@ -255,9 +257,9 @@ function gable(k: Kit, left: number, right: number, h: number, depth: number, ri
   k.box((left + right) / 2, h + rise, -run, right - left + 0.04, 0.173, 0.239, '#87503c')
 }
 
-function queens(k: Kit) {
-  // The President's Lodge presents its timber framing to Cloister Court.
-  k.at(-158.35, 0, 178.52, 0.37724, () => {
+function queens(k: Kit, level?: number) {
+  const { x, z, yaw } = arcade
+  k.at(x, 0, z, yaw, () => {
     // Close the step between the lower river roof and this taller wing.
     const h = courtEave
     k.box(12.291, h - riverDrop / 2, -2.441, 23.502, riverDrop + 0.01, 4.881, fired)
@@ -277,12 +279,14 @@ function queens(k: Kit) {
         const u = left + step * (i + 0.5)
         k.box(u, 1.085, 0.018, step - 0.477, 2.226, 0.096, '#685444')
         arch(k, u, 2.19, 0.072, step - 0.477, 0.729, '#685444', fired)
-        k.box(u, 0.074, 0.155, step, 0.148, 0.384, 'stone:#a69e8e')
-        if (i === 1) k.at(u, 0, 0.061, 0, () => doorway(k, 0, 1.689, false, oak))
-        else {
-          k.box(u, 1.432, 0.084, 1.065, 1.42, 0.063, joint)
-          k.box(u, 1.432, 0.128, 0.928, 1.305, 0.052, 'lattice:#a39780')
-          k.box(u, 0.701, 0.118, 1.199, 0.096, 0.159, honey)
+        const { course, fit, lift } = courtBay(u, i === 1, level)
+        k.box(u, course / 2, 0.155, step, course, 0.384, 'stone:#a69e8e')
+        if (i === 1) {
+          k.at(u, 0, 0.061, 0, () => doorway(k, 0, 1.689, false, oak, fit))
+        } else {
+          k.box(u, 1.432 + lift / 2, 0.084, 1.065, 1.42 - lift, 0.063, joint)
+          k.box(u, 1.432 + lift / 2, 0.128, 0.928, 1.305 - lift, 0.052, 'lattice:#a39780')
+          k.box(u, 0.701 + lift, 0.118, 1.199, 0.096, 0.159, honey)
         }
         for (const s of [-1, 1]) {
           k.box(u + s * (step / 2 - 0.152), 1.107, 0.15, 0.182, 2.224, 0.446, fired)
@@ -476,7 +480,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
   roof(k, top, roofBase, rise, model?.roof ?? (old ? clay : 'slate:' + slate), sample)
   model?.extra?.(k, footprint, h)
   coveredWalk(k, b.id, wall)
-  if (lodge) queens(k)
+  if (lodge) queens(k, k.scope === 'district' ? foundationLevel(footprint) : undefined)
   const entrances = b.points.filter((p) => doors.has(p.join(',')))
   for (const loop of [b.points, ...(b.holes ?? [])]) {
     const signed = loop.reduce((s, [x, z], i) => {

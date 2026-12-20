@@ -5,6 +5,7 @@ import { city } from '../../client/src/geo'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
+import { arcade, courtBay } from '../../client/src/three/queensLevels'
 import { length, yawOf } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
@@ -36,6 +37,36 @@ test('The Mill Lane and Queens’ entrances follow opposite grades without chang
     assert.ok(Math.abs(level + fit.step - walkHeight(...at(axis, 0.25))) < 1e-6)
     for (const dx of [-1.29, 0, 1.29]) assert.ok(level + fit.plinth < terrainHeight(...at(axis + dx, 0.32)))
     assert.equal(coreFrontage(new Kit('building'), face, level, axis, bay - 0.154, true), undefined)
+  }
+})
+
+test('Both Lodge thresholds and all five sills clear the climb through Cloister Court', () => {
+  const level = foundationLevel(city.buildings.find((b) => b.id === 'w148215562')!)
+  const { x, z, yaw } = arcade
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const surface = (u: number, d: number) => walkHeight(x + c * u + s * d, z - s * u + c * d) - level
+  for (const [left, right, n] of [
+    [0.33, 8.764, 3],
+    [12.999, 24.179, 4],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const u = left + ((i + 0.5) * (right - left)) / n
+      const door = i === 1
+      const { course, lift, fit } = courtBay(u, door, level)
+      assert.ok(course > surface(u, 0.35))
+      if (door) {
+        assert.ok(fit && fit.head >= 2 && fit.step + fit.head <= 2.37)
+        for (const dx of [-0.83, 0, 0.83]) {
+          const rise = fit.step + 0.09 - surface(u + dx, 0.3825)
+          assert.ok(rise > 0.05 && rise < 0.13)
+        }
+      } else {
+        for (const dx of [-0.6, 0.6]) assert.ok(0.653 + lift - surface(u + dx, 0.198) > 0.39)
+        assert.ok(1.305 - lift >= 0.78)
+      }
+      assert.deepEqual(courtBay(u, door), { course: 0.148, lift: 0 })
+    }
   }
 })
 
