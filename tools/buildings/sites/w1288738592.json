@@ -3,17 +3,24 @@
     {
       "name": "Aesop",
       "address": "35 Trinity Street",
-      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0003.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0003.jpg",
+      "windows": "The recessed panelled entrance is south of a curved plate-glass display. Only the transom has slim dividing bars across the main window."
     },
     {
       "name": "Up & Running",
       "address": "36 Trinity Street",
-      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0004.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0004.jpg",
+      "windows": "The narrow arched entrance adjoins No 35. Photograph 0003 shows the number above its fanlight and part of the shoe display."
     },
     {
       "name": "Rohan",
       "address": "37 Trinity Street",
-      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0004.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:1331913_II_35-37,_TRINITY_STREET_Cambridge_20260523_0004.jpg",
+      "windows": "The wider arched portal is north of the display and carries 37 on the fanlight."
     }
-  ]
+  ],
+  "issues": [
+    "Returns, arch radii, threshold depths, colours and the curved glass profile are estimated from oblique views taken on 23 May 2026."
+  ],
+  "lastVerified": "2026-12-20"
 }

@@ -4,9 +4,18 @@
       "name": "Cambridge Contemporary Art",
       "address": "6 Trinity Street",
       "source": "https://www.cambridgegallery.co.uk/contact-us/",
-      "windows": "The recessed door between the gallery displays is north of the blue door separating this unit from the Giles & Co frontage at no. 4."
+      "windows": "The recessed gallery entrance has two broad angled displays and a narrower third pane towards the blue door to the chambers. The painted shopfront and plate glass follow the February 2022 Visit Cambridge view."
+    },
+    {
+      "name": "Giles & Co",
+      "address": "4 Trinity Street",
+      "source": "https://jacksontrinity.co.uk/",
+      "windows": "Two plate-glass displays flank the shop door. The 1850 shopfront has paired consoles under a moulded cornice. Historic England 1268349 records six bays and three attic gables over the shared frontage."
     }
   ],
-  "issues": ["The gallery door position is estimated from the rendered frontage."],
-  "lastVerified": "2026-12-18"
+  "issues": [
+    "Door setbacks, pier widths, colours and bargeboard profiles are estimates. The gallery prints and ceramics are original illustrations of changing displays.",
+    "The upper frontage follows https://historicengland.org.uk/listing/the-list/list-entry/1268349. The north oriel and central ridge stacks remain unsurveyed."
+  ],
+  "lastVerified": "2026-12-20"
 }
