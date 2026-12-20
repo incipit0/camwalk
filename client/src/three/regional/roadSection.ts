@@ -1,6 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { length, roadWidth } from '../streetPlan'
+import { gateAxis, length, roadWidth } from '../streetPlan'
 
 type Point = [number, number, number]
 export const localFootway = 1.48
@@ -60,13 +60,17 @@ export function groundRailLimits(f: Feature, i: number, side: number, d: number)
 }
 
 export function roadSection(f: Feature, index: number, rail = false) {
+  // The regional survey rounds the Silver Street endpoint to decimetres.
+  // Share the core bus gate's centre and mitre, keeping the mapped stations
+  // for the dropped kerbs and lines at the opposite end.
+  const gate = f.id === 'w4604369' && index === 0
   const { points } = f,
-    a = points[index],
+    a = gate ? gateAxis[0] : points[index],
     b = points[index + 1]
   const profile = profiles.get(f)
-  const n = joint(points, index, profile),
+  const n = gate ? joint([gateAxis[1], a, b], 1) : joint(points, index, profile),
     m = joint(points, index + 1, profile)
-  const d = length(a, b)
+  const d = length(points[index], b)
   const half = rail ? 1.83 : roadWidth(f) / 2
   const exit = exits[f.id]
   if (exit?.start && index === 0) {
@@ -84,7 +88,7 @@ export function roadSection(f: Feature, index: number, rail = false) {
       a[1] + n[1] * r + t * (b[1] - a[1] + (m[1] - n[1]) * r),
     ]
   }
-  return { point, d, half, exit }
+  return { point, d, half, exit, gate }
 }
 
 type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2 }
@@ -124,6 +128,8 @@ function streetProfiles() {
   for (const [f, profile] of profiles) {
     const { stations, cuts } = profile
     for (let i = 0; i < stations.length; i++) {
+      // A change of survey at the bus gate is a through pavement.
+      if (f.id === 'w4604369' && i === 0) continue
       const key = node(f.points[i])
       const neighbours = ends.get(key)
       if (i && i < stations.length - 1) {

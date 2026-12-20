@@ -17,7 +17,7 @@ import {
   southTreads,
   terrainHeight,
 } from '@camwalk/shared'
-import { facadeRing, length, yawOf } from './streetPlan'
+import { facadeRing, gateAxis, gatePavement, length, yawOf } from './streetPlan'
 import { grantaPlinth, southApron } from './southLanding'
 import { chapelFlags, downingFurniture, downingStreet, sedgwickMargin } from './DowningStreet'
 import { pembrokeStreet, pembrokeStreetFurniture } from './PembrokeStreet'
@@ -54,20 +54,7 @@ const york = 'flags:#e2d4be',
   grey = 'flags:#c8c4b8',
   setts = 'setts:#af9d90',
   granite = 'stone:#b5aea5'
-// The bus gate is a single carriageway which widens around a short central
-// refuge. The two mapped lane axes share endpoints. Their inner kerbs would
-// otherwise turn into long spikes as the lanes merge. Use the midpoint of
-// each opposing pair and estimate 2 m from each axis to its outside kerb.
-// Keep both original axes for navigation, the U1 route and street queries.
 const roadPoints = (id: string) => city.roads.find((f) => f.id === id)!.points
-const toQueensRoad = roadPoints('w53662296')
-const gateWidths = new Map<Vec2, number>()
-const gateAxis = roadPoints('w53662295').map((p, i) => {
-  const q = toQueensRoad.at(-1 - i)!
-  const centre: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
-  gateWidths.set(centre, Math.max(5.9, length(p, q) + 4))
-  return centre
-})
 
 // Bene't Street, between Spalding Hostel (w134519982) and w1095395396.
 // The original bend puts both yellow lines under the hostel. Estimate a
@@ -168,7 +155,7 @@ export const southRoad: Record<string, Street> = {
   w143724342: { ...silver, width: 4.58 },
   w762083761: silver,
   w143469263: silver,
-  w53662295: { ...silver, left: 1.88, right: 2.33, widths: gateWidths },
+  w53662295: { ...silver, ...gatePavement },
   w143476477: {
     width: 4.61,
     left: 2.62,

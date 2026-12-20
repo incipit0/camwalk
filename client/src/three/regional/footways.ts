@@ -1,6 +1,7 @@
 import type { Feature } from '../../geo'
 import gaps from '../../geo/footwayGaps.json'
 import type { Kit } from '../kit'
+import { gateAxis, gatePavement } from '../streetPlan'
 import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
 export { localFootway, roadSection, streets } from './roadSection'
 
@@ -65,7 +66,7 @@ export function raisedFootway(
   if (!profile || f.tags.sidewalk === (side < 0 ? 'right' : 'left') || onHillsApproach(f, index)) return false
   const { stations } = profile
   const knots = bands.get(f)![side < 0 ? 0 : 1]
-  const { point, d, half } = section
+  const { point, d, half, gate } = section
   if (d < 0.01) return false
   const start = stations[index],
     stop = stations[index + 1]
@@ -88,8 +89,18 @@ export function raisedFootway(
     // Ordinarily the flags drain to the lip with a 1.9–2.4% fall. At
     // a continuous frontage the back meets the flush paving instead.
     // The kerbstone and flags split the same surface for rendering.
-    const pos = (t: number, q: number, h: number) =>
-      point(t, side * (half + q), -0.037 + h * (0.067 + (crossA + t * (crossB - crossA)) * (q / width)))
+    const pos = (t: number, q: number, h: number) => {
+      if (gate && t === 0) {
+        // Match coreRoads' averaged mitre, kerb and Silver Street flags.
+        // The regional way runs west, opposite to the gate's axis.
+        const rim = (half + gatePavement.widths.get(gateAxis[0])! / 2 + 0.02) / 2
+        const back = side < 0 ? gatePavement.right : gatePavement.left
+        if (q === width) return point(0, side * (rim + back), 0.032)
+        if (q === 0) return point(0, side * (rim - 0.065), h ? 0.046 : -0.037)
+        return point(0, side * (rim + 0.135), 0.043)
+      }
+      return point(t, side * (half + q), -0.037 + h * (0.067 + (crossA + t * (crossB - crossA)) * (q / width)))
+    }
     const frontA = pos(u, 0, l),
       frontB = pos(v, 0, r)
     const backA = pos(u, width, l),
@@ -111,10 +122,15 @@ export function raisedFootway(
     if (l || r) edge(pos(u, 0, 0), frontA, frontB, pos(v, 0, 0), 'stone:#807a6f')
     // Outer grass tiles sit 10 cm below the terrain. Continue the
     // rear stone through the gap, even on the approach to a ramp.
-    const toe = (t: number) => point(t, side * (half + width), -0.105)
-    edge(backA, toe(u), toe(v), backB, 'stone:#8d887c')
+    const toe = (p: Point): Point => [p[0], -0.105, p[2]]
+    edge(backA, toe(backA), toe(backB), backB, 'stone:#8d887c')
   }
   let prev = start
+  if (gate) {
+    // Taper back to the regional width over the old junction clearance.
+    band(start, clearance)
+    prev = clearance
+  }
   for (const s of knots)
     if (s > prev && s < stop) {
       band(prev, s)

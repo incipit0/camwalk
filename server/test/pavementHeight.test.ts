@@ -67,10 +67,22 @@ test('Silver Street widens at the bus gate without running kerbs through either 
   assert.ok(allTrees.every(({ point: [x, z] }) => Math.hypot(x + 220, z - 317) > 3.5))
 })
 
-test('Western Silver Street keeps its two mouths open and its mapped sidewalks raised', () => {
+test('Western Silver Street carries both pavements through the bus gate to Queen’s Road', () => {
   const road = region.roads.find((f) => f.id === 'w4604369')!
-  const { point, half } = roadSection(road, 0)
+  const { point, half, d } = roadSection(road, 0)
   for (const s of [-1, 1]) {
+    // Cross from the bespoke gate onto the regional flags. Probe both
+    // sides of the mitre and continue through the previous 4.6 m drop.
+    for (const offset of [0.3, 0.9, 1.3]) {
+      let previous = 0
+      for (const distance of [-0.1, -0.01, 0, 0.01, 0.1, 2.5, 4.6, 6.2]) {
+        const [x, , z] = point(distance / d, s * (half + offset), 0)
+        const lift = pavementLift(x, z)
+        assert.ok(lift > 0.025, 'raised at both sides of the join')
+        if (previous && Math.abs(distance) <= 0.1) assert.ok(Math.abs(lift - previous) < 0.005)
+        previous = lift
+      }
+    }
     const [x, , z] = point(0.5, s * (half + 0.95), 0)
     assert.ok(pavementLift(x, z) > 0.05)
     const [front, , near] = point(0.5, s * (half + 0.05), 0)

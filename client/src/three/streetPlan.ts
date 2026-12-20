@@ -204,6 +204,23 @@ export function roadWidth({ id, tags }: Feature) {
   }
 }
 export const length = ([x, z]: Vec2, [a, b]: Vec2) => Math.hypot(x - a, z - b)
+
+// The bus gate is a single carriageway which widens around a short central
+// refuge. The two mapped lane axes share endpoints. Their inner kerbs would
+// otherwise turn into long spikes as the lanes merge. Use the midpoint of
+// each opposing pair and estimate 2 m from each axis to its outside kerb.
+// Keep both original axes for navigation, the U1 route and street queries.
+const roadPoints = (id: string) => city.roads.find((f) => f.id === id)!.points
+const toQueensRoad = roadPoints('w53662296')
+const gateWidths = new Map<Vec2, number>()
+export const gateAxis = roadPoints('w53662295').map((p, i) => {
+  const q = toQueensRoad.at(-1 - i)!
+  const centre: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  gateWidths.set(centre, Math.max(5.9, length(p, q) + 4))
+  return centre
+})
+export const gatePavement = { left: 1.88, right: 2.33, widths: gateWidths }
+
 export function yawOf([x, z]: Vec2, [a, b]: Vec2) {
   return Math.atan2(z - b, a - x)
 }
