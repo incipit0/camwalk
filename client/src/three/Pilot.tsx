@@ -440,7 +440,7 @@ export function Pilot(props: PilotProps) {
             lastEmit.current = 0
             teleported.current = true
             if (travel.meetSlot !== undefined) finish('Joined ' + label + ' on their walk.')
-            else if (!leader) finish(arrivalMessage([landing.x, landing.z], point, label))
+            else if (!leader) finish(arrivalMessage(landing, point, label))
           }
           return
         }
@@ -480,7 +480,7 @@ export function Pilot(props: PilotProps) {
             p.yaw = p.bodyYaw = Math.atan2(p.x - site.view[0], p.z - site.view[1])
             p.pitch = site.pitch
           }
-          finish(arrivalMessage([p.x, p.z], point, label))
+          finish(arrivalMessage(p, point, label))
         } else if (motion === 'unreachable') finish('No walking route found. Try another pin.')
         else if (motion === 'blocked')
           finish(ground ? 'The way is blocked.' : 'The way is blocked. Walk around it or pick another pin.')

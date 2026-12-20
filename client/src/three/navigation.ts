@@ -15,7 +15,7 @@ import { landingStop } from '../geo/landingRoute'
 import { anchorSteps } from './bridgeProfile'
 import { cafe, marketFurniture, fountain } from './CitySurface'
 import { walkHeight } from './walkHeight'
-import { axisHeight, halfHeight, radius, standingEyeHeight } from './motor'
+import { axisHeight, halfHeight, radius, sameLevel, standingEyeHeight } from './motor'
 import { regionalCrossing, streetClear } from './streetPlan'
 import { regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
 import { onRailwayBelowDeck } from './regional/railBoundary'
@@ -213,14 +213,22 @@ export function safeLanding(
     const stop = anchorLevel === undefined ? undefined : landingStop(p)
     const centred = stop && probe(stop, obstacles)
     if (centred) return centred
+    // Beside a bridge the first free spot may be several metres
+    // overhead. Prefer the bank in the same search area, keeping a
+    // safe alternative when there is no room beside the water.
+    const level = pinnedLevel ?? walkHeight(...p, referenceY)
+    let fallback: ReturnType<typeof probe>
     for (let i = 1; i <= rings; i++) {
       const r = i * spacing
       for (let j = 0; j < 8 * i; j++) {
         const a = (j * Math.PI) / (4 * i)
         const landing = probe([p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)], obstacles)
-        if (landing) return landing
+        if (!landing) continue
+        if (sameLevel(landing.y, level)) return landing
+        fallback ??= landing
       }
     }
+    return fallback
   }
   const exact = nearby(approach)
   if (exact) return exact

@@ -1603,6 +1603,22 @@ test('Fixed survey and street preview cameras sit above the same floor as the pl
   }
 })
 
+test('Blocked pins beside Silver Street and Jesus Lock prefer a nearby bank over the bridge', () => {
+  const banks: Vec2[] = [
+    [-134.1, 232],
+    [221.3, -977.4],
+  ]
+  for (const pin of banks) {
+    const { p, snapped } = land(pin)
+    assert.ok(snapped && distance([p.x, p.z], pin) < 2)
+    assert.ok(Math.abs(p.y - walkHeight(...pin)) < 0.15)
+  }
+  // Farther into the water a bank is out of reach. Retain a safe local stop.
+  const edge: Vec2 = [219.7, -979]
+  const stop = safeLanding(world, R, player, edge)
+  assert.ok(stop?.snapped && distance([stop.x, stop.z], edge) < 2.5)
+})
+
 test('Meeting a walker on the Victoria Avenue towpath preserves the lower level', () => {
   const pin: Vec2 = [564, -1017.6]
   const upper = safeLanding(world, R, player, pin)
