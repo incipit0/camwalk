@@ -333,16 +333,19 @@ async function cityMap(page: Page) {
   await dialog.getByRole('button', { name: 'Map overview' }).click()
   await dialog.getByRole('button', { name: 'Route to Pembroke College Old Court' }).click()
   await clear.waitFor()
+  await dialog
+    .locator('.city-selection')
+    .getByText(/Walking distance · \d+ m/)
+    .waitFor()
   await page.screenshot({ path: 'test-results/continuous-map.png' })
   await dialog.getByRole('button', { name: 'Close city map' }).click()
-  await radar.filter({ hasText: 'Pembroke College Old Court' }).waitFor()
-  assert.match(await radar.innerText(), /\d+ m/, 'Missing walking route distance')
+  await radar.waitFor()
+  assert.equal(await radar.locator('.city-direction').count(), 0, 'Walking badge on minimap')
   await radar.click()
   await clear.click()
   await clear.waitFor({ state: 'detached' })
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
-  assert.doesNotMatch(await radar.innerText(), /Pembroke College Old Court/)
   await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
 }
 
@@ -387,7 +390,8 @@ async function travel(page: Page, observer: Page) {
       y: box.height / 2 + (-115 - 26) * scale,
     },
   })
-  await map.getByText('Dropped pin', { exact: true }).first().waitFor()
+  const choice = map.locator('.city-selection')
+  await choice.getByText('Dropped pin', { exact: true }).waitFor()
   assert.equal(await pin.getAttribute('aria-pressed'), 'false')
   const jump = await page.locator('.travel-fade').evaluateHandle((fade) => {
     const events: boolean[] = []
@@ -409,6 +413,7 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('h')
 
   await page.keyboard.press('m')
+  await choice.getByText('Set a waypoint', { exact: true }).waitFor()
   const search = map.getByRole('searchbox')
   poses.length = 0
   await search.fill('Market Square')
@@ -418,12 +423,15 @@ async function travel(page: Page, observer: Page) {
   await waitUntil(() => poses.some((p) => p.z < -118 && p.x > 77), 'No automatic movement')
   await page.keyboard.press('s')
   await stopped.waitFor({ state: 'hidden' })
+  await page.keyboard.press('m')
+  await choice.getByText('Market Square', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  await map.waitFor({ state: 'hidden' })
 
   // Chat and the map's command box must not start an impossible walk or
   // silently teleport. The street gate is a separate, explicit destination.
   poses.length = 0
   await chatCommand(page, 'walk me to Trinity Chapel')
-  const choice = map.locator('.city-selection')
   const gate = map.getByRole('button', { name: 'Walk to gate' })
   await gate.waitFor()
   assert.match(await choice.innerText(), /Trinity College Chapel/)
@@ -478,11 +486,12 @@ async function travel(page: Page, observer: Page) {
   await chatCommand(page, 'teleport to Street saxophonist')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 210.6, p.z + 239.4) < 2), 'Sax teleport failed')
   await page.keyboard.press('m')
-  const marker = await map.locator('.city-pin').boundingBox()
-  assert(
-    marker && Math.abs(marker.y + marker.height - box.y - box.height / 2) < 8,
-    'Map opened at old position'
-  )
+  // The completed trip no longer leaves a marker. A fresh pin in the
+  // centre of this view should land right at the player's feet.
+  await choice.getByText('Set a waypoint', { exact: true }).waitFor()
+  await pin.click()
+  await surface.click({ position: { x: box.width / 2, y: box.height / 2 } })
+  await choice.getByText('Arrived', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
   await map.waitFor({ state: 'hidden' })
   poses.length = 0

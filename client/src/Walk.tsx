@@ -27,6 +27,7 @@ import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
+import { pinGap } from './geo/arrival'
 import {
   exteriorEntrances,
   resolveWaypoint,
@@ -435,6 +436,9 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
             localMove={(p) => {
               currentPosition.current = p
               setStreet(streetName(p))
+              // Keep the pin if a route ends on safe ground short of the destination.
+              if (waypoint && !p.punt && open !== 'guide' && !pinGap([p.x, p.z], waypoint.pos))
+                setWaypoint(undefined)
             }}
             settings={() => setOpen('settings')}
             paused={waiting || !!open}

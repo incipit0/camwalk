@@ -337,20 +337,12 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
         N
       </span>
       <kbd>M</kbd>
-      {me.punt && berth ? (
+      {me.punt && berth && (
         <span className="city-direction">
           <ShipWheel size={16} />
           <span>Home berth</span>
           <b>{metres(Math.hypot(me.punt.x - berth.x, me.punt.z - berth.z))}</b>
         </span>
-      ) : (
-        waypoint && (
-          <span className="city-direction">
-            <Footprints size={16} />
-            <span>{waypoint.name}</span>
-            <b>{status(state)}</b>
-          </span>
-        )
       )}
     </button>
   )
