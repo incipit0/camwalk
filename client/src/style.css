@@ -446,7 +446,7 @@ input::placeholder {
   position: fixed;
   margin: auto;
   padding: 0;
-  width: min(800px, 100vw - 24px);
+  width: min(900px, 100vw - 24px);
   max-width: none;
   max-height: none;
   overflow: visible;
