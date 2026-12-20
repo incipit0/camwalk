@@ -4,7 +4,7 @@ import * as T from 'three'
 import { marketStalls, saxCorner, terrainHeight, type Pose } from '@camwalk/shared'
 import { mirrorLevel, StreetFrustum } from './streetFrustum'
 import { walkHeight } from './walkHeight'
-import { paintDrop } from './drySurface'
+import { paintDrop, paintRevision } from './drySurface'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
 import { marketCast, marketMotion } from './life/marketCrowd'
@@ -456,11 +456,16 @@ export function crowd(live = false) {
   let raining = false,
     night = false
   let frozenAt: number | undefined
+  let frozenRevision = 0
   function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, streetTime = t) {
     if (camera) {
       view.update(camera)
       forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
-    } else if (frozenAt === t && weather === daylight) return
+    } else if (weather === daylight) {
+      const revision = paintRevision(group)
+      if (frozenAt === t && revision === frozenRevision) return
+      frozenRevision = revision
+    }
     frozenAt = camera || weather !== daylight ? undefined : t
     let changed = raining !== weather.rain || night !== weather.night
     raining = weather.rain

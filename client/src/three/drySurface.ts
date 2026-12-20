@@ -7,7 +7,9 @@ import { signedArea, surfaceBuilder, surfaceHeight, type SurfaceIndex } from './
 
 const [[west, north], [east, south]] = city.bounds
 type Layer = { base: boolean; index: SurfaceIndex }
-const scenes = new WeakMap<Object3D, Set<Layer>>()
+type Paint = { layers: Set<Layer>; revision: number }
+const scenes = new WeakMap<Object3D, Paint>()
+let revision = 0
 export const paintBytes = new WeakMap<Object3D, number>()
 const decals = new Set(['light', 'litter', 'marking', 'xuLeaves'])
 const distance2 = (a: GroundPoint, b: GroundPoint) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2
@@ -17,9 +19,9 @@ const distance2 = (a: GroundPoint, b: GroundPoint) => (a[0] - b[0]) ** 2 + (a[2]
 function bind(root: Object3D, layer: Layer) {
   paintBytes.set(root, layer.index.faces.byteLength + layer.index.points.byteLength)
   const chain: Object3D[] = []
-  let active: Set<Layer> | undefined
+  let active: Paint | undefined
   function sync() {
-    active?.delete(layer)
+    if (active?.layers.delete(layer)) active.revision = ++revision
     active = undefined
     for (const p of chain) {
       p.removeEventListener('added', sync)
@@ -29,8 +31,9 @@ function bind(root: Object3D, layer: Layer) {
     for (let p: Object3D | null = root; p; p = p.parent) {
       if ((p as Scene).isScene) {
         active = scenes.get(p)
-        if (!active) scenes.set(p, (active = new Set()))
-        active.add(layer)
+        if (!active) scenes.set(p, (active = { layers: new Set(), revision: 0 }))
+        active.layers.add(layer)
+        active.revision = ++revision
         return
       }
       p.addEventListener('added', sync)
@@ -64,12 +67,21 @@ export class DrySurface {
   }
 }
 
+function scenePaint(scene: Object3D) {
+  // A crowd uses its group. A player already has the containing scene.
+  while (scene.parent && !(scene as Scene).isScene) scene = scene.parent
+  return scenes.get(scene)
+}
+
+// A still crowd can move between scenes with the same number of layers.
+export function paintRevision(group: Object3D) {
+  return scenePaint(group)?.revision ?? 0
+}
+
 // Pass walkHeight at the intended level, never camera height or jump height.
 // Only alter a standing actor's visual origin. A custom GLB has no base.
 export function paintDrop(scene: Object3D, x: number, z: number, floor: number) {
-  // A crowd uses its group. A player already has the containing scene.
-  while (scene.parent && !(scene as Scene).isScene) scene = scene.parent
-  const layers = scenes.get(scene)
+  const layers = scenePaint(scene)?.layers
   if (!layers || Math.abs(floor - terrainHeight(x, z)) > 0.0001 || inCam(x, z)) return 0
   let y: number = x >= west && x <= east && z >= north && z <= south ? infill.pavement : infill.grass
   let base = false

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
+import { DrySurface } from '../../client/src/three/drySurface'
 import { crowd } from '../../client/src/three/People'
 import { flockMotion } from '../../client/src/three/RiverBirds'
 import { mirrorLevel, StreetFrustum } from '../../client/src/three/streetFrustum'
@@ -12,6 +13,36 @@ function frustum(camera: T.Camera) {
     new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   )
 }
+
+test('Frozen survey walkers follow the painted ground as it streams or changes scenes', (t) => {
+  const people = crowd()
+  t.after(people.dispose)
+  const sample = () => {
+    people.update(0)
+    return (people.group.children[0] as T.InstancedMesh).instanceMatrix.array.slice()
+  }
+  const street = new T.Scene(),
+    other = new T.Scene(),
+    base = new T.Group()
+  new DrySurface().finish(base, true)
+  street.add(base)
+  // Both scenes have a layer, but only the first has a terrain base.
+  const flags = new DrySurface()
+  flags.tri([0, 0, 0], [1, 0, 0], [0, 0, 1], 'flags')
+  flags.finish(other, false)
+  const detached = sample()
+  street.add(people.group)
+  const supported = sample()
+  assert.notDeepEqual(supported, detached)
+  other.add(people.group)
+  assert.deepEqual(sample(), detached)
+  street.add(people.group)
+  assert.deepEqual(sample(), supported)
+  street.remove(base)
+  assert.deepEqual(sample(), detached)
+  street.add(base)
+  assert.deepEqual(sample(), supported)
+})
 
 test('Walking, turning and returning keep visible poses, colours and off-screen shadow casters', () => {
   const all = crowd()
