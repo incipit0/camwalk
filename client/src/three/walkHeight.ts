@@ -9,7 +9,7 @@ import { axisHeight } from './motor'
 // it. Keep painted road markings and the like as small local offsets.
 // A map pin defaults to the upper level. For a known pose, check
 // clearance. Vehicles and cycles can also identify their mapped route.
-function regionalFloor(x: number, z: number, feet?: number, route?: ReadonlySet<string>) {
+export function regionalFloor(x: number, z: number, feet?: number, route?: ReadonlySet<string>) {
   return regionalDeckHeight(x, z, feet === undefined ? undefined : feet + 2 * axisHeight, route)
 }
 export function roadDeckHeight(x: number, z: number, route?: ReadonlySet<string>, feet?: number) {

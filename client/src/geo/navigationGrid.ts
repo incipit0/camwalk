@@ -3,7 +3,7 @@ import type { Vec2 } from './index'
 import { nearest, streetClear } from '../three/streetPlan'
 import { streetObstacles } from '../three/fixtures'
 import { bridgeRoutes, deck, directions, guard, raised, tracks, underneath, slender } from './bridgeRoutes'
-import { regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { regionalFloor } from '../three/walkHeight'
 import { axisHeight } from '../three/motor'
 
 // Preserve the 1.2 m lattice through the college gates. A dense grid of
@@ -134,7 +134,7 @@ export function navigationGrid() {
     // Resolve the floor at the actual pin before rounding it to the grid.
     // Beside a rail the closest cell can be on the other side of a deck,
     // even when the point is a valid landing on the upper pavement.
-    const pinnedDeck = regionalDeckHeight(x, z, feet === undefined ? undefined : feet + 2 * axisHeight)
+    const pinnedDeck = regionalFloor(x, z, feet)
     const level = pinnedDeck ?? terrainHeight(x, z)
     const col = cell(x),
       row = cell(z)
@@ -152,7 +152,7 @@ export function navigationGrid() {
             k = index(id)
           const flags = levels(n)?.[k] ?? 0
           if (flags & deck) {
-            const upper = regionalDeckHeight(xAt(id), zAt(id), level + 2 * axisHeight)
+            const upper = regionalFloor(xAt(id), zAt(id), level)
             if (upper === undefined) {
               if (!(flags & underneath)) continue
               id += count

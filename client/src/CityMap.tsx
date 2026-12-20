@@ -45,7 +45,8 @@ import {
 import { clamp, hireBerths, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
-import { pinGap } from './geo/arrival'
+import { pinGap, sameMapPose } from './geo/arrival'
+import { regionalFloor } from './three/walkHeight'
 import {
   coords,
   ink,
@@ -222,8 +223,7 @@ export function CityMap({
     function update(now: number) {
       const p = pose.current
       if (p && now - last > 32) {
-        const { x, z, yaw } = p
-        setTracked((old) => (old.x === x && old.z === z && old.yaw === yaw ? old : { ...p }))
+        setTracked((old) => (sameMapPose(old, p) ? old : { ...p }))
         last = now
       }
       frame = requestAnimationFrame(update)
@@ -232,11 +232,13 @@ export function CityMap({
     return () => cancelAnimationFrame(frame)
   }, [pose, hidden])
 
-  // Re-evaluate at street scale. Connect a moving avatar to the route on
-  // every frame so its tail never gets left behind.
+  // Replan at street scale or when switching between the deck and
+  // the path beneath it. Use the same floor test as the route grid
+  // so climbing a hill doesn't trigger extra route searches.
+  const onDeck = !!waypoint && !me.punt && regionalFloor(me.x, me.z, me.y) !== undefined
   const { path: route, gate } = useMemo(
     () => (waypoint && !me.punt ? walkingOptions(coords(me), waypoint, me.y) : { path: [] }),
-    [waypoint, !!me.punt, Math.floor(me.x / 4), Math.floor(me.z / 4), Math.floor(me.y / 2)]
+    [waypoint, !!me.punt, Math.floor(me.x / 4), Math.floor(me.z / 4), onDeck]
   )
   // Trim the part behind the avatar between replans. Turning in place or
   // receiving a teammate update doesn't change the remaining distance.

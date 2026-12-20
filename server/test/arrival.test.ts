@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pinGap, arrivalMessage } from '../../client/src/geo/arrival'
+import { pinGap, arrivalMessage, sameMapPose } from '../../client/src/geo/arrival'
 import { terrainHeight } from '@camwalk/shared'
 import { sameLevel } from '../../client/src/three/motor'
-import { walkHeight } from '../../client/src/three/walkHeight'
+import { regionalFloor, walkHeight } from '../../client/src/three/walkHeight'
 
 test('arrivals tolerate a small pathfinding offset at a place or a dropped pin', () => {
   assert.equal(pinGap([3, 4], [3, 6]), 0)
@@ -25,4 +25,20 @@ test('a pin on the road above a path is reached only on the upper level', () => 
   assert.ok(!sameLevel(path, street))
   assert.ok(sameLevel(street + 0.12, street))
   assert.ok(sameLevel(street, street))
+})
+
+test('A change of level refreshes the map route even when position and heading are fixed', () => {
+  for (const [x, z] of [
+    [564, -1017.6],
+    [1325.9, -761],
+  ]) {
+    const low = { x, z, y: walkHeight(x, z, terrainHeight(x, z)), yaw: 0, pitch: 0 }
+    const high = { ...low, y: walkHeight(x, z) }
+    assert.equal(regionalFloor(x, z, low.y), undefined)
+    assert.equal(regionalFloor(x, z, high.y), high.y)
+    assert.equal(sameMapPose(low, high), false)
+    assert.equal(sameMapPose(high, low), false)
+    assert.ok(sameMapPose(low, { ...low, y: low.y + 0.12 }))
+    assert.equal(sameMapPose(low, { ...low, yaw: 0.25 }), false)
+  }
 })
