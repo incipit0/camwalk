@@ -207,9 +207,11 @@ export function Pilot(props: PilotProps) {
       current.current.lock('locked')
       canvas.focus({ preventScroll: true })
     }
+    let resetOnKey = false
     const unlocked = () => {
       current.current.lock('idle')
-      reset()
+      if (!resetOnKey) reset()
+      resetOnKey = false
     }
     controls.addEventListener('lock', locked)
     controls.addEventListener('unlock', unlocked)
@@ -308,6 +310,12 @@ export function Pilot(props: PilotProps) {
       if (!/^(Key[WASDE]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code)) return
       e.preventDefault()
       if (e.repeat) return
+      // The browser can release the pointer a frame before the lock event.
+      // Clear held inputs once, before accepting the first free-cursor key.
+      if (controls.isLocked && document.pointerLockElement !== canvas && !resetOnKey) {
+        reset()
+        resetOnKey = true
+      }
       keys.current.add(e.code)
       if (current.current.travel && /^(Key[WASDE]|Space)$/.test(e.code)) cancel.current = true
       if (e.code === 'KeyE') trigger.current = true

@@ -183,9 +183,27 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     await canvas.click()
     // Chrome can set pointerLockElement before it delivers the lock event.
     await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
+    // Press W as soon as Chrome releases the cursor, before the controller
+    // gets the event. A late reset would swallow the new movement key.
+    const start = poses.at(-1)!
+    await page.evaluate(() =>
+      document.addEventListener(
+        'pointerlockchange',
+        () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW' })),
+        { capture: true, once: true }
+      )
+    )
     await page.mouse.down({ button: 'right' })
     await page.mouse.up({ button: 'right' })
     await hint.waitFor()
+    try {
+      await waitUntil(
+        () => Math.hypot(poses.at(-1)!.x - start.x, poses.at(-1)!.z - start.z) > 0.45,
+        'Unlock cleared the new movement key'
+      )
+    } finally {
+      await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW' })))
+    }
     assert.deepEqual(await changes.jsonValue(), [true, false, true, false])
     assert.equal(await page.locator('.reticle, .city-stop').count(), 0, 'Unlocking must not start a walk')
     await page.keyboard.down('Shift')
