@@ -1647,9 +1647,16 @@ function grantaPlace(k: Kit) {
   // hardstanding through the actual gap along river edge w169783540.
   const corner: Vec2 = [-95.92, 324.64]
   const elbow: Vec2 = [-96.97, 328.54]
+  const yardEnd: Vec2 = [-95.578, 347.61]
   k.convexGround([tail, corner, [-88.54, 321.91], railEnd], 0.001, tar)
   k.convexGround([tail, elbow, corner], 0.001, tar)
-  k.convexGround([elbow, [-95.578, 347.61], [-87.3, 347.32], corner], 0.001, tar)
+  k.convexGround([elbow, yardEnd, [-87.3, 347.32], corner], 0.001, tar)
+  // Turn the exposed asphalt down to the rubble wall in groundBase.
+  function quayEdge([x, z]: Vec2, [u, v]: Vec2) {
+    k.groundWall([x, 0.001, z], [x, -0.04, z], [u, -0.04, v], [u, 0.001, v], tar)
+  }
+  quayEdge(tail, elbow)
+  quayEdge(elbow, yardEnd)
   absolute(k, () => {
     southApron(([x, z], [u, v], [i, j], [m, n], low, high) => {
       const a: V = [x, low, z]

@@ -305,9 +305,10 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
     }
   }
   for (let i = 0; i < 11; i++) spray(top, angle + i * 2.4, r(0.88), height * (0.153 + r(0.116)), 1.32)
-  // Low shoots on unmanaged riverbanks. Preserve open ground on the clipped
-  // lawns and avoid obscuring low street furniture.
-  if ((id[0] === 't' && x < -100) || id[0] === 'l')
+  // Keep low shoots on unmanaged banks clear of lawns and the tree pits
+  // in the asphalt hire yard at Granta Place.
+  const bank = id[0] === 't' && x < -100 && !grantaTrees.some((tree) => tree.id === id)
+  if (bank || id[0] === 'l')
     for (let i = 0; i < 12; i++) {
       const a = angle + i * 2.4
       const tip = bed(polar(a, girth + r(0.8), 0.108))

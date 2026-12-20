@@ -63,10 +63,11 @@ function indexPavements() {
   const index = surfaceBuilder()
   const { add } = index
   // Reuse authored paving profiles without constructing render geometry or
-  // materials. Omit furniture, covers and absolute surfaces like the decks.
+  // materials. Omit vertical faces, furniture, covers and absolute surfaces like the decks.
   const collector = {
     at() {},
     absolute() {},
+    groundWall() {},
     box() {},
     cyl() {},
     ball() {},
