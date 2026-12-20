@@ -7,6 +7,7 @@ import david from '../../client/src/three/blocks/r2196957'
 import franco from '../../client/src/three/blocks/w1288730360'
 import johnLewis from '../../client/src/three/blocks/w40937939'
 import laundress from '../../client/src/three/blocks/w136330938'
+import theatre from '../../client/src/three/blocks/w165500554'
 import tailors from '../../client/src/three/blocks/w157588880'
 import { guildReturn } from '../../client/src/three/Guildhall'
 import marketShops from '../../client/src/three/blocks/w1288730358'
@@ -23,6 +24,31 @@ import { Kit } from '../../client/src/three/kit'
 import { arcade, courtBay } from '../../client/src/three/queensLevels'
 import { walkHeight } from '../../client/src/three/walkHeight'
 import { elevation, facade, survey } from './frontageSurvey'
+
+test('The Arts Theatre threshold meets Peas Hill under the fixed fascia', () => {
+  for (const scope of ['district', 'building'] as const) {
+    const { k, paint, above, height } = facade(theatre, 17, 18, scope)
+    let stones = 0,
+      doors = 0
+    k.box = (x, y, z, w, h, d, finish) => {
+      if (finish === 'shopWindow:#ba9d84') {
+        doors++
+        assert.ok(Math.abs(height(y + h / 2) - 2.712) < 1e-6)
+        const base = above(x, y - h / 2, z + d / 2)
+        assert.ok(base > 0.04 && base < 0.12)
+      }
+      if (d !== 0.392) return
+      stones++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const lip = above(x + dx, y + h / 2, z + d / 2)
+        if (scope === 'district') assert.ok(lip > 0.05 && lip < h)
+        else assert.ok(Math.abs(lip - 0.1175) < 1e-6)
+      }
+    }
+    paint()
+    assert.deepEqual([stones, doors], [1, 1])
+  }
+})
 
 test('Guildhall service doors meet the Wheeler Street and Peas Hill pavements below level lintels', () => {
   for (const [a, b, count] of [

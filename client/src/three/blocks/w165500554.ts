@@ -1,3 +1,4 @@
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
@@ -6,6 +7,7 @@ import type { BuildingDetail } from './types'
 // https://historicengland.org.uk/listing/the-list/list-entry/1331900
 // Philip Vile, new timber shopfront and illuminated lettering
 // https://www.ianchalkarchitects.com/work/the-arts-theatre-cambridge
+const id = 'w165500554'
 const stone = 'portland:#e2d6c0'
 const sill = 'portland:#c1b59e'
 const oak = '#945732'
@@ -104,25 +106,29 @@ function lightbox(k: Kit, x: number, side: number) {
     k.box(x, y, 0.297, y > 2 || y < 0.9 ? 0.426 : 0.699, y > 1 ? 0.052 : 0.024, 0.017, '!#ffe5ac')
 }
 
-function entrance(k: Kit, w: number) {
-  k.box(0, 1.845, 0.048, w, 3.69, 0.192, dark)
+function entrance(k: Kit, w: number, drop: number) {
+  k.box(0, 1.845 + drop / 2, 0.048, w, 3.69 + drop, 0.192, dark)
   k.box(0, 0.059, 0.172, w, 0.117, 0.392, sill)
-  k.box(0, 1.408, 0.154, 3.145, 2.608, 0.043, 'shopWindow:#ba9d84')
+  k.box(0, 1.408 + drop / 2, 0.154, 3.145, 2.608 + drop, 0.043, 'shopWindow:#ba9d84')
   for (const side of sides) {
     const x = side * 2.199
-    k.box(x, 1.429, 0.125, 1.222, 2.61, 0.101, oak)
+    k.box(x, 1.429 + drop / 2, 0.125, 1.222, 2.61 + drop, 0.101, oak)
     for (const u of [1.566, 2.853]) {
-      k.box(side * u, 1.458, 0.214, 0.204, 2.715, 0.255, oak)
-      k.box(side * u, 1.49, 0.332, 0.125, 2.652, 0.042, rail)
+      k.box(side * u, 1.458 + drop / 2, 0.214, 0.204, 2.715 + drop, 0.255, oak)
+      k.box(side * u, 1.49 + drop / 2, 0.332, 0.125, 2.652 + drop, 0.042, rail)
       k.box(side * u, 0.237, 0.218, 0.245, 0.246, 0.298, dark)
     }
     lightbox(k, x, side)
-    for (const u of [0.044, 1.023, 1.451]) k.box(side * u, 1.407, 0.204, 0.084, 2.598, 0.087, rail)
-    for (const y of [0.203, 1.013, 2.273, 2.653])
+    for (const u of [0.044, 1.023, 1.451])
+      k.box(side * u, 1.407 + drop / 2, 0.204, 0.084, 2.598 + drop, 0.087, rail)
+    for (const y of [0.203, 1.013, 2.273, 2.653 + drop])
       k.box(side * 0.753, y, 0.203, 1.457, y < 0.3 ? 0.18 : 0.082, 0.093, oak)
     k.rod(side * 0.161, 0.818, 0.339, side * 0.161, 1.581, 0.339, 0.024, brass)
     for (const y of [0.884, 1.509]) k.box(side * 0.16, y, 0.273, 0.048, 0.045, 0.152, brass)
   }
+}
+
+function fascia(k: Kit, w: number) {
   k.box(0, 3.189, 0.157, w, 0.887, 0.301, oak)
   for (let i = -19; i <= 19; i++) k.box(i * 0.155, 3.193, 0.31, 0.011, 0.806, 0.012, dark)
   for (const y of [2.758, 3.627]) k.box(0, y, 0.235, w, 0.094, 0.424, rail)
@@ -132,17 +138,23 @@ function entrance(k: Kit, w: number) {
 }
 
 export default {
-  id: 'w165500554',
+  id,
   name: 'The Arts Theatre Cambridge',
   view: [103.9, -37.22, 92.38, -36.905, 5.47],
   wall: 'stock:#e6dac4',
   roof: 'slate:#aca9a6',
-  facade(k, { x, w, h }) {
+  facade(k, face) {
+    const { x, w, h } = face
     // The neck to Peas Hill shares its 6.07 m end with the mapped house
     // and hostel. All other elevations back onto neighbours or service yards.
     if (x < 91) return true
     k.box(0, h / 2, 0.035, w, h, 0.127, 'stock:#eee1c8')
-    entrance(k, w)
+    // Bed the stone about 40 mm into the Peas Hill flags to cover the
+    // crossfall. Take up the drop in the fanlight below the fixed fascia.
+    const bed = k.scope === 'district' ? 0.04 : 0
+    const drop = bed - streetThreshold(k, id, face, 0, 0.368)
+    k.at(0, -drop, 0, 0, () => entrance(k, w, drop))
+    fascia(k, w)
     for (const [bottom, height, rows] of [
       [4.205, 2.217, 6],
       [7.462, 1.848, 6],
