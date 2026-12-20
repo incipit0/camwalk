@@ -79,6 +79,7 @@ export const photoCrops: Record<string, PhotoCrop> = {
   '/chapel/east.jpg': trim(3024, 2016, 256, 640, 512, 0),
   '/chapel/west.jpg': trim(1920, 1430, 64, 192, 1344, 0),
   '/chapel/gate.jpg': trim(1920, 1280, 768, 768, 448, 0),
+  '/chapel/porters.jpg': trim(1920, 2527, 0, 256, 128, 192),
   '/chapel/screen.jpg': trim(3024, 2016, 448, 0, 64, 832),
   '/chapel/east-wall.jpg': trim(2016, 3024, 192, 832, 768, 640),
   '/market-photo/clock.jpg': trim(2048, 917, 512, 64, 832, 0),

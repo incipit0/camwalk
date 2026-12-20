@@ -20,7 +20,10 @@ const layerTile = '/atlas/6.webp'
 const backdrop = { left: 2368, top: 752, width: 4992, height: 2496 }
 const compactWidth = backdrop.width / 2
 const webp = { quality: 92, smartSubsample: true }
-const projectedWebp = { ...webp, quality: 95 }
+// At quality 95 the gatehouse crop exceeds the original JPEG and the
+// build keeps the full image, including 6 MB of unused borders across mip levels.
+const gatehouse = '/chapel/porters.jpg'
+const projectedWebp = (source: string) => ({ ...webp, quality: source === gatehouse ? 94 : 95 })
 // These scans cover the opening view and the first turn on King's Parade.
 // Keep their full data maps. Only the two foreground colours need an
 // intermediate image while the full scans are on their way.
@@ -67,7 +70,7 @@ async function encode(source: string, input: Buffer, welcomeWidth: number) {
     const { width, height } = await image.metadata()
     if (width !== crop.sourceWidth || height !== crop.sourceHeight)
       throw new Error('Update the photo crop before changing the resolution of ' + source)
-    return image.extract(crop.rect).webp(projectedWebp).toBuffer()
+    return image.extract(crop.rect).webp(projectedWebp(source)).toBuffer()
   }
   const size = photoSizes[source]
   if (size) {
@@ -83,7 +86,7 @@ async function prepare(source: string, welcomeWidth = 0) {
   const recipe = [
     1,
     sharp.versions,
-    isOutdoor(source) ? outdoor : photoCrops[source] ? projectedWebp : webp,
+    isOutdoor(source) ? outdoor : photoCrops[source] ? projectedWebp(source) : webp,
     photoSizes[source],
     roomExposures[source],
     roomBands[source] ??
@@ -126,12 +129,15 @@ async function preparePreview(source: string, path: string) {
   // Check even small skyline photographs for savings. Their first image
   // is requested before the city is assembled, alongside the foreground.
   if (!scan && input.length <= 100_000 && !Object.values(skyline).includes(source)) return
+  // The gate crop needs only 640 px to match the original 768 px preview density.
+  const opening =
+    source === gatehouse && path.endsWith('.webp') ? { ...frontagePreview, edge: 640 } : frontagePreview
   const options = scan
     ? source.endsWith('-diff.jpg')
       ? diffusePreview
       : dataPreview
     : interior || foreground.has(source)
-      ? frontagePreview
+      ? opening
       : photoPreview
   const { edge, kernel, webp } = options
   // Normal components and roughness are linear data. Ignore embedded colour
