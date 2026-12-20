@@ -14,11 +14,12 @@ import {
   walkingRoute,
 } from '../../client/src/geo/walkingRoute'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
+import court from '../../client/src/three/blocks/w1039074773'
 import arcade from '../../client/src/three/blocks/w273015950'
 import { streetObstacles } from '../../client/src/three/fixtures'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { build, disposeGroup, Kit, rigid } from '../../client/src/three/kit'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { length, streetClear, yawOf } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
 test('St Andrew’s Street labels, address searches, routes and business nodes share one entrance per shop', () => {
@@ -136,4 +137,37 @@ test('Pins on the former city edge keep their exact location after expansion', (
     assert.ok(withinCity(...adjusted, 0.4))
     assert.deepEqual(adjusted, point)
   }
+})
+
+test('The three court thresholds and door heads clear St Andrew’s Street without lifting the cornice', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  t.mock.method(RGBELoader.prototype, 'load', () => new DataTexture())
+  const site = city.buildings.find((b) => b.id === court.id)!
+  const level = foundationLevel(site)
+  const a = site.points[3],
+    b = site.points[2]
+  const x = (a[0] + b[0]) / 2,
+    z = (a[1] + b[1]) / 2
+  const yaw = yawOf(a, b),
+    w = length(a, b)
+  const model = build((k) => rigid(k, level, () => court.facade(k, { a, b, x, z, yaw, w, h: court.eaves })))
+  t.after(() => disposeGroup(model))
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  function top(u: number, d: number, y: number) {
+    ray.ray.origin.set(u, y, d)
+    return ray.intersectObject(model)[0]?.point.y
+  }
+  for (const i of [-1, 0, 1]) {
+    for (const edge of [-1, 0, 1]) {
+      const u = i * 0.326 * w + edge
+      const floor = walkHeight(
+        x + u * Math.cos(yaw) + 0.323 * Math.sin(yaw),
+        z - u * Math.sin(yaw) + 0.323 * Math.cos(yaw)
+      )
+      const step = top(u, 0.3, floor + 0.5) - floor
+      assert.ok(step > 0.01 && step < 0.16)
+      assert.ok(top(u, 0.18, floor + 2.55) - floor > 2.2)
+    }
+  }
+  assert.ok(Math.abs(top(0, 0.255, level + 11.6) - level - 11.3445) < 0.002)
 })

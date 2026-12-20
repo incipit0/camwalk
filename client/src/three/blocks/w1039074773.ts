@@ -1,4 +1,5 @@
 import type { BuildingDetail } from './types'
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import { arch, ivory, lead, pale, rainPipe } from '../AndrewWest'
 
@@ -8,6 +9,7 @@ import { arch, ivory, lead, pale, rainPipe } from '../AndrewWest'
 // Limestone base with three shallow heads, then five and three round-headed
 // lights in gault brick. The survey includes the higher rear range. Estimate
 // the street cornice from its alignment with Grand Arcade in the photographs.
+const id = 'w1039074773'
 const bath = 'portland:#dcc295'
 const gault = 'stock:#dbc594'
 const sill = 'portland:#8f7e61'
@@ -61,8 +63,64 @@ function relief(k: Kit) {
   for (const j of [-1, 0, 1]) k.ball(j * 0.096, 3.334, 0.144, 0.052, 0.073, 0.036, silver)
 }
 
+function entrances(k: Kit, w: number) {
+  // Carry the plinth and steps into the downhill paving. The three
+  // thresholds share a lower lip where the footway runs across them.
+  const foot = k.scope === 'district' ? 0.12 : 0
+  k.box(0, 2.112 - foot / 2, 0.047, w, 4.224 + foot, 0.073, bath)
+  k.box(0, 4.259, 0.128, w, 0.153, 0.288, lead)
+  k.box(0, 3.51, 0.135, w, 0.065, 0.201, pale)
+  k.sign(0, 3.878, 0.102, w - 0.69, 0.52, 'CAMBRIDGE MAGISTRATES’ COURTS', 'transparent', '#816d4d', 0, {
+    font: 'Georgia',
+    height: 0.875,
+    weight: 500,
+    tracking: 0.024,
+    raised: true,
+  })
+  for (const i of [-1, 0, 1]) {
+    const x = i * w * 0.326,
+      r = i ? 1.168 : 1.527
+    const spring = i ? 2.438 : 2.774
+    const rise = i ? 0.305 : 0.614
+    const fanlight = i === -1 ? '!#ffe7b0' : i ? 'glass:#6e6d63' : 'glass:#323333'
+    k.box(x, (spring + rise) / 2, 0.109, 2 * r, spring + rise, 0.039, fanlight)
+    arch(k, x, spring, r, rise, 0.094, 'portland:#bea880', bath)
+    k.box(x, 1.205, 0.143, 2 * r, 2.336, 0.024, aluminium)
+    for (const side of [-1, 1]) {
+      k.box(x + side * (r + 0.098), spring / 2, 0.166, 0.196, spring, 0.177, bath)
+      k.box(x + side * (r + 0.098), 0.448 - foot / 2, 0.174, 0.217, 0.895 + foot, 0.196, 'stone:#77726b')
+      const panel = x + side * (r * 0.49)
+      k.box(panel, 1.193, 0.174, r - 0.165, 2.178, 0.029, i ? 'metal:#7e807d' : 'glass:#383b38')
+      if (i) {
+        // The flanking entrances have frosted panels and central pull
+        // handles. The south door sits under a warm backlit transom.
+        k.box(panel, 1.277, 0.193, r - 0.237, 1.954, 0.015, 'glass:#939895')
+        k.box(panel, 0.207, 0.205, r - 0.182, 0.158, 0.022, aluminium)
+        k.box(x + side * 0.041, 1.201, 0.201, 0.028, 2.188, 0.027, 'metal:#474641')
+        if (side === 1) {
+          k.rod(x + 0.165, 0.971, 0.286, x + 0.165, 1.412, 0.286, 0.026, aluminium)
+          for (const y of [0.972, 1.412]) k.box(x + 0.165, y, 0.237, 0.043, 0.041, 0.087, aluminium)
+        }
+      } else {
+        k.rod(side * 0.163, 0.841, 0.212, side * 0.163, 1.545, 0.212, 0.027, 'metal:#999892')
+        k.box(panel, 1.49, 0.204, 0.321, 0.292, 0.013, ivory)
+        k.box(panel, 1.548, 0.217, 0.234, 0.047, 0.019, '#536476')
+        for (const y of [1.392, 1.429, 1.466]) k.box(panel, y, 0.224, 0.234, 0.012, 0.01, '#7a858b')
+      }
+    }
+    k.box(x, 2.325, 0.165, r * 2, 0.084, 0.062, 'metal:#888884')
+    k.box(x, 0.079 - foot, 0.166, r * 2, 0.123 + foot, 0.314, 'stone:#746d66')
+  }
+  for (const side of [-1, 1]) {
+    k.box(side * 1.938, 1.209, 0.109, 0.18, 0.258, 0.072, 'metal:#65625c')
+    k.box(side * 1.938, 1.251, 0.154, 0.11, 0.086, 0.021, lead)
+    k.ball(side * 1.938, 1.151, 0.155, 0.022, 0.022, 0.013, aluminium)
+  }
+  relief(k)
+}
+
 export default {
-  id: 'w1039074773',
+  id,
   name: 'Cambridge Magistrates’ Court',
   aliases: [
     '12 St Andrew’s Street',
@@ -74,70 +132,26 @@ export default {
   view: [353.41, -45.9, 344.73, -48.49, 4.51],
   eaves: 12,
   wall: gault,
-  facade(k, { w, h, yaw }) {
+  facade(k, face) {
+    const { w, h, yaw } = face
     if (Math.sin(yaw) < 0.84 || w < 10) return false
-    k.box(0, 2.112, 0.047, w, 4.224, 0.073, bath)
-    k.box(0, 4.259, 0.128, w, 0.153, 0.288, lead)
-    k.box(0, 3.51, 0.135, w, 0.065, 0.201, pale)
-    k.sign(0, 3.878, 0.102, w - 0.69, 0.52, 'CAMBRIDGE MAGISTRATES’ COURTS', 'transparent', '#816d4d', 0, {
-      font: 'Georgia',
-      height: 0.875,
-      weight: 500,
-      tracking: 0.024,
-      raised: true,
-    })
-    for (const i of [-1, 0, 1]) {
-      const x = i * w * 0.326,
-        r = i ? 1.168 : 1.527
-      const spring = i ? 2.438 : 2.774
-      const rise = i ? 0.305 : 0.614
-      const fanlight = i === -1 ? '!#ffe7b0' : i ? 'glass:#6e6d63' : 'glass:#323333'
-      k.box(x, (spring + rise) / 2, 0.109, 2 * r, spring + rise, 0.039, fanlight)
-      arch(k, x, spring, r, rise, 0.094, 'portland:#bea880', bath)
-      k.box(x, 1.205, 0.143, 2 * r, 2.336, 0.024, aluminium)
-      for (const side of [-1, 1]) {
-        k.box(x + side * (r + 0.098), spring / 2, 0.166, 0.196, spring, 0.177, bath)
-        k.box(x + side * (r + 0.098), 0.448, 0.174, 0.217, 0.895, 0.196, 'stone:#77726b')
-        const panel = x + side * (r * 0.49)
-        k.box(panel, 1.193, 0.174, r - 0.165, 2.178, 0.029, i ? 'metal:#7e807d' : 'glass:#383b38')
-        if (i) {
-          // The flanking entrances have frosted panels and central pull
-          // handles. The north door sits under a warm backlit transom.
-          k.box(panel, 1.277, 0.193, r - 0.237, 1.954, 0.015, 'glass:#939895')
-          k.box(panel, 0.207, 0.205, r - 0.182, 0.158, 0.022, aluminium)
-          k.box(x + side * 0.041, 1.201, 0.201, 0.028, 2.188, 0.027, 'metal:#474641')
-          if (side === 1) {
-            k.rod(x + 0.165, 0.971, 0.286, x + 0.165, 1.412, 0.286, 0.026, aluminium)
-            for (const y of [0.972, 1.412]) k.box(x + 0.165, y, 0.237, 0.043, 0.041, 0.087, aluminium)
-          }
-        } else {
-          k.rod(side * 0.163, 0.841, 0.212, side * 0.163, 1.545, 0.212, 0.027, 'metal:#999892')
-          k.box(panel, 1.49, 0.204, 0.321, 0.292, 0.013, ivory)
-          k.box(panel, 1.548, 0.217, 0.234, 0.047, 0.019, '#536476')
-          for (const y of [1.392, 1.429, 1.466]) k.box(panel, y, 0.224, 0.234, 0.012, 0.01, '#7a858b')
-        }
-      }
-      k.box(x, 2.325, 0.165, r * 2, 0.084, 0.062, 'metal:#888884')
-      k.box(x, 0.079, 0.166, r * 2, 0.123, 0.314, 'stone:#746d66')
-    }
-    for (const side of [-1, 1]) {
-      k.box(side * 1.938, 1.209, 0.109, 0.18, 0.258, 0.072, 'metal:#65625c')
-      k.box(side * 1.938, 1.251, 0.154, 0.11, 0.086, 0.021, lead)
-      k.ball(side * 1.938, 1.151, 0.155, 0.022, 0.022, 0.013, aluminium)
-    }
-    relief(k)
-    for (let i = -2; i <= 2; i++) light(k, i * w * 0.183, 4.625, i ? 1.576 : 1.944, 2.811)
-    for (const i of [-1, 0, 1]) light(k, i * w * 0.29, 8.292, 1.472, 2.412)
+    // The public entrance is 90 cm above the centre of this deep site.
+    // Keep the heraldry and three arches together and share the reduced
+    // height between both window rows beneath the existing cornice.
+    const lift = streetThreshold(k, id, face, 0, 0.323)
+    k.at(0, lift, 0, 0, () => entrances(k, w))
+    for (let i = -2; i <= 2; i++) light(k, i * w * 0.183, 4.625 + lift, i ? 1.576 : 1.944, 2.811 - lift / 2)
+    for (const i of [-1, 0, 1]) light(k, i * w * 0.29, 8.292 + lift / 2, 1.472, 2.412 - lift / 2)
     for (const side of [-1, 1]) {
       for (let j = 0; j < 19; j++) {
         const q = j % 2 ? 0.189 : 0.432
-        k.box((side * (w - q)) / 2, 4.516 + j * 0.355, 0.086, q, 0.292, 0.158, pale)
+        k.box((side * (w - q)) / 2, 4.516 + j * 0.355 + lift * (1 - j / 18), 0.086, q, 0.292, 0.158, pale)
       }
       k.box(side * (w / 2 - 0.197), h - 0.081, 0.021, 0.408, 0.665, 0.432, sill)
     }
     k.box(0, 11.266, 0.132, w, 0.157, 0.312, sill)
     k.box(0, h - 0.064, 0.076, w, 0.136, 0.232, lead)
-    rainPipe(k, w / 2 - 0.065, h, 4.312)
+    rainPipe(k, w / 2 - 0.065, h, 4.312 + lift)
     return true
   },
 } satisfies BuildingDetail
