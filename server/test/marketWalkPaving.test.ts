@@ -4,6 +4,7 @@ import { Box3, Triangle, Vector3 } from 'three'
 import { city } from '../../client/src/geo'
 import type { Kit } from '../../client/src/three/kit'
 import { northPaving } from '../../client/src/three/NorthPaving'
+import { pavementLift } from '../../client/src/three/pavementHeight'
 import { shoppingStreets } from '../../client/src/three/ShoppingStreets'
 
 type Point = [number, number, number]
@@ -98,6 +99,44 @@ test('Both Market Street drains and half-flag rows fit flush beside the buff wal
         assert.deepEqual(band(offset).heights, [0.031, 0.031, 0.031])
       }
     }
+})
+
+test('Corn Exchange footways meet both kerbs and carry the Hilton exit over the grade', () => {
+  for (const id of ['w1366628986', 'w1366627900', 'w3993051']) {
+    const points = city.roads.find((road) => road.id === id)!.points
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1]
+      if (z > 90) continue // Downing Street return beyond the bend
+      const [u, v] = points[i]
+      const d = Math.hypot(u - x, v - z)
+      for (const t of [0.18, 0.82]) {
+        const at = (r: number) =>
+          pavementLift(x + (u - x) * t - (r * (v - z)) / d, z + (v - z) * t + (r * (u - x)) / d)
+        for (const side of [-1, 1]) {
+          assert.equal(at(side * 2.64), 0, 'road marking')
+          assert.ok(at(side * 3.14) > 0.037, id + ' kerb seam')
+          const lift = at(side * 3.45)
+          assert.ok(lift > 0.024 && lift < 0.046, id + ' pavement')
+        }
+      }
+    }
+  }
+  const at = section(248, 59, 13)
+  // Both ends and the middle of the driveway follow the terrain.
+  for (const [x, z] of [
+    [244.06, 55.51],
+    [247.99, 58.79],
+    [251.98, 62.13],
+  ]) {
+    const { plan, heights, material } = at(x, z)
+    assert.equal(material, 'asphalt:#88817a')
+    const height = plan.getBarycoord(new Vector3(x, 0, z), new Vector3())!.dot(new Vector3().fromArray(heights))
+    assert.ok(Math.abs(height - pavementLift(x, z)) < 0.001)
+  }
+  assert.match(at(243.28, 54.85).material, /^flags:/)
+  assert.match(at(252.37, 62.46).material, /^flags:/)
+  assert.ok(pavementLift(196.68, -9) < 0.016, 'Grand Arcade cycle entrance')
+  assert.equal(pavementLift(242.72, 56.98), 0, 'service road')
 })
 
 test('The riven flags continue through the changes of width along St Mary’s Passage', () => {

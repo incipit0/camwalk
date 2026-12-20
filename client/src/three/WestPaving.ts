@@ -3,7 +3,7 @@ import { rigid, type Kit } from './kit'
 import { terrainHeight } from '@camwalk/shared'
 import { roadStencil } from './roadStencil'
 import { coursing, surfaceCover } from './Stonework'
-import { channels, lanterns } from './causeway'
+import { channels, hostelApproach, lanterns, rails } from './causeway'
 import { causewayRails } from './terrainRails'
 import { length, streetAxes, yawOf } from './streetPlan'
 import { trinityBin } from './TrinityFurniture'
@@ -643,9 +643,11 @@ function hostel(k: Kit) {
     }
   })
   surfaceCover(k, -142.4, -238.23, 0.009, -0.142)
-  const approach = points(west).slice()
-  approach[0] = [-421.5, -194.744]
-  coursing(k, approach, (a, b, strip, i) => {
+  hostelCauseway(k)
+}
+
+export function hostelCauseway(k: Kit) {
+  coursing(k, hostelApproach, (_a, _b, strip, i) => {
     strip(-1.94, 1.94, 0.015, 'asphalt:#bfa998')
     for (const side of [-1, 1]) {
       strip(side * 1.94, side * 2.135, 0.015, 'aggregate:#c8b896', -0.014)
@@ -653,14 +655,12 @@ function hostel(k: Kit) {
       strip(side * 1.896, side * 1.898, 0.015, 'stone:#948d79', 0.174)
       strip(side * 1.898, side * 2.174, 0.174, 'stone:#b7b098', 0.174)
       strip(side * 2.174, side * 2.176, 0.174, 'stone:#797468', -0.035)
-      const p = a.point(side * 2.02, 0),
-        q = b.point(side * 2.02, 0)
-      const width = Math.hypot(q[0] - p[0], q[2] - p[2]),
-        n = Math.ceil(width / 2.23)
-      causewayRails(k, [p[0], p[2]], [q[0], q[2]], iron)
+      const [p, q] = rails[side < 0 ? 0 : 1]
+      const n = Math.ceil(length(p, q) / 2.23)
+      causewayRails(k, p, q, iron)
       for (let j = 0; j <= n; j++) {
         const x = p[0] + ((q[0] - p[0]) * j) / n,
-          z = p[2] + ((q[2] - p[2]) * j) / n
+          z = p[1] + ((q[1] - p[1]) * j) / n
         k.cyl(x, 0.477, z, 0.046, 0.058, 1.047, iron)
         k.ball(x, 1.038, z, 0.068, 0.063, 0.068, iron)
         k.box(x, 0.178, z, 0.136, 0.032, 0.121, iron)

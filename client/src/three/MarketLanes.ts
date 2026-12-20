@@ -79,10 +79,10 @@ export function* sections(k: Kit, rows: Row[]) {
       quad(-a.left, a.right, y, m, y, -b.left, b.right, scale)
     }
     const off = (s: number) => (s === -1 ? ('left' as const) : ('right' as const))
-    function outer(s: number, start: number, y: number, m: string) {
-      quad(s * start, s * a[off(s)], y, m, y, s * start, s * b[off(s)])
+    function outer(s: number, start: number, y: number, m: string, end = y) {
+      quad(s * start, s * a[off(s)], y, m, end, s * start, s * b[off(s)])
     }
-    yield { a, b, d, quad, bed, outer }
+    yield { a, b, d, quad, bed, outer, row: rows[i - 1] }
   }
 }
 
@@ -1050,6 +1050,16 @@ for (const u of [0.72, 12.15])
   )
 
 function cornExchange(k: Kit) {
+  // Cut the 10.99 m garage exit into the slope between the two signs
+  // (survey m03). A level slab here would cut through the ground.
+  const corner: Row = [240.27, 57.98, 5.92, 4.21],
+    bend: Row = [275.23, 87.24, 4.73, 7.01]
+  function station(distance: number): Row {
+    const t = distance / Math.hypot(bend[0] - corner[0], bend[1] - corner[1])
+    const at = (i: number) => corner[i] + t * (bend[i] - corner[i])
+    return [at(0), at(1), at(2), at(3)]
+  }
+  const exit = station(0.945)
   const rows: Row[] = [
     [153.1, -52.6, 6.21, 2.98],
     [158.67, -45.28, 7.99, 2.49],
@@ -1062,11 +1072,15 @@ function cornExchange(k: Kit) {
     [194.87, 1.79, 7.42, 7.52],
     [218.52, 34.15, 7, 7.28],
     [227.62, 46.13, 6.58, 6.55],
-    [240.27, 57.98, 5.92, 4.21],
-    [275.23, 87.24, 4.73, 7.01],
+    // Retain the short turn of w3993051 at the service lane.
+    [238.42, 56.44, 6.01, 4.53],
+    corner,
+    exit,
+    station(11.935),
+    bend,
   ]
   const white = 'marking:#ded8c7'
-  for (const { a, b, d, quad, outer } of sections(k, rows)) {
+  for (const { a, b, d, quad, outer, row } of sections(k, rows)) {
     function skip(offset: number, period: number, span: number, paint = white) {
       const p = a.point(offset, 0),
         q = b.point(offset, 0)
@@ -1106,9 +1120,11 @@ function cornExchange(k: Kit) {
       skip(-1.72, 2.12, 0.962)
       continue
     }
-    const garage = a.along > 127
-    outer(-1, 3.107, 0.01, 'flags:#c2b8ab')
-    outer(1, 3.107, 0.011, garage ? 'asphalt:#b3a18e' : 'flags:#c9bfaf')
+    // The mitred 46 mm kerb ends 3.105 m from the axis. Allow 10 mm
+    // of overlap at the bend and keep the original wall heights.
+    const garage = row[0] >= corner[0]
+    outer(-1, 3.095, 0.041, row === exit ? 'asphalt:#88817a' : 'flags:#c2b8ab', 0.01)
+    outer(1, 3.095, 0.041, garage ? 'asphalt:#b3a18e' : 'flags:#c9bfaf', 0.011)
     quad(-2.88, -1.72, 0.003, 'asphalt:#a7a39e')
     if (garage) {
       quad(-1.761, -1.662, 0.004, white)
@@ -1116,8 +1132,7 @@ function cornExchange(k: Kit) {
     } else if (a.along < 63) skip(-1.72, 2.12, 0.962)
   }
   // The dashed crossing abuts the garage exit below the Hilton arcade.
-  k.at(240.27, 0, 57.98, -0.697, () => {
-    k.box(6.44, 0.027, -4.331, 10.99, 0.042, 2.863, 'asphalt:#88817a')
+  k.at(corner[0], 0, corner[1], -0.697, () => {
     for (let i = 0; i < 11; i++) k.box(1.38 + 0.973 * i, 0.006, -2.64, 0.504, 0.004, 0.112, white)
     for (const x of [0.72, 12.15]) {
       k.cyl(x, 1.17, -3.36, 0.045, 0.054, 2.336, iron, 10)

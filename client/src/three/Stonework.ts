@@ -1,9 +1,8 @@
 import type { Kit } from './kit'
 import type { Vec2 } from '../geo'
-import { length } from './streetPlan'
+import { streetSections, type Section } from './streetSections'
+export type { Section } from './streetSections'
 
-type Point = [number, number, number]
-export type Section = { along: number; centre: Vec2; point: (offset: number, y: number) => Point }
 export type Strip = (
   near: number,
   far: number,
@@ -23,23 +22,7 @@ export function coursing(
   points: Vec2[],
   draw: (a: Section, b: Section, strip: Strip, i: number) => void
 ) {
-  const normals = points.slice(1).map(([x, z], i) => {
-    const [x0, z0] = points[i],
-      d = Math.hypot(x - x0, z - z0)
-    return [(z0 - z) / d, (x - x0) / d]
-  })
-  let along = 0
-  const sections = points.map((centre, i): Section => {
-    const u = normals[i - 1] ?? normals[0],
-      v = normals[i] ?? normals[i - 1]
-    const q = Math.max(0.84, 1 + u[0] * v[0] + u[1] * v[1])
-    if (i) along += length(centre, points[i - 1])
-    return {
-      along,
-      centre,
-      point: (x, y) => [centre[0] + (x * (u[0] + v[0])) / q, y, centre[1] + (x * (u[1] + v[1])) / q],
-    }
-  })
+  const sections = streetSections(points)
   for (let i = 0; i < sections.length - 1; i++) {
     const a = sections[i],
       b = sections[i + 1]

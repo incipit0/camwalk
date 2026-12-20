@@ -3,7 +3,8 @@ import { xuFence } from '../geo/xuZhimo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
 import { anchorSteps, apronRun, bankApron, bridgeSection, deckSteps, raised } from './bridgeProfile'
 import { southLanding, southOpening } from './southLanding'
-import { rails, channels } from './causeway'
+import { rails, railTop, channels } from './causeway'
+import { terrainBreaks } from './terrainDrape'
 import { sidneyFurniture } from './SidneyPaving'
 import { streetObstacles } from './fixtures'
 import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks/gibbsPassage'
@@ -156,19 +157,26 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   }
   // Keep the bottom buried along rising streets. Split long fences so
   // they follow a change of grade between their mapped endpoints.
-  function wall(a: Vec2, b: Vec2, h: number, base = -0.25, spacing = 8) {
+  function wall(a: Vec2, b: Vec2, h: number, base = -0.25, spacing: number | 'terrain' = 8) {
     const len = length(a, b)
     if (len <= 0.004) return
-    const pieces = Math.ceil(len / spacing)
-    for (let i = 0; i <= pieces; i++) {
-      const x = a[0] + (b[0] - a[0]) * (i / pieces)
-      const z = a[1] + (b[1] - a[1]) * (i / pieces)
+    function post(t: number) {
+      const x = a[0] + (b[0] - a[0]) * t
+      const z = a[1] + (b[1] - a[1]) * t
       const y = terrainHeight(x, z)
       const n = p.length / 3
       p.push(x, y + base, z)
       p.push(x, y + h, z)
-      if (i) quadFaces(n - 2, n, n + 1, n - 1)
+      if (t > 0) quadFaces(n - 2, n, n + 1, n - 1)
     }
+    post(0)
+    if (spacing === 'terrain') {
+      terrainBreaks({ x: a[0], z: a[1] }, { x: b[0], z: b[1] }, post)
+    } else {
+      const pieces = Math.ceil(len / spacing)
+      for (let i = 1; i < pieces; i++) post(i / pieces)
+    }
+    post(1)
   }
   function loop(points: Vec2[], height: number, base?: number) {
     for (const [i, a] of points.entries()) wall(a, points[(i + 1) % points.length], height, base)
@@ -288,7 +296,9 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       }
     }
   }
-  for (const [a, b] of rails) wall(a, b, 1.03)
+  // The causeway rail crosses a series of shallow dips. Its collision
+  // edge follows every change of grade, including near the end posts.
+  for (const [a, b] of rails) wall(a, b, railTop, -0.25, 'terrain')
   wall(...xuFence, 1.23)
   wall(...parsonsGate, parsonsGateHeight)
   for (const line of channels) for (let i = 1; i < line.length; i++) wall(line[i - 1], line[i], 0.97)
@@ -546,8 +556,8 @@ export function collisionTrimesh(fields?: TerrainField[]) {
 
 // Rapier copies the fixed city into WASM. Its descriptor would otherwise
 // keep a second copy of every vertex and index alive for the whole walk.
-// Physics never reads these JS arrays. Recreate the exact pair once for
-// mesh inspection, even after the world has gone away. Only the immutable
+// World queries use WASM. Direct access to the JS shape can recreate the
+// exact pair once, even after the world has gone away. Only the immutable
 // city can do this. Keep this closure outside the original buffers' scope.
 function releaseCityBuffers(mesh: Rapier.TriMesh) {
   function restore() {
