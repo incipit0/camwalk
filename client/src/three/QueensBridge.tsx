@@ -1,9 +1,10 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useLayoutEffect } from 'react'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useLoader } from '@react-three/fiber'
 import { usePrepareShader } from './Optics'
 import { WoodLoader } from './usePhoto'
+import { setPhotoActive } from './textureDetail'
 import { timberOrigin, timberRadius } from '@camwalk/shared'
 import { bridgeSection, deckSteps } from './bridgeProfile'
 import { bridges, roadWidth, length, yawOf } from './streetPlan'
@@ -245,6 +246,16 @@ export function QueensBridge() {
   const ref = usePrepareShader<T.Group>()
   const geometry = useMemo(queensTimberGeometry, [])
   useEffect(() => () => geometry.dispose(), [geometry])
+  // Only this bridge uses the two timber maps. Keep their uploads warm
+  // for the same short return as nearby street photographs.
+  useLayoutEffect(() => {
+    setPhotoActive(map, true)
+    setPhotoActive(normal, true)
+    return () => {
+      setPhotoActive(map, false)
+      setPhotoActive(normal, false)
+    }
+  }, [map, normal])
   map.colorSpace = T.SRGBColorSpace
   for (const t of [map, normal]) {
     t.wrapS = t.wrapT = T.RepeatWrapping

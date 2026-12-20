@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import type { Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
-import { photo } from './materials'
+import { districtPhotos } from './materials'
 import { Model } from './Model'
 import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
@@ -359,7 +359,9 @@ function architecture(k: Kit) {
   k.at(0, buildingLevel('w136330946'), 0, 0, () => house(k))
   wharf(k)
 }
+const photos = districtPhotos()
 export function MillLane() {
+  useLayoutEffect(photos.mount, [])
   const geo = useMemo(walls, [])
   useEffect(
     () => () => {
@@ -379,7 +381,7 @@ export function MillLane() {
           position-y={key === 'station' ? 0 : buildingLevel('w136330946')}
         >
           <meshStandardMaterial
-            map={photo('/mill-lane/' + key + '.jpg')}
+            map={photos.get('/mill-lane/' + key + '.jpg')}
             roughness={0.9}
             color={key === 'north' ? '#deddda' : '#fffaf4'}
           />

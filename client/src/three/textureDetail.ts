@@ -54,7 +54,7 @@ export function beginTextureDetail() {
   nextSample = refreshAt = lastPreview = 0
   return () => {
     progressiveTextures = false
-    dormant.clear()
+    clearDormantPhotos()
     for (const item of pending.values()) {
       cancel(item)
       item.wantedSince = item.lastWanted = undefined
@@ -68,11 +68,14 @@ function cancel(item: Detail) {
   item.request = undefined
 }
 
-// Only non-suspending district photographs can go dormant. Keep the
-// preview URL and texture identity so returning never forces a full image.
+// Use only for a district's final owner or an exclusively owned texture.
+// Keep the source and texture identity so returning needs no new image.
 export function setPhotoActive(map: Texture, active: boolean) {
   dormant.delete(map)
-  if (!active && progressiveTextures && map.image) dormant.set(map, performance.now() + 12000)
+  if (!active) {
+    if (progressiveTextures && map.image) dormant.set(map, performance.now() + 12000)
+    else if (!map.userData.shared) map.dispose()
+  }
   const item = pending.get(map)
   if (!item) return
   if (active) {
@@ -88,6 +91,9 @@ export function setPhotoActive(map: Texture, active: boolean) {
 }
 
 export function clearDormantPhotos() {
+  // Detached loader textures are outside both the scene and materials.maps.
+  // Drop their old GL listeners on context loss or when the walk ends.
+  for (const map of dormant.keys()) if (!map.userData.shared) map.dispose()
   dormant.clear()
 }
 
