@@ -16,6 +16,7 @@ import { senatePassage } from './SenatePassage'
 import { shoppingStreets } from './ShoppingStreets'
 import { eachSidneySurface } from './sidneySurface'
 import { southPaving } from './SouthPaving'
+import { signedArea, surfaceBuilder, surfaceHeight } from './surfaceIndex'
 import { drapeTriangle } from './terrainDrape'
 import { westPaving } from './WestPaving'
 
@@ -58,40 +59,9 @@ function eachSilverFootway(emit: Emit) {
   emit(landing(-1, 0), landing(1, 0.09), landing(1, 0))
 }
 
-const cell = (n: number) => Math.floor(n / 16)
-const key = (x: number, z: number) => x * 4096 + z
-const signedArea = (a: Vec, b: Vec, c: Vec) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
-
-// Keep the original strips in local metres. The same triangle plane added to
-// terrainHeight gives the exact lift anywhere inside a clipped terrain facet.
-// Only the physics mesh needs the extra intersections with the DTM grid.
 function indexPavements() {
-  const bins = new Map<number, number[]>()
-  const data: number[] = []
-  let references = 0
-  const vertex = (v: Vec) => data.push(v[0], v[1], v[2])
-  function insert(index: number, a: Vec, b: Vec, c: Vec) {
-    const x0 = cell(Math.min(a[0], b[0], c[0])),
-      x1 = cell(Math.max(a[0], b[0], c[0])),
-      z0 = cell(Math.min(a[2], b[2], c[2])),
-      z1 = cell(Math.max(a[2], b[2], c[2]))
-    for (let x = x0; x <= x1; x++)
-      for (let z = z0; z <= z1; z++) {
-        const id = key(x, z)
-        const bin = bins.get(id)
-        if (bin) bin.push(index)
-        else bins.set(id, [index])
-        references++
-      }
-  }
-  function add(a: Vec, b: Vec, c: Vec) {
-    const area = signedArea(a, b, c)
-    if (Math.abs(area) < 1e-6) return
-    insert(data.length, a, b, c)
-    vertex(a)
-    vertex(area > 0 ? b : c)
-    vertex(area > 0 ? c : b)
-  }
+  const index = surfaceBuilder()
+  const { add } = index
   // Reuse authored paving profiles without constructing render geometry or
   // materials. Omit furniture, covers and absolute surfaces like the decks.
   const collector = {
@@ -126,29 +96,9 @@ function indexPavements() {
   shoppingStreets(collector)
   senatePassage(collector)
   eachSidneySurface(add)
-  // Keep each regional quad once. A negative reference names the second
-  // triangle (A,C,D) so lookup and the adaptive collider can share storage.
-  const core = data.length
-  eachRegionalFootway((a, b, c, d) => {
-    if (Math.abs(signedArea(a, b, c)) >= 1e-6) insert(data.length, a, b, c)
-    if (Math.abs(signedArea(a, c, d)) >= 1e-6) insert(~data.length, a, c, d)
-    vertex(a)
-    vertex(b)
-    vertex(c)
-    vertex(d)
-  })
-  // Compact the thousands of small buckets into one count-prefixed list.
-  const cells = new Map<number, number>()
-  const faces = new Int32Array(references + bins.size)
-  let cursor = 0
-  for (const [id, entries] of bins) {
-    cells.set(id, cursor)
-    faces[cursor++] = entries.length
-    faces.set(entries, cursor)
-    cursor += entries.length
-  }
-  // Match the GPU and Rapier coordinate precision at the street edges.
-  return { cells, faces, points: Float32Array.from(data), core }
+  const core = index.length
+  eachRegionalFootway(index.quad)
+  return { ...index.finish(), core }
 }
 
 let pavements: ReturnType<typeof indexPavements> | undefined
@@ -179,33 +129,7 @@ export function pavementLift(x: number, z: number): number {
       return edge < 0.182 ? kerb : flags
     }
   }
-  const { cells, faces, points } = (pavements ??= indexPavements())
-  const bin = cells.get(key(cell(x), cell(z)))
-  if (bin === undefined) return 0
-  let y = 0
-  const last = bin + faces[bin]
-  for (let j = bin + 1; j <= last; j++) {
-    const i = faces[j]
-    const a = i < 0 ? ~i : i,
-      b = a + (i < 0 ? 6 : 3),
-      c = b + 3
-    const dx = x - points[a],
-      dz = z - points[a + 2]
-    const bx = points[b] - points[a],
-      bz = points[b + 2] - points[a + 2]
-    const cx = points[c] - points[a],
-      cz = points[c + 2] - points[a + 2]
-    const area = bz * cx - bx * cz
-    const u = (dz * cx - dx * cz) / area
-    if (u < -1e-8) continue
-    const v = (bz * dx - bx * dz) / area
-    if (v < -1e-8) continue
-    if (u + v <= 1 + 1e-8) {
-      const h = points[a + 1]
-      y = Math.max(y, h + u * (points[b + 1] - h) + v * (points[c + 1] - h))
-    }
-  }
-  return y
+  return surfaceHeight((pavements ??= indexPavements()), x, z, 0)
 }
 
 function length2(a: Vec, b: Vec) {
