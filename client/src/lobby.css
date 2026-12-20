@@ -13,8 +13,6 @@
 }
 .lobby-bar,
 .lobby-bar .tool,
-.lobby-card header,
-.lobby-mode,
 .lobby-card h1,
 .lobby-card h2,
 .lobby-seat small,
@@ -39,19 +37,17 @@
   gap: clamp(18px, 3vh, 28px);
   grid-template-columns: minmax(0, 1fr);
 }
-.lobby-card header {
-  justify-content: space-between;
+.lobby-card > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 10px;
 }
-.lobby-mode {
-  color: #40714d;
-  text-transform: uppercase;
-  letter-spacing: 1.6px;
-  font-size: 12px;
-  font-weight: 900;
-  gap: 6px;
+.lobby-card > header > .friends-open {
+  grid-area: 1 / 2 / 3;
 }
 .lobby-card h1 {
-  margin: 4px 0 3px;
+  margin: 0;
   color: var(--pine);
   font:
     700 clamp(34px, 4vw, 48px) / 1.05 'Pixelify Sans',
@@ -313,33 +309,21 @@
     padding: 22px 21px 26px;
     gap: 13px;
   }
-  .lobby-card header {
-    flex-wrap: wrap;
-    position: relative;
+  .lobby-card > header > p {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
   }
-  .lobby-card header .action {
+  .lobby-card > header > .friends-open {
+    grid-row: 1;
     min-height: 37px;
-    font-size: 14px;
-    padding-block: 4px 6px;
+    font-size: 12px;
+    padding: 4px 7px 6px;
   }
-  @media (min-width: 370px) {
-    .lobby-card header .action {
-      position: absolute;
-      right: 0;
-      top: 13px;
-      font-size: 12px;
-      padding-inline: 7px;
-      gap: 4px;
-    }
-    .lobby-card header .action svg {
-      display: none;
-    }
-    .lobby-card header h1 {
-      font-size: 25px;
-    }
+  .lobby-card > header > .friends-open svg {
+    display: none;
   }
   .lobby-card h1 {
-    font-size: 31px;
+    font-size: clamp(20px, 6.6vw, 31px);
     gap: 8px;
   }
   .lobby-card h1 span {

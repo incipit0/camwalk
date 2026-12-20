@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
-import { io, type Socket } from 'socket.io-client'
-import { coats, hireBerths, type ClientEvents, type Pose, type Room, type ServerEvents } from '@camwalk/shared'
+import type { Socket } from 'socket.io-client'
+import { hireBerths, type ClientEvents, type Pose, type Room, type ServerEvents } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { joinWalker, type WalkHost } from './teamFixtures'
 
 type Visitor = Socket<ServerEvents, ClientEvents>
 
@@ -27,30 +28,14 @@ test(
     const address = world.http.address()
     assert(address && typeof address !== 'string')
     const url = 'http://127.0.0.1:' + address.port
-    async function signIn(name: string) {
-      const reply = await fetch(url + '/api/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: name }),
-      })
-      assert.ok(reply.ok)
-      return (await reply.json()).token
+    async function join(name: string, team?: 'host' | WalkHost) {
+      const walker = await joinWalker(url, name, team)
+      clients.push(walker.socket)
+      return walker
     }
-    async function join(name: string, team: boolean) {
-      const session = team ? await signIn(name) : undefined
-      const socket: Visitor = io(url, { auth: { session }, transports: ['websocket'], reconnection: false })
-      clients.push(socket)
-      const reply = await socket.emitWithAck('join', {
-        name,
-        coat: coats.Honey,
-        team: team ? 'match' : undefined,
-      })
-      if ('error' in reply) assert.fail(reply.error)
-      return socket
-    }
-
-    const host = await join('Ada', true)
-    const mate = await join('Grace', true)
+    const leader = await join('Ada', 'host')
+    const host = leader.socket
+    const { socket: mate } = await join('Grace', leader)
     function teamState(accept: (room: Room) => boolean) {
       return new Promise<void>((resolve) => {
         const check: ServerEvents['room'] = (room) => {
@@ -101,7 +86,7 @@ test(
     await helm(host, host.id)
     board(mate)
     await helm(mate, host.id)
-    const guest = await join('Ken', false)
+    const { socket: guest } = await join('Ken')
     board(guest)
     await helm(guest, host.id)
     const denied = new Promise<string>((resolve) => guest.once('notice', resolve))

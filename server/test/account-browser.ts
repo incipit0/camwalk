@@ -63,7 +63,7 @@ async function checkProfile(target: Page, name: string, coat: keyof typeof coats
   assert.equal(await button(coat + ' coat', target).getAttribute('aria-pressed'), 'true')
 }
 async function visitLobby(target: Page, name: string) {
-  await button('Team up with friends', target).click()
+  await button('Explore with friends', target).click()
   await target.getByRole('main', { name: 'Team lobby' }).getByText(name, { exact: true }).waitFor()
   await button('Leave lobby', target).click()
   await button('Explore solo', target).waitFor()

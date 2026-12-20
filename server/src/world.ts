@@ -258,6 +258,8 @@ export function createWorld(
       if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
       // Older tabs interpret a missing visibility flag as a private walk.
       if ('public' in options) return done({ error: 'All walks are now public. Refresh CamWalk to join.' })
+      if (options.team !== undefined && options.team !== 'invite' && options.team !== 'solo')
+        return done({ error: 'Refresh CamWalk to explore solo or with friends.' })
       const signedIn = session.lookup(socket.handshake.auth?.session)
       // A raw room code never grants admission. Briefly allow an interrupted
       // socket to resume its own seat using the previous walk's private token.
@@ -274,11 +276,7 @@ export function createWorld(
         return done({
           error: 'This invitation has expired or is invalid. Ask for a new invitation or start a new walk.',
         })
-      const team = invited
-        ? (invited.team ?? 'invite')
-        : options.team === 'match' || options.team === 'invite'
-          ? options.team
-          : undefined
+      const team = invited || options.team === 'invite' ? 'invite' : undefined
       const solo = !team && options.team === 'solo'
       const playerId = team || solo ? signedIn?.playerId : undefined
       if (solo && !playerId) return done({ error: 'Sign in again to explore solo.' })
@@ -290,25 +288,19 @@ export function createWorld(
             ? 'You already have a team walk open. Leave that walk first.'
             : 'You already have a solo walk open. Leave that walk first.',
         })
-      // A home-screen invitation can only create a new friends-only lobby.
+      // Inviting from the home screen always creates a new lobby.
       const target = options.invitePlayerId
       if (
         target != null &&
         (invited ||
-          team !== 'invite' ||
+          !team ||
           !playerId ||
           typeof target !== 'string' ||
           target.length !== 9 ||
           !db.friends.isFriend(playerId, target))
       )
         return done({ error: 'Add this player as a friend before inviting them.' })
-      // Matchmaking only fills waiting public teams.
-      const match =
-        invited ??
-        (team === 'match'
-          ? [...rooms.values()].find((r) => r.team === 'match' && r.lobby && r.members.length < teamSize)
-          : undefined)
-      let room: Room = match ?? {
+      let room: Room = invited ?? {
         code: randomBytes(16).toString('hex').toUpperCase(),
         team,
         lobby: team ? { ready: [], chat: [] } : undefined,

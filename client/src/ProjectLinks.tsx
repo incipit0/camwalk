@@ -97,7 +97,7 @@ export function HelpDialog({ close }: { close: () => void }) {
             </h3>
             <p>
               Sign in and choose <strong>Explore solo</strong> to walk with Friends available. Invite someone to
-              meet you on the street, or choose <strong>Team up with friends</strong> to gather in a lobby
+              meet you on the street, or choose <strong>Explore with friends</strong> to gather in a lobby
               before you start.
             </p>
           </section>

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test, type TestContext } from 'node:test'
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import {
-  coats,
   marketItem,
   marketStalls,
   type ClientEvents,
@@ -12,6 +11,7 @@ import {
   type ServerEvents,
 } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { joinWalker, type WalkHost } from './teamFixtures'
 
 type Walker = Socket<ServerEvents, ClientEvents>
 
@@ -39,38 +39,18 @@ async function market(t: TestContext, now = Date.now) {
   const address = world.http.address()
   assert(address && typeof address !== 'string')
   const url = 'http://127.0.0.1:' + address.port
-  return async (name: string, team = false) => {
-    let session
-    if (team) {
-      const reply = await fetch(url + '/api/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: name }),
-      })
-      assert.ok(reply.ok)
-      session = (await reply.json()).token
-    }
-    const socket: Walker = io(url, {
-      auth: { session },
-      transports: ['websocket'],
-      reconnection: false,
-      ackTimeout: 3000,
-    })
+  return async (name: string, team?: 'host' | WalkHost) => {
+    const walker = await joinWalker(url, name, team)
+    const { socket } = walker
     clients.push(socket)
     const served: number[] = []
-    let members: Player[] = [],
+    let members: Player[] = walker.room.members,
       nearby: Player[] = []
     socket.on('room', (room) => (members = room.members))
     socket.on('nearby', (players) => (nearby = players))
     socket.on('servedFood', (id) => served.push(id))
-    const welcome = await socket.emitWithAck('join', {
-      name,
-      coat: coats.Honey,
-      team: team ? 'match' : undefined,
-    })
-    if ('error' in welcome) assert.fail(welcome.error)
     return {
-      socket,
+      ...walker,
       served,
       item: (who = socket) => [...members, ...nearby].find((p) => p.id === who.id)?.item,
       flush: () => socket.emitWithAck('follow', 'not-a-member'),
@@ -164,8 +144,8 @@ test(
 
 test('Only the buyer gets food and vendor reactions reach teammates and local walkers', async (t) => {
   const join = await market(t)
-  const host = await join('Ada', true)
-  const mate = await join('Lin', true)
+  const host = await join('Ada', 'host')
+  const mate = await join('Lin', host)
   const guest = await join('Jo')
   const order = () => host.socket.emitWithAck('orderFood', 0, 'orange')
   assert.equal(await order(), 'unavailable')

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Globe2, Pencil, Users, UserPlus, Volume2, VolumeX } from 'lucide-react'
-import { coats, teamSize, type Join, type Profile } from '@camwalk/shared'
+import { Check, Globe2, Pencil, Users, Volume2, VolumeX } from 'lucide-react'
+import { coats, type Join, type Profile } from '@camwalk/shared'
 import { SignIn, sessionHeaders, sessionKey, type SignedInPlayer } from './SignIn'
 import { Friends } from './Friends'
 import { GitHubLink, HelpButton, HelpDialog } from './ProjectLinks'
@@ -208,7 +208,7 @@ export function Landing({
         onSubmit={(e) => {
           e.preventDefault()
           const mode = (e.nativeEvent as SubmitEvent).submitter?.id
-          enter(mode === 'match' || mode === 'invite' ? mode : handle ? 'solo' : undefined)
+          enter(mode === 'invite' ? 'invite' : handle ? 'solo' : undefined)
         }}
       >
         <div className="corner-bolts" />
@@ -264,22 +264,15 @@ export function Landing({
           </p>
         )}
         <button
-          id="match"
+          id="invite"
           disabled={disabled}
           className="action primary"
           type="submit"
           formNoValidate={!handle}
         >
           <Users size={20} />
-          {loading ? 'Opening the gate…' : !handle ? 'Sign in for team play' : 'Find a team'}
+          {loading ? 'Opening the gate…' : handle ? 'Explore with friends' : 'Sign in for team play'}
         </button>
-        {handle ? (
-          <button id="invite" className="action" disabled={disabled} type="submit">
-            <UserPlus size={20} /> Team up with friends
-          </button>
-        ) : (
-          <p className="team-note">Match or invite friends · Up to {teamSize} walkers</p>
-        )}
         <button id="public" disabled={disabled} className="action" type="submit">
           <Globe2 size={20} />
           {handle ? 'Explore solo' : 'Explore as guest'}

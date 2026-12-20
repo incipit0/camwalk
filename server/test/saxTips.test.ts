@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import {
   canTipSax,
-  coats,
   saxCase,
   tipCooldownMs,
   type ClientEvents,
@@ -12,6 +11,7 @@ import {
   type ServerEvents,
 } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { joinWalker, type WalkHost } from './teamFixtures'
 
 const near: Pose = { ...saxCase, z: saxCase.z - 2, y: 0.033, yaw: 0, pitch: -0.3, bodyYaw: 3 }
 
@@ -45,38 +45,19 @@ test(
     const address = world.http.address()
     assert(address && typeof address !== 'string')
     const url = 'http://127.0.0.1:' + address.port
-    async function join(name: string, team: boolean) {
-      let session
-      if (team) {
-        const reply = await fetch(url + '/api/session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential: name }),
-        })
-        assert.ok(reply.ok)
-        session = (await reply.json()).token
-      }
-      const socket: Socket<ServerEvents, ClientEvents> = io(url, {
-        auth: { session },
-        transports: ['websocket'],
-        reconnection: false,
-      })
+    async function join(name: string, team?: 'host' | WalkHost) {
+      const walker = await joinWalker(url, name, team)
+      const { socket } = walker
       sockets.push(socket)
       const tips: Parameters<ServerEvents['tipped']>[] = []
       socket.on('tipped', (id, origin) => tips.push([id, origin]))
-      const welcome = await socket.emitWithAck('join', {
-        name,
-        coat: coats.Honey,
-        team: team ? 'match' : undefined,
-      })
-      if ('error' in welcome) assert.fail(welcome.error)
       // Flush the socket in order, including during the lobby, without sleeps.
       const flush = () => socket.emitWithAck('follow', 'not-a-member')
-      return { socket, tips, flush }
+      return { ...walker, tips, flush }
     }
-    const host = await join('Ada', true)
-    const mate = await join('Lin', true)
-    const guest = await join('Grace', false)
+    const host = await join('Ada', 'host')
+    const mate = await join('Lin', host)
+    const guest = await join('Grace')
     for (const { socket } of [host, mate]) socket.emit('ready', true)
     await mate.flush()
     assert.ok(await host.socket.emitWithAck('startWalk'))

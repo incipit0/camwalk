@@ -242,7 +242,7 @@ test('only a successful signed-in walk saves a public name and a private coat pr
   assert.deepEqual(fresh.profile, saved)
   const another = connect(t, url, fresh.token)
   const edits = { name: 'Different', coat: coats.Lilac }
-  assert('error' in (await another.emitWithAck('join', { ...edits, team: 'match' })))
+  assert('error' in (await another.emitWithAck('join', { ...edits, team: 'invite' })))
   assert('room' in (await another.emitWithAck('join', edits)))
   assert.deepEqual(await profile(url, fresh.token), saved)
 })
@@ -284,7 +284,7 @@ test('pre-upgrade walkers retain their IDs and names, then persist coats across 
       (await walker.emitWithAck('join', {
         name: 'CamWalk player',
         coat: 'unknown',
-        team: 'match',
+        team: 'invite',
       }))
   )
   assert.deepEqual(await profile(url, restored.token), { name: 'CamWalk player', coat: coats.Rose })

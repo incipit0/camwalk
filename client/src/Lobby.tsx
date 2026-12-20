@@ -4,10 +4,7 @@ import {
   Check,
   Crown,
   Footprints,
-  Globe2,
-  LockKeyhole,
   MessageCircle,
-  Search,
   Send,
   UserRoundPlus,
   Volume2,
@@ -83,7 +80,6 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
   const ready = lobby.ready.includes(me.id)
   const total = room.members.length
   const full = total === teamSize
-  const matched = room.team === 'match'
   const canStart = lobby.ready.length === total
   const lastMessage = lobby.chat.at(-1)?.id
   useEffect(() => {
@@ -119,27 +115,19 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
         <section className="paper lobby-card">
           <div className="corner-bolts" aria-hidden />
           <header>
-            <div>
-              <div className="lobby-mode">
-                {matched ? <Globe2 size={15} /> : <LockKeyhole size={14} />}
-                {matched ? 'Matchmaking' : 'Friends only'}
-              </div>
-              <h1>
-                Team lobby{' '}
-                <span>
-                  {total} / {teamSize}
-                </span>
-              </h1>
-              <p aria-live="polite">
-                {full
-                  ? 'Your team is full.'
-                  : matched
-                    ? 'Looking for more walkers…'
-                    : confirmation && total === 1
-                      ? 'Invitation sent to ' + confirmation + '.'
-                      : 'Choose an open seat to invite a friend.'}
-              </p>
-            </div>
+            <h1>
+              Team lobby{' '}
+              <span>
+                {total} / {teamSize}
+              </span>
+            </h1>
+            <p aria-live="polite">
+              {full
+                ? 'Your team is full.'
+                : confirmation && total === 1
+                  ? 'Invitation sent to ' + confirmation + '.'
+                  : 'Choose an open seat to invite a friend.'}
+            </p>
             {me.playerId && (
               <Friends
                 room={room}
@@ -165,8 +153,8 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
                       aria-label={'Invite a friend · open seat ' + (i + 1)}
                       onClick={() => setFriends(true)}
                     >
-                      {matched ? <Search size={27} /> : <UserRoundPlus size={28} />}
-                      <small>{matched ? 'Searching' : 'Open seat'}</small>
+                      <UserRoundPlus size={28} />
+                      <small>Open seat</small>
                     </button>
                   </li>
                 )

@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
 import { spawn, type Pose, type Item } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { makeFriends, testAccount } from './teamFixtures'
 import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
 process.env.OPENAI_API_KEY = ''
@@ -50,7 +51,7 @@ async function waitUntil(check: () => boolean, failure: string) {
   }
 }
 
-async function player(name: string) {
+async function player(name: string, token: string) {
   const page = await browser.newPage({ viewport })
   const received: Pose[] = []
   frames.set(page, received)
@@ -71,21 +72,13 @@ async function player(name: string) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
-  const session = await fetch(home + '/api/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ credential: name }),
-  })
-  const { token } = await session.json()
-  assert(token)
   await page.addInitScript((value) => sessionStorage.setItem('camwalk-session', value), token)
   await page.goto(home)
   assert.match(await page.title(), /^CamWalk\b/)
   await page.getByRole('img', { name: 'CamWalk', exact: true }).waitFor()
   await page.fill('#name', name)
   if (name === 'Charlie') await page.getByTitle('Lagoon').click()
-  await page.getByRole('button', { name: 'Find a team', exact: true }).click()
-  await page.getByRole('button', { name: 'Ready up', exact: true }).click()
+  await page.getByRole('button', { name: 'Explore with friends', exact: true }).waitFor()
   return page
 }
 
@@ -809,8 +802,19 @@ try {
   await walkHelp(guest, false)
   await publicVoice(guest)
   await guest.close()
-  const a = await player('Rowan')
-  const b = await player('Charlie')
+  const rowan = await testAccount(home, 'Rowan')
+  const charlie = await testAccount(home, 'Charlie')
+  await makeFriends(home, rowan, charlie)
+  const a = await player('Rowan', rowan.token)
+  const b = await player('Charlie', charlie.token)
+  await a.getByRole('button', { name: 'Explore with friends' }).click()
+  await a.getByRole('button', { name: 'Invite a friend · open seat 2' }).click()
+  // Charlie has not joined a walk yet, so the account still has its default public name.
+  await a.getByTitle('Invite to your walk', { exact: true }).click()
+  await a.getByLabel('Close friends').click()
+  await b.getByRole('button', { name: 'Join team', exact: true }).click()
+  await a.getByText('0 of 2 ready').waitFor()
+  for (const page of [a, b]) await page.getByRole('button', { name: 'Ready up', exact: true }).click()
   await a.getByRole('button', { name: 'Start walk' }).click()
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })

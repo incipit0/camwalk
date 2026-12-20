@@ -114,7 +114,6 @@ export const voiceRadius = 25
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
-export type Team = 'match' | 'invite'
 export type VoiceScope = 'team' | 'nearby'
 // The two directions can differ when only one teammate has selected team voice.
 export type VoiceLink = {
@@ -160,7 +159,7 @@ export type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCI
 export type Lobby = { ready: string[]; chat: Chat[] }
 export type Room = {
   code: string
-  team?: Team
+  team?: 'invite'
   // Only waiting teams have a lobby. The first member in join order is the leader.
   lobby?: Lobby
   members: Player[]
@@ -174,7 +173,7 @@ export type Join = Profile & {
   invitePlayerId?: string
   zone?: Zone
   // Solo authenticates the walker without creating a team or waiting lobby.
-  team?: Team | 'solo'
+  team?: 'invite' | 'solo'
 }
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {
