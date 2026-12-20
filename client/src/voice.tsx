@@ -16,8 +16,10 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   const [enabled, setEnabled] = useState(voiceOn)
   const [people, setPeople] = useState<Listener[]>([])
   const [nearbyListeners, setNearbyListeners] = useState(0)
-  const [channel, setChannel] = useState<{ code: string; scope: VoiceScope }>()
-  const scope = !team ? 'nearby' : channel?.code === room.code ? channel.scope : 'team'
+  const [channel, setChannel] = useState<{ code: string; startNearby?: true; scope: VoiceScope }>()
+  const defaultScope = !team || room.startNearby ? 'nearby' : 'team'
+  const scope =
+    channel?.code === room.code && channel.startNearby === room.startNearby ? channel.scope : defaultScope
   const [mic, setMic] = useState<MicState>('off')
   const [localSpeaking, setLocalSpeaking] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
@@ -68,13 +70,16 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   }
   function changeChannel(next: VoiceScope) {
     session.current?.setScope(next, 'manual')
-    setChannel({ code: room.code, scope: next })
+    setChannel({ code: room.code, startNearby: room.startNearby, scope: next })
   }
-  // The host stays mounted when a friend accepts a solo walk invitation.
+  // Only the host who stays in the same walk carries a live mic into Team.
+  const directWalk = useRef<string>()
   useEffect(() => {
+    const firstFriend = directWalk.current === room.code && !room.startNearby
+    directWalk.current = room.startNearby ? room.code : undefined
     if (scope === 'team') setNearbyListeners(0)
-    session.current?.setScope(scope)
-  }, [scope])
+    session.current?.setScope(scope, firstFriend ? 'firstFriend' : 'automatic')
+  }, [scope, room.code, room.startNearby])
   function toggleMic() {
     if (mic === 'off') void session.current?.enableMic()
     else session.current?.muteMic()

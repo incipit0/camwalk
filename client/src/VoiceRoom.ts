@@ -152,12 +152,12 @@ export class VoiceRoom {
     this.socket.emit('voice', true, this.scope, false)
   }
 
-  setScope(scope: VoiceScope, change: 'automatic' | 'manual' = 'automatic') {
+  setScope(scope: VoiceScope, change: 'automatic' | 'manual' | 'firstFriend' = 'automatic') {
     if (scope === this.scope) return
     this.scope = scope
-    // Only a deliberate switch can carry a live mic. Cancel pending permission
-    // requests so a late grant cannot start broadcasting in a different channel.
-    if (change !== 'manual' || this.mic?.readyState !== 'live') return this.muteMic()
+    // A pending permission request must never open the mic in another channel.
+    const keepMic = change === 'manual' || (change === 'firstFriend' && scope === 'team')
+    if (!keepMic || this.mic?.readyState !== 'live') return this.muteMic()
     this.stopSending()
     this.socket.emit('voice', true, scope, true)
   }

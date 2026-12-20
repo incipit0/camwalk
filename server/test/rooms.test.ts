@@ -866,7 +866,7 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   await isolated
 })
 
-test('solo walks require a session and preserve the guest identity boundary', async (t) => {
+test('solo entry requires a session and starts a one-person team in Nearby without a lobby', async (t) => {
   const { url, connect, join } = await setup(t)
   const a = await account(url, 'solo')
   const b = await account(url, 'other_host')
@@ -875,8 +875,11 @@ test('solo walks require a session and preserve the guest identity boundary', as
   const host = connect(a.token)
   const created = await host.emitWithAck('join', solo)
   if ('error' in created) assert.fail(created.error)
-  assert.equal(created.room.team, undefined)
+  assert.equal(created.room.team, 'invite')
+  assert.equal(created.room.members.length, 1)
+  assert.equal(created.room.startNearby, true)
   assert.equal(created.room.lobby, undefined)
+  assert.equal(await host.emitWithAck('startWalk'), false)
   assert.equal(created.room.members[0].playerId, a.playerId)
   assert.equal(created.room.members[0].voiceScope, 'nearby')
   const duplicate = connect(a.token)
@@ -901,7 +904,7 @@ test('solo walks require a session and preserve the guest identity boundary', as
   await hidden
 })
 
-test('accepting a solo invitation forms a live team in place and silences the public mic', async (t) => {
+test('the first friend joins in place and the host’s live mic moves from Nearby to Team', async (t) => {
   const { url, connect, join } = await setup(t)
   const a = await account(url, 'solo_host')
   const b = await account(url, 'solo_friend')
@@ -921,33 +924,36 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   assert('error' in (await connect().emitWithAck('join', { ...teamProfile, invitation })))
   const stillSolo = next(host, 'room')
   host.emit('voice', true, 'nearby', true)
-  assert.equal((await stillSolo)[0].team, undefined)
+  const [pending] = await stillSolo
+  assert.equal(pending.team, 'invite')
+  assert.equal(pending.members.length, 1)
+  assert.equal(pending.members[0].voiceScope, 'nearby')
   const soloVisit = await host.emitWithAck('pipOpen')
   assert.ok(soloVisit)
   await localStory(host, soloVisit.id)
   const ended = next(host, 'pipUpdate', (id, event) => id === soloVisit.id && event.kind === 'left')
   const joined = next(host, 'room', (r) => r.members.length === 2)
   const stopped = next(guest, 'voiceLinks', (_, links) => !links.length)
+  const notice = next(host, 'notice')
   const friend = connect(b.token)
-  const result = await friend.emitWithAck('join', { ...teamProfile, invitation })
+  const result = await friend.emitWithAck('join', { ...teamProfile, name: 'Charlie', invitation })
   if ('error' in result) assert.fail(result.error)
+  assert.deepEqual(await notice, ['Charlie joined. Switched to Team voice.'])
   assert.equal(result.meet, host.id)
   const [room] = await joined
   assert.equal(room.code, code)
   await ended
   assert.equal(room.members[0].pip, undefined)
   assert.equal(room.team, 'invite')
+  assert.equal(room.startNearby, undefined)
   assert.equal(room.lobby, undefined)
   assert.equal(room.members[0].id, host.id)
   assert.equal(room.members[0].x, position.x)
   assert.equal(room.members[0].z, position.z)
   assert(room.members.every((p) => p.voiceScope === 'team'))
   await stopped
-  const silent = next(friend, 'voiceLinks')
-  friend.emit('voice', true, 'team', false)
-  assert.deepEqual(await silent, ['team', []])
   const teamAudio = next(friend, 'voiceLinks', (_, links) => links.length === 1)
-  host.emit('voice', true, 'team', true)
+  friend.emit('voice', true, 'team', false)
   assert.equal((await teamAudio)[1][0].hear, 'team')
   assert(await host.emitWithAck('follow', friend.id!))
   const left = next(friend, 'room', (r) => r.members.length === 1)
@@ -959,6 +965,33 @@ test('accepting a solo invitation forms a live team in place and silences the pu
     resume: created.token,
   })
   assert('room' in rejoined && rejoined.room.code === code && !rejoined.meet)
+})
+
+test('direct starts are spaced apart and a host already using Team keeps a live mic', async (t) => {
+  const { url, connect } = await setup(t)
+  const a = await account(url, 'solo_a')
+  const b = await account(url, 'solo_b')
+  const host = connect(a.token)
+  const friend = connect(b.token)
+  const solo = { ...teamProfile, team: 'solo' as const }
+  const first = await host.emitWithAck('join', solo)
+  const second = await friend.emitWithAck('join', solo)
+  assert('room' in first && 'room' in second)
+  const [p] = first.room.members
+  const [q] = second.room.members
+  assert.notEqual(first.room.code, second.room.code)
+  assert(Math.hypot(p.x - q.x, p.z - q.z) >= 1.2)
+  const live = next(host, 'voiceLinks', (scope) => scope === 'team')
+  host.emit('voice', true, 'team', true)
+  await live
+  const invitation = await inviteFriend(url, a, b, first.room.code)
+  const notice = next(host, 'notice')
+  const joined = await friend.emitWithAck('acceptInvite', invitation)
+  assert('room' in joined && joined.room.code === first.room.code)
+  assert.deepEqual(await notice, ['Walker joined your walk.'])
+  const audio = next(friend, 'voiceLinks', (_, links) => links.some((l) => l.id === host.id))
+  friend.emit('voice', true, 'team', false)
+  assert.equal((await audio)[1][0].hear, 'team')
 })
 
 test('switching walks keeps the socket and rejects invalid invitations before leaving', async (t) => {
@@ -983,8 +1016,10 @@ test('switching walks keeps the socket and rejects invalid invitations before le
   const unchanged = next(traveller, 'room')
   traveller.emit('voice', true, 'nearby', true)
   assert.equal((await unchanged)[0].code, initial.room.code)
+  const voiceOffNotice = next(inviter, 'notice')
   const joined = await traveller.emitWithAck('acceptInvite', live)
   assert('room' in joined)
+  assert.deepEqual(await voiceOffNotice, ['Walker joined your walk.'])
   assert.equal(joined.room.code, walk.room.code)
   assert.equal(joined.token, initial.token)
   assert.equal(joined.meet, inviter.id)

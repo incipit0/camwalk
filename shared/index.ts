@@ -184,6 +184,8 @@ export type Lobby = { ready: string[]; chat: Chat[] }
 export type Room = {
   code: string
   team?: 'invite'
+  // Direct entry starts in Nearby until the first friend joins.
+  startNearby?: true
   // Only waiting teams have a lobby. The first member in join order is the leader.
   lobby?: Lobby
   members: Player[]
@@ -196,7 +198,7 @@ export type Join = Profile & {
   invitation?: string
   invitePlayerId?: string
   zone?: Zone
-  // Solo authenticates the walker without creating a team or waiting lobby.
+  // Solo starts an active one-person team without a waiting lobby.
   team?: 'invite' | 'solo'
 }
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }

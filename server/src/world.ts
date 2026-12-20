@@ -133,12 +133,13 @@ export function createWorld(
   function addMember(room: Room, player: Player, inviter?: Player) {
     // A new teammate must never inherit an earlier conversation or a pending answer.
     for (const member of room.members) if (member.pip) pip.leave(member.id)
-    // Promote a solo host only on acceptance. Keep their position, never their live mic.
-    if (inviter && !room.team) {
-      room.team = 'invite'
+    if (inviter && room.startNearby) {
+      delete room.startNearby
+      // The host stays in this walk. Route their existing mic state to Team.
+      const switching = inviter.voice && inviter.voiceScope === 'nearby'
       inviter.voiceScope = 'team'
-      guests.get(inviter.id)!.microphone = false
-      io.to(inviter.id).emit('notice', player.name + ' joined your walk. Your mic is off.')
+      const notice = switching ? ' joined. Switched to Team voice.' : ' joined your walk.'
+      io.to(inviter.id).emit('notice', player.name + notice)
     }
     room.members.push(player)
   }
@@ -247,24 +248,19 @@ export function createWorld(
         return done({
           error: 'This invitation has expired or is invalid. Ask for a new invitation or start a new walk.',
         })
-      const team = invited || options.team === 'invite' ? 'invite' : undefined
-      const solo = !team && options.team === 'solo'
-      const playerId = team || solo ? signedIn?.playerId : undefined
+      const solo = !invited && options.team === 'solo'
+      const team = invited || options.team ? 'invite' : undefined
+      const playerId = team ? signedIn?.playerId : undefined
       if (solo && !playerId) return done({ error: 'Sign in again to explore solo.' })
       if (team && !playerId) return done({ error: 'Sign in to join a team.' })
       const existing = playerId && [...guests.values()].find((g) => g.player.playerId === playerId)
-      if (existing)
-        return done({
-          error: existing.room.team
-            ? 'You already have a team walk open. Leave that walk first.'
-            : 'You already have a solo walk open. Leave that walk first.',
-        })
+      if (existing) return done({ error: 'You already have a team walk open. Leave that walk first.' })
       // Inviting from the home screen always creates a new lobby.
       const target = options.invitePlayerId
       if (
         target != null &&
         (invited ||
-          !team ||
+          options.team !== 'invite' ||
           !playerId ||
           typeof target !== 'string' ||
           target.length !== 9 ||
@@ -274,7 +270,8 @@ export function createWorld(
       let room: Room = invited ?? {
         code: randomBytes(16).toString('hex').toUpperCase(),
         team,
-        lobby: team ? { ready: [], chat: [] } : undefined,
+        startNearby: solo || undefined,
+        lobby: team && !solo ? { ready: [], chat: [] } : undefined,
         members: [],
         // Legacy fields stay neutral for existing clients.
         game: null,
@@ -291,7 +288,7 @@ export function createWorld(
       // Reconnections from older versions can still request an obsolete indoor zone.
       let start = spawn(['court', 'market', 'river', 'trumpington'].includes(wanted) ? wanted : 'parade', slot)
       // Separate arrivals without changing their room slot or avatar.
-      if (!team && wanted === 'parade') {
+      if (!invited && !room.lobby && wanted === 'parade') {
         const street = [...guests.values()].filter((g) => !g.room.lobby)
         start =
           paradeStarts.find(({ x, z }) =>
@@ -307,7 +304,7 @@ export function createWorld(
         coat,
         zone: area(start.x, start.z),
         voice: false,
-        voiceScope: team ? 'team' : 'nearby',
+        voiceScope: team && !solo ? 'team' : 'nearby',
       }
       addMember(room, player, inviter)
       // The new room is still private to this handler. If sending fails, no

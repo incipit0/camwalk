@@ -17,6 +17,16 @@ function loadWalk() {
 }
 const Walk = lazy(() => loadWalk().then(({ Walk }) => ({ default: Walk })))
 const socket: Connection = io({ autoConnect: false })
+
+function rememberWalk(join: Join, room: Room) {
+  if (!room.team) return
+  // The server removes empty rooms. The last walker can restart directly,
+  // while teammates need the room code and resume token to reunite.
+  const alone = !room.lobby && room.members.length === 1
+  join.team = alone ? 'solo' : room.team
+  join.room = alone ? undefined : room.code
+}
+
 export function App() {
   const [sound, setSound] = useState(soundOn)
   const [error, setError] = useState('')
@@ -50,9 +60,9 @@ export function App() {
           ...info.current!,
           invitation: undefined,
           invitePlayerId: undefined,
-          room: reply.room.team ? reply.room.code : undefined,
           resume: reply.token,
         }
+        rememberWalk(info.current, reply.room)
         setRoom(reply.room)
         setInvitedName(reply.invitedName)
         setMeet(reply.meet)
@@ -71,11 +81,7 @@ export function App() {
       const local = state.members.find((p) => p.id === socket.id)
       if (info.current && local) {
         info.current.zone = local.zone
-        // A friend may have joined a solo walk since the initial handshake.
-        if (state.team) {
-          info.current.team = state.team
-          info.current.room = state.code
-        }
+        rememberWalk(info.current, state)
       }
       // The inviter may have been in the nearby list one frame earlier.
       setNearby((current) => current.filter((p) => !state.members.some((member) => member.id === p.id)))

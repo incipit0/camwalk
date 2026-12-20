@@ -121,6 +121,20 @@ test('Manual switches leave a muted microphone off without requesting access', (
   )
 })
 
+test('The first friend joining keeps the host’s existing mic state without another permission request', async (t) => {
+  const { room, socket, track, mediaDevices } = setup(t)
+  room.setScope('nearby')
+  room.setScope('team', 'firstFriend')
+  assert.deepEqual(socket.emit.mock.calls.at(-1)?.arguments, ['voice', true, 'team', false])
+  assert.equal(mediaDevices.getUserMedia.mock.callCount(), 0)
+  room.setScope('nearby')
+  await room.enableMic()
+  room.setScope('team', 'firstFriend')
+  assert.deepEqual(socket.emit.mock.calls.at(-1)?.arguments, ['voice', true, 'team', true])
+  assert.equal(mediaDevices.getUserMedia.mock.callCount(), 1)
+  assert.equal(track.stop.mock.callCount(), 0)
+})
+
 test('A late mic grant cannot start broadcasting in another channel', async (t) => {
   const { room, track, socket, active } = setup(t)
   const pending = room.enableMic()

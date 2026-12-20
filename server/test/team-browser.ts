@@ -552,8 +552,7 @@ try {
     positions.get(page)!.length = 0
     await button(page, 'Explore solo').click()
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
-    await button(page, 'Friends').waitFor()
-    assert.equal(await page.locator('.team-count').count(), 0)
+    await button(page, 'Friends').filter({ hasText: '1/6' }).waitFor()
     assert.equal(await lobby(page).count(), 0)
     await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
   }
@@ -589,6 +588,8 @@ try {
   const host = positions.get(a)!.at(-1)!
   await a.getByTitle('Enable microphone').click()
   await a.getByTitle('Mute microphone').waitFor()
+  await changeChannel(a, 'Team', true)
+  await changeChannel(a, 'Nearby', true)
   await b.getByTitle('Enable microphone').click()
   await b.getByTitle('Mute microphone').waitFor()
   const scene = await b.getByLabel('Cambridge 3D world').elementHandle()
@@ -607,18 +608,23 @@ try {
   await button(a, 'Invite Charlie').click()
   await button(a, 'Cancel invite to Charlie').waitFor()
   await friends(a).getByLabel('Close friends').click()
-  await button(a, 'Friends').waitFor()
-  assert.equal(await a.locator('.team-count').count(), 0)
+  await button(a, 'Friends').filter({ hasText: '1/6' }).waitFor()
+  await a.getByTitle('Mute microphone').filter({ hasText: 'Live · Public' }).waitFor()
   await button(b, 'View invite').click()
-  await button(b, 'Join team').click()
+  await button(b, 'Leave & join').click()
+  await a.locator('.toast').filter({ hasText: 'Charlie joined. Switched to Team voice.' }).waitFor()
+  await a.screenshot({ path: 'test-results/first-friend-voice.png' })
   for (const page of [a, b]) {
     await button(page, 'Friends').filter({ hasText: '2/6' }).waitFor()
     await page.locator('.team-count').waitFor()
     await page.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
-    await page.getByTitle('Enable microphone').waitFor()
-    assert.deepEqual(await microphoneStates(page), ['ended'], 'Joining a team must release the Nearby mic')
     assert.equal(await lobby(page).count(), 0)
   }
+  await a.getByTitle('Mute microphone').filter({ hasText: 'Live · Team' }).waitFor()
+  assert.deepEqual(await microphoneStates(a), ['live'], 'The host should keep the original mic')
+  await b.getByTitle('Enable microphone').waitFor()
+  assert.deepEqual(await microphoneStates(b), ['ended'], 'Changing walks must release the old mic')
+  await b.waitForFunction(() => (window as AudioWindow).receivedAudio())
   await b.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
   await until(() => {
     const visitor = positions.get(b)!.at(-1)
