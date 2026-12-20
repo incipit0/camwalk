@@ -37,7 +37,7 @@ import { cameraGesture, focusLens, wheelZoom } from './zoom'
 import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
-import { cameraArm } from './cameraArm'
+import { cameraArm, cameraRadius, cameraReach } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
@@ -132,7 +132,7 @@ export function Pilot(props: PilotProps) {
   useLayoutEffect(() => {
     const k = pedestrian(world)
     motor.current = k
-    cameraBall.current = new rapier.Ball(0.16)
+    cameraBall.current = new rapier.Ball(cameraRadius)
     return () => {
       k.dispose()
       motor.current = undefined
@@ -594,7 +594,7 @@ export function Pilot(props: PilotProps) {
       : null
     camera.position
       .copy(eye)
-      .addScaledVector(arm, obstruction ? Math.max(0, obstruction.time_of_impact - 0.018) : 1)
+      .addScaledVector(arm, cameraReach(eye.y, arm.y, obstruction?.time_of_impact))
     camera.updateMatrixWorld()
     aim.set(camera.position, forward)
     let best: Place | undefined

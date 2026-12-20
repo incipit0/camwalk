@@ -314,6 +314,9 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     deck(f, (a, b, c, d, l, h, t, u) => {
       quad(a, b, c, d, l, h)
       const approach = t < 0 || u > 1
+      // A camera swinging up from a punt meets the underside before
+      // the road. Keep the ceiling between the abutments only.
+      if (!approach) quad(b, a, d, c, soffit(t), soffit(u))
       // The sides of the arch end at the soffit, clear of the river.
       // The short road approaches have solid retaining walls to ground.
       for (const [start, end] of [

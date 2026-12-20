@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import R from '@dimforge/rapier3d-compat'
+import { Euler, Vector3 } from 'three'
+import { bridgeSection, camHeadroom, raised } from '../../client/src/three/bridgeProfile'
+import { cameraArm, cameraRadius, cameraReach } from '../../client/src/three/cameraArm'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { till } from '../../client/src/three/life/puntDeck'
+import { standingEyeHeight } from '../../client/src/three/motor'
+import { probeFloor } from '../../client/src/three/navigation'
+import { bridges } from '../../client/src/three/streetPlan'
+
+function puntArm(yaw: number, pitch: number, low: number) {
+  const forward = new Vector3(0, 0, -1).applyEuler(new Euler(pitch, yaw, 0, 'YXZ'))
+  const arm = cameraArm(new Vector3(), forward).addScaledVector(forward, -1.5)
+  arm.y += 0.08 - 1.13 * low
+  return arm
+}
+
+test('Looking up from a punt keeps the camera ball above water and respects nearer obstacles', () => {
+  for (const low of [0, 1]) {
+    const eye = till.height + standingEyeHeight - 0.54 * low
+    const arm = puntArm(0.5, low ? 0.32 : 0.55, low)
+    assert.ok(eye + arm.y < 0)
+    const reach = cameraReach(eye, arm.y)
+    assert.ok(Math.abs(eye + arm.y * reach - cameraRadius) < 1e-8)
+    assert.equal(cameraReach(eye, arm.y, 0.25), 0.25 - 0.018)
+    assert.equal(cameraReach(eye, arm.y, 0), 0)
+    assert.equal(cameraReach(eye, puntArm(0.5, -0.21, low).y), 1)
+  }
+})
+
+test('The punt camera stops at the soffit while walking and map arrivals use the road above', async (t) => {
+  await R.init()
+  const world = new R.World({ x: 0, y: -20, z: 0 })
+  t.after(() => world.free())
+  cityCollision().attach(world, R)
+  world.step()
+  const ball = new R.Ball(cameraRadius)
+  const spans = bridges.filter(raised)
+  assert.equal(spans.length, 6)
+  for (const f of spans) {
+    const { point, soffit, height, angle } = bridgeSection(f)
+    for (const fraction of [0.43, 0.5, 0.57]) {
+      const [x, z] = point(fraction, 0)
+      const hit = world.castRay(new R.Ray({ x, y: 0, z }, { x: 0, y: 1, z: 0 }), 6, true)
+      assert.ok(hit && Math.abs(hit.timeOfImpact - soffit(fraction)) < 0.0001, f.id)
+      const road = probeFloor(world, R, x, z)
+      assert.ok(road && Math.abs(road.y - height(fraction)) < 0.02, f.id)
+    }
+    const [x, z] = point(0.5, 0)
+    const eye = new Vector3(x, till.height + standingEyeHeight - 0.54, z)
+    const arm = puntArm(angle, -1.2, 1)
+    const hit = world.castShape(
+      eye,
+      { x: 0, y: 0, z: 0, w: 1 },
+      arm,
+      ball,
+      0,
+      1,
+      true,
+      R.QueryFilterFlags.EXCLUDE_SENSORS
+    )
+    assert.ok(hit, f.id)
+    const camera = eye.clone().addScaledVector(arm, cameraReach(eye.y, arm.y, hit.time_of_impact))
+    const ceiling = camHeadroom(camera.x, camera.z)
+    assert.ok(Number.isFinite(ceiling) && camera.y + cameraRadius < ceiling, f.id)
+  }
+})
