@@ -18,7 +18,7 @@ import {
 } from '@camwalk/shared'
 import { anchorSteps } from '../three/bridgeProfile'
 import { hostelSlip } from '../three/causeway'
-import { nearest } from '../three/streetPlan'
+import { nearest, onWater } from '../three/streetPlan'
 import { millApproach } from '../three/life/millBerth'
 import type { Vec2 } from './index'
 
@@ -85,7 +85,7 @@ function access([x, z]: Vec2): Access | undefined {
     return { street: porchHead, turns: [], stop: porchPoint(Math.min(along(dock), anchorPorch.right - 0.44)) }
   if (quay !== undefined) return { street: stairHead, turns: anchorTurns, lane: dockPoint(along(dock), 0.1) }
   const slip = hostelSlip.access(x, z)
-  if (slip) return slip
+  if (slip && !onWater(x, z, 0)) return slip
   const mill = millAccess(x, z)
   if (mill) return mill
   if (southLandingHeight(x, z) !== undefined) {

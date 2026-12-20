@@ -45,7 +45,10 @@ export const hostelSlip = (() => {
   function access(x: number, z: number) {
     const u = (x - start[0]) * c - (z - start[1]) * s
     const v = (x - start[0]) * s + (z - start[1]) * c
-    if (u >= 0 && u <= head && v < offset && v > offset - 2) return { street, turns, lane: point(u, -2.84) }
+    // The Cam bank reaches u = -1.88 beside the bridge rail.
+    // Turn onto the slip at the bank, before the centreline meets the river.
+    if (u >= -1.9 && u <= head && v < offset && v > offset - 2)
+      return { street, turns, lane: point(Math.max(0, u), -2.84) }
   }
   return { start, angle, run, offset, rails, bollards, access, lamp: point(run + 0.407, -1.959) }
 })()

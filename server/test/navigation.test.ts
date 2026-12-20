@@ -1619,6 +1619,9 @@ test('Garret Hostel Lane stays open between the slip rail and the library', () =
   const lane = at(8, 0)
   assertGuidedWalk(slip, lane, 4, 'Leave the slip beyond the lamp')
   assertGuidedWalk(lane, slip, 12.8, 'Enter the slip beyond the lamp')
+  const bank = at(-1, -2.4)
+  assertGuidedWalk(bank, lane, 4, 'Leave the slip from beside the bridge')
+  assertGuidedWalk(lane, bank, 12.8, 'Reach the bank beside the bridge')
   for (const side of [-1, 1]) {
     const { p } = land(at(10, -1.93 + side * 0.84))
     for (let step = 0; step < 30; step++) {
