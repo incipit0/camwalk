@@ -91,7 +91,7 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
   const voice = useVoice(socket, room, notify)
   const { muted, togglePerson } = voice
   const pipGaze = useRef<() => PipGaze>()
-  const pip = usePip(socket, room.code, voice, pipGaze, notify, waiting || !!open || hudHidden)
+  const pip = usePip(socket, room, voice, pipGaze, notify, waiting || !!open || hudHidden)
   const currentPosition = useRef<Pose>(me)
   const tips = useMemo(() => tipCoins(), [room.code])
   const servedAt = useMemo(() => new Map<number, number>(), [room.code])
@@ -336,9 +336,11 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       if (id === me.id) notify('You tipped the saxophonist a £1 coin')
     }
     const onChat = (line: Chat) => {
-      if (muted.has(line.by)) return
+      const owner = line.pipOwner ?? line.by
+      if (muted.has(owner)) return
       setChat((history) => [...history.slice(-79), line])
-      if (open !== 'chat' && line.by !== me.id && line.by !== 'pip') notify(line.name + ' · ' + line.text)
+      if (line.pipOwner) pip.showReply(line.pipOwner, line.text)
+      else if (open !== 'chat' && owner !== me.id) notify(line.name + ' · ' + line.text)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
@@ -374,9 +376,9 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
         setHudHidden(false)
         void pip.toggle()
       }
-      if (pip.panel && /^(Digit|Numpad)[12]$/.test(e.code)) {
+      if (pip.panel?.choose && /^(Digit|Numpad)[12]$/.test(e.code)) {
         e.preventDefault()
-        pip.choose(e.code.endsWith('1') ? 1 : 2)
+        pip.panel.choose(e.code.endsWith('1') ? 1 : 2)
       }
       if (e.code === 'KeyF') takeServing()
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
@@ -536,17 +538,17 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
         </button>
         <VoiceControls voice={voice} open={() => setOpen('voice')} />
       </div>
-      <div className="summon tools">
+      <div className="pip-launcher tools">
         <button className="key bell" aria-keyshortcuts="P" aria-expanded={pip.active} onClick={pip.toggle}>
           <Bell />
-          Hey Pip!
-          <kbd aria-hidden="true">P</kbd>
+          Pip <span aria-hidden="true">(P)</span>
         </button>
-        {me.item && (
+      </div>
+      {me.item && (
+        <div className="summon tools">
           <button
             className="key item"
             aria-keyshortcuts="F"
-            data-market={me.item.servings !== undefined || undefined}
             title={me.item.itemName}
             disabled={me.item.servings === 0}
             onClick={takeServing}
@@ -554,8 +556,6 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
             {me.item.emoji} {servingLabel(me.item)}
             <kbd aria-hidden="true">F</kbd>
           </button>
-        )}
-        {me.item && (
           <button
             className="tool"
             title="Drop item (G)"
@@ -565,8 +565,8 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
           >
             <PackageOpen size={18} />
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {open && typeof open === 'object' && (
         <MarketMenu stall={open} item={me.item} {...{ socket, close, notify }} />
       )}
@@ -574,12 +574,6 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
-      {pip.offer && (
-        <button className="paper pip-panel pip-invite" onClick={pip.offer.join}>
-          Join {pip.offer.name}’s Pip conversation
-          <small>Share my speech with OpenAI</small>
-        </button>
-      )}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>
           <section role="dialog" aria-label="Chat" className="paper panel" onClick={(e) => e.stopPropagation()}>
@@ -587,10 +581,14 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
               <X />
             </button>
             <h2>Commons chat</h2>
-            <p className="fine">Your team and walkers in this area can read your messages.</p>
+            <p className="fine">
+              {room.team
+                ? 'Chat reaches your team and nearby walkers. Only your team sees Pip’s replies.'
+                : 'Nearby walkers can read your messages. Pip’s replies are private.'}
+            </p>
             <div className="messages" ref={list} aria-live="polite">
               {chat
-                .filter((m) => !muted.has(m.by))
+                .filter((m) => !muted.has(m.pipOwner ?? m.by))
                 .map((m) => (
                   <p key={m.id}>
                     {m.by !== me.id && m.by !== 'pip' && (
@@ -603,7 +601,7 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
                         <VolumeX size={15} /> Mute
                       </button>
                     )}
-                    <strong>{m.name}</strong> {m.text}
+                    <strong>{m.by === 'pip' ? '(' + m.name + ')' : m.name}</strong> {m.text}
                   </p>
                 ))}
             </div>

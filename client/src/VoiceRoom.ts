@@ -122,8 +122,6 @@ export class VoiceRoom {
 
   // Stop sharing with the old audience before requesting routes for a new one.
   private stopSending() {
-    this.stopPip?.()
-    this.stopPip = undefined
     for (const peer of this.peers.values()) {
       peer.link.send = false
       this.routeMic(peer)
@@ -131,6 +129,8 @@ export class VoiceRoom {
   }
 
   private releaseMic() {
+    this.stopPip?.()
+    this.stopPip = undefined
     this.stopSending()
     // A permission prompt can outlive the walk or a channel change.
     this.request++

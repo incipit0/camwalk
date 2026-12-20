@@ -922,6 +922,10 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   const stillSolo = next(host, 'room')
   host.emit('voice', true, 'nearby', true)
   assert.equal((await stillSolo)[0].team, undefined)
+  const soloVisit = await host.emitWithAck('pipOpen')
+  assert.ok(soloVisit)
+  await localStory(host, soloVisit.id)
+  const ended = next(host, 'pipUpdate', (id, event) => id === soloVisit.id && event.kind === 'left')
   const joined = next(host, 'room', (r) => r.members.length === 2)
   const stopped = next(guest, 'voiceLinks', (_, links) => !links.length)
   const friend = connect(b.token)
@@ -930,6 +934,8 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   assert.equal(result.meet, host.id)
   const [room] = await joined
   assert.equal(room.code, code)
+  await ended
+  assert.equal(room.members[0].pip, undefined)
   assert.equal(room.team, 'invite')
   assert.equal(room.lobby, undefined)
   assert.equal(room.members[0].id, host.id)

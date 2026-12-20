@@ -228,15 +228,14 @@
     font-size: 14px;
   }
 }
-/* Keep the trader or musician visible at the crosshair. The right thumb
-   can reach the action just below Jump in landscape. */
+/* Leave room for Pip on the right and held items in the centre. */
 @media (max-height: 550px) and (orientation: landscape) and (pointer: coarse) {
   .world .prompt:not(.punt-action) {
     left: auto;
-    right: 16px;
-    bottom: 36px;
+    right: 128px;
+    bottom: 20px;
     translate: none;
-    max-width: calc(50vw - 110px);
+    max-width: calc(50vw - 218px);
     min-height: 44px;
     padding: 5px 12px 7px;
     line-height: 1.2;
@@ -245,6 +244,13 @@
   }
   .world .prompt kbd {
     display: none;
+  }
+}
+@media (max-width: 650px) and (max-height: 550px) and (orientation: landscape) and (pointer: coarse) {
+  /* Held items sit above this row on narrow phones. */
+  .world .prompt:not(.punt-action) {
+    right: 96px;
+    max-width: calc(50vw - 110px);
   }
 }
 /* On short screens the minimap and stick would share a touch target. */
@@ -376,11 +382,6 @@
     width: 32px;
   }
 }
-@media (max-width: 410px) {
-  .exploring .summon.tools:not(:has(.item)) {
-    left: calc(50% + 20px);
-  }
-}
 /* Nearby listeners can change mid-walk. Keep the public mute and pending
    permission cancel actions reachable even with the HUD hidden. */
 .exploring[data-hud-hidden='true'] > :is(.location, .tools:not(.talk), .osm-credit),
@@ -403,6 +404,15 @@
   bottom: 25px;
   left: 50%;
   translate: -50%;
+}
+.pip-launcher {
+  bottom: 25px;
+  right: 24px;
+}
+@media (pointer: coarse) {
+  .pip-launcher .bell span {
+    display: none;
+  }
 }
 .summon kbd {
   color: inherit;
@@ -566,8 +576,9 @@
   .summon {
     bottom: 15px;
   }
-  .summon {
-    flex-direction: column-reverse;
+  .pip-launcher {
+    right: 12px;
+    bottom: 18px;
   }
   .key.bell {
     font-size: 17px;

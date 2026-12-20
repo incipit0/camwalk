@@ -577,6 +577,8 @@ async function buyBun(page: Page, observer: Page) {
   poses.length = 0
   await chatCommand(page, 'Teleport to Market Square')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 95, p.z + 146) < 2), 'Market teleport failed')
+  // The observer can receive the pose before the shopper renders the market.
+  await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
   // Check each frame so we stop as soon as the counter is in reach.
   await page.keyboard.down('w')
   try {
@@ -628,7 +630,12 @@ function micState(page: Page) {
 async function walkHelp(page: Page, mobile: boolean) {
   const button = page.getByRole('button', { name: 'How to play' })
   assert.equal(await page.getByRole('link', { name: 'CamWalk on GitHub' }).count(), 0)
-  const controls = page.locator('.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key')
+  const controls = page.locator(
+    '.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key, .pip-launcher .bell'
+  )
+  const bell = await page.getByRole('button', { name: 'Pip', exact: true }).boundingBox()
+  const size = page.viewportSize()!
+  assert(bell && size.width - bell.x - bell.width <= 28 && size.height - bell.y - bell.height <= 30)
   assert(
     await controls.evaluateAll((buttons) =>
       buttons.every((button) => {
@@ -683,9 +690,10 @@ async function publicVoice(listener: Page) {
   await speaker.getByText('Live · Public').waitFor()
   // This tab has a synthetic live mic. Speaking alone elicits the temporary reply.
   await speaker.keyboard.press('p')
-  const localPip = speaker.getByRole('dialog', { name: 'Hey Pip!' })
+  const localPip = speaker.getByRole('dialog', { name: 'Pip', exact: true })
   await localPip.getByText('My API is broken now. Ask your own ChatGPT:)', { exact: true }).waitFor()
   assert.equal(await localPip.getByRole('button', { name: 'Let Pip listen' }).count(), 0)
+  assert.equal(await listener.getByRole('dialog', { name: 'Pip', exact: true }).count(), 0)
   await speaker.keyboard.press('p')
   await localPip.waitFor({ state: 'detached' })
   await listener.bringToFront()
@@ -713,6 +721,8 @@ async function publicVoice(listener: Page) {
   await send('Hello again')
   await chat.getByText('Hello again').waitFor()
   assert.equal(await listener.getByText('A muted message').count(), 0)
+  // The nearby guest heard Alex speak, but Alex's Pip reply was private.
+  assert.equal(await chat.getByText(/\(Alex\)|My API is broken now/).count(), 0)
   await listener.keyboard.press('Escape')
   await listener.getByTitle('Voice settings').click()
   await panel.getByLabel('Speaking').waitFor()
@@ -917,8 +927,11 @@ try {
   console.log('Walking, jump, yaw, pitch and camera controls passed in both tabs.')
   await a.bringToFront()
   await a.keyboard.press('p')
-  const pip = a.getByRole('dialog', { name: 'Hey Pip!' })
-  const greeting = pip.getByText("What's up? I'm all ears", { exact: true })
+  const pip = a.getByRole('dialog', { name: 'Pip', exact: true })
+  const teammatePip = b.getByRole('dialog', { name: 'Pip', exact: true })
+  const hello = "What's up, Rowan? I'm all ears."
+  const greeting = pip.getByText(hello, { exact: true })
+  const teamGreeting = teammatePip.getByText(hello, { exact: true })
   const view = pip.getByRole('button', { name: 'What am I looking at?' })
   const story = pip.getByRole('button', { name: 'Short story' })
   const checkGoodbye = async () => {
@@ -927,19 +940,43 @@ try {
     await pip.waitFor({ state: 'hidden' })
   }
   await greeting.waitFor()
+  await teamGreeting.waitFor()
+  assert.equal(await pip.getByText('Pip', { exact: true }).count(), 0)
+  assert.equal((await teammatePip.innerText()).trim(), hello)
+  assert.equal(await teammatePip.getByRole('button').count(), 1)
+  assert.equal(await teammatePip.getByRole('textbox').count(), 0)
   const offlineReply = pip.getByText('My API is broken now. Ask your own ChatGPT:)', { exact: true })
   await view.click()
-  await offlineReply.waitFor()
+  const fallback = await offlineReply.innerText()
+  await teammatePip.getByText('(Rowan) ' + fallback, { exact: true }).waitFor()
   await a.keyboard.press('1')
-  await pip.getByText(/King’s College Chapel/).waitFor()
+  const localStory = await pip.getByText(/King’s College Chapel/).innerText()
+  assert(!localStory.startsWith('(Rowan)'))
+  await teammatePip.getByText('(Rowan) ' + localStory, { exact: true }).waitFor()
+  assert.equal(await teammatePip.getByRole('textbox').count(), 0)
   await a.screenshot({ path: 'test-results/pip-story.png' })
   await a.keyboard.press('p')
   await checkGoodbye()
-  for (const command of ['/pip two hot chocolates and scones', '/pip walk me to Market Square']) {
+  await teammatePip.waitFor({ state: 'hidden' })
+  await b.getByTitle('Text chat').click()
+  const teamChat = b.getByRole('dialog', { name: 'Chat', exact: true })
+  const replies = teamChat.locator('.messages p').filter({ hasText: '(Rowan)' })
+  for (const text of [fallback, localStory]) await replies.filter({ hasText: '(Rowan) ' + text }).waitFor()
+  assert.equal(await replies.count(), 2)
+  await b.keyboard.press('Escape')
+  await teamChat.waitFor({ state: 'hidden' })
+  // Each new visit opens for Charlie, who can dismiss it without ending Rowan's visit.
+  const commands = ['/pip two hot chocolates and scones', '/pip walk me to Market Square']
+  for (const [index, command] of commands.entries()) {
     await chatCommand(a, command)
     await greeting.waitFor()
+    await teamGreeting.waitFor()
+    if (index === 0) await teammatePip.getByRole('button', { name: 'Close Pip' }).click()
+    else await b.keyboard.press('Escape')
+    await teammatePip.waitFor({ state: 'hidden' })
     await story.click()
     await pip.getByText(/King’s College Chapel/).waitFor()
+    assert.equal(await teammatePip.count(), 0)
     await a.keyboard.press('Escape')
     await pip.waitFor({ state: 'hidden' })
   }
@@ -955,6 +992,7 @@ try {
   assert.equal(await a.getByTitle(/Polaroid|scrapbook/i).count(), 0)
   const hud = [
     a.getByTitle('Travel map'),
+    a.getByRole('button', { name: 'Pip', exact: true }),
     a.getByTitle('How to play'),
     a.getByTitle('Text chat'),
     a.getByLabel('Open city map'),
@@ -984,7 +1022,7 @@ try {
   await a.getByTitle('Travel map').waitFor({ state: 'hidden' })
   await a.keyboard.press('Escape')
   await a.getByTitle('Travel map').waitFor()
-  await a.getByRole('button', { name: 'Hey Pip!' }).click()
+  await a.getByRole('button', { name: 'Pip', exact: true }).click()
   await greeting.waitFor()
   await a.keyboard.press('2')
   await offlineReply.waitFor()

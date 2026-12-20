@@ -88,12 +88,12 @@ export function HelpDialog({ close }: { close: () => void }) {
               Pip
             </h3>
             <p>
-              Press <strong>P</strong> or tap <strong>Hey Pip!</strong> for a short story (<strong>1</strong>)
-              or to ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
+              Press <strong>P</strong> or tap <strong>Pip</strong> for a short story (<strong>1</strong>) or to
+              ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
             </p>
             <p>
-              With AI on, type a follow-up or turn on your mic and choose <strong>Let Pip listen</strong>. Each
-              speaker opts in to send speech to OpenAI. Only participants see Pip’s replies.
+              Your team sees replies. Solo replies are private. With AI on, type a follow-up or choose{' '}
+              <strong>Let Pip listen</strong> to send your own speech to OpenAI.
             </p>
           </section>
           <section>

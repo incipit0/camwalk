@@ -184,18 +184,32 @@ test('A cancelled permission request never starts a local meter', async (t) => {
   assert.equal(source.connect.mock.callCount(), 0)
 })
 
-test('A manual channel switch cancels pending Pip capture without stopping the mic', async (t) => {
-  const { room, source, track } = setup(t)
+test('A manual channel switch preserves the current Pip listener', async (t) => {
+  const { room, track } = setup(t)
   const listener = { audio: t.mock.fn(), speaking: t.mock.fn(), error: t.mock.fn() }
   await room.enableMic()
   const stop = room.listenToPip(listener)
   assert.ok(stop)
   room.setScope('nearby', 'manual')
+  // A subsequent device mute still reaches the active listener.
+  track.dispatchEvent(new Event('mute'))
+  assert.equal(listener.error.mock.callCount(), 1)
+  assert.equal(track.stop.mock.callCount(), 0)
+  stop()
+})
+
+test('An automatic channel switch cancels pending Pip capture and releases the mic', async (t) => {
+  const { room, source, track } = setup(t)
+  const listener = { audio: t.mock.fn(), speaking: t.mock.fn(), error: t.mock.fn() }
+  await room.enableMic()
+  const stop = room.listenToPip(listener)
+  assert.ok(stop)
+  room.setScope('nearby')
   track.dispatchEvent(new Event('mute'))
   stop()
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(source.connect.mock.callCount(), 1) // voice meter only
-  assert.equal(track.stop.mock.callCount(), 0)
+  assert.equal(track.stop.mock.callCount(), 1)
   assert.equal(listener.error.mock.callCount(), 0)
   assert.equal(listener.speaking.mock.callCount(), 0)
   assert.equal(listener.audio.mock.callCount(), 0)

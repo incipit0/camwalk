@@ -5,7 +5,6 @@ import {
   pipUnavailable,
   pipMaxMs,
   teamSize,
-  voiceRadius,
   zones,
   type ClientEvents,
   type ServerEvents,
@@ -38,6 +37,7 @@ type Visit = {
   history: { role: 'user' | 'assistant'; text: string }[]
   pending: Turn[]
   request?: AbortController
+  lastVoiceFallback?: number
   idle: number
   end: number
   timer: NodeJS.Timeout
@@ -69,15 +69,22 @@ export function pipVisits<G extends Walker>(
   function send(v: Visit, update: PipUpdate) {
     io.to([...v.members.keys()]).emit('pipUpdate', v.invite.id, update)
   }
+  function answer(v: Visit, text: string) {
+    v.idle = Date.now() + pipIdleMs
+    send(v, { kind: 'answer', text })
+    // A walk is either one solo player or a team. Never use proximity chat here.
+    io.to(v.host.room.code).emit('chat', {
+      id: randomUUID(),
+      by: 'pip',
+      pipOwner: v.socket.id,
+      name: v.host.player.name,
+      text,
+    })
+  }
   function remember(v: Visit, question: string, text: string) {
     v.history.push({ role: 'user', text: question }, { role: 'assistant', text })
     v.history = v.history.slice(-8)
-    v.idle = Date.now() + pipIdleMs
-    send(v, { kind: 'answer', text })
-  }
-  function unavailable(v: Visit) {
-    v.idle = Date.now() + pipIdleMs
-    send(v, { kind: 'answer', text: pipUnavailable })
+    answer(v, text)
   }
   // A new audience starts a fresh conversation. Never carry earlier remarks,
   // queued audio or a response in flight over a change of participants.
@@ -127,19 +134,11 @@ export function pipVisits<G extends Walker>(
   function live(guest?: Walker) {
     return guest && !guest.room.lobby && guest.microphone && guest.player.voice
   }
-  function compatible(v: Visit, id: string, muted?: Set<string>, hostOnly = false) {
+  function compatible(v: Visit, id: string, muted?: Set<string>) {
     const a = guests.get(id)
-    if (!a || !live(a) || a.player.voiceScope !== v.invite.scope) return false
+    if (!a || !live(a) || !a.room.team || a.room !== v.host.room) return false
     for (const [peer, blocked] of v.members) {
-      if (peer === id || (hostOnly && peer !== v.socket.id)) continue
-      const b = guests.get(peer)
-      if (!b || blocked.has(id) || muted?.has(peer)) return false
-      if (v.invite.scope === 'team') {
-        if (!a.room.team || a.room !== b.room) return false
-      } else if (
-        Math.hypot(a.player.x - b.player.x, a.player.y - b.player.y, a.player.z - b.player.z) >= voiceRadius
-      )
-        return false
+      if (peer !== id && (blocked.has(id) || muted?.has(peer))) return false
     }
     return true
   }
@@ -151,13 +150,11 @@ export function pipVisits<G extends Walker>(
       return false
     }
     if (v.sharing) {
-      if (!live(v.host) || v.host.player.voiceScope !== v.invite.scope) stopSharing(v)
+      if (!live(v.host)) stopSharing(v)
       else {
-        // Remove walkers who left the host’s range before testing the group.
-        for (const hostOnly of [true, false])
-          for (const [id, muted] of v.members) {
-            if (id !== v.socket.id && !compatible(v, id, muted, hostOnly)) leave(id)
-          }
+        for (const [id, muted] of v.members) {
+          if (id !== v.socket.id && !compatible(v, id, muted)) leave(id)
+        }
       }
     }
     return true
@@ -175,7 +172,7 @@ export function pipVisits<G extends Walker>(
       if (joined.has(peer) || !compatible(v, peer) || v.members.size >= teamSize) withdraw(v, peer)
     }
     if (v.members.size >= teamSize) return
-    for (const id of guests.keys()) {
+    for (const { id } of v.host.room.members) {
       if (joined.has(id) || v.offers.has(id) || !compatible(v, id)) continue
       v.offers.add(id)
       io.to(id).emit('pipInvite', v.invite, true)
@@ -222,7 +219,7 @@ export function pipVisits<G extends Walker>(
       if (!check(v) || signal.aborted) return
       if (error instanceof PipAccessError) {
         offline(v)
-        unavailable(v)
+        answer(v, pipUnavailable)
       } else send(v, { kind: 'error', text: 'I missed that. Try again, or pick a short story.' })
     } finally {
       if (v.request === controller) {
@@ -242,7 +239,7 @@ export function pipVisits<G extends Walker>(
       const v: Visit = {
         socket,
         host: guest,
-        invite: { id, owner: sid, name: player.name, scope: player.voiceScope ?? 'nearby' },
+        invite: { id, owner: sid, name: player.name },
         members: new Map([[sid, new Set()]]),
         offers: new Set(),
         speaking: new Set(),
@@ -286,7 +283,6 @@ export function pipVisits<G extends Walker>(
       const blocked = new Set(muted)
       if (socket === v.socket) {
         if (v.sharing) return reply(false)
-        v.invite.scope = player.voiceScope ?? 'nearby'
         v.sharing = true
       } else {
         if (joined.has(sid) || !v.sharing || v.members.size >= teamSize || !compatible(v, sid, blocked))
@@ -301,15 +297,18 @@ export function pipVisits<G extends Walker>(
     })
     socket.on('pipSpeaking', (id, active, revision = 0) => {
       const v = visits.get(id)
-      if (
-        !v ||
-        !check(v) ||
-        v.revision !== revision ||
-        !v.sharing ||
-        !v.members.has(sid) ||
-        typeof active !== 'boolean'
-      )
+      if (!v || !check(v) || v.revision !== revision || !v.members.has(sid) || typeof active !== 'boolean')
         return
+      // With AI off the local speech meter signals a reply without sending audio.
+      if (!v.ai && active && socket === v.socket && live(guest)) {
+        const now = Date.now()
+        if (v.lastVoiceFallback === undefined || now - v.lastVoiceFallback >= 4000) {
+          v.lastVoiceFallback = now
+          answer(v, pipUnavailable)
+        }
+        return
+      }
+      if (!v.sharing) return
       const wasSpeaking = !!v.speaking.size
       if (active) {
         v.idle = Date.now() + pipIdleMs
@@ -327,14 +326,13 @@ export function pipVisits<G extends Walker>(
         if (turn.kind === 'story') {
           const text = localStory(player)
           remember(v, 'Tell a short story.', text)
-          io.to(guest.room.code).emit('chat', { id: randomUUID(), by: 'pip', name: 'Pip', text })
           return
         }
         if (turn.kind === 'question') {
           if (typeof turn.text !== 'string' || !turn.text.trim() || turn.text.length > 300) return
         } else if (turn.kind !== 'view') return
       }
-      if (!v.ai) return unavailable(v)
+      if (!v.ai) return answer(v, pipUnavailable)
       if (v.pending.length >= 2) return
       if (!budget.allow(ip)) {
         socket.emit('pipUpdate', id, {

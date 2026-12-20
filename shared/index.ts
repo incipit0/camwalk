@@ -127,10 +127,12 @@ export type PipGaze = {
 }
 export const pipIdleMs = 45_000
 export const pipMaxMs = 180_000
-export const pipGreeting = "What's up? I'm all ears"
+export function pipGreeting(name: string) {
+  return `What's up, ${name}? I'm all ears.`
+}
 export const pipUnavailable = 'My API is broken now. Ask your own ChatGPT:)'
 export const pipGoodbye = 'Gotta go now. Ttyl!'
-export type PipInvite = { id: string; owner: string; name: string; scope: VoiceScope }
+export type PipInvite = { id: string; owner: string; name: string }
 export type PipTurn =
   | { kind: 'story' }
   | { kind: 'view'; view?: PipGaze }
@@ -161,7 +163,7 @@ export type Player = Profile &
     voiceScope?: VoiceScope
     pip?: boolean
   }
-export type Chat = { id: string; by: string; text: string; name: string }
+export type Chat = { id: string; by: string; text: string; name: string; pipOwner?: string }
 export type GameState = {
   type: GameType
   host: string

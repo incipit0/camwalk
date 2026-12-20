@@ -23,7 +23,7 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 
 1. Pick a name and coat. **Explore as guest** goes straight into the public world. After signing in, **Explore solo** takes you straight to the street with your Friends list available. **Explore with friends** opens a team lobby for up to six players. Choose an open seat to invite a friend. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Friends can also invite you to a live walk with space.
 2. Click the street once to lock the mouse, then move it freely to look around. If your browser blocks pointer lock, drag the scene or use the arrow keys. **Scroll the wheel** over the street to zoom in or out (1×–4×). **Middle-click** or press **0** to reset the lens. Walk with **WASD**, hold **Shift** to walk faster and jump with **Space**. **Tab** or **Esc** releases the cursor for the HUD. The gear adjusts walking speed (1–8 m/s), look sensitivity and Comfort Mode and saves your settings in this browser. Enable **Centre avatar** to line up your character and the path ahead with the crosshair. The default right-shoulder view leaves the centre clear for looking at signs and doors. Both manual and automatic walking use your chosen speed. **Comfort Mode** reduces turn sensitivity by 40%. On touchscreens, move with the left stick, swipe to look and tap to jump or interact. Spread two fingers on the scene to zoom in and pinch them together to zoom out.
-3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Press **P** or tap **Hey Pip!** to [ask about your surroundings](#ask-pip). Press **G** to put down a held item.
+3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Press **P** or tap **Pip** to [ask about your surroundings](#ask-pip). Press **G** to put down a held item.
    - In Market Square, look for the food stalls with overhead menu signs. Face a counter and press **E** or tap **Order**. Choose a free dish with **1**, **2** or a tap. Use **Eat** or **Drink** for each of three bites or sips. Finish or put down your item to order again.
 4. Open the map with **M** and try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
 5. Listening starts on. Open the headphones menu to turn voice off, mute one person or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
@@ -33,12 +33,14 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 
 ## Ask Pip
 
-Press **P** or tap **Hey Pip!** to call your guide. Press **P** again to say goodbye. Pip leaves after 45 seconds of inactivity or three minutes in total.
+Press **P** or tap the **Pip** bell at the bottom right to call your guide. Press **P** again to say goodbye. Pip leaves after 45 seconds of inactivity or three minutes in total.
 
 - **1 · Short story** picks a written story for your location. It works without an API key.
 - **2 · What am I looking at?** asks Pip to identify the view. Aim at the landmark first. Pip uses an estimate from the game camera, so the answer can be wrong. AI is off by default. In that mode, this choice and speech on a live mic trigger a temporary reply. Pip uses only the existing local speech indicator and sends no audio to OpenAI.
 
-With AI enabled, you can type a follow-up in **Ask Pip** after either choice. To speak, turn on your mic and choose **Let Pip listen**. Players in your active **Team** or **Nearby** voice channel can join by invitation. Each speaker needs a live mic and must opt in for that visit. **Pip listening** appears during speech. Choose **Stop listening** to stop sharing your mic with Pip. Only participants see Pip’s AI replies.
+On a team walk, Pip greets the caller by name and opens a dialog for the team. Only the caller sees the two choices. Teammates see replies such as **(Arvind)** Look west from King’s Parade… in the dialog and chat, even with voice off. They can close their own view without dismissing Pip for everyone. Guests and solo walkers have private visits. When someone joins your walk, active visits end so the new teammate cannot receive an answer from an earlier conversation.
+
+With AI enabled, you can type a follow-up in **Ask Pip** after either choice. To speak, turn on your mic and choose **Let Pip listen**. Each teammate can opt in to share their own speech for that visit, regardless of distance or voice channel. **Pip listening** appears during speech. Choose **Stop listening** to stop sharing your mic with Pip.
 
 For [AI replies](#enable-pip-ai), the server sends OpenAI the question, the caller’s in-game location and activity, an estimate of the camera view and nearby landmarks, the local story and up to eight recent messages from this visit. Each speaker who opts in also sends short clips from their own mic through the server for transcription. Screenshots and ordinary chat history stay out of the request.
 
@@ -194,7 +196,7 @@ Messages disappear from history and unread counts after 30 days. The server dele
 
 Guests and solo walkers start in **Nearby**. Walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Teams start in **Team**, which sends only to teammates at full volume anywhere. Teammates can still hear Team speakers while using Nearby.
 
-Choosing **Team** or **Nearby** keeps your mic on or off. If you switch to Nearby with a live mic, walkers in range can hear you immediately. Automatic channel changes turn your mic off. Changing channels also stops sharing speech with Pip.
+Choosing **Team** or **Nearby** keeps your mic on or off and preserves your choice to let Pip listen. If you switch to Nearby with a live mic, walkers in range can hear you immediately. Automatic channel changes turn your mic off and stop sharing speech with Pip.
 
 The **Nearby** badge counts other walkers in range who could receive your voice, even if everyone’s microphone is off. It respects channel and voice audio settings. Individual mutes stay local and do not affect the count. The **Team** badge counts connected peers.
 

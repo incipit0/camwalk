@@ -10,11 +10,12 @@ type Props = {
   ai: boolean
   mic: 'off' | 'asking' | 'live' | 'disabled'
   sharing: boolean
-  scope: 'team' | 'nearby'
-  host?: string
+  team: boolean
+  replyTo?: string
   close: () => void
-  choose: (choice: 1 | 2) => void
+  choose?: (choice: 1 | 2) => void
   share: () => void
+  join?: () => void
   followUp?: (text: string) => void
 }
 
@@ -26,23 +27,23 @@ export function PipPanel({
   ai,
   mic,
   sharing,
-  scope,
-  host,
+  team,
+  replyTo,
   close,
   choose,
   share,
+  join,
   followUp,
 }: Props) {
   const [draft, setDraft] = useState('')
   const body = useRef<HTMLDivElement>(null)
   const detail = useId()
-  const audience = scope === 'team' ? 'teammates who join' : 'nearby players who join'
-  const status = listening ? 'Pip listening' : busy ? 'Pip thinking…' : 'Pip'
+  const status = listening ? 'Pip listening' : busy ? 'Pip thinking…' : undefined
   const hint = {
     disabled: 'Microphone unavailable',
     asking: 'Waiting for microphone permission…',
     off: 'Turn on your mic to talk to Pip',
-    live: `OpenAI processes speech. Replies are shared with ${audience}.`,
+    live: 'OpenAI processes speech. ' + (team ? 'Your team sees replies.' : 'Only you see replies.'),
   }
 
   // On short screens a player may have scrolled down to the follow-up form.
@@ -51,24 +52,28 @@ export function PipPanel({
   }, [message])
 
   return (
-    <section className="paper pip-panel" role="dialog" aria-label="Hey Pip!">
-      <header>
-        <strong role="status">
-          {listening && <AudioLines size={18} aria-hidden="true" />}
-          {status}
-        </strong>
-        {host && <span>With {host}</span>}
-        {!leaving && (
-          <button className="close" aria-label="Close Pip" onClick={close}>
-            <X size={20} />
-          </button>
-        )}
-      </header>
+    <section className="paper pip-panel" role="dialog" aria-label="Pip">
       <div className="pip-body" ref={body}>
-        <p role="status" className="pip-message">
-          {message}
-        </p>
-        {!leaving && !host && (
+        <div className="pip-line">
+          <div>
+            {status && (
+              <strong role="status" className="pip-status">
+                {listening && <AudioLines size={18} aria-hidden="true" />}
+                {status}
+              </strong>
+            )}
+            <p role="status" className="pip-message">
+              {replyTo && <strong>({replyTo}) </strong>}
+              {message}
+            </p>
+          </div>
+          {!leaving && (
+            <button className="close" aria-label="Close Pip" onClick={close}>
+              <X size={20} />
+            </button>
+          )}
+        </div>
+        {!leaving && choose && (
           <>
             <div className="pip-choices">
               <button aria-keyshortcuts="1" disabled={busy} onClick={() => choose(1)}>
@@ -103,6 +108,14 @@ export function PipPanel({
               </form>
             )}
           </>
+        )}
+        {join && (
+          <footer>
+            <span id={detail}>Share your own speech with OpenAI.</span>
+            <button onClick={join} aria-describedby={detail}>
+              <Mic size={16} /> Let Pip listen
+            </button>
+          </footer>
         )}
         {!leaving && ai && (
           <footer>

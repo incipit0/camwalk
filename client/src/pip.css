@@ -11,15 +11,8 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.pip-invite {
-  color: var(--pine);
-  font-weight: 900;
-}
-.pip-invite small {
-  color: #755038;
-}
-.pip-panel header,
-.pip-panel strong,
+.pip-line,
+.pip-status,
 .pip-panel button,
 .pip-panel form,
 .pip-panel footer {
@@ -27,23 +20,20 @@
   gap: 6px;
   align-items: center;
 }
-.pip-panel header {
-  padding-left: 6px;
+.pip-message strong,
+.pip-status {
   color: var(--pine);
+  font-weight: 900;
 }
-.pip-panel strong {
-  flex: none;
-  font: 700 20px 'Pixelify Sans';
-}
-.pip-panel header span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.pip-line > div {
+  min-width: 0;
 }
 .pip-panel .close {
   position: static;
   justify-content: center;
-  margin-left: auto;
+  align-self: flex-start;
+  margin: -4px -5px -4px auto;
+  color: var(--pine);
   flex: none;
 }
 .pip-body {
@@ -150,9 +140,6 @@
 @media (max-height: 740px) and (orientation: portrait), (max-height: 450px) and (orientation: landscape) {
   .paper.pip-panel {
     padding-block: 9px 11px;
-  }
-  .pip-panel header {
-    max-height: 28px;
   }
   .pip-body {
     gap: 5px;

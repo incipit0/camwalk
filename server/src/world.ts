@@ -107,7 +107,7 @@ export function createWorld(
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
   const pip = pipVisits(io, guests, (guest, active) => {
-    const peers = audience(guest)
+    const peers = io.to(guest.room.code)
     peers.emit('pipVisit', guest.player.id, active)
     if (active) peers.emit('effect', guest.player.id, 'bell')
   })
@@ -131,6 +131,8 @@ export function createWorld(
     io.to(room.code).emit('room', room)
   }
   function addMember(room: Room, player: Player, inviter?: Player) {
+    // A new teammate must never inherit an earlier conversation or a pending answer.
+    for (const member of room.members) if (member.pip) pip.leave(member.id)
     // Promote a solo host only on acceptance. Keep their position, never their live mic.
     if (inviter && !room.team) {
       room.team = 'invite'
@@ -191,7 +193,9 @@ export function createWorld(
     for (const g of commons) {
       io.to(g.player.id).emit(
         'nearby',
-        commons.filter((b) => g.room !== b.room && canSee(g, b)).map((b) => b.player)
+        commons
+          .filter((b) => g.room !== b.room && canSee(g, b))
+          .map(({ player }) => (player.pip ? { ...player, pip: undefined } : player))
       )
     }
   }
