@@ -272,6 +272,8 @@ export function Optics() {
     return () => {
       canvas.removeEventListener('webglcontextlost', onLoss)
       canvas.removeEventListener('webglcontextrestored', onRestore)
+      // Fiber can retire the context after these listeners are gone.
+      if (!lost.current) releaseSharedTextures()
       programs?.dispose()
       fx.dispose()
     }

@@ -85,6 +85,14 @@ export function useStreetLevel(shader: T.WebGLProgramParametersWithUniforms, dra
 // 2048² × 1 byte. Derive it once from the same geometry as the street.
 export const shelter: { value: T.DataTexture | null } = { value: null }
 
+// Neither texture is a direct material property. Keep the survey and
+// shelter mask in memory for the next renderer, but detach the old GL
+// handles and their disposal callbacks when this renderer goes away.
+export function releaseSurfaceWear() {
+  levels?.dispose()
+  shelter.value?.dispose()
+}
+
 export function makeShelter(paint: (line: (a: Vec2, b: Vec2, radius: number, weight: number) => void) => void) {
   if (shelter.value) return
   const n = 2048,

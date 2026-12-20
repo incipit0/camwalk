@@ -3,10 +3,40 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { terrainGrids, terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../../client/src/geo'
-import { surface } from '../../client/src/three/materials'
-import { makeShelter, shelter } from '../../client/src/three/surfaceWear'
+import { releaseSharedTextures, surface } from '../../client/src/three/materials'
+import { makeShelter, shelter, useStreetLevel } from '../../client/src/three/surfaceWear'
 
 type Edge = [Vec2, Vec2, number, number]
+
+test('Changing renderer releases both street uniforms without repainting them', (t) => {
+  const survey = () => {
+    const shader = { ...T.ShaderLib.standard, uniforms: {} } as T.WebGLProgramParametersWithUniforms
+    useStreetLevel(shader)
+    return shader.uniforms.streetLevels.value as T.DataTexture
+  }
+  makeShelter(() => {})
+  const maps = [survey(), shelter.value!]
+  const images = maps.map((map) => map.image)
+  const disposals = maps.map((map) => {
+    const release = t.mock.fn()
+    map.addEventListener('dispose', release)
+    t.after(() => map.removeEventListener('dispose', release))
+    return release
+  })
+  t.after(() => {
+    shelter.value = null
+  })
+  for (let i = 1; i <= 3; i++) {
+    releaseSharedTextures()
+    makeShelter(() => assert.fail('Shelter data should survive a context change'))
+    assert.equal(survey(), maps[0])
+    assert.equal(shelter.value, maps[1])
+    maps.forEach((map, index) => {
+      assert.equal(map.image, images[index])
+      assert.equal(disposals[index].mock.callCount(), i)
+    })
+  }
+})
 
 test('Sheltered edges match overlapping half-pixel stamps, including endpoints and clipped rows', (t) => {
   const n = 2048,

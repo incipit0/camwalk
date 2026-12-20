@@ -1,8 +1,32 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PerspectiveCamera, Scene, Texture, type WebGLRenderer } from 'three'
-import { releaseSharedTextures } from '../../client/src/three/materials'
+import { loaderTexture, releaseSharedTextures } from '../../client/src/three/materials'
 import { beginTextureDetail, setPhotoActive, updateTextureDetail } from '../../client/src/three/textureDetail'
+
+test('A preloaded photograph can outlive the renderer that uploaded it', (t) => {
+  t.after(beginTextureDetail())
+  const photo = loaderTexture(new Texture())
+  const source = { width: 128, height: 128 }
+  photo.image = source
+  const release = t.mock.fn()
+  photo.addEventListener('dispose', release)
+  // A preview can upload before its mesh mounts. Retire it on loss,
+  // then let the next renderer use exactly the same decoded photograph.
+  photo.onUpdate!()
+  releaseSharedTextures()
+  assert.equal(release.mock.callCount(), 1)
+  releaseSharedTextures()
+  assert.equal(release.mock.callCount(), 1)
+  photo.onUpdate!()
+  photo.dispose()
+  releaseSharedTextures()
+  assert.equal(release.mock.callCount(), 2)
+  photo.onUpdate!()
+  releaseSharedTextures()
+  assert.equal(release.mock.callCount(), 3)
+  assert.equal(photo.image, source)
+})
 
 test('Detached timber textures survive a quick return and release the old context', (t) => {
   const scene = new Scene()

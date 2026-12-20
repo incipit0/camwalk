@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
-import { shelter, useStreetLevel } from './surfaceWear'
+import { releaseSurfaceWear, shelter, useStreetLevel } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import {
   applyPhotoCrop,
@@ -20,10 +20,23 @@ import { clearDormantPhotos, progressiveTextures, setPhotoActive, startPreview }
 // recreates GPU resources on a context change without downloading them again.
 const maps = new Map<string, T.Texture>()
 
-// A promotion may replace a map first used in a district we have since
-// left. Release its old GL allocation on loss, keeping the decoded source.
+// A loader can upload a projection before its first mesh mounts. Track
+// only live uploads, including new ones after a context restore. Texture
+// promotion and eviction both dispose the previous allocation.
+const uploaded = new Set<T.Texture>()
+
+export function loaderTexture(map: T.Texture) {
+  map.onUpdate = () => {
+    if (progressiveTextures) uploaded.add(map)
+  }
+  map.addEventListener('dispose', () => uploaded.delete(map))
+  return map
+}
+
 export function releaseSharedTextures() {
   clearDormantPhotos()
+  releaseSurfaceWear()
+  for (const map of uploaded) map.dispose()
   for (const map of maps.values()) map.dispose()
 }
 

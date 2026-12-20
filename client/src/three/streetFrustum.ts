@@ -4,24 +4,40 @@ import { city } from '../geo'
 export const river = city.water.filter((f) => f.tags.name === 'River Cam' || f.tags.name === 'Mill Pond')
 export const mirrorDistance = 75
 export const mirrorLevel = -0.011
-const banks = river.map(({ points }) => {
-  const x = points.map(([x]) => x)
-  const z = points.map(([, z]) => z)
-  return {
-    west: Math.min(...x) - mirrorDistance,
-    east: Math.max(...x) + mirrorDistance,
-    north: Math.min(...z) - mirrorDistance,
-    south: Math.max(...z) + mirrorDistance,
-  }
-})
 
-// Cheap, conservative bounds shared by the walkers, birds and mirror pass.
-// Only the mirror needs the exact distance to hundreds of bank segments.
+// A bend in the Cam crosses x = 0. Bound the actual bank edges in
+// short north–south strips, including the closing edge of each outline.
+// At each strip the closest possible Z gap limits the remaining X reach.
+const strip = 16
+const stripAt = (z: number) => Math.floor(z / strip) * strip
+const banks = new Map<number, { west: number; east: number }>()
+for (const { points } of river) {
+  for (let i = 0; i < points.length; i++) {
+    const [x, z] = points[i]
+    const [u, v] = points[i ? i - 1 : points.length - 1]
+    const north = Math.min(z, v),
+      south = Math.max(z, v)
+    for (let at = stripAt(north - mirrorDistance); at <= south + mirrorDistance; at += strip) {
+      const gap = Math.max(0, north - at - strip, at - south)
+      const reach = Math.sqrt(Math.max(0, mirrorDistance ** 2 - gap ** 2))
+      const west = Math.min(x, u) - reach,
+        east = Math.max(x, u) + reach
+      const bank = banks.get(at)
+      if (bank) {
+        bank.west = Math.min(bank.west, west)
+        bank.east = Math.max(bank.east, east)
+      } else banks.set(at, { west, east })
+    }
+  }
+}
+
+// Walkers, birds and the mirror share this conservative check. Only the
+// mirror needs the exact distance to hundreds of bank segments.
 export function nearRiver(camera: Camera) {
+  if (!(camera instanceof PerspectiveCamera)) return false
   const { x, z } = camera.position
-  if (x >= 0 || !(camera instanceof PerspectiveCamera)) return false
-  for (const b of banks) if (x >= b.west && x <= b.east && z >= b.north && z <= b.south) return true
-  return false
+  const bank = banks.get(stripAt(z))
+  return !!bank && x >= bank.west && x <= bank.east
 }
 
 // Reflector changes the depth planes to clip against the water. Keep the

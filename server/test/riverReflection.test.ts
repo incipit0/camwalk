@@ -4,6 +4,7 @@ import * as T from 'three'
 import { WebGLProperties } from 'three/src/renderers/webgl/WebGLProperties.js'
 import { WebGLRenderLists } from 'three/src/renderers/webgl/WebGLRenderLists.js'
 import { makeRiverMirror } from '../../client/src/three/River'
+import { nearRiver } from '../../client/src/three/streetFrustum'
 
 const renderer = (supported?: string) =>
   ({ extensions: { has: (name: string) => name === supported } }) as T.WebGLRenderer
@@ -100,6 +101,28 @@ test('A zoomed view over water keeps the reflection even when all shore vertices
   for (let i = 0; i < vertices.count; i++)
     assert.ok(!frustum.containsPoint(point.fromBufferAttribute(vertices, i)))
   assert.ok(mirror.visible)
+  mirror.dispose()
+  mirror.geometry.dispose()
+})
+
+test('The upper Cam reflects on both sides of the map origin while King’s Parade stays outside', () => {
+  const { mirror, update } = makeRiverMirror(renderer('EXT_color_buffer_float'))
+  const scene = new T.Scene()
+  scene.add(mirror)
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  camera.position.set(-1, 4, -10)
+  assert.ok(!nearRiver(camera))
+  const gl = { xr: { isPresenting: false } } as T.WebGLRenderer
+  const ray = new T.Raycaster()
+  for (const x of [-0.01, 0.01]) {
+    camera.position.set(x, 3.4, 638)
+    camera.lookAt(x, 0, 628)
+    camera.updateMatrixWorld()
+    update({ camera, gl, scene })
+    ray.setFromCamera(new T.Vector2(), camera)
+    assert.ok(ray.intersectObject(mirror).length)
+    assert.ok(mirror.visible)
+  }
   mirror.dispose()
   mirror.geometry.dispose()
 })

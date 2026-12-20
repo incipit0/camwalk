@@ -9,7 +9,7 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three'
-import { configurePhoto } from './materials'
+import { configurePhoto, loaderTexture } from './materials'
 import { textureURL } from './textureURL'
 import { progressiveTextures, startPreview } from './textureDetail'
 import { firstUpload } from './firstUpload'
@@ -36,7 +36,7 @@ export async function optionalMap<T>(request: Promise<T>, fallback: () => T): Pr
 // path and let the browser reclaim decoded pixels between district visits.
 export async function loadElevation(file: string, url: string, manager?: LoadingManager) {
   const html = new TextureLoader(manager)
-  const projection = configurePhoto(new Texture(), file, url)
+  const projection = configurePhoto(loaderTexture(new Texture()), file, url)
   const preview = startPreview(projection, file, true)
   if (preview) {
     if (!(await preview)) {
@@ -63,7 +63,7 @@ export async function loadElevation(file: string, url: string, manager?: Loading
       // A missing prepared WebP can be served from the original JPEG. Its
       // UVs are already in the original coordinate system.
       map.userData.prepared = path !== file
-      return configurePhoto(map, file, path)
+      return configurePhoto(loaderTexture(map), file, path)
     } catch {
       // A missing optional photograph must not abort its whole neighbourhood.
     }
@@ -98,7 +98,7 @@ export class WoodLoader extends Loader<Texture> {
         ctx.fillRect(0, 0, 1, 1)
       }
       return new CanvasTexture(image)
-    }).then(loaded)
+    }).then((map) => loaded(loaderTexture(map)))
   }
 }
 
