@@ -1,14 +1,15 @@
 # Canopy survey
 
-Tree rendering uses local game assets. The Python environment is needed only to
-regenerate `canopy.json`. Use the [roof survey](../../../../tools/heights/README.md)
-environment and its cached surface, terrain and OSTN15 files. Add SciPy 1.16 or
-later for spatial peak finding. From the project root, PowerShell users can run
+Tree rendering uses local game assets. The offline generators use the
+[roof survey](../../../../tools/heights/README.md) environment and its cached
+surface, terrain and OSTN15 files. Follow the [western survey](../../../../tools/terrain/README.md#western-tree-crowns)
+to regenerate `westCanopy.json`. To regenerate `canopy.json` for the centre,
+add SciPy 1.16 or later for spatial peak finding. From the project root, PowerShell users can run
 
 ```powershell
 tools/heights/.venv/Scripts/python.exe -m pip install "scipy>=1.16"
 New-Item -ItemType Directory -Force client/src/three/vegetation/.venv
-node_modules/.bin/tsx.cmd -e "import {allTrees} from './client/src/geo/trees';import {writeFileSync} from 'node:fs';writeFileSync('client/src/three/vegetation/.venv/all.json',JSON.stringify(allTrees))"
+node_modules/.bin/tsx.cmd -e "import {centreTrees} from './client/src/geo/centreTrees';import {writeFileSync} from 'node:fs';writeFileSync('client/src/three/vegetation/.venv/all.json',JSON.stringify(centreTrees))"
 tools/heights/.venv/Scripts/python.exe client/src/three/vegetation/survey.py client/src/three/vegetation/.venv/all.json
 ```
 
@@ -20,7 +21,7 @@ help identify vegetation. Additional peaks along the Backs are filtered against
 mapped structures, water, streets and existing trees. They approximate tree
 centres, so an irregular crown might represent several stems. Individual
 locations, willows and the Trinity Gate pair may be set explicitly in
-`geo/trees.ts`. The scene uses the same marker array for central trees and collision bodies.
+`geo/centreTrees.ts`. The scene uses the same marker array for central trees and collision bodies.
 Near King's Bridge, Mill Pond and First Island the planted stem positions are
 estimates on dry ground under the surveyed crowns. Their outer branches can
 overhang the Cam. The two regional corrections in `regionalTreePoint` preserve

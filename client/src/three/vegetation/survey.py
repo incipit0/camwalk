@@ -1,6 +1,6 @@
 """Estimate historic tree canopies using the Environment Agency's 2022 lidar.
 Run after tools/heights/survey.py with its Python environment + scipy.
-Pass a JSON export of the existing allTrees markers, excluding survey additions.
+Pass a JSON export of centreTrees. Keep both survey additions out of the input.
 """
 import json
 import sys
@@ -24,7 +24,7 @@ proj = pyproj.Transformer.from_crs(4326, 27700, always_xy=True, accuracy=1, allo
 city = json.loads((ROOT / 'client/src/geo/city.json').read_text(encoding='utf-8'))
 land = json.loads((ROOT / 'client/src/geo/landscape.json').read_text(encoding='utf-8'))
 p = city['projection']
-mapped = [t for t in json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')) if not t['id'].startswith('l')]
+mapped = [t for t in json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')) if not t['id'].startswith(('l', 'v'))]
 z, x = np.mgrid[-443:339, -444:374]
 e, n = proj.transform(p['lon'] + x/p['east'], p['lat'] - z/p['north'])
 mask = np.zeros(x.shape, bool)

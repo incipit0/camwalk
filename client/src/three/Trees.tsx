@@ -8,12 +8,13 @@ import { region } from '../geo/region'
 import { outerWood } from './Region'
 import { homertonLimes } from './regional/homerton'
 import {
-  allTrees,
   canopySizes,
+  centreTrees,
   grantaTrees,
   regionalBranchRadius,
   regionalTreePoint,
   trinityTrees,
+  westernTrees,
 } from '../geo/trees'
 import { Model } from './Model'
 import { pavementLift } from './pavementHeight'
@@ -228,11 +229,18 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
   // Reuse the centre's scanned bark and foliage but keep a much smaller
   // branch structure for the thousands of individual mapped outer trees.
   if (simple) {
+    // Sprays extend beyond their branch tips. For surveyed crowns, limit
+    // the combined spread to about the measured radius and lift the lowest
+    // forks of shorter trees clear of the path.
+    const measured = Boolean(tags.diameter_crown)
+    const reach = measured ? radius * 0.57 : radius
+    const lift = measured ? Math.max(0, 5 / height - 0.29) : 0
+    const tuft = measured ? Math.min(height * 0.25, radius * 0.66) : height * 0.263
     for (let i = 0; i < 8; i++) {
       const t = i / 8
       const a = angle + i * 2.4
-      const spread = regionalBranchRadius(x, z, a, radius)
-      const fork = base.clone().lerp(top, 0.29 + 0.64 * t)
+      const spread = regionalBranchRadius(x, z, a, reach)
+      const fork = base.clone().lerp(top, 0.29 + 0.64 * t + lift * (1 - t))
       const tip = fork.clone().add(polar(a, (0.63 - t * t * 0.34) * spread, height * (0.08 + r(0.09))))
       limb(fork, tip, girth * (0.47 - 0.26 * t))
       for (const side of [-1, 1]) {
@@ -241,7 +249,7 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
       }
       spray(fork, a, 0.69, spread * 0.95, 0.57 + t * 0.4)
     }
-    for (let i = 0; i < 6; i++) spray(top, angle + i * 2.4, r(0.83), height * 0.263, 1.2)
+    for (let i = 0; i < 6; i++) spray(top, angle + i * 2.4, r(0.83), tuft, 1.2)
     return
   }
   for (let i = 0; i < (chestnut ? 10 : 5); i++) {
@@ -370,7 +378,7 @@ function garden([twig, bark, normal]: T.Texture[]) {
     // Keep central trees ready for a teleport to the dense riverbanks, but
     // only keep one cell's temporary instance data while growing the city.
     const cells = new Map<string, Marker[]>()
-    for (const tree of allTrees) {
+    for (const tree of centreTrees) {
       const key = tree.point.map((n) => Math.floor(n / cellWidth)).join(',')
       if (!cells.has(key)) cells.set(key, [])
       cells.get(key)!.push(tree)
@@ -388,6 +396,7 @@ function garden([twig, bark, normal]: T.Texture[]) {
     plots.get(key)!.push(tree)
   }
   region.trees.forEach((point, i) => plot({ id: 'r' + (i + 1), point: regionalTreePoint(point), tags: {} }))
+  westernTrees.forEach(plot)
   homertonLimes.forEach((point, i) => plot({ id: 'h' + (148113995 + i), point, tags: { height: '14' } }))
   const active = new Map<string, ReturnType<typeof plant>>()
   let prevX = Infinity,

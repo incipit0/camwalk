@@ -203,13 +203,57 @@ this step after changing the road map, carriageway widths or kerb rules.
 Use `node --import tsx tools/terrain/footway-gaps.ts --check` to verify
 the saved output.
 
+## Western tree crowns
+
+The [western survey](west_canopy.py) covers Burrell’s Walk, Queen’s Road
+and West Road. Use Node 22 and the pinned Python environment above. The
+[map mask](west-mask.mts) uses both layers’ buildings, roads, water,
+existing tree markers and obstacles. Rebuild after changing these features
+or regenerating the [central canopy](../../client/src/three/vegetation/README.md).
+The mask imports only the existing tree inventory from `centreTrees.ts`.
+It can regenerate a missing `westCanopy.json`.
+
+In addition to the DTM, last returns and OSTN15 used by the
+[roof survey](../heights/README.md), the generator uses the 2022
+[TL4055 first returns](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/TL4055).
+If the central canopy survey has not cached that 67 MB archive, save it as
+`client/src/three/vegetation/.venv/TL4055.zip` first. All four inputs are
+checked against pinned SHA-256 digests locally. No SciPy is required for
+this step. Run from the repository root.
+
+```powershell
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/west_canopy.py
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/west_canopy.py --check
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/test_west_canopy.py
+```
+
+The generator searches 1 m cells within 28 m of the streets. It keeps
+broad peaks with a large gap between first and last returns and requires
+clearance from mapped structures, paths, channel edges and other trees.
+Each [output row](../../client/src/three/vegetation/westCanopy.json)
+holds X, Z, height and radius in decimetres. Height is the 90th percentile
+above the surveyed ground in a 7 × 7 window. The radius uses 16 radial
+cuts. These are approximate crown centres. They cannot identify species,
+exact trunks or removals since the flight. The generator skips peaks
+over the northern pavement on West Road. A survey of the tree pits would
+be needed to place the trunks there.
+
+The same markers drive the walking grid, collision, atlas and streamed
+tree instances. The simple tree model leaves room for the projected
+foliage beyond the branch tips. It estimates the height of the lowest
+branches to keep the paths open. Both sides of the layer boundary use
+the shared ground level. The raster files stay offline. The [vegetation credits](../../client/public/vegetation/credits.html)
+also apply to this adapted database.
+
 ## Credits
 
-- [LIDAR Composite DTM 1 m](https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc)
+- [LIDAR Composite first returns 1 m](https://www.data.gov.uk/dataset/92534f24-0b92-4b28-9986-347cf6678b39/lidar-composite-first-return-digital-surface-model-fz-dsm-1m),
+  [LIDAR Composite DTM 1 m](https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc)
   and [LIDAR Composite DSM 1 m](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178).
   © Environment Agency copyright and/or database right 2022. All rights reserved.
   Available under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-  The adapted databases in `terrainData.json`, `terrainShore.json`, `coreLawns.json` and `footwayGaps.json` are
+  The adapted databases in `terrainData.json`, `terrainShore.json`, `coreLawns.json`,
+  `footwayGaps.json` and `westCanopy.json` are
   released under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
   Preserve [both credits](../../client/public/heights/credits.html) with the data.

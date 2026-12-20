@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { camDeckHeight, terrainHeight } from '@camwalk/shared'
-import { region } from '../../client/src/geo/region'
-import { allTrees, regionalBranchRadius, regionalTreePoint } from '../../client/src/geo/trees'
+import { isCentre, region } from '../../client/src/geo/region'
+import {
+  allTrees,
+  centreTrees,
+  regionalBranchRadius,
+  regionalTreePoint,
+  westernTrees,
+} from '../../client/src/geo/trees'
 import { groundShadowMesh } from '../../client/src/three/groundShadowMesh'
 import { pavementLift } from '../../client/src/three/pavementHeight'
 import { regionalDeckHeight } from '../../client/src/three/regional/bridgeDecks'
 import { homertonLimes } from '../../client/src/three/regional/homerton'
 import { southFurniture } from '../../client/src/three/SouthPaving'
+import { nearest, streetAxes } from '../../client/src/three/streetPlan'
 import { inCam } from '../../client/src/three/terrainMesh'
 import { trunkFoot, willowClearance } from '../../client/src/three/vegetation/planting'
 
@@ -23,6 +30,43 @@ test('Mapped stems stay on land, including the crowns over Mill Pond and First I
   }
   assert.equal(inCam(-178, 355), true)
   assert.equal(inCam(-195, 353), false)
+})
+
+test('Western crowns grow once, clear of existing stems and the adjusted cycle path', () => {
+  const other = [...centreTrees.map((tree) => tree.point), ...region.trees.map(regionalTreePoint)]
+  const previous = new Set(centreTrees.map((tree) => tree.id))
+  const path = streetAxes.find((f) => f.id === 'w80993449')!.points
+  assert.ok(westernTrees.some((tree) => isCentre(...tree.point)))
+  assert.ok(westernTrees.some((tree) => !isCentre(...tree.point)))
+  for (const tree of westernTrees) {
+    const {
+      id,
+      point: [x, z],
+      tags,
+    } = tree
+    assert.ok(!previous.has(id), id)
+    assert.equal(allTrees.filter((t) => t.id === id).length, 1, id)
+    assert.ok(allTrees.includes(tree), id)
+    const height = Number(tags.height)
+    const width = Number(tags.diameter_crown)
+    assert.ok(height >= 9 && height < 35 && width >= 3 && width < height, id)
+    assert.ok(
+      other.every(([a, b]) => Math.hypot(x - a, z - b) >= 6.5),
+      id
+    )
+    other.push(tree.point)
+    for (let i = 1; i < path.length; i++) assert.ok(nearest(x, z, path[i - 1], path[i]) >= 3.1 ** 2, id)
+    assert.equal(pavementLift(x, z), 0, id)
+    assert.ok(trunkFoot(x, z, 0.52, 0) < terrainHeight(x, z), id)
+  }
+  // Near the bend at Burrell’s Walk, the end of the shared path and Queens’ Green.
+  for (const [x, z] of [
+    [-659.41, -198.2],
+    [-436.66, -527.41],
+    [-303.26, 374.88],
+  ]) {
+    assert.ok(westernTrees.some(({ point: [u, v] }) => Math.hypot(x - u, z - v) < 28))
+  }
 })
 
 test('Branches beside elevated paths stop short of the rail and retain the river-facing crown', () => {

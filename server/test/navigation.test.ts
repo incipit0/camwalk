@@ -24,6 +24,7 @@ import {
 } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
+import { westernTrees } from '../../client/src/geo/trees'
 import { regionalApproaches } from '../../client/src/geo/regionalApproaches'
 import { crippsApproach, landmarkSites } from '../../client/src/geo/landmarkSites'
 import { greenFronts } from '../../client/src/geo/greenStreet'
@@ -781,6 +782,27 @@ function assertGuidedWalk(
     assert.ok(dy >= -0.032 && dy < 0.2, label + ' off ground by ' + dy + ' at ' + JSON.stringify(p))
   }
 }
+test('Western trees keep their collisions and leave the paths open across the layer boundary', () => {
+  for (const { id, point } of westernTrees) {
+    const [x, z] = point
+    // Probe well above the ground so only a trunk should intercept the capsule.
+    const centre = { x, y: terrainHeight(x, z) + 1.5, z }
+    assert.ok(
+      world.intersectionWithShape(centre, player.rotation(), capsule.shape, R.QueryFilterFlags.ONLY_FIXED),
+      id
+    )
+    const pin = snapDestination(point)
+    assert.ok(pin && distance(pin, point) > 0.5, id)
+  }
+  for (const [name, start, end] of [
+    ['Burrell’s Walk', [-738.22, -185.36], [-659.41, -198.2]],
+    ['Queen’s Road cycle path', [-441.2, -561.7], [-446.92, -504.17]],
+  ] as [string, Vec2, Vec2][]) {
+    assertGuidedWalk(start, end, 5, name)
+    assertGuidedWalk(end, start, 8, name)
+  }
+})
+
 test('Walk from Silver Street to Mill Lane through the Laundress Lane bollards', () => {
   const { x, z } = spawn('river', 0)
   const street: Vec2 = [x, z]
