@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PerspectiveCamera, Vector3 } from 'three'
+import { cameraArm } from '../../client/src/three/cameraArm'
+import { standingEyeHeight } from '../../client/src/three/motor'
 import { cameraGesture, focusLens, wheelZoom } from '../../client/src/three/zoom'
 
 test('Wheel zoom handles pixel, line and page scrolling and keeps fractional trackpad deltas', () => {
@@ -72,11 +74,13 @@ test('Lifting either finger resumes looking without a jump and reset forgets eve
   }
 })
 
-test('Optical zoom preserves aim in shoulder and centred views and restores 75 degrees', () => {
-  for (const eye of [new Vector3(0, 2.1, 3.84), new Vector3(1.07, 2.1, 3.84)]) {
-    const camera = new PerspectiveCamera(75, 16 / 9, 0.08, 310)
-    camera.position.copy(eye)
+test('Optical zoom preserves centred aim in portrait and landscape and restores 75 degrees', () => {
+  for (const aspect of [9 / 16, 16 / 9]) {
+    const camera = new PerspectiveCamera(75, aspect, 0.08, 310)
     camera.rotation.set(0.15, 1.2, 0, 'YXZ')
+    const eye = new Vector3(0, standingEyeHeight, 0)
+    eye.add(cameraArm(new Vector3(), camera.getWorldDirection(new Vector3())))
+    camera.position.copy(eye)
     camera.updateMatrixWorld()
     const direction = camera.quaternion.clone()
     const aim = new Vector3(0, 0, 0.9).unproject(camera)
@@ -86,6 +90,7 @@ test('Optical zoom preserves aim in shoulder and centred views and restores 75 d
     for (let frame = 0; frame < 45; frame++) focusLens(camera, 4, 1 / 60)
     assert.equal(camera.zoom, 4)
     assert.ok(camera.position.equals(eye) && camera.quaternion.equals(direction))
+    assert.ok(Math.abs(new Vector3(0, standingEyeHeight, 0).project(camera).x) < 1e-10)
     assert.ok(Math.abs(aim.clone().project(camera).x) < 1e-10)
     assert.ok(Math.abs(aim.clone().project(camera).y) < 1e-10)
     assert.ok(Math.abs(offAxis.clone().project(camera).x - 0.6) < 1e-10)

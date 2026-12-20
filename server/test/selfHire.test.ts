@@ -274,7 +274,7 @@ test('A shared release clears the till for a friend unless the punter starts wal
   assert.ok(Math.abs((helm.x - x) * c - (helm.z - z) * s) < 1e-6)
 })
 
-test('The pole stays lowered through an under-arch handover and until the shoulder view is clear', () => {
+test('The pole stays lowered through an under-arch handover and until the camera is clear', () => {
   const p = board()
   const b = p.punt!
   const { point, angle, w } = bridgeSection(city.bridges.find((f) => f.id === 'w13488289')!)
@@ -303,7 +303,7 @@ test('The pole stays lowered through an under-arch handover and until the should
   b.speed = 0
   place(w + 7)
   move(p, 24)
-  assert.ok(b.low > 0.5 && b.low < 0.52, 'the shoulder rises over 0.85 seconds')
+  assert.ok(b.low > 0.5 && b.low < 0.52, 'the camera rises over 0.85 seconds')
   move(p, 26)
   assert.equal(b.low, 0)
   place(w + 6.1)
@@ -364,7 +364,7 @@ test('Releasing under Silver frees the pole immediately and levels the default v
     return p
   }
   // Small movements while standing up preserve the player's offset
-  // without cancelling the levelling needed for shoulder clearance.
+  // without cancelling the levelling needed for camera clearance.
   const adjusted = release()
   move(adjusted, 12)
   adjusted.yaw += 0.01

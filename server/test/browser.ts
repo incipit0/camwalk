@@ -240,60 +240,51 @@ async function touchZoom(page: Page) {
 async function cameraSettings(page: Page, observer: Page) {
   const settings = page.getByRole('dialog', { name: 'Camera settings' })
   const slider = settings.getByRole('slider', { name: 'Look sensitivity' })
-  const comfort = page.getByRole('switch', { name: 'Comfort Mode' })
-  const centre = page.getByRole('switch', { name: 'Centre avatar' })
-  for (const enabled of [true, false]) {
-    await page.getByTitle('Camera settings').click()
-    assert.equal(await centre.getAttribute('aria-checked'), String(!enabled))
-    assert.equal(await page.getByRole('switch', { name: 'Private mode' }).count(), 0)
-    await centre.click()
-    assert.equal(await centre.getAttribute('aria-checked'), String(enabled))
-    if (enabled) {
-      const previous = await slider.inputValue()
-      await slider.press('ArrowRight')
-      assert.notEqual(await slider.inputValue(), previous)
-      await slider.press('ArrowLeft')
-    }
-    await comfort.click()
-    // Observe the exact DOM transition. Waiting another frame can hide a
-    // lost keydown while the canvas still thinks the dialog is open.
-    const input = await page.evaluateHandle(() => {
-      const key = { key: 'w', code: 'KeyW', cancelable: true }
-      const accepted = [!window.dispatchEvent(new KeyboardEvent('keydown', key))]
+  await page.getByTitle('Camera settings').click()
+  await settings.waitFor()
+  assert.equal(await settings.getByRole('switch').count(), 1)
+  const comfort = settings.getByRole('switch', { name: 'Comfort Mode' })
+  assert.equal(await comfort.getAttribute('aria-checked'), 'false')
+  assert.equal(await settings.getByRole('slider').count(), 2)
+  assert.equal(await settings.getByRole('slider', { name: 'Walking speed' }).inputValue(), '4')
+  assert.equal(await slider.getAttribute('min'), '10')
+  assert.equal(await slider.getAttribute('max'), '200')
+  assert.equal(await slider.inputValue(), '100')
+  await slider.press('ArrowRight')
+  assert.equal(await slider.inputValue(), '105')
+  await slider.press('ArrowLeft')
+  assert.equal(await slider.inputValue(), '100')
+  await page.screenshot({ path: 'test-results/camera-settings.png' })
+  // Observe the exact DOM transition. Waiting another frame can hide a
+  // lost keydown while the canvas still thinks the dialog is open.
+  const input = await page.evaluateHandle(() => {
+    const key = { key: 'w', code: 'KeyW', cancelable: true }
+    const accepted = [!window.dispatchEvent(new KeyboardEvent('keydown', key))]
+    window.dispatchEvent(new KeyboardEvent('keyup', key))
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.camera-menu') || !document.querySelector('.view-tools')) return
+      observer.disconnect()
+      accepted.push(!window.dispatchEvent(new KeyboardEvent('keydown', key)))
       window.dispatchEvent(new KeyboardEvent('keyup', key))
-      const observer = new MutationObserver(() => {
-        if (document.querySelector('.camera-menu') || !document.querySelector('.view-tools')) return
-        observer.disconnect()
-        accepted.push(!window.dispatchEvent(new KeyboardEvent('keydown', key)))
-        window.dispatchEvent(new KeyboardEvent('keyup', key))
-      })
-      observer.observe(document.body, { childList: true, subtree: true })
-      return accepted
     })
-    await page.keyboard.press('Escape')
-    await comfort.waitFor({ state: 'hidden' })
-    await page.getByTitle('Camera settings').waitFor()
-    assert.deepEqual(await input.jsonValue(), [false, true], 'Movement must resume as the dialog closes')
-    await input.dispose()
-    // Capture the same spot between the end of the first walk and the start of the second.
-    if (!enabled) {
-      await page.waitForTimeout(1100)
-      await page.screenshot({ path: 'test-results/shoulder-camera.png' })
-    }
-    const poses = frames.get(observer)!
-    const start = poses.at(-1)!
-    const delta = () => Math.hypot(start.x - poses.at(-1)!.x, start.z - poses.at(-1)!.z)
-    await page.keyboard.down('w')
-    await waitUntil(() => delta() > 0.42, 'Forward motion did not reach the second tab')
-    await page.keyboard.up('w')
-    const end = poses.at(-1)!
-    const heading = Math.atan2(start.x - end.x, start.z - end.z)
-    assert.ok(Math.cos(heading - start.yaw) > 0.999, 'W should follow the view heading in both framings')
-    if (enabled) {
-      await page.waitForTimeout(1100)
-      await page.screenshot({ path: 'test-results/centred-camera.png' })
-    }
-  }
+    observer.observe(document.body, { childList: true, subtree: true })
+    return accepted
+  })
+  await page.keyboard.press('Escape')
+  await settings.waitFor({ state: 'hidden' })
+  await page.getByTitle('Camera settings').waitFor()
+  assert.deepEqual(await input.jsonValue(), [false, true], 'Movement must resume as the dialog closes')
+  await input.dispose()
+  const poses = frames.get(observer)!
+  const start = poses.at(-1)!
+  const delta = () => Math.hypot(start.x - poses.at(-1)!.x, start.z - poses.at(-1)!.z)
+  await page.keyboard.down('w')
+  await waitUntil(() => delta() > 0.42, 'Forward motion did not reach the second tab')
+  await page.keyboard.up('w')
+  const end = poses.at(-1)!
+  const heading = Math.atan2(start.x - end.x, start.z - end.z)
+  assert.ok(Math.cos(heading - start.yaw) > 0.999, 'W should follow the view heading')
+  await page.screenshot({ path: 'test-results/centred-camera.png' })
 }
 
 async function cityMap(page: Page) {
@@ -672,6 +663,13 @@ async function buyBun(page: Page, observer: Page) {
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 95, p.z + 146) < 2), 'Market teleport failed')
   // The observer can receive the pose before the shopper renders the market.
   await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
+  // The arrival faces the fountain. Turn right to face the bakery counter.
+  await page.getByLabel('Cambridge 3D world').click()
+  await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
+  await page.mouse.move(viewport.width / 2 + 155, viewport.height / 2)
+  await waitUntil(() => poses.at(-1)!.yaw < -1.4, 'The shopper did not turn towards the bakery')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !document.pointerLockElement)
   // At low frame rates the walk can pass the counter in one Playwright
   // round trip. Release W in the page as soon as the order prompt appears.
   const order = 'Order · Market Bakery'
@@ -785,20 +783,20 @@ async function groundControls(page: Page, poses: Pose[]) {
   assert.deepEqual(await menus.jsonValue(), [true])
   await menus.dispose()
 
-  // At the initial shoulder angle these pixels hit two different spots on the Parade.
-  await right(640, 440)
+  // Pick clear pavement to the right of the centred avatar, then turn further right.
+  await right(700, 440)
   await stop.waitFor()
   assert.equal(await page.getByText('Choose open ground to walk there.').count(), 0)
   await waitUntil(() => poses.some((p) => p.z < -10.35), 'Right-click did not start a walk')
   await page.screenshot({ path: 'test-results/ground-walk.png' })
-  await right(790, 495)
+  await right(860, 495)
   await stop.waitFor({ state: 'hidden' })
   await waitUntil(() => poses.some((p) => p.x > 7), 'Second right-click did not redirect the walk')
   assert.equal(await page.evaluate(() => document.pointerLockElement), null)
-  await right(640, 440)
+  await right(700, 440)
   await stop.click()
   await stop.waitFor({ state: 'hidden' })
-  await right(640, 440)
+  await right(700, 440)
   await stop.waitFor()
   await page.keyboard.press('w')
   await stop.waitFor({ state: 'hidden' })
@@ -1067,7 +1065,36 @@ try {
   assert.equal(new URL(guest.url()).search, '')
   await walkHelp(guest, false)
   await groundControls(guest, guestPoses)
+  await guest.setViewportSize({ width: 375, height: 667 })
+  await guest.getByTitle('Camera settings').click()
+  const panel = guest.getByRole('dialog', { name: 'Camera settings' }).locator('.panel')
+  await panel.waitFor()
+  assert.equal(await panel.getByRole('slider').count(), 2)
+  const sensitivity = panel.getByRole('slider', { name: 'Look sensitivity' })
+  const speed = panel.getByRole('slider', { name: 'Walking speed' })
+  const comfort = panel.getByRole('switch', { name: 'Comfort Mode' })
+  await sensitivity.press('Home')
+  await speed.press('ArrowRight')
+  assert.equal(await sensitivity.inputValue(), '10')
+  await comfort.click()
+  assert.equal(await sensitivity.inputValue(), '40')
+  assert.equal(await speed.inputValue(), '2')
+  assert.deepEqual(await panel.locator('output').allTextContents(), ['40%', '2.0 m/s'])
+  assert.ok(await panel.evaluate((el) => el.scrollHeight <= el.clientHeight), 'Settings should fit on mobile')
+  await guest.screenshot({ path: 'test-results/camera-settings-mobile.png' })
+  await sensitivity.press('ArrowRight')
+  await speed.press('ArrowRight')
+  await guest.keyboard.press('Escape')
+  await guest.setViewportSize(viewport)
   await publicVoice(guest)
+  await guest.getByTitle('Camera settings').click()
+  assert.equal(await comfort.getAttribute('aria-checked'), 'true')
+  assert.equal(await sensitivity.inputValue(), '45')
+  assert.equal(await speed.inputValue(), '2.5')
+  await comfort.click()
+  assert.equal(await comfort.getAttribute('aria-checked'), 'false')
+  assert.equal(await sensitivity.inputValue(), '10')
+  assert.equal(await speed.inputValue(), '4.5')
   await guest.close()
   const rowan = await testAccount(home, 'Rowan')
   const charlie = await testAccount(home, 'Charlie')

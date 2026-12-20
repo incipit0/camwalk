@@ -82,9 +82,9 @@ export function HelpDialog({ close }: { close: () => void }) {
               <strong>Space</strong> to jump.
             </p>
             <p>
-              Scroll the mouse wheel to zoom. Middle-click or press <strong>0</strong> to reset. Use the gear
-              for speed, sensitivity and Comfort Mode. On touchscreens, use the stick, swipe to look and pinch
-              to zoom.
+              Scroll the mouse wheel to zoom. Middle-click or press <strong>0</strong> to reset. Use the gear to
+              adjust walking speed and look sensitivity or try <strong>Comfort Mode</strong>. On touchscreens,
+              use the stick, swipe to look and pinch to zoom.
             </p>
           </section>
           <section>

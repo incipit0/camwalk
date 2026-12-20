@@ -168,7 +168,7 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
           <X />
         </button>
         <button
-          className="camera-row comfort-switch"
+          className="camera-row settings-switch"
           role="switch"
           aria-checked={enabled}
           disabled={unavailable}

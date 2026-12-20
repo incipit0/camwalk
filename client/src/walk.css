@@ -124,14 +124,16 @@
   cursor: pointer;
   touch-action: none;
 }
-.comfort-switch {
+#comfort-info + .camera-row {
+  margin-top: 4px;
+  border-top: 1px solid #dfbf82;
+  padding-top: 12px;
+}
+.settings-switch {
   text-align: left;
   gap: 12px;
-  border-top: 1px solid #dfbf82;
-  padding-top: 16px;
-  margin-top: 8px;
 }
-.comfort-switch span {
+.settings-switch span {
   flex-shrink: 0;
   background: #806e58;
   width: 44px;
@@ -139,7 +141,7 @@
   border-radius: 20px;
   padding: 3px;
 }
-.comfort-switch span::before {
+.settings-switch span::before {
   content: '';
   display: block;
   width: 19px;
@@ -147,10 +149,10 @@
   background: var(--paper);
   border-radius: 50%;
 }
-.comfort-switch[aria-checked='true'] span {
+.settings-switch[aria-checked='true'] span {
   background: #356a48;
 }
-.comfort-switch[aria-checked='true'] span::before {
+.settings-switch[aria-checked='true'] span::before {
   translate: 19px;
 }
 .stick,
@@ -315,11 +317,6 @@
 }
 .camera-menu.voice-menu {
   inset: auto auto 85px max(12px, min(2vw, 24px));
-}
-.voice-menu .comfort-switch {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
 }
 .voice-scopes {
   display: flex;

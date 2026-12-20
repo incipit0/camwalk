@@ -171,7 +171,6 @@ export function World({
   localMove,
 }: WorldProps) {
   useLayoutEffect(beginTextureDetail, [])
-  const { comfort, sensitivity } = preferences
   const pose = useRef(samplePose(me))
   const ages = useRef<Effects>(noEffects())
   const { tips } = useContext(StreetConditions)
@@ -235,12 +234,11 @@ export function World({
           walkingSpeed={preferences.walkingSpeed}
           fleet={fleet}
           onDeck={onDeck}
-          centred={preferences.centred}
           notify={notify}
           pipGaze={pipGaze}
           {...{ socket, pose, pad, lock, show, localMove }}
           interact={activate}
-          sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
+          sensitivity={preferences.sensitivity / 100}
         />
         <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />
         {[...room.members, ...nearby].map((p) => (

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
-import { MathUtils, Ray, Raycaster, Vector2, Vector3, Euler } from 'three'
+import { Ray, Raycaster, Vector2, Vector3, Euler } from 'three'
 import {
   canOrderMarket,
   canTipSax,
@@ -57,7 +57,6 @@ export type PilotProps = {
   pipGaze?: MutableRefObject<(() => PipGaze) | undefined>
   socket: Connection
   pad: MutableRefObject<Pad>
-  centred: boolean
   interact: (p: Place) => void
   show: (p?: Place) => void
   fleet: HireFleetState
@@ -79,7 +78,7 @@ const tieUp = makeTarget('punting', 'Moor & release', 0, 0, 0, 1, 1, 1)
 const tip = makeTarget('tip', 'Tip a coin', saxCase.x, 0.98, saxCase.z, 2.6, 2.15, 2.6, 3.5)
 const interactions: Place[] = [...marketTargets, ...streetTargets, tip]
 const forward = new Vector3(),
-  shoulder = new Vector3(),
+  arm = new Vector3(),
   eye = new Vector3(),
   aim = new Ray(),
   hit = new Vector3()
@@ -145,7 +144,6 @@ export function Pilot(props: PilotProps) {
   const trigger = useRef(false)
   const mouse = useRef<PointerLockControls>()
   const zoom = useRef(1)
-  const lateral = useRef(props.centred ? 0 : 1)
   function setZoom(value: number) {
     if (value === zoom.current) return
     zoom.current = value
@@ -363,7 +361,7 @@ export function Pilot(props: PilotProps) {
     const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
     const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
     if (!paused) {
-      const turn = world.timestep / camera.zoom
+      const turn = (world.timestep * current.current.sensitivity) / camera.zoom
       p.yaw += (held('ArrowLeft') - held('ArrowRight')) * turn * 1.7
       p.pitch = clamp(p.pitch + (held('ArrowUp') - held('ArrowDown')) * turn * 1.25, -1.39, 1.39)
     }
@@ -499,7 +497,7 @@ export function Pilot(props: PilotProps) {
     if (lawn && !inGrass.current) current.current.notify('Pip · Keep off the grass! The daisies are studying.')
     inGrass.current = lawn
   })
-  useFrame(({ size }, elapsed) => {
+  useFrame((_, elapsed) => {
     const dt = Math.min(elapsed, 0.09),
       p = pose.current,
       k = keys.current
@@ -551,7 +549,7 @@ export function Pilot(props: PilotProps) {
       props.localMove(previous.current)
       lastEmit.current = now
     }
-    // The lens and shoulder offset ease independently. Look angles stay immediate.
+    // Ease the lens while keeping look angles immediate.
     focusLens(camera, zoom.current, dt)
     if (mouse.current) mouse.current.pointerSpeed = props.sensitivity / camera.zoom
     const low = p.punt?.low ?? 0
@@ -559,23 +557,20 @@ export function Pilot(props: PilotProps) {
     eye.set(p.x, p.y + height, p.z)
     camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
     camera.getWorldDirection(forward)
-    const side = props.centred ? 0 : 1
-    const slide = MathUtils.damp(lateral.current, side, 12, dt)
-    lateral.current = Math.abs(slide - side) < 0.0001 ? side : slide
-    cameraArm(shoulder, forward, p.yaw, size.width / size.height, lateral.current)
+    cameraArm(arm, forward)
     if (p.punt) {
       // Leave space to see both the stroke and the bow. Bring the camera
       // down with the punter before the pole passes under an arch.
-      shoulder.addScaledVector(forward, -1.5)
-      shoulder.y += (p.seated ? 0.8 : 0.08) - 1.13 * low
+      arm.addScaledVector(forward, -1.5)
+      arm.y += (p.seated ? 0.8 : 0.08) - 1.13 * low
     }
-    // Sweep the complete camera arm, including the shoulder offset, against
-    // the same colliders that block the capsule. Ignore the player's body.
+    // Sweep the camera arm against the same colliders that block the capsule.
+    // Ignore the player's body.
     const obstruction = cameraBall.current
       ? world.castShape(
           eye,
           { x: 0, y: 0, z: 0, w: 1 },
-          shoulder,
+          arm,
           cameraBall.current,
           0,
           1,
@@ -588,7 +583,7 @@ export function Pilot(props: PilotProps) {
       : null
     camera.position
       .copy(eye)
-      .addScaledVector(shoulder, obstruction ? Math.max(0, obstruction.time_of_impact - 0.018) : 1)
+      .addScaledVector(arm, obstruction ? Math.max(0, obstruction.time_of_impact - 0.018) : 1)
     camera.updateMatrixWorld()
     aim.set(camera.position, forward)
     let best: Place | undefined

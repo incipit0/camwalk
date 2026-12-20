@@ -11,7 +11,7 @@ test('centred view keeps the avatar and walking line on the same screen axis, ev
         camera.rotation.set(pitch, yaw, 0, 'YXZ')
         const forward = camera.getWorldDirection(new Vector3())
         for (const wall of [0.5, 1]) {
-          cameraArm(camera.position, forward, yaw, aspect, 0).multiplyScalar(wall)
+          cameraArm(camera.position, forward).multiplyScalar(wall)
           camera.updateMatrixWorld()
           const chest = new Vector3(0, -0.64, 0)
           const path = new Vector3(-6 * Math.sin(yaw), -1.62, -6 * Math.cos(yaw))
@@ -22,10 +22,8 @@ test('centred view keeps the avatar and walking line on the same screen axis, ev
   }
 })
 
-test('the right shoulder offset narrows on phones without moving the camera forward', () => {
-  const arm = new Vector3(),
-    forward = new Vector3(0, 0, -1)
-  assert.deepEqual(cameraArm(arm, forward, 0, 1.8, 1).toArray(), [1.07, 0.48, 3.84])
-  assert.deepEqual(cameraArm(arm, forward, 0, 0.5, 1).toArray(), [0.535, 0.48, 3.84])
-  assert.deepEqual(cameraArm(arm, forward, 0, 0.5, 0).toArray(), [0, 0.48, 3.84])
+test('turning keeps the camera directly behind the player at the same height and distance', () => {
+  const arm = new Vector3()
+  assert.deepEqual(cameraArm(arm, new Vector3(0, 0, -1)).toArray(), [0, 0.48, 3.84])
+  assert.deepEqual(cameraArm(arm, new Vector3(1, 0, 0)).toArray(), [-3.84, 0.48, 0])
 })

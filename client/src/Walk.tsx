@@ -304,7 +304,7 @@ export function Walk({
   }
   function walkToGround(ground?: GroundWalk) {
     if (!ground) return notify(groundHint)
-    if (toast === groundHint) setToast('')
+    setToast((current) => (current === groundHint ? '' : current))
     stopTravel()
     const { x, z } = ground.target
     // A local movement command leaves any selected map pin in place.
