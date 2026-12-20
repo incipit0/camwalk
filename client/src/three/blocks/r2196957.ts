@@ -129,11 +129,12 @@ export default {
   id: 'r2196957',
   name: 'G. David Bookseller · 16 St Edward’s Passage',
   view: [61.23, -86.551, 60.71, -90.239, 2.285],
-  facade(k, { a, b, x, z, w, yaw, h }) {
+  facade(k, face) {
+    const { a, b, x, z, w, yaw, h } = face
     // The two long walls share this footprint’s northernmost vertex.
     if (a[1] < -124 || b[1] < -124) {
-      if (a[1] < -124) passageSide(k, w)
-      else marketSide(k, w, h)
+      if (a[1] < -124) passageSide(k, face)
+      else marketSide(k, face)
       return true
     }
     if (x < 54 && z < -113 && Math.sin(yaw) < -0.96) {

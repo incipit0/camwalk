@@ -1,4 +1,6 @@
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
+import type { Elevation } from './types'
 import { marketSash } from './marketJoinery'
 
 // The four-storey Gault brick range at no. 4 continues round the corner
@@ -15,6 +17,11 @@ const ink = '#202636'
 const pane = 'plateGlass:#9ca9ae'
 const brass = 'metal:#c4af8b'
 const sides = [-1, 1]
+
+// The raised footway turns the corner and rises along Market Hill.
+// Extend the timber and stone below the crossfall. Keep the display
+// floors, hanging goods and fascia on their original level.
+const skirt = (k: Kit) => (k.scope === 'district' ? 0.1 : 0)
 
 function dormer(k: Kit, x: number) {
   k.at(x, eaves, -0.37, 0, () => {
@@ -81,11 +88,11 @@ function rooms(k: Kit, from: number, to: number, count: number, party = false) {
 
 // Three faces of the octagon look out over Market Square. The shop glazing
 // below turns the same corner. The pole and slate cap break the roofline.
-function turret(k: Kit) {
+function turret(k: Kit, step: number) {
   k.at(0.82, 0, -0.79, -Math.PI / 4 - 0.034, () => {
     const band = (bottom: number, top: number, radius: number, color: string) =>
       k.cyl(0, (bottom + top) / 2, 0, radius, radius, top - bottom, color, 8, 0, Math.PI / 8)
-    band(0, 0.4, 1.32, black)
+    band(step - skirt(k), 0.4, 1.32, black)
     band(0.4, 2.91, 1.09, '#6e4a35')
     band(2.91, 3.48, 1.43, cream)
     band(3.48, 3.65, 1.51, black)
@@ -131,11 +138,12 @@ function fascia(k: Kit, from: number, to: number, paint: string, trim: string) {
   k.box(x, 2.78, 0.242, w, 0.028, 0.419, '#4a4039')
 }
 
-function display(k: Kit, from: number, to: number, paint: string, room: string) {
+function display(k: Kit, from: number, to: number, paint: string, room: string, step: number) {
   const x = (from + to) / 2,
     w = to - from
   k.box(x, 1.59, 0.021, w, 2.46, 0.041, room)
-  k.box(x, 0.201, 0.205, w, 0.402, 0.439, paint)
+  const base = step - skirt(k)
+  k.box(x, 0.201 + base / 2, 0.205, w, 0.402 - base, 0.439, paint)
   k.box(x, 0.401, 0.213, w, 0.048, 0.455, paint)
   k.box(x, 1.586, 0.387, w, 2.341, 0.01, pane)
   for (const s of sides) {
@@ -144,14 +152,15 @@ function display(k: Kit, from: number, to: number, paint: string, room: string) 
   }
 }
 
-function entrance(k: Kit, x: number, w: number, paint: string) {
-  k.box(x, 1.395, 0.032, w, 2.788, 0.058, 'shopWindow:#baa382')
-  k.box(x, 0.044, 0.216, w, 0.059, 0.476, 'stone:#b7a994')
-  k.box(x, 1.395, 0.105, w, 2.639, 0.014, pane)
-  k.box(x, 2.35, 0.132, w, 0.059, 0.07, paint)
+function entrance(k: Kit, x: number, w: number, paint: string, step: number) {
+  const foot = skirt(k)
+  k.box(x, 1.395 + step / 2, 0.032, w, 2.788 - step, 0.058, 'shopWindow:#baa382')
+  k.box(x, 0.044 + step - foot / 2, 0.216, w, 0.059 + foot, 0.476, 'stone:#b7a994')
+  k.box(x, 1.395 + step / 2, 0.105, w, 2.639 - step, 0.014, pane)
+  k.box(x, 2.35 + step, 0.132, w, 0.059, 0.07, paint)
   for (const s of sides) {
-    k.box(x + s * (w / 2 - 0.04), 1.43, 0.129, 0.08, 2.713, 0.087, paint)
-    k.box(x + s * (w / 2 - 0.132), 1.14, 0.206, 0.033, 0.621, 0.046, brass)
+    k.box(x + s * (w / 2 - 0.04), 1.43 + step / 2, 0.129, 0.08, 2.713 - step, 0.087, paint)
+    k.box(x + s * (w / 2 - 0.132), 1.14 + step, 0.206, 0.033, 0.621, 0.046, brass)
   }
 }
 
@@ -235,18 +244,18 @@ function mannequin(k: Kit, x: number, cloth: string, dress = false) {
 }
 
 // Folded knitwear and mannequins beneath the flowering garland at no. 4.
-function boutique(k: Kit, w: number) {
+function boutique(k: Kit, w: number, step: number) {
   fascia(k, 0, w, ink, ink)
   const door = w / 2
   for (const [l, r] of [
     [0, door - 0.77],
     [door + 0.77, w],
   ]) {
-    display(k, l, r, brick, 'shopWindow:#c1a78e')
+    display(k, l, r, brick, 'shopWindow:#c1a78e', step)
     for (const x of [l + 0.067, (l + r) / 2, r - 0.067]) k.box(x, 1.59, 0.393, 0.066, 2.449, 0.067, ink)
     k.box((l + r) / 2, 0.419, 0.228, r - l, 0.061, 0.471, ink)
   }
-  entrance(k, door, 1.54, ink)
+  entrance(k, door, 1.54, ink, step)
   k.box(door, 3.388, 0.467, w, 0.014, 0.011, brass)
   k.sign(door, 3.153, 0.47, 3.623, 0.362, 'IRIS & VIOLET', 'transparent', '#ebce94', 0, {
     font: 'Arial',
@@ -292,15 +301,15 @@ function suit(k: Kit, x: number, cloth: string) {
   })
 }
 
-function menswear(k: Kit, from: number, to: number, fabric: string, standing = false) {
+function menswear(k: Kit, from: number, to: number, fabric: string, step: number, standing = false) {
   const w = to - from,
     x = (to + from) / 2
-  display(k, from, to, black, 'shopWindow:#ad906f')
+  display(k, from, to, black, 'shopWindow:#ad906f', step)
   k.box(x, 1.583, 0.065, w * 0.71, 2.348, 0.035, 'plaster:#d8bc97')
   for (const s of sides) {
     k.box(x + s * w * 0.348, 1.583, 0.091, 0.019, 2.348, 0.023, '!#ffdea2')
-    k.box(x + s * w * 0.236, 0.193, 0.428, w * 0.438, 0.222, 0.022, '#373437')
-    k.box(x + s * w * 0.236, 0.193, 0.438, w * 0.438 - 0.057, 0.166, 0.013, black)
+    k.box(x + s * w * 0.236, 0.193 + step / 2, 0.428, w * 0.438, 0.222 - step, 0.022, '#373437')
+    k.box(x + s * w * 0.236, 0.193 + step / 2, 0.438, w * 0.438 - 0.057, 0.166 - step, 0.013, black)
   }
   if (standing) mannequin(k, x, fabric)
   else if (w > 2) {
@@ -337,15 +346,16 @@ function hip(k: Kit, w: number) {
   }
 }
 
-function serviceDoor(k: Kit) {
-  const paint = '#414645'
-  k.box(0, 3.204, 0.079, 4.11, 0.792, 0.18, brick)
+function serviceDoor(k: Kit, step: number) {
+  const paint = '#414645',
+    foot = skirt(k)
+  k.box(0, 3.204 - step / 2, 0.079, 4.11, 0.792 - step, 0.18, brick)
   k.box(0, 1.404, 0.028, 1.51, 2.808, 0.056, '#222727')
   k.box(0, 2.563, 0.065, 1.32, 0.36, 0.015, 'glass:#49515d')
   k.box(0, 2.847, 0.135, 1.709, 0.147, 0.292, 'stone:#c1ad92')
-  k.box(0, 0.048, 0.177, 1.49, 0.066, 0.307, 'stone:#b7a994')
+  k.box(0, 0.048 - foot / 2, 0.177, 1.49, 0.066 + foot, 0.307, 'stone:#b7a994')
   for (const s of sides) {
-    k.box(s * 1.405, 1.404, 0.079, 1.3, 2.808, 0.18, brick)
+    k.box(s * 1.405, 1.404 - foot / 2, 0.079, 1.3, 2.808 + foot, 0.18, brick)
     k.box(s * 0.705, 1.416, 0.119, 0.124, 2.704, 0.153, paint)
     k.box(s * 0.227, 2.559, 0.084, 0.034, 0.409, 0.028, paint)
     k.box(s * 1.397, 0.39, 0.191, 0.576, 0.337, 0.063, 'grate:#383331')
@@ -361,41 +371,48 @@ function serviceDoor(k: Kit) {
   k.box(0.586, 1.186, 0.128, 0.038, 0.284, 0.097, brass)
 }
 
-export function passageSide(k: Kit, width: number) {
+export function passageSide(k: Kit, face: Elevation) {
   // Measured from the Market Hill corner towards King's Parade.
+  const width = face.w
+  const street = (x: number) => streetThreshold(k, 'r2196957', face, x - width / 2, 0.424)
+  const corner = street(1.233)
   k.at(-width / 2, 0, 0, 0, () => {
     rooms(k, 1.38, width, 10)
     for (let j = 0; j < 5; j++) dormer(k, 4.331 + j * 5.877)
     hip(k, width)
-    turret(k)
+    turret(k, corner)
     k.box(width + 0.015, 10.02, 0.024, 0.282, 6.24, 0.279, brick)
     for (const x of [9.27, 20.56, width - 0.119]) k.cyl(x, 8.33, 0.242, 0.054, 0.054, 9.54, iron, 8)
     fascia(k, 1.233, 16.45, cream, black)
     const bay = (16.45 - 1.233) / 5
     const coats = ['#454435', '#555568', '#7f5b41', '#434b61', '#395052']
     for (let i = 0; i < coats.length; i++)
-      menswear(k, 1.233 + i * bay, 1.233 + (i + 1) * bay, coats[i], i === 1)
+      menswear(k, 1.233 + i * bay, 1.233 + (i + 1) * bay, coats[i], corner, i === 1)
     k.sign(8.84, 3.181, 0.47, 1.222, 0.433, 'BOSS', 'transparent', black, 0, { height: 0.8 })
     k.box(2.47, 3.168, 0.822, 0.067, 0.493, 0.744, black)
     for (const s of sides)
       k.sign(2.47 + s * 0.038, 3.168, 0.826, 0.646, 0.256, 'BOSS', black, cream, (s * Math.PI) / 2, {
         border: false,
       })
-    k.at(18.505, 0, 0, 0, () => serviceDoor(k))
-    k.at(20.56, 0, 0, 0, () => boutique(k, width - 20.56 - 0.034))
+    const step = street(18.505)
+    k.at(18.505, step, 0, 0, () => serviceDoor(k, step))
+    const w = width - 20.56 - 0.034
+    k.at(20.56, 0, 0, 0, () => boutique(k, w, street(20.56 + w / 2)))
   })
 }
 
-export function marketSide(k: Kit, width: number, h: number) {
+export function marketSide(k: Kit, face: Elevation) {
+  const { w: width, h } = face
+  const street = (x: number) => streetThreshold(k, 'r2196957', face, x + width / 2, 0.454)
   // BOSS occupies the two-bay brick end. Its door faces the square,
   // between a narrow pane on the left and the wider corner window.
   k.at(width / 2, 0, 0, 0, () => {
     rooms(k, -7.26, -1.31, 2)
     dormer(k, -4.285)
     fascia(k, -7.26, -1.234, cream, black)
-    menswear(k, -7.26, -5.48, '#3c464e')
-    entrance(k, -4.85, 1.26, black)
-    menswear(k, -4.22, -1.234, '#434b61', true)
+    menswear(k, -7.26, -5.48, '#3c464e', street(-6.37))
+    entrance(k, -4.85, 1.26, black, street(-4.85))
+    menswear(k, -4.22, -1.234, '#434b61', street(-2.727), true)
     k.sign(-4.85, 3.181, 0.47, 1.222, 0.433, 'BOSS', 'transparent', black, 0, { height: 0.8 })
     const w = width - 7.26
     k.at(-width, 0, 0, 0, () => {
@@ -405,9 +422,10 @@ export function marketSide(k: Kit, width: number, h: number) {
       k.box(w / 2, h - 0.108, 0.16, w, 0.216, 0.343, '#e3ded3')
       fascia(k, 0, w, cream, '#e7dec9')
       const x = w * 0.564
-      display(k, 0, x - 0.946, cream, 'shopWindow:#e6dfbd')
-      entrance(k, x, 1.892, cream)
-      display(k, x + 0.946, w, cream, 'shopWindow:#ddd1bd')
+      const step = street(x - width)
+      display(k, 0, x - 0.946, cream, 'shopWindow:#e6dfbd', step)
+      entrance(k, x, 1.892, cream, step)
+      display(k, x + 0.946, w, cream, 'shopWindow:#ddd1bd', step)
       k.sign(w / 2, 3.151, 0.473, 5.858, 0.489, 'ANTHROPOLOGIE', 'transparent', '#3c3934', 0, {
         tracking: 0.158,
         border: false,

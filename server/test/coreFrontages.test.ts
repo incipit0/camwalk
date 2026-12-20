@@ -413,6 +413,39 @@ test('The Rose Crescent rails and St Edward’s Passage valance clear the uphill
   }
 })
 
+test('Market Hostel’s turret and shop bases reach both sides of the corner', () => {
+  let sills = 0,
+    displays = 0,
+    turrets = 0
+  for (const [i, j] of [
+    [5, 4],
+    [6, 5],
+  ]) {
+    const { k, paint, above } = facade(david, i, j)
+    k.box = (x, y, z, w, h, d, finish) => {
+      const sill = finish === 'stone:#b7a994'
+      if (!sill && d !== 0.439) return
+      if (sill) sills++
+      else displays++
+      for (const u of [x - w / 2, x, x + w / 2]) {
+        const top = above(u, y + h / 2, z + d / 2)
+        assert.ok(top < h)
+        if (sill) assert.ok(top > 0.04 && top < 0.12)
+      }
+    }
+    k.cyl = (x, y, z, _top, r, h, _color, n, _rx, yaw = 0) => {
+      if (n !== 8 || r !== 1.32) return
+      turrets++
+      for (let j = 0; j < n; j++) {
+        const a = yaw + (2 * Math.PI * j) / n
+        assert.ok(above(x + r * Math.sin(a), y - h / 2, z + r * Math.cos(a)) < 0)
+      }
+    }
+    paint()
+  }
+  assert.deepEqual([sills, displays, turrets], [4, 11, 1])
+})
+
 test('The bookseller’s first shelves clear the paving and the valance clears the rolled cloth', () => {
   const { k, paint, above } = facade(david, 11, 10)
   let hem = 0,
