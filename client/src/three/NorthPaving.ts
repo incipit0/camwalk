@@ -556,7 +556,8 @@ function bridgeStreet(k: Kit) {
     k.box(0, 0.015, 0, 5.16, 0.009, 0.114, 'stone:#bab5a7')
     k.box(0, 0.014, 0.113, 5.19, 0.011, 0.063, 'metal:#393b3b')
   })
-  surfaceCover(k, 119.55, -424.32, -0.007, 0.597, 0.706, 0.718)
+  // The edge of this frame crosses the yellow restriction line.
+  surfaceCover(k, 119.55, -424.32, -0.003, 0.597, 0.706, 0.718)
   surfaceCover(k, 125.18, -418.54, -0.007, 0.428, 0.48, 0.547)
   k.at(136.38, 0, -412.86, -1.603, () => {
     k.box(0, 1.18, 0, 1.019, 2.404, 0.188, iron)

@@ -70,15 +70,17 @@ export function plate(k: Kit, x: number, y: number, z: number, w: number, d: num
   ])
 }
 
-// Small cast covers sit flush in the surface. Reuse the instanced ironwork.
+// Carry each part of the casting over the same facets as the paving.
 export function surfaceCover(k: Kit, x: number, z: number, y: number, yaw: number, w = 0.54, d = 0.42) {
   k.at(x, y, z, yaw, () => {
-    k.box(0, 0.002, 0, w + 0.052, 0.008, d + 0.052, '#3e3934')
-    k.box(0, 0.007, 0, w, 0.008, d, 'metal:#6d6051')
+    plate(k, 0, 0.006, 0, w + 0.052, d + 0.052, '#3e3934')
+    plate(k, 0, 0.011, 0, w, d, 'metal:#6d6051')
     for (const s of [-1, 1]) {
-      k.box(w * s * 0.42, 0.012, 0, 0.034, 0.004, d * 0.198, '#292925')
+      plate(k, w * s * 0.42, 0.014, 0, 0.034, d * 0.198, '#292925')
       for (let i = -4; i <= 4; i++)
-        k.box(i * w * 0.078, 0.012, d * 0.217 * s, 0.013, 0.005, d * 0.38, 'metal:#443f36', 0, s * 0.36)
+        k.at(i * w * 0.078, 0, d * 0.217 * s, s * 0.36, () =>
+          plate(k, 0, 0.0145, 0, 0.013, d * 0.38, 'metal:#443f36')
+        )
     }
   })
 }

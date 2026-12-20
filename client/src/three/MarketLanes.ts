@@ -8,6 +8,7 @@ import { hobsonBins, hobsonsPassage } from './HobsonsPassage'
 import { cycleCourt } from './blocks/w147487987'
 import type { Kit } from './kit'
 import { plate } from './Stonework'
+import { rampRails } from './terrainRails'
 
 type Vec = [number, number, number]
 export type Row = [east: number, south: number, left: number, right: number]
@@ -90,12 +91,12 @@ export function* sections(k: Kit, rows: Row[]) {
 export function cover(k: Kit, a: Vec2, b: Vec2, t: number, offset: number, y = 0.003) {
   k.at(a[0], y, a[1], yawOf(a, b), () =>
     k.at(t * length(a, b), 0, offset, 0, () => {
-      k.box(0, 0.001, 0, 0.656, 0.005, 0.519, 'metal:#3c3631')
-      k.box(0, 0.004, 0, 0.609, 0.004, 0.473, 'metal:#655f54')
+      plate(k, 0, 0.0035, 0, 0.656, 0.519, 'metal:#3c3631')
+      plate(k, 0, 0.006, 0, 0.609, 0.473, 'metal:#655f54')
       for (const s of [-1, 1]) {
-        k.box(0.228 * s, 0.008, 0, 0.036, 0.004, 0.077, '#292a27')
+        plate(k, 0.228 * s, 0.01, 0, 0.036, 0.077, '#292a27')
         for (let i = 0; i < 10; i++)
-          k.box((i - 4.5) * 0.038, 0.007, s * 0.099, 0.012, 0.004, 0.184, iron, 0, s * 0.46)
+          k.at((i - 4.5) * 0.038, 0, s * 0.099, s * 0.46, () => plate(k, 0, 0.009, 0, 0.012, 0.184, iron))
       }
     })
   )
@@ -104,13 +105,13 @@ export function cover(k: Kit, a: Vec2, b: Vec2, t: number, offset: number, y = 0
 // A narrow metal frame with dark lifting slots around a stone infill.
 export function insetPanel(k: Kit, x: number, z: number, y: number, yaw: number, w: number, d: number) {
   k.at(x, y, z, yaw, () => {
-    k.box(0, 0, 0, w, 0.006, d, 'metal:#38342e')
-    k.box(0, 0.002, 0, w - 0.024, 0.006, d - 0.024, 'metal:#807366')
-    k.box(0, 0.004, 0, w - 0.082, 0.006, d - 0.082, 'stone:#a99f8e')
+    plate(k, 0, 0.003, 0, w, d, 'metal:#38342e')
+    plate(k, 0, 0.005, 0, w - 0.024, d - 0.024, 'metal:#807366')
+    plate(k, 0, 0.007, 0, w - 0.082, d - 0.082, 'stone:#a99f8e')
     for (const sign of [-1, 1]) {
       const u = sign * (w / 2 - 0.06)
-      k.box(u, 0.006, 0, 0.058, 0.005, 0.119, iron)
-      k.box(u, 0.008, 0, 0.018, 0.004, 0.073, '#211d1a')
+      plate(k, u, 0.0085, 0, 0.058, 0.119, iron)
+      plate(k, u, 0.01, 0, 0.018, 0.073, '#211d1a')
     }
   })
 }
@@ -949,7 +950,7 @@ function tibb(k: Kit) {
     }
     const u = a.point(island, y),
       v = b.point(island, Y)
-    for (const h of [0.287, 0.736, 1.223]) k.rod(u[0], y + h, u[2], v[0], Y + h, v[2], 0.025, guardRail, 7)
+    rampRails(k, u, v, guardRail)
     const count = Math.ceil(d / 1.786)
     const angle = Math.atan2(u[2] - v[2], v[0] - u[0])
     for (let j = 0; j < count * 8; j++) {
@@ -958,7 +959,7 @@ function tibb(k: Kit) {
         z = u[2] + f * (v[2] - u[2])
       const off = y + f * (Y - y)
       if (j % 8 === 0) {
-        k.box(x, off + 0.151, z, 0.201, 0.091, 0.179, guardRail, 0, angle)
+        k.box(x, off + 0.138, z, 0.201, 0.117, 0.179, guardRail, 0, angle)
         if (off + (Y - y) / count > 0.317)
           k.at(x, 0, z, angle, () => {
             // Exposed concrete beam with regularly spaced supports below
@@ -987,11 +988,11 @@ function tibb(k: Kit) {
       }
       k.cyl(
         x,
-        off + 0.686,
+        off + (j % 8 ? 0.755 : 0.686),
         z,
         j % 8 ? 0.012 : 0.039,
         j % 8 ? 0.012 : 0.039,
-        j % 8 ? 0.911 : 1.163,
+        j % 8 ? 0.936 : 1.163,
         guardRail,
         6
       )
@@ -1024,14 +1025,15 @@ function tibb(k: Kit) {
   cover(k, a0, a1, 0.589, -1.518, -0.006)
   cover(k, a1, a2, 0.279, -0.081, -0.006)
   k.at(hotel[0][0], 0, hotel[0][1], yawOf(a0, a1), () => {
-    // The drain nearest the barrier covers just the middle of the lane.
-    for (const [x, length, bars] of [
-      [13.118, 2.166, 40],
-      [14.62, 4.914, 92],
+    // The short drain spans the middle of the lane. End the longer one
+    // at the island's foot, keeping its far end beside the opposite kerb.
+    for (const [x, z, length, bars] of [
+      [13.118, -4.681, 2.166, 40],
+      [14.62, -4.753, 4.77, 89],
     ]) {
-      k.box(x, -0.002, -4.681, 0.168, 0.005, length, 'metal:#343333')
+      plate(k, x, 0.0005, z, 0.168, length, 'metal:#343333')
       for (let j = 0; j < bars; j++)
-        k.box(x, 0.002, -4.681 + ((j + 0.5) / bars - 0.5) * length, 0.134, 0.005, 0.021, 'metal:#695f58')
+        plate(k, x, 0.0045, z + ((j + 0.5) / bars - 0.5) * length, 0.134, 0.021, 'metal:#695f58')
     }
   })
 }

@@ -38,6 +38,22 @@ export function fenceRails(k: Kit, a: Vec2, b: Vec2, height: number, metal: stri
   })
 }
 
+// The concrete cap can fall independently of the survey below the ramp.
+export function rampRails(k: Kit, a: [number, number, number], b: [number, number, number], metal: string) {
+  const levels = [0.287, 0.736, 1.223]
+  if (k.scope !== 'district') {
+    for (const h of levels) k.rod(a[0], a[1] + h, a[2], b[0], b[1] + h, b[2], 0.025, metal, 7)
+    return
+  }
+  const yaw = Math.atan2(a[2] - b[2], b[0] - a[0])
+  const grade = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[2] - a[2])
+  k.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, yaw, () => {
+    spans(k, [a[0], a[2]], [b[0], b[2]], (x, y, X, Y) => {
+      for (const h of levels) k.rod(x, y + x * grade + h, 0, X, Y + X * grade + h, 0, 0.025, metal, 7)
+    })
+  })
+}
+
 export function causewayRails(k: Kit, a: Vec2, b: Vec2, iron: string) {
   const yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yaw, () => {
