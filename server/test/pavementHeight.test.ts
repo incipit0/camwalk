@@ -4,7 +4,13 @@ import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { bridgeSection, camDeckHeight, deckSteps, silverFootway } from '../../client/src/three/bridgeProfile'
 import { eachPavementTriangle, pavementLift } from '../../client/src/three/pavementHeight'
-import { onHillsApproach, raisedFootway, roadSection } from '../../client/src/three/regional/footways'
+import {
+  localFootway,
+  onHillsApproach,
+  raisedFootway,
+  roadSection,
+} from '../../client/src/three/regional/footways'
+import { onWater } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
 test('Silver Street carries both footways continuously over the two skew approach joints', () => {
@@ -58,6 +64,28 @@ test('Regional pavements follow the mapped side and leave divided carriageways o
     for (const side of [-1, 1]) {
       const [x, , z] = point(0.5, side * (half + 0.9), 0)
       assert.equal(pavementLift(x, z) > 0.04, side < 0 ? left : right, id)
+    }
+  }
+})
+
+test('Both Riverside footways stay on land and the two junctions remain level', () => {
+  const road = region.roads.find((f) => f.id === 'w3875326')!
+  for (const id of ['w3875506', 'w1570733956']) {
+    const [x, z] = region.roads.find((f) => f.id === id)!.points[0]
+    assert.ok(
+      road.points.some(([u, v]) => x === u && z === v),
+      id
+    )
+    assert.equal(pavementLift(x, z), 0)
+  }
+  for (let i = 0; i + 1 < road.points.length; i++) {
+    const { point, half, d } = roadSection(road, i)
+    const steps = Math.ceil(d / 0.25)
+    for (let j = 0; j <= steps; j++) {
+      for (const side of [-1, 1]) {
+        const [x, , z] = point(j / steps, side * (half + localFootway), 0)
+        assert.ok(!onWater(x, z, 0.2), 'Insufficient dry bank along Riverside at ' + [x, z])
+      }
     }
   }
 })

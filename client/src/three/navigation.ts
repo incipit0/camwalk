@@ -1,5 +1,5 @@
 import type Rapier from '@dimforge/rapier3d-compat'
-import { insetCityPoint, spawn, type Pose } from '@camwalk/shared'
+import { anchorLandingHeight, camDeckHeight, insetCityPoint, spawn, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import {
   arrivalViews,
@@ -11,6 +11,8 @@ import {
   walkingRoute,
   publicApproach,
 } from '../geo/walkingRoute'
+import { landingStop } from '../geo/landingRoute'
+import { anchorSteps } from './bridgeProfile'
 import { cafe, marketFurniture, fountain } from './CitySurface'
 import { walkHeight } from './walkHeight'
 import { axisHeight, halfHeight, radius, standingEyeHeight } from './motor'
@@ -103,8 +105,14 @@ export function safeLanding(
   const approach = publicApproach(insetCityPoint(...point, 0.4))
   // A guard rail can block the exact pin. Keep the rings of replacement
   // positions on the requested floor, including a towpath below a span.
+  const anchorLevel = anchorSteps.heightAt(...approach) ?? anchorLandingHeight(...approach)
   const pinnedLevel =
-    regionalDeckHeight(...approach) === undefined ? undefined : walkHeight(...approach, referenceY)
+    anchorLevel ??
+    camDeckHeight(...approach) ??
+    (regionalDeckHeight(...approach) === undefined ? undefined : walkHeight(...approach, referenceY))
+  // A full capsule of vertical tolerance could send a porch pin halfway
+  // down the adjoining staircase. Allow the grade of one search ring.
+  const tolerance = anchorLevel === undefined ? 2 * axisHeight : 0.5
   const site =
     arrivalViews.find((v) => sameApproach(v.pos, approach)) ??
     (facing(approach) === undefined ? streetViews.find((v) => sameApproach(v.pos, approach)) : undefined)
@@ -118,7 +126,7 @@ export function safeLanding(
     if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
     const ground = probeFloor(world, rapier, x, z, referenceY)
     if (!ground) return
-    if (pinnedLevel !== undefined && Math.abs(ground.y - pinnedLevel) >= 2 * axisHeight) return
+    if (pinnedLevel !== undefined && Math.abs(ground.y - pinnedLevel) >= tolerance) return
     // On a gradient the lower sphere touches the uphill side first.
     const feet = ground.y + 0.02 + shape.radius * (1 / ground.normal.y - 1)
     const centre = { x, y: feet + axisHeight, z }
@@ -187,6 +195,9 @@ export function safeLanding(
     )
     const exact = probe(p, obstacles)
     if (exact) return exact
+    const stop = anchorLevel === undefined ? undefined : landingStop(p)
+    const centred = stop && probe(stop, obstacles)
+    if (centred) return centred
     for (let i = 1; i <= rings; i++) {
       const r = i * spacing
       for (let j = 0; j < 8 * i; j++) {

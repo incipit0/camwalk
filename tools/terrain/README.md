@@ -112,6 +112,13 @@ The last-return surface survey constrains the deck heights, with estimates
 under trees at King’s and the lodge at the east end of Mathematical Bridge.
 Adjust the deck and approach controls together if the mapped spans change.
 
+At Lammas Land, five ways share an untagged crossing of the narrow
+channel `w431162577`. The DTM follows the water here. Last returns along
+the road give a median of 7.96 m ODN. The northern path gives 8.00 m.
+Three nearby outer grid samples use a common estimate of 7.98 m ODN.
+Retain water below the slab and use the adjoining reaches for the two
+parapet guards. The rail profiles and slab depth are estimates.
+
 ## Data layout
 
 [`shared/terrainData.json`](../../shared/terrainData.json) stores rows from

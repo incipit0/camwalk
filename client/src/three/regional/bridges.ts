@@ -2,6 +2,7 @@ import { terrainHeight } from '@camwalk/shared'
 import type { Feature } from '../../geo'
 import { absolute, rigid, type Kit } from '../kit'
 import { sighs } from '../regionalSites'
+import { inCam } from '../terrainMesh'
 import { terrainBreaks } from '../terrainDrape'
 import { regionalDeck, sighsLevel } from './bridgeDecks'
 import { footWidth, type roadSection } from './roadSection'
@@ -110,6 +111,37 @@ function verge(k: Kit, a: Point, b: Point, c: Point, d: Point, walk: number, med
   return offset
 }
 
+function groundRail(k: Kit, sample: (t: number) => Point, last: boolean) {
+  const at = (t: number) => {
+    const p = sample(t)
+    p[1] += terrainHeight(p[0], p[2])
+    return p
+  }
+  let a = at(0)
+  const b = at(1)
+  terrainBreaks({ x: a[0], z: a[2] }, { x: b[0], z: b[2] }, (t) => {
+    const q = at(t)
+    parapet(k, a, q, false)
+    a = q
+  })
+  parapet(k, a, b, last)
+}
+
+// The five approaching ways have no bridge tags. Keep their continuous
+// asphalt, paint and kerbs atop one slab spanning the surveyed channel.
+export function lammasDeck(k: Kit, f: Feature) {
+  const [a, b, c, d] = f.points.map<Point>(([x, z]) => [x, -0.04, z])
+  const [l, r, s, t] = f.points.map<Point>(([x, z]) => [x, -0.34, z])
+  quad(k, a, b, c, d, 'asphalt:#a8a49d')
+  quad(k, l, t, s, r, 'stone:#8b8274')
+  quad(k, b, a, l, r, stone)
+  quad(k, d, c, s, t, stone)
+  absolute(k, () => {
+    groundRail(k, (v) => move(a, b, v, 0.04), true)
+    groundRail(k, (v) => move(c, d, v, 0.04), true)
+  })
+}
+
 export function bridgeRibbon(
   k: Kit,
   f: Feature,
@@ -124,23 +156,34 @@ export function bridgeRibbon(
     // Small culverts and dry crossings still use the ordinary road surface.
     // Fit *both* ends of every rail to it, including intermediate grade breaks.
     absolute(k, () => {
-      for (const side of [-1, 1]) {
-        const sample = (t: number) => {
-          const p = section.point(t, side * (section.half + 0.1), 0.031)
-          p[1] += terrainHeight(p[0], p[2])
-          return p
-        }
-        let a = sample(0)
-        const b = sample(1)
-        terrainBreaks({ x: a[0], z: a[2] }, { x: b[0], z: b[2] }, (t) => {
-          const q = sample(t)
-          parapet(k, a, q, false)
-          a = q
-        })
-        parapet(k, a, b, last)
-      }
+      for (const side of [-1, 1])
+        groundRail(k, (t) => section.point(t, side * (section.half + 0.1), 0.031), last)
     })
-    return false
+    // Where the ordinary path crosses open water its painted top needs
+    // a finite edge. Carry it to each rail centre and turn down an
+    // estimated 18 cm slab, draped on the same terrain as the rails.
+    if (dashed || (f.tags.highway !== 'footway' && f.tags.highway !== 'steps')) return false
+    const { point, half } = section
+    const [x, , z] = point(0.5, 0, 0)
+    if (!inCam(x, z) && !inCam(...f.points[index]) && !inCam(...f.points[index + 1])) return false
+    const edge = half + 0.1
+    const a = point(0, -edge, 0.031),
+      b = point(0, edge, 0.031)
+    const c = point(1, edge, 0.031),
+      d = point(1, -edge, 0.031)
+    const lower = ([x, y, z]: Point): Point => [x, y - 0.18, z]
+    const l = lower(a),
+      r = lower(b),
+      s = lower(c),
+      t = lower(d)
+    const fascia = finish.split(':')[0] + ':#8b8274'
+    quad(k, a, b, c, d, finish)
+    quad(k, l, t, s, r, fascia)
+    quad(k, a, d, t, l, fascia)
+    quad(k, c, b, r, s, fascia)
+    if (!index) quad(k, b, a, l, r, fascia)
+    if (last) quad(k, d, c, s, t, fascia)
+    return true
   }
   const gallery = f.id === 'w172186487'
   // Both Elizabeth Way carriageways are built north to south. Their
@@ -175,9 +218,12 @@ export function bridgeRibbon(
         if (rails & 2) parapet(k, b, c, cap)
         if (rails & 4) parapet(k, b, a, false)
       }
-      if (road) {
+      // A residential carriageway between separately mapped paths can
+      // have kerbs and channels without a dashed centre line.
+      if (road || centre) {
         const left = verge(k, a, b, c, d, walks & 1 ? footWidth(f) : 0, median === 1)
         const right = verge(k, c, d, a, b, walks & 2 ? footWidth(f) : 0, median === 2)
+        if (!road) continue
         // Centre a stripe in the remaining carriageway. Elizabeth Way
         // has a lane divider on each side of the median.
         const first = Math.hypot(b[0] - a[0], b[2] - a[2])

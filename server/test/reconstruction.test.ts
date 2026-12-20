@@ -305,7 +305,17 @@ test('Regional deck colliders follow their profiles and join the banks in both d
   // The enclosed gallery has private approaches, and Green Dragon
   // lies beyond the city fence. Both still need correct physical decks.
   assert.ok(routes.has('w172186487') && routes.has('w4008103'))
-  for (const id of ['w26201064', 'w3986910', 'w3992971', 'w4241931', 'w53664089', 'w4276093', 'w3709356']) {
+  for (const id of [
+    'w26201064',
+    'w3986910',
+    'w3992971',
+    'w1447831381',
+    'w1447830675',
+    'w4241931',
+    'w53664089',
+    'w4276093',
+    'w3709356',
+  ]) {
     const path = routes.get(id)!
     const a = walker(...path[0], walkHeight(...path[0]) + 0.04)
     try {

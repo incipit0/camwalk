@@ -120,6 +120,22 @@ def collect(layer, uid, t, shape, keys):
     add(layer, uid, t, shape, keys)
 
 
+# The mapped Riverside axis leaves just 2.17 m to the water on a 5.1 m
+# road. The 1 m EA terrain also drops to water here (TL4555). Estimate
+# a dry alignment for both 1.48 m pavements and carry Saxon Road to
+# the same junction. Keep the extra bend on the long River Lane chord.
+def riverside(uid, shape):
+    path = list(shape.coords)
+    join = (1540.3, -793.3)
+    at = path.index((1540, -794.6))
+    path[at] = join
+    if uid == 'w3875326':
+        if path[at+1:at+3] != [(1564.9, -804.5), (1609.8, -826.8)]:
+            raise ValueError('Check Riverside against the new bank and road alignment')
+        path[at+1:at+2] = [(1565.4, -803.2), (1592.3, -815.5)]
+    return s.LineString(path)
+
+
 def add(layer, uid, t, shape, keys):
     if uid in existing[layer] or not extent.intersects(shape):
         return
@@ -146,6 +162,8 @@ def add(layer, uid, t, shape, keys):
         for part in shape.geoms:
             add(layer, uid, t, part, keys)
         return
+    if layer == 'roads' and uid in ('w3875326', 'w3875506'):
+        shape = riverside(uid, shape)
     if line:
         coords = encode(shape.coords)
         if layer == 'railways':

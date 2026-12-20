@@ -29,6 +29,23 @@ const metal = 'metal:#363a38'
 const stone = 'stone:#e7ddcf'
 const slate = '#3c3a37'
 
+// Keep the cap on its surveyed chord. Sample both faces every half
+// metre, allowing 2 cm between samples below the 10 cm ground recess.
+function wallFooting(k: Kit, width: number) {
+  const half = width < 1 ? 0 : width / 2 // Kit centres short boxes
+  const left = k.ground(-half, 0)
+  const rise = k.ground(half, 0) - left
+  const n = Math.ceil(width * 2)
+  let sag = 0
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    const x = width * (t - 0.5)
+    const low = Math.min(k.ground(x, -0.1475), k.ground(x, 0.1475))
+    sag = Math.max(sag, left + t * rise - low)
+  }
+  return sag + 0.12
+}
+
 export function ground(k: Kit) {
   k.tileGround = true
   groundBase(k)
@@ -137,7 +154,9 @@ export function ground(k: Kit) {
             : f.tags.material === 'stone'
               ? 'rubble:#fdf6e7'
               : 'brick:#f8f3e9'
-          k.box(0, h / 2 - 0.035, 0, w + 0.045, h + 0.07, 0.295, finish)
+          const width = w + 0.045
+          const depth = wallFooting(k, width)
+          k.box(0, (h - depth) / 2, 0, width, h + depth, 0.295, finish)
           const n = botolph ? Math.ceil(w / 0.84) : 1
           for (let i = 0; i < n; i++) k.box(w * ((i + 0.5) / n - 0.5), h, 0, w / n - 0.009, 0.107, 0.42, stone)
         }

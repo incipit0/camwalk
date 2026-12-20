@@ -131,6 +131,11 @@ def sample(dtm, project, rect):
         # Keep the measured summit and taper back before the buildings.
         distance = np.hypot(x + 189.9, z + 896)
         ground += ramp((24 - distance) / 14) * np.maximum(y - ground, 0)
+        # Lammas Land, w431162577. The DTM removes this untagged span.
+        # Support the intersecting paths and road on the same 7.98 m ODN
+        # plane fitted to the last-return DSM. The visible river stays below.
+        for u, v in [(-208, 672), (-192, 672), (-192, 688)]:
+            ground[(x == u) & (z == v)] = 7.98 - DATUM
     return ground
 
 

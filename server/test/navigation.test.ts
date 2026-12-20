@@ -700,6 +700,22 @@ test('Map walks use the gangway, stairs and open bank to reach the actual hire d
     assertGuidedWalk(stops[0], stops.at(-1)!, 5.5, name + ' along deck')
   }
 })
+test('The Anchor porch keeps its street-level approach above the landing and stairs', () => {
+  const porch = dockPoint(1.15, -3.92)
+  const terrace = resolveWaypoint('Anchor Terrace')!.pos
+  const silver = bridgeSection({ id: 'w13488289' })
+  // The first clear position around the porch rail used to be 2.92 m below it.
+  const upper = land(porch)
+  assert.ok(upper.snapped && Math.abs(upper.p.y - walkHeight(...porch)) < 0.05)
+  assert.ok(distance([upper.p.x, upper.p.z], porch) < 0.6)
+  for (const pin of [anchorSteps.side(1, 0.22), silver.point(-0.1, 0.03 - silver.w)]) {
+    const { p } = land(pin)
+    assert.ok(Math.abs(p.y - walkHeight(...pin)) < 0.5)
+  }
+  const up = assertGuidedWalk(terrace, porch, 4, 'up to the porch')
+  const down = assertGuidedWalk(porch, terrace, 12.8, 'down to the landing')
+  assert.ok(Math.abs(up.y - upper.p.y) < 0.05 && Math.abs(down.y - walkHeight(...terrace)) < 0.05)
+})
 test('Walk onto every hire punt and back via the three landing stages', () => {
   const [mill, anchor, granta] = hireApproaches
   for (const { name, pos } of [anchor, granta]) {

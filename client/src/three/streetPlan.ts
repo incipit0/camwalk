@@ -65,6 +65,9 @@ export function roadWidth({ id, tags }: Feature) {
   // The tagged width includes footways through the Trumpington junction.
   if (id === 'w3993100') return 7.04
   if (id === 'w365877271') return 3.05
+  // Both pavements on Magdalene Bridge lack bridge tags. Use the
+  // combined span for landings and cuts in the Cam bank walls.
+  if (id === 'w3992971') return 9.24
   if (tags.bridge) {
     const widths: Record<string, number> = {
       "King's College Bridge": 5.24,
@@ -160,7 +163,11 @@ function cells(features: Feature[], margin = 1) {
   }
   return (x: number, z: number) => grid.get(cell(x) * 2048 + cell(z))
 }
-export const waterAreas = [...city.water, ...region.water]
+// The Lammas Land bridge occupies its own mapped water polygon. Only the
+// two adjoining reaches are open water at walking height. Their shared
+// edges give CitySurface the two rail guards across the channel.
+export const lammasSpan = 'w431162577'
+export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
 export const regionalFurniture = [...stationFurniture, ...homertonRails]
 const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
   furniture = cells(regionalFurniture),

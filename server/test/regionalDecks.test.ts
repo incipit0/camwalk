@@ -4,7 +4,10 @@ import * as T from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
-import { bridgeRibbon } from '../../client/src/three/regional/bridges'
+import { lammasSpan, streetClear, waterAreas } from '../../client/src/three/streetPlan'
+import { waterBoundary } from '../../client/src/three/waterBoundary'
+import { inCam } from '../../client/src/three/terrainMesh'
+import { bridgeRibbon, lammasDeck } from '../../client/src/three/regional/bridges'
 import {
   expandDeckBounds,
   forEachRegionalDeck,
@@ -79,6 +82,64 @@ test('The three staggered ways on western Fen Causeway share a level deck and cl
           for (const [x, y, z] of points) assert.ok(y - terrainHeight(x, z) > 0.04, id + ' buried approach')
         })
       }
+    }
+  }
+})
+
+test('Lammas Land keeps both rail guards and five paths over the Cam', (t) => {
+  const f = region.water.find((f) => f.id === lammasSpan)!
+  const [a, b, c, d] = f.points
+  const edges = Array.from(waterBoundary(waterAreas))
+  for (const [p, q] of [
+    [a, b],
+    [c, d],
+  ])
+    assert.ok(edges.some((e) => e.a[0] === q[0] && e.a[1] === q[1] && e.b[0] === p[0] && e.b[1] === p[1]))
+  assert.ok(!streetClear(-198, 663) && !streetClear(-192, 686))
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const k = new Kit()
+  terrain(k, () => lammasDeck(k, f))
+  const group = k.finish()
+  t.after(() => disposeGroup(group))
+  group.updateMatrixWorld()
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  for (const [x, z] of [
+    [-195, 672.5],
+    [-196, 669.6],
+    [-194, 678.6],
+    [-195, 674.6],
+    [-190, 673.4],
+  ]) {
+    assert.ok(inCam(x, z) && streetClear(x, z, 0.75))
+    near(walkHeight(x, z), 2.6, 0.12)
+    ray.ray.origin.set(x, 4, z)
+    near(ray.intersectObject(group)[0].point.y, terrainHeight(x, z) - 0.04)
+  }
+})
+
+test('Magdalene Bridge carries both mapped pavements on the same deck, with rails only outside', () => {
+  const road = regionalDeck(way('w3992971'), 0)!
+  for (const [id, side] of [
+    ['w1447831381', 1],
+    ['w1447830675', 2],
+  ] as const) {
+    const f = way(id)
+    const path = regionalDeck(f, 0)!
+    assert.equal(path.length, road.length)
+    for (const [i, strip] of path.entries()) {
+      assert.equal(strip.rails, side)
+      assert.ok(streetClear((strip.a[0] + strip.b[0]) / 2, (strip.a[2] + strip.b[2]) / 2))
+      assert.equal(road[i].rails, 0)
+      assert.deepEqual(side === 1 ? strip.b : strip.a, side === 1 ? road[i].a : road[i].b)
+      assert.deepEqual(side === 1 ? strip.c : strip.d, side === 1 ? road[i].d : road[i].c)
+    }
+    const { point } = roadSection(f, 0)
+    for (let i = 0; i <= 40; i++) {
+      const [x, , z] = point(i / 40, 0, 0)
+      assert.ok(streetClear(x, z), id)
+      const y = regionalDeckHeight(x, z, undefined, new Set([id]))
+      assert.ok(y !== undefined && y > 2.44 && y <= 2.77, id)
+      near(walkHeight(x, z), y)
     }
   }
 })
@@ -183,10 +244,11 @@ test('Bridge markings taper between the approach axes and the centre of the span
 })
 
 test('Separate road and cycle surfaces share batches and the kerbs follow the deck crossfall', () => {
-  for (const id of ['w23207128', 'w397798560', 'w4276093', 'w4276095', 'w37779165', 'w3993075']) {
+  for (const id of ['w23207128', 'w397798560', 'w4276093', 'w4276095', 'w37779165', 'w3993075', 'w3992971']) {
     const f = way(id)
     const cycle = f.tags.highway === 'cycleway',
-      divided = f.tags.oneway === 'yes'
+      divided = f.tags.oneway === 'yes',
+      dashed = !cycle && !divided && f.tags.highway !== 'residential'
     const batches = new Set<string>()
     let kerbs = 0,
       markers = 0
@@ -205,14 +267,11 @@ test('Separate road and cycle surfaces share batches and the kerbs follow the de
       },
     } as unknown as Kit
     for (let i = 0; i < f.points.length - 1; i++) {
-      bridgeRibbon(k, f, i, roadSection(f, i), 'asphalt:#c6c1b7', !cycle && !divided)
+      bridgeRibbon(k, f, i, roadSection(f, i), 'asphalt:#c6c1b7', dashed)
     }
     assert.equal(kerbs > 0, !cycle)
-    assert.equal(markers > 0, !cycle)
-    assert.deepEqual(
-      batches,
-      new Set(cycle || divided ? ['stone', 'asphalt'] : ['stone', 'asphalt', 'marking'])
-    )
+    assert.equal(markers > 0, divided || dashed)
+    assert.deepEqual(batches, new Set(dashed ? ['stone', 'asphalt', 'marking'] : ['stone', 'asphalt']))
   }
 })
 
@@ -286,4 +345,32 @@ test('Minor dry bridges keep the draped road and both ends of each rail follow t
     assert.equal(bridgeRibbon(k, f, i, roadSection(f, i), 'asphalt:#655f58', false), false)
   assert.ok(rods.length >= 2)
   for (const [x, y, z] of rods.flat()) near(y, terrainHeight(x, z) + 0.031 + 0.083)
+})
+
+test('Minor Cam crossings close the edge beneath each parapet without raising the walk', (t) => {
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const k = new Kit()
+  const probes: XYZ[] = []
+  terrain(k, () => {
+    for (const id of ['w48650737', 'w143469267', 'w1132172554']) {
+      const f = way(id)
+      for (let i = 0; i < f.points.length - 1; i++) {
+        const section = roadSection(f, i)
+        assert.equal(bridgeRibbon(k, f, i, section, 'pavement:#dbd6cb', false), true)
+        for (const offset of [-0.7, 0, 0.7]) probes.push(section.point(0.5, offset, 0.031))
+      }
+    }
+  })
+  const group = k.finish()
+  t.after(() => disposeGroup(group))
+  group.updateMatrixWorld()
+  const ray = new T.Raycaster()
+  for (const [x, y, z] of probes) {
+    const top = terrainHeight(x, z) + y
+    for (const sign of [-1, 1]) {
+      ray.ray.origin.set(x, top - sign * 0.35, z)
+      ray.ray.direction.set(0, sign, 0)
+      near(ray.intersectObject(group, true)[0]?.point.y, sign < 0 ? top : top - 0.18)
+    }
+  }
 })

@@ -10,6 +10,8 @@ type Lane = {
   before?: string[]
   after?: string[]
   reverse?: boolean
+  // Use the through road for short paths ending in a junction on the ramp.
+  parallel?: [axis: string, offset: number]
   // Metres of adjoining way inside a common span when parallel ways
   // change their bridge tag at different places.
   extend?: [number, number]
@@ -37,6 +39,7 @@ export const sighsLevel = 3.64
 // Environment Agency 1 m last-return DSM, using the local water convention
 // in tools/terrain. The bare-earth DTM removes the decks. Parapets,
 // soffits and untied lengths over dry land are estimates.
+const magdalene = { id: 'w3992971', before: ['w24443713'], after: ['w3992970'] }
 const profiles: Profile[] = [
   { lanes: [{ id: 'w26201064' }], levels: [2.57, 2.79, 2.83, 2.7, 2.38], arch: 0 }, // Wren
   {
@@ -48,8 +51,16 @@ const profiles: Profile[] = [
     cover: 4.21,
   },
   {
-    lanes: [{ id: 'w3992971', before: ['w24443713'], after: ['w3992970'] }],
+    // The west walk turns into the carriageway before the dry tie.
+    // Fit both paths along the road, with estimated widths from their
+    // mapped offsets, the 1 m DSM and the Quayside corner at +4.96 m.
+    lanes: [
+      { ...magdalene, id: 'w1447831381', parallel: [magdalene.id, -3.4] },
+      magdalene,
+      { ...magdalene, id: 'w1447830675', parallel: [magdalene.id, 4.2] },
+    ],
     levels: [2.5, 2.66, 2.77, 2.66, 2.44],
+    tie: 0.071,
     start: 9,
     end: 9,
   }, // Bridge Street
@@ -233,7 +244,9 @@ function approach(roads: Map<string, Feature>, p: Vec2, ids: string[] = [], rema
 
 function track(roads: Map<string, Feature>, lane: Lane, profile: Profile) {
   const way = roads.get(lane.id)!
-  const main = lane.reverse ? [...way.points].reverse() : way.points
+  const [id, offset] = lane.parallel ?? [lane.id, 0]
+  const pointsOnRoad = roads.get(id)!.points
+  const main = lane.reverse ? [...pointsOnRoad].reverse() : pointsOnRoad
   const [lead, trail] = lane.extend ?? [0, 0]
   const before = approach(roads, main[0], lane.before, (profile.start ?? 0) + lead)
   const after = approach(roads, main.at(-1)!, lane.after, (profile.end ?? 0) + trail)
@@ -260,7 +273,7 @@ function track(roads: Map<string, Feature>, lane: Lane, profile: Profile) {
   function sample(t: number, side: number, extra = 0): Point {
     const i = segment(t)
     const { point, half, d } = sections[i]
-    return point((origin + distance(t) - stops[i]) / d, side * (half + extra), 0)
+    return point((origin + distance(t) - stops[i]) / d, offset + side * (half + extra), 0)
   }
   function part(t: number) {
     const i = Math.max(0, Math.min(parts.length - 1, segment(t) - before.length))

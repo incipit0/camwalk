@@ -10,20 +10,27 @@ import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
 import { localFootway, onHillsApproach, raisedFootway, roadSection, streets } from './regional/footways'
-import { bridgeRibbon } from './regional/bridges'
+import { bridgeRibbon, lammasDeck } from './regional/bridges'
 import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
 import { foundationLevel } from './foundations'
 import { camWater, dryGrass } from './terrainMesh'
-import { length, nearest, occupies, roadWidth } from './streetPlan'
+import { lammasSpan, length, nearest, occupies, roadWidth } from './streetPlan'
 
 type Span = { f: Feature; index: number; start: number; rail: boolean }
+// Quayside follows the Cam bank for 51 m. A road-width outline would
+// project half the paving over the water.
+const quayside = 'w128363757'
 const hard = new Set(['asphalt', 'concrete', 'paved', 'tarmac'])
 const soft = new Set(['fine_gravel', 'gravel', 'dirt', 'earth', 'unpaved', 'compacted', 'grass'])
 function ribbon(k: Kit, { f, index, rail, start }: Span) {
-  if (onHillsApproach(f, index)) return
+  // Ground already paves Anchor Terrace and the Trinity Hall court all
+  // the way to the bank. A second 5 m path around either boundary would
+  // float above the Cam. Keep the original ways for names and navigation.
+  if (f.id === 'w136330917' || f.id === 'w165737343') return
+  if (onHillsApproach(f, index) || f.id === quayside) return
   const { points, tags } = f,
     a = points[index],
     b = points[index + 1]
@@ -255,7 +262,7 @@ function chunks() {
       b,
     ])
   }
-  const squares = region.roads.filter((f) => isStationSquare(f) || isEddingtonSquare(f))
+  const squares = region.roads.filter((f) => isStationSquare(f) || isEddingtonSquare(f) || f.id === quayside)
   for (const kind of ['buildings', 'grass', 'water', 'squares'] as const) {
     for (const f of kind === 'squares' ? squares : region[kind]) {
       if (f.points.length < 3) continue
@@ -371,11 +378,13 @@ function chunks() {
         const paint = () => plane(k, f, -0.025, 'water:#365854')
         if (camWater(f)) absolute(k, paint)
         else terrain(k, paint)
+        if (f.id === lammasSpan) terrain(k, () => lammasDeck(k, f))
         yield
       }
       for (const f of c.squares) {
         terrain(k, () => {
-          if (isEddingtonSquare(f)) paveEddingtonSquare(k, f)
+          if (f.id === quayside) plane(k, f, -0.034, 'flags:#e3dacc')
+          else if (isEddingtonSquare(f)) paveEddingtonSquare(k, f)
           else paveStationSquare(k, f)
           if (f.id === 'w1442894849') stationRoadApron(k)
         })
