@@ -44,6 +44,7 @@ type Guest = {
   token: string
   pending?: boolean
   links?: string
+  listeners?: Set<string>
   microphone?: boolean
   following?: string
 }
@@ -59,15 +60,24 @@ function sharePublicWalk(a: Guest, b: Guest) {
   return (!a.player.punt && !b.player.punt) || fleetScope(a.room) === fleetScope(b.room)
 }
 
-function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
+// The same audience rules apply before and after a microphone goes live.
+function voiceDistance(a: Guest, b: Guest) {
   const p = a.player,
     q = b.player
-  if (a === b || !p.voice || !q.voice || (!a.microphone && !b.microphone)) return
-  const same = a.room === b.room
-  if (!same && (!sharePublicWalk(a, b) || p.voiceScope === 'team' || q.voiceScope === 'team')) return
+  if (a === b || !p.voice || !q.voice) return
+  if (a.room !== b.room && (!sharePublicWalk(a, b) || p.voiceScope === 'team' || q.voiceScope === 'team'))
+    return
+  return Math.hypot(q.x - p.x, p.y - q.y, q.z - p.z)
+}
+
+function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
+  if (!a.microphone && !b.microphone) return
+  const distance = voiceDistance(a, b)
+  if (distance === undefined) return
+  const p = a.player,
+    q = b.player
   const dx = q.x - p.x,
     dz = q.z - p.z
-  const distance = Math.hypot(dx, p.y - q.y, dz)
   const near = distance < voiceRadius
   const send = !!a.microphone && (p.voiceScope === 'team' || near)
   const hear = !b.microphone
@@ -104,6 +114,11 @@ export function createWorld(
   const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
+  // Count accepted players across walks and lobbies, excluding home-screen
+  // connections. Only the total crosses visibility and team boundaries.
+  function publishOnlineCount() {
+    io.to('walkers').emit('onlineCount', guests.size)
+  }
   const reconnects = new Map<string, { token: string; code: string }>()
   let restarting = false
   const fleet = hireFleet(fleetChanged)
@@ -146,6 +161,26 @@ export function createWorld(
     }
     room.members.push(player)
   }
+  function updateNearbyListeners(active: Guest[], moving?: Guest[]) {
+    for (const g of guests.values()) {
+      if (!g.player.voice || g.player.voiceScope === 'team') {
+        g.listeners = undefined
+        continue
+      }
+      // A stationary walker only needs to recheck the moving walker or punt crew.
+      // Rebuild on changes to membership, visibility or voice settings.
+      const candidates = moving && !moving.includes(g) ? moving : active
+      const previous = g.listeners?.size
+      const listeners = (g.listeners ??= new Set<string>())
+      if (!moving) listeners.clear()
+      for (const other of candidates) {
+        const distance = voiceDistance(g, other)
+        if (distance !== undefined && distance < voiceRadius) listeners.add(other.player.id)
+        else listeners.delete(other.player.id)
+      }
+      if (listeners.size !== previous) io.to(g.player.id).emit('nearbyListeners', listeners.size)
+    }
+  }
   function updateVoice(moved?: Guest, crew?: Set<Player>) {
     if (moved && !moved.player.voice) {
       if (!crew || crew.size === 1) return
@@ -154,12 +189,14 @@ export function createWorld(
       if (!listening) return
     }
     const active = [...guests.values()].filter((g) => g.player.voice)
+    const moving = moved && (crew ? active.filter((g) => crew.has(g.player)) : [moved])
+    updateNearbyListeners(active, moving)
     const speakers = active.filter((g) => g.microphone)
     if (moved && !speakers.length) return
-    const speaking = moved?.microphone || (crew && speakers.some((g) => crew.has(g.player)))
+    const speaking = moving?.some((g) => g.microphone)
     for (const g of active) {
       // Moving listeners can only change their own links and the speakers'.
-      if (moved && !speaking && g !== moved && !crew?.has(g.player) && !g.microphone) continue
+      if (moving && !speaking && !moving.includes(g) && !g.microphone) continue
       const candidates = g.microphone ? active : speakers
       const links = candidates.map((b) => voiceLink(g, b)).filter((l): l is VoiceLink => !!l)
       const scope = g.player.voiceScope ?? 'nearby'
@@ -350,7 +387,8 @@ export function createWorld(
       guests.set(socket.id, guest)
       rooms.set(code, room)
       if (team) invites.roomChanged(room)
-      socket.join(code)
+      socket.join([code, 'walkers'])
+      publishOnlineCount()
       if (!room.lobby) moveFleet(room)
       done({
         room,
@@ -677,6 +715,7 @@ export function createWorld(
       socket.on('disconnect', (reason) => {
         fleet.leave(player)
         guests.delete(player.id)
+        publishOnlineCount()
         leaveRoom(reason)
         if (!room.lobby) {
           nearby()

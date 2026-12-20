@@ -224,6 +224,37 @@ test('non-finite coordinates are ignored and extreme inputs stay on the metre gr
   assert.deepEqual(marker, atMosque)
 })
 
+test('online count includes every joined player across zones, private walks and lobbies', async (t) => {
+  const { connect, join, url } = await setup(t)
+  const idle = connect()
+  const idleCounts: number[] = []
+  idle.on('onlineCount', (count) => idleCounts.push(count))
+  assert('error' in (await idle.emitWithAck('join', teamProfile)))
+
+  const viewer = connect()
+  const counts: number[] = []
+  viewer.on('onlineCount', (count) => counts.push(count))
+  await viewer.emitWithAck('join', { name: 'Ada', coat: coats.Moss, public: true })
+  const market = (await join('Charles', undefined, true, 'market')).socket
+  const privateWalk = (await join('Edith')).socket
+  market.emit('move', spawn('parade', 1))
+  market.emit('mingle', false)
+  await market.emitWithAck('follow', 'nobody')
+
+  const waiting = connect((await account(url, 'waiting')).token)
+  const joined = next(viewer, 'onlineCount', (count) => count === 4)
+  const welcome = await waiting.emitWithAck('join', teamProfile)
+  assert('room' in welcome && welcome.room.lobby)
+  await joined
+  const alone = next(viewer, 'onlineCount', (count) => count === 1)
+  waiting.disconnect()
+  privateWalk.disconnect()
+  market.disconnect()
+  await alone
+  assert.deepEqual(counts, [1, 2, 3, 4, 3, 2, 1])
+  assert.deepEqual(idleCounts, [])
+})
+
 test('only opt-in visitors meet in the commons and private chat stays in its room', async (t) => {
   const { join } = await setup(t)
   const a = await join('Ada', undefined, true)
@@ -676,10 +707,64 @@ test('nearby voice fades from three metres to silence at the boundary', () => {
   assert.equal(volumeAt(100), 0)
 })
 
+test('silent Nearby listeners count across area boundaries until they leave range or opt out', async (t) => {
+  const { join } = await setup(t)
+  const a = (await join('Ada', undefined, true)).socket
+  const b = (await join('Charles', undefined, true)).socket
+  const origin = { ...spawn('parade', 0), x: 31 }
+  const edge = { ...origin, x: origin.x + 24, y: 7 } // Exactly 25 m away, in the next area.
+  const count = (socket: Visitor, n: number) => next(socket, 'nearbyListeners', (value) => value === n)
+  const both = (n: number) => Promise.all([count(a, n), count(b, n)])
+  const far = both(0)
+  a.emit('move', origin)
+  b.emit('move', edge)
+  for (const socket of [a, b]) socket.emit('voice', true, 'nearby', false)
+  await far
+  const closer = both(1)
+  b.emit('move', { ...edge, y: 0 })
+  await closer
+  const away = both(0)
+  a.emit('move', { ...origin, x: origin.x - 1 })
+  await away
+  const back = both(1)
+  a.emit('move', origin)
+  await back
+
+  const c = (await join('Edith', undefined, true)).socket
+  c.emit('move', origin)
+  const three = both(2)
+  c.emit('voice', true, 'nearby', false)
+  await three
+  const optedOut = both(1)
+  c.emit('voice', false)
+  await optedOut
+  const alone = count(a, 0)
+  b.disconnect()
+  await alone
+})
+
+test('private Nearby counts a teammate in range on Team but excludes public bystanders', async (t) => {
+  const { join, pair } = await setup(t)
+  const { a, b } = await pair()
+  const outside = (await join('Guest', undefined, true)).socket
+  const guestCount = next(outside, 'nearbyListeners')
+  outside.emit('voice', true, 'nearby', false)
+  assert.deepEqual(await guestCount, [0])
+  const teammate = next(a.socket, 'nearbyListeners', (n) => n === 1)
+  a.socket.emit('voice', true, 'nearby', false)
+  b.socket.emit('voice', true, 'team', false)
+  await teammate
+  const away = next(a.socket, 'nearbyListeners')
+  b.socket.emit('move', spawn('river', 0), true)
+  assert.deepEqual(await away, [0])
+})
+
 test('nearby voice connects a listener only to live public speakers and follows camera yaw', async (t) => {
   const { join } = await setup(t)
   const a = (await join('Ada', undefined, true)).socket
   const b = (await join('Charles', undefined, true)).socket
+  const counts: number[] = []
+  a.on('nearbyListeners', (count) => counts.push(count))
   for (const socket of [a, b]) {
     const silent = next(socket, 'voiceLinks')
     socket.emit('voice', true, 'nearby', false)
@@ -718,6 +803,8 @@ test('nearby voice connects a listener only to live public speakers and follows 
   const stopped = next(a, 'voiceLinks', (_, links) => !links.length)
   b.emit('voice', true, 'nearby', false)
   await stopped
+  // Only arrival, distance and visibility changed the count, never mic state or camera yaw.
+  assert.deepEqual(counts, [0, 1, 0, 1, 0, 1])
 })
 
 test('team voice crosses the city, mixed channels are directional, guests can only speak nearby', async (t) => {
@@ -751,8 +838,10 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   a.emit('signal', b.id!, offer)
   assert.deepEqual(await received, [a.id, offer])
   const mixed = next(b, 'voiceLinks', (scope) => scope === 'nearby')
+  const distant = next(b, 'nearbyListeners')
   b.emit('voice', true, 'nearby')
   assert.deepEqual((await mixed)[1], [{ id: a.id, name: 'Walker', send: false, hear: 'team', pan: 0 }])
+  assert.deepEqual(await distant, [0])
   const local = next(a, 'voiceLinks', (scope) => scope === 'nearby')
   a.emit('voice', true, 'nearby')
   assert.deepEqual((await local)[1], [{ id: guest.id, name: 'Guest', send: true, hear: 0, pan: 0 }])

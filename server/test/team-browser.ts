@@ -425,10 +425,12 @@ try {
     await changeChannel(page, 'Nearby')
     await page.getByTitle('Enable microphone').click()
   }
-  for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
+  for (const page of [a, b]) await page.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
   await changeChannel(b, 'Team')
   await b.getByTitle('Enable microphone').click()
   await b.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
+  // Rowan hears the distant teammate but cannot reach them on Nearby.
+  assert.equal(await a.getByLabel('Listeners in range').textContent(), '0')
   await follow(b, 'Teleport & follow')
   await a.goto('about:blank')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })

@@ -26,6 +26,7 @@ export function App() {
   const [meet, setMeet] = useState<string>()
   const [keepWorld, setKeepWorld] = useState(false)
   const [nearby, setNearby] = useState<Player[]>([])
+  const [onlineCount, setOnlineCount] = useState(1)
   const [offline, setOffline] = useState(false)
   const info = useRef<Join>()
   const token = useRef('')
@@ -81,6 +82,7 @@ export function App() {
       setNearby((current) => current.filter((p) => !state.members.some((member) => member.id === p.id)))
       setRoom(state)
     })
+    socket.on('onlineCount', setOnlineCount)
     socket.on('nearby', setNearby)
     return () => {
       socket.off()
@@ -159,7 +161,10 @@ export function App() {
       )}
       {(!room.lobby || keepWorld) && (
         <WalkOpening hidden={!!room.lobby}>
-          <Walk {...{ room, me, meet, nearby, sound, onSound, socket, switchTeam }} token={token.current} />
+          <Walk
+            {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }}
+            token={token.current}
+          />
         </WalkOpening>
       )}
     </>

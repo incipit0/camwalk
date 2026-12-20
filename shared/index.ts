@@ -212,7 +212,9 @@ export interface ServerEvents {
   friendsChanged: () => void
   warp: (point: Pose) => void
   room: (room: Room) => void
+  onlineCount: (count: number) => void
   nearby: (players: Player[]) => void
+  nearbyListeners: (count: number) => void
   teleport: (id: string, phase: TeleportPhase, point: Pose) => void
   moved: (id: string, point: Pose, teleport?: boolean) => void
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void

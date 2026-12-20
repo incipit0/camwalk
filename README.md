@@ -175,7 +175,9 @@ Messages disappear from history and unread counts after 30 days. The server dele
 
 Guests and solo walkers start in **Nearby**. Public walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Teams start in **Team**, which sends only to teammates at full volume anywhere. Teammates can still hear Team speakers while using Nearby. Switching channels or changing visibility in Nearby turns your microphone off.
 
-The headphones count connected peers. Two silent listeners do not connect. Voice audio goes directly between browsers, which can expose network addresses to peers. Speech activity is measured locally. Muting an individual silences them for you for that connection's player ID. Turning off voice disconnects all peers. The game sound button controls effects separately.
+The **Nearby** badge counts other walkers in range who could receive your voice, even if everyone’s microphone is off. It respects visibility, channel and voice audio settings. Individual mutes stay local and do not affect the count. The **Team** badge counts connected peers.
+
+Two silent listeners do not connect. Voice audio goes directly between browsers, which can expose network addresses to peers. Speech activity is measured locally. Muting an individual silences them for you for that connection's player ID. Turning off voice disconnects all peers. The game sound button controls effects separately.
 
 1. Run `npm run test:browser` to check public listening with denied microphone permission, individual mute and voice opt-out. Run `npm run test:team` to check two-way audio and channel switching. Chrome uses simulated microphones and temporary accounts.
 2. For a manual check, open localhost in two separate browser profiles with different accounts. Add each other as friends, then invite one account from the other’s lobby and join. Use headphones to avoid feedback. Enable one mic, check Team across a teleport, then switch both to Nearby. Turn the mic back on and try distances below and above 25 metres.

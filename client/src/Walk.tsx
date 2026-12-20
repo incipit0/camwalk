@@ -60,6 +60,7 @@ type Props = {
   me: Player
   meet?: string
   nearby: Player[]
+  onlineCount: number
   sound: boolean
   onSound: () => void
   socket: Connection
@@ -67,7 +68,18 @@ type Props = {
   switchTeam: (id: string) => Promise<void>
 }
 type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
-export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, switchTeam }: Props) {
+export function Walk({
+  room,
+  me,
+  meet,
+  nearby,
+  onlineCount,
+  sound,
+  onSound,
+  socket,
+  token,
+  switchTeam,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
@@ -475,18 +487,14 @@ export function Walk({ room, me, meet, nearby, sound, onSound, socket, token, sw
             className="key"
             title="Switch visibility"
             aria-pressed={me.public}
+            aria-description={me.public ? 'Total players online across CamWalk, including you.' : undefined}
             onClick={() => {
               voice.muteNearby()
               socket.emit('mingle', !me.public)
             }}
           >
             {me.public ? <Globe2 size={17} /> : <LockKeyhole size={16} />}
-            {me.public
-              ? 'Public · ' +
-                (nearby.length + 1 + teammates.filter((p) => p.public && p.zone === me.zone).length)
-              : room.team
-                ? 'Team only'
-                : 'Private'}
+            {me.public ? 'Public · ' + onlineCount : room.team ? 'Team only' : 'Private'}
           </button>
         )}
       </header>

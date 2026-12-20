@@ -592,6 +592,9 @@ async function walkHelp(page: Page, mobile: boolean) {
 }
 
 async function publicVoice(listener: Page) {
+  const population = listener.getByTitle('Switch visibility')
+  await population.filter({ hasText: 'Public · 1' }).waitFor()
+  await listener.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
   const speaker = await browser.newPage({ viewport, permissions: ['microphone'] })
   await speaker.addInitScript(observeMics)
   await speaker.goto(home)
@@ -600,17 +603,20 @@ async function publicVoice(listener: Page) {
   await speaker.getByTitle('First person (V)').waitFor({ timeout: 90000 })
   for (const page of [listener, speaker]) {
     await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
+    await page.getByTitle('Switch visibility').filter({ hasText: 'Public · 2' }).waitFor()
+    await page.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
     assert.deepEqual(await micState(page), { requests: 0, live: false })
   }
   await speaker.getByTitle('Enable microphone').click()
   await speaker.getByTitle('Mute microphone').waitFor()
   await speaker.getByText('Live · Public').waitFor()
   await listener.bringToFront()
-  await listener.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   await listener.getByTitle('Voice settings').click()
   const panel = listener.getByRole('dialog', { name: 'Voice settings' })
   // The speaking meter needs non-silent incoming audio, not just a connected socket.
   await panel.getByLabel('Speaking').waitFor()
+  assert.equal(await listener.getByLabel('Listeners in range').textContent(), '1')
+  assert.equal(await speaker.getByLabel('Listeners in range').textContent(), '1')
   assert.deepEqual(await micState(listener), { requests: 0, live: false })
   await listener.screenshot({ path: 'test-results/voice-settings.png' })
   await panel.getByLabel('Mute Alex for me').click()
@@ -619,8 +625,9 @@ async function publicVoice(listener: Page) {
   await panel.getByLabel('Speaking').waitFor()
   const audio = panel.getByRole('switch', { name: 'Voice audio' })
   await audio.click()
-  await speaker.getByLabel('Connected listeners').filter({ hasText: '0' }).waitFor()
+  await speaker.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
   await audio.click()
+  await speaker.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
   await panel.getByLabel('Speaking').waitFor()
   await listener.keyboard.press('Escape')
   await listener.setViewportSize({ width: 375, height: 730 })
@@ -635,8 +642,11 @@ async function publicVoice(listener: Page) {
   assert.equal(await speaker.getByTitle('Mute microphone').count(), 0)
   assert.deepEqual(await micState(speaker), { requests: 1, live: false })
   await panel.getByText('No active microphones in range.').waitFor()
+  await listener.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
+  assert.equal(await population.textContent(), 'Public · 2')
   // A public mic remains visible and usable with the rest of the HUD hidden.
   await speaker.getByTitle('Switch visibility').click()
+  await listener.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
   await speaker.getByTitle('Enable microphone').click()
   await speaker.getByTitle('Mute microphone').waitFor()
   await speaker.keyboard.press('h')
