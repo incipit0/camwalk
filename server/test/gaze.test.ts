@@ -3,21 +3,38 @@ import { test } from 'node:test'
 import { Euler, Ray, Vector3 } from 'three'
 import { cityStops, type Pose } from '@camwalk/shared'
 import { cameraArm } from '../../client/src/three/cameraArm'
+import { fountain } from '../../client/src/three/CitySurface'
+import { buildingLevel } from '../../client/src/three/foundations'
 import { standingEyeHeight } from '../../client/src/three/motor'
 import { readPipGaze } from '../../client/src/three/pipGaze'
 import { streetTargets } from '../../client/src/three/streetPlan'
+import { inCam } from '../../client/src/three/terrainMesh'
+import { walkHeight } from '../../client/src/three/walkHeight'
+
+// Pilot supplies the same world-space boxes to interaction and gaze rays.
+const interactions = streetTargets.map((target) => {
+  const centre = target.box.getCenter(new Vector3())
+  const y = walkHeight(centre.x, centre.z)
+  return { ...target, box: target.box.clone().translate(centre.set(0, y, 0)) }
+})
+
+function street(x: number, height: number, z: number): [number, number, number] {
+  return [x, walkHeight(x, z) + height, z]
+}
 
 function look(from: [number, number, number], to: [number, number, number], stop?: number) {
   const eye = new Vector3(...from)
   const ray = new Ray(eye, new Vector3(...to).sub(eye).normalize())
-  const pose: Pose = { x: eye.x, y: 0, z: eye.z, yaw: 0, pitch: 0 }
-  return readPipGaze(pose, ray, 1, streetTargets, stop).target
+  const { x, z } = eye
+  const pose: Pose = { x, y: inCam(x, z) ? 0.115 : walkHeight(x, z), z, yaw: 0, pitch: 0 }
+  return readPipGaze(pose, ray, 1, interactions, stop).target
 }
 
 test('Pip uses the camera for sight and the player for location', () => {
-  const pose: Pose = { ...cityStops.chapel, y: 0, seated: true, bodyYaw: 0 }
-  const ray = new Ray(new Vector3(13, 2, -97), new Vector3(-1, 0.5, 0).normalize())
-  const view = readPipGaze(pose, ray, 2, streetTargets)
+  const { x, z } = cityStops.chapel
+  const pose: Pose = { ...cityStops.chapel, y: walkHeight(x, z), seated: true, bodyYaw: 0 }
+  const ray = new Ray(new Vector3(13, pose.y + 2, -97), new Vector3(-1, 0.5, 0).normalize())
+  const view = readPipGaze(pose, ray, 2, interactions)
   assert.equal(view.target, 'King’s College Chapel')
   assert.equal(view.x, pose.x)
   assert.equal(view.y, pose.y)
@@ -32,15 +49,28 @@ test('Pip uses the camera for sight and the player for location', () => {
 })
 
 test('a nearby landmark is not a sighting through a wall or above the roofline', () => {
-  assert.equal(look([10, 2, -97], [-40, 8, -97], 5), undefined)
-  assert.equal(look([10, 2, -97], [10, 20, -97]), undefined)
-  assert.equal(look([10, 2, -97], [10, 0, -97]), undefined)
+  assert.equal(look(street(10, 2, -97), street(-40, 8, -97), 5), undefined)
+  assert.equal(look(street(10, 2, -97), street(10, 20, -97)), undefined)
+  assert.equal(look(street(10, 2, -97), street(10, 0, -97)), undefined)
+})
+
+test('the chapel roofline is relative to its foundation above the Cam', () => {
+  const eye = street(10, 2, -97)
+  // At Z −97 the chapel’s east wall is just west of X −19.
+  const roof = buildingLevel('w164848633') + 29
+  assert.equal(look(eye, [-19, roof - 1, -97], 44), 'King’s College Chapel')
+  assert.equal(look(eye, [-19, roof + 1, -97], 44), undefined)
 })
 
 test('fixtures and the gate above the open passage are visible outside interaction range', () => {
-  assert.equal(look([3, 2, 16], [12.8, 1.5, 26.8]), 'The Corpus Clock')
-  assert.equal(look([3, 2, 16], [12.8, 1.5, 26.8], 3), undefined)
-  assert.equal(look([0, 2, -38], [-18, 10, -39]), 'King’s College Gate')
+  assert.equal(look(street(3, 2, 16), street(12.8, 1.5, 26.8)), 'The Corpus Clock')
+  assert.equal(look(street(3, 2, 16), street(12.8, 1.5, 26.8), 3), undefined)
+  assert.equal(look(street(0, 2, -38), street(-18, 10, -39)), 'King’s College Gate')
+})
+
+test('Pip sees the Market Square fountain above the raised street', () => {
+  const [x, z] = fountain
+  assert.equal(look(street(x, 2.5, z), street(x, 0, z), 1.5), 'Market Square fountain')
 })
 
 test('a bridge span and the river below it give different subjects', () => {
@@ -49,15 +79,15 @@ test('a bridge span and the river below it give different subjects', () => {
 })
 
 test('clear, shallow views along a street identify the street without naming a distant building', () => {
-  const player = { ...cityStops.parade, y: 0 }
-  const { x, z, yaw, pitch } = player
+  const { x, z, yaw, pitch } = cityStops.parade
+  const player = { ...cityStops.parade, y: walkHeight(x, z) }
   const direction = new Vector3(0, 0, -1).applyEuler(new Euler(pitch, yaw, 0, 'YXZ'))
-  const eye = new Vector3(x, standingEyeHeight, z).add(cameraArm(new Vector3(), direction))
+  const eye = new Vector3(x, player.y + standingEyeHeight, z).add(cameraArm(new Vector3(), direction))
   const ray = new Ray(eye, direction)
-  assert.equal(readPipGaze(player, ray, 1, streetTargets).target, 'King’s Parade')
-  assert.equal(readPipGaze(player, ray, 1, streetTargets, 10).target, undefined)
+  assert.equal(readPipGaze(player, ray, 1, interactions).target, 'King’s Parade')
+  assert.equal(readPipGaze(player, ray, 1, interactions, 10).target, undefined)
 })
 
 test('a market canopy without a named vendor can be recognised as stalls', () => {
-  assert.equal(look([90, 2, -137.88], [96, 2, -137.88], 5.32), 'Market Square stalls')
+  assert.equal(look(street(90, 2, -137.88), street(96, 2, -137.88), 5.32), 'Market Square stalls')
 })

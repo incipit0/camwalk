@@ -156,7 +156,7 @@ export function Pilot(props: PilotProps) {
     return () => {
       pipGaze.current = undefined
     }
-  }, [camera, pipGaze, pose, rapier, world])
+  }, [camera, interactions, pipGaze, pose, rapier, world])
   const deck = useRef<PuntMode>()
   const trigger = useRef(false)
   const mouse = useRef<PointerLockControls>()
