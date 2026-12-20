@@ -362,9 +362,10 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
         setHudHidden((hidden) => !hidden)
         return
       }
-      if ((open === null || open === 'guide') && e.code === 'KeyM') {
+      const openMap = !open && (e.code === 'KeyM' || e.code === 'KeyT')
+      if (openMap || (open === 'guide' && e.code === 'KeyM')) {
         e.preventDefault()
-        setOpen(open === 'guide' ? null : 'guide')
+        setOpen(openMap ? 'guide' : null)
         return
       }
       if (open) return

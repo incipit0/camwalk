@@ -365,8 +365,10 @@ async function travel(page: Page, observer: Page) {
   // A plain pin is unrestricted by the named destination directory. Use a
   // clear pavement on the west side of the Guildhall and observe from tab B.
   await page.keyboard.press('h')
-  await page.keyboard.press('m')
+  await page.keyboard.press('t')
   await map.waitFor()
+  await page.keyboard.press('t')
+  assert(await map.isVisible(), 'T needs a selected pin')
   await page.keyboard.press('Escape')
   await map.waitFor({ state: 'hidden' })
   assert.equal(await page.getByTitle('Travel map').isVisible(), false)
@@ -393,6 +395,9 @@ async function travel(page: Page, observer: Page) {
   const choice = map.locator('.city-selection')
   await choice.getByText('Dropped pin', { exact: true }).waitFor()
   assert.equal(await pin.getAttribute('aria-pressed'), 'false')
+  await map.getByRole('button', { name: 'Teleport (T)', exact: true }).waitFor()
+  await map.getByRole('button', { name: 'Close city map' }).click()
+  await map.waitFor({ state: 'hidden' })
   const jump = await page.locator('.travel-fade').evaluateHandle((fade) => {
     const events: boolean[] = []
     const observer = new MutationObserver((records) => {
@@ -402,7 +407,14 @@ async function travel(page: Page, observer: Page) {
     observer.observe(fade, { attributes: true, attributeFilter: ['data-active'], attributeOldValue: true })
     return events
   })
-  await map.getByRole('button', { name: 'Teleport here' }).click()
+  // Opening the map with T must not fire a teleport, even on key repeat.
+  await page.keyboard.down('t')
+  await choice.getByText('Dropped pin', { exact: true }).waitFor()
+  await page.keyboard.down('t')
+  await page.keyboard.up('t')
+  assert(await map.isVisible(), 'Holding T must not teleport')
+  assert.deepEqual(await jump.jsonValue(), [], 'Opening the map with T teleported')
+  await page.keyboard.press('t')
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(p.y) < 0.05),
     'Pin teleport not visible to partner'
@@ -445,13 +457,15 @@ async function travel(page: Page, observer: Page) {
   await stopped.waitFor({ state: 'hidden' })
 
   await page.keyboard.press('m')
+  await search.press('t')
+  assert.equal(await search.inputValue(), 't')
   await search.fill('walk me to St Catharine’s Main Court')
   await search.press('Enter')
   await gate.waitFor()
   assert.equal(await search.inputValue(), '')
   assert.match(await choice.innerText(), /St Catharine’s Main Court/)
   poses.length = 0
-  await map.getByRole('button', { name: 'Teleport here' }).click()
+  await page.keyboard.press('t')
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x + 51, p.z - 117) < 0.2),
     'Explicit teleport did not preserve the selected court'
@@ -952,8 +966,8 @@ try {
   for (const element of hud) await element.waitFor()
   await a.getByTitle('Text chat').click()
   const chat = a.getByPlaceholder('Say hello…')
-  await chat.pressSequentially('hfpg')
-  assert.equal(await chat.inputValue(), 'hfpg')
+  await chat.pressSequentially('hfpgt')
+  assert.equal(await chat.inputValue(), 'hfpgt')
   assert.equal(sips.get(b), 1)
   await a.keyboard.press('Escape')
   await a.keyboard.press('h')
@@ -1089,7 +1103,7 @@ try {
   await field.fill('52 Sydney St')
   await field.press('Enter')
   await city.locator('.city-selection').filter({ hasText: 'Lakeland' }).getByText('52 Sidney Street').waitFor()
-  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await city.getByRole('button', { name: 'Teleport (T)' }).click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 193.17, p.z + 303.47) < 0.2),
     'Partner did not see the arrival outside Lakeland'
@@ -1110,7 +1124,7 @@ try {
   await a.keyboard.press('m')
   await field.fill('Grand Arcade')
   await field.press('Enter')
-  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await city.getByRole('button', { name: 'Teleport (T)' }).click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 366.45, p.z + 28.58) < 0.14),
     'Partner did not see the arrival at the main Grand Arcade entrance'
@@ -1126,7 +1140,7 @@ try {
     await a.keyboard.press('m')
     await field.fill(name)
     await field.press('Enter')
-    await city.getByRole('button', { name: 'Teleport here' }).click()
+    await city.getByRole('button', { name: 'Teleport (T)' }).click()
     await waitUntil(
       () => poses.some((p) => Math.hypot(p.x - x, p.z - z) < 0.2 && Math.abs(p.y) < 0.15),
       'Missing regional arrival at ' + name
@@ -1138,7 +1152,7 @@ try {
   await a.keyboard.press('m')
   await field.fill('徐志摩')
   await field.press('Enter')
-  await city.getByRole('button', { name: 'Teleport here' }).click()
+  await city.getByRole('button', { name: 'Teleport (T)' }).click()
   await a.getByTitle('Travel map').filter({ hasText: 'Xu Zhimo memorial' }).waitFor()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x + 252.14, p.z - 32.72) < 0.14 && p.pitch < -0.25),

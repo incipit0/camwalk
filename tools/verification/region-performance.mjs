@@ -427,7 +427,7 @@ async function visit(page, pose) {
   }
   async function teleport(stop, pos) {
     await page.evaluate(armTeleport, pos)
-    await pin(page, pos, 'Teleport here')
+    await pin(page, pos, 'Teleport (T)')
     await page.waitForFunction(() => window.bench.teleport.frames.length === 61, null, {
       polling: 100,
       timeout: 60000,

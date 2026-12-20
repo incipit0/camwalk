@@ -600,6 +600,8 @@ function Atlas({
   }, [v, me, waypoint, friends, category, aerial])
   const choose = useCallback(
     (place: Waypoint, focus = false) => {
+      // A selected search result can disappear. Keep map shortcuts available.
+      dialog.current?.focus({ preventScroll: true })
       setOutsideTap(false)
       setPlacingPin(false)
       setRoster(false)
@@ -718,6 +720,13 @@ function Atlas({
           return
         }
         if (e.target instanceof HTMLInputElement) return
+        if (e.code === 'KeyT' && waypoint && !roster && !expanded && !placingPin && !query.trim()) {
+          if (e.repeat || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
+            return
+          e.preventDefault()
+          onTeleport(waypoint)
+          return
+        }
         if (e.key === '+' || e.key === '=') zoom(1.35)
         if (e.key === '-') zoom(1 / 1.35)
         if (e.key === 'Home') recenter()
@@ -933,6 +942,7 @@ function Atlas({
             if (intent && destination) {
               if (intent === 'walk') {
                 // An unreachable command leaves the dialog open.
+                dialog.current?.focus({ preventScroll: true })
                 setQuery('')
                 setView((old) => focusPlace(old, destination))
                 onWalk(destination)
@@ -1086,9 +1096,9 @@ function Atlas({
                         {gate ? 'Walk to gate' : 'Walk here'}
                       </button>
                     )}
-                    <button onClick={() => onTeleport(waypoint)}>
+                    <button aria-keyshortcuts="T" onClick={() => onTeleport(waypoint)}>
                       <Zap size={15} />
-                      Teleport here
+                      Teleport (T)
                     </button>
                   </div>
                 )}
