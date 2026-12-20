@@ -544,6 +544,33 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   return { vertices: p.finish(), indices: faces.finish(), stairGuards }
 }
 
+// Rapier copies the fixed city into WASM. Its descriptor would otherwise
+// keep a second copy of every vertex and index alive for the whole walk.
+// Physics never reads these JS arrays. Recreate the exact pair once for
+// mesh inspection, even after the world has gone away. Only the immutable
+// city can do this. Keep this closure outside the original buffers' scope.
+function releaseCityBuffers(mesh: Rapier.TriMesh) {
+  function restore() {
+    const { vertices, indices } = collisionTrimesh([])
+    Object.defineProperties(mesh, {
+      vertices: { value: vertices, writable: true },
+      indices: { value: indices, writable: true },
+    })
+  }
+  for (const key of ['vertices', 'indices'] as const) {
+    Object.defineProperty(mesh, key, {
+      get() {
+        restore()
+        return mesh[key]
+      },
+      set(value) {
+        restore()
+        mesh[key] = value
+      },
+    })
+  }
+}
+
 // Install exactly the same fixed surfaces in the game and the walk audits.
 // Keep mesh preparation separate from Rapier installation for startup timings.
 export function cityCollision() {
@@ -552,7 +579,8 @@ export function cityCollision() {
   return {
     attach(world: Rapier.World, rapier: typeof Rapier, body?: Rapier.RigidBody) {
       // Static scenery needs no mass or inertia integration.
-      world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices).setDensity(0), body)
+      const city = world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices).setDensity(0), body)
+      if (city.shape instanceof rapier.TriMesh) releaseCityBuffers(city.shape)
       for (const field of fields) world.createCollider(fieldDescriptor(rapier, field), body)
       // The character controller queries sensors. The camera arm
       // ignores them, keeping the view over the handrail clear.
