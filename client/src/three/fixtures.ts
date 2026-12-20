@@ -12,6 +12,7 @@ import { westFurniture } from './WestPaving'
 import { southFurniture } from './SouthPaving'
 import { millApproach, millApproachFurniture } from './MillApproach'
 import { silverCorner, silverFurniture } from './SilverCorner'
+import { emmanuelFurniture, emmanuelSignals } from './regional/emmanuelSignals'
 import { directionPost, restrictionPost, chopPost, benetPost, passageLamp } from './Wayfinding'
 import { hostelSlip } from './causeway'
 import { streetAxes, streetClear, yawOf, nearest } from './streetPlan'
@@ -40,6 +41,7 @@ export const streetObstacles: Obstacle[] = [
   ...southFurniture,
   ...millApproachFurniture,
   ...silverFurniture,
+  ...emmanuelFurniture,
 ]
 // Four planters and the paired posts of the three glazed hotel vaults.
 for (const i of hiltonPorch.supports) {
@@ -182,6 +184,7 @@ function placeFixture(k: Kit, fixture: Fixture, paint: () => void) {
 export function fixtures(k: Kit, pillar: (k: Kit) => void) {
   millApproach(k)
   silverCorner(k)
+  emmanuelSignals(k)
   for (const fixture of fittings) {
     const { id, kind, backrest, material } = fixture
     placeFixture(k, fixture, () => {
