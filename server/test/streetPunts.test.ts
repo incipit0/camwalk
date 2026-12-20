@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { InstancedMesh, PerspectiveCamera } from 'three'
 import { puntFleet } from '../../client/src/three/life/Punting'
 import { puntRoutes } from '../../client/src/three/life/puntMotion'
+import { overlapsGuide, puntSpace } from '../../client/src/three/life/puntSpace'
 import { listenToStreet } from '../../client/src/three/life/sources'
 import { river } from '../../client/src/three/streetFrustum'
 import { bridges, nearest, occupies, roadWidth } from '../../client/src/three/streetPlan'
@@ -38,6 +39,25 @@ test('Punt rails, stern pole and bow stay on their reach through every turn', ()
         }
       }
     }
+  }
+})
+
+test('The Mill Pond guide leaves room for the turn from Mill Lane to Silver Street', (t) => {
+  const routes = puntRoutes()
+  const space = puntSpace(routes)
+  t.after(space.clear)
+  // Hull centres and headings from a two-player launch after backing 10 m
+  // from the Mill Lane gate. A straight launch alone misses the stern swing.
+  const turn = [
+    [-125.36, 276.35, -0.41],
+    [-125.43, 276.81, 0.1],
+    [-125.42, 276.9, 0.29],
+    [-124.82, 278.23, -0.11], // Same manoeuvre from the berth beside the kiosk.
+  ]
+  for (let time = 0; time < routes[3].duration; time += 0.1) {
+    space.clear()
+    space.sample(3, time)
+    for (const [x, z, yaw] of turn) assert.ok(!overlapsGuide(x, z, yaw), `Blocked at ${time}s`)
   }
 })
 

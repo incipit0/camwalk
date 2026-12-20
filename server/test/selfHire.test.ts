@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { area, hireBerths, puntSeat, type Pose } from '@camwalk/shared'
+import { city } from '../../client/src/geo'
+import { bridgeSection } from '../../client/src/three/bridgeProfile'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
-import { hireFleet, rideVisitor } from '../../client/src/three/life/hireFleet'
+import { angle, hireFleet, rideVisitor } from '../../client/src/three/life/hireFleet'
+import { till, tread } from '../../client/src/three/life/puntDeck'
 import { puntMode, togglePunt, updatePunt } from '../../client/src/three/life/selfHire'
 
 const { x, z, yaw } = millBerth
@@ -100,6 +103,309 @@ test('A tap of S backs out and coasts, then W brings the bow back to the gate', 
   assert.equal(p.punt, undefined)
 })
 
+test('The boarding lane clears seat backs and eases around the punter while preserving either seat choice', () => {
+  const fleet = hireFleet('friend')
+  fleet.sync([{ ...fleet.hulls[0], driver: 'guide', riders: ['guide'] }])
+  for (const side of [-1, 1]) {
+    const p = atGate(side * 0.43)
+    let last = 0.43 * side
+    const choices: number[] = []
+    for (let i = 0; i < 230; i++) {
+      const previousHeight = p.y
+      updatePunt(p, 4 * s, 4 * c, 1, 0, 1 / 60, fleet)
+      const across = (p.x - x) * c - (p.z - z) * s
+      const along = (p.x - x) * s + (p.z - z) * c
+      assert.ok(Math.abs(across - last) < 0.026, 'no sudden sidestep')
+      assert.ok(Math.abs(p.y - previousHeight) < 0.016, 'smooth step onto both raised decks')
+      last = across
+      const run = Math.min(along - tread.bow, tread.stern - along)
+      if (run > 0 && run < tread.run) {
+        const surface = till.height - (till.height - tread.floor) * (run / tread.run)
+        assert.ok(Math.abs(p.y - surface) < 1e-6, 'feet follow the sloping plank')
+      }
+      for (const seat of [0, 2]) {
+        const gap = Math.abs(along - puntSeat(seat).z)
+        if (gap < 0.75) assert.ok(Math.abs(across) + 0.207 < 0.26, 'boots clear the seat backs')
+        if (gap < 0.016) {
+          const sitting = { ...p, punt: { ...p.punt! } }
+          togglePunt(sitting, fleet)
+          assert.equal(sitting.y, tread.floor)
+          choices.push(sitting.punt.seat!)
+        }
+      }
+      assert.ok(Math.hypot(across - till.x, along - till.z) > 0.58, 'room for the driver')
+    }
+    assert.equal(puntMode(p, fleet), 'riding')
+    assert.deepEqual(choices, side > 0 ? [3, 1] : [2, 0])
+  }
+})
+
+test('The water sees the rendered pole, clears it on handover and never sends it back as a hull field', () => {
+  const fleet = hireFleet('friend')
+  const hull = fleet.hulls[0]
+  const p = board()
+  updatePunt(p, 0, 0, -1, 0, 1 / 60, fleet)
+  assert.equal(hull.pole, p.punt)
+  assert.ok(hull.localDriver)
+  fleet.sync([{ ...hull, driver: fleet.me }])
+  assert.equal(hull.pole, p.punt)
+  togglePunt(p, fleet)
+  assert.equal(hull.pole, undefined)
+  assert.equal(hull.localDriver, false)
+  const remote = atGate()
+  const target = board()
+  fleet.sync([{ ...hull, driver: 'guide' }])
+  fleet.moved('guide', target)
+  rideVisitor(remote, target, hull, 1)
+  const update = { ...target, punt: { ...target.punt!, phase: 0.4 } }
+  fleet.moved('guide', update)
+  rideVisitor(remote, update, hull, 0.5)
+  assert.equal(hull.pole, remote.punt)
+  assert.equal(remote.punt?.phase, 0.2)
+  assert.deepEqual(Object.keys(remote.punt!).sort(), Object.keys(target.punt!).sort())
+  fleet.sync([{ ...hull, driver: 'third' }])
+  assert.equal(hull.pole, undefined)
+  const replacement = board()
+  const next = atGate()
+  fleet.moved('third', replacement)
+  rideVisitor(next, replacement, hull, 1)
+  fleet.moved('guide', update)
+  rideVisitor(remote, update, hull, 1)
+  assert.equal(hull.pole, next.punt, 'late movement and render from the old driver cannot reclaim the pole')
+  fleet.sync([])
+  assert.equal(hull.pole, undefined)
+  assert.equal(hull.expectedDriverPose, undefined)
+  rideVisitor(remote, target, hull, 1)
+  assert.equal(hull.pole, undefined)
+})
+
+test('A suspended claim yields to the winner before either a physics step or another E press', () => {
+  for (const resume of ['step', 'toggle']) {
+    const fleet = hireFleet('second')
+    const hull = fleet.hulls[0]
+    const state = { ...hull, driver: 'first', riders: ['first', fleet.me] }
+    const p = board()
+    updatePunt(p, 0, 0, -1, 0, 1 / 60, fleet)
+    assert.equal(hull.pole, p.punt)
+
+    // The tab sleeps before sending our claim. The other rider wins and backs out.
+    const winner = board()
+    move(winner, 460, -1)
+    fleet.sync([state])
+    fleet.moved('first', winner)
+    fleet.step(5)
+    const remote = atGate()
+    rideVisitor(remote, winner, hull, 1)
+    assert.ok(Math.hypot(hull.x - x, hull.z - z) > 5)
+    // A render may send before the next 60 Hz input tick. A stale passenger
+    // position more than 4.5 m from the hull also triggers a server warp.
+    assert.deepEqual([p.punt!.x, p.punt!.z], [hull.x, hull.z])
+    const before = { ...hull }
+    if (resume === 'step') updatePunt(p, 0, 0, -1, 0, 1 / 60, fleet)
+    else togglePunt(p, fleet)
+    assert.equal(puntMode(p, fleet), 'riding')
+    assert.deepEqual(hull, before)
+    assert.equal(hull.pole, remote.punt)
+    assert.equal(p.punt!.drive, 0)
+    assert.equal(p.punt!.speed, hull.speed)
+    assert.ok(Math.hypot(p.x - remote.x, p.z - remote.z) > 0.58)
+
+    fleet.sync([{ ...hull, driver: undefined, speed: 0 }])
+    fleet.step(1 / 60)
+    assert.equal(p.punt!.speed, 0)
+    togglePunt(p, fleet)
+    assert.equal(hull.pole, p.punt)
+    assert.ok(p.punt!.control)
+  }
+})
+
+test('A sleeping claimant yields after a rival releases but keeps a deliberate local retake', () => {
+  for (const resume of ['step', 'toggle']) {
+    const fleet = hireFleet('second')
+    const hull = fleet.hulls[0]
+    const free = { ...hull, riders: ['first', fleet.me] }
+    const p = board()
+    fleet.aboard(p, p.punt!)
+    fleet.sync([free])
+    fleet.sync([{ ...free, driver: 'first' }])
+    const winner = board()
+    move(winner, 40, -1)
+    const released = { ...free, x: winner.punt!.x, z: winner.punt!.z }
+    const gap = Math.hypot(released.x - x, released.z - z)
+    assert.ok(gap > 0.1 && gap < 0.6, 'a stale claim this close could pass the boarding tolerance')
+    fleet.moved('first', winner)
+    fleet.sync([released])
+    fleet.step(1 / 120)
+    assert.equal(p.punt!.control, false, 'a send before the next physics step cannot claim the pole')
+    assert.deepEqual([p.punt!.x, p.punt!.z], [released.x, released.z])
+    if (resume === 'step') updatePunt(p, 0, 0, -1, 0, 1 / 60, fleet)
+    else togglePunt(p, fleet)
+    assert.equal(puntMode(p, fleet), 'till')
+    assert.deepEqual([hull.x, hull.z, hull.speed, hull.pole], [released.x, released.z, 0, undefined])
+    assert.ok(Math.hypot(p.x - winner.x, p.z - winner.z) > 0.58)
+
+    togglePunt(p, fleet)
+    fleet.sync([{ ...released, driver: fleet.me }])
+    togglePunt(p, fleet)
+    togglePunt(p, fleet)
+    fleet.sync([released])
+    updatePunt(p, 0, 0, 0, 0, 1 / 60, fleet)
+    assert.ok(p.punt!.control)
+    assert.equal(hull.pole, p.punt)
+  }
+})
+
+test('A shared release clears the till for a friend unless the punter starts walking', () => {
+  const fleet = hireFleet('punter')
+  const helm = board()
+  fleet.sync([{ ...fleet.hulls[0], driver: fleet.me, riders: [fleet.me, 'friend'] }])
+  togglePunt(helm, fleet)
+  const { x, z } = helm
+  for (let i = 0; i < 30; i++) {
+    const { x, z } = helm
+    updatePunt(helm, 0, 0, 0, 0, 1 / 60, fleet)
+    assert.ok(Math.hypot(helm.x - x, helm.z - z) < 0.03)
+  }
+  assert.ok(Math.hypot(helm.x - x, helm.z - z) > 0.67)
+  assert.equal(helm.bodyYaw, yaw)
+  togglePunt(helm, fleet)
+  togglePunt(helm, fleet)
+  updatePunt(helm, -4 * s, -4 * c, 1, 0, 1 / 60, fleet)
+  assert.ok(Math.abs((helm.x - x) * c - (helm.z - z) * s) < 1e-6)
+})
+
+test('The pole stays lowered through an under-arch handover and until the shoulder view is clear', () => {
+  const p = board()
+  const b = p.punt!
+  const { point, angle, w } = bridgeSection(city.bridges.find((f) => f.id === 'w13488289')!)
+  const place = (distance: number) => {
+    const [x, z] = point(0.5, till.z + distance)
+    Object.assign(b, { x, z, yaw: angle + Math.PI })
+    move(p, 1)
+  }
+  place(0)
+  const partial = b.low
+  togglePunt(p)
+  assert.equal(b.low, partial, 'release preserves even a partial tuck')
+  move(p, 1)
+  assert.equal(b.low, 0)
+  togglePunt(p)
+  assert.ok(b.control)
+  assert.equal(b.low, 1)
+  assert.equal(p.pitch, -0.21)
+  place(w + 5.5)
+  assert.equal(b.low, 1)
+  place(w + 6.4)
+  assert.ok(b.low > 0.998 && b.low < 1, 'ease out of the lowered pose')
+  b.speed = -0.2
+  move(p, 2)
+  assert.equal(b.low, 1)
+  b.speed = 0
+  place(w + 7)
+  move(p, 24)
+  assert.ok(b.low > 0.5 && b.low < 0.52, 'the shoulder rises over 0.85 seconds')
+  move(p, 26)
+  assert.equal(b.low, 0)
+  place(w + 6.1)
+  for (const speed of [-0.1, 0.1, -0.1]) {
+    b.speed = speed
+    move(p, 1)
+    assert.equal(b.low, 0, 'small course corrections do not toggle the view')
+  }
+  b.speed = -1.7
+  move(p, 1)
+  assert.ok(b.low > 0 && b.low < 0.002, 'backing under the arch gives the camera extra lead')
+})
+
+test('Releasing mid-turn or partway through a tuck keeps the camera continuous', () => {
+  const { point, angle } = bridgeSection(city.bridges.find((f) => f.id === 'w13488289')!)
+  const [x, z] = point(0.5, till.z)
+  for (const [low, pitch] of [
+    [1, -0.21],
+    [1, -0.2],
+    [0.9, -0.21],
+    [1, -0.5],
+    [0.86, 0.18],
+  ]) {
+    const p = board()
+    const b = p.punt!
+    Object.assign(b, { x, z, yaw: angle + Math.PI })
+    move(p, 60)
+    b.low = low
+    const yaw = b.yaw + 0.01
+    Object.assign(p, { pitch, yaw })
+    togglePunt(p)
+    assert.equal(b.control, false)
+    assert.deepEqual([b.low, p.yaw, p.pitch], [low, yaw, pitch])
+    for (let i = 0; i < 52; i++) {
+      const last = b.low
+      const look = p.pitch
+      move(p, 1)
+      assert.ok(last >= b.low && last - b.low < 0.032)
+      assert.ok(Math.abs(p.pitch - look) < 0.017)
+      assert.equal(p.yaw, yaw)
+    }
+    assert.equal(b.low, 0)
+    assert.ok(Math.abs(p.pitch - Math.max(0.05, pitch)) < 1e-6)
+  }
+})
+
+test('Releasing under Silver frees the pole immediately and levels the default view without fighting input', () => {
+  const { point, angle } = bridgeSection(city.bridges.find((f) => f.id === 'w13488289')!)
+  const [x, z] = point(0.5, till.z)
+  function release() {
+    const p = board()
+    Object.assign(p.punt!, { x, z, yaw: angle + Math.PI })
+    p.yaw = p.punt!.yaw
+    move(p, 60)
+    togglePunt(p)
+    assert.equal(puntMode(p), 'till')
+    assert.equal(p.punt!.low, 1)
+    return p
+  }
+  // Small movements while standing up preserve the player's offset
+  // without cancelling the levelling needed for shoulder clearance.
+  const adjusted = release()
+  move(adjusted, 12)
+  adjusted.yaw += 0.01
+  adjusted.pitch += 0.01
+  move(adjusted, 42)
+  assert.equal(adjusted.yaw, adjusted.punt!.yaw + 0.01)
+  assert.ok(Math.abs(adjusted.pitch - 0.06) < 1e-6)
+  for (const delay of [0, 12, 36, 51]) {
+    const q = release()
+    move(q, delay)
+    assert.equal(q.y, till.height)
+    const low = q.punt!.low
+    if (delay === 51) {
+      assert.equal(low, 0)
+      assert.ok(Math.abs(q.pitch - 0.05) < 1e-6)
+    }
+    togglePunt(q)
+    assert.equal(q.punt!.control, true)
+    assert.ok(q.punt!.low >= 0.6, 'the pole fits immediately on retake')
+    if (delay <= 12) assert.equal(q.punt!.low, low, 'reverse the early rise without a jump')
+    move(q, 54)
+    assert.equal(q.punt!.low, 1)
+    assert.ok(Math.abs(q.pitch + 0.21) < 1e-6)
+  }
+  for (const axis of ['yaw', 'pitch'] as const) {
+    const q = release()
+    move(q, 10)
+    q[axis] += 0.16
+    const view = [q.yaw, q.pitch]
+    move(q, 50)
+    assert.equal(q.punt!.low, 0)
+    assert.deepEqual([q.yaw, q.pitch], view)
+  }
+  const p = release()
+  move(p, 33, 1)
+  assert.ok(p.punt!.low > 0)
+  togglePunt(p)
+  assert.ok(p.seated)
+  assert.equal(p.punt!.low, 0, 'a seat takes over the camera immediately')
+})
+
 test('A stern-first return keeps the same shore access until the punt resets', () => {
   const fleet = hireFleet('local')
   const p = board()
@@ -179,6 +485,51 @@ test('One shared hull carries a seated passenger who can take over after release
   togglePunt(p, fleet)
   assert.equal(p.punt?.control, true)
   assert.equal(p.punt?.id, 0)
+})
+
+test('A passenger glides through a turn across the yaw seam, including frames between physics steps', () => {
+  for (const fps of [30, 60, 120]) {
+    const fleet = hireFleet('filmer')
+    const hull = fleet.hulls[0]
+    const driver = board()
+    const b = driver.punt!
+    fleet.sync([{ ...hull, driver: 'guide', riders: ['guide', fleet.me] }])
+    const p = atGate()
+    for (let i = 0; i < 164; i++) updatePunt(p, 4 * s, 4 * c, 1, 0, 1 / 60, fleet)
+    togglePunt(p, fleet)
+    assert.equal(p.punt!.seat, 0)
+    assert.equal(p.pitch, 0.02)
+    p.yaw += 0.2
+    const seat = puntSeat(0)
+    const interval = Math.ceil(0.045 * fps)
+    for (let i = 1; i <= 4 * fps; i++) {
+      const before = p.yaw
+      if (i % interval === 0) {
+        b.yaw = angle(yaw - (0.65 * i) / fps)
+        b.z = z - i / fps
+        fleet.moved('guide', driver)
+        // Seat and zone changes also send an authoritative fleet snapshot.
+        if (i === 2 * fps) fleet.sync([{ ...hull, yaw: b.yaw, z: b.z, seats: [fleet.me] }])
+      }
+      fleet.step(1 / fps)
+      if (fps <= 60 || i % 2 === 0) updatePunt(p, 0, 0, 0, 0, 1 / 60, fleet)
+      assert.ok(Math.abs(angle(p.yaw - hull.yaw - 0.2)) < 1e-6, 'preserve the passenger’s view offset')
+      assert.ok(Math.abs(p.x - hull.x - seat.x * Math.cos(hull.yaw) - seat.z * Math.sin(hull.yaw)) < 1e-6)
+      assert.ok(Math.abs(p.z - hull.z + seat.x * Math.sin(hull.yaw) - seat.z * Math.cos(hull.yaw)) < 1e-6)
+      if (i > fps) {
+        assert.ok(Math.abs((before - p.yaw) * fps - 0.65) < 0.1, 'no camera lurch at each packet')
+        assert.ok(Math.abs(hull.z - (z - i / fps)) < 0.11, 'no added playback buffer')
+      }
+    }
+    fleet.sync([{ ...hull, driver: undefined, z: b.z, yaw: b.yaw, speed: 0 }])
+    fleet.step(1 / fps)
+    assert.equal(hull.z, b.z, 'release applies the final pose immediately')
+    assert.equal(hull.yaw, b.yaw)
+    assert.equal(p.punt!.z, hull.z)
+    fleet.sync([])
+    fleet.step(1 / fps)
+    assert.equal(p.punt!.z, b.z, 'a departure detaches the previous passenger before the hull resets')
+  }
 })
 
 test('Every parked punt can be boarded, seated, steered and vacated at its own mooring', () => {

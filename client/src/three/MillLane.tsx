@@ -4,6 +4,7 @@ import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
 import { photo } from './materials'
 import { Model } from './Model'
+import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
 import { millGate, millLanding, millSlots } from '@camwalk/shared'
 
@@ -28,67 +29,44 @@ function walls() {
   pond.patch(west, 0, 1, 2.86, 6.6, [400, 244, 915, 233, 917, 384, 402, 390])
   street.patch(west, 0, 0.404, 0.405, 2.879, [171, 417, 314, 414, 312, 513, 170, 507])
   street.patch(west, 0.404, 1, 0.405, 2.879, [478, 394, 726, 391, 733, 540, 478, 525])
-  // Landing nameplate facing the lower river in Tilman2007's May 2026 image.
+  // Keep the painted fascia from the clear end of the 2026 photo.
+  // Letter it at street resolution in ticketHatch, above the open bays.
   const name = new Panels(960, 640)
-  name.patch(
-    [
-      [-108.48, 274.54],
-      [-108.48, 279.24],
-    ],
-    0,
-    1,
-    2.401,
-    2.89,
-    [558, 457, 798, 450, 798, 472, 557, 481],
-    0.012
-  )
-  name.patch(
-    [
-      [-105.56, 279.24],
-      [-105.56, 274.54],
-    ],
-    0,
-    1,
-    2.401,
-    2.89,
-    [558, 457, 798, 450, 798, 472, 557, 481],
-    0.015
-  )
-  // Apply the reflections at the top of the booking window, above the queue.
-  name.patch(
-    [
-      [-105.837, 278.97],
-      [-105.837, 274.81],
-    ],
-    0,
-    1,
-    0.976,
-    2.365,
-    [578, 485, 766, 480, 766, 495, 578, 498],
-    0.03
-  )
+  for (const side of [-1, 1]) {
+    const pane = (depth: number, halfWidth: number): Wall => [
+      [-107.02 + side * depth, 276.89 + side * halfWidth],
+      [-107.02 + side * depth, 276.89 - side * halfWidth],
+    ]
+    name.patch(pane(1.46, 2.35), 0, 1, 2.401, 2.89, [747, 452, 795, 450, 795, 472, 747, 474], 0.012)
+    // Restrict the reflected sky to the fanlights.
+    name.patch(pane(1.183, 2.08), 0, 1, 2.04, 2.365, [578, 485, 766, 480, 766, 495, 578, 498], 0.03)
+  }
   return { north: street.geometry(), west: pond.geometry(), station: name.geometry() }
 }
 
 function flowerBox(k: Kit, left: number, right: number) {
-  // Keep the pendulous flower heads small so the source foliage remains
-  // visible through the projecting clusters.
+  // A single tapered five-sided instance for both sizes. Turn the broad
+  // faces out towards the river, with the foliage still visible behind.
   const n = Math.ceil((right - left) / 0.091)
   const colours = ['#ab1743', '#b84279', '#c82248', '#fdebe1', '#743b68', '#b30839']
   for (let i = 0; i < n; i++) {
     const u = left + ((i + 0.5) * (right - left)) / n
     const y = 3.294 + 0.122 * Math.sin(4 * i) + 0.102 * Math.cos(u * 3.8)
     const z = 0.146 + 0.042 * Math.sin(u * 9)
-    k.ball(u, y, z, 0.093, 0.051, 0.083, ['#354625', '#344120', '#29491d'][i % 3])
+    k.cyl(u, y, z, 0.09, 0.05, 0.12, ['#354625', '#344120', '#29491d'][i % 3], 5, 1.31, i, 0.4 * Math.sin(i))
     for (let j = 0; j < 3; j++)
-      k.ball(
+      k.cyl(
         u + Math.sin(j + i) * 0.042,
         y + 0.033 * Math.cos(j * 7.6 + i),
-        z + 0.053,
+        z + 0.062,
         0.027,
-        0.03,
-        0.026,
-        colours[(i + j * 3) % 6]
+        0.015,
+        0.046,
+        colours[(i + j * 3) % 6],
+        5,
+        1.22,
+        i + j,
+        0.4 * Math.sin(i + j)
       )
   }
 }
@@ -139,82 +117,218 @@ function house(k: Kit) {
   }
 }
 
-function rail(k: Kit, a: Vec2, b: Vec2) {
+const steel = 'metal:#b9b7a9'
+const brass = 'metal:#dbac59'
+const deck = 'aggregate:#fffaf3'
+const marineBlue = '#255580'
+const wetEdge = '#172d39'
+
+function rail(k: Kit, a: Vec2, b: Vec2, base = 0, sharedEnd = false) {
   const w = length(a, b),
     n = Math.ceil(w / 1.517)
   k.at(a[0], 0, a[1], yawOf(a, b), () => {
-    for (let i = 0; i <= n; i++) k.cyl((i * w) / n, 0.722, 0, 0.028, 0.031, 1.09, blue, 8)
+    if (base === 0) k.box(w / 2, -0.052, 0, w, 0.115, 0.113, wetEdge)
+    for (let i = 0; i <= n; i++) {
+      if (sharedEnd && i === n) break
+      const x = (i * w) / n
+      k.rod(x, base, 0, x, 1.265, 0, 0.03, blue)
+      if (base > 0) k.box(x, base, -0.021, 0.11, 0.01, 0.095, blue)
+    }
     for (const h of [0.338, 0.757, 1.265]) k.rod(0, h, 0, w, h, 0, h > 1 ? 0.031 : 0.018, blue)
   })
 }
+
+// A short length of spare line wound around the post. Keep the loose
+// end on the post, so it never trails after a departing hire boat.
+function mooringLine(k: Kit, x: number, z: number) {
+  const hemp = '#c2a475'
+  let a = x + 0.057,
+    b = z,
+    h = 0.65
+  for (let i = 1; i <= 16; i++) {
+    const t = (i * Math.PI) / 4
+    const X = x + Math.cos(t) * 0.057,
+      Z = z + Math.sin(t) * 0.057
+    k.rod(a, h, b, X, h + 0.003, Z, 0.013, hemp)
+    a = X
+    b = Z
+    h += 0.003
+  }
+  k.rod(a, h, b, a + 0.024, h - 0.17, b + 0.024, 0.013, hemp)
+}
+
 function hireGate(k: Kit) {
   const { u, halfWidth, ramp, height, edge } = millGate
   const left = u - halfWidth,
     right = u + halfWidth
   const teal = '#185052',
     gold = '#efbd61'
-  rail(k, [0, 0], [left, 0])
-  rail(k, [right, 0], [millLanding.length, 0])
-  k.box(left - 0.93, 1.01, 0.04, 1.34, 0.394, 0.04, teal)
-  k.sign(left - 0.93, 1.01, 0.065, 1.31, 0.365, 'SELF HIRE', teal, '#ffe1a1', 0, { border: true })
+  rail(k, [0, 0], [left, 0], height)
+  rail(k, [right, 0], [millLanding.length, 0], height)
+  const sign = left - 0.93
+  k.box(sign, 1.01, 0.031, 1.336, 0.394, 0.122, teal)
+  for (const side of [-1, 1]) {
+    k.box(sign + side * 0.55, 1.01, 0.031, 0.044, 0.55, 0.078, brass)
+    k.sign(sign, 1.01, 0.031 + side * 0.065, 1.31, 0.365, 'SELF HIRE', teal, '#ffe1a1', side > 0 ? 0 : Math.PI)
+  }
 
-  // End the ramp rails at the pontoon so walkers can reach every berth.
+  // Keep the threshold plates flush with the existing walkable slope,
+  // and end the rails at the pontoon so every berth stays accessible.
   const angle = Math.atan2(height, ramp)
-  const board = Math.hypot(height, ramp) / 5
-  for (let i = 0; i < 5; i++) {
-    const t = (i + 0.5) / 5
-    k.box(u, (1 - t) * height - 0.027, t * ramp, halfWidth * 2, 0.06, board - 0.006, '#a38a6b', angle)
+  const span = Math.hypot(height, ramp)
+  // Offset along the slope normal so both ends of the top face meet
+  // the bank and deck, including the narrow joint beneath the plates.
+  k.box(
+    u,
+    height / 2 - 0.03 * Math.cos(angle),
+    ramp / 2 - 0.03 * Math.sin(angle),
+    halfWidth * 2,
+    0.06,
+    span + 0.002,
+    deck,
+    angle
+  )
+  for (const t of [0.06, 0.94]) {
+    const y = (1 - t) * height
+    k.box(u, y, t * ramp, halfWidth * 2, 0.009, 0.087, steel, angle)
+    for (const d of [-0.75, -0.39, 0.39, 0.75])
+      k.cyl(u + d, y + 0.005, t * ramp, 0.012, 0.012, 0.004, ink, 8, angle)
   }
   for (const side of [left, right]) {
-    k.cyl(side, 0.73, edge + 0.13, 0.045, 0.049, 1.09, teal, 10)
-    k.cyl(side, 1.26, edge + 0.13, 0.051, 0.051, 0.075, gold, 10)
-    k.rod(side, 1.265, 0, side, 1.035, ramp, 0.029, blue)
-    k.rod(side, 1.035, ramp, side, 0, ramp, 0.029, blue)
+    k.box(side, height / 2, ramp / 2, 0.067, 0.045, span, blue, angle)
+    k.rod(side, 1.265, 0, side, 1.035, ramp, 0.032, blue)
+    k.rod(side, 1.035, ramp, side, 0, ramp, 0.031, blue)
+    k.cyl(side, 1.018, ramp, 0.038, 0.038, 0.09, blue, 8)
+    for (const h of [0.045, 0.975]) k.cyl(side, h, ramp, 0.042, 0.042, 0.036, steel, 8)
+    k.box(side, 0.008, ramp, 0.124, 0.023, 0.112, blue)
+    k.box(side, height + 0.015, edge + 0.13, 0.173, 0.033, 0.166, teal)
+    k.cyl(side, 0.73, edge + 0.13, 0.047, 0.047, 1.09, teal, 8)
+    k.cyl(side, 1.26, edge + 0.13, 0.052, 0.052, 0.075, gold, 8)
+    k.cyl(side, 0.302, edge + 0.13, 0.061, 0.061, 0.084, brass, 8)
   }
+  mooringLine(k, right, edge + 0.13)
   for (const slot of millSlots) {
     k.box(slot, height - 0.018, edge + 0.055, 1.34, 0.045, 0.11, gold)
     if (slot < right) continue
-    k.cyl(slot + 0.95, 0.455, edge + 0.05, 0.067, 0.069, 1.169, blue, 9)
-    k.cyl(slot + 0.95, 1.02, edge + 0.05, 0.072, 0.072, 0.06, chalk, 9)
+    const post = slot + 0.95
+    k.box(post, height + 0.018, edge + 0.104, 0.224, 0.04, 0.207, blue)
+    k.cyl(post, 0.455, edge + 0.104, 0.067, 0.067, 1.169, blue, 8)
+    k.cyl(post, 1.02, edge + 0.104, 0.072, 0.072, 0.06, chalk, 8)
   }
 }
+
+// Blue box pontoons with non-slip concrete tops (w165371916). Put the
+// dark waterline, rubbing strip and mooring hardware inside the footprint.
+function landing(k: Kit) {
+  const { length } = millLanding
+  const { edge, height } = millGate
+  const span = length / 8
+  k.box(length / 2, 0.014, edge / 2, length, 0.133, -edge, wetEdge)
+  // The blue backing also closes the joints between anti-slip panels.
+  k.box(length / 2, height - 0.094, edge / 2 + 0.003, length, 0.18, -edge - 0.006, marineBlue)
+  for (let i = 0; i < 8; i++) {
+    const x = (i + 0.5) * span
+    k.box(x, height - 0.021, edge / 2, span - 0.014, 0.042, -edge - 0.056, deck)
+    k.box(x, 0.173, edge + 0.019, span - 0.026, 0.068, 0.038, '#837057')
+    if (i) for (const z of [-0.18, edge + 0.221]) k.box(i * span, height, z, 0.173, 0.01, 0.082, steel)
+  }
+  hireGate(k)
+}
+
+// A small print of the timber bridge on the river side, built from the
+// same instanced colours as the kiosk. No extra texture or sign canvas.
+function bridgePrint(k: Kit) {
+  const timber = '#703c28'
+  k.box(0, 0, 0, 0.813, 0.451, 0.007, '#ffeac2')
+  k.box(0, -0.146, 0.006, 0.813, 0.159, 0.006, '#317977')
+  k.cyl(-0.135, 0.159, 0.006, 0.049, 0.049, 0.006, '#eea54a', 8, Math.PI / 2)
+  for (const s of [-1, 1]) {
+    k.box(0.354 * s, -0.023, 0.01, 0.105, 0.126, 0.005, '#59643b')
+    k.box(0.194 * s, 0.064, 0.014, 0.385, 0.026, 0.006, timber, 0, 0, -s * 0.221)
+    k.box(0.226 * s, 0.009, 0.018, 0.251, 0.023, 0.005, timber, 0, 0, -s * 0.464)
+  }
+  k.box(0, 0.085, 0.021, 0.324, 0.024, 0.006, timber)
+  k.box(0.061, -0.134, 0.014, 0.304, 0.032, 0.006, '#542b29')
+  k.box(0.16, -0.083, 0.018, 0.013, 0.178, 0.006, timber, 0, 0, -0.31)
+}
+
+function ticketHatch(k: Kit, riverSide: boolean) {
+  const paint = '#edece4'
+  k.sign(0, 2.626, 1.481, 3.018, 0.432, 'SCUDAMORE’S', 'transparent', '#eeebe1', 0, {
+    font: 'Arial,sans-serif',
+    weight: 500,
+    height: 0.94,
+    tracking: 0.041,
+    raised: true,
+    border: false,
+  })
+  // Recesses thinner than a pixel flash white when seen across the pond.
+  k.box(0, 0.573, 1.25, 4.325, 0.697, 0.174, paint)
+  for (const y of [0.454, 0.682]) k.box(0, y, 1.338, 4.24, 0.02, 0.006, '#c6c9c0')
+  k.box(0, 0.948, 1.249, 4.352, 0.089, 0.389, ink)
+  k.box(0, 0.975, 1.445, 4.352, 0.038, 0.019, '#ab906d')
+  k.box(0, 2.042, 1.248, 4.205, 0.062, 0.124, ink)
+  for (const x of [-1.512, 1.512]) k.box(x, 1.509, 1.181, 1.03, 1.048, 0.055, 'glass:#506572')
+  for (const j of [-1, 0, 1]) k.box(j * 0.996, 1.65, 1.27, 0.056, 1.434, 0.083, ink)
+
+  // The two centre bays are open. Recess the back wall and shelf,
+  // and set a small rack of folded leaflets against the counter.
+  k.box(0, 1.628, 0.423, 4.215, 1.501, 0.075, '#47423a')
+  k.box(0, 0.939, 0.722, 4.213, 0.097, 0.804, '#705442')
+  k.box(-0.074, 1.714, 0.502, 1.652, 0.046, 0.177, '#866448')
+  for (const x of [-0.58, 0.08, 0.39]) k.box(x, 1.806, 0.525, 0.25, 0.136, 0.105, '#d1c6aa')
+  k.box(-0.492, 1.112, 1.039, 0.425, 0.238, 0.067, ink, -0.18)
+  k.box(-0.492, 1.115, 1.074, 0.371, 0.185, 0.017, 'glass:#30404d', -0.18)
+  const covers = ['#288783', '#d4a459', '#9d3854', '#2c6892']
+  for (const [i, colour] of covers.entries()) {
+    const x = 0.215 + i * 0.182
+    k.box(x, 1.126, 1.199, 0.162, 0.253, 0.063, colour, -0.2)
+    k.box(x, 1.173, 1.224, 0.129, 0.041, 0.012, paint, -0.2)
+  }
+  k.box(0.485, 1.029, 1.279, 0.781, 0.079, 0.041, '#714831')
+
+  k.box(-1.512, 1.532, 1.238, 0.873, 0.739, 0.069, '#162f47')
+  if (riverSide) {
+    k.sign(-1.512, 1.751, 1.278, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf')
+    k.at(-1.512, 1.419, 1.275, 0, () => bridgePrint(k))
+    return
+  }
+  k.sign(-1.512, 1.748, 1.278, 0.813, 0.221, 'PUNT TOURS', '#204975', '#eddaaf')
+  k.sign(-1.512, 1.518, 1.278, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf')
+  k.sign(-1.512, 1.312, 1.278, 0.813, 0.196, 'PRIVATE HIRE', '#204975', '#eddaaf')
+}
+
 function wharf(k: Kit) {
   // The kiosk and floating landing sit west of the mapped edge of the
   // pond. Leave Mill Lane and the cycle bridge unobstructed.
   k.at(-107.02, 0, 276.89, 0, () => {
     const paint = '#edece4',
       roof = 'metal:#303b47'
-    k.box(0, 0.088, 0, 3.89, 0.236, 6.137, blue)
-    for (let i = 0; i < 39; i++) k.box(0, 0.209, (i - 19) * 0.155, 3.917, 0.034, 0.15, '#927e69')
+    k.box(0, 0.008, 0, 3.89, 0.128, 6.137, wetEdge)
+    k.box(0, 0.131, 0, 3.83, 0.148, 6.125, marineBlue)
+    for (const z of [-2.04, 0, 2.04]) k.box(0, 0.205, z, 3.826, 0.042, 2.029, deck)
     k.box(0, 2.623, 0, 2.92, 0.516, 4.7, roof)
     k.box(0, 2.901, 0, 3.048, 0.132, 4.849, ink)
+    k.box(0, 2.355, 0, 2.963, 0.061, 4.731, ink)
     for (const side of [-1, 1]) {
+      k.box(side * 1.925, 0.166, 0, 0.031, 0.073, 6.101, '#837057')
+      for (const z of [-2.741, 0, 2.741]) k.box(side * 1.92, 0.081, z, 0.058, 0.282, 0.134, wetEdge)
       k.box(0, 1.311, side * 2.189, 2.614, 2.188, 0.144, paint)
       k.box(0, 1.63, side * 2.281, 1.993, 1.211, 0.043, 'glass:#78909a')
       k.box(0, 1.621, side * 2.304, 0.047, 1.254, 0.046, ink)
       for (const s of [-1, 1]) k.box(s * 1.233, 1.322, side * 2.107, 0.186, 2.208, 0.222, paint)
-      k.box(side * 1.24, 0.573, 0, 0.142, 0.697, 4.325, paint)
-      k.box(side * 1.259, 0.948, 0, 0.357, 0.089, 4.352, roof)
-      k.box(side * 1.181, 1.65, 0, 0.055, 1.374, 4.188, 'glass:#9cb7be')
-      for (const j of [-1, 0, 1]) k.box(side * 1.27, 1.65, j * 0.996, 0.083, 1.434, 0.056, ink)
-      for (let i = 0; i < 3; i++) k.box(side * 1.342, 0.368 + 0.145 * i, 0, 0.02, 0.019, 4.233, '#acbabf')
+      k.at(0, 0, 0, (side * Math.PI) / 2, () => ticketHatch(k, side < 0))
     }
 
     k.sign(0.596, 1.386, -2.318, 0.666, 0.853, 'PUNTING', '#224773', '#f0d383', Math.PI)
-    k.sign(1.341, 1.748, 0.498, 0.813, 0.221, 'PUNT TOURS', '#204975', '#eddaaf', Math.PI / 2)
-    k.sign(1.341, 1.518, 0.498, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf', Math.PI / 2)
-    k.sign(1.341, 1.312, 0.498, 0.813, 0.196, 'PRIVATE HIRE', '#204975', '#eddaaf', Math.PI / 2)
   })
   // The north bank runs behind the Laundress Lane buildings.
-  const { x, z, yaw, length: len } = millLanding
-  k.at(x, 0, z, yaw, () => {
-    k.box(len / 2, 0.082, millGate.edge / 2, len, 0.239, -millGate.edge, blue)
-    for (let i = 0; i < 9; i++) k.box(len / 2, 0.209, -0.089 - i * 0.178, len, 0.043, 0.168, '#8f816a')
-    hireGate(k)
-  })
-  rail(k, [-105.364, 274.099], [-108.79, 271.888])
-  rail(k, [-105.31, 279.911], [-111.13, 283.098])
-  rail(k, [-111.19, 283.103], [-120.06, 288.166])
+  const { x, z, yaw } = millLanding
+  k.at(x, 0, z, yaw, () => landing(k))
+  const bend: Vec2 = [-111.13, 283.098]
+  rail(k, [-105.364, 274.099], [x, z], 0, true)
+  rail(k, [-105.31, 279.911], bend, 0, true)
+  rail(k, bend, [-120.06, 288.166])
 }
 function architecture(k: Kit) {
   house(k)
@@ -231,12 +345,13 @@ export function MillLane() {
   return (
     <>
       <Model paint={architecture} />
+      <MillAttendant />
       {(['north', 'west', 'station'] as const).map((key) => (
         <mesh key={key} receiveShadow geometry={geo[key]}>
           <meshStandardMaterial
             map={photo('/mill-lane/' + key + '.jpg')}
             roughness={0.9}
-            color={key === 'west' ? '#fffaf4' : '#deddda'}
+            color={key === 'north' ? '#deddda' : '#fffaf4'}
           />
         </mesh>
       ))}

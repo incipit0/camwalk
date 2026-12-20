@@ -4,6 +4,7 @@ import { type Feature, type Vec2 } from '../geo'
 import type { Kit } from './kit'
 import { bridges, length, yawOf } from './streetPlan'
 import { coursing, surfaceCover } from './Stonework'
+import { silverFacing } from './SilverVault'
 
 const sides = [-1, 1]
 const coping = '#d8cbb2',
@@ -65,7 +66,7 @@ function stoneBridge(k: Kit, f: Feature) {
     // from the precisely sampled arch up to the thinner paving slab.
     k.tri([a[0], y, a[1]], [b[0], y, b[1]], [c[0], Y, c[1]], paving)
     k.tri([a[0], y, a[1]], [c[0], Y, c[1]], [d[0], Y, d[1]], paving)
-    if (!approach) {
+    if (!approach && !silver) {
       k.tri([a[0], bottom, a[1]], [c[0], end, c[1]], [b[0], bottom, b[1]], base)
       k.tri([a[0], bottom, a[1]], [d[0], end, d[1]], [c[0], end, c[1]], base)
     }
@@ -76,6 +77,9 @@ function stoneBridge(k: Kit, f: Feature) {
     for (const side of sides) {
       const [x, z] = side < 0 ? a : b
       k.at(x, 0, z, angle, () => {
+        // SouthPaving supplies the balustrade. SilverVault closes the
+        // underside with the same arch chords as the punt clearance test.
+        if (silver) return silverFacing(k, i, side, dx, y, Y, bottom, end)
         const left: [number, number, number] = [0, bottom, 0],
           right: [number, number, number] = [dx, end, 0],
           above: [number, number, number] = [0, y, 0],
@@ -100,8 +104,6 @@ function stoneBridge(k: Kit, f: Feature) {
           0,
           Math.atan2(end - bottom, dx)
         )
-        // Silver Street has its own balustrade in SouthPaving.
-        if (silver) return
         if (trinity) {
           // James Essex's 1765 bridge has a solid ashlar parapet.
           // https://historicengland.org.uk/listing/the-list/list-entry/1331804

@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
-import { useFrame, type RootState } from '@react-three/fiber'
+import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { nightGlow, riverTime, wetness } from './materials'
+import { SilverVault } from './SilverVault'
 import { nearest } from './streetPlan'
 import { mirrorDistance, nearRiver, river } from './streetFrustum'
 
@@ -25,7 +26,7 @@ function inView(frustum: T.Frustum, vertices: T.Vector3[]) {
 
 // One shared planar reflection across the mapped river polygons. Render the
 // extra pass only near a bank. The distant surface uses the HDR sky instead.
-export function makeRiverMirror() {
+export function makeRiverMirror(renderer: T.WebGLRenderer) {
   const vertices: T.Vector3[] = []
   for (const f of river) {
     const rings = [f.points, ...(f.holes ?? [])].map((r) => r.map(([x, z]) => new T.Vector2(x, -z)))
@@ -69,19 +70,38 @@ export function makeRiverMirror() {
           return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
                      mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
         }
+        float ripple(vec2 p,vec2 span,vec2 scale,vec2 phase){
+          // A pixel near the horizon can cover several metres of river.
+          // Fade each octave before its reflections break into single pixels.
+          vec2 cells=span*scale;
+          return (noise(p*scale+phase)-.5)/(1.+dot(cells,cells));
+        }
         void main(){
-          vec2 drift=vec2(.28,-.59)*time;
-          float broad=noise(point*vec2(1.,2.7)+drift)-.5;
-          float small=noise(point*vec2(4.4,12.)-drift*1.6+broad)-.5;
-          float chop=noise(point*vec2(10.,21.)+time*1.35)-.5;
-          vec2 offset=vec2(broad*.018+small*.012,small*.033+broad*.023+chop*(.009+.013*rain));
+          // World space keeps the wave fronts steady through a turn. Let
+          // the long ripples travel north-west through the Queens' reach
+          // at 25 cm/s, with shorter ripples running back at 9 cm/s.
+          vec2 p=mat2(.8,-.6,.6,.8)*point;
+          vec2 drift=vec2(.035,-.45)*time;
+          vec2 span=fwidth(p);
+          float broad=ripple(p,span,vec2(.68,1.8),drift);
+          float small=ripple(p,span,vec2(3.25,10.),-drift*2.+broad);
+          float chop=ripple(p,span,vec2(8.,19.),vec2(time*1.35));
+          vec2 offset=vec2(broad*.011+small*.007,(small+broad)*.021+chop*(.008+.009*rain));
           vec2 uv=reflection.xy/reflection.w;
           vec3 scene=texture2D(tDiffuse,clamp(uv+offset,.001,.999)).rgb;
-          float dist=distance(point,vec2(cameraPosition.x,-cameraPosition.z));
-          float fresnel=1.-clamp(cameraPosition.y/max(1.,dist),0.,1.);
-          vec3 silt=vec3(.032,.087,.067)*(1.-night*.86)*(1.+broad*.35);
-          vec3 col=mix(silt,scene*vec3(.54,.67,.63),.16+.6*fresnel);
-          col+=vec3(.36)*smoothstep(.57,.82,small+chop)*(1.-night);
+          vec2 view=point-vec2(cameraPosition.x,-cameraPosition.z);
+          float h=cameraPosition.y+.011;
+          float grazing=1.-h*inversesqrt(max(.001,dot(view,view)+h*h));
+          float fresnel=clamp(.13+.58*grazing+.095*broad+.065*small,0.,1.);
+          vec3 silt=vec3(.05,.086,.061)*(1.-night*.86)*(1.+broad*.36+small*.18+chop*.1);
+          vec3 col=mix(silt,scene*vec3(.64,.70,.67),fresnel);
+          // Catch skylight along a narrow part of each crest. Deep shade
+          // under Silver Street leaves just the faint broken contours.
+          float sky=smoothstep(.024,.47,dot(scene,vec3(.21,.72,.07)));
+          float ridge=small+.35*chop-.165;
+          float crest=smoothstep(.075,.435,broad*.38+chop);
+          float glint=crest*(1.-smoothstep(.018,.105,abs(ridge)));
+          col+=vec3(.155,.15,.14)*glint*(.14+.86*sky)*(1.-night)*(1.-.72*rain);
           gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -89,6 +109,13 @@ export function makeRiverMirror() {
       `,
     },
   })
+  // Reflector defaults to RGBA16F even when the phone can only render
+  // into RGBA8. Select the attachment before Three first binds the mirror.
+  if (
+    !renderer.extensions.has('EXT_color_buffer_float') &&
+    !renderer.extensions.has('EXT_color_buffer_half_float')
+  )
+    water.getRenderTarget().texture.type = T.UnsignedByteType
   water.position.y = -0.011
   water.rotation.x = -Math.PI / 2
   const mat = water.material as T.ShaderMaterial
@@ -124,7 +151,8 @@ export function makeRiverMirror() {
   return { mirror: water, update }
 }
 export function River() {
-  const { mirror, update } = useMemo(makeRiverMirror, [])
+  const renderer = useThree((state) => state.gl)
+  const { mirror, update } = useMemo(() => makeRiverMirror(renderer), [renderer])
   useEffect(
     () => () => {
       mirror.dispose()
@@ -133,5 +161,10 @@ export function River() {
     [mirror]
   )
   useFrame(update)
-  return <primitive object={mirror} />
+  return (
+    <>
+      <primitive object={mirror} />
+      <SilverVault />
+    </>
+  )
 }

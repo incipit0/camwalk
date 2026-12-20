@@ -5,7 +5,11 @@ import { StreetFrustum } from '../streetFrustum'
 import { puntRoutes, type PuntPose } from './puntMotion'
 import { HireTraffic, type Hull } from './hireFleet'
 import { poleStroke } from './poleStroke'
+import { poleWater } from './poleWater'
 import { puntSpace } from './puntSpace'
+import { puntWake } from './puntWake'
+import { riverViewDistance } from './riverFigures'
+import { silverVisitors } from './silverVisitors'
 import { reportStreetSound } from './sources'
 
 const sides = [-1, 1]
@@ -22,10 +26,22 @@ const nearCam = ({ x, z }: T.Vector3) => x < -5 && x > -360 && z > -390 && z < 5
 
 // One draw per primitive across the fleet. Only animate visible crews, with
 // both the reflected and the direct views sharing the same transforms.
-export function puntFleet() {
+export function puntFleet(scene?: T.Scene) {
+  const root = new T.Group()
   const group = new T.Group()
   const routes = puntRoutes()
   const space = puntSpace(routes)
+  const wake = puntWake(routes.length, { beam: 0.68, reach: 3.48 })
+  const plants = poleWater(routes.length, scene)
+  root.add(group, wake.mesh, plants.mesh)
+  const trails = routes.map(() => ({
+    x: 0,
+    z: 0,
+    yaw: 0,
+    speed: 0,
+    guide: { heel: new T.Vector3(), tip: new T.Vector3() },
+  }))
+  const active: ((typeof trails)[number] | undefined)[] = []
   const material = new T.MeshLambertMaterial()
   function batch(geometry: T.BufferGeometry, perBoat: number) {
     const capacity = routes.length * perBoat
@@ -183,13 +199,17 @@ export function puntFleet() {
   function link(tint: number, r: number, a: T.Vector3, b: T.Vector3) {
     rod(tint, r, -a.z, a.y, -a.x, -b.z, b.y, -b.x)
   }
-  function punter(pose: PuntPose, id: number) {
+  function punter(pose: PuntPose, id: number, visible: boolean) {
     guide.sample(pose.phase, pose.stroke)
     const { waist, head, heel, tip, limbs } = guide
     body.position.set(-3.01, 0.326, -0.27)
     body.rotation.y = 0
     body.updateMatrix()
     body.matrixWorld.multiplyMatrices(boat.matrixWorld, body.matrix)
+    const pole = trails[id].guide
+    pole.heel.set(-heel.z, heel.y, -heel.x).applyMatrix4(body.matrixWorld)
+    pole.tip.set(-tip.z, tip.y, -tip.x).applyMatrix4(body.matrixWorld)
+    if (!visible) return
     frame = body
     const waistcoat = id % 2 ? 0x426886 : navy,
       cloth = 0xf4efe3,
@@ -224,6 +244,7 @@ export function puntFleet() {
 
   const frustum = new StreetFrustum()
   const bounds = new T.Sphere(new T.Vector3(), 6)
+  let visitors: ReturnType<typeof silverVisitors> | undefined
   function update(
     camera: T.Camera,
     t: number,
@@ -234,30 +255,61 @@ export function puntFleet() {
   ) {
     space.clear()
     const eye = camera.position
-    group.visible = false
-    if (night || !nearCam(eye)) return
+    group.visible = wake.mesh.visible = plants.mesh.visible = false
+    if (visitors) visitors.mesh.visible = false
+    if (night || !nearCam(eye)) {
+      // Clear the old track once, including any pole midway through a dip.
+      if (active.length) {
+        active.length = 0
+        wake.update(camera, t, active, xr)
+        plants.update(camera, t, active, xr)
+      }
+      return
+    }
     frustum.update(camera)
+    if (!rain && (eye.x + 141.3) ** 2 + (eye.z - 236.8) ** 2 < riverViewDistance ** 2) {
+      if (!visitors) {
+        visitors = silverVisitors()
+        root.add(visitors.mesh)
+      }
+      // The pair stand above the water. Let each camera cull their mesh
+      // independently so a downward view can still see their reflection.
+      visitors.mesh.visible = true
+      visitors.update(t, hires)
+    }
     for (const mesh of batches) mesh.count = 0
     for (let id = 0; id < routes.length; id++) {
+      active[id] = undefined
       if (rain && (id % 2 || id >= 6)) continue
       const pose = space.sample(id, t, hires)
       const { x, z, yaw, speed, ashore } = pose
       const distance = (x - eye.x) ** 2 + (z - eye.z) ** 2
       if (distance < 25 ** 2) reportStreetSound('punt', x, z, speed)
+      if (distance > riverViewDistance ** 2) continue
+      // A guide that has just passed behind us can still leave a visible
+      // trail. Guides face +X, whereas the hire boats face -Z.
+      const trail = trails[id]
+      trail.x = x
+      trail.z = z
+      trail.yaw = yaw - PI / 2
+      trail.speed = speed
+      active[id] = trail
       bounds.center.set(x, 0, z)
-      if (distance > 95 ** 2 || (!xr && !frustum.intersectsSphere(bounds))) continue
+      const visible = xr || frustum.intersectsSphere(bounds)
+      distant = distance >= 36 ** 2
+      if (!visible && distant) continue
+      boat.position.set(x, -0.025 + 0.011 * sin(1.8 * t + id), z)
+      boat.rotation.set(
+        0.012 * sin(1.2 * t + id) + 0.037 * sin(ashore * PI),
+        yaw,
+        0.004 * sin(1.5 * t - id),
+        'YXZ'
+      )
+      boat.updateMatrixWorld()
+      // Keep nearby pole contacts audible even outside the frame.
+      punter(pose, id, visible)
+      if (!visible) continue
       group.visible = true
-      distant = distance > 36 ** 2
-      boat.position.set(x, 0, z)
-      boat.rotation.set(0, yaw, 0, 'YXZ')
-      boat.updateMatrixWorld()
-      if (speed > 0.1)
-        for (const s of sides)
-          rod(0x849c93, 0.013, -3.1, 0.008, s * 0.719, -3.1 - speed * 2, 0.008, s * (0.727 + speed * 0.49))
-      boat.position.y = -0.025 + 0.011 * sin(1.8 * t + id)
-      boat.rotation.x = 0.012 * sin(1.2 * t + id) + 0.037 * sin(ashore * PI)
-      boat.rotation.z = 0.004 * sin(1.5 * t - id)
-      boat.updateMatrixWorld()
       hull(id)
       for (const side of sides) {
         const first = 3 * id + (side > 0 ? 3 : 0)
@@ -265,8 +317,9 @@ export function puntFleet() {
         passenger(first + 1, 2.02 * side, -0.29, -side, t)
         if (id % 2 === 0) passenger(first + 2, 0.36 * side, 0.084 * side, side, t)
       }
-      punter(pose, id)
     }
+    wake.update(camera, t, active, xr)
+    plants.update(camera, t, active, xr)
     if (!group.visible) return
     for (const mesh of batches) {
       const colors = mesh.instanceColor!
@@ -279,13 +332,17 @@ export function puntFleet() {
   }
   function dispose() {
     space.clear()
+    root.removeFromParent()
+    wake.dispose()
+    plants.dispose()
+    visitors?.dispose()
     for (const mesh of batches) {
       mesh.dispose()
       mesh.geometry.dispose()
     }
     material.dispose()
   }
-  return { group, update, dispose }
+  return { root, group, wake, plants, update, dispose }
 }
 
 export function Punting({ rain, night }: { rain: boolean; night: boolean }) {
@@ -294,17 +351,16 @@ export function Punting({ rain, night }: { rain: boolean; night: boolean }) {
   const fleet = useRef<ReturnType<typeof puntFleet>>()
   useEffect(
     () => () => {
-      fleet.current?.group.removeFromParent()
       fleet.current?.dispose()
       fleet.current = undefined
     },
     []
   )
-  useFrame(({ camera, clock, gl }) => {
+  useFrame(({ camera, clock, gl, scene }) => {
     if (!fleet.current) {
       if (night || !nearCam(camera.position) || !root.current) return
-      fleet.current = puntFleet()
-      root.current.add(fleet.current.group)
+      fleet.current = puntFleet(scene)
+      root.current.add(fleet.current.root)
     }
     fleet.current.update(camera, clock.elapsedTime, rain, night, gl.xr.isPresenting, hires)
   })

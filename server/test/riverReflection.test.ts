@@ -5,8 +5,20 @@ import { WebGLProperties } from 'three/src/renderers/webgl/WebGLProperties.js'
 import { WebGLRenderLists } from 'three/src/renderers/webgl/WebGLRenderLists.js'
 import { makeRiverMirror } from '../../client/src/three/River'
 
+const renderer = (supported?: string) =>
+  ({ extensions: { has: (name: string) => name === supported } }) as T.WebGLRenderer
+
+test('The river mirror uses a renderable colour attachment on a direct WebGL canvas', () => {
+  for (const supported of [undefined, 'EXT_color_buffer_float', 'EXT_color_buffer_half_float']) {
+    const { mirror } = makeRiverMirror(renderer(supported))
+    assert.equal(mirror.getRenderTarget().texture.type, supported ? T.HalfFloatType : T.UnsignedByteType)
+    mirror.dispose()
+    mirror.geometry.dispose()
+  }
+})
+
 test('Turning away from the Cam releases only the idle reflection and returning enables it again', () => {
-  const { mirror, update } = makeRiverMirror()
+  const { mirror, update } = makeRiverMirror(renderer('EXT_color_buffer_float'))
   const scene = new T.Scene()
   scene.add(mirror)
   const camera = new T.PerspectiveCamera(75, 1100 / 650, 0.08, 310)
@@ -68,7 +80,7 @@ test('Turning away from the Cam releases only the idle reflection and returning 
 })
 
 test('A zoomed view over water keeps the reflection even when all shore vertices are off screen', () => {
-  const { mirror, update } = makeRiverMirror()
+  const { mirror, update } = makeRiverMirror(renderer('EXT_color_buffer_float'))
   const scene = new T.Scene()
   scene.add(mirror)
   const camera = new T.PerspectiveCamera(75, 1100 / 650, 0.08, 310)

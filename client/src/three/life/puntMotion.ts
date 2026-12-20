@@ -115,21 +115,21 @@ export function puntRoutes() {
       1.14,
       1
     ),
-    // Mill Pond. Turn along the south bank to keep the launch line clear of
-    // the stern pole. For the wharf and moored fleet, see the May 2026 view
+    // Mill Pond. Turn along the south bank to leave room for the stern to
+    // swing out of Mill Lane. For the wharf and fleet, see the May 2026 view
     // by Tilman2007 (client/public/mill-lane/credits.html).
     reach(
       [
-        [-126.1, 280.6],
+        [-131.6, 284.1],
         [-138.4, 285.1],
         [-150.2, 290.4],
         [-153.4, 293.3],
         [-152.2, 296],
         [-147.3, 294.8],
         [-136.8, 288.9],
-        [-124.3, 285],
-        [-121.3, 281.9],
-        [-122.1, 280],
+        [-129.8, 289],
+        [-126.9, 286.4],
+        [-128, 284.2],
       ],
       0.78,
       2
