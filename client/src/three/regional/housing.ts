@@ -1,5 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
-import type { Elevation } from '../blocks/types'
+import type { StreetElevation } from './groundFloor'
 import { type Kit, terrain } from '../kit'
 import { occupies } from '../streetPlan'
 
@@ -213,7 +213,7 @@ function sash(k: Kit, x: number, y: number, w: number, h: number, head: string) 
 export function paintHouseFront(
   k: Kit,
   plan: Plan,
-  { w, h, x, z, yaw }: Elevation,
+  { w, h, x, z, yaw, ground }: StreetElevation,
   wall: string,
   rise: number,
   ridge: number | undefined,
@@ -230,18 +230,32 @@ export function paintHouseFront(
     const cols = Math.max(2, Math.round(unit / 2.65))
     const bay = unit / cols
     const door = centre + side * (unit / 2 - Math.max(0.95, Math.min(bay * 0.53, 1.17)))
-    entrance(k, door, doors[(seed + 3 * j) % doors.length], head)
+    // A single terrace outline can span several metres of relief. Each
+    // house meets its own path, with the same eaves and upper windows.
+    const step = ground?.threshold(door) ?? 0
+    const paint = doors[(seed + 3 * j) % doors.length]
+    // Bed the stone another 2 cm into the lower edge on a crossfall.
+    if (step) k.at(0, step - 0.02, 0, 0, () => entrance(k, door, paint, head))
+    else entrance(k, door, paint, head)
     if (pavement) entrancePath(k, pavement, x, z, yaw, door)
     for (let col = 0; col < cols; col++) {
       const atDoor = col === (side > 0 ? cols - 1 : 0)
       const axis = atDoor ? door : centre + (col + 0.5) * bay - unit / 2
       for (let l = atDoor ? 1 : 0; l < floors; l++) {
         const width = Math.min(bay * 0.61, l ? 1.13 : 1.54)
-        const height = Math.min(storey * 0.5, l ? 1.53 : 1.72)
-        sash(k, axis, (l + 0.51) * storey, width, height, head)
+        const full = Math.min(storey * 0.5, l ? 1.53 : 1.72)
+        // Leave room for the lintel, the upper sill and a brick course.
+        const centre = (l + 0.51) * storey + (l ? 0 : Math.min(step, storey - full - 0.4))
+        const bottom = !l && ground ? ground.sill(axis, width) : l === 1 && atDoor ? step + 2.86 : -Infinity
+        const height = Math.min(full, centre + full / 2 - bottom)
+        if (height >= 0.4) sash(k, axis, centre + (full - height) / 2, width, height, head)
       }
     }
-    if (j && j % 2 === 0) k.cyl(centre - unit / 2, h / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27, iron, 7)
+    if (j && j % 2 === 0) {
+      const pipe = centre - unit / 2
+      const base = ground?.plinth ?? 0
+      k.cyl(pipe, (h + base) / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27 - base, iron, 7)
+    }
     if (rise && (count > 1 || unit > 3.6) && j % 2 === 0) {
       const cx = centre + (j + 1 < count ? unit / 2 : side * (unit / 2 - 0.68))
       const top = h + (ridge ? rise + 0.78 : 2.03),

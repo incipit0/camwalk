@@ -86,8 +86,9 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         // The street normal is always the local positive Z axis. A front
         // point is the first endpoint in the original, un-reversed ring.
         const facade = start === front
-        if (profile && !model && (civic || institution || structure))
-          face.ground = groundFloor(face, level, profile)
+        // Even a level road can have a raised pavement at the door.
+        // Allow one masonry course of variation on secondary walls.
+        if (profile && !model) face.ground = groundFloor(face, level, profile, facade ? 0 : 0.075)
         if (home) return paintOtherHome(k, home, face, facade, pavement)
         if (workplace) return paintWorkplace(k, workplace, face, facade)
         if (civic) return paintCivic(k, civic, face, facade)
@@ -98,10 +99,17 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         if (institution && paintInstitution(k, institution, face, facade)) return
         k.box(0, h - 0.05, 0.028, w, 0.17, 0.26, 'stone:#a99e90')
         if (industrial) return
+        const { ground } = face
         if (facade) {
-          k.box(0, 0.154, 0.047, w, 0.326, 0.157, 'stone:#91877a')
+          // A long terrace can span several metres of relief. Keep
+          // the stone course near the foot of the wall even at its
+          // downhill end, leaving the brickwork above it exposed.
+          const bottom = ground?.plinth ?? -0.009
+          const top = 0.317 + (ground?.low ?? 0)
+          k.box(0, (bottom + top) / 2, 0.047, w, top - bottom, 0.157, 'stone:#91877a')
           k.box(0, h - 0.254, 0.081, w, 0.088, 0.224, 'metal:#4e4841')
-          k.cyl(0.198 - w / 2, h / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27, 'metal:#4e4841', 7)
+          const end = ground?.plinth ?? 0
+          k.cyl(0.198 - w / 2, (h + end) / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27 - end, 'metal:#4e4841', 7)
           if (plan) {
             paintHouseFront(k, plan, face, tint, rise, ridge, pavement)
             return
@@ -115,20 +123,29 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         }
         const bays = Math.max(1, Math.round(w / 3.18))
         const door = house ? (id % 2 ? 0 : bays - 1) : Math.floor(bays / 2)
-        for (let j = 0; j < bays; j++)
-          for (let l = 0; l < floors; l++) {
-            const x = w * ((j + 0.5) / bays - 0.5),
-              y = (h * (l + 0.53)) / floors
-            if (facade && !l && j === door && h / floors >= 2.54) {
-              doorway(k, x, w / bays, college, paints[id % paints.length])
-              continue
-            }
-            const width = Math.min(1.45, (w / bays) * 0.55),
-              height = Math.min((h / floors) * 0.55, 2.32)
+        const width = Math.min(1.45, (w / bays) * 0.55)
+        const full = Math.min((h / floors) * 0.55, 2.32)
+        for (let j = 0; j < bays; j++) {
+          const x = w * ((j + 0.5) / bays - 0.5)
+          const entry = facade && j === door && h / floors >= 2.54
+          const fit = entry && ground ? { step: ground.threshold(x), plinth: ground.plinth } : undefined
+          if (entry) doorway(k, x, w / bays, college, paints[id % paints.length], fit)
+          for (let l = entry ? 1 : 0; l < floors; l++) {
+            const centre = (h * (l + 0.53)) / floors
+            const sill =
+              !l && ground
+                ? ground.sill(x, width)
+                : l === 1 && fit
+                  ? fit.step + (college ? 3.25 : 2.72)
+                  : -Infinity
+            const height = Math.min(full, centre + full / 2 - sill)
+            if (height < 0.4) continue
+            const y = centre + (full - height) / 2
             k.box(x, y, 0.028, width, height, 0.089, 'sash:#eadfc8')
             k.box(x, y - height / 2, 0.05, width + 0.24, 0.116, 0.224, 'stone:#bdb6a5')
             if (facade) k.box(x, y + height / 2 + 0.054, 0.052, width + 0.142, 0.144, 0.143, 'stone:#dac6a9')
           }
+        }
       })
     }
   }

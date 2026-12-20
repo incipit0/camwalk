@@ -25,6 +25,7 @@ export function groundFloor(
   return {
     // Extend the projecting course down to the same footing as the shell.
     plinth: base,
+    low,
     threshold(u: number) {
       return walkHeight(x + c * u + s * 0.25, z - s * u + c * 0.25) - level
     },

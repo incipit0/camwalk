@@ -3,6 +3,7 @@ import { region } from '../../geo/region'
 import { nearest, roadWidth } from '../streetPlan'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
+import type { StreetElevation } from './groundFloor'
 import { entrancePath, type Pavement } from './housing'
 
 // These are elevation estimates. In particular, a stair bay doesn't identify
@@ -129,8 +130,7 @@ export function apartmentPlan(b: Feature, h: number, floors: number, front?: Vec
 
 // The shallow side lights, intercom and paired leaves sit behind the
 // masonry reveals. Only the high canopy extends beyond the walking radius.
-function entrance(k: Kit, x: number, bay: number, pitch: number, floors: number, trim: string) {
-  const w = Math.min(2.35, bay - 0.56)
+function entrance(k: Kit, x: number, w: number, trim: string) {
   const door = Math.min(1.62, w - 0.28)
   k.box(x, 1.25, 0.044, w, 2.5, 0.12, frame)
   k.box(x, 2.3, 0.11, w - 0.16, 0.24, 0.035, glass)
@@ -146,20 +146,36 @@ function entrance(k: Kit, x: number, bay: number, pitch: number, floors: number,
   for (let i = 0; i < 4; i++) k.box(x + w / 2 - 0.088, 1.23 + i * 0.047, 0.17, 0.081, 0.021, 0.022, frame)
   k.box(x, 2.558, 0.33, w + 0.46, 0.148, 0.77, trim)
   k.box(x, 2.634, 0.334, w + 0.495, 0.052, 0.814, frame)
-  // Narrow vertical landing lights break the horizontal run of casements.
+}
+
+// Keep the landing lights aligned across the building. A canopy on the
+// uphill side may need the first landing sill raised to clear its top.
+function landings(k: Kit, x: number, w: number, pitch: number, floors: number, trim: string, step: number) {
   const span = w * 0.67
-  k.box(x, ((floors + 1) * pitch) / 2 - 0.05, 0.027, span + 0.26, (floors - 1) * pitch - 0.1, 0.09, trim)
+  const rise = Math.max(0, step + 2.68 - pitch)
+  const panel = (floors - 1) * pitch - 0.1 - rise
+  if (panel <= 0) return
+  k.box(x, ((floors + 1) * pitch + rise) / 2 - 0.05, 0.027, span + 0.26, panel, 0.09, trim)
   for (let i = 1; i < floors; i++) {
-    const y = (i + 0.45) * pitch
-    k.box(x, y, 0.083, span, pitch - 0.59, 0.062, glass)
-    k.box(x, y, 0.124, 0.063, pitch - 0.53, 0.058, frame)
+    const lift = i === 1 ? rise : 0
+    const y = (i + 0.45) * pitch + lift / 2
+    const height = pitch - 0.59 - lift
+    if (height < 0.4) continue
+    k.box(x, y, 0.083, span, height, 0.062, glass)
+    k.box(x, y, 0.124, 0.063, pitch - 0.53 - lift, 0.058, frame)
     k.box(x, y + 0.26, 0.128, span, 0.072, 0.053, frame)
-    k.box(x, y - (pitch - 0.59) / 2, 0.097, span + 0.22, 0.104, 0.238, pale)
+    k.box(x, y - height / 2, 0.097, span + 0.22, 0.104, 0.238, pale)
   }
 }
 
-export function paintApartments(k: Kit, plan: Plan, face: Elevation, facade: boolean, pavement?: Pavement) {
-  const { w, h } = face
+export function paintApartments(
+  k: Kit,
+  plan: Plan,
+  face: StreetElevation,
+  facade: boolean,
+  pavement?: Pavement
+) {
+  const { w, h, ground } = face
   const { kind, floors } = plan
   const park = kind === 'park',
     court = kind === 'court',
@@ -171,7 +187,8 @@ export function paintApartments(k: Kit, plan: Plan, face: Elevation, facade: boo
     bays = Math.max(1, Math.round(w / (tall ? 3.88 : 3.48))),
     bay = w / bays
   const entry = facade ? Math.floor(bays / 2) : -1
-  k.box(0, 0.145, 0.024, w, 0.31, 0.114, court ? 'stock:#b3a186' : 'stone:#918372')
+  const plinth = ground?.plinth ?? 0
+  k.box(0, 0.145 + plinth / 2, 0.024, w, 0.31 - plinth, 0.114, court ? 'stock:#b3a186' : 'stone:#918372')
   k.box(0, h - 0.086, 0.021, w, 0.172, 0.227, trim)
   // Small returns keep the plinth and coping without an isolated sash.
   if (w < 2.41) return true
@@ -182,25 +199,35 @@ export function paintApartments(k: Kit, plan: Plan, face: Elevation, facade: boo
   for (let j = 0; j < bays; j++) {
     const x = (j + 0.5 - bays / 2) * bay
     if (j === entry) {
-      entrance(k, x, bay, pitch, floors, trim)
+      const width = Math.min(2.35, bay - 0.56)
+      const step = ground?.threshold(x) ?? 0
+      if (step) {
+        k.at(0, step, 0, 0, () => entrance(k, x, width, trim))
+        k.box(x, step - 0.05, 0.11, width + 0.31, 0.16, 0.258, pale)
+      } else entrance(k, x, width, trim)
+      landings(k, x, width, pitch, floors, trim, step)
       const edge = plan.walk ? walkEdge(plan.walk, face, x) : pavement
       if (edge) entrancePath(k, edge, face.x, face.z, face.yaw, x, plan.limit)
       continue
     }
     const full = tall && (warehouse || j % 3 !== 1)
     const width = Math.min(full ? 2.58 : 2.05, bay * (full ? 0.7 : 0.56))
-    if (court && j) k.box(x - bay / 2, h / 2, 0.05, 0.34, h - 0.32, 0.155, 'stock:#e1c9a8')
+    if (court && j) k.box(x - bay / 2, (h + plinth) / 2, 0.05, 0.34, h - 0.32 - plinth, 0.155, 'stock:#e1c9a8')
     for (let level = 0; level < floors; level++) {
-      const sill = level * pitch + (full ? 0.39 : 0.84)
-      const top = (level + 1) * pitch - (tall ? 0.46 : 0.58),
-        y = (top + sill) / 2
+      const base = level * pitch + (full ? 0.39 : 0.84)
+      const sill = !level && ground ? Math.max(base, ground.sill(x, width)) : base
+      const top = (level + 1) * pitch - (tall ? 0.46 : 0.58)
+      // Keep a low light above the uphill sill, without a transom below it.
+      if (top - sill < 0.18) continue
+      const y = (top + sill) / 2
       const detailed = facade || warehouse || park || court || deco
       if (detailed) k.box(x, y, 0.026, width + 0.185, top - sill + 0.175, 0.089, trim)
       k.box(x, y, detailed ? 0.072 : 0.02, width, top - sill, 0.046, tall ? 'glass:#6e8390' : 'lattice:#eee6d6')
       k.box(x, sill - 0.065, 0.07, width + 0.291, 0.129, 0.227, tall && !court ? frame : pale)
       if (detailed) {
         k.box(x + (j % 2 ? 1 : -1) * width * 0.15, y, 0.113, 0.068, top - sill, 0.052, tall ? frame : '#e5dfd3')
-        if (warehouse || !tall) k.box(x, top - 0.445, 0.121, width, 0.053, 0.052, warehouse ? frame : '#eee7d8')
+        if ((warehouse || !tall) && top - sill > 0.5)
+          k.box(x, top - 0.445, 0.121, width, 0.053, 0.052, warehouse ? frame : '#eee7d8')
         if (warehouse) k.box(x - width * 0.31 * (j % 2 ? 1 : -1), y, 0.113, 0.061, top - sill, 0.052, frame)
       }
       if (park && level && full) {

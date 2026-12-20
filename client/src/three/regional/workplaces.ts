@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
+import type { StreetElevation } from './groundFloor'
 
 // The survey fixes the shell. These profiles estimate bays, paint, joinery
 // and service elevations. Map names alone are not evidence for shop signs.
@@ -308,17 +309,19 @@ function arch(k: Kit, x: number, y: number, r: number, rise: number, trim: strin
   }
 }
 
-function entrance(k: Kit, x: number, w: number, trim: string, reveal = 0) {
-  k.box(x, 1.2, 0.055 + reveal / 2, w, 2.4, 0.136 + reveal, trim)
+// On a steep uphill frontage shorten the upper glass so the canopy
+// still clears the next storey. The door handle stays at reach height.
+function entrance(k: Kit, x: number, w: number, trim: string, reveal = 0, step = 0, height = 2.4) {
+  k.box(x, step + height / 2, 0.055 + reveal / 2, w, height, 0.136 + reveal, trim)
   const count = w > 1.55 ? 2 : 1,
     leaf = (w - 0.126) / count
   for (let i = 0; i < count; i++) {
     const centre = x + (i + 0.5 - count / 2) * leaf
-    k.box(centre, 1.39, 0.127 + reveal, leaf - 0.099, 1.68, 0.046, 'glass:#474d48')
-    k.box(centre, 0.323, 0.137 + reveal, leaf - 0.135, 0.327, 0.042, '#433f36')
+    k.box(centre, step + height / 2 + 0.19, 0.127 + reveal, leaf - 0.099, height - 0.72, 0.046, 'glass:#474d48')
+    k.box(centre, step + 0.323, 0.137 + reveal, leaf - 0.135, 0.327, 0.042, '#433f36')
     k.box(
       centre + (i ? -1 : 1) * (leaf / 2 - 0.109),
-      1.097,
+      step + 1.097,
       0.189 + reveal,
       0.037,
       0.442,
@@ -326,8 +329,9 @@ function entrance(k: Kit, x: number, w: number, trim: string, reveal = 0) {
       'metal:#c9af76'
     )
   }
-  k.box(x, 0.044, 0.116, w + 0.13, 0.088, 0.271, 'stone:#aba399')
-  k.box(x, 2.386, 0.112 + reveal, w + 0.094, 0.095, 0.21, trim)
+  const footing = step ? 0.12 : 0
+  k.box(x, step + 0.044 - footing / 2, 0.116, w + 0.13, 0.088 + footing, 0.271, 'stone:#aba399')
+  k.box(x, step + height - 0.014, 0.112 + reveal, w + 0.094, 0.095, 0.21, trim)
 }
 
 function upperWindows(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean, ground: number) {
@@ -361,12 +365,19 @@ function upperWindows(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean, g
   }
 }
 
-function display(k: Kit, plan: Plan, face: Elevation, height: number, front: boolean) {
-  const { w } = face,
+// Shop windows and office glazing start three brick courses lower
+// than a conventional masonry sill. Retain the original heights on level ground.
+function glassSill(ground: StreetElevation['ground'], w: number, x = 0) {
+  return ground ? ground.sill(x, w) - 0.225 : 0
+}
+
+function display(k: Kit, plan: Plan, face: StreetElevation, height: number, front: boolean) {
+  const { w, ground } = face,
     { kind, trim } = plan
   const inn = kind === 'inn',
     hotel = kind === 'hotel'
-  const sill = inn ? 0.768 : hotel ? 0.221 : 0.417,
+  const plinth = ground?.plinth ?? 0
+  const sill = Math.max(inn ? 0.768 : hotel ? 0.221 : 0.417, glassSill(ground, w)),
     head = height - 0.635
   const n = Math.max(1, Math.round(w / (inn ? 5.21 : 7.19))),
     bay = w / n
@@ -377,7 +388,7 @@ function display(k: Kit, plan: Plan, face: Elevation, height: number, front: boo
       : kind === 'dining'
         ? 'restaurantWindow:#a18667'
         : 'shopWindow:#a39578'
-  k.box(0, sill / 2, 0.036, w, sill, 0.11, trim)
+  k.box(0, (sill + plinth) / 2, 0.036, w, sill - plinth, 0.11, trim)
   k.box(0, height - 0.323, 0.041, w, 0.604, 0.119, trim)
   k.box(0, height - 0.065, 0.097, w, 0.107, 0.286, inn ? cream : trim)
   k.box(0, head, 0.102, w, 0.069, 0.201, bronze)
@@ -393,7 +404,7 @@ function display(k: Kit, plan: Plan, face: Elevation, height: number, front: boo
   }
   for (let i = 0; i <= n; i++) {
     const x = ((i - n / 2) * (w - 0.179)) / n
-    k.box(x, height / 2, 0.111, 0.169, height, 0.162, trim)
+    k.box(x, (height + plinth) / 2, 0.111, 0.169, height - plinth, 0.162, trim)
     k.box(x, head + 0.047, 0.153, 0.178, 0.218, 0.211, inn ? cream : bronze)
   }
   if (!front) return
@@ -402,26 +413,44 @@ function display(k: Kit, plan: Plan, face: Elevation, height: number, front: boo
     x = wide || inn ? 0 : (w / 2 - 0.321 - width / 2) * (plan.id.charCodeAt(plan.id.length - 1) % 2 ? 1 : -1)
   // Place the entrance in front of the shop screen so its rails do not
   // cut through the door lights.
-  entrance(k, x, width, trim, 0.096)
-  if (hotel) k.box(0, 2.667, 0.457, Math.min(w, 4.65), 0.178, 1.054, bronze)
+  const step = ground?.threshold(x) ?? 0
+  const door = ground ? Math.max(2.05, Math.min(2.4, head - step - 0.041)) : 2.4
+  entrance(k, x, width, trim, 0.096, step, door)
+  if (hotel) k.box(0, step + door + 0.267, 0.457, Math.min(w, 4.65), 0.178, 1.054, bronze)
 }
 
 // Continuous storey bands keep long glass elevations cheap to instance.
 // The curved front at Botanic House is made up of the actual short chords.
 // https://www.cambridge2000.com/cambridge2000/html/2013/P50518821.html
 // https://grimshaw.global/projects/workplace/50-60-station-road/
-function office(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean) {
+function office(k: Kit, plan: Plan, { w, h, ground }: StreetElevation, front: boolean) {
   const open = plan.kind === 'curtain',
     span = w - (open ? 0.12 : 0.525),
     levels = plan.floors,
     rise = h / levels
   const bays = Math.max(1, Math.round(span / (open ? 1.81 : 3.676)))
   const trim = plan.id === 'w731796259' ? bronze : charcoal
+  const step = front && ground ? ground.threshold(0) : 0
+  const door = step ? Math.max(2.05, Math.min(2.4, rise - step - 0.19)) : 2.4
+  const canopy = step ? Math.min(rise + 0.13, step + door + 0.288) : 2.688
+  const high = glassSill(ground, span)
+  const sections = ground && high - ground.plinth > 1 ? Math.ceil(span / 12) : 1
   for (let i = 0; i < levels; i++) {
-    const base = rise * i + (i === 0 && front ? 0.18 : open ? 0.295 : 0.797),
+    const sill = rise * i + (i === 0 && front ? 0.18 : open ? 0.295 : 0.797),
       top = rise * (i + 1) - (open ? 0.29 : 0.517)
-    k.box(0, (base + top) / 2, 0.018, span, top - base, 0.092, pane)
-    k.box(0, base - 0.064, 0.051, span + 0.103, 0.13, 0.175, trim)
+    // Long glass walls can span several metres of relief. Step the low
+    // panes at existing mullions, keeping all upper bands continuous.
+    const runs = i === 0 ? sections : 1
+    let left = -span / 2
+    for (let j = 1; j <= runs; j++) {
+      const right = j === runs ? span / 2 : (Math.round((j * bays) / runs) / bays - 0.5) * (span - 0.087)
+      const x = (left + right) / 2,
+        width = right - left
+      const base = i === 0 ? Math.max(sill, runs === 1 ? high : glassSill(ground, width, x)) : sill
+      k.box(x, (base + top) / 2, 0.018, width, top - base, 0.092, pane)
+      k.box(x, base - 0.064, 0.051, width + (runs === 1 ? 0.103 : 0), 0.13, 0.175, trim)
+      left = right
+    }
     k.box(0, top + 0.06, 0.065, span + 0.11, 0.123, 0.211, open ? trim : cream)
     if (front) k.box(0, top - 0.61, 0.102, span, 0.064, 0.076, trim)
   }
@@ -431,33 +460,48 @@ function office(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean) {
     if (!open && i < bays)
       k.box(x + ((span - 0.087) / bays) * 0.46, h / 2, 0.075, 0.066, h - 0.265, 0.098, trim)
     if (open && front && i % 2 === 0) {
-      const base = Math.abs(x) < 1.18 ? 2.756 : 0.138
+      const base = Math.abs(x) < 1.18 ? canopy + 0.068 : 0.138
       k.box(x, (h + base - 0.138) / 2, 0.139, 0.084, h - base - 0.138, 0.238, trim)
     }
   }
   if (front) {
-    entrance(k, 0, Math.min(w - 0.4, 2.17), trim, 0.038)
-    k.box(0, 2.688, 0.394, Math.min(w, 3.93), 0.152, 0.897, silver)
+    entrance(k, 0, Math.min(w - 0.4, 2.17), trim, 0.038, step, door)
+    k.box(0, canopy, 0.394, Math.min(w, 3.93), 0.152, 0.897, silver)
   }
 }
 
 // Storage openings use the same runners but shorter, broader leaf panels
 // on the river. No labels, thresholds or pavement steps on loading doors.
-function shutter(k: Kit, x: number, w: number, h: number, trim: string, boat: boolean) {
-  k.box(x, h / 2, 0.047, w, h, 0.139, charcoal)
-  k.box(x, h / 2, 0.121, w - 0.19, h - 0.094, 0.05, trim)
+function shutter(
+  k: Kit,
+  x: number,
+  w: number,
+  head: number,
+  trim: string,
+  boat: boolean,
+  ground: StreetElevation['ground']
+) {
+  // A wide opening can cross a sloping yard. Carry the runners to the
+  // lower side while the lintel stays level with the neighbouring bays.
+  const step = ground
+    ? Math.min(ground.threshold(x - w / 2), ground.threshold(x), ground.threshold(x + w / 2))
+    : 0
+  const y = (head + step) / 2,
+    h = head - step
+  k.box(x, y, 0.047, w, h, 0.139, charcoal)
+  k.box(x, y, 0.121, w - 0.19, h - 0.094, 0.05, trim)
   const panels = boat ? 4 : 7
   for (let i = 1; i < panels; i++)
-    k.box(x, (i * h) / panels, 0.149, w - 0.194, 0.024, 0.021, boat ? bronze : charcoal)
-  for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.058), h / 2, 0.133, 0.093, h, 0.126, silver)
-  k.box(x, h + 0.07, 0.117, w, 0.155, 0.217, trim)
-  if (boat) k.box(x, h / 2, 0.158, 0.061, h, 0.051, charcoal)
+    k.box(x, step + (i * h) / panels, 0.149, w - 0.194, 0.024, 0.021, boat ? bronze : charcoal)
+  for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.058), y, 0.133, 0.093, h, 0.126, silver)
+  k.box(x, head + 0.07, 0.117, w, 0.155, 0.217, trim)
+  if (boat) k.box(x, y, 0.158, 0.061, h, 0.051, charcoal)
 }
 
 // Mackays' yard (w134636570) is by 63 New Street, separate from the shop
 // on East Road. Cladding, clerestories and shutter positions are estimates.
 // https://democracy.cambridge.gov.uk/documents/g3635/Public%20reports%20pack%2006th-Nov-2019%2010.00%20Planning.pdf?T=10#page=116
-function works(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean) {
+function works(k: Kit, plan: Plan, { w, h, ground }: StreetElevation, front: boolean) {
   const warehouse = plan.kind === 'warehouse'
   const stride = warehouse ? 5.45 : 3.85
   const bays = Math.max(1, Math.round(w / stride)),
@@ -483,43 +527,47 @@ function works(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean) {
   }
   if (!front) return
   const lintel = Math.min(h * 0.605, 4.524)
-  shutter(k, x, door, lintel, warehouse ? 'metal:#597372' : 'metal:#979b93', false)
+  shutter(k, x, door, lintel, warehouse ? 'metal:#597372' : 'metal:#979b93', false, ground)
   if (w >= 9) {
-    const u = x + door / 2 + 0.349
-    k.box(u, 1.42, 0.092, 0.206, 0.349, 0.134, charcoal)
-    k.box(u, 1.483, 0.151, 0.092, 0.093, 0.079, '#dbaf67')
+    const u = x + door / 2 + 0.349,
+      step = ground?.threshold(u) ?? 0
+    k.box(u, step + 1.42, 0.092, 0.206, 0.349, 0.134, charcoal)
+    k.box(u, step + 1.483, 0.151, 0.092, 0.093, 0.079, '#dbaf67')
     k.box(x, lintel + 0.269, 0.157, 0.724, 0.119, 0.252, '#ede1c9')
   }
 }
 
-function showroom(k: Kit, plan: Plan, face: Elevation, front: boolean) {
-  const { w, h } = face
+function showroom(k: Kit, plan: Plan, face: StreetElevation, front: boolean) {
+  const { w, h, ground } = face
   if (!front && face.a !== plan.court) return works(k, plan, face, false)
   const lintel = Math.min(h - 0.811, 3.851)
   k.box(0, lintel + 0.298, 0.119, w, 0.584, 0.243, charcoal)
   k.box(0, lintel, 0.344, w, 0.121, 0.806, silver)
   const span = Math.min(w - 0.28, 27.6),
     pillars = Math.max(2, Math.round(span / 2.71))
-  k.box(0, lintel / 2 + 0.086, 0.031, span, lintel - 0.172, 0.106, 'shopWindow:#8f988d')
+  const sill = Math.max(0.172, glassSill(ground, span))
+  k.box(0, (lintel + sill) / 2, 0.031, span, lintel - sill, 0.106, 'shopWindow:#8f988d')
   for (let i = 0; i <= pillars; i++) {
     const x = (i / pillars - 0.5) * span
     if (Math.abs(x) > 1.08) k.box(x, lintel / 2, 0.081, 0.097, lintel, 0.127, charcoal)
   }
   k.box(0, lintel - 0.459, 0.094, span, 0.079, 0.116, charcoal)
-  if (front) entrance(k, 0, Math.min(2.118, w - 0.53), charcoal, 0.039)
+  if (front) entrance(k, 0, Math.min(2.118, w - 0.53), charcoal, 0.039, ground?.threshold(0))
   if (w > 32)
     for (const s of [-1, 1])
       k.box((s * (span + w)) / 4, lintel / 2, 0.025, (w - span) / 2 - 0.428, 0.804, 0.096, pane)
 }
 
-function rowing(k: Kit, plan: Plan, { a, w, h }: Elevation) {
+function rowing(k: Kit, plan: Plan, { a, w, h, ground }: StreetElevation) {
   const boat = plan.boat!,
     river = plan.river === a
   const base = plan.floors === 1 ? h : Math.min(3.68, h * 0.546)
   if (river) {
     const bay = (w - 0.443) / boat.bays
-    for (let i = 0; i < boat.bays; i++)
-      shutter(k, (i + 0.5 - boat.bays / 2) * bay, bay - 0.329, base - 0.347, boat.trim, true)
+    for (let i = 0; i < boat.bays; i++) {
+      const x = (i + 0.5 - boat.bays / 2) * bay
+      shutter(k, x, bay - 0.329, base - 0.347, boat.trim, true, ground)
+    }
   } else if (w > 4.5) {
     k.box(0, base - 0.727, 0.029, w - 1.17, 0.49, 0.112, pane)
     const n = Math.ceil(w / 4)
@@ -744,7 +792,7 @@ function fireStation(k: Kit, { w, h, a }: Elevation, front: boolean) {
   k.box(0, h - 0.216, 0.084, w, 0.123, 0.17, bronze)
 }
 
-export function paintWorkplace(k: Kit, plan: Plan, face: Elevation, facade: boolean) {
+export function paintWorkplace(k: Kit, plan: Plan, face: StreetElevation, facade: boolean) {
   const { kind, floors } = plan,
     { w, h } = face
   if (kind === 'tank') {
@@ -755,7 +803,8 @@ export function paintWorkplace(k: Kit, plan: Plan, face: Elevation, facade: bool
   const metal = kind === 'curtain' || kind === 'warehouse' || kind === 'works' || kind === 'showroom'
   k.box(0, h - 0.081, 0.071, w, 0.162, 0.223, metal ? charcoal : cream)
   const front = facade && w >= 2.41
-  if (!front || metal) k.box(0, 0.144, 0.022, w, 0.288, 0.091, 'stone:#948c80')
+  const plinth = face.ground?.plinth ?? 0
+  if (!front || metal) k.box(0, 0.144 + plinth / 2, 0.022, w, 0.288 - plinth, 0.091, 'stone:#948c80')
   if (w < 1.8 && !(kind === 'curtain' && w > 0.44)) return
   if (kind === 'fire') return fireStation(k, face, front)
   if (kind === 'office' || kind === 'curtain') return office(k, plan, face, front)
@@ -776,9 +825,10 @@ export function paintWorkplace(k: Kit, plan: Plan, face: Elevation, facade: bool
     for (let i = 0; i < bays; i++) {
       const x = (i + 0.5 - bays / 2) * bay
       if (i === door) {
-        entrance(k, x, 1.172, plan.trim)
-        k.box(x, 2.566, 0.123, 1.608, 0.185, 0.307, cream)
-        for (const s of [-1, 1]) k.box(x + s * 0.666, 1.247, 0.089, 0.142, 2.484, 0.234, cream)
+        const step = face.ground?.threshold(x) ?? 0
+        entrance(k, x, 1.172, plan.trim, 0, step)
+        k.box(x, step + 2.566, 0.123, 1.608, 0.185, 0.307, cream)
+        for (const s of [-1, 1]) k.box(x + s * 0.666, step + 1.247, 0.089, 0.142, 2.484, 0.234, cream)
       } else {
         const width = Math.min(1.43, bay * 0.61)
         k.box(x, 1.73, 0.043, width, 1.727, 0.129, 'sash:#eee8d8')

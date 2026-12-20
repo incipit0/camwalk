@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
+import type { StreetElevation } from './groundFloor'
 import { entrancePath, type Pavement } from './housing'
 
 // Residences outside the regular house and apartment layouts. The local
@@ -114,7 +115,7 @@ export function otherHomePlan(b: Feature, h: number, floors: number, front?: Vec
   }
 }
 
-function fanlight(k: Kit, x: number, paint: string) {
+function fanlight(k: Kit, x: number, paint: string, footing: number) {
   k.box(x, 1.248, 0.043, 1.227, 2.496, 0.12, chalk)
   k.box(x, 1.23, 0.106, 1.056, 2.432, 0.072, '#4e433b')
   k.box(x, 1.055, 0.15, 0.947, 2.085, 0.042, paint)
@@ -125,7 +126,23 @@ function fanlight(k: Kit, x: number, paint: string) {
   }
   k.box(x, 1.036, 0.199, 0.288, 0.07, 0.034, 'metal:#bf9e67')
   k.box(x, 2.537, 0.101, 1.443, 0.128, 0.25, chalk)
-  k.box(x, 0.048, 0.088, 1.312, 0.096, 0.287, sandstone)
+  k.box(x, 0.048 - footing / 2, 0.088, 1.312, 0.096 + footing, 0.287, sandstone)
+}
+
+// Each house in a terrace meets a different part of the street.
+// Sink the foot of the frame one course to cover the downhill corner.
+function entrance(k: Kit, x: number, paint: string, ground: StreetElevation['ground'], modern = false) {
+  function draw() {
+    const footing = ground ? 0.075 : 0
+    if (!modern) return fanlight(k, x, paint, footing)
+    k.box(x, 1.26 - footing / 2, 0.049, 1.854, 2.52 + footing, 0.138, iron)
+    k.box(x, 1.252, 0.128, 1.639, 2.242, 0.052, 'glass:#475960')
+    k.box(x, 1.246, 0.161, 0.079, 2.301, 0.051, iron)
+    for (const s of [-1, 1]) k.box(x + s * 0.103, 1.109, 0.202, 0.035, 0.64, 0.069, 'metal:#c9c1af')
+    k.box(x, 2.556, 0.291, 2.213, 0.108, 0.7, iron)
+  }
+  if (ground) k.at(0, ground.threshold(x), 0, 0, draw)
+  else draw()
 }
 
 // Both Parker's Piece ranges have six houses, 18 bays, fanlights, a
@@ -163,7 +180,7 @@ function veranda(k: Kit, w: number, h: number) {
 // offset tower belongs on the railway side, not above both long walls.
 // https://www.pollardthomasedwards.co.uk/what-we-do/index/spillers-mill/
 // https://www.conisbee.co.uk/project/spillers-mill-cambridge/
-function mill(k: Kit, { w, h, yaw }: Elevation, front: boolean) {
+function mill(k: Kit, { w, h, yaw, ground }: StreetElevation, front: boolean) {
   const long = w > 24,
     count = long ? 12 : 6,
     pitch = h / 5,
@@ -178,7 +195,7 @@ function mill(k: Kit, { w, h, yaw }: Elevation, front: boolean) {
     for (let row = 0; row < 5; row++) {
       const y = (row + 0.52) * pitch
       if (front && !row && j === Math.floor(count / 2)) {
-        fanlight(k, x, '#49565d')
+        entrance(k, x, '#49565d', ground)
         continue
       }
       k.box(x, y, 0.023, 1.55, 1.963, 0.086, '#706b60')
@@ -327,9 +344,15 @@ function marqueApex(k: Kit, { w, h }: Elevation, base: number) {
 // Compare the college's 2017 courts with the 2018 corner photograph.
 // https://rhpartnership.co.uk/projects/swirles-court-eddington
 // https://www.cambridge2000.com/cambridge2000/html/2018/P41819699.html
-export function paintOtherHome(k: Kit, plan: Plan, face: Elevation, facade: boolean, pavement?: Pavement) {
+export function paintOtherHome(
+  k: Kit,
+  plan: Plan,
+  face: StreetElevation,
+  facade: boolean,
+  pavement?: Pavement
+) {
   const { kind, floors } = plan,
-    { w, h } = face
+    { w, h, ground: slope } = face
   if (kind === 'marqueApex' && plan.base !== undefined) return marqueApex(k, face, plan.base)
   const court = kind === 'court',
     modern = kind === 'modern' || kind === 'swirles' || kind === 'marque',
@@ -341,7 +364,8 @@ export function paintOtherHome(k: Kit, plan: Plan, face: Elevation, facade: bool
   const pitch = h / floors
   k.box(0, h - 0.076, 0.019, w, 0.152, 0.143, modern ? iron : chalk)
   if (w < 1.64 || pitch < 1.9) return
-  k.box(0, 0.157, 0.026, w, 0.329, 0.121, modern ? iron : sandstone)
+  const base = slope?.plinth ?? 0
+  k.box(0, 0.157 + base / 2, 0.026, w, 0.329 - base, 0.121, modern ? iron : sandstone)
   if (kind === 'mill' && w > 12 && floors === 5) return mill(k, face, facade)
   if (tall) veranda(k, w, h)
   if (shop) display(k, w, plan.bookshop)
@@ -364,7 +388,7 @@ export function paintOtherHome(k: Kit, plan: Plan, face: Elevation, facade: bool
   if (court || kind === 'mews' || kind === 'swirles' || kind === 'villa')
     k.box(0, pitch - 0.066, 0.043, w, 0.14, 0.155, chalk)
   if (facade && !shop && !tall && w > 4.2)
-    k.box(0.19 - w / 2, h / 2 - 0.148, 0.096, 0.086, h - 0.296, 0.106, iron)
+    k.box(0.19 - w / 2, (h + base) / 2 - 0.148, 0.096, 0.086, h - base - 0.296, 0.106, iron)
   for (let i = 0; i < bays; i++) {
     const x = bay * (i + 0.5 - bays / 2)
     const entry = ground && (tall ? i % 3 === 0 : row ? i % 2 === 0 : i === door)
@@ -375,20 +399,17 @@ export function paintOtherHome(k: Kit, plan: Plan, face: Elevation, facade: bool
       k.box(x, 1.394, 0.151, 0.079, 2.419, 0.064, iron)
     }
     if (entry) {
-      if (modern) {
-        k.box(x, 1.26, 0.049, 1.854, 2.52, 0.138, iron)
-        k.box(x, 1.252, 0.128, 1.639, 2.242, 0.052, 'glass:#475960')
-        k.box(x, 1.246, 0.161, 0.079, 2.301, 0.051, iron)
-        for (const s of [-1, 1]) k.box(x + s * 0.103, 1.109, 0.202, 0.035, 0.64, 0.069, 'metal:#c9c1af')
-        k.box(x, 2.556, 0.291, 2.213, 0.108, 0.7, iron)
-      } else fanlight(k, x, row ? blues[(i / 2) % blues.length] : plan.paint)
+      const paint = row ? blues[(i / 2) % blues.length] : plan.paint
+      entrance(k, x, paint, slope, modern)
       if (pavement) entrancePath(k, pavement, face.x, face.z, face.yaw, x)
     }
     for (let l = entry || shop || retail ? 1 : 0; l < floors; l++) {
-      const base = l * pitch
-      const height = Math.min(pitch - 0.83, tall && l === 1 ? 2.63 : modern ? 2.12 : low ? 1.52 : 1.737)
+      const full = Math.min(pitch - 0.83, tall && l === 1 ? 2.63 : modern ? 2.12 : low ? 1.52 : 1.737)
       const width = Math.min(bay * 0.62, modern || low ? 2.37 : court ? 1.19 : 1.409)
-      const y = base + pitch * (tall && l === 1 ? 0.45 : 0.521)
+      const centre = l * pitch + pitch * (tall && l === 1 ? 0.45 : 0.521)
+      const height = !l && slope ? Math.min(full, centre + full / 2 - slope.sill(x, width)) : full
+      if (slope && height < 0.4) continue
+      const y = centre + (full - height) / 2
       const detail = facade || kind === 'swirles' || court || kind === 'mews' || kind === 'marque'
       if (detail) k.box(x, y, 0.036, width + 0.186, height + 0.174, 0.109, modern ? iron : '#887c6c')
       k.box(
