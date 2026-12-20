@@ -3,11 +3,11 @@ import { useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
-import { useProgress } from '@react-three/drei'
+import { surveyReady } from './surveyReady'
 import { PlayScene } from './three/PlayScene'
 import { CrowdMode } from './three/People'
 import { standingEyeHeight } from './three/motor'
-import { camDeckHeight } from './three/bridgeProfile'
+import { probeFloor } from './three/navigation'
 import { buildingDetails } from './three/blocks'
 import type { Vec2 } from './geo'
 
@@ -29,26 +29,18 @@ declare global {
 function Camera() {
   const camera = useThree((s) => s.camera)
   const { world, rapier } = useRapier()
-  const pending = useRef(false)
-  const settled = useRef(0)
+  const pending = useRef<ReturnType<typeof surveyReady> | null>(null)
   useLayoutEffect(() => {
     window.verifyAt = ({ pos: [x, z], view, pitch }) => {
-      // Read the actual collision surface, including raised decks. Never snap to
-      // a different location and silently grade a different view.
-      const y = 2 + (camDeckHeight(x, z) ?? 0)
-      const floor = world.castRayAndGetNormal(
-        new rapier.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }),
-        y + 0.1,
-        true,
-        rapier.QueryFilterFlags.ONLY_FIXED
-      )
-      if (!floor || floor.normal.y < 0.75) return false
-      camera.position.set(x, standingEyeHeight + y - floor.timeOfImpact, z)
+      // Use the same fixed collision surface as teleportation without
+      // snapping elsewhere and silently grading a different view.
+      const floor = probeFloor(world, rapier, x, z)
+      if (!floor) return false
+      camera.position.set(x, standingEyeHeight + floor.y, z)
       camera.rotation.set(pitch, Math.atan2(x - view[0], z - view[1]), 0, 'YXZ')
       camera.updateMatrixWorld()
       window.verifiedFrame = undefined
-      settled.current = 0
-      pending.current = true
+      pending.current = surveyReady()
       return true
     }
     return () => {
@@ -59,13 +51,8 @@ function Camera() {
   // Priority 2 reads the finished colour pass in the same frame as Optics.
   // No preserveDrawingBuffer override, even on the direct WebGL fallback.
   useFrame(({ gl, scene }) => {
-    if (!pending.current || !('fov' in camera)) return
-    if (!scene.environment || useProgress.getState().active) {
-      settled.current = 0
-      return
-    }
-    if (++settled.current < 8) return
-    pending.current = false
+    if (!pending.current || !('fov' in camera) || !scene.environment || !pending.current()) return
+    pending.current = null
     window.verifiedFrame = {
       fov: camera.getEffectiveFOV(),
       aspect: camera.aspect,

@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { configurePhoto } from './materials'
 import { textureURL } from './textureURL'
-import { startPreview } from './textureDetail'
+import { progressiveTextures, startPreview } from './textureDetail'
 import { firstUpload } from './firstUpload'
 
 // These decorative maps load behind the same Suspense boundary as the player.
@@ -73,7 +73,13 @@ export async function loadElevation(file: string, url: string, manager?: Loading
 
 class ElevationLoader extends Loader<Texture> {
   override load(file: string, loaded: (texture: Texture) => void) {
-    void loadElevation(file, textureURL(file), this.manager).then(loaded)
+    const ready = loadElevation(file, textureURL(file), this.manager).then(loaded)
+    // Offline captures wait for the decoded elevation. TextureLoader's own
+    // progress only spans the download, before image.decode() and fallbacks.
+    if (!progressiveTextures) {
+      this.manager.itemStart(file)
+      void ready.finally(() => this.manager.itemEnd(file))
+    }
   }
 }
 

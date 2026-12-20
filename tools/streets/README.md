@@ -21,7 +21,7 @@ The optional `details` entries in the district files attach additional in-game v
 
 ## Sampling
 
-The frozen sample includes 20 positions in each of five districts, spread across 59 distinct street or path names. `sample.mts` uses the project projection and seed 20261215. It samples clear metres along named ways, excludes designated private or indoor segments, favours distinct names first, and enforces a 14 m minimum spacing. It chooses one of the two street headings, subject to a clear target. Positions are near the centreline. Eye height is 1.68 m above the local deck. The game renders a 66° vertical field at 850 × 450 pixels. A Maps link passes the requested position, heading and an approximate field of view. Maps may snap to a different camera or date.
+The frozen sample includes 20 positions in each of five districts, spread across 59 distinct street or path names. `sample.mts` uses the project projection and seed 20261215. It samples clear metres along named ways, excludes designated private or indoor segments, favours distinct names first, and enforces a 14 m minimum spacing. It chooses one of the two street headings, subject to a clear target. Positions are near the centreline. The camera sits 1.68 m above the [local walking surface](../../client/src/three/walkHeight.ts), including raised pavements, bridges and landings. The game renders a 66° vertical field at 850 × 450 pixels. A Maps link passes the requested position, heading and an approximate field of view. Maps may snap to a different camera or date.
 
 Run `npx tsx tools/streets/sample.mts` to generate a separate candidate after a street network update. The `--replace` option starts a different review by overwriting the sample. If used, reassess every image and keep its evidence paired with the new coordinates. Changes to the model have been informed by the current sample, so its scores cannot be extrapolated to the city.
 
@@ -42,6 +42,6 @@ Four links did not give usable Google views at the selected site. For e09 the [2
 
 ## Continuous walk
 
-`npm run survey:walk` spawns one Rapier capsule on King’s Parade, then visits the nearest outstanding sample using the game’s planner and movement controller. It simulates 60 physics steps per second on the city and college collision meshes with no teleportation. The output records distance, track coordinates and each arrival error. It excludes other players and movable props. The map can show the route and highlight the leg leading to each view. Rebuild the report after a walk.
+`npm run survey:walk` spawns one Rapier capsule on King’s Parade, then visits the nearest outstanding sample using the game’s planner and movement controller. It simulates 60 physics steps per second on the city and college collision surfaces with no teleportation. Each step checks the walker’s feet against the height of the local walking surface. The output records distance, track coordinates and each arrival error. It excludes other players and movable props. The map can show the route and highlight the leg leading to each view. Rebuild the report after a walk.
 
 The walking result is independent of both visual grades. `server/test/navigation.test.ts` also tests safe landings and forward progress at each position, walks both ways through all five covered sections and crosses Garret Hostel Lane Bridge.

@@ -1,13 +1,14 @@
 // Development-only orthographic render. The game consumes the compressed tiles.
 // Each tile is 210 metres square at six pixels per metre, north up.
-import { Suspense, useLayoutEffect, useState, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react'
 import type { DirectionalLight } from 'three'
 import { createRoot } from 'react-dom/client'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { Environment } from '@react-three/drei'
 import { surveyMesh } from './surveyMesh'
-import { camDeckHeight } from './three/bridgeProfile'
+import { surveyReady } from './surveyReady'
+import { walkHeight } from './three/walkHeight'
 import { streetImage, streetViews } from './geo/previews'
 import { shopApproaches } from './geo/shopApproaches'
 import { christsGate } from './geo/walkingRoute'
@@ -87,17 +88,13 @@ function Street({ tile }: { tile: number }) {
       view,
       pitch,
     } = views[tile]
-    const base = camDeckHeight(x, z) ?? 0
+    const base = walkHeight(x, z)
     camera.position.set(x, base + 1.68, z)
     const shot = views[tile]
     camera.zoom = 'zoom' in shot && typeof shot.zoom === 'number' ? shot.zoom : 1
     camera.updateProjectionMatrix()
     camera.rotation.set(pitch, Math.atan2(x - view[0], z - view[1]), 0, 'YXZ')
     camera.updateMatrixWorld()
-    const timer = setTimeout(() => {
-      window.drawnTile = tile
-    }, 900)
-    return () => clearTimeout(timer)
   }, [tile, camera])
   return <Sunlight night={params.has('night')} rain={params.has('rain')} />
 }
@@ -108,17 +105,14 @@ function Overhead({ tile }: { tile: number }) {
   const camera = useThree((s) => s.camera)
   useLayoutEffect(() => {
     const light = sun.current!
-    light.position.set(x - 96, 126, z + 81)
-    light.target.position.set(x, 0, z)
+    const base = walkHeight(x, z)
+    light.position.set(x - 96, base + 126, z + 81)
+    light.target.position.set(x, base, z)
     light.target.updateMatrixWorld()
     light.shadow.camera.updateProjectionMatrix()
-    camera.position.set(x, 240, z)
+    camera.position.set(x, base + 240, z)
     camera.rotation.set(-Math.PI / 2, 0, 0)
     camera.updateMatrixWorld()
-    const timer = setTimeout(() => {
-      window.drawnTile = tile
-    }, 1050)
-    return () => clearTimeout(timer)
   }, [x, z, tile, camera])
   return (
     <>
@@ -141,6 +135,13 @@ function Overhead({ tile }: { tile: number }) {
       />
     </>
   )
+}
+function Capture({ tile }: { tile: number }) {
+  const ready = useMemo(surveyReady, [tile])
+  useFrame(({ scene }) => {
+    if (window.drawnTile !== tile && scene.environment && ready()) window.drawnTile = tile
+  })
+  return null
 }
 function Blocks() {
   return (
@@ -167,6 +168,7 @@ function Survey() {
       <Suspense fallback={null}>
         {street ? <Street tile={tile} /> : <Overhead tile={tile} />}
         <Blocks />
+        <Capture tile={tile} />
       </Suspense>
     </Canvas>
   )
