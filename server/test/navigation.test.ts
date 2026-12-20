@@ -32,6 +32,7 @@ import { frontageAddresses, frontageNodes } from '../../client/src/geo/frontageN
 import { entranceViews, sharedEntrances } from '../../client/src/geo/indoorStops'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
+import { hiltonPoint } from '../../client/src/three/hiltonPlan'
 import { xuBench, xuFence, xuZhimo } from '../../client/src/geo/xuZhimo'
 import { addressLabels, physicalPosition, sites } from '../../client/src/geo/mapLabels'
 import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
@@ -1459,6 +1460,22 @@ test('Rapier reaches all Green Street approaches in order and crosses the bend i
   }
   assertGuidedWalk(here, east, 5.5, 'East towards Sidney Street')
 })
+
+test('The three Downing Street doors have a public approach under the canopy', () => {
+  const start = hiltonPoint(0, 8)
+  for (const u of [-4, 0, 4]) {
+    const door = hiltonPoint(u, 1.26)
+    const { p, snapped } = land(door)
+    assert.ok(!snapped && !streetClear(...hiltonPoint(u, 0.57)))
+    const ray = new R.Ray({ x: p.x, y: p.y + standingEyeHeight, z: p.z }, { x: 0, y: 1, z: 0 })
+    const roof = world.castRay(ray, 2, true, R.QueryFilterFlags.ONLY_FIXED)
+    assert.ok(roof && roof.timeOfImpact + standingEyeHeight > 2 * axisHeight + 0.84)
+    assertGuidedWalk(start, door, 4, 'Hilton entrance')
+    assertGuidedWalk(door, start, 12.8, 'Return to Downing Street')
+  }
+  assert.ok(land(hiltonPoint(2.525, 2.877)).snapped)
+})
+
 test('Rapier reaches the St Andrew’s Street shops and enters and leaves the Grand Arcade lobby', () => {
   const start = resolveWaypoint('St Andrews Street')!.pos
   let here = start

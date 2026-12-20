@@ -1,3 +1,5 @@
+import { streetThreshold } from '../coreFrontage'
+import { hiltonPorch } from '../hiltonPlan'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
@@ -6,6 +8,8 @@ import type { BuildingDetail } from './types'
 // https://www.myhotelbreak.com/images/hotels/large1/1652366288exterior.jpg
 // https://www.myhotelbreak.com/images/hotels/large1/1652366286exterior2.jpg
 // https://www.myhotelbreak.com/hilton-cambridge-city-centre
+const id = 'w40939407'
+type Street = (u: number, depth: number) => number
 const limestone = 'portland:#f2e4cd'
 const shade = 'portland:#cdbda5'
 const trim = 'plaster:#fff3db'
@@ -45,10 +49,11 @@ function hood(k: Kit, x: number, round: boolean) {
   }
 }
 
-function arch(k: Kit, x: number) {
+function arch(k: Kit, x: number, sill = 0) {
   const spring = 3.11
   const r = 1.278
-  k.box(x, spring / 2, 0.062, r * 2, spring, 0.131, 'glass:#4a5255')
+  k.box(x, (spring + sill) / 2, 0.062, r * 2, spring - sill, 0.131, 'glass:#4a5255')
+  if (sill) k.box(x, sill - 0.152, 0.096, 2.617, 0.304, 0.223, shade)
   let a: Point = [x - r, spring, 0.128]
   for (let i = 1; i <= 12; i++) {
     const t = (Math.PI * i) / 12
@@ -70,8 +75,8 @@ function arch(k: Kit, x: number) {
   }
   k.box(x, 4.47, 0.179, 0.486, 0.582, 0.387, shade)
   for (const s of sides) {
-    k.box(x + s * 1.31, 1.53, 0.121, 0.167, 3.071, 0.257, shade)
-    k.box(x + s * 0.679, 1.563, 0.162, 0.09, 3.128, 0.114, bronze)
+    k.box(x + s * 1.31, 1.53 + sill / 2, 0.121, 0.167, 3.071 - sill, 0.257, shade)
+    k.box(x + s * 0.679, 1.563 + sill / 2, 0.162, 0.09, 3.128 - sill, 0.114, bronze)
   }
   k.box(x, 3.054, 0.157, 2.374, 0.131, 0.128, bronze)
   k.box(x, 3.711, 0.152, 0.094, 1.255, 0.124, bronze)
@@ -118,19 +123,22 @@ function pediment(k: Kit) {
 }
 
 // Three transverse glazed vaults over the drop-off, mapped as w1366626353.
-function canopy(k: Kit) {
-  const pitch = 5.05
-  k.box(0, 2.963, 1.504, 15.28, 0.381, 3.038, iron)
-  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+function canopy(k: Kit, street: Street, lift: number) {
+  const { pitch, posts, centre, offset, width, thickness, depth, supports } = hiltonPorch
+  k.box(0, centre, offset, width, thickness, depth, iron)
+  for (const i of supports) {
     const x = i * pitch
     for (const s of sides) {
-      k.cyl(x + s * 0.138, 1.433, 2.877, 0.074, 0.074, 2.87, iron)
-      k.cyl(x + s * 0.138, 0.223, 2.877, 0.115, 0.115, 0.445, bronze)
-      k.rod(x + s * 0.138, 2.28, 2.877, x + s * 0.67, 2.811, 2.877, 0.044, iron)
+      const u = x + s * 0.138
+      const foot = street(u, posts) - lift
+      k.cyl(u, 1.433 + foot / 2, posts, 0.074, 0.074, 2.87 - foot, iron)
+      k.cyl(u, 0.223 + foot, posts, 0.115, 0.115, 0.445, bronze)
+      k.rod(x + s * 0.138, 2.28, posts, x + s * 0.67, 2.811, posts, 0.044, iron)
     }
   }
   for (const x of [-pitch, 0, pitch]) {
-    const rise = x ? 1.464 : 1.924
+    // Leave the three vaults below the unchanged first-floor window sills.
+    const rise = (x ? 1.464 : 1.924) * (lift ? 0.57 : 1)
     for (const z of [0.259, 1.618, 3.013]) {
       let a: Point = [x - pitch / 2, 3.122, z]
       for (let i = 1; i <= 12; i++) {
@@ -156,33 +164,42 @@ function canopy(k: Kit) {
   k.sign(0, 2.951, 3.036, 1.706, 0.367, 'Hilton', '#21252c', '#fffbef')
 }
 
-function entrance(k: Kit) {
+function entrance(k: Kit, street: Street) {
   k.box(0, 2.55, 0.175, 13.593, 5.1, 0.405, limestone)
   for (let j = 1; j < 12; j++) k.box(0, j * 0.427, 0.381, 13.57, 0.021, 0.018, shade)
   for (const x of [-4, 0, 4]) {
-    k.box(x, 1.391, 0.432, 2.568, 2.774, 0.143, bronze)
+    const step = street(x, 0.58)
+    if (step) k.box(x, step - 0.051, 0.491, 2.583, 0.163, 0.244, shade)
+    k.box(x, step + 1.391, 0.432, 2.568, 2.774, 0.143, bronze)
     for (const s of sides) {
-      k.box(x + s * 0.612, 1.388, 0.518, 1.124, 2.596, 0.051, 'glass:#665e50')
-      k.box(x + s * 0.128, 1.183, 0.609, 0.038, 0.798, 0.067, zinc)
+      k.box(x + s * 0.612, step + 1.388, 0.518, 1.124, 2.596, 0.051, 'glass:#665e50')
+      k.box(x + s * 0.128, step + 1.183, 0.609, 0.038, 0.798, 0.067, zinc)
     }
   }
-  for (const x of [-6, -2, 2, 6]) {
+  for (const i of hiltonPorch.supports) {
+    const x = i * 4
     column(k, x)
-    k.box(x, 1.927, 0.454, 0.393, 0.414, 0.225, bronze)
-    k.box(x, 1.924, 0.576, 0.309, 0.266, 0.046, '!#ffe1a2')
-    k.cyl(x, 0.318, 0.977, 0.311, 0.202, 0.636, iron)
-    k.ball(x, 0.955, 0.977, 0.323, 0.54, 0.316, '#475039')
+    const ground = street(x, hiltonPorch.pots)
+    k.box(x, ground + 1.927, 0.454, 0.393, 0.414, 0.225, bronze)
+    k.box(x, ground + 1.924, 0.576, 0.309, 0.266, 0.046, '!#ffe1a2')
+    k.cyl(x, ground + 0.318, hiltonPorch.pots, 0.311, 0.202, 0.636, iron)
+    k.ball(x, ground + 0.955, hiltonPorch.pots, 0.323, 0.54, 0.316, '#475039')
   }
   pediment(k)
-  canopy(k)
+  // The drop-off near the right-hand vault is above all three doors.
+  const lift = street(5, hiltonPorch.posts)
+  k.at(0, lift, 0, 0, () => canopy(k, street, lift))
 }
 
-function railing(k: Kit, x: number, w: number) {
-  k.box(x, 0.232, 0.568, w, 0.464, 0.338, shade)
-  k.box(x, 0.489, 0.575, w + 0.125, 0.099, 0.414, limestone)
-  k.box(x, 1.126, 0.565, w, 0.052, 0.054, iron)
+function railing(k: Kit, x: number, w: number, street: Street) {
+  const levels = [x - w / 2, x, x + w / 2].map((u) => street(u, 0.568))
+  const lift = Math.max(...levels)
+  const drop = lift - Math.min(...levels) + (lift ? 0.12 : 0)
+  k.box(x, lift + 0.232 - drop / 2, 0.568, w, 0.464 + drop, 0.338, shade)
+  k.box(x, lift + 0.489, 0.575, w + 0.125, 0.099, 0.414, limestone)
+  k.box(x, lift + 1.126, 0.565, w, 0.052, 0.054, iron)
   const n = Math.floor(w / 0.173)
-  for (let i = 0; i <= n; i++) k.box(x + w * (i / n - 0.5), 0.84, 0.566, 0.029, 0.709, 0.031, iron)
+  for (let i = 0; i <= n; i++) k.box(x + w * (i / n - 0.5), lift + 0.84, 0.566, 0.029, 0.709, 0.031, iron)
 }
 
 // St Tibb’s Row is a level below the main hotel frontage. A separate
@@ -202,27 +219,32 @@ function basement(k: Kit, w: number, pitch: number, n: number) {
 }
 
 export default {
-  id: 'w40939407',
+  id,
   name: 'Hilton Cambridge City Centre',
   view: [291.1, 103.8, 306.5, 83.16, 8.98],
   wall: brick,
   roof: slate,
-  facade(k, { w, h, x, z }) {
+  facade(k, face) {
+    const { w, h, x, z } = face
     const front = z > 80 && w > 40
     const corn = w > 55
     // Follow the two changes of direction on St Tibb's Row. The northwest
     // party wall abuts Grand Arcade and has no street elevation.
     const east = x > 289
     if (!front && !corn && !east) return true
+    const street: Street = (u, d) => streetThreshold(k, id, face, u, d)
     const count = front ? 11 : Math.max(1, Math.round(w / 3.86))
     const pitch = (w - 0.8) / count
     const ramp = east && !front && !corn && z < 78
+    // Bring the Downing Street arches up to the St Tibb’s Row string course.
+    // The keystones stay level while each sill follows its own paving.
+    const lift = k.scope === 'district' ? 0.622 : 0
     if (ramp) basement(k, w, pitch, count)
     else {
       k.box(0, 0.203, 0.042, w, 0.406, 0.167, shade)
-      k.box(0, 3.058, 0.037, w, 0.437, 0.125, limestone)
+      k.box(0, lift + 3.058, 0.037, w, 0.437, 0.125, limestone)
     }
-    for (const y of [ramp ? 5.57 : 4.948, 13.299]) {
+    for (const y of [ramp ? 5.57 : lift + 4.948, 13.299]) {
       k.box(0, y, 0.079, w, 0.437, 0.183, limestone)
       k.box(0, y + 0.254, 0.097, w, 0.085, 0.247, trim)
     }
@@ -234,7 +256,7 @@ export default {
       for (let j = 1; j < 35; j++) k.box(edge, j * 0.502, 0.203, 0.94, 0.021, 0.016, shade)
       if (front) {
         k.box(s * 9.713, 8.741, 0.126, 0.826, 17.482, 0.26, limestone)
-        railing(k, s * 15.735, 10.307)
+        railing(k, s * 15.735, 10.307, street)
       }
     }
     // The first three bays south of the northwest pier are open at
@@ -261,7 +283,10 @@ export default {
       const centre = front && Math.abs(i) <= 1
       const link = front && Math.abs(i) === 2
       if (ramp) k.at(0, 1.07, 0, 0, () => arch(k, u))
-      else if (!centre && !(corn && j >= 1 && j <= 3)) arch(k, u)
+      else if (!centre && !(corn && j >= 1 && j <= 3)) {
+        const sill = lift ? street(u, 0.13) + 0.231 - lift : 0
+        k.at(0, lift, 0, 0, () => arch(k, u, sill))
+      }
       windowBay(k, u, 7.312, 2.731, true)
       windowBay(k, u, 11.519, 1.897, true)
       windowBay(k, u, 15.267, 1.762, centre)
@@ -272,7 +297,7 @@ export default {
         k.box(u, h - 0.433, 0.283, 2.126, 0.105, 0.625, shade)
       }
     }
-    if (front) entrance(k)
+    if (front) entrance(k, street)
     return true
   },
 } satisfies BuildingDetail

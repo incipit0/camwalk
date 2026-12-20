@@ -1,5 +1,6 @@
 import { landingHeight, withinCity } from '@camwalk/shared'
 import { arcadeEntrance } from './arcadePlan'
+import { hiltonDoors, hiltonPorch } from './hiltonPlan'
 import { apronRun, bankOpening } from './bridgeProfile'
 import { channels, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
@@ -30,6 +31,7 @@ const marvins: Vec2[] = [
 ]
 for (const b of buildings) {
   const p = b.points
+  if (b.id === hiltonPorch.roofId) entranceRings.set(b, hiltonDoors)
   if (b.id === 'w273015950') entranceRings.set(b, arcadeEntrance(p))
   if (b.id === 'w1288648592')
     entranceRings.set(b, [...p.slice(0, 4), [100.783, -285.269], [100.255, -283.577], ...p.slice(5)])

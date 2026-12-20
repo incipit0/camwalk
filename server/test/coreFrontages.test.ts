@@ -13,6 +13,7 @@ import boots from '../../client/src/three/blocks/w229676051'
 import lionYard from '../../client/src/three/blocks/w40937938'
 import christsLane from '../../client/src/three/blocks/w4273290'
 import { eastFacade } from '../../client/src/three/EastFrontages'
+import hilton from '../../client/src/three/blocks/w40939407'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -184,6 +185,38 @@ test('The five shop doors and eight piers follow the pavement around Christ’s 
     assert.equal(lips.length, i === 19 ? 2 : 1)
     if (i === 19) assert.ok(lips[0] - lips[1] > 0.25)
   }
+})
+
+test('The Downing Street doors and arches clear both ends of their bays under the Hilton vaults', () => {
+  const { face, level, at } = elevation(hilton.id, 1, 7)
+  const k = new Kit()
+  let rise = 0,
+    windows = 0,
+    doors = 0,
+    roofs = 0
+  k.sign = () => {}
+  k.at = (_u, y, _d, _yaw, paint) => {
+    rise += y
+    paint()
+    rise -= y
+  }
+  k.box = (x, y, z, width, height, depth, material) => {
+    const bottom = level + rise + y - height / 2
+    if (material === 'glass:#4a5255' || material === 'glass:#665e50') {
+      if (material === 'glass:#4a5255') windows++
+      else doors++
+      for (const end of [-width / 2, width / 2]) {
+        const gap = bottom - walkHeight(...at(x + end, z))
+        assert.ok(gap > 0.04 && gap < 0.35)
+      }
+    }
+    if (width > 14 && depth > 3) {
+      roofs++
+      for (const u of [-5, 0, 5]) assert.ok(bottom - walkHeight(...at(u, z + depth / 2)) > 2.65)
+    }
+  }
+  hilton.facade(k, face)
+  assert.deepEqual([windows, doors, roofs], [8, 6, 1])
 })
 
 test('The Mill Lane and Queens’ entrances follow opposite grades without changing the exported floor', () => {

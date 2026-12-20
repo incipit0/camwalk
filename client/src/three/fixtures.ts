@@ -19,6 +19,7 @@ import { trinityPillar } from './TrinityFurniture'
 import { gateObstacles } from './blocks/dokettGate'
 import { mcgrathObstacles } from './blocks/mcgrathEdge'
 import { rigid, type Kit } from './kit'
+import { hiltonPoint, hiltonPorch } from './hiltonPlan'
 import { walkHeight } from './walkHeight'
 
 type Obstacle = { pos: Vec2; r: number; h: number; absolute?: boolean; routePad?: number }
@@ -37,6 +38,11 @@ export const streetObstacles: Obstacle[] = [
   ...millApproachFurniture,
   ...silverFurniture,
 ]
+// Four planters and the paired posts of the three glazed hotel vaults.
+for (const i of hiltonPorch.supports) {
+  streetObstacles.push({ pos: hiltonPoint(i * 4, hiltonPorch.pots), r: 0.32, h: 1.5 })
+  streetObstacles.push({ pos: hiltonPoint(i * hiltonPorch.pitch, hiltonPorch.posts), r: 0.253, h: 3 })
+}
 for (const pos of [directionPost, restrictionPost, chopPost, benetPost])
   streetObstacles.push({ pos, r: 0.09, h: 3.1 })
 const fittings: Fixture[] = []

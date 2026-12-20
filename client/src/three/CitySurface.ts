@@ -8,6 +8,7 @@ import { terrainBreaks } from './terrainDrape'
 import { sidneyFurniture } from './SidneyPaving'
 import { universityBays } from './SouthPaving'
 import { arcadeFrontLevel, arcadeLip, arcadePoint, arcadeSoffit, lobbyDepth, lobbyWidth } from './arcadePlan'
+import { hiltonDoors, hiltonPoint, hiltonPorch } from './hiltonPlan'
 import { streetObstacles } from './fixtures'
 import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
@@ -251,6 +252,12 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     for (const ring of [reserve.points, ...(reserve.holes ?? [])]) loop(ring, 1.35)
   }
   for (const [a, b] of railFenceJoins) wall(a, b, 1.35)
+  function shelter(roof: Vec2[], low: number, high: number) {
+    const [a, b, c, d] = roof
+    quad(a, b, c, d, low, low)
+    quad(d, c, b, a, high, high)
+    roof.forEach((point, i) => absoluteWall(point, roof[(i + 1) % 4], high, low))
+  }
   // The glazed sides have their own standing obstacles. Leave the floor
   // open to walking, while blocking jumps through each low shelter roof.
   for (const { x, z, yaw } of andrewShelters) {
@@ -264,12 +271,27 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       at(andrewHalfRoof, 1.53),
       at(-andrewHalfRoof, 1.53),
     ]
-    const [a, b, c, d] = roof
     const y = walkHeight(x, z)
-    quad(a, b, c, d, y + 2.43, y + 2.43)
-    quad(d, c, b, a, y + 2.57, y + 2.57)
-    roof.forEach((point, i) => absoluteWall(point, roof[(i + 1) % 4], y + 2.57, y + 2.43))
+    shelter(roof, y + 2.43, y + 2.57)
   }
+  // The Hilton roof and all three doors follow the street, well above
+  // the hotel's median foundation. Protect the vaults from the camera.
+  const { posts, width, depth, offset, thickness, centre } = hiltonPorch
+  const dropOff = walkHeight(...hiltonPoint(5, posts)) + centre - thickness / 2
+  const porchHalf = width / 2,
+    porchEnd = offset + depth / 2
+  for (let i = 1; i < hiltonDoors.length; i++)
+    absoluteWall(hiltonDoors[i - 1], hiltonDoors[i], dropOff, dropOff - 3.6)
+  shelter(
+    [
+      hiltonPoint(-porchHalf, 0),
+      hiltonPoint(porchHalf, 0),
+      hiltonPoint(porchHalf, porchEnd),
+      hiltonPoint(-porchHalf, porchEnd),
+    ],
+    dropOff,
+    dropOff + 1.52
+  )
   for (const f of buildings) {
     if (f.tags.building === 'roof' && !f.id.startsWith('w400')) continue
     const h =
