@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { city } from '../../client/src/geo'
+import { marketFurniture } from '../../client/src/three/CitySurface'
+import { marketStonework } from '../../client/src/three/MarketStonework'
 import { fixtures, streetObstacles, surveyedLamps } from '../../client/src/three/fixtures'
 import { bikeRacks } from '../../client/src/three/furniture'
 import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
@@ -66,6 +68,24 @@ test('Every Silver Street cycle stand and both wheels stay on the flags clear of
       assert.ok(walkHeight(X, Z) - terrainHeight(X, Z) > 0.04)
     }
   }
+})
+
+test('The paired pillar boxes stand on the church pavement behind the Market Hill kerb', () => {
+  const road = city.roads.find((f) => f.id === 'w147493268')!
+  const [a, b] = road.points.slice(-3)
+  let boxes = 0
+  marketStonework({
+    at(x: number, y: number, z: number) {
+      if (Math.hypot(x - 82, z + 131) > 2) return
+      boxes++
+      const item = marketFurniture.find(({ pos }) => pos[0] === x && pos[1] === z)
+      assert.ok(item)
+      assert.ok(Math.sqrt(nearest(x, z, a, b)) > roadWidth(road) / 2 + 0.15 + item.r)
+      assert.equal(y, walkHeight(x, z))
+      assert.ok(y - terrainHeight(x, z) > 0.018)
+    },
+  } as unknown as Kit)
+  assert.equal(boxes, 2)
 })
 
 test('The Market Hill lamp stands on the footway clear of the bend and the walking line', () => {

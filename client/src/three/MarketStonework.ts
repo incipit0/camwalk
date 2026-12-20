@@ -1,5 +1,6 @@
 import { terrainHeight } from '@camwalk/shared'
-import { fountain } from './CitySurface'
+import { fountain, marketPillars } from './CitySurface'
+import { walkHeight } from './walkHeight'
 import type { Kit } from './kit'
 
 // Today's Market Hill conduit head. Cambridge's water supply here was
@@ -115,7 +116,6 @@ function snowy(k: Kit) {
 }
 export function marketStonework(k: Kit) {
   conduit(k)
-  k.at(82.8, terrainHeight(82.8, -131.92), -131.92, 1.2, () => pillar(k, true))
-  k.at(81.56, terrainHeight(81.56, -130.55), -130.55, 1.2, () => pillar(k, false))
+  marketPillars.forEach(([x, z], i) => k.at(x, walkHeight(x, z), z, 1.2, () => pillar(k, i === 0)))
   k.at(135.39, terrainHeight(135.39, -115.27), -115.27, -0.54, () => snowy(k))
 }

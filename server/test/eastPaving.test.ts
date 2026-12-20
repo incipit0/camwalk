@@ -8,6 +8,22 @@ import { pavementLift } from '../../client/src/three/pavementHeight'
 
 type Point = [number, number, number]
 
+test('Jesus Lane turns the north footway into Bridge Street and keeps the Sidney approach clear', () => {
+  // Midpoint and direction of the last span of w3993126.
+  for (const along of [-0.8, 0, 0.8]) {
+    const x = 129.12 + 0.9362 * along,
+      z = -418.47 - 0.3518 * along
+    const at = (d: number) => pavementLift(x + 0.3518 * d, z + 0.9362 * d)
+    assert.equal(at(-2.75), 0)
+    assert.ok(at(-3) > 0.045)
+    assert.ok(at(-3.48) > 0.031)
+    assert.equal(at(3.48), 0)
+  }
+  const west = pavementLift(126.9, -421.4),
+    east = pavementLift(127.2, -421.4)
+  assert.ok(west > 0.03 && Math.abs(west - east) < 0.005)
+})
+
 test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctions', () => {
   const faces: { plan: Triangle; material: string }[] = []
   const flat = ([x, , z]: Point) => new Vector3(x, 0, z)

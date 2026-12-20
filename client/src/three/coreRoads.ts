@@ -4,8 +4,9 @@ import { raised, silverFootway } from './bridgeProfile'
 import { silverApproach } from './silverApproach'
 import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
 import { shoppingWays } from './ShoppingStreets'
+import { downingTurn } from './MarketLanes'
 import { passageWays } from './SenatePassage'
-import { eastWays } from './EastPaving'
+import { bridgeReturn, eastWays } from './EastPaving'
 import { northWays } from './NorthPaving'
 import { westWays, westVerge, backsRoad, westRoad, greenKerb, coachBay } from './WestPaving'
 import { southWays, southRoad, southVerge, southSegments, southKerb } from './SouthPaving'
@@ -75,6 +76,20 @@ type Arm = {
   tie?: 'east' | 'west'
 }
 
+// Bridge Street w9042753. Between the shop rows (w965378225 opposite
+// w1288738590 and w965378226) the full 5.9 m street includes the footways.
+// Estimated half carriageway and back edges along the mitres at the mapped
+// bends, in metres. Retain the widths at Jesus Lane and Round Church.
+// See docs/bridge-approaches.md for the shop and door positions.
+function bridgeStreet([x]: Vec2) {
+  if (x > 126) return { half: 2.97, southWest: 3.68, northEast: bridgeReturn }
+  if (x > 123) return { half: 2.97, southWest: 4.77, northEast: 5.66 }
+  if (x > 120) return { half: 1.59, southWest: 3.1, northEast: 5.05 }
+  if (x > 110) return { half: 1.59, southWest: 3.32, northEast: 3.18 }
+  if (x > 80) return { half: 1.59, southWest: 4.26, northEast: 3.7 }
+  return { half: 2.97, southWest: 4.78, northEast: 4.54 }
+}
+
 function carriageways(k: Kit, roads: Feature[]) {
   const nodes = new Map<string, Arm[]>()
   const spans: { a: Arm; b: Arm; king: boolean; id: string }[] = []
@@ -108,13 +123,28 @@ function carriageways(k: Kit, roads: Feature[]) {
       const a = points[i - 1],
         p = points[i],
         b = points[i + 1]
+      // Jesus Lane’s kerbs follow the same short bends as the graded
+      // footways in EastPaving, including the turn into Bridge Street.
+      if (r.id === 'w3993126') continue
       if (degree.get(String(p)) !== 2 || Math.min(length(a, p), length(p, b)) >= 6) continue
       const area = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
       if (Math.abs(area) < 0.43 * length(a, b)) points.splice(i--, 1)
     }
+    if (r.id === 'w1463083908') {
+      // Clear the two service entrances on Tennis Court Road. The short
+      // regional link w131625083 on its own stops inside the junction.
+      const entrance = (p: Vec2, id: string, i: number) => {
+        const drive = streetAxes.find((f) => f.id === id)!
+        const next = drive.points.at(i)!
+        arm(p, next, roadWidth(drive) / 2, length(p, next), 0)
+      }
+      entrance(points[0], 'w157556267', -2)
+      entrance(points[1], 'w358213637', 1)
+    }
     const profile = southRoad[r.id]
     const width = profile?.width ?? roadWidth(r)
-    const halfWidth = (p: Vec2) => (profile?.widths?.get(p) ?? width) / 2 + 0.02
+    const halfWidth = (p: Vec2) =>
+      r.id === 'w9042753' ? bridgeStreet(p).half : (profile?.widths?.get(p) ?? width) / 2 + 0.02
     // Estimate a 91 mm upstand at the river streets, matching Silver's deck.
     // Elsewhere retain the existing shop thresholds and dropped kerbs.
     const treatment = profile?.treatment
@@ -125,6 +155,8 @@ function carriageways(k: Kit, roads: Feature[]) {
       if (b === points.at(-1)) {
         if (r.id === 'w762083761') end.tie = 'east'
         if (r.id === 'w143469263') end.tie = 'west'
+        // Ease the flags and kerb down to St John's Street w3993020.
+        if (r.id === 'w9042753') end.lift = -0.036
       }
       spans.push({ a: start, b: end, king: r.id === 'w3993048', id: r.id })
     })
@@ -151,6 +183,8 @@ function carriageways(k: Kit, roads: Feature[]) {
     'w87286677',
     'w3992990',
     'w53580498', // Park Street and Jesus Lane
+    'w586117612', // Granta Place at Little St Mary’s Lane
+    'w3993097', // Fitzwilliam Street at Tennis Court Road
   ])
   for (const f of region.roads) {
     if (!joins.has(f.id)) continue
@@ -215,6 +249,17 @@ function carriageways(k: Kit, roads: Feature[]) {
     k.tri(a, b, c, color)
     k.tri(a, c, d, color)
   }
+  const exchange = spans.filter(({ id }) => id === 'w3993051').slice(0, 3)
+  for (const edge of ['left', 'right'] as const) {
+    const east = edge === 'right'
+    const street = east ? southRoad.w55217185 : southRoad.w3993066
+    downingTurn(
+      k,
+      exchange.map(({ a }) => a[edge]),
+      east,
+      street.left
+    )
+  }
   const kerb = 'stone:#b7b2a9'
   for (const arms of nodes.values()) {
     if (arms.length !== 1 || arms[0].tie) continue
@@ -224,6 +269,58 @@ function carriageways(k: Kit, roads: Feature[]) {
       quad(edge(-0.065, -0.086), edge(-0.065, top - 0.017), edge(0.135, top), edge(0.135, -0.086), kerb)
       k.tri(edge(-0.065, top - 0.017), edge(-0.048, top), edge(0.135, top), kerb)
     }
+  }
+  function rim(a: Corner, b: Corner, p: number, q: number) {
+    quad(a(-0.065, -0.009), a(-0.065, p - 0.017), b(-0.065, q - 0.017), b(-0.065, -0.009), kerb)
+    quad(a(-0.065, p - 0.017), a(-0.048, p), b(-0.048, q), b(-0.065, q - 0.017), kerb)
+    quad(a(-0.048, p), a(0.135, p), b(0.135, q), b(-0.048, q), kerb)
+    quad(a(0.135, p), a(0.135, -0.086), b(0.135, -0.086), b(0.135, q), kerb)
+  }
+  const hill = roads.find((r) => r.id === 'w147493268')?.points ?? []
+  function marketVerge(from: Arm, to: Arm, side: 1 | -1) {
+    // Market Hill, proceeding clockwise from Market House. Estimated
+    // distances from the road edge to the pitches and the shops. The
+    // mapped footway axes run partly inside the road. Continue the same
+    // mitres around the turns. See public/market-hill/42.jpg, 82.jpg,
+    // 145.jpg, 20.jpg and 199.jpg.
+    const a = from.right,
+      b = to.left
+    const stalls = side === 1
+    const reach = stalls
+      ? [0.55, 0.55, 0.91, 1.29, 1.34, 1.53, 1.83, 2.22, 2.09]
+      : [4.55, 5.28, 1.57, 7.61, 9.81, 1.52, 3.02, 1.83, 0.75]
+    const i = hill.indexOf(from.point),
+      j = hill.indexOf(to.point)
+    const surface = stalls ? 'asphalt:#ae9c90' : 'flags:#cbbda6'
+    // Low returns at Petty Cury, Peas Hill and St Mary’s Passage.
+    // Allow about 1.06 m either side of the join with 0.77 m wings.
+    const low = (station: number) => station === 2 || station === 5 || station === 7
+    const [x, , z] = a(0, 0),
+      [u, , v] = b(0, 0)
+    const r = Math.min(0.44, 1.06 / Math.hypot(u - x, v - z))
+    const cuts = low(i) ? [0, r, 1.73 * r, 1] : low(j) ? [0, 1 - 1.73 * r, 1 - r, 1] : [0, 1]
+    const rows = cuts.map((t, n) => {
+      const at: Corner = (offset, y) => {
+        const [x, , z] = a(offset, y),
+          [u, , v] = b(offset, y)
+        return [x + (u - x) * t, y, z + (v - z) * t]
+      }
+      const y = (low(i) && n < 2) || (low(j) && n >= 2) ? 0.011 : 0.046
+      const width = reach[i] + (reach[j] - reach[i]) * t
+      return { at, y, edge: at(0.134, y - 0.003), back: at(width, 0.002), foot: at(width + 0.3, -0.092) }
+    })
+    for (let n = 1; n < rows.length; n++) {
+      const s = rows[n - 1],
+        t = rows[n]
+      rim(s.at, t.at, s.y, t.y)
+      quad(s.edge, s.back, t.back, t.edge, surface)
+      quad(s.back, s.foot, t.foot, t.back, surface)
+    }
+    // Return the exposed ends below the stone at the two low approaches.
+    const start = rows[0],
+      end = rows.at(-1)!
+    if (i === 0 || i === hill.length - 1) quad(start.edge, a(0.134, -0.092), start.foot, start.back, surface)
+    if (j === 0 || j === hill.length - 1) quad(end.edge, end.back, end.foot, b(0.134, -0.092), surface)
   }
   function verge(from: Arm, to: Arm, king: boolean, id: string, side: 1 | -1) {
     let a = from.right,
@@ -250,14 +347,23 @@ function carriageways(k: Kit, roads: Feature[]) {
         band(-inset - r, -inset + r, 0.001, 0.001, worn || tailors ? 'marking:#baa46e' : 'marking:#d7b653')
     }
 
+    if (id === 'w147493268') return marketVerge(from, to, side)
     const p = 0.046 + from.lift,
       q = 0.046 + to.lift
-    quad(a(-0.065, -0.009), a(-0.065, p - 0.017), b(-0.065, q - 0.017), b(-0.065, -0.009), kerb)
-    quad(a(-0.065, p - 0.017), a(-0.048, p), b(-0.048, q), b(-0.065, q - 0.017), kerb)
-    quad(a(-0.048, p), a(0.135, p), b(0.135, q), b(-0.048, q), kerb)
-    quad(a(0.135, p), a(0.135, -0.086), b(0.135, -0.086), b(0.135, q), kerb)
+    rim(a, b, p, q)
     if (profile) southVerge(k, profile, a, b, side, from.lift, to.lift)
     if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)
+    if (id === 'w9042753') {
+      const back = ({ point, width }: Arm) => {
+        const section = bridgeStreet(point)
+        return (side === 1 ? section.northEast : section.southWest) - width
+      }
+      const l = back(from),
+        r = back(to)
+      quad(a(0.12, p - 0.004), a(l, 0.004), b(r, 0.004), b(0.12, q - 0.004), 'flags:#cfc7b8')
+      // The rear edge runs beside grass at the Round Church.
+      quad(a(l, 0.004), a(l, -0.06), b(r, -0.06), b(r, 0.004), kerb)
+    }
   }
   for (const { a, b, king, id } of spans) {
     if (b.tie) {

@@ -106,7 +106,7 @@ test('Corn Exchange footways meet both kerbs and carry the Hilton exit over the 
     const points = city.roads.find((road) => road.id === id)!.points
     for (let i = 1; i < points.length; i++) {
       const [x, z] = points[i - 1]
-      if (z > 90) continue // Downing Street return beyond the bend
+      if (z > 92) continue // The short Downing Street mitres are checked below
       const [u, v] = points[i]
       const d = Math.hypot(u - x, v - z)
       for (const t of [0.18, 0.82]) {
@@ -137,6 +137,27 @@ test('Corn Exchange footways meet both kerbs and carry the Hilton exit over the 
   assert.match(at(252.37, 62.46).material, /^flags:/)
   assert.ok(pavementLift(196.68, -9) < 0.016, 'Grand Arcade cycle entrance')
   assert.equal(pavementLift(242.72, 56.98), 0, 'service road')
+})
+
+test('Both Corn Exchange returns join Downing Street without raising the turning lanes', () => {
+  // The junction narrows one kerb. A fixed offset from the centreline
+  // would miss the actual stones on both of the last two spans.
+  for (const [x, z, u, v] of [
+    [284.25, 94.1, 283.13, 94.1],
+    [277.21, 94.1, 278.13, 94.1],
+    [284.88, 97.27, 283.7, 97.27],
+    [278.37, 98.98, 279.28, 98.98],
+  ]) {
+    assert.ok(pavementLift(x, z) > 0.031)
+    assert.equal(pavementLift(u, v), 0)
+  }
+  for (const [x, z] of [
+    [281.48, 102.28],
+    [287.77, 99.81],
+    [276.77, 102.96],
+  ])
+    assert.equal(pavementLift(x, z), 0)
+  assert.ok(pavementLift(284.79, 91.71) < 0.022, 'Hilton service crossing')
 })
 
 test('The riven flags continue through the changes of width along St Mary’s Passage', () => {

@@ -1049,11 +1049,43 @@ for (const u of [0.72, 12.15])
     2.37
   )
 
+const hilton: Row = [240.27, 57.98, 5.92, 4.21],
+  bend: Row = [275.23, 87.24, 4.73, 7.01]
+
+// The Hilton return is too short for a rectangular verge. Share the
+// actual kerb mitres and the ends of the two Downing Street pavements.
+// The back corners and falls are estimates from the mapped walls.
+type Edge = (offset: number, y: number) => Vec
+export function downingTurn(k: Kit, [mouth, elbow, wall]: Edge[], east: boolean, width: number) {
+  const a = mouth(0.135, 0.043),
+    b = elbow(0.135, 0.042),
+    c = wall(0.135, 0.041),
+    far = mouth(width, 0.032),
+    rear = wall(east ? 1.57 : 5.76, east ? 0.01 : 0.011)
+  const paving = east ? 'flags:#c2b8ab' : 'asphalt:#b3a18e'
+  const face = (p: Vec, q: Vec, r: Vec) => (east ? k.tri(p, q, r, paving) : k.tri(p, r, q, paving))
+  face(a, far, b)
+  if (east) {
+    const pier: Vec = [286.14, 0.011, 91.36]
+    face(b, far, pier)
+    face(b, pier, rear)
+  } else {
+    face(b, far, rear)
+    face(far, [272.02, 0.032, 99], rear)
+  }
+  face(b, rear, c)
+  // Finish on the same cross section as the last straight panel below.
+  const yaw = yawOf([hilton[0], hilton[1]], [bend[0], bend[1]])
+  const end = (d: number, y: number): Vec => [bend[0] + d * Math.sin(yaw), y, bend[1] + d * Math.cos(yaw)]
+  const back = east ? end(-bend[2], 0.01) : end(bend[3], 0.011)
+  face(c, rear, back)
+  face(c, back, end(east ? -3.095 : 3.095, 0.041))
+}
+
 function cornExchange(k: Kit) {
   // Cut the 10.99 m garage exit into the slope between the two signs
   // (survey m03). A level slab here would cut through the ground.
-  const corner: Row = [240.27, 57.98, 5.92, 4.21],
-    bend: Row = [275.23, 87.24, 4.73, 7.01]
+  const corner = hilton
   function station(distance: number): Row {
     const t = distance / Math.hypot(bend[0] - corner[0], bend[1] - corner[1])
     const at = (i: number) => corner[i] + t * (bend[i] - corner[i])

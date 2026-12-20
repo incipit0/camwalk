@@ -39,6 +39,8 @@ export const eastWays = new Set([
   'w37793115',
   'w100328264',
 ])
+// Back of the north footway on the mitre shared by Bridge Street and Jesus Lane.
+export const bridgeReturn = 5.66
 const line = (id: string) => city.roads.find((r) => r.id === id)!.points
 type P = [number, number, number]
 // Widths in metres from the local centre to the kerb and the two building
@@ -666,21 +668,24 @@ function roads(k: Kit) {
     [284, -367.85],
   ])
     slabCover(k, x, z, -0.003, z < -340 ? 0.077 : -0.13)
-  // Keep the Bridge Street end clear, but carry both footways and the
-  // centre line all the way to Park Street at the other end of Jesus Lane.
+  // Use the next Bridge Street point for the final mitre only. The
+  // north brick footway turns the corner. The south flags and centre
+  // line stop before the pedestrian approach from Sidney Street.
   const jesus = line('w3993126')
-  const bends = profile(jesus.slice(0, -1).map(([x, z]) => [x, z, 2.95, x < 143 ? 6.44 : 5, 6.05]))
-  for (let i = 1; i < bends.length; i++) {
+  const bends = profile([...jesus, line('w9042753')[1]].map(([x, z]) => [x, z, 2.95, x < 143 ? 6.44 : 5, 6.05]))
+  for (let i = 1; i < jesus.length; i++) {
     const a = bends[i - 1],
       b = bends[i],
+      corner = i === jesus.length - 1,
       lay = segment(k, a, b)
-    // Lap both footways under the outer 3 cm of the 46 mm kerb. Keep
+    // Lap both footways under the outer part of the 46 mm kerb. Keep
     // the existing back edges low at the walls, as on West Road.
     const lip = 0.043
-    lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
+    if (!corner) lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
     // Park Street w3992990 opens through the north pavement only.
     const north = i === 1 ? segment(k, sideStreetMouth(a, b, [201.6, -484.5], [179.7, -521.1]), b) : lay
-    north(3.055, a.right, lip, 'pavers:#aaa599', 3.055, b.right, 0.005, 0.923)
+    north(3.055, a.right, lip, 'pavers:#aaa599', 3.055, corner ? bridgeReturn : b.right, 0.005, 0.923)
+    if (corner) continue
     const d = b.chain - a.chain
     for (let j = 0.91; j < d - 0.5; j += 4.26)
       k.box(

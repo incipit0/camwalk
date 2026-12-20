@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { city } from '../../client/src/geo'
+import { pavementLift } from '../../client/src/three/pavementHeight'
+
+// Distances along and right of each original survey axis, in metres.
+function section(id: string) {
+  const [[x, z], [u, v]] = city.roads.find((f) => f.id === id)!.points
+  const d = Math.hypot(u - x, v - z)
+  const dx = (u - x) / d,
+    dz = (v - z) / d
+  return (s: number, r: number) => pavementLift(x + dx * s - dz * r, z + dz * s + dx * r)
+}
+
+test('Little St Mary’s Lane keeps a clear lane and supports both margins at the library', () => {
+  const at = section('w143722827')
+  for (const s of [8.5, 12, 14]) {
+    assert.equal(at(s, -2.35), 0)
+    assert.equal(at(s, 0.55), 0)
+    assert.ok(at(s, -3.24) > 0.03)
+    assert.ok(at(s, 1.28) > 0.03)
+    assert.equal(at(s, -7.3), 0) // University Centre
+  }
+  for (const s of [24, 25, 26]) {
+    // Between the substation (-2.02 m) and the library (+1.45 m).
+    for (const r of [-1.05, 0, 0.85]) assert.equal(at(s, r), 0)
+    assert.ok(at(s, -1.86) > 0.03)
+    assert.ok(at(s, 1.36) > 0.03)
+  }
+  assert.equal(at(1.8, 4), 0) // Granta Place
+  assert.equal(at(30, 0), 0) // Cycle link
+})
+
+test('Tennis Court Road continues the flags and clears the driveways at Fitzwilliam Street', () => {
+  const at = section('w1463083908')
+  for (const s of [-5, 5, 10, 15]) {
+    for (const side of [-1, 1]) {
+      assert.equal(at(s, side * 2.4), 0)
+      assert.ok(at(s, side * 2.66) > 0.045)
+      assert.ok(at(s, side * 3.6) > 0.03)
+    }
+  }
+  assert.equal(at(12, -16.4), 0) // Pathology frontage
+  for (const r of [3, 4, 5]) {
+    for (const s of [-1.5, 0, 1.5]) {
+      assert.equal(at(s, r), 0) // Peterhouse drive
+      assert.equal(at(20.7 + s, -r), 0) // Service road
+    }
+    for (const s of [19.3, 21.5, 23.7]) assert.equal(at(s, r), 0) // Fitzwilliam Street
+  }
+})

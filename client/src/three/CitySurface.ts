@@ -40,9 +40,14 @@ export { bridgeSection, woodenRise, raised } from './bridgeProfile'
 
 export { dock }
 export const fountain: Vec2 = [108.7, -152.44]
+// Keep both boxes on the church footway as in Geograph 5030770.
+// The mapped n66556231 sits in the lane. Its 1.02 m setback is estimated.
+export const marketPillars: Vec2[] = [
+  [81.78, -131.92],
+  [81.56, -130.55],
+]
 export const marketFurniture: { pos: Vec2; r: number; h: number }[] = [
-  { pos: [82.8, -131.92], r: 0.31, h: 1.38 },
-  { pos: [81.56, -130.55], r: 0.31, h: 1.38 },
+  ...marketPillars.map((pos) => ({ pos, r: 0.31, h: 1.38 })),
   { pos: [135.39, -115.27], r: 0.4, h: 2.77 },
 ]
 export const cafe: Vec2[] = [

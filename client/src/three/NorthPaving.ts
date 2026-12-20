@@ -185,6 +185,8 @@ function minorWays(k: Kit) {
     // All Saints' Passage reaches the centreline for routing. Start its
     // raised sett edges under the flags east of Trinity Street's drain.
     if (id === 'w1025473838') path.splice(0, 2, [37.5, -371.106])
+    // Tuck both sett edges under the footway at the Bridge Street end.
+    if (id === 'w3993016') path.splice(-2, 2, [113.67, -427.2])
     const w = id === 'w3993016' ? 1.52 : id === 'w196727484' ? 1.84 : 1.94
     coursing(k, path, (_a, _b, strip) => {
       // The historic path dishes towards its worn, damp centre. The

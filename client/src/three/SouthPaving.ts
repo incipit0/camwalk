@@ -49,10 +49,10 @@ const york = 'flags:#e2d4be',
 // otherwise turn into long spikes as the lanes merge. Use the midpoint of
 // each opposing pair and estimate 2 m from each axis to its outside kerb.
 // Keep both original axes for navigation, the U1 route and street queries.
-const gateLane = (id: string) => city.roads.find((f) => f.id === id)!.points
-const toQueensRoad = gateLane('w53662296')
+const roadPoints = (id: string) => city.roads.find((f) => f.id === id)!.points
+const toQueensRoad = roadPoints('w53662296')
 const gateWidths = new Map<Vec2, number>()
-const gateAxis = gateLane('w53662295').map((p, i) => {
+const gateAxis = roadPoints('w53662295').map((p, i) => {
   const q = toQueensRoad.at(-1 - i)!
   const centre: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
   gateWidths.set(centre, Math.max(5.9, length(p, q) + 4))
@@ -82,6 +82,27 @@ const botolph: Street = {
   paving: grey,
   asphalt: 'asphalt:#b5a8a1',
 }
+// Inside Granta Place the library (w107708973) and substation (w1124327032)
+// leave 3.47 m between walls. Estimate a taper from the wider entrance to
+// a single 2.4 m lane at the cycle link. Shift only the rendered centre.
+const [maryEntrance, maryLink] = roadPoints('w143722827')
+const maryBend: Vec2 = [-68.88, 338.38]
+const maryWest: Vec2 = [-61.48, 335.61]
+const maryEast: Vec2 = [-54.97, 333.89]
+const maryWidths = new Map<Vec2, number>([
+  [maryEntrance, 4.12],
+  [maryBend, 3.4],
+  [maryWest, 3.4],
+  [maryEast, 2.4],
+])
+const tennis: Street = {
+  width: 5.25,
+  left: 3.66,
+  right: 2.35,
+  paving: grey,
+  asphalt: 'asphalt:#acaba8',
+  unlined: true,
+}
 export const southRoad: Record<string, Street> = {
   w147493262: {
     width: 3.2,
@@ -100,6 +121,12 @@ export const southRoad: Record<string, Street> = {
     unlined: true,
   },
   w3993059: { left: 2.37, right: 2.3, paving: york, treatment: 'wheeler' },
+  // South Peas Hill. The mapped 14.4 m loading area would put the west
+  // kerb against the Arts Theatre (w165500554). Estimate the flare from
+  // the hostel corner and carry the Bene't and Wheeler returns around it.
+  // The Guildhall side widens at St Edward's Passage (w5094872).
+  w908373409: { left: 6.55, right: 2.75, paving: york },
+  w55216749: { width: 9.4, left: 2.3, right: 2.75, paving: york },
   w3993063: { ...school, unlined: true, asphalt: 'asphalt:#a7a8a7' },
   w365877271: school,
   freeSchoolParking: {
@@ -140,7 +167,16 @@ export const southRoad: Record<string, Street> = {
     asphalt: 'aggregate:#c7b69e',
   },
   w3993082: { left: 2.17, right: 0.44, treatment: 'mary', paving: grey },
-  w3993098: { width: 5.25, left: 3.66, right: 2.35, paving: grey, asphalt: 'asphalt:#acaba8', unlined: true },
+  w143722827: {
+    width: 2.4,
+    widths: maryWidths,
+    left: 1.44,
+    right: 0.76,
+    paving: grey,
+    unlined: true,
+  },
+  w3993098: tennis,
+  w1463083908: tennis,
   w157556181: {
     width: 5.05,
     left: 1.16,
@@ -173,6 +209,7 @@ export const southRoad: Record<string, Street> = {
 export function southSegments(f: Feature): Feature[] {
   if (f.id === 'w53662295') return [{ ...f, points: gateAxis }]
   if (f.id === 'w53662296') return []
+  if (f.id === 'w143722827') return [{ ...f, points: [maryEntrance, maryBend, maryWest, maryEast, maryLink] }]
   const junction: Vec2 = [124.11, 162.23]
   // Three open ends meet the measured, curved Corn Exchange junction.
   if (f.id === 'w3993059') return [{ ...f, points: f.points.slice(1) }]
@@ -392,7 +429,7 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
   }
   const level = 0.043
   let inner = 0.135
-  if (road === southRoad.w3993098) {
+  if (road === tennis) {
     for (const v of [0.237, 0.349]) band(-v - 0.019, -v + 0.019, 0.001, 'marking:#cdb46b')
   }
   // Looking north at the St Catharine’s range, the east edge has a
@@ -2030,6 +2067,17 @@ export function southPaving(k: Kit) {
   pembrokeStreet(k)
   corpusFurniture(k)
   wheelerCorner(k)
+  // Behind the kerbs at Peas Hill, carry the service court into the
+  // Guildhall recess (w5094872). Tuck its estimated edges 10 mm
+  // below the flags on Wheeler Street and the two Peas Hill returns.
+  const yard: V[] = [
+    [101.75, 0.022, -54.7],
+    [102.58, 0.022, -41.74],
+    [106.61, 0.022, -34.6],
+    [116.21, 0.022, -39.44],
+    [109.88, 0.022, -52.3],
+  ]
+  for (let i = 2; i < yard.length; i++) k.tri(yard[0], yard[i - 1], yard[i], 'asphalt:#a7a49e')
   // Place these covers by the surveyed doors, independently of short
   // kerb returns at the Red Cow and the bend in Botolph Lane.
   k.at(156.87, 0.046, -56.24, -0.648, () => {
