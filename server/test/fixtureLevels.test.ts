@@ -70,6 +70,26 @@ test('Every Silver Street cycle stand and both wheels stay on the flags clear of
   }
 })
 
+test('The Market Square fountain plinth and northeast spur reach the sloping granite', (t) => {
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const k = new Kit()
+  t.mock.method(k, 'sign', () => {})
+  marketStonework(k)
+  const model = k.finish()
+  t.after(() => disposeGroup(model))
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 1, 0))
+  // The granite in the middle of the square is 2 mm below grade.
+  for (const [x, z] of [
+    [110.51, -153.65], // Round plinth
+    [110.43, -154.02], // Rectangular spur
+  ]) {
+    const paving = terrainHeight(x, z) - 0.002
+    ray.ray.origin.set(x, paving - 0.35, z)
+    const hit = ray.intersectObject(model)[0]
+    assert.ok(hit && hit.point.y < paving, 'Unsupported granite at ' + [x, z])
+  }
+})
+
 test('The paired pillar boxes stand on the church pavement behind the Market Hill kerb', () => {
   const road = city.roads.find((f) => f.id === 'w147493268')!
   const [a, b] = road.points.slice(-3)
@@ -86,6 +106,20 @@ test('The paired pillar boxes stand on the church pavement behind the Market Hil
     },
   } as unknown as Kit)
   assert.equal(boxes, 2)
+})
+
+test('The east Market Hill lamp stands behind the kerb clear of both stall fronts', () => {
+  const pos = surveyedLamps.find(([x, z]) => Math.hypot(x - 129, z + 128) < 1)
+  assert.ok(pos && streetObstacles.some((item) => item.pos === pos))
+  assert.ok(streetClear(...pos, 1.4))
+  const road = city.roads.find((f) => f.id === 'w147493268')!
+  const [a, b] = road.points.slice(2, 4)
+  assert.ok(Math.sqrt(nearest(...pos, a, b)) > roadWidth(road) / 2 + 0.35)
+  for (const dx of [-0.17, 0.17]) {
+    const x = pos[0] + dx
+    const lift = walkHeight(x, pos[1]) - terrainHeight(x, pos[1])
+    assert.ok(lift > 0.01 && lift < 0.04)
+  }
 })
 
 test('The Market Hill lamp stands on the footway clear of the bend and the walking line', () => {

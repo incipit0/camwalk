@@ -1271,8 +1271,10 @@ test('Rapier traverses the covered passages and the crown of Garret Hostel Bridg
     const at = (t: number): Vec2 => [mouth[0] + (exit[0] - mouth[0]) * t, mouth[1] + (exit[1] - mouth[1]) * t]
     const length = Math.hypot(exit[0] - mouth[0], exit[1] - mouth[1])
     for (const reverse of [false, true]) {
-      const a = bridge ? -0.055 : -Math.min(0.55, 2.3 / length),
-        b = 1 - a
+      // Start on dry ground west of the Garret Hostel apron. Starting
+      // over the river would miss a broken link between lane and deck.
+      const a = bridge ? -0.14 : -Math.min(0.55, 2.3 / length),
+        b = bridge ? 1.055 : 1 - a
       const start = at(reverse ? b : a),
         end = at(reverse ? a : b)
       const { p } = land(start)

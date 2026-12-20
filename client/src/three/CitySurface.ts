@@ -1,7 +1,7 @@
 import { allTrees } from '../geo/trees'
 import { xuFence } from '../geo/xuZhimo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
-import { anchorSteps, apronRun, bankApron, bridgeSection, deckSteps, raised } from './bridgeProfile'
+import { anchorSteps, bankApron, bankOpening, bridgeSection, deckSteps, raised } from './bridgeProfile'
 import { southLanding, southOpening } from './southLanding'
 import { rails, railTop, channels } from './causeway'
 import { terrainBreaks } from './terrainDrape'
@@ -398,21 +398,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   // width. Allow 25 cm along the span for survey skew and sample error
   // (42 cm pitch), less than the radius of a walking character.
   const spans = bridges.map((f) => {
-    if (raised(f)) {
-      const { x, z, c, s, w, half } = bridgeSection(f)
-      const run = apronRun(f)
-      const lo = -half + Math.min(0, run) - 0.25
-      const hi = half + Math.max(0, run) + 0.25
-      const reach = Math.max(-lo, hi) * Math.abs(c) + w * Math.abs(s)
-      return {
-        west: x - reach,
-        east: x + reach,
-        covers(u: number, v: number) {
-          const t = (u - x) * c - (v - z) * s
-          return t > lo && t < hi && Math.abs((u - x) * s + (v - z) * c) < w
-        },
-      }
-    }
+    if (raised(f)) return bankOpening(f)
     const a = f.points[0],
       b = f.points[f.points.length - 1]
     const r = roadWidth(f) * 0.5 + 0.52

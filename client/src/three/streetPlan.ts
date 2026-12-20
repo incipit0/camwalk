@@ -1,5 +1,6 @@
 import { landingHeight, withinCity } from '@camwalk/shared'
 import { arcadeEntrance } from './arcadePlan'
+import { apronRun, bankOpening } from './bridgeProfile'
 import { channels, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
@@ -210,6 +211,9 @@ const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083
 // Its centre must not become an isolated public route or landing.
 export const privateGallery = 'w172186487'
 const publicCrossing = (way: Feature) => way.id !== privateGallery
+// The OSM endpoints at Garret Hostel and Trinity are over water.
+// Allow the narrow landward extension used by the physical deck.
+const aprons = bridges.filter(apronRun).map(bankOpening)
 const crossing = (x: number, z: number) =>
   bridges.some((b) =>
     b.points.some((v, i) => i > 0 && nearest(x, z, v, b.points[i - 1]) < (roadWidth(b) * 0.5 + 0.35) ** 2)
@@ -237,6 +241,7 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
     onWater(x, z, r) &&
     landingHeight(x, z) === undefined &&
     !crossing(x, z) &&
+    !aprons.some((span) => span.covers(x, z, r)) &&
     !regionalCrossing(x, z, 0.22, publicCrossing)
   )
     return false

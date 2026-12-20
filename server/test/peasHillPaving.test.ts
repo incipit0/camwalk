@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { pavementLift } from '../../client/src/three/pavementHeight'
+import { streetClear } from '../../client/src/three/streetPlan'
 
 test('Peas Hill carries both footways from St Edward’s Passage to the theatre and Wheeler Street', () => {
   // Points on each outer kerb, with outward normals, along both bends.
@@ -33,4 +34,25 @@ test('Peas Hill carries both footways from St Edward’s Passage to the theatre 
   }
   assert.equal(pavementLift(86.22, -64.75), 0)
   assert.equal(pavementLift(101.84, -27.5), 0)
+})
+
+test('Bene’t Street keeps a clear lane and both footways around the hostel corner', () => {
+  // Cross sections through the pinch, the turn and the widening past No. 1.
+  // Leave at least 3.2 m between stones, then check a walker behind each.
+  for (const [x, z, nx, nz, walk] of [
+    [98.29, -21.73, 0.852, 0.524, 2.28],
+    [97.44, -20.36, 0.852, 0.524, 2.28],
+    [96.2, -18.34, 0.675, 0.738, 2.35],
+    [94.23, -17.36, 0.446, 0.895, 2.32],
+    [85.06, -12.79, 0.446, 0.895, 2.56],
+    [77.63, -9.09, 0.446, 0.895, 2.78],
+  ]) {
+    for (const side of [-1, 1]) {
+      assert.equal(pavementLift(x + side * nx * 1.6, z + side * nz * 1.6), 0)
+      const u = x + side * nx * walk,
+        v = z + side * nz * walk
+      assert.ok(streetClear(u, v))
+      assert.ok(pavementLift(u, v) > 0.035)
+    }
+  }
 })

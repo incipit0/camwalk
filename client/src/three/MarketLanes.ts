@@ -622,7 +622,9 @@ function guildhall(k: Kit) {
   guildhallStreet(k)
   guildhallPlace(k)
   const street: Row[] = [
-    [132.5, -124.32, 4.44, 4.53],
+    // End the Petty Cury flags and drain under the Market Hill kerb
+    // return. Keep the wider outer edge by the corner shop.
+    [134.42, -123, 4.88, 4.52],
     [140.44, -118.91, 6.46, 4.36],
     [142.79, -112.2, 5.14, 5.09],
   ]

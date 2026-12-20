@@ -59,6 +59,16 @@ const gateAxis = roadPoints('w53662295').map((p, i) => {
   return centre
 })
 
+// Bene't Street, between Spalding Hostel (w134519982) and w1095395396.
+// The original bend puts both yellow lines under the hostel. Estimate a
+// single lane with about 0.83 m for each footway at the pinch, widening
+// back to the normal section by the service entrance. Keep both joins.
+const benetBend: Vec2 = [96.2, -18.34]
+const benetWidths = new Map<Vec2, number>([
+  [roadPoints('w3993043')[0], 3.4],
+  [benetBend, 3.4],
+])
+
 const silver: Street = {
   left: 2.25,
   right: 2.18,
@@ -114,6 +124,7 @@ export const southRoad: Record<string, Street> = {
   },
   w3993043: {
     width: 4.65,
+    widths: benetWidths,
     left: 2.65,
     right: 2.75,
     asphalt: 'asphalt:#c0afa2',
@@ -249,6 +260,7 @@ const webbBend: Vec2 = [-86.67, 61.72],
   kingsEnd: Vec2 = [-73.27, 59.82]
 
 function southAlignment(f: Feature, junction: Vec2): Feature {
+  if (f.id === 'w3993043') return { ...f, points: [f.points[0], benetBend, ...f.points.slice(2)] }
   if (f.id === 'w148215554') return { ...f, points: [f.points[0], [-88.66, 64.05], webbBend, kingsEnd] }
   // The way hugs the churchyard wall. Offset only the middle of the run,
   // leaving the two cross streets on their shared survey nodes.

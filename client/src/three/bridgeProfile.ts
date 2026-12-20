@@ -8,6 +8,24 @@ export { bridgeSection, camDeckHeight, camHeadroom, deckSteps, raised, woodenRis
 export function apronRun(f: { id: string }) {
   return f.id === 'w143623493' ? -2.18 : f.id === 'w166155996' ? 0.61 : 0
 }
+// The collision walls allow 25 cm for survey skew at each end. Keep
+// the route through the same opening, clear of both side rails.
+export function bankOpening(f: { id: string }) {
+  const { x, z, c, s, w, half } = bridgeSection(f)
+  const run = apronRun(f)
+  const lo = -half + Math.min(0, run) - 0.25
+  const hi = half + Math.max(0, run) + 0.25
+  const reach = Math.max(-lo, hi) * Math.abs(c) + w * Math.abs(s)
+  return {
+    west: x - reach,
+    east: x + reach,
+    covers(u: number, v: number, clearance = 0) {
+      const t = (u - x) * c - (v - z) * s
+      return t > lo && t < hi && Math.abs((u - x) * s + (v - z) * c) + clearance < w
+    },
+  }
+}
+
 export function bankApron(f: { id: string }) {
   const run = apronRun(f)
   if (!run) return

@@ -207,6 +207,9 @@ export const surveyedLamps: Vec2[] = [
   // Market Hill, shop side of the bend by St Mary’s Passage. Estimated
   // from the w1212634130 footway and the w147493268 kerb return.
   [84.64, -121.81],
+  // Stall side of Market Hill. Estimate the setback from the kerb
+  // between the burger van (w400160686) and the east aisle.
+  [129.41, -128.64],
   silver.point(-0.23, 0.9 - silver.w),
   silver.point(1, silver.w - 0.9),
   ...nodes

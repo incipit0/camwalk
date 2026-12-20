@@ -12,7 +12,9 @@ function conduit(k: Kit) {
     moss = 'stone:#95957b'
   k.at(fountain[0], terrainHeight(...fountain), fountain[1], 0.12, () => {
     for (const [r, y, h] of [
-      [2.25, 0.007, 0.219],
+      // The granite falls 15 cm at the northeast spur. Extend the
+      // lowest course and the four feet down 7 cm, keeping the rim level.
+      [2.25, -0.028, 0.289],
       [2.02, 0.177, 0.122],
       [1.56, 0.467, 0.449],
     ]) {
@@ -22,7 +24,7 @@ function conduit(k: Kit) {
     k.cyl(0, 0.742, 0, 1.237, 1.244, 0.049, '#342b24', 24)
     for (let i = 0; i < 4; i++)
       k.at(0, 0, 0, ((i + 0.5) * Math.PI) / 2, () => {
-        k.box(0, 0.014, 1.87, 0.974, 0.243, 0.92, granite)
+        k.box(0, -0.021, 1.87, 0.974, 0.313, 0.92, granite)
         k.box(0, 0.182, 1.73, 0.868, 0.116, 0.927, granite)
         k.box(0, 0.475, 1.574, 0.651, 0.485, 0.819, grey)
         k.box(0, 0.741, 1.574, 0.589, 0.051, 0.763, granite)

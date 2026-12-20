@@ -76,6 +76,24 @@ test('The dropped crossing meets the asphalt across the width of the Market Hill
   }
 })
 
+test('Petty Cury leaves both sets of yellow lines exposed at Market Hill', () => {
+  for (const [x, z] of [
+    [133.845, -124.995],
+    [133.681, -124.89],
+    [132.182, -122.554],
+    [132.191, -122.702],
+  ]) {
+    const mark = new Vector3(x, 0, z)
+    assert.ok(!faces.some(({ plan, box }) => box.containsPoint(mark) && plan.containsPoint(mark)))
+  }
+  const at = section(135, -123, 5)
+  for (const [x, z] of [
+    [135, -122.4],
+    [138.8, -126.2],
+  ])
+    assert.match(at(x, z).material, /^flags:/)
+})
+
 test('The fall to the market apron stops before the cobbled Market House crossing', () => {
   const at = section(119, -193, 2)
   const paver = at(119.28, -192.75)
