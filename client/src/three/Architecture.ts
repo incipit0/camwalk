@@ -18,7 +18,7 @@ import { Box2, ShapeUtils, Vector2 } from 'three'
 import { city, type Feature, type Vec2 } from '../geo'
 import { inSections, rigid, type Kit } from './kit'
 import { foundationLevel, wallFooting } from './foundations'
-import { buildings, length, nearest, yawOf } from './streetPlan'
+import { buildings, facadeRing, length, nearest, yawOf } from './streetPlan'
 
 type Point = [number, number, number]
 function triangulate(f: Feature, y: number) {
@@ -296,16 +296,6 @@ doors.add('75.07,-59.83')
 const shared = new Map<string, number>()
 const edgeId = (a: Vec2, b: Vec2) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? a + '|' + b : b + '|' + a)
 
-// Disregard intermediate survey points on straight runs when laying out bays.
-// Retain the exact original rings for the roof, the walls and collision.
-function straight(points: Vec2[], tolerance = 0.06) {
-  const line = points.filter(
-    (v, i, p) =>
-      nearest(v[0], v[1], p[(i + p.length - 1) % p.length], p[(i + 1) % p.length]) > tolerance * tolerance
-  )
-  return line.length < 3 ? points : line
-}
-
 // These façades are registered against photographs. Keep the masonry behind
 // each with the same eave height, even if the LiDAR hit a recessed attic.
 const photoEaves: Record<string, number> = {
@@ -509,7 +499,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
           })
         )
     }
-    const ring = straight(outline, b.id === gibbsId ? 0.126 : 0.06)
+    const ring = facadeRing(outline, b.id === gibbsId ? 0.126 : 0.06)
     const west = Math.min(...ring.map((p) => p[0]))
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i],
@@ -679,7 +669,7 @@ const ordinary = new Set(buildings.flatMap(blueBoarShells))
 const special = city.buildings.filter((b) => buildingDetails.has(b.id) && !buildings.includes(b))
 for (const b of [...ordinary, ...special]) {
   if (ordinary.has(b) && !custom.has(b.id) && b.tags.building !== 'roof') {
-    const ring = straight(b.points)
+    const ring = facadeRing(b.points)
     for (let i = 0; i < ring.length; i++) {
       const key = edgeId(ring[i], ring[(i + 1) % ring.length])
       shared.set(key, (shared.get(key) ?? 0) + 1)

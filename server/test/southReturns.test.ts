@@ -2,6 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { city } from '../../client/src/geo'
 import { pavementLift } from '../../client/src/three/pavementHeight'
+import { southFurniture } from '../../client/src/three/SouthPaving'
+
+test('Both University Centre piers opposite the boat shed block the walking line', () => {
+  // The 7.16 m bay is split across several short survey edges.
+  for (const [x, z] of [
+    [-82.173, 326.921],
+    [-80.098, 332.976],
+  ]) {
+    assert.ok(southFurniture.some(({ pos: [u, v], r }) => Math.hypot(x - u, z - v) < 0.01 && r >= 0.2))
+  }
+})
 
 // Distances along and right of each original survey axis, in metres.
 function section(id: string) {

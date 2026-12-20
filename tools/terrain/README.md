@@ -74,7 +74,13 @@ We make two local compromises for the single water surface.
 - Mill Pond measures about 5.22 m ODN, while the upper reach at Granta Place
   measures about 6.81 m. We preserve the surveyed land levels, giving taller
   retaining walls on the upper reach. [Landing geometry](../../shared/landingTerrain.ts)
-  joins the shore to the lower floating decks.
+  joins the shore to the lower floating decks. At Granta Place, restore the
+  dry street behind fence `w169783539` before reaching the University Centre
+  and boathouse entrances. Nearby terrain and surface returns that agree
+  within 12 cm give medians of 7.76 and 7.84 m ODN. The grade across this
+  short bank is inferred to reconcile those levels with one water surface.
+  The tarmac apron at [the Boatyard](https://www.scudamores.com/uploads/ZgmPBshH31hiYV9C.pdf#page=5)
+  shares its planes with the rendered ground, walking and collision.
 
 ## Building the ground
 

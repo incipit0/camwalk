@@ -160,6 +160,11 @@ test('Rapier fields follow both halves of each cell and join the cutouts without
           check(u + 0.69 * step, v + 0.29 * step)
         }
     }
+    // Mill Lane has a one-metre inset between the water and the street.
+    // Cross the old field seam and the steepest part of the retaining wall.
+    for (let x = -106; x <= -96; x += 0.25) {
+      for (let z = 264; z <= 284; z += 0.25) check(x, z)
+    }
     // Mathematical, Silver, King's, Clare, Garret Hostel, Trinity and
     // the separate upper reach. Wren and the Bridge of Sighs are outside
     // the punt route and still need a floor for their walking decks.

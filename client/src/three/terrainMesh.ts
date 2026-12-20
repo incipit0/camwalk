@@ -123,6 +123,10 @@ export function fieldDescriptor(rapier: { ColliderDesc: typeof ColliderDesc }, f
 function splitFields(fields: TerrainField[]) {
   const strips = new Map<number, { left: number; top: number; right: number; bottom: number }>()
   for (const [i, g] of terrainGrids.entries()) {
+    // The 1 m Mill Lane inset has only 320 cells and a steep retaining
+    // wall. Keep its exact triangles in the river mesh. Stretching a
+    // separate heightfield here shifts its edge up the face of the wall.
+    if (g.step === 1) continue
     const child = terrainGrids[i + 1]
     const { step } = g
     let left = child?.x ?? g.east,

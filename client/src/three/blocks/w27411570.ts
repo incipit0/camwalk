@@ -30,13 +30,19 @@ function course(k: Kit, w: number, y: number, height: number, depth: number, sto
 
 function riverFront(k: Kit, w: number, entrance: boolean) {
   const n = Math.max(2, Math.round(w / 1.321))
+  // Granta Place falls by nearly half a metre from the entrance to
+  // the north corner. Carry both the sill and piers into the bank.
+  const drop = k.scope === 'building' ? 0 : 0.62
+  if (drop) k.box(0, 0.007 - drop / 2, 0.073, w, drop + 0.014, 0.166, 'stone:#807261')
   k.box(0, 1.62, 0.039, w, 3.224, 0.079, 'glass:#393f41')
   for (let i = 0; i <= n; i++) k.box(w * (i / n - 0.5), 1.63, 0.113, 0.067, 3.237, 0.157, steel)
   k.box(0, 2.413, 0.149, w, 0.094, 0.155, steel)
   if (entrance) {
-    k.box(0, 0.15, 0.27, 2.633, 0.22, 0.657, 'stone:#948d81')
+    // Keep the stone threshold within the jambs and the capsule radius.
+    const sill = k.scope === 'building' ? 0 : -0.231
+    k.box(0, (0.029 + sill) / 2, 0.131, 2.633, 0.029 - sill, 0.327, 'stone:#948d81')
     for (const s of [-1, 1]) {
-      k.box(s * 0.574, 1.348, 0.157, 1.117, 2.166, 0.118, 'glass:#5b6263')
+      k.box(s * 0.574, 1.23, 0.157, 1.117, 2.402, 0.118, 'glass:#5b6263')
       k.box(s * 0.588, 1.095, 0.241, 1.091, 0.042, 0.042, 'metal:#a89c83')
     }
     k.sign(0, 2.727, 0.199, Math.min(4.36, w - 0.241), 0.377, 'UNIVERSITY CENTRE', '#373b3a', '#efe9dd', 0, {
@@ -46,7 +52,7 @@ function riverFront(k: Kit, w: number, entrance: boolean) {
       tracking: 0.091,
     })
   }
-  for (const x of centrePiers(w)) k.box(x, 1.612, 0.147, 0.402, 3.247, 0.486, 'stone:#776c61')
+  for (const x of centrePiers(w)) k.box(x, 1.612 - drop / 2, 0.147, 0.402, 3.247 + drop, 0.486, 'stone:#776c61')
   for (let i = 0; i < 3; i++) {
     const base = 3.261 + 3.339 * i
     k.box(0, base - 0.085, 0.238, w, 0.153, 0.946, steel)

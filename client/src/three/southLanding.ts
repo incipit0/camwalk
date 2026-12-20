@@ -31,14 +31,13 @@ const start = -2.8,
   toe = 0.12
 export function southApron(quad: Quad) {
   const land = height + (back - inland) * grade
-  quad(
-    southPoint(start, back),
-    southPoint(end, back),
-    southPoint(end, inland),
-    southPoint(start, inland),
-    height,
-    land
-  )
+  // Long, narrow triangles can catch a running capsule at their shared diagonal.
+  const count = 8
+  for (let i = 0; i < count; i++) {
+    const a = start + ((end - start) * i) / count
+    const b = start + ((end - start) * (i + 1)) / count
+    quad(southPoint(a, back), southPoint(b, back), southPoint(b, inland), southPoint(a, inland), height, land)
+  }
   for (const [a, b] of [
     [start, 0],
     [length, end],

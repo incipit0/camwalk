@@ -96,6 +96,14 @@ test('Granta Place follows the angled treads and leaves the gaps between them cl
   assert.ok(terrainHeight(...southPoint(12, -16)) > height + 1)
 })
 
+test('The Granta Place road and thresholds keep their height above the upper landing', () => {
+  // 2022 surface and bare-earth samples agree within 12 cm here.
+  // The two building approaches are near 7.76 and 7.84 m ODN.
+  assert.ok(Math.abs(terrainHeight(-87.5, 314.5) - 2.38) < 0.08)
+  assert.ok(Math.abs(terrainHeight(-87.28, 323.2) - 2.46) < 0.1)
+  assert.ok(terrainHeight(-92.3, 305.8) > 2.1)
+})
+
 test('The Granta Place tarmac meets the timber flush along the whole landing', () => {
   const { length, back, height } = southPier
   for (let i = 0; i <= 128; i++) {

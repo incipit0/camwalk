@@ -139,6 +139,16 @@ export function nearest(x: number, z: number, a: Vec2, b: Vec2) {
   const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
   return (x - a[0] - dx * t) ** 2 + (z - a[1] - dz * t) ** 2
 }
+// Disregard intermediate survey points on straight runs when laying out bays.
+// Retain the original survey for the roof and wall footprint.
+export function facadeRing(points: Vec2[], tolerance = 0.06) {
+  const line = points.filter(
+    (v, i, p) =>
+      nearest(v[0], v[1], p[(i + p.length - 1) % p.length], p[(i + 1) % p.length]) > tolerance * tolerance
+  )
+  return line.length < 3 ? points : line
+}
+
 function inside(x: number, z: number, loop: Vec2[], r: number) {
   let result = false
   for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {

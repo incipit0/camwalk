@@ -107,7 +107,15 @@ export function settleLanding(x: number, z: number, ground: number) {
     // Start 55 cm behind the platform so the bank clears the planks.
     // Keep the far end of the taper fixed, at least 9 m inland.
     const bank = Math.max(0, southPier.back - v - 0.55) / (8.45 + Math.max(0, u) * 0.25)
-    const incline = Math.min(1, Math.hypot(approach, bank))
+    // The road w3993079 runs from 8 to 10 m behind the landing.
+    // Return to the DTM just inside it, taking the rise across the
+    // fenced bank. Merge into the dry link at u = -9 and ease back
+    // along the boathouse approach beyond the last floating board.
+    const run = 4 + Math.max(-7, Math.min(u, 24)) * 0.08
+    const rise = Math.max(0, Math.min(1, (-v - 3) / run, (u + 9) / 6))
+    const end = Math.max(0, u - southPier.length - 2.45) / 9.5
+    const yard = rise + (1 - rise) * end
+    const incline = Math.min(1, Math.max(yard, Math.hypot(approach, bank)))
     ground = Math.max(blend(ground, 0.12, d / 12), 0.12 + (ground - 0.12) * incline)
   }
   return ground

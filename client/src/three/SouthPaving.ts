@@ -16,7 +16,7 @@ import {
   southTreads,
   terrainHeight,
 } from '@camwalk/shared'
-import { length, yawOf } from './streetPlan'
+import { facadeRing, length, yawOf } from './streetPlan'
 import { grantaPlinth, southApron } from './southLanding'
 import { chapelFlags, downingFurniture, downingStreet, sedgwickMargin } from './DowningStreet'
 import { pembrokeStreet, pembrokeStreetFurniture } from './PembrokeStreet'
@@ -1655,7 +1655,13 @@ function grantaPlace(k: Kit) {
   const bend: Vec2 = [-101.4, 289.18]
   k.convexGround([[-106.78, 291.03], bank, railEnd, bend], 0.001, tar)
   k.convexGround([bank, tail, railEnd], 0.001, tar)
-  k.convexGround([tail, [-97.31, 324.64], [-95.92, 324.64], [-88.54, 321.91], railEnd], 0.001, tar)
+  // Beyond the tree, the mapped path clips the shed. Carry the
+  // hardstanding through the actual gap along river edge w169783540.
+  const corner: Vec2 = [-95.92, 324.64]
+  const elbow: Vec2 = [-96.97, 328.54]
+  k.convexGround([tail, corner, [-88.54, 321.91], railEnd], 0.001, tar)
+  k.convexGround([tail, elbow, corner], 0.001, tar)
+  k.convexGround([elbow, [-95.578, 347.61], [-87.3, 347.32], corner], 0.001, tar)
   absolute(k, () => {
     southApron(([x, z], [u, v], [i, j], [m, n], low, high) => {
       const a: V = [x, low, z]
@@ -1907,7 +1913,9 @@ function furnitureFootprints() {
   // Centre footprint. The cantilever starts over three metres above the path.
   const centre = city.buildings.find((b) => b.id === 'w27411570')
   if (centre) {
-    const { points } = centre
+    // Several short collinear edges make up the bay opposite the shed.
+    // Use the same spans that carry the projecting piers on the model.
+    const points = facadeRing(centre.points)
     for (const [i, a] of points.entries()) {
       const b = points[(i + 1) % points.length]
       const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
