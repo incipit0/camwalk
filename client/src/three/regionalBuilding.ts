@@ -130,11 +130,15 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
           const entry = facade && j === door && h / floors >= 2.54
           const fit = entry && ground ? { step: ground.threshold(x), plinth: ground.plinth } : undefined
           if (entry) doorway(k, x, w / bays, college, paints[id % paints.length], fit)
+          // On the low return of a sloping row, keep the whole stack
+          // of windows together when the ground drops by several courses.
+          const course = !entry && ground ? ground.sill(x, width) : undefined
+          const shift = course === undefined ? 0 : Math.min(0, course + 0.375)
           for (let l = entry ? 1 : 0; l < floors; l++) {
-            const centre = (h * (l + 0.53)) / floors
+            const centre = (h * (l + 0.53)) / floors + shift
             const sill =
-              !l && ground
-                ? ground.sill(x, width)
+              !l && course !== undefined
+                ? course
                 : l === 1 && fit
                   ? fit.step + (college ? 3.25 : 2.72)
                   : -Infinity
