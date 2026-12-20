@@ -1,3 +1,4 @@
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
@@ -130,40 +131,65 @@ function cosmetics(k: Kit, x: number) {
   k.sign(x, 1.861, 0.232, 1.617, 0.517, 'No7', '#221f24', chalk, 0, { height: 0.983, border: false })
 }
 
+const id = 'w229676051'
 export default {
-  id: 'w229676051',
+  id,
   name: 'Boots · Petty Cury',
   view: [211.59, -133.6, 213.69, -138.99, 3.31],
-  facade(k, { w, x, z }) {
+  facade(k, face) {
+    const { w, x, z } = face
     if (Math.hypot(x - 213.69, z + 138.985) > 0.1) return false
     upper(k, w)
-    k.box(0, 1.351, 0.034, w, 2.702, 0.097, 'retailWindow:#eee9ea')
-    k.box(0, 3.194, 0.123, w, 1.137, 0.277, navy)
-    k.at(0, 3.19, 0.281, 0, () => tablet(k, 0.83, 0.501))
+    // Petty Cury is about half a metre higher than the Sidney Street
+    // entrance. Share that rise between the doors and fascia, up to
+    // the fixed stone string course. Keep the three gables level.
+    const step = streetThreshold(k, id, face, 0, 0.273)
+    const lift = (step * 2) / 3
+    const scale = (1.137 - lift) / 1.137
+    const foot = k.scope === 'district' ? 0.08 : 0
+    k.box(0, 1.351 + lift / 2, 0.034, w, 2.702 + lift, 0.097, 'retailWindow:#eee9ea')
+    k.box(0, 3.194 + lift / 2, 0.123, w, 1.137 - lift, 0.277, navy)
+    k.at(0, 3.19 + lift / 2, 0.281, 0, () => tablet(k, 0.83 * scale, 0.501 * scale))
     for (const s of sides) {
-      k.sign(s * 4.341, 3.19, 0.279, 3.062, 0.608, s < 0 ? 'pharmacy' : 'beauty', navy, chalk, 0, label)
+      k.sign(
+        s * 4.341,
+        3.19 + lift / 2,
+        0.279,
+        3.062,
+        0.608,
+        s < 0 ? 'pharmacy' : 'beauty',
+        navy,
+        chalk,
+        0,
+        label
+      )
       const cross = s * 6.163
-      k.box(cross, 3.191, 0.286, 0.177, 0.629, 0.044, '!#11be6c')
-      k.box(cross, 3.191, 0.291, 0.629, 0.177, 0.044, '!#11be6c')
+      k.box(cross, 3.191 + lift / 2, 0.286, 0.177, 0.629, 0.044, '!#11be6c')
+      k.box(cross, 3.191 + lift / 2, 0.291, 0.629, 0.177, 0.044, '!#11be6c')
       for (const x of [s * 2.31, s * (w / 2 - 0.314)]) {
+        const base = streetThreshold(k, id, face, x, 0.674)
         k.box(x, 1.904, 0.311, 0.616, 3.808, 0.652, stone)
-        for (let j = -2; j <= 2; j++) k.box(x + j * 0.103, 2.07, 0.643, 0.041, 2.983, 0.036, moulding)
-        for (const y of [0.317, 0.459, 3.593, 3.693]) k.box(x, y, 0.347, 0.648, 0.093, 0.715, moulding)
-        k.box(x, 0.157, 0.341, 0.647, 0.314, 0.697, relief)
-        k.box(x, 1.339, 0.674, 0.294, 0.135, 0.029, 'metal:#534136')
+        for (let j = -2; j <= 2; j++)
+          k.box(x + j * 0.103, 2.07 + base / 2, 0.643, 0.041, 2.983 - base, 0.036, moulding)
+        for (const y of [0.317, 0.459, 3.593, 3.693])
+          k.box(x, y < 1 ? y + base : y, 0.347, 0.648, 0.093, 0.715, moulding)
+        k.box(x, 0.157 + base - foot / 2, 0.341, 0.647, 0.314 + foot, 0.697, relief)
+        k.box(x, 1.339 + base, 0.674, 0.294, 0.135, 0.029, 'metal:#534136')
       }
-      k.box(s * 0.988, 1.286, 0.124, 1.969, 2.573, 0.063, 'glass:#615353')
-      k.box(s * 0.996, 1.268, 0.183, 0.069, 2.527, 0.077, iron)
-      k.box(s * 1.47, 1.429, 0.197, 0.862, 0.109, 0.037, navy)
-      k.box(s * 0.494, 1.428, 0.199, 0.89, 0.078, 0.04, '#e2ceaa')
-      k.box(s * 4.637, 0.148, 0.229, 4.059, 0.296, 0.484, iron)
-      cosmetics(k, s * 4.437)
-      for (const x of [3.455, 5.405]) k.box(s * x, 1.468, 0.425, 0.069, 2.339, 0.098, iron)
-      k.box(s * 4.644, 2.373, 0.262, 4.119, 0.042, 0.236, '!#fff2c7')
+      k.box(s * 0.988, 1.286 + (step + lift) / 2, 0.124, 1.969, 2.573 + lift - step, 0.063, 'glass:#615353')
+      k.box(s * 0.996, 1.268 + (step + lift) / 2, 0.183, 0.069, 2.527 + lift - step, 0.077, iron)
+      k.box(s * 1.47, 1.429 + step, 0.197, 0.862, 0.109, 0.037, navy)
+      k.box(s * 0.494, 1.428 + step, 0.199, 0.89, 0.078, 0.04, '#e2ceaa')
+      const stall = streetThreshold(k, id, face, s * 4.637, 0.46)
+      k.box(s * 4.637, 0.148 + stall - foot / 2, 0.229, 4.059, 0.296 + foot, 0.484, iron)
+      k.at(0, stall, 0, 0, () => cosmetics(k, s * 4.437))
+      for (const x of [3.455, 5.405])
+        k.box(s * x, 1.468 + (lift + stall) / 2, 0.425, 0.069, 2.339 + lift - stall, 0.098, iron)
+      k.box(s * 4.644, 2.373 + lift, 0.262, 4.119, 0.042, 0.236, '!#fff2c7')
     }
-    k.box(0, 1.293, 0.186, 0.048, 2.587, 0.058, iron)
-    k.box(0, 2.517, 0.191, 4.015, 0.228, 0.17, iron)
-    k.box(0, 0.035, 0.273, 4.009, 0.07, 0.571, 'metal:#a7a194')
+    k.box(0, 1.293 + (step + lift) / 2, 0.186, 0.048, 2.587 + lift - step, 0.058, iron)
+    k.box(0, 2.517 + lift, 0.191, 4.015, 0.228, 0.17, iron)
+    k.box(0, 0.035 + step - foot / 2, 0.273, 4.009, 0.07 + foot, 0.571, 'metal:#a7a194')
     k.box(-6.951, 3.381, 0.873, 0.08, 0.08, 0.626, iron)
     for (const s of sides)
       k.at(-6.951 + s * 0.079, 3.193, 1.413, (s * Math.PI) / 2, () => tablet(k, 0.591, 0.309))

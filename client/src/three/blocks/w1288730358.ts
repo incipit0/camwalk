@@ -1,3 +1,4 @@
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
@@ -123,11 +124,11 @@ function doors(k: Kit, x: number, w: number, frame: string) {
   }
 }
 
-function stationer(k: Kit, w: number) {
-  parapet(k, w, 12.06, 'stock:#ecd9b1')
+function stationer(k: Kit, w: number, drop: number) {
+  parapet(k, w, 12.06 + drop, 'stock:#ecd9b1')
   for (let i = -2; i <= 2; i++) {
-    sash(k, i * 2.45, 4.46, 2.82)
-    sash(k, i * 2.45, 8.46, 2.09)
+    sash(k, i * 2.45, 4.46 + drop, 2.82)
+    sash(k, i * 2.45, 8.46 + drop, 2.09)
   }
   // Keep the blue fascia and the two deep display bays, with unlit
   // glazing and the metal grille down behind the central doors.
@@ -160,9 +161,9 @@ function stationer(k: Kit, w: number) {
   blade(k, 4.875, 4.88, 'TGJones', blue)
 }
 
-function maxx(k: Kit, w: number) {
-  parapet(k, w, 11.64, 'stock:#c9b396')
-  for (const x of [-2.59, 0, 2.59]) sash(k, x, 8.297, 2.26)
+function maxx(k: Kit, w: number, drop: number) {
+  parapet(k, w, 11.64 + drop, 'stock:#c9b396')
+  for (const x of [-2.59, 0, 2.59]) sash(k, x, 8.297 + drop, 2.26)
   k.box(0, 1.452, 0.122, w - 0.68, 2.9, 0.056, 'retailWindow:#afa595')
   k.box(0, 5.312, 0.122, w - 0.68, 3.3, 0.056, 'glass:#514c4d')
   for (const s of sides) {
@@ -203,12 +204,12 @@ function maxx(k: Kit, w: number) {
   blade(k, 3.952, 6.36, 'TK Maxx', red)
 }
 
-function nero(k: Kit, w: number) {
-  parapet(k, w, 11.32, 'stock:#bca386')
-  k.box(0, 5.468, 0.08, w, 2.917, 0.034, 'stock:#fffdfa')
-  for (const x of [-2.42, 0, 2.42]) sash(k, x, 4.931, 2.647, true)
-  for (const x of [-1.62, 1.62]) sash(k, x, 8.865, 1.746)
-  k.box(0, 8.345, 0.115, w, 0.142, 0.154, stone)
+function nero(k: Kit, w: number, drop: number) {
+  parapet(k, w, 11.32 + drop, 'stock:#bca386')
+  k.box(0, 5.468 + drop / 2, 0.08, w, 2.917 + drop, 0.034, 'stock:#fffdfa')
+  for (const x of [-2.42, 0, 2.42]) sash(k, x, 4.931 + drop, 2.647, true)
+  for (const x of [-1.62, 1.62]) sash(k, x, 8.865 + drop, 1.746)
+  k.box(0, 8.345 + drop, 0.115, w, 0.142, 0.154, stone)
   k.box(0, 1.579, 0.121, w, 3.129, 0.064, 'cafeWindow:#f0c994')
   const bay = w / 2 - 0.566 - 1.14
   for (const s of sides) {
@@ -259,9 +260,9 @@ function nero(k: Kit, w: number) {
   blade(k, -w / 2 + 0.116, 4.175, 'CAFFÈ NERO', '#779cd8', '#172343')
 }
 
-function tacoBell(k: Kit, w: number) {
-  parapet(k, w, 11.795, 'stock:#c4af92')
-  for (const x of [-1.515, 1.515]) sash(k, x, 8.606, 2.061)
+function tacoBell(k: Kit, w: number, drop: number) {
+  parapet(k, w, 11.795 + drop, 'stock:#c4af92')
+  for (const x of [-1.515, 1.515]) sash(k, x, 8.606 + drop, 2.061)
   k.box(0, 1.59, 0.12, w, 3.142, 0.061, 'cafeWindow:#d6c8bf')
   doors(k, 0.732, 2.123, iron)
   k.box(0, 5.836, 0.13, w, 3.584, 0.083, iron)
@@ -300,19 +301,28 @@ function tacoBell(k: Kit, w: number) {
   blade(k, -w / 2 + 0.29, 3.822, 'TACO BELL', '#552985')
 }
 
+const id = 'w1288730358'
 export default {
-  id: 'w1288730358',
+  id,
   name: 'TK Maxx',
   aliases: ['tkmaxx', '12–13 Market Street'],
   view: [162.12, -216.37, 154.3, -222.91, 3.72],
-  facade(k, { a, b, w }) {
+  facade(k, face) {
+    const { a, b, w } = face
     // Two surveyed shop divisions lie within 25 mm of the straightened wall.
     if (a[0] !== 135.42 || b[0] !== 168.14) return false
     const edges = [0, 12.603, 21.131, 29.49, w]
     const fronts = [stationer, maxx, nero, tacoBell]
     fronts.forEach((paint, i) => {
       const width = edges[i + 1] - edges[i]
-      k.at(edges[i] + (width - w) / 2, 0, 0, 0, () => paint(k, width))
+      // The pavement falls 32 cm across the four shops. Keep the parapets
+      // and sashes fixed while each complete shopfront follows its doorway.
+      const x = edges[i] + (width - w) / 2
+      const step = streetThreshold(k, id, face, x + (paint === tacoBell ? 0.732 : 0))
+      k.at(x, step, 0, 0, () => {
+        if (k.scope === 'district') k.box(0, -0.042, 0.175, width, 0.16, 0.362, '#746e68')
+        paint(k, width, -step)
+      })
     })
     return true
   },

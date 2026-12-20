@@ -7,6 +7,9 @@ import franco from '../../client/src/three/blocks/w1288730360'
 import johnLewis from '../../client/src/three/blocks/w40937939'
 import laundress from '../../client/src/three/blocks/w136330938'
 import tailors from '../../client/src/three/blocks/w157588880'
+import { guildReturn } from '../../client/src/three/Guildhall'
+import marketShops from '../../client/src/three/blocks/w1288730358'
+import boots from '../../client/src/three/blocks/w229676051'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -28,6 +31,93 @@ function elevation(id: string, i: number, j: number) {
   ]
   return { face: { a, b, x, z, w, yaw, h: 12 }, level: foundationLevel(site), at }
 }
+
+test('Guildhall service doors meet the Wheeler Street and Peas Hill pavements below level lintels', () => {
+  for (const [a, b, count] of [
+    [3, 4, 2],
+    [24, 27, 4],
+  ]) {
+    const { face, level, at } = elevation('w5094872', a, b)
+    const k = new Kit()
+    let leaves = 0
+    k.box = (x, y, z, w, h, d, finish) => {
+      if (finish !== '#554135') return
+      leaves++
+      assert.ok(Math.abs(y + h / 2 - 2.915) < 1e-6)
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const gap = level + y - h / 2 - walkHeight(...at(x + dx, z + d / 2))
+        assert.ok(gap > 0.02 && gap < 0.16)
+      }
+    }
+    guildReturn(k, { ...face, h: 17.6 })
+    assert.equal(leaves, count)
+  }
+})
+
+test('The four Market Street thresholds follow the paving and retain the upper parapets', () => {
+  const { face, level, at } = elevation(marketShops.id, 0, 24)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    const parapets: number[] = []
+    let steps = 0
+    k.sign = () => {}
+    k.at = (u, step, _z, _yaw, paint) => {
+      k.box = (x, y, z, w, h, d) => {
+        if (d === 1.412) parapets.push(y + step)
+        if (d !== 0.301) return
+        steps++
+        for (const dx of [-w / 2, 0, w / 2]) {
+          const floor = scope === 'building' ? level : walkHeight(...at(u + x + dx, z + d / 2))
+          const gap = level + step + y + h / 2 - floor
+          assert.ok(gap > 0.05 && gap < 0.12)
+        }
+      }
+      paint()
+    }
+    marketShops.facade(k, face)
+    assert.equal(steps, 4)
+    assert.deepEqual(
+      parapets.map((p) => Math.round(p * 1000)),
+      [12060, 11640, 11320, 11795]
+    )
+  }
+})
+
+test('The three gables stay level above the higher Petty Cury entrance and both display plinths', () => {
+  const { face, level, at } = elevation(boots.id, 2, 3)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    let sills = 0,
+      doors = 0,
+      displays = 0,
+      gables = 0
+    k.sign = () => {}
+    k.box = (x, y, z, w, h, d, finish) => {
+      if (finish === '#d4b990' && y > 12.8 && h === 0.235) {
+        assert.equal(y, 10.97 + 1.842)
+        gables++
+      }
+      const sill = finish === 'metal:#a7a194'
+      const door = finish === 'glass:#615353'
+      const plinth = d === 0.484
+      if (!sill && !door && !plinth) return
+      if (sill) sills++
+      if (door) doors++
+      if (plinth) displays++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const floor = scope === 'district' ? walkHeight(...at(x + dx, z + d / 2)) - level : 0
+        const gap = y + h / 2 - floor
+        if (door) assert.ok(gap > 2.3 && gap < 2.6)
+        else {
+          assert.ok(gap <= h + 1e-6)
+          assert.ok(sill ? gap > 0.04 && gap < 0.12 : gap > 0.23 && gap < 0.37)
+        }
+      }
+    }
+    boots.facade(k, face)
+    assert.deepEqual([sills, doors, displays, gables], [1, 2, 2, 3])
+  }
+})
 
 test('The Mill Lane and Queens’ entrances follow opposite grades without changing the exported floor', () => {
   for (const [id, a, b, sign] of [

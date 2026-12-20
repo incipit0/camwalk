@@ -560,7 +560,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
           return
         if (b.id === 'w136330946' && (Math.sin(yaw) < -0.79 || Math.cos(yaw) < -0.84)) return
         if (guild) {
-          if (z >= -107.5) guildReturn(k, w, h)
+          if (z >= -107.5) guildReturn(k, { a, b: v, w, h, x, z, yaw })
           else if (w < 2 && Math.abs(Math.sin(yaw)) > 0.8) k.box(0, h / 2, 0, w, h, 0.18, 'stone:#aba294')
           return
         }
