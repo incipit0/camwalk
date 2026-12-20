@@ -102,6 +102,30 @@ const maryWidths = new Map<Vec2, number>([
   [maryWest, 3.4],
   [maryEast, 2.4],
 ])
+// Granta Place w3993079. The kerbs of the full-width street pass inside
+// w27411570 and behind rail w169783539. Estimate the narrower lane between
+// them and follow the boat shed (w169783538) back to the mapped junction.
+// Only the paving uses these centre points and widths. See s06 for the
+// unlined approach at The Mill and the 2016 appraisal for the shed end.
+// https://www.greatercambridgeplanning.org/media/s2poqswe/granta-place.pdf#page=1
+const grantaWidths = new Map<Vec2, number>([
+  [[-99.136, 287.602], 3.82],
+  [[-97.323, 293.445], 2.98],
+  [[-93.54, 303.22], 2.35],
+  [[-89.19, 313.87], 2.18],
+  [[-86.49, 322.47], 2.28],
+  [[-84, 328.59], 2.48],
+  [[-81.56, 334.4], 2.54],
+])
+const granta: Street = {
+  width: 4.12,
+  widths: grantaWidths,
+  left: 3.06,
+  right: 1.58,
+  paving: york,
+  treatment: 'granta',
+  asphalt: 'asphalt:#999792',
+}
 const tennis: Street = {
   width: 5.25,
   left: 3.66,
@@ -165,15 +189,10 @@ export const southRoad: Record<string, Street> = {
     treatment: 'mill',
   },
   w762083762: { width: 4.46, left: 2.21, right: 2.77, paving: setts, treatment: 'mill' },
-  w3993079: {
-    width: 4.12,
-    left: 1.69,
-    right: 1.58,
-    paving: york,
-    unlined: true,
-    treatment: 'granta',
-    asphalt: 'aggregate:#c7b69e',
-  },
+  w3993079: { ...granta, left: 1.69, asphalt: 'aggregate:#c7b69e', unlined: true },
+  grantaCentre: { ...granta, unlined: true },
+  grantaShed: granta,
+  grantaBend: { ...granta, left: 2.26, right: 3.16 },
   w3993082: { left: 2.17, right: 0.44, treatment: 'mary', paving: grey },
   w143722827: {
     width: 2.4,
@@ -218,6 +237,17 @@ export const southRoad: Record<string, Street> = {
 export function southSegments(f: Feature): Feature[] {
   if (f.id === 'w53662295') return [{ ...f, points: gateAxis }]
   if (f.id === 'w53662296') return []
+  if (f.id === 'w3993079') {
+    // The paired lines turn by the shed. Estimate their northern limit
+    // at the end of the railing, leaving the approach from The Mill clear.
+    const [pub, corner, bays, opening, shed, doors, bend] = grantaWidths.keys()
+    return [
+      { ...f, points: [...f.points.slice(0, 2), pub, corner] },
+      { ...f, id: 'grantaCentre', points: [corner, bays, opening] },
+      { ...f, id: 'grantaShed', points: [opening, shed, doors, bend] },
+      { ...f, id: 'grantaBend', points: [bend, ...f.points.slice(3)] },
+    ]
+  }
   if (f.id === 'w143722827') return [{ ...f, points: [maryEntrance, maryBend, maryWest, maryEast, maryLink] }]
   const junction: Vec2 = [124.11, 162.23]
   // Three open ends meet the measured, curved Corn Exchange junction.
@@ -1602,12 +1632,12 @@ function grantaPlace(k: Kit) {
       fixture(x, level(x, -0.402) + 0.054, -0.402, angle, () =>
         bicycle(k, ['#5d382d', '#2e4542', '#464347', '#2c343a'][j], j === 1)
       )
-    // Worn patches interrupt the aggregate but leave the lane unmarked.
+    // Worn patches on the buff approach and the single lane beyond.
     for (const [x, z, width, depth] of [
       [2.6, -2.135, 3.253, 0.884],
       [7.66, -3.676, 4.136, 0.733],
       [12.1, -2.456, 1.552, 0.644],
-      [22.3, -3.063, 5.544, 0.413],
+      [22.3, -2.064, 5.544, 0.413],
     ]) {
       const u = x - width / 2,
         r = x + width / 2

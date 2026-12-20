@@ -15,13 +15,36 @@ test('Both University Centre piers opposite the boat shed block the walking line
 })
 
 // Distances along and right of each original survey axis, in metres.
-function section(id: string) {
-  const [[x, z], [u, v]] = city.roads.find((f) => f.id === id)!.points
+function section(id: string, start = 0) {
+  const [[x, z], [u, v]] = city.roads.find((f) => f.id === id)!.points.slice(start)
   const d = Math.hypot(u - x, v - z)
   const dx = (u - x) / d,
     dz = (v - z) / d
   return (s: number, r: number) => pavementLift(x + dx * s - dz * r, z + dz * s + dx * r)
 }
+
+test('Granta Place keeps both footways between the University Centre, the rail and the shed', () => {
+  // Measure across the long segment of w3993079 before it turns to
+  // Little St Mary’s Lane. The lane narrows and shifts west past the doors.
+  const at = section('w3993079', 1)
+  for (const [s, east, west] of [
+    [9, -1.85, 1.74],
+    [18, -0.99, 1.69],
+    [26, -0.75, 1.52],
+    [34, -0.77, 1.38],
+    [42, -0.36, 1.84],
+    [48, -0.25, 2.07],
+    [55.5, -0.43, 2.03],
+  ]) {
+    assert.equal(at(s, 0), 0)
+    for (const edge of [east, west]) {
+      const side = Math.sign(edge)
+      assert.equal(at(s, edge - side * 0.12), 0)
+      assert.ok(at(s, edge + side * 0.08) > 0.04)
+      assert.ok(at(s, edge + side * 0.44) > 0.032)
+    }
+  }
+})
 
 test('Little St Mary’s Lane keeps a clear lane and supports both margins at the library', () => {
   const at = section('w143722827')
