@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Laundress Lane Buildings",
+      "address": "West side of Laundress Lane at Mill Lane",
+      "source": "https://www.greatercambridgeplanning.org/media/1512/historic-core-appraisal-2016-laundress-lane.pdf#page=2",
+      "windows": "The 2016 appraisal describes the painted industrial walls and the 1857 carriage notice at the southern entrance. The model keeps the ground-floor windows on one level above the rising lane."
+    }
+  ],
+  "issues": [
+    "The sill clearances, door and notice heights are estimates from the model and the local ground surface."
+  ]
+}

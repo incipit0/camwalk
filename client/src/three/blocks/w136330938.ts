@@ -1,7 +1,10 @@
-import type { BuildingDetail } from './types'
-import type { Kit } from '../kit'
+import type { BuildingDetail, Elevation } from './types'
+import { terrain, type Kit } from '../kit'
+import { streetThreshold } from '../coreFrontage'
 import { drain } from './garretWindows'
 import { sash } from './trumpingtonSashes'
+
+const id = 'w136330938'
 
 // The cast lane plate and the earlier painted order are separate fittings.
 // https://historicengland.org.uk/images-books/photos/item/CHP01/01/0750
@@ -43,9 +46,22 @@ function order(k: Kit) {
   k.rod(1.016, 0.287, 0.061, 1.016, 2.313, 0.061, 0.016, '#dad7c8')
 }
 
-function whitewash(k: Kit, w: number, h: number) {
+function whitewash(k: Kit, face: Elevation) {
+  const { w, h } = face
   k.box(0, h / 2, 0.005, w, h, 0.094, 'plaster:#efebe2')
-  k.box(0, 0.138, 0.044, w, 0.279, 0.066, 'plaster:#625b54')
+  // The painted base dips at the corner and rises towards Silver Street.
+  // Short runs let the terrain painter fit both ends of each strip.
+  const paint = 'plaster:#625b54'
+  if (k.scope !== 'district') k.box(0, 0.138, 0.044, w, 0.279, 0.066, paint)
+  else
+    terrain(k, () => {
+      const ends = [0, 1.25, 3, w * 0.75, w]
+      for (let i = 1; i < ends.length; i++) {
+        const a = ends[i - 1],
+          b = ends[i]
+        k.box((a + b - w) / 2, 0.098, 0.044, b - a, 0.359, 0.066, paint)
+      }
+    })
   // Shallow raked joints remain visible through the limewash at the corner.
   k.at(-w / 2, 0, 0, 0, () => {
     for (let i = 0; i < 44; i++) {
@@ -54,22 +70,31 @@ function whitewash(k: Kit, w: number, h: number) {
       for (let j = 0; j < 16; j++)
         k.box(0.091 + 0.231 * j + (i % 2) * 0.116, y + 0.038, 0.053, 0.004, 0.072, 0.003, '#cec8bc')
     }
-    k.at(1.198, 0, 0, 0, () => order(k))
-    k.box(4.612, 1.209, 0.068, 1.352, 2.378, 0.083, '#262d26')
-    k.box(4.612, 1.202, 0.116, 1.161, 2.262, 0.046, '#293e32')
+    // The lane dips between the corner sign and the green door.
+    const notice = streetThreshold(k, id, face, 1.198 - w / 2, 0.16)
+    const step = streetThreshold(k, id, face, 4.612 - w / 2)
+    k.at(1.198, notice, 0, 0, () => order(k))
+    k.box(4.612, step + 1.209, 0.068, 1.352, 2.378, 0.083, '#262d26')
+    k.box(4.612, step + 1.202, 0.116, 1.161, 2.262, 0.046, '#293e32')
     for (const s of [-1, 1])
       for (const y of [0.554, 1.616, 2.031]) {
         const ht = y < 1 ? 0.864 : 0.297
-        k.box(4.612 + s * 0.251, y, 0.141, 0.422, ht, 0.032, '#152a1d')
-        k.box(4.612 + s * 0.251, y, 0.159, 0.349, ht - 0.061, 0.037, '#2d4536')
+        k.box(4.612 + s * 0.251, step + y, 0.141, 0.422, ht, 0.032, '#152a1d')
+        k.box(4.612 + s * 0.251, step + y, 0.159, 0.349, ht - 0.061, 0.037, '#2d4536')
       }
-    k.box(4.179, 1.094, 0.197, 0.136, 0.032, 0.093, 'metal:#a69672')
-    k.box(4.612, 0.055, 0.128, 1.344, 0.083, 0.257, 'stone:#b3ab98')
+    k.box(4.179, step + 1.094, 0.197, 0.136, 0.032, 0.093, 'metal:#a69672')
+    // Carry the underside into the crossfall at the low jamb.
+    const depth = k.scope === 'district' ? 0.08 : 0
+    k.box(4.612, step + 0.055 - depth / 2, 0.128, 1.344, 0.083 + depth, 0.257, 'stone:#b3ab98')
   })
   const bays = Math.round(w / 3.18)
+  // Keep the six sashes in a single course. Allow 38 cm beneath
+  // the projecting stone at the uphill end of the last sill.
+  const end = w / 2 - w / (2 * bays) + 0.745
+  const lift = Math.max(0, streetThreshold(k, id, face, end, 0.218) - 0.47)
   for (let j = 0; j < bays; j++) {
     const x = w * ((j + 0.5) / bays - 0.5)
-    if (j > 1) sash(k, x, 1.732, 1.223, 1.492)
+    if (j > 1) sash(k, x, 1.732 + lift, 1.223, 1.492)
     for (const y of [4.765, 7.469]) sash(k, x, y, 1.251, 1.473)
   }
   drain(k, w / 2 - 0.159, h)
@@ -78,14 +103,15 @@ function whitewash(k: Kit, w: number, h: number) {
 // Glazed link and two contrasting walls of Laundress Lane.
 // https://www.geograph.org.uk/photo/7362969
 export default {
-  id: 'w136330938',
+  id,
   name: 'Laundress Lane Buildings',
   view: [-99.22, 264.1, -100.87, 265.51, 2.766],
   wall: 'stock:#d3c2ab',
-  facade(k, { w, h, z, yaw }) {
+  facade(k, face) {
+    const { w, h, z, yaw } = face
     if (!(Math.sin(yaw) > 0.84 || z > 266)) return false
     if (w > 22 && Math.sin(yaw) > 0.92) {
-      whitewash(k, w, h)
+      whitewash(k, face)
       return true
     }
     const narrow = w < 3.4

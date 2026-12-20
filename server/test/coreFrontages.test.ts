@@ -5,6 +5,8 @@ import { city } from '../../client/src/geo'
 import david from '../../client/src/three/blocks/r2196957'
 import franco from '../../client/src/three/blocks/w1288730360'
 import johnLewis from '../../client/src/three/blocks/w40937939'
+import laundress from '../../client/src/three/blocks/w136330938'
+import tailors from '../../client/src/three/blocks/w157588880'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -109,6 +111,54 @@ test('The high corner of the Arts School threshold clears the crossfall', () => 
   const stone = level + fit.step + 0.09
   for (const dx of [-1.29, 0, 1.29]) assert.ok(stone > walkHeight(...at(axis + dx, 0.3215)))
   assert.ok(stone - walkHeight(...at(axis, 0.3215)) < 0.16)
+})
+
+test('The Laundress Lane door and level window course clear the rise towards Silver Street', () => {
+  const { face, at, level } = elevation(laundress.id, 0, 8)
+  const k = new Kit()
+  let threshold = 0
+  const sills: number[] = []
+  k.sign = () => {}
+  k.box = (x, y, z, w, h, d, color) => {
+    if (color === 'stone:#b3ab98') {
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const ground = walkHeight(...at(x - face.w / 2 + dx, z + d / 2)) - level
+        assert.ok(y - h / 2 < ground)
+        assert.ok(y + h / 2 - ground > 0.05 && y + h / 2 - ground < 0.14)
+      }
+      threshold++
+    }
+    if (color === '#c9bc9f' && y < 3) {
+      const ground = walkHeight(...at(x + w / 2, z + d / 2)) - level
+      assert.ok(y - h / 2 - ground > 0.35)
+      sills.push(y)
+    }
+  }
+  laundress.facade(k, face)
+  assert.equal(threshold, 1)
+  assert.equal(sills.length, 6)
+  assert.equal(new Set(sills).size, 1)
+})
+
+test('The corner shop door and Silver Street pair meet separate floors under a level fascia', () => {
+  const { face, level } = elevation(tailors.id, 2, 1)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    let leaves = 0
+    k.sign = () => {}
+    k.box = (x, y, z, w, h, d, finish) => {
+      if (finish !== 'wood:#242321' && finish !== 'wood:#202423') return
+      leaves++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const floor = scope === 'district' ? k.ground(x + dx, z + d / 2) - level : 0
+        const gap = y - h / 2 - floor
+        assert.ok(gap > 0.02 && gap < 0.11)
+      }
+    }
+    tailors.extra(k)
+    k.at(face.x, 0, face.z, face.yaw, () => tailors.facade(k, face))
+    assert.equal(leaves, 3)
+  }
 })
 
 test('The Rose Crescent rails and St Edward’s Passage valance clear the uphill end of each awning', () => {
