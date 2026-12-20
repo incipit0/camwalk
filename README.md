@@ -192,7 +192,9 @@ Messages disappear from history and unread counts after 30 days. The server dele
 
 ### Testing voice before an online playtest
 
-Guests and solo walkers start in **Nearby**. Walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Teams start in **Team**, which sends only to teammates at full volume anywhere. Teammates can still hear Team speakers while using Nearby. Switching channels turns your microphone off.
+Guests and solo walkers start in **Nearby**. Walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Teams start in **Team**, which sends only to teammates at full volume anywhere. Teammates can still hear Team speakers while using Nearby.
+
+Choosing **Team** or **Nearby** keeps your mic on or off. If you switch to Nearby with a live mic, walkers in range can hear you immediately. Automatic channel changes turn your mic off. Changing channels also stops sharing speech with Pip.
 
 The **Nearby** badge counts other walkers in range who could receive your voice, even if everyone’s microphone is off. It respects channel and voice audio settings. Individual mutes stay local and do not affect the count. The **Team** badge counts connected peers.
 
@@ -201,7 +203,7 @@ Use **Mute** beside a walk message or in voice settings to silence that player a
 Two silent listeners do not connect. Voice chat goes directly between browsers, which can expose network addresses to peers. Speech activity is measured locally. [Talking to Pip](#ask-pip) separately sends speech clips for transcription when you opt in. Turning off voice disconnects all peers. The game sound button controls effects separately.
 
 1. Run `npm run test:browser` to check public listening with denied microphone permission, individual mute and voice opt-out. Run `npm run test:team` to check two-way audio and channel switching. Chrome uses simulated microphones and temporary accounts.
-2. For a manual check, open localhost in two separate browser profiles with different accounts. Add each other as friends, then invite one account from the other’s lobby and join. Use headphones to avoid feedback. Enable one mic, check Team across a teleport, then switch both to Nearby. Turn the mic back on and try distances below and above 25 metres.
+2. For a manual check, open localhost in two separate browser profiles with different accounts. Add each other as friends, then invite one account from the other’s lobby and join. Use headphones to avoid feedback. Enable one mic, check Team across a teleport, then switch both to Nearby. Check that only the original speaker stays live and try distances below and above 25 metres.
 3. For a private online test, use an access-controlled HTTPS staging address with WebSocket forwarding and a dedicated SQLite file on a persistent disk. Keep test accounts separate from the local database. Try two devices on different networks, e.g. home Wi-Fi and a mobile hotspot. Verify voice in both directions, mute, leaving, rejoining and a friend request.
 
 Browsers allow [microphone access on localhost or HTTPS](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). A second device visiting the first device’s plain HTTP LAN address may be unable to use the microphone. WebRTC currently uses STUN. Some networks will need a [TURN relay](https://webrtc.org/getting-started/turn-server) for reliable connections.

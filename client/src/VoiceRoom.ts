@@ -120,9 +120,18 @@ export class VoiceRoom {
     }
   }
 
-  private releaseMic() {
+  // Stop sharing with the old audience before requesting routes for a new one.
+  private stopSending() {
     this.stopPip?.()
     this.stopPip = undefined
+    for (const peer of this.peers.values()) {
+      peer.link.send = false
+      this.routeMic(peer)
+    }
+  }
+
+  private releaseMic() {
+    this.stopSending()
     // A permission prompt can outlive the walk or a channel change.
     this.request++
     this.mic?.stop()
@@ -135,10 +144,6 @@ export class VoiceRoom {
       this.local = undefined
       this.syncMeter()
     }
-    for (const peer of this.peers.values()) {
-      peer.link.send = false
-      this.routeMic(peer)
-    }
     this.micState('off')
   }
 
@@ -147,11 +152,14 @@ export class VoiceRoom {
     this.socket.emit('voice', true, this.scope, false)
   }
 
-  setScope(scope: VoiceScope) {
+  setScope(scope: VoiceScope, change: 'automatic' | 'manual' = 'automatic') {
     if (scope === this.scope) return
-    // Never carry an open team microphone into the public channel.
     this.scope = scope
-    this.muteMic()
+    // Only a deliberate switch can carry a live mic. Cancel pending permission
+    // requests so a late grant cannot start broadcasting in a different channel.
+    if (change !== 'manual' || this.mic?.readyState !== 'live') return this.muteMic()
+    this.stopSending()
+    this.socket.emit('voice', true, scope, true)
   }
 
   setMuted(id: string, muted: boolean) {

@@ -67,7 +67,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     saveVoice(!enabled)
   }
   function changeChannel(next: VoiceScope) {
-    session.current?.setScope(next)
+    session.current?.setScope(next, 'manual')
     setChannel({ code: room.code, scope: next })
   }
   // The host stays mounted when a friend accepts a solo walk invitation.

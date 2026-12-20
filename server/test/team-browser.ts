@@ -33,8 +33,28 @@ const browser = await chromium
   })
 const errors: string[] = []
 const positions = new Map<Page, Pose[]>()
+type AudioWindow = typeof window & {
+  microphones: MediaStreamTrack[]
+  hasVoicePeer(): boolean
+  receivedAudio(): Promise<boolean>
+}
+
+function microphoneStates(page: Page) {
+  return page.evaluate(() => (window as AudioWindow).microphones.map((track) => track.readyState))
+}
+
 // Observe actual inbound media from Chrome's synthetic microphone, beyond ICE connectivity.
 function observeAudio() {
+  const microphones: MediaStreamTrack[] = []
+  const devices = navigator.mediaDevices
+  if (devices) {
+    const capture = devices.getUserMedia.bind(devices)
+    devices.getUserMedia = async (constraints) => {
+      const stream = await capture(constraints)
+      microphones.push(...stream.getAudioTracks())
+      return stream
+    }
+  }
   const peers = new Set<RTCPeerConnection>()
   window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
     construct(Target, args: [RTCConfiguration?]) {
@@ -44,6 +64,10 @@ function observeAudio() {
     },
   })
   Object.assign(window, {
+    microphones,
+    hasVoicePeer() {
+      return [...peers].some((peer) => peer.signalingState !== 'closed')
+    },
     async receivedAudio() {
       for (const peer of peers) {
         if (peer.connectionState !== 'connected') continue
@@ -420,6 +444,21 @@ try {
   await b.bringToFront()
   await b.getByText('Stop following Rowan').click()
   console.log('Player marker, live coordinates, walk, takeover, mirrored teleport and stop passed.')
+  async function changeChannel(page: Page, channel: 'Team' | 'Nearby', live: boolean) {
+    await page.getByTitle('Voice settings').click()
+    const panel = page.getByRole('dialog', { name: 'Voice settings' })
+    await panel.getByRole('button', { name: channel, exact: true }).click()
+    await page.keyboard.press('Escape')
+    await page.getByTitle('Voice settings').filter({ hasText: channel }).waitFor()
+    if (live) {
+      const mic = page.getByTitle('Mute microphone')
+      await mic.waitFor()
+      assert.equal(await mic.textContent(), channel === 'Team' ? 'Live · Team' : 'Live · Public')
+    } else await page.getByTitle('Enable microphone').waitFor()
+    assert.deepEqual(await microphoneStates(page), live ? ['live'] : [])
+  }
+  await changeChannel(a, 'Nearby', false)
+  await changeChannel(a, 'Team', false)
   for (const page of [a, b]) await page.getByTitle('Enable microphone').click()
   for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   await a.getByTitle('Text chat').click()
@@ -428,27 +467,20 @@ try {
   await a.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   for (const page of [a, b]) {
     await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
-    await page.waitForFunction(() =>
-      (window as Window & typeof globalThis & { receivedAudio: () => Promise<boolean> }).receivedAudio()
-    )
+    await page.waitForFunction(() => (window as AudioWindow).receivedAudio())
   }
   console.log('Both accounts received non-silent WebRTC audio.')
-  async function changeChannel(page: Page, channel: 'Team' | 'Nearby') {
-    await page.getByTitle('Voice settings').click()
-    const panel = page.getByRole('dialog', { name: 'Voice settings' })
-    await panel.getByRole('button', { name: channel, exact: true }).click()
-    await page.keyboard.press('Escape')
-    await page.getByTitle('Enable microphone').waitFor()
-  }
+  for (const page of [a, b]) await changeChannel(page, 'Nearby', true)
   for (const page of [a, b]) {
-    await changeChannel(page, 'Nearby')
-    await page.getByTitle('Enable microphone').click()
+    await page.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
+    // The old Team connection must close before checking the new stream's audio energy.
+    await page.waitForFunction(() => !(window as AudioWindow).hasVoicePeer())
   }
-  for (const page of [a, b]) await page.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
-  await changeChannel(b, 'Team')
-  await b.getByTitle('Enable microphone').click()
+  await changeChannel(b, 'Team', true)
   await b.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   // Rowan hears the distant teammate but cannot reach them on Nearby.
+  await a.waitForFunction(() => (window as AudioWindow).receivedAudio())
+  assert.equal(await b.evaluate(() => (window as AudioWindow).receivedAudio()), false)
   assert.equal(await a.getByLabel('Listeners in range').textContent(), '0')
   await follow(b, 'Teleport & follow')
   await a.goto('about:blank')
@@ -584,6 +616,7 @@ try {
     await page.locator('.team-count').waitFor()
     await page.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
     await page.getByTitle('Enable microphone').waitFor()
+    assert.deepEqual(await microphoneStates(page), ['ended'], 'Joining a team must release the Nearby mic')
     assert.equal(await lobby(page).count(), 0)
   }
   await b.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })

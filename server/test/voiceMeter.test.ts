@@ -43,13 +43,14 @@ function setup(t: TestContext) {
   const ctx = { state: 'running', createAnalyser: () => analyser, createMediaStreamSource: () => source }
   const socket = { on() {}, off() {}, emit: t.mock.fn() }
   const speech: boolean[] = []
+  const micState = t.mock.fn()
   const room = new VoiceRoom(
     socket as unknown as Connection,
     ctx as unknown as AudioContext,
     'team',
     new Set(),
     () => {},
-    () => {},
+    micState,
     () => {},
     (value) => speech.push(value)
   )
@@ -59,8 +60,76 @@ function setup(t: TestContext) {
     assert.ok(meter)
     meter()
   }
-  return { room, track, analyser, source, socket, speech, sample, ctx, active: () => !!meter }
+  return {
+    room,
+    track,
+    analyser,
+    source,
+    socket,
+    speech,
+    sample,
+    ctx,
+    mediaDevices,
+    micState,
+    active: () => !!meter,
+  }
 }
+
+test('Manual switches keep one live mic and its meter until an automatic switch', async (t) => {
+  const { room, track, socket, micState, mediaDevices, sample, speech, active } = setup(t)
+  await room.enableMic()
+  sample(0.1)
+  room.setScope('nearby', 'manual')
+  room.setScope('nearby') // React syncs the already selected channel.
+  room.setScope('team', 'manual')
+  assert.equal(mediaDevices.getUserMedia.mock.callCount(), 1)
+  assert.equal(track.stop.mock.callCount(), 0)
+  assert.ok(active())
+  assert.deepEqual(speech, [true])
+  assert.deepEqual(
+    micState.mock.calls.map((call) => call.arguments[0]),
+    ['asking', 'live']
+  )
+  room.setScope('nearby')
+  assert.equal(track.stop.mock.callCount(), 1)
+  assert.ok(!active())
+  assert.deepEqual(speech, [true, false])
+  assert.deepEqual(
+    socket.emit.mock.calls.map((call) => call.arguments),
+    [
+      ['voice', true, 'team', false],
+      ['voice', true, 'team', true],
+      ['voice', true, 'nearby', true],
+      ['voice', true, 'team', true],
+      ['voice', true, 'nearby', false],
+    ]
+  )
+})
+
+test('Manual switches leave a muted microphone off without requesting access', (t) => {
+  const { room, socket, mediaDevices } = setup(t)
+  room.setScope('nearby', 'manual')
+  room.setScope('team', 'manual')
+  assert.equal(mediaDevices.getUserMedia.mock.callCount(), 0)
+  assert.deepEqual(
+    socket.emit.mock.calls.map((call) => call.arguments),
+    [
+      ['voice', true, 'team', false],
+      ['voice', true, 'nearby', false],
+      ['voice', true, 'team', false],
+    ]
+  )
+})
+
+test('A late mic grant cannot start broadcasting in another channel', async (t) => {
+  const { room, track, socket, active } = setup(t)
+  const pending = room.enableMic()
+  room.setScope('nearby', 'manual')
+  await pending
+  assert.equal(track.stop.mock.callCount(), 1)
+  assert.ok(!active())
+  assert.deepEqual(socket.emit.mock.calls.at(-1)?.arguments, ['voice', true, 'nearby', false])
+})
 
 test('An open mic ducks the street only during local speech, without playback or level messages', async (t) => {
   const { room, analyser, source, socket, speech, sample, active } = setup(t)
@@ -115,18 +184,18 @@ test('A cancelled permission request never starts a local meter', async (t) => {
   assert.equal(source.connect.mock.callCount(), 0)
 })
 
-test('Changing voice channels cancels pending Pip capture before it can connect', async (t) => {
+test('A manual channel switch cancels pending Pip capture without stopping the mic', async (t) => {
   const { room, source, track } = setup(t)
   const listener = { audio: t.mock.fn(), speaking: t.mock.fn(), error: t.mock.fn() }
   await room.enableMic()
   const stop = room.listenToPip(listener)
   assert.ok(stop)
-  room.setScope('nearby')
+  room.setScope('nearby', 'manual')
   track.dispatchEvent(new Event('mute'))
   stop()
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(source.connect.mock.callCount(), 1) // voice meter only
-  assert.equal(track.stop.mock.callCount(), 1)
+  assert.equal(track.stop.mock.callCount(), 0)
   assert.equal(listener.error.mock.callCount(), 0)
   assert.equal(listener.speaking.mock.callCount(), 0)
   assert.equal(listener.audio.mock.callCount(), 0)
