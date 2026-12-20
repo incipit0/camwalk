@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Triangle, Vector3 } from 'three'
+import { region } from '../../client/src/geo/region'
 import { coreRoads } from '../../client/src/three/coreRoads'
 import { eastPaving } from '../../client/src/three/EastPaving'
 import type { Kit } from '../../client/src/three/kit'
 import { pavementLift } from '../../client/src/three/pavementHeight'
+import { raisedFootway, roadSection } from '../../client/src/three/regional/footways'
 
 type Point = [number, number, number]
 
@@ -84,4 +86,25 @@ test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctio
     [198.71, -485.99],
   ])
     assert.deepEqual(at(x, z), [], `Blocked junction at ${x}, ${z}`)
+
+  // Cross each mitre at the outside of the T. Only one set of paving
+  // should cover each point as the two regional ways meet the core.
+  for (const [id, i] of [
+    ['w3992990', 3],
+    ['w53580498', 0],
+  ] as const) {
+    const f = region.roads.find((f) => f.id === id)!
+    raisedFootway(f, i, 1, roadSection(f, i), kit)
+  }
+  for (const [x, z, u, v, finish] of [
+    [197.206, -485.207, 197.228, -485.337, 'pavers'],
+    [196.532, -485.321, 196.554, -485.45, 'pavers'],
+    [203.622, -481.878, 203.701, -481.94, 'flags'],
+    [203.946, -481.47, 204.024, -481.533, 'flags'],
+  ] as const) {
+    assert.deepEqual(at(x, z), [finish])
+    assert.deepEqual(at(u, v), ['pavement'])
+    assert.ok(pavementLift(x, z) > 0.02)
+    assert.ok(Math.abs(pavementLift(x, z) - pavementLift(u, v)) < 0.002)
+  }
 })

@@ -134,8 +134,12 @@ function carriageways(k: Kit, roads: Feature[]) {
     }
     const profile = southRoad[r.id]
     const width = profile?.width ?? roadWidth(r)
-    const halfWidth = (p: Vec2) =>
-      r.id === 'w9042753' ? bridgeStreet(p).half : (profile?.widths?.get(p) ?? width) / 2 + 0.02
+    const halfWidth = (p: Vec2) => {
+      if (r.id === 'w9042753') return bridgeStreet(p).half
+      // Meet the regional 2.95 m half-width exactly at Park Street.
+      const overlap = r.id === 'w3993126' && p === points[0] ? 0 : 0.02
+      return (profile?.widths?.get(p) ?? width) / 2 + overlap
+    }
     // Estimate a 91 mm upstand at the river streets, matching Silver's deck.
     // Elsewhere retain the existing shop thresholds and dropped kerbs.
     const treatment = profile?.treatment

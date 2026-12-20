@@ -14,6 +14,7 @@ import { boardwalkApron, bridgeRibbon, lammasDeck } from './regional/bridges'
 import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
+import { parkMouth } from './regional/parkStreet'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
 import { foundationLevel } from './foundations'
 import { camWater, dryGrass } from './terrainMesh'
@@ -37,7 +38,12 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
     a = points[index],
     b = points[index + 1]
   const section = roadSection(f, index, rail)
-  const { point, d, half, exit } = section
+  const { d, half, exit } = section
+  const turn = parkMouth(f, index)
+  const point = turn
+    ? (t: number, r: number, h: number) =>
+        t === turn.end && r >= 0 ? turn.point(r, h) : section.point(t, r, h)
+    : section.point
   const bridge = (!!tags.bridge && tags.bridge !== 'no') || !!regionalDeck(f, index)
   const road = streets.has(tags.highway),
     cycle = tags.highway === 'cycleway'
@@ -105,8 +111,24 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   if (bridge && bridgeRibbon(k, f, index, section, finish, dashed)) return
   // The asphalt service lane at the south end of the ticket hall is
   // separately mapped across the paved area. The walking paths are flush.
-  band(-half, half, f.id === 'w636422252' ? 0.003 : y, finish)
-  if (dashed) {
+  const jesus = f.id === 'w53580498'
+  const asphalt = jesus || f.id === 'w3992990' ? 'asphalt:#9c9e9f' : finish
+  // The outside corner has a separate mitre. Split at the axis like coreRoads.
+  if (turn) {
+    band(-half, 0, y, asphalt)
+    band(0, half, y, asphalt)
+  } else band(-half, half, f.id === 'w636422252' ? 0.003 : y, asphalt)
+  if (jesus) {
+    // Estimate the continuation to Malcolm Street from the western
+    // approach. Keep its dash pitch and both pairs of yellow strokes.
+    repeat(4.26, 1.94, 2.38, (s, t) => band(-0.0455, 0.0455, -0.002, 'marking:#dfddd3', s, t))
+    for (const side of [-1, 1])
+      for (const inset of [0.31, 0.445]) {
+        const r = side * (half - inset)
+        const limit = side === 1 && index === points.length - 2 ? 1 - 2.45 / d : 1
+        band(r - 0.025, r + 0.025, 0.001, 'marking:#d7b653', 0, limit)
+      }
+  } else if (dashed) {
     repeat(6, 1.985, 1.86, (s, t) => band(-0.055, 0.055, y + 0.006, 'marking:#d9d7c7', s, t))
   }
   // Drop the pavement at junctions. Keep separately modelled approaches

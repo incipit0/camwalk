@@ -1,6 +1,7 @@
 import { city, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { localFootway, roadSection } from './regional/roadSection'
+import { parkCorner, jesusCorner } from './regional/parkStreet'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
 import { roadStencil } from './roadStencil'
@@ -720,6 +721,8 @@ function roads(k: Kit) {
   // line stop before the pedestrian approach from Sidney Street.
   const jesus = line('w3993126')
   const bends = profile([...jesus, line('w9042753')[1]].map(([x, z]) => [x, z, 2.95, x < 143 ? 6.44 : 5, 6.05]))
+  // The two outer returns use different mitres at Park Street.
+  bends[0].point = (d, y) => (d < 0 ? jesusCorner.point(-d, y) : parkCorner.point(d, y))
   for (let i = 1; i < jesus.length; i++) {
     const a = bends[i - 1],
       b = bends[i],
@@ -729,9 +732,7 @@ function roads(k: Kit) {
     // the existing back edges low at the walls, as on West Road.
     const lip = 0.043
     if (!corner) lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
-    // Park Street w3992990 opens through the north pavement only.
-    const north = i === 1 ? segment(k, sideStreetMouth(a, b, [201.6, -484.5], [179.7, -521.1]), b) : lay
-    north(3.055, a.right, lip, 'pavers:#aaa599', 3.055, corner ? bridgeReturn : b.right, 0.005, 0.923)
+    lay(3.055, a.right, lip, 'pavers:#aaa599', 3.055, corner ? bridgeReturn : b.right, 0.005, 0.923)
     if (corner) continue
     const d = b.chain - a.chain
     for (let j = 0.91; j < d - 0.5; j += 4.26)

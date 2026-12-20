@@ -1,5 +1,6 @@
 import type { Feature } from '../../geo'
 import gaps from '../../geo/footwayGaps.json'
+import { parkMouth } from './parkStreet'
 import type { Kit } from '../kit'
 import { gateAxis, gatePavement } from '../streetPlan'
 import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
@@ -65,7 +66,10 @@ export function raisedFootway(
   const profile = profiles.get(f)
   if (!profile || f.tags.sidewalk === (side < 0 ? 'right' : 'left') || onHillsApproach(f, index)) return false
   const { stations } = profile
-  const knots = bands.get(f)![side < 0 ? 0 : 1]
+  // These two returns end at the adjoining kerb, instead of crossing
+  // the third arm and dropping the overlapping portion below its road.
+  const turn = side === 1 ? parkMouth(f, index) : undefined
+  const knots = turn ? [] : bands.get(f)![side < 0 ? 0 : 1]
   const { point, d, half, gate } = section
   if (d < 0.01) return false
   const start = stations[index],
@@ -90,6 +94,11 @@ export function raisedFootway(
     // a continuous frontage the back meets the flush paving instead.
     // The kerbstone and flags split the same surface for rendering.
     const pos = (t: number, q: number, h: number) => {
+      if (turn && Math.abs(t - turn.end) < 1e-8) {
+        // Tie the stone lip and edge course to the two heights in EastPaving.
+        if (q === width) return turn.point(turn.back, turn.low)
+        return q === 0 ? turn.point(2.902, h ? 0.046 : -0.037) : turn.point(3.055, 0.043)
+      }
       if (gate && t === 0) {
         // Match coreRoads' averaged mitre, kerb and Silver Street flags.
         // The regional way runs west, opposite to the gate's axis.
@@ -105,14 +114,24 @@ export function raisedFootway(
       frontB = pos(v, 0, r)
     const backA = pos(u, width, l),
       backB = pos(v, width, r)
-    emit?.(frontA, backA, backB, frontB)
+    // At a widening the two textures no longer share one plane. Split
+    // the support there too, without doubling the ordinary footway mesh.
+    const split = (gate && a === start) || (turn && (turn.end ? b === stop : a === start))
+    if (!split) {
+      emit?.(frontA, backA, backB, frontB)
+      if (!k) return
+    }
+    const capA = pos(u, 0.17, l),
+      capB = pos(v, 0.17, r)
+    if (split) {
+      emit?.(frontA, capA, capB, frontB)
+      emit?.(capA, backA, backB, capB)
+    }
     if (!k) return
     function quad(p: Point, q: Point, r: Point, s: Point, material: string) {
       k!.tri(p, q, r, material)
       k!.tri(p, r, s, material)
     }
-    const capA = pos(u, 0.17, l),
-      capB = pos(v, 0.17, r)
     quad(frontA, capA, capB, frontB, 'stone:#b2ada3')
     quad(capA, backA, backB, capB, 'pavement:#cbc5b9')
     function edge(p: Point, q: Point, r: Point, s: Point, material: string) {
@@ -124,6 +143,14 @@ export function raisedFootway(
     // rear stone through the gap, even on the approach to a ramp.
     const toe = (p: Point): Point => [p[0], -0.105, p[2]]
     edge(backA, toe(backA), toe(backB), backB, 'stone:#8d887c')
+  }
+  if (turn) {
+    // Reach standard width within twelve metres of the wide return.
+    const taper = Math.min(12, d / 2)
+    const middle = turn.end ? stop - taper : start + taper
+    band(start, middle)
+    band(middle, stop)
+    return true
   }
   let prev = start
   if (gate) {
