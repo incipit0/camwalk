@@ -1,7 +1,8 @@
 import { streetThreshold } from '../coreFrontage'
+import { buildingLevel, wallFooting } from '../foundations'
 import { hiltonPorch } from '../hiltonPlan'
 import type { Kit } from '../kit'
-import type { BuildingDetail } from './types'
+import type { BuildingDetail, Elevation } from './types'
 
 // Downing Street, looking west and east. The central portico has three
 // openings between four giant columns, flanked by a link and three bays.
@@ -204,12 +205,16 @@ function railing(k: Kit, x: number, w: number, street: Street) {
 
 // St Tibb’s Row is a level below the main hotel frontage. A separate
 // ramp rises behind the island and guardrail in MarketLanes.ts.
-function basement(k: Kit, w: number, pitch: number, n: number) {
-  k.box(0, 0.622, 0.161, w, 1.244, 0.347, 'plaster:#a7a396')
+function basement(k: Kit, { a, b, w }: Elevation, pitch: number, n: number) {
+  // Continue the concrete and its steel supports below the falling path.
+  // The cap and the arches above stay on the hotel's common floor line.
+  const foot = k.scope === 'district' ? wallFooting(a, b, buildingLevel(id), 0) : 0
+  const mid = foot / 2
+  k.box(0, 0.622 + mid, 0.161, w, 1.244 - foot, 0.347, 'plaster:#a7a396')
   k.box(0, 1.245, 0.237, w, 0.127, 0.517, 'plaster:#d5cdba')
   for (let i = 0; i <= n; i++) {
     const x = pitch * (i - n / 2)
-    k.box(x, 0.667, 0.263, 0.397, 1.334, 0.539, 'metal:#3e3f41')
+    k.box(x, 0.667 + mid, 0.263, 0.397, 1.334 - foot, 0.539, 'metal:#3e3f41')
     k.box(x, 1.267, 0.281, 0.453, 0.104, 0.554, 'metal:#7c7e7a')
     for (const y of [0.221, 0.979]) {
       k.box(x, y, 0.547, 0.289, 0.167, 0.023, iron)
@@ -239,7 +244,7 @@ export default {
     // Bring the Downing Street arches up to the St Tibb’s Row string course.
     // The keystones stay level while each sill follows its own paving.
     const lift = k.scope === 'district' ? 0.622 : 0
-    if (ramp) basement(k, w, pitch, count)
+    if (ramp) basement(k, face, pitch, count)
     else {
       k.box(0, 0.203, 0.042, w, 0.406, 0.167, shade)
       k.box(0, lift + 3.058, 0.037, w, 0.437, 0.125, limestone)

@@ -1,4 +1,5 @@
-import type { Kit } from '../kit'
+import { buildingLevel, wallFooting } from '../foundations'
+import { terrain, type Kit } from '../kit'
 import { streetThreshold } from '../coreFrontage'
 import type { BuildingDetail, Elevation } from './types'
 
@@ -8,6 +9,7 @@ import type { BuildingDetail, Elevation } from './types'
 // https://historicengland.org.uk/images-books/photos/item/DP530833
 // https://historicengland.org.uk/images-books/photos/item/DP530836
 // https://historicengland.org.uk/images-books/photos/item/DP530840
+const id = 'w40937939'
 const stone = 'plaster:#e0cbaa'
 const limestone = 'plaster:#ecd8b7'
 const joint = '#aa9678'
@@ -163,7 +165,7 @@ function frontage(k: Kit, face: Elevation, count: number, entry: number) {
   const pitch = (face.w - 0.42) / count
   for (let i = 0; i < count; i++) {
     const x = (i + 0.5 - count / 2) * pitch
-    const floor = streetThreshold(k, 'w40937939', face, x, 0.408)
+    const floor = streetThreshold(k, id, face, x, 0.408)
     k.at(x, 0, 0, 0, () => bay(k, pitch, i, i === entry, i === entry || (i > 0 && i < count - 1), floor))
   }
 }
@@ -172,12 +174,12 @@ function frontage(k: Kit, face: Elevation, count: number, entry: number) {
 // curtain wall. All the interior silhouettes share the reflective finish,
 // so the reflected street continues across the flight under the mullions.
 // https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.2033523%2C0.1223337&heading=330.24&pitch=-10&fov=84
-function curtain(k: Kit, w: number, top: number, stair = false) {
+function curtain(k: Kit, w: number, top: number, stair = false, foot = 0) {
   const base = 0.45
   const height = top - base
   const panes = Math.round(w / 1.246)
   const lift = height / (stair ? 3 : 4)
-  k.box(0, base / 2, 0.087, w, base, 0.211, 'plaster:#bdbcb5')
+  k.box(0, (base + foot) / 2, 0.087, w, base - foot, 0.211, 'plaster:#bdbcb5')
   k.box(0, base + height / 2, 0.067, w, height, 0.073, 'glass:#47736b')
   if (stair) {
     const run = w - 2.64
@@ -224,29 +226,41 @@ function west(k: Kit, w: number) {
   k.box((left + w / 2 - 0.372) / 2, 5.34, 0.166, w / 2 - left - 0.372, 0.21, 0.413, limestone)
 }
 
-function services(k: Kit, w: number) {
+function services(k: Kit, face: Elevation) {
+  const { a, b, w } = face
+  // The loading end falls 3.5 m below the shop datum. Extend the precast
+  // panels to the wall footing. Only the skirting and louvre follow the kerb.
+  const foot = k.scope === 'district' ? wallFooting(a, b, buildingLevel(id), 0) : 0
   // The single narrow curtain divides the plain lower wall. The large
   // upper windows are towards the loading bay, visible in reverse at m19.
   const pitch = (w - 0.924) / 5
   const centre = 1.5 * pitch
   const width = 2.496
-  k.at(centre, 0, 0, 0, () => curtain(k, width, 16.689))
+  k.at(centre, 0, 0, 0, () => curtain(k, width, 16.689, false, foot))
   for (const s of sides) {
     const edge = centre + (s * width) / 2
     const m = (edge + (s * w) / 2) / 2
     const length = w / 2 - edge * s
-    k.box(m, 1.414, 0.037, length, 2.828, 0.094, 'plaster:#cdcfc9')
-    k.box(m, 0.103, 0.081, length, 0.206, 0.069, 'plaster:#92928c')
-    k.box(m, 2.828, 0.073, length, 0.082, 0.131, 'metal:#c1c0b2')
-    k.box(m, 1.414, 0.084, length, 0.014, 0.009, 'metal:#938d86')
+    const mid = 1.414 + foot / 2
+    k.box(m, mid, 0.037, length, 2.828 - foot, 0.094, 'plaster:#cdcfc9')
     const n = Math.ceil(length / 3.662)
+    if (foot) {
+      // One piece per panel, set 206 mm above the 69 mm strip of flags.
+      terrain(k, () => {
+        for (let i = 0; i < n; i++)
+          k.box(edge + (s * length * (i + 0.5)) / n, 0.115, 0.081, length / n, 0.32, 0.069, 'plaster:#92928c')
+      })
+    } else k.box(m, 0.103, 0.081, length, 0.206, 0.069, 'plaster:#92928c')
+    k.box(m, 2.828, 0.073, length, 0.082, 0.131, 'metal:#c1c0b2')
+    for (let y = 1.414; y > foot; y -= 1.414) k.box(m, y, 0.084, length, 0.014, 0.009, 'metal:#938d86')
     for (let i = 1; i < n; i++)
-      k.box(edge + (s * length * i) / n, 1.414, 0.085, 0.011, 2.827, 0.008, 'metal:#938d86')
+      k.box(edge + (s * length * i) / n, mid, 0.085, 0.011, 2.827 - foot, 0.008, 'metal:#938d86')
   }
-  k.box(-pitch, 1.521, 0.106, 2.436, 1.821, 0.033, frame)
-  for (let i = 0; i < 34; i++)
-    k.box(-pitch, 0.693 + i * 0.05, 0.139, 2.326, 0.033, 0.067, 'metal:#646967', -0.233)
-  k.box(-pitch, 1.521, 0.146, 0.054, 1.821, 0.112, frame)
+  k.at(-pitch, streetThreshold(k, id, face, -pitch, 0.146), 0, 0, () => {
+    k.box(0, 1.521, 0.106, 2.436, 1.821, 0.033, frame)
+    for (let i = 0; i < 34; i++) k.box(0, 0.693 + i * 0.05, 0.139, 2.326, 0.033, 0.067, 'metal:#646967', -0.233)
+    k.box(0, 1.521, 0.146, 0.054, 1.821, 0.112, frame)
+  })
   for (const x of [-2 * pitch, -pitch]) {
     k.box(x, 10.41, 0.044, 4.145, 12.658, 0.083, 'glass:#65847d')
     for (const y of [4.16, 8.31, 12.54, 16.68]) k.box(x, y, 0.111, 4.228, 0.125, 0.161, frame)
@@ -255,7 +269,7 @@ function services(k: Kit, w: number) {
 }
 
 export default {
-  id: 'w40937939',
+  id,
   name: 'John Lewis & Partners',
   view: [338, 91, 352, 68, 8.3],
   wall: stone,
@@ -277,10 +291,10 @@ export default {
     if (downing) frontage(k, face, 7, 2)
     else if (east) frontage(k, face, 4, 2)
     else if (corner) {
-      k.at(0, streetThreshold(k, 'w40937939', face, 0, 0.408), 0, 0, () => display(k, w - 0.24, 0))
+      k.at(0, streetThreshold(k, id, face, 0, 0.408), 0, 0, () => display(k, w - 0.24, 0))
       if (w > 10) inscription(k, 0, 10.59, 0.05, 8.83)
     } else if (w < 20) west(k, w)
-    else services(k, w)
+    else services(k, face)
     return true
   },
 } satisfies BuildingDetail

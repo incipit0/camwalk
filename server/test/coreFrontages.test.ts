@@ -183,6 +183,41 @@ test('The five shop doors and eight piers follow the pavement around Christ’s 
   }
 })
 
+test('The St Tibb’s Row louvre and both service walls follow the drop towards the loading dock', () => {
+  const { k, paint, above } = facade(johnLewis, 2, 1, 'district', 20)
+  let louvres = 0,
+    panels = 0
+  k.box = (x, y, z, w, h, d, finish) => {
+    if (w === 2.436 && h === 1.821) {
+      louvres++
+      for (const dx of [-w / 2, w / 2]) {
+        const sill = above(x + dx, y - h / 2, z)
+        assert.ok(sill > 0.45 && sill < 0.77)
+      }
+    }
+    if (finish === 'plaster:#cdcfc9' || finish === 'plaster:#bdbcb5') {
+      panels++
+      for (const dx of [-w / 2, 0, w / 2]) assert.ok(above(x + dx, y - h / 2, z + d / 2) < 0)
+    }
+  }
+  paint()
+  assert.deepEqual([louvres, panels], [1, 3])
+
+  for (const i of [7, 8]) {
+    const wall = facade(hilton, i, i + 1, 'district', 20)
+    let panels = 0
+    wall.k.box = (x, y, z, w, h, d, finish) => {
+      if (finish !== 'plaster:#a7a396' && finish !== 'metal:#3e3f41') return
+      panels++
+      const cap = finish === 'plaster:#a7a396' ? 1.244 : 1.334
+      assert.ok(Math.abs(wall.height(y + h / 2) - cap) < 1e-6)
+      for (const dx of [-w / 2, 0, w / 2]) assert.ok(wall.above(x + dx, y - h / 2, z + d / 2) < 0)
+    }
+    wall.paint()
+    assert.ok(panels > 2)
+  }
+})
+
 test('The Downing Street doors and arches clear both ends of their bays under the Hilton vaults', () => {
   const { k, paint, above } = facade(hilton, 1, 7)
   let windows = 0,
