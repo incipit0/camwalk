@@ -4,7 +4,6 @@ import { terrainGrids, terrainHeight } from '@camwalk/shared'
 import { terrainBreaks } from '../../client/src/three/terrainDrape'
 
 test('Ground paths split once per facet crossing, in both directions and across survey resolutions', () => {
-  const detail = terrainGrids.at(-1)!
   for (const [ax, az, bx, bz] of [
     [0, 0, 0, 0],
     [0, 0, 32, 0],
@@ -12,7 +11,8 @@ test('Ground paths split once per facet crossing, in both directions and across 
     [-16, -16, 32, 32],
     [-32, 16, 16, -32],
     [-132.67, 236.28, -149.8, 231.1],
-    [detail.x - 35, detail.z - 27, detail.x + 31, detail.z + 55],
+    ...terrainGrids.slice(1).map(({ x, z }) => [x - 35, z - 27, x + 31, z + 55]),
+    [-108, 268.8, -102.21, 274.77],
     [-1227.8, -340.6, -1550.1, -446.6],
   ]) {
     const a = { x: ax, z: az }

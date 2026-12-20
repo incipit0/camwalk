@@ -61,7 +61,7 @@ We make two local compromises for the single water surface.
   the central datum directly would put much of the floodplain under water.
   We lift low ground by up to 1.55 m. The correction eases in over the
   northern lowlands, falls smoothly from full strength at 5.2 m ODN to
-  zero at 9.2 m ODN and leaves both central grids unchanged.
+  zero at 9.2 m ODN and leaves the central grids unchanged.
   The raster changes at Magdalene Bridge. The nearly uniform 3.95 m
   reading for `w144555410` starts well upstream of the mapped lock,
   so we keep the upstream banks at the central datum. The
@@ -83,6 +83,7 @@ We make two local compromises for the single water surface.
 | Cambridge | −3344, −3632 | 3264, 2720 | 16 m | 414 × 398 |
 | Centre | −512, −512 | 432, 400 | 4 m | 237 × 229 |
 | Mill Pond, Silver Street and Queens’ | −312, 108 | −36, 372 | 2 m | 139 × 133 |
+| Mill Lane station | −112, 264 | −96, 284 | 1 m | 17 × 21 |
 
 1. Extend land levels into the channel using the nearest dry survey cells
    outside a 1.25 m buffer. This avoids pulling the banks down towards

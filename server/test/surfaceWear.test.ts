@@ -76,12 +76,18 @@ test('Raised roads, masonry and windows share one survey while draped streets sk
   const data = levels.image.data
   assert.ok(data instanceof Uint8Array && data.byteLength < 270000)
   assert.equal(levels.minFilter, T.LinearFilter)
-  const [region, core, mill] = terrainGrids
-  for (const [grid, left, top, range] of [
-    [region, 0, 0, 32],
-    [core, 0, region.height, 8],
-    [mill, core.width, region.height, 8],
-  ] as const) {
+  const [region] = terrainGrids
+  let next = 0
+  for (const grid of terrainGrids) {
+    // The inner surveys occupy distinct columns in the same row of sheets.
+    const outer = grid === region
+    const left = outer ? 0 : next,
+      top = outer ? 0 : region.height,
+      range = outer ? 32 : 8
+    if (!outer) next += grid.width
+    assert.ok(left + grid.width <= levels.image.width && top + grid.height <= levels.image.height)
+    const offset = `vec2(${left + 0.5 - grid.x / grid.step},${top + 0.5 - grid.z / grid.step})`
+    assert.ok(road.vertexShader.includes(offset), `Overlapping or missing ${grid.step} m sheet`)
     for (let j = 0; j < grid.height; j += 7) {
       for (let i = 0; i < grid.width; i += 5) {
         const y = terrainHeight(grid.x + i * grid.step, grid.z + j * grid.step)

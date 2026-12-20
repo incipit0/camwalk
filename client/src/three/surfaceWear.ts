@@ -4,11 +4,11 @@ import type { Vec2 } from '../geo'
 
 // Weathering, blinds and the apparent height of the skyline all depend
 // on the street outside. Reuse the survey at its original spacing. The
-// two central grids fit side by side above the outer one in a single R8
+// finer grids fit side by side above the outer one in a single R8
 // texture. Their elevations only range up to 6.5 m, so use 3 cm steps.
 const sheets = terrainGrids.map((g, i) => ({
   ...g,
-  left: i === 2 ? terrainGrids[1].width : 0,
+  left: terrainGrids.slice(1, i).reduce((x, grid) => x + grid.width, 0),
   top: i > 0 ? terrainGrids[0].height : 0,
   range: i > 0 ? 8 : 32,
 }))

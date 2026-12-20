@@ -30,6 +30,9 @@ GRIDS = (
     (-3344, -3632, 3264, 2720, 16),
     (-512, -512, 432, 400, 4),
     (-312, 108, -36, 372, 2),
+    # Individual metres distinguish the floating kiosk on Mill Lane
+    # from the adjacent carriageway and its retaining wall.
+    (-112, 264, -96, 284, 1),
 )
 WEST, SOUTH, EAST, NORTH = 541250, 255350, 548350, 262200
 NORTH_TILES = {
