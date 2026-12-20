@@ -41,4 +41,13 @@ The herringbone diffuse map is 2K, with 1K normal and roughness maps. The flagst
 
 The room views use Poly Haven’s CC0 [Comfy Cafe](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda, [Phone Shop](https://polyhaven.com/a/phone_shop) by Philip Modin, [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal and Jarod Guest, and [Gear Store](https://polyhaven.com/a/gear_store) by Dimitrios Savva and Jarod Guest. These photographic interiors approximate depth behind the shop-specific glazing, fittings and merchandise. They do not document each tenant's actual interior.
 
-The build prepares 3072 × 1536 WebP copies of Comfy Cafe, Decor Shop and Phone Shop from the 8K JPEGs. It tone maps the Warm Restaurant and Gear Store HDR panoramas into 2048 × 1024 sRGB WebP textures at their original resolution. Window reflections and night lighting remain dynamic.
+The build resizes the three 8K JPEGs to 3072 × 1536 and tone maps the two HDR panoramas to sRGB at 2048 × 1024. Before encoding, it trims equal bands above and below the window views. The shader adjusts the vertical coordinate to keep the horizon and scale in place. Window reflections and night lighting remain dynamic.
+
+| Panorama | Full WebP | Preview or fallback |
+| --- | --- | --- |
+| Comfy Cafe and Decor Shop | 3072 × 1152 | 768 × 288 WebP preview |
+| Phone Shop | 3072 × 1024 | 768 × 256 WebP preview |
+| Gear Store | 2048 × 896 | 768 × 336 JPEG fallback |
+| Warm Restaurant | 2048 × 768 | 768 × 288 JPEG fallback |
+
+The browser requests the tone-mapped JPEGs only if the corresponding WebP fails. Check the maximum pane heights in `client/roomBand.ts` when changing a shopfront that uses a panorama.
