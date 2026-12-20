@@ -12,6 +12,7 @@ import { westWays, westVerge, backsRoad, westRoad, greenKerb, coachBay } from '.
 import { southWays, southRoad, southVerge, southSegments, southKerb } from './SouthPaving'
 import type { Kit } from './kit'
 import { paradeVerge } from './ParadePaving'
+import { pavementEdge } from './pavementEdge'
 
 export function along(f: Feature, callback: (a: Vec2, b: Vec2, w: number, angle: number) => void) {
   for (let j = 1; j < f.points.length; j++) {
@@ -292,7 +293,7 @@ function carriageways(k: Kit, roads: Feature[]) {
     const gap = arm.width - across(x - arm.point[0], z - arm.point[1])
     const rate = across(dx, dz)
     const end: Corner = (offset, y) => [x + (dx * (gap + offset)) / rate, y, z + (dz * (gap + offset)) / rate]
-    quad(end(0.135, 0.043), end(width, 0.032), end(width, -0.086), end(0.135, -0.086), kerb)
+    pavementEdge(k, end(width, 0.032), end(0.135, 0.043), kerb)
     return end
   }
   const peterhouse = streetAxes.find((f) => f.id === 'w157556267')!
@@ -398,7 +399,7 @@ function carriageways(k: Kit, roads: Feature[]) {
     // Close the backs of the three returns above the adjoining grass.
     if (id === tennis.id || to === before) {
       const width = side === 1 ? right : left
-      quad(a(width, 0.032), b(width, 0.032), b(width, -0.086), a(width, -0.086), kerb)
+      pavementEdge(k, b(width, 0.032), a(width, 0.032), kerb)
     }
     if (profile) southVerge(k, profile, a, b, side, from.lift, to.lift)
     if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)

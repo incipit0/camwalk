@@ -2,6 +2,7 @@ import { city, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { localFootway, roadSection } from './regional/roadSection'
 import { parkCorner, jesusCorner } from './regional/parkStreet'
+import { pavementEdge } from './pavementEdge'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
 import { roadStencil } from './roadStencil'
@@ -731,8 +732,13 @@ function roads(k: Kit) {
     // Lap both footways under the outer part of the 46 mm kerb. Keep
     // the existing back edges low at the walls, as on West Road.
     const lip = 0.043
-    if (!corner) lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
-    lay(3.055, a.right, lip, 'pavers:#aaa599', 3.055, corner ? bridgeReturn : b.right, 0.005, 0.923)
+    if (!corner) {
+      lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
+      pavementEdge(k, a.point(-a.left, 0.004), b.point(-b.left, 0.004))
+    }
+    const back = corner ? bridgeReturn : b.right
+    lay(3.055, a.right, lip, 'pavers:#aaa599', 3.055, back, 0.005, 0.923)
+    pavementEdge(k, b.point(back, 0.005), a.point(a.right, 0.005))
     if (corner) continue
     const d = b.chain - a.chain
     for (let j = 0.91; j < d - 0.5; j += 4.26)

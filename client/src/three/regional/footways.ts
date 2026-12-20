@@ -3,6 +3,7 @@ import gaps from '../../geo/footwayGaps.json'
 import { parkMouth } from './parkStreet'
 import type { Kit } from '../kit'
 import { gateAxis, gatePavement } from '../streetPlan'
+import { pavementEdge } from '../pavementEdge'
 import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
 export { localFootway, roadSection, streets } from './roadSection'
 
@@ -139,10 +140,7 @@ export function raisedFootway(
       else quad(p, q, r, s, material)
     }
     if (l || r) edge(pos(u, 0, 0), frontA, frontB, pos(v, 0, 0), 'stone:#807a6f')
-    // Outer grass tiles sit 10 cm below the terrain. Continue the
-    // rear stone through the gap, even on the approach to a ramp.
-    const toe = (p: Point): Point => [p[0], -0.105, p[2]]
-    edge(backA, toe(backA), toe(backB), backB, 'stone:#8d887c')
+    pavementEdge(k, backA, backB)
   }
   if (turn) {
     // Reach standard width within twelve metres of the wide return.

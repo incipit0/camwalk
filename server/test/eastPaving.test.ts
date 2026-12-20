@@ -26,8 +26,9 @@ test('Jesus Lane turns the north footway into Bridge Street and keeps the Sidney
   assert.ok(west > 0.03 && Math.abs(west - east) < 0.005)
 })
 
-test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctions', () => {
+test('Core pavements cover regional junctions and meet the grass at the back of each return', () => {
   const faces: { plan: Triangle; material: string }[] = []
+  const walls: Triangle[] = []
   const flat = ([x, , z]: Point) => new Vector3(x, 0, z)
   const kit = {
     at() {},
@@ -37,6 +38,10 @@ test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctio
     ball() {},
     rod() {},
     sign() {},
+    groundWall(a: Point, b: Point, c: Point, d: Point) {
+      const [p, q, r, s] = [a, b, c, d].map((v) => new Vector3(...v))
+      walls.push(new Triangle(p, q, r), new Triangle(p, r, s))
+    },
     tri(a: Point, b: Point, c: Point, material: string) {
       if (Math.min(a[2], b[2], c[2]) > -445) return
       faces.push({ plan: new Triangle(flat(a), flat(b), flat(c)), material: material.split(':')[0] })
@@ -44,6 +49,18 @@ test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctio
   } as unknown as Kit
   coreRoads(kit)
   eastPaving(kit)
+  // Outside the stone infill, grass lies 100 mm below the survey.
+  // Check both the rear of the pavers at Park Street and the return
+  // between Peterhouse drive and Fitzwilliam Street on Tennis Court Road.
+  for (const [x, z] of [
+    [188.988, -481.875],
+    [282.955, 343.847],
+  ]) {
+    for (const y of [0, -0.099]) {
+      const point = new Vector3(x, y, z)
+      assert.ok(walls.some((t) => t.closestPointToPoint(point, new Vector3()).distanceTo(point) < 0.001))
+    }
+  }
   const at = (x: number, z: number) => {
     const point = new Vector3(x, 0, z)
     return faces.filter((f) => f.plan.containsPoint(point)).map((f) => f.material)
