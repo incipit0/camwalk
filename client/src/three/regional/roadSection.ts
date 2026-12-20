@@ -1,0 +1,137 @@
+import type { Feature, Vec2 } from '../../geo'
+import { region } from '../../geo/region'
+import { length, roadWidth } from '../streetPlan'
+
+type Point = [number, number, number]
+export const localFootway = 1.48
+export const streets = new Set([
+  'trunk',
+  'trunk_link',
+  'motorway',
+  'motorway_link',
+  'primary',
+  'primary_link',
+  'secondary',
+  'secondary_link',
+  'tertiary',
+  'tertiary_link',
+  'unclassified',
+  'residential',
+  'living_street',
+])
+// At the three hand-modelled exits, taper to the surveyed kerb position
+// and carry the double yellow lines to the next junction.
+const exits: Record<string, { start?: number; end?: number; lines: number[] } | undefined> = {
+  w4604369: { lines: [0.31, 0.445] }, // Silver Street
+  w43407810: { start: 3.14, lines: [0.208, 0.324] }, // St Andrew's Street
+  w947874751: { end: 3.14, lines: [] }, // Shared mitre with Emmanuel Street
+  w1094374095: { end: 3.52, lines: [0.31, 0.445] }, // Trumpington Street
+}
+
+// A continuous strip shares both edges at a bend. Limit mitres on short,
+// sharp switchbacks. Neighbouring chunks compute identical joint vertices.
+function joint(points: Vec2[], i: number, profile?: Profile): Vec2 {
+  const last = points.length - 1
+  const loop = last > 2 && length(points[0], points[last]) < 0.005
+  const a = i ? points[i - 1] : (profile?.before ?? points[loop ? last - 1 : i])
+  const b = points[i]
+  const c = i < last ? points[i + 1] : (profile?.after ?? points[loop ? 1 : i])
+  const d = length(a, b) || 1,
+    e = length(b, c) || 1
+  const x = (a[1] - b[1]) / d,
+    z = (b[0] - a[0]) / d
+  const u = (b[1] - c[1]) / e,
+    v = (c[0] - b[0]) / e
+  const scale = 1 / Math.max(0.65, 1 + x * u + z * v)
+  return [(x + u) * scale, (z + v) * scale]
+}
+
+export function roadSection(f: Feature, index: number, rail = false) {
+  const { points } = f,
+    a = points[index],
+    b = points[index + 1]
+  const profile = profiles.get(f)
+  const n = joint(points, index, profile),
+    m = joint(points, index + 1, profile)
+  const d = length(a, b)
+  const half = rail ? 1.83 : roadWidth(f) / 2
+  const exit = exits[f.id]
+  if (exit?.start && index === 0) {
+    n[0] *= exit.start / half
+    n[1] *= exit.start / half
+  }
+  if (exit?.end && index === points.length - 2) {
+    m[0] *= exit.end / half
+    m[1] *= exit.end / half
+  }
+  function point(t: number, r: number, h: number): Point {
+    return [
+      a[0] + n[0] * r + t * (b[0] - a[0] + (m[0] - n[0]) * r),
+      h,
+      a[1] + n[1] * r + t * (b[1] - a[1] + (m[1] - n[1]) * r),
+    ]
+  }
+  return { point, d, half, exit }
+}
+
+type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2 }
+export const footWidth = (f: Feature) =>
+  /^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway
+const node = ([x, z]: Vec2) => Math.round(x * 10) * 131072 + Math.round(z * 10)
+export const clearance = 4.6,
+  ramp = 1.5
+
+// A mapped way can end at an ordinary bend. Continue a matching pair of
+// pavements around it, sharing the mitre across separately loaded cells.
+// Drop the edge at junctions, including streets that end at an interior node.
+function streetProfiles() {
+  const profiles = new Map<Feature, Profile>()
+  const ends = new Map<number, Feature[]>()
+  const interior = new Set<number>()
+  for (const f of region.roads) {
+    const { tags, points } = f
+    if (!streets.has(tags.highway) && tags.highway !== 'service') continue
+    if (tags.tunnel === 'yes' || (tags.bridge && tags.bridge !== 'no')) continue
+    for (const p of [points[0], points.at(-1)!]) {
+      const key = node(p)
+      const neighbours = ends.get(key)
+      if (neighbours) neighbours.push(f)
+      else ends.set(key, [f])
+    }
+    for (let i = 1; i < points.length - 1; i++) interior.add(node(points[i]))
+    // Mill Road and Station Place have bespoke flush aprons. The guided
+    // busway's parallel pedestrian/cycle path has its own mapped axis.
+    if (f.id === 'w1530338643' || f.id === 'w89361669' || tags.name === 'Cambridgeshire Guided Busway') continue
+    if (/^(trunk|motorway|service|living_street)/.test(tags.highway)) continue
+    if (tags.sidewalk === 'no' || tags.sidewalk === 'separate' || tags.junction === 'roundabout') continue
+    const stations = [0]
+    for (let i = 1; i < points.length; i++) stations.push(stations[i - 1] + length(points[i - 1], points[i]))
+    profiles.set(f, { stations, cuts: [] })
+  }
+  for (const [f, profile] of profiles) {
+    const { stations, cuts } = profile
+    for (let i = 0; i < stations.length; i++) {
+      const key = node(f.points[i])
+      const neighbours = ends.get(key)
+      if (i && i < stations.length - 1) {
+        if (neighbours) cuts.push(stations[i])
+        continue
+      }
+      const other = neighbours?.length === 2 && !interior.has(key) && neighbours.find((g) => g !== f)
+      if (
+        other &&
+        profiles.has(other) &&
+        roadWidth(other) === roadWidth(f) &&
+        footWidth(other) === footWidth(f) &&
+        !/^(left|right)$/.test(f.tags.sidewalk) &&
+        !/^(left|right)$/.test(other.tags.sidewalk)
+      ) {
+        const next = node(other.points[0]) === key ? other.points[1] : other.points.at(-2)!
+        if (i) profile.after = next
+        else profile.before = next
+      } else cuts.push(stations[i])
+    }
+  }
+  return profiles
+}
+export const profiles = streetProfiles()

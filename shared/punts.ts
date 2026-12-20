@@ -18,7 +18,7 @@ export function millPoint(u: number, v: number): [number, number] {
   return [x + (dx * u - dz * v) / length, z + (dz * u + dx * v) / length]
 }
 
-export const millGate = { u: 2.613, halfWidth: 0.91, ramp: 0.7, height: 0.23, edge: -1.601 }
+export const millGate = { u: 2.613, halfWidth: 0.91, ramp: 0.7, bank: 0.16, height: 0.23, edge: -1.601 }
 export const millSlots = [millGate.u, 0.89, ...Array.from({ length: 12 }, (_, i) => 4.5 + i * 1.9)]
 
 // The Anchor's separate landing starts at the foot of the Silver Street

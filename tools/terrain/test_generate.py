@@ -1,0 +1,68 @@
+"""Fast checks for the offline terrain rules. No survey downloads."""
+import json
+import unittest
+
+import numpy as np
+
+from generate import DATUM, DOWNSTREAM, GRIDS, ROOT, encode, fit_edge, relative_height
+from hydro import deltas
+
+
+class TerrainTests(unittest.TestCase):
+    def test_coverage(self):
+        boundary = np.array(json.loads((ROOT / 'shared/boundary.json').read_text())).T
+        west, north, east, south, _ = GRIDS[0]
+        margin = np.array([east, south]) - boundary.max(axis=1)
+        self.assertTrue((margin >= 400).all())
+        self.assertTrue((boundary.min(axis=1) - [west, north] >= 400).all())
+
+    def test_water_reference(self):
+        # No adjustment to Queens', the upper river at Granta, or high ground.
+        x = np.array([-167, -100, 1088, 1088])
+        z = np.array([199, 310, -880, -880])
+        ground = np.array([7.5, 6.81, 4.5, 12.0])
+        expected = ground - [DATUM, DATUM, DOWNSTREAM, DATUM]
+        np.testing.assert_allclose(relative_height(x, z, ground), expected)
+        # Increasing survey levels must stay ordered through the transition.
+        levels = relative_height(1088, -880, np.linspace(4, 10, 601))
+        self.assertTrue((np.diff(levels) > 0).all())
+
+    def test_refinement(self):
+        parent = np.zeros((4, 4), dtype=np.int16)
+        parent[1:3, 1:3] = [[17, 61], [33, 142]]
+        child = np.zeros((5, 5), dtype=np.int16)
+        outer = (0, 0, 12, 12, 4)
+        fit_edge(parent, outer, (4, 4, 8, 8, 1), child)
+        np.testing.assert_array_equal(parent[1:3, 1:3], [[16, 60], [32, 144]])
+        np.testing.assert_array_equal(child[0], [16, 27, 38, 49, 60])
+        np.testing.assert_array_equal(child[:, -1], [60, 81, 102, 123, 144])
+        # Halfway through the feather, on the NW-SE diagonal.
+        self.assertEqual(child[2, 2], (16 + 144) / 4)
+        # Below the diagonal the north-east corner has zero weight.
+        self.assertEqual(child[3, 2], .75 * (.25*16 + .25*32 + .5*144))
+        with self.assertRaises(ValueError):
+            fit_edge(parent, outer, (3, 4, 7, 8, 1), child)
+
+    def test_z64(self):
+        # Covers signed deltas, continuation digits and the west-edge reset.
+        heights = np.array([[20, 18, 18, 66], [3, 2, 23, 4]], dtype=np.int16)
+        self.assertEqual(encode(heights), 'oBDAgDGBqBlB')
+
+    def test_published_slopes(self):
+        survey = json.loads((ROOT / 'shared/terrainData.json').read_text(encoding='ascii'))
+        self.assertEqual(survey['codec'], 'z64')
+        for grid in survey['grids']:
+            rows = np.fromiter(deltas(grid['data']), dtype=np.int32)
+            y = rows.reshape(grid['height'], grid['width']).cumsum(axis=1) / survey['scale']
+            step = grid['step']
+            dx, dz = np.diff(y, axis=1) / step, np.diff(y, axis=0) / step
+            # Each triangle uses one east-west and one north-south edge.
+            self.assertLess(np.hypot(dx[:-1], dz[:, 1:]).max(), .70)
+            self.assertLess(np.hypot(dx[1:], dz[:, :-1]).max(), .70)
+            if step == 16:
+                crest = y[(-896 - grid['z']) // step, (-192 - grid['x']) // step]
+                self.assertAlmostEqual(crest + DATUM, 32.26, delta=.6)
+
+
+if __name__ == '__main__':
+    unittest.main()

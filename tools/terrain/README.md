@@ -1,0 +1,166 @@
+# Cambridge terrain
+
+The client and server use [the same ground surface](../../shared/terrain.ts).
+The height grids cover the playable boundary with a margin of at least 400 m.
+Meshes, walking and placement can sample any point without a network request.
+
+## Rebuild
+
+Use the [roof survey environment](../heights/README.md#rebuild) with Python
+3.11 or 3.12. The pinned rasterio wheel includes GDAL 3.9 or newer for nearest
+bank filling. Run these commands from the repository root. On Unix replace
+`.venv/Scripts/python.exe` with `.venv/bin/python`.
+
+```powershell
+python -m venv tools/heights/.venv
+tools/heights/.venv/Scripts/python.exe -m pip install -r tools/heights/requirements.txt
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/generate.py
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/shore.py
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/lawns.py
+node --import tsx tools/terrain/footway-gaps.ts
+tools/heights/.venv/Scripts/python.exe -B tools/terrain/test_generate.py
+```
+
+The first terrain build downloads about 247 MB into the ignored environment,
+or 119 MB if the roof surveys are cached. The generator verifies SHA-256
+fingerprints on every run. Later runs can work offline. Use the
+`generate.py --check` option to compare the height data without overwriting it.
+All four generators accept `--out <path>`. After a map update, rebuild
+the affected layers in the order shown above.
+
+- Changes to road centrelines, road types or bridge approaches in either
+  `landscape.json` or `region.json` require `generate.py` and `footway-gaps.ts`.
+  The terrain smoother uses the mapped carriageways and bridge endpoints.
+- Changes to the river, water masks, First or Second Island outlines or
+  grid layout require `generate.py` followed by `shore.py`. Other regional
+  grass outline changes require only `shore.py`.
+- Changes to elevations alone require only `generate.py`.
+- Changes to grass outlines or their vertex order in `landscape.json`
+  require `lawns.py`.
+
+## Survey and river level
+
+The Environment Agency's 2022 bare-earth composite supplies 1 m cells in
+British National Grid tiles TL4055, TL4555, TL4060 and TL4560. The build
+inverts the [CamWalk projection](../../client/src/geo/README.md) and uses
+[OSTN15](https://github.com/OrdnanceSurvey/os-transform) through PROJ to
+transform longitude and latitude to EPSG:27700. The game ships neither
+the survey rasters nor the grid shift file.
+
+Water is always at game height zero. Most ground heights equal the surveyed
+metres above Ordnance Datum Newlyn (ODN) less **5.38 m**. We chose the
+median over 8,826 cells at least 2 m inside the main Cam polygon
+`w148187173` from z = −405 to 245, keeping cells where the terrain and
+last-return surface models agree within 10 cm. The 10th and 90th percentiles
+are 5.25 and 5.50 m. Queens’ College measures 5.39 m nearby.
+
+We make two local compromises for the single water surface.
+
+- Downstream of Jesus Lock, 69,634 terrain cells at least 2 m inside the
+  mapped channel give a median of 3.83 m ODN. Applying the central datum
+  directly would put much of the floodplain under water. We lift the low
+  ground by up to 1.55 m to retain its relief above the river. The correction
+  eases in towards the north-east around the lock at (−75, −640), falls
+  smoothly from full strength at 5.2 m ODN to zero at 9.2 m ODN and leaves
+  both central grids unchanged.
+- Mill Pond measures about 5.22 m ODN, while the upper reach at Granta Place
+  measures about 6.81 m. We preserve the surveyed land levels, giving taller
+  retaining walls on the upper reach. [Landing geometry](../../shared/landingTerrain.ts)
+  joins the shore to the lower floating decks.
+
+## Building the ground
+
+| Area | NW corner (x, z) | SE corner (x, z) | Spacing | Samples |
+| --- | --- | --- | --- | --- |
+| Cambridge | −3344, −3632 | 3264, 2720 | 16 m | 414 × 398 |
+| Centre | −512, −512 | 432, 400 | 4 m | 237 × 229 |
+| Mill Pond, Silver Street and Queens’ | −312, 108 | −36, 372 | 2 m | 139 × 133 |
+
+1. Extend land levels into the channel using the nearest dry survey cells
+   outside a 1.25 m buffer. This avoids pulling the banks down towards
+   surveyed water. The ground surface is hidden inside the channel.
+2. Take the median of nine bilinear samples at each vertex and lightly smooth
+   neighbouring samples. Apply a 15 cm minimum above the Cam to the offline
+   survey before fitting the approaches.
+3. Restore the approaches to seven bridges where the bare-earth survey
+   removes the deck and parts of the banks. Diffuse steep height changes,
+   with tighter limits along mapped carriageways. The limits apply to
+   individual grid edges during smoothing. Fixed bridge controls, diagonal
+   slopes and quantisation can exceed them. Restore the measured crest
+   at Castle Mound, where mapped steps climb a genuine steep slope, with
+   a 24 m radius taper back to the surrounding terrain.
+4. Align finer grids to the exact height and north-west to south-east
+   triangle diagonal of the containing grid. Blend over one coarse cell.
+   The outer grid uses 5 cm increments and finer grids use 2.5 cm increments.
+   Parent vertices along an inner seam use whole multiples of that seam's
+   subdivision count so every new edge sample is exactly representable.
+
+When decoding the grids, the client and server both apply
+[`settleLanding`](../../shared/landingTerrain.ts) before interpolating
+heights. It blends the ground beneath the hire decks into the adjoining
+bank. The target ground heights above the Cam are 3 cm at the Anchor,
+12 cm at Granta Place and 14.5 cm at Mill Lane. The Mill Lane target
+stays 1.5 cm below the bank end of the ramp.
+
+The approach controls in `generate.py` follow the [central deck profiles](../../shared/bridgeDecks.ts)
+and the regional Wren Bridge in the original direction of each mapped centre
+line. At Wren, the measured deck rises from about 7.95 m ODN on the east
+to 8.21 m at midspan and descends to 7.76 m on the west. A nominal 36 mm offset
+leaves room for paving over the ground. Silver Street extends the nearly
+level road on both sides of the arch. Garret Hostel needs longer slopes.
+The last-return surface survey constrains the deck heights, with estimates
+under trees at King’s and the lodge at the east end of Mathematical Bridge.
+Adjust the deck and approach controls together if the mapped spans change.
+
+## Data layout
+
+[`shared/terrainData.json`](../../shared/terrainData.json) stores rows from
+north to south. Heights are integer units of 1/40 m above the Cam. The
+`z64` codec resets the previous height to zero at the start of each row and
+encodes west-to-east differences using signed zigzag integers, five low bits
+first, and bit 5 as the continuation flag. It uses the regional map's
+URL-safe alphabet. The grid spacing limits the features this mesh can
+resolve. Survey ages, map alignment, overhangs and slope smoothing also
+affect accuracy. Kerbs, stairs, quay faces and decks use separate geometry.
+
+[`hydro.py`](hydro.py) combines the river polygons with Mill Pond and
+preserves First and Second Island. [`shore.py`](shore.py) cuts each affected
+ground triangle against that shoreline and triangulates the dry remainder.
+[`terrainShore.json`](../../client/src/geo/terrainShore.json) stores the
+resulting faces and shore segments in base64-encoded binary with millimetre
+coordinates local to each cell. The renderer samples the shared elevations
+at these positions. The same shoreline clips regional meadows that would
+otherwise extend across the river.
+
+[`lawns.py`](lawns.py) combines overlapping lawns in the centre, leaving
+the separate aggregate finish in All Saints’ Garden. It triangulates the
+union with constrained edges and removes long internal diagonals while
+keeping each patch convex. The generator checks that the patches cover
+the source outlines without overlap. The renderer clips whole patches to
+the survey grid before triangulating so arbitrary diagonals do not add
+vertices to every cell they cross.
+
+[`coreLawns.json`](../../client/src/geo/coreLawns.json) stores base64-encoded
+little-endian 16-bit indices. The low 15 bits index the original grass
+vertices in map order (each outline followed by its holes) then additional
+intersection points in `extra`. The high bit ends a patch.
+
+[`footway-gaps.ts`](footway-gaps.ts) samples each side of a regional road
+every 25 cm or less to find places where a crossing or parallel road
+intersects its pavement. [`footwayGaps.json`](../../client/src/geo/footwayGaps.json)
+stores pairs of start and end distances along each way, in decimetres.
+The renderer and collision mesh taper the kerb at these positions. Run
+this step after changing the road map, carriageway widths or kerb rules.
+Use `node --import tsx tools/terrain/footway-gaps.ts --check` to verify
+the saved output.
+
+## Credits
+
+- [LIDAR Composite DTM 1 m](https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc)
+  and [LIDAR Composite DSM 1 m](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178).
+  © Environment Agency copyright and/or database right 2022. All rights reserved.
+  Available under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  The adapted databases in `terrainData.json`, `terrainShore.json`, `coreLawns.json` and `footwayGaps.json` are
+  released under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  Preserve [both credits](../../client/public/heights/credits.html) with the data.

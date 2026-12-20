@@ -1,0 +1,315 @@
+"""Build nested, north-up triangle grids of Cambridge ground relative to the Cam.
+
+Run with the same pinned Python environment as tools/heights/survey.py.
+All sampling, water conditioning and grid transitions are performed offline.
+"""
+import argparse
+from functools import cache
+import gzip
+import json
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+import numpy as np
+import pyproj
+import rasterio
+from rasterio.features import rasterize
+from rasterio.fill import fillnodata
+from rasterio.windows import from_bounds
+import shapely
+from hydro import ALPHABET, ROOT, channel, points
+
+sys.path.insert(0, str(ROOT / 'tools/heights'))
+import survey
+
+DATUM = 5.38  # m ODN, lower Cam by Queens' College
+DOWNSTREAM = 3.83  # m ODN, median below Jesus Lock
+SCALE = 40
+GRIDS = (
+    (-3344, -3632, 3264, 2720, 16),
+    (-512, -512, 432, 400, 4),
+    (-312, 108, -36, 372, 2),
+)
+WEST, SOUTH, EAST, NORTH = 541250, 255350, 548350, 262200
+NORTH_TILES = {
+    'dtm-TL4060.zip': 'f9d45670e93eef604c09cbb25cd2a0abbb44ecd6bec65094e773b34a12ba25f9',
+    'dtm-TL4560.zip': 'e4a571ab50500fe3760778105b7218a4b00755dd7bf4d3ef01065063fc41483c',
+}
+
+
+def projection():
+    survey.CACHE.mkdir(exist_ok=True)
+    survey.fetch(survey.OSTN, 'https://cdn.proj.org/' + survey.OSTN)
+    pyproj.datadir.append_data_dir(str(survey.CACHE))
+    proj = pyproj.Transformer.from_crs(4326, 27700, always_xy=True, accuracy=1, allow_ballpark=False)
+    p = json.loads((survey.GEO / 'city.json').read_text(encoding='utf-8'))['projection']
+
+    def project(x, z):
+        return proj.transform(p['lon'] + x / p['east'], p['lat'] - z / p['north'])
+
+    if not np.allclose(project(0, 0), [544796.94, 258308.27], rtol=0, atol=.05):
+        raise ValueError('British National Grid transform requires OSTN15')
+    return project
+
+
+def mosaic():
+    survey.HASH.update(NORTH_TILES)
+    dtm = np.full((NORTH - SOUTH, EAST - WEST), np.nan, dtype=np.float32)
+    for key in ('TL4055', 'TL4555', 'TL4060', 'TL4560'):
+        path = survey.fetch(f'dtm-{key}.zip', f'{survey.SURVEY}/lidar_composite_dtm/2022/1/{key}')
+        with ZipFile(path) as archive:
+            name, = [n for n in archive.namelist() if n.endswith('.tif')]
+        with rasterio.open(f'zip://{path.as_posix()}!{name}') as ds:
+            if ds.crs.to_epsg() != 27700 or ds.res != (1, 1):
+                raise ValueError(f'Unexpected ground survey grid for {key}')
+            l, b, r, t = map(int, ds.bounds)
+            l, b, r, t = max(WEST, l), max(SOUTH, b), min(EAST, r), min(NORTH, t)
+            window = from_bounds(l, b, r, t, ds.transform)
+            dtm[NORTH-t:NORTH-b, l-WEST:r-WEST] = ds.read(1, window=window, masked=True).filled(np.nan)
+    if not np.isfinite(dtm).all():
+        raise ValueError('Survey coverage incomplete')
+    return dtm
+
+
+def banks(dtm, project):
+    if tuple(map(int, rasterio.__gdal_version__.split('.')[:2])) < (3, 9):
+        raise ValueError('Nearest-neighbour bank fill requires GDAL >= 3.9')
+    water, _, _ = channel()
+    area = shapely.transform(water, project, interleaved=False).buffer(1.25)
+    l, b, r, t = np.round(area.bounds).astype(int) + [-50, -50, 50, 50]
+    if l < WEST or b < SOUTH or r > EAST or t > NORTH:
+        raise ValueError('The Cam extends past the survey. Increase the mosaic bounds.')
+    cells = dtm[NORTH-t:NORTH-b, l-WEST:r-WEST]
+    wet = rasterize([area], cells.shape, transform=rasterio.transform.from_origin(l, t, 1, 1))
+    cells[:] = fillnodata(cells, mask=1-wet, max_search_distance=100, interpolation='nearest')
+
+
+def smooth(y):
+    a = np.pad(y, 1, mode='edge')
+    v = (a[:-2, :] + 2*a[1:-1, :] + a[2:, :]) * .25
+    return (v[:, :-2] + 2*v[:, 1:-1] + v[:, 2:]) * .25
+
+
+def ramp(x):
+    t = np.clip(x, 0, 1)
+    return t*t*(3 - 2*t)
+
+
+def relative_height(x, z, odn):
+    # A flat water plane would submerge much of the measured floodplain
+    # below Jesus Lock (-75, -640). Apply the observed head difference
+    # downstream, easing out towards central Cambridge and higher ground.
+    downstream = ramp((-z - 544) / 144) * ramp(((x + 75) - (z + 640) + 32) / 144)
+    lowland = ramp((9.2 - odn) / 4)
+    return odn - DATUM + downstream * lowland * (DATUM - DOWNSTREAM)
+
+
+def sample(dtm, project, rect):
+    x0, z0, x1, z1, step = rect
+    z, x = np.mgrid[z0:z1+1:step, x0:x1+1:step]
+    e, n = project(x, z)
+    u, v = e - WEST - .5, NORTH - n - .5
+    assert u.min() > step and v.min() > step
+    assert u.max() < dtm.shape[1]-step and v.max() < dtm.shape[0]-step
+
+    # Reject isolated returns at kerbs and at the edge of building masks.
+    column, row = u.astype(int), v.astype(int)
+    fu, fv = u - column, v - row
+    reach = max(1, step // 4)
+    taps = []
+    for i in (-reach, 0, reach):
+        for j in (-reach, 0, reach):
+            a, b = column + i, row + j
+            taps.append((1 - fv) * ((1 - fu) * dtm[b, a] + fu * dtm[b, a+1])
+                        + fv * ((1 - fu) * dtm[b+1, a] + fu * dtm[b+1, a+1]))
+    y = relative_height(x, z, np.median(taps, axis=0))
+    ground = condition(np.maximum(.15, .45*y + .55*smooth(y)), rect)
+    if step == 16:
+        # Castle Mound (n314662327) has a genuine steep crest approached
+        # by steps w32243383. Street smoothing removes about 10 m of it.
+        # Keep the measured summit and taper back before the buildings.
+        distance = np.hypot(x + 189.9, z + 896)
+        ground += ramp((24 - distance) / 14) * np.maximum(y - ground, 0)
+    return ground
+
+
+# Ground at both ends of mapped bridges, where the DTM interpolates across the
+# removed deck. The measured deck height is in metres above the Cam. A 36 mm
+# allowance leaves the asphalt and paving above the bare ground at the ends.
+# IDs and chainage run in the original mapped order. See README.md.
+APPROACHES = {
+    #             half-width, deck at t=0, deck at t=1
+    'w12727892':  (2.62, 3.47, 3.57),  # King's
+    'w13488289':  (4.73, 3.01, 2.95),  # Silver Street
+    'w25757308':  (2.90, 3.12, 2.66),  # Clare
+    'w26201064':  (1.85, 2.57, 2.38),  # Wren
+    'w143623493': (1.90, 2.34, 3.14),  # Garret Hostel
+    'w148215555': (1.40, 2.15, 2.22),  # Mathematical Bridge
+    'w166155996': (2.15, 2.28, 2.53),  # Trinity
+}
+
+
+@cache
+def map_layer(name):
+    return json.loads((survey.GEO / name).read_text(encoding='utf-8'))
+
+
+@cache
+def controlled_spans():
+    spans = {f['id']: f['points'] for f in map_layer('landscape.json')['bridges']}
+    for row in map_layer('region.json')['roads']:
+        key, _, encoded = row.split(' ', 2)
+        if key in APPROACHES:
+            spans[key] = points(encoded)
+    missing = APPROACHES.keys() - spans.keys()
+    if missing:
+        raise ValueError(f'Unmapped bridge approaches {sorted(missing)}')
+    return {key: path for key, path in spans.items() if key in APPROACHES}
+
+
+def approaches(rect, y):
+    x0, z0, x1, z1, step = rect
+    fixed = np.zeros_like(y, dtype=bool)
+    if step > 4:
+        return fixed
+    z, x = np.mgrid[z0:z1+1:step, x0:x1+1:step]
+    for key, path in controlled_spans().items():
+        width, a, b = APPROACHES[key]
+        (ax, az), (bx, bz) = path[0], path[-1]
+        length = np.hypot(bx-ax, bz-az)
+        c, s = (bx-ax)/length, (bz-az)/length
+        t = ((x-ax)*c + (z-az)*s) / length
+        v = (z-az)*c - (x-ax)*s
+        a, b = a - .036, b - .036
+        profile = [(0, a), (1, b)]
+        if key == 'w13488289':
+            v += .54
+            profile = [(-.7, 2.99), (-.6, 2.96), (-.35, 2.98), (0, a),
+                       (1, b), (1.3, 2.83), (1.6, 2.71), (1.7, 2.72)]
+        if key == 'w143623493':
+            # Extend the steep approaches across all triangles supporting the
+            # ends. The centre of the span lies over the river cutout.
+            profile = [(-.3, 1.57), (.2, a + (a-1.57)*2/3),
+                       (.8, b + (b-2.22)*2/3), (1.3, 2.22), (1.5, 1.82)]
+        target = np.interp(t, *zip(*profile))
+        # Include the support of the triangular interpolation at both ends.
+        along = length * np.maximum(0, np.maximum(profile[0][0]-t, t-profile[-1][0]))
+        across = np.maximum(0, np.abs(v)-width-.3)
+        margin = np.hypot(along, across) - step*1.35
+        weight = np.clip(1 - margin / 9, 0, 1)
+        y += weight * (target - y)
+        fixed |= margin <= 0
+    return fixed
+
+
+def street_grade(rect, shape):
+    # Reduce the influence of verges and ditches on a cambered carriageway.
+    # The intersections and pavements still use exactly the same vertices.
+    x, z, _, _, step = rect
+    kinds = {'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street'}
+    roads = map_layer('landscape.json')['roads']
+    lines = [shapely.LineString(f['points']) for f in roads if f['tags'].get('highway') in kinds]
+    if step >= 4:
+        region = map_layer('region.json')
+        for row in region['roads']:
+            _, prop, encoded = row.split(' ', 2)
+            if region['properties'][int(prop)].get('highway') in kinds:
+                lines.append(shapely.LineString(points(encoded)))
+    transform = rasterio.Affine(step, 0, x - step/2, 0, step, z - step/2)
+    mask = rasterize(lines, shape, all_touched=True, transform=transform)
+    return step * np.where(smooth(mask) > 0, .04, .095)
+
+
+def condition(y, rect):
+    # The native terrain grid interpolates beneath missing buildings, railings
+    # and overhangs. Diffuse only sharp edges, preserving normal street grades.
+    fixed = approaches(rect, y)
+    limits = street_grade(rect, y.shape)
+    for _ in range(24):
+        correction = np.zeros_like(y)
+        for a, b in ((np.s_[:-1, :], np.s_[1:, :]), (np.s_[:, :-1], np.s_[:, 1:])):
+            diff = y[b]-y[a]
+            bound = np.maximum(limits[a], limits[b])
+            change = .23 * (diff - np.clip(diff, -bound, bound))
+            correction[a] += change
+            correction[b] -= change
+        y[~fixed] += correction[~fixed]
+    return np.where(fixed, y, .8*y + .2*smooth(y))
+
+
+def fit_edge(coarse, parent, rect, heights):
+    # Snap the child perimeter to the parent triangulation. Reserve whole integer
+    # sub-steps on the parent border so all intermediate samples are exact too.
+    p, q, r, s, step = parent
+    x0, z0, x1, z1, child = rect
+    if not (p < x0 < x1 < r and q < z0 < z1 < s):
+        raise ValueError('A refinement must lie inside its parent')
+    if step % child or any(edge % step for edge in (x0-p, x1-p, z0-q, z1-q)):
+        raise ValueError('Refinement edges must align to the parent grid')
+    ratio = step // child
+    x, z = (x0-p)//step, (z0-q)//step
+    w, h = (x1-x0)//step, (z1-z0)//step
+    assert (h*ratio+1, w*ratio+1) == heights.shape
+    region = coarse[z:z+h+1, x:x+w+1]
+    for line in (region[0], region[-1], region[:, 0], region[:, -1]):
+        line[:] = np.rint(line / ratio) * ratio
+    # Feather the transition over one coarse cell. Reconstruct the exact
+    # triangle plane (north-west to south-east diagonal), not a bilinear patch.
+    j, i = np.indices(heights.shape)
+    weight = np.minimum.reduce((i, j, w*ratio-i, h*ratio-j)) / ratio
+    u, v = np.minimum(i // ratio, w-1), np.minimum(j // ratio, h-1)
+    fx, fz = i / ratio - u, j / ratio - v
+    a, b = region[v, u], region[v, u+1]
+    c, d = region[v+1, u], region[v+1, u+1]
+    parent_y = a + (b-a)*fx + (c-a)*fz + (a-b-c+d)*np.minimum(fx, fz)
+    heights[:] = np.rint(heights + np.maximum(0, 1-weight)*(parent_y-heights))
+
+
+def encode(heights):
+    """West-to-east deltas, reset at each row, like the regional point codec."""
+    delta = np.diff(heights.astype(np.int32), axis=1, prepend=0)
+    chars = []
+    for value in np.where(delta < 0, -2*delta-1, 2*delta).ravel().tolist():
+        while value >= 32:
+            chars.append(ALPHABET[(value & 31) + 32])
+            value >>= 5
+        chars.append(ALPHABET[value])
+    return ''.join(chars)
+
+
+def generate():
+    project = projection()
+    dtm = mosaic()
+    banks(dtm, project)
+    heights = []
+    for i, rect in enumerate(GRIDS):
+        y = sample(dtm, project, rect)
+        if not np.all((y > 0) & (y * SCALE < np.iinfo(np.int16).max)):
+            raise ValueError('Ground levels outside representable range')
+        units = 2 if i == 0 else 1
+        data = np.rint(y * SCALE / units).astype('<i2') * units
+        if i:
+            fit_edge(heights[-1], GRIDS[i-1], rect, data)
+        heights.append(data)
+    grids = []
+    for (x, z, _, _, step), data in zip(GRIDS, heights):
+        height, width = data.shape
+        grids.append(dict(x=x, z=z, step=step, width=width, height=height, data=encode(data)))
+        print(f'{step:2} m mesh {width} x {height}, min {data.min()/SCALE:.2f}, max {data.max()/SCALE:.2f}')
+    return dict(datum=DATUM, scale=SCALE, codec='z64', grids=grids)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=ROOT / 'shared/terrainData.json')
+    parser.add_argument('--check', action='store_true', help='compare with the existing output without writing')
+    args = parser.parse_args()
+    target = args.out
+    payload = json.dumps(generate(), separators=(',', ':')) + '\n'
+    if args.check:
+        if target.read_text(encoding='ascii') != payload:
+            raise SystemExit(f'{target} is out of date')
+    else:
+        target.write_text(payload, encoding='ascii', newline='\n')
+    print(target, len(payload), 'bytes, gzip', len(gzip.compress(payload.encode(), compresslevel=6)))
