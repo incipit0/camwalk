@@ -27,7 +27,7 @@ import { eachPavementTriangle } from './pavementHeight'
 import { walkHeight } from './walkHeight'
 import { waterBoundary } from './waterBoundary'
 import { forEachRegionalDeck, regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
-import { roadSection } from './regional/roadSection'
+import { groundRailLimits, riversideWalk, roadSection } from './regional/roadSection'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
@@ -285,19 +285,21 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       for (const dz of [-1.68, 1.68]) wall([-22.3, -37.88 + dz], [-13.1, -38.87 + dz], 4)
     }
   }
-  // These island crossings follow the ground, so they have no deck walls.
+  // These island crossings and the riverside walkway follow the ground, so they have no deck walls.
   // Carry each handrail along both stair flights. At the bend allow another
   // 18 cm for a capsule turning the corner in the narrow path.
   for (const f of region.roads) {
-    if (!['w143469267', 'w143469277', 'w143469285', 'w143469289'].includes(f.id)) continue
+    if (!riversideWalk(f) && !['w143469267', 'w143469277', 'w143469285', 'w143469289'].includes(f.id)) continue
     for (let i = 0; i + 1 < f.points.length; i++) {
       if (regionalDeck(f, i)) continue
-      const { point, half } = roadSection(f, i)
+      const { point, half, d } = roadSection(f, i)
       const offset = half + (f.id === 'w143469267' ? 0.28 : 0.1)
       for (const side of [-1, 1]) {
-        const [x, , z] = point(0, side * offset, 0)
-        const [u, , v] = point(1, side * offset, 0)
-        wall([x, z], [u, v], 1.5)
+        const limits = groundRailLimits(f, i, side, d)
+        if (!limits) continue
+        const [x, , z] = point(limits[0], side * offset, 0)
+        const [u, , v] = point(limits[1], side * offset, 0)
+        wall([x, z], [u, v], 1.5, -0.25, riversideWalk(f) ? 'terrain' : 8)
       }
     }
   }

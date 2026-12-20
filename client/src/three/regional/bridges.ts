@@ -5,7 +5,7 @@ import { sighs } from '../regionalSites'
 import { inCam } from '../terrainMesh'
 import { terrainBreaks } from '../terrainDrape'
 import { regionalDeck, sighsLevel } from './bridgeDecks'
-import { footWidth, type roadSection } from './roadSection'
+import { footWidth, groundRailLimits, type roadSection } from './roadSection'
 
 type Point = [number, number, number]
 const metal = 'metal:#414440'
@@ -156,8 +156,12 @@ export function bridgeRibbon(
     // Small culverts and dry crossings still use the ordinary road surface.
     // Fit *both* ends of every rail to it, including intermediate grade breaks.
     absolute(k, () => {
-      for (const side of [-1, 1])
-        groundRail(k, (t) => section.point(t, side * (section.half + 0.1), 0.031), last)
+      for (const side of [-1, 1]) {
+        const limits = groundRailLimits(f, index, side, section.d)
+        if (!limits) continue
+        const [a, b] = limits
+        groundRail(k, (t) => section.point(a + (b - a) * t, side * (section.half + 0.1), 0.031), last)
+      }
     })
     // Where the ordinary path crosses open water its painted top needs
     // a finite edge. Carry it to each rail centre and turn down an

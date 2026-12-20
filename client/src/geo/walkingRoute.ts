@@ -15,6 +15,7 @@ import { millApproach, millBerth } from '../three/life/millBerth'
 import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
+import { riversideWalk } from '../three/regional/roadSection'
 import { navigationGrid } from './navigationGrid'
 import { grantaApproach, landingRoute } from './landingRoute'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
@@ -904,7 +905,12 @@ function grid() {
     const { highway, access, foot } = f.tags
     if (!highway || foot === 'no' || access === 'private' || access === 'no' || highway.startsWith('motorway'))
       continue
-    stroke(f.points, Math.max(1, roadWidth(f) * 0.42))
+    stroke(
+      f.points,
+      Math.max(1, roadWidth(f) * 0.42),
+      false,
+      (riversideWalk(f) || f.id === 'w1421108252' || f.id === 'w3992997') && 'centreline'
+    )
   }
   for (const f of streetAxes)
     stroke(

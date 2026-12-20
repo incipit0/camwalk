@@ -14,6 +14,7 @@ export const deck = 256,
   guard = 2048,
   tracks = 4096,
   slender = 8192
+const guardDistance2 = 0.41 ** 2
 type Point = [number, number, number]
 type Section = {
   x0: number
@@ -125,12 +126,24 @@ export function bridgeRoutes(
             const x = world(col),
               z = world(row),
               dist = nearest(x, z, p, q)
-            if (dist > 2 * step * step) continue
+            if (dist > 2 * step * step + guardDistance2) continue
             const j = (row - baseZ) * side + col - baseX
-            if (dist < 0.41 ** 2) flags[j] |= guard
+            if (dist < guardDistance2) flags[j] |= guard
             for (let i = 0; i < directions.length; i++) {
               const vx = directions[i][0] * step,
                 vz = directions[i][1] * step
+              // A turn on the bank may miss the rail line yet catch the
+              // capsule on its end. Check only dry links. The narrow deck
+              // itself uses the projected centreline, not the raw grid.
+              if (section.lane && !(flags[j] & deck)) {
+                const start: Vec2 = [x, z],
+                  end: Vec2 = [x + vx, z + vz]
+                if (
+                  (nearest(...p, start, end) < guardDistance2 || nearest(...q, start, end) < guardDistance2) &&
+                  regionalDeckHeight(...end) === undefined
+                )
+                  flags[j] |= 1 << i
+              }
               const det = vx * dz - vz * dx
               if (Math.abs(det) < 1e-9) continue
               const t = ((p[0] - x) * dz - (p[1] - z) * dx) / det

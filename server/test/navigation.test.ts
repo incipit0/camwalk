@@ -678,6 +678,31 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string, 
     assert.ok(dy >= -0.032 && dy < 0.2, label + ' off ground by ' + dy + ' at ' + JSON.stringify(p))
   }
 }
+test('The Quayside boardwalk stays open on the deck and closed on the river side', () => {
+  for (const [id, start, end] of [
+    ['w1421108253', [-24, -679.2], [4.8, -733.4]],
+    ['w48650737', [4.8, -733.4], [57.7, -853.2]],
+    ['w1421108252', [10, -731], [4.8, -733.4]],
+    ['w3992997', [-24, -679.2], [10, -731]],
+  ] as [string, Vec2, Vec2][]) {
+    assertGuidedWalk(start, end, 4, id)
+    assertGuidedWalk(end, start, 5.5, id)
+  }
+  for (const id of ['w1421108253', 'w48650737']) {
+    const way = region.roads.find((f) => f.id === id)!
+    const [x, z] = way.points[1],
+      [u, v] = way.points[2]
+    const d = Math.hypot(u - x, v - z)
+    const a = (x + u) / 2,
+      b = (z + v) / 2
+    const { p } = land([a, b])
+    for (let tick = 0; tick < 45; tick++) {
+      motor.move(player, capsule, p, (5 * (v - z)) / d, (5 * (x - u)) / d, tick === 1)
+      world.step()
+    }
+    assert.ok(Math.hypot(p.x - a, p.z - b) < 0.7, id)
+  }
+})
 test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back onto the path', () => {
   const berth = resolveWaypoint('Walk me to hire a punt')!
   assert.deepEqual(searchWaypoints('self hire')[0], berth)
@@ -1251,6 +1276,14 @@ test('Jesus Lock stays directly connected across the 1.65 m footbridge', () => {
     const length = path.slice(1).reduce((s, p, i) => s + distance(path[i], p), 0)
     assert.ok(length > 50 && length < 60, 'unexpected footbridge route ' + length)
     assertGuidedWalk(from, to, 5.5, 'Jesus Lock')
+  }
+})
+test('Jesus Lock clears the rail before turning onto the Jesus Green cycleway', () => {
+  const lock = resolveWaypoint('Jesus Lock')!.pos
+  const cycleway = region.roads.find((way) => way.id === 'w3992974')!
+  for (const point of cycleway.points.slice(0, 2)) {
+    assertGuidedWalk(lock, point, 4, 'Off the footbridge')
+    assertGuidedWalk(point, lock, 4, 'Onto the footbridge')
   }
 })
 test('Rapier reaches all Green Street approaches in order and crosses the bend in both directions', () => {

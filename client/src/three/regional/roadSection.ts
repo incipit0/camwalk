@@ -46,6 +46,19 @@ function joint(points: Vec2[], i: number, profile?: Profile): Vec2 {
   return [(x + u) * scale, (z + v) * scale]
 }
 
+// The two timber spans follow the bank from Quayside towards Jesus Green.
+// Their connecting way w1421108252 is a 94 cm link across the landward edge.
+export const riversideWalk = (f: Feature) => f.id === 'w1421108253' || f.id === 'w48650737'
+
+export function groundRailLimits(f: Feature, i: number, side: number, d: number): [number, number] | undefined {
+  const south = f.id === 'w1421108253'
+  // No transverse rail across the side entrance or the half-metre elbow
+  // at Quayside. Estimate a 1.22 m setback for turning off the boardwalk.
+  if (f.id === 'w1421108252' || (south && i === 0)) return
+  if (side < 0 || !riversideWalk(f)) return [0, 1]
+  return [i === (south ? 1 : 0) ? 1.22 / d : 0, south && i === f.points.length - 2 ? 1 - 1.22 / d : 1]
+}
+
 export function roadSection(f: Feature, index: number, rail = false) {
   const { points } = f,
     a = points[index],

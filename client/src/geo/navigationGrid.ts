@@ -46,7 +46,7 @@ export function navigationGrid() {
   const scratch: Scratch[] = []
   // Keep strokes in registration order, but rasterise only the 76.8 m tiles
   // a route actually visits. The first pin no longer paints the whole city.
-  type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean }
+  type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean | 'centreline' }
   const pending = new Array<Stroke[] | undefined>(cols * rows)
   const narrow = new Set<number>()
   function paint(page: Uint8Array, n: number, { a, b, r, obstacle, passage }: Stroke) {
@@ -69,7 +69,23 @@ export function navigationGrid() {
       for (let x = left; x <= right; x++) {
         const d = nearest(world(x), y, a, b)
         if (d >= pad * pad) continue
-        if (passage && d < 1.32 ** 2) narrow.add(x + z * width)
+        if (passage && d < 1.32 ** 2) {
+          const id = x + z * width
+          narrow.add(id)
+          // On a 1.64 m timber deck the 1.2 m grid can put a walker
+          // beyond the parapet. Use the nearest stretch at a bend.
+          if (passage === 'centreline') {
+            const p = centres.get(id)
+            if (!p || d < (world(x) - p[0]) ** 2 + (y - p[1]) ** 2) {
+              const dx = b[0] - a[0],
+                dz = b[1] - a[1]
+              const t = ((world(x) - a[0]) * dx + (y - a[1]) * dz) / (dx * dx + dz * dz || 1)
+              const u = Math.max(0, Math.min(1, t))
+              const projected: Vec2 = [a[0] + u * dx, a[1] + u * dz]
+              if (streetClear(...projected, 0.49)) centres.set(id, projected)
+            }
+          }
+        }
         const j = (z - z0) * side + x - x0
         if (obstacle) {
           if (d < r * r) page[j] = blocked
@@ -89,7 +105,7 @@ export function navigationGrid() {
     return page
   }
   // Prefer mapped streets over shortcuts across lawns and open yards.
-  function stroke(points: Vec2[], r: number, obstacle = false, passage = false) {
+  function stroke(points: Vec2[], r: number, obstacle = false, passage: boolean | 'centreline' = false) {
     const pad = r + 1.3
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
@@ -234,7 +250,19 @@ export function navigationGrid() {
       lastDestination = dest
       for (let i = path.length - 1; i >= 0; i--) {
         remaining.set(path[i], turns.length)
-        if (i && (i === path.length - 1 || path[i + 1] - path[i] !== path[i] - path[i - 1]))
+        // Keep the first dry waypoint beside a narrow bridge. A deck cell
+        // moves onto the centreline, so a straight run of grid indices
+        // can still change direction at the foot of the ramp.
+        if (
+          i &&
+          (i === path.length - 1 ||
+            path[i + 1] - path[i] !== path[i] - path[i - 1] ||
+            (!centres.has(path[i]) && (centres.has(path[i - 1]) || centres.has(path[i + 1]))) ||
+            // The narrow approach and timber path can turn even when grid steps line up.
+            (narrow.has(path[i]) &&
+              centres.has(path[i]) &&
+              nearest(...point(path[i]), point(path[i - 1]), point(path[i + 1])) > 0.04 ** 2))
+        )
           turns.push(point(path[i]))
       }
       return tail(start, src)
@@ -291,9 +319,10 @@ export function navigationGrid() {
                 neighbour = page(to)
               } else {
                 if (!(there & deck) && there & (tracks | guard)) continue
+                if (!lower && here & (1 << dir)) continue
                 if (!lower && (here | there) & deck) {
                   if (here & raised && !(there & deck)) continue
-                  if ((there & guard && !(there & slender)) || here & (1 << dir)) continue
+                  if (there & guard && !(there & slender)) continue
                 }
               }
             }
