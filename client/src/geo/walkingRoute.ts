@@ -951,6 +951,17 @@ function grid() {
     false,
     'fitted'
   )
+  // Keep the narrow footway w164848702 between the projecting Wilkins
+  // steps and wall w164848767 on the same side of the wall as its pins.
+  stroke(
+    [
+      [-28.5, 22.18],
+      [-24.2, 21.98],
+    ],
+    1,
+    false,
+    'fitted'
+  )
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)

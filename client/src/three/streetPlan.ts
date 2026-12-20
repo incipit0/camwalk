@@ -21,6 +21,24 @@ export const buildings = city.buildings.filter(
 )
 export const bridges = city.bridges.filter((f) => !!f.tags.highway)
 
+// These nine flights project beyond otherwise closed facades. A single
+// guard per flight keeps walkers and landings outside the first tread.
+// Keep the graded approach to staircase A clear up to its doors.
+export const closedSteps: Feature[] = []
+function closedFlight(f: Feature, i: number, a: number, b: number, half: number, depth: number, offset = 0) {
+  const p = f.points,
+    [x, z] = p[i]
+  const yaw = yawOf(p[a], p[b]),
+    c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const at = (u: number, v: number): Vec2 => [x + (offset + u) * c + v * s, z - (offset + u) * s + v * c]
+  closedSteps.push({
+    id: f.id + '-steps-' + i,
+    tags: {},
+    points: [at(-half, depth), at(-half, -0.08), at(half, -0.08), at(half, depth)],
+  })
+}
+
 // On Green Street the corner doors project about 23 cm from the chamfered
 // walls. Keep the survey vertices for rendering and the map. Blue Boar
 // shares Marvin's old square corner, with the opposite ring direction.
@@ -31,6 +49,15 @@ const marvins: Vec2[] = [
 ]
 for (const b of buildings) {
   const p = b.points
+  if (b.id === 'w164708968') {
+    // Wilkins Hall has the two wider flights. At the west return the
+    // door sits 4 cm behind the surveyed entrance point.
+    for (const i of [10, 15]) closedFlight(b, i, i + 1, i - 1, 1.695, 1.269)
+    for (const i of [31, 33, 44, 47, 48]) closedFlight(b, i, i + 1, i - 1, 1.365, 1.269)
+    closedFlight(b, 0, 1, 57, 1.365, 1.23)
+  }
+  // Include the projecting piers beside the Corpus gate.
+  if (b.id === 'w148880379') closedFlight(b, 46, 53, 39, 2.675, 0.635, 0.139)
   if (b.id === hiltonPorch.roofId) entranceRings.set(b, hiltonDoors)
   if (b.id === 'w273015950') entranceRings.set(b, arcadeEntrance(p))
   if (b.id === 'w1288648592')
@@ -134,7 +161,9 @@ export function roadWidth({ id, tags }: Feature) {
   }
 }
 export const length = ([x, z]: Vec2, [a, b]: Vec2) => Math.hypot(x - a, z - b)
-export const yawOf = ([x, z]: Vec2, [a, b]: Vec2) => Math.atan2(z - b, a - x)
+export function yawOf([x, z]: Vec2, [a, b]: Vec2) {
+  return Math.atan2(z - b, a - x)
+}
 export function nearest(x: number, z: number, a: Vec2, b: Vec2) {
   const dx = b[0] - a[0],
     dz = b[1] - a[1]
@@ -206,7 +235,7 @@ export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
 export const regionalFurniture = [...stationFurniture, ...homertonRails]
 const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
-  furniture = cells(regionalFurniture),
+  furniture = cells([...regionalFurniture, ...closedSteps]),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),

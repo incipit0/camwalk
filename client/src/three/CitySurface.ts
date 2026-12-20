@@ -46,7 +46,7 @@ import { groundRailLimits, riversideWalk, roadSection } from './regional/roadSec
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
-import { onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
+import { closedSteps, onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
 import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, roadWidth, nearest, length } from './streetPlan'
@@ -241,6 +241,19 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     regionalRing(collisionRing(f))
     f.holes?.forEach(regionalRing)
     stationPiers.get(f)?.forEach(regionalRing)
+  }
+  const stairGuards: number[] = []
+  // These faces constrain the controller. Camera queries ignore sensors.
+  function guardWall([x, z]: Vec2, [u, v]: Vec2, top: number, base: number, end = base) {
+    stairGuards.push(x, base, z, u, end, v, u, top, v)
+    stairGuards.push(x, base, z, u, top, v, x, top, z)
+  }
+  // The steps on these closed facades are too shallow for the capsule
+  // to settle on. Keep its centre clear while the camera looks over them.
+  for (const { points } of closedSteps) {
+    const [a, , c] = points
+    const y = walkHeight((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
+    points.forEach((p, i) => guardWall(p, points[(i + 1) % 4], y + 1.25, y - 0.25))
   }
   for (const { points, height } of regionalFurniture) {
     const [a, b, c, d] = points
@@ -442,7 +455,6 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   }
   // The regional decks include their approaches. Leave the ground
   // below them open for towpaths and make the soffit a real ceiling.
-  const stairGuards: number[] = []
   const wetSteps: { foot: Vec2; top: number }[] = []
   forEachRegionalDeck((a, b, c, d, way, rails, under, cover) => {
     const corners = [a, b, c, d]
@@ -543,8 +555,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       if (nearest(...foot, a, b) > 1) continue
       const h = terrainHeight(...a) + 1.5,
         k = terrainHeight(...b) + 1.5
-      stairGuards.push(a[0], h, a[1], b[0], k, b[1], b[0], top, b[1])
-      stairGuards.push(a[0], h, a[1], b[0], top, b[1], a[0], top, a[1])
+      guardWall(a, b, top, h, k)
     }
   }
   for (const { a, b } of waterBoundary(waterAreas)) {
@@ -579,11 +590,8 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   // A sprint jump from the top of the stair can clear both rails of
   // the hire walk. Leave the camera free to look out over the water.
   function millRail(a: Vec2, b: Vec2, h = 1.6, end = h) {
-    const [x, z] = a,
-      [u, v] = b
     absoluteWall(a, b, h, -0.25, end)
-    stairGuards.push(x, h, z, u, end, v, u, guard, v)
-    stairGuards.push(x, h, z, u, guard, v, x, guard, z)
+    guardWall(a, b, guard, h, end)
   }
   // Let the arm see over the coping on the stairs and street.
   for (const line of [...millCheeks, millOfficeWall]) {
