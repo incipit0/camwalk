@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Globe2, Pencil, Users, Volume2, VolumeX } from 'lucide-react'
-import { coats, type Join, type Profile } from '@camwalk/shared'
+import type { Join, Profile } from '@camwalk/shared'
+import { coats } from '@camwalk/shared/lobby'
 import { SignIn, sessionHeaders, sessionKey, type SignedInPlayer } from './SignIn'
 import { Friends } from './Friends'
 import { GitHubLink, HelpButton, HelpDialog } from './ProjectLinks'

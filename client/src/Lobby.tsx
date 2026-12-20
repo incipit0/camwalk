@@ -10,7 +10,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { teamSize, type Lobby, type Player, type Room } from '@camwalk/shared'
+import type { Lobby, Player, Room } from '@camwalk/shared'
+import { teamSize } from '@camwalk/shared/lobby'
 import type { Connection } from './App'
 import { Friends } from './Friends'
 import { chime } from './sound'

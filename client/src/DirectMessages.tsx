@@ -1,11 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, MessageCircle, Send } from 'lucide-react'
-import {
-  directMessageLimit,
-  messageHistoryDays,
-  type ConnectionEntry,
-  type MessageHistory,
-} from '@camwalk/shared'
+import type { ConnectionEntry, MessageHistory } from '@camwalk/shared'
+import { directMessageLimit, messageHistoryDays } from '@camwalk/shared/lobby'
 import { friendApi } from './friendApi'
 import { FriendStatus } from './FriendStatus'
 

@@ -2,14 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, MessageCircle, Search, UserMinus, UserRoundPlus, Users, X } from 'lucide-react'
 import { io } from 'socket.io-client'
-import {
-  teamSize,
-  type ConnectionEntry,
-  type FriendAction,
-  type Player,
-  type Walker,
-  type Room,
-} from '@camwalk/shared'
+import type { ConnectionEntry, FriendAction, Player, Walker, Room } from '@camwalk/shared'
+import { teamSize } from '@camwalk/shared/lobby'
 import type { Connection } from './App'
 import { sessionKey } from './SignIn'
 import { friendApi } from './friendApi'

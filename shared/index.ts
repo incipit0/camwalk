@@ -1,3 +1,4 @@
+export * from './lobby'
 export * from './punts'
 export * from './market'
 
@@ -25,14 +26,6 @@ export const zones = {
 export type Zone = keyof typeof zones
 export const games = { punting: 'river', telescope: 'observatory', cavendish_prism: 'cavendish' } as const
 export type GameType = keyof typeof games
-export const coats = {
-  Rose: '#DF7567',
-  Honey: '#E5A339',
-  Moss: '#7CA36A',
-  Lagoon: '#4D9D9A',
-  Sky: '#6A97C9',
-  Lilac: '#AA82BE',
-}
 export type Point = { x: number; y: number }
 export const puntReturnMs = 60_000
 // The aft pair face the bow. The forward pair face their companions.
@@ -104,12 +97,9 @@ export type ConnectionEntry = Walker & {
   invitation?: TeamInvitation
   sentInvite?: string
 }
-export const directMessageLimit = 500
-export const messageHistoryDays = 30
 export type DirectMessage = { id: number; sender: string; text: string; sentAt: number }
 export type MessageHistory = { messages: DirectMessage[]; hasOlder: boolean; cutoff: number }
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove'
-export const teamSize = 6
 export const voiceRadius = 25
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
