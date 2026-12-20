@@ -32,6 +32,7 @@ const exits: Record<string, { start?: number; end?: number; lines: number[] } | 
 // sharp switchbacks. Neighbouring chunks compute identical joint vertices.
 function joint(points: Vec2[], i: number, profile?: Profile): Vec2 {
   const last = points.length - 1
+  if ((points === northWalk.points && !i) || (points === southWalk.points && i === last)) return walkJoint
   const loop = last > 2 && length(points[0], points[last]) < 0.005
   const a = i ? points[i - 1] : (profile?.before ?? points[loop ? last - 1 : i])
   const b = points[i]
@@ -48,10 +49,32 @@ function joint(points: Vec2[], i: number, profile?: Profile): Vec2 {
 
 // The two timber spans follow the bank from Quayside towards Jesus Green.
 // Their connecting way w1421108252 is a 94 cm link across the landward edge.
-export const riversideWalk = (f: Feature) => f.id === 'w1421108253' || f.id === 'w48650737'
+const southWalk = region.roads.find((f) => f.id === 'w1421108253')!
+const northWalk = region.roads.find((f) => f.id === 'w48650737')!
+const walkJoint = joint([southWalk.points.at(-2)!, northWalk.points[0], northWalk.points[1]], 1)
+export const riversideWalk = (f: Feature) => f.id === southWalk.id || f.id === northWalk.id
+
+// The walking surface over this reach is the uncut terrain. Place timber
+// at that level. The painted finishes on both banks already sit lower.
+export const boardwalkLevel = 0
+
+// The flags meet both timber edges at the rail ends and share the mitre
+// between them. A straight chord here would leave a triangular gap.
+export function boardwalkOpening() {
+  const last = southWalk.points.length - 2
+  const south = roadSection(southWalk, last)
+  const north = roadSection(northWalk, 0)
+  const from = groundRailLimits(northWalk, 0, 1, north.d)![0]
+  const to = groundRailLimits(southWalk, last, 1, south.d)![1]
+  return [
+    north.point(from, north.half + 0.1, boardwalkLevel),
+    north.point(0, north.half + 0.1, boardwalkLevel),
+    south.point(to, south.half + 0.1, boardwalkLevel),
+  ]
+}
 
 export function groundRailLimits(f: Feature, i: number, side: number, d: number): [number, number] | undefined {
-  const south = f.id === 'w1421108253'
+  const south = f.id === southWalk.id
   // No transverse rail across the side entrance or the half-metre elbow
   // at Quayside. Estimate a 1.22 m setback for turning off the boardwalk.
   if (f.id === 'w1421108252' || (south && i === 0)) return

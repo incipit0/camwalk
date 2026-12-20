@@ -7,7 +7,7 @@ import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
 import { lammasSpan, streetClear, waterAreas } from '../../client/src/three/streetPlan'
 import { waterBoundary } from '../../client/src/three/waterBoundary'
 import { inCam } from '../../client/src/three/terrainMesh'
-import { bridgeRibbon, lammasDeck } from '../../client/src/three/regional/bridges'
+import { boardwalkApron, bridgeRibbon, lammasDeck } from '../../client/src/three/regional/bridges'
 import {
   expandDeckBounds,
   forEachRegionalDeck,
@@ -15,7 +15,7 @@ import {
   regionalDeckHeight,
   sighsLevel,
 } from '../../client/src/three/regional/bridgeDecks'
-import { roadSection } from '../../client/src/three/regional/roadSection'
+import { groundRailLimits, roadSection } from '../../client/src/three/regional/roadSection'
 import { clipTerrainPolygon } from '../../client/src/three/terrainDrape'
 import { carriageHeight } from '../../client/src/three/life/trafficRoutes'
 import { onStreet } from '../../client/src/three/life/streetObserver'
@@ -387,17 +387,64 @@ test('Minor dry bridges keep the draped road and both ends of each rail follow t
   for (const [x, y, z] of rods.flat()) near(y, terrainHeight(x, z) + 0.031 + 0.083)
 })
 
-test('Minor Cam crossings close the edge beneath each parapet without raising the walk', (t) => {
+test('The Quayside alley meets both timber spans along the open edge', () => {
+  const southWay = way('w1421108253'),
+    northWay = way('w48650737')
+  const i = southWay.points.length - 2
+  const south = roadSection(southWay, i),
+    north = roadSection(northWay, 0)
+  const end = (t: number) => south.point(t, south.half + 0.1, 0)
+  const start = (t: number) => north.point(t, north.half + 0.1, 0)
+  for (const side of [-1, 1]) {
+    const p = south.point(1, side * (south.half + 0.1), 0)
+    const q = north.point(0, side * (north.half + 0.1), 0)
+    near(p[0], q[0])
+    near(p[2], q[2])
+  }
+  const alley = roadSection(way('w3992997'), 0)
+  const faces: XYZ[][] = []
+  const k = {
+    tri: (a: XYZ, b: XYZ, c: XYZ) => faces.push([a, b, c]),
+    groundWall() {},
+  } as unknown as Kit
+  const t = boardwalkApron(k, alley, -0.021, 'flags:#e3dacc')
+  const edge = [
+    start(groundRailLimits(northWay, 0, 1, north.d)![0]),
+    start(0),
+    end(groundRailLimits(southWay, i, 1, south.d)![1]),
+    alley.point(t, alley.half, -0.021),
+    alley.point(t, -alley.half, -0.021),
+  ]
+  // Interior edges cancel in pairs. The remaining loop must run from
+  // post to post along the boards and back along the dry paving.
+  const boundary = new Set<string>()
+  for (const [a, b, c] of faces) {
+    assert.ok((b[2] - a[2]) * (c[0] - a[0]) > (b[0] - a[0]) * (c[2] - a[2]))
+    for (const [p, q] of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ]) {
+      if (!boundary.delete(q + '/' + p)) boundary.add(p + '/' + q)
+    }
+  }
+  assert.deepEqual(boundary, new Set(edge.map((p, i) => p + '/' + edge[(i + 1) % edge.length])))
+})
+
+test('Minor Cam crossings close the edge beneath each parapet and keep timber flush with feet', (t) => {
   t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
   const k = new Kit()
   const probes: XYZ[] = []
   terrain(k, () => {
-    for (const id of ['w48650737', 'w143469267', 'w1132172554']) {
+    for (const id of ['w1421108253', 'w48650737', 'w143469267', 'w1132172554']) {
       const f = way(id)
       for (let i = 0; i < f.points.length - 1; i++) {
         const section = roadSection(f, i)
         assert.equal(bridgeRibbon(k, f, i, section, 'pavement:#dbd6cb', false), true)
-        for (const offset of [-0.7, 0, 0.7]) probes.push(section.point(0.5, offset, 0.031))
+        for (const offset of [-0.7, 0, 0.7]) {
+          const [x, , z] = section.point(0.5, offset, 0)
+          probes.push([x, f.tags.surface === 'wood' ? walkHeight(x, z) : terrainHeight(x, z) + 0.031, z])
+        }
       }
     }
   })
@@ -405,8 +452,7 @@ test('Minor Cam crossings close the edge beneath each parapet without raising th
   t.after(() => disposeGroup(group))
   group.updateMatrixWorld()
   const ray = new T.Raycaster()
-  for (const [x, y, z] of probes) {
-    const top = terrainHeight(x, z) + y
+  for (const [x, top, z] of probes) {
     for (const sign of [-1, 1]) {
       ray.ray.origin.set(x, top - sign * 0.35, z)
       ray.ray.direction.set(0, sign, 0)

@@ -5,7 +5,14 @@ import { sighs } from '../regionalSites'
 import { inCam } from '../terrainMesh'
 import { terrainBreaks } from '../terrainDrape'
 import { regionalDeck, sighsLevel } from './bridgeDecks'
-import { footWidth, groundRailLimits, type roadSection } from './roadSection'
+import {
+  boardwalkLevel,
+  boardwalkOpening,
+  footWidth,
+  groundRailLimits,
+  riversideWalk,
+  type roadSection,
+} from './roadSection'
 
 type Point = [number, number, number]
 const metal = 'metal:#414440'
@@ -153,6 +160,23 @@ export function lammasDeck(k: Kit, f: Feature) {
   })
 }
 
+// Ease the 21 mm change from timber to the ordinary paving over the
+// first metre of the alley. The mapped link starts at the deck centre.
+export function boardwalkApron(k: Kit, section: ReturnType<typeof roadSection>, y: number, finish: string) {
+  const { point, d, half } = section
+  const t = 1 / d
+  const p = point(t, -half, y),
+    q = point(t, half, y)
+  const [a, b, c] = boardwalkOpening()
+  k.tri(a, b, p, finish)
+  k.tri(b, q, p, finish)
+  k.tri(b, c, q, finish)
+  const toe = ([x, , z]: Point): Point => [x, -0.105, z]
+  k.groundWall(toe(a), a, p, toe(p), 'flags:#8b8274')
+  k.groundWall(c, toe(c), toe(q), q, 'flags:#8b8274')
+  return t
+}
+
 export function bridgeRibbon(
   k: Kit,
   f: Feature,
@@ -164,6 +188,7 @@ export function bridgeRibbon(
   const deck = regionalDeck(f, index)
   const last = index === f.points.length - 2
   if (!deck) {
+    const level = riversideWalk(f) ? boardwalkLevel : 0.031
     // Small culverts and dry crossings still use the ordinary road surface.
     // Fit *both* ends of every rail to it, including intermediate grade breaks.
     absolute(k, () => {
@@ -171,7 +196,9 @@ export function bridgeRibbon(
         const limits = groundRailLimits(f, index, side, section.d)
         if (!limits) continue
         const [a, b] = limits
-        groundRail(k, (t) => section.point(a + (b - a) * t, side * (section.half + 0.1), 0.031), last)
+        // The next span supplies the shared river-side post.
+        const cap = last && (side > 0 || f.id !== 'w1421108253')
+        groundRail(k, (t) => section.point(a + (b - a) * t, side * (section.half + 0.1), level), cap)
       }
     })
     // Where the ordinary path crosses open water its painted top needs
@@ -182,10 +209,10 @@ export function bridgeRibbon(
     const [x, , z] = point(0.5, 0, 0)
     if (!inCam(x, z) && !inCam(...f.points[index]) && !inCam(...f.points[index + 1])) return false
     const edge = half + 0.1
-    const a = point(0, -edge, 0.031),
-      b = point(0, edge, 0.031)
-    const c = point(1, edge, 0.031),
-      d = point(1, -edge, 0.031)
+    const a = point(0, -edge, level),
+      b = point(0, edge, level)
+    const c = point(1, edge, level),
+      d = point(1, -edge, level)
     const lower = ([x, y, z]: Point): Point => [x, y - 0.18, z]
     const l = lower(a),
       r = lower(b),

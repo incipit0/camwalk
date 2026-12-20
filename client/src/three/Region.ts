@@ -10,7 +10,7 @@ import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
 import { localFootway, onHillsApproach, raisedFootway, roadSection, streets } from './regional/footways'
-import { bridgeRibbon, lammasDeck } from './regional/bridges'
+import { boardwalkApron, bridgeRibbon, lammasDeck } from './regional/bridges'
 import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
@@ -30,6 +30,8 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   // the way to the bank. A second 5 m path around either boundary would
   // float above the Cam. Keep the original ways for names and navigation.
   if (f.id === 'w136330917' || f.id === 'w165737343') return
+  // The boardwalk and alley apron already cover this short link.
+  if (f.id === 'w1421108252') return
   if (onHillsApproach(f, index) || f.id === quayside) return
   const { points, tags } = f,
     a = points[index],
@@ -75,6 +77,10 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
             ? 'asphalt:#c6c1b7'
             : 'pavement:#dbd6cb'
   if (isEddingtonSquare(f)) return
+  if (f.id === 'w3992997' && !index) {
+    const t = boardwalkApron(k, section, y, finish)
+    return band(-half, half, y, finish, t)
+  }
   // Keep a narrow foundation below the mapped surfaces at the edges of
   // the plazas, where the estimated road widths can miss the kerb.
   if (isStationSquare(f)) {
