@@ -8,6 +8,7 @@ import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { homertonRails } from './regional/homerton'
+import { emmanuelRails } from './regional/emmanuelBoundary'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -293,7 +294,7 @@ function cells(features: Feature[], margin = 1, width = 16) {
 // edges give CitySurface the two rail guards across the channel.
 export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
-export const regionalFurniture = [...stationFurniture, ...homertonRails]
+export const regionalFurniture = [...stationFurniture, ...homertonRails, ...emmanuelRails]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
   water = cells(waterAreas),
