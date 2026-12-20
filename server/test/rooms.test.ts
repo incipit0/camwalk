@@ -1018,6 +1018,8 @@ test('solo entry requires a session and starts a one-person team in Nearby witho
   const a = await account(url, 'solo')
   const b = await account(url, 'other_host')
   const solo = { ...teamProfile, name: 'Ada', team: 'solo' as const }
+  const stale = await connect(a.token, {}).emitWithAck('join', solo)
+  assert('error' in stale && /Refresh/.test(stale.error))
   assert('error' in (await connect().emitWithAck('join', solo)))
   const host = connect(a.token)
   const created = await host.emitWithAck('join', solo)
@@ -1028,6 +1030,7 @@ test('solo entry requires a session and starts a one-person team in Nearby witho
   assert.equal(created.room.lobby, undefined)
   assert.equal(await host.emitWithAck('startWalk'), false)
   assert.equal(created.room.members[0].playerId, a.playerId)
+  assert.equal(created.room.members[0].y, spawn('parade', 0).y)
   assert.equal(created.room.members[0].voiceScope, 'nearby')
   const duplicate = connect(a.token)
   assert('error' in (await duplicate.emitWithAck('join', solo)))
@@ -1069,6 +1072,9 @@ test('the first friend joins in place and the host’s live mic moves from Nearb
   const invitation = await inviteFriend(url, a, b, code)
   assert.equal((await social(url, b.token)).data[0].invitation.walking, true)
   assert('error' in (await connect().emitWithAck('join', { ...teamProfile, invitation })))
+  // A signed-in tab from the previous map cannot consume an invitation or switch the host’s channel.
+  const stale = await connect(b.token, {}).emitWithAck('join', { ...teamProfile, invitation })
+  assert('error' in stale && /Refresh/.test(stale.error))
   const stillSolo = next(host, 'room')
   host.emit('voice', true, 'nearby', true)
   const [pending] = await stillSolo
@@ -1096,6 +1102,7 @@ test('the first friend joins in place and the host’s live mic moves from Nearb
   assert.equal(room.lobby, undefined)
   assert.equal(room.members[0].id, host.id)
   assert.equal(room.members[0].x, position.x)
+  assert.equal(room.members[0].y, position.y)
   assert.equal(room.members[0].z, position.z)
   assert(room.members.every((p) => p.voiceScope === 'team'))
   await stopped
