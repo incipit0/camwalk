@@ -1,7 +1,8 @@
 import { city, type Vec2 } from '../geo'
 import { region } from '../geo/region'
-import { localFootway, roadSection } from './regional/roadSection'
+import { andrewStart, localFootway, roadSection } from './regional/footways'
 import { parkCorner, jesusCorner } from './regional/parkStreet'
+import { emmanuelStreet } from './regional/emmanuelStreet'
 import { pavementEdge } from './pavementEdge'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
@@ -35,6 +36,7 @@ export const eastWays = new Set([
   'w1234016410',
   'w1039414785',
   'w147493289',
+  'w947874750', // Flush cycle fork in the Emmanuel Street approach
   'w3986777',
   'w37793114',
   'w5137551',
@@ -136,16 +138,43 @@ function andrewReturn(k: Kit, start: Station) {
   const way = region.roads.find((f) => f.id === 'w43407810')!
   const { point, half, d } = roadSection(way, 0)
   const back = (s: number, y = 0.066) => point(s / d, half + localFootway, y)
+  const limit = andrewStart(1)
   const first = back(5.5),
     north = back(26.32),
     south = back(53.23),
-    ramp = back(57.2),
+    ramp = back(limit),
     end = back(57.9755, 0.039),
     bend: P = [400.4116, 0.032, 47.26308],
     downing: P = [397.379, 0.032, 48.76182]
+  // The skew regional mitre starts inside the bus-stop pavement. Pick up
+  // its actual end across the whole width, then carry one set of courses
+  // from the kerb to the shop wall. Meet the Downing ramp on its high edge.
+  const tie = start.point(-4.7161, 0.026)
+  const section = (s: number, rear: P) => ({
+    rear,
+    front: s ? point(s / d, half, 0.03) : start.point(-start.leftHalf, 0.024),
+    cap: s
+      ? point(s / d, half + 0.17, 0.03 + (0.036 * 0.17) / localFootway)
+      : start.point(-start.leftHalf - 0.162, 0.026),
+    line: (inset: number) =>
+      s ? point(s / d, half - inset, 0.001) : start.point(inset - start.leftHalf, -0.0015),
+  })
+  let a = section(0, tie)
+  for (const b of [section(5.5, first), section(26.32, north), section(53.23, south), section(limit, ramp)]) {
+    face(a.cap, a.rear, b.rear)
+    face(a.cap, b.rear, b.cap)
+    k.tri(a.front, a.cap, b.cap, 'stone:#b2ada3')
+    k.tri(a.front, b.cap, b.front, 'stone:#b2ada3')
+    pavementEdge(k, a.front, b.front, 'stone:#807a6f')
+    for (const r of [0.185, 0.301]) {
+      k.tri(a.line(r), a.line(r + 0.046), b.line(r + 0.046), 'marking:#ccb15e')
+      k.tri(a.line(r), b.line(r + 0.046), b.line(r), 'marking:#ccb15e')
+    }
+    a = b
+  }
   face(shops, join, north)
   face(shops, north, first)
-  face(shops, first, start.point(-4.7161, 0.026))
+  face(shops, first, tie)
   face(join, corner, south)
   face(join, south, north)
   face(corner, downing, bend)
@@ -546,9 +575,17 @@ function roads(k: Kit) {
         const side = s === -1 ? 'left' : 'right'
         const halfA = s === -1 ? a.leftHalf : a.half,
           halfB = s === -1 ? b.leftHalf : b.half
-        // Emmanuel Street w947874751 and Manor Street w3993113.
+        if (andrew && i === 1 && s === 1) {
+          emmanuelStreet(
+            k,
+            a.point(a.half, y),
+            b.point(b.half, y),
+            b.point(b.half + 0.162, 0.026),
+            b.point(b.right, 0.026)
+          )
+          continue
+        }
         let origin = a
-        if (andrew && i === 1 && s === 1) origin = sideStreetMouth(a, b, [379, -4.3], [396.2, -21.3])
         if (spur && i === 1 && s === 1) origin = west
         const end =
           king && i === nodes.length - 1 && s < 0 ? sideStreetMouth(b, a, [411.6, -373.9], [411.9, -378.5]) : b

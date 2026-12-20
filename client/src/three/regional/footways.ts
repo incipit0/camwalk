@@ -54,6 +54,11 @@ const aprons: Record<string, [side: number, first: number, last: number] | undef
   w3987006: [-1, 6, 7], // New Street
 }
 
+// EastPaving owns the Emmanuel fork, the college turn and the shop side
+// up to the Downing Street ramp. Resume the flags and paint together.
+export const collegeReturn = 8
+export const andrewStart = (side: number) => (side < 0 ? collegeReturn : 57.2)
+
 // Keep the first 4.6 metres at either end low for intersecting lanes and
 // service entrances. Carry the ramp through short bends within the way.
 export function raisedFootway(
@@ -64,6 +69,7 @@ export function raisedFootway(
   k?: Painter,
   emit?: Top
 ) {
+  if (f.id === 'w947874751') return true
   const profile = profiles.get(f)
   if (!profile || f.tags.sidewalk === (side < 0 ? 'right' : 'left') || onHillsApproach(f, index)) return false
   const { stations } = profile
@@ -150,7 +156,7 @@ export function raisedFootway(
     band(middle, stop)
     return true
   }
-  let prev = start
+  let prev = f.id === 'w43407810' && !index ? andrewStart(side) : start
   if (gate) {
     // Taper back to the regional width over the old junction clearance.
     band(start, clearance)

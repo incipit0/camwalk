@@ -10,7 +10,14 @@ import { isStationSquare, paveStationSquare, stationRoadApron } from './regional
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
-import { localFootway, onHillsApproach, raisedFootway, roadSection, streets } from './regional/footways'
+import {
+  andrewStart,
+  localFootway,
+  onHillsApproach,
+  raisedFootway,
+  roadSection,
+  streets,
+} from './regional/footways'
 import { boardwalkApron, bridgeRibbon, lammasDeck } from './regional/bridges'
 import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
@@ -113,7 +120,13 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   // The asphalt service lane at the south end of the ticket hall is
   // separately mapped across the paved area. The walking paths are flush.
   const jesus = f.id === 'w53580498'
-  const asphalt = jesus || f.id === 'w3992990' ? 'asphalt:#9c9e9f' : finish
+  const andrew = f.id === 'w43407810'
+  const asphalt =
+    andrew || f.id === 'w947874751'
+      ? 'asphalt:#94928e'
+      : jesus || f.id === 'w3992990'
+        ? 'asphalt:#9c9e9f'
+        : finish
   // The outside corner has a separate mitre. Split at the axis like coreRoads.
   if (turn) {
     band(-half, 0, y, asphalt)
@@ -150,7 +163,8 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
       if (exit)
         for (const inset of exit.lines) {
           const offset = side * (half - inset)
-          band(offset - 0.023, offset + 0.023, y + 0.01, 'marking:#ccb15e')
+          const from = andrew && !index ? andrewStart(side) / d : 0
+          band(offset - 0.023, offset + 0.023, y + 0.01, 'marking:#ccb15e', from)
         }
     }
   }
