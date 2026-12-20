@@ -298,13 +298,18 @@ test('The riverside and Hills Road stairs follow their treads through each turn'
   for (const id of ['w1131980869', 'w127722320', 'w127722319', 'w1131980868', 'w108856416', 'w272542830']) {
     const f = way(id)
     let previous: number | undefined
-    let treads = 0
+    let treads = 0,
+      edges = 0
+    const posts: XYZ[] = []
     const k = {
       rod() {},
-      cyl() {},
+      cyl(x: number, y: number, z: number) {
+        posts.push([x, y, z])
+      },
       tri(a: XYZ, b: XYZ, c: XYZ, finish: string) {
-        if (finish !== 'stone:#bfb9a9') return
-        treads++
+        if (finish === 'stone:#8a8376') edges++
+        else if (finish === 'stone:#bfb9a9') treads++
+        else return
         // At most half a 15 cm riser, plus a small ground crossfall.
         for (const [x, y, z] of [a, b, c]) near(regionalDeckHeight(x, z), y, 0.09)
       },
@@ -320,7 +325,12 @@ test('The riverside and Hills Road stairs follow their treads through each turn'
         previous = y
       }
     }
-    if (f.tags.highway === 'steps') assert.ok(treads > 30, id + ' missing treads')
+    if (f.tags.highway === 'steps') {
+      assert.ok(treads > 30 && edges > 30, id + ' missing treads or nosings')
+      const foot = regionalDeck(f, 0)!.at(-1)!
+      for (const [x, , z] of [foot.c, foot.d])
+        assert.equal(posts.filter(([a, , b]) => Math.hypot(x - a, z - b) < 0.01).length, 1, id + ' bottom post')
+    }
   }
 })
 

@@ -60,8 +60,12 @@ function steps(k: Kit, a: Point, b: Point, c: Point, d: Point) {
   // A mapped flight can include its level turn and lower apron.
   // Keep those surfaces continuous on the same collision diagonal.
   const rise = Math.max(Math.abs(a[1] - d[1]), Math.abs(b[1] - c[1]))
-  if (rise < 0.12 * Math.hypot(a[0] - d[0], a[2] - d[2])) return quad(k, a, b, c, d, 'stone:#bfb9a9')
+  const run = Math.hypot(a[0] - d[0], a[2] - d[2])
+  if (rise < 0.12 * run) return quad(k, a, b, c, d, 'stone:#bfb9a9')
   const count = Math.ceil(rise / 0.15)
+  // A narrow stone nosing keeps consecutive treads distinct looking down.
+  // Split the existing surface to keep both finishes on the same plane.
+  const nose = Math.min(0.22, (0.035 * count) / run)
   let l = a,
     r = b
   for (let i = 0; i < count; i++) {
@@ -77,7 +81,10 @@ function steps(k: Kit, a: Point, b: Point, c: Point, d: Point) {
     r = move(b, c, u)
     l[1] = p[1]
     r[1] = q[1]
-    quad(k, p, q, r, l, 'stone:#bfb9a9')
+    const edge = move(l, p, nose),
+      far = move(r, q, nose)
+    quad(k, p, q, far, edge, 'stone:#bfb9a9')
+    quad(k, edge, far, r, l, 'stone:#8a8376')
   }
   quad(k, l, r, c, d, 'stone:#948e80')
 }
@@ -235,7 +242,10 @@ export function bridgeRibbon(
       if (tie & 1) quad(k, b, a, l, r, surface)
       if (tie & 2) quad(k, d, c, s, t, surface)
       if ((!gallery || !cover) && rails) {
-        const cap = !regionalDeck(f, index + 1) && strip === deck.at(-1)
+        // Flights run down from the deck. At Hills Road the upper
+        // return shares this way and occupies the next source segment.
+        const cap =
+          strip === deck.at(-1) && (f.tags.highway === 'steps' ? index === 0 : !regionalDeck(f, index + 1))
         if (rails & 1) parapet(k, a, d, cap)
         if (rails & 2) parapet(k, b, c, cap)
         if (rails & 4) parapet(k, b, a, false)
