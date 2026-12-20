@@ -113,13 +113,17 @@ function footing(k: Kit, x: number, z: number) {
   return k.scope === 'district' ? Math.min(0, k.ground(x, z) - buildingLevel(id) - 0.16) : 0
 }
 
-function parapet(k: Kit, w: number, h: number, canted = false) {
+function parapet(k: Kit, w: number, h: number, face: 'straight' | 'canted' | 'eastReturn' = 'straight') {
   const foot = Math.min(footing(k, -w / 2, 0.182), footing(k, 0, 0.182), footing(k, w / 2, 0.182))
-  k.box(0, 0.461 + foot / 2, 0.055, w, 0.937 - foot, 0.254, old)
+  // The short return turns 13.6 degrees at staircase A. End the plinth
+  // and its projecting courses at the outer jamb, before the timber leaf.
+  const cut = face === 'eastReturn' ? 1.34 : 0
+  k.box(-cut / 2, 0.461 + foot / 2, 0.055, w - cut, 0.937 - foot, 0.254, old)
   for (const y of [0.29, 1.008, 5.239, h - 0.636, h - 0.44]) {
-    if (canted && y === 5.239) continue
-    k.box(0, y, 0.091, w + 0.045, 0.14, 0.29, stone)
-    k.box(0, y + 0.1, 0.12, w + 0.053, 0.074, 0.339, y < 2 ? old : cap)
+    if (face === 'canted' && y === 5.239) continue
+    const stop = face === 'eastReturn' && y < 2 ? 1.394 : 0
+    k.box(-stop / 2, y, 0.091, w + 0.045 - stop, 0.14, 0.29, stone)
+    k.box(-stop / 2, y + 0.1, 0.12, w + 0.053 - stop, 0.074, 0.339, y < 2 ? old : cap)
   }
   k.box(0, h - 0.103, -0.077, w, 0.736, 0.372, stone)
   k.box(0, h + 0.271, -0.066, w, 0.123, 0.448, old)
@@ -232,7 +236,7 @@ export default {
     const north = Math.cos(yaw) < -0.65
     if (north && x < -39.9 && x > -73) {
       k.box(0, h + 0.264, -0.134, w + 0.074, 0.665, 0.328, stone)
-      parapet(k, w, h + 0.72, w < 10)
+      parapet(k, w, h + 0.72, w < 10 ? 'canted' : 'straight')
       if (w > 10) hall(k, w, x < -57)
       else {
         windowBay(k, 0, 4.837, 10.434, 1.938, 3, true)
@@ -276,7 +280,7 @@ export default {
     }
     // Keynes' and Scott's share the rear and eastern party walls.
     if ((z > 9 && x > -74.7 && x < -40.98) || (Math.sin(yaw) > 0.94 && x > -23)) return true
-    parapet(k, w, h)
+    parapet(k, w, h, north && x > -24 ? 'eastReturn' : 'straight')
     if (w > 3.2) {
       const n = w > 16 ? 6 : Math.max(1, Math.floor(w / 3.19))
       for (let i = 0; i < n; i++) {

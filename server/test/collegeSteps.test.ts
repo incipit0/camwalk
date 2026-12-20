@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Raycaster, Texture, TextureLoader, Vector3 } from 'three'
 import corpus from '../../client/src/three/blocks/w148880379'
 import wilkins from '../../client/src/three/blocks/w164708968'
 import { buildingLevel } from '../../client/src/three/foundations'
-import { facade, survey } from './frontageSurvey'
+import { disposeGroup, Kit } from '../../client/src/three/kit'
+import { elevation, facade, survey } from './frontageSurvey'
 
 test('Both Wilkins fronts meet the court with stepped doors and a low sill at staircase A', () => {
   for (const scope of ['district', 'building'] as const) {
@@ -58,5 +60,40 @@ test('Corpus has four steps on Trumpington Street and three on the flat building
     }
     corpus.extra(k)
     assert.equal(tops.length, street ? 4 : 3)
+  }
+})
+
+test('The angled Wilkins return stops before staircase A in the city and on the flat export', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  const { face, at } = elevation(wilkins.id, 25, 24, 14)
+  const { face: east, at: returnAt } = elevation(wilkins.id, 26, 25, 14)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    for (const side of [face, east]) k.at(side.x, 0, side.z, side.yaw, () => wilkins.facade(k, side))
+    const model = k.finish()
+    t.after(() => disposeGroup(model))
+    model.updateMatrixWorld()
+    const ray = new Raycaster(new Vector3(), new Vector3(-Math.sin(face.yaw), 0, -Math.cos(face.yaw)))
+    // The lower course is below the landing on the old, stepped export.
+    const heights = scope === 'district' ? [0.29, 0.39, 0.72, 1.008, 1.108] : [0.72, 1.008, 1.108]
+    for (const y of heights) {
+      // Left jamb, timber stile and both lower panels, from the outside.
+      for (const [u, depth] of [
+        [-1.18, 0.4645],
+        [-0.9, 0.3635],
+        [-0.7, 0.398],
+        [0.7, 0.398],
+      ]) {
+        const [x, z] = at(u - face.w / 2, 1)
+        ray.ray.origin.set(x, y, z)
+        const hit = ray.intersectObject(model)[0]
+        assert.ok(hit && Math.abs(1 - hit.distance - depth) < 0.001, [scope, u, y].join(' '))
+      }
+    }
+    // The string course continues on the short return beyond the jamb.
+    const [x, z] = returnAt(-0.72, 1)
+    ray.ray.origin.set(x, 1.108, z)
+    ray.ray.direction.set(-Math.sin(east.yaw), 0, -Math.cos(east.yaw))
+    assert.ok(Math.abs(ray.intersectObject(model)[0].distance - 0.7105) < 0.001)
   }
 })
