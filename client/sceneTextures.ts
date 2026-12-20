@@ -5,6 +5,7 @@ import { join, parse } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { normalizePath, type Plugin } from 'vite'
+import { roomBands } from './roomBand'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './src/three/pembrokeCrop'
 import { foreground, outdoor, photoCrops, photoSizes, roomExposures, skyline } from './src/three/textureURL'
 import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
@@ -30,6 +31,16 @@ const frontagePreview = { ...photoPreview, edge: 768 }
 const diffusePreview = { ...photoPreview, edge: 512 }
 const isOutdoor = (source: string) => source === outdoor.environment || source === outdoor.sky
 
+// Trim only after tone mapping or resizing. A visible texel then covers
+// exactly the same angle as in the original full panorama.
+function trimRoom(image: sharp.Sharp, source: string, width: number, height: number) {
+  const band = roomBands[source]
+  if (!band) return
+  if (width !== band.width || height !== band.height + 2 * band.top)
+    throw new Error('Update the window panorama crop before changing the resolution of ' + source)
+  image.extract(band)
+}
+
 async function encode(source: string, input: Buffer, welcomeWidth: number) {
   if (source === panorama) {
     const image = sharp(input)
@@ -46,9 +57,9 @@ async function encode(source: string, input: Buffer, welcomeWidth: number) {
         : source === outdoor.sky
           ? encodeSky(input, outdoor.skyKnee)
           : toneWindow(input, roomExposures[source])
-    return sharp(data, { raw: { width, height, channels: 3 } })
-      .webp(isOutdoor(source) ? { lossless: true } : webp)
-      .toBuffer()
+    const image = sharp(data, { raw: { width, height, channels: 3 } })
+    trimRoom(image, source, width, height)
+    return image.webp(isOutdoor(source) ? { lossless: true } : webp).toBuffer()
   }
   const image = sharp(input)
   const crop = photoCrops[source]
@@ -59,7 +70,10 @@ async function encode(source: string, input: Buffer, welcomeWidth: number) {
     return image.extract(crop.rect).webp(projectedWebp).toBuffer()
   }
   const size = photoSizes[source]
-  if (size) image.resize(...size, { fit: 'fill' })
+  if (size) {
+    image.resize(...size, { fit: 'fill' })
+    trimRoom(image, source, ...size)
+  }
   return image.webp(webp).toBuffer()
 }
 
@@ -72,7 +86,8 @@ async function prepare(source: string, welcomeWidth = 0) {
     isOutdoor(source) ? outdoor : photoCrops[source] ? projectedWebp : webp,
     photoSizes[source],
     roomExposures[source],
-    photoCrops[source] ??
+    roomBands[source] ??
+      photoCrops[source] ??
       (source === panorama && [
         welcomeWidth ? { ...backdrop, welcomeWidth } : pembrokeCrop,
         pembrokeSourceWidth,

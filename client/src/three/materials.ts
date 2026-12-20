@@ -315,6 +315,10 @@ function shopInterior(file: string) {
         `
       vec3 dir=normalize(roomRay);
       vec2 st=vec2(section+atan(dir.x,dir.z)/6.283185,.48+asin(dir.y)/3.14159);
+      // Previews inherit the symmetric crop. Original 2:1 panoramas
+      // keep the same coordinates on retry and in standalone tools.
+      vec2 roomSize=vec2(textureSize(map,0));
+      st.y=.5+(st.y-.5)*(.5*roomSize.x/roomSize.y);
       vec4 room=texture2D(map,st);
       if(roomExposure>0.) {
         vec3 radiance=room.rgb*roomExposure;
