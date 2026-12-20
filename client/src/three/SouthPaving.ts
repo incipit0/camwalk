@@ -73,6 +73,24 @@ const silver: Street = {
   paving: 'york:#d7cbb6',
   asphalt: 'asphalt:#a7a49e',
 }
+
+// Pembroke Street, west of Free School Lane. The 2016 appraisal (pp. 1–2)
+// shows flags on both sides and a white cycle line along the college.
+// The mapped centre passes within 2.3 m of No. 13 (w149032864). Fit the
+// bend between Botolph Court (r919869) and the college (w136601297,
+// r1840656). Estimate 4.4 m between stones at the tightest point,
+// with about a metre to each wall. Share the flared lane mouth so the
+// kerb, markings and walking surface turn on the same mitres.
+const freeSchoolTurn: Vec2 = [133.58, 171.82]
+const pembrokeWidths = new Map<Vec2, number>([
+  [[97.19, 201.4], 5.98],
+  [[102.17, 197.88], 5.75],
+  [[110.8, 192.15], 5.61],
+  [[118.61, 186.22], 4.86],
+  [[123.94, 181.82], 4.46],
+  [freeSchoolTurn, 5.24],
+])
+
 const cycle: Street = { left: 3.64, right: 4.7, treatment: 'cycle', paving: grey }
 const school: Street = {
   width: 3.44,
@@ -159,7 +177,12 @@ export const southRoad: Record<string, Street> = {
   // The Guildhall side widens at St Edward's Passage (w5094872).
   w908373409: { left: 6.55, right: 2.75, paving: york },
   w55216749: { width: 9.4, left: 2.3, right: 2.75, paving: york },
-  w3993063: { ...school, unlined: true, asphalt: 'asphalt:#a7a8a7' },
+  w3993063: {
+    ...school,
+    widths: new Map([[freeSchoolTurn, 4.64]]),
+    unlined: true,
+    asphalt: 'asphalt:#a7a8a7',
+  },
   w365877271: school,
   freeSchoolParking: {
     width: 5.79,
@@ -171,7 +194,14 @@ export const southRoad: Record<string, Street> = {
   },
   w40801389: botolph,
   schoolMouth: { ...botolph, asphalt: 'asphalt:#a7a8a7' },
-  w3993065: { left: 2.32, right: 4.45, paving: york, asphalt: 'asphalt:#bcb5ab', treatment: 'cycle' },
+  w3993065: {
+    widths: pembrokeWidths,
+    left: 2.32,
+    right: 4.45,
+    paving: york,
+    asphalt: 'asphalt:#bcb5ab',
+    treatment: 'cycle',
+  },
   w3993066: { ...cycle, treatment: undefined, asphalt: 'asphalt:#ababa9', unlined: true },
   w55217185: cycle,
   w1567465499: cycle,
@@ -254,7 +284,9 @@ export function southSegments(f: Feature): Feature[] {
   if (f.id === 'w3993059') return [{ ...f, points: f.points.slice(1) }]
   if (f.id === 'w42038439') return [{ ...f, points: [f.points[0], [158.67, -45.28]] }]
   if (f.id === 'w147493262') return [{ ...f, points: f.points.slice(0, 3) }]
-  if (f.id === 'w3993063') return [{ ...f, points: [f.points[0], junction] }]
+  if (f.id === 'w3993065')
+    return [{ ...f, points: [...f.points.slice(0, 2), ...pembrokeWidths.keys(), ...f.points.slice(4)] }]
+  if (f.id === 'w3993063') return [{ ...f, points: [freeSchoolTurn, junction] }]
   if (f.id === 'w365877271') {
     return [
       {
@@ -464,7 +496,11 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
   // Carry the same flag courses up to the curved brick wall and hedge.
   const forecourt = road.treatment === 'silver' && side === -1 && start[0] < -156 && start[0] > -213
   const bullApron = road.treatment === 'bull' && side === 1 && Math.min(from[1], to[1]) < 80
-  const width = forecourt ? 6.12 : bullApron ? 8.32 : side === 1 ? road.right : road.left
+  // Carry both sets of flags across the recess at the Heycock Wing (w131662301).
+  const heycock =
+    (road === southRoad.w3993063 && side === 1) ||
+    (road === southRoad.w3993065 && side === -1 && length(to, freeSchoolTurn) < 4.5)
+  const width = forecourt ? 6.12 : bullApron ? 8.32 : heycock ? 3.7 : side === 1 ? road.right : road.left
   const yaw = yawOf(from, to)
   const { treatment } = road
   // Limit flared paving at a tight turn and at very short kerb returns.
