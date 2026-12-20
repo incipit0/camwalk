@@ -35,6 +35,7 @@ import {
   nevileGate,
   occupies,
   privateGallery,
+  railApproach,
   roadWidth,
   streetAxes,
   streetClear,
@@ -1110,6 +1111,8 @@ export function publicApproach(pos: Vec2): Vec2 {
     if (distance(obstacle.pos, pos) <= obstacle.r) return obstacle.approach
   // A dropped pin directly on the stone should face the poem too.
   if (xuZhimoObstacles.some((o) => distance(o.pos, pos) <= o.r)) return xuZhimo.pos
+  const approach = railApproach(...pos)
+  if (approach) return approach
   // The First Court screen is behind the chapel lawn. A pin in the
   // ironwork should show it from St John's Street. At the separate yard
   // gate keep a blocked pin on the driveway side of the closed leaves.

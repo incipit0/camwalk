@@ -296,7 +296,13 @@ function cells(features: Feature[], margin = 1, width = 16) {
 // edges give CitySurface the two rail guards across the channel.
 export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
-export const regionalFurniture = [...stationFurniture, ...homertonRails, ...emmanuelRails, ...johnsRails, ...fitzBoundary]
+export const regionalFurniture = [
+  ...stationFurniture,
+  ...homertonRails,
+  ...emmanuelRails,
+  ...johnsRails,
+  ...fitzBoundary,
+]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
   water = cells(waterAreas),
@@ -305,6 +311,22 @@ const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.ra
     9
   )
 export { solid as mappedSolids, water as mappedWater }
+
+// The outside face of these spans points towards the public footway.
+// A pin blocked by the stone or ironwork should be approached on that
+// side, keeping the open gates and the grounds behind them selectable.
+const streetRails = [...emmanuelRails, ...fitzBoundary]
+export function railApproach(x: number, z: number): Vec2 | undefined {
+  const nearby = furniture(x, z)
+  const span = nearby && streetRails.find((r) => nearby.includes(r) && occupies(x, z, r, 0.36))
+  if (!span) return
+  const [cx, cz] = span.centre
+  const s = Math.sin(span.yaw),
+    c = Math.cos(span.yaw)
+  // The broadest museum pier projects 74 cm from the centre line.
+  const d = 1.25 - ((x - cx) * s + (z - cz) * c)
+  return [x + d * s, z + d * c]
+}
 export function regionalCrossing(x: number, z: number, margin: number, accept?: (way: Feature) => boolean) {
   return regionalDecks(x, z)?.some(
     (f) =>
