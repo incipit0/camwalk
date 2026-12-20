@@ -167,9 +167,9 @@ export function occupies(x: number, z: number, f: Feature, r = 0) {
   if (stationPiers.get(f)?.some((ring) => inside(x, z, ring, r))) return true
   return inside(x, z, collisionRing(f), r) && !f.holes?.some((h) => inside(x, z, h, 0))
 }
-function cells(features: Feature[], margin = 1) {
-  const grid = new Map<number, Feature[]>()
-  const cell = (x: number) => Math.floor(x / 16)
+function cells(features: Feature[], margin = 1, width = 16) {
+  const grid = new Map<number, readonly Feature[]>()
+  const cell = (x: number) => Math.floor(x / width)
   for (const f of features) {
     // Scan the ring once. Long river polygons can cover thousands of cells.
     let west = Infinity,
@@ -182,6 +182,9 @@ function cells(features: Feature[], margin = 1) {
       east = Math.max(east, x)
       south = Math.max(south, z)
     }
+    // Most cells contain just one feature. Share that list along the
+    // whole road or river and only copy where footprints overlap.
+    const single = [f]
     const lastX = cell(east + margin),
       firstZ = cell(north - margin),
       lastZ = cell(south + margin)
@@ -189,8 +192,7 @@ function cells(features: Feature[], margin = 1) {
       for (let z = firstZ; z <= lastZ; z++) {
         const key = x * 2048 + z
         const bucket = grid.get(key)
-        if (bucket) bucket.push(f)
-        else grid.set(key, [f])
+        grid.set(key, bucket ? bucket.concat(single) : single)
       }
   }
   return (x: number, z: number) => grid.get(cell(x) * 2048 + cell(z))
@@ -261,9 +263,12 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
 // The approach to the memorial crosses King's College Bridge. Both paths
 // adjoining its named deck are unnamed in OSM.
 const namedWays = streetAxes.filter((f) => f.tags.name && (!f.tags.bridge || f.id === 'w12727892'))
+// Street labels are looked up occasionally. Use larger cells than for
+// collision and retain the same search margin and survey order.
 const regionalStreets = cells(
   region.roads.filter((f) => f.tags.name),
-  11
+  11,
+  48
 )
 const streetSegments = namedWays.flatMap((f) =>
   f.points.slice(1).map((b, i) => ({
