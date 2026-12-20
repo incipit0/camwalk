@@ -24,7 +24,7 @@ test('Only a walker on the pavement within reach of the case can tip', () => {
 })
 
 test(
-  'Tips echo once per walker and respect private teams and public visibility',
+  'Tips reach teammates across the city and other walkers only in the same area',
   { timeout: 10000 },
   async (t) => {
     let now = Date.now()
@@ -67,7 +67,6 @@ test(
       const welcome = await socket.emitWithAck('join', {
         name,
         coat: coats.Honey,
-        public: !team,
         team: team ? 'match' : undefined,
       })
       if ('error' in welcome) assert.fail(welcome.error)
@@ -81,8 +80,6 @@ test(
     for (const { socket } of [host, mate]) socket.emit('ready', true)
     await mate.flush()
     assert.ok(await host.socket.emitWithAck('startWalk'))
-    guest.socket.emit('move', near, true)
-    await guest.flush()
     host.socket.emit('tip') // still on King's Parade
     host.socket.emit('move', { ...near, y: 1 }, true)
     host.socket.emit('tip')
@@ -95,8 +92,7 @@ test(
     assert.deepEqual(mate.tips, host.tips)
     assert.deepEqual(guest.tips, [])
 
-    host.socket.emit('mingle', true)
-    await host.flush()
+    guest.socket.emit('move', near, true)
     guest.socket.emit('tip')
     await guest.flush()
     now += tipCooldownMs - 1

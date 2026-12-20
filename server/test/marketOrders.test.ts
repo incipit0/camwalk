@@ -66,7 +66,6 @@ async function market(t: TestContext, now = Date.now) {
     const welcome = await socket.emitWithAck('join', {
       name,
       coat: coats.Honey,
-      public: !team,
       team: team ? 'match' : undefined,
     })
     if ('error' in welcome) assert.fail(welcome.error)
@@ -163,7 +162,7 @@ test(
   }
 )
 
-test('Only the buyer gets food and vendor reactions respect lobby and walk visibility', async (t) => {
+test('Only the buyer gets food and vendor reactions reach teammates and local walkers', async (t) => {
   const join = await market(t)
   const host = await join('Ada', true)
   const mate = await join('Lin', true)
@@ -175,8 +174,6 @@ test('Only the buyer gets food and vendor reactions respect lobby and walk visib
   await mate.flush()
   assert.ok(await host.socket.emitWithAck('startWalk'))
 
-  guest.socket.emit('move', at(0), true)
-  await guest.flush()
   host.socket.emit('move', at(0), true)
   assert.equal(await order(), 'served')
   await Promise.all([mate.flush(), guest.flush()])
@@ -186,7 +183,8 @@ test('Only the buyer gets food and vendor reactions respect lobby and walk visib
   assert.deepEqual(guest.served, [])
   assert.equal(guest.item(host.socket), undefined)
 
-  host.socket.emit('mingle', true)
+  guest.socket.emit('move', at(0), true)
+  await guest.flush()
   host.socket.emit('drop')
   assert.equal(await order(), 'served')
   await Promise.all([mate.flush(), guest.flush()])

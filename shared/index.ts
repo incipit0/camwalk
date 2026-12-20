@@ -135,7 +135,6 @@ export type Player = Profile &
     id: string
     playerId?: string
     zone: Zone
-    public: boolean
     slot: number
     item?: Item
     voice: boolean
@@ -173,7 +172,6 @@ export type Join = Profile & {
   resume?: string
   invitation?: string
   invitePlayerId?: string
-  public: boolean
   zone?: Zone
   // Solo authenticates the walker without creating a team or waiting lobby.
   team?: Team | 'solo'
@@ -196,7 +194,6 @@ export interface ClientEvents {
     dishId: string,
     done: (result: 'served' | 'hands-full' | 'too-far' | 'unavailable') => void
   ) => void
-  mingle: (value: boolean) => void
   fire: (value: boolean) => void
   chat: (text: string) => void
   bell: () => void

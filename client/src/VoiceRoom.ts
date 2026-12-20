@@ -134,11 +134,11 @@ export class VoiceRoom {
     this.muteMic()
   }
 
-  togglePerson(id: string) {
+  setMuted(id: string, muted: boolean) {
+    if (muted) this.muted.add(id)
+    else this.muted.delete(id)
     const peer = this.peers.get(id)
     if (!peer) return
-    if (this.muted.has(id)) this.muted.delete(id)
-    else this.muted.add(id)
     this.mix(peer)
     this.refresh()
   }

@@ -8,7 +8,6 @@ import {
   canOrderMarket,
   canTipSax,
   clamp,
-  millLanding,
   insetCityPoint,
   marketItem,
   coats,
@@ -26,7 +25,7 @@ import {
   type Pose,
   type Room,
 } from '@camwalk/shared'
-import { fleetScope, hireFleet } from './punts'
+import { hireFleet } from './punts'
 import { openStore } from './store'
 import { concierge } from './concierge'
 import { accounts, type AuthServices } from './accounts'
@@ -55,18 +54,12 @@ function freeSlot(room: Room) {
   return slot
 }
 
-function sharePublicWalk(a: Guest, b: Guest) {
-  if (!a.player.public || !b.player.public) return false
-  return (!a.player.punt && !b.player.punt) || fleetScope(a.room) === fleetScope(b.room)
-}
-
 // The same audience rules apply before and after a microphone goes live.
 function voiceDistance(a: Guest, b: Guest) {
   const p = a.player,
     q = b.player
   if (a === b || !p.voice || !q.voice) return
-  if (a.room !== b.room && (!sharePublicWalk(a, b) || p.voiceScope === 'team' || q.voiceScope === 'team'))
-    return
+  if (a.room !== b.room && (p.voiceScope === 'team' || q.voiceScope === 'team')) return
   return Math.hypot(q.x - p.x, p.y - q.y, q.z - p.z)
 }
 
@@ -115,38 +108,20 @@ export function createWorld(
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
   // Count accepted players across walks and lobbies, excluding home-screen
-  // connections. Only the total crosses visibility and team boundaries.
+  // connections. Only the total crosses zone and team boundaries.
   function publishOnlineCount() {
     io.to('walkers').emit('onlineCount', guests.size)
   }
   const reconnects = new Map<string, { token: string; code: string }>()
   let restarting = false
   const fleet = hireFleet(fleetChanged)
-  function fleetChanged(scope?: string) {
+  function fleetChanged() {
     for (const { room, player } of guests.values())
-      if (!room.lobby && (scope === undefined || scope === fleetScope(room)))
-        io.to(player.id).emit('fleet', fleet.snapshot(room, player))
-  }
-  function moveFleet(room: Room) {
-    fleet.reconcile(room, (member) => {
-      Object.assign(member, {
-        x: -108,
-        y: 0,
-        z: 268.8,
-        yaw: millLanding.yaw,
-        pitch: -0.32,
-        bodyYaw: millLanding.yaw,
-        zone: area(-108, 268.8),
-        punt: undefined,
-        seated: false,
-      })
-      io.to(member.id).emit('warp', member)
-      io.to(member.id).emit('notice', 'That punt is already in use in this walk. You are back at Mill Lane.')
-    })
+      if (!room.lobby) io.to(player.id).emit('fleet', fleet.snapshot(room, player))
   }
   function canSee(a: Guest, b: Guest) {
     if (a.room.lobby || b.room.lobby) return false
-    return a.room === b.room || (a.player.zone === b.player.zone && sharePublicWalk(a, b))
+    return a.room === b.room || a.player.zone === b.player.zone
   }
   function sync(room: Room) {
     io.to(room.code).emit('room', room)
@@ -168,7 +143,7 @@ export function createWorld(
         continue
       }
       // A stationary walker only needs to recheck the moving walker or punt crew.
-      // Rebuild on changes to membership, visibility or voice settings.
+      // Rebuild on changes to membership or voice settings.
       const candidates = moving && !moving.includes(g) ? moving : active
       const previous = g.listeners?.size
       const listeners = (g.listeners ??= new Set<string>())
@@ -208,9 +183,8 @@ export function createWorld(
   }
   function nearby() {
     updateVoice()
-    const commons = [...guests.values()].filter((g) => g.player.public && !g.room.lobby)
-    for (const g of guests.values()) {
-      if (g.room.lobby) continue
+    const commons = [...guests.values()].filter((g) => !g.room.lobby)
+    for (const g of commons) {
       io.to(g.player.id).emit(
         'nearby',
         commons.filter((b) => g.room !== b.room && canSee(g, b)).map((b) => b.player)
@@ -219,10 +193,9 @@ export function createWorld(
   }
   function audience(g: Guest) {
     const ids = [g.room.code]
-    if (g.player.public)
-      for (const other of guests.values()) {
-        if (other.room !== g.room && canSee(g, other)) ids.push(other.player.id)
-      }
+    for (const other of guests.values()) {
+      if (other.room !== g.room && canSee(g, other)) ids.push(other.player.id)
+    }
     return io.to(ids)
   }
 
@@ -283,6 +256,8 @@ export function createWorld(
       if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
       const name = clean(options?.name, 20)
       if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
+      // Older tabs interpret a missing visibility flag as a private walk.
+      if ('public' in options) return done({ error: 'All walks are now public. Refresh CamWalk to join.' })
       const signedIn = session.lookup(socket.handshake.auth?.session)
       // A raw room code never grants admission. Briefly allow an interrupted
       // socket to resume its own seat using the previous walk's private token.
@@ -352,9 +327,9 @@ export function createWorld(
       const wanted = inviter?.zone ?? options.zone ?? room.members[0]?.zone ?? 'parade'
       // Reconnections from older versions can still request an obsolete indoor zone.
       let start = spawn(['court', 'market', 'river', 'trumpington'].includes(wanted) ? wanted : 'parade', slot)
-      // Separate public arrivals without changing their room slot or avatar.
-      if (!team && options.public && wanted === 'parade') {
-        const street = [...guests.values()].filter((g) => g.player.public && !g.room.lobby)
+      // Separate arrivals without changing their room slot or avatar.
+      if (!team && wanted === 'parade') {
+        const street = [...guests.values()].filter((g) => !g.room.lobby)
         start =
           paradeStarts.find(({ x, z }) =>
             street.every(({ player }) => Math.hypot(player.x - x, player.z - z) >= 1.2)
@@ -367,7 +342,6 @@ export function createWorld(
         slot,
         name,
         coat,
-        public: !!options.public,
         zone: area(start.x, start.z),
         voice: false,
         voiceScope: team ? 'team' : 'nearby',
@@ -389,7 +363,6 @@ export function createWorld(
       if (team) invites.roomChanged(room)
       socket.join([code, 'walkers'])
       publishOnlineCount()
-      if (!room.lobby) moveFleet(room)
       done({
         room,
         token: guest.token,
@@ -514,7 +487,7 @@ export function createWorld(
           return
         }
         const previous = player.punt
-        const change = fleet.move(room, player, point)
+        const change = fleet.move(player, point)
         if (typeof change === 'string') {
           finishLift()
           socket.emit('fleet', fleet.snapshot(room, player))
@@ -540,7 +513,7 @@ export function createWorld(
           for (const group of groups) sync(group)
           nearby()
         } else updateVoice(guest, previous?.control ? fleet.riders(player) : undefined)
-        if (change || (crossed && !!point.punt)) fleetChanged(fleetScope(room))
+        if (change || (crossed && !!point.punt)) fleetChanged()
         else if (crossed) socket.emit('fleet', fleet.snapshot(room, player))
         const peers = audience(guest).except(socket.id)
         if (teleport === true) peers.emit('moved', socket.id, point, true)
@@ -577,14 +550,6 @@ export function createWorld(
         const { item, x, y, z, yaw, pitch, bodyYaw } = player
         delete player.item
         audience(guest).emit('dropped', randomUUID(), item, { x, y, z, yaw: bodyYaw ?? yaw, pitch })
-        sync(room)
-        nearby()
-      })
-      socket.on('mingle', (value) => {
-        if (player.public !== (value === true)) finishLift()
-        player.public = value === true
-        moveFleet(room)
-        fleetChanged()
         sync(room)
         nearby()
       })
@@ -664,13 +629,8 @@ export function createWorld(
         }
         if (playerId) invites.roomChanged(room)
         if (room.lobby) room.lobby.ready = room.lobby.ready.filter((id) => id !== player.id)
-        if (!room.members.length) {
-          rooms.delete(room.code)
-          fleet.forget(room)
-        } else {
-          moveFleet(room)
-          sync(room)
-        }
+        if (!room.members.length) rooms.delete(room.code)
+        else sync(room)
       }
       socket.on('acceptInvite', (id, ack) => {
         if (typeof ack !== 'function') return
@@ -704,7 +664,6 @@ export function createWorld(
           socket.emit('warp', player)
         }
         addMember(room, player, host)
-        moveFleet(room)
         fleetChanged()
         socket.join(room.code)
         invites.roomChanged(room)

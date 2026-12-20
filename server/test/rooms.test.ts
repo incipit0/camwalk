@@ -71,13 +71,11 @@ async function setup(t: TestContext, filename = ':memory:', now = Date.now) {
     clients.push(client)
     return client
   }
-  async function join(name: string, room?: string, mingle = false, zone?: Zone) {
+  async function join(name: string, zone?: Zone) {
     const socket = connect()
     const welcome = await socket.emitWithAck('join', {
       name,
       coat: coats.Moss,
-      public: mingle,
-      room,
       zone,
     })
     if ('error' in welcome) assert.fail(welcome.error)
@@ -86,7 +84,7 @@ async function setup(t: TestContext, filename = ':memory:', now = Date.now) {
   async function pair() {
     async function member(name: string) {
       const socket = connect((await account(url, name)).token)
-      const welcome = await socket.emitWithAck('join', { ...teamProfile, name, public: false })
+      const welcome = await socket.emitWithAck('join', { ...teamProfile, name })
       if ('error' in welcome) assert.fail(welcome.error)
       return { ...welcome, socket }
     }
@@ -106,7 +104,7 @@ test('an idle restart skips the wait, an active one warns players and pauses adm
   assert.equal(world.warnBeforeRestart(20), true)
   assert.match((await notice)[0], /20 seconds/)
   assert.equal(player.socket.connected, true)
-  const reply = await connect().emitWithAck('join', { name: 'Grace', coat: coats.Moss, public: true })
+  const reply = await connect().emitWithAck('join', { name: 'Grace', coat: coats.Moss })
   assert.ok('error' in reply && reply.error.includes('restarting'))
 })
 
@@ -126,7 +124,6 @@ test('a team syncs position and chat, and refuses admission by room code', async
     room: a.room.code,
     name: 'Edith',
     coat: coats.Rose,
-    public: false,
   })
   assert('error' in extra)
   const position = { x: 1, y: 0.6, z: 3, yaw: 0, pitch: 0.22, seated: false }
@@ -146,20 +143,19 @@ test('a team syncs position and chat, and refuses admission by room code', async
 
 test('guest rooms never accept a room code, even when the original guest is present', async (t) => {
   const { join, connect } = await setup(t)
-  const a = await join('Ada', undefined, true)
+  const a = await join('Ada')
   const code = a.room.code
   const blocked = await connect().emitWithAck('join', {
     name: 'Charles',
     coat: coats.Moss,
-    public: true,
     room: code,
   })
   assert('error' in blocked)
-  const observer = await join('Edith', undefined, true)
+  const observer = await join('Edith')
   const empty = next(observer.socket, 'nearby', (players) => players.length === 0)
   a.socket.disconnect()
   await empty
-  const stale = await connect().emitWithAck('join', { name: 'Ada', coat: coats.Moss, public: true, room: code })
+  const stale = await connect().emitWithAck('join', { name: 'Ada', coat: coats.Moss, room: code })
   assert('error' in stale)
   assert.match(stale.error, /expired/)
 })
@@ -224,7 +220,7 @@ test('non-finite coordinates are ignored and extreme inputs stay on the metre gr
   assert.deepEqual(marker, atMosque)
 })
 
-test('online count includes every joined player across zones, private walks and lobbies', async (t) => {
+test('online count includes every joined player across zones and lobbies', async (t) => {
   const { connect, join, url } = await setup(t)
   const idle = connect()
   const idleCounts: number[] = []
@@ -234,11 +230,10 @@ test('online count includes every joined player across zones, private walks and 
   const viewer = connect()
   const counts: number[] = []
   viewer.on('onlineCount', (count) => counts.push(count))
-  await viewer.emitWithAck('join', { name: 'Ada', coat: coats.Moss, public: true })
-  const market = (await join('Charles', undefined, true, 'market')).socket
-  const privateWalk = (await join('Edith')).socket
+  await viewer.emitWithAck('join', { name: 'Ada', coat: coats.Moss })
+  const market = (await join('Charles', 'market')).socket
+  const otherWalker = (await join('Edith')).socket
   market.emit('move', spawn('parade', 1))
-  market.emit('mingle', false)
   await market.emitWithAck('follow', 'nobody')
 
   const waiting = connect((await account(url, 'waiting')).token)
@@ -248,41 +243,54 @@ test('online count includes every joined player across zones, private walks and 
   await joined
   const alone = next(viewer, 'onlineCount', (count) => count === 1)
   waiting.disconnect()
-  privateWalk.disconnect()
+  otherWalker.disconnect()
   market.disconnect()
   await alone
   assert.deepEqual(counts, [1, 2, 3, 4, 3, 2, 1])
   assert.deepEqual(idleCounts, [])
 })
 
-test('only opt-in visitors meet in the commons and private chat stays in its room', async (t) => {
+test('outdated tabs must refresh before entering the shared walk', async (t) => {
+  const { connect } = await setup(t)
+  const tab = connect()
+  const profile = { name: 'Ada', coat: coats.Moss }
+  for (const value of [false, true]) {
+    const old = { ...profile, public: value }
+    const reply = await tab.emitWithAck('join', old)
+    assert('error' in reply && /Refresh/.test(reply.error))
+  }
+  const reply = await tab.emitWithAck('join', profile)
+  assert('room' in reply && !('public' in reply.room.members[0]))
+})
+
+test('walkers share avatars and chat with their area by default, including after travel', async (t) => {
   const { join } = await setup(t)
-  const a = await join('Ada', undefined, true)
-  const b = await join('Charles', undefined, true)
-  const c = await join('Edith')
-  const publicMessages: string[] = []
-  const privateMessages: string[] = []
-  b.socket.on('chat', (message) => publicMessages.push(message.text))
-  c.socket.on('chat', (message) => privateMessages.push(message.text))
+  const a = await join('Ada')
+  const b = await join('Charles')
+  const c = await join('Edith', 'market')
+  const parade: string[] = []
+  const market: string[] = []
+  b.socket.on('chat', (message) => parade.push(message.text))
+  c.socket.on('chat', (message) => market.push(message.text))
   const first = next(b.socket, 'chat', (m) => m.text === 'Morning')
   a.socket.emit('chat', 'Morning')
   await first
-  const hidden = next(b.socket, 'nearby', (players) => !players.some((p) => p.id === a.socket.id))
-  a.socket.emit('mingle', false)
-  await hidden
-  a.socket.emit('chat', 'Secret')
-  const visible = next(b.socket, 'nearby', (players) => players.some((p) => p.id === a.socket.id))
-  a.socket.emit('mingle', true)
-  const [nearby] = await visible
-  assert(!nearby.some((p) => p.id === c.socket.id))
-  assert(!publicMessages.includes('Secret'))
-  assert(!privateMessages.includes('Morning'))
+  const gone = next(b.socket, 'nearby', (players) => !players.length)
+  const arrived = next(c.socket, 'nearby', (players) => players.some((p) => p.id === a.socket.id))
+  a.socket.emit('move', spawn('market', 0), true)
+  await Promise.all([gone, arrived])
+  const second = next(c.socket, 'chat', (m) => m.text === 'Market day')
+  a.socket.emit('chat', 'Market day')
+  await second
+  await b.socket.emitWithAck('follow', 'nobody')
+  assert.deepEqual(parade, ['Morning'])
+  assert.deepEqual(market, ['Market day'])
 })
 
 test('joining from a saved indoor location takes visitors to King’s Parade', async (t) => {
   const { join } = await setup(t)
   for (const zone of ['pub', 'observatory', 'cavendish'] as const) {
-    const { room } = await join('Ada', undefined, false, zone)
+    const { room } = await join('Ada', zone)
     const p = room.members[0]
     assert.equal(p.zone, 'parade')
     assert.equal(p.x, spawn('parade', 0).x)
@@ -398,25 +406,25 @@ test('Pip gives directions without creating unwanted props or changing rooms', a
   assert.equal(reply.action.kind, 'tell_cambridge_lore')
   assert.match(reply.message, /Free School Lane/)
   assert.equal((await message)[0].text, reply.message)
-  const synced = next(a.socket, 'room', (r) => r.members[0].public)
-  a.socket.emit('mingle', true)
+  const synced = next(a.socket, 'room', (r) => r.members[0].voice)
+  a.socket.emit('voice', true, 'nearby', false)
   const [room] = await synced
   assert.ok(room.members.every((p) => !p.item && p.zone === 'parade'))
   assert.equal(room.game, null)
   assert(!('unlocked' in room))
 })
 
-test('nearby voice signals reach only opted-in, visible peers in range', async (t) => {
+test('nearby voice signals reach only opted-in peers on compatible channels in range', async (t) => {
   const { pair, join } = await setup(t)
   const {
     a,
     b: { socket: partner },
   } = await pair()
-  const { socket: stranger } = await join('Edith', undefined, true)
+  const { socket: stranger } = await join('Edith')
   const sender = a.socket
-  const privateInbox: Parameters<ServerEvents['signal']>[] = []
+  const teamInbox: Parameters<ServerEvents['signal']>[] = []
   const publicInbox: Parameters<ServerEvents['signal']>[] = []
-  partner.on('signal', (...args) => privateInbox.push(args))
+  partner.on('signal', (...args) => teamInbox.push(args))
   stranger.on('signal', (...args) => publicInbox.push(args))
 
   async function voice(socket: Visitor, on: boolean) {
@@ -434,24 +442,22 @@ test('nearby voice signals reach only opted-in, visible peers in range', async (
   await voice(partner, true)
   await voice(stranger, true)
   sender.emit('signal', partner.id!, offer) // Sender has opted out.
+  sender.emit('voice', true, 'team')
+  sender.emit('signal', stranger.id!, ice) // Team channel.
   sender.emit('voice', true, 'nearby')
-  sender.emit('signal', stranger.id!, ice) // Private team.
   sender.emit('move', spawn('market', 0))
   sender.emit('signal', partner.id!, offer) // Same team, out of range.
-  sender.emit('mingle', true)
-  sender.emit('signal', stranger.id!, ice) // Both public, different zones.
+  sender.emit('signal', stranger.id!, ice) // Different zones, out of range.
   sender.emit('move', spawn('parade', 0))
-  sender.emit('mingle', false)
 
   // Successful relays to each socket act as ordered barriers for the rejected packets.
-  const privateSignal = next(partner, 'signal', (_, data) => !!data.candidate)
+  const teamSignal = next(partner, 'signal', (_, data) => !!data.candidate)
   sender.emit('signal', partner.id!, ice)
-  await privateSignal
+  await teamSignal
   const publicSignal = next(stranger, 'signal', (_, data) => !!data.description)
-  sender.emit('mingle', true)
   sender.emit('signal', stranger.id!, offer)
   await publicSignal
-  assert.deepEqual(privateInbox, [[sender.id, ice]])
+  assert.deepEqual(teamInbox, [[sender.id, ice]])
   assert.deepEqual(publicInbox, [[sender.id, offer]])
 })
 
@@ -474,7 +480,7 @@ async function account(url: string, username: string, create = true, password = 
     ...((await response.json()) as { token?: string; playerId?: string; error?: string }),
   }
 }
-const teamProfile = { name: 'Walker', coat: coats.Honey, public: true, team: 'match' as const }
+const teamProfile = { name: 'Walker', coat: coats.Honey, team: 'match' as const }
 async function readyUp(client: Visitor, value = true) {
   const changed = next(client, 'room', (r) => !!r.lobby && r.lobby.ready.includes(client.id!) === value)
   client.emit('ready', value)
@@ -488,7 +494,7 @@ async function startTeam(...clients: Visitor[]) {
 }
 test('lobby isolates chat and world actions, enforces readiness and promotes the next leader', async (t) => {
   const { url, connect, join } = await setup(t)
-  const visitor = (await join('Guest', undefined, true)).socket
+  const visitor = (await join('Guest')).socket
   const host = connect((await account(url, 'lobby_host')).token)
   const leaderAccount = await account(url, 'lobby_b')
   const b = connect(leaderAccount.token)
@@ -613,21 +619,19 @@ test('teleport cues reach the two street audiences in order without echoing or d
   const { pair, join } = await setup(t)
   const { a, b } = await pair()
   const sender = a.socket
-  const origin = (await join('Parade', undefined, true)).socket
-  const destination = (await join('Market', undefined, true, 'market')).socket
-  const hidden = (await join('Private', undefined, false, 'market')).socket
+  const origin = (await join('Parade')).socket
+  const destination = (await join('Market', 'market')).socket
+  const distant = (await join('River', 'river')).socket
   const mate = b.socket
   const flush = (s: Visitor) => s.emitWithAck('follow', 'nobody')
-  mate.emit('mingle', true)
   await flush(mate)
-  sender.emit('mingle', true)
   await flush(sender)
   function listen(s: Visitor) {
     const log: Parameters<ServerEvents['teleport']>[] = []
     s.on('teleport', (...event) => log.push(event))
     return log
   }
-  const [self, leaving, arriving, team, privateRoom] = [sender, origin, destination, mate, hidden].map(listen)
+  const [self, leaving, arriving, team, river] = [sender, origin, destination, mate, distant].map(listen)
   const order: string[] = []
   destination.on('teleport', (_, phase) => order.push(phase))
   destination.on('nearby', (players) => {
@@ -646,20 +650,20 @@ test('teleport cues reach the two street audiences in order without echoing or d
   const moved = next(destination, 'moved')
   sender.emit('move', { ...market, y: -1000 }, true)
   assert.deepEqual(await moved, [sender.id, { ...market, y: -1 }, true])
-  await Promise.all([sender, origin, destination, mate, hidden].map(flush))
+  await Promise.all([sender, origin, destination, mate, distant].map(flush))
   assert.deepEqual(order, ['fall', 'nearby', 'moved'])
   assert.deepEqual(arriving, [[sender.id, 'fall', { x: market.x, y: -1, z: market.z, yaw: 0, pitch: 0 }]])
   assert.equal(leaving.length, 1)
   assert.deepEqual(team, [...leaving, ...arriving])
   assert.deepEqual(self, [])
-  assert.deepEqual(privateRoom, [])
+  assert.deepEqual(river, [])
 })
 
 test('teleport cues reject spoofed phases, expire and cancel without moving the player', async (t) => {
   let now = Date.now()
   const { join } = await setup(t, ':memory:', () => now)
-  const sender = (await join('Walker', undefined, true)).socket
-  const peer = (await join('Witness', undefined, true)).socket
+  const sender = (await join('Walker')).socket
+  const peer = (await join('Witness')).socket
   const phases: string[] = []
   peer.on('teleport', (_, phase) => phases.push(phase))
   const flush = async () => {
@@ -709,8 +713,8 @@ test('nearby voice fades from three metres to silence at the boundary', () => {
 
 test('silent Nearby listeners count across area boundaries until they leave range or opt out', async (t) => {
   const { join } = await setup(t)
-  const a = (await join('Ada', undefined, true)).socket
-  const b = (await join('Charles', undefined, true)).socket
+  const a = (await join('Ada')).socket
+  const b = (await join('Charles')).socket
   const origin = { ...spawn('parade', 0), x: 31 }
   const edge = { ...origin, x: origin.x + 24, y: 7 } // Exactly 25 m away, in the next area.
   const count = (socket: Visitor, n: number) => next(socket, 'nearbyListeners', (value) => value === n)
@@ -730,7 +734,7 @@ test('silent Nearby listeners count across area boundaries until they leave rang
   a.emit('move', origin)
   await back
 
-  const c = (await join('Edith', undefined, true)).socket
+  const c = (await join('Edith')).socket
   c.emit('move', origin)
   const three = both(2)
   c.emit('voice', true, 'nearby', false)
@@ -743,26 +747,27 @@ test('silent Nearby listeners count across area boundaries until they leave rang
   await alone
 })
 
-test('private Nearby counts a teammate in range on Team but excludes public bystanders', async (t) => {
+test('Nearby includes teammates on Team and other walkers using Nearby', async (t) => {
   const { join, pair } = await setup(t)
   const { a, b } = await pair()
-  const outside = (await join('Guest', undefined, true)).socket
+  const outside = (await join('Guest')).socket
   const guestCount = next(outside, 'nearbyListeners')
   outside.emit('voice', true, 'nearby', false)
   assert.deepEqual(await guestCount, [0])
-  const teammate = next(a.socket, 'nearbyListeners', (n) => n === 1)
-  a.socket.emit('voice', true, 'nearby', false)
+  const teammate = next(a.socket, 'nearbyListeners', (n) => n === 2)
+  const guest = next(outside, 'nearbyListeners', (n) => n === 1)
   b.socket.emit('voice', true, 'team', false)
-  await teammate
+  a.socket.emit('voice', true, 'nearby', false)
+  await Promise.all([teammate, guest])
   const away = next(a.socket, 'nearbyListeners')
   b.socket.emit('move', spawn('river', 0), true)
-  assert.deepEqual(await away, [0])
+  assert.deepEqual(await away, [1])
 })
 
 test('nearby voice connects a listener only to live public speakers and follows camera yaw', async (t) => {
   const { join } = await setup(t)
-  const a = (await join('Ada', undefined, true)).socket
-  const b = (await join('Charles', undefined, true)).socket
+  const a = (await join('Ada')).socket
+  const b = (await join('Charles')).socket
   const counts: number[] = []
   a.on('nearbyListeners', (count) => counts.push(count))
   for (const socket of [a, b]) {
@@ -794,16 +799,16 @@ test('nearby voice connects a listener only to live public speakers and follows 
   const close = next(a, 'voiceLinks', (_, links) => links.length === 1)
   a.emit('move', origin)
   await close
-  const hidden = next(b, 'voiceLinks', (_, links) => !links.length)
-  a.emit('mingle', false)
-  await hidden
+  const disabled = next(a, 'voiceLinks', (_, links) => !links.length)
+  b.emit('voice', false)
+  await disabled
   const restored = next(a, 'voiceLinks', (_, links) => links.length === 1)
-  a.emit('mingle', true)
+  b.emit('voice', true, 'nearby', true)
   await restored
   const stopped = next(a, 'voiceLinks', (_, links) => !links.length)
   b.emit('voice', true, 'nearby', false)
   await stopped
-  // Only arrival, distance and visibility changed the count, never mic state or camera yaw.
+  // Only arrival, distance and voice opt-out changed the count, never mic state or camera yaw.
   assert.deepEqual(counts, [0, 1, 0, 1, 0, 1])
 })
 
@@ -822,7 +827,7 @@ test('team voice crosses the city, mixed channels are directional, guests can on
   const inviteId = await inviteFriend(url, one, two, room)
   assert('room' in (await b.emitWithAck('join', { ...teamProfile, invitation: inviteId, zone: 'river' })))
   await startTeam(a, b)
-  const guest = (await join('Guest', undefined, true)).socket
+  const guest = (await join('Guest')).socket
   // Test the centred audio mix when two walkers reach the same position.
   guest.emit('move', spawn('parade', 0))
   assert.equal(await guest.emitWithAck('follow', a.id!), false)
@@ -896,17 +901,17 @@ test('solo walks require a session, skip matchmaking and preserve the guest iden
   const match = await other.emitWithAck('join', teamProfile)
   assert('room' in match && match.room.lobby && match.room.code !== created.room.code)
   const publicWalker = next(host, 'nearby', (players) => players.some((p) => p.name === 'Visitor'))
-  const guest = await join('Visitor', undefined, true)
+  const guest = await join('Visitor')
   assert.equal((await publicWalker)[0][0].playerId, undefined)
   const visitor = guest.room.members[0]
   const owner = created.room.members[0]
   assert.equal(visitor.slot, 0)
   assert(Math.hypot(visitor.x - owner.x, visitor.z - owner.z) >= 1.2)
   const visible = next(guest.socket, 'nearby', (players) => players.some((p) => p.playerId === a.playerId))
-  host.emit('mingle', true)
+  guest.socket.emit('voice', true, 'nearby', false)
   await visible
   const hidden = next(guest.socket, 'nearby', (players) => !players.length)
-  host.emit('mingle', false)
+  host.emit('move', spawn('river', 0), true)
   await hidden
 })
 
@@ -918,7 +923,7 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   const created = await host.emitWithAck('join', { ...teamProfile, team: 'solo', name: 'Ada' })
   if ('error' in created) assert.fail(created.error)
   const code = created.room.code
-  const guest = (await join('Nearby', undefined, true, 'market')).socket
+  const guest = (await join('Nearby', 'market')).socket
   const live = next(guest, 'voiceLinks', (_, links) => links.some((l) => l.id === host.id))
   guest.emit('voice', true, 'nearby', false)
   const position = spawn('market', 0)
@@ -929,7 +934,7 @@ test('accepting a solo invitation forms a live team in place and silences the pu
   assert.equal((await social(url, b.token)).data[0].invitation.walking, true)
   assert('error' in (await connect().emitWithAck('join', { ...teamProfile, invitation })))
   const stillSolo = next(host, 'room')
-  host.emit('mingle', true)
+  host.emit('voice', true, 'nearby', true)
   assert.equal((await stillSolo)[0].team, undefined)
   const joined = next(host, 'room', (r) => r.members.length === 2)
   const stopped = next(guest, 'voiceLinks', (_, links) => !links.length)
@@ -972,10 +977,10 @@ test('switching walks keeps the socket and rejects invalid invitations before le
   const traveller = connect(a.token)
   const inviter = connect(b.token)
   const lobbyHost = connect(c.token)
-  const solo = { ...teamProfile, team: 'solo' as const, public: false }
+  const solo = { ...teamProfile, team: 'solo' as const }
   const initial = await traveller.emitWithAck('join', solo)
   const walk = await inviter.emitWithAck('join', solo)
-  const lobby = await lobbyHost.emitWithAck('join', { ...teamProfile, team: 'invite', public: false })
+  const lobby = await lobbyHost.emitWithAck('join', { ...teamProfile, team: 'invite' })
   assert('room' in initial && 'room' in walk && 'room' in lobby)
   const id = traveller.id!
   const live = await inviteFriend(url, b, a, walk.room.code)
@@ -1161,7 +1166,7 @@ test('strangers in separate teams can exchange IDs and become friends only by mu
   const [[walker]] = await seen
   assert.equal(walker.name, 'Jun')
   assert(!JSON.stringify(walker).includes('private_second'))
-  const guest = await join('Guest', undefined, true)
+  const guest = await join('Guest')
   assert.equal(guest.room.members[0].playerId, undefined)
   assert.equal((await social(url, guest.token, b.playerId, 'request')).status, 401)
   assert.equal((await social(url, undefined, b.playerId)).status, 401)
@@ -1230,7 +1235,7 @@ test('presence is private to accepted friends and follows the last connected tab
   let updates = 0
   observer.on('friendsChanged', () => updates++)
   const walk = connect(b.token)
-  await walk.emitWithAck('join', { ...teamProfile, team: 'solo', public: false })
+  await walk.emitWithAck('join', { ...teamProfile, team: 'solo' })
   home.disconnect()
   assert.equal(await status(), true)
   walk.disconnect()

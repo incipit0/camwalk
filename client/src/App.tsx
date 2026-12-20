@@ -71,14 +71,13 @@ export function App() {
       const local = state.members.find((p) => p.id === socket.id)
       if (info.current && local) {
         info.current.zone = local.zone
-        info.current.public = local.public
         // A friend may have joined a solo walk since the initial handshake.
         if (state.team) {
           info.current.team = state.team
           info.current.room = state.code
         }
       }
-      // The inviter may have been visible as a public walker one frame earlier.
+      // The inviter may have been in the nearby list one frame earlier.
       setNearby((current) => current.filter((p) => !state.members.some((member) => member.id === p.id)))
       setRoom(state)
     })

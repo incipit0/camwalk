@@ -210,6 +210,7 @@ async function cameraSettings(page: Page, observer: Page) {
   for (const enabled of [true, false]) {
     await page.getByTitle('Camera settings').click()
     assert.equal(await centre.getAttribute('aria-checked'), String(!enabled))
+    assert.equal(await page.getByRole('switch', { name: 'Private mode' }).count(), 0)
     await centre.click()
     assert.equal(await centre.getAttribute('aria-checked'), String(enabled))
     if (enabled) {
@@ -592,8 +593,9 @@ async function walkHelp(page: Page, mobile: boolean) {
 }
 
 async function publicVoice(listener: Page) {
-  const population = listener.getByTitle('Switch visibility')
-  await population.filter({ hasText: 'Public · 1' }).waitFor()
+  const population = listener.getByTitle('Players online across CamWalk')
+  await population.filter({ hasText: /^1 online$/ }).waitFor()
+  assert.equal(await listener.getByRole('button', { name: /online/ }).count(), 0)
   await listener.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
   const speaker = await browser.newPage({ viewport, permissions: ['microphone'] })
   await speaker.addInitScript(observeMics)
@@ -603,7 +605,10 @@ async function publicVoice(listener: Page) {
   await speaker.getByTitle('First person (V)').waitFor({ timeout: 90000 })
   for (const page of [listener, speaker]) {
     await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
-    await page.getByTitle('Switch visibility').filter({ hasText: 'Public · 2' }).waitFor()
+    await page
+      .getByTitle('Players online across CamWalk')
+      .filter({ hasText: /^2 online$/ })
+      .waitFor()
     await page.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
     assert.deepEqual(await micState(page), { requests: 0, live: false })
   }
@@ -621,13 +626,37 @@ async function publicVoice(listener: Page) {
   await listener.screenshot({ path: 'test-results/voice-settings.png' })
   await panel.getByLabel('Mute Alex for me').click()
   await panel.getByLabel('Speaking').waitFor({ state: 'detached' })
-  await panel.getByLabel('Unmute Alex for me').click()
+  await listener.keyboard.press('Escape')
+  await speaker.getByTitle('Text chat').click()
+  const send = async (text: string) => {
+    await speaker.getByPlaceholder('Say hello…').fill(text)
+    await speaker.getByTitle('Send', { exact: true }).click()
+    await speaker.locator('.messages').getByText(text).waitFor()
+  }
+  await send('A muted message')
+  await listener.getByTitle('Text chat').click()
+  const chat = listener.getByRole('dialog', { name: 'Chat', exact: true })
+  await chat.getByLabel('Unmute Alex for me').click()
+  await send('Hello again')
+  await chat.getByText('Hello again').waitFor()
+  assert.equal(await listener.getByText('A muted message').count(), 0)
+  await listener.keyboard.press('Escape')
+  await listener.getByTitle('Voice settings').click()
   await panel.getByLabel('Speaking').waitFor()
   const audio = panel.getByRole('switch', { name: 'Voice audio' })
   await audio.click()
   await speaker.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
+  // A text-only mute must also apply to a later voice connection.
+  await listener.keyboard.press('Escape')
+  await listener.getByTitle('Text chat').click()
+  await chat.getByLabel('Mute Alex for me', { exact: true }).click()
+  await chat.getByText('Hello again').waitFor({ state: 'detached' })
+  await listener.keyboard.press('Escape')
+  await speaker.keyboard.press('Escape')
+  await listener.getByTitle('Voice settings').click()
   await audio.click()
   await speaker.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
+  await panel.getByLabel('Unmute Alex for me').click()
   await panel.getByLabel('Speaking').waitFor()
   await listener.keyboard.press('Escape')
   await listener.setViewportSize({ width: 375, height: 730 })
@@ -637,15 +666,15 @@ async function publicVoice(listener: Page) {
   await listener.getByTitle('Voice settings').click()
   await panel.getByLabel('Speaking').waitFor()
   assert.deepEqual(await micState(listener), { requests: 1, live: false })
-  await speaker.getByTitle('Switch visibility').click()
-  await speaker.getByTitle('Switch visibility').filter({ hasText: 'Private' }).waitFor()
-  assert.equal(await speaker.getByTitle('Mute microphone').count(), 0)
+  await speaker.getByTitle('Mute microphone').click()
   assert.deepEqual(await micState(speaker), { requests: 1, live: false })
   await panel.getByText('No active microphones in range.').waitFor()
-  await listener.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
-  assert.equal(await population.textContent(), 'Public · 2')
+  assert.equal(await population.textContent(), '2 online')
   // A public mic remains visible and usable with the rest of the HUD hidden.
-  await speaker.getByTitle('Switch visibility').click()
+  await speaker
+    .getByTitle('Players online across CamWalk')
+    .filter({ hasText: /^2 online$/ })
+    .waitFor()
   await listener.getByLabel('Listeners in range').filter({ hasText: '1' }).waitFor()
   await speaker.getByTitle('Enable microphone').click()
   await speaker.getByTitle('Mute microphone').waitFor()
@@ -688,7 +717,7 @@ async function publicVoice(listener: Page) {
   await listener.getByRole('button', { name: 'Explore as guest' }).click()
   await listener.getByTitle('Voice settings').filter({ hasText: 'Voice off' }).waitFor()
   assert.deepEqual(await micState(listener), { requests: 0, live: false })
-  console.log('Public listening, individual mute, voice opt-out, permission denial and mic release passed.')
+  console.log('Public listening, voice and chat mute, voice opt-out, permission denial and mic release passed.')
 }
 
 try {
@@ -791,6 +820,11 @@ try {
   await a.getByTitle('Friends', { exact: true }).filter({ hasText: '2/6' }).waitFor()
   await a.setViewportSize({ width: 375, height: 667 })
   await walkHelp(a, true)
+  await a.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
+  await a
+    .getByTitle('Players online across CamWalk')
+    .filter({ hasText: /^2 online$/ })
+    .waitFor()
   await a.setViewportSize(viewport)
   await walkAndLook(a, b, 'd', 0, 'Tab')
   await walkAndLook(b, a, 'a', 1, 'Escape')

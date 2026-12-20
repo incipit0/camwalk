@@ -9,7 +9,8 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   const team = !!room.team
   const waiting = !!room.lobby
   const session = useRef<VoiceRoom>()
-  const muted = useRef(new Set<string>())
+  // Keep walk mutes available to chat even with no microphone or voice session.
+  const [muted, setMuted] = useState(() => new Map<string, string>())
   const [enabled, setEnabled] = useState(voiceOn)
   const [people, setPeople] = useState<Listener[]>([])
   const [nearbyListeners, setNearbyListeners] = useState(0)
@@ -29,7 +30,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
         socket,
         ctx,
         scope,
-        muted.current,
+        new Set(muted.keys()),
         setPeople,
         setMic,
         notify,
@@ -72,12 +73,18 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     if (scope === 'team') setNearbyListeners(0)
     session.current?.setScope(scope)
   }, [scope])
-  function muteNearby() {
-    if (scope === 'nearby' && mic !== 'off') session.current?.muteMic()
-  }
   function toggleMic() {
     if (mic === 'off') void session.current?.enableMic()
     else session.current?.muteMic()
+  }
+  function togglePerson(id: string, name: string) {
+    const next = new Map(muted)
+    const mute = !next.has(id)
+    if (mute) next.set(id, name)
+    else next.delete(id)
+    setMuted(next)
+    session.current?.setMuted(id, mute)
+    notify(name + (mute ? ' muted in voice and walk chat.' : ' unmuted.'))
   }
   return {
     enabled: enabled && !unavailable,
@@ -89,20 +96,20 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     mic,
     localSpeaking,
     toggleMic,
-    muteNearby,
     people,
     nearbyListeners,
-    togglePerson: (id: string) => session.current?.togglePerson(id),
+    muted,
+    togglePerson,
     speaking: new Set(people.filter((p) => p.speaking).map((p) => p.id)),
   }
 }
 
 type Voice = ReturnType<typeof useVoice>
 
-export function VoiceControls({ voice, visible, open }: { voice: Voice; visible: boolean; open: () => void }) {
+export function VoiceControls({ voice, open }: { voice: Voice; open: () => void }) {
   const { enabled, mic, scope, people } = voice
   const live = mic === 'live'
-  const publicMic = visible && scope === 'nearby'
+  const publicMic = scope === 'nearby'
   const micLabel = live ? 'Mute microphone' : mic === 'asking' ? 'Cancel microphone' : 'Enable microphone'
   const count = scope === 'nearby' ? voice.nearbyListeners : people.filter((p) => p.connected).length
   return (
@@ -114,7 +121,7 @@ export function VoiceControls({ voice, visible, open }: { voice: Voice; visible:
           <small aria-label={scope === 'nearby' ? 'Listeners in range' : 'Connected listeners'}>{count}</small>
         )}
       </button>
-      {enabled && (visible || voice.team) && (
+      {enabled && (
         <button
           className="tool mic"
           data-mic-alert={(publicMic && live) || mic === 'asking' || undefined}
@@ -138,15 +145,7 @@ export function VoiceControls({ voice, visible, open }: { voice: Voice; visible:
   )
 }
 
-export function VoiceSettings({
-  voice,
-  visible,
-  close,
-}: {
-  voice: Voice
-  visible: boolean
-  close: () => void
-}) {
+export function VoiceSettings({ voice, close }: { voice: Voice; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!
@@ -199,19 +198,15 @@ export function VoiceSettings({
             <p className="fine">
               {scope === 'team'
                 ? 'Your mic reaches only teammates, anywhere on the map.'
-                : visible
-                  ? 'Nearby is public. Other Nearby walkers can hear you within ' +
-                    voiceRadius +
-                    ' metres when your mic is on.'
-                  : team
-                    ? 'Only teammates within ' + voiceRadius + ' metres can hear your mic.'
-                    : 'Switch to Public to hear or speak to nearby walkers.'}
-              {scope === 'nearby' &&
-                (visible || team) &&
-                ' The badge counts listeners in range even when all mics are off.'}
+                : 'Walkers using Nearby can hear you within ' +
+                  voiceRadius +
+                  ' metres when your mic is on. The count includes listeners with their mics off.'}
               {team && ' Switching channels turns your mic off.'}
             </p>
             <h3>Walkers in voice</h3>
+            {people.length > 0 && (
+              <p className="fine">Muting someone also hides their walk messages for you.</p>
+            )}
             {!people.length && (
               <p className="fine">
                 {voice.mic !== 'live'
@@ -230,7 +225,7 @@ export function VoiceSettings({
                   !connected && <small>Connecting…</small>
                 )}
                 <button
-                  onClick={() => voice.togglePerson(id)}
+                  onClick={() => voice.togglePerson(id, name)}
                   aria-label={(muted ? 'Unmute ' : 'Mute ') + name + ' for me'}
                 >
                   {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}

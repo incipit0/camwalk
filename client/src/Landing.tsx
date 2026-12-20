@@ -168,7 +168,7 @@ export function Landing({
       requestAnimationFrame(() => nameField.current?.reportValidity())
       return
     }
-    join({ name: name.trim(), coat, public: true, team, ...options })
+    join({ name: name.trim(), coat, team, ...options })
   }
   return (
     <main className="landing" ref={landing}>

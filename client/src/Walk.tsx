@@ -3,7 +3,6 @@ import {
   PackageOpen,
   CloudRain,
   Globe2,
-  LockKeyhole,
   MapPin,
   Moon,
   Sun,
@@ -43,7 +42,7 @@ import { MarketMenu, servingLabel } from './MarketMenu'
 import { Bell, Pip } from './Dialogs'
 import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
-import { type Place, outdoor } from './three/layout'
+import type { Place } from './three/layout'
 import { audioContext, chime } from './sound'
 import { servingCue, servingSound } from './audio/servingSound'
 import { streetSound, type Listening } from './audio/streetSound'
@@ -98,10 +97,10 @@ export function Walk({
   const list = useRef<HTMLDivElement>(null)
   const timeout = useRef<number>()
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
-  const mingles = outdoor(me.zone)
   const waiting = !!room.lobby
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
+  const { muted, togglePerson } = voice
   const currentPosition = useRef<Pose>(me)
   const tips = useMemo(() => tipCoins(), [room.code])
   const servedAt = useMemo(() => new Map<number, number>(), [room.code])
@@ -350,6 +349,7 @@ export function Walk({
       if (id === me.id) notify('You tipped the saxophonist a £1 coin')
     }
     const onChat = (line: Chat) => {
+      if (muted.has(line.by)) return
       setChat((history) => [...history.slice(-79), line])
       if (open !== 'chat' && line.by !== me.id && line.by !== 'pip') notify(line.name + ' · ' + line.text)
     }
@@ -400,7 +400,7 @@ export function Walk({
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, waiting])
+  }, [socket, open, me.id, me.item, waiting, muted])
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [chat, open])
@@ -482,21 +482,10 @@ export function Walk({
           <MapPin size={19} />
           {locationName}
         </button>
-        {mingles && (
-          <button
-            className="key"
-            title="Switch visibility"
-            aria-pressed={me.public}
-            aria-description={me.public ? 'Total players online across CamWalk, including you.' : undefined}
-            onClick={() => {
-              voice.muteNearby()
-              socket.emit('mingle', !me.public)
-            }}
-          >
-            {me.public ? <Globe2 size={17} /> : <LockKeyhole size={16} />}
-            {me.public ? 'Public · ' + onlineCount : room.team ? 'Team only' : 'Private'}
-          </button>
-        )}
+        <span className="key online-count" title="Players online across CamWalk, including you">
+          <Globe2 size={17} />
+          {onlineCount} online
+        </span>
       </header>
       <CityMap
         waypoint={waypoint}
@@ -568,7 +557,7 @@ export function Walk({
           <MessageCircle size={21} />
           Chat
         </button>
-        <VoiceControls voice={voice} visible={me.public} open={() => setOpen('voice')} />
+        <VoiceControls voice={voice} open={() => setOpen('voice')} />
       </div>
       <div className="summon tools">
         <button className="key bell" aria-keyshortcuts="P" onClick={() => summon()}>
@@ -606,7 +595,7 @@ export function Walk({
       )}
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
       {open === 'help' && <HelpDialog close={close} />}
-      {open === 'voice' && <VoiceSettings voice={voice} visible={me.public} close={close} />}
+      {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>
@@ -614,20 +603,42 @@ export function Walk({
             <button className="close" aria-label="Close" onClick={close}>
               <X />
             </button>
-            <h2>{me.public && mingles ? 'Commons chat' : 'Group chat'}</h2>
-            <p className="fine">
-              {me.public && mingles
-                ? 'Your group and public visitors here can read new messages.'
-                : 'Only your group can read new messages.'}{' '}
-              Try “walk me to Market Square” or /pip tea for two.
-            </p>
+            <h2>Commons chat</h2>
+            <p className="fine">Your team and walkers in this area can read your messages.</p>
             <div className="messages" ref={list} aria-live="polite">
-              {chat.map((m) => (
-                <p key={m.id}>
-                  <strong>{m.name}</strong> {m.text}
-                </p>
-              ))}
+              {chat
+                .filter((m) => !muted.has(m.by))
+                .map((m) => (
+                  <p key={m.id}>
+                    {m.by !== me.id && m.by !== 'pip' && (
+                      <button
+                        className="chat-mute"
+                        aria-label={'Mute ' + m.name + ' for me'}
+                        title="Mute voice and walk chat"
+                        onClick={() => togglePerson(m.by, m.name)}
+                      >
+                        <VolumeX size={15} /> Mute
+                      </button>
+                    )}
+                    <strong>{m.name}</strong> {m.text}
+                  </p>
+                ))}
             </div>
+            {muted.size > 0 && (
+              <div className="chat-muted">
+                {Array.from(muted, ([id, name]) => (
+                  <button
+                    key={id}
+                    className="chat-mute"
+                    aria-label={'Unmute ' + name + ' for me'}
+                    title="Unmute voice and walk chat"
+                    onClick={() => togglePerson(id, name)}
+                  >
+                    <Volume2 size={15} /> Unmute {name}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               className="flex gap-2"
               onSubmit={(e) => {

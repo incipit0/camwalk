@@ -12,11 +12,8 @@ import {
   type Room,
 } from '@camwalk/shared'
 
-// Keep crews together even when only one teammate has opted out of public play.
-export const fleetScope = (room: Room) => (room.members.some((p) => !p.public) ? room.code : '')
 type Hull = Pick<PuntState, 'id' | 'x' | 'z' | 'yaw' | 'speed'>
 type Boat = {
-  scope: string
   hull: Hull
   crew: Set<Player>
   timer?: ReturnType<typeof setTimeout>
@@ -82,23 +79,19 @@ function anchor(point: Pose, hull: Hull) {
   Object.assign(p, hull)
 }
 
-export function hireFleet(changed: (scope: string) => void) {
+export function hireFleet(changed: () => void) {
   // Idle boats at their original moorings need no server objects or packets.
-  const fleets = new Map<string, Map<number, Boat>>()
+  const fleet = new Map<number, Boat>()
   const aboard = new Map<Player, Boat>()
-  function berth(scope: string, id: number) {
-    let fleet = fleets.get(scope)
-    if (!fleet) fleets.set(scope, (fleet = new Map()))
+  function berth(id: number) {
     const { x, z, yaw } = hireBerths[id]
-    const boat: Boat = { scope, hull: { id, x, z, yaw, speed: 0 }, crew: new Set() }
+    const boat: Boat = { hull: { id, x, z, yaw, speed: 0 }, crew: new Set() }
     fleet.set(id, boat)
     return boat
   }
   function remove(boat: Boat) {
     clearTimeout(boat.timer)
-    const fleet = fleets.get(boat.scope)!
     fleet.delete(boat.hull.id)
-    if (!fleet.size) fleets.delete(boat.scope)
   }
   function board(player: Player, boat: Boat) {
     clearTimeout(boat.timer)
@@ -115,7 +108,7 @@ export function hireFleet(changed: (scope: string) => void) {
     const home = hireBerths[boat.hull.id]
     const c = Math.cos(home.yaw),
       s = Math.sin(home.yaw)
-    for (const other of fleets.get(boat.scope)!.values()) {
+    for (const other of fleet.values()) {
       if (group.has(other)) continue
       const { x, z, yaw } = other.hull
       const gap = hullGap(home.x - x, home.z - z, c, s, Math.cos(yaw), Math.sin(yaw))
@@ -129,7 +122,7 @@ export function hireFleet(changed: (scope: string) => void) {
       const group = new Set<Boat>()
       if (!clearToReturn(boat, group)) return returnAfter(boat, 5000)
       for (const returning of group) remove(returning)
-      changed(boat.scope)
+      changed()
     }, delay).unref()
   }
   function leave(player: Player) {
@@ -152,13 +145,12 @@ export function hireFleet(changed: (scope: string) => void) {
 
   // Return an error for the sender, or indicate a change to the crew list.
   // All checks run before giving up a previous boat, seat or pole.
-  function move(room: Room, player: Player, point: Pose) {
+  function move(player: Player, point: Pose) {
     if (!point.punt) return leave(player)
     const p = cleanPunt(point.punt, point)
     if (!p) return 'That position is outside the punt.'
     const old = aboard.get(player)
-    const scope = fleetScope(room)
-    const current = fleets.get(scope)?.get(p.id)
+    const current = fleet.get(p.id)
     const home = hireBerths[p.id]
     const hull = current?.hull ?? home
     const entering = !old || current !== old
@@ -183,7 +175,7 @@ export function hireFleet(changed: (scope: string) => void) {
       }
     if (entering) {
       if (old) leave(player)
-      board(player, current ?? berth(scope, p.id))
+      board(player, current ?? berth(p.id))
     }
     const boat = aboard.get(player)!
     const updated = entering || player.punt?.control !== p.control || player.punt?.seat !== p.seat
@@ -202,8 +194,6 @@ export function hireFleet(changed: (scope: string) => void) {
   }
 
   function snapshot(room: Room, viewer: Player): PuntState[] {
-    const fleet = fleets.get(fleetScope(room))
-    if (!fleet) return []
     const boats: PuntState[] = []
     for (const { hull, crew } of fleet.values()) {
       const state: PuntState = { ...hull, riders: [], seats: [null, null, null, null] }
@@ -218,49 +208,16 @@ export function hireFleet(changed: (scope: string) => void) {
     return boats
   }
 
-  // Mingle and team changes can move a crew between a room and the commons.
-  // Split a mixed-party boat in place, without disclosing the other crew.
-  function reconcile(room: Room, returnToLand: (player: Player) => void) {
-    const scope = fleetScope(room)
-    const moved = new Map<Boat, Boat>()
-    for (const member of room.members) {
-      const from = aboard.get(member)
-      if (!from || from.scope === scope) continue
-      let to = moved.get(from)
-      if (!to && !fleets.get(scope)?.has(from.hull.id)) {
-        to = berth(scope, from.hull.id)
-        Object.assign(to.hull, from.hull, { speed: 0 })
-        moved.set(from, to)
-      }
-      from.crew.delete(member)
-      aboard.delete(member)
-      if (!from.crew.size) remove(from)
-      else if (member.punt?.control) {
-        from.hull.speed = 0
-        for (const other of from.crew) other.punt!.speed = 0
-      }
-      if (to) {
-        board(member, to)
-        member.punt!.speed = 0
-      } else returnToLand(member)
-    }
-  }
   function close() {
-    for (const fleet of fleets.values()) for (const boat of fleet.values()) clearTimeout(boat.timer)
-    fleets.clear()
+    for (const boat of fleet.values()) clearTimeout(boat.timer)
+    fleet.clear()
     aboard.clear()
-  }
-  function forget(room: Room) {
-    const fleet = fleets.get(room.code)
-    if (fleet) for (const boat of fleet.values()) if (!boat.crew.size) remove(boat)
   }
   return {
     move,
     leave,
     snapshot,
-    reconcile,
     close,
-    forget,
     riders: (player: Player) => aboard.get(player)?.crew,
   }
 }

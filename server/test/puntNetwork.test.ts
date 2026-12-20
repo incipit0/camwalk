@@ -83,7 +83,7 @@ async function setup(t: TestContext) {
     socket.on('fleet', () => {
       changes++
     })
-    const result = await socket.emitWithAck('join', { name, coat: coats.Honey, public: true, zone: 'river' })
+    const result = await socket.emitWithAck('join', { name, coat: coats.Honey, zone: 'river' })
     if ('error' in result) assert.fail(result.error)
     // A round trip gives a barrier for testing races without relying on sleeps.
     const flush = () => socket.emitWithAck('follow', 'not-a-member')
@@ -294,7 +294,7 @@ test(
   }
 )
 
-function vacantBoat(t: TestContext, { isPublic = true, swapped = false } = {}) {
+function vacantBoat(t: TestContext, { swapped = false } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   let returns = 0
   const fleet = hireFleet(() => returns++)
@@ -304,14 +304,13 @@ function vacantBoat(t: TestContext, { isPublic = true, swapped = false } = {}) {
     name: 'Ada',
     coat: coats.Honey,
     slot: 0,
-    public: isPublic,
     zone: 'river',
     voice: false,
     ...shore(),
   }
   const room: Room = { code: 'trip', members: [player], fire: false, game: null }
   function move(p: Pose) {
-    const status = fleet.move(room, player, p)
+    const status = fleet.move(player, p)
     assert.notEqual(typeof status, 'string', String(status))
     Object.assign(player, p)
   }
@@ -379,11 +378,12 @@ test('Closing the walk cancels vacant boat returns', (t) => {
   assert.equal(returns(), 0)
 })
 
-test('Removing a private walk cancels its abandoned boat timers', (t) => {
-  const { fleet, room, player, returns } = vacantBoat(t, { isPublic: false })
-  assert.equal(fleet.snapshot(room, player).length, 1)
-  fleet.forget(room)
-  assert.deepEqual(fleet.snapshot(room, player), [])
+test('An abandoned punt stays visible to a different party until it returns', (t) => {
+  const { fleet, player, away, returns } = vacantBoat(t)
+  const guest = { ...player, id: 'other' }
+  const room: Room = { code: 'new', members: [guest], fire: false, game: null }
+  assert.equal(fleet.snapshot(room, guest)[0].x, away.x)
   t.mock.timers.tick(puntReturnMs)
-  assert.equal(returns(), 0)
+  assert.equal(returns(), 1)
+  assert.deepEqual(fleet.snapshot(room, guest), [])
 })

@@ -119,8 +119,9 @@ export function HelpDialog({ close }: { close: () => void }) {
             </h3>
             <p>
               Listen with your mic off. Solo walkers and guests hear <strong>Nearby</strong> voices within 25
-              metres. Teams start in private <strong>Team</strong> voice. Use the headphones to mute people or
-              change channels. Only the mic button turns on your microphone.
+              metres. Teams start in private <strong>Team</strong> voice. Mute a player in Chat or the
+              headphones menu to silence their voice and hide their walk messages. Only the mic button turns on
+              your microphone.
             </p>
           </section>
           <section>

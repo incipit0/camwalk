@@ -439,7 +439,7 @@ export function Friends({
                     {tab === 'Here'
                       ? lobby
                         ? 'Other walkers will appear here when they join your lobby.'
-                        : 'Signed-in teammates and public walkers in your area appear here.'
+                        : 'Signed-in teammates and walkers in your area appear here.'
                       : tab === 'Requests'
                         ? 'No pending requests.'
                         : 'Search for a player ID or add someone you meet on a walk.'}

@@ -10,9 +10,10 @@
   padding-block: 5px;
   font-weight: 800;
 }
-.exploring :is(.location, .tools, .view-tools, .world) :is(.key, .tool):hover {
+.exploring :is(.location, .tools, .view-tools, .world) button:is(.key, .tool):hover {
   background: #29403fef;
 }
+.exploring .location .online-count,
 .exploring .tools .key.bell,
 .exploring :is(.location, .tools, .view-tools, .world) [aria-pressed='true'] {
   background: #ffd28a;

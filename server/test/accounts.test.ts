@@ -230,7 +230,7 @@ test('only a successful signed-in walk saves a public name and a private coat pr
   const signupCode = await post(signup, 202)
   const owner = await post({ ...signupCode, code: mail[0].code }, 200)
   const socket = connect(t, url, owner.token)
-  const solo = { name: '  River  ', coat: coats.Moss, public: true, team: 'solo' as const }
+  const solo = { name: '  River  ', coat: coats.Moss, team: 'solo' as const }
   assert('error' in (await socket.emitWithAck('join', { ...solo, name: ' ' })))
   assert.equal(await profile(url, owner.token), undefined)
   assert('room' in (await socket.emitWithAck('join', solo)))
@@ -241,7 +241,7 @@ test('only a successful signed-in walk saves a public name and a private coat pr
   const fresh = await post({ username: email, password }, 200)
   assert.deepEqual(fresh.profile, saved)
   const another = connect(t, url, fresh.token)
-  const edits = { name: 'Different', coat: coats.Lilac, public: true }
+  const edits = { name: 'Different', coat: coats.Lilac }
   assert('error' in (await another.emitWithAck('join', { ...edits, team: 'match' })))
   assert('room' in (await another.emitWithAck('join', edits)))
   assert.deepEqual(await profile(url, fresh.token), saved)
@@ -268,10 +268,7 @@ test('pre-upgrade walkers retain their IDs and names, then persist coats across 
     assert.equal(linked.playerId, 'BBBB-BBBB')
     assert.deepEqual(linked.profile, { name: 'Lin' })
     const walker = connect(t, url, linked.token)
-    assert(
-      'room' in
-        (await walker.emitWithAck('join', { name: 'Lin', coat: coats.Lagoon, team: 'invite', public: false }))
-    )
+    assert('room' in (await walker.emitWithAck('join', { name: 'Lin', coat: coats.Lagoon, team: 'invite' })))
     const lookup = await fetch(new URL('/api/friends/BBBB-BBBB', url), {
       headers: { Authorization: 'Bearer ' + local.token },
     })
@@ -288,7 +285,6 @@ test('pre-upgrade walkers retain their IDs and names, then persist coats across 
         name: 'CamWalk player',
         coat: 'unknown',
         team: 'match',
-        public: true,
       }))
   )
   assert.deepEqual(await profile(url, restored.token), { name: 'CamWalk player', coat: coats.Rose })

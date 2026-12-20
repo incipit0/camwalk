@@ -8,7 +8,7 @@ import { createWorld } from '../src/world'
 type Visitor = Socket<ServerEvents, ClientEvents>
 
 test(
-  'private teammates share a helm while a public guest hires the same berth independently',
+  'teammates and a guest share a single punt and agree on who is steering',
   { timeout: 10000 },
   async (t) => {
     const world = createWorld(':memory:', undefined, {
@@ -27,8 +27,6 @@ test(
     const address = world.http.address()
     assert(address && typeof address !== 'string')
     const url = 'http://127.0.0.1:' + address.port
-    const privateIds = new Set<string>(),
-      publicIds = new Set<string>()
     async function signIn(name: string) {
       const reply = await fetch(url + '/api/session', {
         method: 'POST',
@@ -42,17 +40,9 @@ test(
       const session = team ? await signIn(name) : undefined
       const socket: Visitor = io(url, { auth: { session }, transports: ['websocket'], reconnection: false })
       clients.push(socket)
-      const seen = team ? privateIds : publicIds
-      socket.on('moved', (id) => seen.add(id))
-      socket.on('nearby', (players) => players.forEach(({ id }) => seen.add(id)))
-      socket.on('fleet', (boats) => {
-        for (const { driver, riders, seats } of boats)
-          for (const id of [driver, ...riders, ...seats]) if (id) seen.add(id)
-      })
       const reply = await socket.emitWithAck('join', {
         name,
         coat: coats.Honey,
-        public: !team,
         team: team ? 'match' : undefined,
       })
       if ('error' in reply) assert.fail(reply.error)
@@ -111,21 +101,17 @@ test(
     await helm(host, host.id)
     board(mate)
     await helm(mate, host.id)
-    // The public guest arrives after the private pair have occupied the berth.
     const guest = await join('Ken', false)
     board(guest)
+    await helm(guest, host.id)
+    const denied = new Promise<string>((resolve) => guest.once('notice', resolve))
     guest.emit('move', step(2.86, true))
-    await helm(guest, guest.id)
-    // Opting in alone must not reveal a teammate’s boat or strand its riders.
-    const mixed = teamState((r) => r.members[0].public && !r.members[1].public)
-    host.emit('mingle', true)
-    await mixed
+    assert.match(await denied, /steering/)
+    await helm(guest, host.id)
     host.emit('move', step(2.86))
     await helm(mate)
     mate.emit('move', step(2.86, true))
     await helm(host, mate.id)
-    await helm(guest, guest.id)
-    assert.deepEqual(privateIds, new Set([host.id, mate.id]))
-    assert.deepEqual(publicIds, new Set([guest.id]))
+    await helm(guest, mate.id)
   }
 )
