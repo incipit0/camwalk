@@ -69,7 +69,7 @@ test('The punt camera stops at the soffit while walking and map arrivals use the
   }
 })
 
-test('Looking up on Granta Place keeps the camera above the sloping road', async (t) => {
+test('The camera stays clear of sloping ground and long building walls', async (t) => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   t.after(() => world.free())
@@ -87,4 +87,15 @@ test('Looking up on Granta Place keeps the camera above the sloping road', async
     assert.ok(reach > 0.6 && reach < 1)
     assert.ok(camera.y >= terrainHeight(camera.x, camera.z) + cameraRadius)
   }
+
+  // A single narrow triangle spanning Eastbrook used to let the entire
+  // camera pass through the wall even though a ray hit its front face.
+  // Recorded pose with the camera centred on the walker.
+  const origin = new Vector3(787.95148, 7.18987 + standingEyeHeight, 1644.98303)
+  const view = new Vector3(0, 0, -1).applyEuler(new Euler(-0.05, Math.PI / 3, 0, 'YXZ'))
+  const arm = cameraArm(new Vector3(), view)
+  const wall = world.castRay(new R.Ray(origin, arm), 1, true)
+  assert.ok(wall && wall.timeOfImpact > 0.8)
+  const reach = sweepCamera(world, R, origin, arm, ball)
+  assert.ok(reach > 0.7 && (wall.timeOfImpact - reach) * arm.length() >= cameraRadius)
 })

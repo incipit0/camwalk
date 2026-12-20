@@ -30,9 +30,12 @@ const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
 // At 12.8 m/s one tick on the Mill stair drops 11.4 cm, plus clearance.
-const deckContactTolerance = 0.13
-const slopingDeck = (x: number, z: number) =>
-  regionalDeckHeight(x, z) ?? anchorSteps.heightAt(x, z) ?? millStairHeight(x, z, millStair.approach)
+const contactTolerance = 0.13
+const slopeHeight = (x: number, z: number) =>
+  regionalDeckHeight(x, z) ??
+  anchorSteps.heightAt(x, z) ??
+  millStairHeight(x, z, millStair.approach) ??
+  terrainHeight(x, z)
 export function pedestrian(world: World) {
   const k = world.createCharacterController(clearance)
   k.setSlideEnabled(true)
@@ -67,7 +70,10 @@ export function pedestrian(world: World) {
     const foot = { x: p.x, y: p.y + radius, z: p.z }
     const hit = world.projectPoint(foot, false, undefined, undefined, capsule)
     if (!hit || hit.collider.isSensor() || hit.point.y > p.y + maxStep) return false
-    return Math.hypot(foot.x - hit.point.x, foot.y - hit.point.y, foot.z - hit.point.z) <= radius + clearance
+    // Rapier can briefly lose contact on a downhill stride. Allow a
+    // centimetre of extra separation only when confirming that step.
+    const reach = radius + clearance + (grounded ? 0 : 0.01)
+    return Math.hypot(foot.x - hit.point.x, foot.y - hit.point.y, foot.z - hit.point.z) <= reach
   }
   return {
     reset,
@@ -79,26 +85,26 @@ export function pedestrian(world: World) {
       const dt = world.timestep
       if (
         jump &&
-        grounded &&
-        (Math.abs(p.y - terrainHeight(p.x, p.z)) < pavementHeight || supported(p, capsule))
+        (grounded || descending) &&
+        ((grounded && Math.abs(p.y - terrainHeight(p.x, p.z)) < pavementHeight) || supported(p, capsule))
       )
         velocity = 5.8
       velocity = Math.max(-30, velocity + gravity * dt)
       const dx = x * dt,
         dz = z * dt
       let dy = velocity * dt
-      // Gravity alone can send a runner airborne where a level deck turns
-      // into a descending stair. Ask Rapier for the downward component of
-      // the same step. Jumps and people underneath the span stay independent.
-      const onDeck = grounded || descending
+      // A sprint off a kerb onto a downhill street can outrun gravity
+      // just like a descent onto a stair. Ask Rapier for the drop within
+      // this step only while in contact with the same surface.
+      const following = grounded || descending
       descending = false
-      if (onDeck && velocity < 0 && (dx || dz)) {
-        const floor = slopingDeck(p.x, p.z)
-        if (floor !== undefined && Math.abs(p.y - floor) < deckContactTolerance) {
-          const next = slopingDeck(p.x + dx, p.z + dz)
+      if (following && velocity < 0 && (dx || dz)) {
+        const floor = slopeHeight(p.x, p.z)
+        if (Math.abs(p.y - floor) < contactTolerance) {
+          const next = slopeHeight(p.x + dx, p.z + dz)
           // Carry contact across the level apron too. Stepping onto the
           // last row of setts can leave the capsule airborne for a tick.
-          if (next !== undefined && next <= floor && p.y - next < maxStep) {
+          if (next <= floor && p.y - next < maxStep) {
             descending = true
             dy += next - (grounded ? floor : p.y)
           }

@@ -204,16 +204,33 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   // their internal diagonal. Keep the aspect ratio close to one.
   for (const [a, b] of perimeter) wall(a, b, 1.25, -1.25, 3)
   // Reuse each vertex for adjacent faces, including detached arcade piers.
+  // Sweeps can miss a thin triangle across a long facade. Split only long
+  // walls, interpolating their original top and bottom without changing grade.
+  const wallSpan = 24
   function regionalRing(ring: Vec2[]) {
     const first = p.length / 3
-    for (const [x, z] of ring) {
+    for (let i = 0; i < ring.length; i++) {
+      const [x, z] = ring[i]
       const y = terrainHeight(x, z)
       p.push(x, y - 0.5, z)
       p.push(x, y + 5, z)
+      const [u, v] = ring[(i + 1) % ring.length]
+      const d2 = (u - x) ** 2 + (v - z) ** 2
+      if (d2 <= wallSpan ** 2) continue
+      const count = Math.ceil(Math.sqrt(d2) / wallSpan)
+      const dy = terrainHeight(u, v) - y
+      for (let j = 1; j < count; j++) {
+        const t = j / count,
+          a = x + (u - x) * t,
+          b = z + (v - z) * t,
+          h = y + dy * t
+        p.push(a, h - 0.5, b)
+        p.push(a, h + 5, b)
+      }
     }
-    for (let i = 0; i < ring.length; i++) {
-      const a = first + 2 * i,
-        b = first + 2 * ((i + 1) % ring.length)
+    const end = p.length / 3
+    for (let a = first; a < end; a += 2) {
+      const b = a + 2 === end ? first : a + 2
       quadFaces(a, b, b + 1, a + 1)
     }
   }

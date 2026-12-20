@@ -149,6 +149,29 @@ test('Both players can jump on the first step after strafing on King’s Parade'
     }
   }
 })
+test('A single jump press works while sprinting down Mill Lane', () => {
+  // Cross the change in grade by w143476477 at several tick phases.
+  const a: Vec2 = [-38.17, 260.74]
+  const b: Vec2 = [-58.34, 265.33]
+  const dx = (b[0] - a[0]) / distance(a, b)
+  const dz = (b[1] - a[1]) / distance(a, b)
+  for (let ticks = 8; ticks <= 14; ticks++) {
+    const { p } = land([a[0] + dx * 5.66, a[1] + dz * 5.66])
+    for (let i = 0; i < ticks; i++) {
+      motor.move(player, capsule, p, dx * 12.8, dz * 12.8, false)
+      world.step()
+    }
+    const y = p.y
+    let high = 0
+    for (let i = 0; i < 50; i++) {
+      motor.move(player, capsule, p, 0, 0, i === 0)
+      world.step()
+      high = Math.max(high, p.y - y)
+    }
+    assert.ok(high > 0.6 && high < 0.9, 'jump after ' + ticks + ' ticks')
+    assert.ok(Math.abs(p.y - y) < 0.045)
+  }
+})
 test('Repeated jumps at the Darwin Green fence joint keep the capsule inside', () => {
   const joint: Vec2 = [-785.5, -2354]
   const start = insetCityPoint(...joint, 2.8)
@@ -844,6 +867,8 @@ test('Granta Place pins and walks pass between the boat shed and the river', () 
   assert.ok(distance(stop, pin) < 0.25 && streetClear(...stop, 0.55))
   const bend: Vec2 = [-95.11, 328.21]
   const approach = hireApproaches[2].pos
+  // Leaving the road crosses the kerb just as the bank drops away.
+  assertGuidedWalk([-92.3, 305.8], bend, 12.8, 'sprinting down from Granta Place')
   for (const speed of [4, 12.8]) {
     assertGuidedWalk(approach, bend, speed, 'past the boathouse')
     assertGuidedWalk(bend, approach, speed, 'returning to the landing')
