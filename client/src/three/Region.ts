@@ -5,6 +5,7 @@ import { region } from '../geo/region'
 import { plane } from './Architecture'
 import { buildingDetails } from './blocks'
 import { partyWalls, regionalBuilding } from './regionalBuilding'
+import { streetFrontage } from './regional/frontage'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
@@ -162,39 +163,8 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   if (f.id === 'w3987083' && index === 0) millJunction(k, a, b, half, true)
 }
 
-// Choose a front from the measured outline and nearby carriageways. Test
-// which side faces the road to avoid doors on the back of terraced rows.
-function frontage({ points }: Feature, nearby: Span[]) {
-  const orientation = Math.sign(
-    points.reduce((total, [x, z], i) => {
-      const [u, v] = points[(i + 1) % points.length]
-      return total + x * v - u * z
-    }, 0)
-  )
-  let best = 24 ** 2,
-    front: Vec2 | undefined,
-    road: Span | undefined
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i],
-      b = points[(i + 1) % points.length],
-      w = length(a, b)
-    if (w < 2.41 || partyWalls.has(a)) continue
-    const x = (a[0] + b[0]) / 2,
-      z = (a[1] + b[1]) / 2
-    const nx = (orientation * (b[1] - a[1])) / w,
-      nz = (orientation * (a[0] - b[0])) / w
-    for (const span of nearby) {
-      const { f, index } = span
-      const p = f.points[index],
-        q = f.points[index + 1]
-      const d = nearest(x, z, p, q)
-      if (d < best && nearest(x + nx, z + nz, p, q) < d - Math.sqrt(d)) {
-        front = a
-        road = span
-        best = d
-      }
-    }
-  }
+function frontage(b: Feature, nearby: Span[]) {
+  const { front, road } = streetFrontage(b, nearby, partyWalls, buildingDetails.has)
   if (road) {
     const { f, index } = road
     const { highway, sidewalk, bridge } = f.tags
