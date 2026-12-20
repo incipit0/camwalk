@@ -93,6 +93,8 @@ export function coveredWalk(k: Kit, id: string, finish: string) {
       Math.atan2(z - v, u - x)
     )
   }
+  // The McGrath Centre module follows the widening walls on King's Lane.
+  if (id === mcgrath) return
   const [x, z] = w.mouth,
     dx = w.exit[0] - x,
     dz = w.exit[1] - z,
@@ -105,7 +107,7 @@ export function coveredWalk(k: Kit, id: string, finish: string) {
       k.box(d / 2, 0.006, 0, d, 0.02, width - 0.09, 'asphalt:#c8c3b7')
       k.box(0.096, 0.017, 0, 0.087, 0.009, width - 0.22, 'grate:#635f57')
     }
-    const bays = id === mcgrath ? 9 : 4
+    const bays = 4
     for (let j = 0; j < bays; j++) {
       const x = (d * (j + 0.5)) / bays
       k.box(x, h - 0.031, 0, 0.088, 0.018, width, '#928e87')
@@ -113,19 +115,11 @@ export function coveredWalk(k: Kit, id: string, finish: string) {
     }
     for (const s of [-1, 1]) {
       const y = s * (width / 2 - 0.06)
-      const kings = id === mcgrath || id === bull
-      const material = kings
-        ? id === bull
-          ? 'portland:#ccbda6'
-          : 'plaster:#9d9484'
-        : id === terrace
-          ? 'stone:#e0dcd3'
-          : s === 1
-            ? '#777366'
-            : '#cec6ae'
+      const material =
+        id === bull ? 'portland:#ccbda6' : id === terrace ? 'stone:#e0dcd3' : s === 1 ? '#777366' : '#cec6ae'
       k.box(d / 2, h / 2, y, d, h, 0.115, material)
       k.box(d / 2, 0.132, y - s * 0.06, d, 0.271, 0.061, '#3e3b35')
-      if (kings) {
+      if (id === bull) {
         k.box(d / 2, h - 0.143, y - s * 0.073, d, 0.163, 0.108, 'stone:#b1a288')
         for (let i = 0; i <= bays; i++)
           k.box(0.132 + ((d - 0.264) * i) / bays, h * 0.51, y - s * 0.063, 0.203, h * 0.98, 0.08, material)

@@ -235,11 +235,15 @@ export function nearest(x: number, z: number, a: Vec2, b: Vec2) {
 }
 // Disregard intermediate survey points on straight runs when laying out bays.
 // Retain the original survey for the roof and wall footprint.
-export function facadeRing(points: Vec2[], tolerance = 0.06) {
-  const line = points.filter(
-    (v, i, p) =>
-      nearest(v[0], v[1], p[(i + p.length - 1) % p.length], p[(i + 1) % p.length]) > tolerance * tolerance
-  )
+export function facadeRing(points: Vec2[], tolerance = 0.06, lower?: Vec2[]) {
+  const line = points.filter((v, i, p) => {
+    const prev = p[(i + p.length - 1) % p.length],
+      next = p[(i + 1) % p.length]
+    // A straight upper wall can span a passage. Keep the jamb where the
+    // shared ground-floor outline leaves it, even on a collinear edge.
+    if (lower?.includes(v) && (!lower.includes(prev) || !lower.includes(next))) return true
+    return nearest(v[0], v[1], prev, next) > tolerance * tolerance
+  })
   return line.length < 3 ? points : line
 }
 

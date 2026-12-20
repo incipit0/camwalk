@@ -514,7 +514,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
           })
         )
     }
-    const ring = facadeRing(outline, b.id === gibbsId ? 0.126 : 0.06)
+    const ring = facadeRing(outline, b.id === gibbsId ? 0.126 : 0.06, walks[b.id]?.lower)
     const west = Math.min(...ring.map((p) => p[0]))
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i],
@@ -700,7 +700,7 @@ const ordinary = new Set(buildings.flatMap(blueBoarShells))
 const special = city.buildings.filter((b) => buildingDetails.has(b.id) && !buildings.includes(b))
 for (const b of [...ordinary, ...special]) {
   if (ordinary.has(b) && !custom.has(b.id) && b.tags.building !== 'roof') {
-    const ring = facadeRing(b.points)
+    const ring = facadeRing(b.points, undefined, walks[b.id]?.lower)
     for (let i = 0; i < ring.length; i++) {
       const key = edgeId(ring[i], ring[(i + 1) % ring.length])
       shared.set(key, (shared.get(key) ?? 0) + 1)

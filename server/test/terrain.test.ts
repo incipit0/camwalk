@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Color, Mesh } from 'three'
+import { Color, Mesh, Raycaster, Texture, TextureLoader, Vector3 } from 'three'
 import R from '@dimforge/rapier3d-compat'
 import {
   bridgeSection,
@@ -15,10 +15,12 @@ import { buildingLevel, foundationLevel, wallFooting } from '../../client/src/th
 import { city } from '../../client/src/geo'
 import { drapeTriangle } from '../../client/src/three/terrainDrape'
 import { DrapedSurface } from '../../client/src/three/drapedSurface'
-import { absolute, Kit, rigid, terrain } from '../../client/src/three/kit'
+import { absolute, disposeGroup, Kit, rigid, terrain } from '../../client/src/three/kit'
+import mcgrath from '../../client/src/three/blocks/w157588872'
 import { supportsCitySpawns } from '../../client/src/three/navigation'
 import { walkHeight } from '../../client/src/three/walkHeight'
-import { coveredWalk, walks } from '../../client/src/three/coveredWalks'
+import { coveredWalk, underStorey, walks } from '../../client/src/three/coveredWalks'
+import { facadeRing, nearest } from '../../client/src/three/streetPlan'
 
 function near(actual: number, expected: number, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≠ ${expected} ± ${tolerance}`)
@@ -246,6 +248,55 @@ test('Foundation heights stay rigid while their footings reach sloping ground', 
     b: [number, number] = [-120, 290]
   const footing = wallFooting(a, b, 3, -0.05)
   assert.ok(footing <= -0.05 && footing + 3 < terrainHeight(...a) && footing + 3 < terrainHeight(...b))
+})
+
+test('King’s Lane stays clear where the east end of the McGrath Centre spans the path', () => {
+  const { lower, exit } = walks[mcgrath.id]
+  const { points } = mcgrath.shell(city.buildings.find((f) => f.id === mcgrath.id)!)
+  const ring = facadeRing(points, 0.06, lower)
+  // The east jamb is within 24 mm of the upper wall, so a straight-edge
+  // simplification otherwise spreads floor bands over the opening.
+  const i = ring.findIndex((p, j) => nearest(...exit, p, ring[(j + 1) % ring.length]) < 0.01)
+  assert.ok(i >= 0)
+  const [x, z] = ring[i],
+    [u, v] = ring[(i + 1) % ring.length]
+  assert.ok(underStorey(mcgrath.id, (x + u) / 2, (z + v) / 2))
+  assert.ok(lower.includes(ring[i]) || lower.includes(ring[(i + 1) % ring.length]))
+})
+
+test('The McGrath lining follows the widening passage and keeps glazing above the path', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  const site = city.buildings.find((f) => f.id === mcgrath.id)!
+  const { mouth, exit, clearance } = walks[mcgrath.id]
+  const k = new Kit('building')
+  coveredWalk(k, mcgrath.id, mcgrath.wall)
+  mcgrath.extra(k, site)
+  const group = k.finish()
+  t.after(() => disposeGroup(group))
+  group.updateMatrixWorld()
+  const axis = new Vector3(exit[0] - mouth[0], 0, exit[1] - mouth[1])
+  const along = axis.clone().normalize()
+  const across = new Vector3(-along.z, 0, along.x)
+  const start = new Vector3(mouth[0], 1.62, mouth[1])
+  const width = (f: number) => {
+    const eye = start.clone().addScaledVector(axis, f)
+    const dist = (side: number) =>
+      new Raycaster(eye, across.clone().multiplyScalar(side)).intersectObject(group)[0].distance
+    return dist(-1) + dist(1)
+  }
+  const west = width(0.05),
+    east = width(0.95)
+  assert.ok(west > 2.4 && west < 2.9)
+  assert.ok(east > 3.5 && east < 4)
+  const ray = new Raycaster(start, along, 0, axis.length() + 1)
+  for (const height of [0.23, 1.62, clearance - 0.2]) {
+    ray.ray.origin.y = height
+    assert.equal(ray.intersectObject(group).length, 0)
+  }
+  ray.ray.origin.set(exit[0], 4.42, exit[1]).addScaledVector(along, 2)
+  ray.ray.direction.negate()
+  const pane = ray.intersectObject(group)[0]?.object
+  assert.ok(pane instanceof Mesh && pane.material.name === 'glass')
 })
 
 test('The bottom of every covered passage meets the land without tilting the ceiling', () => {
