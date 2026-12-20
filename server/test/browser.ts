@@ -83,10 +83,14 @@ async function player(name: string, token: string) {
   return page
 }
 
+function waitForZoom(page: Page, zoom: number) {
+  return page.locator('canvas[aria-description="Camera zoom ' + zoom.toFixed(1) + '×"]').waitFor()
+}
+
 async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
   await page.bringToFront()
   const canvas = page.getByLabel('Cambridge 3D world')
-  const hint = page.getByText('Click scene to look · Wheel to zoom', { exact: true })
+  const hint = page.getByText('Click scene to look', { exact: true })
   await hint.waitFor()
   // Count lock transitions as well as checking the final state, so a release and recapture cannot pass.
   const changes = await canvas.evaluateHandle((el) => {
@@ -107,9 +111,10 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   assert(unused, 'V should be free for browser or player shortcuts')
   if (slot === 0) {
     await page.mouse.wheel(0, -300)
-    await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor()
+    await waitForZoom(page, 2)
+    await page.getByText('Esc for cursor', { exact: true }).waitFor()
     await page.mouse.wheel(0, 300)
-    await page.getByText('Wheel to zoom · Esc for cursor').waitFor()
+    await waitForZoom(page, 1)
   }
   const poses = frames.get(observer)!
   if (slot === 0) {
@@ -174,8 +179,10 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     // Zoom works over the unlocked canvas, including the drag-look fallback.
     await canvas.hover()
     await page.mouse.wheel(0, -1200)
-    await page.getByText('4.0× · Wheel to zoom · 0 to reset').waitFor()
+    await waitForZoom(page, 4)
+    await hint.waitFor()
     await page.keyboard.press('0')
+    await waitForZoom(page, 1)
     await hint.waitFor()
   }
   await changes.dispose()
@@ -205,12 +212,11 @@ async function touchZoom(page: Page) {
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(100) })
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(200) })
-    // The desktop hint reports lens zoom even when hidden by the touch layout.
-    await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor({ state: 'attached' })
+    await waitForZoom(page, 2)
     assert.equal(await page.evaluate(() => window.visualViewport?.scale), 1)
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(100) })
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await page.getByText('Click scene to look · Wheel to zoom').waitFor({ state: 'attached' })
+    await waitForZoom(page, 1)
   } finally {
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
     await session.detach()
@@ -636,6 +642,10 @@ async function walkHelp(page: Page, mobile: boolean) {
   await button.click()
   const help = page.getByRole('dialog', { name: 'Welcome to Cambridge' })
   await help.getByRole('region', { name: 'How to play' }).waitFor()
+  await help.getByText(/Scroll the mouse wheel to zoom/).waitFor()
+  await help.getByRole('heading', { name: 'Shortcuts', exact: true }).waitFor()
+  await help.getByRole('heading', { name: 'Pip', exact: true }).waitFor()
+  for (const key of ['M', 'E', 'T']) await help.getByRole('list').getByText(key, { exact: true }).waitFor()
   const github = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
   assert.equal(await github.getAttribute('href'), 'https://github.com/jizhang495/camwalk')
   assert.equal(await github.getAttribute('target'), '_blank')

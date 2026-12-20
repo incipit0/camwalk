@@ -486,7 +486,7 @@ input::placeholder {
 .help-text {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
-  gap: 20px 32px;
+  gap: 14px 32px;
   margin-block: 10px;
   padding-block: 8px;
   overflow-y: auto;
@@ -494,6 +494,30 @@ input::placeholder {
   scrollbar-width: thin;
   scrollbar-color: #b88c54 transparent;
   outline-offset: -2px;
+}
+.help-text > section:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.help-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 5px 32px;
+}
+.help-shortcuts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.help-shortcuts kbd {
+  flex: none;
+  min-width: 25px;
+  color: var(--pine);
+  border: 1px solid #c49456;
+  border-bottom-width: 2px;
+  background: #fffdf1;
+  text-align: center;
+  font: 900 13px/16px 'Nunito', sans-serif;
 }
 .help-card h3 {
   margin-bottom: 4px;

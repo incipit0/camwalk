@@ -61,7 +61,6 @@ export type PilotProps = {
   fleet: HireFleetState
   onDeck: (mode: PuntMode) => void
   sensitivity: number
-  onZoom: (zoom: number) => void
   lock: (state: 'idle' | 'locked' | 'unavailable') => void
   localMove: (p: Pose) => void
 }
@@ -148,7 +147,7 @@ export function Pilot(props: PilotProps) {
   function setZoom(value: number) {
     if (value === zoom.current) return
     zoom.current = value
-    current.current.onZoom(Math.round(value * 10) / 10)
+    gl.domElement.setAttribute('aria-description', 'Camera zoom ' + value.toFixed(1) + '×')
   }
 
   // PointerLockControls applies each mouse delta straight to the camera.

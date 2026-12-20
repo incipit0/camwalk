@@ -1,17 +1,18 @@
 import { useEffect, useRef } from 'react'
-import {
-  CircleHelp,
-  Footprints,
-  Github,
-  Headphones,
-  MapPin,
-  MessageCircle,
-  Sparkles,
-  Users,
-  X,
-} from 'lucide-react'
+import { CircleHelp, Footprints, Github, Headphones, Keyboard, MessageCircle, Sparkles, X } from 'lucide-react'
 
 const repository = 'https://github.com/jizhang495/camwalk'
+
+const shortcuts = [
+  ['M', 'Open the map'],
+  ['T', 'Open map / teleport to selected pin'],
+  ['E', 'Interact, sit or pick up food and drinks'],
+  ['F', 'Eat or drink'],
+  ['G', 'Drop an item'],
+  ['Enter', 'Open chat'],
+  ['H', 'Hide or show names and controls'],
+  ['Tab / Esc', 'Release the cursor'],
+]
 
 export function GitHubLink() {
   return (
@@ -75,31 +76,24 @@ export function HelpDialog({ close }: { close: () => void }) {
             </h3>
             <p>
               Click to look around. Use <strong>WASD</strong> to walk, <strong>Shift</strong> to speed up and{' '}
-              <strong>Space</strong> to jump. Scroll to zoom and press <strong>0</strong> to reset. On a
-              touchscreen, use the stick to walk and swipe to look. Spread two fingers on the scene to zoom in
-              and pinch to zoom out. The gear adjusts speed, sensitivity and Comfort Mode.
+              <strong>Space</strong> to jump. Scroll the mouse wheel to zoom. Middle-click or press{' '}
+              <strong>0</strong> to reset the zoom. On a touchscreen, use the stick to walk and swipe to look.
+              Spread two fingers to zoom in and pinch to zoom out. The gear adjusts speed, sensitivity and
+              Comfort Mode.
             </p>
           </section>
           <section>
             <h3>
-              <MapPin />
-              Map and directions
+              <Sparkles />
+              Pip
             </h3>
             <p>
-              Press <strong>M</strong> to find a landmark or drop a pin. Walk there automatically or teleport.
-              Select a teammate to follow on foot or copy their teleports. Press a movement key to take over.
-              Use <strong>E</strong> at a café chair or marked landmark.
+              Press <strong>P</strong> or tap <strong>Hey Pip!</strong> for a short story (<strong>1</strong>)
+              or to ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
             </p>
-          </section>
-          <section>
-            <h3>
-              <Users />
-              Solo and team walks
-            </h3>
             <p>
-              Sign in and choose <strong>Explore solo</strong> to walk with Friends available. Invite someone to
-              meet you on the street, or choose <strong>Explore with friends</strong> to gather in a lobby
-              before you start.
+              With AI on, type a follow-up or turn on your mic and choose <strong>Let Pip listen</strong>. Each
+              speaker opts in to send speech to OpenAI. Only participants see Pip’s replies.
             </p>
           </section>
           <section>
@@ -108,9 +102,9 @@ export function HelpDialog({ close }: { close: () => void }) {
               Friends and messages
             </h3>
             <p>
-              Sign in and open <strong>Friends</strong> to copy your ID or add someone by ID. You can also add
-              walkers you meet. Choose <strong>Invite</strong> to start a team together or{' '}
-              <strong>Message</strong> to chat privately, even if they’re offline.
+              Sign in and open <strong>Friends</strong> to copy your ID, add someone by ID or add walkers you
+              meet. You can invite friends to join your walk at any time. Choose <strong>Message</strong> to
+              chat privately, even if they’re offline.
             </p>
           </section>
           <section>
@@ -127,22 +121,17 @@ export function HelpDialog({ close }: { close: () => void }) {
           </section>
           <section>
             <h3>
-              <Sparkles />
-              Pip and shortcuts
+              <Keyboard />
+              Shortcuts
             </h3>
-            <p>
-              Press <strong>P</strong> or tap <strong>Hey Pip!</strong> for a short story (<strong>1</strong>)
-              or to ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
-            </p>
-            <p>
-              With AI on, type a follow-up or turn on your mic and choose <strong>Let Pip listen</strong>. Each
-              speaker opts in to send speech to OpenAI. Only participants see Pip’s replies.
-            </p>
-            <p>
-              Pick up food and drinks at Market Square. Use <strong>F</strong> to eat or drink and{' '}
-              <strong>G</strong> to put down an item. Press <strong>H</strong> to hide or show names and
-              controls. <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
-            </p>
+            <ul className="help-shortcuts">
+              {shortcuts.map(([key, action]) => (
+                <li key={key}>
+                  <kbd>{key}</kbd>
+                  {action}
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
         <footer>

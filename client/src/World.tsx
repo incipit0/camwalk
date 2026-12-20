@@ -179,7 +179,6 @@ export function World({
     interact(place)
   }
   const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
-  const [zoom, setZoom] = useState(1)
   const [target, show] = useState<Place>()
   const [deck, onDeck] = useState<PuntMode>()
   const fleet = useMemo(() => hireFleet(me.id), [me.id])
@@ -227,7 +226,6 @@ export function World({
           {...{ socket, pose, pad, lock, show, localMove }}
           interact={activate}
           sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
-          onZoom={setZoom}
         />
         {[...room.members, ...nearby].map((p) => (
           <Visitor
@@ -300,13 +298,11 @@ export function World({
               </div>
             ) : (
               <span className="control-tip" role="status">
-                {zoom > 1
-                  ? zoom.toFixed(1) + '× · Wheel to zoom · 0 to reset'
-                  : capture === 'unavailable'
-                    ? 'Drag or arrows to look · Wheel to zoom'
-                    : capture === 'locked'
-                      ? 'Wheel to zoom · Esc for cursor'
-                      : 'Click scene to look · Wheel to zoom'}
+                {capture === 'unavailable'
+                  ? 'Drag or arrows to look'
+                  : capture === 'locked'
+                    ? 'Esc for cursor'
+                    : 'Click scene to look'}
               </span>
             )}
           </div>
