@@ -138,6 +138,18 @@ test('Open pins on heightfield rows stay in place at Golding Road and King’s',
   }
 })
 
+test('Long pavement panels keep open pins on grade through dips and crowns', () => {
+  const pins: Vec2[] = [
+    [306.78, 88.02], // Downing Street
+    [93.71, -410.29], // All Saints’ Passage
+  ]
+  for (const pin of pins) {
+    const floor = probeFloor(world, R, ...pin)
+    assert.ok(floor && Math.abs(floor.y - walkHeight(...pin)) < 0.032, pin.join(', '))
+    assert.equal(land(pin).snapped, false)
+  }
+})
+
 test('Both players can jump on the first step after strafing on King’s Parade', () => {
   for (const slot of [0, 1]) {
     const start = spawn('parade', slot)

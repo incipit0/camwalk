@@ -163,7 +163,10 @@ function support(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number, emi
       Math.abs(h - (ha + hb) / 2) > 0.022 ||
       deviates(a, c, ha, hc) ||
       deviates(b, c, hb, hc) ||
-      centreError(a, b, c, ha, hb, hc) > 0.022
+      centreError(a, b, c, ha, hb, hc) > 0.022 ||
+      // Midpoints and the centroid can all miss a crown across several
+      // 4 m cells. Repeating an endpoint samples one third along the edge.
+      (ab > 8 ** 2 && (centreError(a, b, a, ha, hb, ha) > 0.032 || centreError(a, b, b, ha, hb, hb) > 0.032))
     ) {
       const p: Vec = [x, (a[1] + b[1]) / 2, z]
       support(a, p, c, ha, h, hc, emit)
