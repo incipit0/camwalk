@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
+import { Ray, Vector3 } from 'three'
 import {
   anchorSlots,
   cityBoundary,
@@ -49,6 +50,7 @@ import { collegeGeometry } from '../../client/src/three/Pembroke'
 import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
 import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { safeLanding, followRoute } from '../../client/src/three/navigation'
+import { groundWalk } from '../../client/src/three/groundWalk'
 import { bridgeSection, raised, camDeckHeight } from '../../client/src/three/bridgeProfile'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
@@ -474,6 +476,67 @@ test('The avatar faces travel in all directions and keeps its heading when the c
     world.step()
     assert.equal(p.bodyYaw, heading)
   }
+})
+test('Ground clicks on King’s Parade walk straight to the mark, even within a single map cell', () => {
+  for (const metres of [0.19, 7.42]) {
+    const { p } = land(destinations.parade)
+    const end: Vec2 = [p.x, p.z - metres]
+    const eye = new Vector3(p.x + 1, 2.1, p.z + 3.8)
+    const ray = new Ray(eye, new Vector3(end[0], 0, end[1]).sub(eye).normalize())
+    const walk = groundWalk(world, R, ray, p, 60)
+    assert.ok(walk)
+    const { target, path } = walk
+    assert.ok(distance([target.x, target.z], end) < 0.01)
+    assert.deepEqual(path.at(-1), [target.x, target.z])
+    const guide = followRoute(p, end, path)
+    for (let i = 0; ; i++) {
+      assert.ok(i < 130, 'Took a detour on clear pavement')
+      const motion = guide.step(p, 4, world.timestep)
+      if (typeof motion === 'string') {
+        assert.equal(motion, 'arrived')
+        assert.ok(distance([p.x, p.z], end) < 0.16)
+        break
+      }
+      // The nearest grid point is behind the walker at spawn.
+      assert.ok(motion.z < 0 && Math.abs(motion.x) < 0.01)
+      motor.move(player, capsule, p, motion.x, motion.z, false)
+      world.step()
+    }
+  }
+})
+test('Ground clicks reject sky and stop at the first shop wall instead of selecting pavement beyond it', () => {
+  const { p } = land(destinations.parade)
+  const eye = new Vector3(p.x, standingEyeHeight, p.z)
+  assert.equal(groundWalk(world, R, new Ray(eye, new Vector3(0, 1, 0)), p, 60), undefined)
+  const wall = new Ray(eye, new Vector3(1, -0.1, 0).normalize())
+  assert.equal(groundWalk(world, R, wall, p, 60), undefined)
+})
+test('Ground clicks take a short walk round the market fountain without leaving the square', () => {
+  const [x, z] = fountain
+  const { p } = land([x - 4, z])
+  const end: Vec2 = [x + 4, z]
+  const ray = new Ray(new Vector3(x + 4, 3, z), new Vector3(0, -1, 0))
+  const walk = groundWalk(world, R, ray, p, 60)
+  assert.ok(walk)
+  const guide = followRoute(p, end, walk.path)
+  for (let step = 0; step < 200; step++) {
+    const motion = guide.step(p, 4, world.timestep)
+    if (motion === 'arrived') break
+    if (typeof motion === 'string') assert.fail(motion)
+    motor.move(player, capsule, p, motion.x, motion.z, false)
+    world.step()
+    assert.ok(distance([p.x, p.z], fountain) > 2.2)
+  }
+  assert.ok(distance([p.x, p.z], end) < 0.16)
+})
+test('Ground clicks distinguish the raised King’s College Bridge deck from the water beside it', () => {
+  const { point, height } = bridgeSection(city.bridges.find((bridge) => bridge.id === 'w12727892')!)
+  const { p } = land(point(0.35, 0))
+  const down = ([x, z]: Vec2) =>
+    groundWalk(world, R, new Ray(new Vector3(x, 6, z), new Vector3(0, -1, 0)), p, 60)
+  const deck = down(point(0.5, 0))
+  assert.ok(deck && Math.abs(deck.target.y - height(0.5)) < 0.01)
+  assert.equal(down(point(0.5, 8)), undefined)
 })
 test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard, Cam, market and bridge at different speeds', () => {
   const destinationsWithShops = {

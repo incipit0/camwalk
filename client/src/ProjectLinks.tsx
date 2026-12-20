@@ -13,6 +13,7 @@ const shortcuts = [
   ['Shift + Enter', 'Open Team chat'],
   ['H', 'Hide or show names and controls'],
   ['Tab / Esc / Right-click', 'Release the cursor'],
+  ['Right-click', 'Walk to a spot or change course'],
 ]
 
 export function GitHubLink() {
@@ -73,10 +74,17 @@ export function HelpDialog({ close }: { close: () => void }) {
               Getting around
             </h2>
             <p>
-              Click to look around. Use <strong>WASD</strong> to walk, <strong>Shift</strong> to speed up and{' '}
-              <strong>Space</strong> to jump. Scroll the mouse wheel to zoom. Middle-click or press{' '}
-              <strong>0</strong> to reset zoom. On touchscreens, use the stick to walk, swipe to look and pinch
-              to zoom. The gear adjusts speed, sensitivity and Comfort Mode.
+              Left-click to look around. Right-click to free the cursor, then right-click open ground to walk.
+              Click <strong>Stop walking</strong> or use <strong>WASD</strong> to take over.
+            </p>
+            <p>
+              Use <strong>WASD</strong> to walk, the arrow keys to look, <strong>Shift</strong> to speed up and{' '}
+              <strong>Space</strong> to jump.
+            </p>
+            <p>
+              Scroll the mouse wheel to zoom. Middle-click or press <strong>0</strong> to reset. Use the gear
+              for speed, sensitivity and Comfort Mode. On touchscreens, use the stick, swipe to look and pinch
+              to zoom.
             </p>
           </section>
           <section>
@@ -114,9 +122,9 @@ export function HelpDialog({ close }: { close: () => void }) {
             </h2>
             <p>
               Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic button
-              turns on your microphone. The green badge counts walkers within 25 metres, even with mics off. Tap
-              the online count to see them. Mute players there or in Chat to silence their voice and hide their
-              Global and Team messages.
+              turns on your mic. The green badge counts walkers within 25 m, even with mics off. Tap the online
+              count to see them. Mute there or in Chat to silence a player and hide their Global and Team
+              messages.
             </p>
           </section>
           <section>

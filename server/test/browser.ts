@@ -90,7 +90,7 @@ function waitForZoom(page: Page, zoom: number) {
 async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
   await page.bringToFront()
   const canvas = page.getByLabel('Cambridge 3D world')
-  const hint = page.getByText('Click scene to look', { exact: true })
+  const hint = page.getByText('Left-click to look · Right-click to walk', { exact: true })
   await hint.waitFor()
   // Count lock transitions as well as checking the final state, so a release and recapture cannot pass.
   const changes = await canvas.evaluateHandle((el) => {
@@ -100,6 +100,7 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   })
   await canvas.click()
   await page.waitForFunction(() => document.pointerLockElement !== null)
+  await page.locator('.reticle').waitFor()
   for (let i = 0; i < 2; i++) {
     await page.mouse.down()
     await page.mouse.up()
@@ -174,6 +175,7 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   await page.keyboard.press(release)
   await page.waitForFunction(() => !document.pointerLockElement)
   await hint.waitFor()
+  assert.equal(await page.locator('.reticle').count(), 0)
   assert.deepEqual(await changes.jsonValue(), [true, false])
   if (slot === 0) {
     await canvas.click()
@@ -183,6 +185,10 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     await page.mouse.up({ button: 'right' })
     await hint.waitFor()
     assert.deepEqual(await changes.jsonValue(), [true, false, true, false])
+    assert.equal(await page.locator('.reticle, .city-stop').count(), 0, 'Unlocking must not start a walk')
+    await page.keyboard.down('Shift')
+    assert.equal(await page.locator('.reticle').count(), 0, 'A free cursor stays clear while moving')
+    await page.keyboard.up('Shift')
     // Zoom works over the unlocked canvas, including the drag-look fallback.
     await canvas.hover()
     await page.mouse.wheel(0, -1200)
@@ -220,6 +226,7 @@ async function touchZoom(page: Page) {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(100) })
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(200) })
     await waitForZoom(page, 2)
+    await page.locator('.reticle').waitFor()
     assert.equal(await page.evaluate(() => window.visualViewport?.scale), 1)
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(100) })
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
@@ -255,7 +262,7 @@ async function cameraSettings(page: Page, observer: Page) {
       const accepted = [!window.dispatchEvent(new KeyboardEvent('keydown', key))]
       window.dispatchEvent(new KeyboardEvent('keyup', key))
       const observer = new MutationObserver(() => {
-        if (document.querySelector('.camera-menu') || !document.querySelector('.reticle')) return
+        if (document.querySelector('.camera-menu') || !document.querySelector('.view-tools')) return
         observer.disconnect()
         accepted.push(!window.dispatchEvent(new KeyboardEvent('keydown', key)))
         window.dispatchEvent(new KeyboardEvent('keyup', key))
@@ -665,14 +672,20 @@ async function buyBun(page: Page, observer: Page) {
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 95, p.z + 146) < 2), 'Market teleport failed')
   // The observer can receive the pose before the shopper renders the market.
   await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
-  // Check each frame so we stop as soon as the counter is in reach.
+  // At low frame rates the walk can pass the counter in one Playwright
+  // round trip. Release W in the page as soon as the order prompt appears.
+  const order = 'Order · Market Bakery'
+  await page.evaluate((label) => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.prompt')?.textContent?.includes(label)) return
+      observer.disconnect()
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW' }))
+    })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+  }, order)
   await page.keyboard.down('w')
   try {
-    await page.waitForFunction(
-      () => document.querySelector('.prompt')?.textContent?.includes('Order · Market Bakery'),
-      undefined,
-      { timeout: 5500 }
-    )
+    await page.locator('.prompt').filter({ hasText: order }).waitFor({ timeout: 5500 })
   } finally {
     await page.keyboard.up('w')
   }
@@ -751,7 +764,51 @@ async function walkHelp(page: Page, mobile: boolean) {
   if (mobile) await help.getByRole('button', { name: 'Close' }).click()
   else await page.keyboard.press('Escape')
   await help.waitFor({ state: 'hidden' })
-  await page.locator('.reticle').waitFor()
+  await page.locator('.view-tools').waitFor()
+}
+
+async function groundControls(page: Page, poses: Pose[]) {
+  const canvas = page.getByLabel('Cambridge 3D world')
+  const stop = page.getByRole('button', { name: 'Stop walking' })
+  const aim = page.locator('.reticle')
+  const right = (x: number, y: number) => page.mouse.click(x, y, { button: 'right' })
+  assert.equal(await aim.count(), 0)
+  assert.equal(await canvas.evaluate((el) => getComputedStyle(el).cursor), 'default')
+  const menus = await canvas.evaluateHandle((el) => {
+    const events: boolean[] = []
+    el.addEventListener('contextmenu', (event) => events.push(event.defaultPrevented))
+    return events
+  })
+  await right(240, 130)
+  await page.getByText('Choose open ground to walk there.').waitFor()
+  assert.equal(await stop.count(), 0)
+  assert.deepEqual(await menus.jsonValue(), [true])
+  await menus.dispose()
+
+  // At the initial shoulder angle these pixels hit two different spots on the Parade.
+  await right(640, 440)
+  await stop.waitFor()
+  assert.equal(await page.getByText('Choose open ground to walk there.').count(), 0)
+  await waitUntil(() => poses.some((p) => p.z < -10.35), 'Right-click did not start a walk')
+  await page.screenshot({ path: 'test-results/ground-walk.png' })
+  await right(790, 495)
+  await stop.waitFor({ state: 'hidden' })
+  await waitUntil(() => poses.some((p) => p.x > 7), 'Second right-click did not redirect the walk')
+  assert.equal(await page.evaluate(() => document.pointerLockElement), null)
+  await right(640, 440)
+  await stop.click()
+  await stop.waitFor({ state: 'hidden' })
+  await right(640, 440)
+  await stop.waitFor()
+  await page.keyboard.press('w')
+  await stop.waitFor({ state: 'hidden' })
+  assert.equal(await aim.count(), 0, 'Walking with the cursor free must not restore the reticle')
+  const yaw = poses.at(-1)!.yaw
+  await page.keyboard.down('ArrowRight')
+  await waitUntil(() => Math.abs(poses.at(-1)!.yaw - yaw) > 0.05, 'Arrow key did not turn the camera')
+  assert.equal(await aim.count(), 0, 'Turning with the cursor free must not restore the reticle')
+  await page.keyboard.up('ArrowRight')
+  console.log('Right-click walking, redirection, stop and keyboard takeover passed.')
 }
 
 async function publicVoice(listener: Page) {
@@ -918,6 +975,13 @@ async function publicVoice(listener: Page) {
 try {
   const guest = await browser.newPage({ viewport, permissions: [] })
   await guest.addInitScript(observeMics)
+  const guestPoses: Pose[] = []
+  guest.on('websocket', (ws) =>
+    ws.on('framesent', ({ payload }) => {
+      if (typeof payload === 'string' && payload.startsWith('42["move",'))
+        guestPoses.push(JSON.parse(payload.slice(2))[1])
+    })
+  )
   const landing = new Set<string>()
   guest.on('request', (r) => landing.add(new URL(r.url()).pathname))
   await guest.goto(home)
@@ -1002,6 +1066,7 @@ try {
   assert.equal(await guest.getByTitle('Friends', { exact: true }).count(), 0)
   assert.equal(new URL(guest.url()).search, '')
   await walkHelp(guest, false)
+  await groundControls(guest, guestPoses)
   await publicVoice(guest)
   await guest.close()
   const rowan = await testAccount(home, 'Rowan')
@@ -1096,7 +1161,6 @@ try {
     a.getByLabel('Open city map'),
     a.getByTitle('Camera settings'),
     a.getByText('Eat · 2'),
-    a.locator('.reticle'),
   ]
   for (const element of hud) await element.waitFor()
   await a.keyboard.press('h')
@@ -1110,6 +1174,7 @@ try {
   assert(screenshot.length > 30000, 'Empty screenshot')
   await a.keyboard.press('h')
   for (const element of hud) await element.waitFor()
+  assert.equal(await a.locator('.reticle').count(), 0, 'Restoring the HUD must respect the free cursor')
   await a.getByTitle('Text chat').click()
   const chat = a.getByPlaceholder('Say hello…')
   await chat.pressSequentially('hfpgt')

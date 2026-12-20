@@ -17,6 +17,7 @@ import { axisHeight, halfHeight, radius } from './motor'
 import { streetClear } from './streetPlan'
 import { streetObstacles } from './fixtures'
 import { streetViews } from '../geo/previews'
+import type { GroundWalk } from './groundWalk'
 
 export type Leader = { id: string; pose: Pose; mirror: boolean; warp: boolean; slot: number }
 export type Travel = {
@@ -24,6 +25,7 @@ export type Travel = {
   kind: 'walk' | 'teleport'
   point: Vec2
   label: string
+  ground?: GroundWalk
   leader?: Leader
   meetSlot?: number
 }
@@ -137,8 +139,7 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
 
 // Advance along the same path drawn by the map. Steering only supplies a
 // desired velocity. Every step still goes through the ordinary controller.
-export function followRoute(start: Pose, point: Vec2) {
-  const path = walkingRoute([start.x, start.z], point)
+export function followRoute(start: Pose, point: Vec2, path = walkingRoute([start.x, start.z], point)) {
   let index = 1,
     best = Infinity,
     stalled = 0

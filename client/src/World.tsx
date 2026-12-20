@@ -11,6 +11,8 @@ import type { CameraPreferences } from './CameraSettings'
 import { chime } from './sound'
 import { Avatar, type Effects } from './three/Characters'
 import type { Travel } from './three/navigation'
+import type { GroundWalk } from './three/groundWalk'
+import { WalkMarker } from './three/WalkMarker'
 import { Pilot, samplePose, type Pad } from './three/Pilot'
 import type { Place } from './three/layout'
 import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
@@ -19,6 +21,7 @@ import { StreetConditions } from './three/life/conditions'
 
 type WorldProps = {
   travel: Travel | null
+  walkToGround: (walk?: GroundWalk) => void
   finishTravel: (id: number, message?: string) => void
   notify: (text: string) => void
   socket: Connection
@@ -148,6 +151,7 @@ function Visitor({
 
 export function World({
   travel,
+  walkToGround,
   finishTravel,
   room,
   notify,
@@ -179,6 +183,7 @@ export function World({
     interact(place)
   }
   const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
+  const [touchAim, setTouchAim] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [target, show] = useState<Place>()
   const [deck, onDeck] = useState<PuntMode>()
   const fleet = useMemo(() => hireFleet(me.id), [me.id])
@@ -211,12 +216,22 @@ export function World({
     e.currentTarget.style.setProperty('--sy', pad.current.z * 28 + 'px')
   }
   return (
-    <div className="world">
+    <div
+      className="world"
+      onPointerDownCapture={(e) => setTouchAim(e.pointerType === 'touch')}
+      onPointerMove={
+        touchAim
+          ? (e) => {
+              if (e.pointerType === 'mouse') setTouchAim(false)
+            }
+          : undefined
+      }
+    >
       <PlayScene canvas={canvas} hulls={fleet.hulls} night={night} rain={rain} suspended={!!room.lobby}>
         <StreetDetail />
         <DroppedItems socket={socket} />
         <Pilot
-          {...{ travel, finishTravel }}
+          {...{ travel, walkToGround, finishTravel }}
           walkingSpeed={preferences.walkingSpeed}
           fleet={fleet}
           onDeck={onDeck}
@@ -227,6 +242,7 @@ export function World({
           interact={activate}
           sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
         />
+        <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />
         {[...room.members, ...nearby].map((p) => (
           <Visitor
             key={p.id}
@@ -241,7 +257,7 @@ export function World({
       </PlayScene>
       {!paused && !hudHidden && (
         <>
-          {!deck && (
+          {!deck && (capture === 'locked' || touchAim) && (
             <div className={'reticle' + (target ? ' aimed' : '')} aria-hidden="true">
               <Plus className="reticle-outline" strokeWidth={6} size={20} />
               <Plus strokeWidth={3} size={20} />
@@ -299,10 +315,10 @@ export function World({
             ) : (
               <span className="control-tip" role="status">
                 {capture === 'unavailable'
-                  ? 'Drag or arrows to look'
+                  ? 'Drag to look · Right-click to walk'
                   : capture === 'locked'
                     ? 'Esc or right-click for cursor'
-                    : 'Click scene to look'}
+                    : 'Left-click to look · Right-click to walk'}
               </span>
             )}
           </div>

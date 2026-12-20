@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
-import { MathUtils, Ray, Vector3, Euler } from 'three'
+import { MathUtils, Ray, Raycaster, Vector2, Vector3, Euler } from 'three'
 import {
   canOrderMarket,
   canTipSax,
@@ -29,6 +29,7 @@ import {
 } from '@react-three/rapier'
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
+import { groundWalk, type GroundWalk } from './groundWalk'
 import { cameraGesture, focusLens, wheelZoom } from './zoom'
 import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
@@ -48,6 +49,7 @@ export type Pad = {
 }
 export type PilotProps = {
   travel: Travel | null
+  walkToGround: (walk?: GroundWalk) => void
   walkingSpeed: number
   finishTravel: (id: number, message?: string) => void
   notify: (text: string) => void
@@ -208,19 +210,30 @@ export function Pilot(props: PilotProps) {
       e.preventDefault()
       setZoom(next)
     }
-    // Some browsers dispatch contextmenu on button-up, after the cursor is free.
-    let releasedByRightClick = false
+    // Decide once on pointer-down. A context menu can arrive after unlock.
     function contextMenu(e: MouseEvent) {
-      if (releasedByRightClick && e.button === 2) e.preventDefault()
+      if (e.button === 2) e.preventDefault()
     }
     function down(e: PointerEvent) {
-      releasedByRightClick = e.button === 2 && document.pointerLockElement === canvas
-      if (releasedByRightClick) {
+      if (input.paused) return
+      if (e.button === 2 && e.pointerType === 'mouse') {
         e.preventDefault()
-        controls.unlock()
+        if (document.pointerLockElement === canvas) return controls.unlock()
+        if (transition.effect?.active || current.current.travel?.kind === 'teleport') return
+        canvas.focus({ preventScroll: true })
+        if (pose.current.punt) return current.current.notify('Step ashore before walking.')
+        const bounds = canvas.getBoundingClientRect()
+        const cursor = new Vector2(
+          (2 * (e.clientX - bounds.left)) / bounds.width - 1,
+          1 - (2 * (e.clientY - bounds.top)) / bounds.height
+        )
+        const caster = new Raycaster()
+        caster.setFromCamera(cursor, camera)
+        current.current.walkToGround(
+          groundWalk(world, rapier, caster.ray, beforeSeat.current ?? pose.current, camera.far)
+        )
         return
       }
-      if (input.paused) return
       if (e.button === 1) {
         e.preventDefault()
         setZoom(1)
@@ -332,7 +345,7 @@ export function Pilot(props: PilotProps) {
       mouse.current = undefined
       controls.dispose()
     }
-  }, [camera, gl, pose, socket, pad, transition])
+  }, [camera, gl, pose, socket, pad, transition, world, rapier])
   // The input listeners above are live even if detail is still arriving.
   useOpeningPhase('ready')
 
@@ -363,7 +376,7 @@ export function Pilot(props: PilotProps) {
       guide.current = undefined
       cancel.current = false
     } else if (!paused) {
-      const { id, kind, point, label, leader } = travel
+      const { id, kind, point, label, leader, ground } = travel
       const finish = (message?: string) => {
         guide.current = undefined
         finishTravel(id, message)
@@ -372,7 +385,7 @@ export function Pilot(props: PilotProps) {
         cancel.current = false
         // Rapier may take another step before React removes this follow.
         if (leader) leader.warp = false
-        if (leader || trip.current !== id || guide.current) finish('Walk stopped')
+        if (leader || trip.current !== id || guide.current) finish(ground ? undefined : 'Walk stopped')
         trip.current = id
       } else if (trip.current !== id || leader?.warp) {
         guide.current = undefined
@@ -431,7 +444,7 @@ export function Pilot(props: PilotProps) {
           beforeSeat.current = undefined
           kcc.place(player, p)
         }
-        if (!leader) guide.current = followRoute(p, point)
+        if (!leader) guide.current = followRoute(p, point, ground?.path)
         return
       } else if (leader) {
         const { x, z } = leader.pose
@@ -451,7 +464,8 @@ export function Pilot(props: PilotProps) {
           guide.current = undefined
           if (Math.hypot(p.x - leader.pose.x, p.z - leader.pose.z) > 3)
             finish('No closer walking route to ' + label + '.')
-        } else if (motion === 'arrived') {
+        } else if (motion === 'arrived' && ground) finish()
+        else if (motion === 'arrived') {
           const site = hireApproaches.find(({ pos }) => Math.hypot(point[0] - pos[0], point[1] - pos[1]) < 0.01)
           if (site) {
             p.yaw = p.bodyYaw = Math.atan2(p.x - site.view[0], p.z - site.view[1])
@@ -459,7 +473,8 @@ export function Pilot(props: PilotProps) {
           }
           finish(arrivalMessage([p.x, p.z], point, label))
         } else if (motion === 'unreachable') finish('No walking route found. Try another pin.')
-        else if (motion === 'blocked') finish('The way is blocked. Walk around it or pick another pin.')
+        else if (motion === 'blocked')
+          finish(ground ? 'The way is blocked.' : 'The way is blocked. Walk around it or pick another pin.')
         else {
           dx = motion.x
           dz = motion.z

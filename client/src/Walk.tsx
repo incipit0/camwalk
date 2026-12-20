@@ -35,6 +35,7 @@ import {
   type Waypoint,
 } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
+import type { GroundWalk } from './three/groundWalk'
 import { travelTransition, TravelTransition } from './travelTransition'
 import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
@@ -58,6 +59,7 @@ import './walk.css'
 import './survey.css'
 
 const streetName = (p: Pose) => (p.punt ? 'River Cam' : onSidneyStreet(p) ? 'Sidney Street' : nearbyStreet(p))
+const groundHint = 'Choose open ground to walk there.'
 
 type Props = {
   room: Room
@@ -300,6 +302,14 @@ export function Walk({
     stopTravel()
     if (message) notify(message)
   }
+  function walkToGround(ground?: GroundWalk) {
+    if (!ground) return notify(groundHint)
+    if (toast === groundHint) setToast('')
+    stopTravel()
+    const { x, z } = ground.target
+    // A local movement command leaves any selected map pin in place.
+    setTravel({ id: tripId.current, kind: 'walk', point: [x, z], label: 'Ground', ground })
+  }
   function startTravel(destination: Waypoint, kind: Travel['kind']) {
     stopTravel()
     setWaypoint(destination)
@@ -444,7 +454,7 @@ export function Walk({
           <World
             pipGaze={pipGaze}
             speaking={voice.speaking}
-            {...{ travel, finishTravel, hudHidden }}
+            {...{ travel, walkToGround, finishTravel, hudHidden }}
             {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
             localMove={(p) => {
               currentPosition.current = p
