@@ -12,7 +12,13 @@ export function textureURL(source: string) {
 }
 
 export function previewURL(source: string): string | undefined {
-  return previews[source]
+  // Tone-mapped rooms already load at full detail. Only use their small
+  // JPEGs if the prepared WebP fails to download or decode.
+  return roomExposures[source] ? undefined : previews[source]
+}
+
+export function photoFallbackURL(source: string): string | undefined {
+  return roomExposures[source] ? previews[source] : source
 }
 
 // These façades are visible down King's Parade before their districts

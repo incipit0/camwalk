@@ -3,7 +3,15 @@ import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
 import { shelter, useStreetLevel } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
-import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, skyline, textureURL } from './textureURL'
+import {
+  applyPhotoCrop,
+  photoCrops,
+  photoFallbackURL,
+  photoSizes,
+  roomExposures,
+  skyline,
+  textureURL,
+} from './textureURL'
 import { loadScan } from './scanPreview'
 import { firstUpload } from './firstUpload'
 import { clearDormantPhotos, progressiveTextures, setPhotoActive, startPreview } from './textureDetail'
@@ -163,10 +171,16 @@ function loadPhoto(file: string, usage: Usage) {
     )
   } else if (url !== file || file.endsWith('.webp')) {
     // Memorials and north Sidney Street share this texture among several
-    // meshes. On a WebP miss, repair the same object in original UV space.
-    const original = () => {
+    // meshes. On a WebP miss, repair the same texture for every user.
+    const recover = () => {
+      const forget = () => {
+        local.get(map)?.delete(map)
+        maps.delete(file)
+      }
+      const fallback = photoFallbackURL(file)
+      if (!fallback) return forget()
       new T.ImageLoader().load(
-        file,
+        fallback,
         (image) => {
           map.offset.set(0, 0)
           map.repeat.set(1, 1)
@@ -174,10 +188,7 @@ function loadPhoto(file: string, usage: Usage) {
           map.needsUpdate = true
         },
         undefined,
-        () => {
-          local.get(map)?.delete(map)
-          maps.delete(file)
-        }
+        forget
       )
     }
     // Nearby streets can be mounted behind the camera. Leave those
@@ -185,8 +196,8 @@ function loadPhoto(file: string, usage: Usage) {
     // The original Market Hill WebPs also supply close sash and casement
     // windows. Avoid decoding them synchronously in the middle of a draw.
     const prepared = usage === 'district' && url !== file ? undefined : firstUpload(map, url)
-    if (prepared) void prepared.catch(original)
-    else map = new T.TextureLoader().load(url, undefined, undefined, original)
+    if (prepared) void prepared.catch(recover)
+    else map = new T.TextureLoader().load(url, undefined, undefined, recover)
   } else map = new T.TextureLoader().load(url)
   return map
 }

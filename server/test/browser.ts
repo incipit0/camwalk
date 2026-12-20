@@ -1056,6 +1056,7 @@ try {
       'Missing preview ' + name
     )
   }
+  assert(![...downloads].some((path) => path.startsWith('/assets/standby-')), 'Unexpected room fallback')
   assert(!downloads.has('/materials/setts-normal.jpg'))
   assert(!downloads.has('/materials/setts-rough.jpg'))
   assert(

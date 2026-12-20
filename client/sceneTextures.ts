@@ -108,6 +108,21 @@ async function preparePreview(source: string, path: string) {
   const interior = source.startsWith('/materials/') && photoSizes[source]
   const scan = source.startsWith('/materials/') && !interior
   const input = await readFile(path)
+  if (roomExposures[source]) {
+    // A browser image decoder cannot load the original Radiance file.
+    // Keep the prepared exposure and crop in a small failure-only JPEG.
+    const edge = frontagePreview.edge
+    const quality = 85
+    const { file } = await cachedTexture(
+      source,
+      input,
+      'standby-',
+      [1, sharp.versions, edge, quality],
+      () => sharp(input).resize(edge).jpeg({ quality }).toBuffer(),
+      'jpg'
+    )
+    return file
+  }
   // Check even small skyline photographs for savings. Their first image
   // is requested before the city is assembled, alongside the foreground.
   if (!scan && input.length <= 100_000 && !Object.values(skyline).includes(source)) return
@@ -135,10 +150,11 @@ async function cachedTexture(
   input: Buffer,
   prefix: string,
   recipe: unknown[],
-  render: () => Promise<Buffer>
+  render: () => Promise<Buffer>,
+  extension: 'webp' | 'jpg' = 'webp'
 ) {
   const key = createHash('sha256').update(input).update(JSON.stringify(recipe)).digest('hex').slice(0, 16)
-  const file = prefix + parse(source).name + '-' + key + '.webp'
+  const file = prefix + parse(source).name + '-' + key + '.' + extension
   const path = join(cache, file)
   let bytes = statSync(path, { throwIfNoEntry: false })?.size
   if (!bytes) {
@@ -172,6 +188,7 @@ export function sceneTextures(): Plugin {
         ...materials.filter((f) => f.endsWith('-diff.jpg')).map((f) => '/materials/' + f),
       ].sort()
       const previewSources = [
+        ...Object.keys(roomExposures),
         ...foreground,
         ...Object.values(skyline),
         ...Object.keys(photoSizes).filter((f) => f.startsWith('/materials/')),
