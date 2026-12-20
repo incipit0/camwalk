@@ -45,7 +45,7 @@ import {
 import { clamp, hireBerths, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
 import type { Vec2 } from './geo'
-import { pinGap, sameMapPose } from './geo/arrival'
+import { onPinLevel, pinGap, sameMapPose } from './geo/arrival'
 import { regionalFloor } from './three/walkHeight'
 import {
   coords,
@@ -172,6 +172,7 @@ const status = ({ metres: m, path, waypoint, me }: MapState) => {
   if (m >= 4) return metres(m)
   const gap = waypoint && pinGap(coords(me), waypoint.pos)
   if (gap) return metres(gap) + ' from pin'
+  if (waypoint && !onPinLevel(me.y, waypoint.pos)) return m > 0 ? metres(m) : 'No walking route'
   if (waypoint && regionalCourtNames.has(waypoint.name)) return 'At exterior stop'
   return waypoint && exteriorEntrances.has(waypoint.name) ? 'At entrance' : 'Arrived'
 }

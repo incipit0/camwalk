@@ -26,7 +26,7 @@ import { World } from './World'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
-import { pinGap } from './geo/arrival'
+import { onPinLevel, pinGap } from './geo/arrival'
 import {
   exteriorEntrances,
   resolveWaypoint,
@@ -37,8 +37,6 @@ import {
 import type { Leader, Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
 import { invitationTrip } from './three/companions'
-import { sameLevel } from './three/motor'
-import { walkHeight } from './three/walkHeight'
 import { travelTransition, TravelTransition } from './travelTransition'
 import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
@@ -466,7 +464,7 @@ export function Walk({
                 !p.punt &&
                 open !== 'guide' &&
                 !pinGap([p.x, p.z], waypoint.pos) &&
-                sameLevel(p.y, walkHeight(...waypoint.pos))
+                onPinLevel(p.y, waypoint.pos)
               )
                 setWaypoint(undefined)
             }}

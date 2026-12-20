@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pinGap, arrivalMessage, sameMapPose } from '../../client/src/geo/arrival'
+import { pinGap, arrivalMessage, onPinLevel, sameMapPose } from '../../client/src/geo/arrival'
 import { terrainHeight } from '@camwalk/shared'
 import { sameLevel } from '../../client/src/three/motor'
 import { regionalFloor, walkHeight } from '../../client/src/three/walkHeight'
@@ -25,6 +25,14 @@ test('a pin on the road above a path is reached only on the upper level', () => 
   assert.ok(!sameLevel(path, street))
   assert.ok(sameLevel(street + 0.12, street))
   assert.ok(sameLevel(street, street))
+})
+
+test('the bank beside Jesus Lock is near the pin but below its footbridge', () => {
+  const bank: [number, number] = [222, -974.4]
+  const pin: [number, number] = [223.3, -975.4]
+  assert.equal(pinGap(bank, pin), 0)
+  assert.equal(onPinLevel(walkHeight(...bank), pin), false)
+  assert.equal(onPinLevel(walkHeight(...pin), pin), true)
 })
 
 test('A change of level refreshes the map route even when position and heading are fixed', () => {

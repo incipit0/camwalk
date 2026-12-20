@@ -1,5 +1,6 @@
 import type { Pose } from '@camwalk/shared'
 import { sameLevel } from '../three/motor'
+import { walkHeight } from '../three/walkHeight'
 import type { Vec2 } from './index'
 
 // A teleport can go straight from a towpath to the street above.
@@ -13,6 +14,11 @@ export function sameMapPose(a: Pose, b: Pose) {
 export function pinGap(end: Vec2, pin: Vec2) {
   const gap = Math.hypot(end[0] - pin[0], end[1] - pin[1])
   return gap > 2 ? Math.round(gap) : 0
+}
+
+// A short map distance can hide a substantial climb to the pin.
+export function onPinLevel(feet: number, pin: Vec2) {
+  return sameLevel(feet, walkHeight(...pin))
 }
 
 export function arrivalMessage(end: Vec2, pin: Vec2, label: string) {
