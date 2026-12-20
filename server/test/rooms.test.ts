@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { test, type TestContext } from 'node:test'
 import { io, type Socket } from 'socket.io-client'
 import {
+  blinkCooldownMs,
+  blinkRange,
   camDeckHeight,
   cityBoundary,
   coats,
@@ -833,6 +835,37 @@ test('teleport cues reject spoofed phases, expire and cancel without moving the 
   assert.deepEqual(await flush(), [])
   sender.emit('move', { ...start, z: start.z - teleportDistance }, true)
   assert.deepEqual(await flush(), ['rise', 'fall'])
+})
+
+test('Blink moves once without a lift and corrects invalid or repeated attempts', async (t) => {
+  let now = Date.now()
+  const { join } = await setup(t, ':memory:', () => now)
+  const sender = (await join('Walker')).socket
+  const peer = (await join('Witness')).socket
+  const start = { ...spawn('parade', 0), yaw: 0 }
+  const end = { ...start, z: start.z - blinkRange }
+  const moves: Parameters<ServerEvents['moved']>[] = []
+  const phases: string[] = []
+  peer.on('moved', (...event) => moves.push(event))
+  peer.on('teleport', (_, phase) => phases.push(phase))
+  const rejected = async (point: typeof start, expectedZ: number) => {
+    const warp = next(sender, 'warp')
+    sender.emit('move', point, 'blink')
+    assert.equal((await warp)[0].z, expectedZ)
+  }
+  await rejected({ ...end, z: end.z - 5 }, start.z)
+  await rejected({ ...end, seated: true }, start.z)
+  sender.emit('move', end, 'blink')
+  await rejected(start, end.z)
+  now += blinkCooldownMs
+  const back = next(peer, 'moved', (_, p) => p.z === start.z)
+  sender.emit('move', start, 'blink')
+  await back
+  assert.deepEqual(moves, [
+    [sender.id, end, 'blink'],
+    [sender.id, start, 'blink'],
+  ])
+  assert.deepEqual(phases, [])
 })
 
 test('A vertical teleport broadcasts departure below the bridge and arrival on its deck', async (t) => {

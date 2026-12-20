@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import {
+  blinkCooldownMs,
+  blinkRange,
   canOrderMarket,
   canTipSax,
   clamp,
@@ -19,6 +21,7 @@ import {
   teleportDistance,
   tipCooldownMs,
   voiceRadius,
+  withinCity,
   type TeleportPhase,
   type VoiceLink,
   type ClientEvents,
@@ -38,6 +41,16 @@ import { friendPresence } from './presence'
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 // Prefer the Parade views facing the chapel before using the reverse view.
 const paradeStarts = [0, 2, 3, 4, 5, 1].map((slot) => spawn('parade', slot))
+
+// The client checks the exact terrain and path. Allow one metre of travel
+// since the last pose packet, and a little variation in packet arrival times.
+const castGraceMs = 200
+function inBlinkRange(player: Player, at: Pose) {
+  if (player.seated || player.punt || !at || ![at.x, at.y, at.z].every(Number.isFinite)) return false
+  const distance = Math.hypot(at.x - player.x, at.z - player.z)
+  if (distance > blinkRange + 1) return false
+  return Math.abs(at.y - player.y) <= distance + 1 && withinCity(at.x, at.z)
+}
 
 type Guest = {
   player: Player
@@ -431,10 +444,20 @@ export function createWorld(
         if (rising === false) finishLift()
         if (rising === true && startLift()) lift = setTimeout(finishLift, 2500).unref()
       })
+      let nextBlink = 0
       socket.on('move', (pos, teleport) => {
         if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return finishLift()
         const { bodyYaw } = pos
         if (bodyYaw !== undefined && !Number.isFinite(bodyYaw)) return finishLift()
+        if (teleport === 'blink') {
+          const now = auth?.now?.() ?? Date.now()
+          if (now < nextBlink || lift || pos.seated || pos.punt || !inBlinkRange(player, pos)) {
+            finishLift()
+            socket.emit('warp', player)
+            return
+          }
+          nextBlink = now + blinkCooldownMs - castGraceMs
+        }
         const [x, z] = insetCityPoint(pos.x, pos.z)
         const point: Pose = {
           x,
@@ -494,7 +517,7 @@ export function createWorld(
         if (change || (crossed && !!point.punt)) fleetChanged()
         else if (crossed) socket.emit('fleet', fleet.snapshot(room, player))
         const peers = audience(guest).except(socket.id)
-        if (teleport === true) peers.emit('moved', socket.id, point, true)
+        if (teleport === true || teleport === 'blink') peers.emit('moved', socket.id, point, teleport)
         else peers.emit('moved', socket.id, point)
       })
       // Tips are brief gestures. Use the last accepted pose and the same

@@ -14,6 +14,7 @@ const shortcuts = [
   ['H', 'Hide or show names and controls'],
   ['Tab / Esc / Right-click', 'Release the cursor'],
   ['Right-click', 'Walk to a spot or change course'],
+  ['B', 'Blink up to 6 m'],
 ]
 
 export function GitHubLink() {

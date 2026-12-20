@@ -13,6 +13,7 @@ import { Avatar, type Effects } from './three/Characters'
 import type { Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
 import { WalkMarker } from './three/WalkMarker'
+import { BlinkEffects, type BlinkEffect } from './three/BlinkEffects'
 import { Pilot, samplePose, type Pad } from './three/Pilot'
 import type { Place } from './three/layout'
 import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
@@ -20,6 +21,7 @@ import type { PuntMode } from './three/life/selfHire'
 import { StreetConditions } from './three/life/conditions'
 
 type WorldProps = {
+  pad: MutableRefObject<Pad>
   travel: Travel | null
   walkToGround: (walk?: GroundWalk) => void
   finishTravel: (id: number, message?: string) => void
@@ -54,7 +56,9 @@ function Visitor({
   hudHidden,
   speaking,
   fleet,
+  blinks,
 }: {
+  blinks: MutableRefObject<BlinkEffect[]>
   fleet: HireFleetState
   hudHidden: boolean
   speaking: boolean
@@ -93,12 +97,16 @@ function Visitor({
     }
   }, [socket, player.id, player.pip, ages])
   useEffect(() => {
-    const moved = (id: string, p: Pose, teleport?: boolean) => {
+    const moved: ServerEvents['moved'] = (id, p, teleport) => {
       if (player.id !== id) return
       target.current = p
       // Even a jump across the street changes place in a single step.
       // Interpolating would slide the avatar between the two light columns.
-      if (teleport) remote.current = samplePose(p)
+      if (teleport) {
+        const from = remote.current
+        remote.current = samplePose(p)
+        if (teleport === 'blink' && !document.hidden) blinks.current.push({ at: remote.current, from })
+      }
     }
     const effect: ServerEvents['effect'] = (id, kind) => {
       if (player.id !== id) return
@@ -120,7 +128,7 @@ function Visitor({
       socket.off('effect', effect)
       socket.off('moved', moved)
     }
-  }, [socket, player.id, player.item, pose, ages, tips])
+  }, [socket, player.id, player.item, pose, ages, tips, blinks])
   useFrame((_, dt) => {
     if (pose) return
     const p = remote.current,
@@ -150,6 +158,7 @@ function Visitor({
 }
 
 export function World({
+  pad,
   travel,
   walkToGround,
   finishTravel,
@@ -195,13 +204,14 @@ export function World({
       socket.off('moved', fleet.moved)
     }
   }, [socket, fleet])
-  const pad = useRef<Pad>({ x: 0, z: 0, jump: false, use: false, paused })
+  const blinks = useRef<BlinkEffect[]>([])
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   // The HUD and the Three canvas commit separately. Resume input as the
   // dialog leaves the DOM, even if the canvas is still drawing its last frame.
   useLayoutEffect(() => {
     pad.current.paused = paused
     pad.current.onPauseChange?.(paused)
-  }, [paused])
+  }, [paused, pad])
   function stick(e: React.PointerEvent<HTMLDivElement>) {
     if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId)
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
@@ -236,14 +246,16 @@ export function World({
           onDeck={onDeck}
           notify={notify}
           pipGaze={pipGaze}
-          {...{ socket, pose, pad, lock, show, localMove }}
+          {...{ socket, pose, pad, lock, show, localMove, blinks }}
           interact={activate}
           sensitivity={preferences.sensitivity / 100}
         />
         <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />
+        <BlinkEffects effects={blinks} reduced={reduced || !!preferences.beforeComfort} />
         {[...room.members, ...nearby].map((p) => (
           <Visitor
             key={p.id}
+            blinks={blinks}
             player={p}
             fleet={fleet}
             socket={socket}

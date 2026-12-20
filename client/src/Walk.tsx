@@ -22,7 +22,9 @@ import {
   type MarketStall,
 } from '@camwalk/shared'
 import { type Connection } from './App'
+import { BlinkButton } from './BlinkButton'
 import { World } from './World'
+import type { Pad } from './three/Pilot'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
@@ -90,6 +92,18 @@ export function Walk({
   chatLog,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
+  const [blinkReadyAt, setBlinkReadyAt] = useState(0)
+  const pad = useRef<Pad>({
+    x: 0,
+    z: 0,
+    jump: false,
+    use: false,
+    paused: !!room.lobby,
+    onBlink: (readyAt) => {
+      setBlinkReadyAt(readyAt)
+      mix.current.onBlink?.()
+    },
+  })
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
   const tripId = useRef(0)
@@ -282,11 +296,11 @@ export function Walk({
     }
   }, [travel, teammates])
   useEffect(() => {
-    function track(id: string, pose: Pose, teleport?: boolean) {
+    function track(id: string, pose: Pose, teleport?: boolean | 'blink') {
       const leader = following.current
       if (!leader || leader === 'pending' || leader.id !== id) return
       leader.pose = pose
-      if (teleport && leader.mirror) {
+      if (teleport === true && leader.mirror) {
         leader.warp = true
         if (!open && !waiting) transition.begin()
       }
@@ -368,13 +382,14 @@ export function Walk({
         return
       }
       if (
-        e.defaultPrevented ||
-        (e.target instanceof HTMLElement &&
-          (e.target.isContentEditable || e.target.matches('input, textarea, select')))
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.matches('input, textarea, select'))
       )
         return
-      // Pilot only receives a Travel once the server replies.
-      if (!open && following.current === 'pending' && /^(Key[WASDE]|Space)$/.test(e.code)) stopTravel()
+      // Pilot can consume movement keys before this listener runs, but
+      // only receives the follow command once the server replies.
+      if (!open && following.current === 'pending' && /^(Key[WASDEB]|Space)$/.test(e.code)) stopTravel()
+      if (e.defaultPrevented) return
       if (!open && e.code === 'KeyH') {
         e.preventDefault()
         setHudHidden((hidden) => !hidden)
@@ -451,6 +466,7 @@ export function Walk({
       <TravelTransition.Provider value={transition}>
         <StreetConditions.Provider value={weather}>
           <World
+            pad={pad}
             pipGaze={pipGaze}
             speaking={voice.speaking}
             {...{ travel, walkToGround, finishTravel, hudHidden }}
@@ -578,6 +594,15 @@ export function Walk({
         <VoiceControls voice={voice} open={() => setOpen('voice')} />
       </div>
       <div className="pip-launcher tools">
+        <BlinkButton
+          readyAt={blinkReadyAt}
+          onClick={() => {
+            if (pad.current.paused) return
+            if (following.current === 'pending') stopTravel()
+            pad.current.blink = 'facing'
+            canvas.current?.focus({ preventScroll: true })
+          }}
+        />
         <button className="key bell" aria-keyshortcuts="P" aria-expanded={pip.active} onClick={pip.toggle}>
           <Bell />
           Pip <kbd aria-hidden="true">P</kbd>

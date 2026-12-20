@@ -230,14 +230,14 @@
     font-size: 14px;
   }
 }
-/* Leave room for Pip on the right and held items in the centre. */
+/* Leave room for Blink and Pip on the right and held items in the centre. */
 @media (max-height: 550px) and (orientation: landscape) and (pointer: coarse) {
   .world .prompt:not(.punt-action) {
     left: auto;
-    right: 128px;
+    right: 186px;
     bottom: 20px;
     translate: none;
-    max-width: calc(50vw - 218px);
+    max-width: calc(50vw - 276px);
     min-height: 44px;
     padding: 5px 12px 7px;
     line-height: 1.2;
@@ -248,11 +248,16 @@
     display: none;
   }
 }
+@media (max-width: 900px) and (max-height: 550px) and (orientation: landscape) and (pointer: coarse) {
+  .world .prompt:not(.punt-action) {
+    right: 144px;
+    max-width: calc(50vw - 234px);
+  }
+}
 @media (max-width: 650px) and (max-height: 550px) and (orientation: landscape) and (pointer: coarse) {
   /* Held items sit above this row on narrow phones. */
   .world .prompt:not(.punt-action) {
-    right: 96px;
-    max-width: calc(50vw - 110px);
+    max-width: max(86px, 50vw - 154px);
   }
 }
 /* On short screens the minimap and stick would share a touch target. */
@@ -500,6 +505,60 @@
 .pip-launcher {
   bottom: 25px;
   right: 24px;
+}
+.pip-launcher .blink {
+  position: relative;
+  aspect-ratio: 1;
+  height: auto;
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.blink kbd {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 20px;
+  font:
+    900 13px/18px Nunito,
+    sans-serif;
+  border: 1px solid #fff6;
+  border-radius: 6px;
+  background: #122121;
+}
+.blink:disabled {
+  opacity: 1;
+  transform: none;
+}
+.tool .blink-ring {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.blink-ring circle {
+  fill: none;
+  stroke: #93ffdf;
+  stroke-dasharray: 1;
+  animation: recharge linear;
+}
+@keyframes recharge {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blink-ring {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .blink kbd {
+    display: none;
+  }
+  .pip-launcher.tools .blink {
+    margin-right: 0;
+    min-width: 44px;
+  }
 }
 .key kbd,
 .city-travel kbd {

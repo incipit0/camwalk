@@ -10,15 +10,16 @@ import { streetClear } from './streetPlan'
 import type { WalkPoint } from './WalkMarker'
 
 export type GroundWalk = { target: WalkPoint; path: Vec2[] }
+type Position = Pick<Pose, 'x' | 'y' | 'z'>
+const upright = { x: 0, y: 0, z: 0, w: 1 }
 
 // Use the first solid hit, never the ground behind a wall or under a roof.
-export function groundWalk(
+export function groundAim(
   world: Rapier.World,
   rapier: typeof Rapier,
   ray: Ray,
-  start: Pick<Pose, 'x' | 'y' | 'z'>,
   range: number
-): GroundWalk | undefined {
+): WalkPoint | undefined {
   const fixed = rapier.QueryFilterFlags.ONLY_FIXED
   const cast = new rapier.Ray(ray.origin, ray.direction)
   // Stair guards constrain the controller but do not hide visible ground.
@@ -28,15 +29,16 @@ export function groundWalk(
   const floor = probeFloor(world, rapier, x, z, y)
   if (!floor || Math.abs(y - floor.y) > 0.02 || !streetClear(x, z, radius + 0.04)) return
 
-  const from: Vec2 = [start.x, start.z]
-  const to: Vec2 = [x, z]
-  const target = { x, y, z, normal: hit.normal }
+  return { x, y, z, normal: hit.normal }
+}
+
+function groundTrace(world: Rapier.World, rapier: typeof Rapier, cast?: { player?: Rapier.RigidBody }) {
   // Sweep above kerbs but below the walker's head. The character controller
-  // still handles the actual steps, slopes, and moving obstacles.
+  // handles moving obstacles on a walk. Blinks need to check them now.
+  const fixed = rapier.QueryFilterFlags.ONLY_FIXED
   const shape = new rapier.Capsule(halfHeight - 0.12, radius + 0.01)
-  const upright = { x: 0, y: 0, z: 0, w: 1 }
   const centre = ([x, z]: Vec2, feet: number) => ({ x, y: feet + axisHeight + 0.14, z })
-  if (world.intersectionWithShape(centre(to, y), upright, shape, fixed)) return
+  const blocked = (to: Vec2, y: number) => world.intersectionWithShape(centre(to, y), upright, shape, fixed)
 
   // Trace each shortcut from a known floor. The towpath and the bridge
   // above it can share both map coordinates. A horizontal test alone
@@ -54,11 +56,88 @@ export function groundWalk(
       const next = walkHeight(u, v, ground)
       // A pair of steps can fit in one sample. Larger drops need a route.
       if (Math.abs(next - ground) > 0.5) return
+      // No controller steps between departure and arrival to catch a gap
+      // in the loaded floor, or a hidden stretch of water under a bridge.
+      if (cast && i < steps && !probeFloor(world, rapier, u, v, next)) return
       ground = next
     }
     const delta = { x: dx, y: ground - level, z: dz }
-    if (!world.castShape(centre(a, level), upright, delta, shape, 0, 1, true, fixed)) return ground
+    const hit = world.castShape(
+      centre(a, level),
+      upright,
+      delta,
+      shape,
+      0,
+      1,
+      true,
+      cast ? undefined : fixed,
+      undefined,
+      undefined,
+      cast?.player
+    )
+    if (!hit) return ground
   }
+  return { reach, blocked }
+}
+
+// Blink can stop just short of an obstruction but cannot follow a detour.
+export function blinkTarget(
+  world: Rapier.World,
+  rapier: typeof Rapier,
+  start: Position,
+  direction: Vec2,
+  range: number,
+  player?: Rapier.RigidBody
+): Position | undefined {
+  const length = Math.hypot(...direction)
+  if (!length || !Number.isFinite(length) || !Number.isFinite(range) || range < 0.5) return
+  const from: Vec2 = [start.x, start.z]
+  if (!sameLevel(start.y, walkHeight(...from, start.y))) return
+  const { reach } = groundTrace(world, rapier, { player })
+  const body = new rapier.Capsule(halfHeight, radius + 0.01)
+  function attempt(metres: number) {
+    const x = start.x + direction[0] * (metres / length)
+    const z = start.z + direction[1] * (metres / length)
+    if (!streetClear(x, z, radius + 0.04)) return
+    const level = reach(from, [x, z], start.y)
+    if (level === undefined) return
+    const floor = probeFloor(world, rapier, x, z, level)
+    if (!floor || !sameLevel(floor.y, level)) return
+    // The whole standing capsule must fit, including the uphill side.
+    const y = floor.y + 0.02 + body.radius * (1 / floor.normal.y - 1)
+    const centre = { x, y: y + axisHeight, z }
+    if (world.intersectionWithShape(centre, upright, body, undefined, undefined, undefined, player)) return
+    return { x, y, z }
+  }
+  let best = attempt(range)
+  if (best) return best
+  let lo = 0.5,
+    hi = range
+  while (hi - lo > 0.05) {
+    const mid = (lo + hi) / 2
+    const point = attempt(mid)
+    if (point) {
+      best = point
+      lo = mid
+    } else hi = mid
+  }
+  return best
+}
+
+export function groundWalk(
+  world: Rapier.World,
+  rapier: typeof Rapier,
+  ray: Ray,
+  start: Position,
+  range: number
+): GroundWalk | undefined {
+  const target = groundAim(world, rapier, ray, range)
+  if (!target) return
+  const { x, y, z } = target
+  const from: Vec2 = [start.x, start.z]
+  const to: Vec2 = [x, z]
+  const { reach, blocked } = groundTrace(world, rapier)
+  if (blocked(to, y)) return
 
   // Keep small steps on open pavement exact, even within one map cell.
   const direct = reach(from, to, start.y)

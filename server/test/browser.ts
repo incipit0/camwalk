@@ -750,12 +750,17 @@ async function walkHelp(page: Page, mobile: boolean) {
   const button = page.getByRole('button', { name: 'How to play' })
   assert.equal(await page.getByRole('link', { name: 'CamWalk on GitHub' }).count(), 0)
   const controls = page.locator(
-    '.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key, .pip-launcher .bell'
+    '.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key, .pip-launcher button'
   )
   const pip = page.getByRole('button', { name: 'Pip', exact: true })
   assert.equal(await pip.getAttribute('aria-keyshortcuts'), 'P')
   assert.equal(await pip.locator('kbd[aria-hidden="true"]').innerText(), 'P')
   const bell = await pip.boundingBox()
+  const blink = page.getByRole('button', { name: 'Blink', exact: true })
+  assert.equal(await blink.getAttribute('aria-keyshortcuts'), 'B')
+  assert.equal(await blink.getAttribute('title'), 'Blink up to 6 m')
+  const circle = await blink.boundingBox()
+  assert(circle && bell && circle.x + circle.width < bell.x && Math.abs(circle.y - bell.y) < 5)
   const size = page.viewportSize()!
   assert(bell && size.width - bell.x - bell.width <= 28 && size.height - bell.y - bell.height <= 30)
   assert(
@@ -774,7 +779,11 @@ async function walkHelp(page: Page, mobile: boolean) {
   await help.getByText(/Scroll the mouse wheel to zoom/).waitFor()
   await help.getByRole('heading', { name: 'Shortcuts', exact: true }).waitFor()
   await help.getByRole('heading', { name: 'Pip', exact: true }).waitFor()
-  for (const key of ['M', 'E', 'T']) await help.getByRole('list').getByText(key, { exact: true }).waitFor()
+  for (const key of ['M', 'E', 'T', 'B']) await help.getByRole('list').getByText(key, { exact: true }).waitFor()
+  await help
+    .getByRole('list')
+    .getByText(/Blink up to 6 m$/)
+    .waitFor()
   const github = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
   assert.equal(await github.getAttribute('href'), 'https://github.com/jizhang495/camwalk')
   assert.equal(await github.getAttribute('target'), '_blank')
@@ -996,10 +1005,15 @@ try {
   const guest = await browser.newPage({ viewport, permissions: [] })
   await guest.addInitScript(observeMics)
   const guestPoses: Pose[] = []
+  const blinks: Pose[] = []
   guest.on('websocket', (ws) =>
     ws.on('framesent', ({ payload }) => {
-      if (typeof payload === 'string' && payload.startsWith('42["move",'))
-        guestPoses.push(JSON.parse(payload.slice(2))[1])
+      if (typeof payload !== 'string' || !payload.startsWith('42[')) return
+      const [event, value, flag] = JSON.parse(payload.slice(2))
+      if (event === 'move') {
+        guestPoses.push(value)
+        if (flag === 'blink') blinks.push(value)
+      }
     })
   )
   const landing = new Set<string>()
@@ -1118,6 +1132,42 @@ try {
   assert.equal(await comfort.getAttribute('aria-checked'), 'false')
   assert.equal(await sensitivity.inputValue(), '10')
   assert.equal(await speed.inputValue(), '4.5')
+  await guest.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
+  // The voice check leaves the guest in a portrait phone viewport.
+  await guest.setViewportSize(viewport)
+  const blink = guest.getByRole('button', { name: 'Blink', exact: true })
+  const origin = guestPoses.at(-1)!
+  function checkFacing(from: Pose, to: Pose) {
+    const facing = from.bodyYaw ?? from.yaw
+    const travel = Math.atan2(from.x - to.x, from.z - to.z)
+    assert(Math.cos(facing - to.yaw) < 0.99, 'Camera should be looking away from the walker’s heading')
+    assert(Math.cos(travel - facing) > 0.999, 'Blink followed the camera instead of the walker')
+  }
+  await guest.keyboard.down('ArrowRight')
+  await waitUntil(() => guestPoses.at(-1)!.yaw < origin.yaw - 0.2, 'Camera did not orbit the walker')
+  await guest.keyboard.up('ArrowRight')
+  await blink.click()
+  await waitUntil(() => blinks.length === 1, 'Blink button did not move the walker')
+  assert.ok(Math.abs(Math.hypot(blinks[0].x - origin.x, blinks[0].z - origin.z) - 6) < 0.05)
+  checkFacing(origin, blinks[0])
+  await guest.keyboard.press('b')
+  await guest.locator('.blink:disabled').waitFor()
+  await guest.locator('.blink:enabled').waitFor()
+  assert.equal(blinks.length, 1, 'B bypassed the button cooldown')
+  await guest.mouse.move(850, 510)
+  await guest.keyboard.press('b')
+  await waitUntil(() => blinks.length === 2, 'B did not blink to the free cursor')
+  assert(blinks[1].x > blinks[0].x + 1)
+  // Cursor targeting turned the walker towards the landing while the
+  // camera stayed put. Mouse-look B should continue on that heading.
+  await guest.getByLabel('Cambridge 3D world').click()
+  await guest.waitForFunction(() => document.pointerLockElement !== null)
+  await guest.locator('.blink:enabled').waitFor()
+  await guest.keyboard.press('b')
+  await waitUntil(() => blinks.length === 3, 'Mouse-look B did not move the walker')
+  checkFacing(blinks[1], blinks[2])
+  console.log('Blink targeting and shared cooldown passed.')
   await guest.close()
   const rowan = await testAccount(home, 'Rowan')
   const charlie = await testAccount(home, 'Charlie')
@@ -1206,6 +1256,7 @@ try {
   const hud = [
     a.getByTitle('Travel map'),
     a.getByRole('button', { name: 'Pip', exact: true }),
+    a.getByRole('button', { name: 'Blink', exact: true }),
     a.getByTitle('How to play'),
     a.getByTitle('Text chat'),
     a.getByLabel('Open city map'),
@@ -1227,8 +1278,8 @@ try {
   assert.equal(await a.locator('.reticle').count(), 0, 'Restoring the HUD must respect the free cursor')
   await a.getByTitle('Text chat').click()
   const chat = a.getByPlaceholder('Say hello…')
-  await chat.pressSequentially('hfpgt')
-  assert.equal(await chat.inputValue(), 'hfpgt')
+  await chat.pressSequentially('hfpgtb')
+  assert.equal(await chat.inputValue(), 'hfpgtb')
   assert.equal(sips.get(b), 1)
   await a.keyboard.press('Escape')
   await a.keyboard.press('h')

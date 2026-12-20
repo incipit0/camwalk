@@ -282,6 +282,28 @@ test('Motor notes glide up and down without a high-frequency buzz', () => {
   }
 })
 
+test('Blink plays one centred gust and respects the street sound controls', async (t) => {
+  const { clips, weather, page, ctx, stop } = await setup(t, dock)
+  const blink = weather.onBlink!
+  const before = clips.length
+  blink()
+  const gust = clips.at(-1)!
+  assert.equal(gust.buffer?.frames, Math.ceil(sampleRate * durations.blink))
+  assert.equal(clips.length, before + 1)
+  assert.equal(gust.pan.value, 0)
+  assert.equal(gust.when, ctx.currentTime)
+  page.hidden = true
+  blink()
+  page.hidden = false
+  ctx.state = 'suspended'
+  blink()
+  ctx.state = 'running'
+  stop()
+  assert.equal(weather.onBlink, undefined)
+  blink()
+  assert.equal(clips.length, before + 1)
+})
+
 test('The traveller hears a centred lift and the return starts at full gain on the audio clock', async (t) => {
   const { weather, clips, move, ctx, page, stop } = await setup(t, dock)
   const play = weather.onTeleport!

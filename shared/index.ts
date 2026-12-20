@@ -120,6 +120,8 @@ export function poseDistance(a: Position, b: Position) {
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
+export const blinkRange = 6
+export const blinkCooldownMs = 4000
 export type VoiceScope = 'team' | 'nearby'
 export type PipGaze = {
   x: number
@@ -217,7 +219,7 @@ export interface ClientEvents {
   lobbyChat: (text: string) => void
   startWalk: (done: (started: boolean) => void) => void
   teleport: (rising: boolean) => void
-  move: (point: Pose, teleport?: boolean) => void
+  move: (point: Pose, teleport?: boolean | 'blink') => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
   tip: () => void
@@ -259,7 +261,7 @@ export interface ServerEvents {
   walkersInRange: (players: NearbyWalker[]) => void
   nearbyListeners: (count: number) => void
   teleport: (id: string, phase: TeleportPhase, point: Pose) => void
-  moved: (id: string, point: Pose, teleport?: boolean) => void
+  moved: (id: string, point: Pose, teleport?: boolean | 'blink') => void
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
   tipped: (id: string, origin: Pose) => void

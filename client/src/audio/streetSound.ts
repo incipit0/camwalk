@@ -10,6 +10,7 @@ import { sampleRate, type Effect } from './synthesis'
 type Site = Pick<Pose, 'x' | 'y' | 'z'>
 export type Listening = Conditions & {
   talking: boolean
+  onBlink?: () => void
   onJump?: (pose: Pose) => void
   onTeleport?: (part: 'rise' | 'fall', site?: Site, continuing?: boolean) => (() => void) | undefined
 }
@@ -21,7 +22,7 @@ const ranges = { car: 40, bus: 44, cycle: 19, punt: 26 }
 type Moving = Focus & { speed: number; time: number }
 const silent: Moving = { level: 0, pan: 0, speed: 0, time: -Infinity }
 
-// The unmuted game keeps one synthetic bank (<1 MiB) across room changes. No
+// The unmuted game keeps one synthetic bank (<1.1 MiB) across room changes. No
 // microphone or remote audio is sampled. Worker failure leaves voice and
 // normal control sounds available, and the next unmute retries loading.
 let bank: Promise<Map<Effect, AudioBuffer>> | undefined
@@ -125,10 +126,10 @@ function mixStreet(
   ) {
     const start = typeof where === 'number' ? { pan: where, level: 1 } : focus(where)
     const level = volume * start.level
-    const motor = kind === 'lift' || kind === 'settle' || kind === 'pickup'
-    if (level < 0.0003 || (!motor && active.size >= 24)) return
+    const travel = kind === 'lift' || kind === 'settle' || kind === 'pickup' || kind === 'blink'
+    if (level < 0.0003 || (!travel && active.size >= 24)) return
     const now = ctx.currentTime
-    const amount = !motor && now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
+    const amount = !travel && now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
     const { play, gain, position } = source(kind, start.pan, level * amount)
     if (amount < 1) gain.gain.setTargetAtTime(level, now, fadeTime)
     const sound: Shot = { when: now + delay, gain: gain.gain }
@@ -395,12 +396,18 @@ function mixStreet(
       console.warn('Could not play teleport sound', error)
     }
   }
+  function blink() {
+    if (conditions.current.onBlink !== blink || document.hidden || ctx.state !== 'running') return
+    shot('blink', 0.18, 0, random(0.94, 1.05))
+  }
+  conditions.current.onBlink = blink
   conditions.current.onJump = jump
   conditions.current.onTeleport = teleport
   const tick = () => update(listener.current)
   const timer = window.setInterval(tick, 80)
   document.addEventListener('visibilitychange', tick)
   return () => {
+    if (conditions.current.onBlink === blink) delete conditions.current.onBlink
     if (conditions.current.onJump === jump) delete conditions.current.onJump
     if (conditions.current.onTeleport === teleport) delete conditions.current.onTeleport
     musician()

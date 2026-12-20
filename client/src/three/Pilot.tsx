@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
 import { Ray, Raycaster, Vector2, Vector3, Euler } from 'three'
 import {
+  blinkCooldownMs,
+  blinkRange,
   canOrderMarket,
   canTipSax,
   clamp,
@@ -30,7 +32,8 @@ import {
 } from '@react-three/rapier'
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
-import { groundWalk, type GroundWalk } from './groundWalk'
+import { blinkTarget, groundAim, groundWalk, type GroundWalk } from './groundWalk'
+import type { BlinkEffect } from './BlinkEffects'
 import { besideLeader, companionLanding } from './companions'
 import { initialHeight, walkHeight } from './walkHeight'
 import { cameraGesture, focusLens, wheelZoom } from './zoom'
@@ -46,11 +49,14 @@ export type Pad = {
   x: number
   z: number
   jump: boolean
+  blink?: 'aim' | 'facing'
+  onBlink: (readyAt: number) => void
   use: boolean
   paused: boolean
   onPauseChange?: (paused: boolean) => void
 }
 export type PilotProps = {
+  blinks: MutableRefObject<BlinkEffect[]>
   travel: Travel | null
   walkToGround: (walk?: GroundWalk) => void
   walkingSpeed: number
@@ -105,6 +111,18 @@ export function Pilot(props: PilotProps) {
   const keys = useRef(new Set<string>())
   const previous = useRef<Pose>()
   const nextTip = useRef(0)
+  const cursor = useRef<Vector2>()
+  function cursorRay(point: Vector2) {
+    const bounds = gl.domElement.getBoundingClientRect()
+    const ndc = new Vector2(
+      (2 * (point.x - bounds.left)) / bounds.width - 1,
+      1 - (2 * (point.y - bounds.top)) / bounds.height
+    )
+    const caster = new Raycaster()
+    caster.setFromCamera(ndc, camera)
+    return caster.ray
+  }
+  const nextBlink = useRef(0)
   const body = useRef<RapierRigidBody>(null)
   const collider = useRef<RapierCollider>(null)
   const { world, rapier } = useRapier()
@@ -202,6 +220,7 @@ export function Pilot(props: PilotProps) {
     let blocked = false
     const locked = () => {
       blocked = false
+      clearCursor()
       gesture.reset()
       if (input.paused) return controls.unlock()
       current.current.lock('locked')
@@ -231,6 +250,13 @@ export function Pilot(props: PilotProps) {
     function contextMenu(e: MouseEvent) {
       if (e.button === 2) e.preventDefault()
     }
+    function rememberCursor(e: PointerEvent) {
+      const point = (cursor.current ??= new Vector2())
+      return point.set(e.clientX, e.clientY)
+    }
+    function clearCursor() {
+      cursor.current = undefined
+    }
     function down(e: PointerEvent) {
       if (input.paused) return
       if (e.button === 2 && e.pointerType === 'mouse') {
@@ -239,15 +265,9 @@ export function Pilot(props: PilotProps) {
         if (transition.effect?.active || current.current.travel?.kind === 'teleport') return
         canvas.focus({ preventScroll: true })
         if (pose.current.punt) return current.current.notify('Step ashore before walking.')
-        const bounds = canvas.getBoundingClientRect()
-        const cursor = new Vector2(
-          (2 * (e.clientX - bounds.left)) / bounds.width - 1,
-          1 - (2 * (e.clientY - bounds.top)) / bounds.height
-        )
-        const caster = new Raycaster()
-        caster.setFromCamera(cursor, camera)
+        const ray = cursorRay(rememberCursor(e))
         current.current.walkToGround(
-          groundWalk(world, rapier, caster.ray, beforeSeat.current ?? pose.current, camera.far)
+          groundWalk(world, rapier, ray, beforeSeat.current ?? pose.current, camera.far)
         )
         return
       }
@@ -272,6 +292,7 @@ export function Pilot(props: PilotProps) {
       }
     }
     function swipe(e: PointerEvent) {
+      if (!input.paused && !controls.isLocked && e.pointerType === 'mouse') rememberCursor(e)
       if ((e.pointerType !== 'touch' && (!blocked || !(e.buttons & 1))) || input.paused || controls.isLocked)
         return
       gesture.move(e)
@@ -281,6 +302,8 @@ export function Pilot(props: PilotProps) {
     }
     function reset() {
       keys.current.clear()
+      clearCursor()
+      input.blink = undefined
       trigger.current = false
       pad.current.x = pad.current.z = 0
       pad.current.jump = pad.current.use = false
@@ -291,7 +314,22 @@ export function Pilot(props: PilotProps) {
       if (document.pointerLockElement === canvas) controls.unlock()
     }
     function press(e: KeyboardEvent) {
-      if (input.paused || e.target instanceof HTMLInputElement || e.altKey || e.metaKey || e.ctrlKey) return
+      if (
+        input.paused ||
+        e.isComposing ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input,textarea,select')))
+      )
+        return
+      if (e.code === 'KeyB') {
+        if (e.repeat || e.defaultPrevented) return
+        e.preventDefault()
+        input.blink = 'aim'
+        return
+      }
       if (e.code === 'Digit0' || e.code === 'Numpad0') {
         setZoom(1)
         return
@@ -308,6 +346,7 @@ export function Pilot(props: PilotProps) {
         return
       }
       if (!/^(Key[WASDE]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code)) return
+      if (e.code.startsWith('Arrow')) clearCursor()
       e.preventDefault()
       if (e.repeat) return
       // The browser can release the pointer a frame before the lock event.
@@ -344,6 +383,7 @@ export function Pilot(props: PilotProps) {
     canvas.addEventListener('pointerdown', down)
     canvas.addEventListener('contextmenu', contextMenu)
     canvas.addEventListener('pointermove', swipe)
+    canvas.addEventListener('pointerleave', clearCursor)
     canvas.addEventListener('lostpointercapture', releaseTouch)
     window.addEventListener('pointerup', releaseTouch)
     window.addEventListener('pointercancel', releaseTouch)
@@ -360,6 +400,7 @@ export function Pilot(props: PilotProps) {
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('contextmenu', contextMenu)
       canvas.removeEventListener('pointermove', swipe)
+      canvas.removeEventListener('pointerleave', clearCursor)
       canvas.removeEventListener('lostpointercapture', releaseTouch)
       window.removeEventListener('pointerup', releaseTouch)
       window.removeEventListener('pointercancel', releaseTouch)
@@ -374,6 +415,57 @@ export function Pilot(props: PilotProps) {
   }, [camera, gl, pose, socket, pad, transition, world, rapier])
   // The input listeners above are live even if detail is still arriving.
   useOpeningPhase('ready')
+
+  function sendMove(p: Pose, now: number, jump?: true | 'blink') {
+    previous.current = samplePose(p)
+    if (jump) socket.emit('move', previous.current, jump)
+    else socket.emit('move', previous.current)
+    props.localMove(previous.current)
+    lastEmit.current = now
+  }
+
+  function tryBlink(player: RapierRigidBody, p: Pose) {
+    const blink = pad.current.blink
+    pad.current.blink = undefined
+    const { blinks, travel, notify } = current.current
+    if (pad.current.paused || transition.effect?.active || travel?.kind === 'teleport' || travel?.leader?.warp)
+      return
+    if (p.punt || p.seated) {
+      notify(p.punt ? 'Step ashore first.' : 'Stand up first.')
+      return
+    }
+    const now = performance.now()
+    if (now < nextBlink.current) return
+    // The motor can run several steps per rendered frame. Share a fresh
+    // origin before the cast if the last network update is too far behind.
+    const old = previous.current
+    if (!old || old.punt || old.seated || poseDistance(old, p) > 0.75) sendMove(p, now)
+    // Orbiting the camera keeps the walker's last heading. The free
+    // cursor is the only control that can override it for a Blink.
+    const facing = p.bodyYaw ?? p.yaw
+    let direction: [number, number] = [-Math.sin(facing), -Math.cos(facing)]
+    let distance = blinkRange
+    if (blink === 'aim' && cursor.current && document.pointerLockElement !== gl.domElement) {
+      const point = groundAim(world, rapier, cursorRay(cursor.current), camera.far)
+      if (point) {
+        direction = [point.x - p.x, point.z - p.z]
+        distance = Math.min(distance, Math.hypot(...direction))
+      } else distance = 0
+    }
+    const at = blinkTarget(world, rapier, p, direction, distance, player)
+    if (at) {
+      // Keep the arrival wind around the walker even if a movement
+      // key stays down. Only the departure is fixed to the pavement.
+      const from = samplePose(p)
+      Object.assign(p, at, { bodyYaw: Math.atan2(-direction[0], -direction[1]) })
+      blinks.current.push({ at: p, from })
+      motor.current!.place(player, p)
+      sendMove(p, now, 'blink')
+      nextBlink.current = now + blinkCooldownMs
+      pad.current.onBlink(nextBlink.current)
+      if (travel) cancel.current = true
+    } else notify('No room to blink here.')
+  }
 
   useFrame((_, dt) => props.fleet.step(dt), -3)
   useBeforePhysicsStep(() => {
@@ -398,6 +490,7 @@ export function Pilot(props: PilotProps) {
     let dx = (s * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * scale
     let dz = (-s * Math.sin(p.yaw) - f * Math.cos(p.yaw)) * scale
 
+    if (pad.current.blink) tryBlink(player, p)
     if (!travel) {
       guide.current = undefined
       cancel.current = false
@@ -561,12 +654,8 @@ export function Pilot(props: PilotProps) {
         p.seated !== old.seated) &&
       now - lastEmit.current > 45
     ) {
-      previous.current = samplePose(p)
-      if (teleported.current) socket.emit('move', previous.current, true)
-      else socket.emit('move', previous.current)
+      sendMove(p, now, teleported.current || undefined)
       teleported.current = false
-      props.localMove(previous.current)
-      lastEmit.current = now
     }
     // Ease the lens while keeping look angles immediate.
     focusLens(camera, zoom.current, dt)
