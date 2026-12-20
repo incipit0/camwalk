@@ -33,13 +33,19 @@ def clipped_grass(surface):
     return clipped
 
 
+def millimetres(delta):
+    # Opposite cell clips can land on either side of the same half-mm
+    # tie. Remove sub-nanometre noise before snapping to the shared edge.
+    return round(round(delta * 1000, 6))
+
+
 def cut(x, z, step, surface):
     """Keep the same NW–SE diagonal as the ground height interpolation."""
     faces, shores = [], []
     nw, ne, sw, se = (x, z), (x + step, z), (x, z + step), (x + step, z + step)
 
     def point(a, b):
-        return round((a - x) * 1000), round((b - z) * 1000)
+        return millimetres(a - x), millimetres(b - z)
 
     for corner in (sw, ne):
         half = s.Polygon((nw, se, corner))

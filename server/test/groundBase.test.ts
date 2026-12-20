@@ -80,6 +80,11 @@ test('Indexed grass and stone follow the survey and stop at the mapped Cam', () 
     pavement: { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, area: 0 },
   }
   let banks = 0
+  const joints = new Map<string, number>()
+  function endpoint(x: number, z: number) {
+    const key = Math.round(x * 1000) + ',' + Math.round(z * 1000)
+    joints.set(key, (joints.get(key) ?? 0) + 1)
+  }
   groundTiles(
     (name, { vertices: p, indices }) => {
       assert.ok(p.length / 3 < 65536, 'visual tiles use 16-bit indices')
@@ -106,6 +111,8 @@ test('Indexed grass and stone follow the survey and stop at the mapped Cam', () 
     },
     (x, z, u, v) => {
       banks += Math.hypot(x - u, z - v)
+      endpoint(x, z)
+      endpoint(u, v)
     }
   )
   const { west, east, north, south } = cityBounds
@@ -118,6 +125,8 @@ test('Indexed grass and stone follow the survey and stop at the mapped Cam', () 
   // allowing for millimetre point quantisation and float32 positions.
   assert.ok(Math.abs(pavement.area - 621526.79) < 0.5)
   assert.ok(Math.abs(banks - 15401.6) < 1)
+  // Each bank and island must form a closed loop at millimetre precision.
+  for (const [point, degree] of joints) assert.equal(degree, 2, point)
 })
 
 test('Rapier fields follow both halves of each cell and join the cutouts without gaps', async () => {
