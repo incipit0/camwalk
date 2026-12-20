@@ -335,6 +335,31 @@ test('The Jesus Lane centre dash follows the asphalt over the survey fold at Par
   assert.equal(tick?.count, 1)
 })
 
+test('Rigid triangles shade shared materials per corner, in full and compact batches', (t) => {
+  t.after(beginTextureDetail())
+  const shade = (k: Kit) => k.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#f1ac65', undefined, [0.2, 0.7, 1])
+  const tint = new T.Color('#f1ac65')
+  for (const k of [new Kit(), new Kit('building')]) {
+    shade(k)
+    k.tri([1, 0, 0], [1, 1, 0], [0, 1, 0], '#f1ac65')
+    const model = k.finish()
+    t.after(() => disposeGroup(model))
+    assert.equal(model.children.length, 1)
+    const mesh = model.children[0]
+    assert.ok(mesh instanceof T.Mesh)
+    const color = mesh.geometry.getAttribute('color')
+    assert.equal(color.normalized, k.scope === 'district')
+    for (const [i, scale] of [0.2, 0.7, 1, 1, 1, 1].entries()) {
+      const rgb = new T.Color().fromBufferAttribute(color, i)
+      assert.ok(Math.abs(rgb.r - tint.r * scale) < 0.00001)
+      assert.ok(Math.abs(rgb.g - tint.g * scale) < 0.00001)
+      assert.ok(Math.abs(rgb.b - tint.b * scale) < 0.00001)
+    }
+  }
+  const city = new Kit()
+  assert.throws(() => terrain(city, () => shade(city)), /uniform triangle tint/)
+})
+
 test('Opposite kerb ramps retain their area without a collapsed triangle at either tip', (t) => {
   const group = build((k) => {
     terrain(k, () => {

@@ -11,7 +11,12 @@ import { westShops, westShopTrim } from '../../client/src/three/trinityWest'
 test('Splayed shop reveals face into the opening and the soffit faces down', () => {
   const k = new Kit()
   const counts = { left: 0, right: 0, lintel: 0 }
-  k.tri = (a, b, c) => {
+  k.tri = (a, b, c, tint, _uv, shade) => {
+    assert.equal(tint, '#656565')
+    assert.deepEqual(
+      shade,
+      [a, b, c].map((p) => (p[2] === 0.075 ? 0.2 : 1))
+    )
     const normal = new Vector3(...b).sub(new Vector3(...a)).cross(new Vector3(...c).sub(new Vector3(...a)))
     if (normal.y) {
       assert(normal.y < 0)
@@ -22,8 +27,8 @@ test('Splayed shop reveals face into the opening and the soffit faces down', () 
       counts[a[0] < 0 ? 'left' : 'right']++
     }
   }
-  shopReveal(k, 0, [0.51, 0.075], [0.74, 0.362], 2.72, ['#303030', '#656565'])
-  assert.deepEqual(counts, { left: 4, right: 4, lintel: 4 })
+  shopReveal(k, 0, [0.51, 0.075], [0.74, 0.362], 2.72, '#656565', 0.2)
+  assert.deepEqual(counts, { left: 2, right: 2, lintel: 2 })
 })
 
 test('The 4–6 Trinity Street elevation has six casements per floor and three attic lights', () => {

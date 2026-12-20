@@ -527,10 +527,12 @@ export class Kit {
     })
     this.groundSurface(finish).addConvex(ring, rgb)
   }
-  tri(a: Vec, b: Vec, c: Vec, color: string, coords?: [number, number][]) {
+  // Optional factors shade individual corners of a rigid face in linear light.
+  tri(a: Vec, b: Vec, c: Vec, color: string, coords?: [number, number][], shade?: Vec) {
     const [finish, rgb] = this.tint(color)
     const flat = !coords && projectsOnGround(a, b, c)
     if (this.level === true) {
+      if (shade) throw new Error('Terrain clipping requires a uniform triangle tint')
       const project = (p: Vec, i: number) => {
         const v = this.point.fromArray(p).applyMatrix4(this.base)
         const q: GroundPoint = [v.x, v.y, v.z]
@@ -567,9 +569,10 @@ export class Kit {
       positions[i] = v.x
       positions[i + 1] = v.y + this.level
       positions[i + 2] = v.z
-      colors[i] = rgb.r
-      colors[i + 1] = rgb.g
-      colors[i + 2] = rgb.b
+      const light = shade?.[n] ?? 1
+      colors[i] = rgb.r * light
+      colors[i + 1] = rgb.g * light
+      colors[i + 2] = rgb.b * light
       i += 3
       uv[j++] = coords ? coords[n][0] : flat ? v.x : p[0]
       uv[j++] = coords ? coords[n][1] : flat ? -v.z : p[1]

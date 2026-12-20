@@ -9,24 +9,21 @@ export function shopReveal(
   rear: [halfWidth: number, depth: number],
   front: [halfWidth: number, depth: number],
   head: number,
-  shades: readonly string[]
+  tint: string,
+  inside: number
 ) {
   const [a, back] = rear,
     [b, face] = front
-  const point = (side: number, i: number, y: number): [number, number, number] => {
-    const t = i / shades.length
-    return [x + side * (a + t * (b - a)), y, back + t * (face - back)]
+  type Corner = [number, number, number]
+  // The first two corners lie in the shadow of the recess. Interpolate
+  // to the front edge of each jamb and the underside of the lintel.
+  const strip = (p: Corner, q: Corner, r: Corner, s: Corner) => {
+    k.tri(p, q, r, tint, undefined, [inside, inside, 1])
+    k.tri(p, r, s, tint, undefined, [inside, 1, 1])
   }
-  for (const [i, shade] of shades.entries()) {
-    for (const side of [-1, 1]) {
-      const l = side > 0 ? i : i + 1,
-        r = side > 0 ? i + 1 : i
-      k.tri(point(side, l, 0), point(side, r, 0), point(side, r, head), shade)
-      k.tri(point(side, l, 0), point(side, r, head), point(side, l, head), shade)
-    }
-    k.tri(point(-1, i, head), point(1, i, head), point(1, i + 1, head), shade)
-    k.tri(point(-1, i, head), point(1, i + 1, head), point(-1, i + 1, head), shade)
-  }
+  strip([x - a, 0, back], [x - a, head, back], [x - b, head, face], [x - b, 0, face])
+  strip([x + a, head, back], [x + a, 0, back], [x + b, 0, face], [x + b, head, face])
+  strip([x - a, head, back], [x + a, head, back], [x + b, head, face], [x - b, head, face])
   k.box(x, 0.05, face / 2, 2 * b, 0.1, face, 'portland:#a1998d')
   k.box(x, 0.106, (back + face) / 2, a * 1.89, 0.012, (face - back) * 0.89, 'grate:#49423d')
 }

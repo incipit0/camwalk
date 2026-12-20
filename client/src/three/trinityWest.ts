@@ -157,7 +157,8 @@ function arch(k: Kit, { x, radius, number }: Portal) {
     [radius - 0.099, 0.043],
     [radius, 0.309],
     spring,
-    wide ? ['#393639', '#615b55', '#83817c', '#958e82'] : ['#49453d', '#6c665d', '#a5a196', '#d9d1c3']
+    wide ? '#958e82' : '#d9d1c3',
+    wide ? 0.113 : 0.084
   )
   k.box(x, spring + 0.471, 0.067, 2 * radius + 0.052, 0.976, 0.069, 'glass:#766c56')
   k.box(x, spring, 0.183, 2 * radius + 0.129, 0.06, 0.297, tint)
@@ -234,12 +235,7 @@ function roundWindow(k: Kit) {
     x = (left + right) / 2
   // No 35. The door is set behind the leading edge of the curved pane.
   // The left return turns in beside the party column.
-  shopReveal(k, x, [0.569, 0.049], [(right - left) / 2 - 0.084, 0.227], 3.34, [
-    '#251817',
-    '#362021',
-    '#412528',
-    '#482b27',
-  ])
+  shopReveal(k, x, [0.569, 0.049], [(right - left) / 2 - 0.084, 0.227], 3.34, '#482b27', 0.3)
   k.box(left + 0.033, 1.68, 0.177, 0.118, 3.36, 0.284, wine)
   k.box(right - 0.044, 1.674, 0.14, 0.099, 3.349, 0.189, wine)
   k.box(x, 3.346, 0.154, right - left, 0.075, 0.319, wine)

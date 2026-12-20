@@ -26,7 +26,7 @@ function print(k: Kit, x: number, y: number, width: number, subject: 'chapel' | 
   const skyline = subject === 'chapel',
     h = width * (skyline ? 0.76 : 1.13),
     ink = skyline ? '#483247' : '#163e51'
-  k.box(x + 0.018, y - 0.024, 0.081, width + 0.206, h + 0.206, 0.012, '#a49b89')
+  k.box(x + 0.022, y - 0.034, 0.081, width + 0.219, h + 0.219, 0.012, '#a39784')
   k.box(x, y, 0.102, width + 0.204, h + 0.204, 0.041, ink)
   k.box(x, y, 0.126, width + 0.163, h + 0.163, 0.012, '#fff8e9')
   k.box(x, y, 0.139, width, h, 0.01, skyline ? '#f5b989' : subject === 'moon' ? '#303058' : '#77b7bb')
@@ -71,11 +71,59 @@ function print(k: Kit, x: number, y: number, width: number, subject: 'chapel' | 
   }
 }
 
+type Corner = [number, number, number]
+
+// Mirror the sampled half profile of the case. At each height estimate
+// the light at the jamb, at the shoulder, beneath the lamp and between
+// lamps. The narrow bay has one lamp. Sun and shadows still reach the wall.
+function backdrop(k: Kit, centre: number, span: number) {
+  const columns = span > 1.5 ? [-0.5, -0.41, -0.269, 0, 0.269, 0.41, 0.5] : [-0.5, -0.29, 0, 0.29, 0.5]
+  const levels = [
+    [0.6, 0.2, 0.32, 0.36, 0.34],
+    [0.87, 0.31, 0.56, 0.66, 0.6],
+    [1.39, 0.44, 0.72, 0.87, 0.75],
+    [1.99, 0.43, 0.79, 1, 0.7],
+    [2.34, 0.36, 0.67, 1, 0.55],
+    [2.53, 0.26, 0.45, 0.58, 0.42],
+    [2.76, 0.15, 0.21, 0.22, 0.21],
+  ]
+  const wall = levels.map(([height, ...light]) =>
+    columns.map((x, i) => ({
+      point: [centre + span * x, height, 0.0745] as Corner,
+      shade: light[Math.min(i, columns.length - 1 - i)],
+    }))
+  )
+  type Sample = (typeof wall)[number][number]
+  const face = (a: Sample, b: Sample, c: Sample) =>
+    k.tri(a.point, b.point, c.point, '#faf1dc', undefined, [a.shade, b.shade, c.shade])
+  for (let y = 1; y < wall.length; y++) {
+    const lower = wall[y - 1],
+      upper = wall[y]
+    for (let i = 1; i < columns.length; i++) {
+      face(lower[i - 1], lower[i], upper[i])
+      face(lower[i - 1], upper[i], upper[i - 1])
+    }
+  }
+}
+
 function vessel(k: Kit, x: number, pedestal: number, h: number, r: number, glaze: string) {
   const y = 0.642 + pedestal
+  k.box(x, 0.646, 0.306, 0.394, 0.008, 0.334, '#b7ac9b')
   k.box(x, y - pedestal / 2, 0.308, 0.366, pedestal, 0.308, '#f3ece0')
-  k.box(x, y - 0.026, 0.464, 0.072, 0.033, 0.006, '#c9b99d')
-  k.cyl(x, y + 0.001, 0.32, r * 0.754, r * 0.754, 0.004, '#aa9983', 10)
+  panel(k, x, y - 0.026, 0.466, 0.072, 0.033, '#b5a589')
+  // Match the foot of the pot and fade its shadow out on the stand.
+  const rim = (i: number, f: number): Corner => {
+    const angle = (i * Math.PI) / 5
+    return [x + r * f * Math.sin(angle), y + 0.002, 0.32 + r * f * Math.cos(angle)]
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = rim(i, 0.62),
+      b = rim(i, 0.98)
+    const c = rim(i + 1, 0.98),
+      d = rim(i + 1, 0.62)
+    k.tri(a, b, c, '#f3ece0', undefined, [0.13, 1, 1])
+    k.tri(a, c, d, '#f3ece0', undefined, [0.13, 1, 0.13])
+  }
   k.cyl(x, y + h * 0.305, 0.32, r, r * 0.654, h * 0.61, glaze, 10)
   k.cyl(x, y + h * 0.754, 0.32, r * 0.48, r, h * 0.29, glaze, 10)
   k.cyl(x, y + h * 0.948, 0.32, r * 0.48, r * 0.48, h * 0.106, '#bd9966', 10)
@@ -95,16 +143,7 @@ function gallery(k: Kit, w: number) {
   // This setback centres the bright rear exhibition room in the existing
   // shopWindow panorama. The live pane sits in front in the door frame.
   k.box(door, 1.423, 0.033, 1.372, 2.772, 0.066, 'shopWindow:#dfd6c6')
-  shopReveal(k, door, [0.602, 0.139], [0.913, 0.488], 2.773, [
-    '#77716a',
-    '#807a72',
-    '#89837b',
-    '#928c84',
-    '#9b958d',
-    '#a49e96',
-    '#ada79f',
-    '#b6b0a8',
-  ])
+  shopReveal(k, door, [0.602, 0.139], [0.913, 0.488], 2.773, '#b6b0a8', 0.38)
   k.box(door, 1.269, 0.153, 1.092, 1.986, 0.009, pane)
   for (const s of sides) {
     k.box(door + s * 0.59, 1.436, 0.128, 0.094, 2.69, 0.126, grey)
@@ -131,7 +170,7 @@ function gallery(k: Kit, w: number) {
   ]) {
     const c = (l + r) / 2,
       span = r - l
-    k.box(c, 1.688, 0.061, span, 2.208, 0.027, '#e3ded2')
+    backdrop(k, c, span)
     k.box(c, 0.314, 0.266, span, 0.613, 0.511, stone)
     k.box(c, 0.601, 0.32, span + 0.044, 0.082, 0.479, frame)
     k.box(c, 1.699, 0.489, span, 2.117, 0.008, pane)
@@ -170,13 +209,7 @@ function gallery(k: Kit, w: number) {
 }
 function giles(k: Kit, w: number) {
   k.box(0, 1.485, 0.019, w, 2.964, 0.046, 'shopWindow:#c7b495')
-  shopReveal(k, 0, [0.583, 0.112], [0.724, 0.378], 2.762, [
-    '#524635',
-    '#6b5d47',
-    '#7a6c56',
-    '#8c806c',
-    '#9c9081',
-  ])
+  shopReveal(k, 0, [0.583, 0.112], [0.724, 0.378], 2.762, '#9c9081', 0.21)
   k.box(0, 1.319, 0.094, 0.982, 1.834, 0.008, pane)
   for (const y of [0.264, 2.279, 2.738]) k.box(0, y, 0.103, 1.138, y < 1 ? 0.284 : 0.092, 0.061, 'wood:#98582d')
   for (const s of sides) {
