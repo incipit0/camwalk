@@ -4,6 +4,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
 import { useTravelTransition } from '../travelTransition'
+import { fitStairFeet } from './avatarSteps'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
@@ -1086,6 +1087,7 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
           sleeve.scale.y = 1
         }
       }
+      fitStairFeet(body, pose.current, person.rotation.y, walk, m.move)
     }
     hand.visible = !!gift && !controlling && !clipped
     if (gift && hand.visible) {

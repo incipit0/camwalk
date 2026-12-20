@@ -51,5 +51,5 @@ export const anchorSteps = (() => {
     if (t < -1e-8 || t > 1 + 1e-8 || Math.abs(dx * c - dz * s) > half * 0.1 + 1e-8) return
     return rise + (foot - rise) * t
   }
-  return { side, rise, foot, run, heightAt }
+  return { side, rise, foot, run, heightAt, climbYaw: Math.atan2(-s, -c), treads: 17, nosing: 0.051 }
 })()

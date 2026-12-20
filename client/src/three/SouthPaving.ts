@@ -905,7 +905,7 @@ function silverBridge(k: Kit) {
   const { side, rise, run, foot } = anchorSteps
   const [sx, sz] = side(0, 0)
   const stairHalf = length(side(-1, 0), side(0, 0))
-  const count = 17,
+  const count = anchorSteps.treads,
     drop = rise - foot
   k.at(sx, foot, sz, angle, () => {
     // A flush landing bridges the parapet recess. Centre each tread on
@@ -914,7 +914,7 @@ function silverBridge(k: Kit) {
     for (let i = 0; i < count; i++) {
       const y = drop * (1 - (i + 0.5) / count)
       k.box(0, y / 2 - 0.08, -(run * (i + 0.5)) / count, 2 * stairHalf, y + 0.16, run / count, worn)
-      k.box(0, y - 0.018, -(run * (i + 1)) / count, 2 * stairHalf, 0.043, 0.051, pale)
+      k.box(0, y - 0.018, -(run * (i + 1)) / count, 2 * stairHalf, 0.043, anchorSteps.nosing, pale)
     }
     for (const s of [-stairHalf, stairHalf]) {
       const rail = 'metal:#363733'
