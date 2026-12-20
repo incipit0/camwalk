@@ -21,9 +21,8 @@ export const buildings = city.buildings.filter(
 )
 export const bridges = city.bridges.filter((f) => !!f.tags.highway)
 
-// These nine flights project beyond otherwise closed facades. A single
-// guard per flight keeps walkers and landings outside the first tread.
-// Keep the graded approach to staircase A clear up to its doors.
+// Closed entrances project beyond the walls. Keep walkers outside
+// the first tread or, at the level entrance, the timber doors.
 export const closedSteps: Feature[] = []
 function closedFlight(f: Feature, i: number, a: number, b: number, half: number, depth: number, offset = 0) {
   const p = f.points,
@@ -55,9 +54,32 @@ for (const b of buildings) {
     for (const i of [10, 15]) closedFlight(b, i, i + 1, i - 1, 1.695, 1.269)
     for (const i of [31, 33, 44, 47, 48]) closedFlight(b, i, i + 1, i - 1, 1.365, 1.269)
     closedFlight(b, 0, 1, 57, 1.365, 1.23)
+    closedFlight(b, 25, 25, 24, 1.268, 0.25)
   }
   // Include the projecting piers beside the Corpus gate.
   if (b.id === 'w148880379') closedFlight(b, 46, 53, 39, 2.675, 0.635, 0.139)
+  // The shopfront rails and corner door turn the mapped square corner.
+  // Follow their outer edges and the two entrance steps on Silver Street.
+  if (b.id === 'w157588880')
+    entranceRings.set(b, [
+      p[0],
+      [10.216, 165.476],
+      [11.696, 174.439],
+      [11.94, 174.554],
+      [11.327, 175.482],
+      [10.896, 175.374],
+      [-0.504, 178.375],
+      [-0.601, 178.002],
+      [-1.273, 178.179],
+      [-1.19, 178.496],
+      [-2.596, 178.867],
+      [-2.679, 178.549],
+      [-13.242, 181.33],
+      [-13.158, 181.648],
+      [-14.565, 182.018],
+      [-14.648, 181.7],
+      ...p.slice(2),
+    ])
   if (b.id === hiltonPorch.roofId) entranceRings.set(b, hiltonDoors)
   if (b.id === 'w273015950') entranceRings.set(b, arcadeEntrance(p))
   if (b.id === 'w1288648592')

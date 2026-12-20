@@ -1461,6 +1461,26 @@ test('Rapier reaches all Green Street approaches in order and crosses the bend i
   assertGuidedWalk(here, east, 5.5, 'East towards Sidney Street')
 })
 
+test('The graded walk to Wilkins staircase A stays open up to the low sill', () => {
+  const court: Vec2 = [-24.56, 0.06]
+  const sill: Vec2 = [-23.97, 6.12]
+  assert.ok(!land(sill).snapped)
+  const p = assertGuidedWalk(court, sill, 4, 'Towards Wilkins A')
+  assert.ok(distance([p.x, p.z], sill) < 0.7)
+  assertGuidedWalk(sill, court, 12.8, 'Return to the court')
+})
+
+test('The diagonal shop door and projecting plinth stay clear of the Silver Street pavement', () => {
+  for (const point of [
+    [11.302, 175.349],
+    [-0.208, 178.283],
+  ] as Vec2[]) {
+    assert.ok(!streetClear(...point))
+    assert.ok(land(point).snapped)
+  }
+  assert.ok(!land([11.99, 175.35]).snapped)
+})
+
 test('Nevile’s Gate stops walkers on either side and leaves Trinity Lane open', () => {
   const oak: Vec2 = [-79.73, -266.09]
   assert.ok(!streetClear(...oak))

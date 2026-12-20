@@ -927,7 +927,10 @@ function grid() {
       f.points,
       Math.max(1, roadWidth(f) * 0.42),
       false,
-      ['Hobsons Passage', 'Market Passage', 'Post Office Terrace', 'Kings Lane'].includes(f.tags.name)
+      // The last cell of the graded walk to staircase A (Wilkins)
+      // falls between the projecting jambs and the paved court.
+      f.id === 'w1053163079' ||
+        ['Hobsons Passage', 'Market Passage', 'Post Office Terrace', 'Kings Lane'].includes(f.tags.name)
     )
   // The aisle between market roofs w400160684 and w400160683 is about
   // two metres wide. Use the same capsule-checked diagonals as Market Passage.

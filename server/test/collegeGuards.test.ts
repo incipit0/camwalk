@@ -29,7 +29,10 @@ test('Wilkins and Corpus stop walkers at the first tread without catching the ca
     }
     // The low sill at A is still reachable, as is the enclosed path
     // alongside the stepped door at the other side of this wing.
-    assert.ok(streetClear(-23.97, 6.12))
+    assert.ok(!streetClear(-25.056, 6.514))
+    assert.ok(streetClear(-23.97, 6.12, 0.36))
+    const approach = walkingRoute([-24.56, 0.06], [-23.97, 6.12]).at(-1)!
+    assert.ok(Math.hypot(approach[0] + 23.97, approach[1] - 6.12) < 0.2)
     assert.ok(walkingRoute([-28.33, 22.2], [-23.3, 21.75]).length > 1)
     assert.ok(walkingRoute([-23.3, 21.75], [-28.33, 22.2]).length > 1)
   } finally {
