@@ -478,6 +478,26 @@ export class Kit {
     for (const p of ring) this.point.fromArray(p).applyMatrix4(this.base).toArray(p)
     this.groundSurface(finish).addConvex(ring, rgb)
   }
+  // The ends AB and CD are vertical. Cut the top and foot together
+  // at terrain boundaries. A ramp narrows to one point at road level.
+  groundWall(a: Vec, b: Vec, c: Vec, d: Vec, color: string) {
+    const left = a[1] !== b[1],
+      right = c[1] !== d[1]
+    if (!left && !right) return
+    const ends = !left ? [a, c, d] : !right ? [a, b, c] : [a, b, c, d]
+    if (this.level !== true) {
+      for (let i = 2; i < ends.length; i++) this.tri(a, ends[i - 1], ends[i], color)
+      return
+    }
+    const [finish, rgb] = this.tint(color)
+    const ring = ends.map((p): GroundPoint => {
+      const v = this.point.fromArray(p).applyMatrix4(this.base)
+      const q: GroundPoint = [v.x, v.y, v.z]
+      q.uv = [p[0], p[1]]
+      return q
+    })
+    this.groundSurface(finish).addConvex(ring, rgb)
+  }
   tri(a: Vec, b: Vec, c: Vec, color: string, coords?: [number, number][]) {
     const [finish, rgb] = this.tint(color)
     const flat = !coords && projectsOnGround(a, b, c)

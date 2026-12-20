@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Raycaster, Vector3 } from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { allTrees } from '../../client/src/geo/trees'
 import { bridgeSection, camDeckHeight, deckSteps, silverFootway } from '../../client/src/three/bridgeProfile'
+import { build, disposeGroup, terrain } from '../../client/src/three/kit'
 import { eachPavementTriangle, pavementLift } from '../../client/src/three/pavementHeight'
 import {
   localFootway,
@@ -237,5 +239,30 @@ test('The walking mesh follows Silver Street crossfall through the banks and the
     const lift = pavementLift(x, z)
     assert.ok(lift > 0.05)
     assert.ok(Math.abs(terrainHeight(x, z) + lift - top[i]) < 0.001)
+  }
+})
+
+test('Raised and dropped pavements meet the grass when viewed from the verge', () => {
+  for (const [id, index, x, z, u, v] of [
+    ['w3994572', 3, -27.1947, -974.0455, -30.5742, -975.6505], // Hertford Street
+    ['w397118956', 1, 293.6172, -1378.2242, 297.0372, -1379.3659], // Lilywhite Drive
+  ] as const) {
+    const road = region.roads.find((f) => f.id === id)!
+    const model = build((k) => {
+      // Exercise the real clipping and raycasting without browser texture loads.
+      const triangle = k.tri.bind(k)
+      k.tri = (a, b, c) => triangle(a, b, c, '#888')
+      const edge = k.groundWall?.bind(k)
+      if (edge) k.groundWall = (a, b, c, d) => edge(a, b, c, d, '#888')
+      terrain(k, () => raisedFootway(road, index, 1, roadSection(road, index), k))
+    })
+    const eye = new Vector3(x, walkHeight(x, z) + 1.68, z)
+    for (const offset of [-0.042, -0.068, -0.097]) {
+      const target = new Vector3(u, terrainHeight(u, v) + offset, v)
+      const ray = new Raycaster(eye, target.clone().sub(eye).normalize())
+      const hit = ray.intersectObject(model, true)[0]
+      assert.ok(hit && hit.point.distanceTo(target) < 0.002, id + ' rear edge')
+    }
+    disposeGroup(model)
   }
 })

@@ -5,6 +5,7 @@ import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection
 export { localFootway, roadSection, streets } from './roadSection'
 
 type Point = [number, number, number]
+type Painter = Pick<Kit, 'tri'> & Partial<Pick<Kit, 'groundWall'>>
 type Top = (a: Point, b: Point, c: Point, d: Point) => void
 
 // The north approach of the Hills Road deck already carries this entire
@@ -57,7 +58,7 @@ export function raisedFootway(
   index: number,
   side: number,
   section: ReturnType<typeof roadSection>,
-  k?: Kit,
+  k?: Painter,
   emit?: Top
 ) {
   const profile = profiles.get(f)
@@ -103,11 +104,15 @@ export function raisedFootway(
       capB = pos(v, 0.17, r)
     quad(frontA, capA, capB, frontB, 'stone:#b2ada3')
     quad(capA, backA, backB, capB, 'pavement:#cbc5b9')
-    if (l || r) {
-      quad(pos(u, 0, 0), frontA, frontB, pos(v, 0, 0), 'stone:#807a6f')
-      if (backA[1] > -0.037 || backB[1] > -0.037)
-        quad(backA, pos(u, width, 0), pos(v, width, 0), backB, 'stone:#8d887c')
+    function edge(p: Point, q: Point, r: Point, s: Point, material: string) {
+      if (k?.groundWall) k.groundWall(p, q, r, s, material)
+      else quad(p, q, r, s, material)
     }
+    if (l || r) edge(pos(u, 0, 0), frontA, frontB, pos(v, 0, 0), 'stone:#807a6f')
+    // Outer grass tiles sit 10 cm below the terrain. Continue the
+    // rear stone through the gap, even on the approach to a ramp.
+    const toe = (t: number) => point(t, side * (half + width), -0.105)
+    edge(backA, toe(u), toe(v), backB, 'stone:#8d887c')
   }
   let prev = start
   for (const s of knots)

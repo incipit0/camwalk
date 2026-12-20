@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
-import { build, disposeGroup, Kit } from '../../client/src/three/kit'
+import { build, disposeGroup, Kit, terrain } from '../../client/src/three/kit'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
 function frustum(camera: T.Camera) {
@@ -305,4 +305,32 @@ test('Live plain Kit triangles keep their geometry and pack only the attributes 
       }
     }
   }
+})
+
+test('Opposite kerb ramps retain their area without a collapsed triangle at either tip', (t) => {
+  const group = build((k) => {
+    terrain(k, () => {
+      const at = (x: number, h = 0): [number, number, number] => [x, h, -1002.25]
+      k.groundWall(at(0), at(0), at(12, 0.1), at(12), '#888')
+      k.groundWall(at(12), at(12, 0.1), at(24), at(24), '#888')
+    })
+  })
+  t.after(() => disposeGroup(group))
+  const mesh = group.children[0]
+  assert.ok(mesh instanceof T.Mesh)
+  const { index, attributes } = mesh.geometry
+  assert.ok(index)
+  const triangle = new T.Triangle()
+  let area = 0
+  for (let i = 0; i < index.count; i += 3) {
+    triangle.setFromAttributeAndIndices(
+      attributes.position,
+      index.getX(i),
+      index.getX(i + 1),
+      index.getX(i + 2)
+    )
+    assert.ok(triangle.getArea() > 0)
+    area += triangle.getArea()
+  }
+  assert.ok(Math.abs(area - 1.2) < 0.0001)
 })
