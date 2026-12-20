@@ -3,8 +3,10 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { faceUVs } from '../../client/src/export/faceUVs'
+import { MaterialKit } from '../../client/src/export/materialKit'
 import { portableBuilding } from '../../client/src/export/portable'
 import { windowUV } from '../../client/src/export/materials/interior'
+import { Kit } from '../../client/src/three/kit'
 
 const { validateBuilding } = await import(new URL('../../tools/export/validate.mjs', import.meta.url).href)
 
@@ -130,6 +132,51 @@ test('material-only export separates flat tints, reindexes geometry and refuses 
   mesh.geometry.setAttribute('color', color)
   color.setXYZ(0, 0, 0, 0)
   await assert.rejects(portableBuilding(source, true), /gradient/)
+})
+
+test('Material-only Kit paint preserves scalar shading on one shared ramp', async () => {
+  const draw = (kit: Kit) => {
+    kit.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#f1ac65', undefined, [0.2, 0.2, 1])
+    kit.tri([1, 0, 0], [1, 1, 0], [0, 1, 0], '#ccba98', undefined, [1, 0.53, 0])
+    return kit.finish()
+  }
+  const [plain] = (await portableBuilding(draw(new Kit('building')))).root.children
+  assert(plain instanceof T.Mesh && !plain.material.map)
+  const { root } = await portableBuilding(draw(new MaterialKit()), true)
+  assert.equal(root.children.length, 2)
+  const maps = new Set()
+  for (const [face, part] of root.children.entries()) {
+    assert(part instanceof T.Mesh)
+    const { map, color } = part.material
+    assert(map instanceof T.DataTexture)
+    maps.add(map)
+    assert.equal(map.magFilter, T.LinearFilter)
+    assert.equal(map.minFilter, T.LinearFilter)
+    assert.equal(map.generateMipmaps, false)
+    const row = [0, 0, 0, 255, 255, 255, 255, 255]
+    assert.deepEqual(map.image.data, new Uint8Array([...row, ...row]))
+    assert.equal(part.geometry.attributes.color, undefined)
+    assert.equal(part.geometry.index.count, 3)
+    const { uv } = part.geometry.attributes
+    for (let i = 0; i < 3; i++) {
+      const u = uv.getX(i)
+      assert(u >= 0.25 && u <= 0.75)
+      const sample = color.clone().multiplyScalar(2 * u - 0.5)
+      const expected = new T.Color().fromBufferAttribute(plain.geometry.attributes.color, face * 3 + i)
+      assert(Math.abs(sample.r - expected.r) < 1e-6)
+      assert(Math.abs(sample.g - expected.g) < 1e-6)
+      assert(Math.abs(sample.b - expected.b) < 1e-6)
+    }
+  }
+  assert.equal(maps.size, 1)
+  const textured = new MaterialKit()
+  const uv: [number, number][] = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+  ]
+  textured.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#f1ac65', uv, [0.2, 0.2, 1])
+  await assert.rejects(portableBuilding(textured.finish(), true), /gradient/)
 })
 
 test('engine material calibration records the original paint without changing the Blender copy', async () => {

@@ -91,9 +91,19 @@ export function validateBuilding(
       assert(pbr.baseColorFactor.length === 4 && pbr.baseColorFactor.every(unit), 'Invalid base colour')
     for (const [key, value] of Object.entries({ ...material, ...pbr })) {
       if (!key.endsWith('Texture')) continue
-      ref(g.textures, value.index, key)
+      const texture = ref(g.textures, value.index, key)
       assert.equal(value.texCoord ?? 0, 0, 'Missing UV set')
-      if (material.name !== 'camwalk:sign') {
+      if (material.name === 'camwalk:matteShade' && key === 'baseColorTexture') {
+        assert.equal(colorSource, 'material')
+        assert.equal(material.extras?.generated, 'linear ramp')
+        const sampler = ref(g.samplers, texture.sampler, 'sampler')
+        assert(sampler.magFilter === 9729 && sampler.minFilter === 9729, 'Expected linear filtering')
+        const image = ref(g.images, texture.source, 'image')
+        const { byteOffset, byteLength } = view(image.bufferView)
+        assert(image.mimeType === 'image/png' && byteLength >= 24)
+        assert.equal(bin.readUInt32BE(byteOffset + 16), 2)
+        assert.equal(bin.readUInt32BE(byteOffset + 20), 2)
+      } else if (material.name !== 'camwalk:sign') {
         const credit = material.extras?.credit
         assert(
           credit?.license === 'CC0-1.0' &&

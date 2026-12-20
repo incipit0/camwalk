@@ -17,10 +17,10 @@ function calibrate(material: T.MeshStandardMaterial, warnings: Set<string>) {
   )
 }
 
-// Some engines use the vertex colour slot for packed UVs. Kit gives each
-// triangle a uniform tint, so those consumers can recover the same colours
-// from ordinary PBR factors. Keep each part's vertex buffer compact. A
-// multi-material geometry would repeat the entire buffer in some importers.
+// Some engines use the vertex colour slot for packed UVs. MaterialKit
+// handles plain scalar shading before this step. Other gradients cannot
+// be represented by one tint. Keep each part's vertex buffer
+// compact to avoid repeating the entire buffer in some importers.
 export function materialColors(mesh: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>, warnings: Set<string>) {
   const { attributes, index } = mesh.geometry
   if (!index) throw new Error('Expected indexed building triangles')

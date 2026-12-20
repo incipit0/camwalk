@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { faceUVs } from './faceUVs'
 import { materialColors } from './materialColors'
+import { shadeFinish, shadeRamp } from './materialKit'
 import { finish, type Paint } from './materials/finish'
 import { windowUV } from './materials/interior'
 
@@ -150,6 +151,7 @@ export async function portableBuilding(source: T.Group, splitColors = false) {
   root.name = source.name
   const batches = new Map<Paint, T.Mesh[]>()
   const textures = new Map<string, T.Texture>()
+  let ramp: T.DataTexture | undefined
   const warnings = new Set<string>()
   source.updateWorldMatrix(true, true)
   source.traverseVisible((mesh) => {
@@ -164,6 +166,11 @@ export async function portableBuilding(source: T.Group, splitColors = false) {
   })
   for (const [paint, meshes] of batches) {
     const surface = finish(paint, meshes[0].userData.sign, textures, warnings)
+    if (splitColors && paint.name === shadeFinish && !paint.map) {
+      ramp ??= shadeRamp()
+      surface.material.map = ramp
+      surface.material.userData.generated = 'linear ramp'
+    }
     const mesh = bake(meshes, paint, surface)
     for (const part of splitColors ? materialColors(mesh, warnings) : [mesh]) {
       part.name = surface.material.name + '-' + (root.children.length + 1)

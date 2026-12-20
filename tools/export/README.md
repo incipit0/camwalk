@@ -40,7 +40,7 @@ npm run export:buildings -- --material-colors
 npm run verify:exports -- test-results/building-export/material-colors
 ```
 
-This mode accepts the same `--blocks` list and writes a separate `material-colors/` directory. It groups triangles by linear tint, keeps the texture references shared and can produce many more draw calls. If a triangle has a colour gradient the conversion stops to avoid losing it. The manifest records the colour source.
+This mode accepts the same `--blocks` list and writes a separate `material-colors/` directory. It groups triangles by linear tint, keeps the texture references shared and can produce many more draw calls. For plain matte paint with scalar shading and no assigned UVs, a shared generated 2 × 2 black and white texture reproduces the shading with linear filtering. Other colour gradients still stop conversion to avoid losing them. The manifest records the colour source.
 
 For Earth Online’s material range this copy limits the luminance of untextured dielectric paints to 0.02–0.90. Textured paints keep the same lower limit and allow a white multiplier to preserve texture brightness. The manifest flags adjustments. Affected materials keep the original linear tint in `extras.originalLinearRGB`. The default vertex-colour copy keeps the original tints.
 

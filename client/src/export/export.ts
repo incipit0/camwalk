@@ -46,7 +46,7 @@ export async function exportBuilding(id: string, splitColors = false) {
     })
     manager.onError = (url) => warnings.add('Could not load ' + url)
     manager.itemStart(id)
-    const building = await buildBuilding(id).finally(() => manager.itemEnd(id))
+    const building = await buildBuilding(id, splitColors).finally(() => manager.itemEnd(id))
     source = building.root
     await ready
     const result = await portableBuilding(source, splitColors)

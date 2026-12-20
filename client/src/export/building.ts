@@ -6,6 +6,7 @@ import { paintCoreBuilding } from '../three/Architecture'
 import { buildingDetails } from '../three/blocks'
 import { foundationLevel } from '../three/foundations'
 import { Kit } from '../three/kit'
+import { MaterialKit } from './materialKit'
 
 export type Building = {
   root: Group
@@ -16,7 +17,7 @@ export type Building = {
   origin: [number, number, number]
 }
 
-export async function buildBuilding(id: string): Promise<Building> {
+export async function buildBuilding(id: string, splitColors = false): Promise<Building> {
   const footprint = buildingFootprints.get(id)
   if (!footprint) throw new Error('Unknown building ID ' + id)
   const layer = city.buildings.includes(footprint) ? 'core' : 'region'
@@ -25,7 +26,7 @@ export async function buildBuilding(id: string): Promise<Building> {
 
   // Across a whole pitched roof, adjacent faces must share every lifted
   // edge. Use the aerial survey grid instead of the walk's adaptive splits.
-  const kit = new Kit('building')
+  const kit = splitColors ? new MaterialKit() : new Kit('building')
   paint(kit, id, surveyMesh)
   const body = kit.finish()
   if (!body.children.length) throw new Error('No standalone building geometry for ' + id)
