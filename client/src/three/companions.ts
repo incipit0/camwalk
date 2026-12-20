@@ -1,13 +1,9 @@
 import { poseDistance, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
-import { axisHeight } from './motor'
+import { sameLevel } from './motor'
 import type { safeLanding, Travel } from './navigation'
 
 type Position = Pick<Pose, 'x' | 'y' | 'z'>
-
-// Allow uneven paving, steps and a jumping leader. Two clear walking
-// levels at the same map point are separated by at least one capsule.
-const sameLevel = (a: number, b: number) => Math.abs(a - b) < 2 * axisHeight
 
 export function besideLeader(walker: Position, leader: Position, range: number) {
   return sameLevel(walker.y, leader.y) && poseDistance(walker, leader) < range

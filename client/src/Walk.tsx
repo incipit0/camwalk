@@ -37,6 +37,8 @@ import {
 import type { Leader, Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
 import { invitationTrip } from './three/companions'
+import { sameLevel } from './three/motor'
+import { walkHeight } from './three/walkHeight'
 import { travelTransition, TravelTransition } from './travelTransition'
 import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
@@ -458,8 +460,14 @@ export function Walk({
             localMove={(p) => {
               currentPosition.current = p
               setStreet(streetName(p))
-              // Keep the pin if a route ends on safe ground short of the destination.
-              if (waypoint && !p.punt && open !== 'guide' && !pinGap([p.x, p.z], waypoint.pos))
+              // A path under a bridge can cross the pin without reaching the deck.
+              if (
+                waypoint &&
+                !p.punt &&
+                open !== 'guide' &&
+                !pinGap([p.x, p.z], waypoint.pos) &&
+                sameLevel(p.y, walkHeight(...waypoint.pos))
+              )
                 setWaypoint(undefined)
             }}
             settings={() => setOpen('settings')}

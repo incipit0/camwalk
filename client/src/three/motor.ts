@@ -11,6 +11,13 @@ export const radius = 0.32,
 export const axisHeight = radius + halfHeight + clearance
 export const standingEyeHeight = 1.62
 export const gravity = -20
+
+// Allow steps, uneven paving and a jump. Two walkable levels sharing
+// the same map coordinates must be separated by at least one capsule.
+export function sameLevel(a: number, b: number) {
+  return Math.abs(a - b) < 2 * axisHeight
+}
+
 const maxStep = 0.29
 const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
