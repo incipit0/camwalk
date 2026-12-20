@@ -201,10 +201,7 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
             <p className="fine">
               {scope === 'team'
                 ? 'Your mic reaches only teammates, anywhere on the map.'
-                : 'Walkers using Nearby can hear you within ' +
-                  voiceRadius +
-                  ' metres when your mic is on. The count includes listeners with their mics off.'}
-              {team && ' Switching channels turns your mic off.'}
+                : `Walkers using Nearby can hear you within ${voiceRadius} metres when your mic is on.`}
             </p>
             <h3>Walkers in voice</h3>
             {people.length > 0 && (
