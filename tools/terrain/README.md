@@ -108,8 +108,27 @@ When decoding the grids, the client and server both apply
 [`settleLanding`](../../shared/landingTerrain.ts) before interpolating
 heights. It blends the ground beneath the hire decks into the adjoining
 bank. The target ground heights above the Cam are 3 cm at the Anchor,
-12 cm at Granta Place and 14.5 cm at Mill Lane. The Mill Lane target
-stays 1.5 cm below the bank end of the ramp.
+12 cm at Granta Place and 14.5 cm at Mill Lane. The latter leaves space
+for the setts behind the 23 cm floating landing. The short street edge
+uses the 1 m grid where the water, ticket office and carriageway meet.
+
+At Mill Lane the mapped metal stair w165371914 connects the road centre
+to the boat walk. Reserve the pavement and the turning space before
+placing steps. The [operator’s detailed access notes](https://www.scudamores.com/uploads/ZgmPBshH31hiYV9C.pdf#page=4)
+give a 1.60 m width and total 1.28 m descent across two flights. The
+[December 2020 installation report](https://www.tyha.co.uk/attachments/articles/a230_F%26A%20Magazine%20Issue%204%202020.pdf#page=15)
+describes replacement floating pontoons with constant freeboard. The
+[river photograph](../../client/public/mill-lane/station.jpg) also shows
+the queue and the hire walk close to level. Use a continuous low landing
+and estimate the risers between it and the street. The documents do
+not establish the present number of treads.
+[The station model](../../shared/millStation.ts) places eight 16 cm drops
+below a 1.51 m upper pavement, close to the 1.52 m surveyed street level
+at (−102.63, 277.44). The stair is offset 44 cm from the mapped line to
+clear the corner of the floating office. Paving bounds, the queue width,
+wall returns, the short drop to the north footway and the rise into
+Granta Place are estimates. The street transitions use the same
+triangles for the visible surface, placement and collision.
 
 The approach controls in `generate.py` follow the [central deck profiles](../../shared/bridgeDecks.ts)
 and the regional Wren Bridge in the original direction of each mapped centre

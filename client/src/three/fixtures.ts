@@ -21,7 +21,7 @@ import { mcgrathObstacles } from './blocks/mcgrathEdge'
 import { rigid, type Kit } from './kit'
 import { walkHeight } from './walkHeight'
 
-type Obstacle = { pos: Vec2; r: number; h: number; absolute?: boolean }
+type Obstacle = { pos: Vec2; r: number; h: number; absolute?: boolean; routePad?: number }
 type Fixture = (typeof nodes)[number] & { yaw: number }
 export const streetObstacles: Obstacle[] = [
   ...landmarkObstacles,

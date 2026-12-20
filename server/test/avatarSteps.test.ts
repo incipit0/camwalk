@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Object3D, SphereGeometry, Vector3 } from 'three'
-import type { Pose } from '@camwalk/shared'
+import { BoxGeometry, Object3D, SphereGeometry, Vector3 } from 'three'
+import { millStair, millStairPoint, type Pose } from '@camwalk/shared'
 import { fitStairFeet } from '../../client/src/three/avatarSteps'
 import { anchorSteps } from '../../client/src/three/bridgeProfile'
 
@@ -10,6 +10,14 @@ const { rise, foot, run, side, climbYaw, treads, nosing } = anchorSteps
 function stand(t: number): Pose {
   const [x, z] = side(0, t)
   return { x, y: rise - (rise - foot) * t + 0.073, z, yaw: climbYaw, pitch: 0 }
+}
+
+function atMill(t: number): Pose {
+  const { top, bottom, entrance, turn, apron, count, rise } = millStair
+  const [x, z] = millStairPoint(top + t * (bottom - top))
+  const yaw = Math.atan2(turn[0] - entrance[0], turn[1] - entrance[1])
+  // On this grade the round capsule rests 45 mm above the ramp.
+  return { x, y: apron - rise * count * t + 0.045, z, yaw, pitch: 0 }
 }
 
 function pair(y: number) {
@@ -22,10 +30,14 @@ function pair(y: number) {
 
 test('The display stance leaves landings, other ground, seats and jumps alone', () => {
   const middle = stand(0.5)
+  const mill = atMill(0.5)
   const legs = { hip: pair(0.82), knee: pair(0.46) }
   for (const pose of [
     stand(0),
     stand(1),
+    atMill(0),
+    atMill(1),
+    { ...mill, y: mill.y + 0.45 },
     { ...middle, x: -108, z: 268.8 },
     { ...middle, seated: true },
     { ...middle, y: middle.y + 0.45 },
@@ -38,32 +50,59 @@ test('The display stance leaves landings, other ground, seats and jumps alone', 
   }
 })
 
-test('A visitor facing uphill or downhill can rest a boot on the Anchor steps', () => {
-  const oval = new SphereGeometry(1, 12, 8)
-  oval.scale(0.096, 0.043, 0.162).translate(0, -0.417, -0.055)
-  const sole = oval.getAttribute('position')
+function checkBoot(
+  station: (t: number) => Pose,
+  treadAt: (t: number, offset: number) => number,
+  halfRise: number
+) {
+  // The rounded toe or the heel can reach the next tread before
+  // the sole. Include all three pieces from shoe() in Characters.
+  const shoe = [
+    new SphereGeometry(1, 12, 8).scale(0.091, 0.085, 0.156).translate(0, -0.369, -0.05),
+    new SphereGeometry(1, 12, 8).scale(0.096, 0.043, 0.162).translate(0, -0.417, -0.055),
+    new BoxGeometry(0.148, 0.066, 0.118).translate(0, -0.411, 0.016),
+  ]
   const v = new Vector3()
   for (const direction of [1, -1]) {
     const gaps: number[] = []
     for (let i = 0; i <= 60; i++) {
       const t = 0.2 + i / 100
-      const p = Object.freeze(stand(t))
+      const p = Object.freeze(station(t))
       const legs = { hip: pair(0.82), knee: pair(0.46) }
-      fitStairFeet(legs, p, direction === 1 ? climbYaw : climbYaw + Math.PI, 0, 0)
+      fitStairFeet(legs, p, direction === 1 ? p.yaw : p.yaw + Math.PI, 0, 0)
       const boot = legs.knee[0]
       boot.updateMatrix()
       let gap = Infinity
-      for (let j = 0; j < sole.count; j++) {
-        v.fromBufferAttribute(sole, j).applyMatrix4(boot.matrix)
-        const index = Math.floor((t + (direction * v.z - nosing / 2) / run) * treads)
-        const top = rise - ((index + 0.5) * (rise - foot)) / treads
-        gap = Math.min(gap, p.y + v.y - top)
+      for (const part of shoe) {
+        const vertices = part.getAttribute('position')
+        for (let j = 0; j < vertices.count; j++) {
+          v.fromBufferAttribute(vertices, j).applyMatrix4(boot.matrix)
+          const top = treadAt(t, direction * v.z)
+          gap = Math.min(gap, p.y + v.y - top)
+        }
       }
       gaps.push(Math.abs(gap))
     }
     gaps.sort((a, b) => a - b)
     assert.ok(gaps[30] < 0.03)
-    assert.ok(gaps[60] < (rise - foot) / (2 * treads))
+    assert.ok(gaps[60] < halfRise)
   }
-  oval.dispose()
+  for (const part of shoe) part.dispose()
+}
+
+test('A visitor facing uphill or downhill can rest a boot on the Anchor steps', () => {
+  const drop = (rise - foot) / treads
+  checkBoot(
+    stand,
+    (t, offset) => {
+      const index = Math.floor((t + (offset - nosing / 2) / run) * treads)
+      return rise - (index + 0.5) * drop
+    },
+    drop / 2
+  )
+})
+
+test('Boots follow the half-tread offset in both directions at Mill Lane', () => {
+  const { apron, count, rise, tread } = millStair
+  checkBoot(atMill, (t, offset) => apron - rise * Math.round(t * count + offset / tread), rise / 2)
 })

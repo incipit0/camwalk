@@ -1,11 +1,20 @@
 import { MathUtils, type Object3D } from 'three'
-import type { Pose } from '@camwalk/shared'
+import { millGate, millStair, millStairHeight, type Pose } from '@camwalk/shared'
 import { anchorSteps } from './bridgeProfile'
 
 type Legs = { hip: Object3D[]; knee: Object3D[] }
 
+const { road, end } = millStair
+const millSteps = {
+  rise: millStair.apron,
+  foot: millGate.height,
+  run: millStair.bottom - millStair.top,
+  climbYaw: Math.atan2(end[0] - road[0], end[1] - road[1]),
+  treads: millStair.count,
+}
+
 // The capsule uses one continuous incline. Keep it, the eyes and the
-// network pose there. Shorten the visible stride to fit the stone steps.
+// network pose there. Shorten the visible stride to fit the steps.
 export function fitStairFeet(
   legs: Legs,
   { x, y, z, seated, punt }: Pose,
@@ -14,12 +23,15 @@ export function fitStairFeet(
   motion: number
 ) {
   if (seated || punt) return
-  const { heightAt, rise, foot, run, climbYaw, treads, nosing } = anchorSteps
-  const h = heightAt(x, z)
+  const anchor = anchorSteps.heightAt(x, z)
+  const h = anchor ?? millStairHeight(x, z)
   if (h === undefined) return
-  // Blend at both ends. The bottom of the capsule rests about 73 mm
-  // above the ramp. As a jump leaves this support release the legs.
-  const weight = MathUtils.smoothstep(Math.min(h - foot, rise - h, 0.27 - Math.abs(y - h)), 0, 0.16)
+  const mill = anchor === undefined
+  const { rise, foot, run, climbYaw, treads } = mill ? millSteps : anchorSteps
+  // Mill Lane ends in half treads. Complete the blend by the first
+  // riser at either end. Release the legs as a jump leaves the slope.
+  const margin = Math.min(h - foot, rise - h) * (mill ? 2 : 1)
+  const weight = MathUtils.smoothstep(Math.min(margin, 0.27 - Math.abs(y - h)), 0, 0.16)
   if (!weight) return
   const along = Math.cos(climbYaw - facing)
   const across = Math.sin(climbYaw - facing)
@@ -35,7 +47,8 @@ export function fitStairFeet(
   if (rest) {
     const offset = -0.36 * Math.sin(thigh) - 0.417 * Math.sin(shin) - 0.055 * Math.cos(shin)
     const reach = Math.hypot(0.096 * across, 0.162 * along * Math.cos(shin), 0.043 * along * Math.sin(shin))
-    contact = (rise - h) / slope + along * offset - reach - nosing / 2
+    const edge = mill ? millStair.tread / 2 : anchorSteps.nosing / 2
+    contact = (rise - h) / slope + along * offset - reach - edge
   }
   for (let i = 0; i < 2; i++) {
     const side = i ? 1 : -1

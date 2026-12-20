@@ -20,6 +20,18 @@ import {
   millGate,
   millPoint,
   millLanding,
+  millQuay,
+  millQuayAt,
+  millQuayFaces,
+  millQueue,
+  millCheeks,
+  millOfficeWall,
+  millOffice,
+  millParapet,
+  millPavement,
+  millPavingLevel,
+  millStair,
+  millStairPoint,
   terrainHeight,
 } from '@camwalk/shared'
 import { terrainMesh, fieldDescriptor, type TerrainField } from './terrainMesh'
@@ -420,7 +432,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     return y !== undefined && y - terrainHeight(x, z) < 1.8
   }
   function opening(x: number, z: number) {
-    if (southOpening(x, z)) return true
+    if (southOpening(x, z) || millQuayAt(x, z)) return true
     // Remove the bank wall only where the Anchor's long deck overlaps it.
     const dx = x - dock.x,
       dz = z - dock.z
@@ -469,18 +481,80 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     }
     bank(from, b)
   }
-  // Mill Lane's short ramp and pontoon. The outer edge keeps pedestrians
-  // clear of the water even when the hire boat has left the berth.
+  // The Mill Lane stair follows w165371914. Keep the raised approaches
+  // separate from the level landing, leaving the walk north along the
+  // Laundress Lane building open between the retaining wall and hire rail.
+  const { top, half, apron } = millStair
+  const [a, b] = millQuay
+  const south = millStairPoint(top, -half)
+  const north = millStairPoint(top, half)
+  quad(south, north, b, a, apron, height)
+  const guard = apron + 1.5
+  // Fill the retained upper pavement back to the carriageway.
+  const paved = ([x, z]: Vec2) => p.vertex([x, millPavingLevel(z), z])
+  for (const [a, b, c] of millPavement) faces.push(paved(a), paved(b), paved(c))
+  absoluteWall(millQuay[millQuay.length - 1], millQueue[3], guard)
+
+  const low = ([x, z]: Vec2) => p.vertex([x, height, z])
+  for (const [a, b, c] of millQuayFaces) faces.push(low(a), low(b), low(c))
+  const [corner, outside, inside, hatch] = millQueue
+  quad(corner, outside, inside, hatch, height, height)
+  // A sprint jump from the top of the stair can clear both rails of
+  // the hire walk. Leave the camera free to look out over the water.
+  function millRail(a: Vec2, b: Vec2, h = 1.6, end = h) {
+    const [x, z] = a,
+      [u, v] = b
+    absoluteWall(a, b, h, -0.25, end)
+    stairGuards.push(x, h, z, u, end, v, u, guard, v)
+    stairGuards.push(x, h, z, u, guard, v, x, guard, z)
+  }
+  // Let the arm see over the coping on the stairs and street.
+  for (const line of [...millCheeks, millOfficeWall]) {
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i]
+      const w = length(a, b)
+      const dx = (b[1] - a[1]) / w,
+        dz = (a[0] - b[0]) / w
+      const inset = ([x, z]: Vec2, width: number): Vec2 => [x + dx * width, z + dz * width]
+      // The back and coping are visible to cameras pitched up from
+      // the road, even when the arm never crosses the stair-side wall.
+      const { width, coping, height } = millParapet
+      const ay = millPavingLevel(a[1]),
+        by = millPavingLevel(b[1])
+      absoluteWall(inset(a, width), inset(b, width), ay + height, ay - 0.08, by + height, by - 0.08)
+      millRail(a, b, ay + height, by + height)
+      const lip = (width + coping) / 2
+      quad(inset(a, lip), a, b, inset(b, lip), ay + height, by + height)
+    }
+  }
+  const { x: mx, z: mz, roofWidth, roofDepth, top: roof } = millOffice
+  const r = roofWidth / 2,
+    s = roofDepth / 2
+  const office: Vec2[] = [
+    [mx - r, mz - s],
+    [mx - r, mz + s],
+    [mx + r, mz + s],
+    [mx + r, mz - s],
+  ]
+  quad(office[0], office[1], office[2], office[3], roof, roof)
+  office.forEach((a, i) => absoluteWall(a, office[(i + 1) % 4], roof, height))
+  millRail(millPoint(0, 0), corner)
+  millRail(corner, outside)
+  millRail(outside, inside)
+  absoluteWall(inside, hatch, guard)
+
+  // Keep a single level entrance onto the long pontoon.
   const left = (v: number) => millPoint(u - halfWidth, v)
   const right = (v: number) => millPoint(u + halfWidth, v)
-  quad(left(ramp), right(ramp), right(0), left(0), millGate.bank, height)
+  quad(left(ramp), right(ramp), right(0), left(0), height, height)
   const end = millLanding.length
   quad(millPoint(0, 0), millPoint(end, 0), millPoint(end, edge), millPoint(0, edge), height, height)
-  for (const side of [left, right]) absoluteWall(side(ramp), side(0), 1.6)
-  absoluteWall(millPoint(0, 0), left(0), 1.6)
-  absoluteWall(right(0), millPoint(end, 0), 1.6)
-  for (const a of [0, end]) absoluteWall(millPoint(a, 0), millPoint(a, edge), 1.6)
-  absoluteWall(millPoint(0, edge), millPoint(end, edge), 1.6)
+  for (const side of [left, right]) millRail(side(ramp), side(0))
+  millRail(millPoint(0, 0), left(0))
+  millRail(right(0), millPoint(end, 0))
+  for (const a of [0, end]) millRail(millPoint(a, 0), millPoint(a, edge))
+  millRail(millPoint(0, edge), millPoint(end, edge))
 
   // The pub doorway stays at street level. The lower paved terrace
   // bridges the turn from the foot of the stairs onto the timber.

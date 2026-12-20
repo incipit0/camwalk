@@ -1,3 +1,4 @@
+import { millPavingHeight, millQuayAt, millStairHeight } from './millStation'
 import { dock, millGate, millLanding, southPier, southSlots } from './punts'
 
 // All three hire decks and the Mill Lane floating kiosk are tied to the
@@ -65,11 +66,19 @@ export function settleLanding(x: number, z: number, ground: number) {
     // w165371916. The approach at (-108, 268.8) measures 5.54 m ODN
     // against the 5.38 m river. Keep the gangway clear of the bank.
     const d = Math.max(-u - 2, u - millLanding.length - 2, millGate.edge - v - 2, v - 2)
-    // The kiosk occupies the water edge beside a raised sett pavement.
-    // Keep its adjoining 2 m grid corners low enough to clear the deck,
-    // with the bank rising back to road level at x = -100.
-    const kiosk = Math.max(Math.abs(x + 107) - 3, Math.abs(z - 276) - 4)
-    ground = blend(ground, millGate.bank - 0.015, Math.min(d / 3.5, kiosk / 3.25))
+    ground = blend(ground, 0.145, d / 3.5)
+    // Mill Lane w762083762. The 1 m survey puts the road between
+    // 1.52 m at the kiosk and 1.70 m at the bend, with a sharp drop
+    // to the floating quay. Set the dry crossfall first. The upper
+    // pavement bridges the last cell to the retaining wall.
+    if (z >= 267 && z <= 280 && x >= -111 && x <= -97) {
+      if (x <= (z < 271 ? -106 : -105)) return 0.145 // clear the setts under the quay
+      const lane = Math.min(1.68, 1.535 + 0.038 * (x + 102))
+      // The 7–8 cm sett crown meets the 1.51 m stair apron. Carry
+      // the dry level to the south wall of w136330938 at z 267.
+      const edge = z <= 274 && x <= (z === 274 ? -104 : -103) ? 1.428 : lane
+      ground = blend(ground, edge + Math.max(0, z - 278) * 0.023, (x + 98) / 2)
+    }
   }
   if (z < 254) {
     const u = (x - dock.x) * ac - (z - dock.z) * az
@@ -91,7 +100,12 @@ export function settleLanding(x: number, z: number, ground: number) {
     // The upper reach is impounded in the survey. Keep one navigable
     // water level and ease the difference into the Granta Place bank.
     const d = Math.max(-u - 2.6, u - southPier.length - 2.6, southPier.back - v - 2, v - 4)
-    ground = blend(ground, 0.12, d / 12)
+    // Keep the 1.55–1.65 m cycle approach w5236363 out of the bank
+    // taper. Measure from the end of the stage around its dry corner,
+    // with the channel side and the pier itself unchanged.
+    const bank = Math.hypot(Math.max(0, -u - 2.6), Math.max(0, southPier.back - v - 2))
+    const incline = Math.min(1, bank / (7 + Math.max(0, u) * 0.25))
+    ground = Math.max(blend(ground, 0.12, d / 12), 0.12 + (ground - 0.12) * incline)
   }
   return ground
 }
@@ -100,7 +114,9 @@ export function settleLanding(x: number, z: number, ground: number) {
 const epsilon = 1e-8
 export function landingHeight(x: number, z: number): number | undefined {
   if (x < -137 || x > -95 || z < 228 || z > 320) return
-  return millLandingHeight(x, z) ?? anchorLandingHeight(x, z) ?? southLandingHeight(x, z)
+  return (
+    millLandingHeight(x, z) ?? millPavingHeight(x, z) ?? anchorLandingHeight(x, z) ?? southLandingHeight(x, z)
+  )
 }
 export function millLandingHeight(x: number, z: number) {
   const m = (x - millLanding.x) * mc - (z - millLanding.z) * ms
@@ -108,8 +124,10 @@ export function millLandingHeight(x: number, z: number) {
     const v = (x - millLanding.x) * ms + (z - millLanding.z) * mc
     if (v >= millGate.edge - epsilon && v <= epsilon) return millGate.height
     if (Math.abs(m - millGate.u) <= millGate.halfWidth + epsilon && v >= 0 && v <= millGate.ramp + epsilon)
-      return millGate.height + (millGate.bank - millGate.height) * (v / millGate.ramp)
+      return millGate.height
   }
+  if (millQuayAt(x, z)) return millGate.height
+  return millStairHeight(x, z)
 }
 export function anchorLandingHeight(x: number, z: number) {
   const a = (x - dock.x) * ac - (z - dock.z) * az

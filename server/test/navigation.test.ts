@@ -10,7 +10,10 @@ import {
   hireBerths,
   insetCityPoint,
   millPoint,
+  millQuayAt,
   millSlots,
+  millStair,
+  millStairPoint,
   southPoint,
   southSlots,
   spawn,
@@ -678,6 +681,18 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string, 
     assert.ok(dy >= -0.032 && dy < 0.2, label + ' off ground by ' + dy + ' at ' + JSON.stringify(p))
   }
 }
+test('Walk from Silver Street to Mill Lane through the Laundress Lane bollards', () => {
+  const { x, z } = spawn('river', 0)
+  const street: Vec2 = [x, z]
+  for (const reverse of [false, true]) {
+    const start = reverse ? destinations.dock : street
+    const end = reverse ? street : destinations.dock
+    const path = walkingRoute(start, end)
+    const metres = path.reduce((s, p, i) => (i ? s + distance(path[i - 1], p) : 0), 0)
+    assert.ok(metres < 112, 'detour via Trumpington Street')
+    assertGuidedWalk(start, end, reverse ? 12.8 : 4, 'Laundress Lane')
+  }
+})
 test('The Quayside boardwalk stays open on the deck and closed on the river side', () => {
   for (const [id, start, end] of [
     ['w1421108253', [-24, -679.2], [4.8, -733.4]],
@@ -702,6 +717,57 @@ test('The Quayside boardwalk stays open on the deck and closed on the river side
     }
     assert.ok(Math.hypot(p.x - a, p.z - b) < 0.7, id)
   }
+})
+test('Mill Lane steps connect the street to the ticket queue, hire berth and public path', () => {
+  const counter: Vec2 = [-109.65, 276.54]
+  const berth = millPoint(millGate.u, -0.75)
+  const path = millPoint(7.5, 1.23)
+  const midway = millStairPoint((millStair.top + millStair.bottom) / 2)
+  for (const stop of [counter, berth, path]) {
+    assert.equal(land(stop).snapped, false)
+    const down = assertGuidedWalk(destinations.dock, stop, 4, 'down from Mill Lane')
+    assert.ok(distance([down.x, down.z], stop) < 0.25)
+    assert.ok(Math.abs(down.y - walkHeight(...stop)) < 0.03)
+    const up = assertGuidedWalk(stop, destinations.dock, 12.8, 'back to Mill Lane')
+    assert.ok(up.y >= millStair.apron)
+  }
+  assert.equal(land(midway).snapped, false)
+  assertGuidedWalk(midway, counter, 6.4, 'replanning halfway down the steps')
+  assertGuidedWalk(counter, berth, 6.4, 'from the ticket window through the hire gate')
+})
+test('A new route on the Mill Lane landing keeps walking past a turn already taken', () => {
+  const gate = millPoint(millGate.u, -0.75)
+  const legs: [Vec2, Vec2, Vec2][] = [
+    [millStairPoint(millStair.top - 0.3), gate, millStair.turn],
+    [millPoint(millGate.u, 0.35), millPoint(25, -0.75), gate],
+    [
+      [-108.81, 272.77],
+      [-109.65, 276.5],
+      [-109.65, 276.5],
+    ],
+  ]
+  for (const [start, target, ahead] of legs) {
+    const [x, z] = start
+    const next = walkingRoute(start, target)[1]
+    assert.ok((next[0] - x) * (ahead[0] - x) + (next[1] - z) * (ahead[1] - z) > 0, 'backtrack at ' + start)
+  }
+})
+test('Sprinting down the Mill Lane steps keeps contact with the flight', () => {
+  assertStairRun(millStairPoint(millStair.top), millStairPoint(millStair.bottom))
+})
+test('A running jump from Mill Lane lands on the quay inside the hire rail', () => {
+  const { p } = land(millStairPoint(millStair.top - 0.4))
+  const rail = millPoint(0.85, 0)
+  const angle = Math.atan2(rail[1] - p.z, rail[0] - p.x)
+  // Reach the rail above its top bar, then release the movement key.
+  for (let i = 0; i < 60; i++) {
+    const speed = i < 28 ? 12.8 : 0
+    motor.move(player, capsule, p, speed * Math.cos(angle), speed * Math.sin(angle), i === 1)
+    world.step()
+    if (i === 27) assert.ok(p.y > 1.8 && distance([p.x, p.z], rail) < 0.6)
+  }
+  assert.equal(millQuayAt(p.x, p.z), 'quay')
+  assert.ok(Math.abs(p.y - millGate.height) < 0.03)
 })
 test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back onto the path', () => {
   const berth = resolveWaypoint('Walk me to hire a punt')!
@@ -1247,6 +1313,9 @@ test('Routes on Victoria Avenue and its towpath use the ramp even at identical m
 })
 test('Running down the west steps of Crusoe Bridge follows the full flight', () => {
   const [top, foot] = region.roads.find((way) => way.id === 'w104111897')!.points
+  assertStairRun(top, foot)
+})
+function assertStairRun(top: Vec2, foot: Vec2) {
   const length = distance(top, foot)
   const dx = (foot[0] - top[0]) / length,
     dz = (foot[1] - top[1]) / length
@@ -1263,7 +1332,7 @@ test('Running down the west steps of Crusoe Bridge follows the full flight', () 
     }
     assert.ok(travelled >= length - 0.15, 'did not reach the foot of the stairs')
   }
-})
+}
 test('Jesus Lock stays directly connected across the 1.65 m footbridge', () => {
   const way = region.roads.find((way) => way.id === 'w30335817')!
   const a = way.points[0],

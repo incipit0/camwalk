@@ -4,10 +4,11 @@ import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
 import { districtPhotos } from './materials'
 import { Model } from './Model'
+import { millQuayDetail } from './millQuay'
 import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
 import { buildingLevel } from './foundations'
-import { millGate, millLanding, millSlots, terrainHeight } from '@camwalk/shared'
+import { millGate, millLanding, millSlots, millOffice, millOfficeWall, terrainHeight } from '@camwalk/shared'
 
 // Mapped edges of 14 Mill Lane, clockwise from the eastern end of the
 // long elevation. The change of plane is the corner with Granta Place.
@@ -182,7 +183,7 @@ function mooringLine(k: Kit, x: number, z: number) {
 }
 
 function hireGate(k: Kit) {
-  const { u, halfWidth, ramp, bank, height, edge } = millGate
+  const { u, halfWidth, ramp, height, edge } = millGate
   const left = u - halfWidth,
     right = u + halfWidth
   const teal = '#185052',
@@ -196,36 +197,21 @@ function hireGate(k: Kit) {
     k.sign(sign, 1.01, 0.031 + side * 0.065, 1.31, 0.365, 'SELF HIRE', teal, '#ffe1a1', side > 0 ? 0 : Math.PI)
   }
 
-  // Keep the threshold plates flush with the existing walkable slope,
-  // and end the rails at the pontoon so every berth stays accessible.
-  const angle = Math.atan2(height - bank, ramp)
-  const span = Math.hypot(height - bank, ramp)
-  const middle = (height + bank) / 2
-  // Offset along the slope normal so both ends of the top face meet
-  // the bank and deck, including the narrow joint beneath the plates.
-  k.box(
-    u,
-    middle - 0.03 * Math.cos(angle),
-    ramp / 2 - 0.03 * Math.sin(angle),
-    halfWidth * 2,
-    0.06,
-    span + 0.002,
-    deck,
-    angle
-  )
+  // Both sides of the gate are on the same floating platform. Finish
+  // the short crossing with flush threshold plates at the two joints.
+  k.box(u, height - 0.03, ramp / 2, halfWidth * 2, 0.06, ramp, deck)
   for (const t of [0.06, 0.94]) {
-    const y = (1 - t) * height + t * bank
-    k.box(u, y, t * ramp, halfWidth * 2, 0.009, 0.087, steel, angle)
+    k.box(u, height, t * ramp, halfWidth * 2, 0.009, 0.087, steel)
     for (const d of [-0.75, -0.39, 0.39, 0.75])
-      k.cyl(u + d, y + 0.005, t * ramp, 0.012, 0.012, 0.004, ink, 8, angle)
+      k.cyl(u + d, height + 0.005, t * ramp, 0.012, 0.012, 0.004, ink, 8)
   }
   for (const side of [left, right]) {
-    k.box(side, middle, ramp / 2, 0.067, 0.045, span, blue, angle)
-    k.rod(side, 1.265, 0, side, bank + 1.035, ramp, 0.032, blue)
-    k.rod(side, bank + 1.035, ramp, side, bank, ramp, 0.031, blue)
-    k.cyl(side, bank + 1.018, ramp, 0.038, 0.038, 0.09, blue, 8)
-    for (const h of [0.045, 0.975]) k.cyl(side, bank + h, ramp, 0.042, 0.042, 0.036, steel, 8)
-    k.box(side, bank + 0.008, ramp, 0.124, 0.023, 0.112, blue)
+    k.box(side, height, ramp / 2, 0.067, 0.045, ramp, blue)
+    k.rod(side, 1.265, 0, side, 1.265, ramp, 0.032, blue)
+    k.rod(side, 1.265, ramp, side, height, ramp, 0.031, blue)
+    k.cyl(side, height + 1.018, ramp, 0.038, 0.038, 0.09, blue, 8)
+    for (const h of [0.045, 0.975]) k.cyl(side, height + h, ramp, 0.042, 0.042, 0.036, steel, 8)
+    k.box(side, height + 0.008, ramp, 0.124, 0.023, 0.112, blue)
     k.box(side, height + 0.015, edge + 0.13, 0.173, 0.033, 0.166, teal)
     k.cyl(side, 0.73, edge + 0.13, 0.047, 0.047, 1.09, teal, 8)
     k.cyl(side, 1.26, edge + 0.13, 0.052, 0.052, 0.075, gold, 8)
@@ -287,6 +273,15 @@ function ticketHatch(k: Kit, riverSide: boolean) {
     raised: true,
     border: false,
   })
+  if (!riverSide) {
+    // Mill Lane overlooks the rear of the office. The hatch faces
+    // the level queue on the water side. Keep only the high lights here.
+    k.box(0, 1.127, 1.25, 4.325, 1.804, 0.174, paint)
+    k.box(0, 2.185, 1.195, 4.215, 0.342, 0.055, 'glass:#506572')
+    k.box(0, 2.042, 1.248, 4.205, 0.062, 0.124, ink)
+    for (const j of [-1, 0, 1]) k.box(j * 0.996, 2.194, 1.236, 0.056, 0.305, 0.083, ink)
+    return
+  }
   // Recesses thinner than a pixel flash white when seen across the pond.
   k.box(0, 0.573, 1.25, 4.325, 0.697, 0.174, paint)
   for (const y of [0.454, 0.682]) k.box(0, y, 1.338, 4.24, 0.02, 0.006, '#c6c9c0')
@@ -313,46 +308,42 @@ function ticketHatch(k: Kit, riverSide: boolean) {
   k.box(0.485, 1.029, 1.279, 0.781, 0.079, 0.041, '#714831')
 
   k.box(-1.512, 1.532, 1.238, 0.873, 0.739, 0.069, '#162f47')
-  if (riverSide) {
-    k.sign(-1.512, 1.751, 1.278, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf')
-    k.at(-1.512, 1.419, 1.275, 0, () => bridgePrint(k))
-    return
-  }
-  k.sign(-1.512, 1.748, 1.278, 0.813, 0.221, 'PUNT TOURS', '#204975', '#eddaaf')
-  k.sign(-1.512, 1.518, 1.278, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf')
-  k.sign(-1.512, 1.312, 1.278, 0.813, 0.196, 'PRIVATE HIRE', '#204975', '#eddaaf')
+  k.sign(-1.512, 1.751, 1.278, 0.813, 0.192, 'COLLEGE BACKS', '#204975', '#eddaaf')
+  k.at(-1.512, 1.419, 1.275, 0, () => bridgePrint(k))
 }
 
 function wharf(k: Kit) {
   // The kiosk and floating landing sit west of the mapped edge of the
   // pond. Leave Mill Lane and the cycle bridge unobstructed.
-  k.at(-107.02, 0, 276.89, 0, () => {
+  const { x: officeX, z: officeZ, roofWidth, roofDepth, top } = millOffice
+  k.at(officeX, 0, officeZ, 0, () => {
     const paint = '#edece4',
       roof = 'metal:#303b47'
     k.box(0, 0.008, 0, 3.89, 0.128, 6.137, wetEdge)
     k.box(0, 0.131, 0, 3.83, 0.148, 6.125, marineBlue)
     for (const z of [-2.04, 0, 2.04]) k.box(0, 0.205, z, 3.826, 0.042, 2.029, deck)
     k.box(0, 2.623, 0, 2.92, 0.516, 4.7, roof)
-    k.box(0, 2.901, 0, 3.048, 0.132, 4.849, ink)
+    k.box(0, top - 0.066, 0, roofWidth, 0.132, roofDepth, ink)
     k.box(0, 2.355, 0, 2.963, 0.061, 4.731, ink)
     for (const side of [-1, 1]) {
       k.box(side * 1.925, 0.166, 0, 0.031, 0.073, 6.101, '#837057')
       for (const z of [-2.741, 0, 2.741]) k.box(side * 1.92, 0.081, z, 0.058, 0.282, 0.134, wetEdge)
       k.box(0, 1.311, side * 2.189, 2.614, 2.188, 0.144, paint)
-      k.box(0, 1.63, side * 2.281, 1.993, 1.211, 0.043, 'glass:#78909a')
-      k.box(0, 1.621, side * 2.304, 0.047, 1.254, 0.046, ink)
+      for (const y of [0.454, 0.682]) k.box(0, y, side * 2.265, 2.53, 0.018, 0.012, '#c6c9c0')
+      k.box(-0.505, 1.624, side * 2.275, 0.841, 1.318, 0.046, ink)
+      k.box(-0.505, 1.624, side * 2.299, 0.766, 1.243, 0.012, 'glass:#78909a')
       for (const s of [-1, 1]) k.box(s * 1.233, 1.322, side * 2.107, 0.186, 2.208, 0.222, paint)
       k.at(0, 0, 0, (side * Math.PI) / 2, () => ticketHatch(k, side < 0))
     }
 
-    k.sign(0.596, 1.386, -2.318, 0.666, 0.853, 'PUNTING', '#224773', '#f0d383', Math.PI)
+    k.sign(-0.505, 1.386, -2.318, 0.666, 0.853, 'PUNTING', '#224773', '#f0d383', Math.PI)
   })
   // The north bank runs behind the Laundress Lane buildings.
   const { x, z, yaw } = millLanding
   k.at(x, 0, z, yaw, () => landing(k))
   const bend: Vec2 = [-111.13, 283.098]
-  rail(k, [-105.364, 274.099], [x, z], undefined, true)
-  rail(k, [-105.31, 279.911], bend, undefined, true)
+  millQuayDetail(k)
+  rail(k, millOfficeWall.at(-1)!, bend, undefined, true)
   rail(k, bend, [-120.06, 288.166])
 }
 function architecture(k: Kit) {

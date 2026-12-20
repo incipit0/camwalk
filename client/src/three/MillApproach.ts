@@ -14,6 +14,14 @@ const posts: Vec2[] = [-1.52, 0, 1.337].map((d) => [
   centre[1] - d * Math.sin(mouth),
 ])
 
+// Project the guide between the posts at the end of Laundress
+// Lane so the capsule clears each bollard before turning.
+export const laundressGates: Vec2[][] = [posts[0], posts[2]].map(([x, z]) =>
+  [-1.5, 1.5].map(
+    (d): Vec2 => [(x + centre[0]) / 2 + d * Math.sin(mouth), (z + centre[1]) / 2 + d * Math.cos(mouth)]
+  )
+)
+
 // Little St Mary’s Lane, from the turn of way 3993082 to Trumpington.
 // The five cycles stand against the north face of churchyard fence 1193313883.
 const start: Vec2 = [34.35, 302.01]
@@ -37,7 +45,8 @@ export const millApproachFurniture = [
     const u = -2.36 + i * 0.392
     return { pos: [gate[0] + u * Math.cos(angle), gate[1] - u * Math.sin(angle)] as Vec2, r: 0.224, h: 2.48 }
   }),
-  ...posts.map((pos) => ({ pos, r: 0.069, h: 1.065 })),
+  // The usual 0.75 m route padding closes the entire 1.2 m grid.
+  ...posts.map((pos) => ({ pos, r: 0.069, h: 1.065, routePad: 0.54 })),
   ...cycles.flatMap(({ pos: [x, z], angle }) =>
     [-0.571, 0, 0.571].map((u) => ({
       pos: [x + u * Math.sin(angle), z + u * Math.cos(angle)] as Vec2,

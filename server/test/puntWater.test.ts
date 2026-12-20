@@ -33,6 +33,17 @@ test('Each hire punt can reverse and turn out of a full row without crossing a l
   }
 })
 
+test('A punt clears all three water edges of the Mill Lane ticket queue', () => {
+  // Take the boat in the last slot by the kiosk. Its empty berth leaves
+  // room to turn the bow against the diagonal at the end of the pontoon.
+  assert.ok(canFloat(-113.7, 274.7, -Math.PI / 3, 1))
+  assert.equal(canFloat(-113.4, 274.7, -Math.PI / 3, 1), false)
+  assert.ok(canFloat(-114.1, 277, -Math.PI / 2))
+  assert.equal(canFloat(-114, 277, -Math.PI / 2), false)
+  assert.ok(canFloat(-112.2, 282.5, -Math.PI / 3))
+  assert.equal(canFloat(-112.2, 282.1, -Math.PI / 3), false)
+})
+
 test('An occupied berth clears as its boat leaves but the boat itself still blocks the river', () => {
   const hulls = hireBerths.map(({ x, z, yaw }) => ({ x, z, yaw }))
   const { x, z, yaw } = hulls[0]

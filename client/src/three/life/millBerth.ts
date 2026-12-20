@@ -3,6 +3,6 @@ import type { Vec2 } from '../../geo'
 
 export { millGate } from '@camwalk/shared'
 
-// Street approach on w165371916, straight down the ramp to the first bow.
+// Lower end of the approach on w165371916, facing the first bow.
 export const millApproach: Vec2 = [-108, 268.8]
 export const millBerth = hireBerths[0]

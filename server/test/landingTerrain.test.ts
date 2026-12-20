@@ -8,6 +8,10 @@ import {
   landingHeight,
   millGate,
   millPoint,
+  millPavement,
+  millPavingLevel,
+  millStair,
+  millStairPoint,
   southPier,
   southPoint,
   southTreads,
@@ -26,20 +30,44 @@ test('Each boarding edge stays above the bank and level with the moored bow', ()
   }
 })
 
-test('Mill Lane gangway joins the surveyed approach to the floating pontoon', () => {
-  const { u, halfWidth, height, bank, ramp } = millGate
-  assert.ok(Math.abs(terrainHeight(...millApproach) - bank) < 0.04)
-  // Along the kiosk's eastern edge, reserve 75 mm for the sett pavement
-  // beneath the 226 mm floating deck.
+test('Mill Lane joins the ticket queue and hire walk at the same freeboard', () => {
+  const { u, halfWidth, height, ramp } = millGate
+  assert.equal(landingHeight(...millApproach), height)
+  assert.ok(Math.abs(terrainHeight(...millApproach) - 0.16) < 0.04)
+  // Keep the entire floating office and return clear of the setts.
   for (const z of [273.82, 276.89, 279.95]) assert.ok(terrainHeight(-105.11, z) + 0.075 < 0.226)
   for (const x of [u - halfWidth, u, u + halfWidth])
     for (const t of [0, 0.25, 0.5, 0.75, 1]) {
       const position = millPoint(x, ramp * t)
-      const y = landingHeight(...position)!
-      assert.ok(Math.abs(y - (height + t * (bank - height))) < 1e-7)
-      assert.ok(terrainHeight(...position) < y)
+      assert.equal(landingHeight(...position), height)
+      assert.ok(terrainHeight(...position) < height)
     }
   assert.equal(landingHeight(...millPoint(u + halfWidth + 0.05, ramp / 2)), undefined)
+  for (const p of [[-109.65, 274], [-109.65, 279.4], millStair.turn] as const) {
+    assert.equal(landingHeight(p[0], p[1]), height)
+    assert.ok(terrainHeight(p[0], p[1]) + 0.075 < height)
+  }
+})
+
+test('The Mill Lane stair falls from a dry upper pavement to the level landing', () => {
+  const { half, top, bottom, apron, count } = millStair
+  for (const side of [-half, 0, half]) {
+    for (let i = 0; i <= count * 4; i++) {
+      const t = i / (count * 4)
+      const p = millStairPoint(top + (bottom - top) * t, side)
+      const y = landingHeight(...p)!
+      assert.ok(Math.abs(y - (apron * (1 - t) + millGate.height * t)) < 1e-6)
+      assert.ok(terrainHeight(...p) < y)
+    }
+  }
+  assert.ok(Math.abs(terrainHeight(-102.63, 277.44) - 1.52) < 0.08)
+  for (const [a, b, c] of millPavement) {
+    const x = (a[0] + b[0] + c[0]) / 3,
+      z = (a[1] + b[1] + c[1]) / 3
+    assert.ok((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0)
+    assert.equal(landingHeight(x, z), millPavingLevel(z))
+    assert.ok(terrainHeight(x, z) < millPavingLevel(z))
+  }
 })
 
 test('The Anchor stair ends on the lower terrace beside the street-level doorway', () => {

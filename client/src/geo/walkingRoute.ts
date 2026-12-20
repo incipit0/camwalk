@@ -11,6 +11,7 @@ import { shopApproaches, shopFootprints, shopNodes } from './shopApproaches'
 import { andrewFronts, andrewNodes, andrewShops } from './stAndrews'
 import { sidneyFurniture } from '../three/SidneyPaving'
 import { streetObstacles } from '../three/fixtures'
+import { laundressGates } from '../three/MillApproach'
 import { millApproach, millBerth } from '../three/life/millBerth'
 import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
@@ -19,7 +20,15 @@ import { riversideWalk } from '../three/regional/roadSection'
 import { navigationGrid } from './navigationGrid'
 import { grantaApproach, landingRoute } from './landingRoute'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
-import { cityStops, dockPoint, southPoint, withinCity } from '@camwalk/shared'
+import {
+  cityStops,
+  dockPoint,
+  millQuay,
+  millStair,
+  millStairPoint,
+  southPoint,
+  withinCity,
+} from '@camwalk/shared'
 import {
   bridges,
   nearest,
@@ -930,9 +939,14 @@ function grid() {
     false,
     true
   )
+  for (const gate of laundressGates) stroke(gate, 1, false, 'centreline')
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)
+  // Mill Lane has one entrance from the street. Leave the whole
+  // descent to landingRoute. Block the stair and the north wall return.
+  stroke([millStairPoint(millStair.top), millStair.turn], millStair.half + 0.25, true)
+  stroke(millQuay.slice(1, 4), 0.68, true)
   // Allow the final step between café seats and piers while checking the
   // diagonals against the same walls used by the character controller.
   for (const approach of stationThresholds) stroke(approach, 1, false, true)
@@ -957,7 +971,7 @@ function grid() {
   const avoid = (p: Vec2, r: number) => stroke([p, p], r, true)
   for (const t of allTrees) avoid(t.point, 0.92)
   for (const { pos, r } of sidneyFurniture) avoid(pos, r + 0.79)
-  for (const { pos, r } of streetObstacles) avoid(pos, r + 0.75)
+  for (const { pos, r, routePad = 0.75 } of streetObstacles) avoid(pos, r + routePad)
   for (const p of cafe) avoid(p, 1.24)
   for (const { x, z } of chairs) avoid([x, z], 1)
   avoid(fountain, 2.66)

@@ -1,5 +1,12 @@
 import type { World, Collider, RigidBody } from '@dimforge/rapier3d-compat'
-import { insetCityPoint, terrainHeight, withinCity, type Pose } from '@camwalk/shared'
+import {
+  insetCityPoint,
+  millStair,
+  millStairHeight,
+  terrainHeight,
+  withinCity,
+  type Pose,
+} from '@camwalk/shared'
 import { regionalDeckHeight } from './regional/bridgeDecks'
 import { anchorSteps } from './bridgeProfile'
 
@@ -22,8 +29,10 @@ const maxStep = 0.29
 const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
-const deckContactTolerance = 0.11
-const slopingDeck = (x: number, z: number) => regionalDeckHeight(x, z) ?? anchorSteps.heightAt(x, z)
+// At 12.8 m/s one tick on the Mill stair drops 11.4 cm, plus clearance.
+const deckContactTolerance = 0.13
+const slopingDeck = (x: number, z: number) =>
+  regionalDeckHeight(x, z) ?? anchorSteps.heightAt(x, z) ?? millStairHeight(x, z, millStair.approach)
 export function pedestrian(world: World) {
   const k = world.createCharacterController(clearance)
   k.setSlideEnabled(true)
@@ -87,7 +96,9 @@ export function pedestrian(world: World) {
         const floor = slopingDeck(p.x, p.z)
         if (floor !== undefined && Math.abs(p.y - floor) < deckContactTolerance) {
           const next = slopingDeck(p.x + dx, p.z + dz)
-          if (next !== undefined && next < floor && p.y - next < maxStep) {
+          // Carry contact across the level apron too. Stepping onto the
+          // last row of setts can leave the capsule airborne for a tick.
+          if (next !== undefined && next <= floor && p.y - next < maxStep) {
             descending = true
             dy += next - (grounded ? floor : p.y)
           }

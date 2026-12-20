@@ -260,6 +260,19 @@ function carriageways(k: Kit, roads: Feature[]) {
       street.left
     )
   }
+  // On the Mill Lane turn the generic carriageway reaches the ticket
+  // office. Reserve the last dry metre for the raised sett pavement.
+  // Move only the water-side mitres shared with Granta Place.
+  function millEdge(edge: Corner): Corner {
+    const [x, , z] = edge(0.135, 0)
+    if (x > -103.88 || z < 273 || z > 282) return edge
+    const shift = (z < 275 ? -103.67 : -103.89) - x
+    return (offset, y) => {
+      const p = edge(offset, y)
+      p[0] += shift
+      return p
+    }
+  }
   const kerb = 'stone:#b7b2a9'
   for (const arms of nodes.values()) {
     if (arms.length !== 1 || arms[0].tie) continue
@@ -382,6 +395,10 @@ function carriageways(k: Kit, roads: Feature[]) {
     if (id === 'w53601936') {
       a.left = greenKerb(a.left, a.point[1])
       b.right = greenKerb(b.right, b.point[1])
+    }
+    if (id === 'w762083762' || id === 'w3993079') {
+      a.right = millEdge(a.right)
+      b.left = millEdge(b.left)
     }
     quad(start, a.right(0, -0.008), b.left(0, -0.008), end, surface)
     quad(end, b.right(0, -0.008), a.left(0, -0.008), start, surface)

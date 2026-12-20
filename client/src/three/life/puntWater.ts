@@ -8,6 +8,7 @@ import {
   millGate,
   millLanding,
   millPoint,
+  millQueue,
 } from '@camwalk/shared'
 import { city, type Vec2 } from '../../geo'
 import { camHeadroom } from '../bridgeProfile'
@@ -47,6 +48,12 @@ function indexBanks() {
     () => {},
     (a, b) => add({ a, b, kind: 'jetty' })
   )
+  // Follow the exposed edge of the Mill Lane queue and its diagonal
+  // return to the hire pontoon, even when the nearest boat has left.
+  const [corner, south, kiosk] = millQueue
+  add({ a: millPoint(0, 0), b: corner, kind: 'jetty' })
+  add({ a: corner, b: south, kind: 'jetty' })
+  add({ a: south, b: kiosk, kind: 'jetty' })
   return rows
 }
 const banks = indexBanks()
