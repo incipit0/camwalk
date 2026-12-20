@@ -4,11 +4,12 @@ import { anchorSlots, dock, marketStalls, type Item, type Pose } from '@camwalk/
 import type { Connection } from '../App'
 import { Model } from './Model'
 import { MarketLights } from './MarketLights'
-import { bicycle } from './furniture'
+import { bicycle, bikeRacks } from './furniture'
 import type { Kit } from './kit'
 import { present, dispose } from './Characters'
 import { target } from './layout'
 import { chairs, cafe } from './CitySurface'
+import { walkHeight } from './walkHeight'
 
 export const marketTargets = [
   ...chairs.map((seat) => ({
@@ -26,7 +27,7 @@ const iron = 'metal:#373d3b',
   wood = '#8d5b37'
 function streetFurniture(k: Kit) {
   for (const [x, z] of cafe)
-    k.at(x, 0, z, 0, () => {
+    k.at(x, walkHeight(x, z), z, 0, () => {
       k.cyl(0, 0.75, 0, 0.55, 0.54, 0.074, wood, 32)
       k.cyl(0, 0.37, 0, 0.064, 0.092, 0.72, iron)
       k.cyl(0, 0.044, 0, 0.32, 0.37, 0.088, iron)
@@ -39,7 +40,7 @@ function streetFurniture(k: Kit) {
       }
     })
   for (const s of chairs)
-    k.at(s.x, 0, s.z, s.yaw, () => {
+    k.at(s.x, walkHeight(s.x, s.z), s.z, s.yaw, () => {
       for (const a of [-1, 1]) {
         for (const b of [-1, 1]) k.rod(a * 0.22, 0, b * 0.23, a * 0.18, 0.48, b * 0.18, 0.025, iron)
         k.rod(a * 0.18, 0.46, 0.18, a * 0.21, 1.04, 0.256, 0.025, iron)
@@ -47,6 +48,7 @@ function streetFurniture(k: Kit) {
       for (let i = 0; i < 5; i++) k.box(0, 0.47, (2 - i) * 0.093, 0.48, 0.035, 0.086, wood)
       for (const y of [0.84, 0.96]) k.box(0, y, 0.245, 0.486, 0.09, 0.032, wood, -0.15)
     })
+  // Moorings use the water datum even where the bank slopes away.
   k.at(dock.x, 0, dock.z, dock.yaw, () => {
     const { left, corner, right, edge, apron, height } = dock
     // The landing at the foot of the steps extends towards Laundress Lane.
@@ -98,25 +100,21 @@ function crate(k: Kit) {
 function spillBike(k: Kit) {
   bicycle(k, '#234a59', true)
 }
-const bikeRacks = [
-  [2.75, -4, -0.08],
-  [3.6, -45, -0.07],
-  [7.26, -67, -0.11],
-  [13.31, -112, -0.08],
-  [86, -156, 0.09],
-  [132, -152, 0.11],
-  [-125, 215, 0.86],
-]
+const looseBikes = bikeRacks.map(([x, z, , yaw]) => {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  return [x - 0.19 * c + 0.075 * s, z + 0.19 * s + 0.075 * c, yaw]
+})
 
 export function MarketLife() {
   return (
     <>
       <MarketLights />
       <Model paint={streetFurniture} />
-      {bikeRacks.map(([x, z, yaw]) => (
+      {looseBikes.map(([x, z, yaw]) => (
         <RigidBody
           key={z}
-          position={[x - 0.19, 0.02, z + 0.075]}
+          position={[x, walkHeight(x, z) + 0.02, z]}
           rotation={[0, yaw, 0]}
           enabledRotations={[false, true, false]}
           linearDamping={2.3}
@@ -137,7 +135,7 @@ export function MarketLife() {
         <RigidBody
           key={x + ',' + z}
           colliders={false}
-          position={[x, 0.36, z]}
+          position={[x, walkHeight(x, z) + 0.36, z]}
           linearDamping={1.4}
           angularDamping={1.3}
         >

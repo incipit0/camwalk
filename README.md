@@ -151,7 +151,9 @@ The city renders locally from the map, elevation data and licensed images. No ma
 
 ### World and physics
 
-`client/src/three/WorldModel.tsx` selects the bundled city or a [Blender GLB](client/public/models/README.md) at startup. The default world uses a shared triangle mesh for streets, walls and sloped decks, plus separate college collision geometry. Rapier runs at 60 Hz with gravity of −20 m/s². The player capsule, step height and slope settings live in `motor.ts`. `Pilot.tsx` handles controls and the camera. Socket.IO shares poses, dropped items and messages. Rigid body motion after a drop or bump is simulated locally and can differ between devices.
+`client/src/three/WorldModel.tsx` selects the bundled city or a [Blender GLB](client/public/models/README.md) at startup. The [terrain survey](tools/terrain/README.md) uses the Cam as the vertical origin. The client and server share [ground heights](shared/terrain.ts) in metres. Streets and planting follow the land. Buildings have rigid floors and extended foundations. Bridge decks, waterfront terraces and hire punts have separate support heights. Rapier uses heightfields on dry land and triangle meshes for the shoreline, pavements, walls, sloped decks and college geometry.
+
+Rapier runs at 60 Hz with gravity of −20 m/s². The player capsule, step height and slope settings live in `motor.ts`. `Pilot.tsx` handles controls and the camera. Socket.IO shares poses, dropped items and messages. Rigid body motion after a drop or bump is simulated locally and can differ between devices.
 
 ## Optional configuration
 

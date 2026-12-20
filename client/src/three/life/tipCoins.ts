@@ -1,6 +1,10 @@
 import * as T from 'three'
-import { saxCase, saxYaw, type Pose } from '@camwalk/shared'
+import { saxCase, saxCorner, saxYaw, type Pose } from '@camwalk/shared'
+import { walkHeight } from '../walkHeight'
 
+// The performer and the open case share one local frame. Sample it when
+// mounted, so importing animation timings doesn't index all the pavements.
+export const saxFloor = () => walkHeight(saxCorner.x, saxCorner.z)
 export const tipRelease = 0.32
 export const coinFlight = 0.93
 const bounce = 0.16
@@ -8,7 +12,7 @@ const glint = 0.44
 const capacity = 10
 
 // More landing sites than coins so the next tip lands in a fresh spot.
-const spots = [
+const targets = [
   [0.023, -0.012],
   [-0.13, 0.061],
   [0.275, -0.062],
@@ -25,14 +29,16 @@ const spots = [
   [-0.291, -0.082],
   [0.032, -0.09],
   [-0.22, 0.089],
-].map(([x, z]) =>
-  new T.Vector3(x, 0.103, z)
-    .applyAxisAngle(T.Object3D.DEFAULT_UP, saxYaw)
-    .add(new T.Vector3(saxCase.x, 0, saxCase.z))
-)
+]
 
 export function tipCoins() {
   const group = new T.Group()
+  const floor = saxFloor()
+  const centre = new T.Vector3(saxCase.x, floor, saxCase.z)
+  // Rest each centre 5 mm above the velvet.
+  const spots = targets.map(([x, z]) =>
+    new T.Vector3(x, 0.07, z).applyAxisAngle(T.Object3D.DEFAULT_UP, saxYaw).add(centre)
+  )
   // A raised brass rim catches light as the twelve-sided coin flips.
   const geometry = new T.LatheGeometry(
     [
@@ -55,7 +61,7 @@ export function tipCoins() {
   })
   const coins = new T.InstancedMesh(geometry, material, capacity)
   coins.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  coins.boundingSphere = new T.Sphere(new T.Vector3(saxCase.x, 1, saxCase.z), 5)
+  coins.boundingSphere = new T.Sphere(new T.Vector3(saxCase.x, floor + 1, saxCase.z), 5)
   group.add(coins)
   group.visible = false
   coins.count = 0

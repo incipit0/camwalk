@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
+import { bridgeSection, camDeckHeight, terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { streetAxes, streetClear } from '../../client/src/three/streetPlan'
 import { cycleRoutes, cycleTraffic } from '../../client/src/three/life/cycleRoutes'
 import { bicycles } from '../../client/src/three/life/Cyclists'
 import { listenToStreet } from '../../client/src/three/life/sources'
+import { onStreet } from '../../client/src/three/life/streetObserver'
 
 test('Cycle tracks stay on public ways, return on the left and follow both faces of the raised deck', () => {
   const p = new T.Vector3(),
     before = new T.Vector3()
+  const { height } = bridgeSection({ id: 'w143623493' })
+  const shoulder = (height(0.5) + Math.max(height(0), height(1))) / 2
   let crests = 0,
-    directions = 0
+    directions = 0,
+    highRoad = false
   for (const path of cycleRoutes()) {
     for (const id of path.ways) {
       const { tags } = streetAxes.find((f) => f.id === id) ?? region.roads.find((f) => f.id === id)!
@@ -25,7 +30,20 @@ test('Cycle tracks stay on public ways, return on the left and follow both faces
       // Test tyre clearance, including the narrow channel west of the bridge.
       assert.ok(streetClear(p.x, p.z, 0.15), path.name + ' ' + m)
       assert.ok(p.distanceTo(before) <= 0.201)
-      if (p.y > 1.44 && before.y <= 1.44) crests++
+      const deck = camDeckHeight(p.x, p.z)
+      if (deck !== undefined) {
+        assert.ok(Math.abs(p.y - deck) < 0.001)
+        assert.ok(path.speed(m, p, 0.1) <= 2.8)
+        if (p.y > shoulder && before.y <= shoulder) crests++
+      } else {
+        // Paths have different surfacings. The short approaches to Garret
+        // Hostel ease over the small lip between the road and deck surveys.
+        const offset = path.name === "King's Parade" ? -0.008 : path.name === "Burrell's Walk" ? 0.017 : -0.017
+        const lift = p.y - terrainHeight(p.x, p.z)
+        if (path.name === 'Garret Hostel Lane') assert.ok(Math.abs(lift) < 0.05)
+        else assert.ok(Math.abs(lift - offset) < 0.001)
+        if (p.y > 4 && path.speed(m, p, 0.1) > 4) highRoad = true
+      }
       if (path.name === "King's Parade") {
         assert.ok(p.z < 166) // turn north of the bus junction
         if (p.z > -10 && before.z <= -10) {
@@ -42,6 +60,7 @@ test('Cycle tracks stay on public ways, return on the left and follow both faces
   }
   assert.equal(directions, 2)
   assert.equal(crests, 2)
+  assert.ok(highRoad, 'Only bridges should impose the climbing speed limit')
 })
 
 test('A rider brakes for a stationary walker, then starts again without sliding the wheels', () => {
@@ -60,6 +79,30 @@ test('A rider brakes for a stationary walker, then starts again without sliding 
   assert.ok(rider.crank > 10)
   for (let frame = 0; frame < 120; frame++) parade.advance(1 / 30, walker, true)
   assert.ok(rider.speed < 3.4)
+})
+
+test('On Garret Hostel a rider yields to someone on the deck and rolls past the same point below it', () => {
+  const path = cycleRoutes()[1]
+  const traffic = cycleTraffic()[1]
+  const walker = new T.Vector3()
+  const rider = traffic.riders.find((r) => {
+    path.sample(r.at + 10, walker)
+    return camDeckHeight(walker.x, walker.z) !== undefined
+  })
+  assert.ok(rider)
+  for (let frame = 0; frame < 300; frame++) traffic.advance(1 / 30, walker, false)
+  assert.ok(rider.speed < 0.01 && rider.rolled < 10)
+  walker.y = 0
+  for (let frame = 0; frame < 150; frame++) traffic.advance(1 / 30, walker, false)
+  assert.ok(rider.rolled > 12)
+})
+
+test('Neither a punt driver nor a passenger blocks street traffic when only horizontal position is available', () => {
+  const [x, z] = bridgeSection({ id: 'w143623493' }).point(0.5, 0)
+  const punt = { id: 1, x, z, yaw: 0, phase: 0, stroke: 0, drive: 0, steer: 0, low: 0, control: true, speed: 0 }
+  assert.ok(onStreet({ x, z }))
+  assert.ok(!onStreet({ x, z, punt }))
+  assert.ok(!onStreet({ x, z, punt: { ...punt, seat: 1, control: false } }))
 })
 
 test('night riders can approach a walker without queuing behind hidden riders', () => {
@@ -85,7 +128,7 @@ test('Three instance batches cover the riders. Off-camera passes still reach aud
     passes++
   })
   try {
-    camera.position.set(5.45, 1.65, -10)
+    camera.position.set(5.45, terrainHeight(5.45, -10) + 1.65, -10)
     camera.rotation.y = Math.PI
     camera.updateMatrixWorld()
     bikes.update(0, camera, day)

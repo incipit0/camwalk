@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { busSuspension, carriageHeight } from './trafficRoutes'
 
 // Local +Z forward, +X kerbside. Approximate the 12 m × 2.55 m electric
 // single decker with an original blue/cyan finish. Trim, people, lettering,
@@ -378,6 +379,7 @@ const carCount = 16,
 
 function buildFleet(group: T.Group) {
   const frame = new T.Matrix4(),
+    chassis = new T.Matrix4(),
     local = new T.Matrix4(),
     rolling = new T.Matrix4(),
     tint = new T.Color()
@@ -406,8 +408,7 @@ function buildFleet(group: T.Group) {
   group.add(lamps.mesh)
   const scale = new T.Vector3()
   const rotateLeft = new T.Matrix4().makeRotationY(Math.PI)
-  const busAxles = [-2.65, 3.2],
-    carAxles = [-1.379, 1.343]
+  const contacts = new Float64Array(4)
   function add(
     kind: 'bus' | 'car',
     id: number,
@@ -418,17 +419,31 @@ function buildFleet(group: T.Group) {
     braking: boolean,
     night: boolean,
     rain: boolean,
-    y = 0,
-    pitch = 0,
-    doors = 0,
-    lift = 0
+    doors = 0
   ) {
-    frame
-      .makeRotationY(yaw)
-      .multiply(local.makeRotationX(-pitch))
-      .setPosition(x, y + lift, z)
     const large = kind === 'bus'
     const length = large ? 1 : 1 - (id % 3) * 0.058
+    const rear = large ? -2.65 : -1.379 * length,
+      front = large ? 3.2 : 1.343 * length,
+      track = large ? 1.134 : 0.822
+    // Fit the body to the two axle centres and mean crossfall. Sample the
+    // actual wheelbase, including the shorter cars and the bus's swept path.
+    const s = Math.sin(yaw),
+      c = Math.cos(yaw)
+    for (let i = 0; i < 4; i++) {
+      const along = i < 2 ? rear : front,
+        across = i % 2 ? -track : track
+      contacts[i] = carriageHeight(x + s * along + c * across, z + c * along - s * across)
+    }
+    const backY = (contacts[0] + contacts[1]) / 2
+    const grade = ((contacts[2] + contacts[3]) / 2 - backY) / (front - rear)
+    const y = backY - rear * grade
+    const pitch = Math.atan(grade)
+    const cross = (contacts[0] - contacts[1] + contacts[2] - contacts[3]) / (4 * track)
+    const roll = Math.atan(cross * Math.cos(pitch))
+    const lift = large ? busSuspension(x, z, y, yaw, pitch) : 0
+    chassis.makeRotationY(yaw).multiply(local.makeRotationX(-pitch)).multiply(local.makeRotationZ(roll))
+    frame.copy(chassis).setPosition(x, y + lift, z)
     if (large) {
       bus.setMatrixAt(bus.count++, frame)
       lamps.panel(0, 2.365, 5.962, 2.08, 0.369, 0xffffff, girton)
@@ -470,19 +485,17 @@ function buildFleet(group: T.Group) {
         braking ? 0xff3121 : bright ? 0xd61416 : 0x7b2025
       )
     }
-    // Only the car bodies stretch. Keep the rolling radius and ground
-    // contact invariant as the wheelbase changes.
-    if (!large) frame.makeRotationY(yaw).multiply(local.makeRotationX(-pitch)).setPosition(x, y, z)
-    else frame.setPosition(x, y, z)
-    const r = large ? 0.485 : 0.303,
-      at = large ? 1.134 : 0.822
+    // On a change of grade the four contact points may not be coplanar.
+    // Keep the wheels planted independently of body lift and scale.
+    chassis.setPosition(x, y, z)
+    const r = large ? 0.485 : 0.303
     rolling.makeRotationX(distance / r).scale(scale.setScalar(r))
-    for (const z of large ? busAxles : carAxles) {
-      wheels.setMatrixAt(wheels.count++, local.multiplyMatrices(frame, rolling.setPosition(at, r, z * length)))
-      wheels.setMatrixAt(
-        wheels.count++,
-        local.multiplyMatrices(frame, rolling.setPosition(-at, r, z * length)).multiply(rotateLeft)
-      )
+    for (let i = 0; i < 4; i++) {
+      rolling.setPosition(i % 2 ? -track : track, r, i < 2 ? rear : front)
+      local.multiplyMatrices(chassis, rolling)
+      local.elements[13] = contacts[i] + r * chassis.elements[5]
+      if (i % 2) local.multiply(rotateLeft)
+      wheels.setMatrixAt(wheels.count++, local)
     }
   }
   function begin() {
@@ -528,12 +541,10 @@ export function vehicleFleet() {
     braking,
     night,
     rain,
-    y,
-    pitch,
     doors
   ) => {
     fleet ??= buildFleet(group)
-    fleet.add(kind, id, x, z, yaw, distance, braking, night, rain, y, pitch, doors)
+    fleet.add(kind, id, x, z, yaw, distance, braking, night, rain, doors)
   }
   return { group, add, begin: () => fleet?.begin(), end: () => fleet?.end(), dispose: () => fleet?.dispose() }
 }

@@ -1,5 +1,7 @@
 import type { World, Collider, RigidBody } from '@dimforge/rapier3d-compat'
-import { insetCityPoint, withinCity, type Pose } from '@camwalk/shared'
+import { insetCityPoint, terrainHeight, withinCity, type Pose } from '@camwalk/shared'
+import { regionalDeckHeight } from './regional/bridgeDecks'
+import { anchorSteps } from './bridgeProfile'
 
 // The network pose is at the soles. Keep the small separation needed by
 // Rapier inside the capsule transform, independent of the camera.
@@ -11,6 +13,10 @@ export const standingEyeHeight = 1.62
 export const gravity = -20
 const maxStep = 0.29
 const pavementHeight = 0.08
+// The capsule touches a steep stair ramp uphill of its centre. Allow
+// that small vertical offset when continuing an existing descent.
+const deckContactTolerance = 0.11
+const slopingDeck = (x: number, z: number) => regionalDeckHeight(x, z) ?? anchorSteps.heightAt(x, z)
 export function pedestrian(world: World) {
   const k = world.createCharacterController(clearance)
   k.setSlideEnabled(true)
@@ -21,7 +27,23 @@ export function pedestrian(world: World) {
   k.setApplyImpulsesToDynamicBodies(true)
   k.setCharacterMass(68)
   let velocity = 0,
+    grounded = false,
+    descending = false
+  const footing = { x: 0, y: 0, z: 0 }
+  let latest: Pick<Pose, 'x' | 'y' | 'z'> | undefined
+  function reset() {
+    velocity = 0
     grounded = false
+    descending = false
+    latest = undefined
+  }
+  function place(body: RigidBody, p: Pose) {
+    reset()
+    const centre = { x: p.x, y: p.y + axisHeight, z: p.z }
+    body.setEnabled(true)
+    body.setTranslation(centre, true)
+    body.setNextKinematicTranslation(centre)
+  }
   // A seam between wall triangles can register as ground in midair. For
   // elevated jumps, check the nearest surface just below the lower sphere's
   // centre, favouring the floor when the capsule is also touching a wall.
@@ -32,34 +54,62 @@ export function pedestrian(world: World) {
     return Math.hypot(foot.x - hit.point.x, foot.y - hit.point.y, foot.z - hit.point.z) <= radius + clearance
   }
   return {
-    reset() {
-      velocity = 0
-      grounded = false
-    },
-    place(body: RigidBody, p: Pose) {
-      velocity = 0
-      grounded = false
-      const centre = { x: p.x, y: p.y + axisHeight, z: p.z }
-      body.setEnabled(true)
-      body.setTranslation(centre, true)
-      body.setNextKinematicTranslation(centre)
-    },
+    reset,
+    place,
     dispose() {
       world.removeCharacterController(k)
     },
     move(body: RigidBody, capsule: Collider, p: Pose, x: number, z: number, jump: boolean) {
       const dt = world.timestep
-      if (jump && grounded && (p.y < pavementHeight || supported(p, capsule))) velocity = 5.8
+      if (
+        jump &&
+        grounded &&
+        (Math.abs(p.y - terrainHeight(p.x, p.z)) < pavementHeight || supported(p, capsule))
+      )
+        velocity = 5.8
       velocity = Math.max(-30, velocity + gravity * dt)
-      k.computeColliderMovement(capsule, { x: x * dt, y: velocity * dt, z: z * dt })
+      const dx = x * dt,
+        dz = z * dt
+      let dy = velocity * dt
+      // Gravity alone can send a runner airborne where a level deck turns
+      // into a descending stair. Ask Rapier for the downward component of
+      // the same step. Jumps and people underneath the span stay independent.
+      const onDeck = grounded || descending
+      descending = false
+      if (onDeck && velocity < 0 && (dx || dz)) {
+        const floor = slopingDeck(p.x, p.z)
+        if (floor !== undefined && Math.abs(p.y - floor) < deckContactTolerance) {
+          const next = slopingDeck(p.x + dx, p.z + dz)
+          if (next !== undefined && next < floor && p.y - next < maxStep) {
+            descending = true
+            dy += next - (grounded ? floor : p.y)
+          }
+        }
+      }
+      k.computeColliderMovement(capsule, { x: dx, y: dy, z: dz })
       const step = k.computedMovement(),
-        base = body.translation()
+        base = body.translation(),
+        contact = k.computedGrounded()
+      // On a slope, repeated tiny gravity corrections can move an idle
+      // walker several centimetres downhill. Keep querying each step so
+      // a jump, moving prop or loss of support still takes effect.
+      if (!x && !z && grounded && contact && velocity < 0 && Math.hypot(step.x, step.y, step.z) < 0.00025)
+        step.x = step.y = step.z = 0
       p.x = base.x + step.x
       p.z = base.z + step.z
       p.y = base.y + step.y - axisHeight
-      // The outer pavements are level. A high contact at a rail joint
-      // is not a landing, even when Rapier reports it as grounded.
-      grounded = k.computedGrounded() && (p.y < pavementHeight || withinCity(p.x, p.z, radius + 0.15))
+      // The surveyed city and its landing decks lie above the river.
+      // A walker below the water has missed a bank or a mesh join. Never
+      // reuse a position from before a warp, teleport or boarding.
+      if (p.y < -0.5 && latest && !p.punt && !p.seated && !contact) {
+        Object.assign(p, footing)
+        place(body, p)
+        return false
+      }
+      // Near the perimeter, a high contact at a rail joint is not a
+      // landing. Measure this clearance above the terrain at the joint.
+      grounded =
+        contact && (p.y < terrainHeight(p.x, p.z) + pavementHeight || withinCity(p.x, p.z, radius + 0.15))
       if ((grounded && velocity < 0) || (velocity > 0 && step.y < velocity * dt - 0.002)) velocity = 0
       // Guard against a missed contact without changing ordinary wall slides.
       if (!withinCity(p.x, p.z, radius)) {
@@ -68,6 +118,19 @@ export function pedestrian(world: World) {
         step.z = z - base.z
         p.x = x
         p.z = z
+      }
+      if (grounded && velocity === 0 && !p.punt && !p.seated && p.y >= 0) {
+        // The last capsule contact can overhang a ledge by its full
+        // radius. Keep the preceding supported sample on solid ground.
+        if (!latest) {
+          latest = { x: p.x, y: p.y, z: p.z }
+          Object.assign(footing, latest)
+        } else if ((p.x - latest.x) ** 2 + (p.z - latest.z) ** 2 > (radius + clearance * 2) ** 2) {
+          Object.assign(footing, latest)
+          latest.x = p.x
+          latest.y = p.y
+          latest.z = p.z
+        }
       }
       // Follow actual travel, including wall slides. Ignore idle contact jitter
       // and keep the last heading when blocked or looking around at rest.

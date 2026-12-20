@@ -164,7 +164,9 @@ test('A standalone GLB retains its full map ID, local geometry and vertex attrib
     })
   }
 
-  const placement = { id: 'r123.2', layer: 'region', origin: [1200, 0, -300] }
+  // Only the placement moves vertically. The baked mesh stays at its
+  // authored local floor even for a site well above the river.
+  const placement = { id: 'r123.2', layer: 'region', origin: [1200, 7.125, -300] }
   const bounds = { min: [-3, 0, -3], max: [3, 8, 3] }
   const info = { ...placement, name: 'Example', units: 'm', upAxis: 'Y', bounds }
   const source = new T.Group()
@@ -205,6 +207,8 @@ test('A standalone GLB retains its full map ID, local geometry and vertex attrib
   assert.deepEqual(validateBuilding(glb, info), { triangles: 36, materials: 1, meshes: 1 })
   assert.throws(() => validateBuilding(glb.subarray(0, -4), info), /length/)
   assert.throws(() => validateBuilding(glb, { ...info, id: 'r123' }), /placement/)
+  assert.throws(() => validateBuilding(glb, { ...info, origin: [1200, 0, -300] }), /placement/)
+  assert.throws(() => validateBuilding(glb, { ...info, origin: [1200, NaN, -300] }), /metres/)
   assert.throws(() => validateBuilding(glb, { ...info, units: 'cm' }), /metres/)
   assert.throws(() => validateBuilding(glb, { ...info, bounds: { ...bounds, max: [3, 9, 3] } }), /bounds/)
 

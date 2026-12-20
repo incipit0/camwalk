@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
 import { spawn, type Pose, type Item } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { makeFriends, testAccount } from './teamFixtures'
 import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
@@ -38,6 +39,7 @@ const browser = await chromium
 
 const viewport = { width: 1280, height: 720 }
 const frames = new Map<Page, Pose[]>()
+const aboveGround = (p: Pose) => p.y - walkHeight(p.x, p.z)
 
 type Drop = { id: string; item: Item; pos: Pose }
 const drops = new Map<Page, Drop[]>()
@@ -126,7 +128,7 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   }
   const initial = spawn('parade', slot)
   assert(
-    poses.every((p) => p.y >= -0.04),
+    poses.every((p) => aboveGround(p) >= -0.04),
     'A player fell through the pavement on spawn'
   )
   poses.length = 0
@@ -156,18 +158,18 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   )
   await page.keyboard.press('Space')
   try {
-    await waitUntil(() => poses.some((p) => p.y > 0.18), 'No synchronized jump')
+    await waitUntil(() => poses.some((p) => aboveGround(p) > 0.18), 'No synchronized jump')
   } catch (error) {
     console.error('Jump trace', {
       slot,
       frames: poses.length,
       last: poses.at(-1),
-      heights: poses.slice(-12).map((p) => p.y),
+      heights: poses.slice(-12).map(aboveGround),
       errors,
     })
     throw error
   }
-  await waitUntil(() => poses.at(-1)!.y < 0.14, 'The player did not land after jumping')
+  await waitUntil(() => aboveGround(poses.at(-1)!) < 0.14, 'The player did not land after jumping')
   if (slot === 0) {
     await page.keyboard.press('h')
     await page.locator('.reticle').waitFor()
@@ -203,7 +205,7 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   const start = poses[0]
   assert(poses.some((p) => Math.hypot(p.x - start.x, p.z - start.z) > 0.15))
   assert(
-    poses.every((p) => p.y >= -0.04),
+    poses.every((p) => aboveGround(p) >= -0.04),
     'A player fell through the pavement while walking or jumping'
   )
   assert(
@@ -430,7 +432,7 @@ async function travel(page: Page, observer: Page) {
   assert.deepEqual(await jump.jsonValue(), [], 'Opening the map with T teleported')
   await page.keyboard.press('t')
   await waitUntil(
-    () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(p.y) < 0.05),
+    () => poses.some((p) => Math.hypot(p.x - 88, p.z + 115) < 1.2 && Math.abs(aboveGround(p)) < 0.05),
     'Pin teleport not visible to partner'
   )
   await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
@@ -539,7 +541,7 @@ async function travel(page: Page, observer: Page) {
     'Auto-walk did not reach number 2 King’s Parade'
   )
   assert(
-    poses.every((p) => p.y >= -0.04 && p.y < 0.3),
+    poses.every((p) => aboveGround(p) >= -0.04 && aboveGround(p) < 0.3),
     'Unexpected ground height while auto-walking'
   )
   assert(
@@ -1384,7 +1386,7 @@ try {
     await field.press('Enter')
     await teleport.click()
     await waitUntil(
-      () => poses.some((p) => Math.hypot(p.x - x, p.z - z) < 0.2 && Math.abs(p.y) < 0.15),
+      () => poses.some((p) => Math.hypot(p.x - x, p.z - z) < 0.2 && Math.abs(aboveGround(p)) < 0.15),
       'Missing regional arrival at ' + name
     )
   }

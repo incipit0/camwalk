@@ -57,6 +57,13 @@ Different snapshots will contain edits.
 ```sh
 uv run --no-project --python 3.12 --with osmium==4.4.0 python tools/region/read.py test-results/cambridgeshire-261216.osm.pbf test-results/cambridge-raw.ndjson
 uv run --no-project --python 3.12 --with shapely==2.2.0 python tools/region/build.py test-results/cambridge-raw.ndjson
+```
+
+If roads, bridges, water or grass outlines changed, follow the
+[terrain rebuild instructions](../terrain/README.md#rebuild) to refresh
+the affected ground, shoreline and dropped kerb data before running the checks.
+
+```sh
 npm run typecheck
 npm test
 npm run verify:destinations

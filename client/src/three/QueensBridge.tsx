@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { useLoader } from '@react-three/fiber'
 import { usePrepareShader } from './Optics'
 import { WoodLoader } from './usePhoto'
-import { bridgeSection, woodenRise } from './bridgeProfile'
+import { timberOrigin, timberRadius } from '@camwalk/shared'
+import { bridgeSection, deckSteps } from './bridgeProfile'
 import { bridges, roadWidth, length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 import { Model } from './Model'
@@ -19,60 +20,120 @@ const { height } = bridgeSection(bridge)
 const y = (x: number) => height(0.5 + x / span)
 const metal = 'metal:#48443c'
 
-// Read the side elevation as seven panels with slightly splayed radial
-// posts. The two chords meet the same eight posts as the diagonal timbers.
+// Construct the straight timbers about a common centre. Each radial
+// passes through the intersection of two adjacent tangent members.
+// https://history.queens.cam.ac.uk/college/mathematical-bridge
+const pitch = Math.PI / 16
+const jointRadius = timberRadius / Math.cos(pitch / 2)
+const handrail = (x: number) => y(x) + 1.235
 const nodes = Array.from({ length: 8 }, (_, i) => {
-  const top = (i / 7 - 0.5) * span
-  const foot = i === 0 || i === 7 ? top : top * 0.916
-  return { top, foot, rail: y(top) + 1.235, deck: y(foot) - 0.102 }
+  if (i === 0 || i === 7) {
+    const x = i ? half : -half
+    return { top: x, foot: x, rail: handrail(x), base: y(x) - 0.075 }
+  }
+  const angle = (i - 3.5) * pitch
+  const foot = jointRadius * Math.sin(angle),
+    base = timberOrigin + jointRadius * Math.cos(angle)
+  let top = foot
+  // Intersect the splayed post with the inclined handrail.
+  for (let j = 0; j < 6; j++) top = (handrail(top) - timberOrigin) * Math.tan(angle)
+  return { top, foot, rail: handrail(top), base }
 })
 
-// Keep the original tangent axes. Vary the timber depth at the lap joints
-// so the three overlapping bars on each face have no coplanar grain.
-const tangentOffset = (i: number) => (i % 2 ? -0.052 : 0.033)
-const tangentDepth = (i: number) => 0.085 + ((i + 5) % 3) * 0.008
-const bearerDrop = 0.11 // underside below the lower chord, clear of the navigable soffit
+// The raking timber over the stone abutment is the other limit for
+// each tangent. End every bar at a joint, clear of the path and water.
+const knee = half - 1.25
+const seat = 1.02
+function intersection(above: (u: number) => boolean) {
+  let lo = -half,
+    hi = half
+  for (let j = 0; j < 16; j++) {
+    const u = (lo + hi) / 2
+    if (above(u)) lo = u
+    else hi = u
+  }
+  return (lo + hi) / 2
+}
+const tangents = Array.from({ length: 13 }, (_, index) => {
+  const i = index - 6,
+    d = i < 0 ? -1 : 1
+  const angle = Math.abs(i) * pitch
+  const line = (u: number) => timberOrigin + timberRadius / Math.cos(angle) - u * Math.tan(angle)
+  const shoe = (u: number) => seat + ((u - knee) * (y(d * half) - 0.075 - seat)) / (half - knee)
+  const left = intersection((u) => line(u) > handrail(d * u))
+  const right = intersection((u) => line(u) > shoe(u))
+  return { x: left * d, a: line(left), X: right * d, b: line(right), i }
+})
 
-// Teak, exposed coach bolts and iron straps on the 1905 bridge.
-// https://history.queens.cam.ac.uk/college/mathematical-bridge
+// Stone courses and the splayed shoulders are estimates from the two
+// local elevations /queens/lodge.jpg and /queens/bridge.jpg.
+function foundations(k: Kit, d: number) {
+  const head = y(half * d) - 0.067
+  const course = (base: number, top: number, reach: number, w: number, tint: string) =>
+    k.box(d * (half + (0.12 - reach) / 2), (base + top) / 2, 0, reach + 0.12, top - base, w, tint)
+  // Flush courses over a continuous dark backing. A succession of
+  // tiny exposed top faces glints like holes from a low punt camera.
+  const face = width + 0.36
+  k.box(d * (half - 0.565), seat / 2, 0, 1.356, seat - 0.014, face - 0.014, '#665844')
+  course(-0.17, 0.125, 1.25, face, 'stone:#757456')
+  course(0.125, 0.347, 1.25, face, 'stone:#ae996e')
+  course(0.347, 0.612, 1.25, face, 'stone:#c9b38b')
+  course(0.612, seat, 1.25, face, 'stone:#b9ad89')
+  for (let i = 0; i < 5; i++) {
+    const start = seat + ((head - seat) * i) / 5
+    const end = seat + ((head - seat) * (i + 1)) / 5
+    course(
+      start - 0.002,
+      end,
+      1.17 - i * 0.222,
+      width + 0.343 - i * 0.009,
+      i % 2 ? 'stone:#c5ac7e' : 'stone:#d6c398'
+    )
+  }
+  // Pale dressed stones cover the steps below the timber shoes.
+  for (const s of [-1, 1]) {
+    const slope = Math.atan2(head - seat, half - knee)
+    k.box(
+      (d * (half + knee)) / 2,
+      (head + seat) / 2 - 0.1,
+      s * (width / 2 + 0.075),
+      Math.hypot(head - seat, half - knee),
+      0.205,
+      0.222,
+      'stone:#c6b38e',
+      0,
+      0,
+      d * slope
+    )
+  }
+}
+
 function fittings(k: Kit) {
+  for (const d of [-1, 1]) foundations(k, d)
   for (const s of [-1, 1]) {
     const z = s * (width / 2 + 0.073)
-    for (const { top, foot, deck, rail } of nodes) {
-      const bolts = [[top, rail]]
-      if (foot !== top) {
-        // Strap at the foot of each radial, turning under the cross-beam.
-        const tilt = Math.atan2(foot - top, rail - deck)
-        k.box(foot - 0.093 * Math.sin(tilt), deck + 0.093, z + s * 0.16, 0.082, 0.413, 0.018, metal, 0, 0, tilt)
-        k.box(foot, deck - bearerDrop + 0.003, z + s * 0.022, 0.085, 0.018, 0.293, metal)
-        bolts.push([foot, deck + 0.035], [(top + foot) * 0.5, (rail + deck) * 0.5])
-      }
-      for (const [x, v] of bolts) {
-        k.cyl(x, v, z + s * 0.16, 0.054, 0.054, 0.048, metal, 8, Math.PI / 2)
-        k.cyl(x, v, z + s * 0.193, 0.029, 0.029, 0.041, 'metal:#8a8276', 6, Math.PI / 2)
-      }
+    function bolt(x: number, h: number) {
+      k.cyl(x, h, z + s * 0.16, 0.054, 0.054, 0.048, metal, 8, Math.PI / 2)
+      k.cyl(x, h, z + s * 0.193, 0.029, 0.029, 0.041, 'metal:#8a8276', 6, Math.PI / 2)
     }
-    // Two adjacent tangents meet midway between their contact points.
-    for (let i = -5; i < 5; i++) {
-      const x = ((i + 0.5) * half) / 5
-      const outer = i % 2 ? i + 1 : i
-      const face = tangentOffset(outer) + tangentDepth(outer) / 2 + 0.005
-      k.cyl(x, y(x) + 0.164 + woodenRise / 100, z + s * face, 0.032, 0.032, 0.024, metal, 6, Math.PI / 2)
+    for (const { top, foot, base, rail } of nodes) {
+      bolt(top, rail)
+      if (foot === top) continue
+      // The strap turns under the cross-beam at the foot of the radial.
+      const tilt = Math.atan2(foot - top, rail - base)
+      k.box(foot - 0.093 * Math.sin(tilt), base + 0.093, z + s * 0.16, 0.082, 0.413, 0.018, metal, 0, 0, tilt)
+      k.box(foot, base - 0.111, z + s * 0.022, 0.085, 0.018, 0.293, metal)
+      bolt(foot, base + 0.035)
+      const chord = timberOrigin + timberRadius
+      if (chord - base > 0.15) bolt(foot + ((top - foot) * (chord - base)) / (rail - base), chord)
     }
-    // Keep the coursed stone outside the walking surface, up against
-    // the rail posts. Darken the lowest course at the waterline.
-    // Estimated from /queens/lodge.jpg (Dec 2023) and /queens/bridge.jpg.
-    const post = z + s * 0.108
-    const pier = s * (width / 2 + 0.2)
     for (const d of [-1, 1]) {
-      k.ball(half * d, 1.423, post, 0.081, 0.122, 0.081, 'metal:#748070')
-      k.box(half * d, 1.304, post, 0.185, 0.086, 0.146, 'stone:#b9b195')
-      k.box((half - 0.43) * d, -0.025, pier, 1.134, 0.308, 0.394, 'stone:#747450')
-      k.box((half - 0.197) * d, 0.212, pier, 0.618, 0.18, 0.375, 'stone:#bda477')
-      k.box((half - 0.741) * d, 0.212, pier, 0.478, 0.176, 0.367, 'stone:#cdb88e')
-      k.box((half - 0.316) * d, 0.398, pier, 0.871, 0.202, 0.355, 'stone:#d8c499')
-      k.box((half - 0.117) * d, 0.613, pier, 0.448, 0.244, 0.339, 'stone:#b9ad89')
-      k.box((half - 0.39) * d, 0.57, pier, 0.978, 0.234, 0.386, 'stone:#c8b998', 0, 0, d * 0.552)
+      const post = z + s * 0.108
+      const h = handrail(half * d)
+      k.ball(half * d, h + 0.188, post, 0.081, 0.122, 0.081, 'metal:#748070')
+      k.box(half * d, h + 0.069, post, 0.185, 0.086, 0.146, 'stone:#b9b195')
+      bolt(d * half, y(d * half) - 0.075)
+      bolt(d * knee, seat)
     }
   }
 }
@@ -120,7 +181,7 @@ export function queensTimberGeometry() {
   }
   // Lay the transverse planks tangent to the deck, keeping the same
   // narrow joints all the way down the steeper ends of the arch.
-  const n = 60
+  const n = deckSteps * 3
   const run = span / n
   for (let i = 0; i < n; i++) {
     const x = span * ((i + 0.5) / n - 0.5)
@@ -129,65 +190,44 @@ export function queensTimberGeometry() {
     const centre = y(x) - 0.054 / Math.cos(tilt)
     beam([x, centre, -width / 2], [x, centre, width / 2], Math.hypot(run, dy) - 0.009, 0.105, 0.61, tilt)
   }
-  // The historic design uses straight timbers tangent to one arch. Pair
-  // each intermediate post with its next-but-one neighbours, leaving the
-  // centre of the truss open. Dimensions follow the mapped abutments.
+  // Stringers run just under the planks. The lower ends of the six
+  // radials form a separate arch, tied across the river by bearers.
   for (const s of [-1, 1]) {
     const z = s * (width / 2 + 0.073)
-    const rail = (x: number, v: number, offset = 0): T.Vector3Tuple => [x, v, z + s * offset]
+    const rail = (x: number, h: number, offset = 0): T.Vector3Tuple => [x, h, z + s * offset]
     for (let j = 0; j < nodes.length; j++) {
-      const { top, foot, deck, rail: h } = nodes[j]
+      const { top, foot, base, rail: h } = nodes[j]
       const end = j === 0 || j === 7
-      beam(
-        rail(foot, deck - 0.033, 0.108),
-        rail(top, h + (end ? 0.039 : 0.053), 0.108),
-        0.103,
-        end ? 0.198 : 0.144,
-        1
-      )
+      beam(rail(foot, base - 0.092, 0.108), rail(top, h + 0.053, 0.108), 0.103, end ? 0.198 : 0.144, 1)
+      if (!end) {
+        if (s > 0) beam([foot, base - 0.035, -z], [foot, base - 0.035, z], 0.152, 0.148, 0.82)
+        if (base < y(foot) - 0.25)
+          beam(rail(foot, base, -0.13), rail(foot, y(foot) - 0.13, -0.13), 0.147, 0.158, 0.76)
+      }
       if (j === 7) continue
       const q = nodes[j + 1]
       beam(rail(top, h), rail(q.top, q.rail), 0.183, 0.123, 1)
-      beam(rail(foot, deck), rail(q.foot, q.deck), 0.235, 0.16, 0.78)
-      // A single transverse bearer per pair of radials. Two overlapping
-      // copies at the same height flicker when seen from the river.
-      if (s > 0 && !end) {
-        const bearing = deck - bearerDrop + 0.074
-        beam([foot, bearing, -z], [foot, bearing, z], 0.152, 0.148, 0.82)
-      }
-      beam(rail(top, h - 0.61), rail(q.top, q.rail - 0.61), 0.123, 0.091, 0.73)
+      for (const offset of [-0.113, -0.902])
+        beam(rail(top, y(top) - 0.155, offset), rail(q.top, y(q.top) - 0.155, offset), 0.134, 0.127, 0.72)
     }
-    // Two interleaved sets of tangent bars. Stop each bar at the
-    // intersection with the handrail or lower stringer.
-    for (let i = -5; i <= 5; i++) {
-      const t = i / 5,
-        x = t * half
-      const m = (-2 * woodenRise * x) / (half * half)
-      const line = (u: number) => y(x) + 0.164 + (u - x) * m
-      const run = Math.sqrt((1.235 - 0.164) / woodenRise) * half
-      const left = Math.max(-half, x - run),
-        right = Math.min(half, x + run)
-      const offset = tangentOffset(i)
+    // Stagger alternate faces at the laps. Each beam has a single
+    // straight grain from its handrail joint down to the springing.
+    for (const { x, a, X, b, i } of tangents) {
+      const offset = i % 2 ? -0.052 : 0.033
       beam(
-        rail(left, line(left), offset),
-        rail(right, line(right), offset),
-        tangentDepth(i),
-        0.102,
-        i % 2 ? 0.63 : 0.95
+        rail(x, a, offset),
+        rail(X, b, offset),
+        0.085 + ((i + 6) % 3) * 0.008,
+        i ? 0.102 : 0.124,
+        i % 2 ? 0.7 : 0.95
       )
     }
-    for (const d of [-1, 1]) {
-      beam(rail((half - 0.713) * d, -0.088), rail(half * d, 0.729), 0.225, 0.183, 0.72)
-      // Return the low brace from the stone foot to the first radial.
-      const knee = rail((half - 1.76) * d, 0.544)
-      const radial = nodes[d < 0 ? 1 : 6]
-      beam(rail(half * d, 0.039), knee, 0.242, 0.174, 0.84)
-      beam(knee, rail(radial.foot, radial.deck), 0.218, 0.16, 0.74)
-    }
+    for (const d of [-1, 1])
+      beam(rail(d * knee, seat, 0.08), rail(d * half, y(d * half) - 0.075, 0.08), 0.169, 0.181, 0.77)
   }
   // Shade the joints from below so slivers of sky can't flash between
-  // planks. The strip sits within the timber, 5–7.2 cm below the tread.
-  const backing = new T.PlaneGeometry(span, width, 12).rotateX(Math.PI / 2)
+  // planks. The strip sits within the timber, 5 cm below the tread.
+  const backing = new T.PlaneGeometry(span, width, deckSteps).rotateX(Math.PI / 2)
   const vertices = backing.attributes.position
   for (let i = 0; i < vertices.count; i++) vertices.setY(i, y(vertices.getX(i)) - 0.05)
   backing.computeVertexNormals()

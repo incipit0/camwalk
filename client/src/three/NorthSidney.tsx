@@ -5,7 +5,8 @@ import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
-import { Panels } from './MarketPhoto'
+import { terrainHeight } from '@camwalk/shared'
+import { frontageLevels, Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { sidneyPhotos } from './sidneyPhotos'
 import { length, yawOf } from './streetPlan'
@@ -85,6 +86,21 @@ const whewell: Wall = [
   [114.61, -425.13],
 ]
 
+const base = frontageLevels({
+  w135595983: [books],
+  w135595261: [house, entrance, sussex],
+  w1288648590: [passage, coffee, turn, cafe, ryman, sideWindow, ...displayWindows],
+  w1288648567: [lakeland],
+  w1288648584: [tea],
+  w1288648566: [bank],
+  w1288648579: [mill],
+  w1288648576: [green],
+  w166139209: [corner, greenReturn],
+  w13864475: [grocerLeft, grocer, shoe, travel, fopp, hobbs, barclays],
+  r2214089: [whewell],
+})
+const menuLevel = () => terrainHeight(...level(cafe, menu.x, menu.z))
+
 export const northSidneyHeight: Record<string, number> = {
   w135595983: 14.7,
   w135595261: 15.65,
@@ -125,13 +141,14 @@ export function northSidneyFront(id: string, x: number, z: number, yaw: number) 
   }
 }
 
-type Plate = { file: string; height: number; gain: number; paint: (p: Panels) => void }
+type Plate = { file: string; wall: Wall; height: number; gain: number; paint: (p: Panels) => void }
 // Photo coordinates are measured in a 960px wide reference frame.
 // Rectify shop windows separately from the wall where they project or
 // recede. Split around occluding passers-by and repeat clear glazing.
 export const northSidneyPlates: Plate[] = [
   {
     file: 'books',
+    wall: books,
     height: 720,
     gain: 1.06,
     paint(p) {
@@ -149,6 +166,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'book-upper',
+    wall: books,
     height: 1446,
     gain: 1.04,
     paint(p) {
@@ -157,6 +175,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'sidney-house',
+    wall: house,
     height: 1440,
     gain: 1.08,
     paint(p) {
@@ -177,6 +196,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'market-brick',
+    wall: passage,
     height: 720,
     gain: 0.89,
     paint(p) {
@@ -207,6 +227,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'market-passage',
+    wall: passage,
     height: 640,
     gain: 2.15,
     paint(p) {
@@ -269,10 +290,12 @@ export const northSidneyPlates: Plate[] = [
       // Pub and theatre direction board around the corner above the fascia.
       p.patch(sideWindow, 0.616, 0.753, 4.01, 6.78, [214, 0, 256, 0, 256, 164, 211, 166], 0.121)
       for (const s of [-1, 1]) {
+        p.level = base(cafe)
         const point = (z: number) => level(cafe, blade.x + s * 0.054, z)
         const face: Wall =
           s === 1 ? [point(blade.far), point(blade.near)] : [point(blade.near), point(blade.far)]
         p.patch(face, 0, 1, blade.base, blade.top, [545, 250, 594, 247, 594, 307, 545, 308], 0)
+        p.level = menuLevel()
         const side = (x: number) => level(cafe, menu.x + x, menu.z + s * 0.035)
         const h = menu.width * 0.5
         p.patch(
@@ -295,6 +318,7 @@ export const northSidneyPlates: Plate[] = [
         [479, 489, 515, 487, 515, 537, 479, 539],
         0
       )
+      p.level = base(ryman)
       p.patch(ryman, 0, 1, 0, 3.78, [601, 286, 675, 320, 672, 450, 600, 460])
       // Use the actual shop's window stock behind the rails. Split the
       // glazed run around the projecting courier board on the pavement.
@@ -304,6 +328,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'stationer',
+    wall: ryman,
     height: 641,
     gain: 1.15,
     paint(p) {
@@ -312,6 +337,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'lakeland',
+    wall: lakeland,
     height: 1280,
     gain: 0.8,
     paint(p) {
@@ -323,6 +349,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'lakeland-glass',
+    wall: lakeland,
     height: 639,
     gain: 1.6,
     paint(p) {
@@ -343,6 +370,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'posters',
+    wall: tea,
     height: 720,
     gain: 1.13,
     paint(p) {
@@ -354,6 +382,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'admiral',
+    wall: tea,
     height: 1280,
     gain: 1,
     paint(p) {
@@ -365,6 +394,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'tea',
+    wall: tea,
     height: 720,
     gain: 1,
     paint(p) {
@@ -373,6 +403,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'bank',
+    wall: bank,
     height: 1280,
     gain: 1.08,
     paint(p) {
@@ -385,6 +416,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'wool',
+    wall: mill,
     height: 1280,
     gain: 0.94,
     paint(p) {
@@ -398,6 +430,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'green',
+    wall: green,
     height: 1200,
     gain: 0.97,
     paint(p) {
@@ -410,6 +443,7 @@ export const northSidneyPlates: Plate[] = [
 
   {
     file: 'grocer-corner',
+    wall: corner,
     height: 720,
     gain: 1.03,
     paint(p) {
@@ -418,6 +452,7 @@ export const northSidneyPlates: Plate[] = [
       p.patch(greenReturn, 0, 1, 4, 11.65, [4, 1, 199, 1, 199, 215, 4, 246])
       for (let i = 0; i < 3; i++)
         p.patch(greenReturn, i / 3, (i + 1) / 3, 0, 4, [0, 249, 156, 220, 151, 469, 0, 452])
+      p.level = base(grocerLeft)
       p.patch(grocerLeft, 0, 1, 4, 12.3, [435, 4, 529, 54, 533, 276, 436, 263])
       p.patch(grocerLeft, 0, 1, 0, 4, [435, 263, 532, 279, 532, 365, 433, 372])
       p.patch(shoe, 0, 1, 4, 12.3, [434, 4, 529, 54, 533, 276, 436, 263])
@@ -425,6 +460,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'grocer',
+    wall: grocer,
     height: 720,
     gain: 1.02,
     paint(p) {
@@ -436,6 +472,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'grocer-entrance',
+    wall: grocer,
     height: 960,
     gain: 0.9,
     paint(p) {
@@ -444,6 +481,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'travel',
+    wall: travel,
     height: 720,
     gain: 1.04,
     paint(p) {
@@ -453,6 +491,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'blue-boar',
+    wall: travel,
     height: 720,
     gain: 1.05,
     paint(p) {
@@ -465,6 +504,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'fopp',
+    wall: fopp,
     height: 720,
     gain: 1.04,
     paint(p) {
@@ -473,6 +513,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'hobbs',
+    wall: hobbs,
     height: 720,
     gain: 1.16,
     paint(p) {
@@ -482,6 +523,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'trespass',
+    wall: hobbs,
     height: 640,
     gain: 1.11,
     paint(p) {
@@ -491,6 +533,7 @@ export const northSidneyPlates: Plate[] = [
   },
   {
     file: 'whewell',
+    wall: whewell,
     height: 1442,
     gain: 1.08,
     paint(p) {
@@ -516,7 +559,8 @@ export const northSidneyPlates: Plate[] = [
   },
 ]
 export function northSidneyGeometry(plate: Plate) {
-  const p = new Panels(960, plate.height)
+  const p = new Panels(960, plate.height, true)
+  p.level = base(plate.wall)
   plate.paint(p)
   return p.geometry()
 }
@@ -534,8 +578,8 @@ function Elevation({ plate }: { plate: Plate }) {
     mat.onBeforeCompile = (s) => {
       s.uniforms.nightGlow = nightGlow
       s.vertexShader =
-        'varying float elevation;\n' +
-        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=position.y;')
+        'attribute float localY; varying float elevation;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=localY;')
       s.fragmentShader =
         'varying float elevation; uniform float nightGlow;\n' +
         s.fragmentShader
@@ -575,8 +619,9 @@ const iron = 'metal:#312f2c',
   ivory = 'stone:#eee4d2',
   walnut = '#412e29'
 function details(k: Kit) {
-  function at([a, b]: Wall, paint: (w: number) => void) {
-    k.at(a[0], 0, a[1], yawOf(a, b), () => paint(length(a, b)))
+  function at(edge: Wall, paint: (w: number) => void, y = base(edge)) {
+    const [a, b] = edge
+    k.at(a[0], y, a[1], yawOf(a, b), () => paint(length(a, b)))
   }
   function cap(w: number, y: number, color: string, depth = 0.22) {
     k.box(0.5 * w, y, 0.08, w + 0.025, 0.105, depth, color)
@@ -615,14 +660,15 @@ function details(k: Kit) {
       k.box(w * u, height - 0.137, 0.12, size * 1.29, 0.19, 0.202, color)
     }
   }
-  function bikes(w: number, count: number) {
+  function bikes(wall: Wall, w: number, count: number) {
     const paint = ['#593933', '#283134', '#586752', '#a78f7a', '#224c6f']
     for (let i = 0; i < count; i++) {
       const x = (w * (i + 0.5)) / count
-      for (const z of [1.78, 2.83]) k.rod(x, 0.05, z, x, 0.849, z, 0.032, iron)
-      k.rod(x, 0.849, 1.78, x, 0.849, 2.83, 0.032, iron)
+      const y = terrainHeight(...level(wall, x, 2.27)) - base(wall)
+      for (const z of [1.78, 2.83]) k.rod(x, y + 0.05, z, x, y + 0.849, z, 0.032, iron)
+      k.rod(x, y + 0.849, 1.78, x, y + 0.849, 2.83, 0.032, iron)
       if (i % 4 !== 1)
-        k.at(x + 0.193, 0.09, 2.27, (i % 2) * Math.PI + 0.14, () => bicycle(k, paint[i % 5], i % 3 === 0))
+        k.at(x + 0.193, y + 0.09, 2.27, (i % 2) * Math.PI + 0.14, () => bicycle(k, paint[i % 5], i % 3 === 0))
     }
   }
   at(books, (w) => {
@@ -777,23 +823,29 @@ function details(k: Kit) {
     k.box(x, (base + top) / 2, (near + far) / 2, 0.098, top - base, far - near, greenPaint)
     k.box(x, top + 0.075, 0.691, 0.062, 0.042, 1.025, castIron)
     for (const z of [near + 0.18, far - 0.18]) k.rod(x, top - 0.02, z, x, top + 0.087, z, 0.012, castIron)
-    k.box(menu.x, 0.548, menu.z, menu.width, 0.76, 0.062, castIron)
-    k.cyl(menu.x, 0.918, menu.z, menu.width * 0.5, menu.width * 0.5, 0.062, castIron, 24, Math.PI / 2)
-    for (const side of [-1, 1]) {
-      const u = menu.x + side * (menu.width / 2 + 0.008)
-      for (const z of [-0.15, 0.15]) k.rod(u, 0.082, menu.z + z, u, 0.95, menu.z, 0.015, castIron)
-    }
-    k.box(0.015, 0.314, 0.343, 0.307, 0.435, 0.362, '#b28f68')
-    for (const x of [-0.104, 0.132]) k.box(x, 0.08, 0.341, 0.044, 0.079, 0.312, castIron)
-    k.box(0.015, 0.529, 0.343, 0.339, 0.036, 0.392, '#ceb189')
-    k.box(0.015, 0.55, 0.343, 0.286, 0.014, 0.327, '#392d23')
-    for (let j = 0; j < 16; j++) {
-      const x = 0.015 + Math.cos(j * 3.75) * 0.116,
-        z = 0.343 + Math.sin(j * 2.97) * 0.137
-      k.ball(x, 0.562, z, 0.049, 0.033, 0.041, '#526633')
-      k.ball(x, 0.597 + Math.cos(j) * 0.028, z, 0.025, 0.019, 0.025, ['#de4f55', '#f5ddd5', '#e0b14e'][j % 3])
-    }
   })
+  at(
+    cafe,
+    () => {
+      k.box(menu.x, 0.548, menu.z, menu.width, 0.76, 0.062, castIron)
+      k.cyl(menu.x, 0.918, menu.z, menu.width * 0.5, menu.width * 0.5, 0.062, castIron, 24, Math.PI / 2)
+      for (const side of [-1, 1]) {
+        const u = menu.x + side * (menu.width / 2 + 0.008)
+        for (const z of [-0.15, 0.15]) k.rod(u, 0.082, menu.z + z, u, 0.95, menu.z, 0.015, castIron)
+      }
+      k.box(0.015, 0.314, 0.343, 0.307, 0.435, 0.362, '#b28f68')
+      for (const x of [-0.104, 0.132]) k.box(x, 0.08, 0.341, 0.044, 0.079, 0.312, castIron)
+      k.box(0.015, 0.529, 0.343, 0.339, 0.036, 0.392, '#ceb189')
+      k.box(0.015, 0.55, 0.343, 0.286, 0.014, 0.327, '#392d23')
+      for (let j = 0; j < 16; j++) {
+        const x = 0.015 + Math.cos(j * 3.75) * 0.116,
+          z = 0.343 + Math.sin(j * 2.97) * 0.137
+        k.ball(x, 0.562, z, 0.049, 0.033, 0.041, '#526633')
+        k.ball(x, 0.597 + Math.cos(j) * 0.028, z, 0.025, 0.019, 0.025, ['#de4f55', '#f5ddd5', '#e0b14e'][j % 3])
+      }
+    },
+    menuLevel()
+  )
   at(lakeland, (w) => {
     pipes(w, 13.9)
     cap(w, 4.18, iron, 0.31)
@@ -868,12 +920,12 @@ function details(k: Kit) {
       } else {
         posts(w, [0.016, 0.986], 3.2, fascia)
       }
-      if (wall === corner) bikes(w, 5)
-      if (wall === travel) bikes(w, 6)
+      if (wall === corner) bikes(wall, w, 5)
+      if (wall === travel) bikes(wall, w, 6)
       if (wall === hobbs || wall === barclays || wall === fopp)
         for (let i = 0; i < 3; i++) for (const y of [4.105, 8.43]) sill((w * (i + 0.5)) / 3, y, 1.36)
     })
-  k.at(136.6, 0, -393.45, 0, () => {
+  k.at(136.6, base(whewell), -393.45, 0, () => {
     k.cyl(0, 3.675, 0, 1.16, 0.46, 0.74, limestone, 8)
     k.cyl(-0.31, 1.71, -0.22, 0.34, 0.57, 3.47, limestone, 8)
     for (const y of [4.08, 8.42, 12.13]) k.cyl(0, y, 0, 1.193, 1.176, 0.18, limestone, 8)

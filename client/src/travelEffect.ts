@@ -1,4 +1,4 @@
-import { teleportDistance, type Pose } from '@camwalk/shared'
+import { poseDistance, teleportDistance, type Pose } from '@camwalk/shared'
 import { visitorTeleports, lightRiseMs, lightFallMs } from './visitorTeleports'
 
 type Spot = Pick<Pose, 'x' | 'y' | 'z'>
@@ -10,7 +10,7 @@ export function travelEffect(reducedMotion = () => false, onLift?: () => () => v
   let start: number | undefined
   let rising = false
   function visible(from: Spot, to: Spot) {
-    return Math.hypot(to.x - from.x, to.z - from.z) >= teleportDistance && !reducedMotion()
+    return poseDistance(from, to) >= teleportDistance && !reducedMotion()
   }
   function clear() {
     cancelLift?.()

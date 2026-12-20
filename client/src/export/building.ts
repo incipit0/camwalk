@@ -4,6 +4,7 @@ import { buildingFootprints } from '../geo/buildingFootprints'
 import { surveyMesh } from '../surveyMesh'
 import { paintCoreBuilding } from '../three/Architecture'
 import { buildingDetails } from '../three/blocks'
+import { foundationLevel } from '../three/foundations'
 import { Kit } from '../three/kit'
 
 export type Building = {
@@ -11,7 +12,7 @@ export type Building = {
   id: string
   name: string
   layer: 'core' | 'region'
-  /** Footprint bounds centre at street level, in CamWalk world metres. */
+  /** Footprint bounds centre at the building's rigid floor, in CamWalk world metres. */
   origin: [number, number, number]
 }
 
@@ -39,5 +40,7 @@ export async function buildBuilding(id: string): Promise<Building> {
   body.position.set(-x, 0, -z)
   root.add(body)
   root.updateMatrixWorld(true)
-  return { root, id, name, layer, origin: [x, 0, z] }
+  // Kit('building') keeps its floor at local Y = 0. The origin alone
+  // restores the live foundation, including quays and sloping sites.
+  return { root, id, name, layer, origin: [x, foundationLevel(footprint), z] }
 }

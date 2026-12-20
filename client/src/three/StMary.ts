@@ -1,4 +1,6 @@
 import type { Kit } from './kit'
+import { terrainHeight } from '@camwalk/shared'
+import { buildingLevel } from './foundations'
 
 // Great St Mary's, OSM w26344507. Local X follows the nave from the measured
 // west door to the market. Historic England list entry 1126084 describes the elevations.
@@ -380,7 +382,7 @@ function aisles(k: Kit, south: boolean) {
 function phoneBox(k: Kit, x: number, z: number, index: number) {
   const red = '#ae2226',
     edge = '#db3931'
-  k.at(x, 0, z, Math.PI - 0.096, () => {
+  k.at(x, terrainHeight(x, z), z, Math.PI - 0.096, () => {
     k.box(0, 0.072, 0, 0.85, 0.144, 0.85, '#25252a')
     k.box(0, 1.22, 0, 0.81, 2.18, 0.81, red)
     k.box(0, 2.32, 0, 0.86, 0.092, 0.86, edge)
@@ -402,8 +404,8 @@ function phoneBox(k: Kit, x: number, z: number, index: number) {
 }
 
 export function stMary(k: Kit): void {
-  k.at(33.79, 0, -147.76, 0.0713, () => {
-    k.box(17.73, 5.06, -0.31, 35.42, 10.12, 19.82, stone)
+  k.at(33.79, buildingLevel('w26344507'), -147.76, 0.0713, () => {
+    k.box(17.73, 4.66, -0.31, 35.42, 10.92, 19.82, stone)
     k.box(19.32, 13.98, 0, 19.32, 8.04, 9.16, stone)
     k.box(35.31, 7.02, 0.04, 12.68, 14.04, 7.63, stone)
     for (const s of sides) {

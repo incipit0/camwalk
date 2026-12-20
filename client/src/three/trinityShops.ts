@@ -1,5 +1,6 @@
 import type { Vec2 } from '../geo'
 import { surveyHeight } from '../geo/heights'
+import { buildingLevel } from './foundations'
 import type { Kit } from './kit'
 import { angelCourt } from './angelCourt'
 import { westShops, westShopTrim } from './trinityWest'
@@ -291,12 +292,15 @@ export function shopWall(id: string, x: number, z: number, yaw: number) {
 }
 
 const height = (s: Shop) => surveyHeight(s.id)!.eaves
+const past = shops.find((s) => s.file === 'past')!
+const bookshop = shops.find((s) => s.file === '20')!
 function elevation(s: Shop) {
   const p = new Panels(480, s.aspect ?? 641)
   const { edge, upper, glass, shopTop, depth = 0.096 } = s
   const top = height(s)
   if (s.file === 'past') {
     const n = shops.find((s) => s.file === 'sage')!
+    p.level = buildingLevel(n.id) - buildingLevel(s.id)
     for (let i = 0; i < 3; i++)
       p.patch(
         n.edge,
@@ -308,6 +312,7 @@ function elevation(s: Shop) {
         0.085
       )
 
+    p.level = 0
     for (let i = 0; i < 3; i++)
       p.patch(
         edge,
@@ -320,8 +325,7 @@ function elevation(s: Shop) {
       )
   } else if (s.file === 'sage') {
     // The photograph is of 31. The neighbouring 29 bay is dressed below.
-    const range = shops.find((s) => s.file === 'past')!
-    p.patch(range.edge, 0, sageEnd, 0.02, range.shopTop, glass, depth + 0.034)
+    p.patch(past.edge, 0, sageEnd, 0.02, past.shopTop, glass, depth + 0.034)
   } else p.patch(edge, 0, 1, shopTop - 0.02, top, upper, depth)
   // Leave the old ground-floor signage out where current joinery is modelled.
   if (!['20', '10', '13', '14', 'past', 'sage', '32'].includes(s.file))
@@ -339,7 +343,7 @@ function elevation(s: Shop) {
 }
 function books() {
   const p = new Panels(480, 355)
-  const { edge, shopTop } = shops.find((s) => s.file === '20')!
+  const { edge, shopTop } = bookshop
   p.patch(edge, 0, 1, 2.835, shopTop, [48, 143, 402, 57, 403, 123, 49, 175], 0.342)
   p.patch(edge, 0.015, 0.175, 0.296, 2.84, [63, 175, 108, 169, 111, 260, 61, 256], 0.34)
   for (let i = 0; i < 3; i++)
@@ -360,10 +364,15 @@ function books() {
   return p.geometry()
 }
 export const shopFacades = [
-  ...westShops,
-  ...angelCourt,
-  ...shops.map((s) => ({ file: s.file, create: () => elevation(s), strength: s.strength })),
-  { file: 'books', create: books, strength: 1.33 },
+  ...westShops.map((s) => ({ ...s, id: 'w1288738592' })),
+  ...angelCourt.map((s) => ({ ...s, id: 'w166155959' })),
+  ...shops.map((s) => ({
+    id: s.file === 'sage' ? past.id : s.id,
+    file: s.file,
+    create: () => elevation(s),
+    strength: s.strength,
+  })),
+  { file: 'books', id: bookshop.id, create: books, strength: 1.33 },
 ]
 
 const iron = 'metal:#2b2928',
@@ -499,7 +508,7 @@ export function shopTrim(k: Kit) {
     } = shop
     const w = length(a, b),
       top = height(shop)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    k.at(a[0], buildingLevel(shop.id), a[1], yawOf(a, b), () => {
       k.box(w / 2, top - 0.052, z - 0.027, w, 0.128, 0.352, sill)
       k.box(w / 2, h, z + 0.015, w, 0.107, 0.417, trim)
       k.box(w / 2, h - 0.116, z + 0.025, w, 0.067, 0.261, trim)

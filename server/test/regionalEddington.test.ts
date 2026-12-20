@@ -6,7 +6,8 @@ import { ShapeUtils, Triangle, Vector2, Vector3 } from 'three'
 import type { Vec2 } from '../../client/src/geo'
 import { isCentre, region } from '../../client/src/geo/region'
 import { distance, resolveWaypoint } from '../../client/src/geo/walkingRoute'
-import { collisionSurface } from '../../client/src/three/CitySurface'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { halfHeight, pedestrian, radius } from '../../client/src/three/motor'
 import { followRoute } from '../../client/src/three/navigation'
 import { isEddingtonSquare, paveEddingtonSquare } from '../../client/src/three/regional/eddington'
@@ -82,17 +83,11 @@ test('Walk both ways from Market Square across the Ridgeway, terrace and nursery
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   const motor = pedestrian(world)
-  const ground = collisionSurface()
   try {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(ground.getAttribute('position').array),
-        Uint32Array.from(ground.index!.array)
-      )
-    )
+    cityCollision().attach(world, R)
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
-    const p = { ...spawn('parade', 0), x: market.pos[0], z: market.pos[1], y: 0.02 }
+    const p = { ...spawn('parade', 0), x: market.pos[0], z: market.pos[1], y: walkHeight(...market.pos) + 0.02 }
     motor.place(body, p)
     world.step()
     for (const target of [...stops.slice(1), ...stops.slice(0, -1).reverse()]) {
@@ -107,11 +102,10 @@ test('Walk both ways from Market Square across the Ridgeway, terrace and nursery
         }
         motor.move(body, capsule, p, step.x, step.z, false)
         world.step()
-        assert.ok(Math.abs(p.y) < 0.08, 'Unexpected step approaching ' + target)
+        assert.ok(Math.abs(p.y - walkHeight(p.x, p.z)) < 0.08, 'Unexpected step approaching ' + target)
       }
     }
   } finally {
-    ground.dispose()
     motor.dispose()
     world.free()
   }

@@ -13,7 +13,8 @@ import square from '../../client/src/three/blocks/w915481006'
 import office from '../../client/src/three/blocks/w455715705'
 import hotel from '../../client/src/three/blocks/w52158647'
 import hall from '../../client/src/three/blocks/w5639400'
-import { collisionSurface } from '../../client/src/three/CitySurface'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { Kit } from '../../client/src/three/kit'
 import { halfHeight, pedestrian, radius } from '../../client/src/three/motor'
 import { followRoute } from '../../client/src/three/navigation'
@@ -195,17 +196,11 @@ test('A single capsule walks from the hotel to the shops, ticket hall and Statio
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   const motor = pedestrian(world)
-  const ground = collisionSurface()
   try {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(ground.getAttribute('position').array),
-        Uint32Array.from(ground.index!.array)
-      )
-    )
+    cityCollision().attach(world, R)
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
-    const p = { ...spawn('parade', 0), x: start[0], z: start[1], y: 0.02 }
+    const p = { ...spawn('parade', 0), x: start[0], z: start[1], y: walkHeight(...start) + 0.02 }
     motor.place(body, p)
     world.step()
     for (const target of [...stops.slice(1), ...stops.slice(0, -1).reverse()]) {
@@ -224,7 +219,7 @@ test('A single capsule walks from the hotel to the shops, ticket hall and Statio
           benches.every(([a, b, depth]) => nearest(p.x, p.z, a, b) > (radius + depth) ** 2),
           'Walk clips a bench at ' + [p.x, p.z]
         )
-        assert.ok(Math.abs(p.y) < 0.08, 'Unexpected step at ' + [p.x, p.y, p.z])
+        assert.ok(Math.abs(p.y - walkHeight(p.x, p.z)) < 0.08, 'Unexpected step at ' + [p.x, p.y, p.z])
         assert.ok(
           posts.every(([x, z]) => Math.hypot(x - p.x, z - p.z) > radius + 0.14),
           'Walk clips a station post'
@@ -232,7 +227,6 @@ test('A single capsule walks from the hotel to the shops, ticket hall and Statio
       }
     }
   } finally {
-    ground.dispose()
     motor.dispose()
     world.free()
   }

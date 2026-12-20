@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
 import { city } from '../../geo'
 import { rng } from '../../art/pixel'
 import { bridges, nearest, roadWidth } from '../streetPlan'
+import { inCam } from '../terrainMesh'
 
 // A clump of bent blades. A darker root and straw-coloured upper edge keep
 // the bank legible under reflected light without a second shadow pass.
@@ -51,7 +53,7 @@ function grow() {
     const section = Math.floor(z / 36)
     if (!cells.has(section)) cells.set(section, [])
     const tuft = new T.Object3D()
-    tuft.position.set(x, -0.07, z)
+    tuft.position.set(x, inCam(x, z) ? -0.07 : terrainHeight(x, z) - 0.1, z)
     tuft.rotation.y = r(6.28)
     tuft.scale.set(h * (0.9 + r(0.7)), h, h)
     cells.get(section)!.push(tuft)
@@ -61,7 +63,14 @@ function grow() {
     points.forEach(([x, z], i) => {
       if (x > -181 || z > 315 || z < -305 || (z > 165 && z < 245)) return
       const [u, v] = points[(i + 1) % points.length]
-      const n = Math.ceil(Math.hypot(x - u, z - v) * 2.7)
+      const length = Math.hypot(x - u, z - v)
+      if (!length) return
+      // Seed the main tuft on the dry side. Smaller offshoots below the
+      // bank grow out of the water rather than hovering over the Cam.
+      const dx = ((v - z) * 0.11) / length,
+        dz = ((x - u) * 0.11) / length
+      const side = inCam((x + u) / 2 + dx, (z + v) / 2 + dz) ? -1 : 1
+      const n = Math.ceil(length * 2.7)
       for (let j = 0; j < n; j++) {
         const t = (j + r()) / n,
           px = x + (u - x) * t,
@@ -75,7 +84,7 @@ function grow() {
         const cluster = 0.52 + 0.3 * Math.sin(pz * 0.81) + 0.22 * Math.cos(px * 1.3 - pz * 0.53)
         if (cluster < 0.25) continue
         const size = (0.12 + r(0.37)) * cluster + 0.067
-        plant(px, pz, size)
+        plant(px + side * dx, pz + side * dz, size)
         if (r() < 0.61) plant(px + 0.32 - r(0.64), pz + 0.28 - r(0.56), size * 0.74)
       }
     })

@@ -12,6 +12,7 @@ import {
 import { city, type Vec2 } from '../../geo'
 import { camHeadroom } from '../bridgeProfile'
 import { southLanding } from '../southLanding'
+import { waterBoundary } from '../waterBoundary'
 
 export { camHeadroom as puntClearance, hullGap }
 
@@ -26,18 +27,6 @@ const upperLimit = 475
 const pondLimit = city.bounds[1][1] - radius
 
 function indexBanks() {
-  // OSM splits the water at Silver Street. Drop the shared edge so the
-  // bow and stern can occupy different polygons during the crossing.
-  const edges = new Map<string, Edge>()
-  for (const f of city.water) {
-    const upper = f.id === 'w169783540'
-    if (!upper && f.id !== 'w148187173' && f.id !== 'r1943297') continue
-    let a = f.points.at(-1)!
-    for (const b of f.points) {
-      if (!edges.delete(`${b}:${a}`)) edges.set(`${a}:${b}`, { a, b, kind: upper ? 'upper' : 'lower' })
-      a = b
-    }
-  }
   // A single row covers the whole hull, including tips in adjacent rows.
   const rows = new Map<number, Edge[]>()
   function add(edge: Edge) {
@@ -49,7 +38,9 @@ function indexBanks() {
       rows.get(i)!.push(edge)
     }
   }
-  for (const edge of edges.values()) add(edge)
+  const reaches = city.water.filter(({ id }) => id === 'w169783540' || id === 'w148187173' || id === 'r1943297')
+  for (const { a, b, id } of waterBoundary(reaches))
+    add({ a, b, kind: id === 'w169783540' ? 'upper' : 'lower' })
   // Follow the actual bevels between the angled punts above the weir.
   // The jetty obstructs hulls without changing the river polygon.
   southLanding(

@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client'
 import {
   marketItem,
   marketStalls,
+  terrainHeight,
   type ClientEvents,
   type Player,
   type Pose,
@@ -17,8 +18,10 @@ type Walker = Socket<ServerEvents, ClientEvents>
 
 function at(id: number): Pose {
   const stall = marketStalls.find((s) => s.id === id)!
-  const { x, z, yaw } = stall
-  return { x: x + Math.sin(yaw), y: 0, z: z + Math.cos(yaw), yaw, pitch: 0 }
+  const { yaw } = stall
+  const x = stall.x + Math.sin(yaw),
+    z = stall.z + Math.cos(yaw)
+  return { x, y: terrainHeight(x, z), z, yaw, pitch: 0 }
 }
 
 async function market(t: TestContext, now = Date.now) {
@@ -65,6 +68,8 @@ test('Orders use the last accepted pose and only serve items from the selected s
   assert.equal(await order(), 'too-far')
   socket.emit('move', { ...at(0), seated: true }, true)
   assert.equal(await order(), 'too-far')
+  socket.emit('move', { ...at(0), y: 0 }, true)
+  assert.equal(await order(), 'too-far')
   socket.emit('move', at(0), true)
   assert.equal(await order(-1), 'unavailable')
   assert.equal(await order(0, 'tea'), 'unavailable')
@@ -89,13 +94,13 @@ test('Orders use the last accepted pose and only serve items from the selected s
   assert.deepEqual(item(), marketItem(0, 'orange'))
   const effects: string[] = []
   socket.on('effect', (_, kind) => effects.push(kind))
-  const drops: string[] = []
-  socket.on('dropped', (_, food) => drops.push(food.itemName))
+  const drops: [string, number][] = []
+  socket.on('dropped', (_, food, position) => drops.push([food.itemName, position.y]))
   socket.emit('sip')
   socket.emit('drop')
   socket.emit('move', at(20), true)
   assert.equal(await order(20, 'tea'), 'served')
-  assert.deepEqual(drops, ['Orange juice'])
+  assert.deepEqual(drops, [['Orange juice', at(0).y]])
   assert.deepEqual(effects, ['sip'])
   assert.equal(item()?.itemName, 'Tea')
   assert.deepEqual(served, [0, 20])

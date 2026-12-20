@@ -2,9 +2,15 @@
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The local
 database in `city.json`, `landscape.json`, `fixtures.json`, `region.json`,
-`mapContext.json` and `surroundings.json` is adapted from OpenStreetMap and released under the
+`mapContext.json`, `surroundings.json`, `terrainShore.json`, `coreLawns.json` and `footwayGaps.json`
+is adapted from OpenStreetMap and released under the
 [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 Keep this attribution and licence with the data and display the linked credit in the game.
+
+The [terrain tools](../../../tools/terrain/README.md) describe how to rebuild the
+river outline, central lawns, dropped kerbs and matching Environment Agency elevation grid
+offline. Rerun `lawns.py` after changing the grass in `landscape.json`, including
+the order of its vertices.
 
 The [map extract](https://api.openstreetmap.org/api/0.6/map.json?bbox=0.111,52.201,0.123,52.208)
 covers 0.111–0.123° E, 52.201–52.208° N. Run `node client/src/geo/convert.mjs`

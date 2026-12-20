@@ -5,7 +5,8 @@ import { spawn } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { regionalApproaches } from '../../client/src/geo/regionalApproaches'
 import { distance, resolveWaypoint } from '../../client/src/geo/walkingRoute'
-import { collisionSurface } from '../../client/src/three/CitySurface'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { halfHeight, pedestrian, radius } from '../../client/src/three/motor'
 import { followRoute, safeLanding } from '../../client/src/three/navigation'
 import { nearest } from '../../client/src/three/streetPlan'
@@ -88,14 +89,8 @@ test('Regional streets and landmark approaches are walkable in both directions',
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   const motor = pedestrian(world)
-  const ground = collisionSurface()
   try {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(ground.getAttribute('position').array),
-        Uint32Array.from(ground.index!.array)
-      )
-    )
+    cityCollision().attach(world, R)
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
     world.step()
@@ -139,7 +134,7 @@ test('Regional streets and landmark approaches are walkable in both directions',
       // Start once per district, then carry the same player through all the
       // intervening joins, turn around at the far stop and retrace the walk.
       const [x, z] = stops[0].pos
-      const p = { ...spawn('parade', 0), x, z, y: 0.02 }
+      const p = { ...spawn('parade', 0), x, z, y: walkHeight(x, z) + 0.02 }
       motor.place(body, p)
       world.step()
       for (const target of [...stops.slice(1), ...stops.slice(0, -1).reverse()]) {
@@ -154,12 +149,24 @@ test('Regional streets and landmark approaches are walkable in both directions',
           }
           motor.move(body, capsule, p, step.x, step.z, false)
           world.step()
-          assert.ok(Math.abs(p.y) < 0.08, 'Unexpected step towards ' + target.name)
+          const gap = p.y - walkHeight(p.x, p.z, p.y)
+          // On the West Hub path the capsule touches the 66 mm kerb
+          // before its centre crosses the edge. Require an actual nearby
+          // support point whenever the centre sample misses that step.
+          if (gap >= 0.08) {
+            const hit = world.projectPoint(
+              { x: p.x, y: p.y + radius, z: p.z },
+              false,
+              R.QueryFilterFlags.ONLY_FIXED
+            )
+            assert.ok(hit && Math.hypot(hit.point.x - p.x, hit.point.z - p.z) <= radius)
+            assert.ok(Math.abs(hit.point.y - p.y) < 0.03, 'Unsupported step towards ' + target.name)
+          }
+          assert.ok(gap > -0.08 && gap < 0.1, 'Unexpected step towards ' + target.name)
         }
       }
     }
   } finally {
-    ground.dispose()
     motor.dispose()
     world.free()
   }

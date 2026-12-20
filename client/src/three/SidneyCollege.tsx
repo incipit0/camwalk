@@ -5,6 +5,8 @@ import { city, type Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 import { Model } from './Model'
+import { frontageLevels } from './MarketPhoto'
+import { wallFooting } from './foundations'
 
 // OSM street edges, ordered north to south. All elevations use local
 // coordinates with the origin at the centre of the surveyed frontage.
@@ -39,6 +41,16 @@ const shops: Face = [
 ]
 const corner: Face = [shops[1], [212.37, -285.62]]
 const cafe: Face = [corner[1], [218.39, -293.81]]
+const clock: Face = [
+  [193.46, -355.1],
+  [201.73, -342.71],
+]
+const base = frontageLevels({
+  w147456522: [gate, returns[1], returns[2]],
+  w147456527: [ends[0], returns[0]],
+  w147456529: [ends[1], returns[3]],
+  w147456518: [shops, corner, cafe],
+})
 const boundary = city.walls
   .find((f) => f.id === 'w4273267')!
   .points.slice(0, 9)
@@ -54,7 +66,7 @@ const span = ([a, b]: Face) => length(a, b)
 const place = ([a, b]: Face) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yawOf(a, b)] as const
 function on(k: Kit, face: Face, draw: (w: number) => void) {
   const [x, z, r] = place(face)
-  k.at(x, 0, z, r, () => draw(span(face)))
+  k.at(x, base(face), z, r, () => draw(span(face)))
 }
 
 // Screen-space photo corners in clockwise scan order (upper pair, lower
@@ -70,7 +82,7 @@ class Survey {
   m = new T.Matrix4()
   face(face: Face, draw: (w: number) => void) {
     const [x, z, r] = place(face)
-    this.m.makeRotationY(r).setPosition(x, 0, z)
+    this.m.makeRotationY(r).setPosition(x, base(face), z)
     draw(span(face))
   }
   patch(c: Crop, point: Point, n = 10, h = 6, cut?: (u: number) => number) {
@@ -395,10 +407,6 @@ function wisteria(s: Survey) {
         2
       )
     })
-  const clock: Face = [
-    [193.46, -355.1],
-    [201.73, -342.71],
-  ]
   s.face(clock, () => {
     s.plane(-1.41, 1.41, 10.628, 13.047, 0.099, [458, 353, 505, 381])
     s.plane(-1.057, 1.057, 13.041, 15.624, 0.094, [467, 310, 497, 351])
@@ -425,7 +433,8 @@ function gardenWall(s: Survey) {
 function screens(k: Kit) {
   for (const wall of courts)
     on(k, wall, (w) => {
-      k.box(0, 0.896, -0.019, w + 0.04, 1.862, 0.445, 'brick:#e7d5bc')
+      const low = wallFooting(...wall, base(wall), -0.035)
+      k.box(0, (1.827 + low) / 2, -0.019, w + 0.04, 1.827 - low, 0.445, 'brick:#e7d5bc')
       for (const y of [0.145, 1.841]) k.box(0, y, 0.014, w + 0.041, 0.172, 0.585, honey)
       k.box(0, 2.447, -0.123, w, 1.136, 0.057, iron)
       const n = Math.round(w / 0.135)
@@ -480,7 +489,8 @@ function screens(k: Kit) {
     })
   for (const face of garden)
     on(k, face, (w) => {
-      k.box(0, 1.716, 0, w + 0.079, 3.64, 0.531, 'brick:#bb785b')
+      const low = wallFooting(...face, base(face), -0.104)
+      k.box(0, (3.536 + low) / 2, 0, w + 0.079, 3.536 - low, 0.531, 'brick:#bb785b')
       k.box(0, 3.553, 0, w + 0.127, 0.091, 0.618, honey)
       k.box(0, 3.727, 0, w + 0.208, 0.231, 0.743, stone)
       for (let j = 0; j < w / 0.186; j++) k.box(j * 0.186 - w / 2, 3.422, 0.268, 0.083, 0.169, 0.113, brick)
@@ -492,7 +502,7 @@ function screens(k: Kit) {
     k.box(-3.512, 1.224, 0.696, 0.428, 0.081, 0.068, iron)
     k.box(-3.512, 0.954, 0.673, 0.235, 0.281, 0.037, '#f4eee0')
   })
-  k.at(197.595, 0, -348.905, yawOf([193.46, -355.1], [201.73, -342.71]), () => {
+  on(k, clock, () => {
     k.box(0, 10.848, -0.701, 2.836, 4.457, 1.543, stone)
     k.box(0, 14.183, -0.746, 2.14, 2.924, 1.627, stone)
     for (const d of [-1, 1]) {
@@ -555,6 +565,10 @@ function montaguHouse(k: Kit) {
       const start = face === shops ? 11.27 : -w / 2,
         end = w / 2,
         x = (start + end) * 0.5
+      // The pavement drops around the corner. Keep the windows level
+      // and bring the plinth below the low end of each frontage.
+      const low = wallFooting(...face, base(face), 0)
+      k.box(0, (0.055 + low) / 2, 0.059, w, 0.055 - low, 0.17, honey)
       k.box(x, 11.335, -2.238, end - start, 4.056, 4.465, brick)
       k.box(x, 4.331, 0.117, end - start + 0.052, 0.139, 0.434, trim)
       for (const y of [13.358, 13.512]) k.box(x, y, 0.039, end - start + 0.258, 0.216, 0.752, '#393333')

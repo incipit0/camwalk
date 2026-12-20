@@ -1,3 +1,4 @@
+import { terrainHeight } from '@camwalk/shared'
 import { fountain } from './CitySurface'
 import type { Kit } from './kit'
 
@@ -8,9 +9,9 @@ function conduit(k: Kit) {
     granite = 'stone:#adaeac',
     dark = 'stone:#85837b',
     moss = 'stone:#95957b'
-  k.at(fountain[0], 0, fountain[1], 0.12, () => {
+  k.at(fountain[0], terrainHeight(...fountain), fountain[1], 0.12, () => {
     for (const [r, y, h] of [
-      [2.25, 0.057, 0.119],
+      [2.25, 0.007, 0.219],
       [2.02, 0.177, 0.122],
       [1.56, 0.467, 0.449],
     ]) {
@@ -20,7 +21,7 @@ function conduit(k: Kit) {
     k.cyl(0, 0.742, 0, 1.237, 1.244, 0.049, '#342b24', 24)
     for (let i = 0; i < 4; i++)
       k.at(0, 0, 0, ((i + 0.5) * Math.PI) / 2, () => {
-        k.box(0, 0.064, 1.87, 0.974, 0.143, 0.92, granite)
+        k.box(0, 0.014, 1.87, 0.974, 0.243, 0.92, granite)
         k.box(0, 0.182, 1.73, 0.868, 0.116, 0.927, granite)
         k.box(0, 0.475, 1.574, 0.651, 0.485, 0.819, grey)
         k.box(0, 0.741, 1.574, 0.589, 0.051, 0.763, granite)
@@ -67,7 +68,7 @@ function conduit(k: Kit) {
 // Two separate royal cyphers stand alongside Great St Mary's churchyard.
 function pillar(k: Kit, george: boolean) {
   const red = '#b11b1c'
-  k.cyl(0, 0.193, 0, 0.264, 0.266, 0.398, 'metal:#201f1c', 24)
+  k.cyl(0, 0.178, 0, 0.264, 0.266, 0.428, 'metal:#201f1c', 24)
   k.cyl(0, 0.831, 0, 0.256, 0.256, 0.887, red, 24)
   k.cyl(0, 1.318, 0, 0.046, 0.306, 0.084, red, 24)
   for (const y of [0.395, 1.212, 1.239, 1.276])
@@ -87,7 +88,7 @@ function snowy(k: Kit) {
   const bronze = 'metal:#594535',
     coal = 'metal:#242220',
     white = '#f5f0db'
-  k.cyl(0, 0.038, 0, 0.221, 0.161, 0.079, coal, 24)
+  k.cyl(0, 0.023, 0, 0.221, 0.161, 0.109, coal, 24)
   k.cyl(0, 0.134, 0, 0.337, 0.221, 0.145, coal, 24)
   k.cyl(0, 0.242, 0, 0.402, 0.337, 0.092, coal, 24)
   k.cyl(0, 0.338, 0, 0.451, 0.402, 0.126, coal, 24)
@@ -114,7 +115,7 @@ function snowy(k: Kit) {
 }
 export function marketStonework(k: Kit) {
   conduit(k)
-  k.at(82.8, 0, -131.92, 1.2, () => pillar(k, true))
-  k.at(81.56, 0, -130.55, 1.2, () => pillar(k, false))
-  k.at(135.39, 0, -115.27, -0.54, () => snowy(k))
+  k.at(82.8, terrainHeight(82.8, -131.92), -131.92, 1.2, () => pillar(k, true))
+  k.at(81.56, terrainHeight(81.56, -130.55), -130.55, 1.2, () => pillar(k, false))
+  k.at(135.39, terrainHeight(135.39, -115.27), -115.27, -0.54, () => snowy(k))
 }

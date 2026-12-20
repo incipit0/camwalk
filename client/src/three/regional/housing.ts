@@ -1,6 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 import { occupies } from '../streetPlan'
 
 // The conservation appraisals describe the district, not individual houses.
@@ -146,7 +146,7 @@ export function gabledRoof(k: Kit, plan: Plan, h: number, rise: number, wall: st
 
 // Intersect the outward door axis with the back edge of this exact pavement.
 // Reject oblique walls, side roads beyond the end of a span and long gardens.
-// The flat flags tuck under the pavement and any independently mapped ways.
+// The flags tuck under the pavement and any independently mapped ways.
 export function pathDepth(pavement: Pavement, x: number, z: number, yaw: number, limit = 4.6) {
   const { p, q, edge, sidewalk } = pavement
   const dx = q[0] - p[0],
@@ -178,8 +178,12 @@ export function entrancePath(
     b: Point = [door + 0.554, -0.041, 0]
   const c: Point = [b[0], b[1], d],
     e: Point = [a[0], a[1], d]
-  k.tri(a, e, c, 'flags:#d1c6b3')
-  k.tri(a, c, b, 'flags:#d1c6b3')
+  // The wall owns the path's horizontal frame. Its floor can be well
+  // above or below the street, so follow the ground right to the sill.
+  terrain(k, () => {
+    k.tri(a, e, c, 'flags:#d1c6b3')
+    k.tri(a, c, b, 'flags:#d1c6b3')
+  })
 }
 
 function entrance(k: Kit, x: number, paint: string, head: string) {

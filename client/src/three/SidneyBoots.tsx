@@ -3,6 +3,7 @@ import { usePhoto, useProjectionCleanup } from './usePhoto'
 import { usePrepareShader } from './Optics'
 import * as T from 'three'
 import { build, disposeGroup, type Kit } from './kit'
+import { buildingLevel } from './foundations'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { sidneyPhotos } from './sidneyPhotos'
@@ -629,7 +630,12 @@ function reflections(bank: T.Texture) {
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { opposite: { value: source('99') }, bank: { value: bank }, night: nightGlow },
+    uniforms: {
+      opposite: { value: source('99') },
+      bank: { value: bank },
+      levels: { value: new T.Vector2(buildingLevel('w229676052'), buildingLevel('w229676053')) },
+      night: nightGlow,
+    },
     vertexShader: `
       varying vec3 pane,front;
       void main(){
@@ -641,6 +647,7 @@ function reflections(bank: T.Texture) {
     fragmentShader: `
       varying vec3 pane,front;
       uniform sampler2D opposite,bank;
+      uniform vec2 levels;
       uniform float night;
       vec2 rayCast(vec3 dir,vec2 origin,vec2 edge){
         vec2 tangent=normalize(edge);
@@ -652,6 +659,8 @@ function reflections(bank: T.Texture) {
         vec3 ray=reflect(normalize(pane-cameraPosition),front);
         vec2 a=rayCast(ray,vec2(237.7,-210.63),vec2(13.63,31.44));
         vec2 b=rayCast(ray,vec2(251.33,-179.19),vec2(14.06,15.67));
+        a.y-=levels.x;
+        b.y-=levels.y;
         vec2 uv=vec2(.066+1.24*a.x,.06+(a.y+1.)/(10.8+4.*a.x));
         // Fade each photographed frontage at its own edge. Clamping a
         // single texel across the next shop produces horizontal streaks.

@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useProjectionCleanup } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
-import type { Kit } from './kit'
+import { type Kit, rigid, terrain } from './kit'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
-import { Panels } from './MarketPhoto'
+import { frontageLevels, Panels } from './MarketPhoto'
 import { nightGlow, districtPhotos } from './materials'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
@@ -17,6 +17,7 @@ const photos = districtPhotos()
 type Wall = [Vec2, Vec2]
 type Plate = {
   file: string
+  wall: Wall
   width: number
   height: number
   gain: number
@@ -62,6 +63,37 @@ const taylor: Wall = [
   [11.67, 28.81],
   [11.58, 43.28],
 ]
+const porch: Wall = [
+  [53.05, 18.29],
+  [47.41, 18.23],
+]
+const churchFence: Wall[] = [
+  [
+    [54.4, 7.72],
+    [48.23, 11.37],
+  ],
+  [
+    [46.35, 12.38],
+    [35.99, 17.48],
+  ],
+]
+const gardenGate: Wall = [churchFence[0][1], churchFence[1][0]]
+
+// Each return shares its shell's foundation even when part of the same
+// photograph covers another building.
+const wallLevel = frontageLevels({
+  w134519874: [parade, turn, chop],
+  w134519867: [nine],
+  w149032866: [eagle, gelato],
+  w134519866: [crafts, meat],
+  w149032883: [bath],
+  w1095395397: [bank],
+  w134521107: [gifts],
+  w134521110: [friar, lane],
+  w134521108: [smokeworks],
+  w148880401: [library, inner, taylor],
+  w134521042: [porch],
+})
 const signX = 2.35
 function offset([a, b]: Wall, x: number, z: number): Vec2 {
   const w = length(a, b),
@@ -69,8 +101,11 @@ function offset([a, b]: Wall, x: number, z: number): Vec2 {
     dz = (b[1] - a[1]) / w
   return [a[0] + x * dx - z * dz, a[1] + x * dz + z * dx]
 }
-function on(k: Kit, [a, b]: Wall, run: (w: number) => void) {
+function along(k: Kit, [a, b]: Wall, run: (w: number) => void) {
   k.at(a[0], 0, a[1], yawOf(a, b), () => run(length(a, b)))
+}
+function on(k: Kit, wall: Wall, run: (w: number) => void) {
+  rigid(k, wallLevel(wall), () => along(k, wall, run))
 }
 
 // The hostel's upper-floor outline overlaps the individual ground-floor
@@ -112,6 +147,7 @@ export function benetFront(id: string, x: number, z: number, yaw: number) {
 const street: Plate[] = [
   {
     file: 'chop',
+    wall: parade,
     width: 820,
     height: 633,
     gain: 0.84,
@@ -122,6 +158,7 @@ const street: Plate[] = [
   },
   {
     file: 'corner',
+    wall: chop,
     width: 453,
     height: 680,
     gain: 0.91,
@@ -134,6 +171,7 @@ const street: Plate[] = [
   },
   {
     file: 'restaurant',
+    wall: chop,
     width: 820,
     height: 548,
     gain: 1.15,
@@ -148,6 +186,7 @@ const street: Plate[] = [
   },
   {
     file: 'nine',
+    wall: nine,
     width: 500,
     height: 667,
     gain: 0.83,
@@ -157,6 +196,7 @@ const street: Plate[] = [
   },
   {
     file: 'eagle',
+    wall: eagle,
     width: 960,
     height: 720,
     gain: 0.92,
@@ -178,6 +218,7 @@ const street: Plate[] = [
   },
   {
     file: 'sign',
+    wall: eagle,
     width: 820,
     height: 547,
     gain: 1.42,
@@ -191,12 +232,14 @@ const street: Plate[] = [
         p.patch(edge, 0, 1, 3.19, 4.55, [73, 51, 164, 60, 160, 188, 64, 181], 0.058)
         p.patch(edge, 0, 1, 4.61, 5.01, [72, 4, 166, 17, 166, 46, 69, 35], 0.049)
       }
+      p.level = wallLevel(lane)
       for (let j = 0; j < 2; j++)
         p.patch(lane, j * 0.5, (j + 1) * 0.5, 3.6, 9.06, [506, 215, 595, 220, 598, 377, 509, 376])
     },
   },
   {
     file: 'posters',
+    wall: gardenGate,
     source: 'tower',
     width: 500,
     height: 667,
@@ -222,6 +265,7 @@ const street: Plate[] = [
   },
   {
     file: 'crafts',
+    wall: crafts,
     width: 500,
     height: 667,
     gain: 0.91,
@@ -231,6 +275,7 @@ const street: Plate[] = [
   },
   {
     file: 'meat',
+    wall: meat,
     width: 500,
     height: 667,
     gain: 0.96,
@@ -240,6 +285,7 @@ const street: Plate[] = [
   },
   {
     file: 'bath',
+    wall: bath,
     width: 820,
     height: 547,
     gain: 1.2,
@@ -251,6 +297,7 @@ const street: Plate[] = [
   },
   {
     file: 'bank',
+    wall: bank,
     width: 500,
     height: 667,
     gain: 0.91,
@@ -262,6 +309,7 @@ const street: Plate[] = [
   },
   {
     file: 'gifts',
+    wall: gifts,
     width: 500,
     height: 667,
     gain: 0.94,
@@ -271,6 +319,7 @@ const street: Plate[] = [
   },
   {
     file: 'friar',
+    wall: friar,
     width: 500,
     height: 667,
     gain: 0.9,
@@ -284,6 +333,7 @@ const street: Plate[] = [
       // Two different windows on the return. The round sign and doorway
       // continue into the first bay of no. 2 beyond the change of plane.
       p.patch(lane, 0, 1, 0.17, 3.61, [268, 392, 411, 426, 422, 573, 269, 622])
+      p.level = wallLevel(smokeworks)
       const face = 0.283 // Just beyond the generic stone sill.
       p.patch(smokeworks, 0, 0.29, 0.08, 3.61, [411, 426, 461, 435, 472, 554, 422, 573], face)
       // The photo cuts off the lettering beneath the next window. Use
@@ -294,6 +344,7 @@ const street: Plate[] = [
   },
   {
     file: 'library',
+    wall: library,
     width: 820,
     height: 547,
     gain: 1.16,
@@ -307,6 +358,7 @@ const street: Plate[] = [
   },
   {
     file: 'taylor',
+    wall: taylor,
     width: 250,
     height: 376,
     gain: 1.16,
@@ -327,27 +379,14 @@ const tower: Wall = [
   [43.26, 28.02],
 ]
 const side: Wall = [tower[1], [43.26, 35.35]]
-const porch: Wall = [
-  [53.05, 18.29],
-  [47.41, 18.23],
-]
 const aisle: Wall = [
   [62.4, 22.1],
   [43.24, 22.1],
 ]
-const churchFence: Wall[] = [
-  [
-    [54.4, 7.72],
-    [48.23, 11.37],
-  ],
-  [
-    [46.35, 12.38],
-    [35.99, 17.48],
-  ],
-]
 const church: Plate[] = [
   {
     file: 'tower',
+    wall: porch,
     width: 500,
     height: 667,
     gain: 2.15,
@@ -361,6 +400,7 @@ const church: Plate[] = [
   },
   {
     file: 'west',
+    wall: porch,
     width: 452,
     height: 680,
     gain: 1.93,
@@ -380,6 +420,7 @@ const church: Plate[] = [
   },
   {
     file: 'porch',
+    wall: porch,
     width: 500,
     height: 667,
     gain: 1.45,
@@ -415,7 +456,7 @@ const church: Plate[] = [
   },
 ]
 
-function churchyard(k: Kit) {
+function churchBuilding(k: Kit) {
   const stone = 'stone:#bbac94',
     grey = 'slate:#a4a3a4'
   // Aisles, clerestory, chancel and the shorter projecting north porch.
@@ -423,7 +464,7 @@ function churchyard(k: Kit) {
     k.at(x, 0, z, yaw, () => {
       const pitch = Math.atan2(2 * r, w),
         span = Math.hypot(w / 2, r)
-      k.box(0, y / 2 - 0.05, 0, w, y + 0.1, d, stone)
+      k.box(0, y / 2 - 0.375, 0, w, y + 0.75, d, stone)
       for (const s of [-1, 1]) {
         const f = (d * s) / 2
         k.tri([-w / 2, y, f], [w / 2, y, f], [0, y + r, f], stone)
@@ -452,16 +493,16 @@ function churchyard(k: Kit) {
   ridge(65.13, 33.87, 7.01, 13.53, 6.13, 3.16)
   ridge(50.23, 20.29, 5.61, 4.03, 3.73, 2.45)
   for (const x of [48, 54.9, 59.65, 62.3]) {
-    k.box(x, 2.76, 21.98, 0.43, 5.52, 0.81, stone)
+    k.box(x, 2.385, 21.98, 0.43, 6.27, 0.81, stone)
     for (const y of [1, 4.5, 5.55]) k.box(x, y, 21.951, 0.521, 0.194, 0.88, chalk, -0.22)
   }
   for (let i = 0; i < 5; i++) k.box(51.63 + i * 2.33, 8.762, 28, 0.57, 0.833, 0.19, 'lattice:#c0bdd1')
-  on(k, aisle, (w) => {
+  along(k, aisle, (w) => {
     for (const y of [0.31, 1.63, 6.23]) k.box(w / 2, y, 0.075, w, 0.18, 0.245, lintel)
   })
-  k.box(46.75, 9.28, 31.685, 6.98, 18.58, 7.33, stone)
+  k.box(46.75, 8.91, 31.685, 6.98, 19.32, 7.33, stone)
   for (const y of [10.29, 14.63, 18.58]) k.box(46.75, y, 31.685, 7.185, 0.128, 7.535, lintel)
-  for (const x of [43.26, 50.24]) for (const z of [28.02, 35.35]) k.box(x, 9.29, z, 0.175, 18.57, 0.175, stone)
+  for (const x of [43.26, 50.24]) for (const z of [28.02, 35.35]) k.box(x, 8.915, z, 0.175, 19.32, 0.175, stone)
   k.cyl(46.75, 19.42, 31.685, 0.056, 0.091, 1.7, lead, 10)
   k.ball(46.75, 19.56, 31.685, 0.176, 0.176, 0.176, lead)
   for (let j = 0; j < 4; j++) {
@@ -469,6 +510,9 @@ function churchyard(k: Kit) {
     k.rod(46.75, 20.2, 31.685, 46.75 + 0.68 * Math.cos(a), 20.2, 31.685 + 0.68 * Math.sin(a), 0.027, lead)
   }
   k.rod(46.75, 20.2, 31.685, 46.75, 20.786, 31.685, 0.032, lead)
+}
+
+function churchBeds(k: Kit) {
   // Maintain the existing route to the gate with beds on either side.
   for (const quad of [
     [
@@ -494,9 +538,13 @@ function churchyard(k: Kit) {
     k.tri(a, b, c, 'grass:#679544')
     k.tri(a, c, d, 'grass:#709848')
   }
+}
+
+function railings(k: Kit) {
+  const stone = 'stone:#bbac94'
   for (const edge of churchFence)
-    on(k, edge, (w) => {
-      k.box(w / 2, 0.227, 0, w, 0.455, 0.375, 'brick:#77614d')
+    along(k, edge, (w) => {
+      k.box(w / 2, 0.127, 0, w, 0.655, 0.375, 'brick:#77614d')
       k.box(w / 2, 0.49, 0, w, 0.088, 0.406, stone)
       const n = Math.ceil(w / 0.134)
       for (let j = 0; j <= n; j++) {
@@ -507,8 +555,7 @@ function churchyard(k: Kit) {
       }
       for (const y of [0.63, 1.431]) k.box(w / 2, y, 0, w, 0.036, 0.06, lead)
     })
-  const arch: Wall = [churchFence[0][1], churchFence[1][0]]
-  on(k, arch, (w) => {
+  along(k, gardenGate, (w) => {
     for (const x of [0, w]) {
       k.cyl(x, 1.015, 0, 0.049, 0.056, 2.04, lead, 10)
       k.ball(x, 2.065, 0, 0.09, 0.135, 0.09, lead)
@@ -522,33 +569,36 @@ function churchyard(k: Kit) {
       for (let j = 0; j < 26; j++) k.rod(...point(j), ...point(j + 1), 0.019, lead)
     }
   })
-  on(
-    k,
-    [
-      [54.4, 7.72],
-      [65.54, 22.74],
-    ],
-    (w) => {
-      for (let j = 0; j < 4; j++)
-        k.at(2.36 + j * 2.4, 0.04, 0.305, 0.094 * j - 0.1, () =>
-          bicycle(k, ['#884235', '#232222', '#48515a', '#465046'][j], j === 0)
-        )
-      for (let j = 0; j < 9; j++) {
-        const x = 2.32 + j * 1.55
-        k.ball(x, 1.01, -0.72, 0.98, 1 + 0.25 * Math.sin(x), 0.82, 'grass:#55733b')
-      }
-      k.cyl(0.09, 1.617, 0.035, 0.068, 0.078, 3.234, lead, 12)
-      for (const [i, name] of [
-        'Cambridge Corn Exchange',
-        'Tourist Information Centre',
-        'Market Square',
-        'Cambridge Arts Theatre',
-      ].entries()) {
-        k.box(1.02, 3.04 - i * 0.218, 0.034, 1.87, 0.216, 0.067, lead)
-        k.sign(1.012, 3.042 - i * 0.218, 0.073, 1.84, 0.208, name, '#202023', '#f0e7cc')
-      }
+}
+
+function churchyard(k: Kit) {
+  rigid(k, wallLevel(porch), () => churchBuilding(k))
+  rigid(k, wallLevel(gardenGate), () => railings(k))
+  terrain(k, () => churchBeds(k))
+  const edge: Wall = [churchFence[0][0], [65.54, 22.74]]
+  along(k, edge, () => {
+    for (let j = 0; j < 4; j++) {
+      const x = 2.36 + j * 2.4
+      k.at(x, k.ground(x, 0.305) + 0.04, 0.305, 0.094 * j - 0.1, () =>
+        bicycle(k, ['#884235', '#232222', '#48515a', '#465046'][j], j === 0)
+      )
     }
-  )
+    for (let j = 0; j < 9; j++) {
+      const x = 2.32 + j * 1.55
+      k.ball(x, k.ground(x, -0.72) + 1.01, -0.72, 0.98, 1 + 0.25 * Math.sin(x), 0.82, 'grass:#55733b')
+    }
+    const y = k.ground(0.09, 0.035)
+    k.cyl(0.09, y + 1.617, 0.035, 0.068, 0.078, 3.234, lead, 12)
+    for (const [i, name] of [
+      'Cambridge Corn Exchange',
+      'Tourist Information Centre',
+      'Market Square',
+      'Cambridge Arts Theatre',
+    ].entries()) {
+      k.box(1.02, y + 3.04 - i * 0.218, 0.034, 1.87, 0.216, 0.067, lead)
+      k.sign(1.012, y + 3.042 - i * 0.218, 0.073, 1.84, 0.208, name, '#202023', '#f0e7cc')
+    }
+  })
 }
 
 // Deployed blinds and gilded corner window, 23 May 2026:
@@ -590,7 +640,7 @@ function chopFront(k: Kit) {
     bead = '#684732'
   // Close the mitre where the glazed bays project past the brick corner.
   const [x, z] = offset(parade, length(...parade) + 0.107, 0.137)
-  k.at(x, 0, z, (yawOf(...parade) + yawOf(...turn)) / 2, () => {
+  k.at(x, wallLevel(turn), z, (yawOf(...parade) + yawOf(...turn)) / 2, () => {
     k.box(0, 1.59, 0, 0.355, 2.45, 0.329, oak)
     k.box(0, 1.59, 0.172, 0.083, 2.45, 0.031, bead)
     k.box(0, 3.123, 0, 0.423, 0.636, 0.394, oak)
@@ -709,10 +759,10 @@ function decoration(k: Kit) {
     on(k, edge, (w) => {
       k.box(
         w / 2,
-        size / 2,
+        size / 2 - 0.45,
         0.067,
         w,
-        0.01 + size,
+        0.91 + size,
         0.183,
         edge === friar || edge === lane || edge === meat ? lead : lintel
       )
@@ -828,7 +878,7 @@ function CornerWindow() {
   useEffect(() => () => map.dispose(), [map])
   const [x, z] = offset(turn, length(...turn) / 2, 0.257)
   return (
-    <mesh position={[x, 1.653, z]} rotation-y={yawOf(...turn)}>
+    <mesh position={[x, wallLevel(turn) + 1.653, z]} rotation-y={yawOf(...turn)}>
       <planeGeometry args={[1.397, 1.31]} />
       <meshStandardMaterial
         map={map}
@@ -843,23 +893,25 @@ function CornerWindow() {
 }
 
 function Elevation({ plate }: { plate: Plate }) {
+  const glazed = street.includes(plate) && plate.file !== 'sign' && plate.file !== 'posters'
   const geometry = useMemo(() => {
-    const p = new Panels(plate.width, plate.height)
+    const p = new Panels(plate.width, plate.height, glazed)
+    p.level = wallLevel(plate.wall)
     plate.draw(p)
     return p.geometry()
-  }, [plate])
+  }, [plate, glazed])
   const material = useMemo(() => {
     const mat = new T.MeshStandardMaterial({
       map: photos.get('/benet/' + (plate.source ?? plate.file) + '.jpg'),
       roughness: 0.81,
       color: new T.Color().setScalar(plate.gain),
     })
-    if (street.includes(plate) && plate.file !== 'sign' && plate.file !== 'posters') {
+    if (glazed) {
       mat.onBeforeCompile = (s) => {
         s.uniforms.nightGlow = nightGlow
         s.vertexShader =
-          'varying float elevation;\n' +
-          s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=position.y;')
+          'attribute float localY; varying float elevation;\n' +
+          s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=localY;')
         s.fragmentShader =
           'varying float elevation; uniform float nightGlow;\n' +
           s.fragmentShader
@@ -877,7 +929,7 @@ function Elevation({ plate }: { plate: Plate }) {
       }
     }
     return mat
-  }, [plate])
+  }, [plate, glazed])
   const ref = usePrepareShader()
   useProjectionCleanup(geometry, material)
   return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />

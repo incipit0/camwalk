@@ -1,8 +1,9 @@
-import { Frustum, Matrix4, PerspectiveCamera, type Camera } from 'three'
+import { Frustum, Matrix4, PerspectiveCamera, Sphere, type Camera } from 'three'
 import { city } from '../geo'
 
 export const river = city.water.filter((f) => f.tags.name === 'River Cam' || f.tags.name === 'Mill Pond')
 export const mirrorDistance = 75
+export const mirrorLevel = -0.011
 const banks = river.map(({ points }) => {
   const x = points.map(([x]) => x)
   const z = points.map(([, z]) => z)
@@ -23,19 +24,29 @@ export function nearRiver(camera: Camera) {
   return false
 }
 
-// A body and its reflection across the Cam fit in the same sphere centred at
-// pavement level. Reflector swaps left and right and changes the depth planes
-// to clip against the water. Keep the four shared sides where the mirror can
-// run, independent of when River updates its visibility in the frame.
+// Reflector changes the depth planes to clip against the water. Keep the
+// four shared sides near the river, independent of when River updates.
 export class StreetFrustum extends Frustum {
   private readonly projection = new Matrix4()
+  private readonly image = new Sphere()
+  private mirror = false
 
   update(camera: Camera) {
     this.setFromProjectionMatrix(
       this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     )
-    if (nearRiver(camera)) {
+    this.mirror = nearRiver(camera)
+    if (this.mirror) {
       this.planes[4].constant = this.planes[5].constant = Infinity
     }
+  }
+
+  override intersectsSphere(body: Sphere) {
+    if (super.intersectsSphere(body)) return true
+    if (!this.mirror) return false
+    // A high bank or bridge can be out of frame while its reflection
+    // remains visible. Mirror the bounds only on a miss, without allocating.
+    this.image.copy(body).center.y = 2 * mirrorLevel - body.center.y
+    return super.intersectsSphere(this.image)
   }
 }

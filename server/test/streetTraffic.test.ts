@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { InstancedMesh, Vector3 } from 'three'
+import { terrainHeight } from '@camwalk/shared'
+import { InstancedMesh, Matrix4, Vector3 } from 'three'
 import { camDeckHeight } from '../../client/src/three/bridgeProfile'
-import { trafficRoutes, trafficMotion, busSuspension } from '../../client/src/three/life/trafficRoutes'
+import { trafficRoutes, trafficMotion, carriageHeight } from '../../client/src/three/life/trafficRoutes'
 import { vehicleFleet } from '../../client/src/three/life/trafficVehicles'
+import { pavementLift } from '../../client/src/three/pavementHeight'
 import { streetClear } from '../../client/src/three/streetPlan'
 
-test('Queen’s Road keeps left, private traffic stays west of the bus gate and U1 climbs the bridge', () => {
+test('Queen’s Road keeps left, private traffic stays west of the bus gate and U1 crosses Silver Street', () => {
   const { north, south, bus } = trafficRoutes()
   const p = new Vector3()
   for (const path of [north, south]) {
@@ -22,7 +24,27 @@ test('Queen’s Road keeps left, private traffic stays west of the bus gate and 
     bus.sample(d, p)
     assert.ok(streetClear(p.x, p.z, 1.28))
   }
-  assert.ok(bus.sample(bus.nearest(-143.82, 232.53), p).y > 0.84)
+  bus.sample(bus.nearest(-143.82, 232.53), p)
+  assert.ok(Math.abs(p.y - (camDeckHeight(p.x, p.z)! + 0.005)) < 1e-5)
+  bus.sample(bus.nearest(63, 274), p)
+  assert.ok(Math.abs(p.y - (terrainHeight(p.x, p.z) - 0.008)) < 1e-5)
+})
+
+test('both lanes ease over the low Grange Road bridge lips', () => {
+  const { north, south } = trafficRoutes()
+  const p = new Vector3()
+  for (const path of [north, south]) {
+    const centre = path.nearest(-796, -157)
+    let previous = 0
+    for (let i = -50; i <= 50; i++) {
+      path.sample(centre + i / 10, p)
+      const lift = p.y - terrainHeight(p.x, p.z) + 0.008
+      if (Math.abs(i) === 50) assert.ok(Math.abs(lift) < 1e-5)
+      if (!i) assert.ok(Math.abs(lift - 0.04) < 1e-5)
+      assert.ok(Math.abs(lift - previous) < 0.005)
+      previous = lift
+    }
+  }
 })
 
 test('cars yield on both sides of an occupied crossing and move off again', () => {
@@ -39,6 +61,18 @@ test('cars yield on both sides of an occupied crossing and move off again', () =
   }
   for (let t = 0; t < 40; t++) advance(0.2, { x: 0, z: 0 }, false, false)
   assert.ok(queue.every((v) => v.speed > 5))
+})
+
+test('U1 yields to a walker on Silver Street and passes a rider beneath the same spot', () => {
+  const { vehicles, advance } = trafficMotion()
+  const [bus] = vehicles
+  const crossing = bus.path.nearest(-143.82, 232.53)
+  const observer = bus.path.sample(crossing, new Vector3())
+  for (let i = 0; i < 600; i++) advance(0.2, observer, false, false)
+  assert.ok(bus.speed < 0.01 && crossing - bus.at > 7 && crossing - bus.at < 8)
+  observer.y = 0.3
+  for (let i = 0; i < 40; i++) advance(0.2, observer, false, false)
+  assert.ok(bus.at > crossing + 6)
 })
 
 test('a walker at the Fitzwilliam can see repeat runs and doors open only at the four stops', () => {
@@ -72,8 +106,8 @@ test('U1 and following cars clear both shared junctions even after queuing', () 
   const walker = { x: 0, z: 0 }
   // Project oriented body rectangles onto their longitudinal and lateral axes.
   function heading(v: typeof bus) {
-    const front = v.path.sample(v.at + (v.id ? 1.343 : 3.2), v.front)
-    return front.sub(v.path.sample(v.at - (v.id ? 1.379 : 2.65), v.rear)).normalize()
+    const front = v.path.point(v.at + (v.id ? 1.343 : 3.2), v.front)
+    return front.sub(v.path.point(v.at - (v.id ? 1.379 : 2.65), v.rear)).normalize()
   }
   for (let tick = 0; tick < 36000; tick++) {
     const before = bus.at
@@ -123,25 +157,69 @@ test('a quiet street allocates no traffic meshes, the whole fleet shares five ba
   fleet.dispose()
 })
 
-test('The bus clears the Silver Street ramps from the back bumper to the doors', () => {
-  const { bus } = trafficRoutes()
-  const p = new Vector3(),
-    a = new Vector3(),
-    b = new Vector3()
-  const centre = bus.nearest(-143.82, 232.53)
-  for (let i = centre - 30; i <= centre + 30; i += 0.15) {
-    bus.sample(i, p)
-    bus.sample(i - 2.65, a)
-    bus.sample(i + 3.2, b)
+test('the drawn U1 and cars keep all four tyres on sloping roads and the Silver Street deck', (t) => {
+  const { north, south, bus } = trafficRoutes()
+  const fleet = vehicleFleet()
+  t.after(fleet.dispose)
+  const a = new Vector3(),
+    b = new Vector3(),
+    p = new Vector3()
+  const body = new Matrix4(),
+    wheel = new Matrix4(),
+    up = new Vector3(),
+    point = new Vector3()
+  function draw(path: typeof bus, d: number, id: number) {
+    path.sample(d, p)
+    path.point(d - (id ? 1.379 : 2.65), a)
+    path.point(d + (id ? 1.343 : 3.2), b)
     const yaw = Math.atan2(b.x - a.x, b.z - a.z)
-    const pitch = Math.atan2(b.y - a.y, 5.85)
-    const y = a.y + ((b.y - a.y) * 2.65) / 5.85
-    const lift = busSuspension(p.x, p.z, y, yaw, pitch)
-    assert.ok(lift < 0.32)
-    for (let j = -5.94; j <= 5.94; j += 0.54) {
-      const reach = j * Math.cos(pitch)
-      const road = camDeckHeight(p.x + reach * Math.sin(yaw), p.z + reach * Math.cos(yaw)) ?? 0
-      assert.ok(y + lift + j * Math.sin(pitch) + 0.21 * Math.cos(pitch) > road)
+    fleet.begin()
+    fleet.add(id ? 'car' : 'bus', id, p.x, p.z, yaw, d, false, false, false)
+    fleet.end()
+    const parts = fleet.group.children.filter((m) => m instanceof InstancedMesh)
+    const chassis = parts.find((m) => m.count === 1)!
+    const tyres = parts.find((m) => m.count === 4)!
+    assert.ok(chassis.castShadow && tyres.castShadow)
+    chassis.getMatrixAt(0, body)
+    up.setFromMatrixColumn(body, 1).normalize()
+    // The 3D model faces +Z. Pitch and roll must preserve its heading.
+    point.setFromMatrixColumn(body, 2)
+    assert.ok(Math.abs(point.x * Math.cos(yaw) - point.z * Math.sin(yaw)) < 1e-5)
+    for (let i = 0; i < 4; i++) {
+      tyres.getMatrixAt(i, wheel)
+      point.setFromMatrixPosition(wheel).addScaledVector(up, id ? -0.303 : -0.485)
+      assert.ok(Math.abs(point.y - carriageHeight(point.x, point.z)) < 0.01)
+      if (path === bus) {
+        // The outer edges of the treads must stay inside the raised kerbs.
+        const edge = (i % 2 ? -1 : 1) * 0.485 * 0.29
+        assert.ok(pavementLift(point.x + edge * body.elements[0], point.z + edge * body.elements[2]) < 0.012)
+      }
     }
+  }
+  for (const [index, path] of [north, south, bus].entries()) {
+    let climbed = false,
+      banked = false
+    for (let d = 7; d < path.length - 15; d += 9) {
+      draw(path, d, path === bus ? 0 : index + 1)
+      climbed ||= Math.abs(body.elements[9]) > 0.01
+      banked ||= Math.abs(body.elements[1]) > 0.01
+    }
+    assert.ok(climbed && banked)
+  }
+  for (const at of [bus.nearest(247, 492), bus.nearest(21, 178), bus.nearest(-256, 342)]) {
+    for (let d = at - 10; d <= at + 10; d += 0.2) draw(bus, d, 0)
+  }
+  const centre = bus.nearest(-143.82, 232.53)
+  for (let d = centre - 30; d <= centre + 30; d += 0.15) {
+    draw(bus, d, 0)
+    assert.ok(Math.abs(p.y - body.elements[13]) < 0.32)
+    // Follow the actual lower skirt from the back bumper to the doors.
+    for (const x of [-1.2, 0, 1.2])
+      for (let j = -11; j <= 11; j++) {
+        point.set(x, 0.21, j * 0.54).applyMatrix4(body)
+        const deck = camDeckHeight(point.x, point.z)
+        const road = deck === undefined ? terrainHeight(point.x, point.z) - 0.008 : deck + 0.005
+        assert.ok(point.y > road)
+      }
   }
 })

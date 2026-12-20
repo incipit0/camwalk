@@ -1,7 +1,12 @@
 import { Box3, Vector3 } from 'three'
+import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../geo/region'
-import { bridgeSection } from '../bridgeProfile'
-import { streetAxes } from '../streetPlan'
+import { bridgeSection, deckSteps } from '../bridgeProfile'
+import { regionalDeck } from '../regional/bridgeDecks'
+import { roadDeckHeight } from '../walkHeight'
+import { bridges, streetAxes } from '../streetPlan'
+import { terrainBreaks } from '../terrainDrape'
+import { onStreet, type StreetObserver } from './streetObserver'
 
 // Camcycle's city map and Autumn 2026 p28 show two-way cycling on King's Parade.
 // https://www.camcycle.org.uk/files/resources/citycentre/CityCentreMap.pdf
@@ -29,10 +34,11 @@ const routes = [
   { ways: ['w83030632'], name: 'New Bit', offset: 0.68, pace: 4.2, count: 4 },
 ]
 
-type Location = { x: number; z: number }
-
 function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
   const line: Vector3[] = []
+  const deck = new Map<Vector3, Vector3>()
+  const ids = new Set(ways)
+  let regional = false
   // Match the visible surfaces in WestPaving, Streets and Region.
   const floor: Record<string, number> = {
     w42691276: 0.017,
@@ -43,17 +49,22 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
   for (const id of ways) {
     const way = streetAxes.find((f) => f.id === id) ?? region.roads.find((f) => f.id === id)!
     const points = id === 'w3993048' ? [...way.points].reverse() : way.points
-    if (way.tags.bridge) {
-      // Follow the same twenty deck sections as the actual bridge, including
-      // both landings. Sample each wheel separately so it crests naturally.
-      const { point, height } = bridgeSection(way)
-      line.at(-1)!.y = height(0)
-      for (let i = 1; i <= 20; i++) {
-        const [x, z] = point(i / 20, 0)
-        line.push(new Vector3(x, height(i / 20), z))
+    if (way.tags.bridge && bridges.some((f) => f.id === id)) {
+      // Keep the deck vertices, including both landings, out of the
+      // corner smoothing. Altitude alone no longer identifies a bridge.
+      const { point, s, c } = bridgeSection(way)
+      const across = new Vector3(s, 0, c)
+      deck.set(line.at(-1)!, across)
+      for (let i = 1; i <= deckSteps; i++) {
+        const [x, z] = point(i / deckSteps, 0)
+        const p = new Vector3(x, 0, z)
+        line.push(p)
+        deck.set(p, across)
       }
     } else {
+      if (way.tags.bridge && regionalDeck(way, 0)) regional = true
       const y = floor[id] ?? (way.tags.highway === 'cycleway' ? -0.017 : -0.008)
+      if (line.length && deck.has(line.at(-1)!)) line.at(-1)!.y = y
       for (const [x, z] of points.slice(line.length ? 1 : 0)) line.push(new Vector3(x, y, z))
     }
   }
@@ -73,11 +84,32 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
 
   const lane: Vector3[] = []
   const distances: number[] = []
+  const previous = new Vector3()
+  const hasDeck = regional || deck.size > 0
+  let wasDeck = false
   let length = 0
-  function add(p: Vector3) {
-    if (lane.length) length += p.distanceTo(lane.at(-1)!)
-    lane.push(p)
+  function append(q: Vector3) {
+    const y = hasDeck ? roadDeckHeight(q.x, q.z, ids) : undefined
+    q.y = y ?? terrainHeight(q.x, q.z) + q.y
+    if (lane.length) length += q.distanceTo(lane.at(-1)!)
+    lane.push(q)
     distances.push(length)
+  }
+  function add(p: Vector3, onDeck = false) {
+    // Drape the offset tyre line once, after smoothing, so even long straight
+    // ways follow the survey. Each wheel then samples the same 3D arc.
+    if (lane.length && !(wasDeck && onDeck)) {
+      // Join the 2–3 cm survey lip over one wheel radius on the land side.
+      const ramp = wasDeck !== onDeck ? Math.min(0.35 / previous.distanceTo(p), 0.5) : 0
+      const a = wasDeck ? previous.clone().lerp(p, ramp) : previous
+      const b = onDeck ? p.clone().lerp(previous, ramp) : p
+      if (wasDeck) append(a.clone())
+      terrainBreaks(a, b, (t) => append(new Vector3().lerpVectors(a, b, t)))
+      if (onDeck) append(b)
+    }
+    append(p.clone())
+    previous.copy(p)
+    wasDeck = onDeck
   }
   // Smooth corners locally, without bowing long straight sections into the
   // footway. Ease out to a wider radius for the two low-speed half circles.
@@ -107,6 +139,13 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
         let width = offset
         if (ways[0] === 'w143623495' && p.x >= -263.1 && p.x < -254) width = side ? 0.6 : 0.45
         if (ways[0] === 'w3993048' && p.z === -13.49 && !side) width = 1.6
+        // Use the span normal right up to the ends. The mean direction
+        // of a crooked approach can otherwise put a wheel below the lip.
+        const across = deck.get(p)
+        if (across) {
+          add(p.clone().addScaledVector(across, side ? width : -width), true)
+          continue
+        }
         const centre = p.clone().addScaledVector(left, width)
         const entry = centre
           .clone()
@@ -114,11 +153,9 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
         const exit = centre
           .clone()
           .lerp(b.clone().addScaledVector(left, width), Math.min(0.28, 2 / b.distanceTo(p)))
-        if (p.y < 0.035) {
-          add(entry)
-          add(centre.multiplyScalar(0.75).addScaledVector(entry, 0.125).addScaledVector(exit, 0.125))
-          add(exit)
-        } else add(centre)
+        add(entry)
+        add(centre.multiplyScalar(0.75).addScaledVector(entry, 0.125).addScaledVector(exit, 0.125))
+        add(exit)
       }
     }
     line.reverse()
@@ -133,15 +170,16 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
       else lo = mid
     }
     out.lerpVectors(lane[lo], lane[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
+    if (regional) out.y = roadDeckHeight(out.x, out.z, ids) ?? out.y
   }
   function speed(at: number, p: Vector3, slope: number) {
     const d = Math.min(Math.abs(at - bends[0]), Math.abs(at - bends[1]), length - bends[1] + at)
     let v = Math.min(pace, 1.15 + 0.35 * Math.max(0, d - 1.8))
-    if (p.y > 0.035) v = Math.min(v, slope > 0 ? 2.8 : 3.9)
+    if (hasDeck && roadDeckHeight(p.x, p.z, ids) !== undefined) v = Math.min(v, slope > 0 ? 2.8 : 3.9)
     if (ways[0] === 'w3986760') v = Math.min(v, 2.45 + 0.18 * Math.abs(p.z - 200.8))
     return v
   }
-  return { name, ways, count, sample, speed, length, bounds: new Box3().setFromPoints(lane) }
+  return { name, ways, ids, count, sample, speed, length, bounds: new Box3().setFromPoints(lane) }
 }
 
 export function cycleRoutes() {
@@ -173,7 +211,8 @@ export function cycleTraffic() {
       locate(r)
       r.speed = path.speed(r.at, r.pos, r.front.y - r.rear.y)
     }
-    function advance(dt: number, walker: Location, rain: boolean, night = false) {
+    function advance(dt: number, walker: StreetObserver, rain: boolean, night = false) {
+      const canBlock = onStreet(walker, path.ids)
       for (let i = 0; i < riders.length; i++) {
         const r = riders[i]
         // Keep a place in lane order when the weather changes. Hidden
@@ -190,7 +229,7 @@ export function cycleTraffic() {
         const target =
           path.speed(r.at, r.pos, slope) * (rain ? 0.81 : 1) * (1 + 0.055 * Math.sin(r.at * 0.047 + r.id))
         let clearance = gap - 2.6
-        if (r.visible && ahead > 0 && Math.abs(x * dz - z * dx) < 0.8)
+        if (canBlock && r.visible && ahead > 0 && Math.abs(x * dz - z * dx) < 0.8)
           clearance = Math.min(clearance, ahead - 1.8)
         const speed = Math.min(target, Math.max(0, clearance))
         r.speed += Math.min(1.6 * dt, Math.max(-3.4 * dt, speed - r.speed))

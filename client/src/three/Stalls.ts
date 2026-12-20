@@ -1,4 +1,4 @@
-import { marketStalls } from '@camwalk/shared'
+import { marketStalls, terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import { marketCounter } from './MarketCounters'
 import { marketBunting } from './MarketBunting'
@@ -52,7 +52,7 @@ function valance(k: Kit, a: Point, b: Point, c: Point, d: Point, phase: number, 
 
 // The ridge and valance share the same stitched strips. Keep the mapped
 // corners under tension and let the roof dip a little between them.
-function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFront: boolean) {
+function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFront: boolean, base: number) {
   const edge = 2.33 + 0.044 * Math.sin(n * 71)
   const peak = 2.94 + 0.085 * Math.cos(n * 17)
   const yaw = yawOf(a, b)
@@ -105,7 +105,8 @@ function awning(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, n: number, doubleFro
   ]) {
     const top = high(mix(start, end), peak - 0.05)
     for (const p of [mix(start, end, 0.055), mix(start, end, 0.945)]) {
-      k.box(...high(p, edge / 2), 0.039, edge, 0.039, steel, 0, yaw)
+      const foot = terrainHeight(...p) - base - 0.02
+      k.box(...high(p, (edge + foot) / 2), 0.039, edge - foot, 0.039, steel, 0, yaw)
       k.rod(...high(p, edge), ...top, 0.021, steel, 4)
       k.rod(...high(p, 1.88), ...high(mix(p, mix(start, end), 0.21), edge), 0.016, dark, 4)
     }
@@ -295,7 +296,7 @@ function drape(k: Kit, w: number, n: number) {
 function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
   const mid = mix(a, b),
     w = length(a, b) - 0.16
-  k.at(mid[0], 0, mid[1], yawOf(a, b), () => {
+  k.at(mid[0], terrainHeight(...mid), mid[1], yawOf(a, b), () => {
     if (n === 17) {
       cycleStall(k, w)
       return
@@ -304,7 +305,7 @@ function counter(k: Kit, a: Vec2, b: Vec2, n: number) {
     k.box(0, 0.86, -0.57, w + 0.074, 0.076, 0.836, n % 3 ? '#bb9467' : '#d5cec0')
     k.box(0, 0.12, -0.207, w, 0.065, 0.044, wood)
     k.box(0, 2.2, -0.205, w + 0.117, 0.043, 0.035, steel)
-    for (const x of [-0.47, 0.47]) k.box(x * w, 0.437, -0.208, 0.044, 0.816, 0.033, dark)
+    for (const x of [-0.47, 0.47]) k.box(x * w, 0.377, -0.208, 0.044, 0.936, 0.033, dark)
     // Order counters have their own fittings and animated traders.
     const food = marketStalls.find((stall) => stall.id === n)
     if (food) return marketCounter(k, food, w)
@@ -406,6 +407,12 @@ export const counters = bays.flatMap(({ l, r, u, v, both }) =>
       ]
     : [[l, r]]
 )
+// Keep worktops, produce and photo panels level even on a sloping pitch.
+export function counterLevel(id: number) {
+  const [a, b] = counters[id]
+  return terrainHeight(...mix(a, b))
+}
+
 // An inset strip in metres behind a mapped eave. Photographic panels use
 // exactly the same local axes and offsets as the counters beneath them.
 export function display(id: number, depth: number): [Vec2, Vec2] {
@@ -431,7 +438,8 @@ export function stalls(k: Kit) {
     // At the L-shaped row northwest of the fountain, the long exposed
     // return faces the church. Keep the cross aisle open on its south end.
     const churchSide = n >= 26 && n <= 30
-    awning(k, l, r, u, v, n, both || churchSide)
+    const base = counterLevel(n)
+    k.at(0, base, 0, 0, () => awning(k, l, r, u, v, n, both || churchSide, base))
     if (churchSide) counter(k, v, u, 144 + n)
     counter(k, l, r, n++)
     if (both) counter(k, v, u, n++)

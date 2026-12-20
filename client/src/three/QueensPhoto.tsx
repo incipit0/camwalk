@@ -6,6 +6,8 @@ import { length, yawOf } from './streetPlan'
 import type { Kit } from './kit'
 import { Model } from './Model'
 import { QueensBridge } from './QueensBridge'
+import { buildingLevel, wallFooting } from './foundations'
+import { courtEave, riverDrop } from './queensLevels'
 import { riverBanks } from './riverBanks'
 
 // Photo control points in pixels, left to right across the upper edge,
@@ -56,6 +58,10 @@ const essex: Wall[] = [
     [-121.87, 207.4],
   ],
 ]
+// The lowest sashes are partly hidden by Silver Street Bridge. Follow the
+// string course around the corner to recover the floor above the footway.
+const essexString = 3.515,
+  essexSills = [0.65, 4.28, 8.56]
 const silver: Wall[] = [
   [
     [-121.87, 207.4],
@@ -79,8 +85,18 @@ const clay = 'brick:#c98e79',
   riverClay = 'brick:#d4cabb',
   trim = 'stone:#e4cfac',
   metal = 'metal:#43403b'
-function facade(k: Kit, [a, b]: Wall, paint: (width: number) => void) {
-  k.at(a[0], 0, a[1], yawOf(a, b), () => paint(length(a, b)))
+// Use one rigid transform for the joinery and the photo on each wing. The
+// bridge photograph supplies both Cripps and two windows across the river.
+function wallLevel(wall: Wall) {
+  if (wall === cripps || wall === crippsReturn) return buildingLevel('r1999159')
+  if (silver.includes(wall)) return buildingLevel('w148215563')
+  if (essex.includes(wall)) return buildingLevel('w148215550')
+  return buildingLevel('w148215562') - riverDrop
+}
+function facade(k: Kit, wall: Wall, paint: (width: number, level: number) => void) {
+  const [a, b] = wall
+  const y = wallLevel(wall)
+  k.at(a[0], y, a[1], yawOf(a, b), () => paint(length(a, b), y))
 }
 class Panels {
   vertices: number[] = []
@@ -92,8 +108,9 @@ class Panels {
     private h: number,
     private grid = [14, 4]
   ) {}
-  on([a, b]: Wall, draw: (width: number) => void) {
-    this.origin.makeRotationY(yawOf(a, b)).setPosition(a[0], 0, a[1])
+  on(wall: Wall, draw: (width: number) => void) {
+    const [a, b] = wall
+    this.origin.makeRotationY(yawOf(a, b)).setPosition(a[0], wallLevel(wall), a[1])
     draw(length(a, b))
   }
   sheet(
@@ -113,7 +130,9 @@ class Panels {
     // by interpolating reciprocal depth using the projected end heights.
     const l = peakDepthRatio ? 1 : Math.max(1, cy - ay),
       r = peakDepthRatio ?? Math.max(1, dy - by)
-    const [n, m] = c.length === 8 ? this.grid : [1, 1]
+    // A rectified strip with equal end heights and parallel edges needs
+    // only two triangles, including the short brick courses at pavement level.
+    const [n, m] = l === r && ax === cx && bx === dx && !peakDepthRatio ? [1, 1] : this.grid
     for (let j = 0; j <= m; j++)
       for (let i = 0; i <= n; i++) {
         const u = i / n,
@@ -187,24 +206,26 @@ class Panels {
   sashBay(x: number, width: number, columns: T.Vector4Tuple) {
     const point = new T.Vector3()
     const xs = [-width / 2, -0.76, 0.76, width / 2]
-    // Height above the Cam, image row at the left edge, slope in the photo.
+    // Height above Silver Street, row at the left edge, slope in the photo.
     const rows = [
-      [2.71, 1043, -0.055],
-      [3.11, 1017, -0.07],
-      [4.95, 880, -0.129],
-      [5.24, 862, -0.135],
-      [5.24, 1043, -0.055],
-      [5.85, 1017, -0.07],
-      [8.03, 880, -0.129],
-      [9.18, 809, -0.14],
-      [10.73, 711, -0.184],
+      [0.22, 1043, -0.055],
+      [essexSills[0], 1017, -0.07],
+      [3.12, 880, -0.129],
+      [essexString, 862, -0.135],
+      [essexString, 1043, -0.055],
+      [essexSills[1], 1017, -0.07],
+      [7.09, 880, -0.129],
+      [essexSills[2], 809, -0.14],
+      [10.57, 711, -0.184],
       [11.26, 684, -0.184],
     ]
     for (let j = 0; j < rows.length; j++) {
       const [y, intercept, slope] = rows[j]
       for (let i = 0; i < 4; i++) {
         // The two closer uprights lean left by up to 14 px at the eaves.
-        const u = columns[i] - (Math.max(0, columns[i] - 600) * 0.019 * Math.max(0, y - 5.24)) / 6
+        const u =
+          columns[i] -
+          (Math.max(0, columns[i] - 600) * 0.019 * Math.max(0, y - essexString)) / (11.26 - essexString)
         point.set(x + xs[i], y, 0.061).applyMatrix4(this.origin)
         const n = this.vertices.length / 3
         this.vertices.push(point.x, point.y, point.z)
@@ -237,11 +258,11 @@ function chimneys(k: Kit, xs: number[], base: number, high: number, z: number, p
 // The brick courses in the distant photograph are only a few pixels high.
 // Continue the metre-scaled brick scan round each corner instead, including
 // the weathered courses below the low string visible from a punt.
-function riverBrick(k: Kit, w: number, h: number) {
-  k.box(w / 2, h / 2, -0.047, w + 0.014, h, 0.19, riverClay)
-  k.box(w / 2, 0.42, 0.026, w + 0.035, 0.97, 0.138, 'brick:#bdad96')
-  k.box(w / 2, 0.174, 0.069, w + 0.04, 0.424, 0.098, 'brick:#929a75')
-  k.box(w / 2, 0.936, 0.075, w + 0.08, 0.108, 0.175, 'stone:#fff7dc')
+function riverBrick(k: Kit, w: number, h: number, level: number) {
+  k.box(w / 2, (h - level) / 2, -0.047, w + 0.014, h + level, 0.19, riverClay)
+  k.box(w / 2, 0.42 - level, 0.026, w + 0.035, 0.97, 0.138, 'brick:#bdad96')
+  k.box(w / 2, 0.174 - level, 0.069, w + 0.04, 0.424, 0.098, 'brick:#929a75')
+  k.box(w / 2, 0.936 - level, 0.075, w + 0.08, 0.108, 0.175, 'stone:#fff7dc')
 }
 
 // Two segmental arches survive in the brickwork, one down by the water.
@@ -267,8 +288,12 @@ function bridgePortal(k: Kit) {
   const spring = 3.0665,
     radius = 0.987,
     rise = 0.601
-  for (const d of [-1, 1]) k.box(radius * d, 1.526, 0.093, 0.236, 3.081, 0.317, stone)
-  k.box(0, 1.526, 0.113, 1.751, 3.081, 0.091, '#241b17')
+  // Only the feet of the jambs and the boards move with the landing.
+  // The arch and lamp stay registered to the string course above.
+  const sill = riverDrop - 0.015,
+    mid = (spring + sill) / 2
+  for (const d of [-1, 1]) k.box(radius * d, mid, 0.093, 0.236, spring - sill, 0.317, stone)
+  k.box(0, mid, 0.113, 1.751, spring - sill, 0.091, '#241b17')
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * (i / 11 - 0.5),
       b = a + Math.PI / 11
@@ -291,9 +316,9 @@ function bridgePortal(k: Kit) {
     k.tri([0, spring, 0.151], [x + dx, y + dy, 0.151], [x, y, 0.151], '#241b17')
     const board = (i - 5) * 0.151
     const top = spring + rise * Math.sqrt(1 - (board / radius) ** 2)
-    k.box(board, (top + 0.008) / 2, 0.167, 0.141, top - 0.008, 0.037, i % 3 ? '#34261c' : '#3e2e23')
+    k.box(board, (top + sill) / 2, 0.167, 0.141, top - sill, 0.037, i % 3 ? '#34261c' : '#3e2e23')
   }
-  for (const h of [0.443, 2.111]) k.box(0, h, 0.189, 1.667, 0.059, 0.036, metal)
+  for (const h of [sill + 0.443, spring - 0.474]) k.box(0, h, 0.189, 1.667, 0.059, 0.036, metal)
   k.box(0, 3.766, 0.25, 0.477, 0.065, 0.463, metal)
   k.cyl(0, 4.011, 0.368, 0.149, 0.117, 0.39, '!#fbdba1', 6)
   k.cyl(0, 4.267, 0.368, 0.041, 0.192, 0.127, metal, 6)
@@ -315,9 +340,9 @@ function bridgePortal(k: Kit) {
 }
 
 function lodgeGeometry(k: Kit) {
-  for (const wall of northReturns) facade(k, wall, (w) => riverBrick(k, w, 7.749))
-  facade(k, northGable, (w) => {
-    riverBrick(k, w, 7.749)
+  for (const wall of northReturns) facade(k, wall, (w, level) => riverBrick(k, w, 7.749, level))
+  facade(k, northGable, (w, level) => {
+    riverBrick(k, w, 7.749, level)
     k.tri([0, 7.749, 0.048], [w, 7.749, 0.048], [w / 2, 11.5, 0.048], riverClay)
     // The three small lights sit above the string, with a low twin
     // opening and the outline of a blocked arch below.
@@ -365,19 +390,19 @@ function lodgeGeometry(k: Kit) {
       )
     chimneys(k, [w * 0.67], 10.4, 13.551, -2.293)
   })
-  facade(k, west, () => {
-    const h = 7.771
+  facade(k, west, (_, level) => {
+    const h = courtEave
     const end = 14.92,
       begin = -16.73,
       run = 4.171
-    k.box(-0.915, 3.84, -0.216, end - begin, 7.84, 0.401, clay)
+    k.box(-0.915, 3.84 - level / 2, -0.216, end - begin, 7.84 + level, 0.401, clay)
     // Leave the portal and the ends of the timber bridge clear.
     for (const [a, b] of [
       [-5.3, -1.84],
       [1.84, end],
     ])
-      k.at(a, 0, 0, 0, () => riverBrick(k, b - a, h))
-    k.box(0, 3.87, -0.04, 3.67, 7.74, 0.165, riverClay)
+      k.at(a, 0, 0, 0, () => riverBrick(k, b - a, h, level))
+    k.box(0, 3.87 - level / 2, -0.04, 3.67, 7.74 + level, 0.165, riverClay)
     // Long tiled ridgeline, joined to the projecting bay at its northern end.
     for (const d of [-1, 1]) {
       k.box(
@@ -396,9 +421,9 @@ function lodgeGeometry(k: Kit) {
     k.box(-0.907, h + 3.4, -run, end - begin, 0.133, 0.175, clay)
     for (const y of [3.844, h - 0.072]) k.box(-0.53, y, 0.122, 30.056, 0.092, 0.228, y < 5 ? trim : metal)
     for (const x of [-4.2, 4.2]) {
-      k.box(x, 6.403, 0.119, 1.211, 12.83, 0.668, riverClay)
-      k.box(x, 0.233, 0.171, 1.223, 0.548, 0.639, 'brick:#9b9570')
-      for (const y of [0.544, 3.844, 7.761, 9.747, 12.555, 12.693])
+      k.box(x, 6.403 - level / 2, 0.119, 1.211, 12.83 + level, 0.668, riverClay)
+      k.box(x, 0.233 - level, 0.171, 1.223, 0.548, 0.639, 'brick:#9b9570')
+      for (const y of [0.544 - level, 3.844, 7.761, 9.747, 12.555, 12.693])
         k.box(x, y, 0.128, 1.312, 0.128, 0.772, y < 8 ? trim : clay)
     }
     chimneys(k, [-14.1, -10.031], h, 12.274, -2.781)
@@ -406,13 +431,13 @@ function lodgeGeometry(k: Kit) {
       k.box(x, 9.293, -1.828, 1.315, 1.487, 1.352, trim)
       k.box(x, 10.041, -1.933, 1.536, 0.109, 1.871, 'slate:#9f9785')
     }
-    blindArch(k, 9.763, 0.063, 0.142, 1.399, 0.644)
+    blindArch(k, 9.763, 0.063 - level, 0.142, 1.399, 0.644)
     for (const x of [-11.362, -6.721, 14.542]) {
       // Keep the pipe at the bend tight to the brickwork for the shoulder view.
       const z = x > 0 ? 0.101 : 0.211
-      k.cyl(x, 4.282, z, 0.069, 0.069, 6.733, metal, 8)
-      k.rod(x, 0.936, z, x, 0.765, z + 0.142, 0.069, metal, 8)
-      for (const y of [1.147, 3.844, 7.553]) k.box(x, y, z - 0.045, 0.207, 0.073, 0.219, metal)
+      k.cyl(x, 4.282 - level / 2, z, 0.069, 0.069, 6.733 + level, metal, 8)
+      k.rod(x, 0.936 - level, z, x, 0.765 - level, z + 0.142, 0.069, metal, 8)
+      for (const y of [1.147 - level, 3.844, 7.553]) k.box(x, y, z - 0.045, 0.207, 0.073, 0.219, metal)
     }
     bridgePortal(k)
     k.box(oriel, 5.388, 0.237, 2.621, 2.745, 0.586, 'portland:#e0cfb8')
@@ -491,9 +516,21 @@ function essexWalls() {
       for (let j = 0; j < count; j++) p.sashBay(((j + 0.5) * w) / count, w / count, bays[i * 4 + j])
     })
   p.on(essex[2], (w) => {
-    p.sheet(-0.027, w + 0.027, 3.515, 11.26, 0.061, [214, 657, 1360, 436, 213, 1025, 1388, 960])
+    p.sheet(-0.027, w + 0.027, essexString, 11.26, 0.061, [214, 657, 1360, 436, 213, 1025, 1388, 960])
     for (let j = 0; j < 6; j++)
-      p.sheet((w * j) / 6, (w * (j + 1)) / 6, 0.365, 3.57, 0.067, [860, 712, 1025, 979])
+      p.sheet((w * j) / 6, (w * (j + 1)) / 6, 0.365, essexString, 0.067, [860, 712, 1025, 979])
+    // The parapet hides the lowest courses. Reuse clear runs of brick
+    // between the windows, correcting their slope in the same photograph.
+    const bond = [
+      [1033, 544, 1120, 530],
+      [1267, 663, 1356, 651],
+      [1028, 841, 1120, 833],
+      [1267, 808, 1356, 800],
+    ]
+    for (let j = 0; j < 18; j++) {
+      const [a, b, c, d] = bond[j % bond.length]
+      p.sheet((w * j) / 18, (w * (j + 1)) / 18, -0.195, 0.344, 0.2, [a, b, c, d, a, b + 35, c, d + 35])
+    }
   })
   return p.geometry()
 }
@@ -536,12 +573,18 @@ function river() {
   p.on(west, () => roseLights(p, 'surround'))
   return p.geometry()
 }
-function essexPlinth(k: Kit, w: number, bays: number) {
+function essexPlinth(k: Kit, w: number, bays: number, level: number) {
   // The 2017 river elevation shows a pale ashlar foundation and a darker
   // brick course at the foot of the sashes, with the tide stain below.
   const ashlar = 'portland:#fff4de'
-  k.box(w / 2, 2.342, 0.004, w + 0.056, 0.762, 0.204, 'brick:#8cb9c3')
-  k.box(w / 2, 0.989, 0.034, w + 0.043, 2.058, 0.233, 'portland:#c6b9a2')
+  const lower = 1.96,
+    upper = level + 0.245
+  k.box(w / 2, (lower + upper) / 2, 0.004, w + 0.056, upper - lower, 0.204, 'brick:#8cb9c3')
+  // Recess the vertical joints by 5 mm. Flush mortar between the courses
+  // keeps the bright tops of the stones out of view from a passing punt.
+  const mortar = 'portland:#a09582',
+    seam = 0.006
+  k.box(w / 2, 0.989, 0.0555, w + 0.043, 2.058, 0.233, mortar)
   const blocks = bays * 3
   const courses = [-0.025, 0.468, 0.892, 1.268, 1.635, 2.011]
   const colours = [
@@ -551,6 +594,7 @@ function essexPlinth(k: Kit, w: number, bays: number) {
     ['#ebe0ce', '#faf1db', '#fff5df', '#e8dfcf', '#f7e7d3'],
   ]
   for (let row = 0; row < courses.length - 1; row++) {
+    if (row) k.box(w / 2, courses[row], 0.114, w, seam, 0.126, mortar)
     const palette = colours[Math.min(row, colours.length - 1)]
     const offset = row % 2 ? 0.5 : 0
     const joint = (j: number) =>
@@ -567,8 +611,8 @@ function essexPlinth(k: Kit, w: number, bays: number) {
         (left + right) / 2,
         (courses[row] + courses[row + 1]) / 2,
         0.114,
-        right - left - 0.006,
-        courses[row + 1] - courses[row] - 0.006,
+        right - left - seam,
+        courses[row + 1] - courses[row] - seam,
         0.126,
         'portland:' + tint
       )
@@ -591,19 +635,25 @@ function essexPlinth(k: Kit, w: number, bays: number) {
     for (const d of [-1, 1]) k.box(x + d * 0.231, 2.349, 0.133, 0.21, 0.21, 0.061, tie, 0, 0, Math.PI / 4)
   }
   k.box(w / 2, 2.035, 0.095, w + 0.076, 0.094, 0.248, ashlar)
-  k.box(w / 2, 5.24, 0.038, w + 0.174, 0.204, 0.312, ashlar)
+  k.box(w / 2, level + essexString, 0.038, w + 0.174, 0.204, 0.312, ashlar)
   for (let j = 0; j < bays; j++) {
     const x = ((j + 0.5) * w) / bays
-    for (const y of [3.11, 5.85, 9.18]) k.box(x, y, 0.11, 1.629, 0.109, 0.236, ashlar)
+    for (const y of essexSills) k.box(x, level + y, 0.11, 1.629, 0.109, 0.236, ashlar)
   }
 }
 function essexGeometry(k: Kit) {
   essex.forEach((wall, i) =>
-    facade(k, wall, (w) => {
-      if (i < 2) k.at(0, 0, -0.09, 0, () => essexPlinth(k, w, i ? 2 : 4))
+    facade(k, wall, (w, level) => {
+      if (i < 2) k.at(0, -level, -0.09, 0, () => essexPlinth(k, w, i ? 2 : 4, level))
       else {
-        k.box(w / 2, 0.204, 0.038, w + 0.174, 0.432, 0.324, trim)
-        k.box(w / 2, 3.547, 0.038, w + 0.174, 0.204, 0.312, trim)
+        const foot = wallFooting(...wall, level, 0)
+        k.box(w / 2, 0.2 + foot / 2, 0.028, w + 0.078, 0.4 - foot, 0.322, 'brick:#b6b2ab')
+        const cap = ['portland:#d2c8b6', 'portland:#bfb7a8', 'portland:#c9bdab', 'portland:#c2b9ab']
+        const step = (w + 0.126) / 24
+        for (let i = 0; i < 24; i++)
+          k.box((i + 0.5) * step - 0.063, 0.375, 0.078, step - 0.006, 0.092, 0.302, cap[i % cap.length])
+        k.box(w / 2, essexString, 0.038, w + 0.174, 0.204, 0.312, trim)
+        k.cyl(w - 0.588, 5.505 + foot / 2, 0.17, 0.047, 0.047, 11.08 - foot, metal, 6)
       }
       for (const [y, h, d] of [
         [11.165, 0.233, 0.449],
@@ -624,15 +674,17 @@ function essexGeometry(k: Kit) {
       if (i === 1) {
         const x = w * 0.39,
           z = 0.139
-        k.cyl(x, 5.505, z, 0.069, 0.069, 11.08, metal, 8)
-        for (const y of [0.566, 2.218, 5.24, 8.13, 10.7]) k.box(x, y, z - 0.031, 0.225, 0.071, 0.217, metal)
-      } else if (i === 2) k.cyl(w - 0.588, 5.505, 0.17, 0.047, 0.047, 11.08, metal, 6)
+        k.cyl(x, 5.505 - level / 2, z, 0.069, 0.069, 11.08 + level, metal, 8)
+        for (const y of [0.566 - level, 2.218 - level, essexString, 7.09, 10.7])
+          k.box(x, y, z - 0.031, 0.225, 0.071, 0.217, metal)
+      }
     })
   )
 }
 function southGeometry(k: Kit) {
-  facade(k, silver[0], (w) => {
-    k.box(1.803, 6.545, -1.379, 3.652, 13.115, 3.396, clay)
+  facade(k, silver[0], (w, level) => {
+    const foot = wallFooting(...silver[0], level, 0)
+    k.box(1.803, 6.545 + foot / 2, -1.379, 3.652, 13.115 - foot, 3.396, clay)
     k.box(1.804, 13.059, -1.379, 3.811, 0.161, 3.521, clay)
     for (let i = 0; i < 4; i++)
       for (const z of [0, -2.987]) k.box(0.27 + 1.021 * i, 13.375, z, 0.56, 0.557, 0.618, clay)
@@ -662,14 +714,20 @@ function southGeometry(k: Kit) {
     }
   })
   for (const wall of silver)
-    facade(k, wall, (w) => {
-      k.box(w / 2, 0.421, 0.103, w + 0.023, 0.782, 0.234, clay)
+    facade(k, wall, (w, level) => {
+      const foot = wallFooting(...wall, level, 0)
+      k.box(w / 2, 0.406 + foot / 2, 0.103, w + 0.023, 0.812 - foot, 0.234, clay)
       k.box(w / 2, 0.855, 0.131, w + 0.036, 0.119, 0.299, trim)
-      for (const x of [w - 0.246, w * 0.61]) k.cyl(x, 4.515, 0.211, 0.051, 0.051, 9.039, metal, 8)
+      for (const x of [w - 0.246, w * 0.61])
+        k.cyl(x, 4.515 + foot / 2, 0.211, 0.051, 0.051, 9.039 - foot, metal, 8)
     })
   for (const face of [cripps, crippsReturn])
-    facade(k, face, (w) => {
+    facade(k, face, (w, level) => {
       const stone = 'stone:#efebda'
+      // The lawn falls almost a metre below the southern entrance. Carry
+      // the piers down through the plinth while keeping the slab edges level.
+      const foot = wallFooting(...face, level, 0)
+      k.box(w / 2, 0.02 + foot / 2, 0, w + 0.06, 0.04 - foot, face === cripps ? 0.19 : 0.48, 'stone:#b5aca0')
       for (const y of [2.362, 5.261, 8.223, 11.323]) {
         k.box(w / 2, y, 0.306, w + 0.149, 0.392, 1.17, stone)
         k.box(w / 2, y - 0.29, 0.306, w + 0.149, 0.159, 1.066, metal)
@@ -677,19 +735,22 @@ function southGeometry(k: Kit) {
       const count = face === cripps ? 15 : 4
       for (let j = 0; j <= count; j++) {
         const x = (w * j) / count
-        if (j % 5 === 0) k.box(x, 5.755, 0.445, 0.405, 11.57, 1.042, stone)
+        if (j % 5 === 0) k.box(x, 5.755 + foot / 2, 0.445, 0.405, 11.57 - foot, 1.042, stone)
         else {
-          k.box(x, 1.167, 0.418, 0.256, 2.372, 0.624, stone)
+          k.box(x, 1.167 + foot / 2, 0.418, 0.256, 2.372 - foot, 0.624, stone)
           k.box(x, 6.896, 0.322, 0.127, 8.872, 0.357, metal)
         }
       }
     })
 }
 
-function architecture(k: Kit) {
+export function queensMasonry(k: Kit) {
   lodgeGeometry(k)
   essexGeometry(k)
   southGeometry(k)
+}
+function architecture(k: Kit) {
+  queensMasonry(k)
   riverBanks(k)
 }
 export const queensElevations = [

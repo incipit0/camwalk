@@ -36,6 +36,7 @@ import {
 } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
+import { invitationTrip } from './three/companions'
 import { travelTransition, TravelTransition } from './travelTransition'
 import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
@@ -219,9 +220,7 @@ export function Walk({
     close()
     const host = room.members.find((p) => p.id === meet)
     if (host) transition.begin()
-    setTravel(
-      host ? { id, kind: 'teleport', label: host.name, point: [host.x, host.z], meetSlot: me.slot } : null
-    )
+    setTravel(host ? invitationTrip(id, me.slot, host) : null)
     return () => {
       transition.effect?.clear()
       transition.reset()
@@ -313,10 +312,10 @@ export function Walk({
   function startTravel(destination: Waypoint, kind: Travel['kind']) {
     stopTravel()
     setWaypoint(destination)
-    const { x, z } = currentPosition.current
+    const { x, y, z } = currentPosition.current
     // Commands from chat and map search can bypass the disabled Walk
     // button. Keep the selected view and let the player choose an alternative.
-    if (kind === 'walk' && !walkingRoute([x, z], destination.pos).length) {
+    if (kind === 'walk' && !walkingRoute([x, z], destination.pos, y).length) {
       setToast('')
       setOpen('guide')
       return

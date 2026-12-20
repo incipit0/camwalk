@@ -3,6 +3,7 @@ import { DoubleSide, Color } from 'three'
 import type { Vec2 } from '../geo'
 import { districtPhotos } from './materials'
 import { Panels } from './MarketPhoto'
+import { buildingLevel } from './foundations'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
 import type { Kit } from './kit'
@@ -40,6 +41,11 @@ const opposite: Wall = [
   [84.53, 77.3],
   [73.84, 49.05],
 ]
+// Both wings meet at the Cavendish gate. The brick range across Free
+// School Lane belongs to Corpus and sits on its own foundation.
+function level(wall: Wall) {
+  return buildingLevel(wall === opposite ? 'w148880402' : 'w119569820')
+}
 function section([a, b]: Wall, u: number, v: number): Wall {
   const point = (t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
   return [point(u), point(v)]
@@ -108,14 +114,20 @@ function projected() {
     { file: 'east-wing', p: east, light: 1.23 },
     { file: 'gable', p: tower, light: 1.09 },
     { file: 'lane', p: corpus, light: 4.85 },
-  ].map(({ file, p, light }) => ({ file, geometry: p.geometry(), color: new Color().setScalar(light) }))
+  ].map(({ file, p, light }) => ({
+    file,
+    geometry: p.geometry(),
+    color: new Color().setScalar(light),
+    y: level(p === corpus ? opposite : portal),
+  }))
 }
 const stone = 'stone:#ebdbbe',
   light = 'stone:#fcf4df',
   lead = 'metal:#484947'
 function masonry(k: Kit) {
-  function on([a, b]: Wall, detail: (w: number) => void) {
-    k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => detail(length(a, b)))
+  function on(wall: Wall, detail: (w: number) => void) {
+    const [a, b] = wall
+    k.at((a[0] + b[0]) / 2, level(wall), (a[1] + b[1]) / 2, yawOf(a, b), () => detail(length(a, b)))
   }
   on(portal, (w) => {
     for (const side of [-1, 1]) {
@@ -153,7 +165,7 @@ function masonry(k: Kit) {
     on(wall, (w) => {
       if (wall === left) k.box(w / 2 - 0.29, 1.463, 0.18, 0.41, 0.96, 0.108, 'metal:#b62721')
       if (wall !== portal) {
-        k.box(0, 0.39, 0.115, w, 0.778, 0.088, stone)
+        k.box(0, 0.29, 0.115, w, 0.978, 0.088, stone)
         k.box(0, 0.817, 0.156, w, 0.114, 0.131, stone)
         k.box(0, base - 0.07, 0.165, w, 0.14, 0.18, light)
       }
@@ -181,7 +193,7 @@ function masonry(k: Kit) {
     })
   on(opposite, (w) => {
     k.box(0, 6.95, 0.1, w, 0.12, 0.246, lead)
-    k.box(0, 0.189, 0.06, w, 0.423, 0.2, 'stone:#85715b')
+    k.box(0, 0.089, 0.06, w, 0.623, 0.2, 'stone:#85715b')
     for (let j = 0; j < 9; j++) {
       const x = ((j + 0.5) * w) / 9 - w / 2
       if (j % 3 === 1) k.cyl(x - w / 18, 3.5, 0.157, 0.051, 0.05, 7, lead)
@@ -191,10 +203,10 @@ function masonry(k: Kit) {
     }
   })
 }
-function Elevation({ file, geometry, color }: ReturnType<typeof projected>[number]) {
+function Elevation({ file, geometry, color, y }: ReturnType<typeof projected>[number]) {
   const ref = usePrepareShader()
   return (
-    <mesh ref={ref} geometry={geometry} receiveShadow>
+    <mesh ref={ref} geometry={geometry} position-y={y} receiveShadow>
       <meshStandardMaterial
         side={DoubleSide}
         color={color}

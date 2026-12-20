@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 import { aluminium, charcoal, leisureSquare, wayfinding } from '../regional/junction'
 import { disc, jamb, panel, ribs, sheet, shelf, sliders } from '../regional/leisureFacades'
 import { near } from './regionalDetails'
@@ -588,7 +588,7 @@ const model: BuildingDetail = {
     }
   },
   extra(k, { points }) {
-    leisureSquare(k)
+    terrain(k, () => leisureSquare(k))
     for (const i of [11, 15, 20]) projection(k, points, i)
   },
   facade(k, { a, w }) {

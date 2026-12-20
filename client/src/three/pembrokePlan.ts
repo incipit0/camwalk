@@ -11,7 +11,7 @@ export const pembrokeIds = new Set(['w15387748', 'w136601301', 'w140233528', 'w1
 export function collegePoint(x: number, z: number): Vec2 {
   return [gate[0] + c * x + s * z, gate[1] - s * x + c * z]
 }
-function local(x: number, z: number): Vec2 {
+export function collegeLocal(x: number, z: number): Vec2 {
   return [c * (x - gate[0]) - s * (z - gate[1]), s * (x - gate[0]) + c * (z - gate[1])]
 }
 
@@ -31,10 +31,12 @@ export const pembrokeRoute: Vec2[] = [
 ]
 
 // The mapped Old Court Lawn (w37773076), squared up to the cloister.
-export const lawn = { west: 11.6, east: 30.3, north: 2.06, south: 30.96 }
-export function onPembrokeLawn(x: number, z: number) {
-  const [u, v] = local(x, z)
+export const lawn = { west: 11.6, east: 30.3, north: 2.06, south: 30.96, height: 0.08 }
+function onLawn(u: number, v: number) {
   return u > lawn.west && u < lawn.east && v > lawn.north && v < lawn.south
+}
+export function onPembrokeLawn(x: number, z: number) {
+  return onLawn(...collegeLocal(x, z))
 }
 
 export const arcade = { start: 17.82, bay: 3.04, count: 6, width: 0.68 }
@@ -48,6 +50,22 @@ export const urns: Vec2[] = [
 // Local x/z extents of all ground-level solids. The walkable gaps
 // between them, including the cloister, are shared by physics and routing.
 export type Bounds = [x0: number, z0: number, x1: number, z1: number, top: number]
+// Paving and turf heights above the survey. At the gate the passage
+// meets the main court slab edge-to-edge to avoid coplanar sections.
+export const courtPaving: Bounds[] = [
+  [-3.22, -1.875, 3.25, 1.875, 0.04],
+  [3.25, -3.46, 36.45, 36.55, 0.041],
+]
+export function pembrokeLift(x: number, z: number) {
+  if (x < 47 || x > 102 || z < 221 || z > 275) return 0
+  const [u, v] = collegeLocal(x, z)
+  if (onLawn(u, v)) return lawn.height
+  for (const [left, near, right, far, height] of courtPaving) {
+    if (u >= left && u <= right && v >= near && v <= far) return height
+  }
+  return 0
+}
+
 export const collegeWalls: Bounds[] = [
   [0, -9.95, 36.4, -3.4, 8.35], // Old Library
   [-0.36, -3.4, 7, -1.91, 8.35],
@@ -62,14 +80,13 @@ export const piers: Bounds[] = Array.from({ length: arcade.count + 1 }, (_, i) =
   const z = arcade.start + i * arcade.bay
   return [6.09, z - arcade.width * 0.5, 6.98, z + arcade.width * 0.5, 3.65]
 })
-export const collegeObstacles: Bounds[] = [
-  ...collegeWalls,
-  ...piers,
-  ...urns.map(([x, z]): Bounds => [x - 0.35, z - 0.35, x + 0.35, z + 0.35, 0.76]),
-]
+export function urnBounds(x: number, z: number): Bounds {
+  return [x - 0.35, z - 0.35, x + 0.35, z + 0.35, 0.76]
+}
+export const collegeObstacles = [...collegeWalls, ...piers, ...urns.map((point) => urnBounds(...point))]
 
 export function pembrokeClear(x: number, z: number, r = 0.33) {
   if (x < 43 - r || x > 113 + r || z < 210 - r || z > 286 + r) return true
-  const [u, v] = local(x, z)
+  const [u, v] = collegeLocal(x, z)
   return !collegeObstacles.some(([x0, z0, x1, z1]) => u >= x0 - r && u <= x1 + r && v >= z0 - r && v <= z1 + r)
 }

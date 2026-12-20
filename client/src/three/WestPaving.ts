@@ -1,5 +1,6 @@
 import { city, type Vec2 } from '../geo'
-import type { Kit } from './kit'
+import { rigid, type Kit } from './kit'
+import { terrainHeight } from '@camwalk/shared'
 import { roadStencil } from './roadStencil'
 import { coursing, surfaceCover } from './Stonework'
 import { channels, lanterns } from './causeway'
@@ -668,7 +669,9 @@ function hostel(k: Kit) {
   })
 }
 export function westPaving(k: Kit) {
-  k.at(coach.pos[0], -0.008, coach.pos[1], coach.yaw, () => touringCoach(k))
+  rigid(k, terrainHeight(...coach.pos), () =>
+    k.at(coach.pos[0], -0.008, coach.pos[1], coach.yaw, () => touringCoach(k))
+  )
   parkFence(k)
   for (const {
     pos: [x, z],

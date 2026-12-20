@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { near } from '../blocks/regionalDetails'
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 import { roadWidth } from '../streetPlan'
 import { shopRoof, type Point } from './millParadeRoof'
 
@@ -47,7 +47,7 @@ export function millRoadRoof(k: Kit, points: Vec2[], front: Vec2) {
   const roof = shopRoof(k, points, front, pitch)
   if (!roof) return
   const { a, b, c, d, e, f } = roof
-  shopPaving(k, a, d)
+  terrain(k, () => shopPaving(k, a, d))
   // The two outer ends meet a different roof profile next door.
   if (near(front, 1437.9, 505.1)) k.tri(d, f, e, brick)
   if (near(front, 1462.6, 520.6)) k.tri(a, b, c, brick)

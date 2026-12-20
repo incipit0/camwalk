@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { StreetFrustum } from '../streetFrustum'
 import { StreetConditions, type Conditions } from './conditions'
 import { cycleTraffic } from './cycleRoutes'
+import type { StreetObserver } from './streetObserver'
 import { reportStreetSound } from './sources'
 
 // Local +X points along the bicycle, +Z to its right. The spoke reflector
@@ -195,7 +196,7 @@ export function bicycles() {
     seconds: number,
     camera: T.Camera,
     { night, rain }: Conditions,
-    walker: { x: number; z: number } = camera.position
+    walker: StreetObserver = camera.position
   ) {
     const eye = camera.position
     view.update(camera)

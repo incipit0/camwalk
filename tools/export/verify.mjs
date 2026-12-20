@@ -21,6 +21,7 @@ for (const input of args.length ? args : [folder]) {
 // Independently recover the placement from the source footprint, including split relation IDs.
 const { city, project } = await tsImport('../../client/src/geo/index.ts', import.meta.url)
 const { region } = await tsImport('../../client/src/geo/region.ts', import.meta.url)
+const { foundationLevel } = await tsImport('../../client/src/three/foundations.ts', import.meta.url)
 const layers = { core: city, region }
 const rows = []
 for (const file of files) {
@@ -32,6 +33,7 @@ for (const file of files) {
   const projected = project(info.location.lat, info.location.lon)
   const site = layers[info.layer].buildings.find(({ id }) => id === info.id)
   assert(site, 'Unknown footprint for ' + file)
+  assert(Math.abs(info.origin[1] - foundationLevel(site)) < 0.001, 'Incorrect foundation height for ' + file)
   for (const i of [0, 1]) {
     const coordinates = site.points.map((p) => p[i])
     const centre = (Math.min(...coordinates) + Math.max(...coordinates)) / 2

@@ -1,4 +1,5 @@
 import { Suspense, useMemo } from 'react'
+import { buildingLevel } from './foundations'
 import { usePhoto, useProjectionCleanup } from './usePhoto'
 import { usePrepareShader } from './Optics'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
@@ -14,7 +15,7 @@ const ashlar = 'stone:#f3dfbe',
 const arch = (t: number) => 0.6 * t + 0.4 * t * t
 const apex = 3.625
 function surround(k: Kit) {
-  k.box(0, 2.21, -0.41, 4.11, 4.43, 1.05, ashlar)
+  k.box(0, 2.16, -0.41, 4.11, 4.53, 1.05, ashlar)
   k.box(0, 4.42, -0.324, 4.19, 0.15, 1.06, recess)
   k.box(0, 4.53, -0.33, 4.28, 0.088, 1.17, trim)
   for (const sign of [-1, 1]) {
@@ -140,8 +141,13 @@ function Chronophage() {
 }
 export function CorpusClock() {
   return (
-    <RigidBody type="fixed" colliders={false} position={[12.85, 0, 26.84]} rotation={[0, -2.4, 0]}>
-      <CuboidCollider args={[2.06, 2.25, 0.64]} position={[0, 2.25, -0.24]} />
+    <RigidBody
+      type="fixed"
+      colliders={false}
+      position={[12.85, buildingLevel('w148880401'), 26.84]}
+      rotation={[0, -2.4, 0]}
+    >
+      <CuboidCollider args={[2.06, 2.3, 0.64]} position={[0, 2.2, -0.24]} />
       <group position-z={0.14}>
         <Model paint={surround} />
         <Suspense fallback={null}>

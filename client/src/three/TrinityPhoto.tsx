@@ -1,5 +1,7 @@
 import { Suspense, useMemo, useEffect } from 'react'
 import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
+import { buildingLevel } from './foundations'
 import { usePhoto } from './usePhoto'
 import { type Vec2 } from '../geo'
 import { bicycle } from './furniture'
@@ -223,6 +225,7 @@ export function sideRanges() {
   }
   return p.geometry()
 }
+const boardLevel = () => terrainHeight(20.49, -359.855)
 function drawing() {
   const p = new Panels(480, 345)
   p.patch(
@@ -243,7 +246,7 @@ function garden(k: Kit) {
   for (const [i, [a, b]] of ranges.entries()) {
     const n = rangeBays[i]
     const w = Math.hypot(a[0] - b[0], a[1] - b[1])
-    k.at(a[0], 0, a[1], Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
+    k.at(a[0], buildingLevel(gateId), a[1], Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
       for (let j = 0; j < n; j++) {
         for (const y of [1.29, 5.29]) k.box(((j + 0.51) * w) / n, y, 0.147, (w / n) * 0.763, 0.092, 0.265, trim)
       }
@@ -260,18 +263,20 @@ function garden(k: Kit) {
   // Iron hoops outside the gate, kept to the very edge of the forecourt.
   for (let i = 0; i < 5; i++) {
     const x = 8.94 + i * 1.42
-    for (const offset of [-0.343, 0.343]) k.cyl(x, 0.445, -337.026 + offset, 0.024, 0.024, 0.89, lead, 7)
-    k.rod(x, 0.896, -337.369, x, 0.896, -336.683, 0.024, lead, 7)
+    const y = terrainHeight(x, -337.026)
+    for (const offset of [-0.343, 0.343]) k.cyl(x, y + 0.445, -337.026 + offset, 0.024, 0.024, 0.89, lead, 7)
+    k.rod(x, y + 0.896, -337.369, x, y + 0.896, -336.683, 0.024, lead, 7)
     if (i !== 1)
-      k.at(x + 0.116, 0, -337.164 + i * 0.046, 0.129 * (i - 2), () =>
+      k.at(x + 0.116, y, -337.164 + i * 0.046, 0.129 * (i - 2), () =>
         bicycle(k, ['#c2a887', '#9e4a27', '#4e6265', '#464044', '#292832'][i], i === 2)
       )
   }
-  for (const z of [-359.33, -360.38]) k.cyl(20.47, 0.924, z, 0.041, 0.041, 1.85, lead, 6)
-  k.box(20.49, 1.403, -359.855, 0.109, 1.053, 1.405, '#272526')
+  const y = boardLevel()
+  for (const z of [-359.33, -360.38]) k.cyl(20.47, y + 0.924, z, 0.041, 0.041, 1.85, lead, 6)
+  k.box(20.49, y + 1.403, -359.855, 0.109, 1.053, 1.405, '#272526')
   k.sign(
     20.551,
-    1.869,
+    y + 1.869,
     -359.855,
     1.36,
     0.134,
@@ -286,10 +291,12 @@ function Exposure({
   file,
   create,
   strength = 1,
+  level = 0,
 }: {
   file: string
   create: () => T.BufferGeometry
   strength?: number
+  level?: number
 }) {
   const map = usePhoto('/trinity/' + file + '.jpg')
   const ref = usePrepareShader()
@@ -324,13 +331,14 @@ function Exposure({
     [geometry, map, material]
   )
   if (!map.image) return null
-  return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
+  return <mesh ref={ref} position-y={level} geometry={geometry} material={material} receiveShadow />
 }
 
 export function TrinityPhoto() {
+  const gateLevel = buildingLevel(gateId)
   return (
     <>
-      <group position={[ox, 0, oz]} rotation-y={yaw}>
+      <group position={[ox, gateLevel, oz]} rotation-y={yaw}>
         <Model paint={gateDetails} />
         <Suspense fallback={null}>
           <Exposure file="gate" create={eastGate} strength={1.19} />
@@ -339,13 +347,13 @@ export function TrinityPhoto() {
       </group>
       <Model paint={garden} />
       <Suspense fallback={null}>
-        <Exposure file="gate" create={sideRanges} strength={0.89} />
-        <Exposure file="newton" create={drawing} strength={0.83} />
+        <Exposure file="gate" create={sideRanges} level={gateLevel} strength={0.89} />
+        <Exposure file="newton" create={drawing} level={boardLevel()} strength={0.83} />
       </Suspense>
       <Model paint={shopTrim} />
       {shopFacades.map((s) => (
         <Suspense key={s.file} fallback={null}>
-          <Exposure {...s} />
+          <Exposure {...s} level={buildingLevel(s.id)} />
         </Suspense>
       ))}
     </>

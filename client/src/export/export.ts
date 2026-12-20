@@ -18,15 +18,12 @@ function sources(id: string) {
       copyright: city.copyright,
       license: city.license,
     },
-    ...(Object.hasOwn(heights, id)
-      ? {
-          lidar: {
-            attribution: '© Environment Agency copyright and/or database right 2022. All rights reserved.',
-            license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
-            method: 'tools/heights/README.md',
-          },
-        }
-      : {}),
+    lidar: {
+      attribution: '© Environment Agency copyright and/or database right 2022. All rights reserved.',
+      license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+      terrain: 'tools/terrain/README.md',
+      ...(Object.hasOwn(heights, id) ? { method: 'tools/heights/README.md' } : {}),
+    },
     materials: {
       attribution: 'Poly Haven',
       license: 'https://creativecommons.org/publicdomain/zero/1.0/',

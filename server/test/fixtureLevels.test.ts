@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
+import { fixtures } from '../../client/src/three/fixtures'
+import { bikeRacks } from '../../client/src/three/furniture'
+import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
+import { streetClear } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
+import nodes from '../../client/src/geo/fixtures.json'
+
+test('Silver Street seats stay level on the descent to Mill Pond and both feet reach the paving', (t) => {
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const k = new Kit()
+  t.mock.method(k, 'sign', () => {})
+  terrain(k, () => fixtures(k, () => {}))
+  const model = k.finish()
+  t.after(() => disposeGroup(model))
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 1, 0))
+  function footing(x: number, z: number) {
+    const grade = terrainHeight(x, z)
+    ray.ray.origin.set(x, grade - 0.35, z)
+    const hit = ray.intersectObject(model)[0]
+    // The base paving below the unraised part of the quay sits 85 mm
+    // below the grade. The lowest course must reach at least that far.
+    assert.ok(hit && hit.point.y < grade - 0.085, 'Unsupported fitting at ' + [x, z])
+  }
+  const matrix = new T.Matrix4(),
+    scale = new T.Vector3()
+  for (const id of ['n9997101787', 'n9997101785']) {
+    const [x, z] = nodes.find((n) => n.id === id)!.point
+    const slats: number[] = []
+    for (const batch of model.children) {
+      if (!(batch instanceof T.InstancedMesh)) continue
+      for (let i = 0; i < batch.count; i++) {
+        batch.getMatrixAt(i, matrix)
+        const m = matrix.elements
+        if (Math.hypot(x - m[12], z - m[14]) > 0.25) continue
+        scale.setFromMatrixScale(matrix)
+        if (scale.x < 1.7 || scale.y > 0.06) continue
+        assert.ok(Math.abs(m[1]) < 1e-5, 'Seat should be level')
+        if (!slats.length) {
+          for (const s of [-0.674, 0.674]) footing(x + (s * m[0]) / scale.x, z + (s * m[2]) / scale.x)
+        }
+        slats.push(m[13])
+      }
+    }
+    assert.equal(slats.length, 5)
+    assert.ok(Math.max(...slats) - Math.min(...slats) < 1e-5, 'Seat must keep its shape across the slope')
+  }
+  const bin = nodes.find((n) => n.id === 'n9997101786')!
+  footing(bin.point[0], bin.point[1])
+})
+
+test('Every Silver Street cycle stand and both wheels stay on the flags clear of the Essex wall', () => {
+  const [x, z, count, angle] = bikeRacks.find(([x]) => x < -100)!
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  for (let j = 0; j < count; j++) {
+    for (const v of [-0.536, 0, 0.536]) {
+      const along = v + 0.075 - j * 2.09
+      const X = x - 0.19 * c + along * s,
+        Z = z + 0.19 * s + along * c
+      assert.ok(streetClear(X, Z, 0.2))
+      assert.ok(walkHeight(X, Z) - terrainHeight(X, Z) > 0.04)
+    }
+  }
+})

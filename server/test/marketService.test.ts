@@ -4,6 +4,7 @@ import * as T from 'three'
 import { canOrderMarket, marketStalls, type Pose } from '@camwalk/shared'
 import { counters } from '../../client/src/three/Stalls'
 import { streetClear, yawOf } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { crowd } from '../../client/src/three/People'
 
 test('A player can stand in the aisle of each mapped food stall and only order at that counter', () => {
@@ -14,7 +15,9 @@ test('A player can stand in the aisle of each mapped food stall and only order a
     assert.ok(Math.abs(yawOf(a, b) - yaw) < 0.001)
     const c = Math.cos(yaw),
       s = Math.sin(yaw)
-    const player = { x: x + s * 1.4 + c * 0.48, y: 0, z: z + c * 1.4 - s * 0.48, yaw, pitch: 0 }
+    const px = x + s * 1.4 + c * 0.48,
+      pz = z + c * 1.4 - s * 0.48
+    const player = { x: px, y: walkHeight(px, pz), z: pz, yaw, pitch: 0 }
     assert.ok(streetClear(player.x, player.z), stall.name)
     assert.deepEqual(
       marketStalls.filter((other) => canOrderMarket(player, other.id)).map((other) => other.id),
@@ -22,7 +25,7 @@ test('A player can stand in the aisle of each mapped food stall and only order a
     )
     assert.equal(canOrderMarket({ ...player, x: x - s, z: z - c }, id), false)
     assert.equal(canOrderMarket({ ...player, seated: true }, id), false)
-    assert.equal(canOrderMarket({ ...player, y: 1.3 }, id), false)
+    assert.equal(canOrderMarket({ ...player, y: player.y + 1.3 }, id), false)
   }
 })
 
@@ -43,7 +46,7 @@ test('Greetings and sales animate nearby vendors in the existing batches and lea
       [119.5, -133.8, true],
       [10, -10, false],
     ] as const) {
-      camera.position.set(x, 1.65, z)
+      camera.position.set(x, walkHeight(x, z) + 1.65, z)
       camera.rotation.y = -1.44
       camera.updateMatrixWorld()
       weather.servedAt.clear()
@@ -60,7 +63,7 @@ test('Greetings and sales animate nearby vendors in the existing batches and lea
 
       // Compare identical queue phases with and without a visible player.
       weather.servedAt.clear()
-      const visitor = { x: 119.5, y: 0, z: -133.8, yaw: -1.44, pitch: 0, seated: true }
+      const visitor = { x: 119.5, y: walkHeight(119.5, -133.8), z: -133.8, yaw: -1.44, pitch: 0, seated: true }
       walkers.set('guest', { current: visitor })
       for (const seated of [true, false]) {
         visitor.seated = seated

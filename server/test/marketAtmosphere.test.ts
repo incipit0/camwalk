@@ -1,18 +1,31 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { marketStalls } from '@camwalk/shared'
+import { marketStalls, terrainHeight } from '@camwalk/shared'
 import * as T from 'three'
 import { build, disposeGroup } from '../../client/src/three/kit'
 import { marketBoard } from '../../client/src/three/MarketBoards'
 import { marketBunting } from '../../client/src/three/MarketBunting'
 import { marketGlow } from '../../client/src/three/MarketLights'
-import { counters } from '../../client/src/three/Stalls'
+import { counterLevel, counters } from '../../client/src/three/Stalls'
 
 test('Market garlands clear the aisles and each night halo lines up with a bulb', () => {
   const rig = build((k) => marketBunting(counters, k))
   try {
-    const bounds = new T.Box3().setFromObject(rig)
-    assert.ok(bounds.min.y > 2.2 && bounds.max.y < 4.2)
+    const vertex = new T.Vector3()
+    const instance = new T.Matrix4()
+    for (const part of rig.children as T.Mesh[]) {
+      const pos = part.geometry.attributes.position
+      const count = part instanceof T.InstancedMesh ? part.count : 1
+      for (let n = 0; n < count; n++) {
+        if (part instanceof T.InstancedMesh) part.getMatrixAt(n, instance)
+        else instance.identity()
+        for (let i = 0; i < pos.count; i++) {
+          vertex.fromBufferAttribute(pos, i).applyMatrix4(instance)
+          const h = vertex.y - terrainHeight(vertex.x, vertex.z)
+          assert.ok(h > 2.2 && h < 4.2, 'Garland height above the square ' + h)
+        }
+      }
+    }
     const glass = (rig.children as T.Mesh[]).find((part) => part.material instanceof T.MeshBasicMaterial)!
     const vertices = glass.geometry.attributes.position
     const centres = marketBunting(counters)
@@ -23,13 +36,24 @@ test('Market garlands clear the aisles and each night halo lines up with a bulb'
     assert.equal(glow.faces.length, patches * 6)
     assert.ok(glow.faces.every((i) => i < patches * 4))
     for (const data of [glow.positions, glow.corner, glow.profile]) assert.ok(data.every(Number.isFinite))
+    for (const [i, stall] of marketStalls.entries()) {
+      const start = (centres.length + 4 * i) * 12
+      const base = counterLevel(stall.id)
+      assert.ok(Math.abs(base - terrainHeight(stall.x, stall.z)) < 0.001)
+      for (let n = 0; n < 4; n++) {
+        const top = glow.positions[start + 24 + n * 3 + 1]
+        assert.ok(Math.abs(top - base - (stall.kind === 'bakery' ? 1.273 : 0.904)) < 0.001)
+        vertex.fromArray(glow.positions, start + 36 + n * 3)
+        assert.ok(Math.abs(vertex.y - terrainHeight(vertex.x, vertex.z) - 0.04) < 0.001)
+      }
+    }
     // Test against the transformed glass vertices, including the reverse
     // and diagonal runs. A sign error in the heading offsets entire rows.
     const point = new T.Vector3()
     for (const [i, centre] of centres.entries()) {
       const halo = new T.Vector3().fromArray(glow.positions, i * 12)
       assert.ok(halo.distanceTo(new T.Vector3(...centre)) < 0.001)
-      assert.ok(halo.y > 3.1)
+      assert.ok(halo.y - terrainHeight(halo.x, halo.z) > 3.1)
       let j = 0
       while (j < vertices.count && point.fromBufferAttribute(vertices, j).distanceTo(halo) > 0.07) j++
       assert.ok(j < vertices.count, 'Missing bulb at ' + centre.join(', '))

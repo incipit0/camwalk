@@ -1,5 +1,6 @@
 import { city, type Vec2 } from '../geo'
 import type { Kit } from './kit'
+import { buildingLevel, wallFooting } from './foundations'
 
 // A building outline is the upper storey here. The passages below run
 // along the end bay, with distinct walls on the ground floor. Both the
@@ -75,14 +76,17 @@ export function coveredWalk(k: Kit, id: string, finish: string) {
   const w = walks[id]
   if (!w) return
   const { lower, clearance: h, width } = w
+  const level = buildingLevel(id)
   for (const [i, [x, z]] of lower.entries()) {
     const [u, v] = lower[(i + 1) % lower.length]
+    const base = k.scope === 'building' ? -0.095 : wallFooting([x, z], [u, v], level, -0.095)
+    const top = h + 0.025
     k.box(
       (x + u) / 2,
-      h * 0.5 - 0.035,
+      (base + top) * 0.5,
       (v + z) / 2,
       Math.hypot(x - u, z - v) + 0.018,
-      h + 0.12,
+      top - base,
       0.093,
       finish,
       0,

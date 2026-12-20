@@ -68,6 +68,21 @@ test('An accepted move finishes the lift without sending a cancellation', () => 
   fx.clear()
 })
 
+test('A vertical trip between the Victoria Avenue towpath and deck lights both floors', () => {
+  const path = { x: 564, y: 1.16, z: -1017.6 }
+  const bridge = { ...path, y: 5.1 }
+  const fx = travelEffect()
+  assert.equal(fx.rise(path, { ...path, y: path.y + 2.9 }, 0), false)
+  assert.equal(fx.rise(path, bridge, 0), true)
+  assert.equal(fx.sample(260)?.y, path.y)
+  assert.equal(fx.land(path, bridge), true)
+  assert.equal(fx.sample(550)?.y, bridge.y)
+  fx.visitors.observe('Ada', 'rise', path, 0)
+  fx.visitors.observe('Ada', 'fall', bridge, 520)
+  assert.equal(fx.visitors.avatarOpacity('Ada', path, 675), 0)
+  assert.ok(fx.visitors.avatarOpacity('Ada', bridge, 675) > 0)
+})
+
 test('Both ends can coexist while a teammate’s position update is still in flight', () => {
   const { visitors } = travelEffect()
   const atlas = new Float32Array(maxLights * 4)

@@ -1,3 +1,4 @@
+import { terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import type { Kit } from './kit'
 import { length, yawOf } from './streetPlan'
@@ -33,7 +34,10 @@ function garland(k: Kit | undefined, a: Vec2, b: Vec2, seed: number, lights: Poi
   const n = Math.round(width / 0.61)
   const pitch = width / n
   const sag = Math.min(0.74, width * 0.079)
-  const level = (t: number) => tieHeight - 4 * sag * t * (1 - t)
+  // Interpolate between the two mast heights before adding the sag.
+  const leftHeight = terrainHeight(...a) + tieHeight
+  const rise = terrainHeight(...b) + tieHeight - leftHeight
+  const level = (t: number) => leftHeight + rise * t - 4 * sag * t * (1 - t)
   function draw() {
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * pitch
@@ -75,9 +79,10 @@ export function marketBunting(counters: Vec2[][], k?: Kit) {
     const t = 0.2 / length(a, b)
     const x = counters[id][end][0] + (b[1] - a[1]) * t
     const z = counters[id][end][1] - (b[0] - a[0]) * t
-    k?.rod(x, 2.25, z, x, tieHeight + 0.09, z, 0.026, iron, 4)
-    k?.cyl(x, 2.27, z, 0.059, 0.059, 0.105, brass, 6)
-    k?.cyl(x, tieHeight + 0.065, z, 0.05, 0.05, 0.075, brass, 6)
+    const base = terrainHeight(x, z)
+    k?.rod(x, base + 2.25, z, x, base + tieHeight + 0.09, z, 0.026, iron, 4)
+    k?.cyl(x, base + 2.27, z, 0.059, 0.059, 0.105, brass, 6)
+    k?.cyl(x, base + tieHeight + 0.065, z, 0.05, 0.05, 0.075, brass, 6)
     return [x, z]
   }
   function run(...posts: Vec2[]) {

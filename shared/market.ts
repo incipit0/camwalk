@@ -1,4 +1,5 @@
 import type { Item, Pose } from './index'
+import { terrainHeight } from './terrain'
 
 export type MarketDish = Item & { id: string }
 
@@ -83,11 +84,16 @@ export function marketItem(stallId: number, dishId: string): Item | undefined {
 
 export function canOrderMarket(p: Pose, stallId: number) {
   const counter = marketStalls.find((s) => s.id === stallId)
-  if (!counter || p.seated || p.punt || Math.abs(p.y) > 0.22) return false
+  if (!counter || p.seated || p.punt) return false
   const dx = p.x - counter.x,
     dz = p.z - counter.z
   const c = Math.cos(counter.yaw),
     s = Math.sin(counter.yaw)
   const front = dx * s + dz * c
-  return front >= 0 && front <= 2.85 && Math.abs(dx * c - dz * s) <= 1.65
+  return (
+    front >= 0 &&
+    front <= 2.85 &&
+    Math.abs(dx * c - dz * s) <= 1.65 &&
+    Math.abs(p.y - terrainHeight(p.x, p.z)) <= 0.22
+  )
 }

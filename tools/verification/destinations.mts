@@ -17,9 +17,7 @@ import {
 import { sites, physicalPosition, mapLink } from '../../client/src/geo/mapLabels'
 import { streetImage, streetPreview, streetViews } from '../../client/src/geo/previews'
 import { crippsApproach } from '../../client/src/geo/landmarkSites'
-import { collisionSurface } from '../../client/src/three/CitySurface'
-import { collegeGeometry } from '../../client/src/three/Pembroke'
-import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
+import { attachWalkSurfaces } from './walkSurfaces.mjs'
 import { safeLanding } from '../../client/src/three/navigation'
 import { radius, halfHeight } from '../../client/src/three/motor'
 
@@ -32,20 +30,7 @@ const memorials = new Map(
     .map((n) => [resolveWaypoint(n.tags.name)?.name, n.id])
 )
 function inspect() {
-  for (const [geo, x, z, yaw] of [
-    [collisionSurface(), 0, 0, 0],
-    [collegeGeometry(), ...gate, collegeYaw],
-  ] as const) {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(geo.getAttribute('position').array),
-        Uint32Array.from(geo.index!.array)
-      )
-        .setTranslation(x, 0, z)
-        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
-    )
-    geo.dispose()
-  }
+  attachWalkSurfaces(world)
   const actor = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
   world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), actor)
   world.step()

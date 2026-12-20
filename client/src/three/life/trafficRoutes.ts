@@ -1,7 +1,9 @@
 import { Vector3 } from 'three'
+import { terrainHeight } from '@camwalk/shared'
 import { city, type Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { camDeckHeight } from '../bridgeProfile'
+import { roadDeckHeight } from '../walkHeight'
+import { onStreet, type StreetObserver } from './streetObserver'
 
 // Only these complete ways supply traffic. In particular the 24-hour
 // Silver Street bus gate and the pedestrian core never carry private cars.
@@ -20,7 +22,7 @@ const silver = ['w143724342', 'w762083761', 'w13488289', 'w143469263', 'w5366229
 const trumpington = ['w1094374095', 'w3993100', 'w24448524']
 const approachRoad = ['w1094374094', 'w87281506', 'w87281507']
 const newnham = ['w44960951', 'w3997872', 'w1234017325']
-const ways = [
+const ways = new Set([
   ...queens,
   ...madingley,
   ...grange,
@@ -34,16 +36,15 @@ const ways = [
   'w143469261',
   'w3993089',
   'w143475565',
-]
+])
 
 // A few dozen small axis polylines, built once when live traffic mounts.
 // Offset to the UK left before rounding bends. Leave the original roads alone.
 export function trafficRoutes() {
   const points = new Map<string, Vec2[]>()
-  const wanted = new Set(ways)
   for (const roads of [city.roads, region.roads])
     for (const f of roads) {
-      if (wanted.has(f.id)) points.set(f.id, f.points)
+      if (ways.has(f.id)) points.set(f.id, f.points)
     }
   function line(ids: string[], reverse = false) {
     const path = ids.flatMap((id, i) => points.get(id)!.slice(i ? 1 : 0))
@@ -98,6 +99,21 @@ export function trafficRoutes() {
   return { north, south, bus, stops }
 }
 
+// Silver Street has its own absolute deck. The short Grange Road crossing
+// is a 4 cm lip on the regional tarmac. Ease each tyre over it in a metre.
+const [northLip, southLip] = region.roads.find((f) => f.id === 'w143413259')!.points
+const lipX = southLip[0] - northLip[0],
+  lipZ = southLip[1] - northLip[1],
+  span = Math.hypot(lipX, lipZ)
+export function carriageHeight(x: number, z: number, route: ReadonlySet<string> = ways) {
+  const deck = roadDeckHeight(x, z, route)
+  if (deck !== undefined) return deck + 0.005
+  const road = terrainHeight(x, z) - 0.008
+  if (Math.abs(x - northLip[0]) > 5) return road
+  const along = ((x - northLip[0]) * lipX + (z - northLip[1]) * lipZ) / span
+  return road + 0.04 * Math.max(0, Math.min(1, along + 0.5, span - along + 0.5))
+}
+
 // The U1 has over three metres of body behind the back axle. Lift the
 // suspension at changes in slope so the 21 cm skirt clears the road.
 export function busSuspension(x: number, z: number, y: number, yaw: number, pitch: number) {
@@ -106,9 +122,9 @@ export function busSuspension(x: number, z: number, y: number, yaw: number, pitc
     dz = reach * Math.cos(yaw),
     rise = 5.96 * Math.sin(pitch)
   const road = Math.max(
-    (camDeckHeight(x - dx, z - dz) ?? 0) + rise,
-    (camDeckHeight(x + dx, z + dz) ?? 0) - rise,
-    camDeckHeight(x, z) ?? 0
+    carriageHeight(x - dx, z - dz) + rise,
+    carriageHeight(x + dx, z + dz) - rise,
+    carriageHeight(x, z)
   )
   return Math.max(0, road - y - 0.15)
 }
@@ -126,12 +142,13 @@ function lane(axis: Vec2[], bus: boolean) {
     let offset = 1.7
     if (bus) {
       if (x <= 21.44 && x > -223) offset = x > -116 ? 0.78 : 1.17
-      if (x <= -223 && x >= -264) offset = 0.22
+      if (x <= -223 && x >= -264) offset = 0.52
       if (x < -378) offset = 2.5
       if (x > 21.44) offset = z >= 595 ? 1.5 : 1.91
-      // A long single-decker swings wide at tight junctions. Allow for
-      // rear overhang and the swept inside wheel, including the Pitt bend.
-      if (x === 21.44) return new Vector3(21.92, 0, 178.84)
+      // Allow the inside tyre to clear the raised kerbs at the
+      // Trumpington Street curve and the tight turn by the Pitt Building.
+      if (x === 247.09) offset = 1.78
+      if (x === 21.44) return new Vector3(22.16, 0, 178.47)
       if (x === -303.3) offset = -0.48
       if (x === -373.28) offset = 0.64
     } else if (z >= 598 && z <= 646 && x > -350 && z !== 640.8) offset = 0
@@ -191,7 +208,7 @@ function lane(axis: Vec2[], bus: boolean) {
     }
     return at
   }
-  function sample(at: number, out: Vector3) {
+  function point(at: number, out: Vector3) {
     if (!bus) at = (at + length) % length
     let lo = 0,
       hi = positions.length - 1
@@ -200,9 +217,11 @@ function lane(axis: Vec2[], bus: boolean) {
       if (at < distances[i]) hi = i
       else lo = i
     }
-    out.lerpVectors(positions[lo], positions[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
-    const deck = bus ? camDeckHeight(out.x, out.z) : undefined
-    out.y = deck === undefined ? -0.008 : deck + 0.005
+    return out.lerpVectors(positions[lo], positions[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
+  }
+  function sample(at: number, out: Vector3) {
+    point(at, out)
+    out.y = carriageHeight(out.x, out.z)
     return out
   }
   // Cache the walking position once per lane even when a queue builds.
@@ -216,7 +235,7 @@ function lane(axis: Vec2[], bus: boolean) {
       wx = x
       wz = z
       const d = nearest(x, z)
-      sample(d, mark)
+      point(d, mark)
       obstruction = (x - mark.x) ** 2 + (z - mark.z) ** 2 < (bus ? 1.97 : 1.55) ** 2 ? d : Infinity
     }
     const ahead = obstruction - at
@@ -233,6 +252,7 @@ function lane(axis: Vec2[], bus: boolean) {
   ) // Burrell’s Walk, King's
     .map(([x, z, gap]) => ({ x, z, gap, at: nearest(x, z) }))
   return {
+    point,
     sample,
     nearest,
     yieldDistance,
@@ -244,7 +264,6 @@ function lane(axis: Vec2[], bus: boolean) {
 }
 
 type Lane = ReturnType<typeof lane>
-type Observer = { x: number; z: number }
 function vehicle(path: Lane, at: number, id: number) {
   const bus = id === 0
   return {
@@ -264,9 +283,9 @@ function vehicle(path: Lane, at: number, id: number) {
 }
 type Vehicle = ReturnType<typeof vehicle>
 
-function approach(v: Vehicle, walker: Observer, dt: number, pace: number, gap: number) {
+function approach(v: Vehicle, walker: StreetObserver, dt: number, pace: number, gap: number) {
   const { path, at, pos } = v
-  if ((pos.x - walker.x) ** 2 + (pos.z - walker.z) ** 2 < 38 ** 2) {
+  if ((pos.x - walker.x) ** 2 + (pos.z - walker.z) ** 2 < 38 ** 2 && onStreet(walker, ways)) {
     const ahead = path.yieldDistance(walker.x, walker.z, at)
     if (ahead >= 0) gap = Math.min(gap, ahead - v.length / 2 - 1.45)
     for (const bar of path.bars)
@@ -311,7 +330,7 @@ export function trafficMotion() {
   let next = 1,
     reserved = false,
     dwell = 0
-  function advance(delta: number, walker: Observer, rain: boolean, night: boolean) {
+  function advance(delta: number, walker: StreetObserver, rain: boolean, night: boolean) {
     const dt = Math.min(0.25, delta)
     const scale = (rain ? 0.85 : 1) * (night ? 0.94 : 1)
     // Give the long tail room to swing at Silver Street and West Road.

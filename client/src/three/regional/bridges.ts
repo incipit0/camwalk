@@ -1,0 +1,208 @@
+import { terrainHeight } from '@camwalk/shared'
+import type { Feature } from '../../geo'
+import { absolute, rigid, type Kit } from '../kit'
+import { sighs } from '../regionalSites'
+import { terrainBreaks } from '../terrainDrape'
+import { regionalDeck, sighsLevel } from './bridgeDecks'
+import { footWidth, type roadSection } from './roadSection'
+
+type Point = [number, number, number]
+const metal = 'metal:#414440'
+const stone = 'stone:#beb39c'
+
+function move(a: Point, b: Point, t: number, y = 0): Point {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, a[2] + (b[2] - a[2]) * t]
+}
+
+function parapet(k: Kit, a: Point, b: Point, last: boolean) {
+  for (const h of [0.083, 0.537, 0.999]) {
+    k.rod(a[0], a[1] + h, a[2], b[0], b[1] + h, b[2], h < 0.2 ? 0.123 : 0.037, h < 0.2 ? stone : metal, 8)
+  }
+  const count = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.45)
+  for (let i = 0; i < count + (last ? 1 : 0); i++) {
+    const [x, y, z] = move(a, b, i / count)
+    k.cyl(x, y + 0.511, z, 0.037, 0.049, 1.082, metal, 7)
+  }
+}
+
+function quad(k: Kit, a: Point, b: Point, c: Point, d: Point, finish: string) {
+  k.tri(a, b, c, finish)
+  k.tri(a, c, d, finish)
+}
+
+// The crown of Carter's cover sits about 2.65 m above the cycle surface.
+// A shallow folded profile spans both rails, with estimated steel ribs.
+function canopy(k: Kit, a: Point, b: Point, c: Point, d: Point, cover: number) {
+  const steel = 'metal:#627a78'
+  const roof = (a: Point, b: Point, t: number) => move(a, b, t, cover + 0.18 - 0.72 * (t - 0.5) ** 2)
+  for (const t of [-0.18, 0, 0.25, 0.5, 0.75, 1]) {
+    const u = t === -0.18 ? 0 : t === 1 ? 1.18 : t + 0.25
+    quad(k, roof(a, b, t), roof(a, b, u), roof(d, c, u), roof(d, c, t), 'metal:#a6b4ad')
+  }
+  const n = Math.ceil(Math.hypot(d[0] - a[0], d[2] - a[2]) / 4.2)
+  for (const [p, q] of [
+    [a, d],
+    [b, c],
+  ]) {
+    k.rod(...move(p, p, 0, cover), ...move(q, q, 0, cover), 0.075, steel, 6)
+    for (let i = 0; i < n; i++) {
+      const v = i / n,
+        u = (i + 1) / n
+      k.rod(...move(p, q, v), ...move(p, q, v, cover), 0.061, steel, 6)
+      k.rod(...move(p, q, v, i % 2 ? cover : 0.1), ...move(p, q, u, i % 2 ? 0.1 : cover), 0.041, steel, 5)
+    }
+  }
+}
+
+// Keep the smooth walking plane midway through each visible riser.
+function steps(k: Kit, a: Point, b: Point, c: Point, d: Point) {
+  const count = Math.ceil(Math.abs(a[1] - d[1]) / 0.15)
+  let l = a,
+    r = b
+  for (let i = 0; i < count; i++) {
+    const v = i / count,
+      u = (i + 1) / count,
+      t = (v + u) / 2
+    const p = move(a, d, v),
+      q = move(b, c, v)
+    p[1] = move(a, d, t)[1]
+    q[1] = move(b, c, t)[1]
+    quad(k, l, r, q, p, 'stone:#948e80')
+    l = move(a, d, u)
+    r = move(b, c, u)
+    l[1] = p[1]
+    r[1] = q[1]
+    quad(k, p, q, r, l, 'stone:#bfb9a9')
+  }
+  quad(k, l, r, c, d, 'stone:#948e80')
+}
+
+// Fit a stone edge and a shaded drainage channel inside the road, leaving
+// the mapped cycle and foot paths at their full widths. Intersect each
+// band with the deck diagonal so a change of crossfall cannot bury it.
+function verge(k: Kit, a: Point, b: Point, c: Point, d: Point, walk: number, median: boolean) {
+  const first = Math.hypot(b[0] - a[0], b[2] - a[2])
+  const last = Math.hypot(c[0] - d[0], c[2] - d[2])
+  const edge = (width: number, y: number) => {
+    const u = width / first,
+      v = width / last
+    return [move(a, b, u, y), move(a, c, u / (1 + u - v), y), move(d, c, v, y)]
+  }
+  let offset = 0,
+    previous = edge(0, walk ? 0.009 : median ? 0.034 : 0.003)
+  function band(width: number, y: number, finish: string) {
+    const next = edge(offset + width, y)
+    const [p, q, r] = previous,
+      [u, v, w] = next
+    k.tri(p, u, v, finish)
+    if (offset) k.tri(p, v, q, finish)
+    quad(k, q, v, w, r, finish)
+    previous = next
+    offset += width
+  }
+  if (walk) band(walk - 0.18, 0.009, 'pavement:#cbc5b9')
+  if (median) band(0.27, 0.034, 'stone:#928d82')
+  band(0.16, median ? 0.043 : 0.029, 'stone:#c6bfae')
+  band(0.035, 0.006, 'stone:#746e64')
+  band(0.115, 0.005, 'asphalt:#696765')
+  // Paint in the same asphalt batch as the one-way surface.
+  if (median) band(0.105, 0.006, 'asphalt:#eae7da')
+  return offset
+}
+
+export function bridgeRibbon(
+  k: Kit,
+  f: Feature,
+  index: number,
+  section: ReturnType<typeof roadSection>,
+  finish: string,
+  dashed: boolean
+) {
+  const deck = regionalDeck(f, index)
+  const last = index === f.points.length - 2
+  if (!deck) {
+    // Small culverts and dry crossings still use the ordinary road surface.
+    // Fit *both* ends of every rail to it, including intermediate grade breaks.
+    absolute(k, () => {
+      for (const side of [-1, 1]) {
+        const sample = (t: number) => {
+          const p = section.point(t, side * (section.half + 0.1), 0.031)
+          p[1] += terrainHeight(p[0], p[2])
+          return p
+        }
+        let a = sample(0)
+        const b = sample(1)
+        terrainBreaks({ x: a[0], z: a[2] }, { x: b[0], z: b[2] }, (t) => {
+          const q = sample(t)
+          parapet(k, a, q, false)
+          a = q
+        })
+        parapet(k, a, b, last)
+      }
+    })
+    return false
+  }
+  const gallery = f.id === 'w172186487'
+  // Both Elizabeth Way carriageways are built north to south. Their
+  // adjacent edges form one median between the opposing directions.
+  const median = f.id === 'w23207128' ? 2 : f.id === 'w397798560' ? 1 : 0
+  const road = dashed || median !== 0
+  const surface = road && !deck[0]?.centre ? (median === 1 ? 'asphalt:#8d8b87' : 'asphalt:#93918d') : finish
+  if (gallery && index === 1)
+    rigid(k, sighsLevel - 0.031, () => sighs(k, f.points[index], f.points[index + 1], section.half))
+  absolute(k, () => {
+    for (const strip of deck) {
+      const { a, b, c, d, rails, walks, start, end, under, cover, tie = 0, centre } = strip
+      if (cover && !gallery) canopy(k, a, b, c, d, cover)
+      if (f.tags.highway === 'steps') steps(k, a, b, c, d)
+      else quad(k, a, b, c, d, surface)
+      const lower = ([x, , z]: Point, y: number): Point => [x, y, z]
+      const l = lower(a, under[0]),
+        r = lower(b, under[1]),
+        s = lower(c, under[2]),
+        t = lower(d, under[3])
+      quad(k, l, t, s, r, 'stone:#8b8274')
+      if (rails & 1) quad(k, a, d, t, l, stone)
+      if (rails & 2) quad(k, c, b, r, s, stone)
+      if (rails & 4) quad(k, b, a, l, r, stone)
+      // Seal the exposed lip at each dry approach without adding a
+      // handrail or obstructing the path of the walking controller.
+      if (tie & 1) quad(k, b, a, l, r, surface)
+      if (tie & 2) quad(k, d, c, s, t, surface)
+      if ((!gallery || !cover) && rails) {
+        const cap = !regionalDeck(f, index + 1) && strip === deck.at(-1)
+        if (rails & 1) parapet(k, a, d, cap)
+        if (rails & 2) parapet(k, b, c, cap)
+        if (rails & 4) parapet(k, b, a, false)
+      }
+      if (road) {
+        const left = verge(k, a, b, c, d, walks & 1 ? footWidth(f) : 0, median === 1)
+        const right = verge(k, c, d, a, b, walks & 2 ? footWidth(f) : 0, median === 2)
+        // Centre a stripe in the remaining carriageway. Elizabeth Way
+        // has a lane divider on each side of the median.
+        const first = Math.hypot(b[0] - a[0], b[2] - a[2])
+        const last = Math.hypot(c[0] - d[0], c[2] - d[2])
+        const mark = (dist: number, offset: number) => {
+          const v = (dist - start) / (end - start)
+          if (centre) offset += centre[0] + (centre[1] - centre[0]) * v
+          const u = 0.5 + ((left - right) / 2 + offset) / (first + (last - first) * v)
+          return v <= u ? move(a, move(b, c, v / u), u, 0.006) : move(a, move(d, c, u / v), v, 0.006)
+        }
+        for (let x = Math.floor((start - 1.86) / 6) * 6 + 1.86; x < end; x += 6) {
+          if (x + 1.985 <= start) continue
+          const p = Math.max(x, start),
+            q = Math.min(x + 1.985, end)
+          quad(
+            k,
+            mark(p, -0.055),
+            mark(p, 0.055),
+            mark(q, 0.055),
+            mark(q, -0.055),
+            median ? 'asphalt:#eae7da' : 'marking:#d9d7c7'
+          )
+        }
+      }
+    }
+  })
+  return true
+}

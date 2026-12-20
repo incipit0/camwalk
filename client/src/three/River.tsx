@@ -5,7 +5,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { nightGlow, riverTime, wetness } from './materials'
 import { SilverVault } from './SilverVault'
 import { nearest } from './streetPlan'
-import { mirrorDistance, nearRiver, river } from './streetFrustum'
+import { mirrorDistance, mirrorLevel, nearRiver, river } from './streetFrustum'
 
 // The combined sphere covers almost 2 km. Reject a triangle only if a single
 // plane excludes all three corners, allowing 1 cm for rounding at the edge.
@@ -90,7 +90,7 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
           vec2 uv=reflection.xy/reflection.w;
           vec3 scene=texture2D(tDiffuse,clamp(uv+offset,.001,.999)).rgb;
           vec2 view=point-vec2(cameraPosition.x,-cameraPosition.z);
-          float h=cameraPosition.y+.011;
+          float h=cameraPosition.y-(${mirrorLevel});
           float grazing=1.-h*inversesqrt(max(.001,dot(view,view)+h*h));
           float fresnel=clamp(.13+.58*grazing+.095*broad+.065*small,0.,1.);
           vec3 silt=vec3(.05,.086,.061)*(1.-night*.86)*(1.+broad*.36+small*.18+chop*.1);
@@ -116,7 +116,7 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
     !renderer.extensions.has('EXT_color_buffer_half_float')
   )
     water.getRenderTarget().texture.type = T.UnsignedByteType
-  water.position.y = -0.011
+  water.position.y = mirrorLevel
   water.rotation.x = -Math.PI / 2
   const mat = water.material as T.ShaderMaterial
   Object.assign(mat.uniforms, { time: riverTime, rain: wetness, night: nightGlow })
@@ -130,7 +130,9 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
     let visible =
       nearRiver(camera) &&
       river.some((f) =>
-        f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < mirrorDistance ** 2)
+        f.points.some(
+          (v, i) => nearest(x, z, v, f.points[i ? i - 1 : f.points.length - 1]) < mirrorDistance ** 2
+        )
       )
     if (visible && !gl.xr.isPresenting && !(camera instanceof T.ArrayCamera)) {
       water.updateWorldMatrix(true, false)

@@ -9,85 +9,30 @@ import { isStationSquare, paveStationSquare, stationRoadApron } from './regional
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
-import { sighs } from './regionalSites'
+import { localFootway, onHillsApproach, raisedFootway, roadSection, streets } from './regional/footways'
+import { bridgeRibbon } from './regional/bridges'
+import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
+import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
-import { inSections, type Kit } from './kit'
+import { absolute, inSections, rigid, terrain, type Kit } from './kit'
+import { foundationLevel } from './foundations'
+import { camWater, dryGrass } from './terrainMesh'
 import { length, nearest, occupies, roadWidth } from './streetPlan'
 
-type Point = [number, number, number]
 type Span = { f: Feature; index: number; start: number; rail: boolean }
-const streets = new Set([
-  'trunk',
-  'trunk_link',
-  'motorway',
-  'motorway_link',
-  'primary',
-  'primary_link',
-  'secondary',
-  'secondary_link',
-  'tertiary',
-  'tertiary_link',
-  'unclassified',
-  'residential',
-  'living_street',
-])
 const hard = new Set(['asphalt', 'concrete', 'paved', 'tarmac'])
-const localFootway = 1.48
 const soft = new Set(['fine_gravel', 'gravel', 'dirt', 'earth', 'unpaved', 'compacted', 'grass'])
-// At the three hand-modelled exits, taper to the surveyed kerb position
-// and carry the double yellow lines to the next junction.
-const exits: Record<string, { start?: number; end?: number; lines: number[] } | undefined> = {
-  w4604369: { lines: [0.31, 0.445] }, // Silver Street
-  w43407810: { start: 3.14, lines: [0.208, 0.324] }, // St Andrew's Street
-  w1094374095: { end: 3.52, lines: [0.31, 0.445] }, // Trumpington Street
-}
-
-// A continuous strip shares both edges at a bend. Limit mitres on short,
-// sharp switchbacks. Neighbouring chunks compute identical joint vertices.
-function joint(points: Vec2[], i: number): Vec2 {
-  const last = points.length - 1
-  const loop = last > 2 && length(points[0], points[last]) < 0.005
-  const a = points[i ? i - 1 : loop ? last - 1 : i]
-  const b = points[i]
-  const c = points[i < last ? i + 1 : loop ? 1 : i]
-  const d = length(a, b) || 1,
-    e = length(b, c) || 1
-  const x = (a[1] - b[1]) / d,
-    z = (b[0] - a[0]) / d
-  const u = (b[1] - c[1]) / e,
-    v = (c[0] - b[0]) / e
-  const scale = 1 / Math.max(0.65, 1 + x * u + z * v)
-  return [(x + u) * scale, (z + v) * scale]
-}
-
 function ribbon(k: Kit, { f, index, rail, start }: Span) {
+  if (onHillsApproach(f, index)) return
   const { points, tags } = f,
     a = points[index],
     b = points[index + 1]
-  const n = joint(points, index),
-    m = joint(points, index + 1)
-  const d = length(a, b)
-  const bridge = !!tags.bridge && tags.bridge !== 'no'
+  const section = roadSection(f, index, rail)
+  const { point, d, half, exit } = section
+  const bridge = (!!tags.bridge && tags.bridge !== 'no') || !!regionalDeck(f, index)
   const road = streets.has(tags.highway),
     cycle = tags.highway === 'cycleway'
-  const half = rail ? 1.83 : roadWidth(f) / 2
-  const exit = exits[f.id]
-  if (exit?.start && index === 0) {
-    n[0] *= exit.start / half
-    n[1] *= exit.start / half
-  }
-  if (exit?.end && index === points.length - 2) {
-    m[0] *= exit.end / half
-    m[1] *= exit.end / half
-  }
   const y = bridge ? 0.031 : rail ? -0.023 : road ? -0.009 : cycle ? -0.017 : -0.021
-  function point(t: number, r: number, h: number): Point {
-    return [
-      a[0] + n[0] * r + t * (b[0] - a[0] + (m[0] - n[0]) * r),
-      h,
-      a[1] + n[1] * r + t * (b[1] - a[1] + (m[1] - n[1]) * r),
-    ]
-  }
   function band(left: number, right: number, height: number, finish: string, t = 0, u = 1) {
     const p = point(t, left, height),
       q = point(t, right, height)
@@ -139,24 +84,33 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
     for (const side of [-1, 1]) band(side * (half - 0.12), side * half, 0.006, 'flags:#aba69a', from, end)
     return
   }
-  // The asphalt service lane at the south end of the ticket hall is
-  // separately mapped across the paved area. The walking paths are flush.
-  band(-half, half, f.id === 'w636422252' ? 0.003 : y, finish)
   const arterial = /^(trunk|primary|secondary|tertiary|motorway)$/.test(tags.highway)
   // The narrow carriageway opposite Willis Road has no centre dashes.
   const millParade = f.id === 'w1530338643' && [a, b].some(([x, z]) => x === 1072.5 && z === 262)
-  if (!millParade && arterial && half > 2.64 && tags.oneway !== 'yes' && tags.junction !== 'roundabout') {
+  const dashed =
+    !millParade && arterial && half > 2.64 && tags.oneway !== 'yes' && tags.junction !== 'roundabout'
+  if (bridge && bridgeRibbon(k, f, index, section, finish, dashed)) return
+  // The asphalt service lane at the south end of the ticket hall is
+  // separately mapped across the paved area. The walking paths are flush.
+  band(-half, half, f.id === 'w636422252' ? 0.003 : y, finish)
+  if (dashed) {
     repeat(6, 1.985, 1.86, (s, t) => band(-0.055, 0.055, y + 0.006, 'marking:#d9d7c7', s, t))
   }
-  // Use a lower layer for the side walk and gutter so a crossing road
-  // cleanly cuts through both. An independently mapped footway wins too.
+  // Drop the pavement at junctions. Keep separately modelled approaches
+  // flush so their own crossings and apron surfaces take priority.
   if (road && !bridge && !/^(trunk|motorway)/.test(tags.highway)) {
     for (const side of [-1, 1]) {
       const r = half * side
-      if (tags.sidewalk !== 'no' && tags.sidewalk !== 'separate')
-        band(r, r + side * (arterial ? 1.88 : localFootway), -0.037, 'pavement:#cbc5b9')
-      band(r, r + side * 0.198, -0.031, 'pavement:#a49b8e')
-      band(r, r + side * 0.039, -0.026, 'asphalt:#655f58')
+      if (!raisedFootway(f, index, side, section, k)) {
+        if (
+          tags.sidewalk !== 'no' &&
+          tags.sidewalk !== 'separate' &&
+          tags.sidewalk !== (side < 0 ? 'right' : 'left')
+        )
+          band(r, r + side * (arterial ? 1.88 : localFootway), -0.037, 'pavement:#cbc5b9')
+        band(r, r + side * 0.198, -0.031, 'pavement:#a49b8e')
+        band(r, r + side * 0.039, -0.026, 'asphalt:#655f58')
+      }
       if (exit)
         for (const inset of exit.lines) {
           const offset = side * (half - inset)
@@ -171,27 +125,6 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   if (f.id === 'w3987082' && index === 1) cemeteryDrive(k, a, b)
   if (f.id === 'w3987087' && index === points.length - 2) millJunction(k, b, a, half, false)
   if (f.id === 'w3987083' && index === 0) millJunction(k, a, b, half, true)
-  if (bridge) {
-    if (f.id === 'w172186487') {
-      sighs(k, a, b, half)
-      return
-    }
-    // The initial outer bridge deck is level with the walking plane. The
-    // railings and stone coping indicate which way crosses the water.
-    for (const side of [-1, 1]) {
-      const r = side * (half + 0.1)
-      for (const h of [0.114, 0.568, 1.03]) {
-        const p = point(0, r, h),
-          q = point(1, r, h)
-        k.rod(...p, ...q, h < 0.2 ? 0.123 : 0.037, h < 0.2 ? 'stone:#beb39c' : 'metal:#414440', 8)
-      }
-      const count = Math.ceil(d / 1.45)
-      for (let i = 0; i < count; i++) {
-        const [x, , z] = point(i / count, r, 0)
-        k.cyl(x, 0.542, z, 0.037, 0.049, 1.082, 'metal:#414440', 7)
-      }
-    }
-  }
 }
 
 // Choose a front from the measured outline and nearby carriageways. Test
@@ -354,7 +287,11 @@ function chunks() {
           back = Math.min(a[1], b[1])
         const right = Math.max(a[0], b[0]),
           forward = Math.max(a[1], b[1])
-        bucket(left, back, right, forward).spans.push(span)
+        const owner = bucket(left, back, right, forward)
+        owner.spans.push(span)
+        // Keep the mapped span's bucket and road lookup. The same bucket
+        // paints its extended ramps and must be ready on arrival there.
+        if (!rail) expandDeckBounds(owner, f, index)
         if (rail || (!streets.has(f.tags.highway) && f.tags.highway !== 'pedestrian')) continue
         for (let x = Math.floor((left - 24) / size); x <= Math.floor((right + 24) / size); x++)
           for (let z = Math.floor((back - 24) / size); z <= Math.floor((forward + 24) / size); z++) {
@@ -364,9 +301,13 @@ function chunks() {
           }
       }
     }
-  // The collision contours are already cut around road and pedestrian
-  // crossings. Leave the rail mouths open too, including long diagonals
-  // crossing several tracks at once.
+  // The reserve polygons have transverse caps at crossings. Leave
+  // those open for the tracks and restore the fence below raised decks.
+  for (const [a, b] of railFenceJoins)
+    bucket(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])).fences.push([
+      a,
+      b,
+    ])
   const tracks = region.railways.flatMap((f) => f.points.slice(1).map((q, i) => [f.points[i], q] as const))
   for (const f of region.railReserves)
     for (const ring of [f.points, ...(f.holes ?? [])]) {
@@ -415,35 +356,62 @@ function chunks() {
       return Math.sqrt(distanceSq(c, x, z))
     },
     ...inSections(function* (k: Kit) {
+      // Clipping a whole neighbourhood to the survey can take longer than
+      // a streaming slice, even on a tile with no buildings. Keep each
+      // yield outside the height frame so work can be paused or cancelled.
       for (const f of c.grass) {
-        const field = ['meadow', 'farmland', 'grassland'].includes(f.tags.landuse)
-        plane(k, f, field ? -0.054 : -0.046, field ? 'grass:#9cac59' : 'grass:#78a556')
+        terrain(k, () => {
+          const field = ['meadow', 'farmland', 'grassland'].includes(f.tags.landuse)
+          for (const part of dryGrass(f))
+            plane(k, part, field ? -0.054 : -0.046, field ? 'grass:#9cac59' : 'grass:#78a556')
+        })
+        yield
       }
-      for (const f of c.water) plane(k, f, -0.025, 'water:#365854')
+      for (const f of c.water) {
+        const paint = () => plane(k, f, -0.025, 'water:#365854')
+        if (camWater(f)) absolute(k, paint)
+        else terrain(k, paint)
+        yield
+      }
       for (const f of c.squares) {
-        if (isEddingtonSquare(f)) paveEddingtonSquare(k, f)
-        else paveStationSquare(k, f)
-        if (f.id === 'w1442894849') stationRoadApron(k)
+        terrain(k, () => {
+          if (isEddingtonSquare(f)) paveEddingtonSquare(k, f)
+          else paveStationSquare(k, f)
+          if (f.id === 'w1442894849') stationRoadApron(k)
+        })
+        yield
       }
-      for (const span of c.spans) ribbon(k, span)
-      if (c.edges.length) paintPerimeter(k, c.edges, cells)
-      for (const [a, b] of c.fences) {
-        const d = length(a, b),
-          count = Math.ceil(d / 3.2),
-          iron = 'metal:#354145'
-        const yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
-        for (const h of [0.46, 1.04])
-          k.box((a[0] + b[0]) / 2, h, (a[1] + b[1]) / 2, d + 0.023, 0.062, 0.051, iron, 0, yaw)
-        for (let i = 0; i < count; i++) {
-          const t = i / count
-          k.box(a[0] + t * (b[0] - a[0]), 0.504, a[1] + t * (b[1] - a[1]), 0.084, 1.221, 0.077, iron, 0, yaw)
-        }
+      for (let i = 0; i < c.spans.length; i += 8) {
+        terrain(k, () => {
+          for (let j = i; j < Math.min(i + 8, c.spans.length); j++) ribbon(k, c.spans[j])
+        })
+        yield
       }
-      // A tile can have a long section of road and no buildings.
-      yield
+      if (c.edges.length || c.fences.length) {
+        terrain(k, () => {
+          if (c.edges.length) paintPerimeter(k, c.edges, cells)
+          for (const [a, b] of c.fences) {
+            const d = length(a, b),
+              count = Math.ceil(d / 3.2),
+              iron = 'metal:#354145'
+            // Follow the grade between posts, including on long rail reserves.
+            const dx = (b[0] - a[0]) / count,
+              dz = (b[1] - a[1]) / count
+            const yaw = Math.atan2(-dz, dx)
+            for (let i = 0; i < count; i++) {
+              const x = a[0] + i * dx,
+                z = a[1] + i * dz
+              for (const h of [0.46, 1.04])
+                k.box(x + dx / 2, h, z + dz / 2, d / count + 0.023, 0.062, 0.051, iron, 0, yaw)
+              k.box(x, 0.504, z, 0.084, 1.221, 0.077, iron, 0, yaw)
+            }
+          }
+        })
+        yield
+      }
       const nearby = nearbyRoads(key)
       for (const b of c.buildings) {
-        paintBuilding(k, b, nearby)
+        rigid(k, foundationLevel(b), () => paintBuilding(k, b, nearby))
         yield
       }
     }),

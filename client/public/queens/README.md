@@ -14,8 +14,14 @@ The following Wikimedia Commons photographs are included at 1,920 pixels wide un
 
 The source images are included as served by Wikimedia. In the scene, selected details are perspective corrected, scaled, lit and in places repeated to replace occluded details or fill missing views. The adapted photographic textures are also available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The building footprints come from OpenStreetMap contributors. Heights, façade divisions, stone detailing and other dimensions are approximations.
 
+## River levels
+
+The façade levels use the Environment Agency 1 m [terrain](https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc) and [surface](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) models. The Cam here is approximately 5.38 m above Ordnance Datum. The bridge landing sets the President’s Lodge threshold. Its river ridge sits about 12.55 m above the water. The Essex façade and south range follow the higher pavement on Silver Street. Their lower brick courses and the step in the Lodge roof are estimates. The waterline remains level as the ground rises behind it.
+
+© Environment Agency copyright and/or database right 2022. All rights reserved. Available under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
 ## Mathematical Bridge
 
-The timber model follows the mapped span and the tangent and radial arrangement described in the [Queens’ College archive](https://history.queens.cam.ac.uk/college/mathematical-bridge). It is a visual approximation. The raised deck and the physics surface use the same arc.
+The deck and walking surface share the measured threshold levels, straight ramps and short central landing. The tangent truss scales the 32-foot radius described in the [Queens’ College archive](https://history.queens.cam.ac.uk/college/mathematical-bridge) to the mapped abutments, with radial members spaced 1/32 of a turn apart. Its underside and the masonry seats are reconstruction estimates.
 
 The [wood colour map](/queens/wood-diff.jpg) and [normal map](/queens/wood-nor_gl.jpg) come from [Weathered Planks on Poly Haven](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).

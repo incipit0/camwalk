@@ -22,6 +22,19 @@ function blooms(k: Kit, r: number, y: number, count: number, offset = 0) {
   }
 }
 
+// Row origin, stand count and yaw. The first bicycle is movable.
+// Keep its mounting point aligned with the fixed stands in Streets.
+export const bikeRacks = [
+  [2.75, -4, 4, -0.08],
+  [3.6, -45, 4, -0.07],
+  [7.26, -67, 7, -0.11],
+  [13.31, -112, 5, -0.08],
+  [86, -156, 4, 0.09],
+  [132, -152, 6, 0.11],
+  // Silver Street, parallel to the Essex frontage on w762083761.
+  [-129.353, 215.337, 4, -0.873],
+] as const
+
 export function bicycle(k: Kit, color: string, basket: boolean) {
   const rubber = '#332d32',
     metal = '#a4a698'

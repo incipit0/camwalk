@@ -6,14 +6,16 @@ import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { Model } from './Model'
+import { buildingLevel } from './foundations'
 import { paradeJoinery } from './ParadeShops'
-import type { Kit } from './kit'
+import { type Kit, rigid } from './kit'
 
 // West-facing edges from the local OSM extract, north to south.
 type Wall = [Vec2, Vec2]
 type Crop = Parameters<Panels['patch']>[5]
 type Photo = {
   no: number
+  site: string
   wall: Wall
   crop: Crop
   base: number
@@ -38,26 +40,13 @@ const wine: Vec2 = [9.17, -0.5],
   sweets: Vec2 = [16, -34.93],
   gallery: Vec2 = [16.61, -41.32]
 const door = between(news, gallery, 0.424)
-const photoBuildings = new Set([
-  'w134519864',
-  'w134519859',
-  'w134519868',
-  'w134519870',
-  'w134519861',
-  'w134519860',
-  'w134519862',
-  'w134519873',
-])
-export function hasParadePhoto(id: string) {
-  return photoBuildings.has(id)
-}
-
 // Pixel coordinates in reference previews at 499 x 750, except No. 5.
 // Where the storefront projects forward of the brickwork, survey the
 // two planes separately to keep the windows and fascia aligned.
 export const paradePhotos: Photo[] = [
   {
     no: 4,
+    site: 'w134519868',
     wall: [bend, copper],
     base: 0.53,
     top: 12.5,
@@ -66,6 +55,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 5,
+    site: 'w134519870',
     wall: [elbow, bend],
     base: 0.49,
     top: 10.4,
@@ -79,6 +69,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 6,
+    site: 'w134519870',
     wall: [innerspace, elbow],
     base: 0,
     top: 10.4,
@@ -87,6 +78,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 12,
+    site: 'w134519873',
     wall: [lane, split],
     base: 0,
     top: 10.8,
@@ -95,6 +87,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 13,
+    site: 'w134519873',
     wall: [split, news],
     base: 0,
     top: 10.8,
@@ -103,6 +96,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 3,
+    site: 'w134519859',
     wall: [copper, wine],
     base: 3.76,
     top: 12.1,
@@ -113,6 +107,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 2,
+    site: 'w134519864',
     wall: [wine, chopHouse],
     base: 3.77,
     top: 9.6,
@@ -123,6 +118,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 7,
+    site: 'w134519861',
     wall: [sweets, innerspace],
     base: 3.91,
     top: 11,
@@ -133,6 +129,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 9,
+    site: 'w134519860',
     wall: [gallery, sweets],
     base: 3.46,
     top: 8.9,
@@ -144,6 +141,7 @@ export const paradePhotos: Photo[] = [
   {
     // The northern view of 10–11 shows Fudge Kitchen at No. 11.
     no: 10,
+    site: 'w134519862',
     wall: [news, door],
     base: 3.61,
     top: 10.5,
@@ -154,6 +152,7 @@ export const paradePhotos: Photo[] = [
   },
   {
     no: 11,
+    site: 'w134519862',
     wall: [door, gallery],
     base: 3.61,
     top: 10.5,
@@ -163,6 +162,11 @@ export const paradePhotos: Photo[] = [
     exposure: 0.84,
   },
 ]
+
+const photoBuildings = new Set(paradePhotos.map(({ site }) => site))
+export function hasParadePhoto(id: string) {
+  return photoBuildings.has(id)
+}
 
 const pale = '#d6cabc',
   metal = 'metal:#383535'
@@ -320,15 +324,17 @@ function masonry(k: Kit, no: number, w: number, top: number, base: number) {
   }
 }
 
+function onFacade(k: Kit, { wall: [a, b], site }: Photo, paint: () => void) {
+  rigid(k, buildingLevel(site), () => k.at(a[0], 0, a[1], yawOf(a, b), paint))
+}
+
 function details(k: Kit) {
-  for (const {
-    no,
-    wall: [a, b],
-    top,
-    base,
-  } of paradePhotos) {
-    const w = length(a, b)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+  for (const photo of paradePhotos) {
+    const { no, top, base, wall } = photo
+    const w = length(...wall)
+    onFacade(k, photo, () => {
+      // Close the space below the projecting shop steps on the downhill side.
+      k.box(w / 2, -0.069, 0.11, w, 0.188, 0.35, 'stone:#a2998b')
       paradeJoinery(k, no, w)
       const small = no === 4 || no === 5 || no === 6 || no === 12 || no === 13
       if (!small) return masonry(k, no, w, top, base)
@@ -439,7 +445,7 @@ function Facade({ photo }: { photo: Photo }) {
   }, [map, photo])
   useProjectionCleanup(geom, material)
   if (!map.image) return null
-  return <mesh geometry={geom} material={material} receiveShadow />
+  return <mesh geometry={geom} material={material} position-y={buildingLevel(photo.site)} receiveShadow />
 }
 
 export function ParadePhoto() {

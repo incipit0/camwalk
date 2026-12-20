@@ -1,4 +1,4 @@
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 import { aluminium, charcoal, wayfinding } from '../regional/junction'
 import { disc, jamb, panel, sheet, shelf, sliders } from '../regional/leisureFacades'
 import { near } from './regionalDetails'
@@ -303,13 +303,15 @@ const model: BuildingDetail = {
     // Meet the north pavement of Clifton Way below the mapped kerb and
     // both vehicle lanes. The stair chamfers leave a tapering apron.
     const back = (x: number) => 1438 + ((x - 1271.9) * 0.8) / 38.1
-    for (let i = 3; i < 11; i++) {
-      const [x, z] = points[i],
-        [u, v] = points[i + 1]
-      const finish = i < 10 ? 'pavement:#c5beb0' : 'asphalt:#898781'
-      k.tri([x, -0.041, z], [x, -0.041, back(x)], [u, -0.041, back(u)], finish)
-      k.tri([x, -0.041, z], [u, -0.041, back(u)], [u, -0.041, v], finish)
-    }
+    terrain(k, () => {
+      for (let i = 3; i < 11; i++) {
+        const [x, z] = points[i],
+          [u, v] = points[i + 1]
+        const finish = i < 10 ? 'pavement:#c5beb0' : 'asphalt:#898781'
+        k.tri([x, -0.041, z], [x, -0.041, back(x)], [u, -0.041, back(u)], finish)
+        k.tri([x, -0.041, z], [u, -0.041, back(u)], [u, -0.041, v], finish)
+      }
+    })
     // The stair roof projects slightly above the open deck.
     const stair = points.slice(0, 11)
     stair.forEach(([x, z], i) => {

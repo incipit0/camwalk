@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import { build, disposeGroup, paintedSheet, type Kit } from './kit'
+import { buildingLevel } from './foundations'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { sidneyPhotos } from './sidneyPhotos'
@@ -269,17 +270,17 @@ function interior(geometry: T.BufferGeometry) {
   material.onBeforeRender = onBeforeRender
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'varying vec3 pos,wall;\n' +
+      'varying vec3 pos,wall,eyeRay;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\npos=position;wall=normal;'
+        '#include <begin_vertex>\npos=position;wall=normal;eyeRay=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;'
       )
     shader.fragmentShader =
-      'varying vec3 pos,wall;\n' +
+      'varying vec3 pos,wall,eyeRay;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
-       vec3 ray=normalize(pos-cameraPosition);
+       vec3 ray=normalize(eyeRay);
        float shelf=2.95/max(.23,dot(-ray,wall));
        float floorOrCeiling=(ray.y<0.?pos.y:2.94-pos.y)/max(.0001,abs(ray.y));
        float dist=min(shelf,floorOrCeiling);
@@ -494,23 +495,25 @@ function glazing(geometry: T.BufferGeometry, lane: boolean) {
     uniforms: {
       opposite: { value: opposite },
       distanceToWall: { value: lane ? 4.42 : 9.4 },
+      oppositeLevel: { value: buildingLevel(lane ? 'w1288648590' : 'w135595983') },
       night: nightGlow,
     },
     vertexShader: `
       varying vec3 at,n;
       void main(){
-        at=position;
+        at=(modelMatrix*vec4(position,1.)).xyz;
         n=normal;
-        gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
       }`,
     fragmentShader: `
       uniform sampler2D opposite;
-      uniform float distanceToWall,night;
+      uniform float distanceToWall,oppositeLevel,night;
       varying vec3 at,n;
       void main(){
         vec3 ray=reflect(normalize(at-cameraPosition),n);
         float incidence=max(.075,dot(ray,n));
         vec3 q=at+ray*distanceToWall/incidence;
+        q.y-=oppositeLevel;
         float x=distanceToWall>6. ? dot(q.xz-vec2(212.12,-267.60),vec2(.335,.942)) : dot(q.xz-vec2(178.13,-272.75),vec2(.922,-.382));
         // Beyond the bookshop reflect the adjacent wall, avoiding repeated shop signs.
         vec2 st=vec2(x/16.,.23+q.y*.086);

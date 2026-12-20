@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client'
 import {
   canTipSax,
   saxCase,
+  terrainHeight,
   tipCooldownMs,
   type ClientEvents,
   type Pose,
@@ -13,12 +14,18 @@ import {
 import { createWorld } from '../src/world'
 import { joinWalker, type WalkHost } from './teamFixtures'
 
-const near: Pose = { ...saxCase, z: saxCase.z - 2, y: 0.033, yaw: 0, pitch: -0.3, bodyYaw: 3 }
+function onPavement(metres: number): Pose {
+  const x = saxCase.x,
+    z = saxCase.z - metres
+  return { x, z, y: terrainHeight(x, z) + 0.033, yaw: 0, pitch: -0.3, bodyYaw: 3 }
+}
+const near = onPavement(2)
 
 test('Only a walker on the pavement within reach of the case can tip', () => {
-  assert.ok(canTipSax({ ...near, z: saxCase.z - 2.84 }))
-  assert.ok(!canTipSax({ ...near, z: saxCase.z - 2.86 }))
-  assert.ok(!canTipSax({ ...near, y: 0.8 }))
+  assert.ok(canTipSax(onPavement(2.84)))
+  assert.ok(!canTipSax(onPavement(2.86)))
+  assert.ok(!canTipSax({ ...near, y: near.y + 0.8 }))
+  assert.ok(!canTipSax({ ...near, y: 0 }))
   assert.ok(!canTipSax({ ...near, seated: true }))
   assert.ok(!canTipSax({ ...near, punt: {} as Pose['punt'] }))
 })
@@ -62,7 +69,7 @@ test(
     await mate.flush()
     assert.ok(await host.socket.emitWithAck('startWalk'))
     host.socket.emit('tip') // still on King's Parade
-    host.socket.emit('move', { ...near, y: 1 }, true)
+    host.socket.emit('move', { ...near, y: near.y + 1 }, true)
     host.socket.emit('tip')
     host.socket.emit('move', near, true)
     host.socket.emit('tip')

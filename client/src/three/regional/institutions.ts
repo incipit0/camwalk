@@ -1,5 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
-import type { Elevation } from '../blocks/types'
+import type { StreetElevation } from './groundFloor'
 import type { Kit } from '../kit'
 
 // These are elevation studies. The map still supplies every wall, courtyard,
@@ -175,7 +175,7 @@ function glazedRange(k: Kit, { kind, floors }: Plan, w: number, h: number, front
   }
 }
 
-export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw }: Elevation, facade: boolean) {
+export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw, ground }: StreetElevation, facade: boolean) {
   const { kind, floors } = plan
   const home = kind === 'residence',
     school = kind === 'classroom',
@@ -199,14 +199,17 @@ export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw }: Elevation, f
     glazedRange(k, plan, w, h, facade)
     return true
   }
-  k.box(0, 0.13, 0.028, w, 0.26, 0.13, 'stone:#938b80')
+  const slope = traditional ? ground : undefined
+  const plinth = slope?.plinth ?? 0
+  k.box(0, 0.13 + plinth / 2, 0.028, w, 0.26 - plinth, 0.13, 'stone:#938b80')
   const bays = Math.max(1, Math.round(w / (school ? 4.35 : home ? 3.05 : 3.6))),
     bay = w / bays,
     pitch = h / floors,
     door = Math.floor(bays / 2)
+  const step = facade && slope ? slope.threshold((door + 0.5) * bay - w / 2) : 0
   for (let i = 0; i < floors; i++) {
     const base = i * pitch,
-      sill = base + (terracotta && !i ? 0.31 : school ? 0.72 : 0.87),
+      lower = base + (terracotta && !i ? 0.31 : school ? 0.72 : 0.87),
       top = base + pitch - (home && i ? 0.93 : 0.62)
     if (school) k.box(0, top + 0.106, 0.048, w, 0.15, 0.156, light)
     if (terracotta)
@@ -214,10 +217,17 @@ export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw }: Elevation, f
     for (let j = 0; j < bays; j++) {
       const x = (j + 0.5) * bay - w / 2
       if (facade && i === 0 && j === door) {
-        entrance(k, x, bay, traditional, traditional ? light : school ? 'metal:#355953' : silver)
+        k.at(0, step, 0, 0, () =>
+          entrance(k, x, bay, traditional, traditional ? light : school ? 'metal:#355953' : silver)
+        )
         continue
       }
       const width = Math.min(bay - 0.48, home ? 1.32 : school ? 3.48 : terracotta ? bay * 0.65 : 2.04)
+      const sill = Math.max(
+        lower,
+        !i && slope ? slope.sill(x, width) : i === 1 && j === door && step > 0 ? step + 2.78 : 0
+      )
+      if (slope && top - sill < 0.4) continue
       k.box(
         x,
         (sill + top) / 2,

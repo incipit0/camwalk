@@ -1,18 +1,20 @@
 import { useEffect, useMemo } from 'react'
+import { terrainHeight } from '@camwalk/shared'
 import * as T from 'three'
 import { xuZhimo } from '../geo/xuZhimo'
 import { Model } from './Model'
-import { type Kit } from './kit'
+import { type Kit, terrain } from './kit'
 import { xuGarden } from './XuGarden'
 import { xuAtlas, xuStoneGeometry } from './XuStone'
 
 // The low black board is on the right of the stone when approaching from
 // King's Bridge. The text is a short account of the original garden notice.
 function garden(k: Kit) {
-  xuGarden(k)
+  terrain(k, () => xuGarden(k))
   const { view, yaw, board } = xuZhimo
+  // Keep the notice and its lettering in a single rigid frame.
   k.at(view[0], 0, view[1], yaw, () => {
-    k.at(board.x, 0, board.z, -0.13, () => {
+    k.at(board.x, k.ground(board.x, board.z), board.z, -0.13, () => {
       const h = board.height - 0.107
       const metal = 'metal:#282c30'
       for (const side of [-1, 1]) {
@@ -173,7 +175,7 @@ export function XuMemorial() {
   return (
     <>
       <Model paint={garden} />
-      <primitive object={stone} position={[x, 0, z]} rotation-y={yaw} />
+      <primitive object={stone} position={[x, terrainHeight(x, z), z]} rotation-y={yaw} />
     </>
   )
 }

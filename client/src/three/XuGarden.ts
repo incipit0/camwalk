@@ -1,6 +1,6 @@
 import { rng } from '../art/pixel'
 import { xuBench, xuFence, xuGardenSite } from '../geo/xuZhimo'
-import type { Kit } from './kit'
+import { type Kit, rigid } from './kit'
 
 // Xu Zhimo Memorial Garden in the Grove, King's College, west of the Cam.
 // Locations follow OSM footway w1053163073. Plant positions and dimensions
@@ -16,6 +16,12 @@ const ivy = ['#7a99b2', '#7bada2', '#a1b7a5', '#70a29a', '#9baa95']
 const sedge = ['#b3c9b5', '#dfe9be', '#f4edb8', '#cadba7', '#b6ce8a']
 const bamboo = ['#9bbe89', '#c6d88d', '#82ad8f', '#c6d492', '#a3bd93']
 const twig = '#564936'
+
+// Project each plant once at its root. Cutting thousands of individual
+// leaves at survey cell boundaries is expensive and bends the stems.
+function rooted(k: Kit, x: number, z: number, paint: () => void) {
+  rigid(k, k.ground(x, z), paint)
+}
 
 function quad(k: Kit, a: V, b: V, c: V, d: V, tint: string) {
   // The tapered ends of the two beds converge to a point.
@@ -138,7 +144,8 @@ function beds(k: Kit, r: Random) {
         quad(k, at(x, 0, 0), at(x, 1, 0), at(u, 1, 0), at(u, 0, 0), 'grass:#624732')
         for (let j = 0; j < 4; j++) {
           const p = at(x + r(u - x), 0.071 + r(0.85), 0.014)
-          if (Math.hypot(p[0], p[2]) < radius - 0.079) spray(k, r, p, 0.142, ivy, 8)
+          if (Math.hypot(p[0], p[2]) < radius - 0.079)
+            rooted(k, p[0], p[2], () => spray(k, r, p, 0.142, ivy, 8))
         }
       } else {
         // Staggered pale setts with fine dark moss joints in the second lobe.
@@ -161,11 +168,13 @@ function beds(k: Kit, r: Random) {
       }
     }
   }
-  k.cyl(-0.482, 0.01, 0.882, 0.31, 0.31, 0.031, '#443d32', 16)
-  for (let i = 0; i < 17; i++)
-    spray(k, r, [-0.482 + r(0.38) - 0.19, 0.026, 0.882 + r(0.38) - 0.19], 0.15, ivy, 8)
-  sapling(k, r, -0.482, 0.882, 1.038)
-  sapling(k, r, 0.678, -0.926, 0.837)
+  rooted(k, -0.482, 0.882, () => {
+    k.cyl(-0.482, 0.01, 0.882, 0.31, 0.31, 0.031, '#443d32', 16)
+    for (let i = 0; i < 17; i++)
+      spray(k, r, [-0.482 + r(0.38) - 0.19, 0.026, 0.882 + r(0.38) - 0.19], 0.15, ivy, 8)
+    sapling(k, r, -0.482, 0.882, 1.038)
+  })
+  rooted(k, 0.678, -0.926, () => sapling(k, r, 0.678, -0.926, 0.837))
 }
 
 // Seven ribbed jars by Matthew Blakely. The pale glaze incorporates ash
@@ -275,8 +284,10 @@ function palings(k: Kit, r: Random) {
       k.box(-0.021, h / 2 - 0.016, -0.006, 0.005, h * 0.945, 0.006, '#6d695e', lean)
     })
     if (i % 3 === 0) {
-      for (let j = 0; j < 6; j++) spray(k, r, [px + 0.25 + r(0.27), j * 0.259 + r(0.182), pz], 0.387, ivy, 13)
-      spray(k, r, [px - 0.127, 0, pz], 0.241, ivy, 13)
+      rooted(k, px, pz, () => {
+        for (let j = 0; j < 6; j++) spray(k, r, [px + 0.25 + r(0.27), j * 0.259 + r(0.182), pz], 0.387, ivy, 13)
+        spray(k, r, [px - 0.127, 0, pz], 0.241, ivy, 13)
+      })
     }
   }
 }
@@ -296,7 +307,7 @@ export function xuGarden(k: Kit) {
       [-0.783, 3.74, 0.555],
       [0.953, -3.799, 0.688],
     ])
-      jar(k, x, z, h)
+      rooted(k, x, z, () => jar(k, x, z, h))
     // The woodland edge opens at the two paths. Keep sight lines across
     // both planting beds, including the view through to the crescent seat.
     for (let i = 0; i < 108; i++) {
@@ -305,11 +316,13 @@ export function xuGarden(k: Kit) {
       const x = Math.cos(a),
         z = Math.sin(a)
       const radius = 3.57 + r(0.168)
-      spray(k, r, [radius * x, 0, radius * z], 0.316, i % 4 ? ivy : sedge, 14, i % 4 === 0)
-      if (i % 5 === 0) bloom(k, r, radius * x, radius * z, 0.43 + r(0.27))
+      rooted(k, radius * x, radius * z, () => {
+        spray(k, r, [radius * x, 0, radius * z], 0.316, i % 4 ? ivy : sedge, 14, i % 4 === 0)
+        if (i % 5 === 0) bloom(k, r, radius * x, radius * z, 0.43 + r(0.27))
+      })
       for (let j = 0; j < 4; j++) {
         const d = 4.042 + r(0.479)
-        spray(k, r, [d * x, 0.172 * j, d * z], 0.407 + r(0.174), ivy, 13)
+        rooted(k, d * x, d * z, () => spray(k, r, [d * x, 0.172 * j, d * z], 0.407 + r(0.174), ivy, 13))
       }
     }
     for (const [x, z, h] of [
@@ -320,7 +333,7 @@ export function xuGarden(k: Kit) {
       [2.987, 3.285, 2.918],
       [2.863, -3.788, 3.492],
     ])
-      caneCluster(k, r, x, z, h)
+      rooted(k, x, z, () => caneCluster(k, r, x, z, h))
   })
   // Low planting along the connectors, with gaps around the board and
   // the paving. The existing tree layer supplies the canopy overhead.
@@ -339,9 +352,11 @@ export function xuGarden(k: Kit) {
       const t = i / count,
         a = x + t * (u - x),
         b = z + t * (v - z)
-      spray(k, r, [a, 0, b], 0.224 + r(0.197), i % 5 ? ivy : sedge, 13, i % 5 === 0)
-      if (i % 4 === 1) spray(k, r, [a, 0.122, b], 0.363, ivy, 11)
-      if (i % 7 === 0 && b > 34.4) bloom(k, r, a, b, 0.317 + r(0.14))
+      rooted(k, a, b, () => {
+        spray(k, r, [a, 0, b], 0.224 + r(0.197), i % 5 ? ivy : sedge, 13, i % 5 === 0)
+        if (i % 4 === 1) spray(k, r, [a, 0.122, b], 0.363, ivy, 11)
+        if (i % 7 === 0 && b > 34.4) bloom(k, r, a, b, 0.317 + r(0.14))
+      })
     }
   }
   for (const [x, z, h] of [
@@ -349,13 +364,13 @@ export function xuGarden(k: Kit) {
     [-257.822, 35.913, 2.729],
     [-256.849, 39.507, 2.557],
   ])
-    sapling(k, r, x, z, h)
+    rooted(k, x, z, () => sapling(k, r, x, z, h))
   for (const [x, z, h] of [
     [-257.19, 34.836, 2.754],
     [-260.129, 34.516, 2.63],
     [-250.548, 35.985, 3.287],
   ])
-    caneCluster(k, r, x, z, h)
+    rooted(k, x, z, () => caneCluster(k, r, x, z, h))
   woodlandEdge(k, r)
 }
 
@@ -377,29 +392,31 @@ function woodlandEdge(k: Kit, r: Random) {
       const a = x + t * (u - x) + r(0.28) - 0.14,
         b = z + t * (v - z) + r(0.28) - 0.14
       const h = height * (0.72 + r(0.44))
-      const top: V = [a + r(0.36) - 0.18, h, b + r(0.36) - 0.18]
-      k.rod(a, -0.037, b, ...top, 0.019, twig, 6)
-      for (let j = 0; j < 5; j++) {
-        const f = (j + 1) / 5
-        const angle = i * 2.39996 + j * 2.39996
-        const side: V = [a + (top[0] - a) * f, h * f, b + (top[2] - b) * f]
-        const tip: V = [side[0] + Math.cos(angle) * 0.331, side[1] + 0.128, side[2] + Math.sin(angle) * 0.331]
-        k.rod(...side, ...tip, 0.011, twig, 6)
-        spray(k, r, tip, 0.538, ivy, 9)
-      }
-      spray(k, r, [a, 0, b], 0.571, ivy, 13)
+      rooted(k, a, b, () => {
+        const top: V = [a + r(0.36) - 0.18, h, b + r(0.36) - 0.18]
+        k.rod(a, -0.037, b, ...top, 0.019, twig, 6)
+        for (let j = 0; j < 5; j++) {
+          const f = (j + 1) / 5
+          const angle = i * 2.39996 + j * 2.39996
+          const side: V = [a + (top[0] - a) * f, h * f, b + (top[2] - b) * f]
+          const tip: V = [side[0] + Math.cos(angle) * 0.331, side[1] + 0.128, side[2] + Math.sin(angle) * 0.331]
+          k.rod(...side, ...tip, 0.011, twig, 6)
+          spray(k, r, tip, 0.538, ivy, 9)
+        }
+        spray(k, r, [a, 0, b], 0.571, ivy, 13)
+      })
     }
   }
   // Irregular low tufts up to the grass pocket left for the plaque.
   for (let i = 0; i < 38; i++) {
     const x = -253.926 + r(2.132),
       z = 36.726 + r(0.821)
-    spray(k, r, [x, 0, z], 0.187 + r(0.159), i % 3 === 0 ? sedge : ivy, 11, i % 3 === 0)
+    rooted(k, x, z, () => spray(k, r, [x, 0, z], 0.187 + r(0.159), i % 3 === 0 ? sedge : ivy, 11, i % 3 === 0))
   }
   for (let i = 0; i < 32; i++) {
     const x = -254.744 + 1.148 * r(),
       z = 35.591 + 0.724 * r()
-    spray(k, r, [x, -0.019, z], 0.059 + r(0.043), i % 4 === 0 ? sedge : ivy, 8)
+    rooted(k, x, z, () => spray(k, r, [x, -0.019, z], 0.059 + r(0.043), i % 4 === 0 ? sedge : ivy, 8))
   }
   for (const [x, z, u, v, height] of [
     [-253.587, 32.011, -255.742, 33.608, 0.25],
@@ -412,7 +429,7 @@ function woodlandEdge(k: Kit, r: Random) {
       const t = i / 22
       const a = x + (u - x) * t + r(0.27) - 0.135
       const b = z + (v - z) * t + r(0.28) - 0.14
-      spray(k, r, [a, -0.021, b], height * (0.565 + r(0.68)), i % 4 ? ivy : sedge, 11)
+      rooted(k, a, b, () => spray(k, r, [a, -0.021, b], height * (0.565 + r(0.68)), i % 4 ? ivy : sedge, 11))
     }
   }
   // Fine arching blades of the lighter clumps at the foot of the jars.
@@ -423,22 +440,24 @@ function woodlandEdge(k: Kit, r: Random) {
     [-265.692, 40.936],
     [-266.736, 39.762],
   ]) {
-    for (let i = 0; i < 32; i++) {
-      const a = i * 2.399963,
-        span = 0.131 + r(0.131),
-        h = 0.118 + r(0.09)
-      const u = Math.cos(a),
-        v = Math.sin(a)
-      const at = (t: number, side: number): V => [
-        x + u * t * span - v * side,
-        h * (3.86 * t - 3.533 * t * t),
-        z + v * t * span + u * side,
-      ]
-      const shade = i % 3 === 0 ? '#b6ba78' : '#80954b'
-      quad(k, at(0, -0.007), at(0, 0.007), at(0.366, 0.007), at(0.366, -0.007), shade)
-      quad(k, at(0.366, -0.007), at(0.366, 0.007), at(0.672, 0.006), at(0.672, -0.006), shade)
-      k.tri(at(0.672, -0.006), at(0.672, 0.006), at(1, 0), shade)
-    }
+    rooted(k, x, z, () => {
+      for (let i = 0; i < 32; i++) {
+        const a = i * 2.399963,
+          span = 0.131 + r(0.131),
+          h = 0.118 + r(0.09)
+        const u = Math.cos(a),
+          v = Math.sin(a)
+        const at = (t: number, side: number): V => [
+          x + u * t * span - v * side,
+          h * (3.86 * t - 3.533 * t * t),
+          z + v * t * span + u * side,
+        ]
+        const shade = i % 3 === 0 ? '#b6ba78' : '#80954b'
+        quad(k, at(0, -0.007), at(0, 0.007), at(0.366, 0.007), at(0.366, -0.007), shade)
+        quad(k, at(0.366, -0.007), at(0.366, 0.007), at(0.672, 0.006), at(0.672, -0.006), shade)
+        k.tri(at(0.672, -0.006), at(0.672, 0.006), at(1, 0), shade)
+      }
+    })
   }
   for (const [x, z, u, v] of [
     [-251.057, 34.641, -252.129, 39.156],

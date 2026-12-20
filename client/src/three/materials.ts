@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { paintedPanels } from './KingStreetArt'
 import { xuMosaic } from './XuPaths'
-import { shelter } from './surfaceWear'
+import { shelter, useStreetLevel } from './surfaceWear'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { applyPhotoCrop, photoCrops, photoSizes, roomExposures, skyline, textureURL } from './textureURL'
 import { loadScan } from './scanPreview'
@@ -215,6 +215,7 @@ function sash(large: boolean) {
     mapH = large ? 1224 : 1707
   const mat = new T.MeshStandardMaterial({ map, roughness: 0.38, metalness: 0.11, envMapIntensity: 1.15 })
   mat.onBeforeCompile = (shader) => {
+    useStreetLevel(shader)
     shader.uniforms.topEdge = { value: samples.map((q) => uv(q)) }
     shader.uniforms.bottomEdge = { value: samples.map((q) => uv([q[6], q[7], q[4], q[5]])) }
     shader.uniforms.nightGlow = nightGlow
@@ -289,6 +290,7 @@ function shopInterior(file: string) {
   const map = exposure ? hdrInterior(file) : photo(file, 'interior')
   const mat = new T.MeshStandardMaterial({ map, roughness: 0.26, metalness: 0.13, envMapIntensity: 1.08 })
   mat.onBeforeCompile = (shader) => {
+    useStreetLevel(shader)
     shader.uniforms.nightGlow = nightGlow
     shader.uniforms.roomExposure = { value: exposure }
     shader.vertexShader =
@@ -351,7 +353,7 @@ const windowReflection = `
     // elevation angle of the opposite terraces in the narrow shopping lanes.
     vec3 glassRay=inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
     vec3 glassPos=cameraPosition-vViewPosition*mat3(viewMatrix);
-    float lane=1.-smoothstep(5.,11.,glassPos.y);
+    float lane=1.-smoothstep(5.,11.,aboveStreet);
     glassRay.y*=mix(.86,.49,lane);
     vec3 reflected=textureCubeUV(envMap,envMapRotation*normalize(glassRay),.045).rgb*envMapIntensity;
     vec3 skyReflection=.275*reflected/(1.+.57*reflected);
@@ -362,6 +364,7 @@ const windowReflection = `
 function exteriorGlass() {
   const mat = new T.MeshStandardMaterial({ metalness: 0.24, roughness: 0.155, envMapIntensity: 1.13 })
   mat.onBeforeCompile = (shader) => {
+    useStreetLevel(shader)
     shader.uniforms.probeScale = probeScale
     shader.fragmentShader = 'uniform float probeScale;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -375,7 +378,8 @@ function exteriorGlass() {
         float stop=1.-smoothstep(.004,.009,fwidth(glassPos.y)*.22);
         float blinds=step(.48,fract(floor(glassPos.y*.302)*.723+
                        floor((glassPos.x+glassPos.z)*.12)*.614));
-        float upperPane=wall*blinds*smoothstep(3.66,4.44,glassPos.y);
+        // Keep repeated slats horizontal across a sloping frontage.
+        float upperPane=wall*blinds*smoothstep(3.66,4.44,aboveStreet);
         float slat=.49+.51*smoothstep(.19,.67,fract(glassPos.y*18.));
         // Recessed Venetian blinds, fading out before they alias.
         float curtain=upperPane*(.23+.57*smoothstep(.16,.66,lintel));
@@ -391,6 +395,7 @@ function exteriorGlass() {
 function leadedGlass() {
   const mat = new T.MeshStandardMaterial({ metalness: 0.54, roughness: 0.23, envMapIntensity: 1.47 })
   mat.onBeforeCompile = (shader) => {
+    useStreetLevel(shader)
     shader.uniforms.nightGlow = nightGlow
     shader.fragmentShader =
       'uniform float nightGlow;\n' +
@@ -797,6 +802,7 @@ export function surface(name: string, instanced = false): T.Material {
     mat.customProgramCacheKey = () =>
       greenSetts ? 'green-street-granite' : name === 'asphalt' || name === 'flags' ? 'paving-' + name : 'paving'
     mat.onBeforeCompile = (shader) => {
+      useStreetLevel(shader, mat.userData.draped)
       shader.uniforms.wetness = wetness
       shader.uniforms.shelter = shelter
       shader.fragmentShader =
@@ -815,7 +821,7 @@ export function surface(name: string, instanced = false): T.Material {
         // bounds so clamped edge texels don't streak into the countryside.
         vec2 shelterUv=(spot+450.)/840.;
         float rim=max(abs(shelterUv.x-.5),abs(shelterUv.y-.5));
-        float edge=texture2D(shelter,shelterUv).r*(1.-smoothstep(.497,.5,rim))*(1.-smoothstep(.19,.49,abs(place.y)));
+        float edge=texture2D(shelter,shelterUv).r*(1.-smoothstep(.497,.5,rim))*(1.-smoothstep(.19,.49,abs(aboveStreet)));
         float dirt=edge*clamp(.81+.94*(dust-.6)+.47*(worn-.6),.38,1.42);
         diffuseColor.rgb*=1.-vec3(.51,.56,.62)*dirt;
         roughnessFactor=mix(roughnessFactor,.9,edge*.52);
@@ -884,14 +890,12 @@ export function surface(name: string, instanced = false): T.Material {
     // Each instance uses unit geometry. Scale the UVs by its actual edge
     // lengths so the brickwork has one physical size across the entire street.
     mat.onBeforeCompile = (shader) => {
+      useStreetLevel(shader)
       useScanRoughness(shader)
-      shader.vertexShader =
-        'varying float elevation;\n' +
-        shader.vertexShader.replace(
-          '#include <uv_vertex>',
-          `
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <uv_vertex>',
+        `
         #include <uv_vertex>
-        elevation=(instanceMatrix*vec4(position,1.)).y;
         vec3 edge=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
         vec3 n=abs(normal);
         vec2 size=n.y>0.8 ? edge.xz : n.x>n.z ? edge.zy : edge.xy;
@@ -900,18 +904,16 @@ export function surface(name: string, instanced = false): T.Material {
         vNormalMapUv=vMapUv;
         vRoughnessMapUv=vMapUv;
       `
-        )
-      shader.fragmentShader =
-        'varying float elevation;\n' +
-        shader.fragmentShader.replace(
-          '#include <map_fragment>',
-          `
+      )
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
         #include <map_fragment>
-        diffuseColor.rgb*=mix(.48,1.,smoothstep(-.05,.95,elevation+diffuseColor.r*.18));
+        diffuseColor.rgb*=mix(.48,1.,smoothstep(-.05,.95,aboveStreet+diffuseColor.r*.18));
         // The red brick scans are more saturated than aged Cambridge stock.
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.23,.67,.1))),.23);
       `
-        )
+      )
     }
     mat.customProgramCacheKey = () => 'cambridge-metre-uv'
   }

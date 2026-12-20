@@ -1,5 +1,6 @@
 import type { Vec2 } from '../geo'
 import { surveyHeight } from '../geo/heights'
+import { buildingLevel } from './foundations'
 import type { Kit } from './kit'
 import { Panels } from './MarketPhoto'
 import { length, yawOf } from './streetPlan'
@@ -75,7 +76,7 @@ function column(k: Kit, x: number, tint: string) {
 }
 
 export function westShopTrim(k: Kit) {
-  k.at(a[0], 0, a[1], yawOf(a, b), () => {
+  k.at(a[0], buildingLevel('w1288738592'), a[1], yawOf(a, b), () => {
     k.box(w / 2, h - 0.018, 0.078, w, 0.14, 0.596, 'slate:#534840', -0.23)
     k.box(w / 2, top - 0.09, 0.089, w, 0.176, 0.414, stone)
     for (const x of [0.018, split * w - 0.05, w - 0.016]) {

@@ -1,5 +1,83 @@
 import * as T from 'three'
+import { terrainGrids, terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
+
+// Weathering, blinds and the apparent height of the skyline all depend
+// on the street outside. Reuse the survey at its original spacing. The
+// two central grids fit side by side above the outer one in a single R8
+// texture. Their elevations only range up to 6.5 m, so use 3 cm steps.
+const sheets = terrainGrids.map((g, i) => ({
+  ...g,
+  left: i === 2 ? terrainGrids[1].width : 0,
+  top: i > 0 ? terrainGrids[0].height : 0,
+  range: i > 0 ? 8 : 32,
+}))
+const width = Math.max(...sheets.map((g) => g.left + g.width))
+const height = Math.max(...sheets.map((g) => g.top + g.height))
+let levels: T.DataTexture | undefined
+
+function streetLevels() {
+  if (levels) return levels
+  const data = new Uint8Array(width * height)
+  for (const g of sheets) {
+    for (let j = 0; j < g.height; j++) {
+      let index = (g.top + j) * width + g.left
+      for (let i = 0; i < g.width; i++) {
+        const y = terrainHeight(g.x + i * g.step, g.z + j * g.step)
+        data[index++] = Math.min(255, Math.round((y * 255) / g.range))
+      }
+    }
+  }
+  levels = new T.DataTexture(data, width, height, T.RedFormat)
+  levels.userData.shared = true
+  levels.magFilter = levels.minFilter = T.LinearFilter
+  levels.needsUpdate = true
+  return levels
+}
+
+// Select the finest available sheet before the single vertex lookup.
+// The half-texel inset keeps edge samples on the correct sheet.
+const lookup = sheets
+  .map((g, i) => {
+    const bounds = `vec2(${g.x},${g.z}), vec2(${g.east},${g.south})`
+    const choose = i ? `if(all(equal(p, clamp(p,${bounds}))))` : `p=clamp(p,${bounds});`
+    return `${choose} address=vec3(p/${g.step}. + vec2(${g.left + 0.5 - g.x / g.step},${g.top + 0.5 - g.z / g.step}),${g.range}.);`
+  })
+  .join('\n')
+
+export function useStreetLevel(shader: T.WebGLProgramParametersWithUniforms, draped = false) {
+  shader.uniforms.streetLevels = { value: streetLevels() }
+  shader.uniforms.draped = { value: draped }
+  shader.vertexShader =
+    `
+    varying float aboveStreet;
+    uniform sampler2D streetLevels;
+    uniform bool draped;
+    float levelAt(vec2 p) {
+      vec3 address;
+      ${lookup}
+      return texture2D(streetLevels,address.xy/vec2(${width},${height})).r*address.z;
+    }
+  ` +
+    shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `
+    #include <project_vertex>
+    #ifdef USE_INSTANCING
+      // Reuse the transformed vertex, including any translated parent.
+      // Give all of a pane the same local ground reference.
+      float worldY=cameraPosition.y+dot(mvPosition.xyz,viewMatrix[1].xyz);
+      aboveStreet=worldY-levelAt((modelMatrix*instanceMatrix[3]).xz);
+    #else
+      // All vertices in a draped paving batch are at street level.
+      // Asphalt on roofs and flags on high ledges still need the lookup.
+      vec3 site=(modelMatrix*vec4(transformed,1.)).xyz;
+      aboveStreet=draped ? 0. : site.y-levelAt(site.xz);
+    #endif
+  `
+    )
+  shader.fragmentShader = 'varying float aboveStreet;\n' + shader.fragmentShader
+}
 
 // A single-channel, city-wide map of sheltered edges. Streets and paths
 // share this so dirt gathers along the actual gutters and wall bases even

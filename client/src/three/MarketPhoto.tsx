@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
-import { display } from './Stalls'
+import { counterLevel, display } from './Stalls'
+import { terrainHeight } from '@camwalk/shared'
+import { buildingLevel, wallFooting } from './foundations'
 import { length, yawOf } from './streetPlan'
 import { Model } from './Model'
 import { paintedSheet, type Kit } from './kit'
@@ -49,6 +51,19 @@ const shops: Wall[] = [
   ],
 ]
 
+// Keep a building's projected panels and separately drawn trim on the
+// same foundation. Freestanding walls use their own midpoint instead.
+export function frontageLevels(sites: Record<string, Wall[]>) {
+  const owners = new Map<Wall, string>()
+  for (const [id, edges] of Object.entries(sites)) for (const edge of edges) owners.set(edge, id)
+  return (edge: Wall) => {
+    const owner = owners.get(edge)
+    if (owner) return buildingLevel(owner)
+    const [[x, z], [a, b]] = edge
+    return terrainHeight((x + a) / 2, (z + b) / 2)
+  }
+}
+
 // A homography per measured quadrilateral straightens the vanishing
 // lines. Sampling it on a grid keeps the brick courses straight even when
 // the photographed façade was almost edge-on. One draw per source.
@@ -56,11 +71,22 @@ export class Panels {
   positions: number[] = []
   uv: number[] = []
   faces: number[] = []
+  // Sections of the same photograph may belong to different buildings.
+  // Keep the local height for shop shaders that mask ground-floor glazing.
+  level = 0
+  private localY?: number[]
   private metresPerTexel: number | undefined = 0
   constructor(
     private width: number,
-    private height: number
-  ) {}
+    private height: number,
+    keepLocalY = false
+  ) {
+    if (keepLocalY) this.localY = []
+  }
+  private vertex(x: number, y: number, z: number) {
+    this.positions.push(x, y + this.level, z)
+    this.localY?.push(y)
+  }
   paint(artwork: Parameters<typeof paintedSheet>[2]) {
     return paintedSheet(this.width, this.height, artwork, { metresPerTexel: this.metresPerTexel })
   }
@@ -74,7 +100,7 @@ export class Panels {
     const i = this.positions.length / 3
     for (const [index, [x, y]] of crop.entries()) {
       const u = index / 2
-      this.positions.push(
+      this.vertex(
         a[0] + u * dx - (dz * depth) / w,
         index === 1 ? peak : eaves,
         a[1] + u * dz + (dx * depth) / w
@@ -120,7 +146,7 @@ export class Panels {
         const Yp = (y + (Y - y + g * Y) * p + (V - y + h * V) * q) / k
         const d = (left + p * (right - left)) * w
         const n = this.positions.length / 3
-        this.positions.push(a[0] + nx * d - nz * depth, top - q * (top - base), a[1] + nz * d + nx * depth)
+        this.vertex(a[0] + nx * d - nz * depth, top - q * (top - base), a[1] + nz * d + nx * depth)
         this.uv.push(Xp / this.width, 1 - Yp / this.height)
         if (i && j) this.faces.push(n - cols - 2, n - 1, n, n - cols - 2, n, n - cols - 1)
       }
@@ -130,6 +156,7 @@ export class Panels {
     const geom = new T.BufferGeometry()
     geom.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3))
     geom.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    if (this.localY) geom.setAttribute('localY', new T.Float32BufferAttribute(this.localY, 1))
     geom.setIndex(this.faces)
     geom.computeVertexNormals()
     return geom
@@ -138,6 +165,7 @@ export class Panels {
 
 function guildhall() {
   const p = new Panels(1320, 913)
+  p.level = marketLevel(wings[1])
   // Bare portions of the right-hand bay replace the awning and people
   // obscuring the limestone base and the east return in the original.
   const outer: Crop = [759, 156, 913, 88, 958, 657, 774, 663]
@@ -200,11 +228,13 @@ function guildhall() {
 function marketHill() {
   const p = new Panels(840, 1120)
   const [left, right] = shops
+  p.level = marketLevel(left)
   p.patch(left, 0, 1, 3.58, 12, [38, 20, 450, 176, 457, 622, 2, 581])
   p.patch(left, 0, 1, 2.23, 3.58, [2, 581, 457, 622, 459, 710, 1, 706])
   p.patch(left, 0, 0.39, 0.05, 2.23, [4, 706, 174, 706, 164, 944, 1, 961])
   p.patch(left, 0.39, 0.69, 0.05, 2.23, [174, 706, 311, 707, 300, 916, 164, 944])
   p.patch(left, 0.69, 1, 0.05, 2.23, [7, 706, 169, 706, 160, 944, 1, 961])
+  p.level = marketLevel(right)
   // Follow the oriels and their recessed central panel separately.
   p.patch(right, 0, 0.4, 3.58, 12, [450, 184, 606, 229, 636, 621, 457, 614], 0.22)
   p.patch(right, 0.4, 0.67, 3.58, 12, [606, 229, 709, 266, 741, 633, 636, 621])
@@ -220,6 +250,7 @@ function marketHill() {
 function marketHouse() {
   const p = new Panels(840, 1120),
     line = shops[2]
+  p.level = marketLevel(line)
   p.patch(line, 0, 1, 4.18, 13.28, [200, 97, 641, 41, 682, 630, 155, 640])
   p.patch(line, 0, 1, 3.33, 4.18, [155, 640, 682, 630, 688, 700, 145, 701])
   p.patch(line, 0, 1, 1.98, 3.33, [145, 701, 688, 700, 697, 795, 133, 795])
@@ -240,27 +271,31 @@ const trinity: Wall = [
   [34.79, -173.18],
 ]
 const marketReturn: Wall = [trinity[1], [49.66, -174.43]]
+const next: Wall = [marketReturn[1], [60.07, -175.3]]
 function trinityWindows() {
   const p = new Panels(576, 768)
+  p.level = marketLevel(trinity)
   p.patch(trinity, 0, 1, 3.08, 9.59, [148, 84, 433, 78, 464, 495, 124, 501], 0.134)
   return p.geometry()
 }
 function pressShop() {
   const p = new Panels(960, 768)
+  p.level = marketLevel(trinity)
   p.patch(trinity, 0, 1, 0, 3.085, [239, 558, 399, 527, 397, 749, 247, 715], 0.134)
   p.patch(marketReturn, 0, 1, 3.08, 9.59, [401, 55, 766, 370, 772, 584, 399, 527])
   p.patch(marketReturn, 0, 1, 0, 3.085, [399, 527, 772, 584, 763, 689, 397, 749])
   // Continue along St Mary's Street to the adjoining shop.
-  const next: Wall = [marketReturn[1], [60.07, -175.3]]
+  p.level = marketLevel(next)
   p.patch(next, 0, 1, 3.1, 10.59, [773, 373, 850, 422, 857, 582, 777, 574])
   // Omit the part of the display obscured by a passer-by.
   p.patch(next, 0, 1, 0, 3.11, [802, 580, 857, 585, 859, 665, 811, 676])
   return p.geometry()
 }
 function detail(k: Kit) {
-  for (const [a, b] of [trinity, marketReturn]) {
-    const w = length(a, b)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+  for (const line of [trinity, marketReturn]) {
+    const [a, b] = line,
+      w = length(a, b)
+    k.at(a[0], marketLevel(line), a[1], yawOf(a, b), () => {
       for (const y of [3.076, 8.859, 9.561])
         k.box(w / 2, y, 0.139, w + 0.124, 0.097, 0.244, y === 3.076 ? '#f6f0e6' : '#76665a')
       const bays = w > 6 ? 7 : 2
@@ -287,7 +322,8 @@ function detail(k: Kit) {
   for (const [i, line] of wings.entries()) {
     const [a, b] = line,
       w = length(a, b)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    const level = marketLevel(line)
+    k.at(a[0], level, a[1], yawOf(a, b), () => {
       const front = i === 1,
         top = front ? 19.1 : 18.53,
         n = front ? 7 : 1
@@ -295,7 +331,8 @@ function detail(k: Kit) {
       k.box(w / 2, top, 0.025, w + 0.08, 0.106, 0.28, 'metal:#685f56')
       k.box(w / 2, front ? 16.31 : 16.19, 0.068, w, 0.105, 0.264, 'stone:#bcae9c')
       k.box(w / 2, 4.12, 0.079, w, 0.18, 0.324, limestone)
-      k.box(w / 2, 0.14, 0.076, w, 0.28, 0.18, 'stone:#8b7b69')
+      const low = wallFooting(a, b, level, 0)
+      k.box(w / 2, (0.28 + low) / 2, 0.076, w, 0.28 - low, 0.18, 'stone:#8b7b69')
       for (let j = 0; j < n; j++) {
         const u = ((j + 0.38) * w) / n
         if (front && j === 3) continue
@@ -337,7 +374,7 @@ function detail(k: Kit) {
   for (const [i, [a, b]] of shops.entries()) {
     const w = length(a, b),
       house = i === 2
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    k.at(a[0], marketLevel(shops[i]), a[1], yawOf(a, b), () => {
       k.box(w / 2, house ? 13.22 : 12, 0.076, w, 0.111, 0.37, house ? '#683d2d' : iron)
       k.box(w / 2, house ? 4.169 : 3.569, 0.104, w, 0.11, 0.44, house ? '#39373b' : '#776759')
       if (i === 1)
@@ -386,16 +423,34 @@ const pizza: Wall = [
   [109.42, -196.88],
   [114.1, -199.25],
 ]
+const marketLevel = frontageLevels({
+  w5094872: wings,
+  w1211948488: [shops[0]],
+  w1211948487: [shops[1]],
+  w1211951054: [shops[2]],
+  w1099847939: [trinity, marketReturn],
+  w1099847940: [next],
+  w1211948491: [east[0]],
+  w1211948490: [east[1]],
+  w1211948489: [east[2]],
+  w229680560: department,
+  w1288730360: [pizza],
+})
+
 function wizard() {
   const p = new Panels(640, 480)
+  p.level = marketLevel(east[0])
   p.patch(east[0], 0, 1, 2.32, 3.05, [25, 174, 310, 191, 306, 246, 21, 237], 0.246)
   p.patch(east[0], 0, 0.68, 0.24, 2.32, [36, 237, 215, 242, 213, 337, 30, 351], 0.15)
   p.patch(east[0], 0.68, 1, 0.24, 2.32, [41, 237, 125, 238, 120, 344, 39, 350], 0.144)
+  p.level = marketLevel(east[1])
   p.patch(east[1], 0, 1, 2.03, 7.86, [285, 27, 506, 83, 513, 254, 290, 254])
+  p.level = marketLevel(east[2])
   p.patch(east[2], 0, 1, 2.03, 9.59, [455, 4, 589, 34, 609, 255, 516, 255])
   p.patch(east[2], 0, 0.7, 2.31, 3.02, [520, 230, 572, 231, 572, 248, 520, 248], 0.153)
   // Omit the pedestrians, delivery riders and vehicles from the lower glass.
   for (const w of east.slice(1)) {
+    p.level = marketLevel(w)
     p.patch(w, 0, 0.264, 0.17, 2.03, [310, 258, 344, 258, 344, 326, 310, 328], 0.076)
     p.patch(w, 0.264, 0.685, 0.17, 2.03, [373, 257, 419, 258, 417, 299, 374, 300], 0.076)
     p.patch(w, 0.685, 1, 0.17, 2.03, [457, 258, 492, 258, 496, 307, 459, 309], 0.076)
@@ -404,6 +459,7 @@ function wizard() {
 }
 function shell() {
   const p = new Panels(529, 640)
+  p.level = marketLevel(east[0])
   // Earlier photo of the same house supplies missing upper sash windows.
   p.patch(east[0], 0, 1, 3.046, 10.06, [102, 88, 342, 136, 369, 408, 77, 404])
   return p.geometry()
@@ -411,6 +467,7 @@ function shell() {
 function marks() {
   const p = new Panels(640, 426)
   const [a, b, c] = department
+  p.level = marketLevel(department[0])
   for (let i = 0; i < 3; i++) p.patch(a, i / 3, (i + 1) / 3, 3.78, 13.2, [16, 0, 231, 0, 231, 162, 16, 165])
   p.patch(b, 0, 1, 3.78, 13.2, [245, 6, 396, 16, 395, 158, 245, 155])
   p.patch(c, 0, 1, 3.78, 13.2, [396, 8, 445, 9, 443, 154, 396, 154])
@@ -419,12 +476,14 @@ function marks() {
 }
 function crescent() {
   const p = new Panels(640, 640)
+  p.level = marketLevel(pizza)
   p.patch(pizza, 0, 1, 3.22, 12.85, [454, 172, 541, 174, 541, 349, 454, 347])
   p.patch(pizza, 0, 1, 2.37, 3.22, [460, 348, 541, 350, 541, 371, 464, 370], 0.22)
   return p.geometry()
 }
 function upperStore() {
   const p = new Panels(640, 426)
+  p.level = marketLevel(pizza)
   p.patch(pizza, 0, 0.449, 3.22, 12.8, [328, 39, 354, 41, 355, 170, 323, 170], 0.076)
   return p.geometry()
 }
@@ -434,7 +493,7 @@ function shopDetails(k: Kit) {
     limestone = 'stone:#ebe0c8'
   for (const [i, [a, b]] of east.entries()) {
     const w = length(a, b)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    k.at(a[0], marketLevel(east[i]), a[1], yawOf(a, b), () => {
       const cap = i === 0 ? 10.06 : i === 1 ? 7.85 : 9.59
       k.box(w * 0.5, cap, 0.068, w + 0.09, 0.137, 0.36, limestone)
       k.box(w * 0.5, 3.09, 0.12, w + 0.1, 0.093, 0.37, iron)
@@ -458,12 +517,13 @@ function shopDetails(k: Kit) {
     })
   }
   // The north arcade is built into the St Michael’s Court model (w13864148).
-  for (const [i, [a, b]] of [...department, pizza].entries()) {
-    const w = length(a, b),
-      store = i < 3,
+  for (const [i, line] of [...department, pizza].entries()) {
+    const [a, b] = line,
+      w = length(a, b),
+      store = line !== pizza,
       high = store ? 13.17 : 12.79,
       trim = store ? 3.74 : 2.39
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    k.at(a[0], marketLevel(line), a[1], yawOf(a, b), () => {
       k.box(w * 0.5, high, 0.118, w + 0.084, 0.129, 0.347, limestone)
       if (i === 0) for (const j of [0, 1, 2, 3]) k.box((j * w) / 3, 8.43, 0.077, 0.215, 9.22, 0.142, limestone)
       k.box(w * 0.5, trim, 0.109, w + 0.077, 0.105, 0.379, limestone)
@@ -491,6 +551,7 @@ function shopDetails(k: Kit) {
 function fabrics() {
   const p = new Panels(640, 426)
   for (const n of [14, 19, 46, 94]) {
+    p.level = counterLevel(n)
     p.patch(display(n, 0.439), 0.037, 0.965, 0.906, 2.194, [58, 183, 141, 189, 143, 253, 63, 262])
     p.patch(display(n, 0.145), 0.071, 0.89, 0.14, 0.896, [185, 279, 244, 266, 236, 291, 187, 317])
   }
@@ -499,6 +560,7 @@ function fabrics() {
 function seafood() {
   const p = new Panels(640, 589)
   for (const n of [10, 98]) {
+    p.level = counterLevel(n)
     p.patch(display(n, 0.145), 0.034, 0.954, 0.843, 1.212, [95, 333, 392, 311, 397, 377, 103, 474])
     p.patch(display(n, 0.225), 0.052, 0.949, 0.168, 0.839, [131, 507, 472, 374, 470, 403, 134, 554])
   }
@@ -507,6 +569,7 @@ function seafood() {
 function dimSum() {
   const p = new Panels(640, 426)
   for (const n of [31, 55]) {
+    p.level = counterLevel(n)
     p.patch(display(n, 0.9), 0.038, 0.95, 0.9, 2.207, [294, 169, 351, 169, 355, 242, 297, 242])
     p.patch(display(n, 0.124), 0.248, 0.727, 1.756, 2.147, [286, 120, 328, 119, 329, 155, 286, 157])
     p.patch(display(n, 0.154), 0.039, 0.95, 0.404, 0.831, [233, 243, 310, 245, 311, 292, 234, 297])
@@ -515,8 +578,10 @@ function dimSum() {
 }
 function sweets() {
   const p = new Panels(640, 512)
+  p.level = counterLevel(111)
   p.patch(display(111, 0.22), 0.043, 0.96, 0.065, 0.892, [275, 380, 458, 378, 455, 415, 277, 419])
   for (const n of [70, 111]) {
+    p.level = counterLevel(n)
     p.patch(display(n, 0.158), 0.035, 0.96, 0.88, 1.162, [76, 377, 256, 367, 256, 388, 81, 400])
     p.patch(display(n, 0.328), 0.035, 0.96, 1.151, 1.424, [76, 377, 256, 367, 256, 388, 81, 400])
     p.patch(display(n, 0.718), 0.035, 0.96, 1.52, 1.861, [76, 377, 256, 367, 256, 388, 81, 400])
@@ -527,6 +592,7 @@ function sweets() {
 // Fill obscured display windows with the Sidney Street M&S.
 function sales() {
   const p = new Panels(960, 640)
+  p.level = marketLevel(department[0])
   for (const wall of department) {
     const n = Math.round(length(...wall) / 5.12)
     for (let j = 0; j < n; j++)

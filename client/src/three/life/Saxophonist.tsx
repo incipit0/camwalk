@@ -6,13 +6,15 @@ import { StreetConditions } from './conditions'
 import { reportStreetSound } from './sources'
 import { StreetFrustum } from '../streetFrustum'
 import { saxCorner, saxCue, songOffset } from './saxCorner'
+import { saxFloor } from './tipCoins'
 import type { saxPlayer } from './saxPlayer'
 
 const { x, z } = saxCorner
-const bounds = new Sphere(new Vector3(x, 0.95, z), 1.65)
 
 export function Saxophonist() {
   const { tips } = useContext(StreetConditions)
+  const y = useMemo(saxFloor, [])
+  const bounds = useMemo(() => new Sphere(new Vector3(x, y + 0.95, z), 1.65), [y])
   const thanked = useRef(-Infinity)
   const root = useRef<Group>(null)
   const actor = useRef<ReturnType<typeof saxPlayer>>()
@@ -66,7 +68,7 @@ export function Saxophonist() {
   })
   return (
     <>
-      <group ref={root} position={[x, 0.033, z]} rotation-y={saxYaw} dispose={null} />
+      <group ref={root} position={[x, y, z]} rotation-y={saxYaw} dispose={null} />
       {tips && <primitive object={tips.group} />}
     </>
   )

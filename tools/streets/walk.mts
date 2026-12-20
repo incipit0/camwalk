@@ -1,11 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import R from '@dimforge/rapier3d-compat'
 import { spawn } from '@camwalk/shared'
-import { collisionSurface } from '../../client/src/three/CitySurface'
-import { collegeGeometry } from '../../client/src/three/Pembroke'
-import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
+import { attachWalkSurfaces } from '../verification/walkSurfaces.mjs'
 import { pedestrian, radius, halfHeight } from '../../client/src/three/motor'
 import { followRoute } from '../../client/src/three/navigation'
+import { initialHeight, walkHeight } from '../../client/src/three/walkHeight'
 import { distance } from '../../client/src/geo/walkingRoute'
 import type { Vec2 } from '../../client/src/geo'
 import sample from './sample.json'
@@ -15,6 +14,7 @@ import sample from './sample.json'
 await R.init()
 const world = new R.World({ x: 0, y: -20, z: 0 })
 const p = spawn('parade', 0)
+p.y = initialHeight(p)
 const here = (): Vec2 => [p.x, p.z]
 const report = {
   metres: 0,
@@ -25,20 +25,7 @@ const report = {
 const mark = () => report.track.push(here().map((x) => Math.round(x * 100) / 100) as Vec2)
 const actor = pedestrian(world)
 try {
-  for (const [geometry, x, z, angle] of [
-    [collisionSurface(), 0, 0, 0],
-    [collegeGeometry(), ...gate, collegeYaw],
-  ] as const) {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(geometry.getAttribute('position').array),
-        Uint32Array.from(geometry.index!.array)
-      )
-        .setTranslation(x, 0, z)
-        .setRotation({ x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) })
-    )
-    geometry.dispose()
-  }
+  attachWalkSurfaces(world)
   const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
   const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
   actor.place(body, p)
@@ -60,8 +47,9 @@ try {
       const before = here()
       actor.move(body, capsule, p, v.x, v.z, false)
       world.step()
-      if (!Number.isFinite(p.x + p.y + p.z) || p.y < -0.04 || p.y > 1.8)
-        throw Error(id + ' invalid foot position ' + JSON.stringify(p))
+      const ground = walkHeight(p.x, p.z)
+      if (!Number.isFinite(p.x + p.y + p.z + ground) || p.y < ground - 0.04 || p.y > ground + 1.8)
+        throw Error(id + ' invalid foot position ' + JSON.stringify({ ...p, ground }))
       report.metres += distance(before, here())
       if (++report.frames % 15 === 0) mark()
     }

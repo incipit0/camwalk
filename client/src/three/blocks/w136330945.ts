@@ -92,8 +92,12 @@ function entrance(k: Kit) {
 }
 
 function river(k: Kit) {
-  // Three shallow canted bays. Below them the real site descends to the
-  // punt terrace. Compress the lower fanlights to fit the shared level ground.
+  // The bays face the water above the lower terrace. The fall from the
+  // door at n1769222811 to the flagstones is about 2.9 m.
+  // Standalone building exports omit the district's sloping foundations.
+  if (k.scope === 'building') k.box(11.52, -1.46, -5.46, 13.95, 2.92, 10.91, lime)
+  k.box(11.52, -2.741, 0.014, 13.95, 0.328, 0.108, iron)
+  k.box(11.52, 0.683, 0.029, 13.95, 0.124, 0.179, edge)
   for (const x of [7.1, 12.4, 16.26]) {
     k.box(x, 3.155, 0.223, 2.024, 2.338, 0.517, lime)
     k.at(x, 0, 0.424, 0, () => sash(k, 0, 3.269, 1.784, 1.744))
@@ -101,17 +105,20 @@ function river(k: Kit) {
     k.box(x, 4.337, 0.245, 2.35, 0.138, 0.687, edge)
     k.box(x, 2.009, 0.237, 2.269, 0.136, 0.683, reveal)
   }
+  // Arched terrace windows, with a glazed fan above the transom.
+  const spring = -0.27
   for (const x of [11.11, 13.86, 16.61]) {
-    sash(k, x, 0.775, 2.018, 1.42)
+    sash(k, x, spring - 1.074, 2.018, 2.02)
     for (let j = 0; j < 12; j++) {
       const a = (j * Math.PI) / 12,
         b = ((j + 1) * Math.PI) / 12
-      k.tri(
-        [x, 1.55, 0.061],
-        [x + Math.cos(a), 1.55 + 0.36 * Math.sin(a), 0.061],
-        [x + Math.cos(b), 1.55 + 0.36 * Math.sin(b), 0.061],
-        glass
-      )
+      const x0 = x + Math.cos(a),
+        y0 = spring + 0.746 * Math.sin(a),
+        x1 = x + Math.cos(b),
+        y1 = spring + 0.746 * Math.sin(b)
+      k.tri([x, spring, 0.061], [x0, y0, 0.061], [x1, y1, 0.061], glass)
+      k.rod(x0, y0, 0.081, x1, y1, 0.081, 0.059, edge)
+      if (j && j % 3 === 0) k.rod(x, spring, 0.086, x0, y0, 0.086, 0.021, frame)
     }
   }
   // Raised parapet and anchor-and-harp badge above the first projecting bay.
@@ -157,7 +164,7 @@ export default {
       if (i === 8) continue // shared wall with Laundress Lane Buildings
       k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
         k.box(0, h - 0.052, 0.014, w + 0.085, 0.105, 0.196, edge)
-        k.box(0, 0.147, 0.011, w + 0.02, 0.321, 0.101, iron)
+        if (i < 7) k.box(0, 0.147, 0.011, w + 0.02, 0.321, 0.101, iron)
         if (i === 0) {
           for (let j = 0; j < 26; j++) k.box(-4.14, 0.347 + j * 0.117, 0.02, 13.94, 0.112, 0.057, '#e4dfd1')
           for (const x of [-8, -4, 1, 5, 9]) sash(k, x, 1.81, 1.58, 1.27)
@@ -179,7 +186,7 @@ export default {
       k.at(length(p[5], p[6]), 0, 0, 0, () => entrance(k))
       k.box(11.517, 4.605, -5.454, 13.956, 2.39, 10.91, lime)
       for (const x of [4.785, 9.43]) {
-        for (let i = 0; i < 19; i++) k.box(x, 0.416 + i * 0.267, 0.025, 0.428, 0.253, 0.083, '#e6e3db')
+        for (let i = -11; i < 19; i++) k.box(x, 0.416 + i * 0.267, 0.025, 0.428, 0.253, 0.083, '#e6e3db')
       }
       k.box(11.517, 5.773, -5.456, 14.034, 0.125, 11.034, edge)
       for (const s of sides) k.box(11.517, 7.03, -5.454 + s * 2.721, 13.958, 0.128, 6.01, slate, s * 0.427)

@@ -1,4 +1,4 @@
-import type { Pose, TeleportPhase } from '@camwalk/shared'
+import { poseDistance, type Pose, type TeleportPhase } from '@camwalk/shared'
 
 type Spot = Pick<Pose, 'x' | 'y' | 'z'>
 type Voice = (part: 'rise' | 'fall', spot: Spot, continuing?: boolean) => (() => void) | undefined
@@ -59,14 +59,14 @@ export function visitorTeleports(reducedMotion: () => boolean) {
 
   function avatarOpacity(id: string, p: Spot, now: number) {
     const landing = arriving.get(id)
+    const beam = leaving.get(id)
     // The landing and updated pose can arrive on adjacent frames. Match
-    // the end currently occupied by the avatar even if we have both.
-    if (landing && Math.hypot(p.x - landing.x, p.z - landing.z) <= 5) {
+    // the closer end when their ranges overlap, even directly overhead.
+    const distance = landing ? poseDistance(p, landing) : Infinity
+    if (landing && distance <= 5 && (!beam || distance <= poseDistance(p, beam))) {
       return reducedMotion() ? 1 : smooth(((now - landing.start) / lightFallMs - 0.06) / 0.68)
     }
-    const beam = leaving.get(id)
-    if (!beam || (beam.landed && !landing) || Math.hypot(p.x - beam.x, p.z - beam.z) > 5 || reducedMotion())
-      return 1
+    if (!beam || (beam.landed && !landing) || poseDistance(p, beam) > 5 || reducedMotion()) return 1
     const age = now - beam.start
     // Ease out behind the rising threads. Give movement packets time to
     // catch up without briefly showing the departing player again.

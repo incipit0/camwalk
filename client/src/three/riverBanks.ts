@@ -1,6 +1,7 @@
+import { terrainHeight } from '@camwalk/shared'
 import { rng } from '../art/pixel'
 import type { Vec2 } from '../geo'
-import type { Kit } from './kit'
+import { absolute, type Kit } from './kit'
 import { length, yawOf } from './streetPlan'
 
 // West bank, upstream order so local +Z always points into the land.
@@ -45,8 +46,10 @@ const willows: Vec2[] = [
 ]
 type Point = [number, number, number]
 type Random = ReturnType<typeof rng>
+type Level = (x: number, z: number) => number
 
-function blades(k: Kit, random: Random, x: number, y: number, z: number, h: number) {
+function blades(k: Kit, random: Random, level: Level, x: number, y: number, z: number, h: number) {
+  y += level(x, z)
   for (let j = -1; j <= 1; j++) {
     const tilt = j * h * (0.28 + random(0.42))
     const side = random(0.11) - 0.055
@@ -62,7 +65,7 @@ function blades(k: Kit, random: Random, x: number, y: number, z: number, h: numb
 // The narrow planted verge opens out into w222746537 at the timber
 // bridge. Keep the narcissi in uneven drifts, with cream flowers mixed
 // through the taller clumps by the abutment (see /queens/bridge.jpg).
-function narcissi(k: Kit, random: Random, width: number, byBridge: boolean) {
+function narcissi(k: Kit, random: Random, level: Level, width: number, byBridge: boolean) {
   const count = Math.round(width * (byBridge ? 2.1 : 1.55))
   for (let i = 0; i < count; i++) {
     const centre = ((i + 0.26 + random(0.48)) * width) / count
@@ -72,8 +75,8 @@ function narcissi(k: Kit, random: Random, width: number, byBridge: boolean) {
       const x = Math.min(width - 0.06, Math.max(0.06, centre + random(0.58) - 0.29))
       const z = 0.31 + random(0.39 + (byBridge ? 0.25 * (1 - x / width) : 0))
       const h = height * (0.74 + random(0.43))
-      blades(k, random, x, 0.142, z, h)
-      const y = 0.142 + h
+      blades(k, random, level, x, 0.142, z, h)
+      const y = level(x, z) + 0.142 + h
       const radius = 0.056 + random(0.031)
       const turn = random(1.7) - 0.64
       const sin = Math.sin(turn),
@@ -97,19 +100,22 @@ function narcissi(k: Kit, random: Random, width: number, byBridge: boolean) {
 
 // Low stone posts just inside the flowerbed. Keep the chains clear of
 // w148215624, the footway approaching the western end of the bridge.
-function gardenCorner(k: Kit, random: Random) {
+function gardenCorner(k: Kit, random: Random, level: Level) {
   for (let n = 0; n < 48; n++) {
-    blades(k, random, 1.1 + random(5.8), -0.052, 1.08 + random(1.65), 0.32 + random(0.26))
+    blades(k, random, level, 1.1 + random(5.8), -0.052, 1.08 + random(1.65), 0.32 + random(0.26))
   }
   k.at(0.132, 0, 0.54, -0.172, () => {
     const gap = 1.76
-    const chain = (t: number) => 0.685 - 0.79 * t * (1 - t)
+    const post = (z: number) => level(0.132 + Math.sin(-0.172) * z, 0.54 + Math.cos(-0.172) * z)
     for (let i = 0; i < 3; i++) {
       const z = i * gap
-      k.box(0, 0.353, z, 0.153, 0.85, 0.153, 'stone:#e1dbca')
-      k.box(0, 0.788, z, 0.185, 0.068, 0.185, 'stone:#f4efdf')
-      k.box(0, 0.867, z, 0.113, 0.108, 0.113, 'stone:#eae6d6', 0, Math.PI / 4)
+      const y = post(z)
+      k.box(0, y + 0.353, z, 0.153, 0.85, 0.153, 'stone:#e1dbca')
+      k.box(0, y + 0.788, z, 0.185, 0.068, 0.185, 'stone:#f4efdf')
+      k.box(0, y + 0.867, z, 0.113, 0.108, 0.113, 'stone:#eae6d6', 0, Math.PI / 4)
       if (i === 2) break
+      const rise = post(z + gap) - y
+      const chain = (t: number) => y + rise * t + 0.685 - 0.79 * t * (1 - t)
       for (let j = 0; j < 5; j++) {
         const a = chain(j / 5),
           b = chain((j + 1) / 5)
@@ -145,17 +151,27 @@ function edge(k: Kit, kind: keyof typeof banks, random: Random) {
     const end = i + 2 < points.length ? Math.tan((yawOf(b, points[i + 2]) - yaw) / 2) : 0
     // Let the last stones settle into the turf under willow t1827.
     const fall = kind === 'lawn' && i === 0 ? 0.187 : 0
-    const point = (x: number, y: number, z: number): Point => [
-      x + z * (start + ((end - start) * x) / width),
-      y - fall * (1 - x / width),
-      z,
-    ]
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    const level: Level = (x, z) => terrainHeight(a[0] + c * x + s * z, a[1] - s * x + c * z)
+    const plan = (x: number, z: number) => x + z * (start + ((end - start) * x) / width)
+    function point(x: number, y: number, z: number): Point {
+      const u = plan(x, z)
+      return [u, level(u, z) + y - fall * (1 - x / width), z]
+    }
+    // The coping climbs with the bank, while the footing and water
+    // stain stay tied to the river on both sides of each mitred joint.
+    const water = (x: number, y: number): Point => [plan(x, -0.046), y, -0.046]
     k.at(a[0], 0, a[1], yaw, () => {
       function quad(p: Point, q: Point, r: Point, s: Point, tint: string) {
         k.tri(p, q, r, tint)
         k.tri(p, r, s, tint)
       }
       const count = Math.round(width / (flowers ? 0.77 : 1.12))
+      const depth = flowers ? 0.81 : 0.22
+      const near = flowers && i === 0 ? 1.08 : depth
+      const rear = flowers ? 0.151 : height
+      const back = (x: number) => near + (depth - near) * (x / width)
       let previous = 0
       for (let j = 1; j <= count; j++) {
         const x = j === count ? width : (width * (j - 0.18 + random(0.36))) / count
@@ -169,65 +185,65 @@ function edge(k: Kit, kind: keyof typeof banks, random: Random) {
         const moss = random() < (underWillow ? 0.77 : 0.22)
         // Split the stone face at an irregular water stain, keeping the
         // edge opaque for the reflection pass.
-        const low = point(previous, stain, -0.046)
-        const high = point(x, wet, -0.046)
-        quad(point(previous, -0.06, -0.046), point(x, -0.06, -0.046), high, low, moss ? '#45502a' : '#504130')
-        quad(
-          low,
-          high,
-          point(x, height - 0.049, -0.046),
-          point(previous, height - 0.049, -0.046),
-          moss ? '#706846' : '#8b7157'
-        )
+        const left = point(previous, height - 0.049, -0.046)
+        const right = point(x, height - 0.049, -0.046)
+        const low = water(previous, Math.min(stain, left[1] - 0.012))
+        const high = water(x, Math.min(wet, right[1] - 0.012))
+        quad(water(previous, -0.16), water(x, -0.16), high, low, moss ? '#45502a' : '#504130')
+        // The west face is almost always in shade. Leave headroom for
+        // the rubble scan's own dark mortar beneath the pale coping.
+        quad(low, high, right, left, moss ? 'rubble:#b2ac89' : 'rubble:#cebea0')
         strip(height - 0.049, -0.046, height - 0.019, -0.063, moss ? '#948866' : '#b29f82')
         strip(height - 0.019, -0.063, height, -0.04, moss ? '#938c6b' : '#c7bea3')
         strip(height, -0.04, height, 0.22, moss ? '#78775b' : j % 3 ? '#a49983' : '#b9ac92')
+        // Follow the slope piece by piece. A single face across the long
+        // quay would bridge the fall from Silver Street into Mill Pond.
+        const p = back(previous),
+          q = back(x)
+        if (flowers)
+          quad(
+            point(previous, height, 0.22),
+            point(x, height, 0.22),
+            point(x, rear, q),
+            point(previous, rear, p),
+            i === 0 ? '#504727' : '#486329'
+          )
+        quad(
+          point(previous, rear, p),
+          point(x, rear, q),
+          point(x, -0.14, q + 0.14),
+          point(previous, -0.14, p + 0.14),
+          '#65583e'
+        )
         previous = x
         stain = wet
       }
-      const depth = flowers ? 0.81 : 0.22
-      const near = flowers && i === 0 ? 1.08 : depth
-      const rear = flowers ? 0.151 : height
       if (flowers) {
-        quad(
-          point(0, height, 0.22),
-          point(width, height, 0.22),
-          point(width, rear, depth),
-          point(0, rear, near),
-          i === 0 ? '#504727' : '#486329'
-        )
         // Low foliage in w222746536 beneath the willow by Silver Street.
         if (i === points.length - 2) {
           for (let n = 0; n < 21; n++) {
-            blades(k, random, random(width - 0.22), 0.142, 0.34 + random(0.31), 0.15 + random(0.21))
+            blades(k, random, level, random(width - 0.22), 0.142, 0.34 + random(0.31), 0.15 + random(0.21))
           }
-        } else narcissi(k, random, width, i === 0)
-        if (i === 0) gardenCorner(k, random)
+        } else narcissi(k, random, level, width, i === 0)
+        if (i === 0) gardenCorner(k, random, level)
       }
-      quad(
-        point(0, rear, near),
-        point(width, rear, depth),
-        point(width, -0.082, depth + 0.14),
-        point(0, -0.082, near + 0.14),
-        '#65583e'
-      )
       function close(x: number, d: number) {
-        const foot = point(x, -0.06, -0.046)
+        const foot = water(x, -0.16)
         const lip = point(x, height, -0.04)
         const back = point(x, rear, d)
         quad(point(x, height - 0.049, -0.046), point(x, height - 0.019, -0.063), lip, foot, '#8b7157')
         k.tri(foot, lip, point(x, height, 0.22), '#8b7157')
         if (flowers) k.tri(foot, point(x, height, 0.22), back, '#65583e')
-        k.tri(foot, back, point(x, -0.082, d + 0.14), '#65583e')
+        k.tri(foot, back, point(x, -0.14, d + 0.14), '#65583e')
       }
-      if (i === 0 && !fall) close(0, near)
+      if (i === 0) close(0, near)
       if (i === points.length - 2) close(width, depth)
       // The Backs lawn r1999158 ends before the paved bridge approach.
       if (kind === 'lawn' && i < points.length - 2) {
         for (let j = 0; j < width / 2.1; j++) {
           const x = random(width - 0.43)
           for (let n = 0; n < 5; n++)
-            blades(k, random, x + random(0.43), -0.052, 0.35 + random(0.27), 0.21 + random(0.24))
+            blades(k, random, level, x + random(0.43), -0.052, 0.35 + random(0.27), 0.21 + random(0.24))
         }
       }
     })
@@ -235,8 +251,10 @@ function edge(k: Kit, kind: keyof typeof banks, random: Random) {
 }
 
 export function riverBanks(k: Kit) {
-  edge(k, 'quay', rng(1943297))
-  edge(k, 'gate', rng(222625220))
-  edge(k, 'garden', rng(222746537))
-  edge(k, 'lawn', rng(148187173))
+  absolute(k, () => {
+    edge(k, 'quay', rng(1943297))
+    edge(k, 'gate', rng(222625220))
+    edge(k, 'garden', rng(222746537))
+    edge(k, 'lawn', rng(148187173))
+  })
 }

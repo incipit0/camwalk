@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { camDeckHeight } from '../bridgeProfile'
+import { camDeckHeight, silverFootway } from '../bridgeProfile'
 import type { Hull } from './hireFleet'
 import { riverFigures } from './riverFigures'
 
 // Pond side of w13488289. The two visitors stand in one balustrade bay,
 // between the cart and the centre pier. Local +Z faces out over the river.
-const paving = (x: number, z: number) => (camDeckHeight(x, z) ?? 0) + 0.042
+const paving = (x: number, z: number) => (camDeckHeight(x, z) ?? 0) + silverFootway.flags
 
 function spot(x: number, z: number, yaw: number) {
   const root = new T.Object3D()
@@ -63,7 +63,9 @@ export function silverVisitors() {
     oval(tan, s * 0.202, 1.133 + s * 0.021, 0.533, 0.052, 0.052, 0.084, 0, 0, friend)
   }
   const fixed = mesh.count
-  mesh.boundingSphere = new T.Sphere(new T.Vector3(-141.31, 4.04, 236.83), 1.29)
+  const middle = new T.Vector3().lerpVectors(photo.position, friend.position, 0.5)
+  middle.y += 0.9
+  mesh.boundingSphere = new T.Sphere(middle, 1.29)
 
   function face(person: T.Object3D, yaw: number, pitch: number) {
     const upright = person === photo

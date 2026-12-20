@@ -1,0 +1,318 @@
+import type { Vec2, Feature } from '../geo'
+import { region } from '../geo/region'
+import { raised, silverFootway } from './bridgeProfile'
+import { silverApproach } from './silverApproach'
+import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
+import { shoppingWays } from './ShoppingStreets'
+import { passageWays } from './SenatePassage'
+import { eastWays } from './EastPaving'
+import { northWays } from './NorthPaving'
+import { westWays, westVerge, backsRoad, westRoad, greenKerb, coachBay } from './WestPaving'
+import { southWays, southRoad, southVerge, southSegments, southKerb } from './SouthPaving'
+import type { Kit } from './kit'
+import { paradeVerge } from './ParadePaving'
+
+export function along(f: Feature, callback: (a: Vec2, b: Vec2, w: number, angle: number) => void) {
+  for (let j = 1; j < f.points.length; j++) {
+    const a = f.points[j - 1],
+      b = f.points[j],
+      w = length(a, b)
+    if (w > 0.02) callback(a, b, w, yawOf(a, b))
+  }
+}
+function asphalt(r: Feature) {
+  return (
+    ['asphalt', 'tarmac'].includes(r.tags.surface) ||
+    ['primary', 'tertiary', 'residential', 'living_street', 'unclassified'].includes(r.tags.highway)
+  )
+}
+const tarmac = 'asphalt:#c8c3b7'
+// These pedestrian approaches share the flush Sidney Street pavement.
+// Their mapped axes reach its centre, so car-lane kerbs would protrude
+// across both the shopfront footway and the herringbone paving.
+const sidneyApproach = (r: Feature) => r.tags.name === 'Market Passage' || r.tags.name === 'Green Street'
+
+// Minor paths and bridges do not carry kerbs or road markings.
+function path(k: Kit, r: Feature) {
+  const w = roadWidth(r)
+  const y = r.tags.bridge ? 0.02 : asphalt(r) ? -0.008 : -0.019
+  const m = r.tags.name === 'Green Street' ? 'pavers:#d4bdba' : asphalt(r) ? tarmac : 'pavement:#ded6c9'
+  along(r, (a, b, d, yaw) => {
+    const l = w / 2 + 0.02,
+      a0 = Math.sin(yaw) * l,
+      a1 = Math.cos(yaw) * l
+    const p: Vec = [a[0] - a0, y, a[1] - a1]
+    const q: Vec = [b[0] - a0, y, b[1] - a1]
+    const s: Vec = [a[0] + a0, y, a[1] + a1]
+    const t: Vec = [b[0] + a0, y, b[1] + a1]
+    k.tri(p, s, t, m)
+    k.tri(p, t, q, m)
+    if (d > 0.3 && w > 2.2) {
+      for (let i = 0; i < 12; i++) {
+        const v = (i * 2 * Math.PI) / 12,
+          v1 = ((i + 1) * 2 * Math.PI) / 12
+        k.tri(
+          [a[0], y, a[1]],
+          [a[0] + l * Math.sin(v), y, a[1] + l * Math.cos(v)],
+          [a[0] + l * Math.sin(v1), y, a[1] + l * Math.cos(v1)],
+          m
+        )
+      }
+    }
+  })
+}
+
+type Vec = [number, number, number]
+type Corner = (offset: number, y: number) => Vec
+type Arm = {
+  point: Vec2
+  angle: number
+  width: number
+  distance: number
+  left: Corner
+  right: Corner
+  lift: number
+  tie?: 'east' | 'west'
+}
+
+function carriageways(k: Kit, roads: Feature[]) {
+  const nodes = new Map<string, Arm[]>()
+  const spans: { a: Arm; b: Arm; king: boolean; id: string }[] = []
+  const degree = new Map<string, number>()
+  for (const road of roads)
+    road.points.forEach((p, i) => {
+      const ends = i === 0 || i === road.points.length - 1
+      degree.set(String(p), (degree.get(String(p)) ?? 0) + (ends ? 1 : 2))
+    })
+
+  function arm(point: Vec2, end: Vec2, width: number, distance: number, lift: number): Arm {
+    const key = String(point),
+      angle = -yawOf(point, end)
+    const edge =
+      (side: number): Corner =>
+      (offset, y) => [
+        point[0] - side * (width + offset) * Math.sin(angle),
+        y,
+        point[1] + side * (width + offset) * Math.cos(angle),
+      ]
+    const branch = { point, angle, width, distance, left: edge(-1), right: edge(1), lift }
+    if (!nodes.has(key)) nodes.set(key, [])
+    nodes.get(key)!.push(branch)
+    return branch
+  }
+  for (const r of roads) {
+    // Absorb short, nearly collinear survey segments before a junction.
+    // Otherwise the inside kerb can fold back on itself at e.g. Market Hill.
+    const points = r.points.slice()
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = points[i - 1],
+        p = points[i],
+        b = points[i + 1]
+      if (degree.get(String(p)) !== 2 || Math.min(length(a, p), length(p, b)) >= 6) continue
+      const area = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
+      if (Math.abs(area) < 0.43 * length(a, b)) points.splice(i--, 1)
+    }
+    const width = (southRoad[r.id]?.width ?? roadWidth(r)) / 2 + 0.02
+    // Estimate a 91 mm upstand at the river streets, matching Silver's deck.
+    // Elsewhere retain the existing shop thresholds and dropped kerbs.
+    const treatment = southRoad[r.id]?.treatment
+    const lift = treatment === 'mill' || treatment === 'silver' ? silverFootway.kerb - 0.046 : 0
+    along({ ...r, points }, (a, b, d) => {
+      const start = arm(a, b, width, d, lift)
+      const end = arm(b, a, width, d, lift)
+      if (b === points.at(-1)) {
+        if (r.id === 'w762083761') end.tie = 'east'
+        if (r.id === 'w143469263') end.tie = 'west'
+      }
+      spans.push({ a: start, b: end, king: r.id === 'w3993048', id: r.id })
+    })
+  }
+
+  // The neighbours of the centre exits are drawn by Region. Include
+  // their incident arms when mitring the last *core* kerb, or a stone edge
+  // closes the road across the join (notably Silver Street at Queen's Road).
+  // The two surveys store the same points to 0.01 and 0.1 m respectively.
+  const joins = new Set([
+    'w4604369',
+    'w3812661',
+    'w1215368844',
+    'w43407810',
+    'w947874751',
+    'w147495430',
+    'w1094374095',
+    'w3993103',
+    'w3993102', // Grove Lane and Fitzwilliam Street at Trumpington
+    'w369785840',
+    'w3373129', // Madingley Road and Northampton Street
+    'w3792618',
+    'w27421489', // Grange Road at West Road
+    'w87286677',
+  ])
+  for (const f of region.roads) {
+    if (!joins.has(f.id)) continue
+    for (const end of [false, true]) {
+      const p = end ? f.points.at(-1)! : f.points[0]
+      const next = end ? f.points.at(-2)! : f.points[1]
+      for (const arms of nodes.values()) {
+        const origin = arms[0].point
+        if (length(origin, p) > 0.08) continue
+        arm(origin, next, roadWidth(f) / 2, length(origin, next), 0)
+        break
+      }
+    }
+  }
+
+  // A narrow fork can run out of room for two full-width carriageways.
+  // Limit its two inside edges before they cross the shared bisector.
+  const allowance = new Map<Arm, number>()
+  const corners: { a: Arm; b: Arm; half: number }[] = []
+  for (const arms of nodes.values()) {
+    if (arms.length === 1) continue
+    // A shared corner drops to the lower of the approaching profiles.
+    if (arms.some((arm) => !arm.lift)) for (const arm of arms) arm.lift = 0
+    arms.sort((a, b) => a.angle - b.angle)
+    for (let i = 0; i < arms.length; i++) {
+      const a = arms[i],
+        b = arms[(i + 1) % arms.length]
+      const half = (b.angle - a.angle + (i === arms.length - 1 ? 2 * Math.PI : 0)) / 2
+      corners.push({ a, b, half })
+      if (half < Math.PI / 4) {
+        for (const arm of [a, b])
+          allowance.set(arm, Math.min(allowance.get(arm) ?? Infinity, 0.7 * arm.distance * Math.tan(half)))
+      }
+    }
+  }
+  for (const { a, b } of spans) {
+    a.width = Math.min(a.width, allowance.get(b) ?? Infinity)
+    b.width = Math.min(b.width, allowance.get(a) ?? Infinity)
+  }
+  // Adjacent arms share a single mitre. At a T-junction the wide street
+  // and the narrow lane need different distances to that same corner.
+  for (const { a, b, half } of corners) {
+    const angle = a.angle + half,
+      width = (a.width + b.width) / 2
+    // Bound the mitre at acute forks or very short blocks.
+    const scale = Math.min(
+      1 / Math.sin(half),
+      2.5,
+      Math.hypot(1, (0.75 * Math.min(a.distance, b.distance)) / (width + 0.135))
+    )
+    const x = Math.cos(angle) * scale,
+      z = Math.sin(angle) * scale
+    // Intersect the two offset lines in the bisector basis. Blend widths
+    // across nearly straight joins to avoid a very long or inverted kerb.
+    const shift = Math.abs(Math.cos(half)) > 0.42 ? (a.width - b.width) / (2 * Math.cos(half)) : 0
+    const cx = a.point[0] - Math.sin(angle) * shift
+    const cz = a.point[1] + Math.cos(angle) * shift
+    a.right = b.left = (offset, y) => [cx + x * (width + offset), y, cz + z * (width + offset)]
+  }
+
+  function quad(a: Vec, b: Vec, c: Vec, d: Vec, color: string) {
+    k.tri(a, b, c, color)
+    k.tri(a, c, d, color)
+  }
+  const kerb = 'stone:#b7b2a9'
+  for (const arms of nodes.values()) {
+    if (arms.length !== 1 || arms[0].tie) continue
+    const top = 0.046 + arms[0].lift
+    // Close the exposed stone ends where the carriageway meets a footway.
+    for (const edge of [arms[0].left, arms[0].right]) {
+      quad(edge(-0.065, -0.086), edge(-0.065, top - 0.017), edge(0.135, top), edge(0.135, -0.086), kerb)
+      k.tri(edge(-0.065, top - 0.017), edge(-0.048, top), edge(0.135, top), kerb)
+    }
+  }
+  function verge(from: Arm, to: Arm, king: boolean, id: string, side: 1 | -1) {
+    let a = from.right,
+      b = to.left
+    if (king) return paradeVerge(k, a, b, side === 1)
+    if (southRoad[id]) {
+      const ends = southKerb(k, id, a, b, side)
+      if (!ends) return
+      ;[a, b] = ends
+    }
+    function band(inner: number, outer: number, low: number, high: number, color: string) {
+      quad(a(inner, low), a(outer, high), b(outer, high), b(inner, low), color)
+    }
+    band(-0.21, -0.065, -0.003, -0.003, '#57534d')
+    const profile = southRoad[id]
+    const stand = id === 'w53601936' && side === -1 && coachBay(a, b)
+    if (!profile?.unlined && (!backsRoad.has(id) || (id === 'w53601936' && !stand))) {
+      // Older, thin paint near the church and the Pitt Building. Follow the
+      // actual kerb mitres through the bend with a single pair of strokes.
+      const worn = profile?.treatment === 'mary' || profile?.treatment === 'mill' || id === 'w53601936'
+      const r = worn ? 0.018 : 0.025
+      const tailors = id === 'w143724342' && side === 1 && a(0, 0)[0] > -23
+      for (const inset of tailors ? [0.31] : [0.31, 0.445])
+        band(-inset - r, -inset + r, 0.001, 0.001, worn || tailors ? 'marking:#baa46e' : 'marking:#d7b653')
+    }
+
+    const p = 0.046 + from.lift,
+      q = 0.046 + to.lift
+    quad(a(-0.065, -0.009), a(-0.065, p - 0.017), b(-0.065, q - 0.017), b(-0.065, -0.009), kerb)
+    quad(a(-0.065, p - 0.017), a(-0.048, p), b(-0.048, q), b(-0.065, q - 0.017), kerb)
+    quad(a(-0.048, p), a(0.135, p), b(0.135, q), b(-0.048, q), kerb)
+    quad(a(0.135, p), a(0.135, -0.086), b(0.135, -0.086), b(0.135, q), kerb)
+    if (profile) southVerge(k, profile, a, b, side, from.lift, to.lift)
+    if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)
+  }
+  for (const { a, b, king, id } of spans) {
+    if (b.tie) {
+      silverApproach(k, b.tie, a)
+      continue
+    }
+    const start: Vec = [a.point[0], -0.008, a.point[1]],
+      end: Vec = [b.point[0], -0.008, b.point[1]]
+    // Splitting at the centreline fills the shared junction without a fan
+    // of overlapping coplanar discs.
+    const surface = king
+      ? 'aggregate:#b8aea2'
+      : backsRoad.has(id) || id === westRoad || id === 'w9042753' || id === 'w3993126'
+        ? 'asphalt:#9c9e9f'
+        : (southRoad[id]?.asphalt ?? tarmac)
+    if (id === 'w53601936') {
+      a.left = greenKerb(a.left, a.point[1])
+      b.right = greenKerb(b.right, b.point[1])
+    }
+    quad(start, a.right(0, -0.008), b.left(0, -0.008), end, surface)
+    quad(end, b.right(0, -0.008), a.left(0, -0.008), start, surface)
+    verge(a, b, king, id, 1)
+    verge(b, a, king, id, -1)
+  }
+}
+
+// Rendering also fills minor paths and the garden. All raised verge profiles
+// share this selection, including the shortened kerbs at pedestrian streets.
+export function coreRoads(k: Kit, garden?: (points: Vec2[]) => void) {
+  const main: Feature[] = []
+  for (const f of streetAxes) {
+    // The two garden branches and loop share edges with the bridge approach.
+    if (f.id === 'w785727625' || f.id === 'w1053163073') continue
+    if (f.id === 'w228254616') {
+      garden?.(f.points)
+      continue
+    }
+    if (southWays.has(f.id) || eastWays.has(f.id) || northWays.has(f.id) || westWays.has(f.id)) continue
+    if (f.tags.name === 'Sidney Street' || shoppingWays.has(f.id) || passageWays.has(f.id)) continue
+    if (f.id === 'w147493268') {
+      // At both ends the last span meets flush paving. Stop the kerbs
+      // before the brick bend at Market House and the flags by the lamp
+      // at St Mary’s Street. The latter span otherwise cuts across them.
+      const tags = { ...f.tags, surface: 'paving_stones', highway: 'pedestrian' }
+      for (const points of [f.points.slice(0, 2), f.points.slice(-2)])
+        if (garden) path(k, { ...f, tags, points })
+      main.push({ ...f, points: f.points.slice(1, -1) })
+      continue
+    }
+    if (f.tags.highway === 'steps' || (f.tags.bridge && raised(f))) continue
+    if (
+      f.tags.name &&
+      (roadWidth(f) >= 4.8 || southRoad[f.id]) &&
+      asphalt(f) &&
+      !f.tags.bridge &&
+      !sidneyApproach(f)
+    )
+      main.push(...southSegments(f))
+    else if (garden) path(k, f)
+  }
+  carriageways(k, main)
+}

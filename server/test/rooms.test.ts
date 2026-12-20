@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os'
 import { test, type TestContext } from 'node:test'
 import { io, type Socket } from 'socket.io-client'
 import {
-  coats,
+  camDeckHeight,
   cityBoundary,
+  coats,
   spawn,
   teleportDistance,
+  terrainHeight,
   withinCity,
   type Chat,
   type ClientEvents,
@@ -127,8 +129,8 @@ test('a team syncs position and chat, and refuses admission by room code', async
   assert.deepEqual(
     b.room.members.map(({ zone, x, y, z, yaw, pitch }) => [zone, x, y, z, yaw, pitch]),
     [
-      ['parade', 5.45, 0, -10, 0.16, -0.025],
-      ['parade', 7.15, 0, -13.55, 2.72, 0],
+      ['parade', 5.45, terrainHeight(5.45, -10), -10, 0.16, -0.025],
+      ['parade', 7.15, terrainHeight(7.15, -13.55), -13.55, 2.72, 0],
     ]
   )
   assert.notEqual(a.token, b.token)
@@ -138,7 +140,7 @@ test('a team syncs position and chat, and refuses admission by room code', async
     coat: coats.Rose,
   })
   assert('error' in extra)
-  const position = { x: 1, y: 0.6, z: 3, yaw: 0, pitch: 0.22, seated: false }
+  const position = { x: 1, y: terrainHeight(1, 3) + 0.6, z: 3, yaw: 0, pitch: 0.22, seated: false }
   const moved = next(b.socket, 'moved')
   a.socket.emit('move', position)
   assert.deepEqual(await moved, [a.socket.id, position])
@@ -196,7 +198,7 @@ test('visitors cross city districts at the same coordinates and Pip follows thei
   ] as const) {
     const move = next(b.socket, 'moved')
     const entered = next(a.socket, 'room', (r) => r.members[0].zone === zone)
-    const p = { x, y: 0.02, z, yaw: 0, pitch: 0.01, seated: false }
+    const p = { x, y: terrainHeight(x, z) + 0.02, z, yaw: 0, pitch: 0.01, seated: false }
     a.socket.emit('move', p)
     assert.deepEqual(await move, [a.socket.id, p])
     await entered
@@ -389,11 +391,29 @@ test('joining from a saved indoor location takes visitors to King’s Parade', a
     const p = room.members[0]
     assert.equal(p.zone, 'parade')
     assert.equal(p.x, spawn('parade', 0).x)
-    assert.equal(p.y, 0)
+    assert.equal(p.y, terrainHeight(p.x, p.z))
     assert.equal(p.z, spawn('parade', 0).z)
     assert.equal(room.game, null)
     assert(!('unlocked' in room))
   }
+})
+
+test('the Silver Street deck height survives arrival, a teleport and a teammate following', async (t) => {
+  const { join, pair } = await setup(t)
+  const visitor = (await join('Grace', 'river')).room.members[0]
+  assert.equal(visitor.y, camDeckHeight(visitor.x, visitor.z))
+  const { a, b } = await pair()
+  const bridge = spawn('centre', 0, 'bridge')
+  // The crossing is about three metres above water, independently of bare-earth DTM.
+  assert.ok(bridge.y > 2.5 && bridge.y < 3.5)
+  assert.equal(bridge.y, camDeckHeight(bridge.x, bridge.z))
+  const landing = next(b.socket, 'teleport', (_, phase) => phase === 'fall')
+  const moved = next(b.socket, 'moved')
+  a.socket.emit('move', bridge, true)
+  assert.equal((await landing)[2].y, bridge.y)
+  assert.equal((await moved)[1].y, bridge.y)
+  const following = await b.socket.emitWithAck('follow', a.socket.id!)
+  assert.ok(following && following.y === bridge.y)
 })
 
 test('legacy game and ticket packets cannot start an activity or interrupt a shared walk', async (t) => {
@@ -430,7 +450,7 @@ test('legacy game and ticket packets cannot start an activity or interrupt a sha
 test('café chairs seat both visitors but cannot be claimed twice', async (t) => {
   const { pair } = await setup(t)
   const { a, b } = await pair()
-  const chair = { x: 5.7, y: 0, z: 12.85, yaw: 0, pitch: -0.11, seated: true }
+  const chair = { x: 5.7, y: terrainHeight(5.7, 12.85), z: 12.85, yaw: 0, pitch: -0.11, seated: true }
   const first = next(b.socket, 'moved')
   a.socket.emit('move', chair)
   assert.deepEqual(await first, [a.socket.id, chair])
@@ -438,7 +458,7 @@ test('café chairs seat both visitors but cannot be claimed twice', async (t) =>
   b.socket.emit('move', chair)
   assert.equal((await occupied)[0].seated, false)
   const second = next(a.socket, 'moved')
-  const other = { ...chair, z: 10.95, yaw: Math.PI }
+  const other = { ...chair, y: terrainHeight(chair.x, 10.95), z: 10.95, yaw: Math.PI }
   b.socket.emit('move', other)
   assert.deepEqual(await second, [b.socket.id, other])
 })
@@ -798,6 +818,28 @@ test('teleport cues reject spoofed phases, expire and cancel without moving the 
   assert.deepEqual(await flush(), ['rise', 'fall'])
 })
 
+test('A vertical teleport broadcasts departure below the bridge and arrival on its deck', async (t) => {
+  const { join } = await setup(t)
+  const sender = (await join('Walker')).socket
+  const peer = (await join('Witness')).socket
+  const lower = { x: 564, y: 1.16, z: -1017.6, yaw: 0, pitch: 0 }
+  const upper = { ...lower, y: 5.1 }
+  for (const socket of [sender, peer]) {
+    socket.emit('move', lower)
+    await socket.emitWithAck('follow', 'nobody')
+  }
+  const events: Parameters<ServerEvents['teleport']>[] = []
+  peer.on('teleport', (...event) => events.push(event))
+  const moved = next(peer, 'moved', (id, pose, jump) => id === sender.id && !!jump && pose.y === upper.y)
+  sender.emit('teleport', true)
+  sender.emit('move', upper, true)
+  await moved
+  assert.deepEqual(events, [
+    [sender.id, 'rise', lower],
+    [sender.id, 'fall', upper],
+  ])
+})
+
 test('nearby voice fades from three metres to silence at the boundary', () => {
   assert.equal(volumeAt(0), 1)
   assert.equal(volumeAt(3), 1)
@@ -812,7 +854,7 @@ test('silent Nearby listeners count across area boundaries until they leave rang
   const a = (await join('Ada')).socket
   const b = (await join('Charles')).socket
   const origin = { ...spawn('parade', 0), x: 31 }
-  const edge = { ...origin, x: origin.x + 24, y: 7 } // Exactly 25 m away, in the next area.
+  const edge = { ...origin, x: origin.x + 24, y: origin.y + 7 } // Exactly 25 m away, in the next area.
   const count = (socket: Visitor, n: number) => next(socket, 'nearbyListeners', (value) => value === n)
   const both = (n: number) => Promise.all([count(a, n), count(b, n)])
   const far = both(0)
@@ -821,7 +863,7 @@ test('silent Nearby listeners count across area boundaries until they leave rang
   for (const socket of [a, b]) socket.emit('voice', true, 'nearby', false)
   await far
   const closer = both(1)
-  b.emit('move', { ...edge, y: 0 })
+  b.emit('move', { ...edge, y: origin.y })
   await closer
   const away = both(0)
   a.emit('move', { ...origin, x: origin.x - 1 })

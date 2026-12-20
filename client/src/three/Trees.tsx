@@ -1,18 +1,21 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
+import { terrainHeight } from '@camwalk/shared'
 import { WoodLoader } from './usePhoto'
 import * as T from 'three'
 import type { Marker } from '../geo'
 import { region } from '../geo/region'
 import { outerWood } from './Region'
 import { homertonLimes } from './regional/homerton'
-import { allTrees, canopySizes, trinityTrees } from '../geo/trees'
+import { allTrees, canopySizes, regionalBranchRadius, regionalTreePoint, trinityTrees } from '../geo/trees'
 import { Model } from './Model'
+import { pavementLift } from './pavementHeight'
 import type { Kit } from './kit'
 import { rng } from '../art/pixel'
 import { barkSurface, boughMap, leafSurface } from './vegetation/foliage'
 import { Banks } from './vegetation/Banks'
 import { TreeInstances } from './vegetation/treeInstances'
+import { trunkFoot, willowClearance } from './vegetation/planting'
 
 const up = new T.Vector3(0, 1, 0)
 const tau = Math.PI * 2
@@ -22,11 +25,23 @@ function treeWells(k: Kit) {
   for (const {
     point: [x, z],
   } of trinityTrees) {
-    k.cyl(x, -0.042, z, 0.81, 0.81, 0.108, '#776e60', 36)
-    k.cyl(x, 0.014, z, 0.73, 0.73, 0.015, '#332c27', 36)
+    // Levels across a grate vary by up to 10 cm. Drape the ironwork and
+    // return the outside rim into the ground at the edge of the paving.
+    type Point = [number, number, number]
+    const y = pavementLift(x, z)
+    const point = (a: number, r: number, h: number): Point => [x + Math.sin(a) * r, y + h, z + Math.cos(a) * r]
     for (let i = 0; i < 48; i++) {
       const a = (i * tau) / 48
-      k.box(x + Math.sin(a) * 0.61, 0.025, z + Math.cos(a) * 0.61, 0.037, 0.014, 0.225, '#50524b', 0, a)
+      const b = ((i + 1) * tau) / 48
+      k.tri([x, y + 0.016, z], point(a, 0.73, 0.016), point(b, 0.73, 0.016), '#332c27')
+      const strip = (r: number, s: number, h: number, end: number, colour: string) => {
+        k.tri(point(a, r, h), point(a, s, h), point(end, s, h), colour)
+        k.tri(point(a, r, h), point(end, s, h), point(end, r, h), colour)
+      }
+      strip(0.73, 0.81, 0.02, b, '#776e60')
+      strip(0.5, 0.725, 0.025, a + 0.06, '#50524b')
+      k.tri(point(a, 0.81, -0.12), point(b, 0.81, -0.12), point(b, 0.81, 0.02), '#776e60')
+      k.tri(point(a, 0.81, -0.12), point(b, 0.81, 0.02), point(a, 0.81, 0.02), '#776e60')
     }
   }
 }
@@ -76,17 +91,25 @@ function woodShape(trunk: boolean) {
   return g
 }
 
+function leafPoint(x: number, t: number, trailing: boolean, p: T.Vector3) {
+  const droop = trailing ? 0.078 * Math.sin(t * 3.35) : 0.32 * t * t
+  return p.set(x + (trailing ? 0.1 * Math.sin(t * 5.6) : 0), t, -0.49 * x * x - droop + 0.19 * t * x)
+}
+
+const willowTips = [-0.5, 0, 0.5].map((x) => leafPoint(x, 1, true, new T.Vector3()))
+
 function leafyShape(trailing: boolean) {
   const g = new T.PlaneGeometry(1, 1, 2, trailing ? 5 : 3)
   const p = g.getAttribute('position')
   const colors = []
+  const point = new T.Vector3()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       t = p.getY(i) + 0.5
     // Bend both across the spray and along the growth direction. Colour and
     // orientation vary from the sheltered centre to the outermost tips.
-    const droop = trailing ? 0.078 * Math.sin(t * 3.35) : 0.32 * t * t
-    p.setXYZ(i, x + (trailing ? 0.1 * Math.sin(t * 5.6) : 0), t, -0.49 * x * x - droop + 0.19 * t * x)
+    leafPoint(x, t, trailing, point)
+    p.setXYZ(i, point.x, point.y, point.z)
     const c = 0.51 + t * 0.65 + Math.abs(x) * 0.22
     colors.push(c, c, c)
   }
@@ -141,38 +164,49 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
     ;(extra ? g.detail : g.leaves).add(m.compose(start, q, scale), color)
   }
 
-  const base = new T.Vector3(x, -0.125, z)
+  const ground = terrainHeight(x, z)
+  const base = new T.Vector3(x, ground - 0.125, z)
+  // Low cover may spread several metres uphill or downhill from the trunk.
+  function bed(offset: T.Vector3) {
+    offset.x += x
+    offset.z += z
+    offset.y += terrainHeight(offset.x, offset.z) - 0.125
+    return offset
+  }
   // A layered understorey hides the western cut edge behind the shared-use
   // path. It borrows the leaf atlas and instance batches of the tree above.
   if (tags.understorey === 'clare') {
     for (let i = 0; i < 37; i++) {
-      const start = base.clone().add(new T.Vector3(r(5.2) - 2.6, r(3.4), -1.7 - r(0.69)))
+      const start = bed(new T.Vector3(r(5.2) - 2.6, r(3.4), -1.7 - r(0.69)))
       spray(start, angle + i * 2.4, 0.23 + r(0.91), 1.32 + r(1.56), 0.61 + r(0.32))
     }
   } else if (tags.understorey === 'yes') {
     for (let j = 0; j < 21; j++) {
       const offset = (j - 10) * 0.532
-      const tip = base.clone().add(new T.Vector3(0.22 * offset + r(2) - 1, 0.21 + r(0.9), offset))
+      const tip = bed(new T.Vector3(0.22 * offset + r(2) - 1, 0.21 + r(0.9), offset))
       spray(tip, angle + j * 2.4, 0.12 + r(1.15), 1.24 + r(1.58), 0.53 + r(0.35))
       spray(tip, angle + j * 1.2, 0.22 + r(1.3), 0.82 + r(1.16), 0.51 + r(0.4))
     }
   }
-  const top = base.clone().add(polar(angle, radius * (0.08 + r(0.19)), height * 0.754))
-  limb(base, top, girth, true)
+  const offset = radius * (0.08 + r(0.19))
+  const top = base.clone().add(polar(angle, offset, height * 0.754))
+  const foot = trunkFoot(x, z, girth, offset / (top.y - base.y))
+  limb(new T.Vector3(x, foot, z), top, girth, true)
   // Reuse the centre's scanned bark and foliage but keep a much smaller
   // branch structure for the thousands of individual mapped outer trees.
   if (simple) {
     for (let i = 0; i < 8; i++) {
       const t = i / 8
       const a = angle + i * 2.4
+      const spread = regionalBranchRadius(x, z, a, radius)
       const fork = base.clone().lerp(top, 0.29 + 0.64 * t)
-      const tip = fork.clone().add(polar(a, (0.63 - t * t * 0.34) * radius, height * (0.08 + r(0.09))))
+      const tip = fork.clone().add(polar(a, (0.63 - t * t * 0.34) * spread, height * (0.08 + r(0.09))))
       limb(fork, tip, girth * (0.47 - 0.26 * t))
       for (const side of [-1, 1]) {
-        spray(tip, a + side * 0.74, 0.4 + r(0.69), radius * (0.71 + r(0.28)), 0.67 + 0.52 * t)
-        spray(tip, a + side * 1.33, r(1.15), radius * 0.66, 0.79 + 0.28 * t, true)
+        spray(tip, a + side * 0.74, 0.4 + r(0.69), spread * (0.71 + r(0.28)), 0.67 + 0.52 * t)
+        spray(tip, a + side * 1.33, r(1.15), spread * 0.66, 0.79 + 0.28 * t, true)
       }
-      spray(fork, a, 0.69, radius * 0.95, 0.57 + t * 0.4)
+      spray(fork, a, 0.69, spread * 0.95, 0.57 + t * 0.4)
     }
     for (let i = 0; i < 6; i++) spray(top, angle + i * 2.4, r(0.83), height * 0.263, 1.2)
     return
@@ -180,7 +214,7 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
   for (let i = 0; i < (chestnut ? 10 : 5); i++) {
     const a = angle + i * 2.4 + r(0.38)
     const start = base.clone().add(polar(a, girth * 0.77, girth * (0.67 + r(0.81))))
-    const end = base.clone().add(polar(a, girth * (1.78 + r(1.21)), -0.03))
+    const end = bed(polar(a, girth * (1.78 + r(1.21)), -0.03))
     limb(start, end, girth * (0.24 + r(0.23)))
   }
 
@@ -219,15 +253,20 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
         for (let j = 0; j < 4; j++) {
           const anchor = end.clone().add(polar(yaw + j * 1.57, r(0.95), r(0.52)))
           q.setFromEuler(angles.set(Math.PI - 0.07, yaw + r(Math.PI), r(0.21) - 0.105, 'YXZ'))
-          // The riverside willow can trail over the bank. Lift the sprays
-          // above the footpath to the stone, including the shoulder camera.
-          const overPath = id === 't1836' && anchor.x < -249.4
-          const clearance = overPath ? 4.2 : 0.3
-          const hang = Math.max(0.2, Math.min(7.4, anchor.y - clearance)) * (0.51 + r(0.51))
-          g.trails.add(
-            m.compose(anchor, q, scale.set(0.82 + r(0.74), hang, 0.98)),
-            color.copy(tint).multiplyScalar(0.64 + r(0.61))
-          )
+          const clearance = willowClearance(id, anchor.x, anchor.z)
+          const hang = Math.max(0.2, Math.min(7.4, anchor.y - clearance)) * (0.51 + r(0.49))
+          m.compose(anchor, q, scale.set(0.82 + r(0.74), hang, 0.98))
+          // A tilted spray can start over the water and end on the bank.
+          let trim = 0
+          for (const tip of willowTips) {
+            d.copy(tip).applyMatrix4(m)
+            trim = Math.max(trim, willowClearance(id, d.x, d.z) - d.y)
+          }
+          if (trim > 0) {
+            scale.y = Math.max(0.1, hang - trim * 1.01)
+            m.compose(anchor, q, scale)
+          }
+          g.trails.add(m, color.copy(tint).multiplyScalar(0.64 + r(0.61)))
         }
       }
     }
@@ -238,7 +277,7 @@ function grow(g: Grove, { id, point: [x, z], tags }: Marker, simple = false) {
   if ((id[0] === 't' && x < -100) || id[0] === 'l')
     for (let i = 0; i < 12; i++) {
       const a = angle + i * 2.4
-      const tip = base.clone().add(polar(a, girth + r(0.8), 0.108))
+      const tip = bed(polar(a, girth + r(0.8), 0.108))
       spray(tip, a, 0.41 + r(0.97), 0.49 + r(0.69), 0.88, true)
     }
 }
@@ -314,7 +353,7 @@ function garden([twig, bark, normal]: T.Texture[]) {
     if (!plots.has(key)) plots.set(key, [])
     plots.get(key)!.push(tree)
   }
-  region.trees.forEach((point, i) => plot({ id: 'r' + (i + 1), point, tags: {} }))
+  region.trees.forEach((point, i) => plot({ id: 'r' + (i + 1), point: regionalTreePoint(point), tags: {} }))
   homertonLimes.forEach((point, i) => plot({ id: 'h' + (148113995 + i), point, tags: { height: '14' } }))
   const active = new Map<string, ReturnType<typeof plant>>()
   let prevX = Infinity,
@@ -406,7 +445,7 @@ export function Trees() {
   return (
     <>
       <primitive object={group} />
-      <Model paint={treeWells} />
+      <Model terrain paint={treeWells} />
       <Banks />
     </>
   )

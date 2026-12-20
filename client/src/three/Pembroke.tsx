@@ -7,18 +7,9 @@ import { Model } from './Model'
 import { hitchamTablet } from './Memorials'
 import type { Kit } from './kit'
 import { PembrokePhoto } from './PembrokePhoto'
+import { collegeBase, courtFloor, courtLevel } from './pembrokeGround'
 import { progressiveTextures } from './textureDetail'
-import {
-  arcade,
-  collegeYaw,
-  collegeWalls,
-  collegeObstacles,
-  gate,
-  lawn,
-  piers,
-  urns,
-  type Bounds,
-} from './pembrokePlan'
+import { arcade, collegeWalls, collegeYaw, gate, piers, urnBounds, urns, type Bounds } from './pembrokePlan'
 
 const stone = 'stone:#dbc7a8',
   pale = 'stone:#f3e7cf',
@@ -131,11 +122,11 @@ function lodge(k: Kit) {
     arch(k, 1.91, 2.51, 1.23, 4.18, 7.36)
     k.box(0, 6.68, -3.68, 6.8, 5.04, 7.36, stone)
     for (const side of [-1, 1]) {
-      k.box(side * 2.97, 4.74, 0.142, 0.72, 9.5, 0.53, stone)
+      k.box(side * 2.97, 4.59, 0.142, 0.72, 9.8, 0.53, stone)
       for (let i = 0; i < 9; i++) k.box(side * 2.97, 1.11 * i + 0.38, 0.438, 0.83, 0.184, 0.15, pale)
       k.at(side * 2.43, 0, 0.097, 0, () => lantern(k))
       // Two oak doors lie open against the passage walls.
-      for (let i = 0; i < 10; i++) k.box(side * 1.864, 1.4, -0.675 - i * 0.166, 0.091, 2.78, 0.157, timber)
+      for (let i = 0; i < 10; i++) k.box(side * 1.864, 1.35, -0.675 - i * 0.166, 0.091, 2.88, 0.157, timber)
       for (const y of [0.44, 1.91, 2.42]) k.box(side * 1.808, y, -1.37, 0.05, 0.093, 1.706, lead)
     }
     light(k, 0, 6.32, 0, 2.51, 2.09, 4)
@@ -207,9 +198,10 @@ function cloister(k: Kit) {
   k.box(5.13, 3.9, 27.11, 3.56, 0.199, 18.58, stone)
   for (const [x, z, u, v] of piers) {
     const t = (z + v) / 2
+    const foot = courtLevel(6.551, t) - collegeBase
     k.box(6.551, 1.4, t, u - x, 2.82, v - z, stone)
-    for (const y of [0.192, 0.4, 2.27, 2.405]) k.box(6.551, y, t, 1.046, 0.158, 0.827, pale)
-    k.box(6.526, 0.089, t, 1.14, 0.165, 0.951, grey)
+    for (const y of [foot + 0.192, foot + 0.4, 2.27, 2.405]) k.box(6.551, y, t, 1.046, 0.158, 0.827, pale)
+    k.box(6.526, foot + 0.089, t, 1.14, 0.165, 0.951, grey)
   }
   for (let i = 0; i < arcade.count; i++) {
     const z = arcade.start + (i + 0.5) * arcade.bay
@@ -365,101 +357,74 @@ function rosette(k: Kit, x: number, y: number, z: number, r: number, count: numb
   }
 }
 function garden(k: Kit) {
-  const { west, east, north, south } = lawn
-  const x = (west + east) * 0.5,
-    z = (north + south) * 0.5
-  k.box(x, 0.038, z, east - west, 0.061, south - north, 'grass:#619545')
-  const n = 10
-  for (let i = 0; i < n; i++) {
-    const width = (east - west) / n
-    k.box(
-      west + (i + 0.5) * width,
-      0.073,
-      z,
-      width,
-      0.014,
-      south - north,
-      i % 2 ? 'grass:#679948' : 'grass:#649348'
-    )
-  }
-  for (const edge of [west, east]) k.box(edge, 0.069, z, 0.098, 0.054, south - north + 0.15, '#4b4634')
-  for (const edge of [north, south]) k.box(x, 0.069, edge, east - west, 0.054, 0.098, '#4b4634')
-  // Dark flagstones along the chapel and within the west arcade.
-  for (const [cx, cz, w, d] of [
-    [21, 33.76, 27.65, 2.05],
-    [5.276, 23.912, 3.439, 23.11],
-    [8.936, 17.986, 1.97, 35.07],
-    [21.6, -0.074, 27.58, 1.687],
-  ]) {
-    const l = cx - w / 2,
-      r = cx + w / 2,
-      a = cz - d / 2,
-      b = cz + d / 2
-    k.tri([l, 0.045, a], [l, 0.045, b], [r, 0.045, b], 'pavement:#92816e')
-    k.tri([l, 0.045, a], [r, 0.045, b], [r, 0.045, a], 'pavement:#92816e')
-  }
+  courtFloor('visual', (a, b, c, colour) => k.tri(a, b, c, colour))
   for (const [x, z] of urns) {
-    k.cyl(x, 0.401, z, 0.389, 0.285, 0.693, lead, 14)
-    k.cyl(x, 0.756, z, 0.411, 0.419, 0.088, 'metal:#674e3d', 14)
-    rosette(k, x, 0.75, z, 0.49, 124)
-    for (let i = 0; i < 17; i++) {
-      const a = i * 2.4,
-        r = 0.36 * Math.sqrt(i / 17)
-      const u = x + r * Math.cos(a),
-        v = z + r * Math.sin(a)
-      const h = 1.01 + 0.53 * (1 - i / 17)
-      k.rod(x, 0.8, z, u, h, v, 0.008, '#546931', 5)
-      k.ball(u, h, v, 0.046, 0.078, 0.048, i % 2 ? '#a83a58' : '#d5ad8e')
-    }
+    k.at(0, courtLevel(x, z), 0, 0, () => {
+      k.cyl(x, 0.386, z, 0.389, 0.285, 0.723, lead, 14)
+      k.cyl(x, 0.756, z, 0.411, 0.419, 0.088, 'metal:#674e3d', 14)
+      rosette(k, x, 0.75, z, 0.49, 124)
+      for (let i = 0; i < 17; i++) {
+        const a = i * 2.4,
+          r = 0.36 * Math.sqrt(i / 17)
+        const u = x + r * Math.cos(a),
+          v = z + r * Math.sin(a)
+        const h = 1.01 + 0.53 * (1 - i / 17)
+        k.rod(x, 0.8, z, u, h, v, 0.008, '#546931', 5)
+        k.ball(u, h, v, 0.046, 0.078, 0.048, i % 2 ? '#a83a58' : '#d5ad8e')
+      }
+    })
   }
   for (const s of [-1, 1]) {
-    k.box(16 + s * 7.12, 0.118, -2.59, 11.947, 0.175, 0.952, '#392a27')
     for (let i = 0; i < 57; i++) {
       const x = 10.214 + s * 7.12 + i * 0.204,
         t = 87 * i + s
-      const y = 0.3 + 0.11 * Math.cos(t * 7)
       if (x < 7.56) continue
       const z = -2.573 + 0.147 * Math.sin(t)
-      rosette(k, x, 0.188, z, 0.25 + 0.063 * Math.cos(t), 25)
-      k.rod(x, 0.23, z, x, y + 0.26, z, 0.007, '#556b36', 5)
+      const base = courtLevel(x, z)
+      const y = base + 0.3 + 0.11 * Math.cos(t * 7)
+      rosette(k, x, base + 0.188, z, 0.25 + 0.063 * Math.cos(t), 25)
+      k.rod(x, base + 0.23, z, x, y + 0.26, z, 0.007, '#556b36', 5)
       k.ball(x, y + 0.24, z, 0.046, 0.106, 0.047, ['#d2baa5', '#938ab9', '#b07066', '#965588'][i % 4])
     }
   }
 }
 
+// Keep the foundations below the lowest corner on Pembroke Street.
+const footing = -0.4
 function masonry(k: Kit) {
-  collegeWalls.forEach(([x, z, u, v, h], i) => {
-    k.box((u + x) * 0.5, h * 0.5 - 0.07, (z + v) * 0.5, u - x, h + 0.14, v - z, i > 5 ? red : stone)
+  k.at(0, collegeBase, 0, 0, () => {
+    collegeWalls.forEach(([x, z, u, v, h], i) => {
+      k.box((u + x) / 2, (h + footing) / 2, (z + v) / 2, u - x, h - footing, v - z, i > 5 ? red : stone)
+    })
+    lodge(k)
+    cloister(k)
+    chapel(k)
+    hall(k)
   })
-  lodge(k)
-  cloister(k)
-  chapel(k)
-  hall(k)
   garden(k)
-  for (const [x, z, u, v, h] of paving) {
-    const y = h + 0.0001
-    k.tri([x, y, z], [x, y, v], [u, y, v], 'pavement:#c6bcac')
-    k.tri([x, y, z], [u, y, v], [u, y, z], 'pavement:#c6bcac')
-  }
 }
-const paving: Bounds[] = [
-  [-3.22, -1.875, 7.12, 1.875, 0.04],
-  [3.25, -3.46, 36.45, 36.55, 0.041],
-]
 
 // Keep the high-detail decorative geometry out of Rapier. These merged
 // structural triangles, including the lintels, share bounds with the map.
 export function collegeGeometry() {
-  const solids = [...collegeObstacles, ...paving]
-  solids.push(
-    [-0.36, -1.91, 7, 1.91, 9.2],
-    [3.35, arcade.start, 6.86, 36.4, 8.35],
-    [lawn.west, lawn.north, lawn.east, lawn.south, 0.08]
-  )
-  const shapes = solids.map(([x, z, u, v, top], i) => {
-    const bottom = i === solids.length - 3 ? 3.5 : i === solids.length - 2 ? 3.08 : -0.23
-    return new T.BoxGeometry(u - x, top - bottom, v - z).translate((u + x) / 2, (top + bottom) / 2, (v + z) / 2)
-  })
+  const shapes: T.BufferGeometry[] = []
+  function solid([x, z, u, v, top]: Bounds, bottom: number, base: number) {
+    const box = new T.BoxGeometry(u - x, top - bottom, v - z)
+    box.translate((u + x) / 2, base + (top + bottom) / 2, (v + z) / 2)
+    box.deleteAttribute('normal')
+    box.deleteAttribute('uv')
+    shapes.push(box)
+  }
+  for (const bounds of [...collegeWalls, ...piers]) solid(bounds, footing, collegeBase)
+  for (const point of urns) solid(urnBounds(...point), footing, courtLevel(...point))
+  solid([-0.36, -1.91, 7, 1.91, 9.2], 3.5, collegeBase)
+  solid([3.35, arcade.start, 6.86, 36.4, 8.35], 3.08, collegeBase)
+  const positions: number[] = []
+  courtFloor('collision', (a, b, c) => positions.push(...a, ...b, ...c))
+  const floor = new T.BufferGeometry()
+  floor.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  floor.setIndex(Array.from({ length: positions.length / 3 }, (_, i) => i))
+  shapes.push(floor)
   const joined = mergeGeometries(shapes, false)
   for (const shape of shapes) shape.dispose()
   return joined
@@ -495,7 +460,9 @@ export function Pembroke() {
           <Model paint={masonry} />
           {court && (
             <Suspense fallback={null}>
-              <PembrokePhoto />
+              <group position-y={collegeBase}>
+                <PembrokePhoto />
+              </group>
             </Suspense>
           )}
         </group>

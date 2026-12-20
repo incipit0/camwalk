@@ -103,7 +103,7 @@ export function silverFacing(
       ])
       // The bank of w148187173 on the east and the buried end of
       // w143469263 on the west taper past the springings. Follow those
-      // edges with a wet stone footing just above the 46 mm kerb.
+      // edges with a wet stone footing at the waterline.
       if (side < 0) {
         const axis = silver.w + 0.54
         const run = (i ? 2 * silver.w + lip : -lip) - axis

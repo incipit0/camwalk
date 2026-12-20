@@ -20,7 +20,11 @@ help identify vegetation. Additional peaks along the Backs are filtered against
 mapped structures, water, streets and existing trees. They approximate tree
 centres, so an irregular crown might represent several stems. Individual
 locations, willows and the Trinity Gate pair may be set explicitly in
-`geo/trees.ts`. The scene uses the same marker array for trees and collision bodies.
+`geo/trees.ts`. The scene uses the same marker array for central trees and collision bodies.
+Near King's Bridge, Mill Pond and First Island the planted stem positions are
+estimates on dry ground under the surveyed crowns. Their outer branches can
+overhang the Cam. The two regional corrections in `regionalTreePoint` preserve
+the source coordinates and ordering in the generated map.
 
 [Source attributions and licences](../../../public/vegetation/credits.html) include
 © Environment Agency copyright and/or database right 2022, Open Government

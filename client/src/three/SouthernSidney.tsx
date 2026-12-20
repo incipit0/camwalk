@@ -11,7 +11,9 @@ import { MarketPassage } from './MarketPassage'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
 import { progressiveTextures } from './textureDetail'
-import { Panels } from './MarketPhoto'
+import { terrainHeight } from '@camwalk/shared'
+import { buildingLevel, wallFooting } from './foundations'
+import { frontageLevels, Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { sidneyPhotos } from './sidneyPhotos'
 import { bicycle } from './furniture'
@@ -102,6 +104,12 @@ const walls: Record<string, Wall[]> = {
   w1288730363: [scribbler],
   w26269190: nave,
 }
+const railing: Wall = [
+  [206.203, -231.44],
+  [214.004, -207.754],
+]
+const base = frontageLevels(walls)
+
 export function southSidneyFront(id: string, x: number, z: number, yaw: number) {
   // Both street elevations of No. 23 and the short chamfer between them.
   // Collinear wall simplification may merge the two Sidney Street segments.
@@ -122,15 +130,23 @@ function point(edge: Wall, u: number, d = 0): Vec2 {
 const span = (wall: Wall, a: number, b: number, d = 0): Wall => [point(wall, a, d), point(wall, b, d)]
 function local(k: Kit, edge: Wall, f: (width: number) => void) {
   const [[x, z], [a, b]] = edge
-  k.at(x, 0, z, Math.atan2(z - b, a - x), () => f(w(edge)))
+  k.at(x, base(edge), z, Math.atan2(z - b, a - x), () => f(w(edge)))
 }
 
 type Layout = (p: Panels) => void
-const photo = (id: number, width: number, height: number, exposure: number, layout: Layout) => ({
+const photo = (
+  id: number,
+  width: number,
+  height: number,
+  exposure: number,
+  wall: Wall | null,
+  layout: Layout
+) => ({
   id,
   exposure,
   build: () => {
-    const p = new Panels(width, height)
+    const p = new Panels(width, height, true)
+    if (wall) p.level = base(wall)
     layout(p)
     return p.geometry()
   },
@@ -140,36 +156,36 @@ const k6 = [
   [212.75, -214.7],
 ] as const
 const images = [
-  photo(99, 500, 333, 1.03, (p) => {
+  photo(99, 500, 333, 1.03, marks, (p) => {
     // Separate glass displays, lettering and parapets. A second exposure
     // from the opposite direction restores the obscured entrance below.
     p.patch(marks, 0, 0.692, 5.74, 12.03, [50, 66, 488, 1, 497, 159, 36, 181], 0.084)
     p.patch(marks, 0.363, 0.692, 0.145, 4.112, [235, 225, 498, 226, 499, 316, 233, 296], 0.14)
   }),
-  photo(98, 500, 336, 1.08, (p) => {
+  photo(98, 500, 336, 1.08, marks, (p) => {
     p.patch(marks, 0, 0.365, 0.15, 4.095, [260, 203, 418, 201, 418, 289, 259, 267], 0.15)
   }),
-  photo(16, 500, 375, 1.05, (p) => {
+  photo(16, 500, 375, 1.05, marks, (p) => {
     p.patch(marks, 0.691, 1, 4.12, 11.989, [75, 77, 445, 76, 495, 333, 38, 333], 0.111)
   }),
-  photo(1020, 960, 640, 1.29, (p) => {
+  photo(1020, 960, 640, 1.29, marks, (p) => {
     p.patch(marks, 0.689, 1, 0.16, 4.15, [604, 303, 848, 286, 850, 393, 601, 353], 0.147)
     p.patch(marks, 0, 0.69, 4.064, 5.837, [794, 243, 928, 214, 925, 269, 795, 278], 0.194)
   }),
-  photo(15, 500, 375, 1.12, (p) => {
+  photo(15, 500, 375, 1.12, marks, (p) => {
     p.patch(marks, 0.098, 0.594, 4.067, 5.818, [4, 257, 495, 256, 494, 318, 2, 320], 0.202)
   }),
   // Mr Ignavy, Geograph 5293057. Fit each lit display independently.
   // The central opening is below the oriel at 42.6% of the measured wall.
-  photo(110, 500, 375, 0.89, (p) => {
+  photo(110, 500, 375, 0.89, next, (p) => {
     p.patch(next, 0.105, 0.312, 0.201, 3.13, [95, 105, 199, 121, 199, 235, 95, 245], 0.175)
     p.patch(next, 0.335, 0.517, 0.09, 3.13, [227, 159, 279, 165, 279, 230, 227, 233], 0.09)
     p.patch(next, 0.54, 0.789, 0.201, 3.13, [323, 146, 401, 159, 401, 217, 323, 226], 0.175)
   }),
-  photo(109, 500, 375, 1.03, (p) => {
+  photo(109, 500, 375, 1.03, next, (p) => {
     p.patch(next, 0.793, 1, 0.201, 3.13, [280, 182, 475, 166, 475, 302, 280, 285], 0.175)
   }),
-  photo(82, 960, 840, 1.18, (p) => {
+  photo(82, 960, 840, 1.18, next, (p) => {
     p.patch(next, 0, 1, 4.36, 8.63, [427, 275, 909, 363, 922, 449, 427, 393], 0.121)
     p.gable(
       span(next, 0.286, 0.566),
@@ -182,6 +198,7 @@ const images = [
       ],
       0.129
     )
+    p.level = base(itsu)
     p.patch(itsu, 0, 1, 4.33, 10.28, [47, 124, 447, 198, 446, 396, 44, 373], 0.094)
     p.gable(
       span(itsu, 0.322, 0.852),
@@ -196,19 +213,20 @@ const images = [
     )
     p.patch(itsu, 0, 1, 2.08, 4.4, [51, 382, 458, 403, 460, 522, 56, 519], 0.185)
   }),
-  photo(80, 960, 720, 1.26, (p) => {
+  photo(80, 960, 720, 1.26, itsu, (p) => {
     p.patch(itsu, 0, 0.698, 0.118, 3.432, [444, 319, 957, 269, 959, 559, 443, 520], 0.197)
     p.patch(itsu, 0.697, 1, 0.119, 3.454, [802, 332, 953, 318, 958, 560, 804, 550], 0.196)
+    p.level = base(jack)
     p.patch(jack, 0, 1, 0.148, 3.694, [79, 353, 262, 344, 262, 506, 82, 489], 0.201)
   }),
-  photo(83, 500, 753, 1.2, (p) => {
+  photo(83, 500, 753, 1.2, jack, (p) => {
     p.patch(jack, 0, 1, 4.35, 16.33, [154, 175, 424, 52, 442, 407, 134, 440], 0.121)
   }),
-  photo(84, 960, 720, 1.51, (p) => {
+  photo(84, 960, 720, 1.51, jack, (p) => {
     p.patch(jack, 0, 1, 3.601, 4.411, [478, 293, 817, 235, 821, 262, 482, 326], 0.173)
   }),
   // Joshua Taylor's old department store wraps onto Market Street.
-  photo(134, 960, 1253, 1.09, (p) => {
+  photo(134, 960, 1253, 1.09, market, (p) => {
     p.patch(market, 0, 0.349, 0.131, 3.491, [530, 726, 898, 698, 949, 1092, 533, 1081], 0.161)
     p.patch(market, 0.349, 0.576, 0.132, 3.493, [196, 761, 382, 741, 359, 1056, 182, 1050], 0.151)
     p.patch(market, 0.575, 0.818, 0.129, 3.487, [238, 766, 363, 747, 354, 1042, 241, 1044], 0.17)
@@ -220,15 +238,15 @@ const images = [
     for (const u of [0.092, 0.156, 0.221])
       p.patch(taylor, u - 0.021, u + 0.021, 8.74, 9.73, [458, 146, 559, 107, 570, 160, 472, 195], 0.153)
   }),
-  photo(103, 500, 375, 1.11, (p) => {
+  photo(103, 500, 375, 1.11, market, (p) => {
     p.patch(market, 0, 1, 4.1, 8.823, [79, 65, 309, 3, 310, 164, 68, 201], 0.112)
   }),
-  photo(804, 960, 1283, 1.04, (p) => {
+  photo(804, 960, 1283, 1.04, scribbler, (p) => {
     p.patch(scribbler, 0, 1, 3.972, 10.32, [309, 183, 635, 180, 674, 751, 259, 751], 0.109)
     p.patch(scribbler, 0, 1, 0.091, 4.061, [253, 763, 676, 763, 692, 1125, 224, 1126], 0.147)
     p.patch(scribbler, 0.073, 0.398, 0.168, 2.565, [533, 879, 652, 880, 652, 1114, 533, 1114], 0.156)
   }),
-  photo(221, 960, 1314, 0.82, (p) => {
+  photo(221, 960, 1314, 0.82, bank, (p) => {
     // Alfred Waterhouse's banded facade. Deep oriels, two shaped gables
     // and the clock sit out from the main wall with independent relief.
     p.patch(bank, 0, 0.813, 1.22, 11.514, [69, 431, 684, 409, 697, 751, 65, 758], 0.133)
@@ -262,7 +280,7 @@ const images = [
       p.patch(wall, 0.122, 0.878, 12.164, 14.632, [696, 289, 749, 286, 750, 344, 695, 347], 0.219)
     }
   }),
-  photo(205, 960, 718, 0.89, (p) => {
+  photo(205, 960, 718, 0.89, annexe, (p) => {
     p.patch(annexe, 0, 0.509, 1.15, 11.504, [560, 314, 692, 295, 715, 619, 569, 616], 0.121)
     p.patch(annexe, 0.506, 1, 1.151, 11.503, [700, 298, 849, 307, 870, 620, 720, 618], 0.118)
     for (const wall of [span(annexe, 0.119, 0.45), span(annexe, 0.601, 0.956), span(returnWall, 0.332, 0.76)]) {
@@ -280,7 +298,7 @@ const images = [
     }
     p.patch(returnWall, 0, 1, 1.148, 11.5, [561, 310, 683, 299, 705, 617, 573, 614], 0.118)
   }),
-  photo(41, 960, 640, 1.24, (p) => {
+  photo(41, 960, 640, 1.24, nave[0], (p) => {
     for (const [i, edge] of nave.entries()) {
       const count = w(edge) > 12 ? 3 : w(edge) > 9 && i !== 3 ? 2 : 1
       for (let j = 0; j < count; j++) {
@@ -288,6 +306,7 @@ const images = [
         p.patch(edge, j / count, (j + 1) / count, 0.018, 1.496, [466, 135, 547, 143, 545, 173, 471, 169], 0.129)
       }
     }
+    p.level = base(railing)
     p.patch(
       [
         [213.745, -208.791],
@@ -301,7 +320,7 @@ const images = [
       0.018
     )
   }),
-  photo(482, 960, 643, 2.31, (p) => {
+  photo(482, 960, 643, 2.31, nave[0], (p) => {
     for (const wall of [nave[9], nave[10], nave[11], nave[0], nave[1], nave[5]]) {
       for (let i = 0; i < 3; i++) {
         p.patch(wall, i / 3, (i + 1) / 3, 6.97, 10.41, [454, 367, 480, 361, 479, 395, 453, 398], 0.173)
@@ -309,8 +328,9 @@ const images = [
       }
     }
   }),
-  photo(129, 500, 583, 1.49, (p) => {
+  photo(129, 500, 583, 1.49, null, (p) => {
     for (const [x, z] of k6) {
+      p.level = terrainHeight(x, z)
       const wall: Wall = [
         [x - 0.108, z - 0.469],
         [x + 0.108, z + 0.469],
@@ -418,7 +438,8 @@ function fosters(k: Kit) {
       })
     for (let i = 0; i < 5; i++) {
       const x = 2.44 + i * 2.476
-      k.at(x, 0, 1.148, 0.937, () =>
+      const y = terrainHeight(...point(bank, x / W, 1.148)) - base(bank)
+      k.at(x, y, 1.148, 0.937, () =>
         bicycle(k, ['#272524', '#434154', '#834735', '#445955', '#7e6d58'][i], i === 1)
       )
     }
@@ -449,7 +470,7 @@ function church(k: Kit) {
     })
   const x = 180.65,
     z = -208.537
-  k.at(x, 0, z, -0.209, () => {
+  k.at(x, base(nave[0]), z, -0.209, () => {
     k.box(0, 13.669, 0, 5.488, 8.8, 5.488, limestone)
     for (const y of [12.557, 16.888, 17.961]) k.box(0, y, 0, 5.714, 0.201, 5.714, shadow)
     for (let i = 0; i < 4; i++)
@@ -464,7 +485,7 @@ function church(k: Kit) {
   })
   // The two K6 telephone kiosks stand at the chancel railing.
   for (const [x, z] of k6)
-    k.at(x, 0, z, 1.797, () => {
+    k.at(x, terrainHeight(x, z), z, 1.797, () => {
       k.box(0, 1.252, 0, 0.903, 2.496, 0.904, 'metal:#7d1e17')
       k.box(0, 0.072, 0, 1.022, 0.145, 1.022, iron)
       for (let i = 0; i < 5; i++)
@@ -472,12 +493,9 @@ function church(k: Kit) {
       for (const u of [-0.475, 0.475])
         for (const v of [-0.474, 0.474]) k.box(u, 1.289, v, 0.057, 2.397, 0.057, 'metal:#96201e')
     })
-  const railing: Wall = [
-    [206.203, -231.44],
-    [214.004, -207.754],
-  ]
   local(k, railing, (W) => {
-    k.box(W * 0.5, 0.164, 0.004, W, 0.29, 0.328, shadow)
+    const low = wallFooting(...railing, base(railing), 0)
+    k.box(W * 0.5, (0.309 + low) / 2, 0.004, W, 0.309 - low, 0.328, shadow)
     for (const y of [0.37, 1.237]) k.box(W * 0.5, y, 0, W, 0.045, 0.069, iron)
     for (let u = 0; u < W; u += 0.184) {
       k.box(u, 0.801, 0, 0.025, 1.067, 0.025, iron)
@@ -488,8 +506,17 @@ function church(k: Kit) {
 function shops(k: Kit) {
   // Fascias, slim posts and mullions follow the glazing plane. Recess the
   // plinth slightly to retain deep shadows beneath the shop windows.
-  function fascia(edge: Wall, h: number, top: number, posts: number[], frame: string, ledge = limestone) {
-    local(k, edge, (W) => {
+  function fascia(
+    edge: Wall,
+    h: number,
+    top: number,
+    posts: number[],
+    frame: string,
+    ledge = limestone,
+    end = 1
+  ) {
+    local(k, edge, (width) => {
+      const W = width * end
       k.box(W * 0.5, 0.114, 0.062, W, 0.224, 0.168, frame)
       k.box(W * 0.5, h, 0.153, W, 0.117, 0.303, frame)
       k.box(W * 0.5, top, 0.095, W, 0.162, 0.332, ledge)
@@ -507,7 +534,7 @@ function shops(k: Kit) {
   fascia(next, 4.47, 8.57, [], iron)
   fascia(itsu, 4.38, 10.25, [0.076, 0.919], '#ded7c9')
   fascia(jack, 4.39, 16.359, [0.065, 0.339, 0.523, 0.675, 0.916], '#44352c')
-  fascia(span(taylor, 0, 0.294), 4.118, 8.81, [0.348, 0.628], 'metal:#1e4432', iron)
+  fascia(taylor, 4.118, 8.81, [0.348, 0.628], 'metal:#1e4432', iron, 0.294)
   fascia(market, 4.12, 8.811, [0.071, 0.416, 0.918], 'metal:#21422c')
   fascia(scribbler, 3.99, 10.316, [0.096, 0.418, 0.623, 0.933], '#929054')
   local(k, taylor, (W) => {
@@ -634,8 +661,8 @@ function Projection({ id, exposure, build }: (typeof images)[number]) {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.nightGlow = nightGlow
       shader.vertexShader =
-        'varying float elevation;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=position.y;')
+        'attribute float localY; varying float elevation;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=localY;')
       shader.fragmentShader =
         'varying float elevation; uniform float nightGlow;\n' +
         shader.fragmentShader.replace(
@@ -661,16 +688,20 @@ function Projection({ id, exposure, build }: (typeof images)[number]) {
   if (!map.image) return null
   return <mesh ref={ref} geometry={geometry} material={material} receiveShadow />
 }
-function Shopfront({ children }: { children: ReactNode }) {
+function Shopfront({ site, children }: { site: string; children: ReactNode }) {
   const ref = usePrepareShader<T.Group>()
-  return <group ref={ref}>{children}</group>
+  return (
+    <group ref={ref} position-y={buildingLevel(site)}>
+      {children}
+    </group>
+  )
 }
 
 const shopfronts = [
   {
     at: bootsFront[0],
     view: (
-      <Shopfront key="wasabi">
+      <Shopfront key="wasabi" site="w1211951052">
         <WasabiCorner />
       </Shopfront>
     ),
@@ -678,7 +709,7 @@ const shopfronts = [
   {
     at: point(bootsFront, 0.5),
     view: (
-      <Shopfront key="boots">
+      <Shopfront key="boots" site="w229676051">
         <SidneyBoots />
       </Shopfront>
     ),
@@ -686,7 +717,7 @@ const shopfronts = [
   {
     at: bootsFront[1],
     view: (
-      <Shopfront key="trinity">
+      <Shopfront key="trinity" site="w1211951045">
         <TrinityChambers />
       </Shopfront>
     ),
@@ -694,7 +725,7 @@ const shopfronts = [
   {
     at: taylor[1],
     view: (
-      <Shopfront key="market">
+      <Shopfront key="market" site="w1099846442">
         <MarketPassage start={point(taylor, 0.294)} corner={taylor[1]} />
       </Shopfront>
     ),

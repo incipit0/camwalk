@@ -1,5 +1,5 @@
 import type Rapier from '@dimforge/rapier3d-compat'
-import { insetCityPoint, type Pose } from '@camwalk/shared'
+import { insetCityPoint, spawn, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import {
   arrivalViews,
@@ -12,9 +12,12 @@ import {
   publicApproach,
 } from '../geo/walkingRoute'
 import { cafe, marketFurniture, fountain } from './CitySurface'
-import { camDeckHeight } from './bridgeProfile'
-import { axisHeight, halfHeight, radius } from './motor'
-import { streetClear } from './streetPlan'
+import { walkHeight } from './walkHeight'
+import { axisHeight, halfHeight, radius, standingEyeHeight } from './motor'
+import { regionalCrossing, streetClear } from './streetPlan'
+import { regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
+import { onRailwayBelowDeck } from './regional/railBoundary'
+import { inCam } from './terrainMesh'
 import { streetObstacles } from './fixtures'
 import { streetViews } from '../geo/previews'
 import type { GroundWalk } from './groundWalk'
@@ -28,6 +31,7 @@ export type Travel = {
   ground?: GroundWalk
   leader?: Leader
   meetSlot?: number
+  meetY?: number
 }
 
 const down = { x: 0, y: -1, z: 0 },
@@ -45,12 +49,62 @@ function facing(point: Vec2) {
   if (distance(point, destinations.dock) < 0.3) return Math.atan2(point[0] + 107.8, point[1] - 274.2)
 }
 
+// Constrain the fixed ray to the intended level. A ray from street level
+// could reach the bank below a bridge. A ray from the sky hits roofs.
+export function probeFloor(world: Rapier.World, rapier: typeof Rapier, x: number, z: number, feet?: number) {
+  const floor = walkHeight(x, z, feet)
+  // Probe from inside the standing capsule. A low soffit can leave
+  // enough clearance for the walker despite being below two metres.
+  const origin = floor + standingEyeHeight
+  const ground = world.castRayAndGetNormal(
+    new rapier.Ray({ x, y: origin, z }, down),
+    standingEyeHeight + 0.25,
+    true,
+    rapier.QueryFilterFlags.ONLY_FIXED
+  )
+  if (!ground || ground.normal.y < 0.75) return
+  const y = origin - ground.timeOfImpact
+  if (Math.abs(y - floor) > 0.25) return
+  if (onRailwayBelowDeck(x, z, radius + 0.04)) {
+    const deck = regionalDeckHeight(x, z)
+    if (deck === undefined || y < deck - 0.25) return
+  }
+  // A lower towpath is valid. The survey under the channel beyond
+  // it is not a landing, even within a bridge's map footprint.
+  if (inCam(x, z) && regionalCrossing(x, z, 0.22, (way) => !!regionalDeck(way, 0))) {
+    const deck = regionalDeckHeight(x, z)
+    if (deck === undefined || y < deck - 0.25) return
+  }
+  return { y, normal: ground.normal }
+}
+
+// A replacement world supplies its own collision. Legacy exports with a
+// floor at Y=0 would drop every new walker several metres below the city
+// used by their peers, arrival pins and interactions.
+export function supportsCitySpawns(world: Rapier.World, rapier: typeof Rapier) {
+  for (const slot of [0, 1]) {
+    const { x, z } = spawn('parade', slot)
+    if (!probeFloor(world, rapier, x, z)) return false
+  }
+  return true
+}
+
 // A map coordinate has no altitude. Check the mapped solids first (a
 // hollow trimesh building may look clear from inside), then find the
 // true surface height and test the whole player against live physics.
-export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: Rapier.RigidBody, point: Vec2) {
+export function safeLanding(
+  world: Rapier.World,
+  rapier: typeof Rapier,
+  player: Rapier.RigidBody,
+  point: Vec2,
+  referenceY?: number
+) {
   if (!inCity(point)) return
   const approach = publicApproach(insetCityPoint(...point, 0.4))
+  // A guard rail can block the exact pin. Keep the rings of replacement
+  // positions on the requested floor, including a towpath below a span.
+  const pinnedLevel =
+    regionalDeckHeight(...approach) === undefined ? undefined : walkHeight(...approach, referenceY)
   const site =
     arrivalViews.find((v) => sameApproach(v.pos, approach)) ??
     (facing(approach) === undefined ? streetViews.find((v) => sameApproach(v.pos, approach)) : undefined)
@@ -62,22 +116,13 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
     if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return
     if (obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
     if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
-    // Start above the local deck. A ray from street level can land on
-    // the ground plane beneath a bridge instead of its walkway.
-    const deck = camDeckHeight(x, z)
-    const origin = (deck ?? 0) + 2
-    const ground = world.castRayAndGetNormal(
-      new rapier.Ray({ x, y: origin, z }, down),
-      origin + 0.1,
-      true,
-      rapier.QueryFilterFlags.ONLY_FIXED
-    )
-    if (!ground || ground.normal.y < 0.75) return
-    const y = origin - ground.timeOfImpact
-    // Reject props and any street plane reached through a missed deck.
-    if (Math.abs(y - (deck ?? 0)) > 0.25) return
-    const centre = { x, y: y + axisHeight + 0.02, z }
-    if (
+    const ground = probeFloor(world, rapier, x, z, referenceY)
+    if (!ground) return
+    if (pinnedLevel !== undefined && Math.abs(ground.y - pinnedLevel) >= 2 * axisHeight) return
+    // On a gradient the lower sphere touches the uphill side first.
+    const feet = ground.y + 0.02 + shape.radius * (1 / ground.normal.y - 1)
+    const centre = { x, y: feet + axisHeight, z }
+    const occupied = () =>
       world.intersectionWithShape(
         centre,
         upright,
@@ -87,11 +132,31 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
         undefined,
         player
       )
-    )
-      return
+    const obstacle = occupied()
+    if (obstacle) {
+      // At a kerb the centre ray may hit the road while the capsule
+      // touches the higher flagstones. Find the support under the full
+      // footprint without shifting an otherwise valid pin sideways.
+      if (obstacle.parent()?.isFixed() === false) return
+      const lift = 0.1
+      centre.y += lift
+      const kerb = world.castShape(
+        centre,
+        upright,
+        down,
+        shape,
+        0.005,
+        lift,
+        true,
+        rapier.QueryFilterFlags.ONLY_FIXED
+      )
+      if (!kerb || kerb.time_of_impact <= 0) return
+      centre.y -= kerb.time_of_impact
+      if (occupied()) return
+    }
     return {
       x,
-      y: y + 0.02,
+      y: centre.y - axisHeight,
       z,
       snapped: distance(point, pos) > 0.001,
       // A bicycle or visitor can force a nearby landing. Re-aim from
@@ -139,9 +204,15 @@ export function safeLanding(world: Rapier.World, rapier: typeof Rapier, player: 
 
 // Advance along the same path drawn by the map. Steering only supplies a
 // desired velocity. Every step still goes through the ordinary controller.
-export function followRoute(start: Pose, point: Vec2, path = walkingRoute([start.x, start.z], point)) {
+export function followRoute(
+  start: Pose,
+  point: Vec2,
+  targetY?: number,
+  path = walkingRoute([start.x, start.z], point, start.y, targetY)
+) {
   let index = 1,
     best = Infinity,
+    descending = false,
     stalled = 0
   return {
     // Streaming can inspect upcoming bends without steering or advancing the walker.
@@ -161,11 +232,14 @@ export function followRoute(start: Pose, point: Vec2, path = walkingRoute([start
           stalled = 0
           continue
         }
+        // A sprint over the crest of a steep flight can launch the
+        // capsule clear of the steps. Check the grade once per leg.
+        if (best === Infinity) descending = d < 8 && walkHeight(p.x, p.z) - walkHeight(x, z) > d * 0.3
         if (d < best - 0.035) {
           best = d
           stalled = 0
         } else if ((stalled += dt) > 1.6) return 'blocked' as const
-        const scale = Math.min(speed / d, 1 / dt)
+        const scale = Math.min((descending ? Math.min(speed, 4) : speed) / d, 1 / dt)
         return { x: dx * scale, z: dz * scale }
       }
       return 'arrived' as const

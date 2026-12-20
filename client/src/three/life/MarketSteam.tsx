@@ -1,13 +1,14 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { marketStalls } from '@camwalk/shared'
+import { marketStalls, terrainHeight } from '@camwalk/shared'
 
 // The single cup and the griddle share a spot on the right of the worktop.
 const hot = marketStalls
   .filter((s) => s.kind === 'coffee' || s.kind === 'grill')
   .map(({ x, z, yaw, kind, id }) => ({
     x: x + 0.82 * Math.cos(yaw) - 0.48 * Math.sin(yaw),
+    y: terrainHeight(x, z),
     z: z - 0.82 * Math.sin(yaw) - 0.48 * Math.cos(yaw),
     width: kind === 'grill' ? 0.19 : 0.073,
     id,
@@ -36,7 +37,7 @@ export function MarketSteam() {
         wisp.scale.set(r, 0.153 * spread, 1)
         wisp.position.set(
           stove.x + 0.047 * Math.sin(t * 2 + u * 5) + u * u * 0.1,
-          1.08 + u * 0.62,
+          stove.y + 1.08 + u * 0.62,
           stove.z + stove.width * Math.cos(i * 4 + t) * (1 + u)
         )
         wisp.updateMatrix()

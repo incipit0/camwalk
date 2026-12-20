@@ -1,0 +1,128 @@
+import type { Feature } from '../../geo'
+import gaps from '../../geo/footwayGaps.json'
+import type { Kit } from '../kit'
+import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
+export { localFootway, roadSection, streets } from './roadSection'
+
+type Point = [number, number, number]
+type Top = (a: Point, b: Point, c: Point, d: Point) => void
+
+// The north approach of the Hills Road deck already carries this entire
+// road span and its parallel footway. A second copy at ground level cuts
+// across the guided busway and cycle track underneath the bridge.
+export function onHillsApproach(f: Feature, index: number) {
+  return (f.id === 'w108856417' && index === 1) || (f.id === 'w1558210077' && index === 0)
+}
+
+// Extra intersections on skew or divided roads come from the offline
+// tools/terrain/footway-gaps.ts projection, in decimetres along each side.
+const extra: Record<string, number[][]> = gaps
+function stationsAt(cuts: number[], extra: number[] = []) {
+  const openings = cuts.map((s) => [s - clearance, s + clearance])
+  for (let i = 0; i < extra.length; i += 2) openings.push([extra[i] / 10, extra[i + 1] / 10])
+  openings.sort((a, b) => a[0] - b[0])
+  const knots: number[] = []
+  for (const [a, b] of openings) {
+    const n = knots.length
+    if (n && a - ramp <= knots[n - 1]) {
+      knots[n - 2] = Math.max(b, knots[n - 2])
+      knots[n - 1] = knots[n - 2] + ramp
+    } else knots.push(a - ramp, a, b, b + ramp)
+  }
+  return knots
+}
+const bands = new Map<Feature, number[][]>()
+for (const [f, { cuts }] of profiles) {
+  const [l, r] = extra[f.id] ?? []
+  const left = stationsAt(cuts, l)
+  bands.set(f, [left, l?.length || r?.length ? stationsAt(cuts, r) : left])
+}
+
+// The surveyed hardstandings in chestertonRoad and shopPaving continue
+// under the rear of the public flags. Fall to the apron along the shared
+// edge. The first and last indices refer to stations on the mapped way.
+const aprons: Record<string, [side: number, first: number, last: number] | undefined> = {
+  w3992968: [-1, 0, 2], // Chesterton Road, Boathouse
+  w27421490: [-1, 2, 3], // Tivoli and No. 22
+  w894616968: [-1, 0, 1], // Hills Road
+  w147495430: [1, 1, 2], // Hobson House, both branches of St Andrew's Street
+  w3986748: [-1, 0, 3],
+  w3987006: [-1, 6, 7], // New Street
+}
+
+// Keep the first 4.6 metres at either end low for intersecting lanes and
+// service entrances. Carry the ramp through short bends within the way.
+export function raisedFootway(
+  f: Feature,
+  index: number,
+  side: number,
+  section: ReturnType<typeof roadSection>,
+  k?: Kit,
+  emit?: Top
+) {
+  const profile = profiles.get(f)
+  if (!profile || f.tags.sidewalk === (side < 0 ? 'right' : 'left') || onHillsApproach(f, index)) return false
+  const { stations } = profile
+  const knots = bands.get(f)![side < 0 ? 0 : 1]
+  const { point, d, half } = section
+  if (d < 0.01) return false
+  const start = stations[index],
+    stop = stations[index + 1]
+  const width = footWidth(f)
+  const apron = aprons[f.id]
+  const fall = (i: number) => (apron && apron[0] === side && i >= apron[1] && i <= apron[2] ? -0.067 : 0.036)
+  const crossA = fall(index),
+    crossB = fall(index + 1)
+  const rise = (s: number) => {
+    for (let i = 0; i < knots.length; i += 4)
+      if (s > knots[i] && s < knots[i + 3]) return Math.max(0, knots[i + 1] - s, s - knots[i + 2]) / ramp
+    return 1
+  }
+  function band(a: number, b: number) {
+    const u = (a - start) / d,
+      v = (b - start) / d
+    const l = rise(a),
+      r = rise(b)
+    if (!k && !(l || r)) return
+    // Ordinarily the flags drain to the lip with a 1.9–2.4% fall. At
+    // a continuous frontage the back meets the flush paving instead.
+    // The kerbstone and flags split the same surface for rendering.
+    const pos = (t: number, q: number, h: number) =>
+      point(t, side * (half + q), -0.037 + h * (0.067 + (crossA + t * (crossB - crossA)) * (q / width)))
+    const frontA = pos(u, 0, l),
+      frontB = pos(v, 0, r)
+    const backA = pos(u, width, l),
+      backB = pos(v, width, r)
+    emit?.(frontA, backA, backB, frontB)
+    if (!k) return
+    function quad(p: Point, q: Point, r: Point, s: Point, material: string) {
+      k!.tri(p, q, r, material)
+      k!.tri(p, r, s, material)
+    }
+    const capA = pos(u, 0.17, l),
+      capB = pos(v, 0.17, r)
+    quad(frontA, capA, capB, frontB, 'stone:#b2ada3')
+    quad(capA, backA, backB, capB, 'pavement:#cbc5b9')
+    if (l || r) {
+      quad(pos(u, 0, 0), frontA, frontB, pos(v, 0, 0), 'stone:#807a6f')
+      if (backA[1] > -0.037 || backB[1] > -0.037)
+        quad(backA, pos(u, width, 0), pos(v, width, 0), backB, 'stone:#8d887c')
+    }
+  }
+  let prev = start
+  for (const s of knots)
+    if (s > prev && s < stop) {
+      band(prev, s)
+      prev = s
+    }
+  band(prev, stop)
+  return true
+}
+
+export function eachRegionalFootway(emit: Top) {
+  for (const [f, { stations }] of profiles)
+    for (let i = 0; i < stations.length - 1; i++) {
+      const section = roadSection(f, i)
+      for (const side of [-1, 1]) raisedFootway(f, i, side, section, undefined, emit)
+    }
+}

@@ -7,7 +7,8 @@ import { region } from '../../client/src/geo/region'
 import { distance, resolveWaypoint } from '../../client/src/geo/walkingRoute'
 import four from '../../client/src/three/blocks/w915481006'
 import one from '../../client/src/three/blocks/w455715705'
-import { collisionSurface } from '../../client/src/three/CitySurface'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { Kit } from '../../client/src/three/kit'
 import { halfHeight, pedestrian, radius, standingEyeHeight } from '../../client/src/three/motor'
 import { followRoute, safeLanding } from '../../client/src/three/navigation'
@@ -66,26 +67,20 @@ test('Walk and land under the colonnades, stopping at the rendered doors', async
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   const motor = pedestrian(world)
-  const ground = collisionSurface()
   try {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(ground.getAttribute('position').array),
-        Uint32Array.from(ground.index!.array)
-      )
-    )
+    cityCollision().attach(world, R)
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
     const capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), body)
     const p = spawn('parade', 0)
     function place([x, z]: Vec2) {
-      Object.assign(p, { x, y: 0.02, z })
+      Object.assign(p, { x, y: walkHeight(x, z) + 0.02, z })
       motor.place(body, p)
       world.step()
     }
     function move(x: number, z: number) {
       motor.move(body, capsule, p, x, z, false)
       world.step()
-      assert.ok(Math.abs(p.y) < 0.08)
+      assert.ok(Math.abs(p.y - walkHeight(p.x, p.z)) < 0.08)
     }
     const shops = frontage(one).doors,
       offices = frontage(four).doors
@@ -113,7 +108,7 @@ test('Walk and land under the colonnades, stopping at the rendered doors', async
       const gap = distance([p.x, p.z], at(0, 0))
       assert.ok(gap > radius && gap < radius + 0.23, 'Door gap ' + gap + ' at ' + threshold)
       const hit = world.castRay(
-        new R.Ray({ x: p.x, y: standingEyeHeight, z: p.z }, { x: dir[0], y: 0, z: dir[1] }),
+        new R.Ray({ x: p.x, y: p.y + standingEyeHeight, z: p.z }, { x: dir[0], y: 0, z: dir[1] }),
         1,
         true,
         R.QueryFilterFlags.ONLY_FIXED
@@ -150,7 +145,6 @@ test('Walk and land under the colonnades, stopping at the rendered doors', async
       }
     }
   } finally {
-    ground.dispose()
     motor.dispose()
     world.free()
   }

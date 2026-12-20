@@ -3,7 +3,8 @@ import type { Ray } from 'three'
 import type { Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import { distance, walkingRoute } from '../geo/walkingRoute'
-import { camDeckHeight } from './bridgeProfile'
+import { probeFloor } from './navigation'
+import { walkHeight } from './walkHeight'
 import { axisHeight, halfHeight, radius } from './motor'
 import { streetClear } from './streetPlan'
 import type { WalkPoint } from './WalkMarker'
@@ -15,7 +16,7 @@ export function groundWalk(
   world: Rapier.World,
   rapier: typeof Rapier,
   ray: Ray,
-  start: Pick<Pose, 'x' | 'z'>,
+  start: Pick<Pose, 'x' | 'y' | 'z'>,
   range: number
 ): GroundWalk | undefined {
   const fixed = rapier.QueryFilterFlags.ONLY_FIXED
@@ -23,7 +24,8 @@ export function groundWalk(
   const hit = world.castRayAndGetNormal(cast, range, true, fixed)
   if (!hit || hit.normal.y < 0.75) return
   const { x, y, z } = cast.pointAt(hit.timeOfImpact)
-  if (Math.abs(y - (camDeckHeight(x, z) ?? 0)) > 0.25 || !streetClear(x, z, radius + 0.04)) return
+  const floor = probeFloor(world, rapier, x, z, y)
+  if (!floor || Math.abs(y - floor.y) > 0.02 || !streetClear(x, z, radius + 0.04)) return
 
   const from: Vec2 = [start.x, start.z]
   const to: Vec2 = [x, z]
@@ -32,7 +34,7 @@ export function groundWalk(
   // still handles the actual steps, slopes, and moving obstacles.
   const shape = new rapier.Capsule(halfHeight - 0.12, radius + 0.01)
   const upright = { x: 0, y: 0, z: 0, w: 1 }
-  const centre = ([x, z]: Vec2) => ({ x, y: (camDeckHeight(x, z) ?? 0) + axisHeight + 0.14, z })
+  const centre = ([x, z]: Vec2) => ({ x, y: walkHeight(x, z, y) + axisHeight + 0.14, z })
   if (world.intersectionWithShape(centre(to), upright, shape, fixed)) return
   function clear(a: Vec2, b: Vec2) {
     const origin = centre(a)
@@ -59,7 +61,7 @@ export function groundWalk(
         return { target, path: [from, via, to] }
     }
   }
-  const path = walkingRoute(from, to)
+  const path = walkingRoute(from, to, start.y, y)
   if (!path.length) return
   if (path.length > 2 && clear(from, path[2])) path.splice(1, 1)
   const last = path.at(-1)!

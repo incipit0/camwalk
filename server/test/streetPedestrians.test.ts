@@ -9,6 +9,42 @@ import { active, motion, pedestrians, surveyPedestrians } from '../../client/src
 import { crowd } from '../../client/src/three/People'
 import { sidneyFurniture } from '../../client/src/three/SidneyPaving'
 import { nearest, streetAxes, streetClear } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
+
+test('Each walker, listener and trader keeps a sole planted on the local surface', () => {
+  const people = crowd(true)
+  const batches = people.group.children as T.InstancedMesh[]
+  const shoes = batches.find((m) => m.geometry instanceof T.SphereGeometry)!
+  const matrix = new T.Matrix4()
+  const scale = new T.Vector3()
+  try {
+    for (const time of [0, 3.4, 10.421, 43.72]) {
+      people.update(time)
+      const clearances: number[] = []
+      for (let i = 0; i < shoes.count; i++) {
+        shoes.getMatrixAt(i, matrix)
+        scale.setFromMatrixScale(matrix)
+        // The shoe soles share the sphere batch with heads, fingers and
+        // accessories. Their proportions are independent of actor scale.
+        if (
+          !scale.x ||
+          Math.abs(scale.y / scale.x - 0.018 / 0.064) > 1e-5 ||
+          Math.abs(scale.z / scale.x - 0.134 / 0.064) > 1e-5
+        )
+          continue
+        const e = matrix.elements
+        clearances.push(e[13] - scale.y - walkHeight(e[12], e[14]))
+      }
+      assert.equal(clearances.length, 2 * batches[0].count)
+      for (let i = 0; i < clearances.length; i += 2) {
+        const low = Math.min(clearances[i], clearances[i + 1])
+        assert.ok(Math.abs(low) < 0.001, `walker ${i / 2} at ${time} s has sole clearance ${low} m`)
+      }
+    }
+  } finally {
+    people.dispose()
+  }
+})
 
 test('Pedestrian paths clear buildings, furniture, shared seats and moving traffic', () => {
   const obstacles = [

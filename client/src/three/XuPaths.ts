@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
 import { city, type Vec2 } from '../geo'
 import { xuGardenSite, xuZhimo as stone } from '../geo/xuZhimo'
 import type { Kit } from './kit'
@@ -111,7 +112,9 @@ export function xuPaths(k: Kit, avenue: Vec2[]) {
     if (i === avenue.length - 2) {
       const end = (side: number): Point => {
         const [x, z] = deck.point(1, side * deck.w)
-        return [x, deck.height(1), z]
+        // This path is draped on the terrain. Its last two vertices
+        // meet the absolute bridge surface at the west parapets.
+        return [x, deck.height(1) - terrainHeight(x, z), z]
       }
       // Continue the same flagstone courses as the preceding strip.
       const left: Vec2 = [-w, a.along],

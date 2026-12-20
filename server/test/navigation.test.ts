@@ -13,6 +13,7 @@ import {
   southPoint,
   southSlots,
   spawn,
+  terrainHeight,
   withinCity,
 } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
@@ -45,13 +46,14 @@ import {
   searchWaypoints,
 } from '../../client/src/geo/walkingRoute'
 import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
-import { collisionSurface, fountain } from '../../client/src/three/CitySurface'
-import { collegeGeometry } from '../../client/src/three/Pembroke'
-import { gate, collegeYaw } from '../../client/src/three/pembrokePlan'
+import { fountain } from '../../client/src/three/CitySurface'
+import { attachWalkSurfaces } from '../../tools/verification/walkSurfaces.mjs'
 import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
-import { safeLanding, followRoute } from '../../client/src/three/navigation'
+import { safeLanding, followRoute, probeFloor } from '../../client/src/three/navigation'
 import { groundWalk } from '../../client/src/three/groundWalk'
-import { bridgeSection, raised, camDeckHeight } from '../../client/src/three/bridgeProfile'
+import { besideLeader, companionLanding, invitationTrip } from '../../client/src/three/companions'
+import { anchorSteps, bridgeSection, raised } from '../../client/src/three/bridgeProfile'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
 import { nearbyStreet, occupies, streetClear } from '../../client/src/three/streetPlan'
@@ -62,20 +64,7 @@ let world: R.World, player: R.RigidBody, capsule: R.Collider, motor: ReturnType<
 before(async () => {
   await R.init()
   world = new R.World({ x: 0, y: -20, z: 0 })
-  for (const [geometry, x, z, angle] of [
-    [collisionSurface(), 0, 0, 0],
-    [collegeGeometry(), ...gate, collegeYaw],
-  ] as const) {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(geometry.getAttribute('position').array),
-        Uint32Array.from(geometry.index!.array)
-      )
-        .setTranslation(x, 0, z)
-        .setRotation({ x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) })
-    )
-    geometry.dispose()
-  }
+  attachWalkSurfaces(world)
   player = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
   capsule = world.createCollider(R.ColliderDesc.capsule(halfHeight, radius), player)
   motor = pedestrian(world)
@@ -86,8 +75,8 @@ after(() => {
   world?.free()
 })
 
-function land(point: Vec2) {
-  const to = safeLanding(world, R, player, point)
+function land(point: Vec2, referenceY?: number) {
+  const to = safeLanding(world, R, player, point, referenceY)
   assert.ok(to, 'No landing near ' + point)
   const p = { ...spawn('parade', 0), x: to.x, y: to.y, z: to.z }
   motor.place(player, p)
@@ -95,7 +84,10 @@ function land(point: Vec2) {
   for (let i = 0; i < 30; i++) {
     motor.move(player, capsule, p, 0, 0, false)
     world.step()
-    assert.ok(p.y >= -0.03 && Math.abs(p.y - to.y) < 0.1, 'Missed ground at ' + JSON.stringify(p))
+    assert.ok(
+      p.y >= walkHeight(p.x, p.z, referenceY) - 0.03 && Math.abs(p.y - to.y) < 0.1,
+      'Missed ground at ' + JSON.stringify(p)
+    )
   }
   assert.ok(streetClear(p.x, p.z))
   return { p, snapped: to.snapped }
@@ -134,12 +126,65 @@ test('Repeated jumps at the Darwin Green fence joint keep the capsule inside', (
   for (let i = 0; i < 150; i++) {
     motor.move(player, capsule, p, dx, dz, true)
     world.step()
-    high = Math.max(high, p.y)
+    high = Math.max(high, p.y - walkHeight(p.x, p.z))
     assert.ok(withinCity(p.x, p.z, radius))
   }
   assert.ok(high > 0.7 && high < 1, 'Unexpected jump height ' + high)
   assert.ok(distance([p.x, p.z], joint) < 0.5)
 })
+test('Pins along the private Bridge of Sighs lead to its public viewpoint', () => {
+  const view = resolveWaypoint('Bridge of Sighs')!.pos
+  const way = region.roads.find((f) => f.id === 'w172186487')!
+  const middle: Vec2 = [-117.7, -490.7]
+  assert.equal(streetClear(...middle), false)
+  for (const pin of [...way.points, middle, [-138.49, -496.32] as Vec2]) {
+    assert.deepEqual(publicApproach(pin), view)
+    const landing = safeLanding(world, R, player, pin)
+    assert.ok(landing && landing.snapped && distance([landing.x, landing.z], view) < 0.02)
+  }
+  const path = walkingRoute(destinations.parade, middle)
+  assert.ok(path.length > 1 && distance(path.at(-1)!, view) < 1)
+  assert.ok(path.every((p) => distance(p, middle) > 8))
+})
+
+test('Rail reserves are fenced below an overpass with the upper deck open to arrivals', () => {
+  // Outer track under Hills Road, a siding under Mill Road, Coldhams
+  // Lane and Carter Bridge. The outward rays meet the restored fences.
+  for (const [x, z, dx, dz] of [
+    [1201.531, 1483.462, -0.386, -0.923],
+    [1626.114, 601.076, 0.904, 0.429],
+    [2028.279, -346.808, 0.914, 0.405],
+    [1485.449, 906.946, 0.974, 0.227],
+  ]) {
+    const y = terrainHeight(x, z)
+    assert.equal(probeFloor(world, R, x, z, y), undefined)
+    const deck = safeLanding(world, R, player, [x, z])
+    assert.ok(deck && !deck.snapped && deck.y > y + 3)
+    const ray = new R.Ray({ x, y: y + 0.7, z }, { x: dx, y: 0, z: dz })
+    const hit = world.castRay(ray, 3.1, true, R.QueryFilterFlags.ONLY_FIXED)
+    assert.ok(hit && hit.timeOfImpact > 2.1)
+  }
+})
+
+test('A low soffit can clear the capsule even when it is below two metres', () => {
+  const pin: Vec2 = [5.723, -25.733]
+  const [x, z] = pin
+  const y = walkHeight(x, z)
+  const soffit = world.createCollider(R.ColliderDesc.cuboid(1, 0.05, 1).setTranslation(x, y + 1.85, z))
+  try {
+    world.step()
+    const open = safeLanding(world, R, player, pin, y)
+    assert.ok(open && !open.snapped && Math.abs(open.y - y) < 0.05)
+    soffit.setTranslation({ x, y: y + 1.7, z })
+    world.step()
+    const blocked = safeLanding(world, R, player, pin, y)
+    assert.ok(!blocked || blocked.snapped)
+  } finally {
+    world.removeCollider(soffit, true)
+    world.step()
+  }
+})
+
 test('Teleport preserves open pins, finds bridge elevation and redirects blocked pins to the King’s Parade shopfronts', () => {
   const pin: Vec2 = [5.723, -25.733]
   const { p, snapped } = land(pin)
@@ -292,7 +337,9 @@ test('Public museums and theatres have reachable exterior approaches and face th
 })
 test('A displaced landmark arrival still faces the same subject', () => {
   const site = landmarkSites.find((s) => s.name === 'DNA Double Helix 1953')!
-  const block = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(site.pos[0], 0.45, site.pos[1]))
+  const block = world.createRigidBody(
+    R.RigidBodyDesc.fixed().setTranslation(site.pos[0], walkHeight(...site.pos) + 0.45, site.pos[1])
+  )
   world.createCollider(R.ColliderDesc.cuboid(0.34, 0.45, 0.34), block)
   world.step()
   try {
@@ -431,7 +478,7 @@ test('Rapier and automatic walking agree on the open passage through Gibbs’ Bu
     for (let i = 0; i < 600; i++) {
       motor.move(player, capsule, p, -4, 0.42, false)
       world.step()
-      assert.ok(Math.abs(p.y) < 0.1, 'lost ground at ' + JSON.stringify(p))
+      assert.ok(Math.abs(p.y - walkHeight(p.x, p.z)) < 0.1, 'lost ground at ' + JSON.stringify(p))
     }
     return p.x
   }
@@ -440,7 +487,7 @@ test('Rapier and automatic walking agree on the open passage through Gibbs’ Bu
 })
 test('Teleport avoids both fixed furniture and dynamic props', () => {
   for (const type of [R.RigidBodyDesc.fixed(), R.RigidBodyDesc.dynamic()]) {
-    const prop = world.createRigidBody(type.setTranslation(5, 0.4, -12))
+    const prop = world.createRigidBody(type.setTranslation(5, walkHeight(5, -12) + 0.4, -12))
     world.createCollider(R.ColliderDesc.cuboid(0.45, 0.4, 0.45), prop)
     world.step()
     try {
@@ -481,14 +528,14 @@ test('Ground clicks on King’s Parade walk straight to the mark, even within a 
   for (const metres of [0.19, 7.42]) {
     const { p } = land(destinations.parade)
     const end: Vec2 = [p.x, p.z - metres]
-    const eye = new Vector3(p.x + 1, 2.1, p.z + 3.8)
-    const ray = new Ray(eye, new Vector3(end[0], 0, end[1]).sub(eye).normalize())
+    const eye = new Vector3(p.x, p.y + 2.1, p.z + 3.8)
+    const ray = new Ray(eye, new Vector3(end[0], walkHeight(...end), end[1]).sub(eye).normalize())
     const walk = groundWalk(world, R, ray, p, 60)
     assert.ok(walk)
     const { target, path } = walk
     assert.ok(distance([target.x, target.z], end) < 0.01)
     assert.deepEqual(path.at(-1), [target.x, target.z])
-    const guide = followRoute(p, end, path)
+    const guide = followRoute(p, end, target.y, path)
     for (let i = 0; ; i++) {
       assert.ok(i < 130, 'Took a detour on clear pavement')
       const motion = guide.step(p, 4, world.timestep)
@@ -506,7 +553,7 @@ test('Ground clicks on King’s Parade walk straight to the mark, even within a 
 })
 test('Ground clicks reject sky and stop at the first shop wall instead of selecting pavement beyond it', () => {
   const { p } = land(destinations.parade)
-  const eye = new Vector3(p.x, standingEyeHeight, p.z)
+  const eye = new Vector3(p.x, p.y + standingEyeHeight, p.z)
   assert.equal(groundWalk(world, R, new Ray(eye, new Vector3(0, 1, 0)), p, 60), undefined)
   const wall = new Ray(eye, new Vector3(1, -0.1, 0).normalize())
   assert.equal(groundWalk(world, R, wall, p, 60), undefined)
@@ -515,10 +562,10 @@ test('Ground clicks take a short walk round the market fountain without leaving 
   const [x, z] = fountain
   const { p } = land([x - 4, z])
   const end: Vec2 = [x + 4, z]
-  const ray = new Ray(new Vector3(x + 4, 3, z), new Vector3(0, -1, 0))
+  const ray = new Ray(new Vector3(x + 4, p.y + 3, z), new Vector3(0, -1, 0))
   const walk = groundWalk(world, R, ray, p, 60)
   assert.ok(walk)
-  const guide = followRoute(p, end, walk.path)
+  const guide = followRoute(p, end, walk.target.y, walk.path)
   for (let step = 0; step < 200; step++) {
     const motion = guide.step(p, 4, world.timestep)
     if (motion === 'arrived') break
@@ -533,7 +580,7 @@ test('Ground clicks distinguish the raised King’s College Bridge deck from the
   const { point, height } = bridgeSection(city.bridges.find((bridge) => bridge.id === 'w12727892')!)
   const { p } = land(point(0.35, 0))
   const down = ([x, z]: Vec2) =>
-    groundWalk(world, R, new Ray(new Vector3(x, 6, z), new Vector3(0, -1, 0)), p, 60)
+    groundWalk(world, R, new Ray(new Vector3(x, p.y + 6, z), new Vector3(0, -1, 0)), p, 60)
   const deck = down(point(0.5, 0))
   assert.ok(deck && Math.abs(deck.target.y - height(0.5)) < 0.01)
   assert.equal(down(point(0.5, 8)), undefined)
@@ -575,9 +622,9 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
     assertGuidedWalk(destinationsWithShops[from], destinationsWithShops[to], speed, to)
   }
 })
-function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) {
-  const { p } = land(start)
-  const guide = followRoute(p, end)
+function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string, fromY?: number, toY?: number) {
+  const { p } = land(start, fromY)
+  const guide = followRoute(p, end, toY)
   const upcoming = [...guide.waypoints()]
   const last = upcoming.at(-1)!
   assert.ok(distance([last[0], last[1]], end) < 1.5)
@@ -597,7 +644,8 @@ function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string) 
     assert.ok(Math.hypot(move.x, move.z) <= speed + 0.001)
     motor.move(player, capsule, p, move.x, move.z, false)
     world.step()
-    assert.ok(p.y >= -0.032 && (p.y < 1.9 || p.y < (camDeckHeight(p.x, p.z) ?? 0) + 0.2))
+    const dy = p.y - walkHeight(p.x, p.z, p.y)
+    assert.ok(dy >= -0.032 && dy < 0.2, label + ' off ground by ' + dy + ' at ' + JSON.stringify(p))
   }
 }
 test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back onto the path', () => {
@@ -625,7 +673,32 @@ test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back 
   for (let i = 0; i < 30; i++) pace(0, -4)
   assert.ok(Math.abs(across()) < 0.2 && shoreward() > 3.7)
   for (let i = 0; i < 50; i++) pace(-4)
-  assert.ok(distance([p.x, p.z], berth.pos) < 0.7 && Math.abs(p.y) < 0.03)
+  assert.ok(distance([p.x, p.z], berth.pos) < 0.7 && Math.abs(p.y - walkHeight(p.x, p.z)) < 0.03)
+})
+test('Map walks use the gangway, stairs and open bank to reach the actual hire decks', () => {
+  const terrace = resolveWaypoint('Anchor Terrace')!.pos
+  assert.equal(land(terrace).snapped, false)
+  for (const speed of [4, 12.8]) {
+    const stop = assertGuidedWalk(destinations.parade, terrace, speed, 'Anchor Terrace')
+    assert.ok(Math.abs(stop.y - walkHeight(...terrace)) < 0.03)
+    assert.ok(distance([stop.x, stop.z], terrace) < 0.2)
+    assertGuidedWalk(terrace, destinations.parade, speed, 'ascending from Anchor Terrace')
+    assertGuidedWalk(anchorSteps.side(0, 0.6), terrace, speed, 'replanning on the steps')
+    assertGuidedWalk(terrace, anchorSteps.side(0, 0.4), speed, 'meeting someone on the steps')
+  }
+  const decks = [
+    millSlots.map((u) => millPoint(u, -0.75)),
+    anchorSlots.map((u) => dockPoint(u, 0.1)),
+    southSlots.map((u) => southPoint(u - 0.7, 0.65)),
+  ]
+  for (const [i, stops] of decks.entries()) {
+    const { name, pos } = hireApproaches[i]
+    for (const stop of stops) {
+      assertGuidedWalk(pos, stop, 5.5, name + ' out')
+      assertGuidedWalk(stop, pos, 5.5, name + ' back')
+    }
+    assertGuidedWalk(stops[0], stops.at(-1)!, 5.5, name + ' along deck')
+  }
 })
 test('Walk onto every hire punt and back via the three landing stages', () => {
   const [mill, anchor, granta] = hireApproaches
@@ -635,7 +708,7 @@ test('Walk onto every hire punt and back via the three landing stages', () => {
   }
   const routes = [
     ...millSlots.map((u) => [mill.pos, millPoint(millGate.u, -0.75), millPoint(u, -0.75)]),
-    ...anchorSlots.map((u) => [anchor.pos, dockPoint(-0.5, -3.1), dockPoint(-0.5, 0.1), dockPoint(u, 0.1)]),
+    ...anchorSlots.map((u) => [anchor.pos, anchorSteps.side(0, 1.08), dockPoint(1.4, 0.1), dockPoint(u, 0.1)]),
     ...southSlots.map((u) => [granta.pos, southPoint(u - 0.7, -2.2), southPoint(u - 0.7, 0.88)]),
   ]
   assert.equal(routes.length, hireBerths.length)
@@ -1061,6 +1134,79 @@ test('Rapier auto-walk crosses the centre, reaches both sides of the railway and
     assertGuidedWalk(resolveWaypoint(from)!.pos, resolveWaypoint(to)!.pos, 7.5, from + ' to ' + to)
   }
 })
+test('A route or a teleport close to the parapet stays on the intended side of the deck', () => {
+  const edge: Vec2 = [1712.9583, -1098.5942]
+  const away: Vec2 = [1711.02, -1102.86]
+  const level = walkHeight(...edge)
+  assert.ok(level - terrainHeight(...edge) > 2)
+  for (const [a, b] of [
+    [edge, away],
+    [away, edge],
+  ]) {
+    const path = walkingRoute(a, b, walkHeight(...a), walkHeight(...b))
+    assert.ok(path.length && path.every((p) => Math.abs(walkHeight(...p) - level) < 0.5))
+    assertGuidedWalk(a, b, 5.5, 'Equiano Bridge')
+  }
+  const rail: Vec2 = [566.38855, -1053.27346]
+  const upper = land(rail)
+  assert.ok(upper.snapped && Math.abs(upper.p.y - walkHeight(...rail)) < 0.1)
+  // A little farther south the towpath is open under the parapet.
+  const towpath: Vec2 = [566.8, -1017.6]
+  const lower = land(towpath, 1.2)
+  assert.ok(lower.p.y < walkHeight(...towpath) - 3)
+})
+test('Routes on Victoria Avenue and its towpath use the ramp even at identical map positions', () => {
+  const here: Vec2 = [564, -1017.6]
+  const upper = walkHeight(...here),
+    lower = walkHeight(...here, 1.16)
+  assert.ok(upper > lower + 3.5)
+  // Repeat with a warm route cache. The same X/Z on a different floor
+  // must not be mistaken for the final cell on the previous journey.
+  for (const [from, to] of [
+    [lower, upper],
+    [upper, lower],
+    [lower, upper],
+  ]) {
+    const path = walkingRoute(here, here, from, to)
+    const length = path.slice(1).reduce((s, p, i) => s + distance(path[i], p), 0)
+    assert.ok(length > 65 && length < 130, 'unexpected crossing distance ' + length)
+    const end = assertGuidedWalk(here, here, 5.5, 'towpath to bridge or back', from, to)
+    assert.ok(Math.abs(end.y - to) < 0.1)
+  }
+})
+test('Running down the west steps of Crusoe Bridge follows the full flight', () => {
+  const [top, foot] = region.roads.find((way) => way.id === 'w104111897')!.points
+  const length = distance(top, foot)
+  const dx = (foot[0] - top[0]) / length,
+    dz = (foot[1] - top[1]) / length
+  // Cross the break in grade at several phases of the physics tick.
+  for (const runUp of [0.8, 0.857, 0.95]) {
+    const { p } = land([top[0] - runUp * dx, top[1] - runUp * dz])
+    let travelled = -runUp
+    for (let i = 0; i < 60 && travelled < length - 0.15; i++) {
+      motor.move(player, capsule, p, dx * 12.8, dz * 12.8, false)
+      world.step()
+      const gap = p.y - walkHeight(p.x, p.z, p.y)
+      assert.ok(gap > -0.03 && gap < 0.13, 'lost contact with the steps by ' + gap)
+      travelled = (p.x - top[0]) * dx + (p.z - top[1]) * dz
+    }
+    assert.ok(travelled >= length - 0.15, 'did not reach the foot of the stairs')
+  }
+})
+test('Jesus Lock stays directly connected across the 1.65 m footbridge', () => {
+  const way = region.roads.find((way) => way.id === 'w30335817')!
+  const a = way.points[0],
+    b = way.points.at(-1)!
+  for (const [from, to] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const path = walkingRoute(from, to)
+    const length = path.slice(1).reduce((s, p, i) => s + distance(path[i], p), 0)
+    assert.ok(length > 50 && length < 60, 'unexpected footbridge route ' + length)
+    assertGuidedWalk(from, to, 5.5, 'Jesus Lock')
+  }
+})
 test('Rapier reaches all Green Street approaches in order and crosses the bend in both directions', () => {
   const east = resolveWaypoint('Green Street')!.pos
   let here = east
@@ -1095,7 +1241,7 @@ test('The player can stand on and take a step from every fixed street survey vie
     for (let j = 0; j < 18; j++) {
       motor.move(player, capsule, p, (4 * dx) / d, (4 * dz) / d, false)
       world.step()
-      assert.ok(p.y >= -0.032, id + ' below ground')
+      assert.ok(p.y >= walkHeight(p.x, p.z) - 0.032, id + ' below ground')
     }
     if (((p.x - pos[0]) * dx + (p.z - pos[1]) * dz) / d < 0.84) blocked.push(id + ' blocked')
   }
@@ -1128,10 +1274,10 @@ test('Rapier traverses the covered passages and the crown of Garret Hostel Bridg
         world.step()
         high = Math.max(high, p.y)
         near = Math.min(near, distance(at(0.5), [p.x, p.z]))
-        assert.ok(p.y >= -0.03)
+        assert.ok(p.y >= walkHeight(p.x, p.z) - 0.03)
       }
       assert.ok(near < 1.05, 'missed midpoint of ' + start)
-      if (bridge) assert.ok(high > 1.36 && p.y < 0.22)
+      if (bridge) assert.ok(high > 4 && Math.abs(p.y - walkHeight(p.x, p.z)) < 0.1)
     }
   }
 })
@@ -1155,12 +1301,14 @@ test('King’s Lane connects both covered sections without a detour or teleport'
       }
       motor.move(player, capsule, p, move.x, move.z, false)
       world.step()
-      assert.ok(Math.abs(p.y) < 0.2)
+      assert.ok(Math.abs(p.y - walkHeight(p.x, p.z)) < 0.2)
     }
   }
 })
 test('Auto-walk stops at an unexpected wall without adjusting the view', () => {
-  const wall = world.createCollider(R.ColliderDesc.cuboid(5, 1, 0.17).setTranslation(5, 1, -7))
+  const wall = world.createCollider(
+    R.ColliderDesc.cuboid(5, 1, 0.17).setTranslation(5, walkHeight(5, -7) + 1, -7)
+  )
   world.step()
   try {
     const { p } = land(destinations.parade)
@@ -1182,4 +1330,59 @@ test('Auto-walk stops at an unexpected wall without adjusting the view', () => {
     world.removeCollider(wall, true)
     world.step()
   }
+})
+
+test('Fixed survey and street preview cameras sit above the same floor as the player', () => {
+  for (const { name, pos } of [...sample, ...streetViews]) {
+    const [x, z] = pos
+    const floor = probeFloor(world, R, x, z)
+    assert.ok(floor, 'No walkable floor at ' + name)
+    const gap = Math.abs(floor.y - walkHeight(x, z))
+    assert.ok(gap < 0.04, name + ' camera ground differs from collision by ' + gap)
+  }
+})
+
+test('Meeting a walker on the Victoria Avenue towpath preserves the lower level', () => {
+  const pin: Vec2 = [564, -1017.6]
+  const upper = safeLanding(world, R, player, pin)
+  const lower = safeLanding(world, R, player, pin, 1.16)
+  assert.ok(upper && lower && !upper.snapped && !lower.snapped)
+  assert.ok(Math.abs(lower.y - 1.16) < 0.05 && upper.y > lower.y + 3.5)
+  // The same height hint cannot select the bare-earth survey in the river.
+  const channel = safeLanding(world, R, player, [564, -1034], 1.16)
+  assert.ok(!channel || channel.y > 5)
+})
+
+test('An invitation and a mirrored teleport meet on the chosen level at Victoria Avenue', () => {
+  const pin: Vec2 = [564, -1017.6]
+  const land = (point: Vec2, y?: number) => safeLanding(world, R, player, point, y)
+  const upper = land(pin)!
+  const lower = land(pin, 1.16)!
+  const host = { ...spawn('parade', 0), name: 'Ada', x: lower.x, y: lower.y, z: lower.z }
+  assert.equal(besideLeader(upper, lower, 3), false)
+  assert.equal(besideLeader({ ...lower, y: lower.y + 1.94 }, lower, 2.15), false)
+  assert.equal(besideLeader({ ...lower, y: lower.y + 0.82 }, lower, 1.55), true)
+  for (let slot = 0; slot < 6; slot++) {
+    const invite = invitationTrip(1, slot, host)
+    const onPath = companionLanding(invite, land)
+    assert.ok(onPath && besideLeader(onPath, lower, 3), 'Towpath slot ' + slot)
+    const pose = { ...host, y: upper.y }
+    const leader = { id: 'host', pose, slot, mirror: true, warp: true }
+    const follow = { id: 2, kind: 'walk' as const, label: host.name, point: pin, leader }
+    const onDeck = companionLanding(follow, land)
+    assert.ok(onDeck && besideLeader(onDeck, upper, 3), 'Deck slot ' + slot)
+    leader.pose = host
+    const moved = companionLanding(follow, land)
+    assert.ok(moved && besideLeader(moved, lower, 3), 'Moved slot ' + slot)
+  }
+  // An otherwise safe offset outside the parapet can be a floor away.
+  const trip = invitationTrip(3, 1, host)
+  assert.equal(
+    companionLanding(trip, (pos) => (pos === trip.point ? lower : upper)),
+    lower
+  )
+  assert.equal(
+    companionLanding(trip, () => upper),
+    undefined
+  )
 })

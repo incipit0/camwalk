@@ -1,245 +1,36 @@
-import { visibleWall, raised } from './CitySurface'
-import { city, type Vec2, type Feature } from '../geo'
+import { visibleWall } from './CitySurface'
+import { city, type Vec2 } from '../geo'
 import { groundBase } from './groundBase'
+import { coreLawns } from './coreLawns'
 import { marketPaving } from './MarketPaving'
 import { plane } from './Architecture'
-import { length, roadWidth, streetAxes, yawOf } from './streetPlan'
-import { bicycle } from './furniture'
+import { along, coreRoads } from './coreRoads'
+import { bicycle, bikeRacks } from './furniture'
 import { fixtures, streetObstacles, surveyedLamps } from './fixtures'
 import { sidneyLights, sidneyPaving } from './SidneyPaving'
-import { shoppingStreets, shoppingWays } from './ShoppingStreets'
-import { senatePassage, passageWays } from './SenatePassage'
-import { eastPaving, eastWays } from './EastPaving'
-import { northPaving, northWays } from './NorthPaving'
-import {
-  westPaving,
-  westWays,
-  westVerge,
-  backsRoad,
-  westRoad,
-  boundaryBoards,
-  greenKerb,
-  coachBay,
-} from './WestPaving'
-import { southWays, southRoad, southPaving, southVerge, southSegments, southKerb } from './SouthPaving'
+import { shoppingStreets } from './ShoppingStreets'
+import { senatePassage } from './SenatePassage'
+import { eastPaving } from './EastPaving'
+import { northPaving } from './NorthPaving'
+import { westPaving, boundaryBoards } from './WestPaving'
+import { southPaving } from './SouthPaving'
 import { wayfinding } from './Wayfinding'
-import type { Kit } from './kit'
+import { absolute, rigid, type Kit } from './kit'
+import { walkHeight } from './walkHeight'
+import { camWater } from './terrainMesh'
 import { makeShelter } from './surfaceWear'
 import { walks } from './coveredWalks'
 import { xuPaths } from './XuPaths'
 import { collegeGateSpan } from './collegeGates'
 import { paradeForecourt, paradeWall } from './ParadeWall'
-import { paradeCovers, paradeVerge, paradeWear } from './ParadePaving'
+import { paradeCovers, paradeWear } from './ParadePaving'
 
 const metal = 'metal:#363a38'
 const stone = 'stone:#e7ddcf'
 const slate = '#3c3a37'
 
-function along(f: Feature, callback: (a: Vec2, b: Vec2, w: number, angle: number) => void) {
-  for (let j = 1; j < f.points.length; j++) {
-    const a = f.points[j - 1],
-      b = f.points[j],
-      w = length(a, b)
-    if (w > 0.02) callback(a, b, w, yawOf(a, b))
-  }
-}
-function asphalt(r: Feature) {
-  return (
-    ['asphalt', 'tarmac'].includes(r.tags.surface) ||
-    ['primary', 'tertiary', 'residential', 'living_street', 'unclassified'].includes(r.tags.highway)
-  )
-}
-const tarmac = 'asphalt:#c8c3b7'
-// These pedestrian approaches share the flush Sidney Street pavement.
-// Their mapped axes reach its centre, so car-lane kerbs would protrude
-// across both the shopfront footway and the herringbone paving.
-const sidneyApproach = (r: Feature) => r.tags.name === 'Market Passage' || r.tags.name === 'Green Street'
-
-// Minor paths and bridges do not carry kerbs or road markings.
-function path(k: Kit, r: Feature) {
-  const w = roadWidth(r)
-  const y = r.tags.bridge ? 0.02 : asphalt(r) ? -0.008 : -0.019
-  const m = r.tags.name === 'Green Street' ? 'pavers:#d4bdba' : asphalt(r) ? tarmac : 'pavement:#ded6c9'
-  along(r, (a, b, d, yaw) => {
-    const l = w / 2 + 0.02,
-      a0 = Math.sin(yaw) * l,
-      a1 = Math.cos(yaw) * l
-    const p: Vec = [a[0] - a0, y, a[1] - a1]
-    const q: Vec = [b[0] - a0, y, b[1] - a1]
-    const s: Vec = [a[0] + a0, y, a[1] + a1]
-    const t: Vec = [b[0] + a0, y, b[1] + a1]
-    k.tri(p, s, t, m)
-    k.tri(p, t, q, m)
-    if (d > 0.3 && w > 2.2) {
-      for (let i = 0; i < 12; i++) {
-        const v = (i * 2 * Math.PI) / 12,
-          v1 = ((i + 1) * 2 * Math.PI) / 12
-        k.tri(
-          [a[0], y, a[1]],
-          [a[0] + l * Math.sin(v), y, a[1] + l * Math.cos(v)],
-          [a[0] + l * Math.sin(v1), y, a[1] + l * Math.cos(v1)],
-          m
-        )
-      }
-    }
-  })
-}
-
-type Vec = [number, number, number]
-type Corner = (offset: number, y: number) => Vec
-type Arm = { point: Vec2; angle: number; width: number; distance: number; left: Corner; right: Corner }
-
-function carriageways(k: Kit, roads: Feature[]) {
-  const nodes = new Map<string, Arm[]>()
-  const spans: { a: Arm; b: Arm; king: boolean; id: string }[] = []
-  const degree = new Map<string, number>()
-  for (const road of roads)
-    road.points.forEach((p, i) => {
-      const ends = i === 0 || i === road.points.length - 1
-      degree.set(String(p), (degree.get(String(p)) ?? 0) + (ends ? 1 : 2))
-    })
-
-  function arm(point: Vec2, end: Vec2, width: number, distance: number) {
-    const key = String(point),
-      angle = -yawOf(point, end)
-    const edge =
-      (side: number): Corner =>
-      (offset, y) => [
-        point[0] - side * (width + offset) * Math.sin(angle),
-        y,
-        point[1] + side * (width + offset) * Math.cos(angle),
-      ]
-    const branch = { point, angle, width, distance, left: edge(-1), right: edge(1) }
-    if (!nodes.has(key)) nodes.set(key, [])
-    nodes.get(key)!.push(branch)
-    return branch
-  }
-  for (const r of roads) {
-    // Absorb short, nearly collinear survey segments before a junction.
-    // Otherwise the inside kerb can fold back on itself at e.g. Market Hill.
-    const points = r.points.slice()
-    for (let i = 1; i < points.length - 1; i++) {
-      const a = points[i - 1],
-        p = points[i],
-        b = points[i + 1]
-      if (degree.get(String(p)) !== 2 || Math.min(length(a, p), length(p, b)) >= 6) continue
-      const area = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
-      if (Math.abs(area) < 0.43 * length(a, b)) points.splice(i--, 1)
-    }
-    const width = (southRoad[r.id]?.width ?? roadWidth(r)) / 2 + 0.02
-    along({ ...r, points }, (a, b, d) => {
-      spans.push({ a: arm(a, b, width, d), b: arm(b, a, width, d), king: r.id === 'w3993048', id: r.id })
-    })
-  }
-
-  // A narrow fork can run out of room for two full-width carriageways.
-  // Limit its two inside edges before they cross the shared bisector.
-  const allowance = new Map<Arm, number>()
-  const corners: { a: Arm; b: Arm; half: number }[] = []
-  for (const arms of nodes.values()) {
-    if (arms.length === 1) continue
-    arms.sort((a, b) => a.angle - b.angle)
-    for (let i = 0; i < arms.length; i++) {
-      const a = arms[i],
-        b = arms[(i + 1) % arms.length]
-      const half = (b.angle - a.angle + (i === arms.length - 1 ? 2 * Math.PI : 0)) / 2
-      corners.push({ a, b, half })
-      if (half < Math.PI / 4) {
-        for (const arm of [a, b])
-          allowance.set(arm, Math.min(allowance.get(arm) ?? Infinity, 0.7 * arm.distance * Math.tan(half)))
-      }
-    }
-  }
-  for (const { a, b } of spans) {
-    a.width = Math.min(a.width, allowance.get(b) ?? Infinity)
-    b.width = Math.min(b.width, allowance.get(a) ?? Infinity)
-  }
-  // Adjacent arms share a single mitre. At a T-junction the wide street
-  // and the narrow lane need different distances to that same corner.
-  for (const { a, b, half } of corners) {
-    const angle = a.angle + half,
-      width = (a.width + b.width) / 2
-    // Bound the mitre at acute forks or very short blocks.
-    const scale = Math.min(
-      1 / Math.sin(half),
-      2.5,
-      Math.hypot(1, (0.75 * Math.min(a.distance, b.distance)) / (width + 0.135))
-    )
-    const x = Math.cos(angle) * scale,
-      z = Math.sin(angle) * scale
-    // Intersect the two offset lines in the bisector basis. Blend widths
-    // across nearly straight joins to avoid a very long or inverted kerb.
-    const shift = Math.abs(Math.cos(half)) > 0.42 ? (a.width - b.width) / (2 * Math.cos(half)) : 0
-    const cx = a.point[0] - Math.sin(angle) * shift
-    const cz = a.point[1] + Math.cos(angle) * shift
-    a.right = b.left = (offset, y) => [cx + x * (width + offset), y, cz + z * (width + offset)]
-  }
-
-  function quad(a: Vec, b: Vec, c: Vec, d: Vec, color: string) {
-    k.tri(a, b, c, color)
-    k.tri(a, c, d, color)
-  }
-  const kerb = 'stone:#b7b2a9'
-  for (const arms of nodes.values()) {
-    if (arms.length !== 1) continue
-    // Close the exposed stone ends where the carriageway meets a footway.
-    for (const edge of [arms[0].left, arms[0].right]) {
-      quad(edge(-0.065, -0.086), edge(-0.065, 0.029), edge(0.135, 0.046), edge(0.135, -0.086), kerb)
-      k.tri(edge(-0.065, 0.029), edge(-0.048, 0.046), edge(0.135, 0.046), kerb)
-    }
-  }
-  function verge(a: Corner, b: Corner, king: boolean, id: string, side: 1 | -1) {
-    if (king) return paradeVerge(k, a, b, side === 1)
-    if (southRoad[id]) {
-      const ends = southKerb(k, id, a, b, side)
-      if (!ends) return
-      ;[a, b] = ends
-    }
-    function band(inner: number, outer: number, low: number, high: number, color: string) {
-      quad(a(inner, low), a(outer, high), b(outer, high), b(inner, low), color)
-    }
-    band(-0.21, -0.065, -0.003, -0.003, '#57534d')
-    const profile = southRoad[id]
-    const stand = id === 'w53601936' && side === -1 && coachBay(a, b)
-    if (!profile?.unlined && (!backsRoad.has(id) || (id === 'w53601936' && !stand))) {
-      // Older, thin paint near the church and the Pitt Building. Follow the
-      // actual kerb mitres through the bend with a single pair of strokes.
-      const worn = profile?.treatment === 'mary' || profile?.treatment === 'mill' || id === 'w53601936'
-      const r = worn ? 0.018 : 0.025
-      const tailors = id === 'w143724342' && side === 1 && a(0, 0)[0] > -23
-      for (const inset of tailors ? [0.31] : [0.31, 0.445])
-        band(-inset - r, -inset + r, 0.001, 0.001, worn || tailors ? 'marking:#baa46e' : 'marking:#d7b653')
-    }
-
-    band(-0.065, -0.065, -0.009, 0.029, kerb)
-    band(-0.065, -0.048, 0.029, 0.046, kerb)
-    band(-0.048, 0.135, 0.046, 0.046, kerb)
-    band(0.135, 0.135, 0.046, -0.086, kerb)
-    if (profile) southVerge(k, profile, a, b, side)
-    if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)
-  }
-  for (const { a, b, king, id } of spans) {
-    const start: Vec = [a.point[0], -0.008, a.point[1]],
-      end: Vec = [b.point[0], -0.008, b.point[1]]
-    // Splitting at the centreline fills the shared junction without a fan
-    // of overlapping coplanar discs.
-    const surface = king
-      ? 'aggregate:#b8aea2'
-      : backsRoad.has(id) || id === westRoad || id === 'w9042753' || id === 'w3993126'
-        ? 'asphalt:#9c9e9f'
-        : (southRoad[id]?.asphalt ?? tarmac)
-    if (id === 'w53601936') {
-      a.left = greenKerb(a.left, a.point[1])
-      b.right = greenKerb(b.right, b.point[1])
-    }
-    quad(start, a.right(0, -0.008), b.left(0, -0.008), end, surface)
-    quad(end, b.right(0, -0.008), a.left(0, -0.008), start, surface)
-    verge(a.right, b.left, king, id, 1)
-    verge(b.right, a.left, king, id, -1)
-  }
-}
-
 export function ground(k: Kit) {
+  k.tileGround = true
   groundBase(k)
   for (const f of city.plazas) {
     if (f.id === 'r8117433') {
@@ -247,39 +38,12 @@ export function ground(k: Kit) {
       plane(k, apron, lip, 'setts:#b7a39e')
     } else plane(k, f, -0.059, f.id === 'w674008067' ? 'york:#d1cbc0' : 'pavement:#e6dcc9')
   }
-  for (const f of city.grass) plane(k, f, -0.04, f.id === 'w229900115' ? 'aggregate:#ac9177' : 'grass:#70a34e')
-  const main: Feature[] = []
+  coreLawns(k)
+  for (const f of city.grass) if (f.id === 'w229900115') plane(k, f, -0.04, 'aggregate:#ac9177')
   let gardenEdges: Vec2[][] = []
-  for (const f of streetAxes) {
-    // The two garden branches and loop share edges with the bridge approach.
-    if (f.id === 'w785727625' || f.id === 'w1053163073') continue
-    if (f.id === 'w228254616') {
-      gardenEdges = xuPaths(k, f.points)
-      continue
-    }
-    if (southWays.has(f.id) || eastWays.has(f.id) || northWays.has(f.id) || westWays.has(f.id)) continue
-    if (f.tags.name === 'Sidney Street' || shoppingWays.has(f.id) || passageWays.has(f.id)) continue
-    if (f.id === 'w147493268') {
-      // At both ends the last span meets flush paving. Stop the kerbs
-      // before the brick bend at Market House and the flags by the lamp
-      // at St Mary’s Street. The latter span otherwise cuts across them.
-      const tags = { ...f.tags, surface: 'paving_stones', highway: 'pedestrian' }
-      for (const points of [f.points.slice(0, 2), f.points.slice(-2)]) path(k, { ...f, tags, points })
-      main.push({ ...f, points: f.points.slice(1, -1) })
-      continue
-    }
-    if (f.tags.highway === 'steps' || (f.tags.bridge && raised(f))) continue
-    if (
-      f.tags.name &&
-      (roadWidth(f) >= 4.8 || southRoad[f.id]) &&
-      asphalt(f) &&
-      !f.tags.bridge &&
-      !sidneyApproach(f)
-    )
-      main.push(...southSegments(f))
-    else path(k, f)
-  }
-  carriageways(k, main)
+  coreRoads(k, (points) => {
+    gardenEdges = xuPaths(k, points)
+  })
   paradeForecourt(k)
   paradeCovers(k)
   southPaving(k)
@@ -304,7 +68,11 @@ export function ground(k: Kit) {
       }
     for (const { pos, r } of streetObstacles) line(pos, pos, r + 0.53, 173)
   })
-  for (const f of city.water) plane(k, f, -0.015, 'water:#365854')
+  for (const f of city.water) {
+    const paint = () => plane(k, f, -0.015, 'water:#365854')
+    if (camWater(f)) absolute(k, paint)
+    else paint()
+  }
   for (const f of city.walls) {
     if (!visibleWall(f)) continue
     // Detailed college masonry uses the same collision lines.
@@ -391,8 +159,6 @@ export const lamps: Vec2[] = [
   [129, -125],
   [125, -189],
   [84, -171],
-  [-133, 227],
-  [-151, 235],
 ]
 // The bronze fluted posts and tubular glass were designed for Cambridge
 // by Sir Albert Richardson (Historic England list entry 1400896).
@@ -442,20 +208,14 @@ function pillar(k: Kit) {
 export function details(k: Kit) {
   wayfinding(k)
   fixtures(k, pillar)
-  for (const [x, z] of lamps) k.at(x, 0, z, 0, () => (x < 30 && z < 0 ? candle(k) : post(k)))
-  k.at(-10.28, 0, -43.77, 1.8, () => pillar(k))
-  for (const [x, z, count, angle] of [
-    [2.75, -4, 4, -0.08],
-    [3.6, -45, 4, -0.07],
-    [7.26, -67, 7, -0.11],
-    [13.31, -112, 5, -0.08],
-    [86, -156, 4, 0.09],
-    [132, -152, 6, 0.11],
-    [-125, 215, 4, 0.86],
-  ]) {
+  const at = (x: number, z: number, yaw: number, paint: () => void) =>
+    rigid(k, walkHeight(x, z), () => k.at(x, 0, z, yaw, paint))
+  for (const [x, z] of lamps) at(x, z, 0, () => (x < 30 && z < 0 ? candle(k) : post(k)))
+  at(-10.28, -43.77, 1.8, () => pillar(k))
+  for (const [x, z, count, angle] of bikeRacks) {
     for (let j = 0; j < count; j++) {
       const a = j * 2.09
-      k.at(x - a * Math.sin(angle), 0, z - a * Math.cos(angle), angle, () => {
+      at(x - a * Math.sin(angle), z - a * Math.cos(angle), angle, () => {
         for (const v of [-0.33, 0.33]) k.rod(0, 0, v, 0, 0.78, v, 0.026, metal)
         k.rod(0, 0.78, -0.33, 0, 0.78, 0.33, 0.026, metal)
         if (j > 0)
@@ -474,9 +234,11 @@ export function details(k: Kit) {
     [14.5, -120.1],
     [15.35, -125.6],
   ]) {
-    k.cyl(x, 0.48, z, 0.068, 0.088, 0.97, metal)
-    k.cyl(x, 0.825, z, 0.075, 0.075, 0.04, '#cecec1')
-    k.ball(x, 0.969, z, 0.076, 0.064, 0.076, metal)
+    rigid(k, walkHeight(x, z), () => {
+      k.cyl(x, 0.48, z, 0.068, 0.088, 0.97, metal)
+      k.cyl(x, 0.825, z, 0.075, 0.075, 0.04, '#cecec1')
+      k.ball(x, 0.969, z, 0.076, 0.064, 0.076, metal)
+    })
   }
   // Cast-iron pavement covers and inset access panels.
   for (const [x, z] of [
@@ -484,8 +246,10 @@ export function details(k: Kit) {
     [99, -120],
     [-78, 201],
   ]) {
-    k.cyl(x, 0.016, z, 0.327, 0.327, 0.015, '#4d4b45', 32)
-    for (let i = -4; i < 5; i++)
-      k.box(x + i * 0.057, 0.026, z, 0.024, 0.01, 0.53 - Math.abs(i) * 0.043, '#32332f')
+    rigid(k, walkHeight(x, z), () => {
+      k.cyl(x, 0.016, z, 0.327, 0.327, 0.015, '#4d4b45', 32)
+      for (let i = -4; i < 5; i++)
+        k.box(x + i * 0.057, 0.026, z, 0.024, 0.01, 0.53 - Math.abs(i) * 0.043, '#32332f')
+    })
   }
 }

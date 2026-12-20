@@ -14,6 +14,23 @@ import { bridges, length } from '../../client/src/three/streetPlan'
 const bridge = bridges.find((f) => f.id === 'w148215555')!
 const { point, w, height, angle } = bridgeSection(bridge)
 
+test('The timber ramps meet the two raised thresholds and every plank carries the walking surface', () => {
+  const span = length(bridge.points[0], bridge.points[1])
+  const timber = new T.Mesh(queensTimberGeometry(), new T.MeshBasicMaterial())
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  assert.ok(height(0) > 2 && height(1) > 2)
+  for (let i = 0; i < 60; i++) {
+    const t = (i + 0.5) / 60
+    for (const v of [0, w - 0.12, -w + 0.12]) {
+      ray.ray.origin.set(span * (t - 0.5), 6, v)
+      const hit = ray.intersectObject(timber)[0]
+      assert.ok(hit && Math.abs(hit.point.y - height(t)) < 0.004, 'Misaligned plank at ' + [t, v])
+    }
+  }
+  timber.geometry.dispose()
+  timber.material.dispose()
+})
+
 test('Mathematical Bridge blocks sky through the deck while keeping the punt passage clear', () => {
   const span = length(bridge.points[0], bridge.points[1])
   const timber = new T.Mesh(queensTimberGeometry(), new T.MeshBasicMaterial())

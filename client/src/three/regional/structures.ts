@@ -3,6 +3,7 @@ import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
 import { paintLibrary } from './rockRoad'
 import { entrancePath, type Pavement } from './housing'
+import type { StreetElevation } from './groundFloor'
 
 // "yes" gives no building use. Use a named function only when the map
 // actually supplies one. These hints select architecture, never destination
@@ -227,8 +228,15 @@ function frame(k: Kit, { w, h }: Elevation, floors: number, front: boolean, lock
   }
 }
 
-function street(k: Kit, plan: Plan, face: Elevation, floors: number, front: boolean, pavement?: Pavement) {
-  const { w, h } = face
+function street(
+  k: Kit,
+  plan: Plan,
+  face: StreetElevation,
+  floors: number,
+  front: boolean,
+  pavement?: Pavement
+) {
+  const { w, h, ground } = face
   if (w < 1.82) return
   const range = plan.kind === 'range'
   const n = Math.max(1, Math.round(w / (range ? 3.83 : 3.13))),
@@ -242,26 +250,34 @@ function street(k: Kit, plan: Plan, face: Elevation, floors: number, front: bool
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * pitch - w / 2
     if (range && front && !(i % 3) && i) k.box(x - pitch / 2, h / 2, 0.06, 0.297, h - 0.155, 0.162, plan.wall)
+    const door = front && i === Math.floor(n / 2) && storey >= 2.65
+    const step = door && ground ? ground.threshold(x) : 0
     for (let l = 0; l < floors; l++) {
       const width = Math.min(range ? 2.25 : 1.74, pitch * (range ? 0.624 : 0.524))
-      if (front && !l && i === Math.floor(n / 2) && storey >= 2.65) {
+      if (!l && door) {
         if (pavement) entrancePath(k, pavement, face.x, face.z, face.yaw, x)
         const dark = range ? '#453d35' : '#2f5049'
         const d = Math.min(range ? 1.652 : 1.107, pitch - 0.61)
-        k.box(x, 1.236, 0.042, d + 0.293, 2.482, 0.121, pale)
-        k.box(x, 1.19, 0.127, d + 0.033, 2.39, 0.084, iron)
-        k.box(x, 1.033, 0.171, d, 2.022, 0.05, dark)
-        k.box(x, 2.209, 0.178, d - 0.091, 0.235, 0.034, panes)
-        for (const s of [-1, 1]) {
-          k.box(x + s * d * 0.225, 1.452, 0.204, d * 0.377, 0.766, 0.035, panes)
-          k.box(x + s * d * 0.225, 0.531, 0.204, d * 0.377, 0.713, 0.033, '#424943')
-        }
-        k.box(x + d * 0.338, 0.993, 0.228, 0.114, 0.079, 0.081, 'metal:#bca97c')
-        k.box(x, 2.493, 0.104, d + 0.452, 0.124, 0.26, coping)
+        k.at(0, step, 0, 0, () => {
+          k.box(x, 1.236, 0.042, d + 0.293, 2.482, 0.121, pale)
+          k.box(x, 1.19, 0.127, d + 0.033, 2.39, 0.084, iron)
+          k.box(x, 1.033, 0.171, d, 2.022, 0.05, dark)
+          k.box(x, 2.209, 0.178, d - 0.091, 0.235, 0.034, panes)
+          for (const s of [-1, 1]) {
+            k.box(x + s * d * 0.225, 1.452, 0.204, d * 0.377, 0.766, 0.035, panes)
+            k.box(x + s * d * 0.225, 0.531, 0.204, d * 0.377, 0.713, 0.033, '#424943')
+          }
+          k.box(x + d * 0.338, 0.993, 0.228, 0.114, 0.079, 0.081, 'metal:#bca97c')
+          k.box(x, 2.493, 0.104, d + 0.452, 0.124, 0.26, coping)
+        })
         continue
       }
-      const y = (l + 0.515) * storey,
-        height = Math.min(2.01, storey * 0.535)
+      const centre = (l + 0.515) * storey,
+        full = Math.min(2.01, storey * 0.535)
+      const bottom = !l && ground ? ground.sill(x, width) : l === 1 && step > 0 ? step + 2.8 : 0
+      const height = Math.min(full, centre + full / 2 - bottom)
+      if (ground && height < 0.4) continue
+      const y = centre + (full - height) / 2
       k.box(x, y, 0.034, width + 0.123, height + 0.116, 0.122, joinery)
       k.box(x, y, 0.101, width, height, 0.039, front ? panes : 'sash:#d8d4c4')
       k.box(x, y - height / 2 - 0.068, 0.082, width + 0.287, 0.133, 0.226, coping)
@@ -278,7 +294,7 @@ function street(k: Kit, plan: Plan, face: Elevation, floors: number, front: bool
 export function paintStructure(
   k: Kit,
   plan: Plan,
-  face: Elevation,
+  face: StreetElevation,
   facade: boolean,
   floors: number,
   pavement?: Pavement
@@ -286,7 +302,8 @@ export function paintStructure(
   const { kind } = plan,
     { w, h } = face
   if (kind === 'library') return paintLibrary(k, face)
-  k.box(0, 0.143, 0.021, w, 0.305, 0.12, 'stone:#948978')
+  const plinth = face.ground?.plinth ?? 0
+  k.box(0, 0.143 + plinth / 2, 0.021, w, 0.305 - plinth, 0.12, 'stone:#948978')
   k.box(0, h - 0.061, 0.037, w, 0.152, 0.182, coping)
   switch (kind) {
     case 'store':

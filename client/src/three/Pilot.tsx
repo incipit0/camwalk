@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
 import { Ray, Raycaster, Vector2, Vector3, Euler } from 'three'
@@ -6,6 +6,7 @@ import {
   canOrderMarket,
   canTipSax,
   clamp,
+  poseDistance,
   saxCase,
   tipCooldownMs,
   type PipGaze,
@@ -30,6 +31,8 @@ import {
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
 import { groundWalk, type GroundWalk } from './groundWalk'
+import { besideLeader, companionLanding } from './companions'
+import { initialHeight, walkHeight } from './walkHeight'
 import { cameraGesture, focusLens, wheelZoom } from './zoom'
 import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
@@ -76,7 +79,16 @@ const take = makeTarget('punting', 'Take control', 0, 0, 0, 1, 1, 1)
 const release = makeTarget('punting', 'Release control', 0, 0, 0, 1, 1, 1)
 const tieUp = makeTarget('punting', 'Moor & release', 0, 0, 0, 1, 1, 1)
 const tip = makeTarget('tip', 'Tip a coin', saxCase.x, 0.98, saxCase.z, 2.6, 2.15, 2.6, 3.5)
-const interactions: Place[] = [...marketTargets, ...streetTargets, tip]
+// Delay pavement lookups until the physical world is mounted. Building
+// the local-space target lists alone should not index every pavement.
+function interactionTargets(): Place[] {
+  return [...marketTargets, ...streetTargets, tip].map((place) => {
+    const centre = place.box.getCenter(new Vector3())
+    const y = walkHeight(centre.x, centre.z)
+    return { ...place, box: place.box.clone().translate(centre.set(0, y, 0)) }
+  })
+}
+
 const forward = new Vector3(),
   arm = new Vector3(),
   eye = new Vector3(),
@@ -96,7 +108,12 @@ export function Pilot(props: PilotProps) {
   const body = useRef<RapierRigidBody>(null)
   const collider = useRef<RapierCollider>(null)
   const { world, rapier } = useRapier()
-  const [sx, sy, sz] = useRef([pose.current.x, pose.current.y + axisHeight, pose.current.z]).current
+  const [interactions] = useState(interactionTargets)
+  const [start] = useState<[number, number, number]>(() => [
+    pose.current.x,
+    initialHeight(pose.current) + axisHeight,
+    pose.current.z,
+  ])
   const motor = useRef<ReturnType<typeof pedestrian>>()
   const trip = useRef<number>()
   const guide = useRef<ReturnType<typeof followRoute>>()
@@ -108,7 +125,7 @@ export function Pilot(props: PilotProps) {
     }
   }, [camera])
   const teleported = useRef(false)
-  const replan = useRef({ x: 0, z: 0, wait: 0 })
+  const replan = useRef({ x: 0, y: 0, z: 0, wait: 0 })
   const cancel = useRef(false)
   const inGrass = useRef(false)
   const cameraBall = useRef<InstanceType<typeof rapier.Ball>>()
@@ -303,9 +320,12 @@ export function Pilot(props: PilotProps) {
       setZoom(1)
       if (current.current.travel) cancel.current = true
       pose.current = samplePose(position)
+      pose.current.y = initialHeight(position)
       motor.current?.reset()
       body.current?.setEnabled(!position.punt && !position.seated)
-      body.current?.setTranslation({ x: position.x, y: position.y + axisHeight, z: position.z }, true)
+      const centre = { x: position.x, y: pose.current.y + axisHeight, z: position.z }
+      body.current?.setTranslation(centre, true)
+      body.current?.setNextKinematicTranslation(centre)
       beforeSeat.current = undefined
       previous.current = samplePose(position)
       reset()
@@ -391,15 +411,7 @@ export function Pilot(props: PilotProps) {
           // Keep the actual player here during the lift. Recheck the ground
           // and the friend's current position once, at the handoff.
           if (transition.effect?.waiting(performance.now())) return
-          // Leave room beside a friend on arrival without starting follow mode.
-          const slot = leader?.slot ?? travel.meetSlot
-          const a = ((slot ?? 0) * Math.PI) / 3
-          const [x, z] = leader ? [leader.pose.x, leader.pose.z] : point
-          const landing =
-            slot !== undefined
-              ? (safeLanding(world, rapier, player, [x + 1.65 * Math.cos(a), z + 1.65 * Math.sin(a)]) ??
-                safeLanding(world, rapier, player, [x, z]))
-              : safeLanding(world, rapier, player, point)
+          const landing = companionLanding(travel, (at, feet) => safeLanding(world, rapier, player, at, feet))
           if (landing && transition.effect && !gl.xr.isPresenting && transition.depart(p, landing)) return
           trip.current = id
           if (leader) leader.warp = false
@@ -442,26 +454,25 @@ export function Pilot(props: PilotProps) {
           beforeSeat.current = undefined
           kcc.place(player, p)
         }
-        if (!leader) guide.current = followRoute(p, point, ground?.path)
+        if (!leader) guide.current = followRoute(p, point, ground?.target.y, ground?.path)
         return
       } else if (leader) {
-        const { x, z } = leader.pose
-        const gap = Math.hypot(x - p.x, z - p.z)
+        const { x, y, z, punt } = leader.pose
         const last = replan.current
         last.wait -= world.timestep
         // Hysteresis keeps walkers still when their leader stops or turns in place.
-        if (gap < (guide.current ? 1.55 : 2.15)) guide.current = undefined
-        else if (!guide.current || (last.wait <= 0 && Math.hypot(x - last.x, z - last.z) > 0.8)) {
-          guide.current = followRoute(p, [x, z])
-          replan.current = { x, z, wait: 0.45 }
+        if (besideLeader(p, leader.pose, guide.current ? 1.55 : 2.15)) guide.current = undefined
+        else if (!guide.current || (last.wait <= 0 && poseDistance(leader.pose, last) > 0.8)) {
+          guide.current = followRoute(p, [x, z], punt ? undefined : y)
+          replan.current = { x, y, z, wait: 0.45 }
         }
       }
       if (guide.current) {
         const motion = guide.current.step(p, speed, world.timestep)
         if (motion === 'arrived' && leader) {
-          guide.current = undefined
-          if (Math.hypot(p.x - leader.pose.x, p.z - leader.pose.z) > 3)
-            finish('No closer walking route to ' + label + '.')
+          // Keep an exhausted route until the leader moves, preventing
+          // fresh plans every tick at a snapped endpoint just out of reach.
+          if (!besideLeader(p, leader.pose, 3)) finish('No closer walking route to ' + label + '.')
         } else if (motion === 'arrived' && ground) finish()
         else if (motion === 'arrived') {
           const site = hireApproaches.find(({ pos }) => Math.hypot(point[0] - pos[0], point[1] - pos[1]) < 0.01)
@@ -645,16 +656,16 @@ export function Pilot(props: PilotProps) {
         beforeSeat.current = { x: p.x, y: p.y, z: p.z, bodyYaw: p.bodyYaw }
         body.current?.setEnabled(false)
         const { x, z, yaw: bodyYaw } = best.seat
-        Object.assign(p, { x, z, bodyYaw, seated: true })
+        Object.assign(p, { x, y: walkHeight(x, z), z, bodyYaw, seated: true })
       } else {
-        if (best === tip) nextTip.current = now + tipCooldownMs
+        if (best.action === 'tip') nextTip.current = now + tipCooldownMs
         props.interact(best)
       }
     }
     trigger.current = pad.current.use = false
   }, -1)
   return (
-    <RigidBody type="kinematicPosition" colliders={false} position={[sx, sy, sz]} ref={body} lockRotations>
+    <RigidBody type="kinematicPosition" colliders={false} position={start} ref={body} lockRotations>
       <CapsuleCollider ref={collider} args={[halfHeight, radius]} friction={0} />
     </RigidBody>
   )

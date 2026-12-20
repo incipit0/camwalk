@@ -22,7 +22,7 @@ export function validateBuilding(
   { id, layer, name, origin, units, upAxis, bounds, sources, colorSource = 'vertex' }
 ) {
   assert(/^[wr]\d+(\.\d+)?$/.test(id) && ['core', 'region'].includes(layer) && name?.trim(), 'Invalid building')
-  assert(units === 'm' && upAxis === 'Y' && vector(origin) && origin[1] === 0, 'Expected Y-up map metres')
+  assert(units === 'm' && upAxis === 'Y' && vector(origin), 'Expected Y-up map metres')
   assert(['vertex', 'material'].includes(colorSource), 'Unexpected colour source')
   assert(glb.toString('ascii', 0, 4) === 'glTF' && glb.readUInt32LE(4) === 2, 'Expected GLB 2.0')
   assert.equal(glb.readUInt32LE(8), glb.length, 'Incorrect GLB length')

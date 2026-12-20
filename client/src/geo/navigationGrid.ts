@@ -1,7 +1,10 @@
-import { cityBounds, withinCity } from '@camwalk/shared'
+import { cityBounds, terrainHeight, withinCity } from '@camwalk/shared'
 import type { Vec2 } from './index'
 import { nearest, streetClear } from '../three/streetPlan'
 import { streetObstacles } from '../three/fixtures'
+import { bridgeRoutes, deck, directions, guard, raised, tracks, underneath, slender } from './bridgeRoutes'
+import { regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { axisHeight } from '../three/motor'
 
 // Preserve the 1.2 m lattice through the college gates. A dense grid of
 // predecessor and distance arrays would cost hundreds of MB at city scale.
@@ -20,8 +23,8 @@ const cols = Math.ceil((cell(cityBounds.east) + 4) / side),
 const rows = Math.ceil((cell(cityBounds.south) + 4) / side),
   count = width * rows * side
 const xAt = (i: number) => world(i % width)
-const zAt = (i: number) => world(Math.floor(i / width))
-const point = (i: number): Vec2 => [xAt(i), zAt(i)]
+const rowAt = (i: number) => Math.floor((i >= count ? i - count : i) / width)
+const zAt = (i: number) => world(rowAt(i))
 const tile = (id: number) => Math.floor(id / (width * side)) * cols + Math.floor((id % width) / side)
 const index = (id: number) => (Math.floor(id / width) % side) * side + (id % side)
 // Five low bits hold the road cost. The remaining bits distinguish
@@ -29,14 +32,17 @@ const index = (id: number) => (Math.floor(id / width) % side) * side + (id % sid
 const blocked = 64,
   checked = 32,
   mask = 31
-const edges = [1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width]
+const edges = directions.map(([dx, dz]) => dx + dz * width)
 // Each diagonal needs two of the preceding cardinal steps to be open.
 const diagonalMasks = [0b0101, 0b0110, 0b1001, 0b1010]
-type Scratch = { prev: Int8Array; score: Int32Array; costs: Uint8Array }
+type Scratch = { prev: Int8Array; score: Int32Array; costs: Uint8Array; levels?: Uint16Array }
 const maxScore = 2147483647
 
 export function navigationGrid() {
   const tiles: Uint8Array[] = new Array(cols * rows)
+  const centres = new Map<number, Vec2>()
+  const levels = bridgeRoutes(side, cols, step, cell, world, centres)
+  const point = (i: number): Vec2 => centres.get(i) ?? [xAt(i), zAt(i)]
   const scratch: Scratch[] = []
   // Keep strokes in registration order, but rasterise only the 76.8 m tiles
   // a route actually visits. The first pin no longer paints the whole city.
@@ -107,8 +113,13 @@ export function navigationGrid() {
     // A blocked cell has no cost bits. All other cells cost 10, 14 or 19.
     return page[j] & mask
   }
-  function snap([x, z]: Vec2, landing = false) {
+  function snap([x, z]: Vec2, landing = false, feet?: number) {
     if (!withinCity(x, z)) return -1
+    // Resolve the floor at the actual pin before rounding it to the grid.
+    // Beside a rail the closest cell can be on the other side of a deck,
+    // even when the point is a valid landing on the upper pavement.
+    const pinnedDeck = regionalDeckHeight(x, z, feet === undefined ? undefined : feet + 2 * axisHeight)
+    const level = pinnedDeck ?? terrainHeight(x, z)
     const col = cell(x),
       row = cell(z)
     let best = -1,
@@ -117,12 +128,27 @@ export function navigationGrid() {
       for (let i = -r; i <= r; i++)
         for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : 2 * r) {
           if (col + i < 0 || col + i >= width) continue
-          const id = (row + j) * width + (col + i)
+          let id = (row + j) * width + (col + i)
           if (id < 0 || id >= count) continue
           const d = Math.hypot(xAt(id) - x, zAt(id) - z)
+          if (d >= min) continue
+          const n = tile(id),
+            k = index(id)
+          const flags = levels(n)?.[k] ?? 0
+          if (flags & deck) {
+            const upper = regionalDeckHeight(xAt(id), zAt(id), level + 2 * axisHeight)
+            if (upper === undefined) {
+              if (!(flags & underneath)) continue
+              id += count
+            } else if (flags & guard && !(flags & slender)) continue
+            if (Math.abs((upper ?? terrainHeight(xAt(id), zAt(id))) - level) >= 2 * axisHeight) continue
+          } else {
+            if (flags & (tracks | guard)) continue
+            if (pinnedDeck !== undefined && Math.abs(terrainHeight(xAt(id), zAt(id)) - level) >= 2 * axisHeight)
+              continue
+          }
           if (
-            d < min &&
-            cellCost(id, cells(tile(id)), index(id)) &&
+            cellCost(id, cells(n), k) &&
             (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))
           ) {
             min = d
@@ -158,9 +184,9 @@ export function navigationGrid() {
     return [start, point(src), ...turns.slice(0, remaining.get(src)).reverse()]
   }
 
-  function route(start: Vec2, end: Vec2): Vec2[] {
-    const src = snap(start),
-      dest = snap(end)
+  function route(start: Vec2, end: Vec2, fromY?: number, toY?: number): Vec2[] {
+    const src = snap(start, false, fromY),
+      dest = snap(end, false, toY)
     if (src < 0 || dest < 0) return []
     if (dest === lastDestination && remaining.has(src)) return tail(start, src)
     const pages: Scratch[] = new Array(cols * rows)
@@ -169,9 +195,13 @@ export function navigationGrid() {
       const n = tile(id)
       if (pages[n]) return pages[n]
       // A pooled score page can belong to a different tile on the next walk.
-      const costs = cells(n)
+      // Lower nodes have independent scores and predecessors but share
+      // the map and obstacle masks of the same 76.8 m square.
+      const physical = id >= count ? n - cols * rows : n
+      const costs = cells(physical)
       const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area), costs }
       buffer.costs = costs
+      buffer.levels = levels(physical)
       // Keep a bounded pool between requests. Large one-off detours can release their memory.
       if (used < 256) scratch[used] = buffer
       used++
@@ -183,14 +213,17 @@ export function navigationGrid() {
     // that side runs out of space almost immediately. A one-sided search
     // could otherwise flood the entire city before reporting no route.
     // The two frontiers share the same tiles. Predecessors 0…7 lead
-    // towards the start, 8…15 towards the destination.
+    // towards the start, 8…15 towards the destination. Bit 4 marks the
+    // edge where a player enters or leaves a dry path below a bridge.
     function join(a: number, b: number) {
       const path: number[] = []
       function trace(id: number, root: number) {
         while (true) {
           path.push(id)
           if (id === root) return
-          id -= edges[page(id).prev[index(id)] % 8]
+          const back = page(id).prev[index(id)]
+          id -= edges[back % 8]
+          if (back & 16) id += id < count ? count : -count
         }
       }
       trace(a, src)
@@ -212,7 +245,7 @@ export function navigationGrid() {
     const weight = metres > 550 ? 21 : 10
     function frontier(origin: number, goal: number, reverse: boolean) {
       const x = goal % width,
-        z = Math.floor(goal / width)
+        z = rowAt(goal)
       const queue = new Map<number, number[]>()
       let next = maxScore
       function offer(id: number, g: number, dir: number, { prev, score }: Scratch, j: number) {
@@ -220,7 +253,7 @@ export function navigationGrid() {
         score[j] = g
         prev[j] = reverse ? dir + 8 : dir
         const dx = Math.abs((id % width) - x),
-          dz = Math.abs(Math.floor(id / width) - z)
+          dz = Math.abs(rowAt(id) - z)
         const f = g + weight * Math.max(dx, dz) + Math.round(weight * 0.4) * Math.min(dx, dz)
         const bucket = queue.get(f)
         if (bucket) bucket.push(id)
@@ -234,31 +267,53 @@ export function navigationGrid() {
           while (!at) at = queue.get(++next)
           const id = at.pop()!
           if (!at.length) queue.delete(next)
-          const { score, prev } = page(id),
+          const { score, prev, levels: from } = page(id),
             j = index(id)
           const g = score[j]
           if (g < 0) continue
           score[j] = -1
+          const here = from?.[j] ?? 0
+          const lower = id >= count
+          const base = lower ? id - count : id
           let open = 0
           for (let dir = 0; dir < edges.length; dir++) {
-            const edge = edges[dir],
-              to = id + edge
-            const neighbour = page(to),
-              k = index(to)
+            let to = base + edges[dir]
+            let neighbour = page(to)
+            const k = index(to)
+            const there = neighbour.levels?.[k] ?? 0
+            if (here || there) {
+              // Enter the lower lane from its side, never by stepping
+              // down through a raised parapet. Adjacent deck cells stay
+              // connected across their measured ramp or stair grades.
+              if (there & deck && (lower || (!(here & deck) && there & raised))) {
+                if (!(there & underneath)) continue
+                to += count
+                neighbour = page(to)
+              } else {
+                if (!(there & deck) && there & (tracks | guard)) continue
+                if (!lower && (here | there) & deck) {
+                  if (here & raised && !(there & deck)) continue
+                  if ((there & guard && !(there & slender)) || here & (1 << dir)) continue
+                }
+              }
+            }
             const cost = cellCost(to, neighbour.costs, k)
             if (!cost) continue
             // A settled cardinal still counts as open for the diagonals.
             if (dir < 4) open |= 1 << dir
-            const other = neighbour.score[k] !== maxScore && neighbour.prev[k] >= 8 !== reverse
+            const other = neighbour.score[k] !== maxScore && Boolean(neighbour.prev[k] & 8) !== reverse
             if (!other && neighbour.score[k] < 0) continue
             const diagonal = dir >= 4
             if (diagonal) {
               const needed = diagonalMasks[dir - 4]
-              if ((open & needed) !== needed && !openDiagonal(id, to)) continue
+              const passage =
+                !lower && to < count && Boolean(here & there & deck) && Boolean((here | there) & slender)
+              if ((open & needed) !== needed && !passage && !openDiagonal(id, to)) continue
             }
             if (other) return reverse ? join(to, id) : join(id, to)
             const bend = id !== origin && prev[j] % 8 !== dir ? 2 : 0
-            offer(to, g + Math.round(cost * (diagonal ? 1.4 : 1)) + bend, dir, neighbour, k)
+            const change = lower !== to >= count
+            offer(to, g + Math.round(cost * (diagonal ? 1.4 : 1)) + bend, change ? dir + 16 : dir, neighbour, k)
           }
           return
         }

@@ -1,5 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 
 // Sections from west to east. Follow the front wall, asphalt footway w1416242908
 // and the back of the arterial pavement on w3992968 and w27421490. Both roads
@@ -66,18 +66,20 @@ const sections: Record<string, Section[]> = {
 // No. 22 has a wider parking strip in front, beside the Riverside Court lane.
 // https://camra.org.uk/pubs/boathouse-cambridge-131389
 // https://www.restaurant22.co.uk/contact/
-export function chestertonApron(k: Pick<Kit, 'tri'>, { id }: Feature) {
-  // Below the -0.037 m sidewalk, so the kerb, cycle crossing w49062881 and
+export function chestertonApron(k: Kit, { id }: Feature) {
+  // Below the sidewalk, so the kerb, cycle crossing w49062881 and
   // service road w1068307406 retain their surfaces and original widths.
   const point = ([x, z]: Vec2): [number, number, number] => [x, -0.041, z]
   const rows = sections[id]
-  for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1].map(point),
-      b = rows[i].map(point)
-    for (let j = 0; j < 2; j++) {
-      const finish = j === 0 ? 'flags:#ccc6ba' : id === 'w175094997' ? 'asphalt:#bdb8af' : 'pavement:#cbc5b9'
-      k.tri(a[j], b[j], b[j + 1], finish)
-      k.tri(a[j], b[j + 1], a[j + 1], finish)
+  terrain(k, () => {
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1].map(point),
+        b = rows[i].map(point)
+      for (let j = 0; j < 2; j++) {
+        const finish = j === 0 ? 'flags:#ccc6ba' : id === 'w175094997' ? 'asphalt:#bdb8af' : 'pavement:#cbc5b9'
+        k.tri(a[j], b[j], b[j + 1], finish)
+        k.tri(a[j], b[j + 1], a[j + 1], finish)
+      }
     }
-  }
+  })
 }

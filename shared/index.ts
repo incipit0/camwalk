@@ -1,6 +1,12 @@
+import { bridgeSection, camDeckHeight } from './bridgeDecks'
+import { terrainHeight } from './terrain'
+
 export * from './lobby'
 export * from './punts'
+export * from './landingTerrain'
+export * from './terrain'
 export * from './market'
+export * from './bridgeDecks'
 
 export const zones = {
   court: 'Pembroke College',
@@ -59,6 +65,7 @@ export type PuntPose = {
   speed: number
 }
 // Metres with Y up, radians with zero facing -Z. yaw/pitch control the view.
+// y is the height of the soles above the Cam datum, including ground or deck.
 // At spawn and for older clients, the initial body heading defaults to yaw.
 export type Pose = {
   x: number
@@ -81,7 +88,10 @@ export const saxCase = {
 export const tipCooldownMs = 1100
 export function canTipSax(p: Pose) {
   return (
-    !p.seated && !p.punt && Math.abs(p.y) < 0.15 && (p.x - saxCase.x) ** 2 + (p.z - saxCase.z) ** 2 <= 2.85 ** 2
+    !p.seated &&
+    !p.punt &&
+    (p.x - saxCase.x) ** 2 + (p.z - saxCase.z) ** 2 <= 2.85 ** 2 &&
+    Math.abs(p.y - terrainHeight(p.x, p.z)) < 0.15
   )
 }
 export type Profile = { name: string; coat: string }
@@ -101,6 +111,11 @@ export type DirectMessage = { id: number; sender: string; text: string; sentAt: 
 export type MessageHistory = { messages: DirectMessage[]; hasOlder: boolean; cutoff: number }
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove'
 export const voiceRadius = 25
+// A towpath and a bridge deck can share the same map coordinates.
+type Position = Pick<Pose, 'x' | 'y' | 'z'>
+export function poseDistance(a: Position, b: Position) {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+}
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
@@ -267,23 +282,32 @@ export const cityStops = {
 } as const
 export type CityStop = keyof typeof cityStops
 export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose {
+  // Sample the actual slot, including the deck over the bare-earth survey.
+  function start(x: number, z: number, yaw: number, pitch: number): Pose {
+    const y = camDeckHeight(x, z) ?? terrainHeight(x, z)
+    return { x, z, y, yaw, pitch, seated: false }
+  }
   // Old venue IDs fall through to a street spawn when reconnecting.
-  if (zone === 'court') return { x: 61 + slot, z: 237, y: 0, yaw: -2, pitch: 0, seated: false }
-  if (zone === 'trumpington') return { x: 4 + slot, z: 70, y: 0, yaw: 0, pitch: 0, seated: false }
+  if (zone === 'court') return start(61 + slot, 237, -2, 0)
+  if (zone === 'trumpington') return start(4 + slot, 70, 0, 0)
   if (zone === 'river') {
-    // Both visitors arrive on the Silver Street approach, clear of The Anchor.
-    const x = -134.5 + slot * 1.5,
-      z = 229.75,
-      // Sole heights on the sloping pavement, checked against the deck in reconstruction.test.
-      y = slot === 0 ? 1.47 : slot === 1 ? 1.17 : 0
-    return { x, z, y, yaw: Math.atan2(x + 131.8, z - 234.4), pitch: -0.16, seated: false }
+    // Keep the first pair on the approach. Larger teams continue along
+    // the footway, clear of The Anchor and the stairs to the landing.
+    const [x, z] =
+      slot < 2 ? [-134.5 + slot * 1.5, 229.75] : bridgeSection({ id: 'w13488289' }).point((slot - 1) / 10, -3.4)
+    return start(x, z, Math.atan2(x + 131.8, z - 234.4), -0.16)
   }
   if (zone === 'market') stop = 'square'
   const { x, z, yaw, pitch } = cityStops[stop]
-  if (slot === 1 && stop === 'parade') return { x: 7.15, y: 0, z: -13.55, yaw: 2.72, pitch: 0, seated: false }
+  if (slot === 1 && stop === 'parade') return start(7.15, -13.55, 2.72, 0)
   if (slot >= 2 && stop === 'parade')
-    return { x: 4.6 + (slot % 2) * 2, y: 0, z: -11.8 + (slot >= 4 ? 3.4 : 0), yaw, pitch, seated: false }
-  return { x: x + slot * Math.cos(yaw), y: 0, z: z - slot * Math.sin(yaw), yaw, pitch, seated: false }
+    return start(4.6 + (slot % 2) * 2, -11.8 + (slot >= 4 ? 3.4 : 0), yaw, pitch)
+  if (slot >= 2 && stop === 'backs') {
+    // A single row of six would extend past the parapet of King's Bridge.
+    const [bx, bz] = bridgeSection({ id: 'w12727892' }).point(0.59, slot - 3.5)
+    return start(bx, bz, yaw, pitch)
+  }
+  return start(x + slot * Math.cos(yaw), z - slot * Math.sin(yaw), yaw, pitch)
 }
 // Area names drive Pip and nearby visibility. Walking never swaps scenes.
 export function area(x: number, z: number): Zone {

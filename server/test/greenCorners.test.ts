@@ -4,21 +4,16 @@ import R from '@dimforge/rapier3d-compat'
 import { city, type Vec2 } from '../../client/src/geo'
 import marvins from '../../client/src/three/blocks/w1288644221'
 import knoops from '../../client/src/three/blocks/w1288648592'
-import { collisionSurface } from '../../client/src/three/CitySurface'
+import { cityCollision } from '../../client/src/three/CitySurface'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { radius } from '../../client/src/three/motor'
 import { streetClear, yawOf } from '../../client/src/three/streetPlan'
 
 test('Green Street walkers can reach the chamfered doors without crossing the joinery', async () => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
-  const geo = collisionSurface()
   try {
-    world.createCollider(
-      R.ColliderDesc.trimesh(
-        Float32Array.from(geo.getAttribute('position').array),
-        Uint32Array.from(geo.index!.array)
-      )
-    )
+    cityCollision().attach(world, R)
     world.step()
     for (const [model, index] of [
       [knoops, 4],
@@ -37,11 +32,10 @@ test('Green Street walkers can reach the chamfered doors without crossing the jo
       assert.ok(streetClear(...at(radius + 0.26), radius), model.name)
       assert.ok(!streetClear(...at(radius + 0.2), radius), model.name)
       const [x, z] = at(1.6)
-      const hit = world.castRay(new R.Ray({ x, y: 1, z }, { x: -dx, y: 0, z: -dz }), 2, true)
+      const hit = world.castRay(new R.Ray({ x, y: walkHeight(x, z) + 1, z }, { x: -dx, y: 0, z: -dz }), 2, true)
       assert.ok(hit && Math.abs(1.6 - hit.timeOfImpact - 0.23) < 0.003, model.name)
     }
   } finally {
-    geo.dispose()
     world.free()
   }
 })

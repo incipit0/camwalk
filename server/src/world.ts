@@ -12,6 +12,7 @@ import {
   marketItem,
   coats,
   area,
+  poseDistance,
   spawn,
   teamSize,
   teleportDistance,
@@ -54,10 +55,6 @@ function freeSlot(room: Room) {
   return slot
 }
 
-function walkerDistance(p: Player, q: Player) {
-  return Math.hypot(q.x - p.x, p.y - q.y, q.z - p.z)
-}
-
 // The same audience rules apply before and after a microphone goes live.
 function canShareVoice(a: Guest, b: Guest) {
   const p = a.player,
@@ -70,7 +67,7 @@ function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
   if ((!a.microphone && !b.microphone) || !canShareVoice(a, b)) return
   const p = a.player,
     q = b.player
-  const distance = walkerDistance(p, q)
+  const distance = poseDistance(p, q)
   const dx = q.x - p.x,
     dz = q.z - p.z
   const near = distance < voiceRadius
@@ -161,7 +158,7 @@ export function createWorld(
       let changed = !previous
       for (const other of candidates) {
         if (g === other) continue
-        if (walkerDistance(g.player, other.player) < voiceRadius) {
+        if (poseDistance(g.player, other.player) < voiceRadius) {
           if (!previous?.has(other)) changed = true
           range.add(other)
         } else if (range.delete(other)) changed = true
@@ -479,9 +476,7 @@ export function createWorld(
         // Older clients and instant moves have no advance signal. Send both
         // cues in order, before a zone change removes or mounts the avatar.
         const landed =
-          teleport === true &&
-          Math.hypot(point.x - player.x, point.z - player.z) >= teleportDistance &&
-          (!!lift || startLift())
+          teleport === true && poseDistance(point, player) >= teleportDistance && (!!lift || startLift())
         if (teleport === true || crossed || change) finishLift(landed)
         Object.assign(player, point, { zone: region })
         if (landed) signalTeleport('fall')

@@ -176,6 +176,18 @@ test('Travel crossfades the sax and river immediately and reuses the loop on ret
   assert.equal(song.gain, before)
 })
 
+test('A vertical teleport crossfades the soundscape even at identical map coordinates', async (t) => {
+  const path = { ...pose(564, -1017.6), y: 1.16 }
+  const { move, stop, bed } = await setup(t, path)
+  const water = bed(795)
+  move(0.1, { ...path, y: path.y + 0.8 })
+  assert.notEqual(water.gain.at, 0.1)
+  move(0.2, { ...path, y: 5.1 })
+  assert.equal(water.gain.at, 0.2)
+  assert.equal(water.gain.time, 0.09)
+  stop()
+})
+
 test('A nearby follow keeps the queue, a jump fades the market and cancels the delayed thank you', async (t) => {
   const { clips, orders, move, stop, ctx, page } = await setup(t, shop)
   orders.set(stall.id, Date.now() / 1000)

@@ -13,9 +13,11 @@ import { senateHouse } from './Senate'
 import { hillDetail, replacesHillWall } from './SenateHill'
 import { guildReturn } from './Guildhall'
 import { hasParadePhoto } from './ParadePhoto'
+import { courtEave, riverDrop } from './queensLevels'
 import { Box2, ShapeUtils, Vector2 } from 'three'
 import { city, type Feature, type Vec2 } from '../geo'
-import { inSections, type Kit } from './kit'
+import { inSections, rigid, type Kit } from './kit'
+import { foundationLevel, wallFooting } from './foundations'
 import { buildings, length, nearest, yawOf } from './streetPlan'
 
 type Point = [number, number, number]
@@ -242,9 +244,12 @@ function gable(k: Kit, left: number, right: number, h: number, depth: number, ri
   k.box((left + right) / 2, h + rise, -run, right - left + 0.04, 0.173, 0.239, '#87503c')
 }
 
-function queens(k: Kit, h: number) {
+function queens(k: Kit) {
   // The President's Lodge presents its timber framing to Cloister Court.
   k.at(-158.35, 0, 178.52, 0.37724, () => {
+    // Close the step between the lower river roof and this taller wing.
+    const h = courtEave
+    k.box(12.291, h - riverDrop / 2, -2.441, 23.502, riverDrop + 0.01, 4.881, fired)
     gable(k, 0.54, 24.042, h, 4.881, 2.534)
     for (const x of [4.291, 18.588]) stack(k, x, h, -2.29, 3.201, true)
     for (const [left, right] of [
@@ -410,7 +415,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
     northSidneyHeight[b.id] ??
     trinityHeight[b.id] ??
     benetEaves[b.id] ??
-    (lodge ? 7.771 : photoEaves[b.id])
+    (lodge ? courtEave - riverDrop : photoEaves[b.id])
   const survey = old || heightOverride || t.height ? undefined : surveyHeight(b.id)
   const floors = Number(t['building:levels'])
   const n = old
@@ -470,7 +475,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
   roof(k, top, roofBase, rise, model?.roof ?? (old ? clay : 'slate:' + slate), sample)
   model?.extra?.(k, footprint, h)
   coveredWalk(k, b.id, wall)
-  if (lodge) queens(k, h)
+  if (lodge) queens(k)
   const entrances = b.points.filter((p) => doors.has(p.join(',')))
   for (const loop of [b.points, ...(b.holes ?? [])]) {
     const signed = loop.reduce((s, [x, z], i) => {
@@ -485,7 +490,11 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
       if (length(a, v) > 0.015)
         wallSegments(b.id, a, v, (a, v, bottom) =>
           k.at((a[0] + v[0]) / 2, 0, (a[1] + v[1]) / 2, yawOf(a, v), () => {
-            const base = walks[b.id]?.clearance ?? bottom
+            const base =
+              walks[b.id]?.clearance ??
+              (bottom || k.scope === 'building'
+                ? bottom
+                : wallFooting(a, v, foundationLevel(footprint), bottom))
             if (guild && a[0] >= 114 && v[0] >= 114 && a[0] <= 122 && v[0] <= 122 && a[1] < -111 && v[1] < -111)
               return
             k.box(
@@ -556,7 +565,9 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
         if (river || timber) return
         if (ref === 'QUEENS015' && z > 209 && Math.cos(yaw) > 0.35) return
         if (ref === 'QUEENS016' && z > 194 && Math.cos(yaw) > 0.9) return
-        if (ref === 'QUEENS011' && x > -212 && z > 165 && z < 214 && Math.sin(yaw) > 0.75) return
+        // The Cripps photograph wraps round the short return towards
+        // Silver Street. Generic floor bands there cut through the glass.
+        if (ref === 'QUEENS011' && x > -212 && z > 165 && z < 218 && Math.sin(yaw) > 0.45) return
         if (parade && Math.sin(yaw) < -0.69 && x - west < 4 && hasParadePhoto(b.id)) return
         // Omit the glazing, trim and signs inside party walls.
         if ((shared.get(edgeId(a, v)) ?? 0) > 1) return
@@ -701,7 +712,7 @@ export const districts = [...grid].map(([key, group]) => {
     },
     ...inSections(function* (k: Kit, sample?: RoofSampler) {
       for (const b of group) {
-        building(k, b, sample)
+        rigid(k, foundationLevel(b), () => building(k, b, sample))
         yield
       }
     }),

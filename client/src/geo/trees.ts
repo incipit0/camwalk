@@ -1,4 +1,4 @@
-import { city, type Marker } from './index'
+import { city, type Marker, type Vec2 } from './index'
 import canopy from '../three/vegetation/canopy.json'
 
 // Add canopy along the sparsely mapped banks near Mill Pond, Queens’ and King’s.
@@ -15,7 +15,7 @@ const riverbank: Marker[] = [
   [-219, 116],
   [-243, 73],
   [-248, 54],
-  [-248, 32],
+  [-248.5, 33], // t1836, keep the flared willow foot clear of the Cam
   [-244, 6],
   [-249, -4],
   [-247, -25],
@@ -30,7 +30,7 @@ const riverbank: Marker[] = [
   [-167, 278],
   [-179, 295],
   [-191, 312],
-  [-185, 317],
+  [-191, 319], // t1851, western bank of Mill Pond
   [-204, 322],
   [-220, 317],
   [-150, 303],
@@ -40,7 +40,7 @@ const riverbank: Marker[] = [
   [-132, 333],
   [-144, 346],
   [-169, 337],
-  [-178, 355],
+  [-195, 353], // t1861, First Island
   [-210, 344],
   [-232, 334],
   [-245, 326],
@@ -53,6 +53,27 @@ const riverbank: Marker[] = [
     genus: [0, 3, 8, 12, 16, 18, 24, 25, 30, 32].includes(i) ? 'Salix' : 'Acer',
   },
 }))
+// Crown centres can overhang the Cam. Keep the stems on the nearest
+// surveyed land, without changing the source markers or their stable IDs.
+export function regionalTreePoint(point: Vec2): Vec2 {
+  const [x, z] = point
+  if (x === -186.8 && z === 361.6) return [-189, 362] // First Island, w143469304
+  if (x === -199.2 && z === 637.5) return [-198, 638] // east bank, w431162575
+  return point
+}
+
+// These five mapped stems grow beside raised paths. Their generated
+// crowns met the walking surface at bridge height. Keep the full height
+// and trunk lean. The closest stem can still spread east over the bank.
+export function regionalBranchRadius(x: number, z: number, angle: number, radius: number) {
+  if (x === 1332.8 && z === -771.5 && Math.sin(angle) <= 0.1) return Math.min(radius, 1.45) // Elizabeth Way
+  if (x === 1335.8 && z === -776.4) return Math.min(radius, 3.6)
+  if (x === 1311.4 && z === -737.9) return Math.min(radius, 3.5)
+  if (x === 726.1 && z === -926.9) return Math.min(radius, 4.4) // Fort St George
+  if (x === -110.4 && z === 959.4) return Math.min(radius, 3.5) // Sheep's Green
+  return radius
+}
+
 // Two distinct canopy maxima either side of Trinity's Great Gate in the 2019 survey.
 export const trinityTrees: Marker[] = [
   { id: 't59127', point: [17, -356], tags: { height: '15.8', diameter_crown: '8.4' } },

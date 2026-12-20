@@ -6,7 +6,8 @@ import { photo } from './materials'
 import { Model } from './Model'
 import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
-import { millGate, millLanding, millSlots } from '@camwalk/shared'
+import { buildingLevel } from './foundations'
+import { millGate, millLanding, millSlots, terrainHeight } from '@camwalk/shared'
 
 // Mapped edges of 14 Mill Lane, clockwise from the eastern end of the
 // long elevation. The change of plane is the corner with Granta Place.
@@ -123,18 +124,41 @@ const deck = 'aggregate:#fffaf3'
 const marineBlue = '#255580'
 const wetEdge = '#172d39'
 
-function rail(k: Kit, a: Vec2, b: Vec2, base = 0, sharedEnd = false) {
+// Shore rails follow the bank between posts. The long pontoon rails stay
+// level with the deck, in the landing's local frame.
+function rail(k: Kit, a: Vec2, b: Vec2, deckY?: number, sharedEnd = false) {
   const w = length(a, b),
     n = Math.ceil(w / 1.517)
+  const level = (t: number) => terrainHeight(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
   k.at(a[0], 0, a[1], yawOf(a, b), () => {
-    if (base === 0) k.box(w / 2, -0.052, 0, w, 0.115, 0.113, wetEdge)
+    let last = 0
     for (let i = 0; i <= n; i++) {
-      if (sharedEnd && i === n) break
       const x = (i * w) / n
-      k.rod(x, base, 0, x, 1.265, 0, 0.03, blue)
-      if (base > 0) k.box(x, base, -0.021, 0.11, 0.01, 0.095, blue)
+      const ground = deckY === undefined ? level(i / n) : 0
+      if (i && deckY === undefined) {
+        const rise = ground - last
+        k.box(
+          x - w / (2 * n),
+          (ground + last) / 2 - 0.052,
+          0,
+          Math.hypot(w / n, rise),
+          0.115,
+          0.113,
+          wetEdge,
+          0,
+          0,
+          Math.atan2(rise, w / n)
+        )
+        for (const h of [0.338, 0.757, 1.265])
+          k.rod(x - w / n, h + last, 0, x, h + ground, 0, h > 1 ? 0.031 : 0.018, blue)
+      }
+      last = ground
+      if (sharedEnd && i === n) break
+      k.rod(x, deckY ?? ground, 0, x, ground + 1.265, 0, 0.03, blue)
+      if (deckY !== undefined) k.box(x, deckY, -0.021, 0.11, 0.01, 0.095, blue)
     }
-    for (const h of [0.338, 0.757, 1.265]) k.rod(0, h, 0, w, h, 0, h > 1 ? 0.031 : 0.018, blue)
+    if (deckY !== undefined)
+      for (const h of [0.338, 0.757, 1.265]) k.rod(0, h, 0, w, h, 0, h > 1 ? 0.031 : 0.018, blue)
   })
 }
 
@@ -158,7 +182,7 @@ function mooringLine(k: Kit, x: number, z: number) {
 }
 
 function hireGate(k: Kit) {
-  const { u, halfWidth, ramp, height, edge } = millGate
+  const { u, halfWidth, ramp, bank, height, edge } = millGate
   const left = u - halfWidth,
     right = u + halfWidth
   const teal = '#185052',
@@ -174,13 +198,14 @@ function hireGate(k: Kit) {
 
   // Keep the threshold plates flush with the existing walkable slope,
   // and end the rails at the pontoon so every berth stays accessible.
-  const angle = Math.atan2(height, ramp)
-  const span = Math.hypot(height, ramp)
+  const angle = Math.atan2(height - bank, ramp)
+  const span = Math.hypot(height - bank, ramp)
+  const middle = (height + bank) / 2
   // Offset along the slope normal so both ends of the top face meet
   // the bank and deck, including the narrow joint beneath the plates.
   k.box(
     u,
-    height / 2 - 0.03 * Math.cos(angle),
+    middle - 0.03 * Math.cos(angle),
     ramp / 2 - 0.03 * Math.sin(angle),
     halfWidth * 2,
     0.06,
@@ -189,18 +214,18 @@ function hireGate(k: Kit) {
     angle
   )
   for (const t of [0.06, 0.94]) {
-    const y = (1 - t) * height
+    const y = (1 - t) * height + t * bank
     k.box(u, y, t * ramp, halfWidth * 2, 0.009, 0.087, steel, angle)
     for (const d of [-0.75, -0.39, 0.39, 0.75])
       k.cyl(u + d, y + 0.005, t * ramp, 0.012, 0.012, 0.004, ink, 8, angle)
   }
   for (const side of [left, right]) {
-    k.box(side, height / 2, ramp / 2, 0.067, 0.045, span, blue, angle)
-    k.rod(side, 1.265, 0, side, 1.035, ramp, 0.032, blue)
-    k.rod(side, 1.035, ramp, side, 0, ramp, 0.031, blue)
-    k.cyl(side, 1.018, ramp, 0.038, 0.038, 0.09, blue, 8)
-    for (const h of [0.045, 0.975]) k.cyl(side, h, ramp, 0.042, 0.042, 0.036, steel, 8)
-    k.box(side, 0.008, ramp, 0.124, 0.023, 0.112, blue)
+    k.box(side, middle, ramp / 2, 0.067, 0.045, span, blue, angle)
+    k.rod(side, 1.265, 0, side, bank + 1.035, ramp, 0.032, blue)
+    k.rod(side, bank + 1.035, ramp, side, bank, ramp, 0.031, blue)
+    k.cyl(side, bank + 1.018, ramp, 0.038, 0.038, 0.09, blue, 8)
+    for (const h of [0.045, 0.975]) k.cyl(side, bank + h, ramp, 0.042, 0.042, 0.036, steel, 8)
+    k.box(side, bank + 0.008, ramp, 0.124, 0.023, 0.112, blue)
     k.box(side, height + 0.015, edge + 0.13, 0.173, 0.033, 0.166, teal)
     k.cyl(side, 0.73, edge + 0.13, 0.047, 0.047, 1.09, teal, 8)
     k.cyl(side, 1.26, edge + 0.13, 0.052, 0.052, 0.075, gold, 8)
@@ -326,12 +351,12 @@ function wharf(k: Kit) {
   const { x, z, yaw } = millLanding
   k.at(x, 0, z, yaw, () => landing(k))
   const bend: Vec2 = [-111.13, 283.098]
-  rail(k, [-105.364, 274.099], [x, z], 0, true)
-  rail(k, [-105.31, 279.911], bend, 0, true)
+  rail(k, [-105.364, 274.099], [x, z], undefined, true)
+  rail(k, [-105.31, 279.911], bend, undefined, true)
   rail(k, bend, [-120.06, 288.166])
 }
 function architecture(k: Kit) {
-  house(k)
+  k.at(0, buildingLevel('w136330946'), 0, 0, () => house(k))
   wharf(k)
 }
 export function MillLane() {
@@ -347,7 +372,12 @@ export function MillLane() {
       <Model paint={architecture} />
       <MillAttendant />
       {(['north', 'west', 'station'] as const).map((key) => (
-        <mesh key={key} receiveShadow geometry={geo[key]}>
+        <mesh
+          key={key}
+          receiveShadow
+          geometry={geo[key]}
+          position-y={key === 'station' ? 0 : buildingLevel('w136330946')}
+        >
           <meshStandardMaterial
             map={photo('/mill-lane/' + key + '.jpg')}
             roughness={0.9}

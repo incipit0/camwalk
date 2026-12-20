@@ -7,7 +7,7 @@ type Vertex = [number, number, number]
 // a darker margin and a thin pale divider against the pebbled forecourt.
 // Place it with the street surfaces so it shares their existing draws.
 export function paradeForecourt(k: Kit) {
-  k.at(...lodgePlan.origin, () => {
+  k.at(...lodgePlan.ground, () => {
     const front = lodgePlan.depth / 2
     // Across the gate, the rear of the raised footway runs at an angle.
     // Finish just underneath it, between the two returning lawn walls.

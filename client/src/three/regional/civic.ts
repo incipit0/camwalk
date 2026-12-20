@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
+import type { StreetElevation } from './groundFloor'
 
 // Later additions to the campus profiles. The named studies below follow the
 // elevation facing the mapped street, which is sometimes the back of the site.
@@ -411,24 +412,37 @@ function teaching(k: Kit, kind: Plan['kind'], w: number, pitch: number, floors: 
 // West Cambridge conservation area appraisal (2011) and Scott's 1934 library.
 // https://www.greatercambridgeplanning.org/media/qr1e3jq4/west-cambridge-conservation-area-appraisal.pdf
 // https://historicengland.org.uk/listing/the-list/list-entry/1126281
-function court(k: Kit, kind: Plan['kind'], w: number, pitch: number, floors: number, street: boolean) {
+function court(
+  k: Kit,
+  kind: Plan['kind'],
+  { w, ground }: StreetElevation,
+  pitch: number,
+  floors: number,
+  street: boolean
+) {
   const stack = kind === 'library',
     single = kind === 'residence' || kind === 'polar'
   const count = Math.max(1, Math.round(w / (stack ? 2.67 : single ? 3.11 : 3.79))),
     bay = w / count
   const door = street ? Math.floor(count / 2) : -1
+  const head = Math.min(2.645, pitch - 0.28)
   for (let j = 0; j < count; j++) {
     const x = (j + 0.5) * bay - w / 2
+    const step = j === door && ground ? ground.threshold(x) : 0
     if (stack && j && street)
       k.box(x - bay / 2, pitch * floors * 0.47, 0.086, 0.316, pitch * floors * 0.94, 0.265, sill)
     for (let l = 0; l < floors; l++) {
       if (!l && j === door) {
-        entrance(k, x, bay, Math.min(2.645, pitch - 0.28), true)
+        k.at(0, step, 0, 0, () => entrance(k, x, bay, head, true))
         continue
       }
-      const y = pitch * (l + 0.517),
+      const centre = pitch * (l + 0.517),
         width = Math.min(stack ? 1.49 : single ? 1.417 : 2.01, bay * 0.632)
-      const height = Math.min(stack ? 3.17 : 2.36, pitch * (stack ? 0.714 : single ? 0.552 : 0.589))
+      const full = Math.min(stack ? 3.17 : 2.36, pitch * (stack ? 0.714 : single ? 0.552 : 0.589))
+      const bottom = !l && ground ? ground.sill(x, width) : l === 1 && step > 0 ? step + head + 0.26 : 0
+      const height = Math.min(full, centre + full / 2 - bottom)
+      if (ground && height < 0.4) continue
+      const y = centre + (full - height) / 2
       k.box(x, y, 0.029, width, height, 0.081, stack ? glazing : single ? 'sash:#e6e0d0' : 'lattice:#f1dfc0')
       k.box(x, y - height / 2, 0.052, width + 0.192, 0.11, 0.201, sill)
       if (!street) continue
@@ -488,13 +502,16 @@ function stand(k: Kit, { w, h, x, z, yaw }: Elevation) {
   k.box(0, h * 0.921, 0.097, w, h * 0.115, 0.268, 'metal:#c0bdac')
 }
 
-export function paintCivic(k: Kit, plan: Plan, face: Elevation, facade: boolean) {
+export function paintCivic(k: Kit, plan: Plan, face: StreetElevation, facade: boolean) {
   const { kind } = plan,
     { w, h } = face
   const floors = Math.max(1, Math.min(plan.floors, Math.floor(h / 2.6)))
   const metal = ['instrument', 'glasshouse', 'stadium', 'lab', 'richard'].includes(kind)
   k.box(0, h - 0.108, 0.057, w, 0.216, 0.193, metal ? zinc : chalk)
-  if (facade || w < 2.35 || kind === 'drum') k.box(0, 0.127, 0.017, w, 0.254, 0.139, sill)
+  if (facade || w < 2.35 || kind === 'drum') {
+    const base = face.ground?.plinth ?? 0
+    k.box(0, 0.127 + base / 2, 0.017, w, 0.254 - base, 0.139, sill)
+  }
   if (kind === 'instrument' || kind === 'glasshouse' || kind === 'drum') {
     if (w < 0.44) return
     const drum = kind === 'drum',
@@ -534,6 +551,6 @@ export function paintCivic(k: Kit, plan: Plan, face: Elevation, facade: boolean)
     case 'school':
       return teaching(k, kind, w, h / floors, floors, street)
     default:
-      return court(k, kind, w, h / floors, floors, street)
+      return court(k, kind, face, h / floors, floors, street)
   }
 }

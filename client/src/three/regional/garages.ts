@@ -1,6 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
-import type { Kit } from '../kit'
+import { type Kit, terrain } from '../kit'
 import { length } from '../streetPlan'
 import { pathDepth, type Pavement } from './housing'
 
@@ -161,8 +161,10 @@ function apron(k: Kit, { x, z, yaw }: Elevation, pavement: Pavement, centre: num
     b: Point = [right, -0.041, 0]
   const c: Point = [right, -0.041, far],
     d: Point = [left, -0.041, near]
-  k.tri(a, d, c, 'aggregate:#b9ad99')
-  k.tri(a, c, b, 'aggregate:#b9ad99')
+  terrain(k, () => {
+    k.tri(a, d, c, 'aggregate:#b9ad99')
+    k.tri(a, c, b, 'aggregate:#b9ad99')
+  })
 }
 
 export function paintGarage(k: Kit, plan: Plan, face: Elevation, facade: boolean, pavement?: Pavement) {

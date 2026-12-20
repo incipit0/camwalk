@@ -1,4 +1,4 @@
-import type { Kit } from './kit'
+import { type Kit, terrain } from './kit'
 import { arch } from './GreenNorth'
 
 // The six plates nearest the start of the walk. Offsets are measured from
@@ -84,10 +84,13 @@ function awning(k: Kit, left: number, right: number, y: number) {
 // Sit the bars just above the crossfall of the flags.
 // Keep the slot spacing in metres irrespective of the frontage width.
 function grate(k: Kit, x: number, width: number) {
-  const count = Math.round(width / 0.055)
-  k.box(x, 0.036, 0.365, width + 0.031, 0.018, 0.15, '#151718')
-  for (const z of [0.292, 0.438]) k.box(x, 0.042, z, width + 0.036, 0.017, 0.019, iron)
-  for (let i = 0; i <= count; i++) k.box(x + width * (i / count - 0.5), 0.046, 0.365, 0.025, 0.009, 0.127, iron)
+  terrain(k, () => {
+    const count = Math.round(width / 0.055)
+    k.box(x, 0.036, 0.365, width + 0.031, 0.018, 0.15, '#151718')
+    for (const z of [0.292, 0.438]) k.box(x, 0.042, z, width + 0.036, 0.017, 0.019, iron)
+    for (let i = 0; i <= count; i++)
+      k.box(x + width * (i / count - 0.5), 0.046, 0.365, 0.025, 0.009, 0.127, iron)
+  })
 }
 
 function cup(k: Kit, x: number, y: number) {

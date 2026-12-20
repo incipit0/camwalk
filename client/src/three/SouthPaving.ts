@@ -4,19 +4,18 @@ import { centrePiers, riverFacing } from './blocks/w27411570'
 import { serviceGate, serviceYaw, gateSpan } from './blocks/dokettGate'
 import { sections, type Row } from './MarketLanes'
 import { benetPost } from './Wayfinding'
-import { anchorSteps, bridgeSection, deckSteps } from './bridgeProfile'
-import type { Kit } from './kit'
+import { anchorSteps, bridgeSection, deckSteps, silverFlagsEdge, silverFootway } from './bridgeProfile'
+import { absolute, rigid, type Kit } from './kit'
 import { bicycle } from './furniture'
-import { southPier } from '@camwalk/shared'
-import { southTreads } from './southLanding'
+import { anchorPorch, anchorTerraces, dock, southPier, southTreads, terrainHeight } from '@camwalk/shared'
 import { length, yawOf } from './streetPlan'
 import { chapelFlags, downingFurniture, downingStreet, sedgwickMargin } from './DowningStreet'
 import { pembrokeStreet, pembrokeStreetFurniture } from './PembrokeStreet'
 
 // Cross sections measured against mapped walls. Surface types, crossovers and
 // side of the carriageway follow the street photographs in tools/streets/south.json.
-// The street surfaces stay flush. Street furniture below shares its placement
-// with collision and walking route geometry via southFurniture.
+// Street furniture below shares its placement with collision and walking
+// route geometry via southFurniture.
 type V = [number, number, number]
 type Edge = (offset: number, y: number) => V
 type Street = {
@@ -44,7 +43,13 @@ const york = 'flags:#e2d4be',
   grey = 'flags:#c8c4b8',
   setts = 'setts:#af9d90',
   granite = 'stone:#b5aea5'
-const silver: Street = { left: 2.25, right: 2.18, treatment: 'silver', paving: york }
+const silver: Street = {
+  left: 2.25,
+  right: 2.18,
+  treatment: 'silver',
+  paving: 'york:#d7cbb6',
+  asphalt: 'asphalt:#a7a49e',
+}
 const cycle: Street = { left: 3.64, right: 4.7, treatment: 'cycle', paving: grey }
 const school: Street = {
   width: 3.44,
@@ -99,6 +104,10 @@ export const southRoad: Record<string, Street> = {
   w143724342: { ...silver, width: 4.58 },
   w762083761: silver,
   w143469263: silver,
+  // The two single-lane branches run in opposite directions. The footway
+  // stays on the outside, leaving only a stone margin by the island.
+  w53662295: { ...silver, left: 1.88, right: 0.135 },
+  w53662296: { ...silver, left: 1.88, right: 0.135 },
   w143476477: {
     width: 4.61,
     left: 2.62,
@@ -342,7 +351,7 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
 
 // Apply verge profiles to the actual mitres of the road mesh. Independent
 // rectangles at a side road would put paving on the driving lane.
-export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1) {
+export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1, liftA = 0, liftB = 0) {
   const start = a(0.135, 0),
     end = b(0.135, 0)
   const from: Vec2 = [start[0], start[2]],
@@ -665,6 +674,25 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1)
     band(inner, 0.44, level, grey)
     band(0.44, 0.61, level, 'stone:#9c907e', 0.13)
     band(0.61, far, 0.13, 'grass:#879056')
+  } else if (far > inner && (liftA || liftB)) {
+    // The upper courses follow the kerb down to each lowered crossing.
+    // Keep the back edge closed where the flags run past a garden entrance.
+    const backA = a(far, 0.032 + liftA * 0.73),
+      backB = b(far, 0.032 + liftB * 0.73)
+    const scale = foot === york ? 0.87 : 1
+    panel(
+      k,
+      a(inner, level + liftA),
+      backA,
+      backB,
+      b(inner, level + liftB),
+      foot,
+      inner * scale,
+      0,
+      (far - inner) * scale,
+      d * scale
+    )
+    panel(k, backA, a(far, -0.086), b(far, -0.086), backB, granite, 0, 0, 0.15, d)
   } else if (far > inner) band(inner, far, level, foot, 0.032, foot === york ? 0.87 : 1)
   if (treatment === 'mill') band(-0.237, -0.068, -0.001, 'flags:#aa9c8d', -0.001, 1.42)
   if (treatment === 'terrace') {
@@ -680,6 +708,8 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1)
   if (d < 1.1 || Math.min(from[1], to[1]) > 340) return
   k.at(from[0], 0, from[1], yaw, () => {
     function patch(x: number, y: number, z: number, w: number, h: number, material: string) {
+      // Covers and stone joints follow the pavement. Road gullies stay low.
+      if (y > 0.04) y += liftA + ((liftB - liftA) * x) / d
       const l = x - w / 2,
         r = x + w / 2,
         t = z - h / 2,
@@ -711,7 +741,9 @@ const silverSeats = [0.198, 0.402],
   seatInset = 0.662,
   cartStation = 0.717,
   cartInset = 0.829,
-  silverPiers = [0.25, 0.5, 0.75]
+  silverBays = 6,
+  silverPiers = Array.from({ length: silverBays - 1 }, (_, i) => (i + 1) / silverBays),
+  stairReturn = -2 / deckSteps
 
 // Keep the crown of the two-lane Silver Street crossing on exactly the
 // twenty physical deck sections. The balusters follow the same camber.
@@ -720,8 +752,7 @@ function silverBridge(k: Kit) {
   if (!f) return
   const { point, height, w, angle, approach } = bridgeSection(f)
   const span = length(f.points[0], f.points.at(-1)!)
-  const centre = 0.53,
-    half = 2.718
+  const { centre, half, kerb, flags } = silverFootway
   const pale = 'portland:#e6dece',
     worn = 'stone:#bfb6a5',
     cement = 'portland:#d8cdbb'
@@ -733,12 +764,12 @@ function silverBridge(k: Kit) {
       const [x, z] = point(progress, v)
       return [x, height(progress) + dy, z]
     }
-    function band(a: number, b: number, dy: number, m: string, edge = dy) {
+    function band(a: number, b: number, dy: number, m: string, edge = dy, far = b) {
       panel(
         k,
         at(t, a, dy),
         at(t, b, edge),
-        at(u, b, edge),
+        at(u, far, edge),
         at(u, a, dy),
         m,
         a,
@@ -747,18 +778,26 @@ function silverBridge(k: Kit) {
         (u - t) * span
       )
     }
-    band(centre - half, centre + half, 0.005, 'asphalt:#a7a49e')
+    // Carry the street's world-space asphalt through both approaches.
+    const a = at(t, centre - half, 0.005),
+      b = at(t, centre + half, 0.005),
+      c = at(u, centre + half, 0.005),
+      d = at(u, centre - half, 0.005)
+    k.tri(a, b, c, 'asphalt:#a7a49e')
+    k.tri(a, c, d, 'asphalt:#a7a49e')
     if (i > 3 && i < 19) band(-1.78, -1.631, 0.007, 'asphalt:#87847c')
     for (const s of [-1, 1]) {
       const x = centre + s * half
       band(x - 0.23 * s, x, 0.008, 'stone:#858079')
-      band(x, x + 0.018 * s, 0.007, granite, 0.043)
-      band(x + 0.018 * s, x + 0.182 * s, 0.043, granite)
-      band(x + 0.182 * s, s * (w - 0.09), 0.042, 'york:#d7cbb6')
+      band(x, x + 0.018 * s, 0.007, granite, kerb)
+      band(x + 0.018 * s, x + 0.182 * s, kerb, granite)
+      band(x + 0.182 * s, silverFlagsEdge(t, s), flags, 'york:#d7cbb6', flags, silverFlagsEdge(u, s))
       if (i < 6 || i >= 17)
         for (const inset of [0.27, 0.383])
           band(x - inset * s, x - (inset + 0.042) * s, 0.012, 'marking:#d7b660')
-      if (ramp) continue
+      // The south parapet continues to the stair rail. This short
+      // return guards the otherwise open drop to the Anchor terrace.
+      if (ramp && !(s < 0 && t >= stairReturn && u <= 0)) continue
       const [px, pz] = point(t, s * w),
         y = height(t),
         rise = height(u) - y,
@@ -812,9 +851,10 @@ function silverBridge(k: Kit) {
       }
     }
   }
-  // Four groups of six turned balusters between solid ashlar piers.
+  // Six groups of four, with a half baluster engaged in each pier.
+  // https://historicengland.org.uk/listing/the-list/list-entry/1409450
   for (const s of [-1, 1]) {
-    for (const t of silverPiers) {
+    for (const t of s < 0 ? [stairReturn, ...silverPiers] : silverPiers) {
       const [x, z] = point(t, s * w)
       k.at(x, height(t), z, angle, () => {
         k.box(0, 0.625, 0, 0.596, 1.161, 0.524, cement)
@@ -824,9 +864,12 @@ function silverBridge(k: Kit) {
         k.box(0, 0.714, -s * 0.262, 0.382, 0.562, 0.025, worn)
       })
     }
-    for (let j = 0; j < 4; j++)
-      for (let n = 0; n < 6; n++) {
-        const t = j / 4 + (0.332 + ((span / 4 - 0.664) * (n + 0.5)) / 6) / span
+    for (let j = s < 0 ? -1 : 0; j < silverBays; j++) {
+      const start = j < 0 ? stairReturn : j / silverBays,
+        end = (j + 1) / silverBays,
+        count = j < 0 ? 2 : 4
+      for (let n = 0; n <= count + 1; n++) {
+        const t = start + 0.298 / span + ((end - start - 0.596 / span) * n) / (count + 1)
         const [x, z] = point(t, s * w),
           y = height(t)
         k.box(x, y + 0.317, z, 0.266, 0.087, 0.26, worn, 0, angle)
@@ -836,15 +879,18 @@ function silverBridge(k: Kit) {
         k.cyl(x, y + 0.805, z, 0.123, 0.069, 0.094, cement, 10)
         k.box(x, y + 0.875, z, 0.229, 0.065, 0.255, pale, 0, angle)
       }
+    }
   }
   for (const t of silverSeats) {
     const [x, z] = point(t, -w + seatInset)
-    k.at(x, height(t) + 0.042, z, angle, () => {
+    k.at(x, height(t) + flags, z, angle, () => {
       for (let j = -2; j <= 2; j++) k.box(0, 0.462, j * 0.095, 1.837, 0.046, 0.087, '#70553f')
       for (let j = 0; j < 4; j++)
         k.box(0, 0.584 + j * 0.096, -0.244 - j * 0.015, 1.837, 0.077, 0.042, '#785d44', -0.119)
       for (const s of [-1, 1]) {
         const u = s * 0.673
+        const floor = height(t + u / span) - height(t)
+        k.box(u, floor + 0.015, 0, 0.117, 0.042, 0.431, 'metal:#272927')
         for (const v of [-0.156, 0.146]) k.box(u, 0.191, v, 0.063, 0.594, 0.053, 'metal:#343732')
         k.box(u, 0.422, 0, 0.072, 0.082, 0.489, 'metal:#343732')
         k.rod(u, 0.411, -0.197, u, 0.912, -0.29, 0.033, 'metal:#343732')
@@ -854,21 +900,29 @@ function silverBridge(k: Kit) {
     })
   }
   const [x, z] = point(cartStation, -w + cartInset)
-  k.at(x, height(cartStation) + 0.047, z, angle, silverCart.bind(null, k))
+  k.at(x, height(cartStation) + flags + 0.005, z, angle, silverCart.bind(null, k))
 
-  const { side, rise, run } = anchorSteps
+  const { side, rise, run, foot } = anchorSteps
   const [sx, sz] = side(0, 0)
   const stairHalf = length(side(-1, 0), side(0, 0))
-  k.at(sx, 0, sz, angle, () => {
-    for (let i = 0; i < 6; i++) {
-      const y = rise * (1 - i / 6)
-      k.box(0, y / 2, -(run * (i + 0.5)) / 6, 2 * stairHalf, y, run / 6, worn)
-      k.box(0, y - 0.018, -(run * (i + 1)) / 6, 2 * stairHalf, 0.043, 0.051, pale)
+  const count = 17,
+    drop = rise - foot
+  k.at(sx, foot, sz, angle, () => {
+    // A flush landing bridges the parapet recess. Centre each tread on
+    // the walkable slope so feet stay within half a riser of the stone.
+    k.box(0, drop - 0.067, 0.056, 2 * stairHalf, 0.131, 0.116, worn)
+    for (let i = 0; i < count; i++) {
+      const y = drop * (1 - (i + 0.5) / count)
+      k.box(0, y / 2 - 0.08, -(run * (i + 0.5)) / count, 2 * stairHalf, y + 0.16, run / count, worn)
+      k.box(0, y - 0.018, -(run * (i + 1)) / count, 2 * stairHalf, 0.043, 0.051, pale)
     }
     for (const s of [-stairHalf, stairHalf]) {
       const rail = 'metal:#363733'
-      for (const t of [0, 0.5, 1]) k.rod(s, 0, -run * t, s, 0.95 + rise * (1 - t), -run * t, 0.038, rail)
-      k.rod(s, 0.95 + rise, 0, s, 0.95, -run, 0.039, rail)
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const h = drop * (1 - t)
+        k.rod(s, h - 0.1, -run * t, s, h + 0.95, -run * t, 0.038, rail)
+      }
+      k.rod(s, 0.95 + drop, 0, s, 0.95, -run, 0.039, rail)
     }
   })
 }
@@ -1106,8 +1160,11 @@ function silverStreet(k: Kit) {
 function laundress(k: Kit) {
   // The pedestrian cut-through has no painted lines. Exposed remnants of the
   // earlier narrow footway hug its western wall. Photo /photo/7362969 on Geograph.
+  // Tuck the full lane width under the Silver Street flags at the bend.
+  // Extending the rectangle to the kerb projects its west corner across
+  // the gutter and both painted lines.
   const a: Vec2 = [-98.25, 266.87],
-    b: Vec2 = [-114.76, 213.06]
+    b: Vec2 = [-114.32, 214.49]
   footway(k, a, b, 2.34, 2.44, 'asphalt:#baafa1', 0.011)
   k.at(a[0], 0, a[1], yawOf(a, b), () => {
     const d = length(a, b)
@@ -1351,12 +1408,19 @@ function grantaPlace(k: Kit) {
     navy = '#163460',
     chalk = '#f5eddb'
   const l = length(railStart, railEnd)
+  const level = (x: number, z: number) => terrainHeight(...localPoint(railStart, railAngle, x, z))
+  function fixture(x: number, y: number, z: number, angle: number, paint: () => void) {
+    rigid(k, y, () => k.at(x, 0, z, angle, paint))
+  }
   k.at(railStart[0], 0, railStart[1], railAngle, () => {
-    // Stone plinth under the river rail, with chamfered cap blocks.
-    k.box(l / 2, 0.208, 0, l, 0.433, 0.355, 'stone:#a49e8f')
-    for (let j = 0, n = Math.round(l / 0.945); j < n; j++)
-      k.box((l * (j + 0.5)) / n, 0.466, 0, l / n - 0.008, 0.112, 0.405, 'portland:#c7bba6')
-    k.box(l / 2, 0.629, 0, l, 0.054, 0.048, iron)
+    // Follow the bend in grade between the weir and the upper reach.
+    // The cap, plinth and lower rail share the same end samples.
+    for (let j = 0, n = Math.round(l / 1.11); j < n; j++) {
+      const x = (l * (j + 0.5)) / n
+      k.box(x, 0.155, 0, l / n, 0.539, 0.355, 'stone:#a49e8f')
+      k.box(x, 0.466, 0, l / n - 0.008, 0.112, 0.405, 'portland:#c7bba6')
+      k.box(x, 0.629, 0, l / n, 0.054, 0.048, iron)
+    }
     const count = Math.ceil(l / 0.42)
     for (let j = 0; j < count; j++) {
       const x = (j * l) / count
@@ -1368,7 +1432,7 @@ function grantaPlace(k: Kit) {
       }
     }
     // The white lettering faces the pub side of the road.
-    k.at(4.754, 0, -0.013, Math.PI, () => {
+    fixture(4.754, level(4.754, -0.013), -0.013, Math.PI, () => {
       for (const s of [-1, 1]) {
         k.box(s * 1.764, 1.563, 0, 0.098, 2.674, 0.104, iron)
         k.cyl(s * 1.764, 2.983, 0, 0.012, 0.086, 0.243, iron, 8)
@@ -1395,7 +1459,9 @@ function grantaPlace(k: Kit) {
       })
     })
     for (const [j, { x, angle }] of grantaBikes.entries())
-      k.at(x, 0.054, -0.402, angle, () => bicycle(k, ['#5d382d', '#2e4542', '#464347', '#2c343a'][j], j === 1))
+      fixture(x, level(x, -0.402) + 0.054, -0.402, angle, () =>
+        bicycle(k, ['#5d382d', '#2e4542', '#464347', '#2c343a'][j], j === 1)
+      )
     // Worn patches interrupt the aggregate but leave the lane unmarked.
     for (const [x, z, width, depth] of [
       [2.6, -2.135, 3.253, 0.884],
@@ -1422,7 +1488,7 @@ function grantaPlace(k: Kit) {
     k.box(4.121, 0.017, -3.849, 0.715, 0.014, 0.491, 'grate:#5c554c')
   })
   // Chalk A-frame board on the flagstones at the pub door.
-  k.at(board[0], 0.044, board[1], boardAngle, () => {
+  fixture(board[0], terrainHeight(...board) + 0.044, board[1], boardAngle, () => {
     for (const s of [-1, 1]) {
       k.box(0, 0.623, 0.088 * s, 0.625, 0.894, 0.048, '#805a3c', -0.159 * s)
       for (const x of [-0.31, 0.31]) k.box(x, 0.541, 0.106 * s, 0.049, 1.124, 0.047, '#573820', -0.159 * s)
@@ -1440,6 +1506,47 @@ function grantaPlace(k: Kit) {
         i === 3 ? '#ddc679' : chalk
       )
   })
+  absolute(k, () => southStage(k, chalk))
+}
+
+// Stone walls supporting the public house entrance and lower terrace.
+// Use the same plan as the walkable quads at both ends of the stair.
+function anchorTerrace(k: Kit) {
+  k.at(dock.x, 0, dock.z, dock.yaw, () => {
+    for (const p of anchorTerraces) {
+      const { left, right, back, front, height: h } = p
+      const a: V = [left, h, back(left)],
+        b: V = [left, h, front(left)],
+        c: V = [right, h, front(right)],
+        d: V = [right, h, back(right)]
+      const flags = p === anchorPorch ? 'york:#d7cbb6' : 'york:#b8aa95'
+      k.tri(a, b, c, flags)
+      k.tri(a, c, d, flags)
+      for (const [u, v] of [
+        [b, c],
+        [c, d],
+        [a, b],
+      ]) {
+        const low: V = [u[0], -0.08, u[2]],
+          end: V = [v[0], -0.08, v[2]]
+        k.tri(low, end, v, 'stone:#92826e')
+        k.tri(low, v, u, 'stone:#92826e')
+      }
+    }
+    const { left, right, back, front, height: h } = anchorPorch
+    const iron = 'metal:#363936'
+    for (let i = 0; i <= 14; i++) {
+      const u = left + ((right - left) * i) / 14
+      k.rod(u, h, front(u), u, h + 1, front(u), i % 7 ? 0.012 : 0.032, iron)
+    }
+    for (const y of [h + 0.14, h + 1]) {
+      k.rod(left, y, front(left), right, y, front(right), 0.03, iron)
+      k.rod(right, y, front(right), right, y, back(right), 0.03, iron)
+    }
+  })
+}
+
+function southStage(k: Kit, chalk: string) {
   // Upper river self-hire. The customer path on w1364617546 runs
   // alongside the full landing, one step below its timber surface.
   const { x, z, yaw, length: run, edge, back, height, angle } = southPier
@@ -1584,9 +1691,9 @@ function corpusFurniture(k: Kit) {
 }
 
 function furnitureFootprints() {
-  const items: { pos: Vec2; r: number; h: number }[] = []
-  function add(pos: Vec2, r: number, h: number) {
-    items.push({ pos, r, h })
+  const items: { pos: Vec2; r: number; h: number; absolute?: boolean }[] = []
+  function add(pos: Vec2, r: number, h: number, absolute?: boolean) {
+    items.push({ pos, r, h, absolute })
   }
   for (const s of [-1, 1]) add(localPoint(downingCentre, downingAngle, s * 1.826, s * 3.464), 0.095, 3.58)
   for (const x of [-3.011, -3.359]) add(localPoint(downingCentre, downingAngle, x, 3.781), 0.24, 1.03)
@@ -1608,14 +1715,19 @@ function furnitureFootprints() {
   if (silverCrossing) {
     const { point, height, w, angle } = bridgeSection(silverCrossing)
     // CitySurface already closes both parapets. Add only the wider piers.
-    for (const t of silverPiers) for (const s of [-1, 1]) add(point(t, s * w), 0.312, height(t) + 1.328)
+    for (const t of silverPiers) for (const s of [-1, 1]) add(point(t, s * w), 0.312, height(t) + 1.328, true)
+    for (let i = 0; i <= 5; i++) {
+      const t = (i * stairReturn) / 5
+      add(point(t, -w), i === 5 ? 0.312 : 0.213, height(t) + (i === 5 ? 1.328 : 1.123), true)
+    }
     for (const t of silverSeats) {
       const seat = point(t, -w + seatInset)
       for (const u of [-0.65, -0.325, 0, 0.325, 0.65])
-        add(localPoint(seat, angle, u, -0.03), 0.277, height(t) + 0.99)
+        add(localPoint(seat, angle, u, -0.03), 0.277, height(t) + silverFootway.flags + 0.948, true)
     }
     const cart = point(cartStation, -w + cartInset)
-    for (const u of [-0.42, 0, 0.42]) add(localPoint(cart, angle, u, 0), 0.431, height(cartStation) + 2.286)
+    for (const u of [-0.42, 0, 0.42])
+      add(localPoint(cart, angle, u, 0), 0.431, height(cartStation) + silverFootway.flags + 2.244, true)
   }
   for (const s of [-1, 1]) {
     add(localPoint(crossingCentre, crossingAngle, s * 1.14, s * 4.51), 0.091, 3.41)
@@ -1885,7 +1997,10 @@ export function southPaving(k: Kit) {
   pembrokeSeam(k)
   schoolRepairs(k)
   grantaPlace(k)
-  silverBridge(k)
+  absolute(k, () => {
+    silverBridge(k)
+    anchorTerrace(k)
+  })
   silverStreet(k)
   downingCrossing(k)
   crossing(k)

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import * as T from 'three'
+import { terrainGrids, terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../../client/src/geo'
+import { surface } from '../../client/src/three/materials'
 import { makeShelter, shelter } from '../../client/src/three/surfaceWear'
 
 type Edge = [Vec2, Vec2, number, number]
@@ -52,4 +55,48 @@ test('Sheltered edges match overlapping half-pixel stamps, including endpoints a
   assert.deepEqual([image.width, image.height], [n, n])
   assert.deepEqual(image.data, expected)
   makeShelter(() => assert.fail('Repainted the cached shelter map'))
+})
+
+test('Raised roads, masonry and windows share one survey while draped streets skip the lookup', (t) => {
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const compile = (name: string, draped = false) => {
+    const material = surface(name, name === 'brick')
+    material.userData.draped = draped
+    const shader = { ...T.ShaderLib.standard, uniforms: {} } as T.WebGLProgramParametersWithUniforms
+    material.onBeforeCompile(shader, {} as T.WebGLRenderer)
+    material.dispose()
+    return shader
+  }
+  const road = compile('asphalt', true)
+  assert.equal(road.uniforms.draped.value, true)
+  assert.match(road.vertexShader, /draped \? 0\. : site\.y-levelAt/)
+  assert.match(road.fragmentShader, /abs\(aboveStreet\)/)
+  const levels = road.uniforms.streetLevels.value
+  assert.ok(levels instanceof T.DataTexture && levels.format === T.RedFormat)
+  const data = levels.image.data
+  assert.ok(data instanceof Uint8Array && data.byteLength < 270000)
+  assert.equal(levels.minFilter, T.LinearFilter)
+  const [region, core, mill] = terrainGrids
+  for (const [grid, left, top, range] of [
+    [region, 0, 0, 32],
+    [core, 0, region.height, 8],
+    [mill, core.width, region.height, 8],
+  ] as const) {
+    for (let j = 0; j < grid.height; j += 7) {
+      for (let i = 0; i < grid.width; i += 5) {
+        const y = terrainHeight(grid.x + i * grid.step, grid.z + j * grid.step)
+        const pixel = data[(top + j) * levels.image.width + left + i]
+        assert.ok(Math.abs((pixel * range) / 255 - y) <= range / 510 + 1e-6)
+      }
+    }
+  }
+  for (const name of ['asphalt', 'flags', 'york', 'brick', 'glass', 'sash', 'leaded', 'shopWindow']) {
+    const shader = compile(name)
+    assert.equal(shader.uniforms.streetLevels.value, levels)
+    assert.equal(shader.uniforms.draped.value, false)
+    assert.doesNotMatch(shader.fragmentShader, /texture2D\(streetLevels/)
+  }
+  for (const name of ['light', 'plateGlass', 'water', 'metal']) {
+    assert.equal(compile(name).uniforms.streetLevels, undefined)
+  }
 })

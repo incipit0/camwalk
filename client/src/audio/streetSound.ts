@@ -1,4 +1,4 @@
-import type { Pose } from '@camwalk/shared'
+import { poseDistance, teleportDistance, type Pose } from '@camwalk/shared'
 import type { Conditions } from '../three/life/conditions'
 import { listenToStreet, type StreetSource } from '../three/life/sources'
 import { direction, surroundings, type Focus } from './places'
@@ -343,7 +343,7 @@ function mixStreet(
   function jump(pose: Pose) {
     if (conditions.current.onJump !== jump || !last) return
     // Stepping beside a nearby teammate leaves the same soundscape.
-    if (!pending && Math.hypot(pose.x - last.x, pose.z - last.z) < 3) return
+    if (!pending && poseDistance(pose, last) < teleportDistance) return
     try {
       if (document.hidden || ctx.state !== 'running') {
         pending = true

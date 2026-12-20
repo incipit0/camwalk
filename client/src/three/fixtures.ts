@@ -1,3 +1,4 @@
+import { bridgeSection } from '@camwalk/shared'
 import nodes from '../geo/fixtures.json'
 import type { Vec2 } from '../geo'
 import { allTrees } from '../geo/trees'
@@ -17,9 +18,10 @@ import { bicycle } from './furniture'
 import { trinityPillar } from './TrinityFurniture'
 import { gateObstacles } from './blocks/dokettGate'
 import { mcgrathObstacles } from './blocks/mcgrathEdge'
-import type { Kit } from './kit'
+import { rigid, type Kit } from './kit'
+import { walkHeight } from './walkHeight'
 
-type Obstacle = { pos: Vec2; r: number; h: number }
+type Obstacle = { pos: Vec2; r: number; h: number; absolute?: boolean }
 type Fixture = (typeof nodes)[number] & { yaw: number }
 export const streetObstacles: Obstacle[] = [
   ...landmarkObstacles,
@@ -133,18 +135,47 @@ function seat(k: Kit, back: boolean, metal: boolean) {
       k.box(s * 0.674, y + (i < 5 ? 0.024 : 0), z + (i < 5 ? 0 : 0.022), 0.013, 0.013, 0.013, 'metal:#aaa697')
   }
 }
-export function fixtures(k: Kit, pillar: (k: Kit) => void) {
-  millApproach(k)
-  silverCorner(k)
-  for (const {
-    id,
+
+// Keep the seat slats and cast-iron frames level on the sloping river
+// approaches. Small footings reach below both raised flags and the
+// lower plaza mesh, even when the two ends differ by a full riser.
+function placeFixture(k: Kit, fixture: Fixture, paint: () => void) {
+  const {
     kind,
     point: [x, z],
     yaw,
-    backrest,
-    material,
-  } of fittings)
-    k.at(x, 0, z, yaw, () => {
+  } = fixture
+  const bench = kind === 'bench'
+  if (!bench && kind !== 'waste_basket') return k.at(x, 0, z, yaw, paint)
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const width = bench ? 0.78 : 0.32,
+    depth = bench ? 0.27 : 0.32
+  let top = walkHeight(x, z),
+    base = top
+  for (const u of [-width, width])
+    for (const v of [-depth, depth]) {
+      const y = walkHeight(x + u * c + v * s, z - u * s + v * c)
+      top = Math.max(top, y)
+      base = Math.min(base, y)
+    }
+  const h = top - base + 0.14
+  k.at(x, 0, z, yaw, () => {
+    rigid(k, top, () => {
+      if (bench) {
+        for (const u of [-0.674, 0.674]) k.box(u, 0.014 - h / 2, 0, 0.205, h, 0.536, 'stone:#b8af9b')
+      } else k.cyl(0, -h / 2, 0, 0.319, 0.324, h, 'stone:#b8af9b', 16)
+      paint()
+    })
+  })
+}
+
+export function fixtures(k: Kit, pillar: (k: Kit) => void) {
+  millApproach(k)
+  silverCorner(k)
+  for (const fixture of fittings) {
+    const { id, kind, backrest, material } = fixture
+    placeFixture(k, fixture, () => {
       if (kind === 'bench') return seat(k, backrest !== 'no', material === 'metal')
       if (id === 'n66560273') return trinityPillar(k)
       if (kind === 'post_box') return pillar(k)
@@ -168,9 +199,13 @@ export function fixtures(k: Kit, pillar: (k: Kit) => void) {
         k.box(0, 0.593, 0.285, 0.195, 0.095, 0.029, 'metal:#b6a471')
       }
     })
+  }
 }
+const silver = bridgeSection({ id: 'w13488289' })
 export const surveyedLamps: Vec2[] = [
   passageLamp,
+  silver.point(-0.23, 0.9 - silver.w),
+  silver.point(1, silver.w - 0.9),
   ...nodes
     .filter((n) => n.kind === 'street_lamp' && streetClear(n.point[0], n.point[1], 0.19))
     .map((n) => n.point as Vec2),

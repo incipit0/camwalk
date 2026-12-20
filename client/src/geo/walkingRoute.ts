@@ -16,9 +16,19 @@ import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
 import { navigationGrid } from './navigationGrid'
+import { grantaApproach, landingRoute } from './landingRoute'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
 import { cityStops, dockPoint, southPoint, withinCity } from '@camwalk/shared'
-import { bridges, nearest, occupies, roadWidth, streetAxes, streetClear } from '../three/streetPlan'
+import {
+  bridges,
+  nearest,
+  occupies,
+  privateGallery,
+  roadWidth,
+  streetAxes,
+  streetClear,
+} from '../three/streetPlan'
+import { regionalDeckHeight } from '../three/regional/bridgeDecks'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
@@ -689,7 +699,7 @@ export const hireApproaches: Viewpoint[] = [
   },
   {
     name: 'Granta Place self-hire punts',
-    pos: [-103.2, 295.2],
+    pos: grantaApproach,
     view: southPoint(1.6, 1.2),
     pitch: -0.32,
     aliases: ['Granta Place punts', 'Upper Cam punts', 'Upper river punts', 'Granta punt hire'],
@@ -1026,7 +1036,12 @@ for (const { id, point, tags } of city.pois) {
 }
 // Gate node n1443478323 lies directly on the collision wall.
 subjectPins.push({ point: [148.29, -10.47], pos: coreJunctions["Dead Man's Alley"] })
+const gallery = new Set([privateGallery])
+const galleryView = resolveWaypoint('Bridge of Sighs')!.pos
 export function publicApproach(pos: Vec2): Vec2 {
+  // A pin on the private gallery or either covered approach should
+  // lead to the same public view as selecting the named landmark.
+  if (regionalDeckHeight(...pos, undefined, gallery) !== undefined) return galleryView
   // A click rounded to a CSS pixel at search zoom (4.4 px/m) can miss a
   // doorway by 16 cm. Only tolerate that error inside a blocked surface.
   // A custom pin on open pavement must keep its requested coordinates.
@@ -1055,8 +1070,8 @@ export function snapDestination(pos: Vec2): Vec2 | undefined {
   return (cache ??= grid()).nearestGround(publicApproach(pos))
 }
 
-export function walkingRoute(start: Vec2, end: Vec2): Vec2[] {
-  return (cache ??= grid()).route(start, publicApproach(end))
+export function walkingRoute(start: Vec2, end: Vec2, fromY?: number, toY?: number): Vec2[] {
+  return landingRoute((cache ??= grid()).route, start, publicApproach(end), fromY, toY)
 }
 
 // These courts have their own landing spots. Offer a separate walk to a
@@ -1072,10 +1087,14 @@ const courtEntrances = new Map([
   ['Christopher Marlowe & John Fletcher', 'Corpus Christi College'],
 ])
 
-export function walkingOptions(start: Vec2, place: Waypoint): { path: Vec2[]; gate?: Waypoint } {
-  const path = walkingRoute(start, place.pos)
+export function walkingOptions(
+  start: Vec2,
+  place: Waypoint,
+  fromY?: number
+): { path: Vec2[]; gate?: Waypoint } {
+  const path = walkingRoute(start, place.pos, fromY)
   if (path.length) return { path }
   const entrance = courtEntrances.get(place.name)
   const gate = entrance && resolveWaypoint(entrance)
-  return gate && walkingRoute(start, gate.pos).length ? { path, gate } : { path }
+  return gate && walkingRoute(start, gate.pos, fromY).length ? { path, gate } : { path }
 }

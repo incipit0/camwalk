@@ -235,8 +235,8 @@ export function CityMap({
   // Re-evaluate at street scale. Connect a moving avatar to the route on
   // every frame so its tail never gets left behind.
   const { path: route, gate } = useMemo(
-    () => (waypoint && !me.punt ? walkingOptions(coords(me), waypoint) : { path: [] }),
-    [waypoint, !!me.punt, Math.floor(me.x / 4), Math.floor(me.z / 4)]
+    () => (waypoint && !me.punt ? walkingOptions(coords(me), waypoint, me.y) : { path: [] }),
+    [waypoint, !!me.punt, Math.floor(me.x / 4), Math.floor(me.z / 4), Math.floor(me.y / 2)]
   )
   // Trim the part behind the avatar between replans. Turning in place or
   // receiving a teammate update doesn't change the remaining distance.

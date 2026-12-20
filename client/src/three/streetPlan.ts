@@ -1,4 +1,4 @@
-import { withinCity } from '@camwalk/shared'
+import { landingHeight, withinCity } from '@camwalk/shared'
 import { arcadeEntrance } from './arcadePlan'
 import { channels, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
@@ -71,6 +71,8 @@ export function roadWidth({ id, tags }: Feature) {
       'Clare Bridge': 5.8,
       'Trinity Bridge': 4.3,
       'Garret Hostel Lane Bridge': 3.8,
+      // Clear band between parapets in the regional 1 m DSM profiles.
+      'Wren Bridge': 3.7,
     }
     if (widths[tags.name]) return widths[tags.name]
   }
@@ -168,16 +170,25 @@ const solid = cells([...buildings, ...region.buildings, ...region.railReserves])
     9
   )
 export { solid as mappedSolids, water as mappedWater }
-export function regionalCrossing(x: number, z: number, margin: number) {
-  return regionalDecks(x, z)?.some((f) =>
-    f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < (roadWidth(f) * 0.5 + margin) ** 2)
+export function regionalCrossing(x: number, z: number, margin: number, accept?: (way: Feature) => boolean) {
+  return regionalDecks(x, z)?.some(
+    (f) =>
+      (!accept || accept(f)) &&
+      f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < (roadWidth(f) * 0.5 + margin) ** 2)
   )
 }
 const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083'].includes(w.id))
+// The enclosed Bridge of Sighs joins two private college buildings.
+// Its centre must not become an isolated public route or landing.
+export const privateGallery = 'w172186487'
+const publicCrossing = (way: Feature) => way.id !== privateGallery
 const crossing = (x: number, z: number) =>
   bridges.some((b) =>
     b.points.some((v, i) => i > 0 && nearest(x, z, v, b.points[i - 1]) < (roadWidth(b) * 0.5 + 0.35) ** 2)
   )
+export function onWater(x: number, z: number, r: number) {
+  return water(x, z)?.some((b) => occupies(x, z, b, r)) ?? false
+}
 export function streetClear(x: number, z: number, r = 0.33, camera = false) {
   if (!withinCity(x, z, r)) return false
   if (!pembrokeClear(x, z, r)) return false
@@ -194,7 +205,12 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
     lowWalls.some((w) => w.points.some((a, i) => i > 0 && nearest(x, z, a, w.points[i - 1]) < (r + 0.14) ** 2))
   )
     return false
-  if (water(x, z)?.some((b) => occupies(x, z, b, r)) && !crossing(x, z) && !regionalCrossing(x, z, 0.22))
+  if (
+    onWater(x, z, r) &&
+    landingHeight(x, z) === undefined &&
+    !crossing(x, z) &&
+    !regionalCrossing(x, z, 0.22, publicCrossing)
+  )
     return false
   return true
 }

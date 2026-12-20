@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
+import { DrapedSurface } from './drapedSurface'
+import { StaticTiles } from './staticTiles'
+import type { GroundPoint } from './terrainDrape'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { surface } from './materials'
 import { profiling } from './startup'
@@ -122,6 +126,7 @@ export function projectsOnGround(a: Vec, b: Vec, c: Vec) {
 
 // Flat terrain receives the building shadows. Writing the same near-coplanar
 // road, markings and lawn layers to the light's depth buffer creates moiré.
+const citySurfaces = new Set(['grass', 'pavement', 'stone', 'asphalt', 'marking', 'flags'])
 const receiverOnly = new Set([
   'xuMosaic',
   'xuGravel',
@@ -262,15 +267,31 @@ function faceNormals(positions: ArrayLike<number>) {
     c.fromArray(positions, i + 6)
       .sub(b)
       .cross(a)
-      .toArray(normals, i)
-    c.fromArray(normals, i).normalize()
-    c.toArray(normals, i)
-    c.toArray(normals, i + 3)
-    c.toArray(normals, i + 6)
+    c.set(Math.fround(c.x), Math.fround(c.y), Math.fround(c.z)).normalize()
+    normals[i] = normals[i + 3] = normals[i + 6] = c.x
+    normals[i + 1] = normals[i + 4] = normals[i + 7] = c.y
+    normals[i + 2] = normals[i + 5] = normals[i + 8] = c.z
   }
   const attribute = new T.BufferAttribute(normals, 3)
   attribute.needsUpdate = true
   return attribute
+}
+
+// A world painter can mix sloping paving, rigid buildings and absolute
+// river geometry. Local models (including single-building exports) keep
+// their authored origin. Survey collectors may implement just the parts
+// of this interface whose geometry they want to capture.
+export function absolute(k: Kit, paint: () => void) {
+  if (k.absolute) k.absolute(paint)
+  else paint()
+}
+export function terrain(k: Kit, paint: () => void) {
+  if (k.place) k.place(true, paint)
+  else paint()
+}
+export function rigid(k: Kit, level: number, paint: () => void) {
+  if (k.place) k.place(level, paint)
+  else paint()
 }
 
 // Thousands of small masonry and woodwork pieces share a few instanced draws.
@@ -280,10 +301,31 @@ export class Kit {
   constructor(readonly scope: 'district' | 'building' = 'district') {}
 
   private root = new T.Group()
+  private level: true | number = 0
+  place(level: true | number, paint: () => void) {
+    const previous = this.level
+    this.level = this.scope === 'building' ? 0 : level
+    try {
+      paint()
+    } finally {
+      this.level = previous
+    }
+  }
+  absolute(paint: () => void) {
+    this.place(0, paint)
+  }
+  attach(object: T.Object3D) {
+    this.root.add(object)
+  }
   private batches = new Map<string, Batch>()
   private base = new T.Matrix4()
   private signs = new Map<string, T.MeshStandardMaterial>()
   private faces = new Map<string, Faces>()
+  // Regional meshes already live in streamed districts. The always
+  // mounted city ground needs its own partition for the largest finishes.
+  tileGround = false
+  private groundFaces = new Map<string, DrapedSurface>()
+  private groundKerbs: (readonly [number, number, number, number])[] = []
   // Geometry takes copies of these values. Keep parsing and scratch storage
   // local to one build, even when walking through many different districts.
   private palette = new Map<string, [string, T.Color]>()
@@ -303,11 +345,20 @@ export class Kit {
     }
     return entry
   }
+  // Transform a planting point or doorpost into the survey coordinates of
+  // its parent. The return value is a world datum for rigid placement.
+  ground(x: number, z: number) {
+    const m = this.base.elements
+    return terrainHeight(x * m[0] + z * m[8] + m[12], x * m[2] + z * m[10] + m[14])
+  }
   at(x: number, y: number, z: number, yaw: number, paint: () => void) {
     const before = this.base
     this.base = before.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z))
-    paint()
-    this.base = before
+    try {
+      paint()
+    } finally {
+      this.base = before
+    }
   }
   private instance(
     key: string,
@@ -331,6 +382,22 @@ export class Kit {
     const matrix = rotation
       ? new T.Matrix4().compose(position, rotation, scale).premultiply(this.base)
       : this.base.clone().scale(scale).setPosition(position.applyMatrix4(this.base))
+    const m = matrix.elements
+    if (this.level === true) {
+      const x = m[12],
+        z = m[14]
+      // Follow both ends of a rail or boundary wall. Keep vertical posts
+      // upright. A building's rigid paint never enters this branch.
+      if (key === 'box' && Math.max(size[0], size[2]) >= 1 && Math.min(size[0], size[2]) < 0.75) {
+        const i = size[0] > size[2] ? 0 : 8
+        const dx = m[i] * 0.5,
+          dz = m[i + 2] * 0.5
+        const a = terrainHeight(x - dx, z - dz),
+          b = terrainHeight(x + dx, z + dz)
+        m[i + 1] += b - a
+        m[13] += (a + b) * 0.5
+      } else m[13] += terrainHeight(x, z)
+    } else m[13] += this.level
     batch.instances.push({ matrix, color })
   }
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, rx = 0, ry = 0, rz = 0) {
@@ -377,14 +444,52 @@ export class Kit {
   ball(x: number, y: number, z: number, a: number, b: number, d: number, color: string) {
     this.instance('ball', () => new T.IcosahedronGeometry(1, 1), [x, y, z], [a, b, d], color)
   }
+  private groundSurface(finish: string) {
+    let draped = this.groundFaces.get(finish)
+    if (!draped)
+      this.groundFaces.set(finish, (draped = new DrapedSurface(this.tileGround && citySurfaces.has(finish))))
+    return draped
+  }
+  // Clip a level, convex outline before triangulating. Long arbitrary
+  // diagonals through a meadow would subdivide every cell they cross.
+  convexGround(points: [number, number][], y: number, color: string) {
+    const ring = points.map(([x, z]): Vec => [x, y, z])
+    if (this.level !== true) {
+      for (let i = 2; i < ring.length; i++) this.tri(ring[0], ring[i - 1], ring[i], color)
+      return
+    }
+    const [finish, rgb] = this.tint(color)
+    for (const p of ring) this.point.fromArray(p).applyMatrix4(this.base).toArray(p)
+    this.groundSurface(finish).addConvex(ring, rgb)
+  }
   tri(a: Vec, b: Vec, c: Vec, color: string, coords?: [number, number][]) {
     const [finish, rgb] = this.tint(color)
+    const flat = !coords && projectsOnGround(a, b, c)
+    if (this.level === true) {
+      const project = (p: Vec, i: number) => {
+        const v = this.point.fromArray(p).applyMatrix4(this.base)
+        const q: GroundPoint = [v.x, v.y, v.z]
+        if (!flat) q.uv = coords ? coords[i] : [p[0], p[1]]
+        return q
+      }
+      const p = project(a, 0),
+        q = project(b, 1),
+        r = project(c, 2)
+      // The shelter atlas needs the original kerb line. Clipping would
+      // break it into many short lines at unrelated survey boundaries.
+      if ((finish === 'grate' || finish === 'stone' || finish === 'metal') && p[1] >= -0.1 && p[1] <= 0.13) {
+        const d = Math.hypot(r[0] - p[0], r[2] - p[2])
+        if (d >= 0.21 && Math.abs((q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0])) <= 0.35 * d)
+          this.groundKerbs.push([p[0], p[2], r[0], r[2]])
+      }
+      this.groundSurface(finish).add(p, q, r, rgb)
+      return
+    }
     let face = this.faces.get(finish)
     if (!face) {
       face = new Faces()
       this.faces.set(finish, face)
     }
-    const flat = !coords && projectsOnGround(a, b, c)
     let i = face.count * 9
     let j = face.count * 6
     if (i === face.positions.length) face.grow()
@@ -393,8 +498,12 @@ export class Kit {
     for (let n = 0; n < 3; n++) {
       const p = n === 0 ? a : n === 1 ? b : c
       const v = this.point.fromArray(p).applyMatrix4(this.base)
-      v.toArray(positions, i)
-      rgb.toArray(colors, i)
+      positions[i] = v.x
+      positions[i + 1] = v.y + this.level
+      positions[i + 2] = v.z
+      colors[i] = rgb.r
+      colors[i + 1] = rgb.g
+      colors[i + 2] = rgb.b
       i += 3
       uv[j++] = coords ? coords[n][0] : flat ? v.x : p[0]
       uv[j++] = coords ? coords[n][1] : flat ? -v.z : p[1]
@@ -484,10 +593,12 @@ export class Kit {
     if (style?.vertical) mesh.rotateZ(-Math.PI / 2)
     mesh.position.set(x, y, z)
     mesh.applyMatrix4(this.base)
+    mesh.position.y += this.level === true ? terrainHeight(mesh.position.x, mesh.position.z) : this.level
     this.root.add(mesh)
   }
   // Only the street builder needs to weather the edges of its kerbs.
   *kerbs() {
+    yield* this.groundKerbs
     for (const finish of ['grate', 'stone', 'metal']) {
       const face = this.faces.get(finish)
       if (!face) continue
@@ -495,7 +606,8 @@ export class Kit {
       for (let j = 0; j < face.count * 9; j += 9) {
         const x = p[j],
           z = p[j + 2]
-        if (p[j + 1] > 0.13 || p[j + 1] < -0.1) continue
+        const y = p[j + 1] - (this.level === true ? terrainHeight(x, z) : this.level)
+        if (y > 0.13 || y < -0.1) continue
         const u = p[j + 3],
           v = p[j + 5],
           a = p[j + 6],
@@ -541,20 +653,35 @@ export class Kit {
         this.root.add(batch)
       }
     }
-    this.faces.forEach(({ count, positions, colors, uv }, finish) => {
-      const geometry = new T.BufferGeometry()
-      geometry.setAttribute('position', new T.Float32BufferAttribute(positions.subarray(0, count * 9), 3))
-      geometry.setAttribute('color', new T.Float32BufferAttribute(colors.subarray(0, count * 9), 3))
-      geometry.setAttribute('normal', faceNormals(geometry.attributes.position.array))
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
-      const mat = surface(finish)
+    const add = (
+      geometry: T.BufferGeometry,
+      finish: string,
+      mat = surface(finish),
+      parent: T.Object3D = this.root
+    ) => {
       if (this.scope === 'building') mat.name = finish
       mat.vertexColors = true
       mat.side = T.DoubleSide
       const mesh = new T.Mesh(geometry, mat)
       mesh.castShadow = !receiverOnly.has(finish)
       mesh.receiveShadow = finish !== 'light'
-      this.root.add(mesh)
+      parent.add(mesh)
+    }
+    const tiles = this.tileGround ? new StaticTiles() : null
+    this.groundFaces.forEach((pieces, finish) => {
+      const mat = surface(finish)
+      mat.userData.draped = true
+      const parent = tiles && receiverOnly.has(finish) ? tiles : this.root
+      for (const g of pieces.geometries()) add(g, finish, mat, parent)
+    })
+    if (tiles?.children.length) this.root.add(tiles)
+    this.faces.forEach(({ count, positions, colors, uv }, finish) => {
+      const geometry = new T.BufferGeometry()
+      geometry.setAttribute('position', new T.Float32BufferAttribute(positions.subarray(0, count * 9), 3))
+      geometry.setAttribute('color', new T.Float32BufferAttribute(colors.subarray(0, count * 9), 3))
+      geometry.setAttribute('normal', faceNormals(geometry.attributes.position.array))
+      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
+      add(geometry, finish)
     })
     return this.root
   }

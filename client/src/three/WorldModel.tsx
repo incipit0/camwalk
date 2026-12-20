@@ -14,7 +14,8 @@ import { useThree } from '@react-three/fiber'
 import { RigidBody, useAfterPhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier'
 import { useOpeningPhase } from '../WalkOpening'
 import { Neighbourhood, Sunlight } from './Cambridge'
-import { collisionTrimesh } from './CitySurface'
+import { cityCollision } from './CitySurface'
+import { supportsCitySpawns } from './navigation'
 import { Pembroke } from './Pembroke'
 import { MarketLife } from './MarketLife'
 import { preloadTrees, useTreeTextures } from './Trees'
@@ -37,7 +38,15 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 }
 // Wait for a completed simulation step containing the new body before
 // spawning the KCC/props. Imported GLBs still need automatic mesh colliders.
-function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode }) {
+function Foundation({
+  mesh,
+  children,
+  onIncompatible,
+}: {
+  mesh?: ReactNode
+  children: ReactNode
+  onIncompatible?: () => void
+}) {
   useOpeningPhase('movement')
   const ref = useRef<RapierRigidBody | null>(null)
   const { world, rapier } = useRapier()
@@ -49,11 +58,9 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
       // mesh and scaling every vertex by 1. Rapier removes the collider
       // with its fixed body when the world unmounts.
       startupMark('surface-start')
-      const { vertices, indices } = collisionTrimesh()
+      const surface = cityCollision()
       startupMark('surface-built')
-      // Fixed scenery never moves. Skip mass and inertia integration over
-      // the entire city mesh without changing contact geometry.
-      world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices).setDensity(0), body)
+      surface.attach(world, rapier, body)
       startupMark('collider-ready')
     },
     [world, rapier]
@@ -71,6 +78,11 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
     // update on a busy first frame. Publish readiness only once.
     if (!stepped.current && ref.current && ref.current.numColliders() > 0) {
       stepped.current = true
+      if (onIncompatible && !supportsCitySpawns(world, rapier)) {
+        console.warn('Cambridge model has no floor at the surveyed starting heights. Using the bundled city.')
+        onIncompatible()
+        return
+      }
       startupMark('foundation-stepped')
       show(true)
     }
@@ -88,7 +100,7 @@ function Foundation({ mesh, children }: { mesh?: ReactNode; children: ReactNode 
     </>
   )
 }
-function ExportedCity({ children }: { children: ReactNode }) {
+function ExportedCity({ children, onIncompatible }: { children: ReactNode; onIncompatible: () => void }) {
   const { scene } = useGLTF(url)
   const usable = useMemo(() => {
     let triangles = false
@@ -98,7 +110,11 @@ function ExportedCity({ children }: { children: ReactNode }) {
     return triangles
   }, [scene])
   if (!usable) throw new Error('The Cambridge model needs mesh geometry.')
-  return <Foundation mesh={<primitive object={scene} dispose={null} />}>{children}</Foundation>
+  return (
+    <Foundation mesh={<primitive object={scene} dispose={null} />} onIncompatible={onIncompatible}>
+      {children}
+    </Foundation>
+  )
 }
 // Room and voice changes update the players. Keep the scenery elements stable
 // so only their own camera, asset and physics updates revisit these subtrees.
@@ -180,7 +196,7 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
       <Sunlight night={night} rain={rain}>
         {custom ? (
           <ModelBoundary fallback={local}>
-            <ExportedCity>{children}</ExportedCity>
+            <ExportedCity onIncompatible={() => setCustom(false)}>{children}</ExportedCity>
           </ModelBoundary>
         ) : (
           local

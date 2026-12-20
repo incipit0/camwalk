@@ -1,7 +1,7 @@
 import { deck } from './CitySurface'
-import { raised, deckSteps, bridgeSection } from './bridgeProfile'
+import { bankApron, raised, deckSteps, bridgeSection } from './bridgeProfile'
 import { type Feature, type Vec2 } from '../geo'
-import type { Kit } from './kit'
+import { absolute, type Kit } from './kit'
 import { bridges, length, yawOf } from './streetPlan'
 import { coursing, surfaceCover } from './Stonework'
 import { silverFacing } from './SilverVault'
@@ -13,6 +13,55 @@ const coping = '#d8cbb2',
 
 function span(k: Kit, from: Vec2, to: Vec2, paint: (width: number) => void) {
   k.at((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2, yawOf(from, to), () => paint(length(from, to)))
+}
+
+// Close the abutments even where the OSM shoreline cuts obliquely
+// across the road. The water-stained bottom course projects a little
+// beyond the river wall. The cap dies into the underside of the span.
+function abutments(k: Kit, f: Feature) {
+  const { point, w, soffit, angle } = bridgeSection(f)
+  for (const t of [0, 1]) {
+    const [x, z] = point(t, 0)
+    const y = soffit(t)
+    k.at(x, 0, z, t ? angle + Math.PI : angle, () => {
+      k.box(-0.241, -0.034, 0, 0.702, 0.314, w * 2 + 0.168, 'stone:#707561')
+      if (y > 0.3) {
+        k.box(-0.269, y / 2, 0, 0.64, y, w * 2 + 0.086, 'stone:#aea493')
+        k.box(-0.25, y - 0.047, 0, 0.688, 0.231, w * 2 + 0.137, 'stone:#c2b799')
+      } else {
+        k.box(-0.269, 0.143, 0, 0.64, 0.156, w * 2 + 0.086, 'stone:#9b9b81')
+      }
+    })
+  }
+  const apron = bankApron(f)
+  if (!apron) return
+  const { a, b, c, d, y, end } = apron
+  const garret = f.id === 'w143623493'
+  const surface = garret ? 'wornFlags:#a39f8c' : 'asphalt:#686762'
+  k.tri([a[0], y, a[1]], [b[0], y, b[1]], [c[0], end, c[1]], surface)
+  k.tri([a[0], y, a[1]], [c[0], end, c[1]], [d[0], end, d[1]], surface)
+  // Retaining walls below the road. Carry the balustrade onto the dry
+  // bank so neither the paving nor the player can hang over the water.
+  const l = length(a, d),
+    rise = end - y,
+    tilt = Math.atan2(rise, l),
+    run = Math.hypot(rise, l)
+  for (const [x, z] of [a, b]) {
+    k.at(x, y, z, angle, () => {
+      k.box(l / 2, rise / 2 - 1.41, 0, run + 0.01, 2.8, 0.23, base, 0, 0, tilt)
+      if (garret) {
+        const iron = 'metal:#303636'
+        k.box(l / 2, rise / 2 + 1.072, 0, run, 0.061, 0.106, iron, 0, 0, tilt)
+        for (let i = 0; i < 13; i++) {
+          const t = i / 13
+          k.box(l * t, 0.53 + rise * t, 0, i ? 0.021 : 0.064, 1.077, 0.056, iron)
+        }
+      } else {
+        k.box(l / 2, rise / 2 + 0.51, 0, run, 1.13, 0.386, 'portland:#bbb2a6', 0, 0, tilt)
+        k.box(l / 2, rise / 2 + 1.083, 0, run, 0.118, 0.489, 'stone:#958f85', 0, 0, tilt)
+      }
+    })
+  }
 }
 
 // The sixteen stone balls stand on plumb piers. Short balusters follow
@@ -91,18 +140,22 @@ function stoneBridge(k: Kit, f: Feature) {
         rail(-0.078, 0.193, 0.424, ashlar)
         if (approach) return
         const key = i === 9 || i === 10
-        const size = key ? 0.39 : 0.284
+        // Measure the arch band vertically. A box tilted to follow
+        // the arch otherwise projects below the clear opening near
+        // the banks. Recess the underside 2 mm behind the arch face.
+        const archTilt = Math.atan2(end - bottom, dx)
+        const size = Math.min(key ? 0.39 : 0.284, y - bottom - 0.02, Y - end - 0.02)
         k.box(
           dx / 2,
-          (bottom + end + size) / 2,
+          (bottom + end + size) / 2 + 0.002,
           0,
           Math.hypot(dx, end - bottom) - 0.012,
-          size,
+          size * Math.cos(archTilt),
           key ? 0.48 : 0.36,
           key ? ashlar : i % 2 ? 'portland:#c4b49e' : 'portland:#d7c7af',
           0,
           0,
-          Math.atan2(end - bottom, dx)
+          archTilt
         )
         if (trinity) {
           // James Essex's 1765 bridge has a solid ashlar parapet.
@@ -273,7 +326,7 @@ function garretHostel(k: Kit, f: Feature) {
   // Two courses per physics section maintain uninterrupted joints
   // at the crown. The fine uprights sit on a nearly flush perimeter.
   // https://www.geograph.org.uk/photo/7360795
-  const { angle, point, w } = bridgeSection(f)
+  const { angle, point, w, height } = bridgeSection(f)
   const iron = 'metal:#303636'
   let course = 0
   deck(f, (a, b, c, d, y, Y) => {
@@ -315,21 +368,25 @@ function garretHostel(k: Kit, f: Feature) {
   for (const t of [0, 1])
     for (const v of [-w, w]) {
       const [x, z] = point(t, v)
-      k.at(x, 0.036, z, angle, () => {
+      k.at(x, height(t), z, angle, () => {
         for (const u of [-0.073, 0.073]) k.box(u, 0.542, 0, 0.034, 1.083, 0.074, iron)
         k.box(0, 0.89, 0, 0.186, 0.073, 0.093, iron)
         k.box(0, 1.112, 0, 0.24, 0.047, 0.192, iron)
         k.box(0, 1.137, 0, 0.249, 0.013, 0.198, 'metal:#847d6d')
       })
     }
-  garretLanding(k, point(1, 0))
 }
 
 export function riverside(k: Kit): void {
   for (const f of bridges) {
     // The tangent trusses and sloped planks are rendered together in QueensBridge.
     if (!raised(f) || f.id === 'w148215555') continue
-    if (f.id === 'w143623493') garretHostel(k, f)
-    else stoneBridge(k, f)
+    const garret = f.id === 'w143623493'
+    absolute(k, () => {
+      abutments(k, f)
+      if (garret) garretHostel(k, f)
+      else stoneBridge(k, f)
+    })
+    if (garret) garretLanding(k, bridgeSection(f).point(1, 0))
   }
 }

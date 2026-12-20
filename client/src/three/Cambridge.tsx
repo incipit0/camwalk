@@ -1,4 +1,6 @@
 import { RiverBirds } from './RiverBirds'
+import { terrainHeight } from '@camwalk/shared'
+import { walkHeight } from './walkHeight'
 import { XuMemorial } from './XuMemorial'
 import { memorialModels } from './Memorials'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -57,7 +59,8 @@ function NightSky({ rain }: { rain: boolean }) {
 
 function LampHalos({ rain }: { rain: boolean }) {
   const locations = useMemo(
-    () => new Float32Array(lamps.flatMap(([x, z]) => [x, x < 30 && z < 0 ? 4.71 : 4.44, z])),
+    () =>
+      new Float32Array(lamps.flatMap(([x, z]) => [x, walkHeight(x, z) + (x < 30 && z < 0 ? 4.71 : 4.44), z])),
     []
   )
   const uniforms = useMemo(() => ({ pixelSize: { value: 0 }, haze: { value: 0 } }), [])
@@ -136,7 +139,7 @@ export function Sunlight({ night, rain, children }: { night: boolean; rain: bool
     riverTime.value = clock.elapsedTime
     const sun = sunlight.current!
     const { x, z } = camera.position
-    const center = sun.target.position.set(x, 3, z)
+    const center = sun.target.position.set(x, terrainHeight(x, z) + 3, z)
     const pitch = shadowSpan / sun.shadow.mapSize.x
     for (const axis of [lightRight, lightUp]) {
       const distance = axis.dot(center)
@@ -149,7 +152,7 @@ export function Sunlight({ night, rain, children }: { night: boolean; rain: bool
     candidates.sort((a, b) => d(a) - d(b))
     lampGroup.current!.children.forEach((l, i) => {
       const [a, b] = candidates[i]
-      l.position.set(a, 4.2, b)
+      l.position.set(a, walkHeight(a, b) + 4.2, b)
     })
   })
   return (
@@ -243,13 +246,13 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   return (
     <>
       <primitive object={stream.root} />
-      <Model paint={ground} />
+      <Model terrain paint={ground} />
       {packs.map((pack) => (
         <FetchDetail key={pack.key} pack={pack} />
       ))}
-      <Model paint={details} />
+      <Model terrain paint={details} />
       {memorialModels.map(({ id, view: [x, z], paint }) =>
-        Math.hypot(x - at.x, z - at.z) < 158 ? <Model key={id} paint={paint} /> : null
+        Math.hypot(x - at.x, z - at.z) < 158 ? <Model terrain key={id} paint={paint} /> : null
       )}
       <Model paint={kings} />
       <ChapelPhoto />
@@ -267,7 +270,7 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
       <CorpusClock />
       <Model paint={stMary} />
       <Model paint={stalls} />
-      <Model paint={riverside} />
+      <Model terrain paint={riverside} />
       {Math.hypot(at.x - xuZhimo.view[0], at.z - xuZhimo.view[1]) < 208 && <XuMemorial />}
       {showPhoto(view, 'millLane') && <MillLane />}
       <River />

@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { crowd } from '../../client/src/three/People'
 import { flockMotion } from '../../client/src/three/RiverBirds'
+import { mirrorLevel, StreetFrustum } from '../../client/src/three/streetFrustum'
+import { walkHeight } from '../../client/src/three/walkHeight'
 
 function frustum(camera: T.Camera) {
   camera.updateMatrixWorld()
@@ -31,10 +33,11 @@ test('Walking, turning and returning keep visible poses, colours and off-screen 
     [224, -222, Math.PI / 2, 65.4],
     [8, -13, 0, 84.3],
   ]) {
-    camera.position.set(x, 1.65, z)
+    const floor = walkHeight(x, z)
+    camera.position.set(x, floor + 1.65, z)
     camera.rotation.y = yaw
-    sun.position.set(x + 6, 36, z + 48)
-    sun.lookAt(x, 3, z)
+    sun.position.set(x + 6, floor + 36, z + 48)
+    sun.lookAt(x, floor + 3, z)
     const view = frustum(camera)
     const shadow = frustum(sun)
     all.update(time)
@@ -69,6 +72,23 @@ test('Walking, turning and returning keep visible poses, colours and off-screen 
   assert.ok(shadowOnly && skipped)
   all.dispose()
   live.dispose()
+})
+
+test('An elevated actor can be visible only in the Cam reflection', () => {
+  const actor = new T.Sphere(new T.Vector3(-230, 4.5, 23), 1)
+  const camera = new T.PerspectiveCamera(32, 1, 0.08, 100)
+  const view = new StreetFrustum()
+  camera.position.set(-235, 1.65, 23)
+  camera.lookAt(actor.center.x, 2 * mirrorLevel - actor.center.y, actor.center.z)
+  assert.ok(!frustum(camera).intersectsSphere(actor))
+  view.update(camera)
+  assert.ok(view.intersectsSphere(actor))
+  assert.equal(actor.center.y, 4.5)
+  camera.position.x += 500
+  actor.center.x += 500
+  camera.updateMatrixWorld()
+  view.update(camera)
+  assert.ok(!view.intersectsSphere(actor))
 })
 
 test('The Cam mirror can see beyond the main camera depth range and survey poses upload once', () => {

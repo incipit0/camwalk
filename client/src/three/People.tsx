@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { marketStalls, saxCorner, type Pose } from '@camwalk/shared'
-import { StreetFrustum } from './streetFrustum'
+import { marketStalls, saxCorner, terrainHeight, type Pose } from '@camwalk/shared'
+import { mirrorLevel, StreetFrustum } from './streetFrustum'
+import { walkHeight } from './walkHeight'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
 import { marketCast, marketMotion } from './life/marketCrowd'
@@ -246,7 +247,7 @@ export function crowd(live = false) {
       add(sphere, ankle, shoe, 0, -0.024, -0.02, 0.059, 0.06, 0.092)
       add(sphere, ankle, shoe, 0, -0.044, -0.089, 0.061, 0.039, 0.099)
       add(sphere, ankle, sole, 0, -0.073, -0.061, 0.064, 0.018, 0.134)
-      return { arm, elbow, thigh, shin, ankle, side, handset }
+      return { arm, elbow, thigh, shin, ankle, side, handset, footZ: 0, ankleY: 0, lift: 0 }
     })
     const parcel = stall && market?.role !== 'visitor' ? joint(legs[1].elbow, -0.05, -0.31) : undefined
     if (parcel && stall) serving(add, box, sphere, parcel, stall.kind)
@@ -258,13 +259,17 @@ export function crowd(live = false) {
       const pose = shopping ?? street
       if (!pose) return false
       const { x: px, z: pz, walk: walking } = pose
+      // Bench heights already include their paving. Walkers stand on the
+      // same footway, deck or landing as the player.
+      const floor = seat ? terrainHeight(px, pz) : walkHeight(px, pz)
       // Sunlight's 72 m shadow map projects to within 80 m of the camera
       // on the pavement. Keep those casters even behind the player's back.
       if (eye && (px - eye.x) ** 2 + (pz - eye.z) ** 2 > (market ? 22 ** 2 : 90 ** 2)) {
         // StreetFrustum drops both depth planes by the Cam. The main and
         // reflected scenes are fully fogged at 308 m, even in sunshine.
-        if ((px - eye.x) * forward.x + (pz - eye.z) * forward.z - eye.y * forward.y > 316) return false
-        body.center.set(px, 0, pz)
+        const depth = (px - eye.x) * forward.x + (pz - eye.z) * forward.z + (mirrorLevel - eye.y) * forward.y
+        if (depth - Math.abs((floor - mirrorLevel) * forward.y) > 316) return false
+        body.center.set(px, floor, pz)
         if (!view.intersectsSphere(body)) return false
       }
       const gait = (pose.travelled / (1.15 * scale) + id * 0.317) % 1
@@ -309,10 +314,9 @@ export function crowd(live = false) {
       const rock = listening && Math.sin(beat / 4 + id) * listening
       const toss = listening && ease(clamp(Math.min(tipAge / 0.36, (1 - tipAge) / 0.64)))
       const clasp = id % 3 === 0 && !phone ? listening * (1 - toss) : 0
-      person.position.set(px + (shift?.x ?? 0), 0.033 * listening, pz + (shift?.z ?? 0))
+      person.position.set(px + (shift?.x ?? 0), floor, pz + (shift?.z ?? 0))
+      if (shift?.x || shift?.z) person.position.y = walkHeight(person.position.x, person.position.z)
       person.rotation.y = pose.yaw + 0.42 * handoff * (1 - focus)
-      const hip = seat ? seatHeight + 0.099 : 0.915 - walking * (0.023 + 0.021 * Math.cos(gait * tau * 2))
-      waist.position.y = hip
       torso.rotation.set(
         (seat ? -0.17 : weather.rain ? -0.11 : -0.023) +
           0.011 * idle -
@@ -343,18 +347,31 @@ export function crowd(live = false) {
         const pitch = (vendor ? 0.08 + 0.17 * handoff : 0.02) - reaction.nod * (vendor ? 0.28 : 0.12)
         head.rotation.x += (pitch - head.rotation.x) * focus
       }
-      for (const { arm, elbow, thigh, shin, ankle, side, handset } of legs) {
-        // Stance covers 54% of a stride. Solve both leg segments to keep
-        // the planted foot still while the other swings through.
+      // Sample each sole at its final world position, including a sidestep.
+      // On a slope or kerb the lower foot may need the pelvis to drop too.
+      const c = Math.cos(person.rotation.y) * scale
+      const s = Math.sin(person.rotation.y) * scale
+      let hip = seat ? seatHeight + 0.099 : 0.915 - walking * (0.023 + 0.021 * Math.cos(gait * tau * 2))
+      for (const leg of legs) {
+        const { side } = leg
         const step = (gait + (side > 0 ? 0.5 : 0)) % 1
         const swing = clamp((step - 0.54) / 0.46)
         const reach = (step < 0.54 ? step / 0.54 : 1 - ease(swing)) - 0.5
-        const footZ = seat ? -0.45 + 0.046 * side : 0.54 * 1.15 * reach * walking
+        leg.footZ = seat ? -0.45 + 0.046 * side : 0.54 * 1.15 * reach * walking
         const aside = (shift?.stride ?? 0) * (1 - walking)
-        const lift =
+        leg.lift =
           0.115 * Math.sin(Math.PI * swing) ** 2 * walking +
           (aside ? 0.063 * aside * Math.max(0, side * Math.sin(12 * t + id)) : 0)
-        const vertical = hip - 0.09 - lift
+        const x = person.position.x + 0.092 * side * c + (leg.footZ - 0.061) * s
+        const z = person.position.z - 0.092 * side * s + (leg.footZ - 0.061) * c
+        leg.ankleY = (walkHeight(x, z) - person.position.y) / scale + 0.091 + leg.lift
+        if (!seat) hip = Math.min(hip, leg.ankleY + Math.sqrt(0.83 ** 2 - leg.footZ ** 2))
+      }
+      waist.position.y = hip
+      for (const { arm, elbow, thigh, shin, ankle, side, handset, footZ, ankleY, lift } of legs) {
+        // Stance covers 54% of a stride. Solve both leg segments to keep
+        // the planted foot still while the other swings through.
+        const vertical = hip - ankleY
         const r = Math.hypot(vertical, footZ)
         const slope = Math.atan2(-footZ, vertical)
         const bend = Math.acos(clamp((0.42 ** 2 + r * r - 0.41 ** 2) / (0.84 * r)))
@@ -451,9 +468,9 @@ export function crowd(live = false) {
     players.length = 0
     if (live && weather.walkers) {
       for (const { current: p } of weather.walkers.values()) {
-        if (!p || p.punt || p.seated || Math.abs(p.y) > 1.25) continue
-        if (!camera || (p.x - camera.position.x) ** 2 + (p.z - camera.position.z) ** 2 < 24 ** 2)
-          players.push(p)
+        if (!p || p.punt || p.seated) continue
+        if (camera && (p.x - camera.position.x) ** 2 + (p.z - camera.position.z) ** 2 >= 24 ** 2) continue
+        if (Math.abs(p.y - walkHeight(p.x, p.z)) <= 1.25) players.push(p)
       }
     }
     for (let i = 0; i < animate.length; i++) {

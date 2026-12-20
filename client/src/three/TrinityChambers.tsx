@@ -3,6 +3,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Vec2 } from '../geo'
 import { build, disposeGroup, type Kit } from './kit'
+import { buildingLevel } from './foundations'
 import { Panels } from './MarketPhoto'
 import { nightGlow } from './materials'
 import { sidneyPhotos } from './sidneyPhotos'
@@ -309,12 +310,16 @@ function exterior() {
   })
   glass.onBeforeCompile = (shader) => {
     shader.uniforms.nightGlow = nightGlow
+    shader.uniforms.oppositeLevel = { value: buildingLevel('w229676052') }
     shader.uniforms.opposite = { value: sidneyPhotos.get('/sidney-south/99.jpg') }
     shader.vertexShader =
       'varying vec3 pane;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npane=position;')
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\npane=(modelMatrix*vec4(position,1.)).xyz;'
+      )
     shader.fragmentShader =
-      'uniform float nightGlow; uniform sampler2D opposite; varying vec3 pane;\n' +
+      'uniform float nightGlow, oppositeLevel; uniform sampler2D opposite; varying vec3 pane;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -329,6 +334,7 @@ function exterior() {
       vec2 a=vec2(237.7,-210.63);
       float travel=dot(a-pane.xz,ortho)/max(.09,dot(ray.xz,ortho));
       vec3 hit=pane+ray*travel;
+      hit.y-=oppositeLevel;
       float u=dot(hit.xz-a,span)/23.74;
       float v=(hit.y+1.)/(10.8+3.1*u);
       vec2 st=vec2(.056+.94*u,.06+v);

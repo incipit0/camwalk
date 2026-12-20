@@ -3,7 +3,7 @@ import type { Kit } from './kit'
 import { ivory, pale, iron } from './blocks/regionalDetails'
 
 // Enclosed Gothic crossing at St John's, viewed from Wren Bridge. The
-// deck stays level with the first-pass regional path beneath the gallery.
+// gallery and its roof share a rigid datum across both pieces of the path.
 // https://www.visitbritain.com/de/reiseziele/england/cambridge
 export function sighs(k: Kit, a: Vec2, b: Vec2, half: number) {
   const length = Math.hypot(a[0] - b[0], a[1] - b[1])
