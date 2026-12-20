@@ -1,5 +1,6 @@
 import { city, type Vec2 } from '../geo'
 import type { Kit } from './kit'
+import { marketEnd } from './sidneySurface'
 import { laneWays, marketLanes, sections, cover, insetPanel, terrace, type Row } from './MarketLanes'
 
 // Cross sections follow the bends of the surveyed pedestrian ways. Each side
@@ -477,7 +478,6 @@ export function shoppingStreets(k: Kit) {
   stazione(k)
   marketLanes(k)
   marketHouse(k)
-  const market = line('w169385438')
   // The OSM centreline at the west junction runs towards a dropped
   // crossing. Keep the brick run parallel to Radcliffe Court here.
   const rows: Row[] = [
@@ -489,7 +489,7 @@ export function shoppingStreets(k: Kit) {
     [171.6, -225.14, 6.44, 5.91],
     [189.78, -232.76, 7.68, 5.81],
     [201.4, -235.68, 7.93, 5.66],
-    [...market[6], 6.74, 5.1],
+    marketEnd, // The ramp and mitred return are laid with Sidney Street.
   ]
   // Continue around the north rim of Market Hill towards the telephone
   // boxes. The turn at Franco Manca is visible in Geograph 8164910.

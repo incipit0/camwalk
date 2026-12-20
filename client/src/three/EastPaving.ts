@@ -4,6 +4,7 @@ import { bicycle } from './furniture'
 import { roadStencil } from './roadStencil'
 import { kingArtwork, kingPosts } from './KingStreetArt'
 import { sussexCourt, sussexFurniture } from './SussexCourt'
+import { passage, sussex } from './sidneySurface'
 import {
   andrewAxis,
   andrewHalf,
@@ -80,6 +81,28 @@ function profile(rows: Row[]) {
   })
 }
 type Station = ReturnType<typeof profile>[number]
+
+// The first bus platform and the last King Street footway meet two
+// regional streets obliquely. Trim each to the near edge of the mapped
+// 5.9 m carriageway. Keep the original survey centreline for the road.
+function sideStreetMouth(a: Station, b: Station, [x, z]: Vec2, [u, v]: Vec2): Station {
+  const nx = v - z,
+    nz = x - u
+  const scale = Math.sign((b.x - x) * nx + (b.z - z) * nz) / Math.hypot(nx, nz)
+  const distance = ([px, , pz]: P) => ((px - x) * nx + (pz - z) * nz) * scale
+  const cut = (p: P, q: P) => (2.95 - distance(p)) / (distance(q) - distance(p))
+  return {
+    ...a,
+    chain: a.chain + (b.chain - a.chain) * cut(a.point(0, 0), b.point(0, 0)),
+    point(r, y) {
+      const p = a.point(r, y),
+        q = b.point(r, y)
+      const t = cut(p, q)
+      return [p[0] + (q[0] - p[0]) * t, y, p[2] + (q[2] - p[2]) * t]
+    },
+  }
+}
+
 const stone = 'flags:#deceb1',
   kerb = 'stone:#b3aba0',
   iron = 'metal:#393939'
@@ -465,8 +488,13 @@ function roads(k: Kit) {
         const side = s === -1 ? 'left' : 'right'
         const halfA = s === -1 ? a.leftHalf : a.half,
           halfB = s === -1 ? b.leftHalf : b.half
+        // Emmanuel Street w947874751 and Manor Street w3993113.
+        const origin = andrew && i === 1 && s === 1 ? sideStreetMouth(a, b, [379, -4.3], [396.2, -21.3]) : a
+        const end =
+          king && i === nodes.length - 1 && s < 0 ? sideStreetMouth(b, a, [411.6, -373.9], [411.9, -378.5]) : b
+        const edge = origin === a && end === b ? lay : segment(k, origin, end)
         const strip = (l: number, r: number, h: number, color: string, high = h) =>
-          lay(s * (halfA + l), s * (halfA + r), h, color, s * (halfB + l), s * (halfB + r), high)
+          edge(s * (halfA + l), s * (halfA + r), h, color, s * (halfB + l), s * (halfB + r), high)
         // A continuous polygonal lip, with the low side on the road surface.
         const apron = andrew && s === 1 && (a.z === -100.87 || b.z === -100.87)
         const kerbHeight = 0.029
@@ -504,7 +532,7 @@ function roads(k: Kit) {
                 : byStops
                   ? 'flags:#ccbeaa'
                   : stone
-          lay(
+          edge(
             s * (halfA + margin),
             s * a[side],
             kerbHeight - 0.003,
@@ -514,10 +542,10 @@ function roads(k: Kit) {
             kerbHeight - 0.003,
             0.89
           )
-          for (let n = 1, count = Math.ceil(d / 0.898); n < count; n++) {
+          for (let n = 1, count = Math.ceil((end.chain - origin.chain) / 0.898); n < count; n++) {
             const f = n / count
-            const [x, , z] = a.point(s * (halfA + 0.08), 0),
-              [u, , v] = b.point(s * (halfB + 0.08), 0)
+            const [x, , z] = origin.point(s * (halfA + 0.08), 0),
+              [u, , v] = end.point(s * (halfB + 0.08), 0)
             k.box(x + (u - x) * f, kerbHeight - 0.0007, z + (v - z) * f, 0.008, 0.003, 0.151, '#736e66', 0, yaw)
           }
         }
@@ -562,8 +590,8 @@ function roads(k: Kit) {
           for (const l of [0.185, 0.301]) strip(-l, -l - 0.046, y + 0.0045, yellow)
         }
         if (d > 11) {
-          const [x, , z] = a.point(s * (a.half - 0.08), 0),
-            [u, , v] = b.point(s * (b.half - 0.08), 0)
+          const [x, , z] = origin.point(s * (a.half - 0.08), 0),
+            [u, , v] = end.point(s * (b.half - 0.08), 0)
           k.at(x + (u - x) * 0.61, y + 0.002, z + (v - z) * 0.61, yaw, () => {
             k.box(0, 0.002, 0, 0.494, 0.008, 0.18, iron)
             for (let j = -7; j <= 7; j++) k.box(0.031 * j, 0.006, 0, 0.015, 0.005, 0.159, '#161715', 0, 0.14)
@@ -843,8 +871,8 @@ function lanes(k: Kit) {
   walk(
     k,
     [
-      [201.32, -279.35, 0, 2.3, 2.32],
-      [197.96, -278.55, 0, 3.08, 2.95],
+      [passage.x, passage.z, 0, passage.left, passage.right],
+      [passage.u, passage.v, 0, 3.08, 2.95],
       [180.88, -270.65, 0, 3.43, 3.52],
       [166.14, -263.83, 0, 2.74, 3.19],
       [156.91, -259.57, 0, 1.96, 2.54],
@@ -1089,8 +1117,8 @@ function sussexStreet(k: Kit) {
   // The rosettes and the channel are visible from both ends of the court.
   // https://theedkins.co.uk/jo/walks/lasussex1b.jpg and lasussex2b.jpg
   const nodes = profile([
-    [205.43, -279.19, 0, 3.18, 2.65],
-    [208.81, -280.56, 0, 2.88, 2.71],
+    [sussex.x, sussex.z, 0, sussex.left, sussex.right],
+    [sussex.u, sussex.v, 0, 2.88, 2.71],
     [217.43, -286.3, 0, 4.15, 3.39],
     [221.52, -291.56, 0, 4.37, 4.11],
     [226.3, -297.63, 0, 4.2, 10.93],

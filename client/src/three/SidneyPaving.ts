@@ -3,16 +3,9 @@ import { nearest } from './streetPlan'
 import { eastFurniture } from './EastPaving'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
+import { paveSidney, sidney } from './sidneySurface'
 
-// OSM divides the gently curving shopping street into five ways, directed
-// from St Andrew’s towards Bridge Street. Use a common centreline for the
-// paving, drainage channels and street furniture so corners meet exactly.
-const ways = ['w760780336', 'w147493283', 'w3993033', 'w3993125', 'w24446571']
-const axis = ways.flatMap((id, i) => city.roads.find((f) => f.id === id)!.points.slice(i ? 1 : 0))
-// End at the footways rather than the far carriageway. Trimming the two
-// ends leaves the surveyed knots and all intermediate fittings untouched.
-axis[0] = [289.43, -145.97]
-axis[axis.length - 1] = [129.09, -414.23]
+const { axis, spans, knots } = sidney
 export function onSidneyStreet({ x, z }: { x: number; z: number }) {
   return (
     x > 118 &&
@@ -21,36 +14,6 @@ export function onSidneyStreet({ x, z }: { x: number; z: number }) {
     z > -422 &&
     axis.some((pt, i) => i > 0 && nearest(x, z, axis[i - 1], pt) < (z < -241 ? 36 : 98))
   )
-}
-const spans = axis.slice(1).map(([x, z], i) => {
-  const dx = x - axis[i][0],
-    dz = z - axis[i][1],
-    l = Math.hypot(dx, dz)
-  return { l, nx: -dz / l, nz: dx / l }
-})
-let chain = 0
-const knots = axis.map(([x, z], i) => {
-  const a = spans[i - 1] ?? spans[0],
-    b = spans[i] ?? a
-  const d = 1 + a.nx * b.nx + a.nz * b.nz
-  if (i) chain += a.l
-  // The outside corner beside the tree is a mitred return onto Hobson.
-  // Pull the eastern edge back along the street before joining the bend.
-  // Keep the same offsets for the pavement, slots and kerb joints.
-  const trim = i === 0 ? 1.128 : i === 1 ? 0.568 : 0
-  return {
-    x,
-    z,
-    nx: (a.nx + b.nx) / d,
-    nz: (a.nz + b.nz) / d,
-    trimX: trim * b.nz,
-    trimZ: -trim * b.nx,
-    along: chain,
-    half: z < -242 ? 1.844 : z < -185 ? 2.66 : 2.4,
-  }
-})
-function edgePoint(j: (typeof knots)[number], r: number, h: number): P {
-  return [j.x + j.nx * r + Math.max(0, r) * j.trimX, h, j.z + j.nz * r + Math.max(0, r) * j.trimZ]
 }
 function beside(i: number, f: number, side: number): Vec2 {
   const a = knots[i],
@@ -61,7 +24,7 @@ function beside(i: number, f: number, side: number): Vec2 {
 export const sidneyLights: Vec2[] = [
   beside(5, 0.39, 3.42),
   beside(7, 0.39, -4.18),
-  beside(11, 0.46, 2.63),
+  beside(10, 0.92, 2.63),
   beside(14, 0.67, 2.58),
   beside(15, 0.27, -2.47),
 ]
@@ -74,7 +37,6 @@ for (const [i, f] of [
   [5, 0.35],
   [8, 0.64],
   [10, 0.44],
-  [11, 0.78],
   [13, 0.37],
   [14, 0.87],
   [15, 0.13],
@@ -82,6 +44,10 @@ for (const [i, f] of [
 ]) {
   for (const sign of [-1, 1]) post(i, f, sign * (knots[i].half + 0.31))
 }
+// Keep the centre of the two dropped crossings free, with each post
+// on a level stone just beyond the ramp.
+post(10, 0.934, -2.17)
+post(12, 0.094, 2.17)
 // Paired, square-section bollards outside the Market Passage corner.
 for (const f of [0.15, 0.26]) post(12, f, -2.25)
 const stands: Vec2[] = []
@@ -222,89 +188,65 @@ export const sidneyFurniture: Obstacle[] = [
   { pos: [212.75, -214.7], r: 0.63, h: 2.4 },
 ]
 
-type P = [number, number, number]
 const iron = 'metal:#373733'
+
+// Thin castings follow the same terrain triangles as the pavement. A rigid
+// horizontal box can leave one end above the stones on a sloping section.
+function plate(k: Kit, x: number, y: number, z: number, w: number, d: number, material: string) {
+  type P = [number, number, number]
+  const a: P = [x - w / 2, y, z - d / 2],
+    b: P = [x - w / 2, y, z + d / 2]
+  const c: P = [x + w / 2, y, z + d / 2],
+    e: P = [x + w / 2, y, z - d / 2]
+  // Scale the holes in the iron using the shared filtered metal finish.
+  const u = w * 1.7,
+    v = d * 1.7
+  k.tri(a, b, c, material, [
+    [0, 0],
+    [0, v],
+    [u, v],
+  ])
+  k.tri(a, c, e, material, [
+    [0, 0],
+    [u, v],
+    [u, 0],
+  ])
+}
 
 // Flush access panels in the flagstones. Match the service covers in the
 // Clulow and Market Passage photographs, including the narrow lifting slots.
 function accessCover(k: Kit, x: number, z: number, yaw: number, width: number, depth: number) {
   k.at(x, 0.032, z, yaw, () => {
-    k.box(0, 0, 0, width, 0.01, depth, '#403c35')
-    k.box(0, 0.004, 0, width - 0.028, 0.007, depth - 0.028, 'metal:#827a6f')
-    k.box(0, 0.008, 0, width - 0.075, 0.006, depth - 0.075, 'stone:#90877a')
+    plate(k, 0, 0.004, 0, width, depth, 'metal:#403c35')
+    plate(k, 0, 0.007, 0, width - 0.028, depth - 0.028, 'metal:#827a6f')
+    plate(k, 0, 0.01, 0, width - 0.075, depth - 0.075, 'stone:#90877a')
     for (const side of [-1, 1]) {
       const u = side * (width / 2 - 0.09)
-      k.box(u, 0.01, 0, 0.06, 0.008, 0.12, iron)
-      k.box(u, 0.013, 0, 0.022, 0.006, 0.082, '#171715')
+      plate(k, u, 0.013, 0, 0.06, 0.12, iron)
+      plate(k, u, 0.016, 0, 0.022, 0.082, 'metal:#171715')
     }
   })
 }
 export function sidneyPaving(k: Kit) {
-  for (const [i, a] of knots.slice(0, -1).entries()) {
-    const b = knots[i + 1],
-      l = spans[i].l
-    function band(
-      side: number,
-      left: number,
-      right: number,
-      y: number,
-      finish: string,
-      high = y,
-      centre = false
-    ) {
-      const point = (j: typeof a, d: number, h: number): P => {
-        const r = side * (j.half + d)
-        return edgePoint(j, r, h)
+  paveSidney(k.tri.bind(k))
+  // Recessed, paired cast-iron covers beside the drain outside Boots
+  // and in the lane at Waterstones (Geograph 7375663, 5737489).
+  for (const [i, f, offset] of [
+    [6, 0.78, -2.06],
+    [9, 0.49, 1.21],
+    [12, 0.36, -1.19],
+  ]) {
+    const [x, z] = beside(i, f, offset)
+    k.at(x, 0.003, z, Math.atan2(spans[i].nx, spans[i].nz), () => {
+      plate(k, 0, 0.003, 0, 1.24, 0.57, 'metal:#383531')
+      for (const side of [-1, 1]) {
+        plate(k, side * 0.304, 0.006, 0, 0.59, 0.536, 'perforated:#595650')
+        for (const sign of [-1, 1]) plate(k, side * 0.304, 0.009, sign * 0.22, 0.095, 0.022, 'metal:#252522')
       }
-      const u = point(a, centre ? -2 * a.half - right : left, y),
-        v = point(a, right, high)
-      const w = point(b, right, high),
-        s = point(b, centre ? -2 * b.half - right : left, y)
-      const width = Math.hypot(right - left, high - y)
-      const uv: Vec2[] = [
-        [centre ? -a.half - right : 0, a.along],
-        [centre ? a.half + right : width, a.along],
-        [centre ? b.half + right : width, b.along],
-        [centre ? -b.half - right : 0, b.along],
-      ]
-      k.tri(u, v, w, finish, [uv[0], uv[1], uv[2]])
-      k.tri(u, w, s, finish, [uv[0], uv[2], uv[3]])
-    }
-    const north = a.z <= -240
-    const trinity = i === 4 || i === 5
-    band(1, 0, -0.127, 0.003, north ? 'pavers:#d4bdba' : 'cobble:#d1c7c2', 0.003, true)
-    for (const side of [-1, 1]) {
-      // One continuous cross section: flush channel, bevelled granite edge
-      // and warm sandstone flags. No daylight below the kerb at grazing angles.
-      const crossing = i < 3 ? (side === 1 ? 1.9 : 5.4) : north ? 3.95 : 7.64
-      band(side, 0.13, crossing + 0.2, -0.028, 'pavement:#d3c4aa')
-      band(side, -0.127, 0.018, 0.003, 'grate:#4d4841')
-      band(side, 0.018, 0.018, 0.003, 'stone:#625c54', 0.028)
-      band(side, 0.018, 0.031, 0.028, 'stone:#c5bca8', 0.038)
-      band(side, 0.031, 0.195, 0.038, 'stone:#aca495', 0.033)
-      band(side, 0.195, crossing, 0.033, north ? 'flags:#e7cfaf' : trinity ? 'flags:#eed6b0' : 'flags:#d4c6b1')
-      // The grate shader filters the slot pattern in the distance.
-      const n = Math.ceil(l / 0.853)
-      for (let j = 0; j < n; j++) {
-        const t = j / n
-        const r = side * (a.half + (b.half - a.half) * t + 0.103)
-        const [ax, , az] = edgePoint(a, r, 0),
-          [bx, , bz] = edgePoint(b, r, 0)
-        const x = ax + (bx - ax) * t,
-          z = az + (bz - az) * t
-        const yaw = Math.atan2(-spans[i].nz, spans[i].nx)
-        k.box(x, 0.036, z, 0.184, 0.006, 0.009, '#696256', 0, yaw)
-      }
-    }
-    if (l > 12) {
-      const [x, z] = beside(i, 0.64, 0.71)
-      k.cyl(x, 0.005, z, 0.308, 0.308, 0.013, iron, 24)
-      for (let j = -4; j <= 4; j++)
-        k.box(x + 0.054 * j, 0.014, z, 0.02, 0.01, 0.495 - Math.abs(j) * 0.03, '#55514b')
-    }
+    })
   }
   // The front of the oval pillar box faces Boots. The datums are pavement
-  // level here, rather than the lower level of the cobbled centre.
+  // level here, measured from the lower brick lane.
   k.at(pillar[0], 0.033, pillar[1], fittingsYaw + Math.PI, () => pillarBox(k))
   for (const [x, z] of streetBenches) k.at(x, 0.033, z, fittingsYaw, () => metalSeat(k))
   k.at(refuse[0], 0.033, refuse[1], fittingsYaw, () => streetBins(k))
@@ -337,7 +279,7 @@ export function sidneyPaving(k: Kit) {
   accessCover(k, 227.01, -198.93, 1.865, 0.48, 0.48)
   // Recessed inspection covers outside 59 Sidney Street and Real Eating Co.
   accessCover(k, 201.93, -273.56, 1.866, 0.65, 0.56)
-  accessCover(k, 199.01, -284.66, 1.89, 0.87, 0.64)
+  accessCover(k, 198.63, -284.53, 1.89, 0.87, 0.64)
   for (const {
     pos: [x, z],
     yaw,
