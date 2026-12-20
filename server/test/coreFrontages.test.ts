@@ -4,6 +4,7 @@ import { terrainHeight } from '@camwalk/shared'
 import { city } from '../../client/src/geo'
 import david from '../../client/src/three/blocks/r2196957'
 import franco from '../../client/src/three/blocks/w1288730360'
+import johnLewis from '../../client/src/three/blocks/w40937939'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -154,4 +155,46 @@ test('The bookseller’s first shelves clear the paving and the valance clears t
   k.at(face.x, 0, face.z, face.yaw, () => david.facade(k, face))
   assert.equal(shelves, 2)
   assert.ok(hem > 1 && lettering > hem)
+})
+
+test('John Lewis keeps both entrance thresholds and display cases above their respective pavements', () => {
+  for (const [i, j, windows] of [
+    [0, 32, 6],
+    [28, 27, 3],
+  ] as const) {
+    const { face, level, at } = elevation(johnLewis.id, i, j)
+    const k = new Kit()
+    let u = 0,
+      rise = 0,
+      doors = 0,
+      steps = 0,
+      displays = 0
+    k.at = (x, y, _z, _yaw, paint) => {
+      u += x
+      rise += y
+      paint()
+      u -= x
+      rise -= y
+    }
+    k.sign = () => {}
+    k.box = (x, y, z, w, h, d, finish) => {
+      const door = finish === 'shopWindow:#f2ede3'
+      const step = z === 0.408 && d === 0.818
+      const display = finish === 'metal:#565858'
+      if (!door && !step && !display) return
+      if (door) doors++
+      if (step) steps++
+      if (display) displays++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const top = level + rise + y + h / 2 - walkHeight(...at(u + x + dx, z + d / 2))
+        if (door) assert.ok(top > 2.3 && top < 3)
+        else {
+          assert.ok(top < h)
+          assert.ok(display ? top > 0.15 && top < 0.45 : top > 0.01 && top < 0.15)
+        }
+      }
+    }
+    johnLewis.facade(k, face)
+    assert.deepEqual([doors, steps, displays], [1, 1, windows])
+  }
 })

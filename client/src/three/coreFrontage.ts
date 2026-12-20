@@ -1,7 +1,17 @@
 import type { Elevation } from './blocks/types'
-import { wallProfile } from './foundations'
+import { buildingLevel, wallProfile } from './foundations'
 import type { Kit } from './kit'
 import { groundFloor } from './regional/groundFloor'
+import { walkHeight } from './walkHeight'
+
+// Bespoke bays often project beyond the mapped wall to a raised footway.
+// Measure in wall space and keep loose building exports on their own floor.
+export function streetThreshold(k: Kit, id: string, { x, z, yaw }: Elevation, u: number, depth = 0.25) {
+  if (k.scope !== 'district') return 0
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  return walkHeight(x + u * c + depth * s, z - u * s + depth * c) - buildingLevel(id)
+}
 
 export const doorWidth = (width: number, college: boolean) => Math.min(width - 0.38, college ? 2.15 : 1.23)
 

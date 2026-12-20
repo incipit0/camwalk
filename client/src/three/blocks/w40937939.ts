@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
-import type { BuildingDetail } from './types'
+import { streetThreshold } from '../coreFrontage'
+import type { BuildingDetail, Elevation } from './types'
 
 // 10 Downing Street. The glass and patinated panels form tall individual bays.
 // https://greatercambridgeplanning.org/media/1v1i0wsz/lion-yard-and-the-grand-arcade.pdf#page=2
@@ -57,12 +58,12 @@ function inscription(k: Kit, x: number, y: number, z: number, width: number, lit
   }
 }
 
-function doors(k: Kit, w: number) {
+function leaves(k: Kit, w: number, h: number) {
   const step = w / 6
-  k.box(0, 1.38, 0.127, w, 2.76, 0.065, 'shopWindow:#f2ede3')
+  k.box(0, h / 2, 0.127, w, h, 0.065, 'shopWindow:#f2ede3')
   for (let i = -3; i <= 3; i++) {
     const x = i * step
-    k.box(x, 1.38, 0.209, 0.075, 2.76, 0.122, alloy)
+    k.box(x, h / 2, 0.209, 0.075, h, 0.122, alloy)
     if (i === 3) break
     for (const y of [0.92, 1.51]) k.box(x + step / 2, y, 0.182, step, 0.044, 0.016, '#d9e3de')
     k.box(x + step / 2, 0.124, 0.193, step, 0.192, 0.037, alloy)
@@ -74,7 +75,12 @@ function doors(k: Kit, w: number) {
       for (const y of [0.78, 1.43]) k.rod(u, y, 0.174, u, y, 0.353, 0.022, alloy)
     }
   }
-  k.box(0, 0.038, 0.408, w, 0.076, 0.818, frame)
+  const footing = k.scope === 'district' ? 0.12 : 0
+  k.box(0, 0.038 - footing / 2, 0.408, w, 0.076 + footing, 0.818, frame)
+}
+
+function doors(k: Kit, w: number, step: number) {
+  k.at(0, step, 0, 0, () => leaves(k, w, 2.76 - step))
   k.box(0, 3.438, 0.238, w, 1.38, 0.358, frame)
   inscription(k, 0, 3.41, 0.43, 4.09, true)
   k.box(0, 4.123, 0.827, w + 0.29, 0.122, 1.66, 'metal:#8a9a92')
@@ -87,13 +93,14 @@ function doors(k: Kit, w: number) {
   }
 }
 
-function display(k: Kit, w: number, index: number) {
-  k.box(0, 2.119, 0.091, w, 3.862, 0.079, 'shopWindow:#fff5ec')
-  k.box(0, 0.147, 0.152, w, 0.294, 0.321, 'metal:#565858')
-  k.box(0, 0.32, 0.173, w, 0.062, 0.273, alloy)
+function display(k: Kit, w: number, index: number, step = 0) {
+  k.box(0, 2.119 + step / 2, 0.091, w, 3.862 - step, 0.079, 'shopWindow:#fff5ec')
+  const footing = k.scope === 'district' ? 0.16 : 0
+  k.box(0, step + 0.147 - footing / 2, 0.152, w, 0.294 + footing, 0.321, 'metal:#565858')
+  k.box(0, step + 0.32, 0.173, w, 0.062, 0.273, alloy)
   for (const s of sides) {
-    k.box((s * w) / 6, 2.19, 0.146, 0.032, 3.73, 0.037, frame)
-    k.box(s * (w / 2 - 0.045), 2.09, 0.154, 0.095, 4.172, 0.31, frame)
+    k.box((s * w) / 6, 2.19 + step / 2, 0.146, 0.032, 3.73 - step, 0.037, frame)
+    k.box(s * (w / 2 - 0.045), 2.09 + step / 2, 0.154, 0.095, 4.172 - step, 0.31, frame)
   }
   k.box(0, 3.958, 0.169, w, 0.074, 0.121, '!#ffe7ba')
   k.box(0, 4.041, 0.171, w, 0.127, 0.259, frame)
@@ -105,7 +112,7 @@ function display(k: Kit, w: number, index: number) {
   }
 }
 
-function bay(k: Kit, pitch: number, i: number, entrance: boolean, high: boolean) {
+function bay(k: Kit, pitch: number, i: number, entrance: boolean, high: boolean, floor: number) {
   const w = pitch - 0.87
   const top = high ? 17.85 : 14.34
   k.box(0, top / 2, 0.053, w + 0.208, top, 0.103, frame)
@@ -113,21 +120,27 @@ function bay(k: Kit, pitch: number, i: number, entrance: boolean, high: boolean)
     k.box(s * (w / 2 + 0.069), top / 2, 0.169, 0.138, top, 0.364, limestone)
     k.box(s * (w / 2 - 0.036), top / 2, 0.145, 0.075, top, 0.203, frame)
   }
-  if (entrance) doors(k, w)
-  else display(k, w, i)
-  const height = top - 4.1
+  // The street rises over a metre above the service-side datum. Bring
+  // both shopfronts up to the next transom, below the unaltered upper bays.
+  const lift = k.scope === 'district' ? 5.54 - 4.18 : 0
+  k.at(0, lift, 0, 0, () => {
+    if (entrance) doors(k, w, floor - lift)
+    else display(k, w, i, floor - lift)
+  })
+  const bottom = 4.1 + lift
+  const height = top - bottom
   const panes = 4
   const spacing = (w - 0.16) / panes
   for (let n = 0; n < panes; n++) {
     const x = (n - 1.5) * spacing
     const glazed = entrance || n === (i % 2 ? 0 : 3)
     if (glazed) {
-      k.box(x, 4.1 + height / 2, 0.12, spacing - 0.039, height - 0.085, 0.051, 'glass:#667880')
+      k.box(x, bottom + height / 2, 0.12, spacing - 0.039, height - 0.085, 0.051, 'glass:#667880')
     } else {
       for (let row = 0; row < 5; row++) {
         k.box(
           x,
-          4.1 + ((row + 0.5) * height) / 5,
+          bottom + ((row + 0.5) * height) / 5,
           0.137,
           spacing - 0.023,
           height / 5 - 0.032,
@@ -136,21 +149,22 @@ function bay(k: Kit, pitch: number, i: number, entrance: boolean, high: boolean)
         )
       }
     }
-    if (n) k.box(x - spacing / 2, 4.1 + height / 2, 0.161, 0.056, height, 0.161, frame)
+    if (n) k.box(x - spacing / 2, bottom + height / 2, 0.161, 0.056, height, 0.161, frame)
   }
   for (const y of [4.18, 5.54, 9.95, 14.27, top]) {
-    if (y >= top - 0.2 && y !== top) continue
+    if (y < bottom || (y >= top - 0.2 && y !== top)) continue
     k.box(0, y, 0.168, w, 0.149, 0.202, frame)
     k.box(0, y + 0.074, 0.207, w, 0.031, 0.158, 'metal:#919188')
   }
   k.box(0, top + 0.103, 0.164, w + 0.334, 0.148, 0.388, limestone)
 }
 
-function frontage(k: Kit, w: number, count: number, entry: number) {
-  const pitch = (w - 0.42) / count
+function frontage(k: Kit, face: Elevation, count: number, entry: number) {
+  const pitch = (face.w - 0.42) / count
   for (let i = 0; i < count; i++) {
     const x = (i + 0.5 - count / 2) * pitch
-    k.at(x, 0, 0, 0, () => bay(k, pitch, i, i === entry, i === entry || (i > 0 && i < count - 1)))
+    const floor = streetThreshold(k, 'w40937939', face, x, 0.408)
+    k.at(x, 0, 0, 0, () => bay(k, pitch, i, i === entry, i === entry || (i > 0 && i < count - 1), floor))
   }
 }
 
@@ -246,7 +260,8 @@ export default {
   view: [338, 91, 352, 68, 8.3],
   wall: stone,
   roof: 'metal:#918e84',
-  facade(k, { w, h, x, z }) {
+  facade(k, face) {
+    const { w, h, x, z } = face
     const downing = w > 48
     const east = x > 387 && w > 27
     const corner = x > 380 && z > 46
@@ -259,10 +274,10 @@ export default {
     k.box(0, h - 0.314, 0.037, w, 0.091, 0.157, frame)
     k.box(0, h - 0.132, 0.073, w + 0.165, 0.247, 0.246, limestone)
     k.box(0, h + 0.034, 0.013, w + 0.222, 0.081, 0.429, 'metal:#777670')
-    if (downing) frontage(k, w, 7, 2)
-    else if (east) frontage(k, w, 4, 2)
+    if (downing) frontage(k, face, 7, 2)
+    else if (east) frontage(k, face, 4, 2)
     else if (corner) {
-      display(k, w - 0.24, 0)
+      k.at(0, streetThreshold(k, 'w40937939', face, 0, 0.408), 0, 0, () => display(k, w - 0.24, 0))
       if (w > 10) inscription(k, 0, 10.59, 0.05, 8.83)
     } else if (w < 20) west(k, w)
     else services(k, w)
