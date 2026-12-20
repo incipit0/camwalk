@@ -235,11 +235,12 @@ export default {
     return u > west && u < east && v > -depth - 0.012 && v < 0.023
   },
   extra(k, b, eaves) {
-    arcadeFront(k)
+    const foundation = foundationLevel(b)
+    arcadeFront(k, foundation)
     // The service road is two metres below the mall's median foundation.
     // Extend only the cladding above this portal up to the existing roof.
     const level = k.ground(...mouth)
-    const drop = foundationLevel(b) - level,
+    const drop = foundation - level,
       h = eaves + drop
     function portal() {
       const mid = (east + west) / 2

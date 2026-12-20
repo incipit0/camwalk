@@ -1,5 +1,16 @@
-import type { Kit } from './kit'
-import { arcadeDoor, arcadeYaw, lobbyDepth, lobbyWidth } from './arcadePlan'
+import { rigid, terrain, type Kit } from './kit'
+import { drapeTriangle, type GroundPoint } from './terrainDrape'
+import {
+  arcadeDoor,
+  arcadeFrontLevel,
+  arcadeLip,
+  arcadePoint,
+  arcadeShop,
+  arcadeSoffit,
+  arcadeYaw,
+  lobbyDepth,
+  lobbyWidth,
+} from './arcadePlan'
 import { dressForm } from './blocks/displayForms'
 
 const trim = '#f1ede4',
@@ -11,12 +22,15 @@ const trim = '#f1ede4',
 // Stone and copper entrance, steel lintel and deep soffit lights.
 // https://commons.wikimedia.org/wiki/File:Cambridge_Grand_Arcade_entrance.jpg
 // https://www.chapmantaylor.com/news/uniqlo-opens-first-cambridge-store-at-grand-arcade
-function arcadeLobby(k: Kit) {
+function arcadeLobby(k: Kit, foot: number) {
   const width = 2 * lobbyWidth
-  k.box(0, 0.023, -3.28, width, 0.047, 6.8, 'flags:#eee2cf')
-  k.box(0, 3.8, -3.38, width, 0.22, 7.25, 'stone:#eee0ca')
+  // Carry the kick plates below the falling floor at the inner doors.
+  k.box(0, (foot + 0.13) / 2, -lobbyDepth, width, 0.13 - foot, 0.092, iron)
+  const span = 7.25
+  k.box(0, arcadeSoffit + 0.11, arcadeLip - span / 2, width, 0.22, span, 'stone:#eee0ca')
   k.box(0, 4.114, -4.96, 9.74, 0.49, 10.1, iron)
   for (const s of [-1, 1]) {
+    k.box(s * 3.59, (foot + 0.076) / 2, -3.3, 0.122, 0.076 - foot, 6.68, 'metal:#69655b')
     k.box(s * 4.236, 1.93, -4.976, 1.25, 3.865, 9.99, 'stone:#766459')
     k.box(s * 4.491, 1.965, 0.041, 0.686, 3.93, 0.207, iron)
     k.box(s * 4.459, 2.88, 0.152, 0.18, 0.176, 0.082, 'metal:#ada18b')
@@ -163,6 +177,8 @@ function upper(k: Kit, w: number, bays: number, arcade: boolean) {
 
 function uniqlo(k: Kit) {
   const w = 17.42
+  // Close the shallow gap under the last window where the pavement descends.
+  k.box(0, -0.041, -0.483, w, 0.198, 1.216, trim)
   k.box(0, 2.214, -5.83, w, 4.437, 9.17, '#63513e')
   k.box(0, 3.941, -0.47, w, 1.117, 1.127, trim)
   k.box(0, 4.476, 0.133, w, 0.159, 0.415, iron)
@@ -218,10 +234,31 @@ function uniqlo(k: Kit) {
   upper(k, w, 4, false)
 }
 
-export function arcadeFront(k: Kit) {
-  k.at(arcadeDoor[0], 0, arcadeDoor[1], arcadeYaw, () => {
-    arcadeLobby(k)
-    upper(k, 9.965, 3, true)
-    k.at(13.689, 0, -0.15, 0, () => uniqlo(k))
-  })
+export function arcadeFront(k: Kit, foundation: number) {
+  const level = arcadeFrontLevel()
+  const foot = k.ground(...arcadePoint(0, -lobbyDepth)) - level - 0.08
+  const local = k.scope === 'building'
+  rigid(k, level, () =>
+    k.at(arcadeDoor[0], local ? level - foundation : 0, arcadeDoor[1], arcadeYaw, () => {
+      arcadeLobby(k, foot)
+      upper(k, 9.965, 3, true)
+      k.at(arcadeShop[0], 0, arcadeShop[1], 0, () => uniqlo(k))
+    })
+  )
+
+  // The playable recess drops 28 cm towards its doors. Bake the same
+  // survey facets into an individual GLB, relative to the mall origin.
+  const floor = [
+    arcadePoint(-lobbyWidth, -lobbyDepth - 0.03),
+    arcadePoint(-lobbyWidth, 0.12),
+    arcadePoint(lobbyWidth, 0.12),
+    arcadePoint(lobbyWidth, -lobbyDepth - 0.03),
+  ]
+  const lift = 0.005,
+    flags = 'flags:#eee2cf'
+  if (!local) return terrain(k, () => k.convexGround(floor, lift, flags))
+  const [a, b, c, d] = floor.map(([x, z]): GroundPoint => [x, lift - foundation, z])
+  const face = (a: GroundPoint, b: GroundPoint, c: GroundPoint) => k.tri(a, b, c, flags)
+  drapeTriangle(a, b, c, face)
+  drapeTriangle(a, c, d, face)
 }

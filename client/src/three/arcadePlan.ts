@@ -1,3 +1,4 @@
+import { terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 
 // The main St Andrew’s Street entrance is a vertex of w273015950, on
@@ -28,6 +29,13 @@ export const garageSplitter = { u: (arcadeGarage.left + arcadeGarage.right) / 2,
 // interior closed and preserve the St Tibb's Row service entrance.
 export const lobbyWidth = 3.61
 export const lobbyDepth = 6.65
+// The entrance shares a cornice with the retained shopfront. Take its
+// datum on St Andrew’s Street, above the much lower service road.
+export const arcadeShop: Vec2 = [13.689, -0.15]
+export const arcadeFrontLevel = () => terrainHeight(...arcadePoint(...arcadeShop))
+export const arcadeSoffit = 3.69
+export const arcadeLip = 0.245
+
 export function arcadeEntrance(points: Vec2[]) {
   const i = points.findIndex(([x, z]) => x === arcadeDoor[0] && z === arcadeDoor[1])
   if (i < 0) return points

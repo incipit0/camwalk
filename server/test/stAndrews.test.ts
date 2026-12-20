@@ -19,6 +19,7 @@ import { streetObstacles } from '../../client/src/three/fixtures'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { build, disposeGroup, Kit, rigid } from '../../client/src/three/kit'
 import { streetClear } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
 
 test('St Andrew’s Street labels, address searches, routes and business nodes share one entrance per shop', () => {
   assert.equal(new Set(andrewFronts.map((s) => s.name)).size, 18)
@@ -52,7 +53,7 @@ test('Grand Arcade keeps the main entrance, service road, and UNIQLO separate', 
   assert.ok(!streetClear(...arcadePoint(4, -3)))
 })
 
-test('Both St Tibb’s Row barriers meet the road while the portal roof stays with the mall', (t) => {
+test('Grand Arcade follows both street levels and keeps the portal roof with the mall', (t) => {
   t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
   t.mock.method(RGBELoader.prototype, 'load', () => new DataTexture())
   const site = city.buildings.find((b) => b.id === arcade.id)!
@@ -103,6 +104,25 @@ test('Both St Tibb’s Row barriers meet the road while the portal roof stays wi
   t.after(() => disposeGroup(local))
   assert.ok(Math.abs(top(0, -2, level + 21, local) - level - 20) < 0.02)
   assert.ok(Math.abs(top(1.5, -0.1, level - 0.5, local) - terrainHeight(x, z)) < 0.025)
+  // The main entrance is two metres higher than the mall. Walk through
+  // its sloping recess to the inner doors, alongside the UNIQLO threshold.
+  for (const group of [model, local]) {
+    for (const v of [-0.36, -3.2, 0.6 - lobbyDepth]) {
+      const [a, b] = arcadePoint(0, v)
+      const y = walkHeight(a, b)
+      ray.ray.origin.set(a, y + 1.62, b)
+      ray.ray.direction.y = -1
+      assert.ok(Math.abs(ray.intersectObject(group)[0]?.point.y - y) < 0.03)
+      ray.ray.direction.y = 1
+      assert.ok(ray.intersectObject(group)[0]?.distance > 1.7)
+    }
+    const [a, b] = arcadePoint(11.612, -0.46)
+    const y = walkHeight(a, b)
+    ray.ray.origin.set(a, y + 0.5, b)
+    ray.ray.direction.y = -1
+    const threshold = ray.intersectObject(group)[0]?.point.y - y
+    assert.ok(threshold > 0.05 && threshold < 0.16)
+  }
 })
 
 test('Pins on the former city edge keep their exact location after expansion', () => {
