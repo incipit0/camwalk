@@ -1,15 +1,11 @@
 import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
+import { boundarySpan } from './boundarySpan'
 
 // West edges of the two Front Slips. Keep the opening between the polygons
 // clear for w161131108 and n1731266534. No deferred geometry imports here.
-type Rail = {
+type Rail = ReturnType<typeof boundarySpan> & {
   id: string
-  tags: Record<string, string>
-  points: Vec2[]
-  centre: Vec2
-  width: number
-  yaw: number
   height: number
   gate: number
   north: boolean
@@ -23,22 +19,17 @@ function run(a: Vec2, b: Vec2, north: boolean, gate = 0) {
   // Short sections keep coping, pickets and the solid guard on the same
   // ground, even where the pavement turns up towards Emmanuel Street.
   const n = Math.ceil(length / 2.8)
-  const width = length / n
+  // Rail centreline sits just inside the lawn.
+  const point = (i: number): Vec2 => [
+    a[0] + (dx * i) / n + (0.14 * dz) / length,
+    a[1] + (dz * i) / n - (0.14 * dx) / length,
+  ]
   for (let i = 0; i < n; i++) {
     const end = gate === -1 && !i ? -1 : gate === 1 && i === n - 1 ? 1 : 0
-    const point = (along: number, street: number): Vec2 => [
-      a[0] + (dx * (i / n + along / length) + (dz * (0.14 - street)) / length),
-      a[1] + (dz * (i / n + along / length) - (dx * (0.14 - street)) / length),
-    ]
-    const half = end ? 0.255 : 0.18
     emmanuelRails.push({
+      ...boundarySpan(point(i), point(i + 1), end ? 0.51 : 0.36),
       id: 'emmanuel-rail-' + emmanuelRails.length,
-      tags: {},
-      points: [point(0, half), point(0, -half), point(width, -half), point(width, half)],
       height: 2.06,
-      centre: point(width / 2, 0),
-      yaw: Math.atan2(-dz, dx),
-      width,
       gate: end,
       north,
     })

@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../geo'
+import { boundarySpan } from './boundarySpan'
 
 export const johnsCoping = { top: 0.7265, height: 0.107 }
 
@@ -42,13 +43,7 @@ type Part = 'screen' | 'rail' | 'gate' | 'pier'
 // Height, depth and the width of the leaves are estimates. Give the piers
 // their own footprints so the public apron stays clear on either side.
 function span(id: string, part: Part, a: Vec2, b: Vec2, height: number, depth: number) {
-  const width = Math.hypot(b[0] - a[0], b[1] - a[1])
-  const yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
-  const centre: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-  const side = ([x, z]: Vec2, d: number): Vec2 => [x + d * Math.sin(yaw), z + d * Math.cos(yaw)]
-  const h = depth / 2
-  const points = [side(a, h), side(a, -h), side(b, -h), side(b, h)]
-  return { id, tags: {}, points, height, part, centre, width, yaw }
+  return { ...boundarySpan(a, b, depth), id, height, part }
 }
 
 function rails(name: string, line: Vec2[]) {

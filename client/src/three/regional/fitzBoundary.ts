@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
 import type { Vec2 } from '../../geo'
+import { boundarySpan } from './boundarySpan'
 
 // OSM w136336463 along the museum side of Trumpington Street.
 // The four gate centres are n1495669311, n1495669338 (private),
@@ -16,24 +17,10 @@ const end: Vec2 = [130.41, 374.27]
 // of the mapped wall. The main leaves stand partly open towards the court.
 type Kind = 'balustrade' | 'pickets' | 'wicket' | 'leaf' | 'pier' | 'wreath'
 function part(a: Vec2, b: Vec2, kind: Kind) {
-  const [x, z] = a,
-    dx = b[0] - x,
-    dz = b[1] - z
-  const width = Math.hypot(dx, dz),
-    yaw = Math.atan2(-dz, dx)
   const pier = kind === 'wreath' || kind === 'pier'
-  const r = pier ? width / 2 : kind === 'balustrade' ? 0.34 : 0.17
-  const point = (t: number, side: number): Vec2 => [
-    x + t * dx - (side * r * dz) / width,
-    z + t * dz + (side * r * dx) / width,
-  ]
   return {
+    ...boundarySpan(a, b, pier ? 'square' : kind === 'balustrade' ? 0.68 : 0.34),
     kind,
-    width,
-    yaw,
-    centre: point(0.5, 0),
-    points: [point(0, 1), point(0, -1), point(1, -1), point(1, 1)],
-    tags: {},
     height: pier ? 2.49 : kind === 'balustrade' ? 2.05 : kind === 'wicket' ? 2.01 : 2.15,
   }
 }
