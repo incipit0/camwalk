@@ -669,9 +669,11 @@ async function buyBun(page: Page, observer: Page) {
   await page.getByLabel('Cambridge 3D world').click()
   await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
   await page.mouse.move(viewport.width / 2 + 155, viewport.height / 2)
-  await waitUntil(() => poses.at(-1)!.yaw < -1.4, 'The shopper did not turn towards the bakery')
+  await waitUntil(() => Math.abs(poses.at(-1)!.yaw + 1.44) < 0.04, 'The shopper did not face the bakery')
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.pointerLockElement)
+  // The unlock event resets held keys. Wait for the game to handle it before pressing W.
+  await page.getByText('Left-click to look · Right-click to walk', { exact: true }).waitFor()
   // At low frame rates the walk can pass the counter in one Playwright
   // round trip. Release W in the page as soon as the order prompt appears.
   const order = 'Order · Market Bakery'
