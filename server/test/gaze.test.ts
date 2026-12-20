@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Euler, Ray, Vector3 } from 'three'
 import { cityStops, type Pose } from '@camwalk/shared'
+import { region } from '../../client/src/geo/region'
+import terrace from '../../client/src/three/blocks/w162153182'
+import { Kit } from '../../client/src/three/kit'
 import { cameraArm } from '../../client/src/three/cameraArm'
 import { fountain } from '../../client/src/three/CitySurface'
-import { buildingLevel } from '../../client/src/three/foundations'
+import { buildingLevel, roofProfiles } from '../../client/src/three/foundations'
 import { standingEyeHeight } from '../../client/src/three/motor'
 import { readPipGaze } from '../../client/src/three/pipGaze'
 import { streetTargets } from '../../client/src/three/streetPlan'
@@ -90,4 +93,18 @@ test('clear, shallow views along a street identify the street without naming a d
 
 test('a market canopy without a named vendor can be recognised as stalls', () => {
   assert.equal(look(street(90, 2, -137.88), street(96, 2, -137.88), 5.32), 'Market Square stalls')
+})
+
+test('Pip follows the Hertford Street roof from the downhill corner to the tall gable', (t) => {
+  const site = region.buildings.find((f) => f.id === terrace.id)!
+  t.after(() => {
+    roofProfiles.delete(site)
+  })
+  assert.ok(terrace.mass(new Kit(), site))
+  const corner = street(-25.8875, 1.68, -959.7498)
+  assert.equal(look(corner, [-19.5621, 9, -968.4934]), terrace.name)
+  assert.equal(look(corner, [-19.5621, 16, -968.4934]), undefined)
+  const eye = street(-65.8108, 1.68, -997.6449)
+  assert.equal(look(eye, [-60.1926, 18.2, -1004.0625]), terrace.name)
+  assert.equal(look(eye, [-60.1926, 20.2, -1004.0625]), undefined)
 })

@@ -3,11 +3,11 @@ import { groundFloor } from '../regional/groundFloor'
 import { riverDatum } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { foundationLevel, wallProfile } from '../foundations'
+import { foundationLevel, roofProfiles, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { entrancePath, sash } from '../regional/housing'
 import { localFootway } from '../regional/roadSection'
-import { length, roadWidth, yawOf } from '../streetPlan'
+import { length, occupies, roadWidth, yawOf } from '../streetPlan'
 import { doorAxis, streetFront } from './hertford'
 import type { BuildingDetail, Elevation } from './types'
 
@@ -54,18 +54,42 @@ export function hertfordRuns(p: Vec2[]) {
   end(p[1], 39, 2, 22, 24.55)
   end(p[0], 62, 11, 22, 24.45)
   end(p[89], 89, 10, 22, 24.45)
-  return runs
+  return runs.map((run) => {
+    const [a, b] = run.ring,
+      w = length(a, b)
+    const depth = (x: number, z: number) => ((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / w
+    const peak = run.first < 14 ? 4.5 : 3.9,
+      foot = run.first < 14 ? 9 : 7.4
+    const cross = run.first === 9 ? 24.85 : undefined
+    function roofAt(x: number, z: number) {
+      const v = depth(x, z)
+      const t = Math.max(0, Math.min(v / peak, (foot - v) / (foot - peak)))
+      let rise = t * (run.ridge - run.eave)
+      if (cross && v <= foot) {
+        const u = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / (w * w)
+        rise = Math.max(rise, (1 - Math.abs(2 * u - 1)) * (cross - run.eave))
+      }
+      return run.eave + rise - riverDatum
+    }
+    return { ...run, depth, peak, foot, cross, roofAt }
+  })
 }
 
-function roof(k: Kit, ring: Vec2[], wall: string, h: number, top: number, deep: boolean, gable?: number) {
+type Run = ReturnType<typeof hertfordRuns>[number]
+function profile(site: Feature, runs: Run[]) {
+  const plots = runs.map(({ ring, roofAt }) => ({ ...site, points: ring, roofAt }))
+  return (x: number, z: number) => plots.find((f) => occupies(x, z, f))?.roofAt(x, z)
+}
+
+function roof(k: Kit, run: Run, wall: string, h: number, top: number) {
   // Intersect each skew party wall with the ridge and the rear eave.
+  const { ring, depth, peak, foot, cross } = run
+  const gable = cross && h + (cross - run.eave)
   const [a, b, c] = ring,
     d = ring[ring.length - 1]
-  const w = length(a, b)
-  const depth = ([x, z]: Vec2) => ((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / w
-  const line = (s: number) => [mix(a, d, s / depth(d)), mix(b, c, s / depth(c))]
-  const [u, v] = line(deep ? 4.5 : 3.9),
-    [r, s] = line(deep ? 9 : 7.4)
+  const line = (s: number) => [mix(a, d, s / depth(...d)), mix(b, c, s / depth(...c))]
+  const [u, v] = line(peak),
+    [r, s] = line(foot)
   function pitch(left: Vec2, right: Vec2, upper: Vec2, lower: Vec2, y: number) {
     const A = at(left, h),
       B = at(right, h),
@@ -168,6 +192,7 @@ function terrace(k: Kit, site: Feature) {
     sidewalk: road.tags.sidewalk,
   }))
   const runs = hertfordRuns(p)
+  if (k.scope === 'district') roofProfiles.set(site, profile(site, runs))
   for (const [i, run] of runs.entries()) {
     const { ring, first, count } = run
     const [a, b, c] = ring,
@@ -175,7 +200,7 @@ function terrace(k: Kit, site: Feature) {
     const wall = first === 10 || first === 12 ? 'brick:#bf735c' : first === 14 ? 'plaster:#eee7d4' : stock
     const h = run.eave - origin,
       top = run.ridge - origin
-    const [u, v] = roof(k, ring, wall, h, top, first < 14, first === 9 ? 24.85 - origin : undefined)
+    const [u, v] = roof(k, run, wall, h, top)
     const face = elevation(a, b, h)
     const { w, x, z, yaw } = face
     const { base } = wallProfile(a, b, level, -0.12)

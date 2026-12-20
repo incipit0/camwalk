@@ -8,7 +8,7 @@ import { landmarkSites } from '../geo/landmarkSites'
 import { mapDirectory, physicalPosition } from '../geo/walkingRoute'
 import { camDeckHeight, camHeadroom, raised } from './bridgeProfile'
 import { fountain } from './CitySurface'
-import { foundationLevel } from './foundations'
+import { foundationLevel, roofProfiles } from './foundations'
 import { lodgePlan } from './Kings'
 import { target, type Place } from './layout'
 import { collegeBase } from './pembrokeGround'
@@ -106,7 +106,7 @@ function subject(ray: Ray, interactions: readonly Place[], stop: number, player:
       }
       const height =
         parseFloat(f.tags.height) || surveyHeight(f.id)?.eaves || Number(f.tags['building:levels'] || 3) * 3.4
-      if (y <= foundationLevel(f) + height) return buildingLabel(f)
+      if (y <= (roofProfiles.get(f)?.(x, z) ?? foundationLevel(f) + height)) return buildingLabel(f)
     }
   }
   return fixture

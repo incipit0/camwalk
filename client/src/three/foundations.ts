@@ -85,6 +85,9 @@ const quays: Record<string, number> = {
   r1999159: 1.87, // Cripps Building
 }
 
+// Streamed terraces can supply a world-space roof height to Pip without
+// loading their visual model with the player.
+export const roofProfiles = new WeakMap<Feature, (x: number, z: number) => number | undefined>()
 const levels = new WeakMap<Feature, number>()
 const core = new Map(city.buildings.map((f) => [f.id, f]))
 
