@@ -5,7 +5,7 @@ import type { Vec2 } from '../geo'
 import { distance, walkingRoute } from '../geo/walkingRoute'
 import { probeFloor } from './navigation'
 import { walkHeight } from './walkHeight'
-import { axisHeight, halfHeight, radius } from './motor'
+import { axisHeight, halfHeight, radius, sameLevel } from './motor'
 import { streetClear } from './streetPlan'
 import type { WalkPoint } from './WalkMarker'
 
@@ -21,7 +21,8 @@ export function groundWalk(
 ): GroundWalk | undefined {
   const fixed = rapier.QueryFilterFlags.ONLY_FIXED
   const cast = new rapier.Ray(ray.origin, ray.direction)
-  const hit = world.castRayAndGetNormal(cast, range, true, fixed)
+  // Stair guards constrain the controller but do not hide visible ground.
+  const hit = world.castRayAndGetNormal(cast, range, true, fixed | rapier.QueryFilterFlags.EXCLUDE_SENSORS)
   if (!hit || hit.normal.y < 0.75) return
   const { x, y, z } = cast.pointAt(hit.timeOfImpact)
   const floor = probeFloor(world, rapier, x, z, y)
@@ -34,22 +35,34 @@ export function groundWalk(
   // still handles the actual steps, slopes, and moving obstacles.
   const shape = new rapier.Capsule(halfHeight - 0.12, radius + 0.01)
   const upright = { x: 0, y: 0, z: 0, w: 1 }
-  const centre = ([x, z]: Vec2) => ({ x, y: walkHeight(x, z, y) + axisHeight + 0.14, z })
-  if (world.intersectionWithShape(centre(to), upright, shape, fixed)) return
-  function clear(a: Vec2, b: Vec2) {
-    const origin = centre(a)
-    const delta = { x: b[0] - a[0], y: centre(b).y - origin.y, z: b[1] - a[1] }
-    if (world.castShape(origin, upright, delta, shape, 0, 1, true, fixed)) return false
-    // The physics surface also runs below the river and through enclosed yards.
-    const steps = Math.ceil(distance(a, b) / 0.4)
-    for (let i = 1; i < steps; i++)
-      if (!streetClear(a[0] + (delta.x * i) / steps, a[1] + (delta.z * i) / steps, radius)) return false
-    return true
+  const centre = ([x, z]: Vec2, feet: number) => ({ x, y: feet + axisHeight + 0.14, z })
+  if (world.intersectionWithShape(centre(to, y), upright, shape, fixed)) return
+
+  // Trace each shortcut from a known floor. The towpath and the bridge
+  // above it can share both map coordinates. A horizontal test alone
+  // would let a walker on one of them finish a trip to the other.
+  function reach(a: Vec2, b: Vec2, feet: number) {
+    const level = walkHeight(...a, feet)
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1]
+    let ground = level
+    const steps = Math.max(1, Math.ceil(distance(a, b) / 0.4))
+    for (let i = 1; i <= steps; i++) {
+      const u = a[0] + (dx * i) / steps,
+        v = a[1] + (dz * i) / steps
+      if (i < steps && !streetClear(u, v, radius)) return
+      const next = walkHeight(u, v, ground)
+      // A pair of steps can fit in one sample. Larger drops need a route.
+      if (Math.abs(next - ground) > 0.5) return
+      ground = next
+    }
+    const delta = { x: dx, y: ground - level, z: dz }
+    if (!world.castShape(centre(a, level), upright, delta, shape, 0, 1, true, fixed)) return ground
   }
 
-  // On open pavement, even a step within one map cell should go to the
-  // exact click. Route around obstacles without snapping through walls.
-  if (clear(from, to)) return { target, path: [from, to] }
+  // Keep small steps on open pavement exact, even within one map cell.
+  const direct = reach(from, to, start.y)
+  if (direct !== undefined && sameLevel(direct, y)) return { target, path: [from, to] }
   // A bollard or the market fountain can split the map grid even when
   // there is space for a pedestrian to pass on either side.
   const gap = distance(from, to)
@@ -57,16 +70,20 @@ export function groundWalk(
     for (const side of [-1, 1]) {
       const scale = (side * offset) / gap
       const via: Vec2 = [(start.x + x) / 2 - (z - start.z) * scale, (start.z + z) / 2 + (x - start.x) * scale]
-      if (streetClear(...via, radius) && clear(from, via) && clear(via, to))
-        return { target, path: [from, via, to] }
+      if (!streetClear(...via, radius)) continue
+      const first = reach(from, via, start.y)
+      if (first === undefined) continue
+      const last = reach(to, via, y)
+      if (last !== undefined && sameLevel(first, last)) return { target, path: [from, via, to] }
     }
   }
   const path = walkingRoute(from, to, start.y, y)
   if (!path.length) return
-  if (path.length > 2 && clear(from, path[2])) path.splice(1, 1)
+  // Keep the turns at stairs and landings. Join the snapped endpoint
+  // to the exact click from the known level on the target side.
   const last = path.at(-1)!
-  if (distance(last, to) > 2 || !clear(last, to)) return
-  if (path.length > 2 && clear(path.at(-2)!, to)) path.pop()
-  path.push(to)
+  if (distance(last, to) > 2 || reach(to, last, y) === undefined) return
+  if (distance(last, to) > 0.001) path.push(to)
+  else path[path.length - 1] = to
   return { target, path }
 }

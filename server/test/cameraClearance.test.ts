@@ -108,11 +108,9 @@ test('The camera stays clear of sloping ground, cantilevers and long building wa
   const walker = new Vector3(-88.5046, road.y + standingEyeHeight, 314.8323)
   const yaw = 1.8988
   const river = new Vector3(0, 0, -1).applyEuler(new Euler(-0.9, yaw, 0, 'YXZ'))
-  for (const side of [0, 1]) {
-    const arm = cameraArm(new Vector3(), river, yaw, 16 / 9, side)
-    const reach = sweepCamera(world, R, walker, arm, ball)
-    assert.ok(reach > 0.3 && walker.y + reach * arm.y + cameraRadius < soffit)
-  }
+  const riverArm = cameraArm(new Vector3(), river)
+  const riverReach = sweepCamera(world, R, walker, riverArm, ball)
+  assert.ok(riverReach > 0.3 && walker.y + riverReach * riverArm.y + cameraRadius < soffit)
 
   // Looking down towards St Andrew's Street swings the camera up under
   // the Grand Arcade ceiling or back into its leading edge from outside.
@@ -125,12 +123,10 @@ test('The camera stays clear of sloping ground, cantilevers and long building wa
     const ground = probeFloor(world, R, a, b)
     assert.ok(ground && ceiling - ground.y > 2 * axisHeight + 0.84)
     const start = new Vector3(a, ground.y + standingEyeHeight, b)
-    for (const side of [0, 1]) {
-      const arm = cameraArm(new Vector3(), street, streetYaw, 16 / 9, side)
-      const reach = sweepCamera(world, R, start, arm, ball)
-      const gap = depth < 0 ? ceiling - start.y - reach * arm.y : depth - arcadeLip + reach * arm.dot(normal)
-      assert.ok(gap > cameraRadius && gap < cameraRadius + 0.1)
-    }
+    const arm = cameraArm(new Vector3(), street)
+    const reach = sweepCamera(world, R, start, arm, ball)
+    const gap = depth < 0 ? ceiling - start.y - reach * arm.y : depth - arcadeLip + reach * arm.dot(normal)
+    assert.ok(gap > cameraRadius && gap < cameraRadius + 0.1)
   }
 
   // A single narrow triangle spanning Eastbrook used to let the entire

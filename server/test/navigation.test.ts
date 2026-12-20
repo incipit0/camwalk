@@ -667,6 +667,49 @@ test('Ground clicks distinguish the raised King’s College Bridge deck from the
   assert.ok(deck && Math.abs(deck.target.y - height(0.5)) < 0.01)
   assert.equal(down(point(0.5, 8)), undefined)
 })
+test('Ground clicks trace the floor under a porch and stop on the roof from above', () => {
+  const pin = hiltonPoint(0, 1.85)
+  const { p } = land(pin)
+  const click = (above: number) =>
+    groundWalk(world, R, new Ray(new Vector3(pin[0], p.y + above, pin[1]), new Vector3(0, -1, 0)), p, 60)
+  const floor = click(1.45)
+  assert.ok(floor && Math.abs(floor.target.y - p.y) < 0.05)
+  assert.equal(click(6), undefined)
+})
+
+test('Ground clicks at Victoria Avenue walk the stairs between coincident map positions', () => {
+  const here: Vec2 = [564, -1017.6]
+  const top = walkHeight(...here),
+    bottom = walkHeight(...here, 1.16)
+  assert.ok(top - bottom > 3.5)
+  for (const [from, to] of [
+    [bottom, top],
+    [top, bottom],
+  ]) {
+    const { p } = land(here, from)
+    const ray = new Ray(new Vector3(here[0], to + 1.45, here[1]), new Vector3(0, -1, 0))
+    const walk = groundWalk(world, R, ray, p, 60)
+    assert.ok(walk && Math.abs(walk.target.y - to) < 0.03)
+    const end = assertGuidedWalk(here, here, 5.5, 'click across levels', from, to, walk.path)
+    assert.ok(Math.abs(end.y - to) < 0.1)
+  }
+})
+
+test('Selecting the Mill Lane landing sees past the invisible guard while walking uses the stairs', () => {
+  const { p } = land(millStair.entrance)
+  const eye = new Vector3(-103.7112, 5.63434, 276.73848)
+  const aim = new Vector3(-113.97479, 0.23, 262.40109)
+  const ray = new Ray(eye, aim.clone().sub(eye).normalize())
+  const hit = world.castRay(new R.Ray(eye, ray.direction), 60, true, R.QueryFilterFlags.ONLY_FIXED)
+  assert.ok(hit?.collider.isSensor())
+  const walk = groundWalk(world, R, ray, p, 60)
+  assert.ok(walk && aim.distanceTo(walk.target) < 0.01)
+  const to: Vec2 = [walk.target.x, walk.target.z]
+  const end = assertGuidedWalk(millStair.entrance, to, 5.5, 'click on the low landing', p.y, aim.y, walk.path)
+  assert.ok(distance([end.x, end.z], to) < 0.16)
+  assert.ok(Math.abs(end.y - aim.y) < 0.1)
+})
+
 test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard, Cam, market and bridge at different speeds', () => {
   const destinationsWithShops = {
     ...destinations,
@@ -704,9 +747,17 @@ test('Automatic walking in Rapier reaches Sidney Street, the college, courtyard,
     assertGuidedWalk(destinationsWithShops[from], destinationsWithShops[to], speed, to)
   }
 })
-function assertGuidedWalk(start: Vec2, end: Vec2, speed: number, label: string, fromY?: number, toY?: number) {
+function assertGuidedWalk(
+  start: Vec2,
+  end: Vec2,
+  speed: number,
+  label: string,
+  fromY?: number,
+  toY?: number,
+  path?: Vec2[]
+) {
   const { p } = land(start, fromY)
-  const guide = followRoute(p, end, toY)
+  const guide = followRoute(p, end, toY, path)
   const upcoming = [...guide.waypoints()]
   const last = upcoming.at(-1)!
   assert.ok(distance([last[0], last[1]], end) < 1.5)
