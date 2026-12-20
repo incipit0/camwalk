@@ -50,7 +50,7 @@ test('Taking the pole just past Mathematical Bridge keeps the trailing shoulder 
 
     // Pilot's full-length arm on the first frame, before any collision correction.
     const forward = new T.Vector3(0, 0, -1).applyEuler(new T.Euler(p.pitch, p.yaw, 0, 'YXZ'))
-    const arm = cameraArm(new T.Vector3(), forward, p.yaw, 16 / 9, 1, 1).addScaledVector(forward, -1.5)
+    const arm = cameraArm(new T.Vector3(), forward, p.yaw, 16 / 9, 1).addScaledVector(forward, -1.5)
     const ceiling = camHeadroom(p.x + arm.x, p.z + arm.z)
     const upright = p.y + standingEyeHeight + arm.y + 0.08
     assert.ok(upright > ceiling, 'the untucked camera would clip the deck')

@@ -21,7 +21,7 @@ import {
 } from '@react-three/rapier'
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
-import { focusLens, wheelZoom } from './zoom'
+import { cameraGesture, focusLens, wheelZoom } from './zoom'
 import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
@@ -45,10 +45,7 @@ export type PilotProps = {
   pose: MutableRefObject<Pose>
   socket: Connection
   pad: MutableRefObject<Pad>
-  third: MutableRefObject<number>
-  follow: boolean
   centred: boolean
-  toggle: () => void
   interact: (p: Place) => void
   show: (p?: Place) => void
   fleet: HireFleetState
@@ -80,7 +77,7 @@ const rotation = new Euler(0, 0, 0, 'YXZ')
 export function Pilot(props: PilotProps) {
   const { camera, gl } = useThree()
   const transition = useTravelTransition()
-  const { pose, socket, pad, third } = props
+  const { pose, socket, pad } = props
   const current = useRef(props)
   current.current = props
   const keys = useRef(new Set<string>())
@@ -125,11 +122,11 @@ export function Pilot(props: PilotProps) {
   function setZoom(value: number) {
     if (value === zoom.current) return
     zoom.current = value
-    current.current.onZoom(value)
+    current.current.onZoom(Math.round(value * 10) / 10)
   }
 
   // PointerLockControls applies each mouse delta straight to the camera.
-  // Changing sensitivity or switching views must never recreate the controls.
+  // Changing sensitivity must never recreate the controls.
   useLayoutEffect(() => {
     if (mouse.current) mouse.current.pointerSpeed = props.sensitivity / camera.zoom
   }, [props.sensitivity, camera])
@@ -154,10 +151,16 @@ export function Pilot(props: PilotProps) {
       pose.current.pitch = rotation.x
     }
     controls.addEventListener('change', look)
+    const gesture = cameraGesture((dx, dy, touch) => {
+      const p = pose.current
+      const scale = ((touch ? 0.005 : 0.002) * current.current.sensitivity) / camera.zoom
+      p.yaw -= dx * scale
+      p.pitch = clamp(p.pitch - dy * scale, -1.39, 1.39)
+    }, setZoom)
     let blocked = false
     const locked = () => {
       blocked = false
-      touch = undefined
+      gesture.reset()
       if (input.paused) return controls.unlock()
       current.current.lock('locked')
       canvas.focus({ preventScroll: true })
@@ -173,7 +176,6 @@ export function Pilot(props: PilotProps) {
       if (mouse.current === controls && document.pointerLockElement !== canvas)
         current.current.lock('unavailable')
     }
-    let touch: { x: number; y: number; id: number } | undefined
     function wheel(e: WheelEvent) {
       if (input.paused || e.ctrlKey || e.metaKey || e.defaultPrevented) return
       const next = wheelZoom(zoom.current, e)
@@ -191,12 +193,11 @@ export function Pilot(props: PilotProps) {
       if (e.button !== 0) return
       if (document.pointerLockElement === canvas) return
       canvas.focus({ preventScroll: true })
+      gesture.start(e, zoom.current)
       if (e.pointerType === 'touch') {
         canvas.setPointerCapture(e.pointerId)
-        touch = { x: e.clientX, y: e.clientY, id: e.pointerId }
         return
       }
-      touch = { x: e.clientX, y: e.clientY, id: e.pointerId }
       if (!canvas.requestPointerLock) return unavailable()
       try {
         canvas.requestPointerLock()?.catch(unavailable)
@@ -205,29 +206,19 @@ export function Pilot(props: PilotProps) {
       }
     }
     function swipe(e: PointerEvent) {
-      if (
-        (e.pointerType !== 'touch' && (!blocked || !(e.buttons & 1))) ||
-        touch?.id !== e.pointerId ||
-        input.paused ||
-        controls.isLocked
-      )
+      if ((e.pointerType !== 'touch' && (!blocked || !(e.buttons & 1))) || input.paused || controls.isLocked)
         return
-      const p = pose.current
-      const scale = ((e.pointerType === 'touch' ? 0.005 : 0.002) * current.current.sensitivity) / camera.zoom
-      p.yaw -= (e.clientX - touch.x) * scale
-      p.pitch = clamp(p.pitch - (e.clientY - touch.y) * scale, -1.39, 1.39)
-      touch.x = e.clientX
-      touch.y = e.clientY
+      gesture.move(e)
     }
     function releaseTouch(e: PointerEvent) {
-      if (touch?.id === e.pointerId) touch = undefined
+      gesture.end(e.pointerId)
     }
     function reset() {
       keys.current.clear()
       trigger.current = false
       pad.current.x = pad.current.z = 0
       pad.current.jump = pad.current.use = false
-      touch = undefined
+      gesture.reset()
     }
     function blur() {
       reset()
@@ -250,12 +241,11 @@ export function Pilot(props: PilotProps) {
         reset()
         return
       }
-      if (!/^(Key[WASDEV]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code)) return
+      if (!/^(Key[WASDE]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code)) return
       e.preventDefault()
       if (e.repeat) return
       keys.current.add(e.code)
       if (current.current.travel && /^(Key[WASDE]|Space)$/.test(e.code)) cancel.current = true
-      if (e.code === 'KeyV') current.current.toggle()
       if (e.code === 'KeyE') trigger.current = true
       if (e.code === 'Space') pad.current.jump = true
     }
@@ -280,6 +270,7 @@ export function Pilot(props: PilotProps) {
     canvas.addEventListener('pointermove', swipe)
     canvas.addEventListener('lostpointercapture', releaseTouch)
     window.addEventListener('pointerup', releaseTouch)
+    window.addEventListener('pointercancel', releaseTouch)
     document.addEventListener('pointerlockerror', unavailable)
     window.addEventListener('keydown', press)
     window.addEventListener('keyup', release)
@@ -294,6 +285,7 @@ export function Pilot(props: PilotProps) {
       canvas.removeEventListener('pointermove', swipe)
       canvas.removeEventListener('lostpointercapture', releaseTouch)
       window.removeEventListener('pointerup', releaseTouch)
+      window.removeEventListener('pointercancel', releaseTouch)
       document.removeEventListener('pointerlockerror', unavailable)
       window.removeEventListener('keydown', press)
       window.removeEventListener('keyup', release)
@@ -509,9 +501,6 @@ export function Pilot(props: PilotProps) {
     // The lens and shoulder offset ease independently. Look angles stay immediate.
     focusLens(camera, zoom.current, dt)
     if (mouse.current) mouse.current.pointerSpeed = props.sensitivity / camera.zoom
-    const destination = props.follow ? 1 : 0
-    const blend = MathUtils.damp(third.current, destination, 9, dt)
-    third.current = Math.abs(blend - destination) < 0.0001 ? destination : blend
     const low = p.punt?.low ?? 0
     const height = p.seated ? (p.punt ? passengerEyeHeight : 1.3) : standingEyeHeight - 0.54 * low
     eye.set(p.x, p.y + height, p.z)
@@ -520,31 +509,30 @@ export function Pilot(props: PilotProps) {
     const side = props.centred ? 0 : 1
     const slide = MathUtils.damp(lateral.current, side, 12, dt)
     lateral.current = Math.abs(slide - side) < 0.0001 ? side : slide
-    cameraArm(shoulder, forward, p.yaw, size.width / size.height, lateral.current, third.current)
+    cameraArm(shoulder, forward, p.yaw, size.width / size.height, lateral.current)
     if (p.punt) {
       // Leave space to see both the stroke and the bow. Bring the camera
       // down with the punter before the pole passes under an arch.
-      shoulder.addScaledVector(forward, -1.5 * third.current)
-      shoulder.y += ((p.seated ? 0.8 : 0.08) - 1.13 * low) * third.current
+      shoulder.addScaledVector(forward, -1.5)
+      shoulder.y += (p.seated ? 0.8 : 0.08) - 1.13 * low
     }
     // Sweep the complete camera arm, including the shoulder offset, against
     // the same colliders that block the capsule. Ignore the player's body.
-    const obstruction =
-      third.current && cameraBall.current
-        ? world.castShape(
-            eye,
-            { x: 0, y: 0, z: 0, w: 1 },
-            shoulder,
-            cameraBall.current,
-            0,
-            1,
-            true,
-            rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-            undefined,
-            undefined,
-            body.current ?? undefined
-          )
-        : null
+    const obstruction = cameraBall.current
+      ? world.castShape(
+          eye,
+          { x: 0, y: 0, z: 0, w: 1 },
+          shoulder,
+          cameraBall.current,
+          0,
+          1,
+          true,
+          rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          undefined,
+          body.current ?? undefined
+        )
+      : null
     camera.position
       .copy(eye)
       .addScaledVector(shoulder, obstruction ? Math.max(0, obstruction.time_of_impact - 0.018) : 1)

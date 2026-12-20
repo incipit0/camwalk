@@ -73,11 +73,11 @@ function crew() {
   return { camera, hull, pole, frame, plants, events, dispose }
 }
 
-test('A stroke disturbs the Cam at the visible shaft in both local views and on the passenger client', () => {
+test('A stroke disturbs the Cam at the visible shaft for the driver and passengers even when the camera is obstructed', () => {
   const up = new Vector3(0, 1, 0)
   const rig = poleStroke()
   for (const drive of [-1, 1])
-    for (const view of ['driver', 'shoulder', 'obstructed', 'passenger']) {
+    for (const view of ['driver', 'obstructed', 'passenger']) {
       const { camera, hull, pole, frame, plants, events, dispose } = crew()
       try {
         pole.drive = drive
@@ -85,8 +85,7 @@ test('A stroke disturbs the Cam at the visible shaft in both local views and on 
         const foot = new Vector3(till.x, till.height, till.z)
           .applyAxisAngle(up, hull.yaw)
           .add(new Vector3(hull.x, 0, hull.z))
-        if (view !== 'shoulder') camera.position.copy(foot).y += 1.62
-        if (view === 'obstructed') camera.position.z += 0.8
+        if (view === 'obstructed') camera.position.copy(foot).y += 1.62
         const { geometry } = plants.mesh
         const rings = geometry.getAttribute('ring')
         let wet = false
@@ -99,7 +98,6 @@ test('A stroke disturbs the Cam at the visible shaft in both local views and on 
             const point = rig.heel
               .clone()
               .lerp(rig.tip, (-0.011 - foot.y - rig.heel.y) / (rig.tip.y - rig.heel.y))
-            if (view === 'driver') point.z -= 0.39
             point.applyAxisAngle(up, hull.yaw).add(foot)
             assert.ok(geometry.instanceCount >= 1)
             assert.ok(Math.hypot(rings.getX(0) - point.x, rings.getY(0) - point.z) < 0.00001)

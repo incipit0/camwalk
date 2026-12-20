@@ -4,7 +4,7 @@ import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
 import { beginTextureDetail, updateTextureDetail } from './three/textureDetail'
 import { DroppedItems } from './three/MarketLife'
-import { Footprints, Plus, Settings, UserRound, View } from 'lucide-react'
+import { Footprints, Plus, Settings } from 'lucide-react'
 import { type Player, type Pose, type Room } from '@camwalk/shared'
 import { type Connection } from './App'
 import type { CameraPreferences } from './CameraSettings'
@@ -47,7 +47,6 @@ function Visitor({
   player,
   socket,
   self,
-  third,
   hudHidden,
   speaking,
   fleet,
@@ -58,7 +57,6 @@ function Visitor({
   player: Player
   socket: Connection
   self?: { pose: MutableRefObject<Pose>; ages: MutableRefObject<Effects> }
-  third: MutableRefObject<number>
 }) {
   const remote = useRef(samplePose(player)),
     target = useRef<Pose>(player)
@@ -134,7 +132,6 @@ function Visitor({
       player={player}
       pose={pose ?? remote}
       local={!!pose}
-      third={third}
       ages={ages}
       hudHidden={hudHidden}
       speaking={speaking}
@@ -173,11 +170,6 @@ export function World({
     }
     interact(place)
   }
-  const third = useRef(1)
-  const [follow, setFollow] = useState(true)
-  useEffect(() => {
-    if (comfort) setFollow(true)
-  }, [comfort])
   const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
   const [zoom, setZoom] = useState(1)
   const [target, show] = useState<Place>()
@@ -199,7 +191,6 @@ export function World({
     pad.current.paused = paused
     pad.current.onPauseChange?.(paused)
   }, [paused])
-  const toggle = () => setFollow((v) => !v)
   function stick(e: React.PointerEvent<HTMLDivElement>) {
     if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId)
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
@@ -224,7 +215,7 @@ export function World({
           onDeck={onDeck}
           centred={preferences.centred}
           notify={notify}
-          {...{ socket, pose, third, follow, toggle, pad, lock, show, localMove }}
+          {...{ socket, pose, pad, lock, show, localMove }}
           interact={activate}
           sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}
           onZoom={setZoom}
@@ -235,7 +226,6 @@ export function World({
             player={p}
             fleet={fleet}
             socket={socket}
-            third={third}
             hudHidden={hudHidden}
             speaking={speaking.has(p.id)}
             self={p.id === me.id ? { pose, ages } : undefined}
@@ -270,14 +260,6 @@ export function World({
               onClick={settings}
             >
               <Settings />
-            </button>
-            <button
-              className="tool"
-              title={follow ? 'First person (V)' : 'Third person (V)'}
-              aria-pressed={follow}
-              onClick={toggle}
-            >
-              {follow ? <View /> : <UserRound />}
             </button>
             {deck ? (
               <div className="punt-tip control-tip" role="status">
@@ -314,8 +296,8 @@ export function World({
                   : capture === 'unavailable'
                     ? 'Drag or arrows to look · Wheel to zoom'
                     : capture === 'locked'
-                      ? 'Wheel to zoom · Esc for cursor · V for view'
-                      : 'Click scene to look · Esc for cursor · V for view'}
+                      ? 'Wheel to zoom · Esc for cursor'
+                      : 'Click scene to look · Wheel to zoom'}
               </span>
             )}
           </div>

@@ -1,6 +1,6 @@
 # Cambridge street review
 
-This fixed sample tracks regressions. Use the [independent street review](../verification/README.md) for fresh camera positions and the first-person gameplay renderer.
+This fixed sample tracks regressions. Use the [independent street review](../verification/README.md) for fresh camera positions at eye level in the game renderer.
 
 Run these commands from the project root with the project dependencies and Chrome installed. The render process starts a local Vite server on loopback. It operates independently of the multiplayer server and does not enter a room.
 

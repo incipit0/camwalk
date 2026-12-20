@@ -85,7 +85,7 @@ async function player(name: string, token: string) {
 async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
   await page.bringToFront()
   const canvas = page.getByLabel('Cambridge 3D world')
-  const hint = page.getByText('Click scene to look · Esc for cursor · V for view', { exact: true })
+  const hint = page.getByText('Click scene to look · Wheel to zoom', { exact: true })
   await hint.waitFor()
   // Count lock transitions as well as checking the final state, so a release and recapture cannot pass.
   const changes = await canvas.evaluateHandle((el) => {
@@ -99,16 +99,16 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     await page.mouse.down()
     await page.mouse.up()
   }
-  for (const title of ['Third person (V)', 'First person (V)']) {
-    await page.keyboard.press('v')
-    await page.getByTitle(title).waitFor()
-    assert(await canvas.evaluate((el) => document.pointerLockElement === el), 'View switch lost pointer lock')
-    if (slot === 0) {
-      await page.mouse.wheel(0, -300)
-      await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor()
-      await page.mouse.wheel(0, 300)
-      await page.getByText('Wheel to zoom · Esc for cursor').waitFor()
-    }
+  assert.equal(await page.locator('.view-tools button').count(), 1)
+  const unused = await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', code: 'KeyV', cancelable: true }))
+  )
+  assert(unused, 'V should be free for browser or player shortcuts')
+  if (slot === 0) {
+    await page.mouse.wheel(0, -300)
+    await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor()
+    await page.mouse.wheel(0, 300)
+    await page.getByText('Wheel to zoom · Esc for cursor').waitFor()
   }
   const poses = frames.get(observer)!
   if (slot === 0) {
@@ -194,12 +194,32 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   await observer.screenshot({ path: 'test-results/' + key + '-observer.png' })
 }
 
+async function touchZoom(page: Page) {
+  await page.bringToFront()
+  const session = await page.context().newCDPSession(page)
+  const { width, height } = page.viewportSize()!
+  const fingers = (span: number) =>
+    [-1, 1].map((side, id) => ({ id, x: (width + side * span) / 2, y: height / 2 }))
+  try {
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(100) })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(200) })
+    // The desktop hint reports lens zoom even when hidden by the touch layout.
+    await page.getByText('2.0× · Wheel to zoom · 0 to reset').waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => window.visualViewport?.scale), 1)
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(100) })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.getByText('Click scene to look · Wheel to zoom').waitFor({ state: 'attached' })
+  } finally {
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await session.detach()
+  }
+}
+
 async function cameraSettings(page: Page, observer: Page) {
-  await page.keyboard.press('v')
-  await page.getByTitle('Third person (V)').waitFor()
-  const slider = page.getByRole('slider', { name: 'Mouse Sensitivity' })
+  const slider = page.getByRole('slider', { name: 'Look sensitivity' })
   const comfort = page.getByRole('switch', { name: 'Comfort Mode' })
-  const centre = page.getByRole('switch', { name: 'Centre third-person view' })
+  const centre = page.getByRole('switch', { name: 'Centre avatar' })
   for (const enabled of [true, false]) {
     await page.getByTitle('Camera settings').click()
     assert.equal(await centre.getAttribute('aria-checked'), String(!enabled))
@@ -230,7 +250,7 @@ async function cameraSettings(page: Page, observer: Page) {
     })
     await page.keyboard.press('Escape')
     await comfort.waitFor({ state: 'hidden' })
-    await page.getByTitle('First person (V)').waitFor()
+    await page.getByTitle('Camera settings').waitFor()
     assert.deepEqual(await input.jsonValue(), [false, true], 'Movement must resume as the dialog closes')
     await input.dispose()
     // Capture the same spot between the end of the first walk and the start of the second.
@@ -595,7 +615,7 @@ async function publicVoice(listener: Page) {
   await speaker.goto(home)
   await speaker.fill('#name', 'Alex')
   await speaker.getByRole('button', { name: 'Explore as guest' }).click()
-  await speaker.getByTitle('First person (V)').waitFor({ timeout: 90000 })
+  await speaker.getByTitle('Camera settings').waitFor({ timeout: 90000 })
   for (const page of [listener, speaker]) {
     await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
     await page
@@ -749,7 +769,7 @@ try {
   })
   await guest.getByRole('button', { name: 'Explore as guest' }).click()
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
-  await guest.getByTitle('First person (V)').waitFor()
+  await guest.getByTitle('Camera settings').waitFor()
   // The landing panorama is separate. In the walk the light, sky, shop
   // windows and projected elevations each use their own prepared textures.
   for (const source of [
@@ -819,11 +839,12 @@ try {
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
     await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
-    await page.getByTitle('First person (V)').waitFor()
+    await page.getByTitle('Camera settings').waitFor()
   }
   await a.getByTitle('Friends', { exact: true }).filter({ hasText: '2/6' }).waitFor()
   await a.setViewportSize({ width: 375, height: 667 })
   await walkHelp(a, true)
+  await touchZoom(a)
   await a.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
   await a
     .getByTitle('Players online across CamWalk')

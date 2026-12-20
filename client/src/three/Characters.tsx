@@ -16,7 +16,6 @@ type Props = {
   local: boolean
   hudHidden: boolean
   speaking: boolean
-  third: MutableRefObject<number>
   ages: MutableRefObject<Effects>
 }
 
@@ -245,8 +244,8 @@ function shoe(boot: Sculpture) {
   for (let i = 0; i < 2; i++) boot.box('#cf8650', [0, -0.28 - 0.035 * i, -0.082], [0.075, 0.012, 0.021])
 }
 
-// Market food uses the same grip as Pip's gifts. In either camera the
-// palm is 9 cm to the right of the centre of the serving.
+// Market food uses the same grip as Pip's gifts. The palm is
+// 9 cm to the right of the centre of the serving.
 function marketBurger(b: Sculpture, bean: boolean) {
   b.tube('#d88839', [0, -0.039, 0], 0.095, 0.084, 0.03)
   b.tube('#f4ba65', [0, -0.022, 0], 0.094, 0.096, 0.008)
@@ -754,19 +753,15 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
     person.add(badge)
   }
   root.add(person, pip.root)
-  const hand = new T.Group(),
-    viewSleeve = body.lower[1].clone()
-  viewSleeve.position.set(0.178, -0.165, 0.208)
-  viewSleeve.quaternion.setFromUnitVectors(down, new T.Vector3(-0.089, 0.15, -0.193).normalize())
-  hand.add(viewSleeve)
+  const hand = new T.Group()
   root.add(hand)
   const fx = particles()
   hand.add(fx.spark, fx.steam)
   let deck: ReturnType<typeof deckRig> | undefined
-  function aboard(pose: PuntPose | undefined, first: boolean, pitch: number) {
+  function aboard(pose: PuntPose | undefined, pitch: number) {
     if (pose && (pose.control || pose.seat !== undefined)) {
       deck ??= deckRig(person, body, head.face)
-      if (pose.control) deck.animate(pose, first, pitch)
+      if (pose.control) deck.animate(pose, pitch)
       else deck.sit()
     } else if (deck?.active()) deck.release()
   }
@@ -788,7 +783,7 @@ function avatarModel(coat: string, slot: number, name: string, local: boolean) {
     shadow.material.opacity = shadowAlpha * value
     fx.steam.material.opacity = steamAlpha * value
   }
-  return { root, person, tag, badge, pip, head, body, hand, viewSleeve, fx, aboard, fade }
+  return { root, person, tag, badge, pip, head, body, hand, fx, aboard, fade }
 }
 
 // Punter and passengers both need independent shins and planted boots.
@@ -840,26 +835,11 @@ function deckRig(person: T.Group, body: ReturnType<typeof tailoring>, face: T.Ob
       leg(i, new T.Vector3(x, 0.188, 0), new T.Vector3(x, 0.377, -0.307), new T.Vector3(x, 0.15, -0.518))
     }
   }
-  function animate({ phase, stroke, drive, steer, low }: PuntPose, first: boolean, pitch: number) {
+  function animate({ phase, stroke, drive, steer, low }: PuntPose, pitch: number) {
     rig.sample(phase, stroke, drive, steer, low)
-    // The real grip sits beside the eye, outside the first-person frustum.
-    // Bring both hands and the pole forward together, keeping their contacts.
-    if (first) {
-      const reach = 0.39 - 0.24 * low
-      rig.heel.z -= reach
-      for (const { side, hand, shoulder, elbow } of rig.limbs) {
-        shoulder.set(side * 0.16, 1.075 - 0.5 * low, 0.08)
-        hand.z -= reach
-        elbow
-          .set(side * 0.127, -0.159, 0.185)
-          .setLength(0.275)
-          .add(hand)
-      }
-    }
     extras.visible = pole.visible = true
     pole.position.copy(rig.heel)
     pole.quaternion.setFromUnitVectors(T.Object3D.DEFAULT_UP, rig.shaft)
-    face.visible = body.torso.visible = !first
     face.position.copy(rig.head)
     face.rotation.set(pitch * 0.55 - 0.16 * low, -0.23 - 0.19 * steer, 0)
     body.torso.quaternion.copy(rig.torso)
@@ -869,14 +849,13 @@ function deckRig(person: T.Group, body: ReturnType<typeof tailoring>, face: T.Ob
       const { hip, ankle, knee, shoulder, elbow, hand } = rig.limbs[i]
       leg(i, hip, knee, ankle)
       link(body.upper[i], shoulder, elbow)
-      body.upper[i].scale.y = first ? shoulder.distanceTo(elbow) / 0.286 : 1
+      body.upper[i].scale.y = 1
       link(body.lower[i], elbow, hand)
       body.lower[i].scale.y = 1
     }
   }
   function release() {
     extras.visible = false
-    face.visible = body.torso.visible = true
     face.position.set(0, 0, 0)
     face.rotation.set(0, 0, 0)
     body.torso.position.set(0, 0, 0)
@@ -931,7 +910,7 @@ function stride(m: ReturnType<typeof rigMotion>, { x, z, punt }: Pose) {
   return distance
 }
 
-export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }: Props) {
+export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props) {
   const transition = useTravelTransition()
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
@@ -953,8 +932,8 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     }
   }, [gift, rig])
 
-  useFrame(({ camera, size: viewport }, delta) => {
-    const { body, person, tag, badge, head, pip, hand, viewSleeve, fx } = rig
+  useFrame(({ camera }, delta) => {
+    const { body, person, tag, badge, head, pip, hand, fx } = rig
     const { x, y, z, yaw, pitch, bodyYaw = yaw, seated, punt } = pose.current
     const controlling = !!punt?.control
     const passenger = punt?.seat !== undefined
@@ -967,7 +946,8 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
       camera.position.y - y - eye + (controlling ? 0.54 * punt.low : 0),
       camera.position.z - z
     )
-    const first = local && (third.current < 0.18 || cameraDistance < 0.64)
+    // A wall can still push the camera inside the local avatar.
+    const clipped = local && cameraDistance < 0.64
     const bell = t - ages.current.bell,
       sipAge = t - ages.current.sip,
       stars = t - ages.current.sparkle
@@ -1000,13 +980,11 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
     const walk = seated || controlling ? 0 : Math.sin(m.step) * m.move
     const bob = seated ? eye - 1.62 : Math.abs(walk) * 0.029
     const height = 1.62 + bob - (controlling ? 0.54 * punt.low : 0)
-    const halfY = 1 / camera.projectionMatrix.elements[5],
-      halfX = 1 / camera.projectionMatrix.elements[0]
     const worldHand = m.aim
-    person.visible = !first || controlling
+    person.visible = !clipped
     person.position.set(x, y, z)
     const look = clamp(pitch, -0.74, 0.86) * Math.max(0, Math.cos(yaw - bodyYaw))
-    rig.aboard(punt, first, look)
+    rig.aboard(punt, look)
     if (!local) rig.fade(transition.avatarOpacity(player.id, pose.current, now))
     if (person.visible) {
       head.blink.scale.y = (t + slot * 1.7) % 4.55 < 0.108 ? 0.1 : 1
@@ -1020,7 +998,7 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
         badge.scale.setScalar(0.24 + Math.sin(t * 12) * 0.015)
       }
     }
-    if (!first && !controlling) {
+    if (!clipped && !controlling) {
       head.face.position.y = height - 0.03
       head.face.rotation.set(
         T.MathUtils.lerp(look, -0.08, eating) - 0.045 * chew,
@@ -1095,53 +1073,21 @@ export function Avatar({ player, pose, local, third, ages, hudHidden, speaking }
         }
       }
     }
-    hand.visible = !!gift && !controlling
-    if (gift && !controlling) {
-      viewSleeve.visible = first
-      // Shorten long props in first person so even the top stays in the frame.
-      const size = first && gift.long ? 0.34 : 1
-      gift.prop.scale.setScalar(size)
-      gift.prop.position.x = 0.084 * (1 - size)
-      if (first) {
-        // Keep the wrist and prop inside the frustum on both tall phones and wide desktop windows.
-        const d = 0.27
-        hand.position.set(
-          d * halfX * 0.53 * (1 - amount),
-          -d * halfY * (0.57 - (bite ? 0.17 : 0.34) * amount + 0.04 * chew),
-          -d + amount * 0.048
-        )
-        hand.position.applyQuaternion(camera.quaternion).add(camera.position)
-        hand.quaternion.copy(camera.quaternion)
-        // Keep the first-person sleeve below the near plane during a sip.
-        hand.rotateX(amount * (bite ? 0.11 : item?.servings !== undefined ? -0.18 : -0.57))
-        hand.scale.setScalar(d * Math.min(halfY * 2.45, halfX * 3.3))
-      } else {
-        hand.position.copy(worldHand)
-        hand.position.x -= 0.09
-        hand.position.applyQuaternion(person.quaternion).add(person.position)
-        hand.quaternion.copy(person.quaternion)
-        hand.rotateX(amount * (bite === 'wrap' ? 0.18 : bite ? 0.05 : 0.56))
-        hand.scale.setScalar(1)
-      }
+    hand.visible = !!gift && !controlling && !clipped
+    if (gift && hand.visible) {
+      hand.position.copy(worldHand)
+      hand.position.x -= 0.09
+      hand.position.applyQuaternion(person.quaternion).add(person.position)
+      hand.quaternion.copy(person.quaternion)
+      hand.rotateX(amount * (bite === 'wrap' ? 0.18 : bite ? 0.05 : 0.56))
       fx.update(t, Math.min(stars, sipAge), gift.hot, gift.sparkler)
     }
     pip.root.visible = bell >= 0 && bell < 6
     if (pip.root.visible) {
       const scale = clamp(Math.min(bell, 6 - bell) * 4, 0, 1)
-      if (first) {
-        const compact = viewport.width <= 900
-        pip.root.position.set(
-          compact ? 0 : halfX * 0.133,
-          (compact ? halfY * 0.342 : 0.025) + 0.016 * Math.sin(3 * t),
-          -0.555
-        )
-        pip.root.position.applyQuaternion(camera.quaternion).add(camera.position)
-        pip.root.scale.setScalar(scale * Math.min(0.36, 0.65 * halfX))
-      } else {
-        pip.root.position.set(-0.66, height - 0.08 + 0.065 * Math.sin(3 * t), -0.54)
-        pip.root.position.applyQuaternion(person.quaternion).add(person.position)
-        pip.root.scale.setScalar(scale)
-      }
+      pip.root.position.set(-0.66, height - 0.08 + 0.065 * Math.sin(3 * t), -0.54)
+      pip.root.position.applyQuaternion(person.quaternion).add(person.position)
+      pip.root.scale.setScalar(scale)
       pip.root.lookAt(camera.position.x, camera.position.y, camera.position.z)
       pip.wings[0].rotation.z = Math.sin(15 * t) * 0.4
       pip.wings[1].rotation.z = -pip.wings[0].rotation.z

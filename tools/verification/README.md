@@ -1,6 +1,6 @@
 # Independent street review
 
-Use a fresh set of cameras to check what a first-person player can see. The [fixed survey](../streets/README.md) remains a separate regression check with its original 66° camera, grades and output directory.
+Use a fresh set of cameras to check street details at eye level. The [fixed survey](../streets/README.md) remains a separate regression check with its original 66° camera, grades and output directory.
 
 ## Capture
 

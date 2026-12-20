@@ -5,7 +5,7 @@ import { Line3, Vector3 } from 'three'
 import { city } from '../../client/src/geo'
 import { bridgeSection, camHeadroom } from '../../client/src/three/bridgeProfile'
 import { passengerEyeHeight } from '../../client/src/three/Characters'
-import { poleLength, polePath, poleStroke, poleViewReach } from '../../client/src/three/life/poleStroke'
+import { poleLength, polePath, poleStroke } from '../../client/src/three/life/poleStroke'
 import { till } from '../../client/src/three/life/puntDeck'
 import { updatePunt } from '../../client/src/three/life/selfHire'
 
@@ -106,11 +106,11 @@ test('Backing into the Mill Lane turn settles the pole before driving forward', 
   }
 })
 
-test('Tucking in either direction clears the aft passenger and rail in both views', () => {
+test('Tucking in either direction clears the aft passenger and rail', () => {
   const path = polePath()
   const shaft = new Line3(path.heel, path.tip)
   const seat = puntSeat(1)
-  const head = new Vector3(seat.x - till.x, 0.115 + passengerEyeHeight - 0.03 - till.height, 0)
+  const head = new Vector3(seat.x - till.x, 0.115 + passengerEyeHeight - 0.03 - till.height, seat.z - till.z)
   const closest = new Vector3()
   for (const drive of [-1, 1])
     for (const steer of [-1, 0, 1])
@@ -124,14 +124,11 @@ test('Tucking in either direction clears the aft passenger and rail in both view
             const rail = shaft.at(-path.heel.y / (path.tip.y - path.heel.y), closest)
             assert.ok(rail.x + till.x > puntHalfBeam + 0.032)
           }
-          for (const reach of [0, poleViewReach(low)]) {
-            head.z = seat.z - till.z + reach
-            assert.ok(shaft.closestPointToPoint(head, true, closest).distanceTo(head) > 0.32)
-          }
+          assert.ok(shaft.closestPointToPoint(head, true, closest).distanceTo(head) > 0.32)
         }
 })
 
-test('The controller tucks the entire pole beneath Silver Street and Mathematical Bridge in both views', () => {
+test('The controller tucks the entire pole beneath Silver Street and Mathematical Bridge', () => {
   const path = polePath()
   const shaft = new Line3(path.heel, path.tip)
   const sample = new Vector3()
@@ -158,23 +155,18 @@ test('The controller tucks the entire pole beneath Silver Street and Mathematica
       const p = { x, z, y: till.height, yaw, pitch: -0.21, punt: boat }
       const c = Math.cos(yaw),
         s = Math.sin(yaw)
-      const gap = [Infinity, Infinity]
+      let clearance = Infinity
       for (let frame = 0; frame < 300; frame++) {
         updatePunt(p, 0, 0, drive, 0, 1 / 60)
         path.sample(boat.phase, boat.stroke, boat.drive, boat.steer, boat.low)
-        for (const [view, reach] of [0, poleViewReach(boat.low)].entries())
-          for (let i = 0; i <= 41; i++) {
-            shaft.at(i / 41, sample)
-            const X = p.x + c * sample.x + s * (sample.z - reach)
-            const Z = p.z - s * sample.x + c * (sample.z - reach)
-            gap[view] = Math.min(gap[view], camHeadroom(X, Z, 0.032) - p.y - sample.y - 0.032)
-          }
+        for (let i = 0; i <= 41; i++) {
+          shaft.at(i / 41, sample)
+          const X = p.x + c * sample.x + s * sample.z
+          const Z = p.z - s * sample.x + c * sample.z
+          clearance = Math.min(clearance, camHeadroom(X, Z, 0.032) - p.y - sample.y - 0.032)
+        }
       }
-      for (const clearance of gap)
-        assert.ok(
-          Number.isFinite(clearance) && clearance > 0,
-          `${id}, drive ${drive}, clearance ${clearance} m`
-        )
+      assert.ok(Number.isFinite(clearance) && clearance > 0, `${id}, drive ${drive}, clearance ${clearance} m`)
     }
   }
 })

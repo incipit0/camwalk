@@ -266,7 +266,7 @@ test('The passenger sees the bow wash in reverse and the complete stern wake on 
     Object.assign(boat, { x: -137, z: 242, speed })
     for (let i = 0; i <= 30; i++) {
       boat.z -= speed / 10
-      // The forward-facing passenger at Silver Street, in first person.
+      // A camera close to the forward-facing passenger at Silver Street.
       camera.position.set(boat.x - 0.36, 1.125, boat.z + 1.225)
       camera.rotation.set(0.02, 0, 0, 'YXZ')
       camera.updateMatrixWorld()

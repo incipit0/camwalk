@@ -331,7 +331,7 @@ try {
   console.log('Separate lobbies, friend invitations, leader transfer, team chat and ready checks passed.')
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
-    await page.getByTitle('First person (V)').waitFor()
+    await page.getByTitle('Camera settings').waitFor()
   }
   const bytes = await a.evaluate(() =>
     performance
@@ -560,7 +560,6 @@ try {
   await a.getByTitle('Mute microphone').waitFor()
   await b.getByTitle('Enable microphone').click()
   await b.getByTitle('Mute microphone').waitFor()
-  await b.getByTitle('First person (V)').click()
   const scene = await b.getByLabel('Cambridge 3D world').elementHandle()
   const sameScene = () =>
     scene.evaluate(
@@ -596,7 +595,7 @@ try {
   const after = positions.get(a)!.at(-1)!
   assert(Math.hypot(after.x - host.x, after.z - host.z) < 0.2)
   assert(await sameScene())
-  await b.getByTitle('Third person (V)').waitFor()
+  await b.getByTitle('Camera settings').waitFor()
   assert(
     await a.locator('.team-count').evaluate((el) => {
       const toast = document.querySelector('.toast')
@@ -621,7 +620,7 @@ try {
   await button(a, 'Ready up').click()
   await button(b, 'Ready up').click()
   await button(a, 'Start walk').click()
-  await b.getByTitle('Third person (V)').waitFor()
+  await b.getByTitle('Camera settings').waitFor()
   await b.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   await b.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
   await b.getByTitle('Enable microphone').waitFor()
@@ -631,8 +630,6 @@ try {
   await b.bringToFront()
   await b.getByLabel('Cambridge 3D world').click()
   await b.waitForFunction(() => document.pointerLockElement !== null)
-  await b.keyboard.press('v')
-  await b.getByTitle('First person (V)').waitFor()
   positions.get(b)!.length = 0
   const start = spawn('parade', 1)
   await b.keyboard.down('w')
@@ -641,7 +638,7 @@ try {
     return !!pose && area(pose.x, pose.z) === 'parade' && Math.hypot(pose.x - start.x, pose.z - start.z) > 0.4
   }, 'Walking did not resume after the lobby')
   await b.keyboard.up('w')
-  console.log('Live and waiting teams preserved the same canvas, camera mode and socket.')
+  console.log('Live and waiting teams preserved the same canvas and socket.')
   await a.close()
   assert.deepEqual(errors, [])
   console.log('Team and nearby voice, mixed channels and departure passed.')

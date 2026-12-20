@@ -4,9 +4,6 @@ import { till } from './puntDeck'
 const { lerp, smoothstep } = MathUtils
 export const poleLength = 4.1
 
-// Matches the reach of the local first-person hands in Characters.tsx.
-export const poleViewReach = (low: number) => 0.39 - 0.24 * low
-
 // Rig-local metres above the till, -Z forward. Keep the visible shaft and
 // its water intersection on the same curve without running the arm IK twice.
 export function polePath() {

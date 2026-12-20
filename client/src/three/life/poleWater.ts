@@ -5,7 +5,7 @@ import { nightGlow } from '../materials'
 import { StreetFrustum } from '../streetFrustum'
 import type { HireHull } from './HirePunt'
 import { reportPolePlant } from './poleCue'
-import { polePath, poleViewReach } from './poleStroke'
+import { polePath } from './poleStroke'
 import { till } from './puntDeck'
 
 const waterY = -0.011
@@ -100,7 +100,7 @@ export function poleWater(boats: number, scene?: T.Scene) {
 
   // The guide's shaft is already posed with the pitch and roll of the
   // boat. For players, use the path shared with the articulated hands.
-  function contact(b: Boat, eye: T.Vector3) {
+  function contact(b: Boat) {
     if (b.guide) {
       const { heel, tip } = b.guide
       if (heel.y > waterY || tip.y < waterY) return false
@@ -114,12 +114,6 @@ export function poleWater(boats: number, scene?: T.Scene) {
       c = Math.cos(b.yaw)
     const tx = b.x + c * till.x + s * till.z
     const tz = b.z - s * till.x + c * till.z
-    // Match the avatar's eye-distance cutoff, including a shoulder
-    // camera pushed up against the hull by a wall.
-    const first =
-      b.localDriver &&
-      (eye.x - tx) ** 2 + (eye.z - tz) ** 2 + (eye.y - till.height - 1.62 + 0.54 * p.low) ** 2 < 0.64 ** 2
-    if (first) hit.z -= poleViewReach(p.low)
     hit.set(tx + c * hit.x + s * hit.z, waterY, tz - s * hit.x + c * hit.z)
     return true
   }
@@ -140,7 +134,7 @@ export function poleWater(boats: number, scene?: T.Scene) {
       // would otherwise have to wait for the ripple program.
       if (near && !cancel && scene && progressiveTextures) cancel = prepareShader(scene, mesh)
       if (near && (b.guide || p?.control)) {
-        const wet = contact(b, eye)
+        const wet = contact(b)
         if (wet) {
           const { x, z } = hit
           const motion = Math.min(1, Math.abs(p?.speed ?? b.speed ?? 0) / 2.25)

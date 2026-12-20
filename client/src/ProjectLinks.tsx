@@ -31,7 +31,7 @@ export function GitHubLink() {
 export function HelpButton({ onClick }: { onClick: () => void }) {
   return (
     <button
-      className="tool"
+      className="tool help-button"
       aria-label="How to play"
       title="How to play"
       aria-haspopup="dialog"
@@ -75,8 +75,9 @@ export function HelpDialog({ close }: { close: () => void }) {
             </h3>
             <p>
               Click to look around. Use <strong>WASD</strong> to walk, <strong>Shift</strong> to speed up and{' '}
-              <strong>Space</strong> to jump. On touchscreens, swipe to look and use the stick to walk. The gear
-              adjusts speed, sensitivity and Comfort Mode.
+              <strong>Space</strong> to jump. Scroll to zoom and press <strong>0</strong> to reset. On a
+              touchscreen, use the stick to walk and swipe to look. Spread two fingers on the scene to zoom in
+              and pinch to zoom out. The gear adjusts speed, sensitivity and Comfort Mode.
             </p>
           </section>
           <section>
@@ -132,8 +133,8 @@ export function HelpDialog({ close }: { close: () => void }) {
             <p>
               Press <strong>P</strong> to ask Pip for a story, a treat or directions. Try “Walk me to Pembroke”.
               Use <strong>F</strong> to eat or drink and <strong>G</strong> to put down an item. Press{' '}
-              <strong>V</strong> to switch views and <strong>H</strong> to hide or show names and controls.{' '}
-              <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
+              <strong>H</strong> to hide or show names and controls. <strong>Tab</strong> or{' '}
+              <strong>Esc</strong> releases the cursor.
             </p>
           </section>
         </div>

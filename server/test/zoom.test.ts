@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { focusLens, wheelZoom } from '../../client/src/three/zoom'
+import { cameraGesture, focusLens, wheelZoom } from '../../client/src/three/zoom'
 
 test('Wheel zoom handles pixel, line and page scrolling and keeps fractional trackpad deltas', () => {
   for (const [deltaMode, deltaY] of [
@@ -20,8 +20,60 @@ test('Wheel zoom handles pixel, line and page scrolling and keeps fractional tra
   assert.equal(wheelZoom(small, { deltaMode: 0, deltaY: 0.5 }), 1)
 })
 
-test('Optical zoom magnifies around the same reticle in both camera positions and restores 75 degrees', () => {
-  for (const eye of [new Vector3(0, 1.62, 0), new Vector3(1.07, 2.1, 3.84)]) {
+function finger(pointerId: number, clientX: number, clientY = 50) {
+  return { pointerType: 'touch', pointerId, clientX, clientY }
+}
+
+test('Spreading and pinching use the initial distance and zoom without turning the camera', () => {
+  let zoom = 1
+  const gesture = cameraGesture(
+    () => assert.fail('rotated during pinch'),
+    (value) => (zoom = value)
+  )
+  gesture.start(finger(1, 150), zoom)
+  gesture.start(finger(2, 200), zoom)
+  gesture.move(finger(1, 100))
+  assert.equal(zoom, 2)
+  gesture.move(finger(2, 360))
+  assert.equal(zoom, 4)
+  gesture.move(finger(2, 200))
+  assert.equal(zoom, 2)
+  gesture.end(2)
+  gesture.start(finger(3, 100, 150), zoom)
+  gesture.move(finger(3, 100, 125))
+  assert.equal(zoom, 1.5)
+  gesture.move(finger(3, 100, 55))
+  assert.equal(zoom, 1)
+})
+
+test('Lifting either finger resumes looking without a jump and reset forgets every pointer', () => {
+  for (const survivor of [1, 2]) {
+    const pans: number[][] = []
+    const gesture = cameraGesture(
+      (x, y) => pans.push([x, y]),
+      () => {}
+    )
+    gesture.start(finger(1, 100), 1)
+    gesture.move(finger(1, 107))
+    gesture.start(finger(2, 200), 1)
+    gesture.move(finger(1, 90, 60))
+    gesture.move(finger(2, 210, 60))
+    gesture.start(finger(3, 250), 1)
+    gesture.move(finger(3, 260))
+    gesture.end(3)
+    gesture.end(3 - survivor)
+    gesture.move(finger(survivor, survivor === 1 ? 93 : 213, 58))
+    gesture.reset()
+    gesture.move(finger(survivor, 120))
+    assert.deepEqual(pans, [
+      [7, 0],
+      [3, -2],
+    ])
+  }
+})
+
+test('Optical zoom preserves aim in shoulder and centred views and restores 75 degrees', () => {
+  for (const eye of [new Vector3(0, 2.1, 3.84), new Vector3(1.07, 2.1, 3.84)]) {
     const camera = new PerspectiveCamera(75, 16 / 9, 0.08, 310)
     camera.position.copy(eye)
     camera.rotation.set(0.15, 1.2, 0, 'YXZ')

@@ -606,7 +606,7 @@
   }
 }
 @media (max-width: 650px) {
-  /* Help shares the last row with the two camera buttons. */
+  /* Keep Help next to the camera settings gear in the last row. */
   .utilities.tools {
     display: grid;
     grid-template-columns: repeat(3, 37px);
@@ -616,6 +616,9 @@
   }
   .utilities.tools > * {
     pointer-events: auto;
+  }
+  .utilities.tools .help-button {
+    grid-column: 2;
   }
   .utilities.tools .key {
     grid-column: 1/-1;

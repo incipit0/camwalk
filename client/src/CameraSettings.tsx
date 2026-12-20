@@ -70,7 +70,7 @@ export function CameraSettings({ value, onChange, close }: Props) {
           <X />
         </button>
         <div className="camera-row">
-          <label htmlFor="sensitivity">Mouse Sensitivity</label>
+          <label htmlFor="sensitivity">Look sensitivity</label>
           <output htmlFor="sensitivity">{value.sensitivity}%</output>
         </div>
         <input
@@ -105,7 +105,7 @@ export function CameraSettings({ value, onChange, close }: Props) {
           aria-describedby="centre-info"
           onClick={() => update({ centred: !value.centred })}
         >
-          Centre third-person view <span aria-hidden="true" />
+          Centre avatar <span aria-hidden="true" />
         </button>
         <p className="fine" id="centre-info">
           {value.centred
@@ -122,7 +122,7 @@ export function CameraSettings({ value, onChange, close }: Props) {
           Comfort Mode <span aria-hidden="true" />
         </button>
         <p className="fine" id="comfort-info">
-          Start in third person and turn 40% slower. Press V to switch views anytime.
+          Turn 40% slower for gentler camera movement.
         </p>
       </div>
     </dialog>
