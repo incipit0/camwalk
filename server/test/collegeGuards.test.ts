@@ -6,7 +6,7 @@ import { cityCollision } from '../../client/src/three/CitySurface'
 import { streetClear } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
-test('Wilkins and Corpus stop walkers at the first tread without catching the camera', async () => {
+test('College steps and low walls stop walkers without catching the camera above them', async () => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   try {
@@ -27,6 +27,20 @@ test('Wilkins and Corpus stop walkers at the first tread without catching the ca
       assert.ok(hit && Math.abs(hit.timeOfImpact - 0.62) < 0.02)
       assert.equal(world.castRay(ray, 0.8, true, R.QueryFilterFlags.EXCLUDE_SENSORS), null)
     }
+    // Look into the chapel lawn across the midpoint of St John's low
+    // wall. Only a jump guard should be present above the coping.
+    const x = 44.28,
+      z = -460.66
+    const y = walkHeight(x, z)
+    const direction = { x: -0.88885, y: 0, z: -0.45822 }
+    const ray = new R.Ray({ x: x - direction.x, y: y + 1.13, z: z - direction.z }, direction)
+    const guard = world.castRay(ray, 1.4, true)
+    assert.ok(guard && Math.abs(guard.timeOfImpact - 1) < 0.02)
+    assert.equal(world.castRay(ray, 1.4, true, R.QueryFilterFlags.EXCLUDE_SENSORS), null)
+    ray.origin.y = y + 0.45
+    const stone = world.castRay(ray, 1.4, true, R.QueryFilterFlags.EXCLUDE_SENSORS)
+    assert.ok(stone && Math.abs(stone.timeOfImpact - 1) < 0.02)
+
     // The low sill at A is still reachable, as is the enclosed path
     // alongside the stepped door at the other side of this wing.
     assert.ok(!streetClear(-25.056, 6.514))

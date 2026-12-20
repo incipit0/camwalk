@@ -44,6 +44,7 @@ import { waterBoundary } from './waterBoundary'
 import { forEachRegionalDeck, regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
 import { groundRailLimits, riversideWalk, roadSection } from './regional/roadSection'
 import { railFenceJoins } from './regional/railBoundary'
+import { johnsCoping } from './regional/johnsRails'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
 import { closedSteps, onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
@@ -401,6 +402,26 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   for (const f of city.walls.filter(visibleWall)) {
     if (f === nevileGate) {
       loop(collisionRing(f), 3.94)
+      continue
+    }
+    if (f.id === 'w158932507') {
+      // Match the coping chord at St John's. A sensor above the stone
+      // keeps the jump guard without pulling in the chase camera.
+      const [a, b] = f.points
+      const h = terrainHeight(...a) + johnsCoping.top
+      const rise = terrainHeight(...b) + johnsCoping.top - h
+      const spans = Math.ceil(length(a, b) / 4)
+      let prev = a,
+        top = h
+      for (let i = 1; i <= spans; i++) {
+        const t = i / spans
+        const next: Vec2 = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+        const end = h + t * rise
+        absoluteWall(prev, next, top, top - 1, end, end - 1)
+        guardWall(prev, next, Math.max(top, end) + 0.76, top, end)
+        prev = next
+        top = end
+      }
       continue
     }
     const low = f.id === 'w95406723' || f.id === 'w95406726'

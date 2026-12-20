@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { rigid, type Kit } from '../kit'
 import { walkHeight } from '../walkHeight'
-import { johnsRails } from './johnsRails'
+import { johnsCoping, johnsRails } from './johnsRails'
 
 const iron = 'metal:#303533'
 const base = 'portland:#a69e87'
@@ -89,8 +89,9 @@ function gate(k: Kit, w: number) {
 // follow the same terrain chord, with enough foot for the shallow dip.
 export function johnsBoundary(k: Kit, a: Vec2, b: Vec2, width: number, yaw: number) {
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yaw, () => {
-    k.box(0, 0.236, 0, width, 0.806, 0.31, 'stone:#8e8373')
-    k.box(0, 0.673, 0, width, 0.107, 0.392, 'portland:#b1a793')
+    k.box(0, 0.236, 0, width, 0.806, 0.285, 'stone:#8e8373')
+    const { top, height } = johnsCoping
+    k.box(0, top - height / 2, 0, width, height, 0.32, 'portland:#b1a793')
   })
   for (const {
     centre: [x, z],

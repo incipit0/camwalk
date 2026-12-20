@@ -1,5 +1,7 @@
 import type { Vec2 } from '../../geo'
 
+export const johnsCoping = { top: 0.7265, height: 0.107 }
+
 // © OpenStreetMap contributors, Cambridgeshire extract 16 Dec 2026.
 // The regional import omits these fences. See ../../geo/README.md.
 // w158914195 joins the First Court east range to the chapel buttress.
