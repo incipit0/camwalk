@@ -1,4 +1,6 @@
 import { city, type Vec2 } from '../geo'
+import { region } from '../geo/region'
+import { localFootway, roadSection } from './regional/roadSection'
 import type { Kit } from './kit'
 import { bicycle } from './furniture'
 import { roadStencil } from './roadStencil'
@@ -110,6 +112,50 @@ const white = 'marking:#dfddd3',
   yellow = 'marking:#d1b467'
 const road = 'asphalt:#a49e98',
   grate = 'grate:#453f39'
+
+// The shopfronts from the bus stop to the Downing Street corner sit
+// five to six metres behind the west pavement of w43407810 (sidewalk=both).
+// Continue the same flag courses to the walls. The crossfall is estimated.
+// Leave the mapped Front Slips lawn opposite the shops untouched.
+function andrewReturn(k: Kit, start: Station) {
+  const [x, , z] = start.point(1, 0)
+  const u = x - start.x,
+    v = z - start.z
+  const uv = ([x, , z]: P): Vec2 => [
+    0.89 * ((x - start.x) * u + (z - start.z) * v),
+    0.89 * ((x - start.x) * v - (z - start.z) * u),
+  ]
+  const face = (a: P, b: P, c: P) => k.tri(a, b, c, 'flags:#ccbeaa', [uv(a), uv(b), uv(c)])
+  const shops = start.point(-start.left, 0.026),
+    join: P = [382.27, 0.076, 21.68],
+    corner: P = [395.45, 0.076, 46.92]
+  // Meet the back of the regional flags at +66 mm, then follow the
+  // dropped kerb down to the two mitres of Downing Street w1567465499.
+  const way = region.roads.find((f) => f.id === 'w43407810')!
+  const { point, half, d } = roadSection(way, 0)
+  const back = (s: number, y = 0.066) => point(s / d, half + localFootway, y)
+  const first = back(5.5),
+    north = back(26.32),
+    south = back(53.23),
+    ramp = back(57.2),
+    end = back(57.9755, 0.039),
+    bend: P = [400.4116, 0.032, 47.26308],
+    downing: P = [397.379, 0.032, 48.76182]
+  face(shops, join, north)
+  face(shops, north, first)
+  face(shops, first, start.point(-4.7161, 0.026))
+  face(join, corner, south)
+  face(join, south, north)
+  face(corner, downing, bend)
+  face(corner, bend, south)
+  face(south, bend, ramp)
+  face(bend, end, ramp)
+  k.tri(end, [end[0], 0.013, end[2]], ramp, 'stone:#8d887c')
+  // Return along the south face of w40937939 to the recessed corner.
+  const recess: P = [385.9794, 0.032, 53.3161]
+  face(corner, [385.46, 0.055, 52.23], recess)
+  face(corner, recess, downing)
+}
 
 function segment(k: Kit, a: Station, b: Station) {
   // UV coordinates measure distance along / across the street, so courses
@@ -613,6 +659,7 @@ function roads(k: Kit) {
     }
   }
   surface(south, false)
+  andrewReturn(k, south[0])
   surface(branch, true)
   // Short worn white stroke inside the gate-side kerb. See St Andrew's
   // Street Historic Core Appraisal, page 1, lower edge of Entrance Court.

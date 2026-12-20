@@ -266,3 +266,23 @@ test('Raised and dropped pavements meet the grass when viewed from the verge', (
     disposeGroup(model)
   }
 })
+
+test('St Andrew’s Street continues across the west setback to the Downing Street corner', () => {
+  const road = region.roads.find((way) => way.id === 'w43407810')!
+  const { point, half, d } = roadSection(road, 0)
+  for (let s = 6; s <= 57; s++) {
+    const at = (offset: number) => {
+      const [x, , z] = point(s / d, half + offset, 0)
+      return pavementLift(x, z)
+    }
+    const back = at(localFootway + 0.02)
+    assert.ok(back > 0.06 && Math.abs(at(localFootway - 0.02) - back) < 0.002)
+    assert.equal(at(-0.2), 0, 'clear carriageway')
+  }
+  // Shop row, John Lewis door, corner, return and the lawn at Front Slips.
+  assert.ok(pavementLift(378.16, 11.67) > 0.04)
+  assert.ok(pavementLift(387.448, 31.081) > 0.07)
+  assert.ok(pavementLift(398.11, 47.8) > 0.03)
+  assert.ok(pavementLift(386.35, 53.05) > 0.03)
+  assert.equal(pavementLift(410, 32), 0)
+})
