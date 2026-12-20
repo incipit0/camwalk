@@ -74,7 +74,8 @@ export default {
     k.box(0, 1.272, 0.204, 0.934, 2.082, 0.049, 'glass:#6d5236')
     k.sign(0, 2.659, 0.212, 0.964, 0.499, '51', paint, gold, 0, { border: false })
     k.rod(0.366, 0.852, 0.304, 0.366, 1.388, 0.304, 0.022, 'metal:#c59952')
-    k.box(0, 0.069, 0.267, 1.226, 0.139, 0.426, 'stone:#b9a98d')
+    const foot = k.scope === 'district' ? 0.14 : 0
+    k.box(0, 0.069 - foot / 2, 0.267, 1.226, 0.139 + foot, 0.426, 'stone:#b9a98d')
     return true
   },
 } satisfies BuildingDetail

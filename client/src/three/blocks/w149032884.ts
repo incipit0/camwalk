@@ -90,7 +90,8 @@ function entry(k: Kit, u: number, fan: boolean) {
     }
     k.box(0, 1.35, 0.216, 0.281, 0.056, 0.042, 'metal:#b3935a')
     k.ball(0.433, 1.306, 0.21, 0.042, 0.041, 0.046, 'metal:#bf9954')
-    k.box(0, 0.15, 0.176, 1.489, 0.278, 0.403, 'stone:#bdb099')
+    const foot = k.scope === 'district' ? 0.18 : 0
+    k.box(0, 0.15 - foot / 2, 0.176, 1.489, 0.278 + foot, 0.403, 'stone:#bdb099')
     k.box(0, 0.31, 0.125, 1.289, 0.083, 0.296, ivory)
   })
 }
