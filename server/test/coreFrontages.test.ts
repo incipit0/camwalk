@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { terrainHeight } from '@camwalk/shared'
 import { city } from '../../client/src/geo'
+import bishop from '../../client/src/three/blocks/w166155937'
 import david from '../../client/src/three/blocks/r2196957'
 import franco from '../../client/src/three/blocks/w1288730360'
 import johnLewis from '../../client/src/three/blocks/w40937939'
@@ -14,6 +15,8 @@ import lionYard from '../../client/src/three/blocks/w40937938'
 import christsLane from '../../client/src/three/blocks/w4273290'
 import { eastFacade } from '../../client/src/three/EastFrontages'
 import hilton from '../../client/src/three/blocks/w40939407'
+import zoology from '../../client/src/three/blocks/w131662340'
+import { infill } from '../../client/src/three/terrainMesh'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -219,6 +222,44 @@ test('The Downing Street doors and arches clear both ends of their bays under th
   assert.deepEqual([windows, doors, roofs], [8, 6, 1])
 })
 
+test('Pembroke Arch keeps both gates above the pavement under the same upper windows', () => {
+  const site = city.buildings.find((b) => b.id === zoology.id)!
+  const level = foundationLevel(site)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    let rails = 0,
+      plinths = 0,
+      lights = 0
+    k.sign = () => {}
+    k.box = (x, y, z, w, h, d, finish) => {
+      if (z === -0.04 && w === 1.884) {
+        const ground = scope === 'district' ? k.ground(x, z) - level : 0
+        if (y - ground > 0.25) return
+        for (const dx of [-w / 2, w / 2]) {
+          const floor = scope === 'district' ? k.ground(x + dx, z) - level : 0
+          assert.ok(y - floor > 0.1 && y - floor < 0.16)
+        }
+        rails++
+      }
+      if (z === 0.455) {
+        for (const dx of [-w / 2, w / 2]) {
+          const floor = scope === 'district' ? k.ground(x + dx, z + d / 2) - level + infill.pavement : 0
+          assert.ok(y - h / 2 <= floor && y + h / 2 > floor + 0.28)
+        }
+        plinths++
+      }
+      if (finish === 'glass:#506170' && y < 7) {
+        assert.ok(Math.abs(y + h / 2 - 6.635) < 0.001 && h > 0.85)
+        lights++
+      }
+    }
+    zoology.extra(k, site, 15)
+    assert.equal(rails, 2)
+    assert.equal(plinths, 2)
+    assert.equal(lights, 1)
+  }
+})
+
 test('The Mill Lane and Queens’ entrances follow opposite grades without changing the exported floor', () => {
   for (const [id, a, b, sign] of [
     ['w136330919', 2, 0, -1],
@@ -301,6 +342,36 @@ test('The high corner of the Arts School threshold clears the crossfall', () => 
   const stone = level + fit.step + 0.09
   for (const dx of [-1.29, 0, 1.29]) assert.ok(stone > walkHeight(...at(axis + dx, 0.3215)))
   assert.ok(stone - walkHeight(...at(axis, 0.3215)) < 0.16)
+})
+
+test('Nevile’s Gate and the separate fence follow the slope of Trinity Lane', () => {
+  const { level } = elevation(bishop.id, 0, 1)
+  for (const scope of ['district', 'building'] as const) {
+    const k = new Kit(scope)
+    let boards = 0,
+      bases = 0
+    k.at = (x, rise, z, yaw, paint) => {
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw)
+      k.box = (u, y, v, w, h, d, finish) => {
+        const oak = finish === '#483a31' || finish === '#4d4032'
+        if (!oak && y - h / 2 > 0.1) return
+        if (oak) boards++
+        else bases++
+        const t = v + d / 2
+        for (const a of [u - w / 2, u, u + w / 2]) {
+          const floor = scope === 'district' ? walkHeight(x + a * c + t * s, z - a * s + t * c) - level : 0
+          const gap = rise + y - h / 2 - floor
+          if (scope === 'building') assert.ok(Math.abs(gap) < 0.03)
+          else if (oak) assert.ok(gap > 0.01 && gap < 0.08)
+          else assert.ok(gap < 0 && gap > -0.25)
+        }
+      }
+      paint()
+    }
+    bishop.extra(k)
+    assert.deepEqual([boards, bases], [25, 5])
+  }
 })
 
 test('The Laundress Lane door and level window course clear the rise towards Silver Street', () => {

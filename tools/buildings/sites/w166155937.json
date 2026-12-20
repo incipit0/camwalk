@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Trinity College · Bishop’s Hostel",
+      "address": "Trinity Lane",
+      "source": "https://www.greatercambridgeplanning.org/media/1556/historic-core-appraisal-2016-trinity-lane.pdf#page=2",
+      "windows": "The model places the iron fence at the south end of the hostel, beside the Garret Hostel Lane range."
+    },
+    {
+      "name": "Nevile’s Gate",
+      "address": "Trinity Lane",
+      "source": "https://www.geograph.org.uk/photo/7790585",
+      "windows": "The gate faces the bend in the lane at the north end of the hostel. The oak leaves stay closed in the walk."
+    }
+  ],
+  "issues": [
+    "The gate and fence stand on different levels of the lane. The clearance under the oak and depth of the masonry are estimates from the modelled pavement."
+  ]
+}

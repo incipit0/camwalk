@@ -1,3 +1,4 @@
+import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
@@ -28,22 +29,26 @@ function light(k: Kit, x: number, y: number, w: number, h: number, bays: number)
   k.box(x, y - h / 2 - 0.09, 0.205, w + 0.34, 0.129, 0.35, worn)
 }
 
-function ironwork(k: Kit) {
-  // Shut leaves reflect the existing collision boundary at the street.
+function ironwork(k: Kit, step: number, rise: number) {
+  // Set the lower rails above the high jamb’s pavement level
+  // and the tips against the arch, shortening the bars between them.
+  const mid = (step + rise) / 2
   for (const side of [-1, 1]) {
     const x = side * 0.96
     for (let i = -6; i <= 6; i++) {
       const u = x + i * 0.149
-      k.box(u, 1.57, -0.04, 0.028, 3.03, 0.037, iron)
-      k.cyl(u, 3.152, -0.04, 0.005, 0.047, 0.162, iron, 6)
-      if (i % 2 === 0) k.ball(u, 2.87, -0.04, 0.064, 0.074, 0.047, iron)
+      k.box(u, 1.57 + mid, -0.04, 0.028, 3.03 - (step - rise), 0.037, iron)
+      k.cyl(u, 3.152 + rise, -0.04, 0.005, 0.047, 0.162, iron, 6)
+      if (i % 2 === 0) k.ball(u, 2.87 + rise, -0.04, 0.064, 0.074, 0.047, iron)
     }
-    for (const y of [0.12, 1.14, 1.24, 2.68, 3.025]) k.box(x, y, -0.04, 1.884, 0.047, 0.061, iron)
-    for (const offset of [-0.932, 0.932]) k.box(x + offset, 1.6, -0.04, 0.052, 3.18, 0.072, iron)
+    for (const y of [step + 0.12, step + 1.14, step + 1.24, rise + 2.68, rise + 3.025])
+      k.box(x, y, -0.04, 1.884, 0.047, 0.061, iron)
+    for (const offset of [-0.932, 0.932])
+      k.box(x + offset, 1.6 + mid, -0.04, 0.052, 3.18 - (step - rise), 0.072, iron)
   }
 }
 
-function jambs(k: Kit) {
+function jambs(k: Kit, step: number) {
   // The left pier has paired shafts over the street tablet. The opposite
   // cheek of the arch has a plain, deeply coursed return instead.
   for (const side of [-1, 1]) {
@@ -55,21 +60,22 @@ function jambs(k: Kit) {
       const face = j < 5 ? worn : j % 3 === 0 ? honey : ashlar
       k.box(x, y, 0.41, width + 0.032, 0.434, 0.28, face)
     }
-    k.box(x, 0.16, 0.455, width + 0.07, 0.32, 0.352, soot)
-    k.box(x, 2.675, 0.39, width + 0.134, 0.16, 0.576, worn)
+    const foot = step ? 0.14 : 0
+    k.box(x, 0.16 + step - foot / 2, 0.455, width + 0.07, 0.32 + foot, 0.352, soot)
+    k.box(x, 2.675 + step, 0.39, width + 0.134, 0.16, 0.576, worn)
   }
-  k.box(-3.4, 3.193, 0.43, 2.05, 0.894, 0.34, ashlar)
+  k.box(-3.4, 3.193 + step, 0.43, 2.05, 0.894, 0.34, ashlar)
   for (const x of [-3.91, -2.89]) {
-    k.box(x, 5.55, 0.464, 0.557, 3.13, 0.473, worn)
-    for (const y of [3.84, 7.145]) {
+    k.box(x, 5.55 + step / 2, 0.464, 0.557, 3.13 - step, 0.473, worn)
+    for (const y of [3.84 + step, 7.145]) {
       k.box(x, y, 0.476, 0.755, 0.191, 0.62, honey)
       k.box(x, y - 0.122, 0.49, 0.818, 0.075, 0.67, soot)
     }
   }
   // Street-name tablet on the western jamb. The museum's visitor signage
   // belongs inside the site and is not on this street elevation.
-  k.box(-3.4, 2.384, 0.558, 1.967, 0.252, 0.076, soot)
-  k.sign(-3.4, 2.384, 0.604, 1.932, 0.211, 'PEMBROKE STREET', '#e9e4d5', '#202531', 0, {
+  k.box(-3.4, 2.384 + step, 0.558, 1.967, 0.252, 0.076, soot)
+  k.sign(-3.4, 2.384 + step, 0.604, 1.932, 0.211, 'PEMBROKE STREET', '#e9e4d5', '#202531', 0, {
     pixelsPerMetre: 470,
     border: false,
     height: 0.82,
@@ -77,19 +83,23 @@ function jambs(k: Kit) {
   })
 }
 
-function arch(k: Kit, h: number) {
+function arch(k: Kit, h: number, step: number) {
+  // Split the change in level between the gates and the first light.
+  // The spring, soffit and vault move together. The lintel and upper
+  // floors stay on the courses of the long museum elevation.
+  const rise = step / 2
   const radius = 2.19
-  const spring = 2.37
-  const crown = 4.56
+  const spring = 2.37 + rise
+  const crown = 4.56 + rise
   k.box(0, (h + crown) / 2, -6.55, span, h - crown, 13.12, ashlar)
-  k.box(0, 4.48, -6.55, span, 0.2, 13.06, soot)
+  k.box(0, 4.48 + rise, -6.55, span, 0.2, 13.06, soot)
   for (const side of [-1, 1]) {
-    k.box(side * 2.12, 2.22, -6.56, 0.32, 4.48, 13.11, 'stone:#837264')
+    k.box(side * 2.12, 2.22 + rise / 2, -6.56, 0.32, 4.48 + rise, 13.11, 'stone:#837264')
     for (let i = 0; i < 7; i++)
-      k.box(side * 2.285, 0.18 + i * 0.36, 0.105, 0.61, 0.348, 0.415, i % 3 ? worn : ashlar)
+      k.box(side * 2.285, 0.18 + rise + i * 0.36, 0.105, 0.61, 0.348, 0.415, i % 3 ? worn : ashlar)
     k.box(side * 2.243, spring, 0.16, 0.74, 0.19, 0.46, honey)
   }
-  for (let j = 0; j < 8; j++) k.box(0, 4.245, -0.52 - j * 1.75, 4.06, 0.285, 0.245, 'wood:#514236')
+  for (let j = 0; j < 8; j++) k.box(0, 4.245 + rise, -0.52 - j * 1.75, 4.06, 0.285, 0.245, 'wood:#514236')
   for (const depth of [0, -12.65]) {
     for (let i = -9; i <= 9; i++) {
       const a = (i * Math.PI) / 19
@@ -112,9 +122,9 @@ function arch(k: Kit, h: number) {
       k.box(x, (low + crown) / 2, depth - 0.19, 0.392, crown - low + 0.03, 0.37, worn)
     }
   }
-  jambs(k)
-  ironwork(k)
-  light(k, 0, 5.92, 2.64, 1.43, 3)
+  jambs(k, step)
+  ironwork(k, step, rise)
+  light(k, 0, 5.92 + rise / 2, 2.64, 1.43 - rise, 3)
   light(k, 0, 9.42, 2.82, 2.89, 3)
   light(k, 0, 13.1, 2.82, 2.145, 3)
   for (const y of [7.23, 11.39, h - 0.21]) k.box(0, y, 0.12, span, 0.171, 0.36, honey)
@@ -130,8 +140,12 @@ export default {
   shell(building) {
     return { ...building, points: [building.points[0], ...building.points.slice(5)] }
   },
-  extra(k, _, h) {
-    k.at(205.23, 0, 125.595, yaw, () => arch(k, h))
+  extra(k, site, h) {
+    k.at(205.23, 0, 125.595, yaw, () => {
+      // The eastern upright is a metre above the building datum.
+      const step = k.scope === 'district' ? k.ground(1.918, -0.04) - foundationLevel(site) : 0
+      arch(k, h, step)
+    })
   },
   facade(k, { x, z, w, h }) {
     if (x < 207 && x > 204 && z > 117 && z < 121) return true
