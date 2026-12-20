@@ -15,6 +15,7 @@ import {
 } from '../../client/src/geo/walkingRoute'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
 import court from '../../client/src/three/blocks/w1039074773'
+import lionYard from '../../client/src/three/blocks/w40937938'
 import arcade from '../../client/src/three/blocks/w273015950'
 import { streetObstacles } from '../../client/src/three/fixtures'
 import { foundationLevel } from '../../client/src/three/foundations'
@@ -170,4 +171,26 @@ test('The three court thresholds and door heads clear St Andrew’s Street witho
     }
   }
   assert.ok(Math.abs(top(0, 0.255, level + 11.6) - level - 11.3445) < 0.002)
+})
+
+test('The Post Office Terrace sill and channel stay on the street below the Lion Yard roof', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  t.mock.method(RGBELoader.prototype, 'load', () => new DataTexture())
+  const site = city.buildings.find((b) => b.id === lionYard.id)!
+  const model = build((k) => rigid(k, foundationLevel(site), () => lionYard.extra(k, site)))
+  t.after(() => disposeGroup(model))
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  function rise(i: number, depth: number) {
+    const a = site.points[i + 1],
+      b = site.points[i]
+    const yaw = yawOf(a, b)
+    const x = (a[0] + b[0]) / 2 + depth * Math.sin(yaw)
+    const z = (a[1] + b[1]) / 2 + depth * Math.cos(yaw)
+    const floor = walkHeight(x, z)
+    ray.ray.origin.set(x, floor + 0.7, z)
+    return ray.intersectObject(model)[0]?.point.y - floor
+  }
+  const sill = rise(46, 0.33)
+  assert.ok(sill > 0.07 && sill < 0.14)
+  for (let i = 47; i < 54; i++) assert.ok(Math.abs(rise(i, 0.6)) < 0.01)
 })

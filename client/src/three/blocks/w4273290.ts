@@ -1,6 +1,7 @@
+import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import { dressForm } from './displayForms'
-import type { BuildingDetail } from './types'
+import type { BuildingDetail, Elevation } from './types'
 
 // Christ’s Lane, St Andrew’s Street elevation. The three steps in the mapped
 // wall correspond to the ground-floor plan, read north to south. The original
@@ -9,6 +10,7 @@ import type { BuildingDetail } from './types'
 // https://panterhudspith.com/project/christs-lane/
 // https://panterhudspith.com/assets/media/designs/uploads/projects/project/1000x625/christs-lane-1-49167.jpg
 // Estimated reveal depths, mullion spacing and window dressing.
+const id = 'w4273290'
 type Unit = 'Metro Bank' | 'H&M' | 'Zara'
 const cream = 'portland:#f2e4ce'
 const stone = 'stone:#bcb198'
@@ -23,7 +25,8 @@ const sans = { font: 'Arial', height: 0.94, weight: 700 }
 
 // Recessed full-height windows sit behind the continuous projecting lip.
 // The leading light wraps the corner and projects beyond the bronze fins.
-function upper(k: Kit, w: number, h: number, count: number) {
+function upper(k: Kit, face: Elevation, count: number) {
+  const { w, h } = face
   const half = w / 2
   k.box(0, (h + 4.17) / 2, 0.63, w, h - 4.17, 1.29, cream)
   k.box(0, 3.958, 0.71, w, 0.458, 1.46, cream)
@@ -65,8 +68,10 @@ function upper(k: Kit, w: number, h: number, count: number) {
   // The beam rests on paired round columns. Positions also used by AndrewStops.
   for (const s of [-1, 1]) {
     const x = s * (half - 1.16)
-    k.cyl(x, 1.89, 0.746, 0.265, 0.265, 3.716, cream, 20)
-    k.cyl(x, 0.147, 0.746, 0.276, 0.276, 0.243, stone, 20)
+    const foot = streetThreshold(k, id, face, x, 0.746)
+    const bury = k.scope === 'district' ? 0.08 : 0
+    k.cyl(x, 1.89 + foot / 2, 0.746, 0.265, 0.265, 3.716 - foot, cream, 20)
+    k.cyl(x, 0.147 + foot - bury / 2, 0.746, 0.276, 0.276, 0.243 + bury, stone, 20)
     k.cyl(x, 3.693, 0.746, 0.275, 0.275, 0.066, bronze, 20)
   }
   for (let i = 0; i < count; i++) {
@@ -91,34 +96,37 @@ function fashionSign(k: Kit) {
   k.sign(-0.082, 3.189, 0.397, 0.321, 0.309, '&', 'transparent', red, 0, { height: 1.177 })
 }
 
-function frontage(k: Kit, w: number, shop: Unit) {
+// The pavement drops towards Christ’s Lane. Set each display and its
+// doors on a single threshold, extending the lights up to the fixed fascia.
+function frontage(k: Kit, w: number, shop: Unit, rise: number) {
+  const bury = k.scope === 'district' ? 0.16 : 0
   const bank = shop === 'Metro Bank',
     zara = shop === 'Zara'
   const frame = bank ? satin : zara ? dark : 'metal:#827f76'
   const fascia = bank ? navy : zara ? '#393837' : '#edebe1'
   const run = (w - 2.436) / 2
-  k.box(0, 1.87, 0.047, w, 3.73, 0.119, frame)
+  k.box(0, 1.87 + (rise - bury) / 2, 0.047, w, 3.73 + rise + bury, 0.119, frame)
   for (const s of [-1, 1]) {
     const x = s * (1.218 + run / 2)
     k.box(
       x,
-      1.514,
+      1.514 + rise / 2,
       0.137,
       run - 0.061,
-      2.708,
+      2.708 + rise,
       0.058,
       bank ? 'cafeWindow:#56667b' : zara ? 'shopWindow:#605952' : 'shopWindow:#766b60'
     )
-    k.box(x, 0.115, 0.24, run, 0.167, 0.373, 'stone:#848383')
+    k.box(x, 0.115 - bury / 2, 0.24, run, 0.167 + bury, 0.373, 'stone:#848383')
     k.box(x, 0.217, 0.255, run, 0.046, 0.36, frame)
-    k.box(x, 2.836, 0.23, run, 0.084, 0.38, dark)
-    k.box(x, 2.79, 0.278, run - 0.15, 0.019, 0.058, light)
+    k.box(x, 2.836 + rise, 0.23, run, 0.084, 0.38, dark)
+    k.box(x, 2.79 + rise, 0.278, run - 0.15, 0.019, 0.058, light)
     for (let i = -1; i <= 1; i++) {
       const u = x + (i * run) / 3
-      if (i !== 1) k.box(u + run / 6, 1.478, bank ? 0.329 : 0.523, 0.022, 2.674, 0.029, frame)
+      if (i !== 1) k.box(u + run / 6, 1.478 + rise / 2, bank ? 0.329 : 0.523, 0.022, 2.674 + rise, 0.029, frame)
       if (!bank) {
-        k.box(u, 2.686, 0.25, 0.227, 0.081, 0.095, dark)
-        k.cyl(u, 2.632, 0.253, 0.048, 0.054, 0.051, light, 8)
+        k.box(u, 2.686 + rise, 0.25, 0.227, 0.081, 0.095, dark)
+        k.cyl(u, 2.632 + rise, 0.253, 0.048, 0.054, 0.051, light, 8)
       }
     }
     if (bank) {
@@ -128,7 +136,7 @@ function frontage(k: Kit, w: number, shop: Unit) {
       k.box(x, 2.135, 0.254, 0.596, 0.566, 0.038, navy)
       k.sign(x, 2.135, 0.278, 0.548, 0.543, 'M', 'transparent', red, 0, { ...sans, height: 1.25, weight: 900 })
     } else {
-      k.box(x, 1.513, 0.513, run - 0.061, 2.629, 0.008, 'plateGlass:#797f84')
+      k.box(x, 1.513 + rise / 2, 0.513, run - 0.061, 2.629 + rise, 0.008, 'plateGlass:#797f84')
       const tones = zara ? ['#312c28', '#ccc3aa', '#74665c'] : ['#a44939', '#525a5e', '#d4bf9e']
       const n = s < 0 ? 2 : 3
       for (let i = 0; i < n; i++) {
@@ -147,9 +155,17 @@ function frontage(k: Kit, w: number, shop: Unit) {
         k.box(u + 0.244, 0.337 + riser, 0.483, 0.158, 0.133, 0.012, white, 0.121)
       }
     }
-    k.box(x - s * (run / 2 - 0.034), 1.46, 0.262, 0.088, 2.856, 0.349, frame)
-    k.box(x + s * (run / 2 - 0.043), 1.868, 0.214, 0.094, 3.728, 0.277, frame)
-    k.box(s * 0.591, 1.419, 0.14, 1.146, 2.762, 0.046, bank ? 'cafeWindow:#576371' : 'shopWindow:#524d49')
+    k.box(x - s * (run / 2 - 0.034), 1.46 + rise / 2, 0.262, 0.088, 2.856 + rise, 0.349, frame)
+    k.box(x + s * (run / 2 - 0.043), 1.868 + (rise - bury) / 2, 0.214, 0.094, 3.728 + rise + bury, 0.277, frame)
+    k.box(
+      s * 0.591,
+      1.419 + rise / 2,
+      0.14,
+      1.146,
+      2.762 + rise,
+      0.046,
+      bank ? 'cafeWindow:#576371' : 'shopWindow:#524d49'
+    )
     k.box(s * 0.024, 1.125, 0.197, 0.043, 2.169, 0.085, frame)
     k.box(s * 0.598, 0.145, 0.19, 1.18, 0.154, 0.071, frame)
     for (const y of [0.935, 1.02]) k.box(s * 0.603, y, 0.219, 1.145, 0.022, 0.015, white)
@@ -159,7 +175,13 @@ function frontage(k: Kit, w: number, shop: Unit) {
     }
   }
   k.box(0, 2.282, 0.202, 2.38, 0.092, 0.146, frame)
-  k.box(0, 0.052, 0.181, 2.405, 0.08, 0.335, satin)
+  k.box(0, 0.052 - bury / 2, 0.181, 2.405, 0.08 + bury, 0.335, satin)
+  k.at(0, rise, 0, 0, () => signs(k, w, shop, fascia))
+}
+
+function signs(k: Kit, w: number, shop: Unit, fascia: string) {
+  const bank = shop === 'Metro Bank',
+    zara = shop === 'Zara'
   k.box(0, 3.291, 0.207, w - 0.108, 0.85, 0.239, fascia)
   if (zara) {
     for (const x of [0, w * 0.353])
@@ -193,25 +215,29 @@ function frontage(k: Kit, w: number, shop: Unit) {
 }
 
 export default {
-  id: 'w4273290',
+  id,
   name: 'Zara',
   // Store locator lists 66. Keep the OSM node’s 65 searchable.
   // https://www.zara.com/uk/en/stores-locator/zara-cambridge-bradswells-s3478
   aliases: ['66 St Andrew’s Street', '65 St Andrew’s Street', 'Zara Cambridge'],
   view: [341.44, -71.62, 348.69, -75.21, 3.62],
-  facade(k, { x, z, w, h, yaw }) {
+  facade(k, face) {
+    const { x, z, w, h, yaw } = face
     // Leave the Christ’s Lane return (Tesco and Starbucks) intact.
     if (z < -106 || z > -68 || x > 353) return false
     if (w < 3 && Math.cos(yaw) < -0.8) {
-      k.box(0, h / 2, 0.026, w, h, 0.088, cream)
-      k.box(0, 1.884, 0.089, w - 0.081, 3.679, 0.102, 'glass:#536062')
+      const step = streetThreshold(k, id, face, 0, 0.14)
+      const foot = step - (k.scope === 'district' ? 0.1 : 0)
+      k.box(0, (h + foot) / 2, 0.026, w, h - foot, 0.088, cream)
+      k.box(0, 1.884 + step / 2, 0.089, w - 0.081, 3.679 - step, 0.102, 'glass:#536062')
       k.box(0, 3.959, 0.108, w, 0.429, 0.188, cream)
       return true
     }
     if (Math.sin(yaw) > -0.84 || w < 9) return false
     const unit = z < -97 ? 'Metro Bank' : z < -82 ? 'H&M' : 'Zara'
-    upper(k, w, h, unit === 'Metro Bank' ? 4 : 5)
-    frontage(k, w, unit)
+    upper(k, face, unit === 'Metro Bank' ? 4 : 5)
+    const step = streetThreshold(k, id, face, 0, 0.35)
+    k.at(0, step, 0, 0, () => frontage(k, w, unit, -step))
     return true
   },
 } satisfies BuildingDetail

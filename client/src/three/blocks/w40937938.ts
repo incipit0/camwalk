@@ -1,8 +1,10 @@
-import type { Kit } from '../kit'
+import { terrain, type Kit } from '../kit'
+import { buildingLevel, wallFooting } from '../foundations'
 import type { Vec2 } from '../../geo'
 import { length, yawOf } from '../streetPlan'
 import { terraceShop, terraceUpper } from '../EastFrontages'
-import type { BuildingDetail } from './types'
+import { streetThreshold } from '../coreFrontage'
+import type { BuildingDetail, Elevation } from './types'
 
 // Petty Cury. The two runs meet at the gabled mall entrance, between 8 and 9.
 // https://www.love-cambridge.com/wp-content/uploads/2025/12/Petty-Cury-scaled.jpg
@@ -11,6 +13,7 @@ import type { BuildingDetail } from './types'
 // https://www.thelionyard.co.uk/stores/
 // https://towncentre.app/cambridge/lion-yard
 // https://pureseoul.co.uk/blogs/pureseoul-news-room/new-k-beauty-store-opening-cambridge-lion-yard-press
+const id = 'w40937938'
 const white = 'plaster:#f6f4ee'
 const brick = 'stock:#d4ad7d'
 const frame = '#252329'
@@ -41,19 +44,25 @@ const east: Tenancy[] = [
   ['NatWest', 1, '#491868', milk, 'bank'],
 ]
 
-function pier(k: Kit, x: number, h: number) {
+// Cover the crossfall at the ends of a bay, as on the shell footing.
+const footing = (k: Kit) => (k.scope === 'district' ? 0.16 : 0)
+
+function pier(k: Kit, face: Elevation, x: number) {
+  const h = face.h,
+    step = streetThreshold(k, id, face, x, 0.83),
+    skirt = footing(k)
   // Cruciform posts continue the upper fins down to a brown tile plinth.
   // MarketLanes accounts for the projecting posts on both runs.
-  k.box(x, 1.711, 0.817, 0.51, 3.422, 0.351, white)
-  k.box(x, 1.711, 0.831, 0.258, 3.422, 0.689, white)
+  k.box(x, 1.711 + (step - skirt) / 2, 0.817, 0.51, 3.422 - step + skirt, 0.351, white)
+  k.box(x, 1.711 + (step - skirt) / 2, 0.831, 0.258, 3.422 - step + skirt, 0.689, white)
   k.box(x, 5.225, 0.71, 0.51, 3.63, 0.71, white)
   k.box(x, (h + 3.365) / 2, 1.071, 0.241, h - 3.365, 0.204, white)
   for (const [w, d] of [
     [0.575, 0.409],
     [0.301, 0.746],
   ]) {
-    k.box(x, 0.173, 0.83, w, 0.346, d, '#49332d')
-    for (const y of [0.122, 0.233, 0.344]) k.box(x, y, 0.83, w + 0.008, 0.013, d + 0.008, '#806961')
+    k.box(x, 0.173 + step - skirt / 2, 0.83, w, 0.346 + skirt, d, '#49332d')
+    for (const y of [0.122, 0.233, 0.344]) k.box(x, y + step, 0.83, w + 0.008, 0.013, d + 0.008, '#806961')
   }
   k.box(x, h + 0.015, 1.063, 0.279, 0.052, 0.282, steel)
 }
@@ -120,16 +129,17 @@ function blade(k: Kit, x: number, unit: Tenancy) {
   }
 }
 
-function display(k: Kit, x: number, span: number, [name, , bg, , kind]: Tenancy) {
+function display(k: Kit, x: number, span: number, [name, , bg, , kind]: Tenancy, step: number) {
+  const skirt = footing(k)
   if (name === 'TESCO') {
     // The supermarket looks onto the arcade through full-height glazing.
-    k.box(x, 0.115, 0.146, span, 0.23, 0.19, frame)
-    k.box(x, 1.516, 0.103, span, 2.51, 0.022, 'glass:#65656a')
+    k.box(x, 0.115 - skirt / 2, 0.146, span, 0.23 + skirt, 0.19, frame)
+    k.box(x, 1.516 - step / 2, 0.103, span, 2.51 - step, 0.022, 'glass:#65656a')
     for (let i = 0; i < 3; i++)
-      k.box(x, 2.115 + i * 0.118, 0.12, span * (0.37 + i * 0.12), 0.027, 0.012, '!#e7e5cf')
+      k.box(x, 2.115 + i * 0.118 - step, 0.12, span * (0.37 + i * 0.12), 0.027, 0.012, '!#e7e5cf')
     return
   }
-  k.box(x, 0.288, 0.145, span, 0.576, 0.303, bg)
+  k.box(x, 0.288 - skirt / 2, 0.145, span, 0.576 + skirt, 0.303, bg)
   k.box(x, 0.593, 0.167, span, 0.052, 0.332, steel)
   if (kind === 'burger') {
     k.box(x, 0.909, 0.163, span, 0.063, 0.321, '#b38c66')
@@ -140,7 +150,7 @@ function display(k: Kit, x: number, span: number, [name, , bg, , kind]: Tenancy)
     k.rod(x, 1.817, 0.23, x + 0.072, 2.069, 0.23, 0.018, lamp)
   } else if (kind === 'restaurant') {
     k.box(x, 0.966, 0.159, span, 0.084, 0.303, '#b58351')
-    k.cyl(x, 2.373, 0.189, 0.013, 0.013, 0.533, frame)
+    k.cyl(x, 2.373 - step / 2, 0.189, 0.013, 0.013, 0.533 - step, frame)
     k.cyl(x, 2.053, 0.189, 0.071, 0.145, 0.164, bg)
     k.ball(x, 1.973, 0.189, 0.079, 0.07, 0.079, lamp)
     for (const s of sides) {
@@ -183,23 +193,28 @@ function display(k: Kit, x: number, span: number, [name, , bg, , kind]: Tenancy)
   }
 }
 
-function doors(k: Kit, w: number) {
-  for (const x of [-w / 2, 0, w / 2]) k.box(x, 1.33, 0.189, 0.068, 2.66, 0.128, frame)
-  for (const y of [0.109, 2.61]) k.box(0, y, 0.19, w, 0.106, 0.12, frame)
+// The pavement drops by nearly a metre below the centre's datum.
+// Leave the upper glass and fascia aligned. Set the handles and transom
+// at a constant height above each pair of doors.
+function doors(k: Kit, w: number, step: number) {
+  const base = step - footing(k)
+  for (const x of [-w / 2, 0, w / 2]) k.box(x, 1.33 + base / 2, 0.189, 0.068, 2.66 - base, 0.128, frame)
+  for (const y of [0.109, 2.61]) k.box(0, y + step, 0.19, w, 0.106, 0.12, frame)
   for (const s of sides) {
-    k.box((s * w) / 4, 1.336, 0.164, w / 2 - 0.058, 2.393, 0.056, 'glass:#425463')
-    k.box(s * 0.128, 1.233, 0.255, 0.036, 0.646, 0.098, steel)
+    k.box((s * w) / 4, 1.336 + step / 2, 0.164, w / 2 - 0.058, 2.393 - step, 0.056, 'glass:#425463')
+    k.box(s * 0.128, 1.233 + step, 0.255, 0.036, 0.646, 0.098, steel)
   }
 }
 
-function shop(k: Kit, unit: Tenancy, w: number, door: boolean) {
+function shop(k: Kit, unit: Tenancy, w: number, door: boolean, step: number) {
+  const base = step - footing(k)
   const food = ['restaurant', 'food', 'burger'].includes(unit[4])
   k.box(
     0,
-    1.591,
+    1.591 + base / 2,
     0.04,
     w,
-    3.182,
+    3.182 - base,
     0.094,
     food ? 'cafeWindow:#a69482' : unit[4] === 'bank' ? 'glass:#385062' : 'shopWindow:#766b63'
   )
@@ -207,14 +222,14 @@ function shop(k: Kit, unit: Tenancy, w: number, door: boolean) {
   k.box(0, 2.632, 0.231, w, 0.048, 0.146, lamp)
   if (door) {
     k.at(0, 3.002, 0.3, 0, () => lettering(k, unit, Math.min(w - 0.724, 3.722), 0.566, 0))
-    doors(k, 1.98)
+    doors(k, 1.98, step)
   }
   for (const s of sides) {
     const x = s * (door ? w / 4 + 0.46 : w / 4)
-    display(k, x, w / 2 - (door ? 1.151 : 0.172), unit)
-    k.box(s * (w / 2 - 0.049), 1.335, 0.201, 0.092, 2.67, 0.249, frame)
+    k.at(0, step, 0, 0, () => display(k, x, w / 2 - (door ? 1.151 : 0.172), unit, step))
+    k.box(s * (w / 2 - 0.049), 1.335 + base / 2, 0.201, 0.092, 2.67 - base, 0.249, frame)
   }
-  if (!door) k.box(0, 1.311, 0.176, 0.059, 2.622, 0.114, frame)
+  if (!door) k.box(0, 1.311 + base / 2, 0.176, 0.059, 2.622 - base, 0.114, frame)
 }
 
 // The hotel occupies the roof over the west arm. Its sign faces Petty Cury.
@@ -228,32 +243,35 @@ function hotel(k: Kit, h: number) {
   k.sign(0, y - 0.953, 1.055, 3.201, 0.538, 'Premier Inn', '#b48c62', milk, 0, sans)
 }
 
-function run(k: Kit, width: number, h: number, units: Tenancy[]) {
+function run(k: Kit, face: Elevation, units: Tenancy[]) {
+  const { w: width, h } = face
   const w = width / units.reduce((n, unit) => n + unit[1], 0)
   let edge = width / 2
   for (const unit of units) {
     for (let j = 0; j < unit[1]; j++) {
-      pier(k, edge, h)
+      pier(k, face, edge)
       if (!j) blade(k, edge, unit)
-      k.at(edge - w / 2, 0, 0, 0, () => {
+      const axis = edge - w / 2
+      k.at(axis, 0, 0, 0, () => {
         upper(k, w, h, false)
         if (unit[4] === 'burger' && j === 0) hotel(k, h)
-        shop(k, unit, w, j === Math.floor(unit[1] / 2))
+        shop(k, unit, w, j === Math.floor(unit[1] / 2), streetThreshold(k, id, face, axis))
       })
       edge -= w
     }
   }
-  pier(k, edge, h)
+  pier(k, face, edge)
 }
 
-function entrance(k: Kit, h: number) {
+function entrance(k: Kit, h: number, step: number) {
   const lintel = h - 1.571
-  k.box(0, h / 2, 0.094, 6.425, h, 0.189, 'glass:#293541')
+  const base = step - footing(k)
+  k.box(0, (h + base) / 2, 0.094, 6.425, h - base, 0.189, 'glass:#293541')
   for (let i = -2; i <= 2; i++) k.box(i * 0.934, 6.793, 0.252, 0.043, 6.27, 0.138, steel)
   for (const y of [4.11, 6.2, 8.26]) k.box(0, y, 0.263, 5.649, 0.055, 0.143, steel)
   for (const s of sides) {
-    k.at(s * 1.245, 0, 0.107, 0, () => doors(k, 2.49))
-    k.box(s * 2.777, 1.352, 0.154, 0.479, 2.704, 0.38, 'portland:#dad5cb')
+    k.at(s * 1.245, 0, 0.107, 0, () => doors(k, 2.49, step))
+    k.box(s * 2.777, 1.352 + base / 2, 0.154, 0.479, 2.704 - base, 0.38, 'portland:#dad5cb')
     k.box(s * 2.777, (lintel + 2.7) / 2, 0.727, 0.479, lintel - 2.7, 1.479, 'portland:#dad5cb')
     k.box(s * 1.587, lintel + 0.938, 0.788, 3.889, 0.579, 1.624, white, 0, 0, -s * 0.544)
   }
@@ -282,7 +300,7 @@ function terraceWing(k: Kit, points: Vec2[]) {
   // https://telephone-exchanges.org.uk/exchanges/cambridge-exchanges/
   // https://telephone-exchanges.org.uk/wp-content/uploads/2024/12/Cambridge-Central_ATE.jpg
   const serviceBrick = 'stock:#f0d6c2'
-  function serviceSide(i: number, w: number) {
+  function serviceSide(i: number, w: number, step: number, base: number) {
     // Only the backs facing the exchange have documented high vents.
     // Leave the ground floor clear of the shop windows on Church Walk.
     if (i >= 52) {
@@ -296,7 +314,7 @@ function terraceWing(k: Kit, points: Vec2[]) {
       k.box(w * 0.353, 2.496, 0.031, 0.255, 0.391, 0.071, 'metal:#584a3f')
       k.box(w * 0.353, 2.496, 0.072, 0.187, 0.296, 0.018, 'grate:#312d28')
     }
-    k.box(0, 0.048, 0.008, w, 0.116, 0.028, 'stock:#9d8c7c')
+    k.box(0, 0.048 + (step + base) / 2, 0.008, w, 0.116 + step - base, 0.028, 'stock:#9d8c7c')
   }
   // Join the thin channel and concrete margin at each mapped change of
   // bearing. Keep the asphalt unmarked on this side of the lane.
@@ -307,7 +325,7 @@ function terraceWing(k: Kit, points: Vec2[]) {
     const scale = inset / (1 + Math.cos(a - b))
     return [p[0] + scale * (Math.sin(a) + Math.sin(b)), y, p[1] + scale * (Math.cos(a) + Math.cos(b))]
   }
-  for (let i = 47; i < 54; i++) {
+  function channel(i: number) {
     const strip = (lo: number, hi: number, y: number, finish: string, outer = y) => {
       const a = edge(i + 1, lo, y),
         b = edge(i + 1, hi, outer)
@@ -321,19 +339,33 @@ function terraceWing(k: Kit, points: Vec2[]) {
     strip(0.142, 0.237, -0.003, 'asphalt:#574f4a', -0.001)
     strip(0.237, 1.17, -0.001, 'asphalt:#c8c3b7', -0.004)
   }
+  terrain(k, () => {
+    for (let i = 47; i < 54; i++) channel(i)
+  })
   function face(i: number, j: number, h: number, top = h, detail?: (k: Kit, w: number) => void) {
     const a = points[j],
       b = points[i],
-      w = length(a, b)
-    k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+      w = length(a, b),
+      x = (a[0] + b[0]) / 2,
+      z = (a[1] + b[1]) / 2,
+      yaw = yawOf(a, b)
+    const base = k.scope === 'district' ? wallFooting(a, b, buildingLevel(id), 0) : 0
+    const step = streetThreshold(k, id, { x, z, yaw }, 0, i === 46 ? 0.372 : 0.12)
+    k.at(x, 0, z, yaw, () => {
       const low = Math.min(h, top)
       const finish = i >= 47 ? serviceBrick : stone
-      k.box(0, low / 2 - 0.033, -0.076, w + 0.02, low + 0.066, 0.152, finish)
+      k.box(0, (low + base) / 2 - 0.033, -0.076, w + 0.02, low + 0.066 - base, 0.152, finish)
       if (h !== top) k.tri([-w / 2, top, 0], [w / 2, h, 0], [h < top ? -w / 2 : w / 2, low, 0], finish)
-      if (i >= 47) return serviceSide(i, w)
-      if (detail) detail(k, w)
+      if (i >= 47) return serviceSide(i, w, step, base)
+      if (detail === terraceShop && step < 0) {
+        // Keep a 9 cm sill at the middle of the doorway. Close the gap
+        // above the lowered shop with a course below the original eaves.
+        const drop = 0.085 - step
+        k.box(0, low - drop / 2, 0.088, w, drop + 0.012, 0.178, 'stock:#d1c4ac')
+        k.at(0, -drop, 0, 0, () => terraceShop(k, w))
+      } else if (detail) detail(k, w)
       else if (w > 1.5) {
-        k.box(0, 0.221, 0.031, w, 0.478, 0.086, 'stone:#ab9982')
+        k.box(0, 0.221 + (step + base) / 2, 0.031, w, 0.478 + step - base, 0.086, 'stone:#ab9982')
         k.rod(-w / 2, top - 0.046, 0.039, w / 2, h - 0.046, 0.039, 0.057, 'metal:#454641')
         if (low === eaves) {
           const n = Math.ceil(w / 3.1)
@@ -385,7 +417,7 @@ function terraceWing(k: Kit, points: Vec2[]) {
 }
 
 export default {
-  id: 'w40937938',
+  id,
   name: 'Lion Yard · Petty Cury',
   view: [191, -130.33, 196.82, -127.71, 3.53],
   shell(b) {
@@ -394,17 +426,18 @@ export default {
   extra(k, b) {
     terraceWing(k, b.points)
   },
-  facade(k, { w, h, x, z }) {
-    if (z < -132 && w > 60) run(k, w, h, east)
-    else if (z < -119 && x < 180 && w > 40) run(k, w, h, west)
+  facade(k, face) {
+    const { w, h, x, z } = face
+    if (z < -132 && w > 60) run(k, face, east)
+    else if (z < -119 && x < 180 && w > 40) run(k, face, west)
     else if (Math.abs(x - 198.375) < 0.1 && z < -127) {
       // The portal spans both short surveyed segments at the change of direction.
-      k.at(w / 2, 0, 0, 0.047, () => entrance(k, h))
+      k.at(w / 2, 0, 0, 0.047, () => entrance(k, h, streetThreshold(k, id, face, w / 2, 0.36)))
     } else if (Math.abs(x - 195.305) < 0.1 && z < -126) return true
     else if (x < 151 && z < -110) {
       upper(k, w, h, true)
-      shop(k, west[0], w, true)
-      pier(k, w / 2, h)
+      shop(k, west[0], w, true, streetThreshold(k, id, face, 0))
+      pier(k, face, w / 2)
       for (const s of sides)
         k.sign(0, 9.535 - s * 0.576, 1.054, 3.25, 1.144, s < 0 ? 'Lion' : 'yard', '#cda775', frame, 0, sans)
       k.sign(1.277, 3.672, 1.021, 3.218, 0.266, 'Premier Inn entrance →', '#f6f4ee', '#3c224f', 0, sans)

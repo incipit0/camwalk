@@ -17,12 +17,16 @@ const sans = { border: false, font: 'Arial, sans-serif', tracking: 0.027, height
 
 // A single pane of parallax glazing runs behind each set of frames. The two
 // centre leaves sit back from the show windows, with a flush metal threshold.
-function glazing(k: Kit, w: number, bays: number, room: string, frame: string, automatic = false) {
+function glazing(k: Kit, w: number, bays: number, room: string, frame: string, automatic = false, floor = 0) {
   const step = w / bays
-  k.box(0, 1.4, 0.072, w - 0.074, 2.716, 0.04, room)
+  // Keep the heads of the shopfronts under the common beam. Carry the
+  // plinths another 20 cm down at the two long downhill display bays.
+  const bury = floor === 0 ? 0 : 0.2
+  const foot = floor - bury
+  k.box(0, 1.4 + floor / 2, 0.072, w - 0.074, 2.716 - floor, 0.04, room)
   k.box(0, 2.754, 0.185, w, 0.138, 0.266, frame)
   k.box(0, 2.656, 0.198, w, 0.054, 0.202, gasket)
-  k.box(0, 2.237, 0.146, w, 0.071, 0.138, frame)
+  k.box(0, 2.237 + floor, 0.146, w, 0.071, 0.138, frame)
   k.box(0, 3.135, 0.149, w, 0.632, 0.245, frame)
   k.box(0, 3.467, 0.184, w, 0.058, 0.365, frame)
   k.box(0, 3.423, 0.304, w, 0.037, 0.024, gasket)
@@ -30,27 +34,27 @@ function glazing(k: Kit, w: number, bays: number, room: string, frame: string, a
     const u = step * (i - bays / 2)
     if (!u) continue
     const edge = i === 0 || i === bays
-    k.box(u, 1.365, 0.197, edge ? 0.144 : 0.076, 2.73, 0.226, frame)
-    k.box(u, 1.365, 0.31, edge ? 0.108 : 0.046, 2.73, 0.013, frame)
+    k.box(u, 1.365 + foot / 2, 0.197, edge ? 0.144 : 0.076, 2.73 - foot, 0.226, frame)
+    k.box(u, 1.365 + foot / 2, 0.31, edge ? 0.108 : 0.046, 2.73 - foot, 0.013, frame)
   }
   for (const side of [-1, 1]) {
     const x = (side * (step + w / 2)) / 2
     const wide = w / 2 - step
-    k.box(x, 0.118, 0.178, wide, 0.236, 0.214, frame)
-    k.box(x, 0.244, 0.214, wide, 0.049, 0.192, aluminium, 0.111)
-    k.box(x, 0.048, 0.161, wide, 0.096, 0.261, 'stone:#807a70')
-    k.box(side * (step - 0.073), 1.097, 0.125, 0.055, 2.201, 0.065, frame)
-    k.box(side * 0.029, 1.097, 0.124, 0.05, 2.201, 0.066, frame)
-    k.box(side * step * 0.5, 0.154, 0.121, step - 0.1, 0.169, 0.051, frame)
+    k.box(x, 0.118 + floor - bury / 2, 0.178, wide, 0.236 + bury, 0.214, frame)
+    k.box(x, 0.244 + floor, 0.214, wide, 0.049, 0.192, aluminium, 0.111)
+    k.box(x, 0.048 + floor - bury / 2, 0.161, wide, 0.096 + bury, 0.261, 'stone:#807a70')
+    k.box(side * (step - 0.073), 1.097 + floor, 0.125, 0.055, 2.201, 0.065, frame)
+    k.box(side * 0.029, 1.097 + floor, 0.124, 0.05, 2.201, 0.066, frame)
+    k.box(side * step * 0.5, 0.154 + floor, 0.121, step - 0.1, 0.169, 0.051, frame)
     if (!automatic) {
       const u = side * 0.134
-      k.rod(u, 0.754, 0.224, u, 1.532, 0.224, 0.019, aluminium)
-      for (const y of [0.805, 1.481]) k.rod(u, y, 0.097, u, y, 0.224, 0.016, aluminium)
+      k.rod(u, 0.754 + floor, 0.224, u, 1.532 + floor, 0.224, 0.019, aluminium)
+      for (const y of [0.805, 1.481]) k.rod(u, y + floor, 0.097, u, y + floor, 0.224, 0.016, aluminium)
     }
   }
-  k.box(0, 0.041, 0.19, 2 * step - 0.083, 0.081, 0.369, aluminium)
-  k.box(0, 2.18, 0.132, 2 * step - 0.07, 0.107, 0.139, frame)
-  if (automatic) k.box(0, 2.183, 0.202, 0.176, 0.065, 0.074, gasket)
+  k.box(0, 0.041 + floor - bury / 2, 0.19, 2 * step - 0.083, 0.081 + bury, 0.369, aluminium)
+  k.box(0, 2.18 + floor, 0.132, 2 * step - 0.07, 0.107, 0.139, frame)
+  if (automatic) k.box(0, 2.183 + floor, 0.202, 0.176, 0.065, 0.074, gasket)
 }
 
 // Keep clear views through the sliding doors and the panes nearest the
@@ -87,8 +91,8 @@ function groceries(k: Kit, step: number, bay: number) {
   }
 }
 
-function express(k: Kit, w: number) {
-  glazing(k, w, 8, 'shopWindow:#8b999b', '#304252', true)
+function express(k: Kit, w: number, floor: number) {
+  glazing(k, w, 8, 'shopWindow:#8b999b', '#304252', true, floor)
   // Red wordmark, slanted blue bars and the smaller Express lettering.
   k.box(0, 3.128, 0.277, w - 0.124, 0.593, 0.021, chalk)
   k.sign(-0.843, 3.19, 0.293, 1.933, 0.395, 'TESCO', 'transparent', '#cc292e', 0, {
@@ -101,9 +105,10 @@ function express(k: Kit, w: number) {
   for (let i = -2; i <= 2; i++) k.box(-0.843 + i * 0.331, 2.971, 0.297, 0.272, 0.052, 0.024, blue, 0, 0, 0.044)
   k.sign(0.849, 3.114, 0.294, 1.405, 0.443, 'express', 'transparent', blue, 0, sans)
   const step = w / 8
-  for (const i of [1, 2, 5, 6]) k.at((i - 3.5) * step, 0, 0, 0, () => groceries(k, step, i === 5 ? 2 : i - 1))
-  for (let i = -8; i <= 8; i++) k.box((i * step) / 9, 1.085, 0.114, 0.062, 0.035, 0.016, chalk)
-  k.sign(0.546, 1.431, 0.127, 0.521, 0.245, 'Hello', blue, chalk, 0, sans)
+  for (const i of [1, 2, 5, 6])
+    k.at((i - 3.5) * step, floor, 0, 0, () => groceries(k, step, i === 5 ? 2 : i - 1))
+  for (let i = -8; i <= 8; i++) k.box((i * step) / 9, 1.085 + floor, 0.114, 0.062, 0.035, 0.016, chalk)
+  k.sign(0.546, 1.431 + floor, 0.127, 0.521, 0.245, 'Hello', blue, chalk, 0, sans)
 }
 
 function oriel(k: Kit, x: number, w: number, n: number) {
@@ -118,16 +123,21 @@ function oriel(k: Kit, x: number, w: number, n: number) {
   k.box(x, 4.127, 0.367, w + 0.069, 0.113, 0.85, pale)
 }
 
-export function christsLane(k: Kit, w: number, h: number) {
-  k.box(0, h / 2, 0.019, w + 0.015, h, 0.054, 'portland:#f9e6cd')
+export function christsLane(k: Kit, w: number, h: number, level: (u: number, depth: number) => number) {
+  const bury = k.scope === 'district' ? 0.08 : 0
+  const foot = Math.min(0, level(-w / 2, 0.05), level(w / 2, 0.05)) - bury
+  k.box(0, (h + foot) / 2, 0.019, w + 0.015, h - foot, 0.054, 'portland:#f9e6cd')
   const main = w > 16
   if (main) {
     const joint = w * 0.045
     const frontage = joint + w / 2
     const cafe = w - frontage
-    k.at(joint - frontage / 2, 0, 0, 0, () => express(k, frontage))
-    k.at(joint + cafe / 2, 0, 0, 0, () => {
-      glazing(k, cafe, 6, 'cafeWindow:#ccbea4', green)
+    const left = joint - frontage / 2,
+      right = joint + cafe / 2
+    k.at(left, 0, 0, 0, () => express(k, frontage, level(left, 0.375)))
+    k.at(right, 0, 0, 0, () => {
+      const floor = level(right, 0.375)
+      glazing(k, cafe, 6, 'cafeWindow:#ccbea4', green, false, floor)
       k.sign(0, 3.132, 0.278, 3.698, 0.456, 'STARBUCKS', 'transparent', chalk, 0, {
         ...sans,
         tracking: 0.112,
@@ -136,16 +146,19 @@ export function christsLane(k: Kit, w: number, h: number) {
       })
       for (const side of [-1, 1]) {
         const x = 0.322 * side * cafe
-        k.box(x, 0.875, 0.157, cafe * 0.247, 0.077, 0.109, '#835b3d')
+        k.box(x, 0.875 + floor, 0.157, cafe * 0.247, 0.077, 0.109, '#835b3d')
         for (const offset of [-0.53, 0.53]) {
-          k.cyl(x + offset, 2.29, 0.155, 0.009, 0.009, 0.665, gasket, 8)
-          k.cyl(x + offset, 1.923, 0.155, 0.044, 0.136, 0.132, bronze, 10)
-          k.ball(x + offset, 1.856, 0.155, 0.075, 0.046, 0.075, '!#f2cb94')
+          k.cyl(x + offset, 2.29 + floor / 2, 0.155, 0.009, 0.009, 0.665 - floor, gasket, 8)
+          k.cyl(x + offset, 1.923 + floor, 0.155, 0.044, 0.136, 0.132, bronze, 10)
+          k.ball(x + offset, 1.856 + floor, 0.155, 0.075, 0.046, 0.075, '!#f2cb94')
         }
       }
     })
     for (let i = 1; i <= 4; i++) k.box(w * (i / 5 - 0.5), 5.95, 0.052, 0.36, 3.22, 0.023, 'glass:#70685c')
-    for (const x of [-w / 2 + 0.36, joint, w / 2 - 0.45]) k.box(x, 1.972, 0.207, 0.531, 3.93, 0.436, pale)
+    for (const x of [-w / 2 + 0.36, joint, w / 2 - 0.45]) {
+      const base = level(x, 0.207) - bury
+      k.box(x, 1.972 + base / 2, 0.207, 0.531, 3.93 - base, 0.436, pale)
+    }
     oriel(k, w / 2 - 2.25, 4.26, 2)
   } else {
     glazing(k, w - 0.12, 6, 'cafeWindow:#8799a7', '#233554')
@@ -158,8 +171,9 @@ export function christsLane(k: Kit, w: number, h: number) {
   k.box(0, 3.54, 0.872, w, 0.096, 0.244, bronze)
   k.box(0, h - 0.092, 0.091, w, 0.17, 0.19, pale)
   for (const x of main ? [-w * 0.406, w * 0.397] : [-w * 0.421, w * 0.44]) {
-    k.cyl(x, 1.779, 0.713, 0.279, 0.279, 3.538, pale, 20)
-    k.cyl(x, 0.115, 0.713, 0.286, 0.286, 0.23, 'stone:#a69a8e', 20)
+    const base = level(x, 0.713)
+    k.cyl(x, 1.779 + base / 2, 0.713, 0.279, 0.279, 3.538 - base, pale, 20)
+    k.cyl(x, 0.115 + base - bury / 2, 0.713, 0.286, 0.286, 0.23 + bury, 'stone:#a69a8e', 20)
     k.cyl(x, 3.457, 0.713, 0.291, 0.291, 0.072, bronze, 20)
   }
 }

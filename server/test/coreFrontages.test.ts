@@ -10,6 +10,9 @@ import tailors from '../../client/src/three/blocks/w157588880'
 import { guildReturn } from '../../client/src/three/Guildhall'
 import marketShops from '../../client/src/three/blocks/w1288730358'
 import boots from '../../client/src/three/blocks/w229676051'
+import lionYard from '../../client/src/three/blocks/w40937938'
+import christsLane from '../../client/src/three/blocks/w4273290'
+import { eastFacade } from '../../client/src/three/EastFrontages'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -116,6 +119,70 @@ test('The three gables stay level above the higher Petty Cury entrance and both 
     }
     boots.facade(k, face)
     assert.deepEqual([sills, doors, displays, gables], [1, 2, 2, 3])
+  }
+})
+
+test('The 17 pairs of doors along Petty Cury step down with the street', () => {
+  for (const [a, b, count] of [
+    [23, 22, 1],
+    [25, 23, 5],
+    [27, 26, 2],
+    [28, 27, 9],
+  ] as const) {
+    const { face, level } = elevation(lionYard.id, a, b)
+    const k = new Kit()
+    k.sign = () => {}
+    let pairs = 0
+    k.box = (x, y, z, w, h, d) => {
+      if (d !== 0.12 || h !== 0.106 || y > 1) return
+      pairs++
+      // The bottom rail rests above the sill across both door leaves.
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const gap = level + y - k.ground(x + dx, z + d / 2)
+        assert.ok(gap > 0.05 && gap < 0.18)
+      }
+    }
+    k.at(face.x, 0, face.z, face.yaw, () => lionYard.facade(k, face))
+    assert.equal(pairs, count)
+  }
+})
+
+test('The five shop doors and eight piers follow the pavement around Christ’s Lane', () => {
+  for (const i of [19, 20, 22, 24]) {
+    const { face, level, at } = elevation(christsLane.id, i, i + 1)
+    const k = new Kit()
+    let u = 0,
+      rise = 0,
+      piers = 0
+    const lips: number[] = []
+    k.at = (x, y, _z, _yaw, paint) => {
+      u += x
+      rise += y
+      paint()
+      rise -= y
+      u -= x
+    }
+    k.sign = () => {}
+    k.box = (x, y, z, w, h, d) => {
+      if (d !== 0.335 && d !== 0.369) return
+      const lip = level + rise + y + h / 2
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const step = lip - walkHeight(...at(u + x + dx, z + d / 2))
+        assert.ok(step > 0.015 && step < 0.15 && step < h)
+      }
+      lips.push(lip)
+    }
+    k.cyl = (x, y, z, r, _rb, h, finish) => {
+      if (r < 0.25 || !finish.startsWith('stone:')) return
+      piers++
+      const top = level + rise + y + h / 2 - walkHeight(...at(u + x, z))
+      assert.ok(top > 0.18 && top < 0.32 && top < h)
+    }
+    const { w, h, x, z, yaw } = face
+    if (!christsLane.facade(k, face)) eastFacade(k, christsLane.id, w, h, x, z, yaw)
+    assert.equal(piers, 2)
+    assert.equal(lips.length, i === 19 ? 2 : 1)
+    if (i === 19) assert.ok(lips[0] - lips[1] > 0.25)
   }
 })
 

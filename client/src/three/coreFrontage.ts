@@ -6,7 +6,13 @@ import { walkHeight } from './walkHeight'
 
 // Bespoke bays often project beyond the mapped wall to a raised footway.
 // Measure in wall space and keep loose building exports on their own floor.
-export function streetThreshold(k: Kit, id: string, { x, z, yaw }: Elevation, u: number, depth = 0.25) {
+export function streetThreshold(
+  k: Kit,
+  id: string,
+  { x, z, yaw }: Pick<Elevation, 'x' | 'z' | 'yaw'>,
+  u: number,
+  depth = 0.25
+) {
   if (k.scope !== 'district') return 0
   const c = Math.cos(yaw),
     s = Math.sin(yaw)

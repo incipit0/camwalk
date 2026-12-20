@@ -1,3 +1,4 @@
+import { streetThreshold } from './coreFrontage'
 import type { Kit } from './kit'
 import { gatePanels, gateRelief } from './ChristsGate'
 import { christsLane } from './ChristsLane'
@@ -439,7 +440,7 @@ export function eastFacade(
   const nx = Math.sin(yaw),
     nz = Math.cos(yaw)
   if (id === 'w4273290' && ((x < 351 && nz < -0.71 && w > 15) || (x < 342 && nx < -0.82 && w > 8)))
-    christsLane(k, w, h)
+    christsLane(k, w, h, (u, depth) => streetThreshold(k, id, { x, z, yaw }, u, depth))
   else if (id === 'w147488007' && nx > 0.58 && nz > 0.5) plainWall(k, w, h, true)
   else if (id === 'w147487949' && nx < -0.68 && nz > 0.5 && z < -110 && z > -151) {
     if (w < 5 && x > 303 && x < 306) greatGate(k, w)
