@@ -1,6 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three'
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { terrain, type Kit } from '../kit'
+import { museumBoundary } from '../regional/fitzBalustrade'
 import { length, yawOf } from '../streetPlan'
 import {
   ashlar,
@@ -135,7 +136,9 @@ function steps(k: Kit) {
 }
 
 function order(k: Kit) {
-  forecourt(k, -5.4, 5.4, 11.1)
+  // In the street the forecourt ends at the gate and shares the slope.
+  if (k.scope === 'building') forecourt(k, -5.4, 5.4, 11.1)
+  else terrain(k, () => k.at(0, 0.02, 0, 0, () => forecourt(k, -5.4, 5.4, 7.57)))
   steps(k)
   const pitch = 3.072
   k.box(0, 0.95, -4.413, w, 2.098, 8.826, ashlar)
@@ -439,6 +442,7 @@ const model: BuildingDetail = {
     return { ...f, points: backing(f.points) }
   },
   extra(k, { points: p }) {
+    if (k.scope === 'district') museumBoundary(k)
     const q = backing(p)
     range(k, [...q.slice(q.indexOf(p[43])), p[0], p[1]], 14.81, ashlar)
     // The Marlay link is top-lit behind its parapet.

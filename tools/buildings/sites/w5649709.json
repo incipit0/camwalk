@@ -4,7 +4,7 @@
       "name": "Fitzwilliam Museum",
       "address": "Trumpington Street, Cambridge CB2 1RB",
       "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126276",
-      "windows": "Trumpington Street, west side. The main front faces north-east. The Grade I description and Basevi’s elevation identify thirteen bays, an eight-column pediment, a deep coffered portico, fluted pilasters and wreath panels. Nine Muses, the fountain and Pegasus occupy the pediment. Seated chimaerae stand near its lower corners."
+      "windows": "Trumpington Street, west side. The main front faces north-east. The Grade I description and Basevi’s elevation identify thirteen bays, an eight-column pediment, a deep coffered portico, fluted pilasters and wreath panels. Nine Muses, the fountain and Pegasus occupy the pediment. Seated chimaerae stand near its lower corners. The listing describes the boundary plinth and stone balustrade, four wreathed gate pedestals and an outer protective iron rail."
     },
     {
       "name": "Fitzwilliam Museum",
@@ -53,12 +53,30 @@
       "address": "Trumpington Street, Cambridge CB2 1RB",
       "source": "https://commons.wikimedia.org/wiki/File:Cambridge,_fitzwilliam_museum,_esterno_04.JPG",
       "windows": "The inner pair of fluted shafts rises behind the lions. The short projecting side of the Courtauld stair, farther south, carries its own tall niche between panelled uprights. The April 2026 view along the street locates the niche beside the two-window return."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://panoramax.openstreetmap.fr/images/a3/20/da/cb/0549-42fb-bf89-27ffd0870192.jpg",
+      "windows": "17 July 2024, Bastian Greshake Tzovaras. Two pairs of wreath piers frame the main gate. The dark green leaves have gold points. A low balustrade runs to each side above a darker plinth."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://panoramax.openstreetmap.fr/images/74/78/b5/6b/b7ed-4478-96a2-df7096f1aca7.jpg",
+      "windows": "17 July 2024, same sequence. A narrow garden gate between plain piers marks the change to iron fencing on a low plinth. OSM w136336463 in the 16 December 2026 extract gives the four gate centres. The south court remains open along w136336455."
+    },
+    {
+      "name": "Fitzwilliam Museum",
+      "address": "Trumpington Street, Cambridge CB2 1RB",
+      "source": "https://fitzmuseum.cam.ac.uk/plan-your-visit",
+      "windows": "The visitor guide identifies stepped access at the main entrance and level access at the south courtyard beside the bus stop. It reports 18 steps at the main entrance. The game retains its existing 12-step upper flight."
     }
   ],
   "issues": [
     "The plan and mapped plinth set the bay spacing. Heights, lantern details, inner roofs, service openings and rooms seen through the glass are estimates. The catalogue eaves refer to the lower Henderson gallery.",
     "The pediment figures, lions, chariot and acanthus leaves are modelled in simplified relief. Banner artwork is an original illustration. Exhibitions and colours change.",
-    "Both side stair flights and the lions fit inside the original recesses. Their real landings project farther into the grounds. The original walking limits, forecourt and entrance positions remain fixed. Outer gates and railings are outside this building pass."
+    "Both side stair flights and the lions fit inside the original recesses. Their real landings project farther into the grounds. The original stair limit and entrance positions are fixed. The district separately renders the wall, piers and gates. Gate widths, ornament and opening angles are estimates. The graded forecourt meets the main gate at pavement level, omitting the five lower treads in the photograph."
   ],
-  "lastVerified": "2026-12-18"
+  "lastVerified": "2026-12-20"
 }

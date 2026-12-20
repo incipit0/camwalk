@@ -1,6 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { city, type Vec2, type Feature } from '../geo'
 import universityCentre, { centrePiers, centreProjection, riverFacing } from './blocks/w27411570'
+import { museumFlags } from './regional/fitzBoundary'
 import { foundationLevel } from './foundations'
 import { serviceGate, serviceYaw, gateSpan } from './blocks/dokettGate'
 import { sections, type Row } from './MarketLanes'
@@ -483,6 +484,35 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
   return [trim(a, b), trim(b, a)]
 }
 
+// Across Hobson's Conduit at the museum the flags bridge the runnel.
+// Project the covers onto both kerb sections at a mitre. Widths estimated
+// from the 17 July 2024 panorama in client/public/panoramas/fitzwilliam.jpg.
+function museumCovers(k: Kit, a: Edge, b: Edge, [x, z]: Vec2, [u, v]: Vec2, d: number) {
+  function section(s: number) {
+    const at: Edge = (n, h) => {
+      const p = a(n, h),
+        q = b(n, h)
+      return [p[0] + ((q[0] - p[0]) * s) / d, h, p[2] + ((q[2] - p[2]) * s) / d]
+    }
+    return [at(0.135, 0.046), at(0.169, -0.038), at(0.497, -0.038), at(0.53, 0.045)] as const
+  }
+  for (const [cx, cz, half] of [
+    [136.55, 376.09, 1.12],
+    [161.17, 403.3, 1.25],
+    [221.75, 468.8, 1.32],
+  ]) {
+    const centre = ((cx - x) * (u - x) + (cz - z) * (v - z)) / d
+    const lo = Math.max(0, centre - half),
+      hi = Math.min(d, centre + half)
+    if (hi <= lo) continue
+    const l = section(lo),
+      r = section(hi)
+    panel(k, l[0], l[3], r[3], r[0], grey, 0.135, lo - centre, 0.395, hi - lo)
+    if (lo > 0) panel(k, ...l, granite, 0, 0, 0.084, 0.395)
+    if (hi < d) panel(k, r[0], r[3], r[2], r[1], granite, 0, 0, 0.395, 0.084)
+  }
+}
+
 // Apply verge profiles to the actual mitres of the road mesh. Independent
 // rectangles at a side road would put paving on the driving lane.
 export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1, liftA = 0, liftB = 0) {
@@ -767,12 +797,14 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
   if (treatment === 'conduit') {
     // Hobson's Conduit runs south from the Mill Lane/Pembroke Street junction.
     // https://historicengland.org.uk/listing/the-list/list-entry/1408939
+    const museum = side === -1 && from[1] > 374 && from[1] < 478
     band(0.135, 0.169, 0.046, granite, -0.038)
-    band(0.169, 0.497, -0.038, 'metal:#36413b')
-    band(0.497, 0.53, -0.038, 'stone:#78746b', 0.045)
-    band(0.53, 0.645, 0.045, 'stone:#ada798')
+    band(0.169, 0.497, -0.038, museum ? 'stone:#64756e' : 'metal:#36413b')
+    band(0.497, 0.53, -0.038, museum ? granite : 'stone:#78746b', 0.045)
+    band(0.53, 0.645, 0.045, 'stone:#ada798', museum ? level : 0.045)
     inner = 0.645
-    if (d > 4)
+    if (museum) museumCovers(k, a, b, from, to, d)
+    else if (d > 4)
       for (let x = 2.54; x < d - 1; x += 6.6) {
         const left = a(0.38, 0),
           right = b(0.38, 0)
@@ -866,6 +898,7 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
     )
     panel(k, backA, a(far, -0.086), b(far, -0.086), backB, granite, 0, 0, 0.15, d)
   } else if (far > inner) band(inner, far, level, foot, 0.032, foot === york ? 0.87 : 1)
+  if (treatment === 'conduit' && side === -1) museumFlags(k, a(far, 0.032), b(far, 0.032), far, d, foot)
   if (treatment === 'mill') band(-0.237, -0.068, -0.001, 'flags:#aa9c8d', -0.001, 1.42)
   if (treatment === 'terrace') {
     // Very thin faded pairs visible beside the bins and along the wall.
