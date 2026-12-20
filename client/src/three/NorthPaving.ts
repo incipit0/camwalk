@@ -27,7 +27,15 @@ const iron = 'metal:#383633'
 // Project the loading bays back only where there is room for them.
 // south coordinate, west/east loading width, west/east pavement limit.
 const survey = [
-  [-477, 0, 0, 6, 5.4],
+  // Keep the flags continuous across the Chapel Court driveway.
+  [-477, 0, 0, 6.2, 5.4],
+  // Fit the four mitres of w169496345 to the low wall w158932507.
+  // Leave 35 mm beyond its centreline under the coping. The old edge
+  // ran up to 2.32 m into the chapel lawn. Keep the eastern interpolation.
+  [-473.01, 0, 0, 5.908, 5.446],
+  [-466.4, 0, 0, 5.556, 5.522],
+  [-452.55, 0, 0, 4.381, 5.682],
+  [-437.63, 0, 0, 6.358, 5.854],
   // A shallow border of small setts separates the slot from the
   // worn flags on the market side of the Great Gate (June 2018).
   [-425, 0, 0, 7.4, 6],

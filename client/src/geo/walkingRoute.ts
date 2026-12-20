@@ -40,6 +40,7 @@ import {
   streetClear,
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { johnsRails } from '../three/regional/johnsRails'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
@@ -1083,6 +1084,7 @@ for (const { id, point, tags } of city.pois) {
 }
 // Gate node n1443478323 lies directly on the collision wall.
 subjectPins.push({ point: [148.29, -10.47], pos: coreJunctions["Dead Man's Alley"] })
+const johnsWall = city.walls.find((wall) => wall.id === 'w158932507')!
 const gallery = new Set([privateGallery])
 const galleryView = resolveWaypoint('Bridge of Sighs')!.pos
 export function publicApproach(pos: Vec2): Vec2 {
@@ -1092,22 +1094,40 @@ export function publicApproach(pos: Vec2): Vec2 {
   // A click rounded to a CSS pixel at search zoom (4.4 px/m) can miss a
   // doorway by 16 cm. Only tolerate that error inside a blocked surface.
   // A custom pin on open pavement must keep its requested coordinates.
-  let nearest: Vec2 | undefined
+  let nearestPin: Vec2 | undefined
   let gap = 0.17
   for (const pin of subjectPins) {
     if (Math.abs(pin.point[0] - pos[0]) >= gap) continue
     const d = distance(pin.point, pos)
     if (d < 0.01) return pin.pos
     if (d < gap) {
-      nearest = pin.pos
+      nearestPin = pin.pos
       gap = d
     }
   }
-  if (nearest && !streetClear(...pos)) return nearest
+  if (nearestPin && !streetClear(...pos)) return nearestPin
   for (const obstacle of landmarkObstacles)
     if (distance(obstacle.pos, pos) <= obstacle.r) return obstacle.approach
   // A dropped pin directly on the stone should face the poem too.
   if (xuZhimoObstacles.some((o) => distance(o.pos, pos) <= o.r)) return xuZhimo.pos
+  // The First Court screen is behind the chapel lawn. A pin in the
+  // ironwork should show it from St John's Street. At the separate yard
+  // gate keep a blocked pin on the driveway side of the closed leaves.
+  if (pos[0] > 27 && pos[0] < 54 && pos[1] > -495 && pos[1] < -444) {
+    const rail = johnsRails.find((r) => occupies(...pos, r, 0.36))
+    if (rail && rail.part !== 'screen') return [50.1, -481.8]
+    // Project the inset screen and low coping onto the public flags.
+    const [a, b] = johnsWall.points
+    // Match the landing clearance around the whole wall, including its ends.
+    if (rail || nearest(...pos, a, b) < (0.36 + 0.14) ** 2) {
+      const dx = b[0] - a[0],
+        dz = b[1] - a[1]
+      const w = Math.hypot(dx, dz)
+      const along = ((pos[0] - a[0]) * dx + (pos[1] - a[1]) * dz) / w
+      const t = Math.max(0, Math.min(w, along))
+      return [a[0] + (t * dx - dz) / w, a[1] + (t * dz + dx) / w]
+    }
+  }
   // Keep a pin blocked by Nevile’s Gate on the Trinity Lane side.
   // A pin behind the original fence can still reach the enclosed court.
   if (occupies(...pos, nevileGate, 0.36)) {

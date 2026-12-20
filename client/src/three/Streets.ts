@@ -23,6 +23,7 @@ import { makeShelter } from './surfaceWear'
 import { walks } from './coveredWalks'
 import { xuPaths } from './XuPaths'
 import { collegeGateSpan } from './collegeGates'
+import { johnsBoundary } from './regional/johnsIronwork'
 import { paradeForecourt, paradeWall } from './ParadeWall'
 import { paradeCovers, paradeWear } from './ParadePaving'
 
@@ -104,6 +105,7 @@ export function ground(k: Kit) {
       if (f.id === 'w4273267' && a[1] > -424 && a[0] < 153) return
       if (f.id === 'w134521031' && Math.max(a[0], b[0]) > 82) return
       if (f.id === 'w166139327') return
+      if (f.id === 'w158932507') return johnsBoundary(k, a, b, w, yaw)
       if (collegeGateSpan(k, f, a, b, w, yaw)) return
       k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yaw, () => {
         if (f.id === 'w137041095')

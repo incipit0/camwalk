@@ -9,6 +9,7 @@ import { walks } from './coveredWalks'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
+import { johnsRails } from './regional/johnsRails'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -294,7 +295,7 @@ function cells(features: Feature[], margin = 1, width = 16) {
 // edges give CitySurface the two rail guards across the channel.
 export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
-export const regionalFurniture = [...stationFurniture, ...homertonRails, ...emmanuelRails]
+export const regionalFurniture = [...stationFurniture, ...homertonRails, ...emmanuelRails, ...johnsRails]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
   water = cells(waterAreas),
@@ -310,7 +311,7 @@ export function regionalCrossing(x: number, z: number, margin: number, accept?: 
       f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < (roadWidth(f) * 0.5 + margin) ** 2)
   )
 }
-const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083'].includes(w.id))
+const lowWalls = city.walls.filter((w) => ['w95406723', 'w95406726', 'w147488083', 'w158932507'].includes(w.id))
 // The enclosed Bridge of Sighs joins two private college buildings.
 // Its centre must not become an isolated public route or landing.
 export const privateGallery = 'w172186487'
