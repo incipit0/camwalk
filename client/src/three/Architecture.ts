@@ -17,6 +17,7 @@ import { courtEave, riverDrop } from './queensLevels'
 import { Box2, ShapeUtils, Vector2 } from 'three'
 import { city, type Feature, type Vec2 } from '../geo'
 import { inSections, rigid, type Kit } from './kit'
+import { coreFrontage, doorWidth } from './coreFrontage'
 import { foundationLevel, wallFooting } from './foundations'
 import { buildings, facadeRing, length, nearest, yawOf } from './streetPlan'
 
@@ -181,10 +182,18 @@ function arch(k: Kit, x: number, y: number, z: number, w: number, rise: number, 
   }
 }
 
-function doorway(k: Kit, x: number, width: number, college: boolean, paint: string) {
+function doorway(
+  k: Kit,
+  x: number,
+  width: number,
+  college: boolean,
+  paint: string,
+  fit?: { step: number; plinth: number }
+) {
   const y = college ? 2.124 : 2.31,
-    w = Math.min(width - 0.38, college ? 2.15 : 1.23)
-  k.at(x, 0, 0, 0, () => {
+    w = doorWidth(width, college)
+  const step = fit?.step ?? 0
+  k.at(x, step, 0, 0, () => {
     k.box(0, y / 2, 0.042, w + 0.355, y, 0.141, joint)
     k.box(0, y / 2, 0.117, w - 0.088, y, 0.067, paint)
     if (college) arch(k, 0, y, 0.158, w, 0.694, paint, chalk)
@@ -203,7 +212,9 @@ function doorway(k: Kit, x: number, width: number, college: boolean, paint: stri
         k.box(s * w * 0.223, t, 0.191, w * 0.309, 0.658, 0.039, paint)
       }
     }
-    k.box(0, 0.045, 0.152, w + 0.41, 0.09, 0.339, 'stone:#b9b5ad')
+    // A level threshold needs a solid riser at its downhill edge.
+    const drop = fit ? Math.max(0, step - fit.plinth) : 0
+    k.box(0, 0.045 - drop / 2, 0.152, w + (fit ? 0.43 : 0.41), 0.09 + drop, 0.339, 'stone:#b9b5ad')
     k.box(college ? 0.114 : w * 0.344, 1.014, 0.248, 0.078, 0.162, 0.071, '#bb9251')
     if (college) {
       k.box(0, 1.357, 0.22, 0.036, 2.714, 0.041, joint)
@@ -563,29 +574,6 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
         if ((shared.get(edgeId(a, v)) ?? 0) > 1) return
         const detail = (Math.abs(x) < 165 && z > -210 && z < 42) || queen || ref.startsWith('KINGS')
         const rich = detail && college && w > 4.2
-        if (rich) {
-          cornice(k, w, h - 0.046, old ? honey : rim)
-          for (let y = 1; y < n; y++) {
-            k.box(0, (h * y) / n - 0.089, 0.076, w, 0.12, 0.196, joint)
-            k.box(0, (h * y) / n, 0.101, w, 0.123, 0.263, old ? honey : rim)
-          }
-          if (flat && !queen) {
-            k.box(0, h + 0.324, 0, w, 0.688, 0.351, wall)
-            k.box(0, h + 0.677, 0, w, 0.102, 0.474, rim)
-          }
-        } else k.box(0, h - 0.14, 0.042, w, 0.24, 0.255, college ? rim : '#60584f')
-        // Keep architectural relief on side streets outside the core too.
-        // Batch the cast iron and stone across the district.
-        if (w > 4.2 && !old && !queen) {
-          const pipe = -w / 2 + 0.214
-          k.box(0, h - 0.126, 0.166, w, 0.097, 0.121, lead)
-          k.cyl(pipe, h / 2, 0.198, 0.049, 0.052, h - 0.112, lead, 8)
-          k.box(pipe, h - 0.36, 0.201, 0.204, 0.278, 0.19, lead)
-          k.box(pipe, 0.226, 0.174, 0.143, 0.452, 0.161, 'metal:#393738')
-          for (let l = 1; l < n; l++) k.box(pipe, (h * l) / n, 0.154, 0.172, 0.069, 0.223, lead)
-          k.box(0, 0.531, 0.081, w, 0.059, 0.163, college ? 'stone:#c5b698' : '#888077')
-        }
-        k.box(0, 0.27, 0.035, w, 0.54, 0.141, college ? 'stone:#afa699' : '#716861')
         const door = entrances.find((p) => nearest(p[0], p[1], a, v) < 0.025)
         // Fit the north range around the mapped St Edward’s Passage door.
         const northRange = b.id === 'w164853890' && door
@@ -603,19 +591,58 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
               : (w > 14 && college && detail) || (!college && w > 5 && id % 3 === 0)
                 ? Math.floor(bays / 2)
                 : -1
+        const doorX =
+          entry < 0 ? undefined : northRange ? length(a, northRange) - w / 2 : (entry + 0.5) * step - w / 2
+        const fit = coreFrontage(
+          k,
+          { a, b: v, w, h, x, z, yaw },
+          foundationLevel(footprint),
+          doorX,
+          step - 0.154,
+          college
+        )
+        const base = fit?.plinth ?? 0
+        const band =
+          fit?.band ??
+          ((y: number, z: number, h: number, d: number, tint: string) => k.box(0, y, z, w, h, d, tint))
+        if (rich) {
+          cornice(k, w, h - 0.046, old ? honey : rim)
+          for (let y = 1; y < n; y++) {
+            band((h * y) / n - 0.089, 0.076, 0.12, 0.196, joint)
+            band((h * y) / n, 0.101, 0.123, 0.263, old ? honey : rim)
+          }
+          if (flat && !queen) {
+            k.box(0, h + 0.324, 0, w, 0.688, 0.351, wall)
+            k.box(0, h + 0.677, 0, w, 0.102, 0.474, rim)
+          }
+        } else k.box(0, h - 0.14, 0.042, w, 0.24, 0.255, college ? rim : '#60584f')
+        // Keep architectural relief on side streets outside the core too.
+        // Batch the cast iron and stone across the district.
+        if (w > 4.2 && !old && !queen) {
+          const pipe = -w / 2 + 0.214
+          k.box(0, h - 0.126, 0.166, w, 0.097, 0.121, lead)
+          const outlet = fit?.outlet(pipe) ?? 0
+          k.cyl(pipe, (h + outlet) / 2, 0.198, 0.049, 0.052, h - 0.112 - outlet, lead, 8)
+          k.box(pipe, h - 0.36, 0.201, 0.204, 0.278, 0.19, lead)
+          k.box(pipe, 0.226 + outlet, 0.174, 0.143, 0.452, 0.161, 'metal:#393738')
+          for (let l = 1; l < n; l++) k.box(pipe, (h * l) / n, 0.154, 0.172, 0.069, 0.223, lead)
+          band(0.531, 0.081, 0.059, 0.163, college ? 'stone:#c5b698' : '#888077')
+        }
+        band(0.27 + base / 2, 0.035, 0.54 - base, 0.141, college ? 'stone:#afa699' : '#716861')
         for (let j = 0; j < bays; j++) {
           const u = (j + 0.5) * step - w / 2
-          if (j === entry)
-            doorway(
-              k,
-              northRange ? length(a, northRange) - w / 2 : u,
-              step - 0.154,
-              college,
-              college ? oak : paints[id % paints.length]
-            )
+          if (j === entry && doorX !== undefined)
+            doorway(k, doorX, step - 0.154, college, college ? oak : paints[id % paints.length], fit)
           for (let l = j === entry ? 1 : 0; l < n; l++) {
-            const y = (l + 0.53) * height,
+            let y = (l + 0.53) * height,
               wh = Math.max(0.86, Math.min(height * 0.58, 2.65) - l * 0.076)
+            if (fit && (!l || (l === 1 && j === entry))) {
+              // Leave the head in line with the other lights. Only raise the sill.
+              const trim = Math.max(0, fit.sill(u, win, l === 1) - (y - wh / 2))
+              wh -= trim
+              if (wh < 0.4) continue
+              y += trim / 2
+            }
             if (old && w > 3.34) {
               surround(k, u, y, win, wh)
               continue
@@ -645,7 +672,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
           }
           if (rich && !old) {
             const clearJamb = northRange && j === entry + 1 ? 0.18 : 0
-            k.box(u - step / 2 + clearJamb, h / 2, 0.102, 0.231, h, 0.296, rim)
+            k.box(u - step / 2 + clearJamb, (h + base) / 2, 0.102, 0.231, h - base, 0.296, rim)
           }
         }
         if (w > 8 && rise > 0 && id % 4 !== 1) {
