@@ -200,7 +200,9 @@ function FetchDetail({ pack }: { pack: DetailPack }) {
   return null
 }
 
-export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
+type NeighbourhoodProps = { sample?: RoofSampler; preparedGround?: T.Group }
+
+export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {}) {
   const blocks = useMemo(
     () => (sample ? districts.map((d) => ({ ...d, ...inSections((k) => d.sections(k, sample)) })) : districts),
     [sample]
@@ -246,7 +248,7 @@ export function Neighbourhood({ sample }: { sample?: RoofSampler } = {}) {
   return (
     <>
       <primitive object={stream.root} />
-      <Model terrain paint={ground} />
+      <Model terrain paint={ground} prepared={preparedGround} />
       {packs.map((pack) => (
         <FetchDetail key={pack.key} pack={pack} />
       ))}

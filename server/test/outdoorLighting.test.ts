@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
 import { probeScale, surface } from '../../client/src/three/materials'
-import { loadOutdoorMap } from '../../client/src/three/Sky'
+import { loadOutdoorMap, outdoorProbe } from '../../client/src/three/Sky'
 import { outdoor } from '../../client/src/three/textureURL'
 import { optionalMap } from '../../client/src/three/usePhoto'
 
@@ -75,4 +75,51 @@ test('Window glass decodes the probe reflection without amplifying the blinds', 
   assert.match(shader.fragmentShader, /textureCubeUV\(envMap,.*\.rgb\*envMapIntensity;/)
   assert.match(shader.fragmentShader, /curtain\*.*envMapIntensity\/probeScale/)
   glass.dispose()
+})
+
+test('The static reflection releases its staging textures and rebuilds after WebGL loss', (t) => {
+  const scene = new T.Scene()
+  const source = new T.Texture()
+  const released = t.mock.fn()
+  const freed = t.mock.fn()
+  source.addEventListener('dispose', released)
+  const filter = t.mock.method(T.PMREMGenerator.prototype, 'fromEquirectangular', (texture: T.Texture) => {
+    assert.equal(texture, source)
+    const target = new T.WebGLRenderTarget()
+    target.addEventListener('dispose', freed)
+    return target
+  })
+  const scratch = t.mock.method(T.PMREMGenerator.prototype, 'dispose')
+  let lost = false
+  const gl = { compile() {}, getContext: () => ({ isContextLost: () => lost }) } as unknown as T.WebGLRenderer
+  const probe = outdoorProbe(scene, source)
+  probe.release()
+  probe.prepare(gl)
+  const first = scene.environment
+  assert.ok(first)
+  scene.environmentIntensity = 0.5
+  probe.prepare(gl)
+  assert.equal(scene.environment, first)
+  assert.equal(filter.mock.callCount(), 1)
+  assert.equal(released.mock.callCount(), 1)
+  assert.equal(scratch.mock.callCount(), 1)
+  assert.equal(freed.mock.callCount(), 0)
+
+  lost = true
+  probe.release()
+  probe.prepare(gl)
+  assert.equal(scene.environment, null)
+  assert.equal(freed.mock.callCount(), 1)
+  lost = false
+  probe.prepare(gl)
+  assert.ok(scene.environment && scene.environment !== first)
+  assert.equal(filter.mock.callCount(), 2)
+  assert.equal(released.mock.callCount(), 2)
+  assert.equal(scratch.mock.callCount(), 2)
+  const another = new T.Texture()
+  scene.environment = another
+  probe.release()
+  probe.release()
+  assert.equal(scene.environment, another)
+  assert.equal(freed.mock.callCount(), 2)
 })

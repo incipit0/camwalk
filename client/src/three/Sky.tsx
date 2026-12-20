@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo } from 'react'
-import { useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import { nightGlow, probeScale, wetness } from './materials'
@@ -61,9 +61,49 @@ export function preloadLighting() {
   useLoader.preload(OutdoorLoader, maps)
 }
 
+// The city uses one fixed reflection. Keep its filtered CubeUV map and
+// release the full-size scratch target and source upload after baking.
+// The loader retains the image for WebGL context recovery.
+export function outdoorProbe(scene: T.Scene, source: T.Texture) {
+  let target: T.WebGLRenderTarget | undefined
+  return {
+    prepare(gl: T.WebGLRenderer) {
+      if (target || gl.getContext().isContextLost()) return
+      const generator = new T.PMREMGenerator(gl)
+      try {
+        target = generator.fromEquirectangular(source)
+        scene.environment = target.texture
+      } finally {
+        generator.dispose()
+        source.dispose()
+      }
+    },
+    release() {
+      if (!target) return
+      if (scene.environment === target.texture) scene.environment = null
+      target.dispose()
+      target = undefined
+    },
+  }
+}
+
 export function useSky(night: boolean, rain: boolean) {
   const [light, sky] = useLoader(OutdoorLoader, maps)
   const scene = useThree((s) => s.scene)
+  const canvas = useThree((s) => s.gl.domElement)
+  const probe = useMemo(() => light.texture && outdoorProbe(scene, light.texture), [scene, light])
+  // Bake before the first scene compile, never during React render or a
+  // weather change. The first recovered frame rebuilds a lost target.
+  useFrame(({ gl }) => probe?.prepare(gl), -1)
+  useLayoutEffect(() => {
+    if (!probe) return
+    canvas.addEventListener('webglcontextlost', probe.release)
+    return () => {
+      canvas.removeEventListener('webglcontextlost', probe.release)
+      probe.release()
+    }
+  }, [canvas, probe])
+
   const uniforms = useMemo(
     () => ({
       panorama: { value: sky.texture },
@@ -76,8 +116,6 @@ export function useSky(night: boolean, rain: boolean) {
 
   useLayoutEffect(() => {
     uniforms.intensity.value = rain ? 0.42 : 0.685
-    if (light.texture) light.texture.mapping = T.EquirectangularReflectionMapping
-    scene.environment = light.texture
     probeScale.value = light.prepared ? outdoor.range : 1
     scene.environmentIntensity = probeScale.value * (night ? 0.115 : rain ? 0.54 : 0.46)
     nightGlow.value = night ? 1 : 0
@@ -88,7 +126,6 @@ export function useSky(night: boolean, rain: boolean) {
         ? null
         : new T.Color(rain ? '#aab5b9' : '#cbd8e1')
     return () => {
-      scene.environment = null
       scene.background = null
       scene.environmentIntensity = 1
       probeScale.value = 1

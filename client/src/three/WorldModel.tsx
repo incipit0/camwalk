@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import type { Group } from 'three'
 import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { RigidBody, useAfterPhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier'
@@ -25,6 +26,8 @@ import { preloadPhoto } from './usePhoto'
 import { startupMark } from './startup'
 import { beginUploads, endUploads } from './firstUpload'
 import { preloadSurfaceColours } from './materials'
+import { build, disposeGroup, terrain } from './kit'
+import { ground } from './Streets'
 
 const url = '/models/cambridge.glb'
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -116,20 +119,22 @@ function ExportedCity({ children, onIncompatible }: { children: ReactNode; onInc
     </Foundation>
   )
 }
-// Room and voice changes update the players. Keep the scenery elements stable
-// so only their own camera, asset and physics updates revisit these subtrees.
-const scenery = (
-  <>
-    <Neighbourhood />
-    <Pembroke />
-  </>
-)
 const market = <MarketLife />
 
-function LocalCity({ children }: { children: ReactNode }) {
+function LocalCity({ floor, children }: { floor?: Group; children: ReactNode }) {
   // Trees reads this same loader cache near the end of Neighbourhood. Suspend
   // here first so the initial texture wait doesn't discard a whole city build.
   useTreeTextures()
+  // Keep scenery stable when room and voice updates reach the players.
+  const scenery = useMemo(
+    () => (
+      <>
+        <Neighbourhood preparedGround={floor} />
+        <Pembroke />
+      </>
+    ),
+    [floor]
+  )
   return (
     <>
       {scenery}
@@ -173,6 +178,7 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
       controller.abort()
     }
   }, [gl])
+  const [prepare, setPrepare] = useState(false)
   // These two frontages are always mounted in the procedural city. Start
   // decoding them while the ground and districts are built. A slow photo
   // still suspends only its own elevation, and a GLB needs none of them.
@@ -186,11 +192,20 @@ export function WorldModel({ night, rain, children }: { night: boolean; rain: bo
     for (const { no } of paradePhotos) preloadPhoto('/parade-photo/' + no + '.jpg')
     for (const [name] of chapelSurvey) preloadPhoto('/chapel/' + name + '.jpg')
     preloadSurfaceColours()
+    // Let the browser dispatch the image requests before assembling the ground.
+    const timer = setTimeout(() => setPrepare(true), 0)
+    return () => clearTimeout(timer)
   }, [custom])
-  if (custom === undefined) return null
+  // Build once outside the sky and tree Suspense boundary while their
+  // images load. Own the group here so a cancelled join can release it.
+  const floor = useMemo(() => (prepare ? build((k) => terrain(k, () => ground(k))) : undefined), [prepare])
+  useEffect(() => {
+    if (floor) return () => disposeGroup(floor)
+  }, [floor])
+  if (custom === undefined || (!custom && !floor)) return null
   // Mount the player only once its ground exists. Entering a room never
   // changes the selected model, camera, or physics world.
-  const local = <LocalCity>{children}</LocalCity>
+  const local = <LocalCity floor={floor}>{children}</LocalCity>
   return (
     <Suspense fallback={null}>
       <Sunlight night={night} rain={rain}>

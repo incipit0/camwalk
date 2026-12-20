@@ -240,7 +240,6 @@ export function Optics() {
       renderer.renderLists.dispose()
       fx.dispose()
       releaseSharedTextures()
-      scene.environment?.dispose()
       const materials = new Set<T.Material>()
       scene.traverse((object) => {
         if (object instanceof T.DirectionalLight) object.shadow.map?.dispose()
