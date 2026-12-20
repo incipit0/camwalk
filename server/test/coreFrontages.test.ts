@@ -7,6 +7,7 @@ import david from '../../client/src/three/blocks/r2196957'
 import franco from '../../client/src/three/blocks/w1288730360'
 import johnLewis from '../../client/src/three/blocks/w40937939'
 import laundress from '../../client/src/three/blocks/w136330938'
+import library from '../../client/src/three/blocks/w107708973'
 import theatre from '../../client/src/three/blocks/w165500554'
 import tailors from '../../client/src/three/blocks/w157588880'
 import { guildReturn } from '../../client/src/three/Guildhall'
@@ -314,6 +315,34 @@ test('The Peterhouse downpipe reaches the Granta Place end of the range', () => 
   const ground = walkHeight(...at(pipe, 0.25))
   assert.ok(ground < level - 2)
   assert.ok(Math.abs(level + fit.outlet(pipe) - ground) < 0.04)
+})
+
+test('Ward Library basement openings clear the rising lane and the Granta Place service apron', () => {
+  for (const [a, b, lights, doors] of [
+    [10, 9, 6, 2],
+    [0, 10, 4, 0],
+  ]) {
+    const { k, above, paint } = facade(library, a, b, 'district', 6.7)
+    let panes = 0,
+      leaves = 0
+    k.box = (u, y, z, w, h, d, finish) => {
+      if (y >= 0) return
+      const door = finish === 'metal:#383734'
+      if (!door && !/^(sash|grate):/.test(finish)) return
+      if (door) leaves++
+      else panes++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const gap = above(u + dx, y - h / 2, z + d / 2)
+        assert.ok(door ? gap <= 0 && gap > -0.1 : gap > 0.22 && gap < 0.86)
+      }
+    }
+    k.cyl = (u, y, z, _top, _bottom, h) => {
+      const gap = above(u, y - h / 2, z)
+      assert.ok(gap > -0.09 && gap < 0.012)
+    }
+    paint()
+    assert.deepEqual([panes, leaves], [lights, doors])
+  }
 })
 
 test('The high corner of the Arts School threshold clears the crossfall', () => {

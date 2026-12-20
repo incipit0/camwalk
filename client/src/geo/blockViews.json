@@ -12,6 +12,7 @@
   {"id":"w1039074774","name":"Rudy’s Pizza Napoletana","pos":[334.11,-83.07],"view":[328.52,-80.35],"pitch":0.1907,"aliases":["6 St Andrew’s Street","6 Saint Andrew’s Street","Rudy’s","Rudy’s Pizza"],"connected":true},
   {"id":"w1039074775","name":"Barclays","pos":[347.42,-65.26],"view":[338.38,-60.57],"pitch":0.2919,"aliases":["9–11 St Andrew’s Street","9 St Andrew’s Street","10 St Andrew’s Street","11 St Andrew’s Street","9-11 Saint Andrew’s Street","Barclays Bank","Former Head Post Office"],"connected":true},
   {"id":"w104421677","name":"Little St Mary's Church","pos":[75.2,288.7],"view":[60.6,304.7],"pitch":0.2517,"aliases":[],"connected":true},
+  {"id":"w107708973","name":"Ward Library · Granta Place","pos":[-76.73,343.22],"view":[-63.28,344.89],"pitch":0.1262,"aliases":["Peterhouse Library and Theatre","Ward Library","Granta Place"],"connected":true},
   {"id":"w1080560696","name":"Sahara","pos":[49.32,-123.56],"view":[50.08,-119.22],"pitch":0.14,"aliases":["3 St Mary’s Passage"],"connected":true},
   {"id":"w1099847936","name":"Giles & Co · 4 Trinity Street","pos":[32.24,-199.12],"view":[36.16,-196.83],"pitch":0.119,"aliases":["Giles and Co","Giles & Co","4 Trinity Street"],"connected":true},
   {"id":"w1099847938","name":"3 Trinity Street","pos":[30.76,-191.18],"view":[35.06,-190.02],"pitch":0.0811,"aliases":[],"connected":true},

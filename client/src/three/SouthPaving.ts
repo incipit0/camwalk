@@ -384,6 +384,10 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
     }
     return null
   }
+  if (id === 'w143722827' && side === 1 && a(0, 0)[0] < -70) {
+    // Drop the short library return to meet the flush Granta Place apron.
+    return [(offset, y) => a(offset, y > 0 ? y * 0.08 : y), b]
+  }
   if (!['w3993100', 'w24448524', 'w143476477', 'w3993065'].includes(id)) return [a, b]
   // Mill Lane and Pembroke Street meet Trumpington at one mapped node.
   // Trim only the four shared mitres at this junction, tapering the cut
@@ -2160,6 +2164,14 @@ export function southPaving(k: Kit) {
   pembrokeStreet(k)
   corpusFurniture(k)
   wheelerCorner(k)
+  // Ward Library (w107708973). The western doors open straight onto
+  // asphalt. Fill to the left edge of regional way w586117612 below
+  // the lane return. The two estimates share the bend in Granta Place.
+  // https://www.greatercambridgeplanning.org/media/s2poqswe/granta-place.pdf#page=1
+  const turn: Vec2 = [-52.57, 360.76]
+  const wall: Vec2 = [-50.84, 359.68]
+  k.convexGround([[-71.24, 341.8], turn, wall, [-67.11, 339.79]], -0.002, 'asphalt:#afa9a0')
+  k.convexGround([turn, [-47.08, 367.41], [-45.42, 366.18], wall], -0.002, 'asphalt:#afa9a0')
   // Behind the kerbs at Peas Hill, carry the service court into the
   // Guildhall recess (w5094872). Tuck its estimated edges 10 mm
   // below the flags on Wheeler Street and the two Peas Hill returns.
