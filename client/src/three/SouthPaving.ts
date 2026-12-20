@@ -181,7 +181,8 @@ export const southRoad: Record<string, Street> = {
     left: 1.44,
     right: 0.76,
     paving: grey,
-    unlined: true,
+    // Thin paired lines run to the bollards on both sides of the cycle link.
+    treatment: 'mary',
   },
   w3993098: tennis,
   w1463083908: tennis,
@@ -385,8 +386,14 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
     return null
   }
   if (id === 'w143722827' && side === 1 && a(0, 0)[0] < -70) {
-    // Drop the short library return to meet the flush Granta Place apron.
-    return [(offset, y) => a(offset, y > 0 ? y * 0.08 : y), b]
+    // Lower the return to the Granta Place apron. Cut the two paint
+    // strokes square to the kerb so they stop at the same end as the flags.
+    const [x, , z] = a(0, 0),
+      [u, , v] = b(0, 0)
+    const d = Math.hypot(u - x, v - z)
+    const end: Edge = (s, y) =>
+      s < -0.21 ? [x + (s * (z - v)) / d, y, z + (s * (u - x)) / d] : a(s, y > 0 ? y * 0.08 : y)
+    return [end, b]
   }
   if (!['w3993100', 'w24448524', 'w143476477', 'w3993065'].includes(id)) return [a, b]
   // Mill Lane and Pembroke Street meet Trumpington at one mapped node.
@@ -800,7 +807,7 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
     if (side === -1) band(-1.75, -1.717, -0.003, 'asphalt:#9d9386')
   }
   if (treatment === 'cycle' && side === 1 && d > 2) band(-1.34, -1.262, 0.002, 'marking:#eeeade')
-  if (treatment === 'mary' && side === 1 && d > 3) band(-1.03, -0.88, -0.004, 'asphalt:#99958d')
+  if (road === southRoad.w3993082 && side === 1 && d > 3) band(-1.03, -0.88, -0.004, 'asphalt:#99958d')
   if (treatment === 'silver' && start[0] < -122 && start[0] > -167 && d > 2)
     band(-0.224, -0.164, 0.002, 'marking:#ded9cb')
   // Break long kerb edges into granite lengths, with occasional grated drains.
@@ -2170,8 +2177,27 @@ export function southPaving(k: Kit) {
   // https://www.greatercambridgeplanning.org/media/s2poqswe/granta-place.pdf#page=1
   const turn: Vec2 = [-52.57, 360.76]
   const wall: Vec2 = [-50.84, 359.68]
-  k.convexGround([[-71.24, 341.8], turn, wall, [-67.11, 339.79]], -0.002, 'asphalt:#afa9a0')
-  k.convexGround([turn, [-47.08, 367.41], [-45.42, 366.18], wall], -0.002, 'asphalt:#afa9a0')
+  const tar = 'asphalt:#c6c1b7'
+  k.convexGround([[-71.24, 341.8], turn, wall, [-67.11, 339.79]], -0.002, tar)
+  k.convexGround([turn, [-47.08, 367.41], [-45.42, 366.18], wall], -0.002, tar)
+  // Estimate the dark edge and the worn lines from the library wall.
+  const library = city.buildings.find((f) => f.id === 'w107708973')!
+  const a = library.points[10],
+    b = library.points[9]
+  k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    const d = length(a, b)
+    k.convexGround(
+      [
+        [0.12, 0],
+        [0.12, 0.23],
+        [d, 0.23],
+        [d, 0],
+      ],
+      0.001,
+      'asphalt:#817b70'
+    )
+    for (const v of [0.31, 0.445]) k.box(d / 2, 0, v, d, 0.002, 0.036, 'marking:#baa46e')
+  })
   // Behind the kerbs at Peas Hill, carry the service court into the
   // Guildhall recess (w5094872). Tuck its estimated edges 10 mm
   // below the flags on Wheeler Street and the two Peas Hill returns.

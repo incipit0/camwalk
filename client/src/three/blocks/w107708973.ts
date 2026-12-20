@@ -13,7 +13,7 @@ const sill = 'portland:#c9c3af'
 
 export default {
   id,
-  name: 'Ward Library · Granta Place',
+  name: 'Ward Library service frontage',
   view: [-76.73, 343.22, -63.28, 344.89, 3.4],
   facade(k, face) {
     // Only the two returns at the north-west corner of PET029.
@@ -26,6 +26,8 @@ export default {
     k.box(0, (h + base) / 2, 0.013, w + 0.032, h - base, 0.058, 'stock:#ccbea5')
     k.box(0, h - 0.082, 0.058, w, 0.164, 0.118, 'stone:#938977')
     k.box(0, 0.45, 0.042, w, 0.072, 0.067, 'stock:#a6977f')
+    // Rain staining beneath the projecting course and over the lower window heads.
+    k.box(0, 0.377, 0.036, w, 0.074, 0.021, 'stock:#998975')
 
     function drain(u: number) {
       const low = fit?.outlet(u) ?? 0
@@ -56,6 +58,10 @@ export default {
         const low = streetThreshold(k, id, face, u, 0.15) - 0.045
         k.box(u, (0.143 + low) / 2, 0.06, 1.45, 0.143 - low, 0.076, iron)
         k.box(u, 0.247, 0.058, 1.726, 0.185, 0.082, head)
+        // Follow the sill rather than the eaves for the handle and kick plate.
+        k.box(u, low + 0.122, 0.104, 1.394, 0.167, 0.015, 'metal:#494741')
+        k.box(u + 0.56, low + 1.046, 0.119, 0.058, 0.264, 0.045, 'metal:#b3ad9b')
+        if (d === 9.45) k.box(u, low + 1.59, 0.104, 0.233, 0.126, 0.015, '#dfd8c7')
       }
     }
     for (const d of [2.18, 9.45, 15.98, 20.29, 26.58, 31.29])
@@ -63,7 +69,9 @@ export default {
     for (let j = 0; j < 10; j++) {
       const u = at(2.98 + j * 3.19)
       if (j === 6 || j === 5) continue
-      light(u, h - 1.2, 0.647, 0.91, 'grate:#413c35')
+      light(u, h - 1.2, 0.647, 0.91, 'grate:#302f2c')
+      for (let slat = -2; slat <= 2; slat++)
+        k.box(u, h - 1.2 + 0.152 * slat, 0.093, 0.635, 0.047, 0.035, 'metal:#5e584e', 0.34)
     }
     // The projecting white oriel sits above one of the basement openings.
     const bay = at(23.37)
