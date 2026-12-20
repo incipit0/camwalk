@@ -334,3 +334,21 @@ test('Opposite kerb ramps retain their area without a collapsed triangle at eith
   }
   assert.ok(Math.abs(area - 1.2) < 0.0001)
 })
+
+test('Discarded imports release textures once across slots and meshes, preserving shared maps', () => {
+  const color = new T.Texture()
+  const details = new T.Texture()
+  const shared = new T.Texture()
+  shared.userData.shared = true
+  const glass = new T.MeshStandardMaterial({ map: color, normalMap: details, roughnessMap: details })
+  const trim = new T.MeshStandardMaterial({ map: shared, metalnessMap: details })
+  const geometry = new T.BoxGeometry()
+  const root = new T.Group().add(new T.Mesh(geometry, [glass, trim]), new T.Mesh(geometry, glass))
+  const disposed: string[] = []
+  for (const [name, item] of Object.entries({ color, details, shared, glass, trim, geometry })) {
+    item.addEventListener('dispose', () => disposed.push(name))
+  }
+  disposeGroup(root, 'imported')
+  assert.deepEqual(disposed.sort(), ['color', 'details', 'geometry', 'glass', 'trim'])
+  shared.dispose()
+})

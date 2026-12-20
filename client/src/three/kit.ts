@@ -774,7 +774,7 @@ export function beginBuild(sections: (k: Kit) => Iterator<void>) {
       return kit.finish()
     })
 }
-export function disposeGroup(root: T.Object3D) {
+export function disposeGroup(root: T.Object3D, source: 'kit' | 'imported' = 'kit') {
   const mats = new Set<T.Material>()
   const geometries = new Set<T.BufferGeometry>()
   root.traverse((obj) => {
@@ -785,8 +785,14 @@ export function disposeGroup(root: T.Object3D) {
     }
   })
   for (const geometry of geometries) geometry.dispose()
+  // Kit materials borrow their normal and roughness maps. Imported
+  // materials can own those maps and share one texture across slots.
+  const maps = source === 'imported' ? new Set<T.Texture>() : undefined
   for (const m of mats) {
-    if ('map' in m && m.map instanceof T.Texture && !m.map.userData.shared) m.map.dispose()
+    if (maps) {
+      for (const value of Object.values(m)) if (value instanceof T.Texture) maps.add(value)
+    } else if ('map' in m && m.map instanceof T.Texture && !m.map.userData.shared) m.map.dispose()
     m.dispose()
   }
+  if (maps) for (const map of maps) if (!map.userData.shared) map.dispose()
 }

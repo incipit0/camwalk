@@ -105,6 +105,16 @@ function Foundation({
 }
 function ExportedCity({ children, onIncompatible }: { children: ReactNode; onIncompatible: () => void }) {
   const { scene } = useGLTF(url)
+  const rejected = useRef<Group | null>(null)
+  useEffect(() => {
+    return () => {
+      // A primitive stays in the loader cache after it detaches. Drop only
+      // a rejected floor, before the bundled city takes its place.
+      if (rejected.current !== scene || scene.parent) return
+      useGLTF.clear(url)
+      disposeGroup(scene, 'imported')
+    }
+  }, [scene])
   const usable = useMemo(() => {
     let triangles = false
     scene.traverse((object) => {
@@ -114,7 +124,13 @@ function ExportedCity({ children, onIncompatible }: { children: ReactNode; onInc
   }, [scene])
   if (!usable) throw new Error('The Cambridge model needs mesh geometry.')
   return (
-    <Foundation mesh={<primitive object={scene} dispose={null} />} onIncompatible={onIncompatible}>
+    <Foundation
+      mesh={<primitive object={scene} dispose={null} />}
+      onIncompatible={() => {
+        rejected.current = scene
+        onIncompatible()
+      }}
+    >
       {children}
     </Foundation>
   )
