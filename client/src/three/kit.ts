@@ -419,6 +419,32 @@ export class Kit {
     batch.instances.push({ matrix, color })
   }
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, rx = 0, ry = 0, rz = 0) {
+    // Project painted dashes and stencils onto the same facets as the
+    // carriageway. A chord through a fold can bury half the stripe. Keep
+    // vertical kerb ticks and the raised toucan platforms as solid objects.
+    if (
+      this.level === true &&
+      !rx &&
+      !rz &&
+      h <= 0.01 &&
+      color.startsWith('marking:') &&
+      y + this.base.elements[13] <= 0.04
+    ) {
+      const a = w / 2,
+        b = d / 2
+      return this.at(x, y + h / 2, z, ry, () =>
+        this.convexGround(
+          [
+            [-a, -b],
+            [-a, b],
+            [a, b],
+            [a, -b],
+          ],
+          0,
+          color
+        )
+      )
+    }
     this.instance('box', () => new T.BoxGeometry(), [x, y, z], [w, h, d], color, this.turn(rx, ry, rz))
   }
   cyl(

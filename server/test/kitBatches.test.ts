@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
+import { terrainHeight } from '@camwalk/shared'
 import { build, disposeGroup, Kit, terrain } from '../../client/src/three/kit'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
@@ -305,6 +306,33 @@ test('Live plain Kit triangles keep their geometry and pack only the attributes 
       }
     }
   }
+})
+
+test('The Jesus Lane centre dash follows the asphalt over the survey fold at Park Street', (t) => {
+  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  const yaw = Math.atan2(-11.21, -13.35)
+  const group = build((k) => {
+    terrain(k, () =>
+      k.at(201.57, -0.008, -484.54, yaw, () => {
+        k.box(0.91, 0.005, 0, 1.94, 0.002, 0.091, 'marking:#dfddd3')
+        // The small vertical restriction ticks on the kerb are still solid.
+        k.box(0.075, 0.019, 2.97, 0.065, 0.037, 0.01, 'marking:#d1b467')
+      })
+    )
+  })
+  t.after(() => disposeGroup(group))
+  group.updateMatrixWorld()
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  for (let i = 0; i < 37; i++) {
+    const x = 201.57 + 0.05 * i * Math.cos(yaw),
+      z = -484.54 - 0.05 * i * Math.sin(yaw)
+    const ground = terrainHeight(x, z)
+    ray.ray.origin.set(x, ground + 1, z)
+    const [dash] = ray.intersectObject(group)
+    assert.ok(dash && Math.abs(dash.point.y - ground + 0.002) < 0.00001)
+  }
+  const tick = group.children.find((obj) => obj instanceof T.InstancedMesh)
+  assert.equal(tick?.count, 1)
 })
 
 test('Opposite kerb ramps retain their area without a collapsed triangle at either tip', (t) => {
