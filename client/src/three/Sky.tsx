@@ -96,13 +96,17 @@ export function useSky(night: boolean, rain: boolean) {
   // weather change. The first recovered frame rebuilds a lost target.
   useFrame(({ gl }) => probe?.prepare(gl), -1)
   useLayoutEffect(() => {
-    if (!probe) return
-    canvas.addEventListener('webglcontextlost', probe.release)
-    return () => {
-      canvas.removeEventListener('webglcontextlost', probe.release)
-      probe.release()
+    const release = () => {
+      probe?.release()
+      // The cached sky is a shader uniform, outside Optics' direct texture walk.
+      sky.texture?.dispose()
     }
-  }, [canvas, probe])
+    canvas.addEventListener('webglcontextlost', release)
+    return () => {
+      canvas.removeEventListener('webglcontextlost', release)
+      release()
+    }
+  }, [canvas, probe, sky])
 
   const uniforms = useMemo(
     () => ({
