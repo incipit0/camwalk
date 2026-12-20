@@ -9,6 +9,7 @@ import {
   camDeckHeight,
   cityBoundary,
   coats,
+  poseVersion,
   spawn,
   teleportDistance,
   terrainHeight,
@@ -64,9 +65,9 @@ async function setup(t: TestContext, filename = ':memory:', now = Date.now) {
   const address = world.http.address()
   assert(address && typeof address !== 'string')
   const url = 'http://127.0.0.1:' + address.port
-  function connect(session?: string): Visitor {
+  function connect(session?: string, coordinates: { poseVersion?: number } = { poseVersion }): Visitor {
     const client: Visitor = io(url, {
-      auth: { session },
+      auth: { session, ...coordinates },
       reconnection: false,
       transports: ['websocket'],
       ackTimeout: 3000,
@@ -271,7 +272,7 @@ test('walkers in range follow distance across zones even with voice off and equa
   const far = (await join('Edith', 'market')).socket
   const origin = { ...spawn('parade', 0), x: 29 }
   // Exactly 25 m from the origin, across the area boundary.
-  far.emit('move', { ...origin, x: 53, y: 7 })
+  far.emit('move', { ...origin, x: 53, y: origin.y + 7 })
   await far.emitWithAck('follow', 'nobody')
   viewer.emit('move', origin)
   viewer.emit('voice', true, 'nearby', true)
@@ -287,6 +288,22 @@ test('walkers in range follow distance across zones even with voice off and equa
   const alone = next(viewer, 'walkersInRange')
   far.disconnect()
   assert.deepEqual(await alone, [[]])
+})
+
+test('clients using incompatible coordinates cannot enter the walk or affect the online count', async (t) => {
+  const { connect } = await setup(t)
+  const profile = { name: 'Ada', coat: coats.Moss }
+  for (const client of [{}, { poseVersion: poseVersion + 1 }]) {
+    const old = connect(undefined, client)
+    const reply = await old.emitWithAck('join', profile)
+    assert('error' in reply && /Refresh/.test(reply.error))
+  }
+  const current = connect()
+  const count = next(current, 'onlineCount')
+  const reply = await current.emitWithAck('join', profile)
+  assert('room' in reply)
+  assert.equal(reply.room.members[0].y, spawn('parade', 0).y)
+  assert.deepEqual(await count, [1])
 })
 
 test('outdated tabs must refresh before entering the shared walk', async (t) => {

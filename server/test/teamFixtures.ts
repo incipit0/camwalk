@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { io, type Socket } from 'socket.io-client'
-import { coats, type ClientEvents, type ConnectionEntry, type Room, type ServerEvents } from '@camwalk/shared'
+import {
+  coats,
+  poseVersion,
+  type ClientEvents,
+  type ConnectionEntry,
+  type Room,
+  type ServerEvents,
+} from '@camwalk/shared'
 
 type Account = { token?: string; playerId?: string }
 
@@ -54,7 +61,7 @@ export async function joinWalker(url: string, name: string, team?: 'host' | Walk
     invitation = await inviteFriend(url, team.account, account, team.room.code)
   }
   const socket: Socket<ServerEvents, ClientEvents> = io(url, {
-    auth: { session: account?.token },
+    auth: { session: account?.token, poseVersion },
     transports: ['websocket'],
     reconnection: false,
     ackTimeout: 3000,

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { after, test, type TestContext } from 'node:test'
 import Database from 'better-sqlite3'
 import { io, type Socket } from 'socket.io-client'
-import { coats, type ClientEvents, type ServerEvents } from '@camwalk/shared'
+import { coats, poseVersion, type ClientEvents, type ServerEvents } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { emailSender, normalizeEmail } from '../src/verification'
 import type { AuthServices } from '../src/accounts'
@@ -80,7 +80,7 @@ async function server(t: TestContext, file = ':memory:', options: AuthServices =
 
 function connect(t: TestContext, url: string, session: string) {
   const socket: Socket<ServerEvents, ClientEvents> = io(new URL(url).origin, {
-    auth: { session },
+    auth: { session, poseVersion },
     transports: ['websocket'],
     reconnection: false,
     ackTimeout: 3000,

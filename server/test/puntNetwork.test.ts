@@ -5,6 +5,7 @@ import { io, type Socket } from 'socket.io-client'
 import {
   coats,
   hireBerths,
+  poseVersion,
   puntReturnMs,
   puntSeat,
   type ClientEvents,
@@ -66,6 +67,7 @@ async function setup(t: TestContext) {
   const url = 'http://127.0.0.1:' + address.port
   return async (name: string) => {
     const socket: Socket<ServerEvents, ClientEvents> = io(url, {
+      auth: { poseVersion },
       transports: ['websocket'],
       reconnection: false,
       ackTimeout: 3000,

@@ -13,6 +13,7 @@ import {
   coats,
   area,
   poseDistance,
+  poseVersion,
   spawn,
   teamSize,
   teleportDistance,
@@ -247,6 +248,10 @@ export function createWorld(
       if ('public' in options) return done({ error: 'All walks are now public. Refresh CamWalk to join.' })
       if (options.team !== undefined && options.team !== 'invite' && options.team !== 'solo')
         return done({ error: 'Refresh CamWalk to explore solo or with friends.' })
+      // A tab can reconnect with an older world after a deployment. Keep
+      // incompatible positions out of the walk before reserving a place.
+      if (socket.handshake.auth?.poseVersion !== poseVersion)
+        return done({ error: 'Refresh CamWalk to load the updated city before joining.' })
       const signedIn = session.lookup(socket.handshake.auth?.session)
       // A raw room code never grants admission. Briefly allow an interrupted
       // socket to resume its own seat using the previous walk's private token.

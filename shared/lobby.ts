@@ -11,3 +11,7 @@ export const coats = {
 export const teamSize = 6
 export const directMessageLimit = 500
 export const messageHistoryDays = 30
+
+// Older tabs measured feet from a flat street. Change this only when
+// the same player coordinates describe a different place in the world.
+export const poseVersion = 1

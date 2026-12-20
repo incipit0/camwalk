@@ -1,6 +1,7 @@
 import { lazy, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import type { ClientEvents, Join, NearbyWalker, Player, Room, ServerEvents } from '@camwalk/shared'
+import { poseVersion } from '@camwalk/shared/lobby'
 import { Landing, rememberGuest } from './Landing'
 import { ChatHistory } from './chatHistory'
 import { TeamLobby } from './Lobby'
@@ -121,7 +122,7 @@ export function App() {
     chime([392, 523, 659])
     chatLog.setRoom()
     info.current = options
-    socket.auth = options.team ? { session: sessionStorage.getItem(sessionKey) } : {}
+    socket.auth = { poseVersion, session: options.team ? sessionStorage.getItem(sessionKey) : undefined }
     socket.connect()
   }
   function leaveLobby() {
