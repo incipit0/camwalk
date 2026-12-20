@@ -45,8 +45,9 @@ const survey = [
   [-354.2, 2.18, 1.92, 15.52, 6.87],
   [-352.8, 2.2, 0, 15.92, 6.87],
   [-348, 2.23, 0, 16.38, 6.27],
-  [-342, 2.1, 0, 11.9, 6.27],
-  [-339, 0.17, 0.8, 9.65, 6.24],
+  // The pale sett strip runs past the three stone posts at Angel Court.
+  [-342, 2.48, 0, 11.9, 6.27],
+  [-339, 2.48, 0.8, 9.65, 6.24],
   [-336, 0, 1.46, 8.07, 6.2],
   [-324, 0, 1.48, 4.24, 5.58],
   [-312, 0, 0, 4.32, 3.84],
@@ -112,22 +113,25 @@ function collegeStreet(k: Kit) {
         to = (x: number) => s * (next + x)
       strip(at(0.083), at(0.121), 0.012, 'stone:#9e8c83', 0.037, to(0.083), to(0.121))
       strip(at(0.121), at(0.316), 0.037, edge, 0.041, to(0.121), to(0.316))
+      // End both sett courses square across the mouth of the forecourt.
+      // Keep the crossfall through the last triangle of York stone.
+      const angelDoor = s === 1 && z >= -339 && z < -336
       if (bay || end)
         strip(
           at(0.316),
           at(0.316 + bay),
           0.041,
-          s < 0 && z >= -357.4 && z < -352.8 ? 'cobble:#c3b9ad' : granite,
+          angelDoor ? york : s < 0 && z >= -357.4 && z < -352.8 ? 'cobble:#c3b9ad' : granite,
           0.039,
           to(0.316),
           to(0.316 + end),
-          1.28
+          angelDoor ? 0.79 : 1.28
         )
       strip(
         at(0.316 + bay),
         s * side,
         0.039,
-        s === 1 && z >= -355.6 && z < -342
+        s === 1 && z >= -355.6 && z < -339
           ? 'cobble:#857b6a'
           : (z >= -377.5 && z < -348) || (s < 0 && z >= -425 && z < -392)
             ? 'wornFlags:#bbbbae'
@@ -357,6 +361,16 @@ const rails: Vec2[] = [
   [36.99, -377.41],
   [37.36, -374.98],
 ]
+// North of No. 26, on the darker cobbles west of the shared footway.
+// See public/trinity/angel.jpg (23 May 2026) and reiss.jpg from the other
+// angle. Estimate their spacing from the corner pier and the sett joint.
+const angelPosts = (
+  [
+    [38.11, -338.01],
+    [37.77, -339.22],
+    [37.42, -340.43],
+  ] satisfies Vec2[]
+).map((pos) => ({ pos, r: 0.166, h: 0.638 }))
 const bollards: Vec2[] = [
   [29.07, -393.55],
   [29.25, -390.91],
@@ -427,6 +441,7 @@ const gardenRail = Array.from(
   ]
 )
 export const northFurniture = [
+  ...angelPosts,
   ...passageBikes.flatMap(([x, z]) =>
     [-0.435, 0, 0.435].map((t) => ({ pos: [x + t, z - t] as Vec2, r: 0.265, h: 1.015 }))
   ),
@@ -516,6 +531,13 @@ function chapelEdge(k: Kit) {
       if (i % 3 === 1) k.at(-0.237, 0, -0.02, 0.093, () => bicycle(k, '#325660', false))
     })
   })
+  for (const { pos, r, h } of angelPosts) {
+    const [x, z] = pos
+    // The joint is 39 mm above grade. Seat the shaft below the setts.
+    const shoulder = 0.039 + h - 0.066
+    k.cyl(x, shoulder / 2, z, r, r, shoulder, 'stone:#a39c91')
+    k.ball(x, shoulder, z, r, 0.066, r, 'stone:#bab6aa')
+  }
   for (const [x, z] of bollards) {
     // Ribbed, slightly tapered cast posts with a rounded crown. The
     // ones at the lane mouth are lower than the posts on the Parade.

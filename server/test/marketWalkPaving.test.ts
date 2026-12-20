@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, Triangle, Vector3 } from 'three'
 import { city } from '../../client/src/geo'
+import { streetObstacles } from '../../client/src/three/fixtures'
 import type { Kit } from '../../client/src/three/kit'
 import { northPaving } from '../../client/src/three/NorthPaving'
 import { pavementLift } from '../../client/src/three/pavementHeight'
@@ -49,6 +50,26 @@ test('Both edges of All Saints’ Passage stop short of Trinity Street’s brick
   assert.match(at(36.38, -368.65).material, /^brindle:/)
   assert.match(at(37.31, -369.72).material, /^wornFlags:/)
   assert.match(at(41.15, -372.11).material, /^wornFlags:/)
+})
+
+test('Trinity Street keeps the Angel Court posts on the dark setts beside the loading strip', () => {
+  const at = section(39, -339, 8)
+  const posts = streetObstacles.filter(({ pos: [x, z] }) => x > 37 && x < 39 && z > -341 && z < -337)
+  assert.equal(posts.length, 3)
+  for (const { pos, r } of posts) {
+    const [x, z] = pos
+    assert.equal(at(x, z).material, 'cobble:#857b6a')
+    assert.equal(at(x + r, z).material, 'cobble:#857b6a')
+    assert.equal(at(x + r + 0.12, z).material, 'cobble:#b9b7b3')
+    assert.ok(Math.abs(pavementLift(x, z) - 0.039) < 0.001)
+  }
+  // Sample both sides of the square return, including the taper under the flags.
+  for (let x = 37.27; x < 41.42; x += 0.171) for (let z = -340.8; z < -336.52; z += 0.203) at(x, z)
+  // Crossing the street to the north face of No. 26, then into the doorway.
+  assert.match(at(42.21, -340.11).material, /^brindle:/)
+  assert.match(at(40.6, -340.11).material, /^grate:/)
+  assert.match(at(39.24, -340.11).material, /^cobble:/)
+  assert.match(at(38.23, -336.97).material, /^york:/)
 })
 
 test('St Mary’s Street and Market Hill meet on a continuous paved bend at the telephone boxes', () => {
