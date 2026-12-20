@@ -21,67 +21,46 @@ import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { arcade, courtBay } from '../../client/src/three/queensLevels'
-import { length, yawOf } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
-
-function elevation(id: string, i: number, j: number) {
-  const site = city.buildings.find((b) => b.id === id)!
-  const a = site.points[i],
-    b = site.points[j]
-  const x = (a[0] + b[0]) / 2,
-    z = (a[1] + b[1]) / 2
-  const w = length(a, b),
-    yaw = yawOf(a, b)
-  const at = (u: number, depth: number): [number, number] => [
-    x + u * Math.cos(yaw) + depth * Math.sin(yaw),
-    z - u * Math.sin(yaw) + depth * Math.cos(yaw),
-  ]
-  return { face: { a, b, x, z, w, yaw, h: 12 }, level: foundationLevel(site), at }
-}
+import { elevation, facade, survey } from './frontageSurvey'
 
 test('Guildhall service doors meet the Wheeler Street and Peas Hill pavements below level lintels', () => {
   for (const [a, b, count] of [
     [3, 4, 2],
     [24, 27, 4],
   ]) {
-    const { face, level, at } = elevation('w5094872', a, b)
-    const k = new Kit()
+    const { face, level } = elevation('w5094872', a, b)
+    const { k, above, height } = survey(level)
     let leaves = 0
     k.box = (x, y, z, w, h, d, finish) => {
       if (finish !== '#554135') return
       leaves++
-      assert.ok(Math.abs(y + h / 2 - 2.915) < 1e-6)
+      assert.ok(Math.abs(height(y + h / 2) - 2.915) < 1e-6)
       for (const dx of [-w / 2, 0, w / 2]) {
-        const gap = level + y - h / 2 - walkHeight(...at(x + dx, z + d / 2))
+        const gap = above(x + dx, y - h / 2, z + d / 2)
         assert.ok(gap > 0.02 && gap < 0.16)
       }
     }
-    guildReturn(k, { ...face, h: 17.6 })
+    k.at(face.x, 0, face.z, face.yaw, () => guildReturn(k, { ...face, h: 17.6 }))
     assert.equal(leaves, count)
   }
 })
 
 test('The four Market Street thresholds follow the paving and retain the upper parapets', () => {
-  const { face, level, at } = elevation(marketShops.id, 0, 24)
   for (const scope of ['district', 'building'] as const) {
-    const k = new Kit(scope)
+    const { k, paint, above, height } = facade(marketShops, 0, 24, scope)
     const parapets: number[] = []
     let steps = 0
-    k.sign = () => {}
-    k.at = (u, step, _z, _yaw, paint) => {
-      k.box = (x, y, z, w, h, d) => {
-        if (d === 1.412) parapets.push(y + step)
-        if (d !== 0.301) return
-        steps++
-        for (const dx of [-w / 2, 0, w / 2]) {
-          const floor = scope === 'building' ? level : walkHeight(...at(u + x + dx, z + d / 2))
-          const gap = level + step + y + h / 2 - floor
-          assert.ok(gap > 0.05 && gap < 0.12)
-        }
+    k.box = (x, y, z, w, h, d) => {
+      if (d === 1.412) parapets.push(height(y))
+      if (d !== 0.301) return
+      steps++
+      for (const dx of [-w / 2, 0, w / 2]) {
+        const gap = above(x + dx, y + h / 2, z + d / 2)
+        assert.ok(gap > 0.05 && gap < 0.12)
       }
-      paint()
     }
-    marketShops.facade(k, face)
+    paint()
     assert.equal(steps, 4)
     assert.deepEqual(
       parapets.map((p) => Math.round(p * 1000)),
@@ -91,17 +70,15 @@ test('The four Market Street thresholds follow the paving and retain the upper p
 })
 
 test('The three gables stay level above the higher Petty Cury entrance and both display plinths', () => {
-  const { face, level, at } = elevation(boots.id, 2, 3)
   for (const scope of ['district', 'building'] as const) {
-    const k = new Kit(scope)
+    const { k, paint, above, height } = facade(boots, 2, 3, scope)
     let sills = 0,
       doors = 0,
       displays = 0,
       gables = 0
-    k.sign = () => {}
     k.box = (x, y, z, w, h, d, finish) => {
       if (finish === '#d4b990' && y > 12.8 && h === 0.235) {
-        assert.equal(y, 10.97 + 1.842)
+        assert.equal(height(y), 10.97 + 1.842)
         gables++
       }
       const sill = finish === 'metal:#a7a194'
@@ -112,8 +89,7 @@ test('The three gables stay level above the higher Petty Cury entrance and both 
       if (door) doors++
       if (plinth) displays++
       for (const dx of [-w / 2, 0, w / 2]) {
-        const floor = scope === 'district' ? walkHeight(...at(x + dx, z + d / 2)) - level : 0
-        const gap = y + h / 2 - floor
+        const gap = above(x + dx, y + h / 2, z + d / 2)
         if (door) assert.ok(gap > 2.3 && gap < 2.6)
         else {
           assert.ok(gap <= h + 1e-6)
@@ -121,7 +97,7 @@ test('The three gables stay level above the higher Petty Cury entrance and both 
         }
       }
     }
-    boots.facade(k, face)
+    paint()
     assert.deepEqual([sills, doors, displays, gables], [1, 2, 2, 3])
   }
 })
@@ -133,57 +109,47 @@ test('The 17 pairs of doors along Petty Cury step down with the street', () => {
     [27, 26, 2],
     [28, 27, 9],
   ] as const) {
-    const { face, level } = elevation(lionYard.id, a, b)
-    const k = new Kit()
-    k.sign = () => {}
+    const { k, paint, above } = facade(lionYard, a, b)
     let pairs = 0
     k.box = (x, y, z, w, h, d) => {
       if (d !== 0.12 || h !== 0.106 || y > 1) return
       pairs++
       // The bottom rail rests above the sill across both door leaves.
       for (const dx of [-w / 2, 0, w / 2]) {
-        const gap = level + y - k.ground(x + dx, z + d / 2)
+        const gap = above(x + dx, y, z + d / 2)
         assert.ok(gap > 0.05 && gap < 0.18)
       }
     }
-    k.at(face.x, 0, face.z, face.yaw, () => lionYard.facade(k, face))
+    paint()
     assert.equal(pairs, count)
   }
 })
 
 test('The five shop doors and eight piers follow the pavement around Christ’s Lane', () => {
   for (const i of [19, 20, 22, 24]) {
-    const { face, level, at } = elevation(christsLane.id, i, i + 1)
-    const k = new Kit()
-    let u = 0,
-      rise = 0,
-      piers = 0
+    const { face, level } = elevation(christsLane.id, i, i + 1)
+    const { k, above, height } = survey(level)
+    let piers = 0
     const lips: number[] = []
-    k.at = (x, y, _z, _yaw, paint) => {
-      u += x
-      rise += y
-      paint()
-      rise -= y
-      u -= x
-    }
-    k.sign = () => {}
     k.box = (x, y, z, w, h, d) => {
       if (d !== 0.335 && d !== 0.369) return
-      const lip = level + rise + y + h / 2
+      const lip = y + h / 2
       for (const dx of [-w / 2, 0, w / 2]) {
-        const step = lip - walkHeight(...at(u + x + dx, z + d / 2))
+        const step = above(x + dx, lip, z + d / 2)
         assert.ok(step > 0.015 && step < 0.15 && step < h)
       }
-      lips.push(lip)
+      lips.push(height(lip))
     }
     k.cyl = (x, y, z, r, _rb, h, finish) => {
       if (r < 0.25 || !finish.startsWith('stone:')) return
       piers++
-      const top = level + rise + y + h / 2 - walkHeight(...at(u + x, z))
+      const top = above(x, y + h / 2, z)
       assert.ok(top > 0.18 && top < 0.32 && top < h)
     }
     const { w, h, x, z, yaw } = face
-    if (!christsLane.facade(k, face)) eastFacade(k, christsLane.id, w, h, x, z, yaw)
+    k.at(x, 0, z, yaw, () => {
+      if (!christsLane.facade(k, face)) eastFacade(k, christsLane.id, w, h, x, z, yaw)
+    })
     assert.equal(piers, 2)
     assert.equal(lips.length, i === 19 ? 2 : 1)
     if (i === 19) assert.ok(lips[0] - lips[1] > 0.25)
@@ -191,34 +157,26 @@ test('The five shop doors and eight piers follow the pavement around Christ’s 
 })
 
 test('The Downing Street doors and arches clear both ends of their bays under the Hilton vaults', () => {
-  const { face, level, at } = elevation(hilton.id, 1, 7)
-  const k = new Kit()
-  let rise = 0,
-    windows = 0,
+  const { k, paint, above } = facade(hilton, 1, 7)
+  let windows = 0,
     doors = 0,
     roofs = 0
-  k.sign = () => {}
-  k.at = (_u, y, _d, _yaw, paint) => {
-    rise += y
-    paint()
-    rise -= y
-  }
   k.box = (x, y, z, width, height, depth, material) => {
-    const bottom = level + rise + y - height / 2
+    const bottom = y - height / 2
     if (material === 'glass:#4a5255' || material === 'glass:#665e50') {
       if (material === 'glass:#4a5255') windows++
       else doors++
       for (const end of [-width / 2, width / 2]) {
-        const gap = bottom - walkHeight(...at(x + end, z))
+        const gap = above(x + end, bottom, z)
         assert.ok(gap > 0.04 && gap < 0.35)
       }
     }
     if (width > 14 && depth > 3) {
       roofs++
-      for (const u of [-5, 0, 5]) assert.ok(bottom - walkHeight(...at(u, z + depth / 2)) > 2.65)
+      for (const u of [-5, 0, 5]) assert.ok(above(u, bottom, z + depth / 2) > 2.65)
     }
   }
-  hilton.facade(k, face)
+  paint()
   assert.deepEqual([windows, doors, roofs], [8, 6, 1])
 })
 
@@ -226,30 +184,28 @@ test('Pembroke Arch keeps both gates above the pavement under the same upper win
   const site = city.buildings.find((b) => b.id === zoology.id)!
   const level = foundationLevel(site)
   for (const scope of ['district', 'building'] as const) {
-    const k = new Kit(scope)
+    const { k, above, height } = survey(level, scope)
     let rails = 0,
       plinths = 0,
       lights = 0
-    k.sign = () => {}
     k.box = (x, y, z, w, h, d, finish) => {
       if (z === -0.04 && w === 1.884) {
-        const ground = scope === 'district' ? k.ground(x, z) - level : 0
-        if (y - ground > 0.25) return
+        if (above(x, y, z) > 0.25) return
         for (const dx of [-w / 2, w / 2]) {
-          const floor = scope === 'district' ? k.ground(x + dx, z) - level : 0
-          assert.ok(y - floor > 0.1 && y - floor < 0.16)
+          const rail = above(x + dx, y, z)
+          assert.ok(rail > 0.1 && rail < 0.16)
         }
         rails++
       }
       if (z === 0.455) {
         for (const dx of [-w / 2, w / 2]) {
           const floor = scope === 'district' ? k.ground(x + dx, z + d / 2) - level + infill.pavement : 0
-          assert.ok(y - h / 2 <= floor && y + h / 2 > floor + 0.28)
+          assert.ok(height(y - h / 2) <= floor && height(y + h / 2) > floor + 0.28)
         }
         plinths++
       }
       if (finish === 'glass:#506170' && y < 7) {
-        assert.ok(Math.abs(y + h / 2 - 6.635) < 0.001 && h > 0.85)
+        assert.ok(Math.abs(height(y + h / 2) - 6.635) < 0.001 && h > 0.85)
         lights++
       }
     }
@@ -347,27 +303,21 @@ test('The high corner of the Arts School threshold clears the crossfall', () => 
 test('Nevile’s Gate and the separate fence follow the slope of Trinity Lane', () => {
   const { level } = elevation(bishop.id, 0, 1)
   for (const scope of ['district', 'building'] as const) {
-    const k = new Kit(scope)
+    const { k, above } = survey(level, scope)
     let boards = 0,
       bases = 0
-    k.at = (x, rise, z, yaw, paint) => {
-      const c = Math.cos(yaw),
-        s = Math.sin(yaw)
-      k.box = (u, y, v, w, h, d, finish) => {
-        const oak = finish === '#483a31' || finish === '#4d4032'
-        if (!oak && y - h / 2 > 0.1) return
-        if (oak) boards++
-        else bases++
-        const t = v + d / 2
-        for (const a of [u - w / 2, u, u + w / 2]) {
-          const floor = scope === 'district' ? walkHeight(x + a * c + t * s, z - a * s + t * c) - level : 0
-          const gap = rise + y - h / 2 - floor
-          if (scope === 'building') assert.ok(Math.abs(gap) < 0.03)
-          else if (oak) assert.ok(gap > 0.01 && gap < 0.08)
-          else assert.ok(gap < 0 && gap > -0.25)
-        }
+    k.box = (u, y, v, w, h, d, finish) => {
+      const oak = finish === '#483a31' || finish === '#4d4032'
+      if (!oak && y - h / 2 > 0.1) return
+      if (oak) boards++
+      else bases++
+      const t = v + d / 2
+      for (const a of [u - w / 2, u, u + w / 2]) {
+        const gap = above(a, y - h / 2, t)
+        if (scope === 'building') assert.ok(Math.abs(gap) < 0.03)
+        else if (oak) assert.ok(gap > 0.01 && gap < 0.08)
+        else assert.ok(gap < 0 && gap > -0.25)
       }
-      paint()
     }
     bishop.extra(k)
     assert.deepEqual([boards, bases], [25, 5])
@@ -375,49 +325,42 @@ test('Nevile’s Gate and the separate fence follow the slope of Trinity Lane', 
 })
 
 test('The Laundress Lane door and level window course clear the rise towards Silver Street', () => {
-  const { face, at, level } = elevation(laundress.id, 0, 8)
-  const k = new Kit()
+  const { k, paint, above, height } = facade(laundress, 0, 8)
   let threshold = 0
   const sills: number[] = []
-  k.sign = () => {}
   k.box = (x, y, z, w, h, d, color) => {
     if (color === 'stone:#b3ab98') {
       for (const dx of [-w / 2, 0, w / 2]) {
-        const ground = walkHeight(...at(x - face.w / 2 + dx, z + d / 2)) - level
-        assert.ok(y - h / 2 < ground)
-        assert.ok(y + h / 2 - ground > 0.05 && y + h / 2 - ground < 0.14)
+        const lip = above(x + dx, y + h / 2, z + d / 2)
+        assert.ok(lip < h && lip > 0.05 && lip < 0.14)
       }
       threshold++
     }
     if (color === '#c9bc9f' && y < 3) {
-      const ground = walkHeight(...at(x + w / 2, z + d / 2)) - level
-      assert.ok(y - h / 2 - ground > 0.35)
-      sills.push(y)
+      assert.ok(above(x + w / 2, y - h / 2, z + d / 2) > 0.35)
+      sills.push(height(y))
     }
   }
-  laundress.facade(k, face)
+  paint()
   assert.equal(threshold, 1)
   assert.equal(sills.length, 6)
   assert.equal(new Set(sills).size, 1)
 })
 
 test('The corner shop door and Silver Street pair meet separate floors under a level fascia', () => {
-  const { face, level } = elevation(tailors.id, 2, 1)
   for (const scope of ['district', 'building'] as const) {
-    const k = new Kit(scope)
+    const { k, paint, above } = facade(tailors, 2, 1, scope)
     let leaves = 0
-    k.sign = () => {}
     k.box = (x, y, z, w, h, d, finish) => {
       if (finish !== 'wood:#242321' && finish !== 'wood:#202423') return
       leaves++
       for (const dx of [-w / 2, 0, w / 2]) {
-        const floor = scope === 'district' ? k.ground(x + dx, z + d / 2) - level : 0
-        const gap = y - h / 2 - floor
+        const gap = above(x + dx, y - h / 2, z + d / 2)
         assert.ok(gap > 0.02 && gap < 0.11)
       }
     }
     tailors.extra(k)
-    k.at(face.x, 0, face.z, face.yaw, () => tailors.facade(k, face))
+    paint()
     assert.equal(leaves, 3)
   }
 })
@@ -427,27 +370,25 @@ test('The Rose Crescent rails and St Edward’s Passage valance clear the uphill
     [franco, 0, 1, 4],
     [david, 11, 10, 1],
   ] as const) {
-    const { face, level, at } = elevation(shop.id, i, j)
-    const k = new Kit()
+    const { k, paint, above } = facade(shop, i, j)
     let edges = 0
     const check = (x: number, y: number, z: number, width: number, height: number) => {
       if (z < 1 || width < 1) return
       edges++
       for (const dx of [-width / 2, 0, width / 2]) {
-        const gap = level + y - height / 2 - walkHeight(...at(x + dx, z))
+        const gap = above(x + dx, y - height / 2, z)
         assert.ok(gap > 2, shop.name + ' has ' + gap + ' m clearance')
       }
     }
     k.box = check
     k.sign = check
-    shop.facade(k, face)
+    paint()
     assert.equal(edges, count)
   }
 })
 
 test('The bookseller’s first shelves clear the paving and the valance clears the rolled cloth', () => {
-  const { face, level, at } = elevation(david.id, 11, 10)
-  const k = new Kit()
+  const { k, paint, above } = facade(david, 11, 10)
   let hem = 0,
     lettering = 0,
     shelves = 0
@@ -456,14 +397,14 @@ test('The bookseller’s first shelves clear the paving and the valance clears t
     if (finish !== '#83523b' || y > 0.4) return
     shelves++
     for (const dx of [-w / 2, w / 2]) {
-      const gap = level + y - h / 2 - walkHeight(...at(x + dx, z))
+      const gap = above(x + dx, y - h / 2, z)
       assert.ok(gap > 0.04 && gap < 0.09)
     }
   }
   k.sign = (_x, _y, z, _w, _h, text) => {
     if (text === 'DAVID') lettering = z
   }
-  k.at(face.x, 0, face.z, face.yaw, () => david.facade(k, face))
+  paint()
   assert.equal(shelves, 2)
   assert.ok(hem > 1 && lettering > hem)
 })
@@ -473,21 +414,10 @@ test('John Lewis keeps both entrance thresholds and display cases above their re
     [0, 32, 6],
     [28, 27, 3],
   ] as const) {
-    const { face, level, at } = elevation(johnLewis.id, i, j)
-    const k = new Kit()
-    let u = 0,
-      rise = 0,
-      doors = 0,
+    const { k, paint, above } = facade(johnLewis, i, j)
+    let doors = 0,
       steps = 0,
       displays = 0
-    k.at = (x, y, _z, _yaw, paint) => {
-      u += x
-      rise += y
-      paint()
-      u -= x
-      rise -= y
-    }
-    k.sign = () => {}
     k.box = (x, y, z, w, h, d, finish) => {
       const door = finish === 'shopWindow:#f2ede3'
       const step = z === 0.408 && d === 0.818
@@ -497,7 +427,7 @@ test('John Lewis keeps both entrance thresholds and display cases above their re
       if (step) steps++
       if (display) displays++
       for (const dx of [-w / 2, 0, w / 2]) {
-        const top = level + rise + y + h / 2 - walkHeight(...at(u + x + dx, z + d / 2))
+        const top = above(x + dx, y + h / 2, z + d / 2)
         if (door) assert.ok(top > 2.3 && top < 3)
         else {
           assert.ok(top < h)
@@ -505,7 +435,7 @@ test('John Lewis keeps both entrance thresholds and display cases above their re
         }
       }
     }
-    johnLewis.facade(k, face)
+    paint()
     assert.deepEqual([doors, steps, displays], [1, 1, windows])
   }
 })
