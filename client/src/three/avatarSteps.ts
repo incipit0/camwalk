@@ -1,7 +1,8 @@
-import { MathUtils, type Object3D } from 'three'
+import { MathUtils, type Object3D, type Scene } from 'three'
 import { millGate, millStair, millStairHeight, type Pose } from '@camwalk/shared'
 import { anchorSteps } from './bridgeProfile'
 import { walkHeight } from './walkHeight'
+import { paintDrop } from './drySurface'
 
 type Legs = { hip: Object3D[]; knee: Object3D[] }
 
@@ -14,14 +15,33 @@ const millSteps = {
   treads: millStair.count,
 }
 
+// The camera, network pose and capsule stay on the surveyed floor. Ease
+// the visible body onto recessed paths, releasing on jumps or props.
+export function followSurface(
+  scene: Scene,
+  pose: Pose,
+  floor: number,
+  previous: number | undefined,
+  dt: number
+) {
+  if (pose.seated || pose.punt) return 0
+  const { x, y, z } = pose
+  const contact = 1 - MathUtils.smoothstep(Math.abs(y - floor), 0.03, 0.2)
+  const target = contact ? contact * paintDrop(scene, x, z, floor) : 0
+  // Attach immediately on arrival or when stepping up. Limit the extra
+  // vertical speed to 2 m/s when crossing a verge or leaving the ground.
+  if (previous === undefined || (contact === 1 && target >= previous)) return target
+  return MathUtils.clamp(target, previous - 2 * dt, previous + 2 * dt)
+}
+
 // The hips pass highest over the planted foot and drop as the legs
 // spread. Fit the rounded boot in Characters, releasing as a jump leaves
 // the ground. The two flights already have their own measured stride.
-export function walkBob({ x, y, z, seated, punt }: Pose, walk: number, motion: number) {
+export function walkBob({ x, y, z, seated, punt }: Pose, walk: number, motion: number, floor?: number) {
   const free = Math.abs(walk) * 0.029
-  if (!motion || seated || punt) return free
+  if (motion < 0.001 || seated || punt) return free
   if (anchorSteps.heightAt(x, z) !== undefined || millStairHeight(x, z) !== undefined) return free
-  const gap = Math.abs(y - walkHeight(x, z, y))
+  const gap = Math.abs(y - (floor ?? walkHeight(x, z, y)))
   const planted = 0.01 * motion - 0.021 * walk * walk
   return MathUtils.lerp(planted, free, MathUtils.smoothstep(gap, 0.03, 0.08))
 }

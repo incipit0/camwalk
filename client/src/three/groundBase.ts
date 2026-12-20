@@ -5,7 +5,7 @@ import { absolute, type Kit } from './kit'
 import { surface } from './materials'
 import { StaticTiles } from './staticTiles'
 import { groundNormals } from './drapedSurface'
-import { TerrainBuffer, terrainFaces } from './terrainMesh'
+import { infill, TerrainBuffer, terrainFaces } from './terrainMesh'
 
 type Layer = 'grass' | 'pavement'
 const [[west, north], [east, south]] = city.bounds
@@ -244,7 +244,7 @@ export function groundBase(k: Kit) {
     groundTiles((layer, { vertices, indices }) => {
       const geometry = new T.BufferGeometry()
       const uv = new Float32Array((vertices.length / 3) * 2)
-      const delta = layer === 'grass' ? -0.1 : -0.085
+      const delta = infill[layer]
       for (let i = 0, j = 0; i < vertices.length; i += 3) {
         vertices[i + 1] += delta
         uv[j++] = vertices[i]

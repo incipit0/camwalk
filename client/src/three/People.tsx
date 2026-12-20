@@ -4,6 +4,7 @@ import * as T from 'three'
 import { marketStalls, saxCorner, terrainHeight, type Pose } from '@camwalk/shared'
 import { mirrorLevel, StreetFrustum } from './streetFrustum'
 import { walkHeight } from './walkHeight'
+import { paintDrop } from './drySurface'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
 import { marketCast, marketMotion } from './life/marketCrowd'
@@ -364,7 +365,9 @@ export function crowd(live = false) {
           (aside ? 0.063 * aside * Math.max(0, side * Math.sin(12 * t + id)) : 0)
         const x = person.position.x + 0.092 * side * c + (leg.footZ - 0.061) * s
         const z = person.position.z - 0.092 * side * s + (leg.footZ - 0.061) * c
-        leg.ankleY = (walkHeight(x, z) - person.position.y) / scale + 0.091 + leg.lift
+        const support = walkHeight(x, z)
+        const sole = seat ? support : support + paintDrop(group, x, z, support)
+        leg.ankleY = (sole - person.position.y) / scale + 0.091 + leg.lift
         if (!seat) hip = Math.min(hip, leg.ankleY + Math.sqrt(0.83 ** 2 - leg.footZ ** 2))
       }
       waist.position.y = hip

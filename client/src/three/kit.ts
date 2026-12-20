@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { DrapedSurface } from './drapedSurface'
+import { DrySurface } from './drySurface'
 import { StaticTiles } from './staticTiles'
 import type { GroundPoint } from './terrainDrape'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -341,6 +342,7 @@ export class Kit {
   // mounted city ground needs its own partition for the largest finishes.
   tileGround = false
   private groundFaces = new Map<string, DrapedSurface>()
+  private dry = new DrySurface()
   private groundKerbs: (readonly [number, number, number, number])[] = []
   // Geometry takes copies of these values. Keep parsing and scratch storage
   // local to one build, even when walking through many different districts.
@@ -476,6 +478,7 @@ export class Kit {
     }
     const [finish, rgb] = this.tint(color)
     for (const p of ring) this.point.fromArray(p).applyMatrix4(this.base).toArray(p)
+    for (let i = 2; i < ring.length; i++) this.dry.tri(ring[0], ring[i - 1], ring[i], finish)
     this.groundSurface(finish).addConvex(ring, rgb)
   }
   // The ends AB and CD are vertical. Cut the top and foot together
@@ -518,6 +521,7 @@ export class Kit {
         if (d >= 0.21 && Math.abs((q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0])) <= 0.35 * d)
           this.groundKerbs.push([p[0], p[2], r[0], r[2]])
       }
+      this.dry.tri(p, q, r, finish)
       this.groundSurface(finish).add(p, q, r, rgb)
       return
     }
@@ -725,6 +729,7 @@ export class Kit {
       if (!plain) geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
       add(geometry, finish)
     })
+    this.dry.finish(this.root, this.tileGround)
     return this.root
   }
 }

@@ -7,12 +7,13 @@ import {
   type Group,
 } from 'three'
 import type { District } from './districtStream'
+import { paintBytes } from './drySurface'
 
 // Estimate only the resources owned by a completed Kit. Include one copy
 // of each backing array, each possible GPU buffer and each local sign canvas
 // with its RGBA8 mip chain. Shared city textures have a separate lifetime.
 export function districtBytes(model: Group) {
-  let bytes = 0
+  let bytes = paintBytes.get(model) ?? 0
   const seen = new Set<object>()
   function count(attribute: BufferAttribute | InterleavedBufferAttribute | null) {
     if (!attribute) return

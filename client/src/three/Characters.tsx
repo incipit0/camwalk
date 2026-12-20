@@ -4,7 +4,8 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
 import { useTravelTransition } from '../travelTransition'
-import { fitStairFeet, walkBob } from './avatarSteps'
+import { fitStairFeet, followSurface, walkBob } from './avatarSteps'
+import { walkHeight } from './walkHeight'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
@@ -904,7 +905,17 @@ export function dispose(root: T.Object3D) {
 }
 
 function rigMotion() {
-  return { x: 0, z: 0, boat: -1, move: 0, step: 0, init: false, axis: new T.Vector3(), aim: new T.Vector3() }
+  return {
+    x: 0,
+    z: 0,
+    boat: -1,
+    move: 0,
+    step: 0,
+    drop: 0,
+    init: false,
+    axis: new T.Vector3(),
+    aim: new T.Vector3(),
+  }
 }
 
 // Count steps on the boards. A boat translating or turning under a still
@@ -948,7 +959,7 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
     }
   }, [gift, rig])
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, scene }, delta) => {
     const { body, person, tag, badge, head, pip, hand, fx } = rig
     const { x, y, z, yaw, pitch, bodyYaw = yaw, seated, punt } = pose.current
     const controlling = !!punt?.control
@@ -984,6 +995,8 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
       !m.init || seated || controlling || distance > 5
         ? bodyYaw
         : person.rotation.y + clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -maxTurn, maxTurn)
+    const floor = seated || punt ? y : walkHeight(x, z, y)
+    m.drop = followSurface(scene, pose.current, floor, !m.init || distance > 5 ? undefined : m.drop, delta)
     m.init = true
     m.move = T.MathUtils.damp(
       m.move,
@@ -993,11 +1006,11 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
     )
     if (!controlling) m.step += Math.min(0.52, distance * 3.7)
     const walk = seated || controlling ? 0 : Math.sin(m.step) * m.move
-    const bob = seated ? eye - 1.62 : walkBob(pose.current, walk, m.move)
+    const bob = seated ? eye - 1.62 : walkBob(pose.current, walk, m.move, floor)
     const height = 1.62 + bob - (controlling ? 0.54 * punt.low : 0)
     const worldHand = m.aim
     person.visible = !clipped
-    person.position.set(x, y, z)
+    person.position.set(x, y + m.drop, z)
     const look = clamp(pitch, -0.74, 0.86) * Math.max(0, Math.cos(yaw - bodyYaw))
     rig.aboard(punt, look)
     if (!local) rig.fade(transition.avatarOpacity(player.id, pose.current, now))

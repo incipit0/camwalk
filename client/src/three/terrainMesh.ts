@@ -11,6 +11,10 @@ import {
 import { city, type Feature, type Vec2 } from '../geo'
 import shore from '../geo/terrainShore.json'
 
+// The infill sits below every painted street and garden. Visitors use
+// the same offsets when no other surface covers a patch of bare ground.
+export const infill = { grass: -0.1, pavement: -0.085 } as const
+
 // The navigable reaches and connected marina share one level. Isolated
 // pools elsewhere in Cambridge sit on their own surrounding terrain.
 export function camWater(f: Feature) {
