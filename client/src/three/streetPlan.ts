@@ -65,6 +65,27 @@ for (const b of buildings) {
   if (b.id === 'w1288644221') entranceRings.set(b, [...p.slice(0, -1), ...marvins])
   if (b.id === 'w166139209') entranceRings.set(b, [...p.slice(0, 10), marvins[1], marvins[0], ...p.slice(11)])
 }
+// The oak leaves of Nevile’s Gate project from the mapped fence in
+// Trinity Lane. Follow the rear stonework, both piers and the closed
+// doors of w166155937, keeping the original map centreline.
+export const nevileGate = city.walls.find((f) => f.id === 'w166156228')!
+entranceRings.set(nevileGate, [
+  [-80.66, -261.906],
+  [-80.239, -261.881],
+  [-80.153, -263.345],
+  [-79.943, -263.333],
+  [-79.558, -263.402],
+  [-79.523, -264.006],
+  [-79.783, -264.178],
+  [-79.559, -267.991],
+  [-79.28, -268.131],
+  [-79.245, -268.735],
+  [-79.618, -268.849],
+  [-79.828, -268.862],
+  [-79.742, -270.326],
+  nevileGate.points[2],
+  [-80.141, -270.73],
+])
 // The projecting Fitzwilliam portico is part of the walkable street
 // silhouette. Keep the imported survey intact for the map.
 const museum = region.buildings.find((b) => b.id === 'w5649709')
@@ -234,7 +255,7 @@ function cells(features: Feature[], margin = 1, width = 16) {
 export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
 export const regionalFurniture = [...stationFurniture, ...homertonRails]
-const solid = cells([...buildings, ...region.buildings, ...region.railReserves]),
+const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
   water = cells(waterAreas),
   regionalDecks = cells(

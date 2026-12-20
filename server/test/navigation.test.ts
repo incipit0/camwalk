@@ -1461,6 +1461,34 @@ test('Rapier reaches all Green Street approaches in order and crosses the bend i
   assertGuidedWalk(here, east, 5.5, 'East towards Sidney Street')
 })
 
+test('Nevile’s Gate stops walkers on either side and leaves Trinity Lane open', () => {
+  const oak: Vec2 = [-79.73, -266.09]
+  assert.ok(!streetClear(...oak))
+  const pin = land(oak)
+  assert.ok(pin.snapped && pin.p.x > -79.4 && snapDestination(oak)![0] > -79.4)
+  assert.ok(snapDestination([-79.733, -269.795])![0] > -79.4)
+  assert.ok(snapDestination([-80.5, -266.12])![0] < -80.5)
+  // Both edges of the recessed wall beside the piers remain accessible.
+  assert.ok(!land([-79.739, -262.723]).snapped)
+  assert.ok(!land([-79.344, -269.431]).snapped)
+  for (const [x, direction, low, high] of [
+    [-78.59, -1, -79.38, -79.28],
+    [-81.6, 1, -80.8, -80.7],
+  ]) {
+    const { p, snapped } = land([x, -266.1])
+    assert.ok(!snapped)
+    for (let i = 0; i < 44; i++) {
+      motor.move(player, capsule, p, direction * 4, 0, false)
+      world.step()
+    }
+    assert.ok(p.x > low && p.x < high)
+  }
+  const bend: Vec2 = [-76.67, -269.91]
+  const fence: Vec2 = [-79.25, -239.63]
+  assertGuidedWalk(fence, bend, 4, 'Past the gate')
+  assertGuidedWalk(bend, fence, 12.8, 'Return towards Garret Hostel Lane')
+})
+
 test('The three Downing Street doors have a public approach under the canopy', () => {
   const start = hiltonPoint(0, 8)
   for (const u of [-4, 0, 4]) {

@@ -32,6 +32,7 @@ import {
 import {
   bridges,
   nearest,
+  nevileGate,
   occupies,
   privateGallery,
   roadWidth,
@@ -1103,6 +1104,12 @@ export function publicApproach(pos: Vec2): Vec2 {
     if (distance(obstacle.pos, pos) <= obstacle.r) return obstacle.approach
   // A dropped pin directly on the stone should face the poem too.
   if (xuZhimoObstacles.some((o) => distance(o.pos, pos) <= o.r)) return xuZhimo.pos
+  // Keep a pin blocked by Nevile’s Gate on the Trinity Lane side.
+  // A pin behind the original fence can still reach the enclosed court.
+  if (occupies(...pos, nevileGate, 0.36)) {
+    const [[x, z], , [u, v]] = nevileGate.points
+    if ((pos[0] - x) * (z - v) + (pos[1] - z) * (u - x) >= 0) return [-78.59, -266.02]
+  }
   const match = frontage.find(({ b }) => occupies(...pos, b))
   if (!match) return pos
   return match.stops.reduce((best, stop) => (distance(stop.pos, pos) < distance(best.pos, pos) ? stop : best))

@@ -49,7 +49,7 @@ import { region } from '../geo/region'
 import { closedSteps, onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
 import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
-import { bridges, buildings, collisionRing, roadWidth, nearest, length } from './streetPlan'
+import { bridges, buildings, collisionRing, nevileGate, roadWidth, nearest, length } from './streetPlan'
 
 export { bridgeSection, woodenRise, raised } from './bridgeProfile'
 
@@ -398,6 +398,10 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   wall(...parsonsGate, parsonsGateHeight)
   for (const line of channels) for (let i = 1; i < line.length; i++) wall(line[i - 1], line[i], 0.97)
   for (const f of city.walls.filter(visibleWall)) {
+    if (f === nevileGate) {
+      loop(collisionRing(f), 3.94)
+      continue
+    }
     const low = f.id === 'w95406723' || f.id === 'w95406726'
     const height = f.id === 'w166139327' ? 4.2 : low ? 0.62 : 1.48
     for (let i = 1; i < f.points.length; i++) wall(f.points[i - 1], f.points[i], height)
