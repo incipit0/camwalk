@@ -7,7 +7,7 @@ import { bridgeSection, camHeadroom, raised } from '../../client/src/three/bridg
 import { cameraArm, cameraRadius, cameraReach, sweepCamera } from '../../client/src/three/cameraArm'
 import { cityCollision } from '../../client/src/three/CitySurface'
 import { till } from '../../client/src/three/life/puntDeck'
-import { standingEyeHeight } from '../../client/src/three/motor'
+import { axisHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { probeFloor } from '../../client/src/three/navigation'
 import { bridges } from '../../client/src/three/streetPlan'
 
@@ -69,7 +69,7 @@ test('The punt camera stops at the soffit while walking and map arrivals use the
   }
 })
 
-test('The camera stays clear of sloping ground and long building walls', async (t) => {
+test('The camera stays clear of sloping ground, cantilevers and long building walls', async (t) => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   t.after(() => world.free())
@@ -86,6 +86,25 @@ test('The camera stays clear of sloping ground and long building walls', async (
     const camera = eye.clone().addScaledVector(arm, reach)
     assert.ok(reach > 0.6 && reach < 1)
     assert.ok(camera.y >= terrainHeight(camera.x, camera.z) + cameraRadius)
+  }
+
+  // Looking down towards the river from Granta Place lifts the camera
+  // into the projecting storey above the University Centre entrance.
+  const floor = probeFloor(world, R, -87.48, 314.48)
+  assert.ok(floor)
+  const up = new R.Ray({ x: -87.48, y: floor.y + standingEyeHeight, z: 314.48 }, { x: 0, y: 1, z: 0 })
+  const overhang = world.castRay(up, 2, true)
+  assert.ok(overhang && overhang.timeOfImpact + standingEyeHeight > 2 * axisHeight + 0.84)
+  const soffit = up.origin.y + overhang.timeOfImpact
+  const road = probeFloor(world, R, -88.5046, 314.8323)
+  assert.ok(road)
+  const walker = new Vector3(-88.5046, road.y + standingEyeHeight, 314.8323)
+  const yaw = 1.8988
+  const river = new Vector3(0, 0, -1).applyEuler(new Euler(-0.9, yaw, 0, 'YXZ'))
+  for (const side of [0, 1]) {
+    const arm = cameraArm(new Vector3(), river, yaw, 16 / 9, side)
+    const reach = sweepCamera(world, R, walker, arm, ball)
+    assert.ok(reach > 0.3 && walker.y + reach * arm.y + cameraRadius < soffit)
   }
 
   // A single narrow triangle spanning Eastbrook used to let the entire

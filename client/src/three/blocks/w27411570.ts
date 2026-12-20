@@ -14,7 +14,20 @@ const concrete = 'portland:#d4d4c8',
 const smoked = 'glass:#40545b'
 
 export const riverFacing = (x: number, yaw: number) => x <= -77 && Math.sin(yaw) <= -0.24
-export const centrePiers = (w: number) => (w > 4.8 ? [0.378 - w / 2, w / 2 - 0.378] : [])
+const wide = (w: number) => w > 4.8
+export const centrePiers = (w: number) => (wide(w) ? [0.378 - w / 2, w / 2 - 0.378] : [])
+
+// The camera can swing up beneath the first tier. Keep its clearance
+// tied to the underside and the outer lip of each projecting bay.
+const level = 3.261
+const slab = { y: level - 0.085, height: 0.153 }
+const lip = { z: 0.683, depth: 0.244 }
+const chamfer = { y: 3.257, height: 0.067, z: 0.123, depth: 0.311 }
+export function centreProjection(w: number) {
+  const base = wide(w) ? slab : chamfer
+  const edge = wide(w) ? lip : chamfer
+  return { soffit: base.y - base.height / 2, depth: edge.z + edge.depth / 2 }
+}
 
 function course(k: Kit, w: number, y: number, height: number, depth: number, stone: string) {
   k.box(0, y, 0.062, w, height, depth, stone)
@@ -54,15 +67,16 @@ function riverFront(k: Kit, w: number, entrance: boolean) {
   }
   for (const x of centrePiers(w)) k.box(x, 1.612 - drop / 2, 0.147, 0.402, 3.247 + drop, 0.486, 'stone:#776c61')
   for (let i = 0; i < 3; i++) {
-    const base = 3.261 + 3.339 * i
-    k.box(0, base - 0.085, 0.238, w, 0.153, 0.946, steel)
+    const lift = 3.339 * i,
+      base = level + lift
+    k.box(0, slab.y + lift, 0.238, w, slab.height, 0.946, steel)
     course(k, w, base + 0.472, 0.951, 1.354, i === 1 ? concrete : panel)
     const y = base + 1.762
     k.box(0, y, 0.153, w, 1.719, 0.677, steel)
     k.box(0, y, 0.493, w - 0.147, 1.537, 0.061, smoked)
     for (let j = 1; j < n; j++) k.box(w * (j / n - 0.5), y, 0.547, 0.039, 1.592, 0.068, steel)
     for (const s of [-1, 1]) {
-      k.box(0, y + s * 0.823, 0.683, w, 0.063, 0.244, steel)
+      k.box(0, y + s * 0.823, lip.z, w, 0.063, lip.depth, steel)
       k.box((w / 2 - 0.113) * s, y, 0.599, 0.216, 1.593, 0.31, concrete)
     }
     course(k, w, base + 2.919, 0.678, 1.365, panel)
@@ -80,12 +94,12 @@ export default {
   roof: 'slate:#aaa69d',
   facade(k, { w, yaw, x, z }) {
     if (!riverFacing(x, yaw)) return false
-    if (w > 4.8) riverFront(k, w, x > -90 && z > 309 && z < 318)
+    if (wide(w)) riverFront(k, w, x > -90 && z > 309 && z < 318)
     else {
       for (let j = 0; j < 3; j++) {
-        const y = 3.257 + j * 3.339
+        const y = chamfer.y + j * 3.339
         k.box(0, y + 1.674, 0.092, w, 3.315, 0.264, 'portland:#cdc6b9')
-        k.box(0, y, 0.123, w, 0.067, 0.311, steel)
+        k.box(0, y, chamfer.z, w, chamfer.height, chamfer.depth, steel)
         if (w > 2.39) k.box(0, y + 1.857, 0.239, w - 0.422, 1.551, 0.075, smoked)
       }
     }

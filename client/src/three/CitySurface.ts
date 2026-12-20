@@ -6,6 +6,7 @@ import { grantaPlinth, southLanding, southOpening } from './southLanding'
 import { rails, railTop, channels } from './causeway'
 import { terrainBreaks } from './terrainDrape'
 import { sidneyFurniture } from './SidneyPaving'
+import { universityBays } from './SouthPaving'
 import { streetObstacles } from './fixtures'
 import { gibbsId, gateRadius, spring, passageEdge, wallSegments } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
@@ -313,6 +314,14 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       }
       for (const dz of [-1.68, 1.68]) wall([-22.3, -37.88 + dz], [-13.1, -38.87 + dz], 4)
     }
+  }
+  // At the University Centre the upper storeys project over the pavement.
+  // Leave the full ground-floor recess open below the soffit.
+  for (const { a, b, left, right, low, high } of universityBays) {
+    quad(a, b, right, left, low, low)
+    absoluteWall(a, left, high, low)
+    absoluteWall(left, right, high, low)
+    absoluteWall(right, b, high, low)
   }
   // These island crossings and the riverside walkway follow the ground, so they have no deck walls.
   // Carry each handrail along both stair flights. At the bend allow another

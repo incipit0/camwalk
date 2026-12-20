@@ -1,6 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { city, type Vec2, type Feature } from '../geo'
-import { centrePiers, riverFacing } from './blocks/w27411570'
+import universityCentre, { centrePiers, centreProjection, riverFacing } from './blocks/w27411570'
+import { foundationLevel } from './foundations'
 import { serviceGate, serviceYaw, gateSpan } from './blocks/dokettGate'
 import { sections, type Row } from './MarketLanes'
 import { benetPost } from './Wayfinding'
@@ -1855,6 +1856,35 @@ function corpusFurniture(k: Kit) {
     })
 }
 
+// Several short collinear edges make up the bay opposite the boat shed.
+// Match the façade spans for both the piers and the overhanging storeys.
+function centreFronts() {
+  const centre = city.buildings.find((b) => b.id === universityCentre.id)
+  if (!centre) return []
+  const floor = foundationLevel(centre)
+  const points = facadeRing(centre.points)
+  return points.flatMap((a, i) => {
+    const b = points[(i + 1) % points.length]
+    const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    const angle = yawOf(a, b)
+    const w = length(a, b)
+    if (w < 1.7 || !riverFacing(mid[0], angle)) return []
+    const { soffit, depth } = centreProjection(w)
+    return [
+      {
+        a,
+        b,
+        left: localPoint(a, angle, 0, depth),
+        right: localPoint(b, angle, 0, depth),
+        low: floor + soffit,
+        high: floor + universityCentre.eaves,
+        piers: centrePiers(w).map((u) => localPoint(mid, angle, u, 0.164)),
+      },
+    ]
+  })
+}
+export const universityBays = centreFronts()
+
 function furnitureFootprints() {
   const items: { pos: Vec2; r: number; h: number; absolute?: boolean }[] = []
   function add(pos: Vec2, r: number, h: number, absolute?: boolean) {
@@ -1909,21 +1939,7 @@ function furnitureFootprints() {
     for (const z of [-0.64, -0.32, 0, 0.32, 0.64])
       add(localPoint(origin, railAngle + angle, 0, z), 0.233, 1.131)
   }
-  // Only the ground-floor piers protrude significantly from the University
-  // Centre footprint. The cantilever starts over three metres above the path.
-  const centre = city.buildings.find((b) => b.id === 'w27411570')
-  if (centre) {
-    // Several short collinear edges make up the bay opposite the shed.
-    // Use the same spans that carry the projecting piers on the model.
-    const points = facadeRing(centre.points)
-    for (const [i, a] of points.entries()) {
-      const b = points[(i + 1) % points.length]
-      const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-      const angle = yawOf(a, b)
-      if (!riverFacing(mid[0], angle)) continue
-      for (const u of centrePiers(length(a, b))) add(localPoint(mid, angle, u, 0.164), 0.239, 3.236)
-    }
-  }
+  for (const { piers } of universityBays) for (const pos of piers) add(pos, 0.239, 3.236)
   return items
 }
 
