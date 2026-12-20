@@ -7,6 +7,7 @@ import { spray } from './blocks/planting'
 import { hobsonBins, hobsonsPassage } from './HobsonsPassage'
 import { cycleCourt } from './blocks/w147487987'
 import type { Kit } from './kit'
+import { plate } from './Stonework'
 
 type Vec = [number, number, number]
 export type Row = [east: number, south: number, left: number, right: number]
@@ -438,10 +439,10 @@ function hobsons(k: Kit) {
   // Framed access slab in front of Waterstones. The kerb drain and brick
   // surface beyond are part of Sidney Street's continuous carriageway.
   k.at(215.26, 0.033, -255.33, 0.352, () => {
-    k.box(0, 0.001, 0, 0.896, 0.005, 0.852, 'stone:#989082')
-    k.box(0, 0.003, 0, 0.809, 0.005, 0.783, 'metal:#514f49')
-    k.box(0, 0.005, 0, 0.715, 0.005, 0.706, 'flags:#c8bfaf')
-    for (const side of [-1, 1]) k.box(0, 0.007, side * 0.376, 0.058, 0.004, 0.018, '#20201d')
+    plate(k, 0, 0.003, 0, 0.896, 0.852, 'stone:#989082')
+    plate(k, 0, 0.006, 0, 0.809, 0.783, 'metal:#514f49')
+    plate(k, 0, 0.009, 0, 0.715, 0.706, 'flags:#c8bfaf')
+    for (const side of [-1, 1]) plate(k, 0, 0.009, side * 0.376, 0.058, 0.018, '#20201d')
   })
   hobsonsPassage(k)
   cover(k, [236.21, -262.43], [261.81, -270.91], 0.19, 0.51, 0)

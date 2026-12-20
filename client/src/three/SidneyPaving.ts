@@ -2,6 +2,7 @@ import { city, type Vec2 } from '../geo'
 import { nearest } from './streetPlan'
 import { eastFurniture } from './EastPaving'
 import type { Kit } from './kit'
+import { plate } from './Stonework'
 import { bicycle } from './furniture'
 import { paveSidney, sidney } from './sidneySurface'
 
@@ -190,29 +191,6 @@ export const sidneyFurniture: Obstacle[] = [
 
 const iron = 'metal:#373733'
 
-// Thin castings follow the same terrain triangles as the pavement. A rigid
-// horizontal box can leave one end above the stones on a sloping section.
-function plate(k: Kit, x: number, y: number, z: number, w: number, d: number, material: string) {
-  type P = [number, number, number]
-  const a: P = [x - w / 2, y, z - d / 2],
-    b: P = [x - w / 2, y, z + d / 2]
-  const c: P = [x + w / 2, y, z + d / 2],
-    e: P = [x + w / 2, y, z - d / 2]
-  // Scale the holes in the iron using the shared filtered metal finish.
-  const u = w * 1.7,
-    v = d * 1.7
-  k.tri(a, b, c, material, [
-    [0, 0],
-    [0, v],
-    [u, v],
-  ])
-  k.tri(a, c, e, material, [
-    [0, 0],
-    [u, v],
-    [u, 0],
-  ])
-}
-
 // Flush access panels in the flagstones. Match the service covers in the
 // Clulow and Market Passage photographs, including the narrow lifting slots.
 function accessCover(k: Kit, x: number, z: number, yaw: number, width: number, depth: number) {
@@ -229,19 +207,23 @@ function accessCover(k: Kit, x: number, z: number, yaw: number, width: number, d
 }
 export function sidneyPaving(k: Kit) {
   paveSidney(k.tri.bind(k))
-  // Recessed, paired cast-iron covers beside the drain outside Boots
-  // and in the lane at Waterstones (Geograph 7375663, 5737489).
-  for (const [i, f, offset] of [
+  // Geograph 7375663 shows a long frame by the drain and a shorter
+  // inset towards the lane, looking north to the Boots postbox. Estimate
+  // their positions on the bend. See also 5737489 for Waterstones.
+  for (const [i, f, offset, leaves = 2] of [
+    [4, 0.42, -1.8],
+    [4, 0.34, -0.54, 1],
     [6, 0.78, -2.06],
     [9, 0.49, 1.21],
     [12, 0.36, -1.19],
   ]) {
     const [x, z] = beside(i, f, offset)
     k.at(x, 0.003, z, Math.atan2(spans[i].nx, spans[i].nz), () => {
-      plate(k, 0, 0.003, 0, 1.24, 0.57, 'metal:#383531')
-      for (const side of [-1, 1]) {
-        plate(k, side * 0.304, 0.006, 0, 0.59, 0.536, 'perforated:#595650')
-        for (const sign of [-1, 1]) plate(k, side * 0.304, 0.009, sign * 0.22, 0.095, 0.022, 'metal:#252522')
+      plate(k, 0, 0.003, 0, leaves * 0.608 + 0.024, 0.57, 'metal:#383531')
+      for (let j = 0; j < leaves; j++) {
+        const u = (j - (leaves - 1) / 2) * 0.608
+        plate(k, u, 0.006, 0, 0.59, 0.536, 'perforated:#595650')
+        for (const sign of [-1, 1]) plate(k, u, 0.009, sign * 0.22, 0.095, 0.022, 'metal:#252522')
       }
     })
   }

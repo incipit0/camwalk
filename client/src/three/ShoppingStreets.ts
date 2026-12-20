@@ -1,5 +1,6 @@
 import { city, type Vec2 } from '../geo'
 import type { Kit } from './kit'
+import { plate } from './Stonework'
 import { marketEnd } from './sidneySurface'
 import { laneWays, marketLanes, sections, cover, insetPanel, terrace, type Row } from './MarketLanes'
 
@@ -314,11 +315,14 @@ function ribbon(k: Kit, rows: Row[], route: 'market' | 'rose' | 'petty') {
           ])
           if (j === 0 && steps === 3 && i % 2 === 0 && u === i * 3.74) {
             const [x, , z] = across(-0.057, u + 0.16)
-            k.at(x, y + 0.003, z, 0.33, () => {
-              k.box(0, 0, 0, 0.319, 0.005, 0.285, iron)
+            // The inlay passes under Sidney's higher footway at x ≈ 253.93.
+            // End the grilles on the last exposed course of Petty Cury.
+            if (x > 253.93) continue
+            k.at(x, y, z, 0.33, () => {
+              plate(k, 0, 0.005, 0, 0.319, 0.285, iron)
               for (let l = -2; l <= 2; l++) {
-                k.box(l * 0.056, 0.003, 0, 0.012, 0.003, 0.263, '#86847c')
-                k.box(0, 0.003, l * 0.048, 0.291, 0.003, 0.011, '#86847c')
+                plate(k, l * 0.056, 0.008, 0, 0.012, 0.263, '#86847c')
+                plate(k, 0, 0.009, l * 0.048, 0.291, 0.011, '#86847c')
               }
             })
           }

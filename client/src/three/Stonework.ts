@@ -47,6 +47,29 @@ export function coursing(
   }
 }
 
+// Thin castings follow the same terrain triangles as the pavement. A rigid
+// horizontal box can leave one end above the stones on a sloping section.
+export function plate(k: Kit, x: number, y: number, z: number, w: number, d: number, material: string) {
+  type P = [number, number, number]
+  const a: P = [x - w / 2, y, z - d / 2],
+    b: P = [x - w / 2, y, z + d / 2]
+  const c: P = [x + w / 2, y, z + d / 2],
+    e: P = [x + w / 2, y, z - d / 2]
+  // Scale the holes in the iron using the shared filtered metal finish.
+  const u = w * 1.7,
+    v = d * 1.7
+  k.tri(a, b, c, material, [
+    [0, 0],
+    [0, v],
+    [u, v],
+  ])
+  k.tri(a, c, e, material, [
+    [0, 0],
+    [u, v],
+    [u, 0],
+  ])
+}
+
 // Small cast covers sit flush in the surface. Reuse the instanced ironwork.
 export function surfaceCover(k: Kit, x: number, z: number, y: number, yaw: number, w = 0.54, d = 0.42) {
   k.at(x, y, z, yaw, () => {
