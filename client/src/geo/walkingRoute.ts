@@ -2,7 +2,7 @@ import { allTrees } from './trees'
 import { buildingPin, entranceViews, indoorStops } from './indoorStops'
 import { xuFence, xuGardenSite, xuZhimo, xuZhimoObstacles } from './xuZhimo'
 import { crippsApproach, landmarkObstacles, landmarkSites } from './landmarkSites'
-import { rails, channels } from '../three/causeway'
+import { rails, channels, hostelSlip } from '../three/causeway'
 import blockViews from './blockViews.json'
 import { edgeApproaches, regionalApproaches, regionalCourtViews } from './regionalApproaches'
 import { greenFronts, greenShops } from './greenStreet'
@@ -978,6 +978,7 @@ function grid() {
   for (const approach of stationThresholds) stroke(approach, 1, false, true)
   for (const f of city.walls.filter(visibleWall)) stroke(f.points, 0.85, true)
   for (const line of rails) stroke(line, 0.66, true)
+  for (const line of hostelSlip.rails) stroke(line, 0.66, true)
   stroke(xuFence, 0.75, true)
   for (const line of channels) stroke(line, 1.38, true)
   for (const b of bridges) {

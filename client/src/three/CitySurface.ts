@@ -3,7 +3,7 @@ import { xuFence } from '../geo/xuZhimo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
 import { anchorSteps, bankApron, bankOpening, bridgeSection, deckSteps, raised } from './bridgeProfile'
 import { grantaPlinth, southLanding, southOpening } from './southLanding'
-import { rails, railTop, channels } from './causeway'
+import { rails, railTop, channels, hostelSlip } from './causeway'
 import { terrainBreaks } from './terrainDrape'
 import { sidneyFurniture } from './SidneyPaving'
 import { universityBays } from './SouthPaving'
@@ -394,6 +394,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   // The causeway rail crosses a series of shallow dips. Its collision
   // edge follows every change of grade, including near the end posts.
   for (const [a, b] of rails) wall(a, b, railTop, -0.25, 'terrain')
+  for (const [a, b] of hostelSlip.rails) wall(a, b, 0.93, -0.25, 'terrain')
   wall(...xuFence, 1.23)
   wall(...parsonsGate, parsonsGateHeight)
   for (const line of channels) for (let i = 1; i < line.length; i++) wall(line[i - 1], line[i], 0.97)

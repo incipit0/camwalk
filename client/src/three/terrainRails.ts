@@ -54,11 +54,11 @@ export function rampRails(k: Kit, a: [number, number, number], b: [number, numbe
   })
 }
 
-export function causewayRails(k: Kit, a: Vec2, b: Vec2, iron: string) {
+export function causewayRails(k: Kit, a: Vec2, b: Vec2, iron: string, levels = [0.55, railTop]) {
   const yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yaw, () => {
     spans(k, a, b, (x, y, X, Y) => {
-      for (const h of [0.55, railTop]) k.rod(x, y + h, 0, X, Y + h, 0, 0.026, iron)
+      for (const h of levels) k.rod(x, y + h, 0, X, Y + h, 0, 0.026, iron)
     })
   })
 }

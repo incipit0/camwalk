@@ -5,6 +5,8 @@ import { absolute, type Kit } from './kit'
 import { bridges, length, yawOf } from './streetPlan'
 import { coursing, surfaceCover } from './Stonework'
 import { silverFacing } from './SilverVault'
+import { hostelSlip } from './causeway'
+import { causewayRails } from './terrainRails'
 
 const sides = [-1, 1]
 const coping = '#d8cbb2',
@@ -196,13 +198,25 @@ function stoneBridge(k: Kit, f: Feature) {
     }
 }
 
-// The east landing has worn tarmac with three iron covers. The low
-// rail beside the cobbled slip is already traced in w165737342.
+// The low rail beside the cobbled slip and the short return at Jerwood
+// follow the landing. They cannot share Thornton's rigid foundation.
 // https://www.geograph.org.uk/photo/5157196 and /photo/7790495
 // https://www.greatercambridgeplanning.org/media/k14fr2v5/garret-hostel-lane.pdf
-function garretLanding(k: Kit, end: Vec2) {
-  const approach = yawOf(end, [-211.01, -225.82])
+function garretLanding(k: Kit) {
+  const { start: end, angle: approach, run, offset, rails, bollards, lamp } = hostelSlip
   const iron = 'metal:#353d3e'
+  const levels = [0.438, 0.903]
+  for (const [a, b] of rails) causewayRails(k, a, b, iron, levels)
+  for (const [x, z] of bollards) {
+    k.cyl(x, 0.413, z, 0.072, 0.095, 0.827, 'stone:#7b786a', 8)
+    k.cyl(x, 0.817, z, 0.075, 0.09, 0.054, iron, 8)
+  }
+  k.at(lamp[0], 0, lamp[1], approach, () => {
+    k.cyl(0, 1.947, 0, 0.043, 0.084, 3.899, iron)
+    k.cyl(0, 0.711, 0, 0.109, 0.144, 1.423, iron)
+    k.cyl(0, 3.977, 0, 0.183, 0.131, 0.413, 'glass:#e8e2d4', 6)
+    k.cyl(0, 4.253, 0, 0.052, 0.24, 0.175, iron, 6)
+  })
   k.at(end[0], 0, end[1], approach, () => {
     // Carry bitumen all the way to the red brick plinth. The buried
     // kerb returns to the lane only beyond the library.
@@ -260,20 +274,25 @@ function garretLanding(k: Kit, end: Vec2) {
         )
       }
     )
-    // Slab caps and collars below the existing two-bar railing.
-    for (let i = 0; i < 19; i++) k.box((i + 0.5) * 1.14, 0.14, -1.933, 1.127, 0.022, 0.211, 'stone:#b2aa95')
-    for (let i = 0; i < 10; i++) {
-      const u = i * 2.175
-      k.box(u, 0.163, -1.929, 0.191, 0.032, 0.19, iron)
-      for (const y of [0.438, 0.903])
-        k.cyl(u, y, -1.929, 0.061, 0.061, 0.194, 'metal:#5a5144', 10, 0, 0, Math.PI / 2)
+    // Match each section of the stone base to the endpoints of its cap.
+    const slab = run / 19
+    for (let i = 0; i < 19; i++) {
+      const x = (i + 0.5) * slab
+      k.box(x, 0.065, offset, slab, 0.149, 0.176, 'stone:#a69d8c')
+      k.box(x, 0.14, offset, slab - 0.013, 0.022, 0.211, 'stone:#b2aa95')
+    }
+    for (let i = 0; i <= 10; i++) {
+      const u = (i * run) / 10
+      k.box(u, 0.163, offset, 0.191, 0.032, 0.19, iron)
+      k.cyl(u, 0.526, offset, 0.049, 0.071, 0.838, iron)
+      k.cyl(u, 0.201, offset, 0.087, 0.088, 0.125, iron)
+      for (const y of levels) {
+        k.ball(u, y, offset, 0.077, 0.087, 0.077, iron)
+        k.cyl(u, y, offset, 0.061, 0.061, 0.194, 'metal:#5a5144', 10, 0, 0, Math.PI / 2)
+      }
     }
     // A short return connects the balustrade to the Jerwood corner.
     for (const v of [1.94, 2.84]) k.cyl(1.834, 0.524, v, 0.039, 0.059, 0.956, iron)
-    for (const y of [0.442, 0.906]) {
-      k.rod(0, y, 1.903, 1.834, y, 1.94, 0.025, iron)
-      k.rod(1.834, y, 1.94, 1.834, y, 2.84, 0.025, iron)
-    }
     for (let i = 1; i < 8; i++) k.box(1.834, 0.522, 1.94 + i * 0.109, 0.021, 0.795, 0.021, iron)
   })
   // Trinity wall down to the slip. Frame the old blind opening in
@@ -387,6 +406,6 @@ export function riverside(k: Kit): void {
       if (garret) garretHostel(k, f)
       else stoneBridge(k, f)
     })
-    if (garret) garretLanding(k, bridgeSection(f).point(1, 0))
+    if (garret) garretLanding(k)
   }
 }

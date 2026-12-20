@@ -13,6 +13,7 @@ import { southFurniture } from './SouthPaving'
 import { millApproach, millApproachFurniture } from './MillApproach'
 import { silverCorner, silverFurniture } from './SilverCorner'
 import { directionPost, restrictionPost, chopPost, benetPost, passageLamp } from './Wayfinding'
+import { hostelSlip } from './causeway'
 import { streetAxes, streetClear, yawOf, nearest } from './streetPlan'
 import { bicycle } from './furniture'
 import { trinityPillar } from './TrinityFurniture'
@@ -34,6 +35,8 @@ export const streetObstacles: Obstacle[] = [
   ...northFurniture,
   ...marketFurniture,
   ...westFurniture,
+  ...hostelSlip.bollards.map((pos) => ({ pos, r: 0.095, h: 0.844, routePad: 0.43 })),
+  { pos: hostelSlip.lamp, r: 0.144, h: 4.34 },
   ...southFurniture,
   ...millApproachFurniture,
   ...silverFurniture,

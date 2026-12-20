@@ -4,12 +4,45 @@ import { Raycaster, Texture, TextureLoader, Vector3 } from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { rails } from '../../client/src/three/causeway'
+import { riverside } from '../../client/src/three/Bridges'
 import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
 import { marketLanes } from '../../client/src/three/MarketLanes'
 import { surfaceCover } from '../../client/src/three/Stonework'
 import { length, streetClear, yawOf } from '../../client/src/three/streetPlan'
 import { fenceRails } from '../../client/src/three/terrainRails'
 import { hostelCauseway } from '../../client/src/three/WestPaving'
+
+test('The eastern Garret Hostel slip railing follows its falling landing on both sides', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  const k = new Kit()
+  terrain(k, () => riverside(k))
+  const model = k.finish()
+  t.after(() => disposeGroup(model))
+  model.updateMatrixWorld()
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  const [a, b] = city.roads.find((f) => f.id === 'w1243707570')!.points
+  const yaw = yawOf(a, b),
+    run = length(a, b) - 0.36
+  function check(u: number, v: number, levels: number[]) {
+    const x = a[0] + u * Math.cos(yaw) + v * Math.sin(yaw)
+    const z = a[1] - u * Math.sin(yaw) + v * Math.cos(yaw)
+    const y = terrainHeight(x, z)
+    ray.ray.origin.set(x, y + 1.3, z)
+    const hits = ray.intersectObject(model)
+    for (const h of levels)
+      assert.ok(
+        hits.some(({ point }) => Math.abs(point.y - y - h) < 0.006),
+        'Missing rail at ' + [x, h, z]
+      )
+    assert.equal(streetClear(x, z), false)
+  }
+  for (let i = 0; i <= 10; i++) {
+    check((i * run) / 10, -1.93, [0.945])
+    if (i < 10) check(((i + 0.5) * run) / 10, -1.93, [0.464, 0.929])
+  }
+  check(0.917, 1.9215, [0.464, 0.929])
+  check(1.834, 2.39, [0.464, 0.929])
+})
 
 test('The Avenue and Garret Hostel Lane rails meet the uprights through changes of grade', (t) => {
   t.mock.method(TextureLoader.prototype, 'load', () => new Texture())

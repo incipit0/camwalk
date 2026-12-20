@@ -19,4 +19,34 @@ export const rails = [-2.02, 2.02].map((offset) =>
   })
 )
 export const railTop = 1.036
+
+// At the east end of Garret Hostel Bridge, keep the approach to the
+// slip open beyond the lamp. All offsets are from the axis of the lane.
+export const hostelSlip = (() => {
+  const [start, end] = city.roads.find((f) => f.id === 'w1243707570')!.points
+  const angle = Math.atan2(start[1] - end[1], end[0] - start[0])
+  const run = Math.hypot(end[0] - start[0], end[1] - start[1]) - 0.36
+  const offset = -1.93
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  const point = (u: number, v: number): Vec2 => [start[0] + c * u + s * v, start[1] - s * u + c * v]
+  const corner = point(1.834, 1.94)
+  const rails: [Vec2, Vec2][] = [
+    [point(0, offset), point(run, offset)],
+    [point(0, 1.903), corner],
+    [corner, point(1.834, 2.84)],
+  ]
+  const bollards = [-0.969, 0.969].map((v) => point(run - 1.628, v))
+  // The cobbled slip is only 1.74 m wide beside wall w779386754. Leave
+  // via the opening beyond the lamp, on the east side of both bollards.
+  const head = run + 1.83
+  const street = point(head, -1.05)
+  const turns = [point(head, -2.84)]
+  function access(x: number, z: number) {
+    const u = (x - start[0]) * c - (z - start[1]) * s
+    const v = (x - start[0]) * s + (z - start[1]) * c
+    if (u >= 0 && u <= head && v < offset && v > offset - 2) return { street, turns, lane: point(u, -2.84) }
+  }
+  return { start, angle, run, offset, rails, bollards, access, lamp: point(run + 0.407, -1.959) }
+})()
 export const lanterns: Vec2[] = Array.from({ length: 5 }, (_, i) => [-386.3 + i * 27.4, -190.985 - i * 0.299])

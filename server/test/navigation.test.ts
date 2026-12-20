@@ -1605,6 +1605,31 @@ test('The player can stand on and take a step from every fixed street survey vie
   }
   assert.deepEqual(blocked, [])
 })
+test('Garret Hostel Lane stays open between the slip rail and the library', () => {
+  const [a, b] = city.roads.find((f) => f.id === 'w1243707570')!.points
+  const length = distance(a, b),
+    c = (b[0] - a[0]) / length,
+    s = (a[1] - b[1]) / length
+  const at = (u: number, v: number): Vec2 => [a[0] + c * u + s * v, a[1] - s * u + c * v]
+  const start = at(-6, 0),
+    end = at(length + 3, 0)
+  assertGuidedWalk(start, end, 4, 'East from Garret Hostel Bridge')
+  assertGuidedWalk(end, start, 4, 'West between bollards')
+  const slip = at(8, -2.85)
+  const lane = at(8, 0)
+  assertGuidedWalk(slip, lane, 4, 'Leave the slip beyond the lamp')
+  assertGuidedWalk(lane, slip, 12.8, 'Enter the slip beyond the lamp')
+  for (const side of [-1, 1]) {
+    const { p } = land(at(10, -1.93 + side * 0.84))
+    for (let step = 0; step < 30; step++) {
+      motor.move(player, capsule, p, -side * s * 4, -side * c * 4, false)
+      world.step()
+    }
+    const gap = side * ((p.x - a[0]) * s + (p.z - a[1]) * c + 1.93)
+    assert.ok(gap > radius - 0.025 && gap < radius + 0.08)
+  }
+})
+
 test('Rapier traverses the covered passages and the crown of Garret Hostel Bridge', () => {
   for (const { mouth, exit, bridge } of [
     ...Object.values(walks).map((passage) => ({ ...passage, bridge: false })),

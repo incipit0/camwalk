@@ -2,7 +2,7 @@ import { landingHeight, withinCity } from '@camwalk/shared'
 import { arcadeEntrance } from './arcadePlan'
 import { hiltonDoors, hiltonPorch } from './hiltonPlan'
 import { apronRun, bankOpening } from './bridgeProfile'
-import { channels, rails } from './causeway'
+import { channels, hostelSlip, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
@@ -330,6 +330,8 @@ export function streetClear(x: number, z: number, r = 0.33, camera = false) {
   if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
   if (camera) return true
   if (furniture(x, z)?.some((f) => inside(x, z, f.points, r))) return false
+  if (x > -233 && x < -209 && z > -230 && z < -208)
+    for (const [a, b] of hostelSlip.rails) if (nearest(x, z, a, b) < (r + 0.08) ** 2) return false
   if (x < -249 && x > -405 && z > -206 && z < -186) {
     for (const line of rails) if (nearest(x, z, line[0], line[1]) < (r + 0.064) ** 2) return false
     for (const line of channels)
