@@ -76,7 +76,7 @@ test('The two dropped approaches clear the posts and the church stands sit on fl
   }
 })
 
-test('A single paved surface meets each of the three side streets', () => {
+test('Adjoining streets leave Sidney’s paving and slot drains clear', () => {
   const joined = visual.slice()
   const k = {
     at() {},
@@ -86,9 +86,9 @@ test('A single paved surface meets each of the three side streets', () => {
     rod() {},
     sign() {},
     tri(a: Point, b: Point, c: Point, m: string) {
-      if (a[0] < 185 || a[0] > 224 || a[2] < -307 || a[2] > -211) return
+      if (a[0] < 185 || a[0] > 274 || a[2] < -307 || a[2] > -135) return
       // The decorative sett and silver channel sit on the Sussex Street slab.
-      if (m === 'flags:#ada89e' || m === 'setts:#c9d3e2') return
+      if (a[2] < -211 && (m === 'flags:#ada89e' || m === 'setts:#c9d3e2')) return
       joined.push(face(a, b, c, m))
     },
   } as unknown as Kit
@@ -103,6 +103,20 @@ test('A single paved surface meets each of the three side streets', () => {
   scan(208.12, -245.88, 219.88, -243.72)
   scan(196.72, -280.21, 210.76, -278.68)
   scan(200.55, -282.25, 207.36, -276.71)
+
+  // Trace the west side from the Petty Cury junction past its north edge.
+  const { x, z, half } = sidney.knots[3]
+  const { nx, nz } = sidney.spans[3]
+  for (let d = 0.13; d < 9; d += 0.19) {
+    const at = (r: number) => sample(joined, x + d * nz - r * nx, z - d * nx - r * nz).material
+    assert.match(at(half - 0.39), /^brindle:/)
+    assert.match(at(half - 0.18), /^flags:/)
+    assert.match(at(half - 0.06), /^grate:/)
+    assert.match(at(half + 0.12), /^flags:/)
+    assert.match(at(half + 0.35), /^york:/)
+  }
+  // Petty Cury’s flags still reach the outside of Sidney’s apron.
+  assert.match(sample(joined, 252.5, -152.7).material, /^flags:/)
 })
 
 test('Low slot drains meet flush crossings with a gradual return to full-height flags', () => {

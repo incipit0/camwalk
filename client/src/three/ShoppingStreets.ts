@@ -556,7 +556,9 @@ export function shoppingStreets(k: Kit) {
       [201, -131.92, 3.27, 3.73],
       [231, -142.03, 4.16, 4.14],
       [249, -148.29, 4.32, 4.3],
-      [...petty[2], 5.14, 5.38],
+      // End the taper 7 m before Sidney’s centreline, under its wide
+      // pavement. The oblique north edge otherwise crosses the slot drain.
+      [260.6, -152.93, 4.85, 4.99],
     ]),
     'petty'
   )

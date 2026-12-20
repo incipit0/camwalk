@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Triangle, Vector3 } from 'three'
+import { coreRoads } from '../../client/src/three/coreRoads'
+import { eastPaving } from '../../client/src/three/EastPaving'
+import type { Kit } from '../../client/src/three/kit'
+import { pavementLift } from '../../client/src/three/pavementHeight'
+
+type Point = [number, number, number]
+
+test('Malcolm Street and Jesus Lane carry their surfaces to the regional junctions', () => {
+  const faces: { plan: Triangle; material: string }[] = []
+  const flat = ([x, , z]: Point) => new Vector3(x, 0, z)
+  const kit = {
+    at() {},
+    absolute() {},
+    box() {},
+    cyl() {},
+    ball() {},
+    rod() {},
+    sign() {},
+    tri(a: Point, b: Point, c: Point, material: string) {
+      if (Math.min(a[2], b[2], c[2]) > -445) return
+      faces.push({ plan: new Triangle(flat(a), flat(b), flat(c)), material: material.split(':')[0] })
+    },
+  } as unknown as Kit
+  coreRoads(kit)
+  eastPaving(kit)
+  const at = (x: number, z: number) => {
+    const point = new Vector3(x, 0, z)
+    return faces.filter((f) => f.plan.containsPoint(point)).map((f) => f.material)
+  }
+
+  // w100328270 north of the former cut at z = -452, including h-e11 and h-e12.
+  for (const [x, z] of [
+    [307.93, -502.8],
+    [307.99, -491.63],
+    [308.98, -474.66],
+    [310.29, -452.5],
+    [310.35, -451.5],
+  ]) {
+    assert.deepEqual(at(x, z), ['asphalt'])
+    for (const side of [-1, 1]) assert.deepEqual(at(x + side * 3.12, z), ['flags'])
+  }
+  assert.ok(at(310.42, -474.66).includes('marking'), 'southbound cycle line')
+  // Both northern spans of w3993126 and the first span south of the old cut.
+  for (const [x, z] of [
+    [194.9, -478.94],
+    [178.21, -464.27],
+    [161.09, -448.04],
+  ]) {
+    assert.deepEqual(at(x - 2.65, z - 2.88), ['pavers'])
+    assert.deepEqual(at(x + 2.65, z + 2.88), ['flags'])
+    assert.equal(pavementLift(x, z), 0)
+    for (const side of [-1, 1]) {
+      const kerb = pavementLift(x + side * 2.02, z + side * 2.18)
+      const edge = pavementLift(x + side * 2.17, z + side * 2.36)
+      const walk = pavementLift(x + side * 2.65, z + side * 2.88)
+      assert.ok(kerb > 0.045 && Math.abs(kerb - edge) < 0.008)
+      assert.ok(walk > 0.02 && walk < edge)
+    }
+  }
+  // No core flags or raised kerbs across either arm of Jesus Lane or Park Street.
+  for (const [x, z] of [
+    [304.41, -509],
+    [310.64, -507.96],
+    [198.6, -487.39],
+    [198.71, -485.99],
+  ])
+    assert.deepEqual(at(x, z), [], `Blocked junction at ${x}, ${z}`)
+})

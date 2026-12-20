@@ -181,7 +181,10 @@ function collegeStreet(k: Kit) {
 function minorWays(k: Kit) {
   // St John's entrance and the two flanks of All Saints' Garden.
   for (const id of [...passages, 'w196727484']) {
-    const path = way(id)
+    const path = way(id).slice()
+    // All Saints' Passage reaches the centreline for routing. Start its
+    // raised sett edges under the flags east of Trinity Street's drain.
+    if (id === 'w1025473838') path.splice(0, 2, [37.5, -371.106])
     const w = id === 'w3993016' ? 1.52 : id === 'w196727484' ? 1.84 : 1.94
     coursing(k, path, (_a, _b, strip) => {
       // The historic path dishes towards its worn, damp centre. The

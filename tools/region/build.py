@@ -164,6 +164,15 @@ def add(layer, uid, t, shape, keys):
         return
     if layer == 'roads' and uid in ('w3875326', 'w3875506'):
         shape = riverside(uid, shape)
+    if layer == 'roads' and uid == 'w1564060112':
+        # Continue the west verge of Queen's Road from the shared path
+        # w80993449. Join the second node of w23659370, retaining its
+        # link to the road. Estimate the curve back to Madingley Road.
+        path = list(shape.coords)
+        if path[:4] != [(-438.4, -527.7), (-437.7, -555.8), (-438, -584.7), (-435.7, -613.2)]:
+            raise ValueError("Check the Queen's Road path against the new junction")
+        path[:3] = [(-443.6, -531.7), (-441.2, -561.7), (-438.3, -586.2), (-437.8, -601.2)]
+        shape = s.LineString(path)
     if line:
         coords = encode(shape.coords)
         if layer == 'railways':

@@ -1,21 +1,20 @@
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { foundationLevel } from '../foundations'
+import { rigid, terrain, type Kit } from '../kit'
 import type { BuildingDetail } from './types'
 import { arcadeFront } from '../ArcadeFront'
+import { arcadeGarage, garagePoint, garageSplitter } from '../arcadePlan'
 
 // On St Tibb's Row, the change from w41189619 to underground w27110491
 // is a node on the arcade's south-east wall. Service access stays behind
 // the two lowered barriers at the existing limit of the playable road.
 // https://capturingcambridge.org/centre/st-tibbs-row/st-tibbs-row/
 // https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.20367%2C0.12195&heading=320&pitch=0&fov=84
-const mouth: Vec2 = [299.49, 29.99]
-const yaw = Math.atan2(4.49, 6.41)
+const { mouth, yaw, left, right } = arcadeGarage
 const cos = Math.cos(yaw),
   sin = Math.sin(yaw)
 const west = -3.856,
   east = 3.97
-const left = -1.617,
-  right = 3.291
 const depth = 5.28,
   skew = -0.642,
   head = 3.986
@@ -26,10 +25,6 @@ const ivory = 'plaster:#e6d8c1',
   buff = 'portland:#cabc9e',
   yellow = 'marking:#f4bd2c'
 const sides = [-1, 1]
-
-function position(u: number, v: number): Vec2 {
-  return [mouth[0] + u * cos + v * sin, mouth[1] - u * sin + v * cos]
-}
 
 // The Edwardian Norwich Union carving was moved above the service road.
 // Narrow bracket shelf, a draped cartouche and a putto at either shoulder.
@@ -95,10 +90,9 @@ function carving(k: Kit) {
 function barriers(k: Kit) {
   // The raised footway outside the Hilton ends to the left of these two
   // vehicle lanes. Offset the splitter to the centre of the carriageway.
-  const centre = (left + right) / 2
-  const half = 0.267
+  const { u: centre, v: nose, r: half } = garageSplitter
   k.box(centre, 0.091, -0.879, half * 2, 0.189, 2.115, buff)
-  k.cyl(centre, 0.091, 0.179, half, half, 0.189, buff, 18)
+  k.cyl(centre, 0.091, nose, half, half, 0.189, buff, 18)
   for (const s of sides) {
     const end = s < 0 ? left : right
     const start = centre + s * 0.164
@@ -116,7 +110,7 @@ function barriers(k: Kit) {
       )
   }
   k.cyl(centre, 1.284, 0.153, 0.029, 0.037, 2.231, grey, 8)
-  k.box(centre, 1.966, 0.179, 0.458, 0.643, 0.056, '#ab3833')
+  k.box(centre, 1.966, nose, 0.458, 0.643, 0.056, '#ab3833')
   k.box(centre, 1.918, 0.211, 0.412, 0.503, 0.017, '#e8e5da')
   for (let j = 0; j < 4; j++)
     k.box(centre, 2.016 - j * 0.065, 0.224, j % 2 ? 0.239 : 0.294, 0.021, 0.008, '#795752')
@@ -125,6 +119,20 @@ function barriers(k: Kit) {
 function threshold(k: Kit) {
   const run = right - left,
     c = (left + right) / 2
+  // The survey rises about 16 cm inside the recess. Carry the asphalt
+  // and its paint over the same triangles as the road outside the gates.
+  function apron(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle = 0) {
+    if (k.scope !== 'district') return k.box(x, y, z, w, h, d, tint, 0, angle)
+    const a = w / 2,
+      b = d / 2
+    const ring: Vec2[] = [
+      [-a, -b],
+      [-a, b],
+      [a, b],
+      [a, -b],
+    ]
+    k.at(x, 0, z, angle, () => terrain(k, () => k.convexGround(ring, y + h / 2, tint)))
+  }
   // Recess the rendered floor, walls and soffit along the mapped tunnel.
   // Fade the lighting past the metal sill, before the underground bend.
   k.box(c + skew, head / 2, -depth + 0.021, run, head, 0.046, '#121415')
@@ -137,11 +145,11 @@ function threshold(k: Kit) {
     const colour = ['#908876', '#6e6a61', '#524f48', '#383935', '#272923', '#191b1a'][j]
     for (const x of [left, right])
       k.box(x + offset, head / 2, z, 0.104, head, depth / 6 + 0.024, colour, 0, Math.atan2(-skew, depth))
-    k.box(c + offset, -0.027, z, run + 0.148, 0.065, depth / 6, 'asphalt:' + asphalt[j])
+    apron(c + offset, -0.027, z, run + 0.148, 0.065, depth / 6, 'asphalt:' + asphalt[j])
   }
   for (const x of [left + 0.169, right - 0.169])
     for (let j = 0; j < 4; j++) {
-      k.box(
+      apron(
         x + (skew * (j + 0.5)) / 6,
         0.011,
         (-(j + 0.5) * depth) / 6,
@@ -149,23 +157,12 @@ function threshold(k: Kit) {
         0.009,
         depth / 6 + 0.008,
         yellow,
-        0,
         0.121
       )
     }
   for (const s of sides) {
     for (let j = 0; j < 4; j++)
-      k.box(
-        c + 1.192 * s - 0.243 - 0.091 * j,
-        0.015,
-        -1.059 - 0.746 * j,
-        1.943,
-        0.01,
-        0.187,
-        yellow,
-        0,
-        s * 0.354
-      )
+      apron(c + 1.192 * s - 0.243 - 0.091 * j, 0.015, -1.059 - 0.746 * j, 1.943, 0.01, 0.187, yellow, s * 0.354)
     k.box(c + 1.209 * s, head - 0.039, -0.469, 0.783, 0.073, 0.326, dark)
     k.box(c + 1.209 * s, head - 0.091, -0.469, 0.721, 0.063, 0.278, '!#f9edd2')
     k.box(c + 2.163 * s, head + 0.021, 0.154, 0.056, 0.041, 0.144, dark)
@@ -178,6 +175,7 @@ function threshold(k: Kit) {
 function staircase(k: Kit) {
   // The hotel walkway immediately beside the portal is at +1.218 m.
   const middle = -3.021
+  const foot = 1.218 + k.ground(middle, 2.428) - k.ground(0, 0)
   for (const x of [-2.346, -2.129]) {
     // Return both pipes into the cladding over the concrete pier.
     const brass = 'metal:#be955d'
@@ -192,7 +190,7 @@ function staircase(k: Kit) {
   }
   for (let j = 0; j < 10; j++) {
     const z = 0.322 + j * 0.234,
-      y = 1.218 + (9 - j) * 0.178
+      y = foot + ((9 - j) * (2.82 - foot)) / 9
     k.box(middle, y, z, 1.033, 0.048, 0.237, grey)
     k.box(middle, y + 0.013, z + 0.107, 1.033, 0.029, 0.023, 'metal:#c1c4be')
     for (const s of sides) if (j % 3 === 0) k.cyl(middle + 0.5 * s, y + 0.441, z, 0.021, 0.021, 1.017, grey, 7)
@@ -204,7 +202,7 @@ function staircase(k: Kit) {
         2.82 + lift,
         0.322,
         middle + s * 0.501,
-        1.218 + lift,
+        foot + lift,
         2.428,
         lift < 0 ? 0.066 : 0.024,
         grey
@@ -219,10 +217,10 @@ export default {
     const i = b.points.findIndex(([x, z]) => x === mouth[0] && z === mouth[1])
     if (i < 0) return b
     const inset = [
-      position(right, 0),
-      position(right + skew, -depth),
-      position(left + skew, -depth),
-      position(left, 0),
+      garagePoint(right, 0),
+      garagePoint(right + skew, -depth),
+      garagePoint(left + skew, -depth),
+      garagePoint(left, 0),
     ]
     // Stop the 20 m mall roof at the rear of the two lower historic
     // elevations on St Andrew's Street. ArcadeFront supplies these bays.
@@ -236,9 +234,14 @@ export default {
     const v = (x - mouth[0]) * sin + (z - mouth[1]) * cos
     return u > west && u < east && v > -depth - 0.012 && v < 0.023
   },
-  extra(k, _b, h) {
+  extra(k, b, eaves) {
     arcadeFront(k)
-    k.at(mouth[0], 0, mouth[1], yaw, () => {
+    // The service road is two metres below the mall's median foundation.
+    // Extend only the cladding above this portal up to the existing roof.
+    const level = k.ground(...mouth)
+    const drop = foundationLevel(b) - level,
+      h = eaves + drop
+    function portal() {
       const mid = (east + west) / 2
       // Reinstate the full upper span and roof directly over the apron.
       k.box(mid, (h + head) / 2, -depth / 2, east - west, h - head, depth, sage)
@@ -260,6 +263,7 @@ export default {
         k.box(3.598, 0.912 + 0.101 * j, 0.174, 0.444, 0.054, 0.041, 'metal:#171e20', -0.52)
       threshold(k)
       staircase(k)
-    })
+    }
+    rigid(k, level, () => k.at(mouth[0], k.scope === 'building' ? -drop : 0, mouth[1], yaw, portal))
   },
 } satisfies BuildingDetail

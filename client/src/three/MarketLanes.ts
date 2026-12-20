@@ -1,5 +1,6 @@
 import { city, type Vec2 } from '../geo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
+import { garagePoint, garageSplitter } from './arcadePlan'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
 import { spray } from './blocks/planting'
@@ -842,6 +843,7 @@ for (const [x, z, u, v, n] of [
     )
 }
 obstacle(lampPoint[0], lampPoint[1], 0.128, 4.422)
+obstacle(...garagePoint(garageSplitter.u, garageSplitter.v), garageSplitter.r, 2.4)
 for (let i = 0; i < rampEnd; i++) {
   const [x, z] = hotel[i],
     [X, Z] = hotel[i + 1]

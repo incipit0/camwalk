@@ -20,6 +20,7 @@ type V = [number, number, number]
 type Edge = (offset: number, y: number) => V
 type Street = {
   width?: number
+  widths?: ReadonlyMap<Vec2, number>
   left: number
   right: number
   asphalt?: string
@@ -43,6 +44,21 @@ const york = 'flags:#e2d4be',
   grey = 'flags:#c8c4b8',
   setts = 'setts:#af9d90',
   granite = 'stone:#b5aea5'
+// The bus gate is a single carriageway which widens around a short central
+// refuge. The two mapped lane axes share endpoints. Their inner kerbs would
+// otherwise turn into long spikes as the lanes merge. Use the midpoint of
+// each opposing pair and estimate 2 m from each axis to its outside kerb.
+// Keep both original axes for navigation, the U1 route and street queries.
+const gateLane = (id: string) => city.roads.find((f) => f.id === id)!.points
+const toQueensRoad = gateLane('w53662296')
+const gateWidths = new Map<Vec2, number>()
+const gateAxis = gateLane('w53662295').map((p, i) => {
+  const q = toQueensRoad.at(-1 - i)!
+  const centre: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  gateWidths.set(centre, Math.max(5.9, length(p, q) + 4))
+  return centre
+})
+
 const silver: Street = {
   left: 2.25,
   right: 2.18,
@@ -104,10 +120,7 @@ export const southRoad: Record<string, Street> = {
   w143724342: { ...silver, width: 4.58 },
   w762083761: silver,
   w143469263: silver,
-  // The two single-lane branches run in opposite directions. The footway
-  // stays on the outside, leaving only a stone margin by the island.
-  w53662295: { ...silver, left: 1.88, right: 0.135 },
-  w53662296: { ...silver, left: 1.88, right: 0.135 },
+  w53662295: { ...silver, left: 1.88, right: 2.33, widths: gateWidths },
   w143476477: {
     width: 4.61,
     left: 2.62,
@@ -158,6 +171,8 @@ export const southRoad: Record<string, Street> = {
 // https://www.geograph.org.uk/photo/3895492
 // https://democracy.cambridge.gov.uk/documents/s17757/C%20CCC%20Cycle%20Parking%20Project%20Prelim%20Design%20FINAL.pdf#page=20
 export function southSegments(f: Feature): Feature[] {
+  if (f.id === 'w53662295') return [{ ...f, points: gateAxis }]
+  if (f.id === 'w53662296') return []
   const junction: Vec2 = [124.11, 162.23]
   // Three open ends meet the measured, curved Corn Exchange junction.
   if (f.id === 'w3993059') return [{ ...f, points: f.points.slice(1) }]
@@ -1121,7 +1136,39 @@ function crossing(k: Kit) {
   })
 }
 
+// Round off the ends between the two inner lane stations. The island's
+// 1.06 m width is an estimate. Keep the same upstand as the outer kerbs.
+function gateIsland(k: Kit) {
+  const [, a, b] = gateAxis
+  const d = length(a, b),
+    dx = (b[0] - a[0]) / d,
+    dz = (b[1] - a[1]) / d
+  const at = (s: number, v: number, y: number): V => [a[0] + s * dx - v * dz, y, a[1] + s * dz + v * dx]
+  const top = silverFootway.kerb
+  const centre = at(d / 2, 0, top)
+  const rim: Edge[] = []
+  for (const end of [0, d]) {
+    for (let i = 0; i <= 6; i++) {
+      const angle = (Math.PI * i) / 6 + (end === 0 ? 0 : Math.PI)
+      rim.push((r, y) => at(end - r * Math.sin(angle), -r * Math.cos(angle), y))
+    }
+  }
+  let prev = rim.at(-1)!
+  for (const next of rim) {
+    function course(r: number, y: number, u: number, h: number) {
+      k.tri(prev(r, y), next(r, y), next(u, h), granite)
+      k.tri(prev(r, y), next(u, h), prev(u, h), granite)
+    }
+    course(0.53, -0.01, 0.53, top - 0.017)
+    course(0.53, top - 0.017, 0.513, top)
+    course(0.513, top, 0.34, top)
+    k.tri(centre, prev(0.34, top), next(0.34, top), grey)
+    prev = next
+  }
+}
+
 function silverStreet(k: Kit) {
+  gateIsland(k)
   // The broken centre marking on the narrower, eastern approach is quite
   // short. Keep the dash spacing continuous over changes of heading.
   const approach = city.roads.find((f) => f.id === 'w143724342')

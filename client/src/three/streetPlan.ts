@@ -48,17 +48,38 @@ if (museum) {
 }
 export const collisionRing = (f: Feature) => entranceRings.get(f) ?? f.points
 
-// At numbers 1–5 the nominal width of King's Parade left almost no
-// footway against the shop windows. Offset the two inner nodes of the
-// vehicle lane within the street, keeping the surveyed junctions fixed.
-export const streetAxes = city.roads.map((f) =>
-  f.id === 'w3993048'
-    ? {
-        ...f,
-        points: f.points.map(([x, z], i): Vec2 => [x - (i === 1 ? 1.91 : i === 2 ? 1.66 : 0), z]),
-      }
-    : f
-)
+export const streetAxes = city.roads.map((f): Feature => {
+  // At numbers 1–5 the nominal width of King's Parade left almost no
+  // footway against the shop windows. Offset the two inner nodes of the
+  // vehicle lane within the street, keeping the surveyed junctions fixed.
+  if (f.id === 'w3993048')
+    return {
+      ...f,
+      points: f.points.map(([x, z], i): Vec2 => [x - (i === 1 ? 1.91 : i === 2 ? 1.66 : 0), z]),
+    }
+  // The mapped path comes within 1.73 m of the centre of the 8 m road.
+  // Keep the crossing at Burrell's Walk and follow the west verge about
+  // 6.2 m from the road axis, clear of the lamp bases, up to the spur.
+  if (f.id === 'w80993449')
+    return {
+      ...f,
+      points: [
+        ...f.points.slice(0, 8),
+        [-432.11, -200.45],
+        [-443.64, -307.11],
+        [-446.26, -314.84],
+        [-463.31, -363.24],
+        [-469.45, -393.84],
+        [-466.72, -422.74],
+        [-449.31, -490.26],
+        [-446.92, -504.17],
+        [-443.73, -522.49],
+        [-443.72, -530.2],
+        region.roads.find((r) => r.id === 'w1564060112')!.points[0],
+      ],
+    }
+  return f
+})
 export function roadWidth({ id, tags }: Feature) {
   // Keep a footway between the narrow lane and the mapped churchyard rail.
   if (id === 'w3993082') return 3.08

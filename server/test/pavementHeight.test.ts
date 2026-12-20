@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
+import { allTrees } from '../../client/src/geo/trees'
 import { bridgeSection, camDeckHeight, deckSteps, silverFootway } from '../../client/src/three/bridgeProfile'
 import { eachPavementTriangle, pavementLift } from '../../client/src/three/pavementHeight'
 import {
@@ -34,6 +35,34 @@ test('Silver Street carries both footways continuously over the two skew approac
     }
   }
   assert.equal(pavementLift(-108, 268.8), 0, 'keep the Mill Lane gangway independent')
+})
+
+test('Silver Street widens at the bus gate without running kerbs through either merge', () => {
+  // Approach from the Queen's Road and bridge ends. The centre only
+  // rises between the divided lanes at the traffic island.
+  for (const [x, z] of [
+    [-254.35, 340.64],
+    [-250.26, 337.77],
+    [-233.24, 325.47],
+    [-230.78, 323.75],
+  ]) {
+    assert.equal(pavementLift(x, z), 0)
+  }
+  const start = [-244.84, 333.62]
+  const dx = 7.25,
+    dz = -5.54,
+    d = Math.hypot(dx, dz)
+  for (let n = 0; n <= 10; n++) {
+    const sample = (lateral: number) =>
+      pavementLift(start[0] + (dx * n) / 10 - (dz * lateral) / d, start[1] + (dz * n) / 10 + (dx * lateral) / d)
+    assert.ok(sample(0) > 0.07)
+    for (const side of [-1, 1]) {
+      for (const offset of [0.65, 2.5, 3.9]) assert.equal(sample(offset * side), 0)
+      assert.ok(sample(5.5 * side) > 0.06)
+    }
+  }
+  // Keep the former inferred crown centre clear at the east merge.
+  assert.ok(allTrees.every(({ point: [x, z] }) => Math.hypot(x + 220, z - 317) > 3.5))
 })
 
 test('Western Silver Street keeps its two mouths open and its mapped sidewalks raised', () => {

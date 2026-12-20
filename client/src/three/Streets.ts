@@ -18,6 +18,7 @@ import { wayfinding } from './Wayfinding'
 import { absolute, rigid, type Kit } from './kit'
 import { walkHeight } from './walkHeight'
 import { camWater } from './terrainMesh'
+import { fenceRails } from './terrainRails'
 import { makeShelter } from './surfaceWear'
 import { walks } from './coveredWalks'
 import { xuPaths } from './XuPaths'
@@ -141,8 +142,7 @@ export function ground(k: Kit) {
             }
             return
           }
-          k.box(0, h, 0.0, w, 0.08, 0.09, metal)
-          k.box(0, 0.12, 0, w, 0.22, 0.115, stone)
+          fenceRails(k, a, b, h, metal, stone)
           const n = Math.ceil(w / (f.id === 'w229900115' ? 0.137 : 0.42))
           for (let i = 0; i < n; i++) k.box(-w / 2 + (i * w) / n, h / 2, 0, 0.032, h + 0.04, 0.032, metal)
         } else if (f.tags.barrier === 'hedge') k.box(0, 0.59, 0, w, 1.27, 0.44, 'grass:#50763c')
@@ -174,7 +174,6 @@ export const lamps: Vec2[] = [
   [14.1, -121],
   [28, -134],
   [28, -165.6],
-  [86, -124],
   [129, -125],
   [125, -189],
   [84, -171],

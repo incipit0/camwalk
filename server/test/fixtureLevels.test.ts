@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
 import { terrainHeight } from '@camwalk/shared'
-import { fixtures } from '../../client/src/three/fixtures'
+import { city } from '../../client/src/geo'
+import { fixtures, streetObstacles, surveyedLamps } from '../../client/src/three/fixtures'
 import { bikeRacks } from '../../client/src/three/furniture'
 import { disposeGroup, Kit, terrain } from '../../client/src/three/kit'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { nearest, roadWidth, streetClear } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 import nodes from '../../client/src/geo/fixtures.json'
 
@@ -65,4 +66,21 @@ test('Every Silver Street cycle stand and both wheels stay on the flags clear of
       assert.ok(walkHeight(X, Z) - terrainHeight(X, Z) > 0.04)
     }
   }
+})
+
+test('The Market Hill lamp stands on the footway clear of the bend and the walking line', () => {
+  const posts = surveyedLamps.filter(([x, z]) => Math.hypot(x - 86, z + 124) < 4)
+  assert.equal(posts.length, 1)
+  const pos = posts[0]
+  assert.ok(streetObstacles.some((item) => item.pos === pos))
+  assert.ok(streetClear(...pos, 0.6))
+  function offset(id: string) {
+    const way = city.roads.find((r) => r.id === id)!
+    const d = Math.min(...way.points.slice(1).map((p, i) => nearest(...pos, way.points[i], p)))
+    return { distance: Math.sqrt(d), half: roadWidth(way) / 2 }
+  }
+  const road = offset('w147493268')
+  assert.ok(road.distance > road.half + 0.4)
+  const path = offset('w1212634130')
+  assert.ok(path.distance > 0.6 && path.distance + 0.17 < path.half)
 })

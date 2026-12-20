@@ -4,7 +4,8 @@ import { terrainHeight } from '@camwalk/shared'
 import { roadStencil } from './roadStencil'
 import { coursing, surfaceCover } from './Stonework'
 import { channels, lanterns } from './causeway'
-import { length, yawOf } from './streetPlan'
+import { causewayRails } from './terrainRails'
+import { length, streetAxes, yawOf } from './streetPlan'
 import { trinityBin } from './TrinityFurniture'
 import { touringCoach } from './QueensRoadCoach'
 
@@ -656,7 +657,7 @@ function hostel(k: Kit) {
         q = b.point(side * 2.02, 0)
       const width = Math.hypot(q[0] - p[0], q[2] - p[2]),
         n = Math.ceil(width / 2.23)
-      for (const y of [0.55, 1.036]) k.rod(p[0], y, p[2], q[0], y, q[2], 0.026, iron)
+      causewayRails(k, [p[0], p[2]], [q[0], q[2]], iron)
       for (let j = 0; j <= n; j++) {
         const x = p[0] + ((q[0] - p[0]) * j) / n,
           z = p[2] + ((q[2] - p[2]) * j) / n
@@ -694,10 +695,36 @@ export function westPaving(k: Kit) {
     [-414.36, -43.93],
     [-423.28, -83.53],
     [-426.62, -92.86],
-    ...points(shared).slice(5),
+    ...streetAxes.find((f) => f.id === shared)!.points.slice(5),
   ]
-  const shoulder = (i: number) => [1.38, 1.38, 1.131, 1.116, 1.032, 1.355][i] ?? 1.38
+  const shoulder = (i: number) => {
+    // Tuck the east edge behind the signals and the first lamp by the kiosk.
+    if (i >= 9 && i <= 11) return 1.1
+    return [1.38, 1.38, 1.131, 1.116, 1.032, 1.355][i] ?? 1.38
+  }
   coursing(k, path, (a, b, strip, i) => {
+    if (i === path.length - 2) {
+      // Ease down to the regional cycleway at -17 mm over the last 1.5 m.
+      // Split at zero so the pavement collector retains the raised half.
+      const edge = (side: number, y: number): [number, number, number] => {
+        const p = a.point(side * 1.38, y),
+          q = b.point(side * 0.5, y),
+          t = (0.014 - y) / 0.031
+        return [p[0] + (q[0] - p[0]) * t, y, p[2] + (q[2] - p[2]) * t]
+      }
+      for (const [low, high] of [
+        [0, 0.014],
+        [-0.017, 0],
+      ]) {
+        const p = edge(-1, high),
+          q = edge(1, high),
+          r = edge(1, low),
+          s = edge(-1, low)
+        k.tri(p, q, r, 'asphalt:#878680')
+        k.tri(p, r, s, 'asphalt:#878680')
+      }
+      return
+    }
     const start = shoulder(i),
       end = shoulder(i + 1)
     strip(-1.38, start, 0.014, 'asphalt:#878680', 0.014, -1.38, end)

@@ -112,14 +112,16 @@ function carriageways(k: Kit, roads: Feature[]) {
       const area = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
       if (Math.abs(area) < 0.43 * length(a, b)) points.splice(i--, 1)
     }
-    const width = (southRoad[r.id]?.width ?? roadWidth(r)) / 2 + 0.02
+    const profile = southRoad[r.id]
+    const width = profile?.width ?? roadWidth(r)
+    const halfWidth = (p: Vec2) => (profile?.widths?.get(p) ?? width) / 2 + 0.02
     // Estimate a 91 mm upstand at the river streets, matching Silver's deck.
     // Elsewhere retain the existing shop thresholds and dropped kerbs.
-    const treatment = southRoad[r.id]?.treatment
+    const treatment = profile?.treatment
     const lift = treatment === 'mill' || treatment === 'silver' ? silverFootway.kerb - 0.046 : 0
     along({ ...r, points }, (a, b, d) => {
-      const start = arm(a, b, width, d, lift)
-      const end = arm(b, a, width, d, lift)
+      const start = arm(a, b, halfWidth(a), d, lift)
+      const end = arm(b, a, halfWidth(b), d, lift)
       if (b === points.at(-1)) {
         if (r.id === 'w762083761') end.tie = 'east'
         if (r.id === 'w143469263') end.tie = 'west'
@@ -147,6 +149,8 @@ function carriageways(k: Kit, roads: Feature[]) {
     'w3792618',
     'w27421489', // Grange Road at West Road
     'w87286677',
+    'w3992990',
+    'w53580498', // Park Street and Jesus Lane
   ])
   for (const f of region.roads) {
     if (!joins.has(f.id)) continue

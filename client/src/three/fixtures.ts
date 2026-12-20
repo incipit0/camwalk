@@ -204,6 +204,9 @@ export function fixtures(k: Kit, pillar: (k: Kit) => void) {
 const silver = bridgeSection({ id: 'w13488289' })
 export const surveyedLamps: Vec2[] = [
   passageLamp,
+  // Market Hill, shop side of the bend by St Mary’s Passage. Estimated
+  // from the w1212634130 footway and the w147493268 kerb return.
+  [84.64, -121.81],
   silver.point(-0.23, 0.9 - silver.w),
   silver.point(1, silver.w - 0.9),
   ...nodes

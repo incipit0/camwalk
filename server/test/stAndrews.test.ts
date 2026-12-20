@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { insetCityPoint, withinCity } from '@camwalk/shared'
+import { DataTexture, Raycaster, Texture, TextureLoader, Vector3 } from 'three'
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
+import { insetCityPoint, terrainHeight, withinCity } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { sites, physicalPosition, addressLabels } from '../../client/src/geo/mapLabels'
 import { andrewFronts, andrewNodes } from '../../client/src/geo/stAndrews'
@@ -12,6 +14,10 @@ import {
   walkingRoute,
 } from '../../client/src/geo/walkingRoute'
 import { arcadePoint, lobbyDepth } from '../../client/src/three/arcadePlan'
+import arcade from '../../client/src/three/blocks/w273015950'
+import { streetObstacles } from '../../client/src/three/fixtures'
+import { foundationLevel } from '../../client/src/three/foundations'
+import { build, disposeGroup, Kit, rigid } from '../../client/src/three/kit'
 import { streetClear } from '../../client/src/three/streetPlan'
 
 test('St Andrew’s Street labels, address searches, routes and business nodes share one entrance per shop', () => {
@@ -44,6 +50,59 @@ test('Grand Arcade keeps the main entrance, service road, and UNIQLO separate', 
   assert.ok(streetClear(...lobby, 0.45))
   assert.ok(!streetClear(...arcadePoint(0, -1 - lobbyDepth)))
   assert.ok(!streetClear(...arcadePoint(4, -3)))
+})
+
+test('Both St Tibb’s Row barriers meet the road while the portal roof stays with the mall', (t) => {
+  t.mock.method(TextureLoader.prototype, 'load', () => new Texture())
+  t.mock.method(RGBELoader.prototype, 'load', () => new DataTexture())
+  const site = city.buildings.find((b) => b.id === arcade.id)!
+  const level = foundationLevel(site)
+  const model = build((k) => rigid(k, level, () => arcade.extra(k, site, 20)))
+  t.after(() => disposeGroup(model))
+  const [x, z] = city.roads.find((r) => r.id === 'w41189619')!.points[0]
+  const yaw = Math.atan2(4.49, 6.41)
+  const point = (u: number, v: number): Vec2 => [
+    x + u * Math.cos(yaw) + v * Math.sin(yaw),
+    z - u * Math.sin(yaw) + v * Math.cos(yaw),
+  ]
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  function top(u: number, v: number, y: number, group = model) {
+    const [a, b] = point(u, v)
+    ray.ray.origin.set(a, y, b)
+    const hit = ray.intersectObject(group)[0]
+    assert.ok(hit, 'Missing geometry at ' + [a, b])
+    return hit.point.y
+  }
+  // The island extends beyond the closed wall. The player must stop
+  // at the rounded nose and still be able to approach either barrier.
+  const nose = point(0.837, 0.179)
+  const posts = streetObstacles.filter(({ pos }) => distance(pos, nose) < 0.01)
+  assert.equal(posts.length, 1)
+  const [post] = posts
+  assert.ok(distance(post.pos, point(0.837, 0.385)) < post.r)
+  const floor = terrainHeight(x, z)
+  assert.ok(Math.abs(top(0.837, 0.153, floor + 3) - floor - post.h) < 0.01)
+  for (const u of [-0.56, 2.12]) {
+    assert.ok(streetObstacles.every(({ pos, r }) => distance(pos, point(u, 0.5)) > r + 0.4))
+    assert.ok(streetClear(...point(u, 1)))
+    assert.ok(!streetClear(...point(u, -1)))
+    const ground = terrainHeight(...point(u, 0.094))
+    assert.ok(Math.abs(top(u, 0.094, ground + 1.5) - ground - 1.092) < 0.04)
+    for (const v of [-0.05, -4.79]) {
+      const road = terrainHeight(...point(u, v))
+      assert.ok(Math.abs(top(u, v, road + 0.4) - road) < 0.025)
+    }
+  }
+  assert.ok(Math.abs(top(0, -2, level + 21) - level - 20) < 0.02)
+  // An individual export restores its main floor via the GLB origin.
+  const kit = new Kit('building')
+  arcade.extra(kit, site, 20)
+  const local = kit.finish()
+  local.position.y = level
+  local.updateMatrixWorld(true)
+  t.after(() => disposeGroup(local))
+  assert.ok(Math.abs(top(0, -2, level + 21, local) - level - 20) < 0.02)
+  assert.ok(Math.abs(top(1.5, -0.1, level - 0.5, local) - terrainHeight(x, z)) < 0.025)
 })
 
 test('Pins on the former city edge keep their exact location after expansion', () => {

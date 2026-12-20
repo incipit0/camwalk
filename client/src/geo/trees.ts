@@ -32,7 +32,7 @@ const riverbank: Marker[] = [
   [-191, 312],
   [-191, 319], // t1851, western bank of Mill Pond
   [-204, 322],
-  [-220, 317],
+  [-231.3, 316.05], // t1853, estimated under the 16 m crown north of the Silver Street bus gate
   [-150, 303],
   [-137, 305],
   [-126, 299],

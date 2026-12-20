@@ -82,9 +82,7 @@ function profile(rows: Row[]) {
 }
 type Station = ReturnType<typeof profile>[number]
 
-// The first bus platform and the last King Street footway meet two
-// regional streets obliquely. Trim each to the near edge of the mapped
-// 5.9 m carriageway. Keep the original survey centreline for the road.
+// Trim skew approaches to the near edge of a regional 5.9 m carriageway.
 function sideStreetMouth(a: Station, b: Station, [x, z]: Vec2, [u, v]: Vec2): Station {
   const nx = v - z,
     nz = x - u
@@ -447,7 +445,13 @@ function roads(k: Kit) {
     [365.28, -372.34, 2.85, 6.78, 6.12],
     [411.61, -373.92, 2.95, 7.79, 10.2],
   ]
+  // w100328270 continues beyond the central extract to Jesus Lane.
+  // Estimate the pinch between w100355793 and w100355794 from their
+  // mapped corners. The west terrace reaches furthest at w100322373.
   const malcolm: Row[] = [
+    [...line('w100328270').at(-1)!, 2.38, 4.9, 4.44],
+    [307.93, -503.1, 2.38, 4.91, 4.74],
+    [308.4, -484.7, 2.66, 4.84, 5.91],
     [310.32, -452, 2.66, 5.61, 5.46],
     [312.49, -414.26, 2.66, 6.05, 5.62],
     [312.64, -406.83, 2.66, 5.83, 6.25],
@@ -458,6 +462,10 @@ function roads(k: Kit) {
   ]
   const south = profile(route),
     branch = profile(malcolm)
+  // Jesus Lane bends at the junction. Carry the asphalt and cycle line
+  // to the east arm, then trim the west kerb to the other arm.
+  const west = sideStreetMouth(branch[0], branch[1], [306.9, -511.2], [292.7, -513.2]) // w53580498
+  branch[0] = sideStreetMouth(branch[0], branch[1], [306.9, -511.2], [349.6, -501.7]) // w3986774
   function surface(nodes: Station[], spur: boolean) {
     for (let i = 1; i < nodes.length; i++) {
       const a = nodes[i - 1],
@@ -489,7 +497,9 @@ function roads(k: Kit) {
         const halfA = s === -1 ? a.leftHalf : a.half,
           halfB = s === -1 ? b.leftHalf : b.half
         // Emmanuel Street w947874751 and Manor Street w3993113.
-        const origin = andrew && i === 1 && s === 1 ? sideStreetMouth(a, b, [379, -4.3], [396.2, -21.3]) : a
+        let origin = a
+        if (andrew && i === 1 && s === 1) origin = sideStreetMouth(a, b, [379, -4.3], [396.2, -21.3])
+        if (spur && i === 1 && s === 1) origin = west
         const end =
           king && i === nodes.length - 1 && s < 0 ? sideStreetMouth(b, a, [411.6, -373.9], [411.9, -378.5]) : b
         const edge = origin === a && end === b ? lay : segment(k, origin, end)
@@ -632,14 +642,15 @@ function roads(k: Kit) {
     })
   // Southbound cycle lane opposite the flow of motor traffic on Malcolm
   // Street. The line breaks on approach to the T-junction (Geograph 7485252).
-  for (let i = 1; i < 5; i++) {
+  for (let i = 1; i < branch.length - 2; i++) {
     const a = branch[i - 1],
       b = branch[i],
       d = b.chain - a.chain
     const yaw = yawOf([a.x, a.z], [b.x, b.z])
     const [x, , z] = a.point(-a.half + 1.23, 0),
       [u, , v] = b.point(-b.half + 1.23, 0)
-    if (i === 1) segment(k, a, b)(-a.half + 1.19, -a.half + 1.27, 0.003, white, -b.half + 1.19, -b.half + 1.27)
+    if (b.z <= -414.26)
+      segment(k, a, b)(-a.half + 1.19, -a.half + 1.27, 0.003, white, -b.half + 1.19, -b.half + 1.27)
     else
       for (let j = 0.85; j < d - 0.5; j += 2.22)
         k.box(x + ((u - x) * j) / d, 0.003, z + ((v - z) * j) / d, 1.12, 0.003, 0.079, white, 0, yaw)
@@ -655,17 +666,21 @@ function roads(k: Kit) {
     [284, -367.85],
   ])
     slabCover(k, x, z, -0.003, z < -340 ? 0.077 : -0.13)
-  // Jesus Lane meets Bridge Street just inside the walkable bounds.
-  // Carry its dashed centre line and Cambridge yellow lines around the bend.
+  // Keep the Bridge Street end clear, but carry both footways and the
+  // centre line all the way to Park Street at the other end of Jesus Lane.
   const jesus = line('w3993126')
-  const bends = profile(jesus.slice(2, -1).map(([x, z]) => [x, z, 2.95, x < 143 ? 6.44 : 5, 6.05]))
+  const bends = profile(jesus.slice(0, -1).map(([x, z]) => [x, z, 2.95, x < 143 ? 6.44 : 5, 6.05]))
   for (let i = 1; i < bends.length; i++) {
     const a = bends[i - 1],
       b = bends[i],
       lay = segment(k, a, b)
-    // Lap the paving under the outer 3 cm of the raised stone lip.
-    lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055)
-    lay(3.055, a.right, 0.005, 'pavers:#aaa599', 3.055, b.right, 0.005, 0.923)
+    // Lap both footways under the outer 3 cm of the 46 mm kerb. Keep
+    // the existing back edges low at the walls, as on West Road.
+    const lip = 0.043
+    lay(-a.left, -3.055, 0.004, 'flags:#cfc7b8', -b.left, -3.055, lip)
+    // Park Street w3992990 opens through the north pavement only.
+    const north = i === 1 ? segment(k, sideStreetMouth(a, b, [201.6, -484.5], [179.7, -521.1]), b) : lay
+    north(3.055, a.right, lip, 'pavers:#aaa599', 3.055, b.right, 0.005, 0.923)
     const d = b.chain - a.chain
     for (let j = 0.91; j < d - 0.5; j += 4.26)
       k.box(
