@@ -6,7 +6,7 @@ import chambers from '../../client/src/three/blocks/w1099847936'
 import { Kit } from '../../client/src/three/kit'
 import { length, yawOf } from '../../client/src/three/streetPlan'
 import { shopReveal } from '../../client/src/three/trinityReveal'
-import { westShops } from '../../client/src/three/trinityWest'
+import { westShops, westShopTrim } from '../../client/src/three/trinityWest'
 
 test('Splayed shop reveals face into the opening and the soffit faces down', () => {
   const k = new Kit()
@@ -76,4 +76,26 @@ test('The curved display at 35 Trinity Street sweeps continuously onto a flat ma
     previous = slope
   }
   assert(Math.abs(previous) < 0.001)
+})
+
+test('The upper sills at 35–37 meet the wall and the coat rails sit behind the glass', () => {
+  const k = new Kit()
+  const boxes: Parameters<Kit['box']>[] = []
+  k.sign = () => {}
+  k.box = (...box) => {
+    boxes.push(box)
+  }
+  westShopTrim(k)
+  // The upper photographs sit 94 mm in front of the masonry.
+  const sills = boxes.filter(([, y, , w, , , finish]) => y > 4 && w < 2 && finish.startsWith('portland:'))
+  assert.equal(sills.length, 14)
+  for (const [, , z, , , d] of sills) assert.ok(z - d / 2 <= 0 && z + d / 2 > 0.094)
+
+  const pane = boxes.find(([x, , , , , , finish]) => x > 5 && x < 6 && finish.startsWith('plateGlass:'))!
+  const rails = boxes.filter(([, , , , , , finish]) => finish === 'metal:#997854')
+  assert.equal(rails.length, 2)
+  for (const [x, , z, w, , d] of rails) {
+    assert.ok(Math.abs(x - pane[0]) + w / 2 < pane[3] / 2)
+    assert.ok(z - d / 2 > 0.045 && z + d / 2 < pane[2] - pane[5] / 2)
+  }
 })

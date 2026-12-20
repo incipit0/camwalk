@@ -22,7 +22,20 @@ const slate = '#3b424b',
   black = 'metal:#222021',
   wine = '#482b27',
   stone = 'portland:#d9bf96'
-const panes = [0.071, 0.207, 0.354, 0.504, 0.64, 0.789, 0.927]
+const gables = [0.071, 0.207, 0.354, 0.504, 0.64, 0.789, 0.927]
+
+// The two upper-storey plates were rectified separately. Follow the
+// photographed stone bands in local metres while retaining the roof line.
+// Centre, width and the two sill heights from rohan.jpg then 35.jpg.
+const sills = [
+  [1.53, 1.48, 4.35, 9.92],
+  [3.92, 1.49, 4.39, 9.97],
+  [6.21, 0.88, 4.51, 9.9], // narrow light at the downpipe
+  [8.45, 1.27, 4.27, 9.56],
+  [10.59, 1.29, 4.29, 9.6],
+  [12.74, 1.34, 4.29, 9.53],
+  [14.79, 1.37, 4.25, 9.68],
+] as const
 
 type Portal = { x: number; radius: number; number: '37' | '36' }
 function portal(l: number, r: number, number: Portal['number']): Portal {
@@ -107,6 +120,28 @@ function column(k: Kit, x: number, tint: string) {
     k.box(x, y, 0.206, width, height, 0.284, tint)
 }
 
+// No 37. Lift the two rails out of the narrow photo crop. Keep the clothing
+// in the photograph and place the hanger shoulders just behind the glass.
+function coatDisplay(k: Kit) {
+  const { x } = coats
+  for (const [y, slope, hooks] of [
+    [2.271, -0.026, [-0.494, -0.269, -0.064, 0.171, 0.392, 0.577]],
+    [1.71, 0, [-0.48, -0.282, 0.143, 0.341, 0.56]],
+  ] as const) {
+    k.box(x, y, 0.061, 1.49, 0.017, 0.018, 'metal:#997854', 0, 0, slope)
+    for (const u of hooks) {
+      const rail = y + slope * u
+      k.box(x + u, rail - 0.013, 0.069, 0.01, 0.048, 0.011, 'metal:#b69c76')
+      for (const s of [-1, 1])
+        k.box(x + u + s * 0.041, rail - 0.051, 0.074, 0.091, 0.013, 0.016, '#926744', 0, 0, -s * 0.41)
+    }
+  }
+  k.box(x, 0.115, 0.118, 1.425, 0.007, 0.027, 'metal:#987448')
+  // Follow the nine bars in the rectified transom, including the narrow end panes.
+  for (const t of [0.086, 0.174, 0.269, 0.368, 0.469, 0.572, 0.679, 0.79, 0.902])
+    k.box(t * 0.28 * w, 2.975, 0.221, 0.056, 0.783, 0.066, slate)
+}
+
 // Swept timber architraves. From the back of the fanlight to the
 // spandrel each adjacent pair of profiles makes one continuous ribbon.
 function arch(k: Kit, { x, radius, number }: Portal) {
@@ -126,7 +161,7 @@ function arch(k: Kit, { x, radius, number }: Portal) {
   )
   k.box(x, spring + 0.471, 0.067, 2 * radius + 0.052, 0.976, 0.069, 'glass:#766c56')
   k.box(x, spring, 0.183, 2 * radius + 0.129, 0.06, 0.297, tint)
-  k.box(x, 1.315, 0.063, 2 * radius - 0.209, 2.411, 0.008, pane)
+  k.box(x, 1.315, wide ? 0.094 : 0.063, 2 * radius - 0.209, 2.411, 0.008, pane)
   for (const s of [-1, 1]) {
     k.box(x + s * (radius + 0.052), 1.281, 0.164, 0.105, 2.56, 0.294, tint)
     k.box(x + s * (radius + 0.102), spring, 0.232, 0.285, 0.082, 0.241, lip)
@@ -229,15 +264,17 @@ export function westShopTrim(k: Kit) {
       k.cyl(x, (top + h) / 2, 0.19, 0.058, 0.062, top - h, black, 9)
       for (let y = h + 0.183; y < top; y += 2.16) k.cyl(x, y, 0.19, 0.078, 0.08, 0.049, black, 9)
     }
-    for (const [i, t] of panes.entries()) {
-      const x = t * w
-      for (const y of [4.487, 9.52]) {
-        k.box(x, y, 0.123, 1.429, 0.133, 0.214, stone)
+    for (const [i, [x, width, low, high]] of sills.entries()) {
+      for (const y of [low, high]) {
+        k.box(x, y, 0.078, width, 0.112, 0.18, stone)
         if (i > 1 && i < 5) continue
         for (const dy of [0.104, 0.535]) k.box(x, y + dy, 0.384, 1.597, 0.031, 0.029, black)
         for (let j = -8; j <= 8; j++) k.box(x + j * 0.097, y + 0.332, 0.383, 0.022, 0.481, 0.023, black)
-        for (const s of [-1, 1]) k.box(x + s * 0.785, y + 0.534, 0.248, 0.024, 0.034, 0.281, black)
+        for (const s of [-1, 1]) k.box(x + s * 0.785, y + 0.534, 0.19, 0.024, 0.034, 0.4, black)
       }
+    }
+    for (const t of gables) {
+      const x = t * w
       k.box(x, top + 0.509, -0.604, 1.63, 1.163, 1.579, 'brick:#b8805f')
       k.box(x, top + 0.531, 0.189, 1.107, 0.897, 0.063, 'sash:#c6b9a3')
       k.tri([x - 0.921, top + 1.079, 0.18], [x + 0.921, top + 1.079, 0.18], [x, top + 2.095, 0.18], stone)
@@ -273,6 +310,7 @@ export function westShopTrim(k: Kit) {
       for (const y of [0.077, 0.327, 0.394, 2.564]) k.box(x, y, 0.237, size, 0.055, 0.143, tint)
       for (let i = 1; i <= 2; i++) k.box((l + ((r - l) * i) / 3) * w, 1.47, 0.229, 0.048, 2.131, 0.097, tint)
     }
+    coatDisplay(k)
     arch(k, coats)
     arch(k, shoes)
     roundWindow(k)
@@ -306,8 +344,8 @@ export function westShopTrim(k: Kit) {
         (s * Math.PI) / 2,
         { font: 'Arial', weight: 400 }
       )
-    k.cyl(0.94 * w, 6.451, 0.318, 0.191, 0.191, 2.417, '#eee9dc', 14)
-    for (const y of [5.258, 7.651]) k.cyl(0.94 * w, y, 0.318, 0.21, 0.21, 0.116, 'metal:#493329', 16)
-    k.box(0.94 * w, 5.162, 0.217, 0.128, 0.139, 0.385, 'metal:#493329')
+    k.cyl(0.966 * w, 6.451, 0.318, 0.191, 0.191, 2.417, '#eee9dc', 14)
+    for (const y of [5.258, 7.651]) k.cyl(0.966 * w, y, 0.318, 0.21, 0.21, 0.116, 'metal:#493329', 16)
+    k.box(0.966 * w, 5.162, 0.217, 0.128, 0.139, 0.385, 'metal:#493329')
   })
 }
