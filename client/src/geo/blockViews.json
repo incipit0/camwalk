@@ -173,5 +173,6 @@
   {"id":"w59620751","name":"St Botolph’s","pos":[5.9,182.1],"view":[32,169],"pitch":0.2245,"aliases":["St. Botolph"],"connected":true},
   {"id":"w93900090","name":"King Street Brew House","pos":[324,-372],"view":[327,-379.2],"pitch":0.1925,"aliases":["The Cambridge Brew House","King Street Brewhouse","1 King Street"],"connected":true},
   {"id":"w95406725","name":"Gonville and Caius · Cockerell Building","pos":[-96.12,-164.013],"view":[-89.09,-163.97],"pitch":0.5052,"aliases":["Gonville and Caius College Library and Archives","Gonville and Caius","Cockerell Building"],"connected":true},
-  {"id":"w95406730","name":"Michaelhouse","pos":[35.1,-211.2],"view":[42.53,-222.1],"pitch":0.2572,"aliases":["St Michael"],"connected":true}
+  {"id":"w95406730","name":"Michaelhouse","pos":[35.1,-211.2],"view":[42.53,-222.1],"pitch":0.2572,"aliases":["St Michael"],"connected":true},
+  {"id":"w965378226","name":"The Cambridge Cheese Company","pos":[90,-408],"view":[89.96,-411.77],"pitch":0,"aliases":["4 All Saints’ Passage","4A All Saints’ Passage"],"connected":true}
 ]

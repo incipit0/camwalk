@@ -1,0 +1,40 @@
+{
+  "frontages": [
+    {
+      "name": "The Cambridge Cheese Company",
+      "address": "4 All Saints’ Passage",
+      "source": "https://ratings.food.gov.uk/business/1473252",
+      "windows": "The blue and ochre fascia, projecting board and recessed left doorway follow the narrow north-side shop. The September 2025 food record supports the address. The walking directory also accepts 4A."
+    },
+    {
+      "name": "5 All Saints’ Passage",
+      "source": "https://cambsedition.co.uk/food-drink/the-sweet-spot/",
+      "windows": "Dark timber, a panelled door on the right and brass lines across the glass. The March 2020 report records a change since the 2016 appraisal. The street directory retains the older pin."
+    },
+    {
+      "name": "6 All Saints’ Passage",
+      "source": "https://assets.savills.com/properties/GB1134L371064/4a848f2b246cbbe68e6cb54b38f5b12c-6-all-saints-passage.pdf",
+      "windows": "Cream pilasters, a transom and tiered shelves beside the right-hand door. The May 2025 letting document leaves later occupation uncertain."
+    },
+    {
+      "name": "7 All Saints’ Passage",
+      "source": "https://www.greatercambridgeplanning.org/media/s41a5lct/all-saints-passage.pdf#page=3",
+      "windows": "Last of the three-storey Gault brick row, with an ochre counter window, left-side door and a projecting board."
+    },
+    {
+      "name": "73 Bridge Street",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126231",
+      "windows": "Four storeys at the bend. Blind panels along the passage and a display on Bridge Street. The door faces the same street as the public stop."
+    },
+    {
+      "name": "72 Bridge Street",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126230",
+      "windows": "The pale upper face continues the plastered row from No. 71. Door and shop divisions at the shared corner are inferred."
+    }
+  ],
+  "issues": [
+    "See docs/bridge-approaches.md for dated address evidence and the separate map pins. The 2016 Cambridge Historic Core Appraisal of All Saints’ Passage, pages 1–3, records the shop row and earlier signage. Current tenants are uncertain where sources disagree.",
+    "The window centres, parapet steps, extent of No. 73 and basement rails are estimates. The room views and displays suggest depth. Their stock and unlettered board designs are illustrative."
+  ],
+  "lastVerified": "2026-12-20"
+}
