@@ -51,6 +51,10 @@ test('Tennis Court Road continues the flags and clears the driveways at Fitzwill
       assert.ok(at(s, side * 3.6) > 0.03)
     }
   }
+  // The flag courses finish along the sides of the entrances, including
+  // the two oblique returns where the regional roads meet the core.
+  for (const s of [-2, 2, 18.2]) assert.ok(at(s, 4.7) > 0.031)
+  assert.ok(at(18.2, -6) > 0.031)
   assert.equal(at(12, -16.4), 0) // Pathology frontage
   for (const r of [3, 4, 5]) {
     for (const s of [-1.5, 0, 1.5]) {

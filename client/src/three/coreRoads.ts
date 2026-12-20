@@ -36,7 +36,9 @@ const sidneyApproach = (r: Feature) => r.tags.name === 'Market Passage' || r.tag
 // Minor paths and bridges do not carry kerbs or road markings.
 function path(k: Kit, r: Feature) {
   const w = roadWidth(r)
-  const y = r.tags.bridge ? 0.02 : asphalt(r) ? -0.008 : -0.019
+  // The service road's round end underlaps Tennis Court Road at the
+  // regional link w131625083. Recess it 6 mm below the through asphalt.
+  const y = r.tags.bridge ? 0.02 : r.id === 'w358213637' ? -0.014 : asphalt(r) ? -0.008 : -0.019
   const m = r.tags.name === 'Green Street' ? 'pavers:#d4bdba' : asphalt(r) ? tarmac : 'pavement:#ded6c9'
   along(r, (a, b, d, yaw) => {
     const l = w / 2 + 0.02,
@@ -130,17 +132,6 @@ function carriageways(k: Kit, roads: Feature[]) {
       const area = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
       if (Math.abs(area) < 0.43 * length(a, b)) points.splice(i--, 1)
     }
-    if (r.id === 'w1463083908') {
-      // Clear the two service entrances on Tennis Court Road. The short
-      // regional link w131625083 on its own stops inside the junction.
-      const entrance = (p: Vec2, id: string, i: number) => {
-        const drive = streetAxes.find((f) => f.id === id)!
-        const next = drive.points.at(i)!
-        arm(p, next, roadWidth(drive) / 2, length(p, next), 0)
-      }
-      entrance(points[0], 'w157556267', -2)
-      entrance(points[1], 'w358213637', 1)
-    }
     const profile = southRoad[r.id]
     const width = profile?.width ?? roadWidth(r)
     const halfWidth = (p: Vec2) =>
@@ -184,7 +175,6 @@ function carriageways(k: Kit, roads: Feature[]) {
     'w3992990',
     'w53580498', // Park Street and Jesus Lane
     'w586117612', // Granta Place at Little St Mary’s Lane
-    'w3993097', // Fitzwilliam Street at Tennis Court Road
   ])
   for (const f of region.roads) {
     if (!joins.has(f.id)) continue
@@ -274,14 +264,51 @@ function carriageways(k: Kit, roads: Feature[]) {
     }
   }
   const kerb = 'stone:#b7b2a9'
+  function cap(edge: Corner, top: number) {
+    quad(edge(-0.065, -0.086), edge(-0.065, top - 0.017), edge(0.135, top), edge(0.135, -0.086), kerb)
+    k.tri(edge(-0.065, top - 0.017), edge(-0.048, top), edge(0.135, top), kerb)
+  }
+
+  // Tennis Court Road has two drives and a regional junction with no
+  // matching raised verge. Cut the flags and paint on the entrance edges.
+  // A shared mitre would leave a diagonal strip of grass on each corner.
+  const tennis = spans.find(({ id }) => id === 'w1463083908')!
+  const before = nodes.get(String(tennis.a.point))!.find((arm) => arm !== tennis.a)!
+  const { left, right, asphalt: finish } = southRoad[tennis.id]
+  function entrance(arm: Arm, side: 1 | -1, drive: Feature, width: number, reverse = false): Corner {
+    const p = drive.points.at(reverse ? -1 : 0)!,
+      q = drive.points.at(reverse ? -2 : 1)!
+    const d = length(p, q)
+    const dx = (q[0] - p[0]) / d,
+      dz = (q[1] - p[1]) / d
+    const half = roadWidth(drive) / 2
+    const x = p[0] + side * dz * half,
+      z = p[1] - side * dx * half
+    const across = (u: number, v: number) => side * (v * Math.cos(arm.angle) - u * Math.sin(arm.angle))
+    const gap = arm.width - across(x - arm.point[0], z - arm.point[1])
+    const rate = across(dx, dz)
+    const end: Corner = (offset, y) => [x + (dx * (gap + offset)) / rate, y, z + (dz * (gap + offset)) / rate]
+    quad(end(0.135, 0.043), end(width, 0.032), end(width, -0.086), end(0.135, -0.086), kerb)
+    return end
+  }
+  const peterhouse = streetAxes.find((f) => f.id === 'w157556267')!
+  before.left = entrance(before, -1, peterhouse, right, true)
+  tennis.a.right = entrance(tennis.a, 1, peterhouse, right, true)
+  cap(before.left, 0.046)
+  cap(tennis.a.right, 0.046)
+  // Carry the through asphalt over the end of the lower driveway.
+  const [x, z] = tennis.a.point
+  k.tri([x, -0.008, z], before.left(0, -0.008), tennis.a.right(0, -0.008), finish!)
+  const service = streetAxes.find((f) => f.id === 'w358213637')!
+  const fitz = region.roads.find((f) => f.id === 'w3993097')!
+  tennis.b.right = entrance(tennis.b, 1, service, left)
+  tennis.b.left = entrance(tennis.b, -1, fitz, right)
+
   for (const arms of nodes.values()) {
     if (arms.length !== 1 || arms[0].tie) continue
     const top = 0.046 + arms[0].lift
     // Close the exposed stone ends where the carriageway meets a footway.
-    for (const edge of [arms[0].left, arms[0].right]) {
-      quad(edge(-0.065, -0.086), edge(-0.065, top - 0.017), edge(0.135, top), edge(0.135, -0.086), kerb)
-      k.tri(edge(-0.065, top - 0.017), edge(-0.048, top), edge(0.135, top), kerb)
-    }
+    for (const edge of [arms[0].left, arms[0].right]) cap(edge, top)
   }
   function rim(a: Corner, b: Corner, p: number, q: number) {
     quad(a(-0.065, -0.009), a(-0.065, p - 0.017), b(-0.065, q - 0.017), b(-0.065, -0.009), kerb)
@@ -364,6 +391,11 @@ function carriageways(k: Kit, roads: Feature[]) {
     const p = 0.046 + from.lift,
       q = 0.046 + to.lift
     rim(a, b, p, q)
+    // Close the backs of the three returns above the adjoining grass.
+    if (id === tennis.id || to === before) {
+      const width = side === 1 ? right : left
+      quad(a(width, 0.032), b(width, 0.032), b(width, -0.086), a(width, -0.086), kerb)
+    }
     if (profile) southVerge(k, profile, a, b, side, from.lift, to.lift)
     if (backsRoad.has(id) || id === westRoad) westVerge(k, id, a, b, side)
     if (id === 'w9042753') {
