@@ -1,6 +1,7 @@
 import { MathUtils, type Object3D } from 'three'
 import { millGate, millStair, millStairHeight, type Pose } from '@camwalk/shared'
 import { anchorSteps } from './bridgeProfile'
+import { walkHeight } from './walkHeight'
 
 type Legs = { hip: Object3D[]; knee: Object3D[] }
 
@@ -11,6 +12,18 @@ const millSteps = {
   run: millStair.bottom - millStair.top,
   climbYaw: Math.atan2(end[0] - road[0], end[1] - road[1]),
   treads: millStair.count,
+}
+
+// The hips pass highest over the planted foot and drop as the legs
+// spread. Fit the rounded boot in Characters, releasing as a jump leaves
+// the ground. The two flights already have their own measured stride.
+export function walkBob({ x, y, z, seated, punt }: Pose, walk: number, motion: number) {
+  const free = Math.abs(walk) * 0.029
+  if (!motion || seated || punt) return free
+  if (anchorSteps.heightAt(x, z) !== undefined || millStairHeight(x, z) !== undefined) return free
+  const gap = Math.abs(y - walkHeight(x, z, y))
+  const planted = 0.01 * motion - 0.021 * walk * walk
+  return MathUtils.lerp(planted, free, MathUtils.smoothstep(gap, 0.03, 0.08))
 }
 
 // The capsule uses one continuous incline. Keep it, the eyes and the

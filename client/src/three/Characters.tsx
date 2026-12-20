@@ -4,7 +4,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
 import { useTravelTransition } from '../travelTransition'
-import { fitStairFeet } from './avatarSteps'
+import { fitStairFeet, walkBob } from './avatarSteps'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
@@ -993,7 +993,7 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
     )
     if (!controlling) m.step += Math.min(0.52, distance * 3.7)
     const walk = seated || controlling ? 0 : Math.sin(m.step) * m.move
-    const bob = seated ? eye - 1.62 : Math.abs(walk) * 0.029
+    const bob = seated ? eye - 1.62 : walkBob(pose.current, walk, m.move)
     const height = 1.62 + bob - (controlling ? 0.54 * punt.low : 0)
     const worldHand = m.aim
     person.visible = !clipped
