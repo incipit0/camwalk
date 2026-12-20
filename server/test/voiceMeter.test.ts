@@ -17,7 +17,13 @@ function setup(t: TestContext) {
       meter = undefined
     },
   }
-  const track = { enabled: true, muted: false, readyState: 'live', stop: t.mock.fn(), onended: () => {} }
+  const track = Object.assign(new EventTarget(), {
+    enabled: true,
+    muted: false,
+    readyState: 'live',
+    stop: t.mock.fn(),
+    onended: () => {},
+  })
   const stream = { getAudioTracks: () => [track], getTracks: () => [track] }
   const mediaDevices = { getUserMedia: t.mock.fn(async () => stream) }
   for (const [key, value] of Object.entries({ window: timer, navigator: { mediaDevices } })) {
@@ -107,6 +113,32 @@ test('A cancelled permission request never starts a local meter', async (t) => {
   assert.ok(!active())
   assert.equal(track.stop.mock.callCount(), 1)
   assert.equal(source.connect.mock.callCount(), 0)
+})
+
+test('Changing voice channels cancels pending Pip capture before it can connect', async (t) => {
+  const { room, source, track } = setup(t)
+  const listener = { audio: t.mock.fn(), speaking: t.mock.fn(), error: t.mock.fn() }
+  await room.enableMic()
+  const stop = room.listenToPip(listener)
+  assert.ok(stop)
+  room.setScope('nearby')
+  track.dispatchEvent(new Event('mute'))
+  stop()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(source.connect.mock.callCount(), 1) // voice meter only
+  assert.equal(track.stop.mock.callCount(), 1)
+  assert.equal(listener.error.mock.callCount(), 0)
+  assert.equal(listener.speaking.mock.callCount(), 0)
+  assert.equal(listener.audio.mock.callCount(), 0)
+})
+
+test('Pip cannot start listening with the mic off', (t) => {
+  const { room, source } = setup(t)
+  const listener = { audio: t.mock.fn(), speaking: t.mock.fn(), error: t.mock.fn() }
+  assert.equal(room.listenToPip(listener), undefined)
+  assert.equal(source.connect.mock.callCount(), 0)
+  assert.equal(listener.error.mock.callCount(), 1)
+  assert.equal(listener.audio.mock.callCount(), 0)
 })
 
 test('An unavailable mic analyser does not prevent voice chat or leave capture on after mute', async (t) => {

@@ -60,7 +60,7 @@ async function market(t: TestContext, now = Date.now) {
 
 test('Orders use the last accepted pose and only serve items from the selected stall', async (t) => {
   const join = await market(t)
-  const { socket, served, item } = await join('Ada')
+  const { socket, served, item, flush } = await join('Ada')
   const order = (stall = 0, dish = 'orange') => socket.emitWithAck('orderFood', stall, dish)
   assert.equal(await order(), 'too-far')
   socket.emit('move', { ...at(0), seated: true }, true)
@@ -77,6 +77,16 @@ test('Orders use the last accepted pose and only serve items from the selected s
   assert.equal(await order(0, 'apple'), 'hands-full')
   assert.deepEqual(served, [0])
   assert.equal(item()?.itemName, 'Orange juice')
+  const visit = await socket.emitWithAck('pipOpen')
+  assert.ok(visit)
+  let story = ''
+  socket.on('pipUpdate', (id, update) => {
+    if (id === visit.id && update.kind === 'answer') story = update.text
+  })
+  socket.emit('pipTurn', visit.id, { kind: 'story' })
+  await flush()
+  assert.match(story, /Cambridge Market/)
+  assert.deepEqual(item(), marketItem(0, 'orange'))
   const effects: string[] = []
   socket.on('effect', (_, kind) => effects.push(kind))
   const drops: string[] = []

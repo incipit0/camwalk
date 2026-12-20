@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AudioLines, HeadphoneOff, Headphones, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react'
 import { voiceRadius, type Room, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
 import { audioContext, saveVoice, voiceOn } from './sound'
 import { VoiceRoom, type Listener, type MicState } from './VoiceRoom'
+import type { PipListener } from './audio/pipCapture'
 
 export function useVoice(socket: Connection, room: Room, notify: (text: string) => void) {
   const team = !!room.team
   const waiting = !!room.lobby
   const session = useRef<VoiceRoom>()
+  const listenToPip = useCallback((listener: PipListener) => session.current?.listenToPip(listener), [])
   // Keep walk mutes available to chat even with no microphone or voice session.
   const [muted, setMuted] = useState(() => new Map<string, string>())
   const [enabled, setEnabled] = useState(voiceOn)
@@ -96,6 +98,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     mic,
     localSpeaking,
     toggleMic,
+    listenToPip,
     people,
     nearbyListeners,
     muted,

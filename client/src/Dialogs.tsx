@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Send, Sparkles, X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
 
 export function Panel({
   children,
@@ -33,64 +33,5 @@ export function Bell() {
       <path fill="#ffdb57" d="M5 14v-3h2V9h2V8h5v1h2v2h1v3zM2 17h20v2H2z" />
       <path fill="#fff7be" d="M6 12h1v-2h2V9h3v1h-2v1H8v2H6z" />
     </svg>
-  )
-}
-
-export function Pip({
-  close,
-  ask,
-  busy,
-  reply,
-}: {
-  close: () => void
-  ask: (q: string) => void
-  busy: boolean
-  reply: string
-}) {
-  const [q, setQ] = useState('')
-  useEffect(() => {
-    if (!busy) setQ('')
-  }, [busy])
-  return (
-    <Panel title="Hey Pip!" close={close} small>
-      <p aria-live="polite" className="pip-says">
-        {busy
-          ? 'One moment, please…'
-          : reply || 'Where would you like to walk? I can also share a local story or bring a treat.'}
-      </p>
-      <div className="stack">
-        {[
-          'Two hot chocolates and scones',
-          'Walk me to Market Square',
-          'Tell me a local story',
-          'Walk me to the River Cam',
-          'Walk me to the Old Cavendish Laboratory',
-        ].map((request) => (
-          <button key={request} className="choice" disabled={busy} onClick={() => ask(request)}>
-            <Sparkles size={16} />
-            {request}
-          </button>
-        ))}
-      </div>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (q.trim()) ask(q)
-        }}
-      >
-        <input
-          autoFocus
-          className="entry min-w-0"
-          placeholder="Ask for anything…"
-          maxLength={400}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <button disabled={busy} className="tool shrink-0" aria-label="Ask Pip">
-          <Send size={19} />
-        </button>
-      </form>
-    </Panel>
   )
 }

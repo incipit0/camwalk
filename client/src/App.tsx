@@ -160,10 +160,7 @@ export function App() {
       )}
       {(!room.lobby || keepWorld) && (
         <WalkOpening hidden={!!room.lobby}>
-          <Walk
-            {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }}
-            token={token.current}
-          />
+          <Walk {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }} />
         </WalkOpening>
       )}
     </>

@@ -14,12 +14,12 @@ import {
 } from 'lucide-react'
 import {
   zones,
+  type PipGaze,
   type Pose,
   type TeleportPhase,
   type Player,
   type Room,
   type Chat,
-  type PipReply,
   type MarketStall,
 } from '@camwalk/shared'
 import { type Connection } from './App'
@@ -39,11 +39,13 @@ import { travelTransition, TravelTransition } from './travelTransition'
 import { travelEffect } from './travelEffect'
 import { CityMap } from './CityMap'
 import { MarketMenu, servingLabel } from './MarketMenu'
-import { Bell, Pip } from './Dialogs'
+import { Bell } from './Dialogs'
+import { PipPanel } from './PipPanel'
+import { usePip } from './usePip'
 import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
 import type { Place } from './three/layout'
-import { audioContext, chime } from './sound'
+import { audioContext } from './sound'
 import { servingCue, servingSound } from './audio/servingSound'
 import { streetSound, type Listening } from './audio/streetSound'
 import { tipCoins } from './three/life/tipCoins'
@@ -63,22 +65,10 @@ type Props = {
   sound: boolean
   onSound: () => void
   socket: Connection
-  token: string
   switchTeam: (id: string) => Promise<void>
 }
-type Overlay = 'guide' | 'pip' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
-export function Walk({
-  room,
-  me,
-  meet,
-  nearby,
-  onlineCount,
-  sound,
-  onSound,
-  socket,
-  token,
-  switchTeam,
-}: Props) {
+type Overlay = 'guide' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
+export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
@@ -92,8 +82,6 @@ export function Walk({
   const [toast, setToast] = useState('')
   const [chat, setChat] = useState<Chat[]>([])
   const [message, setMessage] = useState('')
-  const [reply, setReply] = useState('')
-  const [busy, setBusy] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const timeout = useRef<number>()
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
@@ -101,6 +89,8 @@ export function Walk({
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
   const { muted, togglePerson } = voice
+  const pipGaze = useRef<() => PipGaze>()
+  const pip = usePip(socket, room.code, voice, pipGaze, notify, waiting || !!open || hudHidden)
   const currentPosition = useRef<Pose>(me)
   const tips = useMemo(() => tipCoins(), [room.code])
   const servedAt = useMemo(() => new Map<number, number>(), [room.code])
@@ -203,7 +193,6 @@ export function Walk({
     setWaypoint(undefined)
     setChat([])
     setMessage('')
-    setReply('')
     setToast('')
     close()
     const host = room.members.find((p) => p.id === meet)
@@ -300,7 +289,7 @@ export function Walk({
     stopTravel()
     setWaypoint(destination)
     const { x, z } = currentPosition.current
-    // Commands from Pip, chat and map search can bypass the disabled Walk
+    // Commands from chat and map search can bypass the disabled Walk
     // button. Keep the selected view and let the player choose an alternative.
     if (kind === 'walk' && !walkingRoute([x, z], destination.pos).length) {
       setToast('')
@@ -315,7 +304,7 @@ export function Walk({
     if (kind === 'walk') notify('Walking to ' + label + ' · WASD to stop')
   }
   function travelRequest(text: string) {
-    if (/^(?:\/?pip[,! ]+)?(?:stop walking|stop auto[- ]?walk|cancel walk)[.!]?$/i.test(text.trim())) {
+    if (/^(?:stop walking|stop auto[- ]?walk|cancel walk)[.!]?$/i.test(text.trim())) {
       stopTravel()
       close()
       notify('Auto-walk stopped.')
@@ -326,18 +315,15 @@ export function Walk({
     const destination = resolveWaypoint(text)
     if (destination) startTravel(destination, kind)
     else {
-      setOpen('pip')
-      setReply(
-        'I couldn’t match that place. Try “Walk me to Market Square” or select a point on the map with M.'
-      )
+      close()
+      notify('Place not found. Press M to search the map.')
     }
     return true
   }
   function interact({ action, stall }: Place) {
     if (stall) setOpen(stall)
     if (action === 'tip') socket.emit('tip')
-    if (action === 'tea') summon()
-    if (action === 'lore') summon('Tell me a local story')
+    if (action === 'lore') void pip.summon()
   }
   function takeServing() {
     if (!me.item || me.item.servings === 0) return
@@ -355,10 +341,10 @@ export function Walk({
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
-      // Pilot only receives a Travel once the server replies.
-      if (!open && following.current === 'pending' && /^(Key[WASDE]|Space|Escape)$/.test(e.code)) stopTravel()
       if (e.key === 'Escape') {
         if (open) close()
+        else if (pip.active) pip.close()
+        else if (following.current === 'pending') stopTravel()
         else setHudHidden(false)
         return
       }
@@ -368,6 +354,8 @@ export function Walk({
           (e.target.isContentEditable || e.target.matches('input, textarea, select')))
       )
         return
+      // Pilot only receives a Travel once the server replies.
+      if (!open && following.current === 'pending' && /^(Key[WASDE]|Space)$/.test(e.code)) stopTravel()
       if (!open && e.code === 'KeyH') {
         e.preventDefault()
         setHudHidden((hidden) => !hidden)
@@ -381,7 +369,12 @@ export function Walk({
       if (open) return
       if (e.code === 'KeyP') {
         e.preventDefault()
-        summon()
+        setHudHidden(false)
+        void pip.toggle()
+      }
+      if (pip.panel && /^(Digit|Numpad)[12]$/.test(e.code)) {
+        e.preventDefault()
+        pip.choose(e.code.endsWith('1') ? 1 : 2)
       }
       if (e.code === 'KeyF') takeServing()
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
@@ -400,40 +393,18 @@ export function Walk({
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, waiting, muted])
+  }, [socket, open, me.id, me.item, waiting, muted, pip])
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [chat, open])
-  async function ask(request: string) {
-    if (busy || travelRequest(request)) return
-    setBusy(true)
-    try {
-      const response = await fetch('/api/concierge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, request }),
-      })
-      if (!response.ok) throw Error()
-      const { message, action }: PipReply = await response.json()
-      setReply(message)
-      if (action.kind === 'spawn_item') chime([659, 784, 988])
-    } catch {
-      setReply('Pip is on a tea break. Try again in a moment.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  function summon(q?: string) {
-    setOpen('pip')
-    setReply('')
-    socket.emit('bell')
-    if (q) void ask(q)
-  }
   function send() {
     const text = message.trim()
     if (!text) return
-    if (/^\/pip\b/i.test(text)) summon(text.slice(4).trim())
-    else if (!travelRequest(text)) socket.emit('chat', text)
+    if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
+      close()
+      setHudHidden(false)
+      void pip.summon()
+    } else if (!travelRequest(text)) socket.emit('chat', text)
     setMessage('')
   }
   function releaseForHud(e: React.SyntheticEvent) {
@@ -457,6 +428,7 @@ export function Walk({
       <TravelTransition.Provider value={transition}>
         <StreetConditions.Provider value={weather}>
           <World
+            pipGaze={pipGaze}
             speaking={voice.speaking}
             {...{ travel, finishTravel, hudHidden }}
             {...{ canvas, me, nearby, socket, room, rain, night, interact, preferences, notify }}
@@ -560,7 +532,7 @@ export function Walk({
         <VoiceControls voice={voice} open={() => setOpen('voice')} />
       </div>
       <div className="summon tools">
-        <button className="key bell" aria-keyshortcuts="P" onClick={() => summon()}>
+        <button className="key bell" aria-keyshortcuts="P" aria-expanded={pip.active} onClick={pip.toggle}>
           <Bell />
           Hey Pip!
           <kbd aria-hidden="true">P</kbd>
@@ -596,7 +568,13 @@ export function Walk({
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
-      {open === 'pip' && <Pip {...{ close, busy, reply, ask }} />}
+      {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
+      {pip.offer && (
+        <button className="paper pip-panel pip-invite" onClick={pip.offer.join}>
+          Join {pip.offer.name}’s Pip conversation
+          <small>Share my speech with OpenAI</small>
+        </button>
+      )}
       {open === 'chat' && (
         <div className="veil aside-veil chat-veil" onClick={close}>
           <section role="dialog" aria-label="Chat" className="paper panel" onClick={(e) => e.stopPropagation()}>

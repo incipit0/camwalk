@@ -167,6 +167,7 @@ const solid = cells([...buildings, ...region.buildings, ...region.railReserves])
     region.roads.filter((f) => f.tags.bridge),
     9
   )
+export { solid as mappedSolids, water as mappedWater }
 export function regionalCrossing(x: number, z: number, margin: number) {
   return regionalDecks(x, z)?.some((f) =>
     f.points.some((v, i) => i > 0 && nearest(x, z, v, f.points[i - 1]) < (roadWidth(f) * 0.5 + margin) ** 2)
@@ -253,6 +254,5 @@ export function nearbyStreet({ x, z }: { x: number; z: number }) {
 }
 export const streetTargets: Place[] = [
   target('lore', 'King’s College', -13.2, 2, -38.9, 1, 4.6, 4.2, 7),
-  target('tea', 'Order tea with Pip', 20, 1.6, -77, 1.25, 3.2, 5, 6),
   target('lore', 'The Corpus Clock', 12.8, 1.5, 26.8, 3.7, 3, 4, 6),
 ]

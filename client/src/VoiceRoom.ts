@@ -1,5 +1,6 @@
 import { voiceRadius, type Signal, type VoiceLink, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
+import { listenToPip, type PipListener } from './audio/pipCapture'
 
 export type Listener = {
   id: string
@@ -38,6 +39,7 @@ export class VoiceRoom {
   private peers = new Map<string, Peer>()
   private mic?: MediaStreamTrack
   private local?: Meter & { source: MediaStreamAudioSourceNode }
+  private stopPip?: () => void
   private request = 0
   private timer?: number
   private samples = new Float32Array(512)
@@ -102,7 +104,25 @@ export class VoiceRoom {
     }
   }
 
+  // Only the local player can offer their own microphone to Pip. Never
+  // record the received audio mix, even for other members of the team.
+  listenToPip(listener: PipListener) {
+    this.stopPip?.()
+    if (!this.local || !this.mic) {
+      listener.error()
+      return
+    }
+    const stop = listenToPip(this.ctx, this.local.source, this.mic, listener)
+    this.stopPip = stop
+    return () => {
+      if (this.stopPip === stop) this.stopPip = undefined
+      stop()
+    }
+  }
+
   private releaseMic() {
+    this.stopPip?.()
+    this.stopPip = undefined
     // A permission prompt can outlive the walk or a channel change.
     this.request++
     this.mic?.stop()

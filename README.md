@@ -2,7 +2,7 @@
 
 **Walk Cambridge, from anywhere.**
 
-Explore central Cambridge in Three.js and Rapier as a guest, on a signed-in solo walk or in a team of up to six. Ask Pip for a walking route, follow friends on the map and hear other walkers with your microphone off. Use a browser with WebGL 2 and hardware acceleration.
+Explore central Cambridge in Three.js and Rapier as a guest, on a signed-in solo walk or in a team of up to six. Ask Pip about the view, follow friends on the map and hear other walkers with your microphone off. Use a browser with WebGL 2 and hardware acceleration.
 
 For parallel development, see the [roadmap and assignments](ROADMAP.md) and [contributor guide](AGENTS.md).
 
@@ -23,13 +23,24 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 
 1. Pick a name and coat. **Explore as guest** goes straight into the public world. After signing in, **Explore solo** takes you straight to the street with your Friends list available. **Explore with friends** opens a team lobby for up to six players. Choose an open seat to invite a friend. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Friends can also invite you to a live walk with space.
 2. Click the street once to lock the mouse, then move it freely to look around. If your browser blocks pointer lock, drag the scene or use the arrow keys. **Scroll the wheel** over the street to zoom in or out (1×–4×). **Middle-click** or press **0** to reset the lens. Walk with **WASD**, hold **Shift** to walk faster and jump with **Space**. **Tab** or **Esc** releases the cursor for the HUD. The gear adjusts walking speed (1–8 m/s), look sensitivity and Comfort Mode and saves your settings in this browser. Enable **Centre avatar** to line up your character and the path ahead with the crosshair. The default right-shoulder view leaves the centre clear for looking at signs and doors. Both manual and automatic walking use your chosen speed. **Comfort Mode** reduces turn sensitivity by 40%. On touchscreens, move with the left stick, swipe to look and tap to jump or interact. Spread two fingers on the scene to zoom in and pinch them together to zoom out.
-3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Ring **Hey Pip!** for a story or a treat. Press **G** to put down a held item.
+3. Approach an object and point the crosshair at it. When it turns gold, press **E** or click the prompt. Look down at a café chair to sit. Press **E** again to stand. Press **P** or tap **Hey Pip!** to [ask about your surroundings](#ask-pip). Press **G** to put down a held item.
    - In Market Square, look for the food stalls with overhead menu signs. Face a counter and press **E** or tap **Order**. Choose a free dish with **1**, **2** or a tap. Use **Eat** or **Drink** for each of three bites or sips. Finish or put down your item to order again.
-4. Try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
+4. Open the map with **M** and try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
 5. Listening starts on. Open the headphones menu to turn voice off, mute one person or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
 6. Press **M** or click the minimap or location name to open the city map. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. **Teleport here** moves to the closest safe spot. Shop pins on King’s Parade use the pavement in front of the shop.
 7. Select a teammate’s initial or open **Team** on the map for live positions in metres (X east, Z south). **Follow on foot** walks via the street network. **Teleport & follow** takes you to the player, walks after them and mirrors their future teleports. Use a movement key or the stop button to take over. Following also ends if the leader leaves.
 8. All walks share the same world. You see and chat with walkers in your area and teammates anywhere. The online count includes everyone in a walk or team lobby. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
+
+## Ask Pip
+
+Press **P** or tap **Hey Pip!** to call your guide. Press **P** again to say goodbye. Pip leaves after 45 seconds of inactivity or three minutes in total.
+
+- **1 · Short story** picks a written story for your location. It works without an API key.
+- **2 · What am I looking at?** asks Pip to identify the view. Aim at the landmark first. Pip uses an estimate from the game camera, so the answer can be wrong. AI is off by default. In that mode, this choice and speech on a live mic trigger a temporary reply. Pip uses only the existing local speech indicator and sends no audio to OpenAI.
+
+With AI enabled, you can type a follow-up in **Ask Pip** after either choice. To speak, turn on your mic and choose **Let Pip listen**. Players in your active **Team** or **Nearby** voice channel can join by invitation. Each speaker needs a live mic and must opt in for that visit. **Pip listening** appears during speech. Choose **Stop listening** to stop sharing your mic with Pip. Only participants see Pip’s AI replies.
+
+For [AI replies](#enable-pip-ai), the server sends OpenAI the question, the caller’s in-game location and activity, an estimate of the camera view and nearby landmarks, the local story and up to eight recent messages from this visit. Each speaker who opts in also sends short clips from their own mic through the server for transcription. Screenshots and ordinary chat history stay out of the request.
 
 ## Cambridge map
 
@@ -84,7 +95,7 @@ To step ashore, bring either end back to your home berth, choose **Moor & releas
 
 The mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
 
-Say “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in **Hey Pip!**, chat or the map search box. These commands run locally and also work without a model key. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.
+Say “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in chat or the map search box. These commands run locally. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.
 
 Search **King’s College Gate**, **King’s Parade shops**, **Senate House**, **The Old Schools**, **Gonville & Caius College**, **Cambridge University Press Bookshop**, **Cambridge Guildhall**, **Market Hill shops**, **Market House**, **Great St Mary’s** or **Corpus Clock** for a street-level view of a [photographed building or object](client/public/market-photo/credits.html). The game projects real photos onto the model. Some parts repeat where source imagery is incomplete. The interiors behind generic shop windows use [Comfy Café](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda (CC0).
 
@@ -96,7 +107,7 @@ The [Trinity Street](client/public/trinity/credits.html), [Bene’t Street](clie
 
 You arrive on King's Parade facing north. The map tracks both walkers. Follow the eastern pavement to Cambridge Wine Merchants, The Copper Kettle, Indelibly Cambridge and Fudge Kitchen. Continue past Great St Mary’s to Market Square to see the fountain remnant and the market stalls. The historic Cavendish gateway is on Free School Lane.
 
-Head south along Trumpington Street and take the turn towards Pembroke. Pass through the arch into Old Court to meet Pip on the lawn. Walk back through the arch, head north to Silver Street and turn west towards the Cam. For Scudamore’s, take Mill Lane to Granta Place. For a second crossing, follow the route through King's College to King's Bridge and the Backs. These are game routes. They do not indicate public access.
+Head south along Trumpington Street and take the turn towards Pembroke. Pass through the arch into Old Court and ring Pip on the lawn to hear about the college. Walk back through the arch, head north to Silver Street and turn west towards the Cam. For Scudamore’s, take Mill Lane to Granta Place. For a second crossing, follow the route through King's College to King's Bridge and the Backs. These are game routes. They do not indicate public access.
 
 The bundled [map database](client/src/geo/README.md) uses 606 central building outlines and 1,034 road and path features from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under ODbL 1.0. The city uses metres. An [Environment Agency LiDAR survey](tools/heights/README.md) covers 538 of the 606 mapped outlines with height estimates and 524 with roof profiles. The scan took place in December 2019. Surveyed heights guide generic buildings, with separate models for prominent landmarks, manual photo alignments and estimates where coverage is missing. Terrain and some façades are simplified. Access through colleges is simplified. Street photographs span different years and show some previous tenants.
 
@@ -130,9 +141,17 @@ The city renders locally from the map, elevation data and licensed images. No ma
 
 ## Optional configuration
 
-Copy `.env.example` to `.env` at the root to enable OpenAI Chat Completions. With a key, Pip sends the request and current zone to the configured model for strict tool selection. Missing keys, timeouts and invalid tool results use the local parser. Keys stay on the server.
+Copy `.env.example` to `.env` at the repository root if you need to configure the server, Pip or sign-in providers. Keep existing settings if you already have a `.env` file.
 
 `npm run build` typechecks and bundles the client. `npm start` serves the built game and API from one Express process on port 3001. For remote play, serve that process at a shared HTTPS address with WebSocket forwarding and persistent storage for SQLite. Keep players on one server instance because rooms, invitations and sign-ins live in memory. Both friends must use the same server. Voice uses peer-to-peer WebRTC with STUN and no bundled TURN relay. Some networks will require text chat.
+
+### Enable Pip AI
+
+Create an [OpenAI project API key](https://platform.openai.com/api-keys), set `OPENAI_API_KEY` and a positive `CAMWALK_PIP_DAILY_LIMIT` in the root `.env` and restart `npm run dev`. For a deployment, set the key in the server environment and restart Express. Keep the key out of browser code and version control. Leave it blank to use only the built-in guide.
+
+The server defaults to `OPENAI_MODEL=gpt-6-luna` for text replies and `OPENAI_TRANSCRIBE_MODEL=gpt-transcribe` for speech. To check the setup, call Pip with **P**, aim at a landmark, choose **2** and type a follow-up. Speech is optional.
+
+`CAMWALK_PIP_DAILY_LIMIT` caps AI turns across all walks on one server. It defaults to 0, which blocks all AI turns. Set it to a positive number such as 250 to enable them. The in-memory count resets at midnight UTC or when the server restarts. A separate limit allows 10 turns per IP address per minute. One spoken turn can make two API requests, one for transcription and one for the answer. Monitor [API usage](https://platform.openai.com/usage) separately.
 
 ### Team accounts
 
@@ -179,7 +198,7 @@ The **Nearby** badge counts other walkers in range who could receive your voice,
 
 Use **Mute** beside a walk message or in voice settings to silence that player and hide their walk messages and pop-ups. You can unmute them in Chat even with voice off. The mute applies to that player’s current connection and leaves lobby chat and direct messages alone.
 
-Two silent listeners do not connect. Voice audio goes directly between browsers, which can expose network addresses to peers. Speech activity is measured locally. Turning off voice disconnects all peers. The game sound button controls effects separately.
+Two silent listeners do not connect. Voice chat goes directly between browsers, which can expose network addresses to peers. Speech activity is measured locally. [Talking to Pip](#ask-pip) separately sends speech clips for transcription when you opt in. Turning off voice disconnects all peers. The game sound button controls effects separately.
 
 1. Run `npm run test:browser` to check public listening with denied microphone permission, individual mute and voice opt-out. Run `npm run test:team` to check two-way audio and channel switching. Chrome uses simulated microphones and temporary accounts.
 2. For a manual check, open localhost in two separate browser profiles with different accounts. Add each other as friends, then invite one account from the other’s lobby and join. Use headphones to avoid feedback. Enable one mic, check Team across a teleport, then switch both to Nearby. Turn the mic back on and try distances below and above 25 metres.
@@ -190,7 +209,7 @@ Browsers allow [microphone access on localhost or HTTPS](https://developer.mozil
 ## Checks
 
 - `npm run typecheck` runs `tsc --noEmit`.
-- `npm test` runs SQLite, Socket.IO, walking routes, Rapier collision and Pip tests, including a mocked OpenAI response.
+- `npm test` runs SQLite, Socket.IO, walking routes, Rapier collision and Pip tests, including mocked AI replies and transcription.
 - `npm run test:browser` builds the client and exercises two browser tabs against an isolated in-memory server. It checks motion and look angles in both directions, jumping, camera controls, map navigation, dropped items, Pip, HUD visibility, real landmark search and voice. It uses installed Chrome and simulated microphones. Set `BROWSER_CHANNEL=msedge` to use installed Edge.
 - `npm run test:team` builds and exercises registration, signed-in solo walks, forming a team on the street, separate lobbies, direct invitations, retired links, leader transfer, chat, readiness, joint entry, friends, direct messages, offline delivery, map selection, both follow modes and voice switching in two browser tabs with simulated microphones.
 

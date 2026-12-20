@@ -2,7 +2,15 @@ import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
 import { MathUtils, Ray, Vector3, Euler } from 'three'
-import { canOrderMarket, canTipSax, clamp, saxCase, tipCooldownMs, type Pose } from '@camwalk/shared'
+import {
+  canOrderMarket,
+  canTipSax,
+  clamp,
+  saxCase,
+  tipCooldownMs,
+  type PipGaze,
+  type Pose,
+} from '@camwalk/shared'
 import type { Connection } from '../App'
 import { useOpeningPhase } from '../WalkOpening'
 import { useTravelTransition } from '../travelTransition'
@@ -26,6 +34,7 @@ import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
 import { cameraArm } from './cameraArm'
+import { pipGazeRange, readPipGaze } from './pipGaze'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
 
@@ -43,6 +52,7 @@ export type PilotProps = {
   finishTravel: (id: number, message?: string) => void
   notify: (text: string) => void
   pose: MutableRefObject<Pose>
+  pipGaze?: MutableRefObject<(() => PipGaze) | undefined>
   socket: Connection
   pad: MutableRefObject<Pad>
   centred: boolean
@@ -77,7 +87,7 @@ const rotation = new Euler(0, 0, 0, 'YXZ')
 export function Pilot(props: PilotProps) {
   const { camera, gl } = useThree()
   const transition = useTravelTransition()
-  const { pose, socket, pad } = props
+  const { pose, socket, pad, pipGaze } = props
   const current = useRef(props)
   current.current = props
   const keys = useRef(new Set<string>())
@@ -114,6 +124,22 @@ export function Pilot(props: PilotProps) {
   const lastEmit = useRef(0),
     beforeSeat = useRef<Pick<Pose, 'x' | 'y' | 'z' | 'bodyYaw'>>()
   const target = useRef<Place>()
+  useLayoutEffect(() => {
+    if (!pipGaze) return
+    pipGaze.current = () => {
+      const ray = new Ray(camera.position, camera.getWorldDirection(new Vector3()))
+      const stop = world.castRay(
+        new rapier.Ray(ray.origin, ray.direction),
+        pipGazeRange,
+        true,
+        rapier.QueryFilterFlags.ONLY_FIXED
+      )
+      return readPipGaze(pose.current, ray, camera.zoom, interactions, stop?.timeOfImpact)
+    }
+    return () => {
+      pipGaze.current = undefined
+    }
+  }, [camera, pipGaze, pose, rapier, world])
   const deck = useRef<PuntMode>()
   const trigger = useRef(false)
   const mouse = useRef<PointerLockControls>()

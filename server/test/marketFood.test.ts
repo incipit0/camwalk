@@ -33,7 +33,7 @@ test('Every market order fits the hand, uses the correct motion and draws as a s
   }
 })
 
-test('Pip treats use the lifted food or cup and non-food gifts stay silent', () => {
+test('Items without a serving count use the lifted food or cup and non-food props stay silent', () => {
   const cue = (itemName: string, emoji: string) => servingCue({ itemName, emoji, description: '' })
   assert.equal(cue('Hot chocolates and scones', '☕'), 'sip')
   assert.equal(cue('Lemonade', '🥤'), 'sip')
@@ -43,7 +43,7 @@ test('Pip treats use the lifted food or cup and non-food gifts stay silent', () 
   assert.equal(cue('Sparkler', '🎇'), undefined)
 })
 
-test('Pip gifts keep their existing prop and effects even when names match market foods', (t) => {
+test('Legacy items keep their prop and effects even when names match market foods', (t) => {
   for (const [itemName, emoji] of [
     ['Chelsea bun', '🥐'],
     ['Tea', '☕'],

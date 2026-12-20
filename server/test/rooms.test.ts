@@ -13,14 +13,12 @@ import {
   withinCity,
   type ClientEvents,
   type ServerEvents,
-  type PipReply,
   type Zone,
 } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { inviteFriend, sendInvite, social } from './teamFixtures'
 import { volumeAt } from '../../client/src/VoiceRoom'
 
-process.env.OPENAI_API_KEY = ''
 type Visitor = Socket<ServerEvents, ClientEvents>
 
 // Filter repeated snapshots by content so the assertions do not depend on packet timing.
@@ -100,6 +98,14 @@ async function setup(t: TestContext, filename = ':memory:', now = Date.now) {
   return { join, pair, connect, url, world }
 }
 
+async function localStory(socket: Visitor, id: string) {
+  const reply = next(socket, 'pipUpdate', (visit, update) => visit === id && update.kind === 'answer')
+  socket.emit('pipTurn', id, { kind: 'story' })
+  const [, answer] = await reply
+  assert(answer.kind === 'answer')
+  return answer.text
+}
+
 test('an idle restart skips the wait, an active one warns players and pauses admissions', async (t) => {
   const { join, connect, world } = await setup(t)
   assert.equal(world.warnBeforeRestart(20), false)
@@ -165,8 +171,10 @@ test('guest rooms never accept a room code, even when the original guest is pres
 })
 
 test('visitors cross city districts at the same coordinates and Pip follows their area', async (t) => {
-  const { pair, url } = await setup(t)
+  const { pair } = await setup(t)
   const { a, b } = await pair()
+  const visit = await a.socket.emitWithAck('pipOpen')
+  assert.ok(visit)
   const warps: unknown[] = []
   a.socket.on('warp', (p) => warps.push(p))
   for (const [zone, x, z, pattern] of [
@@ -190,12 +198,7 @@ test('visitors cross city districts at the same coordinates and Pip follows thei
     a.socket.emit('move', p)
     assert.deepEqual(await move, [a.socket.id, p])
     await entered
-    const res = await fetch(url + '/api/concierge', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: a.token, request: 'Where am I?' }),
-    })
-    assert.match(((await res.json()) as PipReply).message, pattern)
+    assert.match(await localStory(a.socket, visit.id), pattern)
   }
   assert.deepEqual(warps, [])
 })
@@ -368,48 +371,20 @@ test('legacy clients cannot save or request photos during a walk', async (t) => 
   assert.deepEqual(replies, [])
 })
 
-test('Pip serves both visitors over HTTP and Socket.IO with no API key', async (t) => {
-  const { pair, url } = await setup(t)
+test('Ringing Pip shares one local story and one visit without giving anyone items or moving them', async (t) => {
+  const { pair } = await setup(t)
   const { a, b } = await pair()
-  const served = next(b.socket, 'room', (room) => room.members.every((m) => !!m.item))
   const visits: string[] = []
   b.socket.on('effect', (id, kind) => {
     if (kind === 'bell') visits.push(id)
   })
-  const response = await fetch(url + '/api/concierge', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: a.token, request: 'two hot chocolates and scones' }),
-  })
-  const [room] = await served
-  assert.deepEqual(visits, [a.socket.id])
-  assert.equal(response.status, 200)
-  const reply = (await response.json()) as PipReply
-  assert.equal(reply.action.kind, 'spawn_item')
-  assert.equal(room.members.length, 2)
-  for (const visitor of room.members) assert.match(visitor.item!.itemName, /chocolate/i)
-  const drop = next(b.socket, 'dropped')
-  const update = next(a.socket, 'room', (r) => !r.members[0].item)
-  a.socket.emit('drop')
-  const [, item, pose] = await drop
-  assert.equal(item.itemName, room.members[0].item!.itemName)
-  assert.equal(pose.x, room.members[0].x)
-  assert.ok((await update)[0].members[1].item)
-})
-
-test('Pip gives directions without creating unwanted props or changing rooms', async (t) => {
-  const { pair, url } = await setup(t)
-  const { a, b } = await pair()
   const message = next(b.socket, 'chat', (m) => m.by === 'pip')
-  const response = await fetch(url + '/api/concierge', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: a.token, request: 'Play Cavendish prism' }),
-  })
-  const reply = (await response.json()) as PipReply
-  assert.equal(reply.action.kind, 'tell_cambridge_lore')
-  assert.match(reply.message, /Free School Lane/)
-  assert.equal((await message)[0].text, reply.message)
+  const visit = await a.socket.emitWithAck('pipOpen')
+  assert.ok(visit)
+  const story = await localStory(a.socket, visit.id)
+  assert.match(story, /King’s College Chapel/)
+  assert.equal((await message)[0].text, story)
+  assert.deepEqual(visits, [a.socket.id])
   const synced = next(a.socket, 'room', (r) => r.members[0].voice)
   a.socket.emit('voice', true, 'nearby', false)
   const [room] = await synced
@@ -546,12 +521,7 @@ test('lobby isolates chat and world actions, enforces readiness and promotes the
   const [state] = await sent
   assert.equal(state.members[0].voice, false)
   assert.equal(state.members[0].zone, 'parade')
-  const res = await fetch(url + '/api/concierge', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: joined.token, request: 'Tea' }),
-  })
-  assert.equal(res.status, 409)
+  assert.equal(await host.emitWithAck('pipOpen'), false)
   await readyUp(host)
   assert.equal(await host.emitWithAck('startWalk'), false)
   await readyUp(b)

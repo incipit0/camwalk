@@ -39,6 +39,6 @@ test('Exact names round-trip and shared aliases keep the first ranked map entry'
   for (const query of ['Trinity College', 'Waterhouse Building', 'Fitzbillies', 'Gonville and Caius']) {
     const matches = searchWaypoints(query)
     assert.ok(matches.length > 1, query)
-    assert.deepEqual(resolveWaypoint('Pip, take me to ' + query), matches[0], query)
+    assert.deepEqual(resolveWaypoint('Take me to ' + query), matches[0], query)
   }
 })

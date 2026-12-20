@@ -131,10 +131,17 @@ export function HelpDialog({ close }: { close: () => void }) {
               Pip and shortcuts
             </h3>
             <p>
-              Press <strong>P</strong> to ask Pip for a story, a treat or directions. Try “Walk me to Pembroke”.
-              Use <strong>F</strong> to eat or drink and <strong>G</strong> to put down an item. Press{' '}
-              <strong>H</strong> to hide or show names and controls. <strong>Tab</strong> or{' '}
-              <strong>Esc</strong> releases the cursor.
+              Press <strong>P</strong> or tap <strong>Hey Pip!</strong> for a short story (<strong>1</strong>)
+              or to ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
+            </p>
+            <p>
+              With AI on, type a follow-up or turn on your mic and choose <strong>Let Pip listen</strong>. Each
+              speaker opts in to send speech to OpenAI. Only participants see Pip’s replies.
+            </p>
+            <p>
+              Pick up food and drinks at Market Square. Use <strong>F</strong> to eat or drink and{' '}
+              <strong>G</strong> to put down an item. Press <strong>H</strong> to hide or show names and
+              controls. <strong>Tab</strong> or <strong>Esc</strong> releases the cursor.
             </p>
           </section>
         </div>

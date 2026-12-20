@@ -5,7 +5,7 @@ import { PlayScene } from './three/PlayScene'
 import { beginTextureDetail, updateTextureDetail } from './three/textureDetail'
 import { DroppedItems } from './three/MarketLife'
 import { Footprints, Plus, Settings } from 'lucide-react'
-import { type Player, type Pose, type Room } from '@camwalk/shared'
+import { pipMaxMs, type PipGaze, type Player, type Pose, type Room, type ServerEvents } from '@camwalk/shared'
 import { type Connection } from './App'
 import type { CameraPreferences } from './CameraSettings'
 import { chime } from './sound'
@@ -33,10 +33,11 @@ type WorldProps = {
   preferences: CameraPreferences
   settings: () => void
   canvas: MutableRefObject<HTMLCanvasElement | null>
+  pipGaze?: MutableRefObject<(() => PipGaze) | undefined>
   interact: (place: Place) => void
   localMove: (p: Pose) => void
 }
-const noEffects = () => ({ bell: -Infinity, sip: -Infinity, sparkle: -Infinity, tip: -Infinity })
+const noEffects = () => ({ pipUntil: -Infinity, sip: -Infinity, sparkle: -Infinity, tip: -Infinity })
 
 function StreetDetail() {
   useFrame(updateTextureDetail, 2)
@@ -76,6 +77,19 @@ function Visitor({
     target.current = player
   }, [player])
   useEffect(() => {
+    const visit: ServerEvents['pipVisit'] = (id, active) => {
+      if (id !== player.id) return
+      // Clear an orphaned visit shortly after the server's time limit.
+      ages.current.pipUntil = active ? (performance.now() + pipMaxMs) / 1000 + 5 : -Infinity
+    }
+    // Someone arriving mid-conversation sees Pip without hearing another bell.
+    visit(player.id, !!player.pip)
+    socket.on('pipVisit', visit)
+    return () => {
+      socket.off('pipVisit', visit)
+    }
+  }, [socket, player.id, player.pip, ages])
+  useEffect(() => {
     const moved = (id: string, p: Pose, teleport?: boolean) => {
       if (player.id !== id) return
       target.current = p
@@ -83,21 +97,14 @@ function Visitor({
       // Interpolating would slide the avatar between the two light columns.
       if (teleport) remote.current = samplePose(p)
     }
-    const effect = (id: string, kind: keyof Effects) => {
-      if (player.id === id) {
-        const now = performance.now() / 1000
-        if (kind === 'bell' && now - ages.current.bell < 6) {
-          // Extend an ongoing visit without replaying the entrance or chime.
-          ages.current.bell = Math.max(ages.current.bell, now - 0.25)
-          return
-        }
-        ages.current[kind] = now
-        if (kind === 'bell') chime([784, 1046, 1318])
-      }
+    const effect: ServerEvents['effect'] = (id, kind) => {
+      if (player.id !== id) return
+      if (kind === 'bell') chime([784, 1046, 1318])
+      else ages.current[kind] = performance.now() / 1000
     }
     const tipped = (id: string, origin: Pose) => {
       if (id !== player.id) return
-      effect(id, 'tip')
+      ages.current.tip = performance.now() / 1000
       tips?.fromPlayer(origin, ages.current.tip, !!player.item)
     }
     // Our own throw has already started on input. Only animate other
@@ -155,6 +162,7 @@ export function World({
   preferences,
   settings,
   canvas,
+  pipGaze,
   interact,
   localMove,
 }: WorldProps) {
@@ -215,6 +223,7 @@ export function World({
           onDeck={onDeck}
           centred={preferences.centred}
           notify={notify}
+          pipGaze={pipGaze}
           {...{ socket, pose, pad, lock, show, localMove }}
           interact={activate}
           sensitivity={(sensitivity / 100) * (comfort ? 0.6 : 1)}

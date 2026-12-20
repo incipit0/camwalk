@@ -10,8 +10,8 @@ for (const { kind, dishes } of marketStalls)
 
 export function servingCue(item: Item): Cue | undefined {
   if (item.servings !== undefined) return menu.get(item.itemName)
-  // Pip also hands out books, sparklers and other non-food props. For a
-  // cup with a treat on the side the avatar lifts the cup.
+  // Older items have no serving count. For a cup with a treat on the
+  // side the avatar lifts the cup.
   const name = item.emoji + ' ' + item.itemName
   if (
     /☕|🍵|🫖|🥤|🍺|🧃|🥛|\b(hot choc\w*|coffee|cocoa|tea|latte|juice|smoothie|beer|milk|water)s?\b/i.test(name)

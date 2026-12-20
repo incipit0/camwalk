@@ -89,12 +89,12 @@ test('A clicked waypoint maps back to the same street position after pan and zoo
   }
 })
 
-test('Map, chat and Pip travel commands share aliases and street spellings', () => {
+test('Map and chat travel commands share aliases and street spellings', () => {
   for (const [input, intent, target] of [
     ['Walk me to the market, please!', 'walk', 'market'],
     ["Please walk me to King's Parade", 'walk', 'parade'],
-    ['Hey Pip, can you take me to the River Cam?', 'walk', 'dock'],
-    ['/pip teleport me to the chapel', 'teleport', 'chapel'],
+    ['Can you take me to the River Cam?', 'walk', 'dock'],
+    ['Teleport me to the chapel', 'teleport', 'chapel'],
     ['Guide me to Pembroke College', 'walk', 'court'],
     ['Auto-walk to the market', 'walk', 'market'],
     ['TELEPORT TO THE RIVER CAM', 'teleport', 'dock'],
@@ -109,6 +109,8 @@ test('Map, chat and Pip travel commands share aliases and street spellings', () 
   assert.equal(resolveWaypoint('Corpus Clock')?.name, 'Corpus Clock')
   assert.equal(travelIntent('How long is the walk to market?'), undefined)
   assert.equal(travelIntent('Pembroke Courtyard'), undefined)
+  assert.equal(travelIntent('/pip walk me to the market'), undefined)
+  assert.equal(travelIntent('Hey Pip, teleport me to the River Cam'), undefined)
   assert.equal(resolveWaypoint('Walk me to Market ZZZ'), undefined)
   assert.equal(resolveWaypoint('Walk me to'), undefined)
   assert.equal(resolveWaypoint('Trinity'), undefined)
@@ -178,7 +180,7 @@ test('Every mapped street inside the playable region is searchable, including cl
   }
 })
 
-test('Map search and Pip reach the regional landmarks ahead of similarly named streets and car parks', () => {
+test('Map search and chat reach the regional landmarks ahead of similarly named streets and car parks', () => {
   for (const [query, name] of [
     ['Cambridge station', 'Cambridge Railway Station'],
     ['Mill Road Mosque', 'Cambridge Central Mosque'],

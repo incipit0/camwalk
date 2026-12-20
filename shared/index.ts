@@ -115,6 +115,32 @@ export const voiceRadius = 25
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
 export type VoiceScope = 'team' | 'nearby'
+export type PipGaze = {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch: number
+  zoom: number
+  target?: string
+  nearby: string[]
+}
+export const pipIdleMs = 45_000
+export const pipMaxMs = 180_000
+export const pipGreeting = "What's up? I'm all ears"
+export const pipUnavailable = 'My API is broken now. Ask your own ChatGPT:)'
+export const pipGoodbye = 'Gotta go now. Ttyl!'
+export type PipInvite = { id: string; owner: string; name: string; scope: VoiceScope }
+export type PipTurn =
+  | { kind: 'story' }
+  | { kind: 'view'; view?: PipGaze }
+  | { kind: 'question'; text: string; view?: PipGaze }
+  | { kind: 'speech'; audio: Uint8Array; view?: PipGaze }
+export type PipUpdate =
+  | { kind: 'answer' | 'error'; text: string }
+  | { kind: 'thinking' | 'ended' | 'left' | 'private' | 'offline' }
+  | { kind: 'reset'; revision: number }
+  | { kind: 'listening'; active: boolean }
 // The two directions can differ when only one teammate has selected team voice.
 export type VoiceLink = {
   id: string
@@ -124,11 +150,6 @@ export type VoiceLink = {
   pan: number
 }
 export type Item = { itemName: string; emoji: string; description: string; servings?: number }
-export type PipAction =
-  | ({ kind: 'spawn_item'; targetPlayers: 'me' | 'both' | 'partner' } & Item)
-  | { kind: 'tell_cambridge_lore'; topic: string }
-  | { kind: 'start_minigame'; gameType: GameType }
-export type PipReply = { message: string; action: PipAction }
 export type Player = Profile &
   Pose & {
     id: string
@@ -138,6 +159,7 @@ export type Player = Profile &
     item?: Item
     voice: boolean
     voiceScope?: VoiceScope
+    pip?: boolean
   }
 export type Chat = { id: string; by: string; text: string; name: string }
 export type GameState = {
@@ -195,7 +217,16 @@ export interface ClientEvents {
   ) => void
   fire: (value: boolean) => void
   chat: (text: string) => void
-  bell: () => void
+  pipOpen: (reply: (visit: { id: string; ai: boolean } | false) => void) => void
+  pipClose: (id: string) => void
+  pipShare: (
+    id: string,
+    enabled: boolean,
+    muted: string[],
+    reply: (ok: boolean | { revision: number }) => void
+  ) => void
+  pipSpeaking: (id: string, active: boolean, revision?: number) => void
+  pipTurn: (id: string, turn: PipTurn, revision?: number) => void
   sip: () => void
   play: (type: GameType) => void
   input: (event: GameInput) => void
@@ -204,6 +235,10 @@ export interface ClientEvents {
   signal: (id: string, data: Signal) => void
 }
 export interface ServerEvents {
+  pipVisit: (id: string, active: boolean) => void
+  pipInvite: (invite: PipInvite, active: boolean) => void
+  pipUpdate: (id: string, update: PipUpdate) => void
+  pipLook: (id: string, reply: (view?: PipGaze) => void) => void
   fleet: (boats: PuntState[]) => void
   friendsChanged: () => void
   warp: (point: Pose) => void

@@ -1,7 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { isIP } from 'node:net'
-import type { Express, Request } from 'express'
+import type { Express } from 'express'
 import { OAuth2Client } from 'google-auth-library'
+import { clientAddress } from './clientAddress'
 import type { openStore } from './store'
 import { emailSender, normalizeEmail, verification, type SendCode } from './verification'
 
@@ -35,14 +35,6 @@ function configuredServices(): AuthServices {
 }
 
 const validHandle = /^[a-z0-9_-]{3,24}$/i
-function clientAddress(req: Request) {
-  const peer = req.socket.remoteAddress ?? ''
-  // Trust only the explicitly configured local tunnel, never arbitrary forwarded headers.
-  if (process.env.CAMWALK_CLOUDFLARE !== '1' || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer))
-    return peer
-  const forwarded = req.get('CF-Connecting-IP')
-  return forwarded && isIP(forwarded) ? forwarded : peer
-}
 
 async function matches(password: string, account?: { salt: Buffer; hash: Buffer }) {
   const hash = await derive(password, account?.salt ?? randomBytes(16))

@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { test, type TestContext } from 'node:test'
+import { pipIdleMs, spawn, type PipGaze, type PipUpdate } from '@camwalk/shared'
+import { pipWav } from '../../client/src/audio/pipSpeech'
+import type { PipContext } from '../src/pipAI'
+import { createWorld } from '../src/world'
+import { joinWalker } from './teamFixtures'
+
+type Walker = Awaited<ReturnType<typeof joinWalker>>['socket']
+const view: PipGaze = {
+  ...spawn('parade', 0),
+  zoom: 2,
+  target: 'King’s College Chapel',
+  nearby: ['Senate House'],
+}
+const flush = (socket: Walker) => socket.emitWithAck('follow', 'not-a-member')
+const speech = async () => new Uint8Array(await pipWav(new Int16Array(4000).fill(500)).arrayBuffer())
+
+function update(socket: Walker, id: string, kind: PipUpdate['kind']) {
+  return new Promise<PipUpdate>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Missing Pip update ' + kind)), 3000)
+    function receive(visit: string, event: PipUpdate) {
+      if (visit !== id || event.kind !== kind) return
+      clearTimeout(timer)
+      socket.off('pipUpdate', receive)
+      resolve(event)
+    }
+    socket.on('pipUpdate', receive)
+  })
+}
+
+async function visit(t: TestContext, mode: 'offline' | 'limited' | 'nearby' | 'team', status = 200) {
+  for (const env of ['OPENAI_API_KEY', 'CAMWALK_PIP_DAILY_LIMIT']) {
+    const original = process.env[env]
+    t.after(() => {
+      if (original === undefined) delete process.env[env]
+      else process.env[env] = original
+    })
+  }
+  process.env.OPENAI_API_KEY = mode === 'offline' ? '' : 'test-key'
+  process.env.CAMWALK_PIP_DAILY_LIMIT = mode === 'limited' ? '0' : '10'
+  const world = createWorld(':memory:', undefined, {
+    google: {
+      clientId: 'pip-test',
+      verify: async (sub) => ({ sub, email: sub + '@example.org', email_verified: true }),
+    },
+  })
+  t.after(() => world.close())
+  world.http.listen(0, '127.0.0.1')
+  await once(world.http, 'listening')
+  const address = world.http.address()
+  assert(address && typeof address !== 'string')
+  const url = 'http://127.0.0.1:' + address.port
+  const host = await joinWalker(url, 'Ada', mode === 'team' ? 'host' : undefined)
+  const owner = host.socket
+  const { socket: peer } = await joinWalker(url, 'Jo', mode === 'team' ? host : undefined)
+  const { socket: other } = await joinWalker(url, 'Lin')
+  if (mode === 'team') {
+    owner.emit('ready', true)
+    peer.emit('ready', true)
+    await flush(peer)
+    assert.ok(await owner.emitWithAck('startWalk'))
+  }
+
+  const uploads: FormData[] = []
+  const prompts: (PipContext & { question: string })[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    if (url === 'https://api.openai.com/v1/audio/transcriptions') {
+      assert(init.body instanceof FormData)
+      uploads.push(init.body)
+      return Response.json({ text: 'How tall is it?' })
+    }
+    assert.equal(url, 'https://api.openai.com/v1/responses')
+    assert(typeof init.body === 'string')
+    prompts.push(JSON.parse(JSON.parse(init.body).input))
+    if (status !== 200) return new Response('private', { status })
+    const text = 'Answer ' + prompts.length
+    return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text }] }] })
+  })
+  const seen: boolean[] = []
+  peer.on('pipVisit', (id, active) => {
+    if (id === owner.id) seen.push(active)
+  })
+  const opened = await owner.emitWithAck('pipOpen')
+  assert.ok(opened)
+  assert.equal(opened.ai, mode === 'nearby' || mode === 'team')
+  const { id } = opened
+  const share = (socket: Walker, muted: string[] = []) => socket.emitWithAck('pipShare', id, true, muted)
+  return { owner, peer, other, id, share, seen, prompts, uploads }
+}
+
+test('An exhausted provider account uses the temporary reply without retrying', async (t) => {
+  const { owner, id, prompts } = await visit(t, 'nearby', 429)
+  const offline = update(owner, id, 'offline')
+  for (let i = 0; i < 2; i++) {
+    const answer = update(owner, id, 'answer')
+    owner.emit('pipTurn', id, { kind: 'view', view })
+    const event = await answer
+    assert.deepEqual(event, { kind: 'answer', text: 'My API is broken now. Ask your own ChatGPT:)' })
+  }
+  await offline
+  assert.equal(prompts.length, 1)
+})
+
+test('Pip works without a key and closing a visit invalidates its ID', async (t) => {
+  const { owner, peer, id, seen, prompts } = await visit(t, 'offline')
+  const story = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'story' })
+  const answer = await story
+  assert(answer.kind === 'answer')
+  assert.match(answer.text, /King’s College Chapel/)
+  owner.emit('pipClose', id)
+  const replies: PipUpdate[] = []
+  owner.on('pipUpdate', (_, event) => replies.push(event))
+  owner.emit('pipTurn', id, { kind: 'story' })
+  await flush(owner)
+  await flush(peer)
+  assert.deepEqual(seen, [true, false])
+  assert.ok(!replies.some((event) => event.kind === 'answer'))
+  assert.deepEqual(prompts, [])
+})
+
+test('A quiet visit times out for the owner and ends the visible visit', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const { owner, peer, id, seen } = await visit(t, 'offline')
+  const ended = update(owner, id, 'ended')
+  t.mock.timers.tick(pipIdleMs + 1)
+  await ended
+  // Restore elapsed time before the next Socket.IO heartbeat check.
+  t.mock.timers.reset()
+  await flush(peer)
+  assert.deepEqual(seen, [true, false])
+})
+
+test('A zero daily limit uses the temporary reply and disables voice uploads', async (t) => {
+  const { owner, id, share, prompts, uploads } = await visit(t, 'limited')
+  owner.emit('voice', true, 'nearby', true)
+  assert.equal(await share(owner), false)
+  const description = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'view', view })
+  const answer = await description
+  assert(answer.kind === 'answer')
+  assert.equal(answer.text, 'My API is broken now. Ask your own ChatGPT:)')
+  assert.deepEqual([prompts.length, uploads.length], [0, 0])
+})
+
+test('Private follow-ups retain this visit’s answers and use the walker’s current location', async (t) => {
+  const { owner, peer, id, prompts } = await visit(t, 'nearby')
+  const overheard: unknown[] = []
+  peer.on('pipUpdate', (_, event) => overheard.push(event))
+  peer.on('chat', (message) => overheard.push(message))
+  const first = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'view', view })
+  assert.deepEqual(await first, { kind: 'answer', text: 'Answer 1' })
+  assert.equal(prompts[0].view?.target, view.target)
+  assert.deepEqual(prompts[0].view?.nearby, view.nearby)
+  const market = spawn('market', 0)
+  owner.emit('move', market, true)
+  const second = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'question', text: 'What changed?', view })
+  assert.deepEqual(await second, { kind: 'answer', text: 'Answer 2' })
+  assert.match(prompts[1].location, /Market/)
+  assert.equal(prompts[1].state, 'on foot')
+  assert.equal(prompts[1].view?.x, market.x)
+  assert.equal(prompts[1].conversation?.at(-1)?.text, 'Answer 1')
+  await flush(peer)
+  assert.deepEqual(overheard, [])
+})
+
+test('Nearby Pip ignores speech captured before consent or for an earlier audience', async (t) => {
+  const { owner, peer, other, id, share, uploads, prompts } = await visit(t, 'nearby')
+  const audio = await speech()
+  const overheard: PipUpdate[] = []
+  other.on('pipUpdate', (_, event) => overheard.push(event))
+  owner.on('pipLook', (_, reply) => reply(view))
+  owner.emit('voice', true, 'nearby', false)
+  assert.equal(await share(owner), false)
+  owner.emit('voice', true, 'nearby', true)
+  peer.emit('voice', true, 'nearby', true)
+  other.emit('voice', true, 'nearby', true)
+  assert.equal(await share(peer), false)
+  assert.deepEqual(await share(owner), { revision: 0 })
+  other.emit('pipTurn', id, { kind: 'speech', audio })
+  await flush(other)
+  assert.equal(uploads.length, 0)
+  assert.equal(await share(peer, [owner.id!]), false)
+  const reset = update(owner, id, 'reset')
+  assert.deepEqual(await share(peer), { revision: 1 })
+  assert.deepEqual(await reset, { kind: 'reset', revision: 1 })
+  // The host finished a sentence just before Jo joined. Its upload arrived late.
+  owner.emit('pipTurn', id, { kind: 'speech', audio }, 0)
+  peer.emit('pipSpeaking', id, true, 0)
+  peer.emit('pipTurn', id, { kind: 'speech', audio: new Uint8Array(80) }, 1)
+  await Promise.all([flush(owner), flush(peer)])
+  assert.equal(uploads.length, 0)
+  const listening = update(owner, id, 'listening')
+  peer.emit('pipSpeaking', id, true, 1)
+  assert.deepEqual(await listening, { kind: 'listening', active: true })
+  peer.emit('pipSpeaking', id, false, 1)
+  const answers = Promise.all([update(owner, id, 'answer'), update(peer, id, 'answer')])
+  peer.emit('pipTurn', id, { kind: 'speech', audio, view: { ...view, target: 'Wrong view' } }, 1)
+  const [a, b] = await answers
+  assert.deepEqual(a, b)
+  assert.match(prompts[0].question, /How tall is it/)
+  assert.equal(prompts[0].view?.target, view.target)
+  await flush(other)
+  assert.deepEqual(overheard, [])
+  assert.equal(uploads.length, 1)
+})
+
+test('When the third walker leaves earshot, Pip forgets the conversation and keeps the other two', async (t) => {
+  const { owner, peer, other, id, share, uploads, prompts } = await visit(t, 'nearby')
+  for (const [revision, walker] of [owner, peer, other].entries()) {
+    walker.emit('voice', true, 'nearby', true)
+    assert.deepEqual(await share(walker), { revision })
+  }
+  const audio = await speech()
+  const first = update(other, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'speech', audio, view }, 2)
+  await first
+  const reset = update(peer, id, 'reset')
+  const left = update(other, id, 'left')
+  other.emit('move', spawn('market', 0), true)
+  other.emit('pipTurn', id, { kind: 'speech', audio }, 2)
+  await left
+  assert.deepEqual(await reset, { kind: 'reset', revision: 3 })
+  assert.equal(await share(other), false)
+  const followup = update(peer, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'speech', audio, view }, 3)
+  assert.deepEqual(await followup, { kind: 'answer', text: 'Answer 2' })
+  assert.equal(uploads.length, 2)
+  assert.deepEqual(prompts[1].conversation, [])
+})
+
+test('Team Pip sharing follows the channel and mic, even when teammates are far apart', async (t) => {
+  const { owner, peer, other, id, share } = await visit(t, 'team')
+  owner.emit('voice', true, 'team', true)
+  peer.emit('voice', true, 'nearby', true)
+  other.emit('voice', true, 'nearby', true)
+  assert.ok(await share(owner))
+  assert.equal(await share(other), false)
+  assert.equal(await share(peer), false)
+  peer.emit('voice', true, 'team', true)
+  peer.emit('move', spawn('market', 0), true)
+  assert.ok(await share(peer))
+  peer.emit('voice', true, 'team', false)
+  assert.equal(await share(peer), false)
+  assert.equal(await owner.emitWithAck('pipShare', id, false, []), true)
+  peer.emit('voice', true, 'team', true)
+  assert.equal(await share(peer), false)
+})

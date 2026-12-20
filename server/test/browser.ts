@@ -6,6 +6,7 @@ import { createWorld } from '../src/world'
 import { makeFriends, testAccount } from './teamFixtures'
 import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
+// Exercise the local guide even when the developer has configured a live API key.
 process.env.OPENAI_API_KEY = ''
 const world = createWorld(':memory:', undefined, {
   google: {
@@ -418,10 +419,10 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('s')
   await stopped.waitFor({ state: 'hidden' })
 
-  // Pip and the map's command box must not start an impossible walk or
+  // Chat and the map's command box must not start an impossible walk or
   // silently teleport. The street gate is a separate, explicit destination.
   poses.length = 0
-  await ask(page, 'walk me to Trinity Chapel')
+  await chatCommand(page, 'walk me to Trinity Chapel')
   const choice = map.locator('.city-selection')
   const gate = map.getByRole('button', { name: 'Walk to gate' })
   await gate.waitFor()
@@ -449,7 +450,7 @@ async function travel(page: Page, observer: Page) {
   )
   // Once inside, two viewpoints in the same court are connected on foot.
   poses.length = 0
-  await ask(page, 'walk me to Catz Chapel')
+  await chatCommand(page, 'walk me to Catz Chapel')
   await stopped.waitFor()
   await stopped.waitFor({ state: 'hidden' })
   await waitUntil(
@@ -462,7 +463,7 @@ async function travel(page: Page, observer: Page) {
   )
 
   poses.length = 0
-  await ask(page, 'teleport to Caius Chapel')
+  await chatCommand(page, 'teleport to Caius Chapel')
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 39.8, p.z + 209.5) < 0.2),
     'Caius Chapel did not use the street lodge'
@@ -472,12 +473,9 @@ async function travel(page: Page, observer: Page) {
 
   poses.length = 0
   await page.keyboard.press('h')
-  await page.keyboard.press('p')
-  const request = page.getByPlaceholder('Ask for anything…')
   // The sax is outside the opening map's safe margin. The HUD stays
   // hidden while travelling, so the minimap cannot refresh our position.
-  await request.fill('teleport to Street saxophonist')
-  await request.press('Enter')
+  await chatCommand(page, 'teleport to Street saxophonist')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 210.6, p.z + 239.4) < 2), 'Sax teleport failed')
   await page.keyboard.press('m')
   const marker = await map.locator('.city-pin').boundingBox()
@@ -488,16 +486,14 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('Escape')
   await map.waitFor({ state: 'hidden' })
   poses.length = 0
-  await page.keyboard.press('p')
-  await request.fill('teleport me to King’s Parade')
-  await request.press('Enter')
-  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Pip teleport failed')
+  await chatCommand(page, 'teleport me to King’s Parade')
+  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Chat teleport failed')
   assert.equal(await page.getByTitle('Travel map').isVisible(), false)
   assert.equal(await page.locator('.reticle').isVisible(), false)
   await page.keyboard.press('h')
   const view = poses.at(-1)!
   poses.length = 0
-  await ask(page, 'walk me to Cambridge Wine Merchants')
+  await chatCommand(page, 'walk me to Cambridge Wine Merchants')
   await stopped.waitFor()
   await stopped.waitFor({ state: 'hidden' })
   const last = poses.at(-1)
@@ -515,7 +511,7 @@ async function travel(page: Page, observer: Page) {
   )
   await page.screenshot({ path: 'test-results/walk-arrival.png' })
   console.log(
-    'Walking speed, arbitrary pin teleport, auto-walk, manual takeover and Pip directions passed in two tabs.'
+    'Walking speed, arbitrary pin teleport, auto-walk, manual takeover and chat travel passed in two tabs.'
   )
 }
 
@@ -538,10 +534,34 @@ async function dropItems(a: Page, b: Page) {
   assert.notEqual(drops.get(a)![0].id, drops.get(b)![1].id)
 }
 
-async function ask(page: Page, text: string) {
-  await page.getByTitle('Text chat').click()
-  await page.getByPlaceholder('Say hello…').fill('/pip ' + text)
+async function chatCommand(page: Page, text: string) {
+  const chat = page.getByTitle('Text chat')
+  if (await chat.isVisible()) await chat.click()
+  else await page.keyboard.press('Enter')
+  await page.getByPlaceholder('Say hello…').fill(text)
   await page.getByTitle('Send', { exact: true }).click()
+}
+
+async function buyBun(page: Page, observer: Page) {
+  await page.bringToFront()
+  const poses = frames.get(observer)!
+  poses.length = 0
+  await chatCommand(page, 'Teleport to Market Square')
+  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 95, p.z + 146) < 2), 'Market teleport failed')
+  // Check each frame so we stop as soon as the counter is in reach.
+  await page.keyboard.down('w')
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('.prompt')?.textContent?.includes('Order · Market Bakery'),
+      undefined,
+      { timeout: 5500 }
+    )
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await page.keyboard.press('e')
+  await page.getByRole('button', { name: /Chelsea bun/ }).click()
+  await page.getByText('Eat · 3').waitFor()
 }
 
 type MicWindow = typeof window & {
@@ -628,6 +648,13 @@ async function publicVoice(listener: Page) {
   await speaker.getByTitle('Enable microphone').click()
   await speaker.getByTitle('Mute microphone').waitFor()
   await speaker.getByText('Live · Public').waitFor()
+  // This tab has a synthetic live mic. Speaking alone elicits the temporary reply.
+  await speaker.keyboard.press('p')
+  const localPip = speaker.getByRole('dialog', { name: 'Hey Pip!' })
+  await localPip.getByText('My API is broken now. Ask your own ChatGPT:)', { exact: true }).waitFor()
+  assert.equal(await localPip.getByRole('button', { name: 'Let Pip listen' }).count(), 0)
+  await speaker.keyboard.press('p')
+  await localPip.waitFor({ state: 'detached' })
   await listener.bringToFront()
   await listener.getByTitle('Voice settings').click()
   const panel = listener.getByRole('dialog', { name: 'Voice settings' })
@@ -857,17 +884,41 @@ try {
   console.log('Walking, jump, yaw, pitch and camera controls passed in both tabs.')
   await a.bringToFront()
   await a.keyboard.press('p')
-  const question = a.getByPlaceholder('Ask for anything…')
-  await question.waitFor()
-  assert.equal(await question.inputValue(), '')
-  await a.getByText('Two hot chocolates and scones').click()
-  await b.getByText(/Sip/).waitFor()
-  await a.keyboard.press('Escape')
-  await a.getByText(/Sip/).waitFor()
+  const pip = a.getByRole('dialog', { name: 'Hey Pip!' })
+  const greeting = pip.getByText("What's up? I'm all ears", { exact: true })
+  const view = pip.getByRole('button', { name: 'What am I looking at?' })
+  const story = pip.getByRole('button', { name: 'Short story' })
+  const checkGoodbye = async () => {
+    await pip.getByText('See ya!', { exact: true }).waitFor()
+    assert.equal(await story.or(view).count(), 0, 'Pip still offers choices during goodbye')
+    await pip.waitFor({ state: 'hidden' })
+  }
+  await greeting.waitFor()
+  const offlineReply = pip.getByText('My API is broken now. Ask your own ChatGPT:)', { exact: true })
+  await view.click()
+  await offlineReply.waitFor()
+  await a.keyboard.press('1')
+  await pip.getByText(/King’s College Chapel/).waitFor()
+  await a.screenshot({ path: 'test-results/pip-story.png' })
+  await a.keyboard.press('p')
+  await checkGoodbye()
+  for (const command of ['/pip two hot chocolates and scones', '/pip walk me to Market Square']) {
+    await chatCommand(a, command)
+    await greeting.waitFor()
+    await story.click()
+    await pip.getByText(/King’s College Chapel/).waitFor()
+    await a.keyboard.press('Escape')
+    await pip.waitFor({ state: 'hidden' })
+  }
+  assert.equal(await a.getByRole('button', { name: 'Drop item' }).count(), 0)
+  assert.equal(await b.getByRole('button', { name: 'Drop item' }).count(), 0)
+  assert.equal(await a.getByRole('button', { name: 'Stop walking' }).count(), 0)
+  await buyBun(b, a)
+  await buyBun(a, b)
   await a.keyboard.down('f')
   await a.keyboard.down('f')
   await a.keyboard.up('f')
-  await waitUntil(() => sips.get(b) === 1, 'The other player did not see the sip')
+  await waitUntil(() => sips.get(b) === 1, 'The other player did not see the bite')
   assert.equal(await a.getByTitle(/Polaroid|scrapbook/i).count(), 0)
   const hud = [
     a.getByTitle('Travel map'),
@@ -875,7 +926,7 @@ try {
     a.getByTitle('Text chat'),
     a.getByLabel('Open city map'),
     a.getByTitle('Camera settings'),
-    a.getByText(/Sip/),
+    a.getByText('Eat · 2'),
     a.locator('.reticle'),
   ]
   for (const element of hud) await element.waitFor()
@@ -901,13 +952,22 @@ try {
   await a.keyboard.press('Escape')
   await a.getByTitle('Travel map').waitFor()
   await a.getByRole('button', { name: 'Hey Pip!' }).click()
-  await question.waitFor()
-  await a.keyboard.press('Escape')
-  await a.getByText(/Sip/).click()
-  await waitUntil(() => sips.get(b) === 2, 'The item button did not trigger a second sip')
+  await greeting.waitFor()
+  await a.keyboard.press('2')
+  await offlineReply.waitFor()
+  await story.click()
+  await pip.getByText(/Cambridge Market/).waitFor()
+  await pip.getByRole('button', { name: 'Close Pip' }).click()
+  await checkGoodbye()
+  await a.getByText('Eat · 2').click()
+  await waitUntil(() => sips.get(b) === 2, 'The item button did not trigger a second bite')
   console.log('Guest entry, team play, Pip, item shortcuts and local HUD toggling passed.')
   await dropItems(a, b)
-  await a.bringToFront()
+  for (const page of [b, a]) {
+    await page.bringToFront()
+    await chatCommand(page, 'Teleport to King’s Parade')
+    await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
+  }
   await cityMap(a)
   await travel(a, b)
   console.log('Both item drops, map pan, zoom, waypoint selection and minimap guidance passed.')

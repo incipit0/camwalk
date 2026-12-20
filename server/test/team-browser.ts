@@ -4,7 +4,6 @@ import { chromium, type Page } from 'playwright-core'
 import { area, spawn, type Pose } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
-process.env.OPENAI_API_KEY = ''
 process.env.GOOGLE_CLIENT_ID = ''
 const inbox = new Map<string, string>()
 let clockOffset = 0
@@ -406,7 +405,7 @@ try {
   await retryFollow(b)
   await a.bringToFront()
   await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('/pip teleport me to Market Square')
+  await a.getByPlaceholder('Say hello…').fill('teleport me to Market Square')
   await a.getByTitle('Send', { exact: true }).click()
   await until(() => {
     const leader = positions.get(a)!.at(-1)
@@ -424,7 +423,7 @@ try {
   for (const page of [a, b]) await page.getByTitle('Enable microphone').click()
   for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
   await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('/pip teleport me to King’s Parade')
+  await a.getByPlaceholder('Say hello…').fill('teleport me to King’s Parade')
   await a.getByTitle('Send', { exact: true }).click()
   await a.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   for (const page of [a, b]) {
@@ -548,7 +547,7 @@ try {
   await friends(a).getByText('Online', { exact: true }).waitFor()
   await friends(a).getByLabel('Close friends').click()
   await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('/pip teleport me to Market Square')
+  await a.getByPlaceholder('Say hello…').fill('teleport me to Market Square')
   await a.getByTitle('Send', { exact: true }).click()
   await a.getByTitle('Travel map').filter({ hasText: 'Market Square' }).waitFor()
   await until(() => {

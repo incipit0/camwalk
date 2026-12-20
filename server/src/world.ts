@@ -27,7 +27,7 @@ import {
 } from '@camwalk/shared'
 import { hireFleet } from './punts'
 import { openStore } from './store'
-import { concierge } from './concierge'
+import { pipVisits } from './pipVisits'
 import { accounts, type AuthServices } from './accounts'
 import { friendRoutes } from './friends'
 import { teamInvitations } from './invitations'
@@ -41,7 +41,6 @@ type Guest = {
   player: Player
   room: Room
   token: string
-  pending?: boolean
   links?: string
   listeners?: Set<string>
   microphone?: boolean
@@ -107,6 +106,11 @@ export function createWorld(
   const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
+  const pip = pipVisits(io, guests, (guest, active) => {
+    const peers = audience(guest)
+    peers.emit('pipVisit', guest.player.id, active)
+    if (active) peers.emit('effect', guest.player.id, 'bell')
+  })
   // Count accepted players across walks and lobbies, excluding home-screen
   // connections. Only the total crosses zone and team boundaries.
   function publishOnlineCount() {
@@ -204,43 +208,6 @@ export function createWorld(
   const session = accounts(app, db, auth, presence.endSession)
   const invites = teamInvitations(presence.changed, auth?.now)
   friendRoutes(app, db.friends, session.lookup, presence, invites, (code) => rooms.get(code))
-  app.post('/api/concierge', async (req, res) => {
-    const request = clean(req.body?.request, 400)
-    const guest = [...guests.values()].find((g) => g.token === req.body?.token)
-    if (!guest) return void res.status(401).json({ error: 'Join a room first.' })
-    if (guest.room.lobby) return void res.status(409).json({ error: 'Start the walk first.' })
-    if (!request || guest.pending) return void res.status(400).json({ error: 'One wish at a time.' })
-    const { room, player } = guest
-    guest.pending = true
-    try {
-      const reply = await concierge(request, player.zone, player)
-      if (guests.get(player.id)?.room !== room) return void res.sendStatus(410)
-      const action = reply.action
-      if (action.kind === 'spawn_item') {
-        const { itemName, emoji, description, targetPlayers } = action
-        // One visit per order, with separate item effects for each recipient.
-        audience(guest).emit('effect', player.id, 'bell')
-        for (const member of room.members) {
-          if (
-            room.members.length > 1 &&
-            targetPlayers !== 'both' &&
-            (targetPlayers === 'me') !== (member === player)
-          )
-            continue
-          member.item = { itemName, emoji, description }
-          audience(guests.get(member.id)!).emit('effect', member.id, 'sparkle')
-        }
-        sync(room)
-        nearby()
-      }
-      io.to(room.code).emit('chat', { id: randomUUID(), by: 'pip', name: 'Pip', text: reply.message })
-      res.json(reply)
-    } catch {
-      res.status(503).json({ error: 'Pip is on a tea break. Try again.' })
-    } finally {
-      guest.pending = false
-    }
-  })
   // Resolve the deployment symlink on each request, even if Node is still
   // running from an older release. Lazy imports from open tabs may use old hashes.
   app.use(express.static(web?.current ?? fileURLToPath(new URL('../../client/dist', import.meta.url))))
@@ -550,6 +517,7 @@ export function createWorld(
         // Legacy clients joined only after acquiring a microphone.
         guest.microphone = player.voice && (microphone === undefined || microphone === true)
         player.voiceScope = room.team && scope !== 'nearby' ? 'team' : 'nearby'
+        pip.voiceChanged(player.id)
         guest.links = undefined
         sync(room)
         nearby()
@@ -580,7 +548,7 @@ export function createWorld(
         const text = clean(value, 280)
         if (text) audience(guest).emit('chat', { id: randomUUID(), by: player.id, text, name })
       })
-      socket.on('bell', () => audience(guest).emit('effect', player.id, 'bell'))
+      pip.connect(socket, guest)
       socket.on('sip', () => {
         const item = player.item
         if (!item) return
@@ -604,6 +572,7 @@ export function createWorld(
         audience(guest).emit('effect', player.id, 'sip')
       })
       function leaveRoom(reason?: string) {
+        pip.leave(player.id)
         finishLift()
         room.members = room.members.filter((m) => m !== player)
         if (

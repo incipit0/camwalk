@@ -7,7 +7,7 @@ import { useTravelTransition } from '../travelTransition'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
-export type Effects = { bell: number; sip: number; sparkle: number; tip: number }
+export type Effects = { pipUntil: number; sip: number; sparkle: number; tip: number }
 // Passenger pose and camera share the same origin on the floorboards.
 export const passengerEyeHeight = 1.01
 type Props = {
@@ -244,7 +244,7 @@ function shoe(boot: Sculpture) {
   for (let i = 0; i < 2; i++) boot.box('#cf8650', [0, -0.28 - 0.035 * i, -0.082], [0.075, 0.012, 0.021])
 }
 
-// Market food uses the same grip as Pip's gifts. The palm is
+// Market food uses the same grip as other props. The palm is
 // 9 cm to the right of the centre of the serving.
 function marketBurger(b: Sculpture, bean: boolean) {
   b.tube('#d88839', [0, -0.039, 0], 0.095, 0.084, 0.03)
@@ -586,7 +586,22 @@ function concierge() {
   wings[0].scale.x = -1
   wings.forEach((w, i) => w.position.set(i ? 0.154 : -0.154, 0.015, 0))
   root.add(...wings)
-  return { root, wings }
+  root.visible = false
+  return { root, wings, presence: 0 }
+}
+
+// At high zoom the shoulder can be entirely outside the picture. Let Pip
+// rise over the hat as the lens narrows, leaving room for the wing tips.
+function framePip(position: T.Vector3, camera: T.Camera) {
+  position.applyMatrix4(camera.matrixWorldInverse)
+  position.z = Math.min(position.z, -0.75)
+  const halfWidth = -position.z / camera.projectionMatrix.elements[0]
+  const halfHeight = -position.z / camera.projectionMatrix.elements[5]
+  const x = clamp(position.x, -halfWidth * 0.72, halfWidth * 0.72)
+  position.y = clamp(position.y + Math.abs(x - position.x), -halfHeight * 0.6, halfHeight * 0.6)
+  position.x = x
+  position.applyMatrix4(camera.matrixWorld)
+  return Math.min(1, Math.min(halfWidth, halfHeight) / 1.5)
 }
 
 function label(name: string, coat: string) {
@@ -948,8 +963,7 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
     )
     // A wall can still push the camera inside the local avatar.
     const clipped = local && cameraDistance < 0.64
-    const bell = t - ages.current.bell,
-      sipAge = t - ages.current.sip,
+    const sipAge = t - ages.current.sip,
       stars = t - ages.current.sparkle
     const sip = clamp(Math.min(sipAge, 1.22 - sipAge) * 3, 0, 1)
     const amount = gift ? sip * sip * (3 - 2 * sip) : 0
@@ -1082,12 +1096,16 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
       hand.rotateX(amount * (bite === 'wrap' ? 0.18 : bite ? 0.05 : 0.56))
       fx.update(t, Math.min(stars, sipAge), gift.hot, gift.sparkler)
     }
-    pip.root.visible = bell >= 0 && bell < 6
+    const visiting = t < ages.current.pipUntil
+    pip.root.visible = visiting || pip.presence > 0
     if (pip.root.visible) {
-      const scale = clamp(Math.min(bell, 6 - bell) * 4, 0, 1)
-      pip.root.position.set(-0.66, height - 0.08 + 0.065 * Math.sin(3 * t), -0.54)
+      // Reverse smoothly if dismissed during arrival or summoned again mid-exit.
+      pip.presence = clamp(pip.presence + (visiting ? 4 : -2.5) * delta, 0, 1)
+      const scale = T.MathUtils.smoothstep(pip.presence, 0, 1)
+      const lift = (1 - scale) * 0.42 + 0.065 * Math.sin(3 * t)
+      pip.root.position.set(-0.66, height - 0.08 + lift, -0.54)
       pip.root.position.applyQuaternion(person.quaternion).add(person.position)
-      pip.root.scale.setScalar(scale)
+      pip.root.scale.setScalar(local ? scale * framePip(pip.root.position, camera) : scale)
       pip.root.lookAt(camera.position.x, camera.position.y, camera.position.z)
       pip.wings[0].rotation.z = Math.sin(15 * t) * 0.4
       pip.wings[1].rotation.z = -pip.wings[0].rotation.z
