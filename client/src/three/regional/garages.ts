@@ -2,6 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
 import { type Kit, terrain } from '../kit'
 import { length } from '../streetPlan'
+import type { StreetElevation } from './groundFloor'
 import { pathDepth, type Pavement } from './housing'
 
 const coping = 'stone:#c7c1b3',
@@ -114,10 +115,11 @@ function glassWall(k: Kit, { w, h }: Elevation, facade: boolean) {
   }
 }
 
-function parking(k: Kit, plan: Plan, { w, h }: Elevation, facade: boolean) {
+function parking(k: Kit, plan: Plan, { w, h, ground }: StreetElevation, facade: boolean) {
   // The upper deck is open to the sky. End the solid shell at parapet
   // height and run a real guard rail over it. The open slots below use
   // deep shadow behind piers rather than cutting through the solid shell.
+  const plinth = ground?.plinth ?? 0
   const count = Math.max(1, Math.round(w / 6.45)),
     bay = w / count,
     pitch = (h - 1.09) / Math.max(1, plan.storeys - 1)
@@ -133,8 +135,11 @@ function parking(k: Kit, plan: Plan, { w, h }: Elevation, facade: boolean) {
     for (let i = 0; i < count; i++) {
       const x = (i + 0.5 - count / 2) * bay
       const portal = facade && !l && bay > 4.1 && i === Math.floor(count / 2)
-      const bottom = portal ? 0 : 0.94,
+      // Grafton West spans a three-metre rise. Keep its decks level,
+      // letting uphill sills and downhill piers meet the same street.
+      const bottom = portal ? plinth : !l && ground ? Math.max(0.94, ground.sill(x, bay - 0.32)) : 0.94,
         top = pitch - 0.244
+      if (top - bottom < 0.4) continue
       k.box(x, base + (top + bottom) / 2, 0.021, bay - 0.32, top - bottom, 0.082, '#394045')
       k.box(x, base + top - 0.112, 0.063, bay - 0.32, 0.212, 0.07, '#262d32')
       if (portal) k.box(x, base + top - 0.084, 0.128, bay - 0.37, 0.102, 0.085, '#cbad62')
@@ -145,7 +150,15 @@ function parking(k: Kit, plan: Plan, { w, h }: Elevation, facade: boolean) {
     }
   }
   for (let i = 0; i <= count; i++)
-    k.box((w - 0.227) * (i / count - 0.5), (h - 0.179) / 2, 0.087, 0.227, h - 0.179, 0.218, plan.wall)
+    k.box(
+      (w - 0.227) * (i / count - 0.5),
+      (h - 0.179 + plinth) / 2,
+      0.087,
+      0.227,
+      h - 0.179 - plinth,
+      0.218,
+      plan.wall
+    )
 }
 
 // Test both edges of each vehicle door. A skew wall needs a trapezoid to
@@ -167,12 +180,13 @@ function apron(k: Kit, { x, z, yaw }: Elevation, pavement: Pavement, centre: num
   })
 }
 
-export function paintGarage(k: Kit, plan: Plan, face: Elevation, facade: boolean, pavement?: Pavement) {
-  const { w, h } = face
+export function paintGarage(k: Kit, plan: Plan, face: StreetElevation, facade: boolean, pavement?: Pavement) {
+  const { w, h, ground } = face
   if (plan.kind === 'glasshouse') return glassWall(k, face, facade)
   if (plan.kind === 'parking') return parking(k, plan, face, facade && plan.access)
   k.box(0, h - 0.083, 0.044, w, 0.166, 0.189, coping)
-  k.box(0, 0.091, 0.022, w, 0.192, 0.097, 'stone:#94887b')
+  const plinth = ground?.plinth ?? 0
+  k.box(0, 0.091 + plinth / 2, 0.022, w, 0.192 - plinth, 0.097, 'stone:#94887b')
   if (w < 1.1) return
   if (!facade || !plan.access || w < 2.5 || h < 2.22) {
     // The street can see a side wall or the back of a whole garage row.
@@ -182,9 +196,18 @@ export function paintGarage(k: Kit, plan: Plan, face: Elevation, facade: boolean
       const x = (w * (i + 0.5)) / count - w / 2
       k.box(x, h - 0.55, 0.043, 0.536, 0.201, 0.089, '#574e44')
       for (const dy of [-0.05, 0.04]) k.box(x, h - 0.55 + dy, 0.089, 0.554, 0.03, 0.041, steel)
-      if (i) k.box((i * w) / count - w / 2, h / 2 - 0.09, 0.051, 0.264, h - 0.18, 0.21, plan.wall)
+      if (i)
+        k.box(
+          (i * w) / count - w / 2,
+          (h + plinth) / 2 - 0.09,
+          0.051,
+          0.264,
+          h - 0.18 - plinth,
+          0.21,
+          plan.wall
+        )
     }
-    if (w > 3.2) k.box(0.172 - w / 2, h / 2 - 0.085, 0.102, 0.088, h - 0.17, 0.113, steel)
+    if (w > 3.2) k.box(0.172 - w / 2, (h + plinth) / 2 - 0.085, 0.102, 0.088, h - 0.17 - plinth, 0.113, steel)
     return
   }
   const count = Math.max(1, Math.floor(w / 2.73)),
@@ -195,11 +218,14 @@ export function paintGarage(k: Kit, plan: Plan, face: Elevation, facade: boolean
     const x = (i + 0.5 - count / 2) * bay
     if (pavement) apron(k, face, pavement, x, width + 0.247)
     const colour = leaves[(plan.seed + i) % leaves.length]
-    k.box(x, top / 2, 0.041, width + 0.162, top, 0.127, '#504c47')
-    k.box(x, top / 2, 0.113, width, top - 0.123, 0.061, colour)
+    // A row has one roof but each shutter opens onto its own apron.
+    const bottom = ground?.threshold(x) ?? 0
+    const height = top - bottom
+    k.box(x, (top + plinth) / 2, 0.041, width + 0.162, top - plinth, 0.127, '#504c47')
+    k.box(x, (top + bottom) / 2, 0.113, width, height - 0.123, 0.061, colour)
     k.box(x, top + 0.048, 0.093, width + 0.247, 0.105, 0.183, coping)
-    for (let j = 1; j < 5; j++) k.box(x, (top * j) / 5, 0.147, width, 0.031, 0.023, steel)
-    k.box(x, 0.922, 0.163, 0.139, 0.116, 0.044, steel)
-    k.box(x, 0.922, 0.197, 0.238, 0.041, 0.048, frame)
+    for (let j = 1; j < 5; j++) k.box(x, bottom + (height * j) / 5, 0.147, width, 0.031, 0.023, steel)
+    k.box(x, bottom + 0.922, 0.163, 0.139, 0.116, 0.044, steel)
+    k.box(x, bottom + 0.922, 0.197, 0.238, 0.041, 0.048, frame)
   }
 }
