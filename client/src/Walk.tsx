@@ -541,7 +541,7 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       <div className="pip-launcher tools">
         <button className="key bell" aria-keyshortcuts="P" aria-expanded={pip.active} onClick={pip.toggle}>
           <Bell />
-          Pip <span aria-hidden="true">(P)</span>
+          Pip <kbd aria-hidden="true">P</kbd>
         </button>
       </div>
       {me.item && (

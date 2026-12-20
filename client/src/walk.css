@@ -409,12 +409,8 @@
   bottom: 25px;
   right: 24px;
 }
-@media (pointer: coarse) {
-  .pip-launcher .bell span {
-    display: none;
-  }
-}
-.summon kbd {
+.key kbd,
+.city-travel kbd {
   color: inherit;
   border: 1px solid currentColor;
   border-bottom-width: 2px;
@@ -423,7 +419,13 @@
     sans-serif;
   padding: 0 5px;
 }
-@media (pointer: coarse), (max-width: 1000px) {
+@media (pointer: coarse) {
+  .key kbd,
+  .city-travel kbd {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
   .summon kbd {
     display: none;
   }

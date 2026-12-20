@@ -1098,7 +1098,7 @@ function Atlas({
                     )}
                     <button aria-keyshortcuts="T" onClick={() => onTeleport(waypoint)}>
                       <Zap size={15} />
-                      Teleport (T)
+                      Teleport <kbd aria-hidden="true">T</kbd>
                     </button>
                   </div>
                 )}

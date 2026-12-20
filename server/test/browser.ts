@@ -401,7 +401,9 @@ async function travel(page: Page, observer: Page) {
   const choice = map.locator('.city-selection')
   await choice.getByText('Dropped pin', { exact: true }).waitFor()
   assert.equal(await pin.getAttribute('aria-pressed'), 'false')
-  await map.getByRole('button', { name: 'Teleport (T)', exact: true }).waitFor()
+  const teleport = map.getByRole('button', { name: 'Teleport', exact: true })
+  assert.equal(await teleport.getAttribute('aria-keyshortcuts'), 'T')
+  assert.equal(await teleport.locator('kbd[aria-hidden="true"]').innerText(), 'T')
   await map.getByRole('button', { name: 'Close city map' }).click()
   await map.waitFor({ state: 'hidden' })
   const jump = await page.locator('.travel-fade').evaluateHandle((fade) => {
@@ -633,7 +635,10 @@ async function walkHelp(page: Page, mobile: boolean) {
   const controls = page.locator(
     '.utilities.tools :is(.key, .tool), .view-tools .tool, .location .key, .pip-launcher .bell'
   )
-  const bell = await page.getByRole('button', { name: 'Pip', exact: true }).boundingBox()
+  const pip = page.getByRole('button', { name: 'Pip', exact: true })
+  assert.equal(await pip.getAttribute('aria-keyshortcuts'), 'P')
+  assert.equal(await pip.locator('kbd[aria-hidden="true"]').innerText(), 'P')
+  const bell = await pip.boundingBox()
   const size = page.viewportSize()!
   assert(bell && size.width - bell.x - bell.width <= 28 && size.height - bell.y - bell.height <= 30)
   assert(
@@ -1151,7 +1156,8 @@ try {
   await field.fill('52 Sydney St')
   await field.press('Enter')
   await city.locator('.city-selection').filter({ hasText: 'Lakeland' }).getByText('52 Sidney Street').waitFor()
-  await city.getByRole('button', { name: 'Teleport (T)' }).click()
+  const teleport = city.getByRole('button', { name: 'Teleport', exact: true })
+  await teleport.click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 193.17, p.z + 303.47) < 0.2),
     'Partner did not see the arrival outside Lakeland'
@@ -1172,7 +1178,7 @@ try {
   await a.keyboard.press('m')
   await field.fill('Grand Arcade')
   await field.press('Enter')
-  await city.getByRole('button', { name: 'Teleport (T)' }).click()
+  await teleport.click()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 366.45, p.z + 28.58) < 0.14),
     'Partner did not see the arrival at the main Grand Arcade entrance'
@@ -1188,7 +1194,7 @@ try {
     await a.keyboard.press('m')
     await field.fill(name)
     await field.press('Enter')
-    await city.getByRole('button', { name: 'Teleport (T)' }).click()
+    await teleport.click()
     await waitUntil(
       () => poses.some((p) => Math.hypot(p.x - x, p.z - z) < 0.2 && Math.abs(p.y) < 0.15),
       'Missing regional arrival at ' + name
@@ -1200,7 +1206,7 @@ try {
   await a.keyboard.press('m')
   await field.fill('徐志摩')
   await field.press('Enter')
-  await city.getByRole('button', { name: 'Teleport (T)' }).click()
+  await teleport.click()
   await a.getByTitle('Travel map').filter({ hasText: 'Xu Zhimo memorial' }).waitFor()
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x + 252.14, p.z - 32.72) < 0.14 && p.pitch < -0.25),

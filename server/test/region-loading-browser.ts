@@ -182,7 +182,7 @@ try {
     await search.fill(query)
     await result(site.name).waitFor()
     await search.press('Enter')
-    await map.getByRole('button', { name: 'Teleport (T)' }).click()
+    await map.getByRole('button', { name: 'Teleport', exact: true }).click()
     await page.waitForFunction(
       ([x, z]) => Math.hypot(window.streetFrame.x - x, window.streetFrame.z - z) < 8,
       site.pos

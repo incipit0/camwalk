@@ -27,7 +27,7 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
    - In Market Square, look for the food stalls with overhead menu signs. Face a counter and press **E** or tap **Order**. Choose a free dish with **1**, **2** or a tap. Use **Eat** or **Drink** for each of three bites or sips. Finish or put down your item to order again.
 4. Open the map with **M** and try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
 5. Listening starts on. Open the headphones menu to turn voice off, mute one person or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
-6. Open the city map with **M**, **T**, the minimap or the location name. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. With the map open, select a pin and press **T** or click **Teleport (T)** to move to the closest safe spot. Shop pins on King’s Parade use the pavement in front of the shop.
+6. Open the city map with **M**, **T**, the minimap or the location name. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. With the map open, select a pin and press **T** or click **Teleport** to move to the closest safe spot. Shop pins on King’s Parade use the pavement in front of the shop.
 7. Select a teammate’s initial or open **Team** on the map for live positions in metres (X east, Z south). **Follow on foot** walks via the street network. **Teleport & follow** takes you to the player, walks after them and mirrors their future teleports. Use a movement key or the stop button to take over. Following also ends if the leader leaves.
 8. All walks share the same world. You see and chat with walkers in your area and teammates anywhere. The online count includes everyone in a walk or team lobby. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
 
@@ -83,7 +83,7 @@ The paving sections in [ShoppingStreets.ts](client/src/three/ShoppingStreets.ts)
 
 ## Getting around
 
-Open the map with **M**. Click a name to select its destination or click open ground for a pin. If a label or marker covers the spot you want, choose **Drop pin** and tap the spot. This works once, then normal selection returns. Press **Esc** to cancel. Use **Walk here** or **Teleport (T)** to travel. Buildings, water and other obstacles can move the arrival to nearby safe ground.
+Open the map with **M**. Click a name to select its destination or click open ground for a pin. If a label or marker covers the spot you want, choose **Drop pin** and tap the spot. This works once, then normal selection returns. Press **Esc** to cancel. Use **Walk here** or **Teleport** to travel. Buildings, water and other obstacles can move the arrival to nearby safe ground.
 
 Search **Street saxophonist** or **busker** to hear [After the Rain](client/src/audio/music/README.md) beside Holy Trinity Church, where Market Street meets Sidney Street. Face the open case and press **E** or tap **Tip a coin**. You have unlimited virtual £1 coins. The case keeps the last ten tips from players and passers-by.
 
