@@ -46,9 +46,12 @@ export function navigationGrid() {
   const scratch: Scratch[] = []
   // Keep strokes in registration order, but rasterise only the 76.8 m tiles
   // a route actually visits. The first pin no longer paints the whole city.
-  type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean | 'centreline' }
+  type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean | 'centreline' | 'fitted' }
   const pending = new Array<Stroke[] | undefined>(cols * rows)
-  const narrow = new Set<number>()
+  // A fitted passage may miss the grid centre altogether. Only substitute
+  // a point inside its own cell after checking clearance on the guide.
+  // Keep ordinary narrow walks on the original two clearance checks.
+  const narrow = new Map<number, Vec2 | null>()
   function paint(page: Uint8Array, n: number, { a, b, r, obstacle, passage }: Stroke) {
     const x0 = (n % cols) * side,
       z0 = Math.floor(n / cols) * side
@@ -71,10 +74,10 @@ export function navigationGrid() {
         if (d >= pad * pad) continue
         if (passage && d < 1.32 ** 2) {
           const id = x + z * width
-          narrow.add(id)
+          if (!narrow.has(id)) narrow.set(id, null)
           // On a 1.64 m timber deck the 1.2 m grid can put a walker
           // beyond the parapet. Use the nearest stretch at a bend.
-          if (passage === 'centreline') {
+          if (passage !== true) {
             const p = centres.get(id)
             if (!p || d < (world(x) - p[0]) ** 2 + (y - p[1]) ** 2) {
               const dx = b[0] - a[0],
@@ -82,7 +85,10 @@ export function navigationGrid() {
               const t = ((world(x) - a[0]) * dx + (y - a[1]) * dz) / (dx * dx + dz * dz || 1)
               const u = Math.max(0, Math.min(1, t))
               const projected: Vec2 = [a[0] + u * dx, a[1] + u * dz]
-              if (streetClear(...projected, 0.49)) centres.set(id, projected)
+              if (streetClear(...projected, 0.49)) {
+                centres.set(id, projected)
+                narrow.set(id, passage === 'fitted' && d < (step / 2) ** 2 ? projected : null)
+              }
             }
           }
         }
@@ -105,7 +111,7 @@ export function navigationGrid() {
     return page
   }
   // Prefer mapped streets over shortcuts across lawns and open yards.
-  function stroke(points: Vec2[], r: number, obstacle = false, passage: boolean | 'centreline' = false) {
+  function stroke(points: Vec2[], r: number, obstacle = false, passage: Stroke['passage'] = false) {
     const pad = r + 1.3
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
@@ -124,10 +130,18 @@ export function navigationGrid() {
     }
   }
   const cellCost = (id: number, page: Uint8Array, j: number) => {
-    if (page[j] < checked)
-      page[j] = streetClear(xAt(id), zAt(id), narrow.has(id) ? 0.49 : 0.75) ? page[j] | checked : blocked
+    if (page[j] < checked) {
+      const fit = narrow.get(id)
+      const clear = !!fit || streetClear(xAt(id), zAt(id), fit === null ? 0.49 : 0.75)
+      page[j] = clear ? page[j] | checked : blocked
+    }
     // A blocked cell has no cost bits. All other cells cost 10, 14 or 19.
     return page[j] & mask
+  }
+  function clearLanding(id: number) {
+    const fit = narrow.get(id)
+    if (fit === undefined) return true
+    return fit ? streetClear(...fit, 0.55) : streetClear(xAt(id), zAt(id), 0.55)
   }
   function snap([x, z]: Vec2, landing = false, feet?: number) {
     if (!withinCity(x, z)) return -1
@@ -163,10 +177,7 @@ export function navigationGrid() {
             if (pinnedDeck !== undefined && Math.abs(terrainHeight(xAt(id), zAt(id)) - level) >= 2 * axisHeight)
               continue
           }
-          if (
-            cellCost(id, cells(n), k) &&
-            (!landing || !narrow.has(id) || streetClear(xAt(id), zAt(id), 0.55))
-          ) {
+          if (cellCost(id, cells(n), k) && (!landing || clearLanding(id))) {
             min = d
             best = id
           }

@@ -104,7 +104,9 @@ export function settleLanding(x: number, z: number, ground: number) {
     // Taper along it separately from the bank. The last 2.1 m cover
     // the grid vertices supporting the north end of the pontoon.
     const approach = Math.max(0, -u - 2.1) / 7.5
-    const bank = Math.max(0, southPier.back - v - 2) / (7 + Math.max(0, u) * 0.25)
+    // Start 55 cm behind the platform so the bank clears the planks.
+    // Keep the far end of the taper fixed, at least 9 m inland.
+    const bank = Math.max(0, southPier.back - v - 0.55) / (8.45 + Math.max(0, u) * 0.25)
     const incline = Math.min(1, Math.hypot(approach, bank))
     ground = Math.max(blend(ground, 0.12, d / 12), 0.12 + (ground - 0.12) * incline)
   }

@@ -50,6 +50,7 @@ import {
   walkingRoute,
   resolveWaypoint,
   searchWaypoints,
+  snapDestination,
 } from '../../client/src/geo/walkingRoute'
 import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
 import { fountain } from '../../client/src/three/CitySurface'
@@ -836,6 +837,17 @@ test('The Anchor porch keeps its street-level approach above the landing and sta
   const up = assertGuidedWalk(terrace, porch, 4, 'up to the porch')
   const down = assertGuidedWalk(porch, terrace, 12.8, 'down to the landing')
   assert.ok(Math.abs(up.y - upper.p.y) < 0.05 && Math.abs(down.y - walkHeight(...terrace)) < 0.05)
+})
+test('Granta Place pins and walks pass between the boat shed and the river', () => {
+  const pin: Vec2 = [-96.54, 325.07]
+  const stop = snapDestination(pin)!
+  assert.ok(distance(stop, pin) < 0.25 && streetClear(...stop, 0.55))
+  const bend: Vec2 = [-95.11, 328.21]
+  const approach = hireApproaches[2].pos
+  for (const speed of [4, 12.8]) {
+    assertGuidedWalk(approach, bend, speed, 'past the boathouse')
+    assertGuidedWalk(bend, approach, speed, 'returning to the landing')
+  }
 })
 test('Walk onto every hire punt and back via the three landing stages', () => {
   const [mill, anchor, granta] = hireApproaches

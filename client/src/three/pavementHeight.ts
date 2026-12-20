@@ -102,6 +102,11 @@ function indexPavements() {
     ball() {},
     rod() {},
     sign() {},
+    convexGround(points: [number, number][], y: number, material: string) {
+      const vertex = ([x, z]: [number, number]): Vec => [x, y, z]
+      for (let i = 2; i < points.length; i++)
+        collector.tri(vertex(points[0]), vertex(points[i - 1]), vertex(points[i]), material)
+    },
     tri(a: Vec, b: Vec, c: Vec, material: string) {
       const high = Math.max(a[1], b[1], c[1])
       if (high < 0.012 || high > 0.14 || Math.min(a[1], b[1], c[1]) < -0.01) return

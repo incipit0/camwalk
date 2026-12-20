@@ -7,8 +7,17 @@ import { benetPost } from './Wayfinding'
 import { anchorSteps, bridgeSection, deckSteps, silverFlagsEdge, silverFootway } from './bridgeProfile'
 import { absolute, rigid, type Kit } from './kit'
 import { bicycle } from './furniture'
-import { anchorPorch, anchorTerraces, dock, southPier, southTreads, terrainHeight } from '@camwalk/shared'
+import {
+  anchorPorch,
+  anchorTerraces,
+  dock,
+  southPier,
+  southPoint,
+  southTreads,
+  terrainHeight,
+} from '@camwalk/shared'
 import { length, yawOf } from './streetPlan'
+import { grantaPlinth, southApron } from './southLanding'
 import { chapelFlags, downingFurniture, downingStreet, sedgwickMargin } from './DowningStreet'
 import { pembrokeStreet, pembrokeStreetFurniture } from './PembrokeStreet'
 
@@ -1524,7 +1533,7 @@ function millRepairs(k: Kit) {
 
 // Granta Place, between The Mill, the University Centre and the upper
 // punt landing. The iron fence follows OSM way w169783539. See s06.
-const [railStart, railEnd] = city.walls.find((w) => w.id === 'w169783539')!.points
+const [railStart, railEnd] = city.walls.find((w) => w.id === grantaPlinth.id)!.points
 const railAngle = yawOf(railStart, railEnd)
 const grantaBikes = [1.449, 7.927, 10.127, 16.041].map((x, i) => ({
   x,
@@ -1545,10 +1554,12 @@ function grantaPlace(k: Kit) {
   k.at(railStart[0], 0, railStart[1], railAngle, () => {
     // Follow the bend in grade between the weir and the upper reach.
     // The cap, plinth and lower rail share the same end samples.
-    for (let j = 0, n = Math.round(l / 1.11); j < n; j++) {
+    const { spacing, width, base, top } = grantaPlinth
+    const sill = top - 0.098
+    for (let j = 0, n = Math.ceil(l / spacing); j < n; j++) {
       const x = (l * (j + 0.5)) / n
-      k.box(x, 0.155, 0, l / n, 0.539, 0.355, 'stone:#a49e8f')
-      k.box(x, 0.466, 0, l / n - 0.008, 0.112, 0.405, 'portland:#c7bba6')
+      k.box(x, (base + sill) / 2, 0, l / n, sill - base, width, 'stone:#a49e8f')
+      k.box(x, top - 0.056, 0, l / n - 0.008, 0.112, width + 0.05, 'portland:#c7bba6')
       k.box(x, 0.629, 0, l / n, 0.054, 0.048, iron)
     }
     const count = Math.ceil(l / 0.42)
@@ -1636,7 +1647,26 @@ function grantaPlace(k: Kit) {
         i === 3 ? '#ddc679' : chalk
       )
   })
-  absolute(k, () => southStage(k, chalk))
+  // The short link w1364617547 is stone. Continue the asphalt of
+  // w1364617546 across the boatyard as far as the fence and shed.
+  const tar = 'asphalt:#ada99f'
+  const bank = southPoint(0, 0)
+  const tail = southPoint(southPier.length, 0)
+  const bend: Vec2 = [-101.4, 289.18]
+  k.convexGround([[-106.78, 291.03], bank, railEnd, bend], 0.001, tar)
+  k.convexGround([bank, tail, railEnd], 0.001, tar)
+  k.convexGround([tail, [-97.31, 324.64], [-95.92, 324.64], [-88.54, 321.91], railEnd], 0.001, tar)
+  absolute(k, () => {
+    southApron(([x, z], [u, v], [i, j], [m, n], low, high) => {
+      const a: V = [x, low, z]
+      const b: V = [u, low, v]
+      const c: V = [i, high, j]
+      const d: V = [m, high, n]
+      k.tri(a, b, c, tar)
+      k.tri(a, c, d, tar)
+    })
+    southStage(k, chalk)
+  })
 }
 
 // Stone walls supporting the public house entrance and lower terrace.
@@ -1677,8 +1707,7 @@ function anchorTerrace(k: Kit) {
 }
 
 function southStage(k: Kit, chalk: string) {
-  // Upper river self-hire. The customer path on w1364617546 runs
-  // alongside the full landing, one step below its timber surface.
+  // Keep all eight openings flush with the tarmac behind the timber.
   const { x, z, yaw, length: run, edge, back, height, angle } = southPier
   const timber = '#736253'
   k.at(x, 0, z, yaw, () => {

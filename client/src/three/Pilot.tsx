@@ -37,7 +37,7 @@ import { cameraGesture, focusLens, wheelZoom } from './zoom'
 import { hireApproaches } from '../geo/walkingRoute'
 import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
-import { cameraArm, cameraRadius, cameraReach } from './cameraArm'
+import { cameraArm, cameraRadius, sweepCamera } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
@@ -575,26 +575,8 @@ export function Pilot(props: PilotProps) {
       arm.addScaledVector(forward, -1.5)
       arm.y += (p.seated ? 0.8 : 0.08) - 1.13 * low
     }
-    // Sweep the camera arm against the same colliders that block the capsule.
-    // Ignore the player's body.
-    const obstruction = cameraBall.current
-      ? world.castShape(
-          eye,
-          { x: 0, y: 0, z: 0, w: 1 },
-          arm,
-          cameraBall.current,
-          0,
-          1,
-          true,
-          rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-          undefined,
-          undefined,
-          body.current ?? undefined
-        )
-      : null
-    camera.position
-      .copy(eye)
-      .addScaledVector(arm, cameraReach(eye.y, arm.y, obstruction?.time_of_impact))
+    const reach = sweepCamera(world, rapier, eye, arm, cameraBall.current, body.current ?? undefined)
+    camera.position.copy(eye).addScaledVector(arm, reach)
     camera.updateMatrixWorld()
     aim.set(camera.position, forward)
     let best: Place | undefined

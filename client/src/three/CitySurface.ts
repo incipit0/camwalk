@@ -2,7 +2,7 @@ import { allTrees } from '../geo/trees'
 import { xuFence } from '../geo/xuZhimo'
 import { parsonsGate, parsonsGateHeight } from '../geo/coreJunctions'
 import { anchorSteps, bankApron, bankOpening, bridgeSection, deckSteps, raised } from './bridgeProfile'
-import { southLanding, southOpening } from './southLanding'
+import { grantaPlinth, southLanding, southOpening } from './southLanding'
 import { rails, railTop, channels } from './causeway'
 import { terrainBreaks } from './terrainDrape'
 import { sidneyFurniture } from './SidneyPaving'
@@ -325,6 +325,19 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     const low = f.id === 'w95406723' || f.id === 'w95406726'
     const height = f.id === 'w166139327' ? 4.2 : low ? 0.62 : 1.48
     for (let i = 1; i < f.points.length; i++) wall(f.points[i - 1], f.points[i], height)
+    // The centreline stops the player at the Granta Place rail, but a
+    // low camera reaches the coping first. Follow both plinth faces.
+    if (f.id === grantaPlinth.id) {
+      const [a, b] = f.points
+      const { width, base, top, spacing } = grantaPlinth
+      const s = width / (2 * length(a, b))
+      const dx = (b[1] - a[1]) * s
+      const dz = (a[0] - b[0]) * s
+      for (const side of [-1, 1]) {
+        const offset = ([x, z]: Vec2): Vec2 => [x + side * dx, z + side * dz]
+        wall(offset(a), offset(b), top, base, spacing)
+      }
+    }
   }
   // A downhill jump puts even the centre of the capsule's lower
   // sphere above a 1.15 m rail. Continue the bank guard at its full

@@ -7,9 +7,17 @@ import type { Marker } from '../geo'
 import { region } from '../geo/region'
 import { outerWood } from './Region'
 import { homertonLimes } from './regional/homerton'
-import { allTrees, canopySizes, regionalBranchRadius, regionalTreePoint, trinityTrees } from '../geo/trees'
+import {
+  allTrees,
+  canopySizes,
+  grantaTrees,
+  regionalBranchRadius,
+  regionalTreePoint,
+  trinityTrees,
+} from '../geo/trees'
 import { Model } from './Model'
 import { pavementLift } from './pavementHeight'
+import { walkHeight } from './walkHeight'
 import type { Kit } from './kit'
 import { rng } from '../art/pixel'
 import { barkSurface, boughMap, leafSurface } from './vegetation/foliage'
@@ -42,6 +50,31 @@ function treeWells(k: Kit) {
       strip(0.5, 0.725, 0.025, a + 0.06, '#50524b')
       k.tri(point(a, 0.81, -0.12), point(b, 0.81, -0.12), point(b, 0.81, 0.02), '#776e60')
       k.tri(point(a, 0.81, -0.12), point(b, 0.81, 0.02), point(a, 0.81, 0.02), '#776e60')
+    }
+  }
+  // The roots at the upper landing break through the paving. Estimate
+  // a small patch of worn aggregate, flush even on the sloping apron.
+  for (const {
+    id,
+    point: [x, z],
+  } of grantaTrees) {
+    const rand = rng(Number(id.slice(1)))
+    const vertex = (a: number, r: number, lift: number): [number, number, number] => {
+      const u = x + Math.sin(a) * r,
+        v = z + Math.cos(a) * r
+      return [u, walkHeight(u, v) - terrainHeight(u, v) + lift, v]
+    }
+    const centre = vertex(0, 0, 0.01)
+    const edge = Array.from({ length: 13 }, (_, i) => {
+      const a = (i * tau) / 13
+      const r = 0.335 + rand(0.113)
+      return [vertex(a, r, 0.009), vertex(a, r + 0.047, 0.005)]
+    })
+    for (const [i, [a, b]] of edge.entries()) {
+      const [c, d] = edge[(i + 1) % edge.length]
+      k.tri(centre, a, c, 'asphalt:#79604b')
+      k.tri(a, b, d, 'asphalt:#95816d')
+      k.tri(a, d, c, 'asphalt:#95816d')
     }
   }
 }

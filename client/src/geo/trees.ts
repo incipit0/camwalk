@@ -165,11 +165,16 @@ for (const [i, [x, z]] of [
   [-161.8, 327.4],
 ].entries())
   plant(x, z, 13 + ((i * 5) % 7), 10 + ((i * 7) % 5))
-plant(-104.918, 287.19, 13.7, 9.39)
-plant(-101.908, 294.2, 15.4, 10.02)
+// The estimated trunks stand between the fence and the hire path.
+// Keep a metre from the axes of w1364617547 and w1364617546.
+const yardStart = shade.length
+plant(-103.56, 287.19, 13.7, 9.39)
+plant(-100.99, 294.2, 15.4, 10.02)
 plant(-98.34, 303.07, 11.5, 8.12)
-plant(-96.582, 313.32, 16.1, 10.2)
+plant(-95.28, 313.32, 16.1, 10.2)
 plant(-96.696, 320, 13.7, 9.11)
+export const grantaTrees = shade.slice(yardStart)
+
 plant(298.79, -198, 14.3, 9.7)
 plant(294.35, -215.4, 14.5, 10.4)
 plant(294.07, -170.92, 15.1, 11.6)

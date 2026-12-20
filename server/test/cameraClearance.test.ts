@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import R from '@dimforge/rapier3d-compat'
+import { terrainHeight } from '@camwalk/shared'
 import { Euler, Vector3 } from 'three'
 import { bridgeSection, camHeadroom, raised } from '../../client/src/three/bridgeProfile'
-import { cameraArm, cameraRadius, cameraReach } from '../../client/src/three/cameraArm'
+import { cameraArm, cameraRadius, cameraReach, sweepCamera } from '../../client/src/three/cameraArm'
 import { cityCollision } from '../../client/src/three/CitySurface'
 import { till } from '../../client/src/three/life/puntDeck'
 import { standingEyeHeight } from '../../client/src/three/motor'
@@ -65,5 +66,25 @@ test('The punt camera stops at the soffit while walking and map arrivals use the
     const camera = eye.clone().addScaledVector(arm, cameraReach(eye.y, arm.y, hit.time_of_impact))
     const ceiling = camHeadroom(camera.x, camera.z)
     assert.ok(Number.isFinite(ceiling) && camera.y + cameraRadius < ceiling, f.id)
+  }
+})
+
+test('Looking up on Granta Place keeps the camera above the sloping road', async (t) => {
+  await R.init()
+  const world = new R.World({ x: 0, y: -20, z: 0 })
+  t.after(() => world.free())
+  cityCollision().attach(world, R)
+  world.step()
+  const x = -91.8412,
+    z = 306.41382
+  const eye = new Vector3(x, terrainHeight(x, z) + standingEyeHeight, z)
+  const ball = new R.Ball(cameraRadius)
+  for (const yaw of [Math.PI, (13 * Math.PI) / 12]) {
+    const forward = new Vector3(0, 0, -1).applyEuler(new Euler(0.58, yaw, 0, 'YXZ'))
+    const arm = cameraArm(new Vector3(), forward)
+    const reach = sweepCamera(world, R, eye, arm, ball)
+    const camera = eye.clone().addScaledVector(arm, reach)
+    assert.ok(reach > 0.6 && reach < 1)
+    assert.ok(camera.y >= terrainHeight(camera.x, camera.z) + cameraRadius)
   }
 })

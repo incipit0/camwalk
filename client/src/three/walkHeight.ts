@@ -4,6 +4,7 @@ import { pavementLift } from './pavementHeight'
 import { pembrokeLift } from './pembrokePlan'
 import { regionalDeckHeight } from './regional/bridgeDecks'
 import { axisHeight } from './motor'
+import { southApronHeight } from './southLanding'
 
 // Absolute metres above the Cam. A bridge replaces the terrain beneath
 // it. Keep painted road markings and the like as small local offsets.
@@ -27,7 +28,8 @@ export function walkHeight(x: number, z: number, feet?: number) {
     anchorSteps.heightAt(x, z) ??
     landingHeight(x, z) ??
     regionalFloor(x, z, feet) ??
-    (camDeckHeight(x, z) ?? terrainHeight(x, z)) + Math.max(pavementLift(x, z), pembrokeLift(x, z))
+    (camDeckHeight(x, z) ?? southApronHeight(x, z, terrainHeight(x, z))) +
+      Math.max(pavementLift(x, z), pembrokeLift(x, z))
   )
 }
 

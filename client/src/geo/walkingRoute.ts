@@ -940,6 +940,17 @@ function grid() {
     true
   )
   for (const gate of laundressGates) stroke(gate, 1, false, 'centreline')
+  // w1364617546 passes through a 1.39 m gap between the river wall
+  // and the corner of the Granta Place boathouse (w169783538).
+  stroke(
+    [
+      [-96.54, 323.7],
+      [-96.54, 326.1],
+    ],
+    1,
+    false,
+    'fitted'
+  )
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)

@@ -17,6 +17,10 @@ import {
   southTreads,
   terrainHeight,
 } from '@camwalk/shared'
+import { city } from '../../client/src/geo'
+import { allTrees } from '../../client/src/geo/trees'
+import { nearest } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { anchorSteps } from '../../client/src/three/bridgeProfile'
 import { millApproach } from '../../client/src/three/life/millBerth'
 
@@ -90,4 +94,37 @@ test('Granta Place follows the angled treads and leaves the gaps between them cl
     assert.equal(landingHeight(...southPoint(corner + 0.04, edge + depth)), undefined)
   }
   assert.ok(terrainHeight(...southPoint(12, -16)) > height + 1)
+})
+
+test('The Granta Place tarmac meets the timber flush along the whole landing', () => {
+  const { length, back, height } = southPier
+  for (let i = 0; i <= 128; i++) {
+    const u = (length * i) / 128
+    let previous = height
+    for (let j = 0; j <= 34; j++) {
+      const y = walkHeight(...southPoint(u, back - 0.05 * j))
+      assert.ok(Math.abs(y - previous) <= 0.05 * 0.09)
+      previous = y
+    }
+  }
+})
+
+test('The upper river bank clears the planks and leaves the approach open beside the trees', () => {
+  // The deck boards are 56 mm thick. The closest point of the rising
+  // bank is at the landward edge, between the bevels of the bow steps.
+  const { length, back, height } = southPier
+  for (let i = 0; i <= 256; i++) {
+    const ground = terrainHeight(...southPoint((length * i) / 256, back))
+    assert.ok(ground < height - 0.056)
+  }
+  // Both first segments carry a two-way walk from the cycleway
+  // past every berth. Check the whole run, including the shared bend.
+  for (const id of ['w1364617547', 'w1364617546']) {
+    const [a, b] = city.roads.find((r) => r.id === id)!.points
+    for (const {
+      point: [x, z],
+      id: tree,
+    } of allTrees)
+      assert.ok(nearest(x, z, a, b) > 0.9 ** 2, tree + ' beside ' + id)
+  }
 })
