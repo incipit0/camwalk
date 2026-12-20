@@ -52,7 +52,7 @@ export function PipPanel({
   }, [message])
 
   return (
-    <section className="paper pip-panel" role="dialog" aria-label="Pip">
+    <section className="pip-panel" role="dialog" aria-label="Pip">
       <div className="pip-body" ref={body}>
         <div className="pip-line">
           <div>

@@ -2,6 +2,7 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { type ClientEvents, type Join, type Player, type Room, type ServerEvents } from '@camwalk/shared'
 import { Landing, rememberGuest } from './Landing'
+import { ChatHistory } from './chatHistory'
 import { TeamLobby } from './Lobby'
 import { WalkOpening } from './WalkOpening'
 import { sessionKey } from './SignIn'
@@ -28,6 +29,7 @@ function rememberWalk(join: Join, room: Room) {
 }
 
 export function App() {
+  const [chatLog] = useState(() => new ChatHistory())
   const [sound, setSound] = useState(soundOn)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -63,6 +65,7 @@ export function App() {
           resume: reply.token,
         }
         rememberWalk(info.current, reply.room)
+        chatLog.setRoom(reply.room.code)
         setRoom(reply.room)
         setInvitedName(reply.invitedName)
         setMeet(reply.meet)
@@ -70,6 +73,7 @@ export function App() {
       })
     }
     socket.on('connect', connected)
+    socket.on('chat', (line) => chatLog.append(line, socket.id))
     socket.on('disconnect', () => setOffline(true))
     socket.on('connect_error', () => {
       if (!token.current) {
@@ -80,6 +84,7 @@ export function App() {
     socket.on('room', (state) => {
       const local = state.members.find((p) => p.id === socket.id)
       if (info.current && local) {
+        chatLog.setRoom(state.code)
         info.current.zone = local.zone
         rememberWalk(info.current, state)
       }
@@ -93,7 +98,7 @@ export function App() {
       socket.off()
       socket.disconnect()
     }
-  }, [])
+  }, [chatLog])
   function join(options: Join) {
     if (!options.name) return setError('Enter a display name first.')
     // On a direct walk, fetch the renderer while sound starts and the socket
@@ -109,6 +114,7 @@ export function App() {
     // Unlock listening on the join gesture even if the user muted game sounds.
     if (!sound && voiceOn() && window.AudioContext) void audioContext().resume()
     chime([392, 523, 659])
+    chatLog.setRoom()
     info.current = options
     socket.auth = options.team ? { session: sessionStorage.getItem(sessionKey) } : {}
     socket.connect()
@@ -135,6 +141,7 @@ export function App() {
     if ('error' in reply) throw Error(reply.error)
     if (!room.lobby) setKeepWorld(true)
     if (reply.room.lobby) setNearby([])
+    chatLog.setRoom(reply.room.code)
     setMeet(reply.meet)
     setInvitedName(undefined)
     setRoom(reply.room)
@@ -166,7 +173,7 @@ export function App() {
       )}
       {(!room.lobby || keepWorld) && (
         <WalkOpening hidden={!!room.lobby}>
-          <Walk {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }} />
+          <Walk {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam, chatLog }} />
         </WalkOpening>
       )}
     </>

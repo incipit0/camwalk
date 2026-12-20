@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import {
   pipGreeting,
   pipUnavailable,
@@ -140,9 +140,9 @@ export function usePip(
     setConsent(muted)
   }
 
-  function showReply(owner: string, text: string) {
+  const showReply = useCallback((owner: string, text: string) => {
     setPreview((shown) => (shown?.owner === owner ? { owner, text } : shown))
-  }
+  }, [])
 
   useEffect(() => {
     function observe(owner: string, active: boolean) {

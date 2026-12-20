@@ -9,7 +9,8 @@ const shortcuts = [
   ['E', 'Interact, sit or pick up food and drinks'],
   ['F', 'Eat or drink'],
   ['G', 'Drop an item'],
-  ['Enter', 'Open chat'],
+  ['Enter', 'Open Global chat'],
+  ['Shift + Enter', 'Open Team chat'],
   ['H', 'Hide or show names and controls'],
   ['Tab / Esc', 'Release the cursor'],
 ]
@@ -105,6 +106,10 @@ export function HelpDialog({ close }: { close: () => void }) {
               Sign in and open <strong>Friends</strong> to copy your ID, add someone by ID or add walkers you
               meet. You can invite friends to join your walk at any time. Choose <strong>Message</strong> to
               chat privately, even if they’re offline.
+            </p>
+            <p>
+              <strong>Global</strong> sends to everyone walking in Cambridge. Choose <strong>Team</strong> to
+              chat just with your teammates.
             </p>
           </section>
           <section>

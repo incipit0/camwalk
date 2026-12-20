@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   PackageOpen,
   CloudRain,
@@ -7,10 +7,8 @@ import {
   Moon,
   Sun,
   MessageCircle,
-  Send,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react'
 import {
   zones,
@@ -19,7 +17,7 @@ import {
   type TeleportPhase,
   type Player,
   type Room,
-  type Chat,
+  type ChatScope,
   type MarketStall,
 } from '@camwalk/shared'
 import { type Connection } from './App'
@@ -42,6 +40,8 @@ import { CityMap } from './CityMap'
 import { MarketMenu, servingLabel } from './MarketMenu'
 import { Bell } from './Dialogs'
 import { PipPanel } from './PipPanel'
+import { WalkChat } from './WalkChat'
+import type { ChatHistory } from './chatHistory'
 import { usePip } from './usePip'
 import { Friends } from './Friends'
 import { HelpButton, HelpDialog } from './ProjectLinks'
@@ -66,10 +66,22 @@ type Props = {
   sound: boolean
   onSound: () => void
   socket: Connection
+  chatLog: ChatHistory
   switchTeam: (id: string) => Promise<void>
 }
 type Overlay = 'guide' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
-export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam }: Props) {
+export function Walk({
+  room,
+  me,
+  meet,
+  nearby,
+  onlineCount,
+  sound,
+  onSound,
+  socket,
+  switchTeam,
+  chatLog,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
@@ -79,12 +91,15 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
   const [night, setNight] = useState(false)
   const [rain, setRain] = useState(false)
   const [open, setOpen] = useState<Overlay>(null)
+  const [chatScope, setChatScope] = useState<ChatScope>('global')
   const [hudHidden, setHudHidden] = useState(false)
   const [toast, setToast] = useState('')
-  const [chat, setChat] = useState<Chat[]>([])
-  const [message, setMessage] = useState('')
-  const list = useRef<HTMLDivElement>(null)
   const timeout = useRef<number>()
+  const notify = useCallback((text: string) => {
+    clearTimeout(timeout.current)
+    setToast(text)
+    timeout.current = window.setTimeout(() => setToast(''), 3600)
+  }, [])
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
   const waiting = !!room.lobby
   const close = () => setOpen(null)
@@ -186,14 +201,12 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
   }, [sound, waiting, socket, me.id, room.code, cue])
   const [street, setStreet] = useState(() => streetName(me))
   const locationName = street || zones[me.zone]
-  // Switching rooms keeps the same renderer and controls. Discard the previous
-  // walk's chat and navigation, and meet the inviter exactly once.
+  // Switching rooms keeps the renderer and controls. Reset navigation and meet the inviter once.
   useEffect(() => {
     following.current = undefined
     const id = ++tripId.current
     setWaypoint(undefined)
-    setChat([])
-    setMessage('')
+    setChatScope('global')
     setToast('')
     close()
     const host = room.members.find((p) => p.id === meet)
@@ -219,11 +232,6 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       socket.off('warp', track)
     }
   }, [socket])
-  function notify(text: string) {
-    clearTimeout(timeout.current)
-    setToast(text)
-    timeout.current = window.setTimeout(() => setToast(''), 3600)
-  }
   function stopTravel() {
     transition.cancelPending()
     tripId.current++
@@ -335,13 +343,6 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
     const onTip = (id: string) => {
       if (id === me.id) notify('You tipped the saxophonist a £1 coin')
     }
-    const onChat = (line: Chat) => {
-      const owner = line.pipOwner ?? line.by
-      if (muted.has(owner)) return
-      setChat((history) => [...history.slice(-79), line])
-      if (line.pipOwner) pip.showReply(line.pipOwner, line.text)
-      else if (open !== 'chat' && owner !== me.id) notify(line.name + ' · ' + line.text)
-    }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === 'Escape') {
@@ -384,32 +385,26 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
+        if (e.shiftKey && !room.team) return notify('Sign in to use Team chat.')
+        setChatScope(e.shiftKey ? 'team' : 'global')
         setOpen('chat')
       }
     }
     socket.on('tipped', onTip)
     socket.on('notice', notify)
-    socket.on('chat', onChat)
     window.addEventListener('keydown', onKey)
     return () => {
-      socket.off('chat', onChat)
       socket.off('tipped', onTip)
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, waiting, muted, pip])
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight
-  }, [chat, open])
-  function send() {
-    const text = message.trim()
-    if (!text) return
+  }, [socket, open, me.id, me.item, room.team, waiting, pip])
+  function send(text: string, scope: ChatScope) {
     if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
       close()
       setHudHidden(false)
       void pip.summon()
-    } else if (!travelRequest(text)) socket.emit('chat', text)
-    setMessage('')
+    } else if (!travelRequest(text)) socket.emit('chat', { text, scope, roomCode: room.code })
   }
   function releaseForHud(e: React.SyntheticEvent) {
     if (
@@ -532,7 +527,12 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
         <HelpButton onClick={() => setOpen('help')} />
       </div>
       <div className="talk tools">
-        <button className="key" title="Text chat" onClick={() => setOpen('chat')}>
+        <button
+          className="key"
+          title="Text chat"
+          aria-keyshortcuts={room.team ? 'Enter Shift+Enter' : 'Enter'}
+          onClick={() => setOpen('chat')}
+        >
           <MessageCircle size={21} />
           Chat
         </button>
@@ -574,73 +574,17 @@ export function Walk({ room, me, meet, nearby, onlineCount, sound, onSound, sock
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
-      {open === 'chat' && (
-        <div className="veil aside-veil chat-veil" onClick={close}>
-          <section role="dialog" aria-label="Chat" className="paper panel" onClick={(e) => e.stopPropagation()}>
-            <button className="close" aria-label="Close" onClick={close}>
-              <X />
-            </button>
-            <h2>Commons chat</h2>
-            <p className="fine">
-              {room.team
-                ? 'Chat reaches your team and nearby walkers. Only your team sees Pip’s replies.'
-                : 'Nearby walkers can read your messages. Pip’s replies are private.'}
-            </p>
-            <div className="messages" ref={list} aria-live="polite">
-              {chat
-                .filter((m) => !muted.has(m.pipOwner ?? m.by))
-                .map((m) => (
-                  <p key={m.id}>
-                    {m.by !== me.id && m.by !== 'pip' && (
-                      <button
-                        className="chat-mute"
-                        aria-label={'Mute ' + m.name + ' for me'}
-                        title="Mute voice and walk chat"
-                        onClick={() => togglePerson(m.by, m.name)}
-                      >
-                        <VolumeX size={15} /> Mute
-                      </button>
-                    )}
-                    <strong>{m.by === 'pip' ? '(' + m.name + ')' : m.name}</strong> {m.text}
-                  </p>
-                ))}
-            </div>
-            {muted.size > 0 && (
-              <div className="chat-muted">
-                {Array.from(muted, ([id, name]) => (
-                  <button
-                    key={id}
-                    className="chat-mute"
-                    aria-label={'Unmute ' + name + ' for me'}
-                    title="Unmute voice and walk chat"
-                    onClick={() => togglePerson(id, name)}
-                  >
-                    <Volume2 size={15} /> Unmute {name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                send()
-              }}
-            >
-              <input
-                autoFocus
-                className="entry min-w-0"
-                placeholder="Say hello…"
-                value={message}
-                maxLength={280}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-              <button className="tool shrink-0" title="Send">
-                <Send size={19} />
-              </button>
-            </form>
-          </section>
-        </div>
+      {!waiting && (
+        <WalkChat
+          key={room.code}
+          team={!!room.team}
+          scope={chatScope}
+          setScope={setChatScope}
+          open={open === 'chat'}
+          captions={!open && !hudHidden && !pip.active}
+          showReply={pip.showReply}
+          {...{ send, close, muted, togglePerson, chatLog }}
+        />
       )}
       {!hudHidden && toast && (
         <div className="toast" role="status">

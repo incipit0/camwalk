@@ -72,10 +72,11 @@ export function pipVisits<G extends Walker>(
   function answer(v: Visit, text: string) {
     v.idle = Date.now() + pipIdleMs
     send(v, { kind: 'answer', text })
-    // A walk is either one solo player or a team. Never use proximity chat here.
+    // A guest has a room of one. Pip replies always stay within the current walk.
     io.to(v.host.room.code).emit('chat', {
       id: randomUUID(),
       by: 'pip',
+      scope: 'team',
       pipOwner: v.socket.id,
       name: v.host.player.name,
       text,

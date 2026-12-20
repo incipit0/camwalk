@@ -111,10 +111,15 @@ export function createWorld(
     peers.emit('pipVisit', guest.player.id, active)
     if (active) peers.emit('effect', guest.player.id, 'bell')
   })
-  // Count accepted players across walks and lobbies, excluding home-screen
-  // connections. Only the total crosses zone and team boundaries.
+  // Count accepted players across walks and lobbies, excluding home-screen connections.
   function publishOnlineCount() {
     io.to('walkers').emit('onlineCount', guests.size)
+  }
+  function globalChat() {
+    // Use current lobby membership even when a player changes walks on the same socket.
+    const lobbies: string[] = []
+    for (const room of rooms.values()) if (room.lobby) lobbies.push(room.code)
+    return io.to('walkers').except(lobbies)
   }
   const reconnects = new Map<string, { token: string; code: string }>()
   let restarting = false
@@ -546,8 +551,15 @@ export function createWorld(
         sync(room)
       })
       socket.on('chat', (value) => {
-        const text = clean(value, 280)
-        if (text) audience(guest).emit('chat', { id: randomUUID(), by: player.id, text, name })
+        // Older tabs send bare strings. Never expand their original audience.
+        const legacy = typeof value === 'string'
+        if (!legacy && value?.roomCode !== room.code) return
+        const text = clean(legacy ? value : value.text, 280)
+        if (!text) return
+        const scope = legacy ? 'global' : value.scope
+        if (scope !== 'global' && (scope !== 'team' || !room.team)) return
+        const peers = legacy ? audience(guest) : scope === 'team' ? io.to(room.code) : globalChat()
+        peers.emit('chat', { id: randomUUID(), by: player.id, text, name, scope })
       })
       pip.connect(socket, guest)
       socket.on('sip', () => {

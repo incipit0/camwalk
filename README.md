@@ -29,7 +29,15 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 5. Listening starts on. Open the headphones menu to turn voice off, mute one person or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
 6. Open the city map with **M**, **T**, the minimap or the location name. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. With the map open, select a pin and press **T** or click **Teleport** to move to the closest safe spot. Shop pins on King’s Parade use the pavement in front of the shop.
 7. Select a teammate’s initial or open **Team** on the map for live positions in metres (X east, Z south). **Follow on foot** walks via the street network. **Teleport & follow** takes you to the player, walks after them and mirrors their future teleports. Use a movement key or the stop button to take over. Following also ends if the leader leaves.
-8. All walks share the same world. You see and chat with walkers in your area and teammates anywhere. The online count includes everyone in a walk or team lobby. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
+8. All walks share the same world. You see walkers in your area and teammates anywhere. The online count includes everyone in a walk or team lobby. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
+
+## Walk chat
+
+Press **Enter** to open **Global** or **Shift+Enter** to open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone currently walking in Cambridge, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send or **Esc** to return to the street.
+
+Guests can send in Global and see their own private Pip replies. Lobby chat, direct messages and voice have separate audiences.
+
+Scroll up to read messages received since you joined. CamWalk keeps the latest 1,000 messages per channel in memory. Team messages and Pip replies share a limit and clear when you change teams. Reloading the page or starting a new session clears both channels.
 
 ## Ask Pip
 

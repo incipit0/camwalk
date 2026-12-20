@@ -11,6 +11,7 @@ import {
   spawn,
   teleportDistance,
   withinCity,
+  type Chat,
   type ClientEvents,
   type ServerEvents,
   type Zone,
@@ -270,7 +271,65 @@ test('outdated tabs must refresh before entering the shared walk', async (t) => 
   assert('room' in reply && !('public' in reply.room.members[0]))
 })
 
-test('walkers share avatars and chat with their area by default, including after travel', async (t) => {
+test('Global reaches each active walker once across zones while Team stays in the walk', async (t) => {
+  const { pair, join, connect, url } = await setup(t)
+  const { a, b } = await pair()
+  const local = await join('Grace')
+  const distant = await join('Edith', 'river')
+  const waiting = connect((await account(url, 'waiting')).token)
+  const lobby = await waiting.emitWithAck('join', teamProfile)
+  assert('room' in lobby && lobby.room.lobby)
+  const home = connect()
+  assert('error' in (await home.emitWithAck('join', teamProfile)))
+  const active = [a.socket, b.socket, local.socket, distant.socket]
+  const [host, peer, nearby, river, pending, idle] = [...active, waiting, home].map((socket) => {
+    const lines: Chat[] = []
+    socket.on('chat', (line) => lines.push(line))
+    return lines
+  })
+  waiting.emit('chat', { scope: 'global', roomCode: lobby.room.code, text: 'Still waiting' })
+  await waiting.emitWithAck('follow', 'nobody')
+  const incoming = next(a.socket, 'chat', (line) => line.text === 'Morning')
+  distant.socket.emit('chat', { scope: 'global', roomCode: distant.room.code, text: '  Morning  ' })
+  await incoming
+  const delivered = next(distant.socket, 'chat', (line) => line.text === 'Hello')
+  a.socket.emit('chat', { scope: 'team', roomCode: a.room.code, text: 'Just us' })
+  a.socket.emit('chat', { scope: 'global', roomCode: a.room.code, text: 'Hello' })
+  await delivered
+  await Promise.all([...active, waiting].map((s) => s.emitWithAck('follow', 'nobody')))
+  assert('error' in (await home.emitWithAck('join', teamProfile)))
+  assert.deepEqual(
+    host.map(({ scope, name, text }) => [scope, name, text]),
+    [
+      ['global', 'Edith', 'Morning'],
+      ['team', 'Ada', 'Just us'],
+      ['global', 'Ada', 'Hello'],
+    ]
+  )
+  assert.deepEqual(peer, host)
+  assert.deepEqual(nearby, [host[0], host[2]])
+  assert.deepEqual(river, nearby)
+  assert.deepEqual(pending, [])
+  assert.deepEqual(idle, [])
+})
+
+test('invalid chat requests and guest Team sends never fall back to public delivery', async (t) => {
+  const { join } = await setup(t)
+  const { socket, room } = await join('Guest')
+  const seen: string[] = []
+  socket.on('chat', (line) => seen.push(line.text))
+  for (const scope of ['team', 'unknown', undefined]) {
+    const invalid = { scope, roomCode: room.code, text: 'Private' }
+    socket.emit('chat', invalid as Parameters<ClientEvents['chat']>[0])
+  }
+  socket.emit('chat', { scope: 'global', roomCode: room.code, text: '   ' })
+  const delivered = next(socket, 'chat', (line) => line.text === 'Sent')
+  socket.emit('chat', { scope: 'global', roomCode: room.code, text: 'Sent' })
+  await delivered
+  assert.deepEqual(seen, ['Sent'])
+})
+
+test('legacy chat strings keep their original area audience, including after travel', async (t) => {
   const { join } = await setup(t)
   const a = await join('Ada')
   const b = await join('Charles')
@@ -1026,6 +1085,15 @@ test('switching walks keeps the socket and rejects invalid invitations before le
   assert.equal(joined.room.members[1].id, id)
   assert.equal(joined.room.members[1].voice, false)
   assert.equal(joined.room.members[1].voiceScope, 'team')
+  // The same socket can have an old team's draft in flight during the switch.
+  const received: string[] = []
+  inviter.on('chat', (line) => received.push(line.text))
+  const current = next(inviter, 'chat', (line) => line.text === 'New walk')
+  traveller.emit('chat', { scope: 'team', roomCode: initial.room.code, text: 'Old team' })
+  traveller.emit('chat', { scope: 'global', roomCode: initial.room.code, text: 'Old walk' })
+  traveller.emit('chat', { scope: 'team', roomCode: joined.room.code, text: 'New walk' })
+  await current
+  assert.deepEqual(received, ['New walk'])
   assert('error' in (await traveller.emitWithAck('acceptInvite', live)))
   assert(await traveller.emitWithAck('follow', inviter.id!))
   const pending = await inviteFriend(url, c, a, lobby.room.code)

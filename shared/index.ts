@@ -163,7 +163,8 @@ export type Player = Profile &
     voiceScope?: VoiceScope
     pip?: boolean
   }
-export type Chat = { id: string; by: string; text: string; name: string; pipOwner?: string }
+export type ChatScope = 'global' | 'team'
+export type Chat = { id: string; by: string; text: string; name: string; scope?: ChatScope; pipOwner?: string }
 export type GameState = {
   type: GameType
   host: string
@@ -220,7 +221,7 @@ export interface ClientEvents {
     done: (result: 'served' | 'hands-full' | 'too-far' | 'unavailable') => void
   ) => void
   fire: (value: boolean) => void
-  chat: (text: string) => void
+  chat: (message: string | { text: string; scope: ChatScope; roomCode: string }) => void
   pipOpen: (reply: (visit: { id: string; ai: boolean } | false) => void) => void
   pipClose: (id: string) => void
   pipShare: (
@@ -293,7 +294,7 @@ export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose
     return { x: 4.6 + (slot % 2) * 2, y: 0, z: -11.8 + (slot >= 4 ? 3.4 : 0), yaw, pitch, seated: false }
   return { x: x + slot * Math.cos(yaw), y: 0, z: z - slot * Math.sin(yaw), yaw, pitch, seated: false }
 }
-// Area names drive Pip and proximity chat. Walking never swaps scenes.
+// Area names drive Pip and nearby visibility. Walking never swaps scenes.
 export function area(x: number, z: number): Zone {
   // Coarse social areas beyond the historic centre. The HUD uses the
   // nearest named street or landmark when a more specific label is known.

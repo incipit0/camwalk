@@ -84,15 +84,18 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     if (mic === 'off') void session.current?.enableMic()
     else session.current?.muteMic()
   }
-  function togglePerson(id: string, name: string) {
-    const next = new Map(muted)
-    const mute = !next.has(id)
-    if (mute) next.set(id, name)
-    else next.delete(id)
-    setMuted(next)
-    session.current?.setMuted(id, mute)
-    notify(name + (mute ? ' muted in voice and walk chat.' : ' unmuted.'))
-  }
+  const togglePerson = useCallback(
+    (id: string, name: string) => {
+      const next = new Map(muted)
+      const mute = !next.has(id)
+      if (mute) next.set(id, name)
+      else next.delete(id)
+      setMuted(next)
+      session.current?.setMuted(id, mute)
+      notify(name + (mute ? ' muted in voice and walk chat.' : ' unmuted.'))
+    },
+    [muted, notify]
+  )
   return {
     enabled: enabled && !unavailable,
     unavailable,

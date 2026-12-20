@@ -131,6 +131,8 @@ test('An exhausted provider account shares the temporary reply with the team wit
 
 test('Pip works without a key and closing a visit invalidates its ID', async (t) => {
   const { owner, peer, other, id, seen, prompts, chat, overheard } = await visit(t, 'solo', 'offline')
+  const privateReplies: Chat[] = []
+  owner.on('chat', (line) => privateReplies.push(line))
   const story = update(owner, id, 'answer')
   owner.emit('pipTurn', id, { kind: 'story' })
   const answer = await story
@@ -143,6 +145,9 @@ test('Pip works without a key and closing a visit invalidates its ID', async (t)
   await flush(owner)
   await Promise.all([flush(peer), flush(other)])
   assert.deepEqual(seen, [])
+  assert.equal(privateReplies.length, 1)
+  assert.equal(privateReplies[0].scope, 'team')
+  assert.equal(privateReplies[0].text, answer.text)
   assert.deepEqual(chat, [])
   assert.deepEqual(overheard, [])
   assert.ok(!replies.some((event) => event.kind === 'answer'))
@@ -241,6 +246,7 @@ test('A teammate with voice off gets the Pip visit and named replies without sha
   assert.equal(chat[1].text, 'Answer 1')
   for (const line of chat) {
     assert.equal(line.name, 'Ada')
+    assert.equal(line.scope, 'team')
     assert.equal(line.by, 'pip')
     assert.equal(line.pipOwner, owner.id)
   }
