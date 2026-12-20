@@ -107,6 +107,7 @@ const overrides: Record<string, Category> = {
   'Premier Inn - Cambridge City Centre': 'Services',
   'Parish Centre': 'Services',
   'Trumpington Street Medical Practice': 'Services',
+  'Bridge Street Medical Centre': 'Services',
   'Darwin artwork · Christ’s College': 'Sights',
   'Pathology Building': 'Colleges',
   'Sidgwick Site · Sidgwick Avenue entrance': 'Colleges',
@@ -128,6 +129,7 @@ const overrides: Record<string, Category> = {
   'Kenmare House': 'Colleges',
   'McCrum Theatre': 'Sights',
   'Sidney Sussex Chapel': 'Sights',
+  'Emmanuel College Chapel': 'Sights',
   'The Bar': 'Food', // Trinity College
   // Authored entrances without a matching OSM point. Classify the destination
   // of the walk, since one building can have shops and a separate office lobby.

@@ -64,6 +64,8 @@ test('Search aliases lead to clickable map pins under the matching filter', (t) 
   } as unknown as CanvasRenderingContext2D
   for (const [query, filter] of [
     ['Museum of Cambridge', 'Sights'],
+    ['Bridge Street Medical Centre', 'Services'],
+    ['Emmanuel College Chapel', 'Sights'],
     ['Centre for Physics of Medicine', 'Colleges'],
     ['High Court', 'Colleges'],
     ['Long Court', 'Colleges'],
