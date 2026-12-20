@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { surface } from './materials'
 import { profiling } from './startup'
 import { progressiveTextures } from './textureDetail'
+import { prepareFittingDetail } from './fittingDetail'
 
 type Vec = [number, number, number]
 type Instance = { matrix: T.Matrix4; color: T.Color }
@@ -533,7 +534,10 @@ export class Kit {
         batch.castShadow = !['light', 'glass', 'leaded', 'plateGlass'].includes(finish)
         batch.receiveShadow = finish !== 'light'
         if (material.transparent) batch.computeBoundingSphere()
-        else fitBounds(batch)
+        else {
+          fitBounds(batch)
+          if (progressiveTextures && this.scope === 'district') prepareFittingDetail(batch)
+        }
         this.root.add(batch)
       }
     }
