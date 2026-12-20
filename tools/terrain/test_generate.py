@@ -27,6 +27,18 @@ class TerrainTests(unittest.TestCase):
         levels = relative_height(1088, -880, np.linspace(4, 10, 601))
         self.assertTrue((np.diff(levels) > 0).all())
 
+    def test_jesus_lock(self):
+        # The two upstream paths use the same reference as Queens'.
+        # Hold the interior of Jesus Green clear of the common water plane.
+        x = np.array([46.3, 92.9, 360.3, 393.9])
+        z = np.array([-832.4, -876.8, -871.6, -999.7])
+        odn = np.array([6.20, 6.27, 4.90, 5.00])
+        expected = odn - [DATUM, DATUM, DOWNSTREAM, DOWNSTREAM]
+        np.testing.assert_allclose(relative_height(x, z, odn), expected)
+        # At the lock itself, rising ground must keep its order.
+        levels = relative_height(223.3, -975.4, np.linspace(4, 10, 601))
+        self.assertTrue((np.diff(levels) > 0).all())
+
     def test_refinement(self):
         parent = np.zeros((4, 4), dtype=np.int16)
         parent[1:3, 1:3] = [[17, 61], [33, 142]]
@@ -60,6 +72,15 @@ class TerrainTests(unittest.TestCase):
             self.assertLess(np.hypot(dx[:-1], dz[:, 1:]).max(), .70)
             self.assertLess(np.hypot(dx[1:], dz[:, :-1]).max(), .70)
             if step == 16:
+                def ground(x, z):
+                    return y[(z-grid['z'])//step, (x-grid['x'])//step]
+
+                # Check the actual output near the riverside footway,
+                # across the low inland green and on both road approaches.
+                self.assertTrue(.45 < ground(48, -832) < .9)
+                self.assertGreater(ground(208, -880), .2)
+                self.assertAlmostEqual(ground(-48, -640) + DATUM, 7.55, delta=.03)
+                self.assertAlmostEqual(ground(208, -1024) + DATUM, 8.37, delta=.03)
                 crest = y[(-896 - grid['z']) // step, (-192 - grid['x']) // step]
                 self.assertAlmostEqual(crest + DATUM, 32.26, delta=.6)
 

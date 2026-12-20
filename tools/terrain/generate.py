@@ -18,7 +18,7 @@ from rasterio.features import rasterize
 from rasterio.fill import fillnodata
 from rasterio.windows import from_bounds
 import shapely
-from hydro import ALPHABET, ROOT, channel, points
+from hydro import ALPHABET, ROOT, channel, points, regional
 
 sys.path.insert(0, str(ROOT / 'tools/heights'))
 import survey
@@ -96,12 +96,37 @@ def ramp(x):
     return t*t*(3 - 2*t)
 
 
+@cache
+def upstream_reach():
+    # This polygon ends at Jesus Lock. Its nearly uniform 3.95 m
+    # raster return begins at Magdalene Bridge, upstream of the lock.
+    for row in map_layer('region.json')['water']:
+        if row.startswith('w144555410 '):
+            return regional(row)
+    raise ValueError('Missing upper reach at Jesus Lock')
+
+
+def upstream_bank(x, z):
+    # Hold both banks to the central datum up to the physical lock
+    # n612997462. Cross the lock along the normal to footbridge
+    # w30335817. Leave room inland for the low plain of Jesus Green.
+    reach = upstream_reach()
+    x, z = np.broadcast_arrays(x, z)
+    west, north, east, south = reach.bounds
+    near = (x >= west-64) & (x <= east+64) & (z >= north-64) & (z <= south+64)
+    distance = shapely.distance(reach, shapely.points(x[near], z[near]))
+    side = (x[near] - 223.3) - .486 * (z[near] + 975.4)
+    weight = np.zeros(x.shape)
+    weight[near] = (1-ramp((distance-8)/56)) * (1-ramp((side+48)/96))
+    return weight
+
+
 def relative_height(x, z, odn):
-    # A flat water plane would submerge much of the measured floodplain
-    # below Jesus Lock (-75, -640). Apply the observed head difference
-    # downstream, easing out towards central Cambridge and higher ground.
-    downstream = ramp((-z - 544) / 144) * ramp(((x + 75) - (z + 640) + 32) / 144)
+    # A flat water plane would submerge much of the low floodplain.
+    # Ease in the observed head difference over the northern low ground.
     lowland = ramp((9.2 - odn) / 4)
+    plain = ramp((-z - 544) / 144) * ramp(((x + 75) - (z + 640) + 32) / 144)
+    downstream = plain * (1 - upstream_bank(x, z))
     return odn - DATUM + downstream * lowland * (DATUM - DOWNSTREAM)
 
 
@@ -131,6 +156,18 @@ def sample(dtm, project, rect):
         # Keep the measured summit and taper back before the buildings.
         distance = np.hypot(x + 189.9, z + 896)
         ground += ramp((24 - distance) / 14) * np.maximum(y - ground, 0)
+        # Restore the dry approaches on the coarse grid. The shoreline
+        # controls at (-64, -640) and (-64, -656) use estimates from both
+        # road approaches. Taper the north landing to the mapped lock steps.
+        for u, v, odn in (
+            # Magdalene Bridge w3992971, Bridge Street and Magdalene Street
+            (-48, -640, 7.55), (-64, -624, 7.45), (-64, -640, 7.40),
+            (-64, -656, 7.15), (-80, -656, 7.40), (-80, -672, 7.45),
+            # Jesus Lock w30335817, Chesterton Road and steps w96443899
+            (192, -1008, 8.38), (208, -1008, 7.73),
+            (208, -1024, 8.37), (224, -1024, 8.25),
+        ):
+            ground[(x == u) & (z == v)] = odn - DATUM
         # Lammas Land, w431162577. The DTM removes this untagged span.
         # Support the intersecting paths and road on the same 7.98 m ODN
         # plane fitted to the last-return DSM. The visible river stays below.

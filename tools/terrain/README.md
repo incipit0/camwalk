@@ -56,13 +56,21 @@ are 5.25 and 5.50 m. Queens’ College measures 5.39 m nearby.
 
 We make two local compromises for the single water surface.
 
-- Downstream of Jesus Lock, 69,634 terrain cells at least 2 m inside the
-  mapped channel give a median of 3.83 m ODN. Applying the central datum
-  directly would put much of the floodplain under water. We lift the low
-  ground by up to 1.55 m to retain its relief above the river. The correction
-  eases in towards the north-east around the lock at (−75, −640), falls
-  smoothly from full strength at 5.2 m ODN to zero at 9.2 m ODN and leaves
-  both central grids unchanged.
+- Downstream of Jesus Lock, 60,405 terrain cells at least 2 m inside
+  `w304067419` and `w13275019` have a median of 3.83 m ODN. Applying
+  the central datum directly would put much of the floodplain under water.
+  We lift low ground by up to 1.55 m. The correction eases in over the
+  northern lowlands, falls smoothly from full strength at 5.2 m ODN to
+  zero at 9.2 m ODN and leaves both central grids unchanged.
+  The raster changes at Magdalene Bridge. The nearly uniform 3.95 m
+  reading for `w144555410` starts well upstream of the mapped lock,
+  so we keep the upstream banks at the central datum. The
+  [Cam Conservancy](https://www.camconservancy.org/river-users) places
+  the lock at Jesus Green. The [Environment Agency gauge](https://environment.data.gov.uk/flood-monitoring/id/stations/E60501.html)
+  is at TL 4500 5930. We use both as location checks. The correction
+  returns smoothly 8–64 m inland to preserve the relief of Jesus Green.
+  It also blends across the lock `n612997462` at (223.3, −975.4) along
+  the normal to the footbridge.
 - Mill Pond measures about 5.22 m ODN, while the upper reach at Granta Place
   measures about 6.81 m. We preserve the surveyed land levels, giving taller
   retaining walls on the upper reach. [Landing geometry](../../shared/landingTerrain.ts)
@@ -111,6 +119,14 @@ level road on both sides of the arch. Garret Hostel needs longer slopes.
 The last-return surface survey constrains the deck heights, with estimates
 under trees at King’s and the lodge at the east end of Mathematical Bridge.
 Adjust the deck and approach controls together if the mapped spans change.
+
+Ten coarse-grid controls support the approaches to Magdalene Bridge
+`w3992971` and the north landing at Jesus Lock `w30335817`. Clear
+road samples 9 m from the two ends of Magdalene Bridge give 7.63 m
+and 7.40 m ODN. These guide the fit where coarse triangles cross
+the channel. The north approach at Jesus Lock measures about 8.37 m
+on Chesterton Road. The transition onto the steps `w96443899`
+underneath the bridge is estimated.
 
 At Lammas Land, five ways share an untagged crossing of the narrow
 channel `w431162577`. The DTM follows the water here. Last returns along
