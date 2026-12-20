@@ -85,7 +85,7 @@ function margin(name: Photo, p: Point) {
 // A single crossing can start dozens of photo loads. Admit one new layer
 // per forecast sample, nearest mounting boundary first. Without a route,
 // require two predictions of the same crossing within the final 12 metres
-// and only stage a layer already inside the camera's actual radius.
+// and only stage layers already inside the camera's actual radius.
 function approach(current: Plan, here: Point, next: Point, guided: boolean) {
   if (
     !guided &&
@@ -96,7 +96,7 @@ function approach(current: Plan, here: Point, next: Point, guided: boolean) {
   let first: Photo | undefined
   for (const name of names) {
     if (keep.includes(name) || margin(name, current.centre) < 0 || margin(name, next) >= 0) continue
-    if (!guided && (keep.length || margin(name, here) >= 0)) continue
+    if (!guided && (keep.length >= 2 || margin(name, here) >= 0)) continue
     if (!first || margin(name, here) < margin(first, here)) first = name
   }
   if (first) return [...keep, first]
@@ -149,7 +149,11 @@ export class DistrictPlan {
     }
     const step = Math.hypot(x - this.last.x, z - this.last.z)
     if (!live) return
-    if (step < 12) {
+    // Two photo districts can enter on the same turn. Once the first is
+    // in range on foot, sample again after another 4 m of sustained travel
+    // so the second can start before the turn, without loading both at once.
+    const follow = !route && early.length === 1 && moved >= interval - 6 && step >= 4
+    if (step < 12 && !follow) {
       if (rerouted && (ahead.size || early.length)) return (this.current = this.select(centre))
       return
     }

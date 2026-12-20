@@ -153,6 +153,31 @@ test('A sustained manual walk anticipates only one layer already in range after 
   assert.equal(short.update(15, -84)!.early.length, 0, 'No speculative fetch outside the real radius')
 })
 
+test('Continued walking can stage a second in-range photo layer separately before the turn', () => {
+  const plan = new DistrictPlan([], [], cell(10.62, -58.09))
+  const start = plan.current.centre
+  plan.update(14.86, -81.48)
+  assert.deepEqual(plan.update(15.59, -93.49)!.early, ['trinity'])
+  assert.equal(plan.update(15.63, -97.2), undefined, 'Keep the two admissions at least 4 m apart')
+  const next = plan.update(15.64, -97.62)!
+  assert.equal(next.centre, start)
+  assert.deepEqual(next.early, ['trinity', 'southernSidney'])
+  assert.equal(plan.update(15.65, -102), undefined)
+  const turn = plan.update(15.69, -103.15)!
+  assert.deepEqual(turn.early, [])
+  assert(showPhoto(turn, 'southernSidney') && showPhoto(turn, 'trinity'))
+
+  // A few metres west the same upcoming crossing is inside both radii,
+  // but the 4 m sample itself is still outside Southern Sidney.
+  const outside = new DistrictPlan([], [], cell(10.62, -58.09))
+  outside.update(10.62, -81.48)
+  outside.update(10.62, -93.49)
+  assert.deepEqual(outside.update(10.62, -97.62)!.early, ['trinity'])
+  const stopped = outside.update(10.62, -97.62, { waypoints: () => [] })!
+  assert.deepEqual(stopped.early, [])
+  assert(showPhoto(outside.update(10.62, -103.15)!, 'southernSidney'))
+})
+
 test('A crossing anticipates one interval and keeps the current street intact through a turn', () => {
   const front = cell(322)
   const back = cell(-270)

@@ -180,9 +180,31 @@ const view = new Matrix4()
 const frustum = new Frustum()
 const point = new Vector3()
 
+// A material can cover thousands of disconnected street sections. Reject
+// groups of nearby triangles before testing their individual bounds. Keep
+// these local to the static geometry so streaming a district releases them.
+const clusterSize = 3 * 64
+const clusters = new WeakMap<BufferGeometry, Float32Array>()
+function clusterBounds(geometry: BufferGeometry) {
+  const known = clusters.get(geometry)
+  if (known) return known
+  const index = geometry.index!
+  const p = geometry.attributes.position
+  const bounds = new Float32Array(Math.ceil(index.count / clusterSize) * 6)
+  for (let i = 0, n = 0; i < index.count; i += clusterSize, n += 6) {
+    box.makeEmpty()
+    const end = Math.min(i + clusterSize, index.count)
+    for (let j = i; j < end; j++) box.expandByPoint(point.fromBufferAttribute(p, index.getX(j)))
+    box.min.toArray(bounds, n)
+    box.max.toArray(bounds, n + 3)
+  }
+  clusters.set(geometry, bounds)
+  return bounds
+}
+
 // Street meshes batch a finish over many blocks. Even when the aggregate
 // bounds contain the camera, the closest piece of paving can be 100 m away.
-// Check the individual static boxes or Kit's non-indexed triangles, only
+// Check individual static boxes or Kit triangles, only
 // for batches close enough to resolve the smaller scan.
 function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, range: number) {
   if (object instanceof InstancedMesh) {
@@ -193,12 +215,26 @@ function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, ra
       if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
     }
   } else {
-    if (geometry.index) return true
-    const p = geometry.attributes.position
-    for (let i = 0; i < p.count; i += 3) {
+    const index = geometry.index,
+      p = geometry.attributes.position
+    const count = index?.count ?? p.count
+    const bounds = index && count > clusterSize ? clusterBounds(geometry) : null
+    for (let i = 0; i < count; i += 3) {
+      if (bounds && i % clusterSize === 0) {
+        const offset = (6 * i) / clusterSize
+        box.min.fromArray(bounds, offset)
+        box.max.fromArray(bounds, offset + 3)
+        box.applyMatrix4(object.matrixWorld)
+        if (box.distanceToPoint(at) > range || !frustum.intersectsBox(box)) {
+          i += clusterSize - 3
+          continue
+        }
+      }
       box.makeEmpty()
-      for (let j = 0; j < 3; j++)
-        box.expandByPoint(point.fromBufferAttribute(p, i + j).applyMatrix4(object.matrixWorld))
+      for (let j = i; j < i + 3; j++)
+        box.expandByPoint(
+          point.fromBufferAttribute(p, index ? index.getX(j) : j).applyMatrix4(object.matrixWorld)
+        )
       if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
     }
   }

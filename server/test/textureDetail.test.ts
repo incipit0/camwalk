@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   BoxGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Matrix4,
@@ -114,10 +116,22 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   paving.setMatrixAt(0, new Matrix4().makeTranslation(0, 0, 2))
   paving.setMatrixAt(1, new Matrix4().makeTranslation(0, 0, -12))
   paving.computeBoundingSphere()
+  // The same two isolated pieces in one indexed road mesh. A broad
+  // bounding sphere by itself would promote the surface at 1x. The
+  // last, partial cluster is the one that should resolve at 4x.
+  const road = new BufferGeometry()
+  road.setAttribute(
+    'position',
+    new Float32BufferAttribute([-1, -1, 2, 1, -1, 2, 0, 1, 2, -1, -1, -12, 1, -1, -12, 0, 1, -12], 3)
+  )
+  road.setIndex([...Array.from({ length: 64 }, () => [0, 1, 2]).flat(), 3, 4, 5])
+  road.computeBoundingSphere()
+  const indexed = new Mesh(road, material)
+  t.after(() => road.dispose())
   const shop = new Mesh(new PlaneGeometry(6, 6), new MeshStandardMaterial({ map }))
   shop.position.z = -45
   shop.updateMatrixWorld()
-  opaque.push(paving, paving, shop)
+  opaque.push(paving, indexed, shop)
   const sample = async () => {
     now += 150
     camera.updateProjectionMatrix()
@@ -129,11 +143,12 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   await sample()
   await sample()
   assert.equal(requests.length, 0)
+  opaque.shift()
   camera.zoom = 4
   await sample()
   await sample()
   assert.deepEqual(active(), files.slice(0, 2))
-  opaque.splice(0, 2)
+  opaque.shift()
   now += 1600
   await sample()
   assert.deepEqual(active(), [files[0], files[2]])
