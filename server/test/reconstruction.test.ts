@@ -428,6 +428,29 @@ test('A downhill jump off Crusoe steps lands on the bank without obstructing the
   }
 })
 
+test('Jumping down the Hills Road steps keeps the walker off the retaining wall', () => {
+  const x = 1223.68,
+    z = 1508.79
+  const eye = { x, y: walkHeight(x, z) + standingEyeHeight, z }
+  const ray = new R.Ray(eye, { x: 0.91, y: 0, z: -0.415 })
+  assert.equal(world.castRay(ray, 1.4, true, R.QueryFilterFlags.EXCLUDE_SENSORS), null)
+  for (const [dx, dz] of [
+    [0, 4],
+    [3.1, 2.5],
+  ]) {
+    const a = walker(x, z, walkHeight(x, z) + 0.06)
+    try {
+      for (let i = 0; i < 12; i++) a.step(0, 0)
+      for (let i = 0; i < 34; i++) a.step(dx, dz, i === 0, 2.2)
+      for (let i = 0; i < 60; i++) a.step(0, 0, false, 2.2)
+      const y = regionalDeckHeight(a.p.x, a.p.z)
+      assert.ok(y !== undefined && Math.abs(a.p.y - y) < 0.08)
+    } finally {
+      a.finish()
+    }
+  }
+})
+
 test('The Victoria Avenue towpath stays below the deck and stops at the riverbank', () => {
   const x = 564,
     z = -1017.6

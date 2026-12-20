@@ -294,6 +294,36 @@ test('Equiano lookouts and the Elizabeth stair stay attached through the outer r
   near(regionalDeckHeight(1682.48, -1130.54), 2.95, 0.01)
 })
 
+test('The riverside and Hills Road stairs follow their treads through each turn', () => {
+  for (const id of ['w1131980869', 'w127722320', 'w127722319', 'w1131980868', 'w108856416', 'w272542830']) {
+    const f = way(id)
+    let previous: number | undefined
+    let treads = 0
+    const k = {
+      rod() {},
+      cyl() {},
+      tri(a: XYZ, b: XYZ, c: XYZ, finish: string) {
+        if (finish !== 'stone:#bfb9a9') return
+        treads++
+        // At most half a 15 cm riser, plus a small ground crossfall.
+        for (const [x, y, z] of [a, b, c]) near(regionalDeckHeight(x, z), y, 0.09)
+      },
+    } as unknown as Kit
+    for (let i = 0; i < f.points.length - 1; i++) {
+      const section = roadSection(f, i)
+      assert.ok(bridgeRibbon(k, f, i, section, 'flags:#e3dacc', false))
+      const n = Math.ceil(section.d / 0.1)
+      for (let j = 0; j <= n; j++) {
+        const [x, , z] = section.point(j / n, 0, 0)
+        const y = regionalDeckHeight(x, z)
+        assert.ok(y !== undefined && Math.abs(y - (previous ?? y)) < 0.06, id + ' disconnected')
+        previous = y
+      }
+    }
+    if (f.tags.highway === 'steps') assert.ok(treads > 30, id + ' missing treads')
+  }
+})
+
 test('The rendered Wren, Sighs and Carter floors, rails, covers and arch follow their profiles', (t) => {
   t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
   const k = new Kit()

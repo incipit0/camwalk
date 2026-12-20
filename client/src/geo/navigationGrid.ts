@@ -170,7 +170,11 @@ export function navigationGrid() {
             if (upper === undefined) {
               if (!(flags & underneath)) continue
               id += count
-            } else if (flags & guard && !(flags & slender)) continue
+            } else if (flags & guard) {
+              // A walker on a narrow deck can use its projected centreline.
+              // From the pavement that cell can lie across a handrail.
+              if (pinnedDeck === undefined || !(flags & slender)) continue
+            }
             if (Math.abs((upper ?? terrainHeight(xAt(id), zAt(id))) - level) >= 2 * axisHeight) continue
           } else {
             if (flags & (tracks | guard)) continue

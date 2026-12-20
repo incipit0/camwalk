@@ -441,14 +441,15 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       const start = corners[i],
         end = corners[j]
       absoluteWall([start[0], start[2]], [end[0], end[2]], start[1] + rail, under[i], end[1] + rail, under[j])
-      // A downhill jump can clear a descending handrail. Only guard
-      // the extra height if the flight ends directly beside water.
+      // A downhill jump can clear a descending handrail. Guard flights
+      // at the water and beside the retaining wall on Hills Road.
       if (way.tags.highway === 'steps') {
         const [low, high] = start[1] < end[1] ? [start, end] : [end, start]
-        if (high[1] > low[1] + 0.01 && onWater(low[0], low[2], 0)) {
+        const wet = onWater(low[0], low[2], 0)
+        if (high[1] > low[1] + 0.01 && (wet || way.id === 'w108856416')) {
           const top = high[1] + rail
           stairGuards.push(high[0], top, high[2], low[0], low[1] + rail, low[2], low[0], top, low[2])
-          wetSteps.push({ foot: [low[0], low[2]], top })
+          if (wet) wetSteps.push({ foot: [low[0], low[2]], top })
         }
       }
     }

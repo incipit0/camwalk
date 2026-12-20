@@ -57,7 +57,11 @@ function canopy(k: Kit, a: Point, b: Point, c: Point, d: Point, cover: number) {
 
 // Keep the smooth walking plane midway through each visible riser.
 function steps(k: Kit, a: Point, b: Point, c: Point, d: Point) {
-  const count = Math.ceil(Math.abs(a[1] - d[1]) / 0.15)
+  // A mapped flight can include its level turn and lower apron.
+  // Keep those surfaces continuous on the same collision diagonal.
+  const rise = Math.max(Math.abs(a[1] - d[1]), Math.abs(b[1] - c[1]))
+  if (rise < 0.12 * Math.hypot(a[0] - d[0], a[2] - d[2])) return quad(k, a, b, c, d, 'stone:#bfb9a9')
+  const count = Math.ceil(rise / 0.15)
   let l = a,
     r = b
   for (let i = 0; i < count; i++) {

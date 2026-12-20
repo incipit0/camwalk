@@ -1341,7 +1341,31 @@ test('A route or a teleport close to the parapet stays on the intended side of t
   const lower = land(towpath, 1.2)
   assert.ok(lower.p.y < walkHeight(...towpath) - 3)
 })
-test('Routes on Victoria Avenue and its towpath use the ramp even at identical map positions', () => {
+test('Guided walks reach Victoria Avenue and Hills Road through the side steps', () => {
+  // The two Victoria flights join separate paths. On Hills Road the
+  // level return is part of the same way as the steps.
+  const points = (id: string) => region.roads.find((f) => f.id === id)!.points
+  for (const [id, landing] of [
+    ['w1131980869', 'w127722320'],
+    ['w127722319', 'w1131980868'],
+    ['w108856416', 'w108856416'],
+  ]) {
+    const [foot, turn] = points(id)
+    const top = points(landing).at(-1)!
+    assert.ok(walkHeight(...top) > walkHeight(...foot) + 2, id)
+    assert.equal(land(turn).snapped, false, id)
+    for (const [a, b] of [
+      [foot, top],
+      [top, foot],
+    ]) {
+      const path = walkingRoute(a, b)
+      const length = path.slice(1).reduce((s, p, i) => s + distance(path[i], p), 0)
+      assert.ok(path.length && length < distance(foot, turn) + distance(turn, top) + 3, id)
+      assertGuidedWalk(a, b, 5.5, id)
+    }
+  }
+})
+test('Victoria Avenue and its towpath connect by the steps even at identical map positions', () => {
   const here: Vec2 = [564, -1017.6]
   const upper = walkHeight(...here),
     lower = walkHeight(...here, 1.16)
@@ -1355,7 +1379,7 @@ test('Routes on Victoria Avenue and its towpath use the ramp even at identical m
   ]) {
     const path = walkingRoute(here, here, from, to)
     const length = path.slice(1).reduce((s, p, i) => s + distance(path[i], p), 0)
-    assert.ok(length > 65 && length < 130, 'unexpected crossing distance ' + length)
+    assert.ok(length > 40 && length < 60, 'unexpected crossing distance ' + length)
     const end = assertGuidedWalk(here, here, 5.5, 'towpath to bridge or back', from, to)
     assert.ok(Math.abs(end.y - to) < 0.1)
   }
@@ -1382,6 +1406,15 @@ function assertStairRun(top: Vec2, foot: Vec2) {
     assert.ok(travelled >= length - 0.15, 'did not reach the foot of the stairs')
   }
 }
+test('A map pin beside the Hills Road steps stays outside the handrail', () => {
+  const pin: Vec2 = [1226.97, 1511.51]
+  const path: Vec2 = [1230, 1514.05]
+  const cell = snapDestination(pin)
+  assert.ok(cell && distance(pin, cell) < 1)
+  assert.ok(Math.abs(walkHeight(...cell) - walkHeight(...pin)) < 0.1)
+  assertGuidedWalk(pin, path, 5.5, 'away from the handrail')
+  assertGuidedWalk(path, pin, 5.5, 'towards the handrail')
+})
 test('Jesus Lock stays directly connected across the 1.65 m footbridge', () => {
   const way = region.roads.find((way) => way.id === 'w30335817')!
   const a = way.points[0],

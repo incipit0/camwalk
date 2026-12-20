@@ -310,7 +310,27 @@ function makeDeck(roads: Map<string, Feature>, profile: Profile) {
     }
     if (way.id === 'w4241931') gate(-1, 1 + 3.2, 1 + 5.2, (a, b) => millSteps(roads, a, b))
     if (way.id === 'w3709356') gate(1, 1 + 2.4, 1 + 4.04, (a, b) => carterSteps(roads, a, b))
-    if (way.id === 'w42282141') branch(1, 1, (a, b) => elizabethSteps(roads, a, b))
+    if (way.id === 'w42282141') branch(1, 1, (a, b) => sideFlight(roads, a, b, 'w272542830', 'w272542825'))
+    if (way.id === 'w1558210078')
+      gate(-1, 1 + 11.23, 1 + 13.07, (a, b) => sideFlight(roads, a, b, 'w108856416'))
+    if (way.id === 'w3986910') {
+      // Victoria Avenue. Both paths meet on the approach above the
+      // towpath. The 1 m last-return DSM puts each flight partly on
+      // the mapped footway. Estimate the tread ends between its breaks
+      // in grade, tying to the modelled road and the lower approach.
+      gate(1, 1 + 7.01, 1 + 8.85, (a, b) =>
+        sideFlight(roads, a, b, 'w1131980869', 'w127722320', {
+          foot: [551.7, 1.83, -1009.2],
+          turn: [557.2, -1008.0],
+        })
+      )
+      gate(-1, 1 + 8.64, 1 + 10.48, (a, b) =>
+        sideFlight(roads, a, b, 'w127722319', 'w1131980868', {
+          foot: [575.2, 1.72, -1004.06],
+          turn: [569.05, -1005.5],
+        })
+      )
+    }
     if (way.id === 'w43790734') {
       branch(-1, 1, (a, b) => lookout(roads, 'w24493056', a, b))
       branch(1, 4, (a, b) => lookout(roads, 'w24493055', a, b))
@@ -445,9 +465,9 @@ function connection(
   open = false,
   index = 0
 ) {
-  const pieces = spans.get(way) ?? [[]]
+  const pieces: Strip[][] = spans.get(way) ?? []
   spans.set(way, pieces)
-  const parts = pieces[index]
+  const parts = (pieces[index] ??= [])
   const bottom = ([x, y, z]: Point) => (open ? y : terrainHeight(x, z)) - regionalDeckDepth
   register(parts, {
     a,
@@ -479,20 +499,57 @@ function lookout(roads: Map<string, Feature>, id: string, a: Point, b: Point) {
     connection(loop, ring[i], ring[(i + 7) % 8], [x, y, z], ring[i + 1], i === 0 ? 0 : 5, true, i)
 }
 
-function elizabethSteps(roads: Map<string, Feature>, a: Point, b: Point) {
-  const landing = roads.get('w272542825')!,
-    stairs = roads.get('w272542830')!
-  const axis = { ...stairs, points: [landing.points[1], landing.points[0], stairs.points[0]] }
+// The upper path and the stair share one mitred turn. Follow the
+// surveyed way down from the deck edge to the actual ground at each
+// foot. At Hills Road the upper return is part of the same way.
+function sideFlight(
+  roads: Map<string, Feature>,
+  a: Point,
+  b: Point,
+  stairId: string,
+  landingId?: string,
+  survey?: { foot: Point; turn: Vec2 }
+) {
+  const stairs = roads.get(stairId)!,
+    landing = landingId ? roads.get(landingId)! : stairs
+  const [start, corner, end] = stairs.points
+  const foot: Vec2 = survey ? [survey.foot[0], survey.foot[2]] : start
+  const turn = survey?.turn ?? corner
+  const axis = { ...stairs, points: [landingId ? landing.points[1] : end, turn, foot] }
   const { point, half } = roadSection(axis, 1)
+  // At Hills Road the inside edge follows the retaining wall. A
+  // symmetric flight would leave a narrow pocket between the two.
+  const inner = stairs.id === 'w108856416' ? 1.5 : half
   const y = (a[1] + b[1]) / 2
   const l = point(0, -half, y),
-    r = point(0, half, y)
-  connection(landing, a, b, r, l, 3, true)
+    r = point(0, inner, y)
+  const open = landing.tags.bridge === 'yes',
+    index = landingId ? 0 : 1
+  connection(landing, a, b, r, l, 3, open, index)
   const base = (offset: number): Point => {
     const [x, , z] = point(1, offset, 0)
-    return [x, terrainHeight(x, z) + 0.032, z]
+    return [x, survey?.foot[1] ?? terrainHeight(x, z) + 0.032, z]
   }
-  connection(stairs, l, r, base(half), base(-half), 3)
+  const d = base(-half),
+    c = base(inner)
+  // Keep the first tread square. A mitre carried straight into the
+  // stair can put the centre of a tread 24 cm above its collision plane.
+  const run = Math.min(Math.hypot(l[0] - d[0], l[2] - d[2]), Math.hypot(r[0] - c[0], r[2] - c[2])) - 0.15
+  const t = run / length(foot, turn)
+  const head = ([x, , z]: Point): Point => [x + (turn[0] - foot[0]) * t, y, z + (turn[1] - foot[1]) * t]
+  const left = head(d),
+    right = head(c)
+  connection(landing, l, r, right, left, 3, open, index)
+  connection(stairs, left, right, c, d, 3)
+  if (survey) {
+    // The mapped way includes a gently sloping apron before the flight.
+    const approach = roadSection(stairs, 0)
+    const toe = (offset: number): Point => {
+      const [x, , z] = approach.point(0, offset, 0)
+      return [x, terrainHeight(x, z) + 0.032, z]
+    }
+    connection(stairs, d, c, toe(-half), toe(half), 3)
+  }
 }
 
 // Only the first 5.17 m of the mapped steps descend. The second leg
@@ -543,6 +600,11 @@ function build() {
     'w24493055.2',
     'w24493056',
     'w24493056.2',
+    'w108856416',
+    'w1131980869',
+    'w127722320',
+    'w127722319',
+    'w1131980868',
     'w272542825',
     'w272542830',
   ])
