@@ -257,11 +257,22 @@ function bakeFittings(batches: Batch[], root: T.Group) {
   return baked
 }
 
+function faceColours(rgb: Float32Array, compact: boolean) {
+  if (!compact) return new T.Float32BufferAttribute(rgb, 3)
+  const packed = new Uint16Array(rgb.length)
+  for (let i = 0; i < rgb.length; i++) {
+    const c = rgb[i]
+    if (c < 0 || c > 1) return new T.Float32BufferAttribute(rgb, 3)
+    packed[i] = Math.round(c * 65535)
+  }
+  return new T.BufferAttribute(packed, 3, true)
+}
+
 // Kit faces are non-indexed. Three normalizes each of the three copies
 // separately. Round the cross product to float first, just as its buffer
 // does, and normalize each triangle only once.
-function faceNormals(positions: ArrayLike<number>) {
-  const normals = new Float32Array(positions.length)
+function faceNormals(positions: ArrayLike<number>, compact: boolean) {
+  const normals = compact ? new Int16Array(positions.length) : new Float32Array(positions.length)
   const a = new T.Vector3(),
     b = new T.Vector3(),
     c = new T.Vector3()
@@ -272,11 +283,12 @@ function faceNormals(positions: ArrayLike<number>) {
       .sub(b)
       .cross(a)
     c.set(Math.fround(c.x), Math.fround(c.y), Math.fround(c.z)).normalize()
+    if (compact) c.multiplyScalar(32767).round()
     normals[i] = normals[i + 3] = normals[i + 6] = c.x
     normals[i + 1] = normals[i + 4] = normals[i + 7] = c.y
     normals[i + 2] = normals[i + 5] = normals[i + 8] = c.z
   }
-  const attribute = new T.BufferAttribute(normals, 3)
+  const attribute = new T.BufferAttribute(normals, 3, compact)
   attribute.needsUpdate = true
   return attribute
 }
@@ -680,11 +692,17 @@ export class Kit {
     })
     if (tiles?.children.length) this.root.add(tiles)
     this.faces.forEach(({ count, positions, colors, uv }, finish) => {
+      // These finishes use only vertex tint in the walk. Keep full attributes
+      // for exports, atlas work, textured masonry and surveyed road surfaces.
+      const plain =
+        progressiveTextures &&
+        this.scope === 'district' &&
+        (finish === 'matte' || finish === 'metal' || finish === 'light')
       const geometry = new T.BufferGeometry()
       geometry.setAttribute('position', new T.Float32BufferAttribute(positions.subarray(0, count * 9), 3))
-      geometry.setAttribute('color', new T.Float32BufferAttribute(colors.subarray(0, count * 9), 3))
-      geometry.setAttribute('normal', faceNormals(geometry.attributes.position.array))
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
+      geometry.setAttribute('color', faceColours(colors.subarray(0, count * 9), plain))
+      geometry.setAttribute('normal', faceNormals(geometry.attributes.position.array, plain))
+      if (!plain) geometry.setAttribute('uv', new T.Float32BufferAttribute(uv.subarray(0, count * 6), 2))
       add(geometry, finish)
     })
     return this.root

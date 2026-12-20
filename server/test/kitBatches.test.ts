@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
 import { build, disposeGroup, Kit } from '../../client/src/three/kit'
+import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
 function frustum(camera: T.Camera) {
   camera.updateMatrixWorld()
@@ -255,4 +256,53 @@ test('Growing face buffers preserve kerb precision, winding and exact Three norm
   assert.deepEqual(mesh.geometry.attributes.uv.array, new Float32Array(uv))
   geometry.dispose()
   disposeGroup(group)
+})
+
+test('Live plain Kit triangles keep their geometry and pack only the attributes read in the walk', (t) => {
+  const make = (scope: 'district' | 'building' = 'district') => {
+    const kit = new Kit(scope)
+    for (const tint of ['#725232', 'metal:#a67753', '!#ffa623', 'glass:#783424']) {
+      kit.tri([1, 2, 3], [4, 2, 8], [0, 1, 2], tint, [
+        [2, 1],
+        [3, 4],
+        [8, 7],
+      ])
+    }
+    const model = kit.finish()
+    t.after(() => disposeGroup(model))
+    return model.children.map((object) => {
+      assert.ok(object instanceof T.Mesh)
+      return object
+    })
+  }
+  const full = make()
+  t.after(beginTextureDetail())
+  const live = make()
+  const exported = make('building')
+  for (const [i, mesh] of live.entries()) {
+    const source = full[i].geometry.attributes
+    const data = mesh.geometry.attributes
+    assert.deepEqual(data.position.array, source.position.array)
+    for (const key of ['position', 'normal', 'color', 'uv']) {
+      assert.deepEqual(exported[i].geometry.attributes[key].array, source[key].array)
+      if (i === 3) assert.deepEqual(data[key].array, source[key].array)
+    }
+    if (i === 3) continue
+    assert.equal(
+      Object.values(mesh.material).some((p) => p instanceof T.Texture),
+      false
+    )
+    assert.equal(mesh.material.onBeforeCompile, T.Material.prototype.onBeforeCompile)
+    assert.equal(data.uv, undefined)
+    assert.ok(data.normal.normalized && data.normal.array instanceof Int16Array)
+    assert.ok(data.color.normalized && data.color.array instanceof Uint16Array)
+    for (const [key, scale] of [
+      ['normal', 32767],
+      ['color', 65535],
+    ] as const) {
+      for (let j = 0; j < source[key].array.length; j++) {
+        assert.ok(Math.abs(data[key].array[j] / scale - source[key].array[j]) <= 0.5 / scale + 1e-7)
+      }
+    }
+  }
 })
