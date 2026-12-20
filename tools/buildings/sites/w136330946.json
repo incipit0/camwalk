@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "The Mill",
+      "address": "14 Mill Lane",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Mill_Public_House.jpg",
+      "windows": "From the Granta Place corner east along Mill Lane, the 3 September 2017 view shows a dark sash, a framed menu, the recessed doorway under THE MILL and another sash. The dark plinth breaks at the step. Five upper windows sit below three dormers."
+    }
+  ],
+  "issues": [
+    "Historic England lists 13 and 14 Mill Lane together at https://historicengland.org.uk/listing/the-list/list-entry/1126140. The pub uses 14 Mill Lane. The tiled roof has one dormer on the Granta Place return.",
+    "The 10 July 2015 view of Granta Place and the 23 May 2026 view across the pond show the painted roundel and flower boxes. People hide much of the lower wall. See client/public/mill-lane/credits.html for both photographs.",
+    "The reveal depth, threshold height and bay widths are estimates. The two freestanding boards in the 2017 photograph obscure the base of the wall.",
+    "The two dark doors farther east have no confirmed use. The 2015 view supplies the positions of the two windows and lintel on Granta Place. In the 2026 image the menu case is left of that door. The obscured lower panels reuse clear portions of the Mill Lane image."
+  ],
+  "lastVerified": "2026-12-20"
+}

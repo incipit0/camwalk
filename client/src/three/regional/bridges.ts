@@ -181,7 +181,21 @@ export function bridgeRibbon(
       s = lower(c),
       t = lower(d)
     const fascia = finish.split(':')[0] + ':#8b8274'
-    quad(k, a, b, c, d, finish)
+    if (f.tags.surface === 'wood') {
+      // Quayside to Jesus Green. Stretch the joint-free width of one
+      // column of the shared paving scan into a weathered grain. Its
+      // three rows per 1.74 m repeat give three estimated 15 cm boards.
+      // Project along the way to keep the joints straight across mitres.
+      const [x, z] = f.points[index]
+      const [u, v] = f.points[index + 1]
+      const uv = ([p, , q]: Point, across: number): [number, number] => [
+        across,
+        (((p - x) * (u - x) + (q - z) * (v - z)) * 1.74) / (section.d * 0.45),
+      ]
+      const grain = 'pavement:#c6a88b'
+      k.tri(a, b, c, grain, [uv(a, 0.19), uv(b, 0.54), uv(c, 0.54)])
+      k.tri(a, c, d, grain, [uv(a, 0.19), uv(c, 0.54), uv(d, 0.19)])
+    } else quad(k, a, b, c, d, finish)
     quad(k, l, t, s, r, fascia)
     quad(k, a, d, t, l, fascia)
     quad(k, c, b, r, s, fascia)

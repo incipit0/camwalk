@@ -7,7 +7,7 @@ import { Model } from './Model'
 import { millQuayDetail } from './millQuay'
 import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
-import { buildingLevel } from './foundations'
+import { buildingLevel, wallFooting } from './foundations'
 import { millGate, millLanding, millSlots, millOffice, millOfficeWall, terrainHeight } from '@camwalk/shared'
 
 // Mapped edges of 14 Mill Lane, clockwise from the eastern end of the
@@ -26,18 +26,38 @@ function walls() {
   street.patch(north, 0, 0.155, 0, 6.6, [1, 313, 83, 304, 79, 514, 1, 512])
   street.patch(north, 0.155, 0.31, 0, 6.6, [1, 313, 83, 304, 79, 514, 1, 512])
   street.patch(north, 0.31, 1, 0.45, 6.6, [91, 305, 747, 164, 770, 544, 82, 499])
-  street.patch(north, 0.31, 0.454, 0.43, 2.78, [283, 417, 391, 417, 390, 504, 280, 502], 0.075)
-  // Separate shop windows on Granta Place and the painted sign above.
+  // Patch the passer-by and the two half boards at the plinth with
+  // nearby clear wall, leaving both of the eastern doors in place.
+  street.patch(north, 0.383, 0.466, 0.429, 2.79, [676, 393, 746, 389, 749, 495, 676, 494], 0.066)
+  street.patch(north, 0.345, 0.381, 0.61, 2.68, [107, 438, 121, 436, 117, 509, 101, 508], 0.073)
+  street.patch(north, 0.698, 0.737, 0.432, 1.08, [319, 489, 351, 489, 350, 518, 319, 517], 0.066)
+  street.patch(north, 0.872, 0.895, 0.431, 0.957, [443, 494, 476, 494, 476, 522, 443, 522], 0.066)
+  // The Granta Place ground floor is obscured in both views. Use the
+  // two window positions and lintel in the 2015 photo, the menu left
+  // of the door in 2026 and unobscured finishes from the north face.
   pond.patch(west, 0, 1, 2.86, 6.6, [400, 244, 915, 233, 917, 384, 402, 390])
-  street.patch(west, 0, 0.404, 0.405, 2.879, [171, 417, 314, 414, 312, 513, 170, 507])
-  street.patch(west, 0.404, 1, 0.405, 2.879, [478, 394, 726, 391, 733, 540, 478, 525])
+  for (let i = 0; i < 5; i++)
+    street.patch(
+      west,
+      i / 5,
+      (i + 1) / 5,
+      0.417,
+      2.86,
+      i % 2 ? [748, 414, 673, 416, 675, 503, 753, 503] : [673, 416, 748, 414, 753, 503, 675, 503]
+    )
+  street.patch(west, 0.175, 0.255, 0.965, 2.862, [603, 398, 661, 396, 665, 497, 605, 495], 0.064)
+  street.patch(west, 0.668, 0.752, 0.899, 2.69, [402, 412, 439, 407, 440, 496, 400, 495], 0.064)
+  street.patch(west, 0.356, 0.403, 1.107, 1.833, [558, 452, 591, 451, 592, 501, 560, 501], 0.064)
+  // Continue the recessed doors below the bottom of each main sheet.
+  for (const { wall, left, right, step, lintel } of entrances)
+    street.patch(wall, left, right, step, lintel, [499, 404, 540, 403, 540, 536, 499, 534], 0.072)
   // Keep the painted fascia from the clear end of the 2026 photo.
   // Letter it at street resolution in ticketHatch, above the open bays.
   const name = new Panels(960, 640)
   for (const side of [-1, 1]) {
     const pane = (depth: number, halfWidth: number): Wall => [
-      [-107.02 + side * depth, 276.89 + side * halfWidth],
-      [-107.02 + side * depth, 276.89 - side * halfWidth],
+      [millOffice.x + side * depth, millOffice.z + side * halfWidth],
+      [millOffice.x + side * depth, millOffice.z - side * halfWidth],
     ]
     name.patch(pane(1.46, 2.35), 0, 1, 2.401, 2.89, [747, 452, 795, 450, 795, 472, 747, 474], 0.012)
     // Restrict the reflected sky to the fanlights.
@@ -72,12 +92,103 @@ function flowerBox(k: Kit, left: number, right: number) {
       )
   }
 }
+// The Mill, w136330946. Keep the building on one datum. The street
+// rises to the east and along Granta Place so the two thresholds have
+// different offsets. Entrance depths and the obscured return are estimates.
+const entrances = [
+  { wall: north, left: 0.83, right: 0.865, step: 0.275, lintel: 2.81 },
+  { wall: west, left: 0.428, right: 0.508, step: 0.222, lintel: 2.438 },
+]
+function pubDoor(k: Kit, entrance: (typeof entrances)[number], span: number) {
+  const { wall, left, right, step, lintel } = entrance
+  const x = ((left + right) * span) / 2
+  const half = ((right - left) * span) / 2
+  const foot = wallFooting(wall[0], wall[1], buildingLevel('w136330946'), -0.019)
+  function plinth(a: number, b: number) {
+    k.box((a + b) / 2, (foot + 0.443) / 2, 0.036, b - a, 0.443 - foot, 0.129, 'brick:#615a52')
+  }
+  plinth(0, x - half - 0.16)
+  plinth(x + half + 0.16, span)
+  k.at(x, 0, 0, 0, () => {
+    const width = 2 * half + 0.328
+    const h = lintel - step
+    k.box(0, (foot + step) / 2, 0.11, width, step - foot, 0.228, 'stone:#ae9b85')
+    k.box(0, step - 0.028, 0.214, width + 0.012, 0.056, 0.052, 'stone:#cebea7')
+    for (const side of [-1, 1]) {
+      // Deep painted jambs and the small inset stop around the door.
+      k.box(side * (half + 0.078), step + h / 2, 0.114, 0.172, h, 0.142, ink)
+      k.box(side * (half - 0.015), step + h / 2, 0.093, 0.044, h, 0.044, '#4e4539')
+      k.box(side * (half + 0.078), step + 0.116, 0.12, 0.193, 0.232, 0.17, ink)
+    }
+    k.box(0, lintel + 0.014, 0.119, width + 0.046, 0.092, 0.162, wall === north ? ink : 'stone:#aca79a')
+    k.box(0, lintel - 0.326, 0.093, width - 0.29, 0.061, 0.062, ink)
+    k.box(0, step + 0.074, 0.083, width - 0.338, 0.112, 0.036, 'metal:#775f39')
+    k.rod(-half + 0.113, 1.206, 0.139, -half + 0.113, 1.443, 0.139, 0.014, brass)
+    for (const y of [1.206, 1.443]) k.rod(-half + 0.113, y, 0.082, -half + 0.113, y, 0.139, 0.014, brass)
+    if (wall === north) {
+      k.box(0, 3.108, 0.11, 1.46, 0.413, 0.135, ink)
+      for (const y of [2.917, 3.319]) k.box(0, y, 0.129, 1.542, 0.042, 0.185, ink)
+      k.sign(0, 3.141, 0.183, 1.052, 0.303, 'THE MILL', 'transparent', '#f2eee4', 0, {
+        border: false,
+        font: 'Arial,sans-serif',
+        weight: 500,
+        tracking: 0.033,
+        height: 0.61,
+        pixelsPerMetre: 184,
+      })
+    }
+  })
+}
+function menuCase(k: Kit, x: number, w: number, y: number, h: number) {
+  const frame = '#643624'
+  for (const s of [-1, 1]) {
+    k.box(x + (s * w) / 2, y, 0.094, 0.062, h, 0.097, frame)
+    k.box(x, y + (s * h) / 2, 0.1, w + (s > 0 ? 0.153 : 0.07), 0.069, s > 0 ? 0.166 : 0.097, frame)
+  }
+}
+
+function sash(k: Kit, x: number, width: number, bottom: number, top: number) {
+  // Keep the dark room in the photograph behind the glazing bars.
+  const y = (bottom + top) / 2
+  k.box(x, bottom, 0.111, width + 0.135, 0.091, 0.162, ink)
+  for (const side of [-1, 1]) {
+    k.box(x + (side * (width - 0.053)) / 2, y, 0.074, 0.058, top - bottom, 0.064, ink)
+    k.box(x + (side * (width - 0.1)) / 6, y, 0.089, 0.019, top - bottom, 0.018, ink)
+  }
+  k.box(x, y, 0.08, width - 0.1, top - bottom - 0.09, 0.009, 'plateGlass:#506268')
+  k.box(x, y, 0.096, width, 0.051, 0.049, ink)
+}
+
 function house(k: Kit) {
-  for (const wall of [north, west]) {
+  for (const entrance of entrances) {
+    const { wall } = entrance
     const [a, b] = wall,
       w = length(a, b)
     k.at(a[0], 0, a[1], yawOf(a, b), () => {
-      k.box(w / 2, 0.212, 0.036, w, 0.462, 0.129, 'brick:#6f6055')
+      pubDoor(k, entrance, w)
+      if (wall === north) {
+        // Both eastern openings are above the main threshold. Keep
+        // them unlettered as their use is uncertain.
+        for (const [r, bottom, top] of [
+          [0.363, 0.61, 2.68],
+          [0.565, 0.462, 2.598],
+        ]) {
+          const x = r * w
+          k.box(x, bottom - 0.064, 0.071, 1.173, 0.128, 0.215, 'stone:#837568')
+          for (const side of [-1, 1])
+            k.box(x + side * 0.528, (top + bottom) / 2, 0.096, 0.132, top - bottom, 0.117, ink)
+          k.box(x, top, 0.102, 1.225, 0.107, 0.137, ink)
+        }
+        menuCase(k, 0.887 * w, 0.742, 1.427, 0.982)
+        sash(k, 0.485 * w, 1.061, 0.731, 2.525)
+        sash(k, 0.638 * w, 1.061, 0.851, 2.632)
+        sash(k, 0.765 * w, 1.012, 0.951, 2.802)
+        sash(k, 0.926 * w, 1.032, 1.108, 2.866)
+      } else {
+        menuCase(k, 0.379 * w, 0.504, 1.472, 0.699)
+        sash(k, 0.215 * w, 0.894, 0.98, 2.862)
+        sash(k, 0.71 * w, 0.946, 0.926, 2.69)
+      }
       k.box(w / 2, 6.557, 0.064, w, 0.133, 0.304, ink)
       k.rod(0, 6.544, 0.247, w, 6.544, 0.247, 0.081, ink)
       for (const x of wall === north ? [0.315 * w, w - 0.193] : [0.144, w - 0.201]) {
@@ -97,7 +208,8 @@ function house(k: Kit) {
       } else {
         flowerBox(k, 0.033 * w, 0.454 * w)
         flowerBox(k, 0.676 * w, 0.97 * w)
-        for (const x of [0.565, 0.821]) k.box(x * w, 4.552, 0.078, x < 0.7 ? 1.02 : 0.653, 0.079, 0.243, ink)
+        k.box(0.584 * w, 4.329, 0.078, 1.021, 0.079, 0.243, ink)
+        k.box(0.825 * w, 4.979, 0.078, 0.654, 0.079, 0.243, ink)
       }
       // Projecting dormers on the red tile roof.
       for (const u of wall === north ? [0.405, 0.618, 0.796] : [0.226]) {

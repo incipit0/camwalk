@@ -738,6 +738,40 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
     band(inner, 0.44, level, grey)
     band(0.44, 0.61, level, 'stone:#9c907e', 0.13)
     band(0.61, far, 0.13, 'grass:#879056')
+  } else if (
+    side === -1 &&
+    ((road === southRoad.w143476477 && from[0] < -96) ||
+      road === southRoad.w762083762 ||
+      (road === southRoad.w3993079 && to[1] < 278))
+  ) {
+    // The Mill w136330946. The short returns would otherwise clip the
+    // footway well short of the pub. Match each back edge at the same
+    // estimated point just inside its mapped wall. Keep the kerb fixed.
+    const back = (p: V, edge: Edge, lift: number): V => {
+      const y = 0.032 + lift * 0.73
+      if (p[0] > -95 || p[2] > 279) return edge(far, y)
+      if (p[2] < 272) return [-94.84, y, 277.02]
+      if (p[2] < 273) return [-97.14, y, 277.64]
+      if (p[2] < 276) return [-98.49, y, 277.98]
+      return [-98.23, y, 278.58]
+    }
+    const l = back(start, a, liftA),
+      r = back(end, b, liftB)
+    const i = a(inner, level + liftA),
+      j = b(inner, level + liftB)
+    // Continue the sett courses parallel to the frontage, as in
+    // mill-lane/north.jpg, then resume the pale flags on Granta Place.
+    const surface = treatment === 'granta' ? york : setts
+    const uv = ([x, , z]: V): Vec2 => [0.963 * x - 0.269 * z, 0.269 * x + 0.963 * z]
+    const face = (a: V, b: V, c: V) => k.tri(a, b, c, surface, [uv(a), uv(b), uv(c)])
+    face(i, l, r)
+    face(i, r, j)
+    if (treatment === 'granta') {
+      // The long verge rejoins the wall five metres beyond this mitre.
+      const corner: V = [-97.94, l[1], 279.54]
+      face(l, corner, r)
+      face(l, [-96.62, l[1], 284.125], corner)
+    }
   } else if (far > inner && (liftA || liftB)) {
     // The upper courses follow the kerb down to each lowered crossing.
     // Keep the back edge closed where the flags run past a garden entrance.

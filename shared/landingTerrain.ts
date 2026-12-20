@@ -100,11 +100,12 @@ export function settleLanding(x: number, z: number, ground: number) {
     // The upper reach is impounded in the survey. Keep one navigable
     // water level and ease the difference into the Granta Place bank.
     const d = Math.max(-u - 2.6, u - southPier.length - 2.6, southPier.back - v - 2, v - 4)
-    // Keep the 1.55–1.65 m cycle approach w5236363 out of the bank
-    // taper. Measure from the end of the stage around its dry corner,
-    // with the channel side and the pier itself unchanged.
-    const bank = Math.hypot(Math.max(0, -u - 2.6), Math.max(0, southPier.back - v - 2))
-    const incline = Math.min(1, bank / (7 + Math.max(0, u) * 0.25))
+    // The dry link w1364617547 runs 7.4 m from cycleway w5236363.
+    // Taper along it separately from the bank. The last 2.1 m cover
+    // the grid vertices supporting the north end of the pontoon.
+    const approach = Math.max(0, -u - 2.1) / 7.5
+    const bank = Math.max(0, southPier.back - v - 2) / (7 + Math.max(0, u) * 0.25)
+    const incline = Math.min(1, Math.hypot(approach, bank))
     ground = Math.max(blend(ground, 0.12, d / 12), 0.12 + (ground - 0.12) * incline)
   }
   return ground

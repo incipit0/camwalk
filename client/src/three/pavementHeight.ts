@@ -288,13 +288,16 @@ export function eachPavementTriangle(emit: Emit) {
     const a = vertex(i),
       b = vertex(i + 3),
       c = vertex(i + 6)
+    // Resolve the 18 cm kerbs opposite Mill Pond where long mitres
+    // cross the 1 m bank inset and the Granta Place turn.
+    const width = a[0] > -101 && a[0] < -70 && a[2] > 268 && a[2] < 330 ? 0.15 : 0.5
     // The quay and bridge approaches change grade abruptly at the bank.
     if (
       a[0] >= -235 &&
       a[0] <= 42 &&
       a[2] >= 165 &&
       a[2] <= 334 &&
-      signedArea(a, b, c) ** 2 > 0.25 * Math.max(length2(a, b), length2(b, c), length2(c, a))
+      signedArea(a, b, c) ** 2 > width * width * Math.max(length2(a, b), length2(b, c), length2(c, a))
     )
       drapeTriangle(a, b, c, emit)
     else support(a, b, c, terrainHeight(a[0], a[2]), terrainHeight(b[0], b[2]), terrainHeight(c[0], c[2]), emit)
