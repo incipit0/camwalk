@@ -26,6 +26,22 @@ test('Jesus Lane turns the north footway into Bridge Street and keeps the Sidney
   assert.ok(west > 0.03 && Math.abs(west - east) < 0.005)
 })
 
+test('Sussex Street stops behind the west kerb and both yellow lines on Hobson Street', () => {
+  // West lip positions along the tapered carriageway. Sample the brick
+  // apron, stone and asphalt on the same cross-section at both ends.
+  for (const [kerb, z] of [
+    [260.59, -338.4],
+    [260.88, -337],
+    [261.29, -335],
+    [261.65, -333.3],
+  ]) {
+    const lift = (offset: number) => pavementLift(kerb + offset, z)
+    assert.ok(lift(-0.21) > 0.03)
+    assert.ok(lift(-0.08) > 0.025 && lift(-0.08) < 0.03)
+    for (const offset of [0.07, 0.21, 0.33, 0.8, 1.6]) assert.equal(lift(offset), 0)
+  }
+})
+
 test('Core pavements cover regional junctions and meet the grass at the back of each return', () => {
   const faces: { plan: Triangle; material: string }[] = []
   const walls: Triangle[] = []

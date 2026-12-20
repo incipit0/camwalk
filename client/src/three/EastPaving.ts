@@ -458,6 +458,7 @@ function motorcycleBay(k: Kit, a: Station, b: Station) {
 }
 
 function roads(k: Kit) {
+  const kerbWidth = 0.162
   // The OSM line runs along the through lane beside the three bus stands.
   // Set back the west kerb and keep the east cycle stands on the footway.
   // https://www.geograph.org.uk/photo/7414775
@@ -600,15 +601,15 @@ function roads(k: Kit) {
         else {
           strip(-0.006, 0, y, 'stone:#766f64', kerbHeight - 0.005)
           strip(0, 0.018, kerbHeight - 0.005, 'stone:#ccc4b5', kerbHeight)
-          strip(0.018, 0.162, kerbHeight, byStops ? 'stone:#d3c8b6' : kerb, kerbHeight - 0.003)
+          strip(0.018, kerbWidth, kerbHeight, byStops ? 'stone:#d3c8b6' : kerb, kerbHeight - 0.003)
           // 6–8 King Street after the hoardings came down. CAMRA's
           // March 2026 photo shows small blocks on the road side,
           // with pale rectangular flags continuing to the frontage.
           // https://camra.org.uk/pubs/handsome-prince-cambridge-199489
           const prince = king && s === 1 && a.x >= 297.18 && a.x < 318
-          const margin = prince ? 1.018 : 0.162
+          const margin = prince ? 1.018 : kerbWidth
           if (prince) {
-            strip(0.162, margin, kerbHeight - 0.003, 'setts:#b3aea3')
+            strip(kerbWidth, margin, kerbHeight - 0.003, 'setts:#b3aea3')
             if (d > 4.5) {
               const [x, , z] = a.point(a.half + 0.586, 0)
               slabCover(k, x + 2.41 * Math.cos(yaw), z - 2.41 * Math.sin(yaw), 0.026, yaw, 0.633, 0.437)
@@ -791,6 +792,8 @@ function roads(k: Kit) {
         yawOf([a.x, a.z], [b.x, b.z])
       )
   }
+  const junction = south.findIndex((s) => s.z === -342.5)
+  return kerbRun(south[junction - 1], south[junction], -1, -kerbWidth)
 }
 
 // Taper the outer bays at the turn into Trinity Street. The Historic Core
@@ -1222,7 +1225,7 @@ export const eastFurniture = [
   ...supports.map((pos) => ({ pos, r: 0.22, h: 3.09 })),
 ]
 
-function sussexStreet(k: Kit) {
+function sussexStreet(k: Kit, hobson: ReturnType<typeof kerbRun>) {
   sussexCourt(k, cafeTable)
   const stonework = 'portland:#dac4a1'
   // The rosettes and the channel are visible from both ends of the court.
@@ -1247,7 +1250,34 @@ function sussexStreet(k: Kit) {
       b = nodes[i],
       lay = segment(k, a, b)
     if (i > 8) {
-      lay(-a.left, a.right, y, 'cobble:#d2ab95', -b.left, b.right, y, 1.58)
+      const brick = 'cobble:#d2ab95',
+        scale = 1.58
+      if (i < nodes.length - 1) {
+        lay(-a.left, a.right, y, brick, -b.left, b.right, y, scale)
+        continue
+      }
+      // The angled approach meets the back of the west kerb. Cut just the
+      // projecting corner, interpolating the brick courses along both edges.
+      const [x, z] = hobson.at(0),
+        [u, v] = hobson.at(hobson.d)
+      const distance = (p: P) => (p[0] - x) * (v - z) - (p[2] - z) * (u - x)
+      const p = a.point(-a.left, y),
+        q = a.point(a.right, y),
+        r = b.point(b.right, y),
+        s = b.point(-b.left, y)
+      const trim = (from: P, offset: number, chain: number): [P, Vec2] => {
+        const t = distance(from) / (distance(from) - distance(r))
+        return [
+          [from[0] + t * (r[0] - from[0]), y, from[2] + t * (r[2] - from[2])],
+          [(offset + t * (b.right - offset)) * scale, (chain + t * (b.chain - chain)) * scale],
+        ]
+      }
+      const [near, n] = trim(q, a.right, a.chain),
+        [far, f] = trim(s, -b.left, b.chain),
+        start: Vec2 = [-a.left * scale, a.chain * scale]
+      k.tri(p, q, near, brick, [start, [a.right * scale, a.chain * scale], n])
+      k.tri(p, near, far, brick, [start, n, f])
+      k.tri(p, far, s, brick, [start, f, [-b.left * scale, b.chain * scale]])
       continue
     }
     lay(-a.left, a.right, y, 'flags:#ded4c3', -b.left, b.right)
@@ -1487,7 +1517,7 @@ export function eastPaving(k: Kit) {
         k.box(0, 2.971 + i * 0.29, 0.249, 0.24, 0.031, 0.186, iron)
       }
     })
-  roads(k)
+  const hobson = roads(k)
   lanes(k)
-  sussexStreet(k)
+  sussexStreet(k, hobson)
 }
