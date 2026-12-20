@@ -1,6 +1,6 @@
 import { lazy, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
-import { type ClientEvents, type Join, type Player, type Room, type ServerEvents } from '@camwalk/shared'
+import type { ClientEvents, Join, NearbyWalker, Player, Room, ServerEvents } from '@camwalk/shared'
 import { Landing, rememberGuest } from './Landing'
 import { ChatHistory } from './chatHistory'
 import { TeamLobby } from './Lobby'
@@ -38,6 +38,7 @@ export function App() {
   const [meet, setMeet] = useState<string>()
   const [keepWorld, setKeepWorld] = useState(false)
   const [nearby, setNearby] = useState<Player[]>([])
+  const [inRange, setInRange] = useState<NearbyWalker[]>([])
   const [onlineCount, setOnlineCount] = useState(1)
   const [offline, setOffline] = useState(false)
   const info = useRef<Join>()
@@ -74,7 +75,10 @@ export function App() {
     }
     socket.on('connect', connected)
     socket.on('chat', (line) => chatLog.append(line, socket.id))
-    socket.on('disconnect', () => setOffline(true))
+    socket.on('disconnect', () => {
+      setOffline(true)
+      setInRange([])
+    })
     socket.on('connect_error', () => {
       if (!token.current) {
         setError('Can’t reach Cambridge. Try again in a moment.')
@@ -94,6 +98,7 @@ export function App() {
     })
     socket.on('onlineCount', setOnlineCount)
     socket.on('nearby', setNearby)
+    socket.on('walkersInRange', setInRange)
     return () => {
       socket.off()
       socket.disconnect()
@@ -140,7 +145,10 @@ export function App() {
       })
     if ('error' in reply) throw Error(reply.error)
     if (!room.lobby) setKeepWorld(true)
-    if (reply.room.lobby) setNearby([])
+    if (reply.room.lobby) {
+      setNearby([])
+      setInRange([])
+    }
     chatLog.setRoom(reply.room.code)
     setMeet(reply.meet)
     setInvitedName(undefined)
@@ -173,7 +181,9 @@ export function App() {
       )}
       {(!room.lobby || keepWorld) && (
         <WalkOpening hidden={!!room.lobby}>
-          <Walk {...{ room, me, meet, nearby, onlineCount, sound, onSound, socket, switchTeam, chatLog }} />
+          <Walk
+            {...{ room, me, meet, nearby, inRange, onlineCount, sound, onSound, socket, switchTeam, chatLog }}
+          />
         </WalkOpening>
       )}
     </>

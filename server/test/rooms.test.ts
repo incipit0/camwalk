@@ -13,6 +13,7 @@ import {
   withinCity,
   type Chat,
   type ClientEvents,
+  type NearbyWalker,
   type ServerEvents,
   type Zone,
 } from '@camwalk/shared'
@@ -256,6 +257,34 @@ test('online count includes every joined player across zones and lobbies', async
   await alone
   assert.deepEqual(counts, [1, 2, 3, 4, 3, 2, 1])
   assert.deepEqual(idleCounts, [])
+})
+
+test('walkers in range follow distance across zones even with voice off and equal-size swaps', async (t) => {
+  const { connect, join } = await setup(t)
+  const viewer = connect()
+  const rosters: NearbyWalker[][] = []
+  viewer.on('walkersInRange', (walkers) => rosters.push(walkers))
+  await viewer.emitWithAck('join', { name: 'Ada', coat: coats.Honey })
+  const near = (await join('Charles')).socket
+  const far = (await join('Edith', 'market')).socket
+  const origin = { ...spawn('parade', 0), x: 29 }
+  // Exactly 25 m from the origin, across the area boundary.
+  far.emit('move', { ...origin, x: 53, y: 7 })
+  await far.emitWithAck('follow', 'nobody')
+  viewer.emit('move', origin)
+  viewer.emit('voice', true, 'nearby', true)
+  viewer.emit('move', { ...origin, yaw: 1 })
+  viewer.emit('voice', false)
+  viewer.emit('move', { ...origin, x: 31 }, true)
+  await viewer.emitWithAck('follow', 'nobody')
+  assert.deepEqual(rosters, [
+    [],
+    [{ id: near.id, name: 'Charles', coat: coats.Moss }],
+    [{ id: far.id, name: 'Edith', coat: coats.Moss }],
+  ])
+  const alone = next(viewer, 'walkersInRange')
+  far.disconnect()
+  assert.deepEqual(await alone, [[]])
 })
 
 test('outdated tabs must refresh before entering the shared walk', async (t) => {
@@ -1098,15 +1127,29 @@ test('switching walks keeps the socket and rejects invalid invitations before le
   assert(await traveller.emitWithAck('follow', inviter.id!))
   const pending = await inviteFriend(url, c, a, lobby.room.code)
   const left = next(inviter, 'room', (r) => r.members.length === 1)
+  const outside = next(inviter, 'walkersInRange')
   const waiting = await traveller.emitWithAck('acceptInvite', pending)
   assert('room' in waiting && waiting.room.lobby)
   assert.equal(waiting.room.members[1].id, id)
   assert.equal((await left)[0].members[0].id, inviter.id)
+  const [remaining] = await outside
+  assert.deepEqual(remaining, [{ id: guest.id, name: 'Guest', coat: coats.Moss }])
   assert.equal(await traveller.emitWithAck('follow', inviter.id!), false)
+  const launched = next(traveller, 'walkersInRange')
   await startTeam(lobbyHost, traveller)
+  const [walkers] = await launched
+  const teammate = walkers.find((p) => p.id === lobbyHost.id)
+  assert.deepEqual(teammate, {
+    id: lobbyHost.id,
+    playerId: c.playerId,
+    name: teamProfile.name,
+    coat: teamProfile.coat,
+  })
+  const away = next(traveller, 'walkersInRange')
   const moved = next(lobbyHost, 'moved', (who) => who === id)
   traveller.emit('move', spawn('market', 0), true)
   await moved
+  assert.deepEqual(await away, [[]])
   const disconnected = next(lobbyHost, 'room', (r) => r.members.length === 1)
   traveller.io.engine.close()
   await disconnected

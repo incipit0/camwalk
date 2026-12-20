@@ -301,7 +301,7 @@ export function World({
                 {capture === 'unavailable'
                   ? 'Drag or arrows to look'
                   : capture === 'locked'
-                    ? 'Esc for cursor'
+                    ? 'Esc or right-click for cursor'
                     : 'Click scene to look'}
               </span>
             )}

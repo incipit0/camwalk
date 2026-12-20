@@ -106,7 +106,7 @@ async function checkHelp() {
         el.nextElementSibling?.getAttribute('aria-label') === 'How to play'
     )
   )
-  const help = page.getByRole('dialog', { name: 'Welcome to Cambridge' })
+  const help = page.getByRole('dialog', { name: 'How to play' })
   const guide = help.getByRole('region', { name: 'How to play' })
   const source = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
   for (const [width, height] of [

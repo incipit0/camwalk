@@ -22,6 +22,7 @@ const browser = await chromium
   .launch({
     channel: process.env.BROWSER_CHANNEL || 'chrome',
     args: [
+      '--enable-gpu',
       '--use-fake-device-for-media-stream',
       '--disable-background-networking',
       '--disable-renderer-backgrounding',
@@ -460,28 +461,37 @@ try {
   await changeChannel(a, 'Nearby', false)
   await changeChannel(a, 'Team', false)
   for (const page of [a, b]) await page.getByTitle('Enable microphone').click()
-  for (const page of [a, b]) await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
+  for (const page of [a, b]) {
+    await page.getByRole('button', { name: '1 online, 1 nearby' }).waitFor()
+    await page.waitForFunction(() => (window as AudioWindow).receivedAudio())
+  }
   await a.getByTitle('Text chat').click()
   await a.getByPlaceholder('Say hello…').fill('teleport me to King’s Parade')
   await a.getByTitle('Send', { exact: true }).click()
   await a.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   for (const page of [a, b]) {
-    await page.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
+    await page.getByRole('button', { name: '1 online, 0 nearby' }).waitFor()
     await page.waitForFunction(() => (window as AudioWindow).receivedAudio())
   }
   console.log('Both accounts received non-silent WebRTC audio.')
   for (const page of [a, b]) await changeChannel(page, 'Nearby', true)
   for (const page of [a, b]) {
-    await page.getByLabel('Listeners in range').filter({ hasText: '0' }).waitFor()
+    await page.getByRole('button', { name: '1 online, 0 nearby' }).waitFor()
     // The old Team connection must close before checking the new stream's audio energy.
     await page.waitForFunction(() => !(window as AudioWindow).hasVoicePeer())
   }
   await changeChannel(b, 'Team', true)
-  await b.getByLabel('Connected listeners').filter({ hasText: '1' }).waitFor()
+  await b.waitForFunction(() => (window as AudioWindow).hasVoicePeer())
   // Rowan hears the distant teammate but cannot reach them on Nearby.
   await a.waitForFunction(() => (window as AudioWindow).receivedAudio())
   assert.equal(await b.evaluate(() => (window as AudioWindow).receivedAudio()), false)
-  assert.equal(await a.getByLabel('Listeners in range').textContent(), '0')
+  await button(a, '1 online, 0 nearby').click()
+  const walkers = (page: Page) => page.getByRole('dialog', { name: 'Walkers nearby' })
+  await walkers(a).getByRole('heading', { name: 'Walkers nearby (0/1)' }).waitFor()
+  const distant = walkers(a).getByRole('list', { name: 'Teammates farther away' })
+  await distant.getByLabel('Mute Charlie for me').waitFor()
+  await distant.getByLabel('Speaking').waitFor()
+  await a.keyboard.press('Escape')
   await follow(b, 'Teleport & follow')
   await a.goto('about:blank')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })
@@ -561,12 +571,23 @@ try {
   await button(a, 'Friends').click()
   await button(a, 'In this walk').click()
   await friends(a).getByText('Charlie', { exact: true }).waitFor()
-  await button(a, 'Add friend').click()
-  await friends(a).getByText('Request sent to Charlie.').waitFor()
   await friends(a).getByLabel('Close friends').click()
+  await button(a, '1 online, 1 nearby').click()
+  await walkers(a).getByLabel('Mute Charlie for me').waitFor()
+  assert.equal(await walkers(a).getByLabel('Speaking').count(), 0)
+  await a.screenshot({ path: 'test-results/walkers-add-mobile.png' })
+  await button(a, 'Add Charlie as a friend').click()
+  await walkers(a).getByText('Request sent', { exact: true }).waitFor()
+  assert.equal(await walkers(a).getByText('Request sent to Charlie.').count(), 0)
   await b.getByLabel('Incoming requests').waitFor()
+  await button(b, '1 online, 1 nearby').click()
+  await button(b, 'Accept friend request from Rowan').click()
+  for (const page of [a, b]) {
+    await walkers(page).getByText('Friend', { exact: true }).waitFor()
+    assert.equal(await walkers(page).getByText('Add friend').count(), 0)
+    await walkers(page).getByLabel('Close walkers').click()
+  }
   await button(b, 'Friends').click()
-  await button(b, 'Accept').click()
   await button(b, 'Message Rowan').click()
   await dm(b).fill('Where shall we meet?')
   await dm(b).press('Enter')

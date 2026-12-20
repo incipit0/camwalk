@@ -131,7 +131,6 @@ export function pipGreeting(name: string) {
   return `What's up, ${name}? I'm all ears.`
 }
 export const pipUnavailable = 'My API is broken now. Ask your own ChatGPT:)'
-export const pipGoodbye = 'Gotta go now. Ttyl!'
 export type PipInvite = { id: string; owner: string; name: string }
 export type PipTurn =
   | { kind: 'story' }
@@ -163,6 +162,7 @@ export type Player = Profile &
     voiceScope?: VoiceScope
     pip?: boolean
   }
+export type NearbyWalker = Pick<Player, 'id' | 'name' | 'playerId' | 'coat'>
 export type ChatScope = 'global' | 'team'
 export type Chat = { id: string; by: string; text: string; name: string; scope?: ChatScope; pipOwner?: string }
 export type GameState = {
@@ -250,6 +250,7 @@ export interface ServerEvents {
   room: (room: Room) => void
   onlineCount: (count: number) => void
   nearby: (players: Player[]) => void
+  walkersInRange: (players: NearbyWalker[]) => void
   nearbyListeners: (count: number) => void
   teleport: (id: string, phase: TeleportPhase, point: Pose) => void
   moved: (id: string, point: Pose, teleport?: boolean) => void

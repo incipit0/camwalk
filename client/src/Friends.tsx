@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, MessageCircle, Search, UserMinus, UserRoundPlus, Users, X } from 'lucide-react'
 import { io } from 'socket.io-client'
@@ -17,6 +17,14 @@ import { DirectMessages } from './DirectMessages'
 import { FriendStatus } from './FriendStatus'
 import './friends.css'
 
+// The walkers panel shares the live friend list and pending requests with Friends.
+export type WalkFriends = {
+  entries: ConnectionEntry[]
+  busy: boolean
+  message: string
+  update: (person: Walker, action: 'request' | 'accept') => void
+}
+
 type Props = {
   playerId: string
   socket?: Connection
@@ -28,6 +36,7 @@ type Props = {
   open: boolean
   onOpen: () => void
   onClose: () => void
+  renderWalkers?: (friends: WalkFriends) => ReactNode
 }
 type Tab = 'Friends' | 'Requests' | 'Here'
 
@@ -42,10 +51,12 @@ export function Friends({
   onOpen,
   onClose,
   onJoin,
+  renderWalkers,
 }: Props) {
   const lobby = !!room?.lobby
   const full = !!room && room.members.length >= teamSize
-  const [entries, setEntries] = useState<ConnectionEntry[]>([])
+  const [contacts, setContacts] = useState<ConnectionEntry[]>()
+  const entries = contacts ?? []
   const [talkingTo, setTalkingTo] = useState('')
   const selected = entries.find((e) => e.playerId === talkingTo && e.state === 'friends')
   const [unavailable, setUnavailable] = useState('')
@@ -55,7 +66,7 @@ export function Friends({
     try {
       const data = await friendApi<ConnectionEntry[]>()
       if (id === version.current) {
-        setEntries(data)
+        setContacts(data)
         setTalkingTo((current) =>
           data.some((entry) => entry.playerId === current && entry.state === 'friends') ? current : ''
         )
@@ -85,9 +96,6 @@ export function Friends({
       window.removeEventListener('focus', refresh)
     }
   }, [socket, refresh])
-  useEffect(() => {
-    if (open) void refresh()
-  }, [open, refresh])
   const invitations = entries.filter((e) => e.invitation)
   const [snoozed, setSnoozed] = useState<string[]>([])
   const notification = invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
@@ -97,6 +105,11 @@ export function Friends({
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Walker>()
   const [message, setMessage] = useState('')
+  const showingWalkers = !!renderWalkers
+  useEffect(() => {
+    if (showingWalkers) setMessage('')
+    if (open || showingWalkers) void refresh()
+  }, [open, showingWalkers, refresh])
   const [busy, setBusy] = useState(false)
   const [removing, setRemoving] = useState('')
   const [copied, setCopied] = useState(false)
@@ -144,8 +157,10 @@ export function Friends({
         room: action === 'invite' ? room?.code : undefined,
       })
       version.current++
-      setEntries(data)
+      setContacts(data)
       setRemoving('')
+      // In the walker list, the new relationship appears directly below the name.
+      if (showingWalkers) return
       if (action === 'invite') setMessage('Invitation sent to ' + person.name + '.')
       else if (action === 'dismissInvite') setMessage('')
       else if (action === 'accept') {
@@ -345,7 +360,14 @@ export function Friends({
           </b>
         )}
       </button>
+      {renderWalkers?.({
+        entries,
+        busy: busy || !contacts || !!unavailable,
+        message: unavailable || message,
+        update,
+      })}
       {!open &&
+        !showingWalkers &&
         notification &&
         createPortal(
           <div className="paper invite-toast" aria-live="polite">

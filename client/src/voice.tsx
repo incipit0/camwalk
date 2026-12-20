@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AudioLines, HeadphoneOff, Headphones, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react'
+import { HeadphoneOff, Headphones, Mic, MicOff, X } from 'lucide-react'
 import { voiceRadius, type Room, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
 import { audioContext, saveVoice, voiceOn } from './sound'
-import { VoiceRoom, type Listener, type MicState } from './VoiceRoom'
+import { VoiceRoom, type MicState } from './VoiceRoom'
 import type { PipListener } from './audio/pipCapture'
 
 export function useVoice(socket: Connection, room: Room, notify: (text: string) => void) {
@@ -14,8 +14,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   // Keep walk mutes available to chat even with no microphone or voice session.
   const [muted, setMuted] = useState(() => new Map<string, string>())
   const [enabled, setEnabled] = useState(voiceOn)
-  const [people, setPeople] = useState<Listener[]>([])
-  const [nearbyListeners, setNearbyListeners] = useState(0)
+  const [speaking, setSpeaking] = useState(() => new Set<string>())
   const [channel, setChannel] = useState<{ code: string; startNearby?: true; scope: VoiceScope }>()
   const defaultScope = !team || room.startNearby ? 'nearby' : 'team'
   const scope =
@@ -35,7 +34,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
         ctx,
         scope,
         new Set(muted.keys()),
-        setPeople,
+        setSpeaking,
         setMic,
         notify,
         setLocalSpeaking
@@ -44,7 +43,6 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
       setUnavailable(true)
       return
     }
-    socket.on('nearbyListeners', setNearbyListeners)
     const resume = () => {
       if (ctx.state !== 'running') void ctx.resume()
     }
@@ -52,8 +50,6 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     window.addEventListener('pointerdown', resume)
     window.addEventListener('keydown', resume)
     return () => {
-      socket.off('nearbyListeners', setNearbyListeners)
-      setNearbyListeners(0)
       window.removeEventListener('pointerdown', resume)
       window.removeEventListener('keydown', resume)
       session.current?.stop()
@@ -77,7 +73,6 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   useEffect(() => {
     const firstFriend = directWalk.current === room.code && !room.startNearby
     directWalk.current = room.startNearby ? room.code : undefined
-    if (scope === 'team') setNearbyListeners(0)
     session.current?.setScope(scope, firstFriend ? 'firstFriend' : 'automatic')
   }, [scope, room.code, room.startNearby])
   function toggleMic() {
@@ -92,7 +87,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
       else next.delete(id)
       setMuted(next)
       session.current?.setMuted(id, mute)
-      notify(name + (mute ? ' muted in voice and walk chat.' : ' unmuted.'))
+      notify((mute ? 'Muted ' : 'Unmuted ') + name + '’s voice and chat messages.')
     },
     [muted, notify]
   )
@@ -107,30 +102,24 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     localSpeaking,
     toggleMic,
     listenToPip,
-    people,
-    nearbyListeners,
+    speaking,
     muted,
     togglePerson,
-    speaking: new Set(people.filter((p) => p.speaking).map((p) => p.id)),
   }
 }
 
-type Voice = ReturnType<typeof useVoice>
+export type Voice = ReturnType<typeof useVoice>
 
 export function VoiceControls({ voice, open }: { voice: Voice; open: () => void }) {
-  const { enabled, mic, scope, people } = voice
+  const { enabled, mic, scope } = voice
   const live = mic === 'live'
   const publicMic = scope === 'nearby'
   const micLabel = live ? 'Mute microphone' : mic === 'asking' ? 'Cancel microphone' : 'Enable microphone'
-  const count = scope === 'nearby' ? voice.nearbyListeners : people.filter((p) => p.connected).length
   return (
     <>
       <button className="key voice-channel" title="Voice settings" aria-haspopup="dialog" onClick={open}>
         {enabled ? <Headphones size={19} /> : <HeadphoneOff size={19} />}
         {!enabled ? 'Voice off' : scope === 'team' ? 'Team' : 'Nearby'}
-        {enabled && (
-          <small aria-label={scope === 'nearby' ? 'Listeners in range' : 'Connected listeners'}>{count}</small>
-        )}
       </button>
       {enabled && (
         <button
@@ -163,7 +152,7 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
     panel.showModal()
     return () => panel.close()
   }, [])
-  const { enabled, unavailable, team, scope, people } = voice
+  const { enabled, unavailable, team, scope } = voice
   return (
     <dialog
       ref={dialog}
@@ -175,7 +164,6 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
       }}
     >
       <div className="paper panel">
-        <h2>Voice settings</h2>
         <button className="close" aria-label="Close voice settings" onClick={close}>
           <X />
         </button>
@@ -211,36 +199,6 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
                 ? 'Your mic reaches only teammates, anywhere on the map.'
                 : `Walkers using Nearby can hear you within ${voiceRadius} metres when your mic is on.`}
             </p>
-            <h3>Walkers in voice</h3>
-            {people.length > 0 && (
-              <p className="fine">Muting someone also hides their walk messages for you.</p>
-            )}
-            {!people.length && (
-              <p className="fine">
-                {voice.mic !== 'live'
-                  ? 'No active microphones in range.'
-                  : voice.nearbyListeners
-                    ? 'No voice connections yet.'
-                    : 'No other listeners in range.'}
-              </p>
-            )}
-            {people.map(({ id, name, muted, connected, speaking }) => (
-              <div key={id} className="voice-person">
-                <span>{name}</span>
-                {speaking ? (
-                  <AudioLines size={19} aria-label="Speaking" />
-                ) : (
-                  !connected && <small>Connecting…</small>
-                )}
-                <button
-                  onClick={() => voice.togglePerson(id, name)}
-                  aria-label={(muted ? 'Unmute ' : 'Mute ') + name + ' for me'}
-                >
-                  {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-                  {muted ? 'Unmute' : 'Mute'}
-                </button>
-              </div>
-            ))}
           </>
         )}
       </div>

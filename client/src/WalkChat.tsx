@@ -41,7 +41,7 @@ const ChatRow = memo(function ChatRow({
         <button
           className="chat-mute"
           aria-label={'Mute ' + line.name + ' for me'}
-          title="Mute voice and walk chat"
+          title="Mute voice and chat messages"
           onClick={() => togglePerson(line.by, line.name)}
         >
           <VolumeX size={16} />
@@ -69,7 +69,7 @@ export function WalkChat({
   const [history, setHistory] = useState(chatLog.lines)
   const [first, setFirst] = useState<number>()
   const anchor = useRef<{ row: Element; y: number }>()
-  const [caption, setCaption] = useState<Chat>()
+  const [recent, setRecent] = useState<ChatEntry[]>([])
   const overlay = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -80,7 +80,8 @@ export function WalkChat({
     chatLog.onMessage = (line) => {
       setHistory(chatLog.lines)
       if (line.pipOwner) showReply(line.pipOwner, line.text)
-      else if (captions && !line.mine && (scope === 'global' || line.scope === 'team')) setCaption(line)
+      else if (captions && !line.mine && (scope === 'global' || line.scope === 'team'))
+        setRecent((lines) => [...lines.slice(-2), line])
     }
     setHistory(chatLog.lines)
     return () => {
@@ -90,11 +91,8 @@ export function WalkChat({
   }, [chatLog, muted, showReply, captions, scope])
 
   useEffect(() => {
-    if (!caption) return
-    if (!captions) return setCaption(undefined)
-    const timer = window.setTimeout(() => setCaption(undefined), 5000)
-    return () => window.clearTimeout(timer)
-  }, [caption, captions])
+    if (!captions) setRecent([])
+  }, [captions])
 
   useLayoutEffect(() => {
     atBottom.current = true
@@ -133,11 +131,15 @@ export function WalkChat({
   }, [open])
 
   if (!open)
-    return captions && caption ? (
-      <div className="chat-caption" role="status">
-        <p key={caption.id}>
-          <Message line={caption} team={team} />
-        </p>
+    return captions && recent.length > 0 ? (
+      <div className="chat-caption" role="log" aria-label="Recent messages">
+        {recent.map((line) => (
+          <p key={line.id} onAnimationEnd={() => setRecent((lines) => lines.filter((entry) => entry !== line))}>
+            <span>
+              <Message line={line} team={team} />
+            </span>
+          </p>
+        ))}
       </div>
     ) : null
 
@@ -179,7 +181,7 @@ export function WalkChat({
               <button
                 key={id}
                 aria-label={'Unmute ' + name + ' for me'}
-                title="Unmute voice and walk chat"
+                title="Unmute voice and chat messages"
                 onClick={() => togglePerson(id, name)}
               >
                 <Volume2 size={15} /> Unmute {name}
@@ -230,9 +232,16 @@ export function WalkChat({
               maxLength={280}
               onChange={(e) => setDrafts({ ...drafts, [scope]: e.target.value })}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter' || !e.shiftKey || e.nativeEvent.isComposing) return
-                e.preventDefault()
-                if (team) setScope('team')
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                if (e.repeat) e.preventDefault()
+                else if (e.shiftKey) {
+                  e.preventDefault()
+                  if (team) setScope('team')
+                } else if (!draft.trim() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                  e.preventDefault()
+                  setDrafts({ ...drafts, [scope]: '' })
+                  close()
+                }
               }}
             />
             <button title="Send" disabled={!draft.trim()}>

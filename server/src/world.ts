@@ -42,7 +42,8 @@ type Guest = {
   room: Room
   token: string
   links?: string
-  listeners?: Set<string>
+  inRange?: Set<Guest>
+  listeners?: number
   microphone?: boolean
   following?: string
 }
@@ -53,21 +54,23 @@ function freeSlot(room: Room) {
   return slot
 }
 
-// The same audience rules apply before and after a microphone goes live.
-function voiceDistance(a: Guest, b: Guest) {
-  const p = a.player,
-    q = b.player
-  if (a === b || !p.voice || !q.voice) return
-  if (a.room !== b.room && (p.voiceScope === 'team' || q.voiceScope === 'team')) return
+function walkerDistance(p: Player, q: Player) {
   return Math.hypot(q.x - p.x, p.y - q.y, q.z - p.z)
 }
 
-function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
-  if (!a.microphone && !b.microphone) return
-  const distance = voiceDistance(a, b)
-  if (distance === undefined) return
+// The same audience rules apply before and after a microphone goes live.
+function canShareVoice(a: Guest, b: Guest) {
   const p = a.player,
     q = b.player
+  if (a === b || !p.voice || !q.voice) return false
+  return a.room === b.room || (p.voiceScope !== 'team' && q.voiceScope !== 'team')
+}
+
+function voiceLink(a: Guest, b: Guest): VoiceLink | undefined {
+  if ((!a.microphone && !b.microphone) || !canShareVoice(a, b)) return
+  const p = a.player,
+    q = b.player
+  const distance = walkerDistance(p, q)
   const dx = q.x - p.x,
     dz = q.z - p.z
   const near = distance < voiceRadius
@@ -148,38 +151,45 @@ export function createWorld(
     }
     room.members.push(player)
   }
-  function updateNearbyListeners(active: Guest[], moving?: Guest[]) {
-    for (const g of guests.values()) {
+  function updateRange(walkers: Guest[], moving?: Guest[]) {
+    for (const g of walkers) {
+      // A stationary walker only needs to recheck the moving walker or punt crew.
+      // Rebuild on membership changes so disconnected players drop out.
+      const candidates = moving && !moving.includes(g) ? moving : walkers
+      const previous = g.inRange
+      const range = moving && previous ? previous : new Set<Guest>()
+      let changed = !previous
+      for (const other of candidates) {
+        if (g === other) continue
+        if (walkerDistance(g.player, other.player) < voiceRadius) {
+          if (!previous?.has(other)) changed = true
+          range.add(other)
+        } else if (range.delete(other)) changed = true
+      }
+      if (changed || previous?.size !== range.size) {
+        g.inRange = range
+        io.to(g.player.id).emit(
+          'walkersInRange',
+          Array.from(range, ({ player: { id, name, playerId, coat } }) => ({ id, name, playerId, coat }))
+        )
+      } else if (moving) continue
+
+      // Older clients still show how many nearby walkers could hear them.
       if (!g.player.voice || g.player.voiceScope === 'team') {
         g.listeners = undefined
         continue
       }
-      // A stationary walker only needs to recheck the moving walker or punt crew.
-      // Rebuild on changes to membership or voice settings.
-      const candidates = moving && !moving.includes(g) ? moving : active
-      const previous = g.listeners?.size
-      const listeners = (g.listeners ??= new Set<string>())
-      if (!moving) listeners.clear()
-      for (const other of candidates) {
-        const distance = voiceDistance(g, other)
-        if (distance !== undefined && distance < voiceRadius) listeners.add(other.player.id)
-        else listeners.delete(other.player.id)
-      }
-      if (listeners.size !== previous) io.to(g.player.id).emit('nearbyListeners', listeners.size)
+      let count = 0
+      for (const other of range) if (canShareVoice(g, other)) count++
+      if (g.listeners !== count) io.to(g.player.id).emit('nearbyListeners', count)
+      g.listeners = count
     }
   }
-  function updateVoice(moved?: Guest, crew?: Set<Player>) {
-    if (moved && !moved.player.voice) {
-      if (!crew || crew.size === 1) return
-      let listening = false
-      for (const rider of crew) if (rider.voice) listening = true
-      if (!listening) return
-    }
-    const active = [...guests.values()].filter((g) => g.player.voice)
-    const moving = moved && (crew ? active.filter((g) => crew.has(g.player)) : [moved])
-    updateNearbyListeners(active, moving)
+  function updateVoice(walkers: Guest[], moving?: Guest[]) {
+    if (moving && !moving.some((g) => g.player.voice)) return
+    const active = walkers.filter((g) => g.player.voice)
     const speakers = active.filter((g) => g.microphone)
-    if (moved && !speakers.length) return
+    if (moving && !speakers.length) return
     const speaking = moving?.some((g) => g.microphone)
     for (const g of active) {
       // Moving listeners can only change their own links and the speakers'.
@@ -193,9 +203,12 @@ export function createWorld(
       io.to(g.player.id).emit('voiceLinks', scope, links)
     }
   }
-  function nearby() {
-    updateVoice()
+  function nearby(moved?: Guest, crew?: Set<Player>) {
     const commons = [...guests.values()].filter((g) => !g.room.lobby)
+    const moving = moved && (crew ? commons.filter((g) => crew.has(g.player)) : [moved])
+    updateRange(commons, moving)
+    updateVoice(commons, moving)
+    if (moving) return
     for (const g of commons) {
       io.to(g.player.id).emit(
         'nearby',
@@ -477,7 +490,7 @@ export function createWorld(
           for (const other of fleet.riders(player) ?? []) groups.add(guests.get(other.id)!.room)
           for (const group of groups) sync(group)
           nearby()
-        } else updateVoice(guest, previous?.control ? fleet.riders(player) : undefined)
+        } else nearby(guest, previous?.control ? fleet.riders(player) : undefined)
         if (change || (crossed && !!point.punt)) fleetChanged()
         else if (crossed) socket.emit('fleet', fleet.snapshot(room, player))
         const peers = audience(guest).except(socket.id)
@@ -630,6 +643,8 @@ export function createWorld(
         player.voiceScope = 'team'
         player.slot = freeSlot(room)
         if (room.lobby) {
+          guest.inRange = undefined
+          guest.listeners = undefined
           Object.assign(player, spawn('parade', player.slot))
           delete player.punt
           player.seated = false

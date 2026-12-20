@@ -9,10 +9,10 @@ const shortcuts = [
   ['E', 'Interact, sit or pick up food and drinks'],
   ['F', 'Eat or drink'],
   ['G', 'Drop an item'],
-  ['Enter', 'Open Global chat'],
+  ['Enter', 'Open Global, send or close if empty'],
   ['Shift + Enter', 'Open Team chat'],
   ['H', 'Hide or show names and controls'],
-  ['Tab / Esc', 'Release the cursor'],
+  ['Tab / Esc / Right-click', 'Release the cursor'],
 ]
 
 export function GitHubLink() {
@@ -57,40 +57,36 @@ export function HelpDialog({ close }: { close: () => void }) {
       ref={dialog}
       onCancel={close}
       className="help-dialog"
-      aria-labelledby="help-title"
+      aria-label="How to play"
       onClick={(event) => {
         if (event.target === event.currentTarget) close()
       }}
     >
       <div className="paper help-card">
-        <header>
-          <h2 id="help-title">Welcome to Cambridge</h2>
-          <button className="close" onClick={close} aria-label="Close">
-            <X />
-          </button>
-        </header>
+        <button className="close" onClick={close} aria-label="Close">
+          <X />
+        </button>
         <div className="help-text" tabIndex={0} role="region" aria-label="How to play">
           <section>
-            <h3>
+            <h2>
               <Footprints />
               Getting around
-            </h3>
+            </h2>
             <p>
               Click to look around. Use <strong>WASD</strong> to walk, <strong>Shift</strong> to speed up and{' '}
               <strong>Space</strong> to jump. Scroll the mouse wheel to zoom. Middle-click or press{' '}
-              <strong>0</strong> to reset the zoom. On a touchscreen, use the stick to walk and swipe to look.
-              Spread two fingers to zoom in and pinch to zoom out. The gear adjusts speed, sensitivity and
-              Comfort Mode.
+              <strong>0</strong> to reset zoom. On touchscreens, use the stick to walk, swipe to look and pinch
+              to zoom. The gear adjusts speed, sensitivity and Comfort Mode.
             </p>
           </section>
           <section>
-            <h3>
+            <h2>
               <Sparkles />
               Pip
-            </h3>
+            </h2>
             <p>
               Press <strong>P</strong> or tap <strong>Pip</strong> for a short story (<strong>1</strong>) or to
-              ask about the view (<strong>2</strong>). Press <strong>P</strong> again to say goodbye.
+              ask about the view (<strong>2</strong>). Press <strong>P</strong> again to close Pip.
             </p>
             <p>
               Your team sees replies. Solo replies are private. With AI on, type a follow-up or choose{' '}
@@ -98,36 +94,36 @@ export function HelpDialog({ close }: { close: () => void }) {
             </p>
           </section>
           <section>
-            <h3>
+            <h2>
               <MessageCircle />
               Friends and messages
-            </h3>
+            </h2>
             <p>
-              Sign in and open <strong>Friends</strong> to copy your ID, add someone by ID or add walkers you
-              meet. You can invite friends to join your walk at any time. Choose <strong>Message</strong> to
-              chat privately, even if they’re offline.
+              Sign in to add nearby walkers. Open <strong>Friends</strong> to copy your ID, add friends by ID or
+              invite them on a walk. Choose <strong>Message</strong> to chat privately, even if they’re offline.
             </p>
             <p>
-              <strong>Global</strong> sends to everyone walking in Cambridge. Choose <strong>Team</strong> to
-              chat just with your teammates.
+              <strong>Global</strong> reaches everyone walking in Cambridge. <strong>Team</strong> reaches only
+              your teammates.
             </p>
           </section>
           <section>
-            <h3>
+            <h2>
               <Headphones />
               Voice chat
-            </h3>
+            </h2>
             <p>
-              Guests and solo walkers start in <strong>Nearby</strong> and hear voices within 25 metres. Joining
-              friends switches you to <strong>Team</strong>. Mute a player in Chat or the headphones menu to
-              silence their voice and hide their walk messages. Only the mic button turns on your microphone.
+              Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic button
+              turns on your microphone. The green badge counts walkers within 25 metres, even with mics off. Tap
+              the online count to see them. Mute players there or in Chat to silence their voice and hide their
+              Global and Team messages.
             </p>
           </section>
           <section>
-            <h3>
+            <h2>
               <Keyboard />
               Shortcuts
-            </h3>
+            </h2>
             <ul className="help-shortcuts">
               {shortcuts.map(([key, action]) => (
                 <li key={key}>

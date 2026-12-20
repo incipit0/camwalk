@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import {
   pipGreeting,
   pipUnavailable,
-  pipGoodbye,
   type PipInvite,
   type PipUpdate,
   type PipGaze,
@@ -36,7 +35,6 @@ export function usePip(
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
   const [answered, setAnswered] = useState(false)
-  const [leaving, setLeaving] = useState(false)
 
   function reset() {
     setBusy(false)
@@ -48,36 +46,17 @@ export function usePip(
     current.current = next
     // Keep the team view underneath a voice session so opting out only stops speech.
     if (next && !next.host) setPreview(undefined)
-    setLeaving(false)
     setVisit(next)
     setConsent(undefined)
     reset()
   }
-  function farewell(text: string) {
-    // End the session immediately. Only its dialog stays for the goodbye.
-    current.current = undefined
+  function dismiss() {
     setPreview(undefined)
-    setConsent(undefined)
-    setBusy(false)
-    setListening(false)
-    setMessage(text)
-    setLeaving(true)
+    enter()
   }
-  useEffect(() => {
-    if (!leaving) return
-    const timer = window.setTimeout(() => {
-      setVisit(undefined)
-      setLeaving(false)
-    }, 1000)
-    return () => window.clearTimeout(timer)
-  }, [leaving])
   function close() {
-    if (!current.current) {
-      setPreview(undefined)
-      return
-    }
-    socket.emit('pipClose', current.current.id)
-    farewell('See ya!')
+    if (current.current) socket.emit('pipClose', current.current.id)
+    dismiss()
   }
   async function summon() {
     if (current.current || opening.current || !socket.connected) return
@@ -157,7 +136,7 @@ export function usePip(
       if (current.current?.id !== id) return
       switch (event.kind) {
         case 'ended':
-          farewell(pipGoodbye)
+          dismiss()
           break
         case 'left':
           enter()
@@ -193,8 +172,7 @@ export function usePip(
     }
     function clear() {
       opening.current = false
-      enter()
-      setPreview(undefined)
+      dismiss()
       setOffers([])
     }
     socket
@@ -263,7 +241,7 @@ export function usePip(
   }, [socket, visit, consent, live, listenToPip, muted, gaze, hidden])
 
   // The temporary reply uses the existing local voice meter. No clip is created for Pip.
-  const localSpeech = !!visit && !leaving && !visit.ai && !hidden && live && voice.localSpeaking
+  const localSpeech = !!visit && !visit.ai && !hidden && live && voice.localSpeaking
   useEffect(() => {
     if (!localSpeech || !visit || message === pipUnavailable) return
     setMessage(pipUnavailable)
@@ -289,8 +267,7 @@ export function usePip(
             revision: visit?.revision ?? 0,
             ai: !!visit?.ai,
             message: reply || pipGreeting(caller.name),
-            replyTo: !controls && reply && !leaving ? caller.name : undefined,
-            leaving,
+            replyTo: !controls && reply ? caller.name : undefined,
             busy,
             listening: listening || localSpeech,
             sharing: !!consent,

@@ -4,7 +4,6 @@ import './pip.css'
 
 type Props = {
   message: string
-  leaving: boolean
   busy: boolean
   listening: boolean
   ai: boolean
@@ -21,7 +20,6 @@ type Props = {
 
 export function PipPanel({
   message,
-  leaving,
   busy,
   listening,
   ai,
@@ -67,13 +65,11 @@ export function PipPanel({
               {message}
             </p>
           </div>
-          {!leaving && (
-            <button className="close" aria-label="Close Pip" onClick={close}>
-              <X size={20} />
-            </button>
-          )}
+          <button className="close" aria-label="Close Pip" onClick={close}>
+            <X size={20} />
+          </button>
         </div>
-        {!leaving && choose && (
+        {choose && (
           <>
             <div className="pip-choices">
               <button aria-keyshortcuts="1" disabled={busy} onClick={() => choose(1)}>
@@ -117,7 +113,7 @@ export function PipPanel({
             </button>
           </footer>
         )}
-        {!leaving && ai && (
+        {ai && (
           <footer>
             <span id={detail}>{hint[mic]}</span>
             {mic === 'live' && (

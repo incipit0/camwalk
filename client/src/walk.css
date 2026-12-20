@@ -104,15 +104,15 @@
   padding: 23px 24px 28px;
   gap: 10px;
 }
-.camera-menu h2 {
-  font-size: 24px;
-  margin-bottom: 8px;
-}
 .camera-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-weight: 900;
+}
+.camera-menu .close + .camera-row {
+  min-height: 25px;
+  margin-right: 44px;
 }
 .camera-row output {
   color: var(--pine);
@@ -268,20 +268,12 @@
   left: 24px;
 }
 .online-count {
+  position: relative;
   max-width: 100%;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.talk {
-  bottom: 25px;
-  left: 24px;
-}
-.talk .key.voice-channel {
-  position: relative;
-  font-size: 14px;
-  padding-inline: 11px;
-}
-.voice-channel small {
+.online-count small {
   position: absolute;
   top: -7px;
   right: -4px;
@@ -289,8 +281,17 @@
   color: white;
   border-radius: 99px;
   min-width: 18px;
+  padding-inline: 4px;
   font-size: 12px;
   line-height: 18px;
+}
+.talk {
+  bottom: 25px;
+  left: 24px;
+}
+.talk .key.voice-channel {
+  font-size: 14px;
+  padding-inline: 11px;
 }
 .talk .mic {
   position: relative;
@@ -316,8 +317,9 @@
   inset: auto auto 85px max(12px, min(2vw, 24px));
 }
 .voice-menu .comfort-switch {
-  margin: 0;
-  padding-top: 10px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .voice-scopes {
   display: flex;
@@ -335,31 +337,124 @@
   background: var(--pine);
   color: white;
 }
-.voice-menu h3 {
-  font-size: 16px;
-  border-top: 1px solid #dfbf82;
-  padding-top: 12px;
+.camera-menu.walkers-menu {
+  inset: 82px auto auto 24px;
+  width: min(412px, 100vw - 24px);
+  max-width: none;
 }
-.voice-person,
-.voice-person button {
+.walker-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b88c54 transparent;
+}
+.walkers-menu .panel h2 {
+  margin: 0 36px 0 0;
+  font:
+    900 clamp(18px, 5.65vw, 22px) / 1.2 Nunito,
+    sans-serif;
+}
+.walkers-menu h2 span {
+  font-size: 0.86em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.walkers-menu h3 {
+  margin-block: 10px;
+  font-size: 16px;
+  font-weight: 900;
+}
+.walkers-menu li,
+.walkers-menu li button {
   display: flex;
   align-items: center;
   gap: 6px;
   font-weight: 800;
-  font-size: 14px;
   color: var(--pine);
 }
-.voice-person span {
+.walkers-menu li {
+  gap: 9px;
+  padding-block: 10px;
+  border-block-start: 1px solid #dfbf82;
+}
+.walkers-menu li:last-child {
+  border-block-end: 1px solid #dfbf82;
+}
+.walker-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  aspect-ratio: 1;
+  border: 3px solid;
+  border-radius: 50%;
+  background: #fffdf1;
+}
+.walker-icon:has(svg) {
+  background: var(--pine);
+  color: #93ebbf;
+}
+.walker-name {
   flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.voice-person button {
+.walker-name small {
+  display: block;
+  color: #74563a;
+  font-size: 12px;
+}
+.walkers-menu li button {
+  justify-content: center;
   border: 1px solid #bd995f;
   border-radius: 10px;
-  padding: 7px;
+  padding: 7px 9px;
+  font-size: 14px;
 }
-.voice-person button:hover {
-  background: #ffd28a;
+.walkers-menu li .walker-add {
+  background: var(--pine);
+  color: white;
+  border-color: var(--pine);
+}
+@media (max-width: 900px) {
+  .camera-menu.walkers-menu {
+    top: 112px;
+    left: 12px;
+  }
+  .walkers-menu .panel {
+    max-height: calc(100dvh - 134px);
+  }
+}
+@media (max-width: 420px) {
+  .walkers-menu li:has(.walker-add) {
+    display: grid;
+    grid-template-columns: 36px 1.2fr 1fr;
+    gap: 6px 9px;
+  }
+  .walkers-menu li:has(.walker-add) .walker-name {
+    grid-column: 2 / -1;
+  }
+  .walker-add {
+    grid-column: 2;
+  }
+  .walkers-menu li button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 410px) {
+  .camera-menu.walkers-menu {
+    top: 12px;
+  }
+  .walkers-menu .panel {
+    gap: 6px;
+    max-height: calc(100dvh - 32px);
+  }
+  .walkers-menu .toast {
+    top: auto;
+    bottom: 12px;
+  }
 }
 @media (max-width: 900px) {
   .talk.tools {
@@ -466,7 +561,7 @@
   pointer-events: none;
 }
 @media (max-width: 1380px) {
-  .exploring:has(.utilities .friends-open) .toast {
+  .exploring:has(.utilities .friends-open) > .toast {
     top: 136px;
   }
 }
@@ -576,7 +671,7 @@
   .exploring:has(.utilities .friends-open) .view-tools {
     top: 108px;
   }
-  .exploring:has(.utilities .friends-open) .toast {
+  .exploring:has(.utilities .friends-open) > .toast {
     top: 155px;
     font-size: 14px;
     padding: 8px 12px;
@@ -600,8 +695,11 @@
     gap: 0;
   }
   .toast {
-    top: 8px;
     width: max-content;
+    font-size: 14px;
+  }
+  .exploring > .toast {
+    top: 108px;
   }
   .aside-veil .panel {
     padding: 23px 24px;

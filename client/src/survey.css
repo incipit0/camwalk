@@ -20,6 +20,7 @@
   color: #292212;
   border-color: #fbe8be;
 }
+.exploring .location button.key.online-count:hover,
 .exploring .tools .key.bell:hover {
   background: #ffe1aa;
 }

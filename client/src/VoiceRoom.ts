@@ -2,14 +2,6 @@ import { voiceRadius, type Signal, type VoiceLink, type VoiceScope } from '@camw
 import type { Connection } from './App'
 import { listenToPip, type PipListener } from './audio/pipCapture'
 
-export type Listener = {
-  id: string
-  name: string
-  connected: boolean
-  speaking: boolean
-  muted: boolean
-}
-
 type Meter = {
   analyser: AnalyserNode
   speakingUntil: number
@@ -49,7 +41,7 @@ export class VoiceRoom {
     private ctx: AudioContext,
     private scope: VoiceScope,
     private muted: Set<string>,
-    private listeners: (people: Listener[]) => void,
+    private setSpeaking: (speakers: Set<string>) => void,
     private micState: (state: MicState) => void,
     private notify: (message: string) => void,
     private setLocalSpeaking: (speaking: boolean) => void
@@ -171,16 +163,10 @@ export class VoiceRoom {
     this.refresh()
   }
 
-  private refresh = () => {
-    this.listeners(
-      Array.from(this.peers, ([id, p]) => ({
-        id,
-        name: p.link.name,
-        connected: p.pc.connectionState === 'connected',
-        speaking: p.speaking,
-        muted: this.muted.has(id),
-      }))
-    )
+  private refresh() {
+    const speaking = new Set<string>()
+    for (const [id, peer] of this.peers) if (peer.speaking) speaking.add(id)
+    this.setSpeaking(speaking)
   }
 
   private mix(peer: Peer) {
@@ -297,7 +283,6 @@ export class VoiceRoom {
     }
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed') this.failed(peer)
-      else this.refresh()
     }
     // Only the offerer creates a transceiver. The answerer reuses it.
     if (this.socket.id && this.socket.id < id) {

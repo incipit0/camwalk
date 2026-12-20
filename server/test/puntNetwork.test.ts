@@ -72,10 +72,14 @@ async function setup(t: TestContext) {
     })
     sockets.push(socket)
     let self: Player
+    let nearby: string[] = []
     let warps = 0,
       changes = 0
     socket.on('room', (r) => {
       self = r.members[0]
+    })
+    socket.on('walkersInRange', (walkers) => {
+      nearby = walkers.map((p) => p.id)
     })
     socket.on('warp', () => {
       warps++
@@ -111,6 +115,10 @@ async function setup(t: TestContext) {
         socket.emit('voice', false)
         await flush()
         return self
+      },
+      async inRange() {
+        await flush()
+        return nearby
       },
       async fleet() {
         await flush()
@@ -221,6 +229,23 @@ test('A seated listener moves with a silent driver for nearby voice', { timeout:
   const departing = distance()
   await driver.move(deck(0, 2.86, { control: true, x: hireBerths[0].x - 3 }))
   assert.ok((await departing) > before + 1)
+})
+
+test('A silent crew moves out of range together without a passenger update', async (t) => {
+  const join = await setup(t)
+  const driver = await join('Ada')
+  const passenger = await join('Grace')
+  const walker = await join('Lin')
+  await driver.board()
+  await driver.move(deck(0, 2.86, { control: true }))
+  await passenger.board()
+  const seat = deck(0, 1.2, { seat: 0 })
+  await passenger.move(seat)
+  await walker.move({ ...shore(), x: seat.x + 23, z: seat.z }, true)
+  assert.ok((await passenger.inRange()).includes(walker.id))
+  await driver.move(deck(0, 2.86, { control: true, x: hireBerths[0].x - 3 }))
+  assert.deepEqual(await passenger.inRange(), [driver.id])
+  assert.deepEqual(await walker.inRange(), [])
 })
 
 test('Every marked landing accepts a boarding step at the bow', { timeout: 10000 }, async (t) => {

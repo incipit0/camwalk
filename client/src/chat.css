@@ -171,18 +171,38 @@
   width: max-content;
   max-width: min(620px, 88vw);
   pointer-events: none;
-  padding: 6px 14px;
-  background: #0e1f1cca;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
   color: #fffaf0;
-  border-radius: 11px;
   text-align: center;
   overflow-wrap: anywhere;
 }
 .chat-caption p {
+  max-width: 100%;
+  padding: 6px 14px;
+  background: #0e1f1ce0;
+  border-radius: 11px;
+  transition: opacity 180ms;
+  animation: chat-fade 1.5s 5s ease-in forwards;
+}
+.chat-caption p > span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.chat-caption p:nth-last-child(2) {
+  opacity: 0.82;
+}
+.chat-caption p:nth-last-child(3) {
+  opacity: 0.6;
+}
+@keyframes chat-fade {
+  to {
+    opacity: 0;
+  }
 }
 @media (hover: hover) {
   .messages p:not(:hover):not(:focus-within) .chat-mute {
@@ -209,6 +229,18 @@
     font-size: 14px;
   }
 }
+@media (max-height: 700px) {
+  .chat-caption {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .chat-caption p {
+    padding-block: 3px;
+  }
+  .chat-caption p:not(:last-child) > span {
+    -webkit-line-clamp: 1;
+  }
+}
 @media (max-height: 500px) {
   .veil.chat-veil {
     padding-bottom: 72px;
@@ -233,7 +265,7 @@
     max-height: 33px;
   }
   .chat-caption {
-    bottom: 24dvh;
+    bottom: max(72px, 20dvh);
     max-width: 60vw;
   }
 }

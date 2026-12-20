@@ -208,7 +208,18 @@ export function Pilot(props: PilotProps) {
       e.preventDefault()
       setZoom(next)
     }
+    // Some browsers dispatch contextmenu on button-up, after the cursor is free.
+    let releasedByRightClick = false
+    function contextMenu(e: MouseEvent) {
+      if (releasedByRightClick && e.button === 2) e.preventDefault()
+    }
     function down(e: PointerEvent) {
+      releasedByRightClick = e.button === 2 && document.pointerLockElement === canvas
+      if (releasedByRightClick) {
+        e.preventDefault()
+        controls.unlock()
+        return
+      }
       if (input.paused) return
       if (e.button === 1) {
         e.preventDefault()
@@ -292,6 +303,7 @@ export function Pilot(props: PilotProps) {
     canvas.setAttribute('aria-label', 'Cambridge 3D world')
     canvas.addEventListener('wheel', wheel, { passive: false })
     canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('contextmenu', contextMenu)
     canvas.addEventListener('pointermove', swipe)
     canvas.addEventListener('lostpointercapture', releaseTouch)
     window.addEventListener('pointerup', releaseTouch)
@@ -307,6 +319,7 @@ export function Pilot(props: PilotProps) {
       socket.off('warp', warp)
       canvas.removeEventListener('wheel', wheel)
       canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('contextmenu', contextMenu)
       canvas.removeEventListener('pointermove', swipe)
       canvas.removeEventListener('lostpointercapture', releaseTouch)
       window.removeEventListener('pointerup', releaseTouch)

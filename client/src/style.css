@@ -458,37 +458,29 @@ input::placeholder {
 }
 .help-card {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   max-height: calc(100dvh - 32px);
   padding: 24px 32px 28px;
 }
-.help-card header,
 .help-card footer,
-.help-card h3,
+.help-card h2,
 .help-card a {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--pine);
 }
-.help-card header {
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #dfbd85;
-}
-.help-card h2 {
-  font: 700 clamp(22px, 4vw, 30px)/1.1 'Pixelify Sans', monospace;
-}
 .help-card .close {
-  position: static;
-  flex: none;
+  top: 22px;
+  color: var(--pine);
+  outline-offset: 0;
 }
 .help-text {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
-  gap: 14px 32px;
-  margin-block: 10px;
-  padding-block: 8px;
+  gap: 14px 24px;
+  margin: 0 28px 10px 0;
+  padding-block: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -501,7 +493,7 @@ input::placeholder {
 .help-shortcuts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
-  gap: 5px 32px;
+  gap: 5px 24px;
 }
 .help-shortcuts li {
   display: flex;
@@ -519,12 +511,12 @@ input::placeholder {
   text-align: center;
   font: 900 13px/16px 'Nunito', sans-serif;
 }
-.help-card h3 {
+.help-card h2 {
   margin-bottom: 4px;
   font-size: 17px;
   font-weight: 900;
 }
-.help-card h3 svg {
+.help-card h2 svg {
   width: 19px;
   height: 19px;
 }
@@ -553,15 +545,12 @@ input::placeholder {
   .help-card {
     padding: 18px 22px 22px;
   }
-  .help-card header {
-    padding-bottom: 8px;
+  .help-card .close {
+    top: 16px;
+    right: 16px;
   }
   .help-card footer {
     padding-top: 8px;
-  }
-  .help-text {
-    gap: 14px 24px;
-    padding-block: 2px;
   }
 }
 .close {

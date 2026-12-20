@@ -16,6 +16,7 @@ import {
   type Pose,
   type TeleportPhase,
   type Player,
+  type NearbyWalker,
   type Room,
   type ChatScope,
   type MarketStall,
@@ -43,7 +44,8 @@ import { PipPanel } from './PipPanel'
 import { WalkChat } from './WalkChat'
 import type { ChatHistory } from './chatHistory'
 import { usePip } from './usePip'
-import { Friends } from './Friends'
+import { Friends, type WalkFriends } from './Friends'
+import { WalkersPanel } from './WalkersPanel'
 import { HelpButton, HelpDialog } from './ProjectLinks'
 import type { Place } from './three/layout'
 import { audioContext } from './sound'
@@ -62,6 +64,7 @@ type Props = {
   me: Player
   meet?: string
   nearby: Player[]
+  inRange: NearbyWalker[]
   onlineCount: number
   sound: boolean
   onSound: () => void
@@ -69,12 +72,13 @@ type Props = {
   chatLog: ChatHistory
   switchTeam: (id: string) => Promise<void>
 }
-type Overlay = 'guide' | 'chat' | 'settings' | 'voice' | 'friends' | 'help' | MarketStall | null
+type Overlay = 'guide' | 'chat' | 'settings' | 'voice' | 'walkers' | 'friends' | 'help' | MarketStall | null
 export function Walk({
   room,
   me,
   meet,
   nearby,
+  inRange,
   onlineCount,
   sound,
   onSound,
@@ -101,6 +105,8 @@ export function Walk({
     timeout.current = window.setTimeout(() => setToast(''), 3600)
   }, [])
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
+  // The server's population total includes this connection, even when walking alone.
+  const others = Math.max(0, onlineCount - 1)
   const waiting = !!room.lobby
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
@@ -416,6 +422,15 @@ export function Walk({
     if (canvas.current && document.pointerLockElement === canvas.current && e.target !== canvas.current)
       document.exitPointerLock()
   }
+  const notification = !hudHidden && toast && (
+    <div className="toast" role="status">
+      {toast}
+    </div>
+  )
+  function walkersPanel(friends?: WalkFriends) {
+    // Keep the HUD notification in the modal's top layer, outside the scrolling card.
+    return <WalkersPanel {...{ others, inRange, teammates, voice, friends, notification, close }} />
+  }
   return (
     <main
       className="relative exploring"
@@ -456,10 +471,18 @@ export function Walk({
           <MapPin size={19} />
           {locationName}
         </button>
-        <span className="key online-count" title="Players online across CamWalk, including you">
-          <Globe2 size={17} />
-          {onlineCount} online
-        </span>
+        <button
+          className="key online-count"
+          title={`${others} other ${others === 1 ? 'player' : 'players'} online, ${inRange.length} nearby`}
+          aria-label={`${others} online, ${inRange.length} nearby`}
+          aria-haspopup="dialog"
+          aria-expanded={open === 'walkers'}
+          onClick={() => setOpen('walkers')}
+        >
+          <Globe2 size={17} aria-hidden />
+          {others} online
+          <small aria-hidden>{inRange.length}</small>
+        </button>
       </header>
       <CityMap
         waypoint={waypoint}
@@ -501,6 +524,7 @@ export function Walk({
             onOpen={() => setOpen('friends')}
             onClose={close}
             people={[...teammates, ...nearby]}
+            renderWalkers={open === 'walkers' ? walkersPanel : undefined}
           />
         )}
         <button
@@ -573,6 +597,7 @@ export function Walk({
       {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
+      {!me.playerId && open === 'walkers' && walkersPanel()}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
       {!waiting && (
         <WalkChat
@@ -586,11 +611,7 @@ export function Walk({
           {...{ send, close, muted, togglePerson, chatLog }}
         />
       )}
-      {!hudHidden && toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+      {open !== 'walkers' && notification}
     </main>
   )
 }

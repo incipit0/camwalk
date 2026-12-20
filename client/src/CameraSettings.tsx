@@ -58,14 +58,13 @@ export function CameraSettings({ value, onChange, close }: Props) {
     <dialog
       ref={dialog}
       className="camera-menu"
-      aria-labelledby="camera-heading"
+      aria-label="Camera settings"
       onCancel={close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
     >
       <div className="paper panel">
-        <h2 id="camera-heading">Camera settings</h2>
         <button className="close" aria-label="Close camera settings" onClick={close}>
           <X />
         </button>
