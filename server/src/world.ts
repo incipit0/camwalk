@@ -16,6 +16,9 @@ import {
   area,
   poseDistance,
   poseVersion,
+  rizzCooldownMs,
+  rizzImpactMs,
+  rizzRange,
   spawn,
   teamSize,
   teleportDistance,
@@ -28,6 +31,7 @@ import {
   type ServerEvents,
   type Player,
   type Pose,
+  type RizzKey,
   type Room,
 } from '@camwalk/shared'
 import { hireFleet } from './punts'
@@ -41,6 +45,7 @@ import { friendPresence } from './presence'
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 // Prefer the Parade views facing the chapel before using the reverse view.
 const paradeStarts = [0, 2, 3, 4, 5, 1].map((slot) => spawn('parade', slot))
+const walkerNames = new Intl.ListFormat('en-GB')
 
 // The client checks the exact terrain and path. Allow one metre of travel
 // since the last pose packet, and a little variation in packet arrival times.
@@ -50,6 +55,18 @@ function inBlinkRange(player: Player, at: Pose) {
   const distance = Math.hypot(at.x - player.x, at.z - player.z)
   if (distance > blinkRange + 1) return false
   return Math.abs(at.y - player.y) <= distance + 1 && withinCity(at.x, at.z)
+}
+
+type RizzCast = { key: RizzKey; centre: Pick<Pose, 'x' | 'y' | 'z'> }
+
+// Check the fixed range along the avatar's heading, leaving the exact
+// pavement height to the client. Turning the camera alone is fine.
+function aimedAt(player: Pose, { key, centre }: RizzCast) {
+  const yaw = player.bodyYaw ?? player.yaw
+  const range = rizzRange[key]
+  const dx = centre.x - player.x + range * Math.sin(yaw)
+  const dz = centre.z - player.z + range * Math.cos(yaw)
+  return Math.hypot(dx, dz) <= 0.1 && Math.abs(centre.y - player.y) <= range + 1
 }
 
 type Guest = {
@@ -430,6 +447,7 @@ export function createWorld(
       function startLift() {
         const now = auth?.now?.() ?? Date.now()
         if (lift || now < nextLift) return false
+        clearRizz()
         nextLift = now + 500
         signalTeleport('rise')
         return true
@@ -445,6 +463,10 @@ export function createWorld(
         if (rising === true && startLift()) lift = setTimeout(finishLift, 2500).unref()
       })
       let nextBlink = 0
+      function correctPose() {
+        clearRizz()
+        socket.emit('warp', player)
+      }
       socket.on('move', (pos, teleport) => {
         if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return finishLift()
         const { bodyYaw } = pos
@@ -453,7 +475,7 @@ export function createWorld(
           const now = auth?.now?.() ?? Date.now()
           if (now < nextBlink || lift || pos.seated || pos.punt || !inBlinkRange(player, pos)) {
             finishLift()
-            socket.emit('warp', player)
+            correctPose()
             return
           }
           nextBlink = now + blinkCooldownMs - castGraceMs
@@ -485,7 +507,7 @@ export function createWorld(
           )
         ) {
           finishLift()
-          socket.emit('warp', player)
+          correctPose()
           socket.emit('notice', 'Someone is sitting here. Try the other chair.')
           return
         }
@@ -494,7 +516,7 @@ export function createWorld(
         if (typeof change === 'string') {
           finishLift()
           socket.emit('fleet', fleet.snapshot(room, player))
-          socket.emit('warp', player)
+          correctPose()
           socket.emit('notice', change)
           return
         }
@@ -507,6 +529,11 @@ export function createWorld(
           teleport === true && poseDistance(point, player) >= teleportDistance && (!!lift || startLift())
         if (teleport === true || crossed || change) finishLift(landed)
         Object.assign(player, point, { zone: region })
+        if (teleport === true || teleport === 'blink' || point.punt || point.seated) clearRizz()
+        // An active cast has a fixed impact point. Buffered casts must
+        // still be in front of the walker when their wind-up begins.
+        for (let i = rizzQueue.length - 1; i > 0; i--)
+          if (!aimedAt(player, rizzQueue[i])) rizzQueue.splice(i, 1)
         if (landed) signalTeleport('fall')
         if (crossed || !!previous !== !!point.punt) {
           const groups = new Set([room])
@@ -530,6 +557,61 @@ export function createWorld(
         const { x, y, z, yaw, pitch, bodyYaw } = player
         audience(guest).emit('tipped', socket.id, { x, y, z, yaw, pitch, bodyYaw })
       })
+      const nextRizz = { z: 0, x: 0, c: 0 }
+      // The head is winding up. At most one entry per key, including
+      // the head, even if successive commands arrive in one packet.
+      const rizzQueue: RizzCast[] = []
+      let rizzTimer: NodeJS.Timeout | undefined
+      function clearRizz() {
+        clearTimeout(rizzTimer)
+        rizzTimer = undefined
+        rizzQueue.length = 0
+      }
+      socket.on('clearRizzQueue', () => {
+        // A new movement order replaces the buffered keys, leaving the
+        // current wind-up and its original impact time intact.
+        rizzQueue.splice(1)
+      })
+      socket.on('rizz', (key, at) => {
+        if (typeof key !== 'string' || !Object.hasOwn(rizzRange, key)) return
+        const now = auth?.now?.() ?? Date.now()
+        if (now < nextRizz[key] || lift || player.seated || player.punt) return
+        if (rizzQueue.some((cast) => cast.key === key)) return
+        if (!at || ![at.x, at.y, at.z].every(Number.isFinite)) return
+        const { x, y, z } = at
+        const cast = { key, centre: { x, y, z } }
+        if (!aimedAt(player, cast) || !withinCity(x, z)) return
+        rizzQueue.push(cast)
+        if (!rizzTimer) windUp()
+      })
+      function windUp() {
+        audience(guest).emit('effect', player.id, 'rizz')
+        rizzTimer = setTimeout(() => {
+          rizzTimer = undefined
+          const { key, centre } = rizzQueue.shift()!
+          nextRizz[key] = (auth?.now?.() ?? Date.now()) + rizzCooldownMs
+          // The circle stays put during the wind-up. Walkers can step in or
+          // out, and a teammate in another area may see a different crowd.
+          const viewers = [...guests.values()].filter((g) => canSee(guest, g))
+          const hit = viewers.filter((g) => g !== guest && poseDistance(g.player, centre) <= 1.25)
+          for (const viewer of viewers) {
+            const ids = hit.filter((g) => canSee(viewer, g)).map((g) => g.player.id)
+            io.to(viewer.player.id).emit('rizz', centre, ids, player.id)
+          }
+          // One line per successful cast. Only public names travel beyond
+          // the scene, and muting the caster also silences their announcements.
+          if (hit.length)
+            globalChat().emit('chat', {
+              id: randomUUID(),
+              scope: 'global',
+              kind: 'rizz',
+              by: player.id,
+              name: player.name,
+              text: 'rizzed ' + walkerNames.format(hit.map((g) => g.player.name)),
+            })
+          if (rizzQueue.length) windUp()
+        }, rizzImpactMs).unref()
+      }
       let nextBite = 0
       socket.on('orderFood', (stallId, dishId, done) => {
         if (typeof done !== 'function') return
@@ -623,6 +705,7 @@ export function createWorld(
       function leaveRoom(reason?: string) {
         pip.leave(player.id)
         finishLift()
+        clearRizz()
         room.members = room.members.filter((m) => m !== player)
         if (
           reason &&

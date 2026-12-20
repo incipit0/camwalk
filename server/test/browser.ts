@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
-import { spawn, type Pose, type Item } from '@camwalk/shared'
+import { spawn, type Pose, type Item, type RizzKey } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { walkHeight } from '../../client/src/three/walkHeight'
 import { makeFriends, testAccount } from './teamFixtures'
@@ -87,6 +87,21 @@ async function player(name: string, token: string) {
 
 function waitForZoom(page: Page, zoom: number) {
   return page.locator('canvas[aria-description="Camera zoom ' + zoom.toFixed(1) + '×"]').waitFor()
+}
+
+// Press the key as Chrome releases the cursor, before the controller handles
+// the event. A late reset would swallow the new movement or cast.
+async function unlockWithKey(page: Page, key: string) {
+  await page.evaluate((key) => {
+    document.addEventListener(
+      'pointerlockchange',
+      () => window.dispatchEvent(new KeyboardEvent('keydown', { key, code: 'Key' + key.toUpperCase() })),
+      { capture: true, once: true }
+    )
+  }, key)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.up({ button: 'right' })
+  await page.getByText('Left-click to look · Right-click to walk', { exact: true }).waitFor()
 }
 
 async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
@@ -183,19 +198,8 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     await canvas.click()
     // Chrome can set pointerLockElement before it delivers the lock event.
     await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
-    // Press W as soon as Chrome releases the cursor, before the controller
-    // gets the event. A late reset would swallow the new movement key.
     const start = poses.at(-1)!
-    await page.evaluate(() =>
-      document.addEventListener(
-        'pointerlockchange',
-        () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW' })),
-        { capture: true, once: true }
-      )
-    )
-    await page.mouse.down({ button: 'right' })
-    await page.mouse.up({ button: 'right' })
-    await hint.waitFor()
+    await unlockWithKey(page, 'w')
     try {
       await waitUntil(
         () => Math.hypot(poses.at(-1)!.x - start.x, poses.at(-1)!.z - start.z) > 0.45,
@@ -784,6 +788,8 @@ async function walkHelp(page: Page, mobile: boolean) {
     .getByRole('list')
     .getByText(/Blink up to 6 m$/)
     .waitFor()
+  assert.doesNotMatch(await help.innerText(), /rizz|Z \/ X \/ C/i)
+  assert.equal(await page.getByRole('button', { name: /rizz/i, includeHidden: true }).count(), 0)
   const github = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
   assert.equal(await github.getAttribute('href'), 'https://github.com/jizhang495/camwalk')
   assert.equal(await github.getAttribute('target'), '_blank')
@@ -796,7 +802,7 @@ async function walkHelp(page: Page, mobile: boolean) {
   await page.locator('.view-tools').waitFor()
 }
 
-async function groundControls(page: Page, poses: Pose[]) {
+async function groundControls(page: Page, poses: Pose[], casts: { key: RizzKey }[]) {
   const canvas = page.getByLabel('Cambridge 3D world')
   const stop = page.getByRole('button', { name: 'Stop walking' })
   const aim = page.locator('.reticle')
@@ -820,6 +826,25 @@ async function groundControls(page: Page, poses: Pose[]) {
   assert.equal(await page.getByText('Choose open ground to walk there.').count(), 0)
   await waitUntil(() => poses.some((p) => p.z < -10.35), 'Right-click did not start a walk')
   await page.screenshot({ path: 'test-results/ground-walk.png' })
+  // A cast cancels the destination, and an old held key cannot restart
+  // the walker when the wind-up ends. A fresh input should work normally.
+  async function castAndStop(key: RizzKey) {
+    await page.keyboard.press(key)
+    await waitUntil(() => casts.at(-1)?.key === key, 'Missing cast while walking')
+    const from = poses.at(-1)!
+    await stop.waitFor({ state: 'hidden' })
+    await page.waitForTimeout(600)
+    const to = poses.at(-1)!
+    assert(Math.hypot(to.x - from.x, to.z - from.z) < 0.02, 'Rizz should stop movement')
+  }
+  await castAndStop('z')
+  const start = poses.at(-1)!
+  await page.keyboard.down('w')
+  await waitUntil(() => poses.at(-1)!.z < start.z - 0.15, 'Fresh W did not move after Rizz')
+  await castAndStop('x')
+  await page.keyboard.up('w')
+  await right(700, 440)
+  await stop.waitFor()
   await right(860, 495)
   await stop.waitFor({ state: 'hidden' })
   await waitUntil(() => poses.some((p) => p.x > 7), 'Second right-click did not redirect the walk')
@@ -1006,16 +1031,25 @@ try {
   await guest.addInitScript(observeMics)
   const guestPoses: Pose[] = []
   const blinks: Pose[] = []
-  guest.on('websocket', (ws) =>
+  const phases: string[] = []
+  const casts: { key: RizzKey; x: number; z: number }[] = []
+  guest.on('websocket', (ws) => {
+    ws.on('framereceived', ({ payload }) => {
+      if (typeof payload !== 'string' || !payload.startsWith('42[')) return
+      const [event, , kind] = JSON.parse(payload.slice(2))
+      if (event === 'effect' && kind === 'rizz') phases.push('wind-up')
+      if (event === 'rizz') phases.push('impact')
+    })
     ws.on('framesent', ({ payload }) => {
       if (typeof payload !== 'string' || !payload.startsWith('42[')) return
       const [event, value, flag] = JSON.parse(payload.slice(2))
+      if (event === 'rizz') casts.push({ key: value, x: flag.x, z: flag.z })
       if (event === 'move') {
         guestPoses.push(value)
         if (flag === 'blink') blinks.push(value)
       }
     })
-  )
+  })
   const landing = new Set<string>()
   guest.on('request', (r) => landing.add(new URL(r.url()).pathname))
   await guest.goto(home)
@@ -1101,7 +1135,8 @@ try {
   assert.equal(await guest.getByTitle('Friends', { exact: true }).count(), 0)
   assert.equal(new URL(guest.url()).search, '')
   await walkHelp(guest, false)
-  await groundControls(guest, guestPoses)
+  await groundControls(guest, guestPoses, casts)
+  casts.length = 0
   await guest.setViewportSize({ width: 375, height: 667 })
   await guest.getByTitle('Camera settings').click()
   const panel = guest.getByRole('dialog', { name: 'Camera settings' }).locator('.panel')
@@ -1147,6 +1182,27 @@ try {
   await guest.keyboard.down('ArrowRight')
   await waitUntil(() => guestPoses.at(-1)!.yaw < origin.yaw - 0.2, 'Camera did not orbit the walker')
   await guest.keyboard.up('ArrowRight')
+  // With a free pointer and an orbiting camera, all three ranges still
+  // follow the avatar. A second Z during cooldown has no effect.
+  await guest.getByLabel('Cambridge 3D world').click()
+  await guest.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
+  phases.length = 0
+  await unlockWithKey(guest, 'z')
+  await waitUntil(() => phases.length > 0, 'Missing first wind-up')
+  await guest.mouse.move(850, 510)
+  for (const key of ['z', 'x', 'c']) await guest.keyboard.press(key)
+  await waitUntil(() => phases.length >= 6, 'Missing queued Rizz impacts')
+  assert.deepEqual(phases, ['wind-up', 'impact', 'wind-up', 'impact', 'wind-up', 'impact'])
+  assert.deepEqual(
+    casts.map((cast) => cast.key),
+    ['z', 'x', 'c']
+  )
+  const heading = origin.bodyYaw ?? origin.yaw
+  for (const [i, at] of casts.entries()) {
+    const distance = [2, 5, 8][i]
+    assert(Math.abs(at.x - origin.x + distance * Math.sin(heading)) < 0.05)
+    assert(Math.abs(at.z - origin.z + distance * Math.cos(heading)) < 0.05)
+  }
   await blink.click()
   await waitUntil(() => blinks.length === 1, 'Blink button did not move the walker')
   assert.ok(Math.abs(Math.hypot(blinks[0].x - origin.x, blinks[0].z - origin.z) - 6) < 0.05)
@@ -1278,8 +1334,8 @@ try {
   assert.equal(await a.locator('.reticle').count(), 0, 'Restoring the HUD must respect the free cursor')
   await a.getByTitle('Text chat').click()
   const chat = a.getByPlaceholder('Say hello…')
-  await chat.pressSequentially('hfpgtb')
-  assert.equal(await chat.inputValue(), 'hfpgtb')
+  await chat.pressSequentially('hfpgtbzxc')
+  assert.equal(await chat.inputValue(), 'hfpgtbzxc')
   assert.equal(sips.get(b), 1)
   await a.keyboard.press('Escape')
   await a.keyboard.press('h')

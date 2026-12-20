@@ -122,6 +122,10 @@ export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
 export const blinkRange = 6
 export const blinkCooldownMs = 4000
+export const rizzRange = { z: 2, x: 5, c: 8 } as const
+export type RizzKey = keyof typeof rizzRange
+export const rizzCooldownMs = 1200
+export const rizzImpactMs = 550
 export type VoiceScope = 'team' | 'nearby'
 export type PipGaze = {
   x: number
@@ -172,7 +176,15 @@ export type Player = Profile &
   }
 export type NearbyWalker = Pick<Player, 'id' | 'name' | 'playerId' | 'coat'>
 export type ChatScope = 'global' | 'team'
-export type Chat = { id: string; by: string; text: string; name: string; scope?: ChatScope; pipOwner?: string }
+export type Chat = {
+  id: string
+  by: string
+  text: string
+  name: string
+  scope?: ChatScope
+  pipOwner?: string
+  kind?: 'rizz'
+}
 export type GameState = {
   type: GameType
   host: string
@@ -220,6 +232,8 @@ export interface ClientEvents {
   startWalk: (done: (started: boolean) => void) => void
   teleport: (rising: boolean) => void
   move: (point: Pose, teleport?: boolean | 'blink') => void
+  rizz: (key: RizzKey, at: Position) => void
+  clearRizzQueue: () => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
   drop: () => void
   tip: () => void
@@ -262,12 +276,13 @@ export interface ServerEvents {
   nearbyListeners: (count: number) => void
   teleport: (id: string, phase: TeleportPhase, point: Pose) => void
   moved: (id: string, point: Pose, teleport?: boolean | 'blink') => void
+  rizz: (at: Position, players: string[], casterId: string) => void
   voiceLinks: (scope: VoiceScope, links: VoiceLink[]) => void
   dropped: (id: string, item: Item, origin: Pose) => void
   tipped: (id: string, origin: Pose) => void
   servedFood: (stallId: number, buyer: string) => void
   chat: (message: Chat) => void
-  effect: (id: string, kind: 'bell' | 'sparkle' | 'sip') => void
+  effect: (id: string, kind: 'bell' | 'sparkle' | 'sip' | 'rizz') => void
   notice: (text: string) => void
   game: (game: GameState) => void
   signal: (id: string, data: Signal) => void

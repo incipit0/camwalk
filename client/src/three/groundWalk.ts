@@ -80,8 +80,10 @@ function groundTrace(world: Rapier.World, rapier: typeof Rapier, cast?: { player
   return { reach, blocked }
 }
 
-// Blink can stop just short of an obstruction but cannot follow a detour.
-export function blinkTarget(
+// Both casts require a clear line across the ground. Only Blink can
+// shorten its range to stop before an obstruction.
+export function castTarget(
+  kind: 'blink' | 'rizz',
   world: Rapier.World,
   rapier: typeof Rapier,
   start: Position,
@@ -110,7 +112,7 @@ export function blinkTarget(
     return { x, y, z }
   }
   let best = attempt(range)
-  if (best) return best
+  if (best || kind === 'rizz') return best
   let lo = 0.5,
     hi = range
   while (hi - lo > 0.05) {

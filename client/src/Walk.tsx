@@ -103,6 +103,8 @@ export function Walk({
       setBlinkReadyAt(readyAt)
       mix.current.onBlink?.()
     },
+    onRizzStart: () => stopTravel(),
+    onRizzImpact: () => mix.current.onRizz?.(),
   })
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()

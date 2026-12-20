@@ -5,7 +5,7 @@ import { bridgeSection } from '@camwalk/shared'
 import { Ray, Vector3 } from 'three'
 import { destinations } from '../../client/src/geo/walkingRoute'
 import { cityCollision, fountain } from '../../client/src/three/CitySurface'
-import { blinkTarget, groundAim } from '../../client/src/three/groundWalk'
+import { castTarget, groundAim } from '../../client/src/three/groundWalk'
 import { hiltonPoint } from '../../client/src/three/hiltonPlan'
 import { axisHeight, halfHeight, radius } from '../../client/src/three/motor'
 import { walkHeight } from '../../client/src/three/walkHeight'
@@ -33,14 +33,26 @@ test('Blink keeps its range on open pavement and ignores the walker', (t) => {
     world.step()
   })
   for (const range of [0.5, 3, 6]) {
-    const end = blinkTarget(world, R, p, [0, -3], range, player)
+    const end = castTarget('blink', world, R, p, [0, -3], range, player)
     assert.ok(end)
     assert.equal(end.x, p.x)
     assert.equal(end.z, p.z - range)
     assert.ok(Math.abs(end.y - walkHeight(end.x, end.z)) < 0.05)
   }
-  assert.equal(blinkTarget(world, R, p, [0, 0], 6, player), undefined)
-  assert.equal(blinkTarget(world, R, p, [0, -1], 0.3, player), undefined)
+  assert.equal(castTarget('blink', world, R, p, [0, 0], 6, player), undefined)
+  assert.equal(castTarget('blink', world, R, p, [0, -1], 0.3, player), undefined)
+})
+
+test('Rizz uses exact distances and cannot fall short at an obstruction', () => {
+  const p = standing(...destinations.parade)
+  for (const range of [2, 5, 8]) {
+    const at = castTarget('rizz', world, R, p, [0, -1], range)
+    assert.ok(at)
+    assert.equal(at.x, p.x)
+    assert.equal(at.z, p.z - range)
+  }
+  const [x, z] = fountain
+  assert.equal(castTarget('rizz', world, R, standing(x - 4, z), [1, 0], 5), undefined)
 })
 
 test('A moving obstacle blocks Blink even when the destination is clear', (t) => {
@@ -52,23 +64,23 @@ test('A moving obstacle blocks Blink even when the destination is clear', (t) =>
     world.removeRigidBody(prop)
     world.step()
   })
-  const end = blinkTarget(world, R, p, [0, -1], 6)
+  const end = castTarget('blink', world, R, p, [0, -1], 6)
   assert.ok(end && p.z - end.z > 2.5 && p.z - end.z < 2.6)
 })
 
 test('Blink stops before the market fountain', () => {
   const [x, z] = fountain
   const p = standing(x - 4, z)
-  const end = blinkTarget(world, R, p, [1, 0], 6)
+  const end = castTarget('blink', world, R, p, [1, 0], 6)
   assert.ok(end && end.x > p.x + 0.5 && end.x < x - 2.2)
   assert.equal(end.z, z)
-  assert.equal(blinkTarget(world, R, end, [1, 0], 6), undefined)
+  assert.equal(castTarget('blink', world, R, end, [1, 0], 6), undefined)
 })
 
 test('Blink stays on the bridge deck and out of the Cam', () => {
   const { point, c, s, w } = bridgeSection({ id: 'w12727892' })
   const p = standing(...point(0.5, 0))
-  const end = blinkTarget(world, R, p, [s, c], 6)
+  const end = castTarget('blink', world, R, p, [s, c], 6)
   assert.ok(end && Math.hypot(end.x - p.x, end.z - p.z) < w)
 })
 

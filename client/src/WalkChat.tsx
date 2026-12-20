@@ -24,7 +24,8 @@ function Message({ line, team }: { line: Chat; team: boolean }) {
   return (
     <>
       {line.scope === 'team' && <strong className="chat-tag">{team ? '[Team] ' : '[Private] '}</strong>}
-      <strong>{line.pipOwner ? 'Pip (' + line.name + ')' : line.name}</strong> <span>{line.text}</span>
+      <strong>{line.pipOwner ? 'Pip (' + line.name + ')' : line.name}</strong>{' '}
+      {line.kind === 'rizz' ? <em>{line.text}</em> : <span>{line.text}</span>}
     </>
   )
 }
@@ -80,7 +81,11 @@ export function WalkChat({
     chatLog.onMessage = (line) => {
       setHistory(chatLog.lines)
       if (line.pipOwner) showReply(line.pipOwner, line.text)
-      else if (captions && !line.mine && (scope === 'global' || line.scope === 'team'))
+      else if (
+        captions &&
+        (!line.mine || line.kind === 'rizz') &&
+        (scope === 'global' || line.scope === 'team')
+      )
         setRecent((lines) => [...lines.slice(-2), line])
     }
     setHistory(chatLog.lines)

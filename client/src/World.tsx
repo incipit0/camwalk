@@ -14,6 +14,7 @@ import type { Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
 import { WalkMarker } from './three/WalkMarker'
 import { BlinkEffects, type BlinkEffect } from './three/BlinkEffects'
+import { RizzStars, type RizzEffect } from './three/RizzStars'
 import { Pilot, samplePose, type Pad } from './three/Pilot'
 import type { Place } from './three/layout'
 import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
@@ -42,7 +43,13 @@ type WorldProps = {
   interact: (place: Place) => void
   localMove: (p: Pose) => void
 }
-const noEffects = () => ({ pipUntil: -Infinity, sip: -Infinity, sparkle: -Infinity, tip: -Infinity })
+const noEffects = () => ({
+  pipUntil: -Infinity,
+  sip: -Infinity,
+  sparkle: -Infinity,
+  tip: -Infinity,
+  rizz: -Infinity,
+})
 
 function StreetDetail() {
   useFrame(updateTextureDetail, 2)
@@ -57,7 +64,9 @@ function Visitor({
   speaking,
   fleet,
   blinks,
+  reduced,
 }: {
+  reduced: boolean
   blinks: MutableRefObject<BlinkEffect[]>
   fleet: HireFleetState
   hudHidden: boolean
@@ -150,6 +159,7 @@ function Visitor({
       player={player}
       pose={pose ?? remote}
       local={!!pose}
+      reduced={reduced}
       ages={ages}
       hudHidden={hudHidden}
       speaking={speaking}
@@ -205,7 +215,22 @@ export function World({
     }
   }, [socket, fleet])
   const blinks = useRef<BlinkEffect[]>([])
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const rizz = useRef<RizzEffect[]>([])
+  useEffect(() => {
+    const impact: ServerEvents['rizz'] = (at, players, caster) => {
+      if (document.hidden) return
+      rizz.current.push({ at, players, caster })
+      if (caster === me.id) pad.current.onRizzImpact()
+    }
+    socket.on('rizz', impact)
+    return () => {
+      socket.off('rizz', impact)
+      rizz.current.length = 0
+    }
+  }, [socket, me.id, pad])
+  const reduced =
+    useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []) ||
+    !!preferences.beforeComfort
   // The HUD and the Three canvas commit separately. Resume input as the
   // dialog leaves the DOM, even if the canvas is still drawing its last frame.
   useLayoutEffect(() => {
@@ -251,11 +276,13 @@ export function World({
           sensitivity={preferences.sensitivity / 100}
         />
         <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />
-        <BlinkEffects effects={blinks} reduced={reduced || !!preferences.beforeComfort} />
+        <BlinkEffects effects={blinks} reduced={reduced} />
+        <RizzStars effects={rizz} reduced={reduced} />
         {[...room.members, ...nearby].map((p) => (
           <Visitor
             key={p.id}
             blinks={blinks}
+            reduced={reduced}
             player={p}
             fleet={fleet}
             socket={socket}

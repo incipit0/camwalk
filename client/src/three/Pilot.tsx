@@ -9,10 +9,14 @@ import {
   canTipSax,
   clamp,
   poseDistance,
+  rizzCooldownMs,
+  rizzImpactMs,
+  rizzRange,
   saxCase,
   tipCooldownMs,
   type PipGaze,
   type Pose,
+  type RizzKey,
 } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { useOpeningPhase } from '../WalkOpening'
@@ -32,7 +36,7 @@ import {
 } from '@react-three/rapier'
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
-import { blinkTarget, groundAim, groundWalk, type GroundWalk } from './groundWalk'
+import { castTarget, groundAim, groundWalk, type GroundWalk } from './groundWalk'
 import type { BlinkEffect } from './BlinkEffects'
 import { besideLeader, companionLanding } from './companions'
 import { initialHeight, walkHeight } from './walkHeight'
@@ -51,6 +55,8 @@ export type Pad = {
   jump: boolean
   blink?: 'aim' | 'facing'
   onBlink: (readyAt: number) => void
+  onRizzStart: () => void
+  onRizzImpact: () => void
   use: boolean
   paused: boolean
   onPauseChange?: (paused: boolean) => void
@@ -101,6 +107,7 @@ const forward = new Vector3(),
   aim = new Ray(),
   hit = new Vector3()
 const rotation = new Euler(0, 0, 0, 'YXZ')
+const rizzKeys: Partial<Record<string, RizzKey>> = { KeyZ: 'z', KeyX: 'x', KeyC: 'c' }
 
 export function Pilot(props: PilotProps) {
   const { camera, gl } = useThree()
@@ -123,6 +130,24 @@ export function Pilot(props: PilotProps) {
     return caster.ray
   }
   const nextBlink = useRef(0)
+  const pendingRizz = useRef(new Set<RizzKey>())
+  const nextRizz = useRef({ z: 0, x: 0, c: 0 })
+  const casting = useRef<{ key: RizzKey; impact: number }[]>([])
+  function advanceCasts(now: number) {
+    const queue = casting.current
+    while (queue.length && now >= queue[0].impact) {
+      const { key, impact } = queue.shift()!
+      nextRizz.current[key] = impact + rizzCooldownMs
+    }
+  }
+  function clearQueuedCasts() {
+    pendingRizz.current.clear()
+    advanceCasts(performance.now())
+    if (casting.current.length > 1) {
+      casting.current.length = 1
+      socket.emit('clearRizzQueue')
+    }
+  }
   const body = useRef<RapierRigidBody>(null)
   const collider = useRef<RapierCollider>(null)
   const { world, rapier } = useRapier()
@@ -266,9 +291,9 @@ export function Pilot(props: PilotProps) {
         canvas.focus({ preventScroll: true })
         if (pose.current.punt) return current.current.notify('Step ashore before walking.')
         const ray = cursorRay(rememberCursor(e))
-        current.current.walkToGround(
-          groundWalk(world, rapier, ray, beforeSeat.current ?? pose.current, camera.far)
-        )
+        const walk = groundWalk(world, rapier, ray, beforeSeat.current ?? pose.current, camera.far)
+        if (walk) clearQueuedCasts()
+        current.current.walkToGround(walk)
         return
       }
       if (e.button === 1) {
@@ -304,6 +329,7 @@ export function Pilot(props: PilotProps) {
       keys.current.clear()
       clearCursor()
       input.blink = undefined
+      clearQueuedCasts()
       trigger.current = false
       pad.current.x = pad.current.z = 0
       pad.current.jump = pad.current.use = false
@@ -312,6 +338,14 @@ export function Pilot(props: PilotProps) {
     function blur() {
       reset()
       if (document.pointerLockElement === canvas) controls.unlock()
+    }
+    function resetAfterUnlock() {
+      // The browser can release the pointer a frame before the lock event.
+      // Clear held inputs once, before accepting a new movement or cast.
+      if (controls.isLocked && document.pointerLockElement !== canvas && !resetOnKey) {
+        reset()
+        resetOnKey = true
+      }
     }
     function press(e: KeyboardEvent) {
       if (
@@ -324,10 +358,13 @@ export function Pilot(props: PilotProps) {
           (e.target.isContentEditable || e.target.matches('input,textarea,select')))
       )
         return
-      if (e.code === 'KeyB') {
+      const key = rizzKeys[e.code]
+      if (e.code === 'KeyB' || key) {
         if (e.repeat || e.defaultPrevented) return
         e.preventDefault()
-        input.blink = 'aim'
+        resetAfterUnlock()
+        if (key) pendingRizz.current.add(key)
+        else input.blink = 'aim'
         return
       }
       if (e.code === 'Digit0' || e.code === 'Numpad0') {
@@ -349,14 +386,12 @@ export function Pilot(props: PilotProps) {
       if (e.code.startsWith('Arrow')) clearCursor()
       e.preventDefault()
       if (e.repeat) return
-      // The browser can release the pointer a frame before the lock event.
-      // Clear held inputs once, before accepting the first free-cursor key.
-      if (controls.isLocked && document.pointerLockElement !== canvas && !resetOnKey) {
-        reset()
-        resetOnKey = true
-      }
+      resetAfterUnlock()
       keys.current.add(e.code)
-      if (current.current.travel && /^(Key[WASDE]|Space)$/.test(e.code)) cancel.current = true
+      if (/^(Key[WASDE]|Space)$/.test(e.code)) {
+        clearQueuedCasts()
+        if (current.current.travel) cancel.current = true
+      }
       if (e.code === 'KeyE') trigger.current = true
       if (e.code === 'Space') pad.current.jump = true
     }
@@ -375,6 +410,7 @@ export function Pilot(props: PilotProps) {
       body.current?.setNextKinematicTranslation(centre)
       beforeSeat.current = undefined
       previous.current = samplePose(position)
+      casting.current.length = 0
       reset()
     }
     canvas.tabIndex = 0
@@ -424,12 +460,48 @@ export function Pilot(props: PilotProps) {
     lastEmit.current = now
   }
 
+  function canCast() {
+    const { travel } = current.current
+    return (
+      !pad.current.paused && !transition.effect?.active && travel?.kind !== 'teleport' && !travel?.leader?.warp
+    )
+  }
+
+  function tryRizz(player: RapierRigidBody, p: Pose, now: number) {
+    if (!canCast() || p.punt || p.seated) {
+      pendingRizz.current.clear()
+      return
+    }
+    const facing = p.bodyYaw ?? p.yaw
+    const forward: [number, number] = [-Math.sin(facing), -Math.cos(facing)]
+    // Submit valid orders now. The server starts each queued wind-up on
+    // the previous hit, independent of frame rate and network round trips.
+    const queue = casting.current
+    let sent = false
+    for (const key of pendingRizz.current) {
+      if (now < nextRizz.current[key] || queue.some((cast) => cast.key === key)) continue
+      const at = castTarget('rizz', world, rapier, p, forward, rizzRange[key], player)
+      if (!at) continue
+      if (!sent) sendMove(p, now)
+      sent = true
+      socket.emit('rizz', key, at)
+      queue.push({ key, impact: (queue.at(-1)?.impact ?? now) + rizzImpactMs })
+    }
+    pendingRizz.current.clear()
+    if (!sent) return
+    // Replace the old movement order, including a held movement key.
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys.current.delete(code)
+    pad.current.x = pad.current.z = 0
+    guide.current = undefined
+    cancel.current = false
+    pad.current.onRizzStart()
+  }
+
   function tryBlink(player: RapierRigidBody, p: Pose) {
     const blink = pad.current.blink
     pad.current.blink = undefined
     const { blinks, travel, notify } = current.current
-    if (pad.current.paused || transition.effect?.active || travel?.kind === 'teleport' || travel?.leader?.warp)
-      return
+    if (!canCast()) return
     if (p.punt || p.seated) {
       notify(p.punt ? 'Step ashore first.' : 'Stand up first.')
       return
@@ -452,7 +524,7 @@ export function Pilot(props: PilotProps) {
         distance = Math.min(distance, Math.hypot(...direction))
       } else distance = 0
     }
-    const at = blinkTarget(world, rapier, p, direction, distance, player)
+    const at = castTarget('blink', world, rapier, p, direction, distance, player)
     if (at) {
       // Keep the arrival wind around the walker even if a movement
       // key stays down. Only the departure is fixed to the pavement.
@@ -478,13 +550,23 @@ export function Pilot(props: PilotProps) {
       held = (code: string) => +k.has(code)
     const { paused } = pad.current
     const { travel, walkingSpeed, finishTravel } = current.current
-    const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
-    const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
     if (!paused) {
       const turn = (world.timestep * current.current.sensitivity) / camera.zoom
       p.yaw += (held('ArrowLeft') - held('ArrowRight')) * turn * 1.7
       p.pitch = clamp(p.pitch + (held('ArrowUp') - held('ArrowDown')) * turn * 1.25, -1.39, 1.39)
     }
+    const now = performance.now()
+    advanceCasts(now)
+    if (pendingRizz.current.size) tryRizz(player, p, now)
+    // Keep gravity and camera controls live. A new walk command can
+    // start at impact, without waiting for the recovery animation.
+    if (casting.current.length && !p.punt && !p.seated) {
+      kcc.move(player, capsule, p, 0, 0, false)
+      pad.current.jump = false
+      return
+    }
+    const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
+    const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
     const speed = walkingSpeed * (k.has('ShiftLeft') || k.has('ShiftRight') ? 1.6 : 1)
     const scale = speed / Math.max(1, Math.hypot(f, s))
     let dx = (s * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * scale

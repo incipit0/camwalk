@@ -1,4 +1,4 @@
-import { poseDistance, teleportDistance, type Pose } from '@camwalk/shared'
+import { poseDistance, rizzImpactMs, teleportDistance, type Pose } from '@camwalk/shared'
 import type { Conditions } from '../three/life/conditions'
 import { listenToStreet, type StreetSource } from '../three/life/sources'
 import { direction, surroundings, type Focus } from './places'
@@ -11,6 +11,7 @@ type Site = Pick<Pose, 'x' | 'y' | 'z'>
 export type Listening = Conditions & {
   talking: boolean
   onBlink?: () => void
+  onRizz?: () => void
   onJump?: (pose: Pose) => void
   onTeleport?: (part: 'rise' | 'fall', site?: Site, continuing?: boolean) => (() => void) | undefined
 }
@@ -22,16 +23,30 @@ const ranges = { car: 40, bus: 44, cycle: 19, punt: 26 }
 type Moving = Focus & { speed: number; time: number }
 const silent: Moving = { level: 0, pan: 0, speed: 0, time: -Infinity }
 
-// The unmuted game keeps one synthetic bank (<1.1 MiB) across room changes. No
+// Pixie Dust is an original 360 ms stereo effect. Decode it separately so a
+// slow download never delays the synthetic sounds or starts a late impact.
+const pixieDust = new URL('./pixie-dust.wav', import.meta.url)
+type Sound = Effect | 'rizz'
+async function loadPixieDust(ctx: AudioContext, samples: Map<Sound, AudioBuffer>) {
+  try {
+    const response = await fetch(pixieDust)
+    if (!response.ok) return
+    samples.set('rizz', await ctx.decodeAudioData(await response.arrayBuffer()))
+  } catch {
+    // Keep the other sounds available and try again on the next unmute.
+  }
+}
+
+// The unmuted game keeps one sound bank across room changes. No
 // microphone or remote audio is sampled. Worker failure leaves voice and
 // normal control sounds available, and the next unmute retries loading.
-let bank: Promise<Map<Effect, AudioBuffer>> | undefined
+let bank: Promise<Map<Sound, AudioBuffer>> | undefined
 function loadBank(ctx: AudioContext) {
-  return new Promise<Map<Effect, AudioBuffer>>((resolve, reject) => {
+  return new Promise<Map<Sound, AudioBuffer>>((resolve, reject) => {
     const worker = new Worker(new URL('./effects.worker.ts', import.meta.url), { type: 'module' })
     worker.onerror = reject
     worker.onmessage = ({ data }: MessageEvent<[Effect, Float32Array][]>) => {
-      const sounds = new Map<Effect, AudioBuffer>()
+      const sounds = new Map<Sound, AudioBuffer>()
       for (const [name, pcm] of data) {
         const buffer = ctx.createBuffer(1, pcm.length, sampleRate)
         buffer.getChannelData(0).set(pcm)
@@ -71,16 +86,17 @@ function mixStreet(
   ctx: AudioContext,
   listener: { current: Pose },
   conditions: { current: Listening },
-  samples: Map<Effect, AudioBuffer>,
+  samples: Map<Sound, AudioBuffer>,
   servedAt: ReadonlyMap<number, number>
 ) {
+  if (!samples.has('rizz')) void loadPixieDust(ctx, samples)
   const master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
   const musician = saxMusic(ctx, master)
   const active = new Map<AudioBufferSourceNode, AudioParam>()
   type Anchor = Recording | 'mary' | 'trinity'
-  type Clip = Effect | Excerpt
+  type Clip = Sound | Excerpt
   type Shot = { when: number; gain: AudioParam; follow?: (now: number) => void }
   const shots = new Map<AudioBufferSourceNode, Shot>()
   let arrived = -Infinity
@@ -126,10 +142,11 @@ function mixStreet(
   ) {
     const start = typeof where === 'number' ? { pan: where, level: 1 } : focus(where)
     const level = volume * start.level
-    const travel = kind === 'lift' || kind === 'settle' || kind === 'pickup' || kind === 'blink'
-    if (level < 0.0003 || (!travel && active.size >= 24)) return
+    const immediate =
+      kind === 'lift' || kind === 'settle' || kind === 'pickup' || kind === 'blink' || kind === 'rizz'
+    if (level < 0.0003 || (!immediate && active.size >= 24)) return
     const now = ctx.currentTime
-    const amount = !travel && now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
+    const amount = !immediate && now - arrived < crossfade ? 1 - Math.exp((arrived - now) / fadeTime) : 1
     const { play, gain, position } = source(kind, start.pan, level * amount)
     if (amount < 1) gain.gain.setTargetAtTime(level, now, fadeTime)
     const sound: Shot = { when: now + delay, gain: gain.gain }
@@ -400,7 +417,19 @@ function mixStreet(
     if (conditions.current.onBlink !== blink || document.hidden || ctx.state !== 'running') return
     shot('blink', 0.18, 0, random(0.94, 1.05))
   }
+  let lastRizz = -Infinity
+  function rizz() {
+    if (conditions.current.onRizz !== rizz || document.hidden || ctx.state !== 'running') return
+    if (!samples.has('rizz')) return
+    // Allow a little jitter between chained impacts. Each follow-up uses
+    // the same reduced level, even on a long sequence.
+    const now = ctx.currentTime
+    const followUp = now - lastRizz < rizzImpactMs / 1000 + 0.2
+    shot('rizz', 0.18 * (followUp ? 0.9 : 1), 0)
+    lastRizz = now
+  }
   conditions.current.onBlink = blink
+  conditions.current.onRizz = rizz
   conditions.current.onJump = jump
   conditions.current.onTeleport = teleport
   const tick = () => update(listener.current)
@@ -408,6 +437,7 @@ function mixStreet(
   document.addEventListener('visibilitychange', tick)
   return () => {
     if (conditions.current.onBlink === blink) delete conditions.current.onBlink
+    if (conditions.current.onRizz === rizz) delete conditions.current.onRizz
     if (conditions.current.onJump === jump) delete conditions.current.onJump
     if (conditions.current.onTeleport === teleport) delete conditions.current.onTeleport
     musician()

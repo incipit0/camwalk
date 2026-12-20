@@ -12,6 +12,9 @@ import {
   cityBoundary,
   coats,
   poseVersion,
+  rizzCooldownMs,
+  rizzImpactMs,
+  rizzRange,
   spawn,
   teleportDistance,
   terrainHeight,
@@ -866,6 +869,223 @@ test('Blink moves once without a lift and corrects invalid or repeated attempts'
     [sender.id, start, 'blink'],
   ])
   assert.deepEqual(phases, [])
+})
+
+test('Rizz queues one cast per key in order, starts cooldowns on impact and cancels on disconnect', async (t) => {
+  let now = Date.now()
+  const { join } = await setup(t, ':memory:', () => now)
+  const sender = (await join('Walker')).socket
+  const peer = (await join('Witness')).socket
+  const start = { ...spawn('parade', 0), yaw: Math.PI / 2, bodyYaw: 0 }
+  const ahead = (distance: number) => ({ x: start.x, y: start.y, z: start.z - distance })
+  const near = ahead(rizzRange.z)
+  const mid = ahead(rizzRange.x)
+  const far = ahead(rizzRange.c)
+  const events: (string | typeof near)[] = []
+  peer.on('effect', (_, kind) => events.push(kind))
+  peer.on('rizz', (at) => events.push(at))
+  const flush = async () => {
+    await sender.emitWithAck('follow', 'nobody')
+    await peer.emitWithAck('follow', 'nobody')
+  }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const advance = (ms: number) => {
+    now += ms
+    t.mock.timers.tick(ms)
+    return flush()
+  }
+  const raw: Socket = sender
+  sender.emit('move', { ...start, seated: true })
+  sender.emit('rizz', 'z', near)
+  sender.emit('move', start)
+  raw.emit('rizz', 'constructor', near)
+  sender.emit('rizz', 'z', { ...near, y: NaN })
+  sender.emit('rizz', 'z', { ...near, y: near.y + 50 })
+  sender.emit('rizz', 'z', ahead(-rizzRange.z))
+  sender.emit('rizz', 'z', mid)
+  sender.emit('rizz', 'c', near)
+  await flush()
+  assert.deepEqual(events, [])
+  raw.emit('rizz', 'z', { ...near, extra: 'ignored' })
+  await flush()
+  assert.equal(rizzImpactMs, 550)
+  await advance(rizzImpactMs - 1)
+  // Commands arriving just before impact still get a full wind-up.
+  sender.emit('rizz', 'c', far)
+  sender.emit('rizz', 'c', far)
+  sender.emit('rizz', 'x', mid)
+  sender.emit('rizz', 'z', near)
+  await flush()
+  assert.deepEqual(events.splice(0), ['rizz'])
+  await advance(1)
+  assert.deepEqual(events.splice(0), [near, 'rizz'])
+  await advance(rizzImpactMs - 1)
+  assert.deepEqual(events, [])
+  await advance(1)
+  assert.deepEqual(events.splice(0), [far, 'rizz'])
+  await advance(rizzImpactMs)
+  assert.deepEqual(events.splice(0), [mid])
+  await advance(rizzCooldownMs - 2 * rizzImpactMs - 1)
+  sender.emit('rizz', 'z', near)
+  await flush()
+  assert.deepEqual(events, [])
+  now++
+  t.mock.timers.reset()
+  sender.emit('rizz', 'z', near)
+  await flush()
+  assert.deepEqual(events, ['rizz'])
+  const gone = next(peer, 'nearby', (players) => !players.length)
+  sender.disconnect()
+  await gone
+  // A later cast must be the next impact. Disconnect with the real clock
+  // running so Socket.IO can clean up its own heartbeat timers.
+  const later = next(peer, 'rizz')
+  peer.emit('move', start)
+  peer.emit('rizz', 'c', far)
+  assert.deepEqual(await later, [far, [], peer.id])
+})
+
+test('Clearing Rizz keeps the active impact and lets canceled keys be cast again immediately', async (t) => {
+  const { join } = await setup(t, ':memory:', () => 10_000)
+  const sender = (await join('Walker')).socket
+  const start = { ...spawn('parade', 0), yaw: 0 }
+  const cast = (key: keyof typeof rizzRange) =>
+    sender.emit('rizz', key, { x: start.x, y: start.y, z: start.z - rizzRange[key] })
+  const events: (string | number)[] = []
+  sender.on('effect', (_, kind) => events.push(kind))
+  sender.on('rizz', (at) => events.push(start.z - at.z))
+  const flush = () => sender.emitWithAck('follow', 'nobody')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  sender.emit('move', start)
+  cast('z')
+  cast('x')
+  cast('c')
+  await flush()
+  t.mock.timers.tick(rizzImpactMs - 1)
+  sender.emit('clearRizzQueue')
+  await flush()
+  t.mock.timers.tick(1)
+  await flush()
+  assert.deepEqual(events.splice(0), ['rizz', rizzRange.z])
+  cast('z')
+  cast('c')
+  cast('x')
+  await flush()
+  t.mock.timers.tick(rizzImpactMs)
+  t.mock.timers.tick(rizzImpactMs)
+  await flush()
+  t.mock.timers.reset()
+  assert.deepEqual(events, ['rizz', rizzRange.c, 'rizz', rizzRange.x])
+})
+
+test('Moving invalidates buffered Rizz targets and a warp clears the timer and queue', async (t) => {
+  const { join } = await setup(t)
+  const sender = (await join('Walker')).socket
+  const start = { ...spawn('parade', 0), yaw: 0 }
+  const cast = (key: keyof typeof rizzRange) => {
+    sender.emit('rizz', key, { x: start.x, y: start.y, z: start.z - rizzRange[key] })
+  }
+  const events: string[] = []
+  sender.on('effect', (_, kind) => events.push(kind))
+  sender.on('rizz', () => events.push('impact'))
+  const flush = () => sender.emitWithAck('follow', 'nobody')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  sender.emit('move', start)
+  cast('z')
+  cast('x')
+  sender.emit('move', { ...start, x: start.x + 1 })
+  sender.emit('move', start)
+  await flush()
+  t.mock.timers.tick(rizzImpactMs)
+  await flush()
+  assert.deepEqual(events.splice(0), ['rizz', 'impact'])
+  cast('x')
+  cast('c')
+  sender.emit('move', start, true)
+  await flush()
+  t.mock.timers.tick(rizzImpactMs)
+  await flush()
+  assert.deepEqual(events.splice(0), ['rizz'])
+  cast('c')
+  await flush()
+  t.mock.timers.tick(rizzImpactMs)
+  await flush()
+  t.mock.timers.reset()
+  assert.deepEqual(events, ['rizz', 'impact'])
+})
+
+test('Rizz samples positions at impact, announces hits globally and keeps halo IDs local', async (t) => {
+  const { join, pair } = await setup(t)
+  const { a, b } = await pair()
+  const sender = a.socket
+  const teammate = b.socket
+  const arriving = (await join('Arriving')).socket
+  const leaving = (await join('Leaving')).socket
+  const distant = (await join('Distant', 'river')).socket
+  const start = { ...spawn('parade', 0), yaw: 0 }
+  const target = { x: start.x, y: start.y, z: start.z - rizzRange.x }
+  const flush = (s: Visitor) => s.emitWithAck('follow', 'nobody')
+  function watch(s: Visitor) {
+    const seen: Parameters<ServerEvents['rizz']>[] = []
+    s.on('rizz', (...args) => seen.push(args))
+    return seen
+  }
+  const [self, team, street, hidden] = [sender, teammate, arriving, distant].map(watch)
+  const announcements = [sender, arriving, distant].map((s) => {
+    const messages: Chat[] = []
+    s.on('chat', (line) => messages.push(line))
+    return messages
+  })
+  sender.emit('move', start)
+  teammate.emit('move', spawn('market', 0))
+  arriving.emit('move', start)
+  leaving.emit('move', { ...start, ...target })
+  await Promise.all([sender, teammate, arriving, leaving].map(flush))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const windup = next(sender, 'effect')
+  sender.emit('rizz', 'x', target)
+  assert.deepEqual(await windup, [sender.id, 'rizz'])
+  sender.emit('move', { ...start, ...target })
+  arriving.emit('move', { ...start, ...target, x: target.x + 1.25 })
+  leaving.emit('move', { ...start, ...target, y: target.y + 1.3 })
+  await Promise.all([sender, arriving, leaving].map(flush))
+  t.mock.timers.tick(rizzImpactMs)
+  await Promise.all([sender, teammate, arriving, distant].map(flush))
+  t.mock.timers.reset()
+  assert.deepEqual(self, [[target, [arriving.id], sender.id]])
+  assert.deepEqual(street, self)
+  assert.deepEqual(team, [[target, [], sender.id]])
+  assert.deepEqual(hidden, [])
+  const id = announcements[0][0]?.id
+  assert.ok(id)
+  for (const lines of announcements)
+    assert.deepEqual(lines, [
+      { id, by: sender.id, name: 'Ada', scope: 'global', kind: 'rizz', text: 'rizzed Arriving' },
+    ])
+})
+
+test('A miss is silent and a multi-player Rizz produces one Global line', async (t) => {
+  const { join } = await setup(t)
+  const caster = await join('Alex')
+  const luna = await join('Luna')
+  const grace = await join('Grace')
+  const origin = { ...spawn('parade', 0), yaw: 0, bodyYaw: 0 }
+  const target = { ...origin, z: origin.z - rizzRange.x }
+  const lines: Chat[] = []
+  caster.socket.on('chat', (line) => lines.push(line))
+  caster.socket.emit('move', origin)
+  for (const { socket } of [luna, grace]) {
+    socket.emit('move', target)
+    await socket.emitWithAck('follow', 'nobody')
+  }
+  const miss = next(caster.socket, 'rizz')
+  caster.socket.emit('rizz', 'z', { ...origin, z: origin.z - rizzRange.z })
+  assert.deepEqual((await miss)[1], [])
+  const hit = next(caster.socket, 'chat')
+  caster.socket.emit('rizz', 'x', target)
+  assert.equal((await hit)[0].text, 'rizzed Luna and Grace')
+  await caster.socket.emitWithAck('follow', 'nobody')
+  assert.equal(lines.length, 1)
 })
 
 test('A vertical teleport broadcasts departure below the bridge and arrival on its deck', async (t) => {

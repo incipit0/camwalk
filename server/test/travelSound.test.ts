@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test, type TestContext } from 'node:test'
-import { marketStalls, type Pose } from '@camwalk/shared'
+import { marketStalls, rizzImpactMs, type Pose } from '@camwalk/shared'
 import { streetSound, type Listening } from '../../client/src/audio/streetSound'
 import { durations, sampleRate, synthesise } from '../../client/src/audio/synthesis'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
@@ -105,6 +106,9 @@ async function setup(t: TestContext, start: Pose) {
     state: 'running',
     currentTime: 0,
     destination: new Output(),
+    async decodeAudioData(file: string) {
+      return { duration: 0.36, file }
+    },
     createBuffer: (_channels: number, frames: number) => ({
       file: '',
       frames,
@@ -302,6 +306,56 @@ test('Blink plays one centred gust and respects the street sound controls', asyn
   assert.equal(weather.onBlink, undefined)
   blink()
   assert.equal(clips.length, before + 1)
+})
+
+const pixieDust = new URL('../../client/src/audio/pixie-dust.wav', import.meta.url)
+
+test('Pixie Dust is a 360 ms stereo PCM clip that fits between Rizz impacts', () => {
+  const wav = readFileSync(pixieDust)
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF')
+  assert.equal(wav.toString('ascii', 8, 16), 'WAVEfmt ')
+  assert.equal(wav.readUInt16LE(20), 1) // PCM
+  assert.equal(wav.readUInt16LE(22), 2)
+  assert.equal(wav.readUInt32LE(24), 44100)
+  assert.equal(wav.readUInt16LE(34), 16)
+  assert.equal(wav.toString('ascii', 36, 40), 'data')
+  assert.equal(wav.readUInt32LE(40), wav.length - 44)
+  const durationMs = ((wav.length - 44) * 1000) / (44100 * 2 * 2)
+  assert.equal(durationMs, 360)
+  assert.ok(durationMs < rizzImpactMs)
+})
+
+test('Rizz reuses Pixie Dust at 90% gain for each follow-up and respects mute and suspension', async (t) => {
+  const { clips, weather, page, ctx, stop } = await setup(t, dock)
+  const rizz = weather.onRizz!
+  const before = clips.length
+  const interval = rizzImpactMs / 1000
+  function impact(at: number, gain: number) {
+    ctx.currentTime = at
+    rizz()
+    const chime = clips.at(-1)!
+    assert.equal(chime.when, at)
+    assert.equal(chime.buffer?.file, pixieDust.pathname)
+    assert.equal(chime.buffer, clips[before].buffer)
+    assert.equal(chime.pan.value, 0)
+    assert.equal(chime.playbackRate.value, 1)
+    assert.ok(chime.next instanceof Gain)
+    assert.equal(chime.next.gain.value, gain)
+  }
+  impact(0, 0.18)
+  impact(interval, 0.18 * 0.9)
+  impact(interval * 2, 0.18 * 0.9)
+  impact(interval * 2 + 1, 0.18)
+  page.hidden = true
+  rizz()
+  page.hidden = false
+  ctx.state = 'suspended'
+  rizz()
+  ctx.state = 'running'
+  stop()
+  assert.equal(weather.onRizz, undefined)
+  rizz()
+  assert.equal(clips.length, before + 4)
 })
 
 test('The traveller hears a centred lift and the return starts at full gain on the audio clock', async (t) => {

@@ -5,11 +5,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clamp, saxCase, type Item, type Player, type Pose, type PuntPose } from '@camwalk/shared'
 import { useTravelTransition } from '../travelTransition'
 import { fitStairFeet, followSurface, walkBob } from './avatarSteps'
+import { rizzGesture } from './rizzGesture'
 import { walkHeight } from './walkHeight'
 import { poleLength, poleStroke } from './life/poleStroke'
 import { coinFlight, tipRelease } from './life/tipCoins'
 
-export type Effects = { pipUntil: number; sip: number; sparkle: number; tip: number }
+export type Effects = { pipUntil: number; sip: number; sparkle: number; tip: number; rizz: number }
 // Passenger pose and camera share the same origin on the floorboards.
 export const passengerEyeHeight = 1.01
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
   local: boolean
   hudHidden: boolean
   speaking: boolean
+  reduced: boolean
   ages: MutableRefObject<Effects>
 }
 
@@ -912,6 +914,7 @@ function rigMotion() {
     move: 0,
     step: 0,
     drop: 0,
+    rizz: rizzGesture(),
     init: false,
     axis: new T.Vector3(),
     aim: new T.Vector3(),
@@ -937,7 +940,7 @@ function stride(m: ReturnType<typeof rigMotion>, { x, z, punt }: Pose) {
   return distance
 }
 
-export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props) {
+export function Avatar({ player, pose, local, ages, hudHidden, speaking, reduced }: Props) {
   const transition = useTravelTransition()
   const { coat, slot, name, item } = player
   const rig = useMemo(() => avatarModel(coat, slot, name, local), [coat, slot, name, local])
@@ -1027,7 +1030,7 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
       }
     }
     if (!clipped && !controlling) {
-      head.face.position.y = height - 0.03
+      head.face.position.set(0, height - 0.03, 0)
       head.face.rotation.set(
         T.MathUtils.lerp(look, -0.08, eating) - 0.045 * chew,
         passenger ? 1.18 * Math.sin(yaw - bodyYaw) * (1 - eating) : 0,
@@ -1035,7 +1038,8 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
       )
       // Bunch the hem on high benches. In the punt it rests on the cushion.
       body.torso.scale.y = seated && !passenger ? 0.84 : 1
-      body.torso.position.y = bob + (1 - body.torso.scale.y) * 1.34
+      body.torso.rotation.x = 0
+      body.torso.position.set(0, bob + (1 - body.torso.scale.y) * 1.34, 0)
       for (let i = 0; i < 2; i++) {
         const s = i === 0 ? -1 : 1
         if (!passenger) {
@@ -1101,6 +1105,8 @@ export function Avatar({ player, pose, local, ages, hudHidden, speaking }: Props
         }
       }
       fitStairFeet(body, pose.current, person.rotation.y, walk, m.move)
+      if (!punt && !seated)
+        m.rizz(body, head.face, t, ages.current.rizz, distance > 0.001, reduced, gift ? worldHand : undefined)
     }
     hand.visible = !!gift && !controlling && !clipped
     if (gift && hand.visible) {
