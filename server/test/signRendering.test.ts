@@ -80,6 +80,7 @@ test('A zoomed view upgrades both faces once and reuses the painted canvas', (t)
   const scene = new T.Scene()
   const renderer = {
     domElement: { height: 650 },
+    getRenderTarget: () => null,
     xr: { isPresenting: false },
     info: { render: { frame: 1 } },
   } as T.WebGLRenderer
@@ -118,8 +119,10 @@ test('A painted atlas sizes the preview for its panels, including cropped and re
   const createElement = () => ({ getContext: () => context })
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement } })
   t.after(() => Reflect.deleteProperty(globalThis, 'document'))
+  let target: T.WebGLRenderTarget | null = null
   const renderer = {
     domElement: { height: 1000 },
+    getRenderTarget: () => target,
     xr: { isPresenting: false },
     info: { render: { frame: 1 } },
   } as T.WebGLRenderer
@@ -163,6 +166,16 @@ test('A painted atlas sizes the preview for its panels, including cropped and re
   const render = makeBays()
   render(220, 4)
   render(95, 1)
+  // A reflection may draw a quarter of the target at unchanged pixel
+  // density. Its narrower projection alone must not upgrade the sheet.
+  target = new T.WebGLRenderTarget(1000, 1000)
+  target.viewport.set(0, 375, 1000, 250)
+  camera.setViewOffset(1000, 1000, 0, 375, 1000, 250)
+  render(95, 1)
+  assert.deepEqual(sizes, [0.25])
+  camera.clearViewOffset()
+  target.dispose()
+  target = null
   render(95, 4)
   assert.deepEqual(sizes, [0.25, 1])
   makeBays()(220, 4, 2)

@@ -116,10 +116,15 @@ test('Tiled paving shares vertices locally and preserves area, colour and UVs ac
     const uv = g.getAttribute('uv')
     const color = g.getAttribute('color')
     const index = g.getIndex()!
-    const normals = g.getAttribute('normal').array
+    const normals = g.getAttribute('normal')
+    assert.ok(normals.normalized && normals.array instanceof Int16Array)
     g.deleteAttribute('normal')
     g.computeVertexNormals()
-    assert.deepEqual(normals, g.getAttribute('normal').array)
+    const expected = g.getAttribute('normal').array
+    assert.equal(normals.array.length, expected.length)
+    // Each normal should be within half an int16 step of Three's,
+    // allowing for the final float32 write in computeVertexNormals.
+    for (let i = 0; i < expected.length; i++) near(normals.array[i] / 32767, expected[i], 0.5 / 32767 + 1e-7)
     assert.ok(index && index.array instanceof Uint16Array)
     shared += index.count - pos.count
     const vertices = new Set<number>()

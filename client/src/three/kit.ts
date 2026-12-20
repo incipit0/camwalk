@@ -58,7 +58,11 @@ export function paintedSheet(
       const span = metresPerTexel
         ? metresPerTexel * object.matrixWorld.getMaxScaleOnAxis()
         : (2 * sphere.radius) / Math.max(width, height)
-      const focalLength = renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5
+      // A cropped river pass narrows its viewport and lens together.
+      // Keep the same pixel budget as the uncropped reflection.
+      const target = renderer.getRenderTarget()
+      const scale = target ? target.viewport.w / target.height : 1
+      const focalLength = renderer.domElement.height * scale * camera.projectionMatrix.elements[5] * 0.5
       preview = distance > 22 && (span * focalLength) / distance < 1 / 8
     }
     if (preview) {

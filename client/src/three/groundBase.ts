@@ -180,6 +180,54 @@ export function bankWalls(k: Pick<Kit, 'tri'>) {
   return { edge, finish }
 }
 
+// Rows in both survey resolutions often form a regular 32 × 32 tile.
+// The coastline, boundary and infill change the topology of some tiles.
+// Keep one immutable candidate per length and check every element on a hit.
+// All tiles in this group are built and disposed together.
+function tileIndices() {
+  const byCount = new Map<number, T.BufferAttribute>()
+  return (indices: Uint16Array | Uint32Array) => {
+    if (!(indices instanceof Uint16Array)) return new T.BufferAttribute(indices, 1)
+    const prior = byCount.get(indices.length)
+    if (prior) {
+      const data = prior.array
+      for (let i = 0; i < indices.length; i++) {
+        if (data[i] !== indices[i]) return new T.BufferAttribute(indices, 1)
+      }
+      return prior
+    }
+    const attribute = new T.BufferAttribute(indices, 1)
+    byCount.set(indices.length, attribute)
+    return attribute
+  }
+}
+
+// Each layer has one fixed tint. Keep the same normalised RGB data and
+// component count for every tile, including cropped boundary tiles.
+function tileColours(tints: Record<Layer, T.Color>) {
+  const byCount = {
+    grass: new Map<number, T.BufferAttribute>(),
+    pavement: new Map<number, T.BufferAttribute>(),
+  }
+  return (layer: Layer, length: number) => {
+    const prior = byCount[layer].get(length)
+    if (prior) return prior
+    const rgb = new Uint8Array(length)
+    const color = tints[layer]
+    const red = Math.round(color.r * 255),
+      green = Math.round(color.g * 255),
+      blue = Math.round(color.b * 255)
+    for (let i = 0; i < length; i += 3) {
+      rgb[i] = red
+      rgb[i + 1] = green
+      rgb[i + 2] = blue
+    }
+    const attribute = new T.BufferAttribute(rgb, 3, true)
+    byCount[layer].set(length, attribute)
+    return attribute
+  }
+}
+
 export function groundBase(k: Kit) {
   const group = new StaticTiles()
   const materials = { grass: surface('grass'), pavement: surface('pavement') }
@@ -189,29 +237,23 @@ export function groundBase(k: Kit) {
     material.side = T.DoubleSide
   }
   const tints = { grass: new T.Color('#84994d'), pavement: new T.Color('#dbd8cc') }
+  const indexFor = tileIndices()
+  const colourFor = tileColours(tints)
   const banks = bankWalls(k)
   absolute(k, () => {
     groundTiles((layer, { vertices, indices }) => {
       const geometry = new T.BufferGeometry()
       const uv = new Float32Array((vertices.length / 3) * 2)
-      const rgb = new Uint8Array(vertices.length)
-      const color = tints[layer]
-      const red = Math.round(color.r * 255),
-        green = Math.round(color.g * 255),
-        blue = Math.round(color.b * 255)
       const delta = layer === 'grass' ? -0.1 : -0.085
       for (let i = 0, j = 0; i < vertices.length; i += 3) {
         vertices[i + 1] += delta
         uv[j++] = vertices[i]
         uv[j++] = -vertices[i + 2]
-        rgb[i] = red
-        rgb[i + 1] = green
-        rgb[i + 2] = blue
       }
       geometry.setAttribute('position', new T.BufferAttribute(vertices, 3))
       geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
-      geometry.setAttribute('color', new T.BufferAttribute(rgb, 3, true))
-      geometry.setIndex(new T.BufferAttribute(indices, 1))
+      geometry.setAttribute('color', colourFor(layer, vertices.length))
+      geometry.setIndex(indexFor(indices))
       geometry.setAttribute('normal', groundNormals(vertices, indices))
       geometry.computeBoundingBox()
       geometry.boundingSphere = geometry.boundingBox!.getBoundingSphere(new T.Sphere())

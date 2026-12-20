@@ -6,23 +6,7 @@ import { nightGlow, riverTime, wetness } from './materials'
 import { SilverVault } from './SilverVault'
 import { nearest } from './streetPlan'
 import { mirrorDistance, mirrorLevel, nearRiver, river } from './streetFrustum'
-
-// The combined sphere covers almost 2 km. Reject a triangle only if a single
-// plane excludes all three corners, allowing 1 cm for rounding at the edge.
-function inView(frustum: T.Frustum, vertices: T.Vector3[]) {
-  triangle: for (let i = 0; i < vertices.length; i += 3) {
-    for (const plane of frustum.planes) {
-      if (
-        plane.distanceToPoint(vertices[i]) < -0.01 &&
-        plane.distanceToPoint(vertices[i + 1]) < -0.01 &&
-        plane.distanceToPoint(vertices[i + 2]) < -0.01
-      )
-        continue triangle
-    }
-    return true
-  }
-  return false
-}
+import { RiverWindow, frameReflection } from './riverWindow'
 
 // One shared planar reflection across the mapped river polygons. Render the
 // extra pass only near a bank. The distant surface uses the HDR sky instead.
@@ -31,7 +15,7 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
   for (const f of river) {
     const rings = [f.points, ...(f.holes ?? [])].map((r) => r.map(([x, z]) => new T.Vector2(x, -z)))
     const indices = T.ShapeUtils.triangulateShape(rings[0], rings.slice(1))
-    const flat = rings.flat().map(({ x, y }) => new T.Vector3(x, y, 0))
+    const flat = rings.flat().map(({ x, y }) => new T.Vector3(Math.fround(x), Math.fround(y), 0))
     for (const tri of indices) for (const i of tri) vertices.push(flat[i])
   }
   const geometry = new T.BufferGeometry().setFromPoints(vertices)
@@ -121,9 +105,11 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
   const mat = water.material as T.ShaderMaterial
   Object.assign(mat.uniforms, { time: riverTime, rain: wetness, night: nightGlow })
   const projection = new T.Matrix4()
-  const frustum = new T.Frustum()
+  const view = new RiverWindow()
+  frameReflection(water, view)
   water.visible = false
   function update({ camera, gl, scene }: Pick<RootState, 'camera' | 'gl' | 'scene'>) {
+    view.reset()
     const { x, z } = camera.position
     // Keep overhead map tiles consistent. In play the camera has already
     // moved at priority -1. Test the frustum in the water mesh's local space.
@@ -139,7 +125,14 @@ export function makeRiverMirror(renderer: T.WebGLRenderer) {
       projection
         .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         .multiply(water.matrixWorld)
-      visible = inView(frustum.setFromProjectionMatrix(projection), vertices)
+      // Lamp sprites can cast light outside their own bounds. Keep the
+      // entire reflection when they are in use.
+      visible = view.visible(
+        projection,
+        vertices,
+        water.getRenderTarget(),
+        nightGlow.value ? undefined : camera
+      )
     }
     if (water.visible && !visible) {
       // Reflector's nested pass stops here. Finish an empty list at depth 1

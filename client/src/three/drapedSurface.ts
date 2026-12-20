@@ -27,16 +27,19 @@ export function groundNormals(p: Float32Array, indices: Uint16Array | Uint32Arra
       n[k + 2] += nz
     }
   }
+  // WebGL unpacks these as signed normalised values. Keep full precision
+  // until the last step so each face still contributes its actual area.
+  const packed = new Int16Array(n.length)
   for (let i = 0; i < n.length; i += 3) {
     const x = n[i],
       y = n[i + 1],
       z = n[i + 2]
-    const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
-    n[i] = x * scale
-    n[i + 1] = y * scale
-    n[i + 2] = z * scale
+    const scale = 32767 / (Math.sqrt(x * x + y * y + z * z) || 1)
+    packed[i] = Math.round(x * scale)
+    packed[i + 1] = Math.round(y * scale)
+    packed[i + 2] = Math.round(z * scale)
   }
-  return new T.BufferAttribute(n, 3)
+  return new T.BufferAttribute(packed, 3, true)
 }
 
 // Roads have many narrow, long faces. Keep one copy of each intersection
