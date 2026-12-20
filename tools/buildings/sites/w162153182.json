@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Hertford Street terraces",
+      "address": "Hertford Street, east side",
+      "source": "https://files.cambridge.gov.uk/public/ldf/coredocs/RD-NE/RD-NE-150/CASTLE%20CAA.pdf#page=27",
+      "windows": "The Castle and Victoria Road appraisal describes the transition from pairs of villas uphill into a terrace. The lower end has canted bays. White sash frames and Gault brick surround a group of four houses in red brick. East Hertford Street faces side walls."
+    }
+  ],
+  "issues": [
+    "The 2017 particulars for the corner house show paired green doors, fanlights and a slate roof. See https://media.onthemarket.com/properties/3785551/doc_1_0.pdf#page=1.",
+    "The red brick group, gate and taller outer bays are inferred from the particulars for No. 24 at https://alto2-live.s3.amazonaws.com/LIBBrc2QFTr1GA5MGOIsOxYcJeg/xfnrP-ePUKEGHkydjjNIuLF7Xu4/Brochure/%5B0%5D/L2XfMvSr9U6ItXJQTx9gjA.pdf#page=1 and the gap between 20 and 30 in the 1895 directory at https://capturingcambridge.org/wp-content/uploads/directories/pdf/Spalding-1895_toc.pdf#page=157. For the painted brick and flat sashes higher up see https://media.onthemarket.com/properties/2417651/doc_0_0.pdf#page=2.",
+    "Environment Agency 2022 1 m DSM, TL4055. The estimated ridge rises from about 19.8 to 24.45 m ODN. The transverse gable 59 m uphill is inferred from the returns. The rear roofs, chimney grouping, individual party lines, paint, handing and division of openings remain estimates.",
+    "OpenStreetMap even-numbered interpolations w175419997 and w224261557 support around 41 entrances. The outline, heights of the individual steps and private door positions are approximate. The public viewpoint is on the opposite pavement."
+  ],
+  "lastVerified": "2026-12-20"
+}

@@ -186,7 +186,7 @@ export function entrancePath(
   })
 }
 
-function entrance(k: Kit, x: number, paint: string, head: string) {
+export function entrance(k: Kit, x: number, paint: string, head: string) {
   k.box(x, 1.24, 0.046, 1.16, 2.48, 0.115, '#483e36')
   k.box(x, 1.25, 0.098, 1.05, 2.4, 0.063, trim)
   k.box(x, 1.09, 0.132, 0.91, 2.06, 0.044, paint)
@@ -202,7 +202,7 @@ function entrance(k: Kit, x: number, paint: string, head: string) {
   k.box(x, 0.034, 0.108, 1.21, 0.146, 0.254, 'stone:#c1b8a6')
 }
 
-function sash(k: Kit, x: number, y: number, w: number, h: number, head: string) {
+export function sash(k: Kit, x: number, y: number, w: number, h: number, head: string) {
   k.box(x, y, 0.029, w + 0.16, h + 0.12, 0.081, '#55493e')
   k.box(x, y, 0.067, w + 0.085, h + 0.071, 0.044, trim)
   k.box(x, y, 0.091, w, h, 0.032, 'sash:#faf2de')

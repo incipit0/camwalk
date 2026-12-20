@@ -29,6 +29,7 @@ export const partyWalls = sharedBuildingWalls(
 export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavement?: Pavement) {
   if (duplicates.has(footprint.id)) return
   const model = buildingDetails.get(footprint.id)
+  if (model?.mass?.(k, footprint)) return
   const b = model?.shell?.(footprint) ?? footprint
   const t = b.tags,
     id = Number.parseInt(b.id.slice(1)) || 0

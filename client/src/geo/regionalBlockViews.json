@@ -50,6 +50,7 @@
   {"id":"w135859534","name":"Cambridge Leisure Park","pos":[1295,1522.4],"view":[1324.2,1508.6],"pitch":0.1572,"aliases":["The Light Cambridge","Tenpin Cambridge","Cambridge Leisure"],"connected":true},
   {"id":"w146626437","name":"The Museum of Cambridge","pos":[-165,-745],"view":[-180,-754],"pitch":0.1515,"aliases":["Museum of Cambridge","Cambridge and County Folk Museum","2 Castle Street"],"connected":true},
   {"id":"w148113995","name":"Homerton College","pos":[1420.3,2073.1],"view":[1371.2,2087.1],"pitch":0.0591,"aliases":["Mary Allan Building"],"connected":true},
+  {"id":"w162153182","name":"Hertford Street terraces","pos":[-60.5398,-993.0388],"view":[-64.7071,-1008.0147],"pitch":0.1763,"aliases":[],"connected":true},
   {"id":"w175094997","name":"Restaurant 22","pos":[462.3,-1115.9],"view":[466.9,-1103.15],"pitch":0.1226,"aliases":["Restaurant Twenty-Two","22 Chesterton Road"],"connected":true},
   {"id":"w25644867","name":"Physics of Medicine","pos":[-1839.4,-644.2],"view":[-1825.2,-640.9],"pitch":0.2239,"aliases":["Centre for Physics of Medicine"],"connected":true},
   {"id":"w28629386","name":"Travelodge Cambridge Central","pos":[1306,1519],"view":[1281,1533],"pitch":0.1802,"aliases":["Cambridge Central Travelodge"],"connected":true},
