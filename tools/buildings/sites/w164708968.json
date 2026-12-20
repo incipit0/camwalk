@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Wilkins Building",
+      "address": "South range, Front Court, King's College",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1139452",
+      "windows": "The exterior of the South Range is documented in the Cambridge 2000 view of 30 August 2000 (https://www.cambridge2000.com/cambridge2000/html/0008/P8302292.html). The model retains the stone oriels, leaded windows, moulded arches and the tall lights of the Hall."
+    },
+    {
+      "name": "Staircase A",
+      "address": "East end of the south range, Front Court",
+      "source": "https://webbyates.com/projects/wilkins-building/",
+      "windows": "Webb Yates records the graded entrance approach and lift completed in 2021. King's College identifies the lift at staircase A in its accessibility guide (https://www.kings.cam.ac.uk/sites/default/files/documents/about/accessibility-guide.pdf#page=5)."
+    }
+  ],
+  "issues": [
+    "The low sill at A and three risers at the other eight modelled entrances are estimates fitted to the local grade. The flat standalone export retains the original steps. Doors remain closed and the rear flights are not surveyed individually."
+  ]
+}

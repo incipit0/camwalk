@@ -4,7 +4,7 @@
       "name": "Corpus Christi College",
       "address": "Main Gate, Trumpington Street, Cambridge",
       "source": "https://www.geograph.org.uk/photo/4896081",
-      "windows": "N Chadwick's 18 October 2015 frontal view shows the recessed pointed portal, pierced corner ornaments, two tiers of paired lights, empty canopied niche and octagonal turrets. Stanley Howe's 31 May 2009 photograph https://www.geograph.org.uk/photo/1335540 confirms the steps, arch mouldings and post box on the north side."
+      "windows": "N Chadwick's 18 October 2015 frontal view shows the recessed pointed portal, pierced corner ornaments, two tiers of paired lights, empty canopied niche and octagonal turrets. Stanley Howe's 31 May 2009 photograph https://www.geograph.org.uk/photo/1335540 confirms the steps, arch mouldings and post box on the north side. The college accessibility guide records four steps at the main entrance (https://www.corpus.cam.ac.uk/about/college-documents/accessibility)."
     },
     {
       "name": "New Court west range",
@@ -15,7 +15,7 @@
   ],
   "issues": [
     "The gateway faces west between the mapped projections around entrance n1619379466. The 14.6 m eaves and 16.6 m ridge are the existing survey values. Turret height, relief depths and the repeated spacing of the wing bays are estimates.",
-    "The photographs show the arch open. The model uses an inferred closed timber gate with wicket to respect the existing collision boundary. Steps are visual only. No passage into New Court is modelled.",
+    "The photographs show the arch open. The model uses an inferred closed timber gate with wicket to respect the existing collision boundary. Steps are visual only. No passage into New Court is modelled. The four 18 cm rises on the street are estimated. The standalone export retains its original low threshold on a flat base.",
     "The west frontage is the documented elevation. Inner court elevations and returns retain the default treatment."
   ],
   "lastVerified": "2026-12-17"

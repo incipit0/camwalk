@@ -1,10 +1,20 @@
+import type { Vec2 } from '../../geo'
+import { buildingLevel, wallFooting } from '../foundations'
+import { walkHeight } from '../walkHeight'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
 // Wilkins's New Court, facing Trumpington Street. Compare N Chadwick's
 // frontal photograph https://www.geograph.org.uk/photo/4896081 and the
 // ranges on https://www.geograph.org.uk/photo/4705229. Local X runs south.
+const id = 'w148880379'
 const yaw = -Math.atan2(66.01, 13.41)
+const gate: Vec2 = [18.44, 123.6]
+function street(x: number, z: number): Vec2 {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  return [gate[0] + x * c + z * s, gate[1] - x * s + z * c]
+}
 const sides = [-1, 1]
 const ashlar = 'stone:#f2e5ce'
 const edge = 'stone:#fff6e8'
@@ -75,19 +85,21 @@ function spandrel(k: Kit, x: number, y: number) {
 
 const spring = 4.16
 
-function doors(k: Kit) {
-  k.box(0, 2.11, 0.123, 3.94, 4.16, 0.042, shadow)
-  head(k, 0, spring, 0.162, 1.97, 1.68, 0.065, dark, shadow, 'portal')
+function doors(k: Kit, shift: number) {
+  // The wicket follows the top landing while the carved arch stays fixed.
+  const topRail = 3.96 - shift
+  k.box(0, 2.11 - shift / 2, 0.123, 3.94, 4.16 - shift, 0.042, shadow)
+  head(k, 0, spring - shift, 0.162, 1.97, 1.68, 0.065, dark, shadow, 'portal')
   for (const s of sides) {
     for (let i = 0; i < 10; i++) {
       const x = (i + 0.5) * 0.185
       const t = (x + 0.088) / 1.88
-      const top = spring + 1.61 * (0.59 * Math.sqrt(1 - t * t) + 0.41 * (1 - t))
+      const top = spring - shift + 1.61 * (0.59 * Math.sqrt(1 - t * t) + 0.41 * (1 - t))
       k.box(s * x, (top + 0.38) / 2, 0.162, 0.171, top - 0.38, 0.024, i % 3 === 0 ? '#966e54' : oak)
-      for (const y of [0.8, 2.49, 3.96]) k.cyl(s * x, y, 0.205, 0.023, 0.023, 0.026, stud, 6, Math.PI / 2)
+      for (const y of [0.8, 2.49, topRail]) k.cyl(s * x, y, 0.205, 0.023, 0.023, 0.026, stud, 6, Math.PI / 2)
     }
-    for (const y of [0.8, 2.49, 3.96]) k.box(s * 0.95, y, 0.185, 1.8, 0.086, 0.019, iron)
-    k.box(s * 0.05, 3.03, 0.196, 0.074, 5.31, 0.072, '#b08158')
+    for (const y of [0.8, 2.49, topRail]) k.box(s * 0.95, y, 0.185, 1.8, 0.086, 0.019, iron)
+    k.box(s * 0.05, 3.03 - shift / 2, 0.196, 0.074, 5.31 - shift, 0.072, '#b08158')
   }
   // Door within the right-hand leaf and the lodge intercom.
   k.box(0.704, 1.444, 0.208, 1.08, 2.09, 0.049, shadow)
@@ -97,23 +109,30 @@ function doors(k: Kit) {
   k.ball(0.302, 1.426, 0.316, 0.055, 0.051, 0.049, 'metal:#c3a16f')
 }
 
-function portal(k: Kit) {
-  // The gate stays shut. Keep the visual steps within the projection
-  // of the turrets and recess the leaves behind a continuous soffit.
-  k.at(0, 0, -0.826, 0, () => doors(k))
-  for (let i = 0; i < 3; i++)
+function portal(k: Kit, grade: number, base: number) {
+  // Four stone steps, without a handrail, rise from Trumpington Street.
+  // Use the original level entry in a detached, flat building export.
+  // https://www.corpus.cam.ac.uk/about/college-documents/accessibility
+  const district = k.scope === 'district'
+  const rise = district ? 0.18 : 0.13
+  const count = district ? 4 : 3
+  const shift = district ? grade + count * rise - 0.39 : 0
+  k.at(0, shift, -0.826, 0, () => doors(k, shift))
+  for (let i = 0; i < count; i++) {
+    const skirt = i === 0 ? grade - base : 0
     k.box(
       0,
-      0.065 + i * 0.13,
+      grade + rise / 2 + i * rise - skirt / 2,
       -0.095 - i * 0.134,
       4.94 - i * 0.2,
-      0.13,
+      rise + skirt,
       1.46 - i * 0.268,
-      i === 2 ? worn : dark
+      i === count - 1 ? worn : dark
     )
+  }
   for (const s of sides) {
-    k.box(s * 2.568, 3.348, -0.384, 1.296, 6.696, 0.981, ashlar)
-    k.box(s * 2.28, 0.61, 0.23, 0.79, 1.22, 0.57, worn)
+    k.box(s * 2.568, 3.348 + base / 2, -0.384, 1.296, 6.696 - base, 0.981, ashlar)
+    k.box(s * 2.28, 0.61 + base / 2, 0.23, 0.79, 1.22 - base, 0.57, worn)
     k.box(s * 2.28, 1.22, 0.23, 0.85, 0.088, 0.66, edge)
     k.ball(s * 2.538, spring, 0.41, 0.155, 0.223, 0.142, worn)
     spandrel(k, s * 2.19, 6.187)
@@ -190,9 +209,9 @@ function parapet(k: Kit, x: number, y: number, w: number, count: number) {
   }
 }
 
-function turret(k: Kit, x: number) {
+function turret(k: Kit, x: number, base: number) {
   k.at(x, 0, -0.129, 0, () => {
-    k.cyl(0, 9, 0, 0.821, 0.821, 18, ashlar, 8, 0, Math.PI / 8)
+    k.cyl(0, 9 + base / 2, 0, 0.821, 0.821, 18 - base, ashlar, 8, 0, Math.PI / 8)
     for (const y of [0.61, 1.11, 6.71, 10.97, 13.966, 17.83])
       k.cyl(0, y, 0, 0.914, 0.914, 0.156, worn, 8, 0, Math.PI / 8)
     for (let i = 0; i < 8; i++)
@@ -211,7 +230,7 @@ function turret(k: Kit, x: number) {
 }
 
 export default {
-  id: 'w148880379',
+  id,
   name: 'Corpus Christi College',
   aliases: ['Corpus Christi Main Gate', 'Corpus Christi College Porters’ Lodge'],
   view: [8, 125.47, 18.44, 123.6, 5.43],
@@ -231,10 +250,15 @@ export default {
     return Math.cos(face - yaw) > 0.995
   },
   extra(k) {
-    k.at(18.44, 0, 123.6, yaw, () => {
+    const district = k.scope === 'district'
+    const level = district ? buildingLevel(id) : 0
+    k.at(gate[0], 0, gate[1], yaw, () => {
       for (const s of sides) {
         const mid = s * 18.87
-        k.box(mid, 0.507, 0.013, 29.18, 1.014, 0.229, worn)
+        const bottom = district
+          ? wallFooting(street(mid - 14.59, 0.13), street(mid + 14.59, 0.13), level, 0)
+          : 0
+        k.box(mid, 0.507 + bottom / 2, 0.013, 29.18, 1.014 - bottom, 0.229, worn)
         for (const y of [1.017, 4.086, 8.589, 12.158]) k.box(mid, y, 0.057, 29.18, 0.138, 0.3, ashlar)
         parapet(k, mid, 12.96, 29.18, 19)
         k.box(mid, 13.754, -0.009, 29.18, 1.672, 0.059, 'slate:#b0afa7')
@@ -248,13 +272,15 @@ export default {
         }
       }
       // The two octagons straddle the mapped entrance node asymmetrically.
+      const grade = district ? walkHeight(...street(0.139, 0.635)) - level : 0
+      const base = district ? grade - 0.16 : 0
       k.at(0.139, 0, 0, 0, () => {
         k.box(0, 10.608, -0.631, 6.35, 7.882, 1.326, ashlar)
         k.box(0, 14.975, -5.993, 6.99, 1.689, 11.89, ashlar)
         parapet(k, 0, 15.8, 6.26, 5)
-        portal(k)
+        portal(k, grade, base)
         for (const s of sides) {
-          turret(k, s * 3.512)
+          turret(k, s * 3.512, base)
           lights(k, s * 1.605, 6.94, 3.055, 'ogee')
           lights(k, s * 1.605, 11.226, 2.338, 'flat')
         }

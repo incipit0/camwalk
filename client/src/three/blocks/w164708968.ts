@@ -1,9 +1,11 @@
+import { buildingLevel } from '../foundations'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
 // William Wilkins, South Range, First Court. Ketton ashlar, 1824–28.
 // https://historicengland.org.uk/listing/the-list/list-entry/1139452
 // https://commons.wikimedia.org/wiki/File:Cambridge_-_King's_College,_founded_in_1441_-_Front_Court_-_View_South_on_Wilkins'_Building_1828_&_Gibbs'_Building_1724.jpg
+const id = 'w164708968'
 const stone = 'portland:#dfc9aa'
 const trim = 'portland:#f2dfc0'
 const old = 'portland:#ac987d'
@@ -68,27 +70,52 @@ function windowBay(k: Kit, x: number, sill: number, head: number, w: number, n: 
   k.box(x, sill - 0.04, 0.15, w + 0.398, 0.147, 0.362, trim)
 }
 
-function door(k: Kit, x: number, wide = false) {
-  const r = wide ? 1.28 : 0.95
-  for (let i = 0; i < 3; i++)
-    k.box(x, 0.068 + i * 0.137, 0.63 - 0.158 * i, 2 * r + 0.83 - 0.097 * i, 0.141, 1.278 - 0.311 * i, old)
-  k.box(x, 1.914, 0.155, 2 * r + 0.26, 3.012, 0.35, shadow)
+function door(k: Kit, x: number, type: 'steps' | 'hall' | 'level' = 'steps') {
+  const r = type === 'hall' ? 1.28 : 0.95
+  // The path to staircase A was graded for the lift in 2021. Keep the
+  // sill low there. The other entrances take three level stone treads.
+  // https://webbyates.com/projects/wilkins-building/
+  const district = k.scope === 'district'
+  const level = district && type === 'level'
+  const foot = district ? k.ground(x, level ? 0.642 : 1.269) - buildingLevel(id) : 0
+  const lift = level ? foot - 0.38 : foot
+  for (let i = level ? 2 : 0; i < 3; i++) {
+    const skirt = district && i === 0 ? 0.11 : 0
+    k.box(
+      x,
+      0.068 + i * 0.137 + lift - skirt / 2,
+      0.63 - 0.158 * i,
+      2 * r + 0.83 - 0.097 * i,
+      0.141 + skirt,
+      1.278 - 0.311 * i,
+      old
+    )
+  }
+  // Keep the arches on the existing spring line and split the change
+  // in leaf height equally between the two recessed panels.
+  k.box(x, 1.914 + lift / 2, 0.155, 2 * r + 0.26, 3.012 - lift, 0.35, shadow)
   arch(k, x, 3.4, 0.327, r, 0.812, 0.115, old, '#36261d')
   arch(k, x, 3.4, 0.418, r + 0.184, 0.953, 0.082, trim)
   for (const s of sides) {
-    k.box(x + s * (r + 0.181), 1.906, 0.227, 0.255, 3.056, 0.475, trim)
-    k.box(x + (s * r) / 2, 1.915, 0.34, r - 0.027, 2.984, 0.047, '#4b3021')
-    for (const y of [1.159, 2.623]) {
-      k.box(x + (s * r) / 2, y, 0.368, r - 0.17, 1.296, 0.026, '#281f1c')
-      k.box(x + (s * r) / 2, y, 0.386, r - 0.267, 1.192, 0.024, '#60432c')
+    k.box(x + s * (r + 0.181), 1.906 + lift / 2, 0.227, 0.255, 3.056 - lift, 0.475, trim)
+    k.box(x + (s * r) / 2, 1.915 + lift / 2, 0.34, r - 0.027, 2.984 - lift, 0.047, '#4b3021')
+    for (const y of [1.159 + 0.75 * lift, 2.623 + 0.25 * lift]) {
+      k.box(x + (s * r) / 2, y, 0.368, r - 0.17, 1.296 - lift / 2, 0.026, '#281f1c')
+      k.box(x + (s * r) / 2, y, 0.386, r - 0.267, 1.192 - lift / 2, 0.024, '#60432c')
     }
-    k.ball(x + s * 0.143, 1.542, 0.44, 0.059, 0.065, 0.051, 'metal:#bb954f')
+    k.ball(x + s * 0.143, 1.542 + lift, 0.44, 0.059, 0.065, 0.051, 'metal:#bb954f')
   }
   k.box(x, 4.534, 0.21, 2 * r + 0.764, 0.146, 0.488, trim)
 }
 
+// Carry the octagons and the wall plinth into the approach slope.
+function footing(k: Kit, x: number, z: number) {
+  return k.scope === 'district' ? Math.min(0, k.ground(x, z) - buildingLevel(id) - 0.16) : 0
+}
+
 function parapet(k: Kit, w: number, h: number, canted = false) {
-  k.box(0, 0.461, 0.055, w, 0.937, 0.254, old)
+  const foot = Math.min(footing(k, -w / 2, 0.182), footing(k, 0, 0.182), footing(k, w / 2, 0.182))
+  k.box(0, 0.461 + foot / 2, 0.055, w, 0.937 - foot, 0.254, old)
   for (const y of [0.29, 1.008, 5.239, h - 0.636, h - 0.44]) {
     if (canted && y === 5.239) continue
     k.box(0, y, 0.091, w + 0.045, 0.14, 0.29, stone)
@@ -107,7 +134,8 @@ function parapet(k: Kit, w: number, h: number, canted = false) {
 }
 
 function turret(k: Kit, x: number, z: number) {
-  k.cyl(x, 8.81, z, 0.779, 0.779, 17.62, stone, 8, 0, Math.PI / 8)
+  const base = footing(k, x, z)
+  k.cyl(x, 8.81 + base / 2, z, 0.779, 0.779, 17.62 - base, stone, 8, 0, Math.PI / 8)
   for (const y of [0.42, 1, 5.22, 9.61, 13.67, 17.433, 18.136])
     k.cyl(x, y, z, 0.926, 0.926, 0.194, y > 16 ? old : trim, 8, 0, Math.PI / 8)
   for (let j = 0; j < 8; j++) {
@@ -170,11 +198,11 @@ function hall(k: Kit, w: number, west: boolean) {
     }
   }
   // Court entrances B and C are set in from the end turrets.
-  door(k, west ? w / 2 - 3.729 : 3.657 - w / 2, true)
+  door(k, west ? w / 2 - 3.729 : 3.657 - w / 2, 'hall')
 }
 
-function oriel(k: Kit, x: number, h: number) {
-  door(k, x)
+function oriel(k: Kit, x: number, h: number, west: boolean) {
+  door(k, x, west ? 'steps' : 'level')
   for (const s of sides) {
     k.box(x + s * 0.716, h + 0.713, -0.078, 1.957, 0.143, 0.438, cap, 0, 0, -s * 0.732)
     k.cyl(x + s * 1.445, h + 0.77, -0.011, 0.187, 0.24, 2.127, old, 8)
@@ -195,7 +223,7 @@ function oriel(k: Kit, x: number, h: number) {
 }
 
 export default {
-  id: 'w164708968',
+  id,
   name: 'Wilkins Building',
   view: [-44, -25, -57, 7.14, 9.42],
   wall: stone,
@@ -223,7 +251,7 @@ export default {
       const centre = west ? -0.13 : -w / 2
       parapet(k, w, h)
       k.box(0, 9.723, 0.097, w, 0.148, 0.291, trim)
-      oriel(k, centre, h)
+      oriel(k, centre, h, west)
       // The east wing continues beyond the parcel boundary at staircase A.
       for (const s of west ? sides : [1]) {
         for (let i = 1; i <= 3; i++) {
@@ -289,7 +317,8 @@ export default {
       [-55.78, 5.52],
       [-53.96, 6.83],
     ]) {
-      k.cyl(x, 7.481, z, 0.164, 0.268, 14.962, trim, 8)
+      const base = footing(k, x, z)
+      k.cyl(x, 7.481 + base / 2, z, 0.164, 0.268, 14.962 - base, trim, 8)
       k.cyl(x, 15.845, z, 0.036, 0.201, 1.972, old, 8)
       for (let i = 0; i < 5; i++)
         k.cyl(x, 15.012 + i * 0.358, z, 0.293 - i * 0.036, 0.293 - i * 0.036, 0.101, cap, 8)
