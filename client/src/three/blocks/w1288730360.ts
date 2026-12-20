@@ -49,9 +49,14 @@ export default {
       }
       for (const y of [0.377, 1.113, 1.725, 2.128]) k.box(u, y, 0.192, pitch - 0.232, 0.051, 0.062, white)
       if (!corner) {
-        k.box(u, 2.281, 0.781, pitch - 0.121, 0.062, 1.344, red, 0.432)
-        for (const s of [-1, 1]) k.rod(u + s * 0.811, 1.98, 0.194, u + s * 0.811, 1.997, 1.388, 0.022, ink)
-        k.box(u, 1.986, 1.385, pitch - 0.121, 0.089, 0.053, red)
+        // Rose Crescent rises towards the north bay. Keep the hinge under
+        // the fascia and flatten the canvas enough to walk below the rail.
+        k.box(u, 2.464, 0.781, pitch - 0.121, 0.062, 1.223, red, 0.155)
+        for (const s of [-1, 1]) {
+          const arm = u + s * (pitch / 2 - 0.116)
+          k.rod(arm, 2.342, 0.227, arm, 2.359, 1.388, 0.022, ink)
+        }
+        k.box(u, 2.358, 1.385, pitch - 0.121, 0.089, 0.053, red)
       }
     }
     if (!corner) {

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { terrainHeight } from '@camwalk/shared'
 import { city } from '../../client/src/geo'
+import david from '../../client/src/three/blocks/r2196957'
+import franco from '../../client/src/three/blocks/w1288730360'
 import { coreFrontage } from '../../client/src/three/coreFrontage'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -106,4 +108,50 @@ test('The high corner of the Arts School threshold clears the crossfall', () => 
   const stone = level + fit.step + 0.09
   for (const dx of [-1.29, 0, 1.29]) assert.ok(stone > walkHeight(...at(axis + dx, 0.3215)))
   assert.ok(stone - walkHeight(...at(axis, 0.3215)) < 0.16)
+})
+
+test('The Rose Crescent rails and St Edward’s Passage valance clear the uphill end of each awning', () => {
+  for (const [shop, i, j, count] of [
+    [franco, 0, 1, 4],
+    [david, 11, 10, 1],
+  ] as const) {
+    const { face, level, at } = elevation(shop.id, i, j)
+    const k = new Kit()
+    let edges = 0
+    const check = (x: number, y: number, z: number, width: number, height: number) => {
+      if (z < 1 || width < 1) return
+      edges++
+      for (const dx of [-width / 2, 0, width / 2]) {
+        const gap = level + y - height / 2 - walkHeight(...at(x + dx, z))
+        assert.ok(gap > 2, shop.name + ' has ' + gap + ' m clearance')
+      }
+    }
+    k.box = check
+    k.sign = check
+    shop.facade(k, face)
+    assert.equal(edges, count)
+  }
+})
+
+test('The bookseller’s first shelves clear the paving and the valance clears the rolled cloth', () => {
+  const { face, level, at } = elevation(david.id, 11, 10)
+  const k = new Kit()
+  let hem = 0,
+    lettering = 0,
+    shelves = 0
+  k.box = (x, y, z, w, h, d, finish, tilt = 0) => {
+    if (finish === '#536284') hem = z + (d * Math.cos(tilt) + h * Math.sin(tilt)) / 2
+    if (finish !== '#83523b' || y > 0.4) return
+    shelves++
+    for (const dx of [-w / 2, w / 2]) {
+      const gap = level + y - h / 2 - walkHeight(...at(x + dx, z))
+      assert.ok(gap > 0.04 && gap < 0.09)
+    }
+  }
+  k.sign = (_x, _y, z, _w, _h, text) => {
+    if (text === 'DAVID') lettering = z
+  }
+  k.at(face.x, 0, face.z, face.yaw, () => david.facade(k, face))
+  assert.equal(shelves, 2)
+  assert.ok(hem > 1 && lettering > hem)
 })

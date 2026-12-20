@@ -1,3 +1,4 @@
+import { buildingLevel } from '../foundations'
 import type { Kit } from '../kit'
 import type { BuildingDetail } from './types'
 import { sash } from './r14376982'
@@ -21,10 +22,14 @@ const navy = '#173445',
   brass = 'metal:#c9aa67'
 const bindings = ['#5b2b24', '#945440', '#c9b67e', '#314d4c', '#dccea9', '#6e3542', '#363b4b', '#ac8152']
 function books(k: Kit, x: number) {
-  k.box(x, 1.088, 0.184, 0.613, 2.101, 0.36, '#4e2a22')
-  k.box(x, 1.089, 0.359, 0.558, 2.025, 0.028, '#2f221e')
+  // Keep the first row of books above the paving on either side of
+  // the door. Only the timber plinth extends below the pavement.
+  const floor = k.scope === 'district' ? k.ground(x, 0.392) - buildingLevel('r2196957') : 0
+  const foot = k.scope === 'district' ? 0.08 : 0
+  k.box(x, floor + 1.088 - foot / 2, 0.184, 0.613, 2.101 + foot, 0.36, '#4e2a22')
+  k.box(x, floor + 1.089, 0.359, 0.558, 2.025, 0.028, '#2f221e')
   for (let j = 0; j < 6; j++) {
-    const y = 0.083 + j * 0.333
+    const y = floor + 0.083 + j * 0.333
     k.box(x, y, 0.392, 0.601, 0.033, 0.173, '#83523b')
     for (let i = 0; i < 9; i++) {
       const h = 0.223 + 0.065 * Math.sin(7 * i + 2 * j + x)
@@ -51,11 +56,13 @@ function david(k: Kit) {
   k.box(-1.967, 1.392, 0.193, 0.052, 1.782, 0.04, milk)
   k.box(-1.967, 1.581, 0.193, 1.72, 0.056, 0.041, milk)
   k.box(-1.88, 0.362, 0.221, 2.237, 0.048, 0.419, '#453a31')
-  k.box(-1.97, 2.496, 0.584, 1.921, 0.084, 1.149, '#536284', 0.539)
-  k.sign(-1.97, 2.153, 1.09, 1.931, 0.259, 'DAVID', '#435076', milk)
+  // Retain the high fixing below the shop name. The valance and side
+  // panels clear the raised passage along the full window width.
+  k.box(-1.97, 2.657, 0.584, 1.921, 0.084, 1.04, '#536284', 0.274)
+  k.sign(-1.97, 2.515, 1.099, 1.931, 0.259, 'DAVID', '#435076', milk)
   for (const s of [-1, 1]) {
     const x = -1.969 + s * 0.958
-    k.tri([x, 2.157, 0.103], [x, 2.822, 0.103], [x, 2.157, 1.09], '#495373')
+    k.tri([x, 2.515, 0.103], [x, 2.792, 0.103], [x, 2.515, 1.09], '#495373')
   }
   k.box(0.211, 1.411, 0.089, 1.355, 2.821, 0.172, navy)
   k.box(0.211, 1.298, 0.179, 1.053, 2.593, 0.039, 'glass:#202124')
