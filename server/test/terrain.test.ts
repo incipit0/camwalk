@@ -7,6 +7,7 @@ import {
   forEachTerrainCell,
   riverDatum,
   spawn,
+  teamSize,
   terrainGrids,
   terrainHeight,
 } from '@camwalk/shared'
@@ -265,17 +266,21 @@ test('The bottom of every covered passage meets the land without tilting the cei
   }
 })
 
-test('A replacement city needs both starting floors at ground level above the Cam', async (t) => {
+test('A replacement city needs a floor at every King’s Parade starting position', async (t) => {
   await R.init()
   const world = new R.World({ x: 0, y: -20, z: 0 })
   t.after(() => world.free())
   world.createCollider(R.ColliderDesc.cuboid(10, 0.1, 10).setTranslation(5, -0.1, -10))
   world.step()
   assert.equal(supportsCitySpawns(world, R), false)
-  for (const slot of [0, 1]) {
+  for (let slot = 0; slot < teamSize; slot++) {
     const { x, z } = spawn('parade', slot)
-    world.createCollider(R.ColliderDesc.cuboid(1, 0.1, 1).setTranslation(x, walkHeight(x, z) - 0.1, z))
+    world.createCollider(R.ColliderDesc.cuboid(0.55, 0.1, 0.55).setTranslation(x, walkHeight(x, z) - 0.1, z))
     world.step()
-    assert.equal(supportsCitySpawns(world, R), slot === 1)
+    assert.equal(supportsCitySpawns(world, R), slot === teamSize - 1)
   }
+  const { x, z } = spawn('parade', 2)
+  world.createCollider(R.ColliderDesc.cuboid(0.55, 0.1, 0.55).setTranslation(x, walkHeight(x, z) + 0.11, z))
+  world.step()
+  assert.equal(supportsCitySpawns(world, R), false)
 })

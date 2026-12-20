@@ -275,7 +275,7 @@ export { cityBoundary, cityBounds, mapEast, withinCity, insetCityPoint } from '.
 export const cityStops = {
   parade: { name: "King's Parade", x: 5.45, z: -10, yaw: 0.16, pitch: -0.025 },
   chapel: { name: "King's College Chapel", x: 10, z: -97, yaw: Math.atan2(40, 4), pitch: 0.32 },
-  senate: { name: 'Senate House Hill', x: 21, z: -128, yaw: -0.72, pitch: 0.36 },
+  senate: { name: 'Senate House Hill', x: 21, z: -127.7, yaw: -0.72, pitch: 0.36 },
   square: { name: 'Market Square', x: 88.6, z: -133.5, yaw: -0.86, pitch: 0.02 },
   bridge: { name: 'Silver Street', x: -144.85, z: 229.1, yaw: 0.67, pitch: -0.055 },
   backs: { name: 'The Backs', x: -231, z: 23.8, yaw: -1.05, pitch: 0.12 },
@@ -288,13 +288,13 @@ export function spawn(zone: Zone, slot: number, stop: CityStop = 'parade'): Pose
     return { x, z, y, yaw, pitch, seated: false }
   }
   // Old venue IDs fall through to a street spawn when reconnecting.
-  if (zone === 'court') return start(61 + slot, 237, -2, 0)
+  if (zone === 'court') return start(61 + slot, 236, -2, 0)
   if (zone === 'trumpington') return start(4 + slot, 70, 0, 0)
   if (zone === 'river') {
     // Keep the first pair on the approach. Larger teams continue along
     // the footway, clear of The Anchor and the stairs to the landing.
     const [x, z] =
-      slot < 2 ? [-134.5 + slot * 1.5, 229.75] : bridgeSection({ id: 'w13488289' }).point((slot - 1) / 10, -3.4)
+      slot < 2 ? [-134.5 + slot * 1.5, 229.6] : bridgeSection({ id: 'w13488289' }).point((slot - 1) / 10, -3.4)
     return start(x, z, Math.atan2(x + 131.8, z - 234.4), -0.16)
   }
   if (zone === 'market') stop = 'square'

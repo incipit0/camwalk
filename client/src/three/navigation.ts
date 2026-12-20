@@ -1,5 +1,5 @@
 import type Rapier from '@dimforge/rapier3d-compat'
-import { anchorLandingHeight, camDeckHeight, insetCityPoint, spawn, type Pose } from '@camwalk/shared'
+import { anchorLandingHeight, camDeckHeight, insetCityPoint, spawn, teamSize, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import {
   arrivalViews,
@@ -84,9 +84,12 @@ export function probeFloor(world: Rapier.World, rapier: typeof Rapier, x: number
 // floor at Y=0 would drop every new walker several metres below the city
 // used by their peers, arrival pins and interactions.
 export function supportsCitySpawns(world: Rapier.World, rapier: typeof Rapier) {
-  for (const slot of [0, 1]) {
+  for (let slot = 0; slot < teamSize; slot++) {
     const { x, z } = spawn('parade', slot)
-    if (!probeFloor(world, rapier, x, z)) return false
+    // Gravity settles a small gap. Starting inside a raised floor leaves the
+    // capsule embedded because the motor only corrects requested motion.
+    const floor = probeFloor(world, rapier, x, z)
+    if (!floor || floor.y > walkHeight(x, z) + 0.02) return false
   }
   return true
 }

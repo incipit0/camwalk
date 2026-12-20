@@ -5,6 +5,7 @@ import { Ray, Vector3 } from 'three'
 import {
   anchorSlots,
   cityBoundary,
+  cityStops,
   dockPoint,
   hireBerths,
   insetCityPoint,
@@ -13,8 +14,10 @@ import {
   southPoint,
   southSlots,
   spawn,
+  teamSize,
   terrainHeight,
   withinCity,
+  type CityStop,
 } from '@camwalk/shared'
 import { city, type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
@@ -48,12 +51,13 @@ import {
 import { onSidneyStreet } from '../../client/src/three/SidneyPaving'
 import { fountain } from '../../client/src/three/CitySurface'
 import { attachWalkSurfaces } from '../../tools/verification/walkSurfaces.mjs'
-import { pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
+import { axisHeight, pedestrian, radius, halfHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { safeLanding, followRoute, probeFloor } from '../../client/src/three/navigation'
 import { groundWalk } from '../../client/src/three/groundWalk'
 import { besideLeader, companionLanding, invitationTrip } from '../../client/src/three/companions'
 import { anchorSteps, bridgeSection, raised } from '../../client/src/three/bridgeProfile'
-import { walkHeight } from '../../client/src/three/walkHeight'
+import { initialHeight, walkHeight } from '../../client/src/three/walkHeight'
+import { onPembrokeLawn } from '../../client/src/three/pembrokePlan'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
 import { nearbyStreet, occupies, streetClear } from '../../client/src/three/streetPlan'
@@ -73,6 +77,32 @@ before(async () => {
 after(() => {
   motor?.dispose()
   world?.free()
+})
+
+test('Every arrival slot fits the standing capsule and can receive a map pin in place', () => {
+  for (let slot = 0; slot < teamSize; slot++) {
+    const starts = [
+      ...(Object.keys(cityStops) as CityStop[]).map((stop) => spawn('centre', slot, stop)),
+      spawn('court', slot),
+      spawn('market', slot),
+      spawn('river', slot),
+      spawn('trumpington', slot),
+    ]
+    for (const p of starts) {
+      const { x, z } = p
+      const message = `Slot ${slot} at ${x}, ${z}`
+      assert.equal(onPembrokeLawn(x, z), false, message)
+      const y = initialHeight(p)
+      const centre = { x, y: y + axisHeight, z }
+      assert.equal(
+        world.intersectionWithShape(centre, player.rotation(), capsule.shape, R.QueryFilterFlags.ONLY_FIXED),
+        null,
+        message
+      )
+      const to = safeLanding(world, R, player, [x, z], p.y)
+      assert.ok(to && !to.snapped && Math.abs(to.y - y) < 0.045, message)
+    }
+  }
 })
 
 function land(point: Vec2, referenceY?: number) {
