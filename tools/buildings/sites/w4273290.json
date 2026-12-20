@@ -27,9 +27,42 @@
       "name": "Metro Bank",
       "address": "1 Christ’s Lane",
       "source": "https://www.openstreetmap.org/node/301281537"
+    },
+    {
+      "name": "Christ’s Lane · inner shopfronts",
+      "source": "https://panterhudspith.com/project/christs-lane/",
+      "windows": "The architect’s views of the 2008 scheme show tall projecting windows facing down the lane towards St Andrew’s Street. Two retail levels sit below the flats."
+    },
+    {
+      "name": "Christ’s Lane · upper walls",
+      "source": "https://www.johnpardeyarchitects.com/assets/Downloads/Files/John-Lewis-Cambridge-Architecture-Today.pdf#page=6",
+      "windows": "Architecture Today 191 (2008), p. 49, identifies yellow-ochre brick panels behind the projecting window bays. The St Andrew’s Street corner has limestone cladding."
+    },
+    {
+      "name": "Christ’s Lane · shopfronts",
+      "source": "https://www.greatercambridgeplanning.org/media/5hzcxylz/drummer-street-and-christ-s-lane.pdf#page=4",
+      "windows": "The 2016 Historic Core Appraisal records limestone frames around the shops below the windows. The glazing divisions and fit-outs are estimates."
+    },
+    {
+      "name": "Christ’s Lane · upper floor entrance",
+      "address": "7–21 Christ’s Lane",
+      "source": "https://www.openstreetmap.org/node/2021258029",
+      "windows": "The entrance is mapped just before the return to the grocery. The proportions and entry panel are estimates."
+    },
+    {
+      "name": "Christ’s Lane · No. 6",
+      "address": "6 Christ’s Lane",
+      "source": "https://www.openstreetmap.org/node/499098848",
+      "windows": "The map extract marks the shop vacant. The unlettered glass is representative."
+    },
+    {
+      "name": "Christ’s Lane · cash machine",
+      "source": "https://www.openstreetmap.org/node/9566757352",
+      "windows": "The mapped machine is beside the middle range. Casing dimensions, appearance and continued use are uncertain."
     }
   ],
   "issues": [
-    "Check the depth of the entrance recesses from both ends of Christ’s Lane. The displays and threshold lips are estimates. Five doorways meet the local pavement beneath a level upper elevation."
+    "Check the depth of the entrance recesses from both ends of Christ’s Lane. The displays and threshold lips are estimates. Five doorways meet the local pavement beneath a level upper elevation.",
+    "Verify the inner unit divisions, stone reveal depths and northeast approach. The three inner doors follow the local street level. Only the 7–21 entrance has a mapped position."
   ]
 }
