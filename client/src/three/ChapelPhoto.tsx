@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { usePhoto } from './usePhoto'
+import { usePhoto, useProjectionRange } from './usePhoto'
 import * as T from 'three'
 import { chapelPlan, crown, cupolaProfile, lodgePlan, screenPlan, screenRise, screenSpring } from './Kings'
 import { nightGlow, texture } from './materials'
@@ -586,6 +586,7 @@ export const chapelSurvey = [
 function Projection({ sheet: [name, make, exposure, shade] }: { sheet: (typeof chapelSurvey)[number] }) {
   const map = usePhoto('/chapel/' + name + '.jpg')
   const geometry = useMemo(make, [make])
+  useProjectionRange(map, geometry)
   const material = useMemo(() => photographic(map, exposure, shade), [map, exposure, shade])
   useEffect(
     () => () => {

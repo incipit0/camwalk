@@ -34,9 +34,7 @@ export const skyline = {
 // assembled and start the full image as soon as that pass is ready.
 // Keep the long south elevation on the full path. Its modelled tracery
 // can stand alone briefly, but the first zoom needs the original glass.
-export const foreground = new Set([
-  '/materials/asphalt-diff.jpg',
-  '/materials/cobble-diff.jpg',
+export const openingPhotos = new Set([
   '/chapel/porters.jpg',
   '/chapel/east-wall.jpg',
   '/chapel/east.jpg',
@@ -44,6 +42,11 @@ export const foreground = new Set([
   '/parade-photo/4.jpg',
   '/parade-photo/6.jpg',
   '/parade-photo/7.jpg',
+])
+export const foreground = new Set([
+  '/materials/asphalt-diff.jpg',
+  '/materials/cobble-diff.jpg',
+  ...openingPhotos,
 ])
 
 // Keep only this build's content-addressed textures in the opening cache.

@@ -1,6 +1,14 @@
 import type { Texture, WebGLRenderer } from 'three'
 import { BitmapDecoder } from './bitmapDecoder'
-import { foreground, preparedTextures, previewURL } from './textureURL'
+import { foreground, openingPhotos, preparedTextures, previewURL } from './textureURL'
+
+// These few permanent elevations can return to their thumbnail while
+// away. Keep the compressed, content-addressed source for a local replay.
+const sources = new WeakMap<Texture, { url: string; blob: Blob; preview: HTMLImageElement }>()
+
+export function savedPreview(map: Texture) {
+  return sources.get(map)?.preview
+}
 
 // A fetch for a bitmap cannot reuse the browser's decoded <img> cache.
 // Keep the compressed files only, and prune superseded content hashes.
@@ -44,11 +52,19 @@ class Uploads {
     if (signal && url === previewURL(map.name)) return this.preview(map, url, signal)
     // Original files can change in place. Leave revalidation to the browser.
     const prepared = preparedTextures.has(url)
+    const source = sources.get(map)
+    if (source?.url === url) return this.upload(source.blob, map, replace, signal)
+    const preview = prepared && signal && openingPhotos.has(map.name) ? map.image : undefined
+    const upload = async (blob: Blob, retain = true) => {
+      await this.upload(blob, map, replace, signal)
+      if (preview && retain && !signal?.aborted) sources.set(map, { url, blob, preview })
+      return map
+    }
     const cache = prepared ? await (this.cache ??= openCache().catch(() => undefined)) : undefined
     const cached = await cache?.match(url).catch(() => undefined)
     if (cached) {
       try {
-        return await this.upload(await cached.blob(), map, replace, signal)
+        return await upload(await cached.blob())
       } catch {
         this.check(signal)
         await cache?.delete(url).catch(() => false)
@@ -71,8 +87,9 @@ class Uploads {
     })
     if (!result) throw new Error('Unavailable texture ' + url)
     const { blob, headers } = result
-    await this.upload(blob, map, replace, signal)
-    if (cache && !/no-store/i.test(headers.get('Cache-Control') ?? '')) {
+    const retain = !/no-store/i.test(headers.get('Cache-Control') ?? '')
+    await upload(blob, retain)
+    if (cache && retain) {
       void cache.put(url, new Response(blob)).catch(() => {})
     }
     return map

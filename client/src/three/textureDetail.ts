@@ -9,8 +9,8 @@ import type {
   Texture,
   WebGLRenderer,
 } from 'three'
-import { detailUpload, openingUploads } from './firstUpload'
-import { foreground, photoCrops, previewURL, textureURL } from './textureURL'
+import { detailUpload, openingUploads, savedPreview } from './firstUpload'
+import { foreground, openingPhotos, photoCrops, previewURL, textureURL } from './textureURL'
 
 // The same texture can be used by hundreds of meshes in several districts.
 // Only keep the texture, never a reference to a district or its geometry.
@@ -257,13 +257,85 @@ function consider(item: Detail | null | undefined, score: number) {
 function photoScore(object: Object3D, geometry: BufferGeometry, camera: Camera, canvas: HTMLCanvasElement) {
   if (!geometry.boundingBox) geometry.computeBoundingBox()
   box.copy(geometry.boundingBox!).applyMatrix4(object.matrixWorld)
-  if (!frustum.intersectsBox(box)) return 0
-  const distance = box.distanceToPoint(camera.position)
-  box.applyMatrix4(projection)
-  const { min, max } = box
+  return projectedScore(box, camera, canvas)
+}
+
+function projectedScore(bounds: Box3, camera: Camera, canvas: HTMLCanvasElement) {
+  if (!frustum.intersectsBox(bounds)) return 0
+  const distance = bounds.distanceToPoint(camera.position)
+  bounds.applyMatrix4(projection)
+  const { min, max } = bounds
   const width = (Math.min(1, max.x) - Math.max(-1, min.x)) * canvas.width * 0.5
   const height = (Math.min(1, max.y) - Math.max(-1, min.y)) * canvas.height * 0.5
   return Math.max(15 / Math.max(distance, 0.1), Math.max(width, height) / 224)
+}
+
+type Projection = { bounds: Box3; distantSince?: number }
+type Destination = { x: number; z: number }
+const projections = new Map<Texture, Projection>()
+
+// The Chapel and Parade stay mounted for the whole walk. Only copy
+// their bounds, never keep the source geometry alive here.
+export function trackProjection(map: Texture, geometry: BufferGeometry, level = 0) {
+  if (!openingPhotos.has(map.name)) return
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  const bounds = geometry.boundingBox!.clone()
+  bounds.min.y += level
+  bounds.max.y += level
+  projections.set(map, { bounds })
+  return () => {
+    projections.delete(map)
+  }
+}
+
+const landingRange = 85
+
+// Start the next cached pair as soon as a slot frees up during a lift.
+// The normal 120 ms cadence can miss a third pair on a busy frame.
+function returning(target: Destination) {
+  point.set(target.x, 0, target.z)
+  for (const [map, { bounds }] of projections) {
+    const item = pending.get(map)
+    if (item && !item.request && savedPreview(map) && bounds.distanceToPoint(point) < landingRange) return true
+  }
+  return false
+}
+
+function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, target?: Destination) {
+  let released = false
+  if (target) point.set(target.x, 0, target.z)
+  for (const [map, entry] of projections) {
+    const preview = savedPreview(map)
+    if (!preview || map.userData.prepared === false) continue
+    const distance = entry.bounds.distanceToPoint(camera.position)
+    // Include the entire facing elevation on a jump. On foot we have
+    // time to approach and use a wider margin before demoting it again.
+    const near = distance < 65 || (target && entry.bounds.distanceToPoint(point) < landingRange)
+    const item = pending.get(map)
+    if (item) {
+      // Reuse the normal detail slots, including on a return during a lift.
+      if (near && map.image === preview) consider(item, 2)
+      continue
+    }
+    if (near || distance < 90 || projectedScore(box.copy(entry.bounds), camera, gl.domElement) > 0.65) {
+      entry.distantSince = undefined
+      continue
+    }
+    entry.distantSince ??= now
+    if (released || now - entry.distantSince < 6000) continue
+    released = true
+    entry.distantSince = undefined
+    // Both images cover exactly the same crop. Keep all material and
+    // texture identities, and never expose a pending or blank surface.
+    map.dispose()
+    map.image = preview
+    map.needsUpdate = true
+    // Upload this small image in the same staggered slot. Otherwise a
+    // single turn can make all six visible and stall on their transfers.
+    if (!gl.getContext().isContextLost()) gl.initTexture(map)
+    pending.set(map, { map, file: map.name, score: 0, missing: false, original: false, retryAt: 0 })
+    refreshAt = 0
+  }
 }
 
 // Sample the main camera's actual submissions after Optics. Shadow, river
@@ -275,6 +347,7 @@ function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) 
   refreshAt = now + 600
   height = gl.domElement.height
   frustum.setFromProjectionMatrix(projection.copy(view))
+  if (!pending.size) return
   for (const item of pending.values()) item.score = 0
   // Projection includes wheel zoom and the drawing buffer includes device
   // scale. Leave headroom for anisotropic filtering and the approaching walk.
@@ -320,27 +393,32 @@ function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) 
   }
 }
 
-export function updateTextureDetail({
-  gl,
-  scene,
-  camera,
-}: {
-  gl: WebGLRenderer
-  scene: Scene
-  camera: Camera
-}) {
+export function updateTextureDetail(
+  {
+    gl,
+    scene,
+    camera,
+  }: {
+    gl: WebGLRenderer
+    scene: Scene
+    camera: Camera
+  },
+  target?: Destination
+) {
   if (!progressiveTextures) return
   if (dormant.size) releaseDormant(performance.now())
-  if (!pending.size) {
+  if (!pending.size && !projections.size) {
     last.copy(camera.position)
     return
   }
   const now = performance.now()
   const travel = last.distanceToSquared(camera.position) > 45 ** 2
-  if (!travel && now < nextSample) return
+  if (!travel && now < nextSample && !(target && returning(target))) return
   nextSample = now + 120
   last.copy(camera.position)
   coverage(gl, scene, camera, now)
+  if (projections.size) updateProjections(gl, camera, now, target)
+  if (!pending.size) return
 
   // Two slots follow the camera, independently of the fixed opening set.
   let slots = 2

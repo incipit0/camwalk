@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from 'react'
-import { usePhoto, useProjectionCleanup } from './usePhoto'
+import { usePhoto, useProjectionCleanup, useProjectionRange } from './usePhoto'
 import * as T from 'three'
 import type { Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
@@ -411,6 +411,8 @@ export function paradeGeometry(photo: Photo) {
 function Facade({ photo }: { photo: Photo }) {
   const map = usePhoto('/parade-photo/' + photo.no + '.jpg')
   const geom = useMemo(() => paradeGeometry(photo), [photo])
+  const level = buildingLevel(photo.site)
+  useProjectionRange(map, geom, level)
   const material = useMemo(() => {
     const mat = new T.MeshStandardMaterial({
       map,
@@ -445,7 +447,7 @@ function Facade({ photo }: { photo: Photo }) {
   }, [map, photo])
   useProjectionCleanup(geom, material)
   if (!map.image) return null
-  return <mesh geometry={geom} material={material} position-y={buildingLevel(photo.site)} receiveShadow />
+  return <mesh geometry={geom} material={material} position-y={level} receiveShadow />
 }
 
 export function ParadePhoto() {

@@ -2,6 +2,7 @@ import { useContext, useRef, useMemo, useEffect, useLayoutEffect, useState, type
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
+import { useTravelTransition } from './travelTransition'
 import { beginTextureDetail, updateTextureDetail } from './three/textureDetail'
 import { DroppedItems } from './three/MarketLife'
 import { Footprints, Plus, Settings } from 'lucide-react'
@@ -52,7 +53,8 @@ const noEffects = () => ({
 })
 
 function StreetDetail() {
-  useFrame(updateTextureDetail, 2)
+  const { effect } = useTravelTransition()
+  useFrame((state) => updateTextureDetail(state, effect?.destination), 2)
   return null
 }
 

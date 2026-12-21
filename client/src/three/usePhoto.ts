@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { configurePhoto, loaderTexture } from './materials'
 import { textureURL } from './textureURL'
-import { progressiveTextures, startPreview } from './textureDetail'
+import { progressiveTextures, startPreview, trackProjection } from './textureDetail'
 import { firstUpload } from './firstUpload'
 
 // These decorative maps load behind the same Suspense boundary as the player.
@@ -111,6 +111,11 @@ export function preloadPhoto(file: string) {
 export function useProjectionCleanup(geometry: BufferGeometry, material?: Material) {
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material?.dispose(), [material])
+}
+
+// These projections are in world coordinates, even across district changes.
+export function useProjectionRange(map: Texture, geometry: BufferGeometry, level = 0) {
+  useEffect(() => trackProjection(map, geometry, level), [map, geometry, level])
 }
 
 // Keep each photographed elevation in its own Suspense boundary.
