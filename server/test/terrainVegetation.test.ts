@@ -32,6 +32,18 @@ test('Mapped stems stay on land, including the crowns over Mill Pond and First I
   assert.equal(inCam(-195, 353), false)
 })
 
+test('Queen’s Road has a clear path from the signal to the Backs', () => {
+  const [start, end] = streetAxes.find((f) => f.id === 'w910639178')!.points
+  for (const {
+    id,
+    point: [x, z],
+  } of allTrees) {
+    assert.ok(nearest(x, z, start, end) >= 1.02 ** 2, id)
+  }
+  // Keep the surveyed tree across the road and preserve its seed.
+  assert.deepEqual(centreTrees.find((t) => t.id === 't59296')?.point, [-385.32, 80.33])
+})
+
 test('Western crowns grow once, clear of existing stems and the adjusted cycle path', () => {
   const other = [...centreTrees.map((tree) => tree.point), ...region.trees.map(regionalTreePoint)]
   const previous = new Set(centreTrees.map((tree) => tree.id))

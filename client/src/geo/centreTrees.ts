@@ -269,5 +269,8 @@ plant(-264.1, 46.2, 11.2, 8.7, false)
 plant(-268.9, 42.5, 13.6, 10.4, false)
 plant(-271.6, 38.1, 10.7, 8.5, true)
 plant(-258.9, 34.2, 8.6, 5.9, false)
-export const centreTrees = [...mapped, ...shade]
+// Leave the Queen’s Road crossing w910639178 clear. The estimated
+// eastern verge tree sits in the path without a crown in the TL4055
+// first-return survey. Filter after planting to keep the other seeds.
+export const centreTrees = [...mapped, ...shade.filter((tree) => tree.id !== 't59261')]
 export const canopySizes: Record<string, number[] | undefined> = canopy.measured
