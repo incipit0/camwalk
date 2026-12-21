@@ -3,7 +3,7 @@ import { terrainHeight } from '@camwalk/shared'
 import { walkHeight } from './walkHeight'
 import { XuMemorial } from './XuMemorial'
 import { memorialModels } from './Memorials'
-import { xuZhimo } from '../geo/xuZhimo'
+import { xuDistrict } from './XuGarden'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
@@ -205,7 +205,10 @@ type NeighbourhoodProps = { sample?: RoofSampler; preparedGround?: T.Group }
 
 export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {}) {
   const blocks = useMemo(
-    () => (sample ? districts.map((d) => ({ ...d, ...inSections((k) => d.sections(k, sample)) })) : districts),
+    () => [
+      ...(sample ? districts.map((d) => ({ ...d, ...inSections((k) => d.sections(k, sample)) })) : districts),
+      xuDistrict,
+    ],
     [sample]
   )
   // Bound detail to a moving set of blocks. The far edge disappears in the fog.
@@ -279,7 +282,7 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
       <Model paint={stMary} />
       <Model paint={stalls} />
       <Model terrain paint={riverside} />
-      {Math.hypot(at.x - xuZhimo.view[0], at.z - xuZhimo.view[1]) < 208 && <XuMemorial />}
+      {view.wanted.has(xuDistrict) && <XuMemorial />}
       {showPhoto(view, 'millLane') && <MillLane />}
       <River />
       <RiverBirds />

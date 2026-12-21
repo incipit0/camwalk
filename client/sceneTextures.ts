@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { normalizePath, type Plugin } from 'vite'
 import { roomBands } from './roomBand'
+import { carveMarble, xuAtlas, xuPhoto } from './src/three/xuMarble'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './src/three/pembrokeCrop'
 import { foreground, outdoor, photoCrops, photoSizes, roomExposures, skyline } from './src/three/textureURL'
 import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
@@ -65,6 +66,15 @@ async function encode(source: string, input: Buffer, welcomeWidth: number) {
     return image.webp(isOutdoor(source) ? { lossless: true } : webp).toBuffer()
   }
   const image = sharp(input)
+  if (source === xuPhoto) {
+    // Match the browser's clamped RGBA processing once, off the walking path.
+    const pixels = await image.extract(xuAtlas).ensureAlpha().raw().toBuffer()
+    carveMarble(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length))
+    const { width, height } = xuAtlas
+    return sharp(pixels, { raw: { width, height, channels: 4 } })
+      .webp(projectedWebp(source))
+      .toBuffer()
+  }
   const crop = photoCrops[source]
   if (crop) {
     const { width, height } = await image.metadata()
@@ -86,16 +96,19 @@ async function prepare(source: string, welcomeWidth = 0) {
   const recipe = [
     1,
     sharp.versions,
-    isOutdoor(source) ? outdoor : photoCrops[source] ? projectedWebp(source) : webp,
+    isOutdoor(source) ? outdoor : source === xuPhoto || photoCrops[source] ? projectedWebp(source) : webp,
     photoSizes[source],
     roomExposures[source],
-    roomBands[source] ??
-      photoCrops[source] ??
-      (source === panorama && [
-        welcomeWidth ? { ...backdrop, welcomeWidth } : pembrokeCrop,
-        pembrokeSourceWidth,
-        pembrokeSourceHeight,
-      ]),
+    // Version the engraving independently from the other textures.
+    source === xuPhoto
+      ? [1, xuAtlas]
+      : (roomBands[source] ??
+        photoCrops[source] ??
+        (source === panorama && [
+          welcomeWidth ? { ...backdrop, welcomeWidth } : pembrokeCrop,
+          pembrokeSourceWidth,
+          pembrokeSourceHeight,
+        ])),
   ]
   const prefix = welcomeWidth ? 'welcome-' : isOutdoor(source) ? 'scene-outdoor-' : 'scene-'
   const { file, bytes } = await cachedTexture(source, input, prefix, recipe, () =>
@@ -188,6 +201,7 @@ export function sceneTextures(): Plugin {
         panorama,
         outdoor.environment,
         outdoor.sky,
+        xuPhoto,
         ...Object.keys(photoCrops),
         ...Object.keys(photoSizes),
         ...Object.keys(roomExposures),

@@ -133,7 +133,7 @@ export class DistrictPlan {
   private route?: Route
 
   constructor(
-    private core: (District & Point)[],
+    private core: (District & Point & { radius?: number })[],
     private regional: Tile[],
     at = { x: 8, z: -13 }
   ) {
@@ -182,10 +182,13 @@ export class DistrictPlan {
     const recent = (d: District) => previous?.wanted.has(d) || previous?.retained.has(d)
     for (const block of this.core) {
       const d = Math.hypot(block.x - centre.x, block.z - centre.z)
-      if (d < 285) wanted.add(block)
-      else if (next && Math.hypot(block.x - next.x, block.z - next.z) < 285) ahead.add(block)
-      // Keep the previous visit even if a predicted return is cancelled.
-      if (d >= 285 && d < 345 && recent(block)) retained.add(block)
+      const radius = block.radius ?? 285
+      if (d < radius) wanted.add(block)
+      else {
+        if (next && Math.hypot(block.x - next.x, block.z - next.z) < radius) ahead.add(block)
+        // Keep the previous visit even if a predicted return is cancelled.
+        if (d < radius + 60 && recent(block)) retained.add(block)
+      }
     }
     for (const tile of this.regional) {
       if (tile.near(x, z, 344)) wanted.add(tile)

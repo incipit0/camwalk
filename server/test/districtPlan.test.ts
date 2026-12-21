@@ -31,6 +31,22 @@ function cell(x: number, z = 0) {
   }
 }
 
+test('A small garden streams at its old boundary and stays out of the opening view', () => {
+  const garden = { ...cell(-252.74, 35.77), radius: 208 }
+  const college = cell(garden.x, garden.z)
+  const plan = new DistrictPlan([garden, college], [])
+  assert.ok(!plan.current.wanted.has(garden))
+  assert.ok(plan.current.wanted.has(college))
+  plan.update(-128.95, 219.7)
+  assert.ok(!plan.current.wanted.has(garden))
+  plan.update(-174.1, 206.2)
+  assert.ok(plan.current.wanted.has(garden))
+  plan.update(-128.95, 219.7)
+  assert.ok(plan.current.retained.has(garden))
+  plan.update(18, -13)
+  assert.ok(!plan.current.retained.has(garden))
+})
+
 test('A teleport waits for the selected neighbourhood and a main-camera draw, not later upgrades', () => {
   const camera = new PerspectiveCamera()
   const plan = new DistrictPlan([], [], cell(0))

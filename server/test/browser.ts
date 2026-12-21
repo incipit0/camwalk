@@ -1554,7 +1554,7 @@ try {
   }
   console.log('West, southeast and Homerton arrivals reached both tabs.')
   poses.length = 0
-  const inscription = a.waitForResponse((r) => r.url().endsWith('/xu-zhimo/stone.jpg'))
+  const inscription = a.waitForResponse((r) => /\/scene-stone-[a-f0-9]{16}\.webp$/.test(r.url()))
   await a.keyboard.press('m')
   await field.fill('徐志摩')
   await field.press('Enter')

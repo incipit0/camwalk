@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { xuAtlas } from './xuMarble'
 import { xuZhimo } from '../geo/xuZhimo'
 
 // The boundary of the polished face, in pixels of Charles01's 3648 × 2736
@@ -80,8 +81,6 @@ function chip(i: number, j: number) {
 
 // Use a small atlas region for the inscription and a patch of the uncut
 // right flank for the return. The source JPEG stays in its original form.
-export const xuAtlas = { left: 720, top: 620, width: 1800, height: 1640 }
-
 export function xuStoneGeometry() {
   const positions: number[] = [],
     colours: number[] = [],

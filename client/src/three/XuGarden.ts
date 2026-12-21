@@ -1,6 +1,6 @@
 import { rng } from '../art/pixel'
-import { xuBench, xuFence, xuGardenSite } from '../geo/xuZhimo'
-import { type Kit, rigid } from './kit'
+import { xuBench, xuFence, xuGardenSite, xuZhimo } from '../geo/xuZhimo'
+import { type Kit, inSections, rigid, terrain } from './kit'
 
 // Xu Zhimo Memorial Garden in the Grove, King's College, west of the Cam.
 // Locations follow OSM footway w1053163073. Plant positions and dimensions
@@ -128,7 +128,7 @@ function sapling(k: Kit, r: Random, x: number, z: number, h: number) {
 
 // Two lobes of a disk either side of the sinuous poetry path. Keep the
 // cut edges in step with the path width of 0.94 m measured along world Z.
-function beds(k: Kit, r: Random) {
+function* beds(k: Kit, r: Random) {
   const radius = 2.01
   const curve = (x: number) => 0.47 * Math.sin((Math.PI * x) / radius)
   for (const side of [-1, 1]) {
@@ -166,6 +166,7 @@ function beds(k: Kit, r: Random) {
           )
         }
       }
+      if (i % 4 === 3) yield
     }
   }
   rooted(k, -0.482, 0.882, () => {
@@ -209,7 +210,7 @@ function jar(k: Kit, x: number, z: number, h: number) {
 
 // The Crescent Moon bench faces the approach from the stone. Its verdigris
 // seat, sandstone blocks and pebble fan are modelled in bench-local space.
-function crescent(k: Kit, r: Random) {
+function* crescent(k: Kit, r: Random) {
   const fan = (a: number): V => [Math.sin(a) * 1.13, -0.012, Math.cos(a) * 1.034 - 0.194]
   for (let i = 0; i < 24; i++)
     k.tri(
@@ -263,6 +264,7 @@ function crescent(k: Kit, r: Random) {
         k.tri(high, p((i * tau) / 6), p(((i + 1) * tau) / 6), tint)
       }
     }
+    yield
   }
 }
 
@@ -292,49 +294,70 @@ function palings(k: Kit, r: Random) {
   }
 }
 
-export function xuGarden(k: Kit) {
+// Resume each slice in its original terrain or local frame. Restore the
+// Kit between slices, even when travel cancels a partially planted garden.
+function* placed(work: Iterator<void>, place: (advance: () => void) => void) {
+  let done = false
+  const advance = () => {
+    done = !!work.next().done
+  }
+  while (!done) {
+    place(advance)
+    if (!done) yield
+  }
+}
+
+function* circle(k: Kit, r: Random) {
+  yield* beds(k, r)
+  for (const [x, z, h] of [
+    [-4.025, -0.991, 0.661],
+    [-3.821, -1.438, 0.505],
+    [-4.076, 0.754, 0.523],
+    [-3.853, 1.182, 0.728],
+    [-2.936, 2.86, 0.573],
+    [-0.783, 3.74, 0.555],
+    [0.953, -3.799, 0.688],
+  ]) {
+    rooted(k, x, z, () => jar(k, x, z, h))
+    yield
+  }
+  // The woodland edge opens at the two paths. Keep sight lines across
+  // both planting beds, including the view through to the crescent seat.
+  for (let i = 0; i < 108; i++) {
+    const a = (i * tau) / 108
+    if (a < 0.068 || a > 5.705 || (a > 4.05 && a < 4.747) || Math.abs(a - Math.PI) < 0.344) continue
+    const x = Math.cos(a),
+      z = Math.sin(a)
+    const radius = 3.57 + r(0.168)
+    rooted(k, radius * x, radius * z, () => {
+      spray(k, r, [radius * x, 0, radius * z], 0.316, i % 4 ? ivy : sedge, 14, i % 4 === 0)
+      if (i % 5 === 0) bloom(k, r, radius * x, radius * z, 0.43 + r(0.27))
+    })
+    for (let j = 0; j < 4; j++) {
+      const d = 4.042 + r(0.479)
+      rooted(k, d * x, d * z, () => spray(k, r, [d * x, 0.172 * j, d * z], 0.407 + r(0.174), ivy, 13))
+    }
+    yield
+  }
+  for (const [x, z, h] of [
+    [-4.73, -1.5, 3.6],
+    [-4.57, 0.297, 3.8],
+    [-4.193, 2.991, 2.86],
+    [-2.524, 4.352, 3.32],
+    [2.987, 3.285, 2.918],
+    [2.863, -3.788, 3.492],
+  ]) {
+    rooted(k, x, z, () => caneCluster(k, r, x, z, h))
+    yield
+  }
+}
+
+function* planting(k: Kit) {
   const r = rng(192808)
   palings(k, r)
-  k.at(xuBench[0], 0, xuBench[1], Math.PI / 2, () => crescent(k, r))
-  k.at(xuGardenSite.view[0], 0, xuGardenSite.view[1], 0, () => {
-    beds(k, r)
-    for (const [x, z, h] of [
-      [-4.025, -0.991, 0.661],
-      [-3.821, -1.438, 0.505],
-      [-4.076, 0.754, 0.523],
-      [-3.853, 1.182, 0.728],
-      [-2.936, 2.86, 0.573],
-      [-0.783, 3.74, 0.555],
-      [0.953, -3.799, 0.688],
-    ])
-      rooted(k, x, z, () => jar(k, x, z, h))
-    // The woodland edge opens at the two paths. Keep sight lines across
-    // both planting beds, including the view through to the crescent seat.
-    for (let i = 0; i < 108; i++) {
-      const a = (i * tau) / 108
-      if (a < 0.068 || a > 5.705 || (a > 4.05 && a < 4.747) || Math.abs(a - Math.PI) < 0.344) continue
-      const x = Math.cos(a),
-        z = Math.sin(a)
-      const radius = 3.57 + r(0.168)
-      rooted(k, radius * x, radius * z, () => {
-        spray(k, r, [radius * x, 0, radius * z], 0.316, i % 4 ? ivy : sedge, 14, i % 4 === 0)
-        if (i % 5 === 0) bloom(k, r, radius * x, radius * z, 0.43 + r(0.27))
-      })
-      for (let j = 0; j < 4; j++) {
-        const d = 4.042 + r(0.479)
-        rooted(k, d * x, d * z, () => spray(k, r, [d * x, 0.172 * j, d * z], 0.407 + r(0.174), ivy, 13))
-      }
-    }
-    for (const [x, z, h] of [
-      [-4.73, -1.5, 3.6],
-      [-4.57, 0.297, 3.8],
-      [-4.193, 2.991, 2.86],
-      [-2.524, 4.352, 3.32],
-      [2.987, 3.285, 2.918],
-      [2.863, -3.788, 3.492],
-    ])
-      rooted(k, x, z, () => caneCluster(k, r, x, z, h))
-  })
+  yield
+  yield* placed(crescent(k, r), (paint) => k.at(xuBench[0], 0, xuBench[1], Math.PI / 2, paint))
+  yield* placed(circle(k, r), (paint) => k.at(xuGardenSite.view[0], 0, xuGardenSite.view[1], 0, paint))
   // Low planting along the connectors, with gaps around the board and
   // the paving. The existing tree layer supplies the canopy overhead.
   for (const [x, z, u, v] of [
@@ -358,6 +381,7 @@ export function xuGarden(k: Kit) {
         if (i % 7 === 0 && b > 34.4) bloom(k, r, a, b, 0.317 + r(0.14))
       })
     }
+    yield
   }
   for (const [x, z, h] of [
     [-252.393, 37.81, 2.903],
@@ -371,12 +395,13 @@ export function xuGarden(k: Kit) {
     [-250.548, 35.985, 3.287],
   ])
     rooted(k, x, z, () => caneCluster(k, r, x, z, h))
-  woodlandEdge(k, r)
+  yield
+  yield* woodlandEdge(k, r)
 }
 
 // Broad-leaved understorey between the paths and the mature trees. The
 // two lines of sight from the entrance to the stone and bench stay open.
-function woodlandEdge(k: Kit, r: Random) {
+function* woodlandEdge(k: Kit, r: Random) {
   for (const [x, z, u, v, height] of [
     [-250.87, 36.28, -251.47, 40.023, 1.971],
     [-251.717, 40.05, -256.03, 41.811, 2.344],
@@ -405,6 +430,7 @@ function woodlandEdge(k: Kit, r: Random) {
         }
         spray(k, r, [a, 0, b], 0.571, ivy, 13)
       })
+      if (i % 4 === 3) yield
     }
   }
   // Irregular low tufts up to the grass pocket left for the plaque.
@@ -418,6 +444,7 @@ function woodlandEdge(k: Kit, r: Random) {
       z = 35.591 + 0.724 * r()
     rooted(k, x, z, () => spray(k, r, [x, -0.019, z], 0.059 + r(0.043), i % 4 === 0 ? sedge : ivy, 8))
   }
+  yield
   for (const [x, z, u, v, height] of [
     [-253.587, 32.011, -255.742, 33.608, 0.25],
     [-254.312, 31.877, -257.215, 33.59, 0.29],
@@ -431,6 +458,7 @@ function woodlandEdge(k: Kit, r: Random) {
       const b = z + (v - z) * t + r(0.28) - 0.14
       rooted(k, a, b, () => spray(k, r, [a, -0.021, b], height * (0.565 + r(0.68)), i % 4 ? ivy : sedge, 11))
     }
+    yield
   }
   // Fine arching blades of the lighter clumps at the foot of the jars.
   for (const [x, z] of [
@@ -483,4 +511,50 @@ function woodlandEdge(k: Kit, r: Random) {
       [d / 8, 0],
     ])
   }
+}
+
+// The low black board is on the right of the stone when approaching from
+// King's Bridge. The text is a short account of the original garden notice.
+function notice(k: Kit) {
+  const { view, yaw, board } = xuZhimo
+  // Keep the notice and its lettering in a single rigid frame.
+  k.at(view[0], 0, view[1], yaw, () => {
+    k.at(board.x, k.ground(board.x, board.z), board.z, -0.13, () => {
+      const h = board.height - 0.107
+      const metal = 'metal:#282c30'
+      for (const side of [-1, 1]) {
+        const x = side * board.width * 0.36
+        k.box(x, 0.221, -0.018, 0.021, 0.46, 0.022, metal)
+        for (const y of [h - 0.071, h + 0.071])
+          k.cyl(x, y, 0.015, 0.006, 0.006, 0.009, 'metal:#c5c6c2', 10, Math.PI / 2)
+      }
+      k.box(0, h, 0, board.width, 0.214, 0.019, '#262a32')
+      const lines = [
+        'In memory of Chinese poet Xu Zhimo (1897–1931)',
+        'who studied at King’s in 1921–1922. Lines from',
+        '“A Second Farewell to Cambridge”.',
+      ]
+      for (const [j, text] of lines.entries()) {
+        const w = j === 2 ? 0.422 : 0.627
+        k.sign((w - 0.627) / 2, h + (1 - j) * 0.041, 0.012, w, 0.04, text, '#262a32', '#eeefe6', 0, {
+          font: 'Georgia,serif',
+          weight: 600,
+          height: 0.84,
+          pixelsPerMetre: 1750,
+        })
+      }
+    })
+  })
+}
+
+const [x, z] = xuZhimo.view
+export const xuDistrict = {
+  x,
+  z,
+  radius: 208,
+  distance: (u: number, v: number) => Math.hypot(u - x, v - z),
+  ...inSections(function* (k: Kit) {
+    yield* placed(planting(k), (paint) => terrain(k, paint))
+    notice(k)
+  }),
 }
