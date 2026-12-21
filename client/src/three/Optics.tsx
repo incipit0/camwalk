@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-import { wetness, nightGlow, releaseSharedTextures, flintProgram } from './materials'
+import { wetness, nightGlow, releaseSharedTextures, flintProgram, shopGlass } from './materials'
 import { startupMark } from './startup'
 import { openingUploads } from './firstUpload'
 import { progressiveTextures } from './textureDetail'
@@ -218,6 +218,7 @@ function travelPrograms() {
       geometry,
       new T.MeshStandardMaterial({ map, emissiveMap: map, transparent: true, depthWrite: false })
     ),
+    new T.Mesh(geometry, shopGlass(map)),
     new T.Mesh(geometry, new T.MeshStandardMaterial({ map })),
     new T.Mesh(geometry, new T.MeshStandardMaterial({ map, normalMap: map, vertexColors: true }))
   )

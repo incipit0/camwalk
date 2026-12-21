@@ -19,7 +19,7 @@ import {
   renderStreet,
 } from '../../client/src/three/renderStreet'
 import { onArrivalFrame } from '../../client/src/three/districtPlan'
-import { flintProgram } from '../../client/src/three/materials'
+import { flintProgram, nightGlow, shopGlass } from '../../client/src/three/materials'
 
 test('The travel shader reserves flint without starting a scan download', () => {
   const placeholder = new Texture()
@@ -28,6 +28,23 @@ test('The travel shader reserves flint without starting a scan download', () => 
   assert.equal(material.map, placeholder)
   assert.equal(material.normalMap, placeholder)
   assert.equal(material.roughnessMap, placeholder)
+  material.dispose()
+  placeholder.dispose()
+})
+
+test('The travel placeholder compiles the glazed shopfront with the shared lighting uniform', () => {
+  const placeholder = new Texture()
+  const material = shopGlass(placeholder)
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <begin_vertex>',
+    fragmentShader: '#include <roughnessmap_fragment>\n#include <emissivemap_fragment>',
+  } as Parameters<typeof material.onBeforeCompile>[0]
+  material.onBeforeCompile(shader, {} as WebGLRenderer)
+  assert.equal(material.map, placeholder)
+  assert.equal(shader.uniforms.nightGlow, nightGlow)
+  assert.match(shader.vertexShader, /elevation=localY/)
+  assert.match(shader.fragmentShader, /nightGlow\*glass/)
   material.dispose()
   placeholder.dispose()
 })
@@ -185,6 +202,26 @@ test('Simultaneous first views yield between large photos and after five small o
   assert.deepEqual(draw(), meshes.slice(0, 6))
   assert.deepEqual(draw(), meshes)
   assert.deepEqual(batches, [7])
+})
+
+test('A distant frontage leaves slots for nearer windows and catches up on zoom', () => {
+  const camera = new PerspectiveCamera(60, 1, 0.1, 310)
+  const { scene, draw, batches } = street(camera)
+  const windows = [190, 180, 170, 160, 150, 90, 70, 4].map((distance) => {
+    const map = new Texture()
+    map.image = { width: 384, height: 256 }
+    const mesh = new Mesh(new PlaneGeometry(4, 6), new MeshBasicMaterial({ map }))
+    mesh.position.z = -distance
+    scene.add(mesh)
+    prepareShader(scene, mesh)
+    return mesh
+  })
+  assert.deepEqual(draw(), [...windows.slice(0, 2), ...windows.slice(5)])
+  assert.ok(windows.every((mesh) => mesh.visible))
+  camera.zoom = 4
+  camera.updateProjectionMatrix()
+  assert.deepEqual(draw(), windows)
+  assert.deepEqual(batches, [8])
 })
 
 test('Off-camera projections share the first turn budget while the nearby shop draws immediately', () => {

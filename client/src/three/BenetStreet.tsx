@@ -6,7 +6,7 @@ import { type Kit, rigid, terrain } from './kit'
 import { Model } from './Model'
 import { usePrepareShader } from './Optics'
 import { frontageLevels, Panels } from './MarketPhoto'
-import { nightGlow, districtPhotos } from './materials'
+import { shopGlass, districtPhotos } from './materials'
 import { length, yawOf } from './streetPlan'
 import { bicycle } from './furniture'
 
@@ -901,33 +901,10 @@ function Elevation({ plate }: { plate: Plate }) {
     return p.geometry()
   }, [plate, glazed])
   const material = useMemo(() => {
-    const mat = new T.MeshStandardMaterial({
-      map: photos.get('/benet/' + (plate.source ?? plate.file) + '.jpg'),
-      roughness: 0.81,
-      color: new T.Color().setScalar(plate.gain),
-    })
-    if (glazed) {
-      mat.onBeforeCompile = (s) => {
-        s.uniforms.nightGlow = nightGlow
-        s.vertexShader =
-          'attribute float localY; varying float elevation;\n' +
-          s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nelevation=localY;')
-        s.fragmentShader =
-          'varying float elevation; uniform float nightGlow;\n' +
-          s.fragmentShader
-            .replace(
-              '#include <roughnessmap_fragment>',
-              `#include <roughnessmap_fragment>
- float glass=(1.-smoothstep(.05,.23,sampledDiffuseColor.g))*smoothstep(.35,.8,elevation)*(1.-smoothstep(2.9,3.7,elevation));
- roughnessFactor=mix(roughnessFactor,.23,glass);`
-            )
-            .replace(
-              '#include <emissivemap_fragment>',
-              `#include <emissivemap_fragment>
- totalEmissiveRadiance+=nightGlow*glass*(diffuseColor.rgb+.054)*vec3(.95,.568,.264);`
-            )
-      }
-    }
+    const map = photos.get('/benet/' + (plate.source ?? plate.file) + '.jpg')
+    const mat = glazed ? shopGlass(map) : new T.MeshStandardMaterial({ map })
+    mat.roughness = 0.81
+    mat.color.setScalar(plate.gain)
     return mat
   }, [plate, glazed])
   const ref = usePrepareShader()

@@ -137,6 +137,7 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
         continue
       }
       let ready = !linking(object, work)
+      let photoLimit = 5
       const map = 'map' in object.material && object.material.map
       if (
         map instanceof Texture &&
@@ -154,13 +155,16 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
           queue.delete(object)
           continue
         }
+        // Even a thumbnail can take several milliseconds to upload.
+        // Leave room for nearer windows when a distant street appears.
+        if (distance > 120) photoLimit = 2
       }
       if (ready && map instanceof Texture) {
         // Mounting an elevation behind the camera doesn't upload it. Keep
         // the limit until the turn where Three can actually submit the map.
         if (!map.image || !object.visible) continue
         const { width, height } = map.image
-        if (photos && (photos >= 5 || pixels + width * height > 1024 ** 2)) ready = false
+        if (photos && (photos >= photoLimit || pixels + width * height > 1024 ** 2)) ready = false
         else {
           photos++
           pixels += width * height
