@@ -789,7 +789,10 @@ async function walkHelp(page: Page, mobile: boolean) {
     .getByRole('list')
     .getByText(/Blink up to 6 m$/)
     .waitFor()
-  assert.doesNotMatch(await help.innerText(), /rizz|Z \/ X \/ C/i)
+  await help
+    .getByRole('listitem')
+    .filter({ hasText: /^Z\/X\/C\s*Rizz$/ })
+    .waitFor()
   assert.equal(await page.getByRole('button', { name: /rizz/i, includeHidden: true }).count(), 0)
   const github = help.getByRole('link', { name: 'github.com/jizhang495/camwalk' })
   assert.equal(await github.getAttribute('href'), 'https://github.com/jizhang495/camwalk')
