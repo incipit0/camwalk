@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, Triangle, Vector3 } from 'three'
 import { eastPaving } from '../../client/src/three/EastPaving'
-import type { Kit } from '../../client/src/three/kit'
+import { Kit } from '../../client/src/three/kit'
 import { shoppingStreets } from '../../client/src/three/ShoppingStreets'
-import { sidneyFurniture } from '../../client/src/three/SidneyPaving'
+import { sidneyFurniture, sidneyPaving, sidneyWear } from '../../client/src/three/SidneyPaving'
 import { eachSidneySurface, marketEnd, paveSidney, sidney } from '../../client/src/three/sidneySurface'
 
 type Point = [number, number, number]
@@ -65,6 +65,35 @@ test('The two herringbone directions meet a single flush course across the Marke
     assert.match(at(0.11).material, /^brindle:/)
     assert.ok(Math.abs(at(0.05).y - at(0.11).y) < 1e-6)
   }
+})
+
+test('The service frames on Sidney Street follow the flags and their local weathering', () => {
+  const marks: number[][] = []
+  sidneyWear(([x, z], [u, v], radius, weight) => {
+    const point = [(x + u) / 2, (z + v) / 2]
+    assert.ok(radius > 0.6 && radius < 1 && weight > 0)
+    marks.push(point)
+  })
+  let count = 0
+  const k = new Kit()
+  k.at = (x, y, z, yaw, build) => {
+    if (!marks.some(([u, v]) => Math.hypot(x - u, z - v) < 1e-6)) return
+    k.tri = (a, b, c, finish) => {
+      if (finish !== 'metal:#403c35') return
+      assert.ok(y + a[1] > 0.033 && y + a[1] < 0.04)
+      count++
+      for (const [u, , v] of [a, b, c]) {
+        const wx = x + u * Math.cos(yaw) + v * Math.sin(yaw)
+        const wz = z - u * Math.sin(yaw) + v * Math.cos(yaw)
+        assert.match(sample(visual, wx, wz).material, /^york:/)
+        assert.ok(Math.abs(sample(support, wx, wz).y - 0.033) < 1e-6)
+      }
+    }
+    build()
+  }
+  sidneyPaving(k)
+  assert.equal(marks.length, 7)
+  assert.equal(count, 2 * marks.length)
 })
 
 test('The two dropped approaches clear the posts and the church stands sit on flags', () => {

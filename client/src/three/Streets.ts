@@ -7,7 +7,7 @@ import { plane } from './Architecture'
 import { along, coreRoads } from './coreRoads'
 import { bicycle, bikeRacks } from './furniture'
 import { fixtures, streetObstacles, surveyedLamps } from './fixtures'
-import { sidneyLights, sidneyPaving } from './SidneyPaving'
+import { sidneyLights, sidneyPaving, sidneyWear } from './SidneyPaving'
 import { shoppingStreets } from './ShoppingStreets'
 import { senatePassage } from './SenatePassage'
 import { eastPaving } from './EastPaving'
@@ -74,6 +74,7 @@ export function ground(k: Kit) {
   sidneyPaving(k)
   makeShelter((line) => {
     paradeWear(line)
+    sidneyWear(line)
     for (const edge of gardenEdges) for (let i = 1; i < edge.length; i++) line(edge[i - 1], edge[i], 0.67, 189)
     for (const [x, z, u, v] of k.kerbs()) line([x, z], [u, v], 0.72, 138)
     for (const f of city.walls.filter(visibleWall)) along(f, (a, b) => line(a, b, 0.95, 174))

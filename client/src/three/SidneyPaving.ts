@@ -191,17 +191,40 @@ export const sidneyFurniture: Obstacle[] = [
 
 const iron = 'metal:#373733'
 
-// Flush access panels in the flagstones. Match the service covers in the
-// Clulow and Market Passage photographs, including the narrow lifting slots.
-function accessCover(k: Kit, x: number, z: number, yaw: number, width: number, depth: number) {
+// Position and size on the flags, estimated from sidney-south/63 and
+// 102. The square grate at the right jamb and the longer lid in front
+// of the doorway sit on separate courses. Keep both clear of the step.
+const covers = [
+  [231.59, -189.14, facadeYaw, 0.48, 0.38, 'stone:#a89f92'],
+  [230.54, -192.62, facadeYaw, 0.61, 0.54, 'perforated:#806f5e'],
+  [226.43, -195.5, facadeYaw, 0.59, 0.54, 'stone:#978878'],
+  [224.81, -200.295, 1.865, 0.526, 0.495, 'perforated:#958675'],
+  [226.42, -198.87, 1.865, 0.48, 0.642, 'perforated:#6f6050'],
+  // Recessed inspection covers outside 59 Sidney Street and Real Eating Co.
+  [201.93, -273.56, 1.866, 0.65, 0.56, 'stone:#90877a'],
+  [198.63, -284.53, 1.89, 0.87, 0.64, 'stone:#90877a'],
+] as const
+
+// Bed the frames into the shared wear map, independently of the repeating
+// stone grain. The warmer, broader stain follows the longer side of a lid.
+export function sidneyWear(line: (a: Vec2, b: Vec2, radius: number, weight: number) => void) {
+  for (const [x, z, yaw, w, d] of covers) {
+    const run = Math.abs(w - d) / 2
+    const angle = d > w ? yaw + Math.PI / 2 : yaw
+    const end = (t: number) => along([x, z], t, angle)
+    line(end(-run), end(run), Math.min(w, d) / 2 + 0.5, 162)
+  }
+}
+
+function accessCover(k: Kit, [x, z, yaw, width, depth, fill]: (typeof covers)[number]) {
   k.at(x, 0.032, z, yaw, () => {
     plate(k, 0, 0.004, 0, width, depth, 'metal:#403c35')
-    plate(k, 0, 0.007, 0, width - 0.028, depth - 0.028, 'metal:#827a6f')
-    plate(k, 0, 0.01, 0, width - 0.075, depth - 0.075, 'stone:#90877a')
+    plate(k, 0, 0.007, 0, width - 0.03, depth - 0.03, 'metal:#80725e')
+    plate(k, 0, 0.01, 0, width - 0.067, depth - 0.067, fill)
     for (const side of [-1, 1]) {
-      const u = side * (width / 2 - 0.09)
-      plate(k, u, 0.013, 0, 0.06, 0.12, iron)
-      plate(k, u, 0.016, 0, 0.022, 0.082, 'metal:#171715')
+      const u = side * (width / 2 - 0.052)
+      plate(k, u, 0.013, 0, 0.045, 0.098, iron)
+      plate(k, u, 0.016, 0, 0.018, 0.064, 'metal:#171715')
     }
   })
 }
@@ -255,13 +278,7 @@ export function sidneyPaving(k: Kit) {
     k.ball(0, 0.997, -0.243, 0.101, 0.033, 0.157, '#cf446d')
     k.rod(-0.037, 0.338, -0.086, -0.203, 0, -0.173, 0.009, iron)
   })
-  accessCover(k, 231.59, -189.14, facadeYaw, 0.48, 0.38)
-  accessCover(k, 230.54, -192.62, facadeYaw, 0.61, 0.54)
-  accessCover(k, 226.16, -197.74, 1.865, 0.72, 0.578)
-  accessCover(k, 227.01, -198.93, 1.865, 0.48, 0.48)
-  // Recessed inspection covers outside 59 Sidney Street and Real Eating Co.
-  accessCover(k, 201.93, -273.56, 1.866, 0.65, 0.56)
-  accessCover(k, 198.63, -284.53, 1.89, 0.87, 0.64)
+  for (const cover of covers) accessCover(k, cover)
   for (const {
     pos: [x, z],
     yaw,
