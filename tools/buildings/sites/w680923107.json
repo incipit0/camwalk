@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Trinity College · Angel Court, south range",
+      "address": "Trinity Lane, Cambridge",
+      "source": "https://www.greatercambridgeplanning.org/media/yhmj3edc/trinity-lane.pdf#page=5",
+      "windows": "The 2016 appraisal identifies the embattled two-storey range on the north side. The model uses two and three lights with inset sashes and thin stone mullions. Rainwater pipes run down the brick between bays."
+    },
+    {
+      "name": "No. 38 · side door",
+      "address": "38 Trinity Street, return on Trinity Lane",
+      "source": "https://www.theedkins.co.uk/jo/walks/listed/martr38.jpg",
+      "windows": "Jo Edkins’ 23 July 2019 view shows a dark door under a fanlight, stacked sashes and a narrow strip of white trim turning into the lane. Two posts stand near the corner. The photographic frontage on Trinity Street belongs to w1288738587."
+    }
+  ],
+  "issues": [
+    "The shop and the college have overlapping footprints. The side elevation is modelled once on the college. The sash positions, paint colours, door setback and height of the street plate are estimated.",
+    "The brick tones, crenellation spacing and subdivisions of the upper windows are estimated. No present-day occupant is inferred from the shop photograph."
+  ],
+  "lastVerified": "2026-12-21"
+}

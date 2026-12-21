@@ -286,6 +286,9 @@ export function shopWall(id: string, x: number, z: number, yaw: number) {
   if (id === 'w1288648583' && Math.cos(yaw) > 0.8 && z > -278) return true
   if (id === 'w13864467' && sign < -0.6 && x < 56) return true
   if (id === 'w680923107' && sign > 0.6 && x > 40) return true
+  // The lane return of No. 38 is part of both footprints. Angel Court
+  // supplies its brick side, sashes and the door below the street plate.
+  if (id === 'w1288738587' && Math.cos(yaw) > 0.9 && z > -256) return true
   if (id === 'w1288644220' && z < -270 && Math.cos(yaw) < -0.72) return true
   const shop = shops.find((s) => s.id === id)
   return !!shop && sign * (shop.edge[1][1] - shop.edge[0][1]) < 0 && Math.abs(sign) > 0.66 && x > 36 && x < 56.5

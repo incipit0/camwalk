@@ -1,4 +1,5 @@
 import type { BuildingDetail } from './types'
+import { laneFooting } from './caiusLane'
 import { leaded, stone } from './garretWindows'
 import { length, yawOf } from '../streetPlan'
 import type { Vec2 } from '../../geo'
@@ -33,19 +34,21 @@ export default {
       k.sign(20.29, 1.027, 0.254, 0.153, 0.199, 'H', '#b28b36', '#403626')
     })
   },
-  facade(k, { w, h, x, z }) {
+  facade(k, face) {
+    const { w, h, x, z } = face
     // Ashlar return along the dogleg opposite the tall Trinity chimneys.
     if (x < -43 && z < -260 && w > 18) {
       const material = 'stock:#cfbda1'
-      k.box(0, h / 2, 0.043, w, h, 0.132, material)
-      k.box(0, 0.49, 0.101, w, 0.914, 0.261, 'stone:#b9a88f')
+      const base = laneFooting(k, 'w137017454', face)
+      k.box(0, (h + base) / 2, 0.043, w, h - base, 0.132, material)
+      k.box(0, (0.982 + base) / 2, 0.101, w, 0.982 - base, 0.261, 'stone:#b9a88f')
       for (const y of [1.057, 4.609, h - 0.205]) k.box(0, y, 0.146, w, 0.152, 0.352, stone)
       for (let i = 0; i < 6; i++) {
         const u = w * ((i + 0.5) / 6 - 0.5)
         leaded(k, u, 2.801, 2.077, 2.718, 3)
         leaded(k, u, 6.522, 2.128, 2.573, 3)
         k.box(u, h - 0.506, 0.178, 2.574, 0.182, 0.436, stone)
-        k.box(u - w / 12, h / 2, 0.2, 0.331, h, 0.345, material)
+        k.box(u - w / 12, (h + base) / 2, 0.2, 0.331, h - base, 0.345, material)
       }
       return true
     }

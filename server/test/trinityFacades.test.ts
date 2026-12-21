@@ -3,10 +3,64 @@ import { test } from 'node:test'
 import { Vector3 } from 'three'
 import { city, type Vec2 } from '../../client/src/geo'
 import chambers from '../../client/src/three/blocks/w1099847936'
+import { courtWindow } from '../../client/src/three/blocks/laneWindows'
+import angel from '../../client/src/three/blocks/w680923107'
+import { shopWall } from '../../client/src/three/trinityShops'
 import { Kit } from '../../client/src/three/kit'
 import { length, yawOf } from '../../client/src/three/streetPlan'
 import { shopReveal } from '../../client/src/three/trinityReveal'
 import { westShops, westShopTrim } from '../../client/src/three/trinityWest'
+
+test('Both halves of a Great Court head face the lane and shade each reveal inward', () => {
+  const k = new Kit()
+  let curve = 0,
+    face = 0
+  k.tri = (a, b, c, tint, _uv, shade) => {
+    const normal = new Vector3(...b).sub(new Vector3(...a)).cross(new Vector3(...c).sub(new Vector3(...a)))
+    assert.ok(normal.lengthSq() > 1e-12, tint)
+    if (!shade) {
+      assert.ok(normal.z > 0)
+      face++
+      return
+    }
+    if (new Set([a[2], b[2], c[2]]).size !== 2 || Math.abs(normal.z) > 1e-8) return
+    if (Math.abs(normal.x) < 1e-8) return
+    assert.ok(normal.y < 0)
+    const depth = [a[2], b[2], c[2]]
+    for (let i = 0; i < depth.length; i++) {
+      const inside = depth[i] === Math.min(...depth)
+      assert.equal(shade[i] === Math.min(...shade), inside)
+    }
+    curve++
+  }
+  courtWindow(k, 0, 0, 1.804, 2, 0.545)
+  assert.ok(face > 0 && curve > 0)
+})
+
+test('The side of No. 38 belongs to Angel Court and has a single street plate', () => {
+  const a: Vec2 = [35.15, -254.96],
+    b: Vec2 = [41.42, -253.42]
+  const w = length(a, b),
+    yaw = yawOf(a, b)
+  const x = (a[0] + b[0]) / 2,
+    z = (a[1] + b[1]) / 2
+  for (const id of ['w1288738587', 'w680923107']) {
+    const wall = city.buildings.find((f) => f.id === id)!
+    for (const p of [a, b])
+      assert.ok(
+        wall.points.some((q) => length(q, p) < 0.001),
+        id
+      )
+  }
+  const k = new Kit(),
+    plates: string[] = []
+  k.sign = (_x, _y, _z, _w, _h, text) => {
+    plates.push(text)
+  }
+  assert.ok(shopWall('w1288738587', x, z, yaw))
+  assert.ok(angel.facade(k, { a, b, w, h: 10.16, yaw, x, z }))
+  assert.deepEqual(plates, ['TRINITY LANE'])
+})
 
 test('Splayed shop reveals face into the opening and the soffit faces down', () => {
   const k = new Kit()

@@ -2,6 +2,7 @@ import type { BuildingDetail } from './types'
 import type {Kit} from '../kit'
 import {crossWindow,plinth} from '../SenateHill'
 import {bicycle} from '../furniture'
+import { downpipe, grille, laneFooting, vent, waterTable } from './caiusLane'
 
 // Tree Court's Trinity Street range. The Senate House return and corner
 // oriel are already surveyed separately in SenateHill.
@@ -203,7 +204,27 @@ function oriel(k:Kit,x:number){
 export default {
   id:'w13864058',name:'Waterhouse Building · Tree Court',aliases:['Caius Tree Court'],
   view:[41.04,-220.43,33.91,-216.18,5.39],eaves:14.56,wall:'portland:#c0a785',
-  facade(k,{w,x,z,yaw,h}){
+  facade(k,face){
+    const {w,x,z,yaw,h}=face
+    if(Math.cos(yaw)<-.93 && z< -251 && z> -253 && w>24){
+      // Trinity Lane is the darker northern return. Keep the tall
+      // basement, guards and the narrow openings distinct from the lodge.
+      const base = laneFooting(k, 'w13864058', face)
+      waterTable(k,w,h,base)
+      const pitch=w/7
+      for(let i=-3;i<=3;i++){
+        const u=pitch*i
+        if(i%2)downpipe(k,u-pitch/2+.181,h,base)
+        if(i!==1)grille(k,u,1.389,2.394)
+        if(i%2===0)vent(k,u)
+        for(const y of [5.181,9.949])crossWindow(k,u,y,y+2.739,1.639,.127,1)
+      }
+      for(const y of [4.624,8.913,13.582]){
+        k.box(0,y,.072,w,.244,.218,trim)
+        k.box(0,y+.156,.093,w,.098,.269,ashlar)
+      }
+      return true
+    }
     if(!(Math.sin(yaw)>.9&&x>27.8&&z< -186.47&&z> -249))return false
     const n=Math.max(1,Math.round(w/3.757)),pitch=w/n
     // The bay layout uses a straight chord. Project the mapped entrance

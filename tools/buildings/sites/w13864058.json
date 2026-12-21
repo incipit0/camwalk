@@ -5,11 +5,18 @@
       "address": "Old Courts, Trinity Street, Cambridge CB2 1TA",
       "source": "https://www.cai.cam.ac.uk/discover/buildings/tree-court-and-waterhouse-building",
       "windows": "The Gate of Humility opens from the west side of Trinity Street at CAI-A (n311308317). Stanley Howe’s 31 May 2009 photograph shows the round moulded stone arch. The uncropped version of Cmglee’s photograph uploaded at 23:00 on 3 October 2024 shows six lower scrolls and a painted shield above the entrance. The dark panelled gate folds against the north wall, with an arched wicket, iron strap and ring pull."
+    },
+    {
+      "name": "Tree Court · north return",
+      "address": "Trinity Lane",
+      "source": "https://www.greatercambridgeplanning.org/media/yhmj3edc/trinity-lane.pdf#page=1",
+      "windows": "The 2016 Trinity Lane appraisal identifies the ashlar-faced north range. Model the high basement and iron bars facing the narrow gutter, with the stone cross windows of the Trinity Street frontage above."
     }
   ],
   "issues": [
     "The gate is shown closed at the mapped wall. The passage, inner arch with its Humilitatis inscription and lodge interior are outside the playable street.",
-    "The opening, mouldings and adjacent oriel spacing are estimated from photographs. The shield, ironwork and lower door panels are simplified."
+    "The opening, mouldings and adjacent oriel spacing are estimated from photographs. The shield, ironwork and lower door panels are simplified.",
+    "The bay count, basement vents and ironwork on the Trinity Lane return are estimates. The junction with the lower adjacent range follows the mapped footprints."
   ],
-  "lastVerified": "2026-12-18"
+  "lastVerified": "2026-12-21"
 }
