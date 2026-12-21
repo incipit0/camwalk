@@ -1,4 +1,5 @@
 import type { Texture, WebGLRenderer } from 'three'
+import { BitmapDecoder } from './bitmapDecoder'
 import { foreground, preparedTextures, previewURL } from './textureURL'
 
 // A fetch for a bitmap cannot reuse the browser's decoded <img> cache.
@@ -21,6 +22,7 @@ const retryDelay = () => 150 + Math.random() * 200
 // bitmap path while the street is assembled, with a bounded working set.
 class Uploads {
   opening = true
+  readonly decoder = new BitmapDecoder()
   private pending = 0
   private urgent: (() => void)[] = []
   private queue: (() => void)[] = []
@@ -176,11 +178,18 @@ class Uploads {
         })
         if (this.renderer && typeof createImageBitmap === 'function') {
           try {
-            bitmap = await createImageBitmap(blob, {
+            const options: ImageBitmapOptions = {
               imageOrientation: 'flipY',
               colorSpaceConversion: 'none',
               premultiplyAlpha: 'none',
-            })
+            }
+            // A worker download must never gate the opening. After controls
+            // are ready, keep the heavy decodes off the animation thread.
+            if (!this.opening) bitmap = await this.decoder.decode(blob, options)
+            if (!bitmap && this.renderer) {
+              this.check(signal)
+              bitmap = await createImageBitmap(blob, options)
+            }
           } catch {
             // The browser may reject the bitmap options for this image.
           }
@@ -218,6 +227,7 @@ export function beginUploads(renderer: WebGLRenderer) {
   return () => {
     if (active === batch) active = undefined
     batch.renderer = null
+    batch.decoder.close()
   }
 }
 

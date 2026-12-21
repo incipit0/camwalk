@@ -161,6 +161,53 @@ test('scene uploads are bounded, keep recoverable images and reuse only current 
     stop()
   })
 
+  await t.test('only the active street uses the worker and travel closes an obsolete transfer', async () => {
+    let made = 0,
+      released = 0
+    let interrupt: AbortController | undefined
+    const old = Object.getOwnPropertyDescriptor(globalThis, 'Worker')
+    class Thread {
+      onmessage!: (event: { data: { id: number; bitmap: unknown } }) => void
+      constructor() {
+        made++
+      }
+      postMessage({ id, blob, options }: { id: number; blob: Blob; options: ImageBitmapOptions }) {
+        assert.ok(blob.size)
+        assert.deepEqual(options, {
+          imageOrientation: 'flipY',
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        })
+        queueMicrotask(() => {
+          interrupt?.abort()
+          this.onmessage({ data: { id, bitmap: { close: () => released++ } } })
+        })
+      }
+      terminate() {}
+    }
+    Object.defineProperty(globalThis, 'Worker', { value: Thread, configurable: true })
+    const stop = start()
+    try {
+      await firstUpload(new Texture(), files[0])
+      assert.equal(made, 0)
+      endUploads(renderer)
+      const map = new Texture()
+      await detailUpload(map, files[1], new AbortController().signal)
+      assert.equal(made, 1)
+      assert.equal(released, 1)
+      const image = map.image
+      assert.ok(image instanceof Image)
+      interrupt = new AbortController()
+      await assert.rejects(detailUpload(map, files[2], interrupt.signal), { name: 'AbortError' })
+      assert.equal(map.image, image)
+      assert.equal(released, 2)
+    } finally {
+      stop()
+      if (old) Object.defineProperty(globalThis, 'Worker', old)
+      else Reflect.deleteProperty(globalThis, 'Worker')
+    }
+  })
+
   await t.test('late opening images run one at a time without blocking current detail', async (sub) => {
     const stop = start()
     const maps = [new Texture(), new Texture(), new Texture()]
