@@ -3,11 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-import { wetness, nightGlow, releaseSharedTextures } from './materials'
+import { wetness, nightGlow, releaseSharedTextures, flintProgram } from './materials'
 import { startupMark } from './startup'
 import { openingUploads } from './firstUpload'
 import { progressiveTextures } from './textureDetail'
-import { clearPreparation, prepareShader, renderStreet } from './renderStreet'
+import { clearPreparation, prepareShader, prepareTravel, renderStreet } from './renderStreet'
 import { holdingArrival, presentArrival } from './districtPlan'
 import { useTravelTransition } from '../travelTransition'
 import { maxLights } from '../visitorTeleports'
@@ -185,33 +185,49 @@ export function usePrepareShader<Node extends T.Mesh | T.Group = T.Mesh>() {
   return ref
 }
 
-// Distant traffic, punts and timber can first appear in a reflection. Link
-// these variants alongside the opening and lamp passes, which also compile
-// hidden meshes. No vehicle or timber textures are loaded to do this.
+// Some variants only reach the water reflection. Compile matching vertex
+// colours, instance attributes and texture slots without loading photos or
+// punt textures. Keep the opening's flint program across district changes.
 function travelPrograms() {
   const map = new T.Texture()
   const geometry = new T.BufferGeometry()
-  const materials = [
+  const group = new T.Group()
+  group.visible = false
+  for (const material of [
     new T.MeshStandardMaterial({ map, vertexColors: true }), // trafficVehicles
     new T.MeshLambertMaterial(), // Punting
     new T.MeshLambertMaterial({ vertexColors: true }), // HirePunt accents
-  ]
-  const group = new T.Group()
-  group.visible = false
-  for (const material of materials) {
+    flintProgram(map),
+  ]) {
     const mesh = new T.InstancedMesh(geometry, material, 1)
     mesh.setColorAt(0, new T.Color())
     group.add(mesh)
   }
-  const timber = new T.MeshStandardMaterial({ map, normalMap: map })
-  group.add(new T.Mesh(geometry, timber))
+  // The varnished hull has vertex colours but no instance tint. The
+  // transparent wake includes a fourth vertex component for opacity.
+  const wake = new T.BufferGeometry()
+  wake.setAttribute('color', new T.Uint8BufferAttribute([], 4, true))
+  group.add(
+    new T.InstancedMesh(geometry, new T.MeshLambertMaterial({ map, vertexColors: true }), 1),
+    new T.Mesh(wake, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })),
+    // The vehicle signals have vertex tint and an opaque map.
+    new T.Mesh(geometry, new T.MeshBasicMaterial({ map, vertexColors: true, toneMapped: false })),
+    // The transparent lettering over the Bene’t Street window leaves
+    // the scene at the dock. Keep its emissive variant for the return.
+    new T.Mesh(
+      geometry,
+      new T.MeshStandardMaterial({ map, emissiveMap: map, transparent: true, depthWrite: false })
+    ),
+    new T.Mesh(geometry, new T.MeshStandardMaterial({ map })),
+    new T.Mesh(geometry, new T.MeshStandardMaterial({ map, normalMap: map, vertexColors: true }))
+  )
   return {
     group,
     dispose() {
-      for (const material of materials) material.dispose()
-      timber.dispose()
+      for (const mesh of group.children) if (mesh instanceof T.Mesh) mesh.material.dispose()
       map.dispose()
       geometry.dispose()
+      wake.dispose()
     },
   }
 }
@@ -289,6 +305,7 @@ export function Optics() {
       return presentArrival(camera)
     }
     if (holdingArrival(camera)) return
+    if (programs && effect?.rising) prepareTravel(gl)
     // Start linking with the HDR lighting, but avoid drawing a temporary
     // street and hundreds of signs from the renderer's default position.
     if (progressiveTextures && openingUploads() && (prepared.current || !scene.environment)) return

@@ -787,14 +787,23 @@ export function surface(name: string, instanced = false): T.Material {
     mat.customProgramCacheKey = () => (paint ? 'marking' : 'aggregate')
     return mat
   }
+  return scanSurface(name, instanced)
+}
+
+// Shader preparation happens before uploads start. Match the real scan's
+// slots and shader hooks without issuing or caching any texture request.
+export function flintProgram(placeholder: T.Texture) {
+  return scanSurface('flint', true, placeholder)
+}
+
+function scanSurface(name: string, instanced: boolean, placeholder?: T.Texture) {
   const greenSetts = name === 'greenSetts'
   if (greenSetts) name = 'setts'
   if (!spans[name]) return new T.MeshStandardMaterial({ roughness: 0.86, metalness: 0.025 })
-  const map = texture(name)
   const mat = new ScanMaterial({
-    map,
-    normalMap: texture(name, 'normal'),
-    roughnessMap: texture(name, 'rough'),
+    map: placeholder ?? texture(name),
+    normalMap: placeholder ?? texture(name, 'normal'),
+    roughnessMap: placeholder ?? texture(name, 'rough'),
     roughness: 0.96,
     normalScale: new T.Vector2(0.72, 0.72),
     envMapIntensity: 0.84,

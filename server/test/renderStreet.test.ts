@@ -12,8 +12,52 @@ import {
   type Material,
   type WebGLRenderer,
 } from 'three'
-import { clearPreparation, prepareShader, renderStreet } from '../../client/src/three/renderStreet'
+import {
+  clearPreparation,
+  prepareShader,
+  prepareTravel,
+  renderStreet,
+} from '../../client/src/three/renderStreet'
 import { onArrivalFrame } from '../../client/src/three/districtPlan'
+import { flintProgram } from '../../client/src/three/materials'
+
+test('The travel shader reserves flint without starting a scan download', () => {
+  const placeholder = new Texture()
+  const material = flintProgram(placeholder)
+  assert.equal(material.customProgramCacheKey(), 'flint-true')
+  assert.equal(material.map, placeholder)
+  assert.equal(material.normalMap, placeholder)
+  assert.equal(material.roughnessMap, placeholder)
+  material.dispose()
+  placeholder.dispose()
+})
+
+test('The lift inspects only ready programs and yields before the next one', (t) => {
+  let time = 0
+  t.mock.method(performance, 'now', () => time)
+  let ready = false
+  const inspected: number[] = []
+  const program = (id: number) => ({
+    isReady: () => id !== 0 || ready,
+    getUniforms() {
+      inspected.push(id)
+      time += 3
+    },
+  })
+  const programs = [program(0), program(1), program(2)]
+  const renderer = { info: { programs } } as unknown as WebGLRenderer
+  prepareTravel(renderer)
+  assert.deepEqual(inspected, [1])
+  prepareTravel(renderer)
+  ready = true
+  prepareTravel(renderer)
+  prepareTravel(renderer)
+  assert.deepEqual(inspected, [1, 2, 0])
+  // A restored context can use the same ID with a new program.
+  programs.splice(0, programs.length, program(1))
+  prepareTravel(renderer)
+  assert.deepEqual(inspected, [1, 2, 0, 1])
+})
 
 function street(camera = new Camera()) {
   const scene = new Scene()

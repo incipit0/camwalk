@@ -50,6 +50,24 @@ function photoDistance(mesh: Mesh, camera: PerspectiveCamera) {
   return sphere.distanceToPoint(camera.position) / camera.zoom
 }
 
+// compile() links hidden meshes. Three still checks the program log and
+// discovers uniforms synchronously on first use. Spend a little of the
+// lift on ready programs before the first draw submits new geometry.
+type LinkedProgram = { isReady?(): boolean; getUniforms?(): unknown }
+const inspected = new WeakSet<object>()
+export function prepareTravel(gl: WebGLRenderer) {
+  const until = performance.now() + 2
+  for (const program of gl.info.programs ?? []) {
+    if (inspected.has(program)) continue
+    const pending: LinkedProgram = program
+    if (pending.isReady?.()) {
+      program.getUniforms()
+      inspected.add(program)
+    }
+    if (performance.now() >= until) break
+  }
+}
+
 export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
   updateLamps(gl, scene, camera)
   const queue = late.get(scene)
@@ -85,8 +103,22 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
         // context loss. A released material may no longer have a program.
         if (now >= work.until) work.materials.clear()
         for (const material of work.materials) {
-          const props = gl.properties.get(material) as { currentProgram?: { isReady?(): boolean } }
-          if (props.currentProgram?.isReady?.() !== false) work.materials.delete(material)
+          const props = gl.properties.get(material) as { currentProgram?: LinkedProgram }
+          const program = props.currentProgram
+          if (program?.isReady?.() !== false) {
+            // A frontage can mount after the lift. Finish its ready program
+            // before geometry uploads force the driver to drain a long queue.
+            if (
+              program &&
+              !inspected.has(program) &&
+              holdingArrival(camera, true) &&
+              gl.extensions?.has('KHR_parallel_shader_compile')
+            ) {
+              program.getUniforms?.()
+              inspected.add(program)
+            }
+            work.materials.delete(material)
+          }
         }
       }
       if (object instanceof Group) {
