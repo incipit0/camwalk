@@ -135,16 +135,17 @@ export function createWorld(
   const app = express()
   const http = createServer(app)
   const io = new Server<ClientEvents, ServerEvents>(http)
+  // Only public walks participate in invitations and team reconnection.
   const rooms = new Map<string, Room>()
-  const guests = new Map<string, Guest>()
-  const pip = pipVisits(io, guests, (guest, active, ai) => {
+  const joined = new Map<string, Guest>()
+  const pip = pipVisits(io, joined, (guest, active, ai) => {
     const peers = io.to(guest.room.code)
     peers.emit('pipVisit', guest.player.id, active, ai)
     if (active) peers.emit('effect', guest.player.id, 'bell')
   })
-  // Count accepted players across walks and lobbies, excluding home-screen connections.
+  const publicCity = createCity()
   function publishOnlineCount() {
-    io.to('walkers').emit('onlineCount', guests.size)
+    io.to('walkers').emit('onlineCount', publicCity.guests.size)
   }
   function globalChat() {
     // Use current lobby membership even when a player changes walks on the same socket.
@@ -154,11 +155,6 @@ export function createWorld(
   }
   const reconnects = new Map<string, { token: string; code: string }>()
   let restarting = false
-  const fleet = hireFleet(fleetChanged)
-  function fleetChanged() {
-    for (const { room, player } of guests.values())
-      if (!room.lobby) io.to(player.id).emit('fleet', fleet.snapshot(room, player))
-  }
   function canSee(a: Guest, b: Guest) {
     if (a.room.lobby || b.room.lobby) return false
     return a.room === b.room || a.player.zone === b.player.zone
@@ -231,27 +227,38 @@ export function createWorld(
       io.to(g.player.id).emit('voiceLinks', scope, links)
     }
   }
-  function nearby(moved?: Guest, crew?: Set<Player>) {
-    const commons = [...guests.values()].filter((g) => !g.room.lobby)
-    const moving = moved && (crew ? commons.filter((g) => crew.has(g.player)) : [moved])
-    updateRange(commons, moving)
-    updateVoice(commons, moving)
-    if (moving) return
-    for (const g of commons) {
-      io.to(g.player.id).emit(
-        'nearby',
-        commons
-          .filter((b) => g.room !== b.room && canSee(g, b))
-          .map(({ player }) => (player.pip ? { ...player, pip: undefined } : player))
-      )
+  // Scope every spatial query and physical interaction to one city. An
+  // Introvert walk gets its own occupants and punt fleet, even at spawn.
+  function createCity() {
+    const guests = new Map<string, Guest>()
+    const fleet = hireFleet(fleetChanged)
+    function fleetChanged() {
+      for (const { room, player } of guests.values())
+        if (!room.lobby) io.to(player.id).emit('fleet', fleet.snapshot(room, player))
     }
-  }
-  function audience(g: Guest) {
-    const ids = [g.room.code]
-    for (const other of guests.values()) {
-      if (other.room !== g.room && canSee(g, other)) ids.push(other.player.id)
+    function nearby(moved?: Guest, crew?: Set<Player>) {
+      const commons = [...guests.values()].filter((g) => !g.room.lobby)
+      const moving = moved && (crew ? commons.filter((g) => crew.has(g.player)) : [moved])
+      updateRange(commons, moving)
+      updateVoice(commons, moving)
+      if (moving) return
+      for (const g of commons) {
+        io.to(g.player.id).emit(
+          'nearby',
+          commons
+            .filter((b) => g.room !== b.room && canSee(g, b))
+            .map(({ player }) => (player.pip ? { ...player, pip: undefined } : player))
+        )
+      }
     }
-    return io.to(ids)
+    function audience(g: Guest) {
+      const ids = [g.room.code]
+      for (const other of guests.values()) {
+        if (other.room !== g.room && canSee(g, other)) ids.push(other.player.id)
+      }
+      return io.to(ids)
+    }
+    return { guests, fleet, fleetChanged, nearby, audience }
   }
 
   app.use(express.json({ limit: '8kb' }))
@@ -268,21 +275,28 @@ export function createWorld(
   app.head('/models/cambridge.glb', (_, res) => res.sendStatus(204))
   io.on('connection', (socket) => {
     const account = session.lookup(socket.handshake.auth?.session)
-    if (account) presence.connect(socket, account.playerId)
+    const introvert = socket.handshake.auth?.introvert === true
+    if (account && !introvert) presence.subscribe(socket, account.playerId)
     socket.on('join', (options, done) => {
       if (typeof done !== 'function') return
       if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
       const name = clean(options?.name, 20)
-      if (!name || guests.has(socket.id)) return done({ error: 'Please enter your name.' })
-      // Older tabs interpret a missing visibility flag as a private walk.
-      if ('public' in options) return done({ error: 'All walks are now public. Refresh CamWalk to join.' })
-      if (options.team !== undefined && options.team !== 'invite' && options.team !== 'solo')
-        return done({ error: 'Refresh CamWalk to explore solo or with friends.' })
+      if (!name || joined.has(socket.id)) return done({ error: 'Please enter your name.' })
+      // Never fall back to public play on an old or mismatched connection.
+      if (
+        'public' in options ||
+        introvert !== (options.team === 'introvert') ||
+        (!introvert && options.team !== undefined && options.team !== 'invite' && options.team !== 'solo')
+      )
+        return done({ error: 'Refresh CamWalk to choose a walk.' })
       // A tab can reconnect with an older world after a deployment. Keep
       // incompatible positions out of the walk before reserving a place.
       if (socket.handshake.auth?.poseVersion !== poseVersion)
         return done({ error: 'Refresh CamWalk to load the updated city before joining.' })
       const signedIn = session.lookup(socket.handshake.auth?.session)
+      if (introvert && !signedIn) return done({ error: 'Sign in to use Introvert mode.' })
+      if (introvert && (options.room != null || options.invitation != null || options.invitePlayerId != null))
+        return done({ error: 'Leave Introvert mode to join a team.' })
       // A raw room code never grants admission. Briefly allow an interrupted
       // socket to resume its own seat using the previous walk's private token.
       const resume = signedIn && reconnects.get(signedIn.playerId)
@@ -299,12 +313,12 @@ export function createWorld(
           error: 'This invitation has expired or is invalid. Ask for a new invitation or start a new walk.',
         })
       const solo = !invited && options.team === 'solo'
-      const team = invited || options.team ? 'invite' : undefined
-      const playerId = team ? signedIn?.playerId : undefined
+      const team = !introvert && (invited || options.team) ? 'invite' : undefined
+      const playerId = team || introvert ? signedIn?.playerId : undefined
       if (solo && !playerId) return done({ error: 'Sign in again to explore solo.' })
       if (team && !playerId) return done({ error: 'Sign in to join a team.' })
-      const existing = playerId && [...guests.values()].find((g) => g.player.playerId === playerId)
-      if (existing) return done({ error: 'You already have a team walk open. Leave that walk first.' })
+      const existing = playerId && [...joined.values()].find((g) => g.player.playerId === playerId)
+      if (existing) return done({ error: 'You already have a walk open. Leave that walk first.' })
       // Inviting from the home screen always creates a new lobby.
       const target = options.invitePlayerId
       if (
@@ -320,6 +334,7 @@ export function createWorld(
       let room: Room = invited ?? {
         code: randomBytes(16).toString('hex').toUpperCase(),
         team,
+        introvert: introvert || undefined,
         startNearby: solo || undefined,
         lobby: team && !solo ? { ready: [], chat: [] } : undefined,
         members: [],
@@ -330,6 +345,7 @@ export function createWorld(
       const { code } = room
       if (room.members.length >= (team ? teamSize : 1))
         return done({ error: 'This walk is full. Try a new walk.' })
+      const { guests, fleet, fleetChanged, nearby, audience } = introvert ? createCity() : publicCity
       const slot = freeSlot(room)
       const coat = Object.values(coats).includes(options.coat) ? options.coat : coats.Rose
       const inviter =
@@ -365,14 +381,22 @@ export function createWorld(
       }
       if (playerId) {
         reconnects.delete(playerId)
-        db.friends.saveProfile(playerId, player)
+        if (introvert) presence.hide(playerId)
+        else {
+          db.friends.saveProfile(playerId, player)
+          presence.show(socket, playerId)
+        }
       }
       const guest: Guest = { room, player, token: randomUUID() }
+      joined.set(socket.id, guest)
       guests.set(socket.id, guest)
-      rooms.set(code, room)
-      if (team) invites.roomChanged(room)
-      socket.join([code, 'walkers'])
-      publishOnlineCount()
+      socket.join(code)
+      if (!introvert) {
+        rooms.set(code, room)
+        if (team) invites.roomChanged(room)
+        socket.join('walkers')
+        publishOnlineCount()
+      }
       done({
         room,
         token: guest.token,
@@ -637,6 +661,7 @@ export function createWorld(
         nearby()
       })
       socket.on('voice', (active, scope, microphone) => {
+        if (introvert) return
         player.voice = active === true
         // Legacy clients joined only after acquiring a microphone.
         guest.microphone = player.voice && (microphone === undefined || microphone === true)
@@ -669,6 +694,7 @@ export function createWorld(
         sync(room)
       })
       socket.on('chat', (value) => {
+        if (introvert) return
         // Older tabs send bare strings. Never expand their original audience.
         const legacy = typeof value === 'string'
         if (!legacy && value?.roomCode !== room.code) return
@@ -720,13 +746,14 @@ export function createWorld(
             if (reconnects.get(playerId) === proof) reconnects.delete(playerId)
           }, 60_000).unref()
         }
-        if (playerId) invites.roomChanged(room)
+        if (room.team) invites.roomChanged(room)
         if (room.lobby) room.lobby.ready = room.lobby.ready.filter((id) => id !== player.id)
         if (!room.members.length) rooms.delete(room.code)
         else sync(room)
       }
       socket.on('acceptInvite', (id, ack) => {
         if (typeof ack !== 'function') return
+        if (introvert) return ack({ error: 'Leave Introvert mode to join a team.' })
         if (restarting) return ack({ error: 'CamWalk is restarting. Please try again in a few seconds.' })
         if (!playerId || session.lookup(socket.handshake.auth?.session)?.playerId !== playerId)
           return ack({ error: 'Sign in again to join a team.' })
@@ -768,10 +795,12 @@ export function createWorld(
       })
       socket.on('disconnect', (reason) => {
         fleet.leave(player)
+        joined.delete(player.id)
         guests.delete(player.id)
-        publishOnlineCount()
+        if (introvert) fleet.close()
+        else publishOnlineCount()
         leaveRoom(reason)
-        if (!room.lobby) {
+        if (!introvert && !room.lobby) {
           nearby()
           fleetChanged()
         }
@@ -781,7 +810,7 @@ export function createWorld(
   return {
     http,
     warnBeforeRestart(seconds: number) {
-      if (!guests.size) return false
+      if (!joined.size) return false
       restarting = true
       io.emit('notice', `CamWalk restarts in ${seconds} seconds. Please rejoin after the update.`)
       return true
@@ -790,7 +819,7 @@ export function createWorld(
       invites.close()
       session.close()
       await io.close()
-      fleet.close()
+      publicCity.fleet.close()
       presence.close()
       db.close()
     },

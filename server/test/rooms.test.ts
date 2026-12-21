@@ -1663,7 +1663,7 @@ function connected(client: Visitor) {
   })
 }
 
-test('presence is private to accepted friends and follows the last connected tab', async (t) => {
+test('only accepted friends see public walk presence, including across reconnects', async (t) => {
   const { url, connect } = await setup(t)
   const a = await account(url, 'observer')
   const b = await account(url, 'walker')
@@ -1678,8 +1678,12 @@ test('presence is private to accepted friends and follows the last connected tab
   assert.equal(await status(), false)
   const leaks: string[] = []
   pending.on('friendsChanged', () => leaks.push('pending'))
-  const appeared = next(observer, 'friendsChanged')
   const home = connect(b.token)
+  await connected(home)
+  assert.equal(await status(), false)
+  const appeared = next(observer, 'friendsChanged')
+  const walk = connect(b.token)
+  await walk.emitWithAck('join', { ...teamProfile, team: 'solo' })
   await appeared
   assert.equal(await status(), true)
   assert.equal((await social(url, c.token)).data[0].online, undefined)
@@ -1691,13 +1695,9 @@ test('presence is private to accepted friends and follows the last connected tab
 
   let updates = 0
   observer.on('friendsChanged', () => updates++)
-  const walk = connect(b.token)
-  await walk.emitWithAck('join', { ...teamProfile, team: 'solo' })
-  home.disconnect()
-  assert.equal(await status(), true)
   walk.disconnect()
   const reconnected = connect(b.token)
-  await connected(reconnected)
+  assert('room' in (await reconnected.emitWithAck('join', { ...teamProfile, team: 'solo' })))
   assert.equal(await status(), true)
   assert.equal(updates, 0)
   const offline = next(observer, 'friendsChanged')
@@ -1710,7 +1710,7 @@ test('presence is private to accepted friends and follows the last connected tab
   assert.deepEqual((await social(url, a.token)).data, [])
   const before = updates
   const again = connect(b.token)
-  await connected(again)
+  assert('room' in (await again.emitWithAck('join', teamProfile)))
   assert.equal(updates, before)
 })
 
@@ -1722,6 +1722,7 @@ test('signing out revokes presence for that session across tabs without affectin
   const observer = connect(a.token)
   const tabs = [observer, connect(b.token), connect(b.token), connect(second.token)]
   await Promise.all(tabs.map(connected))
+  assert('room' in (await tabs[3].emitWithAck('join', teamProfile)))
   await social(url, b.token, a.playerId, 'request')
   const accepted = await social(url, a.token, b.playerId, 'accept')
   assert.equal(accepted.data[0].online, true)

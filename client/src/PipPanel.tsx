@@ -7,7 +7,7 @@ type Props = {
   busy: boolean
   listening: boolean
   ai: boolean
-  mic: 'off' | 'asking' | 'live' | 'disabled'
+  mic?: 'off' | 'asking' | 'live' | 'disabled'
   sharing: boolean
   team: boolean
   replyTo?: string
@@ -108,7 +108,7 @@ export function PipPanel({
             <span id={detail}>
               OpenAI receives your question and game view.{' '}
               {team && 'Your team sees replies. Pip forgets when the team changes. '}
-              {hint[mic]}
+              {mic && hint[mic]}
             </span>
             {mic === 'live' && (
               <button onClick={share} aria-describedby={detail}>

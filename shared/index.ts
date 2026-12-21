@@ -206,6 +206,8 @@ export type Lobby = { ready: string[]; chat: Chat[] }
 export type Room = {
   code: string
   team?: 'invite'
+  // A signed-in walk with its own city and no multiplayer connections.
+  introvert?: true
   // Direct entry starts in Nearby until the first friend joins.
   startNearby?: true
   // Only waiting teams have a lobby. The first member in join order is the leader.
@@ -221,7 +223,7 @@ export type Join = Profile & {
   invitePlayerId?: string
   zone?: Zone
   // Solo starts an active one-person team without a waiting lobby.
-  team?: 'invite' | 'solo'
+  team?: 'invite' | 'solo' | 'introvert'
 }
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {

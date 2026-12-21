@@ -1,5 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { CircleHelp, Footprints, Github, Headphones, Keyboard, MessageCircle, Sparkles, X } from 'lucide-react'
+import {
+  CircleHelp,
+  Footprints,
+  Github,
+  Headphones,
+  Keyboard,
+  MessageCircle,
+  MoonStar,
+  Sparkles,
+  X,
+} from 'lucide-react'
 
 const repository = 'https://github.com/jizhang495/camwalk'
 
@@ -46,7 +56,8 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function HelpDialog({ close }: { close: () => void }) {
+export function HelpDialog({ close, introvert }: { close: () => void; introvert?: boolean }) {
+  const keys = introvert ? shortcuts.filter(([key]) => !key.endsWith('Enter')) : shortcuts
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!
@@ -74,18 +85,15 @@ export function HelpDialog({ close }: { close: () => void }) {
               <Footprints />
               Getting around
             </h2>
+            <p>Left-click to look. Right-click to free the cursor, then right-click open ground to walk.</p>
             <p>
-              Left-click to look around. Right-click to free the cursor, then right-click open ground to walk.
-              Click <strong>Stop walking</strong> or use <strong>WASD</strong> to take over.
-            </p>
-            <p>
-              Use <strong>WASD</strong> to walk, the arrow keys to look, <strong>Shift</strong> to speed up and{' '}
+              Use <strong>WASD</strong> to walk, arrows to look, <strong>Shift</strong> to speed up and{' '}
               <strong>Space</strong> to jump.
             </p>
             <p>
-              Scroll the mouse wheel to zoom. Middle-click or press <strong>0</strong> to reset. Use the gear to
-              adjust walking speed and look sensitivity or try <strong>Comfort Mode</strong>. On touchscreens,
-              use the stick, swipe to look and pinch to zoom.
+              Scroll the mouse wheel to zoom. Middle-click or press <strong>0</strong> to reset. Use the gear
+              for speed, sensitivity and <strong>Comfort Mode</strong>. On touchscreens, use the stick, swipe to
+              look and pinch to zoom.
             </p>
           </section>
           <section>
@@ -97,51 +105,77 @@ export function HelpDialog({ close }: { close: () => void }) {
               Press <strong>P</strong> or tap <strong>Pip</strong> for a short story (<strong>1</strong>) or to
               ask about the view (<strong>2</strong>). Press <strong>P</strong> again to close Pip.
             </p>
-            <p>
-              With AI on, anyone on the team can type a question or ask about their own view. OpenAI receives
-              the asker’s display name, question, game position and view. Choose <strong>Let Pip listen</strong>{' '}
-              to share your own speech.
-            </p>
-            <p>
-              Your team sees replies. Pip remembers the conversation until the team changes or the walk ends.
-              Changing who shares speech after a voice question also clears this memory. Solo replies are
-              private.
-            </p>
+            {introvert ? (
+              <p>
+                With AI on, you can type a question. OpenAI receives your display name, question, game position
+                and view. Only you see the replies. Pip remembers your conversation until your walk ends.
+              </p>
+            ) : (
+              <>
+                <p>
+                  With AI on, type a question or choose <strong>Let Pip listen</strong> to share speech. OpenAI
+                  receives your display name, question, game position and view.
+                </p>
+                <p>
+                  Your team sees replies. Pip forgets when the walk ends, the team changes or you change who
+                  shares speech after a voice question.
+                </p>
+              </>
+            )}
           </section>
-          <section>
-            <h2>
-              <MessageCircle />
-              Friends and messages
-            </h2>
-            <p>
-              Sign in to add nearby walkers. Open <strong>Friends</strong> to copy your ID, add friends by ID or
-              invite them on a walk. Choose <strong>Message</strong> to chat privately, even if they’re offline.
-            </p>
-            <p>
-              <strong>Global</strong> reaches everyone walking in Cambridge. <strong>Team</strong> reaches only
-              your teammates.
-            </p>
-          </section>
-          <section>
-            <h2>
-              <Headphones />
-              Voice chat
-            </h2>
-            <p>Use the gear to adjust game sounds and other walkers’ voices separately.</p>
-            <p>
-              Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic button
-              turns on your mic. The green badge counts walkers within 25 m, even with mics off. Tap the online
-              count to see them. Mute there or in Chat to silence a player and hide their Global and Team
-              messages.
-            </p>
-          </section>
+          {introvert ? (
+            <section>
+              <h2>
+                <MoonStar />
+                Introvert mode
+              </h2>
+              <p>
+                You’re the only player here. You appear offline to friends. Chat, invitations and your
+                microphone are off for this walk.
+              </p>
+              <p>
+                To switch modes, open the map and select <strong>Leave this walk</strong>. You can choose a new
+                walk on the home screen.
+              </p>
+            </section>
+          ) : (
+            <>
+              <section>
+                <h2>
+                  <MessageCircle />
+                  Friends and messages
+                </h2>
+                <p>
+                  Open <strong>Friends</strong> to add walkers by ID, invite them on a walk or send private
+                  messages.
+                </p>
+                <p>
+                  <strong>Global</strong> reaches public walks. <strong>Team</strong> is for teammates.
+                </p>
+                <p>
+                  Sign in and choose <strong>Introvert mode</strong> to walk alone and appear offline.
+                </p>
+              </section>
+              <section>
+                <h2>
+                  <Headphones />
+                  Voice chat
+                </h2>
+                <p>
+                  Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic
+                  button turns on your mic. Use the gear for game and voice volume. The green badge counts all
+                  walkers within 25 m. Tap the online count or open Chat to mute players’ voices and messages.
+                </p>
+              </section>
+            </>
+          )}
           <section>
             <h2>
               <Keyboard />
               Shortcuts
             </h2>
             <ul className="help-shortcuts">
-              {shortcuts.map(([key, action]) => (
+              {keys.map(([key, action]) => (
                 <li key={key}>
                   <kbd>{key}</kbd>
                   {action}

@@ -109,7 +109,7 @@ export function App() {
     if (!options.name) return setError('Enter a display name first.')
     // On a direct walk, fetch the renderer while sound starts and the socket
     // connects. A team can stay in the lobby without ever needing WebGL.
-    if (!options.team || options.team === 'solo') {
+    if (options.team !== 'invite') {
       void loadWalk().catch(() => {
         // A failed speculative request must not poison a later join.
         pendingWalk = undefined
@@ -118,11 +118,16 @@ export function App() {
     setLoading(true)
     setError('')
     // Unlock listening on the join gesture even if the user muted game sounds.
-    if (!sound && voiceOn() && window.AudioContext) void audioContext().resume()
+    const introvert = options.team === 'introvert'
+    if (!introvert && !sound && voiceOn() && window.AudioContext) void audioContext().resume()
     chime([392, 523, 659])
     chatLog.setRoom()
     info.current = options
-    socket.auth = { poseVersion, session: options.team ? sessionStorage.getItem(sessionKey) : undefined }
+    socket.auth = {
+      poseVersion,
+      introvert,
+      session: options.team ? sessionStorage.getItem(sessionKey) : undefined,
+    }
     socket.connect()
   }
   function leaveLobby() {
@@ -161,11 +166,12 @@ export function App() {
         <div className="paper panel">Reconnecting to your walk…</div>
       </div>
     )
-  if (loading && info.current?.invitation)
+  // Dismiss the home invitation feed as soon as a private walk is requested.
+  if (loading && (info.current?.invitation || info.current?.team === 'introvert'))
     return (
       <div className="veil">
         <div className="paper panel" role="status">
-          Joining the team…
+          {info.current.team === 'introvert' ? 'Opening your private walk…' : 'Joining the team…'}
         </div>
       </div>
     )

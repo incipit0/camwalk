@@ -2,7 +2,7 @@
 
 **Walk Cambridge, from anywhere.**
 
-Explore central Cambridge in Three.js and Rapier as a guest, on a signed-in solo walk or in a team of up to six. Ask Pip about the view, follow friends on the map and hear other walkers with your microphone off. Use a browser with WebGL 2 and hardware acceleration.
+Explore central Cambridge in Three.js and Rapier as a guest, on a signed-in public or private walk, or in a team of up to six. Ask Pip about the view, follow friends on the map and hear other walkers with your microphone off. Use a browser with WebGL 2 and hardware acceleration.
 
 For parallel development, see the [roadmap and assignments](ROADMAP.md) and [contributor guide](AGENTS.md).
 
@@ -21,7 +21,7 @@ Open [localhost:5173](http://localhost:5173). Vite proxies the API and Socket.IO
 
 CamWalk stores accounts, player profiles, friendships and direct messages in `server/camwalk.db` by default. If your database has a different filename, set `DB_PATH` to its path before starting the server. On upgrade, CamWalk permanently removes the old room, team, ticket and photo tables and compacts the database.
 
-1. Pick a name and coat. **Explore as guest** goes straight into the public world. After signing in, **Explore solo** starts a team walk with just you, skipping the lobby. **Explore with friends** opens a team lobby for up to six players. Choose an open seat to invite a friend. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Friends can also invite you to a live walk with space.
+1. Pick a name and coat. **Explore as guest** goes straight into the public world. After signing in, **Explore solo** starts you in the public city without a lobby. Choose **Introvert mode** for a [private walk](#introvert-mode). **Explore with friends** opens a team lobby for up to six players. Choose an open seat to invite a friend. Choose **Ready up** when you want to go. Once everyone present is ready the leader can **Start walk**, even with seats open. The next player becomes leader if the leader leaves. Friends can also invite you to a live walk with space.
 2. Walk and look around with the mouse, keyboard or touchscreen.
    - **Mouse** — Left-click the scene to look around. Right-click or press **Tab** or **Esc** to release the cursor. With the cursor free, **right-click open ground** to walk there. Three green arrows converge on the spot and fade. Right-click another spot to change course, or choose **Stop walking** to stop. If your browser blocks pointer lock, drag the scene to look around. Scroll the wheel to zoom (1×–4×) and middle-click to reset.
    - **Keyboard** — Walk with **WASD** and look around with the **arrow keys**. Hold **Shift** to walk faster, press **Space** to jump and press **0** to reset zoom. Any movement key takes over from auto-walk.
@@ -32,14 +32,22 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 3. Approach an object and centre it in your view. When the action prompt appears, press **E** or click the prompt. The crosshair turns gold in mouse look or on touchscreens. It stays hidden while the mouse cursor is free. Look down at a café chair to sit. Press **E** again to stand. Press **P** or tap **Pip** to [ask about your surroundings](#ask-pip). Press **G** to put down a held item.
    - In Market Square, look for the food stalls with overhead menu signs. Face a counter and press **E** or tap **Order**. Choose a free dish with **1**, **2** or a tap. Use **Eat** or **Drink** for each of three bites or sips. Finish or put down your item to order again.
 4. Open the map with **M** and try “Walk me to the Old Cavendish Laboratory”, “Walk me to The Eagle” or “Walk me to Scudamore’s”. These are street-level views of real sites. The buildings are exteriors.
-5. Listening starts on. Open the headphones menu to turn voice off or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
+5. On public walks, listening starts on. Open the headphones menu to turn voice off or switch channels. CamWalk remembers the voice audio setting. Your microphone always starts off. Only the mic button requests access. Muting releases your microphone while you keep listening.
 6. Open the city map with **M**, **T**, the minimap or the location name. Pan and zoom, search a street or landmark, or click any point. **Walk here** follows the displayed route. With the map open, select a pin and press **T** or click **Teleport** to move to the closest safe spot. Shop pins on King’s Parade use the pavement in front of the shop.
 7. Select a teammate’s initial or open **Team** on the map for live positions in metres (X east, Z south). **Follow on foot** walks via the street network. **Teleport & follow** takes you to the player, walks after them and mirrors their future teleports. Use a movement key or the stop button to take over. Following also ends if the leader leaves.
-8. All walks share the same world. You see walkers in your area and teammates anywhere. The **online** count includes all other players in walks and team lobbies. The green badge counts other walkers within 25 metres, including teammates and guests. **Walkers nearby (1/3)** means one of three other players is nearby. Tap the count to see who’s nearby, mute someone or send a friend request if you’re both signed in. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
+8. In the public city you see walkers in your area and teammates anywhere. The **online** count includes other players in public walks and team lobbies. The green badge counts other walkers within 25 metres, including teammates and guests. **Walkers nearby (1/3)** means one of three other players is nearby. Tap the count to see who’s nearby, mute someone or send a friend request if you’re both signed in. Rain and moon buttons set local weather and lighting. For a clean screenshot, press **H** to hide the controls, map and player names. Use your device’s screenshot shortcut, then press **H** again to restore the HUD. CamWalk never receives the screenshot.
+
+## Introvert mode
+
+Sign in and choose **Introvert mode** on the home screen. A moon and stars badge replaces the online count. You appear offline to friends and have Cambridge to yourself. Pedestrians, traffic, music, market stalls, punts and Pip are still there. You can read Pip’s stories and type questions when AI is available.
+
+This walk uses a separate city on the server. Other players cannot see or join you. Chat, voice, invitations and message notifications stay off during the walk. Your saved voice settings are unchanged. Changes to your display name and coat apply only to this private walk.
+
+To switch modes, open the map with **M** or the minimap and choose **Leave this walk**. You can check messages and invitations back on the home screen.
 
 ## Walk chat
 
-Press **Enter** to open **Global** or **Shift+Enter** to open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone currently walking in Cambridge, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three incoming messages, with older ones fading above new arrivals.
+Press **Enter** to open **Global** or **Shift+Enter** to open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone in public walks, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three incoming messages, with older ones fading above new arrivals.
 
 Guests can send in Global and see their own private Pip replies. Lobby chat, direct messages and voice have separate audiences.
 
@@ -186,19 +194,19 @@ For local development, set the following values in the repository root `.env` an
 
 With neither provider configured, new registration is unavailable. Guest walks and existing password sign-ins still work. For an isolated browser check without credentials, run `npm run test:accounts`. This uses a temporary in-memory database, a simulated inbox and a Google test double. No email is sent. Real delivery and Google consent still need a check in the configured environment.
 
-Each account can have one active lobby, solo walk or team walk at a time. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Leave via **M → Leave this walk** to sign out on the landing page. Lobby chat, walk chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
+Each account can have one active lobby or walk at a time, including Introvert mode. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Leave via **M → Leave this walk** to sign out on the landing page. Lobby chat, walk chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
 
 ### Friends
 
-Sign in and open **Friends** from the home screen, lobby or any walk to copy your permanent ID. Each account has an eight-character ID that works with or without the hyphen. **In this walk** lists teammates and signed-in walkers in your area. Choose **Add friend** there or search by exact ID. **Requests** lets you accept, decline or cancel. You can remove someone from your friends list. A friendship alone grants no access to a team or live location.
+Sign in and open **Friends** from the home screen, lobby or a public walk to copy your permanent ID. Each account has an eight-character ID that works with or without the hyphen. **In this walk** lists teammates and signed-in walkers in your area. Choose **Add friend** there or search by exact ID. **Requests** lets you accept, decline or cancel. You can remove someone from your friends list. A friendship alone grants no access to a team or live location.
 
-On the home screen, open **Friends** and select **Invite** beside an accepted friend to create a team and send the invitation in one step. In the lobby or on a walk, use **Friends → Invite**. **Explore solo** starts at **1/6**. When a friend accepts, you stay where you are and they arrive on safe ground nearby. Joining a team mid-walk keeps the 3D map loaded. If the team is waiting in a lobby, the scene pauses until the walk starts. You can also select an open seat in the lobby. The recipient can join, decline or close the notification and find it later in the friends list. If already on a team, choose **View invite** and **Leave & join** to switch. Select **Invited** to cancel an outgoing invitation.
+On the home screen, open **Friends** and select **Invite** beside an accepted friend to create a team and send the invitation in one step. In the lobby or on a public walk, use **Friends → Invite**. **Explore solo** starts at **1/6**. When a friend accepts, you stay where you are and they arrive on safe ground nearby. Joining a team mid-walk keeps the 3D map loaded. If the team is waiting in a lobby, the scene pauses until the walk starts. You can also select an open seat in the lobby. The recipient can join, decline or close the notification and find it later in the friends list. If already on a team, choose **View invite** and **Leave & join** to switch. Select **Invited** to cancel an outgoing invitation.
 
 Only the invited account can join with that invitation. It expires after ten minutes, when the inviter leaves, when the team fills, when the friendship ends or when the server restarts. Room links no longer work.
 
-Only accepted friends see **Online** or **Offline** in the friend list and in direct messages. Online means at least one signed-in tab is connected, including the home screen and lobby. A brief reconnect keeps your status steady. CamWalk stores no last-seen history.
+Only accepted friends see **Online** or **Offline** in the friend list and in direct messages. Joining a public walk or team lobby shows you online. Signing in, staying on the home screen and choosing Introvert mode leave you offline. A brief reconnect keeps your public status steady. CamWalk stores no last-seen history.
 
-Starting a signed-in walk or joining a lobby saves your display name and coat colour to your account. Both are filled in the next time you sign in, even on another device. You can change them before your next walk. Other walkers see your display name when they search your ID. Neither your username nor your Google account details are part of the public profile.
+Starting a signed-in public walk or joining a lobby saves your display name and coat colour to your account. Both are filled in the next time you sign in, even on another device. You can change them before your next walk. Other walkers see your display name when they search your ID. Neither your username nor your Google account details are part of the public profile.
 
 Guest walks remember your name and coat only in that browser. Signing out restores the browser’s guest choices.
 
@@ -212,7 +220,7 @@ Messages disappear from history and unread counts after 30 days. The server dele
 
 ### Testing voice before an online playtest
 
-Guests and solo walkers start in **Nearby**. Walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Walks started from the friends lobby use **Team**, which sends only to teammates at full volume anywhere. After **Explore solo**, you can select Team immediately. When your first friend joins, you switch to Team and your mic stays on or off as you set it. Teammates can still hear Team speakers while using Nearby.
+Guests and players who choose **Explore solo** start in **Nearby**. Walkers in different groups can hear each other when both use Nearby. Voices pan with the camera and fade to silence at 25 metres. A pulsing badge identifies a speaking avatar. Walks started from the friends lobby use **Team**, which sends only to teammates at full volume anywhere. After **Explore solo**, you can select Team immediately. When your first friend joins, you switch to Team and your mic stays on or off as you set it. Teammates can still hear Team speakers while using Nearby.
 
 Choosing **Team** or **Nearby** keeps your mic on or off and preserves your choice to let Pip listen. If you switch to Nearby with a live mic, walkers in range can hear you immediately. Moving to another walk turns your mic off and stops sharing speech with Pip.
 
@@ -233,7 +241,7 @@ Browsers allow [microphone access on localhost or HTTPS](https://developer.mozil
 - `npm run typecheck` runs `tsc --noEmit`.
 - `npm test` runs SQLite, Socket.IO, walking routes, Rapier collision and Pip tests, including mocked AI replies and transcription.
 - `npm run test:browser` builds the client and exercises two browser tabs against an isolated in-memory server. It checks motion and look angles in both directions, jumping, camera controls, map navigation, dropped items, Pip, HUD visibility, real landmark search and voice. It uses installed Chrome and simulated microphones. Set `BROWSER_CHANNEL=msedge` to use installed Edge.
-- `npm run test:team` builds and exercises registration, one-click team entry, inviting friends on the street, separate lobbies, direct invitations, retired links, leader transfer, chat, readiness, joint entry, friends, direct messages, offline delivery, map selection, both follow modes and voice switching in two browser tabs with simulated microphones.
+- `npm run test:team` builds and exercises registration, Introvert mode and offline presence, one-click team entry, inviting friends on the street, separate lobbies, direct invitations, retired links, leader transfer, chat, readiness, joint entry, friends, direct messages, offline delivery, map selection, both follow modes and voice switching in two browser tabs with simulated microphones.
 
 The npm workspaces are `shared` (types, poses, zones and events), `server` (Express, Socket.IO, SQLite and Pip) and `client` (React, Three.js, React Three Fiber, Drei, Rapier, Tailwind and Web Audio). The walk uses WebGL.
 

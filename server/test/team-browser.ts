@@ -34,6 +34,7 @@ const browser = await chromium
   })
 const errors: string[] = []
 const positions = new Map<Page, Pose[]>()
+const introvert = (page: Page) => page.getByRole('button', { name: 'Introvert mode', exact: true })
 type AudioWindow = typeof window & {
   microphones: MediaStreamTrack[]
   hasVoicePeer(): boolean
@@ -108,6 +109,7 @@ async function walker(name: string) {
   )
   await page.goto(home)
   await page.fill('#name', name)
+  assert.equal(await introvert(page).count(), 0)
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   const email = name.toLowerCase() + '@example.org'
   await page.getByLabel('Email address').fill(email)
@@ -125,10 +127,8 @@ async function walker(name: string) {
   await form.getByRole('button', { name: 'Verify and create account' }).click()
   await page.getByRole('button', { name: 'Explore with friends', exact: true }).waitFor()
   assert.equal(await page.locator('.welcome .action.primary').innerText(), 'Explore with friends')
-  assert.deepEqual(await page.locator('.welcome .action').allTextContents(), [
-    'Explore with friends',
-    'Explore solo',
-  ])
+  await page.getByRole('button', { name: 'Explore solo', exact: true }).waitFor()
+  await introvert(page).waitFor()
   await page.screenshot({ path: 'test-results/team-landing.png' })
   return page
 }
@@ -150,6 +150,38 @@ async function follow(b: Page, mode: string, pending = false) {
   if (!pending) await b.screenshot({ path: 'test-results/team-map.png' })
   await b.getByRole('button', { name: mode }).click()
   if (!pending) await b.getByText('Stop following Rowan').waitFor()
+}
+
+async function privateWalk(page: Page) {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.screenshot({ path: 'test-results/introvert-landing-mobile.png' })
+  await introvert(page).click()
+  await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
+  await page.getByTitle('Camera and audio settings').waitFor()
+  await page.getByText('Introvert mode', { exact: true }).waitFor()
+  assert.equal(await page.locator('.online-count, .friends-open, .invite-toast, .mic').count(), 0)
+  assert.equal(await page.getByTitle('Voice settings').count(), 0)
+  assert.equal(await page.getByTitle('Text chat').count(), 0)
+  await page.screenshot({ path: 'test-results/introvert-mobile.png' })
+  await page.setViewportSize({ width: 920, height: 580 })
+  await page.screenshot({ path: 'test-results/introvert.png' })
+  for (const key of ['Enter', 'Shift+Enter']) {
+    await page.keyboard.press(key)
+    assert.equal(await page.getByRole('dialog', { name: 'Chat', exact: true }).count(), 0)
+  }
+  assert.equal(await page.getByText('Sign in to use Team chat.').count(), 0)
+  await page.keyboard.press('p')
+  const pip = page.getByRole('dialog', { name: 'Pip', exact: true })
+  await pip.getByRole('button', { name: 'Short story' }).click()
+  await pip.getByText(/King’s College Chapel/).waitFor()
+  assert.equal(await pip.getByRole('button', { name: 'Let Pip listen' }).count(), 0)
+  assert.deepEqual(await microphoneStates(page), [])
+  assert.equal(await page.evaluate(() => (window as AudioWindow).hasVoicePeer()), false)
+  await pip.getByLabel('Close Pip').click()
+  await page.keyboard.press('m')
+  await page.getByRole('link', { name: 'Leave this walk' }).click()
+  await introvert(page).waitFor()
+  await page.setViewportSize({ width: 375, height: 740 })
 }
 
 // Hold only follow messages, preserving the order the server receives.
@@ -233,7 +265,7 @@ try {
   await duplicate.evaluate((value) => sessionStorage.setItem('camwalk-session', value), token)
   await duplicate.reload()
   await button(duplicate, 'Explore with friends').click()
-  await duplicate.getByRole('alert').filter({ hasText: 'already have a team walk open' }).waitFor()
+  await duplicate.getByRole('alert').filter({ hasText: 'already have a walk open' }).waitFor()
   await duplicate.close()
   await button(b, 'Explore with friends').click()
   await lobby(b)
@@ -267,7 +299,7 @@ try {
     0
   )
   await button(a, 'Invite Charlie').waitFor()
-  await friends(a).getByText('Online', { exact: true }).waitFor()
+  await friends(a).getByText('Offline', { exact: true }).waitFor()
   await a.screenshot({ path: 'test-results/invite-friends.png' })
   await a.setViewportSize({ width: 375, height: 740 })
   assert(await friends(a).evaluate((el) => el.scrollWidth <= el.clientWidth))
@@ -516,12 +548,31 @@ try {
   await dm(b).fill('I’ll bring tea!')
   await dm(b).press('Enter')
   await friends(b).getByText('I’ll bring tea!').waitFor()
+  // Watch the friend's open conversation across home, private play and return.
+  // A final Offline label alone would miss a brief presence flash at sign-in.
+  const watch = await b.evaluateHandle(() => {
+    let seen = false
+    const observer = new MutationObserver(() => {
+      const status = document.querySelector('.friend-status')?.textContent
+      const count = document.querySelector('.online-count')?.getAttribute('aria-label')
+      if (status === 'Online' || count !== '0 online, 0 nearby') seen = true
+    })
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'data-online'],
+    })
+    return () => {
+      observer.disconnect()
+      return seen
+    }
+  })
   await a.setViewportSize({ width: 375, height: 740 })
   await a.bringToFront()
   await a.goto(home)
   await unread(a).filter({ hasText: '1' }).waitFor()
-  await friends(b).getByText('Online', { exact: true }).waitFor()
-  console.log('Only accepted friends saw presence, including live changes in the conversation.')
+  await friends(b).getByText('Offline', { exact: true }).waitFor()
   const invitation = a.getByRole('region', { name: 'Team invitation from Charlie' })
   await invitation.getByText(/Walk in progress/).waitFor()
   assert(
@@ -544,6 +595,12 @@ try {
   await a.screenshot({ path: 'test-results/direct-message-mobile.png' })
   await friends(a).getByLabel('Close friends').click()
   await friends(a).waitFor({ state: 'detached' })
+  await privateWalk(a)
+  assert.equal(await watch.evaluate((finish) => finish()), false, 'A private walker appeared online')
+  await watch.dispose()
+  await friends(b).getByText('Offline', { exact: true }).waitFor()
+  assert.equal(await b.locator('.online-count').getAttribute('aria-label'), '0 online, 0 nearby')
+  console.log('Introvert mode kept the walk private and friends saw Offline throughout.')
   await a.getByTitle('Friends', { exact: true }).click()
   await button(a, 'Remove friend Charlie').click()
   await button(a, 'Remove').click()

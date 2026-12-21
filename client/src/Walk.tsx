@@ -5,6 +5,7 @@ import {
   Globe2,
   MapPin,
   Moon,
+  MoonStar,
   Sun,
   MessageCircle,
   Volume2,
@@ -125,7 +126,8 @@ export function Walk({
     timeout.current = window.setTimeout(() => setToast(''), 3600)
   }, [])
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
-  // The server's population total includes this connection, even when walking alone.
+  const introvert = !!room.introvert
+  // The public population includes this connection even on an ordinary solo walk.
   const others = Math.max(0, onlineCount - 1)
   const waiting = !!room.lobby
   const close = () => setOpen(null)
@@ -417,7 +419,7 @@ export function Walk({
       }
       if (e.code === 'KeyF') takeServing()
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
-      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (!introvert && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         if (e.shiftKey && !room.team) return notify('Sign in to use Team chat.')
         setChatScope(e.shiftKey ? 'team' : 'global')
@@ -432,7 +434,7 @@ export function Walk({
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, room.team, waiting, pip])
+  }, [socket, open, me.id, me.item, room.team, introvert, waiting, pip])
   function send(text: string, scope: ChatScope) {
     if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
       close()
@@ -506,18 +508,25 @@ export function Walk({
           <MapPin size={19} />
           {locationName}
         </button>
-        <button
-          className="key online-count"
-          title={`${others} other ${others === 1 ? 'player' : 'players'} online, ${inRange.length} nearby`}
-          aria-label={`${others} online, ${inRange.length} nearby`}
-          aria-haspopup="dialog"
-          aria-expanded={open === 'walkers'}
-          onClick={() => setOpen('walkers')}
-        >
-          <Globe2 size={17} aria-hidden />
-          {others} online
-          <small aria-hidden>{inRange.length}</small>
-        </button>
+        {introvert ? (
+          <span className="key introvert-badge" title="Private walk · You appear offline to friends">
+            <MoonStar size={17} aria-hidden />
+            Introvert mode
+          </span>
+        ) : (
+          <button
+            className="key online-count"
+            title={`${others} other ${others === 1 ? 'player' : 'players'} online, ${inRange.length} nearby`}
+            aria-label={`${others} online, ${inRange.length} nearby`}
+            aria-haspopup="dialog"
+            aria-expanded={open === 'walkers'}
+            onClick={() => setOpen('walkers')}
+          >
+            <Globe2 size={17} aria-hidden />
+            {others} online
+            <small aria-hidden>{inRange.length}</small>
+          </button>
+        )}
       </header>
       <CityMap
         waypoint={waypoint}
@@ -549,7 +558,7 @@ export function Walk({
         </a>
       </div>
       <div className="utilities tools">
-        {me.playerId && !waiting && (
+        {me.playerId && !waiting && !introvert && (
           <Friends
             playerId={me.playerId}
             socket={socket}
@@ -585,18 +594,20 @@ export function Walk({
         </button>
         <HelpButton onClick={() => setOpen('help')} />
       </div>
-      <div className="talk tools">
-        <button
-          className="key"
-          title="Text chat"
-          aria-keyshortcuts={room.team ? 'Enter Shift+Enter' : 'Enter'}
-          onClick={() => setOpen('chat')}
-        >
-          <MessageCircle size={21} />
-          Chat
-        </button>
-        <VoiceControls voice={voice} open={() => setOpen('voice')} />
-      </div>
+      {!introvert && (
+        <div className="talk tools">
+          <button
+            className="key"
+            title="Text chat"
+            aria-keyshortcuts={room.team ? 'Enter Shift+Enter' : 'Enter'}
+            onClick={() => setOpen('chat')}
+          >
+            <MessageCircle size={21} />
+            Chat
+          </button>
+          <VoiceControls voice={voice} open={() => setOpen('voice')} />
+        </div>
+      )}
       <div className="pip-launcher tools">
         <BlinkButton
           readyAt={blinkReadyAt}
@@ -643,15 +654,15 @@ export function Walk({
           value={preferences}
           onChange={setPreferences}
           sound={sound}
-          voice={voice.enabled}
+          voice={introvert ? undefined : voice.enabled}
           close={close}
         />
       )}
-      {open === 'help' && <HelpDialog close={close} />}
+      {open === 'help' && <HelpDialog close={close} introvert={introvert} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {!me.playerId && open === 'walkers' && walkersPanel()}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
-      {!waiting && (
+      {!waiting && !introvert && (
         <WalkChat
           key={room.code}
           team={!!room.team}

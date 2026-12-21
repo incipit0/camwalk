@@ -34,7 +34,7 @@ type Props = {
   value: CameraPreferences
   onChange: (next: CameraPreferences) => void
   sound: boolean
-  voice: boolean
+  voice?: boolean
   close: () => void
 }
 
@@ -138,8 +138,12 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
         />
         <p className="fine">Also sets your auto-walk pace. Hold Shift to go faster.</p>
         <VolumeSlider channel="game" enabled={sound} />
-        <VolumeSlider channel="voice" enabled={voice} />
-        <p className="fine">Voice volume only affects what you hear. Your mic stays as you set it.</p>
+        {voice !== undefined && (
+          <>
+            <VolumeSlider channel="voice" enabled={voice} />
+            <p className="fine">Voice volume only affects what you hear. Your mic stays as you set it.</p>
+          </>
+        )}
       </div>
     </dialog>
   )

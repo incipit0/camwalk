@@ -25,6 +25,7 @@ export function usePip(
   const { code, members } = room
   const { enabled, mic, listenToPip, muted, team } = voice
   const live = enabled && mic === 'live'
+  const micHint = voice.unavailable ? ('disabled' as const) : enabled ? mic : ('off' as const)
   const current = useRef<Visit>()
   const opening = useRef(false)
   const [visit, setVisit] = useState<Visit>()
@@ -267,7 +268,7 @@ export function usePip(
             listening: listening || localSpeech,
             sharing: !!consent,
             team,
-            mic: voice.unavailable ? ('disabled' as const) : enabled ? mic : ('off' as const),
+            mic: room.introvert ? undefined : micHint,
             close,
             choose: visit || ai ? choose : undefined,
             share: () => share(offer),
