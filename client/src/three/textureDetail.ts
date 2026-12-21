@@ -179,6 +179,9 @@ export function startPreview(map: Texture, file: string, suspend = false) {
 }
 
 const sphere = new Sphere()
+// Test all boxes against one sphere to avoid computing and boxing a
+// distance for every triangle, cluster and instance.
+const scanSphere = new Sphere()
 const box = new Box3()
 const matrix = new Matrix4()
 const projection = new Matrix4()
@@ -213,12 +216,13 @@ function clusterBounds(geometry: BufferGeometry) {
 // Check individual static boxes or Kit triangles, only
 // for batches close enough to resolve the smaller scan.
 function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, range: number) {
+  scanSphere.set(at, range)
   if (object instanceof InstancedMesh) {
     if (!geometry.boundingBox) geometry.computeBoundingBox()
     for (let i = 0; i < object.count; i++) {
       object.getMatrixAt(i, matrix)
       box.copy(geometry.boundingBox!).applyMatrix4(matrix.premultiply(object.matrixWorld))
-      if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
+      if (box.intersectsSphere(scanSphere) && frustum.intersectsBox(box)) return true
     }
   } else {
     const index = geometry.index,
@@ -231,7 +235,7 @@ function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, ra
         box.min.fromArray(bounds, offset)
         box.max.fromArray(bounds, offset + 3)
         box.applyMatrix4(object.matrixWorld)
-        if (box.distanceToPoint(at) > range || !frustum.intersectsBox(box)) {
+        if (!box.intersectsSphere(scanSphere) || !frustum.intersectsBox(box)) {
           i += clusterSize - 3
           continue
         }
@@ -241,7 +245,7 @@ function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, ra
         box.expandByPoint(
           point.fromBufferAttribute(p, index ? index.getX(j) : j).applyMatrix4(object.matrixWorld)
         )
-      if (box.distanceToPoint(at) <= range && frustum.intersectsBox(box)) return true
+      if (box.intersectsSphere(scanSphere) && frustum.intersectsBox(box)) return true
     }
   }
   return false
