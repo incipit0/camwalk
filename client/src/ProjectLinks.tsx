@@ -5,6 +5,7 @@ import {
   Github,
   Headphones,
   Keyboard,
+  LogOut,
   MessageCircle,
   MoonStar,
   Sparkles,
@@ -39,6 +40,15 @@ export function GitHubLink() {
       title="CamWalk on GitHub"
     >
       <Github aria-hidden="true" />
+    </a>
+  )
+}
+
+export function LeaveWalkLink({ className }: { className: string }) {
+  return (
+    <a className={className} href="/">
+      <LogOut size={16} aria-hidden="true" />
+      Leave this walk
     </a>
   )
 }
@@ -135,8 +145,8 @@ export function HelpDialog({ close, introvert }: { close: () => void; introvert?
                 microphone are off for this walk.
               </p>
               <p>
-                To switch modes, open the map and select <strong>Leave this walk</strong>. You can choose a new
-                walk on the home screen.
+                To switch modes, select <strong>Leave this walk</strong> in the gear menu or on the map. Choose
+                a new walk on the home screen.
               </p>
             </section>
           ) : (

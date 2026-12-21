@@ -43,7 +43,7 @@ Sign in and choose **Introvert mode** on the home screen. A moon and stars badge
 
 This walk uses a separate city on the server. Other players cannot see or join you. Chat, voice, invitations and message notifications stay off during the walk. Your saved voice settings are unchanged. Changes to your display name and coat apply only to this private walk.
 
-To switch modes, open the map with **M** or the minimap and choose **Leave this walk**. You can check messages and invitations back on the home screen.
+To switch modes, choose **Leave this walk** in the gear menu or on the map (**M**). You can check messages and invitations back on the home screen.
 
 ## Walk chat
 
@@ -194,7 +194,7 @@ For local development, set the following values in the repository root `.env` an
 
 With neither provider configured, new registration is unavailable. Guest walks and existing password sign-ins still work. For an isolated browser check without credentials, run `npm run test:accounts`. This uses a temporary in-memory database, a simulated inbox and a Google test double. No email is sent. Real delivery and Google consent still need a check in the configured environment.
 
-Each account can have one active lobby or walk at a time, including Introvert mode. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Leave via **M → Leave this walk** to sign out on the landing page. Lobby chat, walk chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
+Each account can have one active lobby or walk at a time, including Introvert mode. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Choose **Leave this walk** in the gear menu or on the map to return home. You stay signed in until you select **Sign out** or your session ends. Lobby chat, walk chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
 
 ### Friends
 

@@ -129,6 +129,25 @@
   border-top: 1px solid #dfbf82;
   padding-top: 12px;
 }
+.camera-menu .settings-panel {
+  gap: 6px;
+}
+.settings-leave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  border: 1px solid #bf7951;
+  border-radius: 10px;
+  background: #ffead0;
+  color: #873b26;
+  font-weight: 900;
+}
+.settings-leave:hover {
+  background: #ffdbba;
+}
 .settings-switch {
   text-align: left;
   gap: 12px;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
 import { gameVolume, voiceVolume } from './audio/volume'
+import { LeaveWalkLink } from './ProjectLinks'
 
 type CameraValues = {
   sensitivity: number
@@ -90,7 +91,7 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="paper panel">
+      <div className="paper panel settings-panel">
         <button className="close" aria-label="Close settings" onClick={close}>
           <X />
         </button>
@@ -144,6 +145,7 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
             <p className="fine">Voice volume only affects what you hear. Your mic stays as you set it.</p>
           </>
         )}
+        <LeaveWalkLink className="settings-leave" />
       </div>
     </dialog>
   )

@@ -25,7 +25,6 @@ import {
   GraduationCap,
   Landmark,
   LocateFixed,
-  LogOut,
   MapPin,
   Maximize,
   Minus,
@@ -44,6 +43,7 @@ import {
 } from 'lucide-react'
 import { clamp, hireBerths, type Pose, type Player } from '@camwalk/shared'
 import type { Connection } from './App'
+import { LeaveWalkLink } from './ProjectLinks'
 import type { Vec2 } from './geo'
 import { onPinLevel, pinGap, sameMapPose } from './geo/arrival'
 import { regionalFloor } from './three/walkHeight'
@@ -1126,10 +1126,7 @@ function Atlas({
             {placeList}
           </>
         )}
-        <a className="city-leave" href="/">
-          <LogOut size={16} />
-          Leave this walk
-        </a>
+        <LeaveWalkLink className="city-leave" />
       </aside>
     </dialog>
   )
