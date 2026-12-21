@@ -1,24 +1,71 @@
 import type { BuildingDetail } from './types'
 import type { Kit } from '../kit'
-import { iron, leaded, stone } from './garretWindows'
+import { drain, iron, leaded, stone } from './garretWindows'
+import { courtWindow, laneLamp } from './laneWindows'
 
 // Great Court, south range. Gate and chimney stacks are on Trinity Lane's
 // dogleg, not the separate monumental Great Gate on Trinity Street.
 // https://historicengland.org.uk/listing/the-list/list-entry/1106371
 // https://www.geograph.org.uk/photo/6913881
 const wall = 'stock:#dfc399',
-  chimney = 'brick:#d1a581',
   cap = 'stone:#d5c5aa'
 
+// The paired lane views show a lighter rubble wall all the way down
+// to the worn plinth. Only the upper part of each stack stands proud.
+// https://theedkins.co.uk/jo/walks/latrinity4b.jpg
+// https://www.greatercambridgeplanning.org/media/yhmj3edc/trinity-lane.pdf#page=4
 function stack(k: Kit, x: number, h: number) {
-  k.box(x, h / 2, 0.274, 1.322, h, 0.736, wall)
-  k.box(x, h + 1.657, 0.145, 1.322, 3.384, 0.988, wall)
-  for (const y of [0.604, 4.339, h + 2.825, h + 3.372]) k.box(x, y, 0.225, 1.537, 0.165, 1.074, cap)
-  for (let j = -1; j <= 1; j++) {
-    k.box(x + j * 0.45, h + 4.919, 0.091, 0.39, 3.062, 0.579, chimney)
-    k.box(x + j * 0.45, h + 6.427, 0.091, 0.436, 0.196, 0.638, cap)
-    k.box(x + j * 0.45, h + 6.614, 0.091, 0.404, 0.154, 0.604, chimney)
+  const stock = 'stock:#d9c5a9'
+  k.box(x, h + 0.665, -0.341, 2.09, 2.483, 0.937, 'brick:#c9987e')
+  k.box(x, h + 2.263, -0.32, 2.069, 1.36, 0.966, stock)
+  for (const y of [h + 1.648, h + 2.976]) k.box(x, y, -0.291, 2.185, 0.128, 1.078, 'stock:#bfa282')
+  for (let i = -1; i <= 1; i++) {
+    const u = x + i * 0.571
+    k.box(u, h + 4.64, -0.344, 0.549, 3.28, 0.725, stock)
+    k.cyl(u, h + 6.496, -0.332, 0.152, 0.175, 0.51, 'brick:#cb9b70', 8)
+    k.box(u, h + 6.55, -0.178, 0.101, 0.167, 0.031, '#463830')
   }
+  k.box(x, h + 6.248, -0.341, 1.918, 0.215, 0.932, 'stock:#baa082')
+}
+
+// The smaller stones are laid in shallow courses. Run the texture
+// through the darker band over the footway without a horizontal seam.
+function rubble(k: Kit, w: number, h: number) {
+  const x = w / 2 + 0.002,
+    z = 0.022
+  const tint = 'rubble:#ffebc8'
+  function course(y: number, top: number, lower: number, upper: number) {
+    const l = -1.52 * x,
+      r = 1.52 * x,
+      a = 1.92 * y,
+      b = 1.92 * top
+    k.tri(
+      [-x, y, z],
+      [x, y, z],
+      [x, top, z],
+      tint,
+      [
+        [l, a],
+        [r, a],
+        [r, b],
+      ],
+      [lower, lower, upper]
+    )
+    k.tri(
+      [-x, y, z],
+      [x, top, z],
+      [-x, top, z],
+      tint,
+      [
+        [l, a],
+        [r, b],
+        [l, b],
+      ],
+      [lower, upper, upper]
+    )
+  }
+  course(-0.292, 1.46, 0.46, 1)
+  course(1.46, h, 1, 0.92)
 }
 
 function dormer(k: Kit, x: number, h: number) {
@@ -37,24 +84,24 @@ export default {
   facade(k, { w, h, yaw, z }) {
     if (Math.cos(yaw) < 0.83 || z < -272 || z > -266) return false
     if (w < 8) return true
-    const bays = Math.max(1, Math.round(w / 10.2))
+    const bays = Math.round(w / 7.5)
     const pitch = w / bays
-    k.box(0, 0.386, 0.045, w, 0.804, 0.168, 'stock:#b9a384')
-    k.box(0, h - 0.263, 0.077, w, 0.218, 0.247, iron)
+    rubble(k, w, h)
+    k.box(0, 0.197, 0.038, w, 0.824, 0.141, 'stock:#ad9378')
+    k.box(0, 0.616, 0.054, w, 0.091, 0.177, 'stone:#b9ac8c', 0.193)
+    k.box(0, h - 0.203, 0.059, w, 0.146, 0.224, iron)
     for (let i = 0; i < bays; i++) {
-      const center = w * ((i + 0.5) / bays - 0.5)
-      stack(k, center, h)
-      for (const s of [-1, 1]) {
-        const x = center + pitch * 0.263 * s
-        for (const y of [2.281, 5.619]) leaded(k, x, y, Math.min(1.706, pitch * 0.232), 1.608, 3, cap)
-      }
-      if (i > 0) dormer(k, center - pitch * 0.5, h)
-      if (i % 2 === 0) {
-        k.rod(center - 0.868, 0, 0.119, center - 0.868, h, 0.119, 0.058, iron)
-        k.rod(center - 0.868, 4.267, 0.23, center - 0.868, 4.267, 0.936, 0.029, iron)
-        k.cyl(center - 0.868, 4.019, 0.917, 0.155, 0.102, 0.405, 'glass:#daceac', 6)
-        k.cyl(center - 0.868, 4.264, 0.917, 0.068, 0.199, 0.158, iron, 6)
-      }
+      const u = (i + 0.5) * pitch - w / 2
+      stack(k, u, h)
+      if (i) dormer(k, u - pitch / 2, h)
+      drain(k, u - 1.107, h - 0.14)
+      if (i % 3 === 0) laneLamp(k, u + 0.68, 4.17)
+      // The lights vary in width and grouping between stacks. Preserve
+      // the small single lights and alternate pairs below the attic.
+      courtWindow(k, u - pitch * 0.298, 1.52, 1.62, 2, 0.538)
+      courtWindow(k, u + pitch * 0.282, 1.444, 1.705, i % 2 ? 1 : 2, 0.572)
+      courtWindow(k, u - pitch * 0.302, h - 2.633, 1.806, 2, 0.569)
+      courtWindow(k, u + pitch * 0.258, h - 2.643, 1.813, i % 2 ? 3 : 2, 0.586)
     }
     return true
   },

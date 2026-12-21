@@ -395,22 +395,27 @@ test('Nevile’s Gate and the separate fence follow the slope of Trinity Lane', 
   for (const scope of ['district', 'building'] as const) {
     const { k, above } = survey(level, scope)
     let boards = 0,
-      bases = 0
+      bases = 0,
+      trim = 0
     k.box = (u, y, v, w, h, d, finish) => {
-      const oak = finish === '#483a31' || finish === '#4d4032'
+      const oak = finish === '#473c32' || finish === '#504136'
+      // The centre strip and three edges of the wicket sit on the boards.
+      const mounted = !oak && finish.startsWith('#')
       if (!oak && y - h / 2 > 0.1) return
       if (oak) boards++
+      else if (mounted) trim++
       else bases++
       const t = v + d / 2
       for (const a of [u - w / 2, u, u + w / 2]) {
         const gap = above(a, y - h / 2, t)
-        if (scope === 'building') assert.ok(Math.abs(gap) < 0.03)
+        if (mounted) assert.ok(gap > 0.01 && gap < 0.12)
+        else if (scope === 'building') assert.ok(Math.abs(gap) < 0.03)
         else if (oak) assert.ok(gap > 0.01 && gap < 0.08)
         else assert.ok(gap < 0 && gap > -0.25)
       }
     }
     bishop.extra(k)
-    assert.deepEqual([boards, bases], [25, 5])
+    assert.deepEqual([boards, bases, trim], [25, 9, 4])
   }
 })
 
