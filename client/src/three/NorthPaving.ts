@@ -3,6 +3,7 @@ import type { Kit } from './kit'
 import { coursing, surfaceCover } from './Stonework'
 import { bicycle } from './furniture'
 import { trinityBin } from './TrinityFurniture'
+import { trinityLane } from './TrinityLane'
 import { spray } from './blocks/planting'
 
 // The pale York stone, narrow granite kerb, slot drain and brindle blocks
@@ -210,49 +211,9 @@ function minorWays(k: Kit) {
       }
     })
   }
-  // The 2014 street images show dark repaired bitumen continuing round
-  // the bend to the Schools, despite the way being labelled as setts.
-  // https://www.greatercambridgeplanning.org/media/yhmj3edc/trinity-lane.pdf
   const lane = join(lanes)
   lane[0] = [42.32, -250.53]
-  coursing(k, lane, (a, b, strip) => {
-    const south = a.centre[1] >= -176.29 && a.centre[0] < -80
-    const width = (x: number, z: number) => (x > -78 ? 1.84 : z < -177 ? 1.93 : 1.58)
-    const r = width(...a.centre),
-      R = width(...b.centre)
-    strip(-r, r, 0.009, 'asphalt:#a3a19d', 0.009, -R, R)
-    for (const s of [-1, 1]) {
-      if (!south && a.centre[0] < -78) {
-        const inner = (along: number) => s * (0.804 + 0.063 * Math.sin(along * 0.37 + s))
-        const outer = (along: number) => inner(along) + s * (s === 1 ? 0.26 : 0.407)
-        strip(inner(a.along), outer(a.along), 0.012, 'asphalt:#888786', 0.012, inner(b.along), outer(b.along))
-      }
-      if (south && s === -1)
-        for (const u of [0.061, 0.161])
-          strip(
-            s * (r - u),
-            s * (r - u - 0.043),
-            0.011,
-            'marking:#aea581',
-            0.011,
-            s * (R - u),
-            s * (R - u - 0.043)
-          )
-      strip(s * r, s * (r + 0.17), 0.009, 'stone:#6f6860', 0.012, s * R, s * (R + 0.17))
-      strip(s * (r + 0.17), s * (r + 0.202), 0.012, edge, 0.052, s * (R + 0.17), s * (R + 0.202))
-      strip(s * (r + 0.202), s * (r + 0.33), 0.052, 'stone:#b8b2a3', 0.052, s * (R + 0.202), s * (R + 0.33))
-      const w = south ? 3.36 : 3.92
-      strip(s * (r + 0.33), s * w, 0.051, 'york:#dbd8c7', 0.041, s * (R + 0.33), s * w, 0.878)
-    }
-  })
-  for (const [x, z, angle] of [
-    [-81, -204, 0.08],
-    [-78.84, -248, 0.056],
-    [-83.4, -182, 0.1],
-    [-54.6, -266.28, 0.027],
-    [15.12, -257.87, -0.26],
-  ])
-    surfaceCover(k, x, z, 0.01, angle)
+  trinityLane(k, lane)
 }
 
 function senateHill(k: Kit) {
@@ -379,6 +340,12 @@ const angelPosts = (
     [37.42, -340.43],
   ] satisfies Vec2[]
 ).map((pos) => ({ pos, r: 0.166, h: 0.638 }))
+// Two plain corner posts in the July 2019 view of No. 38, distinct
+// from the ribbed castings around the junction.
+const cornerPosts: Vec2[] = [
+  [40.69, -253.296],
+  [41.419, -253.077],
+]
 const bollards: Vec2[] = [
   [29.07, -393.55],
   [29.25, -390.91],
@@ -457,6 +424,7 @@ export const northFurniture = [
   ...restriction.map((pos) => ({ pos, r: 0.084, h: 3.15 })),
   ...racks.map((pos) => ({ pos, r: 0.56, h: 1.05 })),
   ...bins.map((pos) => ({ pos, r: 0.38, h: 1.12 })),
+  ...cornerPosts.map((pos) => ({ pos, r: 0.074, h: 0.979 })),
   ...bollards.map((pos) => ({ pos, r: 0.089, h: 0.88 })),
   ...rails.map((pos) => ({ pos, r: 0.42, h: 1.15 })),
   ...[-1, 1].map((s) => ({ pos: [20.75 + s * 1.974, -127.36 + s * 0.34] as Vec2, r: 0.165, h: 1.03 })),
@@ -546,6 +514,7 @@ function chapelEdge(k: Kit) {
     k.cyl(x, shoulder / 2, z, r, r, shoulder, 'stone:#a39c91')
     k.ball(x, shoulder, z, r, 0.066, r, 'stone:#bab6aa')
   }
+  for (const [x, z] of cornerPosts) k.cyl(x, 0.472, z, 0.073, 0.074, 1.015, iron, 10)
   for (const [x, z] of bollards) {
     // Ribbed, slightly tapered cast posts with a rounded crown. The
     // ones at the lane mouth are lower than the posts on the Parade.
