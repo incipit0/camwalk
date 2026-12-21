@@ -5,7 +5,7 @@ import { city, type Vec2 } from '../../client/src/geo'
 import chambers from '../../client/src/three/blocks/w1099847936'
 import { courtWindow } from '../../client/src/three/blocks/laneWindows'
 import angel from '../../client/src/three/blocks/w680923107'
-import { shopWall } from '../../client/src/three/trinityShops'
+import { shopFacades, shopWall } from '../../client/src/three/trinityShops'
 import { Kit } from '../../client/src/three/kit'
 import { length, yawOf } from '../../client/src/three/streetPlan'
 import { shopReveal } from '../../client/src/three/trinityReveal'
@@ -107,6 +107,37 @@ test('The 4–6 Trinity Street elevation has six casements per floor and three a
     })
   )
   assert.deepEqual(rows, [6, 6, 3])
+})
+
+test('The display at 38 sweeps round Trinity Lane and its recessed door stays clear of the panes', () => {
+  const g = shopFacades.find((s) => s.file === '38')!.create()
+  const pos = g.getAttribute('position')
+  const a: Vec2 = [41.42, -253.42],
+    b: Vec2 = [42.92, -259.35]
+  const w = length(a, b),
+    dx = (b[0] - a[0]) / w,
+    dz = (b[1] - a[1]) / w
+  const highlights: number[][] = []
+  const entry: number[] = []
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) - a[0],
+      z = pos.getZ(i) - a[1],
+      y = pos.getY(i)
+    const t = (dx * x + dz * z) / w,
+      depth = dx * z - dz * x
+    if (Math.abs(y - 0.708) < 0.001 && t < 0.45) highlights.push([t, depth])
+    if (y >= 2.31 || y < 0.07) continue
+    if (t > 0.475 && t < 0.66) entry.push(depth)
+    else if (t > 0.118) assert.ok(depth > 0.19)
+  }
+  g.dispose()
+  assert.ok(entry.length > 5 && entry.every((d) => d > 0.04 && d < 0.06))
+  const start = highlights[0][1]
+  assert.ok(start > 0.02 && start < 0.08)
+  assert.ok(highlights.at(-1)![1] - start > 0.14)
+  for (const [i, [u, z]] of highlights.entries()) {
+    if (i) assert.ok(u >= highlights[i - 1][0] - 1e-5 && z >= highlights[i - 1][1] - 1e-5)
+  }
 })
 
 test('The curved display at 35 Trinity Street sweeps continuously onto a flat main window', () => {

@@ -3,7 +3,7 @@ import { surveyHeight } from '../geo/heights'
 import { buildingLevel } from './foundations'
 import type { Kit } from './kit'
 import { angelCourt } from './angelCourt'
-import { westShops, westShopTrim } from './trinityWest'
+import { cornerPhoto, cornerTrim, westShops, westShopTrim } from './trinityWest'
 import { Panels } from './MarketPhoto'
 import { length, yawOf } from './streetPlan'
 import { dressForm } from './blocks/displayForms'
@@ -224,12 +224,10 @@ const shops: Shop[] = [
       [41.42, -253.42],
       [42.92, -259.35],
     ],
-    upper: [103, 4, 392, 90, 413, 341, 80, 326],
+    upper: [103, 4, 392, 90, 413, 348, 80, 330],
     glass: [82, 324, 413, 339, 443, 551, 64, 592],
     shopTop: 3.48,
     trim: '#d1cbc3',
-    post: [0.016, 0.494, 0.708, 0.976],
-    bay: [0.245, 0.56, 0.836],
   },
   {
     file: '33',
@@ -331,7 +329,8 @@ function elevation(s: Shop) {
     p.patch(past.edge, 0, sageEnd, 0.02, past.shopTop, glass, depth + 0.034)
   } else p.patch(edge, 0, 1, shopTop - 0.02, top, upper, depth)
   // Leave the old ground-floor signage out where current joinery is modelled.
-  if (!['20', '10', '13', '14', 'past', 'sage', '32'].includes(s.file))
+  if (s.file === '38') cornerPhoto(p, edge)
+  else if (!['20', '10', '13', '14', 'past', 'sage', '32'].includes(s.file))
     p.patch(edge, 0, 1, s.bottom ?? 0.016, shopTop, glass, depth + 0.034)
   if (s.file === '20') {
     // The second bookshop survey provides unoccluded display windows.
@@ -516,7 +515,8 @@ export function shopTrim(k: Kit) {
       k.box(w / 2, h, z + 0.015, w, 0.107, 0.417, trim)
       k.box(w / 2, h - 0.116, z + 0.025, w, 0.067, 0.261, trim)
       const bottom = shop.bottom ?? (file === '20' ? 0.372 : 0.136)
-      k.box(w / 2, bottom / 2, z - 0.046, w, bottom, 0.239, trim)
+      if (file === '38') cornerTrim(k, w, h, top, z)
+      else k.box(w / 2, bottom / 2, z - 0.046, w, bottom, 0.239, trim)
       if (file === 'past') k.at((w * (1 + sageEnd)) / 2, 0, 0, 0, () => boutique(k, w * (1 - sageEnd), h, 30))
       if (file === 'sage' || file === '32')
         k.at(w / 2, 0, 0, 0, () => boutique(k, w, h, file === '32' ? 32 : 29))
@@ -533,14 +533,14 @@ export function shopTrim(k: Kit) {
         )
       for (const t of [0.008, 0.992]) {
         k.box(w * t, top / 2, z * 0.5, 0.128, top, z + 0.045, trim)
-        if (t === 0.008) {
+        if (t === 0.008 && file !== '38') {
           k.cyl(w * t, top / 2, z + 0.098, 0.046, 0.056, top, iron, 8)
           for (let y = 0.53; y < top; y += 2.87) k.cyl(w * t, y, z + 0.098, 0.068, 0.068, 0.09, iron, 8)
         }
       }
       for (const t of shop.bay ?? []) {
         const fw = Math.min((w / (shop.bay!.length + 1)) * 0.694, 1.59)
-        const balconyPresent = ['27', '32', '38', '16', '13'].includes(file)
+        const balconyPresent = ['27', '32', '16', '13'].includes(file)
         const rows = ['13', '16'].includes(file) ? 3 : 2
         for (let i = 0; i < rows; i++) {
           const y = h + ((top - h) * (i + 0.15)) / rows

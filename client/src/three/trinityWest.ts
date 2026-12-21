@@ -3,7 +3,7 @@ import { surveyHeight } from '../geo/heights'
 import { buildingLevel } from './foundations'
 import type { Kit } from './kit'
 import { Panels } from './MarketPhoto'
-import { shopReveal } from './trinityReveal'
+import { shadedReveal, shopReveal } from './trinityReveal'
 import { length, yawOf } from './streetPlan'
 
 // 35–37 Trinity Street is one surveyed shell, with three tenancies running
@@ -47,7 +47,7 @@ const pane = 'plateGlass:#b2c0c9'
 
 // The curve and the mouldings use the same stations. Coordinates run
 // along the elevation, out from the shop, then top and bottom image pixels.
-const bay = [
+const bay: Bay = [
   [0.812, 0.088, 430, 1041, 434, 1351],
   [0.815, 0.166, 436, 1040, 440, 1352],
   [0.822, 0.245, 445, 1037, 449, 1354],
@@ -55,11 +55,147 @@ const bay = [
   [0.849, 0.309, 469, 1031, 480, 1358],
   [0.976, 0.309, 673, 991, 711, 1371],
 ]
-function onBay([t, z]: number[]): Vec2 {
-  return [
-    a[0] + t * (b[0] - a[0]) - (z * (b[1] - a[1])) / w,
-    a[1] + t * (b[1] - a[1]) + (z * (b[0] - a[0])) / w,
-  ]
+type Bay = [along: number, depth: number, topX: number, topY: number, bottomX: number, bottomY: number][]
+
+function bayPhoto(p: Panels, [a, b]: [Vec2, Vec2], line: Bay, low: number, high: number) {
+  const w = length(a, b)
+  function onBay([t, z]: Bay[number]): Vec2 {
+    return [
+      a[0] + t * (b[0] - a[0]) - (z * (b[1] - a[1])) / w,
+      a[1] + t * (b[1] - a[1]) + (z * (b[0] - a[0])) / w,
+    ]
+  }
+  for (let i = 1; i < line.length; i++) {
+    const l = line[i - 1],
+      r = line[i]
+    p.patch([onBay(l), onBay(r)], 0, 1, low, high, [l[2], l[3], r[2], r[3], r[4], r[5], l[4], l[5]], 0)
+  }
+}
+
+function bayTrim(k: Kit, width: number, line: Bay, trim: (span: number) => void) {
+  for (let i = 1; i < line.length; i++) {
+    const [u, z] = line[i - 1],
+      [v, depth] = line[i]
+    const dx = width * (v - u),
+      dz = depth - z
+    k.at(((u + v) * width) / 2, 0, (z + depth) / 2, Math.atan2(-dz, dx), () => trim(Math.hypot(dx, dz)))
+  }
+}
+
+// No. 38. Retain the display photographs, including the turn of the
+// south window onto Trinity Lane. The divided fanlights sit in one plane.
+// The two views in docs/trinity-approaches.md locate the openings.
+// The projection of the bay and the depth of the lobby are estimates.
+const corner: Bay = [
+  [0.011, 0.043, 77, 406, 75, 520],
+  [0.043, 0.15, 94, 404, 89, 522],
+  [0.119, 0.202, 127, 405, 123, 521],
+  [0.442, 0.202, 241, 407, 243, 515],
+]
+const north: Bay = [
+  [0.695, 0.202, 334, 409, 345, 514],
+  [0.96, 0.202, 407, 409, 419, 509],
+]
+const door = 0.569
+
+export function cornerPhoto(p: Panels, edge: [Vec2, Vec2]) {
+  // The wall-mounted lamp stands clear of the brick. Continue the
+  // adjacent brick courses behind it so it appears only once at an angle.
+  p.patch(edge, 0.021, 0.101, 5.355, 7.815, [132, 121, 139, 122, 133, 234, 126, 234], 0.099)
+  for (const line of [corner, north]) bayPhoto(p, edge, line, 0.708, 2.31)
+  p.patch(edge, 0.495, 0.643, 0.072, 2.334, [263, 408, 299, 410, 297, 555, 267, 559], 0.052)
+  p.patch(edge, 0.118, 0.446, 2.382, 2.943, [132, 359, 241, 364, 243, 396, 131, 392], 0.201)
+  p.patch(edge, 0.48, 0.659, 2.382, 2.943, [263, 365, 315, 368, 317, 396, 263, 396], 0.201)
+  p.patch(edge, 0.697, 0.967, 2.382, 2.943, [334, 370, 405, 371, 407, 400, 335, 399], 0.201)
+}
+
+export function cornerTrim(k: Kit, w: number, h: number, top: number, z: number) {
+  // No. 38 has a wall-mounted Richardson Candle above the south display.
+  // https://historicengland.org.uk/listing/the-list/list-entry/1400890
+  const bronze = 'metal:#514539',
+    post = 0.06 * w,
+    reach = z + 0.279
+  k.cyl(post, 6.552, reach, 0.147, 0.147, 1.778, '!#fdf3da', 12)
+  for (const s of [-1, 1]) {
+    const y = 6.552 + s * 0.909
+    k.box(post, y, z + 0.008, 0.154, 0.22, 0.045, bronze)
+    k.box(post, y, z + 0.163, 0.081, 0.062, 0.333, bronze)
+    k.cyl(post, y, reach, 0.169, 0.169, 0.109, bronze, 12)
+    k.cyl(post, y - s * 0.1, reach, 0.153, 0.153, 0.02, bronze, 12)
+  }
+  k.cyl(post, 7.54, reach, 0.098, 0.166, 0.063, bronze, 12)
+
+  // Both storeys have shallow iron guards. Align their outer frames to
+  // the six stone sills in the rectified image. The fine loops and crossed
+  // bars stay in the photograph, just inside the projected returns.
+  for (const [t, low, high] of [
+    [0.236, 0.026, 0.09],
+    [0.54, 0.021, 0.082],
+    [0.86, 0.017, 0.081],
+    [0.234, 0.543, 0.639],
+    [0.548, 0.538, 0.633],
+    [0.86, 0.524, 0.615],
+  ]) {
+    const x = t * w,
+      y = h - 0.02 + low * (top - h + 0.02),
+      span = 0.197 * w
+    const rise = (high - low) * (top - h + 0.02)
+    k.box(x, y, z + 0.047, span + 0.054, 0.073, 0.141, 'portland:#b6aea1')
+    for (const dy of [0.056, rise]) k.box(x, y + dy, z + 0.147, span, 0.017, 0.019, black)
+    for (const side of [-1, 1]) {
+      const u = x + side * span * 0.5
+      k.box(u, y + rise / 2, z + 0.147, 0.025, rise, 0.029, black)
+      k.box(u, y + rise, z + 0.067, 0.023, 0.019, 0.162, black)
+    }
+  }
+  const timber = '#e1dad0',
+    shade = '#beb6aa'
+  // Recess the door and darken the returns gradually towards the back.
+  // The photographed entrance and displays fit between the mouldings.
+  k.box(w / 2, 1.638, 0.013, w, 3.276, 0.039, '#413634')
+  const x = door * w
+  shadedReveal(k, x, [w * 0.074, 0.052], [w * 0.093, 0.275], 2.329, timber, 0.32)
+  k.box(x, 0.019, 0.172, w * 0.186, 0.098, 0.289, 'portland:#b7a28c')
+  for (const s of [-1, 1]) {
+    k.box(x + s * w * 0.073, 1.19, 0.061, 0.038, 2.271, 0.053, shade)
+    k.box(x + s * 0.284, 0.069, 0.167, 0.007, 0.005, 0.265, '#817265')
+  }
+  k.box(x, 1.938, 0.063, w * 0.147, 0.046, 0.045, timber)
+  k.cyl(x + 0.321, 1.133, 0.11, 0.014, 0.014, 0.428, black, 8)
+  for (const line of [corner, north]) {
+    bayTrim(k, w, line, (span) => {
+      k.box(0, 1.514, 0.013, span, 1.604, 0.008, pane)
+      k.box(0, 0.319, -0.05, span + 0.018, 0.714, 0.134, timber)
+      for (const y of [0.11, 0.581, 0.642, 0.709, 2.31, 2.371])
+        k.box(0, y, 0.037, span + 0.018, 0.043, 0.099, y === 0.642 ? shade : timber)
+    })
+    for (const [t, z] of line) k.box(t * w, 1.498, z + 0.026, 0.047, 1.633, 0.065, timber)
+  }
+  k.box(0.062 * w, 2.666, 0.13, 0.116 * w, 0.626, 0.186, timber)
+  for (const t of [0.278, 0.815]) k.box(t * w, 1.828, 0.229, 0.037, 2.272, 0.058, timber)
+  for (const t of [0.46, 0.678, 0.976]) {
+    const a = t * w
+    k.box(a, 1.504, 0.157, 0.202, 3.029, 0.255, timber)
+    for (const y of [0.143, 2.147, 2.94]) k.box(a, y, 0.189, 0.24, 0.061, 0.249, shade)
+    for (const side of [-1, 1]) k.box(a + side * 0.068, 1.161, 0.291, 0.019, 1.928, 0.023, timber)
+  }
+  for (const [t, span] of [
+    [0.313, 1.336],
+    [0.847, 0.928],
+  ]) {
+    k.box(t * w, 0.283, 0.228, span, 0.492, 0.015, '#211f20')
+    for (const s of [-1, 1])
+      k.rod(t * w + s * span * 0.406, 0.065, 0.252, t * w - s * span * 0.406, 0.52, 0.252, 0.016, black, 6)
+    k.cyl(t * w, 0.294, 0.254, 0.069, 0.069, 0.045, black, 10, Math.PI / 2)
+  }
+  k.box(w / 2, 3.165, 0.132, w, 0.443, 0.242, timber)
+  k.box(w / 2, 2.967, 0.19, w, 0.051, 0.19, shade)
+  k.sign(x, 3.146, 0.258, 1.67, 0.263, 'Sweaty Betty', 'transparent', '#312c2b', 0, {
+    font: 'Arial,sans-serif',
+    weight: 400,
+    height: 0.895,
+    pixelsPerMetre: 670,
+  })
 }
 
 function interior(p: Panels, { x, radius }: Portal, crop: Parameters<Panels['patch']>[5]) {
@@ -87,11 +223,7 @@ function aesop() {
   // this opening made the jamb lean right at walking height.
   interior(p, shoes, [192, 1149, 232, 1145, 230, 1378, 194, 1387])
   p.patch(edge, next, 1, 3.34, h, [236, 994, 711, 869, 721, 987, 242, 1073], 0.224)
-  for (let i = 1; i < bay.length; i++) {
-    const l = bay[i - 1],
-      r = bay[i]
-    p.patch([onBay(l), onBay(r)], 0, 1, 0.4, 3.34, [l[2], l[3], r[2], r[3], r[4], r[5], l[4], l[5]], 0)
-  }
+  bayPhoto(p, edge, bay, 0.4, 3.34)
   return p.geometry()
 }
 function upper() {
@@ -213,19 +345,12 @@ function arch(k: Kit, { x, radius, number }: Portal) {
 }
 
 function roundWindow(k: Kit) {
-  for (let i = 1; i < bay.length; i++) {
-    const [u, z] = bay[i - 1],
-      [v, depth] = bay[i]
-    const dx = w * (v - u),
-      dz = depth - z
-    const span = Math.hypot(dx, dz)
-    k.at(((u + v) * w) / 2, 0, (z + depth) / 2, Math.atan2(-dz, dx), () => {
-      k.box(0, 1.867, 0.013, span, 2.932, 0.008, pane)
-      k.box(0, 0.199, -0.046, span + 0.014, 0.398, 0.126, wine)
-      for (const y of [0.062, 0.344, 0.398, 2.564, 3.338])
-        k.box(0, y, 0.027, span + 0.034, 0.046, 0.092, y === 0.398 ? '#754c40' : wine)
-    })
-  }
+  bayTrim(k, w, bay, (span) => {
+    k.box(0, 1.867, 0.013, span, 2.932, 0.008, pane)
+    k.box(0, 0.199, -0.046, span + 0.014, 0.398, 0.126, wine)
+    for (const y of [0.062, 0.344, 0.398, 2.564, 3.338])
+      k.box(0, y, 0.027, span + 0.034, 0.046, 0.092, y === 0.398 ? '#754c40' : wine)
+  })
   // Fine bars divide only the transom. Keep the shop name unobstructed.
   for (const u of [0.849, 0.889, 0.932]) k.box(u * w, 2.951, 0.341, 0.032, 0.771, 0.048, wine)
   k.box(0.976 * w, 1.684, 0.294, 0.089, 3.352, 0.142, wine)

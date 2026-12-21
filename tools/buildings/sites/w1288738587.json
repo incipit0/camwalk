@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Sweaty Betty",
+      "address": "38 Trinity Street, Cambridge",
+      "source": "https://www.sweatybetty.com/eu/shop-details/cambridge-024",
+      "windows": "Smb1001’s view of 38 Trinity Street shows the south display turning the corner towards the lane, a recessed central entrance and three leaded fanlights. The sash windows above have shallow black guards. The retained photograph is credited in client/public/trinity/credits.html."
+    },
+    {
+      "name": "Richardson Candle",
+      "address": "38 Trinity Street, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1400890",
+      "windows": "The 6 May 2011 listing identifies the fitting at No. 38. The existing street photograph places the tubular lamp between two brackets near the southern end of the elevation."
+    }
+  ],
+  "issues": [
+    "The glazing offsets, lobby depth, ironwork, lamp projection and paint are estimates. The doorway on Trinity Lane is built on the coincident edge of w680923107, using Jo Edkins’ view from 23 July 2019."
+  ],
+  "lastVerified": "2026-12-21"
+}
