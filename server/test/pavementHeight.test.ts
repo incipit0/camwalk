@@ -225,12 +225,7 @@ test('Skew crossings leave the lanes, guided busway path and station plaza clear
     assert.ok(pavementLift(x, z) < 0.012, [x, z].join(', '))
 })
 
-test('The walking mesh follows Silver Street crossfall through the banks and the Queens’ forecourt', () => {
-  const probes = [
-    [-190.00164, 281.06796],
-    [-105.11875, 204.77968],
-    [-158.84755, 249.95483],
-  ]
+function checkSupport(probes: number[][], minimum: number) {
   const top = probes.map(() => -Infinity)
   eachPavementTriangle((a, b, c) => {
     const bx = b[0] - a[0],
@@ -249,9 +244,34 @@ test('The walking mesh follows Silver Street crossfall through the banks and the
   })
   for (const [i, [x, z]] of probes.entries()) {
     const lift = pavementLift(x, z)
-    assert.ok(lift > 0.05)
-    assert.ok(Math.abs(terrainHeight(x, z) + lift - top[i]) < 0.001)
+    assert.ok(lift > minimum)
+    assert.ok(Math.abs(terrainHeight(x, z) + lift - top[i]) < 0.001, `${x}, ${z}`)
   }
+}
+
+test('The walking mesh follows Silver Street crossfall through the banks and the Queens’ forecourt', () => {
+  checkSupport(
+    [
+      [-190.00164, 281.06796],
+      [-105.11875, 204.77968],
+      [-158.84755, 249.95483],
+    ],
+    0.05
+  )
+})
+
+test('The Pembroke Street kerbs and slabs follow the crown on both sides of the bend', () => {
+  checkSupport(
+    [
+      [128.66, 172.57],
+      [128, 173.06],
+      [118.95, 182.69],
+      [121.02, 179],
+      [113.55, 193.55],
+      [114, 193.17],
+    ],
+    0.03
+  )
 })
 
 test('Raised and dropped pavements meet the grass when viewed from the verge', () => {

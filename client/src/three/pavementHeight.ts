@@ -213,6 +213,13 @@ function stripSupport(a: Vec, b: Vec, c: Vec, d: Vec, emit: Emit) {
   top(p, r, s)
 }
 
+// Pembroke Street bends across the terrain diagonals between Ivy Court
+// and Free School Lane. Midpoints miss the crown under the long kerbs.
+// Only split panels contained by this block, including both footways.
+function pembrokeBend([x, , z]: Vec) {
+  return x >= 108 && x <= 135 && z >= 165 && z <= 198 && x + z >= 297 && x + z <= 309
+}
+
 /** Absolute upward faces for the static character collider. */
 export function eachPavementTriangle(emit: Emit) {
   const { points, core } = (pavements ??= indexPavements())
@@ -221,6 +228,10 @@ export function eachPavementTriangle(emit: Emit) {
     const a = vertex(i),
       b = vertex(i + 3),
       c = vertex(i + 6)
+    if (pembrokeBend(a) && pembrokeBend(b) && pembrokeBend(c)) {
+      drapeTriangle(a, b, c, emit)
+      continue
+    }
     // Resolve the 18 cm kerbs opposite Mill Pond where long mitres
     // cross the 1 m bank inset and the Granta Place turn.
     const width = a[0] > -101 && a[0] < -70 && a[2] > 268 && a[2] < 330 ? 0.15 : 0.5
