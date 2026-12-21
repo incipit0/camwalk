@@ -13,7 +13,7 @@ import { districts } from './Architecture'
 import { inSections } from './kit'
 import { useTravelTransition } from '../travelTransition'
 import { DistrictStream } from './districtStream'
-import { cameraRoutes, DistrictPlan, showPhoto } from './districtPlan'
+import { cameraRoutes, DistrictPlan, showPhoto, stagePhoto, type ArrivalPhotos } from './districtPlan'
 import { progressiveTextures } from './textureDetail'
 import { usePrepareShader } from './Optics'
 import { prepareLamps } from './streetLights'
@@ -219,6 +219,14 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
   const drawn = useRef(false)
   const [view, setView] = useState(plan.current)
   const { centre: at, packs } = view
+  const [landing, setLanding] = useState<ArrivalPhotos>()
+  // Mount each staged group hidden. Keep its materials and image
+  // requests in place when the real neighbourhood crosses into view.
+  function layer(name: Parameters<typeof showPhoto>[1], content: ReactNode) {
+    const visible = showPhoto(view, name)
+    if (!visible && !landing?.names.includes(name)) return null
+    return <group visible={visible}>{content}</group>
+  }
   useLayoutEffect(() => {
     setView(plan.current)
     stream.select(plan.current.wanted)
@@ -242,6 +250,10 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
         setView(next)
     }
     const target = progressiveTextures && !gl.xr.isPresenting ? effect?.destination : undefined
+    if (target || landing) {
+      const photos = stagePhoto(plan.current, target, performance.now(), landing)
+      if (photos !== landing) setLanding(photos)
+    }
     // Give the current view first use of the budget during the lift.
     const until = target ? performance.now() + 3 : 0
     stream.buildPending(progressiveTextures ? 5 : Infinity, x, z, camera)
@@ -268,22 +280,22 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
       <Model paint={kings} />
       <ChapelPhoto />
       <MarketPhoto />
-      {showPhoto(view, 'sidneyCollege') && <SidneyCollege />}
-      {showPhoto(view, 'northSidney') && <NorthSidney />}
-      {showPhoto(view, 'southernSidney') && <SouthernSidney />}
-      {showPhoto(view, 'benet') && <BenetStreet />}
-      {showPhoto(view, 'trinity') && <TrinityPhoto />}
-      {showPhoto(view, 'queens') && <QueensPhoto />}
+      {layer('sidneyCollege', <SidneyCollege />)}
+      {layer('northSidney', <NorthSidney />)}
+      {layer('southernSidney', <SouthernSidney />)}
+      {layer('benet', <BenetStreet />)}
+      {layer('trinity', <TrinityPhoto />)}
+      {layer('queens', <QueensPhoto />)}
       <Suspense fallback={null}>
         <ParadePhoto />
       </Suspense>
-      {showPhoto(view, 'oldCavendish') && <OldCavendish />}
+      {layer('oldCavendish', <OldCavendish />)}
       <CorpusClock />
       <Model paint={stMary} />
       <Model paint={stalls} />
       <Model terrain paint={riverside} />
       {view.wanted.has(xuDistrict) && <XuMemorial />}
-      {showPhoto(view, 'millLane') && <MillLane />}
+      {layer('millLane', <MillLane />)}
       <River />
       <RiverBirds />
       <GroundShadows />

@@ -7,6 +7,7 @@ import {
   onArrivalFrame,
   presentArrival,
   showPhoto,
+  stagePhoto,
   sidneyDisplayDelay,
 } from '../../client/src/three/districtPlan'
 import { detailCatalogue } from '../../client/src/three/blocks/detailPacks'
@@ -30,6 +31,34 @@ function cell(x: number, z = 0) {
     paint() {},
   }
 }
+
+test('A lift starts the nearest missing photo layers at intervals without revealing them', () => {
+  const origin = { x: -108, z: 269 }
+  const target = { x: 210, z: -239 }
+  const { current } = new DistrictPlan([], [], origin)
+  const first = stagePhoto(current, target, 10)!
+  assert.deepEqual(first.names, ['southernSidney'])
+  assert.equal(showPhoto(current, 'southernSidney'), false)
+  assert.equal(stagePhoto(current, target, 119, first), first)
+  const second = stagePhoto(current, target, 120, first)!
+  assert.deepEqual(second.names, ['southernSidney', 'northSidney'])
+  const last = stagePhoto(current, target, 231, second)!
+  assert.deepEqual(last.names, ['southernSidney', 'northSidney', 'sidneyCollege'])
+  assert.equal(stagePhoto(current, target, 840, last), last)
+  assert.equal(stagePhoto(current, undefined, 98, first), undefined)
+  const here = stagePhoto(current, origin, 130, second)!
+  assert.deepEqual(here.names, [])
+  assert.equal(here.next, Infinity)
+  const another = stagePhoto(current, { ...target }, 132, second)!
+  assert.deepEqual(another.names, first.names)
+  // There are four eligible elevations within 160 metres of this point.
+  const corner = { x: 165, z: -266 }
+  let capped: ReturnType<typeof stagePhoto>
+  for (let now = 0; now < 500; now += 112) capped = stagePhoto(current, corner, now, capped)
+  assert.deepEqual(capped?.names, ['northSidney', 'sidneyCollege', 'southernSidney'])
+  const outside = stagePhoto(current, { x: 233, z: -45 }, 16)!
+  assert.deepEqual(outside.names, [])
+})
 
 test('A small garden streams at its old boundary and stays out of the opening view', () => {
   const garden = { ...cell(-252.74, 35.77), radius: 208 }

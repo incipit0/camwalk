@@ -127,6 +127,33 @@ export function showPhoto(view: Plan, name: Photo) {
   return margin(name, view.centre) < 0 || view.early.includes(name)
 }
 
+// Start the nearest missing frontages one at a time during the lift.
+// Limit the overlap with the current street, even with a slow download.
+export type ArrivalPhotos = { target: Point; names: readonly Photo[]; next: number }
+export function stagePhoto(
+  view: Plan,
+  target: Point | undefined,
+  now: number,
+  previous?: ArrivalPhotos
+): ArrivalPhotos | undefined {
+  if (!target) return
+  if (previous?.target === target && now < previous.next) return previous
+  const active = previous?.target === target ? previous.names : none
+  let pick: Photo | undefined
+  let limit = 160
+  for (const name of names) {
+    if (showPhoto(view, name) || active.includes(name)) continue
+    const [x, z] = photos[name],
+      distance = Math.hypot(x - target.x, z - target.z)
+    if (distance < limit) {
+      pick = name
+      limit = distance
+    }
+  }
+  const list = pick ? [...active, pick] : active
+  return { target, names: list, next: pick && list.length < 3 ? now + 110 : Infinity }
+}
+
 export class DistrictPlan {
   current: Plan
   private last: Point
