@@ -9,6 +9,7 @@ import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src
 
 // Exercise the local guide even when the developer has configured a live API key.
 process.env.OPENAI_API_KEY = ''
+process.env.CAMWALK_PIP_DAILY_LIMIT = '10'
 const world = createWorld(':memory:', undefined, {
   google: {
     clientId: 'browser-test',
@@ -1298,6 +1299,39 @@ try {
     assert.equal(await teammatePip.count(), 0)
     await a.keyboard.press('Escape')
     await pip.waitFor({ state: 'hidden' })
+  }
+
+  // Exercise the real controls and Socket.IO server, with only the provider stubbed.
+  const localFetch = globalThis.fetch
+  const questions: string[] = []
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses')
+    assert.equal(typeof init?.body, 'string')
+    const input = JSON.parse(JSON.parse(String(init!.body)).input)
+    questions.push(input.asker.name)
+    if (questions.length === 2) assert.equal(input.conversation.at(-1).question, 'Which chapel?')
+    const text = 'Team reply ' + questions.length
+    return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text }] }] })
+  }
+  process.env.OPENAI_API_KEY = 'browser-test-only'
+  try {
+    await a.keyboard.press('p')
+    const ask = pip.getByRole('textbox', { name: 'Ask Pip' })
+    const teammateAsk = teammatePip.getByRole('textbox', { name: 'Ask Pip' })
+    await teammateAsk.fill('Which chapel?')
+    await teammateAsk.press('Enter')
+    await pip.getByText('(Charlie) Team reply 1', { exact: true }).waitFor()
+    await teammatePip.getByText('Team reply 1', { exact: true }).waitFor()
+    await ask.fill('When was it built?')
+    await ask.press('Enter')
+    await teammatePip.getByText('(Rowan) Team reply 2', { exact: true }).waitFor()
+    assert.deepEqual(questions, ['Charlie', 'Rowan'])
+    await teammatePip.getByRole('button', { name: 'Close Pip' }).click()
+    await pip.getByRole('button', { name: 'Close Pip' }).click()
+    console.log('Team Pip answered both askers and retained their conversation across panels.')
+  } finally {
+    process.env.OPENAI_API_KEY = ''
+    globalThis.fetch = localFetch
   }
   assert.equal(await a.getByRole('button', { name: 'Drop item' }).count(), 0)
   assert.equal(await b.getByRole('button', { name: 'Drop item' }).count(), 0)

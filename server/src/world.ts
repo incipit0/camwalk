@@ -137,9 +137,9 @@ export function createWorld(
   const io = new Server<ClientEvents, ServerEvents>(http)
   const rooms = new Map<string, Room>()
   const guests = new Map<string, Guest>()
-  const pip = pipVisits(io, guests, (guest, active) => {
+  const pip = pipVisits(io, guests, (guest, active, ai) => {
     const peers = io.to(guest.room.code)
-    peers.emit('pipVisit', guest.player.id, active)
+    peers.emit('pipVisit', guest.player.id, active, ai)
     if (active) peers.emit('effect', guest.player.id, 'bell')
   })
   // Count accepted players across walks and lobbies, excluding home-screen connections.
@@ -168,7 +168,7 @@ export function createWorld(
   }
   function addMember(room: Room, player: Player, inviter?: Player) {
     // A new teammate must never inherit an earlier conversation or a pending answer.
-    for (const member of room.members) if (member.pip) pip.leave(member.id)
+    pip.endSession(room)
     if (inviter && room.startNearby) {
       delete room.startNearby
       // The host stays in this walk. Route their existing mic state to Team.
@@ -703,7 +703,7 @@ export function createWorld(
         audience(guest).emit('effect', player.id, 'sip')
       })
       function leaveRoom(reason?: string) {
-        pip.leave(player.id)
+        pip.endSession(room)
         finishLift()
         clearRizz()
         room.members = room.members.filter((m) => m !== player)

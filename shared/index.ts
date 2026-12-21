@@ -150,7 +150,8 @@ export type PipTurn =
   | { kind: 'question'; text: string; view?: PipGaze }
   | { kind: 'speech'; audio: Uint8Array; view?: PipGaze }
 export type PipUpdate =
-  | { kind: 'answer' | 'error'; text: string }
+  | { kind: 'answer'; text: string; name?: string }
+  | { kind: 'error'; text: string }
   | { kind: 'thinking' | 'ended' | 'left' | 'private' | 'offline' }
   | { kind: 'reset'; revision: number }
   | { kind: 'listening'; active: boolean }
@@ -262,10 +263,9 @@ export interface ClientEvents {
   signal: (id: string, data: Signal) => void
 }
 export interface ServerEvents {
-  pipVisit: (id: string, active: boolean) => void
+  pipVisit: (id: string, active: boolean, ai?: boolean) => void
   pipInvite: (invite: PipInvite, active: boolean) => void
   pipUpdate: (id: string, update: PipUpdate) => void
-  pipLook: (id: string, reply: (view?: PipGaze) => void) => void
   fleet: (boats: PuntState[]) => void
   friendsChanged: () => void
   warp: (point: Pose) => void

@@ -18,11 +18,25 @@ import {
 import { localStory } from './concierge'
 import { askPip, pipAIReady, PipAccessError, transcribePip, validPipAudio } from './pipAI'
 import { pipBudget } from './pipBudget'
+import { PipMemory, type PipScene } from './pipMemory'
 import { clientAddress } from './clientAddress'
 
 type Walker = { player: Player; room: Room; microphone?: boolean }
 type Connection = Socket<ClientEvents, ServerEvents>
-type Turn = { socket: Connection; turn: Exclude<PipTurn, { kind: 'story' }> }
+type Turn = {
+  visit: Visit
+  player: Player
+  scene: PipScene
+  story: string
+  turn: PipTurn
+  revision: number
+}
+type Session = {
+  memory: PipMemory
+  spoken: Set<Visit>
+  pending: Turn[]
+  active?: Visit
+}
 type Visit = {
   host: Walker
   socket: Connection
@@ -34,8 +48,7 @@ type Visit = {
   revision: number
   ai: boolean
   speaking: Set<string>
-  history: { role: 'user' | 'assistant'; text: string }[]
-  pending: Turn[]
+  session: Session
   request?: AbortController
   lastVoiceFallback?: number
   idle: number
@@ -61,39 +74,46 @@ function gaze(player: Player, view?: PipGaze): PipGaze {
 export function pipVisits<G extends Walker>(
   io: Server<ClientEvents, ServerEvents>,
   guests: ReadonlyMap<string, G>,
-  show: (guest: G, active: boolean) => void
+  show: (guest: G, active: boolean, ai?: boolean) => void
 ) {
   const budget = pipBudget()
+  // Room is broadcast to clients. Keep the conversation strictly server-side.
+  const sessions = new WeakMap<Room, Session>()
   const visits = new Map<string, Visit>()
   const joined = new Map<string, Visit>()
   function send(v: Visit, update: PipUpdate) {
     io.to([...v.members.keys()]).emit('pipUpdate', v.invite.id, update)
   }
-  function answer(v: Visit, text: string) {
+  function answer(v: Visit, text: string, player = v.host.player) {
     v.idle = Date.now() + pipIdleMs
-    send(v, { kind: 'answer', text })
+    send(v, player === v.host.player ? { kind: 'answer', text } : { kind: 'answer', text, name: player.name })
     // A guest has a room of one. Pip replies always stay within the current walk.
     io.to(v.host.room.code).emit('chat', {
       id: randomUUID(),
       by: 'pip',
       scope: 'team',
-      pipOwner: v.socket.id,
-      name: v.host.player.name,
+      pipOwner: player.id,
+      name: player.name,
       text,
     })
   }
-  function remember(v: Visit, question: string, text: string) {
-    v.history.push({ role: 'user', text: question }, { role: 'assistant', text })
-    v.history = v.history.slice(-8)
-    answer(v, text)
-  }
-  // A new audience starts a fresh conversation. Never carry earlier remarks,
-  // queued audio or a response in flight over a change of participants.
-  function reset(v: Visit) {
+  function cancel(v: Visit) {
     v.request?.abort()
-    v.request = undefined
-    v.pending.length = 0
-    v.history.length = 0
+    v.session.pending = v.session.pending.filter((item) => item.visit !== v)
+  }
+  // Changes to a listening group revoke outstanding uploads. Once speech has
+  // informed replies, the summary and follow-ups can contain it too.
+  function reset(v: Visit) {
+    cancel(v)
+    const s = v.session
+    if (s.spoken.has(v)) {
+      s.memory = new PipMemory()
+      s.spoken.clear()
+      if (s.active && s.active !== v) {
+        s.active.request?.abort()
+        send(s.active, { kind: 'error', text: 'The listening group changed. Please ask again.' })
+      }
+    }
     v.speaking.clear()
     send(v, { kind: 'reset', revision: ++v.revision })
   }
@@ -106,6 +126,7 @@ export function pipVisits<G extends Walker>(
     io.to(id).emit('pipUpdate', v.invite.id, { kind: 'left' })
   }
   function stopSharing(v: Visit) {
+    if (!v.sharing) return
     v.sharing = false
     for (const id of v.offers) withdraw(v, id)
     for (const id of v.members.keys()) if (id !== v.socket.id) remove(v, id)
@@ -123,8 +144,8 @@ export function pipVisits<G extends Walker>(
     clearInterval(v.timer)
     visits.delete(v.invite.id)
     joined.delete(id)
-    v.request?.abort()
-    v.pending.length = 0
+    cancel(v)
+    v.session.spoken.delete(v)
     for (const peer of v.offers) withdraw(v, peer)
     send(v, { kind: expired ? 'ended' : 'left' })
     for (const peer of v.members.keys()) joined.delete(peer)
@@ -167,7 +188,13 @@ export function pipVisits<G extends Walker>(
   }
   function refresh(v: Visit) {
     if (!check(v)) return
-    if (v.ai && !v.request && !v.pending.length && (!budget.available() || !pipAIReady())) offline(v)
+    if (
+      v.ai &&
+      !v.request &&
+      !v.session.pending.some((item) => item.visit === v) &&
+      (!budget.available() || !pipAIReady())
+    )
+      offline(v)
     if (!v.sharing) return
     for (const peer of v.offers) {
       if (joined.has(peer) || !compatible(v, peer) || v.members.size >= teamSize) withdraw(v, peer)
@@ -180,53 +207,46 @@ export function pipVisits<G extends Walker>(
     }
   }
 
-  async function next(v: Visit) {
-    if (v.request || !check(v)) return
-    const item = v.pending.shift()
+  // Serialize independent panels on the same walk, including local stories.
+  async function next(s: Session) {
+    if (s.active) return
+    const item = s.pending.shift()
     if (!item) return
-    const { socket, turn } = item
+    const { visit: v, player, scene, story, turn, revision } = item
+    s.active = v
     const controller = (v.request = new AbortController())
     const { signal } = controller
-    send(v, { kind: 'thinking' })
     try {
-      const player = v.host.player
-      const location = zones[player.zone]
-      const state = player.punt ? 'in a punt' : player.seated ? 'seated' : 'on foot'
-      const story = localStory(player)
-      const pose = { ...player }
-      // Only the summoner supplies the view, even when a friend is speaking.
-      const view = gaze(
-        pose,
-        socket === v.socket
-          ? turn.view
-          : await v.socket
-              .timeout(1200)
-              .emitWithAck('pipLook', v.invite.id)
-              .catch(() => undefined)
-      )
-      if (!check(v) || signal.aborted) return
+      if (!check(v) || signal.aborted || revision !== v.revision) return
+      if (turn.kind === 'story') {
+        s.memory.remember(scene, 'Tell a short story.', { answer: story })
+        answer(v, story, player)
+        return
+      }
+      if (!v.ai) return answer(v, pipUnavailable, player)
+      send(v, { kind: 'thinking' })
       const question =
         turn.kind === 'speech'
-          ? (socket === v.socket ? 'Summoner' : 'Other walker') +
-            ' says ' +
-            (await transcribePip(turn.audio, 'audio/wav', signal))
+          ? await transcribePip(turn.audio, 'audio/wav', signal)
           : turn.kind === 'question'
             ? turn.text
             : 'What am I looking at?'
       if (!check(v) || signal.aborted) return
-      const text = await askPip({ location, state, story, view, conversation: v.history }, question, signal)
-      if (check(v) && !signal.aborted) remember(v, question, text)
+      const reply = await askPip({ ...scene, story, ...s.memory.context() }, question, signal)
+      if (!check(v) || signal.aborted) return
+      s.memory.remember(scene, question, reply)
+      if (turn.kind === 'speech') s.spoken.add(v)
+      answer(v, reply.answer, player)
     } catch (error) {
       if (!check(v) || signal.aborted) return
       if (error instanceof PipAccessError) {
         offline(v)
-        answer(v, pipUnavailable)
+        answer(v, pipUnavailable, player)
       } else send(v, { kind: 'error', text: 'I missed that. Try again, or pick a short story.' })
     } finally {
-      if (v.request === controller) {
-        v.request = undefined
-        void next(v)
-      }
+      v.request = undefined
+      s.active = undefined
+      void next(s)
     }
   }
   function connect(socket: Connection, guest: G) {
@@ -237,6 +257,11 @@ export function pipVisits<G extends Walker>(
       if (typeof reply !== 'function') return
       if (joined.has(sid)) return reply(false)
       const id = randomUUID()
+      let session = sessions.get(guest.room)
+      if (!session) {
+        session = { memory: new PipMemory(), spoken: new Set(), pending: [] }
+        sessions.set(guest.room, session)
+      }
       const v: Visit = {
         socket,
         host: guest,
@@ -245,8 +270,7 @@ export function pipVisits<G extends Walker>(
         offers: new Set(),
         speaking: new Set(),
         sharing: false,
-        history: [],
-        pending: [],
+        session,
         revision: 0,
         ai: pipAIReady() && budget.available(),
         idle: Date.now() + pipIdleMs,
@@ -256,7 +280,7 @@ export function pipVisits<G extends Walker>(
       visits.set(id, v)
       joined.set(sid, v)
       player.pip = true
-      show(guest, true)
+      show(guest, true, v.ai)
       reply({ id, ai: v.ai })
     })
     socket.on('pipClose', (id) => {
@@ -322,20 +346,17 @@ export function pipVisits<G extends Walker>(
       if (!v || !check(v) || v.revision !== revision || !v.members.has(sid) || !turn) return
       if (turn.kind === 'speech') {
         if (!v.sharing || !validPipAudio(turn.audio)) return
-      } else {
-        if (socket !== v.socket || v.request) return
-        if (turn.kind === 'story') {
-          const text = localStory(player)
-          remember(v, 'Tell a short story.', text)
-          return
-        }
-        if (turn.kind === 'question') {
-          if (typeof turn.text !== 'string' || !turn.text.trim() || turn.text.length > 300) return
-        } else if (turn.kind !== 'view') return
+      } else if (turn.kind === 'question') {
+        if (typeof turn.text !== 'string' || !turn.text.trim() || turn.text.length > 300) return
+      } else if (turn.kind !== 'story' && turn.kind !== 'view') return
+      if (turn.kind !== 'story' && !v.ai) return answer(v, pipUnavailable, player)
+      const s = v.session
+      if (s.pending.length >= teamSize || s.pending.filter((item) => item.visit === v).length >= 2) {
+        if (turn.kind !== 'speech')
+          socket.emit('pipUpdate', id, { kind: 'error', text: 'Pip is busy. Please try again shortly.' })
+        return
       }
-      if (!v.ai) return answer(v, pipUnavailable)
-      if (v.pending.length >= 2) return
-      if (!budget.allow(ip)) {
+      if (turn.kind !== 'story' && !budget.allow(ip)) {
         socket.emit('pipUpdate', id, {
           kind: 'error',
           text: 'I need a break. Short stories are still available.',
@@ -343,13 +364,26 @@ export function pipVisits<G extends Walker>(
         return
       }
       v.idle = Date.now() + pipIdleMs
-      v.pending.push({ socket, turn })
-      void next(v)
+      // Snapshot the asker before queueing. Only labels and zoom come from the
+      // client. The accepted pose, identity, activity and story come from the server.
+      const scene: PipScene = {
+        asker: { name: player.name, slot: player.slot },
+        location: zones[player.zone],
+        state: player.punt ? 'in a punt' : player.seated ? 'seated' : 'on foot',
+        view: gaze(player, turn.kind === 'story' ? undefined : turn.view),
+        heading: Math.round(360 - (player.yaw * 180) / Math.PI) % 360,
+      }
+      if (s.active && turn.kind !== 'speech') send(v, { kind: 'thinking' })
+      s.pending.push({ visit: v, player, scene, story: localStory(player), turn, revision })
+      void next(s)
     })
   }
   return {
     connect,
-    leave,
+    endSession(room: Room) {
+      sessions.delete(room)
+      for (const member of room.members) if (member.pip) leave(member.id)
+    },
     voiceChanged(id: string) {
       const v = joined.get(id)
       if (v) refresh(v)

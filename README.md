@@ -51,11 +51,13 @@ Press **P** or tap the **Pip** bell at the bottom right to call your guide. Pres
 - **1 · Short story** picks a written story for your location. It works without an API key.
 - **2 · What am I looking at?** asks Pip to identify the view. Aim at the landmark first. Pip uses an estimate from the game camera, so the answer can be wrong. AI is off by default. In that mode, this choice and speech on a live mic trigger a temporary reply. Pip uses only the existing local speech indicator and sends no audio to OpenAI.
 
-On a team walk, Pip greets the caller by name and opens a dialog for the team. Only the caller sees the two choices. Teammates see replies such as **(Arvind)** Look west from King’s Parade… in the dialog and chat, even with voice off. They can close their own view without dismissing Pip for everyone. Guests and solo walkers have private visits. When someone joins your walk, active visits end so the new teammate cannot receive an answer from an earlier conversation.
+On a team walk, Pip greets the caller and opens a dialog for the team. With AI enabled, anyone can type in **Ask Pip** or choose **2** for their own view, even with voice off. Pip answers in order. The other walkers see the asker's name beside the reply in the dialog and team chat. Guests and solo walkers have private conversations.
 
-With AI enabled, you can type a follow-up in **Ask Pip** after either choice. To speak, turn on your mic and choose **Let Pip listen**. Each teammate can opt in to share their own speech for that visit, regardless of distance or voice channel. **Pip listening** appears during speech. Choose **Stop listening** to stop sharing your mic with Pip.
+To speak, turn on your mic and choose **Let Pip listen**. Each teammate can opt in to share their own speech for that visit, regardless of distance or voice channel. **Pip listening** appears during speech. Choose **Stop listening** to stop sharing your mic with Pip.
 
-For [AI replies](#enable-pip-ai), the server sends OpenAI the question, the caller’s in-game location and activity, an estimate of the camera view and nearby landmarks, the local story and up to eight recent messages from this visit. Each speaker who opts in also sends short clips from their own mic through the server for transcription. Screenshots and ordinary chat history stay out of the request.
+**What Pip remembers.** Reopen Pip to continue the same conversation. The server keeps up to eight recent exchanges in memory for the walk. When that fills up, the next AI reply also summarizes older exchanges. A summary can miss details. Anyone on the team can ask follow-ups, so keep questions suitable for the whole team. Joining or leaving the walk clears Pip’s context and cancels pending questions. Changes to the listening group during a visit also clear memory that includes speech. Past replies already shown in chat can still be visible to their recipients.
+
+For [AI replies](#enable-pip-ai), the server sends OpenAI the question, the asker's display name and team slot, their in-game position, heading, activity, estimated camera view, nearby landmarks, a local story and the conversation context. Each speaker who opts in also sends short clips through the server for transcription. Screenshots, account identifiers and ordinary chat history stay out of the request. CamWalk sets `store: false` for Responses. [OpenAI’s data retention rules](https://developers.openai.com/api/docs/guides/your-data) still apply to requests already sent.
 
 ## Cambridge map
 
@@ -164,7 +166,7 @@ Copy `.env.example` to `.env` at the repository root if you need to configure th
 
 ### Enable Pip AI
 
-Create an [OpenAI project API key](https://platform.openai.com/api-keys), set `OPENAI_API_KEY` and a positive `CAMWALK_PIP_DAILY_LIMIT` in the root `.env` and restart `npm run dev`. For a deployment, set the key in the server environment and restart Express. Keep the key out of browser code and version control. Leave it blank to use only the built-in guide.
+Create an [OpenAI project API key](https://platform.openai.com/api-keys) in the funded organization. Set `OPENAI_API_KEY` and a positive `CAMWALK_PIP_DAILY_LIMIT` in the root `.env` and restart `npm run dev`. During development the local key setting takes precedence, even when blank. Remove that line entirely to use a key from your shell. Keep the key out of browser code and version control. Set the limit to zero for the built-in guide alone. For the GCP VM, follow [Pip on the production VM](deploy/README.md#pip-on-the-production-vm).
 
 The server defaults to `OPENAI_MODEL=gpt-6-luna` for text replies and `OPENAI_TRANSCRIBE_MODEL=gpt-transcribe` for speech. To check the setup, call Pip with **P**, aim at a landmark, choose **2** and type a follow-up. Speech is optional.
 
@@ -178,7 +180,7 @@ For password accounts, sign in with either username or verified email. Both are 
 
 For local development, set the following values in the repository root `.env` and restart Express with `npm run dev`. For the VM, follow [production account setup](deploy/README.md#account-providers) before merging.
 
-- **Email** — [Verify a sender domain with Resend](https://resend.com/docs/dashboard/domains/introduction), then set `RESEND_API_KEY` to a sending-only key scoped to that domain and `CAMWALK_EMAIL_FROM` to a sender such as `CamWalk <accounts@mail.camwalk.app>`. Resend receives the destination address and verification message. Keep the key out of Git and the browser.
+- **Email** — [Verify a sender domain with Resend](https://resend.com/docs/dashboard/domains/introduction), then set `RESEND_API_KEY` to a sending-only key scoped to that domain and `CAMWALK_EMAIL_FROM` to a sender such as `CamWalk <accounts@example.org>`. Resend receives the destination address and verification message. Keep the key out of Git and the browser.
 - **Google** — [Create a Google web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) with the exact authorised JavaScript origins you use, such as `http://localhost:5173`, `http://localhost:3001` and `https://camwalk.app`. Set `GOOGLE_CLIENT_ID` to the public client ID. The server [verifies the ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) and identifies returning players by Google subject. No client secret is needed.
 
 With neither provider configured, new registration is unavailable. Guest walks and existing password sign-ins still work. For an isolated browser check without credentials, run `npm run test:accounts`. This uses a temporary in-memory database, a simulated inbox and a Google test double. No email is sent. Real delivery and Google consent still need a check in the configured environment.

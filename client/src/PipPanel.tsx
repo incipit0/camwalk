@@ -14,7 +14,6 @@ type Props = {
   close: () => void
   choose?: (choice: 1 | 2) => void
   share: () => void
-  join?: () => void
   followUp?: (text: string) => void
 }
 
@@ -30,7 +29,6 @@ export function PipPanel({
   close,
   choose,
   share,
-  join,
   followUp,
 }: Props) {
   const [draft, setDraft] = useState('')
@@ -41,7 +39,7 @@ export function PipPanel({
     disabled: 'Microphone unavailable',
     asking: 'Waiting for microphone permission…',
     off: 'Turn on your mic to talk to Pip',
-    live: 'OpenAI processes speech. ' + (team ? 'Your team sees replies.' : 'Only you see replies.'),
+    live: 'OpenAI also processes speech you share.',
   }
 
   // On short screens a player may have scrolled down to the follow-up form.
@@ -105,17 +103,13 @@ export function PipPanel({
             )}
           </>
         )}
-        {join && (
-          <footer>
-            <span id={detail}>Share your own speech with OpenAI.</span>
-            <button onClick={join} aria-describedby={detail}>
-              <Mic size={16} /> Let Pip listen
-            </button>
-          </footer>
-        )}
         {ai && (
           <footer>
-            <span id={detail}>{hint[mic]}</span>
+            <span id={detail}>
+              OpenAI receives your question and game view.{' '}
+              {team && 'Your team sees replies. Pip forgets when the team changes. '}
+              {hint[mic]}
+            </span>
             {mic === 'live' && (
               <button onClick={share} aria-describedby={detail}>
                 {sharing ? <MicOff size={16} /> : <Mic size={16} />}

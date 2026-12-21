@@ -98,8 +98,14 @@ export function HelpDialog({ close }: { close: () => void }) {
               ask about the view (<strong>2</strong>). Press <strong>P</strong> again to close Pip.
             </p>
             <p>
-              Your team sees replies. Solo replies are private. With AI on, type a follow-up or choose{' '}
-              <strong>Let Pip listen</strong> to send your own speech to OpenAI.
+              With AI on, anyone on the team can type a question or ask about their own view. OpenAI receives
+              the asker’s display name, question, game position and view. Choose <strong>Let Pip listen</strong>{' '}
+              to share your own speech.
+            </p>
+            <p>
+              Your team sees replies. Pip remembers the conversation until the team changes or the walk ends.
+              Changing who shares speech after a voice question also clears this memory. Solo replies are
+              private.
             </p>
           </section>
           <section>

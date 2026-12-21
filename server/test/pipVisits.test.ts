@@ -33,7 +33,8 @@ function update(socket: Walker, id: string, kind: PipUpdate['kind']) {
 async function visit(
   t: TestContext,
   group: 'solo' | 'team' | 'trio',
-  provider: 'offline' | 'limited' | number = 200
+  provider: 'offline' | 'limited' | number = 200,
+  beforeReply?: (signal: AbortSignal) => Promise<void>
 ) {
   for (const env of ['OPENAI_API_KEY', 'CAMWALK_PIP_DAILY_LIMIT']) {
     const original = process.env[env]
@@ -70,17 +71,22 @@ async function visit(
 
   const uploads: FormData[] = []
   const prompts: (PipContext & { question: string })[] = []
-  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    if (url === 'https://api.openai.com/v1/audio/transcriptions') {
+  const localFetch = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (endpoint: string, init: RequestInit) => {
+    if (endpoint.startsWith(url + '/')) return localFetch(endpoint, init)
+    if (endpoint === 'https://api.openai.com/v1/audio/transcriptions') {
       assert(init.body instanceof FormData)
       uploads.push(init.body)
       return Response.json({ text: 'How tall is it?' })
     }
-    assert.equal(url, 'https://api.openai.com/v1/responses')
+    assert.equal(endpoint, 'https://api.openai.com/v1/responses')
     assert(typeof init.body === 'string')
-    prompts.push(JSON.parse(JSON.parse(init.body).input))
+    const body = JSON.parse(init.body)
+    prompts.push(JSON.parse(body.input))
+    if (beforeReply) await beforeReply(init.signal!)
     if (typeof provider === 'number' && provider !== 200) return new Response('private', { status: provider })
-    const text = 'Answer ' + prompts.length
+    const answer = 'Answer ' + prompts.length
+    const text = body.text ? JSON.stringify({ answer, summary: 'Private walk summary' }) : answer
     return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text }] }] })
   })
   const seen: boolean[] = []
@@ -107,7 +113,7 @@ async function visit(
   assert.equal(opened.ai, typeof provider === 'number')
   const { id } = opened
   const share = (socket: Walker, muted: string[] = []) => socket.emitWithAck('pipShare', id, true, muted)
-  return { owner, peer, other, id, share, seen, prompts, uploads, chat, overheard }
+  return { owner, peer, other, id, share, seen, prompts, uploads, chat, overheard, url, host }
 }
 
 test('An exhausted provider account shares the temporary reply with the team without retrying', async (t) => {
@@ -127,6 +133,104 @@ test('An exhausted provider account shares the temporary reply with the team wit
     [pipUnavailable, pipUnavailable]
   )
   assert.deepEqual(overheard, [])
+})
+
+test('A team shares one ordered conversation across panels, recording the asker’s pose before queueing', async (t) => {
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const { owner, peer, other, id, prompts, chat, overheard } = await visit(t, 'team', 200, () => wait)
+  const second = await peer.emitWithAck('pipOpen')
+  assert.ok(second)
+  const a = update(owner, id, 'answer')
+  const b = update(peer, second.id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'question', text: 'Which chapel?', view })
+  await flush(owner)
+  const market = { ...spawn('market', 0), yaw: Math.PI / 2 }
+  peer.emit('move', market, true)
+  peer.emit('pipTurn', second.id, { kind: 'question', text: 'How far from me?', view })
+  peer.emit('move', spawn('parade', 0), true)
+  await flush(peer)
+  assert.equal(prompts.length, 1)
+  release()
+  await Promise.all([a, b])
+  assert.equal(prompts[1].asker.name, 'Jo')
+  assert.equal(prompts[1].heading, 270)
+  assert.equal(prompts[1].view.x, market.x)
+  assert.equal(prompts[1].conversation[0].asker.name, 'Ada')
+  assert.equal(prompts[1].conversation[0].question, 'Which chapel?')
+  assert.equal(prompts[1].conversation[0].answer, 'Answer 1')
+  assert.equal(JSON.stringify(prompts).includes(owner.id!), false)
+  owner.emit('pipClose', id)
+  peer.emit('pipClose', second.id)
+  await flush(peer)
+  const again = await owner.emitWithAck('pipOpen')
+  assert.ok(again)
+  const followup = update(owner, again.id, 'answer')
+  owner.emit('pipTurn', again.id, { kind: 'question', text: 'What was Jo looking at?' })
+  await followup
+  assert.equal(prompts[2].conversation[1].view.x, market.x)
+  assert.equal(prompts[2].conversation[1].asker.name, 'Jo')
+  await Promise.all([flush(peer), flush(other)])
+  assert.deepEqual(
+    chat.map((line) => line.name),
+    ['Ada', 'Jo', 'Ada']
+  )
+  assert.deepEqual(overheard, [])
+})
+
+test('Joining after all visits close clears both the summary and recent team memory', async (t) => {
+  const { owner, peer, id, prompts, chat, url, host } = await visit(t, 'team')
+  for (let i = 0; i < 9; i++) {
+    const answer = update(owner, id, 'answer')
+    owner.emit('pipTurn', id, { kind: 'question', text: 'Team question ' + i })
+    await answer
+  }
+  owner.emit('pipClose', id)
+  await Promise.all([flush(owner), flush(peer)])
+  assert.equal(prompts[8].earlier?.length, 5)
+  assert.equal(chat.at(-1)?.text, 'Answer 9')
+  assert.equal(JSON.stringify(chat).includes('Private walk summary'), false)
+  const newcomer = await joinWalker(url, 'Bob', host)
+  assert.equal(JSON.stringify(newcomer.room).includes('Team question'), false)
+  const next = await newcomer.socket.emitWithAck('pipOpen')
+  assert.ok(next)
+  const answer = update(newcomer.socket, next.id, 'answer')
+  newcomer.socket.emit('pipTurn', next.id, { kind: 'question', text: 'What did they say?' })
+  await answer
+  assert.equal(prompts[9].summary, undefined)
+  assert.deepEqual(prompts[9].conversation, [])
+})
+
+test('A departure aborts active work, discards queued turns and resets memory for those remaining', async (t) => {
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let request: AbortSignal | undefined
+  const { owner, peer, id, prompts } = await visit(t, 'team', 200, (signal) => {
+    request = signal
+    return wait
+  })
+  const story = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'story' })
+  await story
+  const left = update(owner, id, 'left')
+  owner.emit('pipTurn', id, { kind: 'view', view })
+  owner.emit('pipTurn', id, { kind: 'question', text: 'Queued' })
+  await flush(owner)
+  peer.disconnect()
+  await left
+  assert.equal(request?.aborted, true)
+  release()
+  const reopened = await owner.emitWithAck('pipOpen')
+  assert.ok(reopened)
+  const answer = update(owner, reopened.id, 'answer')
+  owner.emit('pipTurn', reopened.id, { kind: 'question', text: 'Fresh' })
+  await answer
+  assert.equal(prompts.length, 2)
+  assert.deepEqual(prompts[1].conversation, [])
 })
 
 test('Pip works without a key and closing a visit invalidates its ID', async (t) => {
@@ -217,7 +321,7 @@ test('Private follow-ups retain this visit’s answers and use the walker’s cu
   assert.match(prompts[1].location, /Market/)
   assert.equal(prompts[1].state, 'on foot')
   assert.equal(prompts[1].view?.x, market.x)
-  assert.equal(prompts[1].conversation?.at(-1)?.text, 'Answer 1')
+  assert.equal(prompts[1].conversation.at(-1)?.answer, 'Answer 1')
   await flush(other)
   assert.deepEqual(overheard, [])
 })
@@ -272,10 +376,27 @@ test('A guest can speak to Pip without inviting or accepting other Nearby walker
   assert.deepEqual(overheard, [])
 })
 
+test('A separate panel cannot erase spoken context by toggling an unused microphone', async (t) => {
+  const { owner, peer, id, share, prompts } = await visit(t, 'team')
+  owner.emit('voice', true, 'team', true)
+  assert.ok(await share(owner))
+  const reply = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'speech', audio: await speech(), view })
+  await reply
+  const panel = await peer.emitWithAck('pipOpen')
+  assert.ok(panel)
+  peer.emit('voice', true, 'team', true)
+  assert.ok(await peer.emitWithAck('pipShare', panel.id, true, []))
+  assert.ok(await peer.emitWithAck('pipShare', panel.id, false, []))
+  const followup = update(owner, id, 'answer')
+  owner.emit('pipTurn', id, { kind: 'question', text: 'What about its width?' })
+  await followup
+  assert.equal(prompts[1].conversation[0].question, 'How tall is it?')
+})
+
 test('Team Pip ignores speech captured before consent or for an earlier audience', async (t) => {
-  const { owner, peer, other, id, share, uploads, prompts, overheard } = await visit(t, 'team')
+  const { owner, peer, other, id, share, uploads, prompts, overheard, chat } = await visit(t, 'team')
   const audio = await speech()
-  owner.on('pipLook', (_, reply) => reply(view))
   owner.emit('voice', true, 'nearby', false)
   assert.equal(await share(owner), false)
   owner.emit('voice', true, 'nearby', true)
@@ -302,11 +423,26 @@ test('Team Pip ignores speech captured before consent or for an earlier audience
   assert.deepEqual(await listening, { kind: 'listening', active: true })
   peer.emit('pipSpeaking', id, false, 1)
   const answers = Promise.all([update(owner, id, 'answer'), update(peer, id, 'answer')])
-  peer.emit('pipTurn', id, { kind: 'speech', audio, view: { ...view, target: 'Wrong view' } }, 1)
+  const market = { ...spawn('market', 0), yaw: -Math.PI / 2, pitch: 0.3 }
+  peer.emit('move', market, true)
+  peer.emit('pipTurn', id, { kind: 'speech', audio, view: { ...view, target: 'Market fountain' } }, 1)
   const [a, b] = await answers
   assert.deepEqual(a, b)
   assert.match(prompts[0].question, /How tall is it/)
-  assert.equal(prompts[0].view?.target, view.target)
+  assert.deepEqual(a, { kind: 'answer', name: 'Jo', text: 'Answer 1' })
+  assert.deepEqual(prompts[0].asker, { name: 'Jo', slot: 1 })
+  assert.equal(prompts[0].view.target, 'Market fountain')
+  assert.equal(prompts[0].view.x, market.x)
+  assert.equal(prompts[0].view.pitch, market.pitch)
+  assert.equal(prompts[0].heading, 90)
+  assert.match(prompts[0].story, /Market/)
+  await flush(peer)
+  assert.equal(chat[0].pipOwner, peer.id)
+  assert.equal(chat[0].name, 'Jo')
+  const typed = update(owner, id, 'answer')
+  peer.emit('pipTurn', id, { kind: 'question', text: 'And over there?', view }, 1)
+  await typed
+  assert.equal(prompts[1].conversation[0].question, 'How tall is it?')
   await flush(other)
   assert.deepEqual(overheard, [])
   assert.equal(uploads.length, 1)
@@ -342,7 +478,6 @@ test('Live teammates keep sharing Pip across voice channels and distance until t
   peer.on('pipInvite', (invite, active) => {
     if (active) invites.push(invite.id)
   })
-  owner.on('pipLook', (_, reply) => reply(view))
   owner.emit('voice', true, 'team', true)
   peer.emit('voice', true, 'nearby', true)
   peer.emit('move', spawn('market', 0), true)
@@ -358,7 +493,7 @@ test('Live teammates keep sharing Pip across voice channels and distance until t
   await Promise.all([flush(owner), flush(peer)])
   const answer = update(owner, id, 'answer')
   peer.emit('pipTurn', id, { kind: 'speech', audio: await speech() }, 1)
-  assert.deepEqual(await answer, { kind: 'answer', text: 'Answer 1' })
+  assert.deepEqual(await answer, { kind: 'answer', text: 'Answer 1', name: 'Jo' })
   assert.equal(uploads.length, 1)
   await flush(other)
   assert.deepEqual(overheard, [])

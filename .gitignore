@@ -23,6 +23,9 @@ __pycache__/
 # Secrets & environment variables
 .env
 .env.local
+auth.env
+pip.env
+openai_api_key
 gha-creds-*.json
 
 # OS & editor clutter
