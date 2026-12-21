@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import {
   PackageOpen,
   CloudRain,
@@ -53,6 +53,7 @@ import { WalkersPanel } from './WalkersPanel'
 import { HelpButton, HelpDialog } from './ProjectLinks'
 import type { Place } from './three/layout'
 import { audioContext } from './sound'
+import { voiceVolume } from './audio/volume'
 import { servingCue, servingSound } from './audio/servingSound'
 import { streetSound, type Listening } from './audio/streetSound'
 import { tipCoins } from './three/life/tipCoins'
@@ -152,7 +153,8 @@ export function Walk({
       socket.off('servedFood', served)
     }
   }, [socket, servedAt, servedTo])
-  const talking = voice.speaking.size > 0 || voice.localSpeaking
+  const hearVoice = useSyncExternalStore(voiceVolume.subscribe, voiceVolume.audible)
+  const talking = voice.localSpeaking || (hearVoice && voice.speaking.size > 0)
   const mix = useRef<Listening>({ night, rain, talking })
   const fade = useRef<HTMLDivElement>(null)
   const effect = useMemo(
@@ -636,7 +638,15 @@ export function Walk({
       {open && typeof open === 'object' && (
         <MarketMenu stall={open} item={me.item} {...{ socket, close, notify }} />
       )}
-      {open === 'settings' && <CameraSettings value={preferences} onChange={setPreferences} close={close} />}
+      {open === 'settings' && (
+        <CameraSettings
+          value={preferences}
+          onChange={setPreferences}
+          sound={sound}
+          voice={voice.enabled}
+          close={close}
+        />
+      )}
       {open === 'help' && <HelpDialog close={close} />}
       {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {!me.playerId && open === 'walkers' && walkersPanel()}

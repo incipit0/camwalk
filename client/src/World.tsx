@@ -316,8 +316,8 @@ export function World({
           <div className="view-tools">
             <button
               className="tool"
-              title="Camera settings"
-              aria-label="Camera settings"
+              title="Camera and audio settings"
+              aria-label="Camera and audio settings"
               aria-haspopup="dialog"
               onClick={settings}
             >

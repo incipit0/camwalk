@@ -124,7 +124,7 @@
   cursor: pointer;
   touch-action: none;
 }
-#comfort-info + .camera-row {
+.camera-menu .fine + .camera-row {
   margin-top: 4px;
   border-top: 1px solid #dfbf82;
   padding-top: 12px;
@@ -699,7 +699,7 @@
   }
 }
 @media (max-width: 650px) {
-  /* Keep Help next to the camera settings gear in the last row. */
+  /* Keep Help next to the settings gear in the last row. */
   .utilities.tools {
     display: grid;
     grid-template-columns: repeat(3, 37px);

@@ -1,6 +1,7 @@
 import { voiceRadius, type Signal, type VoiceLink, type VoiceScope } from '@camwalk/shared'
 import type { Connection } from './App'
 import { listenToPip, type PipListener } from './audio/pipCapture'
+import { voiceVolume } from './audio/volume'
 
 type Meter = {
   analyser: AnalyserNode
@@ -263,7 +264,7 @@ export class VoiceRoom {
     const analyser = this.ctx.createAnalyser()
     analyser.fftSize = this.samples.length
     gain.gain.value = 0
-    analyser.connect(gain).connect(pan).connect(this.ctx.destination)
+    analyser.connect(gain).connect(pan).connect(voiceVolume.output(this.ctx))
     // Chromium needs a media element sink. Only the spatial mix is audible.
     const audio = new Audio()
     audio.muted = true

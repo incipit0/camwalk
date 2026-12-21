@@ -263,14 +263,14 @@ async function touchZoom(page: Page) {
 }
 
 async function cameraSettings(page: Page, observer: Page) {
-  const settings = page.getByRole('dialog', { name: 'Camera settings' })
+  const settings = page.getByRole('dialog', { name: 'Camera and audio settings' })
   const slider = settings.getByRole('slider', { name: 'Look sensitivity' })
-  await page.getByTitle('Camera settings').click()
+  await page.getByTitle('Camera and audio settings').click()
   await settings.waitFor()
   assert.equal(await settings.getByRole('switch').count(), 1)
   const comfort = settings.getByRole('switch', { name: 'Comfort Mode' })
   assert.equal(await comfort.getAttribute('aria-checked'), 'false')
-  assert.equal(await settings.getByRole('slider').count(), 2)
+  assert.equal(await settings.getByRole('slider').count(), 4)
   assert.equal(await settings.getByRole('slider', { name: 'Walking speed' }).inputValue(), '4')
   assert.equal(await slider.getAttribute('min'), '10')
   assert.equal(await slider.getAttribute('max'), '200')
@@ -297,7 +297,7 @@ async function cameraSettings(page: Page, observer: Page) {
   })
   await page.keyboard.press('Escape')
   await settings.waitFor({ state: 'hidden' })
-  await page.getByTitle('Camera settings').waitFor()
+  await page.getByTitle('Camera and audio settings').waitFor()
   assert.deepEqual(await input.jsonValue(), [false, true], 'Movement must resume as the dialog closes')
   await input.dispose()
   const poses = frames.get(observer)!
@@ -391,11 +391,11 @@ async function travel(page: Page, observer: Page) {
   const map = page.getByRole('dialog', { name: 'City map' })
   const stopped = page.getByRole('button', { name: 'Stop walking' })
   const speed = page.getByRole('slider', { name: 'Walking speed' })
-  await page.getByTitle('Camera settings').click()
+  await page.getByTitle('Camera and audio settings').click()
   assert.equal(await speed.inputValue(), '4')
   await speed.press('End')
   await page.keyboard.press('Escape')
-  await page.getByTitle('Camera settings').click()
+  await page.getByTitle('Camera and audio settings').click()
   assert.equal(await speed.inputValue(), '8')
   await page.keyboard.press('Escape')
 
@@ -877,7 +877,7 @@ async function publicVoice(listener: Page, poses: Pose[]) {
   await speaker.goto(home)
   await speaker.fill('#name', 'Alex')
   await speaker.getByRole('button', { name: 'Explore as guest' }).click()
-  await speaker.getByTitle('Camera settings').waitFor({ timeout: 90000 })
+  await speaker.getByTitle('Camera and audio settings').waitFor({ timeout: 90000 })
   for (const page of [listener, speaker]) {
     await page.getByTitle('Voice settings').filter({ hasText: 'Nearby' }).waitFor()
     const online = page.locator('.online-count')
@@ -1085,7 +1085,7 @@ try {
   })
   await guest.getByRole('button', { name: 'Explore as guest' }).click()
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
-  await guest.getByTitle('Camera settings').waitFor()
+  await guest.getByTitle('Camera and audio settings').waitFor()
   // The landing panorama is separate. In the walk the light, sky, shop
   // windows and projected elevations each use their own prepared textures.
   for (const source of [
@@ -1140,12 +1140,19 @@ try {
   await groundControls(guest, guestPoses, casts)
   casts.length = 0
   await guest.setViewportSize({ width: 375, height: 667 })
-  await guest.getByTitle('Camera settings').click()
-  const panel = guest.getByRole('dialog', { name: 'Camera settings' }).locator('.panel')
+  await guest.getByTitle('Camera and audio settings').click()
+  const panel = guest.getByRole('dialog', { name: 'Camera and audio settings' }).locator('.panel')
   await panel.waitFor()
-  assert.equal(await panel.getByRole('slider').count(), 2)
+  assert.equal(await panel.getByRole('slider').count(), 4)
   const sensitivity = panel.getByRole('slider', { name: 'Look sensitivity' })
   const speed = panel.getByRole('slider', { name: 'Walking speed' })
+  const gameVolume = panel.getByRole('slider', { name: 'Game volume' })
+  const voiceVolume = panel.getByRole('slider', { name: 'Voice volume' })
+  assert.equal(await gameVolume.inputValue(), '100')
+  assert.equal(await voiceVolume.inputValue(), '100')
+  await gameVolume.press('Home')
+  assert.equal(await voiceVolume.inputValue(), '100')
+  await voiceVolume.fill('65')
   const comfort = panel.getByRole('switch', { name: 'Comfort Mode' })
   await sensitivity.press('Home')
   await speed.press('ArrowRight')
@@ -1153,7 +1160,7 @@ try {
   await comfort.click()
   assert.equal(await sensitivity.inputValue(), '40')
   assert.equal(await speed.inputValue(), '2')
-  assert.deepEqual(await panel.locator('output').allTextContents(), ['40%', '2.0 m/s'])
+  assert.deepEqual(await panel.locator('output').allTextContents(), ['40%', '2.0 m/s', '0%', '65%'])
   assert.ok(await panel.evaluate((el) => el.scrollHeight <= el.clientHeight), 'Settings should fit on mobile')
   await guest.screenshot({ path: 'test-results/camera-settings-mobile.png' })
   await sensitivity.press('ArrowRight')
@@ -1165,7 +1172,7 @@ try {
   // Start the orbit and Blink checks from this session's first position.
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
   await waitUntil(() => guestPoses.length > 0, 'Missing first position after reloading the guest')
-  await guest.getByTitle('Camera settings').click()
+  await guest.getByTitle('Camera and audio settings').click()
   assert.equal(await comfort.getAttribute('aria-checked'), 'true')
   assert.equal(await sensitivity.inputValue(), '45')
   assert.equal(await speed.inputValue(), '2.5')
@@ -1173,8 +1180,15 @@ try {
   assert.equal(await comfort.getAttribute('aria-checked'), 'false')
   assert.equal(await sensitivity.inputValue(), '10')
   assert.equal(await speed.inputValue(), '4.5')
+  assert.equal(await gameVolume.inputValue(), '0')
+  assert.equal(await voiceVolume.inputValue(), '65')
+  assert.equal(await voiceVolume.getAttribute('aria-valuetext'), 'Off · 65%')
+  await gameVolume.press('End')
+  await voiceVolume.press('End')
   await guest.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden' })
+  await guest.getByTitle('Voice settings').filter({ hasText: 'Voice off' }).waitFor()
+  assert.deepEqual(await micState(guest), { requests: 0, live: false })
   // The voice check leaves the guest in a portrait phone viewport.
   await guest.setViewportSize(viewport)
   const blink = guest.getByRole('button', { name: 'Blink', exact: true })
@@ -1248,7 +1262,7 @@ try {
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
     await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
-    await page.getByTitle('Camera settings').waitFor()
+    await page.getByTitle('Camera and audio settings').waitFor()
   }
   await a.getByTitle('Friends', { exact: true }).filter({ hasText: '2/6' }).waitFor()
   await a.setViewportSize({ width: 375, height: 667 })
@@ -1355,7 +1369,7 @@ try {
     a.getByTitle('How to play'),
     a.getByTitle('Text chat'),
     a.getByLabel('Open city map'),
-    a.getByTitle('Camera settings'),
+    a.getByTitle('Camera and audio settings'),
     a.getByText('Eat · 2'),
   ]
   for (const element of hud) await element.waitFor()

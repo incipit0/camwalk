@@ -1,6 +1,7 @@
 import { marketStalls, type Item, type ServerEvents } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { decode, nextTake } from './recordings'
+import { gameVolume } from './volume'
 
 type Cue = 'bite' | 'sip'
 
@@ -56,7 +57,7 @@ export function servingSound(ctx: AudioContext, socket: Connection, player: stri
     const offset = (take + (cue === 'sip' ? 3 : 0)) * duration
     take = (take + step) % 3
     gain.gain.value = cue === 'bite' ? 0.115 : 0.105
-    node.connect(gain).connect(ctx.destination)
+    node.connect(gain).connect(gameVolume.output(ctx))
     active = node
     node.onended = () => {
       active = undefined

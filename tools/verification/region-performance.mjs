@@ -532,7 +532,7 @@ try {
     console.log(phase, { ...summary, images: entry.images.length })
     await writeFile(file, JSON.stringify(report, null, 2))
     if (phase === 'warm' && !values['entry-only']) {
-      await page.getByTitle('Camera settings').click()
+      await page.getByTitle('Camera and audio settings').click()
       await page.getByRole('slider', { name: 'Walking speed' }).press('End')
       await page.keyboard.press('Escape')
       report.travel = {

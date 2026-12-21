@@ -6,6 +6,7 @@ import { nextTake, recorded, type Recording } from './recordings'
 import { marketFocus, marketSound, type Excerpt, type MarketSource } from './marketSound'
 import { saxMusic } from './saxMusic'
 import { sampleRate, type Effect } from './synthesis'
+import { gameVolume } from './volume'
 
 type Site = Pick<Pose, 'x' | 'y' | 'z'>
 export type Listening = Conditions & {
@@ -92,7 +93,7 @@ function mixStreet(
   if (!samples.has('rizz')) void loadPixieDust(ctx, samples)
   const master = ctx.createGain()
   master.gain.value = 0
-  master.connect(ctx.destination)
+  master.connect(gameVolume.output(ctx))
   const musician = saxMusic(ctx, master)
   const active = new Map<AudioBufferSourceNode, AudioParam>()
   type Anchor = Recording | 'mary' | 'trinity'

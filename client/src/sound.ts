@@ -1,3 +1,5 @@
+import { gameVolume } from './audio/volume'
+
 let audio: AudioContext | undefined
 let enabled = localStorage.getItem('cc-sound') !== 'off'
 export const soundOn = () => enabled
@@ -31,7 +33,7 @@ export function chime(notes = [659, 988], length = 0.43) {
     volume.gain.setValueAtTime(0.0001, t)
     volume.gain.exponentialRampToValueAtTime(0.075, t + 0.018)
     volume.gain.exponentialRampToValueAtTime(0.0001, t + length)
-    oscillator.connect(volume).connect(ctx.destination)
+    oscillator.connect(volume).connect(gameVolume.output(ctx))
     oscillator.start(t)
     oscillator.stop(t + length + 0.01)
   })

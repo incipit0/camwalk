@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
+import { gameVolume, voiceVolume } from './audio/volume'
 
 type CameraValues = {
   sensitivity: number
@@ -32,10 +33,36 @@ export function loadCameraPreferences(): CameraPreferences {
 type Props = {
   value: CameraPreferences
   onChange: (next: CameraPreferences) => void
+  sound: boolean
+  voice: boolean
   close: () => void
 }
 
-export function CameraSettings({ value, onChange, close }: Props) {
+function VolumeSlider({ channel, enabled }: { channel: 'game' | 'voice'; enabled: boolean }) {
+  const volume = channel === 'game' ? gameVolume : voiceVolume
+  const percent = useSyncExternalStore(volume.subscribe, volume.percent)
+  const id = channel + '-volume'
+  const text = (enabled ? '' : 'Off · ') + percent + '%'
+  return (
+    <>
+      <div className="camera-row">
+        <label htmlFor={id}>{channel === 'game' ? 'Game volume' : 'Voice volume'}</label>
+        <output htmlFor={id}>{text}</output>
+      </div>
+      <input
+        type="range"
+        id={id}
+        min={0}
+        max={100}
+        value={percent}
+        aria-valuetext={text}
+        onChange={(e) => volume.set(e.target.valueAsNumber)}
+      />
+    </>
+  )
+}
+
+export function CameraSettings({ value, onChange, sound, voice, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!
@@ -57,14 +84,14 @@ export function CameraSettings({ value, onChange, close }: Props) {
     <dialog
       ref={dialog}
       className="camera-menu"
-      aria-label="Camera settings"
+      aria-label="Camera and audio settings"
       onCancel={close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
     >
       <div className="paper panel">
-        <button className="close" aria-label="Close camera settings" onClick={close}>
+        <button className="close" aria-label="Close settings" onClick={close}>
           <X />
         </button>
         <button
@@ -110,6 +137,9 @@ export function CameraSettings({ value, onChange, close }: Props) {
           onChange={(e) => save({ ...value, walkingSpeed: e.target.valueAsNumber })}
         />
         <p className="fine">Also sets your auto-walk pace. Hold Shift to go faster.</p>
+        <VolumeSlider channel="game" enabled={sound} />
+        <VolumeSlider channel="voice" enabled={voice} />
+        <p className="fine">Voice volume only affects what you hear. Your mic stays as you set it.</p>
       </div>
     </dialog>
   )

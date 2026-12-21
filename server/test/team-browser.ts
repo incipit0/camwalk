@@ -355,7 +355,7 @@ try {
   console.log('Separate lobbies, friend invitations, leader transfer, team chat and ready checks passed.')
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
-    await page.getByTitle('Camera settings').waitFor()
+    await page.getByTitle('Camera and audio settings').waitFor()
   }
   const bytes = await a.evaluate(() =>
     performance
@@ -654,7 +654,7 @@ try {
   const after = positions.get(a)!.at(-1)!
   assert(Math.hypot(after.x - host.x, after.z - host.z) < 0.2)
   assert(await sameScene())
-  await b.getByTitle('Camera settings').waitFor()
+  await b.getByTitle('Camera and audio settings').waitFor()
   assert(
     await a.locator('.team-count').evaluate((el) => {
       const toast = document.querySelector('.toast')
@@ -679,7 +679,7 @@ try {
   await button(a, 'Ready up').click()
   await button(b, 'Ready up').click()
   await button(a, 'Start walk').click()
-  await b.getByTitle('Camera settings').waitFor()
+  await b.getByTitle('Camera and audio settings').waitFor()
   await b.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   await b.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
   await b.getByTitle('Enable microphone').waitFor()

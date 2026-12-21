@@ -4,6 +4,7 @@ import { test, type TestContext } from 'node:test'
 import { marketStalls, rizzImpactMs, type Pose } from '@camwalk/shared'
 import { streetSound, type Listening } from '../../client/src/audio/streetSound'
 import { durations, sampleRate, synthesise } from '../../client/src/audio/synthesis'
+import { gameVolume, voiceVolume } from '../../client/src/audio/volume'
 import { saxCorner } from '../../client/src/three/life/saxCorner'
 import { reportStreetSound } from '../../client/src/three/life/sources'
 
@@ -19,6 +20,10 @@ const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
 class Param {
   value = 0
   target = { value: 0, at: 0, time: 0 }
+  cancelScheduledValues() {}
+  linearRampToValueAtTime(value: number) {
+    this.value = value
+  }
   setValueAtTime(value: number, at: number) {
     this.target = { value, at, time: 0 }
   }
@@ -119,7 +124,9 @@ async function setup(t: TestContext, start: Pose) {
       clips.push(source)
       return source
     },
-    createGain: () => new Gain(),
+    createGain() {
+      return Object.assign(new Gain(), { context: this })
+    },
     createBiquadFilter: () => Object.assign(new Output(), { Q: new Param(), frequency: new Param() }),
     createStereoPanner: () => Object.assign(new Output(), { pan: new Param() }),
   }
@@ -144,6 +151,32 @@ async function setup(t: TestContext, start: Pose) {
   return { clips, move, ctx, page, jump, stop, weather, orders, bed }
 }
 
+test('Game and voice levels stay independent of each other and the street mix', async (t) => {
+  const { ctx, move, weather, stop } = await setup(t, dock)
+  t.after(() => {
+    gameVolume.set(100)
+    voiceVolume.set(100)
+  })
+  const audio = ctx as unknown as AudioContext
+  const game = ctx.destination.input
+  assert.ok(game instanceof Gain && game.input instanceof Gain)
+  assert.equal(game.gain.value, 1)
+  gameVolume.set(35)
+  voiceVolume.set(60)
+  const voice = voiceVolume.output(audio)
+  assert.equal(voice.gain.value, 0.6, 'A new peer starts at the saved volume')
+  weather.talking = true
+  move(0.1)
+  assert.equal(game.input.gain.target.value, 0.21)
+  assert.equal(game.gain.value, 0.35)
+  voiceVolume.set(0)
+  assert.equal(voice.gain.value, 0)
+  assert.equal(game.gain.value, 0.35)
+  assert.equal(gameVolume.output(audio), game)
+  assert.equal(voiceVolume.output(audio), voice)
+  stop()
+})
+
 test('Travel crossfades the sax and river immediately and reuses the loop on return', async (t) => {
   const { ctx, clips, move, stop, weather, bed, jump } = await setup(t, sax)
   reportStreetSound('car', sax.x, sax.z, 8)
@@ -166,7 +199,7 @@ test('Travel crossfades the sax and river immediately and reuses the loop on ret
   assert.equal(song.end, undefined)
   weather.talking = true
   move(0.33, dock)
-  const master = ctx.destination.input
+  const master = ctx.destination.input?.input
   assert.ok(master instanceof Gain)
   assert.equal(master.gain.target.value, 0.21)
   move(0.81)
@@ -230,7 +263,7 @@ test('A frozen audio clock cannot replay a queued reply on resume, even after an
   orders.set(stall.id, Date.now() / 1000)
   move(0.08)
   const thanks = () => clips.filter((s) => s.buffer?.file.endsWith('/stalls.mp3') && s.when > 0.5)
-  const master = ctx.destination.input
+  const master = ctx.destination.input?.input
   assert.ok(master instanceof Gain)
   assert.equal(thanks().length, 1)
   ctx.state = 'suspended'

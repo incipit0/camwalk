@@ -127,6 +127,7 @@ export function HelpDialog({ close }: { close: () => void }) {
               <Headphones />
               Voice chat
             </h2>
+            <p>Use the gear to adjust game sounds and other walkers’ voices separately.</p>
             <p>
               Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic button
               turns on your mic. The green badge counts walkers within 25 m, even with mics off. Tap the online
