@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { build, disposeGroup, Kit, terrain } from '../../client/src/three/kit'
+import { releaseSharedTextures } from '../../client/src/three/materials'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
 function frustum(camera: T.Camera) {
@@ -11,6 +12,41 @@ function frustum(camera: T.Camera) {
     new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   )
 }
+
+test('Opaque Kit batches reuse their shadow material across district disposal', () => {
+  const first = build((k) => k.box(0, 1, 0, 1, 2, 1, 'metal:#999'))
+  const next = build((k) => {
+    k.box(0, 2, 0, 1, 4, 1, '#bbb')
+    k.box(0, 1, 1, 1, 1, 0.05, 'plateGlass:#fff')
+  })
+  const [post] = first.children
+  const [pier, pane] = next.children
+  assert.ok(post instanceof T.InstancedMesh)
+  assert.ok(pier instanceof T.InstancedMesh)
+  assert.ok(pane instanceof T.InstancedMesh)
+  assert.ok(post.castShadow && pier.castShadow)
+  const depth = post.customDepthMaterial
+  assert.ok(depth instanceof T.MeshDepthMaterial)
+  assert.equal(depth.depthPacking, T.RGBADepthPacking)
+  assert.equal(pier.customDepthMaterial, depth)
+  assert.equal(pane.customDepthMaterial, undefined)
+  let released = 0
+  const onRelease = () => released++
+  depth.addEventListener('dispose', onRelease)
+  try {
+    disposeGroup(first)
+    assert.equal(released, 0)
+    assert.equal(pier.customDepthMaterial, depth)
+    depth.map = new T.Texture()
+    disposeGroup(next)
+    assert.equal(released, 0)
+    releaseSharedTextures()
+    assert.equal(released, 1)
+    assert.equal(depth.map, null)
+  } finally {
+    depth.removeEventListener('dispose', onRelease)
+  }
+})
 
 test('Aligned and tilted fittings share a nested façade transform without reusing a previous rotation', () => {
   const turns = [0, -0.4, 0, 0.18, 0]

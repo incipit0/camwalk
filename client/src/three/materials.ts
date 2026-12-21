@@ -33,7 +33,14 @@ export function loaderTexture(map: T.Texture) {
   return map
 }
 
+// The shadow pass otherwise switches a single depth material between
+// plain meshes and coloured instances many times on each street.
+export const instanceDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
+
 export function releaseSharedTextures() {
+  // Three borrows the last caster’s map, which can outlive its district.
+  instanceDepth.map = null
+  instanceDepth.dispose()
   clearDormantPhotos()
   releaseSurfaceWear()
   for (const map of uploaded) map.dispose()

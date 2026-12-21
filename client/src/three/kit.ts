@@ -5,7 +5,7 @@ import { DrySurface } from './drySurface'
 import { StaticTiles } from './staticTiles'
 import type { GroundPoint } from './terrainDrape'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { surface } from './materials'
+import { surface, instanceDepth } from './materials'
 import { profiling } from './startup'
 import { progressiveTextures } from './textureDetail'
 import { prepareFittingDetail } from './fittingDetail'
@@ -714,6 +714,9 @@ export class Kit {
         })
         batch.castShadow = !['light', 'glass', 'leaded', 'plateGlass'].includes(finish)
         batch.receiveShadow = finish !== 'light'
+        // Cutouts still need the depth variant for their own alpha test.
+        if (batch.castShadow && !material.transparent && !material.alphaTest)
+          batch.customDepthMaterial = instanceDepth
         if (material.transparent) batch.computeBoundingSphere()
         else {
           fitBounds(batch)
