@@ -8,6 +8,28 @@ import { spawn } from '@camwalk/shared'
 const start = { x: 5.45, y: 0, z: -10 }
 const dock = { x: -108, y: 0.47, z: 268.8 }
 
+test('The lift snapshots the intended landing and releases it on arrival or cancellation', () => {
+  const fx = travelEffect()
+  const target = { ...dock, yaw: 1.2 }
+  const from = { ...start, yaw: 0.8 }
+  assert.ok(fx.rise(from, target, 0))
+  const saved = fx.destination
+  target.x += 20
+  target.yaw = 2.5
+  assert.deepEqual(saved, { x: dock.x, z: dock.z, yaw: 1.2 })
+  assert.equal(fx.rise(from, target, 50), false)
+  assert.equal(fx.destination, saved)
+  fx.clear()
+  assert.equal(fx.destination, undefined)
+  assert.ok(fx.rise(from, dock, 100))
+  assert.deepEqual(fx.destination, { x: dock.x, z: dock.z, yaw: from.yaw })
+  fx.land(from, target)
+  assert.equal(fx.destination, undefined)
+  const reduced = travelEffect(() => true)
+  assert.equal(reduced.rise(from, target, 0), false)
+  assert.equal(reduced.destination, undefined)
+})
+
 test('The column lifts from the departure paving and descends from full height on the first destination frame', () => {
   const fx = travelEffect()
   const moving = { ...dock }

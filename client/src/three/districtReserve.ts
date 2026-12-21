@@ -74,6 +74,10 @@ export class DistrictReserve {
     this.bytes -= entry.bytes
   }
 
+  has(district: District) {
+    return this.saved.has(district)
+  }
+
   take(district: District) {
     const entry = this.saved.get(district)
     if (!entry) return

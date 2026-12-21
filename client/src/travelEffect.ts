@@ -2,13 +2,14 @@ import { poseDistance, teleportDistance, type Pose } from '@camwalk/shared'
 import { visitorTeleports, lightRiseMs, lightFallMs } from './visitorTeleports'
 
 type Spot = Pick<Pose, 'x' | 'y' | 'z'>
+type Facing = Spot & { yaw?: number }
 
 export function travelEffect(reducedMotion = () => false, onLift?: () => () => void) {
   const visitors = visitorTeleports(reducedMotion)
   let cancelLift: (() => void) | undefined
   let spot: (Spot & { progress: number }) | undefined
   let start: number | undefined
-  let rising = false
+  let destination: { x: number; z: number; yaw: number } | undefined
   function visible(from: Spot, to: Spot) {
     return poseDistance(from, to) >= teleportDistance && !reducedMotion()
   }
@@ -17,7 +18,7 @@ export function travelEffect(reducedMotion = () => false, onLift?: () => () => v
     cancelLift = undefined
     spot = undefined
     start = undefined
-    rising = false
+    destination = undefined
   }
   return {
     visitors,
@@ -26,18 +27,21 @@ export function travelEffect(reducedMotion = () => false, onLift?: () => () => v
       return !!spot
     },
     get rising() {
-      return rising
+      return !!destination
     },
-    rise(from: Spot, to: Spot, now: number) {
-      if (rising || !visible(from, to)) return false
+    get destination() {
+      return destination
+    },
+    rise(from: Facing, to: Facing, now: number) {
+      if (destination || !visible(from, to)) return false
       spot = { x: from.x, y: from.y, z: from.z, progress: 0 }
-      rising = true
+      destination = { x: to.x, z: to.z, yaw: to.yaw ?? from.yaw ?? 0 }
       start = now
       cancelLift = onLift?.()
       return true
     },
     waiting(now: number) {
-      if (!rising || start === undefined) return false
+      if (!destination || start === undefined) return false
       // Allow a draw at the top before the next physics step changes place.
       // A suspended or unavailable renderer must not block the move.
       return spot?.progress !== 1 && now - start < lightRiseMs + 100
@@ -57,7 +61,7 @@ export function travelEffect(reducedMotion = () => false, onLift?: () => () => v
       if (!spot) return
       start ??= now
       const elapsed = now - start
-      if (rising) spot.progress = Math.min(1, elapsed / lightRiseMs)
+      if (destination) spot.progress = Math.min(1, elapsed / lightRiseMs)
       else {
         if (elapsed >= lightFallMs) return clear()
         spot.progress = 1 - elapsed / lightFallMs

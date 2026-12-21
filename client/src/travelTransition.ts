@@ -39,7 +39,7 @@ export function travelTransition(
     avatarOpacity: effect?.visitors.avatarOpacity ?? (() => 1),
     begin,
     reset,
-    depart(from: Pose, to: Pick<Pose, 'x' | 'y' | 'z'>) {
+    depart(from: Pose, to: Pick<Pose, 'x' | 'y' | 'z'> & { yaw?: number }) {
       if (!effect) return false
       if (phase !== 'requested') begin()
       return effect.rise(from, to, performance.now())

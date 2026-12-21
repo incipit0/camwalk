@@ -2,7 +2,7 @@ import { Group, PerspectiveCamera, type Camera } from 'three'
 import { beginBuild, build, disposeGroup, type Kit } from './kit'
 import { SignBudget, signVisibility } from './signFaces'
 import type { regionalDistricts } from './Region'
-import { DistrictReserve } from './districtReserve'
+import { districtBytes, DistrictReserve } from './districtReserve'
 
 export type District = {
   paint: (kit: Kit) => void
@@ -10,6 +10,8 @@ export type District = {
   distance: (x: number, z: number) => number
   detail?: (typeof regionalDistricts)[number]['detail']
 }
+
+type Landing = { x: number; z: number; yaw: number }
 
 type Entry = {
   district: District
@@ -33,7 +35,58 @@ export class DistrictStream {
   private lastX?: number
   private lastZ = 0
   private ahead?: Set<District>
+  private landing?: { target: Landing; jobs: Map<District, Entry>; bytes: number }
   private signBudget = new SignBudget()
+
+  // Prepare only sectioned, static buildings beside the intended landing.
+  // The eye can be a few metres behind the avatar. Include that margin
+  // around the 50 m arrival area and the 38 m sightline used below.
+  private nearby({ x, z, yaw }: Landing, blocks: readonly District[]) {
+    const forwardX = x - Math.sin(yaw) * 40
+    const forwardZ = z - Math.cos(yaw) * 40
+    const candidates: Entry[] = []
+    for (const district of blocks) {
+      if (!district.sections || district.detail || this.active.has(district) || this.recent.has(district))
+        continue
+      const near = district.distance(x, z)
+      const focus = district.distance(forwardX, forwardZ)
+      if (near <= 55 || focus <= 43) candidates.push({ district, priority: Math.min(near, 35 + focus) })
+    }
+    candidates.sort((a, b) => a.priority - b.priority)
+    return new Map(candidates.slice(0, 6).map((e) => [e.district, e]))
+  }
+
+  // Keep these off the current street, including its shadows and reflection.
+  // Only select() can admit a model, after the actual landing is confirmed.
+  prepareArrival(target: Landing | undefined, blocks: readonly District[], until: number) {
+    if (target !== this.landing?.target) {
+      this.clearLanding()
+      if (target) this.landing = { target, jobs: this.nearby(target, blocks), bytes: 0 }
+    }
+    if (!this.landing) return
+    for (const entry of this.landing.jobs.values()) {
+      if (entry.model) continue
+      if (performance.now() >= until) break
+      entry.advance ??= beginBuild(entry.district.sections!)
+      const model = entry.advance(until)
+      if (!model) break
+      entry.advance = undefined
+      const bytes = districtBytes(model)
+      if (this.landing.bytes + bytes > 12 * 1024 ** 2) {
+        this.landing.jobs.delete(entry.district)
+        disposeGroup(model)
+        break
+      }
+      entry.model = model
+      this.landing.bytes += bytes
+    }
+  }
+
+  private clearLanding() {
+    if (!this.landing) return
+    for (const { model } of this.landing.jobs.values()) if (model) disposeGroup(model)
+    this.landing = undefined
+  }
 
   private detach(model: Group) {
     this.root.remove(model)
@@ -73,9 +126,10 @@ export class DistrictStream {
 
   private enter(district: District) {
     if (this.active.has(district)) return
-    const entry: Entry = { district, priority: 0 }
+    const entry: Entry = this.landing?.jobs.get(district) ?? { district, priority: 0 }
+    this.landing?.jobs.delete(district)
     this.active.set(district, entry)
-    const model = this.recent.take(district)
+    const model = entry.model ?? this.recent.take(district)
     if (model) {
       this.root.add(model)
       entry.model = model
@@ -158,11 +212,13 @@ export class DistrictStream {
 
   // Detached models are outside the scene traversed on context loss.
   clearRecent() {
+    this.clearLanding()
     this.recent.clear()
     this.release()
   }
 
   dispose() {
+    this.clearLanding()
     this.select(new Set())
     this.release()
   }

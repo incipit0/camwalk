@@ -20,6 +20,110 @@ function block(painted: string[], name: string, at = 0): District {
   }
 }
 
+function shell(painted: string[], name: string, x: number, z = 0): District {
+  return {
+    distance: (a, b) => Math.hypot(x - a, z - b),
+    ...inSections(function* (k) {
+      block(painted, name).paint(k)
+      yield
+    }),
+  }
+}
+
+test('Prepare the arrival underfoot and ahead without drawing anything at the departure', () => {
+  const stream = new DistrictStream()
+  const built: string[] = []
+  const here = shell(built, 'here', 0)
+  const near = shell(built, 'near', 300)
+  const ahead = shell(built, 'ahead', 300, -72)
+  const behind = shell(built, 'behind', 300, 72)
+  const plain = block(built, 'unsectioned', 300)
+  const detail = detailCatalogue(new Set(['c']), {}, [{ ids: ['c'], load: async () => [shop('c')] }])
+  const changing = { ...near, detail: detail.tile([{ id: 'c' }]) }
+  assert.ok(changing.detail)
+  const blocks = [here, ahead, behind, changing, plain, near]
+  stream.select(new Set([here]))
+  stream.buildPending(Infinity)
+  const target = { x: 300, z: 0, yaw: 0 }
+  stream.prepareArrival(target, blocks, Infinity)
+  stream.prepareArrival(target, blocks, Infinity)
+  assert.deepEqual(built, ['here', 'near', 'ahead'])
+  assert.equal(stream.root.children.length, 1)
+  assert.equal(stream.hasArrivalCoverage(), true)
+  stream.select(new Set([near, ahead]))
+  stream.prepareArrival(undefined, blocks, 0)
+  assert.equal(stream.root.children.length, 2)
+  stream.buildPending(Infinity, 300, 0)
+  assert.equal(built.length, 3, 'both prepared shells are claimed without rebuilding')
+  stream.dispose()
+})
+
+test('A confirmed landing finishes a partial job underfoot with the same Kit', (t) => {
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  const stream = new DistrictStream()
+  const painted: string[] = []
+  const target = { x: 300, z: 0, yaw: 0 }
+  const district = {
+    distance: () => 0,
+    ...inSections(function* (k) {
+      block(painted, 'first').paint(k)
+      now += 4
+      yield
+      block(painted, 'last').paint(k)
+    }),
+  }
+  stream.prepareArrival(target, [district], 0)
+  assert.equal(painted.length, 0)
+  stream.prepareArrival(target, [district], 3)
+  assert.deepEqual(painted, ['first'])
+  assert.equal(stream.root.children.length, 0)
+  stream.select(new Set([district]))
+  stream.buildPending(0, 300, 0)
+  assert.deepEqual(painted, ['first', 'last'])
+  const batch = stream.root.children[0].children[0]
+  assert.ok(batch instanceof InstancedMesh)
+  assert.equal(batch.count, 2)
+  stream.dispose()
+})
+
+test('A redirect, cancellation and context loss drop unclaimed shells without changing the street', () => {
+  const stream = new DistrictStream()
+  const built: string[] = []
+  const target = { x: 300, z: 0, yaw: 0 }
+  const blocks = Array.from({ length: 9 }, (_, i) => shell(built, String(i), 300 + i))
+  stream.prepareArrival(target, blocks, Infinity)
+  assert.equal(built.length, 6)
+  stream.prepareArrival({ ...target, x: -300 }, blocks, Infinity)
+  stream.prepareArrival(target, blocks, Infinity)
+  assert.equal(built.length, 12)
+  stream.prepareArrival(undefined, blocks, 0)
+  stream.prepareArrival(target, blocks, Infinity)
+  assert.equal(built.length, 18)
+  stream.clearRecent()
+  stream.select(new Set([blocks[0]]))
+  assert.equal(stream.root.children.length, 0)
+  stream.buildPending(0, 300, 0)
+  assert.equal(built.length, 19)
+  stream.dispose()
+})
+
+test('Arrival preparation reuses the return reserve and never rebuilds the active street', () => {
+  const stream = new DistrictStream()
+  const built: string[] = []
+  const a = shell(built, 'a', 0)
+  const b = shell(built, 'b', 30)
+  stream.select(new Set([a]))
+  stream.buildPending(5, 0, 0)
+  stream.select(new Set([b]), undefined, new Set())
+  stream.buildPending(5, 30, 0)
+  stream.prepareArrival({ x: 0, z: 0, yaw: 0 }, [a, b], Infinity)
+  assert.deepEqual(built, ['a', 'b'])
+  stream.select(new Set([a]))
+  assert.equal(stream.root.children.length, 1)
+  stream.dispose()
+})
+
 test('A travel change keeps overlapping districts, discards stale jobs and paints the arrival first', async () => {
   const stream = new DistrictStream()
   const painted: string[] = []

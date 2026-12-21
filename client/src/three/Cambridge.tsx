@@ -11,6 +11,7 @@ import { Stars } from '@react-three/drei'
 import type { RoofSampler } from '../surveyMesh'
 import { districts } from './Architecture'
 import { inSections } from './kit'
+import { useTravelTransition } from '../travelTransition'
 import { DistrictStream } from './districtStream'
 import { cameraRoutes, DistrictPlan, showPhoto } from './districtPlan'
 import { progressiveTextures } from './textureDetail'
@@ -208,6 +209,7 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
     [sample]
   )
   // Bound detail to a moving set of blocks. The far edge disappears in the fog.
+  const { effect } = useTravelTransition()
   const stream = useMemo(() => new DistrictStream(), [])
   const canvas = useThree((s) => s.gl.domElement)
   const plan = useMemo(() => new DistrictPlan(blocks, regionalDistricts), [blocks])
@@ -236,7 +238,11 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
       if (next.centre !== before.centre || next.packs !== before.packs || next.early !== before.early)
         setView(next)
     }
+    const target = progressiveTextures && !gl.xr.isPresenting ? effect?.destination : undefined
+    // Give the current view first use of the budget during the lift.
+    const until = target ? performance.now() + 3 : 0
     stream.buildPending(progressiveTextures ? 5 : Infinity, x, z, camera)
+    stream.prepareArrival(target, blocks, until)
     // Nearby geometry now exists. Conditional layers such as Mill Lane
     // commit with the new centre, independently of later photo upgrades.
     plan.checkArrival(camera, at, stream)
