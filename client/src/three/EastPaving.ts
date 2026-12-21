@@ -188,7 +188,7 @@ function andrewReturn(k: Kit, start: Station) {
   face(corner, recess, downing)
 }
 
-function segment(k: Kit, a: Station, b: Station) {
+function segment(k: Kit, a: Station, b: Station, straight = false) {
   // UV coordinates measure distance along / across the street, so courses
   // continue through changes of width instead of repeating per segment.
   return (
@@ -205,45 +205,80 @@ function segment(k: Kit, a: Station, b: Station) {
       q = a.point(to, high),
       r = b.point(nextTo, high),
       s = b.point(nextFrom, y)
-    const u: Vec2 = [from * scale, a.chain * scale],
-      v: Vec2 = [to * scale, a.chain * scale],
-      w: Vec2 = [nextTo * scale, b.chain * scale],
-      t: Vec2 = [nextFrom * scale, b.chain * scale]
+    // A mitre can be several flag widths longer at one wall. Cut
+    // courses across it instead of stretching the outer slabs diagonally.
+    const course = ([x, , z]: P) =>
+      a.chain + ((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / (b.chain - a.chain)
+    const u: Vec2 = [from * scale, (straight ? course(p) : a.chain) * scale],
+      v: Vec2 = [to * scale, (straight ? course(q) : a.chain) * scale],
+      w: Vec2 = [nextTo * scale, (straight ? course(r) : b.chain) * scale],
+      t: Vec2 = [nextFrom * scale, (straight ? course(s) : b.chain) * scale]
     k.tri(p, q, r, finish, [u, v, w])
     k.tri(p, r, s, finish, [u, w, t])
   }
 }
 
-// A linear slot between two separate runs of sandstone, as on Christ's
-// Lane. Market Passage has a much narrower run of slate inspection panels.
-function walk(k: Kit, rows: Row[], y: number, channel: number, finish: string, stoneDrain = false) {
-  const nodes = profile(rows)
+// Both lanes have a shallow central drain. At Market Passage the two
+// narrow inset courses change direction independently of the walls.
+// Offsets from the building line and patch extents are estimates from
+// the two opposing August 2010 views by Jo Edkins (lamarket1b, lamarket2b).
+// https://theedkins.co.uk/jo/walks/lamarket1b.jpg
+// https://theedkins.co.uk/jo/walks/lamarket2b.jpg
+type PavingRow = { row: Row; offset?: number; repair?: boolean }
+function walk(k: Kit, paving: PavingRow[], y: number, channel: number, finish: string, stoneDrain = false) {
+  const nodes = profile(paving.map((p) => p.row))
   for (let i = 1; i < nodes.length; i++) {
     const a = nodes[i - 1],
       b = nodes[i],
-      lay = segment(k, a, b)
+      lay = segment(k, a, b, stoneDrain)
     const w = channel / 2,
-      d = channel ? w + (stoneDrain ? 0.092 : 0.039) : 0
-    lay(-a.left, -d, y, finish, -b.left, -d)
-    lay(d, a.right, y, finish, d, b.right)
+      d = w + (stoneDrain ? 0.092 : 0.039)
+    const start = paving[i - 1].offset ?? 0
+    const end = paving[i].offset ?? 0
+    const flags = paving[i - 1].repair ? 'setts:#ae9983' : finish
+    lay(-a.left, start - d, y, flags, -b.left, end - d)
+    lay(start + d, a.right, y, flags, end + d, b.right)
+    const strip = (l: number, r: number, mat: string) => lay(start + l, start + r, y, mat, end + l, end + r)
     if (stoneDrain) {
-      // Market Passage has a shallow stone channel with two dark
-      // single-file sett borders. Only the catchpits have metal grates.
-      lay(-d, -w, y, 'setts:#958b80')
-      lay(-w, w, y, 'flags:#b0a498')
-      lay(w, d, y, 'setts:#958b80')
+      // Rotate the sett scan along the slot. One of its 29 courses spans
+      // each border, so the bed joints stay at the edges through the jog.
+      const course = 3.45 / 29
+      for (const [l, r] of [
+        [-d, -w],
+        [w, d],
+      ]) {
+        const p = a.point(start + l, y),
+          q = a.point(start + r, y)
+        const s = b.point(end + l, y),
+          t = b.point(end + r, y)
+        const u = a.chain * 1.26,
+          v = b.chain * 1.26
+        const kerb = 'setts:#cdc8c1'
+        k.tri(p, q, t, kerb, [
+          [u, 0],
+          [u, course],
+          [v, course],
+        ])
+        k.tri(p, t, s, kerb, [
+          [u, 0],
+          [v, course],
+          [v, 0],
+        ])
+      }
+      strip(-w, w, 'flags:#cec3b1')
       if (b.chain - a.chain > 5) {
-        const yaw = yawOf([a.x, a.z], [b.x, b.z])
-        k.at(a.x, y, a.z, yaw, () => {
+        const [x, , z] = a.point(start, y)
+        const [u, , v] = b.point(end, y)
+        k.at(x, y, z, yawOf([x, z], [u, v]), () => {
           k.box(2.415, 0.002, 0, 0.214, 0.005, channel, 'grate:#4d4c47')
           for (let j = -3; j <= 3; j++)
             k.box(2.415 + j * 0.026, 0.005, 0, 0.012, 0.002, channel - 0.014, '#39342f')
         })
       }
-    } else if (channel) {
-      lay(-d, -w, y, 'flags:#ab9f8d')
-      lay(-w, w, y, grate)
-      lay(w, d, y, 'flags:#ab9f8d')
+    } else {
+      strip(-d, -w, 'flags:#ab9f8d')
+      strip(-w, w, grate)
+      strip(w, d, 'flags:#ab9f8d')
     }
   }
 }
@@ -968,11 +1003,11 @@ function lanes(k: Kit) {
   walk(
     k,
     [
-      [333.81, -104.937, 0, 5.38, 7.99],
-      [...christ[1], 0, 4.59, 5.24],
-      [353.04, -123.72, 0, 4.86, 5.92],
-      [...christ[2], 0, 6.1, 5.76],
-      [...christ[3], 0, 5.16, 4.57],
+      { row: [333.81, -104.937, 0, 5.38, 7.99] },
+      { row: [...christ[1], 0, 4.59, 5.24] },
+      { row: [353.04, -123.72, 0, 4.86, 5.92] },
+      { row: [...christ[2], 0, 6.1, 5.76] },
+      { row: [...christ[3], 0, 5.16, 4.57] },
     ],
     0.031,
     0.127,
@@ -980,23 +1015,47 @@ function lanes(k: Kit) {
   )
   slabCover(k, 334.91, -104.28, 0.031, 0.765)
   slabCover(k, 342.87, -116.31, 0.031, 0.795, 0.67, 0.82)
-  // Market Passage, running southwest from Sidney, then bending south
-  // through the covered way under the Market Street shopfront.
+  // Along w123474941 the café and the frosted shop windows face each
+  // other. The channel swings from the café side to the narrower opening
+  // under the shops. A darker inset runs up to the start of the soffit.
+  const [, , bend, portal] = line('w123474941')
+  const arm = length(bend, portal)
+  const section = (along: number, offset: number, repair = false): PavingRow => {
+    const t = along / arm
+    return {
+      row: [
+        bend[0] + (portal[0] - bend[0]) * t,
+        bend[1] + (portal[1] - bend[1]) * t,
+        0,
+        1.96 - 0.16 * t,
+        1.98 - 0.39 * t,
+      ],
+      offset,
+      repair,
+    }
+  }
   walk(
     k,
     [
-      [passage.x, passage.z, 0, passage.left, passage.right],
-      [passage.u, passage.v, 0, 3.08, 2.95],
-      [180.88, -270.65, 0, 3.43, 3.52],
-      [166.14, -263.83, 0, 2.74, 3.19],
-      [156.91, -259.57, 0, 1.96, 2.54],
-      [160.55, -250.8, 0, 2.01, 2.16],
-      [167.38, -234.44, 0, 1.65, 1.61],
-      [169.26, -230.31, 0, 1.47, 1.45],
+      { row: [passage.x, passage.z, 0, passage.left, passage.right] },
+      { row: [passage.u, passage.v, 0, 3.08, 2.95] },
+      { row: [180.88, -270.65, 0, 3.43, 3.52] },
+      { row: [166.14, -263.83, 0, 2.74, 3.19] },
+      { row: [...bend, 0, 1.96, 2.54] },
+      section(3.96, -0.14),
+      section(8.7, -0.14),
+      section(9.84, -0.37),
+      section(14.48, -0.37),
+      section(15.96, 0.06),
+      section(18.57, 0.06),
+      section(20.34, -0.12, true),
+      section(26.63, -0.12),
+      { row: [...portal, 0, 1.74, 1.61], offset: -0.12 },
+      { row: [169.26, -230.31, 0, 1.47, 1.45] },
     ],
     0.036,
-    0.18,
-    'flags:#c9bfae',
+    0.206,
+    'flags:#dfd6c5',
     true
   )
   slabCover(k, 166.23, -264.84, 0.036, 0.407)

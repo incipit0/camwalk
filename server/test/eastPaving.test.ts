@@ -10,6 +10,48 @@ import { raisedFootway, roadSection } from '../../client/src/three/regional/foot
 
 type Point = [number, number, number]
 
+test('Market Passage has two narrow borders round the drain and a level surface through its changes of direction', () => {
+  const borders: Triangle[] = []
+  const flat = ([x, , z]: Point) => new Vector3(x, 0, z)
+  eastPaving({
+    at() {},
+    absolute() {},
+    box() {},
+    cyl() {},
+    ball() {},
+    rod() {},
+    sign() {},
+    groundWall() {},
+    tri(a: Point, b: Point, c: Point, material: string) {
+      if (material === 'setts:#cdc8c1') borders.push(new Triangle(flat(a), flat(b), flat(c)))
+    },
+  } as unknown as Kit)
+  // w123474941 runs from the bend between the doorways to the soffit.
+  const d = Math.hypot(10.47, 25.13)
+  const sample = (s: number, r: number) =>
+    new Vector3(156.91 + (s * 10.47 - r * 25.13) / d, 0, -259.57 + (s * 25.13 + r * 10.47) / d)
+  for (const [s, offset] of [
+    [5, -0.14],
+    [12, -0.37],
+    [17, 0.06],
+    [22, -0.12],
+  ]) {
+    for (const r of [-0.24, -0.15, 0, 0.15, 0.24]) {
+      const p = sample(s, offset + r)
+      assert.equal(
+        borders.some((t) => t.containsPoint(p)),
+        Math.abs(r) === 0.15
+      )
+    }
+  }
+  for (let s = 3.5; s <= 27; s += 0.25) {
+    for (const r of [-0.94, -0.22, 0, 0.16, 0.94]) {
+      const { x, z } = sample(s, r)
+      assert.ok(Math.abs(pavementLift(x, z) - 0.036) < 0.0001, `s=${s}, r=${r}`)
+    }
+  }
+})
+
 test('Jesus Lane turns the north footway into Bridge Street and keeps the Sidney approach clear', () => {
   // Midpoint and direction of the last span of w3993126.
   for (const along of [-0.8, 0, 0.8]) {
