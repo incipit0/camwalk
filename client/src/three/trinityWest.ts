@@ -109,6 +109,29 @@ export function cornerPhoto(p: Panels, edge: [Vec2, Vec2]) {
   p.patch(edge, 0.697, 0.967, 2.382, 2.943, [334, 370, 405, 371, 407, 400, 335, 399], 0.201)
 }
 
+// Keep the delicate loops in the photograph and lift the slender
+// uprights and returns clear of the wall at oblique angles.
+function guard(k: Kit, x: number, y: number, z: number, span: number, rise: number) {
+  for (const dy of [0.056, rise]) k.box(x, y + dy, z + 0.147, span, 0.017, 0.019, black)
+  for (let n = 1; n < 8; n++)
+    k.box(x + span * (n / 8 - 0.5), y + rise / 2 + 0.028, z + 0.147, 0.011, rise - 0.056, 0.012, black)
+  for (const side of [-1, 1]) {
+    const u = x + side * span * 0.5
+    k.box(u, y + rise / 2, z + 0.147, 0.025, rise, 0.029, black)
+    k.box(u, y + rise, z + 0.067, 0.023, 0.019, 0.162, black)
+  }
+}
+
+// Empty iron brackets above the two arches in rohan.jpg and aesop.jpg.
+// They stand off the brick piers, clear of the windows on either side.
+function bracket(k: Kit, x: number, y: number) {
+  k.box(x, y - 0.078, 0.125, 0.126, 0.341, 0.068, black)
+  for (const dy of [-0.138, 0]) k.box(x, y + dy, 0.626, 0.036, 0.022, 1.02, black)
+  for (let n = 0; n < 6; n++)
+    k.box(x, y - 0.069, 0.218 + n * 0.161, 0.022, 0.023, 0.208, black, n % 2 ? 0.724 : -0.724)
+  for (const z of [0.184, 1.088]) k.box(x, y - 0.163, z, 0.036, 0.088, 0.033, black)
+}
+
 export function cornerTrim(k: Kit, w: number, h: number, top: number, z: number) {
   // No. 38 has a wall-mounted Richardson Candle above the south display.
   // https://historicengland.org.uk/listing/the-list/list-entry/1400890
@@ -141,12 +164,7 @@ export function cornerTrim(k: Kit, w: number, h: number, top: number, z: number)
       span = 0.197 * w
     const rise = (high - low) * (top - h + 0.02)
     k.box(x, y, z + 0.047, span + 0.054, 0.073, 0.141, 'portland:#b6aea1')
-    for (const dy of [0.056, rise]) k.box(x, y + dy, z + 0.147, span, 0.017, 0.019, black)
-    for (const side of [-1, 1]) {
-      const u = x + side * span * 0.5
-      k.box(u, y + rise / 2, z + 0.147, 0.025, rise, 0.029, black)
-      k.box(u, y + rise, z + 0.067, 0.023, 0.019, 0.162, black)
-    }
+    guard(k, x, y, z, span, rise)
   }
   const timber = '#e1dad0',
     shade = '#beb6aa'
@@ -206,6 +224,10 @@ function rohan() {
   const p = new Panels(960, 1440)
   // Three upper bays up to the rainwater pipe. Avoid the bunting.
   p.patch(edge, 0, split, h, top, [143, 530, 490, 246, 505, 870, 136, 969], 0.094)
+  // The projecting iron bracket cuts diagonally across a sash in this
+  // oblique view. Continue the glazing bars and brick from just above it.
+  p.patch(edge, 1.06 / w, 2.29 / w, 5.36, 6.18, [178.3, 862.6, 230.9, 842.5, 231.1, 819, 178.6, 840.5], 0.1)
+  p.patch(edge, 2.29 / w, 3.05 / w, 4.94, 5.76, [232, 818.6, 268.3, 803.8, 268.2, 845.6, 231.8, 858.9], 0.1)
   // The figures cross the left-hand pilaster. Extend the unobstructed
   // display into that end pane, retaining the original glazing bars.
   p.patch(edge, 0, 0.28, 2.56, 3.39, [151, 1059, 389, 1019, 393, 1072, 156, 1105], 0.195)
@@ -230,6 +252,13 @@ function upper() {
   // The older view of the four northern bays is free of pennants.
   const p = new Panels(960, 1283)
   p.patch(edge, split, 1, h, top, [117, 536, 692, 167, 743, 727, 53, 895], 0.094)
+  // Clear the silhouettes of the two brackets and an earlier tenant’s
+  // hanging board. Repeat the adjacent transom and unobstructed iron
+  // grille on their own courses, leaving the display below untouched.
+  p.patch(edge, 10.24 / w, 11.08 / w, 5.52, 7.68, [354.4, 647.6, 415.8, 622.9, 410.9, 732.9, 347, 752.6], 0.1)
+  p.patch(edge, 11.08 / w, 11.99 / w, 4.96, 6.58, [278.4, 656.5, 333.3, 633.2, 327.4, 708.2, 271.1, 728.2], 0.1)
+  p.patch(edge, 11.99 / w, 13.4 / w, 4.14, 5.55, [482.8, 707.9, 617.8, 666, 621.5, 755.3, 481.5, 789.5], 0.1)
+  p.patch(edge, 13.4 / w, 14.06 / w, 4.14, 5.37, [428, 671.4, 481.9, 652.2, 480.8, 719.7, 425.6, 736.4], 0.1)
   return p.geometry()
 }
 export const westShops = [
@@ -389,9 +418,7 @@ export function westShopTrim(k: Kit) {
       for (const y of [low, high]) {
         k.box(x, y, 0.078, width, 0.112, 0.18, stone)
         if (i > 1 && i < 5) continue
-        for (const dy of [0.104, 0.535]) k.box(x, y + dy, 0.384, 1.597, 0.031, 0.029, black)
-        for (let j = -8; j <= 8; j++) k.box(x + j * 0.097, y + 0.332, 0.383, 0.022, 0.481, 0.023, black)
-        for (const s of [-1, 1]) k.box(x + s * 0.785, y + 0.534, 0.19, 0.024, 0.034, 0.4, black)
+        guard(k, x, y, 0.094, width + 0.044, (i < 2 ? 0.61 : 0.66) + (y === high ? 0.16 : 0))
       }
     }
     for (const t of gables) {
@@ -448,23 +475,18 @@ export function westShopTrim(k: Kit) {
     k.sign(start + 0.276, 3.664, 0.261, 0.555, 0.413, 'UP', 'transparent', '#f4eee2', 0, letters)
     k.sign(start + 0.733, 3.664, 0.261, 0.347, 0.413, '&', 'transparent', '#ff792b', 0, letters)
     k.sign(start + 1.933, 3.664, 0.261, 2.03, 0.413, 'RUNNING', 'transparent', '#f4eee2', 0, letters)
+    bracket(k, 2.746, 5.288)
+    bracket(k, 11.594, 5.904)
+    const blade = 13.744
     // Back-to-back hanging blade on the console between the first floor windows.
-    k.box(0.78 * w, 5.118, 0.654, 0.04, 0.05, 1.135, black)
-    for (const z of [0.69, 1.132]) k.rod(0.78 * w, 5.098, z, 0.78 * w, 4.91, z, 0.015, black)
-    k.box(0.78 * w, 4.695, 0.91, 0.082, 0.469, 0.651, black)
+    k.box(blade, 5.118, 0.654, 0.04, 0.05, 1.135, black)
+    for (const z of [0.69, 1.132]) k.rod(blade, 5.098, z, blade, 4.91, z, 0.015, black)
+    k.box(blade, 4.695, 0.91, 0.082, 0.469, 0.651, black)
     for (const s of [-1, 1])
-      k.sign(
-        0.78 * w + s * 0.044,
-        4.7,
-        0.91,
-        0.596,
-        0.222,
-        'Aēsop',
-        'transparent',
-        '#eee5dd',
-        (s * Math.PI) / 2,
-        { font: 'Arial', weight: 400 }
-      )
+      k.sign(blade + s * 0.044, 4.7, 0.91, 0.596, 0.222, 'Aēsop', 'transparent', '#eee5dd', (s * Math.PI) / 2, {
+        font: 'Arial',
+        weight: 400,
+      })
     k.cyl(0.966 * w, 6.451, 0.318, 0.191, 0.191, 2.417, '#eee9dc', 14)
     for (const y of [5.258, 7.651]) k.cyl(0.966 * w, y, 0.318, 0.21, 0.21, 0.116, 'metal:#493329', 16)
     k.box(0.966 * w, 5.162, 0.217, 0.128, 0.139, 0.385, 'metal:#493329')

@@ -181,6 +181,14 @@ test('The upper sills at 35–37 meet the wall and the coat rails sit behind the
   assert.equal(sills.length, 14)
   for (const [, , z, , , d] of sills) assert.ok(z - d / 2 <= 0 && z + d / 2 > 0.094)
 
+  // The hanging Aēsop sign and empty projecting brackets are fixed to
+  // piers. Do not plant a support on a window or inside the iron guards.
+  const arms = boxes.filter(([, y, , width, , depth]) => y > 4 && y < 6 && depth >= 1 && width < 0.1)
+  assert.equal(arms.length, 5)
+  for (const [x, , , width] of arms) {
+    for (const [centre, , , span] of sills) assert.ok(Math.abs(x - centre) > (width + span) / 2)
+  }
+
   const pane = boxes.find(([x, , , , , , finish]) => x > 5 && x < 6 && finish.startsWith('plateGlass:'))!
   const rails = boxes.filter(([, , , , , , finish]) => finish === 'metal:#997854')
   assert.equal(rails.length, 2)
