@@ -866,7 +866,7 @@ async function groundControls(page: Page, poses: Pose[], casts: { key: RizzKey }
   console.log('Right-click walking, redirection, stop and keyboard takeover passed.')
 }
 
-async function publicVoice(listener: Page) {
+async function publicVoice(listener: Page, poses: Pose[]) {
   const population = listener.locator('.online-count')
   const panel = listener.getByRole('dialog', { name: 'Walkers nearby' })
   await listener.getByRole('button', { name: '0 online, 0 nearby' }).click()
@@ -1019,6 +1019,7 @@ async function publicVoice(listener: Page) {
   await listener.getByTitle('Voice settings').click()
   await audio.click()
   await listener.reload()
+  poses.length = 0
   assert.equal(await listener.locator('#name').inputValue(), 'Visitor')
   assert.equal(await listener.getByTitle('Honey').getAttribute('aria-pressed'), 'true')
   await listener.getByRole('button', { name: 'Explore as guest' }).click()
@@ -1159,7 +1160,11 @@ try {
   await speed.press('ArrowRight')
   await guest.keyboard.press('Escape')
   await guest.setViewportSize(viewport)
-  await publicVoice(guest)
+  await publicVoice(guest, guestPoses)
+  // The voice setting is visible before the reloaded guest can steer.
+  // Start the orbit and Blink checks from this session's first position.
+  await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
+  await waitUntil(() => guestPoses.length > 0, 'Missing first position after reloading the guest')
   await guest.getByTitle('Camera settings').click()
   assert.equal(await comfort.getAttribute('aria-checked'), 'true')
   assert.equal(await sensitivity.inputValue(), '45')
