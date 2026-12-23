@@ -22,6 +22,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   const scope =
     channel?.code === room.code && channel.startNearby === room.startNearby ? channel.scope : defaultScope
   const [mic, setMic] = useState<MicState>('off')
+  const meter = useRef<SVGCircleElement>(null)
   const [localSpeaking, setLocalSpeaking] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
 
@@ -39,7 +40,11 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
         setSpeaking,
         setMic,
         notify,
-        setLocalSpeaking
+        setLocalSpeaking,
+        (level) => {
+          // Updating only the SVG avoids rerendering the walk for every audio sample.
+          if (meter.current) meter.current.style.strokeDashoffset = String(1 - level)
+        }
       )
     } catch {
       setUnavailable(true)
@@ -101,6 +106,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     changeChannel,
     toggle,
     mic,
+    meter,
     localSpeaking,
     toggleMic,
     listenToPip,
@@ -115,6 +121,7 @@ export type Voice = ReturnType<typeof useVoice>
 export function VoiceControls({ voice, open }: { voice: Voice; open: () => void }) {
   const { enabled, mic, scope } = voice
   const live = mic === 'live'
+  const speaking = live && voice.localSpeaking
   const publicMic = scope === 'nearby'
   const micLabel = live ? 'Mute microphone' : mic === 'asking' ? 'Cancel microphone' : 'Enable microphone'
   return (
@@ -126,19 +133,37 @@ export function VoiceControls({ voice, open }: { voice: Voice; open: () => void 
       {enabled && (
         <button
           className="tool mic"
+          data-speaking={speaking || undefined}
           data-mic-alert={(publicMic && live) || mic === 'asking' || undefined}
           title={micLabel}
           aria-label={micLabel}
           aria-description={
-            publicMic
+            (speaking ? 'You’re speaking. ' : '') +
+            (publicMic
               ? 'Public to nearby walkers within ' + voiceRadius + ' metres'
-              : 'Only teammates can hear you'
+              : 'Only teammates can hear you')
           }
           aria-pressed={live}
           aria-busy={mic === 'asking'}
           onClick={voice.toggleMic}
         >
-          {mic === 'off' ? <MicOff size={20} /> : <Mic size={20} />}
+          <i className="mic-icon" aria-hidden="true">
+            {mic === 'off' ? <MicOff size={20} /> : <Mic size={live ? 17 : 20} />}
+            {live && (
+              <svg className="mic-level" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15" stroke="currentColor" opacity="0.22" />
+                <circle
+                  ref={voice.meter}
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  pathLength="1"
+                  strokeDasharray="1"
+                  strokeDashoffset="1"
+                />
+              </svg>
+            )}
+          </i>
           {live && <span>Live · {publicMic ? 'Public' : 'Team'}</span>}
           {mic === 'asking' && <span>Cancel</span>}
         </button>

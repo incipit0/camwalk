@@ -175,8 +175,9 @@ export function HelpDialog({ close, introvert }: { close: () => void; introvert?
                 </h2>
                 <p>
                   Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic
-                  button turns on your mic. Use the gear for game and voice volume. The green badge counts all
-                  walkers within 25 m. Tap the online count or open Chat to mute players’ voices and messages.
+                  button turns on your mic. A ring shows how loudly you’re speaking. Use the gear for game and
+                  voice volume. The green badge counts all walkers within 25 m. Tap the online count or open
+                  Chat to mute players’ voices and messages.
                 </p>
               </section>
             </>

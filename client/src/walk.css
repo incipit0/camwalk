@@ -331,6 +331,43 @@
 .talk .mic {
   position: relative;
 }
+.mic-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.talk .mic-level {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  transform: rotate(-90deg);
+  fill: none;
+  pointer-events: none;
+}
+.mic-level circle:last-child {
+  stroke: #00624a;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 95ms linear;
+}
+.exploring[data-hud-hidden='false'] .talk .mic[aria-pressed='true']:hover {
+  background: #ffe1aa;
+}
+.exploring[data-hud-hidden='false'] .talk .mic[data-speaking],
+.exploring[data-hud-hidden='false'] .talk .mic[data-speaking]:hover {
+  background: #b8f2cc;
+  color: #123327;
+  border-color: #f0fff5;
+}
+.talk .mic:not([data-speaking]) .mic-level circle:last-child {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-level circle:last-child {
+    transition: none;
+    stroke-dasharray: none;
+  }
+}
 .talk .mic span {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -506,6 +543,10 @@
   .talk.tools :is(.tool, .key) {
     width: 32px;
   }
+  .talk .mic-level {
+    width: 28px;
+    height: 28px;
+  }
 }
 /* Nearby listeners can change mid-walk. Keep the public mute and pending
    permission cancel actions reachable even with the HUD hidden. */
@@ -524,6 +565,9 @@
 .exploring[data-hud-hidden='true'] .talk .mic span {
   position: static;
   padding: 0;
+}
+.exploring[data-hud-hidden='true'] .mic-level circle:last-child {
+  stroke: #afffd6;
 }
 .summon {
   bottom: 25px;

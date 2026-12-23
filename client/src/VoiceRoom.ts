@@ -45,7 +45,8 @@ export class VoiceRoom {
     private setSpeaking: (speakers: Set<string>) => void,
     private micState: (state: MicState) => void,
     private notify: (message: string) => void,
-    private setLocalSpeaking: (speaking: boolean) => void
+    private setLocalSpeaking: (speaking: boolean) => void,
+    private setMicLevel: (level: number) => void
   ) {
     socket.on('voiceLinks', this.update)
     socket.on('signal', this.signal)
@@ -133,6 +134,7 @@ export class VoiceRoom {
       this.local.source.disconnect()
       this.local.analyser.disconnect()
       if (this.local.speaking) this.setLocalSpeaking(false)
+      this.setMicLevel(0)
       this.samples.fill(0)
       this.local = undefined
       this.syncMeter()
@@ -195,13 +197,20 @@ export class VoiceRoom {
   // The same threshold and short hold bridge pauses between syllables on both
   // sides of a call. Only send state changes to React. Levels stay local.
   private speechChanged(input: Meter, now: number, enabled = true) {
+    let power = 0
     if (enabled && this.ctx.state === 'running') {
       input.analyser.getFloatTimeDomainData(this.samples)
-      let energy = 0
-      for (const v of this.samples) energy += v * v
-      if (energy / this.samples.length > 0.0001) input.speakingUntil = now + 240
+      for (const v of this.samples) power += v * v
+      power /= this.samples.length
+      if (power > 0.0001) input.speakingUntil = now + 240
     } else input.speakingUntil = 0
     const speaking = now < input.speakingUntil
+    if (input === this.local) {
+      // Map -40 to -12 dBFS onto the ring. Keep a short arc visible
+      // between syllables, then clear it with the speech indicator.
+      const level = power > 0.0001 ? Math.min(1, (10 * Math.log10(power) + 40) / 28) : 0
+      this.setMicLevel(speaking ? 0.14 + 0.86 * level : 0)
+    }
     if (input.speaking === speaking) return false
     input.speaking = speaking
     return true

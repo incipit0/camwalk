@@ -43,6 +43,7 @@ function setup(t: TestContext) {
   const ctx = { state: 'running', createAnalyser: () => analyser, createMediaStreamSource: () => source }
   const socket = { on() {}, off() {}, emit: t.mock.fn() }
   const speech: boolean[] = []
+  const levels: number[] = []
   const micState = t.mock.fn()
   const room = new VoiceRoom(
     socket as unknown as Connection,
@@ -52,7 +53,8 @@ function setup(t: TestContext) {
     () => {},
     micState,
     () => {},
-    (value) => speech.push(value)
+    (value) => speech.push(value),
+    (value) => levels.push(value)
   )
   function sample(amplitude: number) {
     now += 80
@@ -67,6 +69,7 @@ function setup(t: TestContext) {
     source,
     socket,
     speech,
+    levels,
     sample,
     ctx,
     mediaDevices,
@@ -172,7 +175,7 @@ test('An open mic ducks the street only during local speech, without playback or
 })
 
 test('Device mute, suspended audio and disconnect clear the hold without waiting for silence', async (t) => {
-  const { room, track, ctx, speech, sample, active } = setup(t)
+  const { room, track, ctx, speech, levels, sample, active } = setup(t)
   await room.enableMic()
   sample(0.1)
   track.muted = true
@@ -185,7 +188,28 @@ test('Device mute, suspended audio and disconnect clear the hold without waiting
   sample(0.1)
   track.onended()
   assert.deepEqual(speech, [true, false, true, false, true, false])
+  assert.deepEqual(
+    levels.map((level) => level > 0),
+    speech
+  )
   assert.ok(!active())
+})
+
+test('The local ring reflects the existing mic samples, holds between syllables and clears on mute', async (t) => {
+  const { room, levels, speech, sample, socket } = setup(t)
+  await room.enableMic()
+  const events = socket.emit.mock.callCount()
+  for (const volume of [0, 0.003, 0.02, 0.06, 0.2, 0.8, 0, 0, 0]) sample(volume)
+  assert.deepEqual(levels.slice(0, 2), [0, 0])
+  assert.ok(levels[2] > 0 && levels[2] < levels[3] && levels[3] < levels[4])
+  assert.equal(levels[5], 1)
+  assert.ok(levels[6] > 0 && levels[6] < levels[2])
+  assert.equal(levels[8], 0)
+  assert.deepEqual(speech, [true, false])
+  assert.equal(socket.emit.mock.callCount(), events)
+  sample(0.2)
+  room.muteMic()
+  assert.equal(levels.at(-1), 0)
 })
 
 test('A cancelled permission request never starts a local meter', async (t) => {
