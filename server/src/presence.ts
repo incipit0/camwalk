@@ -18,8 +18,10 @@ export function friendPresence(io: Server<ClientEvents, ServerEvents>, contacts:
     clearTimeout(visible.get(id)?.timer)
     if (visible.delete(id)) notify(id)
   }
-  function subscribe(socket: Socket<ClientEvents, ServerEvents>, id: string) {
-    socket.join(room(id))
+  function subscribe(socket: Socket<ClientEvents, ServerEvents>, id: string, introvert: boolean) {
+    // Private walks still end on sign-out even though they receive no friend updates.
+    socket.join('session:' + socket.handshake.auth.session)
+    if (!introvert) socket.join(room(id))
   }
   function show(socket: Socket<ClientEvents, ServerEvents>, id: string) {
     const first = !online(id)
@@ -34,12 +36,7 @@ export function friendPresence(io: Server<ClientEvents, ServerEvents>, contacts:
     })
   }
   function endSession(id: string, token: string) {
-    for (const socketId of io.sockets.adapter.rooms.get(room(id)) ?? []) {
-      const socket = io.sockets.sockets.get(socketId)
-      if (socket && socket.handshake.auth.session === token) {
-        socket.leave(room(id))
-      }
-    }
+    io.in('session:' + token).disconnectSockets()
     if (visible.get(id)?.token === token) hide(id)
   }
   function close() {

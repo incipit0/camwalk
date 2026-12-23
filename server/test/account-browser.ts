@@ -94,6 +94,67 @@ async function editOnAnotherDevice() {
     await other.context().close()
   }
 }
+async function resetPassword() {
+  const other = await newDevice()
+  await other.goto(home)
+  await button('Sign in for team play', other).click()
+  await button('Continue with Google', other).click()
+  await button('Explore with friends', other).click()
+  const lobby = other.getByRole('main', { name: 'Team lobby' })
+  await lobby.waitFor()
+
+  // A home tab without a live socket has to notice the reset on its next refresh.
+  const offline = await newDevice()
+  await offline.route('**/socket.io/**', (route) => route.abort())
+  await offline.goto(home)
+  await button('Sign in for team play', offline).click()
+  await button('Continue with Google', offline).click()
+  await button('ada · Sign out', offline).waitFor()
+  await offline.context().setOffline(true)
+
+  const replacement = 'A different test password'
+  await button('Sign in for team play').click()
+  await button('Forgot password?').waitFor()
+  await page.screenshot({ path: 'test-results/account-login-mobile.png' })
+  await input('Username or email').fill(email)
+  await button('Forgot password?').click()
+  assert.equal(await input('Email address').inputValue(), email)
+  delivered = ''
+  await button('Send reset code').click()
+  const code = input('Verification code')
+  await code.waitFor()
+  assert.match(delivered, /^\d{6}$/)
+  assert.ok(await dialog.getByRole('button', { name: /Resend in/ }).isDisabled())
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await page.screenshot({ path: 'test-results/account-reset-mobile.png' })
+  await code.fill(delivered === '000000' ? '111111' : '000000')
+  await input('New password').fill(replacement)
+  await button('Reset password').click()
+  await dialog.getByRole('alert').filter({ hasText: 'Incorrect' }).waitFor()
+  assert.ok(await lobby.isVisible())
+  await code.fill(delivered)
+  await button('Reset password').click()
+  await dialog.getByRole('status').filter({ hasText: 'Sign in with your new password' }).waitFor()
+  await button('Sign in for team play', other).waitFor()
+  assert.equal(await other.evaluate(() => sessionStorage.getItem('camwalk-session')), null)
+  await other.context().close()
+  await offline.context().setOffline(false)
+  await offline.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await button('Sign in for team play', offline).waitFor()
+  assert.equal(await offline.evaluate(() => sessionStorage.getItem('camwalk-session')), null)
+  await offline.context().close()
+
+  assert.equal(await input('Username or email').inputValue(), email)
+  assert.equal(await input('Password').inputValue(), '')
+  await input('Password').fill(password)
+  await button('Sign in').click()
+  await dialog.getByRole('alert').filter({ hasText: 'Incorrect' }).waitFor()
+  await input('Password').fill(replacement)
+  await button('Sign in').click()
+  await signedIn.waitFor()
+  await checkProfile(page, 'River guide', 'Lagoon')
+  await signedIn.click()
+}
 async function checkHelp() {
   const repository = 'https://github.com/jizhang495/camwalk'
   const github = page.getByRole('link', { name: 'CamWalk on GitHub' })
@@ -205,6 +266,7 @@ try {
   await signedIn.waitFor()
   await checkProfile(page, 'River guide', 'Lagoon')
   await signedIn.click()
+  await resetPassword()
   await button('Sign in for team play').click()
   await button('Continue with Google').click()
   await signedIn.waitFor()
@@ -242,7 +304,7 @@ try {
   console.log('Profile restore, cross-device edits, shared-browser accounts and guest separation passed.')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified registration, invalid code, username and email sign-in, Google linking and repeat sign-in passed.'
+    'Registration, invalid code, username and email sign-in, Google linking and password reset passed.'
   )
 } catch (error) {
   await page.screenshot({ path: 'test-results/account-failure.png' }).catch(() => {})

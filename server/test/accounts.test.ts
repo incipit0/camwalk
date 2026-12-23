@@ -5,12 +5,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test, type TestContext } from 'node:test'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import Database from 'better-sqlite3'
 import { io, type Socket } from 'socket.io-client'
 import { coats, poseVersion, type ClientEvents, type ServerEvents } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { emailSender, normalizeEmail } from '../src/verification'
 import type { AuthServices } from '../src/accounts'
+import { makeFriends, social } from './teamFixtures'
 
 const password = 'verified test password'
 const email = 'ada+walk@example.org'
@@ -37,11 +39,11 @@ function fixture() {
 
 async function server(t: TestContext, file = ':memory:', options: AuthServices = {}) {
   let time = Date.now()
-  const mail: { to: string; code: string }[] = []
+  const mail: { to: string; code: string; purpose: string }[] = []
   const world = createWorld(file, undefined, {
     now: () => time,
-    sendCode: async (to, code) => {
-      mail.push({ to, code })
+    sendCode: async (to, code, purpose) => {
+      mail.push({ to, code, purpose })
     },
     google,
     ...options,
@@ -78,9 +80,9 @@ async function server(t: TestContext, file = ':memory:', options: AuthServices =
   }
 }
 
-function connect(t: TestContext, url: string, session: string) {
+function connect(t: TestContext, url: string, session: string, introvert = false) {
   const socket: Socket<ServerEvents, ClientEvents> = io(new URL(url).origin, {
-    auth: { session, poseVersion },
+    auth: { session, poseVersion, introvert },
     transports: ['websocket'],
     reconnection: false,
     ackTimeout: 3000,
@@ -181,6 +183,7 @@ test('racing signups cannot claim the same handle or overwrite a verified email'
 test('missing or failed mail delivery cannot create users, failed resend preserves the first code', async (t) => {
   const off = await server(t, ':memory:', { sendCode: undefined, google: undefined })
   await off.post(signup, 503)
+  await off.post({ reset: true, email }, 503)
   await off.post({ credential: '123' }, 400)
   assert.equal((await (await fetch(off.url)).json()).emailSignup, false)
   let code = ''
@@ -195,6 +198,114 @@ test('missing or failed mail delivery cannot create users, failed resend preserv
   const failed = await post({ ...a, resend: true }, 503)
   assert.doesNotMatch(failed.error, /provider diagnostic/)
   await post({ ...a, code }, 200)
+})
+
+test('reset preserves identity and ends all player sessions', { timeout: 30_000 }, async (t) => {
+  const { url, post, mail } = await server(t)
+  const base = new URL(url).origin
+  const pending = await post(signup, 202)
+  await post({ ...pending, code: mail[0].code, reset: true, password }, 410)
+  const owner = await post({ ...pending, code: mail[0].code }, 200)
+  const linked = await post({ credential: '123', password }, 200)
+  const other = { username: 'lin', email: 'lin@example.org' }
+  const invitation = await post({ ...signup, ...other }, 202)
+  const friend = await post({ ...invitation, code: mail[1].code }, 200)
+  await makeFriends(base, owner, friend)
+
+  const home = connect(t, url, owner.token)
+  await new Promise<void>((resolve) => home.once('connect', resolve))
+  const walk = connect(t, url, linked.token, true)
+  const privateWalk = { name: 'Ada', coat: coats.Moss, team: 'introvert' as const }
+  assert('room' in (await walk.emitWithAck('join', privateWalk)))
+  const reset = await post({ reset: true, email: signup.email }, 202)
+  assert.deepEqual(Object.keys(reset).sort(), ['challenge', 'resendSeconds'])
+  await nextTurn()
+  const { code, to, purpose } = mail[2]
+  assert.equal(purpose, 'reset')
+  assert.equal(to, email)
+  assert.match(code, /^\d{6}$/)
+  await post({ ...reset, code }, 410)
+  await post({ ...reset, resend: true }, 410)
+  const change = { ...reset, ...other, reset: true, code, password: 'a new password' }
+  await post({ ...change, password: 'short' }, 400)
+  await post({ ...change, password: 'a'.repeat(129) }, 400)
+  assert.equal((await social(base, owner.token)).status, 200)
+  assert.ok(home.connected && walk.connected)
+
+  const disconnected = Promise.all(
+    [home, walk].map((s) => new Promise<string>((resolve) => s.once('disconnect', resolve)))
+  )
+  assert.deepEqual(await post(change, 200), { passwordReset: true })
+  assert.deepEqual(await disconnected, ['io server disconnect', 'io server disconnect'])
+  for (const { token } of [owner, linked]) assert.equal((await social(base, token)).status, 401)
+  assert.equal((await social(base, friend.token)).status, 200)
+  await post(change, 410)
+  await post({ username: 'ada', password }, 401)
+  assert.equal((await post({ ...other, password }, 200)).playerId, friend.playerId)
+  const fresh = await post({ username: email, password: change.password }, 200)
+  assert.equal(fresh.playerId, owner.playerId)
+  assert.equal((await post({ credential: '123' }, 200)).playerId, owner.playerId)
+  const [contact] = (await social(base, fresh.token)).data
+  assert.equal(contact.playerId, friend.playerId)
+  assert.equal(contact.state, 'friends')
+  assert('room' in (await connect(t, url, fresh.token, true).emitWithAck('join', privateWalk)))
+})
+
+test('password reset enforces resend, expiry, and guess limits independently of signup', async (t) => {
+  const { post, mail, advance } = await server(t)
+  const pending = await post(signup, 202)
+  await post({ ...pending, code: mail[0].code }, 200)
+  const first = await post({ reset: true, email }, 202)
+  await post({ ...first, reset: true, resend: true }, 429)
+  advance(60_000)
+  const second = await post({ ...first, reset: true, resend: true }, 202)
+  assert.notEqual(first.challenge, second.challenge)
+  await post({ ...first, reset: true, password, code: mail[1].code }, 410)
+  advance(600_000)
+  await post({ ...second, reset: true, password, code: mail[2].code }, 410)
+  const third = await post({ reset: true, email }, 202)
+  await nextTurn()
+  const correct = mail[3].code
+  const code = correct === '000000' ? '123456' : '000000'
+  for (let i = 1; i <= 5; i++) await post({ ...third, reset: true, password, code }, i === 5 ? 410 : 400)
+  await post({ ...third, reset: true, password, code: correct }, 410)
+  await post({ username: email, password }, 200)
+})
+
+test('unknown addresses and Google-only accounts receive the same reset response without mail', async (t) => {
+  const { post, mail, advance } = await server(t)
+  await post({ credential: '123' }, 200)
+  await post({ reset: true, email: 'invalid' }, 400)
+  for (const address of [email, 'nobody@example.org']) {
+    const first = await post({ reset: true, email: address }, 202)
+    assert.deepEqual(Object.keys(first).sort(), ['challenge', 'resendSeconds'])
+    assert.equal(first.resendSeconds, 60)
+    await post({ ...first, reset: true, resend: true }, 429)
+    advance(60_000)
+    const second = await post({ ...first, reset: true, resend: true }, 202)
+    await post({ ...second, reset: true, code: '111111', password }, 400)
+  }
+  assert.equal(mail.length, 0)
+  await post({ username: email, password }, 401)
+})
+
+test('failed reset delivery cannot authorize a password change or expose provider details', async (t) => {
+  let code = ''
+  const { post } = await server(t, ':memory:', {
+    sendCode: async (_, sent, purpose) => {
+      code = sent
+      if (purpose === 'reset') throw new Error('provider diagnostic')
+    },
+  })
+  const pending = await post(signup, 202)
+  await post({ ...pending, code }, 200)
+  code = ''
+  const reset = await post({ reset: true, email }, 202)
+  await nextTurn()
+  assert.match(code, /^\d{6}$/)
+  assert.deepEqual(Object.keys(reset).sort(), ['challenge', 'resendSeconds'])
+  await post({ ...reset, reset: true, code, password: 'another password' }, 400)
+  await post({ username: email, password }, 200)
 })
 
 test('Google registration rejects invalid credentials and follows a stable subject if the email changes', async (t) => {
@@ -307,14 +418,22 @@ test('delivery sends one plain text email via Resend without exposing the key to
   })
   process.env.RESEND_API_KEY = 'test-only'
   process.env.CAMWALK_EMAIL_FROM = 'CamWalk <no-reply@example.org>'
+  const sent: { subject: string; text: string }[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     assert.equal(url, 'https://api.resend.com/emails')
     const message = JSON.parse(String(init.body))
+    sent.push(message)
     assert.deepEqual(message.to, [email])
     assert.match(message.text, /012345/)
     assert.equal(message.from, process.env.CAMWALK_EMAIL_FROM)
     assert.equal(new Headers(init.headers).get('authorization'), 'Bearer test-only')
     return Response.json({ id: 'mail-id' })
   })
-  await emailSender()!(email, '012345')
+  const send = emailSender()!
+  await send(email, '012345', 'signup')
+  await send(email, '012345', 'reset')
+  assert.match(sent[0].text, /sign-up/)
+  assert.match(sent[1].subject, /Reset your CamWalk password/)
+  assert.match(sent[1].text, /password reset/)
+  assert.doesNotMatch(sent[1].text, /sign-up/)
 })

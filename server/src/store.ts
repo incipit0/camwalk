@@ -40,6 +40,14 @@ export function openStore(filename: string) {
   `)
   const insert = db.prepare('INSERT INTO accounts(handle,salt,hash) VALUES(?,?,?)')
   const account = db.prepare('SELECT salt,hash FROM accounts WHERE handle=?')
+  const resetAccount = db.prepare<[string], { handle: string; salt: Buffer }>(`
+    SELECT handle,salt FROM identities JOIN accounts ON handle=substr(subject,7)
+    WHERE email=? AND substr(subject,1,6)='local:'
+  `)
+  const changePassword = db.prepare(`
+    UPDATE accounts SET salt=?, hash=? WHERE handle=? AND salt=?
+      AND EXISTS (SELECT 1 FROM identities WHERE email=? AND subject='local:' || accounts.handle)
+  `)
   const byEmail = db.prepare('SELECT subject,googleSub FROM identities WHERE email=?')
   const byGoogle = db.prepare('SELECT subject FROM identities WHERE googleSub=?').pluck()
   const walker = db.prepare('SELECT 1 FROM walkers WHERE subject=?')
@@ -59,6 +67,10 @@ export function openStore(filename: string) {
       return true
     }),
     account: (handle: string) => account.get(handle) as { salt: Buffer; hash: Buffer } | undefined,
+    resetAccount: (email: string) => resetAccount.get(email),
+    // An in-flight reset may only replace the credentials it was issued for.
+    changePassword: (email: string, account: { handle: string; salt: Buffer }, salt: Buffer, hash: Buffer) =>
+      changePassword.run(salt, hash, account.handle, account.salt, email).changes === 1,
     identity: (email: string) =>
       byEmail.get(email) as { subject: string; googleSub: string | null } | undefined,
     googleSubject: (sub: string) => byGoogle.get(sub) as string | undefined,

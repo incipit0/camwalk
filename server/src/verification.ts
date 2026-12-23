@@ -1,12 +1,13 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 
-export type SendCode = (email: string, code: string) => Promise<void>
+export type SendCode = (email: string, code: string, purpose: 'signup' | 'reset') => Promise<void>
 
 export function emailSender(): SendCode | undefined {
   const key = process.env.RESEND_API_KEY?.trim()
   const from = process.env.CAMWALK_EMAIL_FROM?.trim()
   if (!key || !from) return
-  return async (email, code) => {
+  return async (email, code, purpose) => {
+    const reset = purpose === 'reset'
     const result = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       redirect: 'error',
@@ -15,10 +16,14 @@ export function emailSender(): SendCode | undefined {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: 'Verify your CamWalk email',
+        subject: reset ? 'Reset your CamWalk password' : 'Verify your CamWalk email',
         text: [
-          'Your CamWalk verification code is ' + code + '.',
-          'It expires in 10 minutes. Only enter it on the CamWalk sign-up screen.',
+          reset
+            ? 'Your CamWalk password reset code is ' + code + '.'
+            : 'Your CamWalk verification code is ' + code + '.',
+          reset
+            ? 'It expires in 10 minutes. Only enter it on the CamWalk password reset screen. Never share this code.'
+            : 'It expires in 10 minutes. Only enter it on the CamWalk sign-up screen.',
           'If you didn’t request this code, ignore this email.',
         ].join('\n\n'),
       }),
@@ -39,8 +44,10 @@ export function normalizeEmail(value: unknown) {
   return email
 }
 
-type Signup = { email: string; handle: string; salt: Buffer; hash: Buffer }
-type Challenge = Signup & { digest: Buffer; expires: number; attempts: number }
+type Request =
+  | { purpose: 'signup'; email: string; handle: string; salt: Buffer; hash: Buffer }
+  | { purpose: 'reset'; email: string; account?: { handle: string; salt: Buffer } }
+type Challenge = { request: Request; digest?: Buffer; expires: number; attempts: number }
 
 const resendSeconds = 60
 export function verification(send: SendCode | undefined, now: () => number) {
@@ -61,57 +68,72 @@ export function verification(send: SendCode | undefined, now: () => number) {
     sends.set(key, { ...limit, count: limit.count + 1, next: time + delay })
     return true
   }
-  async function issue(signup: Signup, ip: string, prior?: string) {
-    if (!send) return { status: 503, error: 'Email registration is unavailable. Please try again later.' }
+  async function issue(request: Request, ip: string, prior?: string) {
+    if (!send) return { status: 503, error: 'Email verification is unavailable. Please try again later.' }
     cleanup()
-    const { handle, email, salt, hash } = signup
-    if (!allow('ip:' + ip, 12) || !allow(email, 5, resendSeconds * 1000) || !allow('total', 100))
+    const { purpose, email } = request
+    if (
+      !allow('ip:' + ip, 12) ||
+      !allow(purpose + ':' + email, 5, resendSeconds * 1000) ||
+      !allow('total', 100)
+    )
       return { status: 429, error: 'Too many code requests. Wait a while before trying again.' }
     const id = randomBytes(32).toString('hex')
     const code = randomInt(1_000_000).toString().padStart(6, '0')
-    try {
-      await send(email, code)
-    } catch {
-      return { status: 503, error: 'Couldn’t send the email. Wait a minute and try again.' }
+    if (purpose === 'signup') {
+      try {
+        await send(email, code, purpose)
+      } catch {
+        return { status: 503, error: 'Couldn’t send the email. Wait a minute and try again.' }
+      }
+      // A failed resend leaves the first signup code usable. A completed
+      // signup must never be resurrected by a resend that was in flight.
+      if (prior && !challenges.has(prior)) return expired
     }
-    // A failed resend must leave the original code usable. A completed signup
-    // must never be resurrected by a resend that was in flight.
-    if (prior && !challenges.has(prior)) return expired
-    for (const [key, value] of challenges) if (value.email === email) challenges.delete(key)
-    challenges.set(id, {
-      handle,
-      email,
-      salt,
-      hash,
-      digest: digest(id, code),
-      expires: now() + 600_000,
-      attempts: 5,
-    })
+    for (const [key, value] of challenges)
+      if (value.request.email === email && value.request.purpose === purpose) challenges.delete(key)
+    const challenge: Challenge = { request, expires: now() + 600_000, attempts: 5 }
+    challenges.set(id, challenge)
+    if (purpose === 'signup') challenge.digest = digest(id, code)
+    else {
+      // Respond before contacting the provider. Unknown and Google-only addresses
+      // get the same challenge, cooldown and guess limit, but never a valid code.
+      setImmediate(async () => {
+        if (!request.account) return
+        try {
+          await send(email, code, purpose)
+          challenge.digest = digest(id, code)
+        } catch {
+          // Keep delivery failures indistinguishable from an ineligible address.
+        }
+      })
+    }
     return { status: 202, challenge: id, resendSeconds }
   }
   return {
     cleanup,
     issue,
-    resend(id: string, ip: string) {
+    resend(id: string, ip: string, purpose: Request['purpose']) {
       cleanup()
-      const signup = challenges.get(id)
-      return signup ? issue(signup, ip, id) : expired
+      const request = challenges.get(id)?.request
+      return request?.purpose === purpose ? issue(request, ip, id) : expired
     },
-    consume(id: string, code: unknown) {
+    consume(id: string, code: unknown, purpose: Request['purpose']) {
       cleanup()
-      const signup = challenges.get(id)
-      if (!signup) return expired
+      const challenge = challenges.get(id)
+      if (!challenge || challenge.request.purpose !== purpose) return expired
       if (
         typeof code !== 'string' ||
         !/^\d{6}$/.test(code) ||
-        !timingSafeEqual(signup.digest, digest(id, code))
+        !challenge.digest ||
+        !timingSafeEqual(challenge.digest, digest(id, code))
       ) {
-        if (--signup.attempts > 0) return { status: 400, error: 'Incorrect verification code. Try again.' }
+        if (--challenge.attempts > 0) return { status: 400, error: 'Incorrect verification code. Try again.' }
         challenges.delete(id)
         return expired
       }
       challenges.delete(id)
-      return { signup }
+      return { request: challenge.request }
     },
   }
 }

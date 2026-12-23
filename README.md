@@ -189,6 +189,10 @@ Choose **Create account** and continue with Google, or enter an email address, u
 
 For password accounts, sign in with either username or verified email. Both are case-insensitive. Older accounts without email can still sign in with their username. Connecting Google to an existing password account with the same address requires that password once. Google-only accounts use **Continue with Google**. SQLite stores the verified email and Google subject separately from the public profile. Passwords are salted and hashed with scrypt. Verification codes and unfinished registrations never enter SQLite.
 
+If you forget your password, select **Forgot password?** on the sign-in screen and enter your verified email. Enter the six-digit code from your inbox and choose a new password. Each new request replaces the previous reset code. You can resend after 60 seconds. Codes expire after 10 minutes, five incorrect attempts or a server restart. A successful reset signs you out everywhere, including active walks. Sign in again to use your existing player ID, profile, friends and linked Google account.
+
+Email resets require the same sender as registration. The form gives the same response for all valid addresses. Only password accounts with a verified email receive a reset code. Older accounts without a verified email cannot use this option.
+
 For local development, set the following values in the repository root `.env` and restart Express with `npm run dev`. For the VM, follow [production account setup](deploy/README.md#account-providers) before merging.
 
 - **Email** — [Verify a sender domain with Resend](https://resend.com/docs/dashboard/domains/introduction), then set `RESEND_API_KEY` to a sending-only key scoped to that domain and `CAMWALK_EMAIL_FROM` to a sender such as `CamWalk <accounts@example.org>`. Resend receives the destination address and verification message. Keep the key out of Git and the browser.
@@ -196,7 +200,7 @@ For local development, set the following values in the repository root `.env` an
 
 With neither provider configured, new registration is unavailable. Guest walks and existing password sign-ins still work. For an isolated browser check without credentials, run `npm run test:accounts`. This uses a temporary in-memory database, a simulated inbox and a Google test double. No email is sent. Real delivery and Google consent still need a check in the configured environment.
 
-Each account can have one active lobby or walk at a time, including Introvert mode. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Choose **Leave this walk** in the gear menu or on the map to return home. You stay signed in until you select **Sign out** or your session ends. Lobby chat, walk chat and avatar positions are transient. The MVP has no account recovery or moderation tools.
+Each account can have one active lobby or walk at a time, including Introvert mode. Only the tab that joined controls that avatar. Guest walks are independent. Account sessions are per tab, live in server memory for up to 24 hours and end on server restart. Choose **Leave this walk** in the gear menu or on the map to return home. You stay signed in until you select **Sign out** or your session ends. Lobby chat, walk chat and avatar positions are transient. The MVP has no moderation tools.
 
 ### Friends
 

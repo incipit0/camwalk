@@ -293,7 +293,7 @@ export function createWorld(
   io.on('connection', (socket) => {
     const account = session.lookup(socket.handshake.auth?.session)
     const introvert = socket.handshake.auth?.introvert === true
-    if (account && !introvert) presence.subscribe(socket, account.playerId)
+    if (account) presence.subscribe(socket, account.playerId, introvert)
     socket.on('join', (options, done) => {
       if (typeof done !== 'function') return
       if (restarting) return done({ error: 'CamWalk is restarting. Please try again in a few seconds.' })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Globe2, MoonStar, Pencil, Users, Volume2, VolumeX } from 'lucide-react'
 import type { Join, Profile } from '@camwalk/shared'
 import { coats } from '@camwalk/shared/lobby'
@@ -105,15 +105,19 @@ export function rememberGuest({ name, coat }: Profile) {
   }
 }
 
+export const sessionEndedMessage = 'Your session has ended. Please sign in again.'
+
 export function Landing({
   join,
   error,
+  setError,
   loading,
   sound,
   onSound,
 }: {
   join: (options: Join) => void
   error: string
+  setError: (message: string) => void
   loading: boolean
   sound: boolean
   onSound: () => void
@@ -144,23 +148,38 @@ export function Landing({
   const [emailSignup, setEmailSignup] = useState<boolean>()
   useEffect(() => {
     const controller = new AbortController()
+    const session = sessionStorage.getItem(sessionKey)
     fetch('/api/session', { headers: sessionHeaders(), signal: controller.signal })
       .then((res) => res.json())
       .then((info) => {
         setClientId(info.clientId)
         setEmailSignup(info.emailSignup === true)
         if (info.handle && info.playerId) setAccount(info)
+        else if (
+          session &&
+          sessionStorage.getItem(sessionKey) === session &&
+          typeof info.emailSignup === 'boolean'
+        )
+          sessionStorage.removeItem(sessionKey)
       })
       .catch(() => {})
       .finally(() => setCheckingSession(false))
     return () => controller.abort()
   }, [])
-  function signOut() {
-    void fetch('/api/session', { method: 'DELETE', headers: sessionHeaders() }).catch(() => {})
+  const clearAccount = useCallback(() => {
     sessionStorage.removeItem(sessionKey)
     setAccount(undefined)
+    setFriends(false)
     setEdits({})
     setGuest(guestProfile())
+  }, [])
+  const sessionEnded = useCallback(() => {
+    clearAccount()
+    setError(sessionEndedMessage)
+  }, [clearAccount, setError])
+  function signOut() {
+    void fetch('/api/session', { method: 'DELETE', headers: sessionHeaders() }).catch(() => {})
+    clearAccount()
   }
   function enter(team?: Join['team'], options?: Pick<Join, 'invitation' | 'invitePlayerId'>) {
     if (disabled) return
@@ -179,6 +198,7 @@ export function Landing({
           <Friends
             key={playerId}
             playerId={playerId}
+            onSessionEnded={sessionEnded}
             notificationTarget={landing.current}
             onCreateTeam={(invitePlayerId) => {
               setFriends(false)
@@ -316,6 +336,7 @@ export function Landing({
           register={signIn === 'create'}
           close={() => setSignIn(undefined)}
           success={(player) => {
+            setError('')
             setAccount(player)
             setSignIn(undefined)
           }}

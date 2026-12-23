@@ -2,7 +2,7 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import type { ClientEvents, Join, NearbyWalker, Player, Room, ServerEvents } from '@camwalk/shared'
 import { poseVersion } from '@camwalk/shared/lobby'
-import { Landing, rememberGuest } from './Landing'
+import { Landing, rememberGuest, sessionEndedMessage } from './Landing'
 import { ChatHistory } from './chatHistory'
 import { TeamLobby } from './Lobby'
 import { WalkOpening } from './WalkOpening'
@@ -76,9 +76,20 @@ export function App() {
     }
     socket.on('connect', connected)
     socket.on('chat', (line) => chatLog.append(line, socket.id))
-    socket.on('disconnect', () => {
-      setOffline(true)
+    socket.on('disconnect', (reason) => {
       setInRange([])
+      const session = typeof socket.auth === 'object' && socket.auth.session
+      // A revoked session won't reconnect. Release the walk and return to sign-in.
+      if (reason === 'io server disconnect' && session) {
+        if (sessionStorage.getItem(sessionKey) === session) {
+          sessionStorage.removeItem(sessionKey)
+          setError(sessionEndedMessage)
+        }
+        setLoading(false)
+        leaveLobby()
+        return
+      }
+      setOffline(true)
     })
     socket.on('connect_error', () => {
       if (!token.current) {
@@ -175,7 +186,7 @@ export function App() {
         </div>
       </div>
     )
-  if (!room || !me) return <Landing {...{ sound, onSound, join, error, loading }} />
+  if (!room || !me) return <Landing {...{ sound, onSound, join, error, setError, loading }} />
   return (
     <>
       {room.lobby && (

@@ -36,9 +36,8 @@ function configuredServices(): AuthServices {
 
 const validHandle = /^[a-z0-9_-]{3,24}$/i
 
-async function matches(password: string, account?: { salt: Buffer; hash: Buffer }) {
-  const hash = await derive(password, account?.salt ?? randomBytes(16))
-  return !!account && timingSafeEqual(account.hash, hash)
+function validPassword(password: unknown): password is string {
+  return typeof password === 'string' && password.length >= 12 && password.length <= 128
 }
 
 export function accounts(
@@ -50,6 +49,12 @@ export function accounts(
   const { google, sendCode, now = Date.now } = services
   const codes = verification(sendCode, now)
   const sessions = new Map<string, Session>()
+  async function matches(password: string, handle: string) {
+    const hash = await derive(password, db.account(handle)?.salt ?? randomBytes(16))
+    // A reset may have completed while scrypt was running.
+    const account = db.account(handle)
+    return !!account && timingSafeEqual(account.hash, hash)
+  }
   function end(token: string) {
     const session = sessions.get(token)
     if (!session) return
@@ -98,20 +103,40 @@ export function accounts(
     if (++limit.count > 20 || pending >= 4) return fail(429, 'Too many attempts. Try again in a minute.')
     pending++
     try {
-      const { credential, username, email, password, create, challenge, code, resend } = req.body ?? {}
+      const { credential, username, email, password, create, challenge, code, resend, reset } = req.body ?? {}
       const issued = ({ status, ...body }: { status: number; error?: string; challenge?: string }) => {
         res.status(status).json(body)
       }
       let subject: string, handle: string
       if (typeof challenge === 'string') {
-        if (resend === true) return issued(await codes.resend(challenge, ip))
-        const verified = codes.consume(challenge, code)
+        const purpose = reset === true ? 'reset' : 'signup'
+        if (resend === true) return issued(await codes.resend(challenge, ip, purpose))
+        if (purpose === 'reset' && !validPassword(password))
+          return fail(400, 'Use a password with 12–128 characters.')
+        const verified = codes.consume(challenge, code, purpose)
         if ('error' in verified) return issued(verified)
-        const signup = verified.signup
-        if (!db.register(signup.handle, signup.salt, signup.hash, signup.email))
+        const request = verified.request
+        if (request.purpose === 'reset') {
+          const { account, email } = request
+          const salt = randomBytes(16)
+          const hash = await derive(password, salt)
+          if (!account || !db.changePassword(email, account, salt, hash))
+            return fail(410, 'This code is no longer valid. Start again to get a new one.')
+          const playerId = db.friends.id('local:' + account.handle)
+          for (const [token, session] of sessions) if (session.playerId === playerId) end(token)
+          res.json({ passwordReset: true })
+          return
+        }
+        if (!db.register(request.handle, request.salt, request.hash, request.email))
           return fail(409, 'That username or email is already registered. Try signing in.')
-        handle = signup.handle
+        handle = request.handle
         subject = 'local:' + handle
+      } else if (reset === true) {
+        const address = normalizeEmail(email)
+        if (!address) return fail(400, 'Enter a valid email address.')
+        return issued(
+          await codes.issue({ purpose: 'reset', email: address, account: db.resetAccount(address) }, ip)
+        )
       } else if (typeof credential === 'string') {
         if (!google) return fail(400, 'Google sign-in is not configured.')
         const payload = await google.verify(credential).catch(() => undefined)
@@ -132,7 +157,7 @@ export function accounts(
           if (
             typeof password !== 'string' ||
             password.length > 128 ||
-            !(await matches(password, db.account(identity.subject.slice(6))))
+            !(await matches(password, identity.subject.slice(6)))
           )
             return fail(401, 'Incorrect CamWalk password.')
           if (!db.linkGoogle(identity.subject, payload.sub)) return fail(409, 'Please sign in again.')
@@ -143,8 +168,7 @@ export function accounts(
         handle = subject.startsWith('local:') ? subject.slice(6) : payload.given_name || 'Google user'
       } else {
         const identifier = typeof username === 'string' ? username.trim().toLowerCase() : ''
-        if (typeof password !== 'string' || password.length < 12 || password.length > 128)
-          return fail(400, 'Use a password with 12–128 characters.')
+        if (!validPassword(password)) return fail(400, 'Use a password with 12–128 characters.')
         if (create === true) {
           const address = normalizeEmail(email)
           if (!address) return fail(400, 'Enter a valid email address.')
@@ -154,14 +178,15 @@ export function accounts(
           if (db.account(identifier)) return fail(409, 'That username is taken.')
           const salt = randomBytes(16)
           const hash = await derive(password, salt)
-          return issued(await codes.issue({ email: address, handle: identifier, salt, hash }, ip))
+          return issued(
+            await codes.issue({ purpose: 'signup', email: address, handle: identifier, salt, hash }, ip)
+          )
         }
         const address = normalizeEmail(identifier || email)
         const owner = address ? db.identity(address)?.subject : undefined
         handle = validHandle.test(identifier) ? identifier : ''
         if (owner?.startsWith('local:')) handle = owner.slice(6)
-        if (!(await matches(password, db.account(handle))))
-          return fail(401, 'Incorrect username, email or password.')
+        if (!(await matches(password, handle))) return fail(401, 'Incorrect username, email or password.')
         subject = 'local:' + handle
       }
       const token = randomBytes(32).toString('hex')

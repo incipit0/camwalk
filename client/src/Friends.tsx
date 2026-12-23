@@ -6,7 +6,7 @@ import type { ConnectionEntry, FriendAction, Player, Walker, Room } from '@camwa
 import { teamSize } from '@camwalk/shared/lobby'
 import type { Connection } from './App'
 import { sessionKey } from './SignIn'
-import { friendApi } from './friendApi'
+import { friendApi, SessionEndedError } from './friendApi'
 import { DirectMessages } from './DirectMessages'
 import { FriendStatus } from './FriendStatus'
 import './friends.css'
@@ -26,6 +26,7 @@ type Props = {
   room?: Room
   notificationTarget?: HTMLElement | null
   onCreateTeam?: (playerId: string) => void
+  onSessionEnded?: () => void
   onJoin: (invitation: string) => void | Promise<void>
   open: boolean
   onOpen: () => void
@@ -41,6 +42,7 @@ export function Friends({
   room,
   notificationTarget,
   onCreateTeam,
+  onSessionEnded,
   open,
   onOpen,
   onClose,
@@ -57,6 +59,7 @@ export function Friends({
   const version = useRef(0)
   const refresh = useCallback(async () => {
     const id = ++version.current
+    const session = sessionStorage.getItem(sessionKey)
     try {
       const data = await friendApi<ConnectionEntry[]>()
       if (id === version.current) {
@@ -67,13 +70,26 @@ export function Friends({
         setUnavailable('')
       }
     } catch (error) {
-      if (id === version.current) setUnavailable((error as Error).message)
+      if (id !== version.current) return
+      // A tab that was offline during a reset missed the server disconnect.
+      if (
+        error instanceof SessionEndedError &&
+        onSessionEnded &&
+        session === sessionStorage.getItem(sessionKey)
+      )
+        return onSessionEnded()
+      setUnavailable((error as Error).message)
     }
-  }, [])
+  }, [onSessionEnded])
   useEffect(() => {
     // At home subscribe to this account's notifications without joining a walk.
-    const feed: Connection =
-      socket ?? io({ forceNew: true, auth: { session: sessionStorage.getItem(sessionKey) } })
+    const session = sessionStorage.getItem(sessionKey)
+    const feed: Connection = socket ?? io({ forceNew: true, auth: { session } })
+    function disconnected(reason: string) {
+      if (reason === 'io server disconnect' && session && session === sessionStorage.getItem(sessionKey))
+        onSessionEnded?.()
+    }
+    if (!socket) feed.on('disconnect', disconnected)
     feed.on('connect', refresh)
     feed.on('friendsChanged', refresh)
     void refresh()
@@ -86,10 +102,11 @@ export function Friends({
       window.clearInterval(timer)
       feed.off('connect', refresh)
       feed.off('friendsChanged', refresh)
+      feed.off('disconnect', disconnected)
       if (!socket) feed.disconnect()
       window.removeEventListener('focus', refresh)
     }
-  }, [socket, refresh])
+  }, [socket, refresh, onSessionEnded])
   const invitations = entries.filter((e) => e.invitation)
   const [snoozed, setSnoozed] = useState<string[]>([])
   const notification = invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
