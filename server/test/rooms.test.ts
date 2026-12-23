@@ -319,6 +319,58 @@ test('online count includes every joined player across zones and lobbies', async
   assert.deepEqual(idleCounts, [])
 })
 
+test('walkers stay in sight down Senate House Hill beyond the area and voice boundaries', async (t) => {
+  const { join } = await setup(t)
+  const viewer = (await join('Ada')).socket
+  const walker = (await join('Edith')).socket
+  const seen: string[][] = []
+  const reverse: string[][] = []
+  const nearby: string[][] = []
+  const moves: number[] = []
+  const heard: string[] = []
+  viewer.on('nearby', (ps) => seen.push(ps.map((p) => p.id)))
+  walker.on('nearby', (ps) => reverse.push(ps.map((p) => p.id)))
+  viewer.on('walkersInRange', (ps) => nearby.push(ps.map((p) => p.id)))
+  viewer.on('moved', (_, p) => moves.push(p.z))
+  viewer.on('chat', (message) => heard.push(message.text))
+  async function move(who: Visitor, x: number, z: number) {
+    who.emit('move', { ...spawn('parade', 0), x, z })
+    await who.emitWithAck('follow', 'nobody')
+    await (who === walker ? viewer : walker).emitWithAck('follow', 'nobody')
+  }
+  await move(walker, 22, -145)
+  for (const [x, z, count] of [
+    [22, -131, 1],
+    [21, -124, 1],
+    [19, -114, 0],
+  ]) {
+    await move(viewer, x, z)
+    assert.deepEqual(seen.at(-1), [walker.id])
+    assert.deepEqual(reverse.at(-1), [viewer.id])
+    assert.equal(nearby.at(-1)?.length, count)
+  }
+  // Neither walker changes area again. Only crossing the view radius should
+  // refresh their rosters. Legacy area chat must keep its narrower audience.
+  seen.length = reverse.length = moves.length = 0
+  walker.emit('chat', 'Morning')
+  await move(walker, 22, -146)
+  await move(viewer, 22, -30)
+  assert.deepEqual(heard, [])
+  assert.deepEqual(seen, [])
+  await move(viewer, 22, -20)
+  await move(walker, 22, -147)
+  await move(walker, 22, -136)
+  assert.deepEqual(seen, [[], [walker.id]])
+  assert.deepEqual(reverse, [[], [viewer.id]])
+  assert.deepEqual(moves, [-146, -136])
+
+  // A longer view entirely within the centre still works.
+  await move(viewer, 22, -140)
+  await move(walker, 22, -282)
+  assert.deepEqual(seen.at(-1), [walker.id])
+  assert.equal(moves.at(-1), -282)
+})
+
 test('walkers in range follow distance across zones even with voice off and equal-size swaps', async (t) => {
   const { connect, join } = await setup(t)
   const viewer = connect()

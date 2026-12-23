@@ -3,6 +3,7 @@ import {
   clamp,
   hireBerths,
   hullGap,
+  inStreetView,
   puntArrival,
   puntReturnMs,
   puntSeat,
@@ -214,7 +215,7 @@ export function hireFleet(changed: () => void) {
     for (const { hull, crew } of fleet.values()) {
       const state: PuntState = { ...hull, riders: [], seats: [null, null, null, null] }
       for (const member of crew) {
-        if (member.zone !== viewer.zone && !room.members.includes(member)) continue
+        if (!room.members.includes(member) && !inStreetView(member, viewer)) continue
         state.riders.push(member.id)
         if (member.punt?.control) state.driver = member.id
         if (member.punt?.seat !== undefined) state.seats[member.punt.seat] = member.id

@@ -11,6 +11,7 @@ import {
   canTipSax,
   clamp,
   insetCityPoint,
+  inStreetView,
   marketItem,
   coats,
   area,
@@ -74,6 +75,7 @@ type Guest = {
   room: Room
   token: string
   links?: string
+  visible: Set<Guest>
   inRange?: Set<Guest>
   listeners?: number
   microphone?: boolean
@@ -157,7 +159,7 @@ export function createWorld(
   let restarting = false
   function canSee(a: Guest, b: Guest) {
     if (a.room.lobby || b.room.lobby) return false
-    return a.room === b.room || a.player.zone === b.player.zone
+    return a.room === b.room || inStreetView(a.player, b.player)
   }
   function sync(room: Room) {
     io.to(room.code).emit('room', room)
@@ -241,20 +243,35 @@ export function createWorld(
       const moving = moved && (crew ? commons.filter((g) => crew.has(g.player)) : [moved])
       updateRange(commons, moving)
       updateVoice(commons, moving)
-      if (moving) return
       for (const g of commons) {
+        // A walker can cross the sight line without either area changing.
+        // During ordinary movement refresh the roster only on entry or exit.
+        if (!moving) g.visible.clear()
+        const candidates = moving && !moving.includes(g) ? moving : commons
+        let changed = !moving
+        let crewChanged = false
+        for (const other of candidates) {
+          if (g.room === other.room) continue
+          const visible = inStreetView(g.player, other.player)
+          if (visible === g.visible.has(other)) continue
+          if (visible) g.visible.add(other)
+          else g.visible.delete(other)
+          changed = true
+          if (other.player.punt) crewChanged = true
+        }
+        if (!changed) continue
         io.to(g.player.id).emit(
           'nearby',
-          commons
-            .filter((b) => g.room !== b.room && canSee(g, b))
-            .map(({ player }) => (player.pip ? { ...player, pip: undefined } : player))
+          Array.from(g.visible, ({ player }) => (player.pip ? { ...player, pip: undefined } : player))
         )
+        if (moving && crewChanged) io.to(g.player.id).emit('fleet', fleet.snapshot(g.room, g.player))
       }
     }
-    function audience(g: Guest) {
+    function audience(g: Guest, scope: 'view' | 'area' = 'view') {
       const ids = [g.room.code]
       for (const other of guests.values()) {
-        if (other.room !== g.room && canSee(g, other)) ids.push(other.player.id)
+        if (other.room === g.room || !canSee(g, other)) continue
+        if (scope === 'view' || other.player.zone === g.player.zone) ids.push(other.player.id)
       }
       return io.to(ids)
     }
@@ -387,7 +404,7 @@ export function createWorld(
           presence.show(socket, playerId)
         }
       }
-      const guest: Guest = { room, player, token: randomUUID() }
+      const guest: Guest = { room, player, token: randomUUID(), visible: new Set() }
       joined.set(socket.id, guest)
       guests.set(socket.id, guest)
       socket.join(code)
@@ -728,7 +745,7 @@ export function createWorld(
         if (!text) return
         const scope = legacy ? 'global' : value.scope
         if (scope !== 'global' && (scope !== 'team' || !room.team)) return
-        const peers = legacy ? audience(guest) : scope === 'team' ? io.to(room.code) : globalChat()
+        const peers = legacy ? audience(guest, 'area') : scope === 'team' ? io.to(room.code) : globalChat()
         peers.emit('chat', { id: randomUUID(), by: player.id, text, name, scope })
       })
       pip.connect(socket, guest)
@@ -803,6 +820,7 @@ export function createWorld(
         player.voiceScope = 'team'
         player.slot = freeSlot(room)
         if (room.lobby) {
+          guest.visible.clear()
           guest.inRange = undefined
           guest.listeners = undefined
           Object.assign(player, spawn('parade', player.slot))

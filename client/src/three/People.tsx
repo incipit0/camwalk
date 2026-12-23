@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { marketStalls, saxCorner, terrainHeight, type Pose } from '@camwalk/shared'
+import { marketStalls, saxCorner, streetViewDistance, terrainHeight, type Pose } from '@camwalk/shared'
 import { mirrorLevel, StreetFrustum } from './streetFrustum'
 import { walkHeight } from './walkHeight'
 import { paintDrop, paintRevision } from './drySurface'
@@ -260,12 +260,14 @@ export function crowd(live = false) {
       const pose = shopping ?? street
       if (!pose) return false
       const { x: px, z: pz, walk: walking } = pose
+      const distanceSq = eye ? (px - eye.x) ** 2 + (pz - eye.z) ** 2 : 0
+      if (id >= surveyPedestrians.length && distanceSq > streetViewDistance ** 2) return false
       // Bench heights already include their paving. Walkers stand on the
       // same footway, deck or landing as the player.
       const floor = seat ? terrainHeight(px, pz) : walkHeight(px, pz)
       // Sunlight's 72 m shadow map projects to within 80 m of the camera
       // on the pavement. Keep those casters even behind the player's back.
-      if (eye && (px - eye.x) ** 2 + (pz - eye.z) ** 2 > (market ? 22 ** 2 : 90 ** 2)) {
+      if (eye && distanceSq > (market ? 22 ** 2 : 90 ** 2)) {
         // StreetFrustum drops both depth planes by the Cam. The main and
         // reflected scenes are fully fogged at 308 m, even in sunshine.
         const depth = (px - eye.x) * forward.x + (pz - eye.z) * forward.z + (mirrorLevel - eye.y) * forward.y
@@ -470,9 +472,15 @@ export function crowd(live = false) {
     let changed = raining !== weather.rain || night !== weather.night
     raining = weather.rain
     night = weather.night
+    // Skip distant groups without animating them. Include their full footprint
+    // so individual people enter view in turn on the approach.
     const nearCorner =
-      !camera || (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 < 60 ** 2
-    const nearMarket = !camera || (camera.position.x - 108.7) ** 2 + (camera.position.z + 152.44) ** 2 < 72 ** 2
+      !camera ||
+      (camera.position.x - saxCorner.x) ** 2 + (camera.position.z - saxCorner.z) ** 2 <=
+        (streetViewDistance + 25) ** 2
+    const nearMarket =
+      !camera ||
+      (camera.position.x - 108.7) ** 2 + (camera.position.z + 152.44) ** 2 <= (streetViewDistance + 40) ** 2
     players.length = 0
     if (live && weather.walkers) {
       for (const { current: p } of weather.walkers.values()) {

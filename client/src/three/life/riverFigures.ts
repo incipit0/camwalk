@@ -1,8 +1,6 @@
 import * as T from 'three'
 
-// Keep the guides and both banks in view across Mill Pond. The opposite
-// quay is 56 m from the hatch and the southwest bend is farther out.
-export const riverViewDistance = 95
+export { streetViewDistance as riverViewDistance } from '@camwalk/shared'
 
 // A single instanced draw for the figures at each river stop. Bake the
 // static parts first, then overwrite just the moving limbs and faces.

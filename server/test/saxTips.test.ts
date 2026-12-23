@@ -31,7 +31,7 @@ test('Only a walker on the pavement within reach of the case can tip', () => {
 })
 
 test(
-  'Tips reach teammates across the city and other walkers only in the same area',
+  'Tips reach distant teammates and walkers within sight on the other side of an area boundary',
   { timeout: 10000 },
   async (t) => {
     let now = Date.now()
@@ -82,6 +82,8 @@ test(
 
     guest.socket.emit('move', near, true)
     guest.socket.emit('tip')
+    // Step back into Market Square, still within sight of the performer.
+    guest.socket.emit('move', { ...near, x: 130, z: -183, y: terrainHeight(130, -183) }, true)
     await guest.flush()
     now += tipCooldownMs - 1
     host.socket.emit('tip')

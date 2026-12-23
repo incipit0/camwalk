@@ -117,6 +117,15 @@ type Position = Pick<Pose, 'x' | 'y' | 'z'>
 export function poseDistance(a: Position, b: Position) {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
+// Keep long views within an area. Across its edges, use distance to the
+// walker or hull so a punt and its whole crew enter view together.
+export const streetViewDistance = 120
+export function inStreetView(a: Player, b: Player) {
+  if (a.zone === b.zone) return true
+  const p = a.punt ?? a
+  const q = b.punt ?? b
+  return (p.x - q.x) ** 2 + (p.z - q.z) ** 2 <= streetViewDistance ** 2
+}
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'

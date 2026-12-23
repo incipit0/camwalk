@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { streetViewDistance } from '@camwalk/shared'
 import { StreetFrustum } from '../streetFrustum'
 import { StreetConditions, type Conditions } from './conditions'
 import { cycleTraffic } from './cycleRoutes'
@@ -11,7 +12,6 @@ import { reportStreetSound } from './sources'
 // Local +X points along the bicycle, +Z to its right. The spoke reflector
 // turns with the tyre, even when the crank is stationary on a descent.
 const radius = 0.347
-const reach = 112
 const steel = 0x9da2a3,
   rubber = 0x242329
 function wheel() {
@@ -33,7 +33,7 @@ function wheel() {
 // transforms for limbs and frame tubes instead of a joint tree per rider.
 export function bicycles() {
   const traffic = cycleTraffic()
-  for (const path of traffic) path.bounds.expandByScalar(reach)
+  for (const path of traffic) path.bounds.expandByScalar(streetViewDistance)
   const capacity = traffic.reduce((n, p) => n + p.riders.length, 0)
   const group = new T.Group()
   const view = new StreetFrustum()
@@ -207,7 +207,7 @@ export function bicycles() {
       for (const rider of path.riders) {
         if (!rider.visible) continue
         const distance = rider.pos.distanceToSquared(eye)
-        if (distance > reach ** 2) continue
+        if (distance > streetViewDistance ** 2) continue
         if ((rider.pos.x - walker.x) ** 2 + (rider.pos.z - walker.z) ** 2 < 20 ** 2 && rider.speed > 0.2)
           reportStreetSound('cycle', rider.pos.x, rider.pos.z, rider.speed)
         bounds.center.copy(rider.pos)

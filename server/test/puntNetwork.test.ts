@@ -204,6 +204,38 @@ test('A passer-by receives the crew on entering the river area', { timeout: 1000
   assert.equal((await arrived)[0].driver, driver.id)
 })
 
+test(
+  'A passing walker sees the punt crew across areas as the hull enters and leaves view',
+  { timeout: 10000 },
+  async (t) => {
+    const join = await setup(t)
+    const driver = await join('Ada')
+    const visitor = await join('Grace')
+    const passenger = await join('Lin')
+    const { x, z } = hireBerths[0]
+    const bank = (distance: number) => ({ ...shore(), x: x + distance, z })
+    await visitor.move(bank(121), true)
+    await driver.board()
+    await driver.move(deck(0, 2.86, { control: true }))
+    await passenger.board()
+    await passenger.move(deck(0, 1.2, { seat: 0 }))
+    assert.deepEqual((await visitor.fleet())[0].riders, [])
+    const seen: string[][] = []
+    visitor.socket.on('nearby', (players) => seen.push(players.map((p) => p.id)))
+    const arrived = visitor.fleetEvent()
+    await visitor.move(bank(119))
+    assert.equal((await arrived)[0].driver, driver.id)
+    const changes = visitor.changes
+    await visitor.move(bank(120))
+    assert.equal(visitor.changes, changes)
+    // Only the driver sends a pose. The hull carries both riders out of view.
+    const left = visitor.fleetEvent()
+    await driver.move(deck(0, 2.86, { control: true, x: x - 3 }))
+    assert.deepEqual((await left)[0].riders, [])
+    assert.deepEqual(seen, [[driver.id, passenger.id], []])
+  }
+)
+
 test('A seated listener moves with a silent driver for nearby voice', { timeout: 10000 }, async (t) => {
   const join = await setup(t)
   const driver = await join('Ada'),

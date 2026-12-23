@@ -159,6 +159,36 @@ test('Night and rain thin groups, stop browsing and preserve shelter occupants a
   assert.deepEqual(at(0), pose)
 })
 
+test('The Sidney Street audience and Market Square diners remain visible on the approach', () => {
+  const people = crowd(true)
+  const coats = people.group.children[0] as T.InstancedMesh
+  const transform = new T.Matrix4()
+  const camera = new T.PerspectiveCamera(75, 16 / 9, 0.08, 310)
+  function visibleFrom(x: number, z: number, px: number, pz: number) {
+    camera.position.set(x, 5, z)
+    camera.lookAt(px, 4, pz)
+    camera.updateMatrixWorld()
+    people.update(0, camera)
+    for (let i = 0; i < coats.count; i++) {
+      coats.getMatrixAt(i, transform)
+      const e = transform.elements
+      if (Math.hypot(e[12] - px, e[14] - pz) < 0.3) return true
+    }
+    return false
+  }
+  try {
+    assert.ok(visibleFrom(246, -175, 205.08, -235.65))
+    assert.ok(visibleFrom(236, -195, 205.08, -235.65))
+    // At the edge of the view the nearer listener appears first.
+    assert.ok(visibleFrom(88, -235.65, 205.08, -235.65))
+    assert.ok(!visibleFrom(88, -235.65, 210.85, -235.55))
+    assert.ok(visibleFrom(-20, -145, 91.11, -144.72))
+    assert.ok(!visibleFrom(-50, -145, 91.11, -144.72))
+  } finally {
+    people.dispose()
+  }
+})
+
 test('Umbrellas batch only in rain and a weather change leaves the dry survey reproducible', () => {
   const people = crowd()
   const batches = people.group.children as T.InstancedMesh[]

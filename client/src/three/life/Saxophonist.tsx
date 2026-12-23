@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Sphere, Vector3, type Group } from 'three'
-import { saxCase, saxYaw } from '@camwalk/shared'
+import { saxCase, saxYaw, streetViewDistance } from '@camwalk/shared'
 import { StreetConditions } from './conditions'
 import { reportStreetSound } from './sources'
 import { StreetFrustum } from '../streetFrustum'
@@ -38,7 +38,7 @@ export function Saxophonist() {
       reportStreetSound('coin', saxCase.x, saxCase.z, 0)
     }
     if (!player) {
-      if (distanceSq > 65 ** 2 || time < nextLoad.current) return
+      if (distanceSq > (streetViewDistance + 10) ** 2 || time < nextLoad.current) return
       nextLoad.current = Infinity
       import('./saxPlayer').then(
         ({ saxPlayer }) => {
@@ -52,7 +52,7 @@ export function Saxophonist() {
       )
       return
     }
-    player.group.visible = distanceSq < 55 ** 2
+    player.group.visible = distanceSq <= streetViewDistance ** 2
     if (!player.group.visible) return
     if (!gl.xr.isPresenting) {
       frustum.update(camera)
