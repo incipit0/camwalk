@@ -331,33 +331,33 @@
 .talk .mic {
   position: relative;
 }
-.mic-icon {
-  position: relative;
+.exploring[data-hud-hidden='false'] .talk .mic {
+  height: auto;
+  aspect-ratio: 1;
+}
+.talk .mic-icon {
   display: grid;
   place-items: center;
 }
+/* The meter follows the button's outside edge, including its 1px border. */
 .talk .mic-level {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
   transform: rotate(-90deg);
   fill: none;
+  stroke: #ad590b42;
+  stroke-width: 3.5;
   pointer-events: none;
 }
 .mic-level circle:last-child {
-  stroke: #00624a;
-  stroke-width: 3.5;
+  stroke: #bf4506;
   stroke-linecap: round;
   transition: stroke-dashoffset 95ms linear;
 }
 .exploring[data-hud-hidden='false'] .talk .mic[aria-pressed='true']:hover {
   background: #ffe1aa;
-}
-.exploring[data-hud-hidden='false'] .talk .mic[data-speaking],
-.exploring[data-hud-hidden='false'] .talk .mic[data-speaking]:hover {
-  background: #b8f2cc;
-  color: #123327;
-  border-color: #f0fff5;
 }
 .talk .mic:not([data-speaking]) .mic-level circle:last-child {
   visibility: hidden;
@@ -543,10 +543,6 @@
   .talk.tools :is(.tool, .key) {
     width: 32px;
   }
-  .talk .mic-level {
-    width: 28px;
-    height: 28px;
-  }
 }
 /* Nearby listeners can change mid-walk. Keep the public mute and pending
    permission cancel actions reachable even with the HUD hidden. */
@@ -566,8 +562,16 @@
   position: static;
   padding: 0;
 }
+.exploring[data-hud-hidden='true'] .talk .mic-icon {
+  position: relative;
+  width: 30px;
+  height: 30px;
+}
+.exploring[data-hud-hidden='true'] .mic-level {
+  stroke: #fff4;
+}
 .exploring[data-hud-hidden='true'] .mic-level circle:last-child {
-  stroke: #afffd6;
+  stroke: #ffd28a;
 }
 .summon {
   bottom: 25px;

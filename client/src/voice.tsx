@@ -148,15 +148,15 @@ export function VoiceControls({ voice, open }: { voice: Voice; open: () => void 
           onClick={voice.toggleMic}
         >
           <i className="mic-icon" aria-hidden="true">
-            {mic === 'off' ? <MicOff size={20} /> : <Mic size={live ? 17 : 20} />}
+            {mic === 'off' ? <MicOff size={20} /> : <Mic size={20} />}
             {live && (
-              <svg className="mic-level" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15" stroke="currentColor" opacity="0.22" />
+              <svg className="mic-level" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="22" />
                 <circle
                   ref={voice.meter}
-                  cx="18"
-                  cy="18"
-                  r="15"
+                  cx="24"
+                  cy="24"
+                  r="22"
                   pathLength="1"
                   strokeDasharray="1"
                   strokeDashoffset="1"
