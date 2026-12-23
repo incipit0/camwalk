@@ -460,6 +460,29 @@ export function createWorld(
         done(target.player)
       })
       socket.on('fleet', () => socket.emit('fleet', fleet.snapshot(room, player)))
+      // Keep one mark per walker in the room so it also reaches a map
+      // opened later. A new mark replaces the old one and its timer.
+      let pingTimer: NodeJS.Timeout | undefined
+      let nextPing = 0
+      function clearPing() {
+        clearTimeout(pingTimer)
+        pingTimer = undefined
+        if (room.pings) room.pings = room.pings.filter((ping) => ping.by !== player.id)
+      }
+      socket.on('mapPing', (code, x, z) => {
+        if (!room.team || room.members.length < 2 || room.code !== code) return
+        const now = auth?.now?.() ?? Date.now()
+        if (now < nextPing || !Number.isFinite(x) || !Number.isFinite(z) || !withinCity(x, z)) return
+        nextPing = now + 350
+        clearPing()
+        room.pings ??= []
+        room.pings.push({ by: player.id, at: now, x, z })
+        sync(room)
+        pingTimer = setTimeout(() => {
+          clearPing()
+          sync(room)
+        }, 60_000).unref()
+      })
       // A lift is cosmetic. Only a validated move can announce the arrival.
       // Use the walker's current audience and pose at each end of the jump.
       let lift: NodeJS.Timeout | undefined
@@ -735,6 +758,7 @@ export function createWorld(
         pip.endSession(room)
         finishLift()
         clearRizz()
+        clearPing()
         room.members = room.members.filter((m) => m !== player)
         if (
           reason &&

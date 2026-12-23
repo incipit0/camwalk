@@ -26,6 +26,24 @@
   }
 }
 
+@media (max-width: 410px) and (orientation: portrait) {
+  .city-filters:has(.city-ping-tool) button:not(.city-category) {
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 359px) and (orientation: portrait) {
+  .city-filters:has(.city-ping-tool) .city-drop {
+    justify-content: center;
+    gap: 0;
+    width: 32px;
+    font-size: 0;
+  }
+  .city-filters .city-drop svg {
+    display: block;
+  }
+}
+
 @media (min-width: 912px) and (max-width: 1150px) {
   .city-filters {
     gap: 6px;

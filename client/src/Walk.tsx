@@ -540,7 +540,7 @@ export function Walk({
         onTeleport={(p) => startTravel(p, 'teleport')}
         onStop={stopTravel}
         pose={currentPosition}
-        teammates={teammates}
+        team={room.team ? room : undefined}
         onFollow={room.team ? follow : undefined}
         following={travel?.leader && travel.label}
         socket={socket}

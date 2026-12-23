@@ -213,6 +213,107 @@
   outline: 3px solid #103876;
   z-index: 1;
 }
+.city-ping-alert {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 2px solid #102222;
+  border-radius: 50%;
+  background: #ffca72;
+  color: #102222;
+}
+/* A ping marks the exact point, even above a label. Keep the underlying
+   map available for ordinary clicks and drags. */
+.city-ping {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 0 2px currentColor,
+    var(--shadow);
+}
+.city-ping::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .city-ping::after {
+    animation: city-ping-wave 1.6s ease-out 4;
+  }
+}
+@keyframes city-ping-wave {
+  from {
+    scale: 0.55;
+  }
+  to {
+    scale: 2;
+    opacity: 0;
+  }
+}
+.city-ping b {
+  position: absolute;
+  left: 50%;
+  bottom: 23px;
+  translate: -50% 0;
+  padding: 3px 10px;
+  border: 2px solid white;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.city-ping-list {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 16px 9px;
+  scrollbar-width: thin;
+}
+.city-ping-list strong {
+  font-size: 12px;
+  color: #415b79;
+}
+.city-ping-list button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 18px;
+  background: #f0f5fa;
+  font-size: 13px;
+  font-weight: 650;
+}
+.city-ping-list button:hover {
+  background: #e4edfa;
+}
+.city-ping-list button span {
+  max-width: 15ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (pointer: coarse), (max-width: 911px) {
+  .city-ping-tip {
+    display: none;
+  }
+}
 .city-key .team-toggle {
   display: flex;
   align-items: center;

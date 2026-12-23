@@ -18,6 +18,7 @@ const repository = 'https://github.com/jizhang495/camwalk'
 const shortcuts = [
   ['M', 'Open the map'],
   ['T', 'Open map / teleport to selected pin or teammate'],
+  ['Alt + click', 'Ping your team on the map for one minute'],
   ['E', 'Interact, sit or pick up food and drinks'],
   ['F', 'Eat or drink'],
   ['G', 'Drop an item'],
@@ -69,7 +70,9 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
 }
 
 export function HelpDialog({ close, introvert }: { close: () => void; introvert?: boolean }) {
-  const keys = introvert ? shortcuts.filter(([key]) => !key.endsWith('Enter')) : shortcuts
+  const keys = introvert
+    ? shortcuts.filter(([key]) => !key.endsWith('Enter') && key !== 'Alt + click')
+    : shortcuts
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!

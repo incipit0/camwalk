@@ -21,6 +21,7 @@ import {
   withinCity,
   type Chat,
   type ClientEvents,
+  type MapPing,
   type NearbyWalker,
   type ServerEvents,
   type Zone,
@@ -159,6 +160,57 @@ test('a team syncs position and chat, and refuses admission by room code', async
   const message = next(a.socket, 'chat', (m) => m.text === 'Hello Ada')
   b.socket.emit('chat', 'Hello Ada')
   assert.equal((await message)[0].name, 'Charles')
+})
+
+test('map pings are team-only, bounded, replaceable and expire one minute after the latest click', async (t) => {
+  let now = Date.now()
+  const { join, pair } = await setup(t, ':memory:', () => now)
+  const { a, b } = await pair()
+  const guest = await join('Visitor')
+  const code = a.room.code
+  const events: MapPing[][] = []
+  const outside: MapPing[][] = []
+  b.socket.on('room', (room) => events.push(room.pings ?? []))
+  guest.socket.on('room', (room) => outside.push(room.pings ?? []))
+  const flush = async () => {
+    for (const client of [a, b, guest]) await client.socket.emitWithAck('follow', 'nobody')
+    return events.splice(0)
+  }
+  await flush()
+  outside.length = 0
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const advance = (ms: number) => {
+    now += ms
+    t.mock.timers.tick(ms)
+  }
+  guest.socket.emit('mapPing', code, 0, 0)
+  guest.socket.emit('mapPing', guest.room.code, 0, 0)
+  a.socket.emit('mapPing', 'previous room', 0, 0)
+  a.socket.emit('mapPing', code, NaN, 0)
+  a.socket.emit('mapPing', code, 1e6, 1e6)
+  assert.deepEqual(await flush(), [])
+  const first = { by: a.socket.id!, at: now, x: 14.2, z: -60 }
+  a.socket.emit('mapPing', code, first.x, first.z)
+  a.socket.emit('mapPing', code, 2, 3)
+  assert.deepEqual(await flush(), [[first]])
+  const second = { by: b.socket.id!, at: now, x: 2369, z: 801 }
+  b.socket.emit('mapPing', code, second.x, second.z)
+  assert.deepEqual(await flush(), [[first, second]])
+  advance(5000)
+  const latest = { ...first, at: now, x: -100 }
+  a.socket.emit('mapPing', code, latest.x, latest.z)
+  assert.deepEqual(await flush(), [[second, latest]])
+  advance(55_000)
+  assert.deepEqual(await flush(), [[latest]])
+  advance(5000)
+  assert.deepEqual(await flush(), [[]])
+  t.mock.timers.reset()
+  a.socket.emit('mapPing', code, first.x, first.z)
+  assert.deepEqual(await flush(), [[{ ...first, at: now }]])
+  const left = next(b.socket, 'room', (room) => room.members.length === 1)
+  a.socket.disconnect()
+  assert.deepEqual((await left)[0].pings, [])
+  assert.deepEqual(outside, [])
 })
 
 test('guest rooms never accept a room code, even when the original guest is present', async (t) => {

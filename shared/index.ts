@@ -202,6 +202,7 @@ export type GameInput = Partial<Pick<GameState, 'bot' | 'pan' | 'focus' | 'lane'
 }
 export type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }
 export type Lobby = { ready: string[]; chat: Chat[] }
+export type MapPing = { by: string; at: number; x: number; z: number }
 export type Room = {
   code: string
   team?: 'invite'
@@ -212,6 +213,9 @@ export type Room = {
   // Only waiting teams have a lobby. The first member in join order is the leader.
   lobby?: Lobby
   members: Player[]
+  // Only teammates get room snapshots. Nearby players can see individual
+  // avatars, so keep the team's temporary map marks off player poses.
+  pings?: MapPing[]
   fire: boolean
   game: GameState | null
 }
@@ -237,6 +241,7 @@ export interface ClientEvents {
   rizz: (key: RizzKey, at: Position) => void
   clearRizzQueue: () => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void
+  mapPing: (roomCode: string, x: number, z: number) => void
   drop: () => void
   tip: () => void
   orderFood: (

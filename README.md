@@ -109,6 +109,8 @@ The paving sections in [ShoppingStreets.ts](client/src/three/ShoppingStreets.ts)
 
 Open the map with **M**. Click a name to select its destination or click open ground for a pin. If a label or marker covers the spot you want, choose **Drop pin** and tap the spot. This works once, then normal selection returns. Press **Esc** to cancel. Use **Walk here** or **Teleport** to travel. Buildings, water and other obstacles can move the arrival to nearby safe ground.
 
+With a teammate in the walk, **Alt + click** a spot on the map, or choose **Ping** and tap the spot. Your latest ping stays on the team's maps for one minute, even if someone opens the map later. A radio symbol on the minimap signals a teammate’s ping. Select their name beside the radio symbol below map search to centre the view on their ping. Your own route stays selected.
+
 Search **Street saxophonist** or **busker** to hear [After the Rain](client/src/audio/music/README.md) beside Holy Trinity Church, where Market Street meets Sidney Street. Face the open case and press **E** or tap **Tip a coin**. You have unlimited virtual £1 coins. The case keeps the last ten tips from players and passers-by.
 
 Search the map for **Xu Zhimo** or **徐志摩** to visit the engraved stone by King’s College Bridge. Choose **Xu Zhimo memorial garden** for the circular walk beyond it. The stone uses its [mapped position](https://www.openstreetmap.org/node/7344664781) and [a photograph of the inscription](client/public/reconstructions/credits.html#xu-zhimo). Its depth, the path widths, tablet layout and planting are estimates informed by [photographs of the garden](https://howardguest.co.uk/xu-zhimo-garden/).

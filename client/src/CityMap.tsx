@@ -29,6 +29,7 @@ import {
   Maximize,
   Minus,
   Plus,
+  Radio,
   Sailboat,
   Search,
   ShipWheel,
@@ -41,7 +42,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { clamp, hireBerths, type Pose, type Player } from '@camwalk/shared'
+import { clamp, hireBerths, type Pose, type Player, type Room } from '@camwalk/shared'
 import type { Connection } from './App'
 import { LeaveWalkLink } from './ProjectLinks'
 import type { Vec2 } from './geo'
@@ -149,7 +150,7 @@ type Travel = {
 export type CityMapProps = Travel & {
   pose: RefObject<Pose>
   waypoint?: Waypoint
-  teammates: Player[]
+  team?: Pick<Room, 'code' | 'members' | 'pings'>
   socket: Connection
   open: boolean
   hidden?: boolean
@@ -159,6 +160,7 @@ export type CityMapProps = Travel & {
 type MapState = {
   me: Pose
   friends: Player[]
+  pings: { by: string; at: number; name: string; color: string; pos: Vec2; mine: boolean }[]
   waypoint?: Waypoint
   gate?: Waypoint
   path: Vec2[]
@@ -183,7 +185,7 @@ const playerColor = (p: Player) => teamColors[p.slot] ?? '#a42d60'
 // walk whenever the HUD needs a new heading or partner position.
 export function CityMap({
   pose,
-  teammates,
+  team,
   socket,
   open,
   onOpen,
@@ -196,6 +198,19 @@ export function CityMap({
   // The hidden minimap stops polling. Atlas sets its projection on mount,
   // before the next animation frame can report a walk or a teleport.
   const me = useMemo(() => (open && pose.current ? { ...pose.current } : tracked), [open, pose, tracked])
+  const teammates = useMemo(
+    () => team?.members.filter((p) => p.id !== socket.id) ?? [],
+    [team?.members, socket.id]
+  )
+  const pings = useMemo<MapState['pings']>(() => {
+    if (!team?.pings) return []
+    return team.pings.flatMap(({ by, at, x, z }) => {
+      const sender = team.members.find((p) => p.id === by)
+      if (!sender) return []
+      const mine = by === socket.id
+      return [{ by, at, name: mine ? 'You' : sender.name, color: playerColor(sender), pos: [x, z], mine }]
+    })
+  }, [team?.pings, team?.members, socket.id])
   const [friends, setFriends] = useState(teammates)
   useEffect(() => {
     const live = new Map(teammates.map((p) => [p.id, p]))
@@ -259,10 +274,15 @@ export function CityMap({
     for (let i = 1; i < path.length; i++) metres += distance(path[i], path[i - 1])
     return { path, metres }
   }, [route, me.x, me.z])
-  const state: MapState = { me, friends, waypoint, gate, ...remaining }
+  const state: MapState = { me, friends, pings, waypoint, gate, ...remaining }
   if (hidden) return null
   return open ? (
-    <Atlas state={state} {...travel} close={onClose} />
+    <Atlas
+      state={state}
+      {...travel}
+      close={onClose}
+      onPing={team && teammates.length ? ([x, z]) => socket.emit('mapPing', team.code, x, z) : undefined}
+    />
   ) : (
     <>
       <Minimap state={state} open={onOpen} />
@@ -340,6 +360,11 @@ function Minimap({ state, open }: { state: MapState; open: () => void }) {
         N
       </span>
       <kbd>M</kbd>
+      {state.pings.some((ping) => !ping.mine) && (
+        <span className="city-ping-alert" title="Team ping on the map">
+          <Radio size={17} />
+        </span>
+      )}
       {me.punt && berth && (
         <span className="city-direction">
           <ShipWheel size={16} />
@@ -380,6 +405,7 @@ function symbolPositions(v: View, me: Pose, team: Vec2[], selected?: string) {
 type AtlasProps = Travel & {
   state: MapState
   close: () => void
+  onPing?: (pos: Vec2) => void
 }
 
 // Preserve an in-view selection. For an off-screen entrance fit the player
@@ -405,6 +431,7 @@ function Atlas({
   state,
   following,
   onFollow,
+  onPing,
   onSelect,
   close,
   walking,
@@ -412,7 +439,7 @@ function Atlas({
   onTeleport,
   onStop,
 }: AtlasProps) {
-  const { me, path, friends, waypoint, gate } = state
+  const { me, path, friends, pings, waypoint, gate } = state
   const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
   const background = useRef<HTMLCanvasElement>(null)
@@ -422,7 +449,8 @@ function Atlas({
   const [query, setQuery] = useState('')
 
   const [category, setCategory] = useState<Category>()
-  const [placingPin, setPlacingPin] = useState(false)
+  const [tool, setTool] = useState<'pin' | 'ping'>()
+  const placing = tool === 'ping' && !onPing ? undefined : tool
   const [outsideTap, setOutsideTap] = useState(false)
   useEffect(() => {
     if (!outsideTap) return
@@ -531,7 +559,7 @@ function Atlas({
   const active = friends.find((p) => p.id === selected)
   function pickPlayer(p: Player) {
     dialog.current?.focus({ preventScroll: true })
-    setPlacingPin(false)
+    setTool(undefined)
     setRoster(true)
     setQuery('')
     select(p.id)
@@ -607,7 +635,7 @@ function Atlas({
       // A selected search result can disappear. Keep map shortcuts available.
       dialog.current?.focus({ preventScroll: true })
       setOutsideTap(false)
-      setPlacingPin(false)
+      setTool(undefined)
       setRoster(false)
       select(undefined)
       expand(false)
@@ -694,10 +722,14 @@ function Atlas({
       const pos = worldPoint(v, at(e))
       // At low zoom a label can cover a street several blocks away.
       // Pin mode uses the actual pointer position, even over a label.
-      if (inCity(pos)) {
-        const site = placingPin ? undefined : hitPlace(hits.current, at(e))
+      if (!inCity(pos)) setOutsideTap(true)
+      else if (onPing && (e.altKey || placing === 'ping')) {
+        onPing(pos)
+        setTool(undefined)
+      } else {
+        const site = placing ? undefined : hitPlace(hits.current, at(e))
         choose(site ?? { name: 'Dropped pin', pos })
-      } else setOutsideTap(true)
+      }
     }
     origin.current = undefined
   }
@@ -712,19 +744,19 @@ function Atlas({
       onCancel={(e) => {
         e.preventDefault()
         if (expanded) expand(false)
-        else if (placingPin) setPlacingPin(false)
+        else if (placing) setTool(undefined)
         else close()
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && (expanded || placingPin)) {
+        if (e.key === 'Escape' && (expanded || placing)) {
           e.preventDefault()
           e.stopPropagation()
           if (expanded) expand(false)
-          else setPlacingPin(false)
+          else setTool(undefined)
           return
         }
         if (e.target instanceof HTMLInputElement) return
-        if (e.code === 'KeyT' && !expanded && !placingPin && !query.trim()) {
+        if (e.code === 'KeyT' && !expanded && !placing && !query.trim()) {
           if (e.repeat || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
             return
           if (roster && active && onFollow) {
@@ -749,7 +781,7 @@ function Atlas({
         }
       }}
     >
-      <div className="city-stage" data-placing-pin={placingPin}>
+      <div className="city-stage" data-placing-pin={!!placing}>
         <canvas aria-hidden="true" ref={background} style={{ pointerEvents: 'none' }} />
         <canvas
           ref={canvas}
@@ -772,7 +804,7 @@ function Atlas({
               aria-label={'Set waypoint at ' + name}
               aria-pressed={waypoint?.name === name}
               style={{ left, top, background: color }}
-              onClick={() => choose(places[i])}
+              onClick={(e) => (e.altKey && onPing ? onPing(places[i].pos) : choose(places[i]))}
               onMouseEnter={() => setHover(places[i])}
               onMouseLeave={() => setHover(undefined)}
               onFocus={() => setHover(places[i])}
@@ -790,12 +822,20 @@ function Atlas({
             className="city-friend"
             aria-pressed={roster && active?.id === player.id}
             style={{ left: team[i][0], top: team[i][1], background: playerColor(player) }}
-            onClick={() => pickPlayer(player)}
+            onClick={(e) => (e.altKey && onPing ? onPing(coords(player)) : pickPlayer(player))}
           >
             {player.name.charAt(0).toUpperCase()}
           </button>
         ))}
         {freePin && <MapPin size={32} style={{ left: freePin[0], top: freePin[1] }} className="city-pin" />}
+        {pings.map(({ by, at, name, pos, color }) => {
+          const [left, top] = mapPoint(v, pos)
+          return (
+            <div key={by + at} className="city-ping" style={{ left, top, color }} aria-hidden="true">
+              <b style={{ background: color }}>{name}</b>
+            </div>
+          )
+        })}
         {hover && (
           <div
             className="city-tooltip"
@@ -821,16 +861,31 @@ function Atlas({
             {wide ? 'City centre' : 'Full map'}
           </button>
           <button
-            aria-pressed={placingPin}
+            className="city-drop"
+            aria-pressed={placing === 'pin'}
             title="Place a pin inside the dashed line, including under a label"
             onClick={() => {
-              setPlacingPin(!placingPin)
+              setTool(placing === 'pin' ? undefined : 'pin')
               setHover(undefined)
             }}
           >
             <MapPin size={16} />
             Drop pin
           </button>
+          {onPing && (
+            <button
+              className="city-ping-tool"
+              aria-pressed={placing === 'ping'}
+              title="Ping your team here for one minute (Alt + click)"
+              onClick={() => {
+                setTool(placing === 'ping' ? undefined : 'ping')
+                setHover(undefined)
+              }}
+            >
+              <Radio size={16} />
+              Ping
+            </button>
+          )}
           {filters.map((key) => {
             const Icon = categoryIcons[key]
             return (
@@ -842,7 +897,7 @@ function Atlas({
                 aria-pressed={category === key}
                 onClick={() => {
                   setQuery('')
-                  setPlacingPin(false)
+                  setTool(undefined)
                   setRoster(false)
                   setCategory(key === category ? undefined : key)
                 }}
@@ -890,12 +945,15 @@ function Atlas({
         <div className="city-legend">
           {outsideTap ? (
             <strong role="status">Outside the walking area</strong>
-          ) : placingPin ? (
+          ) : placing === 'ping' ? (
+            <strong role="status">Tap the map to ping your team</strong>
+          ) : placing === 'pin' ? (
             <strong role="status">Tap the map to drop a pin</strong>
           ) : (
             <>
               <span>You</span>
               {friends.length > 0 && <span>{friends.length} walking with you</span>}
+              {onPing && <b className="city-ping-tip">Alt + click to ping</b>}
             </>
           )}
         </div>
@@ -983,6 +1041,25 @@ function Atlas({
             </button>
           )}
         </form>
+        {pings.length > 0 && (
+          <div className="city-ping-list" role="group" aria-label="Team pings" aria-live="polite">
+            <strong>Pings</strong>
+            {pings.map(({ by, name, color, pos: [x, z], mine }) => (
+              <button
+                key={by}
+                aria-label={mine ? 'Show your ping' : 'Show ping from ' + name}
+                style={{ color }}
+                onClick={() => {
+                  setTool(undefined)
+                  setView((old) => bounds({ ...old, x, z, scale: Math.max(3, old.scale) }))
+                }}
+              >
+                <Radio size={16} />
+                <span>{name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {roster ? (
           <>
             <div className="team-heading">

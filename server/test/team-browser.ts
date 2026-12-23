@@ -159,6 +159,59 @@ async function follow(b: Page, mode: string, pending = false) {
   if (!pending) await b.getByText('Stop following Rowan').waitFor()
 }
 
+async function checkTeamPings(a: Page, b: Page) {
+  const map = (page: Page) => page.locator('.city-stage canvas[aria-label]')
+  await a.bringToFront()
+  await a.keyboard.press('m')
+  await a.getByRole('button', { name: 'Drop pin' }).click()
+  await map(a).click({ position: { x: 205, y: 305 } })
+  const pin = await a.locator('.city-pin').boundingBox()
+  assert.ok(pin)
+  // Pick uncovered map pixels so this exercises the canvas gesture,
+  // independently of which labels or symbols the projection displays.
+  const point = await map(a).evaluate((canvas) => {
+    const { left, top } = canvas.getBoundingClientRect()
+    for (let x = 390; x < 480; x += 20) {
+      if (document.elementFromPoint(left + x, top + 210) === canvas) return { x, y: 210 }
+    }
+    throw new Error('No clear point for Alt + click')
+  })
+  await map(a).click({ modifiers: ['Alt'], position: point })
+  await a.getByRole('button', { name: 'Show your ping' }).waitFor()
+  const sent = await a.locator('.city-ping').boundingBox()
+  assert.deepEqual(await a.locator('.city-pin').boundingBox(), pin)
+  assert.ok(sent)
+  await a.screenshot({ path: 'test-results/team-ping.png' })
+  await a.getByRole('button', { name: 'Clear waypoint' }).click()
+  await a.keyboard.press('Escape')
+  await b.bringToFront()
+  await b.locator('.city-ping-alert').waitFor()
+  await b.keyboard.press('m')
+  const show = b.getByRole('button', { name: 'Show ping from Rowan' })
+  await show.waitFor()
+  assert.deepEqual(await b.locator('.city-ping').boundingBox(), sent)
+  await b.setViewportSize({ width: 375, height: 667 })
+  await show.click()
+  const stage = await map(b).boundingBox()
+  const focused = await b.locator('.city-ping').boundingBox()
+  assert.ok(stage && focused)
+  assert.ok(Math.abs(focused.x + focused.width / 2 - stage.x - stage.width / 2) < 1)
+  assert.ok(Math.abs(focused.y + focused.height / 2 - stage.y - stage.height / 2) < 1)
+  const pingTool = b.getByRole('button', { name: 'Ping', exact: true })
+  await pingTool.click()
+  await b.keyboard.press('Escape')
+  assert.equal(await pingTool.getAttribute('aria-pressed'), 'false')
+  await pingTool.click()
+  await map(b).click({ position: { x: 95, y: 129 } })
+  await b.getByRole('button', { name: 'Show your ping' }).waitFor()
+  await b.screenshot({ path: 'test-results/team-ping-mobile.png' })
+  assert.ok(await b.locator('.city-filters').evaluate((bar) => bar.scrollWidth <= bar.clientWidth))
+  await b.keyboard.press('Escape')
+  await b.setViewportSize({ width: 920, height: 580 })
+  await a.locator('.city-ping-alert').waitFor()
+  console.log('Alt + click kept the active pin. The other map opened with the ping and sent a reply.')
+}
+
 async function joinMovingPunt(a: Page, b: Page) {
   const driver = () => positions.get(a)!.at(-1)?.punt
   const passenger = () => positions.get(b)!.at(-1)
@@ -503,6 +556,7 @@ try {
   await button(b, 'Back to friends').click()
   await friends(b).getByLabel('Close friends').click()
   console.log('Private conversation, live reply and unread badges passed.')
+  await checkTeamPings(a, b)
   const moves = positions.get(b)!
   await follow(b, 'Follow on foot')
   await until(() => moves.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 2), 'Follower never reached leader')
