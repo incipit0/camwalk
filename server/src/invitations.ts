@@ -44,7 +44,13 @@ export function teamInvitations(changed: (id: string) => void, now = Date.now) {
       const friends = new Map(entries.filter((e) => e.state === 'friends').map((e) => [e.playerId, e]))
       for (const { from, to, room, id } of pending.values()) {
         const incoming = to === me && friends.get(from)
-        if (incoming) incoming.invitation = { id, walking: !room.lobby, members: room.members.length }
+        if (incoming)
+          incoming.invitation = {
+            id,
+            walking: !room.lobby,
+            members: room.members.length,
+            exclusive: room.exclusive,
+          }
         const outgoing = from === me && friends.get(to)
         if (outgoing) outgoing.sentInvite = id
       }

@@ -293,13 +293,13 @@
   top: 24px;
   left: 24px;
 }
-.exploring .location .key.introvert-badge {
+.exploring .location .key.exclusive-badge {
   background: #262746eb;
   border-color: #dfd5ff70;
   color: #fff8e9;
   white-space: nowrap;
 }
-.introvert-badge svg {
+.exclusive-badge svg {
   color: #ffd28a;
 }
 .online-count {

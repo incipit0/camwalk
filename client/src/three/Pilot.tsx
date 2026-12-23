@@ -169,7 +169,7 @@ export function Pilot(props: PilotProps) {
   }, [camera])
   const teleported = useRef(false)
   const replan = useRef({ x: 0, y: 0, z: 0, wait: 0 })
-  const cancel = useRef(false)
+  const cancel = useRef<number>()
   const inGrass = useRef(false)
   const cameraBall = useRef<InstanceType<typeof rapier.Ball>>()
   useLayoutEffect(() => {
@@ -374,7 +374,7 @@ export function Pilot(props: PilotProps) {
       if (e.code === 'Tab' || e.code === 'Escape') {
         // Cancel on the physics step, like walking. Clearing the overlay
         // alone leaves a pending trip that could start the lift again.
-        if (e.code === 'Escape' && transition.effect?.rising) cancel.current = true
+        if (e.code === 'Escape' && transition.effect?.rising) cancel.current = current.current.travel?.id
         if (document.pointerLockElement === canvas) {
           e.preventDefault()
           controls.unlock()
@@ -390,7 +390,7 @@ export function Pilot(props: PilotProps) {
       keys.current.add(e.code)
       if (/^(Key[WASDE]|Space)$/.test(e.code)) {
         clearQueuedCasts()
-        if (current.current.travel) cancel.current = true
+        cancel.current = current.current.travel?.id
       }
       if (e.code === 'KeyE') trigger.current = true
       if (e.code === 'Space') pad.current.jump = true
@@ -400,7 +400,7 @@ export function Pilot(props: PilotProps) {
     }
     const warp = (position: Pose) => {
       setZoom(1)
-      if (current.current.travel) cancel.current = true
+      cancel.current = current.current.travel?.id
       pose.current = samplePose(position)
       pose.current.y = initialHeight(position)
       motor.current?.reset()
@@ -494,7 +494,7 @@ export function Pilot(props: PilotProps) {
     for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys.current.delete(code)
     pad.current.x = pad.current.z = 0
     guide.current = undefined
-    cancel.current = false
+    cancel.current = undefined
     pad.current.onRizzStart()
   }
 
@@ -535,7 +535,7 @@ export function Pilot(props: PilotProps) {
       sendMove(p, now, 'blink')
       nextBlink.current = now + blinkCooldownMs
       pad.current.onBlink(nextBlink.current)
-      if (travel) cancel.current = true
+      cancel.current = travel?.id
     } else notify('No room to blink here.')
   }
 
@@ -575,15 +575,15 @@ export function Pilot(props: PilotProps) {
     if (pad.current.blink) tryBlink(player, p)
     if (!travel) {
       guide.current = undefined
-      cancel.current = false
+      cancel.current = undefined
     } else if (!paused) {
       const { id, kind, point, label, leader, ground } = travel
       const finish = (message?: string) => {
         guide.current = undefined
         finishTravel(id, message)
       }
-      if (cancel.current || f || s || pad.current.jump || pad.current.use || trigger.current) {
-        cancel.current = false
+      if (cancel.current === id || f || s || pad.current.jump || pad.current.use || trigger.current) {
+        cancel.current = undefined
         // Rapier may take another step before React removes this follow.
         if (leader) leader.warp = false
         if (leader || trip.current !== id || guide.current) finish(ground ? undefined : 'Walk stopped')

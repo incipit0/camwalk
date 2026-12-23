@@ -25,22 +25,25 @@ export function recentCaptions(
 // One in-memory log for the session, including messages that arrive while the walk is loading.
 export class ChatHistory {
   private room?: string
+  private exclusive = false
   private sequence = 0
   private counts = { global: 0, team: 0 }
   lines: ChatEntry[] = []
   muted?: ReadonlyMap<string, string>
   onMessage?: (line: ChatEntry) => void
 
-  setRoom(room?: string) {
-    if (room && room === this.room) return
+  setRoom(room?: string, exclusive = false) {
+    if (room && room === this.room && exclusive === this.exclusive) return
     this.room = room
-    this.lines = room ? this.lines.filter((line) => line.scope === 'global') : []
+    this.exclusive = exclusive
+    this.lines = room && !exclusive ? this.lines.filter((line) => line.scope === 'global') : []
     this.counts = { global: this.lines.length, team: 0 }
   }
 
   append(line: Chat, localId?: string) {
     if (this.muted?.has(line.pipOwner ?? line.by)) return
     const scope = line.scope ?? 'global'
+    if (this.exclusive && scope !== 'team') return
     // Socket IDs change on reconnect. Remember authorship when the message arrives.
     const entry = {
       ...line,

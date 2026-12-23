@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
-  Check,
   Crown,
-  Footprints,
+  Globe2,
+  LockKeyhole,
   MessageCircle,
   Send,
   UserRoundPlus,
@@ -14,7 +14,6 @@ import type { Lobby, Player, Room } from '@camwalk/shared'
 import { teamSize } from '@camwalk/shared/lobby'
 import type { Connection } from './App'
 import { Friends } from './Friends'
-import { chime } from './sound'
 import './lobby.css'
 
 // These lightweight portraits show the chosen coat without loading WebGL in the lobby.
@@ -78,10 +77,8 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
   const messages = useRef<HTMLDivElement>(null)
   const leader = room.members[0]
   const host = leader.id === me.id
-  const ready = lobby.ready.includes(me.id)
   const total = room.members.length
   const full = total === teamSize
-  const canStart = lobby.ready.length === total
   const lastMessage = lobby.chat.at(-1)?.id
   useEffect(() => {
     socket.on('notice', setError)
@@ -92,13 +89,14 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
   useEffect(() => {
     if (messages.current) messages.current.scrollTop = messages.current.scrollHeight
   }, [lastMessage])
-  function start() {
-    if (!host || !canStart || starting) return
+  function start(action: 'startWalk' | 'startExclusiveWalk') {
+    if (!host || starting) return
+    setError('')
     setStarting(true)
-    socket.timeout(5000).emit('startWalk', (err, started) => {
+    socket.timeout(5000).emit(action, (err, started) => {
       if (!err && started) return
       setStarting(false)
-      setError(err ? 'Couldn’t reach the server. Try again.' : 'The team changed. Check who’s ready.')
+      setError(err ? 'Couldn’t reach the server. Try again.' : 'Only the team leader can start the walk.')
     })
   }
   return (
@@ -134,6 +132,7 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
                 room={room}
                 onJoin={switchTeam}
                 playerId={me.playerId}
+                displayName={me.name}
                 people={room.members.filter((p) => p.id !== me.id)}
                 socket={socket}
                 open={friends}
@@ -159,19 +158,14 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
                     </button>
                   </li>
                 )
-              const isReady = lobby.ready.includes(player.id)
               return (
-                <li key={i} className={'lobby-seat' + (isReady ? ' is-ready' : '')}>
+                <li key={i} className="lobby-seat">
                   <div className="lobby-picture" style={{ backgroundColor: player.coat + '4a' }}>
                     {leader.id === player.id && <Crown aria-label="Team leader" size={20} />}
                     {me.id === player.id && <span>You</span>}
                     <Portrait coat={player.coat} />
                   </div>
                   <strong title={player.name}>{player.name}</strong>
-                  <small>
-                    {isReady && <Check size={14} strokeWidth={3} />}
-                    {isReady ? 'Ready' : 'Not ready'}
-                  </small>
                 </li>
               )
             })}
@@ -210,37 +204,42 @@ export function TeamLobby({ room, lobby, me, socket, leave, switchTeam, invitedN
                 </button>
               </form>
             </section>
-            <section className="lobby-start">
-              <h2 aria-live="polite">
-                <Check size={18} />
-                {lobby.ready.length} of {total} ready
-              </h2>
-              <p>
-                {host
-                  ? 'Start with any group size once everyone here is ready.'
-                  : leader.name + ' will start the walk when everyone is ready.'}
-              </p>
-              {error && <p role="alert">{error}</p>}
-              <div>
-                <button
-                  className={'action' + (ready ? '' : ' primary')}
-                  aria-pressed={ready}
-                  disabled={starting}
-                  onClick={() => {
-                    setError('')
-                    socket.emit('ready', !ready)
-                    if (!ready) chime([523, 659], 0.22)
-                  }}
-                >
-                  {ready ? 'Undo ready' : 'Ready up'}
-                </button>
-                {host && (
-                  <button className="action primary" disabled={!canStart || starting} onClick={start}>
-                    <Footprints size={18} />
-                    Start walk
+            <section className="lobby-start" aria-label="Start options">
+              {host ? (
+                <>
+                  <button
+                    className="action primary"
+                    aria-label="Start walk"
+                    aria-describedby="public-walk"
+                    disabled={starting}
+                    onClick={() => start('startWalk')}
+                  >
+                    <Globe2 size={21} />
+                    <span>
+                      Start walk
+                      <small id="public-walk">Share the city with other walkers</small>
+                    </span>
                   </button>
-                )}
-              </div>
+                  <button
+                    className="action"
+                    aria-label="Start exclusive walk"
+                    aria-describedby="exclusive-walk"
+                    disabled={starting}
+                    onClick={() => start('startExclusiveWalk')}
+                  >
+                    <LockKeyhole size={21} />
+                    <span>
+                      Start exclusive walk
+                      <small id="exclusive-walk">
+                        {total === 1 ? 'Walk alone or invite friends later' : 'Keep the city to your team'}
+                      </small>
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <p role="status">{leader.name} will start the walk for everyone.</p>
+              )}
+              {error && <p role="alert">{error}</p>}
             </section>
           </div>
         </section>

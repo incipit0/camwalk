@@ -27,7 +27,8 @@ export function openFriends(db: Database.Database) {
       subject TEXT PRIMARY KEY,
       playerId TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL DEFAULT 'CamWalk player',
-      coat TEXT
+      coat TEXT,
+      invisible INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS friendships(
       sender TEXT NOT NULL REFERENCES walkers(playerId),
@@ -44,6 +45,8 @@ export function openFriends(db: Database.Database) {
   // social data intact, leaving their unrecorded coat unset until next entry.
   const columns = db.pragma('table_info(walkers)') as { name: string }[]
   if (!columns.some((column) => column.name === 'coat')) db.exec('ALTER TABLE walkers ADD COLUMN coat TEXT')
+  if (!columns.some((column) => column.name === 'invisible'))
+    db.exec('ALTER TABLE walkers ADD COLUMN invisible INTEGER NOT NULL DEFAULT 0')
   const messages = openMessages(db)
   const bySubject = db.prepare('SELECT playerId FROM walkers WHERE subject=?').pluck()
   const add = db.prepare('INSERT OR IGNORE INTO walkers(subject, playerId, name) VALUES(?,?,?)')
@@ -55,6 +58,10 @@ export function openFriends(db: Database.Database) {
     'SELECT name, coat FROM walkers WHERE playerId=?'
   )
   const lookup = db.prepare('SELECT playerId, name FROM walkers WHERE playerId=?')
+  const invisible = db.prepare('SELECT invisible FROM walkers WHERE playerId=?').pluck()
+  const setInvisible = db.prepare(
+    'UPDATE walkers SET invisible=@value WHERE playerId=@id AND invisible<>@value'
+  )
   const accepted = db.prepare(`SELECT 1 FROM friendships WHERE accepted=1
     AND min(sender,recipient)=min(@me,@other) AND max(sender,recipient)=max(@me,@other)`)
   const contacts = db
@@ -106,6 +113,8 @@ export function openFriends(db: Database.Database) {
       return coat && Object.values(coats).includes(coat) ? { name, coat } : { name }
     },
     find: (id: string) => lookup.get(id) as Walker | undefined,
+    invisible: (id: string) => invisible.get(id) === 1,
+    setInvisible: (id: string, value: boolean) => setInvisible.run({ id, value: Number(value) }).changes === 1,
     isFriend: (me: string, other: string) => !!accepted.get({ me, other }),
     contacts: (me: string) => contacts.all({ me }) as string[],
     list: (me: string) => list.all({ me, cutoff: messageCutoff() }) as ConnectionEntry[],
@@ -118,7 +127,11 @@ export function friendRoutes(
   app: Express,
   friends: ReturnType<typeof openFriends>,
   lookup: (token: string) => { playerId: string } | undefined,
-  presence: { changed: (id: string) => void; online: (id: string) => boolean },
+  presence: {
+    changed: (id: string) => void
+    online: (id: string) => boolean
+    setInvisible: (id: string, value: boolean) => void
+  },
   invites: ReturnType<typeof teamInvitations>,
   roomByCode: (code: string) => Room | undefined
 ) {
@@ -139,8 +152,9 @@ export function friendRoutes(
     next()
   })
   app.get('/api/friends', (_, res) => res.json(list(res.locals.me)))
+  app.get('/api/friends/visibility', (_, res) => res.json({ invisible: friends.invisible(res.locals.me) }))
   messageRoutes(app, friends.messages, friends.isFriend, changed)
-  app.all('/api/friends/:id', (req, res) => {
+  app.use('/api/friends/:id', (_, res, next) => {
     const me = res.locals.me as string
     const now = Date.now()
     for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
@@ -148,6 +162,17 @@ export function friendRoutes(
     attempts.set(me, rate)
     if (++rate.count > 40)
       return void res.status(429).json({ error: 'Please wait a minute before trying again.' })
+    next()
+  })
+  app.post('/api/friends/visibility', (req, res) => {
+    const invisible = req.body?.invisible
+    if (typeof invisible !== 'boolean')
+      return void res.status(400).json({ error: 'Choose Online or Invisible.' })
+    presence.setInvisible(res.locals.me, invisible)
+    res.json({ invisible })
+  })
+  app.all('/api/friends/:id', (req, res) => {
+    const me = res.locals.me as string
     const raw = req.params.id.toUpperCase().replace(/[ -]/g, '')
     const other = raw.slice(0, 4) + '-' + raw.slice(4)
     if (me === other) return void res.status(400).json({ error: 'That’s your own player ID.' })

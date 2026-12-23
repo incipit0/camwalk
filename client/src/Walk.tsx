@@ -5,7 +5,7 @@ import {
   Globe2,
   MapPin,
   Moon,
-  MoonStar,
+  Lock,
   Sun,
   MessageCircle,
   Volume2,
@@ -126,13 +126,17 @@ export function Walk({
     timeout.current = window.setTimeout(() => setToast(''), 3600)
   }, [])
   const teammates = useMemo(() => room.members.filter((p) => p.id !== me.id), [room.members, me.id])
-  const introvert = !!room.introvert
+  const exclusive = !!room.exclusive
   // The public population includes this connection even on an ordinary solo walk.
   const others = Math.max(0, onlineCount - 1)
   const waiting = !!room.lobby
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
-  const { muted, togglePerson } = voice
+  const { muted, togglePerson, quiet } = voice
+  useEffect(() => {
+    // The last teammate may leave while the chat or voice panel is open.
+    if (quiet && (open === 'chat' || open === 'voice')) setOpen(null)
+  }, [quiet, open])
   const pipGaze = useRef<() => PipGaze>()
   const pip = usePip(socket, room, voice, pipGaze, notify, waiting || !!open || hudHidden)
   const currentPosition = useRef<Pose>(me)
@@ -420,7 +424,7 @@ export function Walk({
       }
       if (e.code === 'KeyF') takeServing()
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
-      if (!introvert && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (!quiet && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         if (e.shiftKey && !room.team) return notify('Sign in to use Team chat.')
         setChatScope(e.shiftKey ? 'team' : 'global')
@@ -435,7 +439,7 @@ export function Walk({
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, room.team, introvert, waiting, pip])
+  }, [socket, open, me.id, me.item, room.team, quiet, waiting, pip])
   function send(text: string, scope: ChatScope) {
     if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
       close()
@@ -509,10 +513,10 @@ export function Walk({
           <MapPin size={19} />
           {locationName}
         </button>
-        {introvert ? (
-          <span className="key introvert-badge" title="Private walk · You appear offline to friends">
-            <MoonStar size={17} aria-hidden />
-            Introvert mode
+        {exclusive ? (
+          <span className="key exclusive-badge" title="Only your team can join this walk">
+            <Lock size={17} aria-hidden />
+            Exclusive walk
           </span>
         ) : (
           <button
@@ -559,9 +563,10 @@ export function Walk({
         </a>
       </div>
       <div className="utilities tools">
-        {me.playerId && !waiting && !introvert && (
+        {me.playerId && !waiting && (
           <Friends
             playerId={me.playerId}
+            displayName={me.name}
             socket={socket}
             room={room}
             onJoin={switchTeam}
@@ -595,7 +600,7 @@ export function Walk({
         </button>
         <HelpButton onClick={() => setOpen('help')} />
       </div>
-      {!introvert && (
+      {!quiet && (
         <div className="talk tools">
           <button
             className="key"
@@ -655,19 +660,20 @@ export function Walk({
           value={preferences}
           onChange={setPreferences}
           sound={sound}
-          voice={introvert ? undefined : voice.enabled}
+          voice={quiet ? undefined : voice.enabled}
           close={close}
         />
       )}
-      {open === 'help' && <HelpDialog close={close} introvert={introvert} />}
-      {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
+      {open === 'help' && <HelpDialog close={close} exclusive={exclusive} quiet={quiet} />}
+      {!quiet && open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {!me.playerId && open === 'walkers' && walkersPanel()}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
-      {!waiting && !introvert && (
+      {!waiting && !quiet && (
         <WalkChat
           key={room.code}
           team={!!room.team}
-          scope={chatScope}
+          exclusive={exclusive}
+          scope={exclusive ? 'team' : chatScope}
           setScope={setChatScope}
           open={open === 'chat'}
           captions={!open && !hudHidden && !pip.active}

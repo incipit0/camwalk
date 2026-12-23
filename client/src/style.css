@@ -403,32 +403,6 @@ input::placeholder {
 .action + .action {
   margin-top: 14px;
 }
-.welcome #introvert {
-  flex-direction: column;
-  gap: 2px;
-  padding-block: 8px 11px;
-  color: #fff6de;
-  background: #3e486c;
-  border-color: #242943;
-  box-shadow:
-    0 3px #242943,
-    inset 0 -4px #323b5a,
-    inset 0 3px #637097;
-}
-#introvert span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-#introvert svg {
-  color: #ffda84;
-}
-#introvert small {
-  color: #eef0ff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-}
 .primary {
   background: #3c7650;
   border-color: #203f2a;
@@ -472,7 +446,7 @@ input::placeholder {
   position: fixed;
   margin: auto;
   padding: 0;
-  width: min(900px, 100vw - 24px);
+  width: min(940px, 100vw - 24px);
   max-width: none;
   max-height: none;
   overflow: visible;
@@ -741,32 +715,24 @@ input::placeholder {
     padding-block: 19px 24px;
   }
 }
-/* On short screens let the whole page scroll. Keep all three walking
-   options together instead of clipping the last one inside the card. */
-@media (max-height: 600px) {
-  .landing:has(#introvert) {
+@media (max-height: 600px) and (orientation: portrait) {
+  .landing:has(.friends-open) {
     min-height: 100%;
-    align-items: safe center;
-    overflow-y: auto;
+    padding-top: 68px;
   }
-  .welcome:has(#introvert) {
+  .landing:has(.friends-open) .welcome {
     max-height: none;
     padding-block: 18px 22px;
   }
-  .welcome:has(#introvert) :is(.subtitle, .ornament) {
+  .landing:has(.friends-open) .welcome :is(.subtitle, .ornament) {
     display: none;
   }
-  .welcome:has(#introvert) .wordmark {
+  .landing:has(.friends-open) .wordmark {
     height: 42px;
     margin-bottom: 4px;
   }
-  .welcome:has(#introvert) .account-link {
+  .landing:has(.friends-open) .welcome .account-link {
     margin-top: 9px;
-  }
-}
-@media (max-height: 600px) and (orientation: portrait) {
-  .landing:has(#introvert) {
-    padding-top: 68px;
   }
 }
 @media (max-height: 545px) and (orientation: landscape) {

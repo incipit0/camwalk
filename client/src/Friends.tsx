@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, MessageCircle, Search, UserMinus, UserRoundPlus, Users, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  MessageCircle,
+  Search,
+  UserMinus,
+  UserRoundPlus,
+  Users,
+  X,
+} from 'lucide-react'
 import { io } from 'socket.io-client'
 import type { ConnectionEntry, FriendAction, Player, Walker, Room } from '@camwalk/shared'
 import { teamSize } from '@camwalk/shared/lobby'
@@ -19,8 +29,70 @@ export type WalkFriends = {
   update: (person: Walker, action: 'request' | 'accept') => void
 }
 
+type Visibility = { invisible: boolean }
+
+function FriendsHeader({ displayName, contacts }: { displayName: string; contacts?: ConnectionEntry[] }) {
+  const [visibility, setVisibility] = useState<Visibility | null>()
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  // The contacts list refreshes on private notifications, including changes on other devices.
+  useEffect(() => {
+    if (saving) return
+    let active = true
+    friendApi<Visibility>('/visibility')
+      .then((status) => {
+        if (active) setVisibility(status)
+      })
+      .catch(() => {
+        if (active) setVisibility(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [contacts, saving])
+
+  async function changeStatus(invisible: boolean) {
+    setSaving(true)
+    setFailed(false)
+    try {
+      setVisibility(await friendApi<Visibility>('/visibility', { invisible }))
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <header className="friends-identity">
+      <h2>{displayName.trim() || 'CamWalk player'}</h2>
+      <span className="my-status" data-online={visibility && !visibility.invisible}>
+        <select
+          aria-label="Online status"
+          title="Invisible makes you appear offline to friends. People in your walk can still see you."
+          value={visibility ? (visibility.invisible ? 'invisible' : 'online') : ''}
+          disabled={!visibility || saving}
+          onChange={(event) => void changeStatus(event.target.value === 'invisible')}
+        >
+          {!visibility && <option value="">Status</option>}
+          <option value="online">Online</option>
+          <option value="invisible">Invisible</option>
+        </select>
+        <ChevronDown size={15} aria-hidden />
+      </span>
+      {visibility === null ? (
+        <p role="alert">Couldn’t load your online status. Reopen Friends to try again.</p>
+      ) : failed ? (
+        <p role="alert">Couldn’t change your online status. Try again.</p>
+      ) : null}
+    </header>
+  )
+}
+
 type Props = {
   playerId: string
+  displayName: string
   socket?: Connection
   people?: Player[]
   room?: Room
@@ -37,6 +109,7 @@ type Tab = 'Friends' | 'Requests' | 'Here'
 
 export function Friends({
   playerId,
+  displayName,
   socket,
   people,
   room,
@@ -109,7 +182,8 @@ export function Friends({
   }, [socket, refresh, onSessionEnded])
   const invitations = entries.filter((e) => e.invitation)
   const [snoozed, setSnoozed] = useState<string[]>([])
-  const notification = invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
+  const quiet = room?.exclusive && room.members.length === 1
+  const notification = !quiet && invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
   const pending = entries.filter((e) => e.state === 'incoming').length
   const unread = entries.reduce((total, e) => total + e.unread, 0)
   const [tab, setTab] = useState<Tab>('Friends')
@@ -147,6 +221,8 @@ export function Friends({
   async function search() {
     if (busy || !query.trim()) return
     setFound(undefined)
+    if (!/^[a-z0-9]{8}$/i.test(query.replace(/[ -]/g, '')))
+      return setMessage('Enter an eight-character player ID.')
     setBusy(true)
     setMessage('')
     try {
@@ -219,7 +295,8 @@ export function Friends({
         <div>
           <strong>{friend.name} invited you</strong>
           <small>
-            {invitation.walking ? 'Walk in progress' : 'Team lobby'} · {invitation.members}/{teamSize} walkers
+            {invitation.exclusive ? 'Exclusive walk' : invitation.walking ? 'Walk in progress' : 'Team lobby'} ·{' '}
+            {invitation.members}/{teamSize} walkers
           </small>
         </div>
         <div className="invite-actions">
@@ -409,7 +486,7 @@ export function Friends({
               />
             ) : (
               <>
-                <h2>Friends</h2>
+                <FriendsHeader displayName={displayName} contacts={contacts} />
                 {invitations.map((e) => invitationCard(e))}
                 <div className="my-id">
                   <div>
@@ -472,7 +549,9 @@ export function Friends({
                     {tab === 'Here'
                       ? lobby
                         ? 'Other walkers will appear here when they join your lobby.'
-                        : 'Signed-in teammates and other walkers in view appear here.'
+                        : room?.exclusive
+                          ? 'Invite a friend to join your exclusive walk.'
+                          : 'Signed-in teammates and other walkers in view appear here.'
                       : tab === 'Requests'
                         ? 'No pending requests.'
                         : 'Search for a player ID or add someone you meet on a walk.'}

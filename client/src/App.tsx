@@ -25,7 +25,7 @@ function rememberWalk(join: Join, room: Room) {
   // The server removes empty rooms. The last walker can restart directly,
   // while teammates need the room code and resume token to reunite.
   const alone = !room.lobby && room.members.length === 1
-  join.team = alone ? 'solo' : room.team
+  join.team = alone ? (room.exclusive ? 'exclusive' : 'solo') : room.team
   join.room = alone ? undefined : room.code
 }
 
@@ -67,7 +67,7 @@ export function App() {
           resume: reply.token,
         }
         rememberWalk(info.current, reply.room)
-        chatLog.setRoom(reply.room.code)
+        chatLog.setRoom(reply.room.code, reply.room.exclusive)
         setRoom(reply.room)
         setInvitedName(reply.invitedName)
         setMeet(reply.meet)
@@ -100,12 +100,14 @@ export function App() {
     socket.on('room', (state) => {
       const local = state.members.find((p) => p.id === socket.id)
       if (info.current && local) {
-        chatLog.setRoom(state.code)
+        chatLog.setRoom(state.code, state.exclusive)
         info.current.zone = local.zone
         rememberWalk(info.current, state)
       }
       // The inviter may have been in the nearby list one frame earlier.
-      setNearby((current) => current.filter((p) => !state.members.some((member) => member.id === p.id)))
+      setNearby((current) =>
+        state.exclusive ? [] : current.filter((p) => !state.members.some((member) => member.id === p.id))
+      )
       setRoom(state)
     })
     socket.on('onlineCount', setOnlineCount)
@@ -129,14 +131,12 @@ export function App() {
     setLoading(true)
     setError('')
     // Unlock listening on the join gesture even if the user muted game sounds.
-    const introvert = options.team === 'introvert'
-    if (!introvert && !sound && voiceOn() && window.AudioContext) void audioContext().resume()
+    if (!sound && voiceOn() && window.AudioContext) void audioContext().resume()
     chime([392, 523, 659])
     chatLog.setRoom()
     info.current = options
     socket.auth = {
       poseVersion,
-      introvert,
       session: options.team ? sessionStorage.getItem(sessionKey) : undefined,
     }
     socket.connect()
@@ -154,22 +154,23 @@ export function App() {
   const onSound = () => setSound(toggleSound())
   async function switchTeam(invitation: string) {
     if (!room || !socket.connected) throw Error('Reconnect before joining a team.')
-    const reply = await socket
-      .timeout(10000)
-      .emitWithAck('acceptInvite', invitation)
-      .catch(() => {
-        throw Error('Couldn’t confirm the invitation. Check your connection and try again.')
+    // Apply the acknowledgement before any roster updates in the same polling response.
+    return new Promise<void>((resolve, reject) => {
+      socket.timeout(10000).emit('acceptInvite', invitation, (error, reply) => {
+        if (error) return reject(Error('Couldn’t confirm the invitation. Check your connection and try again.'))
+        if ('error' in reply) return reject(Error(reply.error))
+        if (!room.lobby) setKeepWorld(true)
+        if (reply.room.lobby || room.exclusive || reply.room.exclusive) {
+          setNearby([])
+          setInRange([])
+        }
+        chatLog.setRoom(reply.room.code, reply.room.exclusive)
+        setMeet(reply.meet)
+        setInvitedName(undefined)
+        setRoom(reply.room)
+        resolve()
       })
-    if ('error' in reply) throw Error(reply.error)
-    if (!room.lobby) setKeepWorld(true)
-    if (reply.room.lobby) {
-      setNearby([])
-      setInRange([])
-    }
-    chatLog.setRoom(reply.room.code)
-    setMeet(reply.meet)
-    setInvitedName(undefined)
-    setRoom(reply.room)
+    })
   }
   if (offline && room && !error)
     return (
@@ -177,12 +178,12 @@ export function App() {
         <div className="paper panel">Reconnecting to your walk…</div>
       </div>
     )
-  // Dismiss the home invitation feed as soon as a private walk is requested.
-  if (loading && (info.current?.invitation || info.current?.team === 'introvert'))
+  // Dismiss the home invitation feed as soon as an invitation is accepted.
+  if (loading && info.current?.invitation)
     return (
       <div className="veil">
         <div className="paper panel" role="status">
-          {info.current.team === 'introvert' ? 'Opening your private walk…' : 'Joining the team…'}
+          Joining the team…
         </div>
       </div>
     )

@@ -62,8 +62,27 @@ async function checkProfile(target: Page, name: string, coat: keyof typeof coats
   assert.equal(await target.getByLabel('Display name').inputValue(), name)
   assert.equal(await button(coat + ' coat', target).getAttribute('aria-pressed'), 'true')
 }
+async function checkVisibility(target: Page, name: string, expected: 'online' | 'invisible', hide = false) {
+  await button('Friends', target).click()
+  const panel = target.getByRole('dialog', { name: 'Friends' })
+  await panel.getByRole('heading', { name, exact: true }).waitFor()
+  const status = panel.getByRole('combobox', { name: 'Online status' }).and(panel.locator('select:enabled'))
+  assert.equal(await status.inputValue(), expected)
+  if (hide) {
+    const saved = target.waitForResponse(
+      (r) => r.url().endsWith('/api/friends/visibility') && r.request().method() === 'POST'
+    )
+    await status.selectOption('invisible')
+    assert.ok((await saved).ok())
+    assert.equal(await status.inputValue(), 'invisible')
+    await target.screenshot({ path: 'test-results/friends-invisible-mobile.png' })
+  }
+  assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await button('Close friends', target).click()
+}
+
 async function visitLobby(target: Page, name: string) {
-  await button('Explore with friends', target).click()
+  await button('Create a walk', target).click()
   await target.getByRole('main', { name: 'Team lobby' }).getByText(name, { exact: true }).waitFor()
   await button('Leave lobby', target).click()
   await button('Explore solo', target).waitFor()
@@ -84,6 +103,7 @@ async function editOnAnotherDevice() {
     await button('Sign in', other).click()
     await button('Explore solo', other).waitFor()
     await checkProfile(other, 'Countess', 'Lilac')
+    await checkVisibility(other, 'Countess', 'invisible')
     await other.fill('#name', 'River guide')
     await button('Lagoon coat', other).click()
     await visitLobby(other, 'River guide')
@@ -99,7 +119,7 @@ async function resetPassword() {
   await other.goto(home)
   await button('Sign in for team play', other).click()
   await button('Continue with Google', other).click()
-  await button('Explore with friends', other).click()
+  await button('Create a walk', other).click()
   const lobby = other.getByRole('main', { name: 'Team lobby' })
   await lobby.waitFor()
 
@@ -244,6 +264,7 @@ try {
   await code.press('Enter')
   await signedIn.waitFor()
   await checkProfile(page, 'Countess', 'Lilac')
+  await checkVisibility(page, 'Countess', 'online', true)
   await visitLobby(page, 'Countess')
   await checkProfile(page, 'Countess', 'Lilac')
   await signedIn.click()
@@ -288,6 +309,7 @@ try {
   await code.press('Enter')
   await button('grace · Sign out').waitFor()
   await checkProfile(page, '', 'Rose')
+  await checkVisibility(page, 'CamWalk player', 'online')
   await page.fill('#name', 'Harbour')
   await button('Sky coat').click()
   await visitLobby(page, 'Harbour')
@@ -301,7 +323,8 @@ try {
   await page.reload()
   await signedIn.waitFor()
   await checkProfile(page, 'River guide', 'Lagoon')
-  console.log('Profile restore, cross-device edits, shared-browser accounts and guest separation passed.')
+  await checkVisibility(page, 'River guide', 'invisible')
+  console.log('Profile restore, account visibility across devices and shared-browser separation passed.')
   assert.deepEqual(errors, [])
   console.log(
     'Registration, invalid code, username and email sign-in, Google linking and password reset passed.'

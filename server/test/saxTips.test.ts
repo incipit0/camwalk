@@ -65,8 +65,6 @@ test(
     const host = await join('Ada', 'host')
     const mate = await join('Lin', host)
     const guest = await join('Grace')
-    for (const { socket } of [host, mate]) socket.emit('ready', true)
-    await mate.flush()
     assert.ok(await host.socket.emitWithAck('startWalk'))
     host.socket.emit('tip') // still on King's Parade
     host.socket.emit('move', { ...near, y: near.y + 1 }, true)

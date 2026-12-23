@@ -255,7 +255,7 @@ export function pipVisits<G extends Walker>(
     const { player } = guest
     socket.on('pipOpen', (reply) => {
       if (typeof reply !== 'function') return
-      if (joined.has(sid)) return reply(false)
+      if (guest.room.lobby || joined.has(sid)) return reply(false)
       const id = randomUUID()
       let session = sessions.get(guest.room)
       if (!session) {

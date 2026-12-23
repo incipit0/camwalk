@@ -80,9 +80,9 @@ async function server(t: TestContext, file = ':memory:', options: AuthServices =
   }
 }
 
-function connect(t: TestContext, url: string, session: string, introvert = false) {
+function connect(t: TestContext, url: string, session: string) {
   const socket: Socket<ServerEvents, ClientEvents> = io(new URL(url).origin, {
-    auth: { session, poseVersion, introvert },
+    auth: { session, poseVersion },
     transports: ['websocket'],
     reconnection: false,
     ackTimeout: 3000,
@@ -214,9 +214,10 @@ test('reset preserves identity and ends all player sessions', { timeout: 30_000 
 
   const home = connect(t, url, owner.token)
   await new Promise<void>((resolve) => home.once('connect', resolve))
-  const walk = connect(t, url, linked.token, true)
-  const privateWalk = { name: 'Ada', coat: coats.Moss, team: 'introvert' as const }
-  assert('room' in (await walk.emitWithAck('join', privateWalk)))
+  const walk = connect(t, url, linked.token)
+  const lobby = { name: 'Ada', coat: coats.Moss, team: 'invite' as const }
+  assert('room' in (await walk.emitWithAck('join', lobby)))
+  assert.ok(await walk.emitWithAck('startExclusiveWalk'))
   const reset = await post({ reset: true, email: signup.email }, 202)
   assert.deepEqual(Object.keys(reset).sort(), ['challenge', 'resendSeconds'])
   await nextTurn()
@@ -248,7 +249,9 @@ test('reset preserves identity and ends all player sessions', { timeout: 30_000 
   const [contact] = (await social(base, fresh.token)).data
   assert.equal(contact.playerId, friend.playerId)
   assert.equal(contact.state, 'friends')
-  assert('room' in (await connect(t, url, fresh.token, true).emitWithAck('join', privateWalk)))
+  const resumed = connect(t, url, fresh.token)
+  assert('room' in (await resumed.emitWithAck('join', lobby)))
+  assert.ok(await resumed.emitWithAck('startExclusiveWalk'))
 })
 
 test('password reset enforces resend, expiry, and guess limits independently of signup', async (t) => {

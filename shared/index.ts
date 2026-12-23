@@ -100,7 +100,7 @@ export type Profile = { name: string; coat: string }
 export type SavedProfile = { name: string; coat?: string }
 export type Walker = { playerId: string; name: string }
 export type FriendState = 'incoming' | 'outgoing' | 'friends'
-export type TeamInvitation = { id: string; walking: boolean; members: number }
+export type TeamInvitation = { id: string; walking: boolean; members: number; exclusive?: true }
 export type ConnectionEntry = Walker & {
   state: FriendState
   unread: number
@@ -210,13 +210,13 @@ export type GameInput = Partial<Pick<GameState, 'bot' | 'pan' | 'focus' | 'lane'
   mirror?: Point & { index: number }
 }
 export type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }
-export type Lobby = { ready: string[]; chat: Chat[] }
+export type Lobby = { chat: Chat[] }
 export type MapPing = { by: string; at: number; x: number; z: number }
 export type Room = {
   code: string
   team?: 'invite'
-  // A signed-in walk with its own city and no multiplayer connections.
-  introvert?: true
+  // Only invited teammates share this city. Presence is a separate account preference.
+  exclusive?: true
   // Direct entry starts in Nearby until the first friend joins.
   startNearby?: true
   // Only waiting teams have a lobby. The first member in join order is the leader.
@@ -234,17 +234,17 @@ export type Join = Profile & {
   invitation?: string
   invitePlayerId?: string
   zone?: Zone
-  // Solo starts an active one-person team without a waiting lobby.
-  team?: 'invite' | 'solo' | 'introvert'
+  // The last walker can reconnect directly to the same kind of city.
+  team?: 'invite' | 'solo' | 'exclusive'
 }
 export type Welcome = { room: Room; token: string; invitedName?: string; meet?: string } | { error: string }
 export interface ClientEvents {
   fleet: () => void
   join: (options: Join, done: (reply: Welcome) => void) => void
   acceptInvite: (id: string, done: (reply: Welcome) => void) => void
-  ready: (value: boolean) => void
   lobbyChat: (text: string) => void
   startWalk: (done: (started: boolean) => void) => void
+  startExclusiveWalk: (done: (started: boolean) => void) => void
   teleport: (rising: boolean) => void
   move: (point: Pose, teleport?: boolean | 'blink', aboardWith?: string) => void
   rizz: (key: RizzKey, at: Position) => void

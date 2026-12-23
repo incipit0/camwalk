@@ -265,7 +265,7 @@ export function World({
     >
       <PlayScene canvas={canvas} hulls={fleet.hulls} night={night} rain={rain} suspended={!!room.lobby}>
         <StreetDetail />
-        <DroppedItems socket={socket} />
+        <DroppedItems key={room.exclusive ? room.code : 'public'} socket={socket} />
         <Pilot
           {...{ travel, walkToGround, finishTravel }}
           walkingSpeed={preferences.walkingSpeed}

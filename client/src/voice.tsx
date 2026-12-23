@@ -14,13 +14,17 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   // Keep walk mutes available to chat even with no microphone or voice session.
   const [muted, setMuted] = useState(() => new Map<string, string>())
   const [preference, setPreference] = useState(voiceOn)
-  // A private walk never creates a voice session or changes the saved preference.
-  const enabled = preference && !room.introvert
+  // Leave a solo exclusive walk quiet without changing the player's saved preference.
+  const quiet = !!room.exclusive && room.members.length === 1
+  const enabled = preference && !quiet
   const [speaking, setSpeaking] = useState(() => new Set<string>())
   const [channel, setChannel] = useState<{ code: string; startNearby?: true; scope: VoiceScope }>()
   const defaultScope = !team || room.startNearby ? 'nearby' : 'team'
-  const scope =
-    channel?.code === room.code && channel.startNearby === room.startNearby ? channel.scope : defaultScope
+  const scope: VoiceScope = room.exclusive
+    ? 'team'
+    : channel?.code === room.code && channel.startNearby === room.startNearby
+      ? channel.scope
+      : defaultScope
   const [mic, setMic] = useState<MicState>('off')
   const meter = useRef<SVGCircleElement>(null)
   const [localSpeaking, setLocalSpeaking] = useState(false)
@@ -72,6 +76,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     saveVoice(!enabled)
   }
   function changeChannel(next: VoiceScope) {
+    if (room.exclusive) return
     session.current?.setScope(next, 'manual')
     setChannel({ code: room.code, startNearby: room.startNearby, scope: next })
   }
@@ -102,6 +107,8 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     enabled: enabled && !unavailable,
     unavailable,
     team,
+    quiet,
+    canChangeChannel: team && !room.exclusive,
     scope,
     changeChannel,
     toggle,
@@ -179,7 +186,7 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
     panel.showModal()
     return () => panel.close()
   }, [])
-  const { enabled, unavailable, team, scope } = voice
+  const { enabled, unavailable, canChangeChannel, scope } = voice
   return (
     <dialog
       ref={dialog}
@@ -211,7 +218,7 @@ export function VoiceSettings({ voice, close }: { voice: Voice; close: () => voi
           </p>
         ) : (
           <>
-            {team && (
+            {canChangeChannel && (
               <div className="voice-scopes" role="group" aria-label="Voice channel">
                 <button aria-pressed={scope === 'team'} onClick={() => voice.changeChannel('team')}>
                   Team

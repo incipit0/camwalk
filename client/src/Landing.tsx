@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Globe2, MoonStar, Pencil, Users, Volume2, VolumeX } from 'lucide-react'
+import { Check, Globe2, Pencil, Users, Volume2, VolumeX } from 'lucide-react'
 import type { Join, Profile } from '@camwalk/shared'
 import { coats } from '@camwalk/shared/lobby'
 import { SignIn, sessionHeaders, sessionKey, type SignedInPlayer } from './SignIn'
@@ -198,6 +198,7 @@ export function Landing({
           <Friends
             key={playerId}
             playerId={playerId}
+            displayName={name}
             onSessionEnded={sessionEnded}
             notificationTarget={landing.current}
             onCreateTeam={(invitePlayerId) => {
@@ -229,7 +230,7 @@ export function Landing({
         onSubmit={(e) => {
           e.preventDefault()
           const mode = (e.nativeEvent as SubmitEvent).submitter?.id
-          enter(mode === 'invite' || mode === 'introvert' ? mode : handle ? 'solo' : undefined)
+          enter(mode === 'invite' ? 'invite' : handle ? 'solo' : undefined)
         }}
       >
         <div className="corner-bolts" />
@@ -292,28 +293,12 @@ export function Landing({
           formNoValidate={!handle}
         >
           <Users size={20} />
-          {loading ? 'Opening the gate…' : handle ? 'Explore with friends' : 'Sign in for team play'}
+          {loading ? 'Opening the gate…' : handle ? 'Create a walk' : 'Sign in for team play'}
         </button>
         <button id="public" disabled={disabled} className="action" type="submit">
           <Globe2 size={20} />
           {handle ? 'Explore solo' : 'Explore as guest'}
         </button>
-        {handle && (
-          <button
-            id="introvert"
-            className="action"
-            type="submit"
-            disabled={disabled}
-            aria-label="Introvert mode"
-            aria-describedby="introvert-info"
-          >
-            <span>
-              <MoonStar size={19} aria-hidden="true" />
-              Introvert mode
-            </span>
-            <small id="introvert-info">Walk alone. Appear offline to friends.</small>
-          </button>
-        )}
         {handle ? (
           <button type="button" className="account-link" disabled={disabled} onClick={signOut}>
             {handle} · Sign out

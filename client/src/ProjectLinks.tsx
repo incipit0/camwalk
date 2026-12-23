@@ -8,7 +8,6 @@ import {
   Keyboard,
   LogOut,
   MessageCircle,
-  MoonStar,
   Sparkles,
   X,
 } from 'lucide-react'
@@ -22,7 +21,7 @@ const shortcuts = [
   ['E', 'Interact, sit or pick up food and drinks'],
   ['F', 'Eat or drink'],
   ['G', 'Drop an item'],
-  ['Enter', 'Open Global, send or close if empty'],
+  ['Enter', 'Open chat, send or close if empty'],
   ['Shift + Enter', 'Open Team chat'],
   ['H', 'Hide or show names and controls'],
   ['Tab / Esc / Right-click', 'Release the cursor'],
@@ -69,10 +68,18 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function HelpDialog({ close, introvert }: { close: () => void; introvert?: boolean }) {
-  const keys = introvert
-    ? shortcuts.filter(([key]) => !key.endsWith('Enter') && key !== 'Alt + click')
-    : shortcuts
+export function HelpDialog({
+  close,
+  exclusive,
+  quiet,
+}: {
+  close: () => void
+  exclusive?: boolean
+  quiet?: boolean
+}) {
+  const keys = shortcuts.filter(([key]) =>
+    quiet ? !key.endsWith('Enter') && key !== 'Alt + click' : !exclusive || key !== 'Shift + Enter'
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!
@@ -120,70 +127,60 @@ export function HelpDialog({ close, introvert }: { close: () => void; introvert?
               Press <strong>P</strong> or tap <strong>Pip</strong> for a short story (<strong>1</strong>) or to
               ask about the view (<strong>2</strong>). Press <strong>P</strong> again to close Pip.
             </p>
-            {introvert ? (
+            <p>
+              With AI on, type a question
+              {!quiet && (
+                <>
+                  {' '}
+                  or choose <strong>Let Pip listen</strong> to share speech
+                </>
+              )}
+              . OpenAI receives your display name, question, game position and view.
+            </p>
+            <p>
+              {quiet ? 'Only you see replies while walking alone.' : 'Your team sees replies.'} Pip forgets when
+              the walk ends, the team changes or you change who shares speech after a voice question.
+            </p>
+          </section>
+          <section>
+            <h2>
+              <MessageCircle />
+              Friends and messages
+            </h2>
+            <p>
+              Use <strong>Friends</strong> for invites, messages and adding walkers by ID. Choose{' '}
+              <strong>Invisible</strong> to appear offline to friends.
+            </p>
+            {exclusive ? (
               <p>
-                With AI on, you can type a question. OpenAI receives your display name, question, game position
-                and view. Only you see the replies. Pip remembers your conversation until your walk ends.
+                Only your team shares this city.{' '}
+                {quiet ? 'Chat and voice open when a friend joins.' : 'Chat and voice stay within the team.'}
               </p>
             ) : (
-              <>
-                <p>
-                  With AI on, type a question or choose <strong>Let Pip listen</strong> to share speech. OpenAI
-                  receives your display name, question, game position and view.
-                </p>
-                <p>
-                  Your team sees replies. Pip forgets when the walk ends, the team changes or you change who
-                  shares speech after a voice question.
-                </p>
-              </>
+              <p>
+                To walk alone or with just your team, choose <strong>Create a walk</strong>, then{' '}
+                <strong>Start exclusive walk</strong>.
+              </p>
             )}
           </section>
-          {introvert ? (
+          {!quiet && (
             <section>
               <h2>
-                <MoonStar />
-                Introvert mode
+                <Headphones />
+                Chat and voice
               </h2>
-              <p>
-                You’re the only player here. You appear offline to friends. Chat, invitations and your
-                microphone are off for this walk.
-              </p>
-              <p>
-                To switch modes, select <strong>Leave this walk</strong> in the gear menu or on the map. Choose
-                a new walk on the home screen.
-              </p>
+              {exclusive ? (
+                <p>
+                  Press <strong>Enter</strong> to message your team. You can hear teammates anywhere on the map.
+                </p>
+              ) : (
+                <p>
+                  <strong>Global</strong> chat reaches public walks. <strong>Nearby</strong> voice covers 25 m.
+                  Use <strong>Team</strong> for teammates only.
+                </p>
+              )}
+              <p>The mic ring shows your volume. Use the gear to adjust sound and Chat to mute players.</p>
             </section>
-          ) : (
-            <>
-              <section>
-                <h2>
-                  <MessageCircle />
-                  Friends and messages
-                </h2>
-                <p>
-                  Open <strong>Friends</strong> to add walkers by ID, invite them on a walk or send private
-                  messages.
-                </p>
-                <p>
-                  <strong>Global</strong> reaches public walks. <strong>Team</strong> is for teammates.
-                </p>
-                <p>
-                  Sign in and choose <strong>Introvert mode</strong> to walk alone and appear offline.
-                </p>
-              </section>
-              <section>
-                <h2>
-                  <Headphones />
-                  Voice chat
-                </h2>
-                <p>
-                  Start in <strong>Nearby</strong> alone or <strong>Team</strong> with friends. Only the mic
-                  button turns on your mic. A ring shows how loudly you’re speaking. Use the gear for game and
-                  voice volume. The green badge counts all walkers within 25 m. Tap the online count or open
-                  Chat to mute players’ voices and messages.
-                </p>
-              </section>
-            </>
           )}
           <section>
             <h2>

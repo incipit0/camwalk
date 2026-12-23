@@ -164,9 +164,6 @@ test('Only the buyer gets food and vendor reactions reach teammates and local wa
   const guest = await join('Jo')
   const order = () => host.socket.emitWithAck('orderFood', 0, 'orange')
   assert.equal(await order(), 'unavailable')
-  host.socket.emit('ready', true)
-  mate.socket.emit('ready', true)
-  await mate.flush()
   assert.ok(await host.socket.emitWithAck('startWalk'))
 
   host.socket.emit('move', at(0), true)

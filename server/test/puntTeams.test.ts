@@ -2,14 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
 import type { Socket } from 'socket.io-client'
-import {
-  hireBerths,
-  puntArrival,
-  type ClientEvents,
-  type Pose,
-  type Room,
-  type ServerEvents,
-} from '@camwalk/shared'
+import { hireBerths, puntArrival, type ClientEvents, type Pose, type ServerEvents } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { joinWalker, type WalkHost } from './teamFixtures'
 
@@ -43,19 +36,6 @@ test(
     const leader = await join('Ada', 'host')
     const host = leader.socket
     const { socket: mate } = await join('Grace', leader)
-    function teamState(accept: (room: Room) => boolean) {
-      return new Promise<void>((resolve) => {
-        const check: ServerEvents['room'] = (room) => {
-          if (!accept(room)) return
-          host.off('room', check)
-          resolve()
-        }
-        host.on('room', check)
-      })
-    }
-    const ready = teamState((r) => r.lobby?.ready.length === 2)
-    for (const client of [host, mate]) client.emit('ready', true)
-    await ready
     assert.ok(await host.emitWithAck('startWalk'))
 
     const { x, z, yaw, height } = hireBerths[0]

@@ -43,6 +43,23 @@ test('Rejoining retains history, changing teams clears private lines and a fresh
   assert.deepEqual(log.lines, [])
 })
 
+test('starting an exclusive walk clears prior public chat even when the lobby code stays the same', () => {
+  const log = new ChatHistory()
+  log.setRoom('public')
+  log.append(message('street'))
+  log.setRoom('lobby')
+  log.setRoom('lobby', true)
+  log.append(message('late'))
+  log.append(message('private', 'team'))
+  log.setRoom('lobby', true)
+  assert.deepEqual(
+    log.lines.map((line) => line.id),
+    ['private']
+  )
+  log.setRoom('another')
+  assert.deepEqual(log.lines, [])
+})
+
 test('Muted messages and Pip replies never enter history or trigger live notifications', () => {
   const log = new ChatHistory()
   const seen: Chat[] = []

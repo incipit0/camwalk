@@ -9,6 +9,7 @@ const pageSize = 60
 type Props = {
   chatLog: ChatHistory
   team: boolean
+  exclusive: boolean
   scope: ChatScope
   setScope: (scope: ChatScope) => void
   open: boolean
@@ -69,6 +70,7 @@ const ChatRow = memo(function ChatRow({
 export function WalkChat({
   chatLog,
   team,
+  exclusive,
   scope,
   setScope,
   open,
@@ -203,7 +205,11 @@ export function WalkChat({
         )}
         <div className="chat-bar">
           <div className="chat-channels" role="group" aria-label="Chat channel">
-            {team ? (
+            {exclusive ? (
+              <span>
+                <Users size={16} /> Team
+              </span>
+            ) : team ? (
               <>
                 <button
                   aria-pressed={scope === 'global'}

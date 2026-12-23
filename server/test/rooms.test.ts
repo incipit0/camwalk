@@ -289,7 +289,7 @@ test('non-finite coordinates are ignored and extreme inputs stay on the metre gr
   assert.deepEqual(marker, atMosque)
 })
 
-test('online count includes every joined player across zones and lobbies', async (t) => {
+test('online count includes public walkers across zones only after leaving the lobby', async (t) => {
   const { connect, join, url } = await setup(t)
   const idle = connect()
   const idleCounts: number[] = []
@@ -306,9 +306,16 @@ test('online count includes every joined player across zones and lobbies', async
   await market.emitWithAck('follow', 'nobody')
 
   const waiting = connect((await account(url, 'waiting')).token)
-  const joined = next(viewer, 'onlineCount', (count) => count === 4)
+  const waitingCounts: number[] = []
+  waiting.on('onlineCount', (count) => waitingCounts.push(count))
   const welcome = await waiting.emitWithAck('join', teamProfile)
   assert('room' in welcome && welcome.room.lobby)
+  await viewer.emitWithAck('follow', 'nobody')
+  await waiting.emitWithAck('follow', 'nobody')
+  assert.deepEqual(counts, [1, 2, 3])
+  assert.deepEqual(waitingCounts, [])
+  const joined = next(viewer, 'onlineCount', (count) => count === 4)
+  await startTeam(waiting)
   await joined
   const alone = next(viewer, 'onlineCount', (count) => count === 1)
   waiting.disconnect()
@@ -694,13 +701,7 @@ async function account(url: string, username: string, create = true, password = 
   }
 }
 const teamProfile = { name: 'Walker', coat: coats.Honey, team: 'invite' as const }
-async function readyUp(client: Visitor, value = true) {
-  const changed = next(client, 'room', (r) => !!r.lobby && r.lobby.ready.includes(client.id!) === value)
-  client.emit('ready', value)
-  await changed
-}
 async function startTeam(...clients: Visitor[]) {
-  await Promise.all(clients.map((c) => readyUp(c)))
   const started = clients.map((c) => next(c, 'room', (r) => !r.lobby))
   assert.equal(await clients[0].emitWithAck('startWalk'), true)
   await Promise.all(started)
@@ -712,6 +713,11 @@ test('starting a team always opens a separate lobby and rejects obsolete join mo
   const first = await a.emitWithAck('join', teamProfile)
   assert('room' in first && first.room.lobby)
   // A cached client must not enter an existing lobby or a guest walk by accident.
+  // The retired lobby reads a ready list that no longer exists.
+  const legacyAuth = { poseVersion, introvert: false }
+  const legacy = connect((await account(url, 'old_lobby')).token, legacyAuth)
+  const obsolete = await legacy.emitWithAck('join', teamProfile)
+  assert('error' in obsolete && /Refresh/.test(obsolete.error))
   const outdated = { ...teamProfile, team: 'match' } as unknown as typeof teamProfile
   const refused = await b.emitWithAck('join', outdated)
   assert('error' in refused && /Refresh/.test(refused.error))
@@ -722,15 +728,15 @@ test('starting a team always opens a separate lobby and rejects obsolete join mo
     second.room.members.map((p) => p.id),
     [b.id]
   )
-  const updated = next(a, 'room', (r) => !!r.lobby?.ready.length)
-  a.emit('ready', true)
+  const updated = next(a, 'room', (r) => !r.lobby)
+  assert.ok(await a.emitWithAck('startWalk'))
   assert.deepEqual(
     (await updated)[0].members.map((p) => p.id),
     [a.id]
   )
 })
 
-test('lobby isolates chat and world actions, enforces readiness and promotes the next leader', async (t) => {
+test('lobby isolates chat and world actions, allows only the host to start and promotes a new host', async (t) => {
   const { url, connect, join } = await setup(t)
   const visitor = (await join('Guest')).socket
   const hostAccount = await account(url, 'lobby_host')
@@ -744,7 +750,7 @@ test('lobby isolates chat and world actions, enforces readiness and promotes the
   visitor.on('nearby', (players) => observed.push(...players.map((p) => p.name)))
   const joined = await host.emitWithAck('join', teamProfile)
   if ('error' in joined) assert.fail(joined.error)
-  assert.deepEqual(joined.room.lobby, { ready: [], chat: [] })
+  assert.deepEqual(joined.room.lobby, { chat: [] })
   const inviteB = await inviteFriend(url, hostAccount, leaderAccount, joined.room.code)
   assert('room' in (await b.emitWithAck('join', { ...teamProfile, invitation: inviteB })))
   host.emit('move', spawn('market', 0))
@@ -756,27 +762,23 @@ test('lobby isolates chat and world actions, enforces readiness and promotes the
   assert.equal(state.members[0].voice, false)
   assert.equal(state.members[0].zone, 'parade')
   assert.equal(await host.emitWithAck('pipOpen'), false)
-  await readyUp(host)
-  assert.equal(await host.emitWithAck('startWalk'), false)
-  await readyUp(b)
   assert.equal(await b.emitWithAck('startWalk'), false)
-  await readyUp(b, false)
-  assert.equal(await host.emitWithAck('startWalk'), false)
-  await readyUp(b)
+  assert.equal(await b.emitWithAck('startExclusiveWalk'), false)
   const inviteC = await inviteFriend(url, hostAccount, third, joined.room.code)
   assert('room' in (await c.emitWithAck('join', { ...teamProfile, invitation: inviteC })))
-  assert.equal(await host.emitWithAck('startWalk'), false)
   const promoted = next(b, 'room', (r) => r.members[0].id === b.id)
   host.disconnect()
-  assert.deepEqual((await promoted)[0].lobby?.ready, [b.id])
-  await readyUp(c)
+  assert.equal((await promoted)[0].lobby?.chat.at(-1)?.text, 'Lobby only')
+  assert.equal(await c.emitWithAck('startWalk'), false)
   const barrier = next(visitor, 'chat', (m) => m.text === 'barrier')
   visitor.emit('chat', 'barrier')
   await barrier
   assert.deepEqual(observed, ['barrier'])
   const present = next(visitor, 'nearby', (ps) => ps.some((p) => p.id === b.id))
-  assert.equal(await b.emitWithAck('startWalk'), true)
+  await startTeam(b, c)
   await present
+  assert.equal(await b.emitWithAck('startWalk'), false)
+  assert.equal(await b.emitWithAck('startExclusiveWalk'), false)
   const afterLaunch = next(visitor, 'chat', (m) => m.text === 'Walking')
   b.emit('lobbyChat', 'Late lobby message')
   b.emit('chat', 'Walking')
@@ -1767,7 +1769,7 @@ function connected(client: Visitor) {
   })
 }
 
-test('only accepted friends see public walk presence, including across reconnects', async (t) => {
+test('only accepted friends see home and walk presence, including across reconnects', async (t) => {
   const { url, connect } = await setup(t)
   const a = await account(url, 'observer')
   const b = await account(url, 'walker')
@@ -1782,13 +1784,13 @@ test('only accepted friends see public walk presence, including across reconnect
   assert.equal(await status(), false)
   const leaks: string[] = []
   pending.on('friendsChanged', () => leaks.push('pending'))
-  const home = connect(b.token)
-  await connected(home)
-  assert.equal(await status(), false)
   const appeared = next(observer, 'friendsChanged')
+  const home = connect(b.token, {})
+  await Promise.all([connected(home), appeared])
+  assert.equal(await status(), true)
   const walk = connect(b.token)
-  await walk.emitWithAck('join', { ...teamProfile, team: 'solo' })
-  await appeared
+  assert('room' in (await walk.emitWithAck('join', { ...teamProfile, team: 'solo' })))
+  home.disconnect()
   assert.equal(await status(), true)
   assert.equal((await social(url, c.token)).data[0].online, undefined)
   assert.equal(

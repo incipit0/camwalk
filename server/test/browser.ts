@@ -82,7 +82,7 @@ async function player(name: string, token: string) {
   await page.getByRole('img', { name: 'CamWalk', exact: true }).waitFor()
   await page.fill('#name', name)
   if (name === 'Charlie') await page.getByTitle('Lagoon').click()
-  await page.getByRole('button', { name: 'Explore with friends', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Create a walk', exact: true }).waitFor()
   return page
 }
 
@@ -1285,15 +1285,14 @@ try {
   await makeFriends(home, rowan, charlie)
   const a = await player('Rowan', rowan.token)
   const b = await player('Charlie', charlie.token)
-  await a.getByRole('button', { name: 'Explore with friends' }).click()
+  await a.getByRole('button', { name: 'Create a walk' }).click()
   await a.getByRole('button', { name: 'Invite a friend · open seat 2' }).click()
   // Charlie has not joined a walk yet, so the account still has its default public name.
   await a.getByTitle('Invite to your walk', { exact: true }).click()
   await a.getByLabel('Close friends').click()
   await b.getByRole('button', { name: 'Join team', exact: true }).click()
-  await a.getByText('0 of 2 ready').waitFor()
-  for (const page of [a, b]) await page.getByRole('button', { name: 'Ready up', exact: true }).click()
-  await a.getByRole('button', { name: 'Start walk' }).click()
+  await a.getByRole('main', { name: 'Team lobby' }).getByText('Charlie', { exact: true }).waitFor()
+  await a.getByRole('button', { name: 'Start walk', exact: true }).click()
   for (const page of [a, b]) {
     await page.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
     await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()

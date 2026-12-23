@@ -15,9 +15,7 @@
 .lobby-bar .tool,
 .lobby-card h1,
 .lobby-card h2,
-.lobby-seat small,
-.lobby-chat form,
-.lobby-start > div {
+.lobby-chat form {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -149,20 +147,6 @@
   padding: 6px 6px 1px;
   font-weight: 900;
 }
-.lobby-seat small {
-  color: #875d39;
-  gap: 3px;
-  line-height: 20px;
-}
-.lobby-seat.is-ready {
-  border-color: #3a7850;
-  background: #f1f8de;
-  box-shadow: 0 3px #96b381;
-}
-.lobby-seat.is-ready small {
-  color: #256041;
-  font-weight: 900;
-}
 .lobby-empty {
   background: #f9ebc9;
   border: 2px dashed #d2b582;
@@ -265,19 +249,30 @@
 .lobby-chat button:disabled {
   cursor: default;
 }
+.lobby-start {
+  justify-content: center;
+  gap: 13px;
+}
 .lobby-start p {
-  margin-block: 6px 15px;
   overflow-wrap: anywhere;
 }
 .lobby-start p[role='alert'] {
   color: #932c28;
 }
-.lobby-start > div {
-  margin-top: auto;
-}
 .lobby-start .action {
   flex: 1;
-  white-space: nowrap;
+  justify-content: flex-start;
+  text-align: left;
+  padding-inline: clamp(12px, 2vw, 24px);
+  gap: 13px;
+}
+.lobby-start .action svg {
+  flex: none;
+}
+.lobby-start small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
 }
 @media (max-width: 850px) {
   .lobby-seats {
@@ -291,7 +286,6 @@
     grid-template-columns: 1fr 1fr;
   }
   .lobby-start .action {
-    padding-inline: 6px;
     font-size: 14px;
   }
   .lobby-chat [role='log'] {
@@ -352,9 +346,24 @@
   }
   .lobby-start {
     grid-row: 1;
+    gap: 10px;
+  }
+  .lobby-start small {
+    font-size: 12px;
   }
   .lobby-chat [role='log'] {
     height: 42px;
     margin: 3px 0;
+  }
+}
+@media (max-width: 680px) and (max-height: 540px) {
+  .lobby-card {
+    gap: 9px;
+  }
+  .lobby-portrait {
+    height: 42px;
+  }
+  .lobby-start .action {
+    padding-block: 6px 8px;
   }
 }

@@ -61,13 +61,7 @@ async function visit(
   const owner = host.socket
   const { socket: peer } = await joinWalker(url, 'Jo', group === 'solo' ? undefined : host)
   const { socket: other } = await joinWalker(url, 'Lin', group === 'trio' ? host : undefined)
-  if (group !== 'solo') {
-    for (const walker of group === 'trio' ? [owner, peer, other] : [owner, peer]) {
-      walker.emit('ready', true)
-      await flush(walker)
-    }
-    assert.ok(await owner.emitWithAck('startWalk'))
-  }
+  if (group !== 'solo') assert.ok(await owner.emitWithAck('startWalk'))
 
   const uploads: FormData[] = []
   const prompts: (PipContext & { question: string })[] = []
