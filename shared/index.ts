@@ -120,7 +120,6 @@ export function poseDistance(a: Position, b: Position) {
 // Short hops beside a teammate do not light up the street.
 export const teleportDistance = 3
 export type TeleportPhase = 'rise' | 'fall' | 'cancel'
-export const blinkRange = 6
 export const blinkCooldownMs = 4000
 export const rizzRange = { z: 2, x: 5, c: 8 } as const
 export type RizzKey = keyof typeof rizzRange

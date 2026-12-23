@@ -36,7 +36,7 @@ import {
 } from '@react-three/rapier'
 import { axisHeight, halfHeight, radius, pedestrian, standingEyeHeight } from './motor'
 import { followRoute, safeLanding, type Travel } from './navigation'
-import { castTarget, groundAim, groundWalk, type GroundWalk } from './groundWalk'
+import { blinkAim, castTarget, groundWalk, type GroundWalk } from './groundWalk'
 import type { BlinkEffect } from './BlinkEffects'
 import { besideLeader, companionLanding } from './companions'
 import { initialHeight, walkHeight } from './walkHeight'
@@ -508,17 +508,13 @@ export function Pilot(props: PilotProps) {
     }
     const now = performance.now()
     if (now < nextBlink.current) return
-    // The motor can run several steps per rendered frame. Share a fresh
-    // origin before the cast if the last network update is too far behind.
-    const old = previous.current
-    if (!old || old.punt || old.seated || poseDistance(old, p) > 0.75) sendMove(p, now)
     // Orbiting the camera keeps the walker's last heading. The free
     // cursor is the only control that can override it for a Blink.
     const facing = p.bodyYaw ?? p.yaw
     let direction: [number, number] = [-Math.sin(facing), -Math.cos(facing)]
     let distance = blinkRange
     if (blink === 'aim' && cursor.current && document.pointerLockElement !== gl.domElement) {
-      const point = groundAim(world, rapier, cursorRay(cursor.current), camera.far)
+      const point = blinkAim(world, rapier, cursorRay(cursor.current), camera.far, p.y)
       if (point) {
         direction = [point.x - p.x, point.z - p.z]
         distance = Math.min(distance, Math.hypot(...direction))
@@ -526,6 +522,9 @@ export function Pilot(props: PilotProps) {
     }
     const at = castTarget('blink', world, rapier, p, direction, distance, player)
     if (at) {
+      // Send any movement since the last frame before the server measures the jump.
+      const old = previous.current
+      if (!old || old.punt || old.seated || poseDistance(old, p) > 0.001) sendMove(p, now)
       // Keep the arrival wind around the walker even if a movement
       // key stays down. Only the departure is fixed to the pavement.
       const from = samplePose(p)

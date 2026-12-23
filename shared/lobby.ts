@@ -9,6 +9,7 @@ export const coats = {
   Lilac: '#AA82BE',
 }
 export const teamSize = 6
+export const blinkRange = 10
 export const directMessageLimit = 500
 export const messageHistoryDays = 30
 

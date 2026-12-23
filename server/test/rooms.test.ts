@@ -856,7 +856,7 @@ test('Blink moves once without a lift and corrects invalid or repeated attempts'
     sender.emit('move', point, 'blink')
     assert.equal((await warp)[0].z, expectedZ)
   }
-  await rejected({ ...end, z: end.z - 5 }, start.z)
+  await rejected({ ...end, z: end.z - 0.1 }, start.z)
   await rejected({ ...end, seated: true }, start.z)
   sender.emit('move', end, 'blink')
   await rejected(start, end.z)

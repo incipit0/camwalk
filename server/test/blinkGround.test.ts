@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import R from '@dimforge/rapier3d-compat'
-import { bridgeSection } from '@camwalk/shared'
+import { blinkRange, bridgeSection } from '@camwalk/shared'
 import { Ray, Vector3 } from 'three'
 import { destinations } from '../../client/src/geo/walkingRoute'
 import { cityCollision, fountain } from '../../client/src/three/CitySurface'
-import { castTarget, groundAim } from '../../client/src/three/groundWalk'
+import { blinkAim, castTarget, groundAim } from '../../client/src/three/groundWalk'
 import { hiltonPoint } from '../../client/src/three/hiltonPlan'
 import { axisHeight, halfHeight, radius } from '../../client/src/three/motor'
 import { walkHeight } from '../../client/src/three/walkHeight'
@@ -32,11 +32,12 @@ test('Blink keeps its range on open pavement and ignores the walker', (t) => {
     world.removeRigidBody(player)
     world.step()
   })
-  for (const range of [0.5, 3, 6]) {
+  assert.equal(blinkRange, 10)
+  for (const range of [0.5, 3, 6, 10, 20]) {
     const end = castTarget('blink', world, R, p, [0, -3], range, player)
     assert.ok(end)
     assert.equal(end.x, p.x)
-    assert.equal(end.z, p.z - range)
+    assert.equal(end.z, p.z - Math.min(range, 10))
     assert.ok(Math.abs(end.y - walkHeight(end.x, end.z)) < 0.05)
   }
   assert.equal(castTarget('blink', world, R, p, [0, 0], 6, player), undefined)
@@ -55,7 +56,7 @@ test('Rizz uses exact distances and cannot fall short at an obstruction', () => 
   assert.equal(castTarget('rizz', world, R, standing(x - 4, z), [1, 0], 5), undefined)
 })
 
-test('A moving obstacle blocks Blink even when the destination is clear', (t) => {
+test('Blink crosses moving obstacles but still needs a free standing capsule at the destination', (t) => {
   const p = standing(...destinations.parade)
   const prop = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y + 0.5, p.z - 3))
   world.createCollider(R.ColliderDesc.cuboid(0.4, 0.5, 0.1), prop)
@@ -64,17 +65,38 @@ test('A moving obstacle blocks Blink even when the destination is clear', (t) =>
     world.removeRigidBody(prop)
     world.step()
   })
-  const end = castTarget('blink', world, R, p, [0, -1], 6)
-  assert.ok(end && p.z - end.z > 2.5 && p.z - end.z < 2.6)
+  assert.equal(castTarget('blink', world, R, p, [0, -1], 10)?.z, p.z - 10)
+  assert.equal(castTarget('rizz', world, R, p, [0, -1], 5), undefined)
+  const end = castTarget('blink', world, R, p, [0, -1], 3)
+  assert.ok(end && p.z - end.z >= 2.45 && p.z - end.z < 2.6)
 })
 
-test('Blink stops before the market fountain', () => {
+test('Blink can cross the fountain but never lands inside its hollow collision mesh', () => {
   const [x, z] = fountain
   const p = standing(x - 4, z)
-  const end = castTarget('blink', world, R, p, [1, 0], 6)
+  const end = castTarget('blink', world, R, p, [1, 0], 4)
   assert.ok(end && end.x > p.x + 0.5 && end.x < x - 2.2)
   assert.equal(end.z, z)
-  assert.equal(castTarget('blink', world, R, end, [1, 0], 6), undefined)
+  assert.equal(castTarget('blink', world, R, end, [1, 0], 6)?.x, end.x + 6)
+})
+
+test('Blink aims through a wall and finds the farthest open patch before a blocked endpoint', (t) => {
+  const p = standing(...destinations.parade)
+  const wall = world.createRigidBody(R.RigidBodyDesc.fixed())
+  for (const d of [4.5, 9.5])
+    world.createCollider(R.ColliderDesc.cuboid(2, 2, 0.5).setTranslation(p.x, p.y + 2, p.z - d), wall)
+  world.step()
+  t.after(() => {
+    world.removeRigidBody(wall)
+    world.step()
+  })
+  const ray = new Ray(new Vector3(p.x, p.y + 2, p.z), new Vector3(0, -2, -8).normalize())
+  assert.equal(groundAim(world, R, ray, 60), undefined)
+  const aim = blinkAim(world, R, ray, 60, p.y)
+  assert.ok(aim && Math.abs(aim.z - (p.z - 8)) < 0.01)
+  const end = castTarget('blink', world, R, p, [0, -1], 10)
+  assert.ok(end && p.z - end.z > 8.5 && p.z - end.z < 8.7)
+  assert.equal(castTarget('rizz', world, R, p, [0, -1], 8), undefined)
 })
 
 test('Blink stays on the bridge deck and out of the Cam', () => {

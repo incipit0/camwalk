@@ -1,9 +1,9 @@
 import type Rapier from '@dimforge/rapier3d-compat'
 import type { Ray } from 'three'
-import type { Pose } from '@camwalk/shared'
+import { blinkRange, type Pose } from '@camwalk/shared'
 import type { Vec2 } from '../geo'
 import { distance, walkingRoute } from '../geo/walkingRoute'
-import { probeFloor } from './navigation'
+import { clearLanding, probeFloor } from './navigation'
 import { walkHeight } from './walkHeight'
 import { axisHeight, halfHeight, radius, sameLevel } from './motor'
 import { streetClear } from './streetPlan'
@@ -32,9 +32,20 @@ export function groundAim(
   return { x, y, z, normal: hit.normal }
 }
 
+// When a wall hides the cursor's target, project onto the plane at the
+// walker's feet. castTarget still has to find real support at the far end.
+export function blinkAim(world: Rapier.World, rapier: typeof Rapier, ray: Ray, range: number, feet: number) {
+  const ground = groundAim(world, rapier, ray, range)
+  if (ground) return ground
+  if (ray.direction.y >= 0) return
+  const t = (feet - ray.origin.y) / ray.direction.y
+  if (t > 0 && t <= range)
+    return { x: ray.origin.x + t * ray.direction.x, z: ray.origin.z + t * ray.direction.z }
+}
+
 function groundTrace(world: Rapier.World, rapier: typeof Rapier, cast?: { player?: Rapier.RigidBody }) {
   // Sweep above kerbs but below the walker's head. The character controller
-  // handles moving obstacles on a walk. Blinks need to check them now.
+  // handles moving obstacles on a walk. Rizz needs to check them now.
   const fixed = rapier.QueryFilterFlags.ONLY_FIXED
   const shape = new rapier.Capsule(halfHeight - 0.12, radius + 0.01)
   const centre = ([x, z]: Vec2, feet: number) => ({ x, y: feet + axisHeight + 0.14, z })
@@ -80,8 +91,8 @@ function groundTrace(world: Rapier.World, rapier: typeof Rapier, cast?: { player
   return { reach, blocked }
 }
 
-// Both casts require a clear line across the ground. Only Blink can
-// shorten its range to stop before an obstruction.
+// Rizz needs a clear path to an exact distance. Blink only needs a
+// valid landing, even if there is no walking route to it.
 export function castTarget(
   kind: 'blink' | 'rizz',
   world: Rapier.World,
@@ -95,35 +106,31 @@ export function castTarget(
   if (!length || !Number.isFinite(length) || !Number.isFinite(range) || range < 0.5) return
   const from: Vec2 = [start.x, start.z]
   if (!sameLevel(start.y, walkHeight(...from, start.y))) return
-  const { reach } = groundTrace(world, rapier, { player })
+  const trace = kind === 'rizz' ? groundTrace(world, rapier, { player }) : undefined
   const body = new rapier.Capsule(halfHeight, radius + 0.01)
   function attempt(metres: number) {
     const x = start.x + direction[0] * (metres / length)
     const z = start.z + direction[1] * (metres / length)
-    if (!streetClear(x, z, radius + 0.04)) return
-    const level = reach(from, [x, z], start.y)
+    const to: Vec2 = [x, z]
+    if (trace ? !streetClear(x, z, radius + 0.04) : !clearLanding(to)) return
+    const level = trace ? trace.reach(from, to, start.y) : walkHeight(x, z, start.y)
     if (level === undefined) return
     const floor = probeFloor(world, rapier, x, z, level)
     if (!floor || !sameLevel(floor.y, level)) return
     // The whole standing capsule must fit, including the uphill side.
     const y = floor.y + 0.02 + body.radius * (1 / floor.normal.y - 1)
+    if (kind === 'blink' && Math.abs(y - start.y) > metres + 1) return
     const centre = { x, y: y + axisHeight, z }
     if (world.intersectionWithShape(centre, upright, body, undefined, undefined, undefined, player)) return
     return { x, y, z }
   }
-  let best = attempt(range)
-  if (best || kind === 'rizz') return best
-  let lo = 0.5,
-    hi = range
-  while (hi - lo > 0.05) {
-    const mid = (lo + hi) / 2
-    const point = attempt(mid)
-    if (point) {
-      best = point
-      lo = mid
-    } else hi = mid
+  if (kind === 'rizz') return attempt(range)
+  // There can be several separated patches of valid ground. Work back
+  // from the target so a nearer obstacle cannot hide a farther landing.
+  for (let d = Math.min(range, blinkRange); ; d = Math.max(0.5, d - 0.1)) {
+    const landing = attempt(d)
+    if (landing || d === 0.5) return landing
   }
-  return best
 }
 
 export function groundWalk(

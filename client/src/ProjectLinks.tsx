@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { blinkRange } from '@camwalk/shared/lobby'
 import {
   CircleHelp,
   Footprints,
@@ -25,7 +26,7 @@ const shortcuts = [
   ['H', 'Hide or show names and controls'],
   ['Tab / Esc / Right-click', 'Release the cursor'],
   ['Right-click', 'Walk to a spot or change course'],
-  ['B', 'Blink up to 6 m'],
+  ['B', `Blink up to ${blinkRange} m`],
   ['Z/X/C', 'Rizz'],
 ]
 

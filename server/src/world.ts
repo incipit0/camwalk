@@ -47,13 +47,13 @@ const clean = (value: unknown, max: number) => (typeof value === 'string' ? valu
 const paradeStarts = [0, 2, 3, 4, 5, 1].map((slot) => spawn('parade', slot))
 const walkerNames = new Intl.ListFormat('en-GB')
 
-// The client checks the exact terrain and path. Allow one metre of travel
-// since the last pose packet, and a little variation in packet arrival times.
+// Allow a little variation in packet arrival times.
 const castGraceMs = 200
 function inBlinkRange(player: Player, at: Pose) {
   if (player.seated || player.punt || !at || ![at.x, at.y, at.z].every(Number.isFinite)) return false
   const distance = Math.hypot(at.x - player.x, at.z - player.z)
-  if (distance > blinkRange + 1) return false
+  // The client sends a fresh origin when moving. Allow for pose rounding.
+  if (distance > blinkRange + 0.001) return false
   return Math.abs(at.y - player.y) <= distance + 1 && withinCity(at.x, at.z)
 }
 

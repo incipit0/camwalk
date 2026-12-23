@@ -106,6 +106,15 @@ export function supportsCitySpawns(world: Rapier.World, rapier: typeof Rapier) {
   return true
 }
 
+// Instant moves can cross the thin walls of hollow collision meshes.
+// Check their interiors too, even when the standing capsule fits inside.
+export function clearLanding(pos: Vec2, obstacles = streetObstacles) {
+  if (!streetClear(...pos, radius + 0.04)) return false
+  if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return false
+  if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return false
+  return !obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)
+}
+
 // A map coordinate has no altitude. Check the mapped solids first (a
 // hollow trimesh building may look clear from inside), then find the
 // true surface height and test the whole player against live physics.
@@ -134,11 +143,7 @@ export function safeLanding(
   const shape = new rapier.Capsule(halfHeight, radius + 0.012)
   function probe(pos: Vec2, obstacles: typeof streetObstacles) {
     const [x, z] = pos
-    if (!streetClear(x, z, radius + 0.04)) return
-    // The fountain and café have thin rings of triangles around their rims.
-    if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return
-    if (obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)) return
-    if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return
+    if (!clearLanding(pos, obstacles)) return
     const ground = probeFloor(world, rapier, x, z, referenceY)
     if (!ground) return
     if (pinnedLevel !== undefined && Math.abs(ground.y - pinnedLevel) >= tolerance) return

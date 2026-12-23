@@ -763,7 +763,7 @@ async function walkHelp(page: Page, mobile: boolean) {
   const bell = await pip.boundingBox()
   const blink = page.getByRole('button', { name: 'Blink', exact: true })
   assert.equal(await blink.getAttribute('aria-keyshortcuts'), 'B')
-  assert.equal(await blink.getAttribute('title'), 'Blink up to 6 m')
+  assert.equal(await blink.getAttribute('title'), 'Blink up to 10 m')
   const circle = await blink.boundingBox()
   assert(circle && bell && circle.x + circle.width < bell.x && Math.abs(circle.y - bell.y) < 5)
   const size = page.viewportSize()!
@@ -787,7 +787,7 @@ async function walkHelp(page: Page, mobile: boolean) {
   for (const key of ['M', 'E', 'T', 'B']) await help.getByRole('list').getByText(key, { exact: true }).waitFor()
   await help
     .getByRole('list')
-    .getByText(/Blink up to 6 m$/)
+    .getByText(/Blink up to 10 m$/)
     .waitFor()
   await help
     .getByRole('listitem')
@@ -1232,7 +1232,7 @@ try {
   }
   await blink.click()
   await waitUntil(() => blinks.length === 1, 'Blink button did not move the walker')
-  assert.ok(Math.abs(Math.hypot(blinks[0].x - origin.x, blinks[0].z - origin.z) - 6) < 0.05)
+  assert.ok(Math.abs(Math.hypot(blinks[0].x - origin.x, blinks[0].z - origin.z) - 10) < 0.05)
   checkFacing(origin, blinks[0])
   await guest.keyboard.press('b')
   await guest.locator('.blink:disabled').waitFor()
