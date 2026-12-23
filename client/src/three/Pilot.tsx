@@ -452,9 +452,10 @@ export function Pilot(props: PilotProps) {
   // The input listeners above are live even if detail is still arriving.
   useOpeningPhase('ready')
 
-  function sendMove(p: Pose, now: number, jump?: true | 'blink') {
+  function sendMove(p: Pose, now: number, jump?: true | 'blink', aboardWith?: string) {
     previous.current = samplePose(p)
-    if (jump) socket.emit('move', previous.current, jump)
+    if (aboardWith) socket.emit('move', previous.current, true, aboardWith)
+    else if (jump) socket.emit('move', previous.current, jump)
     else socket.emit('move', previous.current)
     props.localMove(previous.current)
     lastEmit.current = now
@@ -599,12 +600,13 @@ export function Pilot(props: PilotProps) {
           if (leader) leader.warp = false
           if (!landing)
             finish(
-              travel.meetSlot !== undefined
+              travel.meet
                 ? 'No safe spot beside ' + label + '. Find them on the map.'
                 : 'No safe ground nearby. Try a different pin.'
             )
           else {
             if (!leader) setZoom(1)
+            const punt = 'punt' in landing ? landing.punt : undefined
             Object.assign(p, {
               x: landing.x,
               y: landing.y,
@@ -613,15 +615,25 @@ export function Pilot(props: PilotProps) {
               bodyYaw: landing.yaw ?? p.bodyYaw,
               pitch: landing.pitch ?? (landing.yaw === undefined ? p.pitch : -0.025),
               seated: false,
-              punt: undefined,
+              punt,
             })
-            kcc.place(player, p)
+            if (punt) {
+              player.setEnabled(false)
+              kcc.reset()
+              current.current.fleet.aboard(p, punt)
+            } else kcc.place(player, p)
             const hop = transition.commit(p)
             if (hop) onArrivalFrame(camera, () => transition.ready(hop))
             beforeSeat.current = undefined
-            lastEmit.current = 0
-            teleported.current = true
-            if (travel.meetSlot !== undefined) finish('Joined ' + label + ' on their walk.')
+            if (punt) {
+              // Send the passenger arrival before a second physics step
+              // can walk the deck or request a seat.
+              sendMove(p, now, true, (leader ?? travel.meet)!.id)
+            } else {
+              lastEmit.current = 0
+              teleported.current = true
+            }
+            if (travel.meet) finish('Joined ' + label + (punt ? ' on the punt.' : ' on their walk.'))
             else if (!leader) finish(arrivalMessage(landing, point, label))
           }
           return
@@ -638,6 +650,11 @@ export function Pilot(props: PilotProps) {
         }
         if (!leader) guide.current = followRoute(p, point, ground?.target.y, ground?.path)
         return
+      } else if (leader && p.punt) {
+        // Ride the hull, even when the leader is several metres away at
+        // the other end. A mirrored teleport ashore still runs above.
+        guide.current = undefined
+        if (leader.pose.punt?.id !== p.punt.id) finish(label + ' stepped off the punt.')
       } else if (leader) {
         const { x, y, z, punt } = leader.pose
         const last = replan.current

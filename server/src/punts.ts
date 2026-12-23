@@ -3,8 +3,10 @@ import {
   clamp,
   hireBerths,
   hullGap,
+  puntArrival,
   puntReturnMs,
   puntSeat,
+  puntTread,
   type Player,
   type Pose,
   type PuntPose,
@@ -65,7 +67,7 @@ function anchor(point: Pose, hull: Hull) {
       c = Math.cos(hull.yaw)
     point.x = hull.x + seat.x * c + seat.z * s
     point.z = hull.z - seat.x * s + seat.z * c
-    point.y = 0.115
+    point.y = puntTread.floor
     point.bodyYaw = angle(hull.yaw + seat.yaw)
   } else {
     const s = Math.sin(turn),
@@ -143,6 +145,20 @@ export function hireFleet(changed: () => void) {
     return true
   }
 
+  // Teleporting to a teammate is a passenger arrival, never a client
+  // claim on the boat's position, pole or a seat. Validate before leaving.
+  function meet(player: Player, point: Pose, friend?: Player) {
+    const boat = friend && aboard.get(friend)
+    if (!friend || friend === player || !boat || boat.hull.id !== point.punt?.id)
+      return 'Your teammate is no longer on that punt.'
+    if (point.seated || point.punt.control || point.punt.seat !== undefined)
+      return 'Join the punt as a standing passenger first.'
+    leave(player)
+    board(player, boat)
+    Object.assign(point, puntArrival(friend, player.slot))
+    return true
+  }
+
   // Return an error for the sender, or indicate a change to the crew list.
   // All checks run before giving up a previous boat, seat or pole.
   function move(player: Player, point: Pose) {
@@ -215,6 +231,7 @@ export function hireFleet(changed: () => void) {
   }
   return {
     move,
+    meet,
     leave,
     snapshot,
     close,

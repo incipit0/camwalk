@@ -32,8 +32,7 @@ export type Travel = {
   label: string
   ground?: GroundWalk
   leader?: Leader
-  meetSlot?: number
-  meetY?: number
+  meet?: Pick<Leader, 'id' | 'pose' | 'slot'>
 }
 
 const down = { x: 0, y: -1, z: 0 },

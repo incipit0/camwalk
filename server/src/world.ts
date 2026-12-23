@@ -491,7 +491,7 @@ export function createWorld(
         clearRizz()
         socket.emit('warp', player)
       }
-      socket.on('move', (pos, teleport) => {
+      socket.on('move', (pos, teleport, aboardWith) => {
         if (!pos || ![pos.x, pos.y, pos.z, pos.yaw, pos.pitch].every(Number.isFinite)) return finishLift()
         const { bodyYaw } = pos
         if (bodyYaw !== undefined && !Number.isFinite(bodyYaw)) return finishLift()
@@ -513,7 +513,7 @@ export function createWorld(
           bodyYaw: bodyYaw === undefined ? undefined : Math.atan2(Math.sin(bodyYaw), Math.cos(bodyYaw)),
           pitch: clamp(pos.pitch, -1.5, 1.5),
           seated: pos.seated === true,
-          punt: teleport === true || !pos.punt ? undefined : pos.punt,
+          punt: pos.punt || undefined,
         }
         // Resolve simultaneous attempts to take the same chair in server order.
         if (
@@ -536,7 +536,10 @@ export function createWorld(
           return
         }
         const previous = player.punt
-        const change = fleet.move(player, point)
+        const change =
+          teleport === true && (point.punt || aboardWith !== undefined)
+            ? fleet.meet(player, point, room.team ? room.members.find((m) => m.id === aboardWith) : undefined)
+            : fleet.move(player, point)
         if (typeof change === 'string') {
           finishLift()
           socket.emit('fleet', fleet.snapshot(room, player))

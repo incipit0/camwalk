@@ -295,14 +295,15 @@ export function Walk({
     })
   }
   useEffect(() => {
-    const leader = travel?.leader
-    if (!leader) return
-    if (!teammates.some((p) => p.id === leader.id)) {
+    const friend = travel?.leader ?? travel?.meet
+    if (!travel || !friend) return
+    if (!teammates.some((p) => p.id === friend.id)) {
       finishTravel(travel.id, travel.label + ' left the walk.')
     }
   }, [travel, teammates])
   useEffect(() => {
     function track(id: string, pose: Pose, teleport?: boolean | 'blink') {
+      if (travel?.meet?.id === id) travel.meet.pose = pose
       const leader = following.current
       if (!leader || leader === 'pending' || leader.id !== id) return
       leader.pose = pose
@@ -315,7 +316,7 @@ export function Walk({
     return () => {
       socket.off('moved', track)
     }
-  }, [socket, transition, open, waiting])
+  }, [socket, transition, open, waiting, travel?.meet])
   function finishTravel(id: number, message?: string) {
     if (id !== tripId.current) return
     stopTravel()

@@ -1,4 +1,5 @@
 import { southBerths } from './southBerths'
+import type { Pose, PuntPose } from './index'
 
 export * from './southBerths'
 
@@ -67,6 +68,56 @@ export const hireBerths: HireBerth[] = [
 // Half extents in boat space. The bow points towards local -Z.
 export const puntHalfBeam = 0.67,
   puntHalfLength = 3.7
+
+export const puntTill = { x: 0.27, z: 2.86, height: 0.4 }
+export const puntTread = { bow: -2.8, stern: 2, run: 0.6, floor: 0.115 }
+
+// Standing room between the cushions, then at the ends of the deck.
+// The stern-most spot is to port so it stays clear of the punter.
+const standingPlaces = [
+  [0, -0.4],
+  [0, 0.4],
+  [0, -1.2],
+  [0, -3.2],
+  [0, 2.02],
+  [-0.34, 3.26],
+] as const
+
+// Both ends of the connection choose the same local offset. The server
+// uses the teammate's current hull even if it turned during the jump.
+export function puntArrival(friend: Pose, slot: number) {
+  const b = friend.punt
+  if (!b) return
+  const c = Math.cos(b.yaw),
+    s = Math.sin(b.yaw)
+  const dx = friend.x - b.x,
+    dz = friend.z - b.z
+  const free = standingPlaces.filter(([x, z]) => Math.hypot(dx * c - dz * s - x, dx * s + dz * c - z) > 0.65)
+  const [x, z] = free[slot % free.length]
+  const punt: PuntPose = {
+    id: b.id,
+    x: b.x,
+    z: b.z,
+    yaw: b.yaw,
+    speed: b.speed,
+    phase: 0,
+    stroke: 0,
+    drive: 0,
+    steer: 0,
+    low: 0,
+    control: false,
+  }
+  return {
+    x: b.x + x * c + z * s,
+    z: b.z - x * s + z * c,
+    y: z < puntTread.bow || z > puntTread.stern ? puntTill.height : puntTread.floor,
+    yaw: b.yaw,
+    bodyYaw: b.yaw,
+    pitch: -0.16,
+    seated: false,
+    punt,
+  }
+}
 
 // Project onto the two axes of each hull. A positive gap on any axis
 // separates the player's punt (c,s) from another hull or fixture (fc,fs).

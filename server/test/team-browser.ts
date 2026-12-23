@@ -145,7 +145,10 @@ async function until(check: () => boolean, message: string) {
 async function follow(b: Page, mode: string, pending = false) {
   await b.bringToFront()
   await b.keyboard.press('m')
-  await b.getByRole('button', { name: 'Locate Rowan' }).click()
+  if (mode === 'Teleport & follow' && !pending) {
+    await b.locator('.team-toggle').click()
+    await b.locator('.team-roster').getByRole('button', { name: /Rowan/ }).click()
+  } else await b.getByRole('button', { name: 'Locate Rowan' }).click()
   await b.getByText(/X [\d.-]+ · Z [\d.-]+ m/).waitFor()
   if (!pending) await b.screenshot({ path: 'test-results/team-map.png' })
   const action = b.getByRole('button', { name: mode, exact: true })
@@ -154,6 +157,57 @@ async function follow(b: Page, mode: string, pending = false) {
     await b.keyboard.press('t')
   } else await action.click()
   if (!pending) await b.getByText('Stop following Rowan').waitFor()
+}
+
+async function joinMovingPunt(a: Page, b: Page) {
+  const driver = () => positions.get(a)!.at(-1)?.punt
+  const passenger = () => positions.get(b)!.at(-1)
+  async function teleport(name: string) {
+    await a.bringToFront()
+    await a.getByTitle('Text chat').click()
+    await a.getByPlaceholder('Say hello…').fill('teleport me to ' + name)
+    await a.getByTitle('Send', { exact: true }).click()
+  }
+  await teleport('Mill Lane self-hire punts')
+  await until(() => (positions.get(a)!.at(-1)?.z ?? 0) > 260, 'Missed Mill Lane')
+  await a.keyboard.down('w')
+  try {
+    await until(() => {
+      const p = positions.get(a)!.at(-1)
+      const boat = p?.punt
+      return !!p && !!boat && (p.x - boat.x) * Math.sin(boat.yaw) + (p.z - boat.z) * Math.cos(boat.yaw) > 2.3
+    }, 'Could not board the punt')
+  } finally {
+    await a.keyboard.up('w')
+  }
+  await a.keyboard.press('e')
+  await until(() => !!driver()?.control, 'Could not take the pole')
+  await a.keyboard.down('s')
+  try {
+    await until(() => (driver()?.speed ?? 0) < -0.5, 'Could not leave the berth')
+    await follow(b, 'Teleport & follow')
+    await until(() => passenger()?.punt?.id === 0, 'T did not place the passenger aboard')
+  } finally {
+    await a.keyboard.up('s')
+  }
+  assert.equal(passenger()?.punt?.control, false)
+  assert.equal(passenger()?.seated, false)
+  assert.equal(driver()?.control, true)
+  const first = passenger()!
+  await until(() => {
+    const p = passenger()
+    return p?.punt?.id === 0 && Math.hypot(p.x - first.x, p.z - first.z) > 0.2
+  }, 'The passenger was left behind')
+  await b.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
+  await b.screenshot({ path: 'test-results/team-punt.png' })
+  await teleport('Market Square')
+  await until(() => {
+    const p = passenger()
+    return !!p && !p.punt && area(p.x, p.z) === 'market' && !driver()
+  }, 'Passenger did not mirror the return to shore')
+  await b.bringToFront()
+  await b.getByText('Stop following Rowan').click()
+  console.log('T joined a moving punt as a passenger and followed its driver back ashore.')
 }
 
 async function privateWalk(page: Page) {
@@ -481,6 +535,7 @@ try {
   await b.bringToFront()
   await b.getByText('Stop following Rowan').click()
   console.log('Player marker, live coordinates, walk, takeover, mirrored teleport and stop passed.')
+  await joinMovingPunt(a, b)
   async function changeChannel(page: Page, channel: 'Team' | 'Nearby', live: boolean) {
     await page.getByTitle('Voice settings').click()
     const panel = page.getByRole('dialog', { name: 'Voice settings' })

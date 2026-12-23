@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { area, hireBerths, puntSeat, type Pose } from '@camwalk/shared'
+import { area, hireBerths, puntSeat, teamSize, type Pose } from '@camwalk/shared'
 import { city } from '../../client/src/geo'
 import { bridgeSection } from '../../client/src/three/bridgeProfile'
+import { companionLanding, invitationTrip } from '../../client/src/three/companions'
 import { millBerth, millGate } from '../../client/src/three/life/millBerth'
 import { angle, hireFleet, rideVisitor } from '../../client/src/three/life/hireFleet'
 import { till, tread } from '../../client/src/three/life/puntDeck'
@@ -448,6 +449,37 @@ test('A pushes the stern left and turns the bow right, D reverses the turn, and 
   togglePunt(p)
   assert.equal(b.control, true)
   assert.equal(p.yaw, b.yaw)
+})
+
+test('Invites and map jumps put each teammate on the moving deck without taking a seat or pole', () => {
+  const host = { ...board(), id: 'driver', name: 'Ada' }
+  move(host, 395, -1)
+  move(host, 45, -1, -1)
+  const b = host.punt!
+  const others: Pose[] = [host]
+  const noShore = () => assert.fail('An afloat friend needs no shore search')
+  for (let slot = 0; slot < teamSize; slot++) {
+    const invite = invitationTrip(1, slot, host)
+    const p = companionLanding(invite, noShore)
+    assert.ok(p && 'punt' in p)
+    const leader = { id: host.id, pose: host, slot, mirror: true, warp: true }
+    const trip = { ...invite, meet: undefined, leader, kind: 'walk' as const }
+    assert.deepEqual(companionLanding(trip, noShore), p)
+    assert.ok(!p.punt.control && !p.seated && p.punt.seat === undefined)
+    assert.equal(p.punt.speed, b.speed)
+    for (const other of others) assert.ok(Math.hypot(other.x - p.x, other.z - p.z) > 0.65)
+    const fleet = hireFleet('friend')
+    fleet.sync([{ ...fleet.hulls[0], ...b, driver: host.id, riders: [host.id, fleet.me] }])
+    fleet.aboard(p, p.punt)
+    const start = { ...p }
+    others.push(start)
+    assert.equal(updatePunt(p, 0, 0, 0, 0, 1 / 60, fleet), 'aboard')
+    assert.ok(Math.hypot(start.x - p.x, start.y - p.y, start.z - p.z) < 0.001)
+    fleet.moved(host.id, { ...host, punt: { ...b, x: b.x + 1.5, yaw: b.yaw + 0.4 } })
+    fleet.step(1)
+    assert.ok(Math.abs(p.yaw - start.yaw - 0.4) < 0.001)
+    assert.ok(Math.abs(p.punt.x - b.x - 1.5) < 0.001)
+  }
 })
 
 test('One shared hull carries a seated passenger who can take over after release', () => {

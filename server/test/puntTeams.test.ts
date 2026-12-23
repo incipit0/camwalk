@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
 import type { Socket } from 'socket.io-client'
-import { hireBerths, type ClientEvents, type Pose, type Room, type ServerEvents } from '@camwalk/shared'
+import {
+  hireBerths,
+  puntArrival,
+  type ClientEvents,
+  type Pose,
+  type Room,
+  type ServerEvents,
+} from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { joinWalker, type WalkHost } from './teamFixtures'
 
@@ -98,5 +105,55 @@ test(
     mate.emit('move', step(2.86, true))
     await helm(host, mate.id)
     await helm(guest, mate.id)
+
+    // While the host is ashore, the punter backs into the river and turns.
+    const ashore = { ...step(-4.5), punt: undefined }
+    host.emit('move', ashore, true)
+    const driver = step(2.86, true)
+    const arrival = puntArrival(driver, 0)!
+    const boat = driver.punt!
+    boat.x += 3 * s
+    boat.z += 3 * c
+    boat.yaw += 0.2
+    boat.speed = -1
+    driver.x = boat.x + 2.86 * Math.sin(boat.yaw) + 0.27 * Math.cos(boat.yaw)
+    driver.z = boat.z + 2.86 * Math.cos(boat.yaw) - 0.27 * Math.sin(boat.yaw)
+    const moved = new Promise<void>((resolve) => {
+      host.once('moved', () => resolve())
+    })
+    mate.emit('move', driver)
+    await moved
+
+    // A nearby guest cannot use a team jump. A forged pole or seat claim
+    // cannot steal either, even on the correct team.
+    const reject = async (sender: Visitor, pos: Pose) => {
+      const correction = new Promise<Pose>((resolve) => sender.once('warp', resolve))
+      sender.emit('move', pos, true, mate.id)
+      return await correction
+    }
+    assert.equal((await reject(guest, arrival)).punt?.id, 0)
+    assert.equal((await reject(host, driver)).punt, undefined)
+    assert.equal((await reject(host, { ...arrival, punt: { ...arrival.punt, seat: 1 } })).punt, undefined)
+
+    const joined = new Promise<Pose>((resolve) => {
+      mate.once('moved', (id, point, teleport) => {
+        assert.equal(id, host.id)
+        assert.equal(teleport, true)
+        resolve(point)
+      })
+    })
+    // The lift began at the berth. Its stale position must not move the boat.
+    host.emit('move', arrival, true, mate.id)
+    const passenger = await joined
+    assert.deepEqual(passenger, puntArrival(driver, 0))
+    await helm(host, mate.id)
+    await helm(guest, mate.id)
+    const left = new Promise<void>((resolve) => host.once('moved', () => resolve()))
+    mate.emit('move', ashore, true)
+    await left
+    const stillAboard = await reject(host, arrival)
+    assert.equal(stillAboard.punt?.control, false)
+    assert.equal(stillAboard.punt?.speed, 0)
+    await helm(host)
   }
 )

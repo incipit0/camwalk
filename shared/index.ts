@@ -233,7 +233,7 @@ export interface ClientEvents {
   lobbyChat: (text: string) => void
   startWalk: (done: (started: boolean) => void) => void
   teleport: (rising: boolean) => void
-  move: (point: Pose, teleport?: boolean | 'blink') => void
+  move: (point: Pose, teleport?: boolean | 'blink', aboardWith?: string) => void
   rizz: (key: RizzKey, at: Position) => void
   clearRizzQueue: () => void
   follow: (id: string | null, done?: (leader: Pose | false) => void) => void

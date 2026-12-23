@@ -1784,7 +1784,7 @@ test('An invitation and a mirrored teleport meet on the chosen level at Victoria
   const land = (point: Vec2, y?: number) => safeLanding(world, R, player, point, y)
   const upper = land(pin)!
   const lower = land(pin, 1.16)!
-  const host = { ...spawn('parade', 0), name: 'Ada', x: lower.x, y: lower.y, z: lower.z }
+  const host = { ...spawn('parade', 0), id: 'host', name: 'Ada', x: lower.x, y: lower.y, z: lower.z }
   assert.equal(besideLeader(upper, lower, 3), false)
   assert.equal(besideLeader({ ...lower, y: lower.y + 1.94 }, lower, 2.15), false)
   assert.equal(besideLeader({ ...lower, y: lower.y + 0.82 }, lower, 1.55), true)
@@ -1804,7 +1804,7 @@ test('An invitation and a mirrored teleport meet on the chosen level at Victoria
   // An otherwise safe offset outside the parapet can be a floor away.
   const trip = invitationTrip(3, 1, host)
   assert.equal(
-    companionLanding(trip, (pos) => (pos === trip.point ? lower : upper)),
+    companionLanding(trip, (pos) => (pos[0] === host.x && pos[1] === host.z ? lower : upper)),
     lower
   )
   assert.equal(
