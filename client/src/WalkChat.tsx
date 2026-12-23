@@ -1,7 +1,7 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Globe2, Send, Users, Volume2, VolumeX, X } from 'lucide-react'
 import type { Chat, ChatScope } from '@camwalk/shared'
-import type { ChatEntry, ChatHistory } from './chatHistory'
+import { captionFadeMs, captionHoldMs, recentCaptions, type ChatEntry, type ChatHistory } from './chatHistory'
 import './chat.css'
 
 const pageSize = 60
@@ -27,6 +27,19 @@ function Message({ line, team }: { line: Chat; team: boolean }) {
       <strong>{line.pipOwner ? 'Pip (' + line.name + ')' : line.name}</strong>{' '}
       {line.kind === 'rizz' ? <em>{line.text}</em> : <span>{line.text}</span>}
     </>
+  )
+}
+
+function Caption({ line, team }: { line: ChatEntry; team: boolean }) {
+  // A negative delay resumes an in-progress fade. Keep it stable across
+  // renders while this line stays mounted and new messages arrive.
+  const [delay] = useState(() => line.receivedAt + captionHoldMs - performance.now())
+  return (
+    <p style={{ animationDelay: delay + 'ms', animationDuration: captionFadeMs + 'ms' }}>
+      <span>
+        <Message line={line} team={team} />
+      </span>
+    </p>
   )
 }
 
@@ -70,7 +83,7 @@ export function WalkChat({
   const [history, setHistory] = useState(chatLog.lines)
   const [first, setFirst] = useState<number>()
   const anchor = useRef<{ row: Element; y: number }>()
-  const [recent, setRecent] = useState<ChatEntry[]>([])
+  const [, refreshCaptions] = useState(0)
   const overlay = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -81,23 +94,13 @@ export function WalkChat({
     chatLog.onMessage = (line) => {
       setHistory(chatLog.lines)
       if (line.pipOwner) showReply(line.pipOwner, line.text)
-      else if (
-        captions &&
-        (!line.mine || line.kind === 'rizz') &&
-        (scope === 'global' || line.scope === 'team')
-      )
-        setRecent((lines) => [...lines.slice(-2), line])
     }
     setHistory(chatLog.lines)
     return () => {
       chatLog.onMessage = undefined
       chatLog.muted = undefined
     }
-  }, [chatLog, muted, showReply, captions, scope])
-
-  useEffect(() => {
-    if (!captions) setRecent([])
-  }, [captions])
+  }, [chatLog, muted, showReply])
 
   useLayoutEffect(() => {
     atBottom.current = true
@@ -135,18 +138,22 @@ export function WalkChat({
     }
   }, [open])
 
-  if (!open)
-    return captions && recent.length > 0 ? (
-      <div className="chat-caption" role="log" aria-label="Recent messages">
+  if (!open) {
+    if (!captions) return null
+    const recent = recentCaptions(history, scope, muted, performance.now())
+    return recent.length > 0 ? (
+      <div
+        className="chat-caption"
+        role="log"
+        aria-label="Recent messages"
+        onAnimationEnd={() => refreshCaptions((n) => n + 1)}
+      >
         {recent.map((line) => (
-          <p key={line.id} onAnimationEnd={() => setRecent((lines) => lines.filter((entry) => entry !== line))}>
-            <span>
-              <Message line={line} team={team} />
-            </span>
-          </p>
+          <Caption key={line.id} line={line} team={team} />
         ))}
       </div>
     ) : null
+  }
 
   const draft = drafts[scope]
   const lines = history.filter(

@@ -47,7 +47,7 @@ To switch modes, choose **Leave this walk** in the gear menu or on the map (**M*
 
 ## Walk chat
 
-Press **Enter** to open **Global** or **Shift+Enter** to open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone in public walks, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three incoming messages, with older ones fading above new arrivals.
+Press **Enter** to open **Global** or **Shift+Enter** to open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone in public walks, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three recent messages, including your own. Each starts fading five seconds after it arrives, even if you open and close chat.
 
 Guests can send in Global and see their own private Pip replies. Lobby chat, direct messages and voice have separate audiences.
 

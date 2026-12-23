@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Chat, ChatScope } from '@camwalk/shared'
-import { ChatHistory } from '../../client/src/chatHistory'
+import { ChatHistory, recentCaptions } from '../../client/src/chatHistory'
 
 function message(id: string, scope: ChatScope = 'global'): Chat {
   return { id, scope, by: 'sam', name: 'Sam', text: id }
@@ -57,4 +57,32 @@ test('Muted messages and Pip replies never enter history or trigger live notific
     ['again']
   )
   assert.deepEqual(seen, log.lines)
+})
+
+test('Captions keep the latest three eligible lines including your own, on their original timers', (t) => {
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  const log = new ChatHistory()
+  const muted = new Map<string, string>()
+  const captions = (scope: ChatScope = 'global') =>
+    recentCaptions(log.lines, scope, muted, now).map((line) => line.id)
+  log.append(message('first'))
+  now = 1000
+  log.append({ ...message('my reply'), by: 'me' }, 'me')
+  log.append(message('just team', 'team'))
+  log.append({ ...message('story', 'team'), pipOwner: 'sam' })
+  now = 2500
+  log.append(message('another'))
+  assert.deepEqual(captions(), ['my reply', 'just team', 'another'])
+  assert.deepEqual(captions('team'), ['just team'])
+  muted.set('sam', 'Sam')
+  assert.deepEqual(captions(), ['my reply'])
+  muted.clear()
+  now = 7499
+  assert.deepEqual(captions(), ['my reply', 'just team', 'another'])
+  now++
+  assert.deepEqual(captions(), ['another'])
+  now = 9000
+  assert.deepEqual(captions(), [])
+  assert.equal(log.lines.length, 5)
 })

@@ -185,7 +185,7 @@
   background: #0e1f1ce0;
   border-radius: 11px;
   transition: opacity 180ms;
-  animation: chat-fade 1.5s 5s ease-in forwards;
+  animation: chat-fade ease-in forwards;
 }
 .chat-caption p > span {
   display: -webkit-box;
