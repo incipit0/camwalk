@@ -332,8 +332,8 @@ export function World({
                   </>
                 ) : deck === 'helm' || deck === 'moor' ? (
                   <>
-                    <span>W forward · S reverse · A / D to steer</span>
-                    <span>Stick up / down to pole · Left / right to steer</span>
+                    <span>W forward · S reverse · A turns right · D turns left</span>
+                    <span>Up / down to pole · Left / right moves the stern</span>
                   </>
                 ) : deck === 'seated' ? (
                   'Stand up to walk on deck'

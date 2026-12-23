@@ -423,17 +423,21 @@ test('A stern-first return keeps the same shore access until the punt resets', (
   assert.equal(puntMode(visitor, fleet), 'helm')
 })
 
-test('Steering follows the hull while looking around, releasing the pole keeps feet on deck', () => {
+test('A pushes the stern left and turns the bow right, D reverses the turn, and the view follows', () => {
   const p = board()
   const b = p.punt!
   move(p, 460, -1) // Clear both neighbouring hulls before turning.
   p.yaw += 0.3
-  move(p, 40, 0, 1)
-  assert.ok(b.yaw < yaw - 0.28 && b.steer > 0.9)
+  move(p, 40, 0, -1)
+  assert.ok(b.yaw < yaw - 0.28 && b.steer < -0.9)
+  // Project the stern onto the original starboard axis, relative to the moving hull.
+  const stern = () => Math.sin(b.yaw) * c - Math.cos(b.yaw) * s
+  assert.ok(stern() < 0)
   assert.ok(Math.abs(p.yaw - b.yaw - 0.3) < 0.00001)
   assert.equal(p.bodyYaw, b.yaw)
-  move(p, 52, 0, -1)
-  assert.ok(b.yaw > yaw && b.steer < -0.9)
+  move(p, 52, 0, 1)
+  assert.ok(b.yaw > yaw && b.steer > 0.9)
+  assert.ok(stern() > 0)
   togglePunt(p)
   assert.equal(b.control, false)
   assert.equal(b.drive, 0)

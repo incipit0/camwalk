@@ -25,7 +25,7 @@ test('Each hire punt can reverse and turn out of a full row without crossing a l
     for (let i = 0; i < 600 && Math.hypot(b.x - x, b.z - z) < 8; i++) updatePunt(p, 0, 0, -1, 0, 1 / 60)
     // Above the weir the bow must clear the bevels before turning
     // parallel to the narrow bank. Take the same turn on the lower Cam.
-    for (let i = 0; i < 120; i++) updatePunt(p, 0, 0, i < 60 ? 0 : -1, i < 52 ? -1 : 0, 1 / 60)
+    for (let i = 0; i < 120; i++) updatePunt(p, 0, 0, i < 60 ? 0 : -1, i < 52 ? 1 : 0, 1 / 60)
     assert.ok(
       Math.hypot(b.x - x, b.z - z) > 9 && b.yaw - yaw > 0.6 && b.speed < -0.5,
       'Launch from berth ' + id
@@ -148,7 +148,7 @@ test('Back out, turn and punt through all six arches and back to Mill Lane for a
       if (++steps > 90 * 60) assert.fail(`stuck before ${a},${b}`)
       const delta = Math.atan2(boat.x - a, boat.z - b) - boat.yaw + (index === 0 ? Math.PI : 0)
       const angle = Math.atan2(Math.sin(delta), Math.cos(delta))
-      const turn = Math.abs(angle) < 0.04 ? 0 : -Math.sign(angle)
+      const turn = Math.abs(angle) < 0.04 ? 0 : Math.sign(angle)
       const drive = index === 0 ? -1 : 1
       updatePunt(p, 0, 0, Math.abs(angle) < 0.55 ? drive : 0, turn, 1 / 60)
       const overhead = puntClearance(p.x, p.z) < Infinity

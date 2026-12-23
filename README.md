@@ -115,7 +115,7 @@ Search the map for **Xu Zhimo** or **徐志摩** to visit the engraved stone by 
 
 Search the map for **Mill Lane self-hire punts**, **The Anchor self-hire punts** or **Granta Place self-hire punts**. Granta Place is on a separate stretch above the weir. Walk along the landing and step onto any moored hire punt. Friends can join you before you push off. Walk beside a cushion and press **E** or tap **Sit down** to take one of four passenger seats.
 
-On the deck marked with arrows, press **E** or tap **Take control**. Use **W** to push off, **S** to go backwards and **A / D** to steer. On a touchscreen, use the stick. Aim for the middle of the arches. Your character lowers the pole automatically. Release control to let another player stand up, walk to the arrows and take over.
+On the deck marked with arrows, press **E** or tap **Take control**. Hold **S** to back out of the berth and **W** to go forward. **A** pushes the stern left and turns the bow right. **D** pushes the stern right and turns the bow left. On a touchscreen, move the stick in the direction you want the stern to go. Aim for the middle of the arches. Your character lowers the pole automatically. Release control to let another player stand up, walk to the arrows and take over.
 
 To step ashore, bring either end back to your home berth, choose **Moor & release** and walk onto the landing. If you teleport ashore, anyone still aboard can continue the trip. An empty punt stays where you left it for one minute, then returns home when the berth is clear. Boarding it again cancels the return.
 

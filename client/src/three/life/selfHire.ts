@@ -213,7 +213,9 @@ function stroke(p: Pose, b: PuntPose, push: number, turn: number, dt: number, fl
   b.steer += (clamp(turn, -1, 1) - b.steer) * (1 - Math.exp(-10 * dt))
   if (Math.abs(b.steer) < 0.001) b.steer = 0
   if (!b.steer) return
-  const delta = -0.74 * b.steer * dt
+  // A/D push the stern left/right. With the bow along -Z, pushing the
+  // stern left decreases yaw and turns the bow clockwise.
+  const delta = 0.74 * b.steer * dt
   if (clear(b.id, b.x, b.z, b.yaw + delta, fleet, b)) {
     b.yaw += delta
     p.yaw += delta
