@@ -6,15 +6,34 @@
     var(--shadow);
 }
 
-@media (max-width: 530px) and (orientation: portrait) {
+/* The side panel can take up to 362px in landscape and on tablets.
+   Fit the controls to the map itself, including the team Ping button. */
+.city-stage {
+  container: city-map / inline-size;
+}
+
+@container city-map (max-width: 890px) {
+  .city-filters {
+    gap: 6px;
+  }
+  .city-filters button {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .city-filters button svg {
+    display: none;
+  }
+}
+
+@container city-map (max-width: 550px) {
   .city-filters {
     gap: 4px;
   }
   .city-filters button {
-    padding: 0 clamp(4px, 2vw, 9px);
+    padding: 0 clamp(4px, 2cqw, 9px);
   }
   .city-filters .city-category {
-    width: clamp(28px, 8vw, 34px);
+    width: clamp(28px, 8cqw, 34px);
     justify-content: center;
     gap: 0;
     padding: 0;
@@ -26,33 +45,28 @@
   }
 }
 
-@media (max-width: 410px) and (orientation: portrait) {
-  .city-filters:has(.city-ping-tool) button:not(.city-category) {
+@container city-map (max-width: 420px) {
+  .city-filters {
+    left: 5px;
+    right: 51px;
+    gap: 3px;
+  }
+  .city-filters button:not(.city-category) {
     padding: 0 4px;
   }
 }
 
-@media (max-width: 359px) and (orientation: portrait) {
+@container city-map (max-width: 365px) {
+  .city-filters {
+    gap: 2px;
+  }
   .city-filters:has(.city-ping-tool) .city-drop {
     justify-content: center;
     gap: 0;
-    width: 32px;
+    width: 28px;
     font-size: 0;
   }
-  .city-filters .city-drop svg {
+  .city-filters:has(.city-ping-tool) .city-drop svg {
     display: block;
-  }
-}
-
-@media (min-width: 912px) and (max-width: 1150px) {
-  .city-filters {
-    gap: 6px;
-  }
-  .city-filters button {
-    padding: 0 10px;
-    gap: 5px;
-  }
-  .city-filters button svg {
-    display: none;
   }
 }

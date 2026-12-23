@@ -205,7 +205,21 @@ async function checkTeamPings(a: Page, b: Page) {
   await map(b).click({ position: { x: 95, y: 129 } })
   await b.getByRole('button', { name: 'Show your ping' }).waitFor()
   await b.screenshot({ path: 'test-results/team-ping-mobile.png' })
-  assert.ok(await b.locator('.city-filters').evaluate((bar) => bar.scrollWidth <= bar.clientWidth))
+  // The sidebar takes different amounts of space in portrait and landscape.
+  // Switching to the full map also changes the width of the first button.
+  const tools = b.locator('.city-filters')
+  for (const [width, height] of [
+    [375, 667],
+    [320, 568],
+    [568, 320],
+    [768, 1024],
+  ]) {
+    await b.setViewportSize({ width, height })
+    for (const name of ['Full map', 'City centre']) {
+      assert.ok(await tools.evaluate((bar) => bar.scrollWidth <= bar.clientWidth), name + ' at ' + width)
+      await tools.getByRole('button', { name, exact: true }).click()
+    }
+  }
   await b.keyboard.press('Escape')
   await b.setViewportSize({ width: 920, height: 580 })
   await a.locator('.city-ping-alert').waitFor()
