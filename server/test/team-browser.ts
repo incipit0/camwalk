@@ -148,7 +148,11 @@ async function follow(b: Page, mode: string, pending = false) {
   await b.getByRole('button', { name: 'Locate Rowan' }).click()
   await b.getByText(/X [\d.-]+ · Z [\d.-]+ m/).waitFor()
   if (!pending) await b.screenshot({ path: 'test-results/team-map.png' })
-  await b.getByRole('button', { name: mode }).click()
+  const action = b.getByRole('button', { name: mode, exact: true })
+  if (mode === 'Teleport & follow' && !pending) {
+    assert.equal(await action.getAttribute('aria-keyshortcuts'), 'T')
+    await b.keyboard.press('t')
+  } else await action.click()
   if (!pending) await b.getByText('Stop following Rowan').waitFor()
 }
 

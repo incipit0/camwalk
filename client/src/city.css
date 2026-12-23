@@ -261,9 +261,12 @@
 .team-roster i {
   font-style: normal;
 }
-.team-actions button {
+.city-travel.team-actions button {
   white-space: normal;
   padding: 4px;
+}
+.city-travel.team-actions button:last-child {
+  flex-grow: 1.2;
 }
 @media (max-width: 740px) {
   .city-key header:has(.team-toggle) > svg {

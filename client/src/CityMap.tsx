@@ -530,6 +530,7 @@ function Atlas({
   const [selected, select] = useState<string>()
   const active = friends.find((p) => p.id === selected)
   function pickPlayer(p: Player) {
+    dialog.current?.focus({ preventScroll: true })
     setPlacingPin(false)
     setRoster(true)
     setQuery('')
@@ -723,11 +724,16 @@ function Atlas({
           return
         }
         if (e.target instanceof HTMLInputElement) return
-        if (e.code === 'KeyT' && waypoint && !roster && !expanded && !placingPin && !query.trim()) {
+        if (e.code === 'KeyT' && !expanded && !placingPin && !query.trim()) {
           if (e.repeat || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
             return
-          e.preventDefault()
-          onTeleport(waypoint)
+          if (roster && active && onFollow) {
+            e.preventDefault()
+            onFollow(active, true)
+          } else if (!roster && waypoint) {
+            e.preventDefault()
+            onTeleport(waypoint)
+          }
           return
         }
         if (e.key === '+' || e.key === '=') zoom(1.35)
@@ -995,7 +1001,9 @@ function Atlas({
             {active && onFollow && (
               <div className="city-travel team-actions">
                 <button onClick={() => onFollow(active, false)}>Follow on foot</button>
-                <button onClick={() => onFollow(active, true)}>Teleport &amp; follow</button>
+                <button aria-keyshortcuts="T" onClick={() => onFollow(active, true)}>
+                  Teleport &amp; follow <kbd aria-hidden="true">T</kbd>
+                </button>
               </div>
             )}
             {following && (

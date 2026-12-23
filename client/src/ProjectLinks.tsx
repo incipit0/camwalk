@@ -17,7 +17,7 @@ const repository = 'https://github.com/jizhang495/camwalk'
 
 const shortcuts = [
   ['M', 'Open the map'],
-  ['T', 'Open map / teleport to selected pin'],
+  ['T', 'Open map / teleport to selected pin or teammate'],
   ['E', 'Interact, sit or pick up food and drinks'],
   ['F', 'Eat or drink'],
   ['G', 'Drop an item'],
