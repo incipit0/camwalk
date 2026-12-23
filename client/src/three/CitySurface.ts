@@ -715,6 +715,9 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   for (const [x, z] of cafe) barrier(x, z, 0.5, 0.76)
   for (const { x, z } of chairs) barrier(x, z, 0.245, 0.81)
   barrier(...fountain, 1.95, 1.36)
+  // The camera can clear the trough after a Blink and still hit the
+  // narrow conduit head. Match the top stone in MarketStonework.
+  barrier(...fountain, 0.44, 2.38, terrainHeight(...fountain))
   for (const { pos, r, h } of marketFurniture) barrier(...pos, r, h)
   for (const t of allTrees) barrier(...t.point, 0.17, 3, terrainHeight(...t.point))
   for (const { pos, r, h } of sidneyFurniture) barrier(...pos, r, h)

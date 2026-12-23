@@ -4,10 +4,11 @@ import R from '@dimforge/rapier3d-compat'
 import { blinkRange, bridgeSection } from '@camwalk/shared'
 import { Ray, Vector3 } from 'three'
 import { destinations } from '../../client/src/geo/walkingRoute'
+import { cameraArm, cameraRadius, sweepCamera } from '../../client/src/three/cameraArm'
 import { cityCollision, fountain } from '../../client/src/three/CitySurface'
 import { blinkAim, castTarget, groundAim } from '../../client/src/three/groundWalk'
 import { hiltonPoint } from '../../client/src/three/hiltonPlan'
-import { axisHeight, halfHeight, radius } from '../../client/src/three/motor'
+import { axisHeight, halfHeight, radius, standingEyeHeight } from '../../client/src/three/motor'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
 let world: R.World
@@ -78,6 +79,22 @@ test('Blink can cross the fountain but never lands inside its hollow collision m
   assert.ok(end && end.x > p.x + 0.5 && end.x < x - 2.2)
   assert.equal(end.z, z)
   assert.equal(castTarget('blink', world, R, end, [1, 0], 6)?.x, end.x + 6)
+})
+
+test('Blinking across the Market Square fountain keeps the trailing camera out of the stone finial', () => {
+  const p = standing(...destinations.market)
+  const dx = fountain[0] - p.x,
+    dz = fountain[1] - p.z
+  const near = castTarget('blink', world, R, p, [dx, dz], blinkRange)!
+  const far = castTarget('blink', world, R, near, [dx, dz], blinkRange)!
+  assert.ok(near.x < fountain[0] - 2.43 && far.x > fountain[0] + 2.43)
+  // Keep the Market Square arrival view through both casts.
+  const eye = new Vector3(far.x, far.y + standingEyeHeight, far.z)
+  const forward = new Vector3(dx, -Math.tan(0.025) * Math.hypot(dx, dz), dz).normalize()
+  const arm = cameraArm(new Vector3(), forward)
+  const reach = sweepCamera(world, R, eye, arm, new R.Ball(cameraRadius))
+  const lens = eye.addScaledVector(arm, reach)
+  assert.ok(reach > 0.5 && Math.hypot(lens.x - fountain[0], lens.z - fountain[1]) > 0.4)
 })
 
 test('Blink aims through a wall and finds the farthest open patch before a blocked endpoint', (t) => {
