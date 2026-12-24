@@ -1,5 +1,6 @@
 [
   {"id":"r8388","name":"William Gates Building","pos":[-1788,-804],"view":[-1772.4,-793.1],"pitch":0.1625,"aliases":["Computer Laboratory","Department of Computer Science and Technology"],"connected":true},
+  {"id":"w104591113","name":"Primark","pos":[1009.64,-261.48],"view":[1004.16,-255.69],"pitch":0.322,"aliases":["62–74 Burleigh Street"],"connected":true},
   {"id":"w1064052676","name":"West Hub","pos":[-1888,-675],"view":[-1886,-690],"pitch":0,"aliases":[],"connected":true},
   {"id":"w110256311","name":"The Tivoli","pos":[418.1,-1107.4],"view":[428.8,-1090.45],"pitch":0.169,"aliases":["Tivoli Cinema","16 Chesterton Road"],"connected":true},
   {"id":"w110256317","name":"The Boathouse","pos":[404.1,-1097.8],"view":[410.25,-1082.9],"pitch":0.1186,"aliases":["14 Chesterton Road"],"connected":true},

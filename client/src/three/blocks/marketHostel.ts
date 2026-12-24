@@ -2,6 +2,7 @@ import { streetThreshold } from '../coreFrontage'
 import type { Kit } from '../kit'
 import type { Elevation } from './types'
 import { marketSash } from './marketJoinery'
+import { mannequin } from './shopDisplays'
 
 // The four-storey Gault brick range at no. 4 continues round the corner
 // to no. 30 Market Hill. The footprint also contains much lower buildings
@@ -195,52 +196,6 @@ function garland(k: Kit, w: number) {
         k.tri([u, v, 0.539], [u + s * r, v - 0.078, 0.565], [u, v - 0.108, 0.613], flower[(i + j + s) % 3])
     }
   }
-}
-
-// The cabinets are shallow. Fold the visible front and sides of the
-// garment around a single frame, using the same rods for all four figures.
-function mannequin(k: Kit, x: number, cloth: string, dress = false) {
-  const resin = '#e9d9bc',
-    leg = dress ? resin : '#353641'
-  const lean = Math.sin(x * 2) > 0 ? 1 : -1
-  k.at(x, dress ? 0.451 : 0.426, 0.215, lean * 0.129, () => {
-    k.ball(0.019 * lean, 1.642, 0, 0.099, 0.139, 0.105, resin)
-    k.cyl(0, 1.498, 0, 0.055, 0.055, 0.137, resin, 8)
-    const ring = (y: number, w: number): [number, number, number][] => [
-      [-w, y, -0.052],
-      [-w * 0.69, y, 0.078],
-      [0, y, 0.114],
-      [w * 0.69, y, 0.078],
-      [w, y, -0.052],
-    ]
-    let top = ring(1.471, 0.072)
-    for (const hem of [
-      ring(1.392, 0.214),
-      ring(1.033, 0.151),
-      dress ? ring(0.519, 0.249) : ring(0.84, 0.191),
-    ]) {
-      for (let j = 0; j < 4; j++) {
-        k.tri(top[j], hem[j], top[j + 1], cloth)
-        k.tri(top[j + 1], hem[j], hem[j + 1], cloth)
-      }
-      top = hem
-    }
-    if (dress) k.box(0, 1.031, 0.033, 0.309, 0.029, 0.18, '#69432e')
-    else {
-      k.tri([-0.083, 1.455, 0.114], [0, 1.128, 0.119], [0.083, 1.455, 0.114], cream)
-      k.tri([-0.023, 1.455, 0.117], [0, 1.128, 0.132], [0.023, 1.455, 0.117], '#813932')
-    }
-    for (const s of sides) {
-      const ankle = s * (s === lean ? 0.157 : 0.079),
-        elbow = s * 0.253,
-        wrist = s * (s === lean ? 0.211 : 0.253)
-      k.rod(s * 0.189, 1.414, 0, elbow, 1.1, 0.024, 0.061, cloth)
-      k.rod(elbow, 1.119, 0.022, wrist, 0.866, 0.088, 0.054, cloth)
-      k.rod(wrist, 0.869, 0.088, wrist, 0.751, 0.099, 0.034, resin)
-      k.rod(s * 0.079, 0.874, 0, ankle, 0.079, 0, dress ? 0.048 : 0.066, leg)
-      k.rod(ankle, 0.064, -0.044, ankle, 0.064, 0.102, 0.064, '#52382a')
-    }
-  })
 }
 
 // Folded knitwear and mannequins beneath the flowering garland at no. 4.
