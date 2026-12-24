@@ -264,6 +264,29 @@ test('Long paving panels follow the ground through shallow rises and dips', () =
   )
 })
 
+test('The collision mesh follows short ridges along kerbs and inside paving slabs', () => {
+  checkSupport(
+    [
+      [-97.2257, 298.0491], // by Granta Place
+      [143.1001, -56.9562],
+      [399.3016, -172.6961], // eastern approach to Christ’s Lane
+    ],
+    0.03,
+    0.003
+  )
+  // Two grid vertices inside a pair of faces can be missed even when
+  // every outside edge and the shared diagonal follow the pavement.
+  checkSupport(
+    [
+      [-312, 364],
+      [-84, 96],
+      [340, -68],
+    ],
+    0.02,
+    0.017
+  )
+})
+
 test('The walking mesh follows Silver Street crossfall through the banks and the Queens’ forecourt', () => {
   checkSupport(
     [

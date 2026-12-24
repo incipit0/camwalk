@@ -17,7 +17,7 @@ import { shoppingStreets } from './ShoppingStreets'
 import { eachSidneySurface } from './sidneySurface'
 import { southPaving } from './SouthPaving'
 import { signedArea, surfaceBuilder, surfaceHeight } from './surfaceIndex'
-import { drapeTriangle } from './terrainDrape'
+import { drapeTriangle, gridStep, terrainBreaks } from './terrainDrape'
 import { westPaving } from './WestPaving'
 
 type Vec = [number, number, number]
@@ -137,13 +137,52 @@ function length2(a: Vec, b: Vec) {
   return (b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2
 }
 
-// Subdivide core slabs at an 18 mm change of grade. Kerbs can cross a
-// change of grade obliquely, so check the short edges too. Keep the
-// renderer and walking query at full terrain resolution.
-const gradeTolerance = 0.018
+// A terrain face and a pavement face are both planes. Their greatest
+// separation can only occur at an edge crossing or a terrain vertex
+// inside the paving. Place the cut at the largest error.
+const gradeTolerance = 0.016
+const minSpanSquared = 0.25 ** 2
 
-function deviates(a: Vec, b: Vec, ha: number, hb: number, tolerance = gradeTolerance) {
-  return Math.abs(terrainHeight((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) - (ha + hb) / 2) > tolerance
+function gradeCut(a: Vec, b: Vec, ha: number, hb: number, limit = gradeTolerance) {
+  const dx = b[0] - a[0],
+    dz = b[2] - a[2]
+  let cut = 0
+  terrainBreaks({ x: a[0], z: a[2] }, { x: b[0], z: b[2] }, (t) => {
+    const h = terrainHeight(a[0] + t * dx, a[2] + t * dz)
+    const miss = Math.abs(h - (ha + t * (hb - ha)))
+    if (miss > limit) {
+      limit = miss
+      cut = t
+    }
+  })
+  return cut
+}
+
+function interiorError(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number, limit = gradeTolerance) {
+  const west = Math.min(a[0], b[0], c[0]),
+    east = Math.max(a[0], b[0], c[0])
+  const north = Math.min(a[2], b[2], c[2]),
+    south = Math.max(a[2], b[2], c[2])
+  const step = gridStep(west, east, north, south)
+  const area = signedArea(a, b, c)
+  for (let x = (Math.floor(west / step) + 1) * step; x < east; x += step) {
+    for (let z = (Math.floor(north / step) + 1) * step; z < south; z += step) {
+      const dx = x - a[0],
+        dz = z - a[2]
+      const u = (dz * (c[0] - a[0]) - dx * (c[2] - a[2])) / area
+      const v = ((b[2] - a[2]) * dx - (b[0] - a[0]) * dz) / area
+      if (u <= 0 || v <= 0 || u + v >= 1) continue
+      if (Math.abs(terrainHeight(x, z) - (ha + u * (hb - ha) + v * (hc - ha))) > limit) return true
+    }
+  }
+  return false
+}
+
+// Bisect if a short edge or the interior triggered the split. Do the
+// same near an endpoint to avoid repeatedly cutting off tiny slivers.
+function divide(a: Vec, b: Vec, cut: number): Vec {
+  const t = cut < 0.125 || cut > 0.875 ? 0.5 : cut
+  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]
 }
 
 function centreError(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number) {
@@ -156,19 +195,11 @@ function support(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number, emi
     ca = length2(c, a)
   if (bc > ab && bc >= ca) return support(b, c, a, hb, hc, ha, emit)
   if (ca > ab) return support(c, a, b, hc, ha, hb, emit)
-  if (ab > 0.25) {
-    const x = (a[0] + b[0]) / 2,
-      z = (a[2] + b[2]) / 2
-    const h = terrainHeight(x, z)
-    if (
-      // Two 4 m cells can hide a crown from both midpoint and centroid.
-      ab > 8 ** 2 ||
-      Math.abs(h - (ha + hb) / 2) > gradeTolerance ||
-      deviates(a, c, ha, hc) ||
-      deviates(b, c, hb, hc) ||
-      centreError(a, b, c, ha, hb, hc) > gradeTolerance
-    ) {
-      const p: Vec = [x, (a[1] + b[1]) / 2, z]
+  if (ab > minSpanSquared) {
+    const cut = ab > 8 ** 2 ? 0.5 : gradeCut(a, b, ha, hb)
+    if (cut || gradeCut(a, c, ha, hc) || gradeCut(b, c, hb, hc) || interiorError(a, b, c, ha, hb, hc)) {
+      const p = divide(a, b, cut)
+      const h = terrainHeight(p[0], p[2])
       support(a, p, c, ha, h, hc, emit)
       support(p, b, c, h, hb, hc, emit)
       return
@@ -195,27 +226,42 @@ function stripSupport(
   const span = Math.max(length2(a, d), length2(b, c))
   if (slab && Math.max(length2(a, b), length2(c, d)) > span)
     return stripSupport(b, c, d, a, emit, true, hb, hc, hd, ha)
-  // On low asphalt paths a 2 cm miss can put the whole surface under
-  // the terrain. Retain the coarser threshold on regional strips.
-  const limit = !slab ? 0.025 : Math.max(a[1], b[1], c[1], d[1]) <= gradeTolerance ? 0.01 : gradeTolerance
-  if (span > (slab ? 0.5 : 1)) {
-    // Reuse the midpoint heights in both children of a split.
-    const hp = terrainHeight((a[0] + d[0]) / 2, (a[2] + d[2]) / 2)
-    const hq = terrainHeight((b[0] + c[0]) / 2, (b[2] + c[2]) / 2)
-    if (
-      span > (slab ? 10 ** 2 : 48 ** 2) ||
-      Math.abs(hp - (ha + hd) / 2) > limit ||
-      Math.abs(hq - (hb + hc) / 2) > limit ||
-      centreError(a, b, c, ha, hb, hc) > limit ||
-      centreError(a, c, d, ha, hc, hd) > limit ||
-      (slab &&
-        (deviates(a, b, ha, hb, limit) ||
-          deviates(c, d, hc, hd, limit) ||
-          deviates(a, c, ha, hc, limit) ||
-          deviates(b, d, hb, hd, limit)))
-    ) {
-      const p: Vec = [(a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2]
-      const q: Vec = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2]
+  if (span > (slab ? minSpanSquared : 1)) {
+    let cut = 0
+    let hp: number | undefined, hq: number | undefined
+    if (slab) {
+      // On low paths even a small error can put the support underground.
+      const limit = Math.max(a[1], b[1], c[1], d[1]) <= 0.018 ? 0.01 : gradeTolerance
+      cut = span > 24 ** 2 ? 0.5 : gradeCut(a, d, ha, hd, limit) || gradeCut(b, c, hb, hc, limit)
+      // Check both ends and the shared diagonal of the emitted triangles.
+      if (
+        !cut &&
+        (gradeCut(a, b, ha, hb, limit) ||
+          gradeCut(c, d, hc, hd, limit) ||
+          gradeCut(a, c, ha, hc, limit) ||
+          interiorError(a, b, c, ha, hb, hc, limit) ||
+          interiorError(a, c, d, ha, hc, hd, limit))
+      )
+        cut = 0.5
+    } else {
+      // Keep the regional mesh and reuse its midpoint samples after a split.
+      hp = terrainHeight((a[0] + d[0]) / 2, (a[2] + d[2]) / 2)
+      hq = terrainHeight((b[0] + c[0]) / 2, (b[2] + c[2]) / 2)
+      const limit = 0.025
+      if (
+        span > 48 ** 2 ||
+        Math.abs(hp - (ha + hd) / 2) > limit ||
+        Math.abs(hq - (hb + hc) / 2) > limit ||
+        centreError(a, b, c, ha, hb, hc) > limit ||
+        centreError(a, c, d, ha, hc, hd) > limit
+      )
+        cut = 0.5
+    }
+    if (cut) {
+      const p = divide(a, d, cut),
+        q = divide(b, c, cut)
+      hp ??= terrainHeight(p[0], p[2])
+      hq ??= terrainHeight(q[0], q[2])
       stripSupport(a, b, q, p, emit, slab, ha, hb, hq, hp)
       stripSupport(p, q, c, d, emit, slab, hp, hq, hc, hd)
       return

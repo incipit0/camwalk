@@ -16,7 +16,8 @@ function cut(low: number, high: number, step: number) {
   return low + eps < line && line + eps < high ? line : NaN
 }
 
-function gridStep(x0: number, x1: number, z0: number, z1: number) {
+/** Finest grid spacing touched by this rectangle of the nested survey. */
+export function gridStep(x0: number, x1: number, z0: number, z1: number) {
   let step = terrainGrids[0].step
   for (let i = 1; i < terrainGrids.length; i++) {
     const g = terrainGrids[i]
