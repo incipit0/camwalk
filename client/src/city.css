@@ -965,7 +965,7 @@
   .city-atlas[open] {
     grid-template-columns: min(240px, 38vw) minmax(0, 1fr);
   }
-  .city-travel svg,
+  .city-travel > button > svg,
   .city-links svg,
   .city-filters svg,
   .city-key nav:not(.team-roster) small {

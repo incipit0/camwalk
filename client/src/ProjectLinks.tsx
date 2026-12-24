@@ -127,9 +127,10 @@ export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?
             <p>
               On the map, use the right stick to pan and <strong>LT / L2</strong> or <strong>RT / R2</strong> to
               zoom out or in. Aim at a map label to highlight it or browse with the left stick or D-pad. Press{' '}
-              <strong>A / Cross</strong> to select a place or confirm a travel action.{' '}
-              <strong>X / Square</strong> drops a pin at the map centre and <strong>Y / Triangle</strong>{' '}
-              centres on you.
+              <strong>A / Cross</strong> to select a place or confirm a travel action. Press up from the first
+              place to return to the travel buttons. <strong>X / Square</strong> drops a pin at the map centre.{' '}
+              <strong>Y / Triangle</strong> teleports to the selected destination when the Teleport button is
+              shown. Otherwise it centres on you.
             </p>
             <p>
               Press <strong>Menu / Options</strong> to open settings. Use the D-pad or left stick to move

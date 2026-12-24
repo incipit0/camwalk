@@ -10,6 +10,8 @@ import {
   type RefObject,
 } from 'react'
 import type { Pad } from './three/Pilot'
+import type { GamepadLayout } from './three/gamepad'
+import { ControllerButton, controllerButtonLabel } from './ControllerButton'
 import {
   ArrowRight,
   Map as MapIcon,
@@ -151,7 +153,7 @@ type Travel = {
 }
 export type CityMapProps = Travel & {
   pad: MutableRefObject<Pad>
-  controllerActive: boolean
+  gamepadLayout?: GamepadLayout
   pose: RefObject<Pose>
   waypoint?: Waypoint
   team?: Pick<Room, 'code' | 'members' | 'pings'>
@@ -197,7 +199,7 @@ export function CityMap({
   hidden,
   waypoint,
   pad,
-  controllerActive,
+  gamepadLayout,
   ...travel
 }: CityMapProps) {
   const [tracked, setTracked] = useState(() => ({ ...pose.current! }))
@@ -288,7 +290,7 @@ export function CityMap({
       {...travel}
       close={onClose}
       pad={pad}
-      controllerActive={controllerActive}
+      gamepadLayout={gamepadLayout}
       onPing={team && teammates.length ? ([x, z]) => socket.emit('mapPing', team.code, x, z) : undefined}
     />
   ) : (
@@ -415,7 +417,7 @@ type AtlasProps = Travel & {
   close: () => void
   onPing?: (pos: Vec2) => void
   pad: MutableRefObject<Pad>
-  controllerActive: boolean
+  gamepadLayout?: GamepadLayout
 }
 
 // Preserve an in-view selection. For an off-screen entrance fit the player
@@ -449,13 +451,15 @@ function Atlas({
   onTeleport,
   onStop,
   pad,
-  controllerActive,
+  gamepadLayout,
 }: AtlasProps) {
   const { me, path, friends, pings, waypoint, gate } = state
+  const controllerActive = !!gamepadLayout
   const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
   const background = useRef<HTMLCanvasElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const teleportButton = useRef<HTMLButtonElement>(null)
   const lastPlaceButton = useRef<HTMLButtonElement>()
   const [travelFocus, requestTravelFocus] = useState(0)
   const [aiming, setAiming] = useState(false)
@@ -690,7 +694,7 @@ function Atlas({
   useLayoutEffect(() => {
     const el = dialog.current!
     const controls = pad.current
-    controls.onMapInput = ({ navigation, panX, panZ, zoom, dropPin, recenter: centre }, elapsed) => {
+    controls.onMapInput = ({ navigation, panX, panZ, zoom, dropPin, topFacePressed }, elapsed) => {
       if (expanded) {
         if (navigation === 'select') expand(false)
         return
@@ -703,12 +707,16 @@ function Atlas({
         } else setOutsideTap(true)
         return
       }
-      const movingMap = centre || !!(panX || panZ || zoom)
+      if (topFacePressed && teleportButton.current) {
+        teleportButton.current.click()
+        return
+      }
+      const movingMap = topFacePressed || !!(panX || panZ || zoom)
       if (movingMap && !aiming) {
         setAiming(true)
         el.focus({ preventScroll: true })
       }
-      if (centre) recenter()
+      if (topFacePressed) recenter()
       else if (panX || panZ || zoom) {
         const dt = Math.min(0.06, elapsed)
         setView((old) => {
@@ -749,11 +757,14 @@ function Atlas({
         } else if (actionIndex >= 0) actions[actionIndex].click()
         else if (teamToggle && active === teamToggle) teamToggle.click()
         else (lastPlace ?? teamToggle ?? actions[0])?.focus()
-      } else if (actionIndex >= 0 && (navigation === 'left' || navigation === 'right')) {
-        actions[clamp(actionIndex + (navigation === 'right' ? 1 : -1), 0, actions.length - 1)]?.focus()
+      } else if (actionIndex >= 0) {
+        if (navigation === 'down') lastPlace?.focus()
+        else if (navigation === 'left' || navigation === 'right')
+          actions[clamp(actionIndex + (navigation === 'right' ? 1 : -1), 0, actions.length - 1)]?.focus()
       } else if (placeIndex >= 0) {
         const change = navigation === 'up' || navigation === 'left' ? -1 : 1
-        if (placeIndex === 0 && navigation === 'up' && teamToggle) teamToggle.focus()
+        if (placeIndex === 0 && navigation === 'up') (actions[0] ?? teamToggle ?? buttons[0])?.focus()
+        else if (placeIndex === 0 && navigation === 'left' && teamToggle) teamToggle.focus()
         else buttons[clamp(placeIndex + change, 0, buttons.length - 1)]?.focus()
       } else {
         const fallback = lastPlace ?? teamToggle ?? actions[0]
@@ -1273,9 +1284,21 @@ function Atlas({
                         {gate ? 'Walk to gate' : 'Walk here'}
                       </button>
                     )}
-                    <button aria-keyshortcuts="T" onClick={() => onTeleport(waypoint)}>
+                    <button
+                      ref={teleportButton}
+                      aria-keyshortcuts="T"
+                      aria-description={
+                        gamepadLayout && `Press ${controllerButtonLabel(gamepadLayout, 'top')} to teleport`
+                      }
+                      onClick={() => onTeleport(waypoint)}
+                    >
                       <Zap size={15} />
-                      Teleport <kbd aria-hidden="true">T</kbd>
+                      Teleport{' '}
+                      {gamepadLayout ? (
+                        <ControllerButton layout={gamepadLayout} face="top" />
+                      ) : (
+                        <kbd aria-hidden="true">T</kbd>
+                      )}
                     </button>
                   </div>
                 )}

@@ -170,7 +170,7 @@ test('the map uses the right stick and triggers independently of place navigatio
   assert.equal(select.jumpPressed, false)
   buttons[2].pressed = buttons[3].pressed = true
   const shortcuts = read(360)
-  assert(shortcuts.mapInput?.dropPin && shortcuts.mapInput.recenter)
+  assert(shortcuts.mapInput?.dropPin && shortcuts.mapInput.topFacePressed)
   assert.equal(shortcuts.interactPressed, false)
   assert.equal(shortcuts.chargingRizz, undefined)
   assert.equal(read(370).mapInput?.dropPin, false)

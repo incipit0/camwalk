@@ -531,7 +531,7 @@ export function Walk({
       </header>
       <CityMap
         pad={pad}
-        controllerActive={!!gamepadLayout}
+        gamepadLayout={gamepadLayout}
         waypoint={waypoint}
         walking={travel?.kind === 'walk'}
         onSelect={(p) => {

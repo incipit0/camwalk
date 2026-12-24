@@ -18,7 +18,7 @@ export type MapInput = {
   panZ: number
   zoom: number
   dropPin: boolean
-  recenter: boolean
+  topFacePressed: boolean
 }
 
 function menuDirection(x: number, y: number, buttons?: readonly GamepadButton[]): Direction | undefined {
@@ -109,15 +109,15 @@ export function gamepadControls() {
     if (open === 'map' && focused && !panel) {
       const zoom = (buttons?.[7]?.value ?? 0) - (buttons?.[6]?.value ?? 0)
       const dropPin = !!(pressed & leftFace)
-      const recenter = !!(pressed & topFace)
-      if (navigation || look || Math.abs(zoom) > 0.05 || dropPin || recenter) {
+      const topFacePressed = !!(pressed & topFace)
+      if (navigation || look || Math.abs(zoom) > 0.05 || dropPin || topFacePressed) {
         mapInput = {
           navigation,
           panX: lookX * look,
           panZ: lookY * look,
           zoom: Math.abs(zoom) > 0.05 ? zoom : 0,
           dropPin,
-          recenter,
+          topFacePressed,
         }
       }
     }
