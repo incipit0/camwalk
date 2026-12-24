@@ -8,6 +8,7 @@ import { partyWalls, regionalBuilding } from './regionalBuilding'
 import { streetFrontage } from './regional/frontage'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
+import { sidgwickBoundary } from './regional/sidgwickBoundary'
 import { burleighPaving, burleighWay } from './regional/burleighStreet'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
 import { millFootways, millJunction } from './regional/millStreet'
@@ -92,6 +93,7 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
             ? 'asphalt:#c6c1b7'
             : 'pavement:#dbd6cb'
   if (isEddingtonSquare(f)) return
+  if (f.id === 'w1590428804') sidgwickBoundary(k, index)
   if (f.id === burleighWay) return burleighPaving(k, section)
   if (f.id === 'w3992997' && !index) {
     const t = boardwalkApron(k, section, y, finish)

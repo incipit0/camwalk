@@ -8,6 +8,7 @@ import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
 import { streetTrees } from '../geo/streetTrees'
 import { boundarySpan } from './regional/boundarySpan'
+import { sidgwickWall } from './regional/sidgwickWall'
 import { gardenEdges } from './regional/terracePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
@@ -314,6 +315,7 @@ export const regionalFurniture = [
   ...trunks,
   ...stationFurniture,
   ...gardenEdges,
+  ...sidgwickWall,
   ...homertonRails,
   ...emmanuelRails,
   ...johnsRails,

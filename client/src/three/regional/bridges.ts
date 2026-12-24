@@ -191,7 +191,7 @@ function linkGallery(k: Kit) {
   const h = high - low
   absolute(k, () =>
     k.at(x, low, z, yaw, () => {
-      k.box(0, h / 2, 0, w, h, 2.04, 'metal:#595551')
+      k.box(0, h / 2, 0, w, h - 0.324, 2.04, 'metal:#595551')
       k.box(0, 0.148, 0, w, 0.296, 2.26, 'stone:#adac9f')
       k.box(0, h - 0.118, 0, w, 0.236, 2.26, 'metal:#bbbdb7')
       for (const side of [0, Math.PI])
