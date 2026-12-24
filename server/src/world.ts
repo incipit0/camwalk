@@ -714,7 +714,6 @@ export function createWorld(
         city.nearby()
       })
       onWalk('voice', (active, scope, microphone) => {
-        if (room.exclusive && room.members.length === 1) return
         player.voice = active === true
         // Legacy clients joined only after acquiring a microphone.
         guest.microphone = player.voice && (microphone === undefined || microphone === true)
@@ -802,14 +801,6 @@ export function createWorld(
           }, 60_000).unref()
         }
         if (room.team) invites.roomChanged(room)
-        if (room.exclusive && room.members.length === 1) {
-          // Release the last walker's voice links before another invitation can be accepted.
-          const last = joined.get(room.members[0].id)!
-          last.player.voice = false
-          last.microphone = false
-          last.links = undefined
-          io.to(last.player.id).emit('voiceLinks', 'team', [])
-        }
         if (!room.lobby && !keepCity) {
           const city = cityFor(room)
           city.fleet.leave(player)

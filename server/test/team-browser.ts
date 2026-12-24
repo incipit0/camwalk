@@ -5,6 +5,8 @@ import { area, spawn, type Pose } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 
 process.env.GOOGLE_CLIENT_ID = ''
+process.env.OPENAI_API_KEY = ''
+process.env.CAMWALK_PIP_DAILY_LIMIT = '10'
 const inbox = new Map<string, string>()
 let clockOffset = 0
 const world = createWorld(':memory:', undefined, {
@@ -300,25 +302,65 @@ async function exclusiveSolo(page: Page) {
   await page.getByTitle('Camera and audio settings').waitFor()
   await page.getByText('Exclusive walk', { exact: true }).waitFor()
   await button(page, 'Friends').filter({ hasText: '1/6' }).waitFor()
-  assert.equal(await page.locator('.online-count, .invite-toast, .mic').count(), 0)
-  assert.equal(await page.getByTitle('Voice settings').count(), 0)
-  assert.equal(await page.getByTitle('Text chat').count(), 0)
+  assert.equal(await page.locator('.online-count, .invite-toast').count(), 0)
+  await page.getByTitle('Voice settings').filter({ hasText: 'Team' }).waitFor()
+  await page.getByTitle('Enable microphone').waitFor()
+  await page.getByTitle('Text chat').waitFor()
   await page.screenshot({ path: 'test-results/exclusive-solo-mobile.png' })
   await page.setViewportSize({ width: 920, height: 580 })
   await page.screenshot({ path: 'test-results/exclusive-solo.png' })
+  const input = page.getByLabel('Message team', { exact: true })
   for (const key of ['Enter', 'Shift+Enter']) {
     await page.keyboard.press(key)
-    assert.equal(await page.getByRole('dialog', { name: 'Chat', exact: true }).count(), 0)
+    await input.waitFor()
+    assert.equal(await button(page, 'Global').count(), 0)
+    if (key === 'Enter') {
+      await input.fill('Walking on my own')
+      await input.press('Enter')
+    }
+    await page.getByRole('log', { name: 'Team messages' }).getByText('Walking on my own').waitFor()
+    await page.keyboard.press('Escape')
+    await input.waitFor({ state: 'hidden' })
   }
-  assert.equal(await page.getByText('Sign in to use Team chat.').count(), 0)
-  await page.keyboard.press('p')
-  const pip = page.getByRole('dialog', { name: 'Pip', exact: true })
-  await pip.getByRole('button', { name: 'Short story' }).click()
-  await pip.getByText(/King’s College Chapel/).waitFor()
-  assert.equal(await pip.getByRole('button', { name: 'Let Pip listen' }).count(), 0)
-  assert.deepEqual(await microphoneStates(page), [])
-  assert.equal(await page.evaluate(() => (window as AudioWindow).hasVoicePeer()), false)
-  await pip.getByLabel('Close Pip').click()
+  await page.getByTitle('Voice settings').click()
+  await page.getByRole('dialog', { name: 'Voice settings' }).waitFor()
+  assert.equal(await button(page, 'Nearby').count(), 0)
+  await page.keyboard.press('Escape')
+
+  // Exercise the real opt-in handshake with a synthetic mic and no provider traffic.
+  const localFetch = globalThis.fetch
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith('/audio/transcriptions')) return Response.json({ text: 'Which chapel?' })
+    return Response.json({
+      output: [{ type: 'message', content: [{ type: 'output_text', text: 'King’s College Chapel' }] }],
+    })
+  }
+  process.env.OPENAI_API_KEY = 'browser-test-only'
+  try {
+    const pip = page.getByRole('dialog', { name: 'Pip', exact: true })
+    await page.keyboard.press('p')
+    await pip.getByRole('button', { name: 'Short story' }).click()
+    await pip.getByText(/King’s College Chapel/).waitFor()
+    await pip.getByText(/Turn on your mic to talk to Pip/).waitFor()
+    assert.deepEqual(await microphoneStates(page), [])
+    await pip.getByLabel('Close Pip').click()
+    await page.getByTitle('Enable microphone').click()
+    await page.getByTitle('Mute microphone').filter({ hasText: 'Live · Team' }).waitFor()
+    await page.keyboard.press('p')
+    const listen = pip.getByRole('button', { name: 'Let Pip listen' })
+    await listen.click()
+    await pip.getByRole('button', { name: 'Stop listening' }).click()
+    await listen.waitFor()
+    assert.deepEqual(await microphoneStates(page), ['live'])
+    assert.equal(await page.evaluate(() => (window as AudioWindow).hasVoicePeer()), false)
+    await pip.getByLabel('Close Pip').click()
+    await page.getByTitle('Mute microphone').click()
+    await page.getByTitle('Enable microphone').waitFor()
+    assert.deepEqual(await microphoneStates(page), ['ended'])
+  } finally {
+    process.env.OPENAI_API_KEY = ''
+    globalThis.fetch = localFetch
+  }
   await button(page, 'Friends').click()
   await friends(page).getByRole('heading', { name: 'Rowan', exact: true }).waitFor()
   assert(await button(page, 'Invite Charlie').isEnabled())
@@ -892,6 +934,10 @@ try {
     await page.getByRole('dialog', { name: 'Voice settings' }).waitFor()
     assert.equal(await button(page, 'Nearby').count(), 0)
     await page.keyboard.press('Escape')
+    if (page === b) {
+      await page.getByTitle('Enable microphone').click()
+      await page.getByTitle('Mute microphone').filter({ hasText: 'Live · Team' }).waitFor()
+    }
     await page.getByTitle('Text chat').click()
     await page.getByLabel('Message team', { exact: true }).waitFor()
     assert.equal(await button(page, 'Global').count(), 0)
@@ -900,6 +946,15 @@ try {
   await a.getByTitle('Send', { exact: true }).click()
   await b.getByRole('log', { name: 'Team messages' }).getByText('Just the two of us.').waitFor()
   await b.screenshot({ path: 'test-results/exclusive-team-chat.png' })
+  await a.close()
+  await button(b, 'Friends').filter({ hasText: '1/6' }).waitFor()
+  await b.getByTitle('Mute microphone').filter({ hasText: 'Live · Team' }).waitFor()
+  assert.deepEqual(await microphoneStates(b), ['ended', 'live'])
+  await b.waitForFunction(() => !(window as AudioWindow).hasVoicePeer())
+  const remaining = b.getByLabel('Message team', { exact: true })
+  await remaining.fill('Still here')
+  await remaining.press('Enter')
+  await b.getByRole('log', { name: 'Team messages' }).getByText('Still here').waitFor()
   await b.keyboard.press('Escape')
   assert(await sameScene())
   assert.equal(extraConnections, 0)
@@ -916,7 +971,6 @@ try {
   }, 'Walking did not resume after the lobby')
   await b.keyboard.up('w')
   console.log('Live and waiting teams preserved the same canvas and socket.')
-  await a.close()
   assert.deepEqual(errors, [])
   console.log('Team and nearby voice, mixed channels and departure passed.')
 } catch (error) {

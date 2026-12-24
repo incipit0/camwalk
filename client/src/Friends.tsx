@@ -182,8 +182,7 @@ export function Friends({
   }, [socket, refresh, onSessionEnded])
   const invitations = entries.filter((e) => e.invitation)
   const [snoozed, setSnoozed] = useState<string[]>([])
-  const quiet = room?.exclusive && room.members.length === 1
-  const notification = !quiet && invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
+  const notification = invitations.find((entry) => !snoozed.includes(entry.invitation!.id))
   const pending = entries.filter((e) => e.state === 'incoming').length
   const unread = entries.reduce((total, e) => total + e.unread, 0)
   const [tab, setTab] = useState<Tab>('Friends')

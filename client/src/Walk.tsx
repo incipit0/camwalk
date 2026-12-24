@@ -132,11 +132,7 @@ export function Walk({
   const waiting = !!room.lobby
   const close = () => setOpen(null)
   const voice = useVoice(socket, room, notify)
-  const { muted, togglePerson, quiet } = voice
-  useEffect(() => {
-    // The last teammate may leave while the chat or voice panel is open.
-    if (quiet && (open === 'chat' || open === 'voice')) setOpen(null)
-  }, [quiet, open])
+  const { muted, togglePerson } = voice
   const pipGaze = useRef<() => PipGaze>()
   const pip = usePip(socket, room, voice, pipGaze, notify, waiting || !!open || hudHidden)
   const currentPosition = useRef<Pose>(me)
@@ -424,7 +420,7 @@ export function Walk({
       }
       if (e.code === 'KeyF') takeServing()
       if (e.code === 'KeyG' && me.item) socket.emit('drop')
-      if (!quiet && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         if (e.shiftKey && !room.team) return notify('Sign in to use Team chat.')
         setChatScope(e.shiftKey ? 'team' : 'global')
@@ -439,7 +435,7 @@ export function Walk({
       socket.off('notice', notify)
       window.removeEventListener('keydown', onKey)
     }
-  }, [socket, open, me.id, me.item, room.team, quiet, waiting, pip])
+  }, [socket, open, me.id, me.item, room.team, waiting, pip])
   function send(text: string, scope: ChatScope) {
     if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
       close()
@@ -600,20 +596,18 @@ export function Walk({
         </button>
         <HelpButton onClick={() => setOpen('help')} />
       </div>
-      {!quiet && (
-        <div className="talk tools">
-          <button
-            className="key"
-            title="Text chat"
-            aria-keyshortcuts={room.team ? 'Enter Shift+Enter' : 'Enter'}
-            onClick={() => setOpen('chat')}
-          >
-            <MessageCircle size={21} />
-            Chat
-          </button>
-          <VoiceControls voice={voice} open={() => setOpen('voice')} />
-        </div>
-      )}
+      <div className="talk tools">
+        <button
+          className="key"
+          title="Text chat"
+          aria-keyshortcuts={room.team ? 'Enter Shift+Enter' : 'Enter'}
+          onClick={() => setOpen('chat')}
+        >
+          <MessageCircle size={21} />
+          Chat
+        </button>
+        <VoiceControls voice={voice} open={() => setOpen('voice')} />
+      </div>
       <div className="pip-launcher tools">
         <BlinkButton
           readyAt={blinkReadyAt}
@@ -660,15 +654,15 @@ export function Walk({
           value={preferences}
           onChange={setPreferences}
           sound={sound}
-          voice={quiet ? undefined : voice.enabled}
+          voice={voice.enabled}
           close={close}
         />
       )}
-      {open === 'help' && <HelpDialog close={close} exclusive={exclusive} quiet={quiet} />}
-      {!quiet && open === 'voice' && <VoiceSettings voice={voice} close={close} />}
+      {open === 'help' && <HelpDialog close={close} exclusive={exclusive} />}
+      {open === 'voice' && <VoiceSettings voice={voice} close={close} />}
       {!me.playerId && open === 'walkers' && walkersPanel()}
       {pip.panel && <PipPanel key={pip.panel.id + pip.panel.revision} {...pip.panel} />}
-      {!waiting && !quiet && (
+      {!waiting && (
         <WalkChat
           key={room.code}
           team={!!room.team}

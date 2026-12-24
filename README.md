@@ -41,13 +41,13 @@ CamWalk stores accounts, player profiles, friendships and direct messages in `se
 
 Choose **Create a walk** and then **Start exclusive walk**. Your team gets a separate Cambridge with its own seats, punts and street activity. Only invited players can join you. Friends can join before or after the walk starts. Pedestrians, music, market stalls and Pip are still there.
 
-On your own, you can type questions to Pip when AI is available. Voice and walk chat stay off and invitations wait in **Friends**. When a teammate joins, you get Team chat and Team voice. The microphone starts off. You can still use direct messages in **Friends**.
+Team chat and Team voice work even when you’re alone. The microphone starts off. When AI is available, turn on your mic and choose **Let Pip listen** to ask Pip a question out loud. If your last teammate leaves, your mic keeps its current setting. Exclusive walks have no Global chat or Nearby voice.
 
 An exclusive walk keeps strangers out of your city. To appear offline to friends too, choose **Invisible** next to your name in **Friends**. To start another walk, choose **Leave this walk** in the gear menu or on the map (**M**).
 
 ## Walk chat
 
-In public walks, press **Enter** to open **Global** or **Shift+Enter** to open **Team**. In an exclusive team, both shortcuts open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone in public walks, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three recent messages, including your own. Each starts fading five seconds after it arrives, even if you open and close chat.
+In public walks, press **Enter** to open **Global** or **Shift+Enter** to open **Team**. In an exclusive walk, both shortcuts open **Team**. Tapping **Chat** returns to your last channel. Global sends to everyone in public walks, including guests. It also shows your team’s private messages and Pip replies, marked **[Team]**. Team reads and sends only within your walk. Each channel keeps its own draft. Press **Enter** to send. Press **Enter** with an empty message to close chat or **Esc** to close it and keep your draft. While walking, you’ll see up to three recent messages, including your own. Each starts fading five seconds after it arrives, even if you open and close chat.
 
 Guests can send in Global and see their own private Pip replies. Lobby chat, direct messages and voice have separate audiences.
 

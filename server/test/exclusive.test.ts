@@ -245,6 +245,7 @@ test(
     }
     host.emit('chat', { scope: 'team', roomCode: room.code, text: 'Team' })
     host.emit('chat', { scope: 'global', roomCode: room.code, text: 'Never public' })
+    solo.emit('chat', { scope: 'team', roomCode: separate.room.code, text: 'Solo team' })
     solo.emit('chat', { scope: 'global', roomCode: separate.room.code, text: 'Also private' })
     visitor.emit('chat', { scope: 'global', roomCode: outside.room.code, text: 'Public' })
     const origin = { ...spawn('parade', 0), yaw: 0 }
@@ -268,6 +269,10 @@ test(
       assert.ok(await socket.emitWithAck('pipOpen'))
     }
     await Promise.all(walkers.map(flush))
+    assert.deepEqual(
+      chats[2].map((m) => [m.scope, m.text]),
+      [['team', 'Solo team']]
+    )
     assert.deepEqual(
       chats[3].map((m) => m.text),
       ['Public']

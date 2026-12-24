@@ -13,10 +13,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   const listenToPip = useCallback((listener: PipListener) => session.current?.listenToPip(listener), [])
   // Keep walk mutes available to chat even with no microphone or voice session.
   const [muted, setMuted] = useState(() => new Map<string, string>())
-  const [preference, setPreference] = useState(voiceOn)
-  // Leave a solo exclusive walk quiet without changing the player's saved preference.
-  const quiet = !!room.exclusive && room.members.length === 1
-  const enabled = preference && !quiet
+  const [enabled, setEnabled] = useState(voiceOn)
   const [speaking, setSpeaking] = useState(() => new Set<string>())
   const [channel, setChannel] = useState<{ code: string; startNearby?: true; scope: VoiceScope }>()
   const defaultScope = !team || room.startNearby ? 'nearby' : 'team'
@@ -72,7 +69,7 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
   function toggle() {
     if (enabled) session.current?.stop()
     session.current = undefined
-    setPreference(!enabled)
+    setEnabled(!enabled)
     saveVoice(!enabled)
   }
   function changeChannel(next: VoiceScope) {
@@ -107,7 +104,6 @@ export function useVoice(socket: Connection, room: Room, notify: (text: string) 
     enabled: enabled && !unavailable,
     unavailable,
     team,
-    quiet,
     canChangeChannel: team && !room.exclusive,
     scope,
     changeChannel,

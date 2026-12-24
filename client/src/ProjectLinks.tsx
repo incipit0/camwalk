@@ -68,18 +68,7 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function HelpDialog({
-  close,
-  exclusive,
-  quiet,
-}: {
-  close: () => void
-  exclusive?: boolean
-  quiet?: boolean
-}) {
-  const keys = shortcuts.filter(([key]) =>
-    quiet ? !key.endsWith('Enter') && key !== 'Alt + click' : !exclusive || key !== 'Shift + Enter'
-  )
+export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const panel = dialog.current!
@@ -128,18 +117,12 @@ export function HelpDialog({
               ask about the view (<strong>2</strong>). Press <strong>P</strong> again to close Pip.
             </p>
             <p>
-              With AI on, type a question
-              {!quiet && (
-                <>
-                  {' '}
-                  or choose <strong>Let Pip listen</strong> to share speech
-                </>
-              )}
-              . OpenAI receives your display name, question, game position and view.
+              With AI on, type a question or choose <strong>Let Pip listen</strong> to share speech. OpenAI
+              receives your display name, question, game position and view.
             </p>
             <p>
-              {quiet ? 'Only you see replies while walking alone.' : 'Your team sees replies.'} Pip forgets when
-              the walk ends, the team changes or you change who shares speech after a voice question.
+              Your team sees replies. Pip forgets when the walk ends, the team changes or you change who shares
+              speech after a voice question.
             </p>
           </section>
           <section>
@@ -153,8 +136,7 @@ export function HelpDialog({
             </p>
             {exclusive ? (
               <p>
-                Only your team shares this city.{' '}
-                {quiet ? 'Chat and voice open when a friend joins.' : 'Chat and voice stay within the team.'}
+                Only invited friends can join this city. Team chat and voice stay available when you’re alone.
               </p>
             ) : (
               <p>
@@ -163,32 +145,31 @@ export function HelpDialog({
               </p>
             )}
           </section>
-          {!quiet && (
-            <section>
-              <h2>
-                <Headphones />
-                Chat and voice
-              </h2>
-              {exclusive ? (
-                <p>
-                  Press <strong>Enter</strong> to message your team. You can hear teammates anywhere on the map.
-                </p>
-              ) : (
-                <p>
-                  <strong>Global</strong> chat reaches public walks. <strong>Nearby</strong> voice covers 25 m.
-                  Use <strong>Team</strong> for teammates only.
-                </p>
-              )}
-              <p>The mic ring shows your volume. Use the gear to adjust sound and Chat to mute players.</p>
-            </section>
-          )}
+          <section>
+            <h2>
+              <Headphones />
+              Chat and voice
+            </h2>
+            {exclusive ? (
+              <p>
+                Press <strong>Enter</strong> to chat with your team. To talk to Pip, turn on your mic and choose{' '}
+                <strong>Let Pip listen</strong>.
+              </p>
+            ) : (
+              <p>
+                <strong>Global</strong> chat reaches public walks. <strong>Nearby</strong> voice covers 25 m.
+                Use <strong>Team</strong> for teammates only.
+              </p>
+            )}
+            <p>The mic ring shows your volume. Use the gear to adjust sound and Chat to mute players.</p>
+          </section>
           <section>
             <h2>
               <Keyboard />
               Shortcuts
             </h2>
             <ul className="help-shortcuts">
-              {keys.map(([key, action]) => (
+              {shortcuts.map(([key, action]) => (
                 <li key={key}>
                   <kbd>{key}</kbd>
                   {action}

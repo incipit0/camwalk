@@ -32,7 +32,7 @@ function update(socket: Walker, id: string, kind: PipUpdate['kind']) {
 
 async function visit(
   t: TestContext,
-  group: 'solo' | 'team' | 'trio',
+  group: 'solo' | 'team' | 'trio' | 'exclusive',
   provider: 'offline' | 'limited' | number = 200,
   beforeReply?: (signal: AbortSignal) => Promise<void>
 ) {
@@ -59,9 +59,10 @@ async function visit(
   const url = 'http://127.0.0.1:' + address.port
   const host = await joinWalker(url, 'Ada', group === 'solo' ? undefined : 'host')
   const owner = host.socket
-  const { socket: peer } = await joinWalker(url, 'Jo', group === 'solo' ? undefined : host)
+  const { socket: peer } = await joinWalker(url, 'Jo', group === 'team' || group === 'trio' ? host : undefined)
   const { socket: other } = await joinWalker(url, 'Lin', group === 'trio' ? host : undefined)
-  if (group !== 'solo') assert.ok(await owner.emitWithAck('startWalk'))
+  if (group === 'exclusive') assert.ok(await owner.emitWithAck('startExclusiveWalk'))
+  else if (group !== 'solo') assert.ok(await owner.emitWithAck('startWalk'))
 
   const uploads: FormData[] = []
   const prompts: (PipContext & { question: string })[] = []
@@ -369,6 +370,56 @@ test('A guest can speak to Pip without inviting or accepting other Nearby walker
   assert.equal(uploads.length, 1)
   assert.deepEqual(overheard, [])
 })
+
+test(
+  'An exclusive walker can speak to Pip alone and keep the mic when the last friend leaves',
+  { timeout: 15000 },
+  async (t) => {
+    const { owner, other, id, share, uploads, overheard, url, host } = await visit(t, 'exclusive')
+    const audio = await speech()
+    const links: string[][] = []
+    owner.on('voiceLinks', (scope, peers) => {
+      assert.equal(scope, 'team')
+      links.push(peers.map((p) => p.id))
+    })
+    other.emit('voice', true, 'nearby', true)
+    owner.emit('voice', true, 'team', false)
+    assert.equal(await share(owner), false)
+    owner.emit('voice', true, 'nearby', true)
+    owner.emit('pipTurn', id, { kind: 'speech', audio })
+    await flush(owner)
+    assert.equal(uploads.length, 0)
+    assert.deepEqual(await share(owner), { revision: 0 })
+    const reply = update(owner, id, 'answer')
+    owner.emit('pipTurn', id, { kind: 'speech', audio, view })
+    assert.deepEqual(await reply, { kind: 'answer', text: 'Answer 1' })
+    assert.equal(uploads.length, 1)
+    assert.deepEqual(links.at(-1), [])
+
+    const { socket: friend } = await joinWalker(url, 'Bob', host)
+    friend.emit('voice', true, 'team', false)
+    await flush(friend)
+    await flush(owner)
+    assert.deepEqual(links.at(-1), [friend.id])
+    const alone = new Promise<typeof host.room>((resolve) => owner.once('room', resolve))
+    friend.disconnect()
+    const room = await alone
+    assert.equal(room.members.length, 1)
+    assert.equal(room.members[0].voice, true)
+    assert.deepEqual(links.at(-1), [])
+
+    // A membership change ends the visit. Pip needs fresh consent, but the mic is still live.
+    const reopened = await owner.emitWithAck('pipOpen')
+    assert.ok(reopened)
+    assert.deepEqual(await owner.emitWithAck('pipShare', reopened.id, true, []), { revision: 0 })
+    const again = update(owner, reopened.id, 'answer')
+    owner.emit('pipTurn', reopened.id, { kind: 'speech', audio, view })
+    assert.deepEqual(await again, { kind: 'answer', text: 'Answer 2' })
+    assert.equal(uploads.length, 2)
+    await flush(other)
+    assert.deepEqual(overheard, [])
+  }
+)
 
 test('A separate panel cannot erase spoken context by toggling an unused microphone', async (t) => {
   const { owner, peer, id, share, prompts } = await visit(t, 'team')
