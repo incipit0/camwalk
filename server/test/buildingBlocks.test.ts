@@ -5,7 +5,7 @@ import { city } from '../../client/src/geo'
 import { views } from '../../tools/blocks/views'
 import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFootprints'
 import { region } from '../../client/src/geo/region'
-import { arrivalViews, inCity, resolveWaypoint, viewpoints } from '../../client/src/geo/walkingRoute'
+import { arrivalViews, distance, inCity, resolveWaypoint, viewpoints } from '../../client/src/geo/walkingRoute'
 import { occupies, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 
@@ -30,7 +30,7 @@ test('Regional buildings are distinct from the detailed core and block movement 
   }
 })
 
-test('Each building file owns a single mapped site with a current, searchable viewing position', async () => {
+test('Each building file has a current review camera and a searchable public approach', async () => {
   const root = new URL('../../client/src/three/blocks/', import.meta.url)
   const files = (await readdir(root)).filter(blockFile).sort()
   assert.deepEqual(
@@ -53,7 +53,28 @@ test('Each building file owns a single mapped site with a current, searchable vi
     assert.equal(site.pitch, +Math.atan2(y - 1.68, Math.hypot(x - u, z - v)).toFixed(4), m.name)
     assert.ok(streetClear(x, z, 0.45), m.name)
     assert.ok(occupies(u, v, b, 1.6), m.name)
-    assert.deepEqual(resolveWaypoint(m.name)?.pos, site.pos, m.name)
+    assert.equal('partOf' in site ? site.partOf : undefined, m.partOf, m.name)
+    // A satellite camera still needs a clear view of its own footprint.
+    // Travel should only offer the public entrance of its parent block.
+    const entrance = m.partOf === undefined ? site : views.find((v) => v.id === m.partOf)
+    assert.ok(entrance, m.name)
+    if (m.partOf !== undefined) {
+      assert.ok(site.regional && entrance.regional && !('partOf' in entrance), m.name)
+      const stops = arrivalViews.filter((v) => v.name === m.name || v.name === entrance.name)
+      assert.deepEqual(
+        stops.map((v) => [v.name, v.pos]),
+        [[entrance.name, entrance.pos]],
+        m.name
+      )
+    }
+    assert.deepEqual(resolveWaypoint(entrance.name)?.pos, entrance.pos, m.name)
+    if (site.regional) {
+      // The landing chooses a bearing by position, including other
+      // public stops outside the building catalogue.
+      const bearing = arrivalViews.find((v) => distance(v.pos, entrance.pos) < 0.01)
+      assert.deepEqual(bearing?.view, entrance.view, m.name + ' shares a pin with ' + bearing?.name)
+      assert.equal(bearing?.pitch, entrance.pitch, m.name)
+    }
   }
 })
 

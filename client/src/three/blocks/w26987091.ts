@@ -49,7 +49,9 @@ const model: BuildingDetail = {
   id: 'w26987091',
   name: 'Faculty of Classics and Museum of Classical Archaeology',
   aliases: ['Faculty of Classics', 'Museum of Classical Archaeology'],
-  view: [-464.4, 394.6, -472.33, 385.13, 4.51],
+  // Stand on the path axis. The general Sidgwick Site pin a metre
+  // farther west faces the campus gate and needs its own bearing.
+  view: [-463.32, 394.61, -472.33, 385.13, 4.51],
   eaves,
   roofRise: 3.2,
   wall: brick,

@@ -62,7 +62,7 @@
   {"id":"w162153182","name":"Hertford Street terraces","pos":[-60.5398,-993.0388],"view":[-64.7071,-1008.0147],"pitch":0.1763,"aliases":[],"connected":true},
   {"id":"w175094997","name":"Restaurant 22","pos":[462.3,-1115.9],"view":[466.9,-1103.15],"pitch":0.1226,"aliases":["Restaurant Twenty-Two","22 Chesterton Road"],"connected":true},
   {"id":"w25644867","name":"Physics of Medicine","pos":[-1839.4,-644.2],"view":[-1825.2,-640.9],"pitch":0.2239,"aliases":["Centre for Physics of Medicine"],"connected":true},
-  {"id":"w26987091","name":"Faculty of Classics and Museum of Classical Archaeology","pos":[-464.4,394.6],"view":[-472.33,385.13],"pitch":0.2252,"aliases":["Faculty of Classics","Museum of Classical Archaeology"],"connected":true},
+  {"id":"w26987091","name":"Faculty of Classics and Museum of Classical Archaeology","pos":[-463.32,394.61],"view":[-472.33,385.13],"pitch":0.2131,"aliases":["Faculty of Classics","Museum of Classical Archaeology"],"connected":true},
   {"id":"w28629386","name":"Travelodge Cambridge Central","pos":[1306,1519],"view":[1281,1533],"pitch":0.1802,"aliases":["Cambridge Central Travelodge"],"connected":true},
   {"id":"w28629451","name":"Cambridge Junction","pos":[1280,1492.8],"view":[1284.7,1489.1],"pitch":0.1526,"aliases":["The Junction","Junction J1","Junction J2"],"connected":true},
   {"id":"w390253291","name":"Maxwell Centre","pos":[-1822,-714.8],"view":[-1808.6,-707.6],"pitch":0.2584,"aliases":[],"connected":true},
