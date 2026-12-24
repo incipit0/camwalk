@@ -9,6 +9,7 @@ import type {
   Texture,
   WebGLRenderer,
 } from 'three'
+import { detailScale } from './zoom'
 import { detailUpload, openingUploads, savedPreview } from './firstUpload'
 import { foreground, openingPhotos, photoCrops, previewURL, replayablePhoto, textureURL } from './textureURL'
 
@@ -345,17 +346,22 @@ function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, targe
 // Sample the main camera's actual submissions after Optics. Shadow, river
 // reflection and compile passes should never trigger high-resolution loads.
 function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) {
-  view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  const scale = detailScale(camera)
+  view.copy(camera.projectionMatrix)
+  view.elements[0] *= scale
+  view.elements[5] *= scale
+  view.multiply(camera.matrixWorldInverse)
   // While stationary only recheck occasionally for newly mounted meshes.
   if (now < refreshAt && height === gl.domElement.height && projection.equals(view)) return
-  refreshAt = now + 600
+  // Zooming out exposes more of the real render list on each draw.
+  refreshAt = scale === 1 ? now + 600 : now
   height = gl.domElement.height
   frustum.setFromProjectionMatrix(projection.copy(view))
   if (!pending.size) return
   for (const item of pending.values()) item.score = 0
   // Projection includes wheel zoom and the drawing buffer includes device
   // scale. Leave headroom for anisotropic filtering and the approaching walk.
-  const focal = (height * camera.projectionMatrix.elements[5]) / 2
+  const focal = (height * scale * camera.projectionMatrix.elements[5]) / 2
   const { opaque, transparent } = gl.renderLists.get(scene, 0)
   for (const { object, material, geometry } of transparent ?? []) {
     const map = reflections.get(material)

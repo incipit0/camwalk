@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera, type OrthographicCamera } from 'three'
+import { MathUtils, type Camera, type PerspectiveCamera, type OrthographicCamera } from 'three'
 
 function limitZoom(value: number) {
   return value < 1.000001 ? 1 : Math.min(4, value)
@@ -68,11 +68,22 @@ export function cameraGesture(
   }
 }
 
+// Decide texture detail for the intended view. Windows at the
+// edge can otherwise start full downloads during a single wheel tick.
+const zoomScale = new WeakMap<Camera, number>()
+export function detailScale(camera: Camera) {
+  return zoomScale.get(camera) ?? 1
+}
+
 // A lens adjustment leaves the reticle's ray and the third-person camera
 // collision sweep untouched. The avatar naturally moves out toward the edge.
 export function focusLens(camera: PerspectiveCamera | OrthographicCamera, target: number, dt: number) {
-  if (camera.zoom === target) return
+  if (camera.zoom === target) {
+    zoomScale.delete(camera)
+    return
+  }
   const value = MathUtils.damp(camera.zoom, target, 21, dt)
   camera.zoom = Math.abs(value - target) < 0.001 ? target : value
+  zoomScale.set(camera, target / camera.zoom)
   camera.updateProjectionMatrix()
 }

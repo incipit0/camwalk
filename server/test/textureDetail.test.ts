@@ -15,6 +15,7 @@ import {
   Texture,
   type WebGLRenderer,
 } from 'three'
+import { focusLens } from '../../client/src/three/zoom'
 
 // Keep the initial camera and cropped-photo cases in region-loading-browser.
 // Here we can control the exact drawing-buffer size, lens and travel frames.
@@ -129,9 +130,6 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   const indexed = new Mesh(road, material)
   t.after(() => road.dispose())
   const shop = new Mesh(new PlaneGeometry(6, 6), new MeshStandardMaterial({ map }))
-  shop.position.z = -45
-  shop.updateMatrixWorld()
-  opaque.push(paving, indexed, shop)
   const sample = async () => {
     now += 150
     camera.updateProjectionMatrix()
@@ -140,6 +138,22 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
     await new Promise<void>((resolve) => setImmediate(resolve))
   }
   const active = () => requests.filter((r) => !r.signal.aborted).map((r) => r.url)
+  // The sign fills the edge during the transition, but is beyond the
+  // right edge at 4x and small enough for its preview at 1x.
+  shop.position.set(5.9, 0, -16)
+  shop.updateMatrixWorld()
+  opaque.push(shop)
+  focusLens(camera, 4, 1 / 40)
+  await sample()
+  focusLens(camera, 1, 1 / 60)
+  await sample()
+  assert.equal(requests.length, 0)
+  focusLens(camera, 1, 1)
+  opaque.pop()
+
+  shop.position.set(0, 0, -45)
+  shop.updateMatrixWorld()
+  opaque.push(paving, indexed, shop)
   await sample()
   await sample()
   assert.equal(requests.length, 0)
