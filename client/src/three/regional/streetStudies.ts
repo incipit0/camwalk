@@ -1,0 +1,47 @@
+import type { Vec2 } from '../../geo'
+import type { ShopStyle } from './parade'
+import type { TerraceStudy } from './terracePlan'
+
+export type ShopRow = {
+  edge: number
+  shops: ShopStyle[]
+  wall: string
+  floors?: number
+  casements?: boolean
+  // Local eaves and ridge over the foundation only where the rear wing
+  // distorts the footprint sample or the bulk survey rejects the plot.
+  heights?: Vec2
+}
+
+export type StreetStudy = {
+  terraces?: TerraceStudy
+  parade?: [id: string, row: ShopRow][]
+  parking?: [segment: number, along: number, offset: number, paint: number][]
+}
+
+// Keep these files data only. Navigation uses the same garden gates, bays
+// and parked vehicles as the renderer. The Node tools run synchronously
+// under tsx and do not transform Vite's glob.
+function fromDisk() {
+  const folder = process.getBuiltinModule('node:path').join(import.meta.dirname, 'streets')
+  const fs = process.getBuiltinModule('node:fs')
+  const load = process.getBuiltinModule('node:module').createRequire(import.meta.url)
+  const files: Record<string, StreetStudy> = {}
+  for (const name of fs.readdirSync(folder).sort()) {
+    if (/^[wr].*\d\.ts$/.test(name)) files[name] = load('./streets/' + name).default
+  }
+  return files
+}
+
+const files =
+  import.meta.env?.MODE !== undefined
+    ? import.meta.glob<StreetStudy>('./streets/[wr]*[0-9].ts', { eager: true, import: 'default' })
+    : fromDisk()
+
+export const studies = new Map<string, StreetStudy>()
+export const shopRows = new Map<string, ShopRow>()
+for (const [path, study] of Object.entries(files)) {
+  const id = path.split('/').at(-1)!.slice(0, -3)
+  studies.set(id, study)
+  for (const [building, row] of study.parade ?? []) shopRows.set(building, row)
+}

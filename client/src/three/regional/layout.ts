@@ -3,7 +3,7 @@ import { foundationLevel } from '../foundations'
 import { regionalHeight } from '../../geo/regionalHeights'
 import type { BuildingDetail } from '../blocks/types'
 import { housePlan } from './housing'
-import { burleighRows } from './burleighShops'
+import { shopRows } from './streetStudies'
 import { apartmentPlan } from './apartments'
 import { institutionPlan } from './institutions'
 import { homeStoreys, otherHomePlan } from './otherHomes'
@@ -44,7 +44,7 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
   const house = ['house', 'residential', 'terrace', 'semidetached_house', 'detached'].includes(t.building)
   const industrial = ['industrial', 'warehouse', 'hangar'].includes(t.building)
   const garage = !model ? garagePlan(b, front) : undefined
-  const parade = !model ? burleighRows.get(b.id) : undefined
+  const parade = !model ? shopRows.get(b.id) : undefined
   const known = !model ? (homeStoreys(b) ?? workplaceStoreys(b)) : undefined
   const estimated = !model && !known ? structurePlan(b) : undefined
   const levels =

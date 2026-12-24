@@ -7,14 +7,15 @@ import { Kit } from '../../client/src/three/kit'
 import { groundFloor } from '../../client/src/three/regional/groundFloor'
 import { sharedBuildingWalls } from '../../client/src/three/regional/housing'
 import { buildingLayout } from '../../client/src/three/regional/layout'
-import { burleighRows } from '../../client/src/three/regional/burleighShops'
+import { studies, shopRows } from '../../client/src/three/regional/streetStudies'
 import { paintRow } from '../../client/src/three/regional/parade'
 import gibson from '../../client/src/three/blocks/w972913152'
 
-test('Each Burleigh unit has a clear threshold and its own glazed display', () => {
+test('Each parade unit has a clear threshold and its own glazed display', () => {
   const shared = sharedBuildingWalls(region.buildings)
+  const burleigh = new Set(studies.get('w134757107')!.parade!.map(([id]) => id))
   let total = 0
-  for (const [id, row] of burleighRows) {
+  for (const [id, row] of shopRows) {
     const b = region.buildings.find((b) => b.id === id)!
     const p = b.points
     let a = p[row.edge],
@@ -56,10 +57,10 @@ test('Each Burleigh unit has a clear threshold and its own glazed display', () =
       }
     }
     k.sign = () => assert.fail('No tenant inferred for ' + id)
-    paintRow(k, { ...face, ground }, row, floors, Number(id.slice(1)))
+    paintRow(k, { ...face, ground }, row, floors, Number.parseInt(id.slice(1)))
     assert.equal(doors, row.shops.length, id)
     assert.ok(cases >= doors, id)
-    total += doors
+    if (burleigh.has(id)) total += doors
     // A dedicated future block must be able to replace this anonymous row.
     assert.equal(buildingLayout(b, shared, a, { ...gibson, id }).parade, undefined)
   }

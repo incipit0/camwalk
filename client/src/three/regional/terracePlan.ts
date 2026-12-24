@@ -1,13 +1,12 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import models from '../../geo/regionalBlockViews.json'
-import { gwydir } from './gwydir'
+import { studies } from './streetStudies'
 
 // This lightweight plan is shared by the visible fronts and the fixed
 // walking surface. Keep rendering code out of the navigation import.
 type Row = { edge: number; ids: string[]; levels?: Vec2; wall?: string }
 export type TerraceStudy = {
-  way: string
   fenceOffset: number
   rows: Row[]
   bays: string[]
@@ -37,17 +36,14 @@ export const bayOutline: Vec2[] = [
 
 export const terracePlots = new Map<string, TerracePlot>()
 export const gardenEdges: (Feature & { height: number })[] = []
-const studies = [gwydir]
-const studiesById = new Map<string, { study: TerraceStudy; row: Row }>()
-for (const study of studies)
-  for (const row of study.rows) for (const id of row.ids) studiesById.set(id, { study, row })
+const studiesById = new Map<string, { study: TerraceStudy; row: Row; road: Vec2[] }>()
+for (const way of region.roads) {
+  const study = studies.get(way.id)?.terraces
+  if (!study) continue
+  for (const row of study.rows) for (const id of row.ids) studiesById.set(id, { study, row, road: way.points })
+}
 // An independent model takes responsibility for its own street furniture.
 for (const { id } of models) studiesById.delete(id)
-const streets = new Map<string, Vec2[]>()
-for (const study of studies) {
-  const street = region.roads.find((r) => r.id === study.way)
-  if (street) streets.set(study.way, street.points)
-}
 
 function plot(b: Feature, row: Row, study: TerraceStudy, road: Vec2[]) {
   const { id, points } = b
@@ -141,6 +137,5 @@ function plot(b: Feature, row: Row, study: TerraceStudy, road: Vec2[]) {
 for (const b of region.buildings) {
   const site = studiesById.get(b.id)
   if (!site) continue
-  const road = streets.get(site.study.way)
-  if (road) plot(b, site.row, site.study, road)
+  plot(b, site.row, site.study, site.road)
 }

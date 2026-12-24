@@ -2,7 +2,7 @@ import type { Kit } from '../kit'
 import { casement } from '../blocks/kingStreet'
 import { displayCase, glazedEntrance, type Display } from '../blocks/shopDisplays'
 import { sash } from './housing'
-import type { ShopRow } from './burleighShops'
+import type { ShopRow } from './streetStudies'
 import type { StreetElevation } from './groundFloor'
 
 // Trim and merchandise describe the architecture. They do not establish
