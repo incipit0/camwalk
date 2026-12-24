@@ -6,6 +6,8 @@ import { channels, hostelSlip, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
+import { streetTrees } from '../geo/streetTrees'
+import { boundarySpan } from './regional/boundarySpan'
 import { gardenEdges } from './regional/terracePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
@@ -301,7 +303,15 @@ function cells(features: Feature[], margin = 1, width = 16) {
 // edges give CitySurface the two rail guards across the channel.
 export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
+// The tree renderer streams the regional canopy. Reserve the same stems
+// for landing, routing and walking even before those cells arrive.
+const trunks = Array.from(streetTrees, ([key, [x, z]]) => ({
+  ...boundarySpan([x - 0.22, z], [x + 0.22, z], 'square'),
+  height: 3,
+  id: 'tree-' + key,
+}))
 export const regionalFurniture = [
+  ...trunks,
   ...stationFurniture,
   ...gardenEdges,
   ...homertonRails,

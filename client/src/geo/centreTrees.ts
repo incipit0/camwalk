@@ -1,4 +1,5 @@
 import { city, type Marker, type Vec2 } from './index'
+import { streetTree } from './streetTrees'
 import canopy from '../three/vegetation/canopy.json'
 
 // Add canopy along the sparsely mapped banks near Mill Pond, Queens’ and King’s.
@@ -59,7 +60,7 @@ export function regionalTreePoint(point: Vec2): Vec2 {
   const [x, z] = point
   if (x === -186.8 && z === 361.6) return [-189, 362] // First Island, w143469304
   if (x === -199.2 && z === 637.5) return [-198, 638] // east bank, w431162575
-  return point
+  return streetTree(x, z) ?? point
 }
 
 // These five mapped stems grow beside raised paths. Their generated
