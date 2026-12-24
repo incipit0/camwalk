@@ -23,7 +23,7 @@ test('King Street addresses lead to public viewpoints facing their own shops', (
     ['Morresi', '20'],
     ['Flannels', '24–32'],
   ]) {
-    const stop = resolveWaypoint('Walk me to ' + name)
+    const stop = resolveWaypoint(name)
     assert.ok(stop && streetClear(...stop.pos, 0.46), name)
     assert.deepEqual(stop, resolveWaypoint(address + ' King Street'), name)
     const shot = viewpoints.find((v) => v.name === name)

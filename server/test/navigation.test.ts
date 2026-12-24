@@ -302,8 +302,8 @@ test('Teleport preserves open pins, finds bridge elevation and redirects blocked
 test('Sidney Street is searchable on the map and has a continuous shopping street route', () => {
   const street = resolveWaypoint('Sidney Street')!
   assert.equal(street.name, 'Sidney Street')
-  assert.deepEqual(resolveWaypoint('walk me to Sydney Street'), street)
-  assert.deepEqual(resolveWaypoint('teleport to Sidney St'), street)
+  assert.deepEqual(resolveWaypoint('Sydney Street'), street)
+  assert.deepEqual(resolveWaypoint('Sidney St'), street)
   const stops = [
     'Marks & Spencer',
     'Holy Trinity Church',
@@ -366,7 +366,7 @@ test('Every named memorial leads to its own safe approach and points the camera 
   assert.equal(memorials.length, 10)
   const approaches = new Set<string>()
   for (const { id, tags, point } of memorials) {
-    const destination = resolveWaypoint('Teleport me to ' + tags.name)
+    const destination = resolveWaypoint(tags.name)
     assert.ok(destination, id)
     const { name, pos } = destination
     const shot = arrivalViews.find((s) => s.name === name)!
@@ -408,7 +408,7 @@ test('Public museums and theatres have reachable exterior approaches and face th
     ['Town & Gown', 'Town and Gown'],
   ]) {
     const shot = viewpoints.find((s) => s.name === name)!
-    assert.equal(resolveWaypoint('Walk me to ' + query)?.name, name)
+    assert.equal(resolveWaypoint(query)?.name, name)
     assert.equal(sites.find((s) => s.name === name)?.category, 'Sights', name)
     const point = id ? city.pois.find((poi) => poi.id === id)!.point : shot.pos
     const to = safeLanding(world, R, player, point)!
@@ -461,7 +461,7 @@ test('Viewing positions distinguish both sides of a lane and aliases pick the ri
   ]) {
     const site = viewpoints.find((s) => s.name === name)!
     assert.equal(searchWaypoints(query)[0]?.name, name, query)
-    assert.deepEqual(resolveWaypoint('Walk me to ' + query)?.pos, site.pos, query)
+    assert.deepEqual(resolveWaypoint(query)?.pos, site.pos, query)
   }
   for (const [id, label] of [
     ['n1469982916', 'Fitzbillies Trumpington Street'],
@@ -484,10 +484,10 @@ test('Xu Zhimo searches select the poem, with a separate route to the garden', (
   const stone = { name: node.tags.name, pos: xuZhimo.pos }
   for (const query of [
     'Xu Zhimo memorial',
-    'Walk me to Xu Zhimo',
-    'teleport to Xu Zhi Mo',
+    'Xu Zhimo',
+    'Xu Zhi Mo',
     '徐志摩',
-    'Take me to 徐志摩诗碑',
+    '徐志摩诗碑',
     '再別康橋',
     'Second Farewell to Cambridge',
   ]) {
@@ -892,7 +892,7 @@ test('A running jump from Mill Lane lands on the quay inside the hire rail', () 
   assert.ok(Math.abs(p.y - millGate.height) < 0.03)
 })
 test('Walk from the Mill Lane kiosk to the self-hire punt, up the ramp and back onto the path', () => {
-  const berth = resolveWaypoint('Walk me to hire a punt')!
+  const berth = resolveWaypoint('hire a punt')!
   assert.deepEqual(searchWaypoints('self hire')[0], berth)
   assert.deepEqual(resolveWaypoint('punts')?.pos, destinations.dock)
   const landing = safeLanding(world, R, player, berth.pos)!
@@ -1019,7 +1019,7 @@ test('Central shop addresses, mapped POIs and frontage pins share a walkable sto
     assert.equal(addressLabels[name], address, name)
     assert.ok(occupies(...view, building, 1.2), name)
     for (const query of [name, ...aliases]) {
-      assert.deepEqual(resolveWaypoint('Walk me to ' + query), { name, pos }, query)
+      assert.deepEqual(resolveWaypoint(query), { name, pos }, query)
       assert.equal(searchWaypoints(query)[0]?.name, name, query)
     }
     // A named building without a POI used to be pinned at its vertex mean.
@@ -1044,7 +1044,7 @@ test('Address labels, unit numbers and neighbouring doors lead to the right stor
     const place = resolveWaypoint(name)
     assert.equal(place?.name, name)
     assert.equal(addressLabels[name], address)
-    assert.deepEqual(resolveWaypoint('Walk me to ' + address), place, address)
+    assert.deepEqual(resolveWaypoint(address), place, address)
     assert.equal(searchWaypoints(address)[0]?.name, name)
   }
   assert.equal(resolveWaypoint('1 Botolph Lane')?.name, 'Espresso Lane')
@@ -1112,8 +1112,7 @@ test('Enclosed views offer a reachable gate without replacing a walk within the 
     ['Corpus Christi Chapel', 'Corpus Christi College'],
     ['Marlowe plaque', 'Corpus Christi College'],
   ]) {
-    const view = resolveWaypoint('Walk me to ' + query)!
-    assert.deepEqual(view, resolveWaypoint('Teleport to ' + query), query)
+    const view = resolveWaypoint(query)!
     const { path, gate } = walkingOptions(destinations.parade, view)
     assert.deepEqual(path, [], query)
     assert.deepEqual(gate, resolveWaypoint(entrance), query)
@@ -1159,7 +1158,7 @@ test('College and museum rooms keep their own pins but send visitors to the publ
     ['Upper Hall', christsGate],
     ["Christ's College Library", christsGate],
   ] as const) {
-    const place = resolveWaypoint('Walk me to ' + name)!
+    const place = resolveWaypoint(name)!
     const pin = physicalPosition(place)
     assert.equal(place.name, name)
     assert.match(addressLabels[name], /Exterior only/)
@@ -1203,7 +1202,7 @@ test('Indoor destinations keep their pins and preview the shared exterior entran
       src: streetImage(gate.name),
       label: 'Entrance preview',
     })
-    for (const alias of aliases) assert.deepEqual(resolveWaypoint('Walk me to ' + alias), place, alias)
+    for (const alias of aliases) assert.deepEqual(resolveWaypoint(alias), place, alias)
     const to = safeLanding(world, R, player, pin)!
     assert.deepEqual([to.x, to.z], gate.pos, name)
     assert.equal(to.yaw, Math.atan2(to.x - gate.view[0], to.z - gate.view[1]), name)
@@ -1229,7 +1228,7 @@ test('Indoor destinations keep their pins and preview the shared exterior entran
     ['Rayleigh Wing', 'Old Cavendish Laboratory'],
     ['Tapi Carpets', '10 Downing Street'],
   ]) {
-    const place = resolveWaypoint('Teleport to ' + room)!
+    const place = resolveWaypoint(room)!
     const gate = resolveWaypoint(entrance)!
     assert.deepEqual(place.pos, gate.pos, room)
     assert.deepEqual(publicApproach(physicalPosition(gate)), gate.pos, entrance)
@@ -1260,7 +1259,7 @@ test('Nearby and historic shop aliases resolve to the right side of the street',
     ['59 Sidney Street', 'Joshua Taylor Building'],
     ['13 Sidney Street', 'Next'],
   ])
-    assert.equal(resolveWaypoint('Walk me to ' + query)?.name, name, query)
+    assert.equal(resolveWaypoint(query)?.name, name, query)
   const next = resolveWaypoint('Next')!
   assert.deepEqual(publicApproach([258.71, -237.44]), next.pos)
   assert.equal(sites.find((s) => s.name === '14A Trinity Street')?.category, 'Services')
@@ -1355,7 +1354,7 @@ test('The street search targets the playable side of the roads along the boundar
     'Brooklands Avenue',
     'Driftway',
   ]) {
-    const goal = resolveWaypoint('Walk me to ' + name)
+    const goal = resolveWaypoint(name)
     assert.equal(goal?.name, name)
     assert.ok(goal && withinCity(...goal.pos, 1), name)
     const target = safeLanding(world, R, player, goal.pos)
@@ -1368,7 +1367,7 @@ test('The street search targets the playable side of the roads along the boundar
   assert.equal(resolveWaypoint('Chesterton High Street')?.name, 'High Street')
 })
 test('Homerton College faces Mary Allan from Hills Road and keeps its street namesake distinct', () => {
-  const stop = resolveWaypoint('Walk me to Homerton')!
+  const stop = resolveWaypoint('Homerton')!
   assert.equal(stop.name, 'Homerton College')
   assert.deepEqual(resolveWaypoint('Mary Allan Building'), stop)
   assert.deepEqual(resolveWaypoint('Homerton College Porters’ Lodge'), stop)

@@ -328,8 +328,7 @@ export function Walk({
     stopTravel()
     setWaypoint(destination)
     const { x, y, z } = currentPosition.current
-    // Map search can bypass the disabled Walk button. Keep the selected destination
-    // visible so the player can choose an alternative.
+    // Recheck the route from the current position before closing the map.
     if (kind === 'walk' && !walkingRoute([x, z], destination.pos, y).length) {
       setToast('')
       setOpen('guide')
@@ -414,11 +413,7 @@ export function Walk({
     }
   }, [socket, open, me.id, me.item, room.team, waiting, pip])
   function send(text: string, scope: ChatScope) {
-    if (/^(?:\/pip\b|(?:hey\s+)?pip[!,:])/i.test(text)) {
-      close()
-      setHudHidden(false)
-      void pip.summon()
-    } else socket.emit('chat', { text, scope, roomCode: room.code })
+    socket.emit('chat', { text, scope, roomCode: room.code })
   }
   function releaseForHud(e: React.SyntheticEvent) {
     if (

@@ -80,7 +80,7 @@ test('Green Street searches, door numbers and map labels identify the same front
     if (!address.endsWith(' Street')) for (const n of address.split(/[-–]/)) queries.add(n + ' Green Street')
     for (const query of queries) {
       assert.equal(searchWaypoints(query)[0]?.name, name, query)
-      assert.deepEqual(resolveWaypoint('Walk me to ' + query), { name, pos }, query)
+      assert.deepEqual(resolveWaypoint(query), { name, pos }, query)
     }
   }
 })

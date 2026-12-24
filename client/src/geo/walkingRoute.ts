@@ -63,14 +63,6 @@ export function inCity([x, z]: Vec2) {
   return withinCity(x, z)
 }
 
-// Only a leading travel verb in the map search box starts a walk or teleport.
-const request =
-  /^(?:(?:could|can|would) you\s+)?(?:please\s+)?(teleport(?: me)?(?: to)?|(?:auto[ -]?)?(?:walk|take|guide|navigate|lead|go)(?: me)? to)\b/i
-export function travelIntent(query: string): 'walk' | 'teleport' | undefined {
-  const verb = query.trim().match(request)?.[1]
-  return verb ? (verb.toLowerCase().startsWith('teleport') ? 'teleport' : 'walk') : undefined
-}
-
 const normal = (s: string) =>
   s
     .toLowerCase()
@@ -80,8 +72,6 @@ const normal = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .replace(/^the /, '')
-    .replace(/\bplease$/, '')
-    .trim()
     .replace(/\bsaint\b/g, 'st')
     .replace(/\bsydney\b/g, 'sidney')
     .replace(/ st$/, ' street')
@@ -893,13 +883,12 @@ function matches(key: string) {
     }
   return { exact, prefix, partial }
 }
-const searchKey = (query: string) => normal(query.trim().replace(request, ''))
 export function searchWaypoints(query: string) {
-  const { exact, prefix, partial } = matches(searchKey(query))
+  const { exact, prefix, partial } = matches(normal(query))
   return [...exact, ...prefix, ...partial]
 }
 export function resolveWaypoint(query: string): Waypoint | undefined {
-  const key = searchKey(query)
+  const key = normal(query)
   if (!key) return
   const exact = exactPlaces.get(key)
   if (exact || key.length < 3) return exact

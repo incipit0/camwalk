@@ -467,8 +467,17 @@ async function travel(page: Page, observer: Page) {
   await choice.getByText('Set a waypoint', { exact: true }).waitFor()
   const search = map.getByRole('searchbox')
   poses.length = 0
+  for (const phrase of ['Walk me to Market Square', 'Teleport me to King’s Parade']) {
+    await search.fill(phrase)
+    await search.press('Enter')
+    await map.getByText(/No match/).waitFor()
+    assert.equal(await search.inputValue(), phrase)
+    assert.equal(await stopped.count(), 0)
+  }
   await search.fill('Market Square')
   await search.press('Enter')
+  await choice.getByText('Market Square', { exact: true }).waitFor()
+  assert.equal(await stopped.count(), 0)
   await map.getByRole('button', { name: 'Walk here' }).click()
   await stopped.waitFor()
   await waitUntil(() => poses.some((p) => p.z < -118 && p.x > 77), 'No automatic movement')
@@ -500,7 +509,7 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('m')
   await search.press('t')
   assert.equal(await search.inputValue(), 't')
-  await search.fill('walk me to St Catharine’s Main Court')
+  await search.fill('St Catharine’s Main Court')
   await search.press('Enter')
   await gate.waitFor()
   assert.equal(await search.inputValue(), '')
@@ -648,6 +657,17 @@ async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   assert.equal(await replies.count(), pipReplies.length)
   await channel(reader, 'Global').click()
   await publicRow.waitFor()
+  for (const text of ['/pip walk me to Market Square', 'Pip!', 'Hey Pip, which chapel?']) {
+    await global.fill(text)
+    await global.press('Enter')
+    await reader.getByText(text, { exact: true }).waitFor()
+  }
+  for (const page of [a, b]) {
+    assert.equal(
+      await page.getByRole('button', { name: 'Pip', exact: true }).getAttribute('aria-expanded'),
+      'false'
+    )
+  }
   const latest = 'Stop walking!'
   await global.fill(latest)
   await global.press('Enter')
@@ -1341,14 +1361,12 @@ try {
   await teammatePip.waitFor({ state: 'hidden' })
   await walkChat(a, b, [fallback, localStory])
   // Each new visit opens for Charlie, who can dismiss it without ending Rowan's visit.
-  const commands = ['/pip two hot chocolates and scones', '/pip walk me to Market Square']
-  for (const [index, command] of commands.entries()) {
-    await a.getByTitle('Text chat').click()
-    await a.getByPlaceholder('Say hello…').fill(command)
-    await a.getByTitle('Send', { exact: true }).click()
+  for (const control of ['bell', 'keyboard']) {
+    if (control === 'bell') await a.getByRole('button', { name: 'Pip', exact: true }).click()
+    else await a.keyboard.press('p')
     await greeting.waitFor()
     await teamGreeting.waitFor()
-    if (index === 0) await teammatePip.getByRole('button', { name: 'Close Pip' }).click()
+    if (control === 'bell') await teammatePip.getByRole('button', { name: 'Close Pip' }).click()
     else await b.keyboard.press('Escape')
     await teammatePip.waitFor({ state: 'hidden' })
     await story.click()

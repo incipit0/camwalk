@@ -69,7 +69,6 @@ import {
   inCity,
   resolveWaypoint,
   searchWaypoints,
-  travelIntent,
   walkingOptions,
   type Waypoint,
 } from './geo/walkingRoute'
@@ -1002,18 +1001,7 @@ function Atlas({
           role="search"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!query.trim() || !results.length) return
-            const intent = travelIntent(query)
-            const destination = resolveWaypoint(query)
-            if (intent && destination) {
-              if (intent === 'walk') {
-                // An unreachable command leaves the dialog open.
-                dialog.current?.focus({ preventScroll: true })
-                setQuery('')
-                setView((old) => focusPlace(old, destination))
-                onWalk(destination)
-              } else onTeleport(destination)
-            } else if (!intent) choose(destination ?? results[0], true)
+            if (query.trim() && results.length) choose(results[0], true)
           }}
         >
           <Search size={19} />
@@ -1032,10 +1020,7 @@ function Atlas({
             }}
           />
           {query.trim() && (
-            <button
-              aria-label="Go to search result"
-              disabled={!results.length || (!!travelIntent(query) && !resolveWaypoint(query))}
-            >
+            <button aria-label="Go to search result" disabled={!results.length}>
               <ArrowRight size={17} />
             </button>
           )}

@@ -22,7 +22,7 @@ test('A trading name leads to the same clear shop entrance as its address or str
     ['Byard Art', '14 Kings Parade'],
   ]
   for (const [trader, address] of shops) {
-    const shop = resolveWaypoint('walk me to ' + trader)
+    const shop = resolveWaypoint(trader)
     assert.ok(shop, trader)
     assert.deepEqual(shop, resolveWaypoint(address), trader)
     const shot = viewpoints.find((v) => v.name === shop.name)

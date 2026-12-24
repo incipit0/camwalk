@@ -35,7 +35,7 @@ test('Regional way pins and searches reach the same public approaches in both di
     const place = resolveWaypoint(way.tags.name)
     assert.ok(place, id)
     assert.equal(place.name, way.tags.name)
-    assert.deepEqual(resolveWaypoint('Walk me to ' + alias), place)
+    assert.deepEqual(resolveWaypoint(alias), place)
     assert.deepEqual(place.pos, stop, id)
     assert.ok(streetClear(...stop, 0.4), id)
 

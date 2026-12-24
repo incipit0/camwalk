@@ -11,7 +11,6 @@ import {
   resolveWaypoint,
   searchWaypoints,
   snapDestination,
-  travelIntent,
   walkingRoute,
 } from '../../client/src/geo/walkingRoute'
 import { streetClear, nearest } from '../../client/src/three/streetPlan'
@@ -89,32 +88,36 @@ test('A clicked waypoint maps back to the same street position after pan and zoo
   }
 })
 
-test('Map travel commands support aliases and street spellings', () => {
-  for (const [input, intent, target] of [
-    ['Walk me to the market, please!', 'walk', 'market'],
-    ["Please walk me to King's Parade", 'walk', 'parade'],
-    ['Can you take me to the River Cam?', 'walk', 'dock'],
-    ['Teleport me to the chapel', 'teleport', 'chapel'],
-    ['Guide me to Pembroke College', 'walk', 'court'],
-    ['Auto-walk to the market', 'walk', 'market'],
-    ['TELEPORT TO THE RIVER CAM', 'teleport', 'dock'],
-    ['Navigate to King’s College Bridge', 'walk', 'bridge'],
+test('Map search supports aliases and street spellings', () => {
+  for (const [input, target] of [
+    ['the market', 'market'],
+    ["King's Parade", 'parade'],
+    ['THE RIVER CAM', 'dock'],
+    ['the chapel', 'chapel'],
+    ['Pembroke College', 'court'],
+    ['King’s College Bridge', 'bridge'],
   ] as const) {
-    assert.equal(travelIntent(input), intent, input)
-    assert.deepEqual(resolveWaypoint(input)?.pos, destinations[target], input)
-    assert.equal(searchWaypoints(input)[0]?.name, resolveWaypoint(input)?.name)
+    const place = resolveWaypoint(input)
+    assert.deepEqual(place?.pos, destinations[target], input)
+    assert.deepEqual(searchWaypoints(input)[0], place, input)
   }
-  assert.equal(resolveWaypoint('walk me to Silver St.')?.name, 'Silver Street')
+  assert.equal(resolveWaypoint('Silver St.')?.name, 'Silver Street')
   assert.equal(resolveWaypoint('Queens Rd')?.name, "Queen's Road")
   assert.equal(resolveWaypoint('Corpus Clock')?.name, 'Corpus Clock')
-  assert.equal(travelIntent('How long is the walk to market?'), undefined)
-  assert.equal(travelIntent('Pembroke Courtyard'), undefined)
-  assert.equal(travelIntent('/pip walk me to the market'), undefined)
-  assert.equal(travelIntent('Hey Pip, teleport me to the River Cam'), undefined)
-  assert.equal(resolveWaypoint('Walk me to Market ZZZ'), undefined)
-  assert.equal(resolveWaypoint('Walk me to'), undefined)
+  assert.equal(resolveWaypoint('Market ZZZ'), undefined)
   assert.equal(resolveWaypoint('Trinity'), undefined)
   assert.ok(searchWaypoints('Trinity').length > 1)
+})
+
+test('Map search treats travel commands as literal search text', () => {
+  for (const query of [
+    'Walk me to Market Square',
+    'Teleport to King’s Parade',
+    'Can you take me to the river?',
+  ]) {
+    assert.equal(resolveWaypoint(query), undefined, query)
+    assert.deepEqual(searchWaypoints(query), [], query)
+  }
 })
 
 test('A street number cannot match the last digit of a different address', () => {
@@ -122,7 +125,7 @@ test('A street number cannot match the last digit of a different address', () =>
   assert.ok(!searchWaypoints('2 King Street').some((s) => s.name === 'Flannels'))
   assert.ok(!searchWaypoints('3 King Street').some((s) => s.name === 'King’s Dough'))
   assert.equal(resolveWaypoint('24–32 King Street')?.name, 'Flannels')
-  assert.equal(resolveWaypoint('Walk me to 52 Sydney St')?.name, 'Lakeland')
+  assert.equal(resolveWaypoint('52 Sydney St')?.name, 'Lakeland')
 })
 
 test('Pins inside restored King’s Parade shops snap to walkable ground', () => {
@@ -142,7 +145,7 @@ test('Pins inside restored King’s Parade shops snap to walkable ground', () =>
 })
 
 test('Street names select their own approaches, with room past the signs and parked cycles', () => {
-  const benet = resolveWaypoint('walk me to Benet St')!
+  const benet = resolveWaypoint('Benet St')!
   assert.equal(benet.name, 'Bene’t Street')
   assert.equal(resolveWaypoint('Eagle pub')?.name, 'The Eagle')
   const passage = resolveWaypoint('Senate House Passage')!
@@ -197,8 +200,7 @@ test('Map search finds regional landmarks ahead of similarly named streets and c
   ]) {
     const first = searchWaypoints(query)[0]
     assert.equal(first.name, name)
-    assert.deepEqual(resolveWaypoint('Walk me to ' + query), first)
-    assert.deepEqual(resolveWaypoint('Teleport to ' + query), first)
+    assert.deepEqual(resolveWaypoint(query), first)
   }
 })
 
