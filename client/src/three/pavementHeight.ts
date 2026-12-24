@@ -213,10 +213,11 @@ function stripSupport(a: Vec, b: Vec, c: Vec, d: Vec, emit: Emit) {
   top(p, r, s)
 }
 
-// Pembroke Street bends across the terrain diagonals between Ivy Court
-// and Free School Lane. Midpoints miss the crown under the long kerbs.
-// Only split panels contained by this block, including both footways.
-function pembrokeBend([x, , z]: Vec) {
+// The long kerbs cross the crown of Pembroke Street obliquely. The
+// midpoint test alone can also miss 4 cm of crossfall on the short
+// return at the Heycock Wing. Clip these two blocks to the terrain.
+function pembrokeStreets([x, , z]: Vec) {
+  if (x >= 102 && x <= 148 && z >= 151 && z <= 177) return true
   return x >= 108 && x <= 135 && z >= 165 && z <= 198 && x + z >= 297 && x + z <= 309
 }
 
@@ -228,7 +229,7 @@ export function eachPavementTriangle(emit: Emit) {
     const a = vertex(i),
       b = vertex(i + 3),
       c = vertex(i + 6)
-    if (pembrokeBend(a) && pembrokeBend(b) && pembrokeBend(c)) {
+    if (pembrokeStreets(a) && pembrokeStreets(b) && pembrokeStreets(c)) {
       drapeTriangle(a, b, c, emit)
       continue
     }

@@ -77,7 +77,7 @@ const silver: Street = {
 
 // Pembroke Street, west of Free School Lane. The 2016 appraisal (pp. 1–2)
 // shows flags on both sides and a white cycle line along the college.
-// The mapped centre passes within 2.3 m of No. 13 (w149032864). Fit the
+// The mapped centre passes within 2.3 m of 13 Pembroke Street (w149032864). Fit the
 // bend between Botolph Court (r919869) and the college (w136601297,
 // r1840656). Estimate 4.4 m between stones at the tightest point,
 // with about a metre to each wall. Share the flared lane mouth so the
@@ -93,6 +93,13 @@ const pembrokeWidths = new Map<Vec2, number>([
 ])
 
 const cycle: Street = { left: 3.64, right: 4.7, treatment: 'cycle', paving: grey }
+// 17 Botolph Lane (also w149032864) faces the garage (w59609430) across
+// just 4.43 m. Around its corner the Heycock Wing comes within 4.13 m.
+// Taper the vehicle lane at both walls. Keep the mapped route through
+// the junction and let the flagstones follow the same kerb as the feet.
+const schoolBend: Vec2 = [125.96, 160.96]
+const schoolPinch: Vec2 = [129.34, 166.16]
+const workshop: V = [116.14, -0.008, 159.62]
 const school: Street = {
   width: 3.44,
   left: 1.64,
@@ -180,13 +187,18 @@ export const southRoad: Record<string, Street> = {
   w55216749: { width: 9.4, left: 2.3, right: 2.75, paving: york },
   w3993063: {
     ...school,
-    widths: new Map([[freeSchoolTurn, 4.64]]),
+    widths: new Map([
+      [freeSchoolTurn, 4.42],
+      [schoolPinch, 2.72],
+      [schoolBend, 2.46],
+    ]),
     unlined: true,
     asphalt: 'asphalt:#a7a8a7',
   },
   w365877271: school,
   freeSchoolParking: {
     width: 5.79,
+    widths: new Map([[schoolBend, 2.86]]),
     left: 1.35,
     right: 2.64,
     unlined: true,
@@ -194,7 +206,7 @@ export const southRoad: Record<string, Street> = {
     asphalt: 'asphalt:#a7a8a7',
   },
   w40801389: botolph,
-  schoolMouth: { ...botolph, asphalt: 'asphalt:#a7a8a7' },
+  schoolMouth: { ...botolph, width: 3.04, asphalt: 'asphalt:#a7a8a7' },
   w3993065: {
     widths: pembrokeWidths,
     left: 2.32,
@@ -280,14 +292,14 @@ export function southSegments(f: Feature): Feature[] {
     ]
   }
   if (f.id === 'w143722827') return [{ ...f, points: [maryEntrance, maryBend, maryWest, maryEast, maryLink] }]
-  const junction: Vec2 = [124.11, 162.23]
+  const junction = schoolBend
   // Three open ends meet the measured, curved Corn Exchange junction.
   if (f.id === 'w3993059') return [{ ...f, points: f.points.slice(1) }]
   if (f.id === 'w42038439') return [{ ...f, points: [f.points[0], [158.67, -45.28]] }]
   if (f.id === 'w147493262') return [{ ...f, points: f.points.slice(0, 3) }]
   if (f.id === 'w3993065')
     return [{ ...f, points: [...f.points.slice(0, 2), ...pembrokeWidths.keys(), ...f.points.slice(4)] }]
-  if (f.id === 'w3993063') return [{ ...f, points: [freeSchoolTurn, junction] }]
+  if (f.id === 'w3993063') return [{ ...f, points: [freeSchoolTurn, schoolPinch, junction] }]
   if (f.id === 'w365877271') {
     return [
       {
@@ -295,7 +307,7 @@ export function southSegments(f: Feature): Feature[] {
         id: 'freeSchoolParking',
         points: [
           junction,
-          [119.75, 158.37],
+          [120.8, 157.54],
           [117.82, 153.54],
           [116.25, 148.36],
           [113.36, 138.78],
@@ -373,8 +385,8 @@ function panel(k: Kit, a: V, b: V, c: V, d: V, mat: string, u: number, v: number
 
 // Neighbouring arms share the same corner function. Hold only the first
 // trimmed end until its adjoining street supplies the other tangent.
-const millReturns = new WeakMap<Edge, Edge>()
-function millCorner(k: Kit, corner: Edge, from: Edge, to: Edge, radius: number) {
+const kerbReturns = new WeakMap<Edge, Edge>()
+function roundCorner(k: Kit, corner: Edge, from: Edge, to: Edge, radius: number, lane: boolean) {
   const point =
     (i: number): Edge =>
     (n, y) => {
@@ -390,14 +402,20 @@ function millCorner(k: Kit, corner: Edge, from: Edge, to: Edge, radius: number) 
       b = point(i + 1)
     const strip = (lo: number, hi: number, y: number, m: string, z = y) =>
       panel(k, a(lo, y), a(hi, z), b(hi, z), b(lo, y), m, lo, i * 0.22, hi - lo, 0.22)
-    k.tri(corner(0, -0.008), a(0, -0.008), b(0, -0.008), 'asphalt:#bab6ad')
+    k.tri(corner(0, -0.008), a(0, -0.008), b(0, -0.008), lane ? 'asphalt:#a7a8a7' : 'asphalt:#bab6ad')
     strip(-0.21, -0.065, -0.003, '#57534d')
     strip(-0.065, -0.065, -0.009, granite, 0.029)
     strip(-0.065, -0.048, 0.029, granite, 0.046)
     strip(-0.048, 0.135, 0.046, granite)
     strip(0.135, 0.135, 0.046, granite, -0.086)
-    k.tri(a(0.135, 0.043), b(0.135, 0.043), corner(radius, 0.039), york)
-    for (const v of [0.31, 0.445]) strip(-v - 0.025, -v + 0.025, 0.001, 'marking:#d7b653')
+    k.tri(
+      a(0.135, 0.043),
+      b(0.135, 0.043),
+      corner(radius, lane ? 0.032 : 0.039),
+      lane ? 'aggregate:#b6aea3' : york
+    )
+    if (lane) for (const v of [0.24, 0.395]) strip(-v - 0.032, -v + 0.032, 0.001, 'marking:#caad74')
+    else for (const v of [0.31, 0.445]) strip(-v - 0.025, -v + 0.025, 0.001, 'marking:#d7b653')
   }
 }
 
@@ -409,41 +427,39 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
   if (id === 'freeSchoolParking' && side === -1 && Math.min(a(0, 0)[2], b(0, 0)[2]) > 149) {
     // The black workshop shutter opens directly onto the lane. There is
     // no raised pavement or kerb between it and the shallow channel.
-    const d = Math.hypot(a(0, 0)[0] - b(0, 0)[0], a(0, 0)[2] - b(0, 0)[2])
-    panel(k, a(0, -0.008), a(1.38, -0.004), b(1.38, -0.004), b(0, -0.008), 'asphalt:#a7a8a7', 0, 0, 1.38, d)
-    panel(
-      k,
-      a(-0.136, -0.001),
-      a(0.084, -0.001),
-      b(0.084, -0.001),
-      b(-0.136, -0.001),
-      'asphalt:#75746f',
-      0,
-      0,
-      0.22,
-      d
-    )
-    if (d > 5) {
-      const end: Edge = (u, y) => {
-        const l = a(u, y),
-          r = b(u, y)
-        return [l[0] + (r[0] - l[0]) * 0.54, y, l[2] + (r[2] - l[2]) * 0.54]
+    const p = a(0, -0.008),
+      q = b(0, -0.008)
+    k.tri(p, workshop, q, 'asphalt:#a7a8a7', [
+      [p[0], p[2]],
+      [workshop[0], workshop[2]],
+      [q[0], q[2]],
+    ])
+    if (p[2] < 157) {
+      k.tri(p, a(0.38, -0.008), workshop, 'asphalt:#a7a8a7')
+      // Keep the channel along the wall of the workshop where the road
+      // swings away to the east. Stop the lines before the shutter.
+      const foot: Edge = (n, y) => [117.62 - 0.958 * n, y, 162.62 + 0.288 * n]
+      panel(
+        k,
+        a(-0.136, -0.001),
+        a(0.084, -0.001),
+        foot(0.084, -0.001),
+        foot(-0.136, -0.001),
+        'asphalt:#75746f',
+        0,
+        0,
+        0.22,
+        8.1
+      )
+      const end: Edge = (n, y) => {
+        const l = a(n, y),
+          r = foot(n, y)
+        return [l[0] + (r[0] - l[0]) * 0.39, y, l[2] + (r[2] - l[2]) * 0.39]
       }
       for (const v of [0.31, 0.445]) {
         const l = -v - 0.025,
           r = -v + 0.025
-        panel(
-          k,
-          a(l, 0.001),
-          a(r, 0.001),
-          end(r, 0.001),
-          end(l, 0.001),
-          'marking:#cbaa65',
-          0,
-          0,
-          0.05,
-          0.54 * d
-        )
+        panel(k, a(l, 0.001), a(r, 0.001), end(r, 0.001), end(l, 0.001), 'marking:#cbaa65', 0, 0, 0.05, 3.16)
       }
     }
     return null
@@ -458,27 +474,41 @@ export function southKerb(k: Kit, id: string, a: Edge, b: Edge, side: 1 | -1): [
       s < -0.21 ? [x + (s * (z - v)) / d, y, z + (s * (u - x)) / d] : a(s, y > 0 ? y * 0.08 : y)
     return [end, b]
   }
-  if (!['w3993100', 'w24448524', 'w143476477', 'w3993065'].includes(id)) return [a, b]
-  // Mill Lane and Pembroke Street meet Trumpington at one mapped node.
-  // Trim only the four shared mitres at this junction, tapering the cut
-  // into the first course of flags to leave the building line unchanged.
+  if (id === 'schoolMouth' && side === 1) {
+    // End the north kerb against the corner of the workshop. Carry
+    // the lowered asphalt from Free School Lane right up to its shutter.
+    const [x, , z] = a(0, 0),
+      [u, , v] = b(0, 0)
+    const d = Math.hypot(u - x, v - z)
+    const along = (117.95 - x) / (u - x)
+    const end: Edge = (n, y) => [117.95 - (n * (v - z)) / d, y, z + along * (v - z) + (n * (u - x)) / d]
+    panel(k, a(0, -0.008), end(0, -0.008), [117.21, -0.008, 163.18], workshop, 'asphalt:#a7a8a7', 0, 0, 5.7, 4)
+    return [end, b]
+  }
+  // Round the corner at No. 17 and the four returns at Mill Lane.
+  // Taper each cut into the flags to leave the building line unchanged.
+  const lane = side === -1 && (id === 'schoolMouth' || id === 'w3993063')
+  if (!lane && !['w3993100', 'w24448524', 'w143476477', 'w3993065'].includes(id)) return [a, b]
   const trim = (corner: Edge, other: Edge) => {
     const [x, , z] = corner(0, 0)
-    if (Math.hypot(x - 38.6, z - 231.39) > 5.4) return corner
-    const radius = x < 38.6 ? 1.69 : 1.52
+    if (lane ? length([x, z], schoolBend) > 2.4 : Math.hypot(x - 38.6, z - 231.39) > 5.4) return corner
+    const radius = lane ? 1.84 : x < 38.6 ? 1.69 : 1.52
     const cut: Edge = (n, y) => {
+      // The two walks have different widths. Land both back edges at
+      // the same fan point inside the house to avoid a triangular hole.
+      if (lane && n >= school.left) return corner(radius, y)
       const p = corner(n, y),
         q = other(n, y)
       const dx = q[0] - p[0],
         dz = q[2] - p[2]
-      const f = Math.min(0.35, Math.max(0, radius - n) / Math.hypot(dx, dz))
+      const f = Math.min(lane ? 0.48 : 0.35, Math.max(0, radius - n) / Math.hypot(dx, dz))
       return [p[0] + dx * f, y, p[2] + dz * f]
     }
-    const adjacent = millReturns.get(corner)
+    const adjacent = kerbReturns.get(corner)
     if (adjacent) {
-      millCorner(k, corner, adjacent, cut, radius)
-      millReturns.delete(corner)
-    } else millReturns.set(corner, cut)
+      roundCorner(k, corner, adjacent, cut, radius, lane)
+      kerbReturns.delete(corner)
+    } else kerbReturns.set(corner, cut)
     return cut
   }
   return [trim(a, b), trim(b, a)]
@@ -515,6 +545,48 @@ function museumCovers(k: Kit, a: Edge, b: Edge, [x, z]: Vec2, [u, v]: Vec2, d: n
 
 // Apply verge profiles to the actual mitres of the road mesh. Independent
 // rectangles at a side road would put paving on the driving lane.
+// A single course wraps the south side of Botolph Lane and turns
+// onto Free School Lane. Share the mitres and crossfall with the
+// walking surface. The fine mortar joint only affects the colour.
+function schoolFlags(k: Kit, a: Edge, b: Edge, far: number, d: number) {
+  const count = Math.ceil(d / 0.73)
+  function edge(t: number, back: boolean, rise: number): V {
+    const offset = back ? far : 0.135
+    const y = (back ? 0.032 : 0.043) + rise
+    const p = a(offset, y),
+      q = b(offset, y)
+    return [p[0] + t * (q[0] - p[0]), y, p[2] + t * (q[2] - p[2])]
+  }
+  function stone(l: number, r: number, finish: string, rise = 0) {
+    panel(
+      k,
+      edge(l, false, rise),
+      edge(l, true, rise),
+      edge(r, true, rise),
+      edge(r, false, rise),
+      finish,
+      0,
+      l * d,
+      far - 0.135,
+      (r - l) * d
+    )
+  }
+  const fills = [
+    'aggregate:#bdb5a9',
+    'aggregate:#c7bdb1',
+    'aggregate:#b2aca3',
+    'aggregate:#c0b8ad',
+    'aggregate:#b9b3ab',
+  ]
+  let prev = 0
+  for (let i = 1; i <= count; i++) {
+    const t = i === count ? 1 : (i + 0.11 * Math.sin(i * 3.81)) / count
+    stone(prev, t, fills[i % fills.length])
+    if (i < count) stone(t - 0.006 / d, t + 0.006 / d, '#3b352f', 0.0012)
+    prev = t
+  }
+}
+
 export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1, liftA = 0, liftB = 0) {
   const start = a(0.135, 0),
     end = b(0.135, 0)
@@ -539,7 +611,7 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
       p = edge(width, 0)
     return 0.135 + (width - 0.135) * Math.min(1, (d * 0.8 + 0.3) / Math.hypot(p[0] - o[0], p[2] - o[2]))
   }
-  const far = Math.min(outside(a), outside(b))
+  const far = heycock ? width : Math.min(outside(a), outside(b))
   function band(i: number, j: number, y: number, material: string, y2 = y, s = 1) {
     panel(k, a(i, y), a(j, y2), b(j, y2), b(i, y), material, i * s, 0, (j - i) * s, d * s)
   }
@@ -666,7 +738,7 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
         )
     }
   }
-  if (road === botolph || road === southRoad.schoolMouth) {
+  if (road === botolph || road === southRoad.schoolMouth || (road === southRoad.w3993063 && side < 0)) {
     if (road === southRoad.schoolMouth && side > 0) {
       // At the garage apron the kerb and lines end before the dropped edge.
       panel(k, a(-0.065, -0.008), a(-0.065, 0.046), a(far, 0.034), a(far, -0.008), granite, 0, 0, 0.05, far)
@@ -681,6 +753,10 @@ export function southVerge(k: Kit, road: Street, a: Edge, b: Edge, side: 1 | -1,
         panel(k, start(l, 0.001), start(r, 0.001), b(r, 0.001), b(l, 0.001), 'marking:#caad74', 0, 0, 0.064, d)
       }
     } else for (const v of [0.24, 0.395]) band(-v - 0.032, -v + 0.032, 0.001, 'marking:#caad74')
+    if (side < 0 && road !== botolph) {
+      schoolFlags(k, a, b, far, d)
+      return
+    }
     // At Nos 5–7a each slab spans the narrow cottage pavement in one
     // piece. Clip each cross-joint to the actual surveyed kerb mitres.
     if (side === -1 && from[0] >= 52 && to[0] <= 87) {

@@ -44,6 +44,30 @@ test('Pembroke Street carries both raised walks past Botolph Court and No. 13', 
   }
 })
 
+test('The raised walk wraps 17 Botolph Lane and reaches the opposite return', () => {
+  const { points } = city.buildings.find((b) => b.id === 'w149032864')!
+  const [, west, corner, south] = points
+  for (const [from, to] of [
+    [corner, west],
+    [south, corner],
+  ]) {
+    const dx = to[0] - from[0],
+      dz = to[1] - from[1]
+    const d = Math.hypot(dx, dz)
+    for (let i = 1; i < 40; i++) {
+      for (const offset of [0.38, 0.56]) {
+        const x = from[0] + (dx * i) / 40 - (dz * offset) / d
+        const z = from[1] + (dz * i) / 40 + (dx * offset) / d
+        assert.ok(streetClear(x, z) && pavementLift(x, z) > 0.032, `Missing footway at ${x}, ${z}`)
+      }
+    }
+  }
+  // Curve, Heycock recess and open apron at the Conservation workshop.
+  assert.ok(pavementLift(125.68, 163.58) > 0.032)
+  assert.ok(pavementLift(132.82, 164.06) > 0.032)
+  assert.equal(pavementLift(118.8, 162.2), 0)
+})
+
 test('The mapped and guided lines stay clear of the kerbs at Free School Lane', () => {
   const school = city.roads.find((way) => way.id === 'w3993063')!.points
   function check(path: Vec2[]) {
@@ -62,7 +86,15 @@ test('The mapped and guided lines stay clear of the kerbs at Free School Lane', 
   }
   check(pembroke.slice(1, 5))
   check(school)
-  for (const end of [pembroke[4], school[1]]) {
+  const north = city.roads.find((r) => r.id === 'w365877271')!.points.slice(0, 3)
+  const lane = city.roads.find((r) => r.id === 'w40801389')!.points
+  check(north)
+  check(lane)
+  for (const end of [north[2], school[0]]) {
+    check(walkingRoute(lane[1], end))
+    check(walkingRoute(end, lane[1]))
+  }
+  for (const end of [pembroke[4], school[1], north[2], lane[1]]) {
     check(walkingRoute(pembroke[1], end))
     check(walkingRoute(end, pembroke[1]))
   }

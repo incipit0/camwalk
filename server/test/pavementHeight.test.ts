@@ -274,6 +274,22 @@ test('The Pembroke Street kerbs and slabs follow the crown on both sides of the 
   )
 })
 
+test('Both walks follow the slope around Botolph Lane and the Heycock Wing', () => {
+  checkSupport(
+    [
+      [110.51, 171.57],
+      [118.85, 166.59],
+      [124.63, 163.94],
+      [126.1, 163.9],
+      [128.11, 167.98],
+      [131.8, 164],
+      [132.82, 164.06],
+      [134.21, 166.23],
+    ],
+    0.03
+  )
+})
+
 test('Raised and dropped pavements meet the grass when viewed from the verge', () => {
   for (const [id, index, x, z, u, v] of [
     ['w3994572', 3, -27.1947, -974.0455, -30.5742, -975.6505], // Hertford Street
