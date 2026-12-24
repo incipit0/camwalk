@@ -225,7 +225,7 @@ test('Skew crossings leave the lanes, guided busway path and station plaza clear
     assert.ok(pavementLift(x, z) < 0.012, [x, z].join(', '))
 })
 
-function checkSupport(probes: number[][], minimum: number) {
+function checkSupport(probes: number[][], minimum: number, tolerance = 0.001) {
   const top = probes.map(() => -Infinity)
   eachPavementTriangle((a, b, c) => {
     const bx = b[0] - a[0],
@@ -245,9 +245,24 @@ function checkSupport(probes: number[][], minimum: number) {
   for (const [i, [x, z]] of probes.entries()) {
     const lift = pavementLift(x, z)
     assert.ok(lift > minimum)
-    assert.ok(Math.abs(terrainHeight(x, z) + lift - top[i]) < 0.001, `${x}, ${z}`)
+    assert.ok(Math.abs(terrainHeight(x, z) + lift - top[i]) < tolerance, `${x}, ${z}`)
   }
 }
+
+test('Long paving panels follow the ground through shallow rises and dips', () => {
+  checkSupport(
+    [
+      [-675.05, -195], // Burrell’s Walk
+      [-448.05, -193.19],
+      [-321.39, -193.26], // Jerwood approach
+      [-446.8714, -458.271], // long narrow kerb across a hollow
+      [-315.3583, 308.0634], // crossfall at the Queen’s Road turn
+      [0.1451, 12.2855], // King’s Parade
+    ],
+    0.012,
+    0.015
+  )
+})
 
 test('The walking mesh follows Silver Street crossfall through the banks and the Queens’ forecourt', () => {
   checkSupport(

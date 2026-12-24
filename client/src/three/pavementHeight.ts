@@ -137,11 +137,12 @@ function length2(a: Vec, b: Vec) {
   return (b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2
 }
 
-// A finely painted kerb may span dozens of terrain facets. Subdivide its
-// collider where the grade changes by more than two centimetres. Test
-// the short edges too, as a narrow kerb may cross a change in slope at
-// an angle. The renderer and walking query retain full terrain resolution.
-function deviates(a: Vec, b: Vec, ha: number, hb: number, tolerance = 0.022) {
+// Subdivide core slabs at an 18 mm change of grade. Kerbs can cross a
+// change of grade obliquely, so check the short edges too. Keep the
+// renderer and walking query at full terrain resolution.
+const gradeTolerance = 0.018
+
+function deviates(a: Vec, b: Vec, ha: number, hb: number, tolerance = gradeTolerance) {
   return Math.abs(terrainHeight((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) - (ha + hb) / 2) > tolerance
 }
 
@@ -160,14 +161,12 @@ function support(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number, emi
       z = (a[2] + b[2]) / 2
     const h = terrainHeight(x, z)
     if (
-      ab > 24 ** 2 ||
-      Math.abs(h - (ha + hb) / 2) > 0.022 ||
+      // Two 4 m cells can hide a crown from both midpoint and centroid.
+      ab > 8 ** 2 ||
+      Math.abs(h - (ha + hb) / 2) > gradeTolerance ||
       deviates(a, c, ha, hc) ||
       deviates(b, c, hb, hc) ||
-      centreError(a, b, c, ha, hb, hc) > 0.022 ||
-      // Midpoints and the centroid can all miss a crown across several
-      // 4 m cells. Repeating an endpoint samples one third along the edge.
-      (ab > 8 ** 2 && (centreError(a, b, a, ha, hb, ha) > 0.032 || centreError(a, b, b, ha, hb, hb) > 0.032))
+      centreError(a, b, c, ha, hb, hc) > gradeTolerance
     ) {
       const p: Vec = [x, (a[1] + b[1]) / 2, z]
       support(a, p, c, ha, h, hc, emit)
@@ -178,39 +177,62 @@ function support(a: Vec, b: Vec, c: Vec, ha: number, hb: number, hc: number, emi
   emit([a[0], ha + a[1], a[2]], [b[0], hb + b[1], b[2]], [c[0], hc + c[1], c[2]])
 }
 
-// The outer streets use long, narrow, uniform sections. Split both sides
-// together at a grade change instead of repeatedly cutting the diagonal.
-function stripSupport(a: Vec, b: Vec, c: Vec, d: Vec, emit: Emit) {
-  const ha = terrainHeight(a[0], a[2]),
-    hb = terrainHeight(b[0], b[2])
-  const hc = terrainHeight(c[0], c[2]),
-    hd = terrainHeight(d[0], d[2])
+// Split both sides together at a grade change. Regional strips already
+// run lengthwise. The shorter and wider town-centre slabs can also need
+// a cut across the pavement where the ground falls towards a kerb.
+function stripSupport(
+  a: Vec,
+  b: Vec,
+  c: Vec,
+  d: Vec,
+  emit: Emit,
+  slab = false,
+  ha = terrainHeight(a[0], a[2]),
+  hb = terrainHeight(b[0], b[2]),
+  hc = terrainHeight(c[0], c[2]),
+  hd = terrainHeight(d[0], d[2])
+): void {
   const span = Math.max(length2(a, d), length2(b, c))
-  if (
-    span > 1 &&
-    (span > 48 ** 2 ||
-      deviates(a, d, ha, hd, 0.025) ||
-      deviates(b, c, hb, hc, 0.025) ||
-      centreError(a, b, c, ha, hb, hc) > 0.025 ||
-      centreError(a, c, d, ha, hc, hd) > 0.025)
-  ) {
-    const p: Vec = [(a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2]
-    const q: Vec = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2]
-    stripSupport(a, b, q, p, emit)
-    stripSupport(p, q, c, d, emit)
-    return
+  if (slab && Math.max(length2(a, b), length2(c, d)) > span)
+    return stripSupport(b, c, d, a, emit, true, hb, hc, hd, ha)
+  // On low asphalt paths a 2 cm miss can put the whole surface under
+  // the terrain. Retain the coarser threshold on regional strips.
+  const limit = !slab ? 0.025 : Math.max(a[1], b[1], c[1], d[1]) <= gradeTolerance ? 0.01 : gradeTolerance
+  if (span > (slab ? 0.5 : 1)) {
+    // Reuse the midpoint heights in both children of a split.
+    const hp = terrainHeight((a[0] + d[0]) / 2, (a[2] + d[2]) / 2)
+    const hq = terrainHeight((b[0] + c[0]) / 2, (b[2] + c[2]) / 2)
+    if (
+      span > (slab ? 10 ** 2 : 48 ** 2) ||
+      Math.abs(hp - (ha + hd) / 2) > limit ||
+      Math.abs(hq - (hb + hc) / 2) > limit ||
+      centreError(a, b, c, ha, hb, hc) > limit ||
+      centreError(a, c, d, ha, hc, hd) > limit ||
+      (slab &&
+        (deviates(a, b, ha, hb, limit) ||
+          deviates(c, d, hc, hd, limit) ||
+          deviates(a, c, ha, hc, limit) ||
+          deviates(b, d, hb, hd, limit)))
+    ) {
+      const p: Vec = [(a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2]
+      const q: Vec = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2]
+      stripSupport(a, b, q, p, emit, slab, ha, hb, hq, hp)
+      stripSupport(p, q, c, d, emit, slab, hp, hq, hc, hd)
+      return
+    }
   }
   const p: Vec = [a[0], a[1] + ha, a[2]],
     q: Vec = [b[0], b[1] + hb, b[2]]
   const r: Vec = [c[0], c[1] + hc, c[2]],
     s: Vec = [d[0], d[1] + hd, d[2]]
-  const top = (a: Vec, b: Vec, c: Vec) => {
-    const area = signedArea(a, b, c)
-    if (area > 1e-6) emit(a, b, c)
-    else if (area < -1e-6) emit(a, c, b)
-  }
-  top(p, q, r)
-  top(p, r, s)
+  emitTop(p, q, r, emit)
+  emitTop(p, r, s, emit)
+}
+
+function emitTop(a: Vec, b: Vec, c: Vec, emit: Emit) {
+  const area = signedArea(a, b, c)
+  if (area > 1e-6) emit(a, b, c)
+  else if (area < -1e-6) emit(a, c, b)
 }
 
 // The long kerbs cross the crown of Pembroke Street obliquely. The
@@ -221,6 +243,31 @@ function pembrokeStreets([x, , z]: Vec) {
   return x >= 108 && x <= 135 && z >= 165 && z <= 198 && x + z >= 297 && x + z <= 309
 }
 
+function exactSupport(a: Vec, b: Vec, c: Vec) {
+  if (pembrokeStreets(a) && pembrokeStreets(b) && pembrokeStreets(c)) return true
+  // Resolve the 18 cm kerbs opposite Mill Pond where long mitres
+  // cross the 1 m bank inset and the Granta Place turn.
+  if (a[0] < -235 || a[0] > 42 || a[2] < 165 || a[2] > 334) return false
+  const width = a[0] > -101 && a[0] < -70 && a[2] > 268 && a[2] < 330 ? 0.15 : 0.5
+  return signedArea(a, b, c) ** 2 > width * width * Math.max(length2(a, b), length2(b, c), length2(c, a))
+}
+
+function same(a: Vec, b: Vec) {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
+}
+
+// Two adjacent triangles may share a diagonal even at a folded ramp.
+// Only recover a slab if it is convex and D lies on the ABC plane.
+function slabSupport(a: Vec, b: Vec, c: Vec, d: Vec, emit: Emit) {
+  if (Math.max(length2(a, b), length2(b, c), length2(c, d), length2(d, a)) < 3 ** 2) return false
+  const abd = signedArea(a, b, d)
+  if (abd <= 0 || signedArea(b, c, d) <= 0) return false
+  const height = a[1] + ((b[1] - a[1]) * signedArea(a, d, c) + (c[1] - a[1]) * abd) / signedArea(a, b, c)
+  if (Math.abs(d[1] - height) > 0.001) return false
+  stripSupport(a, b, c, d, emit, true)
+  return true
+}
+
 /** Absolute upward faces for the static character collider. */
 export function eachPavementTriangle(emit: Emit) {
   const { points, core } = (pavements ??= indexPavements())
@@ -229,23 +276,24 @@ export function eachPavementTriangle(emit: Emit) {
     const a = vertex(i),
       b = vertex(i + 3),
       c = vertex(i + 6)
-    if (pembrokeStreets(a) && pembrokeStreets(b) && pembrokeStreets(c)) {
+    if (exactSupport(a, b, c)) {
       drapeTriangle(a, b, c, emit)
       continue
     }
-    // Resolve the 18 cm kerbs opposite Mill Pond where long mitres
-    // cross the 1 m bank inset and the Granta Place turn.
-    const width = a[0] > -101 && a[0] < -70 && a[2] > 268 && a[2] < 330 ? 0.15 : 0.5
-    // The quay and bridge approaches change grade abruptly at the bank.
-    if (
-      a[0] >= -235 &&
-      a[0] <= 42 &&
-      a[2] >= 165 &&
-      a[2] <= 334 &&
-      signedArea(a, b, c) ** 2 > width * width * Math.max(length2(a, b), length2(b, c), length2(c, a))
-    )
-      drapeTriangle(a, b, c, emit)
-    else support(a, b, c, terrainHeight(a[0], a[2]), terrainHeight(b[0], b[2]), terrainHeight(c[0], c[2]), emit)
+    // The surface index preserves the first corner and may reverse the
+    // other two to keep both faces upwards. Never pair across layers.
+    if (i + 9 < core && same(a, vertex(i + 9))) {
+      const d = vertex(i + 12),
+        e = vertex(i + 15)
+      if (
+        !exactSupport(a, d, e) &&
+        ((same(c, d) && slabSupport(a, b, c, e, emit)) || (same(b, e) && slabSupport(a, d, b, c, emit)))
+      ) {
+        i += 9
+        continue
+      }
+    }
+    support(a, b, c, terrainHeight(a[0], a[2]), terrainHeight(b[0], b[2]), terrainHeight(c[0], c[2]), emit)
   }
   for (let i = core; i < points.length; i += 12)
     stripSupport(vertex(i), vertex(i + 3), vertex(i + 6), vertex(i + 9), emit)
