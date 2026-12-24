@@ -9,6 +9,7 @@ import {
 } from '@camwalk/shared'
 import { regionalDeckHeight } from './regional/bridgeDecks'
 import { anchorSteps } from './bridgeProfile'
+import { pavementLift } from './pavementHeight'
 
 // The network pose is at the soles. Keep the small separation needed by
 // Rapier inside the capsule transform, independent of the camera.
@@ -33,6 +34,7 @@ const jumpBoostAcceleration = 16
 const climbAngle = (42 * Math.PI) / 180
 const climbNormal = Math.cos(climbAngle)
 const pavementHeight = 0.08
+const kerbThreshold = 2 * clearance
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
 // At 12.8 m/s one tick on the Mill stair drops 11.4 cm, plus clearance.
@@ -124,15 +126,24 @@ export function pedestrian(world: World) {
       // A sprint off a kerb onto a downhill street can outrun gravity
       // just like a descent onto a stair. Ask Rapier for the drop within
       // this step only while in contact with the same surface.
+      let leavingKerb = false
       const following = grounded || descending
       descending = false
       if (following && velocity < 0 && (dx || dz)) {
         const floor = slopeHeight(p.x, p.z)
         if (Math.abs(p.y - floor) < contactTolerance) {
           const next = slopeHeight(p.x + dx, p.z + dz)
+          // One sprint step can cross a narrow kerb. Check the next
+          // slab only when starting above the road.
+          const fall = p.y - next
+          leavingKerb =
+            grounded &&
+            p.y - floor > kerbThreshold &&
+            fall > kerbThreshold &&
+            fall - pavementLift(p.x + dx, p.z + dz) > kerbThreshold
           // Carry contact across the level apron too. Stepping onto the
           // last row of setts can leave the capsule airborne for a tick.
-          if (next <= floor && p.y - next < maxStep) {
+          if (next <= floor && fall < maxStep) {
             descending = true
             dy += next - (grounded ? floor : p.y)
           }
@@ -142,33 +153,39 @@ export function pedestrian(world: World) {
       const step = k.computedMovement(),
         base = body.translation()
       let contact = k.computedGrounded()
-      // A diagonal stride can catch an internal edge in the ground
-      // mesh. Rapier may push the capsule up even on a level road.
-      // Check the space under that step with the full capsule so a real
-      // kerb, ledge or ramp still supports the side of the foot. Allow
-      // the same slopes here as when climbing those surfaces.
-      if (velocity < 0 && step.y > clearance * 2 && (x || z)) {
-        const end = { x: base.x + step.x, y: base.y + step.y, z: base.z + step.z }
+      // A diagonal stride can catch an internal edge and lift the foot.
+      // Conversely a snap to the road can miss a kerb under the side of
+      // the foot. Sweep from the higher end of the stride in both cases.
+      const drop = leavingKerb && step.y > -pavementHeight
+      if (velocity < 0 && (step.y > clearance || drop) && (x || z)) {
+        const rise = Math.max(0, step.y)
+        const end = { x: base.x + step.x, y: base.y + rise, z: base.z + step.z }
+        const rotation = capsule.rotation()
         const down = world.castShape(
           end,
-          capsule.rotation(),
+          rotation,
           { x: 0, y: -1, z: 0 },
           capsule.shape,
           clearance,
-          step.y + clearance,
+          rise + (drop ? pavementHeight : clearance),
           true,
           undefined,
           undefined,
           capsule
         )
-        if (
-          down &&
-          down.time_of_impact > clearance * 2 &&
-          down.normal1.y >= climbNormal &&
-          !down.collider.isSensor()
-        ) {
-          step.y -= down.time_of_impact
-          contact = true
+        if (down && down.normal1.y >= climbNormal && !down.collider.isSensor()) {
+          const landing = rise - down.time_of_impact
+          // At a shallow crossing the capsule can already touch the lip.
+          // A sweep can then find the road below it. Accept the correction
+          // only if the whole capsule still fits beside the kerb.
+          end.y = base.y + landing
+          if (
+            landing !== step.y &&
+            !world.intersectionWithShape(end, rotation, capsule.shape, undefined, undefined, capsule)
+          ) {
+            step.y = landing
+            contact = true
+          }
         }
       }
       // On a slope, repeated tiny gravity corrections can move an idle

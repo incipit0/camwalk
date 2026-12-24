@@ -213,6 +213,54 @@ test('Sprinting obliquely onto the sloping kerb by St John’s keeps contact', (
   }
 })
 
+test('A sprint across the Queen’s Road path stays in contact beyond the kerb', () => {
+  // Both edges of w910639178, from the road and back. The centre of
+  // the foot can overhang an edge while the side still has support.
+  for (const [x, z, direction] of [
+    [-377.46, 82.82, 1],
+    [-377.49, 85.17, 1],
+    [-373.44, 82.82, -1],
+    [-373.5, 85.16, -1],
+  ]) {
+    for (const slope of [-0.01, 0, 0.01]) {
+      const { p } = land([x, z])
+      const speed = (direction * 12.8) / Math.hypot(1, slope)
+      for (let tick = 0; tick < 18; tick++) {
+        motor.move(player, capsule, p, speed, speed * slope, false)
+        world.step()
+        const foot = { x: p.x, y: p.y + radius, z: p.z }
+        const hit = world.projectPoint(foot, false, R.QueryFilterFlags.ONLY_FIXED)
+        assert.ok(hit)
+        const q = hit.point
+        const gap = Math.hypot(foot.x - q.x, foot.y - q.y, foot.z - q.z) - radius
+        assert.ok(gap < 0.03, 'unsupported by ' + gap + ' at ' + [p.x, p.z])
+      }
+      assert.ok((p.x - x) * direction > 3.7)
+    }
+  }
+})
+
+test('A shallow approach to the Bateman Street flags stays above their edge', () => {
+  // Along w3244947 a single step can follow the lip almost parallel
+  // to the pavement before the centre reaches the higher surface.
+  for (const [x, z, slope, speed] of [
+    [864.275, 926.39, 0, 4],
+    [864.335, 926.41, 0, 7.5],
+    [864.26, 926.43, 0, 12.8],
+    [864.29, 926.35, -0.004, 12.8],
+  ]) {
+    const { p } = land([x, z])
+    const vx = speed / Math.hypot(1, slope)
+    for (let tick = 0; tick < Math.ceil(5 / (vx * world.timestep)); tick++) {
+      motor.move(player, capsule, p, vx, vx * slope, false)
+      world.step()
+      const gap = p.y - walkHeight(p.x, p.z, p.y)
+      assert.ok(gap > -0.032, 'below paving by ' + -gap + ' at ' + [p.x, p.z])
+    }
+    assert.ok(p.x > x + 4.8)
+  }
+})
+
 test('A single jump press works while sprinting down Mill Lane', () => {
   // Cross the change in grade by w143476477 at several tick phases.
   const a: Vec2 = [-38.17, 260.74]
