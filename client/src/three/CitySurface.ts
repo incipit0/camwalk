@@ -44,6 +44,7 @@ import { waterBoundary } from './waterBoundary'
 import { forEachRegionalDeck, regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
 import { groundRailLimits, riversideWalk, roadSection } from './regional/roadSection'
 import { railFenceJoins } from './regional/railBoundary'
+import { classicsLink } from './regional/classicsLink'
 import { johnsCoping } from './regional/johnsRails'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
@@ -272,6 +273,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     quad(d, c, b, a, high, high)
     roof.forEach((point, i) => absoluteWall(point, roof[(i + 1) % 4], high, low))
   }
+  shelter(classicsLink.points, classicsLink.low, classicsLink.high)
   // The glazed sides have their own standing obstacles. Leave the floor
   // open to walking, while blocking jumps through each low shelter roof.
   for (const { x, z, yaw } of andrewShelters) {

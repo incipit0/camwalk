@@ -4,6 +4,7 @@ import { absolute, rigid, type Kit } from '../kit'
 import { sighs } from '../regionalSites'
 import { inCam } from '../terrainMesh'
 import { terrainBreaks } from '../terrainDrape'
+import { classicsLink } from './classicsLink'
 import { regionalDeck, sighsLevel } from './bridgeDecks'
 import {
   boardwalkLevel,
@@ -177,6 +178,34 @@ export function boardwalkApron(k: Kit, section: ReturnType<typeof roadSection>, 
   return t
 }
 
+// The only ground ribbon here is the north-south path under the link.
+// Glazing, frame divisions and cladding are estimates.
+function linkGallery(k: Kit) {
+  const {
+    centre: [x, z],
+    yaw,
+    width: w,
+    low,
+    high,
+  } = classicsLink
+  const h = high - low
+  absolute(k, () =>
+    k.at(x, low, z, yaw, () => {
+      k.box(0, h / 2, 0, w, h, 2.04, 'metal:#595551')
+      k.box(0, 0.148, 0, w, 0.296, 2.26, 'stone:#adac9f')
+      k.box(0, h - 0.118, 0, w, 0.236, 2.26, 'metal:#bbbdb7')
+      for (const side of [0, Math.PI])
+        k.at(0, 0, 0, side, () => {
+          k.box(0, 0.635, 1.03, w, 0.678, 0.08, 'metal:#655047')
+          k.box(0, 1.84, 1.029, w, 1.715, 0.05, 'glass:#455462')
+          for (let i = 0; i < 6; i++)
+            k.box(((i - 2.5) * w) / 6, h / 2, 1.087, 0.062, h - 0.43, 0.102, '#473d36')
+          for (const y of [0.978, 2.313]) k.box(0, y, 1.075, w, 0.067, 0.07, '#483d38')
+        })
+    })
+  )
+}
+
 export function bridgeRibbon(
   k: Kit,
   f: Feature,
@@ -185,6 +214,10 @@ export function bridgeRibbon(
   finish: string,
   dashed: boolean
 ) {
+  if (f.id === classicsLink.id) {
+    linkGallery(k)
+    return true
+  }
   const deck = regionalDeck(f, index)
   const last = index === f.points.length - 2
   if (!deck) {
