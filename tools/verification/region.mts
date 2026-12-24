@@ -6,6 +6,8 @@ import { region, isCentre } from '../../client/src/geo/region'
 import { streetViews } from '../../client/src/geo/previews'
 import { length, streetClear } from '../../client/src/three/streetPlan'
 import { views } from '../blocks/views'
+import { assignments } from '../region/batches.mjs'
+import { streetSheet } from '../region/street.mjs'
 import controls from '../streets/sample.json'
 import type { heldOutSites } from './sample.mjs'
 
@@ -99,6 +101,42 @@ export function regionalSites(seed: number) {
       const view = streetClear(...forward, 0.1) ? forward : look(pos, dx, dz, -first)
       sites.push(camera('r-' + zone + String(i).padStart(2, '0'), name, way, pos, view, -0.11))
     }
+  return sites
+}
+
+// Resolve the same facing edge as the street sheet, including a frontage
+// owned by the next square. The poses depend on the map, not the model
+// or its height. Retain parked cars and other obstructions in the image.
+export function frontSites(ways: string[], ids: string[]) {
+  if (ways.length !== 1 || !ids.length) throw Error('Use one --way with one or more --front building IDs')
+  const sheet = streetSheet(assignments(region), ways[0])
+  const sites: (Site & { zoom: number })[] = []
+  for (const id of new Set(ids)) {
+    const front = sheet.fronts.find((f) => f.id === id)
+    if (!front || !/^[wr]\d+(?:\.\d+)?$/.test(id))
+      throw Error(id + ' has no frontage on the ' + sheet.id + ' street sheet')
+    const { points, edge, segment, along } = front
+    const a = points[edge],
+      b = points[(edge + 1) % points.length]
+    const target: Vec2 = [fixed((a[0] + b[0]) / 2), fixed((a[1] + b[1]) / 2)]
+    const s = sheet.segments.find((g) => g.index === segment)!
+    const station = Math.max(0, Math.min(s.d, along))
+    const posAt = (t: number): Vec2 => [
+      fixed(s.a[0] + ((s.b[0] - s.a[0]) * t) / s.d),
+      fixed(s.a[1] + ((s.b[1] - s.a[1]) * t) / s.d),
+    ]
+    const centre = posAt(station)
+    const side = posAt(station < s.d / 2 ? Math.min(station + 4, s.d) : Math.max(station - 4, 0))
+    if (length(centre, target) < 0.5) throw Error('A frontage crosses the camera axis at ' + id)
+    function add(part: string, pos: Vec2, height: number, zoom: number) {
+      const pitch = Math.atan2(height - 1.62, length(pos, target))
+      const key = sheet.id + '-' + id + '-' + part
+      sites.push({ ...camera(key, sheet.name, sheet.id, pos, target, pitch), zoom })
+    }
+    add('street', centre, 3.55, 1)
+    add('ground', side, 1.62, 4)
+    add('upper', centre, 4.65, 4)
+  }
   return sites
 }
 

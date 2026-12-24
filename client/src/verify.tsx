@@ -11,7 +11,7 @@ import { probeFloor } from './three/navigation'
 import { buildingDetails } from './three/blocks'
 import type { Vec2 } from './geo'
 
-type Pose = { pos: Vec2; view: Vec2; pitch: number }
+type Pose = { pos: Vec2; view: Vec2; pitch: number; zoom?: number }
 export type Capture = {
   image: string
   fov: number
@@ -31,13 +31,15 @@ function Camera() {
   const { world, rapier } = useRapier()
   const pending = useRef<ReturnType<typeof surveyReady> | null>(null)
   useLayoutEffect(() => {
-    window.verifyAt = ({ pos: [x, z], view, pitch }) => {
+    window.verifyAt = ({ pos: [x, z], view, pitch, zoom = 1 }) => {
       // Use the same fixed collision surface as teleportation without
       // snapping elsewhere and silently grading a different view.
       const floor = probeFloor(world, rapier, x, z)
       if (!floor) return false
       camera.position.set(x, standingEyeHeight + floor.y, z)
       camera.rotation.set(pitch, Math.atan2(x - view[0], z - view[1]), 0, 'YXZ')
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       window.verifiedFrame = undefined
       pending.current = surveyReady()

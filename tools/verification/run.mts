@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import type { Capture } from '../../client/src/verify'
 import { heldOutSites } from './sample.mjs'
-import { regionalSites, waySites } from './region.mjs'
+import { frontSites, regionalSites, waySites } from './region.mjs'
 import { archivedStreet, writeComparison } from './replay.mjs'
 
 const { values } = parseArgs({
@@ -16,6 +16,7 @@ const { values } = parseArgs({
     seed: { type: 'string' },
     region: { type: 'boolean' },
     way: { type: 'string', multiple: true },
+    front: { type: 'string', multiple: true },
     limit: { type: 'string' },
     plan: { type: 'boolean' },
     night: { type: 'boolean' },
@@ -24,6 +25,7 @@ const { values } = parseArgs({
     replay: { type: 'string' },
   },
 })
+if (values.front) assert(values.way?.length === 1, '--front requires a single --way')
 if (values.way)
   assert(
     !values.region && values.replay === undefined && values.seed === undefined,
@@ -39,7 +41,9 @@ const seed = values.way
   ? undefined
   : (archive?.seed ?? (values.seed === undefined ? randomInt(1, 2 ** 32) : Number(values.seed)))
 const sites = values.way
-  ? waySites(values.way)
+  ? values.front
+    ? frontSites(values.way, values.front)
+    : waySites(values.way)
   : (archive?.sites ?? (values.region ? regionalSites(seed!) : heldOutSites(seed!)))
 const limit = Number(values.limit ?? sites.length)
 assert(
@@ -130,8 +134,10 @@ try {
           bytes.length > 4096 && bytes.toString('ascii', 8, 12) === 'WEBP',
           site.id + ' blank or corrupt frame'
         )
+        const zoom = values.front && 'zoom' in site && typeof site.zoom === 'number' ? site.zoom : 1
+        const expected = (360 / Math.PI) * Math.atan(Math.tan((75 * Math.PI) / 360) / zoom)
         assert(
-          Math.abs(camera.fov - 75) < 0.001 &&
+          Math.abs(camera.fov - expected) < 0.001 &&
             Math.abs(camera.aspect - viewport.width / viewport.height) < 0.001,
           site.id + ' unexpected camera'
         )
@@ -156,9 +162,10 @@ const round = hash(JSON.stringify(manifest))
 await save('manifest.json', JSON.stringify({ round, ...manifest }, null, 2))
 if (values.way) {
   // Developer captures have no grades or independent-review denominator.
-  const cards = sites.slice(0, limit).map(({ name, id, heading }) => {
+  const cards = sites.slice(0, limit).map((site) => {
+    const { name, id, heading } = site
     const title = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-    const caption = title + ' · ' + id + ' · ' + heading + '°'
+    const caption = title + ' · ' + id + ' · ' + heading + '°' + ('zoom' in site ? ' · ' + site.zoom + '×' : '')
     return unavailable.includes(id)
       ? '<p>Unavailable · ' + caption + '</p>'
       : '<figure><a href="' +

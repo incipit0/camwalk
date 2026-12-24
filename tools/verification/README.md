@@ -49,6 +49,8 @@ Nearby cameras may still share a street, building or reference. These checks mea
 
 Use `npm run verify:streets -- --way w1113762764 --way w134757107 --way w1590428804` for Gwydir Street, Burleigh Street and Sidgwick Avenue. Substitute any complete regional way ID at least one metre long. Each way gets ten eye-level views along the approach, looking back, across the street and up to the roofline. The [camera script](region.mts) uses fixed fractions of the original line. Check the ID and location with `npm run districts -- --find <id>`.
 
+To inspect one or more buildings on a single [street sheet](../region/STREETS.md), add `--front` for each full ID. For example, `npm run verify:streets -- --way w1113762764 --front w134415814 --front w134415820` gives three views per building in place of the ten street views. The first is at normal zoom. The second looks obliquely towards the ground floor at 4× and the third looks up at the same scale. Each uses the selected street edge and the original way. Compare the edge on the sheet and the coordinates in `plan.json` on both builds if the frontage assignment changes. A large site or an obstruction can put a useful detail outside the frame. Walk both approaches as well. Zoomed views are excluded from independent grading.
+
 The ungraded gallery, images and camera manifest stay under `test-results/verification/development/`. Run the same command before and after an edit. Keep unavailable cameras visible in the handoff. These views are developer references. Only the independent survey is eligible for grading.
 
 ## Archived photo comparison

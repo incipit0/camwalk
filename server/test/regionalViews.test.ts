@@ -6,7 +6,32 @@ import { streetViews } from '../../client/src/geo/previews'
 import { length, streetClear } from '../../client/src/three/streetPlan'
 import { views } from '../../tools/blocks/views'
 import controls from '../../tools/streets/sample.json'
-import { pilotWays, regionalSites, waySites } from '../../tools/verification/region.mjs'
+import { frontSites, pilotWays, regionalSites, waySites } from '../../tools/verification/region.mjs'
+
+test('A neighbouring frontage gets reproducible full-size and zoomed views from the selected way', () => {
+  const single = ['w1113762764']
+  const fronts = ['w134415814', 'w134415820']
+  const sites = frontSites(single, fronts)
+  assert.deepEqual(frontSites(single, [...fronts, fronts[0]]), sites)
+  assert.equal(new Set(sites.map((f) => f.id)).size, 6)
+  for (const id of fronts) {
+    const shots = sites.filter((s) => s.id.startsWith(single[0] + '-' + id + '-'))
+    assert.deepEqual(
+      shots.map((s) => s.zoom),
+      [1, 4, 4]
+    )
+    const [street, ground, upper] = shots
+    assert.ok(shots.every((s) => s.way === single[0]))
+    assert.deepEqual(street.pos, upper.pos)
+    assert.notDeepEqual(ground.pos, upper.pos)
+    assert.equal(ground.pitch, 0)
+    assert.ok(upper.pitch > street.pitch)
+    assert.ok(street.pitch > 0)
+  }
+  assert.throws(() => frontSites(pilotWays, fronts), /one --way/)
+  assert.throws(() => frontSites(single, ['../w1']), /no frontage/)
+  assert.throws(() => frontSites(single, ['w26987091']), /no frontage/)
+})
 
 test('Developer views cover the approach and return in both directions with unambiguous file names', () => {
   const ids = pilotWays

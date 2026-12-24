@@ -292,6 +292,8 @@
     </div>
     <dl id="facts"></dl>
     <small id="evidence"></small>
+    <p>Inspect at 1× and 4×</p>
+    <code id="capture"></code>
   </aside>
   <details>
     <summary>Way segments and local coordinates</summary>
@@ -406,6 +408,7 @@
         note = 'Estimated eaves / ridge above the Cam ' + pair(h.eaves + level, h.ridge + level) + '. ' + fit
       }
       label('evidence', edge + note)
+      label('capture', 'npm run verify:streets -- --way ' + sheet.id + ' --front ' + s.id)
     }
     function select(index, centre = true) {
       if (!entries.length) return
