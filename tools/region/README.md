@@ -100,8 +100,10 @@ present. Keep the PBF and raw extracts out of version control.
   Use the existing destination name to retain its search aliases. Its authored
   camera takes precedence over the generated approach. Keep non-building
   features such as the Bridge of Sighs in [regionalSites.ts](../../client/src/three/regionalSites.ts).
-- Road and building layouts are approximate. Most outer architecture uses
-  estimated heights and repeated materials. Bridge decks are level, and
+- Road and building layouts are approximate. The [regional roof survey](../heights/README.md#regional-buildings)
+  gives local height estimates for 14,859 footprints. Rebuild it whenever
+  the map or ring ordering changes. Check distinctive roofs and façades
+  against dated evidence. Bridge decks are level, and
   buffered track boundaries leave openings for mapped crossings. Navigation
   is for the simulation and does not establish real-world permissions.
 - **M** opens at walking scale. **Full map** fits the whole polygon.
