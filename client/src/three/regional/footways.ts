@@ -140,7 +140,24 @@ export function raisedFootway(
       k!.tri(p, r, s, material)
     }
     quad(frontA, capA, capB, frontB, 'stone:#b2ada3')
-    quad(capA, backA, backB, capB, 'pavement:#cbc5b9')
+    // The 1.74 m scan has three courses. Its first joint is 2 cm
+    // inside the top of the image. Fit two courses on a residential
+    // pavement or three on a wider one. Measure along the whole way
+    // so the joints meet at bends, dropped kerbs and streaming seams.
+    const v0 = -0.021
+    const v1 = v0 + (width < 1.7 ? 1.16 : 1.74)
+    const phase = side < 0 ? 0.86 : 0
+    const finish = 'pavement:#cbc5b9'
+    k.tri(capA, backA, backB, finish, [
+      [a + phase, v0],
+      [a + phase, v1],
+      [b + phase, v1],
+    ])
+    k.tri(capA, backB, capB, finish, [
+      [a + phase, v0],
+      [b + phase, v1],
+      [b + phase, v0],
+    ])
     function edge(p: Point, q: Point, r: Point, s: Point, material: string) {
       if (k?.groundWall) k.groundWall(p, q, r, s, material)
       else quad(p, q, r, s, material)
