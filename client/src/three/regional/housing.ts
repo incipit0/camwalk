@@ -1,6 +1,8 @@
 import type { Feature, Vec2 } from '../../geo'
 import type { StreetElevation } from './groundFloor'
 import { type Kit, terrain } from '../kit'
+import { cantedBay, fanlight, frontGarden } from './terraceDetails'
+import { doorAxis, terracePlots } from './terracePlan'
 import { occupies } from '../streetPlan'
 
 // The conservation appraisals describe the district, not individual houses.
@@ -80,7 +82,17 @@ export function housePlan(b: Feature, front: Vec2, shared: WeakSet<Vec2>, h: num
         : attached || terrace
           ? finishes[seed % finishes.length]
           : undefined
-  return { count, seed, wall, attached, frontIndex: i, floors, footprint: b }
+  const plot = terracePlots.get(b.id)
+  return {
+    count,
+    seed,
+    wall,
+    attached,
+    frontIndex: i,
+    floors,
+    footprint: b,
+    plot: plot?.front === front ? plot : undefined,
+  }
 }
 type Plan = NonNullable<ReturnType<typeof housePlan>>
 
@@ -204,7 +216,7 @@ export function entrancePath(
   })
 }
 
-export function entrance(k: Kit, x: number, paint: string, head: string) {
+export function entrance(k: Kit, x: number, paint: string, head: string, arch = false) {
   k.box(x, 1.24, 0.046, 1.16, 2.48, 0.115, '#483e36')
   k.box(x, 1.25, 0.098, 1.05, 2.4, 0.063, trim)
   k.box(x, 1.09, 0.132, 0.91, 2.06, 0.044, paint)
@@ -216,7 +228,8 @@ export function entrance(k: Kit, x: number, paint: string, head: string) {
     }
   k.box(x, 1.062, 0.166, 0.295, 0.078, 0.042, 'metal:#b59a62')
   k.box(x + 0.378, 1.203, 0.183, 0.062, 0.103, 0.063, 'metal:#cca764')
-  k.box(x, 2.55, 0.062, 1.37, 0.173, 0.146, head)
+  if (arch) fanlight(k, x, head)
+  else k.box(x, 2.55, 0.062, 1.37, 0.173, 0.146, head)
   k.box(x, 0.034, 0.108, 1.21, 0.146, 0.254, 'stone:#c1b8a6')
 }
 
@@ -238,7 +251,7 @@ export function paintHouseFront(
   pavement?: Pavement,
   endGable = false
 ) {
-  const { count, seed, floors } = plan
+  const { count, seed, floors, plot } = plan
   const unit = w / count,
     storey = h / floors
   const head = seed % 4 === 0 ? 'brick:#c8896c' : cream
@@ -248,19 +261,25 @@ export function paintHouseFront(
     const side = (seed + j) % 2 ? 1 : -1
     const cols = Math.max(2, Math.round(unit / 2.65))
     const bay = unit / cols
-    const door = centre + side * (unit / 2 - Math.max(0.95, Math.min(bay * 0.53, 1.17)))
+    const door = centre + doorAxis(unit, side)
     // A single terrace outline can span several metres of relief. Each
     // house meets its own path, with the same eaves and upper windows.
     const step = ground?.threshold(door) ?? 0
     const paint = doors[(seed + 3 * j) % doors.length]
     // Bed the stone another 2 cm into the lower edge on a crossfall.
-    if (step) k.at(0, step - 0.02, 0, 0, () => entrance(k, door, paint, head))
-    else entrance(k, door, paint, head)
-    if (pavement) entrancePath(k, pavement, x, z, yaw, door)
+    const drawDoor = () => entrance(k, door, paint, head, !!plot && seed % 3 !== 0)
+    if (step) k.at(0, step - 0.02, 0, 0, drawDoor)
+    else drawDoor()
+    if (plot) frontGarden(k, plot, seed, wall)
+    else if (pavement) entrancePath(k, pavement, x, z, yaw, door)
     for (let col = 0; col < cols; col++) {
       const atDoor = col === (side > 0 ? cols - 1 : 0)
       const axis = atDoor ? door : centre + (col + 0.5) * bay - unit / 2
       for (let l = atDoor ? 1 : 0; l < floors; l++) {
+        if (!l && plot?.bay !== undefined) {
+          cantedBay(k, plot.bay, ground?.threshold(plot.bay) ?? 0, wall)
+          continue
+        }
         const width = Math.min(bay * 0.61, l ? 1.13 : 1.54)
         const full = Math.min(storey * 0.5, l ? 1.53 : 1.72)
         // Leave room for the lintel, the upper sill and a brick course.

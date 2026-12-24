@@ -16,8 +16,9 @@ test('A survey can refine the shell while the mapped use, floors and independent
   const plain = buildingLayout(f, walls, p)
   assert.ok(plain.plan)
   assert.equal(plain.floors, 2)
-  assert.equal(plain.h, 5.9)
-  assert.equal(plain.h + plain.rise, 8.2)
+  assert.equal(plain.measured?.eaves, 5.9)
+  assert.equal(plain.measured?.ridge, 8.2)
+  assert.ok(Math.abs(plain.h - 5.9) < 0.1)
   const model = buildingLayout(f, walls, p, {
     id: f.id,
     name: 'Test',

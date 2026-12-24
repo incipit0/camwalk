@@ -1,4 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
+import { foundationLevel } from '../foundations'
 import { regionalHeight } from '../../geo/regionalHeights'
 import type { BuildingDetail } from '../blocks/types'
 import { housePlan } from './housing'
@@ -13,9 +14,12 @@ import { namedUse, structurePlan } from './structures'
 // Check the selected elevation first. A return from a lower wing or tree
 // should never squeeze a storey out of the facade. Keep explicit heights,
 // incompatible roof shapes and special-purpose designs on their own plans.
+function fixedDimensions(t: Feature['tags']) {
+  return t.height || t['roof:height'] || t['roof:levels'] || t['roof:direction'] || t['roof:orientation']
+}
 function fitRoof(b: Feature, floors: number, dwelling: boolean) {
   const t = b.tags
-  if (t.height || t['roof:height'] || t['roof:levels'] || t['roof:direction'] || t['roof:orientation']) return
+  if (fixedDimensions(t)) return
   const sample = regionalHeight(b.id)
   if (!sample) return
   const { eaves, ridge, eaveEdge } = sample
@@ -69,7 +73,9 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
   const civic = !model && !institution ? civicPlan(b, h, floors, front) : undefined
   const structure = !workplace && !home ? estimated : undefined
   const treatment = model ?? flats ?? home ?? workplace ?? civic ?? garage ?? structure
-  const wall = plan?.wall ?? institution?.wall ?? treatment?.wall
+  const terrace = plan?.plot?.row
+  const wall =
+    (t['building:material'] ? undefined : terrace?.wall) ?? plan?.wall ?? institution?.wall ?? treatment?.wall
   const roof = treatment && 'roof' in treatment ? treatment.roof : undefined
   const flat = t['roof:shape'] === 'flat' || t.building === 'commercial' || b.points.length > 24 || industrial
   const ordinary =
@@ -87,12 +93,18 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
     structure?.kind === 'street' ||
     structure?.kind === 'range'
   const measured = ordinary && !model && !known ? fitRoof(b, floors, house) : undefined
-  const rise = measured
-    ? measured.ridge - measured.eaves
-    : (treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75))
+  // Continuous ranges share an absolute roofline. Their ground floors
+  // still meet the individual foundations and the survey stays intact.
+  const line =
+    terrace?.levels && floors === 2 && !fixedDimensions(t) && !t['roof:shape'] ? terrace.levels : undefined
+  const rise = line
+    ? line[1] - line[0]
+    : measured
+      ? measured.ridge - measured.eaves
+      : (treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75))
   return {
     floors,
-    h: measured?.eaves ?? h,
+    h: line ? line[0] - foundationLevel(b) : (measured?.eaves ?? h),
     measured,
     wall,
     roof,

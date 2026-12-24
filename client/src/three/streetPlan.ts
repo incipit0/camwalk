@@ -6,6 +6,7 @@ import { channels, hostelSlip, rails } from './causeway'
 import { pembrokeIds, pembrokeClear } from './pembrokePlan'
 import { gibbsId, gateRadius, offset } from './blocks/gibbsPassage'
 import { walks } from './coveredWalks'
+import { gardenEdges } from './regional/terracePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
 import { homertonRails } from './regional/homerton'
@@ -302,6 +303,7 @@ export const lammasSpan = 'w431162577'
 export const waterAreas = [...city.water, ...region.water.filter((f) => f.id !== lammasSpan)]
 export const regionalFurniture = [
   ...stationFurniture,
+  ...gardenEdges,
   ...homertonRails,
   ...emmanuelRails,
   ...johnsRails,
