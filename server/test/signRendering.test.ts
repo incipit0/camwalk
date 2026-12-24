@@ -182,6 +182,18 @@ test('A painted atlas sizes the preview for its panels, including cropped and re
   makeBays()(30, 1)
   makeBays(8)(220, 4)
   assert.deepEqual(sizes, [0.25, 1, 1, 1, 1])
+  // The repeated bays put the front of their bounding sphere about
+  // 18 m ahead of the centre. Keep the preview at 21 m with sufficient
+  // resolution. Approach and zoom must both restore the lettering.
+  sizes.length = 0
+  renderer.domElement.height = 560
+  const walk = makeBays()
+  walk(39, 1)
+  walk(37, 1)
+  const zoom = makeBays()
+  zoom(39, 1)
+  zoom(39, 4)
+  assert.deepEqual(sizes, [0.25, 1, 0.25, 1])
 })
 
 test('First distant sign paints are bounded across blocks without delaying nearby or zoomed signs', (t) => {

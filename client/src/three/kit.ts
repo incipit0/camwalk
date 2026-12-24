@@ -64,7 +64,10 @@ export function paintedSheet(
       const target = renderer.getRenderTarget()
       const scale = target ? target.viewport.w / target.height : 1
       const focalLength = renderer.domElement.height * scale * camera.projectionMatrix.elements[5] * 0.5
-      preview = distance > 22 && (span * focalLength) / distance < 1 / 8
+      // A measured atlas can cover a whole row of shops. Its bounding
+      // sphere reaches into the street well ahead of the closest panel.
+      const near = metresPerTexel ? 20 : 22
+      preview = distance > near && (span * focalLength) / distance < 1 / 8
     }
     if (preview) {
       previewFrame = renderer.info.render.frame
