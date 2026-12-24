@@ -175,6 +175,26 @@ test('Both players can jump on the first step after strafing on King’s Parade'
     }
   }
 })
+test('Sprinting along the diagonal stays on the road at Botolph Lane and the museum', () => {
+  // Vary the stride where the capsule meets a heightfield or a mesh seam.
+  function cross(x: number, line: number, ticks: number, direction: number) {
+    const speed = (direction * 12.8) / Math.SQRT2
+    for (const offset of [0.01, 0.004, 0, -0.004, -0.01, -0.014]) {
+      const { p } = land([x, x + line + offset])
+      for (let i = 0; i < ticks; i++) {
+        motor.move(player, capsule, p, speed, speed, false)
+        world.step()
+        const gap = p.y - terrainHeight(p.x, p.z)
+        assert.ok(Math.abs(gap) < 0.05, 'road contact off by ' + gap + ' at ' + [p.x, p.z])
+      }
+      assert.ok((p.x - x) * direction > 0.12 * ticks)
+    }
+  }
+  cross(125.7, 36, 20, 1)
+  cross(128.86, 36, 20, -1)
+  cross(166.854, 240, 7, 1)
+  cross(167.894, 240, 7, -1)
+})
 test('A single jump press works while sprinting down Mill Lane', () => {
   // Cross the change in grade by w143476477 at several tick phases.
   const a: Vec2 = [-38.17, 260.74]

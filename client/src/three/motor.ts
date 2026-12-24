@@ -138,8 +138,31 @@ export function pedestrian(world: World) {
       }
       k.computeColliderMovement(capsule, { x: dx, y: dy, z: dz })
       const step = k.computedMovement(),
-        base = body.translation(),
-        contact = k.computedGrounded()
+        base = body.translation()
+      let contact = k.computedGrounded()
+      // A diagonal stride can catch an internal edge in the ground
+      // mesh. Rapier may push the capsule up even on a level road.
+      // Check the space under that step with the full capsule so a real
+      // kerb, ledge or ramp still supports the side of the foot.
+      if (velocity < 0 && step.y > clearance * 2 && (x || z)) {
+        const end = { x: base.x + step.x, y: base.y + step.y, z: base.z + step.z }
+        const down = world.castShape(
+          end,
+          capsule.rotation(),
+          { x: 0, y: -1, z: 0 },
+          capsule.shape,
+          clearance,
+          step.y + clearance,
+          true,
+          undefined,
+          undefined,
+          capsule
+        )
+        if (down && down.time_of_impact > clearance * 2 && down.normal1.y > 0.95 && !down.collider.isSensor()) {
+          step.y -= down.time_of_impact
+          contact = true
+        }
+      }
       // On a slope, repeated tiny gravity corrections can move an idle
       // walker several centimetres downhill. Keep querying each step so
       // a jump, moving prop or loss of support still takes effect.
