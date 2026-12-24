@@ -5,6 +5,25 @@ import { spawn, terrainHeight } from '@camwalk/shared'
 import { gamepadControls } from '../../client/src/three/gamepad'
 import { halfHeight, pedestrian, radius } from '../../client/src/three/motor'
 
+test('bumpers use and drop held items once per press and are ignored in menus', () => {
+  const controls = gamepadControls()
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+  const pad = { id: 'Xbox', connected: true, index: 0, mapping: 'standard', axes: [], buttons } as const
+  const read = (paused = false) => controls.read([pad], paused, true, paused ? 'menu' : undefined)
+  buttons[4].pressed = true
+  assert.equal(read().itemAction, 'use')
+  assert.equal(read().itemAction, undefined)
+  buttons[4].pressed = false
+  buttons[5].pressed = true
+  assert.equal(read(true).itemAction, undefined)
+  assert.equal(read().itemAction, undefined)
+  buttons[5].pressed = false
+  read()
+  buttons[5].pressed = true
+  assert.equal(read().itemAction, 'drop')
+  assert.equal(read().itemAction, undefined)
+})
+
 test('standard controllers apply dead zones, use RT to sprint and report button presses once', () => {
   const controls = gamepadControls()
   const axes = [0.1, 0.1, 0, 0]
@@ -96,7 +115,7 @@ test('Menu opens settings and settings input stays separate from walking actions
   const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
   const pad = { id: 'DualSense', connected: true, index: 0, mapping: 'standard', axes, buttons } as const
   const read = (now: number, settings = true) =>
-    controls.read([pad], settings, true, settings ? 'settings' : undefined, now)
+    controls.read([pad], settings, true, settings ? 'menu' : undefined, now)
 
   buttons[9].pressed = true
   axes[1] = -1
@@ -104,30 +123,30 @@ test('Menu opens settings and settings input stays separate from walking actions
   assert.equal(menu.panel, 'settings')
   assert.equal(menu.activity, 'playstation')
   assert.equal(controls.input.z, 0)
-  assert.equal(read(20).settingsInput, undefined, 'A stick already held while opening cannot move focus')
+  assert.equal(read(20).menuInput, undefined, 'A stick already held while opening cannot move focus')
   axes[1] = 0
   buttons[9].pressed = false
   read(30)
 
   buttons[13].pressed = true
-  assert.equal(read(40).settingsInput, 'down')
-  assert.equal(read(350).settingsInput, undefined)
-  assert.equal(read(360).settingsInput, 'down')
-  assert.equal(read(420).settingsInput, undefined)
-  assert.equal(read(445).settingsInput, 'down')
+  assert.equal(read(40).menuInput, 'down')
+  assert.equal(read(350).menuInput, undefined)
+  assert.equal(read(360).menuInput, 'down')
+  assert.equal(read(420).menuInput, undefined)
+  assert.equal(read(445).menuInput, 'down')
   buttons[13].pressed = false
   axes[0] = 0.8
-  assert.equal(read(455).settingsInput, 'right')
+  assert.equal(read(455).menuInput, 'right')
   assert.equal(controls.input.x, 0)
   buttons[0].pressed = true
   const select = read(460)
-  assert.equal(select.settingsInput, 'select')
+  assert.equal(select.menuInput, 'select')
   assert.equal(select.jumpPressed, false)
-  assert.equal(read(470).settingsInput, undefined)
+  assert.equal(read(470).menuInput, undefined)
   buttons[1].pressed = true
   const back = read(480)
   assert.equal(back.panel, 'back')
-  assert.equal(back.settingsInput, undefined)
+  assert.equal(back.menuInput, undefined)
   assert.equal(back.blinkPressed, false)
   assert.equal(read(500, false).jumpPressed, false)
   assert.equal(controls.input.x, 0, 'The stick must return to neutral before walking resumes')
@@ -157,7 +176,7 @@ test('the map uses the right stick and triggers independently of place navigatio
   assert.equal(controls.input.lookX, 0)
   assert.equal(controls.input.z, 0)
   assert.equal(controls.input.sprint, false)
-  assert.equal(pan.settingsInput, undefined)
+  assert.equal(pan.menuInput, undefined)
   assert.equal(read(40).mapInput?.navigation, undefined)
   assert.equal(read(340).mapInput?.navigation, 'up')
 

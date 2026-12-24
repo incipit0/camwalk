@@ -19,7 +19,7 @@ import { BlinkEffects, type BlinkEffect } from './three/BlinkEffects'
 import { RizzStars, type RizzEffect } from './three/RizzStars'
 import { Pilot, samplePose, type Pad } from './three/Pilot'
 import { ControllerButton, controllerButtonLabel } from './ControllerButton'
-import type { GamepadLayout, GamepadPanel } from './three/gamepad'
+import type { GamepadItemAction, GamepadLayout, GamepadPanel } from './three/gamepad'
 import type { Place } from './three/layout'
 import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
 import type { PuntMode } from './three/life/selfHire'
@@ -48,6 +48,7 @@ type WorldProps = {
   interact: (place: Place) => void
   localMove: (p: Pose) => void
   onGamepadPanel: (button: GamepadPanel) => void
+  onGamepadItem: (action: GamepadItemAction) => void
   onGamepadTakeover: () => void
   onGamepadActivity: (layout?: GamepadLayout) => void
 }
@@ -199,6 +200,7 @@ export function World({
   interact,
   localMove,
   onGamepadPanel,
+  onGamepadItem,
   onGamepadTakeover,
   onGamepadActivity,
 }: WorldProps) {
@@ -287,6 +289,7 @@ export function World({
           {...{ socket, pose, pad, lock, learn, show, localMove, blinks }}
           interact={activate}
           onGamepadPanel={onGamepadPanel}
+          onGamepadItem={onGamepadItem}
           onGamepadTakeover={onGamepadTakeover}
           onGamepadActivity={onGamepadActivity}
           sensitivity={preferences.sensitivity / 100}
@@ -343,15 +346,23 @@ export function World({
             {deck ? (
               <div className="punt-tip control-tip" role="status">
                 {deck === 'launch' ? (
-                  <>
-                    <span>Hold S to back out of the berth</span>
-                    <span>Pull the stick down to back out of the berth</span>
-                  </>
+                  gamepadLayout ? (
+                    'Pull the left stick down to back out of the berth'
+                  ) : (
+                    <>
+                      <span>Hold S to back out of the berth</span>
+                      <span>Pull the stick down to back out of the berth</span>
+                    </>
+                  )
                 ) : deck === 'helm' || deck === 'moor' ? (
-                  <>
-                    <span>W forward · S reverse · A turns right · D turns left</span>
-                    <span>Up / down to pole · Left / right moves the stern</span>
-                  </>
+                  gamepadLayout ? (
+                    'Left stick up / down to pole · Left / right moves the stern'
+                  ) : (
+                    <>
+                      <span>W forward · S reverse · A turns right · D turns left</span>
+                      <span>Up / down to pole · Left / right moves the stern</span>
+                    </>
+                  )
                 ) : deck === 'seated' ? (
                   'Stand up to walk on deck'
                 ) : deck === 'sit' ? (
@@ -368,6 +379,10 @@ export function World({
                   'Walk to the rear deck to take control'
                 )}
               </div>
+            ) : gamepadLayout ? (
+              <span className="control-tip controller-hint" role="status" data-reduced={reduced}>
+                Left stick to move · Right stick to look
+              </span>
             ) : (
               hint && (
                 <span

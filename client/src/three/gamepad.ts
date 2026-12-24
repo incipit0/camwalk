@@ -5,15 +5,18 @@ const jump = 1 << 0,
   rightFace = 1 << 1,
   leftFace = 1 << 2,
   topFace = 1 << 3,
+  leftBumper = 1 << 4,
+  rightBumper = 1 << 5,
   map = 1 << 8,
   menu = 1 << 9
 type GamepadSample = Pick<Gamepad, 'axes' | 'buttons' | 'connected' | 'id' | 'index' | 'mapping'>
 export type GamepadLayout = 'xbox' | 'playstation' | 'nintendo' | 'generic'
 export type GamepadPanel = 'map' | 'settings' | 'back'
+export type GamepadItemAction = 'use' | 'drop'
 type Direction = 'up' | 'down' | 'left' | 'right'
-export type SettingsInput = Direction | 'select'
+export type MenuInput = Direction | 'select'
 export type MapInput = {
-  navigation?: SettingsInput
+  navigation?: MenuInput
   panX: number
   panZ: number
   zoom: number
@@ -59,7 +62,7 @@ export function gamepadControls() {
     pads: ArrayLike<GamepadSample | null>,
     paused: boolean,
     focused: boolean,
-    open?: 'settings' | 'map',
+    open?: 'menu' | 'map',
     now = 0
   ) {
     const active = index === undefined ? undefined : pads[index]
@@ -87,6 +90,8 @@ export function gamepadControls() {
       (buttons?.[1]?.pressed ? rightFace : 0) |
       (buttons?.[2]?.pressed ? leftFace : 0) |
       (buttons?.[3]?.pressed ? topFace : 0) |
+      (buttons?.[4]?.pressed ? leftBumper : 0) |
+      (buttons?.[5]?.pressed ? rightBumper : 0) |
       (buttons?.[8]?.pressed ? map : 0) |
       (buttons?.[9]?.pressed ? menu : 0)
     const sprint = (buttons?.[7]?.value ?? 0) >= 0.5
@@ -96,7 +101,7 @@ export function gamepadControls() {
     const panel: GamepadPanel | undefined =
       pressed & menu ? 'settings' : pressed & map ? 'map' : inPanel && pressed & rightFace ? 'back' : undefined
     const direction = menuDirection(x, z, buttons)
-    let navigation: SettingsInput | undefined
+    let navigation: MenuInput | undefined
     if (!open || !focused || panel || !direction) nextRepeat = Infinity
     else if (direction !== previousDirection || now >= nextRepeat) {
       navigation = direction
@@ -124,7 +129,13 @@ export function gamepadControls() {
 
     // Ignore input held through a dialog or focus change until it returns to neutral.
     if (!focused || inPanel || panel) waitForNeutral = true
-    if (!move && !look && !sprint && !(held & (jump | rightFace | leftFace | topFace))) waitForNeutral = false
+    if (
+      !move &&
+      !look &&
+      !sprint &&
+      !(held & (jump | rightFace | leftFace | topFace | leftBumper | rightBumper))
+    )
+      waitForNeutral = false
     const playing = focused && !inPanel && !waitForNeutral && !panel
     if (!playing) cancelRizz()
     else if (pressed & leftFace) rizzStarted = now
@@ -154,11 +165,18 @@ export function gamepadControls() {
           ? layout
           : undefined,
       panel,
-      settingsInput: open === 'settings' ? navigation : undefined,
+      menuInput: open === 'menu' ? navigation : undefined,
       mapInput,
       jumpPressed: playing && !!(pressed & jump),
       interactPressed: playing && !!(pressed & topFace),
       blinkPressed: playing && !!(pressed & rightFace),
+      itemAction: playing
+        ? pressed & leftBumper
+          ? 'use'
+          : pressed & rightBumper
+            ? 'drop'
+            : undefined
+        : undefined,
       chargingRizz,
       castRizz,
     } as const
@@ -170,7 +188,7 @@ export function gamepadControls() {
 
   function suspend() {
     waitForNeutral = true
-    previousButtons = jump | rightFace | leftFace | topFace | map | menu
+    previousButtons = jump | rightFace | leftFace | topFace | leftBumper | rightBumper | map | menu
     nextRepeat = Infinity
     input.x = input.z = input.lookX = input.lookY = 0
     input.sprint = input.jumpHeld = false

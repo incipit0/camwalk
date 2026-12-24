@@ -104,7 +104,7 @@ export function CameraSettings({ value, onChange, sound, voice, pad, controllerA
   useLayoutEffect(() => {
     const panel = dialog.current!
     const controls = pad.current
-    controls.onSettingsInput = (action) => {
+    controls.onMenuInput = (action) => {
       if (!panel.open) return
       const focusable = Array.from(
         panel.querySelectorAll<HTMLElement>('button:enabled, input:enabled, a[href]')
@@ -128,7 +128,7 @@ export function CameraSettings({ value, onChange, sound, voice, pad, controllerA
       }
     }
     return () => {
-      delete controls.onSettingsInput
+      delete controls.onMenuInput
     }
   })
 
@@ -189,7 +189,9 @@ export function CameraSettings({ value, onChange, sound, voice, pad, controllerA
           aria-valuetext={value.walkingSpeed + ' metres per second'}
           onChange={(e) => changeRange('walking-speed', e.target.valueAsNumber)}
         />
-        <p className="fine">Also sets your auto-walk pace. Hold Shift to go faster.</p>
+        <p className="fine">
+          Also sets your auto-walk pace. Hold {controllerActive ? 'the right trigger' : 'Shift'} to go faster.
+        </p>
         <VolumeSlider channel="game" enabled={sound} onChange={changeRange} />
         {voice !== undefined && (
           <>
