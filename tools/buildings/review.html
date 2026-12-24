@@ -684,11 +684,24 @@
         const s = b.survey
         field(
           'Height source',
-          s ? 'LiDAR · ' + sources.lidar.flown : b.tags.height ? 'OpenStreetMap' : 'Unknown'
+          s
+            ? 'LiDAR · ' + (b.regional ? sources.lidar.regionalComposite : sources.lidar.flown)
+            : b.tags.height
+              ? 'OpenStreetMap'
+              : 'Unknown'
         )
         if (s) {
           field('Eaves / ridge', s.eaves + ' / ' + s.ridge + ' m')
-          field('Roof grid', s.roof ? s.roof.width + ' × ' + s.roof.height + ' m' : 'Unavailable')
+          if (b.regional)
+            field(
+              'Roof fit',
+              s.eaveEdge !== undefined
+                ? 'Gable along edges ' + (s.eaveEdge + 1) + ' and ' + (s.eaveEdge + 3)
+                : s.eaves === s.ridge
+                  ? 'Near level'
+                  : 'Height bounds'
+            )
+          else field('Roof grid', s.roof ? s.roof.width + ' × ' + s.roof.height + ' m' : 'Unavailable')
         } else if (b.tags.height) field('Mapped height', b.tags.height)
         if (b.model?.eaves) field('Model eaves', b.model.eaves + ' m')
         field('Façade evidence', b.confidence.facade)

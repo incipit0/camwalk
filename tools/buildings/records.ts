@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { city, type Feature, type Vec2 } from '../../client/src/geo'
 import { blockFile, buildingFootprints, buildingUrl } from '../../client/src/geo/buildingFootprints'
 import { region } from '../../client/src/geo/region'
+import { regionalHeight } from '../../client/src/geo/regionalHeights'
 import heights from '../../client/src/geo/heights.json'
 import { views } from '../blocks/views'
 import { landmarks } from '../../client/src/geo/walkingRoute'
@@ -30,7 +31,8 @@ const sources = {
     ],
     attribution: '© Environment Agency copyright and/or database right 2022. All rights reserved.',
     license: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
-    flown: '2019-12-11',
+    flown: '2019-12-11', // Confirmed within the central profile crop only.
+    regionalComposite: '2022 composite, local flight date unverified',
     method: 'tools/heights/README.md',
   },
 }
@@ -56,7 +58,7 @@ export type BuildingRecord = Feature & {
   address: string | null
   aliases: string[]
   osmUrl: string
-  survey: { eaves: number; ridge: number; roof: RoofGrid | null } | null
+  survey: { eaves: number; ridge: number; roof: RoofGrid | null; eaveEdge?: 0 | 1 } | null
   model: Block | null
   references: string[]
   confidence: {
@@ -239,7 +241,8 @@ export async function loadCatalogue({ includeRegion = false } = {}) {
         [tags.name, ...(block?.aliases ?? []), ...frontages.map((f) => f.name)].filter((a) => a && a !== name)
       ),
     ]
-    const measured = survey(id, surveys.get(id))
+    const local = index >= city.buildings.length ? regionalHeight(id) : undefined
+    const measured = local ? { ...local, roof: null } : survey(id, surveys.get(id))
     return {
       id,
       name,

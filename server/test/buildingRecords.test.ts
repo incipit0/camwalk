@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { city } from '../../client/src/geo'
 import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFootprints'
+import { regionalHeight } from '../../client/src/geo/regionalHeights'
 import heights from '../../client/src/geo/heights.json'
 import { views } from '../../tools/blocks/views'
 import { andrewFronts } from '../../client/src/geo/stAndrews'
@@ -93,8 +94,15 @@ test('Regional discovery keeps split parts separate and links to the source rela
 test('catalogue keeps survey profiles, block overrides and missing height data distinct', async () => {
   const { buildings } = await catalogue
   const samples = new Map(Object.entries(heights))
-  assert.equal(buildings.filter((b) => b.survey).length, samples.size)
+  assert.equal(buildings.filter((b) => !b.regional && b.survey).length, samples.size)
+  assert.ok(buildings.some((b) => b.regional && b.survey && b.model))
   for (const b of buildings) {
+    if (b.regional) {
+      const measured = regionalHeight(b.id)
+      assert.deepEqual(b.survey, measured ? { ...measured, roof: null } : null, b.id)
+      if (measured) assert.equal(b.confidence.height, 'survey estimate')
+      continue
+    }
     const entry = samples.get(b.id)
     if (!entry) {
       assert.equal(b.survey, null)

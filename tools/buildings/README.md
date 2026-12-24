@@ -60,7 +60,11 @@ In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
   A camera records an accessible view of a façade. It does not imply entry.
 - [LiDAR](../heights/README.md) eaves and ridge estimates are in metres. An optional
   1 m roof grid stores unsigned byte offsets in decimetres above the eaves, in rows
-  from west to east. Model overrides and OSM tags remain separate. Missing height
+  from west to east in the centre. The regional survey gives bounds and, for
+  simple gables, a zero-based `eaveEdge` into the original footprint. The review
+  page numbers these edges from one. A missing grid can still have a valid
+  height estimate. The dated central flight only covers the central crop.
+  Model overrides and OSM tags remain separate. Missing height
   means no LiDAR estimate or explicit mapped height, even if a floor count exists.
 - Facade confidence records available evidence. `documented` means at least one
   site URL appears in a model comment or frontage record. It may cover just one
