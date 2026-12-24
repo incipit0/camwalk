@@ -16,11 +16,11 @@ The [boundary](shared/boundary.json) defines CamWalk’s whole playable world, a
 - Keep exploration smooth on phones and desktops, including when turning, crossing districts or travelling across the map.
 - Load detail progressively and reuse geometry and textures to keep downloads and memory use low.
 - Keep [search, pins, walking and teleport destinations](tools/verification/README.md#destination-checks) consistent with safe public approaches.
-- Maintain reliable collision and multiplayer as the city gains detail.
+- Maintain reliable collision and multiplayer as the city gains detail. Repeat the [production walks and geometry checks](tools/region/CONTRIBUTING.md#cost-as-detail-grows) as coverage grows. Focus on repeated or disruptive stalls.
 
 ## P1 · Street-level fidelity
 
-- Recreate Cambridge’s distinctive buildings, shopfronts, paving and public spaces from dated evidence. Prioritise the centre while bringing surrounding districts up to the same standard.
+- Recreate Cambridge’s distinctive buildings, shopfronts, paving and public spaces from dated evidence. Prioritise [whole streets in surrounding districts](tools/region/CONTRIBUTING.md), starting with housing, shopping streets and institutions. Preserve the centre as a reference.
 - Preserve the details that make each place recognisable across different lighting and weather conditions.
 - Bring streets and the river to life with [pedestrians, cyclists, traffic, punts and local sounds](docs/tasks/street-life.md).
 

@@ -8,6 +8,10 @@ Run `npm run areas` for `test-results/areas/region.tsv`. The current [regional l
 
 The layer owns each listed feature in full. Where a street crosses the [centre](core.md), check the adjoining way and match its width, height and surface at the join. Keep central IDs untouched.
 
+## Parallel street work
+
+Run `npm run districts` and open `test-results/districts/index.html` to choose a batch. Read the [ownership, pilot streets and acceptance guide](../../tools/region/CONTRIBUTING.md) before starting. Different batches can progress at the same time. Reserve exact IDs on a common base, compare the whole street and coordinate shared changes with core. Use `npm run verify:streets -- --region` for a [separate independent review](../../tools/verification/README.md#what-the-sample-covers).
+
 ## Work independently
 
 - Own regional block and evidence files by ID, [default buildings](../../client/src/three/regionalBuilding.ts), [regional details](../../client/src/three/blocks/regionalDetails.ts), [roads and landscape](../../client/src/three/Region.ts), [landmarks](../../client/src/three/regionalSites.ts) and [destination approaches](../../client/src/geo/regionalApproaches.ts).
