@@ -116,11 +116,25 @@ export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?
             <p>
               Use the left stick to walk and the right stick to look. Hold <strong>RT / R2</strong> to sprint.
               Tap <strong>A / Cross</strong> for a hop or hold it for a higher jump. Press{' '}
-              <strong>X / Square</strong> to interact.
+              <strong>Y / Triangle</strong> to interact and <strong>B / Circle</strong> to blink. Hold{' '}
+              <strong>X / Square</strong> to charge Rizz, then release to cast. The range steps up from 2 m to 5
+              m and then 8 m.
             </p>
             <p>
-              Press <strong>View / Create / Share</strong> to open or close the map and{' '}
-              <strong>B / Circle</strong> to close it. Use mouse or touch to browse the map.
+              Press <strong>View / Create / Share</strong> to open or close the map. <strong>B / Circle</strong>{' '}
+              closes the map when it’s open.
+            </p>
+            <p>
+              On the map, use the right stick to pan and <strong>LT / L2</strong> or <strong>RT / R2</strong> to
+              zoom out or in. Aim at a map label to highlight it or browse with the left stick or D-pad. Press{' '}
+              <strong>A / Cross</strong> to select a place or confirm a travel action.{' '}
+              <strong>X / Square</strong> drops a pin at the map centre and <strong>Y / Triangle</strong>{' '}
+              centres on you.
+            </p>
+            <p>
+              Press <strong>Menu / Options</strong> to open settings. Use the D-pad or left stick to move
+              between controls and adjust sliders. Press <strong>A / Cross</strong> to select and{' '}
+              <strong>B / Circle</strong> or <strong>Menu / Options</strong> to close.
             </p>
           </section>
           <section>

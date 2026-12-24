@@ -13,12 +13,14 @@ import {
 } from 'lucide-react'
 import {
   zones,
+  rizzRange,
   type PipGaze,
   type Pose,
   type TeleportPhase,
   type Player,
   type NearbyWalker,
   type Room,
+  type RizzKey,
   type ChatScope,
   type MarketStall,
 } from '@camwalk/shared'
@@ -26,6 +28,7 @@ import { type Connection } from './App'
 import { BlinkButton } from './BlinkButton'
 import { World } from './World'
 import type { Pad } from './three/Pilot'
+import type { GamepadLayout } from './three/gamepad'
 import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
@@ -89,6 +92,8 @@ export function Walk({
 }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const [blinkReadyAt, setBlinkReadyAt] = useState(0)
+  const [gamepadLayout, setGamepadLayout] = useState<GamepadLayout>()
+  const [rizzCharge, setRizzCharge] = useState<RizzKey>()
   const pad = useRef<Pad>({
     x: 0,
     z: 0,
@@ -101,6 +106,7 @@ export function Walk({
     },
     onRizzStart: () => stopTravel(),
     onRizzImpact: () => mix.current.onRizz?.(),
+    onRizzCharge: setRizzCharge,
   })
   const [preferences, setPreferences] = useState(loadCameraPreferences)
   const [waypoint, setWaypoint] = useState<Waypoint>()
@@ -357,6 +363,7 @@ export function Walk({
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      setGamepadLayout(undefined)
       if (e.key === 'Escape') {
         if (open) close()
         else if (pip.active) pip.close()
@@ -438,14 +445,22 @@ export function Walk({
     <main
       className="relative exploring"
       aria-hidden={waiting || undefined}
+      data-gamepad={!!gamepadLayout || undefined}
       data-hud-hidden={hudHidden}
-      onPointerDownCapture={releaseForHud}
+      onPointerDownCapture={(e) => {
+        if (gamepadLayout) setGamepadLayout(undefined)
+        releaseForHud(e)
+      }}
+      onPointerMoveCapture={(e) => {
+        if (gamepadLayout && (e.movementX || e.movementY)) setGamepadLayout(undefined)
+      }}
       onClickCapture={releaseForHud}
     >
       <TravelTransition.Provider value={transition}>
         <StreetConditions.Provider value={weather}>
           <World
             pad={pad}
+            gamepadLayout={gamepadLayout}
             pipGaze={pipGaze}
             speaking={voice.speaking}
             {...{ travel, walkToGround, finishTravel, hudHidden }}
@@ -464,11 +479,18 @@ export function Walk({
                 setWaypoint(undefined)
             }}
             settings={() => setOpen('settings')}
-            onGamepadMap={(button) => {
-              setOpen((panel) => (panel === 'guide' ? null : !panel && button === 'toggle' ? 'guide' : panel))
+            onGamepadPanel={(button) => {
+              setOpen((panel) => {
+                if (button === 'back') return panel === 'guide' || panel === 'settings' ? null : panel
+                const target = button === 'map' ? 'guide' : 'settings'
+                return panel === target ? null : (panel ?? target)
+              })
             }}
             onGamepadTakeover={() => {
               if (following.current === 'pending') stopTravel()
+            }}
+            onGamepadActivity={(layout) => {
+              if (layout !== gamepadLayout) setGamepadLayout(layout)
             }}
             paused={waiting || !!open}
           />
@@ -508,6 +530,8 @@ export function Walk({
         )}
       </header>
       <CityMap
+        pad={pad}
+        controllerActive={!!gamepadLayout}
         waypoint={waypoint}
         walking={travel?.kind === 'walk'}
         onSelect={(p) => {
@@ -587,8 +611,12 @@ export function Walk({
         <VoiceControls voice={voice} open={() => setOpen('voice')} />
       </div>
       <div className="pip-launcher tools">
+        {gamepadLayout && rizzCharge && !open && (
+          <output className="control-tip rizz-charge">Rizz · {rizzRange[rizzCharge]} m</output>
+        )}
         <BlinkButton
           readyAt={blinkReadyAt}
+          gamepadLayout={gamepadLayout}
           onClick={() => {
             if (pad.current.paused) return
             if (following.current === 'pending') stopTravel()
@@ -633,6 +661,8 @@ export function Walk({
           onChange={setPreferences}
           sound={sound}
           voice={voice.enabled}
+          pad={pad}
+          controllerActive={!!gamepadLayout}
           close={close}
         />
       )}

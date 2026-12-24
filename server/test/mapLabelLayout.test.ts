@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { cityBoundary, cityBounds } from '@camwalk/shared'
 import type { View } from '../../client/src/geo/atlas'
-import { annotations, hitPlace } from '../../client/src/geo/mapLabels'
+import { annotations, hitPlace, nearestMapHit, type Hit } from '../../client/src/geo/mapLabels'
 import { centreView } from '../../client/src/geo/mapView'
 import { destinations, distance, resolveWaypoint, walkingRoute } from '../../client/src/geo/walkingRoute'
 
@@ -41,6 +41,16 @@ function mockMap(t: TestContext) {
     return annotations(pen as unknown as CanvasRenderingContext2D, v, false, icons, [])
   }
 }
+
+test('Controller aim snaps to the nearest selectable label edge within screen-space reach', () => {
+  const left: Hit = { box: [30, 40, 80, 55], place: { name: 'Left', pos: [0, 0] } }
+  const right: Hit = { box: [105, 40, 155, 55], place: { name: 'Right', pos: [1, 1] } }
+  assert.equal(nearestMapHit([left, right], [100, 48]), right)
+  assert.equal(nearestMapHit([right, left], [78, 48]), left)
+  assert.equal(nearestMapHit([left], [98, 55]), left)
+  assert.equal(nearestMapHit([left], [98, 56]), undefined)
+  assert.equal(hitPlace([left], [98, 55]), undefined)
+})
 
 test('Map captions reuse measurements for one paint and still respect the perimeter', (t) => {
   const draw = mockMap(t)

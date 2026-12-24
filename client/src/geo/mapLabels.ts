@@ -390,6 +390,22 @@ export type Hit = { box: Box; place: Waypoint }
 export function hitPlace(hits: Hit[], [x, y]: Vec2) {
   return hits.find(({ box: [a, b, c, d] }) => a <= x && x <= c && b <= y && y <= d)?.place
 }
+export function nearestMapHit(hits: Hit[], [x, y]: Vec2, radius = 18) {
+  let closest: Hit | undefined
+  let distanceSquared = radius * radius
+  for (const hit of hits) {
+    const [left, top, right, bottom] = hit.box
+    const dx = Math.max(left - x, 0, x - right)
+    const dy = Math.max(top - y, 0, y - bottom)
+    const squared = dx * dx + dy * dy
+    if (squared <= distanceSquared && (!closest || squared < distanceSquared)) {
+      closest = hit
+      distanceSquared = squared
+      if (!squared) break
+    }
+  }
+  return closest
+}
 const symbols = new Map<Category, Path2D>()
 type IconPos = Waypoint & { left: number; top: number; color: string }
 export function annotations(

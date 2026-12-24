@@ -27,7 +27,9 @@ export function sameLevel(a: number, b: number) {
 
 const maxStep = 0.29
 const jumpSpeed = 5.8
-const releasedJumpSpeed = 2.8
+const jumpBoostStart = 0.1
+const jumpBoostEnd = 0.28
+const jumpBoostAcceleration = 16
 const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
@@ -49,15 +51,15 @@ export function pedestrian(world: World) {
   k.setCharacterMass(68)
   let velocity = 0,
     grounded = false,
-    descending = false,
-    variableJump = false
+    descending = false
+  let jumpHoldTime: number | undefined
   const footing = { x: 0, y: 0, z: 0 }
   let latest: Pick<Pose, 'x' | 'y' | 'z'> | undefined
   function reset() {
     velocity = 0
     grounded = false
     descending = false
-    variableJump = false
+    jumpHoldTime = undefined
     latest = undefined
   }
   function place(body: RigidBody, p: Pose) {
@@ -101,13 +103,19 @@ export function pedestrian(world: World) {
         ((grounded && Math.abs(p.y - terrainHeight(p.x, p.z)) < pavementHeight) || supported(p, capsule))
       ) {
         velocity = jumpSpeed
-        variableJump = jump === 'variable'
+        jumpHoldTime = jump === 'variable' ? 0 : undefined
       }
-      if (variableJump && !held) {
-        velocity = Math.min(velocity, releasedJumpSpeed)
-        variableJump = false
+      // The first part of the jump uses the normal arc. Holding the controller
+      // button past a tap reduces gravity for a short part of the ascent.
+      let boostTime = 0
+      if (jumpHoldTime !== undefined) {
+        if (held && velocity > 0 && jumpHoldTime < jumpBoostEnd) {
+          const next = jumpHoldTime + dt
+          boostTime = Math.max(0, Math.min(next, jumpBoostEnd) - Math.max(jumpHoldTime, jumpBoostStart))
+          jumpHoldTime = next
+        } else jumpHoldTime = undefined
       }
-      velocity = Math.max(-30, velocity + gravity * dt)
+      velocity = Math.max(-30, velocity + gravity * dt + jumpBoostAcceleration * boostTime)
       const dx = x * dt,
         dz = z * dt
       let dy = velocity * dt

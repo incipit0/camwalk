@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react'
 import { blinkCooldownMs, blinkRange } from '@camwalk/shared'
+import type { GamepadLayout } from './three/gamepad'
+import { ControllerButton, controllerButtonLabel } from './ControllerButton'
 
-export function BlinkButton({ readyAt, onClick }: { readyAt: number; onClick: () => void }) {
+export function BlinkButton({
+  readyAt,
+  gamepadLayout,
+  onClick,
+}: {
+  readyAt: number
+  gamepadLayout?: GamepadLayout
+  onClick: () => void
+}) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     let timer: number
@@ -19,6 +29,7 @@ export function BlinkButton({ readyAt, onClick }: { readyAt: number; onClick: ()
       className="tool blink"
       aria-label="Blink"
       aria-keyshortcuts="B"
+      aria-description={gamepadLayout && `Press ${controllerButtonLabel(gamepadLayout, 'right')} to blink`}
       title={seconds ? `Blink ready in ${seconds}s` : `Blink up to ${blinkRange} m`}
       disabled={!!seconds}
       onClick={onClick}
@@ -44,7 +55,13 @@ export function BlinkButton({ readyAt, onClick }: { readyAt: number; onClick: ()
           <path fill="#ffd28a" d="M21 19h2v2h2v2h-2v2h-2v-2h-2v-2h2zM5 4h2v2H5z" />
         </svg>
       )}
-      <kbd aria-hidden="true">B</kbd>
+      {gamepadLayout ? (
+        <ControllerButton layout={gamepadLayout} face="right" className="blink-binding" />
+      ) : (
+        <kbd aria-hidden="true" className="blink-binding">
+          B
+        </kbd>
+      )}
     </button>
   )
 }

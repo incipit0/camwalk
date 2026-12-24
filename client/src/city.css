@@ -146,6 +146,26 @@
   outline: 2px solid var(--blue);
   outline-offset: -3px;
 }
+.city-atlas[data-controller] :is(.city-key nav button, .city-travel button, .team-toggle):focus {
+  outline: 3px solid #b25308;
+  outline-offset: -3px;
+}
+.city-controller-centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  translate: -50% -50%;
+  color: #fff;
+  filter: drop-shadow(0 0 2px #132d41) drop-shadow(0 0 1px #132d41);
+  pointer-events: none;
+}
+.city-controller-centre[data-target] {
+  color: #ffcf75;
+}
+.city-atlas[data-controller] .city-stage canvas {
+  cursor: none !important;
+}
 .city-atlas svg,
 .city-direction svg {
   flex: none;

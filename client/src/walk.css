@@ -143,6 +143,10 @@
 .camera-menu .settings-panel {
   gap: 6px;
 }
+.camera-menu[data-controller] :focus {
+  outline: 3px solid #d97729;
+  outline-offset: 3px;
+}
 .settings-leave {
   display: flex;
   align-items: center;
@@ -593,6 +597,13 @@
   bottom: 25px;
   right: 24px;
 }
+.pip-launcher .rizz-charge {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .pip-launcher .blink {
   position: relative;
   aspect-ratio: 1;
@@ -600,7 +611,7 @@
   margin-right: 4px;
   font-variant-numeric: tabular-nums;
 }
-.blink kbd {
+.blink-binding {
   position: absolute;
   right: -5px;
   bottom: -4px;
@@ -611,6 +622,23 @@
   border: 1px solid #fff6;
   border-radius: 6px;
   background: #122121;
+}
+.gamepad-binding {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font: 900 13px/18px Nunito, sans-serif;
+  color: #fff;
+  background: #122121;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+}
+.gamepad-binding svg,
+.blink-binding.gamepad-binding svg {
+  width: 14px;
+  height: 14px;
 }
 .blink:disabled {
   opacity: 1;
@@ -895,4 +923,9 @@
     width: auto;
     text-wrap: balance;
   }
+}
+.exploring[data-gamepad],
+.exploring[data-gamepad] *,
+.exploring[data-gamepad] dialog::backdrop {
+  cursor: none !important;
 }

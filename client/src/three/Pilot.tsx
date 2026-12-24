@@ -49,7 +49,13 @@ import { cameraArm, cameraRadius, sweepCamera } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
-import { gamepadControls } from './gamepad'
+import {
+  gamepadControls,
+  type GamepadLayout,
+  type GamepadPanel,
+  type MapInput,
+  type SettingsInput,
+} from './gamepad'
 
 export type Pad = {
   x: number
@@ -59,9 +65,12 @@ export type Pad = {
   onBlink: (readyAt: number) => void
   onRizzStart: () => void
   onRizzImpact: () => void
+  onRizzCharge: (key?: RizzKey) => void
   use: boolean
   paused: boolean
   onPauseChange?: (paused: boolean) => void
+  onSettingsInput?: (input: SettingsInput) => void
+  onMapInput?: (input: MapInput, elapsed: number) => void
 }
 export type PilotProps = {
   blinks: MutableRefObject<BlinkEffect[]>
@@ -82,8 +91,9 @@ export type PilotProps = {
   lock: (state: MouseCapture) => void
   learn: (control: MouseControl) => void
   localMove: (p: Pose) => void
-  onGamepadMap: (button: 'toggle' | 'close') => void
+  onGamepadPanel: (button: GamepadPanel) => void
   onGamepadTakeover: () => void
+  onGamepadActivity: (layout?: GamepadLayout) => void
 }
 
 export function samplePose({ x, y, z, yaw, pitch, bodyYaw = yaw, seated, punt }: Pose): Pose {
@@ -139,6 +149,12 @@ export function Pilot(props: PilotProps) {
   }
   const nextBlink = useRef(0)
   const pendingRizz = useRef(new Set<RizzKey>())
+  const displayedRizzCharge = useRef<RizzKey>()
+  function showRizzCharge(charge?: RizzKey) {
+    if (displayedRizzCharge.current === charge) return
+    displayedRizzCharge.current = charge
+    pad.current.onRizzCharge(charge)
+  }
   const nextRizz = useRef({ z: 0, x: 0, c: 0 })
   const casting = useRef<{ key: RizzKey; impact: number }[]>([])
   function advanceCasts(now: number) {
@@ -347,6 +363,8 @@ export function Pilot(props: PilotProps) {
       keys.current.clear()
       clearCursor()
       input.blink = undefined
+      gamepad.cancelRizz()
+      showRizzCharge()
       clearQueuedCasts()
       trigger.current = false
       pad.current.x = pad.current.z = 0
@@ -573,23 +591,45 @@ export function Pilot(props: PilotProps) {
       pads = navigator.getGamepads()
     } catch {
       // A host page can block the Gamepad API for embedded walks.
+      gamepad.suspend()
+      showRizzCharge()
       gamepadUnavailable.current = true
       return
     }
-    const paused = pad.current.paused
+    const { paused, onSettingsInput, onMapInput } = pad.current
     const focused = !document.hidden && document.hasFocus()
     const wasMoving = !!(gamepad.input.x || gamepad.input.z)
-    const { connected, mapButton, jumpPressed, interactPressed } = gamepad.read(pads, paused, focused)
-    if (!connected || !focused || paused || mapButton === 'toggle') controllerJump.current = false
-    if (mapButton) current.current.onGamepadMap(mapButton)
+    const open = onMapInput ? 'map' : onSettingsInput ? 'settings' : undefined
+    const canCharge = canCast() && !pose.current.punt && !pose.current.seated
+    if (!canCharge) gamepad.cancelRizz()
+    const {
+      connected,
+      activity,
+      panel,
+      settingsInput,
+      mapInput,
+      jumpPressed,
+      interactPressed,
+      blinkPressed,
+      chargingRizz,
+      castRizz,
+    } = gamepad.read(pads, paused, focused, open, performance.now())
+    showRizzCharge(canCharge ? chargingRizz : undefined)
+    if (activity || !connected) current.current.onGamepadActivity(activity)
+    if (!connected || !focused || paused || panel) controllerJump.current = false
+    if (panel) current.current.onGamepadPanel(panel)
+    if (settingsInput) onSettingsInput?.(settingsInput)
+    if (mapInput) onMapInput?.(mapInput, dt)
     const { x, z, lookX, lookY } = gamepad.input
     if (lookX || lookY) cursor.current = undefined
-    if ((!wasMoving && (x || z)) || jumpPressed || interactPressed) {
+    if ((!wasMoving && (x || z)) || jumpPressed || interactPressed || blinkPressed) {
       clearQueuedCasts()
       current.current.onGamepadTakeover()
     }
     if (jumpPressed) controllerJump.current = true
     if (interactPressed) trigger.current = true
+    if (blinkPressed) pad.current.blink = 'facing'
+    if (canCharge && castRizz) pendingRizz.current.add(castRizz)
   }, -3)
   useBeforePhysicsStep(() => {
     const player = body.current,

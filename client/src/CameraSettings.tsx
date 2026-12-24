@@ -1,7 +1,8 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type MutableRefObject } from 'react'
 import { X } from 'lucide-react'
 import { gameVolume, voiceVolume } from './audio/volume'
 import { LeaveWalkLink } from './ProjectLinks'
+import type { Pad } from './three/Pilot'
 
 type CameraValues = {
   sensitivity: number
@@ -36,10 +37,20 @@ type Props = {
   onChange: (next: CameraPreferences) => void
   sound: boolean
   voice?: boolean
+  pad: MutableRefObject<Pad>
+  controllerActive: boolean
   close: () => void
 }
 
-function VolumeSlider({ channel, enabled }: { channel: 'game' | 'voice'; enabled: boolean }) {
+function VolumeSlider({
+  channel,
+  enabled,
+  onChange,
+}: {
+  channel: 'game' | 'voice'
+  enabled: boolean
+  onChange: (id: string, value: number) => void
+}) {
   const volume = channel === 'game' ? gameVolume : voiceVolume
   const percent = useSyncExternalStore(volume.subscribe, volume.percent)
   const id = channel + '-volume'
@@ -57,17 +68,19 @@ function VolumeSlider({ channel, enabled }: { channel: 'game' | 'voice'; enabled
         max={100}
         value={percent}
         aria-valuetext={text}
-        onChange={(e) => volume.set(e.target.valueAsNumber)}
+        onChange={(e) => onChange(id, e.target.valueAsNumber)}
       />
     </>
   )
 }
 
-export function CameraSettings({ value, onChange, sound, voice, close }: Props) {
+export function CameraSettings({ value, onChange, sound, voice, pad, controllerActive, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const openedWithController = useRef(controllerActive)
   useEffect(() => {
     const panel = dialog.current!
     panel.showModal()
+    if (openedWithController.current) panel.querySelector<HTMLElement>('#sensitivity')?.focus()
     return () => panel.close()
   }, [])
 
@@ -81,11 +94,50 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
     }
   }
 
+  function changeRange(id: string, next: number) {
+    if (id === 'sensitivity') save({ ...value, sensitivity: next })
+    else if (id === 'walking-speed') save({ ...value, walkingSpeed: next })
+    else if (id === 'game-volume') gameVolume.set(next)
+    else if (id === 'voice-volume') voiceVolume.set(next)
+  }
+
+  useLayoutEffect(() => {
+    const panel = dialog.current!
+    const controls = pad.current
+    controls.onSettingsInput = (action) => {
+      if (!panel.open) return
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>('button:enabled, input:enabled, a[href]')
+      )
+      const active = document.activeElement
+      const index = focusable.findIndex((control) => control === active)
+      if (action === 'up' || action === 'down') {
+        const next =
+          index < 0 ? 0 : Math.max(0, Math.min(focusable.length - 1, index + (action === 'down' ? 1 : -1)))
+        focusable[next]?.focus()
+      } else if (action === 'select') {
+        const control = focusable[index]
+        if (control && !(control instanceof HTMLInputElement)) control.click()
+      } else if (index >= 0 && active instanceof HTMLInputElement) {
+        const min = Number(active.min),
+          max = Number(active.max),
+          step = Number(active.step || 1)
+        const direction = action === 'right' ? 1 : -1
+        const next = Math.max(min, Math.min(max, active.valueAsNumber + direction * step))
+        if (next !== active.valueAsNumber) changeRange(active.id, next)
+      }
+    }
+    return () => {
+      delete controls.onSettingsInput
+    }
+  })
+
   return (
     <dialog
       ref={dialog}
       className="camera-menu"
       aria-label="Camera and audio settings"
+      data-controller={controllerActive || undefined}
       onCancel={close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
@@ -121,7 +173,7 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
           step={5}
           value={value.sensitivity}
           aria-valuetext={value.sensitivity + '%'}
-          onChange={(e) => save({ ...value, sensitivity: e.target.valueAsNumber })}
+          onChange={(e) => changeRange('sensitivity', e.target.valueAsNumber)}
         />
         <div className="camera-row">
           <label htmlFor="walking-speed">Walking speed</label>
@@ -135,13 +187,13 @@ export function CameraSettings({ value, onChange, sound, voice, close }: Props) 
           step={0.5}
           value={value.walkingSpeed}
           aria-valuetext={value.walkingSpeed + ' metres per second'}
-          onChange={(e) => save({ ...value, walkingSpeed: e.target.valueAsNumber })}
+          onChange={(e) => changeRange('walking-speed', e.target.valueAsNumber)}
         />
         <p className="fine">Also sets your auto-walk pace. Hold Shift to go faster.</p>
-        <VolumeSlider channel="game" enabled={sound} />
+        <VolumeSlider channel="game" enabled={sound} onChange={changeRange} />
         {voice !== undefined && (
           <>
-            <VolumeSlider channel="voice" enabled={voice} />
+            <VolumeSlider channel="voice" enabled={voice} onChange={changeRange} />
             <p className="fine">Voice volume only affects what you hear. Your mic stays as you set it.</p>
           </>
         )}

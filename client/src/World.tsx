@@ -18,6 +18,8 @@ import { WalkMarker } from './three/WalkMarker'
 import { BlinkEffects, type BlinkEffect } from './three/BlinkEffects'
 import { RizzStars, type RizzEffect } from './three/RizzStars'
 import { Pilot, samplePose, type Pad } from './three/Pilot'
+import { ControllerButton, controllerButtonLabel } from './ControllerButton'
+import type { GamepadLayout, GamepadPanel } from './three/gamepad'
 import type { Place } from './three/layout'
 import { hireFleet, rideVisitor, type HireFleetState } from './three/life/hireFleet'
 import type { PuntMode } from './three/life/selfHire'
@@ -40,12 +42,14 @@ type WorldProps = {
   speaking: ReadonlySet<string>
   preferences: CameraPreferences
   settings: () => void
+  gamepadLayout?: GamepadLayout
   canvas: MutableRefObject<HTMLCanvasElement | null>
   pipGaze?: MutableRefObject<(() => PipGaze) | undefined>
   interact: (place: Place) => void
   localMove: (p: Pose) => void
-  onGamepadMap: (button: 'toggle' | 'close') => void
+  onGamepadPanel: (button: GamepadPanel) => void
   onGamepadTakeover: () => void
+  onGamepadActivity: (layout?: GamepadLayout) => void
 }
 const noEffects = () => ({
   pipUntil: -Infinity,
@@ -189,12 +193,14 @@ export function World({
   speaking,
   preferences,
   settings,
+  gamepadLayout,
   canvas,
   pipGaze,
   interact,
   localMove,
-  onGamepadMap,
+  onGamepadPanel,
   onGamepadTakeover,
+  onGamepadActivity,
 }: WorldProps) {
   useLayoutEffect(beginTextureDetail, [])
   const pose = useRef(samplePose(me))
@@ -280,8 +286,9 @@ export function World({
           pipGaze={pipGaze}
           {...{ socket, pose, pad, lock, learn, show, localMove, blinks }}
           interact={activate}
-          onGamepadMap={onGamepadMap}
+          onGamepadPanel={onGamepadPanel}
           onGamepadTakeover={onGamepadTakeover}
+          onGamepadActivity={onGamepadActivity}
           sensitivity={preferences.sensitivity / 100}
         />
         <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />
@@ -312,11 +319,14 @@ export function World({
           {target && (
             <button
               className={'action primary prompt' + (deck ? ' punt-action' : '')}
+              aria-description={
+                gamepadLayout && `Press ${controllerButtonLabel(gamepadLayout, 'top')} to interact`
+              }
               onClick={() => {
                 pad.current.use = true
               }}
             >
-              <kbd>E</kbd>
+              {gamepadLayout ? <ControllerButton layout={gamepadLayout} face="top" /> : <kbd>E</kbd>}
               {target.label}
             </button>
           )}

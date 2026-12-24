@@ -5,9 +5,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type MutableRefObject,
   type PointerEvent,
   type RefObject,
 } from 'react'
+import type { Pad } from './three/Pilot'
 import {
   ArrowRight,
   Map as MapIcon,
@@ -82,6 +84,7 @@ import {
   sites,
   kind,
   hitPlace,
+  nearestMapHit,
   mapLink,
   physicalPosition,
   type Category,
@@ -147,6 +150,8 @@ type Travel = {
   onStop: () => void
 }
 export type CityMapProps = Travel & {
+  pad: MutableRefObject<Pad>
+  controllerActive: boolean
   pose: RefObject<Pose>
   waypoint?: Waypoint
   team?: Pick<Room, 'code' | 'members' | 'pings'>
@@ -191,6 +196,8 @@ export function CityMap({
   onClose,
   hidden,
   waypoint,
+  pad,
+  controllerActive,
   ...travel
 }: CityMapProps) {
   const [tracked, setTracked] = useState(() => ({ ...pose.current! }))
@@ -280,6 +287,8 @@ export function CityMap({
       state={state}
       {...travel}
       close={onClose}
+      pad={pad}
+      controllerActive={controllerActive}
       onPing={team && teammates.length ? ([x, z]) => socket.emit('mapPing', team.code, x, z) : undefined}
     />
   ) : (
@@ -405,6 +414,8 @@ type AtlasProps = Travel & {
   state: MapState
   close: () => void
   onPing?: (pos: Vec2) => void
+  pad: MutableRefObject<Pad>
+  controllerActive: boolean
 }
 
 // Preserve an in-view selection. For an off-screen entrance fit the player
@@ -437,12 +448,19 @@ function Atlas({
   onWalk,
   onTeleport,
   onStop,
+  pad,
+  controllerActive,
 }: AtlasProps) {
   const { me, path, friends, pings, waypoint, gate } = state
   const shortfall = waypoint && path.length ? pinGap(path[path.length - 1], waypoint.pos) : 0
   const dialog = useRef<HTMLDialogElement>(null)
   const background = useRef<HTMLCanvasElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const lastPlaceButton = useRef<HTMLButtonElement>()
+  const [travelFocus, requestTravelFocus] = useState(0)
+  const [aiming, setAiming] = useState(false)
+  const aimedHit = useRef<Hit>()
+  const [targetName, setTargetName] = useState<string>()
   const [v, setView] = useState<View>({ x: -48, z: 30, width: 0, height: 0, scale: 1 })
   const [hover, setHover] = useState<Place>()
   const [query, setQuery] = useState('')
@@ -520,7 +538,9 @@ function Atlas({
     const el = dialog.current!,
       surface = canvas.current!
     el.showModal()
-    el.querySelector<HTMLButtonElement>('.city-close')?.focus({ preventScroll: true })
+    const first = controllerActive && el.querySelector<HTMLButtonElement>('.city-key nav button:enabled')
+    const initialFocus = first || el.querySelector<HTMLButtonElement>('.city-close')
+    initialFocus?.focus({ preventScroll: !first })
     const resize = () => {
       const { width, height } = surface.getBoundingClientRect()
       setView((old) => {
@@ -628,7 +648,22 @@ function Atlas({
       p.stroke()
     })
     locator(p, ...mapPoint(v, coords(me)), me.yaw, v.scale < 0.38)
-  }, [v, me, waypoint, friends, category, aerial])
+    const target =
+      controllerActive && aiming && !expanded
+        ? nearestMapHit(hits.current, [v.width / 2, v.height / 2])
+        : undefined
+    aimedHit.current = target
+    setTargetName(target?.place.name)
+    if (target) {
+      const [left, top, right, bottom] = target.box
+      p.lineWidth = 5
+      p.strokeStyle = '#fff7df'
+      p.strokeRect(left - 3, top - 3, right - left + 6, bottom - top + 6)
+      p.lineWidth = 2
+      p.strokeStyle = '#a44d0a'
+      p.strokeRect(left - 3, top - 3, right - left + 6, bottom - top + 6)
+    }
+  }, [v, me, waypoint, friends, category, aerial, controllerActive, aiming, expanded])
   const choose = useCallback(
     (place: Waypoint, focus = false) => {
       // A selected search result can disappear. Keep map shortcuts available.
@@ -640,6 +675,7 @@ function Atlas({
       expand(false)
       onSelect(place)
       setHover(undefined)
+      setAiming(false)
       setQuery('')
       setView((old) => {
         const view = fitSelection(old, me, place)
@@ -648,6 +684,86 @@ function Atlas({
     },
     [onSelect, me]
   )
+  useLayoutEffect(() => {
+    if (travelFocus) dialog.current?.querySelector<HTMLButtonElement>('.city-travel button:enabled')?.focus()
+  }, [travelFocus])
+  useLayoutEffect(() => {
+    const el = dialog.current!
+    const controls = pad.current
+    controls.onMapInput = ({ navigation, panX, panZ, zoom, dropPin, recenter: centre }, elapsed) => {
+      if (expanded) {
+        if (navigation === 'select') expand(false)
+        return
+      }
+      if (dropPin) {
+        const pos: Vec2 = [v.x, v.z]
+        if (inCity(pos)) {
+          choose({ name: 'Dropped pin', pos })
+          requestTravelFocus((n) => n + 1)
+        } else setOutsideTap(true)
+        return
+      }
+      const movingMap = centre || !!(panX || panZ || zoom)
+      if (movingMap && !aiming) {
+        setAiming(true)
+        el.focus({ preventScroll: true })
+      }
+      if (centre) recenter()
+      else if (panX || panZ || zoom) {
+        const dt = Math.min(0.06, elapsed)
+        setView((old) => {
+          const scale = clamp(
+            old.scale * Math.exp(zoom * dt * 1.8),
+            regionView(old.width, old.height).scale * 0.9,
+            12
+          )
+          return bounds({
+            ...old,
+            x: old.x + (panX * 420 * dt) / scale,
+            z: old.z + (panZ * 420 * dt) / scale,
+            scale,
+          })
+        })
+      }
+      if (!navigation) return
+      if ((aiming || movingMap) && navigation === 'select') {
+        if (aimedHit.current) {
+          choose(aimedHit.current.place)
+          requestTravelFocus((n) => n + 1)
+        }
+        return
+      }
+      if (aiming || movingMap) setAiming(false)
+      const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('.city-key nav button:enabled'))
+      const actions = Array.from(el.querySelectorAll<HTMLButtonElement>('.city-travel button:enabled'))
+      const teamToggle = el.querySelector<HTMLButtonElement>('.team-toggle')
+      const active = document.activeElement
+      const placeIndex = buttons.findIndex((button) => button === active)
+      const actionIndex = actions.findIndex((button) => button === active)
+      const lastPlace = buttons.find((button) => button === lastPlaceButton.current) ?? buttons[0]
+      if (navigation === 'select') {
+        if (placeIndex >= 0) {
+          lastPlaceButton.current = buttons[placeIndex]
+          lastPlaceButton.current.click()
+          requestTravelFocus((n) => n + 1)
+        } else if (actionIndex >= 0) actions[actionIndex].click()
+        else if (teamToggle && active === teamToggle) teamToggle.click()
+        else (lastPlace ?? teamToggle ?? actions[0])?.focus()
+      } else if (actionIndex >= 0 && (navigation === 'left' || navigation === 'right')) {
+        actions[clamp(actionIndex + (navigation === 'right' ? 1 : -1), 0, actions.length - 1)]?.focus()
+      } else if (placeIndex >= 0) {
+        const change = navigation === 'up' || navigation === 'left' ? -1 : 1
+        if (placeIndex === 0 && navigation === 'up' && teamToggle) teamToggle.focus()
+        else buttons[clamp(placeIndex + change, 0, buttons.length - 1)]?.focus()
+      } else {
+        const fallback = lastPlace ?? teamToggle ?? actions[0]
+        fallback?.focus()
+      }
+    }
+    return () => {
+      delete controls.onMapInput
+    }
+  })
   // Broad searches can show over a thousand buttons. Keep the whole list
   // accessible but independent of pan, zoom, tile loads and teammate motion.
   const placeList = useMemo(() => {
@@ -739,6 +855,7 @@ function Atlas({
     <dialog
       aria-label="City map"
       className="city-atlas"
+      data-controller={controllerActive || undefined}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
@@ -793,6 +910,9 @@ function Atlas({
           onLostPointerCapture={up}
           onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.002), [e.nativeEvent.offsetX, e.nativeEvent.offsetY])}
         />
+        {controllerActive && aiming && !expanded && (
+          <Plus aria-hidden="true" className="city-controller-centre" data-target={targetName} size={24} />
+        )}
         {places.map(({ Icon, color, name }, i) => {
           const { left, top } = markers[i]
           if (!markers[i].visible) return null
@@ -835,7 +955,7 @@ function Atlas({
             </div>
           )
         })}
-        {hover && (
+        {!controllerActive && hover && (
           <div
             className="city-tooltip"
             style={{
