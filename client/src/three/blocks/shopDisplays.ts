@@ -115,9 +115,11 @@ export function displayCase(k: Kit, w: number, top: number, trim: string, stock:
       const x = ((i - (n - 1) / 2) * w * 0.83) / n
       const drop = 0.37 + ((i + index) % 3) * 0.148
       k.box(x, top - drop / 2, 0.165, 0.013, drop, 0.014, frame)
-      k.cyl(x, top - drop, 0.16, 0.034, 0.14, 0.188, shade(i + 3), 8)
-      k.cyl(x, 0.968, 0.16, 0.049, 0.107, 0.235, shade(i), 9)
-      k.cyl(x, 1.132, 0.16, 0.04, 0.048, 0.138, shade(i), 9)
+      // Both tapered pieces use the same instanced shape. The
+      // straight neck shares a cylinder with the clothing fittings.
+      k.cyl(x, top - drop, 0.16, 0.056, 0.14, 0.188, shade(i + 3), 8)
+      k.cyl(x, 0.968, 0.16, 0.044, 0.11, 0.235, shade(i), 8)
+      k.cyl(x, 1.132, 0.16, 0.044, 0.044, 0.138, shade(i), 8)
     }
   } else {
     // Alternating small runs of bindings and larger upright covers.

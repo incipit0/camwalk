@@ -3,6 +3,7 @@ import { foundationLevel } from '../foundations'
 import { regionalHeight } from '../../geo/regionalHeights'
 import type { BuildingDetail } from '../blocks/types'
 import { housePlan } from './housing'
+import { burleighRows } from './burleighShops'
 import { apartmentPlan } from './apartments'
 import { institutionPlan } from './institutions'
 import { homeStoreys, otherHomePlan } from './otherHomes'
@@ -43,10 +44,12 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
   const house = ['house', 'residential', 'terrace', 'semidetached_house', 'detached'].includes(t.building)
   const industrial = ['industrial', 'warehouse', 'hangar'].includes(t.building)
   const garage = !model ? garagePlan(b, front) : undefined
+  const parade = !model ? burleighRows.get(b.id) : undefined
   const known = !model ? (homeStoreys(b) ?? workplaceStoreys(b)) : undefined
   const estimated = !model && !known ? structurePlan(b) : undefined
   const levels =
     Number(t['building:levels']) ||
+    (parade && (parade.floors ?? 2)) ||
     known ||
     garage?.storeys ||
     estimated?.storeys ||
@@ -60,7 +63,7 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
         62,
         Number.parseFloat(t.height) ||
           garage?.eaves ||
-          estimated?.eaves ||
+          (!parade && estimated?.eaves) ||
           (!model && civicEaves(b)) ||
           (industrial ? 6.5 : (college ? 3.85 : 3.05) * floors + 0.64)
       )
@@ -75,7 +78,10 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
   const treatment = model ?? flats ?? home ?? workplace ?? civic ?? garage ?? structure
   const terrace = plan?.plot?.row
   const wall =
-    (t['building:material'] ? undefined : terrace?.wall) ?? plan?.wall ?? institution?.wall ?? treatment?.wall
+    (t['building:material'] ? undefined : (terrace?.wall ?? parade?.wall)) ??
+    plan?.wall ??
+    institution?.wall ??
+    treatment?.wall
   const roof = treatment && 'roof' in treatment ? treatment.roof : undefined
   const flat = t['roof:shape'] === 'flat' || t.building === 'commercial' || b.points.length > 24 || industrial
   const ordinary =
@@ -93,19 +99,26 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
     structure?.kind === 'street' ||
     structure?.kind === 'range'
   const measured = ordinary && !model && !known ? fitRoof(b, floors, house) : undefined
-  // Continuous ranges share an absolute roofline. Their ground floors
-  // still meet the individual foundations and the survey stays intact.
-  const line =
-    terrace?.levels && floors === 2 && !fixedDimensions(t) && !t['roof:shape'] ? terrace.levels : undefined
-  const rise = line
-    ? line[1] - line[0]
-    : measured
-      ? measured.ridge - measured.eaves
-      : (treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75))
+  let eaves = measured?.eaves ?? h
+  let rise = measured
+    ? measured.ridge - measured.eaves
+    : (treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75))
+  // Shared rooflines use metres over the Cam. A street section of a
+  // deeper commercial site uses heights over its own foundation.
+  if (!fixedDimensions(t) && !t['roof:shape']) {
+    if (terrace?.levels && floors === 2) {
+      eaves = terrace.levels[0] - foundationLevel(b)
+      rise = terrace.levels[1] - terrace.levels[0]
+    } else if (parade?.heights) {
+      eaves = parade.heights[0]
+      rise = parade.heights[1] - eaves
+    }
+  }
   return {
     floors,
-    h: line ? line[0] - foundationLevel(b) : (measured?.eaves ?? h),
+    h: eaves,
     measured,
+    parade,
     wall,
     roof,
     rise,

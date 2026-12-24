@@ -13,6 +13,7 @@ import { buildingLayout } from './regional/layout'
 import { paintOtherHome } from './regional/otherHomes'
 import { paintCivic } from './regional/civic'
 import { paintWorkplace } from './regional/workplaces'
+import { arcadeReturn, paintRow } from './regional/parade'
 import { paintStructure } from './regional/structures'
 import { garageRoof, paintGarage } from './regional/garages'
 import { pavedFront, shopPaving } from './regional/shopPaving'
@@ -45,6 +46,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
     institution,
     home,
     workplace,
+    parade,
     civic,
     garage,
     structure,
@@ -92,7 +94,13 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         const facade = start === front
         // Even a level road can have a raised pavement at the door.
         // Allow one masonry course of variation on secondary walls.
-        if (profile && !model) face.ground = groundFloor(face, level, profile, facade ? 0 : 0.075)
+        const shops = parade && start === b.points[parade.edge]
+        if (profile && !model) face.ground = groundFloor(face, level, profile, facade || shops ? 0 : 0.075)
+        if (shops) return paintRow(k, face, parade, floors, id)
+        if (!model && b.id === 'w172147515' && loop === b.points) {
+          const edge = loop.indexOf(start)
+          if (edge >= 2 && edge <= 6) return arcadeReturn(k, face, edge === 4)
+        }
         if (home) return paintOtherHome(k, home, face, facade, pavement)
         if (workplace) return paintWorkplace(k, workplace, face, facade)
         if (civic) return paintCivic(k, civic, face, facade)
