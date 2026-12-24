@@ -12,6 +12,26 @@ import type { StreetStudy } from '../streetStudies'
 // of the adjacent LiDAR estimates plus each foundation. Leave the taller
 // plots and the mapped three-storey house w860363180 independent.
 export default {
+  // Untouched openings on the approaches to Mill Road and Hooper
+  // Street, including the short views along the cross streets.
+  joinery: [
+    'w134913964',
+    'w860363268',
+    'w860363269',
+    'w860363270',
+    'w860363271',
+    'w860363272',
+    'w860363273',
+    'w860363212',
+    'w860363213',
+    'w134412947',
+    'w134412950',
+    'w134412957',
+    'w134412979',
+    'w134412983',
+    'w134255446',
+    'w134255447',
+  ],
   terraces: {
     fenceOffset: 4.68, // road half width 2.95 + footway 1.48 + 0.25 m
     rows: [

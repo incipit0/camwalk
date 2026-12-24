@@ -14,6 +14,9 @@ export type ShopRow = {
 }
 
 export type StreetStudy = {
+  // Keep the existing walls, opening sizes and entrances on these
+  // adjoining buildings. Only replace legacy glazing and shop interiors.
+  joinery?: string[]
   terraces?: TerraceStudy
   parade?: [id: string, row: ShopRow][]
   parking?: [segment: number, along: number, offset: number, paint: number][]
@@ -40,8 +43,10 @@ const files =
 
 export const studies = new Map<string, StreetStudy>()
 export const shopRows = new Map<string, ShopRow>()
+export const joinery = new Set<string>()
 for (const [path, study] of Object.entries(files)) {
   const id = path.split('/').at(-1)!.slice(0, -3)
   studies.set(id, study)
+  for (const building of study.joinery ?? []) joinery.add(building)
   for (const [building, row] of study.parade ?? []) shopRows.set(building, row)
 }

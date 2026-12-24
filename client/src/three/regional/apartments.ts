@@ -1,4 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
+import { plainSash } from '../blocks/sashWindow'
 import { region } from '../../geo/region'
 import { nearest, roadWidth } from '../streetPlan'
 import type { Elevation } from '../blocks/types'
@@ -222,7 +223,17 @@ export function paintApartments(
       const y = (top + sill) / 2
       const detailed = facade || warehouse || park || court || deco
       if (detailed) k.box(x, y, 0.026, width + 0.185, top - sill + 0.175, 0.089, trim)
-      k.box(x, y, detailed ? 0.072 : 0.02, width, top - sill, 0.046, tall ? 'glass:#6e8390' : 'lattice:#eee6d6')
+      if (face.joinery && !detailed && !tall) plainSash(k, x, y, 0.005, width, top - sill)
+      else
+        k.box(
+          x,
+          y,
+          detailed ? 0.072 : 0.02,
+          width,
+          top - sill,
+          0.046,
+          tall || face.joinery ? 'glass:#6e8390' : 'lattice:#eee6d6'
+        )
       k.box(x, sill - 0.065, 0.07, width + 0.291, 0.129, 0.227, tall && !court ? frame : pale)
       if (detailed) {
         k.box(x + (j % 2 ? 1 : -1) * width * 0.15, y, 0.113, 0.068, top - sill, 0.052, tall ? frame : '#e5dfd3')

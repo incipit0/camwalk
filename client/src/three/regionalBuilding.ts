@@ -11,6 +11,7 @@ import { paintApartments } from './regional/apartments'
 import { paintInstitution } from './regional/institutions'
 import { duplicateOutlines } from './regional/outlines'
 import { buildingLayout } from './regional/layout'
+import { joinery } from './regional/streetStudies'
 import { paintOtherHome } from './regional/otherHomes'
 import { paintCivic } from './regional/civic'
 import { paintWorkplace } from './regional/workplaces'
@@ -59,6 +60,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
     wall ??
     (t['building:material'] === 'brick' ? 'brick:#cfaa8b' : college ? stone : blocks[id % blocks.length])
   const finish = material ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af')
+  const windows = !model && (!!plan?.plot || !!parade || joinery.has(b.id))
   const bottom = home?.base ?? -0.12
   const level = foundationLevel(footprint)
   const axis = measured?.eaveEdge
@@ -85,7 +87,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         const profile = k.scope === 'building' || bottom > 0 ? undefined : wallProfile(a, v, level, bottom)
         const base = profile?.base ?? bottom
         k.box(0, (h + base) / 2, -0.1, w + 0.04, h - base, 0.2, tint)
-        const face: StreetElevation = { a, b: v, w, h, x, z, yaw }
+        const face: StreetElevation = { a, b: v, w, h, x, z, yaw, joinery: windows }
         const start = ring === loop ? a : v
         if (start === paved) terrain(k, () => shopPaving(k, b.id, face))
         if (model?.facade?.(k, face)) return
@@ -159,7 +161,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
             const height = Math.min(full, centre + full / 2 - sill)
             if (height < 0.4) continue
             const y = centre + (full - height) / 2
-            if (plan?.plot || parade) plainSash(k, x, y, 0.005, width, height)
+            if (windows) plainSash(k, x, y, 0.005, width, height)
             else k.box(x, y, 0.028, width, height, 0.089, 'sash:#eadfc8')
             k.box(x, y - height / 2, 0.05, width + 0.24, 0.116, 0.224, 'stone:#bdb6a5')
             if (facade) k.box(x, y + height / 2 + 0.054, 0.052, width + 0.142, 0.144, 0.143, 'stone:#dac6a9')

@@ -1,4 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
+import { plainSash } from '../blocks/sashWindow'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
 import type { StreetElevation } from './groundFloor'
@@ -412,15 +413,17 @@ export function paintOtherHome(
       const y = centre + (full - height) / 2
       const detail = facade || kind === 'swirles' || court || kind === 'mews' || kind === 'marque'
       if (detail) k.box(x, y, 0.036, width + 0.186, height + 0.174, 0.109, modern ? iron : '#887c6c')
-      k.box(
-        x,
-        y,
-        detail ? 0.103 : 0.024,
-        width,
-        height,
-        0.069,
-        modern ? 'glass:#7b929e' : low ? 'lattice:#e9e1d0' : 'sash:#efe5d0'
-      )
+      if (face.joinery && !modern) plainSash(k, x, y, detail ? 0.09 : 0.005, width, height)
+      else
+        k.box(
+          x,
+          y,
+          detail ? 0.103 : 0.024,
+          width,
+          height,
+          0.069,
+          modern ? 'glass:#7b929e' : low ? 'lattice:#e9e1d0' : 'sash:#efe5d0'
+        )
       k.box(x, y - height / 2 - 0.064, 0.076, width + 0.315, 0.128, 0.218, modern ? iron : chalk)
       if (!detail && l === 0)
         k.box(x, y + height / 2 + 0.08, 0.044, width + 0.207, 0.142, 0.167, modern ? iron : 'brick:#cfa487')

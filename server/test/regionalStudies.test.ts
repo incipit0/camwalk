@@ -20,7 +20,7 @@ test('One street study per regional way and one treatment per complete building 
     assert.deepEqual(study, (await import(new URL(wayId + '.ts', root).href)).default, wayId)
     const terraces = study.terraces?.rows.flatMap((r) => r.ids) ?? []
     const shops = study.parade?.map(([id]) => id) ?? []
-    for (const id of [...terraces, ...shops]) {
+    for (const id of [...terraces, ...shops, ...(study.joinery ?? [])]) {
       assert.ok(sites.has(id), wayId + ' missing building ' + id)
       assert.ok(!owners.has(id), id + ' claimed by ' + owners.get(id) + ' and ' + wayId)
       owners.set(id, wayId)

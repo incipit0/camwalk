@@ -54,6 +54,48 @@ export function mannequin(k: Kit, x: number, cloth: string, dress = false, base 
   })
 }
 
+// A mount, moulding and a few shapes make a small framed print. All
+// paint stays inside 48 mm so this also fits an existing corner window.
+function print(k: Kit, x: number, y: number, z: number, w: number, h: number, i: number) {
+  const wood = i % 2 ? '#70402b' : '#ae814a'
+  const sky = ['#acbec8', '#d9ae84', '#a1b6ae'][i % 3]
+  k.box(x, y, z + 0.012, w, h, 0.024, wood)
+  k.box(x, y, z + 0.024, w * 0.913, h * 0.923, 0.012, '#efdfc0')
+  k.box(x, y, z + 0.032, w * 0.725, h * 0.74, 0.006, sky)
+  k.box(x, y - h * 0.208, z + 0.036, w * 0.725, h * 0.322, 0.005, '#546d71')
+  k.box(x - w * 0.058, y - h * 0.051, z + 0.04, w * 0.488, h * 0.157, 0.006, '#6f5640')
+  k.box(x + w * 0.088, y + h * 0.061, z + 0.041, w * 0.112, h * 0.255, 0.007, '#765038')
+  k.box(x + w * 0.061, y - h * 0.201, z + 0.043, w * 0.402, h * 0.027, 0.008, '#c4a782')
+}
+
+// A return wall can have only 11 cm between the masonry and the
+// existing glazing bar. Keep its threshold, mullions and lintel in place.
+export function shallowDisplay(k: Kit, w: number, h: number, index: number) {
+  k.box(0, h / 2, 0.004, w, h, 0.018, '#493e36')
+  const count = Math.min(4, Math.max(1, Math.round(w / 1.62)))
+  const pitch = w / count
+  const shelf = h * 0.273
+  k.box(0, shelf, 0.051, w * 0.972, 0.036, 0.078, '#b59263')
+  for (let i = 0; i < count; i++) {
+    const x = pitch * (i + 0.5 - count / 2)
+    const width = Math.min(0.818, pitch * 0.72)
+    const height = h * (0.317 + ((index + i) % 3) * 0.054)
+    print(k, x, shelf + height / 2 + 0.02, 0.021, width, height, i + index)
+    for (let j = 0; j < 3; j++) {
+      k.box(
+        x + width * 0.079,
+        shelf * (0.205 + j * 0.164),
+        0.057,
+        width * (0.68 - j * 0.081),
+        shelf * 0.132,
+        0.052,
+        cover[(index + i + j) % cover.length]
+      )
+    }
+  }
+  k.box(0, h / 2, 0.099, w, h, 0.008, pane)
+}
+
 export type Display = 'fashion' | 'shelves' | 'home' | 'folds'
 
 // Physical stock behind a single sheet. Keep the nearest glass within

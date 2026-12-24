@@ -28,8 +28,9 @@ export function streetSheet(entries: Entry[], id: string) {
   const buildings = entries.filter((e) => e.kind === 'buildings')
   const party = sharedBuildingWalls(buildings.map((e) => e.feature))
   const models = new Map(views.filter((m) => m.regional).map((m) => [m.id, m.name]))
-  const claimed = new Map<string, { way: string; edge: number; treatment: string }>()
+  const claimed = new Map<string, { way: string; edge?: number; treatment: string }>()
   for (const [way, study] of studies) {
+    for (const id of study.joinery ?? []) claimed.set(id, { way, treatment: 'Joinery' })
     for (const row of study.terraces?.rows ?? [])
       for (const id of row.ids) claimed.set(id, { way, edge: row.edge, treatment: 'Terrace' })
     for (const [id, row] of study.parade ?? []) claimed.set(id, { way, edge: row.edge, treatment: 'Shop row' })
@@ -37,8 +38,9 @@ export function streetSheet(entries: Entry[], id: string) {
   const fronts = buildings
     .flatMap(({ feature: b, owner: batch }) => {
       const site = claimed.get(b.id)
-      const nominated = site?.way === id
-      const front = nominated ? b.points[site.edge] : streetFrontage(b, spans, party, () => true).front
+      const fixed = site?.way === id ? site.edge : undefined
+      const nominated = fixed !== undefined
+      const front = nominated ? b.points[fixed] : streetFrontage(b, spans, party, () => true).front
       if (!front) return []
       const edge = b.points.indexOf(front)
       const a = b.points[edge],

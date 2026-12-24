@@ -415,7 +415,7 @@ function teaching(k: Kit, kind: Plan['kind'], w: number, pitch: number, floors: 
 function court(
   k: Kit,
   kind: Plan['kind'],
-  { w, ground }: StreetElevation,
+  { w, ground, joinery }: StreetElevation,
   pitch: number,
   floors: number,
   street: boolean
@@ -443,8 +443,22 @@ function court(
       const height = Math.min(full, centre + full / 2 - bottom)
       if (ground && height < 0.4) continue
       const y = centre + (full - height) / 2
-      k.box(x, y, 0.029, width, height, 0.081, stack ? glazing : single ? 'sash:#e6e0d0' : 'lattice:#f1dfc0')
+      k.box(
+        x,
+        y,
+        0.029,
+        width,
+        height,
+        0.081,
+        stack || joinery ? glazing : single ? 'sash:#e6e0d0' : 'lattice:#f1dfc0'
+      )
       k.box(x, y - height / 2, 0.052, width + 0.192, 0.11, 0.201, sill)
+      // Keep the estimated stone mullion on the short return walls.
+      // The street elevations already have a mullion and a transom.
+      if (joinery && !stack && (!street || single)) {
+        if (single) k.box(x, y, 0.078, width, 0.062, 0.073, chalk)
+        else k.box(x, y, 0.081, 0.108, height, 0.08, chalk)
+      }
       if (!street) continue
       k.box(x, y + height / 2 + 0.047, 0.044, width + 0.237, 0.163, 0.156, stack ? sill : chalk)
       if (!single) {

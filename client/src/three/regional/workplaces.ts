@@ -1,7 +1,9 @@
 import type { Feature, Vec2 } from '../../geo'
+import { plainSash } from '../blocks/sashWindow'
 import type { Elevation } from '../blocks/types'
 import type { Kit } from '../kit'
 import type { StreetElevation } from './groundFloor'
+import { shallowDisplay } from '../blocks/shopDisplays'
 
 // The survey fixes the shell. These profiles estimate bays, paint, joinery
 // and service elevations. Map names alone are not evidence for shop signs.
@@ -334,7 +336,7 @@ function entrance(k: Kit, x: number, w: number, trim: string, reveal = 0, step =
   k.box(x, step + height - 0.014, 0.112 + reveal, w + 0.094, 0.095, 0.21, trim)
 }
 
-function upperWindows(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean, ground: number) {
+function upperWindows(k: Kit, plan: Plan, { w, h, joinery }: StreetElevation, front: boolean, ground: number) {
   const { kind, floors } = plan,
     shopRow = kind === 'parade',
     hotel = kind === 'hotel'
@@ -349,7 +351,17 @@ function upperWindows(k: Kit, plan: Plan, { w, h }: Elevation, front: boolean, g
       const height = pitch * (shopRow && i === 2 ? 0.482 : 0.581),
         y = sill + height / 2
       if (front) k.box(x, y, 0.015, width + 0.176, height + 0.168, 0.109, hotel ? bronze : cream)
-      k.box(x, y, front ? 0.073 : 0.021, width, height, 0.056, hotel ? 'glass:#7a8e98' : 'sash:#f5eada')
+      if (joinery && !hotel && !front) plainSash(k, x, y, 0.005, width, height)
+      else
+        k.box(
+          x,
+          y,
+          front ? 0.073 : 0.021,
+          width,
+          height,
+          0.056,
+          hotel || joinery ? 'glass:#7a8e98' : 'sash:#f5eada'
+        )
       k.box(x, sill - 0.074, 0.063, width + 0.257, 0.142, 0.234, cream)
       if (!front) continue
       k.box(x, y, 0.111, width, 0.067, 0.069, hotel ? bronze : '#eee9d7')
@@ -394,7 +406,9 @@ function display(k: Kit, plan: Plan, face: StreetElevation, height: number, fron
   k.box(0, head, 0.102, w, 0.069, 0.201, bronze)
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5 - n / 2) * bay
-    k.box(x, (sill + head) / 2, 0.044, bay - 0.14, head - sill, 0.127, fill)
+    if (face.joinery && kind === 'shop') {
+      k.at(x, sill, 0, 0, () => shallowDisplay(k, bay - 0.14, head - sill, i))
+    } else k.box(x, (sill + head) / 2, 0.044, bay - 0.14, head - sill, 0.127, fill)
     k.box(x, head - 0.414, 0.125, bay - 0.17, 0.068, 0.073, trim)
     const lights = Math.max(2, Math.round(bay / (inn ? 0.926 : 1.594)))
     for (let j = 1; j < lights; j++)
@@ -843,7 +857,8 @@ export function paintWorkplace(k: Kit, plan: Plan, face: StreetElevation, facade
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5 - n / 2) * bay,
         width = Math.min(bay * 0.561, 1.427)
-      k.box(x, ground * 0.53, 0.024, width, ground * 0.527, 0.073, 'sash:#e5decd')
+      if (face.joinery) plainSash(k, x, ground * 0.53, 0.005, width, ground * 0.527)
+      else k.box(x, ground * 0.53, 0.024, width, ground * 0.527, 0.073, 'sash:#e5decd')
       k.box(x, ground * 0.266, 0.048, width + 0.224, 0.117, 0.188, cream)
     }
   }

@@ -1,4 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
+import { plainSash } from '../blocks/sashWindow'
 import type { StreetElevation } from './groundFloor'
 import type { Kit } from '../kit'
 
@@ -175,7 +176,12 @@ function glazedRange(k: Kit, { kind, floors }: Plan, w: number, h: number, front
   }
 }
 
-export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw, ground }: StreetElevation, facade: boolean) {
+export function paintInstitution(
+  k: Kit,
+  plan: Plan,
+  { w, h, yaw, ground, joinery }: StreetElevation,
+  facade: boolean
+) {
   const { kind, floors } = plan
   const home = kind === 'residence',
     school = kind === 'classroom',
@@ -228,21 +234,23 @@ export function paintInstitution(k: Kit, plan: Plan, { w, h, yaw, ground }: Stre
         !i && slope ? slope.sill(x, width) : i === 1 && j === door && step > 0 ? step + 2.78 : 0
       )
       if (slope && top - sill < 0.4) continue
-      k.box(
-        x,
-        (sill + top) / 2,
-        0.028,
-        width,
-        top - sill,
-        0.086,
-        home ? 'sash:#f4ecda' : terracotta ? pane : 'lattice:#efe6d0'
-      )
+      if (joinery && !terracotta) plainSash(k, x, (sill + top) / 2, 0.005, width, top - sill)
+      else
+        k.box(
+          x,
+          (sill + top) / 2,
+          0.028,
+          width,
+          top - sill,
+          0.086,
+          home ? 'sash:#f4ecda' : terracotta ? pane : 'lattice:#efe6d0'
+        )
       k.box(x, sill, 0.057, width + 0.18, 0.116, 0.234, terracotta ? silver : light)
       if (terracotta) {
         k.box(x + width * 0.4, (sill + top) / 2, 0.084, width * 0.22, top - sill, 0.116, silver)
         k.box(x, top, 0.132, width + 0.04, 0.11, 0.34, silver)
         k.box(x - width * 0.11, sill + 0.44, 0.071, width * 0.78, i ? 0.87 : 0.058, 0.052, silver)
-      } else if (school || (facade && !home)) {
+      } else if (school || ((facade || joinery) && !home)) {
         k.box(x, (sill + top) / 2, 0.066, 0.091, top - sill, 0.098, light)
       } else if (facade) k.box(x, top + 0.07, 0.032, width + 0.22, 0.15, 0.148, 'brick:#c19077')
     }

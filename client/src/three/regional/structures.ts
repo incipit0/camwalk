@@ -279,13 +279,14 @@ function street(
       if (ground && height < 0.4) continue
       const y = centre + (full - height) / 2
       k.box(x, y, 0.034, width + 0.123, height + 0.116, 0.122, joinery)
-      k.box(x, y, 0.101, width, height, 0.039, front ? panes : 'sash:#d8d4c4')
+      k.box(x, y, 0.101, width, height, 0.039, front || face.joinery ? panes : 'sash:#d8d4c4')
       k.box(x, y - height / 2 - 0.068, 0.082, width + 0.287, 0.133, 0.226, coping)
+      if (!front && !face.joinery) continue
+      k.box(x, y + height * 0.19, 0.137, width, 0.052, 0.063, joinery)
       if (!front) continue
       const divisions = range ? 3 : 2
       for (let j = 1; j < divisions; j++)
         k.box(x + (j / divisions - 0.5) * width, y, 0.136, 0.061, height, 0.063, joinery)
-      k.box(x, y + height * 0.19, 0.137, width, 0.052, 0.063, joinery)
       k.box(x, y + height / 2 + 0.097, 0.071, width + 0.265, 0.144, 0.181, pale)
     }
   }

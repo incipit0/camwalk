@@ -3,7 +3,11 @@ import type { Elevation } from '../blocks/types'
 import type { wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
 
-export type StreetElevation = Elevation & { ground?: ReturnType<typeof groundFloor> }
+export type StreetElevation = Elevation & {
+  ground?: ReturnType<typeof groundFloor>
+  /** Reuse this opening plan with modelled glazing on all returns. */
+  joinery?: boolean
+}
 
 // Keep the upper storeys and lintels level. Only shorten a ground-floor
 // light where the hill would reach its sill. Set out the sill in whole
