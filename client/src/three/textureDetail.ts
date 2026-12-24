@@ -10,7 +10,7 @@ import type {
   WebGLRenderer,
 } from 'three'
 import { detailScale } from './zoom'
-import { detailUpload, openingUploads, savedPreview } from './firstUpload'
+import { detailUpload, openingUploads, prepareThumbnail, savedPreview } from './firstUpload'
 import { foreground, openingPhotos, photoCrops, previewURL, replayablePhoto, textureURL } from './textureURL'
 
 // The same texture can be used by hundreds of meshes in several districts.
@@ -92,6 +92,7 @@ export function setPhotoActive(map: Texture, active: boolean) {
 }
 
 export function clearDormantPhotos() {
+  dropThumbnail()
   // Detached loader textures are outside both the scene and materials.maps.
   // Drop their old GL listeners on context loss or when the walk ends.
   for (const map of dormant.keys()) if (!map.userData.shared) map.dispose()
@@ -279,6 +280,32 @@ type Projection = { bounds: Box3; distantSince?: number }
 type Destination = { x: number; z: number }
 const projections = new Map<Texture, Projection>()
 
+type Thumbnail = { map: Texture; ready: boolean; bitmap?: ImageBitmap }
+let thumbnail: Thumbnail | undefined
+
+function dropThumbnail() {
+  thumbnail?.bitmap?.close()
+  thumbnail = undefined
+}
+
+// Keep the full photograph until the next sample confirms the same
+// choice. A turn or a second jump can change it while the worker runs.
+function prepareRelease(map: Texture, image: HTMLImageElement) {
+  if (thumbnail?.map !== map) {
+    dropThumbnail()
+    const request = prepareThumbnail(image)
+    if (!request) return
+    const choice: Thumbnail = { map, ready: false }
+    thumbnail = choice
+    void request.then((bitmap) => {
+      if (thumbnail !== choice) return bitmap?.close()
+      choice.bitmap = bitmap
+      choice.ready = true
+    })
+  }
+  return thumbnail
+}
+
 // The Chapel, Parade and market stay mounted for the whole walk. Only copy
 // their bounds, never keep the source geometry alive here.
 export function trackProjection(map: Texture, geometry: BufferGeometry, level = 0) {
@@ -289,6 +316,7 @@ export function trackProjection(map: Texture, geometry: BufferGeometry, level = 
   bounds.max.y += level
   projections.set(map, { bounds })
   return () => {
+    if (thumbnail?.map === map) dropThumbnail()
     projections.delete(map)
   }
 }
@@ -329,18 +357,25 @@ function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, targe
     entry.distantSince ??= now
     if (released || now - entry.distantSince < 6000) continue
     released = true
+    const chosen = prepareRelease(map, preview)
+    if (chosen && !chosen.ready) continue
     entry.distantSince = undefined
     // Both images cover exactly the same crop. Keep all material and
     // texture identities, and never expose a pending or blank surface.
     map.dispose()
-    map.image = preview
+    map.image = chosen?.bitmap ?? preview
     map.needsUpdate = true
-    // Upload this small image in the same staggered slot. Otherwise a
-    // single turn can make several visible and stall on their transfers.
-    if (!gl.getContext().isContextLost()) gl.initTexture(map)
+    // Keep the ordinary HTML image for recovery on context restore.
+    try {
+      if (!gl.getContext().isContextLost()) gl.initTexture(map)
+    } finally {
+      map.image = preview
+      dropThumbnail()
+    }
     pending.set(map, { map, file: map.name, score: 0, missing: false, original: false, retryAt: 0 })
     refreshAt = 0
   }
+  if (!released && thumbnail) dropThumbnail()
 }
 
 // Sample the main camera's actual submissions after Optics. Shadow, river

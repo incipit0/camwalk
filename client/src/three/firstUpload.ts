@@ -1,11 +1,40 @@
 import type { Texture, WebGLRenderer } from 'three'
 import { BitmapDecoder } from './bitmapDecoder'
-import { foreground, photoCrops, preparedTextures, previewURL, replayablePhoto } from './textureURL'
+import {
+  foreground,
+  openingPhotos,
+  photoCrops,
+  preparedTextures,
+  previewURL,
+  replayablePhoto,
+} from './textureURL'
 
 // These few permanent elevations can return to their thumbnail while
 // away. Retain the compressed response in memory, including uncropped
 // originals. Only hashed builds are eligible for persistent storage.
 const sources = new WeakMap<Texture, { url: string; blob: Blob; preview: HTMLImageElement }>()
+
+async function fetchImage(url: string, init: RequestInit) {
+  const response = await fetch(url, init)
+  if (!response.ok) return
+  const retain = !/no-store/i.test(response.headers.get('Cache-Control') ?? '')
+  return { blob: await response.blob(), retain }
+}
+
+const bitmapOptions: ImageBitmapOptions = {
+  imageOrientation: 'flipY',
+  colorSpaceConversion: 'none',
+  premultiplyAlpha: 'none',
+}
+
+// A browser can discard the decoded pixels before a preview is needed
+// again. Retain the compressed bytes of just the seven opening previews
+// so we can decode one in the existing worker without a second request.
+const thumbnails = new WeakMap<HTMLImageElement, Blob>()
+export function prepareThumbnail(image: HTMLImageElement) {
+  const blob = thumbnails.get(image)
+  if (blob && active?.renderer) return active.decoder.decode(blob, bitmapOptions)
+}
 
 export function savedPreview(map: Texture) {
   return sources.get(map)?.preview
@@ -76,11 +105,7 @@ class Uploads {
     this.check(signal)
     // The connection can drop after the headers, during blob(). A real
     // HTTP miss still takes the original path immediately.
-    const download = async () => {
-      const response = await fetch(url, { cache: prepared ? 'force-cache' : 'default', signal })
-      if (!response.ok) return
-      return { blob: await response.blob(), headers: response.headers }
-    }
+    const download = () => fetchImage(url, { cache: prepared ? 'force-cache' : 'default', signal })
     const result = await download().catch(async (error) => {
       if (!prepared) throw error
       this.check(signal)
@@ -89,8 +114,7 @@ class Uploads {
       return download()
     })
     if (!result) throw new Error('Unavailable texture ' + url)
-    const { blob, headers } = result
-    const retain = !/no-store/i.test(headers.get('Cache-Control') ?? '')
+    const { blob, retain } = result
     await upload(blob, retain)
     if (cache && retain) {
       void cache.put(url, new Response(blob)).catch(() => {})
@@ -108,6 +132,11 @@ class Uploads {
     // Chrome can queue them behind megabytes of full-size photographs.
     image.fetchPriority = 'high'
     await new Promise<void>((resolve, reject) => {
+      const request =
+        openingPhotos.has(map.name) && typeof Worker !== 'undefined' && typeof createImageBitmap === 'function'
+          ? new AbortController()
+          : undefined
+      let local: string | undefined
       let retry: ReturnType<typeof setTimeout> | undefined
       // Bound the network wait only. The main thread can still be building
       // the city or decoding other photos after the bytes have arrived.
@@ -121,6 +150,8 @@ class Uploads {
       function finish(error?: unknown) {
         clearTimeout(timeout)
         clearTimeout(retry)
+        request?.abort()
+        if (local) URL.revokeObjectURL(local)
         signal.removeEventListener('abort', abort)
         image.onload = image.onerror = null
         if (error) reject(error)
@@ -133,14 +164,31 @@ class Uploads {
       image.onload = () => finish()
       // A failed batch of thumbnails would otherwise request full photos
       // across several streets. Retry once within the same deadline.
-      image.onerror = () => {
+      const retryImage = () => {
+        thumbnails.delete(image)
         if (retry !== undefined) return finish(new Error('Unavailable preview ' + url))
         retry = setTimeout(() => {
           image.src = url
         }, retryDelay())
       }
+      async function fetchPreview(stop: AbortSignal) {
+        // Let the tree <img> requests dispatch first. They gate the
+        // physics world and a synchronous fetch can jump their queue.
+        await Promise.resolve()
+        const result = await fetchImage(url, { signal: stop, priority: 'high' })
+        if (stop.aborted) return
+        if (!result) return retryImage()
+        local = URL.createObjectURL(result.blob)
+        if (result.retain) thumbnails.set(image, result.blob)
+        image.src = local
+      }
+      image.onerror = retryImage
       signal.addEventListener('abort', abort, { once: true })
-      image.src = url
+      if (!request) image.src = url
+      else
+        void fetchPreview(request.signal).catch(() => {
+          if (!request.signal.aborted) retryImage()
+        })
     })
     return this.decode(map, signal, async () => {
       await image.decode?.()
@@ -198,17 +246,12 @@ class Uploads {
         })
         if (this.renderer && typeof createImageBitmap === 'function') {
           try {
-            const options: ImageBitmapOptions = {
-              imageOrientation: 'flipY',
-              colorSpaceConversion: 'none',
-              premultiplyAlpha: 'none',
-            }
             // A worker download must never gate the opening. After controls
             // are ready, keep the heavy decodes off the animation thread.
-            if (!this.opening) bitmap = await this.decoder.decode(blob, options)
+            if (!this.opening) bitmap = await this.decoder.decode(blob, bitmapOptions)
             if (!bitmap && this.renderer) {
               this.check(signal)
-              bitmap = await createImageBitmap(blob, options)
+              bitmap = await createImageBitmap(blob, bitmapOptions)
             }
           } catch {
             // The browser may reject the bitmap options for this image.
