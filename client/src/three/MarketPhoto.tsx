@@ -265,59 +265,7 @@ function marketHouse() {
 
 // Bring forward the main surfaces that materially affect parallax at
 // street level, particularly the projecting porch and iron balcony.
-// The corner has two distinct façades. Coordinates refer to 576 × 768
-// and 960 × 768 reference frames respectively, before projection.
-const trinity: Wall = [
-  [34.4, -177.24],
-  [34.79, -173.18],
-]
-const marketReturn: Wall = [trinity[1], [49.66, -174.43]]
-const next: Wall = [marketReturn[1], [60.07, -175.3]]
-function trinityWindows() {
-  const p = new Panels(576, 768)
-  p.level = marketLevel(trinity)
-  p.patch(trinity, 0, 1, 3.08, 9.59, [148, 84, 433, 78, 464, 495, 124, 501], 0.134)
-  return p.geometry()
-}
-function pressShop() {
-  const p = new Panels(960, 768)
-  p.level = marketLevel(trinity)
-  p.patch(trinity, 0, 1, 0, 3.085, [239, 558, 399, 527, 397, 749, 247, 715], 0.134)
-  p.patch(marketReturn, 0, 1, 3.08, 9.59, [401, 55, 766, 370, 772, 584, 399, 527])
-  p.patch(marketReturn, 0, 1, 0, 3.085, [399, 527, 772, 584, 763, 689, 397, 749])
-  // Continue along St Mary's Street to the adjoining shop.
-  p.level = marketLevel(next)
-  p.patch(next, 0, 1, 3.1, 10.59, [773, 373, 850, 422, 857, 582, 777, 574])
-  // Omit the part of the display obscured by a passer-by.
-  p.patch(next, 0, 1, 0, 3.11, [802, 580, 857, 585, 859, 665, 811, 676])
-  return p.geometry()
-}
 function detail(k: Kit) {
-  for (const line of [trinity, marketReturn]) {
-    const [a, b] = line,
-      w = length(a, b)
-    k.at(a[0], marketLevel(line), a[1], yawOf(a, b), () => {
-      for (const y of [3.076, 8.859, 9.561])
-        k.box(w / 2, y, 0.139, w + 0.124, 0.097, 0.244, y === 3.076 ? '#f6f0e6' : '#76665a')
-      const bays = w > 6 ? 7 : 2
-      for (let i = 0; i < bays; i++) {
-        const x = (w * (0.5 + i)) / bays
-        k.box(x, 6.557, 0.143, 1.04, 0.061, 0.178, '#f3ebdb')
-        k.box(x, 3.207, 0.154, 1.02, 0.131, 0.227, '#333130')
-        for (let j = 0; j < 7; j++) {
-          k.ball(x + j * 0.126 - 0.38, 3.343, 0.214, 0.126, 0.151, 0.12, j % 2 ? '#233922' : '#354426')
-          k.ball(x + j * 0.126 - 0.37, 3.418, 0.329, 0.042, 0.039, 0.036, j % 2 ? '#fffad1' : '#b74a43')
-        }
-      }
-      if (w > 6) {
-        for (let j = 1; j < 7; j++) k.box((w * j) / 7, 1.18, 0.076, 0.103, 2.379, 0.14, '#eee7de')
-        k.sign(0.869, 3.485, 0.146, 1.382, 0.289, 'ST MARY’S STREET', '#eee9dc', '#372c26')
-      } else {
-        k.cyl(0.226, 4.621, 0.347, 0.103, 0.103, 1.498, '!#fff5e1', 14)
-        for (const y of [3.85, 5.391]) k.box(0.226, y, 0.215, 0.243, 0.123, 0.507, 'metal:#53462f')
-      }
-    })
-  }
   const limestone = 'stone:#cfbfa9',
     iron = 'metal:#283435'
   for (const [i, line] of wings.entries()) {
@@ -429,8 +377,6 @@ const marketLevel = frontageLevels({
   w1211948488: [shops[0]],
   w1211948487: [shops[1]],
   w1211951054: [shops[2]],
-  w1099847939: [trinity, marketReturn],
-  w1099847940: [next],
   w1211948491: [east[0]],
   w1211948490: [east[1]],
   w1211948489: [east[2]],
@@ -616,8 +562,6 @@ const sources = [
   { url: '/market-photo/guildhall.webp', surface: guildhall, exposure: 1.38 },
   { url: '/market-photo/1-3.webp', surface: marketHill, exposure: 0.78 },
   { url: '/market-photo/12.webp', surface: marketHouse, exposure: 0.83 },
-  { url: '/senate/trinity.jpg', surface: trinityWindows, exposure: 1.36 },
-  { url: '/senate/shop.jpg', surface: pressShop, exposure: 0.94 },
 ]
 function Elevation({ url, surface, exposure }: (typeof sources)[number]) {
   const map = photo(url, 'opening')

@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "3 Trinity Street",
+      "address": "3 Trinity Street",
+      "source": "https://commons.wikimedia.org/wiki/File:1331907_II_3,_TRINITY_STREET_Cambridge_20260523_0001.jpg",
+      "windows": "Recessed green door beside Giles & Co, two lower sashes above a dark vented base, three openings per upper row with a smaller pane pattern towards the top and a Trinity Street plate. See docs/press-corner.md."
+    }
+  ],
+  "issues": [
+    "Only the street-facing windows and door are documented. The rear roof is approximate. No tenant has been assigned."
+  ],
+  "lastVerified": "2026-12-24"
+}

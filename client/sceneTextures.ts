@@ -218,8 +218,6 @@ export function sceneTextures(): Plugin {
         '/market-photo/1-3.webp',
         '/memorials/hitcham.jpg',
         '/memorials/marlowe.jpg',
-        '/senate/shop.jpg',
-        '/senate/trinity.jpg',
         // Across the Cam these elevations can enter a reflection long
         // before the player turns towards them or gets close to the bank.
         ...['lodge', 'essex', 'tower', 'bridge', 'range'].map((name) => '/queens/' + name + '.jpg'),

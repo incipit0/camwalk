@@ -548,8 +548,6 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
             (ref === 'SID019' && Math.cos(yaw) < -0.75))
         )
           return
-        if (b.id === 'w1099847939' && (Math.sin(yaw) < -0.89 || Math.cos(yaw) > 0.89)) return
-        if (b.id === 'w1099847940' && Math.cos(yaw) > 0.89) return
         if (['w1211948489', 'w1211948490', 'w1211948491'].includes(b.id) && Math.sin(yaw) < -0.9 && w > 4.8)
           return
         if (

@@ -19,9 +19,9 @@ import {
   sheet,
   slate,
   type Opening,
-  type Point,
 } from './botolphMasonry'
 import { cafeRoof, pembrokeCafe } from './pembrokeCafe'
+import { roofHeight, type Pitch } from './roofPitches'
 import type { BuildingDetail } from './types'
 
 const white = '#ece9de',
@@ -170,30 +170,6 @@ function yard(k: Kit, w: number, base: number) {
   k.box(0, 2.56, 0.04, w + 0.075, 0.103, 0.252, '#696c5e')
 }
 
-type Pitch = [Point, Point, Point]
-
-// The catalogue's single roof height would conceal most of the sky over
-// the café. Follow the actual slopes for sight lines through this outline.
-function roofHeight(level: number, pitches: Pitch[]) {
-  return (x: number, z: number) => {
-    for (const [a, b, c] of pitches) {
-      const dx = x - a[0],
-        dz = z - a[2]
-      const u = b[0] - a[0],
-        v = b[2] - a[2],
-        s = c[0] - a[0],
-        t = c[2] - a[2]
-      const det = u * t - v * s
-      const f = (dx * t - dz * s) / det,
-        g = (dz * u - dx * v) / det
-      if (f >= -1e-6 && g >= -1e-6 && f + g <= 1.000001)
-        return level + a[1] + f * (b[1] - a[1]) + g * (c[1] - a[1])
-    }
-    // Only the yard between the ranges has no roof.
-    return level + 2.61
-  }
-}
-
 export default {
   id: 'w149032864',
   name: 'Chris Adams House · 17 Botolph Lane',
@@ -265,7 +241,7 @@ export default {
     sheet(k, flat[0], flat[1], flat[2], flat[3], '#7e807c')
     if (k.scope === 'district') {
       pitches.push([flat[0], flat[1], flat[2]], [flat[0], flat[2], flat[3]])
-      roofProfiles.set(site, roofHeight(foundationLevel(site), pitches))
+      roofProfiles.set(site, roofHeight(foundationLevel(site), pitches, 2.61))
     }
     const [x, z] = mix(east, west, 0.936)
     k.at(x, 0, z, yawOf(p[2], p[1]), () => {

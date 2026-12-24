@@ -367,13 +367,6 @@ export const landmarks = [
     aliases: ['silver st', 'queens college silver street', 'queens college south range'],
   },
   {
-    name: 'Cambridge University Press Bookshop',
-    pos: [29.7, -164.1],
-    view: [37.4, -175.5],
-    pitch: 0.194,
-    aliases: ['university press', 'bookshop', 'cambridge university press', '1 trinity street'],
-  },
-  {
     name: 'King’s Parade shops',
     pos: [6, -26.5],
     view: [14, -18],

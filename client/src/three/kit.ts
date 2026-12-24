@@ -656,11 +656,16 @@ export class Kit {
       this.signs.set(key, material)
     }
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
-    mesh.userData.sign = true
-    mesh.receiveShadow = true
     mesh.rotation.y = yaw
     if (style?.vertical) mesh.rotateZ(-Math.PI / 2)
     mesh.position.set(x, y, z)
+    this.mountSign(mesh)
+  }
+  // A wall can also share one print sheet across several panels.
+  // Keep the same local +Z front, culling and export path as a sign.
+  mountSign(mesh: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>) {
+    mesh.userData.sign = true
+    mesh.receiveShadow = true
     mesh.applyMatrix4(this.base)
     mesh.position.y += this.level === true ? terrainHeight(mesh.position.x, mesh.position.z) : this.level
     this.root.add(mesh)

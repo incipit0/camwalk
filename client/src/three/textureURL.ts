@@ -52,9 +52,7 @@ export function replayablePhoto(file: string) {
     openingPhotos.has(file) ||
     file.startsWith('/parade-photo/') ||
     file.startsWith('/market-hill/') ||
-    file === '/market-photo/1-3.webp' ||
-    file === '/senate/trinity.jpg' ||
-    file === '/senate/shop.jpg'
+    file === '/market-photo/1-3.webp'
   )
 }
 
@@ -145,8 +143,6 @@ export const photoSizes: Record<string, [number, number]> = {
   '/materials/comfy_cafe.jpg': [3072, 1536],
   '/materials/decor_shop.jpg': [3072, 1536],
   '/materials/phone_shop.jpg': [3072, 1536],
-  '/senate/trinity.jpg': [1152, 1536],
-  '/senate/shop.jpg': [2160, 1728],
   '/benet/eagle.jpg': [2304, 1728],
 }
 export const roomExposures: Record<string, number> = {

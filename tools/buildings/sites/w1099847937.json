@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "2 Trinity Street",
+      "address": "2 Trinity Street",
+      "source": "https://commons.wikimedia.org/wiki/File:1126060_II_2,_TRINITY_STREET_Cambridge_20260523_0001.jpg",
+      "windows": "The Press displays continue along the bend. A diamond lattice door stands between the northern display and the other two. Three uneven upper bays with pediments, planted guards, railings and a parapet. See docs/press-corner.md."
+    }
+  ],
+  "issues": [
+    "The joinery follows the street view from 23 May 2026. The internal connection to the corner shop and the rear courtyard are uncertain."
+  ],
+  "lastVerified": "2026-12-24"
+}

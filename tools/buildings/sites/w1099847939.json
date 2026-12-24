@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge University Press Bookshop",
+      "address": "1 Trinity Street",
+      "source": "https://commons.wikimedia.org/wiki/File:1331906_II_1,_TRINITY_STREET_Cambridge_20260523_0001.jpg",
+      "windows": "Two bays above the segmental arch on Trinity Street. Seven arched displays, two rows of sashes with baskets or iron guards and four dormers along St Mary’s Street. See the dated views and listing in docs/press-corner.md."
+    }
+  ],
+  "issues": [
+    "The listed description and the street photographs differ on the numbers of windows and dormers. Follow the visible faces. The plaque, displays, books and interior are interpretations."
+  ],
+  "lastVerified": "2026-12-24"
+}
