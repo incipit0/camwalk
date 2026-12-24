@@ -169,16 +169,20 @@
       font: 600 19px/1.5 system-ui;
       display: block;
     }
-    #roads {
-      max-height: 126px;
-      overflow: auto;
-      font-size: 13px;
-      margin-top: 6px;
+    #feature {
+      height: 118px;
     }
-    #roads p {
-      margin: 0;
-      padding: 3px 0;
-      border-top: 1px solid #e0e4dc;
+    #name {
+      overflow-wrap: anywhere;
+    }
+    #reserve {
+      margin: 8px 0 0;
+      font-size: 13px;
+    }
+    #draft:not([hidden]) {
+      display: inline-block;
+      margin-top: 6px;
+      font-weight: 600;
     }
     @media (max-width: 830px) {
       main {
@@ -215,28 +219,29 @@
     <section>
       <nav>
         <div><button id="city">Overview</button> <button id="local">Selected area</button></div>
-        <small>Choose a square or search by street</small>
+        <small>Choose a square or search by place</small>
       </nav>
       <canvas aria-label="Regional ownership map. Use the batch list to select a square by keyboard."></canvas>
       <div class="key"><span id="legend"></span><span>Dashed boundary · playable area</span></div>
     </section>
     <aside>
-      <label for="find">Find a street, full ID or batch</label>
-      <input id="find" type="search" placeholder="Try Gwydir Street or w134757107" autocomplete="off" />
+      <label for="find">Find a place, full ID or batch</label>
+      <input id="find" type="search" placeholder="Try St Edmund’s College or w147318813" autocomplete="off" />
       <output id="total" aria-live="polite"></output>
-      <select id="list" size="6" aria-label="Matching batches"></select>
+      <select id="list" size="4" aria-label="Matching batches"></select>
       <div id="detail" aria-live="polite">
         <strong id="batch"></strong>
         <h2 id="name"></h2>
         <p id="scope"></p>
         <code id="command"></code>
-        <p>
-          <small
-            >Run at the repository root for the complete write list and a separate sheet of nearby features to
-            review.</small
-          >
+        <p><small>Run at the repository root for this batch and its review list.</small></p>
+        <label for="feature">Buildings and ways</label>
+        <select id="feature" size="4"></select>
+        <p id="reserve">
+          Check <a id="issues" target="_blank" rel="noopener">issues</a> and
+          <a id="prs" target="_blank" rel="noopener">pull requests</a> for this batch on GitHub.
+          <a id="draft" target="_blank" rel="noopener" hidden>Draft a reservation</a>
         </p>
-        <div id="roads"></div>
       </div>
     </aside>
   </main>
@@ -250,19 +255,23 @@
       <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></span
     >
   </footer>
-  <script>
-    const { groups, features, water, roads, boundary, size, commit } = /*MAP*/ null
+  <script type="module">
+    /* SEARCH */
+    const { groups, features: packed, water, roads, boundary, size, commit } = /*MAP*/ null
     const $ = (id) => document.getElementById(id)
     const canvas = document.querySelector('canvas'),
       ctx = canvas.getContext('2d')
     const byId = new Map(groups.map((g) => [g.id, g]))
     for (const g of groups) g.rows = []
-    for (const r of features) {
-      byId.get(r[0]).rows.push(r)
-      const x = r[3].map((p) => p[0]),
-        z = r[3].map((p) => p[1])
-      r.push([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)])
-    }
+    const features = packed.map(([owner, id, building, path, holes, labels]) => {
+      const x = path.map((p) => p[0]),
+        z = path.map((p) => p[1])
+      const bounds = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]
+      const name = labels[0] || (building ? 'Unnamed building' : 'Unnamed way')
+      const row = { owner, id, building, path, holes, labels, bounds, name }
+      byId.get(owner).rows.push(row)
+      return row
+    })
     for (const [label, count] of [
       ['Batches', groups.length],
       ['Buildings', groups.reduce((n, g) => n + g.buildings, 0)],
@@ -276,11 +285,25 @@
     }
     $('revision').textContent = commit
     const list = $('list')
+    const feature = $('feature')
+    const repo = 'https://github.com/jizhang495/camwalk/'
+    let selected, match
     let current,
       local = false,
       originX,
       originZ,
       scale
+    function trace(path, closed, holes) {
+      ctx.beginPath()
+      for (const [x, y] of path) ctx.lineTo(x, y)
+      if (!closed) return
+      ctx.closePath()
+      for (const ring of holes) {
+        ctx.moveTo(...ring[0])
+        for (const [x, y] of ring) ctx.lineTo(x, y)
+        ctx.closePath()
+      }
+    }
     function draw() {
       const w = canvas.clientWidth,
         h = canvas.clientHeight,
@@ -289,7 +312,7 @@
       canvas.height = h * dpr
       const focus = local && current
       const points = focus
-        ? [[current.x, current.z], [current.x + size, current.z + size], ...current.rows.flatMap((r) => r[3])]
+        ? [[current.x, current.z], [current.x + size, current.z + size], ...current.rows.flatMap((r) => r.path)]
         : groups.flatMap((g) => [
             [g.x, g.z],
             [g.x + size, g.z + size],
@@ -307,15 +330,8 @@
       ctx.translate(originX, originZ)
       ctx.scale(scale, scale)
       function line(path, fill, stroke, width = 1, holes = []) {
-        ctx.beginPath()
-        for (const [x, y] of path) ctx.lineTo(x, y)
+        trace(path, fill, holes)
         if (fill) {
-          ctx.closePath()
-          for (const ring of holes) {
-            ctx.moveTo(...ring[0])
-            for (const [x, y] of ring) ctx.lineTo(x, y)
-            ctx.closePath()
-          }
           ctx.fillStyle = fill
           ctx.fill('evenodd')
         }
@@ -345,8 +361,14 @@
       }
       for (const path of water) line(path, '#83bbcf', null)
       for (const path of roads) line(path, null, '#ffffffc9', focus ? 4 : 0.7)
-      for (const [id, , building, path, holes, [x, z, u, v]] of features) {
-        const own = current?.id === id
+      for (const {
+        owner,
+        building,
+        path,
+        holes,
+        bounds: [x, z, u, v],
+      } of features) {
+        const own = current?.id === owner
         if (building && !focus) continue
         if (
           focus &&
@@ -360,6 +382,10 @@
         if (building) line(path, own ? '#23685c' : '#c5d0c7', own ? '#184c41' : '#91a79b', 0.7, holes)
         else line(path, null, own ? '#ae491d' : focus ? '#b3c2b4' : '#526b605c', own ? 3 : focus ? 2 : 0.65)
       }
+      if (focus && selected) {
+        const { building, path, holes } = selected
+        line(path, building ? '#ffcb57' : null, '#542772', building ? 2.5 : 5, holes)
+      }
       ctx.setLineDash([5 / scale, 3 / scale])
       line([...boundary, boundary[0]], null, '#153d36', 1.4)
       ctx.setLineDash([])
@@ -369,13 +395,41 @@
         ctx.strokeRect(current.x, current.z, size, size)
       }
       $('legend').textContent = focus
-        ? 'Green footprints and orange ways belong to this batch.'
+        ? selected
+          ? 'Purple outline · ' + selected.id
+          : 'Select a green building or an orange way.'
         : 'Darker green · more assigned features'
       $('city').setAttribute('aria-pressed', !focus ? 'true' : 'false')
       $('local').setAttribute('aria-pressed', focus ? 'true' : 'false')
     }
     function count(n, what) {
       return n + ' ' + what + (n === 1 ? '' : 's')
+    }
+    function selectFeature(row) {
+      selected = row
+      feature.value = row?.id ?? ''
+      $('name').textContent = row?.name || current.labels.join(' · ') || 'Batch ' + current.id
+      history.replaceState(null, '', '#' + (row?.id ?? current.id))
+      $('draft').hidden = !row
+      if (row) {
+        const { id, labels, building } = row
+        const title = [current.id, labels[0] || (building ? 'Building' : 'Way'), id].join(' · ')
+        const body = [
+          'Base: ' + commit,
+          'Batch: ' + current.id,
+          'Editing: ' + id,
+          '',
+          'Planned work:',
+          'Neighbours to check:',
+        ].join('\n')
+        $('draft').textContent = 'Draft a reservation for ' + id
+        $('draft').href = repo + 'issues/new?' + new URLSearchParams({ title, body })
+      }
+    }
+    feature.onchange = () => {
+      selectFeature(current.rows.find((r) => r.id === feature.value))
+      local = true
+      draw()
     }
     function pick(id, zoom) {
       current = byId.get(id)
@@ -384,9 +438,8 @@
       $('local').disabled = !current
       if (!current) history.replaceState(null, '', location.href.split('#')[0])
       if (current) {
-        const { labels, buildings, roads, inside, rows } = current
+        const { buildings, roads, inside, rows } = current
         $('batch').textContent = id + ' · ' + size + ' m'
-        $('name').textContent = labels.join(' · ') || 'Batch ' + id
         $('scope').textContent =
           count(buildings, 'building') +
           ' · ' +
@@ -395,33 +448,31 @@
           count(inside, 'anchor') +
           ' inside the playable boundary'
         $('command').textContent = 'npm run districts -- --batch ' + id
-        $('roads').replaceChildren()
-        for (const [, name, building] of rows) {
-          if (building && !name.includes(' · ')) continue
-          const row = document.createElement('p')
-          row.textContent = name
-          $('roads').append(row)
-        }
+        const hits = rows.filter(match)
+        const ordered = [...new Set([...hits, ...rows])]
+        feature.replaceChildren(...ordered.map(({ id, name }) => new Option(id + ' · ' + name, id)))
+        selectFeature(hits[0])
+        $('issues').href = repo + 'issues?' + new URLSearchParams({ q: 'is:open is:issue "' + id + '"' })
+        $('prs').href = repo + 'pulls?' + new URLSearchParams({ q: 'is:open is:pr "' + id + '"' })
         list.value = id
-        history.replaceState(null, '', '#' + id)
       }
       draw()
     }
     function search(prefer, zoom) {
       const q = $('find').value.trim().toLowerCase()
-      const matches = groups.filter(
-        (g) =>
-          !q ||
-          g.id === q ||
-          g.rows.some((r) =>
-            /^[rw]\d+(\.\d+)?$/.test(q) ? r[1].split(' ')[0] === q : r[1].toLowerCase().includes(q)
-          )
-      )
+      const filter = featureFilter(q)
+      match = ({ id, labels }) => filter(id, labels)
+      const matches = groups.filter((g) => !q || g.id === q || g.rows.some(match))
+      list.size = Math.max(2, Math.min(4, matches.length))
       list.replaceChildren(
         ...matches.map(
           (g) =>
             new Option(
-              g.id + ' · ' + (g.labels[0] || count(g.buildings, 'building')) + ' · ' + (g.buildings + g.roads),
+              g.id +
+                ' · ' +
+                (g.labels[0] || count(g.buildings, 'building')) +
+                ' · ' +
+                count(g.buildings + g.roads, 'feature'),
               g.id
             )
         )
@@ -433,9 +484,31 @@
     }
     $('find').oninput = () => search('', !!$('find').value.trim())
     list.onchange = () => pick(list.value, true)
-    $('local').onclick = () => pick(current.id, true)
-    $('city').onclick = () => pick(current?.id, false)
+    $('local').onclick = () => {
+      local = true
+      draw()
+    }
+    $('city').onclick = () => {
+      local = false
+      draw()
+    }
     canvas.onclick = (e) => {
+      if (local && current) {
+        // Use the painted path, including courtyard holes, at the current pixel ratio.
+        const ratio = Math.min(2, devicePixelRatio)
+        const x = e.offsetX * ratio,
+          y = e.offsetY * ratio
+        ctx.lineWidth = 8 / scale
+        const hit = current.rows.find(({ building, path, holes }) => {
+          trace(path, building, holes)
+          return building ? ctx.isPointInPath(x, y, 'evenodd') : ctx.isPointInStroke(x, y)
+        })
+        if (hit) {
+          selectFeature(hit)
+          draw()
+          return
+        }
+      }
       const i = Math.floor((e.offsetX - originX) / scale / size),
         j = Math.floor((e.offsetY - originZ) / scale / size)
       const g = groups.find((g) => g.x === i * size && g.z === j * size)
@@ -445,6 +518,8 @@
       }
     }
     new ResizeObserver(draw).observe(canvas)
-    search(location.hash.slice(1) || 'e10s2', !!location.hash)
+    const initial = location.hash.slice(1)
+    if (/^[rw]\d+(?:\.\d+)?$/.test(initial)) $('find').value = initial
+    search(initial || 'e10s2', !!initial)
   </script>
 </html>

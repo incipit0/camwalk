@@ -4,6 +4,7 @@ import { cityBoundary } from '../../shared/region'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { views } from '../blocks/views'
+import { featureFilter } from '../buildings/search'
 import { region } from '../../client/src/geo/region'
 import { city } from '../../client/src/geo'
 import { assignments, batches, cellOrigin, cellSize, neighbours, type Entry } from './batches.mjs'
@@ -14,6 +15,13 @@ const {
 if ([batch, find, street].filter((v) => v !== undefined).length > 1)
   throw Error('Choose --find, --batch or --street')
 const models = new Map(views.map((v) => [v.id, v]))
+function labels({ kind, feature: { id, tags } }: Entry) {
+  const model = kind === 'buildings' ? models.get(id) : undefined
+  const address = [tags['addr:housename'], tags['addr:housenumber'], tags['addr:street']]
+    .filter(Boolean)
+    .join(' ')
+  return [...new Set([tags.name, model?.name, address, ...(model?.aliases ?? [])].filter(Boolean))]
+}
 const assignmentsById = assignments(region)
 const groups = batches(assignmentsById)
 const directory = new URL('../../test-results/districts/', import.meta.url)
@@ -76,16 +84,9 @@ if (street !== undefined) {
   )
   console.log('test-results/districts/' + name + '.html and ' + name + '.tsv')
 } else if (find !== undefined) {
-  const q = find.trim().toLowerCase()
-  if (!q) throw Error('Expected a full ID or a street name')
-  const matches = assignmentsById.filter(({ kind, feature: { id, tags } }) =>
-    /^[wr]\d+(\.\d+)?$/.test(q)
-      ? q === id
-      : [
-          tags.name,
-          ...(kind === 'buildings' ? [models.get(id)?.name, ...(models.get(id)?.aliases ?? [])] : []),
-        ].some((v) => v?.toLowerCase().includes(q))
-  )
+  if (!find.trim()) throw Error('Expected a full ID or place name')
+  const match = featureFilter(find)
+  const matches = assignmentsById.filter((entry) => match(entry.feature.id, labels(entry)))
   if (!matches.length) throw Error('No regional match. Use npm run areas to include core.')
   console.log([header, ...matches.map(row)].join('\n'))
 } else if (batch !== undefined) {
@@ -121,21 +122,22 @@ if (street !== undefined) {
       const [x, z] = cellOrigin(g.id)
       return { ...g, x, z }
     }),
-    features: assignmentsById.map(({ owner, kind, feature: { id, tags, points, holes } }) => [
-      owner,
-      [id, tags.name ?? (kind === 'buildings' ? (models.get(id)?.name ?? tags['addr:street']) : '')]
-        .filter(Boolean)
-        .join(' · '),
-      kind === 'buildings' ? 1 : 0,
-      points,
-      holes ?? [],
-    ]),
+    features: assignmentsById.map((entry) => {
+      const {
+        owner,
+        kind,
+        feature: { id, points, holes },
+      } = entry
+      return [owner, id, kind === 'buildings' ? 1 : 0, points, holes ?? [], labels(entry)]
+    }),
     water: [...city.water, ...region.water].map((v) => v.points),
     roads: city.roads.map((v) => v.points),
     boundary: cityBoundary,
   }).replaceAll('<', '\\u003c')
-  const page = template.replace(/\/\*\s*MAP\s*\*\/\s*null/, () => data)
-  if (page === template) throw Error('Missing map data placeholder')
+  const { browserSearch } = await import('../buildings/browserSearch.mjs')
+  const search = await browserSearch()
+  const page = template.replace('/* SEARCH */', () => search).replace(/\/\*\s*MAP\s*\*\/\s*null/, () => data)
+  if (!page.includes(search) || !page.includes(data)) throw Error('Missing map placeholder')
   await writeFile(new URL('index.html', directory), page)
   console.log('test-results/districts/index.html · batches.tsv · owners.tsv')
   console.log('Search with --find "Mill Road", list one owner with --batch <id> or inspect --street <way ID>')

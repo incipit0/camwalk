@@ -1,17 +1,14 @@
 // Assemble a local HTML file. No dev server, tile service, or game bundle needed.
 import { readFile, readdir, writeFile } from 'node:fs/promises'
-import ts from 'typescript'
+import { browserSearch } from './browserSearch.mjs'
 
 const read = (file) => readFile(new URL(file, import.meta.url), 'utf8')
 const [template, catalogue, search, previews] = await Promise.all([
   read('review.html'),
   read('../../test-results/buildings.json'),
-  read('search.ts'),
+  browserSearch(),
   readdir(new URL('../../client/public/atlas/views/', import.meta.url)),
 ])
-const { outputText } = ts.transpileModule(search, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-})
 const data = JSON.parse(catalogue)
 const files = new Set(previews)
 const localBlocks = new Set(
@@ -32,7 +29,7 @@ for (const b of data.buildings) {
   if (b.survey?.roof) delete b.survey.roof.offsetsDmBase64
 }
 const html = template
-  .replace('/* SEARCH */', () => outputText)
+  .replace('/* SEARCH */', () => search)
   .replace('/* CATALOGUE */', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
 await writeFile(new URL('../../test-results/buildings.html', import.meta.url), html)
 console.log('Open test-results/buildings.html to review the footprints and street previews.')

@@ -1,8 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { region } from '../../client/src/geo/region'
+import { featureFilter } from '../../tools/buildings/search'
 import type { Feature, Vec2 } from '../../client/src/geo'
 import { assignments, batches, cellAt, cellOrigin, neighbours } from '../../tools/region/batches.mjs'
+
+test('Place names match across the street map and inventories without merging split IDs', () => {
+  const chapel = region.buildings.find((f) => f.id === 'w147318813')!
+  for (const spelling of ["St Edmund's College", 'St Edmund’s', 'Saint Edmunds', 'ST. EDMUNDS COLLEGE']) {
+    assert.ok(featureFilter(spelling)(chapel.id, [chapel.tags.name]), spelling)
+  }
+  assert.ok(featureFilter('King’s Dough')('w1', [undefined, "King's Dough"]))
+  assert.ok(featureFilter('R14.2')('r14.2', []))
+  assert.ok(!featureFilter('r14')('r14.2', ['r14']))
+  assert.ok(!featureFilter('r14.2')('r14', ['r14.2']))
+  assert.ok(!featureFilter('!')('r14', ['King’s Parade']))
+})
 
 const feature = (id: string, points: Vec2[], name?: string): Feature => ({
   id,

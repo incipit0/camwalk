@@ -3,11 +3,12 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { city } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
-import { buildingId } from '../../client/src/geo/buildingFootprints'
+import { featureFilter } from '../buildings/search'
 import { views } from './views'
 
 const models = new Map(views.map((v) => [v.id, v]))
 const query = process.argv.slice(2).join(' ').trim().toLowerCase()
+const matchesFeature = featureFilter(query)
 const output = new URL('../../test-results/areas/', import.meta.url)
 const columns = ['Layer', 'Feature', 'ID', 'Type', 'Name', 'Address', 'Model', 'First X', 'First Z']
 const line = (fields: (string | number | undefined)[]) =>
@@ -34,8 +35,7 @@ for (const [layer, source] of [
       const model = building ? models.get(id) : undefined
       if (query) {
         const labels = [tags.name, address, model?.name, ...(model?.aliases ?? [])]
-        if (buildingId.test(query) ? id !== query : !labels.some((s) => s?.toLowerCase().includes(query)))
-          continue
+        if (!matchesFeature(id, labels)) continue
       }
       const row = line([layer, kind, id, type, tags.name, address, model?.name, ...points[0]])
       if (query) console.log(row)

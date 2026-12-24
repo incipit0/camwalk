@@ -11,6 +11,16 @@ export function normalize(text: string) {
     .trim()
 }
 
+// Use the same spelling rules in the two area inventories and the offline map.
+// Compare IDs before normalizing punctuation so part .2 never matches its parent.
+export function featureFilter(query: string) {
+  const raw = query.trim().toLowerCase()
+  const byId = /^[wr]\d+(?:\.\d+)?$/.test(raw)
+  const key = normalize(raw)
+  return (id: string, labels: (string | undefined)[]) =>
+    byId ? raw === id : !!key && labels.some((label) => !!label && normalize(label).includes(key))
+}
+
 export function searchBuildings(buildings: BuildingRecord[], query: string) {
   const id = query.trim().toLowerCase()
   if (/^[wr]\d+(?:\.\d+)?$/.test(id)) return buildings.filter((b) => b.id === id)

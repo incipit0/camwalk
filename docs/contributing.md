@@ -26,9 +26,9 @@ The name finds the chapel `w147318813` in regional batch `w5n8`. The Norfolk Bui
 
 ## Reserve your work
 
-The map assigns features to batches. Check [open issues](https://github.com/jizhang495/camwalk/issues) and [pull requests](https://github.com/jizhang495/camwalk/pulls) for active contributors. Search by place, batch and full ID. Agree a split on the existing thread if work overlaps.
+Select a footprint or way on the local map to see its full ID. The map groups features by location. Check [open issues](https://github.com/jizhang495/camwalk/issues) and [pull requests](https://github.com/jizhang495/camwalk/pulls) for active contributors. Search by place, batch and full ID. Agree a split on the existing thread if work overlaps.
 
-For unclaimed work, [open an issue](https://github.com/jizhang495/camwalk/issues/new) or a draft pull request. Include the base from `git rev-parse --short HEAD` and update the thread if you change scope. Here’s a sample reservation.
+For unclaimed work, choose **Draft a reservation** on the map to prefill a GitHub issue. Review and submit it on GitHub. You can also [open an issue](https://github.com/jizhang495/camwalk/issues/new) directly or start a draft pull request. Include the base from `git rev-parse --short HEAD` and update the thread if you change scope. Here’s a sample reservation.
 
 > **w5n8 · St Edmund’s College Chapel · w147318813**
 >
