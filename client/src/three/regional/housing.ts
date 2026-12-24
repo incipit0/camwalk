@@ -94,7 +94,24 @@ export function gabledRoof(k: Kit, plan: Plan, h: number, rise: number, wall: st
     shape = b.tags['roof:shape']
   if (!rise || p.length !== 4 || (shape ? shape !== 'gabled' : !plan.attached && b.tags.building !== 'terrace'))
     return
-  const [a, b1, c, d] = [0, 1, 2, 3].map((j) => p[(plan.frontIndex + j) % 4])
+  return pitchedCap(k, b, plan.frontIndex, h, rise, wall, finish)
+}
+
+// A measured pitch can run across a frontage or back from a gable end.
+// The edge index belongs to the source winding, before wall normalisation.
+export function pitchedCap(
+  k: Kit,
+  b: Feature,
+  edge: number,
+  h: number,
+  rise: number,
+  wall: string,
+  finish: string,
+  measured = false
+) {
+  const p = b.points
+  if (!rise || p.length !== 4 || b.holes?.length) return
+  const [a, b1, c, d] = [0, 1, 2, 3].map((j) => p[(edge + j) % 4])
   const dx = b1[0] - a[0],
     dz = b1[1] - a[1],
     w = Math.hypot(dx, dz)
@@ -102,13 +119,14 @@ export function gabledRoof(k: Kit, plan: Plan, h: number, rise: number, wall: st
     ((v[0] - u[0]) * dx + (v[1] - u[1]) * dz) / w,
     ((v[0] - u[0]) * dz - (v[1] - u[1]) * dx) / w,
   ]
+  if (!w) return
   const [left, u] = side(a, d),
     [right, v] = side(b1, c)
   if (
-    Math.max(Math.abs(left), Math.abs(right)) > 0.42 ||
-    Math.abs(u - v) > 0.6 ||
-    Math.min(Math.abs(u), Math.abs(v)) < 4.5 ||
-    Math.max(Math.abs(u), Math.abs(v)) > 16
+    Math.max(Math.abs(left), Math.abs(right)) > (measured ? 0.45 : 0.42) ||
+    Math.abs(u - v) > (measured ? 0.62 : 0.6) ||
+    Math.min(Math.abs(u), Math.abs(v)) < (measured ? 4.15 : 4.5) ||
+    Math.max(Math.abs(u), Math.abs(v)) > (measured ? 20.4 : 16)
   )
     return
   const depth = (Math.abs(u) + Math.abs(v)) / 2
@@ -217,7 +235,8 @@ export function paintHouseFront(
   wall: string,
   rise: number,
   ridge: number | undefined,
-  pavement?: Pavement
+  pavement?: Pavement,
+  endGable = false
 ) {
   const { count, seed, floors } = plan
   const unit = w / count,
@@ -257,9 +276,10 @@ export function paintHouseFront(
       k.cyl(pipe, (h + base) / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27 - base, iron, 7)
     }
     if (rise && (count > 1 || unit > 3.6) && j % 2 === 0) {
-      const cx = centre + (j + 1 < count ? unit / 2 : side * (unit / 2 - 0.68))
+      if (endGable && j) continue
+      const cx = endGable ? 0 : centre + (j + 1 < count ? unit / 2 : side * (unit / 2 - 0.68))
       const top = h + (ridge ? rise + 0.78 : 2.03),
-        depth = ridge ?? 1.245
+        depth = endGable ? 1.245 : (ridge ?? 1.245)
       // An angled boundary or a deep notch can leave a stack suspended
       // over the yard. Check the whole cap against the original footprint.
       const cos = Math.cos(yaw),

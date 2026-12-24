@@ -1,4 +1,5 @@
 import type { Feature, Vec2 } from '../../geo'
+import { regionalHeight } from '../../geo/regionalHeights'
 import type { BuildingDetail } from '../blocks/types'
 import { housePlan } from './housing'
 import { apartmentPlan } from './apartments'
@@ -8,6 +9,25 @@ import { civicEaves, civicPlan } from './civic'
 import { workplacePlan, workplaceStoreys } from './workplaces'
 import { garagePlan } from './garages'
 import { namedUse, structurePlan } from './structures'
+
+// Check the selected elevation first. A return from a lower wing or tree
+// should never squeeze a storey out of the facade. Keep explicit heights,
+// incompatible roof shapes and special-purpose designs on their own plans.
+function fitRoof(b: Feature, floors: number, dwelling: boolean) {
+  const t = b.tags
+  if (t.height || t['roof:height'] || t['roof:levels'] || t['roof:direction'] || t['roof:orientation']) return
+  const sample = regionalHeight(b.id)
+  if (!sample) return
+  const { eaves, ridge, eaveEdge } = sample
+  const height = eaves / floors
+  const shape = t['roof:shape']
+  const rise = ridge - eaves
+  const compact = dwelling && floors === 2 && eaveEdge !== undefined
+  if (height < (compact ? 2.6 : 2.8) || height > 4.2 || eaves < 3) return
+  if (shape && !(shape === 'flat' && !rise) && !(shape === 'gabled' && rise)) return
+  if (eaveEdge === undefined && rise > 4) return
+  return sample
+}
 
 // The same survey supplies the shell, the frontage and the wall materials.
 // Never infer a new use or storey count for an individually modelled site.
@@ -52,10 +72,28 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
   const wall = plan?.wall ?? institution?.wall ?? treatment?.wall
   const roof = treatment && 'roof' in treatment ? treatment.roof : undefined
   const flat = t['roof:shape'] === 'flat' || t.building === 'commercial' || b.points.length > 24 || industrial
-  const rise = treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75)
+  const ordinary =
+    plan ||
+    home?.kind === 'house' ||
+    home?.kind === 'villa' ||
+    home?.kind === 'row' ||
+    flats?.kind === 'brick' ||
+    flats?.kind === 'buff' ||
+    institution?.kind === 'college' ||
+    institution?.kind === 'classroom' ||
+    institution?.kind === 'residence' ||
+    workplace?.kind === 'shop' ||
+    workplace?.kind === 'office' ||
+    structure?.kind === 'street' ||
+    structure?.kind === 'range'
+  const measured = ordinary && !model && !known ? fitRoof(b, floors, house) : undefined
+  const rise = measured
+    ? measured.ridge - measured.eaves
+    : (treatment?.roofRise ?? (flat ? 0 : house ? 2.2 : 1.75))
   return {
     floors,
-    h,
+    h: measured?.eaves ?? h,
+    measured,
     wall,
     roof,
     rise,

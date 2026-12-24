@@ -5,7 +5,7 @@ import { foundationLevel, wallProfile } from './foundations'
 import { buildingDetails } from './blocks'
 import { length, yawOf } from './streetPlan'
 import { blocks, clay, doorway, paints, roof, stone } from './Architecture'
-import { gabledRoof, paintHouseFront, sharedBuildingWalls, type Pavement } from './regional/housing'
+import { gabledRoof, pitchedCap, paintHouseFront, sharedBuildingWalls, type Pavement } from './regional/housing'
 import { paintApartments } from './regional/apartments'
 import { paintInstitution } from './regional/institutions'
 import { duplicateOutlines } from './regional/outlines'
@@ -36,6 +36,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const {
     floors,
     h,
+    measured,
     wall,
     roof: material,
     rise,
@@ -57,7 +58,9 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const finish = material ?? (t['roof:material'] === 'tile' ? clay : 'slate:#b6b3af')
   const bottom = home?.base ?? -0.12
   const level = foundationLevel(footprint)
-  const ridge = plan && gabledRoof(k, plan, h, rise, tint, finish)
+  const axis = measured?.eaveEdge
+  const cap = axis === undefined ? undefined : pitchedCap(k, b, axis, h, rise, tint, finish, true)
+  const ridge = cap ?? (plan && gabledRoof(k, plan, h, rise, tint, finish))
   if (!ridge && !(garage && garageRoof(k, garage, b, h))) roof(k, b, h, rise, finish)
   model?.extra?.(k, footprint, h)
   const paved = pavedFront(b, front)
@@ -112,7 +115,8 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
           const end = ground?.plinth ?? 0
           k.cyl(0.198 - w / 2, (h + end) / 2 - 0.135, 0.103, 0.054, 0.054, h - 0.27 - end, 'metal:#4e4841', 7)
           if (plan) {
-            paintHouseFront(k, plan, face, tint, rise, ridge, pavement)
+            const endGable = cap !== undefined && axis !== plan.frontIndex % 2
+            paintHouseFront(k, plan, face, tint, rise, ridge, pavement, endGable)
             return
           }
           if (house && rise && w > 4.5) {
