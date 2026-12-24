@@ -54,12 +54,17 @@ test('Terrace doors follow each plot while upstairs sashes stay level', () => {
         assert.ok(step > 0.06 && step < 0.14)
         doors++
       }
-      if (material !== 'sash:#faf2de') return
-      if (y > pitch) {
-        assert.ok(Math.abs(y + h / 2 - (1.51 * pitch + 0.765)) < 1e-6)
+      assert.doesNotMatch(material, /^sash:/)
+      // Measure the glass above the sill, excluding the short door
+      // fanlights. The new rail and frame leave 17 mm of the original
+      // opening above and below the pane and 4.5 mm at each side.
+      if (!material.startsWith('glass:') || h < 0.3) return
+      const inset = 0.017
+      if (height(y) > pitch) {
+        assert.ok(Math.abs(height(y) + h / 2 + inset - (1.51 * pitch + 0.765)) < 1e-6)
         upstairs++
       } else {
-        assert.ok(y - h / 2 >= ground.sill(x, w) - 1e-6)
+        assert.ok(height(y) - h / 2 - inset >= ground.sill(x, w + 0.009) - 1e-6)
         downstairs++
       }
     }
