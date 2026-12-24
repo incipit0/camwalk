@@ -1144,12 +1144,23 @@ try {
   for (const p of landing)
     assert(!/^\/assets\/(three-core|webgl|render-runtime|rapier-physics|Walk)-/.test(p), 'Premature load ' + p)
   const downloads = new Set<string>()
+  const treeImages = [
+    '/vegetation/bark_willow_diff_1k.jpg',
+    '/vegetation/bark_willow_nor_gl_1k.jpg',
+    '/vegetation/vegetation_tree_branch_30.png',
+  ]
+  const trees: string[] = []
   guest.on('response', (r) => {
-    if (r.ok()) downloads.add(new URL(r.url()).pathname)
+    if (!r.ok()) return
+    const path = new URL(r.url()).pathname
+    downloads.add(path)
+    if (treeImages.includes(path)) trees.push(path)
   })
   await guest.getByRole('button', { name: 'Explore as guest' }).click()
   await guest.getByLabel('Cambridge 3D world').waitFor({ timeout: 90000 })
   await guest.getByTitle('Camera and audio settings').waitFor()
+  assert.deepEqual(trees.sort(), treeImages, 'The street should load each tree image once')
+  assert.equal(await guest.locator('link[rel="preload"][href^="/vegetation/"]').count(), 0)
   // The landing panorama is separate. In the walk the light, sky, shop
   // windows and projected elevations each use their own prepared textures.
   for (const source of [

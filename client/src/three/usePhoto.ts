@@ -87,7 +87,20 @@ class ElevationLoader extends Loader<Texture> {
 // download must not keep the whole city behind the loading screen.
 export class WoodLoader extends Loader<Texture> {
   override load(file: string, loaded: (map: Texture) => void) {
-    void optionalMap(new TextureLoader(this.manager).loadAsync(file), () => {
+    const loader = new TextureLoader(this.manager)
+    // An ordinary image can wait behind the whole row of shop previews
+    // until this map times out. Match Three's request so it consumes the
+    // priority hint without downloading the file twice.
+    const hint = progressiveTextures ? document.createElement('link') : undefined
+    if (hint) {
+      hint.rel = 'preload'
+      hint.as = 'image'
+      hint.crossOrigin = loader.crossOrigin
+      hint.fetchPriority = 'high'
+      hint.href = file
+      document.head.appendChild(hint)
+    }
+    void optionalMap(loader.loadAsync(file), () => {
       const image = document.createElement('canvas')
       image.width = image.height = 1
       // Leave missing cutout foliage transparent, with the branch geometry
@@ -98,7 +111,10 @@ export class WoodLoader extends Loader<Texture> {
         ctx.fillRect(0, 0, 1, 1)
       }
       return new CanvasTexture(image)
-    }).then((map) => loaded(loaderTexture(map)))
+    }).then((map) => {
+      hint?.remove()
+      loaded(loaderTexture(map))
+    })
   }
 }
 
