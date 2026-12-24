@@ -71,7 +71,8 @@ test('Each building file has a current review camera and a searchable public app
     if (site.regional) {
       // The landing chooses a bearing by position, including other
       // public stops outside the building catalogue.
-      const bearing = arrivalViews.find((v) => distance(v.pos, entrance.pos) < 0.01)
+      const [px, pz] = entrance.pos
+      const bearing = arrivalViews.find((v) => distance(v.pos, [px, pz]) < 0.01)
       assert.deepEqual(bearing?.view, entrance.view, m.name + ' shares a pin with ' + bearing?.name)
       assert.equal(bearing?.pitch, entrance.pitch, m.name)
     }
