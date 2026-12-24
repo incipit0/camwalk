@@ -188,7 +188,7 @@ type Signal = (typeof signals)[number]
 function poles({ half, toucan }: Signal) {
   return toucan ? [-half - 0.18, 0, half + 0.18] : [-half - 0.21, half + 0.21]
 }
-export const westFurniture: { pos: Vec2; r: number; h: number }[] = [
+export const westFurniture: { pos: Vec2; r: number; h: number; routePad?: number }[] = [
   { pos: [-386.4, 107.78], r: 0.058, h: 3.11 },
 ]
 // West Road approach. The iron fence behind the path is visible between
@@ -286,6 +286,10 @@ for (const c of signals) {
         pos: [x + u * Math.cos(angle) + v * Math.sin(angle), z - u * Math.sin(angle) + v * Math.cos(angle)],
         r: bollard ? 0.101 : 0.078,
         h: bollard ? 0.99 : 3.69,
+        // Fit the 1.2 m route grid on the east side of Queen's Road.
+        // Keep a cell open on either side of the toucan's centre post.
+        // At Queens' Green keep the turn inside the signals off the grass.
+        routePad: s > 0 ? (toucan ? 0.6 : 1) : undefined,
       })
     }
   }

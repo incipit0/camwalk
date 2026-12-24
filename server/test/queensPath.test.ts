@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
+import { walkingRoute } from '../../client/src/geo/walkingRoute'
 import { pavementLift } from '../../client/src/three/pavementHeight'
-import { length, streetAxes, streetClear } from '../../client/src/three/streetPlan'
+import { length, nearest, streetAxes, streetClear } from '../../client/src/three/streetPlan'
 import { westFurniture } from '../../client/src/three/WestPaving'
 
 test('Queen’s Road shared path follows the west verge and leaves the traffic lanes clear', () => {
@@ -72,4 +73,35 @@ test('Queen’s Road signal crossings have dropped kerbs and continuous waiting 
     const lift = pavementLift(-374.46 + 4.82 * t, 82.61 + 1.6 * t)
     assert.ok(Math.abs(lift - 0.022 * (1 - t)) < 0.001, 'Abrupt change on the approach at ' + t)
   }
+})
+
+test('Guided walks stay between the signals on both sides of Queen’s Road', () => {
+  function cross(a: Vec2, b: Vec2, openings: Vec2[], half: number) {
+    for (const path of [walkingRoute(a, b), walkingRoute(b, a)]) {
+      const passes = (point: Vec2, radius: number) =>
+        path.slice(1).some((q, i) => nearest(...point, path[i], q) < radius * radius)
+      for (const middle of openings) assert.ok(passes(middle, half), 'Detour outside the signals at ' + middle)
+      for (const { pos, r } of westFurniture)
+        assert.ok(!passes(pos, r + 0.45), 'Tight turn by the post at ' + pos)
+    }
+  }
+
+  // Burrell’s Walk to Garret Hostel Lane, including both outer lanes.
+  const toucan: Vec2[] = [
+    [-429.89, -194.52],
+    [-421.25, -195.32],
+  ]
+  cross([-437, -193.94], [-411.4, -194.25], toucan, 3.2)
+  cross([-432.26, -196.69], [-417.37, -198.07], toucan, 3.2)
+  cross([-431.82, -191.93], [-416.94, -193.31], toucan, 3.2)
+  // The shared path to the first bend on Queens’ Green.
+  cross(
+    [-385.86, 85.23],
+    [-369.79, 84.21],
+    [
+      [-384.05, 84.82],
+      [-375.59, 82.88],
+    ],
+    1.2
+  )
 })
