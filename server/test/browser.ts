@@ -943,9 +943,15 @@ async function publicVoice(listener: Page, poses: Pose[]) {
   await speaker.getByTitle('Mute microphone').waitFor()
   await speaker.getByText('Live · Public').waitFor()
   await speaker.mouse.move(500, 420)
-  const ring = speaker.locator('.mic[data-speaking] .mic-level circle:last-child')
+  const speakingRing = '.mic[data-speaking] .mic-level circle:last-child'
+  const ring = speaker.locator(speakingRing)
   await ring.waitFor()
-  assert.ok(await ring.evaluate((el) => Number((el as SVGCircleElement).style.strokeDashoffset) < 1))
+  // Speech can end between two Playwright calls. Check the activity
+  // flag and a real meter sample together, during the same syllable.
+  await speaker.waitForFunction((selector) => {
+    const arc = document.querySelector<SVGCircleElement>(selector)
+    return Number(arc?.style.strokeDashoffset || 1) < 1
+  }, speakingRing)
   const micButton = speaker.getByTitle('Mute microphone')
   const edge = await micButton.boundingBox()
   assert.ok(edge && edge.width === edge.height)
@@ -1171,6 +1177,8 @@ try {
     outdoor.sky,
   ])
     assert(!downloads.has(source), 'Walk downloaded the full source ' + source)
+  // Controls can be ready on the opening previews. Full-size foreground
+  // responses must still arrive before we start moving.
   for (const name of [
     'gear_store',
     'warm_restaurant',
@@ -1180,8 +1188,9 @@ try {
     'screen',
     '5',
   ])
-    assert(
-      [...downloads].some((url) => url.startsWith('/assets/scene-' + name + '-') && url.endsWith('.webp')),
+    await waitUntil(
+      () =>
+        [...downloads].some((url) => url.startsWith('/assets/scene-' + name + '-') && url.endsWith('.webp')),
       'Missing prepared texture ' + name
     )
   // The far court and streets have smaller, correctly framed projections.
