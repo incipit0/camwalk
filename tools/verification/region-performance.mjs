@@ -18,6 +18,7 @@ import { regionView } from '../../client/src/geo/mapView.ts'
 const { positionals, values } = parseArgs({
   options: {
     'entry-only': { type: 'boolean' },
+    pilots: { type: 'boolean' },
     profile: { type: 'boolean' },
     throttle: { type: 'boolean' },
     settle: { type: 'boolean' },
@@ -25,6 +26,17 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
 })
 if (values.throttle) values.settle = true
+assert(!values.pilots || !values['entry-only'], '--pilots needs the travel pass')
+const pilots = []
+if (values.pilots) {
+  // Match the two street-end views of each fixed development walk. Load
+  // the camera catalogue before the browser starts measuring.
+  const { pilotWays, waySites } = await import('./region.mts')
+  for (const id of pilotWays) {
+    const [a, b] = waySites([id])
+    pilots.push({ name: a.name, id, from: a.pos, to: b.pos })
+  }
+}
 const [name = 'current', dist = 'client/dist'] = positionals
 assert(/^[\w-]+$/.test(name), 'Use a simple report name')
 assert(existsSync(path.join(dist, 'index.html')), 'Build the client first')
@@ -470,17 +482,9 @@ async function visit(page, pose) {
       changeMs: times(changes.flatMap((i) => intervals.slice(Math.max(0, i - 1), i + 23))),
     }
   }
-  const guest = [1128.6, 299],
-    emery = [1227.8, 361.8]
-  await teleport('guest', guest)
-  const walks = [await walk(emery), await walk(guest)]
-  console.log('Mill Road out and back', JSON.stringify(walks))
-  const stops = []
-  const station = [1334, 1076],
-    coop = [1195.63, 334.83]
-  for (const pos of [station, coop, station, coop, station]) {
-    const stop = pos === station ? 'station' : 'coop'
-    await teleport(stop, pos)
+  const walks = [],
+    stops = []
+  async function sample(stop) {
     await cdp.send('HeapProfiler.collectGarbage')
     const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage')
     const memory = await page.evaluate(() => ({ ...window.bench.memory }))
@@ -490,6 +494,38 @@ async function visit(page, pose) {
       heapBytes: usedSize,
       backingStorageSize,
     })
+  }
+  if (values.pilots) {
+    for (const { id, name, from, to } of pilots) {
+      await teleport(name, from)
+      for (const [a, b] of [
+        [from, to],
+        [to, from],
+      ]) {
+        const result = { id, name, from: a, to: b, ...(await walk(b)) }
+        walks.push(result)
+        console.log(name, JSON.stringify(result))
+      }
+      await sample(name)
+    }
+    // Compare the same position and collection point on return.
+    for (const { name, from } of pilots) {
+      await teleport(name, from)
+      await sample(name)
+    }
+  } else {
+    const guest = [1128.6, 299],
+      emery = [1227.8, 361.8]
+    await teleport('guest', guest)
+    walks.push(await walk(emery), await walk(guest))
+    console.log('Mill Road out and back', JSON.stringify(walks))
+    const station = [1334, 1076],
+      coop = [1195.63, 334.83]
+    for (const pos of [station, coop, station, coop, station]) {
+      const stop = pos === station ? 'station' : 'coop'
+      await teleport(stop, pos)
+      await sample(stop)
+    }
   }
   console.table(stops)
   console.log('Map and arrival times', JSON.stringify(teleports))

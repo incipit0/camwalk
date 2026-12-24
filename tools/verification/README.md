@@ -8,14 +8,15 @@ Run from a Git checkout with project dependencies and Chrome installed.
 
 ```sh
 npm run verify:streets
+npm run verify:streets -- --region
 npm run verify:streets -- --seed 20261216 --plan
 npm run verify:streets -- --seed 20261216 --limit 5 --night --rain
 ```
 
-The first command chooses a random seed and renders 100 views. The second only writes a camera plan. The third is a quick smoke test for the same coordinates. A seed from 1 through 4294967295 reproduces the camera selection for the same data and code. Use `--note "…"` to record a change or caveat. Each invocation creates a new `test-results/verification/<seed>/<timestamp>/` directory.
+The first two commands each choose a random seed and render 100 views in the centre and region respectively. The third only writes a camera plan. The fourth is a quick smoke test for the same coordinates. A seed from 1 through 4294967295 reproduces the camera selection for the same data and code. Use `--note "…"` to record a change or caveat. Each invocation creates a new `test-results/verification/<seed>/<timestamp>/` directory.
 
 * **plan.json** freezes 100 positions, directions, map coordinates, weather, Git revision and local-change flag before rendering. Preserve the checkout alongside the plan if testing uncommitted changes.
-* **`h-*.webp`** files are 1280 × 720 captures from the live `PlayScene` renderer. A development-only page uses the standing eye height of 1.62 m above the local Rapier floor, a 75° vertical field of view and no zoom. It includes the world, ambient activity, physics, light, shadows and weather. It excludes the HUD, player avatar and multiplayer session. Lighting, animations and GPU differences can change individual pixels on a rerun.
+* **`h-*.webp`** (centre) and **`r-*.webp`** (region) files are 1280 × 720 captures from the live `PlayScene` renderer. A development-only page uses the standing eye height of 1.62 m above the local Rapier floor, a 75° vertical field of view and no zoom. It includes the world, ambient activity, physics, light, shadows and weather. It excludes the HUD, player avatar and multiplayer session. Lighting, animations and GPU differences can change individual pixels on a rerun.
 * **manifest.json** records each frame’s SHA-256, camera height, aspect ratio, field of view and active render path. `Optics` indicates the gameplay colour and depth passes. `direct` indicates the fallback renderer. A location with no walkable surface stays unverified and appears in `unavailable`, and the command exits with an error. No substitute camera is drawn.
 * **index.html** is a self-contained review page with the captured frames. Open it directly in Chrome. The local Vite server exits after rendering. External reference links load only when opened.
 
@@ -36,9 +37,19 @@ The requested threshold is at least 96 **whole-street matches out of 100**. Capt
 
 ## What the sample covers
 
-The sampler uses clear points along named ways, stratified across five districts with 20 positions each. It favours different street names before sampling additional metres of eligible road. Each camera is at least 14 m from the other cameras and the frozen survey, and at least 8 m from hand-picked map previews. Like the fixed survey, it looks along the way and 10.9° down to include the paving. The map link uses the camera heading, pitch and horizontal field of view.
+The default centre sampler uses clear points along named ways, stratified across five districts with 20 positions each. It favours different street names before sampling additional metres of eligible road. Each camera is at least 14 m from the other cameras and the frozen survey, and at least 8 m from hand-picked map previews. Like the fixed survey, it looks along the way and 10.9° down to include the paving. The map link uses the camera heading, pitch and horizontal field of view.
+
+Use `--region` for a separate round outside the centre. The [regional sampler](region.mts) takes 25 sites in each compass sector, starting with a different sector each frame. Each sector contributes 20 named streets and five walking or cycle links. It samples by length along mapped ways. It excludes known private or restricted access, the fixed survey, the three pilot camera sets, registered building views and map previews. Positions are at least 45 m apart and 14 m from those reference cameras. The view follows the way, pitched 6.3° down. Some paths have no published street imagery. Retain those in the count and leave them unverified without a suitable reference. These checks select in-game locations and do not establish public access in Cambridge.
+
+Use a fresh seed after freezing a candidate. Record the layer, revision and seed with every result and report the two areas separately. Use the same review page and `node tools/verification/check.mjs <folder>` for either area. The historical archive and `--replay` cover the centre only.
 
 Nearby cameras may still share a street, building or reference. These checks measure the selected positions. They cannot establish citywide fidelity. If a round informs edits, retain its evidence for regression checks and use a new seed for the next independent assessment.
+
+### Repeatable development views
+
+Use `npm run verify:streets -- --way w1113762764 --way w134757107 --way w1590428804` for Gwydir Street, Burleigh Street and Sidgwick Avenue. Substitute any complete regional way ID at least one metre long. Each way gets ten eye-level views along the approach, looking back, across the street and up to the roofline. The [camera script](region.mts) uses fixed fractions of the original line. Check the ID and location with `npm run districts -- --find <id>`.
+
+The ungraded gallery, images and camera manifest stay under `test-results/verification/development/`. Run the same command before and after an edit. Keep unavailable cameras visible in the handoff. These views are developer references. Only the independent survey is eligible for grading.
 
 ## Archived photo comparison
 
@@ -62,6 +73,8 @@ Replay reads the archived positions, headings and pitch directly. A new sample w
 Use a street name from the archive. Replay fixes the seed, weather and camera count, so omit `--seed`, `--night`, `--rain` and `--limit`. Use `--plan` to inspect the camera selection without launching Chrome.
 
 ## Geometry checks
+
+Use `--at=X,Z` to include additional locations in local metres. For example, `npm run verify:geometry -- --at=1463.2,355.8 --at=1031,-236.6 --at=-520,399.8` adds the three pilot streets. Repeat the coordinates in the same order when using `--compare`.
 
 Run `npm run verify:geometry` for the regional layer or add `-- --core` for central architecture. Each check starts local Vite and headless Chrome, builds the chunks around six fixed locations and saves a JSON report under `test-results/geometry/`. The report includes the Git revision and flags local changes in `client/` or `shared/`. Use a previous report from the same layer to measure changes.
 
@@ -98,6 +111,8 @@ node --import tsx tools/verification/region-performance.mjs current
 The [browser check](../../server/test/region-loading-browser.ts) verifies that King’s Parade starts without the Mill Road download and both Marvin’s Sandwiches branches are searchable. It delays both asphalt images and watches one texture progress from the built-in colour through the WebP preview to the original JPEG after two simulated failures. It interrupts a distant preview and checks that the small image retries before Green Street paving upgrades and survives a WebGL context loss, that a nearby gallery window uses the full panorama and that Hitcham Cloister recovers its original UVs when the prepared crop fails.
 
 The check also delays the response during a teleport to 44A Mill Road, returns HTTP 503 once and checks the Co-op sign in the rendered scene after recovery and a return trip from the station. The renderer must release the Lakeland façade geometry and materials when leaving Sidney Street for the station. The fitted and detailed screenshots are saved in `test-results/`.
+
+Use `node --import tsx tools/verification/region-performance.mjs pilot-base client/dist --pilots --settle` to replace the default travel sequence with [three district walks](../region/CONTRIBUTING.md#cost-as-detail-grows). Each starts at the first fixed development camera and walks to the second and back. The runner teleports to the same starting positions again, recording memory after collection, and saves the results in `test-results/region-bench/pilot-base.json`. Compare retained resources after a walk with those on return. Camera orientation and prefetch state can change the resident set. Keep timed walks separate from screenshots and other browser tests.
 
 The [performance check](region-performance.mjs) writes `test-results/region-bench/current.json`. Use a different report name for each run. Pass a production output directory after the name to test a saved build. Compare the same machine, browser, viewport and street data with other benchmarks stopped. The local server uses unthrottled loopback without compression.
 
@@ -154,11 +169,15 @@ Run `npm run test:browser` to check which textures the production walk downloads
 
 ## Destination checks
 
+Dedicated in-game previews are optional. Prioritise popular destinations, landmarks and places where a preview helps unfamiliar players decide where to go. A destination can be complete without its own preview. Treat **No dedicated preview** as informational. Keep checking search, the map pin, safe arrival and walking routes for every destination. Keep developer screenshots for visual review separate from player-facing previews.
+
+Keep the automatic landing and route checks. Prioritise reliable teleportation and ordinary walking on busy streets and approaches. Fix unsafe landings, blocked entrances and new breaks in common routes. A minor detour or a missing direct route into a little-used courtyard can be an optional follow-up when a nearby public entrance, Blink or a safe teleport works. Record that alternative in the handoff.
+
 `npm run verify:destinations` writes `test-results/destinations.html` and `test-results/destinations.json`. Open the HTML locally to search names and entrances, filter by a problem, or check memorials. Map links use the physical subject where known. Landing and route offsets are measured from the requested waypoint, which can be a separate public approach. The preview links use the local checkout.
 
 For [campus stops](../../docs/campus-approaches.md), filter by **Exterior only** and search the gate name to see all rooms sharing it. Each **Entrance** link opens the same view as the in-game map. The report counts these links separately from dedicated previews.
 
-The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails on a missing registered preview, an ambiguous directory round trip, a physical map pin that resolves to a different approach from search, or an unsafe landing. Inspect large offsets individually. A shop pin can be inside a solid building and a route from King’s Parade can end at its pavement. An enclosed college view can be reachable from within the same court. When a separate gate is reachable, the report lists it as an alternative and still flags the missing direct route.
+The check uses the game’s Rapier collision surfaces, player capsule and walking planner. It fails if a registered preview file is missing. It also fails on an ambiguous directory round trip, a physical map pin that resolves to a different approach from search, or an unsafe landing. Inspect large offsets individually. A shop pin can be inside a solid building and a route from King’s Parade can end at its pavement. An enclosed college view can be reachable from within the same court. When a separate gate is reachable, the report lists it as an alternative and still flags the missing direct route.
 
 The directory check plans paths. The navigation tests in `npm test` also move the capsule along selected routes, including the connected memorial approaches, museums, all 27 Green Street stops, all 18 St Andrew’s Street stops and the Grand Arcade lobby. Neither test establishes that the object looks correct. Inspect the previews and references separately.
 

@@ -23,8 +23,20 @@ const coreSites = [
   ['Trumpington Street', 10.9, 124.95],
   ['Downing Street', 264.15, 109.36],
 ]
-const { values } = parseArgs({ options: { core: { type: 'boolean' }, compare: { type: 'string' } } })
+const { values } = parseArgs({
+  options: { core: { type: 'boolean' }, compare: { type: 'string' }, at: { type: 'string', multiple: true } },
+})
 const sites = values.core ? coreSites : regionalSites
+// Retain the fixed controls when measuring a contributor's own street.
+for (const pos of new Set(values.at)) {
+  const pair = pos.split(',')
+  assert(
+    pair.length === 2 && pair.every((s) => s.trim() && Number.isFinite(Number(s))),
+    'Use --at=X,Z in local metres'
+  )
+  const [x, z] = pair.map(Number)
+  sites.push([pos, x, z])
+}
 const layer = values.core ? 'core' : 'region'
 const baseline = values.compare === undefined ? undefined : JSON.parse(await readFile(values.compare, 'utf8'))
 if (baseline !== undefined) {
@@ -123,6 +135,7 @@ try {
             name,
             chunks: chunks - prev.chunks,
             meshes: meshes - prev.meshes,
+            'meshes %': prev.meshes ? ((meshes / prev.meshes - 1) * 100).toFixed(2) : '–',
             instances: instances - prev.instances,
             triangles: triangles - prev.triangles,
             'triangles %': ((triangles / prev.triangles - 1) * 100).toFixed(2),

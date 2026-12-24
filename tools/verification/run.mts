@@ -8,11 +8,14 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import type { Capture } from '../../client/src/verify'
 import { heldOutSites } from './sample.mjs'
+import { regionalSites, waySites } from './region.mjs'
 import { archivedStreet, writeComparison } from './replay.mjs'
 
 const { values } = parseArgs({
   options: {
     seed: { type: 'string' },
+    region: { type: 'boolean' },
+    way: { type: 'string', multiple: true },
     limit: { type: 'string' },
     plan: { type: 'boolean' },
     night: { type: 'boolean' },
@@ -21,22 +24,36 @@ const { values } = parseArgs({
     replay: { type: 'string' },
   },
 })
+if (values.way)
+  assert(
+    !values.region && values.replay === undefined && values.seed === undefined,
+    '--way is for fixed development views only'
+  )
 if (values.replay !== undefined)
   assert(
-    !values.night && !values.rain && values.limit === undefined && values.seed === undefined,
-    '--replay uses the archived weather, positions and seed'
+    !values.region && !values.night && !values.rain && values.limit === undefined && values.seed === undefined,
+    '--replay uses the archived central positions, weather and seed'
   )
 const archive = values.replay === undefined ? undefined : await archivedStreet(values.replay)
-const seed = archive?.seed ?? (values.seed === undefined ? randomInt(1, 2 ** 32) : Number(values.seed))
-const sites = archive?.sites ?? heldOutSites(seed)
+const seed = values.way
+  ? undefined
+  : (archive?.seed ?? (values.seed === undefined ? randomInt(1, 2 ** 32) : Number(values.seed)))
+const sites = values.way
+  ? waySites(values.way)
+  : (archive?.sites ?? (values.region ? regionalSites(seed!) : heldOutSites(seed!)))
 const limit = Number(values.limit ?? sites.length)
 assert(
   Number.isInteger(limit) && limit >= 1 && limit <= sites.length,
-  '--limit must be an integer from 1 to 100'
+  '--limit must be an integer from 1 to ' + sites.length
 )
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const timestamp = new Date().toISOString()
-const folder = path.join('test-results', 'verification', String(seed), timestamp.replace(/:/g, '-'))
+const folder = path.join(
+  'test-results',
+  'verification',
+  values.way ? 'development' : String(seed),
+  timestamp.replace(/:/g, '-')
+)
 const hash = (data: Buffer | string) => createHash('sha256').update(data).digest('hex')
 const save = (file: string, data: Buffer | string) => writeFile(path.join(folder, file), data, { flag: 'wx' })
 const viewport = { width: 1280, height: 720 }
@@ -44,6 +61,7 @@ const weather = new URLSearchParams()
 if (values.night) weather.set('night', '1')
 if (values.rain) weather.set('rain', '1')
 const plan = {
+  area: values.region || values.way ? 'region' : 'core',
   seed,
   timestamp,
   commit: git('rev-parse', 'HEAD'),
@@ -59,14 +77,17 @@ const plan = {
 // the whole denominator, without borrowing grades from the development sample.
 await mkdir(folder, { recursive: true })
 await save('plan.json', JSON.stringify(plan, null, 2))
-console.log(
-  archive ? 'Replaying' : 'Sampled',
-  sites.length,
-  archive ? 'archived sites. Seed' : 'held-out sites. Seed',
-  seed,
-  '·',
-  folder
-)
+if (values.way) console.log('Planned', sites.length, 'developer views ·', folder)
+else
+  console.log(
+    archive ? 'Replaying' : 'Sampled',
+    plan.area,
+    sites.length,
+    archive ? 'archived sites. Seed' : 'held-out sites. Seed',
+    seed,
+    '·',
+    folder
+  )
 if (values.plan) process.exit(0)
 
 const frames: { id: string; sha256: string; camera: Omit<Capture, 'image'> }[] = []
@@ -133,7 +154,36 @@ assert(frames.length, 'No camera had walkable ground. Check the physics setup.')
 const manifest = { ...plan, frames, unavailable }
 const round = hash(JSON.stringify(manifest))
 await save('manifest.json', JSON.stringify({ round, ...manifest }, null, 2))
-if (archive) {
+if (values.way) {
+  // Developer captures have no grades or independent-review denominator.
+  const cards = sites.slice(0, limit).map(({ name, id, heading }) => {
+    const title = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    const caption = title + ' · ' + id + ' · ' + heading + '°'
+    return unavailable.includes(id)
+      ? '<p>Unavailable · ' + caption + '</p>'
+      : '<figure><a href="' +
+          id +
+          '.webp"><img loading="lazy" alt="' +
+          id +
+          '" src="' +
+          id +
+          '.webp"></a><figcaption>' +
+          caption +
+          '</figcaption></figure>'
+  })
+  await save(
+    'index.html',
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>CamWalk · Street studies</title><style>
+    body{color:#133431;background:#f4f5ef;margin:2.5vw;font:15px/1.5 system-ui}
+    main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(470px,100%),1fr));gap:20px}
+    h1{font:2rem Georgia;margin:0}figure{margin:0}img{width:100%;aspect-ratio:16/9}
+    </style><h1>Street studies</h1><p>Development views · ${plan.commit.slice(0, 8)}${plan.dirty ? ' + local changes' : ''} · ${timestamp.slice(0, 10)}</p>
+    <main>${cards.join('')}</main>`
+  )
+  console.log(path.join(folder, 'index.html'), '·', frames.length, 'developer views')
+  if (unavailable.length) process.exitCode = 1
+} else if (archive) {
   assert.equal(unavailable.length, 0, 'Archived viewpoint could not be reached')
   await writeComparison(archive, folder, timestamp, frames, images)
 } else {

@@ -279,8 +279,21 @@
       </form>
     </main>
     <script>
-      const { round, seed, timestamp, commit, dirty, sites, frames, images, night, rain, note, baseline } =
-        /*ROUND*/ null
+      const {
+        round,
+        seed,
+        timestamp,
+        commit,
+        dirty,
+        sites,
+        frames,
+        images,
+        night,
+        rain,
+        note,
+        baseline,
+        area,
+      } = /*ROUND*/ null
       const el = (id) => document.getElementById(id)
       const message = (s) => {
         el('message').textContent = s
@@ -296,6 +309,7 @@
         editing = false
       const daylight = night ? 'night' : 'day'
       el('run').textContent = [
+        area === 'region' ? 'Region' : 'Centre',
         'Seed ' + seed,
         commit.slice(0, 8) + (dirty ? ' + local changes' : ''),
         timestamp.slice(0, 10),
