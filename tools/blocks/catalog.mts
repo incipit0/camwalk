@@ -5,6 +5,7 @@ import { city, type Vec2 } from '../../client/src/geo'
 import { blockFile, buildingFootprints, buildingUrl } from '../../client/src/geo/buildingFootprints'
 import { region } from '../../client/src/geo/region'
 import { surveyHeight } from '../../client/src/geo/heights'
+import { regionalHeight } from '../../client/src/geo/regionalHeights'
 import { destinations, walkingRoute, distance } from '../../client/src/geo/walkingRoute'
 import { occupies, streetAxes, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
@@ -105,7 +106,7 @@ if (filter || args.includes('--inventory')) {
       continue
     const [x, z] = b.points[0]
     const block = Math.floor(x / 100) + ',' + Math.floor(z / 100)
-    const survey = surveyHeight(b.id)
+    const survey = central.has(b.id) ? surveyHeight(b.id) : regionalHeight(b.id)
     rows.push(
       [
         block,

@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CamWalk · Street sheet</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1450px;
+      padding: 22px 3vw;
+      background: #f6f6f0;
+      color: #163b39;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    nav,
+    .row,
+    footer,
+    .tabs,
+    .paging {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid #bccdc5;
+    }
+    h1,
+    h2 {
+      font:
+        normal 36px/1.1 Georgia,
+        serif;
+      letter-spacing: -0.02em;
+      margin: 5px 0 8px;
+    }
+    h2 {
+      font-size: 25px;
+    }
+    header strong {
+      font:
+        700 13px ui-monospace,
+        monospace;
+      letter-spacing: 0.14em;
+    }
+    code {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    p {
+      margin: 6px 0 10px;
+    }
+    small,
+    .key,
+    footer,
+    dt {
+      font-size: 13px;
+      color: #416762;
+    }
+    button,
+    a,
+    select {
+      font: inherit;
+      color: inherit;
+      min-height: 40px;
+      border: 1px solid #adc4b9;
+      border-radius: 8px;
+      padding: 7px 12px;
+      background: #fffefa;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    a:hover {
+      background: #e5eee7;
+    }
+    button[aria-pressed='true'] {
+      background: #144e49;
+      color: white;
+      border-color: #144e49;
+    }
+    button:disabled {
+      cursor: default;
+      opacity: 0.48;
+    }
+    a {
+      font-size: 14px;
+      text-decoration: none;
+    }
+    :focus-visible {
+      outline: 3px solid #bd622e;
+      outline-offset: 2px;
+    }
+    main,
+    aside {
+      border-radius: 12px;
+      border: 1px solid #bfcdc3;
+      background: #fffefa;
+      margin: 18px 0;
+    }
+    nav,
+    aside {
+      padding: 15px;
+    }
+    .key {
+      padding: 10px 16px;
+    }
+    .map {
+      background: #f5f1e7;
+      overflow: auto;
+      border-block: 1px solid #d9ded0;
+      max-height: 52vh;
+    }
+    svg {
+      display: block;
+      min-width: 100%;
+      font: 12px system-ui;
+      fill: #44615f;
+    }
+    .building {
+      fill: #d7e1d9;
+      stroke: #78978e;
+      stroke-width: 1;
+      cursor: pointer;
+    }
+    .claimed {
+      fill: #a4c5bc;
+      stroke: #426e65;
+    }
+    .building:hover:not(.selected) {
+      fill: #e3d197;
+    }
+    .selected {
+      fill: #ffc682;
+      stroke: #91452a;
+      stroke-width: 1.5;
+    }
+    .front {
+      stroke: #235950;
+      stroke-width: 2;
+      pointer-events: none;
+    }
+    .active {
+      stroke: #a03c18;
+      stroke-width: 4;
+    }
+    .picked {
+      fill: #183c38;
+      font-weight: 700;
+    }
+    .paging {
+      flex: 1 1 350px;
+      min-width: 0;
+      max-width: 650px;
+    }
+    select {
+      min-width: 0;
+      flex: 1;
+    }
+    aside small {
+      display: block;
+      margin: 5px 0;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-block: 1px solid #d9ded0;
+      padding: 12px 0;
+      margin: 14px 0;
+    }
+    dl div {
+      padding: 0 13px;
+      border-left: 1px solid #d9ded0;
+    }
+    dl div:first-child {
+      border: 0;
+      padding-left: 0;
+    }
+    dd {
+      margin: 2px 0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+    .overflow {
+      overflow: auto;
+    }
+    td,
+    th {
+      text-align: left;
+      border-bottom: 1px solid #d3dcd4;
+      white-space: nowrap;
+      padding: 7px 12px;
+    }
+    details {
+      margin: 15px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    footer {
+      border-top: 1px solid #bfcdc3;
+      margin-top: 16px;
+      padding: 14px 0;
+    }
+    @media (max-width: 780px) {
+      body {
+        font-size: 14px;
+        padding-top: 14px;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      nav {
+        padding: 10px;
+      }
+      dl {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      dl div {
+        border: 0;
+        padding: 0;
+      }
+      dl div:last-child {
+        grid-column: 1/-1;
+      }
+      .tabs {
+        gap: 5px;
+      }
+      .tabs button {
+        padding-inline: 10px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <strong>CAMWALK / STREET SHEET</strong>
+      <h1 id="name"></h1>
+      <code id="way"></code>
+    </div>
+    <a id="download" download>Download frontages TSV</a>
+  </header>
+  <main>
+    <nav aria-label="Street views">
+      <div class="tabs">
+        <button id="plan" aria-pressed="true">Plan</button>
+        <button id="left" aria-pressed="false">Left roofs</button>
+        <button id="right" aria-pressed="false">Right roofs</button>
+      </div>
+      <small id="count"></small>
+    </nav>
+    <div class="map" tabindex="0" aria-label="Scrollable street drawing">
+      <svg role="img" aria-label="Street and candidate frontages"></svg>
+    </div>
+    <div class="key" id="guide"></div>
+  </main>
+  <aside>
+    <div class="row">
+      <div>
+        <h2 id="title"></h2>
+        <code id="owner"></code>
+      </div>
+      <div class="paging">
+        <button id="prev" aria-label="Previous frontage">←</button>
+        <select id="choice" aria-label="Choose frontage"></select>
+        <button id="next" aria-label="Next frontage">→</button>
+      </div>
+    </div>
+    <dl id="facts"></dl>
+    <small id="evidence"></small>
+  </aside>
+  <details>
+    <summary>Way segments and local coordinates</summary>
+    <div class="overflow">
+      <table>
+        <thead>
+          <tr>
+            <th>Segment</th>
+            <th>From X, Z</th>
+            <th>To X, Z</th>
+            <th>Length</th>
+            <th>Starts at</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+  <p>
+    Check each frontage against dated evidence. The search includes corners and nearby rows within 24 m. Listed
+    batches keep their ownership. A candidate edge can differ from the entrance on a cross street.
+  </p>
+  <footer>
+    <span>© OpenStreetMap contributors · © Environment Agency 2022 · OGL v3.0</span>
+    <code id="revision"></code>
+  </footer>
+  <script>
+    const sheet = /* STREET */ null
+    const { fronts, segments } = sheet
+    const get = (id) => document.getElementById(id)
+    const label = (id, s) => (get(id).textContent = s)
+    const metres = (n) => n.toFixed(2) + ' m'
+    const pair = (a, b) => a.toFixed(2) + ' / ' + metres(b)
+    document.title = sheet.name + ' · CamWalk street sheet'
+    label('name', sheet.name)
+    label('way', sheet.id + ' · ' + sheet.owner + ' · ' + metres(sheet.distance))
+    label('revision', 'Base ' + sheet.commit)
+    get('download').href = sheet.id + '.tsv'
+    for (const s of segments) {
+      const tr = document.querySelector('tbody').insertRow()
+      for (const v of [s.index, s.a.join(', '), s.b.join(', '), metres(s.d), metres(s.start)])
+        tr.insertCell().textContent = v
+    }
+
+    const svg = document.querySelector('svg')
+    const frame = svg.parentElement
+    function mark(tag, attributes, txt) {
+      const el = document.createElementNS(svg.namespaceURI, tag)
+      for (const [key, val] of Object.entries(attributes)) el.setAttribute(key, val)
+      if (txt !== undefined) el.textContent = txt
+      svg.append(el)
+      return el
+    }
+    const side = (f) => (f.offset < 0 ? 'left' : 'right')
+    let mode = 'plan',
+      entries = [],
+      selected,
+      layers = []
+    const choose = get('choice')
+    function title(s) {
+      if (s.name) return s.name
+      const kind = s.type && s.type !== 'yes' ? s.type.replaceAll('_', ' ') : s.treatment || 'Building'
+      return kind[0].toUpperCase() + kind.slice(1)
+    }
+    function describe(s) {
+      const h = s.roof,
+        level = s.foundation
+      label('title', title(s))
+      const end = segments.find((segment) => segment.index === s.segment).d
+      const where =
+        s.along < 0
+          ? metres(-s.along) + ' before start'
+          : s.along > end
+            ? metres(s.along - end) + ' past end'
+            : metres(s.along) + ' along'
+      label(
+        'owner',
+        s.id + ' · ' + s.owner + (s.treatment ? ' · ' + s.treatment : '') + (s.study ? ' on ' + s.study : '')
+      )
+      const rows = [
+        ['Segment ' + s.segment + ' · ' + side(s), where],
+        ['Offset from way', metres(s.offset)],
+        [(s.nominated ? 'Study' : 'Candidate') + ' edge ' + s.edge, metres(s.width) + ' wide'],
+        ['Foundation above Cam', metres(level)],
+        ['Local eaves / ridge', h ? pair(h.eaves, h.ridge) : 'No estimate'],
+      ]
+      const facts = get('facts')
+      facts.replaceChildren()
+      for (const [key, value] of rows) {
+        const cell = document.createElement('div')
+        for (const [tag, title] of [
+          ['dt', key],
+          ['dd', value],
+        ]) {
+          const el = document.createElement(tag)
+          el.textContent = title
+          cell.append(el)
+        }
+        facts.append(cell)
+      }
+      const a = s.points[s.edge],
+        b = s.points[(s.edge + 1) % s.points.length]
+      const edge = 'Edge ' + s.edge + ' runs from (' + a.join(', ') + ') to (' + b.join(', ') + '). '
+      let note = 'Check the roof independently.'
+      if (h) {
+        const fit =
+          h.eaveEdge === undefined
+            ? h.eaves === h.ridge
+              ? 'Low relief.'
+              : 'Height range only.'
+            : 'Fitted eave edges ' + h.eaveEdge + ' and ' + (h.eaveEdge + 2) + '.'
+        note = 'Estimated eaves / ridge above the Cam ' + pair(h.eaves + level, h.ridge + level) + '. ' + fit
+      }
+      label('evidence', edge + note)
+    }
+    function select(index, centre = true) {
+      if (!entries.length) return
+      choose.selectedIndex = (index + entries.length) % entries.length
+      selected = entries[choose.selectedIndex]
+      describe(selected)
+      layers.forEach(({ site, body, front }) => {
+        const on = site === selected
+        body.classList.toggle('selected', on)
+        front?.classList.toggle('active', on)
+        if (on && centre) {
+          const rect = (mode === 'plan' ? front : body).getBoundingClientRect()
+          const box = frame.getBoundingClientRect()
+          frame.scrollLeft += rect.x + rect.width / 2 - box.x - box.width / 2
+          frame.scrollTop += rect.y + rect.height / 2 - box.y - box.height / 2
+        }
+      })
+    }
+    function register(site, body, front) {
+      const n = layers.length
+      layers.push({ site, body, front })
+      body.setAttribute('class', site.treatment ? 'building claimed' : 'building')
+      body.onclick = () => select(n, false)
+    }
+    function size(width, height) {
+      svg.setAttribute('viewBox', [0, 0, width, height].join(' '))
+      svg.setAttribute('width', width <= frame.clientWidth * 1.35 ? '100%' : width)
+      svg.removeAttribute('height')
+      svg.setAttribute(
+        'aria-label',
+        mode === 'plan' ? 'Way and candidate frontages' : mode + ' side roof profile'
+      )
+    }
+    function plan() {
+      const [x, z] = segments[0].a,
+        [u, v] = segments.at(-1).b
+      const angle = Math.atan2(v - z, u - x),
+        c = Math.cos(angle),
+        s = Math.sin(angle)
+      const along = ([a, b]) => (a - x) * c + (b - z) * s
+      const across = ([a, b]) => -(a - x) * s + (b - z) * c
+      const points = [segments[0].a, ...segments.map((segment) => segment.b)]
+      const fit = (fn, pad) => [Math.min(...points.map(fn)) - pad, Math.max(...points.map(fn)) + pad]
+      const [left, right] = fit(along, 12)
+      const [top, bottom] = fit(across, 29)
+      const scale = Math.min(9, Math.max(2, 1400 / (right - left)))
+      const pt = (p) => [(along(p) - left) * scale, (across(p) - top) * scale]
+      const path = (ring) => 'M' + ring.map(pt).join('L') + 'Z'
+      size((right - left) * scale, (bottom - top) * scale)
+      for (const site of entries) {
+        const { points: p, holes = [], edge } = site
+        const body = mark('path', { d: [p, ...holes].map(path).join(''), 'fill-rule': 'evenodd' })
+        const [x1, y1] = pt(p[edge]),
+          [x2, y2] = pt(p[(edge + 1) % p.length])
+        const front = mark('line', { x1, y1, x2, y2, class: 'front' })
+        register(site, body, front)
+      }
+      mark('polyline', {
+        points: points.map(pt).join(' '),
+        fill: 'none',
+        stroke: '#71837b',
+        'stroke-width': 1.5,
+        'stroke-dasharray': '5 4',
+        'pointer-events': 'none',
+      })
+      for (const [i, p] of points.entries()) {
+        const [cx, cy] = pt(p)
+        if (i && i < segments.length && segments[i].d * scale < 21) continue
+        mark('circle', { cx, cy, r: 3, fill: '#215450' })
+        mark(
+          'text',
+          { x: cx, y: cy - 8, 'text-anchor': 'middle', class: 'picked' },
+          i === segments.length ? 'End' : i
+        )
+      }
+      label(
+        'guide',
+        'From point 0 towards the end. Select an outline to inspect its highlighted edge. Dark green buildings have a block or street study. Indices start at zero.'
+      )
+    }
+
+    function profile() {
+      const points = entries.flatMap((s) => [s.foundation, s.foundation + (s.roof?.ridge ?? 0)])
+      const low = Math.floor(Math.min(0, ...points) / 5) * 5
+      const high = Math.ceil((Math.max(0, ...points) + 1) / 5) * 5
+      const scale = Math.min(10, Math.max(2, 1260 / sheet.distance))
+      const width = sheet.distance * scale + 110,
+        height = 324
+      const y = (n) => height - 34 - ((n - low) * (height - 60)) / (high - low)
+      size(width, height)
+      for (let h = low; h <= high; h += 5) {
+        mark('line', { x1: 47, y1: y(h), x2: width - 12, y2: y(h), stroke: '#ccd3c7' })
+        mark('text', { x: 36, y: y(h) + 4, 'text-anchor': 'end' }, h + ' m')
+      }
+      for (const site of entries) {
+        const { station, foundation, roof } = site
+        const mid = 55 + scale * station
+        const w = Math.max(4, scale * site.width - 1)
+        const base = y(foundation)
+        const top = roof ? y(foundation + roof.eaves) : base - 5
+        const tip = roof ? y(foundation + roof.ridge) : top
+        const body = mark('rect', { x: mid - w / 2, y: tip, width: w, height: Math.max(2, base - tip) })
+        if (roof) {
+          if (tip < top)
+            mark('rect', {
+              x: mid - w / 2,
+              y: tip,
+              width: w,
+              height: top - tip,
+              fill: '#163b3924',
+              'pointer-events': 'none',
+            })
+          const front = mark('line', { x1: mid - w / 2, y1: top, x2: mid + w / 2, y2: top, class: 'front' })
+          register(site, body, front)
+        } else {
+          body.setAttribute('stroke-dasharray', '2 2')
+          register(site, body)
+        }
+      }
+      for (let m = 0; m <= sheet.distance; m += Math.ceil(80 / (5 * scale)) * 5) {
+        mark('text', { x: 55 + m * scale, y: height - 10, 'text-anchor': 'middle' }, m + ' m')
+      }
+      label(
+        'guide',
+        'Survey heights above the Cam. The line marks estimated eaves and the shaded band reaches the ridge. A short dashed bar marks a missing estimate. Spacing follows the way and each bar uses the edge width. Corners can overlap.'
+      )
+    }
+    function draw(view) {
+      mode = view
+      for (const id of ['plan', 'left', 'right']) get(id).setAttribute('aria-pressed', String(view === id))
+      entries = fronts.filter((f) => mode === 'plan' || side(f) === mode)
+      layers = []
+      svg.replaceChildren()
+      choose.replaceChildren(...entries.map((s) => new Option(s.id + ' · ' + title(s) + ' · ' + side(s), s.id)))
+      for (const id of ['prev', 'next', 'choice']) get(id).disabled = !entries.length
+      label(
+        'count',
+        entries.length + ' frontages · ' + entries.filter((s) => s.roof).length + ' roof estimates'
+      )
+      if (view === 'plan') plan()
+      else profile()
+      document.querySelector('aside').hidden = !entries.length
+      if (!entries.length)
+        label('guide', 'No eligible frontage on this side. Inspect the way and its neighbours in the work map.')
+      const index = entries.indexOf(selected)
+      select(index < 0 ? Math.floor(entries.length / 2) : index)
+    }
+    for (const id of ['plan', 'left', 'right']) get(id).onclick = () => draw(id)
+    choose.onchange = () => select(choose.selectedIndex)
+    get('prev').onclick = () => select(choose.selectedIndex - 1)
+    get('next').onclick = () => select(choose.selectedIndex + 1)
+    draw('plan')
+  </script>
+</html>

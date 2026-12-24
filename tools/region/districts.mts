@@ -9,9 +9,10 @@ import { city } from '../../client/src/geo'
 import { assignments, batches, cellOrigin, cellSize, neighbours, type Entry } from './batches.mjs'
 
 const {
-  values: { batch, find },
-} = parseArgs({ options: { batch: { type: 'string' }, find: { type: 'string' } } })
-if (batch !== undefined && find !== undefined) throw Error('Choose --find or --batch')
+  values: { batch, find, street },
+} = parseArgs({ options: { batch: { type: 'string' }, find: { type: 'string' }, street: { type: 'string' } } })
+if ([batch, find, street].filter((v) => v !== undefined).length > 1)
+  throw Error('Choose --find, --batch or --street')
 const models = new Map(views.map((v) => [v.id, v]))
 const assignmentsById = assignments(region)
 const groups = batches(assignmentsById)
@@ -49,7 +50,32 @@ const save = async (name: string, lines: string[]) => {
   await mkdir(directory, { recursive: true })
   await writeFile(new URL(name + '.tsv', directory), lines.join('\n') + '\n')
 }
-if (find !== undefined) {
+if (street !== undefined) {
+  const { streetSheet, streetRows } = await import('./street.mjs')
+  const sheet = streetSheet(assignmentsById, street)
+  const template = await readFile(new URL('./street.html', import.meta.url), 'utf8')
+  const data = JSON.stringify({
+    ...sheet,
+    commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),
+  }).replaceAll('<', '\\u003c')
+  const html = template.replace(/\/\*\s*STREET\s*\*\/\s*null/, () => data)
+  if (html === template) throw Error('Missing street sheet placeholder')
+  const name = sheet.id
+  await save(
+    name,
+    streetRows(sheet).map((fields) => line(...fields))
+  )
+  await writeFile(new URL(name + '.html', directory), html)
+  console.log(
+    sheet.name,
+    sheet.owner,
+    sheet.segments.length,
+    'segments ·',
+    sheet.fronts.length,
+    'frontages to inspect'
+  )
+  console.log('test-results/districts/' + name + '.html and ' + name + '.tsv')
+} else if (find !== undefined) {
   const q = find.trim().toLowerCase()
   if (!q) throw Error('Expected a full ID or a street name')
   const matches = assignmentsById.filter(({ kind, feature: { id, tags } }) =>
@@ -112,5 +138,5 @@ if (find !== undefined) {
   if (page === template) throw Error('Missing map data placeholder')
   await writeFile(new URL('index.html', directory), page)
   console.log('test-results/districts/index.html · batches.tsv · owners.tsv')
-  console.log('Search with --find "Mill Road" or list one owner with --batch <id>')
+  console.log('Search with --find "Mill Road", list one owner with --batch <id> or inspect --street <way ID>')
 }
