@@ -13,7 +13,7 @@ export const lilacRose = levelShop(
 )
 
 // Exterior stops on the two sides of Bridge Street and the north side of
-// All Saints’ Passage. See docs/bridge-approaches.md for the estimated bays.
+// All Saints’ Passage. See docs/places/bridge-approaches.md for the estimated bays.
 export const bridgeApproaches = [
   // North-east side, on either side of the bend in the same frontage.
   levelShop(

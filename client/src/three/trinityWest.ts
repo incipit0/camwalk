@@ -84,7 +84,7 @@ function bayTrim(k: Kit, width: number, line: Bay, trim: (span: number) => void)
 
 // No. 38. Retain the display photographs, including the turn of the
 // south window onto Trinity Lane. The divided fanlights sit in one plane.
-// The two views in docs/trinity-approaches.md locate the openings.
+// The two views in docs/places/trinity-approaches.md locate the openings.
 // The projection of the bay and the depth of the lobby are estimates.
 const corner: Bay = [
   [0.011, 0.043, 77, 406, 75, 520],

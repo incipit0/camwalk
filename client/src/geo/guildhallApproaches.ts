@@ -1,6 +1,6 @@
 import { shop } from './shopApproach'
 
-// Exterior stops around the Guildhall. See docs/guildhall-approaches.md for
+// Exterior stops around the Guildhall. See docs/places/guildhall-approaches.md for
 // the shared addresses, former premises and estimated door positions.
 export const guildhallApproaches = [
   // South side of Wheeler Street. The ticket office is between the two

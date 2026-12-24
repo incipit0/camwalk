@@ -1,5 +1,5 @@
 // Corpus Christi Hostel, historically Nos. 14–16. The shared wall
-// steps uphill to the west. See docs/botolph-lane.md for the sources.
+// steps uphill to the west. See docs/places/botolph-lane.md for the sources.
 import type { Feature } from '../../geo'
 import { foundationLevel, roofProfiles } from '../foundations'
 import type { Kit } from '../kit'

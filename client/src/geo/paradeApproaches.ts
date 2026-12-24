@@ -1,7 +1,7 @@
 import { shop } from './shopApproach'
 
 // West-facing King’s Parade and the north side of Bene’t Street. See
-// docs/parade-approaches.md for the photographic splits and dated names.
+// docs/places/parade-approaches.md for the photographic splits and dated names.
 export const paradeApproaches = [
   // The basement stairs occupy the narrow white doorway beside Wilfreds.
   shop(

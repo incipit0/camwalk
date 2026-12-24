@@ -61,7 +61,7 @@ export const frontageNodes: Record<string, string> = {
 }
 
 // Existing atlas views outside shopApproaches. Keep the address displayed
-// in the map and the one accepted by chat together. See docs/core-shop-approaches.md.
+// in the map and the one accepted by chat together. See docs/places/core-shop-approaches.md.
 export const frontageAddresses: Record<string, string> = {
   'Costa Coffee · Market Hill': '14 Market Hill',
   'Five Guys': '18 Market Street',

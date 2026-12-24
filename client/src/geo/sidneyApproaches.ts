@@ -16,7 +16,7 @@ export const sidneyGates: EntranceView[] = [
 ]
 
 // The shopfronts on the college blocks have their own doors. Keep the
-// college entrances separate. See docs/sidney-approaches.md for the bays.
+// college entrances separate. See docs/places/sidney-approaches.md for the bays.
 export const sidneyApproaches = [
   // The club shares the Waterstones footprint. Its approach is the north
   // opening, across the bookshop from Hobson's Passage.

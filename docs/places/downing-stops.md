@@ -1,6 +1,6 @@
 # Downing, New Museums, Sidgwick and Little St Mary’s approaches
 
-Checked 18 December 2026 against the core extract at `cb1cdd4`. [The stop list](../client/src/geo/downingStops.ts) extends the [campus arrivals](campus-approaches.md). A shared stop keeps the building or artwork pin. **Entrance preview**, walking and teleport show the same exterior meeting point. Opening hours, permission to enter and the view beyond the gate remain unverified.
+Checked 18 December 2026 against the core extract at `cb1cdd4`. [The stop list](../../client/src/geo/downingStops.ts) extends the [campus arrivals](campus-approaches.md). A shared stop keeps the building or artwork pin. **Entrance preview**, walking and teleport show the same exterior meeting point. Opening hours, permission to enter and the view beyond the gate remain unverified.
 
 ## Street entrances
 

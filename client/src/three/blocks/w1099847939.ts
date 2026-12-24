@@ -1,5 +1,5 @@
 // Trinity Street turns into St Mary's Street at the Press bookshop.
-// The dated arcade, window furniture and roof evidence is in docs/press-corner.md.
+// The dated arcade, window furniture and roof evidence is in docs/places/press-corner.md.
 import type { Kit } from '../kit'
 import {
   at,

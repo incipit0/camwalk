@@ -1,6 +1,6 @@
 import type { EntranceView, SharedEntrance } from './indoorStops'
 
-// See docs/river-college-stops.md for the plans and the outer gate locations.
+// See docs/places/river-college-stops.md for the plans and the outer gate locations.
 export const riverCollegeGates: EntranceView[] = [
   {
     id: 'w13864058',

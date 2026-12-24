@@ -49,8 +49,8 @@ export function buildingPin(points: Vec2[]): Vec2 {
 }
 
 // Keep the original room pin for directions and the physical map. The walk,
-// teleport and exterior preview share one entrance. See docs/campus-approaches.md
-// and docs/core-shop-approaches.md for the sites and evidence.
+// teleport and exterior preview share one entrance. See docs/places/campus-approaches.md
+// and docs/places/core-shop-approaches.md for the sites and evidence.
 export function indoorStops(views: Viewpoint[]) {
   const gates = new Map(views.map((v) => [v.name, v]))
   const sites = new Map([...city.pois, ...city.buildings].map((site) => [site.id, site]))

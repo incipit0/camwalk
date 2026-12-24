@@ -1,6 +1,6 @@
 # Courtyard artwork arrivals
 
-Checked 18 December 2026 against the [core map](../client/src/geo/city.json), its [paths and barriers](../client/src/geo/landscape.json) and the sources below. The [artwork stops](../client/src/geo/artworkStops.ts) keep their original pins in **Sights**. Walk, teleport and **Entrance preview** use the same street-side camera. **Exterior only** means the route ends outside. The preview shows the approach and does not establish visibility of the artwork or permission to enter.
+Checked 18 December 2026 against the [core map](../../client/src/geo/city.json), its [paths and barriers](../../client/src/geo/landscape.json) and the sources below. The [artwork stops](../../client/src/geo/artworkStops.ts) keep their original pins in **Sights**. Walk, teleport and **Entrance preview** use the same street-side camera. **Exterior only** means the route ends outside. The preview shows the approach and does not establish visibility of the artwork or permission to enter.
 
 ## Darwin artwork at Christ’s College
 

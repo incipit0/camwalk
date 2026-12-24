@@ -2,7 +2,7 @@ import { shop } from './shopApproach'
 
 // Outside bend, following the door centres on the retained shopfronts in
 // blocks/w1288730353.ts. The mapped nodes are inside the continuous terrace.
-// See docs/core-shop-approaches.md for shop addresses and exceptions.
+// See docs/places/core-shop-approaches.md for shop addresses and exceptions.
 const terrace = 'w1288730353'
 export const roseApproaches = [
   shop(

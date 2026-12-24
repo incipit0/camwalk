@@ -392,7 +392,7 @@ function clothingRail(k: Kit, x: number, z: number, shades: string[]) {
   })
 }
 
-// Reference elevations and tenancy dates in docs/trinity-approaches.md.
+// Reference elevations and tenancy dates in docs/places/trinity-approaches.md.
 // A recessed glass door, two display bays and separate fanlights fit the
 // measured span of each shop, including the change in bearing at no. 30.
 function boutique(k: Kit, w: number, h: number, number: 29 | 30 | 32) {

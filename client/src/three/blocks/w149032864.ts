@@ -1,4 +1,4 @@
-// Two different streets share this outline. See docs/botolph-lane.md
+// Two different streets share this outline. See docs/places/botolph-lane.md
 // for the mapped corners, dated elevations and separate roof levels.
 import type { Vec2 } from '../../geo'
 import { foundationLevel, roofProfiles } from '../foundations'

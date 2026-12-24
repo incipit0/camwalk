@@ -1,7 +1,7 @@
 import type { EntranceView, SharedEntrance } from './indoorStops'
 import { shop } from './shopApproach'
 
-// Street fronts south of the Parade. See docs/southern-approaches.md for
+// Street fronts south of the Parade. See docs/places/southern-approaches.md for
 // the door estimates, former names and access to the Mill Lane courts.
 export const southernApproaches = [
   shop(

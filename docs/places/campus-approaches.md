@@ -1,6 +1,6 @@
 # Central Cambridge campus arrivals
 
-Checked on 17 December 2026 against the core extract and the sources below. [Indoor stops](../client/src/geo/indoorStops.ts) lists the individual node, way and relation IDs. Each entry keeps the original geographic pin. The walk, teleport and **Entrance preview** use the same street-side camera. The **Exterior only** label means the route ends at the entrance. Access beyond it depends on the institution and may be restricted.
+Checked on 17 December 2026 against the core extract and the sources below. [Indoor stops](../../client/src/geo/indoorStops.ts) lists the individual node, way and relation IDs. Each entry keeps the original geographic pin. The walk, teleport and **Entrance preview** use the same street-side camera. The **Exterior only** label means the route ends at the entrance. Access beyond it depends on the institution and may be restricted.
 
 | Destination group | Where the walk ends | Evidence |
 | --- | --- | --- |
@@ -23,4 +23,4 @@ The [river colleges](river-college-stops.md), [southern colleges](south-college-
 
 For an enclosed view, the map checks the route from the player’s current position. A player inside St Catharine’s Main Court can walk to its chapel and Sherlock Library. From the street, **Walk to gate** goes to the Porters’ Lodge. **Teleport** retains the individual viewpoint. The same choice applies to Trinity Chapel and Nevile’s Court, Christ’s Chapel, Corpus Christi Chapel and the Marlowe and Fletcher plaque when their respective gates are reachable. [Restricted passages](core-junctions.md) without a dedicated interior view use an exterior stop.
 
-For changes, check the model and evidence by ID using `npm run buildings -- <id>`. Regenerate only the core block cameras, then check the actual street preview, search aliases and walking route. The [destination audit](../tools/verification/README.md#destination-checks) counts a shared entrance separately from a dedicated room preview. The [navigation tests](../server/test/navigation.test.ts) move the player capsule to the entrances and check the pin, yaw and preview for each room.
+For changes, check the model and evidence by ID using `npm run buildings -- <id>`. Regenerate only the core block cameras, then check the actual street preview, search aliases and walking route. The [destination audit](../../tools/verification/README.md#destination-checks) counts a shared entrance separately from a dedicated room preview. The [navigation tests](../../server/test/navigation.test.ts) move the player capsule to the entrances and check the pin, yaw and preview for each room.

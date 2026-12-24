@@ -2,7 +2,7 @@ import type { EntranceView, SharedEntrance } from './indoorStops'
 import { shop } from './shopApproach'
 
 // The hotel extends over Lion Yard. Both mapped names lead to one lobby,
-// set back from Guildhall Street. See docs/arcade-approaches.md.
+// set back from Guildhall Street. See docs/places/arcade-approaches.md.
 const hotel = 'Premier Inn - Cambridge City Centre'
 export const arcadeNodes = { n498627149: hotel, n12542727631: hotel }
 

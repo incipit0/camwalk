@@ -1,6 +1,6 @@
 import type { EntranceView, SharedEntrance } from './indoorStops'
 
-// See docs/downing-stops.md for the entrance nodes, site plans and the
+// See docs/places/downing-stops.md for the entrance nodes, site plans and the
 // limits of the shared approaches below.
 export const downingGates: EntranceView[] = [
   {

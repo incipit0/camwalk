@@ -12,7 +12,7 @@ import { guildhallApproaches } from './guildhallApproaches'
 import { southernApproaches } from './southernApproaches'
 
 // Central storefronts with street-level arrivals. Addresses and
-// estimated sight lines are documented in docs/core-shop-approaches.md.
+// estimated sight lines are documented in docs/places/core-shop-approaches.md.
 export const shopApproaches = [
   ...trinityApproaches,
   ...trinityUnits,

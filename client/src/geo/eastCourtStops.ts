@@ -1,6 +1,6 @@
 import type { EntranceView, SharedEntrance } from './indoorStops'
 
-// See docs/east-court-stops.md. Westcott and Emmanuel have core room pins
+// See docs/places/east-court-stops.md. Westcott and Emmanuel have core room pins
 // but the main entrances are just outside the central extract.
 export const eastCourtGates: EntranceView[] = [
   {

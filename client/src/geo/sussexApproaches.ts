@@ -1,7 +1,7 @@
 import { shop } from './shopApproach'
 
 // The college ranges contain shops, rooms and private stairs. Bind only the
-// shop nodes and their street fronts. See docs/sussex-approaches.md.
+// shop nodes and their street fronts. See docs/places/sussex-approaches.md.
 const harrington = 'w13863738'
 const sussex = 'w147456536'
 const southCourt = 'w147456534'

@@ -2,7 +2,7 @@ import type { EntranceView, SharedEntrance } from './indoorStops'
 import { gate as pembrokeGate } from '../three/pembrokePlan'
 
 // Street approaches only. Pembroke College and Old Court still use the
-// playable passage. See docs/south-college-stops.md for plans and access.
+// playable passage. See docs/places/south-college-stops.md for plans and access.
 export const southCollegeGates: EntranceView[] = [
   {
     id: 'w15387748',

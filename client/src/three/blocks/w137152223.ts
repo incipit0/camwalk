@@ -4,7 +4,7 @@ import type { BuildingDetail } from './types'
 // https://democracy.cambridge.gov.uk/documents/s44546/180829FUL%20-Report.pdf#page=2
 // https://www.whitbread.co.uk/premier-inn-opens-at-cambridges-lion-yard/
 // https://tw.hotels.com/en/ho3399543488/
-// Dimensions and positions within the bay are estimates. See docs/arcade-approaches.md.
+// Dimensions and positions within the bay are estimates. See docs/places/arcade-approaches.md.
 const frame = 'metal:#302d34'
 const steel = 'metal:#c1c0b9'
 const purple = '#54256e'

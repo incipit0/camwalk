@@ -1,6 +1,6 @@
 // The Press displays continue north along the bend at No. 2. The two
 // parts of this painted frontage have unequal numbers of upper windows.
-// See docs/press-corner.md for the 23 May 2026 view.
+// See docs/places/press-corner.md for the 23 May 2026 view.
 import type { Kit } from '../kit'
 import {
   at,

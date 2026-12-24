@@ -1,7 +1,7 @@
 import { shop } from './shopApproach'
 
 // Each of these doors shares a footprint with a different block camera.
-// See docs/trinity-approaches.md for the elevations and photo dates.
+// See docs/places/trinity-approaches.md for the elevations and photo dates.
 export const trinityUnits = [
   // East side, north of the blue door between the gallery and Giles & Co.
   shop(

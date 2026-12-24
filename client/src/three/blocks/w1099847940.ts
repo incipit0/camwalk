@@ -1,4 +1,4 @@
-// 27–28 Market Hill face St Mary's Street. See docs/press-corner.md.
+// 27–28 Market Hill face St Mary's Street. See docs/places/press-corner.md.
 import type { Kit } from '../kit'
 import { at, elevation, iron, masonry, mix, opening, panel, sash, type Opening } from './botolphMasonry'
 import { books, hangingBooks, segment } from './pressDisplay'

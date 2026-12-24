@@ -1,7 +1,7 @@
 import { shop } from './shopApproach'
 
 // Camera targets on the surveyed Trinity Street elevations. See
-// docs/trinity-approaches.md for tenancy dates and doorway estimates.
+// docs/places/trinity-approaches.md for tenancy dates and doorway estimates.
 export const trinityApproaches = [
   // East side. 14A is the narrow basement door beside Free People.
   shop(

@@ -306,7 +306,7 @@ function queens(k: Kit, level?: number) {
 const custom = new Set(['w164848633', 'w164708972', 'w26344507', 'w137017428', 'w137017430', 'w131625063'])
 const doors = new Set(city.entrances.filter((p) => p.tags.entrance).map((p) => p.point.join(',')))
 // n1478951921 survives as a vertex of the north range, without its
-// entrance tag in the compact extract. See docs/river-college-stops.md.
+// entrance tag in the compact extract. See docs/places/river-college-stops.md.
 doors.add('75.07,-59.83')
 const shared = new Map<string, number>()
 const edgeId = (a: Vec2, b: Vec2) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? a + '|' + b : b + '|' + a)

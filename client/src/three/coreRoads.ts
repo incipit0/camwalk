@@ -83,7 +83,7 @@ type Arm = {
 // w1288738590 and w965378226) the full 5.9 m street includes the footways.
 // Estimated half carriageway and back edges along the mitres at the mapped
 // bends, in metres. Retain the widths at Jesus Lane and Round Church.
-// See docs/bridge-approaches.md for the shop and door positions.
+// See docs/places/bridge-approaches.md for the shop and door positions.
 function bridgeStreet([x]: Vec2) {
   if (x > 126) return { half: 2.97, southWest: 3.68, northEast: bridgeReturn }
   if (x > 123) return { half: 2.97, southWest: 4.77, northEast: 5.66 }

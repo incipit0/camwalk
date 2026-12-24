@@ -1,6 +1,6 @@
 import { shop } from './shopApproach'
 
-// Exterior stops in the local market model. See docs/market-approaches.md
+// Exterior stops in the local market model. See docs/places/market-approaches.md
 // for the shared addresses, photo sources and estimated frontage positions.
 export const marketApproaches = [
   // North side of the square, along the bend in MarketPhoto.tsx.

@@ -1,6 +1,6 @@
 # College and courtyard arrivals in the eastern centre
 
-Checked 18 December 2026 against the [core extract](../client/src/geo/city.json) and the sources below. The [stop list](../client/src/geo/eastCourtStops.ts) extends the [campus arrivals](campus-approaches.md). Search and the map keep each original name and pin. Walk, teleport and entrance preview use the same street camera. **Exterior only** means the walk ends outside the gate. Access beyond it can be restricted.
+Checked 18 December 2026 against the [core extract](../../client/src/geo/city.json) and the sources below. The [stop list](../../client/src/geo/eastCourtStops.ts) extends the [campus arrivals](campus-approaches.md). Search and the map keep each original name and pin. Walk, teleport and entrance preview use the same street camera. **Exterior only** means the walk ends outside the gate. Access beyond it can be restricted.
 
 ## Sidney Sussex College
 
@@ -28,7 +28,7 @@ Montagu House, the Hobson Street cycle court, the King Street shops and Christ�
 
 Block G, Library `w100328247`, Blocks D, E & F `w100328272`, Block H `w100328275` and Westcott House Chapel `w772209672` surround Old Court. Each carries the Westcott House operator tag. [Westcott’s access guide](https://www.westcott.cam.ac.uk/about-us/access/) places reception in C Block on the entrance terrace and the library and chapel under the cloister. Its [March 2021 directions](https://www.westcott.cam.ac.uk/wp-content/uploads/2021/03/Directions-to-Westcott.pdf#page=1) distinguish the main entrance on Jesus Lane from the car park on Manor Street.
 
-The camera at `[350.4, -505.5]` looks across Jesus Lane `w3986774` at the [gatehouse on the south side](https://historicengland.org.uk/listing/the-list/list-entry/1331855). The [16 December 2026 Cambridgeshire extract](../tools/region/README.md) has no separate gate node here. The aim at `[348.2, -493.79]` estimates the arch where private footway `w100328266` passes through Blocks A–C `w100328256`. Those three ways stay in the regional layer. All four destination buildings are in core.
+The camera at `[350.4, -505.5]` looks across Jesus Lane `w3986774` at the [gatehouse on the south side](https://historicengland.org.uk/listing/the-list/list-entry/1331855). The [16 December 2026 Cambridgeshire extract](../../tools/region/README.md) has no separate gate node here. The aim at `[348.2, -493.79]` estimates the arch where private footway `w100328266` passes through Blocks A–C `w100328256`. Those three ways stay in the regional layer. All four destination buildings are in core.
 
 ## Emmanuel College
 

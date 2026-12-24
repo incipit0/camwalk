@@ -1,6 +1,6 @@
 import type { SharedEntrance } from './indoorStops'
 
-// The POIs stay inside their courts. See docs/artwork-approaches.md for the gates.
+// The POIs stay inside their courts. See docs/places/artwork-approaches.md for the gates.
 export const artworkStops: SharedEntrance[] = [
   {
     entrance: 'Christ’s College',
