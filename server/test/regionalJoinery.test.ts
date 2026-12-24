@@ -33,6 +33,31 @@ test('A physical case fits the original shallow glazing line even on a narrow re
   }
 })
 
+test('The shallow shop stock rests on a shelf even in a wide return window', () => {
+  for (const index of [0, 1]) {
+    const k = new Kit()
+    const supports: { x: number; top: number; span: number }[] = []
+    let spines = 0,
+      prints = 0
+    k.box = (x, y, z, w, h, d) => {
+      if (d === 0.052 || d === 0.024) {
+        const bottom = y - h / 2
+        assert.ok(
+          supports.some(
+            (s) => Math.abs(s.top - bottom) < 1e-6 && Math.abs(s.x - x) + w / 2 <= s.span / 2 + 1e-6
+          )
+        )
+        if (d === 0.052) spines++
+        else prints++
+      }
+      if (z > 0.025) supports.push({ x, top: y + h / 2, span: w })
+    }
+    shallowDisplay(k, 9.088, 2.488, index)
+    assert.equal(spines, 12)
+    assert.equal(prints, 4)
+  }
+})
+
 test('Studied corners keep their original second entrance and replace the photographed room', () => {
   for (const [id, edge] of [
     ['w134913964', 0],

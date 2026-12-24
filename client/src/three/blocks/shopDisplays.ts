@@ -112,23 +112,25 @@ export function shallowDisplay(k: Kit, w: number, h: number, index: number) {
   k.box(0, h / 2, 0.004, w, h, 0.018, '#493e36')
   const count = Math.min(4, Math.max(1, Math.round(w / 1.62)))
   const pitch = w / count
-  const shelf = h * 0.273
+  const shelf = h * 0.273,
+    base = shelf * 0.146
+  k.box(0, base / 2, 0.046, w * 0.972, base, 0.08, '#866345')
   k.box(0, shelf, 0.051, w * 0.972, 0.036, 0.078, '#b59263')
   for (let i = 0; i < count; i++) {
     const x = pitch * (i + 0.5 - count / 2)
     const width = Math.min(0.818, pitch * 0.72)
     const height = h * (0.317 + ((index + i) % 3) * 0.054)
-    print(k, x, shelf + height / 2 + 0.02, 0.021, width, height, i + index)
+    print(k, x, shelf + height / 2 + 0.018, 0.021, width, height, i + index)
+    // Set each binding on the plinth or the book beneath it. Alternate
+    // upright spines and flat stacks on the longer shop returns.
+    const upright = (index + i) % 2 === 0
+    let bottom = base
     for (let j = 0; j < 3; j++) {
-      k.box(
-        x + width * 0.079,
-        shelf * (0.205 + j * 0.164),
-        0.057,
-        width * (0.68 - j * 0.081),
-        shelf * 0.132,
-        0.052,
-        cover[(index + i + j) % cover.length]
-      )
+      const tall = shelf * ((upright ? 0.467 : 0.104) + ((2 * i + j) % 3) * (upright ? 0.065 : 0.023))
+      const u = x + width * (upright ? (j - 1) * 0.169 : 0.058 - j * 0.016)
+      const span = width * (upright ? 0.165 : 0.68 - j * 0.081)
+      k.box(u, bottom + tall / 2, 0.057, span, tall, 0.052, cover[(index + i + j) % cover.length])
+      if (!upright) bottom += tall
     }
   }
   k.box(0, h / 2, 0.099, w, h, 0.008, pane)
@@ -158,14 +160,14 @@ export function displayCase(k: Kit, w: number, top: number, trim: string, stock:
     for (let i = 0; i < count; i++) {
       const x = pitch * (i + 0.5 - count / 2)
       const height = Math.min(top - 1.29, 0.75 + 0.118 * ((index + i) % 4))
-      if (height > 0.2) print(k, x, 1.025 + height / 2, 0.069, pitch * 0.81, height, i + index)
+      if (height > 0.2) print(k, x, 1.0205 + height / 2, 0.069, pitch * 0.81, height, i + index)
       for (let j = 0; j < 4; j++) {
         const h = 0.32 + 0.043 * ((index + 2 * i + j) % 4)
         const u = x + pitch * (j - 1.5) * 0.193
         k.box(u, 0.424 + h / 2, 0.156, pitch * 0.163, h, 0.157, shade(i * 3 + j))
         k.box(u, 0.379 + h, 0.24, pitch * 0.104, 0.015, 0.012, pale)
       }
-      if (i % 2 === 0) print(k, x + pitch * 0.191, 1.217, 0.19, pitch * 0.42, 0.382, i + index + 2)
+      if (i % 2 === 0) print(k, x + pitch * 0.191, 1.2115, 0.19, pitch * 0.42, 0.382, i + index + 2)
     }
   } else if (stock === 'fashion') {
     // Centre each figure in a pane, clear of the moving sight line
