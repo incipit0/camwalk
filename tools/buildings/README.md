@@ -51,7 +51,8 @@ In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
 
 Build new façades with modelled or procedural windows, glazing bars,
 doors, signs and shallow displays that stay crisp at walking distance
-and zoom. Use shared seamless materials for masonry, timber and paving.
+and zoom. Reuse [shared materials](MATERIALS.md) with individual tints.
+Check the physical scale, UVs and normals around corners and openings.
 Avoid whole-façade photos, photographic window crops and generic room
 backdrops. Retire older placeholders progressively when working on a site.
 Keep light detail at distance. Check the [window and display examples](../region/STREETS.md#windows-and-displays-at-walking-distance)

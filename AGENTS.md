@@ -1,6 +1,6 @@
 # Working on CamWalk
 
-Read the [roadmap](ROADMAP.md) and the brief for your area. [Core](docs/tasks/core.md) covers central Cambridge and shared systems. [Region](docs/tasks/region.md) covers all surrounding districts. Anyone can work on either area. Choose work freely within the scope of your branch.
+Use [Contributing to CamWalk](docs/contributing.md) to find and reserve a place. Read the [roadmap](ROADMAP.md) and the brief for your area. [Core](docs/tasks/core.md) covers central Cambridge and shared systems. [Region](docs/tasks/region.md) covers all surrounding districts. Anyone can work on either area. Choose work freely within the scope of your branch.
 
 ## Find the area
 
@@ -22,6 +22,7 @@ Use the source layer and full ID to determine the area. Keep a complete building
 
 ## Quality and handoff
 
+- Reuse [shared materials](tools/buildings/MATERIALS.md) with individual tints and metre-scale UVs. Model the details people see up close.
 - Check the [building record](tools/buildings/README.md#edit-one-site), address, street side and dated evidence. Document estimates and unknowns. Leave uncertain tenants unnamed. Only ship assets with redistribution rights and credits.
 - Use `npm run dev` to inspect the walk and `node tools/atlas/render.mjs --blocks <id>` in Chrome for repeatable views. Compare before and after using the [street grading guide](tools/streets/README.md#grading). Keep captures and inventories in ignored `test-results/`.
 - Run `npm run buildings`, `npm test` and `npm run build`. Add `npm run verify:destinations` for changes to arrivals or routes. Include the base revision, affected IDs, evidence, checks, remaining gaps and any shared requests in the review.
