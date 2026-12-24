@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CamWalk · Regional work map</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 22px 3vw;
+      max-width: 1410px;
+      background: #f6f6f0;
+      color: #163b39;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+    }
+    a {
+      color: #145751;
+    }
+    header,
+    footer,
+    nav,
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header,
+    footer {
+      border-block: 1px solid #c4cfc6;
+      padding: 14px 0;
+    }
+    header {
+      border-top: none;
+      padding-top: 0;
+    }
+    strong {
+      font:
+        700 13px ui-monospace,
+        monospace;
+      letter-spacing: 0.13em;
+    }
+    h1,
+    h2 {
+      margin: 4px 0 8px;
+      font:
+        36px Georgia,
+        serif;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 26px;
+    }
+    p {
+      margin: 8px 0 12px;
+    }
+    small,
+    footer,
+    .key {
+      color: #416762;
+      font-size: 13px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(330px, 32%);
+      gap: 16px;
+      margin: 18px 0;
+    }
+    section,
+    aside {
+      border: 1px solid #bfcdc3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fffefa;
+    }
+    aside {
+      padding: 18px;
+    }
+    nav {
+      padding: 12px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #aabbaf;
+      color: inherit;
+      background: #fff;
+      border-radius: 6px;
+      max-width: 100%;
+      padding: 7px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+      padding: 6px 11px;
+    }
+    button[aria-pressed='true'] {
+      background: #145852;
+      color: #fff;
+      border-color: #145852;
+    }
+    :focus-visible {
+      outline: 3px solid #a34624;
+      outline-offset: 1px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input,
+    select {
+      width: 100%;
+    }
+    select {
+      font-size: 14px;
+      padding: 3px;
+    }
+    option {
+      padding: 4px;
+    }
+    option:checked {
+      background: #d3ebe2;
+      color: #123e34;
+    }
+    output {
+      display: block;
+      font-size: 13px;
+      color: #416762;
+      margin: 7px 0;
+    }
+    #detail {
+      padding-top: 15px;
+    }
+    code {
+      display: block;
+      font:
+        14px/1.5 ui-monospace,
+        monospace;
+      background: #eef3ee;
+      padding: 9px;
+      user-select: all;
+      overflow-wrap: anywhere;
+      border-radius: 5px;
+    }
+    canvas {
+      display: block;
+      cursor: crosshair;
+      background: #ecf0e9;
+      width: 100%;
+      height: clamp(450px, 63vh, 730px);
+      border-block: 1px solid #d3ded5;
+    }
+    .key {
+      padding: 9px 14px;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .stats b {
+      font: 600 19px/1.5 system-ui;
+      display: block;
+    }
+    #roads {
+      max-height: 126px;
+      overflow: auto;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    #roads p {
+      margin: 0;
+      padding: 3px 0;
+      border-top: 1px solid #e0e4dc;
+    }
+    @media (max-width: 830px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      canvas {
+        height: min(86vw, 470px);
+      }
+      h1 {
+        font-size: 30px;
+      }
+      body {
+        padding: 16px;
+      }
+      main {
+        gap: 12px;
+      }
+      aside {
+        padding: 12px;
+      }
+      select {
+        max-height: 144px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <strong>CAMWALK / CAMBRIDGE</strong>
+      <h1>Regional work map</h1>
+    </div>
+    <div class="stats" id="counts"></div>
+  </header>
+  <main>
+    <section>
+      <nav>
+        <div><button id="city">Overview</button> <button id="local">Selected area</button></div>
+        <small>Choose a square or search by street</small>
+      </nav>
+      <canvas aria-label="Regional ownership map. Use the batch list to select a square by keyboard."></canvas>
+      <div class="key"><span id="legend"></span><span>Dashed boundary · playable area</span></div>
+    </section>
+    <aside>
+      <label for="find">Find a street, full ID or batch</label>
+      <input id="find" type="search" placeholder="Try Gwydir Street or w134757107" autocomplete="off" />
+      <output id="total" aria-live="polite"></output>
+      <select id="list" size="6" aria-label="Matching batches"></select>
+      <div id="detail" aria-live="polite">
+        <strong id="batch"></strong>
+        <h2 id="name"></h2>
+        <p id="scope"></p>
+        <code id="command"></code>
+        <p>
+          <small
+            >Run at the repository root for the complete write list and a separate sheet of nearby features to
+            review.</small
+          >
+        </p>
+        <div id="roads"></div>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <span
+      ><a href="batches.tsv">All batches</a> · <a href="owners.tsv">All features</a> ·
+      <span id="revision"></span
+    ></span>
+    <span
+      >© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ·
+      <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></span
+    >
+  </footer>
+  <script>
+    const { groups, features, water, roads, boundary, size, commit } = /*MAP*/ null
+    const $ = (id) => document.getElementById(id)
+    const canvas = document.querySelector('canvas'),
+      ctx = canvas.getContext('2d')
+    const byId = new Map(groups.map((g) => [g.id, g]))
+    for (const g of groups) g.rows = []
+    for (const r of features) {
+      byId.get(r[0]).rows.push(r)
+      const x = r[3].map((p) => p[0]),
+        z = r[3].map((p) => p[1])
+      r.push([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)])
+    }
+    for (const [label, count] of [
+      ['Batches', groups.length],
+      ['Buildings', groups.reduce((n, g) => n + g.buildings, 0)],
+      ['Roads & paths', groups.reduce((n, g) => n + g.roads, 0)],
+    ]) {
+      const v = document.createElement('span')
+      const b = document.createElement('b')
+      b.textContent = count.toLocaleString('en-GB')
+      v.append(b, label)
+      $('counts').append(v)
+    }
+    $('revision').textContent = commit
+    const list = $('list')
+    let current,
+      local = false,
+      originX,
+      originZ,
+      scale
+    function draw() {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        dpr = Math.min(2, devicePixelRatio)
+      canvas.width = w * dpr
+      canvas.height = h * dpr
+      const focus = local && current
+      const points = focus
+        ? [[current.x, current.z], [current.x + size, current.z + size], ...current.rows.flatMap((r) => r[3])]
+        : groups.flatMap((g) => [
+            [g.x, g.z],
+            [g.x + size, g.z + size],
+          ])
+      const xs = points.map((p) => p[0]),
+        zs = points.map((p) => p[1])
+      const left = Math.min(...xs),
+        right = Math.max(...xs),
+        top = Math.min(...zs),
+        bottom = Math.max(...zs)
+      scale = Math.min(w / (right - left), h / (bottom - top)) * (focus ? 0.73 : 0.94)
+      originX = w / 2 - (scale * (left + right)) / 2
+      originZ = h / 2 - (scale * (top + bottom)) / 2
+      ctx.scale(dpr, dpr)
+      ctx.translate(originX, originZ)
+      ctx.scale(scale, scale)
+      function line(path, fill, stroke, width = 1, holes = []) {
+        ctx.beginPath()
+        for (const [x, y] of path) ctx.lineTo(x, y)
+        if (fill) {
+          ctx.closePath()
+          for (const ring of holes) {
+            ctx.moveTo(...ring[0])
+            for (const [x, y] of ring) ctx.lineTo(x, y)
+            ctx.closePath()
+          }
+          ctx.fillStyle = fill
+          ctx.fill('evenodd')
+        }
+        if (stroke) {
+          ctx.lineWidth = width / scale
+          ctx.strokeStyle = stroke
+          ctx.stroke()
+        }
+      }
+      for (const g of groups) {
+        const n = g.buildings + g.roads
+        ctx.fillStyle = focus
+          ? g === current
+            ? '#f6e9cb'
+            : '#fcfcf6'
+          : n < 10
+            ? '#e0e5d7'
+            : n < 30
+              ? '#bfd5be'
+              : n < 60
+                ? '#79afa0'
+                : '#397e74'
+        ctx.fillRect(g.x, g.z, size, size)
+        ctx.strokeStyle = '#ffffff99'
+        ctx.lineWidth = 0.65 / scale
+        ctx.strokeRect(g.x, g.z, size, size)
+      }
+      for (const path of water) line(path, '#83bbcf', null)
+      for (const path of roads) line(path, null, '#ffffffc9', focus ? 4 : 0.7)
+      for (const [id, , building, path, holes, [x, z, u, v]] of features) {
+        const own = current?.id === id
+        if (building && !focus) continue
+        if (
+          focus &&
+          !own &&
+          (u * scale + originX < 0 ||
+            x * scale + originX > w ||
+            v * scale + originZ < 0 ||
+            z * scale + originZ > h)
+        )
+          continue
+        if (building) line(path, own ? '#23685c' : '#c5d0c7', own ? '#184c41' : '#91a79b', 0.7, holes)
+        else line(path, null, own ? '#ae491d' : focus ? '#b3c2b4' : '#526b605c', own ? 3 : focus ? 2 : 0.65)
+      }
+      ctx.setLineDash([5 / scale, 3 / scale])
+      line([...boundary, boundary[0]], null, '#153d36', 1.4)
+      ctx.setLineDash([])
+      if (current) {
+        ctx.strokeStyle = '#ae491d'
+        ctx.lineWidth = 2 / scale
+        ctx.strokeRect(current.x, current.z, size, size)
+      }
+      $('legend').textContent = focus
+        ? 'Green footprints and orange ways belong to this batch.'
+        : 'Darker green · more assigned features'
+      $('city').setAttribute('aria-pressed', !focus ? 'true' : 'false')
+      $('local').setAttribute('aria-pressed', focus ? 'true' : 'false')
+    }
+    function count(n, what) {
+      return n + ' ' + what + (n === 1 ? '' : 's')
+    }
+    function pick(id, zoom) {
+      current = byId.get(id)
+      local = !!current && zoom
+      $('detail').hidden = !current
+      $('local').disabled = !current
+      if (!current) history.replaceState(null, '', location.href.split('#')[0])
+      if (current) {
+        const { labels, buildings, roads, inside, rows } = current
+        $('batch').textContent = id + ' · ' + size + ' m'
+        $('name').textContent = labels.join(' · ') || 'Batch ' + id
+        $('scope').textContent =
+          count(buildings, 'building') +
+          ' · ' +
+          count(roads, 'way') +
+          ' · ' +
+          count(inside, 'anchor') +
+          ' inside the playable boundary'
+        $('command').textContent = 'npm run districts -- --batch ' + id
+        $('roads').replaceChildren()
+        for (const [, name, building] of rows) {
+          if (building && !name.includes(' · ')) continue
+          const row = document.createElement('p')
+          row.textContent = name
+          $('roads').append(row)
+        }
+        list.value = id
+        history.replaceState(null, '', '#' + id)
+      }
+      draw()
+    }
+    function search(prefer, zoom) {
+      const q = $('find').value.trim().toLowerCase()
+      const matches = groups.filter(
+        (g) =>
+          !q ||
+          g.id === q ||
+          g.rows.some((r) =>
+            /^[rw]\d+(\.\d+)?$/.test(q) ? r[1].split(' ')[0] === q : r[1].toLowerCase().includes(q)
+          )
+      )
+      list.replaceChildren(
+        ...matches.map(
+          (g) =>
+            new Option(
+              g.id + ' · ' + (g.labels[0] || count(g.buildings, 'building')) + ' · ' + (g.buildings + g.roads),
+              g.id
+            )
+        )
+      )
+      $('total').textContent =
+        matches.length.toLocaleString('en-GB') +
+        (matches.length === 1 ? ' matching batch' : ' matching batches')
+      pick(matches.find((g) => g.id === prefer)?.id || matches[0]?.id, zoom)
+    }
+    $('find').oninput = () => search('', !!$('find').value.trim())
+    list.onchange = () => pick(list.value, true)
+    $('local').onclick = () => pick(current.id, true)
+    $('city').onclick = () => pick(current?.id, false)
+    canvas.onclick = (e) => {
+      const i = Math.floor((e.offsetX - originX) / scale / size),
+        j = Math.floor((e.offsetY - originZ) / scale / size)
+      const g = groups.find((g) => g.x === i * size && g.z === j * size)
+      if (g) {
+        $('find').value = ''
+        search(g.id, true)
+      }
+    }
+    new ResizeObserver(draw).observe(canvas)
+    search(location.hash.slice(1) || 'e10s2', !!location.hash)
+  </script>
+</html>

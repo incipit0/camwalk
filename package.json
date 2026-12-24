@@ -11,6 +11,7 @@
     "dev": "concurrently -k -n api,web -c yellow,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "typecheck": "tsc --noEmit",
     "areas": "tsx tools/blocks/areas.mts",
+    "districts": "tsx tools/region/districts.mts",
     "blocks": "tsx tools/blocks/catalog.mts",
     "buildings": "tsx tools/buildings/catalog.mts",
     "buildings:review": "npm run buildings -- --write && node tools/buildings/review.mjs",
