@@ -14,6 +14,7 @@ import {
 } from 'three'
 import { finishLamps, updateLamps } from './streetLights'
 import { holdingArrival } from './districtPlan'
+import { renderLandscape } from './riverWindow'
 
 // Optional elevations can arrive after the initial compile. Link them with
 // the street lighting, without uploading off-screen photos or delaying input.
@@ -72,7 +73,7 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
   updateLamps(gl, scene, camera)
   const queue = late.get(scene)
   if (!queue?.size) {
-    gl.render(scene, camera)
+    renderLandscape(gl, scene, camera)
     return true
   }
   // compile traverses the target scene for lights. Give it a single view
@@ -176,7 +177,7 @@ export function renderStreet(gl: WebGLRenderer, scene: Scene, camera: Camera) {
         hidden.push(object)
       }
     }
-    gl.render(scene, camera)
+    renderLandscape(gl, scene, camera)
     return true
   } finally {
     for (const object of hidden) object.visible = true

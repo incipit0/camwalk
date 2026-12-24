@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
@@ -6,7 +6,7 @@ import { nightGlow, riverTime, wetness } from './materials'
 import { SilverVault } from './SilverVault'
 import { nearest } from './streetPlan'
 import { mirrorDistance, mirrorLevel, nearRiver, river } from './streetFrustum'
-import { RiverWindow, frameReflection } from './riverWindow'
+import { RiverWindow, frameReflection, registerMirror } from './riverWindow'
 
 // One shared planar reflection across the mapped river polygons. Render the
 // extra pass only near a bank. The distant surface uses the HDR sky instead.
@@ -155,6 +155,8 @@ export function River() {
     },
     [mirror]
   )
+  const scene = useThree((state) => state.scene)
+  useLayoutEffect(() => registerMirror(scene, mirror), [scene, mirror])
   useFrame(update)
   return (
     <>

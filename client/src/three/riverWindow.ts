@@ -129,3 +129,59 @@ export function frameReflection(water: Reflector, view: RiverWindow) {
     }
   }
 }
+
+// When Reflector draws inside the street pass, Three uses a second light
+// state. Every lit material seen by both cameras has to pick its program
+// again twice per frame. Schedule the reflection before the street list is
+// built, while both views can use the same lights and directional shadow.
+const mirrors = new WeakMap<T.Scene, Reflector>()
+
+export function registerMirror(scene: T.Scene, water: Reflector) {
+  mirrors.set(scene, water)
+  return () => {
+    if (mirrors.get(scene) === water) mirrors.delete(scene)
+  }
+}
+
+export function renderLandscape(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+  const water = mirrors.get(scene)
+  if (
+    !water?.visible ||
+    gl.xr.isPresenting ||
+    !(camera instanceof T.PerspectiveCamera) ||
+    camera instanceof T.ArrayCamera ||
+    !water.layers.test(camera.layers) ||
+    water.camera.layers.mask !== camera.layers.mask
+  )
+    return gl.render(scene, camera)
+
+  const before = scene.onBeforeRender
+  const reflect = water.onBeforeRender
+  const matrices = scene.matrixWorldAutoUpdate
+  const auto = gl.shadowMap.autoUpdate
+  const xr = gl.xr.enabled
+  const target = gl.getRenderTarget()
+  scene.onBeforeRender = function (...args) {
+    scene.onBeforeRender = before
+    before.apply(this, args)
+    // The scene and camera matrices are now current. Reflector suppresses
+    // automatic shadows, so request the usual single update on its pass.
+    scene.matrixWorldAutoUpdate = false
+    if (auto && gl.shadowMap.enabled) gl.shadowMap.needsUpdate = true
+    Reflect.apply(reflect, water, [gl, scene, camera])
+    water.onBeforeRender = T.Object3D.prototype.onBeforeRender
+    gl.shadowMap.autoUpdate = false
+  }
+  try {
+    gl.render(scene, camera)
+  } finally {
+    scene.onBeforeRender = before
+    scene.matrixWorldAutoUpdate = matrices
+    water.onBeforeRender = reflect
+    gl.shadowMap.autoUpdate = auto
+    // Also restore state if interruption prevented Reflector's own cleanup.
+    water.visible = true
+    gl.xr.enabled = xr
+    if (gl.getRenderTarget() !== target) gl.setRenderTarget(target)
+  }
+}
