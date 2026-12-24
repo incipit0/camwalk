@@ -65,7 +65,7 @@ export function giveWay(id: number, customer: boolean) {
     checkedZ = Infinity,
     room = 0
 
-  return (t: number, pose: Point & { yaw: number; walk: number }, players?: readonly Point[]) => {
+  return (t: number, pose: Point & { yaw: number; walk: number }, players?: readonly Point[], route = plan) => {
     const dt = t - then
     then = t
     if (dt < 0 || dt > 0.5) {
@@ -100,7 +100,7 @@ export function giveWay(id: number, customer: boolean) {
       }
     }
     if (strength) {
-      const pair = plan && plan.lane ? Math.sign(plan.lane * Math.cos(yaw - plan.yaw)) : 0
+      const pair = route && route.lane ? Math.sign(route.lane * Math.cos(yaw - route.yaw)) : 0
       // Keep the chosen shoulder through small changes of heading.
       if (!side || side * lateral > 0.18)
         side = Math.abs(lateral) > 0.1 ? -Math.sign(lateral) : pair || (id % 2 ? 1 : -1)

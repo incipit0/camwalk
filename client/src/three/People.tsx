@@ -7,6 +7,7 @@ import { walkHeight } from './walkHeight'
 import { paintDrop, paintRevision } from './drySurface'
 import { StreetConditions, type StreetScene } from './life/conditions'
 import { active, motion, pedestrians, surveyPedestrians } from './life/pedestrians'
+import { districtRoster, type DistrictActor } from './life/districtRoster'
 import { marketCast, marketMotion } from './life/marketCrowd'
 import { attention } from './life/attention'
 import { giveWay } from './life/giveWay'
@@ -49,7 +50,7 @@ function joint(parent: T.Object3D, x: number, y: number, z = 0) {
 
 type Part = { bone: T.Object3D; local: T.Matrix4; color: T.Color; walker: number; rainOnly: boolean }
 
-export function crowd(live = false) {
+export function crowd(live = false, districts = districtRoster()) {
   const group = new T.Group()
   const fabric = new T.MeshStandardMaterial({ roughness: 0.88 })
   const sphere = new T.SphereGeometry(1, 8, 5)
@@ -82,7 +83,8 @@ export function crowd(live = false) {
     [0.09, 0],
   ])
   const parts = new Map<T.BufferGeometry, Part[]>()
-  const animate: ((t: number, weather: StreetScene, eye?: T.Vector3) => boolean)[] = []
+  const animate: ((t: number, weather: StreetScene, eye?: T.Vector3, visiting?: DistrictActor) => boolean)[] =
+    []
   const palm = new T.Vector3()
   const view = new StreetFrustum()
   const body = new T.Sphere(new T.Vector3(), 2.52)
@@ -253,15 +255,16 @@ export function crowd(live = false) {
     const parcel = stall && market?.role !== 'visitor' ? joint(legs[1].elbow, -0.05, -0.31) : undefined
     if (parcel && stall) serving(add, box, sphere, parcel, stall.kind)
     let lastTip = Infinity
-    animate.push((t, weather, eye) => {
-      if (plan && !active(plan, weather)) return false
+    animate.push((t, weather, eye, visiting) => {
+      const route = visiting?.plan ?? plan
+      if (route && !active(route, weather)) return false
       const shopping = visit?.(t, weather)
-      const street = poseAt?.(t)
+      const street = (visiting?.poseAt ?? poseAt)?.(t)
       const pose = shopping ?? street
       if (!pose) return false
       const { x: px, z: pz, walk: walking } = pose
       const distanceSq = eye ? (px - eye.x) ** 2 + (pz - eye.z) ** 2 : 0
-      if (id >= surveyPedestrians.length && distanceSq > streetViewDistance ** 2) return false
+      if ((visiting || id >= surveyPedestrians.length) && distanceSq > streetViewDistance ** 2) return false
       // Bench heights already include their paving. Walkers stand on the
       // same footway, deck or landing as the player.
       const floor = seat ? terrainHeight(px, pz) : walkHeight(px, pz)
@@ -306,7 +309,7 @@ export function crowd(live = false) {
               buyer ? (weather.walkers?.get(buyer)?.current ?? undefined) : undefined
             )
           : undefined
-      const shift = close ? stepAside?.(t, pose, serve || eat ? undefined : players) : undefined
+      const shift = close ? stepAside?.(t, pose, serve || eat ? undefined : players, visiting?.plan) : undefined
       const focus = (reaction?.focus ?? 0) * (1 - eat) * (vendor ? 1 : 1 - serve)
       const turn = (reaction?.turn ?? 0) * focus
       const wave = (reaction?.wave ?? 0) * (1 - serve)
@@ -330,11 +333,11 @@ export function crowd(live = false) {
         0.024 * (walking * Math.sin(gait * tau) + (1 - walking) * idle) + 0.064 * rock + (shift?.lean ?? 0)
       )
       // A companion is on the other shoulder on the return leg.
-      const pair = plan ? lane * Math.cos(pose.yaw - plan.yaw) : 0
+      const pair = route ? lane * Math.cos(pose.yaw - route.yaw) : 0
       head.rotation.y =
         pose.look +
         (action === 'wait' ? 0.42 : 0.13) * Math.sin(0.93 * t + id) +
-        pair * 0.58 * (1 + Math.sin(0.71 * t + (plan?.phase ?? 0))) * (1 - listening)
+        pair * 0.58 * (1 + Math.sin(0.71 * t + (route?.phase ?? 0))) * (1 - listening)
       head.rotation.x =
         (phone ? -0.38 + raising * 0.47 : action === 'shop' ? -0.31 : -0.04) +
         0.066 * idle -
@@ -459,13 +462,22 @@ export function crowd(live = false) {
     night = false
   let frozenAt: number | undefined
   let frozenRevision = 0
-  function update(t: number, camera?: T.Camera, weather: StreetScene = daylight, streetTime = t) {
+  let frozenRoster: ReturnType<typeof districts.at>
+  function update(
+    t: number,
+    camera?: T.Camera,
+    weather: StreetScene = daylight,
+    streetTime = t,
+    observer = camera?.position
+  ) {
+    const roster = observer && districts.at(observer.x, observer.z)
     if (camera) {
       view.update(camera)
       forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
     } else if (weather === daylight) {
       const revision = paintRevision(group)
-      if (frozenAt === t && revision === frozenRevision) return
+      if (frozenAt === t && revision === frozenRevision && roster === frozenRoster) return
+      frozenRoster = roster
       frozenRevision = revision
     }
     frozenAt = camera || weather !== daylight ? undefined : t
@@ -492,7 +504,10 @@ export function crowd(live = false) {
     for (let i = 0; i < animate.length; i++) {
       const local = i >= surveyPedestrians.length
       const nearby = i >= pedestrians.length ? nearMarket : nearCorner
-      const show = (!local || nearby) && animate[i](local ? streetTime : t, weather, camera?.position)
+      const visiting = roster?.get(i)
+      const show =
+        (!local || nearby) &&
+        animate[i](local || visiting ? streetTime : t, weather, camera?.position, visiting)
       if (show !== visible[i]) changed = true
       visible[i] = show
     }
@@ -564,8 +579,14 @@ function Walkers({ still }: { still: boolean }) {
   useEffect(() => people.dispose, [people])
   useFrame(({ clock, camera, gl }) =>
     still
-      ? people.update(0)
-      : people.update(clock.elapsedTime, gl.xr.isPresenting ? undefined : camera, weather, Date.now() / 1000)
+      ? people.update(0, undefined, undefined, 0, camera.position)
+      : people.update(
+          clock.elapsedTime,
+          gl.xr.isPresenting ? undefined : camera,
+          weather,
+          Date.now() / 1000,
+          camera.position
+        )
   )
   return <primitive object={people.group} />
 }

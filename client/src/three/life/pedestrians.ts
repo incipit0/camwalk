@@ -2,7 +2,7 @@ import { saxCorner } from '@camwalk/shared'
 import type { Conditions } from './conditions'
 
 type Visit = 'cross' | 'browseLeft' | 'browseRight' | 'listen' | 'tip'
-type Walk = [
+export type Walk = [
   x: number,
   z: number,
   endX: number,
@@ -13,7 +13,7 @@ type Walk = [
   visit?: Visit,
   surveyOnly?: boolean,
 ]
-type Stop = [
+export type Stop = [
   x: number,
   z: number,
   yaw: number,
@@ -146,7 +146,7 @@ const shoppers: Stop[] = [
 ]
 
 const ramp = 0.44
-function cast(paths: Walk[], stationary: Stop[]) {
+export function cast(paths: Walk[], stationary: Stop[]) {
   const walking = paths.flatMap(([x, z, endX, endZ, phase, pace, size, action = 'walk', surveyOnly], party) => {
     const dx = endX - x,
       dz = endZ - z
@@ -218,7 +218,7 @@ const audience = cast(
   ]
 )
 export const pedestrians = [...surveyPedestrians, ...audience]
-type Pedestrian = (typeof pedestrians)[number]
+export type Pedestrian = (typeof pedestrians)[number]
 const clamp = (n: number) => Math.max(0, Math.min(n, 1))
 const ease = (n: number) => n * n * (3 - 2 * n)
 
