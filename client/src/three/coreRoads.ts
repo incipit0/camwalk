@@ -8,7 +8,7 @@ import { downingTurn } from './MarketLanes'
 import { passageWays } from './SenatePassage'
 import { bridgeReturn, eastWays } from './EastPaving'
 import { northWays } from './NorthPaving'
-import { westWays, westVerge, backsRoad, westRoad, greenKerb, coachBay } from './WestPaving'
+import { westWays, westVerge, backsRoad, westRoad, greenKerb, coachBay, crossingKerb } from './WestPaving'
 import { southWays, southRoad, southVerge, southSegments, southKerb } from './SouthPaving'
 import type { Kit } from './kit'
 import { paradeVerge } from './ParadePaving'
@@ -395,7 +395,7 @@ function carriageways(k: Kit, roads: Feature[]) {
     if (id === 'w147493268') return marketVerge(from, to, side)
     const p = 0.046 + from.lift,
       q = 0.046 + to.lift
-    rim(a, b, p, q)
+    if (!backsRoad.has(id) || !crossingKerb(from.point, to.point, a, b, rim)) rim(a, b, p, q)
     // Close the backs of the three returns above the adjoining grass.
     if (id === tennis.id || to === before) {
       const width = side === 1 ? right : left

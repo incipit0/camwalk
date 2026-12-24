@@ -39,3 +39,37 @@ test('Queen’s Road shared path follows the west verge and leaves the traffic l
       assert.equal(pavementLift(x - dz * r, z + dx * r), 0, 'Raised path in traffic at ' + [x, z])
   })
 })
+
+test('Queen’s Road signal crossings have dropped kerbs and continuous waiting areas on both sides', () => {
+  for (const [x, z, angle, half] of [
+    [-425.57, -194.92, 0.092, 3.2],
+    [-379.82, 83.85, 0.225, 1.2],
+  ]) {
+    for (const side of [-1, 1]) {
+      const height = (u: number, v: number) =>
+        pavementLift(
+          x + side * u * Math.cos(angle) + v * Math.sin(angle),
+          z - side * u * Math.sin(angle) + v * Math.cos(angle)
+        )
+      const depth = half < 2 ? 1.6 : side > 0 ? 4.8 : 2.8
+      for (const offset of [-1, 1]) {
+        const lane = offset * half * 0.6
+        assert.equal(height(3.8, lane), 0)
+        const lip = height(4, lane)
+        assert.ok(lip > 0 && lip < 0.025, 'High kerb through crossing at ' + [x, z, side, lane])
+        for (let u = 4.08; u < 4 + depth; u += 0.12)
+          assert.ok(
+            Math.abs(height(u, lane) - 0.022) < 1e-5,
+            'Missing waiting area at ' + [x, z, side, u, lane]
+          )
+        assert.ok(height(4.04, offset * (half + 1.5)) > 0.04, 'Low kerb outside crossing')
+      }
+    }
+  }
+  // From the lower tactile mat to the mapped bend of the Queens’ Green path.
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20
+    const lift = pavementLift(-374.46 + 4.82 * t, 82.61 + 1.6 * t)
+    assert.ok(Math.abs(lift - 0.022 * (1 - t)) < 0.001, 'Abrupt change on the approach at ' + t)
+  }
+})

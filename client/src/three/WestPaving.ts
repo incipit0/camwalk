@@ -1,6 +1,7 @@
 import { city, type Vec2 } from '../geo'
 import { rigid, type Kit } from './kit'
 import { terrainHeight } from '@camwalk/shared'
+import { pavementEdge } from './pavementEdge'
 import { roadStencil } from './roadStencil'
 import { coursing, surfaceCover } from './Stonework'
 import { channels, hostelApproach, lanterns, rails } from './causeway'
@@ -183,7 +184,8 @@ const signals = [
   { x: -425.57, z: -194.92, angle: 0.092, half: 3.2, toucan: true },
   { x: -379.82, z: 83.85, angle: 0.225, half: 1.2, toucan: false },
 ]
-function poles({ half, toucan }: (typeof signals)[number]) {
+type Signal = (typeof signals)[number]
+function poles({ half, toucan }: Signal) {
   return toucan ? [-half - 0.18, 0, half + 0.18] : [-half - 0.21, half + 0.21]
 }
 export const westFurniture: { pos: Vec2; r: number; h: number }[] = [
@@ -288,46 +290,126 @@ for (const c of signals) {
     }
   }
 }
+// Both ends of each signal crossing have a short dropped kerb. Cut the
+// existing stone profile along its own mitres, including the bevel. The
+// 15 mm lift and 0.9 m transition here are estimates below LiDAR resolution.
+export function crossingKerb(
+  from: Vec2,
+  to: Vec2,
+  a: Corner,
+  b: Corner,
+  rim: (a: Corner, b: Corner, p: number, q: number) => void
+) {
+  const signal = ([x, z]: Vec2) => signals.find((s) => x === s.x && z === s.z)
+  const start = signal(from)
+  const crossing = start ?? signal(to)
+  if (!crossing) return false
+  const span = length(from, to)
+  function cut(distance: number): Corner {
+    const t = start ? distance / span : 1 - distance / span
+    return (offset, y) => {
+      const [x, , z] = a(offset, y),
+        [X, , Z] = b(offset, y)
+      return [x + t * (X - x), y, z + t * (Z - z)]
+    }
+  }
+  const low = cut(crossing.half + 0.12),
+    high = cut(crossing.half + 1.02)
+  if (start) {
+    rim(a, low, 0.015, 0.015)
+    rim(low, high, 0.015, 0.046)
+    rim(high, b, 0.046, 0.046)
+  } else {
+    rim(a, high, 0.046, 0.046)
+    rim(high, low, 0.046, 0.015)
+    rim(low, b, 0.015, 0.015)
+  }
+  return true
+}
+
+type Point = [number, number, number]
 const thermoplastic = 'marking:#d9d8c9'
-function approach(k: Kit, s: number, c: (typeof signals)[number]) {
+const platform = 0.022
+const paint = platform + 0.002
+const padDepth = (c: Signal, s: number) => (c.toucan ? (s > 0 ? 4.8 : 2.8) : 1.6)
+
+// Keep the walking surface in world coordinates. Both the pavement
+// sampler and the renderer then follow the terrain under the whole pad.
+function waitingArea(k: Kit, s: number, c: Signal) {
+  const { x, z, angle, half, toucan } = c
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle)
+  const centre = (u: number): Vec2 => [x + s * u * cos, z - s * u * sin]
+  const edge = ([X, Z]: Vec2, v: number, y: number): Point => [X + v * sin, y, Z + v * cos]
+  // The eastern lanes turn away from the crossing. Meet the next surveyed
+  // node instead of extending a straight spur past the turn. On the west
+  // overlap Burrell's Walk or finish within the parallel shared path.
+  const join = s > 0 ? (toucan ? hostelApproach[1] : points('w910639178')[1]) : centre(toucan ? 9.4 : 6.4)
+  const width = toucan ? 1.69 : 1.02
+  // Queens’ Green has a flush path. Ease down to the terrain datum
+  // there and clear the slightly raised asphalt at the other three ends.
+  const lift = toucan ? 0.02 : s < 0 ? 0.016 : 0
+  const end = centre(4 + padDepth(c, s))
+  const row = (side: number) => [
+    edge(centre(4), side * half, platform),
+    edge(end, side * half, platform),
+    edge(join, side * width, lift),
+  ]
+  const a = row(-s),
+    b = row(s)
+  for (let i = 0; i < 2; i++) {
+    const tint = i ? 'asphalt:#aca292' : 'asphalt:#aaa193'
+    k.tri(a[i], b[i], b[i + 1], tint)
+    k.tri(a[i], b[i + 1], a[i + 1], tint)
+    pavementEdge(k, a[i], a[i + 1], tint)
+    pavementEdge(k, b[i + 1], b[i], tint)
+  }
+  pavementEdge(k, b[0], a[0], footway)
+  pavementEdge(k, a[2], b[2], footway)
+}
+
+// The tactile shader uses a separate UV square for each slab. Preserve
+// those edges when a slab straddles a change of gradient.
+function tactile(k: Kit, x: number, z: number, color: string) {
+  const y = platform + 0.003,
+    r = 0.198
+  const a: Point = [x - r, y, z - r],
+    b: Point = [x - r, y, z + r]
+  const c: Point = [x + r, y, z + r],
+    d: Point = [x + r, y, z - r]
+  k.tri(a, b, c, color, [
+    [0, 1],
+    [0, 0],
+    [1, 0],
+  ])
+  k.tri(a, c, d, color, [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+  ])
+}
+
+function approach(k: Kit, s: number, c: Signal) {
   const { half, toucan } = c
-  const depth = toucan ? (s > 0 ? 4.8 : 2.8) : 1.6
-  const extent = 4 + depth
+  const d = padDepth(c, s)
   const side = toucan ? 0 : -half
-  k.box(s * (4 + depth / 2), 0.028, 0, depth, 0.044, 2 * half, 'asphalt:#aaa193')
-  for (let j = 0; j < depth / 0.4 - 0.01; j++) {
+  for (let j = 0; j < d / 0.4 - 0.01; j++) {
     // A full-width warning mat by the dropped kerb, the stem marks
     // the control position, clear of the two cycle tracks to the north.
     for (let i = 0; i < (j < 2 ? (half - side) / 0.4 : 2); i++)
-      k.box(
-        (4.2 + j * 0.4) * s,
-        0.052,
-        side + 0.2 + i * 0.4,
-        0.396,
-        0.011,
-        0.396,
-        toucan ? 'tactile:#ce8c76' : 'tactile:#d2beaa'
-      )
-  }
-  const p = (u: number, h: number, v: number): [number, number, number] => [u * s, h, v]
-  for (const a of [-1, 1]) {
-    const edge = p(extent, 0.05, half * a)
-    const throat = p(extent + 2.6, 0.019, a * (toucan ? 1.79 : 1.06))
-    k.tri(p(extent, 0.05, 0), edge, throat, 'asphalt:#aca292')
-    k.tri(p(extent, 0.05, 0), p(extent + 2.6, 0.019, 0), throat, 'asphalt:#aca292')
+      tactile(k, (4.2 + j * 0.4) * s, side + 0.2 + i * 0.4, toucan ? 'tactile:#ce8c76' : 'tactile:#d2beaa')
   }
   if (!toucan) return
   for (const z of [0, -1.6]) {
-    if (!z) k.box(s * (4 + depth / 2), 0.053, 0, depth, 0.004, 0.079, thermoplastic)
+    if (!z) k.box(s * (4 + d / 2), paint, -0.04, d, 0.004, 0.079, thermoplastic)
     else
-      for (let j = 0; j < depth - 0.6; j += 1.72)
-        k.box(s * (4.49 + j), 0.053, z, 0.93, 0.004, 0.073, thermoplastic)
+      for (let j = 0; j < d - 0.6; j += 1.72) k.box(s * (4.49 + j), paint, z, 0.93, 0.004, 0.073, thermoplastic)
   }
   for (const v of [-0.82, -2.4, 1.96]) {
-    k.at(s * 5.69, 0, v, v < -1.6 ? 0 : Math.PI, () => roadStencil(k, v < 0, 0.053))
+    k.at(s * 5.69, 0, v, v < -1.6 ? 0 : Math.PI, () => roadStencil(k, v < 0, paint))
   }
   for (const z of [-1.6, 1.6]) {
-    k.box(s * 4.51, 0.51, z, 0.126, 0.932, 0.147, 'wood:#908a77')
+    k.box(s * 4.51, 0.49, z, 0.126, 0.972, 0.147, 'wood:#908a77')
     k.box(s * 4.51, 0.83, z, 0.131, 0.099, 0.151, 'marking:#ded9b7')
     k.box(s * 4.51, 0.967, z, 0.134, 0.035, 0.156, iron)
   }
@@ -337,6 +419,7 @@ function crossing(k: Kit) {
   // set back at the edge of the woods, rather than in the cycle track.
   for (const c of signals) {
     const { x, z, angle, half } = c
+    for (const s of [-1, 1]) waitingArea(k, s, c)
     k.at(x, 0, z, angle, () => {
       for (const s of [-1, 1]) {
         approach(k, s, c)
@@ -757,14 +840,6 @@ export function westPaving(k: Kit) {
     }
   })
   coursing(k, points(westAccess), (_a, _b, strip) => strip(-0.81, 0.81, 0.011, 'asphalt:#8f8c88'))
-  coursing(
-    k,
-    [
-      [-374.8, 84.0],
-      [-369.64, 84.21],
-    ],
-    (_a, _b, strip) => strip(-1.02, 1.02, 0.013, footway)
-  )
   const walk = points(burrell).slice()
   walk[walk.length - 1] = [-429.6, -194.8]
   coursing(k, walk, (_a, _b, strip) => strip(-1.78, 1.78, 0.017, footway))

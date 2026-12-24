@@ -445,7 +445,7 @@ export class Kit {
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, rx = 0, ry = 0, rz = 0) {
     // Project painted dashes and stencils onto the same facets as the
     // carriageway. A chord through a fold can bury half the stripe. Keep
-    // vertical kerb ticks and the raised toucan platforms as solid objects.
+    // vertical kerb ticks and bollard reflectors as solid objects.
     if (
       this.level === true &&
       !rx &&
