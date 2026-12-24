@@ -49,6 +49,14 @@ In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
    `npm run blocks -- --write --region` to refresh that layer’s viewpoints.
    Then run `npm run buildings`.
 
+Build new façades with modelled or procedural windows, glazing bars,
+doors, signs and shallow displays that stay crisp at walking distance
+and zoom. Use shared seamless materials for masonry, timber and paving.
+Avoid whole-façade photos, photographic window crops and generic room
+backdrops. Retire older placeholders progressively when working on a site.
+Keep light detail at distance. Check the [window and display examples](../region/STREETS.md#windows-and-displays-at-walking-distance)
+and inspect adjacent frontages from both directions.
+
 For a regional site with several footprints and a single public approach,
 give each wing its own descriptive model name, evidence and review camera.
 Set `partOf` on each secondary model to the **primary model’s full ID**.
