@@ -31,6 +31,7 @@ export class DistrictStream {
   private active = new Map<District, Entry>()
   private pending = new Set<Entry>()
   private retired: Group[] = []
+  private releaseQueued = false
   private recent = new DistrictReserve((model) => this.detach(model))
   private lastX?: number
   private lastZ = 0
@@ -90,14 +91,27 @@ export class DistrictStream {
 
   private detach(model: Group) {
     this.root.remove(model)
-    // Three releases a linked program with its last material. Let the
-    // replacement draw acquire it before disposing the outgoing street.
-    if (this.retired.push(model) === 1) queueMicrotask(() => this.release())
+    this.retired.push(model)
+    this.deferRelease()
   }
 
-  private release() {
-    for (const model of this.retired) disposeGroup(model)
-    this.retired.length = 0
+  private deferRelease() {
+    if (this.releaseQueued || !this.retired.length) return
+    this.releaseQueued = true
+    // Keep shared programs through the replacement draw. A jump can drop
+    // many streets together. Spread disposal over subsequent frames, but
+    // cap detached groups even under back-to-back teleports.
+    queueMicrotask(() => {
+      this.releaseQueued = false
+      this.release(this.lastX === undefined ? Infinity : performance.now() + 2)
+    })
+  }
+
+  private release(until = Infinity) {
+    while (this.retired.length) {
+      disposeGroup(this.retired.shift()!)
+      if (this.retired.length <= 64 && performance.now() >= until) break
+    }
   }
 
   select(wanted: Set<District>, ahead?: Set<District>, retained?: Set<District>) {
@@ -148,6 +162,7 @@ export class DistrictStream {
     this.lastX = Number.isFinite(budgetMs) ? x : undefined
     this.lastZ = z
     this.recent.expire()
+    this.deferRelease()
     if (!this.pending.size) return
     const start = performance.now()
     const jobs = [...this.pending]

@@ -412,6 +412,64 @@ test('A retained district draws nothing, reattaches the same mesh and releases i
   assert.equal(released, 1)
 })
 
+test('A jump retires detached districts over later draws and a lost context drains the rest', async (t) => {
+  const stream = new DistrictStream()
+  const painted: string[] = []
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  let released = 0
+  stream.select(new Set(Array.from({ length: 6 }, (_, i) => block(painted, String(i)))))
+  stream.buildPending(Infinity)
+  for (const group of stream.root.children) {
+    const mesh = group.children[0]
+    assert(mesh instanceof Mesh)
+    mesh.geometry.addEventListener('dispose', () => {
+      released++
+      now += 3
+    })
+  }
+  stream.select(new Set())
+  stream.buildPending(5)
+  assert.equal(stream.root.children.length, 0)
+  assert.equal(released, 0, 'keep programs through the replacement draw')
+  await Promise.resolve()
+  assert.equal(released, 1)
+  stream.buildPending(5)
+  await Promise.resolve()
+  assert.equal(released, 2, 'continue even with no new construction')
+  stream.buildPending(5)
+  stream.clearRecent()
+  assert.equal(released, 6)
+  await Promise.resolve()
+  stream.dispose()
+  assert.equal(released, 6)
+})
+
+test('A long queue stays bounded through a second jump and is flushed on unmount', async (t) => {
+  const stream = new DistrictStream()
+  let released = 0
+  t.mock.method(performance, 'now', () => released * 4)
+  const jump = async () => {
+    stream.select(new Set(Array.from({ length: 68 }, (_, i) => block([], String(i)))))
+    stream.buildPending(Infinity)
+    for (const group of stream.root.children) {
+      const mesh = group.children[0]
+      assert(mesh instanceof Mesh)
+      mesh.geometry.addEventListener('dispose', () => released++)
+    }
+    stream.select(new Set())
+    stream.buildPending(5)
+    await Promise.resolve()
+  }
+  await jump()
+  assert.equal(released, 4)
+  await jump()
+  assert.equal(released, 72)
+  stream.dispose()
+  await Promise.resolve()
+  assert.equal(released, 136)
+})
+
 test('Context loss releases detached geometry without evicting the current street', () => {
   const painted: string[] = []
   const stream = new DistrictStream()
