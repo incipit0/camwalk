@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import type { Page } from 'playwright-core'
 import { io, type Socket } from 'socket.io-client'
 import {
   coats,
@@ -10,6 +11,16 @@ import {
 } from '@camwalk/shared'
 
 type Account = { token?: string; playerId?: string }
+
+export async function mapTravel(page: Page, name: string, action: 'Teleport' | 'Walk here' = 'Teleport') {
+  await page.bringToFront()
+  await page.keyboard.press('m')
+  const map = page.getByRole('dialog', { name: 'City map' })
+  const search = map.getByRole('searchbox')
+  await search.fill(name)
+  await search.press('Enter')
+  await map.getByRole('button', { name: action, exact: true }).click()
+}
 
 // Use only with the test world's stub credential verifier.
 export async function testAccount(url: string, name: string) {

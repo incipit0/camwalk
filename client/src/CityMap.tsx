@@ -953,7 +953,6 @@ function Atlas({
             <>
               <span>You</span>
               {friends.length > 0 && <span>{friends.length} walking with you</span>}
-              {onPing && <b className="city-ping-tip">Alt + click to ping</b>}
             </>
           )}
         </div>

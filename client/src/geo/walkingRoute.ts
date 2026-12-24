@@ -63,8 +63,7 @@ export function inCity([x, z]: Vec2) {
   return withinCity(x, z)
 }
 
-// Use the same vocabulary for the map search box and chat. Only act
-// on a travel verb at the beginning so ordinary chat stays conversational.
+// Only a leading travel verb in the map search box starts a walk or teleport.
 const request =
   /^(?:(?:could|can|would) you\s+)?(?:please\s+)?(teleport(?: me)?(?: to)?|(?:auto[ -]?)?(?:walk|take|guide|navigate|lead|go)(?: me)? to)\b/i
 export function travelIntent(query: string): 'walk' | 'teleport' | undefined {

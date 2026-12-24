@@ -309,11 +309,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (pointer: coarse), (max-width: 911px) {
-  .city-ping-tip {
-    display: none;
-  }
-}
 .city-key .team-toggle {
   display: flex;
   align-items: center;

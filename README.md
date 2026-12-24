@@ -94,7 +94,7 @@ Run `npm run buildings:review` and open `test-results/buildings.html` for the [b
 
 The King Street modules separate the corner pub, the 7–21 shop row and New Court. Their shop widths, interiors and merchandise are estimates. The [Malcolm Street terrace](https://historicengland.org.uk/listing/the-list/list-entry/1347815) shares joinery across fourteen mapped houses. The [Great Gate](https://www.christs.cam.ac.uk/great-gate) and [Christ’s Lane](https://panterhudspith.com/project/christs-lane/) use simplified architectural details. The reference photographs span different years, so tenancy and signage can differ from a current visit.
 
-Try “Walk me to 11 King Street” for the post office or “Walk me to Morresi” for the opposite side. King’s Dough, Tindalls and Flannels have individual viewing positions on King Street.
+Search the map for “11 King Street” for the post office or “Morresi” for the opposite side. King’s Dough, Tindalls and Flannels have individual viewing positions on King Street.
 
 The shopping streets have separate frontage models for Market Street, Petty Cury, Rose Crescent and 13–22 King’s Parade. Shop signs belong to an explicit elevation. A nearby map marker alone does not place a sign. Give a single storefront its address and trading name in the block title or `aliases`. For multiple entrances along one building, use individual viewing positions in `walkingRoute.ts`. Check both the current business and the date of its reference photograph before replacing a sign. The former TGJones and Claire’s units show shutters, and Freckleface retains its photographed fit-out.
 
@@ -123,7 +123,7 @@ To step ashore, bring either end back to your home berth, choose **Moor & releas
 
 The mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
 
-Say “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in chat or the map search box. These commands run locally. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.
+Open the map with **M**, search for a place and choose **Walk here** or **Teleport**. You can also type “Walk me to Market Square” or “Teleport me to Cambridge Guildhall” in map search. During auto-walk you can turn to look around. Press a movement key, jump or use **Stop walking** to take over. Opening a panel pauses the walk. Select a different pin to change the route. Obstacles can interrupt a walk. Teleport is also available for isolated features with no connected walking route.
 
 Search **King’s College Gate**, **King’s Parade shops**, **Senate House**, **The Old Schools**, **Gonville & Caius College**, **Cambridge University Press Bookshop**, **Cambridge Guildhall**, **Market Hill shops**, **Market House**, **Great St Mary’s** or **Corpus Clock** for a street-level view of a [photographed building or object](client/public/market-photo/credits.html). The game projects real photos onto the model. Some parts repeat where source imagery is incomplete. The interiors behind generic shop windows use [Comfy Café](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda (CC0).
 

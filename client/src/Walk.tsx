@@ -30,13 +30,7 @@ import { CameraSettings, loadCameraPreferences } from './CameraSettings'
 import { onSidneyStreet } from './three/SidneyPaving'
 import { nearbyStreet } from './three/streetPlan'
 import { onPinLevel, pinGap } from './geo/arrival'
-import {
-  exteriorEntrances,
-  resolveWaypoint,
-  travelIntent,
-  walkingRoute,
-  type Waypoint,
-} from './geo/walkingRoute'
+import { exteriorEntrances, walkingRoute, type Waypoint } from './geo/walkingRoute'
 import type { Leader, Travel } from './three/navigation'
 import type { GroundWalk } from './three/groundWalk'
 import { invitationTrip } from './three/companions'
@@ -334,8 +328,8 @@ export function Walk({
     stopTravel()
     setWaypoint(destination)
     const { x, y, z } = currentPosition.current
-    // Commands from chat and map search can bypass the disabled Walk
-    // button. Keep the selected view and let the player choose an alternative.
+    // Map search can bypass the disabled Walk button. Keep the selected destination
+    // visible so the player can choose an alternative.
     if (kind === 'walk' && !walkingRoute([x, z], destination.pos, y).length) {
       setToast('')
       setOpen('guide')
@@ -347,23 +341,6 @@ export function Walk({
     if (kind === 'teleport') transition.begin()
     setTravel({ id: tripId.current, point: destination.pos, label, kind })
     if (kind === 'walk') notify('Walking to ' + label + ' · WASD to stop')
-  }
-  function travelRequest(text: string) {
-    if (/^(?:stop walking|stop auto[- ]?walk|cancel walk)[.!]?$/i.test(text.trim())) {
-      stopTravel()
-      close()
-      notify('Auto-walk stopped.')
-      return true
-    }
-    const kind = travelIntent(text)
-    if (!kind) return false
-    const destination = resolveWaypoint(text)
-    if (destination) startTravel(destination, kind)
-    else {
-      close()
-      notify('Place not found. Press M to search the map.')
-    }
-    return true
   }
   function interact({ action, stall }: Place) {
     if (stall) setOpen(stall)
@@ -441,7 +418,7 @@ export function Walk({
       close()
       setHudHidden(false)
       void pip.summon()
-    } else if (!travelRequest(text)) socket.emit('chat', { text, scope, roomCode: room.code })
+    } else socket.emit('chat', { text, scope, roomCode: room.code })
   }
   function releaseForHud(e: React.SyntheticEvent) {
     if (

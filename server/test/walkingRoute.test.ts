@@ -89,7 +89,7 @@ test('A clicked waypoint maps back to the same street position after pan and zoo
   }
 })
 
-test('Map and chat travel commands share aliases and street spellings', () => {
+test('Map travel commands support aliases and street spellings', () => {
   for (const [input, intent, target] of [
     ['Walk me to the market, please!', 'walk', 'market'],
     ["Please walk me to King's Parade", 'walk', 'parade'],
@@ -180,7 +180,7 @@ test('Every mapped street inside the playable region is searchable, including cl
   }
 })
 
-test('Map search and chat reach the regional landmarks ahead of similarly named streets and car parks', () => {
+test('Map search finds regional landmarks ahead of similarly named streets and car parks', () => {
   for (const [query, name] of [
     ['Cambridge station', 'Cambridge Railway Station'],
     ['Mill Road Mosque', 'Cambridge Central Mosque'],

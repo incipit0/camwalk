@@ -299,7 +299,7 @@ test('Teleport preserves open pins, finds bridge elevation and redirects blocked
   for (const name of ['The Lantern Pub', 'Rooftop Observatory', 'Cavendish Discovery Hall'])
     assert.equal(resolveWaypoint(name), undefined)
 })
-test('Sidney Street is searchable from map and chat and has a continuous shopping street route', () => {
+test('Sidney Street is searchable on the map and has a continuous shopping street route', () => {
   const street = resolveWaypoint('Sidney Street')!
   assert.equal(street.name, 'Sidney Street')
   assert.deepEqual(resolveWaypoint('walk me to Sydney Street'), street)

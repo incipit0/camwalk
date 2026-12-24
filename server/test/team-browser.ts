@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { chromium, type Page } from 'playwright-core'
 import { area, spawn, type Pose } from '@camwalk/shared'
 import { createWorld } from '../src/world'
+import { mapTravel } from './teamFixtures'
 
 process.env.GOOGLE_CLIENT_ID = ''
 process.env.OPENAI_API_KEY = ''
@@ -177,6 +178,10 @@ async function checkTeamPings(a: Page, b: Page) {
   const map = (page: Page) => page.locator('.city-stage canvas[aria-label]')
   await a.bringToFront()
   await a.keyboard.press('m')
+  const ping = button(a, 'Ping')
+  await ping.waitFor()
+  assert.match((await ping.getAttribute('title')) ?? '', /Alt \+ click/)
+  assert.equal(await a.getByText('Alt + click to ping', { exact: true }).count(), 0)
   await a.getByRole('button', { name: 'Drop pin' }).click()
   await map(a).click({ position: { x: 205, y: 305 } })
   const pin = await a.locator('.city-pin').boundingBox()
@@ -243,13 +248,7 @@ async function checkTeamPings(a: Page, b: Page) {
 async function joinMovingPunt(a: Page, b: Page) {
   const driver = () => positions.get(a)!.at(-1)?.punt
   const passenger = () => positions.get(b)!.at(-1)
-  async function teleport(name: string) {
-    await a.bringToFront()
-    await a.getByTitle('Text chat').click()
-    await a.getByPlaceholder('Say hello…').fill('teleport me to ' + name)
-    await a.getByTitle('Send', { exact: true }).click()
-  }
-  await teleport('Mill Lane self-hire punts')
+  await mapTravel(a, 'Mill Lane self-hire punts')
   await until(() => (positions.get(a)!.at(-1)?.z ?? 0) > 260, 'Missed Mill Lane')
   await a.keyboard.down('w')
   try {
@@ -281,7 +280,7 @@ async function joinMovingPunt(a: Page, b: Page) {
   }, 'The passenger was left behind')
   await b.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
   await b.screenshot({ path: 'test-results/team-punt.png' })
-  await teleport('Market Square')
+  await mapTravel(a, 'Market Square')
   await until(() => {
     const p = passenger()
     return !!p && !p.punt && area(p.x, p.z) === 'market' && !driver()
@@ -642,10 +641,7 @@ try {
   await b.keyboard.press('s')
   await b.getByText('Stop following Rowan').waitFor({ state: 'hidden' })
   await retryFollow(b)
-  await a.bringToFront()
-  await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('teleport me to Market Square')
-  await a.getByTitle('Send', { exact: true }).click()
+  await mapTravel(a, 'Market Square')
   await until(() => {
     const leader = positions.get(a)!.at(-1)
     const follower = moves.at(-1)
@@ -680,9 +676,7 @@ try {
     await page.getByRole('button', { name: '1 online, 1 nearby' }).waitFor()
     await page.waitForFunction(() => (window as AudioWindow).receivedAudio())
   }
-  await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('teleport me to King’s Parade')
-  await a.getByTitle('Send', { exact: true }).click()
+  await mapTravel(a, 'King’s Parade')
   await a.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   for (const page of [a, b]) {
     await page.getByRole('button', { name: '1 online, 0 nearby' }).waitFor()
@@ -844,9 +838,7 @@ try {
   await friends(a).getByText('Where shall we meet?').waitFor()
   await friends(a).getByText('Online', { exact: true }).waitFor()
   await friends(a).getByLabel('Close friends').click()
-  await a.getByTitle('Text chat').click()
-  await a.getByPlaceholder('Say hello…').fill('teleport me to Market Square')
-  await a.getByTitle('Send', { exact: true }).click()
+  await mapTravel(a, 'Market Square')
   await a.getByTitle('Travel map').filter({ hasText: 'Market Square' }).waitFor()
   await until(() => {
     const pose = positions.get(a)!.at(-1)

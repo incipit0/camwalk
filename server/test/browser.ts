@@ -4,7 +4,7 @@ import { chromium, type Page } from 'playwright-core'
 import { spawn, type Pose, type Item, type RizzKey } from '@camwalk/shared'
 import { createWorld } from '../src/world'
 import { walkHeight } from '../../client/src/three/walkHeight'
-import { makeFriends, testAccount } from './teamFixtures'
+import { makeFriends, mapTravel, testAccount } from './teamFixtures'
 import { outdoor, photoCrops, photoSizes, roomExposures } from '../../client/src/three/textureURL'
 
 // Exercise the local guide even when the developer has configured a live API key.
@@ -479,10 +479,12 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('Escape')
   await map.waitFor({ state: 'hidden' })
 
-  // Chat and the map's command box must not start an impossible walk or
-  // silently teleport. The street gate is a separate, explicit destination.
+  // Selecting an inaccessible destination must not silently teleport.
+  // The street gate is a separate, explicit destination.
   poses.length = 0
-  await chatCommand(page, 'walk me to Trinity Chapel')
+  await page.keyboard.press('m')
+  await search.fill('Trinity Chapel')
+  await search.press('Enter')
   const gate = map.getByRole('button', { name: 'Walk to gate' })
   await gate.waitFor()
   assert.match(await choice.innerText(), /Trinity College Chapel/)
@@ -511,7 +513,7 @@ async function travel(page: Page, observer: Page) {
   )
   // Once inside, two viewpoints in the same court are connected on foot.
   poses.length = 0
-  await chatCommand(page, 'walk me to Catz Chapel')
+  await mapTravel(page, 'Catz Chapel', 'Walk here')
   await stopped.waitFor()
   await stopped.waitFor({ state: 'hidden' })
   await waitUntil(
@@ -524,7 +526,7 @@ async function travel(page: Page, observer: Page) {
   )
 
   poses.length = 0
-  await chatCommand(page, 'teleport to Caius Chapel')
+  await mapTravel(page, 'Caius Chapel')
   await waitUntil(
     () => poses.some((p) => Math.hypot(p.x - 39.8, p.z + 209.5) < 0.2),
     'Caius Chapel did not use the street lodge'
@@ -536,7 +538,7 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('h')
   // The sax is outside the opening map's safe margin. The HUD stays
   // hidden while travelling, so the minimap cannot refresh our position.
-  await chatCommand(page, 'teleport to Street saxophonist')
+  await mapTravel(page, 'Street saxophonist')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 210.6, p.z + 239.4) < 2), 'Sax teleport failed')
   await page.keyboard.press('m')
   // The completed trip no longer leaves a marker. A fresh pin in the
@@ -548,14 +550,17 @@ async function travel(page: Page, observer: Page) {
   await page.keyboard.press('Escape')
   await map.waitFor({ state: 'hidden' })
   poses.length = 0
-  await chatCommand(page, 'teleport me to King’s Parade')
-  await waitUntil(() => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12), 'Chat teleport failed')
+  await mapTravel(page, 'King’s Parade')
+  await waitUntil(
+    () => poses.some((p) => Math.hypot(p.x - 5.45, p.z + 10) < 0.12),
+    'King’s Parade teleport failed'
+  )
   assert.equal(await page.getByTitle('Travel map').isVisible(), false)
   assert.equal(await page.locator('.reticle').isVisible(), false)
   await page.keyboard.press('h')
   const view = poses.at(-1)!
   poses.length = 0
-  await chatCommand(page, 'walk me to Cambridge Wine Merchants')
+  await mapTravel(page, 'Cambridge Wine Merchants', 'Walk here')
   await stopped.waitFor()
   await stopped.waitFor({ state: 'hidden' })
   const last = poses.at(-1)
@@ -573,7 +578,7 @@ async function travel(page: Page, observer: Page) {
   )
   await page.screenshot({ path: 'test-results/walk-arrival.png' })
   console.log(
-    'Walking speed, arbitrary pin teleport, auto-walk, manual takeover and chat travel passed in two tabs.'
+    'Walking speed, arbitrary pin teleport, auto-walk, manual takeover and map travel passed in two tabs.'
   )
 }
 
@@ -596,14 +601,6 @@ async function dropItems(a: Page, b: Page) {
   assert.notEqual(drops.get(a)![0].id, drops.get(b)![1].id)
 }
 
-async function chatCommand(page: Page, text: string) {
-  const chat = page.getByTitle('Text chat')
-  if (await chat.isVisible()) await chat.click()
-  else await page.keyboard.press('Enter')
-  await page.getByPlaceholder('Say hello…').fill(text)
-  await page.getByTitle('Send', { exact: true }).click()
-}
-
 async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   await a.keyboard.press('Enter')
   await b.getByTitle('Text chat').click()
@@ -614,15 +611,18 @@ async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   const global = sender.getByPlaceholder('Say hello…')
   const team = sender.getByPlaceholder('Message team…')
   const send = sender.getByTitle('Send', { exact: true })
-  const greeting = 'Hello Cambridge!'
-  const plan = 'Meet by the chapel'
+  // Travel requests belong to the selected chat channel and must leave the sender in place.
+  const poses = frames.get(b)!
+  const before = poses.at(-1)!
+  const request = 'Walk me to Market Square'
+  const plan = 'Teleport me to Trinity Great Gate'
   // Switching the recipient must never carry a private draft into Global.
-  await global.fill(greeting)
+  await global.fill(request)
   await channel(sender, 'Team').click()
   assert.equal(await team.inputValue(), '')
   await team.fill(plan)
   await channel(sender, 'Global').click()
-  assert.equal(await global.inputValue(), greeting)
+  assert.equal(await global.inputValue(), request)
   await send.click()
   await channel(sender, 'Team').click()
   assert.equal(await team.inputValue(), plan)
@@ -630,7 +630,7 @@ async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   await channel(sender, 'Global').click()
 
   const rows = reader.locator('.messages p')
-  const publicRow = rows.filter({ hasText: greeting })
+  const publicRow = rows.filter({ hasText: request })
   const teamRow = rows.filter({ hasText: plan })
   const replies = rows.filter({ hasText: '(Rowan)' })
   assert.equal(await channel(reader, 'Global').getAttribute('aria-pressed'), 'true')
@@ -648,7 +648,7 @@ async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   assert.equal(await replies.count(), pipReplies.length)
   await channel(reader, 'Global').click()
   await publicRow.waitFor()
-  const latest = 'What about the river?'
+  const latest = 'Stop walking!'
   await global.fill(latest)
   await global.press('Enter')
   await rows.filter({ hasText: latest }).waitFor()
@@ -692,13 +692,15 @@ async function walkChat(a: Page, b: Page, pipReplies: string[]) {
   await b.keyboard.press('Escape')
   await reader.waitFor({ state: 'hidden' })
   assert.equal(await captions.count(), 0, 'Reopening chat must not revive expired captions')
+  const after = poses.at(-1)!
+  assert(Math.hypot(after.x - before.x, after.z - before.z) < 0.1, 'A chat message moved the sender')
 }
 
 async function buyBun(page: Page, observer: Page) {
   await page.bringToFront()
   const poses = frames.get(observer)!
   poses.length = 0
-  await chatCommand(page, 'Teleport to Market Square')
+  await mapTravel(page, 'Market Square')
   await waitUntil(() => poses.some((p) => Math.hypot(p.x - 95, p.z + 146) < 2), 'Market teleport failed')
   // The observer can receive the pose before the shopper renders the market.
   await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
@@ -1341,7 +1343,9 @@ try {
   // Each new visit opens for Charlie, who can dismiss it without ending Rowan's visit.
   const commands = ['/pip two hot chocolates and scones', '/pip walk me to Market Square']
   for (const [index, command] of commands.entries()) {
-    await chatCommand(a, command)
+    await a.getByTitle('Text chat').click()
+    await a.getByPlaceholder('Say hello…').fill(command)
+    await a.getByTitle('Send', { exact: true }).click()
     await greeting.waitFor()
     await teamGreeting.waitFor()
     if (index === 0) await teammatePip.getByRole('button', { name: 'Close Pip' }).click()
@@ -1442,8 +1446,7 @@ try {
   console.log('Guest entry, team play, Pip, item shortcuts and local HUD toggling passed.')
   await dropItems(a, b)
   for (const page of [b, a]) {
-    await page.bringToFront()
-    await chatCommand(page, 'Teleport to King’s Parade')
+    await mapTravel(page, 'King’s Parade')
     await page.getByTitle('Travel map').filter({ hasText: 'King’s Parade' }).waitFor()
   }
   await cityMap(a)
