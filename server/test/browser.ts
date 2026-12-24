@@ -102,14 +102,13 @@ async function unlockWithKey(page: Page, key: string) {
   }, key)
   await page.mouse.down({ button: 'right' })
   await page.mouse.up({ button: 'right' })
-  await page.getByText('Left-click to look · Right-click to walk', { exact: true }).waitFor()
+  await page.locator('.reticle').waitFor({ state: 'detached' })
 }
 
 async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1, release: 'Tab' | 'Escape') {
   await page.bringToFront()
   const canvas = page.getByLabel('Cambridge 3D world')
-  const hint = page.getByText('Left-click to look · Right-click to walk', { exact: true })
-  await hint.waitFor()
+  await page.locator('.view-tools').waitFor()
   // Count lock transitions as well as checking the final state, so a release and recapture cannot pass.
   const changes = await canvas.evaluateHandle((el) => {
     const events: boolean[] = []
@@ -192,13 +191,14 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
   }
   await page.keyboard.press(release)
   await page.waitForFunction(() => !document.pointerLockElement)
-  await hint.waitFor()
-  assert.equal(await page.locator('.reticle').count(), 0)
+  await page.locator('.reticle').waitFor({ state: 'detached' })
+  assert.equal(await page.getByText(/Left-click to look/).count(), 0)
   assert.deepEqual(await changes.jsonValue(), [true, false])
   if (slot === 0) {
     await canvas.click()
     // Chrome can set pointerLockElement before it delivers the lock event.
-    await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
+    await page.locator('.reticle').waitFor()
+    assert.equal(await page.locator('.mouse-hint').count(), 0, 'Tab already released the cursor')
     const start = poses.at(-1)!
     await unlockWithKey(page, 'w')
     try {
@@ -218,10 +218,10 @@ async function walkAndLook(page: Page, observer: Page, key: string, slot: 0 | 1,
     await canvas.hover()
     await page.mouse.wheel(0, -1200)
     await waitForZoom(page, 4)
-    await hint.waitFor()
+    assert.equal(await page.locator('.reticle').count(), 0)
     await page.keyboard.press('0')
     await waitForZoom(page, 1)
-    await hint.waitFor()
+    assert.equal(await page.locator('.reticle').count(), 0)
   }
   await changes.dispose()
   assert(poses.length >= 3, 'The second tab should receive multiple 3D frames')
@@ -726,13 +726,14 @@ async function buyBun(page: Page, observer: Page) {
   await page.locator('.travel-fade:not([data-active])').waitFor({ state: 'attached' })
   // The arrival faces the fountain. Turn right to face the bakery counter.
   await page.getByLabel('Cambridge 3D world').click()
-  await page.getByText('Esc or right-click for cursor', { exact: true }).waitFor()
+  await page.locator('.reticle').waitFor()
+  assert.equal(await page.locator('.mouse-hint').count(), 0, 'Already learned to release the cursor')
   await page.mouse.move(viewport.width / 2 + 155, viewport.height / 2)
   await waitUntil(() => Math.abs(poses.at(-1)!.yaw + 1.44) < 0.04, 'The shopper did not face the bakery')
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.pointerLockElement)
   // The unlock event resets held keys. Wait for the game to handle it before pressing W.
-  await page.getByText('Left-click to look · Right-click to walk', { exact: true }).waitFor()
+  await page.locator('.reticle').waitFor({ state: 'detached' })
   // At low frame rates the walk can pass the counter in one Playwright
   // round trip. Release W in the page as soon as the order prompt appears.
   const order = 'Order · Market Bakery'
@@ -817,6 +818,7 @@ async function walkHelp(page: Page, mobile: boolean) {
   await button.click()
   const help = page.getByRole('dialog', { name: 'How to play' })
   await help.getByRole('region', { name: 'How to play' }).waitFor()
+  await help.getByText(/Right-click open ground to walk there/).waitFor()
   await help.getByText(/Scroll the mouse wheel to zoom/).waitFor()
   await help.getByRole('heading', { name: 'Shortcuts', exact: true }).waitFor()
   await help.getByRole('heading', { name: 'Pip', exact: true }).waitFor()
@@ -854,8 +856,12 @@ async function groundControls(page: Page, poses: Pose[], casts: { key: RizzKey }
     el.addEventListener('contextmenu', (event) => events.push(event.defaultPrevented))
     return events
   })
+  const hint = page.locator('.mouse-hint')
+  const both = 'Left-click to look · Right-click to walk'
+  assert.equal(await hint.innerText(), both)
   await right(240, 130)
   await page.getByText('Choose open ground to walk there.').waitFor()
+  assert.equal(await hint.innerText(), both, 'Blocked ground must not teach walking')
   assert.equal(await stop.count(), 0)
   assert.deepEqual(await menus.jsonValue(), [true])
   await menus.dispose()
@@ -863,6 +869,7 @@ async function groundControls(page: Page, poses: Pose[], casts: { key: RizzKey }
   // Pick clear pavement to the right of the centred avatar, then turn further right.
   await right(700, 440)
   await stop.waitFor()
+  assert.equal(await hint.innerText(), 'Left-click to look')
   assert.equal(await page.getByText('Choose open ground to walk there.').count(), 0)
   await waitUntil(() => poses.some((p) => p.z < -10.35), 'Right-click did not start a walk')
   await page.screenshot({ path: 'test-results/ground-walk.png' })
@@ -902,7 +909,8 @@ async function groundControls(page: Page, poses: Pose[], casts: { key: RizzKey }
   await waitUntil(() => Math.abs(poses.at(-1)!.yaw - yaw) > 0.05, 'Arrow key did not turn the camera')
   assert.equal(await aim.count(), 0, 'Turning with the cursor free must not restore the reticle')
   await page.keyboard.up('ArrowRight')
-  console.log('Right-click walking, redirection, stop and keyboard takeover passed.')
+  await hint.waitFor({ state: 'detached', timeout: 14000 })
+  console.log('Right-click walking, redirection, stop, keyboard takeover and mouse hints passed.')
 }
 
 async function publicVoice(listener: Page, poses: Pose[]) {
@@ -1246,8 +1254,9 @@ try {
   await panel.waitFor({ state: 'hidden' })
   await guest.getByTitle('Voice settings').filter({ hasText: 'Voice off' }).waitFor()
   assert.deepEqual(await micState(guest), { requests: 0, live: false })
-  // The voice check leaves the guest in a portrait phone viewport.
+  // Only walking was learned before the reload. The faded look hint should return.
   await guest.setViewportSize(viewport)
+  assert.equal(await guest.locator('.mouse-hint').innerText(), 'Left-click to look')
   const blink = guest.getByRole('button', { name: 'Blink', exact: true })
   const origin = guestPoses.at(-1)!
   function checkFacing(from: Pose, to: Pose) {
@@ -1296,6 +1305,8 @@ try {
   // camera stayed put. Mouse-look B should continue on that heading.
   await guest.getByLabel('Cambridge 3D world').click()
   await guest.waitForFunction(() => document.pointerLockElement !== null)
+  await guest.locator('.reticle').waitFor()
+  assert.equal(await guest.locator('.mouse-hint').count(), 0, 'Right-click already released the cursor')
   await guest.locator('.blink:enabled').waitFor()
   await guest.keyboard.press('b')
   await waitUntil(() => blinks.length === 3, 'Mouse-look B did not move the walker')

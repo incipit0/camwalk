@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import { PlayScene } from './three/PlayScene'
 import { useTravelTransition } from './travelTransition'
+import { useMouseHints } from './useMouseHints'
 import { beginTextureDetail, updateTextureDetail } from './three/textureDetail'
 import { DroppedItems } from './three/MarketLife'
 import { Footprints, Plus, Settings } from 'lucide-react'
@@ -202,7 +203,7 @@ export function World({
     }
     interact(place)
   }
-  const [capture, lock] = useState<'idle' | 'locked' | 'unavailable'>('idle')
+  const { capture, lock, learn, hint, fade } = useMouseHints()
   const [touchAim, setTouchAim] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [target, show] = useState<Place>()
   const [deck, onDeck] = useState<PuntMode>()
@@ -273,7 +274,7 @@ export function World({
           onDeck={onDeck}
           notify={notify}
           pipGaze={pipGaze}
-          {...{ socket, pose, pad, lock, show, localMove, blinks }}
+          {...{ socket, pose, pad, lock, learn, show, localMove, blinks }}
           interact={activate}
           sensitivity={preferences.sensitivity / 100}
         />
@@ -352,13 +353,17 @@ export function World({
                 )}
               </div>
             ) : (
-              <span className="control-tip" role="status">
-                {capture === 'unavailable'
-                  ? 'Drag to look · Right-click to walk'
-                  : capture === 'locked'
-                    ? 'Esc or right-click for cursor'
-                    : 'Left-click to look · Right-click to walk'}
-              </span>
+              hint && (
+                <span
+                  key={capture}
+                  className="control-tip mouse-hint"
+                  role="status"
+                  data-reduced={reduced}
+                  onAnimationEnd={fade}
+                >
+                  {hint}
+                </span>
+              )
             )}
           </div>
           <div

@@ -20,6 +20,7 @@ import {
 } from '@camwalk/shared'
 import type { Connection } from '../App'
 import { useOpeningPhase } from '../WalkOpening'
+import type { MouseCapture, MouseControl } from '../useMouseHints'
 import { useTravelTransition } from '../travelTransition'
 import { arrivalMessage } from '../geo/arrival'
 import { type Place, target as makeTarget } from './layout'
@@ -77,7 +78,8 @@ export type PilotProps = {
   fleet: HireFleetState
   onDeck: (mode: PuntMode) => void
   sensitivity: number
-  lock: (state: 'idle' | 'locked' | 'unavailable') => void
+  lock: (state: MouseCapture) => void
+  learn: (control: MouseControl) => void
   localMove: (p: Pose) => void
 }
 
@@ -232,12 +234,16 @@ export function Pilot(props: PilotProps) {
     const look = () => {
       if (input.paused || document.pointerLockElement !== canvas) return
       rotation.setFromQuaternion(camera.quaternion, 'YXZ')
+      // Pointer lock can emit a change with zero mouse movement.
+      if (Math.abs(rotation.y - pose.current.yaw) > 1e-6 || Math.abs(rotation.x - pose.current.pitch) > 1e-6)
+        current.current.learn('look')
       pose.current.yaw = rotation.y
       pose.current.pitch = rotation.x
     }
     controls.addEventListener('change', look)
     const gesture = cameraGesture((dx, dy, touch) => {
       const p = pose.current
+      if (!touch && (dx || dy)) current.current.learn('drag')
       const scale = ((touch ? 0.005 : 0.002) * current.current.sensitivity) / camera.zoom
       p.yaw -= dx * scale
       p.pitch = clamp(p.pitch - dy * scale, -1.39, 1.39)
@@ -286,13 +292,19 @@ export function Pilot(props: PilotProps) {
       if (input.paused) return
       if (e.button === 2 && e.pointerType === 'mouse') {
         e.preventDefault()
-        if (document.pointerLockElement === canvas) return controls.unlock()
+        if (document.pointerLockElement === canvas) {
+          current.current.learn('release')
+          return controls.unlock()
+        }
         if (transition.effect?.active || current.current.travel?.kind === 'teleport') return
         canvas.focus({ preventScroll: true })
         if (pose.current.punt) return current.current.notify('Step ashore before walking.')
         const ray = cursorRay(rememberCursor(e))
         const walk = groundWalk(world, rapier, ray, beforeSeat.current ?? pose.current, camera.far)
-        if (walk) clearQueuedCasts()
+        if (walk) {
+          current.current.learn('walk')
+          clearQueuedCasts()
+        }
         current.current.walkToGround(walk)
         return
       }
@@ -375,6 +387,8 @@ export function Pilot(props: PilotProps) {
         // Cancel on the physics step, like walking. Clearing the overlay
         // alone leaves a pending trip that could start the lift again.
         if (e.code === 'Escape' && transition.effect?.rising) cancel.current = current.current.travel?.id
+        // A menu, focus loss or Pip can also unlock the pointer without a player command.
+        if (controls.isLocked || document.pointerLockElement === canvas) current.current.learn('release')
         if (document.pointerLockElement === canvas) {
           e.preventDefault()
           controls.unlock()
@@ -428,6 +442,7 @@ export function Pilot(props: PilotProps) {
     window.addEventListener('keyup', release)
     window.addEventListener('blur', blur)
     socket.on('warp', warp)
+    current.current.lock('idle')
     return () => {
       delete input.onPauseChange
       reset()

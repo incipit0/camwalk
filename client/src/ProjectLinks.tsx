@@ -96,7 +96,11 @@ export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?
               <Footprints />
               Getting around
             </h2>
-            <p>Left-click to look. Right-click to free the cursor, then right-click open ground to walk.</p>
+            <p>
+              Left-click to look around. If the cursor stays visible, drag to look. To free the cursor,
+              right-click or press <strong>Esc</strong> or <strong>Tab</strong>. Right-click open ground to walk
+              there.
+            </p>
             <p>
               Use <strong>WASD</strong> to walk, arrows to look, <strong>Shift</strong> to speed up and{' '}
               <strong>Space</strong> to jump.
