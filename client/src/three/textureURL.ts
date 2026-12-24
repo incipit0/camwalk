@@ -46,7 +46,16 @@ export const openingPhotos = new Set([
 // Permanent projections with matching previews. Only the opening subset
 // has startup priority. The rest first need an actual close view.
 export function replayablePhoto(file: string) {
-  return openingPhotos.has(file) || file.startsWith('/parade-photo/')
+  // Keep the Guildhall and No. 12 out. They also supply individual
+  // windows on other buildings outside the projection's bounds.
+  return (
+    openingPhotos.has(file) ||
+    file.startsWith('/parade-photo/') ||
+    file.startsWith('/market-hill/') ||
+    file === '/market-photo/1-3.webp' ||
+    file === '/senate/trinity.jpg' ||
+    file === '/senate/shop.jpg'
+  )
 }
 
 export const foreground = new Set([

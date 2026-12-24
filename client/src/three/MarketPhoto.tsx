@@ -6,6 +6,7 @@ import { terrainHeight } from '@camwalk/shared'
 import { buildingLevel, wallFooting } from './foundations'
 import { length, yawOf } from './streetPlan'
 import { Model } from './Model'
+import { useProjectionRange } from './usePhoto'
 import { paintedSheet, type Kit } from './kit'
 import { nightGlow, photo, texture } from './materials'
 
@@ -621,6 +622,7 @@ const sources = [
 function Elevation({ url, surface, exposure }: (typeof sources)[number]) {
   const map = photo(url, 'opening')
   const geom = useMemo(surface, [surface])
+  useProjectionRange(map, geom)
   const mat = useMemo(() => {
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8

@@ -107,25 +107,37 @@ test('A distant opening photo keeps its crop, zooms and returns without a second
   assert.deepEqual(map.repeat.toArray(), [1.18, 1.2])
   assert.deepEqual(requests, [photo, gate])
 
-  const extra = new Texture()
-  extra.name = '/parade-photo/9.jpg'
-  extra.userData.prepared = false
-  extra.image = new Image()
-  const preview = extra.image
-  await detailUpload(extra, extra.name, new AbortController().signal)
-  const full = extra.image
-  assert.notEqual(full, preview)
-  const release = trackProjection(extra, wall)
-  assert.ok(release)
-  t.after(release)
-  const stationary = () => sample(145, 200)
-  await stationary()
-  await sample(145, 6300)
-  await stationary()
-  await stationary()
-  assert.equal(extra.image, preview)
-  await sample(10, 200)
-  await sample(10, 200)
-  assert.equal(extra.image.width, full.width)
-  assert.deepEqual(requests, [photo, gate, extra.name])
+  // Shared window maps also appear on remote buildings, outside the
+  // measured wall. A trip must never shrink them behind those users.
+  for (const file of ['/market-photo/guildhall.webp', '/market-photo/12.webp', '/sidney-south/1020.jpg']) {
+    const shared = new Texture()
+    shared.name = file
+    assert.equal(trackProjection(shared, wall), undefined)
+  }
+
+  const restored = [photo, gate]
+  for (const file of ['/parade-photo/9.jpg', '/market-hill/82.jpg', '/market-photo/1-3.webp']) {
+    const extra = new Texture()
+    extra.name = file
+    extra.userData.prepared = false
+    extra.image = new Image()
+    const preview = extra.image
+    await detailUpload(extra, extra.name, new AbortController().signal)
+    const full = extra.image
+    assert.notEqual(full, preview)
+    const release = trackProjection(extra, wall)
+    assert.ok(release)
+    const stationary = () => sample(145, 200)
+    await stationary()
+    await sample(145, 6300)
+    await stationary()
+    await stationary()
+    assert.equal(extra.image, preview)
+    await sample(10, 200)
+    await sample(10, 200)
+    assert.equal(extra.image.width, full.width)
+    restored.push(file)
+    assert.deepEqual(requests, restored)
+    release()
+  }
 })

@@ -279,7 +279,7 @@ type Projection = { bounds: Box3; distantSince?: number }
 type Destination = { x: number; z: number }
 const projections = new Map<Texture, Projection>()
 
-// The Chapel and Parade stay mounted for the whole walk. Only copy
+// The Chapel, Parade and market stay mounted for the whole walk. Only copy
 // their bounds, never keep the source geometry alive here.
 export function trackProjection(map: Texture, geometry: BufferGeometry, level = 0) {
   if (!replayablePhoto(map.name)) return
