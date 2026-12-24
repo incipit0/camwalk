@@ -26,6 +26,7 @@ import {
 } from '@camwalk/shared'
 import { type Connection } from './App'
 import { BlinkButton } from './BlinkButton'
+import { ControllerButton, controllerButtonLabel } from './ControllerButton'
 import { World } from './World'
 import type { Pad } from './three/Pilot'
 import type { GamepadLayout } from './three/gamepad'
@@ -345,7 +346,8 @@ export function Walk({
     const label = entrance ? entrance + ' · Exterior only' : destination.name
     if (kind === 'teleport') transition.begin()
     setTravel({ id: tripId.current, point: destination.pos, label, kind })
-    if (kind === 'walk') notify('Walking to ' + label + ' · WASD to stop')
+    if (kind === 'walk')
+      notify('Walking to ' + label + (gamepadLayout ? ' · Move the left stick to stop' : ' · WASD to stop'))
   }
   function interact({ action, stall }: Place) {
     if (stall) setOpen(stall)
@@ -355,6 +357,9 @@ export function Walk({
   function takeServing() {
     if (!me.item || me.item.servings === 0) return
     socket.emit('sip')
+  }
+  function dropItem() {
+    if (me.item) socket.emit('drop')
   }
   useEffect(() => {
     if (waiting) return
@@ -402,7 +407,7 @@ export function Walk({
         pip.panel.choose(e.code.endsWith('1') ? 1 : 2)
       }
       if (e.code === 'KeyF') takeServing()
-      if (e.code === 'KeyG' && me.item) socket.emit('drop')
+      if (e.code === 'KeyG') dropItem()
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         if (e.shiftKey && !room.team) return notify('Sign in to use Team chat.')
@@ -479,9 +484,11 @@ export function Walk({
                 setWaypoint(undefined)
             }}
             settings={() => setOpen('settings')}
+            onGamepadItem={(action) => (action === 'use' ? takeServing() : dropItem())}
             onGamepadPanel={(button) => {
               setOpen((panel) => {
-                if (button === 'back') return panel === 'guide' || panel === 'settings' ? null : panel
+                if (button === 'back')
+                  return panel === 'guide' || panel === 'settings' || typeof panel === 'object' ? null : panel
                 const target = button === 'map' ? 'guide' : 'settings'
                 return panel === target ? null : (panel ?? target)
               })
@@ -634,26 +641,41 @@ export function Walk({
           <button
             className="key item"
             aria-keyshortcuts="F"
+            aria-description={
+              gamepadLayout &&
+              `Press ${controllerButtonLabel(gamepadLayout, 'leftBumper')} to use the held item`
+            }
             title={me.item.itemName}
             disabled={me.item.servings === 0}
             onClick={takeServing}
           >
             {me.item.emoji} {servingLabel(me.item)}
-            <kbd aria-hidden="true">F</kbd>
+            {gamepadLayout ? (
+              <ControllerButton layout={gamepadLayout} face="leftBumper" />
+            ) : (
+              <kbd aria-hidden="true">F</kbd>
+            )}
           </button>
           <button
-            className="tool"
-            title="Drop item (G)"
+            className="tool item-drop"
+            title={gamepadLayout ? 'Drop item' : 'Drop item (G)'}
             aria-label="Drop item"
+            aria-description={
+              gamepadLayout &&
+              `Press ${controllerButtonLabel(gamepadLayout, 'rightBumper')} to drop the held item`
+            }
             aria-keyshortcuts="G"
-            onClick={() => socket.emit('drop')}
+            onClick={dropItem}
           >
             <PackageOpen size={18} />
+            {gamepadLayout && (
+              <ControllerButton layout={gamepadLayout} face="rightBumper" className="item-drop-binding" />
+            )}
           </button>
         </div>
       )}
       {open && typeof open === 'object' && (
-        <MarketMenu stall={open} item={me.item} {...{ socket, close, notify }} />
+        <MarketMenu stall={open} item={me.item} {...{ socket, close, notify, pad, gamepadLayout }} />
       )}
       {open === 'settings' && (
         <CameraSettings

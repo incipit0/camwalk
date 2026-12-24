@@ -51,10 +51,11 @@ import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
 import {
   gamepadControls,
+  type GamepadItemAction,
   type GamepadLayout,
   type GamepadPanel,
   type MapInput,
-  type SettingsInput,
+  type MenuInput,
 } from './gamepad'
 
 export type Pad = {
@@ -69,7 +70,7 @@ export type Pad = {
   use: boolean
   paused: boolean
   onPauseChange?: (paused: boolean) => void
-  onSettingsInput?: (input: SettingsInput) => void
+  onMenuInput?: (input: MenuInput) => void
   onMapInput?: (input: MapInput, elapsed: number) => void
 }
 export type PilotProps = {
@@ -92,6 +93,7 @@ export type PilotProps = {
   learn: (control: MouseControl) => void
   localMove: (p: Pose) => void
   onGamepadPanel: (button: GamepadPanel) => void
+  onGamepadItem: (action: GamepadItemAction) => void
   onGamepadTakeover: () => void
   onGamepadActivity: (layout?: GamepadLayout) => void
 }
@@ -596,21 +598,22 @@ export function Pilot(props: PilotProps) {
       gamepadUnavailable.current = true
       return
     }
-    const { paused, onSettingsInput, onMapInput } = pad.current
+    const { paused, onMenuInput, onMapInput } = pad.current
     const focused = !document.hidden && document.hasFocus()
     const wasMoving = !!(gamepad.input.x || gamepad.input.z)
-    const open = onMapInput ? 'map' : onSettingsInput ? 'settings' : undefined
+    const open = onMapInput ? 'map' : onMenuInput ? 'menu' : undefined
     const canCharge = canCast() && !pose.current.punt && !pose.current.seated
     if (!canCharge) gamepad.cancelRizz()
     const {
       connected,
       activity,
       panel,
-      settingsInput,
+      menuInput,
       mapInput,
       jumpPressed,
       interactPressed,
       blinkPressed,
+      itemAction,
       chargingRizz,
       castRizz,
     } = gamepad.read(pads, paused, focused, open, performance.now())
@@ -618,8 +621,9 @@ export function Pilot(props: PilotProps) {
     if (activity || !connected) current.current.onGamepadActivity(activity)
     if (!connected || !focused || paused || panel) controllerJump.current = false
     if (panel) current.current.onGamepadPanel(panel)
-    if (settingsInput) onSettingsInput?.(settingsInput)
+    if (menuInput) onMenuInput?.(menuInput)
     if (mapInput) onMapInput?.(mapInput, dt)
+    if (itemAction) current.current.onGamepadItem(itemAction)
     const { x, z, lookX, lookY } = gamepad.input
     if (lookX || lookY) cursor.current = undefined
     if ((!wasMoving && (x || z)) || jumpPressed || interactPressed || blinkPressed) {

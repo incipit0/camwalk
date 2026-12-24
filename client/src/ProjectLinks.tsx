@@ -121,6 +121,11 @@ export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?
               m and then 8 m.
             </p>
             <p>
+              At a market stall, use the left stick or D-pad to browse dishes, <strong>A / Cross</strong> to
+              order and <strong>B / Circle</strong> to close the menu. Use <strong>LB / L1</strong> to eat or
+              drink and <strong>RB / R1</strong> to put down what you’re holding.
+            </p>
+            <p>
               Press <strong>View / Create / Share</strong> to open or close the map. <strong>B / Circle</strong>{' '}
               closes the map when it’s open.
             </p>

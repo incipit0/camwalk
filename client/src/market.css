@@ -94,10 +94,14 @@
   color: var(--stripe);
   border-radius: 6px;
 }
-.market-dish:enabled:is(:hover, :focus-visible) {
+.market-dish:enabled:is(:hover, :focus-visible),
+.market-menu[data-controller] .market-dish:enabled:focus {
   border-color: var(--stripe);
   background: #ffedb8;
   filter: none;
+}
+.market-menu[data-controller] .market-dish:not(:focus) .gamepad-binding {
+  visibility: hidden;
 }
 .market-dish:disabled {
   cursor: default;
@@ -113,7 +117,7 @@
   .market-dish kbd {
     display: none;
   }
-  .market-dish {
+  .market-menu:not([data-controller]) .market-dish {
     grid-template-columns: 52px 1fr;
   }
 }
