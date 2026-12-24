@@ -941,20 +941,15 @@ function Atlas({
             <Maximize />
           </button>
         </div>
-        <div className="city-legend">
-          {outsideTap ? (
-            <strong role="status">Outside the walking area</strong>
-          ) : placing === 'ping' ? (
-            <strong role="status">Tap the map to ping your team</strong>
-          ) : placing === 'pin' ? (
-            <strong role="status">Tap the map to drop a pin</strong>
-          ) : (
-            <>
-              <span>You</span>
-              {friends.length > 0 && <span>{friends.length} walking with you</span>}
-            </>
-          )}
-        </div>
+        {(outsideTap || placing) && (
+          <strong className="city-hint" role="status">
+            {outsideTap
+              ? 'Outside the walking area'
+              : placing === 'ping'
+                ? 'Tap the map to ping your team'
+                : 'Tap the map to drop a pin'}
+          </strong>
+        )}
         {expanded && shot && (
           <button
             className="city-street-lightbox"
@@ -1053,11 +1048,6 @@ function Atlas({
                   ? 'Walk after them or teleport now and mirror their next teleports.'
                   : 'Select a walker on the map or below.'}
               </small>
-              {!active && (
-                <small>
-                  You · X {me.x.toFixed(1)} · Z {me.z.toFixed(1)} m
-                </small>
-              )}
             </div>
             {active && onFollow && (
               <div className="city-travel team-actions">
@@ -1082,12 +1072,7 @@ function Atlas({
                   <i style={{ background: playerColor(player), color: 'white' }}>
                     {player.name.charAt(0).toUpperCase()}
                   </i>
-                  <span>
-                    {player.name}
-                    <em>
-                      X {player.x.toFixed(1)} · Z {player.z.toFixed(1)} m
-                    </em>
-                  </span>
+                  <span>{player.name}</span>
                   <small>{metres(distance(coords(me), coords(player)))}</small>
                 </button>
               ))}

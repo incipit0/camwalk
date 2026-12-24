@@ -157,6 +157,13 @@ async function until(check: () => boolean, message: string) {
   }
 }
 
+async function checkTeamDistance(page: Page) {
+  const map = page.getByRole('dialog', { name: 'City map' })
+  const teammate = map.getByRole('navigation', { name: 'Walking group' }).getByRole('button', { name: /Rowan/ })
+  await teammate.getByText(/^\d+(?:\.\d+)? k?m$/).waitFor()
+  assert.doesNotMatch(await map.innerText(), /\b[ZX] -?\d/)
+}
+
 async function follow(b: Page, mode: string, pending = false) {
   await b.bringToFront()
   await b.keyboard.press('m')
@@ -164,7 +171,7 @@ async function follow(b: Page, mode: string, pending = false) {
     await b.locator('.team-toggle').click()
     await b.locator('.team-roster').getByRole('button', { name: /Rowan/ }).click()
   } else await b.getByRole('button', { name: 'Locate Rowan' }).click()
-  await b.getByText(/X [\d.-]+ · Z [\d.-]+ m/).waitFor()
+  await checkTeamDistance(b)
   if (!pending) await b.screenshot({ path: 'test-results/team-map.png' })
   const action = b.getByRole('button', { name: mode, exact: true })
   if (mode === 'Teleport & follow' && !pending) {
@@ -182,8 +189,13 @@ async function checkTeamPings(a: Page, b: Page) {
   await ping.waitFor()
   assert.match((await ping.getAttribute('title')) ?? '', /Alt \+ click/)
   assert.equal(await a.getByText('Alt + click to ping', { exact: true }).count(), 0)
+  const mapPanel = a.locator('.city-stage')
+  assert.equal(await mapPanel.getByText(/^(You|\d+ walking with you|Tap the map to .+)$/).count(), 0)
+  const pinHint = mapPanel.getByText('Tap the map to drop a pin', { exact: true })
   await a.getByRole('button', { name: 'Drop pin' }).click()
+  await pinHint.waitFor()
   await map(a).click({ position: { x: 205, y: 305 } })
+  await pinHint.waitFor({ state: 'hidden' })
   const pin = await a.locator('.city-pin').boundingBox()
   assert.ok(pin)
   // Pick uncovered map pixels so this exercises the canvas gesture,
@@ -217,13 +229,22 @@ async function checkTeamPings(a: Page, b: Page) {
   assert.ok(Math.abs(focused.x + focused.width / 2 - stage.x - stage.width / 2) < 1)
   assert.ok(Math.abs(focused.y + focused.height / 2 - stage.y - stage.height / 2) < 1)
   const pingTool = b.getByRole('button', { name: 'Ping', exact: true })
+  const pingHint = b.getByText('Tap the map to ping your team', { exact: true })
   await pingTool.click()
+  await pingHint.waitFor()
   await b.keyboard.press('Escape')
+  await pingHint.waitFor({ state: 'hidden' })
   assert.equal(await pingTool.getAttribute('aria-pressed'), 'false')
   await pingTool.click()
+  await pingHint.waitFor()
   await map(b).click({ position: { x: 95, y: 129 } })
+  await pingHint.waitFor({ state: 'hidden' })
   await b.getByRole('button', { name: 'Show your ping' }).waitFor()
   await b.screenshot({ path: 'test-results/team-ping-mobile.png' })
+  await b.locator('.team-toggle').click()
+  await checkTeamDistance(b)
+  await b.screenshot({ path: 'test-results/team-distance-mobile.png' })
+  await b.locator('.team-toggle').click()
   // The sidebar takes different amounts of space in portrait and landscape.
   // Switching to the full map also changes the width of the first button.
   const tools = b.locator('.city-filters')
@@ -654,7 +675,7 @@ try {
   }, 'Follower missed Market Square')
   await b.bringToFront()
   await b.getByText('Stop following Rowan').click()
-  console.log('Player marker, live coordinates, walk, takeover, mirrored teleport and stop passed.')
+  console.log('Player marker, teammate distance, walk, takeover, mirrored teleport and stop passed.')
   await joinMovingPunt(a, b)
   async function changeChannel(page: Page, channel: 'Team' | 'Nearby', live: boolean) {
     await page.getByTitle('Voice settings').click()
