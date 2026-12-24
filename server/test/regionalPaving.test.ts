@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import { raisedFootway, roadSection } from '../../client/src/three/regional/footways'
+import { streetClear } from '../../client/src/three/streetPlan'
 import { footWidth, profiles } from '../../client/src/three/regional/roadSection'
 
 test('Slab courses follow the kerb continuously through bends and dropped crossings', () => {
   const widths = new Set<number>()
-  for (const id of ['w1113762764', 'w1590428804', 'w894616968']) {
+  for (const id of ['w1113762764', 'w3128387', 'w1590428804', 'w894616968']) {
     const f = region.roads.find((b) => b.id === id)!
     const { stations } = profiles.get(f)!
     const width = footWidth(f)
@@ -54,4 +55,31 @@ test('Slab courses follow the kerb continuously through bends and dropped crossi
     }
   }
   assert.deepEqual([...widths].sort(), [1.48, 1.88])
+})
+
+test('Both Gwydir pavements continue through the Cottages pinch to the cycle link', () => {
+  let last: number[][] | undefined
+  for (const id of ['w1113762764', 'w3128387', 'w177429419']) {
+    const road = region.roads.find((r) => r.id === id)!
+    for (let i = 0; i < road.points.length - 1; i++) {
+      const { point, half, d } = roadSection(road, i)
+      const width = footWidth(road)
+      const corners = (t: number) => [-half - width, -half, half, half + width].map((r) => point(t, r, 0))
+      if (last) {
+        const start = corners(0)
+        last.forEach(([x, , z], j) => assert.ok(Math.hypot(start[j][0] - x, start[j][2] - z) < 1e-6, id))
+      }
+      last = corners(1)
+      for (let j = 0; j <= Math.ceil(d * 4); j++) {
+        const t = Math.min(j / (4 * d), 1)
+        const [x, , z] = point(t, -half, 0)
+        const [u, , v] = point(t, half, 0)
+        assert.ok(Math.hypot(x - u, z - v) > 4.35, id)
+        for (const side of [-1, 1]) {
+          const [px, , pz] = point(t, side * (half + width / 2), 0)
+          assert.ok(streetClear(px, pz, 0.51), [id, i, j / 4, px, pz].join())
+        }
+      }
+    }
+  }
 })

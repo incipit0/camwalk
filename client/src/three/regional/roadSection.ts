@@ -111,10 +111,24 @@ export function roadSection(f: Feature, index: number, rail = false) {
       a[1] + n[1] * r + t * (b[1] - a[1] + (m[1] - n[1]) * r),
     ]
   }
-  return { point, d, half, exit, gate }
+  // Keep the full flag width outside the kerbs. Interpolate the
+  // carriageway between them, including the low crossing at Hooper St.
+  const start = profile?.kerbs?.[index]
+  const end = profile?.kerbs?.[index + 1]
+  const taper = !start && end ? 1 - clearance / d : 0
+  function shifted(t: number, r: number, h: number): Point {
+    const p = point(t, r, h)
+    const q = Math.max(0, Math.min(1, (r / half + 1) / 2))
+    const u = start ? (1 - t) * (start[0] + q * (start[1] - start[0])) : 0
+    const v = end ? (Math.max(0, t - taper) / (1 - taper)) * (end[0] + q * (end[1] - end[0])) : 0
+    p[0] += u * n[0] + v * m[0]
+    p[2] += u * n[1] + v * m[1]
+    return p
+  }
+  return { point: start || end ? shifted : point, d, half, exit, gate, taper }
 }
 
-type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2 }
+type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2; kerbs?: (Vec2 | undefined)[] }
 export const footWidth = (f: Feature) =>
   /^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway
 const node = ([x, z]: Vec2) => Math.round(x * 10) * 131072 + Math.round(z * 10)
@@ -173,6 +187,43 @@ function streetProfiles() {
         else profile.before = next
       } else cuts.push(stations[i])
     }
+  }
+  // Align the two kerbs at Gwydir Cottages and through the narrower rows
+  // towards the cycle cut-through. These are estimates in metres to the
+  // right of the usual left and right edges, fitted to the mapped fronts.
+  // Keep the junction drops but share their mitres across the side roads.
+  const run: [string, (Vec2 | undefined)[]][] = [
+    ['w1113762764', [undefined, undefined, undefined, [1.57, 1.38]]],
+    [
+      'w3128387',
+      [
+        [1.57, 1.38],
+        [-0.32, -0.31],
+        [0.63, 0.59],
+        [1.45, 1.3],
+        [1.58, 1.17],
+        [1.67, 0.19],
+        [-0.26, -0.44],
+      ],
+    ],
+    [
+      'w177429419',
+      [
+        [-0.26, -0.44],
+        [-0.21, -0.37],
+      ],
+    ],
+  ]
+  let previous: Feature | undefined
+  for (const [id, kerbs] of run) {
+    const way = region.roads.find((f) => f.id === id)!
+    const profile = profiles.get(way)!
+    profile.kerbs = kerbs
+    if (previous) {
+      profiles.get(previous)!.after = way.points[1]
+      profile.before = previous.points.at(-2)
+    }
+    previous = way
   }
   return profiles
 }

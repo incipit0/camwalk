@@ -8,6 +8,7 @@ import { partyWalls, regionalBuilding } from './regionalBuilding'
 import { streetFrontage } from './regional/frontage'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
+import { streetParking, cycleStands } from './regional/parking'
 import { sidgwickBoundary } from './regional/sidgwickBoundary'
 import { burleighPaving, burleighWay } from './regional/burleighStreet'
 import { cemeteryDrive, petersfieldStreet } from './regional/millPetersfield'
@@ -94,7 +95,11 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
             : 'pavement:#dbd6cb'
   if (isEddingtonSquare(f)) return
   if (f.id === 'w1590428804') sidgwickBoundary(k, index)
-  if (f.id === burleighWay) return burleighPaving(k, section)
+  if (f.id === burleighWay) {
+    cycleStands(k)
+    return burleighPaving(k, section)
+  }
+  streetParking(k, f.id, index)
   if (f.id === 'w3992997' && !index) {
     const t = boardwalkApron(k, section, y, finish)
     return band(-half, half, y, finish, t)
@@ -135,6 +140,9 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   if (turn) {
     band(-half, 0, y, asphalt)
     band(0, half, y, asphalt)
+  } else if (section.taper) {
+    band(-half, half, y, asphalt, 0, section.taper)
+    band(-half, half, y, asphalt, section.taper)
   } else band(-half, half, f.id === 'w636422252' ? 0.003 : y, asphalt)
   if (jesus) {
     // Estimate the continuation to Malcolm Street from the western
