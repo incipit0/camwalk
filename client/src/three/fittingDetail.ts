@@ -1,5 +1,10 @@
 import {
   ArrayCamera,
+  Box3,
+  Frustum,
+  Matrix4,
+  OrthographicCamera,
+  type Camera,
   CylinderGeometry,
   IcosahedronGeometry,
   PerspectiveCamera,
@@ -48,7 +53,7 @@ const center = new Vector3()
 
 // Only for opaque, static Kit batches. Keep a single index buffer for all
 // spatial batches of this shape, including the full resolution shadow pass.
-export function prepareFittingDetail(batch: InstancedMesh) {
+function fittingShape(batch: InstancedMesh) {
   const { geometry, boundingSphere } = batch
   if (batch.count < 40 || !boundingSphere) return
   let deviation: number
@@ -69,17 +74,72 @@ export function prepareFittingDetail(batch: InstancedMesh) {
   }
   const full = geometry.drawRange.count
   const reduced = geometry.index!.count - full
+  return { full, reduced, error }
+}
+
+// Each group stores the six coordinates of one local box, in draw order.
+export const instancesPerGroup = 32
+const clip = new Matrix4(),
+  view = new Frustum(),
+  box = new Box3()
+
+// WebGL can trim the end of an instanced draw without shuffling transforms,
+// uploading another buffer or splitting a batch. Keep everything through
+// the last group that can touch the screen.
+function visibleCount(batch: InstancedMesh, camera: Camera, groups: Float32Array) {
+  view.setFromProjectionMatrix(
+    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(batch.matrixWorld)
+  )
+  let count = batch.count
+  for (let i = groups.length - 6; i >= 0; i -= 6) {
+    box.min.fromArray(groups, i)
+    box.max.fromArray(groups, i + 3)
+    if (view.intersectsBox(box)) break
+    count = (i / 6) * instancesPerGroup
+  }
+  return count
+}
+
+// Each pass has its own frustum. Restore the full batch before the next
+// pass, including the river reflection and the street coverage check.
+export function prepareFittingDetail(batch: InstancedMesh, groups?: Float32Array) {
+  const shape = fittingShape(batch)
+  if (!shape && !groups) return
+  const { geometry, boundingSphere, count, instanceMatrix } = batch
+  const version = instanceMatrix.version
   let distant = false
-  batch.onBeforeRender = (renderer, _, camera) => {
+  let clipped = false
+  const crop = (camera: Camera) => {
     if (
-      !(camera instanceof PerspectiveCamera) ||
-      camera instanceof ArrayCamera ||
-      camera.zoom !== 1 ||
-      renderer.xr.isPresenting
+      !groups ||
+      batch.count !== count ||
+      batch.instanceMatrix !== instanceMatrix ||
+      instanceMatrix.version !== version
     )
+      return
+    batch.count = visibleCount(batch, camera, groups)
+    clipped = true
+  }
+  const restore = () => {
+    if (clipped) {
+      batch.count = count
+      clipped = false
+    }
+  }
+  if (groups && batch.castShadow) {
+    batch.onBeforeShadow = (renderer, _, _viewer, camera) => {
+      if (camera instanceof OrthographicCamera && !renderer.xr.isPresenting) crop(camera)
+    }
+    batch.onAfterShadow = restore
+  }
+  batch.onBeforeRender = (renderer, _, camera) => {
+    if (!(camera instanceof PerspectiveCamera) || camera instanceof ArrayCamera || renderer.xr.isPresenting)
       return
     const p = camera.projectionMatrix.elements
     if (p[2] || p[6] || p[8] || p[9]) return // Oblique mirror or off-axis view.
+    if (groups) crop(camera)
+    if (!shape || camera.zoom !== 1 || !boundingSphere) return
+    const { full, reduced, error } = shape
     const focal = 0.5 * renderer.domElement.height * p[5]
     // Bound the projected error even at the corners of a wide view.
     // Hysteresis leaves headroom below half a pixel when walking closer.
@@ -95,6 +155,7 @@ export function prepareFittingDetail(batch: InstancedMesh) {
   // Restore immediately for the next batch sharing this geometry, even
   // if that batch is too small to need its own detail callback.
   batch.onAfterRender = () => {
-    if (geometry.drawRange.start) geometry.setDrawRange(0, full)
+    restore()
+    if (shape && geometry.drawRange.start) geometry.setDrawRange(0, shape.full)
   }
 }

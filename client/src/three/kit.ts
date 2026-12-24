@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { surface, instanceDepth } from './materials'
 import { profiling } from './startup'
 import { progressiveTextures } from './textureDetail'
-import { prepareFittingDetail } from './fittingDetail'
+import { instancesPerGroup, prepareFittingDetail } from './fittingDetail'
 
 type Vec = [number, number, number]
 type Instance = { matrix: T.Matrix4; color: T.Color }
@@ -200,7 +200,7 @@ function* spatialBatches(instances: Instance[], triangles: number): Generator<In
 // Three scales each instance's sphere by its longest axis. That makes a
 // thin railing as wide as it is long. Enclose the actual transformed boxes
 // about the midpoint of this static group, using the same floats as the GPU.
-function fitBounds(batch: T.InstancedMesh) {
+function fitBounds(batch: T.InstancedMesh, live: boolean) {
   const { geometry, instanceMatrix } = batch
   if (!geometry.boundingBox) geometry.computeBoundingBox()
   const { min, max } = geometry.boundingBox!
@@ -209,21 +209,42 @@ function fitBounds(batch: T.InstancedMesh) {
   const bounds = new T.Box3()
   const point = new T.Vector3()
   for (let i = 0; i < m.length; i += 16) bounds.expandByPoint(point.fromArray(m, i + 12))
-  const center = bounds.getCenter(point)
-  // Maximum distance along one world axis, including rotation and scale.
-  const extent = (i: number, c: number) =>
-    Math.abs(m[i + 12] - c) +
-    half.x * Math.abs(m[i]) +
-    half.y * Math.abs(m[i + 4]) +
-    half.z * Math.abs(m[i + 8])
-  let radiusSq = 0
+  const center = bounds.getCenter(new T.Vector3())
+  // Accumulate local bounds for consecutive groups during the same scan.
+  // Keep Kit's draw order, including coplanar trim on a shared wall.
+  const groups =
+    live && batch.count >= 128 ? new Float32Array(6 * Math.ceil(batch.count / instancesPerGroup)) : undefined
+  const extent = (i: number) =>
+    half.x * Math.abs(m[i]) + half.y * Math.abs(m[i + 4]) + half.z * Math.abs(m[i + 8])
+  let radiusSq = 0,
+    offset = 0
+  bounds.makeEmpty()
   for (let i = 0; i < m.length; i += 16) {
-    const x = extent(i, center.x),
-      y = extent(i + 1, center.y),
-      z = extent(i + 2, center.z)
-    radiusSq = Math.max(radiusSq, x * x + y * y + z * z)
+    const x = m[i + 12],
+      y = m[i + 13],
+      z = m[i + 14]
+    const dx = extent(i),
+      dy = extent(i + 1),
+      dz = extent(i + 2)
+    const a = Math.abs(x - center.x) + dx,
+      b = Math.abs(y - center.y) + dy,
+      c = Math.abs(z - center.z) + dz
+    radiusSq = Math.max(radiusSq, a * a + b * b + c * c)
+    if (groups) {
+      bounds.expandByPoint(point.set(x - dx, y - dy, z - dz))
+      bounds.expandByPoint(point.set(x + dx, y + dy, z + dz))
+      if ((i + 16) % (instancesPerGroup * 16) === 0 || i + 16 === m.length) {
+        // Leave 2 mm for float rounding near a frustum edge.
+        bounds.expandByScalar(0.002)
+        bounds.min.toArray(groups, offset)
+        bounds.max.toArray(groups, offset + 3)
+        offset += 6
+        bounds.makeEmpty()
+      }
+    }
   }
   batch.boundingSphere = new T.Sphere(center, Math.sqrt(radiusSq))
+  return groups
 }
 
 // A district can have dozens of unique cylinder tapers for lamps, bollards
@@ -724,8 +745,9 @@ export class Kit {
           batch.customDepthMaterial = instanceDepth
         if (material.transparent) batch.computeBoundingSphere()
         else {
-          fitBounds(batch)
-          if (progressiveTextures && this.scope === 'district') prepareFittingDetail(batch)
+          const live = progressiveTextures && this.scope === 'district'
+          const ranges = fitBounds(batch, live)
+          if (live) prepareFittingDetail(batch, ranges)
         }
         this.root.add(batch)
       }

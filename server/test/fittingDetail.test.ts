@@ -4,19 +4,27 @@ import * as T from 'three'
 import { build, disposeGroup, Kit } from '../../client/src/three/kit'
 import { beginTextureDetail } from '../../client/src/three/textureDetail'
 
-function draw(mesh: T.InstancedMesh, camera: T.Camera, height = 720, xr = false) {
+function drawState(mesh: T.InstancedMesh, camera: T.Camera, height = 720, xr = false, sun?: T.Camera) {
   const renderer = { domElement: { height }, xr: { isPresenting: xr } } as T.WebGLRenderer
   const scene = new T.Scene()
-  const { geometry, material, parent } = mesh
+  const { geometry, material, parent, count } = mesh
   assert.ok(material instanceof T.Material && parent instanceof T.Group)
   camera.updateMatrixWorld()
+  sun?.updateMatrixWorld()
   mesh.updateWorldMatrix(true, false)
   const full = { ...geometry.drawRange }
-  mesh.onBeforeRender(renderer, scene, camera, geometry, material, parent)
-  const result = { ...geometry.drawRange }
-  mesh.onAfterRender(renderer, scene, camera, geometry, material, parent)
+  if (sun) mesh.onBeforeShadow(renderer, scene, camera, sun, geometry, material, parent)
+  else mesh.onBeforeRender(renderer, scene, camera, geometry, material, parent)
+  const result = { range: { ...geometry.drawRange }, count: mesh.count }
+  if (sun) mesh.onAfterShadow(renderer, scene, camera, sun, geometry, material, parent)
+  else mesh.onAfterRender(renderer, scene, camera, geometry, material, parent)
   assert.deepEqual(geometry.drawRange, full)
+  assert.equal(mesh.count, count)
   return result
+}
+
+function draw(mesh: T.InstancedMesh, camera: T.Camera, height = 720, xr = false) {
+  return drawState(mesh, camera, height, xr).range
 }
 
 // Compare winding and all three attributes of every generated triangle
@@ -136,6 +144,7 @@ test('A walking reversal has hysteresis and zoom, stereo, mirror and overhead vi
 
 test('Tools, exports, transparent panes, sparse and unsupported shapes keep their original geometry', (t) => {
   const populate = (k: Kit) => {
+    railings(k)
     for (let i = 0; i < 100; i++) k.cyl(0, 1, i, 0.02, 0.02, 1, 'metal:#fff', 8)
   }
   const offline = build(populate)
@@ -143,6 +152,7 @@ test('Tools, exports, transparent panes, sparse and unsupported shapes keep thei
   const kit = new Kit('building')
   populate(kit)
   const skipped = build((k) => {
+    railings(k, 'plateGlass:#fff')
     for (let i = 0; i < 100; i++) {
       k.cyl(0, 1, i, 0.02, 0.02, 1, 'plateGlass:#fff', 8)
       k.cyl(0, 1, i, 0, 0.02, 1, '#fff', 8)
@@ -158,4 +168,68 @@ test('Tools, exports, transparent panes, sparse and unsupported shapes keep thei
     }
     disposeGroup(model)
   }
+})
+
+// Three sightlines through the same unsorted set, with a short final group.
+function railings(k: Kit, finish = 'metal:#fff') {
+  for (let i = 0; i < 171; i++) {
+    const x = i < 32 ? 0 : i < 64 ? 24 : i < 96 ? 8 : i < 128 ? 16 : 30
+    k.box(x, (i % 8) / 10, -10, 0.1, 0.1, 0.1, finish)
+  }
+}
+
+test('The street, zoom and sun keep independent ranges without moving an instance', (t) => {
+  t.after(beginTextureDetail())
+  const group = build(railings)
+  t.after(() => disposeGroup(group))
+  assert.equal(group.children.length, 1)
+  const [batch] = group.children
+  assert.ok(batch instanceof T.InstancedMesh)
+  const initial = batch.instanceMatrix.array.slice()
+  const camera = new T.PerspectiveCamera(90, 1, 0.1, 100)
+  const sun = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+  assert.equal(drawState(batch, camera).count, 96) // include the invisible middle group
+  camera.zoom = 4
+  camera.updateProjectionMatrix()
+  assert.equal(drawState(batch, camera).count, 32)
+  sun.position.x = 16
+  assert.equal(drawState(batch, camera, 720, false, sun).count, 128)
+  sun.position.x = 30
+  assert.equal(drawState(batch, camera, 720, false, sun).count, 171)
+  assert.equal(drawState(batch, camera).count, 32)
+  group.position.x = -30
+  assert.equal(drawState(batch, camera).count, 171)
+  camera.rotation.y = Math.PI
+  assert.equal(drawState(batch, camera).count, 0)
+  assert.deepEqual(batch.instanceMatrix.array, initial)
+  assert.equal(batch.instanceMatrix.version, 0)
+})
+
+test('Bounds include rotated rails and stay conservative on special passes and after edits', (t) => {
+  t.after(beginTextureDetail())
+  const group = build((k) => {
+    railings(k)
+    // Its centre is offscreen. A quarter turn puts the near end at x=9.
+    k.box(12, 0, -10, 0.1, 0.1, 6, 'metal:#fff', 0, Math.PI / 2)
+  })
+  t.after(() => disposeGroup(group))
+  const [batch] = group.children
+  assert.ok(batch instanceof T.InstancedMesh)
+  const camera = new T.PerspectiveCamera(90, 1, 0.1, 100)
+  assert.equal(drawState(batch, camera).count, 172)
+  camera.position.x = -2
+  assert.equal(drawState(batch, camera).count, 96)
+  for (const other of [new T.ArrayCamera(), new T.OrthographicCamera()])
+    assert.equal(drawState(batch, other).count, 172)
+  assert.equal(drawState(batch, camera, 720, true).count, 172)
+  camera.projectionMatrix.elements[6] = 0.1
+  assert.equal(drawState(batch, camera).count, 172)
+  camera.updateProjectionMatrix()
+  batch.count = 113
+  assert.equal(drawState(batch, camera).count, 113)
+  batch.count = 172
+  batch.setMatrixAt(171, new T.Matrix4().makeTranslation(0, 0, -10))
+  batch.instanceMatrix.needsUpdate = true
+  assert.equal(drawState(batch, camera).count, 172)
+  assert.equal(drawState(batch, camera, 720, false, new T.OrthographicCamera()).count, 172)
 })
