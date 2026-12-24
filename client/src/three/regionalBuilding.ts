@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { terrain, type Kit } from './kit'
+import { plainSash } from './blocks/sashWindow'
 import { foundationLevel, wallProfile } from './foundations'
 import { buildingDetails } from './blocks'
 import { length, yawOf } from './streetPlan'
@@ -158,7 +159,8 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
             const height = Math.min(full, centre + full / 2 - sill)
             if (height < 0.4) continue
             const y = centre + (full - height) / 2
-            k.box(x, y, 0.028, width, height, 0.089, 'sash:#eadfc8')
+            if (plan?.plot || parade) plainSash(k, x, y, 0.005, width, height)
+            else k.box(x, y, 0.028, width, height, 0.089, 'sash:#eadfc8')
             k.box(x, y - height / 2, 0.05, width + 0.24, 0.116, 0.224, 'stone:#bdb6a5')
             if (facade) k.box(x, y + height / 2 + 0.054, 0.052, width + 0.142, 0.144, 0.143, 'stone:#dac6a9')
           }

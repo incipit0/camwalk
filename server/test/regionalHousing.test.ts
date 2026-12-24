@@ -110,8 +110,9 @@ function openings(b: Feature, i = 0) {
       width > 0 && height > 0 && depth > 0 && Math.abs(u) + width / 2 <= w / 2 + 1e-5,
       b.id + ' detail crosses a boundary'
     )
-    if (finish.startsWith('glass:')) doors++
-    if (finish.startsWith('sash:') && y < h / 2) windows++
+    if (finish === 'glass:#87989e') doors++
+    if (finish.startsWith('glass:') && height > 0.4 && y < h / 2) windows++
+    assert.ok(!finish.startsWith('sash:'), b.id + ' still uses a window photograph')
     if (y > h && depth > 0.9) caps++
   }
   k.cyl = () => {}

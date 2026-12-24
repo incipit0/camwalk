@@ -396,8 +396,24 @@ function exteriorGlass() {
   const mat = new T.MeshStandardMaterial({ metalness: 0.24, roughness: 0.155, envMapIntensity: 1.13 })
   mat.onBeforeCompile = (shader) => {
     useStreetLevel(shader)
+    // Choose the blind once per pane. A world-space cell edge must
+    // never cut a blind in half when looking through a window at zoom.
+    const choice = 'varying float blind;\n'
+    shader.vertexShader =
+      choice +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec3 paneOrigin=(modelMatrix*instanceMatrix[3]).xyz;
+        blind=step(.48,fract(floor(paneOrigin.y*.302)*.723+
+                       floor((paneOrigin.x+paneOrigin.z)*.12)*.614));
+      #else
+        blind=0.;
+      #endif`
+      )
     shader.uniforms.probeScale = probeScale
-    shader.fragmentShader = 'uniform float probeScale;\n' + shader.fragmentShader
+    shader.fragmentShader = choice + 'uniform float probeScale;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
@@ -407,10 +423,8 @@ function exteriorGlass() {
         float wall=1.-smoothstep(.1,.42,abs(inverseTransformDirection(normal,viewMatrix).y));
         float lintel=fract(glassPos.y*.302);
         float stop=1.-smoothstep(.004,.009,fwidth(glassPos.y)*.22);
-        float blinds=step(.48,fract(floor(glassPos.y*.302)*.723+
-                       floor((glassPos.x+glassPos.z)*.12)*.614));
         // Keep repeated slats horizontal across a sloping frontage.
-        float upperPane=wall*blinds*smoothstep(3.66,4.44,aboveStreet);
+        float upperPane=wall*blind*smoothstep(3.66,4.44,aboveStreet);
         float slat=.49+.51*smoothstep(.19,.67,fract(glassPos.y*18.));
         // Recessed Venetian blinds, fading out before they alias.
         float curtain=upperPane*(.23+.57*smoothstep(.16,.66,lintel));

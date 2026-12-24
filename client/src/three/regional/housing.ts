@@ -4,6 +4,7 @@ import { type Kit, terrain } from '../kit'
 import { cantedBay, fanlight, frontGarden } from './terraceDetails'
 import { doorAxis, terracePlots } from './terracePlan'
 import { occupies } from '../streetPlan'
+import { plainSash, sashWindow, type SashLights } from '../blocks/sashWindow'
 
 // The conservation appraisals describe the district, not individual houses.
 // Bay counts, handing, materials and the number of homes on a single long
@@ -233,10 +234,11 @@ export function entrance(k: Kit, x: number, paint: string, head: string, arch = 
   k.box(x, 0.034, 0.108, 1.21, 0.146, 0.254, 'stone:#c1b8a6')
 }
 
-export function sash(k: Kit, x: number, y: number, w: number, h: number, head: string) {
-  k.box(x, y, 0.029, w + 0.16, h + 0.12, 0.081, '#55493e')
-  k.box(x, y, 0.067, w + 0.085, h + 0.071, 0.044, trim)
-  k.box(x, y, 0.091, w, h, 0.032, 'sash:#faf2de')
+export function sash(k: Kit, x: number, y: number, w: number, h: number, head: string, lights?: SashLights) {
+  if (lights) {
+    k.box(x, y, 0.021, w + 0.16, h + 0.12, 0.065, '#55493e')
+    sashWindow(k, x, y, 0.054, w + 0.085, h + 0.071, lights)
+  } else plainSash(k, x, y, 0.007, w + 0.085, h + 0.071)
   k.box(x, y - h / 2 - 0.059, 0.072, w + 0.322, 0.116, 0.194, cream)
   k.box(x, y + h / 2 + 0.111, 0.057, w + 0.27, 0.15, 0.126, head)
 }
@@ -266,6 +268,7 @@ export function paintHouseFront(
     // house meets its own path, with the same eaves and upper windows.
     const step = ground?.threshold(door) ?? 0
     const paint = doors[(seed + 3 * j) % doors.length]
+    const lights = plot ? (seed % 5 === 0 ? 1 : seed % 3 === 0 ? 3 : 2) : undefined
     // Bed the stone another 2 cm into the lower edge on a crossfall.
     const drawDoor = () => entrance(k, door, paint, head, !!plot && seed % 3 !== 0)
     if (step) k.at(0, step - 0.02, 0, 0, drawDoor)
@@ -277,7 +280,7 @@ export function paintHouseFront(
       const axis = atDoor ? door : centre + (col + 0.5) * bay - unit / 2
       for (let l = atDoor ? 1 : 0; l < floors; l++) {
         if (!l && plot?.bay !== undefined) {
-          cantedBay(k, plot.bay, ground?.threshold(plot.bay) ?? 0, wall)
+          cantedBay(k, plot.bay, ground?.threshold(plot.bay) ?? 0, wall, lights)
           continue
         }
         const width = Math.min(bay * 0.61, l ? 1.13 : 1.54)
@@ -286,7 +289,7 @@ export function paintHouseFront(
         const centre = (l + 0.51) * storey + (l ? 0 : Math.min(step, storey - full - 0.4))
         const bottom = !l && ground ? ground.sill(axis, width) : l === 1 && atDoor ? step + 2.86 : -Infinity
         const height = Math.min(full, centre + full / 2 - bottom)
-        if (height >= 0.4) sash(k, axis, centre + (full - height) / 2, width, height, head)
+        if (height >= 0.4) sash(k, axis, centre + (full - height) / 2, width, height, head, lights)
       }
     }
     if (j && j % 2 === 0) {

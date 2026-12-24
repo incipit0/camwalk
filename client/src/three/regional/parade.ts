@@ -141,7 +141,7 @@ export function upperParade(k: Kit, w: number, h: number, storeys: number, casem
         y = 3.41 + (j + 0.48) * step
       const tall = Math.min(1.718, step * 0.585)
       if (casements) casement(k, x, y, (w / n) * 0.719, tall, '#ede7da', 3)
-      else sash(k, x, y, Math.min(1.24, (w / n) * 0.556), tall, coping)
+      else sash(k, x, y, Math.min(1.24, (w / n) * 0.556), tall, coping, 3)
     }
   k.box(0, h - 0.27, 0.052, w, 0.161, 0.201, coping)
   k.box(0, h - 0.086, 0.109, w, 0.091, 0.258, iron)

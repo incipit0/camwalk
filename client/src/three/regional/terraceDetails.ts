@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { rng } from '../../art/pixel'
 import { rigid, terrain, type Kit } from '../kit'
 import { spray } from '../XuGarden'
+import { sashWindow, type SashLights } from '../blocks/sashWindow'
 import { bayOutline as outline, type TerracePlot } from './terracePlan'
 
 const growth = ['#abc582', '#95a574', '#aac394', '#668a78']
@@ -13,7 +14,7 @@ type Point = [number, number, number]
 // The glass sits inside three faces. Carry the skirting, stone sill,
 // joinery and lead roof around the corners of the same polygon used by
 // the walking guard. Each side pane looks out at a different angle.
-export function cantedBay(k: Kit, x: number, step: number, wall: string) {
+export function cantedBay(k: Kit, x: number, step: number, wall: string, lights: SashLights = 2) {
   k.at(x, step, 0, 0, () => {
     for (let j = 1; j < outline.length; j++) {
       const [u, v] = outline[j - 1],
@@ -23,8 +24,7 @@ export function cantedBay(k: Kit, x: number, step: number, wall: string) {
         k.box(0, 0.32, -0.075, w + 0.08, 1.06, 0.16, wall)
         k.box(0, 0.76, 0, w + 0.104, 0.14, 0.22, sill)
         k.box(0, 1.61, -0.055, w + 0.05, 1.6, 0.126, timber)
-        k.box(0, 1.61, 0.008, w - 0.13, 1.44, 0.046, 'sash:#fcf6e8')
-        k.box(0, 1.56, 0.034, w - 0.12, 0.051, 0.04, timber)
+        sashWindow(k, 0, 1.61, 0.009, w - 0.124, 1.516, j === 2 ? lights : 1, timber)
         for (const side of [-1, 1]) k.box((side * (w - 0.07)) / 2, 1.61, 0.014, 0.086, 1.59, 0.115, timber)
         k.box(0, 2.47, 0, w + 0.105, 0.164, 0.2, sill)
         k.box(0, 2.58, 0.009, w + 0.16, 0.078, 0.24, dark)
