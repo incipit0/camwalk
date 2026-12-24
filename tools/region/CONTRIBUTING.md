@@ -23,13 +23,13 @@ Each batch has a stable address on the renderer’s 135 m grid. E0 S0 starts at 
 
 ## Start now
 
-Start three street surveys on the same base. Each lead owns one **batch**, including building records and the full ways in its inventory. The listed way is a starting point. A lead can split the work by ID with another contributor. Coordinate shared systems separately from individual street submissions.
+Use [Model one street](STREETS.md) to inspect a way, compare heights and choose a file. The first three streets have worked examples. Review the next joins and any buildings outside the pilot rows from the same published base. Each lead owns one **batch**, including building records and the full ways in its inventory. The listed way is a starting point. A lead can split the work by ID with another contributor. Coordinate shared systems separately from individual street submissions.
 
 | Lead | Batch | First walk | Buildings / ways | What to check |
 | --- | --- | --- | ---: | --- |
 | Petersfield housing | `e10s2` | Gwydir Street `w1113762764` | 52 / 11 | Compare eaves across party walls, bays, short front gardens, gate openings and slab direction. Walk into Ditchburn Place. |
 | Shopping streets | `e7n2` | Burleigh Street `w134757107` | 31 / 10 | Read a continuous run of distinct shops at walking distance. Check upper floors, recessed entries, glazing, paving up to thresholds and the cross street. |
-| Sidgwick institutions | `w4s2` | Sidgwick Avenue `w1590428804` | 11 / 19 | Check the Raised Faculty wings `w164110937`, `w164110938`, `w26378136` together. Inspect the street edge, planted verge, long elevations, campus access and opposite houses. |
+| Sidgwick institutions | `w4s2` | Sidgwick Avenue `w1590428804` | 11 / 19 | Follow the Classics example for campus entrances. Check the separate Raised Faculty wings `w164110937`, `w164110938`, `w26378136` together. Inspect the street edge, planted verge, long elevations, campus access and opposite houses. |
 
 These **additional batches can start immediately** on evidence, individual models, seam checks and before views. The three pilots should inform repeated treatments before applying them across a district. Existing hand-built sites are regression controls.
 
@@ -47,7 +47,7 @@ Other contributors can start on the following in parallel.
 
 - **Site authors** can verify addresses, street side, dates and distinctive silhouettes, then build complete front, side, rear and courtyard elevations in `client/src/three/blocks/<id>.ts` and record sources and estimates in `tools/buildings/sites/<id>.json`. Use separate assets under the ID. Keep uncertain signs unlabelled. Use original geometry for reveals, sills, slate courses, brick strings, bays, fanlights and recessed glazing. Reserve small textures for materials or artwork with documented rights. Keep source photographs local unless their terms permit redistribution.
 - **Street authors** can survey surface changes, slab direction, kerbs, service entrances, dropped crossings and the approach to each door. Tie notes to the way ID, segment endpoints and side when looking along the stored coordinates. Check both directions. Ground height, physics and the visible top should follow the same cross-section. Distinguish flush joins and steps. Leave unmapped details as estimates.
-- **Street life authors** can trace plausible public walking and cycle paths in both directions, stops and crossing waits. Check the route against parked cycles, posts, bridges, steps and doors. Record failures by position and direction. Keep active work tied to the visible neighbourhood and preserve quiet streets. Coordinate changes to shared actors with their owner.
+- **Street life authors** can trace plausible public walking and cycle paths in both directions, stops and crossing waits. Check the route against parked cycles, posts, bridges, steps and doors. Record failures by position and direction. Keep active work tied to the visible neighbourhood and preserve quiet streets. Use one `life/streets/<way>.ts` file per way. Coordinate changes to shared actors with their owner.
 - **Reviewers** can collect dated, redistributable references at eye level and record the direction, viewpoint and missing evidence. Reviewers select the independent sample after the candidate is fixed. Keep development cameras and independent grading separate.
 
 ## Integration sequence

@@ -6,7 +6,7 @@ and [mapContext.json](../../client/src/geo/mapContext.json)
 is available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 The game uses the local extract and does not fetch tiles during play.
 
-For street work, see [Working across Cambridge](CONTRIBUTING.md). Use `npm run districts` to build the offline assignment map and per-feature lists from this extract.
+For street work, see [Working across Cambridge](CONTRIBUTING.md). Use `npm run districts` to build the offline assignment map and per-feature lists from this extract. The [street guide](STREETS.md) shows how to inspect the surveyed heights on both sides and add a row of buildings or a group of walkers.
 
 ## Extent
 

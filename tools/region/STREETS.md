@@ -1,0 +1,52 @@
+# Model one street
+
+Use the [district assignments](CONTRIBUTING.md) to reserve a complete way and the exact building IDs you are changing. A facing house can belong to the next batch. Check the write and review lists and agree the split with the neighbouring owner. On the published base capture the street before editing.
+
+```sh
+npm run districts -- --find "Gwydir Street"
+npm run districts -- --batch e10s2
+npm run districts -- --street w1113762764
+npm run verify:streets -- --way w1113762764
+```
+
+Open `test-results/districts/w1113762764.html`. Select an outline or choose a frontage in the list. The roof profiles compare both sides from the start of the stored way. The detail below the plan gives the original edge index, local coordinates, distance along the segment and signed offset. The matching TSV includes both local heights and levels above the Cam.
+
+The sheet looks for an outward-facing edge within 24 m of the chosen way. Corners, back rows and side streets can appear in more than one sheet. A named model can have its entrance elsewhere. Check party walls, grade, public access and street evidence by hand. A fitted gable marks its two eave edges. A range without a direction cannot establish a roof shape.
+
+## Choose the smallest useful file
+
+| What you are changing | Where to work under `client/src/three/` | Local example |
+| --- | --- | --- |
+| Whole row of houses, front gardens or bays | `regional/streets/<way>.ts` | [Gwydir Street](../../client/src/three/regional/streets/w1113762764.ts) |
+| Shop windows, upper floors and returns | Same way file, under `parade` | [Burleigh Street](../../client/src/three/regional/streets/w134757107.ts) |
+| Parked cars | Same way file, under `parking` | [Sidgwick Avenue](../../client/src/three/regional/streets/w1590428804.ts) |
+| Distinctive building or campus | `blocks/<building>.ts` with a [building record](../buildings/README.md#edit-one-site) | [Classics](../../client/src/three/blocks/w26987091.ts) and [one of its wings](../../client/src/three/blocks/w132558144.ts) |
+| Walkers and stationary groups | `life/streets/<way>.ts` | [Shoppers and people stopping by the windows](../../client/src/three/life/streets/w134757107.ts) |
+
+Keep the complete way ID, including any part suffix, in each file name. The game and local checks discover these studies directly. Export plain data with `satisfies StreetStudy` or `satisfies StreetLife` and use type-only imports. Keep evidence links, dates and estimates beside the data. Contributors on different ways can work independently. Coordinate the smaller pieces on the same way before editing.
+
+### Frontages and roofs
+
+Check the real side, roofline and corners against dated evidence. Edge 0 runs from the first footprint vertex to the second in the **original** order. The last edge wraps to vertex 0. A shared wall cannot be a shop window. Preserve the full ID of each part. Give an individually modelled building its own returns, rear and yard. Remove it from the row in the same change so the two descriptions cannot compete.
+
+- For a terrace, group adjacent fronts only where their eaves run together. A row's optional `levels` gives **absolute** eaves and ridge in metres above the Cam. Compare the [regional survey](../heights/README.md#regional-buildings) plus each foundation. Skip the override if the row steps. `fenceOffset` is the distance from the road axis to the front wall of the garden. At south Gwydir the 2.95 m half road and 1.48 m footway leave a further 0.25 m to a 4.68 m wall line. The plan fits short gardens only. Check the gate from inside and out. Include a house in `bays` only when there is room and evidence for a projection.
+- For a parade, set the frontage edge, wall finish and one [display style](../../client/src/three/regional/parade.ts) per unit. The optional `heights` pair is **relative to the foundation**, useful when the survey includes a taller rear wing. Check the window reveals, threshold and upper floors. Keep uncertain tenants unnamed.
+- For an individual site, use geometry for window recesses, reveals, balconies, roof steps and deep entrances. See [display cases](../../client/src/three/blocks/shopDisplays.ts) and [faculty bays](../../client/src/three/blocks/academicRange.ts). A wing with a shared public entrance can set `partOf` to the main building ID. Give each wing its own review camera and keep one search result. If two public stops should face different subjects, use distinct safe positions. Teleport uses the landing position to select the bearing. Run `npm run blocks -- --write --region` when the models change.
+
+### Pavements and street life
+
+Distance along a segment starts at zero at its first stored point. Segment 0 ends at point 1. Positive offset is to the right looking towards the end, in metres. Follow the actual kerb at bends. For changes to shared paving send the way ID, side, stations, evidence and a view in both directions to the ground maintainer. Check the pavement against the wall and the next street, including dropped crossings. Walk across the join.
+
+- Each parking row holds segment, station, signed offset and paint index. Use straight sections with enough room for through traffic. Leave the junctions, pedestrian route and drives open. Check tyre contact and how the collision feels from both sides.
+- Each walk holds segment, offset, start and end stations, phase in [0, 2), speed in m/s and group size 1 or 2. The optional last field `browseLeft` or `browseRight` turns a shopper towards that side. Keep starts and turns clear of doors, posts and moving traffic. Put each stop at a segment, offset and station with an action and turn in degrees. Positive 90 faces the right side of the way.
+- People share a fixed set of bodies across distant streets. The roster test reports the way and position of any role without a compatible slot. Check adjacent streets together. Reduce or change a proposed group if the neighbourhood is full.
+
+### Check the change
+
+For quick checks during authoring, run the relevant test files from the repository root.
+
+```sh
+node --import tsx --test server/test/regionalStudies.test.ts server/test/regionalTerraces.test.ts server/test/regionalParade.test.ts server/test/regionalParking.test.ts server/test/districtRoster.test.ts
+```
+
+Use the [acceptance checks](CONTRIBUTING.md#acceptance-for-one-street) before handoff. Keep the exact IDs, neighbouring owners, camera poses, before and after views, geometry cost and unresolved questions together. Test normal walking and teleporting back. Dedicated in-game previews are optional. Keep developer captures and timing reports in ignored `test-results/`.

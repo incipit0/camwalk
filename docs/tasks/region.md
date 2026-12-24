@@ -10,7 +10,7 @@ The layer owns each listed feature in full. Where a street crosses the [centre](
 
 ## Parallel street work
 
-Run `npm run districts` and open `test-results/districts/index.html` to choose a batch. Read the [ownership, pilot streets and acceptance guide](../../tools/region/CONTRIBUTING.md) before starting. Different batches can progress at the same time. Reserve exact IDs on a common base, compare the whole street and coordinate shared changes with core. Use `npm run verify:streets -- --region` for a [separate independent review](../../tools/verification/README.md#what-the-sample-covers).
+Run `npm run districts` and open `test-results/districts/index.html` to choose a batch. Read the [ownership, pilot streets and acceptance guide](../../tools/region/CONTRIBUTING.md) before starting. Follow [Model one street](../../tools/region/STREETS.md) for the frontage sheet, roof profiles and examples of per-way studies. Different batches can progress at the same time. Reserve exact IDs on a common base, compare the whole street and coordinate shared changes with core. Use `npm run verify:streets -- --region` for a [separate independent review](../../tools/verification/README.md#what-the-sample-covers).
 
 ## Work independently
 
