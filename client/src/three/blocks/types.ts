@@ -16,6 +16,8 @@ export type Elevation = {
 export type BuildingDetail = {
   id: string
   name: string
+  /** Primary regional model ID for a wing that shares its public approach. */
+  partOf?: string
   /** Additional trading names at this particular entrance. */
   aliases?: string[]
   /** Ground-level eye X/Z, then facade target X/Z and height in metres. */

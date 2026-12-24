@@ -50,7 +50,10 @@ const regionalStops = new Map<string, Viewpoint>(
 )
 // An authored block can refine an existing stop, even when the original
 // stop was mapped as a separate entrance node. Keep the search aliases.
-for (const { name, pos, view, pitch, aliases } of regionalBlockViews) {
+for (const block of regionalBlockViews) {
+  // Per-wing developer cameras still select the correct detail packs.
+  if ('partOf' in block) continue
+  const { name, pos, view, pitch, aliases } = block
   const prior = regionalStops.get(name)?.aliases ?? regionAliases[name] ?? []
   regionalStops.set(name, {
     name,

@@ -70,7 +70,17 @@ for (const file of models) {
     pitch,
     aliases: [...aliases],
     connected,
+    partOf: m.partOf,
   })
+}
+// A wing can have its own evidence, geometry pack and review camera
+// without adding a separate search result or public landing.
+const destinationsById = new Set(
+  sites.filter((site) => site.partOf === undefined && !central.has(site.id)).map((site) => site.id)
+)
+for (const site of sites) {
+  if (site.partOf !== undefined && (central.has(site.id) || !destinationsById.has(site.partOf)))
+    throw Error('Missing primary regional model for ' + site.id + ': ' + site.partOf)
 }
 if (args.includes('--write') && !process.exitCode) {
   for (const core of [true, false]) {

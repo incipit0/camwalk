@@ -49,6 +49,15 @@ In TypeScript, call `await loadCatalogue()` from [records.ts](records.ts) and
    `npm run blocks -- --write --region` to refresh that layer’s viewpoints.
    Then run `npm run buildings`.
 
+For a regional site with several footprints and a single public approach,
+give each wing its own descriptive model name, evidence and review camera.
+Set `partOf` on each secondary model to the **primary model’s full ID**.
+Put search aliases and the arrival on that primary model. For example, both
+[Classics wings](../../client/src/three/blocks/w132558144.ts) share
+[the museum approach](../../client/src/three/blocks/w26987091.ts).
+The catalogue checks direct ownership and keeps every camera available for
+visual review and streaming.
+
 ## Read the evidence
 
 - [Map](../../client/src/geo/README.md) coordinates are metres east and south.

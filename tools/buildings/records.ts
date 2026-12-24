@@ -162,6 +162,7 @@ async function readModel(site: (typeof views)[number]) {
     [site.id, site.name, site.pos, site.view, site.pitch],
     stale
   )
+  assert.equal(m.partOf, 'partOf' in site ? site.partOf : undefined, stale)
   const aliases: string[] = site.aliases
   for (const alias of m.aliases ?? []) assert(aliases.includes(alias), stale)
   const model: Block = {
