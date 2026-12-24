@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Chris Adams House",
+      "address": "17 Botolph Lane",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126258",
+      "windows": "Three uneven upper bays face Free School Lane. The east return has two. Shuttered ground-floor sashes flank the green panelled entrance with its spoke fanlight. See the frontal view from 2008 and the return from 23 May 2026 in docs/botolph-lane.md."
+    },
+    {
+      "name": "Trockel Ulmann & Freunde",
+      "address": "13 Pembroke Street",
+      "source": "https://www.varsity.co.uk/interviews/25674",
+      "windows": "The June 2023 photograph shows two large blue-framed shop windows, a central glazed door and transom, chalkboards, potted plants and a string of lights on a single-storey painted brick front."
+    }
+  ],
+  "issues": [
+    "This outline spans two streets. Keep the café and the yard gate low beside the rear range. The exact eaves breaks and service yard are estimates from the roof survey and street views.",
+    "The shutters vary between photographs. The plaque, joinery, café display and chalk drawings are interpretations. The February 2026 food inspection confirms the café address only."
+  ],
+  "lastVerified": "2026-12-24"
+}

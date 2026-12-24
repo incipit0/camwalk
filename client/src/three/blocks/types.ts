@@ -25,7 +25,7 @@ export type BuildingDetail = {
   /** Height above the eaves in metres. Zero gives a flat roof. */
   roofRise?: number
   eaves?: number
-  /** Supply a complete regional shell and its elevations for a stepped site. */
+  /** Supply a complete shell and its elevations. Return false to use the default building. */
   mass?: (k: Kit, building: Feature) => boolean
   /** Main roof and wall line where lower bays project from the ground plan. */
   shell?: (building: Feature) => Feature

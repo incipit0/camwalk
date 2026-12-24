@@ -728,6 +728,17 @@ export function surface(name: string, instanced = false): T.Material {
   if (name === 'light') return new T.MeshBasicMaterial({ toneMapped: false })
   if (name === 'glass') return exteriorGlass()
   if (name === 'metal') return new T.MeshStandardMaterial({ metalness: 0.66, roughness: 0.46 })
+  // A pale painted face retains the relief of the stock brick. Share
+  // the scan and the same material program as other painted details.
+  if (name === 'paintedStock') {
+    return new ScanMaterial({
+      roughness: 0.94,
+      roughnessMap: texture('stock', 'rough'),
+      normalMap: texture('stock', 'normal'),
+      normalScale: new T.Vector2(0.64, 0.64),
+      envMapIntensity: 0.84,
+    })
+  }
   if (name === 'enamel') {
     // Reflected sky over red paint, with a little of the cast texture
     // showing through the finish. Reuse the fine grain of a resident scan.

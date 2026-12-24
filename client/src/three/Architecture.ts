@@ -340,6 +340,7 @@ function building(k: Kit, b: Feature, sample?: RoofSampler) {
     model?.extra?.(k, b, model.eaves ?? surveyHeight(b.id)?.eaves ?? (Number.parseFloat(b.tags.height) || 0))
   }
   if (!ordinary.has(b)) return addition()
+  if (model?.mass?.(k, b)) return
   // St Bene’t’s has separate roofs on its aisles, nave, porch and tower.
   // The Friar House wing is also tagged as a redundant university block.
   if (b.id === 'w134521042' || b.id === 'w500921624') return addition()

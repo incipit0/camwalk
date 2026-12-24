@@ -144,6 +144,7 @@ const shopPreviews = new Set([
   'Smokeworks',
   'Espresso Lane',
   'Trumpington Street Medical Practice',
+  'Trockel Ulmann & Freunde',
 ])
 
 // Use an unobstructed approach to photographed landmarks, rather than
