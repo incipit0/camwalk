@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Texture, type WebGLRenderer } from 'three'
-import { beginUploads, detailUpload, endUploads, firstUpload } from '../../client/src/three/firstUpload'
+import {
+  beginUploads,
+  detailUpload,
+  endUploads,
+  firstUpload,
+  savedPreview,
+} from '../../client/src/three/firstUpload'
 import { preparedTextures } from '../../client/src/three/textureURL'
 
 test('scene uploads are bounded, keep recoverable images and reuse only current scene files', async (t) => {
@@ -264,6 +270,36 @@ test('scene uploads are bounded, keep recoverable images and reuse only current 
     assert.ok(map?.image instanceof Image)
     assert.equal(cacheMode, 'default')
     assert.equal(stored.has(file), false)
+    stop()
+  })
+
+  await t.test('Only a matching, cacheable Parade original can return to its own preview', async () => {
+    const stop = start()
+    const signal = new AbortController().signal
+    const preview = new Image()
+    async function original(file: string) {
+      const map = new Texture()
+      map.name = file
+      map.image = preview
+      await detailUpload(map, file, signal)
+      assert.equal(cacheMode, 'default')
+      assert.ok(!stored.has(file))
+      return map
+    }
+    const file = '/parade-photo/9.jpg'
+    const map = await original(file)
+    assert.equal(savedPreview(map), preview)
+    map.image = preview
+    const before = requests
+    await detailUpload(map, file, signal)
+    assert.notEqual(map.image, preview)
+    assert.equal(requests, before)
+    assert.equal(savedPreview(await original('/parade-photo/13.jpg')), undefined, 'different crop')
+    assert.equal(savedPreview(await original('/sidney-south/82.jpg')), undefined, 'temporary district')
+    noStore = true
+    assert.equal(savedPreview(await original(file)), undefined, 'each texture respects its own response')
+    assert.equal(requests, before + 3)
+    noStore = false
     stop()
   })
 

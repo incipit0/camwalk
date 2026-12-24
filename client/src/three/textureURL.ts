@@ -43,6 +43,12 @@ export const openingPhotos = new Set([
   '/parade-photo/6.jpg',
   '/parade-photo/7.jpg',
 ])
+// Permanent projections with matching previews. Only the opening subset
+// has startup priority. The rest first need an actual close view.
+export function replayablePhoto(file: string) {
+  return openingPhotos.has(file) || file.startsWith('/parade-photo/')
+}
+
 export const foreground = new Set([
   '/materials/asphalt-diff.jpg',
   '/materials/cobble-diff.jpg',

@@ -1,9 +1,10 @@
 import type { Texture, WebGLRenderer } from 'three'
 import { BitmapDecoder } from './bitmapDecoder'
-import { foreground, openingPhotos, preparedTextures, previewURL } from './textureURL'
+import { foreground, photoCrops, preparedTextures, previewURL, replayablePhoto } from './textureURL'
 
 // These few permanent elevations can return to their thumbnail while
-// away. Keep the compressed, content-addressed source for a local replay.
+// away. Retain the compressed response in memory, including uncropped
+// originals. Only hashed builds are eligible for persistent storage.
 const sources = new WeakMap<Texture, { url: string; blob: Blob; preview: HTMLImageElement }>()
 
 export function savedPreview(map: Texture) {
@@ -50,11 +51,13 @@ class Uploads {
   async load(map: Texture, url: string, replace: boolean, signal?: AbortSignal) {
     this.check(signal)
     if (signal && url === previewURL(map.name)) return this.preview(map, url, signal)
-    // Original files can change in place. Leave revalidation to the browser.
+    // Only fingerprinted assets can be shared across visits. The current
+    // texture can still replay its own source when it returns to view.
     const prepared = preparedTextures.has(url)
     const source = sources.get(map)
     if (source?.url === url) return this.upload(source.blob, map, replace, signal)
-    const preview = prepared && signal && openingPhotos.has(map.name) ? map.image : undefined
+    const sameCrop = prepared || (map.name === url && !photoCrops[map.name])
+    const preview = signal && sameCrop && replayablePhoto(map.name) ? map.image : undefined
     const upload = async (blob: Blob, retain = true) => {
       await this.upload(blob, map, replace, signal)
       if (preview && retain && !signal?.aborted) sources.set(map, { url, blob, preview })

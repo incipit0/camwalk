@@ -10,7 +10,7 @@ import type {
   WebGLRenderer,
 } from 'three'
 import { detailUpload, openingUploads, savedPreview } from './firstUpload'
-import { foreground, openingPhotos, photoCrops, previewURL, textureURL } from './textureURL'
+import { foreground, openingPhotos, photoCrops, previewURL, replayablePhoto, textureURL } from './textureURL'
 
 // The same texture can be used by hundreds of meshes in several districts.
 // Only keep the texture, never a reference to a district or its geometry.
@@ -281,7 +281,7 @@ const projections = new Map<Texture, Projection>()
 // The Chapel and Parade stay mounted for the whole walk. Only copy
 // their bounds, never keep the source geometry alive here.
 export function trackProjection(map: Texture, geometry: BufferGeometry, level = 0) {
-  if (!openingPhotos.has(map.name)) return
+  if (!replayablePhoto(map.name)) return
   if (!geometry.boundingBox) geometry.computeBoundingBox()
   const bounds = geometry.boundingBox!.clone()
   bounds.min.y += level
@@ -310,7 +310,7 @@ function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, targe
   if (target) point.set(target.x, 0, target.z)
   for (const [map, entry] of projections) {
     const preview = savedPreview(map)
-    if (!preview || map.userData.prepared === false) continue
+    if (!preview || (photoCrops[map.name] && map.userData.prepared === false)) continue
     const distance = entry.bounds.distanceToPoint(camera.position)
     // Include the entire facing elevation on a jump. On foot we have
     // time to approach and use a wider margin before demoting it again.
@@ -318,7 +318,7 @@ function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, targe
     const item = pending.get(map)
     if (item) {
       // Reuse the normal detail slots, including on a return during a lift.
-      if (near && map.image === preview) consider(item, 2)
+      if (near && map.image === preview) consider(item, openingPhotos.has(map.name) ? 2 : 1.5)
       continue
     }
     if (near || distance < 90 || projectedScore(box.copy(entry.bounds), camera, gl.domElement) > 0.65) {
@@ -335,7 +335,7 @@ function updateProjections(gl: WebGLRenderer, camera: Camera, now: number, targe
     map.image = preview
     map.needsUpdate = true
     // Upload this small image in the same staggered slot. Otherwise a
-    // single turn can make all six visible and stall on their transfers.
+    // single turn can make several visible and stall on their transfers.
     if (!gl.getContext().isContextLost()) gl.initTexture(map)
     pending.set(map, { map, file: map.name, score: 0, missing: false, original: false, retryAt: 0 })
     refreshAt = 0
