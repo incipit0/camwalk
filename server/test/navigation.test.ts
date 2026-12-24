@@ -195,6 +195,24 @@ test('Sprinting along the diagonal stays on the road at Botolph Lane and the mus
   cross(166.854, 240, 7, 1)
   cross(167.894, 240, 7, -1)
 })
+test('Sprinting obliquely onto the sloping kerb by St John’s keeps contact', () => {
+  // Approach from the lower side at two headings that graze the edge.
+  for (const [x, z, slope] of [
+    [58.18, -472.148, 1],
+    [58.05, -472.062, 1.02],
+  ]) {
+    const { p } = land([x, z])
+    const speed = 12.8 / Math.hypot(1, slope)
+    for (let tick = 0; tick < 16; tick++) {
+      motor.move(player, capsule, p, speed, -speed * slope, false)
+      world.step()
+      const gap = p.y - walkHeight(p.x, p.z, p.y)
+      assert.ok(Math.abs(gap) < 0.055, 'kerb contact off by ' + gap + ' at ' + [p.x, p.z])
+    }
+    assert.ok(p.x > x + 2)
+  }
+})
+
 test('A single jump press works while sprinting down Mill Lane', () => {
   // Cross the change in grade by w143476477 at several tick phases.
   const a: Vec2 = [-38.17, 260.74]

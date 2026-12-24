@@ -30,6 +30,8 @@ const jumpSpeed = 5.8
 const jumpBoostStart = 0.1
 const jumpBoostEnd = 0.28
 const jumpBoostAcceleration = 16
+const climbAngle = (42 * Math.PI) / 180
+const climbNormal = Math.cos(climbAngle)
 const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
@@ -45,7 +47,7 @@ export function pedestrian(world: World) {
   k.setSlideEnabled(true)
   k.enableAutostep(maxStep, 0.19, false)
   k.enableSnapToGround(0.21)
-  k.setMaxSlopeClimbAngle((42 * Math.PI) / 180)
+  k.setMaxSlopeClimbAngle(climbAngle)
   k.setMinSlopeSlideAngle((48 * Math.PI) / 180)
   k.setApplyImpulsesToDynamicBodies(true)
   k.setCharacterMass(68)
@@ -143,7 +145,8 @@ export function pedestrian(world: World) {
       // A diagonal stride can catch an internal edge in the ground
       // mesh. Rapier may push the capsule up even on a level road.
       // Check the space under that step with the full capsule so a real
-      // kerb, ledge or ramp still supports the side of the foot.
+      // kerb, ledge or ramp still supports the side of the foot. Allow
+      // the same slopes here as when climbing those surfaces.
       if (velocity < 0 && step.y > clearance * 2 && (x || z)) {
         const end = { x: base.x + step.x, y: base.y + step.y, z: base.z + step.z }
         const down = world.castShape(
@@ -158,7 +161,12 @@ export function pedestrian(world: World) {
           undefined,
           capsule
         )
-        if (down && down.time_of_impact > clearance * 2 && down.normal1.y > 0.95 && !down.collider.isSensor()) {
+        if (
+          down &&
+          down.time_of_impact > clearance * 2 &&
+          down.normal1.y >= climbNormal &&
+          !down.collider.isSensor()
+        ) {
           step.y -= down.time_of_impact
           contact = true
         }
