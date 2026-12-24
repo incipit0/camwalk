@@ -8,7 +8,15 @@ import { normalizePath, type Plugin } from 'vite'
 import { roomBands } from './roomBand'
 import { carveMarble, xuAtlas, xuPhoto } from './src/three/xuMarble'
 import { pembrokeCrop, pembrokeSourceHeight, pembrokeSourceWidth } from './src/three/pembrokeCrop'
-import { foreground, outdoor, photoCrops, photoSizes, roomExposures, skyline } from './src/three/textureURL'
+import {
+  foreground,
+  outdoor,
+  photoCrops,
+  photoSizes,
+  roomExposures,
+  scanWidths,
+  skyline,
+} from './src/three/textureURL'
 import { encodeSky, scaleEnvironment, toneWindow } from './windowTone'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -29,10 +37,10 @@ const projectedWebp = (source: string) => ({ ...webp, quality: source === gateho
 // Keep their full data maps. Only the two foreground colours need an
 // intermediate image while the full scans are on their way.
 const openingScans = new Set(['asphalt', 'brick', 'cobble', 'flags', 'grass', 'pavement', 'stone'])
-const dataPreview = { edge: 256, kernel: sharp.kernel.linear, webp: { lossless: true } }
+const dataPreview = { edge: scanWidths.data, kernel: sharp.kernel.linear, webp: { lossless: true } }
 const photoPreview = { edge: 384, kernel: sharp.kernel.lanczos3, webp: { ...webp, quality: 88 } }
 const frontagePreview = { ...photoPreview, edge: 768 }
-const diffusePreview = { ...photoPreview, edge: 512 }
+const diffusePreview = { ...photoPreview, edge: scanWidths.colour }
 const isOutdoor = (source: string) => source === outdoor.environment || source === outdoor.sky
 
 // Trim only after tone mapping or resizing. A visible texel then covers

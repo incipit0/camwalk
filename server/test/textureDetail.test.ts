@@ -20,6 +20,7 @@ import { focusLens } from '../../client/src/three/zoom'
 // Keep the initial camera and cropped-photo cases in region-loading-browser.
 // Here we can control the exact drawing-buffer size, lens and travel frames.
 test('zoom resolves individual surfaces, shares slots and abandons stale requests', async (t) => {
+  const slateFile = '/materials/slate-diff.jpg'
   const files = ['/normal.jpg', '/rough.jpg', '/shop.jpg', '/parade-photo/4.jpg']
   const extra = Array.from({ length: 6 }, (_, i) => '/distant-' + i + '.jpg')
   const sources = [...files.slice(0, 3), ...extra, files[3]]
@@ -31,6 +32,7 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   const variables = {
     __CAMWALK_PREVIEW_URLS__: {
       ...urls,
+      [slateFile]: '/slate.webp',
       '/materials/asphalt-diff.jpg': '/road.webp',
       '/sidney-south/102.jpg': '/display.webp',
       '/sidney-south/221.jpg': '/bank.webp',
@@ -289,4 +291,24 @@ test('zoom resolves individual surfaces, shares slots and abandons stale request
   await sample()
   for (const file of frontages) assert.equal(await startPreview(new Texture(), file), true)
   assert.deepEqual(previews.slice(-2), ['/display.webp', '/bank.webp'])
+
+  // With a two-metre repeat four metres away the camera resolves 260 px.
+  // Upgrade the 256 px data independently of the 512 px colour, including
+  // when the two share a mesh. A closer look must still get the full scan.
+  const slate = new Texture()
+  slate.repeat.copy(normalMap.repeat)
+  await startPreview(slate, slateFile)
+  const roof = new Mesh(shop.geometry, new MeshStandardMaterial({ map: slate, normalMap }))
+  roof.geometry.computeBoundingSphere()
+  roof.position.z = -4
+  roof.updateMatrixWorld()
+  opaque.splice(0, opaque.length, roof)
+  camera.position.set(0, 0, 0)
+  camera.zoom = 1
+  await sample()
+  await sample()
+  assert.deepEqual(active(), [normalMap.name])
+  focusLens(camera, 4, 1 / 60)
+  await sample()
+  assert.deepEqual(active(), [normalMap.name, slateFile])
 })

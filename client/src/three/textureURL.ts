@@ -139,6 +139,7 @@ export function applyPhotoCrop(map: Texture, { sourceWidth, sourceHeight, rect }
 
 // Share the same dimensions and linear exposures between Vite's encoder
 // and the original-image path in standalone scene tools.
+export const scanWidths = { colour: 512, data: 256 }
 export const photoSizes: Record<string, [number, number]> = {
   '/materials/comfy_cafe.jpg': [3072, 1536],
   '/materials/decor_shop.jpg': [3072, 1536],

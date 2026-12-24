@@ -11,7 +11,15 @@ import type {
 } from 'three'
 import { detailScale } from './zoom'
 import { detailUpload, openingUploads, prepareThumbnail, savedPreview } from './firstUpload'
-import { foreground, openingPhotos, photoCrops, previewURL, replayablePhoto, textureURL } from './textureURL'
+import {
+  foreground,
+  openingPhotos,
+  photoCrops,
+  previewURL,
+  replayablePhoto,
+  scanWidths,
+  textureURL,
+} from './textureURL'
 
 // The same texture can be used by hundreds of meshes in several districts.
 // Only keep the texture, never a reference to a district or its geometry.
@@ -253,6 +261,19 @@ function nearSurface(object: Object3D, geometry: BufferGeometry, at: Vector3, ra
   return false
 }
 
+function surfaceScore(
+  object: Object3D,
+  geometry: BufferGeometry,
+  at: Vector3,
+  distance: number,
+  range: number
+) {
+  // A batch can surround the camera. Cap its priority so it cannot
+  // starve a large shop sign when zooming past nearby roofs.
+  if (distance > range || !nearSurface(object, geometry, at, range)) return 0
+  return Math.min(1.5, range / distance)
+}
+
 function consider(item: Detail | null | undefined, score: number) {
   if (item) item.score = Math.max(item.score, score, item.missing ? 1 : 0)
 }
@@ -421,17 +442,27 @@ function coverage(gl: WebGLRenderer, scene: Scene, camera: Camera, now: number) 
       if (!bounds) continue
       sphere.copy(bounds).applyMatrix4(object.matrixWorld)
       const distance = Math.max(0.1, sphere.distanceToPoint(camera.position))
-      // One repeat in world metres, at 160 px of the 256 px data map.
-      // Instanced shop windows sample just a sliver of a 768 px panorama
-      // at 2.75 m behind the glass. Promote at 60% of its 44 px per metre.
-      const range = normalMap ? focal / (160 * normalMap.repeat.x) : focal / 26
-      const near = distance <= range && nearSurface(object, geometry, camera.position, range)
-      // A batch can surround the camera. Cap its priority so it cannot
-      // starve a large shop sign when zooming past nearby roofs.
-      const score = near ? Math.min(1.5, range / distance) : 0
-      consider(colour, score)
-      consider(normal, score)
-      consider(rough, score)
+      // Upgrade when one repeat covers 5/8 of the preview width, leaving
+      // room for filtering and forward motion. An instanced pane samples a
+      // panorama 2.75 m behind the glass at about 44 pixels per metre.
+      const density = normalMap ? (5 / 8) * scanWidths.data * normalMap.repeat.x : 26
+      const range = focal / density
+      if (normal || rough) {
+        const score = surfaceScore(object, geometry, camera.position, distance, range)
+        consider(normal, score)
+        consider(rough, score)
+        // Colour has the same or a shorter reach on the same triangles.
+        if (!score) {
+          consider(colour, 0)
+          continue
+        }
+      }
+      if (colour && colour.score < 1.5) {
+        // The opening road colours keep their original priority on jumps.
+        const scan = normalMap && colour.file.endsWith('-diff.jpg') && !foreground.has(colour.file)
+        const reach = scan ? (range * scanWidths.data) / scanWidths.colour : range
+        consider(colour, surfaceScore(object, geometry, camera.position, distance, reach))
+      }
     } else if (colour) {
       consider(colour, photoScore(object, geometry, camera, gl.domElement))
     }
