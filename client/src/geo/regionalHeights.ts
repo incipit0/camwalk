@@ -1,11 +1,11 @@
-import rows from './regionalHeights.json'
+import survey from './regionalHeights.json'
 
 // © Environment Agency copyright and/or database right 2022. All rights reserved.
 // © OpenStreetMap contributors. See tools/heights for the method and licences.
 // Integer decimetres above the local ground. A third value identifies a pair
 // of eaves along opposite edges of the *original* four-corner footprint.
 type Dimensions = [number, number] | [number, number, 1 | 2]
-const dimensions = rows as unknown as Record<string, Dimensions | undefined>
+const dimensions = survey.roofs as unknown as Record<string, Dimensions | undefined>
 
 export function regionalHeight(id: string) {
   const row = dimensions[id]

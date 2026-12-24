@@ -222,7 +222,8 @@ def regional_heights():
         if estimate_dm is not None:
             table[key] = estimate_dm
     print('Surveyed', len(table), 'of', len(rows), 'footprints', dict(sorted(reasons.items())))
-    return json.dumps(table, sort_keys=True, separators=(',', ':')) + '\n'
+    # One export keeps the bundler from creating a variable per footprint.
+    return json.dumps({'roofs': table}, sort_keys=True, separators=(',', ':')) + '\n'
 
 
 def main():

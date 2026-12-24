@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { city } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { regionalHeight } from '../../client/src/geo/regionalHeights'
-import rows from '../../client/src/geo/regionalHeights.json'
+import survey from '../../client/src/geo/regionalHeights.json'
 
 test('Regional roof samples stay keyed to mapped outlines and retain only qualified gable axes', () => {
   const footprints = new Map(region.buildings.map((b) => [b.id, b]))
@@ -11,7 +11,7 @@ test('Regional roof samples stay keyed to mapped outlines and retain only qualif
   let level = 0,
     gables = 0,
     ranges = 0
-  for (const [id, row] of Object.entries(rows)) {
+  for (const [id, row] of Object.entries(survey.roofs)) {
     const b = footprints.get(id)
     assert.ok(b, id)
     assert.ok(row.length === 2 || row.length === 3, id)

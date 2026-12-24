@@ -80,8 +80,9 @@ the 75th percentile error to 44 cm or 24% of the rise, whichever is smaller.
 For the rest, record the 18th and 94th percentiles of the dominant volume,
 or use a single median for low relief.
 
-`client/src/geo/regionalHeights.json` contains 14,859 of 19,872 full IDs.
-Each entry starts with eaves and ridge in integer decimetres above bare
+The `roofs` table in `client/src/geo/regionalHeights.json` contains 14,859
+of 19,872 full IDs. Keeping them together avoids a JavaScript binding per
+building. Each entry starts with eaves and ridge in integer decimetres above bare
 earth. There are 709 nearly level roofs, 1,320 two-slope fits and 12,830
 height ranges with no inferred direction. Only two-slope fits have a third
 integer. A 1 puts the eaves on edges 1 and 3 of the original outline, a 2
