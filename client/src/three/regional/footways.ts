@@ -52,6 +52,7 @@ const aprons: Record<string, [side: number, first: number, last: number] | undef
   w147495430: [1, 1, 2], // Hobson House, both branches of St Andrew's Street
   w3986748: [-1, 0, 3],
   w3987006: [-1, 6, 7], // New Street
+  w1113762764: [-1, 0, 1], // Gwydir Street, up to the shops by Dale's Brewery
 }
 
 // EastPaving owns the Emmanuel fork, the college turn and the shop side

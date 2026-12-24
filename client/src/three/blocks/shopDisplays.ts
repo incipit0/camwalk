@@ -63,8 +63,46 @@ function print(k: Kit, x: number, y: number, z: number, w: number, h: number, i:
   k.box(x, y, z + 0.024, w * 0.913, h * 0.923, 0.012, '#efdfc0')
   k.box(x, y, z + 0.032, w * 0.725, h * 0.74, 0.006, sky)
   k.box(x, y - h * 0.208, z + 0.036, w * 0.725, h * 0.322, 0.005, '#546d71')
-  k.box(x - w * 0.058, y - h * 0.051, z + 0.04, w * 0.488, h * 0.157, 0.006, '#6f5640')
-  k.box(x + w * 0.088, y + h * 0.061, z + 0.041, w * 0.112, h * 0.255, 0.007, '#765038')
+  // Three small lino cuts. Lay coloured silhouettes on the paper
+  // rather than hanging a second shop interior behind the glass.
+  const ink = ['#624541', '#42535c', '#50433e'][i % 3]
+  const paper = '#f5e4c3'
+  const shape = (a: number, b: number, c: number, d: number, e: number, f: number, tint: string) =>
+    k.tri(
+      [x + w * a, y + h * b, z + 0.047],
+      [x + w * c, y + h * d, z + 0.047],
+      [x + w * e, y + h * f, z + 0.047],
+      tint
+    )
+  if (i % 3 === 0) {
+    // Two sails and a hull against the open sky.
+    k.box(x - w * 0.041, y + h * 0.07, z + 0.04, w * 0.016, h * 0.414, 0.006, ink)
+    k.box(x, y - h * 0.147, z + 0.041, w * 0.483, h * 0.049, 0.007, ink)
+    shape(-0.032, -0.071, 0.221, -0.071, -0.032, 0.243, paper)
+    shape(-0.225, -0.089, -0.056, -0.089, -0.056, 0.194, '#d1784c')
+  } else if (i % 3 === 1) {
+    // Sunlit gables on the far bank.
+    for (let j = 0; j < 3; j++) {
+      const u = (j - 1) * 0.191
+      const top = j === 1 ? 0.109 : 0.043
+      k.box(
+        x + w * u,
+        y + (h * (top - 0.13)) / 2,
+        z + 0.041,
+        w * 0.187,
+        h * (top + 0.13),
+        0.007,
+        j === 1 ? paper : '#c77d53'
+      )
+      shape(u - 0.096, top, u + 0.096, top, u, top + 0.087, ink)
+    }
+  } else {
+    // A long elevation punctuated by a spire.
+    k.box(x - w * 0.058, y - h * 0.051, z + 0.04, w * 0.488, h * 0.157, 0.006, ink)
+    k.box(x + w * 0.088, y + h * 0.061, z + 0.041, w * 0.112, h * 0.255, 0.007, '#765038')
+    shape(0.017, 0.188, 0.158, 0.188, 0.087, 0.324, ink)
+    shape(-0.312, 0.025, 0.059, 0.025, -0.051, 0.089, '#a75744')
+  }
   k.box(x + w * 0.061, y - h * 0.201, z + 0.043, w * 0.402, h * 0.027, 0.008, '#c4a782')
 }
 
@@ -96,7 +134,7 @@ export function shallowDisplay(k: Kit, w: number, h: number, index: number) {
   k.box(0, h / 2, 0.099, w, h, 0.008, pane)
 }
 
-export type Display = 'fashion' | 'shelves' | 'home' | 'folds'
+export type Display = 'fashion' | 'shelves' | 'home' | 'folds' | 'prints'
 
 // Physical stock behind a single sheet. Keep the nearest glass within
 // a walker's clearance from the mapped wall and the cases shallow enough
@@ -111,7 +149,25 @@ export function displayCase(k: Kit, w: number, top: number, trim: string, stock:
   k.box(0, sill + 0.022, 0.164, w, 0.047, 0.308, pale)
   k.box(0, top - 0.064, 0.166, w, 0.132, 0.33, trim)
   if (w > 1.4) k.box(0, top - 0.134, 0.172, w - 0.4, 0.03, 0.063, 'light:#ffebbe')
-  if (stock === 'fashion') {
+  if (stock === 'prints') {
+    // Framed prints rest on the back ledge. Bindings and a few slip
+    // cases sit closer to the glass, clear of the vertical glazing bars.
+    const count = Math.max(1, Math.round(w / 1.04))
+    const pitch = w / count
+    k.box(0, 0.997, 0.169, w * 0.96, 0.047, 0.231, '#ab7850')
+    for (let i = 0; i < count; i++) {
+      const x = pitch * (i + 0.5 - count / 2)
+      const height = Math.min(top - 1.29, 0.75 + 0.118 * ((index + i) % 4))
+      if (height > 0.2) print(k, x, 1.025 + height / 2, 0.069, pitch * 0.81, height, i + index)
+      for (let j = 0; j < 4; j++) {
+        const h = 0.32 + 0.043 * ((index + 2 * i + j) % 4)
+        const u = x + pitch * (j - 1.5) * 0.193
+        k.box(u, 0.424 + h / 2, 0.156, pitch * 0.163, h, 0.157, shade(i * 3 + j))
+        k.box(u, 0.379 + h, 0.24, pitch * 0.104, 0.015, 0.012, pale)
+      }
+      if (i % 2 === 0) print(k, x + pitch * 0.191, 1.217, 0.19, pitch * 0.42, 0.382, i + index + 2)
+    }
+  } else if (stock === 'fashion') {
     // Centre each figure in a pane, clear of the moving sight line
     // past the mullions. Low risers keep the goods above the sill.
     for (let i = 0; i < n; i++) {

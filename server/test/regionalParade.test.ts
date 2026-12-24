@@ -5,7 +5,7 @@ import { length, streetClear, yawOf } from '../../client/src/three/streetPlan'
 import { foundationLevel, wallProfile } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { groundFloor } from '../../client/src/three/regional/groundFloor'
-import { sharedBuildingWalls } from '../../client/src/three/regional/housing'
+import { pitchedCap, sharedBuildingWalls } from '../../client/src/three/regional/housing'
 import { buildingLayout } from '../../client/src/three/regional/layout'
 import { studies, shopRows } from '../../client/src/three/regional/streetStudies'
 import { paintRow } from '../../client/src/three/regional/parade'
@@ -65,6 +65,32 @@ test('Each parade unit has a clear threshold and its own glazed display', () => 
     assert.equal(buildingLayout(b, shared, a, { ...gibson, id }).parade, undefined)
   }
   assert.equal(total, 33)
+})
+
+test('The small Gwydir end gable rises across the shopfront, clear of the brewery tower', () => {
+  const site = region.buildings.find((f) => f.id === 'w134415814')!
+  const front = site.points[0]
+  const shared = sharedBuildingWalls(region.buildings)
+  const { h, rise, eaveEdge } = buildingLayout(site, shared, front)
+  assert.equal(h, 6.41)
+  assert.equal(h + rise, 8.16)
+  assert.equal(eaveEdge, 1)
+  const k = new Kit()
+  let caps = 0
+  k.tri = (a, b, c, finish) => {
+    if (finish !== 'brick') return
+    caps++
+    assert.equal(b[1], 8.16)
+    if (a[0] > 1429) {
+      assert.equal(b[0], 1431)
+      assert.equal(b[2], (445.1 + 440.2) / 2)
+    }
+    assert.equal(c[1], h)
+  }
+  assert.ok(pitchedCap(k, site, eaveEdge, h, rise, 'brick', 'slate', true))
+  assert.equal(caps, 2)
+  const fixed = { ...site, tags: { ...site.tags, 'roof:shape': 'flat' } }
+  assert.equal(buildingLayout(fixed, shared, front).rise, 0)
 })
 
 test('Gibson House retains four shops beside the office lobby and the lower rear terrace', () => {

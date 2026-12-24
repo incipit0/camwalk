@@ -32,6 +32,25 @@ export default {
     'w134255446',
     'w134255447',
   ],
+  // The two narrow shops south of Dale’s Brewery. Keith Edkins,
+  // 2008, shows a stock-brick pair of windows and a broad transomed
+  // casement under a red gable. The 11.1 m survey return includes
+  // the adjacent tower. Shop use, stock and exact heights are estimates.
+  // https://www.geograph.org.uk/photo/664222
+  parade: [
+    ['w134415817', { edge: 0, wall: 'stock:#dfcd9e', heights: [6.3, 7.4], shops: ['pine'] }],
+    [
+      'w134415814',
+      {
+        edge: 0,
+        wall: 'brick:#cd927a',
+        heights: [6.41, 8.16],
+        casements: true,
+        frontGable: true,
+        shops: ['gallery'],
+      },
+    ],
+  ],
   terraces: {
     fenceOffset: 4.68, // road half width 2.95 + footway 1.48 + 0.25 m
     rows: [

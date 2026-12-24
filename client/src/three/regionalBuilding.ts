@@ -39,7 +39,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const {
     floors,
     h,
-    measured,
+    eaveEdge: axis,
     wall,
     roof: material,
     rise,
@@ -63,7 +63,6 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const windows = !model && (!!plan?.plot || !!parade || joinery.has(b.id))
   const bottom = home?.base ?? -0.12
   const level = foundationLevel(footprint)
-  const axis = measured?.eaveEdge
   const cap = axis === undefined ? undefined : pitchedCap(k, b, axis, h, rise, tint, finish, true)
   const ridge = cap ?? (plan && gabledRoof(k, plan, h, rise, tint, finish))
   if (!ridge && !(garage && garageRoof(k, garage, b, h))) roof(k, b, h, rise, finish)
@@ -99,7 +98,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         // Allow one masonry course of variation on secondary walls.
         const shops = parade && start === b.points[parade.edge]
         if (profile && !model) face.ground = groundFloor(face, level, profile, facade || shops ? 0 : 0.075)
-        if (shops) return paintRow(k, face, parade, floors, id)
+        if (shops) return paintRow(k, face, parade, floors, id, parade.frontGable && cap ? rise : 0)
         if (!model && b.id === 'w172147515' && loop === b.points) {
           const edge = loop.indexOf(start)
           if (edge >= 2 && edge <= 6) return arcadeReturn(k, face, edge === 4)

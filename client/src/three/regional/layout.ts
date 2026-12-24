@@ -99,6 +99,7 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
     structure?.kind === 'street' ||
     structure?.kind === 'range'
   const measured = ordinary && !model && !known ? fitRoof(b, floors, house) : undefined
+  let eaveEdge = measured?.eaveEdge
   let eaves = measured?.eaves ?? h
   let rise = measured
     ? measured.ridge - measured.eaves
@@ -112,12 +113,14 @@ export function buildingLayout(feature: Feature, shared: WeakSet<Vec2>, front?: 
     } else if (parade?.heights) {
       eaves = parade.heights[0]
       rise = parade.heights[1] - eaves
+      if (parade.frontGable) eaveEdge = parade.edge % 2 ? 0 : 1
     }
   }
   return {
     floors,
     h: eaves,
     measured,
+    eaveEdge,
     parade,
     wall,
     roof,

@@ -18,6 +18,7 @@ const styles = {
   plum: { paint: '#6a3447', goods: 'folds', stripe: '#ddc3a6' },
   moss: { paint: '#546450', goods: 'home', shade: true },
   red: { paint: '#a32e2c', goods: 'fashion', stripe: '#f6e8cf' },
+  gallery: { paint: '#353537', goods: 'prints', stripe: '#c1a168' },
   black: { paint: '#2e3133', goods: 'shelves', stripe: '#dbcba0' },
 } satisfies Record<string, Style>
 export type ShopStyle = keyof typeof styles
@@ -55,7 +56,16 @@ function emblem(k: Kit, stock: Display, colour: string) {
       Math.atan2(v - y, u - x)
     )
   }
-  if (stock === 'shelves') {
+  if (stock === 'prints') {
+    for (const s of [-1, 1]) {
+      line(-0.174, 0.127 * s, 0.174, 0.127 * s)
+      line(0.174 * s, -0.11, 0.174 * s, 0.11)
+    }
+    line(-0.149, -0.079, -0.043, 0.039)
+    line(-0.043, 0.039, 0.061, -0.078)
+    line(0.016, -0.028, 0.083, 0.041)
+    line(0.083, 0.041, 0.145, -0.028)
+  } else if (stock === 'shelves') {
     for (let j = -1; j < 2; j++) line(0.184 * j, -0.093, 0.184 * j, 0.104)
     for (const s of [-1, 1]) {
       line(0, 0.073, s * 0.184, 0.104)
@@ -148,7 +158,27 @@ export function upperParade(k: Kit, w: number, h: number, storeys: number, casem
   k.cyl(0.117 - w / 2, (h - 0.231) / 2, 0.134, 0.052, 0.052, h - 0.16, iron, 6)
 }
 
-export function paintRow(k: Kit, face: StreetElevation, row: ShopRow, floors: number, id: number) {
+// Glazed oculus in a street gable. The roof painter has already checked
+// the original footprint and built a closed pitched cap.
+function gableLight(k: Kit, w: number, y: number, rise: number) {
+  const r = Math.min(0.358, 0.21 * rise, 0.076 * w)
+  const centre = y + rise * 0.412
+  const end = Math.hypot(w / 2, rise)
+  for (const s of [-1, 1])
+    k.box((s * w) / 4, y + rise / 2, 0.044, end + 0.069, 0.11, 0.198, iron, 0, 0, -s * Math.atan2(rise, w / 2))
+  k.cyl(0, centre, 0.031, r, r, 0.109, iron, 20, Math.PI / 2)
+  k.cyl(0, centre, 0.091, r * 0.76, r * 0.76, 0.021, 'glass:#46515b', 20, Math.PI / 2)
+  for (const tilt of [0, Math.PI / 2]) k.box(0, centre, 0.111, r * 1.53, 0.022, 0.031, '#e9decb', 0, 0, tilt)
+}
+
+export function paintRow(
+  k: Kit,
+  face: StreetElevation,
+  row: ShopRow,
+  floors: number,
+  id: number,
+  gableRise = 0
+) {
   const { w, h, ground } = face
   const width = w / row.shops.length
   for (const [i, shop] of row.shops.entries()) {
@@ -156,6 +186,7 @@ export function paintRow(k: Kit, face: StreetElevation, row: ShopRow, floors: nu
     k.at(axis, 0, 0, 0, () => shopUnit(k, width, shop, id + i, (u) => ground?.threshold(axis + u) ?? 0))
   }
   upperParade(k, w, h, floors, !!row.casements)
+  if (gableRise > 0.68) gableLight(k, w, h, gableRise)
 }
 
 // The Grafton's short facets open onto the broader shopping street.

@@ -8,6 +8,8 @@ export type ShopRow = {
   wall: string
   floors?: number
   casements?: boolean
+  /** Street-facing gable with a round light. Requires both local heights. */
+  frontGable?: boolean
   // Local eaves and ridge over the foundation only where the rear wing
   // distorts the footprint sample or the bulk survey rejects the plot.
   heights?: Vec2

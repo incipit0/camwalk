@@ -19,6 +19,7 @@ function pavement(ids: string[], width: number) {
     })
 }
 const mill = pavement(['w1530338643'], 1.88)
+const gwydir = pavement(['w1113762764'], 1.48)
 const hills = pavement(['w894616968'], 1.88)
 // Follow Mill Road along the north side even where an end wall is
 // nearer the side road. The last apron continues east of Guest Road.
@@ -44,6 +45,9 @@ const sites = new Map([
   ['w135037216', mill],
   ['w135037195', mill], // Continue across the passage at No. 28.
   ...Array.from(north, (id): [string, typeof mill] => [id, mill]),
+  ['w134415817', gwydir],
+  ['w134415814', gwydir],
+  ['w134415820', gwydir],
   ['w134808011', hills],
   ['w134808010', hills],
   ['w134808007', hills],
@@ -60,7 +64,9 @@ export function shopPaving(k: Kit, id: string, { x, z, yaw, w }: Elevation) {
       ? yawOf([1128.6, 299], [1072.5, 262]) + (north.has(id) ? Math.PI : 0)
       : segments === hills
         ? yawOf([926.9, 960.9], [935.9, 977])
-        : yaw
+        : segments === gwydir
+          ? yawOf([1433.4, 440.7], [1436.5, 428.9])
+          : yaw
   const nx = Math.sin(direction),
     nz = Math.cos(direction)
   const side = Math.sin(direction - yaw),
@@ -89,10 +95,19 @@ export function shopPaving(k: Kit, id: string, { x, z, yaw, w }: Elevation) {
   // Keep the slab joints in register across changes in the shopfront
   // angle. Use the same origin and scale as the kerbside courses.
   function lay(a: Point, b: Point, c: Point) {
-    if (segments !== mill) return k.tri(a, b, c, 'flags:#c3b9aa')
-    const uv = ([u, , v]: Point): Vec2 =>
-      millUV(x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw))
-    k.tri(a, b, c, north.has(id) ? 'flags:#c9c3b7' : 'york:#dbccb6', [uv(a), uv(b), uv(c)])
+    if (segments !== mill && segments !== gwydir) return k.tri(a, b, c, 'flags:#c3b9aa')
+    const uv = ([u, , v]: Point): Vec2 => {
+      const px = x + u * Math.cos(yaw) + v * Math.sin(yaw)
+      const pz = z - u * Math.sin(yaw) + v * Math.cos(yaw)
+      if (segments === mill) return millUV(px, pz)
+      // Carry the public courses across the two changes of setback.
+      // 15.21 m to the first bend, then 92.3 m north and 26.3 m east.
+      const dx = px - 1436.9,
+        dz = pz - 448.1
+      return [15.21 + 0.86 + dx * 0.274 - dz * 0.962, 1.139 - (dx * 0.962 + dz * 0.274 + 4.43)]
+    }
+    const finish = segments === gwydir ? 'pavement:#c5beb0' : north.has(id) ? 'flags:#c9c3b7' : 'york:#dbccb6'
+    k.tri(a, b, c, finish, [uv(a), uv(b), uv(c)])
   }
   const n = Math.ceil(w / 1.25)
   let left = -w / 2,
