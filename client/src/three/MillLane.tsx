@@ -4,6 +4,7 @@ import { length, yawOf } from './streetPlan'
 import { Panels } from './MarketPhoto'
 import { districtPhotos } from './materials'
 import { Model } from './Model'
+import { usePrepareShader } from './Optics'
 import { millQuayDetail } from './millQuay'
 import { MillAttendant } from './life/MillAttendant'
 import type { Kit } from './kit'
@@ -466,6 +467,7 @@ const photos = districtPhotos()
 export function MillLane() {
   useLayoutEffect(photos.mount, [])
   const geo = useMemo(walls, [])
+  const refs = { north: usePrepareShader(), west: usePrepareShader(), station: usePrepareShader() }
   useEffect(
     () => () => {
       for (const geometry of Object.values(geo)) geometry.dispose()
@@ -480,6 +482,7 @@ export function MillLane() {
         <mesh
           key={key}
           receiveShadow
+          ref={refs[key]}
           geometry={geo[key]}
           position-y={key === 'station' ? 0 : buildingLevel('w136330946')}
         >

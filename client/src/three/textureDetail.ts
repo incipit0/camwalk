@@ -292,7 +292,7 @@ export function trackProjection(map: Texture, geometry: BufferGeometry, level = 
   }
 }
 
-const landingRange = 85
+export const landingRange = 85
 
 // Start the next cached pair as soon as a slot frees up during a lift.
 // The normal 120 ms cadence can miss a third pair on a busy frame.

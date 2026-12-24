@@ -14,6 +14,7 @@ import {
 } from 'three'
 import {
   clearPreparation,
+  prepareArrivalPhoto,
   prepareShader,
   prepareTravel,
   renderStreet,
@@ -202,6 +203,52 @@ test('Simultaneous first views yield between large photos and after five small o
   assert.deepEqual(draw(), meshes.slice(0, 6))
   assert.deepEqual(draw(), meshes)
   assert.deepEqual(batches, [7])
+})
+
+test('Prepare one decoded photograph per lift frame inside the destination view', () => {
+  const camera = new PerspectiveCamera(60, 1, 0.1, 310)
+  const target = { x: 240, z: 0, yaw: Math.PI / 2 }
+  const { scene } = street(camera)
+  const group = new Group()
+  group.visible = false
+  group.position.x = target.x
+  scene.add(group)
+  const submitted: Texture[] = []
+  const gl = {
+    initTexture(map: Texture) {
+      submitted.push(map)
+    },
+  } as WebGLRenderer
+  function photo(x: number, z = 0) {
+    const map = new Texture()
+    map.image = { width: 960, height: 640 }
+    const mesh = new Mesh(new PlaneGeometry(2, 4), new MeshBasicMaterial({ map }))
+    mesh.position.set(x, 0, z)
+    group.add(mesh)
+    return { map, cancel: prepareShader(scene, mesh) }
+  }
+  const far = photo(-70)
+  const near = photo(-22)
+  const aside = photo(-14, 32)
+  photo(25)
+  photo(-100)
+  photo(-3).cancel()
+  const pending = photo(-6)
+  pending.map.image = null
+  const next = () => prepareArrivalPhoto(gl, scene, camera, target)
+  next()
+  assert.deepEqual(submitted, [near.map])
+  next()
+  next()
+  assert.deepEqual(submitted, [near.map, far.map])
+  assert.equal(group.visible, false)
+  prepareArrivalPhoto(gl, scene, camera, { ...target, yaw: Math.PI })
+  assert.equal(submitted.at(-1), aside.map)
+  prepareArrivalPhoto(gl, scene, camera, { ...target })
+  assert.equal(submitted.at(-1), near.map)
+  clearPreparation(scene)
+  next()
+  assert.equal(submitted.length, 4)
 })
 
 test('A distant frontage leaves slots for nearer windows and catches up on zoom', () => {

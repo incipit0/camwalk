@@ -282,7 +282,10 @@ export function Neighbourhood({ sample, preparedGround }: NeighbourhoodProps = {
       <MarketPhoto />
       {layer('sidneyCollege', <SidneyCollege />)}
       {layer('northSidney', <NorthSidney />)}
-      {layer('southernSidney', <SouthernSidney />)}
+      {layer(
+        'southernSidney',
+        <SouthernSidney target={showPhoto(view, 'southernSidney') ? undefined : landing?.target} />
+      )}
       {layer('benet', <BenetStreet />)}
       {layer('trinity', <TrinityPhoto />)}
       {layer('queens', <QueensPhoto />)}

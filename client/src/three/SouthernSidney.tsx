@@ -733,7 +733,10 @@ const shopfronts = [
   },
 ]
 
-function closest(visible: typeof shopfronts, { x, z }: T.Vector3) {
+type Point = { x: number; z: number }
+type Landing = { target?: Point }
+
+function closest(visible: typeof shopfronts, { x, z }: Point) {
   const distance = ({ at }: (typeof shopfronts)[number]) => Math.hypot(at[0] - x, at[1] - z)
   const next = shopfronts.filter((shop) => !visible.includes(shop)).sort((a, b) => distance(a) - distance(b))[0]
   return { next, distance: distance(next) }
@@ -741,7 +744,7 @@ function closest(visible: typeof shopfronts, { x, z }: T.Vector3) {
 
 // These interiors build large canvas atlases and custom materials. Start
 // with the destination, then build one per frame. Leaving cancels the rest.
-function Shopfronts() {
+function Shopfronts({ target }: Landing) {
   const camera = useThree((s) => s.camera)
   const [visible, show] = useState(() => {
     if (!progressiveTextures) return shopfronts
@@ -751,7 +754,9 @@ function Shopfronts() {
   const waited = useRef(0)
   useFrame(({ gl, camera }, delta) => {
     if (visible.length === shopfronts.length || gl.getContext().isContextLost()) return
-    const { next, distance } = closest(visible, camera.position)
+    // During a lift this entire layer is still hidden. Use the intended
+    // street to stagger its interiors before the first visible frame.
+    const { next, distance } = closest(visible, target ?? camera.position)
     waited.current += delta
     if (waited.current < sidneyDisplayDelay(distance, delta, camera.zoom, gl.xr.isPresenting)) return
     waited.current = 0
@@ -760,14 +765,14 @@ function Shopfronts() {
   return <>{visible.map((shop) => shop.view)}</>
 }
 
-export function SouthernSidney() {
+export function SouthernSidney({ target }: Landing) {
   useLayoutEffect(sidneyPhotos.mount, [])
   return (
     <>
       <Model paint={fosters} />
       <Model paint={church} />
       <Model paint={shops} />
-      <Shopfronts />
+      <Shopfronts target={target} />
       {images.map((props) => (
         <Suspense key={props.id} fallback={null}>
           <Projection {...props} />

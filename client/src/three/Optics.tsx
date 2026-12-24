@@ -7,7 +7,13 @@ import { wetness, nightGlow, releaseSharedTextures, flintProgram, shopGlass } fr
 import { startupMark } from './startup'
 import { openingUploads } from './firstUpload'
 import { progressiveTextures } from './textureDetail'
-import { clearPreparation, prepareShader, prepareTravel, renderStreet } from './renderStreet'
+import {
+  clearPreparation,
+  prepareArrivalPhoto,
+  prepareShader,
+  prepareTravel,
+  renderStreet,
+} from './renderStreet'
 import { holdingArrival, presentArrival } from './districtPlan'
 import { useTravelTransition } from '../travelTransition'
 import { maxLights } from '../visitorTeleports'
@@ -306,7 +312,10 @@ export function Optics() {
       return presentArrival(camera)
     }
     if (holdingArrival(camera)) return
-    if (programs && effect?.rising) prepareTravel(gl)
+    if (progressiveTextures && effect?.destination) {
+      if (programs) prepareTravel(gl)
+      prepareArrivalPhoto(gl, scene, camera, effect.destination)
+    }
     // Start linking with the HDR lighting, but avoid drawing a temporary
     // street and hundreds of signs from the renderer's default position.
     if (progressiveTextures && openingUploads() && (prepared.current || !scene.environment)) return

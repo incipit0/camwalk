@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo } from 'react'
 import * as T from 'three'
+import { usePrepareShader } from './Optics'
 import { usePhoto } from './usePhoto'
 import { type Vec2 } from '../geo'
 import { length, yawOf } from './streetPlan'
@@ -761,6 +762,7 @@ export const queensElevations = [
   ['range', southRange, 1.214],
 ] as const
 function Layer({ entry: [file, build, exposure] }: { entry: (typeof queensElevations)[number] }) {
+  const ref = usePrepareShader()
   const map = usePhoto('/queens/' + file + '.jpg')
   const geometry = useMemo(build, [build])
   useEffect(
@@ -772,7 +774,7 @@ function Layer({ entry: [file, build, exposure] }: { entry: (typeof queensElevat
   )
   if (!map.image) return null
   return (
-    <mesh geometry={geometry} receiveShadow>
+    <mesh ref={ref} geometry={geometry} receiveShadow>
       <meshStandardMaterial map={map} color={new T.Color().setScalar(exposure)} roughness={0.81} />
     </mesh>
   )

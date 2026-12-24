@@ -13,6 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { finishLamps, updateLamps } from './streetLights'
+import { landingRange } from './textureDetail'
 import { holdingArrival } from './districtPlan'
 import { renderLandscape } from './riverWindow'
 
@@ -66,6 +67,45 @@ export function prepareTravel(gl: WebGLRenderer) {
       inspected.add(program)
     }
     if (performance.now() >= until) break
+  }
+}
+
+// The street behind the rising light can already have decoded images.
+// Submit one per frame, nearest first. Three skips existing uploads.
+// The destination object is new for every journey.
+type Landing = { x: number; z: number; yaw: number }
+const staged = new WeakMap<Texture, Landing>()
+export function prepareArrivalPhoto(gl: WebGLRenderer, scene: Scene, camera: Camera, target: Landing) {
+  const queue = late.get(scene)
+  if (!queue?.size || !(camera instanceof PerspectiveCamera)) return
+  const forwardX = -Math.sin(target.yaw)
+  const forwardZ = -Math.cos(target.yaw)
+  const slope = 1 / camera.projectionMatrix.elements[0]
+  const edge = Math.hypot(1, slope)
+  let nearest = landingRange
+  let next: Texture | undefined
+  for (const mesh of queue.keys()) {
+    if (!(mesh instanceof Mesh) || !mesh.visible) continue
+    const map = 'map' in mesh.material && mesh.material.map
+    if (!(map instanceof Texture) || !map.image || staged.get(map) === target) continue
+    // The parent stays hidden until arrival. Include the four metres
+    // behind the avatar where the camera can sit, even on a slope.
+    mesh.updateWorldMatrix(true, false)
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+    bounds.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
+    const dx = bounds.center.x - target.x
+    const dz = bounds.center.z - target.z
+    const depth = forwardX * dx + forwardZ * dz + 4
+    const side = Math.abs(forwardZ * dx - forwardX * dz)
+    if (depth < -bounds.radius || side > slope * depth + edge * bounds.radius) continue
+    const distance = Math.hypot(dx, dz) - bounds.radius
+    if (distance >= nearest) continue
+    nearest = distance
+    next = map
+  }
+  if (next) {
+    gl.initTexture(next)
+    staged.set(next, target)
   }
 }
 
