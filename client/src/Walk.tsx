@@ -464,6 +464,12 @@ export function Walk({
                 setWaypoint(undefined)
             }}
             settings={() => setOpen('settings')}
+            onGamepadMap={(button) => {
+              setOpen((panel) => (panel === 'guide' ? null : !panel && button === 'toggle' ? 'guide' : panel))
+            }}
+            onGamepadTakeover={() => {
+              if (following.current === 'pending') stopTravel()
+            }}
             paused={waiting || !!open}
           />
         </StreetConditions.Provider>

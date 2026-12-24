@@ -44,6 +44,8 @@ type WorldProps = {
   pipGaze?: MutableRefObject<(() => PipGaze) | undefined>
   interact: (place: Place) => void
   localMove: (p: Pose) => void
+  onGamepadMap: (button: 'toggle' | 'close') => void
+  onGamepadTakeover: () => void
 }
 const noEffects = () => ({
   pipUntil: -Infinity,
@@ -191,6 +193,8 @@ export function World({
   pipGaze,
   interact,
   localMove,
+  onGamepadMap,
+  onGamepadTakeover,
 }: WorldProps) {
   useLayoutEffect(beginTextureDetail, [])
   const pose = useRef(samplePose(me))
@@ -276,6 +280,8 @@ export function World({
           pipGaze={pipGaze}
           {...{ socket, pose, pad, lock, learn, show, localMove, blinks }}
           interact={activate}
+          onGamepadMap={onGamepadMap}
+          onGamepadTakeover={onGamepadTakeover}
           sensitivity={preferences.sensitivity / 100}
         />
         <WalkMarker point={travel?.ground?.target} hidden={hudHidden} />

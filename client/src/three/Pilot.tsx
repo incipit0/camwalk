@@ -49,6 +49,7 @@ import { cameraArm, cameraRadius, sweepCamera } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
 import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
+import { gamepadControls } from './gamepad'
 
 export type Pad = {
   x: number
@@ -81,6 +82,8 @@ export type PilotProps = {
   lock: (state: MouseCapture) => void
   learn: (control: MouseControl) => void
   localMove: (p: Pose) => void
+  onGamepadMap: (button: 'toggle' | 'close') => void
+  onGamepadTakeover: () => void
 }
 
 export function samplePose({ x, y, z, yaw, pitch, bodyYaw = yaw, seated, punt }: Pose): Pose {
@@ -118,6 +121,9 @@ export function Pilot(props: PilotProps) {
   const current = useRef(props)
   current.current = props
   const keys = useRef(new Set<string>())
+  const [gamepad] = useState(gamepadControls)
+  const gamepadUnavailable = useRef(false)
+  const controllerJump = useRef(false)
   const previous = useRef<Pose>()
   const nextTip = useRef(0)
   const cursor = useRef<Vector2>()
@@ -227,7 +233,7 @@ export function Pilot(props: PilotProps) {
     controls.enabled = !input.paused
     input.onPauseChange = (paused) => {
       controls.enabled = !paused
-      if (paused) blur()
+      if (paused) clearSceneInput()
     }
     controls.minPolarAngle = 0.16
     controls.maxPolarAngle = Math.PI - 0.16
@@ -345,11 +351,16 @@ export function Pilot(props: PilotProps) {
       trigger.current = false
       pad.current.x = pad.current.z = 0
       pad.current.jump = pad.current.use = false
+      controllerJump.current = false
       gesture.reset()
     }
-    function blur() {
+    function clearSceneInput() {
       reset()
       if (document.pointerLockElement === canvas) controls.unlock()
+    }
+    function blur() {
+      gamepad.suspend()
+      clearSceneInput()
     }
     function resetAfterUnlock() {
       // The browser can release the pointer a frame before the lock event.
@@ -554,7 +565,32 @@ export function Pilot(props: PilotProps) {
     } else notify('No room to blink here.')
   }
 
-  useFrame((_, dt) => props.fleet.step(dt), -3)
+  useFrame((_, dt) => {
+    props.fleet.step(dt)
+    if (gamepadUnavailable.current || !navigator.getGamepads) return
+    let pads
+    try {
+      pads = navigator.getGamepads()
+    } catch {
+      // A host page can block the Gamepad API for embedded walks.
+      gamepadUnavailable.current = true
+      return
+    }
+    const paused = pad.current.paused
+    const focused = !document.hidden && document.hasFocus()
+    const wasMoving = !!(gamepad.input.x || gamepad.input.z)
+    const { connected, mapButton, jumpPressed, interactPressed } = gamepad.read(pads, paused, focused)
+    if (!connected || !focused || paused || mapButton === 'toggle') controllerJump.current = false
+    if (mapButton) current.current.onGamepadMap(mapButton)
+    const { x, z, lookX, lookY } = gamepad.input
+    if (lookX || lookY) cursor.current = undefined
+    if ((!wasMoving && (x || z)) || jumpPressed || interactPressed) {
+      clearQueuedCasts()
+      current.current.onGamepadTakeover()
+    }
+    if (jumpPressed) controllerJump.current = true
+    if (interactPressed) trigger.current = true
+  }, -3)
   useBeforePhysicsStep(() => {
     const player = body.current,
       capsule = collider.current,
@@ -564,11 +600,16 @@ export function Pilot(props: PilotProps) {
       k = keys.current,
       held = (code: string) => +k.has(code)
     const { paused } = pad.current
+    const controls = gamepad.input
     const { travel, walkingSpeed, finishTravel } = current.current
     if (!paused) {
       const turn = (world.timestep * current.current.sensitivity) / camera.zoom
-      p.yaw += (held('ArrowLeft') - held('ArrowRight')) * turn * 1.7
-      p.pitch = clamp(p.pitch + (held('ArrowUp') - held('ArrowDown')) * turn * 1.25, -1.39, 1.39)
+      p.yaw += (held('ArrowLeft') - held('ArrowRight') - controls.lookX) * turn * 1.7
+      p.pitch = clamp(
+        p.pitch + (held('ArrowUp') - held('ArrowDown') - controls.lookY) * turn * 1.25,
+        -1.39,
+        1.39
+      )
     }
     const now = performance.now()
     advanceCasts(now)
@@ -576,13 +617,14 @@ export function Pilot(props: PilotProps) {
     // Keep gravity and camera controls live. A new walk command can
     // start at impact, without waiting for the recovery animation.
     if (casting.current.length && !p.punt && !p.seated) {
-      kcc.move(player, capsule, p, 0, 0, false)
-      pad.current.jump = false
+      kcc.move(player, capsule, p, 0, 0, false, controls.jumpHeld)
+      controllerJump.current = pad.current.jump = false
       return
     }
-    const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z
-    const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x
-    const speed = walkingSpeed * (k.has('ShiftLeft') || k.has('ShiftRight') ? 1.6 : 1)
+    const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z - controls.z
+    const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x + controls.x
+    const speed = walkingSpeed * (k.has('ShiftLeft') || k.has('ShiftRight') || controls.sprint ? 1.6 : 1)
+    const jump = !paused && (pad.current.jump || (controllerJump.current && 'variable'))
     const scale = speed / Math.max(1, Math.hypot(f, s))
     let dx = (s * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * scale
     let dz = (-s * Math.sin(p.yaw) - f * Math.cos(p.yaw)) * scale
@@ -597,7 +639,7 @@ export function Pilot(props: PilotProps) {
         guide.current = undefined
         finishTravel(id, message)
       }
-      if (cancel.current === id || f || s || pad.current.jump || pad.current.use || trigger.current) {
+      if (cancel.current === id || f || s || jump || pad.current.use || trigger.current) {
         cancel.current = undefined
         // Rapier may take another step before React removes this follow.
         if (leader) leader.warp = false
@@ -712,12 +754,12 @@ export function Pilot(props: PilotProps) {
           player.setEnabled(false)
           kcc.reset()
         } else if (state === 'landed') kcc.place(player, p)
-        pad.current.jump = false
+        controllerJump.current = pad.current.jump = false
         return
       }
     }
-    kcc.move(player, capsule, p, dx, dz, !paused && pad.current.jump)
-    pad.current.jump = false
+    kcc.move(player, capsule, p, dx, dz, jump, !paused && controls.jumpHeld)
+    controllerJump.current = pad.current.jump = false
     const lawn = onPembrokeLawn(p.x, p.z)
     if (lawn && !inGrass.current) current.current.notify('Pip · Keep off the grass! The daisies are studying.')
     inGrass.current = lawn
@@ -733,6 +775,9 @@ export function Pilot(props: PilotProps) {
       (trigger.current ||
         pad.current.use ||
         pad.current.jump ||
+        controllerJump.current ||
+        gamepad.input.x ||
+        gamepad.input.z ||
         pad.current.x ||
         pad.current.z ||
         ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((c) => k.has(c)))
@@ -743,7 +788,7 @@ export function Pilot(props: PilotProps) {
         beforeSeat.current = undefined
         if (body.current) motor.current?.place(body.current, p)
       }
-      trigger.current = pad.current.jump = pad.current.use = false
+      controllerJump.current = trigger.current = pad.current.jump = pad.current.use = false
     }
     p.yaw = Math.atan2(Math.sin(p.yaw), Math.cos(p.yaw))
     const now = performance.now(),

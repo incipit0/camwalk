@@ -26,6 +26,8 @@ export function sameLevel(a: number, b: number) {
 }
 
 const maxStep = 0.29
+const jumpSpeed = 5.8
+const releasedJumpSpeed = 2.8
 const pavementHeight = 0.08
 // The capsule touches a steep stair ramp uphill of its centre. Allow
 // that small vertical offset when continuing an existing descent.
@@ -47,13 +49,15 @@ export function pedestrian(world: World) {
   k.setCharacterMass(68)
   let velocity = 0,
     grounded = false,
-    descending = false
+    descending = false,
+    variableJump = false
   const footing = { x: 0, y: 0, z: 0 }
   let latest: Pick<Pose, 'x' | 'y' | 'z'> | undefined
   function reset() {
     velocity = 0
     grounded = false
     descending = false
+    variableJump = false
     latest = undefined
   }
   function place(body: RigidBody, p: Pose) {
@@ -81,14 +85,28 @@ export function pedestrian(world: World) {
     dispose() {
       world.removeCharacterController(k)
     },
-    move(body: RigidBody, capsule: Collider, p: Pose, x: number, z: number, jump: boolean) {
+    move(
+      body: RigidBody,
+      capsule: Collider,
+      p: Pose,
+      x: number,
+      z: number,
+      jump: boolean | 'variable',
+      held = true
+    ) {
       const dt = world.timestep
       if (
         jump &&
         (grounded || descending) &&
         ((grounded && Math.abs(p.y - terrainHeight(p.x, p.z)) < pavementHeight) || supported(p, capsule))
-      )
-        velocity = 5.8
+      ) {
+        velocity = jumpSpeed
+        variableJump = jump === 'variable'
+      }
+      if (variableJump && !held) {
+        velocity = Math.min(velocity, releasedJumpSpeed)
+        variableJump = false
+      }
       velocity = Math.max(-30, velocity + gravity * dt)
       const dx = x * dt,
         dz = z * dt

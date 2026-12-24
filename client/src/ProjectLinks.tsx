@@ -112,6 +112,18 @@ export function HelpDialog({ close, exclusive }: { close: () => void; exclusive?
             </p>
           </section>
           <section>
+            <h2>Controller</h2>
+            <p>
+              Use the left stick to walk and the right stick to look. Hold <strong>RT / R2</strong> to sprint.
+              Tap <strong>A / Cross</strong> for a hop or hold it for a higher jump. Press{' '}
+              <strong>X / Square</strong> to interact.
+            </p>
+            <p>
+              Press <strong>View / Create / Share</strong> to open or close the map and{' '}
+              <strong>B / Circle</strong> to close it. Use mouse or touch to browse the map.
+            </p>
+          </section>
+          <section>
             <h2>
               <Sparkles />
               Pip
