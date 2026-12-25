@@ -19,7 +19,7 @@ import {
   type Light,
 } from '../regional/perneHouses'
 import { gablesGarden } from '../regional/perneGardens'
-import { perneRoundabout } from '../regional/perneRoundabout'
+import { perneRoundabout, splitterIslands } from '../regional/perneRoundabout'
 import type { BuildingDetail } from './types'
 
 // The Gables, on the corner of Cherry Hinton Road and Mowbray Road. White
@@ -428,8 +428,11 @@ const model: BuildingDetail = {
       rest(h)
       if (k.scope === 'district') gablesGarden(k)
     })
-    // The island lies in the same district, 20 m from this corner.
-    if (k.scope === 'district') perneRoundabout(k)
+    // The islands lie in the same district, 20 m from this corner.
+    if (k.scope === 'district') {
+      perneRoundabout(k)
+      splitterIslands(k)
+    }
     return true
   },
 }

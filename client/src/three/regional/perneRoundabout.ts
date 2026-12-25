@@ -125,19 +125,21 @@ const kinds = {
   low: { tints: ['#a08a7c', '#8c7a72', '#97a07a'], core: 'grass:#5d5a48' },
 }
 
+/** Yellow plate facing south, with a white arrow down to the left. */
+function keepLeft(k: Kit) {
+  k.box(0, 0.09, 0, 0.3, 0.2, 0.22, '#2f3032')
+  k.box(0, 0.64, 0, 0.44, 0.92, 0.17, '#f0b81c')
+  k.box(0, 1.13, 0, 0.34, 0.07, 0.15, '#f0b81c')
+  k.cyl(0, 0.76, 0.09, 0.19, 0.19, 0.02, '#1f55a5', 16, Math.PI / 2)
+  k.box(0, 0.76, 0.103, 0.035, 0.24, 0.012, '#f3f3ef', 0, 0, -Math.PI / 4)
+  k.box(-0.085, 0.725, 0.103, 0.032, 0.12, 0.012, '#f3f3ef')
+  k.box(-0.04, 0.68, 0.103, 0.12, 0.032, 0.012, '#f3f3ef')
+}
+
 function sign(k: Kit, turn: number) {
   const [x, , z] = at(turn, 3.95, 0)
   // The kit turns anticlockwise, from south.
-  k.at(x, top, z, Math.PI - turn, () => {
-    k.box(0, 0.09, 0, 0.3, 0.2, 0.22, '#2f3032')
-    k.box(0, 0.64, 0, 0.44, 0.92, 0.17, '#f0b81c')
-    k.box(0, 1.13, 0, 0.34, 0.07, 0.15, '#f0b81c')
-    k.cyl(0, 0.76, 0.09, 0.19, 0.19, 0.02, '#1f55a5', 16, Math.PI / 2)
-    // Arrow down to the left.
-    k.box(0, 0.76, 0.103, 0.035, 0.24, 0.012, '#f3f3ef', 0, 0, -Math.PI / 4)
-    k.box(-0.085, 0.725, 0.103, 0.032, 0.12, 0.012, '#f3f3ef')
-    k.box(-0.04, 0.68, 0.103, 0.12, 0.032, 0.012, '#f3f3ef')
-  })
+  k.at(x, top, z, Math.PI - turn, () => keepLeft(k))
 }
 /** Towards Perne Road, both ends of Cherry Hinton Road and Mowbray Road. */
 const roads: Vec2[] = [
@@ -160,5 +162,99 @@ export function perneRoundabout(k: Kit) {
     const [x, , z] = at((turn * Math.PI) / 180, out, 0)
     const { tints, core } = kinds[kind]
     bush(k, r, cx + x, cz + z, w, h, tints, core)
+  }
+}
+
+// Kerbed islands between the two directions of each road, with a sign at both
+// ends. Those on Cherry Hinton Road leave a flush gap where the map has the
+// crossing. The other two are paved and have none. Lengths and widths are
+// estimated from the photographs.
+// https://www.geograph.org.uk/photo/4942413 (19 February 2016, west)
+// https://www.geograph.org.uk/photo/7371899 (31 December 2022, east)
+// https://www.geograph.org.uk/photo/7694202 (23 January 2024, Perne Road)
+// https://www.geograph.org.uk/photo/5244432 (1 October 2016, Mowbray Road)
+type Splitter = {
+  /** Middle of the end by the roundabout, and of the end facing traffic. */
+  near: Vec2
+  far: Vec2
+  wide: number
+  /** Metres from the near end to the flush gap, and its length. */
+  gap?: [from: number, long: number]
+  paved: string
+}
+const tarmac = 'asphalt:#8b8782',
+  brick = 'flags:#a3968a'
+export const splitters: Splitter[] = [
+  { near: [2385.95, 1909.07], far: [2379.65, 1907.52], wide: 1.3, gap: [1.7, 1.8], paved: tarmac },
+  { near: [2416.7, 1915.1], far: [2425.2, 1917.95], wide: 1.7, gap: [3.6, 2], paved: tarmac },
+  { near: [2402.55, 1896.1], far: [2403.67, 1891.2], wide: 1.6, paved: brick },
+  { near: [2395.45, 1926.1], far: [2393.6, 1932.1], wide: 1.5, paved: brick },
+]
+
+export function splitterIslands(k: Kit) {
+  for (const { near, far, wide, gap, paved } of splitters) {
+    const long = Math.hypot(far[0] - near[0], far[1] - near[1])
+    const [x, z] = [(near[0] + far[0]) / 2, (near[1] + far[1]) / 2]
+    const outline = (from: number, to: number, inset: number): Vec2[] => {
+      const [a, b, w] = [from + inset, to - inset, wide / 2 - inset]
+      // Free ends are narrow. Ends at the gap are square.
+      const [c, d] = [from > 0 ? 0.06 : 0.42, to < long ? 0.06 : 0.42]
+      return [
+        [a, c - w],
+        [a, w - c],
+        [a + c, w],
+        [b - d, w],
+        [b, w - d],
+        [b, d - w],
+        [b - d, -w],
+        [a + c, -w],
+      ]
+    }
+    const parts = gap
+      ? [
+          [0, gap[0]],
+          [gap[0] + gap[1], long],
+        ]
+      : [[0, long]]
+    rigid(k, k.ground(x, z), () =>
+      k.at(near[0], 0, near[1], Math.atan2(near[1] - far[1], far[0] - near[0]), () => {
+        for (const [from, to] of parts) {
+          const edge = outline(from, to, 0),
+            inner = outline(from, to, 0.13)
+          edge.forEach(([x0, z0], i) => {
+            const j = (i + 1) % edge.length
+            const [x1, z1] = edge[j]
+            const [low, high]: V[] = [
+              [x0, -0.25, z0],
+              [x1, foot, z1],
+            ]
+            k.tri(low, [x1, -0.25, z1], high, '#a29d92')
+            k.tri(low, high, [x0, foot, z0], '#a29d92')
+            const [p, q]: V[] = [
+              [inner[i][0], foot, inner[i][1]],
+              [inner[j][0], foot, inner[j][1]],
+            ]
+            k.tri([x0, foot, z0], high, q, '#b5b0a4')
+            k.tri([x0, foot, z0], q, p, '#b5b0a4')
+          })
+          k.convexGround(inner, foot + 0.002, paved)
+        }
+        if (gap) {
+          const [a, b, w] = [gap[0], gap[0] + gap[1], wide / 2]
+          const patch: Vec2[] = [
+            [a, -w],
+            [a, w],
+            [b, w],
+            [b, -w],
+          ]
+          k.convexGround(patch, 0.012, 'flags:#b8ae9b')
+        }
+        for (const [s, yaw] of [
+          [0.75, -Math.PI / 2],
+          [long - 0.75, Math.PI / 2],
+        ])
+          k.at(s, foot, 0, yaw, () => keepLeft(k))
+      })
+    )
   }
 }

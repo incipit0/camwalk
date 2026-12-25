@@ -12,6 +12,7 @@ import {
   Raycaster,
   Vector3,
 } from 'three'
+import { withinCity } from '@camwalk/shared'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import villas from '../../client/src/three/blocks/w171778354'
@@ -20,7 +21,13 @@ import terrace from '../../client/src/three/blocks/w171778358'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
 import { house } from '../../client/src/three/regional/perneHouses'
-import { centre, perneRoundabout, radius } from '../../client/src/three/regional/perneRoundabout'
+import {
+  centre,
+  perneRoundabout,
+  radius,
+  splitterIslands,
+  splitters,
+} from '../../client/src/three/regional/perneRoundabout'
 import { streetClear } from '../../client/src/three/streetPlan'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
@@ -211,4 +218,62 @@ test('The island is one ring of blocks with 22 chevrons and a sign to each road'
   perneRoundabout(k)
   assert.equal(black, 22 * 9 * 2)
   assert.equal(yellow, 4)
+})
+
+test('The islands in the roads stand beyond the walk, clear of the roundabout and face upwards', () => {
+  const k = new Kit('district')
+  const base = () => (k as unknown as { base: Matrix4 }).base
+  let yellow = 0,
+    flat = 0
+  const place = (p: number[]) => new Vector3(...(p as [number, number, number])).applyMatrix4(base())
+  const beyond = (p: Vector3) => {
+    assert.ok(!withinCity(p.x, p.z), `${p.x.toFixed(2)}, ${p.z.toFixed(2)}`)
+    assert.ok(Math.hypot(p.x - centre[0], p.z - centre[1]) > radius + 5)
+  }
+  k.tri = (a, b, c) => {
+    const [p, q, r] = [a, b, c].map((v) => place(v as number[]))
+    for (const v of [p, q, r]) beyond(v)
+    const up = q.sub(p).cross(r.sub(p))
+    if (Math.abs(a[1] - b[1]) + Math.abs(b[1] - c[1]) > 1e-6) return
+    flat++
+    assert.ok(up.y > 0)
+  }
+  k.convexGround = (ring, y) => {
+    for (const [x, z] of ring) beyond(place([x, y, z]))
+  }
+  k.box = (x, y, z, _w, h, _d, finish) => {
+    beyond(place([x, y, z]))
+    if (finish === '#f0b81c' && h > 0.5) yellow++
+  }
+  splitterIslands(k)
+  assert.equal(yellow, 2 * splitters.length)
+  assert.equal(flat, 6 * 8 * 2)
+})
+
+test('Garden walls, hedges and islands stay beyond the walk, so none needs a collision outline', () => {
+  for (const [model] of models) {
+    const k = new Kit('district')
+    const base = () => (k as unknown as { base: Matrix4 }).base
+    const beyond = (x: number, y: number, z: number) => {
+      const p = new Vector3(x, y, z).applyMatrix4(base())
+      assert.ok(!withinCity(p.x, p.z), `${model.id} ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`)
+    }
+    let pieces = 0
+    k.tri = (...corners) => {
+      pieces++
+      for (const [x, y, z] of corners.slice(0, 3) as [number, number, number][]) beyond(x, y, z)
+    }
+    // Corners of the turned box.
+    k.box = (x, y, z, w, h, d, _finish, rx = 0, ry = 0, rz = 0) => {
+      pieces++
+      for (const s of [-0.5, 0.5])
+        for (const t of [-0.5, 0.5])
+          for (const u of [-0.5, 0.5]) {
+            const p = new Vector3(s * w, t * h, u * d).applyEuler(new Euler(rx, ry, rz))
+            beyond(x + p.x, y + p.y, z + p.z)
+          }
+    }
+    model.mass!(k, site(model.id))
+    assert.ok(pieces > 1000, model.id)
+  }
 })
