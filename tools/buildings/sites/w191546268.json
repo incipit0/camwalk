@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "St Andrew’s Street Baptist Church",
+      "address": "43 St Andrew’s Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6768221",
+      "windows": "A great five-light traceried window over a gabled porch with two brown doors. Lancets and blind tracery on both sides, a square three-light window over the south door, and a tower with a door, a two-light window, a lancet and louvred belfry openings."
+    },
+    {
+      "name": "Side to the brick passage",
+      "source": "https://www.geograph.org.uk/photo/5970168",
+      "windows": "Groups of three leaded lights in two tiers, with flint between them and bracketed eaves above."
+    },
+    {
+      "name": "History",
+      "source": "https://capturingcambridge.org/centre/st-andrews-street/st-andrews-street-baptist-church/"
+    }
+  ],
+  "issues": [
+    "Sizes on the front are scaled from the photographs against the 1 m lidar ridge and tower.",
+    "The south side, the low rear rooms and the slope of the aisle roofs are estimates. The low cross range in the lidar on the north side is left out.",
+    "The notice boards carry no real notices."
+  ],
+  "lastVerified": "2026-12-25"
+}

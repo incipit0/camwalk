@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Mandela House",
+      "address": "4 Regent Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6768222",
+      "windows": "Photographs of about 2018 to 2020 show eleven bays of white steel windows, three panes wide and five high, on two upper floors. The shop windows below have pale grey frames and a row of small square lights."
+    },
+    {
+      "name": "Customer Service Centre",
+      "address": "4 Regent Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6025067",
+      "windows": "A glazed screen with blue doors stands back under the stone fascia, below the fifth to seventh upper windows. A cash machine fills the narrow window to the south."
+    },
+    {
+      "name": "South bay",
+      "source": "https://www.geograph.org.uk/photo/6964020",
+      "windows": "Banded brick, a stone door case with a segmental hood, and a stone window of two lights and four rows under a small pediment."
+    }
+  ],
+  "issues": [
+    "Window and fascia heights are estimated against the surveyed parapet at 11.1 m.",
+    "The rear, the light wells and the plant room finish are estimates. No photograph of them was found.",
+    "The cash machine was last seen in photographs of about 2018 to 2020."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Stone Yard Centre",
+      "address": "St Andrew’s Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5970168",
+      "windows": "Glazed oak double doors with cut corners under a white and maroon sign, and a brown-framed window above, in buff brick with red bands. Photographed in 2018."
+    },
+    {
+      "name": "Downing Place gable",
+      "source": "https://www.geograph.org.uk/photo/5212918",
+      "windows": "Red brick, a steep dark roof and a small tiled hood show in the 2015 view. The openings are estimates."
+    }
+  ],
+  "issues": [
+    "That the red-brick building in the Downing Place photograph is this one is an inference.",
+    "The 2018 sign also names a cafe. It is left out because nothing recent confirms it.",
+    "Doors and windows towards Downing Place and the yards are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}
