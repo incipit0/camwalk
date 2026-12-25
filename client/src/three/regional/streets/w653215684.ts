@@ -13,8 +13,8 @@ import type { StreetStudy } from '../streetStudies'
 // - the west gable and garden wall on Madras Road: https://www.geograph.org.uk/photo/6923022 (2020)
 // - Suez Road, further along the same row: https://www.geograph.org.uk/photo/4283976 (2014)
 // The low brick front shared by the two western houses of the long row is
-// half hidden there by a car. Its window and the doors at either side of it are
-// an estimate.
+// half hidden there by a car. Its first door is photographed. Its window and
+// the second door are an estimate.
 const wing = (
   left: number,
   right: number,
@@ -72,6 +72,7 @@ export default {
     // and up again to the painted gable on Madras Road.
     {
       type: 'gaultBay',
+      doorLintel: true,
       trim: verge,
       road,
       edge: 1,
@@ -84,7 +85,6 @@ export default {
       sill: '#ddd6c4',
       upperWindows: two,
       bay: stoneBay(cream),
-      footway: 6.3,
       paving: 'concrete',
       homes: [
         [
@@ -151,16 +151,17 @@ export default {
                 wall: 'gault:#8f7a60',
                 bay: false,
                 lower: [],
-                garden: 'none',
+                doorStyle: 'none',
+                garden: 'paved',
                 add: [
                   {
-                    at: [2.4, 5.9, -1.3, 0],
+                    at: [0.15, 5.9, -1.3, 0],
                     wing: {
                       eaves: 2.45,
                       ridge: 3.25,
                       roof: 'lean',
                       wall: 'brick:#7a5c4d',
-                      walls: { front: { door: 0.3 } },
+                      walls: { front: { door: 0.16 } },
                     },
                   },
                   wing(2.9, 5.9, 8.65, 13, 4.5, 6.6),
@@ -176,17 +177,18 @@ export default {
                 bay: false,
                 lower: [],
                 pots: 3,
-                garden: 'none',
+                doorStyle: 'none',
+                garden: 'paved',
                 walls: { right: { lower: [[0.89, 0.55, 1]], upper: [[0.89, 0.55, 1]] } },
                 add: [
                   {
-                    at: [0, 3.7, -1.3, 0],
+                    at: [0, 5.1, -1.3, 0],
                     wing: {
                       eaves: 2.45,
                       ridge: 3.25,
                       roof: 'lean',
                       wall: 'brick:#7a5c4d',
-                      walls: { front: { lower: [[0.45, 1.5, 2]] } },
+                      walls: { front: { door: 0.87, lower: [[0.4, 1.5, 2]] } },
                     },
                   },
                   wing(0, 4.6, 8.65, 13.1, 4.9, 6.6),
@@ -202,6 +204,7 @@ export default {
     // paler other half.
     {
       type: 'gaultBay',
+      doorLintel: true,
       trim: verge,
       road,
       edge: 1,
@@ -213,7 +216,6 @@ export default {
       sill: '#eceae3',
       upperWindows: two,
       bay: stoneBay(white),
-      footway: 6.3,
       paving: 'concrete',
       garden: 'wall',
       homes: [
@@ -249,6 +251,7 @@ export default {
     // Taller pair with the doors together in the middle.
     {
       type: 'gaultBay',
+      doorLintel: true,
       trim: verge,
       road,
       edge: 1,
@@ -261,7 +264,6 @@ export default {
       lintel: 'render:#eceae3',
       sill: '#e2dcc9',
       upperWindows: two,
-      footway: 6.3,
       paving: 'concrete',
       loft: ['light'],
       homes: [
@@ -290,6 +292,8 @@ export default {
     // North end of the long terrace in Suez Road: one window on each floor.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
       trim: verge,
       road: 'w4241932',
       edge: 2,

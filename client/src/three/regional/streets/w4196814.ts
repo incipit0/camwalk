@@ -12,7 +12,8 @@ import type { StreetStudy } from '../streetStudies'
 // - Nos 16, 18, 30 and 32, and drawings of 1 to 8, 14 to 19, 21 to 29, 31, 33
 //   and 35: John McGill, Madras Road, Mill Road History Society, 2020,
 //   https://capturingcambridge.org/wp-content/uploads/2020/09/Madras-Road_1st_edition.pdf
-// The same history describes the bands, quoins, dormers and later houses.
+// The same history describes the bands, quoins, dormers and later houses. The one
+// end wall in the 2020 photograph has no bands, and the others follow it.
 // Estimates: the finishes of 7, 9, 13, 22, 27 and 34 to 40, the doors of 5, 7,
 // 10, 12, 22, 27, 34, 36, 38 and 40, and most door colours.
 const wing = (
@@ -49,6 +50,9 @@ export default {
     // The two houses at the Mill Road end of the west side stand alone.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 0,
       band,
@@ -97,6 +101,9 @@ export default {
     // copies of the 1990s without a stack of their own.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 0,
       eaves: 5.7,
@@ -124,9 +131,9 @@ export default {
                 paint: '#26282a',
                 add: [wing(1.4, 4.87, 7.6, 14.6, 4.9, 6)],
               },
-              // Its real way in is at the side. The door in the front is only
-              // here because the plan needs one.
+              // The way in is at the side.
               1: {
+                doorStyle: 'none',
                 wall: 'gault:#ae9f7c',
                 bandAt: [],
                 glazing: 'plain',
@@ -165,8 +172,7 @@ export default {
         ],
       ],
     },
-    // Flats of 1982 over an open parking bay, with their doors off the bay. The
-    // bay is drawn in two parts with a post between them.
+    // Flats of 1982 over an open parking bay, with their doors off the bay.
     {
       type: 'infill',
       homes: [
@@ -186,17 +192,16 @@ export default {
             gutter: '#232425',
             trim: '#e6e5df',
             glazing: 'plain',
-            porch: 'passage',
-            door: 7.05,
-            passage: [0.61, 1.2],
+            doorStyle: 'none',
+            passage: [0.78, 3.5],
             lower: [[0.27, 1.9, 2]],
             upperWindows: [
               [0.27, 1.9, 2],
               [0.75, 2.1, 2],
             ],
             loft: ['light'],
-            garden: 'none',
-            add: [wing(0, 5, 6.7, 9.4, 3)],
+            garden: 'paved',
+            add: [wing(0, 4.75, 6.7, 9.4, 3)],
           },
         ],
       ],
@@ -206,6 +211,9 @@ export default {
     // three after those have attic dormers.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 0,
       eaves: 5.6,
@@ -234,12 +242,14 @@ export default {
                 add: [wing(0.1, 2.6, 8.4, 10.9, 4.7, 5.8)],
               },
               1: {
+                camber: true,
                 paint: '#9aa899',
                 sill: '#a3aaa2',
                 loft: ['light', 'box'],
                 add: [wing(1, 3.73, 8.4, 10.7, 4.6, 6.3), wing(1, 3.73, 10.7, 14.1, 2.9)],
               },
               2: {
+                camber: true,
                 paint: '#ab1830',
                 loft: ['light'],
                 add: [wing(0, 2.7, 8.4, 11.2, 4.7, 6.3), wing(0, 3.1, 11.2, 14.5, 2.7)],
@@ -277,7 +287,7 @@ export default {
             rear: [4.2, 6, 'gable'],
             lower: [[0.62, 1.15, 2]],
             upperWindows: [[0.55, 1, 2]],
-            garden: 'none',
+            garden: 'paved',
             stackWall: 'gault:#ab9a76',
           },
         ],
@@ -312,6 +322,9 @@ export default {
     // East side, from Mill Road. Pair of 1893.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 2,
       eaves: 5.2,
@@ -342,6 +355,9 @@ export default {
     // House of 1902 on its own in red-brown brick, with paired windows above too.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       homes: [
         [
@@ -384,7 +400,7 @@ export default {
             cover: 'concrete:#5f5752',
             gutter: '#3a3b3b',
             trim: verge,
-            garden: 'none',
+            garden: 'paved',
             porch: 'none',
             each: {
               0: { lower: [[0.62, 2.2, 3]], add: [wing(0, 2.4, 9.4, 13, 2.8)] },
@@ -404,6 +420,9 @@ export default {
     // to a passage beside the fourth house.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 2,
       eaves: 5.5,
@@ -462,6 +481,9 @@ export default {
     // really stands 0.7 m back below a slight boarded overhang.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       homes: [
         [
@@ -513,6 +535,7 @@ export default {
     // is left out, because the drawn footway already reaches the houses.
     {
       type: 'gaultBay',
+      doorLintel: true,
       trim: verge,
       edge: 2,
       eaves: 5.2,
@@ -526,7 +549,7 @@ export default {
         [0.25, 0.74, 1],
         [0.7, 0.86, 1],
       ],
-      garden: 'none',
+      garden: 'paved',
       homes: [
         ['w132817709', 'R', { add: [wing(1.1, 4, 8.3, 12.2, 5, 6.1), wing(0.8, 4, 12.2, 14.3, 2.5)] }],
         ['w430376450', 'L', { add: [wing(0, 2, 8.3, 12, 4.6, 6), wing(0, 2, 12, 16, 2.6)] }],
@@ -535,6 +558,9 @@ export default {
     // Houses of 1896 and 1911 back to back at one stack.
     {
       type: 'flatFront',
+      garden: 'paved',
+      doorLintel: true,
+      bandOn: 'front',
       trim: verge,
       edge: 2,
       eaves: 5.2,
@@ -562,6 +588,7 @@ export default {
           'R',
           {
             lintel: 'gault:#cdb98c',
+            camber: true,
             add: [wing(2.2, 5.2, 7.4, 11, 4.3, 5.5), wing(2.1, 5.1, 11, 14, 2.5)],
           },
         ],
