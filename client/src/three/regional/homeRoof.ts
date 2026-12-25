@@ -267,6 +267,20 @@ export function openRuns(edge: Edge, above: number, any = true): Vec2[] {
   return runs
 }
 
+/** An added part carries the main roof on from this end wall, so there is no verge between the two. */
+const runsOn = ({ main, wings }: HomePlan, edge: Edge) =>
+  wings.some((wing) =>
+    wing.edges.some(({ p, q }) => {
+      const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.15
+      const middle: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+      return (
+        near(p, edge.q) &&
+        near(q, edge.p) &&
+        [p, middle, q].every((at) => Math.abs(roofHeight(wing.planes, at) - roofHeight(main.planes, at)) < 0.05)
+      )
+    })
+  )
+
 export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   const { options, far } = plan
   const { trim = '#e9e8e1', gutter = '#dedcd5' } = options
@@ -335,6 +349,7 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
         }
         return
       }
+      if (block === plan.main && runsOn(plan, edge)) return
       // Barge boards or a mortared verge up each slope of the gable.
       for (let i = 1; i < tops.length; i++) {
         const [x0, y0] = tops[i - 1],

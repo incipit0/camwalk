@@ -433,6 +433,17 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
             if (o.low > 2.4 && o.w > 1.5)
               panel(k, o.x - o.w / 2, o.x + o.w / 2, split, o.low - 0.05, 0.03, coat(panels))
       }
+      const board = block === plan.main && edge.face !== 'front' && options.walls?.[edge.face]?.board
+      if (board && !far && longest(block, edge.face) === edge) {
+        const [text, at, y, wide, ink] = board
+        k.box(at * w, y, 0.015, wide, wide * 0.17, 0.03, '#dfe0dc')
+        k.sign(at * w, y, 0.033, wide, wide * 0.17, text, '#dfe0dc', ink, 0, {
+          font: 'Arial,sans-serif',
+          height: 0.62,
+          tracking: 0.12,
+          border: false,
+        })
+      }
       if (block === plan.main && options.timber && edge.face === 'front')
         paintTimber(k, w, tops, holes, split, options.timber)
       if (wing?.timber && edge.face === 'front') paintTimber(k, w, tops, holes, wing.eaves, wing.timber)

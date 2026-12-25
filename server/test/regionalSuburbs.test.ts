@@ -86,6 +86,12 @@ class Faces {
     this.tint(tint)
     this.solid(new T.CylinderGeometry(top, bottom, h, sides), new T.Matrix4().setPosition(x, y, z))
   }
+  sign(_x: number, _y: number, _z: number, w: number, h: number, text: string, back: string, ink: string) {
+    this.tint(back)
+    this.tint(ink)
+    assert.ok(w > 0 && h > 0 && text, 'a name board is empty')
+    this.count += 2
+  }
   rod(x: number, y: number, z: number, u: number, v: number, w: number, r: number, tint: string, sides = 8) {
     this.tint(tint)
     const line = new T.Vector3(u - x, v - y, w - z)
@@ -378,7 +384,8 @@ test('The main roof meets its walls at the eaves and hips every free end which a
 
 test('Doors and windows stay inside their walls and each home opens at the ground', () => {
   for (const p of all()) {
-    let doors = 0
+    let doors = 0,
+      ahead = 0
     for (const block of [p.main, ...p.wings])
       for (const edge of block.edges) {
         const w = long(edge)
@@ -401,14 +408,16 @@ test('Doors and windows stay inside their walls and each home opens at the groun
               about + ' overlaps another opening'
             )
         })
-        if (block === p.main && edge.face === 'front')
-          doors += holes.filter(
-            (o) => o.kind !== 'window' && o.style !== 'plank' && (o.style as string) !== 'garage'
-          ).length
+        const entrances = holes.filter(
+          (o) => o.kind !== 'window' && o.style !== 'plank' && (o.style as string) !== 'garage'
+        ).length
+        if (block === p.main && edge.face === 'front') doors += entrances
+        // The way in can lie in a porch of brick.
+        if (block.place === 'front') ahead += entrances
       }
     if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
       assert.equal(
-        doors,
+        doors || ahead,
         p.options.passage ? 2 : 1,
         p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
       )
@@ -507,7 +516,10 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     const [bays, ends] = [frontBays(p), endBays(p)].map((list) => list.length)
     assert.equal(new Set(solids.map((f) => f.id)).size, solids.length, p.id)
     const parts = solids.filter((f) => /-(bay|porch|wing)/.test(f.id)).length
-    const added = p.options.add?.length ?? 0
+    // Walkers pass below a bridge or a canopy.
+    const added = (p.options.add ?? []).filter(
+      ({ wing }) => typeof wing === 'number' || !('open' in wing && wing.open)
+    ).length
     const open = p.options.bay?.storeys === 'upper' ? bays : 0
     assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
     // Drawn on its own, so that the garden keeps to a level.
@@ -588,11 +600,15 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
       garden.paving.some((ring) => inside(doorstep, ring)),
       p.id + ' has no path to its door'
     )
-    // Nobody can walk up to a door beyond the edge of the walk.
-    if (!withinCity(...toWorld(p.frame, doorstep))) continue
     const out = Math.max(...garden.paving.map((r) => -Math.min(...r.map((q) => q[1]))))
-    for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25)
-      assert.ok(streetClear(...toWorld(p.frame, [p.door, -v]), 0.4), p.id + ' path to the door at ' + v)
+    for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25) {
+      const at = toWorld(p.frame, [p.door, -v])
+      // Nothing counts as clear beyond the edge of the walk. There the garden itself still leaves the path open.
+      const open = withinCity(...at)
+        ? streetClear(...at, 0.4)
+        : homeSolids(p).every(({ points }) => !inside(at, points))
+      assert.ok(open, p.id + ' path to the door at ' + v)
+    }
   }
 })
 
@@ -722,6 +738,7 @@ test('Mistakes in a street file name the building', () => {
     [{ trim: 'white' as never }, 'L', /trim cannot be white/],
     [{ rear: [2.4, 3.3], side: 0 }, 'L', /0 m high/],
     [{ front: { eaves: 5, timber: 'black' as never } }, 'L', /wing timber cannot be black/],
+    [{ walls: { left: { board: ['A', 0.5, 3, 1, 'blue' as never] } } }, 'L', /board ink cannot be blue/],
     [{ road: 'w1' }, 'L', /no road w1/],
     [{ bay: { at: 0.3 } }, 'L', /covers the door/],
   ]

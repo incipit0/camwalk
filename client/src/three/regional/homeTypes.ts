@@ -50,6 +50,8 @@ export type WallPlan = {
   door?: number
   /** Bay on an end wall of the main block, centred at `at`. It cannot have a gable. */
   bay?: Partial<Bay>
+  /** White name board: lettering, centre along the wall, height of its middle, width and ink. */
+  board?: [text: string, at: number, y: number, wide: number, ink: Hex]
 }
 export type Bay = {
   shape: 'canted' | 'square' | 'bow'
@@ -131,14 +133,21 @@ export type HomeOptions = {
   gutter?: Hex
   /** Downpipes. They follow the gutter by default. */
   pipe?: Hex
-  /** One wing, or slices behind each other as [depth, wing]. */
-  rear?: Wing | [deep: number, wing: Wing][]
+  /** One wing, or slices behind each other as [depth, wing]. `false` leaves a slice as open ground. */
+  rear?: Wing | [deep: number, wing: Wing | false][]
   side?: Wing
   front?: Wing
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
-  /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
-  add?: { at: [left: number, right: number, front: number, back: number]; wing: Wing }[]
+  /**
+   * Pieces the outline lacks: left, right, front and back in metres from the front left corner.
+   * Where two homes add half of one piece each, `under` is the left and right end of its whole roof.
+   */
+  add?: {
+    at: [left: number, right: number, front: number, back: number]
+    wing: Wing
+    under?: [left: number, right: number]
+  }[]
   wall?: Finish
   /** First floor, above `split`. */
   upper?: Finish

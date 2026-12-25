@@ -759,8 +759,8 @@ export function paintBay(
   if (!oriel) bands.push([heads.lower - low - 0.05, heads.lower])
   if (bay.storeys !== 1) bands.push([oriel ? heads.sill : heads.upper - high - 0.02, heads.upper])
   const top = bands.at(-1)![1] + (bay.storeys === 1 ? 0.1 : 0.06)
-  const longest = Math.max(...line.slice(1).map((q, i) => Math.hypot(q[0] - line[i][0], q[1] - line[i][1])))
-  const lights = (l: number) => (bay.shape === 'bow' ? 1 : l > longest - 0.01 ? (bay.lights ?? 3) : 1)
+  // The front lies between the two sides, also where those run back through a part in front of the wall.
+  const lights = (side: number) => (bay.shape !== 'bow' && side === 2 ? (bay.lights ?? 3) : 1)
   for (let i = 1; i < line.length; i++)
     onFacet(k, line[i - 1], line[i], (l) => {
       let y = oriel ? heads.foot : ground - 0.25
@@ -774,7 +774,7 @@ export function paintBay(
         }
         if (far) {
           sheet(k, 0, l, sill, topOf, 0, frame)
-          const count = Math.min(3, lights(l))
+          const count = Math.min(3, lights(i))
           for (let j = 0; j < count; j++)
             sheet(
               k,
@@ -786,7 +786,7 @@ export function paintBay(
               glass
             )
         } else {
-          const n = lights(l)
+          const n = lights(i)
           if (sash && n > 1)
             // Broad sash in front, narrow ones in the splays.
             sashes(k, l / 2, (sill + topOf) / 2, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
