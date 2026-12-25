@@ -212,7 +212,16 @@ function boundary(way: Feature) {
   }
 }
 
-type Segment = { a: Vec2; b: Vec2; half: number; owner: string; name?: string; kerb?: number }
+type Segment = {
+  a: Vec2
+  b: Vec2
+  half: number
+  owner: string
+  name?: string
+  kerb?: number
+  /** Number of the last search which listed this segment. */
+  listed?: number
+}
 const cell = 14
 // Cells around the planned homes. The rest of the city stays out of the grid.
 function around(plans: Draft[]) {
@@ -242,11 +251,23 @@ function gridOf(segments: Iterable<Segment>, wanted: Set<number>) {
         else grid.set(key, [s])
       }
   }
-  return (x: number, z: number, r = 0) => {
-    const result = new Set<Segment>()
-    for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++)
-      for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++)
-        for (const s of grid.get(i * 65536 + j) ?? []) result.add(s)
+  // The page plans every home before it opens, with many thousands of searches.
+  // Share the list of a single cell and mark what several cells have in common.
+  const none: Segment[] = []
+  let search = 0
+  return (x: number, z: number, r = 0): readonly Segment[] => {
+    const [i0, i1] = [Math.floor((x - r) / cell), Math.floor((x + r) / cell)]
+    const [j0, j1] = [Math.floor((z - r) / cell), Math.floor((z + r) / cell)]
+    if (i0 === i1 && j0 === j1) return grid.get(i0 * 65536 + j0) ?? none
+    const result: Segment[] = []
+    search++
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++)
+        for (const s of grid.get(i * 65536 + j) ?? none)
+          if (s.listed !== search) {
+            s.listed = search
+            result.push(s)
+          }
     return result
   }
 }
@@ -268,8 +289,9 @@ function closeTo(plans: Draft[]) {
       east &&= x > box.u1
       north &&= z < box.v0
       south &&= z > box.v1
+      if (!(west || east || north || south)) return true
     }
-    return !(west || east || north || south)
+    return false
   }
 }
 function* wallSegments(buildings: Feature[]) {
@@ -1217,15 +1239,19 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         owner = ''
       const start = s ? wide : 0,
         turn = s ? 1 : -1
-      for (const v of [0.3, depth / 2, depth - 0.3])
-        for (let r = 0.1; r < 8 && r < gap; r += 0.1) {
+      for (const v of [0.3, depth / 2, depth - 0.3]) {
+        // Only a few walls come near the line on which the gap is measured.
+        const [mx, mz] = toWorld(frame, [start + turn * 4, v])
+        const near = walls(mx, mz, 4.1).filter((w) => w.owner !== p.own && distance(mx, mz, w) < 4.1)
+        for (let r = 0.1; near.length && r < 8 && r < gap; r += 0.1) {
           const [x, z] = toWorld(frame, [start + turn * r, v])
-          for (const wall of walls(x, z))
-            if (wall.owner !== p.own && distance(x, z, wall) < 0.08 && r < gap) {
+          for (const wall of near)
+            if (distance(x, z, wall) < 0.08 && r < gap) {
               gap = r
               owner = wall.owner
             }
         }
+      }
       const whole = owner ? gap : 0
       // How far back the front of the next house stands.
       const other = homes.get(owner)?.at(s ? 0 : -1)
@@ -1234,15 +1260,15 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         : 0
       gap = owner ? gap / 2 : 1.7
       gap = Math.min(gap, 3)
+      const ahead = -Math.min(8, reach(start))
       const free = (g: number) => {
-        for (let v = -Math.min(8, reach(start)); v < 1; v += 0.5)
-          if (v > -30 && !clear(p, [start + turn * g, v], 0.2)) return false
+        for (let v = ahead; v < 1; v += 0.5) if (v > -30 && !clear(p, [start + turn * g, v], 0.2)) return false
         return true
       }
       while (gap > 0.1 && !free(gap)) gap -= 0.15
       // A boundary round the corner stands behind the footway of the side street.
       const behind = (g: number) => {
-        for (let v = -Math.min(8, reach(start)); v < depth; v += 0.5) {
+        for (let v = ahead; v < depth; v += 0.5) {
           const [x, z] = toWorld(frame, [start + turn * g, v])
           for (const s of ways(x, z, 5))
             if (s.owner !== way.id && s.name !== way.tags.name && distance(x, z, s) < s.kerb!) return false
@@ -1400,7 +1426,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         if (front < depth || !wall?.lower?.some(([, w, low]) => w > 2 && low === 0)) continue
         const met = (r: number) => {
           const [x, z] = toWorld(frame, [at[side] + (side ? r : -r), (front + back) / 2])
-          return [...ways(x, z, 5)].some((s) => s.name !== way.tags.name && distance(x, z, s) < s.half - 0.1)
+          return ways(x, z, 5).some((s) => s.name !== way.tags.name && distance(x, z, s) < s.half - 0.1)
         }
         let r = 0
         while (r < 8 && !met(r)) r += 0.1
