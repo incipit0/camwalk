@@ -14,7 +14,7 @@
     }
   ],
   "issues": [
-    "The rear wing is missing from the map. Its outline and heights are read from the 2022 surface and its windows are an estimate. It has no walking collision.",
+    "The rear wing is missing from the map. Its outline and heights are read from the 2022 surface and its windows are an estimate. Walkers stop at it through millVineryEdges.ts.",
     "The gate leaves, hinges, letter style and the small boxes beside the arch are read from a distant view."
   ],
   "lastVerified": "2026-12-25"
