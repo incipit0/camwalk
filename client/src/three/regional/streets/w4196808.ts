@@ -823,4 +823,28 @@ export default {
       ],
     },
   ],
+  // Cars line both sides in the photographs. These stand south of Marmora Road,
+  // clear of the drives. None stand opposite each other, or the routes to the
+  // street would find no way between them. To the north the old houses reach into
+  // the drawn footway, which is wider than the real one, and cars would close it.
+  parking: [
+    [1, 18, 1.9, 2],
+    [1, 25, 1.88, 5],
+    [1, 59.8, 1.92, 0],
+    [1, 65.2, 1.9, 3],
+    [1, 86.2, 1.88, 1],
+    [1, 130.4, 1.92, 4],
+    [1, 163.4, 1.9, 0],
+    [1, 171.2, 1.88, 5],
+    [1, 33.4, -1.9, 1],
+    [1, 39.6, -1.92, 0],
+    [1, 49.7, -1.88, 6],
+    [1, 72.5, -1.9, 2],
+    [1, 95.6, -1.92, 5],
+    [1, 109.4, -1.88, 3],
+    [1, 115.4, -1.9, 0],
+    [1, 138.6, -1.92, 2],
+    [1, 150.2, -1.88, 4],
+    [1, 156.4, -1.9, 1],
+  ],
 } satisfies StreetStudy
