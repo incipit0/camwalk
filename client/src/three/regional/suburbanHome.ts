@@ -2,7 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { foundationLevel, wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
-import { coat, flat, panel, sheet, type Coat } from './homeFinish'
+import { coat, colourOf, dim, flat, panel, sheet, type Coat } from './homeFinish'
 import {
   casement,
   paintBay,
@@ -11,10 +11,12 @@ import {
   paintPorch,
   paintWall,
   paintWindow,
+  plinthHigh,
   type Hole,
 } from './homeFronts'
 import { paintGarden } from './homeGarden'
 import {
+  carportPosts,
   doorWidth,
   endBays,
   frontBays,
@@ -102,6 +104,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   const ground = Math.min(windowHead(plan, 0), roofAt - 0.2)
   function add(o: Partial<Hole> & Pick<Hole, 'x' | 'w' | 'low' | 'top'>, least = 0.1) {
     const hole: Hole = { kind: 'window', deep: reveal, lights: 1, ...o }
+    if (hole.kind === 'door' && block.wing?.paint) hole.colour = block.wing.paint
     hole.w = Math.min(hole.w, w - 0.3)
     if (hole.w < 0.35) return
     // Nudge an opening off the corner where the survey is a little short.
@@ -384,7 +387,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
   const { options, far, datum } = plan
   const inStreet = k.scope === 'district'
   const { wing } = block
-  const { split = 2.72, quoins, band, dentil, panels } = options
+  const { split = 2.72, quoins, band, bandHigh = 0.15, dentil, panels, panelFrom = 1.5, plinth } = options
   for (const edge of block.edges) {
     const w = lengthOf(edge)
     if (w < 0.03) continue
@@ -438,18 +441,33 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
         if (o.kind === 'window') paintWindow(k, plan, o, w)
         else paintDoor(k, plan, far && o.kind !== 'passage' ? { ...o, kind: 'door', deep: 0 } : o, paint)
       }
+      const blocked = holes.slice()
+      if (block === plan.main && edge.face === 'front' && options.doorHead && !far)
+        for (const { x, top } of holes.filter((o) => o.kind === 'door' && o.style !== 'garage')) {
+          const [from, to] = doorHead(plan, edge, x)
+          panel(k, from, to, top, top + 0.24, 0.014, coat(options.doorHead), phase)
+          blocked.push({ ...holes[0], x: (from + to) / 2, w: to - from, low: top, top: top + 0.24 })
+        }
       const courses = options.bandOn === 'front' ? edge.face === 'front' : edge.face !== 'rear'
       if (block === plan.main && band && courses && !joinedEdge(edge))
         // The courses stop at the openings.
-        for (const y of (options.bandAt ?? [split - 0.1, split + 0.85]).slice(0, far ? 1 : 4))
-          for (const [a, b] of gaps(w, y, y + 0.15, holes, 0.1))
-            panel(k, a, b, y, y + 0.15, 0.012, coat(band), phase)
+        for (const y of (options.bandAt ?? [split - 0.1, split + 0.85]).slice(0, far ? 1 : 6)) {
+          const up = y + bandHigh
+          const [l, r] = under(tops, up)
+          for (const [a, b] of gaps(w, y, up, blocked, 0.1))
+            if (Math.min(b, r) - Math.max(a, l) > 0.05)
+              panel(k, Math.max(a, l), Math.min(b, r), y, up, 0.012, coat(band), phase)
+        }
+      if (block === plan.main && plinth && !joinedEdge(edge))
+        for (const [a, b] of gaps(w, foot, foot + plinthHigh, blocked, 0))
+          panel(k, a, b, foot, plinthHigh, 0.014, coat(plinth), phase)
+      if (!far) paintJoints(k, plan, block, edge, w, base, tops, holes)
       if (block === plan.main && edge.face === 'front' && !far) {
         paintDoorLintel(k, plan, edge, holes)
         if (dentil) paintDentils(k, w, Math.min(...tops.map((t) => t[1])), coat(dentil), phase)
         if (panels)
           for (const o of holes)
-            if (o.low > 2.4 && o.w > 1.5)
+            if (o.low > 2.4 && o.w > panelFrom)
               panel(k, o.x - o.w / 2, o.x + o.w / 2, split, o.low - 0.05, 0.03, coat(panels))
       }
       const board = block === plan.main && edge.face !== 'front' && options.walls?.[edge.face]?.board
@@ -471,7 +489,10 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     })
     if (wing?.open) {
       const y = wing.open
-      if (edge === block.edges[0])
+      if (edge === block.edges[0]) {
+        if (wing.posts)
+          for (const [u, v] of carportPosts(block.ring))
+            k.box(u, y / 2 - 0.15, -v, 0.14, y + 0.3, 0.14, dim(colourOf(wing.wall ?? 'plank'), 0.85))
         for (const ring of convexParts(block.ring))
           for (let i = 2; i < ring.length; i++)
             k.tri(
@@ -480,6 +501,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
               [ring[i - 1][0], y, -ring[i - 1][1]],
               '#b9b3a6'
             )
+      }
     }
   }
 }
@@ -499,6 +521,62 @@ function paintDoorLintel(k: Kit, plan: HomePlan, { p: [u] }: Edge, holes: Hole[]
   const [l, r] = [hole.x - hole.w / 2 - 0.1, hole.x + hole.w / 2 + 0.1]
   const [from, to] = [shared && side < 0 ? -u : l, shared && side > 0 ? wide - u : r]
   paintHead(k, from, to, hole.top, coat(lintel), camber)
+}
+/** Ends of the lintel over a front door along its wall: the bay and the party wall if they are near. */
+export function doorHead(plan: HomePlan, edge: Edge, x: number): Vec2 {
+  const long = lengthOf(edge)
+  let [from, to] = [Math.max(0, x - 0.6), Math.min(long, x + 0.6)]
+  if (plan.joined[0] && from < 0.8) from = 0
+  if (plan.joined[1] && to > long - 0.8) to = long
+  for (const { centre, wide, storeys } of frontBays(plan)) {
+    if (storeys === 'upper') continue
+    const [l, r] = [centre - wide / 2 - edge.p[0], centre + wide / 2 - edge.p[0]]
+    if (r < x && r > from - 0.8) from = r
+    if (l > x && l < to + 0.8) to = l
+  }
+  return [from, to]
+}
+/** Ends of the part of a wall which reaches up to a height, in a gable between its two slopes. */
+export function under(tops: Vec2[], y: number): Vec2 {
+  let [l, r] = [Infinity, -Infinity]
+  tops.forEach(([x, h], i) => {
+    if (h >= y - 0.01) [l, r] = [Math.min(l, x), Math.max(r, x)]
+    const [u, t] = tops[i + 1] ?? [x, h]
+    if (h < y !== t < y) {
+      const at = x + ((y - h) / (t - h)) * (u - x)
+      ;[l, r] = [Math.min(l, at), Math.max(r, at)]
+    }
+  })
+  return [l, r]
+}
+/** Joints between the upright boards of a shed or a store. */
+function paintJoints(
+  k: Kit,
+  plan: HomePlan,
+  block: Block,
+  edge: Edge,
+  w: number,
+  base: number,
+  tops: Vec2[],
+  holes: Hole[]
+) {
+  const { wall = 'brick', sides = wall } = plan.options
+  const finish = block.wing?.wall ?? (edge.face === 'front' ? wall : sides)
+  if (!finish.startsWith('plank')) return
+  const count = Math.max(2, Math.round(w / 0.16))
+  for (let i = 1; i < count; i++) {
+    const x = (i * w) / count
+    let low = base
+    const shut = holes.filter((o) => Math.abs(o.x - x) < o.w / 2 + 0.02).sort((a, b) => a.low - b.low)
+    const topAt = tops.reduce((best, [u, h], j) => {
+      const [v, t] = tops[j + 1] ?? [u, h]
+      return x >= u && x <= v ? h + ((x - u) / (v - u || 1)) * (t - h) : best
+    }, tops[0][1])
+    for (const [from, to] of [...shut.map((o): Vec2 => [o.low, o.top]), [topAt, topAt] as Vec2]) {
+      if (from - low > 0.05) sheet(k, x - 0.007, x + 0.007, low, from, 0.006, dim(colourOf(finish), 0.55))
+      low = to
+    }
+  }
 }
 /** Parts of a course from Y0 to Y1 which are free of openings. */
 function gaps(w: number, y0: number, y1: number, holes: Hole[], beside: number): Vec2[] {
@@ -657,7 +735,7 @@ function paintStacks(k: Kit, plan: HomePlan) {
   if (stack === 'far' || stack === 'both') ends.add(far)
   if (stack === 'door' || stack === 'both') ends.add(near)
   const v = ridgeLine(plan)
-  const top = ridge + (options.floors === 1 ? 0.75 : 1.15)
+  const top = ridge + (options.stackHigh ?? (options.floors === 1 ? 0.75 : 1.15))
   if (stack === 'middle') return paintStack(k, plan, wide / 2, v, top, pots)
   for (const end of ends) {
     const next = joined[end]
@@ -670,7 +748,7 @@ function paintStacks(k: Kit, plan: HomePlan) {
       const near = Math.abs(there - v) < 1 && next.datum + next.ridge > plan.datum + ridge - 0.5
       if (near && (o === 'both' || (o === 'far' && their === 1) || (o === 'door' && their === 0))) continue
     }
-    const inset = next ? 0 : 0.32
+    const inset = next ? 0 : (options.stackIn ?? 0.32)
     paintStack(k, plan, end ? wide - inset : inset, v, top, pots)
   }
 }

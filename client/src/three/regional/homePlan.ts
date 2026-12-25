@@ -41,6 +41,8 @@ export type Edge = {
   covers: Cover[]
   /** Gap to the neighbour at both ends of a party wall. The survey can draw a wedge. */
   seam?: Vec2
+  /** Stretch of a party wall in front of a neighbour which stands further back. */
+  bare?: Vec2
 }
 export type Block = {
   ring: Vec2[]
@@ -210,7 +212,7 @@ function boundary(way: Feature) {
   }
 }
 
-type Segment = { a: Vec2; b: Vec2; half: number; owner: string; name?: string }
+type Segment = { a: Vec2; b: Vec2; half: number; owner: string; name?: string; kerb?: number }
 const cell = 14
 // Cells around the planned homes. The rest of the city stays out of the grid.
 function around(plans: Draft[]) {
@@ -258,7 +260,14 @@ function* waySegments(ways: Feature[]) {
   for (const f of ways)
     if (f.tags.tunnel !== 'yes')
       for (let i = 1; i < f.points.length; i++)
-        yield { a: f.points[i - 1], b: f.points[i], half: halfWidth(f), owner: f.id, name: f.tags.name }
+        yield {
+          a: f.points[i - 1],
+          b: f.points[i],
+          half: halfWidth(f),
+          owner: f.id,
+          name: f.tags.name,
+          kerb: boundary(f),
+        }
 }
 function distance(x: number, z: number, { a, b }: Segment) {
   const dx = b[0] - a[0],
@@ -296,7 +305,7 @@ function wingPlanes(
   if (roof === 'flat' || ridge <= eaves) return [[0, 0, eaves]]
   const { u0, u1, v0, v1 } = bounds(ring)
   const rise = ridge - eaves
-  const lengthwise = place === 'rear' || place === 'front'
+  const lengthwise = (place === 'rear' || place === 'front') !== (roof === 'cross')
   const deep = lengthwise ? v1 - v0 : u1 - u0,
     span = lengthwise ? u1 - u0 : v1 - v0
   // Height above the eaves at one metre in from the named side.
@@ -423,7 +432,7 @@ function nearestPart(b: Feature, street: Feature, roads: Map<string, Feature>) {
   return best
 }
 
-const finish = /^(brick|gault|render|dash|tile|board)(:#[0-9a-f]{6})?$/i,
+const finish = /^(brick|gault|render|dash|tile|board|plank)(:#[0-9a-f]{6})?$/i,
   covering = /^(plain|concrete|pantile|slate|felt)(:#[0-9a-f]{6})?$/i,
   hex = /^#[0-9a-f]{6}$/i
 // Street files are written by hand. Name the building in every complaint.
@@ -447,7 +456,8 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const o = resolve(type, row, row.each?.[i], change, change.each?.[i])
     for (const key of ['wall', 'upper', 'sides', 'quoins', 'band', 'dentil', 'panels', 'lintel'] as const)
       look(o[key], finish, key)
-    for (const key of ['jambs', 'stackWall', 'stackBand'] as const) look(o[key], finish, key)
+    for (const key of ['jambs', 'stackWall', 'stackBand', 'doorHead', 'plinth', 'porchBase'] as const)
+      look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
     look(o.gardenWall, finish, 'gardenWall')
@@ -545,11 +555,12 @@ function drafts(
     }
     const wide = lines[i + 1] - lines[i]
     const back0 = count > 1 ? ownFront(outline, lines[i], lines[i + 1]) : 0
-    const frame = { ...whole, ...pointOf(whole, lines[i], back0) }
+    const frame = { ...whole, ...pointOf(whole, lines[i], back0 + (options.setBack ?? 0)) }
     const full = tidy(outline).map(([u, v]): Vec2 => [u - lines[i], v - back0])
     let ring = full
     if (i) ring = cut(ring, [1, 0, 0])
     if (i < count - 1) ring = cut(ring, [-1, 0, wide])
+    if (options.setBack && options.depth) ring = cut(ring, [0, -1, options.depth])
     const side = letter === 'L' ? -1 : letter === 'R' ? 1 : 0
     const { v1: end } = bounds(ring)
     // The main roof ends where the outline steps in to a rear wing.
@@ -801,6 +812,13 @@ function join(plans: Draft[], walls: Grid) {
           if (block !== p.main || (edge.face !== 'left' && edge.face !== 'right')) continue
           if (top < p.eaves - 1 || hit.to - hit.from < p.depth * 0.4) continue
           p.joined[edge.face === 'left' ? 0 : 1] = other ?? true
+          // The wall stands free as far as the drawn front of the next house.
+          if (other?.options.setBack) {
+            const [, v] = toLocal(p.frame, toWorld(other.frame, [0, 0]))
+            const at = ((v - edge.p[1]) / (edge.q[1] - edge.p[1])) * long
+            if (v > Math.min(edge.p[1], edge.q[1]) + 0.1)
+              edge.bare = edge.face === 'left' ? [Math.max(0, at), long] : [0, Math.min(long, at)]
+          }
           if (hit.to - hit.from > widest) edge.seam = hit.seam
           widest = Math.max(widest, hit.to - hit.from)
         }
@@ -827,6 +845,27 @@ function touched(p: Draft, at: Vec2) {
     }
   }
   return top
+}
+
+/** Rear wings drawn past two outlines meet on the party line as well. */
+function pair(plans: Draft[]) {
+  for (const p of plans)
+    for (const next of p.joined) {
+      if (typeof next === 'boolean' || next.site === p.site) continue
+      const here = (q: Vec2) => toLocal(p.frame, toWorld(next.frame, q))
+      for (const { edges, place } of p.wings)
+        for (const edge of edges) {
+          if (place !== 'rear' || (edge.face !== 'left' && edge.face !== 'right')) continue
+          if (edge.covers.some((c) => c.joined)) continue
+          for (const other of next.wings)
+            for (const e of other.place === 'rear' ? other.edges : []) {
+              const hit = against(edge.p, edge.q, here(e.p), here(e.q), 0.36)
+              if (!hit) continue
+              edge.covers.push({ from: hit.from, to: hit.to, top: other.wing!.eaves, joined: true })
+              edge.seam = hit.seam
+            }
+        }
+    }
 }
 
 const own = (p: Draft, key: 'eaves' | 'ridge') => p.options.levels?.[key === 'eaves' ? 0 : 1] ?? p[key]
@@ -991,6 +1030,7 @@ const thickness: Record<ItemKind, number> = {
   ranch: 0.1,
   screen: 0.08,
   bins: 0.72,
+  beds: 1.5,
 }
 /** Bay against the wall, in U and distance from the wall. Clockwise from outside, as four corners. */
 export function bayRing({ shape, wide, out }: Bay, centre: number): Vec2[] {
@@ -1035,6 +1075,26 @@ export function passages(plan: HomePlan) {
 
 /** Glazed porch in front of the door. */
 export const porchBox = { wide: 1.9, out: 1.25, high: 2.55 }
+/** Side walls of a flat porch, left and right of the door. */
+export const cheeks = { half: 0.8, thick: 0.22, out: 0.95, high: 2.42 }
+/** Left and right side of a glazed porch. It stops at a bay beside it. */
+export function porchSides(plan: HomePlan): Vec2 {
+  let [l, r] = [plan.door - porchBox.wide / 2, plan.door + porchBox.wide / 2]
+  for (const { centre, wide, storeys } of frontBays(plan)) {
+    if (storeys === 'upper') continue
+    if (centre > plan.door) r = Math.min(r, centre - wide / 2 - 0.04)
+    else l = Math.max(l, centre + wide / 2 + 0.04)
+  }
+  return [l, r]
+}
+export function porchCheeks({ door, wide }: Pick<HomePlan, 'door' | 'wide'>): Vec2[] {
+  const l = Math.max(0, door - cheeks.half),
+    r = Math.min(wide, door + cheeks.half)
+  return [
+    [l, l + cheeks.thick],
+    [r - cheeks.thick, r],
+  ]
+}
 
 function gardens(plans: Draft[], walls: Grid, ways: Grid) {
   const homes = new Map<string, Draft[]>()
@@ -1074,6 +1134,8 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       .map((s) => ({ ...s, half: options.footway ?? boundary(way) }))
     if (options.footway === undefined)
       for (const s of ways(mx, mz, 24)) if (paths.has(s.owner)) lines.push({ ...s, half: s.half + 0.55 })
+    // The drive to a garage can be longer than any front garden.
+    const limit = drive === 'garage' ? 45 : 26
     // Intersect the outward normal with each of them.
     function reach(u: number, least = 0.4) {
       const [px, pz] = toWorld(frame, [u, 0])
@@ -1089,7 +1151,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         if (Math.abs(dot) < 0.8) continue
         const out = ((az - pz) * s - (ax - px) * t - Math.sign(dot) * offset) / dot
         const at = (px - ax - out * frame.dz) * s + (pz - az + out * frame.dx) * t
-        if (out > least && out < 26 && at > -3 && at < d + 3) best = Math.min(best, out)
+        if (out > least && out < limit && at > -3 && at < d + 3) best = Math.min(best, out)
       }
       return best
     }
@@ -1123,6 +1185,16 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         return true
       }
       while (gap > 0.1 && !free(gap)) gap -= 0.15
+      // A boundary round the corner stands behind the footway of the side street.
+      const behind = (g: number) => {
+        for (let v = -Math.min(8, reach(start)); v < depth; v += 0.5) {
+          const [x, z] = toWorld(frame, [start + turn * g, v])
+          for (const s of ways(x, z, 5))
+            if (s.owner !== way.id && s.name !== way.tags.name && distance(x, z, s) < s.kerb!) return false
+        }
+        return true
+      }
+      if (options.flank && !owner) while (gap > 0.1 && !behind(gap)) gap -= 0.1
       return { gap: Math.max(0, gap), next: homes.has(owner), whole, front }
     })
     const left = -beside[0].gap,
@@ -1155,10 +1227,15 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       p.garden = { items, paving, gates, left, right }
       continue
     }
-    const line = (u: number) => {
-      const f = (u - Math.max(left, -0.2)) / (Math.min(right, wide + 0.2) - Math.max(left, -0.2))
-      return depths[0] + (depths[2] - depths[0]) * f
-    }
+    const west = Math.max(left, -0.2),
+      along = Math.min(right, wide + 0.2) - west
+    const chord = (f: number) => depths[0] + (depths[2] - depths[0]) * f
+    // With a footway of its own the straight boundary keeps behind a bend as well.
+    const bend =
+      options.footway === undefined
+        ? 0
+        : Math.max(0, ...Array.from({ length: 17 }, (_, i) => chord(i / 16) - reach(west + (along * i) / 16)))
+    const line = (u: number) => chord((u - west) / along) - bend
     const skirt = 0.27
     // Beyond the boundary the paving crosses a verge which is part of the street.
     const verge = Math.max(0, (options.footway ?? boundary(way)) - (options.crossing ?? Infinity))
@@ -1184,9 +1261,39 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
           : drive
     const path: Vec2 = [door - pathHalf, door + pathHalf]
     // Where the door is named beyond a corner, the path runs on to the one in that end wall.
-    const { left: west, right: east } = options.walls ?? {}
-    const round = door < 0 && west?.door ? 1 - west.door : door > wide ? east?.door : undefined
-    if (kind === 'side') {
+    const { left: l, right: r } = options.walls ?? {}
+    const round = door < 0 && l?.door ? 1 - l.door : door > wide ? r?.door : undefined
+    /** End of a paved front: the plot, less a boundary which runs back beside the house. */
+    function yard(t: 0 | 1) {
+      const [{ flank, fences = [] }, s] = [options, t ? -1 : 1]
+      const ends = [(t ? right : left) + s * (flank && !p.joined[t] ? thickness[flank] + 0.02 : 0.05)]
+      for (const [kind, [u], [v]] of fences)
+        if (Math.abs(u - v) < 0.2 && (t ? u > wide : u < 0)) ends.push(u + s * (thickness[kind] / 2 + 0.01))
+      return t ? Math.min(...ends) : Math.max(...ends)
+    }
+    const port = p.wings.find((w) => w.place === 'front' && w.wing!.garage)
+    if (kind === 'garage' && port) {
+      // In line with the garage door, with a path to the house beside it.
+      const { u0, u1, v0, v1 } = bounds(port.ring)
+      const half = Math.min(1.5, (u1 - u0) / 2),
+        mid = (u0 + u1) / 2
+      const lane: Vec2 = [mid - half, mid + half]
+      const loose = v1 < -1.2
+      const near = path[0] < lane[1] + 0.9 && path[1] > lane[0] - 0.9
+      if (loose || near) gates.push(loose ? lane : [Math.min(lane[0], path[0]), Math.max(lane[1], path[1])])
+      else gates.push(lane, path)
+      pave(...lane, v0 - 0.02)
+      if (loose) {
+        // A garage of its own: the path leaves the drive in front of it.
+        const left = path[0] < lane[0]
+        paving.push(
+          rect(left ? path[0] : lane[1], left ? lane[0] : path[1], v0 - 1.5, v0 - 0.5),
+          rect(path[0], path[1], v0 - 0.5, -0.02)
+        )
+      } else if (path[0] < lane[0]) pave(path[0], lane[0] - path[1] < 0.45 ? lane[0] : path[1])
+      else if (path[1] > lane[1]) pave(path[0] - lane[1] < 0.45 ? lane[1] : path[0], path[1])
+    } else if (kind === 'full') gates.push([yard(0), yard(1)])
+    else if (kind === 'side') {
       const outer = free ? right - 0.12 : left + 0.12
       const car = free ? outer - 2.7 : outer + 2.7
       const lane: Vec2 = free ? [car, outer] : [outer, car]
@@ -1201,10 +1308,12 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       const from = Math.max(left + 0.15, Math.min(door - 1.2, right - 3.15))
       gates.push([from, Math.min(right - 0.15, from + 3)])
     } else gates.push(path)
-    for (const g of gates) pave(...g, round && g === path ? round * depth + 0.6 : undefined)
-    if (verge)
-      for (const { at, wing } of options.add ?? [])
-        if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
+    if (kind !== 'garage' || !port) {
+      for (const g of gates) pave(...g, round && g === path ? round * depth + 0.6 : undefined)
+      if (verge)
+        for (const { at, wing } of options.add ?? [])
+          if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
+    }
 
     const edging = garden === 'open' ? undefined : garden
     const height = (k: ItemKind) =>
@@ -1216,9 +1325,11 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
             ? 0.62 + (seed % 3) * 0.1
             : k === 'screen'
               ? 1.8
-              : k === 'bins'
-                ? 1.07
-                : 0.92
+              : k === 'beds'
+                ? 0.62
+                : k === 'bins'
+                  ? 1.07
+                  : 0.92
     // Keep only the runs which leave every mapped way open.
     function add(k: ItemKind, a: Vec2, b: Vec2, least = 0.45) {
       const long = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -1235,7 +1346,16 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         start = -1
       }
     }
+    // How far forward a boundary beside the house runs. A bay keeps some room.
+    const stop = (u: number) => {
+      const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
+      return -(near ? near.out + 0.45 : 0.9)
+    }
     if (edging && deep > 0.75) {
+      // A bed lies behind the boundary and not across it.
+      const inside = edging === 'beds' ? thickness.beds / 2 : 0
+      // Its square ends would reach into a path where the street runs askew.
+      const askew = (inside * Math.abs(line(right) - line(left))) / (right - left)
       // A garage in front of the house stands in this line. Short ends beside it are left out.
       const inLine = (options.add ?? [])
         .filter(({ at: [l, r, front, back] }) => {
@@ -1250,33 +1370,38 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         } of inLine) {
           if (l > to || r < from) continue
           least = 1
-          if (l > from) add(edging, [from, -line(from)], [l, -line(l)], least)
+          if (l > from) add(edging, [from, inside - line(from)], [l, inside - line(l)], least)
           from = r
         }
-        if (to > from) add(edging, [from, -line(from)], [to, -line(to)], least)
+        if (to > from) add(edging, [from, inside - line(from)], [to, inside - line(to)], least)
       }
       const stops = gates.slice().sort((a, b) => a[0] - b[0])
       let from = left + 0.05
       for (const [g0, g1] of [...stops, [right - 0.05, right] as Vec2]) {
-        const to = Math.min(g0, right - 0.05)
+        const to = Math.min(g0, right - 0.05) - askew
         if (to > from) edge(from, to)
-        from = Math.max(from, g1)
+        from = Math.max(from, g1 + askew)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
       const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
       const half = thickness[divider] / 2 + 0.03
-      const stop = (u: number) => {
-        const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
-        return -(near ? near.out + 0.45 : 0.9)
-      }
       for (const t of [0, 1]) {
         if (t && beside[1].next) continue
+        if (options.flank && !p.joined[t]) continue
         const u = t ? right - half : left + half
         if (gates.some(([g0, g1]) => u > g0 - half && u < g1 + half)) continue
         const beyond = inLine.find(({ at: [l, r] }) => l < u + half && r > u - half)
         const front = beyond ? beyond.at[3] : -line(u) + thickness[edging] / 2
         add(divider, [u, front + 0.02], [u, stop(u)], 0.8)
       }
+    }
+    const { flank } = options
+    for (const t of flank ? [0, 1] : []) {
+      const half = thickness[flank!] / 2 + 0.01
+      if (p.joined[t] || beside[t].gap < half * 2) continue
+      const u = t ? right - half : left + half
+      const start = edging ? thickness[edging] / 2 + 0.02 : 0
+      add(flank!, [u, start - line(u)], [u, beside[t].whole ? stop(u) : depth], 0.8)
     }
     // One boarded gate across the whole passage, level with the house which
     // stands further back. The home on the left of the passage builds it.
@@ -1305,6 +1430,26 @@ const rect = (u0: number, u1: number, v0: number, v1: number): Vec2[] => [
   [u1, v1],
   [u0, v1],
 ]
+
+/** Posts of an open part: one in each corner and more along the sides, at most 3.1 m apart. */
+export function carportPosts(ring: Vec2[]): Vec2[] {
+  const { u0, u1, v0, v1 } = bounds(ring)
+  const inset = 0.12
+  const [l, r, f, k] = [u0 + inset, u1 - inset, v0 + inset, v1 - inset]
+  const along = r - l > k - f
+  const n = Math.max(1, Math.ceil((along ? r - l : k - f) / 3.1))
+  return Array.from({ length: n + 1 }, (_, i) => i / n).flatMap((t): Vec2[] =>
+    along
+      ? [
+          [l + t * (r - l), f],
+          [l + t * (r - l), k],
+        ]
+      : [
+          [l, f + t * (k - f)],
+          [r, f + t * (k - f)],
+        ]
+  )
+}
 
 type Solid = Feature & { height: number }
 /** Solid pieces of one home outside its surveyed outline, as four corners and a height. */
@@ -1351,19 +1496,21 @@ export function homeSolids(p: HomePlan) {
       2.6
     )
   }
-  if (options.porch === 'glazed')
-    guard(
-      'porch',
-      rect(p.door - porchBox.wide / 2, p.door + porchBox.wide / 2, -porchBox.out, 0),
-      porchBox.high
-    )
-  // Added parts follow the wings of the outline and are guarded below.
-  if (options.fill || options.stretch)
+  if (options.porch === 'glazed') guard('porch', rect(...porchSides(p), -porchBox.out, 0), porchBox.high)
+  if (options.fill || options.stretch || options.setBack)
+    // The added parts follow below.
     [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring, wing }, i) => {
       if (ring.length) guard(i ? 'main-' + i : 'main', ring, wing?.eaves ?? p.eaves)
     })
+  if (options.porch === 'cheeks')
+    porchCheeks(p).forEach(([l, r], i) => guard('cheek-' + i, rect(l, r, -cheeks.out, 0), cheeks.high))
   options.add?.forEach(({ at: [l, r, f, k], wing }, i) => {
-    if (!explain(wing).open) guard('wing-' + i, rect(l, r, f, k), explain(wing).eaves)
+    const { open, posts, eaves } = explain(wing)
+    if (!open) guard('wing-' + i, rect(l, r, f, k), eaves)
+    else if (posts)
+      carportPosts(rect(l, r, f, k)).forEach(([u, v], j) =>
+        guard('post-' + i + '-' + j, rect(u - 0.07, u + 0.07, v - 0.07, v + 0.07), open)
+      )
   })
   return solids
 }
@@ -1383,6 +1530,7 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
   const near = around(plans)
   const walls = gridOf(wallSegments(), near)
   join(plans, walls)
+  pair(plans)
   for (const p of plans)
     if (p.options.porch !== 'passage' && !/garage|none/.test(p.options.doorStyle ?? ''))
       for (const { centre, wide, storeys } of frontBays(p))

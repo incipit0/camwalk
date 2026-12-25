@@ -18,6 +18,8 @@ import {
 import { paintHobartTrees } from './hobartTrees'
 import { burleighStands, parkedCars } from './parkingPlan'
 import { paintVerge } from './verges'
+import { forecourt, paintPark } from './vineryPark'
+import { parkRoad } from './vineryParkPlan'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -53,7 +55,7 @@ function templates() {
 }
 let panels: ReturnType<typeof templates> | undefined
 
-export function parkedCar(k: Kit, car: Car) {
+export function parkedCar(k: Kit, car: Pick<Car, 'centre' | 'yaw' | 'scale' | 'height' | 'paint'>) {
   const {
     centre: [x, z],
     yaw,
@@ -111,6 +113,10 @@ export function streetParking(k: Kit, id: string, index: number) {
   // Trees and verges are anchored to the same stretch of the road as the cars.
   paintVerge(k, id, index)
   paintHobartTrees(k, id, index)
+  if (id === parkRoad.id && index === parkRoad.segment) {
+    paintPark(k)
+    parkedCar(k, forecourt)
+  }
   const cars = byWay.get(id)
   for (const car of cars ?? []) if (car.segment === index) parkedCar(k, car)
   paintVerges(k, id, index)

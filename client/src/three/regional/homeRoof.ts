@@ -284,8 +284,13 @@ const runsOn = ({ main, wings }: HomePlan, edge: Edge) =>
     })
   )
 
-/** A flat part thinner than this is a garden wall. */
-const garden = 0.4
+/** A thin flat part is a garden wall, unless its long side stands against the house. */
+const gardenWall = ({ ring, edges }: Block) => {
+  const { u0, u1, v0, v1 } = bounds(ring)
+  const thin = 0.4
+  const leans = edges.some((e) => e.covers.some((c) => !c.joined && c.to - c.from > thin))
+  return Math.min(u1 - u0, v1 - v0) < thin && !leans
+}
 /** Coping a finger's breadth proud of the wall, in its own brick or in the colour named as trim or cover. */
 function paintCoping(k: Kit, plan: HomePlan, { ring, planes, wing }: Block) {
   const { u0, u1, v0, v1 } = bounds(ring)
@@ -373,10 +378,7 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   const trim = wing?.trim ?? options.trim ?? '#e9e8e1',
     gutter = wing?.trim ?? options.gutter ?? '#dedcd5'
   const flatRoof = block.planes.length === 1 && Math.hypot(block.planes[0][0], block.planes[0][1]) < 0.02
-  if (wing && flatRoof) {
-    const { u0, u1, v0, v1 } = bounds(block.ring)
-    if (Math.min(u1 - u0, v1 - v0) < garden) return paintCoping(k, plan, block)
-  }
+  if (wing && flatRoof && gardenWall(block)) return paintCoping(k, plan, block)
   const cover = wing?.cover ?? (flatRoof && !wing?.glazed ? 'felt' : (options.cover ?? 'plain'))
   const parts = slopes(plan, block)
   if (wing?.glazed)
@@ -395,7 +397,10 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
     }
   }
   for (const { p, q, edge, out } of eavesLine(block, overhangs(plan, block))) {
-    if (joinedEdge(edge)) continue
+    if (joinedEdge(edge)) {
+      if (edge.bare && !far) bareVerge(k, block, edge, edge.bare, trim)
+      continue
+    }
     if (block !== plan.main && out === 0) continue
     const tops = wallTop(block.planes, { p, q })
     alongEdge(k, p, q, (length) => {
@@ -446,33 +451,32 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
       }
       if (block === plan.main && runsOn(plan, edge)) return
       // Barge boards or a mortared verge up each slope of the gable.
-      for (let i = 1; i < tops.length; i++) {
-        const [x0, y0] = tops[i - 1],
-          [x1, y1] = tops[i]
-        const d = Math.hypot(x1 - x0, y1 - y0)
-        if (d < 0.1) continue
-        k.box(
-          (x0 + x1) / 2,
-          (y0 + y1) / 2 - 0.085,
-          -0.035,
-          d,
-          0.17,
-          0.07,
-          trim,
-          0,
-          0,
-          Math.atan2(y1 - y0, x1 - x0)
-        )
-      }
+      vergeBoards(k, tops, -0.035, trim)
     })
   }
+}
+function vergeBoards(k: Kit, tops: Vec2[], z: number, trim: string) {
+  for (let i = 1; i < tops.length; i++) {
+    const [x0, y0] = tops[i - 1],
+      [x1, y1] = tops[i]
+    const d = Math.hypot(x1 - x0, y1 - y0)
+    if (d < 0.1) continue
+    k.box((x0 + x1) / 2, (y0 + y1) / 2 - 0.085, z, d, 0.17, 0.07, trim, 0, 0, Math.atan2(y1 - y0, x1 - x0))
+  }
+}
+/** Verge over the stretch of a party wall which stands free in front of the next house. */
+function bareVerge(k: Kit, block: Block, { p, q }: Edge, [from, to]: Vec2, trim: string) {
+  const long = Math.hypot(q[0] - p[0], q[1] - p[1])
+  const at = (t: number): Vec2 => [p[0] + ((q[0] - p[0]) * t) / long, p[1] + ((q[1] - p[1]) * t) / long]
+  const [a, b] = [at(from), at(to)]
+  alongEdge(k, a, b, () => vergeBoards(k, wallTop(block.planes, { p: a, q: b }), 0.055, trim))
 }
 /** Brick stack from below the roof to its pots, with its long side along V. */
 export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: number, pots: number) {
   const { options, far, seed } = plan
   const wall = coat(options.stackWall ?? options.wall ?? 'brick')
   const wide = 0.56,
-    long = Math.max(0.62, Math.min(1.75, 0.34 + pots * 0.26))
+    long = options.stackLong ?? Math.max(0.62, Math.min(1.75, 0.34 + pots * 0.26))
   // Reach below the lowest slope around the stack, in a valley too.
   const around = [-1, 1].flatMap((s) =>
     [-1, 1].map((t) => roofHeight(plan.main.planes, [u + (s * wide) / 2, v + (t * long) / 2]))
@@ -682,10 +686,15 @@ export function paintLoft(k: Kit, plan: HomePlan) {
       r = Math.min(spans[0][1], spans[1][1]) - 0.2 - half
     return l > r ? undefined : Math.max(l, Math.min(r, wish))
   }
-  if (loft.includes('light')) {
+  const lights = loft.includes('lights')
+    ? [0.17, 0.83]
+    : loft.includes('light')
+      ? [plan.side > 0 ? 0.36 : 0.64]
+      : []
+  for (const f of lights) {
     const at = 0.62 * top,
       half = 0.57 * Math.cos(pitch)
-    const u = room(at - half, at + half, 0.42, plan.side > 0 ? wide * 0.36 : wide * 0.64)
+    const u = room(at - half, at + half, 0.42, wide * f)
     if (u !== undefined)
       slope(u, 0.62, () => {
         k.box(0, 0.03, 0, 0.84, 1.14, 0.09, '#4a4643', lean)

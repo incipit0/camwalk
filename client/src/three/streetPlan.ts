@@ -22,6 +22,7 @@ import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
 import { lichfieldFurniture } from './regional/lichfieldPlan'
+import { vineryEdges } from './regional/vineryPlan'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -334,6 +335,7 @@ export const regionalFurniture = [
   ...lichfieldFurniture,
   ...millVineryEdges,
   ...hobartEdges,
+  ...vineryEdges,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),

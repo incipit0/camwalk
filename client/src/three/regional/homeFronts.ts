@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { coat, dim, face, flat, panel, shaded, sheet, type Coat, type Point } from './homeFinish'
-import { bayRing, porchBox, type HomePlan, type PlacedBay } from './homePlan'
+import { bayRing, cheeks, porchBox, porchCheeks, porchSides, type HomePlan, type PlacedBay } from './homePlan'
 import { alongEdge, bayRoof, gablet, tiles } from './homeRoof'
 import type { DoorStyle } from './homeTypes'
 
@@ -16,6 +16,8 @@ const rooms = [
   'glass:#3d4a57',
   'glass:#767a76',
 ]
+/** Height of a painted foot over the datum. */
+export const plinthHigh = 0.38
 export const room = (n: number) => rooms[Math.abs(Math.floor(n)) % rooms.length]
 const white = '#f0efea'
 const lead = '#6b6e70'
@@ -357,8 +359,10 @@ function leaf(
       )
     return
   }
-  const beside = w > 1.3 ? w - 1.02 : 0
-  const door = Math.min(0.86, w - 0.12)
+  // A wide boarded door is a pair of leaves and has no window beside it.
+  const pair = style === 'plank' && w > 1.3
+  const beside = w > 1.3 && !pair ? w - 1.02 : 0
+  const door = pair ? w - 0.12 : Math.min(0.86, w - 0.12)
   const cx = x + (plan.side >= 0 ? -1 : 1) * (beside / 2)
   if (far) {
     k.box(x, y + high / 2, z + 0.02, w, high, 0.05, frame)
@@ -400,10 +404,21 @@ function leaf(
       sunk(s * 0.19 - 0.12, s * 0.19 + 0.12, 0.2, 0.78)
       sunk(s * 0.19 - 0.12, s * 0.19 + 0.12, 0.95, 1.45)
     }
-  } else if (style === 'plank')
-    for (let i = -2; i < 3; i++)
-      sheet(k, cx + i * 0.15 - 0.006, cx + i * 0.15 + 0.006, y + 0.05, y + tall - 0.05, front, dim(paint, 0.6))
-  else
+  } else if (style === 'plank') {
+    const joints = pair ? Math.round(door / 0.3) : 2
+    for (let i = -joints; i <= joints; i++) {
+      const half = pair && !i ? 0.012 : 0.006
+      sheet(k, cx + i * 0.15 - half, cx + i * 0.15 + half, y + 0.05, y + tall - 0.05, front, dim(paint, 0.6))
+    }
+    if (pair) {
+      // Strap hinges and a hasp in place of a letter plate.
+      for (const s of [-1, 1])
+        for (const h of [0.3, tall - 0.3])
+          k.box(cx + s * (door / 2 - 0.24), y + h, front + 0.006, 0.46, 0.05, 0.014, '#3a3c3d')
+      k.box(cx, y + 1.05, front + 0.012, 0.16, 0.05, 0.026, '#3a3c3d')
+      return
+    }
+  } else
     for (const s of [-1, 1]) {
       sunk(s * 0.19 - 0.12, s * 0.19 + 0.12, 0.2, 0.82)
       if (seed % 2) pane(s * 0.19 - 0.1, s * 0.19 + 0.1, 1.05, 1.78)
@@ -599,6 +614,25 @@ export function paintPorch(k: Kit, plan: HomePlan, threshold: number) {
     if (!far) for (const s of [-1, 1]) k.box(door + s * 0.58, y - 0.2, 0.17, 0.05, 0.42, 0.05, trim, -0.72)
     return
   }
+  if (porch === 'cheeks') {
+    // The brick of the house runs on round both side walls under one slab.
+    const brick = coat(options.sides ?? options.wall ?? 'brick')
+    const { out, high } = cheeks
+    const sides = porchCheeks(plan)
+    for (const [l, r] of sides) {
+      const ring: Vec2[] = [
+        [l, 0],
+        [l, out],
+        [r, out],
+        [r, 0],
+      ]
+      for (let i = 1; i < ring.length; i++)
+        onFacet(k, ring[i - 1], ring[i], (w) => panel(k, 0, w, threshold - 0.35, threshold + high, 0, brick, l))
+    }
+    const [l, r] = [sides[0][0] - 0.08, sides[1][1] + 0.08]
+    k.box((l + r) / 2, threshold + high + 0.08, (out + 0.12) / 2, r - l, 0.16, out + 0.12, slab)
+    return
+  }
   if (porch === 'canopy') {
     // Over the door and on to the end of the ground-floor window.
     const windows = (options.lower ?? []).map(([at, w]): Vec2 => {
@@ -667,8 +701,11 @@ export function paintPorch(k: Kit, plan: HomePlan, threshold: number) {
     return
   }
   if (porch === 'glazed') {
-    const { wide: w, out, high } = porchBox
-    const base = coat(seed % 2 ? (options.wall ?? 'brick') : 'render')
+    const { out, high } = porchBox
+    const [l, r] = porchSides(plan)
+    const door = (l + r) / 2,
+      w = r - l
+    const base = coat(options.porchBase ?? (seed % 2 ? (options.wall ?? 'brick') : 'render'))
     const frame = options.frame ?? white
     if (far) {
       k.box(door, threshold + high / 2, out / 2, w, high, out, frame)
@@ -812,6 +849,7 @@ export function paintBay(
     }
     onFacet(k, line[i - 1], line[i], (l) => {
       let y = oriel ? heads.foot : ground - 0.25
+      if (options.plinth && !oriel) panel(k, 0, l, y, plinthHigh, 0.014, coat(options.plinth))
       bands.forEach(([sill, topOf], n) => {
         const paint = n || oriel ? apron : foot
         panel(k, 0, l, y, sill, 0, paint, line[i - 1][0], n ? 1 : 0.84, 1)
