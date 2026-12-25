@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Hazell Street entrance",
+      "source": "https://www.rocktownsend.co.uk/community-projects/mill-road-community-centre-cambridge"
+    },
+    {
+      "name": "South balconies",
+      "source": "https://www.rocktownsend.co.uk/residential-projects/phase-2-mill-road-cambridge"
+    }
+  ],
+  "issues": [
+    "Heights are scaled from the published section, to about 0.5 m.",
+    "Some upper windows on Hazell Street are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

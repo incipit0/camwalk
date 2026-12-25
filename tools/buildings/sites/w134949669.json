@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "White Swan",
+      "address": "107–109 Mill Road, Cambridge",
+      "source": "https://capturingcambridge.org/projects/sturton-town/kingston-street/",
+      "windows": "The September 2021 view shows the Kingston Street side with sashes, a side door and a blocked opening under dark lintels, three upper sashes, deep eaves and two brick stacks."
+    }
+  ],
+  "issues": [
+    "The model uses the teal ground floor and fascia with cream letters seen in October 2023 in place of the earlier cream and maroon.",
+    "The Mill Road front was not photographed closely. Its central door, wide windows and upper sashes are estimates.",
+    "The openings on the Kingston Street side are placed by perspective from one photograph.",
+    "The tall plain wall and lean-to north of the outline are drawn with the street."
+  ],
+  "lastVerified": "2026-12-25"
+}
