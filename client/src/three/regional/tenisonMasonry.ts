@@ -453,9 +453,8 @@ export function stack(
     const t = ((i + 0.5) / pots - 0.5) * ((along ? d : w) - 0.06)
     const u = x + (along ? 0 : t),
       v = z + (along ? t : 0)
-    k.cyl(u, top + 0.25, v, 0.092, 0.11, 0.42, clay, 10)
-    k.cyl(u, top + 0.45, v, 0.115, 0.115, 0.055, clay, 10)
-    k.cyl(u, top + 0.479, v, 0.08, 0.08, 0.006, '#2c2623', 10)
+    k.cyl(u, top + 0.25, v, 0.092, 0.11, 0.42, clay, 8)
+    k.cyl(u, top + 0.45, v, 0.115, 0.115, 0.055, clay, 8)
   }
 }
 
@@ -491,10 +490,11 @@ export function hedge(
           d * 0.36,
           'grass:' + core
         )
-        spray(k, random, [x, top - 0.14, z], 0.4, leafy, 9)
+        spray(k, random, [x - 0.14, top - 0.1, z + 0.1], 0.25, leafy, 9)
+        spray(k, random, [x + 0.16, top - 0.1, z - 0.12], 0.25, leafy, 7)
         for (const s of [-1, 1])
           for (const y of [0.3, 0.58, 0.82])
-            spray(k, random, [x + random(0.3) - 0.15, top * y, z + s * d * 0.34], 0.4, leafy, 4)
+            spray(k, random, [x + random(0.3) - 0.15, top * y, z + s * d * 0.36], 0.29, leafy, 5)
       })
     }
   })
