@@ -38,6 +38,8 @@ export type Wing =
       garage?: boolean
       /** Garage door, where it differs from the front door. */
       paint?: Hex
+      /** Edge of the roof or coping of a free-standing wall. */
+      trim?: Hex
       /** Doors and windows of single walls. The other walls get their own. */
       walls?: Partial<Record<Face, WallPlan>>
     }

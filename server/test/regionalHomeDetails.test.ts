@@ -6,6 +6,7 @@ import { coat, type Point } from '../../client/src/three/regional/homeFinish'
 import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
 import { frontBays, homeSolids, planHomes } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
+import { paintRoof } from '../../client/src/three/regional/homeRoof'
 import { bayHeads, openings } from '../../client/src/three/regional/suburbanHome'
 
 // Three terraced homes in one outline on Vinery Road.
@@ -124,4 +125,17 @@ test('A squared outline with a rear wing and an added part is guarded once a pie
     ['main-1', 2.7],
     ['wing-0', 2.4],
   ])
+})
+
+test('A free-standing wall has a coping of its own', () => {
+  const edges = (trim?: `#${string}`) => {
+    const [plan] = terrace({
+      trim: '#2b2d2f',
+      gutter: '#2b2d2f',
+      add: [{ at: [-3, -2.8, -4, -1], wing: { eaves: 1.1, trim } }],
+    })
+    return new Set(boxes((k) => paintRoof(k, plan, plan.wings.at(-1)!)).map((b) => b.tint))
+  }
+  assert.deepEqual([...edges()], ['#2b2d2f'])
+  assert.deepEqual([...edges('#8f8675')], ['#8f8675'])
 })
