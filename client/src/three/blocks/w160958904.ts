@@ -1,0 +1,16 @@
+import { gatehouse, laterRange, plan } from '../regional/newnhamGate'
+import type { BuildingDetail } from './types'
+
+const model: BuildingDetail = {
+  id: 'w160958904',
+  name: 'Pfeiffer Arch',
+  view: [-574, 486, -602, 480.5, 8],
+  mass(k) {
+    plan(k, () => {
+      gatehouse(k)
+      laterRange(k, -6.98, 5.55, -20, -7.35, 4, true)
+    })
+    return true
+  },
+}
+export default model

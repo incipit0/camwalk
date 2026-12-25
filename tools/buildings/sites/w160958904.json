@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Pfeiffer Arch, Newnham College",
+      "address": "Newnham College, Sidgwick Avenue, Cambridge CB3 9DF",
+      "source": "https://commons.wikimedia.org/wiki/File:Pfeiffer_Arch.JPG",
+      "windows": "The view of 12 April 2008 shows the east front from Newnham Walk: two turrets with three windows on each floor, three round-headed lights on each floor over the arch, the closed gates and the college plaque. Sebastian Ballard’s view of 14 April 2008 shows the lead domes, the ovals on the taller stair turret, its vane and the pantiled roof. Victuallers’ close view of 9 March 2017 shows the scrolled foliage and the memorial shields on the gates. The west front follows the view of 12 April 2008 across the lawn. The listing gives the architect, the dates and the materials. https://commons.wikimedia.org/wiki/File:Pfeiffer_Arch_-_Newnham_College_-_geograph.org.uk_-_783145.jpg https://commons.wikimedia.org/wiki/File:Gates_detail_at_Newnham_College.jpg https://commons.wikimedia.org/wiki/File:Old_Hall.JPG https://britishlistedbuildings.co.uk/101125506-pfeiffer-building-cambridge-newnham-ward"
+    }
+  ],
+  "issues": [
+    "The mapped line between this outline and Old Hall runs through the middle of the arch. This model draws the complete gatehouse, including both south turrets, and Old Hall leaves it out.",
+    "The range north of the arch and the link to the south were rebuilt by Buckland and Haywood in 1948–50. The storeys and dormers follow distant views, and the north end is an estimate. https://www.british-history.ac.uk/vch/cambs/vol3/pp493-495",
+    "Heights follow the 2022 surface where it is clear. The storey levels and the sizes of windows, mouldings and chimney stacks are scaled from photographs. The carved panels, keystones and cartouches are simplified.",
+    "One account calls the gates bronze and another wrought iron. They are drawn shut in the weathered grey-green seen in 2008. The scrolls are simplified, and the Latin inscription round each shield is left out. https://www.countrylife.co.uk/architecture/arhictecture-for-education-newnham-college-cambridge-university-227288",
+    "The passage is open to view but cannot be walked. The creeper on the north side of the arch in 2008 is not drawn."
+  ]
+}
