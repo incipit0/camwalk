@@ -111,6 +111,7 @@ export default {
             at: [4.9, 10.1, 15.2, 20.4, 25.7, 30.3, 34.9, 40.8],
             each: {
               0: {
+                flank: 'wall',
                 sides: gable,
                 quoins: gable,
                 paint: '#e8e7e1',
@@ -240,6 +241,7 @@ export default {
           'w132820882',
           'R',
           {
+            flank: 'wall',
             wall: 'gault:#6f6450',
             porch: 'round',
             keystone: true,

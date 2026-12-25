@@ -16,8 +16,8 @@ import {
   type Point,
 } from '../life/vehiclePanels'
 import { paintHobartTrees } from './hobartTrees'
+import { paintLimes } from './limes'
 import { burleighStands, parkedCars } from './parkingPlan'
-import { paintVerge } from './verges'
 import { forecourt, paintPark } from './vineryPark'
 import { parkRoad } from './vineryParkPlan'
 
@@ -111,7 +111,7 @@ for (const car of parkedCars) {
 /** Everything a street file puts beside its kerbs. */
 export function streetParking(k: Kit, id: string, index: number) {
   // Trees and verges are anchored to the same stretch of the road as the cars.
-  paintVerge(k, id, index)
+  paintLimes(k, id, index)
   paintHobartTrees(k, id, index)
   if (id === parkRoad.id && index === parkRoad.segment) {
     paintPark(k)

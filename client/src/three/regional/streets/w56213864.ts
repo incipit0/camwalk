@@ -38,7 +38,7 @@ export default {
   // https://www.geograph.org.uk/photo/7781379 (25 May 2024, east side)
   // https://www.geograph.org.uk/photo/7321153 (25 October 2022, west side)
   // The survey also has a dense tree in a garden on each side, which are left out.
-  trees: [
+  limes: [
     [2, 56.8, 6.4, 11],
     [2, 25.3, 6.4, 9.5],
     [1, 182.1, 6.4, 9.5],

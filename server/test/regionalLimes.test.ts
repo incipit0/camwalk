@@ -5,14 +5,14 @@ import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { footWidth, streets } from '../../client/src/three/regional/roadSection'
 import { studies } from '../../client/src/three/regional/streetStudies'
-import { paintVerge, vergeTrees } from '../../client/src/three/regional/verges'
+import { paintLimes, limes } from '../../client/src/three/regional/limes'
 import { nearest, roadWidth } from '../../client/src/three/streetPlan'
 
 test('Trees of a street file stand on its verges, out of reach and clear of roads and walls', () => {
-  const named = [...studies.values()].reduce((n, { trees }) => n + (trees?.length ?? 0), 0)
+  const named = [...studies.values()].reduce((n, { limes: rows }) => n + (rows?.length ?? 0), 0)
   assert.ok(named > 20)
-  assert.equal(vergeTrees.length, named)
-  for (const { way, at, height } of vergeTrees) {
+  assert.equal(limes.length, named)
+  for (const { way, at, height } of limes) {
     const about = way + ' tree at ' + at.map(Math.round)
     assert.ok(height > 3 && height < 20, about)
     // Navigation does not know these trunks.
@@ -50,7 +50,7 @@ test('Each tree is drawn once, with its stretch of the road, and stays light', (
     count += 4 * (a[7] ?? 12)
     cyl.apply(k, a)
   }
-  for (const f of region.roads) for (let i = 1; i < f.points.length; i++) paintVerge(k, f.id, i - 1)
-  assert.deepEqual(stems.sort(), vergeTrees.map((t) => t.at.join()).sort())
-  assert.ok(count / vergeTrees.length < 2800, 'each has ' + count / vergeTrees.length)
+  for (const f of region.roads) for (let i = 1; i < f.points.length; i++) paintLimes(k, f.id, i - 1)
+  assert.deepEqual(stems.sort(), limes.map((t) => t.at.join()).sort())
+  assert.ok(count / limes.length < 2800, 'each has ' + count / limes.length)
 })

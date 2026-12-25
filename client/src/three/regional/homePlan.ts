@@ -473,7 +473,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const slices =
       Array.isArray(rear) && Array.isArray(rear[0]) ? (rear as [number, Wing | false][]) : undefined
     for (const wing of [
-      ...(slices?.map((slice) => slice[1]) ?? [rear as Wing | undefined]),
+      ...(slices?.map((slice) => slice[1]) ?? [rear as Wing | false | undefined]),
       o.side,
       o.front,
       ...(o.add?.map((part) => part.wing) ?? []),
@@ -620,19 +620,19 @@ function drafts(
     const low = options.side ?? 2.5
     if (main[0] > -Infinity) {
       body = cut(body, [1, 0, -main[0]])
-      if (!options.yard) wing(cut(middle, [-1, 0, main[0]]), 'left', low)
+      if (low !== false) wing(cut(middle, [-1, 0, main[0]]), 'left', low)
     }
     if (main[1] < Infinity) {
       body = cut(body, [-1, 0, main[1]])
-      if (!options.yard) wing(cut(middle, [1, 0, -main[1]]), 'right', low)
+      if (low !== false) wing(cut(middle, [1, 0, -main[1]]), 'right', low)
     }
     if (front === 0) wingsAt('front', -Infinity, 0, options.front ?? 2.7)
-    if (back < Infinity && !options.yard) {
+    if (back < Infinity) {
       const { rear } = options
       const slices: [number, Wing | false][] =
         Array.isArray(rear) && Array.isArray(rear[0])
           ? (rear as [number, Wing | false][])
-          : [[Infinity, (rear as Wing | undefined) ?? (end - depth < 3.2 ? [2.4, 3.3] : 2.7)]]
+          : [[Infinity, (rear as Wing | false | undefined) ?? (end - depth < 3.2 ? [2.4, 3.3] : 2.7)]]
       let from = depth
       slices.forEach(([deep, about], j) => {
         const to = j === slices.length - 1 ? Infinity : from + deep
@@ -1398,10 +1398,13 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     const { flank } = options
     for (const t of flank ? [0, 1] : []) {
       const half = thickness[flank!] / 2 + 0.01
-      if (p.joined[t] || beside[t].gap < half * 2) continue
+      if (p.joined[t]) continue
       const u = t ? right - half : left + half
+      if (gates.some(([g0, g1]) => u > g0 - half && u < g1 + half)) continue
       const start = edging ? thickness[edging] / 2 + 0.02 : 0
-      add(flank!, [u, start - line(u)], [u, beside[t].whole ? stop(u) : depth], 0.8)
+      // An end wall at the footway itself leaves the front garden to close.
+      const back = beside[t].gap < half * 2 ? -0.02 : beside[t].whole ? stop(u) : depth
+      add(flank!, [u, start - line(u)], [u, back], 0.8)
     }
     // One boarded gate across the whole passage, level with the house which
     // stands further back. The home on the left of the passage builds it.

@@ -177,12 +177,13 @@ export type HomeOptions = {
    * `corner` keeps to the free end of the house instead.
    */
   pipes?: 'stack' | 'corner'
-  /** One wing, or slices behind each other as [depth, wing]. `false` leaves a slice as open ground. */
-  rear?: Wing | [deep: number, wing: Wing | false][]
-  side?: Wing
+  /**
+   * What stands on the outline behind and beside the main roof: one wing, or slices behind each
+   * other as [depth, wing]. `false` leaves open ground. Parts under `add` still stand on it.
+   */
+  rear?: Wing | false | [deep: number, wing: Wing | false][]
+  side?: Wing | false
   front?: Wing
-  /** Leave the outline beside and behind the main block as open ground. Parts under `add` still stand. */
-  yard?: boolean
   /** Metres which the home really stands behind its outline. It ends at `depth`. */
   setBack?: number
   /** Square off an outline with a set-back which is not there. */
@@ -247,16 +248,16 @@ export type HomeOptions = {
   sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
+  /** The head of the windows over the front door too. Two doors side by side share a flat one. */
+  doorLintel?: boolean
+  /** A head of its own over the front door, in one line from the bay to the party wall. */
+  doorHead?: Finish
   /** Bricks toothed into the wall down both sides of the front windows. */
   jambs?: Finish
-  /** The same head over the front door. Two doors side by side share a flat one. */
-  doorLintel?: boolean
   /** Heads with a gentle arch along their top. */
   camber?: boolean
   /** Block at the top of the ring over a `round` door. */
   keystone?: boolean
-  /** Flat lintel over the front door, from the bay to the party wall. Doors side by side share it. */
-  doorHead?: Finish
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number
@@ -273,7 +274,10 @@ export type HomeOptions = {
   garden?: Edging
   /** Between two front gardens. A board fence beside walls and railings, otherwise as `garden`. */
   divider?: Exclude<Edging, 'open' | 'none' | 'paved'>
-  /** Boundary down each open side, also beside an open front. At a corner it runs to the back of the house. */
+  /**
+   * Boundary down each open side, also beside an open front. At a corner it runs to the back of
+   * the house, or to its front where the end wall stands at the footway.
+   */
   flank?: Exclude<Edging, 'open' | 'none' | 'paved'>
   /**
    * Side drive, front parking or a path only. `full` paves the whole front and

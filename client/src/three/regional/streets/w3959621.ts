@@ -81,7 +81,8 @@ export default {
               },
             ],
             // Open ground behind the new pair.
-            yard: true,
+            side: false,
+            rear: false,
             fences: [
               ['fence', [5.5, 10.76], [5.53, 15.42], 1.85, '#84735c'],
               ['fence', [5.53, 15.42], [-2.5, 15.42], 1.85, '#84735c'],

@@ -9,7 +9,7 @@ import yard from '../../client/src/three/blocks/w690792120'
 import house from '../../client/src/three/blocks/w132854414'
 import foundry from '../../client/src/three/blocks/w905010882'
 import { Kit } from '../../client/src/three/kit'
-import { toWorld } from '../../client/src/three/regional/homePlan'
+import { homePlans, toWorld } from '../../client/src/three/regional/homePlan'
 import {
   almshouses as edges,
   frameOf,
@@ -78,6 +78,25 @@ test('The corner gardens of 318 and 334 Mill Road leave the side pavements open'
       const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
       assert.ok(streetClear(x, z, 0.33), `${x} ${z}`)
     }
+})
+
+test('The front walls at the corner of Hobart Road turn in at the gables', () => {
+  for (const [id, out] of [
+    ['w132820882', 1],
+    ['w132815660', -1],
+  ] as const) {
+    const [plan] = homePlans.get(id)!
+    const { frame, wide, depth, garden } = plan
+    const end = out > 0 ? wide : 0
+    // The front wall and one low return in line with the gable, clear of the gate.
+    const returns = garden!.items.filter(({ a, b }) => a[0] === b[0] && Math.abs(a[0] - end) < 0.2)
+    assert.equal(returns.length, 1, id)
+    assert.ok(returns[0].kind === 'wall' && Math.abs(returns[0].b[1]) < 0.1, id)
+    // The footway of the side street is as wide beside the garden as beside the house.
+    for (const u of [0.4, 0.9])
+      for (let v = -3; v < depth; v += 0.25)
+        assert.ok(streetClear(...toWorld(frame, [end + out * u, v]), 0.33), [id, u, v].join())
+  }
 })
 
 test('The wall, the trees and the posts of Vinery Road stand behind or beside an open pavement', () => {

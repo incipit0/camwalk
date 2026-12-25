@@ -142,10 +142,11 @@ test('A free-standing wall has a coping of its own', () => {
   assert.deepEqual([...edges('#8f8675')], ['#8f8675'])
 })
 
-test('A fence stands where the street file puts it, and `yard` leaves the rest of the outline open', () => {
+test('A fence stands where the street file puts it, and the rest of the outline can stay open', () => {
   const [usual] = terrace()
   const [home] = terrace({
-    yard: true,
+    side: false,
+    rear: false,
     fences: [
       ['fence', [0.1, 8], [0.1, 12], 1.7, '#694a3e'],
       ['wall', [1, 12], [4, 12]],
