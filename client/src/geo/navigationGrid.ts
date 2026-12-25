@@ -44,6 +44,9 @@ type Scratch = {
   gate?: boolean
 }
 const maxScore = 2147483647
+// Cells in a corner cut off by a parked car, and in the largest walled yard.
+const corner = 40,
+  yard = 400
 
 export function navigationGrid() {
   const tiles: Uint8Array[] = new Array(cols * rows)
@@ -155,7 +158,7 @@ export function navigationGrid() {
     if (fit === undefined) return true
     return fit ? streetClear(...fit, 0.55) : streetClear(xAt(id), zAt(id), 0.55)
   }
-  function snap([x, z]: Vec2, landing = false, feet?: number, skip?: Set<number>) {
+  function snap([x, z]: Vec2, landing = false, feet?: number, skip?: Set<number>, limit = corner) {
     if (!withinCity(x, z)) return -1
     // Resolve the floor at the actual pin before rounding it to the grid.
     // Beside a rail the closest cell can be on the other side of a deck,
@@ -198,7 +201,7 @@ export function navigationGrid() {
               continue
           }
           if (cellCost(id, cells(n), k) && (!landing || clearLanding(id))) {
-            const shut = skip && pocket(id)
+            const shut = skip && pocket(id, limit)
             if (shut) {
               shut.forEach((other) => skip.add(other))
               continue
@@ -235,20 +238,28 @@ export function navigationGrid() {
   }
 
   // The few cells between a garden wall and a parked car, or in a small front
-  // garden, can be cut off although a walker still fits through. List them if
-  // they are no more than a pocket.
-  function pocket(from: number) {
-    if (from >= count || !besideWall(point(from))) return
+  // garden, can be cut off although a walker still fits through. A yard behind
+  // shut gates is cut off altogether. List the cells if there are no more than
+  // the limit and one of the newer walls stands beside them.
+  const open = new Set<number>()
+  function pocket(from: number, limit: number) {
+    if (from >= count) return
     const seen = new Set([from])
     for (const id of seen) {
-      if (seen.size > 40) return
+      if (open.has(id)) return
+      if (seen.size > limit) {
+        if (limit === yard) seen.forEach((other) => open.add(other))
+        return
+      }
       edges.forEach((edge, dir) => {
         const to = id + edge
         if (seen.has(to) || (dir > 3 && !openDiagonal(id, to))) return
-        if (cellCost(to, cells(tile(to)), index(to))) seen.add(to)
+        if (!cellCost(to, cells(tile(to)), index(to))) return
+        if ((centres.has(id) || centres.has(to)) && crossesWall(point(id), point(to))) return
+        seen.add(to)
       })
     }
-    return seen
+    return [...seen].some((id) => besideWall(point(id))) ? seen : undefined
   }
 
   // The map replans every few metres. Reuse the remaining turns only when
@@ -266,11 +277,18 @@ export function navigationGrid() {
     if (src < 0 || dest < 0) return []
     const path = search(start, end, src, dest)
     if (path.length) return path
-    // Leave out a pocket at either end and try the next cell once.
-    const [a, b] = [[start, src, fromY] as const, [end, dest, toY] as const].map(([pin, id, y]) => {
-      const shut = pocket(id)
-      const next = shut ? snap(pin, false, y, shut) : id
-      return next < 0 || Math.hypot(point(next)[0] - pin[0], point(next)[1] - pin[1]) > 5 ? id : next
+    // Leave out a pocket at either end and try the next cell once. A pin on a
+    // building or a wall may also skip a whole yard, as its landing does.
+    const solid = toY === undefined && !streetClear(...end)
+    const ends = [
+      { pin: start, id: src, y: fromY, limit: corner },
+      { pin: end, id: dest, y: toY, limit: solid ? yard : corner },
+    ]
+    const [a, b] = ends.map(({ pin, id, y, limit }) => {
+      const shut = pocket(id, limit)
+      const next = shut ? snap(pin, false, y, shut, limit) : id
+      const far = limit === corner && Math.hypot(point(next)[0] - pin[0], point(next)[1] - pin[1]) > 5
+      return next < 0 || far ? id : next
     })
     return a === src && b === dest ? path : search(start, end, a, b)
   }
@@ -440,9 +458,15 @@ export function navigationGrid() {
   return {
     stroke,
     route,
+    /** Leaves out ground that the newer garden walls cut off from the streets. */
     nearestGround(pos: Vec2) {
-      const id = snap(pos, true)
+      const id = snap(pos, true, undefined, new Set(), yard)
       return id < 0 ? undefined : point(id)
+    },
+    /** Whether garden walls shut this spot off from the streets. */
+    enclosed(pos: Vec2) {
+      const id = snap(pos)
+      return id >= 0 && (crossesWall(pos, point(id)) || pocket(id, yard) !== undefined)
     },
   }
 }

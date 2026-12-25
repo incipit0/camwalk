@@ -977,6 +977,59 @@ function grid() {
     false,
     'fitted'
   )
+  // The yards between Mawson Road and Tenison Road have two ways in: the alley
+  // beside the hall at 2A Tenison Road, and a gap of about 1.2 m between two
+  // garages on Felton Street.
+  stroke(
+    [
+      [1310.4, 443.4],
+      [1308, 443.2],
+      [1307.2, 442.6],
+      [1299.3, 438.7],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  stroke(
+    [
+      [1241, 524.4],
+      [1242.5, 523.5],
+      [1244.3, 520.3],
+      [1245.6, 519.2],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The passage behind the tiled bank at the Seeley Library, 1.2 m wide where
+  // it starts beside the podium.
+  stroke(
+    [
+      [-595.7, 216.4],
+      [-596.15, 218.4],
+      [-595.8, 220.9],
+      [-595.2, 222],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The strip behind the guard rail of its reading room, 2.8 m wide. The only
+  // way in is the western end, 1.4 m wide.
+  stroke(
+    [
+      [-614.5, 265.2],
+      [-614.1, 264.3],
+      [-611, 264.6],
+      [-599.8, 263.4],
+      [-585.5, 245.5],
+      [-586.6, 234.6],
+    ],
+    1,
+    false,
+    'fitted'
+  )
   // Gates that stand open, also at an angle: the way to the river at Magdalene,
   // its village, the Chimney at Jesus, the churchyard of All Saints, the
   // garden behind Emmanuel and the screen at Selwyn, just 1.24 m wide.
@@ -1167,6 +1220,9 @@ export function publicApproach(pos: Vec2): Vec2 {
 export function snapDestination(pos: Vec2): Vec2 | undefined {
   return (cache ??= grid()).nearestGround(publicApproach(pos))
 }
+
+/** Whether a spot lies in a yard without a way out to the streets. */
+export const enclosedGround = (pos: Vec2) => (cache ??= grid()).enclosed(pos)
 
 export function walkingRoute(start: Vec2, end: Vec2, fromY?: number, toY?: number): Vec2[] {
   return landingRoute((cache ??= grid()).route, start, publicApproach(end), fromY, toY)
