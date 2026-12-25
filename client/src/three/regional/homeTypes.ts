@@ -174,6 +174,8 @@ export type HomeOptions = {
   sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
+  /** Flat lintel over the front door, from the bay to the party wall. Doors side by side share it. */
+  doorHead?: Finish
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number

@@ -407,10 +407,17 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
         if (o.kind === 'window') paintWindow(k, plan, o)
         else paintDoor(k, plan, far && o.kind !== 'passage' ? { ...o, kind: 'door', deep: 0 } : o, paint)
       }
+      const blocked = holes.slice()
+      if (block === plan.main && edge.face === 'front' && options.doorHead && !far)
+        for (const { x, top } of holes.filter((o) => o.kind === 'door' && o.style !== 'garage')) {
+          const [from, to] = doorHead(plan, edge, x)
+          panel(k, from, to, top, top + 0.24, 0.014, coat(options.doorHead), phase)
+          blocked.push({ ...holes[0], x: (from + to) / 2, w: to - from, low: top, top: top + 0.24 })
+        }
       if (block === plan.main && band && edge.face !== 'rear' && !joinedEdge(edge))
         // The courses stop at the openings.
         for (const y of (options.bandAt ?? [split - 0.1, split + 0.85]).slice(0, far ? 1 : 4))
-          for (const [a, b] of gaps(w, y, y + 0.15, holes, 0.1))
+          for (const [a, b] of gaps(w, y, y + 0.15, blocked, 0.1))
             panel(k, a, b, y, y + 0.15, 0.012, coat(band), phase)
       if (block === plan.main && edge.face === 'front' && !far) {
         if (dentil) paintDentils(k, w, Math.min(...tops.map((t) => t[1])), coat(dentil), phase)
@@ -438,6 +445,20 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
       }
     }
   }
+}
+/** Ends of the lintel over a front door along its wall: the bay and the party wall if they are near. */
+export function doorHead(plan: HomePlan, edge: Edge, x: number): Vec2 {
+  const long = lengthOf(edge)
+  let [from, to] = [Math.max(0, x - 0.6), Math.min(long, x + 0.6)]
+  if (plan.joined[0] && from < 0.8) from = 0
+  if (plan.joined[1] && to > long - 0.8) to = long
+  for (const { centre, wide, storeys } of frontBays(plan)) {
+    if (storeys === 'upper') continue
+    const [l, r] = [centre - wide / 2 - edge.p[0], centre + wide / 2 - edge.p[0]]
+    if (r < x && r > from - 0.8) from = r
+    if (l > x && l < to + 0.8) to = l
+  }
+  return [from, to]
 }
 /** Parts of a course from Y0 to Y1 which are free of openings. */
 function gaps(w: number, y0: number, y1: number, holes: Hole[], beside: number): Vec2[] {
