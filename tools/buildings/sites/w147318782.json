@@ -1,12 +1,35 @@
 {
   "frontages": [
     {
-      "name": "The Flats",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "name": "The Flats, lawn front (south)",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_2977-2.jpg",
+      "windows": "Seen: six white-framed upper windows set single, pair, pair, single, three small white windows above them, two lead hoppers over brick casings, two pairs of dark brown boarded doors and a dark tiled coping. College website photograph, camera date 19 March 2024, © St Edmund’s College, photographer not named, reference only. A second view is https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_3094small.jpg. College website photograph, camera date 21 March 2024, © St Edmund’s College, photographer not named, reference only."
+    },
+    {
+      "name": "The Flats, laundry lean-to (south-west)",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_2977-2.jpg",
+      "windows": "Seen: one storey with a tiled roof, white fascia and rafter tails, an open porch on the left, and a white three-light window over a redder brick dado. College website photograph, camera date 19 March 2024, © St Edmund’s College, photographer not named, reference only."
+    },
+    {
+      "name": "The Flats, stair end (east)",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2026/06/College-Map-2026.pdf",
+      "windows": "No photograph found. OpenStreetMap way w147318917 and the 2026 college map show an outside stair here. The upper door is inferred from its line."
+    },
+    {
+      "name": "The Flats, car park side (north)",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2026/06/College-Map-2026.pdf",
+      "windows": "No photograph found. The 2026 college map draws short fins along this side. Windows and the store door are estimates."
+    },
+    {
+      "name": "The Flats, west end",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_Aerial.jpg",
+      "windows": "Not seen clearly. Modelled as plain brick. The aerial shows the dark single slope with small flues. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured: the outline from OpenStreetMap, and the single slope from the 1 m Environment Agency survey, rising about 0.31 per metre from 4.5 m on the north to 6.9 m on the south.",
+    "Scaled from the March 2024 photograph against the 16.7 m front: openings on the lawn front, to about 10 cm.",
+    "Estimated: the lean-to roof at 2.4 to 3 m, the door inside its porch, the stair-end door with its sill 2.72 m above the floor datum, all north openings, and piers 30 cm deep and 4 m high.",
+    "The use as studio flats over the laundry comes from the 2026 college map and the 2017 officer report (https://democracy.cambridge.gov.uk/documents/s38746/161864FUL%20-%20Report.pdf), which lists permission C/00/0068 for a laundry extension. Linking that extension to the lean-to is an inference."
   ]
 }

@@ -1,12 +1,32 @@
 {
   "frontages": [
     {
-      "name": "The Maisonettes",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "name": "The Maisonettes, lawn front (west)",
+      "source": "https://commons.wikimedia.org/wiki/File:Maisonettes_at_St_Edmund%27s_College.jpg",
+      "windows": "Seen: six stepped units in mottled orange-brown brick under a dark coping. Each has a white flush door on the left, a dark-framed window on the right above a white panel, two small dark-framed windows above, and tall blank brick over them. Low brick stub walls stand at the steps. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0. The northern units and the red second door with its banner come from https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_2977-2.jpg. College website photograph, camera date 19 March 2024, © St Edmund’s College, photographer not named, reference only."
+    },
+    {
+      "name": "The Maisonettes, south end",
+      "source": "https://commons.wikimedia.org/wiki/File:Maisonettes_at_St_Edmund%27s_College.jpg",
+      "windows": "Seen: plain brick with a dark raking verge, a black downpipe at the garden corner and a yard wall with a sloping top. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0."
+    },
+    {
+      "name": "The Maisonettes, garden front (east)",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_Aerial.jpg",
+      "windows": "Seen from the air: per unit one wide dark-framed patio door, one window beside it and two above, brick fin walls between the gardens, a brown-grey tiled slope and pale flashings at each step. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0."
+    },
+    {
+      "name": "The Maisonettes, north end",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2026/06/College-Map-2026.pdf",
+      "windows": "No photograph found. Modelled as plain brick, matching the south end."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured: the outline from OpenStreetMap, and the roof slope and heights from the 1 m Environment Agency survey. The survey gives a fall of about 0.335 per metre to the east, with each roof about 9 cm below its northern neighbour.",
+    "Scaled from the 2019 photograph against the outline and the survey: openings on the lawn front, to about 10 cm. Floor levels step 12 cm per unit to follow the ground. This step is an estimate.",
+    "Estimated: garden-front opening sizes, yard walls 2 m long falling from 1.85 m to 1.1 m, stub walls 1 m long and about 1.45 m high, and the whole north end.",
+    "No rooflights are modelled. The pale patches in the 2019 aerial read as flashings at the steps, not glazing.",
+    "The March 2024 banner over the red door is blank here because its wording is not legible. Other door colours date from 2019. The 2026 college map places the Tutorial and Admissions Offices and the SCR in the southern units, but no sign is modelled.",
+    "A 2017 officer report covers a scheme to demolish these houses (https://democracy.cambridge.gov.uk/documents/s38746/161864FUL%20-%20Report.pdf). The 2026 map still shows them. The outcome of the 2021 office conversion application was not found."
   ]
 }

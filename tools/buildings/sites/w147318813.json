@@ -1,12 +1,39 @@
 {
   "frontages": [
     {
-      "name": "St Edmund’s College Chapel",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "name": "St Edmund’s College Chapel, south front and porch",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_College_Chapel.jpg",
+      "windows": "Square-on photograph by DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four-light Perpendicular window with a four-centred head and rectangular leading, 2.1 m wide. One two-light cusped window in each aisle end, 1 m wide. Moulded stone doorway 1.02 m wide with a traceried oak leaf, notice case to its right and a lamp above."
+    },
+    {
+      "name": "West aisle and clerestory",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_College_Chapel_and_Norfolk.jpg",
+      "windows": "Photograph by DroitetLiberté, 29 November 2019, CC BY-SA 4.0, for the southern part. An oblique photograph on the college website, author and date not given, shows the whole side: three square-headed two-light windows centred about 2.8, 5.6 and 8.5 m from the south corner, two small plain windows in the taller north bay and three small pointed clerestory windows."
+    },
+    {
+      "name": "East side beside the Norfolk Building",
+      "source": "https://commons.wikimedia.org/wiki/File:Norfolk_and_Chapel.jpg",
+      "windows": "Photograph by DroitetLiberté, 17 September 2019, CC BY-SA 4.0. It shows the porch window, the aisle end and one clerestory window near the south gable. The other two clerestory windows repeat the west side."
+    },
+    {
+      "name": "North gable",
+      "source": "https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178",
+      "windows": "No photograph found. The surface model shows the ridge running through to a north gable, and college photographs show a second wheel cross above it. The four-light window repeats the south gable as an estimate."
+    },
+    {
+      "name": "Curved steps, planters and bronze of St Edmund",
+      "source": "https://commons.wikimedia.org/wiki/File:Main_Court,_St_Edmund%27s_College.jpg",
+      "windows": "Photograph by DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four curved brick risers with stone treads, coped planter walls, a brick-walled ramp towards the Norfolk Building and the seated bronze by Rodney Munday."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured: plan from OpenStreetMap way 147318813, nave eaves, ridge and roof pitch from the Environment Agency 1 m surface model. Its nominal accuracy here is about 0.3 to 0.7 m. The mapped nave is up to 0.8 m wider than the photographs allow, so the model uses 5.8 m and gives the difference to the east aisle.",
+    "Scaled from photographs against the mapped porch width: openings, kneelers, copings, aisle parapets, porch height, steps and terrace walls. Expect errors of about 0.1 m on the south front and 0.3 m on the west side.",
+    "Estimated: the whole north elevation, the east side beyond its first bay, lead roofs behind the aisle parapets, rainwater pipes out of view, the depth of all reveals and the smaller tracery. The aisle roofs are visible only in the 2019 aerial photograph.",
+    "Stained glass in the aisle ends is shown as plain leaded glass. Brickwork is English bond with darker headers and a faint chevron above the south window. The shared brick scan has another bond, so only the average colour is matched.",
+    "The forecourt is later than a photograph of 5 October 2009 by Ryanruff, which shows a small straight flight. The curve’s depth is fitted to the mapped steps, way 147318854. Planting changes between photographs and is representative.",
+    "The bronze of St Edmund of Abingdon is attributed to Rodney Munday on Wikipedia. Sources disagree on its date, 2007 or 2016. The figure is a simplified likeness of the pose. Text on the nearby stone tablet and metal plaque is unread, so both are blank.",
+    "Built 1915 to 1916 to designs by Benedict Williamson. The porch by Cedric Brown and the raised roof of 1955 are reported from the list entry by secondary sources. Entry 1083566, Grade II, still needs reading directly.",
+    "Reference photographs were studied for proportions and are not redistributed. College website images carry no open licence. No street-level visit has confirmed the present state."
   ]
 }

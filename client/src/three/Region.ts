@@ -26,6 +26,8 @@ import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
 import { parkMouth } from './regional/parkStreet'
+import { collegeGrounds, collegeSpan, collegeTile, collegeWays } from './regional/stEdmundsGrounds'
+import { collegeTrees } from './regional/stEdmundsPlan'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
 import { foundationLevel } from './foundations'
 import { camWater, dryGrass } from './terrainMesh'
@@ -49,6 +51,7 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
     a = points[index],
     b = points[index + 1]
   const section = roadSection(f, index, rail)
+  if (collegeWays.has(f.id)) return collegeSpan(k, f, section)
   const { d, half, exit } = section
   const turn = parkMouth(f, index)
   const point = turn
@@ -420,6 +423,7 @@ function chunks() {
         })
         yield
       }
+      if (key === collegeTile) yield* collegeGrounds(k)
       if (c.edges.length || c.fences.length) {
         terrain(k, () => {
           if (c.edges.length) paintPerimeter(k, c.edges, cells)
@@ -459,6 +463,10 @@ export const regionalDistricts = chunks()
 export function outerWood(i: number, j: number, width: number, measured: Marker[]) {
   const x0 = i * width,
     z0 = j * width
+  for (const tree of collegeTrees) {
+    const [x, z] = tree.point
+    if (x >= x0 && x < x0 + width && z >= z0 && z < z0 + width) measured.push(tree)
+  }
   if (withinCity(x0 + width / 2, z0 + width / 2, width * 0.71)) return
   const nearby = Array.from(cells.values()).filter(
     (c) => c.left < x0 + width + 11 && c.right > x0 - 11 && c.back < z0 + width + 11 && c.forward > z0 - 11

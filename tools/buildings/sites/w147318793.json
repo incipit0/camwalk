@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "St Edmund’s College cycle shelter by the Flats, south gable",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_2977-2.jpg",
+      "windows": "Seen: a low tiled gable with a crested red ridge, white bargeboards and rafter ends, a cranked white tie, slim grey posts, black bar fencing, metal hoops and parked bicycles. College website photograph, camera date 19 March 2024, © St Edmund’s College, photographer not named, reference only. The west side is also seen in the 2019 Commons aerial."
+    },
+    {
+      "name": "St Edmund’s College cycle shelter by the Flats, sides and north end",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_Aerial.jpg",
+      "windows": "Partly seen: the dark tiled slopes. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0. The fence line and post spacing are estimates."
+    }
+  ],
+  "issues": [
+    "The name describes the use. No published name was found. OpenStreetMap maps an unnamed building, and the bicycle symbol on the 2026 college map identifies it as cycle parking.",
+    "Measured: the outline from OpenStreetMap. The 1 m survey reads 2.8 m along the ridge, averaged over each cell. The modelled ridge is 2.98 m and the eaves are 2.12 m. Scaling from the photograph suggests up to 3.3 m.",
+    "Estimated: post spacing along the shelter, fence height of 2.05 m, hoop layout and the number and colour of bicycles."
+  ]
+}

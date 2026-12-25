@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "St Edmund’s College cycle shelter by the car park, east end",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/03/DSC_2977-2.jpg",
+      "windows": "Partly seen behind the Richard Laws Building: a white gable, a crested red ridge, black bar fencing and a gate. College website photograph, camera date 19 March 2024, © St Edmund’s College, photographer not named, reference only."
+    },
+    {
+      "name": "St Edmund’s College cycle shelter by the car park, west end and south side",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2026/06/College-Map-2026.pdf",
+      "windows": "Seen in an undated college website photograph across the field: a white gable, a long tiled slope with a red ridge, slim posts, metal hoops and bicycles. The 2026 college map marks both northern shelters with a bicycle symbol."
+    }
+  ],
+  "issues": [
+    "The name describes the use. No published name was found. OpenStreetMap maps an unnamed building, and the bicycle symbol on the 2026 college map identifies it as cycle parking.",
+    "Measured: the outline from OpenStreetMap. The 1 m survey reads 2.7 to 2.8 m along the ridge. The modelled ridge is 2.98 m and the eaves are 2.12 m, to match its neighbour.",
+    "Estimated: post spacing, the extent of the black fencing, the hoop layout and the number and colour of bicycles. The gate is not modelled as a separate leaf.",
+    "The college photograph from the west shows a second, shorter gable to the north. It has no mapped outline and is not modelled."
+  ]
+}

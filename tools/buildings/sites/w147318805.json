@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "St Edmund’s College entrance cycle shelter, drive side",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund%27s_College_Entrance.jpg",
+      "windows": "Partly seen behind a parked car: a flat roof with a deep dark red-brown fascia on dark posts. DroitetLiberté, Wikimedia Commons, dated 17 September 2019, CC BY-SA 4.0. The match to this outline is by position."
+    },
+    {
+      "name": "St Edmund’s College entrance cycle shelter, garden side",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2026/06/College-Map-2026.pdf",
+      "windows": "No photograph found. The 2026 college map draws a flat roof over the whole bent outline."
+    }
+  ],
+  "issues": [
+    "The name describes the use. No published name was found. OpenStreetMap maps an unnamed building, and the bicycle symbol on the 2026 college map identifies it as cycle parking.",
+    "Measured: the outline from OpenStreetMap. Trees hide the roof in the 1 m survey, so the roof height of 2.42 m is an estimate from the parked car.",
+    "Estimated: post spacing, the open back, the roof of the northern arm climbing 58 cm with the ground, the hoop layout and the number and colour of bicycles."
+  ]
+}
