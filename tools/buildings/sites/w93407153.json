@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Tower and link, seen from the north-west",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7565841",
+      "windows": "The 6 August 2023 view by Chris shows a round brick tower with pairs of tall windows on three floors, a glazed link and the end of the college range."
+    },
+    {
+      "name": "West front",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "Simon Feneley's view on the architects' page shows timber-clad bays set like saw teeth with glass between them, and a glazed entrance beside the tower below an oversailing roof."
+    },
+    {
+      "name": "South end",
+      "source": "https://commons.wikimedia.org/wiki/File:Fitzwilliam_College_2012.jpg",
+      "windows": "D Anderson's view of 13 January 2013 shows the smaller turret and the stepped roofs."
+    }
+  ],
+  "issues": [
+    "The mapped outline of the tower lies about 0.5 m from the surveyed one. The model follows the map.",
+    "Windows on the hidden sides, and how the roofs meet above the east wall, are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

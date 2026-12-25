@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Drive side",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4080653.html",
+      "windows": "View of 8 April 2000: piers of uneven width, narrow full-height slots, one wide timber window in each bay, a boarded concrete upstand that grows to the west."
+    },
+    {
+      "name": "East end of the drive side",
+      "source": "https://www.geograph.org.uk/photo/6663649",
+      "windows": "View of 24 September 2019: the upper band runs on level from the taller east range."
+    }
+  ],
+  "issues": [
+    "The court side was not seen and follows the other ranges.",
+    "A service passage runs through the west end of the block, way w1532421682. The footprint has no opening in the game, so both ends show closed gates.",
+    "Slot widths and band heights are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

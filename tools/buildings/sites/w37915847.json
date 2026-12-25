@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Drive side",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4080653.html",
+      "windows": "View of 8 April 2000: the same run of piers and slots as the east half, above a concrete upstand about 0.7 m high."
+    },
+    {
+      "name": "Fellows’ Court side",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "Undated photograph on the site in December 2026: dark cloister openings between the ground-floor piers, slots and red-brown panels above."
+    }
+  ],
+  "issues": [
+    "The west end was not seen.",
+    "Edges 0 to 2 of the outline are a strip 1.5 m wide beside the kitchen. The kitchen model w155187231 draws it.",
+    "The spacing of the cloister openings is an estimate.",
+    "Door J is mapped behind the corner of the west range. It stands at the corner here."
+  ],
+  "lastVerified": "2026-12-25"
+}
