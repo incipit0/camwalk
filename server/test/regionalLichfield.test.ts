@@ -5,6 +5,7 @@ import { region } from '../../client/src/geo/region'
 import hall from '../../client/src/three/blocks/w172660675'
 import annexe from '../../client/src/three/blocks/w172660704'
 import pub from '../../client/src/three/blocks/w172791781'
+import gardenDoors from '../../client/src/three/blocks/w173044313'
 import flats from '../../client/src/three/blocks/w173044319'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
@@ -14,7 +15,7 @@ import { nearest, occupies, regionalFurniture, roadWidth, streetClear } from '..
 import { walkHeight } from '../../client/src/three/walkHeight'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
-const models = [hall, annexe, pub, adkinsWest, flats]
+const models = [hall, annexe, pub, adkinsWest, flats, gardenDoors]
 
 /** Corners of everything a model draws, as map position and height over the ground there. */
 function drawn(model: (typeof models)[number]) {
@@ -108,4 +109,9 @@ test('The furniture leaves the mapped ways, the ramp and the entrances open', ()
   const rails = lichfieldFurniture.filter((f) => f.id.includes('-rail-'))
   for (const { centre } of steps) assert.ok(rails.every((r) => !occupies(...centre, r, 0.45)))
   assert.ok(ramp.far > ramp.end)
+  // The same behind 161–171, up to its garden door.
+  const slabs = lichfieldFurniture.filter((f) => /-door-(lower|upper|step)$/.test(f.id))
+  assert.equal(slabs.length, 3)
+  const rises = slabs.map((f) => f.height).sort((a, b) => a - b)
+  for (const [i, h] of rises.entries()) assert.ok(h - (rises[i - 1] ?? 0) < 0.12)
 })

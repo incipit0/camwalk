@@ -46,6 +46,35 @@ export const shrubs: [x: number, z: number, r: number, h: number, seed: number][
 ]
 for (const [i, [x, z, r, h]] of shrubs.entries()) round(hallId + '-shrub-' + i, [x, z], r * 0.85, h)
 
+/**
+ * Beside the road in front of the hall: middle, width along the road and height. The map has the
+ * pillar box. The others stand in a row with it in the photograph of March 2024.
+ */
+export const roadside: { kind: 'pillar' | 'bin' | 'grey' | 'green'; at: Vec2; wide: number; high: number }[] = [
+  { kind: 'pillar', at: [2349.4, 1631.1], wide: 0.5, high: 1.42 },
+  { kind: 'bin', at: [2350.6, 1632.6], wide: 0.5, high: 0.95 },
+  { kind: 'grey', at: [2351.8, 1634.2], wide: 0.84, high: 0.86 },
+  { kind: 'green', at: [2352.9, 1635.6], wide: 0.6, high: 1 },
+]
+/** Turn from the map's X axis to the side of these things which faces the road. */
+export const roadsideYaw = Math.atan2(-0.762, 0.648)
+for (const {
+  kind,
+  at: [x, z],
+  wide,
+  high,
+} of roadside) {
+  const [u, v] = [(0.648 * wide) / 2, (0.762 * wide) / 2]
+  guard(hallId + '-' + kind, [x - u, z - v], [x + u, z + v], kind === 'green' ? 0.42 : 0.5, high)
+}
+/** Birches on the lawns there with their heights, read off the same photograph to about 2 m. */
+export const birches: [at: Vec2, height: number][] = [
+  [[2356, 1626.6], 6],
+  [[2341.5, 1642.6], 9],
+  [[2343.2, 1650.8], 9.5],
+]
+for (const [i, [at]] of birches.entries()) round(hallId + '-birch-' + i, at, 0.15, 1.7)
+
 /** Hedge under the windows of the building beside the hall. */
 export const annexeHedge = { a: [2366.35, 1603.2] as Vec2, b: [2370.3, 1610.55] as Vec2, h: 1.02, deep: 0.75 }
 guard(annexeId + '-hedge', annexeHedge.a, annexeHedge.b, annexeHedge.deep, annexeHedge.h)
@@ -142,6 +171,39 @@ export const bend: Parameters<typeof curve>[0] = [
 const kerb = inset(curve(bend, 8), -2.1)
 export const bollards: Vec2[] = [1, 3, 5, 7].map((i) => kerb[i])
 for (const [i, at] of bollards.entries()) round(shopsId + '-bollard-' + i, at, 0.075, 1.01)
+
+/** Ramp to the kitchen door at the back of 161–171, in metres from the free corner of that wall. */
+export const kitchenRamp = {
+  door: 2.7,
+  landing: [2.05, 3.55] as Vec2,
+  foot: -0.35,
+  out: 1.3,
+  floor: 0.16,
+  rail: 0.95,
+}
+{
+  const { frame, bar } = planFlats(site('w173044313'), 10, -1)
+  const [, , [u, v], [far, back]] = bar
+  const long = length([u, v], [far, back]),
+    du = (u - far) / long,
+    dv = (v - back) / long
+  const at = (d: number, out: number): Vec2 =>
+    toWorld(frame, [far + d * du - out * dv, back + d * dv + out * du])
+  const { landing, foot, out, floor, rail } = kitchenRamp
+  const id = 'w173044313-door-'
+  const slab = (label: string, from: number, to: number, height: number) =>
+    guard(id + label, at(from, out / 2), at(to, out / 2), out, height)
+  const middle = (landing[0] + foot) / 2
+  slab('step', ...landing, floor)
+  slab('upper', middle, landing[0], floor * 0.75)
+  slab('lower', foot, middle, floor * 0.25)
+  guard(id + 'rail', at(foot, out - 0.05), at(landing[1], out - 0.05), 0.1, floor + rail)
+  guard(id + 'end', at(landing[1] - 0.05, 0.12), at(landing[1] - 0.05, out), 0.1, floor + rail)
+}
+
+/** Clipped hedge between the stair side of the same flats and the road. */
+export const flatsHedge = { a: [2358.1, 1641.4] as Vec2, b: [2356.3, 1649.2] as Vec2, h: 1.3, deep: 2.6 }
+guard('w173044313-hedge', flatsHedge.a, flatsHedge.b, flatsHedge.deep, flatsHedge.h)
 
 /** Slatted screen at the corner of the flats on the bend, past the rear end of the gable. */
 export const screen = { from: 0.02, to: 0.46, back: 0.06, height: 1.7 }

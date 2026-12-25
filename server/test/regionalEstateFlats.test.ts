@@ -23,13 +23,13 @@ const main = 'w173044319'
 const lopsided = { near: 5.4, ridge: 7.9, far: 7.2, at: 0.77 }
 // Stair side, side of the flight and the walls shared with a neighbour.
 const blocks: Record<string, [edge: number, flight: -1 | 1, joined: string, more?: Partial<FlatOptions>]> = {
-  [main]: [12, -1, 'left', { bar: lopsided, tallGable: true }],
+  [main]: [12, -1, 'left', { bar: lopsided, plate: ['right', 'left'], screen: true }],
   w173044314: [11, -1, 'outer'],
   w173044322: [10, -1, 'right outer', { end: lopsided }],
-  w172664131: [9, -1, 'right outer'],
+  w172664131: [9, -1, 'right outer', { plate: ['left', 'left'] }],
   w172664173: [10, -1, 'left'],
   w172664187: [10, -1, 'outer'],
-  w173044313: [10, -1, 'right'],
+  w173044313: [10, -1, 'right', { plate: ['left', 'right'], gardenDoors: true }],
   w173045548: [9, -1, 'outer'],
   w173045549: [4, 1, 'left right'],
   w173045558: [11, 1, 'left outer'],

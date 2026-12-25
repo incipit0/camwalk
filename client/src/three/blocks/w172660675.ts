@@ -1,8 +1,10 @@
 import type { Vec2 } from '../../geo'
-import { terrain, type Kit } from '../kit'
+import { rigid, terrain, type Kit } from '../kit'
 import { bush } from '../regional/castleEndGround'
 import { paintHall, white, type Side } from '../regional/boardedHalls'
-import { shrubs } from '../regional/lichfieldPlan'
+import { paintBirch } from '../regional/birchVerges'
+import { birches, roadside, roadsideYaw, shrubs } from '../regional/lichfieldPlan'
+import { letterBox } from '../regional/millFixtures'
 import type { BuildingDetail } from './types'
 
 // Lichfield Road Community Hall, about 1970. The outer walls are the high
@@ -48,6 +50,37 @@ function entrance(k: Kit, w: number) {
   k.box(x - 2.85, 1.58, 0.075, 0.38, 0.04, 0.17, '#1e2021')
   k.box(x - 1.3, 2.32, 0.05, 0.34, 0.1, 0.1, '#e9ebe8')
   k.box(x - 1.72, 2.46, 0.015, 0.24, 0.2, 0.02, '#d8bf3a')
+}
+
+const fixed = (k: Kit, x: number, z: number, yaw: number, paint: () => void) =>
+  rigid(k, k.ground(x, z), () => k.at(x, 0, z, yaw, paint))
+// Pillar box, litter bin and two cabinets on the grass beside the road.
+function roadsideThings(k: Kit) {
+  for (const {
+    kind,
+    at: [x, z],
+    wide: w,
+    high: h,
+  } of roadside)
+    fixed(k, x, z, roadsideYaw, () => {
+      if (kind === 'pillar') return letterBox(k, false)
+      if (kind === 'bin') {
+        k.box(0, h / 2 - 0.05, 0, w, h, w, '#25282a')
+        k.box(0, h - 0.17, w / 2, w - 0.12, 0.16, 0.012, '#0f1011')
+        k.box(0, h - 0.02, 0, w + 0.05, 0.06, w + 0.05, '#303436')
+      } else if (kind === 'grey') {
+        k.box(0, h / 2 - 0.05, 0, w, h, 0.5, '#a3968e')
+        k.box(0, h - 0.03, 0, w + 0.03, 0.06, 0.53, '#afa39b')
+        // Louvres
+        for (let i = 0; i < 9; i++) k.box(0, 0.12 + i * 0.075, 0.253, w - 0.1, 0.02, 0.012, '#7f746d')
+        k.box(0, h / 2 - 0.02, 0.256, 0.018, h - 0.14, 0.014, '#7f746d')
+      } else {
+        k.box(0, h / 2 - 0.05, 0, w, h, 0.42, '#24472f')
+        k.box(0, h - 0.02, 0, w + 0.05, 0.05, 0.47, '#2b5237')
+        k.box(0, h / 2, 0.213, 0.012, h - 0.16, 0.01, '#152c1d')
+        k.box(0, 0.01, 0.35, w + 0.3, 0.05, 0.6, '#b9b5aa')
+      }
+    })
 }
 
 const sides: Side[] = [
@@ -162,6 +195,8 @@ const model: BuildingDetail = {
       for (const ring of paths) k.convexGround(ring, -0.012, 'asphalt:#c6c1b7')
       // Clipped shrubs beside both doors.
       for (const shrub of shrubs) bush(k, ...shrub)
+      roadsideThings(k)
+      for (const birch of birches) paintBirch(k, ...birch)
     })
     return true
   },

@@ -8,7 +8,7 @@ import { casement, paintWall, type Hole } from './homeFronts'
 import { clip, heightAt, toWorld, type HomePlan, type Plane } from './homePlan'
 import { alongEdge, tiles, wallTop } from './homeRoof'
 import { homeTypes, type HomeOptions } from './homeTypes'
-import { screen as slats } from './lichfieldPlan'
+import { kitchenRamp, screen as slats } from './lichfieldPlan'
 import {
   barPlanes,
   depthAt,
@@ -30,11 +30,16 @@ import {
 // open stair. The path runs through the bar under a glazed stair box and out
 // below a first-floor bridge, which leads to the square unit behind.
 //
-// The photographs show the stair side, the bridge, a side of an end unit and
-// one gable:
+// The photographs show the stair side, the bridge, a side of an end unit,
+// three gables and the kitchen side of 161–171:
 // https://www.cambridge.gov.uk/lichfield-road-sheltered-housing-scheme
 // https://www.guildproperty.co.uk/property-for-sale/cambridge/cb1-3tr/4439122
-// https://www.geograph.org.uk/photo/8100718
+// https://www.geograph.org.uk/photo/8100718 (July 2025)
+// https://www.geograph.org.uk/photo/7716014 (February 2024)
+// https://www.geograph.org.uk/photo/7112953 (March 2022)
+// All three gables have a tall narrow window on each floor. The other gables
+// which stand free have them as an estimate. No outer wall of an end unit is
+// photographed, so those stay blank.
 // The Environment Agency survey of 2022 gives the roofs and the flat top of
 // the bridge at 5.1 m. The council's site plan of September 2023 shows the
 // stair, the store in its back corner and the numbers.
@@ -51,8 +56,12 @@ export type FlatOptions = {
   numbers?: [first: number, last: number]
   bar?: Profile
   end?: Profile
-  /** Tall narrow windows in the right-hand gable, with a number plate at its left corner. */
-  tallGable?: boolean
+  /** Number plate on a gable, as seen from the stair side, and its corner, as seen facing that gable. */
+  plate?: [gable: 'left' | 'right', corner: 'left' | 'right']
+  /** Slatted timber screen past the rear corner of the right-hand gable. */
+  screen?: true
+  /** Small kitchen windows and garden doors at the back, with a ramp to one of them. */
+  gardenDoors?: true
 }
 
 // Share the colours with the terraces, which stand against these blocks.
@@ -97,6 +106,66 @@ const kitchen = (outer: number, inner: number, turn: 1 | -1) => [
   ...pair(outer + turn * 1.3, 1.5, 3),
   ...pair(inner - turn * 2.4, 1.12, 2),
 ]
+
+/**
+ * The same side of 161–171: a window with two lights, a door to the garden and
+ * a short window. Upstairs has no door.
+ */
+const garden = (outer: number, turn: 1 | -1, floor: number): Hole[] => {
+  const hole = (d: number, w: number, low: number, top: number, kind: Hole['kind'] = 'window'): Hole => ({
+    kind,
+    x: outer + turn * d,
+    w,
+    low,
+    top,
+    deep: 0.08,
+    lights: 2,
+  })
+  return [
+    hole(1.2, 1.12, 1.24, 2.32),
+    hole(1.2, 1.12, 3.88, 4.96),
+    hole(4.75, 1.1, 1.62, 2.3),
+    hole(4.75, 1.1, 4.24, 4.92),
+    hole(kitchenRamp.door, 0.92, floor, floor + 2.08, 'door'),
+  ]
+}
+/** White door with one tall pane. */
+function gardenDoor(k: Kit, { x, w, low, top, deep }: Hole) {
+  const z = -deep,
+    high = top - low
+  k.box(x, low + high / 2, z + 0.02, w, high, 0.04, '#dcdbd5')
+  for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.03), low + high / 2, z + 0.05, 0.06, high, 0.08, white)
+  k.box(x, top - 0.03, z + 0.05, w - 0.12, 0.06, 0.08, white)
+  k.box(x, low + 0.42, z + 0.046, w - 0.16, 0.76, 0.02, white)
+  k.box(x, low + 1.42, z + 0.046, 0.62, 1.2, 0.02, white)
+  sheet(k, x - 0.26, x + 0.26, low + 0.87, low + 1.97, z + 0.061, 'glass:#4b5a66')
+  k.box(x + 0.32, low + 0.98, z + 0.07, 0.035, 0.16, 0.03, 'metal:#b7b2a4')
+  k.box(x, low - 0.03, 0.02, w + 0.06, 0.06, deep + 0.12, '#a9a59b')
+}
+/** Concrete ramp from the corner of the building up to one of these doors, with white rails. */
+function doorRamp(k: Kit, corner: number, turn: 1 | -1) {
+  const { landing, foot, out, floor, rail } = kitchenRamp
+  const [a, b] = landing
+  const x = (d: number) => corner + turn * d
+  const slab = '#8d8980'
+  const level = (d: number) => (d >= a ? floor : (floor * (d - foot)) / (a - foot))
+  k.box(x((a + b) / 2), floor / 2 - 0.05, out / 2, b - a, floor + 0.1, out, slab)
+  const run = Math.hypot(a - foot, floor),
+    slope = turn * Math.atan2(floor, a - foot)
+  k.box(x((a + foot) / 2), floor / 2 - 0.05, out / 2, run, 0.1, out, slab, 0, 0, slope)
+  k.box(x((a + foot) / 2), floor / 2 + 0.03, out - 0.05, run, 0.08, 0.08, '#c9c5ba', 0, 0, slope)
+  const edge = out - 0.05
+  const post = (d: number, z: number) => k.rod(x(d), level(d), z, x(d), level(d) + rail, z, 0.024, white, 7)
+  const line = (d: number, z: number, e: number, y: number, high: number) =>
+    k.rod(x(d), level(d) + high, z, x(e), level(e) + high, y, 0.024, white, 7)
+  for (const d of [b - 0.05, (a + b) / 2, a, (a + foot) / 2, foot + 0.05]) post(d, edge)
+  post(b - 0.05, 0.12)
+  for (const high of [0.5, rail]) {
+    line(b - 0.05, 0.12, b - 0.05, edge, high)
+    line(b - 0.05, edge, a, edge, high)
+    line(a, edge, foot + 0.05, edge, high)
+  }
+}
 
 function openWindow(k: Kit, { x, w, low, top, deep, lights }: Hole, seed: number) {
   const tall = top - low > 2
@@ -464,33 +533,52 @@ export function paintFlats(k: Kit, site: Feature, options: FlatOptions) {
     alongEdge(k, left[1], right[0], (w) => k.at(w / 2, 0, 0, 0, () => stairBox(k, plan)))
     stairHall(k, plan, seed)
     // Far side, broken by the passage and the bridge.
-    const rear = length(right[2], right[3])
-    paintSide(k, plan, { from: right[2], to: right[3], planes, holes: kitchen(0, rear, 1) }, (w) =>
+    const level = ([u, v]: Vec2) =>
+      k.scope === 'district' ? walkHeight(...toWorld(frame, [u, v])) - foundationLevel(site) : 0
+    const doorways = (holes: Hole[]) => {
+      for (const o of holes) if (o.kind === 'door') gardenDoor(k, o)
+    }
+    const rear = length(right[2], right[3]),
+      far = length(left[2], left[3])
+    const near = options.gardenDoors
+      ? garden(0, 1, level([bar[2][0] - kitchenRamp.door, bar[2][1] + 0.3]) + 0.03)
+      : kitchen(0, rear, 1)
+    paintSide(k, plan, { from: right[2], to: right[3], planes, holes: near }, (w) => {
+      doorways(near)
       downpipe(k, w - 0.12, profile.far, black)
-    )
-    paintSide(
-      k,
-      plan,
-      { from: left[2], to: left[3], planes, holes: kitchen(length(left[2], left[3]), 0, -1) },
-      () => downpipe(k, 0.12, profile.far, black)
-    )
-    paintSide(k, plan, { from: right[3], to: left[2], base: upperHead, planes })
-    // Gables of the bar.
-    const tall: Hole[] = [
-      { kind: 'window', x: 4.45, w: 0.6, low: 0.12, top: 2.36, deep: 0.08, lights: 1 },
-      { kind: 'window', x: 4.45, w: 0.6, low: 2.78, top: 5.02, deep: 0.08, lights: 1 },
-    ]
-    paintSide(k, plan, { from: bar[1], to: bar[2], planes, holes: options.tallGable ? tall : [] }, (w) => {
-      if (!options.tallGable) return
-      plate(k, 0.42, 2.02, 0.01, options.numbers)
-      // Slatted timber screen at the corner of the path.
-      const { from, to, back, height } = slats
-      for (let i = 0; i < 9; i++)
-        k.box(w + (from + to) / 2, 0.16 + i * 0.185, -back, to - from, 0.11, 0.035, '#5d4336')
-      for (const x of [from + 0.04, to - 0.04])
-        k.box(w + x, height / 2 - 0.01, -back - 0.04, 0.05, height, 0.05, '#4c362b')
     })
-    paintSide(k, plan, { from: bar[3], to: bar[0], planes })
+    const lawn = level([bar[3][0] + kitchenRamp.door, bar[3][1] + 0.3])
+    const away = options.gardenDoors ? garden(far, -1, lawn + kitchenRamp.floor + 0.03) : kitchen(far, 0, -1)
+    paintSide(k, plan, { from: left[2], to: left[3], planes, holes: away }, () => {
+      doorways(away)
+      if (options.gardenDoors) k.at(0, lawn, 0, 0, () => doorRamp(k, far, -1))
+      downpipe(k, 0.12, profile.far, black)
+    })
+    paintSide(k, plan, { from: right[3], to: left[2], base: upperHead, planes })
+    // Gables of the bar. The windows stand just behind the middle.
+    for (const side of ['left', 'right'] as const) {
+      const [from, to] = side === 'left' ? [bar[3], bar[0]] : [bar[1], bar[2]]
+      const free = !joined[side],
+        w = length(from, to)
+      const x = w * (side === 'left' ? 0.45 : 0.55)
+      const tall = [0.1, 2.76].map(
+        (low): Hole => ({ kind: 'window', x, w: 0.6, low, top: low + 2.24, deep: 0.08, lights: 1 })
+      )
+      paintSide(k, plan, { from, to, planes, holes: free ? tall : [] }, () => {
+        // A dark joint runs across at the eaves of the plain roofs.
+        if (free && profile === even) k.box(w / 2, profile.near + 0.01, 0, w - 0.02, 0.022, 0.012, '#5d5346')
+        if (options.plate?.[0] === side)
+          plate(k, options.plate[1] === 'left' ? 0.42 : w - 0.42, 1.8, 0.01, options.numbers)
+        if (options.gardenDoors && side === 'left') k.box(w * 0.15, 2.34, 0.006, 0.2, 0.16, 0.02, '#26262a')
+        if (!options.screen || side === 'left') return
+        // Slatted timber screen at the corner of the path.
+        const { from: a, to: b, back, height } = slats
+        for (let i = 0; i < 9; i++)
+          k.box(w + (a + b) / 2, 0.16 + i * 0.185, -back, b - a, 0.11, 0.035, '#5d4336')
+        for (const u of [a + 0.04, b - 0.04])
+          k.box(w + u, height / 2 - 0.01, -back - 0.04, 0.05, height, 0.05, '#4c362b')
+      })
+    }
     gabled(k, plan, bar, planes, 0, [false, !joined.right, false, !joined.left])
 
     // End unit. Its living rooms look to the sunnier side.
@@ -523,9 +611,13 @@ export function paintFlats(k: Kit, site: Feature, options: FlatOptions) {
     paintSide(k, plan, { from: end[1], to: end[2], planes: over, holes: sideWindows(e, true, sunny) }, (x) =>
       downpipe(k, x - 0.14, cross.far, black)
     )
-    paintSide(k, plan, { from: end[3], to: end[0], planes: over, holes: sideWindows(w, false, !sunny) }, () =>
+    const low = options.gardenDoors
+      ? garden(0, 1, level([end[3][0] - 0.3, end[3][1] - kitchenRamp.door]) + 0.03)
+      : sideWindows(w, false, !sunny)
+    paintSide(k, plan, { from: end[3], to: end[0], planes: over, holes: low }, () => {
+      doorways(low)
       downpipe(k, 0.14, cross.near, black)
-    )
+    })
     paintSide(k, plan, { from: end[2], to: end[3], planes: over })
     gabled(k, plan, end, over, 1, [true, false, !joined.outer, false])
     bridge(k, plan)
