@@ -2,6 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { gateAxis, length, roadWidth } from '../roadPlan'
 import { unraised } from './places'
+import { studies } from './streetStudies'
 
 type Point = [number, number, number]
 export const localFootway = 1.48
@@ -116,25 +117,36 @@ export function roadSection(f: Feature, index: number, rail = false) {
   // carriageway between them, including the low crossing at Hooper St.
   const start = profile?.kerbs?.[index]
   const end = profile?.kerbs?.[index + 1]
-  const taper = !start && end ? 1 - clearance / d : 0
+  const fade = start && !end && profile.fade ? Math.min(1, profile.fade / d) : 0
+  const taper = !start && end ? 1 - clearance / d : fade
   function shifted(t: number, r: number, h: number): Point {
     const p = point(t, r, h)
     const q = Math.max(0, Math.min(1, (r / half + 1) / 2))
-    const u = start ? (1 - t) * (start[0] + q * (start[1] - start[0])) : 0
+    const u = start ? (fade ? Math.max(0, 1 - t / fade) : 1 - t) * (start[0] + q * (start[1] - start[0])) : 0
     const v = end ? (Math.max(0, t - taper) / (1 - taper)) * (end[0] + q * (end[1] - end[0])) : 0
     p[0] += u * n[0] + v * m[0]
     p[2] += u * n[1] + v * m[1]
     return p
   }
-  return { point: start || end ? shifted : point, d, half, exit, gate, taper }
+  return { point: start || end ? shifted : point, d, half, exit, gate, taper, fade }
 }
 
-type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2; kerbs?: (Vec2 | undefined)[] }
+type Profile = {
+  stations: number[]
+  cuts: number[]
+  before?: Vec2
+  after?: Vec2
+  kerbs?: (Vec2 | undefined)[]
+  /** Metres from the first point where its kerbs are back in their usual line. */
+  fade?: number
+}
 // These footways lie behind a verge. Carry the walking height to the garden
 // line, 6.2 m from the axis in the lidar cited at roadWidth.
 const behindVerge: Record<string, number | undefined> = { w4076056: 2.95, w4076061: 3.5 }
 export const footWidth = (f: Feature) =>
-  behindVerge[f.id] ?? (/^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway)
+  behindVerge[f.id] ??
+  studies.get(f.id)?.footway ??
+  (/^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway)
 const node = ([x, z]: Vec2) => Math.round(x * 10) * 131072 + Math.round(z * 10)
 export const clearance = 4.6,
   ramp = 1.5
@@ -230,6 +242,14 @@ function streetProfiles() {
     }
     previous = way
   }
+  // Where Seymour Street leaves Vinery Road the mapped line runs 3 m from the end
+  // house on the north side (w484549828) and 6.2 m from the one on the south
+  // (w134016447). The telegraph pole of https://www.geograph.org.uk/photo/8037795
+  // (5 May 2025) stands a metre north of that line, on the pavement. Lay the street
+  // between the two houses and bring it back to its line past the first gardens.
+  const seymour = profiles.get(region.roads.find((f) => f.id === 'w3959621')!)!
+  seymour.kerbs = [[2.4, 2.2]]
+  seymour.fade = 40
   return profiles
 }
 export const profiles = streetProfiles()

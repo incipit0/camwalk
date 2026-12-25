@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Adkins Corner, west wing",
+      "source": "https://www.geograph.org.uk/photo/6992354",
+      "windows": "North flank and west front in October 2021. The whole corner with its three facets appears in November 2019 (https://www.geograph.org.uk/photo/6332691), the shopfronts and balcony pattern in December 2022 (https://www.geograph.org.uk/photo/7371893)."
+    },
+    {
+      "name": "Fireaway",
+      "source": "https://www.geograph.org.uk/photo/7214862",
+      "windows": "Black board and round hanging sign in July 2022. The same shop appears in October 2021, December 2022 and November 2024 (https://www.geograph.org.uk/photo/7930821)."
+    },
+    {
+      "name": "Co-op",
+      "source": "https://www.geograph.org.uk/photo/7347060",
+      "windows": "Blue emblem behind the first pane of the curve and food pictures in the next ones in November 2022. The order of the pictures follows the photograph of November 2019. The drawings are original."
+    }
+  ],
+  "issues": [
+    "The second and third shops from the north have plain boards. Photographs of 2022 to 2024 and the map of 2026 give different names for them, so no tenant is shown.",
+    "The flats stand behind the balcony and turn in three straight facets. Their corner points follow the 2022 surface and the photographs to about 0.4 m. Shop doors are placed to about 0.3 m. The rear windows, roof edge and shop interiors are estimates.",
+    "The south range along the service road is a separate outline, w143735534. Its upper floors, balcony and shop windows continue this design and are not modelled here."
+  ]
+}

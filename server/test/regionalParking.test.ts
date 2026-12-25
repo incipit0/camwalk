@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { terrainHeight } from '@camwalk/shared'
+import { terrainHeight, withinCity } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { parkedCar } from '../../client/src/three/regional/parking'
 import { parkedCars, burleighStands, parkingGuards } from '../../client/src/three/regional/parkingPlan'
 import { footWidth, localFootway, roadSection } from '../../client/src/three/regional/roadSection'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
+
+// Mapped outlines which cover a footway, with or without parked cars. The homes
+// beside Langham Road are drawn too far north, so w172791799 stands on the south
+// side. 2A Vinery Road, w134016453, and Vinery House, w132854414, reach the kerb.
+const onPavement = (way: string, side: number, x: number, z: number) =>
+  (way === 'w4196885' && side > 0 && x > 2467 && x < 2480.5) ||
+  (way === 'w775132614' && side < 0 && z > 757 && z < 784)
+// Old houses, gardens and street trees reach into the drawn footways of Hobart
+// Road. Somewhere across each of them there has to be room for a walker.
+const narrowed = new Set(['w4196808'])
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {
@@ -19,15 +29,22 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       const { d, point, half } = roadSection(road, i)
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
+          const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
+          if (onPavement(id, side, x, z) && !streetClear(x, z, 0.46, true)) continue
+          const room = side ? 0.46 : 0.77
+          // A street can run on past the edge of the map, where nobody walks.
+          if (!withinCity(x, z, room)) continue
           // Step round a pillar box by the wall or a signal post by the kerb.
           // A footway behind a verge can narrow to the kerb at a house on the corner.
-          const at = [0.5, 0.42, 0.67].map((t) => footWidth(road) * t)
-          if (footWidth(road) > 2) at.push(localFootway / 2)
-          const clear = at.some((off) => {
-            const [x, , z] = point(j / d, side * (half + off), 0)
-            return streetClear(x, z, side ? 0.46 : 0.77)
-          })
-          assert.ok(clear, [id, i, j, side].join())
+          const offsets = [0.5, 0.42, 0.67].map((t) => footWidth(road) * t)
+          if (footWidth(road) > 2) offsets.push(localFootway / 2)
+          const across = side && narrowed.has(id) ? Array.from({ length: 29 }, (_, n) => 0.05 * (n + 1)) : []
+          const open = (offs: number[], r: number) =>
+            offs.some((off) => {
+              const [u, , v] = point(j / d, side * (half + off), 0)
+              return streetClear(u, v, r)
+            })
+          assert.ok(open(offsets, room) || open(across, 0.33), [id, i, j, side, x, z].join())
         }
     }
   }

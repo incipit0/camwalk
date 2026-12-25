@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "2A Vinery Road",
+      "address": "2A Vinery Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6944679",
+      "windows": "John Sutton’s view of 26 August 2021 shows the tiled slope with its roof lights, the black boards over a white gable, the yard wall, blue door and climber. N Chadwick’s view of 3 October 2020 looks along the wall from Vinery House. https://www.geograph.org.uk/photo/6923023"
+    }
+  ],
+  "issues": [
+    "Heights follow the 2022 Environment Agency LiDAR and the two photographs. The low range behind the yard is known only from the survey. Its openings, those to the yard and the rear are estimates. The strip between this outline and Vinery House, with a low white wall and a small window in the photographs, is built with w132854414. Its depth is an estimate.",
+    "The mapped front stands on the pavement. The photograph of 3 October 2020 and the 2022 survey show the yard wall in one straight line with the side of Vinery House, about 1.1 m further back at the south end and 1.3 m at the north end. The walls stay on the mapped outline, where walkers stop, until the map is corrected."
+  ]
+}

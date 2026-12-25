@@ -23,6 +23,8 @@ export type Tree = {
   limbs: number
   sprays: number
   size: number
+  /** Leaves closer to the limbs, as a share of the usual spread. They face all ways, which fills the edge of the crown. */
+  tight?: number
   /** Lean of the stem towards east and south. */
   lean?: Vec2
   /** Outer boughs fall instead of rising. */
@@ -249,7 +251,7 @@ export function broadTree(k: Kit, t: Tree) {
           )
         }
         // Leaves gather round the outer half of each limb.
-        const cloud = t.r * (0.36 + r(0.1))
+        const cloud = t.r * (0.36 + r(0.1)) * (t.tight ?? 1)
         for (let j = 0; j < t.sprays; j++) {
           const v = direction(r),
             g = 0.3 + 0.7 * r() ** 0.5,
@@ -260,10 +262,11 @@ export function broadTree(k: Kit, t: Tree) {
           if (p[1] < t.clear * 0.8) p[1] = t.clear * (0.8 + r(0.25))
           const away: V = [p[0] / t.r, (p[1] - middle) / (t.h - middle), p[2] / t.r]
           const depth = Math.min(1, Math.hypot(...away))
+          const any = t.tight ? direction(r) : [0, 0, 0]
           spray(
             k,
             p,
-            [v[0] + away[0], v[1] + away[1] * 0.6 + 0.35, v[2] + away[2]],
+            [v[0] + away[0] + any[0], v[1] + away[1] * 0.6 + 0.35 + any[1], v[2] + away[2] + any[2]],
             t.weep ? Math.PI + r(0.8) - 0.4 : r(Math.PI * 2),
             t.size * (0.75 + r(0.5)),
             t.tints[Math.floor(r(t.tints.length))],

@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Vincent Court",
+      "address": "307 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6755407",
+      "windows": "East side, facing the mosque garden. John Sutton, 16 February 2021: cream render, gabled bays with dark glazing into the point and lower slate roofs to the north. https://www.geograph.org.uk/photo/6938867 shows the first bay beside the front gable in August 2021."
+    },
+    {
+      "name": "Vincent Court",
+      "address": "307 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6030375",
+      "windows": "John Sutton, 22 January 2019, under construction: two tall bays on the high part and a lower part beyond."
+    }
+  ],
+  "issues": [
+    "The ranges, ridges and the fourth bay follow the 2022 surface. No view shows the ground floor or the single-storey end, so their doors and windows are estimates.",
+    "The west side is a plain rendered wall because no view of it was found."
+  ],
+  "lastVerified": "2026-12-25"
+}

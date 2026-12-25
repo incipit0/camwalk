@@ -11,13 +11,21 @@ import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
 import { openRings } from './regional/openings'
 import { sidgwickWall } from './regional/sidgwickWall'
+import { coleridgeFurniture } from './regional/coleridgePlan'
+import { vergeTrunks } from './regional/vergePlan'
 import { gardenEdges } from './regional/terracePlan'
+import { homeEdges } from './regional/homePlan'
+import { millVineryEdges } from './regional/millVineryEdges'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
+import { openGround } from './regional/estatePlan'
 import { fitzBoundary } from './regional/fitzBoundary'
+import { hobartEdges } from './regional/hobartEdges'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
 import { regionalWalls } from './regional/regionalWalls'
+import { lichfieldFurniture } from './regional/lichfieldPlan'
+import { vineryEdges } from './regional/vineryPlan'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -193,6 +201,8 @@ function inside(x: number, z: number, loop: Vec2[], r: number) {
 export function occupies(x: number, z: number, f: Feature, r = 0) {
   const walk = walks[f.id]
   if (walk) return inside(x, z, walk.lower, r)
+  const open = openGround.get(f)
+  if (open) return open.solid.some((ring) => inside(x, z, ring, r))
   if (f.id === gibbsId && Math.abs(offset(x, z)) < gateRadius - 0.174 - r) return false
   if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
   if (stationPiers.get(f)?.some((ring) => inside(x, z, ring, r))) return true
@@ -244,13 +254,20 @@ export const regionalFurniture = [
   ...trunks,
   ...stationFurniture,
   ...gardenEdges,
+  ...homeEdges,
   ...sidgwickWall,
+  ...coleridgeFurniture,
+  ...vergeTrunks,
   ...parkingGuards,
   ...homertonRails,
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
   ...regionalWalls,
+  ...lichfieldFurniture,
+  ...millVineryEdges,
+  ...hobartEdges,
+  ...vineryEdges,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),

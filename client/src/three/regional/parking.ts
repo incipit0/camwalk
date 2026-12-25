@@ -1,6 +1,8 @@
 import { terrainHeight } from '@camwalk/shared'
 import { absolute, type Kit } from '../kit'
 import { bicycle } from '../furniture'
+import { paintVerges } from './birchVerges'
+import { paintPosts } from './kerbPosts'
 import {
   carPanels,
   driver,
@@ -13,7 +15,11 @@ import {
   type Face,
   type Point,
 } from '../life/vehiclePanels'
+import { paintHobartTrees } from './hobartTrees'
+import { paintLimes } from './limes'
 import { burleighStands, parkedCars } from './parkingPlan'
+import { forecourt, paintPark } from './vineryPark'
+import { parkRoad } from './vineryParkPlan'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -49,7 +55,10 @@ function templates() {
 }
 let panels: ReturnType<typeof templates> | undefined
 
-export function parkedCar(k: Kit, car: Omit<Car, 'panels'>) {
+export function parkedCar(
+  k: Kit,
+  car: Pick<Car, 'centre' | 'yaw' | 'scale' | 'height' | 'paint'> & Partial<Car>
+) {
   const {
     centre: [x, z],
     yaw,
@@ -102,10 +111,19 @@ for (const car of parkedCars) {
   if (!byWay.has(car.way)) byWay.set(car.way, [])
   byWay.get(car.way)!.push(car)
 }
+/** Everything a street file puts beside its kerbs. */
 export function streetParking(k: Kit, id: string, index: number) {
+  // Trees and verges are anchored to the same stretch of the road as the cars.
+  paintLimes(k, id, index)
+  paintHobartTrees(k, id, index)
+  if (id === parkRoad.id && index === parkRoad.segment) {
+    paintPark(k)
+    parkedCar(k, forecourt)
+  }
   const cars = byWay.get(id)
-  if (!cars) return
-  for (const car of cars) if (car.segment === index) parkedCar(k, car)
+  for (const car of cars ?? []) if (car.segment === index) parkedCar(k, car)
+  paintVerges(k, id, index)
+  paintPosts(k, id, index)
 }
 export function cycleStands(k: Kit) {
   const finish = '#4c5556'
