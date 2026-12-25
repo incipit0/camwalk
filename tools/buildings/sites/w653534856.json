@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Vincent Court",
+      "address": "307 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6938867",
+      "windows": "Mill Road, north side. John Sutton, 21 August 2021: mottled buff brick 0.6 m behind Mill Yard, a square bay with a stone coping, dark sashes, a grey door, an arched brick entry, a wide arch with grey doors, two grey dormers and three stacks with red pots. The east gable is blank."
+    },
+    {
+      "name": "Vincent Court",
+      "address": "307 Mill Road, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s42727/180190FUL%20-%20Report.pdf",
+      "windows": "Planning report 18/0190/FUL, June 2018, for the nine flats and the rear wing."
+    }
+  ],
+  "issues": [
+    "Openings were scaled from one oblique view. Those near the west end are good to about 0.2 m. The rear windows and the inside of the entry are estimates.",
+    "The mapped outline is flush with the bay. The main wall stands behind it, as in the photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}
