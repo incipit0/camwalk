@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Garden side",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "The operator's courtyard and aerial views show gables with grey-green boards, hipped bays, balconies on steel posts, and red bands and quoins. The south-east end drops to two storeys.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    },
+    {
+      "name": "Field side",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "The aerial view shows the roof bays only. The openings below repeat the garden side.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    }
+  ],
+  "issues": [
+    "Heights and roof planes follow the Environment Agency 1 m LiDAR of 11 December 2019.",
+    "The survey ends about 4 m short of the mapped north-west wall. The mapped outline was kept.",
+    "The mapped outline takes in the balconies. The main walls stand behind it there.",
+    "Only the roof of the field side was seen, from the air. Its openings and balconies repeat the garden side and are estimated.",
+    "The end towards the turning circle is estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Garden side",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "The aerial view shows a grey clad drum with three tiers of dark windows, taller glazing at the foot and white rendered links with paired windows.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    },
+    {
+      "name": "Turning circle",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "Not seen. The openings repeat the garden side.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    }
+  ],
+  "issues": [
+    "The drum height follows the Environment Agency 1 m LiDAR of 11 December 2019.",
+    "The side towards the turning circle was not seen. Its glazing and door repeat the garden side and are estimated.",
+    "Windows in the two rendered links are estimated from one oblique view."
+  ],
+  "lastVerified": "2026-12-25"
+}
