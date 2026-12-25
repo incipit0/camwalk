@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "St Barnabas Old School, former school behind the church",
+      "address": "St Barnabas Road, Cambridge",
+      "source": "https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf"
+    },
+    {
+      "name": "St Barnabas Old School",
+      "source": "https://www.openstreetmap.org/way/305128485"
+    }
+  ],
+  "issues": [
+    "Page 30 of the appraisal describes a single-storey school behind the church, like the Institute in design and materials and reached from St Barnabas Road. The name comes from the map.",
+    "No photograph of this building was found. Height and roof shape follow lidar. Bays, windows, doors and ridge vents are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

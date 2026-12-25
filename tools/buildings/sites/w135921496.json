@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Margaret Wileman Building",
+      "address": "Hughes Hall, Wollaston Road, Cambridge CB1 2EW",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0008/P8112038.html",
+      "windows": "11 August 2000: paired arched white sashes of three panes across, shaped gables with ball finials, terracotta balustrades between dormer gables, two canted bays, the four-storey tower and its arched porch."
+    },
+    {
+      "name": "Roofs, north block and later east part",
+      "source": "https://www.feildenfowles.co.uk/projects/hughes-hall/",
+      "windows": "The aerial photograph by Feilden Fowles shows the tiled double roof, the level north block, the ribbed stacks on the tower and two round-headed gables above the plainer east part. An older photograph of the rear lawn shows arched sashes, eaves dormers and paired stair windows."
+    },
+    {
+      "name": "Architect and date",
+      "source": "https://www.hughes.cam.ac.uk/about/news/130-years-of-hughes-on-wollaston-road/"
+    }
+  ],
+  "issues": [
+    "The four bays of the later east part, the north elevation and the rear window spacing are estimates.",
+    "Stack sizes and the number of pots are estimates. Their places follow the aerial photograph and 1 m lidar.",
+    "A 2026 planning application would replace part of the eastern wing. The model shows the present buildings."
+  ],
+  "lastVerified": "2026-12-25"
+}

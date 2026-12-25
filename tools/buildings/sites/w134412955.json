@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Gwydir Street Bath House",
+      "address": "Gwydir Street, Cambridge",
+      "source": "https://capturingcambridge.org/wp-content/uploads/2014/05/Bath_House_1st_edn_2015-10-14.pdf",
+      "windows": "The Mill Road History Project report shows stone-mullioned windows under two cross gables on Gwydir Street, round windows in the gables and a stone entrance bay with the city arms."
+    },
+    {
+      "name": "The Bath House from the street",
+      "source": "https://www.geograph.org.uk/photo/1261074"
+    }
+  ],
+  "issues": [
+    "The report gives a chimney of 40 ft with an iron cap. Its position and those of the ridge vents are estimated to about a metre.",
+    "The north side and the drawing of the arms are estimates.",
+    "The map also lists The Bath House, a pub in Benet Street, so this record uses the street in its name."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,29 @@
+{
+  "frontages": [
+    {
+      "name": "Old Library, Mill Road",
+      "address": "Mill Road, Cambridge",
+      "source": "https://www.cfci.org.uk/awards/awards-winners/2022-2/former-mill-road-library-cambridge/",
+      "windows": "The 2022 view shows eight stone cross windows on the long front, two on the gable, a reopened white clerestory, dark green doors under a round arch and amber glass in the lantern."
+    },
+    {
+      "name": "Headly Street front",
+      "address": "Headly Street, Cambridge",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/bharat-bhavan/",
+      "windows": "A square view from the west, filed on 12 November 2026, shows the entrance gable dated 1897, two lions, two stone-framed lights over the doors and four panes by two in each clerestory bay."
+    },
+    {
+      "name": "North end",
+      "address": "Headly Street, Cambridge",
+      "source": "https://www.rocktownsend.co.uk/community-projects/mill-road-community-centre-cambridge",
+      "windows": "September 2023 views show plain red brick on the north end and the profile of one bay square on."
+    }
+  ],
+  "issues": [
+    "Heights below the eaves are scaled from photographs, to about 0.3 m.",
+    "The east side stands within a metre of the school and has no known view. It is left plain.",
+    "Views differ on the shape of the ramp. The model follows those of 2009 and 2023, with the high part north of the doors.",
+    "The building was empty in June 2026, when the county council agreed to sell it (https://www.cambridgeindependent.co.uk/news/former-mill-road-library-is-set-to-be-sold-at-the-third-atte-9471405/). No tenant is shown."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "St Barnabas Church",
+      "address": "Mill Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0012/PC272964.html",
+      "windows": "The photograph of 27 December 2000 shows a five-light traceried east window, pointed windows between stepped buttresses on the north side of the chancel and one large pointed window under a small cross light in the transept gable."
+    },
+    {
+      "name": "St Barnabas Church history",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/st-barnabas-church/"
+    }
+  ],
+  "issues": [
+    "The Capturing Cambridge page dates the chancel to 1869-70 and the nave and aisles to 1878-87. It records that a tower and spire were designed but not built.",
+    "The west end, south side, clerestory, porch detail and door positions are estimates. Tracery is simplified.",
+    "The mapped outline lies about 2 m further east than the lidar surface along the church. The model follows the map."
+  ],
+  "lastVerified": "2026-12-25"
+}
