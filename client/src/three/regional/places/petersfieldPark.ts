@@ -1,3 +1,4 @@
+import { petersfieldMansions } from '../petersfieldMansions'
 import type { Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { rigid, terrain, type Kit } from '../../kit'
@@ -984,6 +985,6 @@ const place: Place = {
     yield
     yield* planting(k)
   },
-  homes: { w134557070: yardHouse },
+  homes: { w134557070: yardHouse, w134555065: petersfieldMansions },
 }
 export default place

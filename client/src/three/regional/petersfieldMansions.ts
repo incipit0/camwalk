@@ -1,9 +1,8 @@
-import type { Vec2 } from '../../geo'
+import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { sheet, type P3 } from '../regional/placeParts'
-import { cutFace } from '../regional/stEdmundsChapelStone'
+import { sheet, type P3 } from './placeParts'
+import { cutFace } from './stEdmundsChapelStone'
 import { length, yawOf } from '../streetPlan'
-import type { BuildingDetail } from './types'
 
 // Petersfield Mansions, flats by Rowland Carmichael Architects, about 1995.
 // Architect, date, south-west tower and both fronts beside it, 5 April 2000:
@@ -783,82 +782,70 @@ function plainWall(k: Kit, a: Vec2, b: Vec2, top: number, doors: number[] = [], 
   })
 }
 
-const model: BuildingDetail = {
-  id: 'w134555065',
-  name: 'Petersfield Mansions, Mill Road',
-  aliases: ['Petersfield Mansions flats'],
-  view: [1022, 158, 1041.6, 165.6, 6],
-  wall: brick,
-  roof: slate,
-  eaves: 11.2,
-  roofRise: 0,
-  mass(k, site) {
-    const p = site.points
-    if (p.length !== 23) return false
-    k.at(north[0], 0, north[1], yawOf(north, south), () => {
-      tower(k, -1)
-      k.at(length(north, south), 0, 0, 0, () => tower(k, 1))
-      parkRange(k)
-    })
-    k.at(south[0], 0, south[1], yawOf(south, southEnd), () => millRoadWing(k))
-    k.at(northEnd[0], 0, northEnd[1], yawOf(northEnd, north), () => northWing(k))
-    plainWall(k, p[2], p[3], 8.6, [])
-    plainWall(k, p[3], p[4], 8.6, [2])
-    plainWall(k, p[4], p[5], 10.65, [3, 8])
-    plainWall(k, p[12], p[13], 10.65, [2, 7])
-    plainWall(k, p[13], p[14], 8.8, [3])
-    // Gable ends of both wings
-    for (const [i, eaves, peak, at] of [
-      [1, 8.6, 10.9, 5.4],
-      [14, 8.8, 11, 4.9],
-    ]) {
-      const [a, b] = [p[i], p[i + 1]],
-        w = length(a, b)
-      k.at(a[0], 0, a[1], yawOf(a, b), () => {
-        const lights = [1, 3.7, 6.4].flatMap((y) =>
-          [0.3, 0.7].map((t): Light => ({ x: w * t, y, w: 1.2, h: 1.2, cols: 2 }))
-        )
-        cutFace(
-          k,
-          [
-            [0, foot],
-            [w, foot],
-            [w, eaves],
-            [i === 1 ? at : w - at, peak],
-            [0, eaves],
-          ],
-          lights.map(corners),
-          brick
-        )
-        for (const o of lights) light(k, o, 0.11, brick, true)
-      })
-    }
-    // Link and square block on the court side
-    const rear = 11.5
-    for (const i of [5, 6, 10, 11]) plainWall(k, p[i], p[i + 1], 10.6, [])
-    for (const i of [7, 8, 9]) plainWall(k, p[i], p[i + 1], rear, i === 8 ? [1] : [])
-    const roof = (ids: number[], y: number, tint: string) =>
-      sheet(
-        k,
-        ids.map((i): P3 => [p[i][0], y, p[i][1]]),
-        tint
+export function petersfieldMansions(k: Kit, site: Feature) {
+  const p = site.points
+  if (p.length !== 23) return
+  k.at(north[0], 0, north[1], yawOf(north, south), () => {
+    tower(k, -1)
+    k.at(length(north, south), 0, 0, 0, () => tower(k, 1))
+    parkRange(k)
+  })
+  k.at(south[0], 0, south[1], yawOf(south, southEnd), () => millRoadWing(k))
+  k.at(northEnd[0], 0, northEnd[1], yawOf(northEnd, north), () => northWing(k))
+  plainWall(k, p[2], p[3], 8.6, [])
+  plainWall(k, p[3], p[4], 8.6, [2])
+  plainWall(k, p[4], p[5], 10.65, [3, 8])
+  plainWall(k, p[12], p[13], 10.65, [2, 7])
+  plainWall(k, p[13], p[14], 8.8, [3])
+  // Gable ends of both wings
+  for (const [i, eaves, peak, at] of [
+    [1, 8.6, 10.9, 5.4],
+    [14, 8.8, 11, 4.9],
+  ]) {
+    const [a, b] = [p[i], p[i + 1]],
+      w = length(a, b)
+    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+      const lights = [1, 3.7, 6.4].flatMap((y) =>
+        [0.3, 0.7].map((t): Light => ({ x: w * t, y, w: 1.2, h: 1.2, cols: 2 }))
       )
-    roof([12, 5, 6, 11], 10.62, lead)
-    const middle: Vec2 = [(p[7][0] + p[9][0]) / 2 - 0.4, (p[7][1] + p[9][1]) / 2 - 0.2]
-    const eave: Vec2[] = [p[7], p[8], p[9], p[10]]
-    eave.forEach((a, i) => {
-      const b = eave[(i + 1) % 4]
-      sheet(
+      cutFace(
         k,
         [
-          [a[0], rear, a[1]],
-          [b[0], rear, b[1]],
-          [middle[0], rear + 1.1, middle[1]],
+          [0, foot],
+          [w, foot],
+          [w, eaves],
+          [i === 1 ? at : w - at, peak],
+          [0, eaves],
         ],
-        slate
+        lights.map(corners),
+        brick
       )
+      for (const o of lights) light(k, o, 0.11, brick, true)
     })
-    return true
-  },
+  }
+  // Link and square block on the court side
+  const rear = 11.5
+  for (const i of [5, 6, 10, 11]) plainWall(k, p[i], p[i + 1], 10.6, [])
+  for (const i of [7, 8, 9]) plainWall(k, p[i], p[i + 1], rear, i === 8 ? [1] : [])
+  const roof = (ids: number[], y: number, tint: string) =>
+    sheet(
+      k,
+      ids.map((i): P3 => [p[i][0], y, p[i][1]]),
+      tint
+    )
+  roof([12, 5, 6, 11], 10.62, lead)
+  const middle: Vec2 = [(p[7][0] + p[9][0]) / 2 - 0.4, (p[7][1] + p[9][1]) / 2 - 0.2]
+  const eave: Vec2[] = [p[7], p[8], p[9], p[10]]
+  eave.forEach((a, i) => {
+    const b = eave[(i + 1) % 4]
+    sheet(
+      k,
+      [
+        [a[0], rear, a[1]],
+        [b[0], rear, b[1]],
+        [middle[0], rear + 1.1, middle[1]],
+      ],
+      slate
+    )
+  })
 }
-export default model

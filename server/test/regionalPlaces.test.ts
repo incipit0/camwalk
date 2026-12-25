@@ -100,7 +100,15 @@ test('Places use finite faces and ordinary homes stay light', () => {
         k = new Meter(name + ' ' + id)
       rigid(k, foundationLevel(site), () => draw(k, site))
       assert.ok(k.triangles > 40, id + ' is empty')
-      assert.ok(k.triangles < 7000, id + ' has ' + k.triangles + ' triangles')
+      // A row of houses in one outline gets room for each of them.
+      const area =
+        Math.abs(
+          site.points.reduce(
+            (sum, [x, z], i, p) => sum + x * p[(i + 1) % p.length][1] - z * p[(i + 1) % p.length][0],
+            0
+          )
+        ) / 2
+      assert.ok(k.triangles < 7000 * Math.max(1, area / 250), id + ' has ' + k.triangles + ' triangles')
     }
   }
 })

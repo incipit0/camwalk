@@ -2,6 +2,8 @@ import type { PlacePlan } from '../../places'
 
 export default {
   homes: [
+    // The gatehouse of the former depot
+    'w1005422082',
     // Headly Street, west side, then the unit at the corner
     'w854064709',
     'w854064710',

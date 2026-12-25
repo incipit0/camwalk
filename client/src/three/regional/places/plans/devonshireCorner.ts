@@ -65,6 +65,7 @@ export const lamps: Vec2[] = [
 export default {
   bounds: [1484, 536, 1638, 695],
   homes: [
+    'w134949672',
     'w135009407',
     'w135009399',
     'w135009384',

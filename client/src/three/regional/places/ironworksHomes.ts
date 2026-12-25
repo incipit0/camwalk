@@ -1,3 +1,4 @@
+import { hazellGatehouse } from '../hazellGatehouse'
 import type { Feature, Vec2 } from '../../../geo'
 import type { Kit } from '../../kit'
 import { apartments } from '../ironworksApartments'
@@ -310,6 +311,7 @@ const place: Place = {
       (k, site, paint, i) => lowHome(k, site, paint, !i, i)
     ),
     ['w854064692', cornerUnit],
+    ['w1005422082', hazellGatehouse],
     ...each(
       ['854064707', '854064708', '854064705', '854064706', '854064703', '854064704', '854064701', '854064702'],
       [slate, navy, green, slate],

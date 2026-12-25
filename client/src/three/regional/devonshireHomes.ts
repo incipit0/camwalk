@@ -1,3 +1,4 @@
+import { railwayCottages } from './railwayCottages'
 import { terrainHeight } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
@@ -826,6 +827,7 @@ function railwayRange(k: Kit, site: Feature) {
 }
 
 export const devonshireHomes: Record<string, (k: Kit, site: Feature) => void> = {
+  w134949672: railwayCottages,
   w135009407: cornerShop,
   w135009399: boxShop,
   w135009384: mansard,

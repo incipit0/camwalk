@@ -191,7 +191,7 @@ const walls: Walls = [
 
 export default {
   bounds: [907, 63, 1096, 243],
-  homes: ['w134557070'],
+  homes: ['w134557070', 'w134555065'],
   ways: ['w670295261'],
   // Crowns from the survey of the first lidar return, moved clear of the ways.
   trees: [
