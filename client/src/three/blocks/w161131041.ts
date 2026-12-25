@@ -3,6 +3,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { foundationLevel, wallProfile } from '../foundations'
 import { terrain, type Kit } from '../kit'
+import { northCourtWall } from '../regional/emmanuelWallWork'
 import {
   ashlar,
   beam,
@@ -865,7 +866,7 @@ function ground(k: Kit) {
     const [p, q, r] = [points[a], points[b], points[c]]
     const up = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) < 0
     const [s, t] = up ? [q, r] : [r, q]
-    k.tri([p.x, -0.014, p.y], [s.x, -0.014, s.y], [t.x, -0.014, t.y], 'herringbone:#a98d80')
+    k.tri([p.x, -0.014, p.y], [s.x, -0.014, s.y], [t.x, -0.014, t.y], 'herringbone:#d0c8b2')
   }
   // A band of large flags follows the west and north fronts, past every door.
   const flags = 'flags:#bdb5a5'
@@ -933,7 +934,11 @@ const model: BuildingDetail = {
     walls(k, site)
     roofs(k)
     chimneys(k)
-    if (k.scope !== 'building') terrain(k, () => ground(k))
+    if (k.scope !== 'building')
+      terrain(k, () => {
+        ground(k)
+        northCourtWall(k)
+      })
     return true
   },
 }

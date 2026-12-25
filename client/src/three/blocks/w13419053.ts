@@ -1,6 +1,8 @@
 import type { BuildingDetail } from './types'
+import { terrain } from '../kit'
 import { innerCourt } from '../regional/emmanuelCourt'
 import { groundFloor, leadRoof, queens, stairTower, stonework } from '../regional/emmanuelQueens'
+import { gardenWalls } from '../regional/emmanuelWallWork'
 
 // The Queen’s Building faces the inner court of Emmanuel College. Only its
 // rounded street end can be seen from Emmanuel Street, over a clipped hedge.
@@ -23,6 +25,7 @@ const model: BuildingDetail = {
       stairTower(k)
     })
     innerCourt(k)
+    if (k.scope === 'district') terrain(k, () => gardenWalls(k))
     return true
   },
 }

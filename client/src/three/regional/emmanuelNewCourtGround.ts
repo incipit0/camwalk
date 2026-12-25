@@ -5,6 +5,7 @@ import { rigid, type Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { spray } from '../XuGarden'
 import { along, box, evergreen, hedge, iron, summer } from './emmanuelNewCourt'
+import { gardenEdge } from './emmanuelWalls'
 
 // Paving, planting and the street garden around New Court. All of these
 // surfaces drape over the terrain, so call them inside terrain().
@@ -240,11 +241,6 @@ function cone(k: Kit, x: number, z: number, h: number, r: number) {
 // A strip of garden lies between the street front and a dwarf wall. The wall
 // and railings stay on the garden edge, clear of the pavement and shelters.
 // https://www.geograph.org.uk/photo/7818082
-export const gardenEdge: Vec2[] = [
-  [426.8, -41.2],
-  [406.4, -21.3],
-  [409.1, -18.5],
-]
 export function streetGarden(k: Kit) {
   // The footway runs right up to the courtyard gate, garden wall and canted
   // end. Tuck the slabs just under the edge of the mapped pavement.
@@ -276,6 +272,18 @@ export function streetGarden(k: Kit) {
     ],
   ] as Vec2[][])
     k.convexGround(slab, -0.041, 'pavement:#cbc5b9')
+  // Carry the flags on to the college railings, past the kitchen block.
+  // https://www.geograph.org.uk/photo/6024735 (12 January 2019)
+  k.convexGround(
+    [
+      [400.96, -19.77],
+      [392.2, -11.1],
+      [395.6, -5.5],
+      [405.5, -15],
+    ],
+    -0.036,
+    'pavement:#cbc5b9'
+  )
   for (const i of [0, 1]) {
     const a = gardenEdge[i],
       b = gardenEdge[i + 1]

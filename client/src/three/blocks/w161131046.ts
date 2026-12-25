@@ -23,6 +23,8 @@ import {
   type Arch,
 } from '../regional/emmanuelNewCourt'
 import { newCourtGround, streetGarden } from '../regional/emmanuelNewCourtGround'
+import { axis, gardenEdge } from '../regional/emmanuelWalls'
+import { busShelter } from '../regional/emmanuelWallWork'
 import { elevation, masonry, panel, type Opening, type Point } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
@@ -383,6 +385,9 @@ const model: BuildingDetail = {
       terrain(k, () => {
         newCourtGround(k)
         streetGarden(k)
+        // Between the wall and the footway, leaving the mapped flags clear.
+        const stop = axis(gardenEdge[0], gardenEdge[1])
+        busShelter(k, stop.at(5.2, 0.55), stop.at(11.8, 0.55))
       })
     return true
   },

@@ -12,7 +12,7 @@
     "The north range is modelled with two storeys and an attic, one storey less than the west range. The 2007 photograph shows a single row of upper windows under its parapet, and the surface survey puts its ridge about 3 m lower.",
     "Ridges follow the 2022 surface. Storey levels, parapets, stack tops and window positions are scaled from photographs and are estimates within about 0.3 m. The towers are drawn about 0.5 m wider at the foot than the mapped outline, as photographed.",
     "The inner corner of the court, the ground-floor windows of the south-west gable and the exact pattern of the setts and flags are estimates. The cycle hoops stand in for the varied racks of 2003 and 2007. Staircase letters are left out.",
-    "The adjoining gatehouse range w161131040, the boundary walls and the railings in front of the Drummer Street gable are not modelled here."
+    "The adjoining gatehouse range w161131040 is not modelled. The Emmanuel Street wall and gate follow photographs of 2015 and 2017, https://www.geograph.org.uk/photo/4813096 and https://www.geograph.org.uk/photo/5568507. Wall height, bay spacing and the gate position are estimates within about 0.5 m. The gate stands open so the court can be reached. The wall and the gable railings are not solid until a shared walking guard uses the spans in emmanuelWalls.ts."
   ],
   "lastVerified": "2026-12-25"
 }

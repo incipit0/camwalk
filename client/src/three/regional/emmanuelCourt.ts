@@ -77,19 +77,19 @@ const forecourt: Vec2[] = [
 ]
 const hedge = ['#a9c67d', '#7e9a58', '#8fb067', '#c3d792', '#6c8a4c']
 
-function strip(k: Kit, a: Vec2, b: Vec2, paint: (w: number) => void) {
+export function strip(k: Kit, a: Vec2, b: Vec2, paint: (w: number) => void) {
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
     paint(Math.hypot(b[0] - a[0], b[1] - a[1]))
   )
 }
 
 // Plain square bars standing a hand's breadth above the top rail.
-function pickets(k: Kit, w: number, foot: number, top: number) {
+export function pickets(k: Kit, w: number, foot: number, top: number) {
   const n = Math.round(w / 0.128)
   for (let i = 1; i < n; i++) k.box(w * (i / n - 0.5), (foot + top) / 2, 0, 0.019, top - foot, 0.019, iron)
   for (const y of [foot + 0.14, top - 0.2]) k.box(0, y, 0, w, 0.044, 0.028, iron)
 }
-const post = (k: Kit, [x, z]: Vec2, top: number, w = 0.075) => {
+export const post = (k: Kit, [x, z]: Vec2, top: number, w = 0.075) => {
   k.box(x, top / 2 - 0.08, z, w, top + 0.16, w, iron)
   k.box(x, top + 0.02, z, w + 0.03, 0.04, w + 0.03, iron)
 }

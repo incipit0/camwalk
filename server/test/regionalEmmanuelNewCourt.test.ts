@@ -15,7 +15,8 @@ import {
   slope,
   tudorOpening,
 } from '../../client/src/three/regional/emmanuelNewCourt'
-import { courtOutline, gardenEdge, streetGarden } from '../../client/src/three/regional/emmanuelNewCourtGround'
+import { courtOutline, streetGarden } from '../../client/src/three/regional/emmanuelNewCourtGround'
+import { gardenEdge } from '../../client/src/three/regional/emmanuelWalls'
 import { length, occupies, streetClear } from '../../client/src/three/streetPlan'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!

@@ -11,7 +11,8 @@
     "The face follows the published radius plus 13 cm and stays within 0.5 m of the mapped outline.",
     "Stone, oak and gravel tints are matched to photographs by eye.",
     "Hedge size, soffit lamps and the extent of the gravel are estimates. The foundation stone has no wording because no photograph shows it clearly.",
-    "The hedge and railings are not solid. A route from Emmanuel Street to the Fellows’ Garden passes through them."
+    "The Fellows’ Garden walls follow the mapped garden edge and the 2022 surface, about 2.5 m high. Their brown brick is seen in https://www.geograph.org.uk/photo/6884431, 6 June 2021. The rubble wall and gate opposite the passage follow the published garden views. The doorway on Drummer Street is an estimate at the end of mapped path w93900066. The wall continues east of the modelled part.",
+    "The hedge, railings and garden walls are not solid until a shared walking guard uses the spans in emmanuelWalls.ts. A route from Emmanuel Street to the Fellows’ Garden passes through them."
   ],
   "lastVerified": "2026-12-25"
 }
