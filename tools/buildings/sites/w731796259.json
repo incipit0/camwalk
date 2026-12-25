@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "50/60 Station Road",
+      "address": "50/60 Station Road, Cambridge",
+      "source": "https://grimshaw.global/projects/",
+      "windows": "Architect's photographs of about 2019: two pale fin grids over a round-column colonnade, a dark link with a splayed metal frame at first-floor level, a plain stone tower with bronze lettering, and a tall top row that is open above its glass."
+    },
+    {
+      "name": "50/60 Station Road, Warren Close side",
+      "address": "Warren Close, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7563754",
+      "windows": "July 2023: deep fins that shift from floor to floor above a stone ground storey with broad dark windows."
+    },
+    {
+      "name": "50/60 Station Road, east side and yard",
+      "source": "https://www.geograph.org.uk/photo/8010124",
+      "windows": "Spring 2025: fins on the east side and a low pale building with green glass at the rear."
+    }
+  ],
+  "issues": [
+    "The mapped outline is solid, so the colonnade can be seen but not entered.",
+    "The walls between the blocks, the yard front to the south and west, and the furniture of the forecourt are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}
