@@ -7,6 +7,7 @@ import davison from '../../client/src/three/blocks/w134013026'
 import corner from '../../client/src/three/blocks/w134018346'
 import yard from '../../client/src/three/blocks/w690792120'
 import house from '../../client/src/three/blocks/w132854414'
+import foundry from '../../client/src/three/blocks/w905010882'
 import { Kit } from '../../client/src/three/kit'
 import { toWorld } from '../../client/src/three/regional/homePlan'
 import { almshouses as edges, millVineryEdges } from '../../client/src/three/regional/millVineryEdges'
@@ -46,7 +47,7 @@ test('The gate of Waters Almshouses stands open and every model keeps its route'
   const middle = (edges.gate[0] + edges.gate[1]) / 2
   for (let v = edges.line - 1.2; v < edges.porch.v[0] - 0.5; v += 0.1)
     assert.ok(streetClear(...toWorld(frame, [middle, v]), 0.45), String(v))
-  for (const m of [almshouses, davison, corner, yard, house]) {
+  for (const m of [almshouses, davison, corner, yard, house, foundry]) {
     // The street version draws on the slope of the ground.
     assert.equal(m.mass!(new Kit('district'), region.buildings.find((b) => b.id === m.id)!), true)
     const [x, z] = m.view

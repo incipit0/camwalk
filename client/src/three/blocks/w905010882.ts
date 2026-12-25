@@ -1,9 +1,13 @@
 import * as T from 'three'
+import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
-import { capping, joint, metal, storeyWall, zinc, type Pane } from '../regional/camFoundry'
+import { brick, capping, clump, joint, metal, stone, storeyWall, zinc, type Pane } from '../regional/camFoundry'
 import { sheet } from '../regional/homeFinish'
 import { alongEdge } from '../regional/homeRoof'
-import { block, framed, onPlot, opening, plain, rect } from '../regional/millRoadWork'
+import { foundryBeds as edges } from '../regional/millVineryEdges'
+import { block, deck, framed, onPlot, opening, plain, rect } from '../regional/millRoadWork'
+import { bush, laurel } from '../regional/newnhamPlanting'
+import { rigid, terrain, type Kit } from '../kit'
 import type { BuildingDetail } from './types'
 
 // The Cam Foundry, block B, beside the mosque. Three brick storeys with a
@@ -37,6 +41,66 @@ const slim = (x: number, w = 0.8): Pane[] => [
   { x, w, low: 5.92, top: 7.9, bars: [0.7], seed: 3 },
 ]
 
+/** Paving with raised brick beds between the drive and the mosque. */
+function beds(k: Kit) {
+  const random = rng(23)
+  const lay = ([a, b]: Vec2, [c, d]: Vec2, tint: string) =>
+    k.convexGround(
+      rect(a, b, c, d).map(([u, v]): Vec2 => [u, -v]),
+      -0.012,
+      tint
+    )
+  lay([-4.2, 7.3], [-20, 0], 'pavement:#c9c6bf')
+  for (const { u, v, high } of edges.beds) {
+    const [w, d] = [u[1] - u[0], v[1] - v[0]]
+    const mid = [(u[0] + u[1]) / 2, (v[0] + v[1]) / 2]
+    rigid(k, k.ground(mid[0], -mid[1]), () => {
+      block(k, [...u, ...v], -0.3, high - 0.06, brick)
+      deck(k, ...u, ...v, high - 0.1, '#4d4336')
+      // Pale coping in short lengths, so that it follows the ground.
+      for (const s of [-1, 1]) {
+        const across = Math.ceil(w / 1.6),
+          back = Math.ceil((d - 0.6) / 1.6)
+        for (let i = 0; i < across; i++)
+          k.box(
+            u[0] + ((i + 0.5) * w) / across,
+            high - 0.03,
+            -(mid[1] + s * (d / 2 - 0.13)),
+            w / across,
+            0.07,
+            0.32,
+            stone
+          )
+        for (let i = 0; i < back; i++)
+          k.box(
+            mid[0] + s * (w / 2 - 0.13),
+            high - 0.03,
+            -(v[0] + 0.29 + ((i + 0.5) * (d - 0.58)) / back),
+            0.32,
+            0.07,
+            (d - 0.58) / back,
+            stone
+          )
+      }
+      // Low evergreen planting and round lamps.
+      for (let x = u[0] + 0.6; x < u[1] - 0.4; x += 0.72)
+        for (let y = v[0] + 0.6; y < v[1] - 0.4; y += 0.72)
+          clump(k, random, x, high - 0.12, -y, 0.34 + random(0.18))
+      for (const x of [u[0] + 0.55, u[1] - 0.55])
+        for (const y of [v[0] + 0.55, v[1] - 0.55]) {
+          k.cyl(x, 0.75, -y, 0.085, 0.085, 0.9, 'metal:#4c5155', 10)
+          k.cyl(x, 1.25, -y, 0.075, 0.075, 0.12, 'glass:#dfe3e2', 10)
+          k.ball(x, 1.31, -y, 0.095, 0.07, 0.095, 'metal:#4c5155')
+        }
+    })
+    for (const [x, y] of [
+      [0.3, 0.34],
+      [0.68, 0.72],
+    ])
+      bush(k, random, u[0] + x * w, -(v[0] + y * d), 1.05, 2.1 + random(0.5), laurel)
+  }
+}
+
 const model: BuildingDetail = {
   id: 'w905010882',
   name: 'The Cam Foundry, Block B',
@@ -47,7 +111,8 @@ const model: BuildingDetail = {
   eaves: top,
   mass(k, site) {
     const { points } = site
-    onPlot(k, site, points[1], points[2], (plot) => {
+    onPlot(k, site, ...edges.front(points), (plot) => {
+      if (k.scope !== 'building') terrain(k, () => beds(k))
       const { frame } = plot
       const plan = points.map(([x, z]): Vec2 => {
         const [a, b] = [x - frame.x, z - frame.z]

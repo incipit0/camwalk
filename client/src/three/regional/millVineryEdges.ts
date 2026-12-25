@@ -59,6 +59,19 @@ export const cornerShop = {
   edging: { u: [0.05, 5.5], v: [-0.45, 0], high: 0.44 } as Loose,
 }
 
+// Raised beds in front of block B of The Cam Foundry, seen in Geograph 5914314
+// (21 September 2018). The mapped footways run between them. The walls are
+// about 0.42 m high. Which beds there are beside the near one is an estimate.
+export const foundryBeds = {
+  front: (({ 1: a, 2: b }) => [a, b]) as Front,
+  beds: [
+    { u: [1.95, 7], v: [-18.2, -10.7], high: 0.42 },
+    { u: [1.95, 7], v: [-8.9, -3.4], high: 0.42 },
+    { u: [-3.4, 0.25], v: [-18.2, -10.9], high: 0.42 },
+    { u: [-3.4, 0.25], v: [-9, -3.4], high: 0.42 },
+  ] as Loose[],
+}
+
 const outlines = new Map(region.buildings.map((b) => [b.id, b.points]))
 function guards(id: string, front: Front, blocks: Record<string, Loose | Loose[]>) {
   const [a, b] = front(outlines.get(id)!)
@@ -93,5 +106,6 @@ export const millVineryEdges = [
   ...guards('w134013026', davison.front, { bay: davison.bay, store: davison.store }),
   ...guards('w690792120', millYard.front, { wing: millYard.wing, end: millYard.end }),
   ...guards('w132854414', vineryHouse.front, { annexe: vineryHouse.annexe }),
+  ...guards('w905010882', foundryBeds.front, { bed: foundryBeds.beds }),
   ...guards('w134018346', cornerShop.front, { edging: cornerShop.edging }),
 ]
