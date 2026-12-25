@@ -44,20 +44,26 @@ export type Species = {
   girth: number
   /** Dark centre for an evergreen that nobody can see through. */
   core?: string
+  /** Long separate limbs in place of one even crown. */
+  limbs?: { count: number; rise: number; pad?: string }
 }
 
 const round = (t: number) => Math.sqrt(Math.max(0, 1 - (2 * t - 0.92) ** 2 / 1.17))
-/** Young ginkgo: an upright leader with short ascending branches. */
+/**
+ * Young ginkgo. Behrend’s October 2014 view shows an open crown: one leader
+ * and long, nearly level limbs with leaves close along each of them.
+ */
 export const ginkgo: Species = {
-  height: 8.6,
-  clear: 2,
-  radius: 1.75,
-  profile: (t) => Math.min(1, 0.45 + t * 2.4) * (1 - t * 0.86),
-  leaves: 420,
-  size: 0.52,
+  height: 9.8,
+  clear: 2.3,
+  radius: 2.85,
+  profile: (t) => Math.min(1, 0.66 + t * 1.6) * (1 - t * 0.82),
+  leaves: 300,
+  size: 0.42,
   tints: ['#eef2a0', '#dfe892', '#f8f6b4', '#cfdd86'],
   bark: 'matte:#8b8272',
   girth: 0.1,
+  limbs: { count: 19, rise: 0.3 },
 }
 /** Round-headed grey-green trees in the entrance court. */
 export const court: Species = {
@@ -65,8 +71,8 @@ export const court: Species = {
   clear: 2.05,
   radius: 1.95,
   profile: round,
-  leaves: 520,
-  size: 0.5,
+  leaves: 330,
+  size: 0.6,
   tints: ['#c3d6b4', '#d2dfc2', '#adc6a0', '#dde2bd'],
   bark: 'matte:#7a7264',
   girth: 0.075,
@@ -77,8 +83,8 @@ export const upright: Species = {
   clear: 2.5,
   radius: 1.45,
   profile: (t) => Math.min(1, 0.5 + t * 1.9) * Math.sqrt(1 - t * 0.93),
-  leaves: 480,
-  size: 0.54,
+  leaves: 290,
+  size: 0.66,
   tints: ['#cfe093', '#bcd284', '#dfe8a4', '#a9c274'],
   bark: 'matte:#6d6659',
   girth: 0.12,
@@ -86,27 +92,31 @@ export const upright: Species = {
 /** The protected holm oak: a broad dark dome with little clear stem. */
 export const holmOak: Species = {
   height: 9.8,
-  clear: 2.45,
+  clear: 2.75,
   radius: 5.3,
   profile: (t) => Math.min(1, 0.76 + t * 1.5) * Math.sqrt(Math.max(0, 1 - t ** 2.1)),
-  leaves: 1700,
-  size: 0.86,
+  leaves: 950,
+  size: 1.02,
   tints: ['#8fa984', '#7f9b76', '#a3b892', '#728d69'],
   bark: 'matte:#4c463e',
   girth: 0.34,
   core: 'grass:#43573a',
 }
-/** Retained pines in the garden court. */
+/**
+ * Retained pines in the garden court. The architects’ photograph shows
+ * uneven tiers of dark needles with gaps of sky between them.
+ */
 export const pine: Species = {
   height: 13.5,
-  clear: 3.6,
+  clear: 3.4,
   radius: 2.9,
-  profile: (t) => (1 - t * 0.8) * (0.74 + 0.26 * Math.cos(t * 31)) * Math.min(1, 0.6 + t * 4),
-  leaves: 800,
-  size: 0.76,
-  tints: ['#9ab88e', '#86a67c', '#abc499', '#78976f'],
+  profile: (t) => (1 - t * 0.72) * Math.min(1, 0.62 + t * 2.2),
+  leaves: 620,
+  size: 0.66,
+  tints: ['#86a37e', '#769472', '#97b18c', '#6a8765'],
   bark: 'matte:#7c5c45',
   girth: 0.2,
+  limbs: { count: 26, rise: 0.22, pad: 'grass:#56704e' },
 }
 /** A first-year tree with a thin head. */
 export const sapling: Species = {
@@ -138,42 +148,8 @@ export function tree(k: Kit, x: number, z: number, kind: Species, scale = 1, sta
       k.ball(x, foot + crown * 0.4, z, radius * 0.74, crown * 0.42, radius * 0.74, kind.core)
       k.ball(x + 0.5, foot + crown * 0.62, z - 0.4, radius * 0.55, crown * 0.3, radius * 0.55, kind.core)
     }
-    // Branches climb towards the crown from alternate sides of the stem.
-    const limbs = Math.round(9 + kind.leaves / 60)
-    for (let i = 0; i < limbs; i++) {
-      const t = (i + 0.4) / limbs,
-        a = i * 2.39996 + r(0.5),
-        out = radius * kind.profile(t) * 0.76
-      const y = foot + crown * t,
-        rise = Math.min(out * 0.62, y - foot * 0.8)
-      const p = stem(Math.min(0.9, (y - rise + 0.1) / h))
-      k.rod(...p, x + out * Math.cos(a), y, z + out * Math.sin(a), 0.1 * thick(t) + 0.012, kind.bark, 5)
-    }
-    for (let i = 0; i < kind.leaves; i++) {
-      // Even cover by height, drawn towards the outside of the crown.
-      const t = (i + r()) / kind.leaves,
-        a = i * 2.39996 + r(0.9)
-      const q = radius * kind.profile(t) * (0.55 + 0.45 * Math.sqrt(r()))
-      const l = kind.size * (0.7 + r(0.6)) * (0.8 + 0.2 * scale),
-        turn = a + (r() - 0.5) * 1.7,
-        tilt = 0.75 * t - 0.25 + (r() - 0.5) * 1.3
-      const c = Math.cos(turn),
-        s = Math.sin(turn),
-        roll = (r() - 0.5) * 2.2
-      const root: V = [
-        x + q * Math.cos(a) - c * l * 0.45,
-        foot + crown * t - Math.sin(tilt) * l * 0.3,
-        z + q * Math.sin(a) - s * l * 0.45,
-      ]
-      const tip: V = [
-        root[0] + l * Math.cos(tilt) * c,
-        root[1] + l * Math.sin(tilt),
-        root[2] + l * Math.cos(tilt) * s,
-      ]
-      const w = l * 0.33
-      const half: V = [-s * Math.cos(roll) * w, Math.sin(roll) * w, c * Math.cos(roll) * w]
-      twig(k, root, tip, half, pick(r, kind.tints))
-    }
+    if (kind.limbs) longLimbs(k, r, kind, kind.limbs, stem, thick, { h, foot, radius })
+    else evenCrown(k, r, kind, stem, thick, { x, z, h, foot, radius, scale })
     if (!staked) return
     for (let i = 0; i < 4; i++) {
       const a = 0.68 + (i * Math.PI) / 2
@@ -192,6 +168,126 @@ export function tree(k: Kit, x: number, z: number, kind: Species, scale = 1, sta
   })
 }
 
+type Stem = (t: number) => V
+type Crown = { h: number; foot: number; radius: number }
+
+function evenCrown(
+  k: Kit,
+  r: Random,
+  kind: Species,
+  stem: Stem,
+  thick: (t: number) => number,
+  { x, z, h, foot, radius, scale }: Crown & { x: number; z: number; scale: number }
+) {
+  const crown = h - foot
+  // Branches climb towards the crown from alternate sides of the stem.
+  const limbs = Math.round(9 + kind.leaves / 60)
+  for (let i = 0; i < limbs; i++) {
+    const t = (i + 0.4) / limbs,
+      a = i * 2.39996 + r(0.5),
+      out = radius * kind.profile(t) * 0.76
+    const y = foot + crown * t,
+      rise = Math.min(out * 0.62, y - foot * 0.8)
+    const p = stem(Math.min(0.9, (y - rise + 0.1) / h))
+    k.rod(...p, x + out * Math.cos(a), y, z + out * Math.sin(a), 0.1 * thick(t) + 0.012, kind.bark, 5)
+  }
+  for (let i = 0; i < kind.leaves; i++) {
+    // Even cover by height, drawn towards the outside of the crown.
+    const t = (i + r()) / kind.leaves,
+      a = i * 2.39996 + r(0.9)
+    const q = radius * kind.profile(t) * (0.55 + 0.45 * Math.sqrt(r()))
+    const l = kind.size * (0.7 + r(0.6)) * (0.8 + 0.2 * scale),
+      turn = a + (r() - 0.5) * 1.7,
+      tilt = 0.75 * t - 0.25 + (r() - 0.5) * 1.3
+    const c = Math.cos(turn),
+      s = Math.sin(turn),
+      roll = (r() - 0.5) * 2.2
+    const root: V = [
+      x + q * Math.cos(a) - c * l * 0.45,
+      foot + crown * t - Math.sin(tilt) * l * 0.3,
+      z + q * Math.sin(a) - s * l * 0.45,
+    ]
+    const tip: V = [
+      root[0] + l * Math.cos(tilt) * c,
+      root[1] + l * Math.sin(tilt),
+      root[2] + l * Math.cos(tilt) * s,
+    ]
+    const w = l * 0.33
+    const half: V = [-s * Math.cos(roll) * w, Math.sin(roll) * w, c * Math.cos(roll) * w]
+    twig(k, root, tip, half, pick(r, kind.tints))
+  }
+}
+
+// Separate limbs leave the stem in a spiral. A ginkgo carries its leaves
+// along each limb. A pine carries flat pads of needles towards the tips.
+function longLimbs(
+  k: Kit,
+  r: Random,
+  kind: Species,
+  { count, rise, pad }: NonNullable<Species['limbs']>,
+  stem: Stem,
+  thick: (t: number) => number,
+  { h, foot, radius }: Crown
+) {
+  const spans = Array.from({ length: count }, (_, i) => {
+    const t = (i + r(0.8)) / count
+    return { t, reach: radius * kind.profile(t) * (0.62 + r(0.42)), a: i * 2.39996 + r(0.8) }
+  })
+  const total = spans.reduce((sum, s) => sum + s.reach, 0)
+  for (const { t, reach, a } of spans) {
+    const low = Math.min(0.96, (foot + (h - foot) * t) / h),
+      root = stem(low),
+      c = Math.cos(a),
+      s = Math.sin(a)
+    // Each limb climbs a little and lifts at the tip.
+    const at = (u: number): V => [
+      root[0] + c * reach * u,
+      root[1] + reach * rise * (0.55 * u + 0.45 * u * u),
+      root[2] + s * reach * u,
+    ]
+    const wide = Math.max(0.014, thick(low) * 0.34)
+    k.rod(...at(0), ...at(0.55), wide, kind.bark, 5)
+    k.rod(...at(0.55), ...at(1), wide * 0.6, kind.bark, 5)
+    if (pad)
+      for (const [u, w] of [
+        [0.46, 0.2],
+        [0.8, 0.24],
+      ]) {
+        // A small dark core keeps the sky out of the middle of each tuft.
+        const [x, y, z] = at(u),
+          side = (r() - 0.5) * reach * 0.35
+        k.ball(x - s * side, y + 0.12, z + c * side, reach * w, 0.14 + reach * 0.06, reach * w, pad)
+      }
+    const n = Math.round((kind.leaves * reach) / total)
+    for (let i = 0; i < n; i++) {
+      const u = pad ? 0.28 + 0.8 * Math.sqrt((i + r()) / n) : 0.16 + (0.88 * (i + r())) / n
+      const [x, y, z] = at(u)
+      const l = kind.size * (0.7 + r(0.6))
+      // Twigs fan out from the limb. Needles stand up more than leaves do.
+      const spin = a + (i % 2 ? 1 : -1) * (0.35 + r(pad ? 1.7 : 1.1)),
+        tilt = (pad ? 0.3 : 0.05) + (r() - 0.45) * (pad ? 1.9 : 1.1),
+        roll = (r() - 0.5) * 2.6
+      const off = pad ? (r() - 0.5) * reach * 0.7 : (r() - 0.5) * 0.14
+      const start: V = [x - s * off, y + (pad ? r(0.45) - 0.12 : (r() - 0.5) * 0.12), z + c * off]
+      const C = Math.cos(spin),
+        S = Math.sin(spin),
+        w = l * (pad ? 0.27 : 0.36)
+      const tip: V = [
+        start[0] + l * Math.cos(tilt) * C,
+        start[1] + l * Math.sin(tilt),
+        start[2] + l * Math.cos(tilt) * S,
+      ]
+      twig(
+        k,
+        start,
+        tip,
+        [-S * Math.cos(roll) * w, Math.sin(roll) * w, C * Math.cos(roll) * w],
+        pick(r, kind.tints)
+      )
+    }
+  }
+}
+
 const yew = ['#a5bd8c', '#93ad7e', '#b5c895', '#c0bd80']
 // Clipped yew with a level top between two points in map metres. Twigs break
 // the edges of a solid core. It steps with the pavement every two metres.
@@ -208,33 +304,33 @@ export function yewHedge(k: Kit, a: Vec2, b: Vec2, h: number, depth: number) {
         // The street is on the left from a to b. The other side is only seen
         // from the narrow walk behind the hedge.
         const sides: [number, number][] = [
-          [-1, Math.round(step * h * 46)],
-          [1, Math.round(step * h * 16)],
+          [-1, Math.round(step * h * 27)],
+          [1, Math.round(step * h * 9)],
         ]
         for (const [s, n] of sides)
           for (let j = 0; j < n; j++) {
             const u = x + (r() - 0.5) * step,
               y = 0.02 + r(h - 0.16),
               t = (r() - 0.5) * 2.6,
-              l = 0.15 + r(0.1)
+              l = 0.2 + r(0.12)
             twig(
               k,
               [u, y, s * (depth / 2 - 0.05)],
               [u + l * Math.sin(t), y + l * Math.cos(t), s * (depth / 2 + 0.05)],
-              [s * 0.055 * Math.cos(t), -s * 0.055 * Math.sin(t), 0],
+              [s * 0.075 * Math.cos(t), -s * 0.075 * Math.sin(t), 0],
               pick(r, yew)
             )
           }
-        for (let j = 0; j < Math.round(step * depth * 30); j++) {
+        for (let j = 0; j < Math.round(step * depth * 19); j++) {
           const u = x + (r() - 0.5) * step,
             v = (r() - 0.5) * (depth - 0.1),
             t = r(6.283),
-            l = 0.16 + r(0.1)
+            l = 0.21 + r(0.12)
           twig(
             k,
             [u, h - 0.05, v],
             [u + l * Math.cos(t), h + 0.03 + r(0.05), v + l * Math.sin(t)],
-            [-0.055 * Math.sin(t), 0, 0.055 * Math.cos(t)],
+            [-0.075 * Math.sin(t), 0, 0.075 * Math.cos(t)],
             pick(r, yew)
           )
         }
@@ -257,13 +353,13 @@ export function shrub(k: Kit, x: number, z: number, w: number, h: number, seed =
     squash = 0.8 + r(0.35)
   rigid(k, k.ground(x, z), () => {
     k.ball(x, h * 0.26, z, a * 0.86, b * 0.88, a * 0.86 * squash, 'grass:#6d8354')
-    const n = Math.round(20 + 105 * a * (a + b))
+    const n = Math.round(16 + 62 * a * (a + b))
     for (let i = 0; i < n; i++) {
       // Even cover from the ground to the crown, leaning outwards and up.
       const s = -0.34 + (1.34 * (i + 0.5)) / n,
         c = Math.sqrt(1 - Math.min(1, s * s)),
         t = i * 2.39996 + r(0.7),
-        l = 0.17 + r(0.15),
+        l = 0.22 + r(0.18),
         roll = (r() - 0.5) * 2.4
       const u = c * Math.cos(t),
         v = c * Math.sin(t) * squash
@@ -273,7 +369,7 @@ export function shrub(k: Kit, x: number, z: number, w: number, h: number, seed =
         root[1] + l * (0.35 + 0.5 * c * Math.cos(roll)),
         root[2] + l * (0.5 * v + Math.cos(t) * Math.sin(roll)),
       ]
-      twig(k, root, tip, [-Math.sin(t) * 0.07, 0.02, Math.cos(t) * 0.07], pick(r, tints))
+      twig(k, root, tip, [-Math.sin(t) * 0.09, 0.02, Math.cos(t) * 0.09], pick(r, tints))
     }
   })
 }

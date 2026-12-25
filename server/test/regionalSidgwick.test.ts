@@ -20,17 +20,18 @@ import {
   englishGround,
   englishGrounds,
   field,
+  gardenWall,
+  gateSpan,
   historyGrounds,
   lay,
   richardGrounds,
-  terrace,
   type Surface,
 } from '../../client/src/three/regional/sidgwickPrecinct'
 import { nearest, occupies, streetClear } from '../../client/src/three/streetPlan'
 
 const models = [history, english, divinity, richard, pendlebury, villa]
 const grounds = { historyGrounds, divinityGrounds, englishGrounds, richardGrounds, carParkGrounds }
-const surfaces: Surface[] = [field, terrace, ...eastGround, ...englishGround, ...carPark]
+const surfaces: Surface[] = [field, ...eastGround, ...englishGround, ...carPark]
 const way = (id: string) => region.roads.find((f) => f.id === id)!
 const precinct = way('w132558199')
 const nearby = region.buildings.filter((b) =>
@@ -171,6 +172,7 @@ test('Trees, stands, lamps and walls leave the mapped paths, doors and buildings
     'w148605326',
     'w132558189',
     'w3997871',
+    'w138996689',
   ].map(way)
   assert.ok(parts.length > 5000)
   const near = (f: Feature, x: number, z: number) =>
@@ -183,6 +185,31 @@ test('Trees, stands, lamps and walls leave the mapped paths, doors and buildings
         assert.ok(Math.hypot(x - m.view[0], z - m.view[1]) > 0.9, at + ' blocks ' + m.name)
       assert.ok(!nearby.some((b) => occupies(x, z, b, -0.02)), at + ' enters a building')
     }
+})
+
+test('The brown garden wall joins the corner of Divinity and opens around the mapped footpath', () => {
+  const [a, b] = gardenWall,
+    d = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const corner = region.buildings.find((f) => f.id === divinity.id)!.points
+  assert.ok(corner.some(([x, z]) => Math.hypot(x - a[0], z - a[1]) < 0.01))
+  const at = (s: number): Vec2 => [a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d]
+  const near = (x: number, z: number) => {
+    const { points } = way('w138996689')
+    return Math.sqrt(Math.min(...points.slice(1).map((q, i) => nearest(x, z, points[i], q))))
+  }
+  // Brickwork stands along the whole wall except in the gateway.
+  const bricks = parts.filter((p) => p.finish.startsWith('stock:')).map((p) => p.points)
+  for (let s = 0.05; s < d; s += 0.1) {
+    const [x, z] = at(s)
+    const built = bricks.some((points) => {
+      const run = points.map((p) => ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / d)
+      const off = points.map((p) => ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / d)
+      return Math.max(...off.map(Math.abs)) < 0.3 && Math.min(...run) <= s && Math.max(...run) >= s
+    })
+    const open = s > gateSpan[0] && s < gateSpan[1]
+    assert.equal(built, !open, 'wall at ' + s.toFixed(2))
+    if (!open) assert.ok(near(x, z) > 0.6)
+  }
 })
 
 test('People in the precinct walk and stand clear of its furniture and planting', () => {

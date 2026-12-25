@@ -11,6 +11,19 @@ import { streetClear } from '../../client/src/three/streetPlan'
 
 type Point = [number, number, number]
 
+/** Highest of the given slopes over a point on the map. */
+function heightAt(pitches: Point[][], x: number, z: number) {
+  let y = -Infinity
+  for (const [a, b, c] of pitches) {
+    const det = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])
+    const f = ((x - a[0]) * (c[2] - a[2]) - (z - a[2]) * (c[0] - a[0])) / det,
+      g = ((z - a[2]) * (b[0] - a[0]) - (x - a[0]) * (b[2] - a[2])) / det
+    if (f >= -1e-6 && g >= -1e-6 && f + g <= 1 + 1e-6)
+      y = Math.max(y, a[1] + f * (b[1] - a[1]) + g * (c[1] - a[1]))
+  }
+  return y
+}
+
 /** Record every part in map space without building any meshes. */
 function record(scope: 'district' | 'building') {
   const k = new Kit(scope)
@@ -129,6 +142,18 @@ test('The Divinity drum, terraces and low range close over the mapped outline', 
     const { k, boxes, triangles, signs } = record(scope)
     assert.equal(divinity.mass!(k, site), true)
     const decks = new Map<number, number>()
+    // The low terrace must not break out through the parapet of its rear
+    // wall. Measure how far east of that wall each corner lies.
+    const [p, q] = [site.points[16], site.points[17]]
+    const east = (x: number, z: number) =>
+      ((x - p[0]) * (q[1] - p[1]) - (z - p[1]) * (q[0] - p[0])) / Math.hypot(q[0] - p[0], q[1] - p[1])
+    const terrace = triangles.filter(
+      ({ points, finish }) => finish.startsWith('flags:') && points.every((p) => Math.abs(p[1] - 4.05) < 0.01)
+    )
+    assert.ok(terrace.length)
+    for (const { points } of terrace)
+      for (const [x, , z] of points)
+        assert.ok(east(x, z) > 0.1, 'terrace corner at ' + [x.toFixed(2), z.toFixed(2)])
     for (const { points, finish } of triangles) {
       if (!/^(matte|flags|setts):/.test(finish) || new Set(points.map((p) => p[1])).size > 1) continue
       const [a, b, c] = points
@@ -185,17 +210,6 @@ test('The library and villa roofs cover their outlines and face the sky', () => 
     }
     assert.ok(Math.abs(peak - high) < 0.02)
     // The highest slope over each point leaves no gap at a hip or valley.
-    const roofAt = (x: number, z: number) => {
-      let y = -Infinity
-      for (const [a, b, c] of pitches) {
-        const det = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])
-        const f = ((x - a[0]) * (c[2] - a[2]) - (z - a[2]) * (c[0] - a[0])) / det,
-          g = ((z - a[2]) * (b[0] - a[0]) - (x - a[0]) * (b[2] - a[2])) / det
-        if (f >= -1e-6 && g >= -1e-6 && f + g <= 1 + 1e-6)
-          y = Math.max(y, a[1] + f * (b[1] - a[1]) + g * (c[1] - a[1]))
-      }
-      return y
-    }
     const xs = site.points.map((p) => p[0]),
       zs = site.points.map((p) => p[1])
     let points = 0
@@ -203,9 +217,28 @@ test('The library and villa roofs cover their outlines and face the sky', () => 
       for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.41) {
         if (distance(x, z, site.points) > -0.1) continue
         points++
-        const y = roofAt(x, z)
+        const y = heightAt(pitches, x, z)
         assert.ok(y > low, model.name + ' is open at ' + [x, z] + ' ' + y)
       }
     assert.ok(points > 1500)
+  }
+})
+
+test('The slates of the villa overhang its skewed east wall by one width as far as the gable', () => {
+  const site = region.buildings.find((b) => b.id === villa.id)!
+  const { k, triangles } = record('building')
+  villa.mass!(k, site)
+  const pitches = triangles.filter((t) => t.finish.startsWith('slate:')).map((t) => t.points)
+  const [a, b] = [site.points[1], site.points[2]],
+    w = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    along: Vec2 = [(b[0] - a[0]) / w, (b[1] - a[1]) / w]
+  // Beyond the main gable, from its bargeboard to the north-east corner.
+  for (let s = 11.4; s < w - 0.1; s += 0.3) {
+    const at = (out: number) =>
+      heightAt(pitches, a[0] + along[0] * s - along[1] * out, a[1] + along[1] * s + along[0] * out)
+    const wall = at(0)
+    assert.ok(Math.abs(wall - 7.4) < 0.06, 'slates meet the wall head at ' + wall)
+    assert.ok(at(0.2) < wall && at(0.2) > 6.9, 'no overhang ' + s.toFixed(1) + ' m along')
+    assert.equal(at(0.32), -Infinity)
   }
 })

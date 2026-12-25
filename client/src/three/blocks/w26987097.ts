@@ -627,6 +627,16 @@ const model: BuildingDetail = {
         shoulder = alongRun(garden, step),
         turn = alongRun(lowWall, second),
         ledge = alongRun(lowWall, third)
+      const flank = wallRun([between(p[16], p[17], 0.01), between(p[16], p[17], 0.985)])
+      const rear = wallRun(flank.points.map((_, i) => alongRun(flank, flank.starts[i], -0.45)))
+      // The glass above the low terrace runs on past the rear wall to the
+      // round stair. The terrace itself stops on the line of that wall.
+      const link: Vec2 = [-647.6, turn[1] - 0.1]
+      const rim = between(
+        rear.points[0],
+        rear.points[1],
+        (link[1] - rear.points[0][1]) / (rear.points[1][1] - rear.points[0][1])
+      )
       const spine: Vec2[] = [
         [-654.4, shoulder[1] - 0.3],
         [-652.3, 256.1],
@@ -638,7 +648,11 @@ const model: BuildingDetail = {
       terraceWall(k, spine[1], spine[2], 7.5, 10.65)
       terraceWall(k, spine[2], spine[3], 7.5, 10.65)
       terraceWall(k, spine[3], ledge, 7.5, 10.65)
-      terraceWall(k, [-647.6, turn[1] - 0.1], turn, 3.9, 8.1, true)
+      terraceWall(k, link, turn, 3.9, 8.1, true)
+      const under = k.scope === 'building' ? -0.12 : wallProfile(link, rim, level, -0.12).base
+      k.at((link[0] + rim[0]) / 2, 0, (link[1] + rim[1]) / 2, yawOf(link, rim), () =>
+        k.box(0, (4 + under - paving) / 2, -0.05, length(link, rim) + 0.2, 4 - under + paving, 0.2, panel)
+      )
       for (const [s, foot, top] of [
         [second, 4.6, 8.95],
         [third, 8.1, 11.5],
@@ -654,12 +668,10 @@ const model: BuildingDetail = {
         eastCorner = lowWall.points[lowWall.points.length - 3]
       flatRoof(k, [n0, n1, n2, shoulder, ...spine, ledge, eastCorner, eastTurn, eastEnd, centre], 10.3, deck)
       flatRoof(k, [shoulder, corner, alongRun(garden, garden.length), tower, spine[1], spine[0]], 7.5, terrace)
-      flatRoof(k, [spine[2], [-647.6, turn[1] - 0.1], turn, ledge, spine[3]], 7.5, terrace)
+      flatRoof(k, [spine[2], link, turn, ledge, spine[3]], 7.5, terrace)
 
       // Brown brick closes the south end of the low range.
       const bend = lowWall.points.filter((_, i) => lowWall.starts[i] < second)
-      const flank = wallRun([between(p[16], p[17], 0.01), between(p[16], p[17], 0.985)])
-      const rear = wallRun(flank.points.map((_, i) => alongRun(flank, flank.starts[i], -0.45)))
       banded(k, rear, { solids: steps.solids.slice(3), lights: steps.lights.slice(3) }, [0, rear.length])
       plinth(k, rear, [0, rear.length], level)
       visor(k, rear, 4.6, [0, rear.length])
@@ -671,7 +683,7 @@ const model: BuildingDetail = {
         for (let i = 0; i <= 7; i++) k.box((i / 7 - 0.5) * (w - 0.1), 4.96, -0.1, 0.045, 0.54, 0.045, steel)
         k.box(0, 5.22, -0.1, w, 0.045, 0.06, steel)
       })
-      flatRoof(k, [rear.points[0], rear.points[1], ...bend, turn, [-647.6, turn[1] - 0.1]], 3.9, terrace)
+      flatRoof(k, [rim, rear.points[1], ...bend, turn], 3.9, terrace)
       stair(k, low - 0.1)
     })
     if (k.scope !== 'building') divinityGrounds(k)

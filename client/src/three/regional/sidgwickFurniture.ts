@@ -99,8 +99,12 @@ export function postStands(k: Kit, a: Vec2, b: Vec2, count: number, pattern: num
 }
 
 /** Steel post carrying two open rings, by the Divinity entrance. */
-export function ringStand(k: Kit, x: number, z: number, yaw: number) {
+export function ringStand(k: Kit, x: number, z: number, yaw: number, parked = false) {
   placed(k, x, z, yaw, () => {
+    if (parked)
+      k.at(0.17, 0, 0.12, Math.PI / 2, () =>
+        bicycle(k, paints[Math.round(Math.abs(x * 7)) % paints.length], false)
+      )
     k.rod(0, -0.1, 0, 0, 0.92, 0, 0.028, steel, 8)
     for (const s of [-1, 1]) {
       const ring = (i: number): [number, number, number] => {

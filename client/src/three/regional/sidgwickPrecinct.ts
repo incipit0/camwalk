@@ -21,7 +21,6 @@ import {
   holmOak,
   pine,
   sapling,
-  shrub,
   tree,
   upright,
   yewHedge,
@@ -80,7 +79,7 @@ const kerb = (x: number, back = 0): Vec2 => {
   return [x, b + ((x - a) / (c - a)) * (d - b) + 7.64 + back]
 }
 
-/** Slabs from West Road to the steps of the Raised Faculty Building. */
+/** Slabs from West Road to the Raised Faculty Building. */
 export const field: Surface = {
   y: paved,
   finish: slabs,
@@ -112,10 +111,15 @@ export const field: Surface = {
     [-503.3, 251.7],
     [-502, 261.2],
     [-514, 262.6],
-    [-513.6, 264.5],
-    [-540.5, 267.2],
-    [-574.9, 270.8],
-    [-610.2, 274.4],
+    // Up to the walls of the Raised Faculty Building. The mapped steps in
+    // front of it are flat ribbons and stay under the slabs until that
+    // building has steps of its own.
+    [-513.3, 268.1],
+    [-532.3, 270.1],
+    [-531.6, 278.5],
+    [-538.8, 279.3],
+    [-539.2, 276],
+    [-612.7, 283.7],
     [-613.6, 274.7],
     [-632.9, 276.8],
     // Along the Faculty of Divinity and round its west side.
@@ -152,27 +156,6 @@ export const field: Surface = {
     [-635.1, 161],
     kerb(-637),
     kerb(-633.3),
-  ],
-}
-
-// The mapped precinct continues over the terrace to the walls of the Raised
-// Faculty Building. This layer stays below the mapped steps that cross it.
-export const terrace: Surface = {
-  y: -0.03,
-  finish: slabs,
-  ring: [
-    // Pass under the edge of the main field, so the two never part.
-    [-513.6, 264],
-    [-540.5, 266.7],
-    [-574.9, 270.3],
-    [-610.2, 273.9],
-    [-613.7, 274.2],
-    [-612.7, 283.7],
-    [-539.2, 276],
-    [-538.8, 279.3],
-    [-531.6, 278.5],
-    [-532.3, 270.1],
-    [-513.3, 268.1],
   ],
 }
 
@@ -452,10 +435,7 @@ export const gate: Item[] = [-594.8, -593.75, -589.35, -588.3].map((x): Item => 
 
 /** Slabs, stands and signs around the History Faculty. */
 export function historyGrounds(k: Kit) {
-  terrain(k, () => {
-    lay(k, field)
-    lay(k, terrace)
-  })
+  terrain(k, () => lay(k, field))
   for (const p of lamps.history) lampPost(k, ...p)
   for (const p of bollards) bollard(k, ...p)
   // The south-west cycle court and the row of posts below the ramp.
@@ -466,7 +446,24 @@ export function historyGrounds(k: Kit) {
   directory(k, -594.4, 204.8, turn)
 }
 
-/** Cycle stands by the entrance and the garden wall south of Divinity. */
+// Three-loop stands by the entrance. Cmglee’s September 2018 view shows them
+// in a line from the door past the west mast. Vysotsky’s July 2014 view shows
+// more on the east side. Their number and spacing are estimates.
+// https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_University_Faculty_of_Divinity.jpg
+// https://commons.wikimedia.org/wiki/File:Divinity_Faculty%2C_Cambridge_university.jpg
+export const rings: [x: number, z: number, yaw: number, bicycle?: boolean][] = [
+  [-640.6, 223.9, 0.3],
+  [-638.9, 225.4, 0.1, true],
+  [-639.7, 227.4, 0.2],
+  [-646.3, 225.4, 0.7],
+  [-647.5, 224.8, 0.6, true],
+  [-648.6, 224.1, 0.7],
+  [-649.8, 223.5, 0.8],
+  [-650.9, 222.9, 0.6, true],
+  [-652.1, 222.3, 0.7],
+]
+
+/** Cycle stands by the entrance and the garden gateway south of Divinity. */
 export function divinityGrounds(k: Kit) {
   terrain(k, () =>
     lay(k, {
@@ -481,42 +478,80 @@ export function divinityGrounds(k: Kit) {
     })
   )
   for (const p of lamps.divinity) lampPost(k, ...p)
-  for (const [x, z, a] of [
-    [-640.6, 223.9, 0.3],
-    [-638.9, 225.4, 0.1],
-    [-639.7, 227.4, 0.2],
-  ])
-    ringStand(k, x, z, a)
+  for (const p of rings) ringStand(k, ...p)
   bin(k, -638.6, 230.6)
   hoops(k, [-657, 221.9], [-653.4, 221.5], 4, [1, 1, 0, 2])
-  // Concrete tub beside the east mast.
-  k.at(-640.2, 0, 231.7, turn, () =>
-    rigid(k, k.ground(0, 0), () => {
-      k.cyl(0, 0.24, 0, 0.5, 0.42, 0.62, 'stone:#b5b1a6', 18)
-      k.cyl(0, 0.55, 0, 0.44, 0.44, 0.03, 'matte:#4f4436', 14)
-    })
-  )
-  shrub(k, -640.2, 231.7, 0.7, 1, 3)
-  // The brown brick wall continues the end of the low range, west of the
-  // steps w132558152. Its length and height are estimates.
-  gardenWall(k, [-664.2, 271.1], [-651.4, 269.7])
+  gateway(k)
 }
 
-function gardenWall(k: Kit, a: Vec2, b: Vec2) {
-  const w = length(a, b),
-    bays = Math.round(w / 3.2),
-    step = w / bays
-  k.at(a[0], 0, a[1], yawOf(a, b), () => {
-    for (let i = 0; i <= bays; i++)
-      rigid(k, k.ground(Math.min(w, (i + 0.5) * step), 0), () => {
-        const u = i * step
-        k.box(u, 1.02, 0, 0.36, 2.3, 0.36, 'stock:#957d6d')
-        k.box(u, 2.21, 0, 0.44, 0.08, 0.44, 'stone:#b4aba0')
-        if (i === bays) return
-        k.box(u + step / 2, 0.94, 0, step - 0.3, 2.14, 0.24, 'stock:#957d6d')
-        k.box(u + step / 2, 2.04, 0, step - 0.34, 0.07, 0.31, 'stone:#b4aba0')
-      })
-  })
+// A brown brick wall runs south from the corner of the low range, along the
+// mapped edge of the garden beyond. Its square gateway stands beside the
+// building. In both photographs the wall is level with the upper lights of
+// the range, about 2.9 m above the paving. The gateway looks about 1.5 m
+// wide. It is drawn 2 m wide so that the mapped footpath passes through. The
+// south end of the wall was not seen.
+// 2017, from the north-east: https://manchesterhistory.net/architecture/2000/divinity.html
+// 28 May 2006, with ivy over the southern part:
+// https://commons.wikimedia.org/wiki/File:New_faculty_of_Divinity_%28160284887%29.jpg
+export const gardenWall: [Vec2, Vec2] = [
+  [-634, 268.1],
+  [-632.9, 276.8],
+]
+export const gateSpan = [0.9, 2.9]
+
+function gateway(k: Kit) {
+  const [a, b] = gardenWall,
+    [near, far] = gateSpan
+  const end = length(a, b),
+    top = 2.87,
+    head = 2.25,
+    deep = 0.34
+  const brown = 'stock:#957d6d',
+    dark = 'enamel:#30353a'
+  // Seen from the precinct, the building is on the right.
+  k.at(a[0], 0, a[1], yawOf(b, a), () =>
+    rigid(k, k.ground(-(near + far) / 2, 0), () => {
+      const block = (s: number, t: number, low: number, high: number) =>
+        k.box(-(s + t) / 2, (low + high) / 2, 0, t - s, high - low, deep, brown)
+      block(0, near, -0.35, top)
+      block(far, end, -0.35, top)
+      block(near, far, head + 0.215, top)
+      // Bricks on end carry the opening and bricks on edge cap the wall.
+      k.box(-(near + far) / 2, head + 0.1075, 0, 0.215, far - near, deep + 0.004, brown, 0, 0, Math.PI / 2)
+      k.box(-(end + 0.04) / 2, top + 0.05, 0, end + 0.04, 0.1, deep + 0.03, 'stock:#7c695d')
+      k.box(-1.95, head + 0.4, deep / 2 + 0.04, 0.13, 0.22, 0.08, 'matte:#c9cdca')
+      // Dark steel guards stand against both sides of the gateway.
+      for (const s of [near - 0.42, far + 0.42]) {
+        const z = deep / 2 + 0.2
+        for (const d of [-0.17, 0.17]) k.rod(-s + d, -0.1, z, -s + d, 1.12, z, 0.028, dark, 8)
+        k.rod(-s - 0.17, 1.12, z, -s + 0.17, 1.12, z, 0.028, dark, 8)
+      }
+      wallIvy(k, 4.7, end, top, deep / 2)
+    })
+  )
+}
+
+/** Ivy hanging over the precinct side and the top of the garden wall. */
+function wallIvy(k: Kit, from: number, to: number, top: number, face: number) {
+  const random = (n: number) => {
+    const v = Math.sin(n * 91.7) * 24634.63
+    return v - Math.floor(v)
+  }
+  const tints = ['#86a45f', '#9ab970', '#6f8d50', '#b0c882']
+  // The growth thins towards the gateway.
+  const cover = (s: number) => Math.min(1, (s - from) / 1.3)
+  for (let i = 0; i < 620; i++) {
+    const s = from + (to - from) * Math.sqrt(random(i)),
+      up = random(i + 0.7),
+      over = i % 6 === 0
+    const y = over ? top + 0.12 + 0.14 * up : top + 0.1 - (top + 0.05) * up ** 1.2 * cover(s)
+    const z = over ? face - 2 * face * random(i + 0.4) : face + 0.05 + 0.16 * random(i + 0.4) * cover(s)
+    const w = 0.17 + 0.17 * random(i + 0.8)
+    const tilt = random(i + 0.1) - 0.5,
+      yaw = 1.2 * (random(i + 0.2) - 0.5),
+      roll = 3 * random(i + 0.5)
+    k.box(-s, y, z, w, w, 0.04, 'grass:' + tints[i % 4], over ? 1.3 + tilt : tilt, yaw, roll)
+  }
 }
 
 /** Hedge, trees, court garden and stands around the Faculty of English. */
