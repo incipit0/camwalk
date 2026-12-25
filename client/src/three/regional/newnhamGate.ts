@@ -828,7 +828,7 @@ const reach = 2.8 // half the centre bay, between the turrets
 const bay = 4 // across the flats of each turret
 const end = 7.4 // half the length of the block
 
-function octagon(x: number, z: number, flats: number): P2[] {
+export function octagon(x: number, z: number, flats: number): P2[] {
   const r = flats / 2 / Math.cos(Math.PI / 8)
   return Array.from({ length: 8 }, (_, i): P2 => {
     const t = ((i * 2 - 5) * Math.PI) / 8

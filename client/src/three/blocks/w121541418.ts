@@ -28,6 +28,7 @@ import {
   white,
   type Point,
 } from '../regional/newnhamLibrary'
+import { sidgwickClimbers } from '../regional/newnhamClimbers'
 import { sidgwickGrounds } from '../regional/newnhamGrounds'
 import { walkHeight } from '../walkHeight'
 import { plainSash } from './sashWindow'
@@ -551,6 +552,7 @@ const model: BuildingDetail = {
 
       // Garden front.
       for (const x of [x0 / 2, w - x0 / 2]) k.at(x, 0, 0, 0, () => gardenGable(k, base))
+      sidgwickClimbers(k, mid, recess)
       k.at(mid, 0, tz, 0, () => tower(k, base, step))
       const half = 2.14
       for (const s of sides) {
