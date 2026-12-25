@@ -20,10 +20,10 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:Magdalene_Cambridge_Buckingham_Court.jpg
 // https://britishlistedbuildings.co.uk/101332185-magdalene-college-mallory-court-north-west-range-cambridge-castle-ward
 // https://www.british-history.ac.uk/rchme/cambs/pp313-319
-const low = 'brick:#a89f9b',
-  high = 'brick:#bcada7',
-  rubbed = 'brick:#d0a595',
-  dark = 'brick:#847a78',
+const low = 'brick:#999c9f',
+  high = 'brick:#acacac',
+  rubbed = 'brick:#c4a49a',
+  dark = 'brick:#797b7f',
   lead = '#a2a8ad',
   tile = 'slate:#b4a78c',
   oak = '#6a4027'
@@ -43,7 +43,7 @@ function doorway(k: Kit, o: Opening, step: number, base: number, paint: string) 
   k.box(x, step + 0.86, -0.095, w - 0.14, 0.13, 0.045, paint)
   k.box(x, step + 0.12, -0.095, w - 0.14, 0.2, 0.045, paint)
   k.box(x + w / 2 - 0.15, step + 1.04, -0.06, 0.035, 0.12, 0.05, 'metal:#b7b2a4')
-  k.box(x, (step + base) / 2, 0.11, w + 0.3, step - base, 0.5, 'brick:#a3948d')
+  k.box(x, (step + base) / 2, 0.11, w + 0.3, step - base, 0.5, 'brick:#99948f')
   k.box(x, step - 0.03, 0.13, w + 0.34, 0.06, 0.54, 'stone:#a49a88')
 }
 
@@ -196,7 +196,7 @@ const model: BuildingDetail = {
     const middle = (p[0][1] + p[3][1] + p[1][1] + p[2][1]) / 4
     const east = (p[0][0] + p[1][0]) / 2
     for (const u of [4.05, 12.15, 20.25]) {
-      stack(k, east - 24.4 + u, middle, 1.02, 0.86, ridge - 0.9, ridge + 1.05, 'brick:#b3a59f')
+      stack(k, east - 24.4 + u, middle, 1.02, 0.86, ridge - 0.9, ridge + 1.05, 'brick:#a7a6a5')
       for (const s of [-1, 1])
         k.box(east - 24.4 + u, ridge - 0.42, middle + s * 0.46, 1.16, 0.05, 0.1, lead, s * 0.78)
     }
