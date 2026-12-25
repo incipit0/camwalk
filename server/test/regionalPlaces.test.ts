@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import type { Vec2 } from '../../client/src/geo'
+import type { Feature, Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { distance, walkingRoute } from '../../client/src/geo/walkingRoute'
 import { foundationLevel } from '../../client/src/three/foundations'
@@ -156,6 +156,18 @@ test('Hedges, walls and trees leave every mapped path open', () => {
   assert.deepEqual(blocked, [])
 })
 
+// Some mapped lines run through a building, with or without a place.
+const indoors = (f: Feature) =>
+  f.points.slice(1).reduce((sum, [x, z], i) => {
+    const [u, v] = f.points[i],
+      n = Math.ceil(distance([u, v], [x, z]))
+    const inside = Array.from({ length: n }, (_, j) => (j + 0.5) / n).filter((t) => {
+      const [px, pz]: Vec2 = [u + (x - u) * t, v + (z - v) * t]
+      return region.buildings.some((b) => meets([px, pz, px, pz], box(b.points, 0)) && occupies(px, pz, b))
+    })
+    return sum + inside.length
+  }, 0)
+
 // A hedge close beside a path can block the 1.2 m routing grid while the path
 // itself stays open. The route then goes round, or finds no way at all.
 test('Routes follow every open way of a place from end to end', () => {
@@ -173,7 +185,7 @@ test('Routes follow every open way of a place from end to end', () => {
     if (along < 4) continue
     checked++
     const route = walkingRoute(f.points[0], f.points.at(-1)!)
-    if (!route.length || length(route) > along * 1.35 + 12)
+    if ((!route.length || length(route) > along * 1.35 + 12) && indoors(f) < 3)
       broken.push(
         `${f.id} is ${along.toFixed()} m, the route ${route.length ? length(route).toFixed() : 'missing'}`
       )
