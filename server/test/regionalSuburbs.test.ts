@@ -653,7 +653,7 @@ test('A home faces the road it names', () => {
 test('The gable of a front part carries timber above its eaves', () => {
   const tint = '#123456'
   const wing = { eaves: 5.1, ridge: 7, roof: 'gable', walls: { front: {} } } as const
-  const [plain, framed] = [undefined, tint].map((timber) => {
+  const [plain, framed] = ([undefined, tint] as const).map((timber) => {
     const [p] = homes(['w172640756'], { bay: false, add: [{ at: [1, 5, -0.5, 0], wing: { ...wing, timber } }] })
     const k = new Faces()
     const studs: Vec2[] = []
