@@ -16,6 +16,7 @@ import {
 } from '../regional/sidgwickFronts'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
+import { richardGrounds } from '../regional/sidgwickPrecinct'
 
 // Alison Richard Building, 7 West Road, by Nicholas Hare Architects, 2010–12.
 // Two offset four-storey wings in pale brick meet at a glazed entrance corner.
@@ -285,7 +286,7 @@ const south = 5.12 // width of the balcony frame
 const model: BuildingDetail = {
   id: 'w132558228',
   name: 'Alison Richard Building',
-  view: [-578.6, 155.4, -572.9, 166.2, 4.2],
+  view: [-580, 158.8, -573, 166.4, 3.6],
   wall: brick,
   eaves: coping,
   roofRise: 0,
@@ -341,7 +342,6 @@ const model: BuildingDetail = {
         0
       )
       lamp(k, 10.3)
-      apron(k, 0, w + 1.6, 3.2, 'flags:#aaa9a4')
     })
 
     // Garden side of the south wing. Only its plan is recorded.
@@ -365,7 +365,6 @@ const model: BuildingDetail = {
         2.72,
         glazing([0.7], [1])
       )
-      apron(k, 0, w, 1.6, 'flags:#aaa9a4')
     })
 
     // Garden end of the entrance hall, glazed for its full height.
@@ -388,7 +387,6 @@ const model: BuildingDetail = {
         ...column(9.4, '.LRL'),
       ])
       lamp(k, 5.7)
-      apron(k, 0, w + 1.6, 2, 'flags:#aaa9a4')
     })
 
     // East side towards the service path. The two slits and the door are on
@@ -522,7 +520,6 @@ const model: BuildingDetail = {
         pixelsPerMetre: 320,
       })
       lamp(k, 5.05, 2.5)
-      apron(k, 0, w + 1.6, 3, 'flags:#aaa9a4')
     })
 
     // West side along the pedestrian spine.
@@ -584,6 +581,7 @@ const model: BuildingDetail = {
     const wing = yawOf(p[15], p[0])
     drum(-572.8, 192, wing, 9, 2.6, 16, 0.6)
     drum(-564.6, 153, wing, 8, 2.6, 16, 0.6)
+    if (k.scope !== 'building') richardGrounds(k)
     return true
   },
 }

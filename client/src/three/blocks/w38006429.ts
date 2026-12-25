@@ -21,6 +21,7 @@ import {
 } from '../regional/seeleyGlazing'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
+import { historyGrounds } from '../regional/sidgwickPrecinct'
 
 // History Faculty and Seeley Library, James Stirling, 1964–8. Six glazed
 // office floors form an L. The reading room fills its inside corner under a
@@ -983,7 +984,7 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
     [-0.85, 21.4],
   ])
   terrain(k, () => {
-    const y = -0.028
+    const y = -0.008
     const lay = (a: Vec2, b: Vec2, c: Vec2, d: Vec2, finish: string) =>
       quad(k, [a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], finish)
     for (let i = 1; i < line.length; i++) {
@@ -993,19 +994,8 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
     lay([5.7, -19.6], [28.1, -19.4], [28.1, -23.6], [5.7, -23.7], grey)
     // Bicycle court of granite setts in the south-west corner.
     lay([3.3, 34.9], [9.3, 34.9], [8.95, 21.6], [3.4, 21.6], 'setts:#8b8a86')
-    lay([31, 3.7], [41.5, 3.7], [41.2, -19.3], [31, -19.4], grey)
   })
   bank(k, at([37, -3])[1] - 0.05)
-  // Steel hoops for bicycles, as far as the court is mapped.
-  for (let row = 0; row < 2; row++)
-    for (let i = 0; i < 5; i++) {
-      const u = 4.4 + row * 2.6,
-        v = 24.4 + i * 1.9
-      const [, h] = at([u, v])
-      const steel = 'metal:#a3a7a7'
-      for (const s of both) k.rod(u + s * 0.4, h - 0.05, v, u + s * 0.4, h + 0.78, v, 0.025, steel, 6)
-      k.rod(u - 0.4, h + 0.78, v, u + 0.4, h + 0.78, v, 0.025, steel, 6)
-    }
 }
 
 /**
@@ -1129,6 +1119,7 @@ const model: BuildingDetail = {
       escapeStairs(k, plan, foot)
       if (k.scope !== 'building') grounds(k, plan, level)
     })
+    if (k.scope !== 'building') historyGrounds(k)
     return true
   },
 }

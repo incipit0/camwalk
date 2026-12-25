@@ -43,9 +43,10 @@ function survey(model: BuildingDetail, scope: 'building' | 'district') {
   const k = new Kit(scope)
   const faces: Face[] = [],
     ground: Face[] = [],
+    setting: Face[] = [],
     signs: string[] = []
   let frame = new Matrix4(),
-    draped = false,
+    list = faces,
     part = 0
   k.at = (x, y, z, yaw, paint) => {
     const before = frame
@@ -53,16 +54,17 @@ function survey(model: BuildingDetail, scope: 'building' | 'district') {
     paint()
     frame = before
   }
+  // Paving follows the terrain. Trees, hedges and stands each have a level.
   k.place = (level, paint) => {
-    const before = draped
-    draped = level === true
+    const before = list
+    list = level === true ? ground : setting
     paint()
-    draped = before
+    list = before
   }
   k.tri = (a, b, c, tint) => {
     assert.ok([...a, ...b, ...c].every(Number.isFinite), model.name)
     const points = [a, b, c].map((p) => new Vector3(...p).applyMatrix4(frame))
-    ;(draped ? ground : faces).push({ points, tint, part: part++ })
+    list.push({ points, tint, part: part++ })
   }
   k.box = (x, y, z, w, h, d, tint, rx = 0, ry = 0, rz = 0) => {
     assert.ok(Math.min(w, h, d) > 0, model.name + ' has an empty box in ' + tint)
@@ -77,7 +79,7 @@ function survey(model: BuildingDetail, scope: 'building' | 'district') {
       )
     for (const side of cube) {
       const [a, b, c, e] = side.map((p) => p.clone().applyMatrix4(m))
-      faces.push({ points: [a, b, c], tint, part }, { points: [a, c, e], tint, part })
+      list.push({ points: [a, b, c], tint, part }, { points: [a, c, e], tint, part })
     }
     part++
   }
@@ -85,7 +87,7 @@ function survey(model: BuildingDetail, scope: 'building' | 'district') {
     signs.push(text)
   }
   assert.equal(model.mass!(k, siteOf(model)), true)
-  return { faces, ground, signs }
+  return { faces, ground, setting, signs }
 }
 
 const surveys = new Map([english, richard].map((m) => [m, survey(m, 'district')]))
@@ -226,7 +228,7 @@ test('West Road fronts leave the pavement clear and keep the paving out of a sta
     assert.ok(ground.length > 0)
     assert.ok(ground.every(({ points }) => points.every((p) => p.y < 0)))
     const alone = survey(model, 'building')
-    assert.equal(alone.ground.length, 0, model.name)
+    assert.equal(alone.ground.length + alone.setting.length, 0, model.name)
     const [x, z, u, v] = model.view
     assert.ok(streetClear(x, z, 0.45), model.name)
     assert.ok(occupies(u, v, site, 1.6), model.name)

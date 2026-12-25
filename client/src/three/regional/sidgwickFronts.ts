@@ -169,11 +169,10 @@ export function cover(k: Kit, ring: Vec2[], y: number, tint: string) {
   }
 }
 
-// A strip of the surrounding paving against the foot of the wall. It lies
-// over the lawns and just under the mapped paths, so either may cross it.
+// A strip of setts against the foot of the wall, over the precinct slabs.
 export function apron(k: Kit, l: number, r: number, depth: number, tint: string, near = 0) {
   if (k.scope === 'building') return
-  const y = -0.034
+  const y = -0.008
   terrain(k, () => {
     const uv = (x: number, z: number): UV => [x, z]
     k.tri([l, y, near], [l, y, depth], [r, y, depth], tint, [uv(l, near), uv(l, depth), uv(r, depth)])

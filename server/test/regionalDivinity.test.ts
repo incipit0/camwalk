@@ -37,6 +37,11 @@ function record(scope: 'district' | 'building') {
   k.cyl = (x, y, z, a, b, h) => assert.ok([x, y, z, a, b, h].every(Number.isFinite) && h > 0)
   k.tri = (a, b, c, finish) => triangles.push({ points: [a, b, c].map(place), finish })
   k.sign = (x, y, z, _w, _h, text) => signs.push({ at: place([x, y, z]), text })
+  // Stands, trees and garden walls each stand on their own level. The
+  // precinct test checks those against the mapped paths and doors.
+  k.place = (level, paint) => {
+    if (level === true) paint()
+  }
   return { k, boxes, triangles, signs }
 }
 
@@ -125,7 +130,7 @@ test('The Divinity drum, terraces and low range close over the mapped outline', 
     assert.equal(divinity.mass!(k, site), true)
     const decks = new Map<number, number>()
     for (const { points, finish } of triangles) {
-      if (!/^(matte|flags):/.test(finish) || new Set(points.map((p) => p[1])).size > 1) continue
+      if (!/^(matte|flags|setts):/.test(finish) || new Set(points.map((p) => p[1])).size > 1) continue
       const [a, b, c] = points
       const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
       assert.ok(up > 0)
@@ -138,7 +143,9 @@ test('The Divinity drum, terraces and low range close over the mapped outline', 
     // The upper deck passes under the drum. Nothing else overlaps.
     const covered = low + middle + high + drum
     assert.ok(covered > area(site.points) * 0.9 && covered < area(site.points) * 1.2, 'cover ' + covered)
-    assert.equal(decks.has(-0.03), scope === 'district')
+    // Only the setts by the entrance are laid outside the building.
+    const setts = decks.get(-0.01) ?? 0
+    assert.ok(scope === 'district' ? setts > 20 && setts < 28 : setts === 0, 'setts ' + setts)
     // Walls that people can touch stay with the collision outline.
     for (const { at, size, finish } of boxes) {
       if (at[1] - size[1] / 2 > 2 || finish.startsWith('metal:')) continue

@@ -5,6 +5,7 @@ import { length, yawOf } from '../streetPlan'
 import { chimneyPot, masonry, mix, opening, type Opening, type Point } from './botolphMasonry'
 import { sashWindow } from './sashWindow'
 import type { BuildingDetail } from './types'
+import { carParkGrounds } from '../regional/sidgwickPrecinct'
 
 // 11 West Road, a buff brick villa beside the University Music School.
 // The 2022 surface shows one long ridge with a gable at each end, two steep
@@ -339,6 +340,7 @@ const model: BuildingDetail = {
         k.box((x(n) + x(m)) / 2, (y + Y) / 2 - 0.05, verge / 2, run, 0.04, verge, '#d9d3c4', 0, 0, angle)
       }
     })
+    if (k.scope !== 'building') carParkGrounds(k)
     return true
   },
 }

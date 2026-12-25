@@ -2,7 +2,6 @@ import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import {
   along,
-  apron,
   balusters,
   cover,
   cutWall,
@@ -18,6 +17,7 @@ import {
   type Hole,
 } from '../regional/sidgwickFronts'
 import type { BuildingDetail } from './types'
+import { englishGrounds } from '../regional/sidgwickPrecinct'
 
 // Faculty of English, 9 West Road, by Allies and Morrison, 2002–04. A C plan
 // opens west onto a garden court. Terracotta planks hang in a grid of 1.5 m
@@ -37,8 +37,7 @@ const silver = 'metal:#c5c8c8',
   steel = 'metal:#9da2a3',
   dark = 'matte:#666c6d',
   glass = 'glass:#35494f',
-  roofing = 'matte:#77776f',
-  slabs = 'flags:#bdbab2'
+  roofing = 'matte:#77776f'
 
 // Metres above the foundation. The paving stands 0.1 m higher.
 const floor = 0.1,
@@ -439,7 +438,6 @@ const model: BuildingDetail = {
       )
       corner(0, low)
       gutter(k, w, true, true)
-      apron(k, -0.2, w + 2.2, 2, slabs)
     })
 
     // South front towards History.
@@ -456,7 +454,6 @@ const model: BuildingDetail = {
       wall(k, w, low, top, cuts, grid(start, w))
       corner(0, low)
       gutter(k, w, true, true)
-      apron(k, 0, w + 1.6, 2.2, slabs)
     })
 
     // East end of the south range, with the main stair in the inner corner.
@@ -481,7 +478,6 @@ const model: BuildingDetail = {
       )
       corner(0, low)
       gutter(k, w, true, false)
-      apron(k, 0, w - 1.6, 1.6, slabs)
     })
 
     // Short south return beside the entrance.
@@ -505,7 +501,6 @@ const model: BuildingDetail = {
         grid(x, w)
       )
       gutter(k, w, false, true)
-      apron(k, 0, w, 1.6, slabs)
     })
 
     // East front beside the entrance spine.
@@ -523,7 +518,6 @@ const model: BuildingDetail = {
       wall(k, w, low, top, cuts, grid(0.75, w))
       corner(0, low)
       gutter(k, w, true, true)
-      apron(k, -1.6, w, 2.4, slabs)
     })
 
     // West Road front. The mapped wall is about 3 m longer than the
@@ -672,6 +666,7 @@ const model: BuildingDetail = {
     front(k, p[12], p[13], () => {
       k.box(19, eaves + 0.42, -6.4, 7, 1.3, 3.1, 'metal:#a5aaab')
     })
+    if (k.scope !== 'building') englishGrounds(k)
     return true
   },
 }

@@ -10,7 +10,7 @@
   {"id":"w1258973305","name":"Emmanuel College Porters’ Lodge","pos":[414.4,50.6],"view":[422.03,46],"pitch":0.21,"aliases":["Porters' Lodge"],"connected":true},
   {"id":"w132558144","name":"Faculty of Classics (link wing)","pos":[-456.87,402.08],"view":[-453.1,384.14],"pitch":0.1526,"aliases":["Faculty of Classics"],"connected":true,"partOf":"w26987091"},
   {"id":"w132558147","name":"Pendlebury Music Library","pos":[-635.6,208.4],"view":[-646.6,204.6],"pitch":0.1129,"aliases":["Pendlebury Library of Music"],"connected":true},
-  {"id":"w132558228","name":"Alison Richard Building","pos":[-578.6,155.4],"view":[-572.9,166.2],"pitch":0.2035,"aliases":[],"connected":true},
+  {"id":"w132558228","name":"Alison Richard Building","pos":[-580,158.8],"view":[-573,166.4],"pitch":0.1837,"aliases":[],"connected":true},
   {"id":"w132558230","name":"11 West Road","pos":[-635.7,203.9],"view":[-650.1,180.5],"pitch":0.156,"aliases":[],"connected":true},
   {"id":"w134415820","name":"Dale’s Brewery","pos":[1447.45,424.32],"view":[1434.95,434.8],"pitch":0.2283,"aliases":["Dale's Brewery"],"connected":true},
   {"id":"w134557069","name":"3–9 Mill Road","pos":[1056,254.86],"view":[1059.5,244.25],"pitch":0.232,"aliases":["3 Mill Road","5 Mill Road","7 Mill Road","9 Mill Road","Plemont House","Waverley House","Mill House, Mill Road"],"connected":true},

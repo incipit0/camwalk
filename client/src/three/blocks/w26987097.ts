@@ -1,9 +1,10 @@
 import type { Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
-import { terrain, type Kit } from '../kit'
+import type { Kit } from '../kit'
 import { alongRun, bays, course, flatRoof, ivy, onRun, ribbon, wallRun, type Run } from '../regional/bandedWall'
 import { length, yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
+import { divinityGrounds } from '../regional/sidgwickPrecinct'
 
 // Faculty of Divinity, Sidgwick Site. Edward Cullinan Architects, 2000.
 // A four-storey banded drum opens towards the site with a slice of glass.
@@ -673,13 +674,7 @@ const model: BuildingDetail = {
       flatRoof(k, [rear.points[0], rear.points[1], ...bend, turn, [-647.6, turn[1] - 0.1]], 3.9, terrace)
       stair(k, low - 0.1)
     })
-    if (k.scope !== 'building')
-      terrain(k, () => {
-        // Bring the precinct slabs up to the glass and the revolving door.
-        const y = -0.03
-        const court: Vec2[] = [p[27], p[28], p[29], p[30], [-645.6, 221.6], [-638.6, 226.6]]
-        flatRoof(k, court, y, 'flags:#a5a5a1')
-      })
+    if (k.scope !== 'building') divinityGrounds(k)
     return true
   },
 }
