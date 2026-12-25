@@ -1015,8 +1015,8 @@ export default {
                 // red-brown fence shows there at a distance in 8248784. Its
                 // height and its line behind the footway are estimates.
                 fences: [
-                  ['fence', [-1.6, 8.75], [-0.95, 28.4], 1.8, '#7f5140'],
-                  ['fence', [-0.95, 28.45], [0.15, 28.45], 1.8, '#7f5140'],
+                  ['fence', [-1.6, 8.75], [-0.95, 28.4], 1.8, '#6a5044'],
+                  ['fence', [-0.95, 28.45], [0.15, 28.45], 1.8, '#6a5044'],
                 ],
               },
               1: { garden: 'rail' },
