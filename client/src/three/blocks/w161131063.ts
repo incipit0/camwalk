@@ -203,7 +203,7 @@ function northGable(k: Kit, site: Feature, a: Vec2, b: Vec2) {
 const model: BuildingDetail = {
   id: 'w161131063',
   name: 'Old Library, Emmanuel College',
-  view: [430.5, -50.5, 443.8, -22.1, 5.8],
+  view: [438, -40.5, 443.6, -22, 5.6],
   wall: rubble,
   roof: tiles,
   eaves,

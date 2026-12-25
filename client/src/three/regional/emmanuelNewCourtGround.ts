@@ -246,9 +246,16 @@ export const gardenEdge: Vec2[] = [
   [409.1, -18.5],
 ]
 export function streetGarden(k: Kit) {
-  // The footway runs right up to the garden wall and the canted end. Tuck the
-  // slabs just under the edge of the mapped pavement.
-  for (const quad of [
+  // The footway runs right up to the courtyard gate, garden wall and canted
+  // end. Tuck the slabs just under the edge of the mapped pavement.
+  for (const slab of [
+    [
+      [429.3, -44.5],
+      [432.3, -48.2],
+      [432, -50.45],
+      [431.45, -50.9],
+      [426.9, -45.4],
+    ],
     [
       [429.3, -44.5],
       [426.9, -45.4],
@@ -268,7 +275,7 @@ export function streetGarden(k: Kit) {
       [409.1, -18.5],
     ],
   ] as Vec2[][])
-    k.convexGround(quad, -0.041, 'pavement:#cbc5b9')
+    k.convexGround(slab, -0.041, 'pavement:#cbc5b9')
   for (const i of [0, 1]) {
     const a = gardenEdge[i],
       b = gardenEdge[i + 1]
