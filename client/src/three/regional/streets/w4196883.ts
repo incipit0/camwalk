@@ -24,7 +24,18 @@ import type { StreetStudy } from '../streetStudies'
 // Estimates: the fronts of the thirteen houses west of those, the front doors,
 // the open front of the brick porch, the recess of the wing-fronted pairs, and
 // garden edges which name no year.
+//
+// Cars stand on both sides in the photographs. Their places here are estimates,
+// clear of the drives.
 export default {
+  parking: [
+    [0, 58, 1.9, 2],
+    [3, 17.2, 1.91, 6],
+    [3, 31.6, 1.9, 1],
+    [3, 47.8, -1.91, 4],
+    [3, 64.2, 1.92, 0],
+    [3, 80.6, -1.9, 3],
+  ],
   homes: [
     // North side, from the west. Doors stand at the outer ends of each pair.
     {

@@ -68,7 +68,30 @@ const wall = {
   walls: { front: none, rear: none, left: none, right: none },
 } as const
 const low = { ...wall, eaves: 0.8 } as const
+// The same photograph has cars nose to tail along the west side. Their places
+// are estimates. They leave the garages, paths and side ways free.
 export default {
+  parking: [
+    [2, 8.2, 1.98, 4],
+    [2, 25.6, 1.95, 0],
+    [2, 38.3, 2, 5],
+    [2, 56.2, 1.97, 3],
+    [2, 67.2, 1.95, 1],
+    [2, 72.6, 1.99, 6],
+    [2, 104.6, 2.08, 2],
+    [2, 110.1, 2.06, 5],
+    [2, 115.4, 2.09, 1],
+    [2, 127.2, 2.07, 1],
+    [2, 132.8, 2.08, 4],
+    [2, 149.9, 2.06, 3],
+    [2, 155.5, 2.09, 6],
+    [2, 167.1, 2.08, 2],
+    [2, 172.5, 2.07, 0],
+    [2, 178, 2.06, 5],
+    [2, 183.6, 2.08, 1],
+    [2, 195.2, 2.09, 3],
+    [2, 200.8, 2.07, 4],
+  ],
   homes: [
     // 56 at the north end, then the next two. The row goes on beyond this batch.
     {

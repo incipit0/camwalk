@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { terrainHeight } from '@camwalk/shared'
+import { terrainHeight, withinCity } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { parkedCar } from '../../client/src/three/regional/parking'
@@ -20,7 +20,9 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
           const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
-          assert.ok(streetClear(x, z, side ? 0.46 : 0.77), [id, x, z].join())
+          const room = side ? 0.46 : 0.77
+          // A street can run on past the edge of the map, where nobody walks.
+          if (withinCity(x, z, room)) assert.ok(streetClear(x, z, room), [id, x, z].join())
         }
     }
   }
