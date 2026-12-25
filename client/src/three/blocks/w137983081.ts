@@ -24,7 +24,8 @@ import {
   type Point,
 } from '../regional/magdaleneStreet'
 import { groundOver } from '../regional/magdaleneGrounds'
-import { bollards, shopKerb, upperRow } from '../regional/magdaleneKerb'
+import { bollards } from '../regional/magdaleneKerb'
+import { shopKerb, upperRow } from '../regional/magdalenePlan'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { masonry, opening } from './botolphMasonry'

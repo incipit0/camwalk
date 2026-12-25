@@ -1,10 +1,8 @@
-import type { Vec2 } from '../../geo'
-import { region } from '../../geo/region'
 import type { Kit } from '../kit'
 import { wayfinding } from './junction'
 import { iron } from './magdaleneCourt'
 import type { Ground } from './magdaleneGrounds'
-import { roadSection } from './roadSection'
+import { kerbPoint, signAt, signTurn } from './magdalenePlan'
 
 // Cast-iron bollards line both kerbs of Magdalene Street. They stand close
 // together below First Court and wider apart by the shops. The blue sign gives
@@ -13,24 +11,6 @@ import { roadSection } from './roadSection'
 // 21 May 2020: https://www.geograph.org.uk/photo/6480679
 // 28 July 2023: https://www.geograph.org.uk/photo/7906738
 // 28 April 2024: https://www.geograph.org.uk/photo/7797455
-const street = region.roads.find((f) => f.id === 'w3992970')!
-const segment = 1
-/** Metres from the axis, just behind the face of either kerb. */
-export const collegeKerb = 3.09,
-  shopKerb = -3.24
-const row = (from: number, to: number, gap: number) =>
-  Array.from({ length: Math.floor((to - from) / gap) + 1 }, (_, i) => from + i * gap)
-// Leave the college gate and the carriageway beside No. 25 open.
-export const collegeRow = [...row(5.6, 15.4, 1.95), ...row(22.9, 47.8, 1.95)]
-export const lowerRow = row(12.9, 24.4, 3.7),
-  upperRow = row(32.4, 58.4, 3.7)
-
-export function kerbPoint(along: number, offset: number): Vec2 {
-  const { point, d } = roadSection(street, segment)
-  const [x, , z] = point(along / d, offset, 0)
-  return [x, z]
-}
-
 export function bollards(k: Kit, ground: Ground, stations: number[], offset: number) {
   for (const s of stations) {
     const [x, z] = kerbPoint(s, offset)
@@ -45,9 +25,8 @@ export function bollards(k: Kit, ground: Ground, stations: number[], offset: num
 
 /** The priority sign faces traffic coming down from Castle Street. */
 export function prioritySign(k: Kit, ground: Ground) {
-  const [x, z] = kerbPoint(50.2, 3.46),
-    [u, v] = kerbPoint(51.2, 3.46)
-  k.at(x, ground(x, z), z, Math.atan2(u - x, v - z), () => {
+  const [x, z] = signAt
+  k.at(x, ground(x, z), z, signTurn, () => {
     for (const s of [-1, 1]) k.cyl(s * 0.24, 1.2, -0.04, 0.03, 0.03, 2.6, 'metal:#7d8286', 8)
     k.box(0, 2.12, 0, 0.66, 0.66, 0.02, '#e9ebe8')
     k.box(0, 2.12, 0.006, 0.62, 0.62, 0.02, '#1c5fa8')

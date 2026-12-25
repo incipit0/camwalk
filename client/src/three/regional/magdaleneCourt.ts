@@ -3,6 +3,9 @@ import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
+import { along, inward } from './magdalenePlan'
+
+export { along, inward }
 
 // Shared masonry for the historic courts of Magdalene College: First Court,
 // the Hall, the Chapel and Benson Hall. Openings are cut out of the brickwork,
@@ -57,15 +60,6 @@ export function edge(
   k.at(a[0], shift, a[1], yaw, () => paint(w, base - shift, step))
 }
 
-export const along = (a: Vec2, b: Vec2, d: number): Vec2 => {
-  const t = d / length(a, b)
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-}
-// A point set back from the wall line by a distance measured square to it.
-export function inward(a: Vec2, b: Vec2, q: Vec2, d: number): Vec2 {
-  const w = length(a, b)
-  return [q[0] + ((b[1] - a[1]) / w) * d, q[1] - ((b[0] - a[0]) / w) * d]
-}
 export const up = ([x, z]: Vec2, y: number): Point => [x, y, z]
 
 export type Hole = { x: number; w: number; low: number; high: number }

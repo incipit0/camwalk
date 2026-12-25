@@ -4,6 +4,7 @@ import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { iron, type Point } from './magdaleneCourt'
 import { groundOver, type Ground } from './magdaleneGrounds'
+import { maples, riverWall, yew } from './magdalenePlan'
 
 // The buff brick river wall below Bright’s Building and the Pepys garden,
 // and the trees that frame the river front and the New Library. The wall is
@@ -19,26 +20,6 @@ import { groundOver, type Ground } from './magdaleneGrounds'
 const facing = 'stock:#d9c8a6',
   wet = 'stock:#8f8467',
   capping = 'stock:#b3a184'
-
-/** Left to right as seen from the river, with the height above the ground. */
-export const riverWall: [Vec2, number][] = [
-  [[-64, -665.14], 0.45],
-  [[-62.9, -666.3], 0.45],
-  [[-60.83, -668.83], 0.45],
-  [[-53.62, -677.62], 0.45],
-  [[-50.6, -681.3], 0.45],
-  [[-45.67, -685.67], 0.4],
-  [[-34.1, -695.9], 0.4],
-  [[-29.3, -702.1], 0.4],
-  [[-24.13, -712.13], 0.4],
-  [[-18.7, -722.7], 0.4],
-  [[-17, -726], 1],
-  [[-13.11, -736], 1.05],
-  [[-9.44, -745.44], 1.05],
-  [[-8.6, -747.6], 0.5],
-  [[-3.92, -755.92], 0.5],
-  [[-2.3, -758.8], 0.5],
-]
 
 export function riverFacing(k: Kit, level: number) {
   const water = -level
@@ -73,17 +54,6 @@ export function riverFacing(k: Kit, level: number) {
     }
   }
 }
-
-/** Small street maples beside the drive, and one on the lawn of River Court. */
-export const maples: [number, number, number, number][] = [
-  [-33, -698.77, 1.5, 1],
-  [-28.75, -705.12, 1.6, 2],
-  [-26.38, -709.63, 1.45, 3],
-  [-23.4, -715.46, 1.5, 4],
-  [-56.3, -682.7, 1.7, 5],
-]
-/** The spreading yew of the garden court. */
-export const yew: [number, number] = [-63.02, -771.48]
 
 const wild = (i: number, j: number) => {
   const s = Math.abs(Math.sin(i * 12.9898 + j * 78.233)) * 43758.5453

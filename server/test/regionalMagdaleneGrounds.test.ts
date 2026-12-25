@@ -4,39 +4,34 @@ import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import {
-  courtWall,
   firstCourt,
   gardenWall,
   groundOver,
-  kitchenWall,
-  lamps,
-  laneWall,
-  libraryWall,
   lodgeGrounds,
-  mastersWall,
   riverCourt,
-  riverDoor,
   secondCourt,
   streetWall,
 } from '../../client/src/three/regional/magdaleneGrounds'
 import {
-  bollards,
   collegeKerb,
   collegeRow,
+  courtWall,
   kerbPoint,
+  kitchenWall,
+  lamps,
+  laneWall,
+  libraryWall,
   lowerRow,
-  prioritySign,
+  maples,
+  mastersWall,
+  riverDoor,
+  riverWall,
   shopKerb,
   upperRow,
-} from '../../client/src/three/regional/magdaleneKerb'
-import {
-  gardenTree,
-  maples,
-  riverFacing,
-  riverTrees,
-  riverWall,
   yew,
-} from '../../client/src/three/regional/magdaleneRiverside'
+} from '../../client/src/three/regional/magdalenePlan'
+import { bollards, prioritySign } from '../../client/src/three/regional/magdaleneKerb'
+import { gardenTree, riverFacing, riverTrees } from '../../client/src/three/regional/magdaleneRiverside'
 import { footwayReach } from '../../client/src/three/regional/magdaleneStreet'
 import { length, nearest, onWater, roadWidth, streetClear } from '../../client/src/three/streetPlan'
 

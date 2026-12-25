@@ -4,6 +4,20 @@ import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { along, dress, iron, inward, weathered } from './magdaleneCourt'
+import {
+  courtWall,
+  kitchenHigh,
+  kitchenWall,
+  lamps,
+  laneHigh,
+  laneWall,
+  libraryWall,
+  mastersHigh,
+  mastersWall,
+  riverDoor,
+  riverPierDepth,
+  riverPiers,
+} from './magdalenePlan'
 
 // Courts, garden walls, borders and paving of Magdalene College between its
 // buildings. The walls follow the edges of the mapped gardens and lawns. The
@@ -43,55 +57,6 @@ export const groundOver =
   (level: number): Ground =>
   (x, z) =>
     walkHeight(x, z) - level
-
-// Each line runs from left to right as seen from its public side.
-/** Chesterton Lane and the head of Magdalene Street, as far as the lodge gates. */
-export const laneWall: Vec2[] = [
-  [-30.9, -877.6],
-  [-76.4, -848.7],
-  [-93.2, -835.3],
-  [-103.8, -825.9],
-  [-110.1, -817.7],
-  // The wall takes in the corner of the lodge annexe.
-  [-120.72, -801.57],
-  [-129.44, -786.48],
-  [-137.5, -773.4],
-  [-150.5, -755.8],
-  [-152.7, -750.5],
-  [-152.7, -747.8],
-  [-151.3, -744.7],
-  [-145.55, -739.35],
-]
-/** From the north corner of the Hall to the garden path behind the Pepys Building. */
-export const mastersWall: Vec2[] = [
-  [-76.5, -735.9],
-  [-59.7, -752.5],
-  [-62.1, -754.7],
-  [-58.5, -758.6],
-]
-/** From the Pepys Building to the kitchens, in front of Bright’s Building. */
-export const kitchenWall: Vec2[] = [
-  [-34.75, -731.34],
-  [-50.35, -715.05],
-]
-/** Open gateway over the mapped path to the river. */
-export const riverDoor: [Vec2, Vec2] = [
-  [-33.28, -734.05],
-  [-34.75, -731.34],
-]
-/** Low walls of the garden court, below the terrace of the New Library and
- * beside the path, as drawn on the architects’ site plan. */
-export const courtWall: Vec2[] = [
-  [-73.2, -776.15],
-  [-59.45, -785.95],
-  [-48.3, -770.75],
-  [-52.4, -765.8],
-]
-/** Low wall between the two gardens, up to the entrance of the New Library. */
-export const libraryWall: Vec2[] = [
-  [-58.5, -758.6],
-  [-75.9, -775.9],
-]
 
 type Panel = { w: number; from: number; low: number; rise: number; at: (x: number) => number }
 // Short panels follow the slope of the lane. Each one paints in its own wall
@@ -145,8 +110,7 @@ function disc(k: Kit, [x, z]: Vec2, r: number, y: number, tint: string) {
 export function streetWall(k: Kit, ground: Ground) {
   laneWall.slice(1).forEach((b, i) => {
     const a = laneWall[i]
-    // The wall stands a little higher beside the lodge gates.
-    const h = i > 8 ? 2.5 : 2.2
+    const h = laneHigh(i)
     // Flags fill the gap between the mapped footway and the foot of the wall.
     const reach = i > 7 ? 4.6 : 1.5
     // The last strip carries on across the mouth of the lodge drive.
@@ -393,14 +357,6 @@ export function firstCourt(k: Kit, ground: Ground) {
   border(k, [-82.35, -726.65], [-73.55, -718.35], 0.8, ground, [cream, violet, cream])
 }
 
-/** Two lamps stand by the drive, one by the kitchens and two at the river. */
-export const lamps: Vec2[] = [
-  [-62.4, -682.7],
-  [-65.1, -688.7],
-  [-44.9, -687.5],
-  [-32.1, -699.72],
-  [-25.31, -711.59],
-]
 // Convex pieces. They run on under the buildings, where nobody sees them.
 const kitchenYard: Vec2[][] = [
   [
@@ -454,7 +410,7 @@ export function riverCourt(k: Kit, ground: Ground) {
 
 /** Garden walls, gateways, borders and gravel around Second Court. */
 export function secondCourt(k: Kit, ground: Ground) {
-  const h = 2.78
+  const h = mastersHigh
   const [hall, corner, back, end] = mastersWall
   wallDoor(k, hall, corner, 1.12, ground, h)
   rubbleWall(k, hall, corner, ground, h, 0, 0.44)
@@ -464,7 +420,7 @@ export function secondCourt(k: Kit, ground: Ground) {
   // This wall hides the ground floor of Bright’s Building from the court.
   const [left, right] = kitchenWall,
     w = length(left, right),
-    tall = 3.08
+    tall = kitchenHigh
   const door = w - 1.75
   rubbleWall(k, left, right, ground, tall, 0, door - 0.68)
   wallDoor(k, left, right, door, ground, tall)
@@ -474,11 +430,10 @@ export function secondCourt(k: Kit, ground: Ground) {
     gap = length(a, b),
     [x, z] = along(a, b, gap / 2)
   k.at(x, ground(x, z), z, yawOf(a, b), () => {
-    for (const [u, s] of [
-      [-gap / 2 + 0.16, 0.32],
-      [gap / 2 - 0.12, 0.46],
-    ]) {
-      k.box(u, 1.12, 0, s, 2.5, 0.52, dress)
+    for (const pier of riverPiers) {
+      const u = pier.end * (gap / 2 - pier.in),
+        s = pier.w
+      k.box(u, 1.12, 0, s, 2.5, riverPierDepth, dress)
       k.box(u, 0.1, 0, s + 0.08, 0.4, 0.6, weathered)
       k.box(u, 2.27, 0, s + 0.08, 0.1, 0.6, weathered)
     }

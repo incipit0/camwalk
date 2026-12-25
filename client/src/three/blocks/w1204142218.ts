@@ -6,6 +6,7 @@ import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { soldiers } from '../regional/magdaleneBrick'
 import { gardenWall, groundOver } from '../regional/magdaleneGrounds'
+import { chimneys, flues } from '../regional/magdalenePlan'
 import { gardenTree } from '../regional/magdaleneRiverside'
 import { masonry, opening, panel, type Opening } from './botolphMasonry'
 import type { BuildingDetail } from './types'
@@ -70,20 +71,6 @@ export const lanterns: Vec2[] = [
   [9.54, 16.11],
   // The mapped west range is a metre longer than its drawn bay.
   [17.05, 16.11],
-]
-/** Paired flues on the two garden fronts and square groups of four inside. */
-export const chimneys: { at: Vec2; group: boolean }[] = [
-  ...[6.15, 12.93, 19.7, 26.47].map((x) => ({ at: [x, 0.035] as Vec2, group: false })),
-  ...[6.15, 12.93].map((x) => ({ at: [x, 19.045] as Vec2, group: false })),
-  ...(
-    [
-      [6.15, 6.3],
-      [12.93, 6.3],
-      [19.7, 6.3],
-      [6.15, 12.88],
-      [12.93, 12.88],
-    ] as Vec2[]
-  ).map((at) => ({ at, group: true })),
 ]
 
 type Wall = { to: Vec2; paint?: 'oak' | 'slot' | 'porch' | 'link' | 'door' | 'tall' | 'window' | 'study' }
@@ -306,12 +293,11 @@ function flue(k: Kit, x: number, z: number, w: number, d: number, foot: number) 
 }
 
 function chimney(k: Kit, group: boolean, foot: number) {
-  const w = 0.655,
-    off = 0.383,
+  const { w, off } = flues,
     core = crown - 1.42
   const rows = group ? both : [0]
-  const deep = group ? 2 * off + w : 0.63
-  for (const s of both) for (const t of rows) flue(k, s * off, t * off, w, group ? w : 0.63, foot)
+  const deep = group ? 2 * off + w : flues.d
+  for (const s of both) for (const t of rows) flue(k, s * off, t * off, w, group ? w : flues.d, foot)
   // The brick core shows at the bottom of the groove, up to the open heads.
   for (let j = 0; j < 4; j++) {
     if (!group && j % 2) continue

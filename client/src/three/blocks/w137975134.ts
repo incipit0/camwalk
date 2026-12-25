@@ -38,7 +38,8 @@ import {
   type Point,
 } from '../regional/magdaleneCourt'
 import { firstCourt, groundOver, riverCourt } from '../regional/magdaleneGrounds'
-import { bollards, collegeKerb, collegeRow } from '../regional/magdaleneKerb'
+import { bollards } from '../regional/magdaleneKerb'
+import { collegeKerb, collegeRow } from '../regional/magdalenePlan'
 import { riverGates, wisteria } from '../regional/magdaleneRiverCourt'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'

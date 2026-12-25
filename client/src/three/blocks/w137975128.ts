@@ -28,6 +28,7 @@ import {
 } from '../regional/magdaleneCourt'
 import { groundOver, shrub } from '../regional/magdaleneGrounds'
 import { prioritySign } from '../regional/magdaleneKerb'
+import { cabinet, driveGate as gate, forecourtDeep, forecourtWall } from '../regional/magdalenePlan'
 import { length, nearest, yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
 
@@ -501,7 +502,7 @@ function plainStack(
 // doorway with a four-centred head stands near the First Court end.
 function forecourt(k: Kit, w: number, base: number, step: (x: number) => number) {
   const door = w - 7.5,
-    thick = 0.36
+    thick = forecourtDeep
   const top = (x: number) => 3.05 - (x / w) * 0.3
   const sill = step(door)
   const cuts = [0, door - 0.86, door + 0.86, w]
@@ -554,24 +555,22 @@ function driveGate(k: Kit, w: number, step: (x: number) => number) {
   const at = (d: number) => w - d,
     ground = (d: number) => step(at(d)) - 0.02
   const cap = 'stock:#a89884'
-  for (const d of [2.35, 6.75])
-    k.at(at(d), ground(d), -0.42, 0, () => {
-      k.box(0, 1.2, 0, 0.84, 3, 0.84, mixed)
+  for (const d of gate.piers)
+    k.at(at(d), ground(d), gate.back, 0, () => {
+      k.box(0, 1.2, 0, gate.pier, 3, gate.pier, mixed)
       k.box(0, 2.72, 0, 0.94, 0.08, 0.94, cap)
       k.box(0, 2.82, 0, 1.06, 0.14, 1.06, cap)
       k.box(0, 2.92, 0, 0.9, 0.08, 0.9, weathered)
     })
   // The short wall between the pier and the corner of the house.
-  k.box(at(0.97), 1.18 + ground(1), -0.3, 1.95, 2.7, 0.34, mixed)
-  k.box(at(0.97), 2.58 + ground(1), -0.3, 1.95, 0.12, 0.46, cap)
-  for (const d of [2.98, 6.12]) k.cyl(at(d), ground(d) + 0.22, 0.12, 0.09, 0.15, 0.6, '#e4e1d8', 10)
+  const { short } = gate
+  k.box(at(short.at), 1.18 + ground(1), short.back, short.w, 2.7, short.d, mixed)
+  k.box(at(short.at), 2.58 + ground(1), short.back, short.w, 0.12, 0.46, cap)
+  for (const d of gate.posts) k.cyl(at(d), ground(d) + 0.22, gate.out, 0.09, 0.15, 0.6, '#e4e1d8', 10)
   // Each leaf swings back against the edge of the drive.
-  for (const [d, turn] of [
-    [2.86, -0.12],
-    [6.24, 0.12],
-  ])
-    k.at(at(d), ground(4.5), -0.7, Math.PI / 2 + turn, () => {
-      const l = 1.6
+  for (const [d, turn] of gate.leaves)
+    k.at(at(d), ground(4.5), gate.hinge, Math.PI / 2 + turn, () => {
+      const l = gate.leaf
       const high = (u: number) => 2.35 - 0.62 * Math.sin((u / l) * Math.PI * 0.5)
       for (const u of [0, l]) k.box(u, 0.08 + high(u) / 2, 0, 0.055, high(u), 0.055, iron)
       for (const y of [0.18, 0.95, 1.08]) k.box(l / 2, y, 0, l, 0.045, 0.035, iron)
@@ -605,10 +604,10 @@ function overgrowth(k: Kit, a: Vec2, b: Vec2, ground: (x: number, z: number) => 
     const [x, z] = inward(a, b, along(a, b, w - d), -out)
     shrub(k, x, z, r, h, (u, v) => ground(u, v) + foot, i % 2, 2)
   })
-  const [x, z] = inward(a, b, along(a, b, w - 4.6), -0.27)
+  const [x, z] = inward(a, b, along(a, b, w - cabinet.along), -cabinet.out)
   k.at(x, ground(x, z), z, yawOf(a, b), () => {
     const paint = 'matte:#33412f'
-    k.box(0, 0.56, 0, 1.15, 1.16, 0.4, paint)
+    k.box(0, 0.56, 0, cabinet.w, 1.16, cabinet.d, paint)
     k.box(0, 1.16, 0, 1.2, 0.05, 0.46, 'matte:#3d4c38')
     for (const s of sides) {
       k.box(s * 0.28, 0.58, 0.205, 0.52, 0.98, 0.012, 'matte:#394834')
@@ -667,7 +666,7 @@ const model: BuildingDetail = {
     })
     face(k, site, p[1], p[2], (w, base) => lodgeFront(k, w, base))
     face(k, site, p[12], p[13], (w, base, step) => driveSide(k, w, base, step))
-    const streetEnd: Vec2 = [-116.12, -704.32]
+    const streetEnd = forecourtWall[1]
     face(k, site, p[0], streetEnd, (w, base, step) => {
       forecourt(k, w, base, step)
       // Two cycles left against the wall, as on 18 June 2016.

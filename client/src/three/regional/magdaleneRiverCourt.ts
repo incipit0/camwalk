@@ -4,6 +4,7 @@ import { terrain, type Kit } from '../kit'
 import { length, nearest, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { along, dress, iron, inward, prism, weathered, type Point } from './magdaleneCourt'
+import { east, gateLine, riverLeaf, west } from './magdalenePlan'
 
 // The wrought-iron gates of River Court, by F. C. Penrose, 1873, with stone
 // piers, urns and spiked railings on a low curved wall. The line follows the
@@ -195,26 +196,6 @@ function pier(k: Kit, faceYaw: number) {
   for (const s of sides) k.box(s * 0.33, 3.83, 0, 0.07, 0.2, 0.09, 'portland:#968b7b')
 }
 
-// The outer face of the dwarf wall stays on the lawn side of the pavement.
-const west: Vec2[] = [
-  [-87.95, -675.75],
-  [-81.1, -670.55],
-  [-80.3, -670.45],
-  [-79.65, -670.72],
-  [-79.0, -670.6],
-]
-const east: Vec2[] = [
-  [-75.02, -667.2],
-  [-74.72, -666.55],
-  [-74.72, -665.85],
-  [-74.2, -665.2],
-  [-69.5, -661.35],
-]
-export const gateLine: [Vec2, Vec2] = [
-  [-78.3, -670],
-  [-75.7, -667.8],
-]
-
 function railing(k: Kit, line: Vec2[], ground: (p: Vec2) => number) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
@@ -297,7 +278,7 @@ export function riverGates(k: Kit, level: number) {
     for (const s of sides) {
       k.at(s * (w / 2 + 0.38), 0, 0, 0, () => pier(k, 0))
       k.cyl(s * (w / 2 + 0.22), 0.28, 0.72, 0.13, 0.22, 0.72, 'portland:#aaa69e', 10)
-      k.at(s * (w / 2 - 0.04), 0.02, -0.1, -s * 1.46, () => leaf(k, w / 2 - 0.06, -s))
+      k.at(s * (w / 2 - 0.04), 0.02, riverLeaf.back, -s * riverLeaf.turn, () => leaf(k, w / 2 - 0.06, -s))
     }
     overthrow(k, w)
   })
