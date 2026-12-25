@@ -21,7 +21,14 @@ const wall = {
 const low = { ...wall, eaves: 0.8 } as const
 export default {
   homes: [
-    { type: 'garage', edge: 1, wall: 'gault:#b3a187', homes: [['w172664126', 'CCCCC']] },
+    {
+      type: 'garage',
+      edge: 1,
+      wall: 'gault:#b3a187',
+      trim: '#2b2a29',
+      gutter: '#232424',
+      homes: [['w172664126', 'CCCCC']],
+    },
     {
       type: 'bungalow',
       edge: 0,

@@ -25,6 +25,9 @@ import type { StreetStudy } from '../streetStudies'
 // roofs, doors, paving and the other garden edges are estimates.
 const white = 'render:#dedfdd'
 const tiles = 'concrete:#514b48'
+// The garden walls stand behind a strip of grass. An open forecourt runs on over
+// it to the footway, as it does at 27 to 45.
+const crossing = 6.13
 const none = {}
 const shut = { rear: none, left: none, right: none }
 export default {
@@ -34,7 +37,7 @@ export default {
       road: 'w4040907',
       edge: 0,
       footway: 9.5,
-      wall: 'brick:#8e604c',
+      wall: 'brick:#8c6453',
       porch: 'arch',
       doorStyle: 'panel',
       cover: 'plain:#64504a',
@@ -97,6 +100,7 @@ export default {
             ridge: 7.4,
             wall: 'render:#dcd3bd',
             garden: 'open',
+            footway: crossing,
             paving: 'gravel',
             add: [{ at: [0.8, 3.3, 8, 13.3], wing: 2.7 }],
           },
@@ -112,6 +116,7 @@ export default {
             roof: ['hip', 'gable'],
             loft: ['box', 'light'],
             garden: 'open',
+            footway: crossing,
             paving: 'tarmac',
             add: [{ at: [0, 5.8, 8.5, 13.6], wing: 3.5 }],
           },
@@ -143,6 +148,7 @@ export default {
             upper: 'render:#d9d0bb',
             rear: 2.8,
             garden: 'open',
+            footway: crossing,
             paving: 'block',
             add: [{ at: [5.1, 8, 11.4, 16.6], wing: { eaves: 2.4, walls: shut } }],
           },
@@ -176,6 +182,7 @@ export default {
             crest: '#4b4644',
             loft: ['box', 'light'],
             garden: 'open',
+            footway: crossing,
             paving: 'block',
             add: [
               { at: [0, 6.3, 8.6, 12.6], wing: 2.9 },

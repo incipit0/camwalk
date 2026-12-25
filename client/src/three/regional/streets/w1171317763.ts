@@ -55,6 +55,9 @@ const middle: HomeChange = {
 // The survey plan shows a passage through each row, just east of the middle of
 // the front.
 const passage: HomeChange['passage'] = [0.905, 1]
+// Open forecourts, and the path through the wall of 295, run on over the grass to
+// the mapped footway.
+const crossing = 6.1
 const none = {}
 const blank = { front: none, rear: none, left: none, right: none }
 const fence = { eaves: 1.8, wall: 'board:#694a3e', walls: blank } as const
@@ -99,6 +102,7 @@ export default {
                   },
                 },
                 garden: 'open',
+                footway: crossing,
                 drive: 'none',
                 add: [
                   { at: [3.9, 6.42, 8.2, 11.4], wing: 3 },
@@ -147,7 +151,7 @@ export default {
                 paving: 'block',
               },
               1: { ...middle, passage, loft: ['box'], garden: 'hedge', drive: 'none' },
-              2: { ...middle, garden: 'open', drive: 'front', paving: 'gravel' },
+              2: { ...middle, garden: 'open', footway: crossing, drive: 'front', paving: 'gravel' },
               3: {
                 ...end,
                 wall: 'render:#ddd3bb',
@@ -209,6 +213,8 @@ export default {
                 trim: '#3f3a36',
                 gutter: '#2b2a29',
                 garden: 'open',
+                // The front path only reaches the mapped path across the corner.
+                footway: 12.8,
                 drive: 'none',
                 add: [
                   // The fence along Perne Road keeps clear of the mapped path, so it
