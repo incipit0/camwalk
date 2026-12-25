@@ -15,11 +15,9 @@ import {
 import { withinCity } from '@camwalk/shared'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
-import villas from '../../client/src/three/blocks/w171778354'
-import gables from '../../client/src/three/blocks/w170760357'
-import terrace from '../../client/src/three/blocks/w171778358'
-import type { BuildingDetail } from '../../client/src/three/blocks/types'
+import regionalBlockViews from '../../client/src/geo/regionalBlockViews.json'
 import { Kit } from '../../client/src/three/kit'
+import { gables } from '../../client/src/three/regional/perneGables'
 import { house } from '../../client/src/three/regional/perneHouses'
 import {
   centre,
@@ -28,11 +26,13 @@ import {
   splitterIslands,
   splitters,
 } from '../../client/src/three/regional/perneRoundabout'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { terrace } from '../../client/src/three/regional/perneTerrace'
+import { villas } from '../../client/src/three/regional/perneVillas'
+import { scenery, type Scenery } from '../../client/src/three/regional/scenery'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
 // Each model with the ends of its street front.
-const models: [BuildingDetail, number, number][] = [
+const models: [Scenery, number, number][] = [
   [terrace, 13, 14],
   [gables, 1, 2],
   [villas, 1, 2],
@@ -54,7 +54,7 @@ const gap = ([x, z]: Vec2, ring: Vec2[]) =>
 
 const cube = new BoxGeometry().toNonIndexed()
 /** The building as plain faces, with rays given in the frame of its street front. */
-function raised(model: BuildingDetail, left: number, right: number) {
+function raised(model: Scenery, left: number, right: number) {
   const b = site(model.id)
   let toMap!: (p: Vec2) => Vec2
   house(new Kit('building'), b, left, right, (h) => {
@@ -73,7 +73,7 @@ function raised(model: BuildingDetail, left: number, right: number) {
     const g = cube.clone().applyMatrix4(m.premultiply(base()))
     points.push(...g.attributes.position.array)
   }
-  assert.equal(model.mass!(k, b), true)
+  model.paint(k, b)
   // One-sided, so a face turned the wrong way counts as a hole.
   const root = new Mesh(
     new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)),
@@ -107,9 +107,6 @@ const runs = (from: number, to: number, on: (u: number) => boolean) => {
 test('The three buildings by the roundabout are drawn whole, light and without unverified names', () => {
   for (const [model] of models) {
     const b = site(model.id)
-    const [x, z, u, v] = model.view
-    assert.ok(streetClear(x, z, 0.45), model.id)
-    assert.ok(inside([u, v], b.points) || gap([u, v], b.points) < 1.6, model.id)
     for (const scope of ['building', 'district'] as const) {
       const k = new Kit(scope)
       const words: string[] = []
@@ -131,7 +128,7 @@ test('The three buildings by the roundabout are drawn whole, light and without u
       k.sign = (_x, _y, _z, _w, _h, text) => {
         words.push(text)
       }
-      assert.equal(model.mass!(k, b), true)
+      model.paint(k, b)
       assert.deepEqual(words, model === gables ? ['THE GABLES', 'DENTAL PRACTICE'] : [], model.id)
       // Gardens and the island belong to the walk, not to a building shown alone.
       if (scope === 'building') {
@@ -273,7 +270,15 @@ test('Garden walls, hedges and islands stay beyond the walk, so none needs a col
             beyond(x + p.x, y + p.y, z + p.z)
           }
     }
-    model.mass!(k, site(model.id))
+    model.paint(k, site(model.id))
     assert.ok(pieces > 1000, model.id)
+  }
+})
+
+test('The scenery stands beyond the walk and has no pin on the map', () => {
+  assert.deepEqual([...scenery.keys()].sort(), models.map(([model]) => model.id).sort())
+  for (const id of scenery.keys()) {
+    for (const p of site(id).points) assert.ok(!withinCity(...p), id)
+    assert.ok(!regionalBlockViews.some((view) => view.id === id), id)
   }
 })

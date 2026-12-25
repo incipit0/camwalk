@@ -1,8 +1,8 @@
 import type { Vec2 } from '../../geo'
-import { coat, flat, panel, sheet, type Coat, type Point } from '../regional/homeFinish'
-import type { Hole } from '../regional/homeFronts'
-import type { Plane } from '../regional/homePlan'
-import { alongEdge } from '../regional/homeRoof'
+import { coat, flat, panel, sheet, type Coat, type Point } from './homeFinish'
+import type { Hole } from './homeFronts'
+import type { Plane } from './homePlan'
+import { alongEdge } from './homeRoof'
 import {
   archHead,
   barge,
@@ -18,9 +18,9 @@ import {
   window,
   type House,
   type Light,
-} from '../regional/perneHouses'
-import { terraceGardens } from '../regional/perneGardens'
-import type { BuildingDetail } from './types'
+} from './perneHouses'
+import { terraceGardens } from './perneGardens'
+import type { Scenery } from './scenery'
 
 // Terrace of seven opposite the end of the walk, on the corner with Mowbray
 // Road. Red brick to the road, gault to the sides and back. The east house
@@ -422,11 +422,9 @@ function roofs(h: House) {
   stack(k, [mid, 9.35], [0.64, 0.95], [7, 9.45], stacks, { rows: 1, each: 2 })
 }
 
-const model: BuildingDetail = {
+export const terrace: Scenery = {
   id: 'w171778358',
-  name: 'Edwardian terrace, Cherry Hinton Road',
-  view: [2369, 1896.6, 2363.3, 1921.4, 3.6],
-  mass: (k, b) => {
+  paint: (k, b) => {
     house(k, b, 13, 14, (h) => {
       streetFront(h)
       eastGable(h)
@@ -436,8 +434,5 @@ const model: BuildingDetail = {
       roofs(h)
       if (k.scope === 'district') terraceGardens(k)
     })
-    return true
   },
 }
-
-export default model

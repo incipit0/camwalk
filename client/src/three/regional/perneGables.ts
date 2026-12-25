@@ -1,8 +1,8 @@
 import type { Vec2 } from '../../geo'
-import { coat, flat, panel } from '../regional/homeFinish'
-import type { Hole } from '../regional/homeFronts'
-import type { Plane } from '../regional/homePlan'
-import { alongEdge } from '../regional/homeRoof'
+import { coat, flat, panel } from './homeFinish'
+import type { Hole } from './homeFronts'
+import type { Plane } from './homePlan'
+import { alongEdge } from './homeRoof'
 import {
   barge,
   bay,
@@ -17,10 +17,10 @@ import {
   window,
   type House,
   type Light,
-} from '../regional/perneHouses'
-import { gablesGarden } from '../regional/perneGardens'
-import { perneRoundabout, splitterIslands } from '../regional/perneRoundabout'
-import type { BuildingDetail } from './types'
+} from './perneHouses'
+import { gablesGarden } from './perneGardens'
+import { perneRoundabout, splitterIslands } from './perneRoundabout'
+import type { Scenery } from './scenery'
 
 // The Gables, on the corner of Cherry Hinton Road and Mowbray Road. White
 // roughcast with a black timbered front gable, small-paned casements and a big
@@ -415,12 +415,9 @@ function rest(h: House) {
   wall(h, [end, wing.to], [west, wing.to], wingRoof, white)
 }
 
-const model: BuildingDetail = {
+export const gables: Scenery = {
   id: 'w170760357',
-  name: 'The Gables, Cherry Hinton Road',
-  aliases: ['The Gables Dental Practice'],
-  view: [2391.5, 1894.4, 2410.5, 1933.8, 3.8],
-  mass: (k, b) => {
+  paint: (k, b) => {
     house(k, b, 1, 2, (h) => {
       streetFront(h)
       mainRoof(h)
@@ -433,8 +430,5 @@ const model: BuildingDetail = {
       perneRoundabout(k)
       splitterIslands(k)
     }
-    return true
   },
 }
-
-export default model

@@ -1,9 +1,9 @@
 import type { Vec2 } from '../../geo'
 import { terrain } from '../kit'
-import { coat, flat, panel } from '../regional/homeFinish'
-import type { Hole } from '../regional/homeFronts'
-import type { Plane } from '../regional/homePlan'
-import { alongEdge } from '../regional/homeRoof'
+import { coat, flat, panel } from './homeFinish'
+import type { Hole } from './homeFronts'
+import type { Plane } from './homePlan'
+import { alongEdge } from './homeRoof'
 import {
   bay,
   crest,
@@ -17,8 +17,8 @@ import {
   window,
   type House,
   type Light,
-} from '../regional/perneHouses'
-import type { BuildingDetail } from './types'
+} from './perneHouses'
+import type { Scenery } from './scenery'
 
 // A pair of villas in white roughcast, joined into one building. A tiled
 // veranda on dark posts runs the whole length of the front below two bays with
@@ -417,11 +417,9 @@ function forecourt(h: House) {
   })
 }
 
-const model: BuildingDetail = {
+export const villas: Scenery = {
   id: 'w171778354',
-  name: 'Veranda villas, Cherry Hinton Road',
-  view: [2327.5, 1887.2, 2333.7, 1912.4, 3.2],
-  mass: (k, b) => {
+  paint: (k, b) => {
     house(k, b, 1, 2, (h) => {
       upperFloor(h)
       mainRoof(h)
@@ -430,8 +428,5 @@ const model: BuildingDetail = {
       sides(h)
       forecourt(h)
     })
-    return true
   },
 }
-
-export default model
