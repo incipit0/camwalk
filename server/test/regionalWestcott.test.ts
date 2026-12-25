@@ -208,6 +208,7 @@ test('35 to 37 Jesus Lane share one roof, and the garden wall reaches Malcolm St
   const near = ([x, z]: Vec2) => Math.min(...wall.map(([u, v]) => Math.hypot(u - x, v - z)))
   assert.ok(near(site(no29.id).points[3]) < 0.3)
   assert.ok(near(site(no35.id).points[3]) < 0.3)
-  // It leaves the public pavement of Malcolm Street open.
-  for (const [x, z] of wall) assert.ok(streetClear(x - 1.2, z, 0.3))
+  // It leaves the public pavement of Malcolm Street open, also past the
+  // railings of No 29 at its end.
+  for (const [x, z] of wall) assert.ok(streetClear(x - 1.4, z, 0.3))
 })

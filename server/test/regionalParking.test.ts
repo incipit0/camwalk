@@ -19,8 +19,12 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       const { d, point, half } = roadSection(road, i)
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
-          const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
-          assert.ok(streetClear(x, z, side ? 0.46 : 0.77), [id, x, z].join())
+          // Step round a pillar box by the wall or a signal post by the kerb.
+          const clear = [0.5, 0.42, 0.67].some((t) => {
+            const [x, , z] = point(j / d, side * (half + footWidth(road) * t), 0)
+            return streetClear(x, z, side ? 0.46 : 0.77)
+          })
+          assert.ok(clear, [id, i, j, side].join())
         }
     }
   }

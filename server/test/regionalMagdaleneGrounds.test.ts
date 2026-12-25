@@ -82,7 +82,10 @@ test('The gateway to the river spans the mapped path with room on both sides', (
   const crossing = inside.reduce((best, p) => (gap(p, path) < gap(best, path) ? p : best))
   assert.ok(gap(crossing, path) < 0.03)
   assert.ok(length(a, crossing) - 0.32 > 0.95 && w - length(a, crossing) - 0.35 > 0.95)
-  for (const p of inside) assert.ok(streetClear(...p, 0.2), String(p))
+  // The jambs are solid, and a walker passes between them.
+  const face = (p: Vec2) => Math.min(length(a, p) - 0.32, length(p, b) - 0.35)
+  for (const p of inside) assert.equal(streetClear(...p, 0.2), face(p) > 0.2, String(p))
+  assert.ok(streetClear(...crossing, 0.9))
 })
 
 test('Lamps and trees stand on dry ground beside the drives and paths', () => {
@@ -94,7 +97,9 @@ test('Lamps and trees stand on dry ground beside the drives and paths', () => {
   ]
   for (const [name, p, r] of spots) {
     assert.ok(!onWater(...p, r + 0.3), `${name} ${p} stands in the river`)
-    assert.ok(streetClear(...p, r), `${name} ${p}`)
+    // They are solid themselves, so only look for buildings and walls.
+    assert.ok(streetClear(...p, r, true), `${name} ${p}`)
+    assert.ok(!streetClear(...p, 0), `${name} ${p}`)
     for (const f of near) assert.ok(gap(p, f.points) > roadWidth(f) / 2 + r, `${name} ${p} ${f.id}`)
   }
 })
@@ -148,9 +153,9 @@ test('Bollards stand on the kerbs of Magdalene Street and leave its gates open',
       const p = kerbPoint(s, offset)
       const d = gap(p, street.points) - roadWidth(street) / 2
       assert.ok(d > 0.06 && d < 0.4, `${s} ${d}`)
-      assert.ok(streetClear(...p, 0.1), String(s))
+      assert.ok(streetClear(...p, 0.1, true) && !streetClear(...p, 0), String(s))
       // Keep room to walk between the bollard and the wall behind it.
-      assert.ok(streetClear(...kerbPoint(s, offset + Math.sign(offset) * 0.36), 0.3), String(s))
+      assert.ok(streetClear(...kerbPoint(s, offset + Math.sign(offset) * 0.36), 0.3, true), String(s))
       // The college gateway and the carriageway beside No. 25.
       for (const door of [
         [-98.3, -686.1],

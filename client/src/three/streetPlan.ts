@@ -16,6 +16,7 @@ import { fitzBoundary } from './regional/fitzBoundary'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
+import { regionalWalls } from './regional/regionalWalls'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -248,6 +249,7 @@ export const regionalFurniture = [
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
+  ...regionalWalls,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
