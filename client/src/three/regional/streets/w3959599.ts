@@ -707,64 +707,41 @@ export default {
       frame: '#5a5f62',
       gutter: '#3a3d3f',
       glazing: 'plain',
-      bay: { shape: 'square', wide: 2.6, out: 0.7, lights: 3, at: 0.68, apron: 'gault:#c6b48f' },
+      bay: { shape: 'square', wide: 2.6, out: 0.7, lights: 3, at: 0.82, twin: true, apron: 'gault:#c6b48f' },
       hood: '#5a5f62',
       porch: 'hood',
       doorStyle: 'tall',
       paint: '#5a5f62',
       garden: 'hedge',
       drive: 'none',
-      upperWindows: [[0.12, 0.9, 2]],
+      upperWindows: [[0.5, 0.9, 2]],
       walls: {
+        right: { lower: [[0.7, 1.2, 2]], upper: [[0.7, 1.2, 2]] },
         rear: {
           lower: [
-            [0.25, 1.6, 2],
-            [0.75, 1.6, 2],
+            [0.14, 1.6, 2],
+            [0.38, 1.6, 2],
+            [0.62, 1.6, 2],
+            [0.86, 1.6, 2],
           ],
           upper: [
-            [0.25, 1.6, 2],
-            [0.75, 1.6, 2],
+            [0.14, 1.6, 2],
+            [0.38, 1.6, 2],
+            [0.62, 1.6, 2],
+            [0.86, 1.6, 2],
           ],
         },
       },
       homes: [
         [
           'w430553187',
-          'R',
+          'C',
           {
+            stretch: [0, 5.7],
+            // Behind the footway round the bend
+            footway: 4.85,
+            // Flat dormer in the middle of the front.
             add: [
-              // Front roof over the north half, the second bay and the flat
-              // third floor behind.
-              {
-                at: [7.38, 13.1, 0, 7.6],
-                wing: { eaves: 5.7, ridge: 8.4, roof: 'gable', walls: { front: {}, right: {}, rear: {} } },
-              },
-              {
-                at: [9.45, 12.05, -0.7, 0],
-                wing: {
-                  eaves: 5.35,
-                  walls: { front: { lower: [[0.5, 2.3, 3]], upper: [[0.5, 2.3, 3]] }, left: {}, right: {} },
-                },
-              },
-              {
-                at: [6.9, 13, 3.8, 9.8],
-                wing: {
-                  eaves: 8.2,
-                  walls: {
-                    front: {},
-                    left: {},
-                    right: {
-                      lower: [[0.45, 1.2, 2]],
-                      upper: [[0.45, 1.2, 2]],
-                    },
-                    rear: {
-                      lower: [[0.5, 1.8, 2]],
-                      upper: [[0.5, 1.8, 2]],
-                    },
-                  },
-                },
-              },
-              // Flat dormer in the middle of the front.
               {
                 at: [4.7, 8.5, 1, 3.8],
                 wing: {

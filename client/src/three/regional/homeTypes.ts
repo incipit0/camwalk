@@ -136,6 +136,8 @@ export type HomeOptions = {
   front?: Wing
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
+  /** Metres which the house runs on past the left and right end of an old outline. */
+  stretch?: [left: number, right: number]
   /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
   add?: { at: [left: number, right: number, front: number, back: number]; wing: Wing }[]
   wall?: Finish

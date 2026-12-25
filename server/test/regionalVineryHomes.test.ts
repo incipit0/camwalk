@@ -3,7 +3,13 @@ import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { coat } from '../../client/src/three/regional/homeFinish'
-import { homeSolids, planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
+import {
+  homePlans,
+  homeSolids,
+  planHomes,
+  toWorld,
+  type HomePlan,
+} from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
 import { doorHead, openings, paintHome } from '../../client/src/three/regional/suburbanHome'
 import { nearest } from '../../client/src/three/streetPlan'
@@ -109,4 +115,27 @@ test('The doors of a wing can have a colour of their own', () => {
     [undefined]
   )
   assert.throws(() => pair({}, add('pale' as never)), /wing paint cannot be pale/)
+})
+
+test('A house can run on past an old outline', () => {
+  const [, short] = pair(),
+    [, long] = pair({}, { stretch: [2, 0] })
+  assert.ok(Math.abs(long.wide - short.wide - 2) < 1e-9)
+  // The party wall stays where it is and the free end moves out.
+  const [a, b] = [short, long].map((p) => [0, p.wide].map((u) => toWorld(p.frame, [u, 0])))
+  assert.ok(Math.hypot(a[1][0] - b[1][0], a[1][1] - b[1][1]) < 1e-9)
+  assert.ok(Math.abs(Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]) - 2) < 1e-9)
+  assert.equal(long.door, long.wide - 0.95)
+  const { points } = homeSolids(long).find((f) => f.id === long.id + '-main')!
+  assert.ok(Math.min(...points.map((q) => Math.hypot(q[0] - b[0][0], q[1] - b[0][1]))) < 0.1)
+  assert.ok(!homeSolids(short).some((f) => f.id.includes('-main')))
+})
+
+test('A front boundary with a footway of its own has no gaps at a bend', () => {
+  const [flats] = homePlans.get('w430553187')!
+  const { items, gates, right } = flats.garden!
+  const front = items.filter((i) => i.kind === 'hedge' && Math.abs(i.b[0] - i.a[0]) > 0.5)
+  const long = front.reduce((sum, { a, b }) => sum + b[0] - a[0], 0)
+  assert.equal(gates.length, 1)
+  assert.ok(long + gates[0][1] - gates[0][0] > Math.min(right, flats.wide) - 0.5)
 })

@@ -516,7 +516,9 @@ function drafts(
   if (!street) throw new Error('Home ' + b.id + ': there is no road ' + named)
   const way = nearestPart(b, street, roads)
   const fill = change?.fill ?? row.fill
-  const whole = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const mapped = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const [west, east] = change?.stretch ?? row.stretch ?? [0, 0]
+  const whole = { ...mapped, ...pointOf(mapped, -west, 0), wide: mapped.wide + west + east }
   const count = doors.length
   const lines = [
     0,
@@ -524,6 +526,10 @@ function drafts(
     whole.wide,
   ]
   let outline = b.points.map((p) => toLocal(whole, p))
+  if (west || east) {
+    const middle = west + mapped.wide / 2
+    outline = outline.map(([u, v]) => [u < middle ? u - west : u + east, v])
+  }
   if (area(outline) < 0) outline.reverse()
   if (fill) {
     const { u0, u1, v0, v1 } = bounds(outline)
@@ -1139,10 +1145,15 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       p.garden = { items, paving, gates, left, right }
       continue
     }
-    const line = (u: number) => {
-      const f = (u - Math.max(left, -0.2)) / (Math.min(right, wide + 0.2) - Math.max(left, -0.2))
-      return depths[0] + (depths[2] - depths[0]) * f
-    }
+    const west = Math.max(left, -0.2),
+      along = Math.min(right, wide + 0.2) - west
+    const chord = (f: number) => depths[0] + (depths[2] - depths[0]) * f
+    // With a footway of its own the straight boundary keeps behind a bend as well.
+    const bend =
+      options.footway === undefined
+        ? 0
+        : Math.max(0, ...Array.from({ length: 17 }, (_, i) => chord(i / 16) - reach(west + (along * i) / 16)))
+    const line = (u: number) => chord((u - west) / along) - bend
     const skirt = 0.27
     function pave(from: number, to: number) {
       paving.push([
@@ -1322,7 +1333,11 @@ export function homeSolids(p: HomePlan) {
       rect(p.door - porchBox.wide / 2, p.door + porchBox.wide / 2, -porchBox.out, 0),
       porchBox.high
     )
-  if (options.fill) for (const { ring } of [p.main, ...p.wings]) if (ring.length) guard('main', ring, p.eaves)
+  if (options.fill || options.stretch)
+    // The added parts follow below.
+    [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring }, i) => {
+      if (ring.length) guard(i ? 'main-' + i : 'main', ring, p.eaves)
+    })
   options.add?.forEach(({ at: [l, r, f, k], wing }, i) => {
     if (!explain(wing).open) guard('wing-' + i, rect(l, r, f, k), explain(wing).eaves)
   })
