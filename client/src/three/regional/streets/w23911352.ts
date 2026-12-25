@@ -49,6 +49,8 @@ const store = (at: number): Window => [at, 0.65, 0, 1.36, 1.24]
 const stair: Window = [0.13, 0.6, 1, 3.9, 1.1]
 const small = (at: number): Window => [at, 0.55, 1, 4.86, 0.62]
 const room = (at: number, wide: number, lights: number): Window => [at, wide, lights, 2.15, 1.05]
+// Paths and drives cross the wide verge to the footway.
+const crossing = 4.83
 const row = {
   type: 'estateRow',
   wall: 'gault:#b3a187',
@@ -124,6 +126,7 @@ export default {
       edge: 0,
       depth: 7.6,
       footway: 11.05,
+      crossing,
       homes: [
         [
           'w173047002',
@@ -145,6 +148,7 @@ export default {
       edge: 0,
       depth: 7.5,
       footway: 10.5,
+      crossing,
       homes: [
         [
           'w173047013',
@@ -180,6 +184,7 @@ export default {
       edge: 2,
       depth: 7.25,
       footway: 12.3,
+      crossing,
       homes: [
         [
           'w172664133',

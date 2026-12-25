@@ -29,8 +29,8 @@ import type { StreetStudy } from '../streetStudies'
 // roofs, doors, paving and the other garden edges are estimates.
 const white = 'render:#dedfdd'
 const tiles = 'concrete:#514b48'
-// The garden walls stand behind a strip of grass. An open forecourt runs on over
-// it to the footway.
+// The garden walls stand behind a strip of grass. Paths, drives and open
+// forecourts run on over it to the footway.
 const crossing = 6.13
 const none = {}
 const shut = { rear: none, left: none, right: none }
@@ -38,6 +38,7 @@ const pair = {
   type: 'tiledSemi',
   edge: 0,
   footway: 9.5,
+  crossing,
   wall: 'brick:#8c6453',
   porch: 'arch',
   doorStyle: 'panel',
@@ -228,7 +229,8 @@ export default {
             garden: 'hedge',
             drive: 'none',
             add: [
-              { at: [0, 6.8, 8.4, 11.2], wing: [4.2, 5.9] },
+              // Its roof starts at the gutter, below the hip.
+              { at: [0, 6.8, 8.4, 11.2], wing: [4.2, 5.5] },
               // A pair of garages shared with 21.
               { at: [-1.35, 1.1, 12.1, 18.1], wing: { eaves: 2.4, garage: true, walls: shut } },
               { at: [-3.8, -1.35, 12.1, 18.1], wing: { eaves: 2.4, garage: true, walls: shut } },

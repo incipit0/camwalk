@@ -55,8 +55,7 @@ const middle: HomeChange = {
 // The survey plan shows a passage through each row, just east of the middle of
 // the front.
 const passage: HomeChange['passage'] = [0.905, 1]
-// Open forecourts, and the path through the wall of 295, run on over the grass to
-// the mapped footway.
+// Paths, drives and open forecourts run on over the grass to the mapped footway.
 const crossing = 6.1
 const none = {}
 const blank = { front: none, rear: none, left: none, right: none }
@@ -83,6 +82,7 @@ export default {
             edge: 7,
             depth: 8.2,
             footway: 7.7,
+            crossing,
             rear: [5.3, 6.4, 'hip'],
             each: {
               0: {
@@ -137,6 +137,7 @@ export default {
             ridge: 8.3,
             roof: ['gable', 'hip'],
             footway: 8.2,
+            crossing,
             each: {
               0: {
                 ...end,
@@ -170,6 +171,7 @@ export default {
             edge: 7,
             depth: 8.85,
             footway: 8.2,
+            crossing,
             each: {
               0: {
                 ...end,
