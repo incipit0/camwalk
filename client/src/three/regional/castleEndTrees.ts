@@ -31,7 +31,7 @@ export type Tree = {
 }
 const green = ['#7f9c5c', '#6f8c4f', '#90ab68', '#5f7c46'],
   // The scanned leaf is green, so a purple crown needs a mauve tint.
-  copper = ['#b768ba', '#a45fa6', '#c276b0', '#93559a'],
+  copper = ['#84436f', '#74395f', '#8e4c6c', '#663452'],
   bronze = ['#c9ad7a', '#b39d6a', '#d3b98a', '#a69a66'],
   birch = ['#a3b56c', '#8fa45c', '#b5c27c']
 
