@@ -47,9 +47,9 @@ const toPlan = ([x, z]: Vec2): Vec2 => [
   (x - origin[0]) * sin + (z - origin[1]) * cos,
 ]
 
-const brick = 'stock:#ec8c79',
-  tile = 'stock:#f39a80',
-  coping = 'stone:#8f6a5c',
+const brick = 'stock:#ee9480',
+  tile = 'stock:#f29f89',
+  coping = 'stone:#b48f80',
   paving = 'flags:#cf9f92',
   grey = 'flags:#8b8e91',
   felt = 'matte:#6f716e',
@@ -216,7 +216,8 @@ function offices(k: Kit, foot: (a: Vec2, b: Vec2) => number) {
       [3.8, 12],
       [6.7, 13],
     ])
-      for (let i = 0; i < count; i++) k.box(west - 0.2, y + i * 0.17, v, 0.26, 0.02, 1.36, bar, 0, 0, 0.5)
+      for (let i = 0; i < count; i++)
+        k.box(west - 0.2, y + i * 0.17, v, 0.26, 0.02, 1.36, 'metal:#8e9698', 0, 0, 0.5)
 
   // Glazed skirt and soffit over the open corner of the site.
   const under = 2.75
@@ -544,7 +545,7 @@ function library(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
       k.box((i / bays - 0.5) * w, sill + h / 2, 0.06, end ? 0.11 : 0.055, h, 0.12, bar)
     }
     for (const y of [sill + 0.05, 0.98, 2.72, band - 0.03]) k.box(0, y, 0.04, w, 0.05, 0.08, bar)
-    for (let i = 0; i < 4; i++) k.box(0, 2.85 + i * 0.165, 0.03, w, 0.01, 0.14, 'metal:#8f9a9c', 0.62)
+    for (let i = 0; i < 4; i++) k.box(0, 2.85 + i * 0.165, 0.03, w, 0.01, 0.14, 'metal:#76837f', 0.62)
   })
   along(1.35, (w) => {
     k.box(0, 1.16, -0.06, w, 0.4, 0.12, 'plaster:#c3cbc2')
@@ -554,7 +555,7 @@ function library(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
   along(0.95, (w) => {
     const count = Math.round(w / 4.4)
     for (let i = 0; i < count; i++)
-      k.cyl(((i + 0.5) / count - 0.5) * w, (sill + band) / 2, 0, 0.14, 0.14, band - sill, 'matte:#a7a9a1', 12)
+      k.cyl(((i + 0.5) / count - 0.5) * w, (sill + band) / 2, 0, 0.14, 0.14, band - sill, 'matte:#7d807a', 12)
     for (let i = 0; i < count; i++)
       k.box(((i + 0.5) / count - 0.5) * w + 0.9, 3.36, -0.5, 1.3, 0.04, 0.07, '!#d8cfae')
   })
@@ -649,7 +650,7 @@ function westWing(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
     masonry(k, w, f, eave - 0.1)
     k.box(0, eave + 0.02, 0.03, w + 0.06, 0.1, 0.16, 'metal:#8b9091')
   })
-  quad(k, [a[0], eave, a[1]], [b[0], eave, b[1]], [west, ridge, b[1]], [west, ridge, a[1]], 'glass:#7f9398')
+  quad(k, [a[0], eave, a[1]], [b[0], eave, b[1]], [west, ridge, b[1]], [west, ridge, a[1]], 'metal:#8a9ea4')
   for (let i = 0; i <= 30; i++) {
     const t = i / 30,
       v = a[1] + (b[1] - a[1]) * t
@@ -848,7 +849,7 @@ function podium(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
             k.box(c + s * (w / bays / 2 - 0.1), 3.9, -0.045, 0.06, 1.62, 0.05, 'enamel:#dfe2de')
       }
       for (const y of [2.68, 3.05, 4.74, 5.17]) k.box(0, y, -0.02, w, 0.07, 0.14, bar)
-      k.box(0, 5.38, -0.08, w + 0.04, 0.36, 0.3, 'stone:#75574c')
+      k.box(0, 5.38, -0.08, w + 0.04, 0.36, 0.3, 'stone:#8d6a5d')
       k.box(0, 5.98, -0.02, w + 0.12, 0.84, 0.3, tile)
       k.box(0, 6.42, -0.04, w + 0.16, 0.07, 0.4, coping)
     })
@@ -962,7 +963,14 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
   const line = [plan[2], plan[3], plan[4], plan[5]]
   const outer = inset(line, -2.8),
     gutter = inset(line, -0.5)
-  fence([[plan[2][0] - 0.1, outer[0][1] - 1.4], outer[0], outer[1], outer[2], [outer[3][0], 4.6]])
+  fence([
+    [plan[2][0] - 0.1, outer[0][1] - 1.4],
+    outer[0],
+    outer[1],
+    outer[2],
+    [outer[3][0], 3.95],
+    [38.1, 3.95],
+  ])
   // North moat and its returns, clear of the footway to the ramp.
   fence([
     [8.2, -20.4],
@@ -987,41 +995,7 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
     lay([3.3, 34.9], [9.3, 34.9], [8.95, 21.6], [3.4, 21.6], 'setts:#8b8a86')
     lay([31, 3.7], [41.5, 3.7], [41.2, -19.3], [31, -19.4], grey)
   })
-  // Overlapping concrete tiles form a low hipped bank east of the podium.
-  const y = at([38, -3])[1] - 0.05,
-    ridge = y + 0.78
-  const [W, E, N, S] = [34.2, 41, -13, 3.55]
-  const a: Point = [37.4, ridge, -9.6],
-    b: Point = [37.4, ridge, S]
-  quad(k, [E, y, S], [E, y, N], a, b, grey, [
-    [S, 0],
-    [N, 0],
-    [-9.6, 3.7],
-    [S, 3.7],
-  ])
-  quad(k, [W, y, N], [W, y, S], b, a, grey, [
-    [N, 0],
-    [S, 0],
-    [S, 3.3],
-    [-9.6, 3.3],
-  ])
-  k.tri([E, y, N], [W, y, N], a, grey, [
-    [E, 0],
-    [W, 0],
-    [a[0], 3.5],
-  ])
-  k.tri([W, y, S], [E, y, S], b, brick)
-  beam(k, a, b, 0.3, 0.05, 'stock:#dd8a78')
-  // Every second tile sits proud, giving the stepped joints in the photos.
-  const slope = Math.atan2(ridge - y, E - a[0])
-  for (let row = 0; row < 3; row++)
-    for (let i = 0; i < 6; i++) {
-      const t = (row + 0.5) / 3.6 + 0.02,
-        v = S - 1 - i * 2 - (row % 2)
-      const u = E + (a[0] - E) * t
-      if (v < N + t * 3.4 + 0.9) continue
-      k.box(u, y + (ridge - y) * t + 0.012, v, 0.98, 0.05, 0.98, grey, 0, 0, -slope)
-    }
+  bank(k, at([37, -3])[1] - 0.05)
   // Steel hoops for bicycles, as far as the court is mapped.
   for (let row = 0; row < 2; row++)
     for (let i = 0; i < 5; i++) {
@@ -1032,6 +1006,102 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
       for (const s of both) k.rod(u + s * 0.4, h - 0.05, v, u + s * 0.4, h + 0.78, v, 0.025, steel, 6)
       k.rod(u - 0.4, h + 0.78, v, u + 0.4, h + 0.78, v, 0.025, steel, 6)
     }
+}
+
+/**
+ * An L-shaped bank shelters the passage east of the podium. The 2022 survey
+ * gives its crest, foot and upright inner face. It stops at the mapped
+ * library wall, about six metres short of the surveyed end.
+ */
+function bank(k: Kit, y: number) {
+  const slab = 'flags:#a3a5a4'
+  const crest = y + 1.3,
+    run = 3
+  const [W, C, N, S] = [32.4, 35.6, -8.7, 3.7]
+  const pitch = Math.atan2(crest - y, run),
+    length = Math.hypot(crest - y, run)
+  const a: Point = [W, crest, N],
+    b: Point = [C, crest, N],
+    c: Point = [C, crest, S]
+  const a0: Point = [W - 1, y, N - run],
+    b0: Point = [C + run, y, N - run],
+    c0: Point = [C + run, y, S]
+  quad(k, b0, a0, a, b, slab, [
+    [b0[0], 0],
+    [a0[0], 0],
+    [W, length],
+    [C, length],
+  ])
+  quad(k, c0, b0, b, c, slab, [
+    [S, 0],
+    [b0[2], 0],
+    [N, length],
+    [S, length],
+  ])
+  // Upright brick faces to the passage, with a brick edging along the crest.
+  quad(k, [W, y, N], [C, y, N], b, a, brick, [
+    [W, y],
+    [C, y],
+    [C, crest],
+    [W, crest],
+  ])
+  quad(k, [C, y, N], [C, y, S], c, b, brick, [
+    [N, y],
+    [S, y],
+    [S, crest],
+    [N, crest],
+  ])
+  k.tri(a0, [W, y, N], a, brick, [
+    [N - run, y],
+    [N, y],
+    [N, crest],
+  ])
+  for (const [p, q] of [
+    [a, b],
+    [b, c],
+    [a0, a],
+  ])
+    beam(k, p, q, 0.22, 0.07, tile)
+  // Alternate columns of tiles are set half a course higher.
+  const courses = 6,
+    deep = length / courses,
+    wide = 0.6
+  const lay = (
+    from: number,
+    to: number,
+    start: (t: number) => number,
+    end: (t: number) => number,
+    east: boolean
+  ) => {
+    const columns = Math.floor((to - from) / wide)
+    for (let i = 0; i < columns; i++)
+      for (let j = 0; j < courses; j++) {
+        const s = from + (i + 0.5) * wide,
+          t = (j + (i % 2 ? 1 : 0.5)) / courses
+        const [low, high] = [t - 0.5 / courses, t + 0.5 / courses]
+        if (high > 1.001) continue
+        if (s - wide / 2 < Math.max(start(low), start(high)) + 0.08) continue
+        if (s + wide / 2 > Math.min(end(low), end(high)) - 0.08) continue
+        const h = y + (crest - y) * t + 0.006,
+          tilt = pitch - 0.06
+        if (east) k.box(C + run * (1 - t), h, s, deep - 0.015, 0.05, wide - 0.015, slab, 0, 0, -tilt)
+        else k.box(s, h, N - run * (1 - t), wide - 0.015, 0.05, deep - 0.015, slab, -tilt)
+      }
+  }
+  lay(
+    N - run,
+    S,
+    (t) => N - run * (1 - t),
+    () => S + 0.08,
+    true
+  )
+  lay(
+    W - 1,
+    C + run,
+    (t) => W - 1 + t,
+    (t) => C + run * (1 - t),
+    false
+  )
 }
 
 const model: BuildingDetail = {
