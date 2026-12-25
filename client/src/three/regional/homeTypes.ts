@@ -163,6 +163,8 @@ export type HomeOptions = {
   /** String courses, by default at the first floor and the upper sills. `bandAt` names their heights. */
   band?: Finish
   bandAt?: number[]
+  /** Leave the courses off the end walls. */
+  bandOn?: 'front'
   /** Course of small brick blocks under the front eaves. */
   dentil?: Finish
   /** Panel under each wide upper window. */

@@ -777,3 +777,14 @@ test('Door heads follow the window heads, meet between two doors and can be camb
   assert.ok(Math.abs((arched.from + arched.to) / 2 - arched.plan.door) < 0.01)
   assert.ok(arched.tall > 0.22 && arched.tall < 0.25)
 })
+
+test('Courses can stop at the corner', () => {
+  const courses = (change: HomeChange) => {
+    const [{ points }] = pair({ band: 'brick', bandAt: [2.7], ...change })
+    return extra(points, pair({})[0].points)
+  }
+  const side = ([u, , v]: Point) => u < 0.01 && v > 0.5
+  assert.ok(courses({}).some(side))
+  const front = courses({ bandOn: 'front' })
+  assert.ok(front.length && !front.some(side))
+})

@@ -416,7 +416,8 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
         if (o.kind === 'window') paintWindow(k, plan, o)
         else paintDoor(k, plan, far && o.kind !== 'passage' ? { ...o, kind: 'door', deep: 0 } : o, paint)
       }
-      if (block === plan.main && band && edge.face !== 'rear' && !joinedEdge(edge))
+      const courses = options.bandOn === 'front' ? edge.face === 'front' : edge.face !== 'rear'
+      if (block === plan.main && band && courses && !joinedEdge(edge))
         // The courses stop at the openings.
         for (const y of (options.bandAt ?? [split - 0.1, split + 0.85]).slice(0, far ? 1 : 4))
           for (const [a, b] of gaps(w, y, y + 0.15, holes, 0.1))
