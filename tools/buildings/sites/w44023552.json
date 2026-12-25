@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Coleridge Community College",
+      "address": "Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://www.coleridgecc.org.uk/contact-us",
+      "windows": "John Sutton’s front view of 25 September 2016 fixes the clock tower, its two stacks of lights, the canopy and the groups of three white windows. https://www.geograph.org.uk/photo/5130499 Hugh Venables’ view of the east end, 29 November 2015, adds the smaller entrance bay, the bricked end and the glazed corridor. https://www.geograph.org.uk/photo/6026734 John Sutton’s view from the east, 25 November 2017, shows the same groups, bay and white doorway on the west half. https://www.geograph.org.uk/photo/5609990 Cambridge 2000 has the tower with its original doorway on 6 September 2000. https://cambridge2000.com/cambridge2000/html/0009/P9062426.html"
+    },
+    {
+      "name": "Radegund Hall",
+      "address": "Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://www.coleridgecc.org.uk/contact-us/hire-our-spaces",
+      "windows": "Cambridge 2000 photographed the inside on 15 April 2014, with a glazed wall behind timber posts, and gives the architect as Haysom Ward Miller and the year as 2013. https://cambridge2000.com/cambridge2000/html/2014/P41519009.html"
+    }
+  ],
+  "issues": [
+    "The mapped outline is one solid shape. The 2022 survey shows three open yards inside it, and the map draws two of them as gardens. The model leaves all three open, but the outline still stops visitors from walking into them.",
+    "Trees hide most of the west half of the front. It mirrors the east half, apart from a range 0.15 m shorter in the survey. The clock shows ten past two, as in the 2016 view.",
+    "The west end, the rear wings, their windows and doors, and the outside of Radegund Hall are estimates over surveyed heights. The height of each roof is good to about 0.2 m.",
+    "The architect of the 1937 school was not found. Railings, gate piers, hedge, cycle shelters, trees and the entrance sign follow the views of 2015 to 2017 and the 2022 survey. Their sizes are estimates, the gateway is 1 m wider than it scales in the 2016 view, and the kinds of tree and the tarmac round the shelters are not verified. The bicycles are left out, and the verge, bollards and birches outside the railings belong to Radegund Road.",
+    "The view of 29 November 2015 shows double gates with warning signs across the service road, a car park to the east of it and more railings to the north. None of them is drawn. The private road and the ground beyond it belong to the next district.",
+    "The railings and hedge run west to the next plot, as in the view of 25 November 2024 and the 2022 survey. In that view grey boards fill some of the railings, which are plain here. The short return beside the neighbouring garden is an estimate."
+  ]
+}

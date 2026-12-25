@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { gateAxis, length, roadWidth } from '../streetPlan'
+import { studies } from './streetStudies'
 
 type Point = [number, number, number]
 export const localFootway = 1.48
@@ -130,7 +131,7 @@ export function roadSection(f: Feature, index: number, rail = false) {
 
 type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2; kerbs?: (Vec2 | undefined)[] }
 export const footWidth = (f: Feature) =>
-  /^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway
+  studies.get(f.id)?.footway ?? (/^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway)
 const node = ([x, z]: Vec2) => Math.round(x * 10) * 131072 + Math.round(z * 10)
 export const clearance = 4.6,
   ramp = 1.5

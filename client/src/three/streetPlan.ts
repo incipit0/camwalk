@@ -10,6 +10,8 @@ import { streetTrees } from '../geo/streetTrees'
 import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
 import { sidgwickWall } from './regional/sidgwickWall'
+import { coleridgeFurniture } from './regional/coleridgePlan'
+import { vergeTrunks } from './regional/vergePlan'
 import { gardenEdges } from './regional/terracePlan'
 import { homeEdges } from './regional/homePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
@@ -320,6 +322,8 @@ export const regionalFurniture = [
   ...gardenEdges,
   ...homeEdges,
   ...sidgwickWall,
+  ...coleridgeFurniture,
+  ...vergeTrunks,
   ...parkingGuards,
   ...homertonRails,
   ...emmanuelRails,

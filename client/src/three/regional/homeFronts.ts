@@ -398,9 +398,10 @@ function arc(x: number, spring: number, radius: number, i: number): Vec2 {
   const t = Math.PI - (i * Math.PI) / arcSteps
   return [x + radius * Math.cos(t), spring + radius * Math.sin(t)]
 }
-/** Ring of bricks round the head, with its soffit running back to `deep`. */
-function voussoirs(k: Kit, x: number, spring: number, r: number, deep: number, brick: Coat) {
-  const proud = 0.02,
+/** Ring of bricks round the head, with its soffit running back to `deep`. A coat of render or paint hides them. */
+function voussoirs(k: Kit, x: number, spring: number, r: number, deep: number, brick: Coat, wall: Coat) {
+  const hidden = brick.tint === wall.tint && !/^(brick|stock):/.test(brick.tint)
+  const proud = hidden ? 0 : 0.02,
     ring = 0.225
   for (let i = 0; i < arcSteps; i++) {
     const [a, b] = [arc(x, spring, r, i), arc(x, spring, r, i + 1)],
@@ -409,12 +410,13 @@ function voussoirs(k: Kit, x: number, spring: number, r: number, deep: number, b
     // Turn the scan so that the joints point to the centre.
     const t = (i * Math.PI * r) / arcSteps,
       u = ((i + 1) * Math.PI * r) / arcSteps
-    face(k, [at(a, proud), at(b, proud), at(c, proud), at(d, proud)], shaded(brick, i % 2 ? 0.94 : 1.02), [
-      [0, t],
-      [0, u],
-      [ring, u],
-      [ring, t],
-    ])
+    if (!hidden)
+      face(k, [at(a, proud), at(b, proud), at(c, proud), at(d, proud)], shaded(brick, i % 2 ? 0.94 : 1.02), [
+        [0, t],
+        [0, u],
+        [ring, u],
+        [ring, t],
+      ])
     face(k, [at(b, proud), at(a, proud), at(a, -deep), at(b, -deep)], shaded(brick, 0.55), [
       [0, u],
       [0, t],
@@ -431,7 +433,7 @@ function paintPassage(k: Kit, plan: HomePlan, o: Hole, wall: Coat) {
   if (arch) {
     const r = w / 2
     spandrels(k, x, top - r, r, wall)
-    voussoirs(k, x, top - r, r, 0.2, coat(plan.options.quoins ?? plan.options.wall ?? 'brick'))
+    voussoirs(k, x, top - r, r, 0.2, coat(plan.options.quoins ?? plan.options.wall ?? 'brick'), wall)
   }
   // The front draws all of it.
   if (deep < 0.1) return
@@ -533,8 +535,10 @@ export function paintDoor(k: Kit, plan: HomePlan, o: Hole, wall: (y: number) => 
     // The top pane of the frame shows as a half-round fanlight.
     leaf(k, plan, x, low, w, high, -deep, style)
     k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
-    spandrels(k, x, top - r, r, wall(top - 0.1))
-    voussoirs(k, x, top - r, r, deep, coat(options.lintel ?? options.quoins ?? options.wall ?? 'brick'))
+    const around = wall(top - 0.1),
+      ring = coat(options.lintel ?? options.quoins ?? options.wall ?? 'brick')
+    spandrels(k, x, top - r, r, around)
+    voussoirs(k, x, top - r, r, deep, ring, around)
     return
   }
   // Inner wall of the porch with the door in a glazed screen.
@@ -543,8 +547,9 @@ export function paintDoor(k: Kit, plan: HomePlan, o: Hole, wall: (y: number) => 
   leaf(k, plan, x, low, Math.min(1.02, w - 0.1), Math.min(high - 0.08, 2.32), -deep + 0.01, style)
   k.box(x, low - 0.05, 0, w - 0.02, 0.1, 0.34, '#8e4a38')
   if (o.kind === 'recess') return
-  spandrels(k, x, top - r, r, wall(top - 0.1))
-  voussoirs(k, x, top - r, r, deep, brick)
+  const around = wall(top - 0.1)
+  spandrels(k, x, top - r, r, around)
+  voussoirs(k, x, top - r, r, deep, brick, around)
 }
 
 /** Roof, posts or glazing in front of the door. */
