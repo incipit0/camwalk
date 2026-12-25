@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Old Library, Emmanuel College",
+      "address": "Emmanuel College, New Court",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/node/108019",
+      "windows": "RCHME (1959) records one lofty storey of 1584–89 with attics, coursed rubble, quoins at the north end and a timber parapet. Four three-light, double-transomed windows light each side, with four dormers above. The north wall has a four-light transomed window and a timber attic window of three transomed lights. The September 2000 photograph shows the court front, dormers and planting. https://cambridge2000.com/cambridge2000/html/0009/P9042335.html Bob Harvey’s 2017 and N Chadwick’s 2023 photographs show the bare stone gable. https://www.geograph.org.uk/photo/5553483 https://www.geograph.org.uk/photo/7818077"
+    }
+  ],
+  "issues": [
+    "Eaves at 6.1 m and the ridge at 11.7 m follow the Environment Agency composite surface. The regional height estimate samples the dormers. Window and dormer sizes are scaled from photographs.",
+    "RCHME gives the east windows in words. No photograph of that side was found, so their exact spacing, the downpipes and the present wall finish are estimates. RCHME says that the north gable and east wall were rendered; later photographs show the gable as bare stone.",
+    "The blocked attic doorway and the patch of nineteenth-century brick in the court wall are omitted because their outlines could not be made out in the photographs.",
+    "The south gable against the Hall is estimated from its coping in the 2000 view."
+  ]
+}
