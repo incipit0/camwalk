@@ -53,6 +53,9 @@ export function sheet(k: Kit, ring: P3[], out: P3, along: P3, finish: string) {
     a[0] * b[1] - a[1] * b[0],
   ]
   const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  // A verge that meets the eaves repeats a corner. The normal needs three.
+  ring = ring.filter((p, i) => Math.hypot(...minus(p, ring[(i || ring.length) - 1])) > 1e-4)
+  if (ring.length < 3) return
   let n = cross(minus(ring[2], ring[1]), minus(ring[0], ring[1]))
   if (dot(n, out) < 0) {
     ring = ring.slice().reverse()

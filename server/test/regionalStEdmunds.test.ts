@@ -9,7 +9,8 @@ import {
   resolveWaypoint,
   walkingOptions,
 } from '../../client/src/geo/walkingRoute'
-import { collegeWays } from '../../client/src/three/regional/stEdmundsGrounds'
+import { Kit } from '../../client/src/three/kit'
+import { collegeGrounds, collegeWays } from '../../client/src/three/regional/stEdmundsGrounds'
 import {
   collegeCars,
   collegeGuards,
@@ -117,4 +118,38 @@ test('The college name leads to the lodge and every building keeps one walkable 
   }
   // The shelters share the college arrival rather than adding their own.
   assert.ok(!names.some((name) => /cycle shelter/.test(name)))
+})
+
+test('Every college model and the grounds use finite faces with area', async () => {
+  const check = (name: string, draw: (k: Kit) => void) => {
+    const k = new Kit(),
+      tri = k.tri
+    let faces = 0
+    k.tri = function (a, b, c, color, coords, shade) {
+      assert.ok([a, b, c, coords ?? []].flat(2).every(Number.isFinite), name + ' ' + color)
+      faces++
+      return tri.call(this, a, b, c, color, coords, shade)
+    }
+    draw(k)
+    assert.ok(faces > 0, name)
+  }
+  for (const id of [
+    'w147318776',
+    'w147318782',
+    'w147318793',
+    'w147318800',
+    'w147318805',
+    'w147318813',
+    'w147318816',
+    'w60375445',
+    'w60375457',
+    'w60375463',
+  ]) {
+    const site = region.buildings.find((f) => f.id === id)!
+    const { default: block } = await import(`../../client/src/three/blocks/${id}.ts`)
+    check(id, (k) => block.mass(k, site))
+  }
+  check('grounds', (k) => {
+    for (const _ of collegeGrounds(k));
+  })
 })
