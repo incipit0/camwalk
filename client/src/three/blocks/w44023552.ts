@@ -24,6 +24,8 @@ import {
   type Group,
   type Spot,
 } from '../regional/coleridgeSchool'
+import { coleridgeFrontage } from '../regional/coleridgeFrontage'
+import { middle, posts } from '../regional/coleridgePlan'
 import type { Hole } from '../regional/homeFronts'
 import type { BuildingDetail } from './types'
 
@@ -37,7 +39,7 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/5609990 (from the east, 25 November 2017)
 // https://cambridge2000.com/cambridge2000/html/0009/P9062426.html (6 September 2000)
 // The west half is hidden by trees in all of them and mirrors the east half.
-export const middle = 54.1
+export { middle }
 const front = 1.2,
   back = 8.1
 const westEnd = 1.3,
@@ -392,8 +394,7 @@ function canopy(k: Kit, level: number) {
       i % 3 ? '#775237' : '#84603f'
     )
   k.cyl(at, top - 0.226, 3.4, 0.24, 0.24, 0.03, '#e9dcbd', 16)
-  for (const s of both) {
-    const spot: Spot = [at + s * 1.96, -5.05]
+  for (const spot of posts) {
     const foot = ground(k, spot, level) - 0.05
     k.cyl(spot[0], (top - 0.2 + foot) / 2, 5.05, 0.098, 0.098, top - 0.2 - foot, '#a07a4a', 12)
     k.cyl(spot[0], foot + 0.1, 5.05, 0.115, 0.115, 0.14, 'metal:#5b5b57', 12)
@@ -675,6 +676,7 @@ const model: BuildingDetail = {
           'asphalt:#8b8985'
         )
     })
+    coleridgeFrontage(k, level)
     return true
   },
 }

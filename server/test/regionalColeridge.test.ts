@@ -12,6 +12,7 @@ import school, {
   towerTop,
 } from '../../client/src/three/blocks/w44023552'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
+import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import {
   felt,
@@ -21,7 +22,16 @@ import {
   topAt,
   type Spot,
 } from '../../client/src/three/regional/coleridgeSchool'
-import { occupies, streetClear } from '../../client/src/three/streetPlan'
+import {
+  coleridgeFurniture,
+  fence,
+  gate,
+  shelter,
+  shelters,
+  trees,
+} from '../../client/src/three/regional/coleridgePlan'
+import { occupies, regionalFurniture, roadWidth, streetClear } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
 
 const siteOf = (m: BuildingDetail) => region.buildings.find((b) => b.id === m.id)!
 type P = [number, number, number]
@@ -231,16 +241,73 @@ test('The hall roof falls to the west between the surveyed eaves', () => {
   for (const [x, , z] of points) assert.ok(occupies(x, z, site, 0.05))
 })
 
-test('Both models are finite, unlettered and within budget, with paving only in the district', () => {
+test('Walkers meet the railings, piers, hedge and trunks, and the gateway stays open', () => {
+  assert.equal(new Set(coleridgeFurniture.map((f) => f.id)).size, coleridgeFurniture.length)
+  const inPlace = new Set<unknown>(regionalFurniture)
+  for (const f of coleridgeFurniture) {
+    assert.ok(inPlace.has(f), f.id)
+    assert.ok(f.height > 1.2 && f.height < 3.7, f.id)
+    assert.ok(!streetClear(...f.centre, 0.2), f.id)
+    assert.ok(!occupies(...f.centre, siteOf(school)), f.id + ' stands in the building')
+  }
+  // Up the drive, between the piers and the canopy posts, to the door.
+  for (let t = -28; t < -0.8; t += 0.2)
+    assert.ok(streetClear(...toMap([t < -8 ? gate.at : middle, t]), 0.6), `drive ${t}`)
+  // No other opening through the front railings.
+  for (let s = -8.8; s < 110; s += 0.2)
+    assert.equal(streetClear(...toMap([s, fence]), 0.33), Math.abs(s - gate.at) < gate.half - 0.66, `${s}`)
+  // Every mapped road and path beside the school keeps its full width.
+  for (const way of region.roads)
+    for (let i = 1; i < way.points.length; i++) {
+      const [a, b] = [way.points[i - 1], way.points[i]]
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (Math.min(...[a, b].map((p) => Math.hypot(p[0] - 2375, p[1] - 1290))) > 90) continue
+      for (let along = 0; along <= d; along += 0.5)
+        for (const side of [-1, 0, 1]) {
+          const out = side * (roadWidth(way) / 2 - 0.35)
+          const at = [
+            a[0] + ((b[0] - a[0]) * along - (b[1] - a[1]) * out) / d,
+            a[1] + ((b[1] - a[1]) * along + (b[0] - a[0]) * out) / d,
+          ] as const
+          // The drive ends between the canopy posts, which the views show.
+          for (const f of coleridgeFurniture)
+            if ((side === 0 || f.part !== 'post') && Math.hypot(f.centre[0] - at[0], f.centre[1] - at[1]) < 5)
+              assert.ok(!occupies(...at, f, 0.33), `${way.id} at ${at} meets ${f.id}`)
+        }
+    }
+})
+
+test('Everything in front of the school within reach stands on one of its solids', () => {
+  const site = siteOf(school)
+  const { boxes } = draw(school, 'district')
+  let count = 0
+  for (const { at, size } of boxes) {
+    const [x, y, z] = at
+    const over = y + foundationLevel(site) - walkHeight(x, z)
+    if (toPlan([x, z])[1] > -1.5 || over - size[1] / 2 > 1.5 || over + size[1] / 2 < 0.2) continue
+    count++
+    // Boxes are turned with the pieces, so allow for half of the longest side.
+    const near = coleridgeFurniture.some((f) => occupies(x, z, f, 0.2))
+    assert.ok(near, `${toPlan([x, z])} ${over}`)
+  }
+  assert.ok(count > 900, `${count}`)
+  for (const { at } of trees) assert.ok(!streetClear(...toMap(at), 0.1))
+  for (const { from, to } of shelters)
+    assert.ok(!streetClear(...toMap([from + (to - from) * shelter.stem, -10.5]), 0.1))
+})
+
+test('Both models are finite and within budget, with the ground in front only in the district', () => {
   for (const [m, most] of [
     [school, 60000],
     [hall, 5000],
   ] as const)
     for (const scope of ['building', 'district'] as const) {
       const { boxes, tris, signs, ground, count } = draw(m, scope)
-      assert.ok(count < most, `${m.name} ${count}`)
-      assert.deepEqual(signs, [])
-      assert.equal(ground, m === school && scope === 'district' ? 3 : 0)
+      const street = m === school && scope === 'district'
+      // The boundary adds a thousand railing bars, which share one instanced box.
+      assert.ok(count < most + (street ? 40000 : 0), `${m.name} ${count}`)
+      assert.deepEqual(signs, street ? ['Main Entrance'] : [])
+      assert.equal(ground, street ? 4 : 0)
       for (const { at, size, tint } of boxes)
         assert.ok(Math.min(...size) > 0 && at.every(Number.isFinite), `${m.name} ${tint} ${size}`)
       for (const { points, tint } of tris) assert.ok(points.flat().every(Number.isFinite), `${m.name} ${tint}`)

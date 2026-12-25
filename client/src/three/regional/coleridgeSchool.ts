@@ -1,25 +1,15 @@
-import type { Vec2 } from '../../geo'
 import { wallFooting } from '../foundations'
 import { terrain, type Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
+import { far, origin, toMap, toPlan, type Spot } from './coleridgePlan'
 import { coat, dim, face, panel, sheet, type Coat } from './homeFinish'
 import { paintWall, type Hole } from './homeFronts'
 
-// Brickwork, windows and plain blocks of Coleridge Community College.
-// The plan runs along the mapped front of the school: `s` in metres from its
-// west end, `t` in metres into the site. Heights stand on the foundation,
-// 3.7 m above the Cam, which is 9.0 m above the sea in the 2022 survey.
-export type Spot = [s: number, t: number]
-export const origin: Vec2 = [2324.4, 1269.5]
-const far: Vec2 = [2429.8, 1290.9]
-const run = Math.hypot(far[0] - origin[0], far[1] - origin[1])
-const [dx, dz] = [(far[0] - origin[0]) / run, (far[1] - origin[1]) / run]
-export const toMap = ([s, t]: Spot): Vec2 => [origin[0] + s * dx + t * dz, origin[1] + s * dz - t * dx]
-export const toPlan = ([x, z]: Vec2): Spot => {
-  const [u, v] = [x - origin[0], z - origin[1]]
-  return [u * dx + v * dz, u * dz - v * dx]
-}
+// Brickwork, windows and plain blocks of Coleridge Community College, on the
+// plan of coleridgePlan.ts. Heights stand on the foundation, 3.7 m above the
+// Cam, which is 9.0 m above the sea in the 2022 survey.
+export { origin, toMap, toPlan, type Spot }
 /** Local X follows the front and local Z points at the road. */
 export const onPlan = (k: Kit, paint: () => void) => k.at(origin[0], 0, origin[1], yawOf(origin, far), paint)
 
