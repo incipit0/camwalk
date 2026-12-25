@@ -181,11 +181,11 @@ export type HomeOptions = {
   stackBand?: Finish
   loft?: ('box' | 'light' | 'solar' | 'dormer')[]
   garden?: Edging
-  /** Brick of a front wall. The ID picks gault or red where it is not named. */
-  gardenWall?: Finish
   /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
   drive?: 'side' | 'front' | 'none'
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'
+  /** Brick of a front wall. The ID picks gault or red where it is not named. */
+  gardenWall?: Finish
   /** Front boundary and drive picked by ID where the row and the home name neither. */
   mix?: [garden: Edging, drive: 'side' | 'front' | 'none'][]
   /** Tall screen across the side passage. `some` lets the ID decide. */
