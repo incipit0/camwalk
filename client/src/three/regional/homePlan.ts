@@ -1202,7 +1202,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         from = Math.max(from, g1)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
-      const divider: ItemKind = edging === 'wall' || edging === 'rail' ? 'fence' : edging
+      const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
       const half = thickness[divider] / 2 + 0.03
       const stop = (u: number) => {
         const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
