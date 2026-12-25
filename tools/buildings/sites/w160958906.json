@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Newnham Coach House",
+      "address": "Newnham College, Sidgwick Avenue, Cambridge CB3 9DF",
+      "source": "https://www.openstreetmap.org/way/160958906",
+      "windows": "The map gives the name and the outline. The 2022 surface shows a ridge at about 7.5 metres, a lower range to the north and a raised point on the ridge. No photograph was found, so every door and window is an estimate."
+    }
+  ],
+  "issues": [
+    "This is probably the gymnasium that Basil Champneys built in 1878 to look like a coach house. That is an inference from the account in Country Life and the name on the map. https://www.countrylife.co.uk/architecture/arhictecture-for-education-newnham-college-cambridge-university-227288",
+    "The brick, the tiles, all openings and the louvred ventilator are estimates. The ventilator stands for a raised point of about ten metres in the 2022 surface.",
+    "The present use is not verified."
+  ]
+}
