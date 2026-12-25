@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "18 Magdalene Street",
+      "address": "18 Magdalene Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101126158-17-and-18-magdalene-street-cambridge-castle-ward",
+      "windows": "Early 19th-century gault brick, three storeys and four windows wide. Later photographs show a pale painted front, dark red sashes, a bare brick flank and two stacks. https://www.geograph.org.uk/photo/6939675 https://www.geograph.org.uk/photo/3969012"
+    },
+    {
+      "name": "18A Magdalene Street",
+      "address": "Mallory Court, Magdalene College, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101125504-magdalene-college-mallory-court-cambridge-castle-ward",
+      "windows": "The list entry records a jettied 16th and 17th-century frame on rounded joists with a recased slated cross wing. The December 2016 view shows the white gable, tall sashes, red pot and black door under a flat hood. https://www.geograph.org.uk/photo/5342313 https://www.british-history.ac.uk/rchme/cambs/pp319-358"
+    }
+  ],
+  "issues": [
+    "The list entry gives No. 18 a hipped slate roof. The view from the south shows a raking brick gable to the passage, so the model has a gable there. The far side was not seen.",
+    "Most of the south front of 18A is hidden in the photographs found. Its window positions, eaves and the rear of the wing are estimates. The passage and court are private.",
+    "Shop contents are illustrative and no occupier is named."
+  ],
+  "lastVerified": "2026-12-25"
+}
