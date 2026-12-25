@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Huntingdon Road Sports Pavilion",
+      "address": "Eddington Avenue, Cambridge",
+      "source": "https://www.architectsjournal.co.uk/buildings/robin-lee-architecture-designs-10-utility-buildings-for-north-west-cambridge",
+      "windows": "The published plan and elevations show no windows: pale brick, a white precast lid in seven panels, glazed double doors between dark panels on both long sides, and dark store doors facing the field at each end."
+    },
+    {
+      "name": "Field side",
+      "source": "https://www.geograph.org.uk/photo/8268530",
+      "windows": "The 2 March 2026 view shows a long cream box, a white lid with three small lights, the dark central doorway and an open corner."
+    }
+  ],
+  "issues": [
+    "The name follows the mapped Huntingdon Road Sports Fields. The booking page only calls it the Sports Pavilion (https://eddington-cambridge.co.uk/sports-at-eddington-booking). Trinity Hall has a different pavilion off Huntingdon Road.",
+    "Brick, concrete and door finishes come from close photographs of the sister cricket pavilion.",
+    "The mapped outline omits the outer corners of the two stores. The drawings and lidar show a full rectangular roof.",
+    "The paved apron and its links to the field path and car park are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "World Conservation Monitoring Centre",
+      "address": "219 Huntingdon Road, Cambridge CB3 0DL",
+      "source": "https://cambridge2000.com/cambridge2000/html/0010/PA262767.html",
+      "windows": "The 26 October 2000 photograph of the court shows small first-floor casements and wide glazed doors under red segmental arches in buff brick, a red-brown glazed bay over black boarding, five rooflights and a long glazed panel in the orange pantiles. The wing has a glazed first-floor room above boarded aisles."
+    }
+  ],
+  "issues": [
+    "The only useful photograph dates from 2000. Tiles, paint and signs may have changed.",
+    "The west, north and south walls were not seen. Their brick, casements, boarding and doors are estimates.",
+    "Roof heights and pitches come from the Environment Agency 1 m lidar, which sits about 1.5 m east of the mapped walls. The roof follows the map.",
+    "The box behind the main ridge appears only in the lidar. Its louvres are an estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}
