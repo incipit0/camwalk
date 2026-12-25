@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { bush, cobble, flags, gardenWall, kerbside, lawn, pave, under } from './castleEndGround'
+import { villageGates } from './castleEndPlan'
 import { broadTree, malloryTree } from './castleEndTrees'
 import { iron } from './magdaleneVillage'
 
@@ -179,17 +180,6 @@ export function malloryGround(k: Kit) {
   broadTree(k, malloryTree)
 }
 
-/** Open leaves of the village gate, folded against the walls. */
-export const villageGates: [Vec2, Vec2][] = [
-  [
-    [-139.52, -710.24],
-    [-140.88, -708.83],
-  ],
-  [
-    [-142, -710.45],
-    [-140.7, -711.75],
-  ],
-]
 // Spiked iron gates on black posts stand open at the street end.
 // https://commons.wikimedia.org/wiki/File:Mallory_Court_-_geograph.org.uk_-_6674856.jpg (24 September 2019)
 export function villageGate(k: Kit) {

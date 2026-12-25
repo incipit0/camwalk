@@ -2,7 +2,24 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { bush, kerbside, lawn, pave, under } from './castleEndGround'
-import { broadTree, gilesTrees, limes, pollard } from './castleEndTrees'
+import {
+  aisleHedge,
+  castleStreetHeight,
+  castleStreetWall,
+  chestertonLaneHeight,
+  chestertonLaneWall,
+  driveBollards,
+  driveFence,
+  eastHeight,
+  eastWall,
+  gilesDepth,
+  gilesLeaves,
+  gilesPiers,
+  limes,
+  memorialPlace,
+  noticeboards,
+} from './castleEndPlan'
+import { broadTree, gilesTrees, pollard } from './castleEndTrees'
 
 // Boundary of St Giles’ churchyard on Castle Street and Chesterton Lane.
 // Brick walls with a half-round brick coping meet at a pair of gate piers
@@ -18,24 +35,6 @@ const stock = 'stock:#d6cdb8',
   bronze = 'metal:#5f9b8b'
 const sides = [-1, 1]
 
-export const castleStreetWall: Vec2[] = [
-  [-200.9, -798.1],
-  [-174.4, -769.9],
-  [-169.6, -767.4],
-]
-export const chestertonLaneWall: Vec2[] = [
-  [-165.3, -767.15],
-  [-161.4, -767.75],
-  [-158.6, -769.05],
-  [-151.7, -777.2],
-  [-146.2, -786.2],
-]
-export const eastWall: Vec2[] = [
-  [-146.2, -786.2],
-  [-140.9, -795.1],
-  [-133.4, -808.9],
-]
-
 function wall(k: Kit, points: Vec2[], h: number) {
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]],
@@ -45,7 +44,7 @@ function wall(k: Kit, points: Vec2[], h: number) {
       for (let j = 0; j < n; j++) {
         const w = span / n,
           x = -span / 2 + (j + 0.5) * w
-        k.box(x, h / 2 - 0.12, 0, w + 0.03, h + 0.24, 0.33, stock)
+        k.box(x, h / 2 - 0.12, 0, w + 0.03, h + 0.24, gilesDepth, stock)
         k.box(x, h + 0.035, 0, w + 0.03, 0.08, 0.42, cap)
         k.box(x, h + 0.11, 0, w + 0.03, 0.09, 0.28, cap)
       }
@@ -102,15 +101,6 @@ function noticeboard(k: Kit, w: number, h: number, tint: string) {
   k.box(0, 1.55 + h / 2 + 0.03, 0.02, w + 0.1, 0.07, 0.15, tint)
 }
 
-// A picket fence and a tall clipped hedge follow the north side of the drive
-// between the street and the church. Gravel lies inside the wall.
-// https://www.geograph.org.uk/photo/7797447 (28 April 2024)
-// https://www.geograph.org.uk/photo/6939693 (3 October 2020)
-export const driveFence: Vec2[] = [
-  [-197.1, -806.9],
-  [-200, -807.1],
-  [-205.3, -804],
-]
 function fence(k: Kit, points: Vec2[]) {
   const oak = 'wood:#6b5e4c'
   for (let i = 1; i < points.length; i++) {
@@ -208,31 +198,22 @@ export function churchyard(k: Kit) {
   for (const p of limes) pollard(k, p)
   for (const t of gilesTrees) broadTree(k, t)
   terrain(k, () => {
-    wall(k, castleStreetWall, 1.12)
-    wall(k, chestertonLaneWall, 1.22)
-    wall(k, eastWall, 2.15)
-    pier(k, -146.2, -786.2, yawOf(eastWall[0], eastWall[1]), 2.3)
-    const [p, q] = [castleStreetWall.at(-1)!, chestertonLaneWall[0]],
-      yaw = yawOf(p, q)
-    pier(k, ...p, yaw, 1.95)
-    pier(k, ...q, yaw, 1.95)
-    pier(k, ...castleStreetWall[0], yawOf(castleStreetWall[0], castleStreetWall[1]), 1.25)
-    k.at(p[0], 0, p[1], yaw, () => k.at(0.36, 0, -0.1, 1.45, () => leaf(k, 1.5)))
-    k.at(q[0], 0, q[1], yaw, () => k.at(-0.36, 0, -0.1, 1.72, () => leaf(k, 1.5)))
-    k.at(-160.6, 0, -770.6, -0.55, () => memorial(k))
-    k.at(-172.3, 0, -770.6, 0.52, () => {
-      noticeboard(k, 1.62, 1.02, '#7c2a2c')
+    wall(k, castleStreetWall, castleStreetHeight)
+    wall(k, chestertonLaneWall, chestertonLaneHeight)
+    wall(k, eastWall, eastHeight)
+    for (const { at, along, h } of gilesPiers) pier(k, ...at, yawOf(...along), h)
+    for (const [a, b] of gilesLeaves) k.at(a[0], 0, a[1], yawOf(a, b), () => leaf(k, length(a, b)))
+    k.at(memorialPlace.at[0], 0, memorialPlace.at[1], memorialPlace.yaw, () => memorial(k))
+    const [church, notice] = noticeboards
+    k.at(church.at[0], 0, church.at[1], church.yaw, () => {
+      noticeboard(k, church.w, 1.02, '#7c2a2c')
       k.sign(0, 1.72, 0.042, 1.42, 0.26, 'ST GILES’ CHURCH', '#7c2a2c', '#efe4cf', 0, { height: 0.72 })
     })
-    k.at(-156.6, 0, -773.2, 0.72, () => noticeboard(k, 1.5, 0.95, '#23262a'))
+    k.at(notice.at[0], 0, notice.at[1], notice.yaw, () => noticeboard(k, notice.w, 0.95, '#23262a'))
     fence(k, driveFence)
-    // Clipped hedge between the red house and the north aisle
-    k.at(-198.2, 0, -808.5, -0.72, () => k.box(0, 1.1, 0, 2.7, 2.5, 0.8, 'grass:#5d7842'))
-    // Ball-topped bollards each side of the west drive.
-    for (const [x, z] of [
-      [-202.2, -799.1],
-      [-205.4, -804.6],
-    ]) {
+    const { at, yaw, w, d, h } = aisleHedge
+    k.at(at[0], 0, at[1], yaw, () => k.box(0, h / 2 - 0.075, 0, w, h + 0.15, d, 'grass:#5d7842'))
+    for (const [x, z] of driveBollards) {
       k.cyl(x, 0.5, z, 0.085, 0.105, 1.1, iron, 10)
       k.cyl(x, 0.78, z, 0.115, 0.115, 0.06, '#d8d4c6', 10)
       k.ball(x, 1.14, z, 0.115, 0.115, 0.115, iron)

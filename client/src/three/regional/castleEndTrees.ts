@@ -1,6 +1,7 @@
 import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { rigid, type Kit } from '../kit'
+import { stems } from './castleEndPlan'
 
 // Mature trees of the two churchyards, the green by Kettle’s Yard and the
 // Mallory Court lawn. The map has no trees here, so each is grown from a few
@@ -35,26 +36,14 @@ const green = ['#7f9c5c', '#6f8c4f', '#90ab68', '#5f7c46'],
   bronze = ['#c9ad7a', '#b39d6a', '#d3b98a', '#a69a66'],
   birch = ['#a3b56c', '#8fa45c', '#b5c27c']
 
-// Pollarded limes inside the Castle Street wall, seen from both sides.
-// https://www.geograph.org.uk/photo/6674864 (24 September 2019)
-// https://www.geograph.org.uk/photo/6252633 (31 August 2019)
-// https://www.geograph.org.uk/photo/5777091 (10 February 2018, bare)
-// https://www.geograph.org.uk/photo/492182 (4 July 2007)
-export const limes: Vec2[] = [
-  [-190.9, -789.5],
-  [-186.5, -785.2],
-  [-181.5, -780.5],
-  [-177, -775.5],
-]
 // Dark crown behind the chancel.
 // https://www.geograph.org.uk/photo/6964251 (5 October 2020)
 export const gilesTrees: Tree[] = [
   {
-    at: [-151.4, -809.4],
+    ...stems.giles,
     h: 10.5,
     clear: 2.6,
     r: 3.7,
-    girth: 0.24,
     tints: copper,
     bark: '#5b5148',
     limbs: 10,
@@ -71,11 +60,10 @@ export const gilesTrees: Tree[] = [
 // https://www.geograph.org.uk/photo/5342374 (10 December 2016, bare)
 export const peterTrees: Tree[] = [
   {
-    at: [-222.3, -795],
+    ...stems.beech,
     h: 11.5,
     clear: 2.3,
     r: 4.6,
-    girth: 0.3,
     tints: copper,
     bark: '#57504a',
     limbs: 15,
@@ -84,11 +72,10 @@ export const peterTrees: Tree[] = [
     stems: 2,
   },
   {
-    at: [-231.4, -794],
+    ...stems.maple,
     h: 9,
     clear: 2.4,
     r: 3.8,
-    girth: 0.24,
     tints: ['#a3a457', '#8b9a51', '#b3a95a', '#76884a'],
     bark: '#5a5044',
     limbs: 11,
@@ -98,11 +85,10 @@ export const peterTrees: Tree[] = [
     stems: 2,
   },
   {
-    at: [-246.4, -797.3],
+    ...stems.sycamore,
     h: 16,
     clear: 3,
     r: 6.2,
-    girth: 0.42,
     tints: green,
     bark: '#75604f',
     limbs: 21,
@@ -117,11 +103,10 @@ export const peterTrees: Tree[] = [
 // https://www.geograph.org.uk/photo/4434676 (18 April 2015, cherry in flower)
 export const greenTrees: Tree[] = [
   {
-    at: [-226.3, -752],
+    ...stems.birch,
     h: 10.5,
     clear: 2.8,
     r: 2.6,
-    girth: 0.14,
     tints: birch,
     bark: '#dad8cf',
     limbs: 13,
@@ -130,11 +115,10 @@ export const greenTrees: Tree[] = [
     weep: 0.5,
   },
   {
-    at: [-246, -752],
+    ...stems.cherry,
     h: 4.6,
     clear: 1.7,
     r: 2.4,
-    girth: 0.13,
     tints: bronze,
     bark: '#4c423b',
     limbs: 14,
@@ -147,11 +131,10 @@ export const greenTrees: Tree[] = [
 // corners of the two buildings behind it fix the camera and its bearing.
 // https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_Magdalene_College_Mallory_Court.jpg (uploaded 2024)
 export const malloryTree: Tree = {
-  at: [-167.6, -679.5],
+  ...stems.mallory,
   h: 5.4,
   clear: 1.7,
   r: 2.3,
-  girth: 0.075,
   tints: ['#94a45c', '#7f9450', '#a9b06a', '#8a8a4a'],
   bark: '#6a2c24',
   limbs: 13,

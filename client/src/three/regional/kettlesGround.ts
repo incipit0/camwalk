@@ -2,6 +2,15 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { spray } from '../blocks/planting'
 import { length, yawOf } from '../streetPlan'
+import {
+  figPlanter,
+  gardenHeight,
+  gardenRail,
+  gardenWall,
+  houseHedges,
+  planterHeight,
+  railHeight,
+} from './castleEndPlan'
 
 // The visitor yard behind Castle Street, laid with buff-brown bricks, and the
 // low garden wall that divides it from St Peter’s churchyard.
@@ -25,12 +34,6 @@ export const visitorYard: Vec2[] = [
   [-226.7, -766.7],
   [-225.8, -768.4],
   [-225.1, -769.4],
-]
-export const gardenWall: Vec2[] = [
-  [-209.9, -781.9],
-  [-216.6, -777.3],
-  [-223.4, -772.7],
-  [-225.6, -771.6],
 ]
 
 function low(k: Kit, a: Vec2, b: Vec2, h: number, tint = stock) {
@@ -87,22 +90,14 @@ export function yardGround(k: Kit) {
         -0.028,
         slab
       )
-    for (let i = 1; i < gardenWall.length; i++) low(k, gardenWall[i - 1], gardenWall[i], 0.55)
+    for (let i = 1; i < gardenWall.length; i++) low(k, gardenWall[i - 1], gardenWall[i], gardenHeight)
     planter(k)
   })
 }
 
-// Brick planter with the old fig, fitted between the cottage wall and the
-// mapped steps. The treads are left out, because the shared ground hardly
-// rises between the yard and the House.
-export const figPlanter: Vec2[] = [
-  [-225.2, -768.1],
-  [-224.5, -769.2],
-  [-226.6, -768.6],
-]
 function planter(k: Kit) {
   const p = figPlanter
-  for (let i = 1; i < p.length; i++) low(k, p[i - 1], p[i], 0.8)
+  for (let i = 1; i < p.length; i++) low(k, p[i - 1], p[i], planterHeight)
   k.convexGround(
     [
       [-225.25, -768.15],
@@ -145,23 +140,12 @@ export function railing(k: Kit, a: Vec2, b: Vec2, h = 1.05) {
   })
 }
 
-// Front garden of the House: railings and a brick gate pier beside the paths
-// across the green, with clipped hedges and loose shrubs behind them.
-// https://www.geograph.org.uk/photo/5905342 (24 August 2018)
-// https://www.geograph.org.uk/photo/6308667 (29 October 2019)
-export const gardenRail: Vec2[] = [
-  [-248.4, -763.6],
-  [-245.2, -762.5],
-  [-239.9, -761.6],
-  [-235.9, -758],
-  [-233.1, -763],
-]
 export function houseGarden(k: Kit) {
   terrain(k, () => {
     for (let i = 1; i < gardenRail.length; i++) {
       const a = gardenRail[i - 1],
         b = gardenRail[i]
-      railing(k, a, b, 1.1)
+      railing(k, a, b, railHeight)
       low(k, a, b, 0.12, 'stock:#b9ae94')
     }
     const [x, z] = gardenRail[3]
@@ -184,8 +168,7 @@ export function houseGarden(k: Kit) {
               () => spray(k, 0, 0, 0, 0.21)
             )
       })
-    hedge([-239.2, -762.4], [-236.4, -759.9], 0.95)
-    hedge([-247.6, -764.4], [-244.8, -763.6], 0.8)
+    for (const { a, b, h } of houseHedges) hedge(a, b, h)
     for (const [x, z, r] of [
       [-242.9, -763.4, 0.55],
       [-241.2, -763, 0.45],

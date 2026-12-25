@@ -5,6 +5,19 @@ import { rng } from '../../art/pixel'
 import { terrain, type Kit } from '../kit'
 import { length, nearest, roadWidth, yawOf } from '../streetPlan'
 import { localFootway } from './roadSection'
+import {
+  cheekHeight,
+  greenLamp,
+  greenStands,
+  greenWalls,
+  honeyBench,
+  honeyPosts,
+  peterCheek,
+  peterHeight,
+  peterWall,
+  standInUse,
+  streetPlates,
+} from './castleEndPlan'
 import { broadTree, greenTrees, peterTrees } from './castleEndTrees'
 
 // Ground, walls and planting between the buildings of Castle End and the
@@ -214,37 +227,6 @@ export function nameplate(k: Kit, x: number, z: number, yaw: number, text: strin
   )
 }
 
-// St Peter’s churchyard is held behind a tall wall of mixed old brick that
-// curves from Honey Hill around to the Kettle’s Yard steps. The pavement runs
-// up to its foot. The line and height are estimates from these views.
-// https://www.geograph.org.uk/photo/6958080 and /6949911 (October 2020)
-// https://www.geograph.org.uk/photo/3969306 (15 March 2014)
-// https://www.geograph.org.uk/photo/5905322 (24 August 2018, the south end)
-export const peterWall: Vec2[] = [
-  [-206.6, -785.8],
-  [-219.7, -798.9],
-  [-222.9, -801.3],
-  [-225.6, -802.2],
-  [-232.8, -803.1],
-  [-240, -803.1],
-  [-248.6, -801.9],
-  [-251.1, -798.1],
-]
-// Low cheek beside the broad steps up from Castle Street.
-// https://www.geograph.org.uk/photo/5905399 (24 August 2018)
-export const peterCheek: Vec2[] = [
-  [-209.9, -784.75],
-  [-206.6, -785.8],
-]
-/** Tapered stone posts along the back of the pavement at Honey Hill. */
-export const honeyPosts: Vec2[] = [
-  [-247.2, -804.5],
-  [-249.2, -804.85],
-  [-251.2, -805.2],
-  [-253, -804.6],
-]
-export const honeyBench: Vec2 = [-250.4, -801.6]
-
 export function peterYard(k: Kit) {
   pave(
     k,
@@ -280,15 +262,14 @@ export function peterYard(k: Kit) {
     -0.034,
     flags
   )
-  gardenWall(k, peterWall, { h: 1.55, tint: 'stock:#ddd2bb', cap: 'stock:#b9a58c' })
-  gardenWall(k, peterCheek, { h: 0.5, depth: 0.42, tint: 'stock:#a99d88', cap: 'stone:#b3ab9b' })
+  gardenWall(k, peterWall, { h: peterHeight, tint: 'stock:#ddd2bb', cap: 'stock:#b9a58c' })
+  gardenWall(k, peterCheek, { h: cheekHeight, depth: 0.42, tint: 'stock:#a99d88', cap: 'stone:#b3ab9b' })
   terrain(k, () => {
     for (const [x, z] of honeyPosts) {
       k.cyl(x, 0.42, z, 0.085, 0.125, 1.04, 'portland:#aaa598', 8)
       k.cyl(x, 1.02, z, 0.02, 0.085, 0.18, 'portland:#aaa598', 8)
     }
-    // Timber bench facing the lane
-    k.at(...([honeyBench[0], 0, honeyBench[1]] as Point), Math.PI + 0.12, () => {
+    k.at(honeyBench.at[0], 0, honeyBench.at[1], honeyBench.yaw, () => {
       const oak = 'wood:#8a7a67'
       for (const s of [-1, 1]) {
         k.box(s * 0.68, 0.2, 0.2, 0.07, 0.52, 0.07, oak)
@@ -299,9 +280,7 @@ export function peterYard(k: Kit) {
       for (let i = 0; i < 4; i++) k.box(0, 0.58 + i * 0.105, -0.2 - i * 0.013, 1.44, 0.075, 0.03, oak, -0.12)
     })
   })
-  // The plate stands against the wall on the St Peter’s Street side.
-  nameplate(k, -229.6, -803.05, Math.PI + 0.12, 'ST PETERS STREET', 1.3)
-  nameplate(k, -254.9, -803.2, Math.PI - 0.35, 'HONEY HILL', 0.95)
+  for (const { at, yaw, text, w } of streetPlates) nameplate(k, ...at, yaw, text, w)
   // One wide yew hides most of the north wall of the church from the street.
   const yew = ['#4f6b41', '#46603a', '#5b7748', '#3d5634']
   bush(k, -238.4, -796.1, 2.5, 4.1, 7, yew)
@@ -312,32 +291,6 @@ export function peterYard(k: Kit) {
   bush(k, -215.6, -791.6, 1.1, 1.4, 12)
   for (const t of peterTrees) broadTree(k, t)
 }
-
-// Open green beside Kettle’s Yard. A low wall of coursed stone divides it
-// from the broad pavement, with a gap for the steps.
-// https://www.geograph.org.uk/photo/783920 (14 April 2008)
-// https://www.geograph.org.uk/photo/5874210 (15 August 2018, cycles and laurel)
-// https://www.geograph.org.uk/photo/4435706 (18 April 2015, lamp and shrubs)
-export const greenWalls: Vec2[][] = [
-  [
-    [-268.9, -736.6],
-    [-264, -737.62],
-    [-253.1, -740],
-    [-253, -741.3],
-    [-248.3, -741.5],
-    [-248.2, -740.2],
-    [-223.5, -741],
-    [-224, -743.4],
-  ],
-  [
-    [-221.2, -744],
-    [-220.5, -741.1],
-    [-217.7, -741.25],
-  ],
-]
-/** Sheffield stands between the walking line and the kerb. */
-export const greenStands: Vec2[] = [0, 1, 2, 3, 4, 5].map((i) => [-238.3 - i * 1.05, -737.05])
-export const greenLamp: Vec2 = [-231.9, -755.7]
 
 // Thin courses of buff walling stone, laid with broken joints.
 function coursedWall(k: Kit, line: Vec2[]) {
@@ -412,7 +365,7 @@ export function honeyGreen(k: Kit, bicycle: (k: Kit, tint: string, basket: boole
       const steel = '#5b6163'
       for (const s of [-1, 1]) k.rod(x, -0.05, z + s * 0.36, x, 0.76, z + s * 0.36, 0.026, steel, 8)
       k.rod(x, 0.76, z - 0.36, x, 0.76, z + 0.36, 0.026, steel, 8)
-      if (i === 2 || i === 5) return
+      if (!standInUse(i)) return
       k.at(x + 0.19, 0, z, i % 2 ? Math.PI : 0, () =>
         bicycle(k, ['#2d5a7c', '#7b2f33', '', '#3c4a3d', '#30343a'][i], i % 3 === 0)
       )

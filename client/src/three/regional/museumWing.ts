@@ -3,6 +3,7 @@ import { sheet, type Point } from '../blocks/botolphMasonry'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { kerbside } from './castleEndGround'
+import { yardEnd, yardGate, yardHeight, yardWall } from './castleEndPlan'
 
 // Finishes and joinery of the wing that Freeland Rees Roberts added to the
 // Museum of Cambridge, then the Folk Museum, in 2003–05.
@@ -48,14 +49,6 @@ export function clerestory(k: Kit, a: number, b: number, sill: number, head: Hea
   k.box((a + b) / 2, sill - 0.02, 0.07, b - a + 0.13, 0.15, 0.2, timber)
 }
 
-// The yard between the wing and the old inn keeps a tall wall of worn gault
-// brick to the street, with an iron gate beside the Museum.
-// https://www.geograph.org.uk/photo/6939678 (3 October 2020)
-export const yardWall: Vec2[] = [
-  [-197.35, -743.85],
-  [-191.6, -745.95],
-  [-186.7, -748.15],
-]
 export function museumYard(k: Kit) {
   const old = 'stock:#cec2a4',
     cap = 'stock:#a89c80'
@@ -72,14 +65,13 @@ export function museumYard(k: Kit) {
   // One broad pavement fronts the wing, the wall and the Museum.
   kerbside(
     k,
-    [[-217.7, -741.2], [-216.4, -741.3], [-197.5, -743.5], ...yardWall, [-185.5, -748.75], [-183.8, -750.4]],
+    [[-217.7, -741.2], [-216.4, -741.3], [-197.5, -743.5], ...yardWall, yardEnd[0], [-183.8, -750.4]],
     ['w3792618']
   )
   terrain(k, () => {
-    for (let i = 1; i < yardWall.length; i++) run(yardWall[i - 1], yardWall[i], 2.2)
-    run([-185.5, -748.75], [-184.05, -750.15], 2.2)
-    const a = yardWall.at(-1)!,
-      b: Vec2 = [-185.5, -748.75]
+    for (let i = 1; i < yardWall.length; i++) run(yardWall[i - 1], yardWall[i], yardHeight)
+    run(...yardEnd, yardHeight)
+    const [a, b] = yardGate
     k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
       const w = length(a, b)
       for (const y of [0.15, 1.05, 1.95]) k.box(0, y, 0, w, 0.04, 0.03, black)

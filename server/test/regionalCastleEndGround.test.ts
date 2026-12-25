@@ -21,9 +21,9 @@ import {
   castleStreetPaving,
   honeyGreen,
   kerbRays,
-  peterWall,
   peterYard,
 } from '../../client/src/three/regional/castleEndGround'
+import { peterWall } from '../../client/src/three/regional/castleEndPlan'
 import { houseGarden, yardGround } from '../../client/src/three/regional/kettlesGround'
 import {
   bensonTerrace,
