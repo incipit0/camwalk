@@ -794,7 +794,7 @@ export default {
     {
       type: 'gaultBay',
       edge: 2,
-      eaves: 5.9,
+      eaves: 5.5,
       ridge: 7.6,
       wall: 'gault:#a9966f',
       sides: 'gault:#bda271',
@@ -840,7 +840,7 @@ export default {
     {
       type: 'gaultTallBay',
       edge: 2,
-      eaves: 5.9,
+      eaves: 5.5,
       ridge: 7.6,
       wall: 'gault:#a9966f',
       sides: 'gault:#bda271',
@@ -892,7 +892,7 @@ export default {
     {
       type: 'gaultBay',
       edge: 22,
-      eaves: 5.9,
+      eaves: 5.5,
       ridge: 7.6,
       depth: 7,
       rear: [5.2, 6.7, 'gable'],
