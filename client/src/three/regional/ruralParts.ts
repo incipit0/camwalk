@@ -2,9 +2,12 @@ import { terrainHeight } from '@camwalk/shared'
 import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { absolute, type Kit } from '../kit'
+import { leafCard } from '../plants'
 import { length } from '../streetPlan'
 import type { P3 } from './placeParts'
 import type { roadSection } from './roadSection'
+
+export { leafCard }
 
 type Section = ReturnType<typeof roadSection>
 type Ends = number | Vec2
@@ -46,27 +49,9 @@ const outline: Vec2[] = [
 ]
 // Leaves hide the slight bulge of each side, so the core below them is flat there.
 const skin = [0, 2, 3, 4, 5, 7]
+const shade = (i: number) => 0.8 + 0.5 * Math.max(0, outline[i][1])
 const foliage = ['#c3d0a4', '#a5ba8a', '#d0d69c', '#93ad7f']
 const cores = ['#66833f', '#5f7b3c', '#6d8a45']
-
-// The branch is a slanted oval with empty corners, so one triangle holds the
-// whole picture. These corners run across and up a card, then in the picture.
-const card: Vec2[] = [
-  [-1.2, -0.08],
-  [1.92, 0.155],
-  [-0.335, 1.56],
-]
-const picture = card.map(([u, v]): Vec2 => [0.5025 + 0.3725 * u, 0.05 + 0.93 * v])
-
-/**
- * One leafy branch as a flat card. `at` gives the position across the branch,
- * from -1 to 1, and up it, from 0 to 1. `light` shades its root and its tip.
- */
-export function leafCard(k: Kit, at: (across: number, up: number) => P3, tint: string, light?: Vec2) {
-  const [a, b, c] = card.map(([u, v]) => at(u, v))
-  const shade = light && (card.map(([, v]) => light[0] + (light[1] - light[0]) * v) as P3)
-  k.tri(a, b, c, 'xuLeaves:' + tint, picture, shade)
-}
 
 /** One leafy card. `axis` points along its stem and `across` to one side. */
 function leaves(k: Kit, [x, y, z]: P3, axis: P3, across: P3, tint: string) {
@@ -77,7 +62,8 @@ function leaves(k: Kit, [x, y, z]: P3, axis: P3, across: P3, tint: string) {
       y + axis[1] * v + across[1] * u,
       z + axis[2] * v + across[2] * u,
     ],
-    tint
+    tint,
+    [0.62, 1.05]
   )
 }
 
@@ -87,7 +73,8 @@ const facets = [1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 7]
 /**
  * An unclipped hedge or the edge of a thicket. Leafy sprays stand off an
  * uneven core, with most of them to the right of the line, so run it with the
- * open side there. Lower `rough` for a clipped hedge. `sprays` is per square metre.
+ * open side there. Both ends are leafy too. Lower `rough` for a clipped hedge.
+ * `sprays` is per square metre.
  */
 export function thicket(
   k: Kit,
@@ -107,7 +94,7 @@ export function thicket(
       c = line[i + 2]
     const u: Vec2 = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
     const n: Vec2 = [-u[1], u[0]]
-    const steps = Math.max(1, Math.round(d / 1.35))
+    const steps = Math.max(1, Math.round(d / 1.5))
     // Close both ends of the run with a smaller section just beyond it.
     if (!i) stops.push({ x: a[0] - u[0] * tip, z: a[1] - u[1] * tip, n, end: 0.55 })
     for (let j = i ? 1 : 0; j <= steps; j++) {
@@ -138,21 +125,37 @@ export function thicket(
     rings.slice(1).forEach((b, i) => {
       const a = rings[i],
         d = length([stops[i].x, stops[i].z], [stops[i + 1].x, stops[i + 1].z])
-      const tint = outline.slice(1).map(() => 'grass:' + pick(core))
+      const tint = outline.slice(1).map(() => 'foliage:' + pick(core))
       let up = 0
       for (let i = 1; i < skin.length; i++) {
         const [p, q] = [skin[i - 1], skin[i]]
         const next = up + Math.hypot(a[q][0] - a[p][0], a[q][1] - a[p][1], a[q][2] - a[p][2])
-        k.tri(a[p], b[p], b[q], tint[p], [
-          [run, up],
-          [run + d, up],
-          [run + d, next],
-        ])
-        k.tri(a[p], b[q], a[q], tint[p], [
-          [run, up],
-          [run + d, next],
-          [run, next],
-        ])
+        // Little light reaches the foot of a hedge.
+        const [low, high] = [shade(p), shade(q)]
+        k.tri(
+          a[p],
+          b[p],
+          b[q],
+          tint[p],
+          [
+            [run, up],
+            [run + d, up],
+            [run + d, next],
+          ],
+          [low, low, high]
+        )
+        k.tri(
+          a[p],
+          b[q],
+          a[q],
+          tint[p],
+          [
+            [run, up],
+            [run + d, next],
+            [run, next],
+          ],
+          [low, high, high]
+        )
         up = next
       }
       run += d
@@ -169,7 +172,7 @@ export function thicket(
         const side = Math.max(-1, Math.min(1, (outline[f - 1][0] + outline[f][0]) * 0.75)),
           lean = rand(1.2) - 0.6,
           reach = size * (0.65 + rand(0.6)),
-          out = side * (0.42 + rand(0.4)) * reach,
+          out = side * (0.22 + rand(0.36)) * reach,
           rise = (0.35 + rand(0.5)) * reach
         leaves(
           k,
@@ -185,26 +188,37 @@ export function thicket(
       [rings.length - 1, 1],
     ] as const) {
       const ring = rings[i],
-        [nx, nz] = stops[i].n
+        [nx, nz] = stops[i].n,
+        // Beyond the end of the run.
+        [x, z] = [nz * out, -nx * out]
+      const uv = outline.map(([u, v]): Vec2 => [u * depth * 0.28, v * height * 0.64])
       for (let j = 2; j < ring.length; j++)
-        k.tri(ring[0], ring[j - 1], ring[j], 'grass:' + core[0], [
-          [0, 0],
-          [0, 1],
-          [1, 1],
-        ])
-      // The ends of a run are as leafy as its open side.
-      const x = nz * out,
-        z = -nx * out
-      for (let j = Math.round(sprays * depth * height * 0.6); j > 0; j--) {
-        const [p, q] = [ring[Math.floor(rand(4))], ring[4 + Math.floor(rand(4))]],
-          t = rand(),
+        k.tri(
+          ring[0],
+          ring[j - 1],
+          ring[j],
+          'foliage:' + core[0],
+          [uv[0], uv[j - 1], uv[j]],
+          [shade(0), shade(j - 1), shade(j)]
+        )
+      // Root each spray on the end face, or on the shoulders that slope back from it.
+      const a = line[i && line.length - 1]
+      const count = Math.round((depth + 0.2) * height * Math.max(sprays, 5 / size))
+      for (let j = 0; j < count; j++) {
+        const s = rand(2) - 1,
+          v = (j + rand()) / count,
           reach = size * (0.65 + rand(0.5)),
-          run = (0.35 + rand(0.4)) * reach
+          rise = (0.42 + 0.4 * v) * reach,
+          run = (0.22 + rand(0.3)) * reach,
+          lean = s * 0.35 * reach
+        const back = tip * Math.min(1, (1 - Math.abs(s)) / 0.45, (1 - v) / 0.3),
+          px = a[0] + x * back + nx * s * depth * 0.44,
+          pz = a[1] + z * back + nz * s * depth * 0.44
         leaves(
           k,
-          [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - reach * 0.1, p[2] + (q[2] - p[2]) * t],
-          [x * run, (0.4 + rand(0.5)) * reach, z * run],
-          [nx * 0.18 * reach, 0, nz * 0.18 * reach],
+          [px, terrainHeight(px, pz) + height * v * 0.92 - reach * 0.12, pz],
+          [x * run + nx * lean, rise, z * run + nz * lean],
+          [nx * 0.18 * reach, -s * 0.06 * reach, nz * 0.18 * reach],
           pick(tints)
         )
       }
@@ -213,8 +227,8 @@ export function thicket(
 }
 
 /**
- * A young tree or whip below 7 m. The shared trees lift their branches to 5 m,
- * which leaves a small one as a bare pole.
+ * A tinted or many-stemmed young tree below 7 m, painted with its ground. A
+ * plain one belongs among the `trees` of its plan.
  */
 export function sapling(k: Kit, x: number, z: number, height: number, crown: number, tints = foliage) {
   const rand = rng(Math.round(x * 83 + z * 47 + 900000)),
@@ -231,7 +245,8 @@ export function sapling(k: Kit, x: number, z: number, height: number, crown: num
       '#75695a',
       6
     )
-    const count = Math.round(12 + height * crown * 2)
+    // Longer sprays would give a tree of this size leaves as big as a hand.
+    const count = Math.round(20 + height * crown * 7)
     for (let i = 0; i < count; i++) {
       const v = (i + rand()) / count,
         a = i * 2.4 + rand(0.7)
@@ -240,7 +255,7 @@ export function sapling(k: Kit, x: number, z: number, height: number, crown: num
         y = ground + height * (0.32 + 0.6 * v)
       const u = Math.sin(a),
         w = Math.cos(a),
-        reach = Math.min(0.9, crown * 0.34) * (0.75 + rand(0.5))
+        reach = Math.min(0.48, crown * 0.24) * (0.75 + rand(0.5))
       leaves(
         k,
         [x + u * r * 0.6, y - reach * 0.2, z + w * r * 0.6],

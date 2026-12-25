@@ -2,7 +2,7 @@ import type { Feature } from '../../geo'
 import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { garageDoor, sheet } from './placeParts'
+import { garageDoor, type P3 } from './placeParts'
 import {
   bay,
   black,
@@ -18,7 +18,9 @@ import {
   glass,
   leaf,
   roof,
+  slopeLength,
   tile,
+  tiled,
   white,
 } from './wellbrookParts'
 
@@ -198,25 +200,14 @@ function corner(k: Kit, site: Feature, plan: Corner, faces: CornerFaces) {
     })
     // Carry the wing roof on to the rear slope of the main range.
     const q = ((crest - eaves) * half) / (crest - low),
-      z = ((crest - eaves) * depth) / 2 / (ridge - eaves) - depth
-    sheet(
-      k,
-      [
-        [u, crest, z],
-        [u, crest, -depth],
-        [u - q, eaves, -depth],
-      ],
-      tile
-    )
-    sheet(
-      k,
-      [
-        [u, crest, -depth],
-        [u, crest, z],
-        [u + q, eaves, -depth],
-      ],
-      tile
-    )
+      z = ((crest - eaves) * depth) / 2 / (ridge - eaves) - depth,
+      full = slopeLength(half, crest - low)
+    const [back, front]: P3[] = [
+      [u, crest, -depth],
+      [u, crest, z],
+    ]
+    tiled(k, [front, back, [u - q, eaves, -depth]], tile, full)
+    tiled(k, [back, front, [u + q, eaves, -depth]], tile, full)
     k.rod(u, crest + 0.01, -depth, u, crest + 0.01, z, 0.085, tile, 6)
   })
 }

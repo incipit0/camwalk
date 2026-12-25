@@ -42,9 +42,10 @@ export function facing(k: Kit, site: Feature, front: number, paint: (w: number, 
 /**
  * A tiled slope with its first edge level. The scan ends in a ridge course
  * 2.8 m up, so it is enlarged to end at the ridge. That also gives the large
- * tiles seen on these homes.
+ * tiles seen on these homes. A slope may start from its ridge instead. If it
+ * carries on a longer one, pass the `slopeLength` of that, and the courses match.
  */
-export function tiled(k: Kit, corners: P3[], finish = tile) {
+export function tiled(k: Kit, corners: P3[], finish = tile, full?: number) {
   const [o, p] = corners,
     d = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2])
   const flat = corners.map(([x, y, z]): Vec2 => {
@@ -52,11 +53,16 @@ export function tiled(k: Kit, corners: P3[], finish = tile) {
       s = (a * (p[0] - o[0]) + b * (p[1] - o[1]) + c * (p[2] - o[2])) / d
     return [s, Math.sqrt(Math.max(0, a * a + b * b + c * c - s * s))]
   })
-  const size = Math.min(0.55, 2.76 / Math.max(...flat.map(([, up]) => up))),
-    uv = flat.map(([s, up]): Vec2 => [s * size, up * size])
+  const top = full ?? Math.max(...flat.map(([, up]) => up)),
+    size = Math.min(0.55, 2.76 / top),
+    hangs = corners.some(([, y]) => y < o[1] - 0.01),
+    uv = flat.map(([s, up]): Vec2 => [s * size, (hangs ? top - up : up) * size])
   for (let i = 2; i < corners.length; i++)
     k.tri(o, corners[i - 1], corners[i], finish, [uv[0], uv[i - 1], uv[i]])
 }
+
+/** Length of one slope of `roof`, from its gutter to its ridge. */
+export const slopeLength = (d: number, rise: number, over = 0.24) => (d + over) * Math.hypot(1, rise / d)
 
 /** Brick or render outer leaf on the current wall. */
 export function leaf(k: Kit, w: number, base: number, h: number, finish = buff) {

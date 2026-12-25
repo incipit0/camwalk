@@ -3,7 +3,8 @@ import { terrainHeight } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../geo'
 import type { Elevation } from '../blocks/types'
 import { foundationLevel, wallProfile } from '../foundations'
-import { terrain, type Kit } from '../kit'
+import { absolute, rigid, terrain, type Kit } from '../kit'
+import { foliage, leafyShrub } from '../plants'
 import { length, yawOf } from '../streetPlan'
 
 // Shared parts for homes, gardens and paving in places/. Sizes are metres.
@@ -97,6 +98,13 @@ function between(ring: P3[], uv: Vec2[], low: number, high: number): [P3[], Vec2
   }
   return [points, map]
 }
+
+/**
+ * Position in the `pantile` scan for a distance in tiles along the eaves and in metres
+ * up the slope. Eleven tiles by six courses fill the 3.2 m scan. The courses are
+ * drawn closer to the usual 0.33 m, and a tile starts with its pan.
+ */
+export const pantileUV = (tile: number, up: number): Vec2 => [0.19 + tile * (3.2 / 11), 0.36 + up * 1.6]
 
 type Roof = {
   /** Half length along local X and half depth along local Z, at the walls. */
@@ -239,14 +247,14 @@ export function pave(k: Kit, outline: Vec2[], y: number, finish: string) {
   })
 }
 
-/** Visit even lengths of a line at ground level, with +X along it. */
-export function along(
+/** Visit even lengths of a line at ground level, with +X along it. Pauses after each. */
+export function* alongParts(
   k: Kit,
   line: Vec2[],
   step: number,
   paint: (size: number, i: number, last: boolean) => void
 ) {
-  line.slice(1).forEach((b, j) => {
+  for (const [j, b] of line.slice(1).entries()) {
     const a = line[j],
       d = length(a, b),
       n = Math.max(1, Math.round(d / step))
@@ -257,15 +265,96 @@ export function along(
           paint(d / n, i, j === line.length - 2 && i === n - 1)
         )
       )
+      yield
     }
-  })
+  }
+}
+export function along(...run: Parameters<typeof alongParts>) {
+  for (const _ of alongParts(...run)) continue
 }
 
-/** Clipped hedge. Heights vary slightly so that a long run does not look extruded. */
+// Section of a clipped hedge from left to right: share of the depth, then of the
+// height, then the light. A cut edge catches the sun instead of a hard corner.
+const clip = [
+  [-0.5, 0, 0.7],
+  [-0.5, 0.9, 1],
+  [-0.4, 1, 1],
+  [0.4, 1, 1],
+  [0.5, 0.9, 1],
+  [0.5, 0, 0.7],
+]
+
+/** Clipped hedge in one piece. Heights vary slightly so that a long run does not look extruded. */
 export function hedge(k: Kit, line: Vec2[], height = 1.3, depth = 0.6, tint = '#50763c') {
-  along(k, line, 1.6, (size, i) => {
-    const h = height * (1 - ((i * 7) % 5) * 0.012)
-    k.box(0, h / 2 - 0.08, 0, size + 0.03, h + 0.16, depth * (1 - ((i * 3) % 4) * 0.03), 'grass:' + tint)
+  const finish = 'foliage:' + tint
+  const stops = line.slice(1).flatMap((b, j) => {
+    const a = line[j],
+      n = Math.max(1, Math.round(length(a, b) / 1.6))
+    return Array.from(
+      { length: n },
+      (_, i): Vec2 => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]
+    )
+  })
+  stops.push(line[line.length - 1])
+  const side = (a: Vec2, b: Vec2): Vec2 => [(a[1] - b[1]) / length(a, b), (b[0] - a[0]) / length(a, b)]
+  let run = 0
+  const rings = stops.map((p, i) => {
+    const [m, n] = [
+      side(stops[i && i - 1], stops[i || 1]),
+      side(stops[i < stops.length - 1 ? i : i - 1], stops[i + 1] ?? p),
+    ]
+    // Meet in the middle of a bend.
+    const mitre = 1 / Math.max(0.4, 1 + m[0] * n[0] + m[1] * n[1]),
+      wide = depth * (1 - ((i * 3) % 4) * 0.02) * mitre,
+      high = height * (1 - ((i * 7) % 5) * 0.012)
+    if (i) run += length(stops[i - 1], p)
+    const points = clip.map(([u, v]): P3 => {
+      const x = p[0] + (m[0] + n[0]) * u * wide,
+        z = p[1] + (m[1] + n[1]) * u * wide
+      return [x, k.ground(x, z) + (v ? v * high : -0.16), z]
+    })
+    let up = 0
+    const uv = points.map((q, j): Vec2 => {
+      if (j) up += Math.hypot(...q.map((c, axis) => c - points[j - 1][axis]))
+      return [run, up]
+    })
+    return { points, uv }
+  })
+  const face = (corners: [ring: number, j: number][]) => {
+    const [p, q, r] = corners.map(([i, j]) => rings[i].points[j])
+    const uv = corners.map(([i, j]) => rings[i].uv[j])
+    k.tri(p, q, r, finish, uv, corners.map(([, j]) => clip[j][2]) as P3)
+  }
+  absolute(k, () => {
+    for (let i = 1; i < rings.length; i++)
+      for (let j = 1; j < clip.length; j++) {
+        face([
+          [i - 1, j - 1],
+          [i, j],
+          [i, j - 1],
+        ])
+        face([
+          [i - 1, j - 1],
+          [i - 1, j],
+          [i, j],
+        ])
+      }
+    const last = rings.length - 1
+    // Across the end the leaves run on from the side.
+    for (const ring of [rings[0], rings[last]])
+      ring.uv.forEach((_, j) => (ring.uv[j] = [clip[j][0] * depth, clip[j][1] * height]))
+    for (let j = 2; j < clip.length; j++) {
+      face([
+        [0, 0],
+        [0, j],
+        [0, j - 1],
+      ])
+      face([
+        [last, 0],
+        [last, j - 1],
+        [last, j],
+      ])
+    }
   })
 }
 
@@ -313,14 +402,10 @@ export function boardFence(k: Kit, line: Vec2[], height = 1.8, tint = '#8a7558')
   })
 }
 
-/** Rounded shrub made from three soft masses. */
+/** Rounded leafy shrub, about as high as its size. The tint is its colour in daylight. */
 export function shrub(k: Kit, x: number, z: number, size: number, tint = '#5d7f45') {
-  terrain(k, () =>
-    k.at(x, 0, z, (x * 7 + z * 3) % 6, () => {
-      k.ball(0, size * 0.4, 0, size * 0.52, size * 0.5, size * 0.48, 'grass:' + tint)
-      k.ball(size * 0.3, size * 0.3, size * 0.12, size * 0.36, size * 0.36, size * 0.34, 'grass:' + tint)
-      k.ball(-size * 0.26, size * 0.28, -size * 0.16, size * 0.34, size * 0.33, size * 0.36, 'grass:' + tint)
-    })
+  rigid(k, k.ground(x, z), () =>
+    leafyShrub(k, [x, -0.03, z], 1.2 * size, 0.95 * size, foliage(tint), { seed: (x * 7 + z * 3) % 6 })
   )
 }
 

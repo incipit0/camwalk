@@ -1,6 +1,7 @@
 import { rng } from '../art/pixel'
 import { xuBench, xuFence, xuGardenSite, xuZhimo } from '../geo/xuZhimo'
 import { type Kit, inSections, rigid, terrain } from './kit'
+import { branchCard } from './plants'
 
 // Xu Zhimo Memorial Garden in the Grove, King's College, west of the Cam.
 // Locations follow OSM footway w1053163073. Plant positions and dimensions
@@ -51,26 +52,19 @@ export function spray(
     const h = length * (0.29 + r(0.83) - (narrow ? 0.33 : 0))
     const spread = narrow ? 0.298 : 0.624
     const pitch = (r() - 0.5) * 0.55 * length
-    const point = (along: number, across: number): V => [
-      x + along * u - v * across * spread,
-      y + h * along + pitch * across,
-      z + along * v + u * across * spread,
-    ]
-    const a = point(0, -0.33),
-      b = point(0, 0.67),
-      c = point(1, 0.5),
-      d = point(1, -0.5)
-    const tint = 'xuLeaves:' + palette[Math.floor(r(palette.length))]
-    k.tri(a, b, c, tint, [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-    ])
-    k.tri(a, c, d, tint, [
-      [0, 0],
-      [1, 1],
-      [0, 1],
-    ])
+    branchCard(
+      k,
+      (right, along) => {
+        // Bring the stem, which leans across the picture, back over the root.
+        const across = right - 0.33 - 0.17 * along
+        return [
+          x + along * u - v * across * spread,
+          y + h * along + pitch * across,
+          z + along * v + u * across * spread,
+        ]
+      },
+      palette[Math.floor(r(palette.length))]
+    )
   }
 }
 

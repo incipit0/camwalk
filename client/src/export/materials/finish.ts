@@ -20,6 +20,8 @@ const scans = new Map<string, [string, string]>([
   ['setts', ['pavement_05', 'Jan Burghardt']],
   ['herringbone', ['herringbone_pavement', 'Charlotte Baglioni']],
   ['pavers', ['herringbone_brick', 'Rob Tuytel']],
+  ['pantile', ['roof_09', 'Rob Tuytel']],
+  ['foliage', ['https://opengameart.org/content/paramecijs-vegetation-base-texture-pack', 'paramecij']],
 ])
 
 export type Paint = T.MeshStandardMaterial | T.MeshBasicMaterial
@@ -115,7 +117,7 @@ export function finish(source: Paint, sign: boolean, textures: Map<string, T.Tex
       material.userData.credit = {
         file: name + '-diff.jpg',
         creator: credit[1],
-        source: 'https://polyhaven.com/a/' + credit[0],
+        source: new URL(credit[0], 'https://polyhaven.com/a/').href,
         license: 'CC0-1.0',
       }
       tint.setScalar(1)

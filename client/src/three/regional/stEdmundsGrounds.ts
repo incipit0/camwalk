@@ -5,8 +5,10 @@ import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { foundationLevel } from '../foundations'
 import { absolute, paintedSheet, rigid, terrain, type Kit } from '../kit'
+import { branchCard } from '../plants'
 import { length, nearest } from '../streetPlan'
 import { parkedCar } from './parking'
+import { hedge } from './placeParts'
 import { roadSection } from './roadSection'
 import {
   benches,
@@ -793,21 +795,6 @@ function entrance(k: Kit) {
 }
 
 const shades = ['#55733a', '#66823f', '#4c6a3b', '#718b4c', '#5e7a49']
-function clippedHedge(k: Kit, a: Vec2, b: Vec2, depth: number, height: number, seed: number) {
-  const r = rng(seed)
-  const d = length(a, b),
-    n = Math.ceil(d / 1.7),
-    yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n,
-      h = height * (0.96 + r(0.07)),
-      w = depth * (0.95 + r(0.1))
-    k.at(a[0] + (b[0] - a[0]) * t, 0, a[1] + (b[1] - a[1]) * t, yaw, () => {
-      k.box(0, h / 2 - 0.05, 0, d / n + 0.03, h, w, 'grass:' + shades[Math.floor(r(3))])
-    })
-  }
-}
-
 // Leaves, blades and petals are pairs of plain triangles about a fold. They
 // join one matte mesh, so a dense plant costs less than a few solid balls.
 type Point = [number, number, number]
@@ -843,23 +830,15 @@ function twig(k: Kit, [x, y, z]: Point, way: Point, out: Point, tint: string) {
     v = c * p - a * s,
     w = a * q - b * p
   const half = (0.5 * Math.hypot(a, b, c)) / (Math.hypot(u, v, w) || 1)
-  // The stem enters a third of the way across the picture.
-  const at = (t: number, side: number): Point => [
-    x + a * t + u * half * side,
-    y + b * t + v * half * side,
-    z + c * t + w * half * side,
-  ]
-  const [d, e, f, g] = [at(0, -0.34), at(0, 0.66), at(1, 0.66), at(1, -0.34)]
-  k.tri(d, e, f, 'xuLeaves:' + tint, [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-  ])
-  k.tri(d, f, g, 'xuLeaves:' + tint, [
-    [0, 0],
-    [1, 1],
-    [0, 1],
-  ])
+  branchCard(
+    k,
+    (across, t) => {
+      // The stem enters a third of the way across the picture.
+      const side = (across - 0.34) * half
+      return [x + a * t + u * side, y + b * t + v * side, z + c * t + w * side]
+    },
+    tint
+  )
 }
 
 type Bloom = (k: Kit, tip: Point, a: number) => void
@@ -1038,7 +1017,7 @@ const greens = [
   ['#8fae92', '#a4bd9e', '#7c9a82'],
 ]
 function planting(k: Kit) {
-  hedges.forEach(([a, b, depth, height], i) => clippedHedge(k, a, b, depth, height, 91 + i))
+  for (const [a, b, depth, height] of hedges) hedge(k, [a, b], height, depth, shades[4])
   // Dense shrubs, silver lavender, grasses and red-hot pokers cover nearly
   // all the soil in the photographs from the library and the terrace.
   const lavender = spike(0.13, 0.022, '#8d7ba6'),
@@ -1246,7 +1225,7 @@ function flatsBorder(k: Kit) {
     })
   )
   const [a, b] = storeHedge
-  clippedHedge(k, a, b, 0.8, 1.35, 97)
+  hedge(k, [a, b], 1.35, 0.8, shades[4])
   // The climber is thin at the foot and bushy below the upper windows.
   rigid(k, k.ground(...turned(wall[0], yaw, 0.8)), () =>
     k.at(...flat(turned(wall[0], yaw, 0.85)), yaw, () => {

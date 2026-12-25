@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { sheet, type P3 } from './placeParts'
+import { pantileUV, sheet, type P3 } from './placeParts'
 
 // Pantiled roof of the World Conservation Monitoring Centre. S runs south
 // along the west wall from its north corner and T runs east towards the
@@ -11,7 +11,7 @@ export const at = (s: number, t: number, y: number): P3 => [-s, y, t]
 type Slope = (u: number, v: number, lift: number) => P3
 type Bound = (u: number) => number
 
-const tiles = ['#f29a68', '#e88e5e', '#fba574', '#dd8356'].map((tint) => 'slate:' + tint)
+const tiles = ['#f29a68', '#e88e5e', '#fba574', '#dd8356'].map((tint) => 'pantile:' + tint)
 const clay = 'slate:#e0855c',
   board = 'matte:#43332c',
   gutter = 'metal:#2e302d',
@@ -49,8 +49,8 @@ export function facing(k: Kit, ring: P3[], finish: string, toward: P3) {
 }
 
 // Alternate low and high lines give the roof its rolls. Each roll is about
-// 36 cm wide, a little over the real size, so that it does not shimmer. Rows
-// stay shorter than the slate scan, which shows a line where it repeats.
+// 36 cm wide, a little over the real size, so that it does not shimmer. The
+// tint changes from row to row.
 function pantiles(k: Kit, slope: Slope, stops: number[], hi: Bound, lo: Bound) {
   let n = 0
   stops.slice(1).forEach((end, i) => {
@@ -66,7 +66,7 @@ function pantiles(k: Kit, slope: Slope, stops: number[], hi: Bound, lo: Bound) {
         const point = (side: number, r: number) => {
           const v = hi(u[side]) + ((lo(u[side]) - hi(u[side])) * r) / rows
           const p = slope(u[side], v, (j + side) % 2 ? 0.035 : 0)
-          return { p, uv: [u[side], 2.9 - ((v - hi(u[side])) * way - (row * reach) / rows) * 1.26] as Vec2 }
+          return { p, uv: pantileUV((n + side) / 2, (hi(u[side]) - v) * way * 1.26) }
         }
         const [a, b, c, d] = [point(0, row), point(0, row + 1), point(1, row + 1), point(1, row)]
         const finish = tiles[((n >> 1) * 7 + row * 5 + ((n >> 2) % 3)) % tiles.length]

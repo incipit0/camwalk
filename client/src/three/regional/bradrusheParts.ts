@@ -3,7 +3,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { sheet, type P3 } from './placeParts'
+import { pantileUV, sheet, type P3 } from './placeParts'
 
 // The house style of the estate at Bradrushe Fields, about 1990. Colours and
 // details follow the photograph on page 7 of the January 2024 conservation
@@ -24,9 +24,9 @@ export const buff = 'stock:#efd3a0',
   lead = 'metal:#a7acb0',
   ridgeTile = 'matte:#ad6540',
   glass = 'glass:#46505a'
-// The slate scan is dark. Lift it to fired clay where the tiles are painted.
-const pantile = 'slate:#ff9760',
-  clay = 2.55
+// The scan shows weathered tiles. Lift them to the fired orange of the photograph.
+const pantile = 'pantile:#ffac7a',
+  clay = 1.7
 
 export type Plot = { k: Kit; level: number; base: number }
 export type Side = 'front' | 'right' | 'back' | 'left'
@@ -276,9 +276,9 @@ export function tiles(k: Kit, w: number, run: number, low: number, high: number,
     n = Math.max(1, Math.round(w / 0.29))
   // Pan and both sides of the roll: start, lift and tone.
   const roll = [
-    [0, 0, 0.84],
-    [0.44, 0, 1.08],
-    [0.74, 0.055, 0.92],
+    [0, 0, 0.94],
+    [0.44, 0, 1.06],
+    [0.74, 0.055, 0.98],
   ]
   const top = (x: number) => Math.min(1, cut[0] ? x / cut[0] : 1, cut[1] ? (w - x) / cut[1] : 1)
   const spot = (x: number, t: number, lift: number): P3 => [
@@ -286,8 +286,7 @@ export function tiles(k: Kit, w: number, run: number, low: number, high: number,
     low + t * rise + (lift * run) / pitch,
     -t * run + (lift * rise) / pitch,
   ]
-  // One slate spans one tile width, and three courses make a tile's length.
-  const uv = (x: number, t: number): Vec2 => [0.2 + x * 0.55, 0.03 + t * pitch * 0.33]
+  const uv = (x: number, t: number): Vec2 => pantileUV((x * n) / w, t * pitch)
   for (let i = 0; i < n; i++) {
     const at = (j: number): [number, number] =>
       j < roll.length ? [((i + roll[j][0]) * w) / n, roll[j][1]] : [((i + 1) * w) / n, 0]

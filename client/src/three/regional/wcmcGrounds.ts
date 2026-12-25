@@ -6,8 +6,8 @@ import { yawOf } from '../streetPlan'
 import { hedgerow } from './cotonHedge'
 import { youngHedge } from './eddingtonGround'
 import { along, cycleStand, pave, shrub, type P3 } from './placeParts'
-import { hedges, low, rails } from './places/plans/fiveAcresHomes'
-import { leafCard, sapling } from './ruralParts'
+import { hedges, rails } from './places/plans/fiveAcresHomes'
+import { leafCard } from './ruralParts'
 
 // The gate, rails, flagpole, lantern, birch and cycle stands are placed from
 // the court photograph of 26 October 2000. Hedge lines and heights follow
@@ -176,7 +176,7 @@ export function* wcmcGrounds(k: Kit) {
   yield
   leafy(k, hedges.court, 2.1, 1.9)
   // Low cover fills the verge between the rails and the kerb.
-  youngHedge(k, [at(8.9, 25.6), at(2.9, 25.6), at(-2.3, 27.4), at(-7.8, 27.9)], 0.5, 1.5)
+  yield* youngHedge(k, [at(8.9, 25.6), at(2.9, 25.6), at(-2.3, 27.4), at(-7.8, 27.9)], 0.5, 1.5)
   yield
   leafy(k, hedges.north.slice().reverse(), 2.4, 2)
   yield
@@ -186,7 +186,6 @@ export function* wcmcGrounds(k: Kit) {
   yield
   flagpole(k)
   lantern(k, -1740.4, -1750.6)
-  for (const tree of low) sapling(k, ...tree)
   yield
   for (const [s, t, size] of [
     [0.2, 21.8, 2.7],

@@ -2,8 +2,8 @@ import { terrainHeight } from '@camwalk/shared'
 import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { absolute, type Kit } from '../kit'
+import { leafCard } from '../plants'
 import type { P3 } from './placeParts'
-import { leafCard } from './ruralParts'
 
 /** Map X/Z, then the height and depth of the hedge there. */
 export type Growth = [x: number, z: number, height: number, depth: number]
@@ -89,11 +89,23 @@ export function* hedgerowParts(k: Kit, line: Growth[]) {
         { u, s, x, z } = stops[i],
         ground = terrainHeight(x, z)
       const patch = patches[Math.floor(2 + 1.99 * Math.sin(s * 0.42 + seed) * Math.cos(s * 0.17 + seed * 2))]
+      let up = 0 // Metres round the section, for the leaves of the core.
       for (let j = 0; j < outline.length - 1; j++) {
         const [p, q, r, t] = [a[j], b[j], b[j + 1], a[j + 1]]
-        const finish = 'grass:' + cores[(i + j * 2) % 3]
-        k.tri(p, q, r, finish)
-        k.tri(p, r, t, finish)
+        const finish = 'foliage:' + cores[(i + j * 2) % 3],
+          far = stops[i + 1].s,
+          next = up + Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2])
+        k.tri(p, q, r, finish, [
+          [s, up],
+          [far, up],
+          [far, next],
+        ])
+        k.tri(p, r, t, finish, [
+          [s, up],
+          [far, next],
+          [s, next],
+        ])
+        up = next
         const v: P3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]],
           g: P3 = [t[0] - q[0], t[1] - q[1], t[2] - q[2]]
         const n: P3 = [v[1] * g[2] - v[2] * g[1], v[2] * g[0] - v[0] * g[2], v[0] * g[1] - v[1] * g[0]],
@@ -139,7 +151,7 @@ export function* hedgerowParts(k: Kit, line: Growth[]) {
     ] as const)
       for (let j = 2; j < ring.length; j++) {
         const [p, q] = back ? [ring[j - 1], ring[j]] : [ring[j], ring[j - 1]]
-        k.tri(ring[0], p, q, 'grass:' + cores[0])
+        k.tri(ring[0], p, q, 'foliage:' + cores[0])
       }
   })
 }

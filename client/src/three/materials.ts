@@ -63,7 +63,11 @@ const spans: Record<string, number> = {
   asphalt: 4.04,
   grass: 2,
   pavers: 1.82,
+  foliage: 1.2,
+  pantile: 3.2,
 }
+// Only a few districts use these scans, so they load with the first of them.
+const late = new Set(['foliage', 'pantile'])
 
 export function texture(name: string, kind = 'diff') {
   const key = name + '-' + kind
@@ -93,7 +97,7 @@ export function preloadSurfaceColours() {
     texture(name, 'normal')
     texture(name, 'rough')
   }
-  for (const name of Object.keys(spans)) texture(name)
+  for (const name of Object.keys(spans)) if (!late.has(name)) texture(name)
   if (progressiveTextures) {
     for (const file of Object.values(skyline)) photo(file)
     // A busy Parade can also start facing south towards Bene’t Street.
@@ -513,6 +517,45 @@ function leafLitter() {
   map.anisotropy = 4
   return new T.MeshStandardMaterial({ map, roughness: 0.99, alphaTest: 0.37 })
 }
+// Two fans of blades side by side: fine grass, then stems with flower spikes.
+// Plain pixels are enough for a small clump, and the tint gives the colour.
+function bladeFans() {
+  const cached = maps.get('blades')
+  if (cached) return cached
+  const size = 256,
+    data = new Uint8Array(size * size * 4).fill(205)
+  for (let i = 3; i < data.length; i += 4) data[i] = 0
+  for (let i = 0; i < 48; i++) {
+    const spike = i >= 28,
+      n = spike ? i - 28 : i,
+      // Steps of the golden section keep the blades from bunching.
+      turn = ((n * 0.618) % 1) - 0.5,
+      tall = size * (0.62 + 0.36 * ((n * 0.377) % 1)),
+      foot = (spike ? 192 : 64) + turn * 14
+    for (let y = 0; y < tall; y++) {
+      const t = y / tall,
+        head = spike && t > 0.7,
+        x = foot + turn * (spike ? 78 : 104) * t ** 1.4,
+        half = head ? 2.1 + 0.7 * Math.sin(y * 0.8) : spike ? 0.8 : 2 * (1 - t) ** 0.6,
+        bright = spike && !head ? 130 : 175 + 80 * ((n * 0.71) % 1)
+      for (let u = Math.round(x - half); u <= x + half; u++) {
+        const at = (y * size + u) * 4
+        data.fill(bright, at, at + 3)
+        data[at + 3] = 255
+      }
+    }
+  }
+  const map = new T.DataTexture(data, size, size)
+  map.colorSpace = T.SRGBColorSpace
+  map.magFilter = T.LinearFilter
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.generateMipmaps = true
+  map.anisotropy = 4
+  map.userData.shared = true
+  map.needsUpdate = true
+  maps.set('blades', map)
+  return map
+}
 // Three reads green for packed ORM textures. These individual scans use R8.
 // Leave Three's shared chunks and all other materials unchanged.
 const scanRoughness = T.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g', 'texelRoughness.r')
@@ -544,6 +587,8 @@ export function surface(name: string, instanced = false): T.Material {
       alphaTest: 0.44,
       roughness: 0.87,
     })
+  if (name === 'blades')
+    return new T.MeshStandardMaterial({ map: bladeFans(), roughness: 0.94, alphaTest: 0.32 })
   if (name === 'xuMosaic') return xuMosaic()
   if (name === 'xuGravel') {
     const grit = surface('aggregate') as T.MeshStandardMaterial
@@ -877,6 +922,9 @@ function scanSurface(name: string, instanced: boolean, placeholder?: T.Texture) 
     mat.normalScale.setScalar(0.38)
   }
   if (name === 'stock') mat.color.setRGB(0.92, 1.03, 1.19)
+  if (name === 'foliage') mat.normalScale.setScalar(0.6)
+  // The painters shape the larger rolls of a pantiled roof.
+  if (name === 'pantile') mat.normalScale.setScalar(0.45)
   if (name === 'rubble') mat.color.setRGB(2.27, 2.45, 2.81)
   if (name === 'plaster') {
     mat.color.setRGB(1.84, 1.96, 2.1)

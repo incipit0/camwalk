@@ -3,7 +3,7 @@ import { region } from '../../geo/region'
 import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { garageDoor, sheet, type P3 } from './placeParts'
+import { garageDoor, type P3 } from './placeParts'
 import {
   arch,
   buff,
@@ -15,7 +15,9 @@ import {
   gardenDoors,
   leaf,
   roof,
+  slopeLength,
   tile,
+  tiled,
   tileWarm,
   white,
 } from './wellbrookParts'
@@ -95,7 +97,7 @@ function wing(
     b: P3 = [x, ridge, deep - main.d]
   for (const s of [-1, 1]) {
     const c: P3 = [x + s * reach, main.eaves, -main.d]
-    sheet(k, s > 0 ? [a, b, c] : [a, c, b], main.tiles ?? tile)
+    tiled(k, s > 0 ? [a, b, c] : [b, a, c], main.tiles, slopeLength(half, ridge - eaves))
   }
   k.rod(...a, ...b, 0.085, main.tiles ?? tile, 6)
 }
