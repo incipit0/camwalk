@@ -1,5 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
+import { span } from '../regional/newnhamBoundary'
+import { libraryGrounds } from '../regional/newnhamGrounds'
 import {
   arc,
   cut,
@@ -409,7 +411,8 @@ function naveGable(k: Kit, w: number, base: number, eave: number, ridge: number,
   k.box(0, 0.13, 0.04, w + 0.08, 0.5, 0.2, 'stone:#d6ccba')
 }
 
-// Low brick wall along the avenue. It is not in the mapped barriers.
+// Low brick wall along the avenue. It is not mapped, so its line is kept
+// with the other college boundaries in newnhamBoundary.ts.
 function streetWall(k: Kit, a: Vec2, b: Vec2) {
   side(k, a, b, (w) => {
     // The back of the pavement lies on the right-hand side of a to b.
@@ -585,9 +588,12 @@ const model: BuildingDetail = {
     })
     if (k.scope !== 'building')
       terrain(k, () => {
-        streetWall(k, [-632.75, 405.1], [-665.25, 404.42])
-        streetWall(k, [-665.25, 404.42], [-665.4, 407.5])
+        for (const id of ['library-wall', 'library-return']) {
+          const { a, b } = span(id)
+          streetWall(k, a, b)
+        }
       })
+    libraryGrounds(k)
     return true
   },
 }

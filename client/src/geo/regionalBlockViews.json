@@ -62,7 +62,7 @@
   {"id":"w148113995","name":"Homerton College","pos":[1420.3,2073.1],"view":[1371.2,2087.1],"pitch":0.0591,"aliases":["Mary Allan Building"],"connected":true},
   {"id":"w160958895","name":"Katharine Stephen Room","pos":[-642,395.6],"view":[-632.6,404.5],"pitch":0.1773,"aliases":[],"connected":true,"partOf":"w628604790"},
   {"id":"w160958904","name":"Pfeiffer Arch","pos":[-574,486],"view":[-602,480.5],"pitch":0.218,"aliases":["Pfeiffer"],"connected":true,"partOf":"w628604790"},
-  {"id":"w160958906","name":"Newnham Coach House","pos":[-586,489],"view":[-593,496.3],"pitch":0.1298,"aliases":["The Coach House"],"connected":true,"partOf":"w628604790"},
+  {"id":"w160958906","name":"Newnham Coach House","pos":[-594.8,487.4],"view":[-595.6,495.8],"pitch":0.1552,"aliases":["The Coach House"],"connected":true,"partOf":"w628604790"},
   {"id":"w161131042","name":"Essex Building, Emmanuel College","pos":[389.6,59.34],"view":[422.49,46.77],"pitch":0.0723,"aliases":["Essex Building"],"connected":true},
   {"id":"w161131043","name":"Westmorland Building, Emmanuel College","pos":[421.3,65.5],"view":[434.2,64.05],"pitch":0.3031,"aliases":["Westmorland Building"],"connected":true},
   {"id":"w161131060","name":"Emmanuel College Chapel","pos":[331,82.1],"view":[468.24,19.47],"pitch":0.0874,"aliases":[],"connected":true},

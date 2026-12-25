@@ -21,6 +21,7 @@ import {
   windows,
   type Wall,
 } from '../regional/newnhamGarrod'
+import { garrodGrounds } from '../regional/newnhamGrounds'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
 
@@ -399,9 +400,8 @@ const model: BuildingDetail = {
     k.cyl(-596.2, 13.9, 430.6, 0.035, 0.06, 7.4, '#e8e6df', 8)
     k.ball(-596.2, 17.65, 430.6, 0.09, 0.09, 0.09, '#c9a85a')
 
-    if (k.scope === 'district') {
-      terrain(k, () => paving(k))
-    }
+    if (k.scope === 'district') terrain(k, () => paving(k))
+    garrodGrounds(k, garrodPlan)
     return true
   },
 }
@@ -417,7 +417,9 @@ function paving(k: Kit) {
   lay([[-614.3, 405], [-595.3, 405.1], map(-44, -4.7), map(-63.15, -4.7)], 'setts:#c9c9c6')
   // The footway of Newnham Walk continues to the foot of the wall.
   lay([map(-29.4, 68.8), [-583.7, 481.05], [-554.2, 482.72], map(0, 68.8)], 'pavement:#cbc5b9')
-  lay([[-606, 432.95], [-606.1, 436.2], map(inner - 2.4, 25.8), map(inner - 2.4, 22.3)], 'flags:#e2d6bb')
-  lay([map(inner - 2.4, 22.3), map(inner - 2.4, 62.3), map(inner, 62.3), map(inner, 22.3)], 'flags:#e2d6bb')
+  // The court flags lie flush with the gravel in newnhamGrounds.ts.
+  const court = (ring: Vec2[]) => level(k, ring, -0.013, 'flags:#e2d6bb')
+  court([[-606, 432.95], [-606.1, 436.2], map(inner - 2.4, 25.8), map(inner - 2.4, 22.3)])
+  court([map(inner - 2.4, 22.3), map(inner - 2.4, 62.3), map(inner, 62.3), map(inner, 22.3)])
 }
 export default model

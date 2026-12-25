@@ -33,6 +33,7 @@ import {
   white,
   type P2,
 } from '../regional/newnhamGate'
+import { oldHallGrounds } from '../regional/newnhamGrounds'
 import type { BuildingDetail } from './types'
 
 // Old Hall, the first building of Newnham College. Basil Champneys, 1875.
@@ -765,6 +766,7 @@ const model: BuildingDetail = {
       // The link to the gatehouse, rebuilt with the range north of the arch.
       laterRange(k, -6.72, 5.2, 7.38, 12.4, 2, false)
     })
+    oldHallGrounds(k)
     return true
   },
 }

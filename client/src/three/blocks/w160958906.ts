@@ -88,7 +88,7 @@ const model: BuildingDetail = {
   id: 'w160958906',
   name: 'Newnham Coach House',
   partOf: 'w628604790',
-  view: [-586, 489, -593, 496.3, 3],
+  view: [-594.8, 487.4, -595.6, 495.8, 3],
   mass(k, site) {
     const level = foundationLevel(site)
     plan(k, () => {

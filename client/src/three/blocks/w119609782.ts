@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { level } from '../regional/newnhamFawcett'
 import { course, plan, wall, type Wall } from '../regional/newnhamGarrod'
+import { lodgeGrounds } from '../regional/newnhamGrounds'
 import { yawOf } from '../streetPlan'
 import { sashWindow } from './sashWindow'
 import type { BuildingDetail } from './types'
@@ -297,6 +298,7 @@ const model: BuildingDetail = {
         ]
         level(k, [...back, map(-width, depth + 0.05), map(0.02, depth + 0.05)], -0.036, 'pavement:#cbc5b9')
       })
+    lodgeGrounds(k)
     return true
   },
 }

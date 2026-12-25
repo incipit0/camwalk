@@ -28,6 +28,7 @@ import {
   white,
   type Point,
 } from '../regional/newnhamLibrary'
+import { sidgwickGrounds } from '../regional/newnhamGrounds'
 import { walkHeight } from '../walkHeight'
 import { plainSash } from './sashWindow'
 import type { BuildingDetail } from './types'
@@ -706,6 +707,7 @@ const model: BuildingDetail = {
         leadFlat
       )
     })
+    sidgwickGrounds(k)
     return true
   },
 }
