@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
+import { coat } from '../../client/src/three/regional/homeFinish'
 import { paintGarden } from '../../client/src/three/regional/homeGarden'
 import { homeSolids, planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
 import type { HomeChange, HomeType } from '../../client/src/three/regional/homeTypes'
-import { openings } from '../../client/src/three/regional/suburbanHome'
+import { openings, paintHome } from '../../client/src/three/regional/suburbanHome'
 import { nearest, occupies } from '../../client/src/three/streetPlan'
 
 /** Plan one building of the estate with the given changes to its street data. */
@@ -158,4 +159,45 @@ test('A garage in the line of a garden edge takes the place of the hedge', () =>
   assert.ok(edge(usual).some((i) => i.b[0] > 4))
   assert.ok(edge(home).every((i) => i.b[0] <= 3.8 + 1e-6 || i.a[0] >= 5.9 - 1e-6))
   assert.ok(edge(home).every(({ a, b }) => b[0] - a[0] > 1 - 1e-6 || b[0] <= 2.5))
+})
+
+/** Width of each upright face which a house draws in the given finish. */
+function faces(finish: string, change: HomeChange) {
+  const [home] = plan('w173047012', 'estateRow', { edge: 1, road: 'w458719105', garden: 'none', ...change })
+  const { tint } = coat(finish)
+  const sides: number[] = []
+  const k = new Kit()
+  k.tri = (a, b, c, paint) => {
+    const side = (p: number[], q: number[]) => Math.hypot(q[0] - p[0], q[2] - p[2])
+    if (paint === tint && Math.max(a[1], b[1], c[1]) - Math.min(a[1], b[1], c[1]) > 0.01)
+      sides.push(Math.max(side(a, b), side(b, c), side(c, a)))
+  }
+  paintHome(k, home)
+  return sides
+}
+
+test('A stack can be longer than its pots need', () => {
+  const stackWall = 'brick:#7a4a3c'
+  const long = (stackLong?: number) =>
+    Math.max(...faces(stackWall, { stack: 'far', pots: 2, stackWall, stackLong }))
+  // The two courses below the pots stand out a little on each side.
+  const added = long() - (0.34 + 2 * 0.26)
+  assert.ok(added > 0 && added < 0.15, String(added))
+  assert.ok(Math.abs(long(2.25) - 2.25 - added) < 1e-6)
+})
+
+test('Panels stand under every upper window over the given width', () => {
+  const panels = 'tile:#7a4a3c'
+  const widths = (panelFrom?: number) => {
+    const upperWindows: HomeChange['upperWindows'] = [
+      [0.2, 0.7, 1],
+      [0.5, 1, 2],
+      [0.8, 1.7, 3],
+    ]
+    const drawn = faces(panels, { panels, panelFrom, upperWindows })
+    return [...new Set(drawn.map((side) => +side.toFixed(2)))].sort()
+  }
+  assert.deepEqual(widths(), [1.7])
+  assert.deepEqual(widths(0.8), [1, 1.7])
+  assert.deepEqual(widths(0.6), [0.7, 1, 1.7])
 })
