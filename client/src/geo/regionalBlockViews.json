@@ -15,7 +15,7 @@
   {"id":"w134707622","name":"David Joy Architects","pos":[1234.4,521],"view":[1241.6,530.6],"pitch":0.0931,"aliases":["David Joy Archictects"],"connected":true},
   {"id":"w134707624","name":"4–40 Tenison Road","pos":[1295.6,484.4],"view":[1288.7,484.9],"pitch":0.1885,"aliases":["14 Tenison Road","38 Tenison Road"],"connected":true},
   {"id":"w134707625","name":"Felton Street workshop","pos":[1237.6,525.2],"view":[1244.4,525.2],"pitch":0.1055,"aliases":[],"connected":true,"partOf":"w134707622"},
-  {"id":"w134707628","name":"1915 hall, 2 Tenison Road","pos":[1315.4,444.4],"view":[1309.9,440],"pitch":0.1438,"aliases":["2 Tenison Road","Goods Entrance, Tenison Road"],"connected":true},
+  {"id":"w134707628","name":"1915 hall, 2A Tenison Road","pos":[1316.4,445.4],"view":[1310.2,440.4],"pitch":0.115,"aliases":["2A Tenison Road","2 Tenison Road","Goods Entrance, Tenison Road"],"connected":true},
   {"id":"w134708381","name":"Sally Ann’s","pos":[1301.6,474.6],"view":[1308.9,481.2],"pitch":0.1333,"aliases":["Salvation Army shop, Tenison Road","5 Tenison Road","Sally Ann's"],"connected":true},
   {"id":"w134708383","name":"Salvation Army Citadel","pos":[1303.4,461],"view":[1314,462.6],"pitch":0.2042,"aliases":["The Salvation Army, Tenison Road","Cambridge Citadel","Cambridge Salvation Army"],"connected":true},
   {"id":"w134708384","name":"White house behind 88 Mill Road","pos":[1311.55,445.8],"view":[1318.05,448.5],"pitch":0.2127,"aliases":[],"connected":true,"partOf":"w134951138"},

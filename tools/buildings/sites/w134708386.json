@@ -3,11 +3,13 @@
     {
       "name": "Bolton’s Warehouse",
       "address": "23 Tenison Road, Cambridge CB1 2DG",
-      "source": "https://capturingcambridge.org/petersfield/tenison-road/tenison-road-boltons-warehouse/",
-      "windows": "The photographs show the timber loft doors, wall crane, faded board, railed opening and iron windows. The full front is dated 11 May 2020. Allan Brigham’s 1995 views show the ground floor before the hedge and the three bays on the south side. https://capturingcambridge.org/wp-content/uploads/2016/02/George-Boltons-Warehouse.-Carriers-Warehousemen-Brickmakers.pdf"
+      "source": "https://www.geograph.org.uk/photo/8438731",
+      "windows": "The front is modelled as on 19 October 2026: black boarding and a strip window behind a clipped hedge, dark loading doors, red rails, timber loft doors, wall crane and a flaked name board, with black yard gates on the south side. Views of 25 April 2015 and 11 May 2020 show the brickwork and earlier joinery. https://www.geograph.org.uk/photo/4453168 https://capturingcambridge.org/petersfield/tenison-road/tenison-road-boltons-warehouse/ Allan Brigham’s 1995 views show the three bays on the south side. https://capturingcambridge.org/wp-content/uploads/2016/02/George-Boltons-Warehouse.-Carriers-Warehousemen-Brickmakers.pdf"
     }
   ],
   "issues": [
-    "Openings are scaled from oblique photographs. Roof heights follow the 2022 surface. The back wall, the dark ground-floor doors and the gap in the hedge are estimates. No current occupant is named."
-  ]
+    "Openings are scaled from oblique photographs. Roof heights follow the 2022 surface. The back wall, the front below the top of the hedge, the yard paving and the width of the gateway are estimates.",
+    "The hedge, gates and piers have no collision. The gates stand open as photographed. No current occupant is named."
+  ],
+  "lastVerified": "2026-12-25"
 }

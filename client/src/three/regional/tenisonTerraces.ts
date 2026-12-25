@@ -157,7 +157,19 @@ export function archedDoor(
   k.box(x, floor, 0.04, 1.08, 0.11, 0.42, 'stone:#bdb4a4')
   if (!surround) return o
   arch(k, o, 0.23, trim, 0.035)
-  for (const s of both) k.box(x + s * (o.w / 2 + 0.125), spring - 0.045, 0.02, 0.27, 0.1, 0.06, trim)
+  // Beaded outer roll, and two slim shafts under each capital.
+  for (let i = 0; i <= 14; i++) {
+    const a = (i * Math.PI) / 14
+    k.box(x + 0.66 * Math.cos(a), spring + 0.66 * Math.sin(a), 0.045, 0.06, 0.13, 0.05, trim, 0, 0, a)
+  }
+  for (const s of both) {
+    const u = x + s * (o.w / 2 + 0.125)
+    k.box(u, spring - 0.045, 0.03, 0.29, 0.1, 0.08, trim)
+    k.box(u, (floor + spring) / 2, 0.006, 0.25, spring - floor, 0.02, trim)
+    for (const d of both)
+      k.cyl(u + d * 0.07, (floor + spring) / 2, 0.03, 0.042, 0.042, spring - floor - 0.1, trim, 7)
+    k.box(u, floor + 0.09, 0.03, 0.28, 0.18, 0.08, trim)
+  }
   k.box(x, o.head + 0.13, 0.035, 0.15, 0.3, 0.08, trim)
   return o
 }

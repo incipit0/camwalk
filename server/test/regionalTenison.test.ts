@@ -147,9 +147,17 @@ test('Garden walls, hedges and railings leave the full pavement clear', () => {
 })
 
 test('The landmarks keep their recorded lettering and the long row has nineteen houses', () => {
-  assert.deepEqual(record(citadel, 'building').signs, ['The Salvation Army'])
-  assert.deepEqual(record(warehouse, 'building').signs, ["BOLTON'S WAREHOUSE", 'GEORGE BOLTON.'])
-  assert.deepEqual(record(hall, 'building').signs, ['Goods Entrance.', '1915'])
+  // Two of the six foundation stones can be read.
+  assert.deepEqual(
+    record(citadel, 'building').signs.sort(),
+    [
+      'The Salvation Army',
+      ...['Mrs Agnes Smith-Lewis', 'C H Wilkinson Esq'].flatMap((name) => ['Laid by', name, 'March 26th 1914']),
+    ].sort()
+  )
+  assert.deepEqual(record(warehouse, 'building').signs, ['GEORGE BOLTON.'])
+  assert.ok(record(warehouse, 'district').signs.includes('23'))
+  assert.deepEqual(record(hall, 'building').signs, ['Goods Entrance.', '1915', '2A'])
   assert.ok(record(shop, 'building').signs.includes('SALLY ANN’S'))
   assert.equal(row.length, 19)
   assert.deepEqual([row[0].number, row.at(-1)!.number], [40, 4])

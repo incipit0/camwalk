@@ -276,7 +276,10 @@ function front(k: Kit, base: number, ground: (x: number, z?: number) => number) 
     ])
       k.box(o.x, y, 0.05, wide, 0.21, 0.14, dressing)
   }
-  // Foundation stones stand on a continuous sill course.
+  // Foundation stones stand on a continuous sill course. The two between the
+  // north window and the porch can be read in the view of 19 October 2026.
+  // https://www.geograph.org.uk/photo/8438728
+  const names = ['Mrs Agnes Smith-Lewis', 'C H Wilkinson Esq']
   for (const s of both) {
     const inner = axis + s * 2.52,
       outer = s * (half + 0.03)
@@ -286,7 +289,8 @@ function front(k: Kit, base: number, ground: (x: number, z?: number) => number) 
     k.box(o.x, 1.4, 0.06, 1.16, 0.06, 0.16, cream)
     const start = o.x - s * (o.w / 2 + 0.02)
     const gap = Math.abs(inner - start)
-    for (let i = 0; i < 2; i++) tablet(k, start - s * gap * (0.25 + 0.5 * i), gap / 2 - 0.03)
+    for (let i = 0; i < 2; i++)
+      tablet(k, start - s * gap * (0.25 + 0.5 * i), gap / 2 - 0.03, s < 0 ? names[i] : undefined)
     tablet(k, outer - s * 0.27, 0.46)
   }
   lunetteWindow(k)
@@ -298,10 +302,27 @@ function front(k: Kit, base: number, ground: (x: number, z?: number) => number) 
   }
 }
 
-function tablet(k: Kit, x: number, w: number) {
+function tablet(k: Kit, x: number, w: number, name?: string) {
   k.box(x, 1.68, 0.025, w, 0.45, 0.07, cream)
   k.box(x, 1.68, 0.045, w - 0.07, 0.37, 0.045, '#f4f1ea')
-  // The names on the stones are too weathered to read in the photographs.
+  if (name) {
+    // The name is painted on one sheet as large as the stone. The lines above
+    // and below it are strips of the same white.
+    const line = (text: string, y: number, z: number, wide: number, h: number) =>
+      k.sign(x, y, z, wide, h, text, '#f4f1ea', '#a39e93', 0, {
+        font: "'Gill Sans','Trebuchet MS',Arial,sans-serif",
+        weight: 600,
+        height: 0.068 / h,
+        smallCaps: true,
+        border: false,
+        pixelsPerMetre: 520,
+      })
+    line(name, 1.68, 0.069, w - 0.07, 0.37)
+    line('Laid by', 1.8, 0.071, w * 0.4, 0.085)
+    line('March 26th 1914', 1.56, 0.071, w - 0.09, 0.085)
+    return
+  }
+  // No close photograph of the other four was found, so they carry plain lines.
   for (let i = 0; i < 4; i++)
     k.box(x, 1.8 - i * 0.075, 0.068, (w - 0.16) * (i % 2 ? 0.7 : 0.9), 0.016, 0.004, '#c8c4bb')
 }

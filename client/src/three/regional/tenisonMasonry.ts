@@ -53,7 +53,8 @@ export function ring({ x, w, sill, head, rise = 0 }: Hole, margin = 0): Vec2[] {
 }
 
 /** Any upright shape with openings. Brick courses keep running through the whole face. */
-export function cut(k: Kit, outline: Vec2[], holes: Vec2[][], tint: string, z = 0) {
+export function cut(k: Kit, outline: Vec2[], holes: Vec2[][], tint: string, z = 0, gain = 1) {
+  const shade: Point | undefined = gain === 1 ? undefined : [gain, gain, gain]
   const rings = [outline, ...holes].map((r) => r.map((p) => new Vector2(...p)))
   const all = [outline, ...holes].flat()
   for (const [i, j, l] of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) {
@@ -61,7 +62,7 @@ export function cut(k: Kit, outline: Vec2[], holes: Vec2[][], tint: string, z = 
     const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
     if (Math.abs(turn) < 1e-9) continue
     const [q, r] = turn > 0 ? [b, c] : [c, b]
-    k.tri([...a, z], [...q, z], [...r, z], tint)
+    k.tri([...a, z], [...q, z], [...r, z], tint, undefined, shade)
   }
 }
 
@@ -81,9 +82,19 @@ export function plane(k: Kit, points: Point[], tint: string) {
 
 // The inside of an opening from the wall face back to the joinery. Shade the
 // far edge a little: the shadow map alone cannot resolve a 12 cm recess.
-export function reveal(k: Kit, outline: Vec2[], front: number, back: number, tint: string, sill = tint) {
-  const shade: Point | undefined = k.scope === 'district' ? [1, 1, 0.62] : undefined,
-    rear: Point | undefined = k.scope === 'district' ? [1, 0.62, 0.62] : undefined
+export function reveal(
+  k: Kit,
+  outline: Vec2[],
+  front: number,
+  back: number,
+  tint: string,
+  sill = tint,
+  gain = 1
+) {
+  const near = gain,
+    far = 0.62 * gain
+  const shade: Point | undefined = k.scope === 'district' ? [near, near, far] : undefined,
+    rear: Point | undefined = k.scope === 'district' ? [near, far, far] : undefined
   let run = 0
   outline.forEach((a, i) => {
     const b = outline[(i + 1) % outline.length]
@@ -342,15 +353,15 @@ export function leaves(
   }
 }
 
+type Paint = (w: number, base: number, ground: (x: number, z?: number) => number) => void
+
 /** Place a wall in its own frame, with its foot buried and the pavement level to hand. */
-export function onWall(
-  k: Kit,
-  site: Feature,
-  edge: number,
-  paint: (w: number, base: number, ground: (x: number, z?: number) => number) => void
-) {
-  const a = site.points[edge],
-    b = site.points[(edge + 1) % site.points.length]
+export function onWall(k: Kit, site: Feature, edge: number, paint: Paint) {
+  between(k, site, site.points[edge], site.points[(edge + 1) % site.points.length], paint)
+}
+
+/** The same frame for a wall between any two points on the plan. */
+export function between(k: Kit, site: Feature, a: Vec2, b: Vec2, paint: Paint) {
   const x = (a[0] + b[0]) / 2,
     z = (a[1] + b[1]) / 2,
     yaw = yawOf(a, b),
@@ -469,7 +480,7 @@ export function hedge(
   h: number,
   d: number,
   seed: number,
-  core = '#90a764'
+  { core = '#90a764', leaves = leafy, rough = 0.13 } = {}
 ) {
   terrain(k, () => {
     const random = rng(seed)
@@ -477,7 +488,7 @@ export function hedge(
       pitch = (r - l) / n
     for (let i = 0; i < n; i++) {
       const x = l + pitch * (i + 0.5),
-        top = h * (0.92 + random(0.13))
+        top = h * (0.92 + random(rough))
       rigid(k, k.ground(x, z), () => {
         k.box(x, top * 0.46, z, pitch + 0.02, top * 0.92, d * 0.82, 'grass:' + core)
         k.ball(x, top * 0.86, z, pitch * 0.62, top * 0.15, d * 0.5, 'grass:' + core)
@@ -490,11 +501,11 @@ export function hedge(
           d * 0.36,
           'grass:' + core
         )
-        spray(k, random, [x - 0.14, top - 0.1, z + 0.1], 0.25, leafy, 9)
-        spray(k, random, [x + 0.16, top - 0.1, z - 0.12], 0.25, leafy, 7)
+        spray(k, random, [x - 0.14, top - 0.1, z + 0.1], 0.25, leaves, 9)
+        spray(k, random, [x + 0.16, top - 0.1, z - 0.12], 0.25, leaves, 7)
         for (const s of [-1, 1])
           for (const y of [0.3, 0.58, 0.82])
-            spray(k, random, [x + random(0.3) - 0.15, top * y, z + s * d * 0.36], 0.29, leafy, 5)
+            spray(k, random, [x + random(0.3) - 0.15, top * y, z + s * d * 0.36], 0.29, leaves, 5)
       })
     }
   })

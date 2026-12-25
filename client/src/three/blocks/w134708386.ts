@@ -1,5 +1,6 @@
+import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { rigid, terrain, type Kit } from '../kit'
 import {
   apron,
   arch,
@@ -10,12 +11,10 @@ import {
   downpipe,
   face,
   frontage,
-  hedge,
   onWall,
   pane,
   plane,
   rake,
-  red,
   reveal,
   ring,
   slate,
@@ -23,19 +22,28 @@ import {
   white,
   type Hole,
 } from '../regional/tenisonMasonry'
+import { spray } from '../XuGarden'
 import type { BuildingDetail } from './types'
 
 // Bolton’s Warehouse, 23 Tenison Road, built for George Bolton between 1904
-// and 1906. The front follows the 2020 photographs, including the timber
-// doors, railed opening, wall crane and faded name board. Allan Brigham's
-// 1995 views show the south side before the hedge grew up.
+// and 1906. The front follows a photograph of 19 October 2026, with its black
+// boarding, dark loading doors, clipped hedge and yard gates. Views of 25 April
+// 2015 and 11 May 2020 show the same brickwork behind timber doors and a
+// Bolton's Warehouse sign, since removed. Allan Brigham's 1995 views show the
+// south side before the hedge grew up.
+// https://www.geograph.org.uk/photo/8438731
+// https://www.geograph.org.uk/photo/4453168
 // https://capturingcambridge.org/petersfield/tenison-road/tenison-road-boltons-warehouse/
 // https://capturingcambridge.org/wp-content/uploads/2016/02/George-Boltons-Warehouse.-Carriers-Warehousemen-Brickmakers.pdf
 //
 // Openings are scaled from oblique photographs. Roof heights follow the 2022
-// surface. The back wall, the shutter behind the hedge and the gap in the
-// hedge are estimates.
-const gault = 'stock:#fffae0',
+// surface. The back wall, everything behind the hedge and the depth of the
+// yard paving are estimates.
+const gault = 'stock:#f6f3da',
+  red = 'brick:#e8a183',
+  // The stock scan is much darker than this pale gault.
+  pale = 1.9,
+  boards = '#1f2022',
   timber = '#a3754c',
   iron = '#7a3436',
   lead = 'metal:#84857f'
@@ -116,7 +124,7 @@ function ironWindow(k: Kit, o: Hole, z: number) {
 }
 
 function light(k: Kit, o: Hole, brick = red, reach = 0.4) {
-  reveal(k, ring(o), 0, -0.2, gault)
+  reveal(k, ring(o), 0, -0.2, gault, gault, pale)
   ironWindow(k, o, -0.19)
   arch(k, o, reach, brick, 0.018)
   k.box(o.x, o.sill - 0.05, 0.045, o.w + 0.26, 0.11, 0.3, 'stone:#b3aca0')
@@ -152,7 +160,7 @@ function loftDoors(k: Kit) {
     z = -0.2,
     r = w / 2,
     spring = loft.head - r
-  reveal(k, ring(loft), 0, z, gault)
+  reveal(k, ring(loft), 0, z, gault, gault, pale)
   face(k, ring(loft), z, timber)
   band(
     k,
@@ -236,14 +244,50 @@ function crane(k: Kit) {
 function hoistBay(k: Kit) {
   const { x, w, sill } = bay,
     spring = bay.head - bay.rise!
-  reveal(k, ring(bay), 0, -0.3, gault, lead)
-  // The opening is unglazed. Its ceiling joists fade into the dark loft.
-  face(k, ring(bay), -1.6, '#17181a')
-  const inner: Hole = { ...bay, w: w + 0.02, head: bay.head + 0.01 }
-  reveal(k, ring(inner), -0.3, -1.6, '#24231f')
-  for (let i = 0; i < 6; i++) k.box(x, 5.28 - i * 0.012, -0.5 - i * 0.2, w - 0.1, 0.13, 0.05, '#35322c')
-  for (const s of both)
-    k.box(x + s * (w / 2 - 0.05), (sill + spring) / 2, -0.26, 0.1, spring - sill, 0.09, '#8a5a3a')
+  reveal(k, ring(bay), 0, -0.2, gault, lead, pale)
+  // Two dark leaves, boarded to the second rail and glazed in small panes above.
+  const z = -0.19,
+    foot = 4.5,
+    r = (w * w) / 8 / bay.rise! + bay.rise! / 2
+  const top = (u: number) => bay.head - r + Math.sqrt(r * r - u * u)
+  face(k, ring(bay), z, boards)
+  for (const s of both) {
+    const near = 0.09,
+      far = w / 2 - 0.13
+    const xs = Array.from({ length: 7 }, (_, i) => near + ((far - near) * i) / 6)
+    const pane: Vec2[] = [
+      [s * near, foot],
+      [s * far, foot],
+      ...xs.reverse().map((u): Vec2 => [s * u, top(u) - 0.12]),
+    ]
+    cut(
+      k,
+      pane.map(([u, v]): Vec2 => [x + u, v]),
+      [],
+      'glass:#8b979c',
+      z + 0.012
+    )
+    for (let i = 1; i < 6; i++) {
+      const u = near + ((far - near) * i) / 6,
+        h = top(u) - 0.1 - foot
+      k.box(x + s * u, foot + h / 2, z + 0.02, 0.026, h, 0.024, boards)
+    }
+    for (const y of [4.76, 5.02])
+      k.box(x + (s * (near + far)) / 2, y, z + 0.02, far - near, 0.026, 0.024, boards)
+    k.box(x + (s * (near + far)) / 2, foot - 0.05, z + 0.025, far - near + 0.14, 0.11, 0.04, '#2b2c2f')
+    for (let i = 1; i < 9; i++)
+      k.box(
+        x + s * (near + ((far - near) * i) / 9),
+        (sill + foot) / 2 - 0.05,
+        z + 0.008,
+        0.012,
+        foot - sill - 0.12,
+        0.012,
+        '#0f1011'
+      )
+    k.box(x + s * (w / 2 - 0.05), (sill + spring) / 2, z + 0.02, 0.09, spring - sill, 0.06, '#2b2c2f')
+  }
+  k.box(x, (sill + bay.head) / 2 - 0.02, z + 0.026, 0.1, bay.head - sill - 0.06, 0.05, '#2b2c2f')
   // Brick arch with splayed ends. It is flatter than the window heads.
   arch(k, bay, 0.4, red, 0.018)
   // Balcony rail in front of the opening and its lead-covered ledge.
@@ -259,16 +303,8 @@ function hoistBay(k: Kit) {
 
 function signs(k: Kit) {
   k.box(0, 3.3, 0.16, 6, 0.05, 0.42, lead)
-  k.box(0, 3.02, 0.13, 5.96, 0.52, 0.3, iron)
-  k.box(0, 3.02, 0.145, 5.86, 0.42, 0.29, '#e9e7dd')
-  k.sign(0.32, 3.03, 0.296, 3.7, 0.36, "BOLTON'S WAREHOUSE", 'transparent', '#a3273c', 0, {
-    font: 'Arial,Helvetica,sans-serif',
-    weight: 500,
-    height: 0.82,
-    border: false,
-    pixelsPerMetre: 260,
-  })
-  // Faded to a pale ghost by 2020. Earlier photographs show it in red.
+  k.box(0, 3.02, 0.13, 5.96, 0.52, 0.3, boards)
+  // Flaked to a pale ghost by 2020 and paler still in 2026. Earlier photographs show it in red.
   k.box(0.04, 9.62, 0.045, 4.52, 0.66, 0.11, deepRed)
   k.box(0.04, 9.62, 0.055, 4.32, 0.47, 0.11, '#dcdad6')
   k.sign(0.04, 9.62, 0.114, 4.2, 0.44, 'GEORGE BOLTON.', 'transparent', '#b8969a', 0, {
@@ -314,7 +350,9 @@ function front(k: Kit, base: number, floor: number) {
     k,
     outline,
     holes.map((o) => ring({ ...o, sill: Math.max(o.sill, base + 0.01) })),
-    gault
+    gault,
+    0,
+    pale
   )
   for (const o of [...upper, ...first]) light(k, o)
   strings(k, -half + 0.3, half - 0.3, holes, courses)
@@ -329,12 +367,26 @@ function front(k: Kit, base: number, floor: number) {
   crane(k)
   hoistBay(k)
   signs(k)
-  // Dark folding doors stand well back beneath the sign.
-  reveal(k, ring({ ...entry, sill: base }), 0, -0.55, gault)
-  k.box(0, (2.75 + floor) / 2, -0.58, 5, 2.75 - floor, 0.06, '#25232b')
-  for (let i = -2; i <= 2; i++) k.box(i * 1, (2.75 + floor) / 2, -0.545, 0.05, 2.75 - floor, 0.03, '#3a3741')
-  for (let i = 0; i < 4; i++) k.box(i - 1.5, 1.72, -0.547, 0.76, 1.5, 0.02, 'glass:#22252e')
-  k.box(0, floor + 0.02, -0.25, 5, 0.06, 0.62, 'stone:#8d867a')
+  // Three pairs of tall lights under the fascia. The hedge hides their foot.
+  reveal(k, ring({ ...entry, sill: base }), 0, -0.22, gault, gault, pale)
+  k.box(0, (2.75 + floor) / 2, -0.25, 5, 2.75 - floor, 0.06, boards)
+  for (let i = 0; i < 6; i++) {
+    const x = -2.03 + i * 0.795 + Math.floor(i / 2) * 0.03
+    k.box(x, 1.62, -0.215, 0.72, 1.98, 0.02, 'glass:#c3c9c6')
+    k.box(x, 1.72, -0.2, 0.74, 0.035, 0.03, boards)
+  }
+  k.box(0, floor + 0.02, -0.1, 5, 0.06, 0.32, 'stone:#8d867a')
+  // Ribbed black boarding covers the wall on either side.
+  for (const [l, r] of [
+    [-half + 0.03, -2.86],
+    [2.78, 4.72],
+  ]) {
+    k.box((l + r) / 2, (2.7 + floor) / 2, 0.05, r - l, 2.7 - floor, 0.1, boards)
+    const n = Math.round((r - l) / 0.13)
+    for (let i = 0; i < n; i++)
+      k.box(l + ((r - l) * (i + 0.5)) / n, (2.7 + floor) / 2, 0.107, 0.05, 2.7 - floor, 0.02, '#2b2c2f')
+    k.box((l + r) / 2, 2.72, 0.06, r - l + 0.03, 0.04, 0.14, '#2b2c2f')
+  }
   for (const s of both) {
     teeth(k, s * half, -s, base, 8.42, 0.42, red)
     k.box(s * (half - 0.26), 8.55, 0.03, 0.54, 0.26, 0.1, '#d8cfbd')
@@ -370,7 +422,9 @@ function flank(k: Kit, width: number, base: number, side: number, ground: (x: nu
       [-width / 2, eaves],
     ],
     holes.map((o) => ring(o)),
-    gault
+    gault,
+    0,
+    pale
   )
   for (const o of holes) light(k, o, o.rise! < 0.3 ? 'stock:#c99a74' : red, o.rise! < 0.3 ? 0.24 : 0.4)
   for (const x of [-pitch / 2, pitch / 2]) {
@@ -439,6 +493,90 @@ function roof(k: Kit) {
     }
 }
 
+/** A dense yew-green hedge, cut square. It follows the fall of the pavement. */
+function clipped(k: Kit, l: number, r: number, z: number, h: number, d: number) {
+  const leaves = ['#5a6b42', '#465638', '#6d7f4c', '#50613b']
+  terrain(k, () => {
+    const random = rng(23),
+      n = Math.round((r - l) / 0.6),
+      pitch = (r - l) / n
+    for (let i = 0; i < n; i++) {
+      const x = l + pitch * (i + 0.5)
+      rigid(k, k.ground(x, z), () => {
+        k.box(x, h / 2 - 0.03, z, pitch + 0.01, h, d, 'grass:#66775a')
+        for (let j = 0; j < 7; j++) {
+          const y = 0.12 + ((h - 0.2) * j) / 6
+          for (const s of both)
+            spray(k, random, [x + random(0.5) - 0.25, y, z + s * (d / 2 - 0.05)], 0.15, leaves, 5)
+        }
+        for (const u of [-0.22, 0, 0.22])
+          spray(k, random, [x + u, h - 0.08, z + random(d - 0.2) - d / 2 + 0.1], 0.14, leaves, 6)
+      })
+    }
+    for (const x of [l, r])
+      for (let j = 0; j < 7; j++)
+        spray(
+          k,
+          random,
+          [x, 0.12 + k.ground(x, z) + ((h - 0.2) * j) / 6, z + random(d - 0.2) - d / 2 + 0.1],
+          0.15,
+          leaves,
+          5
+        )
+  })
+}
+
+// Yard gates on the south side, standing open as in October 2026: railings and
+// a braced wicket by the hedge, one boarded leaf by the far pier.
+function yard(k: Kit, line: number) {
+  const from = half - 0.02,
+    to = 9.6,
+    h = 2.06
+  const at = (x: number, z: number, yaw: number, paint: () => void) =>
+    terrain(k, () => rigid(k, k.ground(x, z), () => k.at(x, 0, z, yaw, paint)))
+  for (let i = 0; i < 6; i++)
+    at(from - 0.3 + i * 0.09, line, 0, () => k.box(0, 0.86, 0, 0.02, 1.72, 0.02, black))
+  at(from - 0.08, line, 0, () => {
+    for (const y of [0.18, 1.5]) k.box(0, y, 0, 0.54, 0.035, 0.03, black)
+  })
+  at(from + 0.24, line, 0, () => k.box(0, 1.06, 0, 0.09, 2.12, 0.09, black))
+  // Wicket, seen from the inside with its ledges and braces.
+  at(from + 0.26, line, 0.95, () => {
+    const w = 0.98
+    k.box(w / 2, h / 2 + 0.03, 0, w, h - 0.06, 0.04, boards)
+    for (const y of [0.16, 1.18, h - 0.08])
+      k.box(w / 2, y, 0.035, w, y > 1 && y < 1.5 ? 0.2 : 0.14, 0.035, '#2b2c2f')
+    for (const x of [0.05, w - 0.05]) k.box(x, h / 2 + 0.03, 0.035, 0.1, h - 0.06, 0.035, '#2b2c2f')
+    for (const s of both)
+      rake(k, [w / 2 + s * 0.42, 1.3], [w / 2 + s * 0.06, h - 0.16], 0.03, 0.08, 0.03, '#2b2c2f')
+    k.box(w * 0.55, 1.12, 0.06, 0.16, 0.035, 0.02, '#c9cac8')
+    k.box(0.07, 1.0, 0.06, 0.05, 0.12, 0.02, '#c9cac8')
+  })
+  // The large leaf of vertical boards.
+  at(to, line, Math.PI - 0.16, () => {
+    const w = 2.05
+    k.box(w / 2, h / 2 + 0.06, 0, w, h, 0.07, boards)
+    for (let i = 0; i < 14; i++)
+      for (const s of both)
+        k.box(((i + 0.5) * w) / 14, h / 2 + 0.06, s * 0.038, 0.012, h - 0.04, 0.008, '#0f1011')
+    k.box(w / 2, h + 0.07, 0, w + 0.02, 0.03, 0.09, '#2b2c2f')
+  })
+  // Gault piers with blue brick arrises. The near one stands just inside the wicket.
+  for (const [x, z] of [
+    [from + 0.62, line - 0.95],
+    [to + 0.24, line - 0.02],
+  ])
+    at(x, z, 0, () => {
+      k.box(0, 1.08, 0, 0.44, 2.2, 0.44, 'paintedStock:#c9b98f')
+      for (let i = 0; i < 9; i++) {
+        const d = i % 2 ? 0.12 : 0.2
+        for (const s of both) k.box(s * (0.226 - d / 2), 0.12 + i * 0.225, 0, d, 0.225, 0.46, 'stock:#77808f')
+      }
+      k.box(0, 2.21, 0, 0.56, 0.07, 0.56, 'stock:#8f98a6')
+      k.box(0, 2.29, 0, 0.5, 0.1, 0.5, 'stone:#a7a197')
+    })
+}
+
 const model: BuildingDetail = {
   id: 'w134708386',
   name: 'Bolton’s Warehouse',
@@ -456,8 +594,24 @@ const model: BuildingDetail = {
       const { reach } = frontage(site, 2)
       apron(k, -half - 0.2, half + 0.2, 0, reach, 'flags:#b9b0a2')
       const line = Math.min(reach(-half), reach(half)) - 0.62
-      hedge(k, -half + 0.05, 1.15, line, 1.75, 0.95, 23)
-      hedge(k, 2.95, half - 0.05, line, 1.5, 0.95, 24)
+      clipped(k, -half + 0.25, half - 0.42, line, 1.98, 0.92)
+      // The house number is painted on a dark post at the north end.
+      const post = -half - 0.02
+      terrain(k, () =>
+        rigid(k, k.ground(post, line), () => {
+          k.box(post, 0.6, line, 0.36, 1.24, 0.3, boards)
+          k.sign(post, 0.86, line + 0.156, 0.3, 0.26, '23', 'transparent', '#e8e8e4', 0, {
+            font: 'Arial,Helvetica,sans-serif',
+            weight: 700,
+            height: 0.8,
+            border: false,
+            pixelsPerMetre: 260,
+          })
+        })
+      )
+      apron(k, half + 0.2, 9.55, -15.5, (x) => reach(x) - 0.9, 'xuGravel:#cbb492')
+      apron(k, half + 0.2, 9.95, reach(8) - 0.9, reach, 'setts:#a08f86')
+      yard(k, line)
     })
     onWall(k, site, 1, (width, base, ground) => flank(k, width, base, 1, (x) => ground(x)))
     onWall(k, site, 3, (width, base, ground) => flank(k, width, base, -1, (x) => ground(x)))
@@ -473,7 +627,9 @@ const model: BuildingDetail = {
           [-r, eaves],
         ],
         [],
-        gault
+        gault,
+        0,
+        pale
       )
       strings(k, -r + 0.4, r - 0.4, [], courses)
       for (const s of both) {

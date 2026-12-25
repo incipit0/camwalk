@@ -2,12 +2,15 @@ import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import {
   apron,
+  black,
   cut,
   downpipe,
   frontage,
+  leaves,
   onWall,
   plane,
   rake,
+  reveal,
   ring,
   stack,
   type Hole,
@@ -39,14 +42,21 @@ import type { BuildingDetail } from './types'
 // https://capturingcambridge.org/wp-content/uploads/2016/02/George-Boltons-Warehouse.-Carriers-Warehousemen-Brickmakers.pdf
 //
 // The 2020 photographs show 20 to 12 and 4. Allan Brigham's 1995 view shows
-// 40, 38 and 36. Party lines are equal divisions of the mapped front. The
-// handing, colours and doors of every other house repeat No. 16 as estimates.
+// 40, 38 and 36. No. 40 is entered from Felton Street. Its width and openings
+// are scaled from the view of 16 February 2015, and the other party lines are
+// equal divisions of what is left of the mapped front.
+// https://www.geograph.org.uk/photo/4370252
+// The door of No. 4 has the bare wood seen on 19 October 2026.
+// https://www.geograph.org.uk/photo/8438726
+// The handing, colours and doors of every other house repeat No. 16 as
+// estimates.
 // Soot has weathered the houses by different amounts.
 const gaults = ['stock:#d3ccb7', 'stock:#c6bfac', 'stock:#dcd4bd'],
   gault = gaults[0],
   white = '#f1ede2',
   stone = '#cdbb97'
 const houses = 19,
+  corner = 6.8,
   depth = 7.95,
   eaves = 5.55,
   ridge = 8
@@ -62,9 +72,11 @@ type House = {
   door: string
   tall?: boolean
   roundels?: boolean
+  /** No. 40 has no door or garden wall on Tenison Road. */
+  plain?: boolean
 }
 const seen: Record<number, Partial<House>> = {
-  40: { wall: 'paintedStock:#eeeae0', tall: true, roundels: true, door: '#33383d' },
+  40: { wall: 'paintedStock:#eeeae0', tall: true, roundels: true, plain: true },
   38: {
     hand: -1,
     wall: 'paintedStock:#b5a48d',
@@ -79,7 +91,7 @@ const seen: Record<number, Partial<House>> = {
   16: { door: '#264a78' },
   14: { hand: -1, wall: 'paintedStock:#e8dcc4', trim: stone, bay: stone, roundels: true, door: '#4a3d38' },
   12: { door: '#3a4660' },
-  4: { hand: -1, wall: 'paintedStock:#e8dcc4', trim: '#eadfc9', bay: '#eadfc9', tall: true, door: '#7a3c2c' },
+  4: { hand: -1, wall: 'paintedStock:#e8dcc4', trim: '#eadfc9', bay: '#eadfc9', tall: true, door: '#8f5424' },
 }
 const doors = ['#2c3f56', '#6b2f2c', '#31473f', '#4a4d52', '#7b6a4a', '#23272c']
 export const row = Array.from({ length: houses }, (_, i): House & { number: number } => {
@@ -94,6 +106,8 @@ export const row = Array.from({ length: houses }, (_, i): House & { number: numb
     ...seen[number],
   }
 })
+/** Distance of the party line at the left of house i, from the Felton Street end. */
+const party = (w: number, i: number) => (i ? corner + ((i - 1) * (w - corner)) / (houses - 1) : 0) - w / 2
 const slates = ['slate:#a09798', 'slate:#8f8b90', 'slate:#a59d9a']
 
 function bay(k: Kit, x: number, house: House, base: number) {
@@ -132,6 +146,84 @@ function bay(k: Kit, x: number, house: House, base: number) {
   bayRoof(k, x, shape, lid, tall ? 0.16 : 0.07, 'metal:#8d8e8a', house.roundels ? -0.06 : 0.08)
 }
 
+/** Pair of white casements with cambered tops in a thin black frame. */
+function paired(k: Kit, o: Hole, wall: string) {
+  const y = (o.sill + o.head) / 2,
+    h = o.head - o.sill,
+    z = -0.07
+  reveal(k, ring(o), 0, z, wall)
+  k.box(o.x, y, z - 0.02, o.w, h, 0.03, 'glass:#4b5357')
+  for (const s of both) {
+    k.box(o.x + s * (o.w / 2 - 0.02), y, z + 0.02, 0.04, h, 0.05, black)
+    k.box(o.x, y + s * (h / 2 - 0.02), z + 0.02, o.w, 0.04, 0.05, black)
+    k.at(o.x + (s * (o.w - 0.06)) / 4, 0, z + 0.02, 0, () => {
+      const w = o.w / 2 - 0.05
+      for (const t of both) {
+        k.box(t * (w / 2 - 0.035), y, 0.01, 0.07, h - 0.08, 0.05, white)
+        k.box(0, y + t * (h / 2 - 0.075), 0.01, w, 0.07, 0.05, white)
+        // White infill above the camber of each light.
+        const rx = w / 2 - 0.07,
+          top = o.head - 0.11,
+          bow = [0, 0.4, 0.75, 1].map((c): Vec2 => [t * rx * c, top - 0.13 * (1 - Math.sqrt(1 - c * c))])
+        for (let i = 1; i < 4; i++) {
+          const [p, q] = t > 0 ? [bow[i - 1], bow[i]] : [bow[i], bow[i - 1]]
+          k.tri([...p, 0.034], [...q, 0.034], [t * rx, top, 0.034], white)
+        }
+      }
+    })
+  }
+  k.box(o.x, o.sill - 0.03, 0.04, o.w + 0.1, 0.06, 0.16, black)
+}
+
+/** Single light in the same black outline, with a pale blind behind it. */
+function single(k: Kit, o: Hole, wall: string, blind = true) {
+  const y = (o.sill + o.head) / 2,
+    h = o.head - o.sill
+  reveal(k, ring(o), 0, -0.07, wall)
+  k.box(o.x, y, -0.09, o.w, h, 0.03, blind ? 'glass:#aeb0aa' : 'glass:#4b5357')
+  for (const s of both) {
+    k.box(o.x + s * (o.w / 2 - 0.045), y, -0.05, 0.09, h, 0.05, white)
+    k.box(o.x, y + s * (h / 2 - 0.045), -0.05, o.w, 0.09, 0.05, white)
+    k.box(o.x + s * (o.w / 2 - 0.012), y, -0.02, 0.024, h, 0.03, black)
+  }
+  k.box(o.x, o.head - 0.012, -0.02, o.w, 0.024, 0.03, black)
+  k.box(o.x, o.sill - 0.03, 0.04, o.w + 0.1, 0.06, 0.16, black)
+}
+
+/** Tenison Road front of No. 40: a wide plain wall on the left of the bay. */
+function cornerFront(
+  k: Kit,
+  x: number,
+  pitch: number,
+  house: House,
+  base: number,
+  ground: (x: number, z?: number) => number
+) {
+  const l = -pitch / 2,
+    r = pitch / 2
+  const low: Hole = { x: l + 0.96, w: 1.16, sill: 1.33, head: 2.33 },
+    high: Hole = { x: l + 1.88, w: 0.92, sill: 3.9, head: 5.06 }
+  k.at(x, 0, 0, 0, () => {
+    cut(
+      k,
+      [
+        [l, base],
+        [r, base],
+        [r, eaves],
+        [l, eaves],
+      ],
+      [ring(low), ring(high)],
+      house.wall
+    )
+    paired(k, low, house.wall)
+    single(k, high, house.wall)
+    bay(k, r - 1.6, house, base)
+    corbels(k, l, r, eaves - 0.2, house.wall)
+    k.box(l + 0.34, 4.92, 0.06, 0.24, 0.32, 0.1, '#e2dfd5')
+    downpipe(k, l + 0.12, eaves - 0.1, ground(x + l + 0.12) + 0.03)
+  })
+}
+
 function front(
   k: Kit,
   w: number,
@@ -139,10 +231,15 @@ function front(
   ground: (x: number, z?: number) => number,
   line?: (x: number) => number
 ) {
-  const pitch = w / houses
   row.forEach((house, i) => {
-    const x = (i + 0.5) * pitch - w / 2,
-      door = -house.hand * 1.62,
+    const left = party(w, i),
+      pitch = party(w, i + 1) - left,
+      x = left + pitch / 2
+    if (house.plain) {
+      cornerFront(k, x, pitch, house, base, ground)
+      return
+    }
+    const door = -house.hand * 1.62,
       axis = house.hand * 0.98
     const floor = ground(x + door) + 0.04
     // Over a two-storey bay there is only the window above the door.
@@ -199,12 +296,11 @@ const model: BuildingDetail = {
       const line = (x: number) => reach(x) - 0.17
       if (outdoors) apron(k, -w / 2, w / 2, 0, reach, 'asphalt:#b7b0a3', -0.046)
       front(k, w, base, ground, outdoors ? line : undefined)
-      const pitch = w / houses,
-        foot = eaves - 0.08,
+      const foot = eaves - 0.08,
         mid = -depth / 2
       row.forEach((house, i) => {
-        const l = i ? i * pitch - w / 2 : -w / 2 - 0.08,
-          r = i < houses - 1 ? (i + 1) * pitch - w / 2 : w / 2 + 0.08
+        const l = party(w, i) - (i ? 0 : 0.08),
+          r = party(w, i + 1) + (i < houses - 1 ? 0 : 0.08)
         const tint = slates[(i * 2) % 3]
         plane(
           k,
@@ -227,10 +323,10 @@ const model: BuildingDetail = {
           tint
         )
         // The front room and its flue share the party wall beside the bay.
-        const party = house.hand > 0 ? i + 1 : i
+        const line = house.hand > 0 ? i + 1 : i
         const paired = row[i - 1]?.hand === 1 && house.hand < 0
-        if (!paired && party > 0 && party < houses)
-          stack(k, party * pitch - w / 2, mid, ridge - 0.7, ridge + 1.3, 0.56, 1.25, gault, 4, '#c9ad84')
+        if (!paired && line > 0 && line < houses)
+          stack(k, party(w, line), mid, ridge - 0.7, ridge + 1.3, 0.56, 1.25, gault, 4, '#c9ad84')
       })
       // The end houses have their stacks just inside the two gables.
       stack(k, w / 2 - 0.36, mid, ridge - 0.7, ridge + 1.25, 0.56, 1.1, gault, 4, '#c9ad84')
@@ -240,7 +336,7 @@ const model: BuildingDetail = {
       const slope = Math.atan2(ridge - foot, 0.24 - mid)
       for (const i of [2, 8, 13, 16]) {
         const z = -1.9
-        rooflight(k, (i + 0.42) * pitch - w / 2, foot + (0.24 - z) * Math.tan(slope) + 0.03, z, slope)
+        rooflight(k, party(w, i) + 2.25, foot + (0.24 - z) * Math.tan(slope) + 0.03, z, slope)
       }
     })
     onWall(k, site, 2, (w, base, ground) => {
@@ -261,17 +357,22 @@ const model: BuildingDetail = {
         if (i % 2) downpipe(k, x + w / houses / 2, eaves - 0.1, ground(x) + 0.04)
       }
     })
-    // North end beside the hall. The south end faces Felton Street.
+    // North end beside the hall. The south end is the side of No. 40, with
+    // its door and most of its windows on Felton Street.
     for (const edge of [1, 3])
       onWall(k, site, edge, (w, base, ground) => {
         const north = edge === 1,
-          wall = north ? 'stock:#cfc4ae' : 'paintedStock:#eeeae0'
+          wall = north ? 'stock:#cfc4ae' : 'paintedStock:#eeeae0',
+          at = (d: number) => w / 2 - d
+        const door: Hole = { x: at(4.15), w: 0.76, sill: base + 0.01, head: 2.55 },
+          wide: Hole = { x: at(1.21), w: 1.04, sill: 1.34, head: 2.35 }
         const small: Hole[] = north
           ? [{ x: 0.1, w: 0.5, sill: 6.35, head: 6.95 }]
           : [
-              { x: -1.7, w: 0.72, sill: 3.7, head: 4.8 },
-              { x: 1.5, w: 0.72, sill: 3.7, head: 4.8 },
-              { x: 1.5, w: 0.72, sill: 1.25, head: 2.35 },
+              { x: at(4.07), w: 0.72, sill: 3.8, head: 4.98 },
+              { x: at(6.37), w: 0.76, sill: 3.8, head: 4.98 },
+              { x: at(6.1), w: 0.76, sill: 1.02, head: 2.2 },
+              { x: at(7.1), w: 0.76, sill: 1.02, head: 2.2 },
             ]
         const outline: Vec2[] = [
           [-w / 2, base],
@@ -283,10 +384,24 @@ const model: BuildingDetail = {
         cut(
           k,
           outline,
-          small.map((o) => ring(o)),
+          (north ? small : [...small, wide, door]).map((o) => ring(o)),
           wall
         )
-        for (const o of small) houseSash(k, o, wall, white, 0)
+        if (north) houseSash(k, small[0], wall, white, 0)
+        else {
+          for (const o of small) single(k, o, wall, o.sill > 3)
+          paired(k, wide, wall)
+          const floor = ground(door.x) + 0.05
+          reveal(k, ring(door), 0, -0.16, wall)
+          leaves(k, door.x, floor, 0.74, 2.53 - floor, -0.12, 1, '#7c8280', [[1.62, 2.3, true]])
+          k.box(door.x, floor - 0.03, 0.02, 0.84, 0.1, 0.24, 'stone:#a8a296')
+          k.sign(at(3.62), 1.72, 0.008, 0.16, 0.14, '40', 'transparent', '#33322f', 0, {
+            border: false,
+            pixelsPerMetre: 500,
+          })
+          // Patch of smooth render where a street plate used to be.
+          k.box(at(1.1), 2.86, 0.003, 1.05, 0.2, 0.01, '#d9d3c2')
+        }
         for (const s of both)
           rake(k, [0, ridge], [s * (w / 2 + 0.24), eaves - 0.08], 0.05, 0.05, 0.12, '#4a4848', -0.03)
         // White quoins mark the street corner of Clifton House.
@@ -295,7 +410,7 @@ const model: BuildingDetail = {
             const wide = i % 2 ? 0.24 : 0.4
             k.box(-w / 2 + wide / 2, 0.35 + i * 0.6, 0.012, wide, 0.32, 0.04, '#e9dfca')
           }
-        downpipe(k, w / 2 - 0.3, eaves - 0.1, ground(w / 2 - 0.3) + 0.04)
+        if (north) downpipe(k, w / 2 - 0.3, eaves - 0.1, ground(w / 2 - 0.3) + 0.04)
       })
     return true
   },
