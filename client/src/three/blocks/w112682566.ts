@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
+import { paved, york } from '../regional/selwynCourt'
 import { fleche } from '../regional/selwynFleche'
 import {
   archHead,
@@ -1435,7 +1436,7 @@ function kitchens(k: Kit, low: number) {
     )
     k.box(0, 7.22, -0.05, w, 0.4, 0.3, 'metal:#566168')
   })
-  const grey = 'metal:#8b949a',
+  const grey = 'matte:#4e5457',
     r = 9.05,
     z = -17
   const slope = (d: number) => r - 0.37 * d
@@ -1489,10 +1490,10 @@ function kitchens(k: Kit, low: number) {
   // Standing seams, square to the ridge.
   for (let x = 6.8; x < 18.4; x += 1.3) {
     const tilt = Math.atan(0.37)
-    k.box(x, slope(2.7) + 0.03, z - 2.7, 0.045, 0.05, 5.75, 'metal:#7d868c', -tilt)
-    k.box(x, slope(2.95) + 0.03, z + 2.95, 0.045, 0.05, 6.25, 'metal:#7d868c', tilt)
+    k.box(x, slope(2.7) + 0.03, z - 2.7, 0.045, 0.05, 5.75, 'matte:#41474a', -tilt)
+    k.box(x, slope(2.95) + 0.03, z + 2.95, 0.045, 0.05, 6.25, 'matte:#41474a', tilt)
   }
-  k.rod(2.6, r + 0.03, z, 18.4, r + 0.03, z, 0.08, 'metal:#7d868c', 6)
+  k.rod(2.6, r + 0.03, z, 18.4, r + 0.03, z, 0.08, 'matte:#41474a', 6)
 }
 
 function stacks(k: Kit) {
@@ -1584,8 +1585,6 @@ function planting(k: Kit) {
 // York stone runs from the mapped court path to the foot of the walls.
 // The width beyond the path is an estimate from the 2009 panorama.
 function courtPaving(k: Kit) {
-  const flags = 'flags:#cfc2aa',
-    y = 0.008
   const slab = (l: number, r: number, near: number, far: number) =>
     k.convexGround(
       [
@@ -1594,8 +1593,8 @@ function courtPaving(k: Kit) {
         [r, far],
         [r, near],
       ],
-      y,
-      flags
+      paved,
+      york
     )
   terrain(k, () => {
     slab(4.3, west, -0.1, 4.7)
@@ -1619,10 +1618,10 @@ function avenueBoundary(k: Kit) {
     face(k, line[i - 1], line[i], (w) => {
       const n = Math.max(1, Math.round(w / 3.4)),
         pitch = w / n
-      k.box(0, (top + foot) / 2, -0.15, w, top - foot, 0.22, 'brick:#a78a7f')
-      k.box(0, top + 0.03, -0.15, w + 0.16, 0.12, 0.42, 'brick:#8d7167')
+      k.box(0, (top + foot) / 2, -0.15, w, top - foot, 0.22, 'brick:#bb9d90')
+      k.box(0, top + 0.03, -0.15, w + 0.16, 0.12, 0.42, 'brick:#9d8177')
       k.box(0, top - 0.09, -0.15, w + 0.08, 0.1, 0.32, brick)
-      k.box(0, -0.1, -0.15, w + 0.04, 0.5, 0.3, 'brick:#8d7167')
+      k.box(0, -0.1, -0.15, w + 0.04, 0.5, 0.3, 'brick:#b09287')
       for (let j = 0; j <= n; j++)
         k.box((j - n / 2) * pitch, (top + foot) / 2, -0.12, j % n ? 0.62 : 0.5, top - foot, 0.3, brick)
       for (let j = 0; j < n; j++)

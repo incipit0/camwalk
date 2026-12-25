@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
+import { paved, york } from '../regional/selwynCourt'
 import {
   archHead,
   both,
@@ -30,6 +31,7 @@ const brick = 'brick:#a58478',
   concrete = 'stone:#d3cfc6',
   stained = 'stone:#a39d90',
   clad = 'metal:#7f8c93',
+  roofing = 'matte:#4e5457',
   glass = 'glass:#2a3034',
   frame = '#343a3d'
 const origin: Vec2 = [-801.8, 362.5],
@@ -178,7 +180,7 @@ function link(k: Kit, low: number) {
     }
     k.box(0, linkTop + 0.03, -0.1, w + 0.04, 0.1, 0.3, 'metal:#4d565c')
   })
-  roofPlane(k, [...rect(l, 0.8, -12.85, z, linkTop - 0.12)], 'metal:#9aa1a5')
+  roofPlane(k, [...rect(l, 0.8, -12.85, z, linkTop - 0.12)], roofing)
   // The panel under the slab closes the soffit against the Hall.
   roofPlane(k, rect(l, r, -2.6, z, soffit), 'stone:#8c877c')
   stack(k, -1.5, -6.2, [0.72, 0.72], linkTop - 0.2, 7.2, 9.1, [0.66, 0.66], [], brick)
@@ -188,8 +190,8 @@ const block = { east: 0.8, west: 14.97, north: -4.9, south: -12.88 }
 function body(k: Kit, low: number) {
   const { east, west, north, south } = block
   // Flat roof behind the bay parapet and the lower strip by A staircase.
-  roofPlane(k, rect(0, 6.3, north, -0.6, parapet - 0.35), 'metal:#9aa1a5')
-  roofPlane(k, rect(6.3, west, north, -2.6, parapet - 0.02), 'metal:#9aa1a5')
+  roofPlane(k, rect(0, 6.3, north, -0.6, parapet - 0.35), roofing)
+  roofPlane(k, rect(6.3, west, north, -2.6, parapet - 0.02), roofing)
   face(k, [0, -1.5], [0, -0.6], (w) => wall(k, flat(slab, parapet, w), brick))
   face(k, [0, north], [0, -1.5], (w) => wall(k, flat(linkTop - 0.2, parapet, w), brick))
   for (const [a, b] of [
@@ -279,9 +281,9 @@ function body(k: Kit, low: number) {
     2.3
   )
   plain([east, south], [-2.23, south], linkTop, [[3.9, 5.4]], 1, 1.4)
-  roofPlane(k, rect(east, 14.97, south, north, attic - 0.04), 'metal:#9aa1a5')
+  roofPlane(k, rect(east, 14.97, south, north, attic - 0.04), roofing)
   for (let x = 1.6; x < 14.8; x += 1.1)
-    k.box(x, attic - 0.01, (south + north) / 2, 0.05, 0.05, north - south - 0.3, 'metal:#8b9296')
+    k.box(x, attic - 0.01, (south + north) / 2, 0.05, 0.05, north - south - 0.3, 'matte:#41474a')
 }
 
 // Three half-barrel planters stood under the link in June 2009.
@@ -315,8 +317,8 @@ function paving(k: Kit) {
           [r, far],
           [r, near],
         ],
-        0.008,
-        'flags:#cfc2aa'
+        paved,
+        york
       )
   })
 }

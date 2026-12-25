@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
 import { terrain, type Kit } from '../kit'
+import { oldCourt } from './selwynCourt'
 import {
   both,
   cames,
@@ -1118,4 +1119,5 @@ export function selwynChapel(k: Kit, site: Feature) {
   })
   gardenWall(k, site)
   if (k.scope === 'district') planting(k)
+  oldCourt(k)
 }

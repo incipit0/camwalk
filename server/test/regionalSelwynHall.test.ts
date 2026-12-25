@@ -7,6 +7,7 @@ import { Kit } from '../../client/src/three/kit'
 import bar from '../../client/src/three/blocks/w112682554'
 import hall from '../../client/src/three/blocks/w112682566'
 import steps, { stair } from '../../client/src/three/blocks/w138996688'
+import { york } from '../../client/src/three/regional/selwynCourt'
 import { clockFace, fleche } from '../../client/src/three/regional/selwynFleche'
 import { toHall } from '../../client/src/three/regional/selwynHall'
 import { streetClear } from '../../client/src/three/streetPlan'
@@ -104,7 +105,7 @@ test('Selwyn Hall, its steps and the Bar supply complete shells and clear arriva
     for (const scope of ['building', 'district'] as const) {
       const { tris, boxes } = trace((k) => assert.equal(model.mass!(k, site(model.id)), true), scope)
       assert.ok(tris.length < 9000 && boxes.length < 8000, model.name)
-      const paved = [...tris, ...boxes].filter((p) => /^(setts|flags):#(b9afa1|cfc2aa)/.test(p.tint))
+      const paved = [...tris, ...boxes].filter((p) => p.tint === york || p.tint === 'setts:#b9afa1')
       assert.equal(paved.length > 0, scope === 'district' && model !== steps)
       assert.ok(paved.every((p) => p.ground))
     }
@@ -119,7 +120,7 @@ test('The Hall and Bar roofs close over their mapped plans from above', () => {
     const b = site(model.id)
     // Roof planes alone, so no stack or coping can hide a hole.
     const { tris } = trace((k) => model.mass!(k, b), 'building')
-    const planes = tris.filter((p) => /^(slate:|metal:#(7c858f|8b949a|9aa1a5))/.test(p.tint))
+    const planes = tris.filter((p) => /^(slate:|metal:#7c858f|matte:#4e5457)/.test(p.tint))
     const xs = b.points.map((p) => p[0]),
       zs = b.points.map((p) => p[1])
     const holes: string[] = []

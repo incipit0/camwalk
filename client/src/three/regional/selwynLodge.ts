@@ -1,6 +1,9 @@
+import { rng } from '../../art/pixel'
 import type { Feature, Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
-import { terrain, type Kit } from '../kit'
+import { rigid, type Kit } from '../kit'
+import { spray } from '../XuGarden'
+import { bush, halfBarrel } from './selwynCourt'
 import { boards, lantern } from './selwynChapel'
 import {
   both,
@@ -28,7 +31,6 @@ import {
   rake,
   shade,
   sheet,
-  shrub,
   stone,
   toothing,
   weathered,
@@ -914,36 +916,38 @@ function entrance(k: Kit, foot: Foot) {
   }
 }
 
-// Hypericum and hydrangea in front of the corridor, and three half barrels.
+// Hypericum and hydrangea in front of the corridor, and three half barrels
+// with red bedding below clipped standards, as in July 2014.
 function planting(k: Kit) {
+  const random = rng(1889)
   const put = (u: number, v: number, paint: () => void) => {
     const [x, z] = lodgePoint(u, v)
-    k.at(x, 0, z, 0, paint)
+    rigid(k, k.ground(x, z), () => k.at(x, 0, z, 0, paint))
   }
-  terrain(k, () => {
-    for (const [u, v, h, r, tint] of [
-      [-0.75, 1.3, 1.05, 0.62, 'grass:#7f9d5a'],
-      [-0.8, 4.6, 0.85, 0.6, 'grass:#93b265'],
-      [-0.85, 6.3, 0.95, 0.68, 'grass:#a3c26b'],
-      [-1.6, 8.35, 1.3, 0.86, 'grass:#87a558'],
-      [-1.55, 13.2, 1.35, 0.95, 'grass:#83a056'],
-      [-1.4, 15.1, 1.0, 0.66, 'grass:#8dab5f'],
-    ] as [number, number, number, number, string][])
-      put(u, v, () => shrub(k, 0, 0, h, r, [tint, 'grass:#779453', 'grass:#9dba68']))
-    for (const [u, v] of [
-      [-3.55, 15.7],
-      [-3.7, 17],
-      [-3.8, 18.3],
-    ])
-      put(u, v, () => {
-        k.cyl(0, 0.2, 0, 0.33, 0.27, 0.4, '#5a4a3d', 14)
-        for (const y of [0.08, 0.3]) k.cyl(0, y, 0, 0.32, 0.31, 0.035, iron, 14)
-        k.cyl(0, 0.395, 0, 0.3, 0.3, 0.02, '#3b2f26', 14)
-        k.rod(0, 0.4, 0, 0, 0.95, 0, 0.02, '#6d5a45', 5)
-        shrub(k, 0, 0, 0.74, 0.36, ['#a8344e', 'grass:#64803f', '#c14a62', 'grass:#718c48'], 40)
-        k.at(0, 0.62, 0, 0, () => shrub(k, 0, 0, 0.8, 0.27, ['grass:#9aa865', 'grass:#83974f'], 34))
-      })
-  })
+  for (const [u, v, h, r, i] of [
+    [-0.75, 1.3, 1.05, 0.62, 0],
+    [-0.8, 4.6, 0.85, 0.6, 2],
+    [-0.85, 6.3, 0.95, 0.68, 1],
+    [-1.4, 8.35, 1.3, 0.86, 0],
+    [-1.35, 13.2, 1.35, 0.95, 2],
+    [-1.4, 15.1, 1.0, 0.66, 1],
+  ])
+    put(u, v, () => bush(k, random, h, i, r))
+  for (const [u, v] of [
+    [-3.55, 15.7],
+    [-3.7, 17],
+    [-3.8, 18.3],
+  ])
+    put(u, v, () => {
+      halfBarrel(k, random, ['#c23a3a', '#d2483a', '#b3324a'])
+      k.rod(0, 0.46, 0, 0, 0.95, 0, 0.018, '#6d5a45', 5)
+      for (const [y, size] of [
+        [0.86, 0.26],
+        [1.08, 0.24],
+        [1.27, 0.17],
+      ])
+        spray(k, random, [0, y - 0.1, 0], size, ['#c3cd8f', '#a6ba74', '#d5dba8'], 9)
+    })
 }
 
 export function mastersLodge(k: Kit, site: Feature) {
