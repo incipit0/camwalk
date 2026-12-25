@@ -155,6 +155,8 @@ function eighteenA(f: Front) {
   plain(k, 0, w, jetty, eaves, 0, lime)
   plain(k, 0, w, base, jetty, z, white)
   plinth(k, f, 0.98, w, z, 0.26)
+  // The cross wing closes the recess beside the door.
+  along(k, [0, 0.02], [0, z - 0.1], (v) => plain(k, 0, v, base, eaves, 0, white))
   soffit(
     k,
     [
