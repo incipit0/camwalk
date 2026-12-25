@@ -193,7 +193,9 @@ function halfWidth({ tags }: Feature) {
 }
 /** From the axis to the garden wall, a hand's breadth behind the footway. */
 function boundary(way: Feature) {
-  const half = halfWidth(way)
+  const half = halfWidth(way),
+    named = studies.get(way.id)?.footway
+  if (named) return half + named + 0.25
   switch (way.tags.highway) {
     case 'residential':
     case 'living_street':
@@ -445,9 +447,10 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const o = resolve(type, row, row.each?.[i], change, change.each?.[i])
     for (const key of ['wall', 'upper', 'sides', 'quoins', 'band', 'dentil', 'panels', 'lintel'] as const)
       look(o[key], finish, key)
-    for (const key of ['stackWall', 'stackBand', 'gardenWall'] as const) look(o[key], finish, key)
+    for (const key of ['stackWall', 'stackBand'] as const) look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
+    look(o.gardenWall, finish, 'gardenWall')
     look(o.cover, covering, 'cover')
     look(o.hood, o.hood?.startsWith('#') ? hex : covering, 'hood')
     for (const bay of [o.bay, o.walls?.left?.bay, o.walls?.right?.bay]) {

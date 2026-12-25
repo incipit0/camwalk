@@ -1,6 +1,8 @@
 import { terrainHeight } from '@camwalk/shared'
 import { absolute, type Kit } from '../kit'
 import { bicycle } from '../furniture'
+import { paintVerges } from './birchVerges'
+import { paintPosts } from './kerbPosts'
 import {
   carPanels,
   driver,
@@ -14,7 +16,6 @@ import {
   type Point,
 } from '../life/vehiclePanels'
 import { burleighStands, parkedCars } from './parkingPlan'
-import { paintVerges } from './verges'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -105,10 +106,10 @@ for (const car of parkedCars) {
 }
 /** Everything a street file puts beside its kerbs. */
 export function streetParking(k: Kit, id: string, index: number) {
-  paintVerges(k, id, index)
   const cars = byWay.get(id)
-  if (!cars) return
-  for (const car of cars) if (car.segment === index) parkedCar(k, car)
+  for (const car of cars ?? []) if (car.segment === index) parkedCar(k, car)
+  paintVerges(k, id, index)
+  paintPosts(k, id, index)
 }
 export function cycleStands(k: Kit) {
   const finish = '#4c5556'

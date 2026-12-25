@@ -10,6 +10,8 @@ import { streetTrees } from '../geo/streetTrees'
 import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
 import { sidgwickWall } from './regional/sidgwickWall'
+import { coleridgeFurniture } from './regional/coleridgePlan'
+import { vergeTrunks } from './regional/vergePlan'
 import { gardenEdges } from './regional/terracePlan'
 import { homeEdges } from './regional/homePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
@@ -17,8 +19,6 @@ import { fitzBoundary } from './regional/fitzBoundary'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
-import { coleridgeFurniture } from './regional/coleridgePlan'
-import { vergeTrunks } from './regional/vergePlan'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
@@ -321,13 +321,13 @@ export const regionalFurniture = [
   ...gardenEdges,
   ...homeEdges,
   ...sidgwickWall,
+  ...coleridgeFurniture,
+  ...vergeTrunks,
   ...parkingGuards,
   ...homertonRails,
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
-  ...coleridgeFurniture,
-  ...vergeTrunks,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),

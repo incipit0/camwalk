@@ -1,7 +1,9 @@
+import type { Wing } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
-// Langham Road, Coleridge. Hipped semis of the 1930s with tall canted bays,
-// and two pairs with a gablet over each bay.
+// Langham Road, Coleridge. Hipped semis with tall canted bays, and two pairs
+// with a gablet over each bay. The 1930s are an estimate by type. No record of
+// the builder or the year was found.
 //
 // Measured: roofs, hipped or rebuilt ends and rear wings, from the Environment
 // Agency 1 m height survey of 2022.
@@ -12,7 +14,10 @@ import type { StreetStudy } from '../streetStudies'
 // https://www.geograph.org.uk/photo/7518209 (June 2023, west end).
 // The houses in the 2015 view were matched by their chimneys.
 // Estimated: door colours, rear windows and some gardens. The fronts named
-// `common` below are in none of the views and keep the usual finish.
+// `common` below are in none of the views and keep the usual finish. The map
+// has the outlines 2.5 to 3 m too far north for the road, so the front gardens
+// come out deeper on the north side and shallower on the south side than the
+// 5 m of the real ones. Cars on the drives are left out.
 const white = 'render:#e9e7de'
 const cream = 'render:#d6d3bd'
 const greyTiles = 'plain:#5f5a57'
@@ -23,9 +28,19 @@ const blank = { front: {}, left: {}, right: {}, rear: {} }
 // Rear wings of two storeys.
 const two = [5.1, 5.9, 'hip'] as const
 const high = [5.1, 6.2, 'hip'] as const
+// Low wing across the whole back, with its one window clear of the wing of two
+// storeys which stands on it.
+const beside = (eaves: number, at: number): Wing => ({
+  eaves,
+  walls: { rear: { lower: [[at, 1.7, 2]] } },
+})
 
 export default {
   tarmac: true,
+  // Verge and footway scale to 2.0 to 3 m in the views of 2015, 2017 and 2021,
+  // and the survey shows about 10.7 m between the hedges. The kerbs here are a
+  // little further apart than the real ones.
+  footway: 2.5,
   // Short verges with silver birches, about one for each pair, in all four
   // views. The gaps follow the drawn paths and drives. Lengths, places and
   // heights are estimates.
@@ -61,6 +76,26 @@ export default {
     [1, 1, 68.5, 74.6, 9],
     [2, -1, 1.5, 5.3, 8.6],
     [2, 1, 5.2, 11.4, 8.2],
+  ],
+  // Poles on the south side and lamps on both, in the same views. Their places
+  // are read off against the houses, to a metre or two.
+  posts: [
+    [0, 1, 58.2, 'pole'],
+    [0, 1, 56.9, 'limit'],
+    [0, 1, 110.2, 'pole'],
+    [1, 1, 51.6, 'pole'],
+    [1, 1, 49.7, 'limit'],
+    [1, -1, 24.4, 'lamp'],
+  ],
+  // Cars at the kerb as in every view. These are examples, clear of the drives.
+  parking: [
+    [0, 65, 1.9, 3],
+    [0, 80.9, -1.9, 2],
+    [0, 97, 1.9, 1],
+    [1, 16.7, -1.9, 4],
+    [1, 31.3, 1.9, 5],
+    [1, 48.3, -1.9, 0],
+    [1, 58.1, 1.9, 6],
   ],
   homes: [
     // North side, from the west.
@@ -326,8 +361,8 @@ export default {
           'R',
           {
             bay: { apron: 'tile:#4a4d50' },
-            rear: 2.8,
-            add: [{ at: [3.6, 6.55, 7.2, 10.9], wing: [...two] }],
+            rear: beside(2.8, 0.71),
+            add: [{ at: [3.6, 6.55, 7.2, 11.05], wing: [...two] }],
           },
         ],
         [
@@ -335,8 +370,8 @@ export default {
           'L',
           {
             bay: { apron: white },
-            rear: 2.3,
-            add: [{ at: [-0.08, 3.7, 7.2, 10.9], wing: [...high] }],
+            rear: beside(2.3, 0.23),
+            add: [{ at: [-0.08, 3.7, 7.2, 11.05], wing: [...high] }],
           },
         ],
         [
@@ -345,7 +380,7 @@ export default {
           {
             depth: 7.7,
             upper: white,
-            rear: { eaves: 3.2, walls: { rear: { lower: [[0.73, 1.7, 2]] } } },
+            rear: beside(3.2, 0.73),
             add: [{ at: [3.2, 5.95, 7.7, 11], wing: [...high] }],
           },
         ],
@@ -374,7 +409,7 @@ export default {
             cover: mossy,
             loft: ['box', 'light'],
             garden: 'hedge',
-            rear: 3,
+            rear: beside(3, 0.71),
             add: [{ at: [3.6, 6.25, 7.2, 10.2], wing: [...two] }],
           },
         ],
@@ -385,7 +420,7 @@ export default {
             cover: mossy,
             garden: 'hedge',
             bins: true,
-            rear: 2.6,
+            rear: beside(2.6, 0.29),
             add: [{ at: [-0.08, 2.5, 7.2, 10.2], wing: [...two] }],
           },
         ],
