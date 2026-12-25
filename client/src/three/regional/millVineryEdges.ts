@@ -170,9 +170,11 @@ export const terracePiers: PlanPier[] = ['w968252347', 'w968252345', 'w968252346
   .flatMap((plan) =>
     frontRails(plan).flatMap(({ a, b }) =>
       [a, b].flatMap((p, i): PlanPier[] => {
-        const gate = plan.garden!.gates.some((g) => Math.abs(g[i ? 0 : 1] - p[0]) < 0.02)
-        const free = i ? p[0] > plan.wide + 0.3 && !gate : p[0] < -0.5
-        return gate || free ? [{ plan, at: [p[0] + (i ? -pierHalf : pierHalf), p[1]] }] : []
+        // The railing stops 3 cm short of the opening, and the pier stands at its edge.
+        const gate = plan.garden!.gates.map((g) => g[i ? 0 : 1]).find((u) => Math.abs(u - p[0]) < 0.05)
+        const free = i ? p[0] > plan.wide + 0.3 : p[0] < -0.5
+        if (gate === undefined && !free) return []
+        return [{ plan, at: [(gate ?? p[0]) + (i ? -pierHalf : pierHalf), p[1]] }]
       })
     )
   )
