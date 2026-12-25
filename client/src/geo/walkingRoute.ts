@@ -42,6 +42,11 @@ import {
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
 import { johnsRails } from '../three/regional/johnsRails'
+import { villageGate } from '../three/regional/castleEndPlan'
+import { gardenGate } from '../three/regional/emmanuelWalls'
+import { chimneyGate, churchGate } from '../three/regional/jesusLaneWalls'
+import { riverDoor } from '../three/regional/magdalenePlan'
+import { screenGate } from '../three/regional/selwynPlan'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
@@ -950,6 +955,41 @@ function grid() {
     false,
     'fitted'
   )
+  // The Westcott House courts are reached behind All Saints’ Church. The gap
+  // there is about 1.6 m wide and runs at an angle to the grid.
+  stroke(
+    [
+      [371.5, -466.4],
+      [390, -461.4],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The way between the Pepys Library and the end of the garden wall.
+  stroke(
+    [
+      [-58.8, -755.6],
+      [-58.1, -757.6],
+      [-56.8, -759.4],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // Gates that stand open, also at an angle: the way to the river at Magdalene,
+  // its village, the Chimney at Jesus, the churchyard of All Saints, the
+  // garden behind Emmanuel and the screen at Selwyn, just 1.24 m wide.
+  const gates = [riverDoor, villageGate, chimneyGate, churchGate, gardenGate, screenGate]
+  for (const [[x, z], [u, v]] of gates) {
+    const t = 1.6 / Math.hypot(u - x, v - z)
+    stroke(
+      [-t, t].map((s): Vec2 => [(x + u) / 2 - s * (v - z), (z + v) / 2 + s * (u - x)]),
+      1,
+      false,
+      'fitted'
+    )
+  }
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)

@@ -253,12 +253,32 @@ export const regionalFurniture = [
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
+  thinWalls = cells(regionalWalls),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),
     9
   )
 export { solid as mappedSolids, water as mappedWater }
+
+/** Whether one of the newer garden walls or railings stands close by. */
+export const besideWall = ([x, z]: Vec2) => thinWalls(x, z) !== undefined
+/** Whether a short straight step cuts through a garden wall or railing. A span
+ * that already holds the start does not count. */
+export function crossesWall(from: Vec2, to: Vec2) {
+  const [x, z] = from,
+    [u, v] = to
+  const beside = ([a, b]: Vec2) => (u - x) * (b - z) - (v - z) * (a - x) > 0
+  const nearby = new Set([from, [(x + u) / 2, (z + v) / 2], to].flatMap(([a, b]) => thinWalls(a, b) ?? []))
+  return [...nearby].some(
+    ({ points }) =>
+      points.some((q, i) => {
+        const p = points.at(i - 1)!
+        const over = ([a, b]: Vec2) => (q[0] - p[0]) * (b - p[1]) - (q[1] - p[1]) * (a - p[0]) > 0
+        return beside(p) !== beside(q) && over(from) !== over(to)
+      }) && !inside(x, z, points, 0)
+  )
+}
 
 // The outside face of these spans points towards the public footway.
 // A pin blocked by the stone or ironwork should be approached on that

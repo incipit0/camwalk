@@ -1,6 +1,6 @@
 import { cityBounds, terrainHeight, withinCity } from '@camwalk/shared'
 import type { Vec2 } from './index'
-import { nearest, streetClear } from '../three/streetPlan'
+import { besideWall, crossesWall, nearest, streetClear } from '../three/streetPlan'
 import { streetObstacles } from '../three/fixtures'
 import { bridgeRoutes, deck, directions, guard, raised, tracks, underneath, slender } from './bridgeRoutes'
 import { regionalFloor } from '../three/walkHeight'
@@ -35,7 +35,14 @@ const blocked = 64,
 const edges = directions.map(([dx, dz]) => dx + dz * width)
 // Each diagonal needs two of the preceding cardinal steps to be open.
 const diagonalMasks = [0b0101, 0b0110, 0b1001, 0b1010]
-type Scratch = { prev: Int8Array; score: Int32Array; costs: Uint8Array; levels?: Uint16Array }
+type Scratch = {
+  prev: Int8Array
+  score: Int32Array
+  costs: Uint8Array
+  levels?: Uint16Array
+  /** Holds cells moved onto the line of a gate beside a garden wall. */
+  gate?: boolean
+}
 const maxScore = 2147483647
 
 export function navigationGrid() {
@@ -52,6 +59,7 @@ export function navigationGrid() {
   // a point inside its own cell after checking clearance on the guide.
   // Keep ordinary narrow walks on the original two clearance checks.
   const narrow = new Map<number, Vec2 | null>()
+  const gateTiles = new Set<number>()
   function paint(page: Uint8Array, n: number, { a, b, r, obstacle, passage }: Stroke) {
     const x0 = (n % cols) * side,
       z0 = Math.floor(n / cols) * side
@@ -87,6 +95,7 @@ export function navigationGrid() {
               const projected: Vec2 = [a[0] + u * dx, a[1] + u * dz]
               if (streetClear(...projected, 0.49)) {
                 centres.set(id, projected)
+                if (besideWall(projected)) gateTiles.add(n)
                 narrow.set(id, passage === 'fitted' && d < (step / 2) ** 2 ? projected : null)
               }
             }
@@ -132,7 +141,10 @@ export function navigationGrid() {
   const cellCost = (id: number, page: Uint8Array, j: number) => {
     if (page[j] < checked) {
       const fit = narrow.get(id)
-      const clear = !!fit || streetClear(xAt(id), zAt(id), fit === null ? 0.49 : 0.75)
+      // Discs of 0.62 m still overlap from cell to cell, so a route cannot step
+      // over a thin wall. Garden gates and paths need the few centimetres saved.
+      const room = fit === null ? 0.49 : besideWall(point(id)) ? 0.62 : 0.75
+      const clear = !!fit || streetClear(xAt(id), zAt(id), room)
       page[j] = clear ? page[j] | checked : blocked
     }
     // A blocked cell has no cost bits. All other cells cost 10, 14 or 19.
@@ -143,7 +155,7 @@ export function navigationGrid() {
     if (fit === undefined) return true
     return fit ? streetClear(...fit, 0.55) : streetClear(xAt(id), zAt(id), 0.55)
   }
-  function snap([x, z]: Vec2, landing = false, feet?: number) {
+  function snap([x, z]: Vec2, landing = false, feet?: number, skip?: Set<number>) {
     if (!withinCity(x, z)) return -1
     // Resolve the floor at the actual pin before rounding it to the grid.
     // Beside a rail the closest cell can be on the other side of a deck,
@@ -154,14 +166,18 @@ export function navigationGrid() {
       row = cell(z)
     let best = -1,
       min = Infinity
-    for (let r = 0; r < 96 && r * step < min + step; r++)
+    // A thin garden wall can stand between a pin and the closest cell. Look a
+    // little further on the near side before settling for the far one.
+    let beyond = -1,
+      across = Infinity
+    for (let r = 0; r < 96 && r * step < Math.min(min, across + 3) + step; r++)
       for (let i = -r; i <= r; i++)
         for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : 2 * r) {
           if (col + i < 0 || col + i >= width) continue
           let id = (row + j) * width + (col + i)
           if (id < 0 || id >= count) continue
           const d = Math.hypot(xAt(id) - x, zAt(id) - z)
-          if (d >= min) continue
+          if (d >= min || skip?.has(id)) continue
           const n = tile(id),
             k = index(id)
           const flags = levels(n)?.[k] ?? 0
@@ -182,11 +198,23 @@ export function navigationGrid() {
               continue
           }
           if (cellCost(id, cells(n), k) && (!landing || clearLanding(id))) {
-            min = d
-            best = id
+            const shut = skip && pocket(id)
+            if (shut) {
+              shut.forEach((other) => skip.add(other))
+              continue
+            }
+            if (crossesWall([x, z], point(id))) {
+              if (d < across) {
+                across = d
+                beyond = id
+              }
+            } else if (d < across + 3) {
+              min = d
+              best = id
+            }
           }
         }
-    return best
+    return best < 0 ? beyond : best
   }
   function openDiagonal(a: number, b: number) {
     if (!narrow.has(a) || !narrow.has(b)) return false
@@ -206,6 +234,23 @@ export function navigationGrid() {
     return true
   }
 
+  // The few cells between a garden wall and a parked car, or in a small front
+  // garden, can be cut off although a walker still fits through. List them if
+  // they are no more than a pocket.
+  function pocket(from: number) {
+    if (from >= count || !besideWall(point(from))) return
+    const seen = new Set([from])
+    for (const id of seen) {
+      if (seen.size > 40) return
+      edges.forEach((edge, dir) => {
+        const to = id + edge
+        if (seen.has(to) || (dir > 3 && !openDiagonal(id, to))) return
+        if (cellCost(to, cells(tile(to)), index(to))) seen.add(to)
+      })
+    }
+    return seen
+  }
+
   // The map replans every few metres. Reuse the remaining turns only when
   // the walker is on a cell of the very same route, never across a wall.
   let lastDestination = -1
@@ -219,6 +264,17 @@ export function navigationGrid() {
     const src = snap(start, false, fromY),
       dest = snap(end, false, toY)
     if (src < 0 || dest < 0) return []
+    const path = search(start, end, src, dest)
+    if (path.length) return path
+    // Leave out a pocket at either end and try the next cell once.
+    const [a, b] = [[start, src, fromY] as const, [end, dest, toY] as const].map(([pin, id, y]) => {
+      const shut = pocket(id)
+      const next = shut ? snap(pin, false, y, shut) : id
+      return next < 0 || Math.hypot(point(next)[0] - pin[0], point(next)[1] - pin[1]) > 5 ? id : next
+    })
+    return a === src && b === dest ? path : search(start, end, a, b)
+  }
+  function search(start: Vec2, end: Vec2, src: number, dest: number): Vec2[] {
     if (dest === lastDestination && remaining.has(src)) return tail(start, src)
     const pages: Scratch[] = new Array(cols * rows)
     let used = 0
@@ -233,6 +289,7 @@ export function navigationGrid() {
       const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area), costs }
       buffer.costs = costs
       buffer.levels = levels(physical)
+      buffer.gate = gateTiles.has(physical)
       // Keep a bounded pool between requests. Large one-off detours can release their memory.
       if (used < 256) scratch[used] = buffer
       used++
@@ -310,7 +367,7 @@ export function navigationGrid() {
           while (!at) at = queue.get(++next)
           const id = at.pop()!
           if (!at.length) queue.delete(next)
-          const { score, prev, levels: from } = page(id),
+          const { score, prev, levels: from, gate } = page(id),
             j = index(id)
           const g = score[j]
           if (g < 0) continue
@@ -343,6 +400,14 @@ export function navigationGrid() {
             }
             const cost = cellCost(to, neighbour.costs, k)
             if (!cost) continue
+            // A cell moved onto the line of a gate can face its neighbour
+            // across the post or the wall beside it.
+            if (
+              (gate || neighbour.gate) &&
+              (centres.has(base) || centres.has(to)) &&
+              crossesWall(point(base), point(to))
+            )
+              continue
             // A settled cardinal still counts as open for the diagonals.
             if (dir < 4) open |= 1 << dir
             const other = neighbour.score[k] !== maxScore && Boolean(neighbour.prev[k] & 8) !== reverse
