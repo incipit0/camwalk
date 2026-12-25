@@ -14,6 +14,7 @@ import {
   type Point,
 } from '../life/vehiclePanels'
 import { burleighStands, parkedCars } from './parkingPlan'
+import { paintVerge } from './verges'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -103,6 +104,8 @@ for (const car of parkedCars) {
   byWay.get(car.way)!.push(car)
 }
 export function streetParking(k: Kit, id: string, index: number) {
+  // The verge is anchored to the same stretch of the road.
+  paintVerge(k, id, index)
   const cars = byWay.get(id)
   if (!cars) return
   for (const car of cars) if (car.segment === index) parkedCar(k, car)

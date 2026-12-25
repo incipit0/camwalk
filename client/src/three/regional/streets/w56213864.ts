@@ -32,6 +32,39 @@ const brick = 'brick:#6f4e42'
 const plain = (colour: `render:#${string}`) => ({ wall: colour, upper: colour, quoins: colour })
 
 export default {
+  // Limes on both verges, 6.4 m from the middle of the road. The survey shows
+  // where they stand. In its bare crowns the thin ones read too low. Those are
+  // drawn 9.5 m high, and the first two on each side follow photographs:
+  // https://www.geograph.org.uk/photo/7781379 (25 May 2024, east side)
+  // https://www.geograph.org.uk/photo/7321153 (25 October 2022, west side)
+  // The survey also has a dense tree in a garden on each side, which are left out.
+  trees: [
+    [2, 56.8, 6.4, 11],
+    [2, 25.3, 6.4, 9.5],
+    [1, 182.1, 6.4, 9.5],
+    [1, 146.6, 6.4, 9.5],
+    [1, 115.1, 6.4, 9.5],
+    [1, 77.1, 6.4, 9.5],
+    [1, 43.1, 6.4, 9.5],
+    [1, 12.6, 6.4, 11.5],
+    [0, 150.1, 6.4, 9.5],
+    [0, 122.1, 6.4, 9.5],
+    [0, 93.1, 6.4, 9.5],
+    [0, 42.1, 6.4, 9.5],
+    [0, 12.1, 6.4, 9.5],
+    [2, 41.8, -6.4, 11],
+    [2, 5.8, -6.4, 11],
+    [1, 162.1, -6.4, 12.5],
+    [1, 129.1, -6.4, 10.5],
+    [1, 58.1, -6.4, 9.5],
+    [1, 25.1, -6.4, 9.5],
+    [0, 169.6, -6.4, 13],
+    [0, 138.6, -6.4, 10.5],
+    [0, 111.1, -6.4, 11.5],
+    [0, 70.1, -6.4, 9.5],
+    [0, 55.1, -6.4, 9.5],
+    [0, 25.6, -6.4, 9.5],
+  ],
   homes: [
     // The top of the road. New flats, one block over two outlines on the site of an older pair.
     // https://www.geograph.org.uk/photo/7649535 (12 November 2023). Heights and
@@ -571,9 +604,10 @@ export default {
       ],
     },
     // The outline runs 7 m out into the front garden, which the kit can only
-    // draw as a low walled lawn. The house behind it has a red-brick front wing
+    // draw as a low bank of grass. The house behind it has a red-brick front wing
     // and white sides, matched to photo 8216289 by position alone. The plan is
-    // read from the back garden, so the street front is the first rear wing.
+    // read from the back garden, so the street front is the first rear wing. The
+    // photo also shows the brown frames and eaves.
     {
       type: 'detached',
       homes: [
@@ -590,6 +624,8 @@ export default {
             cover: 'plain:#52473f',
             crest: '#52473f',
             frame: '#54443a',
+            trim: '#54443a',
+            gutter: '#3a302a',
             bay: false,
             porch: 'none',
             stack: 'none',
@@ -617,7 +653,7 @@ export default {
                   },
                 },
               ],
-              [9, { eaves: 0.6, wall: 'render:#e4e2da', cover: 'felt:#2c3420', walls: { rear: {} } }],
+              [9, { eaves: 0.51, wall: 'board:#4c5a2e', cover: 'felt:#4c5a2e', walls: { rear: {} } }],
             ],
           },
         ],
