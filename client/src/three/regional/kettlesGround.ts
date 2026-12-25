@@ -10,6 +10,7 @@ import { length, yawOf } from '../streetPlan'
 const red = 'herringbone:#b58d78',
   stock = 'stock:#cbbf9f',
   cap = 'stock:#aa9d81',
+  slab = 'flags:#e3dacc',
   iron = 'metal:#202224'
 
 export const visitorYard: Vec2[] = [
@@ -60,33 +61,58 @@ export function yardGround(k: Kit) {
         if (up > 0) k.tri(a, b, c, red)
         else k.tri(a, c, b, red)
       }
+    // Bricks run round the foot of the planter to the cottage wall.
+    k.convexGround(
+      [
+        [-224.3, -769.9],
+        [-224.6, -768.4],
+        [-225.8, -768.4],
+        [-227.7, -769.1],
+        [-227.5, -769.6],
+        [-225.2, -770.2],
+      ],
+      -0.034,
+      red
+    )
+    // Slabs close the joints where the steps meet the two paths.
+    for (const [x, z] of [
+      [-225.2, -770.2],
+      [-227.6, -769.5],
+    ])
+      k.convexGround(
+        Array.from({ length: 8 }, (_, i): Vec2 => {
+          const angle = (-i * Math.PI) / 4
+          return [x + 0.84 * Math.cos(angle), z + 0.84 * Math.sin(angle)]
+        }),
+        -0.028,
+        slab
+      )
     for (let i = 1; i < gardenWall.length; i++) low(k, gardenWall[i - 1], gardenWall[i], 0.55)
     planter(k)
   })
 }
 
-// Brick planter with the old fig. The steps beside it are left out, because
-// the shared ground hardly rises between the yard and the House.
+// Brick planter with the old fig, fitted between the cottage wall and the
+// mapped steps. The treads are left out, because the shared ground hardly
+// rises between the yard and the House.
+export const figPlanter: Vec2[] = [
+  [-225.2, -768.1],
+  [-224.5, -769.2],
+  [-226.6, -768.6],
+]
 function planter(k: Kit) {
-  const p: Vec2[] = [
-    [-225.2, -768.1],
-    [-224.5, -769.35],
-    [-226.6, -769.95],
-    [-227.35, -769.3],
-  ]
+  const p = figPlanter
   for (let i = 1; i < p.length; i++) low(k, p[i - 1], p[i], 0.8)
   k.convexGround(
     [
-      [-225.7, -768.55],
-      [-227.2, -769.15],
-      [-226.55, -769.75],
-      [-224.75, -769.25],
-      [-225.3, -768.25],
+      [-225.25, -768.15],
+      [-226.55, -768.62],
+      [-224.65, -769.15],
     ],
     0.66,
     '#4d4031'
   )
-  k.at(-225.9, 0.62, -769.05, 0.3, () => {
+  k.at(-225.3, 0.62, -768.72, 0.3, () => {
     const bark = '#8b8174'
     for (const [x, y, z, X, Y, Z, r] of [
       [0, 0, 0, -0.45, 0.75, 0.1, 0.06],
@@ -103,7 +129,7 @@ function planter(k: Kit) {
       const a = i * 2.4,
         r = 0.3 + 0.045 * i
       k.at(0, 0, 0, a, () =>
-        spray(k, 0.08 * Math.sin(i * 5), 0.75 + 1.25 * ((i * 0.618) % 1), Math.min(r, 1.05) - 0.3, 0.5)
+        spray(k, 0.08 * Math.sin(i * 5), 0.75 + 1.25 * ((i * 0.618) % 1), Math.min(r, 0.85) - 0.3, 0.5)
       )
     }
   })

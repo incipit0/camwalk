@@ -170,6 +170,20 @@ function surfaces(k: Kit) {
     -0.04,
     'aggregate:#bd9a72'
   )
+  // Flags join the end of the path to the step of the south porch.
+  pave(
+    k,
+    [
+      [-181.2, -789.5],
+      [-180.5, -788.6],
+      [-179, -789.2],
+      [-177.7, -789.6],
+      [-178.6, -790.6],
+      [-179.3, -791],
+    ],
+    -0.05,
+    'pavement:#dbd6cb'
+  )
   // The pavement reaches the wall on every side of the junction.
   const line = [...castleStreetWall, ...chestertonLaneWall, ...eastWall.slice(1)]
   kerbside(k, line, ['w148815865', 'w431083496', 'w70296974', 'w1447826191'])

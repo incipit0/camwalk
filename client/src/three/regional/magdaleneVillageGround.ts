@@ -180,8 +180,8 @@ export function malloryGround(k: Kit) {
 /** Open leaves of the village gate, folded against the walls. */
 export const villageGates: [Vec2, Vec2][] = [
   [
-    [-139.65, -710.35],
-    [-141, -708.95],
+    [-139.52, -710.24],
+    [-140.88, -708.83],
   ],
   [
     [-142, -710.45],
@@ -204,8 +204,8 @@ export function villageGate(k: Kit) {
       })
     }
     for (const [x, z] of [villageGates[0][0], villageGates[1][1]]) {
-      k.box(x, 1.1, z, 0.14, 2.4, 0.14, iron, 0, -0.8)
-      k.cyl(x, 2.38, z, 0.01, 0.1, 0.18, iron, 4)
+      k.box(x, 1.1, z, 0.1, 2.4, 0.1, iron, 0, -0.8)
+      k.cyl(x, 2.38, z, 0.01, 0.07, 0.18, iron, 4)
     }
   })
 }

@@ -29,12 +29,13 @@ export function pave(k: Kit, ring: Vec2[], y: number, tint: string) {
       const uv = ([x, , z]: Point): Vec2 => [x * grain, -z * grain]
       const lay = (p: Point, q: Point, r: Point) =>
         k.tri(p, q, r, tint, tint === cobble ? [p, q, r].map(uv) : undefined)
-      const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
-      if (up > 0) lay(a, b, c)
+      if (rise(a, b, c) > 0) lay(a, b, c)
       else lay(a, c, b)
     }
   })
 }
+
+const rise = (a: Point, b: Point, c: Point) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
 
 type Ray = { from: Vec2; out: Vec2; along: number; depth: number }
 // Look out from a wall towards the street and stop just under the back of the
@@ -108,17 +109,19 @@ export function kerbside(k: Kit, line: Vec2[], ids: string[], tint = flags, limi
         q: Point = [b.from[0], y, b.from[1]],
         r = end(b),
         s = end(a)
-      if (length(a.from, b.from) > 1e-6)
+      // Rays cross at an inside corner. The faces around the fold cover it.
+      if (length(a.from, b.from) > 1e-6 && rise(p, r, q) > 0)
         k.tri(p, r, q, tint, [
           [a.along, 0],
           [b.along, b.depth],
           [b.along, 0],
         ])
-      k.tri(p, s, r, tint, [
-        [a.along, 0],
-        [a.along, a.depth],
-        [b.along, b.depth],
-      ])
+      if (rise(p, s, r) > 0)
+        k.tri(p, s, r, tint, [
+          [a.along, 0],
+          [a.along, a.depth],
+          [b.along, b.depth],
+        ])
     }
   })
 }
