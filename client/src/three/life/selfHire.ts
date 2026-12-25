@@ -105,6 +105,24 @@ export function puntMode(p: Pose, fleet?: HireFleetState) {
 
 export type PuntMode = ReturnType<typeof puntMode>
 
+export function puntAtRest(b: PuntPose, fleet?: HireFleetState) {
+  const hull = fleet?.hulls[b.id]
+  return Math.abs(b.speed) <= 0.15 && (!hull?.driver || hull.driver === fleet?.me)
+}
+
+export function canMoorByBank(
+  p: Pose,
+  b: PuntPose,
+  reachesShore: (from: Pick<Pose, 'x' | 'y' | 'z'>) => boolean
+) {
+  const from = { ...p }
+  for (const z of [till.z, -3.35, 0, 3.35]) {
+    stand(from, b, 0, z)
+    if (reachesShore(from)) return true
+  }
+  return false
+}
+
 function releasePole(p: Pose, b: PuntPose) {
   b.control = false
   b.speed = b.drive = b.steer = b.phase = b.stroke = 0

@@ -219,6 +219,7 @@ export function World({
   const [touchAim, setTouchAim] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   const [target, show] = useState<Place>()
   const [deck, onDeck] = useState<PuntMode>()
+  const [shoreJump, onShoreJump] = useState(false)
   const fleet = useMemo(() => hireFleet(me.id), [me.id])
   useEffect(() => {
     socket.on('fleet', fleet.sync)
@@ -284,6 +285,7 @@ export function World({
           walkingSpeed={preferences.walkingSpeed}
           fleet={fleet}
           onDeck={onDeck}
+          onShoreJump={onShoreJump}
           notify={notify}
           pipGaze={pipGaze}
           {...{ socket, pose, pad, lock, learn, show, localMove, blinks }}
@@ -345,7 +347,18 @@ export function World({
             </button>
             {deck ? (
               <div className="punt-tip control-tip" role="status">
-                {deck === 'launch' ? (
+                {shoreJump ? (
+                  gamepadLayout ? (
+                    <div className="punt-jump-tip">
+                      <ControllerButton layout={gamepadLayout} face="bottom" /> Jump ashore
+                    </div>
+                  ) : (
+                    <>
+                      <span>Space to jump ashore</span>
+                      <span>Tap jump to go ashore</span>
+                    </>
+                  )
+                ) : deck === 'launch' ? (
                   gamepadLayout ? (
                     'Pull the left stick down to back out of the berth'
                   ) : (
@@ -374,7 +387,7 @@ export function World({
                 ) : deck === 'bow' ? (
                   'Walk past the seats to take control'
                 ) : deck === 'till' ? (
-                  'Return to your berth to step ashore'
+                  'Moor beside a reachable bank or return to your berth'
                 ) : (
                   'Walk to the rear deck to take control'
                 )}
@@ -408,10 +421,10 @@ export function World({
           >
             <span />
           </div>
-          {!deck && (
+          {(!deck || shoreJump) && (
             <button
               className="tool jump"
-              title="Jump"
+              title={shoreJump ? 'Jump ashore' : 'Jump'}
               onPointerDown={() => {
                 pad.current.jump = true
               }}

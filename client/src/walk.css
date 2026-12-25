@@ -902,8 +902,13 @@
   display: block;
   text-align: center;
 }
-.punt-tip span:last-child {
+.punt-tip > span:last-child {
   display: none;
+}
+.punt-jump-tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 @media (max-width: 650px), (pointer: coarse) {
   .world .punt-tip {
@@ -917,11 +922,11 @@
   }
 }
 @media (pointer: coarse) {
-  .punt-tip span:first-child,
+  .punt-tip > span:first-child,
   .punt-action kbd {
     display: none;
   }
-  .punt-tip span:last-child {
+  .punt-tip > span:last-child {
     display: inline;
   }
   .world .punt-action {

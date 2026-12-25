@@ -161,9 +161,13 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   const ground = terrainMesh(true, fields)
   const p = meshBuffer(Float32Array, ground.vertices),
     faces = meshBuffer(Uint32Array, ground.indices)
-  function quadFaces(a: number, b: number, c: number, d: number) {
-    faces.push(a, b, c)
-    faces.push(a, c, d)
+  const bankVertices = meshBuffer(Float32Array, new Float32Array(0))
+  const bankFaces = meshBuffer(Uint32Array, new Uint32Array(0))
+  const cityMesh = { points: p, indices: faces }
+  const bankMesh = fields ? { points: bankVertices, indices: bankFaces } : cityMesh
+  function quadFaces(a: number, b: number, c: number, d: number, indices = faces) {
+    indices.push(a, b, c)
+    indices.push(a, c, d)
   }
   function quad(a: Vec2, b: Vec2, c: Vec2, d: Vec2, lo: number, hi: number) {
     const n = p.length / 3
@@ -182,19 +186,36 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     p.push(a[0], h, a[1])
     quadFaces(n, n + 1, n + 2, n + 3)
   }
+  function landingGuard(a: Vec2, b: Vec2, height: number) {
+    if (length(a, b) <= 0.004) return
+    const { points, indices } = bankMesh
+    const n = points.length / 3
+    points.push(a[0], -0.25, a[1])
+    points.push(b[0], -0.25, b[1])
+    points.push(b[0], height, b[1])
+    points.push(a[0], height, a[1])
+    quadFaces(n, n + 1, n + 2, n + 3, indices)
+  }
   // Keep the bottom buried along rising streets. Split long fences so
   // they follow a change of grade between their mapped endpoints.
-  function wall(a: Vec2, b: Vec2, h: number, base = -0.25, spacing: number | 'terrain' = 8) {
+  function wall(
+    a: Vec2,
+    b: Vec2,
+    h: number,
+    base = -0.25,
+    spacing: number | 'terrain' = 8,
+    { points, indices } = cityMesh
+  ) {
     const len = length(a, b)
     if (len <= 0.004) return
     function post(t: number) {
       const x = a[0] + (b[0] - a[0]) * t
       const z = a[1] + (b[1] - a[1]) * t
       const y = terrainHeight(x, z)
-      const n = p.length / 3
-      p.push(x, y + base, z)
-      p.push(x, y + h, z)
-      if (t > 0) quadFaces(n - 2, n, n + 1, n - 1)
+      const n = points.length / 3
+      points.push(x, y + base, z)
+      points.push(x, y + h, z)
+      if (t > 0) quadFaces(n - 2, n, n + 1, n - 1, indices)
     }
     post(0)
     if (spacing === 'terrain') {
@@ -607,7 +628,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   }
   function bank(a: Vec2, b: Vec2) {
     if (length(a, b) <= 0.004) return
-    wall(a, b, 1.5)
+    wall(a, b, 1.5, -0.25, 8, bankMesh)
     // A running jump can carry beyond the last tread before landing.
     // Continue the same controller-only guard over the adjoining bank.
     for (const { foot, top } of wetSteps) {
@@ -698,7 +719,8 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   millRail(millPoint(0, 0), left(0))
   millRail(right(0), millPoint(end, 0))
   for (const a of [0, end]) millRail(millPoint(a, 0), millPoint(a, edge))
-  millRail(millPoint(0, edge), millPoint(end, edge))
+  landingGuard(millPoint(0, edge), millPoint(end, edge), 1.6)
+  guardWall(millPoint(0, edge), millPoint(end, edge), guard, 1.6)
 
   // The pub doorway stays at street level. The lower paved terrace
   // bridges the turn from the foot of the stairs onto the timber.
@@ -728,9 +750,10 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     )
   }
   absoluteWall(dockPoint(dock.left, -dock.edge), dockPoint(dock.left, dock.edge), 1.6)
-  absoluteWall(dockPoint(dock.left, dock.edge), dockPoint(dock.right, dock.edge), 1.6)
+  absoluteWall(dockPoint(dock.left, dock.edge), dockPoint(dock.corner, dock.edge), 1.6)
+  landingGuard(dockPoint(dock.corner, dock.edge), dockPoint(dock.right, dock.edge), 1.6)
   absoluteWall(dockPoint(dock.right, dock.edge), dockPoint(dock.right, dock.apron), 1.6)
-  southLanding(quad, absoluteWall)
+  southLanding(quad, landingGuard)
   // A level foundation for each rigid object. Reuse the vertices down
   // both sides of each segment for the many posts and tree trunks.
   const unit = Array.from({ length: 10 }, (_, i) => [Math.sin(0.2 * Math.PI * i), Math.cos(0.2 * Math.PI * i)])
@@ -765,7 +788,13 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       k = p.vertex(c)
     if (i !== j && j !== k && k !== i) faces.push(i, j, k)
   })
-  return { vertices: p.finish(), indices: faces.finish(), stairGuards }
+  return {
+    vertices: p.finish(),
+    indices: faces.finish(),
+    stairGuards,
+    bankVertices: bankVertices.finish(),
+    bankIndices: bankFaces.finish(),
+  }
 }
 
 // Rapier copies the fixed city into WASM. Its descriptor would otherwise
@@ -795,11 +824,18 @@ function releaseCityBuffers(mesh: Rapier.TriMesh) {
   }
 }
 
+// Keep the virtual water barrier active for walking and camera queries.
+// Shore jumps sweep the real banks, decks, walls and rails separately.
+const riverGuards = new WeakMap<Rapier.World, number>()
+export function isRiverGuard(world: Rapier.World, collider: Rapier.Collider) {
+  return riverGuards.get(world) === collider.handle
+}
+
 // Install exactly the same fixed surfaces in the game and the walk audits.
 // Keep mesh preparation separate from Rapier installation for startup timings.
 export function cityCollision() {
   const fields: TerrainField[] = []
-  const { vertices, indices, stairGuards } = collisionTrimesh(fields)
+  const { vertices, indices, stairGuards, bankVertices, bankIndices } = collisionTrimesh(fields)
   return {
     attach(world: Rapier.World, rapier: typeof Rapier, body?: Rapier.RigidBody) {
       // Static scenery needs no mass or inertia integration.
@@ -807,6 +843,11 @@ export function cityCollision() {
       if (city.shape instanceof rapier.TriMesh) releaseCityBuffers(city.shape)
       for (const field of fields) world.createCollider(fieldDescriptor(rapier, field), body)
       addNearGround(world, homeGround(world, rapier, body))
+      const bank = world.createCollider(
+        rapier.ColliderDesc.trimesh(bankVertices, bankIndices).setDensity(0),
+        body
+      )
+      riverGuards.set(world, bank.handle)
       // The character controller queries sensors. The camera arm
       // ignores them, keeping the view over the handrail clear.
       if (stairGuards.length) {

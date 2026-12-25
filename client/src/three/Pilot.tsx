@@ -47,7 +47,8 @@ import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
 import { cameraArm, cameraRadius, sweepCamera } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
-import { puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
+import { canMoorByBank, puntAtRest, puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
+import { findPuntShore, shoreJumpPosition, shoreJumpSeconds } from './life/puntShore'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
 import {
   gamepadControls,
@@ -88,6 +89,7 @@ export type PilotProps = {
   show: (p?: Place) => void
   fleet: HireFleetState
   onDeck: (mode: PuntMode) => void
+  onShoreJump: (available: boolean) => void
   sensitivity: number
   lock: (state: MouseCapture) => void
   learn: (control: MouseControl) => void
@@ -177,6 +179,18 @@ export function Pilot(props: PilotProps) {
   const body = useRef<RapierRigidBody>(null)
   const collider = useRef<RapierCollider>(null)
   const { world, rapier } = useRapier()
+  const shoreCheck = useRef<{
+    boat: NonNullable<Pose['punt']>
+    control: boolean
+    until: number
+    available: boolean
+  }>()
+  const shorePrompt = useRef(false)
+  const shoreJump = useRef<{
+    from: Pick<Pose, 'x' | 'y' | 'z'>
+    to: Pick<Pose, 'x' | 'y' | 'z'>
+    elapsed: number
+  }>()
   const [interactions] = useState(interactionTargets)
   const [start] = useState<[number, number, number]>(() => [
     pose.current.x,
@@ -444,6 +458,8 @@ export function Pilot(props: PilotProps) {
       keys.current.delete(e.code)
     }
     const warp = (position: Pose) => {
+      shoreJump.current = undefined
+      shoreCheck.current = undefined
       setZoom(1)
       cancel.current = current.current.travel?.id
       pose.current = samplePose(position)
@@ -655,6 +671,18 @@ export function Pilot(props: PilotProps) {
         1.39
       )
     }
+    const crossing = shoreJump.current
+    if (crossing) {
+      crossing.elapsed += world.timestep
+      const progress = Math.min(1, crossing.elapsed / shoreJumpSeconds)
+      Object.assign(p, shoreJumpPosition(crossing.from, crossing.to, progress))
+      if (progress === 1) {
+        shoreJump.current = undefined
+        kcc.place(player, p)
+      }
+      controllerJump.current = pad.current.jump = false
+      return
+    }
     const now = performance.now()
     advanceCasts(now)
     if (pendingRizz.current.size) tryRizz(player, p, now)
@@ -791,6 +819,19 @@ export function Pilot(props: PilotProps) {
       }
     }
     if (p.seated && !p.punt) return
+    if (jump && p.punt && !p.punt.control && !p.seated && puntAtRest(p.punt, current.current.fleet)) {
+      const to = findPuntShore(world, rapier, p, player)
+      if (to) {
+        if (previous.current?.punt?.control) sendMove(p, now)
+        player.setEnabled(false)
+        const from = { x: p.x, y: p.y, z: p.z }
+        shoreJump.current = { from, to, elapsed: 0 }
+        p.punt = undefined
+        p.bodyYaw = Math.atan2(from.x - to.x, from.z - to.z)
+        controllerJump.current = pad.current.jump = false
+        return
+      }
+    }
     if (p.punt || !guide.current) {
       const state = updatePunt(p, dx, dz, f, s, world.timestep, current.current.fleet)
       if (state) {
@@ -880,7 +921,26 @@ export function Pilot(props: PilotProps) {
     aim.set(camera.position, forward)
     let best: Place | undefined
     let range = Infinity
-    const mode = puntMode(p, props.fleet)
+    let mode: PuntMode = puntMode(p, props.fleet)
+    const boat = p.punt
+    let shoreAvailable = false
+    if (boat && !p.seated && puntAtRest(boat, props.fleet) && (!boat.control || mode === 'helm')) {
+      const cached = shoreCheck.current
+      if (cached?.boat === boat && cached.control === boat.control && cached.until > now) {
+        shoreAvailable = cached.available
+      } else {
+        const reachesShore = (from: Pick<Pose, 'x' | 'y' | 'z'>) =>
+          !!findPuntShore(world, rapier, from, body.current ?? undefined)
+        shoreAvailable = boat.control ? canMoorByBank(p, boat, reachesShore) : reachesShore(p)
+        shoreCheck.current = { boat, control: boat.control, until: now + 240, available: shoreAvailable }
+      }
+    } else shoreCheck.current = undefined
+    if (boat?.control && shoreAvailable) mode = 'moor'
+    const canJumpAshore = !!boat && !boat.control && shoreAvailable
+    if (canJumpAshore !== shorePrompt.current) {
+      shorePrompt.current = canJumpAshore
+      props.onShoreJump(canJumpAshore)
+    }
     if (mode !== deck.current) {
       deck.current = mode
       props.onDeck(mode)
@@ -889,7 +949,7 @@ export function Pilot(props: PilotProps) {
     else if (mode === 'helm' || mode === 'launch') best = release
     else if (mode === 'moor') best = tieUp
     else if (mode === 'sit') best = sit
-    if (!mode)
+    if (!mode && !shoreJump.current)
       for (const place of interactions) {
         const id = place.action
         if (
