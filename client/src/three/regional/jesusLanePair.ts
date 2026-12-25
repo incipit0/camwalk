@@ -123,9 +123,9 @@ function entrance(k: Kit, x: number, n: number) {
 function area(k: Kit, w: number, door: number, east: boolean) {
   const kerb = 0.4
   const gap = 0.62
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const top = threshold - i * 0.18,
-      z = 0.14 + i * 0.3
+      z = 0.14 + i * 0.25
     k.box(door, (top - 0.2) / 2, z, 1.2, top + 0.2, 0.34, i % 2 ? 'stone:#a49a88' : 'stone:#aba08d')
     k.box(door, top - 0.012, z + 0.02, 1.24, 0.05, 0.34, 'stone:#bdb29d')
   }
