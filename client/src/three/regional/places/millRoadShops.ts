@@ -1341,11 +1341,11 @@ const bend = ([s, r]: Vec2, size: number, across: 1 | -1): Vec2[] =>
 const kerbs = {
   campbellWest: [
     ...on(campbell, [[2.86, 5.84], [2.92, 4.4], ...bend([5.45, 4.4], 2.5, 1), [5.45, 1.9], [12.4, 1.9]]),
-    onward(0, 2.95),
+    onward(0, 1.95),
   ],
   campbellEast: [
     ...on(campbell, [[2.93, -5.83], [2.93, -4.9], ...bend([5.45, -4.9], 2.5, -1), [5.45, -2.4], [12, -2.4]]),
-    onward(0, -2.95),
+    onward(0, -2.8),
   ],
   stockwellWest: [
     ...on(stockwell, [
@@ -1365,6 +1365,7 @@ const kerbs = {
       [14.65, 2.95],
       [1.5, 2.95],
     ]),
+    stock(114.9, 2.95),
   ],
 }
 /** A line moved sideways, to its right, sharing the mitre at each bend. */
@@ -1426,7 +1427,7 @@ function* mouths(k: Kit) {
   // Granite setts between the kerbs of Campbell Street, from the edge of Mill Road
   pave(k, [...ce.slice(1), ...cw.slice(1).reverse()], tar, 'setts:#beb5a8')
   yield
-  pave(k, [...sw.slice(1), stock(114.9, 2.95), ...se.slice(1).reverse()], tar, asphalt)
+  pave(k, [...sw.slice(1), ...se.slice(1).reverse()], tar, asphalt)
   yield
   pave(
     k,
@@ -1477,6 +1478,7 @@ function* mouths(k: Kit) {
     k,
     [
       ...se,
+      stock(114.9, 4.5),
       ...on(stockwell, [
         [1.5, 4.5],
         [10.1, 4.44],
@@ -1487,18 +1489,6 @@ function* mouths(k: Kit) {
     flags
   )
   terrain(k, () => {
-    // The next length falls to the crossing here, so rise again from it.
-    between(
-      k,
-      [stock(114.9, 2.95), stock(114.9, 4.5)],
-      on(stockwell, [
-        [1.5, 2.95],
-        [1.5, 4.5],
-      ]),
-      -0.032,
-      path,
-      flags
-    )
     // Ease down to the private paving in front of the shops.
     for (const [at, line, next] of [
       [
@@ -1550,10 +1540,16 @@ function* mouths(k: Kit) {
       [inner(ce, 2), -1],
     ] as const)
       between(k, line, shifted(line, -hand * 0.2), tar + 0.004, tar + 0.004, 'setts:#a59c90')
-    doubleYellow(k, inner(cw, 2), 1)
-    doubleYellow(k, inner(ce, 2), -1)
-    doubleYellow(k, inner(sw, 2), 1)
-    doubleYellow(k, inner(se, 2), -1)
+    // The lines run past the joins to the straight kerbs of ./stockwellStreet.ts.
+    const beyond = (at: Street, ...line: Vec2[]) => on(at, line)
+    doubleYellow(k, [...inner(cw, 2), ...beyond(onward, [3, 2], [4, 2])], 1)
+    doubleYellow(k, [...inner(ce, 2), ...beyond(onward, [3, -3.2], [4, -3.2])], -1)
+    doubleYellow(k, [...inner(sw, 2), ...beyond(stock, [110, -1.45], [106, -1.45])], 1)
+    doubleYellow(
+      k,
+      [...inner(se, 2), ...beyond(stock, [112, 2.95], [110, 2.8], [107, 2.15], [106, 2.075])],
+      -1
+    )
   })
   yield
   terrain(k, () => {
@@ -1641,7 +1637,7 @@ function* courts(k: Kit) {
       [6.2, 2.55],
       [6.2, 0.04],
     ]),
-    0.004,
+    0.012,
     'grass:#6f9c55'
   )
   yield

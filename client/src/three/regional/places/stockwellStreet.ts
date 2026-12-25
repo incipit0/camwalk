@@ -897,7 +897,7 @@ function* stockwell(k: Kit) {
     )
     for (const [from, to] of [
       [7.5, drive[0]],
-      [drive[1], 113.4],
+      [drive[1], 114.9],
     ])
       lay(
         k,
@@ -908,21 +908,6 @@ function* stockwell(k: Kit) {
         path,
         walk
       )
-    // Fall to the lowered pavement at Mill Road
-    between(
-      k,
-      ring(stock, [
-        [113.4, 2.94],
-        [113.4, 4.52],
-      ]),
-      ring(stock, [
-        [114.9, 2.94],
-        [114.9, 4.5],
-      ]),
-      path,
-      -0.032,
-      walk
-    )
   })
   yield
   terrain(k, () => {
@@ -932,13 +917,14 @@ function* stockwell(k: Kit) {
       stations(from, to, eastKerb).map((s) => stock(s, read(eastKerb, s)))
     kerbs(k, [...ring(stock, north.slice(0, -1)), ...up(7.5, drive[0])])
     kerbs(k, up(drive[0], drive[1]), -0.002)
-    kerbs(k, up(drive[1], 113.4))
+    kerbs(k, up(drive[1], 114.9))
   })
   yield
   terrain(k, () => {
     doubleYellow(k, [...ring(stock, north.slice(1)), ...ring(stock, [[21, 3.6]])])
     doubleYellow(k, [stock(10.4, -1.45), ...ring(stock, west)])
-    const far = stations(90, 112, westKerb, eastKerb)
+    // ./millRoadShops.ts carries these on round both corners of Mill Road.
+    const far = stations(90, 106, westKerb, eastKerb)
     doubleYellow(
       k,
       far.map((s) => stock(s, read(eastKerb, s)))
@@ -1103,25 +1089,6 @@ function* closure(k: Kit) {
       0.004,
       walk
     )
-    // Where the footways of the two parts of Campbell Street meet
-    for (const [r, R] of [
-      [-5.4, -2.95],
-      [2.95, 5.5],
-    ])
-      between(
-        k,
-        ring(camp, [
-          [-0.7, r],
-          [0.05, r],
-        ]),
-        ring(camp, [
-          [-0.7, R],
-          [0.05, R],
-        ]),
-        -0.03,
-        -0.03,
-        walk
-      )
   })
   yield
   for (const [[s, S], [r, R]] of planters) {
@@ -1223,12 +1190,12 @@ function planter(k: Kit, [s, S]: Vec2, [r, R]: Vec2) {
 }
 
 const campEast: Table = [
-    [0, -2.95],
+    [0, -2.8],
     [3, -3.2],
     [57.1, -3.2],
   ],
   campWest: Table = [
-    [0, 2.95],
+    [0, 1.95],
     [3, 2],
     [44.6, 2],
     [47.4, 5],
@@ -1300,11 +1267,11 @@ function* campbell(k: Kit) {
     )
     doubleYellow(
       k,
-      stations(1, 19, campWest).map((s) => camp(s, read(campWest, s)))
+      stations(4, 19, campWest).map((s) => camp(s, read(campWest, s)))
     )
     doubleYellow(
       k,
-      stations(1, 57.1, campEast)
+      stations(4, 57.1, campEast)
         .reverse()
         .map((s) => camp(s, read(campEast, s)))
     )
@@ -1341,16 +1308,6 @@ function* campbell(k: Kit) {
     const [x, z] = camp(s, r)
     terrain(k, () => k.at(x, 0, z, facing, () => k.box(0, h / 2 - 0.05, 0, 0.42, h + 0.1, w, 'enamel:#42584a')))
   }
-  // No through road
-  const [x, z] = camp(1.5, 3.5)
-  terrain(k, () =>
-    k.at(x, 0, z, yawOf(camp(0, 0), camp(0, 1)), () => {
-      k.cyl(0, 1.4, 0, 0.03, 0.03, 2.9, 'metal:#8d9292', 8)
-      k.box(0, 2.5, 0.045, 0.5, 0.5, 0.02, '#1c4f9c')
-      k.box(0, 2.42, 0.06, 0.1, 0.3, 0.012, '#f2f1ec')
-      k.box(0, 2.6, 0.06, 0.34, 0.1, 0.012, '#c2282d')
-    })
-  )
   yield
 }
 
