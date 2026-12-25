@@ -18,9 +18,9 @@ import {
 } from '../regional/millRoadWork'
 import type { BuildingDetail } from './types'
 
-// Mill Yard, 305 Mill Road, in line with the older shop. An arched timber
-// carriage door leads to the yard. The name in small metal letters over the
-// arch is the only lettering in the 2021 view.
+// Mill Yard, on the site of 305A Mill Road, in line with the older shop. An
+// arched timber carriage door leads to the yard. The name in small metal
+// letters over the arch is the only lettering in the 2021 view.
 // John Sutton, 21 August 2021, https://www.geograph.org.uk/photo/6938867
 // Planning report 16/1213/FUL describes two pitched dormers in front, a flat
 // roofed dormer behind and the two-storey rear wing.
@@ -39,7 +39,6 @@ const rise = (ridge - eaves) / top
 const model: BuildingDetail = {
   id: 'w690792120',
   name: 'Mill Yard',
-  aliases: ['305 Mill Road'],
   view: [2334.2, 798.9, 2331.4, 788.5, 3.6],
   wall: 'stock:#dccdb0',
   roof: 'slate:#565a5e',
@@ -126,7 +125,7 @@ const model: BuildingDetail = {
         )
       }
       // Two-storey wing along the yard. It is missing from the map, so its
-      // outline is read from the 2022 surface.
+      // outline is read from the 2019 surface.
       const rearBrick = buff
       const { wing, end } = edges
       block(k, [...wing.u, ...wing.v], -0.12, wing.high, rearBrick, 'metal:#6e7276')

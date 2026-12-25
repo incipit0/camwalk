@@ -39,16 +39,16 @@ export const davison = {
   store: { u: [80, 81.7], v: [-26.46, -23.1], high: 2.78 } as Loose,
 }
 
-// Wing of Mill Yard, from the 2022 surface.
+// Wing of Mill Yard, from the 2019 surface.
 export const millYard = {
   front: (({ 3: a, 0: b }) => [a, b]) as Front,
   wing: { u: [0.95, 5.85], v: [10.78, 20.2], high: 5.9 } as Loose,
   end: { u: [-4.6, 6.2], v: [20.2, 25], high: 5.65 } as Loose,
 }
 
-// Low flat-roofed part between Vinery House and 2A Vinery Road. Its length
-// is the gap on the map. The depth and height follow the 2022 surface. The
-// front is set back a little, an estimate which keeps the mapped footway open.
+// Low flat-roofed part between Vinery House and 2A Vinery Road. Its length is
+// the gap on the map. The depth and height follow the 2019 surface. The front
+// is set back a little, an estimate which keeps the mapped footway open.
 export const vineryHouse = {
   front: (({ 3: a, 0: b }) => [a, b]) as Front,
   annexe: { u: [0.22, 3], v: [10.9, 14.8], high: 2.9 } as Loose,

@@ -3,7 +3,7 @@ import type { StreetStudy } from '../streetStudies'
 // North side of Marmora Road by the corner of Hobart Road.
 //
 // Measured: outlines, eaves, ridges, hipped ends, stacks and rear wings come
-// from the Environment Agency 1 m height survey of 2022.
+// from the Environment Agency 1 m height survey flown on 11 December 2019.
 //
 // Seen in https://www.geograph.org.uk/photo/5927749 of October 2018, looking
 // west: four rendered fronts under one brown roof, each with a tall splayed bay

@@ -3,11 +3,12 @@ import type { StreetStudy } from '../streetStudies'
 // Low bungalows beside the footpath at the north end of Hulatt Road, about
 // 200 m beyond the walk. They match the row in w27733871.ts.
 //
-// The Environment Agency height survey of 2022 gives the roofs. It shows a
-// shallow bay at the front and a small wing at the back every 8.3 m, so the
-// long outline holds four homes, each the width of the two single ones. No
-// photograph shows them. Brick, tiles, doors and windows follow the estate
-// further south (https://www.geograph.org.uk/photo/6674518, November 2020).
+// The Environment Agency height survey flown on 11 December 2019 gives the
+// roofs. It shows a shallow bay at the front and a small wing at the back every
+// 8.3 m, so the long outline holds four homes, each the width of the two single
+// ones. No photograph shows them. Brick, tiles, doors and windows follow the
+// estate further south
+// (https://www.geograph.org.uk/photo/6674518, November 2020).
 export default {
   homes: [
     {

@@ -36,7 +36,7 @@ import type { BuildingDetail } from './types'
 // Planning report 14/1496/FUL, March 2015.
 // https://democracy.cambridge.gov.uk/documents/s28148/141496FUL%20-%20Report.pdf
 // Windows were scaled along each wall from the 2018 view. Roof heights follow
-// the 2022 surface.
+// the 2019 surface.
 const west: Volume = { u0: -17.36, u1: -11, front: 1.17, rear: 10.56, eaves: 5.45, peak: [5.87, 5.87, 7.9] }
 const mid: Volume = {
   u0: -11,

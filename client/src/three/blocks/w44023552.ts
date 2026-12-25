@@ -32,8 +32,9 @@ import type { BuildingDetail } from './types'
 // Coleridge Community College, Radegund Road. Reported open on 5 November 1937
 // as two schools, boys and girls, which mirror each other about the clock tower.
 // https://capturingcambridge.org/coleridge/coleridge-county-school/
-// The positions of the windows were measured from these views, using the 2022
-// Environment Agency survey for the roof heights and the depth of the ranges:
+// The positions of the windows were measured from these views, using the
+// Environment Agency survey flown on 11 December 2019 for the roof heights and
+// the depth of the ranges:
 // https://www.geograph.org.uk/photo/5130499 (front, 25 September 2016)
 // https://www.geograph.org.uk/photo/6026734 (east end, 29 November 2015)
 // https://www.geograph.org.uk/photo/5609990 (from the east, 25 November 2017)

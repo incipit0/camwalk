@@ -30,7 +30,7 @@ import type { Scenery } from './scenery'
 // https://www.geograph.org.uk/photo/7781379 (25 May 2024, gable)
 // https://www.geograph.org.uk/photo/3813523 (11 January 2014, east side)
 // https://www.geograph.org.uk/photo/4942411 (19 February 2016, west end)
-// The ridge, both rear dormers and the four rear wings are read from the 2022
+// The ridge, both rear dormers and the four rear wings are read from the 2019
 // survey. Seven equal houses fit the window spacing in the photographs. Doors
 // behind the hedges and the windows at the back are estimates.
 const wide = 34.13 / 7

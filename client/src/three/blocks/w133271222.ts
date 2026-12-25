@@ -11,9 +11,9 @@ import type { BuildingDetail } from './types'
 // open carports. Hugh Venables photographed the row from both ends:
 // https://www.geograph.org.uk/photo/6744169 (24 June 2012, from the north)
 // https://www.geograph.org.uk/photo/7818870 (20 December 2017, from the south)
-// The 2022 survey gives one level roof at 5.3 m and the place and depth of
-// each set-back. The openings were scaled from the two views. The date of
-// the row was not found and the back is an estimate.
+// The 2019 survey gives one level roof at 5.3 m and the place and depth of each
+// set-back. The openings were scaled from the two views. The date of the row
+// was not found and the back is an estimate.
 const brick = coat('brick:#a96f55'),
   infill = coat('brick:#946a55')
 const board = '#5b5448',
@@ -347,7 +347,7 @@ function leanTo(k: Kit) {
 /**
  * Old garages with their end to the street: stained panels over a few courses of
  * brick, open fronts and one door hanging in its frame. Seen from the south in
- * 2017. The survey of 2022 gives their place and height. Five bays are an estimate.
+ * 2017. The survey of 2019 gives their place and height. Five bays are an estimate.
  */
 function garages(k: Kit, s: Site) {
   const [a, b, c, d] = oldGarages

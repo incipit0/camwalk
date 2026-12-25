@@ -4,7 +4,8 @@ import type { StreetStudy } from '../streetStudies'
 // the sheds of the gardens on Vinery Road.
 //
 // Roofs, stacks and rear wings are measured in the Environment Agency 1 m
-// height survey of 2022. Photo https://www.geograph.org.uk/photo/8248784
+// height survey flown on 11 December 2019. Photo
+// https://www.geograph.org.uk/photo/8248784
 // (2026-02-08) looks along the road from about (2257, 527). It shows the gable
 // of w430376542 in full and the fronts of all homes but w134019846 at an angle:
 // gault brick, slate, two narrow sashes, white bays with a parapet, round white

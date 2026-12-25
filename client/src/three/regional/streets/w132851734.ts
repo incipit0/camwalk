@@ -4,8 +4,8 @@ import type { StreetStudy } from '../streetStudies'
 // Montreal Square: the west side and the pair at its south-west corner. The
 // Cambridge Housing Society built these pairs in the late 1920s.
 //
-// Roofs and the low parts behind them are measured on the Environment Agency
-// 1 m height survey of 2022. The openings follow
+// Roofs and the low parts behind them are measured on the Environment Agency 1
+// m height survey flown on 11 December 2019. The openings follow
 // https://www.geograph.org.uk/photo/7620152 of October 2023, when the walls were
 // still yellow gault: no bays, two windows close together above each
 // ground-floor window, a tall and a small one in the flank, dark eaves and the

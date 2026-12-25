@@ -11,8 +11,8 @@ import type { BuildingDetail } from './types'
 // date unknown, uploaded in May 2020. It shows the brick, the white surround,
 // both notice boards, the rendered wall between two piers and the iron gate:
 // https://cambridgechristadelphians.org/wp-content/uploads/2020/05/cambridge-ecclesia.jpg
-// Eaves, ridge and plan follow the 2022 survey. Nothing above the door head,
-// on the sides or at the back is photographed, so those parts are estimates.
+// Eaves, ridge and plan follow the 2019 survey. Nothing above the door head, on
+// the sides or at the back is photographed, so those parts are estimates.
 const brick = coat('brick:#735245'),
   render = '#dddcd6'
 const white = '#e4e6e1',

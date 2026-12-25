@@ -17,9 +17,9 @@ import type { StreetStudy } from '../streetStudies'
 // its gate and the brown tiled roof of the bungalow over that wall.
 // https://capturingcambridge.org/?p=2953
 //
-// The Environment Agency survey of 2022 measures the roofs, the flat garages, the
-// two-storey wing at 94, the stores and the sheds. The council's site plan of 2023
-// has the same garages and the line of the walls.
+// The Environment Agency survey flown on 11 December 2019 measures the roofs, the
+// flat garages, the two-storey wing at 94, the stores and the sheds. The council's
+// site plan of 2023 has the same garages and the line of the walls.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
 // Hedges stand where the survey found them. The plan has the ends of the rear
 // gardens of 82 to 96 and 233 to 241, and the garages behind 56 to 60 stand at the

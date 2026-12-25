@@ -4,7 +4,7 @@ import type { StreetStudy } from '../streetStudies'
 // century by its look. It lies about 150 m beyond the walk.
 //
 // Roofs, garages and the large porch come from the Environment Agency 1 m height
-// survey of 2022. The bands, brown frames and tiled roofs are in
+// survey flown on 11 December 2019. The bands, brown frames and tiled roofs are in
 // https://www.geograph.org.uk/photo/6674527 (November 2020), with that porch at
 // the first house on the left. Another house there has a small gabled porch,
 // drawn here as a hood. Which of the others have one is an estimate. Door sides

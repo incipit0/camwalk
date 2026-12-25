@@ -5,7 +5,7 @@ import { boarding, hole, onSite, tiled, verge, wall } from '../regional/vineryWa
 import type { BuildingDetail } from './types'
 
 // The hut behind the hall, mapped as the Christadelphian Sunday School. No
-// photograph was found. The 2022 survey gives a long, nearly flat gable, 3.0 m
+// photograph was found. The 2019 survey gives a long, nearly flat gable, 3.0 m
 // at the eaves and 3.6 m at the ridge. Boarding, felt and openings are
 // estimates for a sectional hut of that shape.
 const paint = '#8a8069',

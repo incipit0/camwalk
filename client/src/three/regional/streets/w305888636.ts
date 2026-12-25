@@ -6,7 +6,8 @@ import type { StreetStudy } from '../streetStudies'
 // the drawings of March 2011 in planning report 11/1321/FUL:
 // https://democracy.cambridge.gov.uk/documents/s8885/11-1321-FUL%20Vinery%20Rd.pdf
 // Heights and the rear wings are measured on the Environment Agency 1 m height
-// survey of 2022, where the pair stands about 4 m W of its mapped outline.
+// survey flown on 11 December 2019, where the pair stands about 4 m W of its
+// mapped outline.
 //
 // Estimates: no photograph of the finished pair was found. Brick and slate
 // follow the front terrace. Door colours and gardens are estimates.

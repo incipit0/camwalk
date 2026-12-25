@@ -39,10 +39,10 @@ import {
 // https://www.geograph.org.uk/photo/7112953 (March 2022)
 // All three gables have a tall narrow window on each floor. The other gables
 // which stand free have them as an estimate. No outer wall of an end unit is
-// photographed, so those stay blank.
-// The Environment Agency survey of 2022 gives the roofs and the flat top of
-// the bridge at 5.1 m. The council's site plan of September 2023 shows the
-// stair, the store in its back corner and the numbers.
+// photographed, so those stay blank. The Environment Agency survey flown on 11
+// December 2019 gives the roofs and the flat top of the bridge at 5.1 m. The
+// council's site plan of September 2023 shows the stair, the store in its back
+// corner and the numbers.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf
 // The agent's photographs also show the back of a neighbouring block, where the
 // kitchens are. Doors and the brown screen behind the bridge are estimates.

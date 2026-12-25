@@ -2,14 +2,15 @@ import type { HomeChange, Wing } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
 // Vinery Road from Coldham's Lane to Mill Road, all homes from the north to the
-// south. The part from Romsey Road on has its own notes and finishes below. The flats, the Christadelphian hall and the hut on the east side
-// have models of their own.
+// south. The part from Romsey Road on has its own notes and finishes below. The
+// flats, the Christadelphian hall and the hut on the east side have models of
+// their own.
 //
 // Eaves, ridges, stacks, wings, dormers and the unmapped garages and sheds are
-// measured on the Environment Agency 1 m height survey of 2022. The terraces of
-// the east side read as one design: roof planes meet the front wall at 5.3 to
-// 5.5 m and the ridge at 7.6 m. Most outlines are too short, so the survey runs
-// up to 4.6 m past the south ends.
+// measured on the Environment Agency 1 m height survey flown on 11 December
+// 2019. The terraces of the east side read as one design: roof planes meet the
+// front wall at 5.3 to 5.5 m and the ridge at 7.6 m. Most outlines are too
+// short, so the survey runs up to 4.6 m past the south ends.
 //
 // Photographs on https://www.geograph.org.uk/photo/ by number:
 // 743128 (29 March 2008), 147, 149 and the brick pair beyond. Cars stood on the
@@ -19,8 +20,8 @@ import type { StreetStudy } from '../streetStudies'
 // sashes, stacks, the white lintel across each pair of doors and the cream front
 // of 95. The doors north of 99 follow the pairs of bays.
 // 6004250 (19 December 2018) and 5694580 (28 February 2018), 89 to 93. The front
-// of 89 stands about 3 m behind the other two, in the survey as well. Walkers
-// still stop at its outline on the map, which does not step back.
+// of 89 stands about 3 m behind the other two, in the survey as well. The map
+// draws all three in one line.
 // 4337267 (4 February 2015), 130 to 144, clear at the south end.
 // 7540740 (2023) and 2195831 (12 December 2010), 118 to 128 beside the crossing.
 // 6031052 (2019), 94 to 116 from the recreation ground.
@@ -103,9 +104,9 @@ const ochre = 'render:#cc9a5c'
 // From Romsey Road to Mill Road, with the courts and garages behind it.
 //
 // Eaves, ridges, hipped ends, rear wings, box dormers and stacks come from the
-// Environment Agency 1 m height survey (2022 composite). Its flight here dates
-// from 2019 or 2020. The new houses at 18 to 34 and the court behind them are
-// missing, so their heights are read from photographs, to about half a metre.
+// Environment Agency 1 m height survey flown on 11 December 2019 (2022
+// composite). The new houses at 18 to 34 and the court behind them are missing,
+// so their heights are read from photographs, to about half a metre.
 //
 // Seen in photographs at https://www.geograph.org.uk/photo/<number>:
 //   62 to 69    8037795 (May 2025)
@@ -229,6 +230,8 @@ export default {
             bins: true,
           },
         ],
+        // 159. Planning application 23/01014/FUL, before the committee in August 2023,
+        // would replace this bungalow with four houses. Whether it did was not found out.
         [
           'w133271126',
           'C',

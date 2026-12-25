@@ -54,7 +54,8 @@ for (const file of models) {
   // Some retail buildings carry the name of the whole development.
   // Preserve the street search, e.g. Christ’s Lane beside Zara and HSBC.
   const streetNames = central.has(b.id) ? centralStreets : regionalStreets
-  if (b.tags.name && b.tags.name !== m.name && !streetNames.has(b.tags.name)) aliases.add(b.tags.name)
+  if (b.tags.name && !m.tenantUnverified && b.tags.name !== m.name && !streetNames.has(b.tags.name))
+    aliases.add(b.tags.name)
   if (m.name.includes(' · ')) {
     for (const part of m.name.split(' · ')) {
       if (!['Petty Cury', 'Market Street', 'King’s Parade', 'Rose Crescent'].includes(part)) aliases.add(part)

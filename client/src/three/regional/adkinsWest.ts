@@ -29,8 +29,8 @@ import { along, cover } from './wallFrame'
 
 // The west wing of Adkins Corner, between Perne Road and the crossroads. The
 // ground floor follows the mapped outline and its curve. The flats stand
-// 1.45 m further back and turn the corner in three straight facets, placed
-// from the 2022 surface and the photographs.
+// 1.45 m further back and turn the corner in three straight facets, placed from
+// the 2019 surface and the photographs.
 // https://www.geograph.org.uk/photo/6332691 (whole corner, November 2019)
 // https://www.geograph.org.uk/photo/6992354 (north flank and west front, October 2021)
 // https://www.geograph.org.uk/photo/7347060 (curved windows, November 2022)

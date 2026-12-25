@@ -23,9 +23,9 @@ import { fence, hole, longer, onSite, tiled, verge, wall, type Site } from './vi
 // https://www.geograph.org.uk/photo/743121 (Keith Edkins, 29 March 2008)
 // shows the west range from the road and the near end of the south range.
 // https://www.geograph.org.uk/photo/5694574 (John Sutton, 28 February 2018)
-// shows the back of the south range from the recreation ground.
-// The pillars and openings were placed from the two views and the 2022 survey,
-// which shows the same stairs. Eaves and ridge follow the survey as well.
+// shows the back of the south range from the recreation ground. The pillars and
+// openings were placed from the two views and the 2019 survey, which shows the
+// same stairs. Eaves and ridge follow the survey as well.
 const brick = coat('gault:#987d64'),
   yard = coat('gault:#86694f')
 const pantile = 'pantile:#4e443e',

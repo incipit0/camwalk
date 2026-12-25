@@ -11,9 +11,9 @@ import type { BuildingDetail } from './types'
 
 // The Dumpling Tree, 59 Perne Road, opened in 1959 as the Weathervane.
 // X runs north along the front from the south-east corner of the outline,
-// +Z faces Perne Road and is negative inside. The outline includes a strip
-// of forecourt. The walls below follow the 2022 surface, and the openings
-// are scaled from the only photograph found.
+// +Z faces Perne Road and is negative inside. The outline includes a strip of
+// forecourt. The walls below follow the 2019 surface, and the openings are
+// scaled from the only photograph found.
 // https://www.pubsgalore.co.uk/pubs/2651/ (south and east fronts, November 2019)
 // https://camra.org.uk/pubs/dumpling-tree-cambridge-131218
 // https://www.geograph.org.uk/photo/8204365 (car park, September 2021)

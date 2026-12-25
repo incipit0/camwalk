@@ -6,7 +6,7 @@ import { coat, facing, frameOn, onPlan, wall, type Bed, type Plane } from '../re
 import type { BuildingDetail } from './types'
 
 // Flat-roofed hall at the Hobart Road end of Coleridge Community College. No
-// photograph or date was found. The 2022 survey gives a hall 5.7 m high with a
+// photograph or date was found. The 2019 survey gives a hall 5.7 m high with a
 // lower annexe towards the path and a narrow strip along the north. The brick,
 // the pale lintels and copings and the white windows are taken from the main
 // school of 1937. The number and the places of the openings are estimates.

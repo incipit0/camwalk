@@ -21,10 +21,10 @@ import type { StreetStudy } from '../streetStudies'
 // https://democracy.cambridge.gov.uk/documents/s49173/190866FUL%20-%20Report.pdf
 //
 // Eaves, ridges, hips, dormers and extensions are measured in the height survey
-// of 2022. It has a trace of small gables over the bays of 23 to 45, except 35
-// and 37. The council's site plan of 2023 has the outlines of the extensions,
-// the garages and the line of the garden walls, 9.7 to 10.1 m from the middle of
-// the road. They stand at 9.5 m here.
+// flown on 11 December 2019. It has a trace of small gables over the bays of 23
+// to 45, except 35 and 37. The council's site plan of 2023 has the outlines of
+// the extensions, the garages and the line of the garden walls, 9.7 to 10.1 m
+// from the middle of the road. They stand at 9.5 m here.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
 // The rear gardens end at the edge of the council's land on that plan, some 40 m
 // behind the fronts. The survey carries this line on behind the pub. That boards

@@ -28,8 +28,8 @@ import type { BuildingDetail } from './types'
 // Keith Edkins, 28 March 2010, https://www.geograph.org.uk/photo/1775216
 // Hugh Venables, 29 November 2015, https://www.geograph.org.uk/photo/4805797
 // John Sutton, 26 August 2021, https://www.geograph.org.uk/photo/6944679
-// Window places were scaled from the 2021 view along both walls. Heights
-// follow the 2022 surface.
+// Window places were scaled from the 2021 view along both walls. Heights follow
+// the 2019 surface.
 const cream = painted('#e7dabb'),
   black = '#211f1e',
   white = '#efede4',

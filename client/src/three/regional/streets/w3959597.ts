@@ -6,8 +6,9 @@ import type { StreetStudy } from '../streetStudies'
 // https://www.geograph.org.uk/photo/8059530
 // https://www.geograph.org.uk/photo/8025665 (20 April 2025)
 // Eaves, ridges and rear wings are measured on the Environment Agency 1 m height
-// survey of 2022. The places and colours of the doors, the gardens and the rear
-// windows are estimates where the photographs do not show them.
+// survey flown on 11 December 2019. The places and colours of the doors, the
+// gardens and the rear windows are estimates where the photographs do not show
+// them.
 export default {
   homes: [
     {

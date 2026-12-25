@@ -3,10 +3,11 @@ import type { StreetStudy } from '../streetStudies'
 // Vineyard Place, two pairs of gabled houses behind 151 to 155 Vinery Road.
 //
 // Heights, the rear wings, the carport and the bin store are measured on the
-// Environment Agency 1 m height survey of 2022. The mapped outlines of the S
-// pair stand about 2.5 m too far E. Planning report 14/1634/FUL of 7 January
-// 2015, pages 19 to 32, describes the twin gables, the narrow outer windows,
-// the corner window, the carport with four spaces and the shared bin store:
+// Environment Agency 1 m height survey flown on 11 December 2019. The mapped
+// outlines of the S pair stand about 2.5 m too far E. Planning report
+// 14/1634/FUL of 7 January 2015, pages 19 to 32, describes the twin gables, the
+// narrow outer windows, the corner window, the carport with four spaces and the
+// shared bin store:
 // https://democracy.cambridge.gov.uk/documents/g2606/Public%20reports%20pack%2007th-Jan-2015%2013.00%20Planning.pdf?T=10
 //
 // Estimates: no photograph of the fronts was found. Brick, tiles and frames

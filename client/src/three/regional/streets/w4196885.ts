@@ -6,8 +6,8 @@ import type { StreetStudy } from '../streetStudies'
 // the builder or the year was found.
 //
 // Measured: roofs, hipped or rebuilt ends and rear wings, from the Environment
-// Agency 1 m height survey of 2022.
-// Seen: finishes, bays, loft conversions and gardens, from
+// Agency 1 m height survey flown on 11 December 2019. Seen: finishes, bays, loft
+// conversions and gardens, from
 // https://www.geograph.org.uk/photo/4759073 (December 2015, south side),
 // https://www.geograph.org.uk/photo/5302634 (March 2017, north side),
 // https://www.geograph.org.uk/photo/6741957 (January 2021, west end) and

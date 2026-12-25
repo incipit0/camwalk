@@ -17,9 +17,9 @@ const scans: Record<string, Scan> = {
   gault: { name: 'stock', mean: [0.37, 0.285, 0.206], colour: '#cdb98c', scale: 1 },
   // The plaster scan is stained in patches. Clean render takes just the relief
   // of the painted brick, turned and reduced to a fine grain. Pebbledash is the
-  // flint wall at the size of gravel.
+  // flint wall at the size of gravel. Any smaller, and its repeats line up in a grid.
   render: { name: 'paintedStock', mean: [1, 1, 1], colour: '#e6e5d5', scale: 11, turn: 0.35 },
-  dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 20, turn: 0.4 },
+  dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 13, turn: 0.4 },
   // The top row of the scan is a ridge, so start below the first floor.
   tile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#8d4f3b', scale: 1, drop: 2.55 },
   board: { name: 'matte', mean: [1, 1, 1], colour: '#e8e6de', scale: 1 },

@@ -1,8 +1,8 @@
 import { paintFlats } from '../regional/estateFlats'
 import type { BuildingDetail } from './types'
 
-// Stair side to Lichfield Road. The stair side to Lichfield Road is not
-// photographed. It follows the sister block at 70–80.
+// The stair side to Lichfield Road is not photographed. It follows the sister
+// block at 70–80.
 const model: BuildingDetail = {
   id: 'w172664173',
   name: '173–183 Lichfield Road',

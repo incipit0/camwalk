@@ -8,10 +8,10 @@ import { boundarySpan } from './boundarySpan'
 // Every place is [metres along the road, metres west of its axis], from the
 // corner of Danesbury Court towards Romsey Road. East is negative.
 //
-// The crowns come from the Environment Agency's laser survey of 2022, whose
-// highest returns stand in for the height of each tree. Trunks, girths and
-// spreads are estimates. The map has only the outline of the wood. It names no
-// single tree here, and the crossing is not on it either.
+// The crowns come from the Environment Agency's laser survey flown on 11
+// December 2019, whose highest returns stand in for the height of each tree.
+// Trunks, girths and spreads are estimates. The map has only the outline of the
+// wood. It names no single tree here, and the crossing is not on it either.
 // https://www.geograph.org.uk/photo/5694580 (28 February 2018: crossing, gate, knee rail)
 // https://www.geograph.org.uk/photo/6004250 (19 December 2018: railings, pier, pole, plane)
 // https://www.geograph.org.uk/photo/4337267 (4 February 2015: pollards, zigzags, east beacon)

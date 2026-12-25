@@ -23,7 +23,8 @@ import type { BuildingDetail } from './types'
 // John Sutton, 21 August 2021, https://www.geograph.org.uk/photo/6938867
 // John Sutton, 16 February 2021, https://www.geograph.org.uk/photo/6755407
 // John Sutton, 22 January 2019, https://www.geograph.org.uk/photo/6030375
-// Ranges, ridges and the third bay follow the 2022 surface.
+// Ranges, ridges and the two tall bays follow the 2019 surface. It has one raised
+// stretch where the two low bays stand, so their number is an estimate.
 const cream = rendered('#e0d3ac'),
   grey = '#4a5058'
 const line = 0.38

@@ -11,9 +11,10 @@ import type { StreetStudy } from '../streetStudies'
 // March 2008: https://www.geograph.org.uk/photo/743075
 // It shows the two small-paned windows on each floor, the plain brick below the
 // eaves, one roof light a home, the black downpipes, four of the front doors
-// and the low side wings. Roofs, wings and the tall flat-topped parts behind
-// are measured in the Environment Agency 1 m height survey of 2022. The other
-// doors, the windows at the back and the finish of the tall parts are estimates.
+// and the low side wings. Roofs, wings and the tall flat-topped parts behind are
+// measured in the Environment Agency 1 m height survey flown on 11 December
+// 2019. The other doors, the windows at the back and the finish of the tall
+// parts are estimates.
 
 type Part = NonNullable<HomeChange['add']>[number]
 

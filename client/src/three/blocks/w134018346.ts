@@ -28,10 +28,10 @@ import type { BuildingDetail } from './types'
 // survives without lettering.
 // https://capturingcambridge.org/romsey/vinery-road/49-vinery-road/ (undated, on the site since September 2021)
 // https://www.geograph.org.uk/photo/6298548 (17 October 2019, the front and the plain ridge from the west)
-// Roofs from the Environment Agency 1 m LiDAR of 2022. The first photograph
-// covers the St Philip's Road front from the shop to the corner. It shows only
-// the edge of a second shop window and of a sash on Vinery Road. The rest of
-// that side and the rear are estimates.
+// Roofs from the Environment Agency 1 m LiDAR flown on 11 December 2019. The
+// first photograph covers the St Philip's Road front from the shop to the
+// corner. It shows only the edge of a second shop window and of a sash on
+// Vinery Road. The rest of that side and the rear are estimates.
 const brick = 'gault:#ab9d80',
   slates = 'slate:#696c71',
   stone = '#e9e8e3',

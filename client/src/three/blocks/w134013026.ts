@@ -34,8 +34,9 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/6626270 (19 September 2020, north side of the court)
 // The front of the long block, its bay, canopy and store, the link and the
 // south gable follow these three views. Heights come from the Environment
-// Agency 1 m LiDAR of 2022. No photograph of the low range or of the middle
-// block was found, so their windows and doors only repeat the same family.
+// Agency 1 m LiDAR flown on 11 December 2019. No photograph of the low range or
+// of the middle block was found, so their windows and doors only repeat the
+// same family.
 const brick = coat('gault:#b98757'),
   plinth = coat('brick:#60483e'),
   band = coat('brick:#5b443a')

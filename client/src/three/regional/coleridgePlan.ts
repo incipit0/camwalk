@@ -24,9 +24,10 @@ export const middle = 54.1
 // https://www.geograph.org.uk/photo/5609990 (from the east, 25 November 2017)
 // https://www.geograph.org.uk/photo/6026734 (east end, 29 November 2015)
 // https://www.geograph.org.uk/photo/7929508 (from the gate, 25 November 2024)
-// The Environment Agency survey of 2022 places the hedge line, the trees with
-// their heights and both shelters. The piers scale to 3 m apart in the first
-// view. They stand a metre wider here to clear the mapped entrance road.
+// The Environment Agency survey flown on 11 December 2019 places the hedge
+// line, the trees with their heights and both shelters. The piers scale to 3 m
+// apart in the first view. They stand a metre wider here to clear the mapped
+// entrance road.
 type Part = 'rail' | 'bow' | 'gate' | 'pier' | 'hedge' | 'post' | 'shelter' | 'tree'
 export type Piece = ReturnType<typeof boundarySpan> & {
   id: string

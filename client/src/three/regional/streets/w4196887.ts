@@ -4,14 +4,14 @@ import type { StreetStudy } from '../streetStudies'
 // Lilac Court, the first block, on the corner of Cherry Hinton Road:
 // https://www.geograph.org.uk/photo/1653567 (8 January 2010, north end and west
 // front) and https://www.geograph.org.uk/photo/5916077 (23 September 2018, an
-// entrance). The survey of 2022 gives the flat roof at 7.9 m and two recesses in
-// the front, 5 m wide and just over 1 m deep, on this block and on the two like it
-// to the south. Each has the stairs behind a strip of glass over a flat canopy.
-// Tall and small windows alternate on the parts between them, placed from the
-// perspective of the first photograph. The name board and the row of windows in
-// the middle of the end wall come from it too. The door in each recess is placed by
-// eye and the whole back is an estimate. The fronts stand 1.1 m outside the outline,
-// since a recess cannot cut into it.
+// entrance). The survey of 2019 gives the flat roof at 7.9 m and two recesses in the
+// front, 5 m wide and just over 1 m deep, on this block and on the two like it to
+// the south. Each has the stairs behind a strip of glass over a flat canopy. Tall
+// and small windows alternate on the parts between them, placed from the perspective
+// of the first photograph. The name board and the row of windows in the middle of
+// the end wall come from it too. The door in each recess is placed by eye and the
+// whole back is an estimate. The fronts stand 1.1 m outside the outline, since a
+// recess cannot cut into it.
 type Place = [at: number, size: 'tall' | 'small']
 /** Flats of the given length on three floors, with their windows from the left. */
 const flats = (wide: number, places: Place[], rear: Window[]): HomeChange => {
