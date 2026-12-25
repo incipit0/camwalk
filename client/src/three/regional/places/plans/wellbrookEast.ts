@@ -170,6 +170,29 @@ const wall = (kind: string, name: string, line: Point[], depth: number, height: 
   [kind + '-' + name, line, depth, height] as [string, Point[], number, number]
 
 export default {
+  bounds: [-1849, -2945, -1747, -2840],
+  homes: [
+    'w885569946',
+    'w486138189',
+    'w486138233',
+    'w1098930169',
+    'w486138232',
+    'w486138186',
+    'w486138226',
+    'w486138227',
+    'w486138201',
+    'w486138198',
+    'w259787672',
+    'w259787671',
+    'w616595466',
+    'w486138225',
+    'w616595465',
+    'w486138185',
+    'w616595463',
+    'w486138203',
+    'w616595464',
+    'w486138219',
+  ],
   ways: ['w4076046', 'w1369938894', 'w1369938893', 'w486138220'],
   walls: [
     ...Object.entries(hedges).map(([name, [line, depth, height]]) => wall('hedge', name, line, depth, height)),

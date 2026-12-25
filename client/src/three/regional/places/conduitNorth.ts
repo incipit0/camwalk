@@ -135,8 +135,6 @@ const clear = (x: number, z: number) => {
 }
 
 const place: Place = {
-  at: [-1884, -1245],
-  reach: 125,
   ribbon: (k, f, i, s) => (f.id === 'w4195877' ? lane : drive)(k, f, i, s),
   *paint(k) {
     for (const [name, line, depth, height] of plan.walls) {

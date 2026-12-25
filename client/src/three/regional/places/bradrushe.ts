@@ -193,8 +193,6 @@ function bradrusheRibbon(k: Kit, f: Feature, i: number, section: Section) {
 }
 
 const place: Place = {
-  at: [-1830, -1150],
-  reach: 130,
   ribbon(k, f, i, section) {
     if (f.id === fields) return bradrusheRibbon(k, f, i, section)
     const { point, half, d } = section

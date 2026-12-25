@@ -121,6 +121,7 @@ const box = (s: number, o: number, w: number, d: number): Solid[1] => [
 ]
 
 export default {
+  bounds: [-1942, -2320, -1756, -2150],
   ways: ['w1032682137', 'w1032682142', 'w1032682141', 'w1032682143', 'w1032682139', 'w204826651', 'w747028910'],
   // Crowns from the Environment Agency's 1 m survey, moved 1.3 m west to match
   // the map. Trunks stand behind the footways where a crown hangs over them.
@@ -207,7 +208,7 @@ export default {
     // Seen in the photographs but merged with larger crowns in the survey:
     // the magnolia by the corner, and the slender row behind the first wall.
     [...thornton(23, -10.6), 5.6, 5, 'Magnolia'],
-    [...on(166.4, -13.4), 13, 10],
+    [...on(166.4, -13.4), 13, 7.6],
     [...on(171, -13.2), 14.5, 3.6],
     [...on(174.6, -14), 15.5, 3.8],
     [...on(178, -13.3), 14, 3.4],

@@ -173,7 +173,6 @@ function forecourt(k: Kit) {
         const base = (d: number): [number, number, number] => [s * 0.05 + c * d, 0, c * 0.05 - s * d]
         const tip: [number, number, number] = [s * spread, h * (1 - (j % 3) * 0.14), c * spread]
         k.tri(base(0.05), base(-0.05), tip, tint)
-        k.tri(base(-0.05), base(0.05), tip, tint)
       }
     })
   }
@@ -192,8 +191,6 @@ function forecourt(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1812, -715],
-  reach: 95,
   *paint(k) {
     // One lawn runs from the shared path to the building and around its north side.
     lay(

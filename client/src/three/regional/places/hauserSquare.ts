@@ -243,8 +243,6 @@ function raisedWalk(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1864, -545],
-  reach: 42,
   *paint(k) {
     floor(k)
     yield

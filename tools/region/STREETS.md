@@ -31,10 +31,10 @@ Keep the complete way ID, including any part suffix, in each file name. The game
 
 Use a [place](../../client/src/three/regional/placePainters.ts) when a terrace study cannot show the form of the houses, or when paving, planting and boundaries run across several ways. Both files are found by name, with no shared list to edit.
 
-- The [plan](../../client/src/three/regional/places.ts) is data only. It lists trees, walls and other solids, and any way whose standard surface the painter replaces. Navigation, collision and arrivals read the same plan.
-- The painter draws the ground in parts and, under `homes`, complete buildings by ID. These homes get no name, search result or review camera. Use a [block](../buildings/README.md) with its evidence record for a public or distinctive building.
+- The [plan](../../client/src/three/regional/places.ts) is data only and loads with the game. It lists trees, walls and other solids, any way whose standard surface the painter replaces, and the IDs of its homes. Navigation, collision and arrivals read the same plan. `bounds` holds the limits of the painted ground, because each ground streams by itself.
+- The painter loads when a walker comes near. Until then, the standard streets and houses stand in. It draws the ground in parts, with a `yield` at least every 5 ms or so, and complete buildings under `homes`. These homes get no name, search result or review camera. Use a [block](../buildings/README.md) with its evidence record for a public or distinctive building.
 - Record the sources, their dates and the estimates in a short comment at the head of the painter.
-- `server/test/regionalPlaces.test.ts` checks the geometry, the cost of each home, the trees and that every mapped path stays open.
+- `server/test/regionalPlaces.test.ts` checks the geometry, the cost of each home, the trees and that every mapped path stays open. `server/test/regionalPlaceTiles.test.ts` checks that the tiles draw everything in the plan, and that `bounds` fit.
 
 ### Frontages and roofs
 

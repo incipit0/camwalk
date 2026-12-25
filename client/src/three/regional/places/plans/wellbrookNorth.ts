@@ -113,6 +113,7 @@ const thicket = (
 }
 
 export default {
+  bounds: [-1925, -3051, -1605, -2798],
   ways: [
     'w1369947957',
     'w1369947958',

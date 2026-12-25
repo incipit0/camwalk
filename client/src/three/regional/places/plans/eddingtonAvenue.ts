@@ -54,6 +54,7 @@ const behind = (line: Vec2[]): Vec2[] =>
 export const hedges = rails.map(behind)
 
 export default {
+  bounds: [-2014, -2162, -1695, -1792],
   ways: [
     'w370695825',
     'w449125066',

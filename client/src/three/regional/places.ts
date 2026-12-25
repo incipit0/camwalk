@@ -4,9 +4,14 @@ import { boundarySpan } from './boundarySpan'
 /**
  * The solid and planted parts of one group of streets or grounds. Keep each
  * plan data only, in places/plans/<name>.ts. Navigation reads it without the
- * renderer. The painter with the same name in places/ draws the rest.
+ * renderer. The painter with the same name in places/ draws the rest and
+ * loads with the first tile that needs it.
  */
 export type PlacePlan = {
+  /** West, north, east and south limits of the painted ground, in whole metres. It streams by these. */
+  bounds?: [left: number, back: number, right: number, forward: number]
+  /** Ordinary homes and sheds drawn by the painter. They need no search result of their own. */
+  homes?: string[]
   /** Mapped ways drawn by the painter in place of the standard ribbon. */
   ways?: string[]
   /** Mapped stairs and decks above the ground. They have no walking floor, so solids close them. */
@@ -41,6 +46,7 @@ const each = <T>(pick: (plan: PlacePlan, name: string) => T[]) =>
   [...places].flatMap(([name, plan]) => pick(plan, name))
 
 export const placeWays = new Map(each((plan, name) => (plan.ways ?? []).map((id) => [id, name] as const)))
+export const placeHomes = new Map(each((plan, name) => (plan.homes ?? []).map((id) => [id, name] as const)))
 
 // Seed each crown from its position, so a new tree leaves the others alone.
 export const placeTrees: Marker[] = each((plan) =>

@@ -344,12 +344,10 @@ function tuft(k: Kit, x: number, z: number, kind: Tuft, r: (n: number) => number
       right = side(0.06, 0, -w),
       tip = side(out, h, stem ? w : 0)
     k.tri(right, left, tip, colour)
-    k.tri(left, right, tip, colour)
     if (!stem || !kind.flower) continue
     // A stem keeps its width up to the flower head.
     const top = side(out, h, -w)
     k.tri(right, tip, top, colour)
-    k.tri(right, top, tip, colour)
     const petal = (n: number): P3 => [
       x + s * out + 0.05 * Math.sin(n * 2.09),
       h - 0.015,
@@ -521,8 +519,6 @@ const boulders: [number, number, number][] = [
 ]
 
 const place: Place = {
-  at: [-1880, -745],
-  reach: 78,
   *paint(k) {
     onPlaza(k, () => paving(k))
     yield

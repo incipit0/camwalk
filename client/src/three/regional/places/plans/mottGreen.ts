@@ -7,6 +7,8 @@ const at = (u: number, v: number): Vec2 => [-1832.6 + 0.9907 * u + 0.1358 * v, -
 const plot = (u: number, v: number, U: number, V: number): Quad => [at(u, v), at(U, v), at(U, V), at(u, V)]
 
 export default {
+  bounds: [-1749, -558, -1699, -483],
+  homes: ['w164368487'],
   trees: [
     // A spreading tree and an ivy-clad one stand on the lawn by the second-floor windows.
     [...at(100.9, 43), 8.5, 7],

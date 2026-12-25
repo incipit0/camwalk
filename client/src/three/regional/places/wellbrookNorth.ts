@@ -5,7 +5,7 @@ import { parkedCar, streetParking } from '../parking'
 import { lampColumn, type P3 } from '../placeParts'
 import type { Place } from '../placePainters'
 import type { roadSection } from '../roadSection'
-import { hedgerow } from '../cotonHedge'
+import { hedgerowParts } from '../cotonHedge'
 import { beside, sapling, tuft } from '../ruralParts'
 import { bush, thornBelt } from '../wellbrookBelt'
 import { belt, car, foot, lamps, main, saplings, screen, shrubs, sign } from './plans/wellbrookNorth'
@@ -168,8 +168,6 @@ function corner(k: Kit) {
 const ahead = Math.atan2(0.7848, 0.6198)
 
 const place: Place = {
-  at: [-1800, -2925],
-  reach: 165,
   ribbon(k, f, index, section) {
     if (f.tags.highway === 'footway' && f.id !== 'w679235528') footpath(k, f, index, section)
     else street(k, f, index, section)
@@ -200,7 +198,7 @@ const place: Place = {
     yield
 
     const [line, wide, tall] = screen
-    hedgerow(
+    yield* hedgerowParts(
       k,
       line.map(([x, z]) => [x, z, tall + 0.3, wide + 0.2])
     )

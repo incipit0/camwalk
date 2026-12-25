@@ -1,6 +1,7 @@
 import type { PlacePlan } from '../../places'
 
 export default {
+  bounds: [-1849, -2451, -1748, -2344],
   // Tarmac paths from the lay-by and the turning head to the doors, then the road itself.
   ways: [
     'w1497383834',

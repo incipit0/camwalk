@@ -22,6 +22,7 @@ export const poles: Vec2[] = [
 
 // The first word of each name tells ../margaretRoad.ts what to draw.
 export default {
+  bounds: [-2021, -2638, -1733, -2365],
   ways: ['w4076061', 'w4076063', 'w238312625', 'w122941334', 'w238559418', 'w4076062', 'w4076065'],
   // Verge trees stand where the survey shows a crown over the kerb. A trunk
   // that would fall in the road is moved back to the verge.

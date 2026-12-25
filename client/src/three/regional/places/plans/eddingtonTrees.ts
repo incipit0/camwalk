@@ -120,6 +120,7 @@ const stem = ([x, z]: Tree): [string, [Vec2, Vec2, Vec2, Vec2], number] => [
 // Close stems of the old belt were merged and their crowns widened. No species
 // is recorded, but the tall narrow ones look like poplars in the photographs.
 export default {
+  bounds: [-1948, -2143, -1720, -1870],
   trees: [
     [-1910.9, -1985.6, 12.7, 6.5],
     [-1899.2, -1997.4, 12.9, 11],

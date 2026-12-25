@@ -208,6 +208,7 @@ export const posts = (() => {
 type Wall = NonNullable<PlacePlan['walls']>[number]
 type Solid = NonNullable<PlacePlan['solids']>[number]
 export default {
+  bounds: [-1948, -3009, -1812, -2885],
   ways: [
     ...[65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82].map((n) => 'w13699372' + n),
     'w1369726245',

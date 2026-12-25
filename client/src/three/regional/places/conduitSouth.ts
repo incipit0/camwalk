@@ -368,8 +368,6 @@ function* courts(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1875, -1052],
-  reach: 100,
   ribbon,
   *paint(k) {
     gardens(k)

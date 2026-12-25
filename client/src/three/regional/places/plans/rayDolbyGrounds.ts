@@ -17,6 +17,7 @@ const tree = (u: number, v: number, height: number, crown: number, genus: string
   [...at(u, v).map((n) => +n.toFixed(2)), height, crown, genus] as [number, number, number, number, string]
 
 export default {
+  bounds: [-1930, -955, -1782, -742],
   // Piazza, stair, the line across them, the ramp and the passage below. The short
   // link w1302270345 at the foot of the stair lies on the paving of The Green.
   ways: [
@@ -29,7 +30,16 @@ export default {
     'w1302278428',
   ],
   // The piazza stands above the avenue, with its stair and ramp.
-  closed: ['w1302270332', 'w1302270333', 'w1302270334', 'w1302270344', 'w1302278425'],
+  // The last two run into the foot of the piazza and lead nowhere else.
+  closed: [
+    'w1302270332',
+    'w1302270333',
+    'w1302270334',
+    'w1302270344',
+    'w1302278425',
+    'w1302270345',
+    'w1302278426',
+  ],
   trees: [
     // Slender young oaks on the stair, at their mapped positions.
     tree(-53, 11.1, 9.5, 4.8, 'Quercus'),

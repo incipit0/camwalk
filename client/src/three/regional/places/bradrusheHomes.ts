@@ -71,8 +71,6 @@ const path = (k: Kit, line: Vec2[], width = 1.2) =>
 const attic = { x: 3.72, y: 6.2, w: 1.16, h: 1 }
 
 const place: Place = {
-  at: [-1822, -1172],
-  reach: 40,
   paint(k) {
     // Paths and aprons from the shared drives to Nos 2 to 5 and the garages
     path(k, [

@@ -13,8 +13,6 @@ import plan from './plans/madingleyWest'
 //   https://www.geograph.org.uk/photo/6717838 and /6717841
 // Species are estimated. Growth since 2019 was not checked.
 const place: Place = {
-  at: [-1938, -1026],
-  reach: 34,
   *paint(k) {
     for (const [name, line, depth, height] of plan.walls) {
       // Leaves face the right of each line, which is the road.

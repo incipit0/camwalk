@@ -311,8 +311,6 @@ function piers(k: Kit, line: Vec2[], height: number) {
 }
 
 const place: Place = {
-  at: [-1806, -2520],
-  reach: 78,
   // One worn width of tarmac, close to the garden hedge on its west side.
   ribbon(k, _f, i, s) {
     const t = i ? 0 : 6.5 / s.d,

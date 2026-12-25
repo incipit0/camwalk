@@ -105,6 +105,22 @@ const quads: [name: string, outline: Quad, height: number][] = [
 // The first word of each wall names its planting or material in the painter.
 // Hedges are leafiest on the right of their line, so that side faces the road.
 export default {
+  bounds: [-1859, -2600, -1750, -2469],
+  homes: [
+    'w172912806',
+    'w172912776',
+    'w172912765',
+    'w172912814',
+    'w172912825',
+    'w172912756',
+    'w172912823',
+    'w172912824',
+    'w172912762',
+    'w172912811',
+    'w172912780',
+    'w172912753',
+    'w172912775',
+  ],
   ways: ['w4076153'],
   // Surveyed crowns, moved on to the map as in the terrain survey.
   trees: [

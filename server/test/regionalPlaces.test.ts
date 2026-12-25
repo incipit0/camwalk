@@ -60,6 +60,12 @@ test('Every place plan names mapped ways once and has a painter', () => {
     assert.ok(ways.has(id), name + ' ' + id)
     assert.ok(painters.get(name)?.ribbon ?? painters.get(name)?.paint, name + ' draws no ways')
   }
+  // Painters load on demand, so the plan alone says where they are needed.
+  for (const [name, { paint, homes: own }] of painters) {
+    const plan = places.get(name)
+    assert.equal(!!plan?.bounds, !!paint, name + ' needs bounds for its ground alone')
+    assert.deepEqual([...(plan?.homes ?? [])].sort(), Object.keys(own ?? {}).sort(), name)
+  }
 })
 
 test('Homes in a place are mapped once and do not repeat a detailed block', () => {

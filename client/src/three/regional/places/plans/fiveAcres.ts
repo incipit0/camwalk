@@ -136,6 +136,7 @@ const upright = (name: string, x: number, z: number, half: number, height: numbe
 ]
 
 export default {
+  bounds: [-1895, -2062, -1694, -1786],
   ways: [
     'w454542120',
     'w1547981254',

@@ -40,6 +40,7 @@ export const bin: Spot = [-90.2, 8.4, 0.13]
 export const stands: Spot[] = Array.from({ length: 6 }, (_, i) => [-121.4, 2.6 + i * 0.9, Math.PI / 2])
 
 export default {
+  bounds: [-1891, -824, -1751, -676],
   ways: [
     'w1104719927',
     'w359378366',

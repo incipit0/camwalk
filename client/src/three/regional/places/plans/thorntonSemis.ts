@@ -92,6 +92,17 @@ const bay = (number: number, s: number, wall: number): [string, Four, number] =>
 const path = (line: Vec2[]) => line.map(([s, r]) => at(s, r))
 
 export default {
+  bounds: [-1898, -2763, -1821, -2690],
+  homes: [
+    'w171767432',
+    'w1366971542',
+    'w171767397',
+    'w1366971533',
+    'w171767405',
+    'w171767402',
+    'w1366971531',
+    'w171767453',
+  ],
   walls: [
     ...hedges.map(([height, depth, , ...line], i) => ['hedge-' + i, path(line), depth, height] as const),
     ...fences.map(([height, ...line], i) => ['fence-' + i, path(line), 0.14, height] as const),

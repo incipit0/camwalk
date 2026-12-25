@@ -367,8 +367,6 @@ function* paths(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1822, -1500],
-  reach: 260,
   ribbon(k, f, i, s) {
     const draw = f.id === 'w134121358' ? track : f.tags.highway === 'cycleway' ? ridgeway : buffPath
     draw(k, f, i, s)

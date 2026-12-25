@@ -336,8 +336,6 @@ function substation(k: Kit, site: Feature) {
 }
 
 const place: Place = {
-  at: [-1868, -650],
-  reach: 45,
   // The forecourt already covers the east end of its own footpath.
   ribbon(k, f, index, { half, point }) {
     if (f.id !== 'w1575393568' || index) return

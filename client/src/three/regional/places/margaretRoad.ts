@@ -372,8 +372,6 @@ function barrier(k: Kit, [a, b]: Vec2[]) {
 }
 
 const bare: Place = {
-  at: [-1884, -2540],
-  reach: 175,
   ribbon,
   *paint(k) {
     // Turning head, one sheet with the end of the road

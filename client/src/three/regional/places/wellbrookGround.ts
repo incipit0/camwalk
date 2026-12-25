@@ -10,7 +10,7 @@ import { raisedFootway } from '../footways'
 import { parkedCar, streetParking } from '../parking'
 import type { Place } from '../placePainters'
 import { along, boardFence, garageDoor, lampColumn, type P3 } from '../placeParts'
-import { sapling, thicket } from '../ruralParts'
+import { leafCard, sapling, thicket } from '../ruralParts'
 import { black, buffDark, roof, tile } from '../wellbrookParts'
 import {
   at,
@@ -626,21 +626,7 @@ function upright(k: Kit, s: number, r: number, height: number, crown: number, se
         const out = wide(v) * (0.72 + next(0.34))
         k.at(Math.sin(turn) * out, height * v, Math.cos(turn) * out, turn + next(1.2) - 0.6, () => {
           // Each spray climbs and leans away from the stem.
-          const tint = 'xuLeaves:' + tints[i % tints.length],
-            a: P3 = [-size * 0.7, -size, 0],
-            b: P3 = [size * 0.7, -size, 0],
-            c: P3 = [size * 0.7, size, size * 0.6],
-            d: P3 = [-size * 0.7, size, size * 0.6]
-          k.tri(a, b, c, tint, [
-            [0.13, 0.05],
-            [0.875, 0.05],
-            [0.875, 0.98],
-          ])
-          k.tri(a, c, d, tint, [
-            [0.13, 0.05],
-            [0.875, 0.98],
-            [0.13, 0.98],
-          ])
+          leafCard(k, (u, v) => [size * 0.7 * u, size * (2 * v - 1), size * 0.6 * v], tints[i % tints.length])
         })
       }
     })
@@ -674,8 +660,6 @@ function namePlate(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1815, -2790],
-  reach: 105,
   ribbon,
   *paint(k) {
     yards.forEach((plot, i) => yard(k, plot, i))

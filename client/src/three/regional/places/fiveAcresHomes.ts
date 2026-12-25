@@ -322,8 +322,6 @@ function bungalow(k: Kit, site: Feature) {
 }
 
 const place: Place = {
-  at: [-1745, -1755],
-  reach: 60,
   paint: wcmcGrounds,
   homes: {
     // Water booster station beside the avenue. Its yard lies to the south-west.

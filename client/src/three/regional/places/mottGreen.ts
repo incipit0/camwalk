@@ -134,9 +134,6 @@ function furniture(k: Kit) {
 }
 
 const place: Place = {
-  // In the building's tile, so that the green arrives with its walls.
-  at: [-1758, -530],
-  reach: 78,
   *paint(k) {
     surfaces(k)
     yield

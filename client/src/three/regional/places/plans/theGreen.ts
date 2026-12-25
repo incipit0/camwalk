@@ -173,6 +173,7 @@ const parts = {
 }
 
 export default {
+  bounds: [-1951, -779, -1832, -705],
   ways: [
     'w1442632621',
     'w1154731433',

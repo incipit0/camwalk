@@ -489,8 +489,6 @@ function fittings(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1884, -503],
-  reach: 48,
   *paint(k) {
     rampAndRails(k)
     yield

@@ -599,8 +599,6 @@ const leaves = {
 }
 
 const place: Place = {
-  at: [-1838, -2502],
-  reach: 85,
   homes,
   *paint(k) {
     // Drives and front paths. They end at the back of the footway.

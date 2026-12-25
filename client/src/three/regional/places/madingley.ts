@@ -507,8 +507,6 @@ function* markings(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1822, -986],
-  reach: 145,
   *paint(k) {
     yield* surfaces(k)
     yield* edges(k)

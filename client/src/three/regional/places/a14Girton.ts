@@ -34,8 +34,6 @@ const line = (id: string, r: number): Vec2[] => {
 }
 
 const place: Place = {
-  at: [-1842, -3236],
-  reach: 120,
   ribbon(k, f, _, { point, d }) {
     const { edges, lines } = sections[f.id]
     const band = (t: number, u: number, l: number, r: number, y: number, finish: string) => {

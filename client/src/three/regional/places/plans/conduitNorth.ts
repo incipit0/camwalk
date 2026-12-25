@@ -3,6 +3,7 @@ import type { PlacePlan } from '../../places'
 // The first word of each wall names its planting in ../conduitNorth.ts. Each
 // line runs with its open side to the right.
 export default {
+  bounds: [-1933, -1337, -1817, -1145],
   ways: ['w4195877', 'w192628476'],
   // Positions and heights from the 2019 lidar, moved 2 m west to match the
   // mapped outlines. Crowns beside the lane are widened to their summer spread.

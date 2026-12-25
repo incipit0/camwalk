@@ -178,8 +178,6 @@ function rearCourt(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1804, -2888],
-  reach: 85,
   ribbon(k, f, i, s) {
     // Leave the crossroads and the lane past the court to the streets that run through.
     const drive = f.id === 'w486138220',

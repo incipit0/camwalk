@@ -87,8 +87,6 @@ function bin(k: Kit, at: Street, t: number, o: number, tint: string) {
 }
 
 const place: Place = {
-  at: [-1838, -2862],
-  reach: 75,
   *paint(k) {
     // The row stands close behind its footway, so each front is one narrow bed
     // with a paved step to the door.

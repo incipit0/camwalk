@@ -27,6 +27,8 @@ const block = (at: typeof yard, a: number, b: number, c: number, d: number): [Ve
 export const carOnGravel = { centre: lane(38, 17.9), yaw: -0.42, paint: 1, scale: 0.942, height: 1.05 }
 
 export default {
+  bounds: [-1917, -1127, -1822, -940],
+  homes: ['w176206724', 'w176206723', 'w176206716', 'w176206692', 'w1307754970'],
   ways: ['w4195876'],
   // Open LiDAR crowns of about December 2019. Trunks stand clear of the
   // kerbs and the path. The appraisal names oak, ash and sycamore here.

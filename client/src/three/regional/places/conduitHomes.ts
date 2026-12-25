@@ -8,7 +8,7 @@ import { walkHeight } from '../../walkHeight'
 import { beam, mapper, roofed, rolls, side, slope, studs, wing, type Plan } from '../conduitShell'
 import type { Place } from '../placePainters'
 import { garageDoor, gardenWall, glazed, houseDoor, pave, sheet, shrub, stack, type P3 } from '../placeParts'
-import { sapling, thicket } from '../ruralParts'
+import { leafCard, sapling, thicket } from '../ruralParts'
 import plan from './plans/conduitHomes'
 
 // Six houses at the north end of Conduit Head Road.
@@ -69,21 +69,12 @@ function creeper(
         r = 0.2 + next(0.2)
       const [c, s] = [Math.cos(turn) * r, Math.sin(turn) * r]
       const at = (u: number, v: number): P3 => [
-        x + u * c * 0.5 - v * s,
-        y + u * s * 0.5 + v * c,
-        0.03 + (v + 0.5) * 0.12,
+        x + u * c * 0.5 - (v - 0.5) * s,
+        y + u * s * 0.5 + (v - 0.5) * c,
+        0.03 + v * 0.12,
       ]
-      const tint = 'xuLeaves:' + ['#a4bb8b', '#8fa878', '#b9a27c'][Math.floor(next(3))]
-      k.tri(at(-1, -0.5), at(1, -0.5), at(1, 0.5), tint, [
-        [0.13, 0.05],
-        [0.875, 0.05],
-        [0.875, 0.98],
-      ])
-      k.tri(at(-1, -0.5), at(1, 0.5), at(-1, 0.5), tint, [
-        [0.13, 0.05],
-        [0.875, 0.98],
-        [0.13, 0.98],
-      ])
+      const tint = ['#a4bb8b', '#8fa878', '#b9a27c'][Math.floor(next(3))]
+      leafCard(k, at, tint)
     }
 }
 const outline = (k: Kit, ring: Vec2[], finish: string, z = 0) =>
@@ -885,8 +876,6 @@ const clement = mapper([-1860.9, -1339], [-1869.5, -1329.3]),
   south = mapper([-1855, -1246.3], [-1865.1, -1231.6])
 
 const place: Place = {
-  at: [-1880, -1310],
-  reach: 80,
   *paint(k) {
     for (const [name, line, depth, height] of plan.walls) {
       const kind = name.split('-')[0]

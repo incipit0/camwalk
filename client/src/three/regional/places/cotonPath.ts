@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../geo'
 import { terrain, type Kit } from '../../kit'
 import type { Place } from '../placePainters'
 import { along, pave } from '../placeParts'
-import { hedgerow } from '../cotonHedge'
+import { hedgerowParts } from '../cotonHedge'
 import { sapling, tuft } from '../ruralParts'
 import { across, belt, beside, fence, lamps, post, returns } from './plans/cotonPath'
 
@@ -193,8 +193,6 @@ function sharedSign(k: Kit, [x, z]: Vec2) {
 }
 
 const place: Place = {
-  at: [-1828, -476],
-  reach: 102,
   *paint(k) {
     verges(k)
     yield
@@ -202,7 +200,7 @@ const place: Place = {
     tactile(k)
     yield
     for (const [r, stations] of belt) {
-      hedgerow(
+      yield* hedgerowParts(
         k,
         stations.map(([x, height, depth]) => [...across(x, r), height, depth])
       )

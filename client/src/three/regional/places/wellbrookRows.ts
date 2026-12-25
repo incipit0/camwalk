@@ -345,7 +345,6 @@ const garden = (w: number, s: 1 | -1): Home['back'] => ({
 const landing: Side = { upper: [[0.5, 0.55]] }
 
 const place: Place = {
-  at: [-1822, -2788],
   homes: Object.fromEntries([
     // 224 and 222, then 251 and 253, on the main street.
     ...row({ front: 1, width: 4.4, eaves: 5, ridge: 8.2, level: 14.33 }, [

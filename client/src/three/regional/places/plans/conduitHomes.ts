@@ -3,6 +3,8 @@ import type { PlacePlan } from '../../places'
 // Walls and hedges that belong to one garden each. The first word of a wall
 // names its finish in ../conduitHomes.ts. The lane has its own plan.
 export default {
+  bounds: [-1902, -1355, -1806, -1232],
+  homes: ['w176206703', 'w176206711', 'w176206719', 'w176206695', 'w176206714', 'w176206693'],
   trees: [[-1824, -1284.6, 6.5, 7, 'Magnolia']],
   walls: [
     // Conduit Rise stands behind a tall painted wall with one gateway.

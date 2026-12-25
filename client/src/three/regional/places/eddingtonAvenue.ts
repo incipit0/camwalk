@@ -556,8 +556,6 @@ const lamps: [id: string, stations: number[], r: number][] = [
 ]
 
 const place: Place = {
-  at: [-1822, -2050],
-  reach: 190,
   *paint(k) {
     yield* junction(k)
     yield

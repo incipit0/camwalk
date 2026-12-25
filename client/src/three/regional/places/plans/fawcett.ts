@@ -17,6 +17,8 @@ const box = (l: number, r: number, back: number, out: number): [Point, Point, Po
 ]
 
 export default {
+  bounds: [-1960, -678, -1812, -599],
+  homes: ['w25644866', 'w164348275', 'w364164755'],
   // The court paving covers its three paths. The forecourt covers the passage
   // below the west block, the link to its gate and the path along the front.
   ways: ['w1099459951', 'w1099459952', 'w1099459953', 'w1099459954', 'w1575394627', 'w1575393568'],

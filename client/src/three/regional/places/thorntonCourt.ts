@@ -168,8 +168,6 @@ function board(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1800, -2395],
-  reach: 62,
   ribbon(k, f, index, section) {
     const { point, half } = section,
       street = f.tags.highway === 'residential',

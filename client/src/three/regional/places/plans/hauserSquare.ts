@@ -75,6 +75,7 @@ const lengths = (from: number, to: number) => {
 }
 
 export default {
+  bounds: [-1878, -575, -1848, -506],
   ways: ['w164348386', 'w1113776301'],
   walls: [['brink', brink, 0.12, 1.1]],
   solids: [

@@ -1,6 +1,7 @@
 import type { PlacePlan } from '../../places'
 
 export default {
+  bounds: [-1968, -1043, -1916, -1003],
   // Peaks of the 2019 survey, up to 3 m from the crown they belong to. Crowns
   // are widened to close the belt. Genera are estimated, and Taxus stands for
   // the dark evergreens seen in December 2017.

@@ -666,8 +666,6 @@ function dolbyFront(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1807, -795],
-  reach: 200,
   *paint(k) {
     for (const part of [surfaces, verges, paths, links, markings, kerbLines, furniture, dolbyFront]) {
       part(k)

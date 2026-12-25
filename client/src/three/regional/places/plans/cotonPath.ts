@@ -140,6 +140,7 @@ const upright = (
 ]
 
 export default {
+  bounds: [-1926, -496, -1728, -414],
   ways: ['w1215537393'],
   // Taller trees that stand out of the hedge.
   trees: [

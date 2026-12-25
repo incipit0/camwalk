@@ -108,6 +108,7 @@ const quad = ([x, z]: Vec2, w: number, d: number): Solid[1] => [
 ]
 
 export default {
+  bounds: [-1915, -538, -1842, -482],
   ways: ['w164021957', 'w355465878', 'w164021964', 'w164021977', 'w164021978', 'w353001014'],
   walls: [
     ...Object.entries(rampRails).map(([name, line]): Wall => ['ramp-' + name, line, 0.12, 1.1]),

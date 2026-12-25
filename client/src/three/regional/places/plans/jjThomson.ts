@@ -105,6 +105,7 @@ export const frontRuns: [from: number, to: number][] = [
 export const frontLights = Array.from({ length: 21 }, (_, i): UV => [4.68 + i * 3.581, -0.7])
 
 export default {
+  bounds: [-1864, -957, -1740, -620],
   ways: [
     'w265166590',
     'w972034161',

@@ -859,8 +859,6 @@ function westLawns(k: Kit) {
 }
 
 const place: Place = {
-  at: [-1854.9, -850.1],
-  reach: 125,
   *paint(k) {
     onDeck(k, piazzaDeck)
     yield

@@ -26,8 +26,8 @@ import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
 import { parkMouth } from './regional/parkStreet'
-import { painters, placeHomes, type Place } from './regional/placePainters'
-import { placeTrees, placeWays } from './regional/places'
+import { packsFor, painters } from './regional/placePainters'
+import { placeHomes, places, placeTrees, placeWays } from './regional/places'
 import { collegeGrounds, collegeSpan, collegeTile, collegeWays } from './regional/stEdmundsGrounds'
 import { collegeTrees } from './regional/stEdmundsPlan'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
@@ -49,8 +49,8 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   // The boardwalk and alley apron already cover this short link.
   if (f.id === 'w1421108252') return
   if (onHillsApproach(f, index) || f.id === quayside) return
-  const place = !rail && placeWays.get(f.id)
-  if (place) return painters.get(place)?.ribbon?.(k, f, index, roadSection(f, index))
+  const place = !rail && painters.get(placeWays.get(f.id) ?? '')
+  if (place) return place.ribbon?.(k, f, index, roadSection(f, index))
   const { points, tags } = f,
     a = points[index],
     b = points[index + 1]
@@ -224,7 +224,7 @@ type Tile = {
   spans: Span[]
   fences: [Vec2, Vec2][]
   edges: [Vec2, Vec2][]
-  places: Place[]
+  places: string[]
   left: number
   right: number
   back: number
@@ -245,7 +245,7 @@ function nearbyRoads(key: string) {
 }
 
 function paintBuilding(k: Kit, b: Feature, nearby: Span[]) {
-  const home = placeHomes.get(b.id)
+  const home = painters.get(placeHomes.get(b.id) ?? '')?.homes?.[b.id]
   if (home) return home(k, b)
   const { front, pavement } = frontage(b, nearby)
   regionalBuilding(k, b, front, pavement)
@@ -265,7 +265,15 @@ function chunks() {
     const x = Math.floor(((left + right) * 0.5) / size),
       z = Math.floor(((back + forward) * 0.5) / size)
     // A long river polygon should never keep a dense city block resident.
-    const key = (right - left > size || forward - back > size ? 'area:' : 'block:') + x + ',' + z
+    return tile(
+      (right - left > size || forward - back > size ? 'area:' : 'block:') + x + ',' + z,
+      left,
+      back,
+      right,
+      forward
+    )
+  }
+  function tile(key: string, left: number, back: number, right: number, forward: number) {
     let cell = cells.get(key)
     if (!cell) {
       cell = {
@@ -343,16 +351,9 @@ function chunks() {
           }
       }
     }
-  for (const place of painters.values()) {
-    const [x, z] = place.at,
-      reach = place.reach ?? 0
-    const owner = bucket(x, z, x, z)
-    owner.places.push(place)
-    owner.left = Math.min(owner.left, x - reach)
-    owner.right = Math.max(owner.right, x + reach)
-    owner.back = Math.min(owner.back, z - reach)
-    owner.forward = Math.max(owner.forward, z + reach)
-  }
+  // Each ground streams by itself. A painter that arrives late then redraws
+  // its own ground and leaves the houses beside it alone.
+  for (const [name, { bounds }] of places) if (bounds) tile('place:' + name, ...bounds).places.push(name)
   // The reserve polygons have transverse caps at crossings. Leave
   // those open for the tracks and restore the fence below raised decks.
   for (const [a, b] of railFenceJoins)
@@ -397,7 +398,14 @@ function chunks() {
     }
   return Array.from(cells, ([key, c]) => ({
     key,
-    detail: buildingDetails.tile(c.buildings),
+    detail: buildingDetails.tile(
+      c.buildings,
+      packsFor([
+        ...c.places,
+        ...c.buildings.flatMap((b) => placeHomes.get(b.id) ?? []),
+        ...c.spans.flatMap(({ f, rail }) => (!rail && placeWays.get(f.id)) || []),
+      ])
+    ),
     // The neighbourhood centre moves in 45 m increments. Keep one extra
     // interval beyond the visible fog range so a walking turn never reveals
     // a missing strip. Distance uses the complete bounds of each feature.
@@ -435,14 +443,18 @@ function chunks() {
         })
         yield
       }
-      for (const { paint } of c.places) {
-        const parts = paint?.(k)
+      for (const name of c.places) {
+        const parts = painters.get(name)?.paint?.(k)
         if (parts) yield* parts
         yield
       }
-      for (let i = 0; i < c.spans.length; i += 8) {
+      for (let i = 0; i < c.spans.length; ) {
         terrain(k, () => {
-          for (let j = i; j < Math.min(i + 8, c.spans.length); j++) ribbon(k, c.spans[j])
+          // A place can add kerbs, bays and paint to its own ways, so take fewer of those at once.
+          for (let work = 0; work < 8 && i < c.spans.length; i++) {
+            work += placeWays.has(c.spans[i].f.id) ? 4 : 1
+            ribbon(k, c.spans[i])
+          }
         })
         yield
       }

@@ -33,6 +33,8 @@ const cars: Vec2[] = [
 ]
 
 export default {
+  bounds: [-1966, -689, -1754, -561],
+  homes: ['w164348326'],
   ways: [
     'w4195859',
     'w53600490',

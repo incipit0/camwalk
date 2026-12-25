@@ -90,10 +90,26 @@ export const lowHedges = [
 ]
 
 export default {
+  bounds: [-1861, -2298, -1747, -2205],
+  homes: [
+    'w171570899',
+    'w171570906',
+    'w1436401359',
+    'w171570908',
+    'w171764977',
+    'w171753914',
+    'w171753917',
+    'w171764982',
+    'w171570907',
+    'w171570895',
+    'w171764975',
+    'w1436401357',
+    'w1436401356',
+  ],
   // Garden crowns behind the trees of Huntingdon Road, from the Environment
   // Agency's 1 m survey, moved 1.3 m west to match the map.
   trees: [
-    [-1771.8, -2236.5, 7.8, 9],
+    [-1771.8, -2236.5, 7.8, 6],
     [-1773.8, -2244.5, 9.7, 7],
     [-1787.8, -2267.5, 5.2, 4],
     [-1765.8, -2255.5, 10.2, 7],

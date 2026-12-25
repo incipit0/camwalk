@@ -242,6 +242,7 @@ const fronts = (list: Front[], side: 1 | -1) =>
   })
 
 export default {
+  bounds: [-1893, -2721, -1735, -2595],
   trees: [
     // Front gardens. The first is the tallest in the street.
     [-1828.3, -2686.9, 11.5, 4.4],

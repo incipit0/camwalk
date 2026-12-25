@@ -453,7 +453,7 @@ function handrail(k: Kit, line: Vec2[], base = 0) {
   )
 }
 
-function approach(k: Kit) {
+function* approach(k: Kit) {
   const y = -0.012
   pave(
     k,
@@ -487,6 +487,7 @@ function approach(k: Kit) {
       sprays: 13,
       size: 0.42,
     })
+    yield
   }
   monolith(k, [-1833.43, -628.89], [-1834.37, -625.21], 1.6, 'Physics of Medicine', 'enamel:#2b3033')
   hedge(k, wall('low-sign')[1], 0.4, 0.55, '#5b7045')
@@ -1014,11 +1015,9 @@ function range(k: Kit, site: Feature) {
 }
 
 export default {
-  at: [-1826, -620],
-  reach: 82,
   *paint(k) {
     for (const part of [roads, pavements, plaza, furniture, approach, carPark, cavendish, yard]) {
-      part(k)
+      yield* part(k) ?? []
       yield
     }
   },

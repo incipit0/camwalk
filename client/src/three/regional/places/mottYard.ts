@@ -502,8 +502,6 @@ function vessel(k: Kit, site: Feature, top: number, tint: string) {
 }
 
 const place: Place = {
-  at: [-1822, -495],
-  reach: 92,
   *paint(k) {
     surfaces(k)
     yield

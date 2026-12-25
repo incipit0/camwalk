@@ -395,7 +395,6 @@ function four(front: number, ends: [Vec2, Vec2], paints: [string, string]) {
 }
 
 const place: Place = {
-  at: [-1800, -2800],
   homes: {
     // 206
     w391346834: town({

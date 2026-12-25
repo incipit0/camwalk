@@ -38,6 +38,25 @@ type Solid = [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number]
 
 // The first word of each name tells ../margaretSouth.ts what to draw.
 export default {
+  bounds: [-1904, -2571, -1764, -2439],
+  homes: [
+    'w172912822',
+    'w172912833',
+    'w172912803',
+    'w172912761',
+    'w172912773',
+    'w172912830',
+    'w172912815',
+    'w238559417',
+    'w172912769',
+    'w172912754',
+    'w172912831',
+    'w172912770',
+    'w172912819',
+    'w171572747',
+    'w171572752',
+    'w171572765',
+  ],
   // Survey positions, moved on to the map. Crowns are full widths.
   trees: [
     [-1881.2, -2525.2, 15.9, 11.8],

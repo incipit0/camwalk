@@ -6,7 +6,7 @@ import { length } from '../../streetPlan'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { boardFence, garageDoor, gardenWall, hedge, lampColumn, pave, type P3 } from '../placeParts'
-import { thicket } from '../ruralParts'
+import { leafCard, thicket } from '../ruralParts'
 import {
   at,
   beds,
@@ -427,23 +427,11 @@ function bank(
 }
 const loose = { rough: 0.24, sprays: 13, size: 0.42 }
 
-/** Two leaf triangles about a point, along a stem and across it. */
+/** One leaf card about a point, along a stem and across it. */
 function sprig(k: Kit, root: P3, stem: number[], wide: number[], tint: string) {
-  const at = (v: number, w: number): P3 => [
-    root[0] + stem[0] * v + wide[0] * w,
-    root[1] + stem[1] * v + wide[1] * w,
-    root[2] + stem[2] * v + wide[2] * w,
-  ]
-  k.tri(at(-1, -1), at(-1, 1), at(1, 1), 'xuLeaves:' + tint, [
-    [0.13, 0.05],
-    [0.875, 0.05],
-    [0.875, 0.98],
-  ])
-  k.tri(at(-1, -1), at(1, 1), at(1, -1), 'xuLeaves:' + tint, [
-    [0.13, 0.05],
-    [0.875, 0.98],
-    [0.13, 0.98],
-  ])
+  const at = (across: number, up: number) =>
+    root.map((c, i) => c + stem[i] * (2 * up - 1) + wide[i] * across) as P3
+  leafCard(k, at, tint)
 }
 
 /** Clipped hedge: a square core under short sprays that stand just off every face. */
@@ -671,8 +659,6 @@ function wheelieBins(k: Kit, s: number, r: number, count: number) {
 }
 
 const place: Place = {
-  at: [-1822, -2650],
-  reach: 130,
   *paint(k) {
     for (const [side, spans] of crossings) {
       road(k, () => roadside(k, side, spans))
@@ -732,10 +718,11 @@ const place: Place = {
       )
       bank(k, s, S, r, 0.7, height, foliage[tint], loose)
       if (flowers) bloom(k, s, S, r, height)
+      yield
     }
-    yield
     for (const [s, r, size, tint] of shrubs) bush(k, s, r, size, foliage[tint])
     const { from, to, r, depth, height } = evergreen
+    yield
     bank(k, from, to, r, depth, height, dark, { rough: 0.1, sprays: 15, size: 0.6 })
     lowTree(k)
     yield

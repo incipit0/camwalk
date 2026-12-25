@@ -18,7 +18,7 @@ import {
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { along, hedge, pave, type P3 } from '../placeParts'
-import { strip, thicket } from '../ruralParts'
+import { leafCard, strip, thicket } from '../ruralParts'
 import { bush } from '../wellbrookBelt'
 import {
   arc,
@@ -444,27 +444,14 @@ function vine(k: Kit) {
       const run = d * t + (hang ? next(0.3) - 0.15 : 0)
       k.at(from[0] + u[0] * run - u[1] * s, y, from[1] + u[1] * run + u[0] * s, next(6.28), () => {
         const rise = hang ? size : size * 0.35,
-          tint = 'xuLeaves:' + ['#a5ba8a', '#b9c98c', '#93ad7f'][i % 3]
-        const a: P3 = [-size, -rise, -size * 0.6],
-          c: P3 = [size, rise, size * 0.6]
-        k.tri(a, [size, -rise, -size * 0.6], c, tint, [
-          [0.13, 0.05],
-          [0.875, 0.05],
-          [0.875, 0.98],
-        ])
-        k.tri(a, c, [-size, rise, size * 0.6], tint, [
-          [0.13, 0.05],
-          [0.875, 0.98],
-          [0.13, 0.98],
-        ])
+          tint = ['#a5ba8a', '#b9c98c', '#93ad7f'][i % 3]
+        leafCard(k, (u, v) => [size * u, rise * (2 * v - 1), size * 0.6 * (2 * v - 1)], tint)
       })
     }
   })
 }
 
 const place: Place = {
-  at: [-1870, -2925],
-  reach: 90,
   // The footways are drawn as whole lines in paint, because they bend sharply.
   ribbon(k: Kit, f: Feature, _, section) {
     // The two short service ways are the parking bays, which streetEdge draws.

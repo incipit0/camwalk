@@ -22,7 +22,7 @@ import {
   trimmedEdging,
   youngHedge,
 } from '../eddingtonGround'
-import { hedgerow } from '../cotonHedge'
+import { hedgerowParts } from '../cotonHedge'
 import { raisedFootway } from '../footways'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
@@ -204,8 +204,6 @@ function bench(k: Kit, x: number, z: number, yaw: number) {
 }
 
 const place: Place = {
-  at: [-1812, -1940],
-  reach: 125,
   *paint(k) {
     carPark(k)
     yield
@@ -235,14 +233,14 @@ const place: Place = {
     youngHedge(k, railHedge)
     yield
     for (const hedge of oldHedges) {
-      hedgerow(
+      yield* hedgerowParts(
         k,
         hedge.map(([x, z], i) => [x, z, 3.2 + ((i * 5) % 4) * 0.3, 2.8])
       )
       yield
     }
     for (const edge of thickets)
-      hedgerow(
+      yield* hedgerowParts(
         k,
         edge.map(([x, z], i) => [x, z, 2 + i * 0.4, 2.6])
       )

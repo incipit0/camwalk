@@ -726,9 +726,6 @@ const laurel = {
 const gold = { ...privet, core: ['#a79a3c', '#8d8f3d'], tints: ['#ecd95f', '#b9c06a'], rough: 0.2, sprays: 14 }
 
 const place: Place = {
-  at: margaret(3, 20),
-  // The back fences run past the far side of Thornton Road.
-  reach: 140,
   *paint(k) {
     for (const lawn of lawns) pave(k, lawn, -0.046, 'grass:#7d9c52')
     pave(k, patch(8.5, 14.6, 5.2, 6.7), -0.04, 'aggregate:#7a6552')

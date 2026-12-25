@@ -22,6 +22,8 @@ const bollards: Vec2[] = [
 ]
 
 export default {
+  bounds: [-1839, -579, -1739, -473],
+  homes: ['w164348348', 'w366109420', 'w366109421', 'w366109419'],
   ways: ['w164021960', 'w164021969', 'w164021984', 'w164021986'],
   walls: [
     // Fences on both sides of the gate path, which stays open between them.

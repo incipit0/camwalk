@@ -59,6 +59,8 @@ export const whips: Sapling[] = [
 // The first word of each wall names its treatment in ../ridgeway.ts. Each line
 // runs with its open side to the right.
 export default {
+  bounds: [-1958, -1624, -1687, -1235],
+  homes: ['w769097620'],
   ways: ['w521659047', 'w1002078862', 'w521659048', 'w1233490316', 'w501347160', 'w521659051', 'w134121358'],
   trees: [
     // Copse west of the substation. Lidar crowns, moved 2 m west to the map.

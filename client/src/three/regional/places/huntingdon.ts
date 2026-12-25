@@ -203,8 +203,6 @@ function* lifted(k: Kit, parts: Generator<void>) {
 }
 
 const place: Place = {
-  at: on(118, 0),
-  reach: 135,
   *paint(k) {
     for (const parts of [roadSurfaces, footways, islands, markings]) yield* lifted(k, parts(k))
     yield* boundaries(k)

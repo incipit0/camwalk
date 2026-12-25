@@ -1,4 +1,4 @@
-import { hedgerow } from '../cotonHedge'
+import { hedgerowParts } from '../cotonHedge'
 import type { Place } from '../placePainters'
 import { boardFence } from '../placeParts'
 import { sapling } from '../ruralParts'
@@ -13,10 +13,8 @@ import { boards, edge, under, young } from './plans/eddingtonTrees'
 // undergrowth follows its 2 to 6 m returns. Leaf shapes, and the two rows south
 // of (-1914, -1909), are estimated.
 const place: Place = {
-  at: [-1845, -2080],
-  reach: 130,
   *paint(k) {
-    hedgerow(
+    yield* hedgerowParts(
       k,
       edge.map(([x, z], i) => [x, z, 3.7 + ((i * 5) % 4) * 0.35, 3])
     )

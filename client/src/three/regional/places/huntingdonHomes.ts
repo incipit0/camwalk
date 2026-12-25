@@ -148,8 +148,6 @@ const shrubs: [at: Vec2, size: number, tint?: string][] = [
 ]
 
 const place: Place = {
-  at: [-1812, -2255],
-  reach: 75,
   *paint(k) {
     yield* paving(k)
     thicket(k, tallHedge, 0.8, 2.15, clipped)

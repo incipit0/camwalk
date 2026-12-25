@@ -472,6 +472,7 @@ const belt: [s: number, r: number, height: number, crown: number, genus?: string
 const path = (line: Vec2[]) => line.map(([s, r]) => at(s, r))
 
 export default {
+  bounds: [-1906, -2851, -1744, -2696],
   ways: [
     'w4076045',
     'w1369947974',

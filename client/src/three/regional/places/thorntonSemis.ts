@@ -411,8 +411,6 @@ function sideGate(k: Kit, [s, S, r, gate]: (typeof gates)[number], i: number) {
 
 const path = (line: Vec2[]) => line.map(([s, r]) => at(s, r))
 const place: Place = {
-  at: at(235, -14),
-  reach: 60,
   *paint(k) {
     roadside(k)
     for (const [i, [s, S, front]] of lawns.entries())

@@ -90,6 +90,7 @@ export const paddock: Vec2[] = [
 ]
 
 export default {
+  bounds: [-1966, -1042, -1720, -933],
   // Both carriageways from the bend by Lansdowne Road to Madingley Rise, the
   // turning lanes, the avenue mouth, and the path along the north side.
   ways: [

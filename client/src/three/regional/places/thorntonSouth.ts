@@ -124,8 +124,6 @@ const uprights: [s: number, r: number, height: number, crown: number][] = [
 ]
 
 const place: Place = {
-  at: road(98, 0),
-  reach: 105,
   ribbon: thorntonRibbon,
   *paint(k) {
     for (const [line, y, finish] of grounds) pave(k, line, y, finish)

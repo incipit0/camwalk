@@ -82,6 +82,20 @@ export const heading = (turn: number) => Math.atan2(0.5009, -0.8655) - radians(t
 export const alongShop = (turn: number) => Math.atan2(0.9201, 0.3916) - radians(turn)
 
 export default {
+  bounds: [-1909, -2513, -1685, -2259],
+  homes: [
+    'w171570888',
+    'w171570904',
+    'w171570897',
+    'w171570891',
+    'w171753915',
+    'w171753908',
+    'w171753916',
+    'w171753912',
+    'w171753911',
+    'w543032571',
+    'w543032572',
+  ],
   ways: ['w4076057'],
   // Crowns from the Environment Agency's 1 m survey, moved 0.6 m to match the map.
   trees: [
