@@ -24,6 +24,7 @@ import {
   type Pt,
 } from '../regional/bodleyMasonry'
 import { churchAxis, churchCorner, churchCurve, churchLane, churchReturn } from '../regional/jesusLaneWalls'
+import { wallFaces } from '../regional/laneMasonry'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
 
@@ -288,8 +289,9 @@ function southSide(k: Kit, low: number) {
       plate(k, archRing(a), [], 0.02, oak)
       ribbon(k, [[x + 0.525, a.sill], ...archLine(a), [x - 0.525, a.sill]], 0.16, -0.02, 0.07, mould)
     }
-    downpipe(k, 15.6, 0.1, 8.3)
-    downpipe(k, 24.4, 0.1, 8.3)
+    // Both pipes run down into the grass, which lies below the church floor.
+    downpipe(k, 15.6, low, 8.3)
+    downpipe(k, 24.4, low, 8.3)
   })
 }
 
@@ -1235,6 +1237,8 @@ function run(k: Kit, line: Vec2[], h: number, d: number, tint: string, cap: stri
       [c, e] = line[i + 1]
     return Math.abs(Math.atan2((x - a) * (e - y) - (y - b) * (c - x), (x - a) * (c - x) + (y - b) * (e - y)))
   })
+  // The same bond carries on round the corner.
+  let along = 0
   for (let i = 1; i < line.length; i++) {
     const [a, b] = line[i - 1],
       [c, e] = line[i]
@@ -1249,13 +1253,16 @@ function run(k: Kit, line: Vec2[], h: number, d: number, tint: string, cap: stri
         const from = (l * j) / n - lap(start, wide),
           to = (l * (j + 1)) / n + lap(stop, wide)
         const t = (from + to) / 2 / l
-        k.at(a + (c - a) * t, 0, b + (e - b) * t, -Math.atan2(e - b, c - a), () =>
-          k.box(0, y, 0, to - from, tall, wide, finish)
-        )
+        const brick = finish === tint
+        k.at(a + (c - a) * t, 0, b + (e - b) * t, -Math.atan2(e - b, c - a), () => {
+          k.box(0, y, 0, to - from, tall, brick ? wide - 0.012 : wide, finish)
+          if (brick) wallFaces(k, to - from, -0.4, h, wide, finish, along + from)
+        })
       }
       piece(h / 2 - 0.2, h + 0.4, d, tint)
       piece(h + over / 2, over, d + 0.09, cap)
     }
+    along += l
   }
 }
 

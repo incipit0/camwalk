@@ -24,6 +24,7 @@ import {
   type LaneWall,
   type WallKind,
 } from './jesusLaneWalls'
+import { wallFaces } from './laneMasonry'
 import { footWidth, profiles, roadSection } from './roadSection'
 
 // Masonry, ironwork and paving on the spans in jesusLaneWalls. The college
@@ -41,21 +42,21 @@ const iron = 'metal:#1f2021',
 const flags = 'pavement:#cbc5b9',
   gravel = 'aggregate:#b69c78'
 const leaf = ['#bcd592', '#d3e3a2', '#a6c181', '#dfe8ac', '#c2d48e']
-const walls: Record<'sooty' | 'red' | 'brown' | 'gault', string[]> = {
-  sooty: ['brick:#8f9791', 'brick:#969b94', 'brick:#8a938e'],
-  red: ['brick:#a9aca3', 'brick:#a2a79f', 'brick:#afafa5'],
-  brown: ['stock:#b3a084', 'stock:#ac9a80', 'stock:#b8a488'],
-  gault: ['stock:#e4d8b8', 'stock:#ddd1b2'],
+const walls: Record<'sooty' | 'red' | 'brown' | 'gault', string> = {
+  sooty: 'brick:#8f9791',
+  red: 'brick:#a9aca3',
+  brown: 'stock:#b3a084',
+  gault: 'stock:#e4d8b8',
 }
 
-// Bays follow the ground. The bond is the same on both faces, with a dentil
-// course and bricks on edge along the top.
-function masonry(k: Kit, { width: w, height: h, kind }: LaneWall, seed: number) {
-  const tints = walls[kind as keyof typeof walls]
-  const tint = tints[seed % tints.length]
+// Bays follow the ground. One bond runs along the whole line on both faces,
+// with a dentil course and bricks on edge along the top.
+function masonry(k: Kit, { width: w, height: h, kind }: LaneWall, start: number) {
+  const tint = walls[kind as keyof typeof walls]
   const d = kind === 'gault' ? 0.26 : 0.33
-  k.box(0, h / 2 - 0.23, 0, w, h + 0.24, d, tint)
-  k.box(0, 0.06, 0, w, 0.7, d + 0.06, tint)
+  // The core closes the ends and carries the shadow.
+  k.box(0, h / 2 - 0.23, 0, w, h + 0.24, d - 0.012, tint)
+  wallFaces(k, w, -0.35, h - 0.02, d, tint, start)
   k.box(0, h - 0.15, 0, w, 0.075, d + 0.07, tint)
   k.box(0, h - 0.055, 0, w, 0.11, d + 0.03, kind === 'gault' ? 'stock:#c6bb9c' : 'brick:#a99d92')
 }
@@ -186,14 +187,14 @@ function gates(k: Kit) {
   k.ball(0, y + 1.24, 0, 0.03, 0.07, 0.03, gilt)
 }
 
-const parts: Partial<Record<WallKind, (k: Kit, wall: LaneWall, seed: number) => void>> = {
+const parts: Partial<Record<WallKind, (k: Kit, wall: LaneWall, start: number) => void>> = {
   sooty: masonry,
   red: masonry,
   brown: masonry,
   gault: masonry,
   // Weathered planks under a flat brick arch, beside No. 32.
   door(k, { width: w, height: h }) {
-    k.box(0, h - 0.33, 0, w, 0.66, 0.33, walls.sooty[0])
+    k.box(0, h - 0.33, 0, w, 0.66, 0.33, walls.sooty)
     k.box(0, 2.13, 0.16, w + 0.08, 0.1, 0.05, 'brick:#a99d92')
     k.box(0, h - 0.055, 0, w, 0.11, 0.36, 'brick:#a99d92')
     for (const s of both) k.box(s * (w / 2 - 0.04), 1.04, -0.02, 0.08, 2.1, 0.12, '#4a3a2c')
@@ -211,7 +212,7 @@ const parts: Partial<Record<WallKind, (k: Kit, wall: LaneWall, seed: number) => 
   },
   gatePier: (k) => gatePier(k),
   drivePier(k, { height: h }) {
-    k.box(0, h / 2 - 0.2, 0, 0.68, h + 0.2, 0.68, walls.red[1])
+    k.box(0, h / 2 - 0.2, 0, 0.68, h + 0.2, 0.68, walls.red)
     k.box(0, h - 0.06, 0, 0.84, 0.1, 0.84, cap)
     k.box(0, h + 0.02, 0, 0.72, 0.07, 0.72, cap)
     k.cyl(0, h + 0.09, 0, 0.09, 0.2, 0.09, cap, 16)
@@ -262,16 +263,19 @@ const parts: Partial<Record<WallKind, (k: Kit, wall: LaneWall, seed: number) => 
   },
 }
 function draw(k: Kit, host: LaneWall['host']) {
-  jesusLaneWalls.forEach((wall, i) => {
+  let start = 0
+  for (const wall of jesusLaneWalls) {
     const part = wall.host === host && parts[wall.kind]
-    if (!part) return
+    if (!part) continue
+    const from = start
+    start += wall.width
     const [x, z] = wall.centre
     // Walls take the slope of the ground. Everything with a moving leaf or an
     // upright profile stands level on its own spot.
-    const paint = () => k.at(x, 0, z, wall.yaw, () => part(k, wall, i))
+    const paint = () => k.at(x, 0, z, wall.yaw, () => part(k, wall, from))
     if (wall.kind in walls) paint()
     else rigid(k, k.ground(x, z), paint)
-  })
+  }
 }
 
 function patch(k: Kit, ring: Vec2[], y: number, tint: string) {

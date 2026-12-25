@@ -994,6 +994,17 @@ const model: BuildingDetail = {
     function yard() {
       if (k.scope === 'building') return
       terrain(k, () => {
+        // Carry the flags through the arch to the foot of the closed leaves.
+        k.convexGround(
+          [
+            [gateway - 1.4, -0.78],
+            [gateway - 1.4, 0.06],
+            [gateway + 1.4, 0.06],
+            [gateway + 1.4, -0.78],
+          ],
+          -0.03,
+          'pavement:#cbc5b9'
+        )
         for (const x of [gateway - 1.92, gateway + 1.92]) {
           k.box(x, 0.16, 0.72, 0.34, 0.56, 1.36, dress)
           k.box(x, 0.46, 0.72, 0.42, 0.09, 1.44, weathered)
