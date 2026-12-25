@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "St John's College Cricket Pavilion, 2 June 2010",
+      "source": "https://commons.wikimedia.org/wiki/File:St_John%27s_College_cricket_pavilion_-_geograph.org.uk_-_1892218.jpg"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "The photograph is from 2010. The back and the north end are estimates.",
+    "The survey gives the ridge and hips. The eaves are measured from the photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}

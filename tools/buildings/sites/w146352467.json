@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Front to Grange Road, drawing for a planning permission of 2021",
+      "source": "https://www.lkarchitects.co.uk/school",
+      "windows": "White sashes in red brick dressings, a curved dormer in the hip"
+    },
+    {
+      "name": "History of 63 Grange Road",
+      "source": "https://capturingcambridge.org/newnham/grange-road/63-grange-road-st-johns-college-byron-house-school/"
+    }
+  ],
+  "issues": [
+    "Eaves, ridges and hips are measured from the Environment Agency 1 m lidar flown on 11 December 2019.",
+    "The kindergarten permitted in 2021 is left out, because no source shows it built.",
+    "Windows and doors of the later ranges and of the garden side are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

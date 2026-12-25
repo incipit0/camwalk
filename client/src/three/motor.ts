@@ -9,6 +9,7 @@ import {
 } from '@camwalk/shared'
 import { regionalDeckHeight } from './regional/bridgeDecks'
 import { anchorSteps } from './bridgeProfile'
+import { nearGround } from './nearGround'
 import { pavementLift } from './pavementHeight'
 
 // The network pose is at the soles. Keep the small separation needed by
@@ -68,6 +69,7 @@ export function pedestrian(world: World) {
   }
   function place(body: RigidBody, p: Pose) {
     reset()
+    nearGround(world, p.x, p.z)
     const centre = { x: p.x, y: p.y + axisHeight, z: p.z }
     body.setEnabled(true)
     body.setTranslation(centre, true)
@@ -101,6 +103,7 @@ export function pedestrian(world: World) {
       held = true
     ) {
       const dt = world.timestep
+      nearGround(world, p.x, p.z)
       if (
         jump &&
         (grounded || descending) &&

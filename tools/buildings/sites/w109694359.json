@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Hobbs Pavilion",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2004/P53115110.html",
+      "windows": "Three bays of tall folding lights behind a veranda, high strip windows in both wings"
+    },
+    {
+      "name": "Use by the city council",
+      "source": "https://www.cambridge.gov.uk/hobbs-pavilion-community-room"
+    }
+  ],
+  "issues": ["The height of the clock turret, the back and its entrance are estimated."],
+  "lastVerified": "2026-12-25"
+}

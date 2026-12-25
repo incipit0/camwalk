@@ -2,7 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { foundationLevel, wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
-import { coat, colourOf, dim, flat, panel, sheet, type Coat } from './homeFinish'
+import { coat, colourOf, dim, face, flat, panel, sheet, type Coat, type Point } from './homeFinish'
 import {
   casement,
   paintBay,
@@ -15,7 +15,10 @@ import {
   type Hole,
 } from './homeFronts'
 import { paintGarden } from './homeGarden'
+import { paintModern, raised } from './homeModern'
 import {
+  beside,
+  bounds,
   carportPosts,
   covered,
   doorWidth,
@@ -31,6 +34,7 @@ import {
   toLocal,
   toWorld,
   type Block,
+  type Cover,
   type Edge,
   type HomePlan,
   type PlacedBay,
@@ -40,22 +44,26 @@ import {
   bayRoof,
   convexParts,
   joinedEdge,
+  paintCheeks,
   paintLoft,
   paintRoof,
   paintStack,
   ridgeLine,
-  wallTop,
 } from './homeRoof'
+import { paintCellar, paintShop, paintSteps, shopOpening, splayOpenings } from './homeShop'
+import { cogs, terraceBay, terraceEaves, terraceOpening, terraceTrifles } from './homeTerrace'
 import type { Bay, WallPlan, Window } from './homeTypes'
+import { paintDormers, paintGables } from './homeVilla'
 
 const storey = 2.65
 const reveal = 0.09
 
 /** Threshold of the front door over the datum of the home. */
 export function threshold(plan: HomePlan, inStreet = true) {
-  if (!inStreet) return 0.06
-  const [x, z] = toWorld(plan.frame, [plan.door, plan.options.porch === 'glazed' ? -1.45 : -0.3])
-  return walkHeight(x, z) - plan.datum + 0.07
+  const { porch, raise = 0 } = plan.options
+  if (!inStreet) return 0.06 + raise
+  const [x, z] = toWorld(plan.frame, [plan.door, porch === 'glazed' ? -1.45 : -0.3])
+  return walkHeight(x, z) - plan.datum + 0.07 + raise
 }
 /** Highest ground along the foot of an opening, over the datum of the home. */
 export function groundAt(plan: HomePlan, { p, q }: Edge, x: number, w: number, inStreet = true) {
@@ -77,17 +85,25 @@ export function windowHead({ options, eaves }: HomePlan, floor: number) {
   const first = heads?.[1] ?? Math.min(eaves - under - Math.max(0, floors - 2) * storey, 5.75)
   return first + (floor - 1) * storey
 }
+/** Height of the roof over a point of a wall. */
+export function roofOver(tops: Vec2[], x: number) {
+  for (let i = 1; i < tops.length; i++) {
+    const [[a, y], [b, h]] = [tops[i - 1], tops[i]]
+    if (x <= b + 1e-6) return y + (Math.max(0, x - a) / (b - a || 1)) * (h - y)
+  }
+  return tops.at(-1)![1]
+}
 /** Openings of one wall, clear of its neighbours, wings and corners. */
 export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = true): Hole[] {
   const { options, seed, wide, side, eaves, far } = plan
   const w = lengthOf(edge)
   if (joinedEdge(edge) || w < 0.8) return []
-  const tops = wallTop(block.planes, edge)
+  const tops = raised(plan, block, edge)
   const roofAt = Math.min(...tops.map((t) => t[1]))
   const { floors = 2, tall: [low, high] = [1.35, 1.2], glazing } = options
   const result: Hole[] = []
   const ground = Math.min(windowHead(plan, 0), roofAt - 0.2)
-  function add(o: Partial<Hole> & Pick<Hole, 'x' | 'w' | 'low' | 'top'>, least = 0.1) {
+  function add(o: Partial<Hole> & Pick<Hole, 'x' | 'w' | 'low' | 'top'>, least = 0.1, room?: number) {
     const hole: Hole = { kind: 'window', deep: reveal, lights: 1, ...o }
     if (hole.kind === 'door' && block.wing?.paint) hole.colour = block.wing.paint
     hole.w = Math.min(hole.w, w - 0.3)
@@ -105,14 +121,24 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     const drop = Math.max(0, hole.top - (roofAt - 0.1))
     hole.top -= drop
     if (hole.kind === 'window' && hole.low > 2.2) hole.low = Math.max(2.4, hole.low - drop)
-    if (hole.top - hole.low < 0.3 || covered(edge, hole)) return
+    if (hole.top - hole.low < 0.3 || covered(edge, hole, room)) return
     if (
       result.some(
         (r) => Math.abs(r.x - hole.x) < (r.w + hole.w) / 2 + 0.08 && r.low < hole.top && hole.low < r.top
       )
     )
       return
+    if (roofAt - hole.top < 0.23) hole.room = roofAt - hole.top - 0.02
     result.push(hole)
+  }
+  // A window in the gable stops below the slope over its two sides.
+  const inGable = (x: number, wd: number, n: number, head?: number, h = 1.3) => {
+    const roof = Math.min(...[x - wd / 2, x + wd / 2].map((at) => roofOver(tops, at)))
+    const top = Math.min(head ?? Infinity, roof - 0.3)
+    const hole: Hole = { kind: 'window', x, w: wd, low: Math.max(top - h, 2.4), top, deep: reveal, lights: n }
+    const taken = result.some((r) => Math.abs(r.x - x) < (r.w + wd) / 2 + 0.08 && r.top > hole.low - 0.05)
+    if (top - hole.low > 0.35 && x - wd / 2 > 0.1 && x + wd / 2 < w - 0.1 && !taken && !covered(edge, hole))
+      result.push(hole)
   }
   const heads = (i: number) => (i ? windowHead(plan, i) : ground)
   const u = (x: number) => x - edge.p[0]
@@ -152,7 +178,19 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         if (top < roofAt + 0.3 && !behind(at * w, wd, 2))
           add({ x: at * w, w: wd, low: top - h, top, lights: n })
       }
+    for (const [at, wd, n = 1, head, h] of about.gable ?? []) inGable(at * w, wd, n, head, h)
     return result
+  }
+  if (edge.splay) {
+    const step = groundAt(plan, edge, w / 2, 1, inStreet) + 0.07
+    for (const o of splayOpenings(plan, w, step, ground, heads)) add(o)
+    return result
+  }
+  // A shopfront takes its place before the other windows of its floor.
+  const shopfront = block === plan.main && shopOpening(plan, edge, w, heads(1) - high)
+  if (shopfront) {
+    const low = groundAt(plan, edge, shopfront.x, shopfront.w, inStreet) + 0.06
+    add({ ...shopfront, low }, 0.05)
   }
   if (block === plan.main && edge.face === 'front') {
     // Positions run from the door end to the far end.
@@ -181,17 +219,14 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
       const kind = porch === 'arch' || porch === 'recess' || porch === 'round' ? porch : 'door'
       const tall = { arch: 2.28, recess: 2.14, round: 2.54, door: 2.08 + (glazing === 'sash' ? 0.38 : 0) }
       const deep = { arch: 0.75, recess: 0.7, round: 0.13, door: reveal }
-      add(
-        {
-          kind,
-          x: u(plan.door),
-          w: doorWidth(plan),
-          low: step,
-          top: step + tall[kind],
-          deep: deep[kind],
-        },
-        0.06
-      )
+      const top =
+        options.thrift && (kind === 'door' || kind === 'recess') && Math.abs(heads(0) - step - 2.4) < 0.3
+          ? heads(0)
+          : step + tall[kind]
+      const door = { x: u(plan.door), w: doorWidth(plan), low: step, top }
+      // The home keeps its front door beside a store and below a low roof.
+      const fit = covered(edge, door) ? beside(edge, door) : door
+      add({ kind, ...fit, deep: deep[kind] }, 0.06, fit === door ? undefined : 0)
     }
     const way = passageOf(plan)
     if (way)
@@ -219,6 +254,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         const top = head === undefined ? heads(i) : head + (i - 1) * storey
         between({ x, w: wd, low: top - h, top, lights: n })
       }
+    for (const [at, wd, n = 1, head, h] of options.gableWindows ?? []) inGable(place(at), wd, n, head, h)
     return result
   }
   const own = longest(block, edge.face) === edge ? edge.face : undefined
@@ -279,10 +315,10 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     if (two)
       add({
         x: w / 2,
-        w: Math.min(w - 0.9, 1.4),
-        low: upper - high,
+        w: Math.min(w - 0.9, options.thrift ? 0.95 : 1.4),
+        low: upper - (options.thrift ? 1.2 : high),
         top: upper,
-        lights: 2,
+        lights: options.thrift ? 1 : 2,
         plain: !front,
       })
     return result
@@ -359,7 +395,8 @@ export function bayHeads(plan: HomePlan, bay: Bay | PlacedBay) {
   const { eaves, options } = plan
   const { top } = bay
   const lower = Math.min(windowHead(plan, 0), eaves - 0.35)
-  const room = top === 'roof' && 'centre' in bay ? eaves - bayRoof(plan, bay).level + 0.21 : 0.24
+  const room =
+    top === 'roof' && 'centre' in bay ? eaves - bayRoof(plan, bay).level + 0.21 : bay.walls ? 0.45 : 0.24
   const upper = Math.min(eaves - (top === 'hip' ? 0.42 : room), options.heads?.[1] ?? 5.75)
   return { lower, upper }
 }
@@ -389,11 +426,22 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     const w = lengthOf(edge)
     if (w < 0.03) continue
     // A wing needs no wall against a part of the home which is as high.
-    if (
-      block !== plan.main &&
-      edge.covers.some((c) => !c.joined && !c.low && c.to - c.from > w * 0.8 && c.top > wing!.eaves - 0.3)
-    )
+    const shut =
+      block === plan.main
+        ? []
+        : edge.covers
+            .filter((c) => !c.joined && !c.low && c.top > wing!.eaves - 0.3)
+            .sort((s, t) => s.from - t.from)
+    if (shut.some((c) => c.to - c.from > w * 0.8)) {
+      // A gable or the high side of a lean-to shows over a lower roof against it.
+      const tops = raised(plan, block, edge)
+      const high = ({ from, to }: Cover) =>
+        Math.max(...[from, (from + to) / 2, to].map((x) => roofOver(tops, x)))
+      const runs = block.over && edge.face !== block.place && /front|rear/.test(edge.face)
+      const hidden = shut.filter((c) => runs || (c.least ?? c.top) > high(c) - 0.03)
+      if (!wing!.glazed) paintRest(k, plan, block, edge, hidden)
       continue
+    }
     const other = edge.face === 'left' ? plan.joined[0] : edge.face === 'right' ? plan.joined[1] : false
     // Nothing shows between two homes under one roof in the street. A home
     // drawn on its own needs the wall.
@@ -412,7 +460,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     const paint = finishOf(plan, block, edge)
     // Keep the bond running on from one house to the next.
     const phase = (a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / w
-    const tops = wallTop(block.planes, edge)
+    const tops = raised(plan, block, edge)
     alongEdge(k, edge.p, edge.q, () => {
       if (wing?.glazed) {
         const top = Math.min(...tops.map((t) => t[1]))
@@ -429,13 +477,36 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
             'plain',
             options.frame
           )
+        // Glass on up to a sloping roof.
+        const ring: Point[] = [
+          [0, top - 0.05, -0.04],
+          [w, top - 0.05, -0.04],
+          ...tops
+            .slice()
+            .reverse()
+            .map(([x, y]): Point => [x, y, -0.04]),
+        ]
+        if (Math.max(...tops.map((t) => t[1])) > top + 0.03)
+          face(
+            k,
+            ring,
+            flat('glass:#4a545b'),
+            ring.map(([x, y]) => [x, y])
+          )
         return
       }
       // An open passage leaves the wall above it hanging.
       const base = wing?.open ?? foot
       paintWall(k, { w, base, tops, holes: far ? [] : holes, paint, phase })
       for (const o of holes) {
-        if (o.kind === 'window') paintWindow(k, plan, o, w)
+        if (
+          options.thrift &&
+          !far &&
+          terraceOpening(k, plan, o, paint, block === plan.main && edge.face === 'front')
+        )
+          continue
+        if (o.kind === 'shop') paintShop(k, plan, o, edge)
+        else if (o.kind === 'window') paintWindow(k, plan, o, w)
         else paintDoor(k, plan, far && o.kind !== 'passage' ? { ...o, kind: 'door', deep: 0 } : o, paint)
       }
       const blocked = holes.slice()
@@ -453,15 +524,22 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
           const [l, r] = under(tops, up)
           for (const [a, b] of gaps(w, y, up, blocked, 0.1))
             if (Math.min(b, r) - Math.max(a, l) > 0.05)
-              panel(k, Math.max(a, l), Math.min(b, r), y, up, 0.012, coat(band), phase)
+              if (options.thrift && !far && edge.face === 'front' && /band|both/.test(options.cogged ?? ''))
+                cogs(k, Math.max(a, l), Math.min(b, r), y, bandHigh, coat(band), phase)
+              else panel(k, Math.max(a, l), Math.min(b, r), y, up, 0.012, coat(band), phase)
         }
       if (block === plan.main && plinth && !joinedEdge(edge))
         for (const [a, b] of gaps(w, foot, foot + plinthHigh, blocked, 0))
-          panel(k, a, b, foot, plinthHigh, 0.014, coat(plinth), phase)
+          panel(k, a, b, foot, plinthHigh + (options.raise ?? 0), 0.014, coat(plinth), phase)
       if (!far) paintJoints(k, plan, block, edge, w, base, tops, holes)
       if (block === plan.main && edge.face === 'front' && !far) {
-        paintDoorLintel(k, plan, edge, holes)
-        if (dentil) paintDentils(k, w, Math.min(...tops.map((t) => t[1])), coat(dentil), phase)
+        if (options.cellar && !edge.splay) paintCellar(k, plan, edge.p[0], w, threshold(plan, inStreet))
+        if (!options.arch || options.arch === 'flat') paintDoorLintel(k, plan, edge, holes)
+        if (options.thrift && !edge.splay)
+          terraceTrifles(k, plan, edge.p[0], holes, threshold(plan, inStreet) - 0.07)
+        const eaves = Math.min(...tops.map((t) => t[1]))
+        if (dentil && options.thrift) terraceEaves(k, plan, w, eaves, coat(dentil), phase)
+        else if (dentil) paintDentils(k, w, eaves, coat(dentil), phase)
         if (panels)
           for (const o of holes)
             if (o.low > 2.4 && o.w > panelFrom)
@@ -479,8 +557,13 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
         })
       }
       if (wing?.timber && edge.face === 'front') paintTimber(k, w, tops, holes, wing.eaves, wing.timber)
-      if (quoins && (block === plan.main || block.place === 'front') && !joinedEdge(edge))
-        paintQuoins(k, plan, block, edge, w, foot, tops[0][1], tops.at(-1)![1], phase, holes)
+      if (quoins && w > 0.4 && (block === plan.main || block.place === 'front') && !joinedEdge(edge)) {
+        // Where the roof falls from the corner the bricks stop under its lower side.
+        const [left, right] = [0, w].map((x) =>
+          Math.min(roofOver(tops, x), roofOver(tops, Math.abs(x - quoin.wide)))
+        )
+        paintQuoins(k, plan, block, edge, w, foot, left, right, phase, holes)
+      }
     })
     if (wing?.open) {
       const y = wing.open
@@ -499,12 +582,42 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
       }
     }
   }
+  paintCheeks(k, plan, block, (edge) => finishOf(plan, block, edge)(4))
+}
+/** The ends of a wall which stand out past the part of the home against the rest of it. */
+function paintRest(k: Kit, plan: HomePlan, block: Block, edge: Edge, shut: Cover[]) {
+  const w = lengthOf(edge)
+  const at = (x: number): Vec2 => [
+    edge.p[0] + ((edge.q[0] - edge.p[0]) * x) / w,
+    edge.p[1] + ((edge.q[1] - edge.p[1]) * x) / w,
+  ]
+  let from = 0
+  for (const to of [...shut.map((c) => c.from), w]) {
+    if (to - from > 0.01) {
+      const part = { ...edge, p: at(from), q: at(to), covers: [] }
+      const [a, b] = [part.p, part.q].map((c) => toWorld(plan.frame, c))
+      const foot = k.scope === 'district' ? wallProfile(a, b, plan.datum, -0.12).base : 0
+      alongEdge(k, part.p, part.q, () =>
+        paintWall(k, {
+          w: to - from,
+          base: block.wing?.open ?? foot,
+          tops: raised(plan, block, part),
+          // What stands out behind the house has its side finish.
+          paint: finishOf(plan, block, block.place === 'rear' ? { ...edge, face: 'rear' } : edge),
+          phase: (a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / (to - from),
+        })
+      )
+    }
+    from = Math.max(from, ...shut.filter((c) => c.from <= to).map((c) => c.to))
+  }
 }
 /** Head over the front door. Two doors beside the same party wall share one, and each home draws its half. */
 function paintDoorLintel(k: Kit, plan: HomePlan, { p: [u] }: Edge, holes: Hole[]) {
   const { options, side, wide, door, joined } = plan
   const { doorLintel, lintel, camber } = options
-  const hole = holes.find((o) => o.kind === 'door' && Math.abs(o.x + u - door) < 0.01)
+  const hole = holes.find(
+    (o) => (o.kind === 'door' || (options.thrift && o.kind === 'recess')) && Math.abs(o.x + u - door) < 0.01
+  )
   if (!doorLintel || !lintel || !hole) return
   const next = side && joined[side > 0 ? 1 : 0]
   const shared =
@@ -742,7 +855,12 @@ function paintStacks(k: Kit, plan: HomePlan) {
       const near = Math.abs(there - v) < 1 && next.datum + next.ridge > plan.datum + ridge - 0.5
       if (near && (o === 'both' || (o === 'far' && their === 1) || (o === 'door' && their === 0))) continue
     }
-    const inset = next ? 0 : (options.stackIn ?? 0.32)
+    // At a free end it stands inside the wall of the house, which can be narrower than its outline.
+    const { u0, u1 } = bounds(plan.main.ring)
+    const off = Math.max(0, end ? wide - u1 : u0)
+    const { stackIn } = options
+    const own = stackIn === undefined ? off + 0.32 : Math.max(stackIn, off + Math.min(stackIn, 0.28))
+    const inset = next ? 0 : own
     paintStack(k, plan, end ? wide - inset : inset, v, top, pots)
   }
 }
@@ -809,13 +927,26 @@ export function paintHome(k: Kit, plan: HomePlan) {
     if (inStreet) paintSeam(k, plan)
     const step = threshold(plan, inStreet)
     if (options.doorStyle !== 'garage') paintPorch(k, plan, step)
+    paintSteps(k, plan, step)
     const ground = inStreet ? Math.min(0, step - 0.1) : 0
-    for (const bay of frontBays(plan)) paintBay(k, plan, bay, ground, bayHeads(plan, bay))
+    for (const bay of frontBays(plan))
+      if (!terraceBay(k, plan, bay, ground, bayHeads(plan, bay)))
+        paintBay(k, plan, bay, ground, bayHeads(plan, bay))
     for (const { edge, bay } of endBays(plan))
       alongEdge(k, edge.p, edge.q, () => paintBay(k, plan, bay, ground, bayHeads(plan, bay)))
     paintStacks(k, plan)
     if (!far) paintPipes(k, plan)
     paintLoft(k, plan)
+    if (options.dormers || options.upstand || options.juliet || options.patches)
+      paintModern(
+        k,
+        plan,
+        plan.main.edges
+          .filter((edge) => edge.face === 'front')
+          .map((edge) => ({ edge, holes: openings(plan, plan.main, edge, inStreet) }))
+      )
+    if (options.gables) paintGables(k, plan)
+    if (options.dormers) paintDormers(k, plan)
   })
   if (inStreet && plan.garden && !far)
     terrain(k, () => k.at(frame.x, 0, frame.z, yaw, () => paintGarden(k, plan)))

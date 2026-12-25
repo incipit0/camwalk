@@ -19,12 +19,15 @@ const scans: Record<string, Scan> = {
   // of the painted brick, turned and reduced to a fine grain. Pebbledash is the
   // flint wall at the size of gravel. Any smaller, and its repeats line up in a grid.
   render: { name: 'paintedStock', mean: [1, 1, 1], colour: '#e6e5d5', scale: 11, turn: 0.35 },
+  // Bricks and joints under a coat of paint.
+  painted: { name: 'paintedStock', mean: [1, 1, 1], colour: '#e9e6dc', scale: 1 },
   dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 13, turn: 0.4 },
   // The top row of the scan is a ridge, so start below the first floor.
   tile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#8d4f3b', scale: 1, drop: 2.55 },
   board: { name: 'matte', mean: [1, 1, 1], colour: '#e8e6de', scale: 1 },
   // The joints are drawn on the wall.
   plank: { name: 'matte', mean: [1, 1, 1], colour: '#7d6a55', scale: 1 },
+  zinc: { name: 'matte', mean: [1, 1, 1], colour: '#5f666b', scale: 1 },
   // Roofs. The scan has the size of plain tiles.
   plain: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#57483d', scale: 1 },
   slate: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#737579', scale: 0.56 },

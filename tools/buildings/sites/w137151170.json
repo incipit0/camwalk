@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "The Prince Regent",
+      "source": "https://pubs.cambridge-camra.org.uk/viewnode.php?id=1645",
+      "windows": "Two arched windows of small panes beside the door, sashes in the range behind",
+      "address": "91 Regent Street"
+    },
+    {
+      "name": "Front in 2013",
+      "source": "https://www.geograph.org.uk/photo/3764526"
+    },
+    {
+      "name": "History",
+      "source": "https://www.greatercambridgeplanning.org/media/1539/historic-core-appraisal-2016-regent-street.pdf"
+    }
+  ],
+  "issues": [
+    "The upper windows, both sides and the back are estimated.",
+    "The colours are older than the work of 2021."
+  ],
+  "lastVerified": "2026-12-25"
+}

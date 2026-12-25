@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Henry Giles House",
+      "address": "73-79 Chesterton Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0003/P3040235.html",
+      "windows": "The photograph of 4 March 2000 shows both fronts, the glazed link and the wing along Carlyle Road."
+    }
+  ],
+  "issues": [
+    "Heights are measured in that photograph, because the survey has none here.",
+    "The rear range, the workshop roof and the ramp are estimates.",
+    "The lobby in front of the link fills a corner of the mapped outline that no photograph shows."
+  ],
+  "lastVerified": "2026-12-25"
+}

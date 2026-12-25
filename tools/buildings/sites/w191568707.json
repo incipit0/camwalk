@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Tap",
+      "source": "https://www.mcmullens.co.uk/local-pub/cambridge-tap/",
+      "windows": "Dark windows in a rusticated ground floor, narrow lights above and dormers in the mansard",
+      "address": "32 St Andrew's Street"
+    },
+    {
+      "name": "Front in 2021",
+      "source": "https://www.geograph.org.uk/photo/6768249"
+    }
+  ],
+  "issues": ["The number and size of the windows and the north side are estimated."],
+  "lastVerified": "2026-12-25"
+}

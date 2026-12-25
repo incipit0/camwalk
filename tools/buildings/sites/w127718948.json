@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Crystallographic Data Centre",
+      "address": "12 Union Road, Cambridge CB2 1EZ",
+      "source": "https://www.ccdc.cam.ac.uk/contact-us/",
+      "windows": "4 October 2000: orange-red brick with a few small square windows on two upper floors, paired windows below and a lettered stone lintel over the door."
+    },
+    {
+      "name": "Flint in the front in 2009",
+      "source": "https://www.geograph.org.uk/photo/1422444"
+    },
+    {
+      "name": "Doorway in 2019",
+      "source": "https://www.geograph.org.uk/photo/6100844"
+    }
+  ],
+  "issues": ["The exact places of the small windows, the ends and the back are estimated."],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Garden Café",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2011/P21448690e.html",
+      "windows": "February 2011: glazing from floor to ceiling, set back below a deep concrete edge, with a glass rail round the terrace on the roof."
+    },
+    {
+      "name": "The Garden Café, current page",
+      "source": "https://www.botanic.cam.ac.uk/visit-us/the-garden-cafe/",
+      "windows": "Open to visitors of the garden in 2026."
+    }
+  ],
+  "issues": [
+    "The spacing of the glass and the place of the doors are estimated.",
+    "The name follows the map. No lettering is shown.",
+    "Heights come from the Environment Agency 1 m height survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

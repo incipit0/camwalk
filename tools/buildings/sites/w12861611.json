@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Pavilion B, Centre for Mathematical Sciences",
+      "source": "https://www.cms.cam.ac.uk/marit-and-hans-rausing-pavilion",
+      "windows": "Two brick floors in courses of tall lights, small lights and grey panels between cast stone bands. Two set-back floors of continuous glass under zinc roofs, with a glass lantern on each half. Photograph taken during construction, before 2001.",
+      "address": "Wilberforce Road"
+    },
+    {
+      "name": "Pavilion B from the air",
+      "source": "https://www.cullinanstudio.com/project-cms",
+      "windows": "Oblique view from the east, about 2003: the raised strip between the lanterns, the curve towards the court and the tall glass behind its bridge.",
+      "address": "Wilberforce Road"
+    }
+  ],
+  "issues": [
+    "Widths of single windows, both entrances and the west side of the raised strip are estimates.",
+    "Eaves, lanterns and the raised strip follow the height survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

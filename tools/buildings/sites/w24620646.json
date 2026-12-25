@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Entrance",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    },
+    {
+      "name": "Long side",
+      "source": "https://commons.wikimedia.org/wiki/File:Wolfson_College,_Cambridge_(1).jpg"
+    },
+    {
+      "name": "Roof",
+      "source": "https://www.wolfson.cam.ac.uk/about/our-history"
+    }
+  ],
+  "issues": ["The east end and the south side are estimated."],
+  "lastVerified": "2026-12-25"
+}

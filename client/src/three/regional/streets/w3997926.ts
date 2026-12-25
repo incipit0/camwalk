@@ -1,0 +1,456 @@
+import type { StreetStudy } from '../streetStudies'
+
+// Wilberforce Road between Madingley Road and the Centre for Mathematical Sciences, and the houses
+// which stand behind it on lanes of their own.
+//
+// Measured: eaves, ridges, hips, flat roofs and later wings, from the Environment Agency 1 m height
+// survey flown on 11 December 2019. The mapped outlines lie about a metre west of it.
+// Seen: every front of the west side, the back of No. 31 Madingley Road and the roof of No. 1, in an
+//   oblique view of the Centre from the east, about 2003: https://www.cullinanstudio.com/project-cms
+// Known: No. 1, one storey of brick round a court, was built in 1965.
+//   No. 31 Madingley Road, 1931 to 1932, is by Marshall Sisson: red brick, flat roofs, bands of cast
+//   stone, two-light windows in rows and the entrance under a wide slab.
+//   West Cambridge Conservation Area Appraisal (Cambridge City Council, 2011) and
+//   https://en.wikipedia.org/wiki/31_Madingley_Road
+// Estimates: doors and porches, ground-floor windows behind trees, the sides and backs, what has
+//   changed on the fronts since 2003, front gardens and lamps.
+const red = 'brick:#85523f',
+  gault = 'gault:#c3a988',
+  tiles = 'plain:#69503f',
+  rust = 'plain:#8a4c39',
+  slate = 'slate:#65676a',
+  white = '#efece2'
+const house = {
+  type: 'detached',
+  roof: 'hip',
+  wall: red,
+  stackWall: red,
+  cover: tiles,
+  crest: '#69503f',
+  trim: white,
+  frame: white,
+  gutter: '#3a3632',
+  bay: false,
+  glazing: 'plain',
+  pots: 2,
+  flatBacks: true,
+  garden: 'hedge',
+  divider: 'hedge',
+  drive: 'front',
+  paving: 'gravel',
+  screen: false,
+} as const
+
+export default {
+  tarmac: true,
+  posts: [
+    [0, 1, 26, 'lamp'],
+    [0, 1, 62, 'lamp'],
+    [1, 1, 20, 'lamp'],
+    [1, 1, 56, 'lamp'],
+    [1, 1, 90, 'lamp'],
+  ],
+  homes: [
+    // Three houses of the 1960s under one long roof. The strip windows touch the eaves and a white
+    // fascia runs over the glazed ground floor.
+    {
+      type: 'lowSemi',
+      edge: 0,
+      depth: 11,
+      eaves: 5.4,
+      ridge: 7.8,
+      wall: gault,
+      stackWall: red,
+      cover: tiles,
+      crest: '#69503f',
+      trim: white,
+      frame: white,
+      hood: white,
+      porch: 'canopy',
+      bay: false,
+      glazing: 'plain',
+      heads: [2.3, 5.2],
+      tall: [1.7, 0.9],
+      lower: [[0.62, 3.2, 4]],
+      upperWindows: [
+        [0.24, 1.9, 3],
+        [0.76, 1.9, 3],
+      ],
+      stack: 'far',
+      pots: 2,
+      flatBacks: true,
+      garden: 'hedge',
+      drive: 'front',
+      paving: 'gravel',
+      homes: [['w169843814', 'LLL']],
+    },
+    // A pair with a hipped wing at each end of its old front. The south house has grown to the left,
+    // the north one to the right with garages behind.
+    {
+      ...house,
+      fill: true,
+      cover: rust,
+      crest: '#8a4c39',
+      depth: 7.2,
+      eaves: 5.5,
+      ridge: 7.2,
+      upperWindows: [[0.1, 0.9, 1]],
+      lower: [],
+      porch: 'hood',
+      homes: [
+        [
+          'w830374892',
+          'L',
+          {
+            edge: [0, 4],
+            main: [0, 9.96],
+            setBack: 1.7,
+            door: 9.4,
+            add: [
+              {
+                at: [3.2, 8.7, -1.7, 0],
+                wing: {
+                  eaves: 5.5,
+                  ridge: 7,
+                  roof: 'hip',
+                  walls: { front: { lower: [[0.5, 1.8, 3]], upper: [[0.5, 1.8, 3]] } },
+                },
+              },
+              { at: [0.2, 7, 7.2, 15], wing: [2.8, 4.1, 'gable'] },
+            ],
+            lower: [[0.16, 1.7, 3]],
+            upperWindows: [[0.16, 1.4, 3]],
+            stack: 'none',
+          },
+        ],
+        [
+          'w169843808',
+          'L',
+          {
+            edge: [8, 12],
+            setBack: 1.9,
+            door: 1.1,
+            add: [
+              {
+                at: [1.9, 7.5, -1.9, 0],
+                wing: {
+                  eaves: 5.5,
+                  ridge: 7,
+                  roof: 'hip',
+                  walls: { front: { lower: [[0.5, 1.8, 3]], upper: [[0.5, 1.8, 3]] } },
+                },
+              },
+              { at: [8.2, 12.1, 7.2, 17.2], wing: [2.7, 4, 'gable'] },
+            ],
+            lower: [[0.77, 1.7, 3]],
+            upperWindows: [[0.77, 1.4, 3]],
+            stack: 'far',
+          },
+        ],
+      ],
+    },
+    // One storey beside the pair: a small red pyramid and later flat roofs round it.
+    {
+      ...house,
+      type: 'lowBungalow',
+      edge: 0,
+      cover: rust,
+      crest: '#8a4c39',
+      depth: 6.4,
+      main: [3.6, 9.4],
+      eaves: 2.9,
+      ridge: 4.9,
+      side: 2.95,
+      rear: 2.95,
+      door: 4.6,
+      porch: 'hood',
+      lower: [[0.76, 2, 3]],
+      upperWindows: [],
+      homes: [['w169843802', 'L']],
+    },
+    // A long bungalow with its pale gable towards the road and a flat garage beside it.
+    {
+      ...house,
+      type: 'lowBungalow',
+      edge: 0,
+      roof: 'gable',
+      ridges: 'across',
+      depth: 23.9,
+      main: [0, 8.75],
+      eaves: 2.7,
+      ridge: 5.3,
+      wall: 'render:#ddd6c4',
+      side: { eaves: 2.5, garage: true },
+      door: 7.6,
+      porch: 'hood',
+      lower: [[0.29, 2.6, 4]],
+      upperWindows: [],
+      stack: 'none',
+      homes: [['w169843787', 'L']],
+    },
+    // A hipped wing forward on the north side of a square house.
+    {
+      ...house,
+      edge: [0, 2],
+      cover: rust,
+      crest: '#8a4c39',
+      depth: 7.5,
+      eaves: 5.7,
+      ridge: 8.4,
+      front: {
+        eaves: 5.7,
+        ridge: 8.1,
+        roof: 'hip',
+        walls: { front: { lower: [[0.5, 2.4, 4]], upper: [[0.5, 1.9, 3]] } },
+      },
+      add: [{ at: [-1.9, 0, 1.4, 5.4], wing: 2.7 }],
+      door: 1.3,
+      porch: 'hood',
+      lower: [],
+      upperWindows: [[0.13, 0.9, 1]],
+      stack: 'middle',
+      homes: [['w169843816', 'L']],
+    },
+    // Four small windows under a dark pyramid with a white dormer. The flat wing is later.
+    {
+      ...house,
+      edge: 4,
+      cover: slate,
+      crest: '#65676a',
+      depth: 11.3,
+      main: [0, 11.7],
+      eaves: 5.8,
+      ridge: 9.6,
+      side: {
+        eaves: 6.1,
+        walls: { front: { lower: [[0.5, 2.3, 0]], upper: [[0.5, 1.4, 2]] } },
+      },
+      dormers: [[0.5, 2.3, 2]],
+      dormerWall: 'board:#e4e2da',
+      door: 5.9,
+      porch: 'hood',
+      lower: [
+        [0.15, 1.7, 3],
+        [0.83, 1.7, 3],
+      ],
+      upperWindows: [
+        [0.12, 1, 2],
+        [0.38, 1, 2],
+        [0.61, 1, 2],
+        [0.87, 1, 2],
+      ],
+      stack: 'middle',
+      homes: [['w169843806', 'L']],
+    },
+    // New orange tiles over a hipped wing. The garage and the entrance come forward under the tiled wall
+    // of the upper floor.
+    {
+      ...house,
+      edge: [0, 2],
+      fill: true,
+      setBack: 3.4,
+      depth: 8.8,
+      cover: 'plain:#b0563b',
+      crest: '#b0563b',
+      upper: 'tile:#9b5341',
+      sides: red,
+      eaves: 5.6,
+      ridge: 8.8,
+      add: [
+        {
+          at: [0, 7.4, -3.4, 0],
+          wing: {
+            eaves: 5.6,
+            ridge: 8.4,
+            roof: 'hip',
+            wall: red,
+            walls: {
+              front: {
+                lower: [[0.5, 2.6, 4]],
+                upper: [
+                  [0.3, 0.9, 1],
+                  [0.7, 1.5, 3],
+                ],
+              },
+            },
+          },
+        },
+        {
+          at: [7.4, 13.5, -1.4, 0],
+          wing: {
+            eaves: 2.6,
+            ridge: 3.1,
+            roof: 'lean',
+            wall: red,
+            walls: { front: { door: 0.28, lower: [[0.72, 2.4, 0]] } },
+          },
+        },
+      ],
+      doorStyle: 'none',
+      lower: [],
+      upperWindows: [
+        [0.66, 1, 2],
+        [0.87, 1.4, 2],
+      ],
+      stack: 'middle',
+      homes: [['w169843794', 'L']],
+    },
+    // No. 31 Madingley Road. The west end has a third floor. The rest of the front has two.
+    {
+      ...house,
+      road: 'w33721886',
+      edge: 5,
+      cover: 'felt:#8f8d86',
+      floors: 3,
+      depth: 6.2,
+      main: [13, 20.35],
+      side: false,
+      rear: false,
+      roof: 'gable',
+      eaves: 8.1,
+      ridge: 8.1,
+      parapet: 0.2,
+      band: 'render:#cfc8b6',
+      bandAt: [2.62, 5.02],
+      bandOn: 'front',
+      sill: '#cfc8b6',
+      heads: [2.4, 4.8],
+      tall: [1.3, 1.2],
+      add: [
+        {
+          at: [0, 13, 0, 10.4],
+          wing: {
+            eaves: 6,
+            walls: {
+              front: {
+                lower: [0.1, 0.29, 0.48, 0.67, 0.86].map((at): [number, number, number] => [at, 1.3, 2]),
+                upper: [0.1, 0.29, 0.48, 0.67, 0.86].map((at): [number, number, number] => [at, 1.3, 2]),
+              },
+            },
+          },
+        },
+        { at: [13, 20.35, 6.2, 10.4], wing: 6 },
+        { at: [-3.2, 0, 3.3, 10.4], wing: 2.9 },
+        { at: [-3.2, 2.4, 10.4, 15.4], wing: 2.9 },
+      ],
+      door: 15.6,
+      porch: 'canopy',
+      hood: '#cfc8b6',
+      lower: [[0.93, 1.3, 2]],
+      upperWindows: [
+        [0.69, 1.3, 2],
+        [0.77, 1.3, 2],
+        [0.85, 1.3, 2],
+        [0.93, 1.3, 2],
+      ],
+      stack: 'none',
+      homes: [['w169842506', 'L']],
+    },
+    // No. 1, low round a court.
+    {
+      ...house,
+      type: 'lowBungalow',
+      edge: 6,
+      wall: 'brick:#8a6552',
+      cover: 'felt:#8d7f80',
+      depth: 7.6,
+      main: [-0.1, 13.7],
+      eaves: 3,
+      ridge: 3,
+      roof: 'gable',
+      rear: [
+        [7.6, 3],
+        [9, 3],
+      ],
+      trim: '#4a4440',
+      door: 6.8,
+      porch: 'none',
+      lower: [
+        [0.2, 2.6, 4],
+        [0.78, 2.6, 4],
+      ],
+      upperWindows: [],
+      // Its hedges would stand alone in the lawn, thirty metres from the road
+      garden: 'open',
+      plot: 9,
+      stack: 'none',
+      homes: [['w169842502', 'L']],
+    },
+    // Behind the terrace, off the gravel lane from Madingley Road: a small slated house in pale brick.
+    {
+      ...house,
+      road: 'w205453432',
+      edge: 2,
+      ridges: 'across',
+      wall: gault,
+      stackWall: gault,
+      cover: slate,
+      crest: '#65676a',
+      depth: 10.8,
+      eaves: 5.8,
+      ridge: 7.6,
+      door: 4.1,
+      porch: 'hood',
+      lower: [
+        [0.18, 1.2, 2],
+        [0.82, 1.2, 2],
+      ],
+      upperWindows: [
+        [0.18, 1.1, 2],
+        [0.82, 1.1, 2],
+      ],
+      garden: 'open',
+      drive: 'full',
+      stack: 'middle',
+      homes: [['w169843796', 'L']],
+    },
+    // Its garages.
+    {
+      type: 'garage',
+      road: 'w205453432',
+      edge: 3,
+      eaves: 2.55,
+      ridge: 2.55,
+      main: [-6, 6.2],
+      wall: gault,
+      lower: [[0.8, 2.3, 0]],
+      homes: [['w169843807', 'L']],
+    },
+    // Alone in the gardens behind, with a chimney up its rendered gable. The west end has one storey.
+    {
+      ...house,
+      road: 'w192619282',
+      edge: 1,
+      roof: 'gable',
+      wall: 'render:#ddd6c4',
+      depth: 8.1,
+      main: [0, 15.5],
+      eaves: 5.5,
+      ridge: 7.6,
+      side: { eaves: 2.8, ridge: 4.3, roof: 'gable' },
+      add: [
+        {
+          at: [6.2, 10.6, -1, 0],
+          wing: { eaves: 5.5, ridge: 6.9, roof: 'gable', walls: { front: { upper: [[0.5, 1.6, 3]] } } },
+        },
+      ],
+      door: 11.8,
+      porch: 'hood',
+      lower: [
+        [0.1, 1.6, 3],
+        [0.21, 1.2, 2],
+        [0.62, 1.4, 3],
+      ],
+      upperWindows: [
+        [0.09, 1.4, 3],
+        [0.21, 1.1, 2],
+        [0.6, 1.4, 3],
+      ],
+      garden: 'open',
+      drive: 'full',
+      plot: 7,
+      stack: 'door',
+      homes: [['w169850250', 'L']],
+    },
+  ],
+} satisfies StreetStudy

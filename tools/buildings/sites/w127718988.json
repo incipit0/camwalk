@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Yusuf Hamied Department of Chemistry",
+      "address": "Lensfield Road, Cambridge CB2 1EW",
+      "source": "https://www.ch.cam.ac.uk/contacts",
+      "windows": "9 April 2000: brown brick with two tall storeys of glazing in one stone frame, a rank of small windows above and a stair behind white fins at the corner of Panton Street."
+    },
+    {
+      "name": "Panton Street in 2000",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0002/P2260203.html",
+      "windows": "Fifteen white-framed windows on each of four floors over a stone and glass ground floor, with a pale attic set back."
+    },
+    {
+      "name": "South side in 2008",
+      "source": "https://www.geograph.org.uk/photo/974531",
+      "windows": "Grey screens, brick recesses, a raking skirt and tapering copper flues."
+    }
+  ],
+  "issues": [
+    "The walls to the court, the east wing and the number of bays on Lensfield Road are estimated.",
+    "The photographs of Lensfield Road and Panton Street are of 2000."
+  ],
+  "lastVerified": "2026-12-25"
+}

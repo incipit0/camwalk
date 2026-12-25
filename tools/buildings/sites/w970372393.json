@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "University Arms, Parker's Piece front",
+      "source": "https://www.geograph.org.uk/photo/6414067",
+      "windows": "Arched ground floor windows and three to four floors of sashes, two bows, three copper turrets and an iron veranda",
+      "address": "Regent Street"
+    },
+    {
+      "name": "Porte-cochere to Regent Street, 2018",
+      "source": "https://www.geograph.org.uk/photo/5737474",
+      "windows": "Three arches on paired Doric columns below the name of the hotel"
+    }
+  ],
+  "issues": [
+    "Sizes of windows and mouldings are estimated from photographs.",
+    "Most of the Park Terrace front, the north-east end and the roofs behind the parapets are estimated. Two light wells are covered."
+  ],
+  "lastVerified": "2026-12-25"
+}

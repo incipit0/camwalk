@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Six Bells",
+      "address": "11 Covent Garden, Cambridge",
+      "source": "https://capturingcambridge.org/petersfield/covent-garden/",
+      "windows": "Street view of the 1970s: low rendered front with a flat roof, three sashes in the wall behind it, a rendered gable to Mill Street with a broad chimney, black foot of the walls, lettering on the gable and a hanging sign at the corner."
+    },
+    {
+      "name": "Six Bells, Mill Street side",
+      "address": "Corner of Mill Street and Covent Garden",
+      "source": "https://camra.org.uk/pubs/six-bells-cambridge-131279",
+      "windows": "Listed as open, last updated on 20 March 2026, with two bars, a modern extension and a garden behind. The page gives no view of the outside."
+    }
+  ],
+  "issues": [
+    "Colours, lettering and sign are estimates for today. The only clear view of the outside dates from the 1970s.",
+    "Eaves, both ridges and the flat rooms behind follow the Environment Agency 1 metre survey of 11 December 2019. The windows of the extension are estimates.",
+    "The door is shown closed. There is no walk-in interior."
+  ]
+}

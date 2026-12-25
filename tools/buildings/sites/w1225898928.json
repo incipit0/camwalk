@@ -1,0 +1,12 @@
+{
+  "frontages": [
+    {
+      "name": "Assembly Hall",
+      "source": "https://commons.wikimedia.org/wiki/File:Hall,_The_Leys_School,_Cambridge_(3611610278).jpg",
+      "windows": "Six tall three-light windows above a half basement, seen in an undated early photograph",
+      "address": "Trumpington Road"
+    }
+  ],
+  "issues": ["The west side is an estimate."],
+  "lastVerified": "2026-12-25"
+}

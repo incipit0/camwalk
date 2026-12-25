@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "South lawn",
+      "source": "https://commons.wikimedia.org/wiki/File:Wolfson_Hall,_Bracken_Library_And_Bevin_Rooms_Churchill_College.jpg",
+      "windows": "Geograph 7819024, 6 July 2024, and 685497, 8 February 2008: round brick stair tower and a long wall of upright concrete blades."
+    },
+    {
+      "name": "Entrance",
+      "source": "https://commons.wikimedia.org/wiki/File:Summer_evening,_Churchill_College_-_geograph.org.uk_-_7819024.jpg",
+      "windows": "Geograph 7819024, 6 July 2024: brick piers with timber lights above the way in at the end of the covered way."
+    }
+  ],
+  "issues": [
+    "The north side away from the entrance is an estimate.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

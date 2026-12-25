@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "St Luke’s Church, Victoria Road",
+      "address": "Victoria Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5121594",
+      "windows": "The photograph of April 2016 shows the gabled west door in the tower, small paired lancets, a round window, two louvred openings on each side of the belfry, and the brown brick extension with a triangular glazed bay below a foiled round window."
+    },
+    {
+      "name": "South side and south chapel",
+      "source": "https://www.geograph.org.uk/photo/5116217",
+      "windows": "One large three-light window under three slits in the chapel gable, traceried aisle windows and a small timber porch beside it, April 2016."
+    },
+    {
+      "name": "Conservation area appraisal, page 48",
+      "source": "https://www.greatercambridgeplanning.org/media/1616/castle-and-victoria-road-conservation-area-appraisal-2012_with-addendum-2013.pdf"
+    }
+  ],
+  "issues": [
+    "The top of the spire and the heights within the tower are estimates from photographs. The survey of 2019 reaches 38 m near the tip.",
+    "Windows and doors of the north aisle are estimates and tracery is simplified.",
+    "The mapped outline lies about 1 m further west than the survey. The model follows the map."
+  ],
+  "lastVerified": "2026-12-25"
+}

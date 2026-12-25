@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Leckhampton Dining Hall, garden side",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/2017/P4229010m.html",
+      "windows": "Photograph of 22 April 2017. Five dark glazed openings between pale posts, a brick panel to the west and a hipped roof of red tiles."
+    },
+    {
+      "name": "Leckhampton Dining Hall under construction",
+      "source": "https://corpus-christi-college.shorthandstories.com/leckhampton-buildings/index.html"
+    }
+  ],
+  "issues": [
+    "Eaves and ridges come from the lidar survey of December 2019.",
+    "Openings of the older wings, the kitchen and the yard are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

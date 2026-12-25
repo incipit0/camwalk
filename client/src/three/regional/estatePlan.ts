@@ -1,5 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
+import { openBlocks } from './homeBlockPlan'
 import { area, openHomes, toLocal, toWorld, type Frame, type OpenFloor, type Plane } from './homePlan'
 
 // Plan of one block of flats on the Lichfield Road estate. Every outline has
@@ -213,16 +214,24 @@ function walks(plan: Flats): [stair: Vec2[], bridge: Vec2[]] {
   const world = (line: Vec2[]) => line.map((p) => toWorld(plan.frame, p))
   return [world(stair), world([out(-1), out(1)])]
 }
+const flats = new Map<Feature, OpenFloor>()
+for (const site of region.buildings)
+  if (site.id in estate) {
+    const plan = planFlats(site)
+    flats.set(site, { solid: lowerStorey(plan), ceilings: ceilings(plan), walks: walks(plan) })
+  }
 /**
  * What navigation needs of each block, and of the homes over a passage: the solid parts of the
  * ground floor, the ceilings of the open rest and the ways through it.
  */
-export const openGround = new Map<Feature, OpenFloor>(openHomes)
-for (const site of region.buildings)
-  if (site.id in estate) {
-    const plan = planFlats(site)
-    openGround.set(site, { solid: lowerStorey(plan), ceilings: ceilings(plan), walks: walks(plan) })
-  }
+export const openGround = {
+  get: (site: Feature) => flats.get(site) ?? openHomes.get(site) ?? openBlocks.get(site),
+  *[Symbol.iterator](): Generator<[Feature, OpenFloor]> {
+    yield* openHomes
+    yield* openBlocks
+    yield* flats
+  },
+}
 
 /** Two slopes over a bar, rising from its long walls. */
 export function barPlanes({ bar }: Flats, { near, ridge, far, at }: Profile): [Plane, Plane] {

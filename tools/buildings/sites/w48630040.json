@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Huntingdon Road front",
+      "address": "Castle Park, Cambridge CB3 0AT",
+      "source": "https://www.alliesandmorrison.com/projects/babbage-house-cambridge",
+      "windows": "Architects' computer views, read in December 2026: six bays of dark brick in four storeys with wide three-light windows, white sills and white fins, and a low end with a roof terrace."
+    },
+    {
+      "name": "Victoria Road front",
+      "source": "https://journeyre.io/wp-content/uploads/2026/09/journey_No1-Journey-Campus-brochure2-SEP26.pdf",
+      "windows": "Computer view in the letting brochure of September 2026: a tall corner bay, then four bays with a white top floor set back from the brick."
+    }
+  ],
+  "issues": [
+    "No photograph of the finished building was found. The brochure offers it from October 2026.",
+    "The map keeps the notched corner of the old office. The model closes it with a flat face where the views show a sharp corner.",
+    "The rear sides and the roof are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Perne Library",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp156-167",
+      "windows": "Two-storey canted oriel of 1633 with three-light mullioned windows on brick corbelling, seen in photographs of 2018, 2021 and 2023",
+      "address": "Trumpington Street"
+    },
+    {
+      "name": "Perne Library, street gable",
+      "source": "https://www.geograph.org.uk/photo/7780802"
+    }
+  ],
+  "issues": [
+    "Windows of the south side follow the Royal Commission's text and are not placed from a photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}

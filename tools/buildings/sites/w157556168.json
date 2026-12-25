@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Peterhouse Hall, court side",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0010/PA172709.html",
+      "windows": "Traceried windows between buttresses, a tall oriel and timber dormers, seen in photographs of 2000 and 2011",
+      "address": "Trumpington Street"
+    },
+    {
+      "name": "Old Court ranges",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp156-167"
+    }
+  ],
+  "issues": ["Windows east of the Hall are estimated from the Royal Commission text."],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Trumpington Street front",
+      "address": "7-12 Scroope Terrace, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7780771",
+      "windows": "The record of Nos 1 to 5 gives the bays, balconies, stucco and joinery of the row, which the hotel continues to the south."
+    },
+    {
+      "name": "Royal Cambridge Hotel",
+      "source": "https://capturingcambridge.org/centre/trumpington-street/royal-cambridge-hotel/"
+    }
+  ],
+  "issues": [
+    "No photograph of the hotel itself was compared.",
+    "The hotel closed in 2020 for rebuilding. Its present state and any new extension were not found.",
+    "The place of the porch and doors, the ground floor windows and all windows at the back are estimates.",
+    "Eaves, ridges and the extent of each part come from the Environment Agency 1 m survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

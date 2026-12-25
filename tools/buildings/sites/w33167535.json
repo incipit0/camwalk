@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Our Lady and the English Martyrs, west front and tower",
+      "address": "Hills Road and Lensfield Road",
+      "source": "https://www.geograph.org.uk/photo/7199999",
+      "windows": "A traceried west window over a gabled doorway, paired lights in the aisles, a north-west tower with a grid of stone under the bells and a spire. Photographed on 24 December 2021."
+    },
+    {
+      "name": "Our Lady and the English Martyrs, Hills Road side",
+      "address": "Hills Road",
+      "source": "https://www.geograph.org.uk/photo/7646245",
+      "windows": "Tower doorway, octagonal baptistery, five bays of aisle and clerestory, rose window of the transept, chapel and apse. Photographed on 3 March 2023."
+    },
+    {
+      "name": "Listing",
+      "address": "Hills Road",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1349061",
+      "windows": "Grade I since November 2022. Dunn and Hansom, 1887 to 1890."
+    }
+  ],
+  "issues": [
+    "Roof heights follow the height survey of 11 December 2019. The spire reaches 65 m as published.",
+    "Tracery, statues and carving are simplified. High windows are flatter than in life.",
+    "The side towards the car park behind the church and the sacristies are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Leckhampton House, garden front",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/0007/P7201772.html",
+      "windows": "Photograph of 20 July 2000. Red brick with stone mullioned windows, two gabled wings, twin small gables, a balcony on a loggia of three arches, a timber oriel and tall stacks."
+    },
+    {
+      "name": "Leckhampton House, west gable",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/2017/P4229010m.html",
+      "windows": "Photograph of 22 April 2017, taken past the dining hall."
+    },
+    {
+      "name": "Leckhampton, history of the house",
+      "source": "https://en.wikipedia.org/wiki/Leckhampton,_Corpus_Christi_College,_Cambridge"
+    }
+  ],
+  "issues": [
+    "Ridges and gables come from the lidar survey of December 2019. Openings are estimated from photographs.",
+    "No photograph shows the north and east sides. Their windows, the door and the cross gables are estimates.",
+    "The loggia stands on the mapped wall. The survey shows it about 2 m further out, where the mapped path runs."
+  ],
+  "lastVerified": "2026-12-25"
+}

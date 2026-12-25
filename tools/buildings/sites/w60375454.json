@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Geoffrey Cook Building",
+      "source": "https://commons.wikimedia.org/wiki/File:Geoffrey_Cook_Building.jpg",
+      "windows": "Photograph of the west end of the north side, reference only. Red brick with stone courses, white casements three and four lights wide, a glazed gable over the projecting ground floor, weathered boards on the recessed balcony, white rafter feet, a tall white door and a name plaque."
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Eaves, ridges and the outline of each roof come from the 1 m survey of 11 December 2019, registered to the map within about 0.5 m.",
+    "The other two north gables repeat the photographed one. The south side and both ends are estimates.",
+    "The vent towers follow two high points of the survey. Their brick and caps are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

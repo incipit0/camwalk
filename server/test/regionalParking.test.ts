@@ -13,10 +13,13 @@ import { nearest, regionalFurniture, streetClear } from '../../client/src/three/
 // side. 2A Vinery Road, w134016453, and Vinery House, w132854414, reach the kerb.
 const onPavement = (way: string, side: number, x: number, z: number) =>
   (way === 'w4196885' && side > 0 && x > 2467 && x < 2480.5) ||
-  (way === 'w775132614' && side < 0 && z > 757 && z < 784)
-// Old houses, gardens and street trees reach into the drawn footways of Hobart
-// Road. Somewhere across each of them there has to be room for a walker.
-const narrowed = new Set(['w4196808'])
+  (way === 'w775132614' && side < 0 && z > 757 && z < 784) ||
+  // The street is drawn a little wider than the gap between its old houses.
+  (way === 'w143954794' && z > 448 && z < 536)
+// Old houses, gardens and street trees reach into the drawn footways of Hobart,
+// Mawson and Glisson Roads and Norwich Street. Somewhere across each of them there
+// has to be room for a walker.
+const narrowed = new Set(['w4196808', 'w143954794', 'w3241020', 'w4040799'])
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {

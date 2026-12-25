@@ -1,0 +1,11 @@
+{
+  "frontages": [
+    {
+      "name": "Kitchens",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp156-167",
+      "address": "Peterhouse"
+    }
+  ],
+  "issues": ["No photograph was found. Brick and openings are estimates."],
+  "lastVerified": "2026-12-25"
+}

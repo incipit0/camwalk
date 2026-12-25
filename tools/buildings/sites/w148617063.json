@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "George Thomson Building, lawn front",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/0007/P7201774.html",
+      "windows": "Photograph of 20 July 2000. White precast frame with paired columns, beams with splayed corners and slim balustrades. Glass is set back behind it and the ground storey is open."
+    },
+    {
+      "name": "George Thomson Building, list entry 1126003, grade II",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126003"
+    }
+  ],
+  "issues": [
+    "Roofs of 13.9 and 11.2 m come from the lidar survey of December 2019.",
+    "The staggered link, its entrance and the north sides are estimates on the mapped outline.",
+    "The windows were renewed in 2013. The photograph is older."
+  ],
+  "lastVerified": "2026-12-25"
+}

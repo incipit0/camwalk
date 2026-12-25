@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Side towards the field",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0009/P9062439.html",
+      "windows": "6 September 2000: white concrete frame, buff brick panels and metal pyramid roofs."
+    }
+  ],
+  "issues": [
+    "The sides away from the field are estimates.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

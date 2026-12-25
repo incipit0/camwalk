@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Dining Hall, portico to the court",
+      "address": "Downing College, Regent Street, Cambridge CB2 1DQ",
+      "source": "https://commons.wikimedia.org/wiki/File:Downing_College,_Cambridge_-_Hall_and_West_Range.JPG",
+      "windows": "7 September 2013: six fluted Ionic columns on three steps, a plain pediment, a tall glazed doorway in the middle and an oak door below a small window at the north side."
+    },
+    {
+      "name": "Plan and description",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp58-61"
+    }
+  ],
+  "issues": [
+    "The garden side, its projection and the west end are estimated.",
+    "The mapped width of the portico is about 2 m more than that of the matching lodge."
+  ],
+  "lastVerified": "2026-12-25"
+}

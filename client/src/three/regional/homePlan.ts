@@ -3,8 +3,26 @@ import { city, type Feature, type Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import models from '../../geo/regionalBlockViews.json'
 import { foundationLevel } from '../foundations'
-import { fullBay, resolve, type Bay, type HomeChange, type HomeOptions, type HomeRow } from './homeTypes'
+import {
+  fullBay,
+  homeTypes,
+  resolve,
+  type Bay,
+  type HomeChange,
+  type HomeOptions,
+  type HomeRow,
+} from './homeTypes'
 import type { Edging, HomeType, Wing, WingRoof } from './homeTypes'
+import { porchPosts, postThick } from './homeVillaPlan'
+import {
+  cutCorner,
+  freeBehind,
+  outriggerDepth,
+  outriggerParts,
+  stepsOf,
+  yardItems,
+  type Obstacle,
+} from './homeTerracePlan'
 import { studies } from './streetStudies'
 
 // Lay out the suburban homes named in the street files. The walls, roofs and
@@ -24,6 +42,8 @@ export type Cover = {
   joined: boolean
   /** Underside of a wing with an open passage below it. */
   low?: number
+  /** Lowest point of the other roof along the stretch. */
+  least?: number
 }
 export type Edge = {
   p: Vec2
@@ -35,6 +55,8 @@ export type Edge = {
   seam?: Vec2
   /** Stretch of a party wall in front of a neighbour which stands further back. */
   bare?: Vec2
+  /** The corner between the front and a side is cut off here. */
+  splay?: true
 }
 export type Block = {
   ring: Vec2[]
@@ -88,6 +110,8 @@ export type HomePlan = {
   /** Only ever seen from a distance. */
   far: boolean
   garden?: Garden
+  /** Rooms named in `add` stand where its outrigger would be. */
+  replaced?: true
 }
 
 export const toWorld = ({ x, z, dx, dz }: Frame, [u, v]: Vec2): Vec2 => [
@@ -223,47 +247,72 @@ type Segment = {
   listed?: number
 }
 const cell = 14
-// Cells around the planned homes. The rest of the city stays out of the grid.
-function around(plans: Draft[]) {
-  const cells = new Set<number>()
-  for (const { site } of plans) {
-    const xs = site.points.map((p) => p[0]),
-      zs = site.points.map((p) => p[1])
-    const r = 32
-    for (let i = Math.floor((Math.min(...xs) - r) / cell); i <= Math.floor((Math.max(...xs) + r) / cell); i++)
-      for (let j = Math.floor((Math.min(...zs) - r) / cell); j <= Math.floor((Math.max(...zs) + r) / cell); j++)
-        cells.add(i * 65536 + j)
-  }
-  return cells
-}
-function gridOf(segments: Iterable<Segment>, wanted: Set<number>) {
-  const grid = new Map<number, Segment[]>()
-  for (const s of segments) {
-    const r = s.half + 1
-    const [x0, x1] = [Math.min(s.a[0], s.b[0]) - r, Math.max(s.a[0], s.b[0]) + r]
-    const [z0, z1] = [Math.min(s.a[1], s.b[1]) - r, Math.max(s.a[1], s.b[1]) + r]
-    for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++)
-      for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) {
+const square = 8
+// Streets and walls in cells of 14 m. Look up which features come near a square
+// of 8 by 8 cells once and list their segments there on the first search.
+function gridOf(features: Feature[], segments: (f: Feature) => Segment[], reach: number) {
+  const near = new Map<number, number[]>()
+  const wide = cell * square
+  features.forEach(({ points }, n) => {
+    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const [x, z] of points) {
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (z < z0) z0 = z
+      if (z > z1) z1 = z
+    }
+    for (let i = Math.floor((x0 - reach) / wide); i <= Math.floor((x1 + reach) / wide); i++)
+      for (let j = Math.floor((z0 - reach) / wide); j <= Math.floor((z1 + reach) / wide); j++) {
         const key = i * 65536 + j
-        if (!wanted.has(key)) continue
-        const bucket = grid.get(key)
-        if (bucket) bucket.push(s)
-        else grid.set(key, [s])
+        const list = near.get(key)
+        if (list) list.push(n)
+        else near.set(key, [n])
+      }
+  })
+  const cut: (Segment[] | undefined)[] = new Array(features.length)
+  const grid = new Map<number, Segment[]>()
+  const none: Segment[] = []
+  function fill(i: number, j: number) {
+    const [left, top] = [i * square, j * square]
+    for (let u = left; u < left + square; u++)
+      for (let v = top; v < top + square; v++) grid.set(u * 65536 + v, none)
+    for (const n of near.get(i * 65536 + j) ?? [])
+      for (const s of (cut[n] ??= segments(features[n]))) {
+        const r = s.half + 1
+        const u0 = Math.max(left, Math.floor((Math.min(s.a[0], s.b[0]) - r) / cell)),
+          u1 = Math.min(left + square - 1, Math.floor((Math.max(s.a[0], s.b[0]) + r) / cell))
+        const v0 = Math.max(top, Math.floor((Math.min(s.a[1], s.b[1]) - r) / cell)),
+          v1 = Math.min(top + square - 1, Math.floor((Math.max(s.a[1], s.b[1]) + r) / cell))
+        for (let u = u0; u <= u1; u++)
+          for (let v = v0; v <= v1; v++) {
+            const key = u * 65536 + v
+            const bucket = grid.get(key)!
+            if (bucket === none) grid.set(key, [s])
+            else bucket.push(s)
+          }
       }
   }
-  // The page plans every home before it opens, with many thousands of searches.
-  // Share the list of a single cell and mark what several cells have in common.
-  const none: Segment[] = []
+  function at(i: number, j: number) {
+    const key = i * 65536 + j
+    let bucket = grid.get(key)
+    if (!bucket) {
+      fill(Math.floor(i / square), Math.floor(j / square))
+      bucket = grid.get(key)!
+    }
+    return bucket
+  }
+  // Planning takes many thousands of searches. Share the list of a single cell
+  // and mark what several cells have in common.
   let search = 0
   return (x: number, z: number, r = 0): readonly Segment[] => {
     const [i0, i1] = [Math.floor((x - r) / cell), Math.floor((x + r) / cell)]
     const [j0, j1] = [Math.floor((z - r) / cell), Math.floor((z + r) / cell)]
-    if (i0 === i1 && j0 === j1) return grid.get(i0 * 65536 + j0) ?? none
+    if (i0 === i1 && j0 === j1) return at(i0, j0)
     const result: Segment[] = []
     search++
     for (let i = i0; i <= i1; i++)
       for (let j = j0; j <= j1; j++)
-        for (const s of grid.get(i * 65536 + j) ?? none)
+        for (const s of at(i, j))
           if (s.listed !== search) {
             s.listed = search
             result.push(s)
@@ -272,45 +321,13 @@ function gridOf(segments: Iterable<Segment>, wanted: Set<number>) {
   }
 }
 type Grid = ReturnType<typeof gridOf>
-/** Tells whether a feature can come near one of the homes. Most of the city does not. */
-function closeTo(plans: Draft[]) {
-  const box = { u0: Infinity, u1: -Infinity, v0: Infinity, v1: -Infinity }
-  for (const { site } of plans)
-    for (const [x, z] of site.points) {
-      box.u0 = Math.min(box.u0, x - 60)
-      box.u1 = Math.max(box.u1, x + 60)
-      box.v0 = Math.min(box.v0, z - 60)
-      box.v1 = Math.max(box.v1, z + 60)
-    }
-  return ({ points }: Feature) => {
-    let [west, east, north, south] = [true, true, true, true]
-    for (const [x, z] of points) {
-      west &&= x < box.u0
-      east &&= x > box.u1
-      north &&= z < box.v0
-      south &&= z > box.v1
-      if (!(west || east || north || south)) return true
-    }
-    return false
-  }
-}
-function* wallSegments(buildings: Feature[]) {
-  for (const f of buildings)
-    for (let i = 0; i < f.points.length; i++)
-      yield { a: f.points[i], b: f.points[(i + 1) % f.points.length], half: 0, owner: f.id }
-}
-function* waySegments(ways: Feature[]) {
-  for (const f of ways)
-    if (f.tags.tunnel !== 'yes')
-      for (let i = 1; i < f.points.length; i++)
-        yield {
-          a: f.points[i - 1],
-          b: f.points[i],
-          half: halfWidth(f),
-          owner: f.id,
-          name: f.tags.name,
-          kerb: boundary(f),
-        }
+const wallSegments = (f: Feature): Segment[] =>
+  f.points.map((a, i) => ({ a, b: f.points[(i + 1) % f.points.length], half: 0, owner: f.id }))
+function waySegments(f: Feature): Segment[] {
+  if (f.tags.tunnel === 'yes') return []
+  const half = halfWidth(f),
+    kerb = boundary(f)
+  return f.points.slice(1).map((b, i) => ({ a: f.points[i], b, half, owner: f.id, name: f.tags.name, kerb }))
 }
 function distance(x: number, z: number, { a, b }: Segment) {
   const dx = b[0] - a[0],
@@ -392,8 +409,9 @@ function against(p: Vec2, q: Vec2, a: Vec2, b: Vec2, reach: number) {
   if (to - from < 0.2) return
   const gapAt = (t: number) => off(a) + ((t - along(a)) / (along(b) - along(a))) * (off(b) - off(a))
   if (Math.abs(gapAt((from + to) / 2)) >= reach) return
-  // Past the end of the neighbour the wall stands free.
-  const seam: Vec2 = [from < 0.35 ? gapAt(0) : 0, to > d - 0.35 ? gapAt(d) : 0]
+  // Past the end of the neighbour the wall stands free. The line runs on there, but never into the wall.
+  const beyond = (t: number) => Math.max(0, Math.min(reach, gapAt(t)))
+  const seam: Vec2 = [from < 0.35 ? gapAt(0) : beyond(0), to > d - 0.35 ? gapAt(d) : beyond(d)]
   return { from, to, seam }
 }
 
@@ -486,8 +504,8 @@ function nearestPart(b: Feature, street: Feature, { byName }: Roads) {
   return best
 }
 
-const finish = /^(brick|gault|render|dash|tile|board|plank)(:#[0-9a-f]{6})?$/i,
-  covering = /^(plain|concrete|pantile|slate|felt)(:#[0-9a-f]{6})?$/i,
+const finish = /^(brick|gault|render|dash|tile|board|plank|painted|zinc)(:#[0-9a-f]{6})?$/i,
+  covering = /^(plain|concrete|pantile|slate|felt|zinc)(:#[0-9a-f]{6})?$/i,
   hex = /^#[0-9a-f]{6}$/i
 // Street files are written by hand. Name the building in every complaint.
 function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeRow, change: HomeChange = {}) {
@@ -510,17 +528,26 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const o = resolve(type, row, row.each?.[i], change, change.each?.[i])
     for (const key of ['wall', 'upper', 'sides', 'quoins', 'band', 'dentil', 'panels', 'lintel'] as const)
       look(o[key], finish, key)
-    for (const key of ['jambs', 'stackWall', 'stackBand', 'doorHead', 'plinth', 'porchBase'] as const)
+    for (const key of ['jambs', 'stackWall', 'stackBand', 'doorHead', 'plinth', 'porchBase', 'coat'] as const)
       look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
     look(o.gardenWall, finish, 'gardenWall')
+    look(o.dormerWall, finish, 'dormerWall')
+    look(o.upstand, hex, 'upstand')
+    for (const patch of o.patches ?? []) look(patch[4], finish, 'patch')
     look(o.cover, covering, 'cover')
     look(o.hood, o.hood?.startsWith('#') ? hex : covering, 'hood')
     for (const bay of [o.bay, o.walls?.left?.bay, o.walls?.right?.bay]) {
-      for (const key of ['apron', 'base', 'gable'] as const) look(bay?.[key], finish, 'bay ' + key)
+      for (const key of ['apron', 'base', 'gable', 'brick'] as const) look(bay?.[key], finish, 'bay ' + key)
       look(bay?.paint, hex, 'bay paint')
     }
+    for (const { wall, cover } of [o.outrigger || []].flat()) {
+      look(wall, finish, 'outrigger wall')
+      look(cover, covering, 'outrigger cover')
+    }
+    if (o.shop)
+      for (const key of ['paint', 'fascia', 'ink', 'awning'] as const) look(o.shop[key], hex, 'shop ' + key)
     if (o.walls?.rear?.bay) fail('a bay belongs to the front or to an end wall, not to the rear')
     if (o.fences?.length && o.garden === 'none') fail('fences need a garden')
     for (const [kind, , , , colour] of o.fences ?? []) look(colour, hex, kind + ' colour')
@@ -546,11 +573,11 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
 
 /** Width of the front door with its frame and the light beside it. */
 export function doorWidth({ options, wide }: Pick<HomePlan, 'options' | 'wide'>) {
-  const { porch, doorStyle, glazing } = options
+  const { porch, doorStyle, glazing, sideLight } = options
   if (porch === 'arch' || porch === 'recess') return 1.16
   if (porch === 'round') return 1.04
   const beside = doorStyle === 'panel' && glazing !== 'sash' && porch !== 'glazed' && wide > 5.6
-  return beside ? 1.38 : 0.96
+  return beside || sideLight ? 1.38 : 0.96
 }
 /** Bricks at an open corner of the front, with the longest of their teeth. */
 export const quoin = { wide: 0.34, tooth: 0.115 }
@@ -720,13 +747,23 @@ function drafts(
         [l, k],
       ]
       const place = k <= 0.1 ? 'front' : f >= depth - 0.1 ? 'rear' : r <= 0.1 ? 'left' : 'right'
-      wing(part, place, about, under && rect(...under, f, k))
+      wing(hug(part, place, edgesOf(body)), place, about, under && rect(...under, f, k))
     }
     let bay: Draft['bay']
     if (options.bay) {
       const size = Math.min(options.bay.wide, wide - 1.7)
       const reach = options.bay.at === undefined ? wide - size / 2 - 0.1 : options.bay.at * wide
-      bay = { ...options.bay, wide: size, centre: side > 0 ? wide - reach : reach }
+      // A bay keeps to the front wall, also where that is shorter than the home.
+      const walls = edgesOf(body).filter((e) => e.face === 'front')
+      const [from, to] = [Math.min(...walls.map((e) => e.p[0])), Math.max(...walls.map((e) => e.q[0]))]
+      const wish = side > 0 ? wide - reach : reach
+      const least = from + size / 2 + 0.02,
+        most = to - size / 2 - 0.02
+      const centre =
+        most < least || (wish > least - 0.05 && wish < most + 0.05)
+          ? wish
+          : Math.max(least, Math.min(most, wish))
+      bay = { ...options.bay, wide: size, centre }
     }
     const inset = options.door ?? Math.min(options.porch === 'arch' ? 1.1 : 0.95, wide * 0.24)
     const door = options.door === undefined && !side ? wide / 2 : side > 0 ? wide - inset : inset
@@ -757,6 +794,67 @@ function drafts(
       way,
     }
   })
+}
+// Rooms behind a terrace which the map leaves out. They keep off other buildings and every way.
+function outriggers(plans: Draft[], walls: Grid, ways: Grid) {
+  const yards = new Map<Draft, number>()
+  for (const p of plans) {
+    const { outrigger, yard } = p.options
+    if (!outrigger && !yard) continue
+    // An outline which has its own rear part needs no more, unless the data asks for it.
+    const end = Math.max(p.depth, ...p.main.ring.map((q) => q[1]))
+    const own = p.wings.some((w) => w.place === 'rear')
+    if (own && outrigger && p.options.add?.some(({ at }) => at[2] > p.depth - 1)) p.replaced = true
+    if (own && !yard) continue
+    const rooms = outrigger && !own ? outriggerDepth(p.options) + 1 : 0
+    const deep = Math.max(rooms, yard ? yard.deep + 1 : 0)
+    const [x, z] = toWorld(p.frame, [p.wide / 2, end + deep / 2])
+    // They start at the wall behind them, which is seldom quite square to the front.
+    const back = (l: number, r: number) => {
+      let [best, v] = [0.3, end]
+      for (const { p: a, q: b, face } of p.main.edges) {
+        if (face !== 'rear') continue
+        const [s, t] = [Math.max(l, Math.min(a[0], b[0])), Math.min(r, Math.max(a[0], b[0]))]
+        if (t - s > best) [best, v] = [t - s, a[1] + (((s + t) / 2 - a[0]) / (b[0] - a[0])) * (b[1] - a[1])]
+      }
+      return v
+    }
+    const near: Obstacle[] = []
+    const line = (s: Segment, clear: number) =>
+      near.push({ a: toLocal(p.frame, s.a), b: toLocal(p.frame, s.b), clear })
+    for (const s of walls(x, z, (deep + p.wide) / 2)) if (s.owner !== p.own) line(s, 0.05)
+    for (const s of ways(x, z, (deep + p.wide) / 2 + 2)) line(s, s.half + 0.45)
+    const parts = own ? [] : outriggerParts(p, back, near)
+    if (yard && !p.far) {
+      const run = Math.min(yard.deep, freeBehind(0, p.wide, end, near))
+      const rear = Math.max(...p.wings.map((w) => bounds(w.ring).v1), ...parts.map((part) => part.at[3]), end)
+      if (end + run > rear + 0.6) {
+        yards.set(p, end + run)
+        const at: [number, number] = yard.gate === 'left' ? [p.wide - 1.95, p.wide - 0.15] : [0.15, 1.95]
+        if (yard.shed && end + run > rear + 2.6)
+          parts.push({
+            at: [...at, end + run - 1.55, end + run - 0.2],
+            wing: { eaves: 1.95, ridge: 2.3, roof: 'lean', walls: { front: { door: 0.5 }, rear: {} } },
+          })
+      }
+    }
+    if (!parts.length) continue
+    p.options = { ...p.options, add: [...(p.options.add ?? []), ...parts] }
+    for (const { at, wing } of parts) {
+      const [l, r, f, k] = at
+      const ring = hug(rect(l, r, f, k), 'rear', p.main.edges)
+      const high = Math.abs(l + r - p.wide) < 0.6 ? (p.side > 0 ? -1 : 1) : l + r < p.wide ? -1 : 1
+      const about = explain(wing)
+      p.wings.push({
+        ring,
+        edges: edgesOf(ring),
+        planes: wingPlanes(ring, 'rear', about, high),
+        wing: about,
+        place: 'rear',
+      })
+    }
+  }
+  return yards
 }
 const pointOf = (f: Frame, u: number, v: number) => {
   const [x, z] = toWorld(f, [u, v])
@@ -793,11 +891,32 @@ function parts(strip: Vec2[], place: 'front' | 'rear') {
   return result.filter(([a, b]) => b - a > 0.3).sort((s, t) => s[0] - t[0])
 }
 
+/** Bring the near side of an added part against a wall which is not square to the front. */
+function hug(part: Vec2[], place: Block['place'], edges: Edge[]) {
+  // The part is a rectangle from its front left corner round to the rear left one. Along the wall counts I.
+  const [i, near] = ({ front: [0, [3, 2]], rear: [0, [0, 1]], left: [1, [1, 2]], right: [1, [0, 3]] } as const)[
+    place!
+  ]
+  const o = 1 - i
+  const [from, to] = near.map((n) => part[n][i])
+  for (const { p, q, face } of edges) {
+    if (face !== place || Math.abs(p[o] - q[o]) < 0.03) continue
+    const [s, e] = [Math.max(from, Math.min(p[i], q[i])), Math.min(to, Math.max(p[i], q[i]))]
+    // A part at the side may run on past the end of the house.
+    if (i ? e - s < (to - from) * 0.6 : s > from + 0.1 || e < to - 0.1) continue
+    const at = (t: number) => p[o] + ((t - p[i]) / (q[i] - p[i])) * (q[o] - p[o])
+    if (near.some((n) => Math.abs(at(part[n][i]) - part[n][o]) > (i ? 0.3 : 0.75))) continue
+    return part.map((c, n): Vec2 => {
+      if (!near.some((m) => m === n)) return c
+      return i ? [at(c[1]), c[1]] : [c[0], at(c[0])]
+    })
+  }
+  return part
+}
+
 // Party walls. Use the drawn main blocks where both are in the plan and the
 // surveyed outline for any other building.
-function join(plans: Draft[], walls: Grid) {
-  const sites = new Map<string, Draft[]>()
-  for (const p of plans) sites.set(p.own, [...(sites.get(p.own) ?? []), p])
+function join(plans: Iterable<Draft>, walls: Grid, sites: Neighbours) {
   for (const p of plans) {
     const row = sites.get(p.own)!
     const blocks = [p.main, ...p.wings]
@@ -811,7 +930,21 @@ function join(plans: Draft[], walls: Grid) {
             if (!hit) continue
             const mid: Vec2 = [(e.p[0] + e.q[0]) / 2, (e.p[1] + e.q[1]) / 2]
             const top = other.planes.length ? roofHeight(other.planes, mid) : p.eaves
-            edge.covers.push({ from: hit.from, to: hit.to, top, joined: false, low: other.wing?.open })
+            const long = Math.hypot(edge.q[0] - edge.p[0], edge.q[1] - edge.p[1])
+            const heights = [hit.from, hit.to].map((t) =>
+              roofHeight(other.planes, [
+                edge.p[0] + ((edge.q[0] - edge.p[0]) * t) / long,
+                edge.p[1] + ((edge.q[1] - edge.p[1]) * t) / long,
+              ])
+            )
+            edge.covers.push({
+              from: hit.from,
+              to: hit.to,
+              top,
+              joined: false,
+              low: other.wing?.open,
+              least: Math.min(top, ...heights),
+            })
           }
       }
     for (const [s, neighbour] of [row[p.end - 1], row[p.end + 1]].entries())
@@ -845,7 +978,8 @@ function join(plans: Draft[], walls: Grid) {
         let widest = 0
         for (const s of walls((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, long / 2 + 0.5)) {
           if (s.owner === p.own) continue
-          const hit = against(a, c, s.a, s.b, 0.42)
+          // In the frame of the home, where a gap counts as positive. The map is its mirror image.
+          const hit = against(edge.p, edge.q, toLocal(p.frame, s.a), toLocal(p.frame, s.b), 0.42)
           if (!hit) continue
           const others = sites.get(s.owner)
           const x = a[0] + ((hit.from + hit.to) / 2 / long) * (c[0] - a[0]),
@@ -862,7 +996,9 @@ function join(plans: Draft[], walls: Grid) {
           const top = other ? touched(other, [x, z]) : low ? 2.3 : 9
           edge.covers.push({ from: hit.from, to: hit.to, top, joined: true })
           if (block !== p.main || (edge.face !== 'left' && edge.face !== 'right')) continue
-          if (top < p.eaves - 1 || hit.to - hit.from < p.depth * 0.4) continue
+          // Both homes have to agree, so the shallower of the two counts.
+          if (top < p.eaves - 1 || hit.to - hit.from < Math.min(p.depth, other?.depth ?? Infinity) * 0.4)
+            continue
           p.joined[edge.face === 'left' ? 0 : 1] = other ?? true
           // The wall stands free as far as the drawn front of the next house.
           if (other?.options.setBack) {
@@ -899,18 +1035,19 @@ function touched(p: Draft, at: Vec2) {
   return top
 }
 
-/** Rear wings drawn past two outlines meet on the party line as well. */
-function pair(plans: Draft[]) {
+/** Wings drawn past two outlines meet on the party line as well. */
+function pair(plans: Iterable<Draft>) {
   for (const p of plans)
     for (const next of p.joined) {
       if (typeof next === 'boolean' || next.site === p.site) continue
       const here = (q: Vec2) => toLocal(p.frame, toWorld(next.frame, q))
       for (const { edges, place } of p.wings)
         for (const edge of edges) {
-          if (place !== 'rear' || (edge.face !== 'left' && edge.face !== 'right')) continue
+          if (place !== 'rear' && place !== 'front') continue
+          if (edge.face !== 'left' && edge.face !== 'right') continue
           if (edge.covers.some((c) => c.joined)) continue
           for (const other of next.wings)
-            for (const e of other.place === 'rear' ? other.edges : []) {
+            for (const e of other.place === place ? other.edges : []) {
               const hit = against(edge.p, edge.q, here(e.p), here(e.q), 0.36)
               if (!hit) continue
               edge.covers.push({ from: hit.from, to: hit.to, top: other.wing!.eaves, joined: true })
@@ -918,6 +1055,29 @@ function pair(plans: Draft[]) {
             }
         }
     }
+}
+
+/** Corners cut off between the front and an open side. A party wall keeps its corner. */
+function splays(plans: Draft[]) {
+  for (const p of plans) {
+    const { splay, shop } = p.options
+    if (!splay) continue
+    const [left, right] = p.joined.map((other) => !other)
+    const end = splay.end ?? (left && right ? (p.side < 0 ? 'left' : 'right') : left ? 'left' : 'right')
+    const size =
+      (end === 'left' ? left : right) && p.id === p.site.id
+        ? cutCorner(p.main, end === 'right', splay.size ?? 1.2)
+        : 0
+    if (size) {
+      p.options = { ...p.options, splay: { ...splay, end } }
+      if (!splay.door) continue
+      p.side = end === 'right' ? 1 : -1
+      p.door = end === 'right' ? p.wide - size / 2 : size / 2
+    } else if (splay.end)
+      throw new Error('Home ' + p.id + ': there is no open corner at the ' + end + ' for a splay')
+    // In the middle of a row the type keeps its plain front.
+    else p.options = { ...p.options, splay: false, shop: shop && { ...shop, door: 'middle', round: 0 } }
+  }
 }
 
 const own = (p: Draft, key: 'eaves' | 'ridge') => p.options.levels?.[key === 'eaves' ? 0 : 1] ?? p[key]
@@ -928,9 +1088,14 @@ function shares(a: Draft, b: Draft) {
   if (Math.abs(own(a, 'eaves') - own(b, 'eaves')) > 0.02 || Math.abs(own(a, 'ridge') - own(b, 'ridge')) > 0.02)
     return
   if (Math.abs(a.depth - b.depth) > 0.75 || a.options.ridgeAt !== b.options.ridgeAt) return
+  if (a.options.mono !== b.options.mono || /left|right/.test(a.options.mono ?? '')) return
+  if (a.options.knee?.join() !== b.options.knee?.join() || a.options.parapet !== b.options.parapet) return
   if (a.options.rearEaves !== b.options.rearEaves || a.options.crown !== b.options.crown) return
   if (a.frame.dx * b.frame.dx + a.frame.dz * b.frame.dz < 0.9975) return
-  if (Math.abs(toLocal(a.frame, [b.frame.x, b.frame.z])[1]) > 0.38) return
+  // A bend of a few centimetres would tilt the eaves below a slope as steep as a mansard.
+  const bend = a.options.knee ? 0.025 : 0.38
+  const ends = a.options.knee ? [0, b.wide] : [0]
+  if (ends.some((u) => Math.abs(toLocal(a.frame, toWorld(b.frame, [u, 0]))[1]) > bend)) return
   return Math.abs(foundationLevel(a.site) - foundationLevel(b.site)) < 0.5
 }
 /** Outer wall at the left or right end of a main block, from the bottom to the top of its plan. */
@@ -1009,7 +1174,37 @@ function roofs(plans: Draft[]) {
     }
     const planes: Plane[] = []
     if (rise < 0.05) planes.push([0, 0, eaves])
-    else if (options.ridges === 'along') {
+    else if (options.mono) {
+      const high = options.mono
+      const over = rise / (/left|right/.test(high) ? east - west : depth)
+      if (high === 'rear') planes.push([0, over, eaves - over * v0])
+      else if (high === 'front') planes.push([0, -over, ridge + over * v0])
+      else if (high === 'right') planes.push([over, 0, eaves - over * west])
+      else planes.push([-over, 0, eaves + over * east])
+    } else if (options.knee && options.ridges !== 'across' && options.ridges !== 'each') {
+      // The steep slopes come first, for everything which starts at the eaves.
+      const [up, within] = options.knee
+      const at = options.ridgeAt ?? depth / 2
+      const steep = up / within,
+        slack = (rise - up) / (at - within)
+      if (options.ridgeAt || options.rearEaves !== undefined) {
+        // Steep at the front only. One plain slope runs down to the rear eaves.
+        const low = options.rearEaves ?? eaves
+        const back = (ridge - low) / (depth - at)
+        planes.push([0, steep, eaves - steep * v0], [0, slack, eaves + up - slack * (v0 + within)])
+        planes.push([0, -back, low + back * (v0 + depth)])
+      } else {
+        planes.push([0, steep, eaves - steep * v0], [0, -steep, eaves + steep * (v0 + depth)])
+        planes.push(
+          [0, slack, eaves + up - slack * (v0 + within)],
+          [0, -slack, eaves + up + slack * (v0 + depth - within)]
+        )
+      }
+      const free = [!first.joined[0], !last.joined[1]]
+      for (const [i, end] of [roof(first, 0), roof(last, 1)].entries())
+        if (free[i] && end !== 'gable')
+          planes.push(hip(i, steep, eaves), hip(i, slack, eaves + up - slack * within))
+    } else if (options.ridges === 'along') {
       const at = options.crown ?? options.ridgeAt ?? depth / 2
       const low = options.rearEaves ?? eaves
       const front = rise / at,
@@ -1036,6 +1231,15 @@ function roofs(plans: Draft[]) {
         planes.push(i ? [0, -steep, start + steep * (v0 + depth)] : [0, steep, start - steep * v0])
       })
     }
+    // A slope of its own over each splayed corner, so that the gutter runs on level round it.
+    for (const p of row)
+      for (const { p: a, q: b, splay } of p.main.edges) {
+        if (!splay || rise < 0.05 || options.ridges !== 'along' || options.mono || options.knee) continue
+        const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          slope = rise / (options.crown ?? options.ridgeAt ?? depth / 2)
+        const [u, v] = [((a[1] - b[1]) / long) * slope, ((b[0] - a[0]) / long) * slope]
+        planes.push(moved([u, v, eaves - u * a[0] - v * a[1]], p.frame, frame))
+      }
     for (const p of row) {
       p.roof = first.id
       p.datum = datum
@@ -1055,6 +1259,11 @@ function lift(p: Draft, wing: Block) {
   if (!slope) return
   // A lean-to as steep as the main roof stops at the wall.
   if (planes.length === 1 && Math.abs(planes[0][1]) > Math.abs(slope[1]) - 0.1) return
+  // One which would come out over the ridge stops there as well.
+  if (planes.length === 1 && Math.abs(planes[0][1]) > 0.05) {
+    const meet = (planes[0][2] - slope[2]) / (slope[1] - planes[0][1])
+    if (heightAt(slope, [(u0 + u1) / 2, meet]) > p.ridge - 0.05) return
+  }
   const line = place === 'rear' ? v0 : v1
   if (Math.abs(line - (place === 'rear' ? p.depth : 0)) > 0.2) return
   const mid = (u0 + u1) / 2
@@ -1073,12 +1282,13 @@ function lift(p: Draft, wing: Block) {
 }
 
 const pathHalf = 0.5
-const thickness: Record<ItemKind, number> = {
+export const thickness: Record<ItemKind, number> = {
   hedge: 0.46,
   fence: 0.1,
   picket: 0.08,
   wall: 0.23,
   rail: 0.08,
+  privet: 0.46,
   ranch: 0.1,
   screen: 0.08,
   bins: 0.72,
@@ -1115,13 +1325,24 @@ export const endBays = ({ options, main }: HomePlan): { edge: Edge; bay: PlacedB
 
 export const lengthOf = ({ p, q }: Pick<Edge, 'p' | 'q'>) => Math.hypot(q[0] - p[0], q[1] - p[1])
 /** Something stands against this part of the wall. X runs along the edge. */
-export const covered = (edge: Edge, o: { x: number; w: number; low: number; top: number }) =>
+export const covered = (edge: Edge, o: { x: number; w: number; low: number; top: number }, room = 0.08) =>
   edge.covers.some(
     (c) =>
       c.top > o.low - 0.05 &&
       (c.low ?? -1) < o.top &&
-      Math.min(c.to, o.x + o.w / 2 + 0.08) - Math.max(c.from, o.x - o.w / 2 - 0.08) > 0.03
+      Math.min(c.to, o.x + o.w / 2 + room) - Math.max(c.from, o.x - o.w / 2 - room) > 0.03
   )
+/** A door between what stands against the wall on both sides, and below a roof over it. */
+export function beside(edge: Edge, o: { x: number; w: number; low: number; top: number }) {
+  let [l, r, top] = [o.x - o.w / 2, o.x + o.w / 2, o.top]
+  for (const c of edge.covers) {
+    if (c.to < l || c.from > r || c.top < o.low + 0.1) continue
+    if (c.low && c.low > o.low + 1.85) top = Math.min(top, c.low - 0.01)
+    else if (c.to < o.x) l = Math.max(l, c.to)
+    else if (c.from > o.x) r = Math.min(r, c.from)
+  }
+  return r - l < 0.6 ? o : { ...o, x: (l + r) / 2, w: r - l, top }
+}
 const passageTop = 2.36
 /** Least width of wall beside a passage, which often runs along the party wall. */
 export const jamb = 0.03
@@ -1170,9 +1391,43 @@ export function porchCheeks({ door, wide }: Pick<HomePlan, 'door' | 'wide'>): Ve
   ]
 }
 
-function gardens(plans: Draft[], walls: Grid, ways: Grid) {
-  const homes = new Map<string, Draft[]>()
-  for (const p of plans) homes.set(p.own, [...(homes.get(p.own) ?? []), p])
+/** Take away what stands on the paving of the home next door. */
+function keepOff(p: Draft, next: Draft) {
+  const there = (at: Vec2) => toLocal(next.frame, toWorld(p.frame, at))
+  // Rounding only: the sides of a boundary may touch the paving.
+  const on = (at: Vec2, room: number) => {
+    const [u, v] = there(at)
+    return next.garden!.paving.some((ring) =>
+      ring.every(([x, y], i) => {
+        const [z, w] = ring[(i + 1) % ring.length]
+        const turn = Math.sign(area(ring)) || 1
+        return turn * ((z - x) * (v - y) - (w - y) * (u - x)) > -room * Math.hypot(z - x, w - y)
+      })
+    )
+  }
+  p.garden!.items = p.garden!.items.flatMap((item) => {
+    const { a, b, thick, kind } = item
+    if (kind === 'screen') return [item]
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const steps = Math.max(1, Math.ceil(long / 0.1))
+    const at = (i: number): Vec2 => [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps]
+    const line = Array.from({ length: steps + 1 }, (_, i) => at(i))
+    if (!line.some((c) => on(c, 0))) return [item]
+    const parts: Item[] = []
+    let start = -1
+    for (let i = 0; i <= steps + 1; i++) {
+      const good = i <= steps && !on(line[i], thick / 2)
+      if (good && start < 0) start = i
+      if (good || start < 0) continue
+      if (((i - 1 - start) * long) / steps >= 0.45) parts.push({ ...item, a: line[start], b: line[i - 1] })
+      start = -1
+    }
+    return parts
+  })
+}
+
+function gardens(plans: Iterable<Draft>, { walls, ways, roads, paths }: Surroundings, homes: Neighbours) {
+  const neighbours: Draft[] = []
   const clear = (p: Draft, at: Vec2, own: number, footway = false) => {
     const [x, z] = toWorld(p.frame, at)
     const { id, tags } = p.way
@@ -1189,15 +1444,6 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     }
     return true
   }
-  // Every part of the streets in front, and the paths along them.
-  const streets = new Map<string, Segment[]>(plans.map((p) => [p.way.tags.name ?? p.way.id, []]))
-  for (const s of waySegments(region.roads.filter((f) => streets.has(f.tags.name ?? f.id))))
-    streets.get(s.name ?? s.owner)!.push(s)
-  const paths = new Set(
-    [...region.roads, ...city.roads]
-      .filter((f) => /^(footway|cycleway|path)$/.test(f.tags.highway) && f.tags.footway !== 'crossing')
-      .map((f) => f.id)
-  )
   for (const p of plans) {
     const { options, frame, wide, door, depth, seed } = p
     const { garden = 'open', drive = 'none' } = options
@@ -1206,8 +1452,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     // The garden ends at the back of the footway. On the larger roads that is a
     // way of its own.
     const [mx, mz] = toWorld(frame, [wide / 2, 0])
-    const lines = streets
-      .get(way.tags.name ?? way.id)!
+    // Every part of the street in front, and the paths along it.
+    const lines = (way.tags.name ? roads.byName.get(way.tags.name)! : [way])
+      .flatMap(waySegments)
       .map((s) => ({ ...s, half: options.footway ?? boundary(way) }))
     if (options.footway === undefined)
       for (const s of ways(mx, mz, 24)) if (paths.has(s.owner)) lines.push({ ...s, half: s.half + 0.55 })
@@ -1234,7 +1481,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     }
     // Ground beside a free end, shared fairly with the next house.
     const beside = [0, 1].map((s) => {
-      if (p.joined[s]) return { gap: 0, next: true, whole: 0, front: 0 }
+      const joined = p.joined[s]
+      if (typeof joined === 'object') neighbours.push(joined as Draft)
+      if (joined) return { gap: 0, next: true, whole: 0, front: 0 }
       let gap = 8,
         owner = ''
       const start = s ? wide : 0,
@@ -1255,6 +1504,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       const whole = owner ? gap : 0
       // How far back the front of the next house stands.
       const other = homes.get(owner)?.at(s ? 0 : -1)
+      if (other) neighbours.push(other)
       const front = other
         ? Math.max(0, Math.min(depth, toLocal(frame, toWorld(other.frame, [s ? 0 : other.wide, 0]))[1]))
         : 0
@@ -1362,7 +1612,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       return t ? Math.min(...ends) : Math.max(...ends)
     }
     const port = p.wings.find((w) => w.place === 'front' && w.wing!.garage)
-    const step = options.porch === 'glazed' ? -porchBox.out - 0.52 : -0.52
+    const step = (options.porch === 'glazed' ? -porchBox.out - 0.52 : -0.52) - stepsOf(options).out
     const gateAt = (u: number): Vec2 => [u, -line(u) - verge - 1]
     let walk: Vec2[] = [gateAt(mark), [mark, round ? round * depth : step]]
     if (kind === 'garage' && port) {
@@ -1448,11 +1698,13 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
             ? 0.62 + (seed % 3) * 0.1
             : k === 'screen'
               ? 1.8
-              : k === 'beds'
-                ? 0.62
-                : k === 'bins'
-                  ? 1.07
-                  : 0.92
+              : k === 'privet'
+                ? 1.15 + (seed % 4) * 0.14
+                : k === 'beds'
+                  ? 0.62
+                  : k === 'bins'
+                    ? 1.07
+                    : 0.92
     // Keep only the runs which leave every mapped way open.
     function add(k: ItemKind, a: Vec2, b: Vec2, least = k === 'hedge' ? 0.6 : 0.45) {
       const long = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -1508,7 +1760,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         from = Math.max(from, g1 + slack + askew)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
-      const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
+      const divider: ItemKind =
+        options.divider ??
+        (edging === 'wall' || edging === 'rail' ? 'fence' : edging === 'privet' ? 'hedge' : edging)
       const half = thickness[divider] / 2 + 0.03
       for (const t of [0, 1]) {
         if (t && beside[1].next) continue
@@ -1551,6 +1805,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     }
     p.garden = { items, paving, gates, left, right, path: walk }
   }
+  return neighbours
 }
 const rect = (u0: number, u1: number, v0: number, v1: number): Vec2[] => [
   [u0, v0],
@@ -1648,7 +1903,14 @@ export function homeSolids(p: HomePlan) {
     )
   }
   if (options.porch === 'glazed') guard('porch', rect(...porchSides(p), -porchBox.out, 0), porchBox.high)
-  if (options.fill || options.stretch || options.setBack)
+  porchPosts(p, true).forEach(([u, out], i) => {
+    const half = postThick / 2
+    guard('fret-' + i, rect(u - half, u + half, -out - half, half - out), 2.4)
+  })
+  const steps = stepsOf(options)
+  if (steps.count)
+    guard('steps', rect(p.door - steps.half, p.door + steps.half, -steps.out, 0), options.raise! + 0.07)
+  if (options.fill || options.stretch || options.setBack || options.splay)
     // The added parts follow below.
     [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring, wing }, i) => {
       if (ring.length) guard(i ? 'main-' + i : 'main', ring, wing?.eaves ?? p.eaves)
@@ -1666,55 +1928,266 @@ export function homeSolids(p: HomePlan) {
   return solids
 }
 
-/** Plan homes from street data. The first pass finds party walls between all of them. */
-export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
-  const sites = new Map(region.buildings.map((b) => [b.id, b]))
-  const roads = roadIndex()
-  // A model of its own has the whole building and its garden.
-  const taken = new Set(models.map((m) => m.id))
-  const plans: Draft[] = []
-  for (const { way, row } of rows)
-    for (const [id, doors = 'L', change] of row.homes) {
-      const site = sites.get(id)
-      if (!site) throw new Error('Home ' + id + ': the map has no such building in the region')
-      if (taken.has(id))
-        throw new Error('Home ' + id + ' has a model of its own. Take it off the list of ' + way.id)
-      plans.push(...drafts(site, way, row, doors, roads, change))
-    }
-  const near = around(plans)
-  const close = closeTo(plans)
-  const walls = gridOf(wallSegments(region.buildings.filter(close)), near)
-  join(plans, walls)
-  pair(plans)
-  for (const p of plans)
-    if (!/garage|none/.test(p.options.doorStyle ?? ''))
-      for (const { centre, wide } of frontBays(p))
-        if (Math.abs(p.door - centre) < wide / 2 + 0.4)
-          throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')
-  roofs(plans)
-  gardens(plans, walls, gridOf(waySegments([...region.roads, ...city.roads].filter(close)), near))
-  for (const { garden, options } of plans)
-    for (const [kind, a, b, height = 1.8, colour] of options.fences ?? [])
-      garden?.items.push({ kind, a, b, thick: thickness[kind], height, colour })
-  return plans
+type Neighbours = Pick<ReadonlyMap<string, Draft[]>, 'get' | 'has'>
+type Surroundings = { walls: Grid; ways: Grid; roads: Roads; paths: Set<string> }
+type Box = { west: number; east: number; north: number; south: number }
+type Entry = {
+  site: Feature
+  way: Feature
+  row: HomeRow
+  doors: string
+  change?: HomeChange
+  /** Everything that belongs to the home stands in here. */
+  box: Box
+  drafts?: Draft[]
+}
+let mapped: (Surroundings & { sites: Map<string, Feature>; taken: Set<string> }) | undefined
+function surroundings() {
+  if (mapped) return mapped
+  const ways = [...region.roads, ...city.roads]
+  return (mapped = {
+    walls: gridOf(region.buildings, wallSegments, 1),
+    ways: gridOf(ways, waySegments, 9),
+    roads: roadIndex(),
+    paths: new Set(
+      ways
+        .filter((f) => /^(footway|cycleway|path)$/.test(f.tags.highway) && f.tags.footway !== 'crossing')
+        .map((f) => f.id)
+    ),
+    sites: new Map(region.buildings.map((b) => [b.id, b])),
+    // A model of its own has the whole building and its garden.
+    taken: new Set(models.map((m) => m.id)),
+  })
+}
+const layers = ({ row, change }: Pick<Entry, 'row' | 'change'>): HomeChange[] => [
+  homeTypes[row.type],
+  row,
+  ...Object.values(row.each ?? {}),
+  ...(change ? [change, ...Object.values(change.each ?? {})] : []),
+]
+/** How far the pieces of a home can stand from its outline. The garden ends at the street in front. */
+function reachOf(entry: Pick<Entry, 'row' | 'change'>) {
+  let reach = 32
+  const include = (...points: Vec2[]) => {
+    for (const [u, v] of points) reach = Math.max(reach, Math.hypot(u, v) + 5)
+  }
+  for (const { drive, plot, add, fences, yard } of layers(entry)) {
+    if (drive === 'garage') reach = Math.max(reach, 50)
+    if (plot) include([5, plot])
+    if (yard) include([5, yard.deep])
+    for (const { at } of add ?? []) include([at[0], at[2]], [at[1], at[2]], [at[0], at[3]], [at[1], at[3]])
+    for (const [, a, b] of fences ?? []) include(a, b)
+  }
+  return reach
+}
+function boxOf(points: Vec2[], reach: number): Box {
+  const { u0, u1, v0, v1 } = bounds(points)
+  return { west: u0 - reach, east: u1 + reach, north: v0 - reach, south: v1 + reach }
 }
 
-/** Solids of every home within reach of a walker. */
-export const homeEdges: Solid[] = []
-/** Middle of every garden path, from the footway to the door, in map metres. */
-export const homePaths: Vec2[][] = []
-/** Homes whose outline is not solid all over: one passage each at most, or a front which stands back. */
-export const openHomes = new Map<Feature, OpenFloor>()
-/** Homes by building ID, from the left of each outline. */
-export const homePlans = new Map<string, HomePlan[]>()
-const listed = region.roads.flatMap((way) => studies.get(way.id)?.homes?.map((row) => ({ way, row })) ?? [])
-if (listed.length)
-  for (const plan of planHomes(listed)) {
-    if (!plan.far) homeEdges.push(...homeSolids(plan))
-    if (plan.garden?.path) homePaths.push(plan.garden.path.map((p) => toWorld(plan.frame, p)))
-    // A home which stands back leaves the front of its outline open. Its own walls are solid pieces.
-    const back = plan.options.setBack && plan.id === plan.site.id
-    const open = plan.far ? undefined : back ? { solid: [], ceilings: [], walks: [] } : openFloor(plan)
-    if (open) openHomes.set(plan.site, open)
-    homePlans.set(plan.site.id, [...(homePlans.get(plan.site.id) ?? []), plan])
+/**
+ * Homes from street data by building ID, from the left of each outline. Thousands of homes are listed
+ * and a walk sees a few hundred, so each one is planned when somebody asks for it or for a place near it.
+ * The result does not depend on the order: a home reads the outlines of its neighbours as they were drafted,
+ * and a roof is laid over all the homes below it at once.
+ */
+export class Homes {
+  private list: Entry[] = []
+  private byId = new Map<string, Entry[]>()
+  private known = new Map<string, HomePlan[]>()
+  private attached = new Set<Draft>()
+  private roofed = new Set<Draft>()
+  private planted = new Set<Draft>()
+  /** Homes with a garden of their own next to that of a home. */
+  private beside = new Map<Draft, Draft[]>()
+  /** How far the walled yard behind a terrace runs back. */
+  private yards = new Map<Draft, number>()
+  private drafts: Neighbours = {
+    has: (id) => this.byId.has(id),
+    get: (id) => this.byId.get(id)?.flatMap((entry) => this.draft(entry)),
   }
+
+  constructor(rows: { way: Feature; row: HomeRow }[]) {
+    if (!rows.length) return
+    const { sites, taken } = surroundings()
+    for (const { way, row } of rows)
+      for (const [id, doors = 'L', change] of row.homes) {
+        const site = sites.get(id)
+        if (!site) throw new Error('Home ' + id + ': the map has no such building in the region')
+        if (taken.has(id))
+          throw new Error('Home ' + id + ' has a model of its own. Take it off the list of ' + way.id)
+        const entry = { site, way, row, doors, change, box: boxOf(site.points, reachOf({ row, change })) }
+        this.list.push(entry)
+        this.byId.set(id, [...(this.byId.get(id) ?? []), entry])
+      }
+  }
+
+  private draft(entry: Entry) {
+    if (entry.drafts) return entry.drafts
+    const { roads, walls, ways } = surroundings()
+    const plans = drafts(entry.site, entry.way, entry.row, entry.doors, roads, entry.change)
+    for (const [p, back] of outriggers(plans, walls, ways)) this.yards.set(p, back)
+    return (entry.drafts = plans)
+  }
+  /** Find what stands against the walls. */
+  private attach(p: Draft) {
+    if (this.attached.has(p)) return
+    this.attached.add(p)
+    join([p], surroundings().walls, this.drafts)
+    pair([p])
+    splays([p])
+    if (/garage|none/.test(p.options.doorStyle ?? '')) return
+    for (const { centre, wide } of frontBays(p))
+      if (Math.abs(p.door - centre) < wide / 2 + 0.4)
+        throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')
+  }
+  /** Lay the roof over this home and every one which can lie under it. */
+  private roof(p: Draft) {
+    if (this.roofed.has(p)) return
+    const row = new Set([p])
+    for (const q of row) {
+      this.attach(q)
+      for (const [end, next] of q.joined.entries()) {
+        if (typeof next === 'boolean') continue
+        this.attach(next as Draft)
+        if (next.joined[1 - end] === q) row.add(next as Draft)
+      }
+    }
+    roofs([...row])
+    for (const q of row) this.roofed.add(q)
+  }
+  /** Lay out the ground in front of a home. The finish keeps it off the paths next door. */
+  private plant(p: Draft) {
+    if (this.beside.has(p)) return
+    this.beside.set(p, [])
+    this.roof(p)
+    for (const next of p.joined) if (typeof next !== 'boolean') this.roof(next as Draft)
+    this.beside.set(p, gardens([p], surroundings(), this.drafts))
+  }
+  private finish(p: Draft) {
+    if (this.planted.has(p)) return p
+    this.planted.add(p)
+    this.plant(p)
+    // Two homes a few degrees apart both claim the ground between them.
+    for (const next of this.beside.get(p) ?? []) {
+      this.plant(next)
+      if (p.garden && next.garden) keepOff(p, next)
+    }
+    const back = this.yards.get(p)
+    if (back !== undefined) {
+      const next = p.joined[1]
+      const items = yardItems(p, back, typeof next !== 'object' || !this.yards.has(next as Draft))
+      p.garden ??= { items: [], paving: [], gates: [], left: 0, right: p.wide }
+      p.garden.items.push(...items.map((item): Item => ({ ...item, thick: thickness[item.kind] })))
+    }
+    for (const [kind, a, b, height = 1.8, colour] of p.options.fences ?? [])
+      p.garden?.items.push({ kind, a, b, thick: thickness[kind], height, colour })
+    return p
+  }
+  private plans(entry: Entry): HomePlan[] {
+    return this.draft(entry).map((p) => this.finish(p))
+  }
+
+  /** All homes in the order of their rows. */
+  all() {
+    return this.list.flatMap((entry) => this.plans(entry))
+  }
+  /** Homes a walker can reach which have a piece in this part of the map, and a few more. */
+  near({ west, east, north, south }: Box) {
+    const result: HomePlan[] = []
+    for (const entry of this.list) {
+      const { box } = entry
+      if (box.west > east || box.east < west || box.north > south || box.south < north) continue
+      if (this.draft(entry).every((p) => p.far)) continue
+      for (const p of this.plans(entry)) if (!p.far) result.push(p)
+    }
+    return result
+  }
+  /** Ground floor of a home which has a way through it or stands behind its outline. */
+  open(site: Feature): OpenFloor | undefined {
+    let result: OpenFloor | undefined
+    const homes = this.drafts.get(site.id) ?? []
+    const own = homes.every((p) => p.options.setBack || p.options.splay)
+    for (const p of homes) {
+      if (p.far) continue
+      if (p.options.splay) this.attach(p)
+      // A home which stands back leaves the front of its outline open, and so does a splayed corner.
+      // Its own walls are solid pieces. In a row this holds once every home has walls of its own.
+      if (own) result = { solid: [], ceilings: [], walks: [] }
+      else if (p.options.passage) {
+        this.attach(p)
+        result = openFloor(p) ?? result
+      }
+    }
+    return result
+  }
+  /** Buildings which may have an open ground floor. */
+  gaps() {
+    return this.list.filter((e) => layers(e).some((o) => o.passage || o.setBack || o.splay)).map((e) => e.site)
+  }
+
+  has(id: string) {
+    return this.byId.has(id)
+  }
+  get(id: string) {
+    let plans = this.known.get(id)
+    if (!plans) {
+      plans = this.byId.get(id)?.flatMap((entry) => this.plans(entry))
+      if (plans) this.known.set(id, plans)
+    }
+    return plans
+  }
+  get size() {
+    return this.byId.size
+  }
+  keys() {
+    return this.byId.keys()
+  }
+  *values() {
+    for (const id of this.byId.keys()) yield this.get(id)!
+  }
+  *[Symbol.iterator](): Generator<[string, HomePlan[]]> {
+    for (const id of this.byId.keys()) yield [id, this.get(id)!]
+  }
+}
+
+/** Plan all homes of some rows. */
+export const planHomes = (rows: { way: Feature; row: HomeRow }[]) => new Homes(rows).all()
+
+/** Homes of the street files. */
+export const homePlans = new Homes(
+  region.roads.flatMap((way) => studies.get(way.id)?.homes?.map((row) => ({ way, row })) ?? [])
+)
+const solids = new Map<HomePlan, Solid[]>()
+/** Garden walls, bays and other solid pieces of the homes near a place, within reach of a walker. */
+export const homePieces = (box: Box) =>
+  homePlans.near(box).flatMap((p) => {
+    let pieces = solids.get(p)
+    if (!pieces) solids.set(p, (pieces = homeSolids(p)))
+    return pieces
+  })
+/** Those of every home. This plans them all, so leave it to tests and tools. */
+export const homeEdges = () =>
+  homePieces({ west: -Infinity, east: Infinity, north: -Infinity, south: Infinity })
+/** Middle of the garden paths near a place, from the footway to the door, in map metres. */
+export const homePaths = (box: Box) =>
+  homePlans
+    .near(box)
+    .flatMap(({ garden, frame }) => (garden?.path ? [garden.path.map((p) => toWorld(frame, p))] : []))
+
+const floors = new Map<Feature, OpenFloor | null | undefined>(homePlans.gaps().map((site) => [site, null]))
+/** Homes whose outline is not solid all over: one passage each at most, or a front which stands back. */
+export const openHomes = {
+  get(site: Feature) {
+    let floor = floors.get(site)
+    if (floor === null) floors.set(site, (floor = homePlans.open(site)))
+    return floor
+  },
+  has: (site: Feature) => openHomes.get(site) !== undefined,
+  *[Symbol.iterator](): Generator<[Feature, OpenFloor]> {
+    for (const site of floors.keys()) {
+      const floor = openHomes.get(site)
+      if (floor) yield [site, floor]
+    }
+  },
+}

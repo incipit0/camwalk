@@ -44,6 +44,7 @@ import {
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
 import { openGround } from '../three/regional/estatePlan'
+import { blockPaths } from '../three/regional/homeBlockPlan'
 import { homePaths } from '../three/regional/homePlan'
 import { johnsRails } from '../three/regional/johnsRails'
 import { villageGate } from '../three/regional/castleEndPlan'
@@ -1086,7 +1087,7 @@ function grid() {
   }
   // The stairs and bridges of the Lichfield Road flats are less than 3 m wide,
   // and so are the passages between the homes.
-  for (const { walks } of openGround.values()) for (const walk of walks) stroke(walk, 1, false, 'fitted')
+  for (const [, { walks }] of openGround) for (const walk of walks) stroke(walk, 1, false, 'fitted')
   // The footway between a parked car and the garden walls is not two cells wide.
   for (const { way, segment, centre } of parkedCars) {
     const f = region.roads.find((road) => road.id === way)!
@@ -1102,7 +1103,8 @@ function grid() {
     stroke([beside(-4), beside(4)], 0.7, false, 'fitted')
   }
   // Garden gates are a metre wide, less than one cell of the grid.
-  for (const path of homePaths) stroke(path, 1, false, 'fitted')
+  graph.strokes(homePaths, 1, 'fitted')
+  graph.strokes(blockPaths, 1, 'fitted')
   for (const f of region.roads) if (gardenWalks.has(f.id)) stroke(f.points, 1, false, 'fitted')
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)

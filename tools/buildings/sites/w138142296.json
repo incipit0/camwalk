@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Sainsbury Laboratory, garden front",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2011/P21448690e.html",
+      "windows": "February 2011: long glazed first floor behind concrete blades, deep flat roof, glass rail with an oak handrail, concrete band, honey limestone and dark glazing set back below."
+    },
+    {
+      "name": "Sainsbury Laboratory, materials and plan",
+      "source": "https://www.archisearch.gr/architecture/stirling-prize-2012-sainsbury-laboratory-stanton-williams/"
+    },
+    {
+      "name": "Sainsbury Laboratory, address",
+      "address": "47 Bateman Street, Cambridge CB2 1LR",
+      "source": "https://www.slcu.cam.ac.uk/outreach/open-cambridge",
+      "windows": "Open day on 12 September 2026, entered from Bateman Street."
+    }
+  ],
+  "issues": [
+    "No photograph of the north, east and west sides was found. Their blades, panels, windows, delivery doors and the west entrance are estimated.",
+    "The survey shows the north wall 5 m further south than the mapped outline, which the model follows.",
+    "Heights come from the Environment Agency 1 m height survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

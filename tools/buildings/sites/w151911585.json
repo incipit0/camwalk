@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Lucy Cavendish College Library",
+      "source": "https://www.rhpartnership.co.uk/projects/lucy-cavendish-college/",
+      "windows": "North and west sides at a distance in the architects' photograph of the garden, 2022, reference only. Red brick below, grey weathered upright boards above and in the gables, bands of dark glass in timber frames, and a taller boarded stair tower with a gable."
+    },
+    {
+      "name": "College buildings",
+      "source": "https://www.lucy.cam.ac.uk/madingley-road"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Eaves, ridges and the outline of each roof come from the 1 m survey of 11 December 2019, registered to the map within about 0.5 m.",
+    "The road side, the low round ends and the doors are estimates.",
+    "The number of lights in each band of glass is scaled by eye."
+  ],
+  "lastVerified": "2026-12-25"
+}

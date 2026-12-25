@@ -17,7 +17,7 @@ import { paintPosts } from '../../client/src/three/regional/kerbPosts'
 import { pavementLift } from '../../client/src/three/pavementHeight'
 import { nearest, occupies, regionalFurniture, roadWidth, streetClear } from '../../client/src/three/streetPlan'
 
-const plans = [...homePlans.values()].flat()
+const [first] = homePlans.values().next().value!
 const langham = region.roads.find((f) => f.id === 'w4196885')!
 /** Colours of everything drawn in front of a pair on Langham Road, in order. */
 function gardens(change: HomeChange) {
@@ -73,10 +73,14 @@ test('Verges lie on the footway between the drives, and walkers pass behind ever
     for (let along = from; along <= to; along += 0.25) {
       assert.ok(pavementLift(...at(along, 0.5)) > 0.03, about + ' lies on a dropped kerb')
       assert.ok(streetClear(...at(along, footway * 0.7), 0.33), about + ' leaves no way past')
-      for (const { frame, garden, site } of plans)
-        for (const ring of Math.hypot(frame.x - at(along, 0)[0], frame.z - at(along, 0)[1]) < 25
-          ? (garden?.paving ?? [])
-          : []) {
+      const [x, z] = at(along, 0)
+      for (const { frame, garden, site } of homePlans.near({
+        west: x - 25,
+        east: x + 25,
+        north: z - 25,
+        south: z + 25,
+      }))
+        for (const ring of Math.hypot(frame.x - x, frame.z - z) < 25 ? (garden?.paving ?? []) : []) {
           // The drive runs on over the footway to the kerb.
           const out = Math.min(...ring.map(([, v]) => v))
           const [l, r] = [Math.min(...ring.map(([u]) => u)), Math.max(...ring.map(([u]) => u))]
@@ -147,12 +151,15 @@ test('Langham Road has a wider footway, and its gardens start behind it', () => 
     behindVerges
   )
   for (const road of profiles.keys()) {
-    if (studies.get(road.id)?.footway || behindVerges.includes(road.id)) continue
+    if (studies.get(road.id)?.footway !== undefined || behindVerges.includes(road.id)) continue
     const usual = /^(primary|secondary|tertiary)$/.test(road.tags.highway) ? 1.88 : localFootway
     assert.equal(footWidth(road), usual, road.id)
   }
   let pieces = 0
-  for (const { way, frame, garden } of plans) {
+  const homes = studies
+    .get(langham.id)!
+    .homes!.flatMap((row) => row.homes.flatMap(([id]) => homePlans.get(id)!))
+  for (const { way, frame, garden } of homes) {
     if (way !== langham || !garden) continue
     for (const { a, b, thick } of garden.items)
       for (const [x, z] of [a, b].map((p) => toWorld(frame, p))) {
@@ -193,7 +200,8 @@ test('Poles and lamps stand at the kerb, and their wires hang clear of lorries',
     const off = Math.sqrt(nearest(...at, road.points[segment], road.points[segment + 1])) - kerb(road)
     assert.ok(off > 0.2 && off < 0.45)
     assert.ok(!streetClear(...at, 0.05))
-    assert.ok(pavementLift(...at) > 0.03, 'a post stands on a dropped kerb')
+    // Pearce Close is so short that its kerb is low from end to end.
+    if (way !== 'w3997778') assert.ok(pavementLift(...at) > 0.03, 'a post stands on a dropped kerb')
   }
   const drawn = langham.points.slice(1).flatMap((_, i) => solids((k) => paintPosts(k, langham.id, i)))
   for (const { at } of drawn) assert.ok(at.every(Number.isFinite))
@@ -235,7 +243,7 @@ test('No two birches share their bark, and the leaves hang above head height', (
 })
 
 test('An arch in a painted front has no ring of bricks, and one in brick keeps it', () => {
-  const { quoins: _, ...options } = plans[0].options
+  const { quoins: _, ...options } = first.options
   /** Corners of the ring, which stands 20 mm in front of the wall. */
   const ring = (wall: string, quoins?: 'brick:#8d6351') => {
     let proud = 0
@@ -248,7 +256,7 @@ test('An arch in a painted front has no ring of bricks, and one in brick keeps i
         (() => {}),
     })
     const hole = { kind: 'arch', x: 2, w: 1.2, low: 0.1, top: 2.5, deep: 0.8, lights: 1 } as const
-    const plan = { ...plans[0], options: { ...options, wall, quoins }, far: false }
+    const plan = { ...first, options: { ...options, wall, quoins }, far: false }
     paintDoor(k as unknown as Kit, plan as HomePlan, hole, () => coat(wall))
     return proud
   }

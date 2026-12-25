@@ -331,7 +331,7 @@ test('Both walks follow the slope around Botolph Lane and the Heycock Wing', () 
 test('Raised and dropped pavements meet the grass when viewed from the verge', () => {
   for (const [id, index, x, z, u, v] of [
     ['w3994572', 3, -27.1947, -974.0455, -30.5742, -975.6505], // Hertford Street
-    ['w397118956', 1, 293.6172, -1378.2242, 297.0372, -1379.3659], // Lilywhite Drive
+    ['w3030381', 3, 1290.4919, -310.6598, 1288.1507, -307.7943], // St Matthew’s Street
   ] as const) {
     const road = region.roads.find((f) => f.id === id)!
     const model = build((k) => {

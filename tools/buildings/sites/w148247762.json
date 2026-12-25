@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "West lawn",
+      "source": "https://commons.wikimedia.org/wiki/File:Churchill_College,_Cambridge_-_geograph.org.uk_-_5273968.jpg",
+      "windows": "Geograph 5273968, 2 February 2017, shows part of this side: brick, broad concrete bands and timber lights."
+    }
+  ],
+  "issues": [
+    "The number of lights, and the south and west sides near the ground, are estimates.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

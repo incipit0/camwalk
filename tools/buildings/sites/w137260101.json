@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Front Court side",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    },
+    {
+      "name": "Lee Court side",
+      "source": "https://www.wolfson.cam.ac.uk/sites/default/files/2026-11/accommodation_guide_2026-2027_new_version_0.pdf"
+    },
+    {
+      "name": "Roof",
+      "source": "https://www.wolfson.cam.ac.uk/about/our-history"
+    }
+  ],
+  "issues": ["Both ends are estimated."],
+  "lastVerified": "2026-12-25"
+}

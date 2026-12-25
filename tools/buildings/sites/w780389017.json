@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Staircase letters",
+      "source": "https://www.trin.cam.ac.uk/download/burrell-s-field-map/",
+      "windows": "College map read in December 2026."
+    },
+    {
+      "name": "Side towards the crossing",
+      "source": "https://www.geograph.org.uk/photo/3024665",
+      "windows": "10 November 2011: P with three glazed storeys and R with two, seen between clipped yews."
+    }
+  ],
+  "issues": [
+    "No photograph shows S. Its walls follow the staircases beside it.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

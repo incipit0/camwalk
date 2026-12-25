@@ -6,7 +6,7 @@ import { views } from '../../tools/blocks/views'
 import { blockFile, buildingFootprints } from '../../client/src/geo/buildingFootprints'
 import { region } from '../../client/src/geo/region'
 import { arrivalViews, distance, inCity, resolveWaypoint, viewpoints } from '../../client/src/geo/walkingRoute'
-import { homePlans } from '../../client/src/three/regional/homePlan'
+import { homePlans, toWorld } from '../../client/src/three/regional/homePlan'
 import { occupies, streetClear } from '../../client/src/three/streetPlan'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 
@@ -28,12 +28,10 @@ test('Regional buildings are distinct from the detailed core and block movement 
     ids.add(id)
     assert.ok(points.length >= 3 && points.every(([x, z]) => Number.isFinite(x + z)), id)
     // The front of a home which stands back behind its outline is open ground.
-    const back = homePlans.get(id)?.some((home) => home.options.setBack)
-    if (inCity(points[0]))
-      assert.ok(
-        (back ? points : [points[0]]).some((p) => !streetClear(...p)),
-        id
-      )
+    // Try the middle of its front wall instead of a corner.
+    const back = homePlans.get(id)?.find((home) => home.options.setBack || home.options.splay)
+    const wall = back ? toWorld(back.frame, [back.wide / 2, 0.2]) : points[0]
+    if (inCity(points[0])) assert.ok(!streetClear(...wall), id)
   }
 })
 

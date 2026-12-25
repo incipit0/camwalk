@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Trumpington Road gable",
+      "address": "The Leys School, Trumpington Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7200261",
+      "windows": "The view of 24 December 2021 shows a brick gable with a stone bay of three storeys, mullioned windows and red tiles."
+    }
+  ],
+  "issues": [
+    "Windows away from the road are estimates.",
+    "Eaves, ridges and the extent of each part come from the Environment Agency 1 m survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

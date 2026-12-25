@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Staircase letters",
+      "source": "https://www.trin.cam.ac.uk/download/burrell-s-field-map/",
+      "windows": "College map read in December 2026."
+    }
+  ],
+  "issues": [
+    "No photograph was found. The brick, the windows and the porch are estimates. Its plan, gables and heights follow the survey.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,7 +1,9 @@
 import * as T from 'three'
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { coat, colourOf, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
+import { coat, colourOf, dim, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
+import { aroundGables, paintCrest, paintSpikes } from './homeVilla'
+import { gableCuts } from './homeVillaPlan'
 import {
   area,
   bayRing,
@@ -10,6 +12,7 @@ import {
   heightAt,
   roofHeight,
   frontBays,
+  toLocal,
   toWorld,
   type Block,
   type Edge,
@@ -17,6 +20,7 @@ import {
   type PlacedBay,
   type Plane,
 } from './homePlan'
+import { terraceStack } from './homeTerrace'
 
 // Roofs are the lowest of their slopes at every point, so hips, ridges and
 // gables always close, on a stepped outline too. A home cuts its own share
@@ -49,6 +53,26 @@ const level = (planes: Plane[], edge: Edge) => {
   const tops = wallTop(planes, edge)
   return Math.max(...tops.map((t) => t[1])) - Math.min(...tops.map((t) => t[1])) < 0.12
 }
+/** A roof of the next home which runs on from this one at the same height, from a wall to its party line. */
+function runsOver(plan: HomePlan, block: Block, { p, q, face }: Edge) {
+  const next = plan.joined[face === 'left' ? 0 : 1]
+  if (typeof next === 'boolean') return false
+  if (block === plan.main && next.roof === plan.roof) return true
+  const there = [p, q].map((c) => toLocal(next.frame, toWorld(plan.frame, c)))
+  return next.wings.some(({ ring, planes, place }) => {
+    if (place !== block.place || !ring.length) return false
+    const { u0, u1, v0, v1 } = bounds(ring)
+    return there.every(
+      ([u, v], i) =>
+        u > u0 - 0.4 &&
+        u < u1 + 0.4 &&
+        v > v0 - 0.4 &&
+        v < v1 + 0.4 &&
+        Math.abs(next.datum + roofHeight(planes, [u, v]) - plan.datum - roofHeight(block.planes, i ? q : p)) <
+          0.04
+    )
+  })
+}
 /** Projection of the roof over each wall, at the start and the end of the wall. */
 export function overhangs(plan: HomePlan, block: Block): Vec2[] {
   const { overhang = 0.24 } = plan.options
@@ -56,13 +80,11 @@ export function overhangs(plan: HomePlan, block: Block): Vec2[] {
   const even = (out: number): Vec2 => [out, out]
   return block.edges.map((edge) => {
     if (joinedEdge(edge)) {
-      const next = plan.joined[edge.face === 'left' ? 0 : 1]
       const [s, e] = edge.seam ?? [0, 0]
       // Meet a roof of the same height halfway and cover the wall beside any other.
-      return typeof next !== 'boolean' && next.roof === plan.roof
-        ? [s / 2 + 0.002, e / 2 + 0.002]
-        : [Math.max(0.02, s / 2), Math.max(0.02, e / 2)]
+      return runsOver(plan, block, edge) ? [s / 2 + 0.002, e / 2 + 0.002] : even(0.02)
     }
+    if (!wing && plan.options.parapet) return even(-0.01)
     // Only a part as high as this one takes the place of its eaves.
     const eaves = block.wing?.eaves ?? plan.eaves
     if (wing && edge.covers.some((c) => !c.joined && c.to - c.from > 0.4 && c.top > eaves - 0.3)) return even(0)
@@ -218,6 +240,11 @@ export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: str
     return
   }
   const { dx, dz } = plan.frame
+  if (cover.startsWith('zinc')) {
+    face(k, ring.map(point), paint, ring)
+    if (!plan.far) paintSeams(k, { ring, plane }, cover, lift)
+    return
+  }
   // Right and up as seen from outside, fixed to the map so that the courses
   // and joints run on over a party wall.
   const r: Vec2 = [(b * dx - a * dz) / steep, (b * dz + a * dx) / steep]
@@ -242,6 +269,28 @@ export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: str
         piece.map(point),
         paint,
         piece.map((p) => [along(p), up(p) - n * band])
+      )
+  }
+}
+
+/** Standing seams of a metal roof, straight up the slope. */
+function paintSeams(k: Kit, { ring, plane: [a, b, c] }: Slope, cover: string, lift: number) {
+  const steep = Math.hypot(a, b)
+  const [ru, rv] = [b / steep, -a / steep]
+  const along = ring.map(([u, v]) => u * ru + v * rv)
+  const [from, to] = [Math.min(...along), Math.max(...along)]
+  const count = Math.max(1, Math.round((to - from) / 0.55))
+  const tint = dim(colourOf(cover), 1.4)
+  for (let i = 1; i < count; i++) {
+    const at = from + ((to - from) * i) / count
+    // A narrow strip of the slope itself.
+    const strip = clip(clip(ring, [ru, rv, 0.016 - at]), [-ru, -rv, at + 0.016])
+    for (let j = 2; j < strip.length; j++)
+      k.tri(
+        ...([strip[0], strip[j - 1], strip[j]].map(
+          ([u, v]): Point => [u, a * u + b * v + c + lift + 0.02, -v]
+        ) as [Point, Point, Point]),
+        tint
       )
   }
 }
@@ -396,7 +445,8 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   const flatRoof = block.planes.length === 1 && Math.hypot(block.planes[0][0], block.planes[0][1]) < 0.02
   if (wing && flatRoof && gardenWall(block)) return paintCoping(k, plan, block)
   const cover = wing?.cover ?? (flatRoof && !wing?.glazed ? 'felt' : (options.cover ?? 'plain'))
-  const parts = slopes(plan, block)
+  const whole = slopes(plan, block)
+  const parts = options.gables && !wing ? aroundGables(plan, whole) : whole
   if (wing?.glazed)
     for (const { ring, plane } of parts) {
       const at = (p: Vec2): Point => [p[0], heightAt(plane, p), -p[1]]
@@ -407,12 +457,21 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
     const kind = cover.split(':')[0]
     const crest =
       options.crest ?? (kind === 'plain' ? '#7d4c3b' : kind === 'slate' ? '#5e5f62' : colourOf(cover))
-    for (const { p, q } of creases(parts)) {
+    const lines = creases(parts)
+    for (const { p, q } of lines) {
       const radius = far ? 0.12 : 0.1
       k.rod(p[0], p[1] + 0.025, p[2], q[0], q[1] + 0.025, q[2], radius, crest, far ? 4 : 6)
+      if (options.crested && !wing && !far && Math.abs(p[1] - q[1]) < 0.02) paintCrest(k, p, q, crest)
     }
+    if (!wing) paintSpikes(k, plan, lines)
   }
   for (const { p, q, edge, out } of eavesLine(block, overhangs(plan, block))) {
+    if (block === plan.main && options.parapet && flatRoof) {
+      // Between two homes with one roof there is no wall to finish.
+      if (!joinedEdge(edge) || !runsOver(plan, block, edge))
+        alongEdge(k, p, q, (w) => parapetTop(k, w, plan.eaves, options.parapet!, plan, edge))
+      continue
+    }
     if (joinedEdge(edge)) {
       if (edge.bare && !far) bareVerge(k, block, edge, edge.bare, trim)
       continue
@@ -453,6 +512,16 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
               ])
             )
           }
+        if (block === plan.main && edge.face === 'front')
+          for (const [from, to] of gableCuts(plan))
+            runs.splice(
+              0,
+              runs.length,
+              ...runs.flatMap(([a, b]): Vec2[] => [
+                [a, Math.min(b, from - p[0])],
+                [Math.max(a, to - p[0]), b],
+              ])
+            )
         // A lower part may also end inside a taller one which stands a little farther back.
         if (wing)
           for (const taller of plan.wings) {
@@ -473,7 +542,8 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
           if (w < 0.1) continue
           const deep = Math.max(0.05, out)
           k.box(x, y - 0.075 + (flatRoof ? 0.05 : 0), -deep / 2, w, 0.17, deep, trim)
-          if (!far) k.box(x, y - 0.028, 0.046, w, 0.078, 0.092, gutter)
+          if (!far && !(options.mono === edge.face && block === plan.main))
+            k.box(x, y - 0.028, 0.046, w, 0.078, 0.092, gutter)
         }
         return
       }
@@ -482,6 +552,111 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
       vergeBoards(k, tops, -0.035, trim)
     })
   }
+}
+/** Side walls and gutters of a tall wing between its wall and the slope which it runs up to. */
+export function paintCheeks(k: Kit, plan: HomePlan, block: Block, wall: (edge: Edge) => Coat) {
+  const { over, planes, wing, edges } = block
+  if (!over || wing?.glazed) return
+  const { u0, u1, v0, v1 } = bounds(over.ring)
+  const outs = overhangs(plan, block)
+  const rear = block.place === 'rear'
+  const below = (p: Vec2) => roofHeight(plan.main.planes, p)
+  edges.forEach((edge, i) => {
+    if (edge.face !== 'left' && edge.face !== 'right') return
+    // The same roof runs on over the next home.
+    if (joinedEdge(edge) && runsOver(plan, block, edge)) return
+    const u = (edge.p[0] + edge.q[0]) / 2,
+      line = rear ? v1 : v0
+    // Follow the roof up to the main slope.
+    const above = (v: number) => roofHeight(planes, [u, v]) - heightAt(over.against, [u, v])
+    if (above(line) < 0.02) return
+    // A side wall farther out belongs to a part behind this one.
+    if (Math.min(Math.abs(edge.p[1] - line), Math.abs(edge.q[1] - line)) > 0.8) return
+    const far = root(above, line, rear ? v0 : v1)
+    const [p, q]: Vec2[] =
+      (edge.face === 'right') === rear
+        ? [
+            [u, far],
+            [u, line],
+          ]
+        : [
+            [u, line],
+            [u, far],
+          ]
+    alongEdge(k, p, q, () =>
+      wallBetween(k, wallTop(plan.main.planes, { p, q }), wallTop(planes, { p, q }), wall(edge))
+    )
+    // Beside a hip the roof stands clear of both slopes. A wall closes it along the line where it ends.
+    const top = roofHeight(planes, [u, far])
+    if (top - below([u, far]) > 0.03) {
+      const end = (x: number): Vec2 => [
+        x,
+        root((v) => roofHeight(planes, [x, v]) - heightAt(over.against, [x, v]), line, rear ? v0 : v1),
+      ]
+      const inner = end(
+        root((x) => roofHeight(planes, end(x)) - below(end(x)), u, edge.face === 'left' ? u1 : u0)
+      )
+      const [a, b]: Vec2[] = (edge.face === 'left') === rear ? [[u, far], inner] : [inner, [u, far]]
+      alongEdge(k, a, b, () =>
+        wallBetween(k, wallTop(plan.main.planes, { p: a, q: b }), wallTop(planes, { p: a, q: b }), wall(edge))
+      )
+    }
+    const out = (outs[i][0] + outs[i][1]) / 2
+    if (out < 0.03 || Math.abs(roofHeight(planes, [u, line]) - top) > 0.05) return
+    const w = Math.abs(line - far)
+    const y = roofHeight(planes, [u + (edge.face === 'left' ? -out : out), line])
+    alongEdge(k, p, q, () => {
+      k.box(w / 2, y - 0.075, out / 2, w, 0.17, out, wing?.trim ?? plan.options.trim ?? '#e9e8e1')
+      if (!plan.far)
+        k.box(w / 2, y - 0.028, out + 0.046, w, 0.078, 0.092, wing?.trim ?? plan.options.gutter ?? '#dedcd5')
+    })
+  })
+}
+/** Where a height falls to nothing between A, where it is above, and B. */
+function root(above: (t: number) => number, a: number, b: number) {
+  if (above(b) > 0) return b
+  for (let n = 0; n < 24; n++) {
+    const middle = (a + b) / 2
+    if (above(middle) > 0) a = middle
+    else b = middle
+  }
+  return b
+}
+/** Wall from one line of heights up to another. */
+function wallBetween(k: Kit, low: Vec2[], high: Vec2[], paint: Coat) {
+  const at = (line: Vec2[], x: number) => {
+    const n = Math.max(
+      1,
+      line.findIndex((p) => p[0] >= x - 1e-6)
+    )
+    const [[a, y], [b, h]] = [line[n - 1], line[n]]
+    return y + ((x - a) / (b - a || 1)) * (h - y)
+  }
+  const xs = [...new Set([...low, ...high].map((p) => p[0]))].sort((a, b) => a - b)
+  for (let i = 1; i < xs.length; i++) {
+    const [a, b] = [xs[i - 1], xs[i]]
+    if (b - a < 1e-3) continue
+    const ring = [
+      [a, at(low, a)],
+      [b, at(low, b)],
+      [b, Math.max(at(low, b), at(high, b))],
+      [a, Math.max(at(low, a), at(high, a))],
+    ].filter(([x, y], n, all) => Math.hypot(x - all[(n + 1) % 4][0], y - all[(n + 1) % 4][1]) > 2e-3)
+    if (ring.length > 2)
+      face(
+        k,
+        ring.map(([x, y]): Point => [x, y, 0]),
+        paint,
+        ring.map(([x, y]): Vec2 => [x, y])
+      )
+  }
+}
+/** Inner side and coping of a parapet along one edge. */
+function parapetTop(k: Kit, w: number, roof: number, high: number, { options }: HomePlan, { face }: Edge) {
+  const { wall = 'brick', upper = wall, sides, trim = '#e9e8e1' } = options
+  const paint = shaded(coat(face !== 'front' && sides ? sides : upper), 0.85)
+  k.at(w / 2, 0, -0.24, Math.PI, () => panel(k, -w / 2, w / 2, roof - 0.02, roof + high, 0, paint))
+  k.box(w / 2, roof + high + 0.025, -0.115, w + 0.03, 0.05, 0.3, trim)
 }
 function vergeBoards(k: Kit, tops: Vec2[], z: number, trim: string) {
   for (let i = 1; i < tops.length; i++) {
@@ -510,6 +685,7 @@ export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: nu
     [-1, 1].map((t) => roofHeight(plan.main.planes, [u + (s * wide) / 2, v + (t * long) / 2]))
   )
   const low = Math.min(...around) - 0.35
+  if (options.thrift && !far) return terraceStack(k, plan, u, v, low, top, pots)
   k.at(u, 0, -v, 0, () => {
     for (let i = 0; i < 4; i++) {
       const w = i % 2 ? long : wide,
@@ -547,7 +723,12 @@ export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: nu
         )
     }
     if (far) collar(top - 0.2, 0.2, 0.05, band)
-    else {
+    else if (options.stackHead === 'corbel') {
+      // Three courses, each a little farther out, and a brick on edge above them.
+      ;[0.04, 0.085, 0.13].forEach((out, i) => collar(top - 0.46 + i * 0.1, 0.1, out, i % 2 ? wall : band))
+      collar(top - 0.16, 0.16, 0.06, wall)
+      k.box(0, top + 0.02, 0, wide + 0.04, 0.06, long + 0.04, '#a39c90')
+    } else {
       collar(top - 0.32, 0.1, 0.045, band)
       collar(top - 0.15, 0.15, 0.045, band)
       k.box(0, top + 0.02, 0, wide - 0.02, 0.06, long - 0.02, '#a39c90')
@@ -673,13 +854,22 @@ export function paintLoft(k: Kit, plan: HomePlan) {
   const { loft = [] } = options
   if (!loft.length) return
   const top = ridgeLine(plan)
-  const front = plan.main.planes.find((p) => p[1] > 0.05)
+  const rising = plan.main.planes.filter((p) => p[1] > 0.05)
+  const front = (options.knee ? rising.at(-1) : rising[0]) as Plane | undefined
   if (loft.includes('box')) {
-    const u0 = plan.joined[0] ? 0.35 : 0.5,
-      u1 = wide - (plan.joined[1] ? 0.35 : 0.5)
     const v1 = depth - 0.45,
       v0 = top + 0.05,
       high = ridge - 0.08
+    // Within the walls, also where those stand in from the ends of the home.
+    const ends = [v0, v1].map((v) => {
+      const us = plan.main.edges.flatMap(({ p, q }) =>
+        p[1] > v !== q[1] > v ? [p[0] + ((v - p[1]) / (q[1] - p[1])) * (q[0] - p[0])] : []
+      )
+      return us.length > 1 ? [Math.min(...us), Math.max(...us)] : [0, wide]
+    })
+    const inward = (u: number) => (u > 0.25 ? u : 0)
+    const u0 = inward(Math.max(ends[0][0], ends[1][0])) + (plan.joined[0] ? 0.35 : 0.5),
+      u1 = wide - inward(wide - Math.min(ends[0][1], ends[1][1])) - (plan.joined[1] ? 0.35 : 0.5)
     const hung = { ...coat(seed % 3 ? 'tile:#5f463b' : 'tile:#53565b'), drop: eaves }
     const at = (a: Vec2, b: Vec2, paint: (w: number) => void) => alongEdge(k, a, b, paint)
     at([u1, v1], [u0, v1], (w) => {
@@ -692,6 +882,9 @@ export function paintLoft(k: Kit, plan: HomePlan) {
           k.box(x + s * (half / 2 - 0.01), high - 0.82, 0.036, half - 0.09, 0.93, 0.04, 'glass:#354153')
       }
     })
+    // Beside a hip the front of the room stands clear of the tiles.
+    const hip = Math.min(...[u0, u1].map((u) => roofHeight(plan.main.planes, [u, v0])))
+    if (hip < high - 0.03) at([u0, v0], [u1, v0], (w) => panel(k, 0, w, hip - 0.05, high, 0, hung))
     at([u1, v0], [u1, v1], (w) => panel(k, 0, w, eaves, high, 0, shaded(hung, 0.95)))
     at([u0, v1], [u0, v0], (w) => panel(k, 0, w, eaves, high, 0, shaded(hung, 0.95)))
     k.box((u0 + u1) / 2, high + 0.04, -(v0 + v1 + 0.12) / 2, u1 - u0 + 0.22, 0.16, v1 - v0 + 0.12, '#5d5f61')

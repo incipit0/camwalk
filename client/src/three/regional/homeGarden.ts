@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { coat, dim, sheet } from './homeFinish'
 import type { HomePlan, Item } from './homePlan'
+import { paintPiers, paintTiledPath } from './homeVilla'
 
 const paving = {
   block: 'herringbone:#b9a493',
@@ -9,6 +10,7 @@ const paving = {
   concrete: 'asphalt:#e6dfd0',
   tarmac: 'asphalt:#8f8c88',
   flags: 'flags:#cfc8ba',
+  tiles: '#6d4034',
 }
 const surfaces = ['concrete', 'gravel', 'block', 'tarmac', 'concrete'] as const
 const leaves = ['grass:#5c7a3f', 'grass:#4c6a38', 'grass:#6a7f45', 'grass:#52703f']
@@ -50,10 +52,12 @@ export function paintGarden(k: Kit, plan: HomePlan) {
       forecourt ? 0.03 : -0.014,
       finish
     )
+  if (options.paving === 'tiles' && !forecourt) for (const ring of garden.paving) paintTiledPath(k, ring)
   for (const item of garden.items) paintItem(k, plan, item, seed)
+  paintPiers(k, plan)
 }
 
-function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }: Item, seed: number) {
+export function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }: Item, seed: number) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1])
   const yaw = Math.atan2(b[1] - a[1], b[0] - a[0])
   k.at((a[0] + b[0]) / 2, 0, -(a[1] + b[1]) / 2, yaw, () => {
@@ -80,6 +84,17 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }
           k.box(s * (long / 2 - 0.12), height / 2, 0, 0.24, height + 0.1, thick + 0.005, brick)
           k.box(s * (long / 2 - 0.12), height + 0.07, 0, 0.245, 0.05, thick + 0.01, cap)
         }
+      return
+    }
+    if (kind === 'privet') {
+      // The brick faces the street and the leaves lean over it.
+      const low = 0.56
+      const brick = coat(paint.gardenWall ?? 'gault').tint
+      k.box(0, low / 2 - 0.03, 0.11, long, low + 0.04, 0.22, brick)
+      k.box(0, low, 0.105, long, 0.06, 0.25, '#b8b0a2')
+      const leaf = leaves[(seed >> 1) % leaves.length]
+      k.box(0, (height - 0.08) / 2, -0.05, long - 0.04, height - 0.08, 0.36, leaf)
+      k.box(0, height - 0.06, -0.05, long - 0.16, 0.12, 0.25, leaf)
       return
     }
     if (kind === 'beds') {

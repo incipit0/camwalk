@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Strathaird",
+      "source": "https://www.lucy.cam.ac.uk/madingley-road"
+    },
+    {
+      "name": "Villas of the 1890s in the conservation area",
+      "source": "https://www.greatercambridgeplanning.org/media/1637/west-cambridge-conservation-area-appraisal-2011.pdf"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Eaves, ridges and the outline of each roof come from the 1 m survey of 11 December 2019, registered to the map within about 0.5 m.",
+    "No photograph of the walls was found. Red brick, sashes, stone sills, timbered gables and the doorcase are estimates in the manner of its neighbours.",
+    "The doors stand where the mapped paths meet the walls."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -286,8 +286,9 @@ test('Cars keep off the zigzags and trunks stand clear of the gates of the homes
     if (beside(car.centre)[1] < 0)
       for (const { at } of pollards) assert.ok(Math.abs(at[0] - along) > 2.5, `trunk ${at[0]} at car ${along}`)
   }
-  const gates = [...homePlans.values()]
-    .flat()
+  const { x, z } = parkFrame
+  const gates = homePlans
+    .near({ west: x - 170, east: x + 170, north: z - 170, south: z + 170 })
     .flatMap((p) =>
       (p.garden?.gates ?? []).map((g) =>
         g

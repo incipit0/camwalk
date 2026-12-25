@@ -1,0 +1,538 @@
+import type { BlockOptions } from '../homeBlocks'
+import type { StreetStudy } from '../streetStudies'
+
+// Herschel Road with the student houses at the south end of Hinsley Lane.
+//
+// Rooflines come from the Environment Agency 1 m height survey flown in December 2019.
+//   West Cambridge Conservation Area Appraisal, 2011: 5a and 5b were one house, built in 1892
+//   by Ernest Newton in his plain Kentish manner.
+//   https://www.greatercambridgeplanning.org/media/1637/west-cambridge-conservation-area-appraisal-2011.pdf
+//   Leslie Barnett House, no. 3, about 1900, garden front in 2000:
+//   https://www.cambridge2000.com/cambridge2000/html/0004/P4070628.html
+//   Herschel Road in 2013, 2015 and 2025: hedges and close trees hide the houses.
+//   https://www.geograph.org.uk/photo/3739935 https://www.geograph.org.uk/photo/8116026
+//   Hinsley Lane by Allies and Morrison, 2025, and the plan and drawing of the whole site:
+//   https://www.alliesandmorrison.com/projects/hinsley-lane
+//   Planning report 21/02052/FUL, December 2021: 2.5 storeys, hung tiles and a flat ridge for
+//   the houses at Herschel Road, three storeys to the south elsewhere, a lodge of one storey.
+//
+// Seen: the south front of no. 3 and the materials at Hinsley Lane. Estimates: the fronts of all other
+// houses, their colours and gardens, the garages, the pavilion in the garden of Robinson
+// College, and every height at Hinsley Lane, which is newer than the survey.
+
+const each = <T>(n: number, of: (i: number) => T) => Array.from({ length: n }, (_, i) => of(i))
+const brick = 'brick:#b5674f',
+  tiles = 'plain:#a05d47',
+  zinc = 'zinc:#5b6064',
+  pale = '#e9e6dc'
+
+/** Student houses with three floors towards the south, in the finishes of the terraces further north. */
+function terrace(long: number, deep: number, homes: number, front: number, boxes: number[]): BlockOptions {
+  const wide = long / homes,
+    crest = 4.1
+  return {
+    front,
+    floors: 3,
+    eaves: 8.6,
+    ridge: 11.4,
+    ridgeAt: crest,
+    rearEaves: 6.2,
+    overhang: 0.12,
+    wall: brick,
+    cover: tiles,
+    crest: '#8b5442',
+    trim: '#54585b',
+    gutter: '#54585b',
+    frame: '#6d7276',
+    sill: pale,
+    bands: [[2.78, 0.1, 'render:#e9e6dc']],
+    gablePosts: false,
+    lintel: 'render:#e9e6dc',
+    canopy: 'slab',
+    slab: pale,
+    door: '#3b4147',
+    head: 2.45,
+    sizes: { n: [1.1, 1.95, 1], F: [1.5, 2.35, 2], w: [1.3, 1.35, 2], s: [0.6, 1.2, 1] },
+    plant: each(homes, (i) => [(i + 0.5) * wide, crest, 1.4, 1.05, 1.5]),
+    solar: homes * 3,
+    // The windows in the north slope, boxed in zinc.
+    add: boxes.map((u) => ({
+      type: 'oriel' as const,
+      at: [u - 0.95, u + 0.95, deep - 1.9, deep + 0.3],
+      above: 5.35,
+      eaves: 7.6,
+      ridge: 7.6,
+      wall: zinc,
+      trim: '#54585b',
+      frame: pale,
+      street: ['.'],
+      walls: { 2: ['X'] },
+    })),
+    paths: false,
+  }
+}
+const newton: BlockOptions = {
+  floors: 2,
+  eaves: 5.7,
+  ridge: 10.9,
+  overhang: 0.4,
+  wall: 'tile:#96503b',
+  base: 'brick:#9f5741',
+  cover: 'plain:#7b4c3c',
+  crest: '#7b4c3c',
+  lintel: 'brick:#9f5741',
+  bands: [],
+  gablePosts: false,
+  frame: '#efede4',
+  glazing: 'bars',
+  trim: '#efede4',
+  gutter: '#3a3b3a',
+  canopy: 'hood',
+  door: '#2f4a3d',
+  sizes: { w: [1.5, 1.2, 3], n: [0.7, 1.2, 1], s: [0.7, 0.9, 1], F: [1.9, 2.1, 3] },
+  stackWall: 'brick:#99543f',
+  paths: false,
+}
+const whiteWork: BlockOptions = {
+  wall: 'painted:#ece9e0',
+  trim: '#dfe0dc',
+  gutter: '#8c9194',
+  frame: '#8b9296',
+  sill: '#dcdbd4',
+  bands: [],
+  paths: false,
+}
+
+export default {
+  blocks: [
+    // Nos. 5a and 5b, one house of 1892. Brick below, hung tiles above, twin gables to the road.
+    [
+      'w161481563',
+      'courtFlats',
+      {
+        ...newton,
+        front: 13,
+        bars: [
+          { at: [-10.4, 5.3, 1.5, 12.8], roof: 'hip', gableEnd: 'right' },
+          { at: [0, 5, 0, 7], ridges: 'across', ridge: 8.9 },
+          { at: [-12.6, -9.6, 2.8, 15.1], roof: 'hip', eaves: 2.7, ridge: 4.2 },
+          { at: [-5.2, -1.2, 11, 14.5], roof: 'hip', eaves: 2.7, ridge: 4.2 },
+        ],
+        walls: {
+          13: ['w.', 'wn'],
+          11: ['.w', 'Dw'],
+          9: ['w', 'w'],
+          7: ['.', 's'],
+          0: ['w', 'w'],
+          15: ['w', 'F'],
+          4: ['s', 's'],
+          3: ['w', 'F'],
+          2: ['s', 's'],
+          1: ['.', 'F'],
+          5: ['.', 'F'],
+          6: ['...', 'w.w'],
+        },
+        stacks: [
+          [-7.4, 7.1, 4],
+          [2.2, 9.4, 4],
+        ],
+        fences: [['hedge', [-14, -8.2], [5.2, -8.2], 2.2]],
+      },
+    ],
+    [
+      'w153049712',
+      'courtFlats',
+      {
+        ...newton,
+        front: 5,
+        bars: [
+          { at: [0, 10.5, 1.7, 12.8], roof: 'hip', gableEnd: 'left' },
+          { at: [0, 5, 0, 7], ridges: 'across', ridge: 8.9 },
+          { at: [4.9, 9.5, 6, 14.4], ridges: 'across', ridge: 8.6 },
+        ],
+        walls: {
+          5: ['w.', 'nw'],
+          7: ['w.', 'wD'],
+          8: ['w.w', 'w.s'],
+          3: ['w', 'F'],
+          1: ['w', 'F'],
+          0: ['n', 'n'],
+          2: ['n', 'n'],
+        },
+        stacks: [[7.6, 7.1, 4]],
+        fences: [['hedge', [-0.2, -8.2], [12, -8.2], 2.2]],
+      },
+    ],
+    // No. 3 turns its back to the road. Bays, door and long dormer look south over the lawn.
+    [
+      'w161481377',
+      'courtFlats',
+      {
+        front: 5,
+        floors: 2,
+        eaves: 5.7,
+        ridge: 10.7,
+        overhang: 0.45,
+        bars: [
+          { at: [-4.8, 8.9, -0.6, 11.6], ridges: 'along' },
+          { at: [1.6, 8.9, 6, 13.2], ridges: 'across', ridge: 9.5 },
+          { at: [8.5, 13.5, 2.8, 12.2], roof: 'hip', eaves: 5.2, ridge: 7.3 },
+        ],
+        wall: 'tile:#a4573d',
+        base: 'brick:#a45b42',
+        cover: 'plain:#83513e',
+        crest: '#8f5540',
+        lintel: 'brick:#a45b42',
+        bands: [],
+        gablePosts: false,
+        frame: '#f1efe8',
+        glazing: 'bars',
+        trim: '#efede4',
+        gutter: '#3a3b3a',
+        canopy: 'slab',
+        slab: '#efede4',
+        door: '#f1efe8',
+        sizes: { w: [1.5, 1.25, 3], s: [0.8, 1.2, 2], n: [0.76, 1.6, 1] },
+        // The two bays of the south front are in the outline.
+        walls: {
+          2: ['n', 'n'],
+          3: ['n', 'n'],
+          4: ['n', 'n'],
+          6: ['n', 'n'],
+          7: ['n', 'n'],
+          8: ['n', 'n'],
+          5: ['.w.', 'sD.'],
+          0: ['.', 's'],
+          10: ['.', 's'],
+          13: ['w.', 'sD'],
+          14: ['w', 'w'],
+          16: ['w', '.'],
+          17: ['w', 'w'],
+          19: ['w.w', 'sDw'],
+          21: ['w.s', 'w.w'],
+          22: ['w.w', 'w.w'],
+        },
+        clad: { 13: ['.', 'a'], 14: ['.', 'a'] },
+        finishes: { a: 'render:#efece4' },
+        dormers: [30, 5.2, 1.15],
+        dormerWall: 'render:#efede4',
+        stacks: [
+          [-2.9, 4.4, 4],
+          [2.6, 6.8, 4],
+          [8.9, 3.6, 4],
+          [5.4, 8.4, 3],
+        ],
+        stackWall: 'brick:#99543f',
+        paths: false,
+      },
+    ],
+    // A low house round a court on its garden side.
+    [
+      'w161481376',
+      'councilFlats',
+      {
+        front: 9,
+        floors: 1,
+        roof: 'flat',
+        eaves: 3.3,
+        ridge: 3.3,
+        parapet: 0.3,
+        wall: 'brick:#a56a50',
+        trim: '#e6e4dc',
+        bands: [],
+        frame: '#eceae2',
+        door: '#46584f',
+        sizes: { W: [2.2, 1.25, 3], s: [0.9, 0.7, 1], F: [2.4, 2.1, 3] },
+        walls: {
+          9: ['WsDsW.W'],
+          1: ['FF'],
+          2: ['W'],
+          3: ['F'],
+          4: ['W'],
+          13: ['F'],
+          0: ['W'],
+          10: ['s.W'],
+          12: ['W'],
+          8: ['s'],
+        },
+        fences: [['hedge', [-2, -8.4], [22, -8.4], 1.9]],
+      },
+    ],
+    // Two wings under tiled hips with a low range of garages.
+    [
+      'w153049722',
+      'courtFlats',
+      {
+        front: 11,
+        floors: 2,
+        eaves: 5.6,
+        ridge: 8.9,
+        overhang: 0.45,
+        bars: [
+          { at: [0, 9.4, 0, 16.2], roof: 'hip' },
+          { at: [0, 16.3, 7.1, 16.3], roof: 'hip' },
+          { at: [10, 15.6, 14, 18.7], roof: 'hip', eaves: 5.2, ridge: 7 },
+          { at: [-13.8, 0.5, 1.1, 7.2], roof: 'gable', eaves: 2.7, ridge: 4.6 },
+        ],
+        wall: 'brick:#a26049',
+        cover: 'plain:#74493a',
+        crest: '#74493a',
+        bands: [],
+        gablePosts: false,
+        lintel: 'brick:#a26049',
+        frame: '#efede4',
+        glazing: 'bars',
+        canopy: 'hood',
+        door: '#2f4a3d',
+        garageDoor: '#e6e3d9',
+        sizes: { w: [1.5, 1.3, 3], s: [0.7, 1, 1], F: [2.2, 2.1, 3] },
+        walls: {
+          11: ['wsw', 'wDw'],
+          13: ['w', 'w'],
+          12: ['s', 's'],
+          14: ['ww', 'sw'],
+          3: ['www', 'FwF'],
+          1: ['w', 'F'],
+          4: ['ww', 'wF'],
+          7: ['...', 'GGw'],
+          5: ['...', 'w.w'],
+          6: ['.', '.'],
+        },
+        stacks: [
+          [4.7, 2.4, 4],
+          [12, 11.7, 4],
+        ],
+        stackWall: 'brick:#99543f',
+        paths: false,
+        fences: [['hedge', [-13, -7.6], [15.6, -7.6], 2.1]],
+      },
+    ],
+    // Its outbuilding beside the drive.
+    [
+      'w153049717',
+      'store',
+      {
+        front: 1,
+        roof: 'gable',
+        eaves: 3,
+        ridge: 5.2,
+        ridges: 'across',
+        wall: 'brick:#a26049',
+        cover: 'plain:#74493a',
+        trim: '#efede4',
+        frame: '#efede4',
+        garageDoor: '#e6e3d9',
+        sizes: { G: [2.6, 2.1, 1], w: [1.1, 1, 2] },
+        walls: { 1: ['G'], 2: ['w.D.w'], 0: ['w..w'], 3: ['w'] },
+        fences: [['hedge', [-1.5, -6.6], [8, -6.6], 2.1]],
+      },
+    ],
+    // Nos. 9 and 9a, behind the drive to West Court.
+    [
+      'w153049700',
+      'councilFlats',
+      {
+        front: 7,
+        floors: 2,
+        eaves: 5.2,
+        ridge: 6.5,
+        bars: [
+          { at: [0, 20.4, 0, 6], ridges: 'along' },
+          { at: [3.7, 8.5, 5.5, 8.2], roof: 'lean', eaves: 4.4, ridge: 4.9 },
+        ],
+        wall: 'gault:#c2a57c',
+        cover: 'concrete:#5b4d44',
+        bands: [],
+        frame: '#f0efea',
+        door: '#7a2f2a',
+        sizes: { W: [2.1, 1.25, 3], s: [0.8, 1, 1], F: [2.2, 2.1, 3] },
+        walls: {
+          7: ['WsWWsW', 'WsFFsW'],
+          1: ['WsW', 'WDs'],
+          3: ['s', 'D'],
+          5: ['s', 's'],
+          0: ['s', 's'],
+          6: ['s', 's'],
+        },
+      },
+    ],
+    // Garages under the trees at the corner. The survey shows the crowns above them.
+    [
+      'w206255537',
+      'store',
+      {
+        front: 3,
+        roof: 'gable',
+        eaves: 2.5,
+        ridge: 3.9,
+        wall: 'brick:#a56a50',
+        cover: 'concrete:#5b4d44',
+        trim: '#e6e4dc',
+        garageDoor: '#6b7670',
+        walls: { 3: ['GGG.D'], 4: ['w'], 5: ['w.w'] },
+      },
+    ],
+    // Two floors under one slope, beside Sylvester Road.
+    [
+      'w153051902',
+      'councilFlats',
+      {
+        front: 3,
+        floors: 2,
+        roof: 'mono',
+        eaves: 5.3,
+        ridge: 6.6,
+        wall: 'gault:#c9b184',
+        upper: 'board:#e4e1d6',
+        cover: 'zinc:#7c8286',
+        bands: [],
+        frame: '#f0efea',
+        door: '#33505a',
+        sizes: { W: [2, 1.2, 3], F: [2.2, 2.1, 3], s: [0.8, 0.9, 1] },
+        walls: { 3: ['WsWW', 'FDsW'], 1: ['sWs', 'sss'], 0: ['W', 'W'], 2: ['s', '.'] },
+        paths: false,
+      },
+    ],
+    // Garden building of Robinson College beside the brook.
+    [
+      'w143413268',
+      'store',
+      {
+        front: 3,
+        roof: 'hip',
+        eaves: 2.6,
+        ridge: 4.6,
+        overhang: 0.5,
+        wall: 'brick:#a85c42',
+        cover: 'plain:#7a4c3b',
+        trim: '#5a4c40',
+        frame: '#5a4c40',
+        door: '#5a4c40',
+        sizes: { w: [1.2, 1.1, 2], F: [2, 2.05, 3] },
+        walls: { 3: ['wDw'], 0: ['w.w'], 2: ['w.w'], 1: ['F'] },
+      },
+    ],
+    // Swimming pool and gymnasium of West Court. The pool lies under the glazed roof.
+    [
+      'w120124333',
+      'store',
+      {
+        ...whiteWork,
+        front: 3,
+        bars: [
+          {
+            at: [9, 25.1, 0, 9.8],
+            roof: 'gable',
+            ridges: 'along',
+            eaves: 2.7,
+            ridge: 3.9,
+            cover: 'zinc:#c3ccce',
+          },
+          {
+            at: [0, 9, 0, 20.2],
+            roof: 'lean',
+            eaves: 2.8,
+            ridge: 3.8,
+            cover: 'zinc:#8f9699',
+            ridges: 'across',
+          },
+        ],
+        eaves: 2.8,
+        ridge: 3.8,
+        sizes: { F: [2.1, 2.05, 3], w: [1.4, 0.8, 2] },
+        door: '#8b9296',
+        walls: { 5: ['FFFF'], 0: ['wFw'], 1: ['w'], 2: ['w.w.w'], 3: ['w.w.D.w'], 4: ['F'] },
+      },
+    ],
+    // Hinsley Lane: five houses, two houses with a cut corner at the lane, and the lodge.
+    [
+      'w1262958903',
+      'courtFlats',
+      {
+        ...terrace(
+          31.6,
+          9.2,
+          5,
+          3,
+          each(5, (i) => (i + 0.2) * 6.32)
+        ),
+        walls: {
+          3: ['nn.', 'nn.', 'FwF'].map((row) => row.repeat(5)),
+          1: ['...', 'w.s', 'wDw'].map((row) => row.repeat(5)),
+          0: ['.s.', '.s.', '...'],
+          2: ['.s.', '.s.', '...'],
+        },
+        stacks: [[31.25, 4.1, 2]],
+      },
+    ],
+    [
+      'w1541321150',
+      'courtFlats',
+      {
+        ...terrace(14, 9.3, 2, 4, [5, 12]),
+        walls: {
+          4: ['nn.nn.', 'nn.nn.', 'FwFFwF'],
+          1: ['....', 'w.sw', 'wDwD'],
+          0: ['.s.', '.s.', '...'],
+          2: ['.', 's', '.'],
+          3: ['s', 's', '.'],
+        },
+        stacks: [[13.65, 4.1, 2]],
+      },
+    ],
+    // Hung with tiles towards Herschel Road, with a flat ridge.
+    [
+      'w1541321153',
+      'courtFlats',
+      {
+        front: 3,
+        floors: 2,
+        eaves: 5.6,
+        ridge: 8.4,
+        overhang: 0.12,
+        wall: 'tile:#a85a43',
+        base: brick,
+        cover: tiles,
+        crest: '#8b5442',
+        trim: '#54585b',
+        gutter: '#54585b',
+        frame: '#2f3235',
+        sill: '#2f3235',
+        bands: [],
+        gablePosts: false,
+        canopy: 'slab',
+        slab: pale,
+        door: '#3b4147',
+        sizes: { w: [1.35, 1.6, 2], n: [0.7, 1.6, 1], F: [1.5, 2.2, 2] },
+        walls: {
+          3: ['w.nw.nw.nw.nw.n', 'wDwwDwwDwwDwwDw'],
+          1: ['nw.nw.nw.nw.nw.', 'F.wF.wF.wF.wF.w'],
+          0: ['n', '.'],
+          2: ['n', '.'],
+        },
+        dormers: [8.5, 1.4, 1.35],
+        dormerWall: zinc,
+        plant: each(5, (i) => [(i + 0.5) * 8.48, 3.1, 1.2, 1, 1.4]),
+        paths: false,
+      },
+    ],
+    [
+      'w1541321151',
+      'store',
+      {
+        front: 0,
+        roof: 'lean',
+        eaves: 2.6,
+        ridge: 3.5,
+        wall: brick,
+        cover: tiles,
+        trim: '#54585b',
+        gutter: '#54585b',
+        frame: '#3b4147',
+        door: '#3b4147',
+        sizes: { F: [1.6, 2.1, 2], w: [1.6, 1.2, 2] },
+        walls: { 0: ['wD'], 3: ['F'], 1: ['.'], 2: ['.'] },
+      },
+    ],
+  ],
+} satisfies StreetStudy

@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Bateman Street front",
+      "address": "1 Brookside, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s9318",
+      "windows": "Photographs on Wikimedia Commons of 2019 and 2023 show sashes with small panes, red doors, a bay of two storeys towards Brookside and two tall stacks."
+    }
+  ],
+  "issues": [
+    "The number of windows and the garden side are estimates.",
+    "Eaves, ridges and the extent of each part come from the Environment Agency 1 m survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

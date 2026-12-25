@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Tenison Road front",
+      "address": "George Pateman Court, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7906812",
+      "windows": "The 2023 view shows the overhanging upper floor with its brown windows, the blue doors below, the stack and the low wing with the name of the court. A view of October 2015, photo 4849993, shows all four windows."
+    }
+  ],
+  "issues": [
+    "The name comes from the map. No recent source for the present use was found, so no signs of users are shown.",
+    "The south and west elevations, the ground floor windows and the height of the stack are estimates.",
+    "Roof slopes, the overhang and the low part at the back come from the Environment Agency 1 m survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "YHA Cambridge",
+      "source": "https://capturingcambridge.org/petersfield/tenison-road/97-tenison-road/",
+      "windows": "Stone bays, sashes and gabled dormers on the brick house, and strips of dark windows on the rendered blocks, May 2020 photographs",
+      "address": "97 Tenison Road"
+    },
+    {
+      "name": "YHA Cambridge, current name",
+      "source": "https://www.yha.org.uk/hostel/yha-cambridge",
+      "address": "97 Tenison Road"
+    }
+  ],
+  "issues": [
+    "The current name and address come from the booking page of YHA, read in December 2026.",
+    "The yard side and the single windows of the rear wing are estimates.",
+    "The cafe board is left without a name, because the newest photograph is from 2020.",
+    "The entrance steps and ramp are drawn level, because raised steps have no walking floor."
+  ],
+  "lastVerified": "2026-12-25"
+}

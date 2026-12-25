@@ -6,6 +6,7 @@
 import { region } from '../../client/src/geo/region'
 import { homePlans, type HomePlan } from '../../client/src/three/regional/homePlan'
 import { joinedEdge, wallTop } from '../../client/src/three/regional/homeRoof'
+import { outriggerDepth } from '../../client/src/three/regional/homeTerracePlan'
 import { openings } from '../../client/src/three/regional/suburbanHome'
 
 const metres = (v: number) => v.toFixed(2)
@@ -15,8 +16,21 @@ function* notes({ options, joined, roof, depth, eaves, ridge, wings, main, garde
     yield `the roof steps at ${next.id}: depth ${metres(depth)} and ${metres(next.depth)}, eaves ${metres(eaves)} and ${metres(next.eaves)}, ridge ${metres(ridge)} and ${metres(next.ridge)}`
   if (!options.side && !options.main && !options.add && wings.some((w) => /left|right/.test(w.place ?? '')))
     yield 'the outline stands back beside the front, which is drawn as a low wing. Name `side` or `fill`'
-  if (options.depth === undefined && wings.some((w) => w.place === 'rear'))
+  // Those the data adds come last.
+  const mapped = wings.slice(0, wings.length - (options.add?.length ?? 0))
+  if (options.depth === undefined && mapped.some((w) => w.place === 'rear'))
     yield `no \`depth\`, so the main roof ends where the outline narrows, at ${metres(depth)}`
+  if (plan.replaced) yield 'the rooms named in `add` behind the house take the place of its `outrigger`'
+  else if (options.outrigger && !mapped.some((w) => w.place === 'rear')) {
+    const wish = outriggerDepth(options)
+    const rooms = wings.filter((w) => w.place === 'rear' && w.wing && w.wing.eaves > 2)
+    const deep = rooms.length
+      ? Math.max(...rooms.flatMap((w) => w.ring.map((q) => q[1]))) -
+        Math.min(...rooms.flatMap((w) => w.ring.map((q) => q[1])))
+      : 0
+    if (deep < wish - 0.1)
+      yield `the rooms behind are ${metres(deep)} deep instead of ${metres(wish)}. Something stands or passes there`
+  }
   const self = { options, joined, roof, depth, eaves, ridge, wings, main, garden, ...plan }
   const seen = main.edges
     .filter((e) => e.face === 'front')

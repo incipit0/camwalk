@@ -105,6 +105,7 @@ const closed: [what: string, x: number, z: number, r: number][] = [
   ['terrace of the garden court at Magdalene', -72, -777, 2],
   ['front gardens on Tenison Road', 1306, 451, 3],
   ['end of a garden plot at Newnham', -544, 481, 3],
+  ['back gardens between Mawson Road and Covent Garden', 1243, 531, 17],
 ]
 
 test('Every district lists its walls, for the planner and the ground mesh alike', () => {

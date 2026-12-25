@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Scott Polar Research Institute, Lensfield Road",
+      "address": "Lensfield Road, Cambridge CB2 1ER",
+      "source": "https://www.spri.cam.ac.uk/museum/access/",
+      "windows": "13 June 2016: two tall round-headed windows beside a stone doorway under a bust in a round frame, small-paned sashes at both ends, a lettered stone frieze between balustrades and hipped dormers."
+    },
+    {
+      "name": "West entrance",
+      "source": "https://www.geograph.org.uk/photo/8315105",
+      "windows": "May 2026: pale panels and glass doors below a lettered concrete beam, two large frames of nine lights over it."
+    },
+    {
+      "name": "Front in 2016",
+      "source": "https://www.geograph.org.uk/photo/4982798"
+    },
+    {
+      "name": "Front and west end in 2000",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4090678.html"
+    }
+  ],
+  "issues": [
+    "The windows of the rear block, the backs and the glazing of the library tower are estimated.",
+    "The front is scaled from photographs between its surveyed ends."
+  ],
+  "lastVerified": "2026-12-25"
+}

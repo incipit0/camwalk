@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "James Dyson Building",
+      "source": "https://cdn.nicholashare.co.uk/uploads/downloads/The-James-Dyson-Building-Dyson-Centre-for-Engineering-Design_University-of-Cambridge.pdf",
+      "windows": "Louvred front with cut lettering and a glazed north front, seen in 2016",
+      "address": "The Fen Causeway"
+    },
+    {
+      "name": "James Dyson Building, street front",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2016/P6066865m.html"
+    }
+  ],
+  "issues": ["The east side is an estimate."],
+  "lastVerified": "2026-12-25"
+}

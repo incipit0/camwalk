@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Storey’s Way",
+      "source": "https://commons.wikimedia.org/wiki/File:Central_Buildings_Churchill_College.jpg",
+      "windows": "“Central Buildings Churchill College”, undated, and Geograph 7819019, 6 July 2024: a portal of two plain brick piers with a white lintel, beside glazed bays with concrete bands."
+    },
+    {
+      "name": "Lawn",
+      "source": "https://commons.wikimedia.org/wiki/File:Churchill_College_-_geograph.org.uk_-_685497.jpg",
+      "windows": "Geograph 685497, 8 February 2008, and 5631397, 19 December 2017: bays that step along the range, and the glazed Buttery on posts."
+    },
+    {
+      "name": "History",
+      "source": "https://www.chuarchivestories.uk/stories/churchill-college-architecture",
+      "windows": "Account by the college archives of the design and its architects."
+    }
+  ],
+  "issues": [
+    "The steps up to the portal are left out, because the walk is flat here. The way in starts at the ground.",
+    "The side towards the inner court is an estimate.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

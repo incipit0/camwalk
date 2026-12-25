@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Pavilion F, all sides",
+      "source": "https://commons.wikimedia.org/wiki/File:Centre_for_mathematical_sciences_cambridge_panorama.jpg"
+    },
+    {
+      "name": "Bays, courses and roof lantern",
+      "source": "https://www.cullinanstudio.com/project-cms"
+    }
+  ],
+  "issues": [
+    "Heights, roof slopes and the raised storeys are measured from the Environment Agency 1 m lidar flown on 11 December 2019.",
+    "The panorama is dated 16 August 2008. The window layout is taken from the pavilions it shows and repeated on the sides that no photograph shows.",
+    "Ground-floor doors and the finishes of the plant screens are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

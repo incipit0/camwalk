@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Garden side by the footbridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0012/PC282995.html",
+      "windows": "28 December 2000: T and U, three glazed storeys over a stone base and a stair tower on T."
+    },
+    {
+      "name": "Staircase letters",
+      "source": "https://www.trin.cam.ac.uk/download/burrell-s-field-map/",
+      "windows": "College map read in December 2026."
+    }
+  ],
+  "issues": [
+    "The north side and the door are estimates.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -4,7 +4,8 @@ import { rng } from '../art/pixel'
 import { region } from '../geo/region'
 import { plane } from './Architecture'
 import { buildingDetails } from './blocks'
-import { partyWalls, regionalBuilding } from './regionalBuilding'
+import { homeRow, partyWalls, regionalBuilding } from './regionalBuilding'
+import { paintHome } from './regional/suburbanHome'
 import { streetFrontage } from './regional/frontage'
 import { isStationSquare, paveStationSquare, stationRoadApron } from './regional/stationSquare'
 import { isEddingtonSquare, paveEddingtonSquare } from './regional/eddington'
@@ -487,8 +488,18 @@ function chunks() {
       }
       const nearby = nearbyRoads(key)
       for (const b of c.buildings) {
-        rigid(k, foundationLevel(b), () => paintBuilding(k, b, nearby))
-        yield
+        const level = foundationLevel(b)
+        // One long terrace would hold up several frames.
+        const row = placeHomes.has(b.id) ? undefined : homeRow(b)
+        if (row?.length)
+          for (const home of row) {
+            rigid(k, level, () => paintHome(k, home))
+            yield
+          }
+        else {
+          rigid(k, level, () => paintBuilding(k, b, nearby))
+          yield
+        }
       }
     }),
   }))

@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Warburton Hall",
+      "source": "https://www.lucy.cam.ac.uk/madingley-road"
+    },
+    {
+      "name": "South gable beside the New Building",
+      "source": "https://www.rhpartnership.co.uk/projects/lucy-cavendish-college/",
+      "windows": "Brick gable under a plain verge at the right of the architects' photograph of the entrance, 2022, reference only."
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Eaves, ridges and the outline of each roof come from the 1 m survey of 11 December 2019, registered to the map within about 0.5 m.",
+    "Only the south gable was seen in a photograph. The tall windows of the hall, the lower windows and the doors are estimates.",
+    "The raised strip along the west side is drawn as a terrace 1.05 m high, after the survey and the mapped steps."
+  ],
+  "lastVerified": "2026-12-25"
+}

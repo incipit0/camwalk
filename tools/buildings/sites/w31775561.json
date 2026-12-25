@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Both sides of the passage",
+      "source": "https://www.cms.cam.ac.uk/faulkes-gatehouse"
+    },
+    {
+      "name": "History, opened June 2001",
+      "source": "https://www.cms.cam.ac.uk/history-construction-cms-buildings"
+    }
+  ],
+  "issues": [
+    "Heights, roof slopes and the raised storeys are measured from the Environment Agency 1 m lidar flown on 11 December 2019.",
+    "The gates in the passage are drawn shut, because no walking route is mapped through it.",
+    "Window sizes on the ends are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

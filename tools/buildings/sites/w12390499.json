@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Robinson College, gatehouse and library",
+      "address": "Grange Road, Cambridge",
+      "source": "https://www.architectsjournal.co.uk/news/building-study-robinson-college-by-gillespie-kidd-and-coia",
+      "windows": "The study of 5 August 1981 shows the stepped library windows, the timber grille of the gate and the brick ramp. The number of squares is an estimate."
+    },
+    {
+      "name": "Robinson College Chapel",
+      "address": "Grange Road, Cambridge",
+      "source": "https://www.e-architect.com/cambridge/robinson-college-cambridge",
+      "windows": "The coloured window by John Piper is a simple pattern in similar colours."
+    },
+    {
+      "name": "Robinson College, garden front and courts",
+      "address": "Grange Road, Cambridge",
+      "source": "https://www.robinson.cam.ac.uk/",
+      "windows": "The aerial view shows the stepped terraces, turrets and tiled roofs. The rhythm follows the plans of 1981. Window sizes are estimates."
+    }
+  ],
+  "issues": [
+    "The ramp and the raised courts can be seen but not entered. They need a walking floor in the shared code.",
+    "The mapped outline runs about 3 m in front of the garden wall in the survey. A planted border fills the gap.",
+    "The windows to Herschel Road and to the service drive are estimates apart from the main groups."
+  ],
+  "lastVerified": "2026-12-25"
+}

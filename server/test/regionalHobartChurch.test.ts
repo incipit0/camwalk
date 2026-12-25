@@ -166,7 +166,8 @@ test('The trees on Hobart Road have solid trunks clear of the houses, gates and 
           f.points.every((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) > 0.7),
           f.id
         )
-    for (const plan of [...homePlans.values()].flat())
+    const [x, z] = at
+    for (const plan of homePlans.near({ west: x - 1, east: x + 1, north: z - 1, south: z + 1 }))
       for (const ring of plan.garden?.paving ?? [])
         for (const p of ring) {
           const [x, z] = toWorld(plan.frame, p)

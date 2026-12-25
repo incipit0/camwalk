@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Common room and terrace",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0003/P3040219.html",
+      "windows": "4 March 2000: red brick with a boarded top storey under pantiles, behind a common room of stone posts and glass."
+    },
+    {
+      "name": "Entrance side",
+      "source": "https://commons.wikimedia.org/wiki/File:Burrell's_Field_main_entrance.jpg",
+      "windows": "4 March 2007: oriels with lead tops, boarded top storey, brown frames, brick gate piers with lanterns."
+    },
+    {
+      "name": "Staircase letters",
+      "source": "https://www.trin.cam.ac.uk/download/burrell-s-field-map/",
+      "windows": "College map read in December 2026."
+    }
+  ],
+  "issues": [
+    "The north and west walls repeat the bays of the photographs.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

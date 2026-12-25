@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Sports and learning building",
+      "address": "Union Road, Cambridge CB2 1HF",
+      "source": "https://www.stephenperse.com/contact",
+      "windows": "13 April 2018: grey-buff brick blocks which step out over the pavement, slim doors below them and bronze storeys above."
+    },
+    {
+      "name": "Union Road in 2018",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2018/P41314112m.html"
+    },
+    {
+      "name": "Architects",
+      "source": "https://cdcstudio.co.uk/projects/stephen-perse-foundation/"
+    }
+  ],
+  "issues": [
+    "The widths and tops of the single brick blocks are estimated.",
+    "The west end of the same building is mapped as w172029686 and is drawn lower."
+  ],
+  "lastVerified": "2026-12-25"
+}

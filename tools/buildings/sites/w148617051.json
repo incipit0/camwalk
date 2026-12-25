@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Kho Building, west and south sides",
+      "address": "25 Cranmer Road, Cambridge",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/2012/P72257219e.html",
+      "windows": "Photograph of 22 July 2012. Orange-red brick piers, saw-toothed full-height bays in dark metal with a flat perforated shade over each window, a louvred stair, and a dark storey set back behind glass balustrades."
+    },
+    {
+      "name": "Kho Building, east side and plan",
+      "source": "https://www.bbcarchitects.co.uk/project/the-kho-building/",
+      "windows": "Photographs and drawing by Bland, Brown and Cole. Two bays, the louvred recess with the entrance, a broad pier and four bays."
+    }
+  ],
+  "issues": [
+    "Roof levels of 9.2, 12.3 and 15.2 m come from the lidar survey of December 2019. Widths of piers and bays are estimated from photographs.",
+    "No photograph shows the north end. It repeats the south end."
+  ],
+  "lastVerified": "2026-12-25"
+}

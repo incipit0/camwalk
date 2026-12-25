@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Faculty of Mathematics, with both of its departments, page of 2026",
+      "address": "Wilberforce Road, Cambridge, CB3 0WA",
+      "source": "https://www.maths.cam.ac.uk/"
+    },
+    {
+      "name": "East front to the terrace",
+      "source": "https://commons.wikimedia.org/wiki/File:CMS_Central_Core_01.jpg"
+    },
+    {
+      "name": "Turfed roof and its edges",
+      "source": "https://www.cullinanstudio.com/project-cms"
+    }
+  ],
+  "issues": [
+    "Heights, roof slopes and the raised storeys are measured from the Environment Agency 1 m lidar flown on 11 December 2019.",
+    "The glass sides between the pavilions are estimated.",
+    "The survey ground of the walk is smoother than the real terrace, so the floor stands about a metre above the ground at the doors."
+  ],
+  "lastVerified": "2026-12-25"
+}

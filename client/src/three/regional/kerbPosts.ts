@@ -92,13 +92,13 @@ const head = ([x, z]: Vec2, [u, v]: Vec2): V => {
 }
 function wires(k: Kit, { way, at }: KerbPost) {
   // One to the eaves of each home on the street within reach, at its open corner.
-  for (const plans of homePlans.values())
-    for (const p of plans) {
-      if (p.way.id !== way || p.far) continue
-      const home = toWorld(p.frame, [p.side > 0 ? p.wide - 0.3 : 0.3, -0.04])
-      if (Math.hypot(home[0] - at[0], home[1] - at[1]) > reach) continue
-      hung(k, head(at, home), [home[0], p.datum + p.eaves - 0.16, home[1]], 0.006)
-    }
+  const [x, z] = at
+  for (const p of homePlans.near({ west: x - reach, east: x + reach, north: z - reach, south: z + reach })) {
+    if (p.way.id !== way) continue
+    const home = toWorld(p.frame, [p.side > 0 ? p.wide - 0.3 : 0.3, -0.04])
+    if (Math.hypot(home[0] - x, home[1] - z) > reach) continue
+    hung(k, head(at, home), [home[0], p.datum + p.eaves - 0.16, home[1]], 0.006)
+  }
   // And one on to the next pole.
   const row = kerbPosts.filter((p) => p.way === way && p.kind === 'pole'),
     next = row[row.findIndex((p) => p.at === at) + 1]

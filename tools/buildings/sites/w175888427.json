@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "75 Barton Road, bays to the street",
+      "source": "https://www.languageinternational.co.uk/school/kaplan-international-cambridge-28136",
+      "address": "75 Barton Road, Cambridge",
+      "windows": "Undated photograph. Gault brick with stone dressings: a gabled bay with a Venetian window, a flat hood over the door, a canted stone bay of two floors and white box dormers."
+    },
+    {
+      "name": "75 Barton Road, history as Toll Bar",
+      "source": "https://capturingcambridge.org/newnham/barton-road/75-barton-road-toll-bar/"
+    }
+  ],
+  "issues": [
+    "Ridge, eaves, wing and classroom heights come from the lidar survey of December 2019.",
+    "The photograph is taken to show the side to Grantchester Road, because its bays match the outline there. The north side is an estimate.",
+    "The rear bay and the classroom roofs follow a small aerial view of about autumn 2025. Classroom windows are estimates.",
+    "The language school is not named, because the site has been sold and no dated source from after the sale was found."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "St Paul's CofE VA Primary School",
+      "address": "Coronation Street, Cambridge CB2 1HJ",
+      "source": "https://www.stpauls.cambs.sch.uk/contact-details/",
+      "windows": "No dated photograph of the building was found. All openings are estimated."
+    },
+    {
+      "name": "Inspection of 17 March 2026",
+      "source": "https://reports.ofsted.gov.uk/provider/21/110839"
+    }
+  ],
+  "issues": [
+    "Only the outline, the heights and the two courts are surveyed. The brick, roof finish, windows, entrance and its name board are estimated.",
+    "The boundary to Coronation Street and the playgrounds are not modelled."
+  ],
+  "lastVerified": "2026-12-25"
+}

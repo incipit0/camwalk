@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../geo'
+import type { BlockRow } from './homeBlocks'
 import type { HomeRow } from './homeTypes'
 import type { ShopStyle } from './parade'
 import type { TerraceStudy } from './terracePlan'
@@ -37,6 +38,8 @@ export type StreetStudy = {
   // Suburban houses, bungalows and small flats by type. See homeTypes.ts.
   // The way can be a footpath. Any building ID may be listed once.
   homes?: HomeRow[]
+  // Blocks of flats and other long buildings with one roof. See homeBlocks.ts.
+  blocks?: BlockRow[]
   parade?: [id: string, row: ShopRow][]
   parking?: [segment: number, along: number, offset: number, paint: number][]
   // Limes on the verges of this way beyond the edge of the walk, placed like the

@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Cardozo Kindersley Workshop",
+      "address": "152 Victoria Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/8438876",
+      "windows": "The photograph of 19 October 2026 shows three tall white windows of small panes under one lintel in the gable to the road, tall windows beside the side stack, and square dark windows in the white boards of the wing."
+    },
+    {
+      "name": "Gable to Victoria Road",
+      "source": "https://www.geograph.org.uk/photo/6663716",
+      "windows": "Each window has two columns of four panes, a white frame and a dark sill, 24 September 2019."
+    },
+    {
+      "name": "Conservation area appraisal, page 48: St Luke’s Boys School, 1874",
+      "source": "https://www.greatercambridgeplanning.org/media/1616/castle-and-victoria-road-conservation-area-appraisal-2012_with-addendum-2013.pdf"
+    }
+  ],
+  "issues": [
+    "Walls and windows behind the hall and the wing are estimates. No photograph shows them.",
+    "The letters on the name board are not a copy of the workshop's own lettering."
+  ],
+  "lastVerified": "2026-12-25"
+}

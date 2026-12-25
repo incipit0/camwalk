@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Queen Elizabeth Court, Wolfson Court",
+      "source": "https://democracy.cambridge.gov.uk/documents/s73220/29%20Jul%20Committee%20Plans%20Pack.pdf"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "The council approved five new blocks in place of Wolfson Court on 29 July 2026. No start date was found. Check that the buildings still stand.",
+    "Heights and roof shapes come from the 1 m survey of 11 December 2019, moved 2.4 m west and 0.7 m south to fit the map.",
+    "Balconies, box bays and garden rooms follow photographs of the row. Their spacing is an estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}

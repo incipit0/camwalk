@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Tenison Road front",
+      "source": "https://www.geograph.org.uk/photo/4904886",
+      "windows": "The photograph of October 2015 shows a white front with a round red house door on the left and a canted bay through both floors with the pub doors in it.",
+      "address": "76 Tenison Road"
+    },
+    {
+      "name": "Wilkin Street side",
+      "source": "https://www.geograph.org.uk/photo/7784268",
+      "windows": "The photograph of 28 May 2024 shows blue walls, a white upper wall with dormers through the eaves, a hanging sign and a blue west gable with a name board.",
+      "address": "Wilkin Street"
+    }
+  ],
+  "issues": [
+    "The Tenison Road front keeps its white paint of 2023. No later photograph of it was found.",
+    "The number and order of the ground-floor openings on Wilkin Street are estimates.",
+    "The low west end stands outside the mapped outline."
+  ],
+  "lastVerified": "2026-12-25"
+}

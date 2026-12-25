@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "North House, garden side",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4060514.html",
+      "windows": "Half basement and three storeys of stone-mullioned windows with twin wheel-window gables, seen in 1883 and 2000",
+      "address": "The Fen Causeway"
+    },
+    {
+      "name": "North House, street side",
+      "source": "https://www.geograph.org.uk/photo/3922380"
+    }
+  ],
+  "issues": ["Window positions on the street side are estimates."],
+  "lastVerified": "2026-12-25"
+}

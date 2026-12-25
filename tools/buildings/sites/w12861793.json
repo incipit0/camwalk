@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "South and west sides",
+      "source": "https://commons.wikimedia.org/wiki/File:Betty_Gordon_Moore_Lib_Cambridge.jpg"
+    },
+    {
+      "name": "Plan and floors",
+      "source": "https://www.cms.cam.ac.uk/library-design"
+    }
+  ],
+  "issues": [
+    "Heights, roof slopes and the raised storeys are measured from the Environment Agency 1 m lidar flown on 11 December 2019.",
+    "The north and east sides are not in the photograph and follow the same bays by estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}

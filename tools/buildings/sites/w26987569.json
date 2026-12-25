@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Westbrook Centre, blocks 1 and 2",
+      "address": "Westbrook Drive, Milton Road, Cambridge",
+      "source": "https://assets.savills.com/properties/GB254CPA2041/Westbrook%20-%20Mother%20-%20Jan%2018.pdf",
+      "windows": "Letting brochure of January 2018: three floors of ribbon windows in dark red-brown frames between bands of orange-red brick, a deep dark eaves, and a glazed main entrance in the south end."
+    },
+    {
+      "name": "Westbrook Centre, storeys and parking",
+      "source": "https://democracy.cambridge.gov.uk/documents/s66459/24-00622-ful-Westbrook+final.pdf",
+      "windows": "Committee report of 24 July 2024: four office blocks of the 1980s with three storeys over an undercroft."
+    }
+  ],
+  "issues": [
+    "Band heights, the spacing of the frames and the depth of the eaves are read from photographs by eye.",
+    "The courts are level with the road here. In reality they lie above the parking, with steps.",
+    "Demolition was approved in July 2024. No source of 2025 or 2026 was found that shows it has begun."
+  ],
+  "lastVerified": "2026-12-25"
+}

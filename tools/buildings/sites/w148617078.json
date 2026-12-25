@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Bahrain House, street front",
+      "address": "7 Cranmer Road, Cambridge",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/0006/P6271546.html",
+      "windows": "Photograph of 27 June 2000. Shaped gable with paired sashes, a smaller shaped gable over the eaves, a blue door below a lead canopy, blue pipes and a blind window at the west end."
+    },
+    {
+      "name": "Lauterpacht Centre for International Law, history",
+      "source": "https://www.lcil.cam.ac.uk/about-centre/history"
+    }
+  ],
+  "issues": [
+    "The photograph is from 2000. The colour of the door and pipes may have changed.",
+    "The front of the link to No. 5, built in 2017, and the west and rear sides are estimates.",
+    "Eaves of 7.2 m and the crown of 9.5 m come from the lidar survey of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

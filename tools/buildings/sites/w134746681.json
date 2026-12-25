@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "King’s Church",
+      "source": "https://commons.wikimedia.org/wiki/File:Kings_Church,_Tenison_Road,_Cambridge_(October_2025)_(3).jpg",
+      "windows": "The photograph of October 2025 shows four lights under a depressed arch over a purple name board, glazed doors in a square stone doorcase, and one ogee light in the end of each aisle.",
+      "address": "Tenison Road"
+    }
+  ],
+  "issues": [
+    "The part that stands forward is outside the mapped outline. The model fits it inside, so the aisles stand 1.7 m too far back.",
+    "Windows of the south wall repeat the north wall. The back wall is plain and the low rear rooms are left out.",
+    "The date of 1895 comes from the draft conservation area appraisal."
+  ],
+  "lastVerified": "2026-12-25"
+}

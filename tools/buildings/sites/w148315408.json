@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "South lawn",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge,_Churchill_College_Archives_Centre_-_geograph.org.uk_-_3038006.jpg",
+      "windows": "Geograph 3038006, 10 July 2012: upright concrete blades between broad posts, with a gap at the way in and blank brick above."
+    },
+    {
+      "name": "History",
+      "source": "https://www.chuarchivestories.uk/stories/churchill-college-architecture",
+      "windows": "Account by the college archives of the college and its buildings."
+    }
+  ],
+  "issues": [
+    "The south side and the doors in the gap are estimates.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

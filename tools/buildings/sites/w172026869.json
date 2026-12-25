@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Eden House, street front",
+      "address": "48-49 Bateman Street, Cambridge CB2 1LR",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0011/PB032782.html",
+      "windows": "November 2000: two gault villas of three floors over a basement, stone courses and segmental heads, paired ground-floor windows either side of a round-headed door with narrow side lights, and a dark glazed stair between them."
+    },
+    {
+      "name": "Woodlands Surgery at Eden House",
+      "address": "Eden House, 48-49 Bateman Street, Cambridge CB2 1LR",
+      "source": "https://www.nhs.uk/services/gp-surgery/woodlands-surgery-at-eden-house/D81070"
+    }
+  ],
+  "issues": [
+    "The rear, both ends, the front steps and the exact width of each villa are estimated.",
+    "A listing updated in September 2025 gives this address for the Cambridge Woodlands clinic, which its own site places inside the surgery. No lettering is shown.",
+    "Heights come from the Environment Agency 1 m height survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

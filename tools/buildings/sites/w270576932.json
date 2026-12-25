@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Bentinck Street corner",
+      "address": "Union Road, Cambridge CB2 1HF",
+      "source": "https://www.stephenperse.com/contact"
+    },
+    {
+      "name": "East side in 2020",
+      "source": "https://www.geograph.org.uk/photo/6524205",
+      "windows": "2 July 2020: wide dark windows with white folding grilles below, boarded eaves and a slate roof."
+    }
+  ],
+  "issues": ["The front on Union Road and the back are estimated."],
+  "lastVerified": "2026-12-25"
+}

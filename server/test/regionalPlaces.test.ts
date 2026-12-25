@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { withinCity } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { distance, walkingRoute } from '../../client/src/geo/walkingRoute'
@@ -188,6 +189,8 @@ test('Routes follow every open way of a place from end to end', () => {
     const { highway, access, foot, tunnel } = f.tags
     if (!highway || tunnel === 'yes' || closed.has(f.id)) continue
     if (foot === 'no' || access === 'private' || access === 'no') continue
+    // No route leads past the edge of the walk.
+    if (!f.points.every(([x, z]) => withinCity(x, z))) continue
     if (!placeWays.has(f.id) && !f.points.some(([x, z]) => guards.some((g) => meets(g, [x, z, x, z])))) continue
     const along = length(f.points)
     if (along < 4) continue

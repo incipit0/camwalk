@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "The Lensfield Hotel",
+      "address": "53-57 Lensfield Road, Cambridge",
+      "source": "https://www.lensfieldhotel.co.uk/",
+      "windows": "28 July 2023: cream front of three storeys with black arched mouldings over three first-floor sashes, a black barrel canopy over the door, and a yellow brick pair to its right with a small sash and a half-round window in recessed arches."
+    },
+    {
+      "name": "Street front in 2023",
+      "source": "https://www.geograph.org.uk/photo/7856994"
+    }
+  ],
+  "issues": [
+    "The wing on Saxon Street is estimated from the roof levels and one oblique view.",
+    "The lettering of the hanging board is simplified."
+  ],
+  "lastVerified": "2026-12-25"
+}

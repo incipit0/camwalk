@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Saxmeadham",
+      "address": "71 Grange Road, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1422623"
+    },
+    {
+      "name": "Saxmeadham, 16 October 2021",
+      "source": "https://commons.wikimedia.org/wiki/File:Saxmeadham,_Grange_Road,_Cambridge.jpg"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Heights and roof shapes come from the 1 m survey of 11 December 2019, moved 2.4 m west and 0.7 m south to fit the map.",
+    "Only the east front is in a photograph. The garden front and the ends are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

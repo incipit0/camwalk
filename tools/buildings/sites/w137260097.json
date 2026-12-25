@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Chancellor's Centre, front to Barton Road",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2005/P21517272.html",
+      "windows": "Photograph of 15 February 2005. Buff brick with stone bays on both sides of a half-round stone drum, five bays with curved glazing, the college arms on the middle one and a ribbed dome."
+    },
+    {
+      "name": "Chancellor's Centre, front and east end",
+      "source": "https://www.pdgarchitects.co.uk/our-projects/wolfson-college-cambridge/",
+      "windows": "Photograph by the architects, undated. It shows the raised brick pier on the east gable."
+    }
+  ],
+  "issues": [
+    "Eaves, ridge and dome come from the lidar survey of December 2019.",
+    "No photograph shows the back or the west end. Both are estimates, and so are the details of the lantern on the dome.",
+    "The paving before the entrance is an estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}

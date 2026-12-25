@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Court side",
+      "source": "https://www.wolfson.cam.ac.uk/sites/default/files/2023-09/leelibray3_2.jpg"
+    },
+    {
+      "name": "Clock tower",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    },
+    {
+      "name": "South end and stair",
+      "source": "https://www.wolfson.cam.ac.uk/about/our-history"
+    }
+  ],
+  "issues": ["The garden side north of the stair and the north end are estimated."],
+  "lastVerified": "2026-12-25"
+}

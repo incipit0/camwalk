@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
-import { raisedFootway, roadSection } from '../../client/src/three/regional/footways'
+import { eachRegionalFootway, raisedFootway, roadSection } from '../../client/src/three/regional/footways'
 import { streetClear } from '../../client/src/three/streetPlan'
 import { footWidth, profiles } from '../../client/src/three/regional/roadSection'
 
@@ -82,4 +82,14 @@ test('Both Gwydir pavements continue through the Cottages pinch to the cycle lin
       }
     }
   }
+})
+
+// A street file can name a road without any footway, and its width is 0.
+test('Every raised footway has finite corners', () => {
+  let count = 0
+  eachRegionalFootway((...corners) => {
+    count++
+    assert.ok(corners.flat().every(Number.isFinite), String(corners))
+  })
+  assert.ok(count > 1000)
 })

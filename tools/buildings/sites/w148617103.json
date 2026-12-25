@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Corpus Christi Sports Pavilion",
+      "address": "Leckhampton, Grange Road, Cambridge",
+      "source": "https://www.corpus.cam.ac.uk/sites/default/files/downloads/leckhampton_map2024.pdf",
+      "windows": "The 2024 map names the building and shows its outline beside the drive. It has no view of the front."
+    },
+    {
+      "name": "Roof and yard",
+      "source": "http://corpusmcr.soc.srcf.net/wp-content/uploads/2020/10/Freshers-Guide-2020.pdf#page=15",
+      "windows": "The aerial view shows a square slate roof with four hips, a small gable over the front, a flat dormer behind, a hipped rear wing, a roof light in each side slope and the tarmac yard to the north."
+    },
+    {
+      "name": "Side facing the pitch",
+      "source": "https://www.rightmove.co.uk/properties/158819777",
+      "windows": "The aerial view of April 2025 shows pale posts or walls with dark openings under wide eaves, from about 200 m away."
+    }
+  ],
+  "issues": [
+    "No photograph from the ground was found. Doors, windows, the number of posts, the depth of the veranda and the finish of the walls are estimates.",
+    "The college plans to renovate the pavilion (https://www.corpus.cam.ac.uk/alumni/support-corpus/leckhampton). Check whether work has begun."
+  ],
+  "lastVerified": "2026-12-25"
+}

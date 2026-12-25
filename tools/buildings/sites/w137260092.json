@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "South and west sides",
+      "source": "https://www.wolfson.cam.ac.uk/about/our-history"
+    },
+    {
+      "name": "Rooms and outline",
+      "source": "https://www.wolfson.cam.ac.uk/sites/default/files/2023-07/college_plan_colour_latest.pdf"
+    }
+  ],
+  "issues": ["The court side, the doors and the link are estimated."],
+  "lastVerified": "2026-12-25"
+}

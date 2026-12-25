@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Front towards Huntingdon Road",
+      "address": "30 Huntingdon Road, Cambridge",
+      "source": "https://www.waymarking.com/waymarks/WMAP2X_Evangelical_Lutheran_Church_of_England_28_Huntingdon_Road_Cambridge_Cambridgeshire_UK",
+      "windows": "30 January 2011: white windows under red brick arches, a pointed red door between two lancets and stone windows on both sides of it at ground level."
+    }
+  ],
+  "issues": [
+    "The other three sides are estimates.",
+    "The lean-to at the left of the front lies within the mapped wall here."
+  ],
+  "lastVerified": "2026-12-25"
+}

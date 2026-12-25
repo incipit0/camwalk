@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "St John's College School",
+      "address": "73 Grange Road, Cambridge, CB3 9AB",
+      "source": "https://www.sjcs.co.uk/setting-and-facilities"
+    },
+    {
+      "name": "Environment Agency 1 m LiDAR, flown 11 December 2019",
+      "source": "https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "Three glazed hips are in the survey and in aerial photographs. All walls are estimates.",
+    "The use of the building is not confirmed. Studio describes its glazed roof."
+  ],
+  "lastVerified": "2026-12-25"
+}

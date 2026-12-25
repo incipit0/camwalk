@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Gisborne Court, north range",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0008/P8242173.html",
+      "windows": "Two-light windows with a tall window over the door, seen in 2000 and 2011",
+      "address": "Peterhouse"
+    },
+    {
+      "name": "Gisborne Court, stair tower",
+      "source": "https://www.geograph.org.uk/photo/2703479"
+    }
+  ],
+  "issues": ["The outer front is an estimate."],
+  "lastVerified": "2026-12-25"
+}

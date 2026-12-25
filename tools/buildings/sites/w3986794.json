@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Gonville Place",
+      "address": "Parkside Pools and Gym, Gonville Place, Cambridge CB1 1LY",
+      "source": "https://www.better.org.uk/leisure-centre/cambridge/parksidepools",
+      "windows": "Photographs of 2013 to 2019 show a wall of glass behind raking white struts, timber brackets and a louvred canopy under a wave of pale metal. One of August 2026 shows yellow brick and tall strips of glass blocks behind."
+    }
+  ],
+  "issues": [
+    "The mapped outline takes in the brick parts of the sports centre at the south-west end.",
+    "The spacing of struts, bars and glass blocks and all colours are estimates. Roof heights come from the Environment Agency survey of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "New Building, Lucy Cavendish College",
+      "source": "https://www.rhpartnership.co.uk/projects/lucy-cavendish-college/",
+      "windows": "Architects' photographs of 2022, reference only. North side with three dormers, a tile-hung first floor, and glazed doors in oak boards under a dark canopy. Garden side with tall glazed doors to the west. Brick and tile-hung east wing with a corner window under a jettied corner. Bronze frames with fixed oak panels and slats."
+    },
+    {
+      "name": "College buildings on Madingley Road",
+      "source": "https://www.lucy.cam.ac.uk/madingley-road"
+    }
+  ],
+  "issues": [
+    "The building is newer than the 2019 height survey. Eaves of 6.4 m, a flat top of 10 m on the long wing and of 12.6 m on the east wing are counted in storeys from the photographs.",
+    "The long east side, the west side behind Warburton Hall and the south end repeat the windows of the photographed sides.",
+    "Positions of the garden doors and dormers are scaled from an oblique photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}

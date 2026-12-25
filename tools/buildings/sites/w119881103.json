@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Former examination offices, Hills Road and Harvey Road",
+      "address": "1 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/8179671",
+      "windows": "Three storeys of brown brick with dark strips of window and two bands of pale concrete. Photographed on 25 October 2025."
+    },
+    {
+      "name": "Tower at Gonville Place",
+      "address": "1 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/7199993",
+      "windows": "Five storeys of ribbon windows between grey panels. Photographed on 24 December 2021."
+    }
+  ],
+  "issues": [
+    "The number and rhythm of the windows, both courts and the side towards Drosier Road are estimates.",
+    "The fronts stand 2.7 m behind the map outline, as in the height survey of 11 December 2019.",
+    "Empty since 2018. A new use or a rebuilding would need a fresh look."
+  ],
+  "lastVerified": "2026-12-25"
+}

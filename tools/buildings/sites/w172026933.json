@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Sancton Wood School, Bateman Street front",
+      "address": "57 Bateman Street, Cambridge",
+      "source": "https://www.sanctonwood.co.uk/contact/",
+      "windows": "Handbook for 2025 and 2026: the senior school is at this address."
+    },
+    {
+      "name": "57 Bateman Street in November 2000",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0011/PB032781.html",
+      "windows": "Five bays of boxed windows with splayed louvred sides in ribbed putty panels, round columns, wide eaves, a ground floor set back behind a raised terrace with a brick wall."
+    }
+  ],
+  "issues": [
+    "The photograph is older than the school. Its signs and any later change of colour are unknown, so the front carries no lettering.",
+    "The door, the other three sides and the ends of the glazed hall are estimated.",
+    "Heights come from the Environment Agency 1 m height survey flown on 11 December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

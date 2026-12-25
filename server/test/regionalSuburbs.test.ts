@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { withinCity } from '@camwalk/shared'
 import * as T from 'three'
-import { city, type Vec2 } from '../../client/src/geo'
+import { type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import models from '../../client/src/geo/regionalBlockViews.json'
 import { foundationLevel } from '../../client/src/three/foundations'
@@ -10,30 +9,15 @@ import type { Kit } from '../../client/src/three/kit'
 import { paintGarden } from '../../client/src/three/regional/homeGarden'
 import {
   area,
-  endBays,
-  frontBays,
-  homeEdges,
   homePlans,
   homeSolids,
-  jamb,
   mixed,
   planHomes,
-  porchBox,
-  quoin,
-  roofHeight,
   toLocal,
   toWorld,
-  type Edge,
   type HomePlan,
 } from '../../client/src/three/regional/homePlan'
-import {
-  bayRoof,
-  joinedEdge,
-  paintLoft,
-  ridgeLine,
-  slopes,
-  wallTop,
-} from '../../client/src/three/regional/homeRoof'
+import { bayRoof } from '../../client/src/three/regional/homeRoof'
 import {
   homeTypes,
   resolve,
@@ -42,134 +26,30 @@ import {
   type HomeRow,
   type HomeType,
 } from '../../client/src/three/regional/homeTypes'
-import { footWidth, streets } from '../../client/src/three/regional/roadSection'
+import { footWidth } from '../../client/src/three/regional/roadSection'
 import { studies } from '../../client/src/three/regional/streetStudies'
-import { openings, paintHome, suburbanHomes, threshold } from '../../client/src/three/regional/suburbanHome'
-import { nearest, regionalFurniture, roadWidth, streetClear } from '../../client/src/three/streetPlan'
-import { walkHeight } from '../../client/src/three/walkHeight'
+import { openings, paintHome, suburbanHomes } from '../../client/src/three/regional/suburbanHome'
+import { nearest, roadWidth } from '../../client/src/three/streetPlan'
+import {
+  Faces,
+  bare,
+  checkChosen,
+  closed,
+  corners,
+  drawsOpenings,
+  hips,
+  inside,
+  isSolid,
+  look,
+  meets,
+  opensWell,
+  paint,
+  roofThings,
+  type Point,
+} from './homeChecks'
 
 const sites = new Map(region.buildings.map((b) => [b.id, b]))
 const roads = new Map(region.roads.map((f) => [f.id, f]))
-const listed = [...homePlans.values()].flat()
-
-// Collect what a painter draws as plain triangles over the ground at the home.
-class Faces {
-  constructor(readonly scope: 'district' | 'building' = 'district') {}
-  base = new T.Matrix4()
-  points: number[] = []
-  count = 0
-  at(x: number, y: number, z: number, yaw: number, paint: () => void) {
-    const before = this.base
-    this.base = before.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z))
-    paint()
-    this.base = before
-  }
-  tint(tint: string) {
-    assert.match(tint, /^([\w-]+:)?#[0-9a-f]{6}$/i)
-  }
-  tri(a: number[], b: number[], c: number[], tint: string, uv: number[][] = [], shade: number[] = []) {
-    this.count++
-    this.tint(tint)
-    assert.ok(
-      uv.flat().every(Number.isFinite) && shade.every((n) => n >= 0),
-      'a face has a broken scan or shade'
-    )
-    // The export with material colours has nowhere to store a gradient.
-    if (this.scope === 'building') assert.ok(new Set(shade).size < 2, 'a face changes colour')
-    for (const p of [a, b, c])
-      this.points.push(...new T.Vector3(p[0], p[1], p[2]).applyMatrix4(this.base).toArray())
-  }
-  solid(geometry: T.BufferGeometry, m: T.Matrix4) {
-    const g = geometry.toNonIndexed().applyMatrix4(m.premultiply(this.base))
-    this.count += g.attributes.position.count / 3
-    this.points.push(...(g.attributes.position.array as unknown as number[]))
-  }
-  box(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, a = 0, b = 0, c = 0) {
-    this.tint(tint)
-    assert.ok(w > 0 && h > 0 && d > 0, [x, y, z, w, h, d].join(' '))
-    const turn = new T.Quaternion().setFromEuler(new T.Euler(a, b, c))
-    this.solid(box, new T.Matrix4().compose(new T.Vector3(x, y, z), turn, new T.Vector3(w, h, d)))
-  }
-  cyl(x: number, y: number, z: number, top: number, bottom: number, h: number, tint: string, sides = 12) {
-    this.tint(tint)
-    this.solid(new T.CylinderGeometry(top, bottom, h, sides), new T.Matrix4().setPosition(x, y, z))
-  }
-  sign(_x: number, _y: number, _z: number, w: number, h: number, text: string, back: string, ink: string) {
-    this.tint(back)
-    this.tint(ink)
-    assert.ok(w > 0 && h > 0 && text, 'a name board is empty')
-    this.count += 2
-  }
-  rod(x: number, y: number, z: number, u: number, v: number, w: number, r: number, tint: string, sides = 8) {
-    this.tint(tint)
-    const line = new T.Vector3(u - x, v - y, w - z)
-    const h = line.length()
-    const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), line.normalize())
-    this.solid(
-      new T.CylinderGeometry(r, r, h, sides),
-      new T.Matrix4().compose(
-        new T.Vector3((x + u) / 2, (y + v) / 2, (z + w) / 2),
-        turn,
-        new T.Vector3(1, 1, 1)
-      )
-    )
-  }
-  convexGround(points: Vec2[], _: number, tint: string) {
-    this.tint(tint)
-    this.count += points.length - 2
-  }
-}
-const box = new T.BoxGeometry()
-const paint = (plans: HomePlan[], scope?: Faces['scope']) => {
-  const k = new Faces(scope)
-  // The walk places each building on its own foundation.
-  for (const p of plans) k.at(0, foundationLevel(p.site), 0, 0, () => paintHome(k as unknown as Kit, p))
-  assert.ok(k.points.every(Number.isFinite), plans[0].id + ' has a point nowhere')
-  return k
-}
-const corners = ({ points: p }: Faces) =>
-  Array.from({ length: p.length / 3 }, (_, i): Point => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]])
-type Point = [x: number, y: number, z: number]
-// A ray can run right along the line between two faces.
-const slack = 1e-5
-/** First face along a ray and whether it looks back at the viewer. */
-function look({ points: p }: Faces, from: T.Vector3, ray: T.Vector3) {
-  let best = Infinity,
-    front = false
-  const { x: ox, y: oy, z: oz } = from,
-    { x: dx, y: dy, z: dz } = ray
-  for (let i = 0; i < p.length; i += 9) {
-    const ax = p[i + 3] - p[i],
-      ay = p[i + 4] - p[i + 1],
-      az = p[i + 5] - p[i + 2]
-    const bx = p[i + 6] - p[i],
-      by = p[i + 7] - p[i + 1],
-      bz = p[i + 8] - p[i + 2]
-    const hx = dy * bz - dz * by,
-      hy = dz * bx - dx * bz,
-      hz = dx * by - dy * bx
-    const det = ax * hx + ay * hy + az * hz
-    if (Math.abs(det) < 1e-10) continue
-    const sx = ox - p[i],
-      sy = oy - p[i + 1],
-      sz = oz - p[i + 2]
-    const u = (sx * hx + sy * hy + sz * hz) / det
-    if (u < -slack || u > 1 + slack) continue
-    const qx = sy * az - sz * ay,
-      qy = sz * ax - sx * az,
-      qz = sx * ay - sy * ax
-    const v = (dx * qx + dy * qy + dz * qz) / det
-    if (v < -slack || u + v > 1 + slack) continue
-    const t = (bx * qx + by * qy + bz * qz) / det
-    if (t > 0 && t < best) [best, front] = [t, det > 0]
-  }
-  return { distance: best, front }
-}
-const inside = ([x, z]: Vec2, ring: Vec2[]) =>
-  ring.reduce((odd, [ax, az], i) => {
-    const [bx, bz] = ring[(i + 1) % ring.length]
-    return az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax) ? !odd : odd
-  }, false)
 
 // Real outlines for every type: a deep pair, a stepped pair, a pair with rear
 // wings in the outline, the end of a terrace beside an unlisted home and a pair
@@ -226,7 +106,6 @@ function groups(type: HomeType, change: HomeChange = {}) {
     )
   return planned.get(key)!
 }
-const long = ({ p, q }: Pick<Edge, 'p' | 'q'>) => Math.hypot(q[0] - p[0], q[1] - p[1])
 const variants: [HomeType, HomeChange][] = [
   ...(Object.keys(homeTypes) as HomeType[]).map((type): [HomeType, HomeChange] => [type, {}]),
   ['baySemi', { roof: 'half', loft: ['light', 'dormer'] }],
@@ -280,54 +159,13 @@ const variants: [HomeType, HomeChange][] = [
   ],
 ]
 
-/** Listed homes and every type on the test outlines. */
-const all = () => [...listed, ...variants.flatMap(([type, change]) => groups(type, change).flat())]
-const bare = (p: HomePlan): HomePlan => ({ ...p, garden: undefined })
-// Look down on the roof and at the walls from every side. The first face on the
-// way has to look back.
-function closed(plans: HomePlan[], name: string, rays: number, grid: number, scope?: Faces['scope']) {
-  const k = paint(plans.map(bare), scope)
-  const tallest = Math.max(...plans.map((p) => p.datum + p.ridge))
-  for (const p of plans) {
-    for (const block of [p.main, ...p.wings]) {
-      for (const { ring } of slopes(p, block)) assert.ok(area(ring) > 0, name)
-      const us = block.ring.map((q) => q[0]),
-        vs = block.ring.map((q) => q[1])
-      for (let i = 0; i < grid * grid; i++) {
-        const at: Vec2 = [
-          Math.min(...us) + (((i % grid) + 0.37) / grid) * (Math.max(...us) - Math.min(...us)),
-          Math.min(...vs) + ((Math.floor(i / grid) + 0.53) / grid) * (Math.max(...vs) - Math.min(...vs)),
-        ]
-        if (!inside(at, block.ring)) continue
-        const [x, z] = toWorld(p.frame, at)
-        const hit = look(k, new T.Vector3(x, 40, z), new T.Vector3(0, -1, 0))
-        const about = [name, p.id, 'at', at, 'top', 40 - hit.distance].join(' ')
-        assert.ok(hit.front, about + ': the roof is open or inside out')
-        assert.ok(40 - hit.distance > roofHeight(block.planes, at) + p.datum - 0.02, about + ': the roof sags')
-        assert.ok(40 - hit.distance < tallest + 2.6, about + ': something floats')
-      }
-    }
-    for (let i = 0; i < rays; i++) {
-      const angle = ((i + 0.31) / rays) * 2 * Math.PI
-      const aim: Vec2 = [p.wide * (0.3 + (i % 3) * 0.2), p.depth * (0.35 + (i % 4) * 0.1)]
-      if (!inside(aim, p.main.ring)) continue
-      const [x, z] = toWorld(p.frame, aim)
-      const loft = roofHeight(p.main.planes, aim) - 0.25
-      for (const y of [0.12 * p.eaves, 0.45 * p.eaves, 0.83 * p.eaves, loft]) {
-        const ray = new T.Vector3(Math.cos(angle), 0, Math.sin(angle))
-        // A ray can graze a round ridge tile, but not twice.
-        const shut = [0, 0.03].some((more) => {
-          const hit = look(k, new T.Vector3(x, p.datum + y + more, z).addScaledVector(ray, -90), ray)
-          return hit.front && hit.distance < 90
-        })
-        // Daylight shows through an open passage.
-        const through = p.options.passage && y < 2.5
-        const about = [name, p.id, 'from', angle, 'at height', y].join(' ')
-        assert.ok(shut || through, about + ': the wall is open or inside out')
-      }
-    }
-  }
-}
+/** Every type on the test outlines. */
+const all = () => variants.flatMap(([type, change]) => groups(type, change).flat())
+
+// npm test asks the same of every listed home, in the regionalHomes files. Run by hand, this file checks
+// the homes of the street files you changed, or those you name by street file or building:
+// HOMES=w4196885,w172788330 npx tsx --test server/test/regionalSuburbs.test.ts
+checkChosen()
 
 test('Every type keeps a closed roof and closed walls over real outlines', () => {
   for (const [type, change] of variants)
@@ -337,83 +175,15 @@ test('Every type keeps a closed roof and closed walls over real outlines', () =>
 test('A home drawn on its own for the export is closed at its party walls too', () => {
   for (const [type, change] of variants)
     for (const p of groups(type, change).slice(0, 2).flat())
-      closed([p], 'alone ' + type + ' ' + JSON.stringify(change), 12, 4, 'building')
-})
-
-test('The listed homes keep closed roofs and walls', () => {
-  const left = new Set(listed)
-  for (const first of left) {
-    const row = [first]
-    left.delete(first)
-    for (const p of row)
-      for (const next of [...p.joined, ...homePlans.get(p.site.id)!])
-        if (typeof next !== 'boolean' && left.delete(next)) row.push(next)
-    closed(row, first.type, 6, 3)
-  }
+      closed([p], 'alone ' + type + ' ' + JSON.stringify(change), 12, 4, [paint([bare(p)], 'building')])
 })
 
 test('Homes under one roof meet at the party wall', () => {
-  let pairs = 0
-  for (const p of all()) {
-    const next = p.joined[1]
-    if (typeof next === 'boolean') continue
-    assert.equal(next.joined[0], p, p.id)
-    if (next.roof !== p.roof) continue
-    pairs++
-    for (let v = 0.2; v < p.depth; v += 0.4) {
-      const [x, z] = toWorld(p.frame, [p.wide, v])
-      const { x: ox, z: oz, dx, dz } = next.frame
-      const there: Vec2 = [(x - ox) * dx + (z - oz) * dz, (x - ox) * dz - (z - oz) * dx]
-      const a = roofHeight(p.main.planes, [p.wide, v]),
-        b = roofHeight(next.main.planes, there)
-      assert.ok(Math.abs(a - b) < 0.02, p.id + ' and ' + next.id + ' part at ' + v)
-    }
-  }
-  assert.ok(pairs > 80)
-})
-
-test('Joined homes with the same eaves and ridge stand under one roof', () => {
-  for (const p of listed) {
-    const next = p.joined[1]
-    if (typeof next === 'boolean' || next.roof === p.roof || next.type !== p.type) continue
-    if (Math.abs(next.eaves - p.eaves) > 0.02 || Math.abs(next.ridge - p.ridge) > 0.02) continue
-    const [, back] = toLocal(p.frame, [next.frame.x, next.frame.z])
-    if (Math.abs(back) > 0.38 || Math.abs(next.datum - p.datum) > 0.4) continue
-    const named = [p, next].some(({ options: o }) => o.ridges === 'each' || o.ridgeAt || o.crown || o.rearEaves)
-    assert.ok(
-      named,
-      [p.id, 'and', next.id, 'part at the ridge. Name one `depth` for both:', p.depth, next.depth].join(' ')
-    )
-  }
+  assert.ok(all().filter(meets).length > 60)
 })
 
 test('The main roof meets its walls at the eaves and hips every free end which asks for one', () => {
-  let hips = 0
-  for (const p of all()) {
-    const { roof = 'gable', ridges, rearEaves } = p.options
-    if (rearEaves === undefined)
-      for (const at of p.main.ring)
-        assert.ok(
-          roofHeight(p.main.planes, at) > p.eaves - 0.35,
-          [p.id, p.type, at, 'lies under low eaves'].join(' ')
-        )
-    if (ridges !== 'along' || p.ridge - p.eaves < 0.5) continue
-    for (const end of [0, 1] as const) {
-      if (p.joined[end]) continue
-      const wall = p.main.edges
-        .filter((e) => e.face === (end ? 'right' : 'left'))
-        .sort((a, b) => long(b) - long(a))[0]
-      if (!wall || long(wall) < p.depth * 0.7) continue
-      const top = Math.max(...wallTop(p.main.planes, wall).map((t) => t[1]))
-      const wish = Array.isArray(roof) ? roof[end] : roof
-      const about = [p.id, p.type, 'has a', wish, 'with its wall up to', top - p.eaves].join(' ')
-      if (wish === 'hip') {
-        hips++
-        assert.ok(top < p.eaves + 0.4, about)
-      } else assert.ok(top > p.eaves + (p.ridge - p.eaves) * (wish === 'half' ? 0.4 : 0.85), about)
-    }
-  }
-  assert.ok(hips > 100)
+  assert.ok(all().reduce((sum, p) => sum + hips(p), 0) > 50)
   // The ground beside the last test pair stands back and gets a low roof of its own.
   const [, corner] = groups('baySemi').at(-1)!
   assert.ok(corner.wings.some((w) => w.place === 'left' && w.wing!.eaves < 3))
@@ -421,260 +191,28 @@ test('The main roof meets its walls at the eaves and hips every free end which a
 })
 
 test('Doors and windows stay inside their walls and each home opens at the ground', () => {
-  for (const p of all()) {
-    let doors = 0,
-      ahead = 0
-    for (const block of [p.main, ...p.wings])
-      for (const edge of block.edges) {
-        const w = long(edge)
-        const holes = openings(p, block, edge)
-        if (joinedEdge(edge)) assert.equal(holes.length, 0, p.id)
-        const roof = Math.min(...wallTop(block.planes, edge).map((t) => t[1]))
-        holes.forEach((o, i) => {
-          const about = [p.id, p.type, edge.face, o.kind, o.x].join(' ')
-          // A passage runs along the party wall.
-          const beside = o.kind === 'passage' ? jamb - 0.001 : 0.05
-          assert.ok(o.x - o.w / 2 > beside && o.x + o.w / 2 < w - beside, about + ' crosses a corner')
-          assert.ok(o.top < roof - 0.05 && o.top - o.low > 0.29, about + ' reaches the roof')
-          for (const c of edge.covers)
-            if (c.top > o.low && (c.low ?? 0) < o.top)
-              assert.ok(
-                Math.min(c.to, o.x + o.w / 2) - Math.max(c.from, o.x - o.w / 2) < 0.04,
-                about + ' is behind another wall'
-              )
-          for (const other of holes.slice(i + 1))
-            assert.ok(
-              Math.abs(o.x - other.x) > (o.w + other.w) / 2 || o.top < other.low || other.top < o.low,
-              about + ' overlaps another opening'
-            )
-        })
-        const entrances = holes.filter(
-          (o) => o.kind !== 'window' && o.style !== 'plank' && (o.style as string) !== 'garage'
-        ).length
-        if (block === p.main && edge.face === 'front') doors += entrances
-        // The way in can lie in a porch of brick.
-        if (block.place === 'front') ahead += entrances
-      }
-    if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
-      assert.equal(
-        p.options.doorStyle === 'none' ? doors : doors || ahead,
-        (p.options.doorStyle === 'none' ? 0 : 1) + (p.options.passage ? 1 : 0),
-        p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
-      )
-    const [x, z] = toWorld(p.frame, [p.door, -0.3])
-    const step = threshold(p) + p.datum - walkHeight(x, z)
-    assert.ok(step > 0.02 && step < 0.24, p.id + ' doorstep ' + step)
-  }
+  for (const p of all()) opensWell(p)
 })
 
-test('Doors stand at their end, clear of the corner bricks, with their windows and bays drawn in place', () => {
-  const letters = new Map(
-    [...studies.values()].flatMap(({ homes }) =>
-      (homes ?? []).flatMap((row) => row.homes.map(([id, doors = 'L']) => [id, doors] as const))
-    )
-  )
-  for (const p of listed) {
-    const letter = letters.get(p.site.id)![Number(p.id.split('-')[1] ?? 0)]
-    if (letter === 'C' || p.options.door !== undefined) continue
-    assert.equal(p.door < p.wide / 2, letter === 'L', p.id + ' has its door at the wrong end')
-  }
-  for (const p of all()) {
-    if (p.far) continue
-    const k = paint([bare(p)])
-    // Straight at a point of a wall from a little way off.
-    const sight = (edge: Edge, along: number, y: number, off: number) => {
-      const w = long(edge)
-      const [du, dv] = [(edge.q[0] - edge.p[0]) / w, (edge.q[1] - edge.p[1]) / w]
-      const at = (out: number): Vec2 => [edge.p[0] + du * along + dv * out, edge.p[1] + dv * along - du * out]
-      const [a, b] = [toWorld(p.frame, at(off)), toWorld(p.frame, at(0))]
-      const ray = new T.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize()
-      const hit = look(k, new T.Vector3(a[0], p.datum + y, a[1]), ray)
-      return { ...hit, out: off - hit.distance }
-    }
-    for (const block of [p.main, ...p.wings])
-      for (const edge of block.edges)
-        for (const o of openings(p, block, edge)) {
-          const about = [p.id, p.type, edge.face, o.kind, o.x].join(' ')
-          if (block === p.main && edge.face === 'front' && p.options.quoins && o.kind === 'window')
-            for (const [end, room] of [o.x - o.w / 2 + edge.p[0], p.wide - o.x - o.w / 2 - edge.p[0]].entries())
-              assert.ok(p.joined[end] || room > quoin.wide, about + ' cuts the corner bricks')
-          if (o.kind === 'passage') continue
-          const { front, out } = sight(edge, o.x + 0.07, (o.low + o.top) / 2 + 0.09, 0.3)
-          assert.ok(front && out < 0.1 && out > -o.deep - 0.1, about + ' is not in its opening: ' + out)
-        }
-    const front: Edge = { p: [0, 0], q: [p.wide, 0], face: 'front', covers: [] }
-    const bays = [...frontBays(p).map((bay) => ({ edge: front, bay })), ...endBays(p)]
-    for (const { edge, bay } of bays) {
-      // From near the ground up to a small gable over it.
-      const heights = [0.35, 0.8, 1.6]
-      if (bay.storeys === 2) heights.push(4.2)
-      if (bay.top === 'gable' && bay.storeys === 2) heights.push(p.eaves + 0.4)
-      for (const y of heights) {
-        const { front, out } = sight(edge, bay.centre + 0.05, y, bay.out + 0.8)
-        const about = [p.id, p.type, edge.face, 'bay at height', y].join(' ')
-        assert.ok(front && Math.abs(out - bay.out) < 0.16, about + ' stands out by ' + out)
-      }
-    }
-  }
+test('Openings stay clear of the corner bricks and are drawn in place with their bays', () => {
+  for (const p of all()) drawsOpenings(p)
 })
 
 test('Chimneys, roof lights and panels sit on the roof', () => {
-  let stacks = 0
-  for (const p of all()) {
-    const { stack = 'none', loft = [] } = p.options
-    const row = [p, ...p.joined.filter((n) => typeof n !== 'boolean')]
-    if (stack !== 'none') {
-      const far = p.side > 0 ? 0 : 1
-      const ends = { none: [], middle: [0.5], far: [far], door: [1 - far], both: [0, 1] }[stack]
-      const k = paint(row.map(bare))
-      for (const end of ends) {
-        stacks++
-        const own = p.options.stackIn ?? 0.32
-        const inset = end === 0.5 || p.joined[end] ? 0 : end ? -own : own
-        const [x, z] = toWorld(p.frame, [p.wide * end + inset, ridgeLine(p)])
-        const hit = look(k, new T.Vector3(x, 60, z), new T.Vector3(0, -1, 0))
-        assert.ok(60 - hit.distance > p.datum + p.ridge + 0.6, p.id + ' ' + p.type + ' lacks its chimney')
-      }
-    }
-    for (const thing of ['light', 'solar'] as const) {
-      if (!loft.includes(thing)) continue
-      const k = new Faces()
-      paintLoft(k as unknown as Kit, { ...p, options: { ...p.options, loft: [thing] } })
-      for (const [u, y, z] of corners(k)) {
-        assert.ok(u > 0 && u < p.wide, p.id + ' ' + thing + ' overhangs the next roof')
-        const off = y - roofHeight(p.main.planes, [u, -z])
-        assert.ok(off > -0.2 && off < 0.3, [p.id, p.type, thing, 'floats', off].join(' '))
-      }
-    }
-  }
-  assert.ok(stacks > 100)
+  assert.ok(all().reduce((sum, p) => sum + roofThings(p), 0) > 60)
 })
 
 test('Everything a walker can touch outside the outline is solid, and nothing invisible is', () => {
-  for (const p of all()) {
-    if (p.far) continue
-    const solids = homeSolids(p)
-    const [bays, ends] = [frontBays(p), endBays(p)].map((list) => list.length)
-    assert.equal(new Set(solids.map((f) => f.id)).size, solids.length, p.id)
-    const parts = solids.filter((f) => /-(bay|porch|wing)/.test(f.id)).length
-    // Walkers pass below a bridge or a canopy.
-    const added = (p.options.add ?? []).filter(
-      ({ wing }) => typeof wing === 'number' || !('open' in wing && wing.open)
-    ).length
-    assert.equal(parts, bays + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
-    // Drawn on its own, so that the garden keeps to a level. Heights count from the ground
-    // of this home, because a long row on a slope has one datum for all its roofs.
-    const level = foundationLevel(p.site)
-    const drawn = [
-      ...corners(paint([bare(p)])).map(([x, y, z]): Point => [x, y - level, z]),
-      ...(p.garden
-        ? corners(
-            ((k) => (
-              k.at(p.frame.x, 0, p.frame.z, Math.atan2(-p.frame.dz, p.frame.dx), () =>
-                paintGarden(k as unknown as Kit, p)
-              ),
-              k
-            ))(new Faces())
-          )
-        : []),
-    ]
-    const near = (at: Vec2, ring: Vec2[], by: number) =>
-      inside(at, ring) || ring.some((a, i) => nearest(...at, a, ring[(i + 1) % ring.length]) < by ** 2)
-    for (const [x, y, z] of drawn.filter(([, y]) => y > 0.35 && y < 1.5))
-      assert.ok(
-        [p.site, ...solids].some((f) => near([x, z], f.points, 0.16)),
-        [p.id, p.type, 'draws something at', toLocal(p.frame, [x, z]), y, 'which walkers pass through'].join(
-          ' '
-        )
-      )
-    for (const f of solids)
-      for (const [i, corner] of f.points.entries())
-        assert.ok(
-          f.id.includes('-main') || drawn.some(([x, , z]) => Math.hypot(x - corner[0], z - corner[1]) < 0.35),
-          f.id + ' corner ' + i + ' has nothing drawn at it'
-        )
-  }
-})
-
-test('Garden pieces are solid for walkers and leave paths, doors, drives and mapped ways open', () => {
-  const pieces = new Map(homeEdges.map((f) => [f.id, f]))
-  assert.equal(pieces.size, homeEdges.length)
-  for (const f of homeEdges) assert.ok(regionalFurniture.includes(f), f.id)
-  const ways = [...region.roads, ...city.roads].filter((f) => f.tags.tunnel !== 'yes')
-  const spans = ways.flatMap((f) => f.points.slice(1).map((b, i) => ({ f, a: f.points[i], b })))
-  for (const p of listed) {
-    if (p.far) assert.equal(p.garden, undefined, p.id)
-    const { garden } = p
-    if (!garden) continue
-    const near = spans.filter(({ a, b }) => nearest(p.frame.x, p.frame.z, a, b) < 45 ** 2)
-    garden.items.forEach((item, i) => {
-      const solid = pieces.get([p.id, item.kind, i].join('-'))
-      assert.ok(solid, p.id + ' draws a piece which walkers pass through')
-      const [a, b] = [toWorld(p.frame, item.a), toWorld(p.frame, item.b)]
-      const run = Math.hypot(a[0] - b[0], a[1] - b[1])
-      assert.ok(Math.abs(Math.abs(area(solid.points)) - run * item.thick) < 1e-6, solid.id)
-      for (let d = 0.1; d < run - 1e-6; d += 0.4) {
-        const at: Vec2 = [a[0] + ((b[0] - a[0]) * d) / run, a[1] + ((b[1] - a[1]) * d) / run]
-        assert.ok(inside(at, solid.points), solid.id)
-        assert.ok(!streetClear(...at, 0.2), solid.id)
-        for (const { f, a, b } of near) {
-          const own = f === p.way
-          const foot = streets.has(f.tags.highway) && own ? footWidth(f) : 0
-          assert.ok(
-            nearest(...at, a, b) > (roadWidth(f) / 2 + foot + item.thick / 2) ** 2,
-            solid.id + ' stands in ' + f.id
-          )
-        }
-        // A piece never stands on the way in to this home or the next one.
-        for (const other of listed) {
-          const { x, z, dx, dz } = other.frame
-          if (!other.garden || Math.hypot(x - at[0], z - at[1]) > 25) continue
-          const local: Vec2 = [(at[0] - x) * dx + (at[1] - z) * dz, (at[0] - x) * dz - (at[1] - z) * dx]
-          if (item.kind === 'screen') continue
-          for (const ring of other.garden.paving)
-            assert.ok(!inside(local, ring), solid.id + ' blocks ' + other.id)
-        }
-      }
-    })
-    if (p.options.doorStyle === 'none') continue
-    // Walk from the footway to the doorstep. A glazed porch can stand right on the pavement.
-    const paved = p.options.garden === 'paved'
-    const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' && !paved ? porchBox.out + 0.1 : 0.4)]
-    assert.ok(
-      garden.paving.some((ring) => inside(doorstep, ring)),
-      p.id + ' has no path to its door'
-    )
-    const out = Math.max(...garden.paving.map((r) => -Math.min(...r.map((q) => q[1]))))
-    // The mapped outline of a home which really stands back is solid as well.
-    const first = (p.options.setBack ?? 0) + (p.options.porch === 'glazed' ? 1.85 : 0.6)
-    for (let v = first, u = p.door; v < out + 0.3; v += 0.25) {
-      // Behind a garage of its own the path turns off the drive.
-      const lane = garden.gates[0]
-      if (p.options.drive === 'garage' && !garden.paving.some((ring) => inside([u, -v], ring)))
-        u = (lane[0] + lane[1]) / 2
-      const at = toWorld(p.frame, [u, -v])
-      // Nothing counts as clear beyond the edge of the walk. There the garden itself still leaves the path open.
-      const open = withinCity(...at)
-        ? streetClear(...at, 0.4)
-        : homeSolids(p).every(({ points }) => !inside(at, points))
-      assert.ok(open, p.id + ' path to the door at ' + v)
-    }
-  }
+  for (const p of all()) isSolid(p)
 })
 
 test('Homes keep to their share of triangles, less in the distance', () => {
-  for (const [type, change] of variants)
-    for (const p of groups(type, change).flat()) {
-      const near = paint([p]).count
-      assert.ok(near < 2700, [p.id, type, near].join(' '))
-      const far = paint([{ ...p, far: true, garden: undefined }]).count
-      assert.ok(far <= 700, [p.id, type, 'far', far].join(' '))
-    }
-  const near = listed.filter((p) => !p.far).map((p) => ({ p, count: paint([p]).count }))
-  // A block of flats counts as several homes.
-  for (const { p, count } of near)
-    assert.ok(count < 2700 * Math.max(1, p.wide / 8), [p.id, p.type, count].join(' '))
-  assert.ok(near.reduce((s, n) => s + n.count, 0) / near.length < 2500)
+  for (const p of all()) {
+    const near = paint([p]).count
+    assert.ok(near < 2700, [p.id, p.type, near].join(' '))
+    const far = paint([{ ...p, far: true, garden: undefined }]).count
+    assert.ok(far <= 700, [p.id, p.type, 'far', far].join(' '))
+  }
 })
 
 test('Every garden of a mix turns up and the homes of a street differ', () => {
@@ -822,22 +360,15 @@ test('Only the listed buildings change', () => {
     }
     for (const row of homes ?? [])
       for (const [home, doors = 'L', change] of row.homes) {
-        const plans = homePlans.get(home)
-        assert.ok(sites.has(home) && plans, id + ' lacks ' + home)
+        assert.ok(sites.has(home) && homePlans.has(home), id + ' lacks ' + home)
         assert.match(doors, /^[LRC]+$/, home)
-        assert.equal(plans.length, doors.length, home)
         const road = (change as HomeOptions | undefined)?.road ?? row.road
         assert.ok(!road || roads.has(road), home)
-        assert.ok(
-          plans.every((p) => p.wide > (row.type === 'shed' ? 1.9 : 2.4) && p.depth > 2 && p.eaves <= p.ridge),
-          home
-        )
       }
   }
   const silent = new Proxy({}, { get: (_, key) => assert.fail('Unlisted building uses ' + String(key)) })
   for (const b of region.buildings)
     if (!homePlans.has(b.id)) assert.equal(suburbanHomes(silent as Kit, b), false, b.id)
-  for (const f of homeEdges) assert.ok(homePlans.has(f.id.split('-')[0]), f.id)
 })
 
 /** A pair with its doors together and what it draws, in the frame of each home. */

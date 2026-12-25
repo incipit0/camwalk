@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "Entrance front",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    },
+    {
+      "name": "Court side",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    },
+    {
+      "name": "Rooms and outline",
+      "source": "https://www.wolfson.cam.ac.uk/sites/default/files/2023-07/college_plan_colour_latest.pdf"
+    }
+  ],
+  "issues": ["The kitchen side and the yard are estimated. No photograph was found."],
+  "lastVerified": "2026-12-25"
+}

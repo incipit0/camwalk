@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Churchill Road",
+      "source": "https://commons.wikimedia.org/wiki/File:North_Court,_Churchill_College_Cambridge_-_geograph.org.uk_-_5273955.jpg",
+      "windows": "Geograph 5273955, 2 February 2017: brick panels on concrete lips, corner windows in timber and strips of copper."
+    },
+    {
+      "name": "Courts",
+      "source": "https://commons.wikimedia.org/wiki/File:3_Linked_Residential_Courts_Due_West_Of_Central_Buildings_Churchill_College.jpg",
+      "windows": "Undated photograph of the linked courts: paved small court with open ways between brick piers."
+    }
+  ],
+  "issues": [
+    "The order of the panels is a pattern in the manner of the photographs, not a survey of each window.",
+    "The ground floor stays solid for walkers where the model shows ways through.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs. The stair towers are placed from it."
+  ],
+  "lastVerified": "2026-12-25"
+}

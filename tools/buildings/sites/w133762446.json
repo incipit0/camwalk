@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Grange Road",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4240801.html",
+      "windows": "24 April 2000: two bow dormers, white sashes, red brick strips and an arched porch."
+    },
+    {
+      "name": "Staircase letters",
+      "source": "https://www.trin.cam.ac.uk/download/burrell-s-field-map/",
+      "windows": "College map read in December 2026."
+    }
+  ],
+  "issues": [
+    "The garden side and the low north wing are estimates.",
+    "Heights come from the Environment Agency 1 m lidar of December 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}

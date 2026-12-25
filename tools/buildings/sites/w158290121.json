@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Westfield Lane front",
+      "address": "Westfield Lane, Cambridge",
+      "source": "https://www.greatercambridgeplanning.org/media/4eqbltno/castle-and-victoria-road-conservation-area-appraisal-2012_with-addendum-2013.pdf",
+      "windows": "Appraisal of June 2012: a striking small church of painted blockwork, entered from the lane."
+    }
+  ],
+  "issues": [
+    "No photograph was found. The two pointed roofs follow the octagons of the outline and the 7.3 m ridge of the height survey of 2019.",
+    "The windows, the door, the cross and the name are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

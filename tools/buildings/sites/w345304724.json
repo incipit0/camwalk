@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Wanstead House",
+      "address": "2 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/7646243",
+      "windows": "Three bays with sashes of twelve panes in white surrounds and a doorcase on brackets. Photographed on 3 March 2023."
+    },
+    {
+      "name": "Wanstead House, Union Road side",
+      "address": "2 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/4303103",
+      "windows": "Brick flank with a broad stack and few windows. Photographed on 29 October 2014."
+    }
+  ],
+  "issues": [
+    "The sides away from both streets and the rooms behind are estimates over the heights of the 2019 survey.",
+    "Offices. Tenants are left unnamed."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -51,6 +51,8 @@ import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
 import { closedSteps, onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
 import { headroom, openGround } from './regional/estatePlan'
+import { homeGround } from './homeGround'
+import { addNearGround } from './nearGround'
 import { foundationLevel } from './foundations'
 import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
@@ -804,6 +806,7 @@ export function cityCollision() {
       const city = world.createCollider(rapier.ColliderDesc.trimesh(vertices, indices).setDensity(0), body)
       if (city.shape instanceof rapier.TriMesh) releaseCityBuffers(city.shape)
       for (const field of fields) world.createCollider(fieldDescriptor(rapier, field), body)
+      addNearGround(world, homeGround(world, rapier, body))
       // The character controller queries sensors. The camera arm
       // ignores them, keeping the view over the handrail clear.
       if (stairGuards.length) {

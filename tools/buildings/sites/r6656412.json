@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Approach from the college",
+      "source": "https://commons.wikimedia.org/wiki/File:Cowan_Court,_Churchill_College_-_geograph.org.uk_-_7818478.jpg",
+      "windows": "Geograph 7818478, 6 July 2024, and 5238440, 21 December 2016: three storeys of weathered oak boards with square windows and oak vents."
+    },
+    {
+      "name": "Inner court",
+      "source": "https://commons.wikimedia.org/wiki/File:Trees_in_Cowan_Court,_Churchill_College_-_geograph.org.uk_-_7818432.jpg",
+      "windows": "Geograph 7818432, 6 July 2024: the same boards and windows, with an oak walk around birches."
+    }
+  ],
+  "issues": [
+    "The east and south sides and the open shutters are estimates. The outer walls bow in by a little in fact and are straight here.",
+    "Environment Agency 1 m lidar of December 2019 gives heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

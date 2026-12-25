@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "S and T Blocks, court side",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0007/P7211799.html",
+      "windows": "Photograph of 21 July 2000. Three storeys of buff brick with tall white-framed windows, stone bays, a door in the corner and a glazed octagon with a lead roof and a vane."
+    },
+    {
+      "name": "S, T and V Blocks",
+      "source": "https://www.wolfson.cam.ac.uk/sites/default/files/2025-08/wolfson_accommodation_guide_2025-2026.pdf",
+      "windows": "College guide for 2025-26, with a plan of the letters and photographs of the court side and of the corner of T and V."
+    },
+    {
+      "name": "S Block, west end",
+      "source": "https://www.rightmove.co.uk/properties/162067718",
+      "windows": "Seen behind a garden wall in Pearce Close in 2025: a blank brick gable with a broad raised pier and a stone slot of windows."
+    }
+  ],
+  "issues": [
+    "Eaves, ridges, gables and the octagon come from the lidar survey of December 2019.",
+    "No photograph shows the north and west sides or the other two ends. Their bays are estimates in the pattern of the court side.",
+    "Which staircases have doors on the outer sides is not known. Only the two doors seen are modelled."
+  ],
+  "lastVerified": "2026-12-25"
+}

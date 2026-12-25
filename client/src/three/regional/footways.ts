@@ -84,6 +84,8 @@ export function raisedFootway(
   const start = stations[index],
     stop = stations[index + 1]
   const width = footWidth(f)
+  // The street file says that this road has no footway.
+  if (!width) return true
   const apron = aprons[f.id]
   const fall = (i: number) => (apron && apron[0] === side && i >= apron[1] && i <= apron[2] ? -0.067 : 0.036)
   const crossA = fall(index),

@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Poseidon House",
+      "address": "5 Journey Campus, Castle Park, Cambridge CB3 0AT",
+      "source": "https://cdn.novaloca.com/docs/793_182990_33892655-da7f-477b-bfd7-bf79ac1b0a55.pdf",
+      "windows": "The brochure of November 2024 shows brick storeys with square dark windows under orange heads, a glazed top storey and wide soffits. The number of windows is an estimate."
+    }
+  ],
+  "issues": [
+    "The side of the entrance follows the paths on the plan.",
+    "A picture in the brochure adds a glazed café with \"opening in 2025\". No photograph of it was found, so it is left out."
+  ],
+  "lastVerified": "2026-12-25"
+}

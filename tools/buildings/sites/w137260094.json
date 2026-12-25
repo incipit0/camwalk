@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Garden front",
+      "source": "https://commons.wikimedia.org/wiki/File:Bredon_House,_Wolfson_College_Cambridge_(13760253093).jpg"
+    },
+    {
+      "name": "Yard and porch",
+      "source": "https://www.cambridge-colleges.co.uk/wolfson-college/"
+    }
+  ],
+  "issues": ["Windows of the yard side east of the stair are estimated."],
+  "lastVerified": "2026-12-25"
+}

@@ -89,7 +89,11 @@ export function navigationGrid() {
   // Keep strokes in registration order, but rasterise only the 76.8 m tiles
   // a route actually visits. The first pin no longer paints the whole city.
   type Stroke = { a: Vec2; b: Vec2; r: number; obstacle: boolean; passage: boolean | 'centreline' | 'fitted' }
-  const pending = new Array<Stroke[] | undefined>(cols * rows)
+  type Box = { west: number; east: number; north: number; south: number }
+  const pending = new Array<(Stroke & { turn: number })[] | undefined>(cols * rows)
+  // Lines which are only worked out for the tiles in use, each kind in its turn.
+  const late: { turn: number; lines: (box: Box) => Vec2[][]; r: number; passage: Stroke['passage'] }[] = []
+  let turn = 0
   // A fitted passage may miss the grid centre altogether. Only substitute
   // a point inside its own cell after checking clearance on the guide.
   // Keep ordinary narrow walks on the original two clearance checks.
@@ -147,11 +151,24 @@ export function navigationGrid() {
     if (tiles[n]) return tiles[n]
     const page = new Uint8Array(area).fill(19)
     tiles[n] = page
-    const strokes = pending[n]
-    if (strokes) {
-      for (const line of strokes) paint(page, n, line)
-      pending[n] = undefined
+    const strokes = pending[n] ?? []
+    const [west, north] = [world((n % cols) * side), world(Math.floor(n / cols) * side)]
+    for (const { turn, lines, r, passage } of late) {
+      // Half a cell more than a stroke can reach.
+      const pad = r + 1.3 + step
+      const box = {
+        west: west - pad,
+        north: north - pad,
+        east: west + side * step + pad,
+        south: north + side * step + pad,
+      }
+      for (const points of lines(box))
+        for (let i = 1; i < points.length; i++)
+          strokes.push({ a: points[i - 1], b: points[i], r, obstacle: false, passage, turn })
     }
+    if (late.length) strokes.sort((a, b) => a.turn - b.turn)
+    for (const line of strokes) paint(page, n, line)
+    pending[n] = undefined
     if (stacked.has(n)) lowerTiles.set(n, page.slice())
     return page
   }
@@ -162,10 +179,11 @@ export function navigationGrid() {
   // Prefer mapped streets over shortcuts across lawns and open yards.
   function stroke(points: Vec2[], r: number, obstacle = false, passage: Stroke['passage'] = false) {
     const pad = r + 1.3
+    turn++
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
         b = points[i]
-      const line = { a, b, r, obstacle, passage }
+      const line = { a, b, r, obstacle, passage, turn }
       const lo = Math.max(0, Math.floor(cell(Math.min(a[0], b[0]) - pad) / side)),
         hi = Math.min(cols - 1, Math.floor(cell(Math.max(a[0], b[0]) + pad) / side))
       const top = Math.max(0, Math.floor(cell(Math.min(a[1], b[1]) - pad) / side)),
@@ -525,6 +543,10 @@ export function navigationGrid() {
 
   return {
     stroke,
+    /** Lines like those of `stroke` for each square of the map as a route first comes there. */
+    strokes(lines: (box: Box) => Vec2[][], r: number, passage: Stroke['passage'] = false) {
+      late.push({ turn: ++turn, lines, r, passage })
+    },
     route,
     /** Leaves out ground that the newer garden walls cut off from the streets. */
     nearestGround(pos: Vec2) {
