@@ -11,6 +11,7 @@ import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
 import { sidgwickWall } from './regional/sidgwickWall'
 import { gardenEdges } from './regional/terracePlan'
+import { homeEdges } from './regional/homePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
 import { homertonRails } from './regional/homerton'
@@ -316,6 +317,7 @@ export const regionalFurniture = [
   ...trunks,
   ...stationFurniture,
   ...gardenEdges,
+  ...homeEdges,
   ...sidgwickWall,
   ...parkingGuards,
   ...homertonRails,

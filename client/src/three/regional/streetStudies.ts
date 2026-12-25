@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../geo'
+import type { HomeRow } from './homeTypes'
 import type { ShopStyle } from './parade'
 import type { TerraceStudy } from './terracePlan'
 
@@ -20,6 +21,9 @@ export type StreetStudy = {
   // adjoining buildings. Only replace legacy glazing and shop interiors.
   joinery?: string[]
   terraces?: TerraceStudy
+  // Suburban houses, bungalows and small flats by type. See homeTypes.ts.
+  // The way can be a footpath. Any building ID may be listed once.
+  homes?: HomeRow[]
   parade?: [id: string, row: ShopRow][]
   parking?: [segment: number, along: number, offset: number, paint: number][]
 }

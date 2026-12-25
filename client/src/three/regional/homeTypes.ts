@@ -1,0 +1,824 @@
+// Suburban homes as plain data. Navigation reads this file too, so keep it
+// free of rendering code. Left and right are seen from the street, facing the
+// house. Heights are metres above the ground at the house and colours are the
+// colour seen in flat daylight. The painter allows for the material scan.
+
+/** `brick`, `gault`, `render`, `dash`, `tile` or `board`, with an optional colour: `dash:#b9a98c`. */
+export type Finish = string
+/** `plain`, `concrete`, `pantile`, `slate` or `felt`, with an optional colour: `plain:#69554d`. */
+export type Cover = string
+export type End = 'hip' | 'half' | 'gable'
+export type WingRoof =
+  /** Slopes down and away from the house. */
+  | 'lean'
+  /** Ridge running away from the house. */
+  | 'gable'
+  | 'hip'
+  /** One slope down from the party side, as on a shared Victorian outrigger. */
+  | 'shed'
+  | 'flat'
+export type Wing =
+  /** Height of a flat roof. */
+  | number
+  | [eaves: number, ridge: number, roof?: WingRoof]
+  | {
+      eaves: number
+      ridge?: number
+      roof?: WingRoof
+      wall?: Finish
+      cover?: Cover
+      /** Clear height of a passage underneath. */
+      open?: number
+      /** Conservatory. */
+      glazed?: boolean
+      /** Up-and-over door towards the street. */
+      garage?: boolean
+    }
+export type Bay = {
+  shape: 'canted' | 'square' | 'bow'
+  /** `upper` is an oriel over an open ground floor. */
+  storeys: 1 | 2 | 'upper'
+  wide: number
+  out: number
+  /** `flat` lies under the eaves on a tall bay. `hood` is one flat slab over the bay. */
+  top: 'flat' | 'hip' | 'gable' | 'parapet' | 'hood'
+  /** Panel between the floors. Follows the upper wall by default. */
+  apron?: Finish
+  /** Below the ground-floor window. Follows the lower wall by default. */
+  base?: Finish
+  /** Lights across the front. */
+  lights?: number
+  /** Centre, from 0 at the door end to 1 at the far end. Default: against the far wall. */
+  at?: number
+  /** Face of a gable over the bay. */
+  gable?: Finish
+}
+/** Centre from 0 at the door end to 1 at the far end, width in metres, lights. */
+export type Window = [at: number, wide: number, lights?: number]
+export type Porch =
+  | 'none'
+  /** Thin slab on two brackets. */
+  | 'hood'
+  /** Small tiled roof with its own gable. */
+  | 'gable'
+  /** Tiled lean-to. It runs on over a ground-floor bay. */
+  | 'lean'
+  /** Flat canopy over the door and the windows beside it. */
+  | 'canopy'
+  /** Recess behind a round brick arch. */
+  | 'arch'
+  | 'recess'
+  /** Glazed box in front of the door. */
+  | 'glazed'
+  /** Open passage through the building. */
+  | 'passage'
+export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
+export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
+
+export type HomeOptions = {
+  /** Front edge in the original outline, or its first and last edge on a stepped front. */
+  edge?: number | [first: number, last: number]
+  eaves?: number
+  ridge?: number
+  /** Absolute eaves and ridge above the Cam. Takes the place of eaves and ridge. */
+  levels?: [eaves: number, ridge: number]
+  floors?: number
+  /** From the front to the back of the main roof. Anything deeper follows `rear`. */
+  depth?: number
+  /** Extent of the main roof across the front. Anything outside follows `side`. */
+  main?: [from: number, to: number]
+  /** Finish of each free end, or left and right. Party walls are never hipped. */
+  roof?: End | [left: End, right: End]
+  /** Ridge along the street, one across the whole pair, or one across each home. */
+  ridges?: 'along' | 'across' | 'each'
+  /** Distance of the ridge from the front, where the slopes differ. */
+  ridgeAt?: number
+  rearEaves?: number
+  cover?: Cover
+  /** Hip and ridge tiles. */
+  crest?: string
+  overhang?: number
+  trim?: string
+  gutter?: string
+  /** Downpipes. They follow the gutter by default. */
+  pipe?: string
+  /** One wing, or slices behind each other as [depth, wing]. */
+  rear?: Wing | [deep: number, wing: Wing][]
+  side?: Wing
+  front?: Wing
+  /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
+  add?: { at: [left: number, right: number, front: number, back: number]; wing: Wing }[]
+  wall?: Finish
+  /** First floor, above `split`. */
+  upper?: Finish
+  split?: number
+  /** End walls and rear. Follow the front by default. */
+  sides?: Finish
+  quoins?: Finish
+  /** String course at the first floor. */
+  band?: Finish
+  door?: number
+  doorStyle?: DoorStyle
+  paint?: string
+  porch?: Porch
+  hood?: string
+  bay?: Bay
+  lower?: Window[]
+  upperWindows?: Window[]
+  /** Heights of the ground and upper windows. */
+  tall?: [lower: number, upper: number]
+  glazing?: 'mixed' | 'top' | 'plain' | 'bars' | 'sash'
+  frame?: string
+  sill?: string
+  /** Heads of the window openings. */
+  lintel?: Finish
+  /** `far` is the end away from the door. */
+  stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
+  pots?: number
+  stackWall?: Finish
+  stackBand?: Finish
+  loft?: ('box' | 'light' | 'solar' | 'dormer')[]
+  garden?: Edging
+  /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
+  drive?: 'side' | 'front' | 'none'
+  paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'
+  /** Front boundary and drive picked by ID where the row and the home name neither. */
+  mix?: [garden: Edging, drive: 'side' | 'front' | 'none'][]
+  /** Tall screen across the side passage. */
+  screen?: boolean
+  bins?: boolean
+  /** From the road axis to the front boundary, where the way has an unusual footway. */
+  footway?: number
+  /** Way in front of the home, where it differs from the study. */
+  road?: string
+}
+
+/** Changes to one home. `bay` can name just the properties that differ. */
+export type HomeChange = Omit<HomeOptions, 'bay'> & {
+  bay?: Partial<Bay> | false
+  /** Party lines in an outline with several homes, in metres from its left end. */
+  at?: number[]
+  /** Changes to single homes in an outline with several, counted from 0 at the left. */
+  each?: Record<number, HomeChange>
+}
+/** One building. Doors: `L`, `R` or `C`. `RLRL` puts four homes in one outline. */
+export type Home = [id: string, doors?: string, change?: HomeChange]
+export type HomeRow = HomeChange & { type: HomeType; homes: Home[] }
+
+const pale = 'gault:#cdb98c'
+const weathered = 'gault:#b7a37a'
+const red = 'brick:#8f5e4b'
+const brown = 'plain:#57483d'
+const slate = 'slate:#737579'
+const cantedTall: Bay = { shape: 'canted', storeys: 2, wide: 2.6, out: 0.6, top: 'flat', lights: 3 }
+const cantedLow: Bay = { shape: 'canted', storeys: 1, wide: 2.3, out: 0.6, top: 'flat', lights: 3 }
+
+const base: HomeOptions = {
+  roof: 'gable',
+  ridges: 'along',
+  overhang: 0.24,
+  trim: '#e9e8e1',
+  gutter: '#dedcd5',
+  wall: red,
+  cover: brown,
+  porch: 'none',
+  doorStyle: 'half',
+  glazing: 'mixed',
+  frame: '#f0efea',
+  tall: [1.35, 1.2],
+  stack: 'none',
+  pots: 4,
+  garden: 'hedge',
+  drive: 'none',
+}
+const councilGardens: HomeOptions['mix'] = [
+  ['hedge', 'none'],
+  ['fence', 'front'],
+  ['hedge', 'front'],
+  ['picket', 'none'],
+  ['fence', 'none'],
+  ['wall', 'front'],
+  ['hedge', 'none'],
+]
+
+const semi: HomeOptions = {
+  ...base,
+  roof: 'hip',
+  glazing: 'top',
+  stack: 'far',
+  stackWall: pale,
+  stackBand: red,
+  pots: 5,
+  garden: 'wall',
+  drive: 'side',
+  mix: [
+    ['wall', 'side'],
+    ['hedge', 'side'],
+    ['open', 'front'],
+    ['wall', 'front'],
+    ['fence', 'side'],
+  ],
+  screen: true,
+}
+const radegund: HomeOptions = {
+  ...semi,
+  eaves: 5.1,
+  ridge: 7.9,
+  depth: 7,
+  cover: 'plain:#5a4a40',
+  crest: '#69493c',
+  wall: red,
+  upper: 'dash:#a69a80',
+  split: 2.72,
+  sides: pale,
+  quoins: red,
+  bay: { ...cantedTall, base: red },
+  porch: 'arch',
+  doorStyle: 'half',
+  upperWindows: [[0.17, 0.95, 1]],
+}
+const gault: HomeOptions = {
+  ...base,
+  eaves: 5.9,
+  ridge: 7.7,
+  overhang: 0.16,
+  cover: slate,
+  crest: '#5e5f62',
+  wall: weathered,
+  trim: '#e3dfd2',
+  gutter: '#2f3132',
+  glazing: 'sash',
+  frame: '#eceae0',
+  sill: '#dcd6c4',
+  lintel: 'render:#dcd6c6',
+  tall: [1.65, 1.6],
+  doorStyle: 'panel',
+  stack: 'far',
+  stackWall: weathered,
+  pots: 6,
+  garden: 'wall',
+  bay: { ...cantedLow, top: 'hip', base: 'render:#e6e3d8', apron: 'render:#e6e3d8' },
+  upperWindows: [
+    [0.2, 0.72, 1],
+    [0.7, 1.3, 2],
+  ],
+}
+const postWar: HomeOptions = {
+  ...base,
+  eaves: 5.4,
+  ridge: 7.3,
+  cover: 'concrete:#5d4a40',
+  crest: '#574840',
+  wall: 'brick:#9c5b44',
+  porch: 'hood',
+  lower: [[0.64, 2.2, 3]],
+  upperWindows: [
+    [0.22, 0.9, 1],
+    [0.66, 2.1, 3],
+  ],
+  tall: [1.35, 1.2],
+  garden: 'fence',
+  drive: 'front',
+}
+const infill: HomeOptions = {
+  ...postWar,
+  eaves: 5.6,
+  ridge: 8.3,
+  cover: 'concrete:#584d4b',
+  wall: 'gault:#b99f77',
+  porch: 'none',
+  garden: 'open',
+  paving: 'block',
+  gutter: '#4b4c4c',
+}
+
+/** The named types. A row can change any of these for all its homes or just for one. */
+export const homeTypes = {
+  // Between the wars, council and society houses.
+  /** Long pale gault rows, hipped at both ends, with a box bay under a flat hood. */
+  councilRow: {
+    ...base,
+    eaves: 5.25,
+    ridge: 8.25,
+    roof: 'hip',
+    cover: 'plain:#4d3f35',
+    crest: '#4a382f',
+    wall: pale,
+    bay: { shape: 'square', storeys: 1, wide: 2.05, out: 0.6, top: 'hood', lights: 2, at: 0.7 },
+    hood: '#4a4642',
+    pipe: '#3a3836',
+    upperWindows: [
+      [0.24, 1.0, 2],
+      [0.72, 1.22, 2],
+    ],
+    doorStyle: 'tall',
+    stack: 'far',
+    stackWall: 'gault:#ad9a72',
+    pots: 5,
+    mix: councilGardens,
+  },
+  /** The same family without a bay. Pairs and short rows, often rendered since. */
+  councilPlain: {
+    ...base,
+    eaves: 5.4,
+    ridge: 8,
+    roof: 'hip',
+    cover: 'plain:#5a4a41',
+    wall: 'render:#ddd5a5',
+    gutter: '#2f3132',
+    lower: [[0.66, 1.75, 3]],
+    upperWindows: [
+      [0.24, 1.0, 2],
+      [0.7, 1.2, 2],
+    ],
+    stack: 'far',
+    stackWall: pale,
+    pots: 4,
+    garden: 'open',
+  },
+  /** Rendered row under one hipped roof with tall splayed bays. */
+  renderedRow: {
+    ...base,
+    eaves: 5.1,
+    ridge: 8.3,
+    roof: 'hip',
+    wall: 'render:#e6e5d5',
+    sides: 'gault:#d3b988',
+    quoins: red,
+    glazing: 'top',
+    bay: { ...cantedTall, wide: 2.35, out: 0.5 },
+    upperWindows: [[0.18, 0.75, 1]],
+    stack: 'far',
+    stackWall: pale,
+    stackBand: red,
+    porch: 'recess',
+  },
+  /** Row of canted bays, each under a small tiled roof. */
+  hoodedRow: {
+    ...base,
+    eaves: 5.2,
+    ridge: 8,
+    roof: 'hip',
+    wall: red,
+    upper: 'dash:#b3a88f',
+    split: 2.75,
+    quoins: red,
+    glazing: 'top',
+    bay: { ...cantedLow, top: 'hip' },
+    upperWindows: [
+      [0.2, 1.05, 2],
+      [0.7, 1.75, 3],
+    ],
+    stack: 'far',
+    stackWall: red,
+    pots: 4,
+    garden: 'wall',
+  },
+  /** Terrace of four with projecting bayed ends and several stacks. */
+  rowOfFour: {
+    ...semi,
+    eaves: 5.4,
+    ridge: 8,
+    cover: 'plain:#7b5140',
+    wall: 'brick:#955440',
+    stackWall: red,
+    bay: { ...cantedTall, base: 'render:#ebe9e1', apron: 'render:#ebe9e1' },
+    lower: [],
+    upperWindows: [[0.2, 0.95, 1]],
+    porch: 'none',
+    screen: false,
+  },
+
+  // Between the wars, private semis.
+  /** Hipped semi with a tall canted bay and an arched porch. */
+  baySemi: radegund,
+  /** The same house with a small steep gable over each bay. */
+  gabletSemi: {
+    ...radegund,
+    ridge: 8.1,
+    depth: 7.3,
+    bay: { ...cantedTall, base: red, top: 'gable', gable: 'render:#e8e4d6' },
+  },
+  /** Pair with a hipped wing coming forward at each outer end. */
+  wingPair: {
+    ...radegund,
+    ridge: 8.2,
+    depth: undefined,
+    wall: red,
+    upper: pale,
+    bay: undefined,
+    porch: 'none',
+    front: [5, 6.5, 'hip'],
+    lower: [[0.7, 0.8, 1]],
+    upperWindows: [[0.7, 0.7, 1]],
+    glazing: 'top',
+  },
+  /** Hipped semi with tile-hung bays between the windows. */
+  tiledSemi: {
+    ...semi,
+    eaves: 5.3,
+    ridge: 8.2,
+    cover: 'plain:#76503f',
+    wall: 'brick:#985a43',
+    bay: { ...cantedTall, apron: 'tile:#8d4f3b' },
+    porch: 'gable',
+    stackWall: red,
+    upperWindows: [[0.18, 0.95, 1]],
+  },
+  /** Hipped semi in pale brick with red corners and a ground-floor bay. */
+  quoinedSemi: {
+    ...semi,
+    eaves: 5.7,
+    ridge: 8.3,
+    wall: 'gault:#c8b384',
+    quoins: 'brick:#a8543c',
+    cover: 'plain:#7a5140',
+    crest: '#a4523c',
+    bay: { ...cantedLow, shape: 'square', wide: 2.5, lights: 4 },
+    porch: 'hood',
+    doorStyle: 'panel',
+    paint: '#8e2f2b',
+    upperWindows: [
+      [0.2, 0.8, 1],
+      [0.68, 1.9, 3],
+    ],
+    paving: 'block',
+  },
+  /** Rendered semi with a ground-floor bay. */
+  paleSemi: {
+    ...semi,
+    eaves: 5.4,
+    ridge: 8.2,
+    wall: 'render:#e5e1d3',
+    stackWall: red,
+    pots: 4,
+    bay: { ...cantedLow },
+    porch: 'hood',
+    upperWindows: [
+      [0.24, 0.95, 2],
+      [0.72, 1.05, 2],
+    ],
+  },
+  /** Rendered or red-brick semi with a bay through both floors. */
+  tallBaySemi: {
+    ...semi,
+    eaves: 5.4,
+    ridge: 8.3,
+    wall: 'render:#e8e6dc',
+    quoins: red,
+    stackWall: red,
+    pots: 4,
+    bay: { ...cantedTall },
+    porch: 'arch',
+    upperWindows: [[0.18, 0.95, 1]],
+  },
+  /** Detached version, hipped all round. */
+  detached: {
+    ...semi,
+    eaves: 5.4,
+    ridge: 8.2,
+    wall: 'render:#e4dfd0',
+    stackWall: red,
+    bay: { ...cantedLow },
+    porch: 'gable',
+    upperWindows: [
+      [0.2, 0.9, 1],
+      [0.7, 1.8, 3],
+    ],
+  },
+  /** Broad front gable with black timber and a big tiled roof. */
+  timbered: {
+    ...semi,
+    eaves: 5,
+    ridge: 8.8,
+    ridges: 'each',
+    roof: 'gable',
+    wall: 'render:#e9e6da',
+    cover: 'plain:#4f3f36',
+    glazing: 'bars',
+    stackWall: 'brick:#7c5140',
+    bay: undefined,
+    porch: 'gable',
+    lower: [[0.66, 1.9, 3]],
+    upperWindows: [[0.5, 1.8, 3]],
+  },
+  /** Hipped bungalow with a window each side of the porch. */
+  bungalow: {
+    ...semi,
+    floors: 1,
+    eaves: 2.9,
+    ridge: 5.8,
+    wall: 'brick:#8f5642',
+    stackWall: red,
+    stack: 'none',
+    porch: 'arch',
+    bay: undefined,
+    lower: [
+      [0.2, 1.9, 3],
+      [0.8, 1.9, 3],
+    ],
+    screen: false,
+    drive: 'front',
+    garden: 'open',
+    paving: 'gravel',
+  },
+
+  // After the war.
+  /** Plain brick semi with a flat hood over the door and window. */
+  postWarSemi: {
+    ...postWar,
+    porch: 'canopy',
+    stack: 'far',
+    stackWall: 'brick:#8d523e',
+    pots: 2,
+    screen: true,
+  },
+  /** 1960s and 1970s house with a low roof and wide windows. */
+  lowSemi: {
+    ...postWar,
+    eaves: 5.5,
+    ridge: 7.1,
+    wall: 'brick:#a47764',
+    glazing: 'plain',
+    garden: 'open',
+    paving: 'block',
+    lower: [[0.64, 2.5, 4]],
+    upperWindows: [
+      [0.24, 1.2, 2],
+      [0.7, 2.1, 3],
+    ],
+  },
+  /** Stepped brick terrace, boarded between the windows. */
+  steppedRow: {
+    ...postWar,
+    eaves: 5.4,
+    ridge: 6.9,
+    wall: 'brick:#a65f45',
+    glazing: 'plain',
+    porch: 'lean',
+    garden: 'open',
+    drive: 'front',
+    paving: 'concrete',
+    lower: [[0.62, 2.4, 3]],
+    upperWindows: [
+      [0.24, 1.3, 2],
+      [0.72, 1.9, 3],
+    ],
+  },
+  /** Mottled buff estate terrace with a store beside the door. */
+  estateRow: {
+    ...postWar,
+    eaves: 5.4,
+    ridge: 6.9,
+    cover: 'pantile:#4a413d',
+    gutter: '#232424',
+    trim: '#2d2c2b',
+    wall: 'gault:#b3a187',
+    sill: '#7c4236',
+    glazing: 'plain',
+    porch: 'none',
+    door: 2.3,
+    lower: [
+      [0.12, 0.75, 0],
+      [0.74, 1.6, 2],
+    ],
+    upperWindows: [
+      [0.15, 0.6, 1],
+      [0.5, 0.65, 1],
+      [0.8, 0.65, 1],
+    ],
+    garden: 'open',
+    drive: 'none',
+  },
+  /** Flats around an open stair, with a glazed box over the passage. */
+  estateFlats: {
+    ...postWar,
+    eaves: 5.4,
+    ridge: 6.9,
+    cover: 'pantile:#453d3a',
+    gutter: '#232424',
+    trim: '#2b2a29',
+    wall: 'gault:#b3a187',
+    sill: '#7c4236',
+    glazing: 'mixed',
+    porch: 'passage',
+    bay: {
+      shape: 'square',
+      storeys: 'upper',
+      wide: 3,
+      out: 0.6,
+      top: 'flat',
+      at: 0.5,
+      lights: 5,
+      apron: 'render:#eeede8',
+    },
+    lower: [
+      [0.1, 1.8, 3],
+      [0.31, 1.2, 2],
+      [0.69, 1.2, 2],
+      [0.9, 1.8, 3],
+    ],
+    upperWindows: [
+      [0.1, 1.8, 3],
+      [0.31, 1.2, 2],
+      [0.69, 1.2, 2],
+      [0.9, 1.8, 3],
+    ],
+    garden: 'none',
+    drive: 'none',
+  },
+  /** Flat-roofed or plain blocks of flats on three floors. */
+  flats: {
+    ...postWar,
+    floors: 3,
+    eaves: 8.4,
+    ridge: 8.4,
+    cover: 'felt',
+    wall: 'gault:#a98c69',
+    porch: 'hood',
+    glazing: 'mixed',
+    lower: [
+      [0.12, 1.8, 3],
+      [0.34, 1.2, 2],
+      [0.66, 1.2, 2],
+      [0.88, 1.8, 3],
+    ],
+    upperWindows: [
+      [0.12, 1.8, 3],
+      [0.34, 1.2, 2],
+      [0.66, 1.2, 2],
+      [0.88, 1.8, 3],
+    ],
+    garden: 'none',
+    drive: 'none',
+  },
+  /** Low bungalow with a shallow roof and an open lawn. */
+  lowBungalow: {
+    ...postWar,
+    floors: 1,
+    eaves: 2.8,
+    ridge: 4.3,
+    wall: 'brick:#9d6a52',
+    lower: [
+      [0.3, 1.2, 2],
+      [0.72, 2.1, 3],
+    ],
+    upperWindows: [],
+    porch: 'recess',
+    garden: 'open',
+    drive: 'none',
+  },
+
+  // Late twentieth century and later.
+  /** Buff brick house with red bands and a tiled porch. */
+  buffHouse: {
+    ...infill,
+    eaves: 5.2,
+    ridge: 7.6,
+    cover: 'pantile:#7a4a3a',
+    wall: 'gault:#c9ae7c',
+    band: red,
+    lintel: red,
+    frame: '#4a3a30',
+    trim: '#4d3f35',
+    gutter: '#3a302a',
+    porch: 'gable',
+    paint: '#4a3428',
+    doorStyle: 'plank',
+    lower: [[0.66, 1.25, 2]],
+    upperWindows: [
+      [0.22, 0.65, 1],
+      [0.68, 1.2, 2],
+    ],
+  },
+  /** Brick infill with plain gables. */
+  infill,
+  /** Tall pale brick town house with small-paned windows. */
+  townHouse: {
+    ...infill,
+    eaves: 6.7,
+    ridge: 9.1,
+    cover: 'slate:#5d6066',
+    wall: 'gault:#cbb68e',
+    glazing: 'bars',
+    gutter: '#242526',
+    lintel: 'render:#d9d2bf',
+    sill: '#d4ccb8',
+    split: 2.75,
+    tall: [1.4, 1.35],
+    lower: [[0.66, 1.15, 2]],
+    upperWindows: [
+      [0.24, 0.95, 2],
+      [0.7, 0.95, 2],
+    ],
+    loft: ['light'],
+    doorStyle: 'panel',
+  },
+  /** New flats and houses under steep plain gables with dark frames. */
+  newGabled: {
+    ...infill,
+    eaves: 5.6,
+    ridge: 9.6,
+    cover: 'slate:#6a6d72',
+    wall: 'gault:#c3b190',
+    frame: '#3b3f43',
+    glazing: 'plain',
+    trim: '#45484b',
+    porch: 'recess',
+    loft: ['light'],
+  },
+
+  // Before 1914.
+  /** Gault terrace straight off the pavement. */
+  flatFront: {
+    ...gault,
+    eaves: 5.6,
+    ridge: 8.4,
+    bay: undefined,
+    garden: 'none',
+    lower: [[0.68, 1.35, 2]],
+  },
+  /** Gault terrace with a ground-floor bay. Set `top` to `parapet` or `flat` for the other local forms. */
+  gaultBay: gault,
+  /** Gault terrace with a hipped bay through both floors. */
+  gaultTallBay: {
+    ...gault,
+    bay: { ...cantedTall, wide: 2.2, top: 'hip', base: 'render:#e6e3d8', apron: 'gault:#a8946d' },
+    upperWindows: [],
+    garden: 'hedge',
+  },
+  /** Gault terrace with one red-tiled roof over the bay and the door. */
+  gaultHood: {
+    ...gault,
+    eaves: 5.1,
+    ridge: 7.8,
+    hood: 'plain:#8c4a37',
+    porch: 'lean',
+    bay: { ...cantedLow, wide: 2.1, top: 'flat', base: 'render:#e6e3d8' },
+  },
+  /** Older cottage pair. */
+  cottage: {
+    ...gault,
+    eaves: 5.6,
+    ridge: 7.9,
+    wall: 'render:#e6e3da',
+    lintel: undefined,
+    bay: undefined,
+    glazing: 'plain',
+    lower: [[0.66, 1.1, 2]],
+    upperWindows: [
+      [0.26, 0.75, 2],
+      [0.74, 0.75, 2],
+    ],
+    tall: [1.15, 1.05],
+    garden: 'fence',
+    pots: 2,
+  },
+
+  // Small buildings in gardens and yards.
+  garage: {
+    ...base,
+    floors: 1,
+    eaves: 2.35,
+    ridge: 2.35,
+    cover: 'felt',
+    wall: 'brick:#97614b',
+    doorStyle: 'garage',
+    lower: [],
+    upperWindows: [],
+    garden: 'none',
+  },
+  shed: {
+    ...base,
+    floors: 1,
+    eaves: 1.9,
+    ridge: 2.4,
+    cover: 'felt:#4d4a46',
+    wall: 'board:#6d5641',
+    trim: '#5b4735',
+    gutter: '#5b4735',
+    doorStyle: 'plank',
+    paint: '#6d5641',
+    overhang: 0.1,
+    lower: [],
+    upperWindows: [],
+    garden: 'none',
+  },
+} satisfies Record<string, HomeOptions>
+export type HomeType = keyof typeof homeTypes
+
+/** Later changes win. A partial bay keeps the rest of the type's bay. */
+export function resolve(type: HomeType, ...changes: (HomeChange | undefined)[]): HomeOptions {
+  let result: HomeOptions = homeTypes[type]
+  for (const change of changes) {
+    if (!change) continue
+    const { bay, at: _at, each: _each, ...rest } = change
+    const known = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined))
+    result = {
+      ...result,
+      ...known,
+      bay: bay === false ? undefined : bay ? { ...cantedLow, ...result.bay, ...bay } : result.bay,
+    }
+  }
+  return result
+}
