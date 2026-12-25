@@ -249,8 +249,7 @@ export function windows(k: Kit, wall: Wall, { x, w, court, clear }: Column, tint
   })
 }
 
-/** A closed panel has no gaps, for lengths of wall that nobody can approach. */
-export type Panel = { x: number; w: number; closed?: boolean }
+export type Panel = { x: number; w: number }
 
 // Work from left to right, filling whatever the windows and panels leave.
 export function bays(k: Kit, wall: Wall, columns: Column[], panels: Panel[], tint = garrodBrick, open = 2.94) {
@@ -261,7 +260,7 @@ export function bays(k: Kit, wall: Wall, columns: Column[], panels: Panel[], tin
       ...p,
       draw: () => {
         course(k, p.x - p.w / 2, p.x + p.w / 2, base, foot + 0.03, tint)
-        sawtooth(k, p.x - p.w / 2, p.x + p.w / 2, foot + 0.03, top, p.closed ? 0 : open, tint)
+        sawtooth(k, p.x - p.w / 2, p.x + p.w / 2, foot + 0.03, top, open, tint)
       },
     })),
   ].sort((a, b) => a.x - b.x)

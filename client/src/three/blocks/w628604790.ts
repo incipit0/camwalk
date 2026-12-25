@@ -189,12 +189,7 @@ const model: BuildingDetail = {
       face([0, end], [0, 0], top, (f) => {
         const row = Array.from({ length: 15 }, (_, i) => (i % 2 ? 'panel' : 'pair') as 'panel' | 'pair')
         const { columns, panels } = layout(f.w, 0.9, 1.052, row)
-        bays(
-          k,
-          f,
-          columns,
-          panels.map((p, i) => ({ ...p, closed: i > 1 && i < 5 }))
-        )
+        bays(k, f, columns, panels)
       })
       // Newnham Walk, with blank brick at the east corner.
       face([-29.41, end], [0, end], top, (f) => {
