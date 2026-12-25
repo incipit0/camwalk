@@ -25,7 +25,8 @@ import type { StreetStudy } from '../streetStudies'
 // - both rows of twelve: https://www.geograph.org.uk/photo/6074379 (February 2019)
 // - the two rows of eight: https://www.geograph.org.uk/photo/6227979 (August 2019)
 // The two tiled lean-tos and the roof light in the middle of these rows were
-// placed by measuring 6074379 against the mapped stacks.
+// placed by measuring 6074379 against the mapped stacks. The street trees stand
+// in hobartEdges.ts.
 //
 // Estimated: every other front, which follows the plain, banded or council
 // type. Door sides there come from the measured wings and stacks. Door colours
@@ -77,6 +78,12 @@ const above = (left: boolean): [at: number, wide: number, lights: number][] => [
   [left ? 0.7 : 0.3, 1.25, 2],
   [left ? 0.25 : 0.75, 0.8, 1],
 ]
+
+/** Dark side and back of an open lean-to. */
+const boards = {
+  wall: 'board:#4d443b',
+  walls: { front: {}, left: {}, right: {}, rear: {} },
+} satisfies Partial<Extract<Wing, { eaves: number }>>
 
 export default {
   homes: [
@@ -289,9 +296,12 @@ export default {
             trim: '#5b2f29',
             paint: '#8a4c28',
             doorStyle: 'fan',
+            // The roughcast runs right to this end. Only the north end of the row has red corner bricks.
+            quoins: false,
             garden: 'rail',
+            gardenWall: 'brick:#a35a46',
             bay: { wide: 2.6 },
-            add: [wing(0, 4.7, 8, 12.8, 2.9)],
+            add: [wing(0.3, 4.7, 8, 12.8, 2.9)],
           },
         ],
         // Smooth render, with a passage to the rear beside its neighbour.
@@ -301,7 +311,7 @@ export default {
           {
             upper: 'render:#c9b78f',
             paint: '#1f2022',
-            garden: 'rail',
+            garden: 'ranch',
             bay: { at: 0.54 },
             passage: [0.92, 0.88, 'arch'],
           },
@@ -309,7 +319,7 @@ export default {
         [
           'w430376221',
           'L',
-          { paint: '#e8e7e1', garden: 'fence', add: [wing(0.6, 2.9, 8, 10.4, 2.3, 3.3, 'lean')] },
+          { paint: '#e8e7e1', garden: 'hedge', add: [wing(0.6, 2.9, 8, 10.4, 2.3, 3.3, 'lean')] },
         ],
         ['w430376599', 'R', { garden: 'hedge', add: [wing(4.3, 5.9, 8, 10.8, 2, 3.1, 'lean')] }],
         ['w132823924', 'L', { garden: 'hedge', add: [wing(0, 1.3, 8, 10.8, 2, 3.1, 'lean')] }],
@@ -585,7 +595,22 @@ export default {
       depth: 8,
       stackBand: 'brick:#a8573f',
       homes: [
-        ['w172640768', 'R', { garden: 'hedge', drive: 'none', bins: true, walls: flank.right }],
+        [
+          'w172640768',
+          'R',
+          {
+            garden: 'hedge',
+            drive: 'none',
+            bins: true,
+            walls: flank.right,
+            // Open lean-to against the flank, narrower than the real one beside the mapped path.
+            add: [
+              { at: [5.25, 6.72, 3.9, 8.07], wing: { eaves: 2.4, open: 2.16 } },
+              { at: [6.54, 6.65, 4, 8], wing: { eaves: 2.15, ...boards } },
+              { at: [5.25, 6.54, 7.89, 8], wing: { eaves: 2.15, ...boards } },
+            ],
+          },
+        ],
         [
           'w430376628',
           'L',
@@ -721,7 +746,7 @@ export default {
       ],
     },
     // Six houses under one hipped roof 32.5 m long. The mapped outline is 25.8 m
-    // long, so it holds five of them and the last one is added at its south end.
+    // long and ends one house short at the south.
     {
       type: 'councilRow',
       ...council,
@@ -729,14 +754,12 @@ export default {
       eaves: 5.2,
       ridge: 8.3,
       depth: 8.4,
-      roof: ['hip', 'gable'],
       stackBand: 'brick:#a8573f',
-      // A pale board would show up the slope beside the added house.
-      trim: '#4d4039',
+      stretch: [0, 5.2],
       homes: [
         [
           'w172640769',
-          'LRLRL',
+          'LRLRLR',
           {
             each: {
               0: { garden: 'fence', drive: 'none', bins: true, walls: flank.left },
@@ -758,7 +781,6 @@ export default {
                 garden: 'hedge',
                 plot: 5.1,
                 walls: {
-                  right: {},
                   rear: {
                     door: 0.875,
                     lower: [[0.53, 1.6, 3]],
@@ -768,38 +790,21 @@ export default {
                     ],
                   },
                 },
-                add: [
-                  {
-                    at: [5.167, 10.4, 0, 8.47],
-                    wing: {
-                      // Just under the slope which it carries on.
-                      eaves: 5.16,
-                      ridge: 8.27,
-                      roof: 'hip',
-                      walls: {
-                        front: {
-                          door: 0.82,
-                          upper: [
-                            [0.33, 1.16, 2],
-                            [0.81, 0.98, 2],
-                          ],
-                        },
-                        left: {},
-                        right: {},
-                        rear: {
-                          door: 0.14,
-                          lower: [[0.42, 1.3, 2]],
-                          upper: [
-                            [0.2, 1.25, 2],
-                            [0.5, 0.8, 1],
-                          ],
-                        },
-                      },
-                    },
+              },
+              5: {
+                garden: 'hedge',
+                plot: 3.9,
+                walls: {
+                  right: {},
+                  rear: {
+                    door: 0.14,
+                    lower: [[0.42, 1.3, 2]],
+                    upper: [
+                      [0.2, 1.25, 2],
+                      [0.5, 0.8, 1],
+                    ],
                   },
-                  // Its bay.
-                  { at: [5.72, 8.07, -0.6, 0], wing: { eaves: 2.35, glazed: true } },
-                ],
+                },
               },
             },
           },
@@ -824,13 +829,14 @@ export default {
     },
   ],
   // Cars line both sides in the photographs. These stand south of Marmora Road,
-  // clear of the drives. None stand opposite each other, or the routes to the
-  // street would find no way between them. To the north the old houses reach into
-  // the drawn footway, which is wider than the real one, and cars would close it.
+  // clear of the drives and the street trees. None stand opposite each other, or
+  // the routes to the street would find no way between them. To the north the old
+  // houses reach into the drawn footway, which is wider than the real one, and cars
+  // would close it.
   parking: [
     [1, 18, 1.9, 2],
     [1, 25, 1.88, 5],
-    [1, 59.8, 1.92, 0],
+    [1, 58.7, 1.92, 0],
     [1, 65.2, 1.9, 3],
     [1, 86.2, 1.88, 1],
     [1, 130.4, 1.92, 4],
