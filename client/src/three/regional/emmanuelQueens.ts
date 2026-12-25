@@ -1,4 +1,5 @@
 import type { Kit } from '../kit'
+import { queensCentre, queensTurn } from './emmanuelWalls'
 
 // The Queen’s Building, Emmanuel College. Michael and Patty Hopkins, 1993–95.
 // The published ground floor and long section carry a scale bar. They give
@@ -10,8 +11,8 @@ import type { Kit } from '../kit'
 type Vec = [number, number, number]
 type UV = [number, number]
 export const queens = {
-  centre: [448.85, -40.33],
-  yaw: -0.667,
+  centre: queensCentre,
+  yaw: queensTurn,
   /** Half the straight side, then the radius of the outer face. */
   half: 9.54,
   radius: 5.9,

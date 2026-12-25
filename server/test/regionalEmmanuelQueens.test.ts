@@ -9,7 +9,7 @@ import queensModel from '../../client/src/three/blocks/w13419053'
 import bowls, { plan, sweepLine } from '../../client/src/three/blocks/w1541291997'
 import toilets, { doors, roofPlanes } from '../../client/src/three/blocks/w299736826'
 import { Kit } from '../../client/src/three/kit'
-import { gatePosts, leaves, railing, world } from '../../client/src/three/regional/emmanuelCourt'
+import { gatePosts, leaves, railing, world } from '../../client/src/three/regional/emmanuelWalls'
 import { facePoint, around, piers, queens, stair } from '../../client/src/three/regional/emmanuelQueens'
 
 const models = [queensModel, lodgeModel, tennis, toilets, bowls]

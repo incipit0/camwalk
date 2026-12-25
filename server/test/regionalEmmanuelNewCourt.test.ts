@@ -5,7 +5,8 @@ import { region } from '../../client/src/geo/region'
 import type { Vec2 } from '../../client/src/geo'
 import { Kit } from '../../client/src/three/kit'
 import range, { courtBays, pairs, singles } from '../../client/src/three/blocks/w161131046'
-import passage, { buttresses, gate, lights } from '../../client/src/three/blocks/w161131059'
+import passage, { gate, lights } from '../../client/src/three/blocks/w161131059'
+import { buttresses } from '../../client/src/three/regional/emmanuelPlan'
 import library, { bays } from '../../client/src/three/blocks/w161131063'
 import {
   archOpening,

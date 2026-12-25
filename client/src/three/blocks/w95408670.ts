@@ -9,6 +9,7 @@ import {
   wall,
   type Point2,
 } from '../regional/emmanuelPlanes'
+import { lodgeCorner as corner, lodgeStair, lodgeTurn as yaw } from '../regional/emmanuelPlan'
 import { stonework } from '../regional/emmanuelStone'
 import type { BuildingDetail } from './types'
 
@@ -30,11 +31,7 @@ const step = 'stone:#8d857c',
   joinery = '#f1efe8',
   glass = 'glass:#414e57'
 const top = 5.2,
-  deck = 1.1
-// West corner of the outline. X runs along the court front to the garage
-// and Z runs back to the Master’s Garden.
-const corner: Point2 = [462.2, -20],
-  yaw = 0.674
+  deck = lodgeStair.rise
 /** Outer faces of the main box and its two raised brick boxes. */
 export const lodge = {
   main: { x: [0, 18.3], z: [0.3, 9.65], top },
@@ -118,13 +115,8 @@ function podium(k: Kit) {
 // Seven risers to a landing beside the porch. A shorter way leads down to
 // the garden. The mapped steps lie along this side, outside the building.
 function steps(k: Kit) {
-  const left = -2.65,
-    right = 0.3,
-    n = 7,
-    rise = deck / n,
-    going = 0.31
-  const front = -0.3,
-    back = 3.1
+  const { left, right, front, back, risers: n, going } = lodgeStair,
+    rise = deck / n
   solid(k, [left + 0.06, right], [-0.45, deck - 0.05], [front, back], white)
   solid(k, [left + 0.06, right], [deck - 0.05, deck], [front - 0.03, back + 0.03], step)
   for (let i = 1; i < n; i++) {

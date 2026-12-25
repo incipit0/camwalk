@@ -4,17 +4,17 @@ import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { regionalTreePoint } from '../../client/src/geo/centreTrees'
 import views from '../../client/src/geo/regionalBlockViews.json'
-import { gatePosts, leaves, railing } from '../../client/src/three/regional/emmanuelCourt'
 import {
-  courtLeaves,
   emmanuelWalls,
   gardenCorner,
   gardenDoor,
+  gatePosts,
+  leaves,
   northGate,
   northLine,
   queensGate,
   queensLine,
-  queensRailing,
+  railing,
 } from '../../client/src/three/regional/emmanuelWalls'
 import { footWidth, streets } from '../../client/src/three/regional/roadSection'
 import { length, nearest, occupies, roadWidth } from '../../client/src/three/streetPlan'
@@ -63,10 +63,10 @@ test('Trees, arrivals and open gateways keep a clear space beside the walls', ()
     free([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], 0.42, 'court gate')
 })
 
-test('The walking guard repeats the railings and gate leaves drawn with the court', () => {
-  assert.equal(queensRailing.length, railing.length)
-  queensRailing.forEach((p, i) => assert.ok(length(p, railing[i]) < 0.02))
-  courtLeaves.flat().forEach((p, i) => assert.ok(length(p, leaves.flat()[i]) < 0.02))
+test('Railings and open gate leaves close the court up to the garden wall', () => {
+  const court = emmanuelWalls.filter((w) => w.side === 'court')
+  for (const [a, b] of [...railing.slice(1).map((b, i) => [railing[i], b]), ...leaves])
+    assert.ok(court.some((w) => length(w.centre, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) < 0.01))
   // No gap is left between the railings and the garden wall.
   assert.ok(length(railing.at(-1)!, gardenCorner) < 0.17)
 })

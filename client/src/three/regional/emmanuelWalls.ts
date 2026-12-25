@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { boundarySpan } from './boundarySpan'
+import { frameAt } from './solidSpans'
 
 // Boundary walls of Emmanuel College along Emmanuel Street and Drummer Street.
 // Plans only, with no geometry imports, so that a walking guard can use the
@@ -135,6 +136,7 @@ add('brickPier', [532.7, -87.35], [533.15, -87.14], 2.8)
 // stands opposite the passage through the building.
 export const queensLine = axis(gardenCorner, [463, -41.3])
 export const queensGate: Vec2 = [14.25, 16]
+export const gardenGate = queensGate.map((t) => queensLine.at(t)) as [Vec2, Vec2]
 bays('rubble', queensLine, 0.15, queensGate[0], 2.4)
 bays('rubble', queensLine, queensGate[1], queensLine.length, 2.4)
 add('leaf', queensLine.at(queensGate[1] - 0.05, -0.28), queensLine.at(queensGate[1] + 0.12, -1.94), 2.7)
@@ -151,27 +153,43 @@ for (let i = 1; i < gardenEdge.length; i++) {
   bays('fence', line, 0, line.length, 2.06, -0.18)
 }
 
-// The Queen’s Building, its railings and the open leaves of the court gate are
-// drawn with the court. Repeat their mapped line here for the walking guard.
-export const queensRailing: Vec2[] = [
+/** Middle of the Queen’s Building and the turn of its long axis. */
+export const queensCentre: Vec2 = [448.85, -40.33],
+  queensTurn = -0.667
+/** From that building’s own axes to map metres. */
+export const world = frameAt(queensCentre, queensTurn)
+
+/** Hinges of the two leaves: the railing post, then the end of the cloister range. */
+export const gatePosts: Vec2[] = [
   [431.9, -47.7],
-  [433.06, -48.95],
-  [434.73, -50.94],
-  [436.55, -53.07],
-  [438.47, -55.37],
-  [440.38, -57.69],
+  [429.42, -44.65],
+]
+export const leaf = 1.92
+// Fold each leaf back into the court, nearly along the walls beside it.
+export const leaves = [0.776, 0.7].map((x, i): [Vec2, Vec2] => {
+  const [u, v] = gatePosts[i],
+    z = Math.sqrt(1 - x * x)
+  return [
+    [u, v],
+    [u + leaf * x, v + leaf * z],
+  ]
+})
+// The kerb passes 2.3 m in front of the hall on the published section.
+// Its line on either side follows the photographs and the garden boundary.
+// https://www.geograph.org.uk/photo/711215 (22 February 2008)
+// https://cambridge2000.com/cambridge2000/html/0006/P6181390.html (18 June 2000)
+export const railing: Vec2[] = [
+  gatePosts[0],
+  world(-17.74, 3),
+  world(-17.66, 0.4),
+  world(-17.55, -2.4),
+  world(-17.46, -5.4),
+  world(-17.4, -8.4),
+  // On to the corner of the garden wall, as in 711215 and P6181390.
   [441.58, -59.28],
   [442.72, -60.8],
 ]
-export const courtLeaves: [Vec2, Vec2][] = [
-  [
-    [431.9, -47.7],
-    [433.39, -46.49],
-  ],
-  [
-    [429.42, -44.65],
-    [430.76, -43.28],
-  ],
-]
-for (let i = 1; i < queensRailing.length; i++) add('fence', queensRailing[i - 1], queensRailing[i], 2.13)
-for (const [hinge, tip] of courtLeaves) add('fence', hinge, tip, 2.12)
+/** Clipped evergreen behind the railings, a little lower than the bars. */
+export const railingHedge = { start: 0.35, back: 0.72, d: 1.02, h: 1.68 }
+for (let i = 1; i < railing.length; i++) add('fence', railing[i - 1], railing[i], 2.13)
+for (const [hinge, tip] of leaves) add('fence', hinge, tip, 2.12)

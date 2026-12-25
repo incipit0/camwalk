@@ -7,6 +7,7 @@ import { yawOf } from '../streetPlan'
 import { spray } from '../XuGarden'
 import { pickets, post, strip } from './emmanuelCourt'
 import { iron } from './emmanuelFront'
+import { drummerStop, northBins, stopPole } from './emmanuelPlan'
 import { shrub } from './emmanuelNewCourtGround'
 import { stonework } from './emmanuelStone'
 import {
@@ -262,11 +263,11 @@ export function northCourtWall(k: Kit) {
     'stone:#a29a8a'
   )
   // Litter bins by the gate, as photographed in April 2015.
-  const [x, z] = northLine.at(10.4)
+  const [x, z] = northLine.at(northBins.at)
   k.at(x, 0, z, yawOf([x, z], northLine.at(11)), () => {
-    for (const x of [-0.34, 0.34]) {
-      k.box(x, 0.5, 0.3, 0.52, 1.04, 0.5, 'enamel:#24292b')
-      k.box(x, 1.08, 0.3, 0.58, 0.14, 0.56, 'enamel:#24292b')
+    for (const x of both.map((s) => s * northBins.half)) {
+      k.box(x, 0.5, northBins.out, 0.52, 1.04, 0.5, 'enamel:#24292b')
+      k.box(x, 1.08, northBins.out, 0.58, 0.14, 0.56, 'enamel:#24292b')
       k.box(x, 0.86, 0.556, 0.34, 0.17, 0.012, '#0d0f10')
     }
   })
@@ -313,8 +314,7 @@ export function gardenWalls(k: Kit) {
       flags
     )
   // One shelter of the pair of stops along the Drummer Street wall.
-  const stop = axis([519.6, -93.4], [500.6, -98.4])
-  busShelter(k, stop.at(5, 0.62), stop.at(11.6, 0.62))
+  busShelter(k, ...drummerStop)
   // Loose border at the foot of the old wall, on the garden side.
   for (const [i, [t, h, r]] of [
     [1.2, 1.7, 1.1],
@@ -366,8 +366,7 @@ export function busShelter(k: Kit, a: Vec2, b: Vec2) {
     k.box(w / 2 - w / n / 2, 1.62, 0.068, 0.54, 0.82, 0.008, '#e9e6dc')
   })
   // A flag on its own pole by the kerb end.
-  const line = axis(a, b)
-  const [x, z] = line.at(line.length + 0.9, 0.8)
+  const [x, z] = stopPole([a, b])
   post(k, [x, z], 2.75, 0.06)
   k.at(x, 0, z, yawOf(a, b), () => k.box(0.24, 2.5, 0, 0.42, 0.46, 0.03, '#eeece4'))
 }

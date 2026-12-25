@@ -4,19 +4,14 @@ import { rng } from '../../art/pixel'
 import { rigid, terrain, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { iron } from './emmanuelFront'
-import { facePoint, piers, queens } from './emmanuelQueens'
-import { gardenCorner } from './emmanuelWalls'
+import { facePoint, piers } from './emmanuelQueens'
+import { gardenCorner, gatePosts, leaves, railing, railingHedge, world } from './emmanuelWalls'
 
 // The inner court between the Queen’s Building, the Old Library and the
 // Master’s Lodge. Buff gravel with one flagged way from the cloister arch.
 // The gates stand open here, because the path from Emmanuel Street needs them.
 // https://www.geograph.org.uk/photo/7818077 (16 July 2023, hedge, gate and paving)
 // https://www.geograph.org.uk/photo/5553483 (18 September 2017, the court)
-const [cx, cz] = queens.centre
-const c = Math.cos(queens.yaw),
-  s = Math.sin(queens.yaw)
-/** From the hall's own axes to map metres. */
-export const world = (x: number, z: number): Vec2 => [cx + x * c + z * s, cz - x * s + z * c]
 const onFace = (i: number, out: number): Vec2 => {
   const [x, , z] = facePoint(piers[i], out, 0)
   return world(x, z)
@@ -41,36 +36,6 @@ export const court: Vec2[] = [
   [443, -21.2],
 ]
 
-/** Hinges of the two leaves: the railing post, then the end of the cloister range. */
-export const gatePosts: Vec2[] = [
-  [431.9, -47.7],
-  [429.42, -44.65],
-]
-export const leaf = 1.92
-// Fold each leaf back into the court, nearly along the walls beside it.
-export const leaves = [0.776, 0.7].map((x, i): [Vec2, Vec2] => {
-  const [u, v] = gatePosts[i],
-    z = Math.sqrt(1 - x * x)
-  return [
-    [u, v],
-    [u + leaf * x, v + leaf * z],
-  ]
-})
-// The kerb passes 2.3 m in front of the hall on the published section.
-// Its line on either side follows the photographs and the garden boundary.
-// https://www.geograph.org.uk/photo/711215 (22 February 2008)
-// https://cambridge2000.com/cambridge2000/html/0006/P6181390.html (18 June 2000)
-export const railing: Vec2[] = [
-  gatePosts[0],
-  world(-17.74, 3),
-  world(-17.66, 0.4),
-  world(-17.55, -2.4),
-  world(-17.46, -5.4),
-  world(-17.4, -8.4),
-  // On to the corner of the garden wall, as in 711215 and P6181390.
-  [441.58, -59.28],
-  [442.72, -60.8],
-]
 // Back of the Emmanuel Street footway, then the outside of the railings.
 const forecourt: Vec2[] = [
   [429.15, -44.25],
@@ -109,8 +74,9 @@ function boundary(k: Kit) {
       pickets(k, w, 0.17, 2.12)
       // Clipped evergreen, a little lower than the bars and 1.1 m deep.
       // Local -Z is the college side, as the railings run from the gate.
-      const from = i === 1 ? 0.35 : 0
-      k.box(from / 2, 0.84, 0.72, w - from, 1.68, 1.02, 'grass:#c0d780')
+      const { start, back, d, h } = railingHedge
+      const from = i === 1 ? start : 0
+      k.box(from / 2, h / 2, back, w - from, h, d, 'grass:#c0d780')
       for (let u = from - w / 2 + 0.06; u < w / 2; u += 0.15) {
         for (const v of [0.3, 0.62, 0.94, 1.17])
           rigid(k, k.ground(u, v), () => spray(k, random, [u, 1.6, v], 0.21, hedge, 2))

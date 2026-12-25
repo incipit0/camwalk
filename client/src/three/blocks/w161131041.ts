@@ -3,6 +3,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { foundationLevel, wallProfile } from '../foundations'
 import { terrain, type Kit } from '../kit'
+import { hoopRows, hoops, lawnPier, lawnSteps, westFront } from '../regional/emmanuelPlan'
 import { northCourtWall } from '../regional/emmanuelWallWork'
 import {
   ashlar,
@@ -52,7 +53,7 @@ function plan(a: Vec2, b: Vec2) {
     z = (b[1] - a[1]) / w
   return (t: number, s: number, h: number): Point => [a[0] + x * t + z * s, h, a[1] + z * t - x * s]
 }
-const west = plan([398.2, -83.8], [426.7, -123.5])
+const west = plan(...westFront)
 const north = plan([426.7, -123.5], [449.8, -108.8])
 const street = plan([454.9, -99], [465.1, -113.1])
 const back = plan([421.8, -143.3], [413.5, -131.4])
@@ -855,10 +856,6 @@ function archedStack(k: Kit) {
 // The oval lawn lies a little below a broad ring of brick setts and flags.
 // https://www.geograph.org.uk/photo/5553379 (2017) and P41111167 (2003).
 const lawn = region.grass.find((f) => f.id === 'w161131154')!.points
-const steps = [
-  { centre: [433.2, -107.35] as Vec2, inner: [432.6, -105.9] as Vec2 },
-  { centre: [412.7, -78.75] as Vec2, inner: [413.8, -80] as Vec2 },
-]
 const outer: Vec2[] = [
   [398.3, -83.9],
   [426.7, -123.4],
@@ -897,7 +894,7 @@ function ground(k: Kit) {
       w = length(a, b),
       yaw = yawOf(a, b)
     const parts: Vec2[] = [[0, w]]
-    for (const { centre } of steps) {
+    for (const { centre } of lawnSteps) {
       const t = ((centre[0] - a[0]) * (b[0] - a[0]) + (centre[1] - a[1]) * (b[1] - a[1])) / w
       const off = Math.abs((centre[0] - a[0]) * (b[1] - a[1]) - (centre[1] - a[1]) * (b[0] - a[0])) / w
       if (off < 1 && t > 0 && t < w) parts.splice(0, 1, [0, t - 0.95], [t + 0.95, w])
@@ -910,24 +907,22 @@ function ground(k: Kit) {
       )
     }
   })
-  for (const { centre, inner } of steps) {
+  for (const { centre, inner } of lawnSteps) {
     const yaw = Math.atan2(inner[0] - centre[0], inner[1] - centre[1])
     k.at(centre[0], 0, centre[1], yaw, () => {
       for (let i = 0; i < 3; i++)
         k.box(0, -0.01 - i * 0.03, -0.1 + i * 0.36, 1.7, 0.16, 0.35, 'portland:#c9bfac')
     })
-    for (const s of both)
-      finialPier(k, centre[0] + s * 1.2 * Math.cos(yaw), centre[1] - s * 1.2 * Math.sin(yaw), yaw)
+    for (const s of both) {
+      const d = s * lawnPier.out
+      finialPier(k, centre[0] + d * Math.cos(yaw), centre[1] - d * Math.sin(yaw), yaw)
+    }
   }
   // Plain hoops for bicycles between the doors.
-  for (const [from, n] of [
-    [12.6, 7],
-    [23.4, 6],
-    [34.6, 6],
-  ])
+  for (const [from, n] of hoopRows)
     for (let i = 0; i < n; i++) {
-      const [x, , z] = west(from + i * 0.92, -1.2, 0)
-      k.at(x, 0, z, yawOf([398.2, -83.8], [426.7, -123.5]), () => {
+      const [x, , z] = west(from + i * hoops.gap, -hoops.out, 0)
+      k.at(x, 0, z, yawOf(...westFront), () => {
         for (const s of both) {
           k.rod(0, -0.05, s * 0.36, 0, 0.7, s * 0.36, 0.024, 'metal:#8b9092', 6)
           k.rod(0, 0.7, s * 0.36, 0, 0.77, s * 0.29, 0.024, 'metal:#8b9092', 6)

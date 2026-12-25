@@ -16,6 +16,7 @@ import {
   tudorWindow,
   type Arch,
 } from '../regional/emmanuelNewCourt'
+import { buttress as size, buttresses } from '../regional/emmanuelPlan'
 import { stonework } from '../regional/emmanuelStone'
 import { length } from '../streetPlan'
 import { elevation, masonry, panel, type Point } from './botolphMasonry'
@@ -42,11 +43,9 @@ const sides = [-1, 1]
 // passage through the Queen's Building.
 export const gate: Arch = { x: 10.9, half: 0.86, spring: 1.46, rise: 0.86 }
 export const lights = [2.35, 6.55, 14.95, 19.3, 23.65]
-export const buttresses = [4.45, 8.75, 12.95, 17.1, 21.5, 26.35]
 
 function buttress(k: Kit, x: number, base: number) {
-  const half = 0.25,
-    depth = 0.52
+  const { half, depth } = size
   k.box(x, (2.55 + base) / 2, depth / 2, 2 * half, 2.55 - base, depth, ashlar)
   k.box(x, (0.5 + base) / 2, depth / 2 + 0.03, 2 * half + 0.1, 0.5 - base, depth + 0.06, ashlar)
   // A single long weathering returns the pier to the wall under the coping.
