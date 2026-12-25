@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Sainsbury’s Local, 80 Mill Road",
+      "address": "80 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6713650",
+      "windows": "South-west side, left part. The 25 December 2020 view shows three storeys of red brick with two white canted bays, a pair of upper sashes over each with a stone shaft between them, and a small stone tablet."
+    },
+    {
+      "name": "Sainsbury’s Local, 78 Mill Road",
+      "address": "78 Mill Road, Cambridge",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/78-mill-road/",
+      "windows": "South-west side, right part. Photographs of August 2015 and December 2023 show two storeys of yellow brick, two sashes under white lintels and a row of stepped brick corbels below the gutter. The shop entrance is on this side."
+    }
+  ],
+  "issues": [
+    "The mapped outline covers two buildings and the survey blends their heights. The division at 7.4 m from the left, and the eaves and ridges of 9.2 and 11.3 m at 80 and 6.7 and 8.6 m at 78, are estimates from the photographs. The view of 25 December 2009 is at https://www.geograph.org.uk/photo/1632841.",
+    "The inscription on the stone tablet at 80 is not legible, so it is blank. Posters and photographic panels are shown as plain colours.",
+    "The rendered gables of 80, the rear wall and the flat rear range are estimates. Shelves and lighting are approximations."
+  ],
+  "lastVerified": "2026-12-25"
+}
