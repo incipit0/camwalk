@@ -228,6 +228,7 @@ const variants: [HomeType, HomeChange][] = [
     { door: 2.8, bay: { wide: 1.2, twin: true, at: 0.85 }, walls: { left: { bay: { wide: 1.8 } } }, crown: 2 },
   ],
   ['councilPlain', { passage: [0.85, 1.1, 'arch'], lower: [[0.5, 1.2, 2]], heads: [2.2, 4.8] }],
+  ['gaultBay', { bay: { pier: 0.2 }, divider: 'wall' }],
   ['infill', { add: [{ at: [1.9, 3.5, -2, 0.2], wing: { eaves: 2.6, garage: true } }], porch: 'none' }],
   [
     'lowSemi',

@@ -787,9 +787,19 @@ export function paintBay(
             )
         } else {
           const n = lights(l)
-          if (sash && n > 1)
+          const mid = (sill + topOf) / 2
+          if (sash && bay.pier) {
+            // Half a pier at each corner and a whole one in the middle of the front.
+            const { pier } = bay
+            const each = l / Math.min(n, 2)
+            for (let x = 0; x < l + 0.01; x += each) {
+              const [a, b] = [Math.max(0, x - pier / 2), Math.min(l, x + pier / 2)]
+              k.box((a + b) / 2, mid, -0.04, b - a, topOf - sill, 0.09, stone)
+              if (b < l) sashes(k, x + each / 2, mid, -0.07, each - pier, topOf - sill, 1, frame)
+            }
+          } else if (sash && n > 1)
             // Broad sash in front, narrow ones in the splays.
-            sashes(k, l / 2, (sill + topOf) / 2, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
+            sashes(k, l / 2, mid, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
           else {
             const panes = sash ? 'top' : stairs ? 'plain' : glazing
             casement(k, l / 2, sill, l, topOf - sill, -0.075, n, panes, frame, seed)
