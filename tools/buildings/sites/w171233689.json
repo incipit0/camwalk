@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Muslim College",
+      "address": "14 St Paul’s Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Cambridge_Muslim_College_A.jpg",
+      "windows": "Two photographs of 28 August 2016 show the pointed three-light window in the front gable, the timber porch, the white canted bay and the two gablets."
+    },
+    {
+      "name": "West end from St Paul’s Road",
+      "source": "https://www.geograph.org.uk/photo/971713",
+      "windows": "The view of 30 July 2008 shows the ornate stack and the diamond brickwork."
+    }
+  ],
+  "issues": [
+    "Sources date the house to 1847 or to 1853 to 1854.",
+    "Roof heights follow 1 m lidar. The garden side, the rear and their windows are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}
