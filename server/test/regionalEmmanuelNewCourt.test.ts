@@ -15,9 +15,9 @@ import {
   slope,
   tudorOpening,
 } from '../../client/src/three/regional/emmanuelNewCourt'
-import { courtOutline, streetGarden } from '../../client/src/three/regional/emmanuelNewCourtGround'
+import { courtOutline, herbBeds, streetGarden } from '../../client/src/three/regional/emmanuelNewCourtGround'
 import { gardenEdge } from '../../client/src/three/regional/emmanuelWalls'
-import { length, occupies, streetClear } from '../../client/src/three/streetPlan'
+import { length, nearest, occupies, streetClear, yawOf } from '../../client/src/three/streetPlan'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
 const area = (ring: Vec2[]) =>
@@ -128,6 +128,32 @@ test('Party walls close the passage only when it is exported alone', () => {
   }
   // New Court and the library supply 14 m of wall in the walk.
   assert.ok(area('building') > area('district') + 35)
+})
+
+test('Each clipped bed stands clear of the court walls and the other beds, around its own tree', () => {
+  const [kitchen, corner] = courtOutline
+  const yaw = yawOf(kitchen, corner),
+    c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const world = ([x, z]: Vec2): Vec2 => [kitchen[0] + x * c + z * s, kitchen[1] - x * s + z * c]
+  const beds = herbBeds.map(({ ring, across, tree }) => ({
+    ring: ring.map(world),
+    across: across.map((line) => line.map(world)),
+    tree: world(tree.at),
+  }))
+  const edge = (p: Vec2, ring: Vec2[]) =>
+    Math.sqrt(Math.min(...ring.map((a, i) => nearest(...p, a, ring[(i + 1) % ring.length]))))
+  const inside = (p: Vec2, points: Vec2[]) => occupies(...p, { points, tags: {} } as never, 0)
+  for (const [i, bed] of beds.entries()) {
+    for (const p of bed.ring) {
+      assert.ok(inside(p, courtOutline))
+      assert.ok(edge(p, courtOutline) > 1.4, `${p}`)
+      for (const other of beds)
+        if (other !== bed) assert.ok(!inside(p, other.ring) && edge(p, other.ring) > 1.5, `${i}: ${p}`)
+    }
+    for (const p of bed.across.flat()) assert.ok(inside(p, bed.ring) || edge(p, bed.ring) < 0.35, `${i}: ${p}`)
+    assert.ok(inside(bed.tree, bed.ring) && edge(bed.tree, bed.ring) > 0.5)
+  }
 })
 
 test('The street garden keeps its wall, railings and trees off the pavement', () => {

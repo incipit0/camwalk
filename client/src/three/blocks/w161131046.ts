@@ -30,7 +30,7 @@ import type { BuildingDetail } from './types'
 
 // North range of New Court, 1824-25, by the contractor James Webster. RCHME
 // describes the symmetrical Tudor fronts, the roundel and four ridge stacks.
-// https://www.british-history.ac.uk/rchme/cambs/node/108019
+// https://www.british-history.ac.uk/rchme/cambs/pp61-71
 // Court front: https://www.geograph.org.uk/photo/634072 (Rich Tea, 2007)
 // https://www.geograph.org.uk/photo/7018271 (Robert Lamb, 2021)
 // Street front: https://www.geograph.org.uk/photo/7818082 (N Chadwick, 2023)
