@@ -47,7 +47,7 @@ const model: BuildingDetail = {
   name: '26–28A Magdalene Street',
   aliases: ['26 Magdalene Street', '27 Magdalene Street', '28 Magdalene Street'],
   // The pavement outside the college's street range.
-  view: [-94.6, -681, -106, -679.8, 4],
+  view: [-94, -680.4, -106, -679.8, 4],
   wall: ochre,
   roof: tile,
   eaves: profile.eave,

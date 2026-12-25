@@ -392,7 +392,7 @@ const model: BuildingDetail = {
   id: 'w137983075',
   name: '7 to 18 Northampton Street',
   aliases: ['7-18 Northampton Street'],
-  view: [-219.8, -741.6, -223, -721.6, 3.4],
+  view: [-219.8, -740, -223, -721.6, 3.4],
   mass(k, site) {
     terrace(k, site)
     lavenderHouse(k, site)

@@ -577,7 +577,7 @@ const model: BuildingDetail = {
   id: 'w134708386',
   name: 'Bolton’s Warehouse',
   aliases: ['George Bolton warehouse', '23 Tenison Road'],
-  view: [1291.6, 486.2, 1302.5, 489.9, 4.9],
+  view: [1292.8, 486.2, 1302.5, 489.9, 4.9],
   wall: gault,
   roof: slate,
   eaves,

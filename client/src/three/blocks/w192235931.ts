@@ -11,7 +11,7 @@ const model: BuildingDetail = {
   id: 'w192235931',
   name: 'Honey Hill bungalows, churchyard side',
   partOf: 'w146626436',
-  view: [-240, -762, -249.2, -769.8, 2.6],
+  view: [-240.2, -763, -249.2, -769.8, 2.6],
   wall: brick,
   roof: tile,
   eaves,
