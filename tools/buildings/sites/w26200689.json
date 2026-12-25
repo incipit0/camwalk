@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "South front",
+      "address": "Churchill Road, Churchill College, Storey's Way, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/3108978",
+      "windows": "The 26 August 2012 view shows a dark timber verandah with a translucent outer edge, continuous windows over a brick sill, glazed doors and a deck with picnic tables."
+    },
+    {
+      "name": "Verandah",
+      "source": "https://www.geograph.org.uk/photo/7819024",
+      "windows": "The 6 July 2024 view shows a verandah post and the lawn."
+    },
+    {
+      "name": "West porch and glass ridge",
+      "source": "https://www.geograph.org.uk/photo/3108989",
+      "windows": "The 26 August 2012 view shows the glass ridge running out over the entrance above a stained timber canopy on paired posts."
+    }
+  ],
+  "issues": [
+    "The end walls, each with one high window, and the position of the glazed doors are estimates.",
+    "Faint steel letters on the brick beside the porch cannot be read in the photograph and are left out.",
+    "The ground falls about a metre along the front, so the east end of the deck stands on a brick base."
+  ],
+  "lastVerified": "2026-12-25"
+}

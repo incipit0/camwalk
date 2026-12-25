@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Norfolk Street Bakery",
+      "address": "7 Station Road, Cambridge",
+      "source": "https://capturingcambridge.org/petersfield/station-road/7-station-road-leicester-house/",
+      "windows": "The view of 1 October 2026 shows a white timber shopfront round the corner, navy boards with gold lettering, a dark awning and a dark house door at the left."
+    },
+    {
+      "name": "Norfolk Street Bakery, food hygiene record of September 2025",
+      "source": "https://ratings.food.gov.uk/business/1473676"
+    }
+  ],
+  "issues": [
+    "The rear, the goods in the window and the yard door are estimates.",
+    "The side over the drive has fewer openings here than may exist further back, where no photograph was found."
+  ],
+  "lastVerified": "2026-12-25"
+}

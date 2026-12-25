@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Blackfriars",
+      "address": "Buckingham Road, Cambridge",
+      "source": "https://www.blackfriarscambridge.org.uk/present-priory/",
+      "windows": "The priory gives the dates and architects. Its photograph published in 2014 shows the curved brick bay with a sunk cross and a brown boarded gate. A second one of 2017 adds the white sash above and the white hood beside it."
+    }
+  ],
+  "issues": [
+    "No photograph of the whole building was found. Roof forms and levels are from 1 m lidar. The windows, doors, shutters and chimneys are estimated.",
+    "The bay stands on a wall beside the drive. Which wall is estimated from the gate at its right and the surface in front of it.",
+    "Lidar puts the walls of the south house about 1.5 m inside the mapped outline on two sides."
+  ],
+  "lastVerified": "2026-12-25"
+}

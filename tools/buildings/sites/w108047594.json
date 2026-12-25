@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Fenner's Pavilion",
+      "address": "Wollaston Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4050452.html",
+      "windows": "The 5 April 2000 view shows red brick ends, a continuous glazed upper floor between dark posts, a boarded fascia with a white clock and a black outside stair."
+    },
+    {
+      "name": "Field front and east end",
+      "source": "https://commons.wikimedia.org/wiki/File:Pavilion_at_Fenner%27s_Field_ground,_Cambridge_University_Cricket_Club,_England_02.jpg",
+      "windows": "The 27 June 2019 view shows seats under a lead-grey canopy, a dark rail along the grass terrace, steps at the east end and two large dark windows in the brick east block."
+    },
+    {
+      "name": "Bays and clock",
+      "source": "https://www.geograph.org.uk/photo/2161274",
+      "windows": "The 15 November 2010 view shows fourteen panes in seven pairs. The clock and stair stand about two thirds of the way along."
+    }
+  ],
+  "issues": [
+    "The rear wall and its slit windows are estimates.",
+    "The outside stair stands under the clock as photographed, 1.7 metres along from its mapped line.",
+    "The slight bend in the mapped front is drawn straight, within 0.3 metres."
+  ],
+  "lastVerified": "2026-12-25"
+}

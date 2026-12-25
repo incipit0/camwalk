@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "West front, facing Fellows' Court",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0009/P9062431.html",
+      "windows": "The 6 September 2000 view shows a brick ground floor with a long strip of windows below an oversailing upper floor. The upper floor has tall windows between folded copper cheeks. White posts and chain stand in front."
+    },
+    {
+      "name": "Lantern and main entrance",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "The architects' views of about 2021 show the restored lantern of pale shells on slim columns with clear glazing behind them, the low copper entrance roof on a kite plan, and the brick wall and planters beside the door."
+    },
+    {
+      "name": "East front, facing the oval lawn",
+      "source": "https://www.geograph.org.uk/photo/7565863",
+      "windows": "The 6 August 2023 view by Chris shows a plain dark brick upper wall with a recessed strip of windows below it at the north end."
+    }
+  ],
+  "issues": [
+    "The copper bays are set 3.9 m apart, scaled from a photograph and the architects' drawing.",
+    "The plan of the glazing under the entrance roof, the windows inside the west ground floor and the north windows are estimates.",
+    "The list entry, 1489400, was read on a mirror site. It places copper on the east front, where the views of 2003 and 2023 show none."
+  ],
+  "lastVerified": "2026-12-25"
+}

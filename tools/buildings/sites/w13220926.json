@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Kenny Court west side, Downing College",
+      "address": "Downing College, Tennis Court Road, Cambridge",
+      "source": "https://www.dow.cam.ac.uk/about/downing-college-history/downing-college-timeline",
+      "windows": "Second block of Kenny Court, finished with the same three storeys, cornice and hipped roof as the north side"
+    },
+    {
+      "name": "North side, for materials and windows",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2000/P6271559.html"
+    }
+  ],
+  "issues": [
+    "The number and spacing of the bays are estimated on every side. No photograph shows this block closely.",
+    "The door follows the mapped path at the south end."
+  ],
+  "lastVerified": "2026-12-25"
+}

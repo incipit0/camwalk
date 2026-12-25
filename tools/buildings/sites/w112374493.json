@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "East end, facing the great plane tree",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0003/P30810587.html",
+      "windows": "The 2003 view shows a dark steel grid of glazing from the ground to the parapet between the ends of the two curved brick walls."
+    },
+    {
+      "name": "South side",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0009/P9062432.html",
+      "windows": "The 6 September 2000 view shows a round brick wall with pairs of pale bands and a narrow glazed link to the range."
+    },
+    {
+      "name": "Interior and window grid",
+      "source": "https://commons.wikimedia.org/wiki/File:Chapel_Fitzwilliam_College_Cambridge_University.jpg",
+      "windows": "Francis Helminski's view of 11 October 2017 shows the pattern of the large window from inside."
+    }
+  ],
+  "issues": [
+    "The north passage was not seen and repeats the south one.",
+    "Heights of the bands and openings are scaled from photographs and may be 0.2 m out."
+  ],
+  "lastVerified": "2026-12-25"
+}

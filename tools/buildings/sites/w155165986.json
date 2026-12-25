@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Murray Edwards College Library",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_New_Hall_library.jpg",
+      "windows": "July 2019, seen from inside: eight barrel shells, tall narrow recesses with rounded heads on both long sides and a low arched window at the end."
+    },
+    {
+      "name": "Terrace side",
+      "source": "https://www.waltersandcohen.com/projects/murray-edwards-college-cambridge",
+      "windows": "The cut-away drawing of 2024 shows full-height brick blocks with one-storey glazed bays between them."
+    }
+  ],
+  "issues": [
+    "No close photograph of the outside was found. Window sizes and the slit windows of the brick blocks are estimates.",
+    "Levels and lengths of the shoulders, the eight shells and the lower north end come from the lidar survey."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Wollaston Lodge",
+      "address": "Wollaston Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Wollaston_Lodge_%26_Margaret_Wileman_Building,_Hughes_Hall.JPG",
+      "windows": "A view uploaded on 13 January 2008 shows brown brick, pairs of white arched sashes on two tall floors above the shrubs, black downpipes and six sash dormers in a steep tiled roof."
+    },
+    {
+      "name": "Roof from the cricket ground",
+      "source": "https://www.geograph.org.uk/photo/2161274",
+      "windows": "The 15 November 2010 view shows the full roof, hipped at both ends, with six dormers, two tall stacks near the ends, a broad stack behind the ridge and a lower wing."
+    },
+    {
+      "name": "Entrances and rear",
+      "source": "https://www.feildenfowles.co.uk/projects/hughes-hall/",
+      "windows": "An undated drawing and aerial view show the arched doorways in both side wings, a lowest row of arched windows and two shaped gables at the rear."
+    }
+  ],
+  "issues": [
+    "The Feilden Fowles drawing mixes present and proposed parts. Planning application 26/03839/FUL is undecided and is not shown.",
+    "Storey heights are scaled from the photographs against the lidar eaves. The lowest windows are known from the drawing and aerial view only.",
+    "Rear and end openings are estimates.",
+    "The map draws the shared wall about one metre west of the middle of the front. The rear gables are set about the middle."
+  ],
+  "lastVerified": "2026-12-25"
+}

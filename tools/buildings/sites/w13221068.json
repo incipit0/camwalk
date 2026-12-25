@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Howard Building north front, Downing College",
+      "address": "Downing College, Regent Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/Category:Downing_College,_Cambridge",
+      "windows": "Centre with Corinthian columns, open pediment over the door and three urns, then two sashed bays and a channelled end bay with a niche on each side, photograph of February 2009"
+    },
+    {
+      "name": "South loggia, east end and roof lanterns",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2000/P6061129.html",
+      "windows": "Loggia of six Doric columns with a balustrade, five tall windows above it, channelled east end with a door, 6 June 2000"
+    },
+    {
+      "name": "Order, doorway and niches",
+      "source": "https://homepages.bluffton.edu/~sullivanm/england/cambridge/downing/"
+    }
+  ],
+  "issues": [
+    "The west end repeats the east end without its door. No photograph shows it.",
+    "Shrubs hide the foot of the north doorway in the photograph. Its steps and lower frame are estimated.",
+    "The loggia stands 2.3 m outside the mapped outline. Its depth is scaled from the photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}

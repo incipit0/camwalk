@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Entopia Building",
+      "address": "1 Regent Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7135391",
+      "windows": "Nine bays of single panes in white reveals over three floors, on the photograph of April 2022. First-floor windows have stone frames and the first, fifth and ninth have cornices. The old door stands in the middle."
+    },
+    {
+      "name": "Entopia Building, Park Terrace",
+      "source": "https://www.architype.co.uk/projects/the-entopia-building",
+      "windows": "The entrance stands in the angle of the lower wing under a stone canopy that carries the name. White round-headed dormers light its roof."
+    }
+  ],
+  "issues": [
+    "Window heights are scaled from the photograph. The survey gives the roof levels and a front wall 2 m behind the railings.",
+    "The north and rear windows, the service door, the forecourt and the exact place of the solar canopy are estimates.",
+    "The photograph of 2017 (geograph 5708977) shows the older glazing bars, which the refit removed."
+  ],
+  "lastVerified": "2026-12-25"
+}

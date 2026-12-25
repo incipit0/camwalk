@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Bateman House, Bateman Street",
+      "source": "https://www.geograph.org.uk/photo/1787039",
+      "windows": "The 11 April 2009 photograph shows five stacks of cream-framed windows, four panes wide, with mauve panels between storeys, black louvres and the car entrance with its barrier."
+    },
+    {
+      "name": "Bateman House, Hills Road",
+      "address": "82 to 88 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/4397280",
+      "windows": "The 17 February 2015 photograph shows wider two-light windows in the same stacks and a glazed ground floor. The building still stood on 21 August 2026 (8416112)."
+    }
+  ],
+  "issues": [
+    "The south front, the rear and the exact form of the Hills Road entrance canopy are estimates.",
+    "The fire stair at the west end follows a 2016 photograph (5511510). Its steps are simplified and no one can climb it.",
+    "Roof and plant levels come from the Environment Agency 1 m survey of 2022."
+  ],
+  "lastVerified": "2026-12-25"
+}

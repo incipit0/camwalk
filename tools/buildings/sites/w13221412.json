@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "North-East Range, Downing College",
+      "address": "Downing College, Regent Street, Cambridge",
+      "source": "https://www.dow.cam.ac.uk/about/downing-college-history/downing-college-timeline",
+      "windows": "Corner block by Herbert Baker with the same three storeys, cornice and tall blocking course as the range beside the chapel. Its roof and stacks follow the lidar survey."
+    }
+  ],
+  "issues": [
+    "The bay spacing, the east side and the low link to the north are estimated.",
+    "The mapped path w134800841 runs through the north-west corner. A plain door marks each end, because no photograph shows the passage."
+  ],
+  "lastVerified": "2026-12-25"
+}

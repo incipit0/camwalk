@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "East Range, Downing College",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp58-61",
+      "windows": "Two storeys of six over six sashes. Eight bays north and south with doors in the third and sixth, five plainer bays between recessed links, 2013 photograph",
+      "address": "Regent Street"
+    },
+    {
+      "name": "Whole quad front with its stacks",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4050446.html"
+    }
+  ],
+  "issues": [
+    "The mapped outline is about 7% longer than the surveyed roofs and lies about 3 m further north. The bays are spread to fit it.",
+    "The brick back, the north end and the yard behind the south block are estimated from lidar. No photograph shows them."
+  ],
+  "lastVerified": "2026-12-25"
+}

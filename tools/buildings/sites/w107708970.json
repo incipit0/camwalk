@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "St Peter's Terrace, street front",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Peter%27s_Terrace,_Trumpington_Street,_Cambridge.jpg",
+      "windows": "The 12 March 2022 view shows the middle porch with its white glazed room, the sashes and balconettes of the northern houses, the area railings, worn flags and granite bollards."
+    },
+    {
+      "name": "South end house",
+      "source": "https://www.geograph.org.uk/photo/7780777",
+      "windows": "The 16 July 2023 view shows the attic windows and the pedimented first-floor window of the end house above the street wall."
+    },
+    {
+      "name": "Porches and chimneys",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4060471.html",
+      "windows": "The view of April 2000 shows the front from the south, with the end porches level with the top of the stucco."
+    },
+    {
+      "name": "Listing",
+      "source": "https://britishlistedbuildings.co.uk/101049122-trumpington-street-see-details-for-further-address-information-cambridge-market-ward",
+      "windows": "Grade II: 21 bays, rusticated stucco ground floor, attics to the end houses alone, three Tuscan porches, the middle one enclosed above."
+    }
+  ],
+  "issues": [
+    "The rear, both flanks and the sash pattern there are estimates. No photograph of them was found.",
+    "The front doors of the fifth and sixth houses from the south follow from symmetry.",
+    "Porches, areas and flights are about half as deep as in life, so that the mapped footway in front stays open.",
+    "The white room is drawn up to the second-floor sill band, as in the 2022 photograph."
+  ],
+  "lastVerified": "2026-12-25"
+}

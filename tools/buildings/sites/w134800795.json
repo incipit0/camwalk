@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "West portico to the quad",
+      "source": "https://commons.wikimedia.org/wiki/File:Downing_College_Master%27s_Lodge_-_geograph.org.uk_-_2885877.jpg",
+      "windows": "Six fluted Ionic columns, two oak doors and a middle opening glazed above its blocked foot, 2011 photograph",
+      "address": "Regent Street"
+    },
+    {
+      "name": "Plan and description",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp58-61"
+    }
+  ],
+  "issues": [
+    "The number of columns on the south portico is uncertain. The listing and the surveyed width of 10 m support four.",
+    "The south and east walls are estimated. They face a private garden."
+  ],
+  "lastVerified": "2026-12-25"
+}

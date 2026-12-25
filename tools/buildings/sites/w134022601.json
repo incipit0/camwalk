@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Kellet Lodge",
+      "address": "Tennis Court Road, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101343654",
+      "windows": "Grade II, about 1825, gault brick and slate. A photograph of 27 October 2013, https://www.geograph.org.uk/photo/3860557, and an undated view on Wikimedia Commons show the light blue shutters, door and pipes, the six over six sashes, both stacks and the low front wall."
+    }
+  ],
+  "issues": [
+    "The north side, the rear, the side windows and the exact place of the second stack are estimates. Heights come from the Environment Agency 1 m survey.",
+    "The current user is not confirmed. The model carries no occupier's sign."
+  ],
+  "lastVerified": "2026-12-25"
+}

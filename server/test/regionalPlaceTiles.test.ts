@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import * as T from 'three'
 import { createServer } from 'vite'
 import type { Marker } from '../../client/src/geo'
+import { region } from '../../client/src/geo/region'
 import { build, Kit } from '../../client/src/three/kit'
 import { placeHomes, places, placeTrees, placeWays } from '../../client/src/three/regional/places'
 
@@ -35,7 +36,14 @@ test('Tiles draw every ground, street, home and tree of a place', async (t) => {
       ribbon: place.ribbon && ((_, f) => void drawn.add(f.id)),
       homes: Object.fromEntries(Object.keys(place.homes ?? {}).map((id) => [id, () => void drawn.add(id)])),
     })
-  for (const district of regionalDistricts) if (district.near(-1840, -1700, 2000)) district.paint(new Kit())
+  const homes = new Map(region.buildings.map((f) => [f.id, f.points[0]]))
+  const spots = [...places.values()].flatMap(({ bounds: b, homes: own = [], ways = [] }) => [
+    ...(b ? [[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]] : []),
+    ...own.map((id) => homes.get(id)!),
+    ...region.roads.filter((f) => ways.includes(f.id)).map((f) => f.points[0]),
+  ])
+  for (const district of regionalDistricts)
+    if (spots.some(([x, z]) => district.near(x, z, 200))) district.paint(new Kit())
   const missing = [
     ...[...places].filter(([, { bounds }]) => bounds).map(([name]) => name),
     // The ground of a place can cover a way in one piece.
@@ -68,6 +76,7 @@ test('The bounds of a place fit its painted ground', async (t) => {
   const canvas = { width: 1, height: 1, getContext: () => pen }
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => canvas } })
   t.after(() => Reflect.deleteProperty(globalThis, 'document'))
+  const loose: string[] = []
   for (const [name, { bounds }] of places) {
     if (!bounds) continue
     const { default: place } = await import(`../../client/src/three/regional/places/${name}.ts`)
@@ -78,11 +87,10 @@ test('The bounds of a place fit its painted ground', async (t) => {
     )
     // A ground outside them appears late. Loose ones keep it in memory for too long.
     const gaps = [min.x - bounds[0], min.z - bounds[1], bounds[2] - max.x, bounds[3] - max.z]
-    assert.ok(
-      gaps.every((gap) => gap >= 0 && gap < 4),
-      `${name} covers ${[min.x, min.z, max.x, max.z].map((v) => v.toFixed(1)).join(', ')}`
-    )
+    if (!gaps.every((gap) => gap >= 0 && gap < 4))
+      loose.push(`${name} covers ${[min.x, min.z, max.x, max.z].map((v) => v.toFixed(1)).join(', ')}`)
   }
+  assert.deepEqual(loose, [])
 })
 
 // Two finishes at one height flicker, e.g. the square w164348387 and the paths

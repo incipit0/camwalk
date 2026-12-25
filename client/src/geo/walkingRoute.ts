@@ -973,6 +973,29 @@ function grid() {
     false,
     'fitted'
   )
+  // These lines keep to the middle of gaps of about 1.3 m between mapped
+  // buildings: w1263787527 beside Young's Court, and w147495445 from
+  // St Andrew's Street to Downing Place.
+  for (const line of [
+    [
+      [536, 114.9],
+      [544.8, 121.05],
+      [549.7, 124.4],
+      [552.9, 126.4],
+      [556.4, 130.9],
+      [560.5, 134.7],
+    ],
+    [
+      [449.5, 122.8],
+      [438.8, 127.95],
+      [428.1, 133.5],
+      [417.4, 139.05],
+      [415.4, 140.2],
+      [413.3, 143.5],
+      [410.4, 145.6],
+    ],
+  ] satisfies Vec2[][])
+    stroke(line, 1, false, 'fitted')
   // The Westcott House courts are reached behind All Saints’ Church. The gap
   // there is about 1.6 m wide and runs at an angle to the grid.
   stroke(

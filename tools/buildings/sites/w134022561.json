@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "The Henry Wellcome Building",
+      "address": "Fitzwilliam Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6887685",
+      "windows": "The 6 June 2021 view along the street shows pale brick with a shadow line above the ground floor, another below the parapet, and four narrow deep slots. A large window near the street corner looks over the roof of No. 12."
+    },
+    {
+      "name": "Court side and glazed end",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2006/P22717445.html",
+      "windows": "The 27 February 2006 view through the gate shows square and slot windows at several levels with dark metal frames, and a full-height glazed bay with the entrance doors across the end of the court."
+    },
+    {
+      "name": "Use, architect and date",
+      "source": "https://www.cam.ac.uk/news/mapping-human-history",
+      "windows": "The University article of 16 June 2005 reports the topping out of the building by Sheppard Robson for the Leverhulme Centre for Human Evolutionary Studies. It describes no windows."
+    }
+  ],
+  "issues": [
+    "Openings are scaled from two oblique photographs against the mapped walls.",
+    "Roof levels of 10.8, 14.4 and 16.6 m come from 1 m lidar. The outline of the rooftop plant is approximate.",
+    "No photograph shows the rear, the east side or the west part of the court end. Their windows are estimates.",
+    "No source seen here gives the opening date."
+  ],
+  "lastVerified": "2026-12-25"
+}

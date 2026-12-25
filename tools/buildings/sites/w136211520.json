@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "Trumpington Street front",
+      "address": "1-5 Scroope Terrace, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7780771",
+      "windows": "The 2023 view of Nos 1 and 2 shows six over six white sashes in three storeys, an iron balcony at every first floor window, flat hoods in the northern houses only, a cream porch with a dark door and the name plate at the corner."
+    },
+    {
+      "name": "Whole row",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7725422",
+      "windows": "The 2023 view shows the front doors of Nos 5 to 2 at every third bay, the ramp and railings, and one stack above each party wall."
+    },
+    {
+      "name": "North end",
+      "source": "https://www.geograph.org.uk/photo/709236",
+      "windows": "The 2008 view shows a blank gault side wall with the cornice returned, the porch and a taller brick stub with one small window behind it."
+    },
+    {
+      "name": "Listing",
+      "source": "https://britishlistedbuildings.co.uk/101049092",
+      "windows": "Gault brick, rusticated render, four-panelled doors with square lights, iron balconies, slate roofs behind a parapet, and varied rear wings."
+    }
+  ],
+  "issues": [
+    "Roof and wing heights come from the 1 m survey, measured from the street. The ground beside the walls is lower there because of the basement areas, which the game leaves out.",
+    "Storey heights are scaled from the photographs.",
+    "Windows, dormers and roofs at the back are estimates from the 2009 view of the neighbouring hotel."
+  ],
+  "lastVerified": "2026-12-25"
+}

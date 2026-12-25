@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Green Lane, staircases K to P",
+      "address": "Wychfield, Storey's Way, Cambridge",
+      "source": "https://www.trinhall.cam.ac.uk/about/gardens/wychfield"
+    },
+    {
+      "name": "Storey's Way",
+      "source": "https://www.geograph.org.uk/photo/8293021",
+      "windows": "The 9 April 2026 view through the gate shows the brick gable, tiled roof, grey dormers, ridge vents and the first bays on the garden side."
+    },
+    {
+      "name": "Garden side",
+      "source": "https://www.geograph.org.uk/photo/5841124",
+      "windows": "The 13 July 2018 view shows glazed and oak bays with pale fins above beds and flagged paths."
+    }
+  ],
+  "issues": [
+    "Planning report C/03/1349 of 2004 proposes clay tile, mixed brick, oak cladding, painted render and terne coated steel. Photographs from 2007 to 2026 agree.",
+    "Bay positions are read from photographs and the December 2019 lidar. They are less certain towards the north end.",
+    "The roof is set on the mapped outline. The lidar lies about 1.5 m further east.",
+    "The outer long side was only seen at an angle and the north gable not at all. Their windows are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

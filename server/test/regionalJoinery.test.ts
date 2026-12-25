@@ -60,7 +60,6 @@ test('The shallow shop stock rests on a shelf even in a wide return window', () 
 
 test('Studied corners keep their original second entrance and replace the photographed room', () => {
   for (const [id, edge] of [
-    ['w134913964', 0],
     ['w972913154', 5],
     ['w1037936462', 0],
   ] as const) {

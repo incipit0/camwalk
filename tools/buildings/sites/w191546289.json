@@ -1,0 +1,33 @@
+{
+  "frontages": [
+    {
+      "name": "The Hobson",
+      "address": "St Andrew’s Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7199943",
+      "windows": "Paired round-headed leaded lights on the ground floor, tall two-storey stone frames above, a shallow bow of five lights over the arched door, and pedimented dormers behind a pierced balustrade."
+    },
+    {
+      "name": "Police door",
+      "source": "https://www.geograph.org.uk/photo/1784630",
+      "windows": "Two leaves of small raised panels under a spoked fanlight, between columns, with POLICE on the lintel and the city arms above."
+    },
+    {
+      "name": "Listing",
+      "source": "https://britishlistedbuildings.co.uk/101068682-former-police-station-cambridge-market-ward"
+    },
+    {
+      "name": "Conversion to a hotel",
+      "source": "https://democracy.cambridge.gov.uk/documents/s46352/181877LBC%20-%20Report.pdf",
+      "windows": "Approves a wide glazed opening in the two south bays."
+    },
+    {
+      "name": "Opening on 10 November 2025",
+      "source": "https://www.hospitalitynet.org/announcement/41013367.html"
+    }
+  ],
+  "issues": [
+    "No photograph of the front after the opening was found. The glazed screen and its lettering are estimates.",
+    "The end stacks, the brick return and the rear wall are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

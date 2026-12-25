@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "51 Hills Road",
+      "address": "51 Hills Road, Cambridge",
+      "source": "https://www.gortscott.com/projects/51-hills-road",
+      "windows": "Photographs of the offices completed in 2015 show three street windows in splayed white frames, two storeys of five deep-set windows in grey brick, a white storey with four wide windows between fins, and open-topped brick chimneys."
+    },
+    {
+      "name": "Side view from Hills Road",
+      "source": "https://www.geograph.org.uk/photo/7836269",
+      "windows": "The July 2023 view shows the same brick, white top storey and chimneys."
+    }
+  ],
+  "issues": [
+    "Volumes and roof heights follow 1 m lidar from 2022. Sill levels are estimated from photographs.",
+    "The east and north sides, the store in the court and its paving are estimates.",
+    "The occupier is unnamed because no photograph from 2025 or later shows one.",
+    "Two birches in the court are left out because they stand inside the mapped outline."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -15,7 +15,6 @@ export default {
   // Untouched openings on the approaches to Mill Road and Hooper
   // Street, including the short views along the cross streets.
   joinery: [
-    'w134913964',
     'w860363268',
     'w860363269',
     'w860363270',

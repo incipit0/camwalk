@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Gurdon Institute, entrance front",
+      "address": "Tennis Court Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2004/P71915831.html",
+      "windows": "The view of July 2004 shows a broad flight between buff brick parapets, glazed doors under a green glass canopy, and grey panels between brick bays."
+    },
+    {
+      "name": "Shared design with the Sanger Building",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4060484.html",
+      "windows": "The range and gable beside it set the pattern for the sides without a photograph."
+    }
+  ],
+  "issues": [
+    "The west, south and north sides have no close photograph. They repeat the Sanger Building at the mapped lengths.",
+    "The flight is shallower than in life, so that it stops short of the mapped ramp and steps.",
+    "The view dates from 2004. Later changes to the entrance are unknown."
+  ],
+  "lastVerified": "2026-12-25"
+}

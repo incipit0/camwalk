@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Front to Mill Road",
+      "address": "119 Mill Road",
+      "source": "https://pactcambridge.org/wp-content/uploads/17_2245_FUL-TOWNSCAPE_AND_VIEWS_ASSESSMENT-2264815.pdf"
+    },
+    {
+      "name": "East side",
+      "source": "https://www.rocktownsend.co.uk/residential-projects/phase-2-mill-road-cambridge"
+    },
+    {
+      "name": "Current school",
+      "address": "119 Mill Road",
+      "source": "https://reports.ofsted.gov.uk/provider/46/149596"
+    }
+  ],
+  "issues": [
+    "The front was last seen in views of 2017 and about 2021.",
+    "Ground-floor openings of the cottages and the side towards the library are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}
