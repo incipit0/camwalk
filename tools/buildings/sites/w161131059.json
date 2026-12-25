@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "New Court Passage, Emmanuel College",
+      "address": "Emmanuel College, Emmanuel Street",
+      "source": "https://www.geograph.org.uk/photo/7818077",
+      "windows": "N Chadwick’s 2023 view shows the stepped street end, sunk brick panels and first buttress. The architects’ photographs of the Queen’s Building show the buttressed courtyard wall, round-headed openings and slate roof about 1995. https://hopkins.co.uk/projects/education/queens-building-emmanuel-college-cambridge/ https://www.geograph.org.uk/photo/4926364 https://www.geograph.org.uk/photo/5553483 The September 2000 view shows the two-storey link, round arch, label and lantern facing New Court. https://cambridge2000.com/cambridge2000/html/0009/P9042335.html RCHME (1959) mentions a low addition north of the old chapel that incorporates an earlier screen wall. https://www.british-history.ac.uk/rchme/cambs/node/108019"
+    }
+  ],
+  "issues": [
+    "No architect or date was found for the masonry seen today. It appears complete in photographs published with the Queen’s Building of 1995.",
+    "Heights combine the Environment Agency composite surface with photographs. Opening and buttress spacing is estimated to about half a metre, apart from the tall arch, which follows the mapped path to the Queen’s Building.",
+    "The wall towards the street garden is hidden by trees in every photograph and is left plain. The steps down to the subway are not modelled.",
+    "The footprint is solid in the walk. The two arches show the passage inside but there is no way through to New Court."
+  ]
+}
