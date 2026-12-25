@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Wesley House Chapel",
+      "address": "Chapel, West Court, Jesus Lane, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1416617",
+      "windows": "The list entry describes Maurice Webb’s college of 1925 to 1930 and the chapel’s canted window, inscribed door, turrets and canted sanctuary. Peter Cook’s 2017 court view shows the west front beside the Gutteridge Building. https://www.cowpergriffith.co.uk/wesley-college/"
+    }
+  ],
+  "issues": [
+    "Heights on the west front are scaled from an oblique photograph. The apse windows and the low side roofs are estimates.",
+    "The court has no open route yet, so the review camera looks at the east end. Move it to the west front at [304.5, -538.5] once the gate passage opens."
+  ]
+}

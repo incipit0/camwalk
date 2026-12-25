@@ -1319,8 +1319,8 @@ function argylePair(k: Kit, site: Feature) {
   })
 }
 
-// Levels above the bare ground. Those of the pavements and the road match the next author's
-// lengths of both side streets.
+// Levels above the bare ground. Those of the pavements and the road match the
+// rest of both side streets.
 const path = 0.018,
   tar = -0.01,
   court = -0.004,
@@ -1337,7 +1337,7 @@ const bend = ([s, r]: Vec2, size: number, across: 1 | -1): Vec2[] =>
     const t = ((i + 0.5) * Math.PI) / 12
     return [s - size * Math.cos(t), r - across * size * Math.sin(t)]
   })
-/** Both kerbs of each mouth, from Mill Road to the join with the next author's street. */
+/** Both kerbs of each mouth, from Mill Road to the join with the rest of the street. */
 const kerbs = {
   campbellWest: [
     ...on(campbell, [[2.86, 5.84], [2.92, 4.4], ...bend([5.45, 4.4], 2.5, 1), [5.45, 1.9], [12.4, 1.9]]),
@@ -1545,11 +1545,7 @@ function* mouths(k: Kit) {
     doubleYellow(k, [...inner(cw, 2), ...beyond(onward, [3, 2], [4, 2])], 1)
     doubleYellow(k, [...inner(ce, 2), ...beyond(onward, [3, -3.2], [4, -3.2])], -1)
     doubleYellow(k, [...inner(sw, 2), ...beyond(stock, [110, -1.45], [106, -1.45])], 1)
-    doubleYellow(
-      k,
-      [...inner(se, 2), ...beyond(stock, [112, 2.95], [110, 2.8], [107, 2.15], [106, 2.075])],
-      -1
-    )
+    doubleYellow(k, [...inner(se, 2), ...beyond(stock, [112, 2.95], [110, 2.8], [107, 2.15], [106, 2.075])], -1)
   })
   yield
   terrain(k, () => {

@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Coleridge Community College Auditorium",
+      "address": "Coleridge Community College, Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://cambridge2000.com/cambridge2000/html/2014/P41564278e.html",
+      "windows": "Cambridge 2000 dates the Auditorium and the adjoining Arts and Music Building to 2010–2011 and names Mouchel as the architect. Its view of 15 April 2014 shows the great window, the porch, the boarded stair and the west side. Hugh Venables’ view of 17 November 2012 from across the field shows the high windows of the long range, the raised hall, the curved canopy and the tall grey doors. https://www.geograph.org.uk/photo/3229217"
+    }
+  ],
+  "issues": [
+    "Roof planes and heights follow the survey of 11 December 2019. The openings are placed by eye from the two views. The wall under the canopy, the east end and most of the west end of the long range are estimates.",
+    "The ramp, steps and railings by the porch, and the fence and floodlights of the games court, are not modelled."
+  ]
+}

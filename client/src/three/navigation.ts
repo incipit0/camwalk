@@ -6,6 +6,7 @@ import {
   mapDirectory,
   destinations,
   distance,
+  enclosedGround,
   inCity,
   snapDestination,
   walkingRoute,
@@ -236,9 +237,17 @@ export function safeLanding(
     return fallback
   }
   const exact = nearby(approach)
-  if (exact) return exact
+  // The closest ground to a pin on a building or a wall can be a yard with no
+  // way out. Land on the street side instead. An open pin stays where it is,
+  // and a friend inside the yard is still joined there.
+  const yard =
+    exact &&
+    referenceY === undefined &&
+    distance([exact.x, exact.z], approach) > 0.001 &&
+    enclosedGround([exact.x, exact.z])
+  if (exact && !yard) return exact
   const snapped = snapDestination(approach)
-  if (snapped) return nearby(snapped)
+  return (snapped && nearby(snapped)) || exact
 }
 
 // Advance along the same path drawn by the map. Steering only supplies a

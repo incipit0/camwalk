@@ -21,14 +21,23 @@ const doors = ['#264b4b', '#7b3730', '#2a3748', '#486052', '#ddd5bf', '#4b3935',
 
 // Keys are survey vertices by identity, as in the frontage search. Only a
 // complete coincident edge counts. Leave alleys and offset returns open.
-export function sharedBuildingWalls(buildings: Feature[]) {
+// A model can be lower or stand clear of its outline, so a wall against one is
+// not shared. `beside` collects every wall with a neighbour, modelled or not.
+export function sharedBuildingWalls(
+  buildings: Feature[],
+  modelled?: (id: string) => boolean,
+  beside?: WeakSet<Vec2>
+) {
   const shared = new WeakSet<Vec2>()
+  const theirs = new Set<Vec2>()
   // The regional decoder works in decimetres. Pack each vertex into one
   // integer to avoid formatting several hundred thousand decimal strings.
   const key = ([x, z]: Vec2) => Math.round(x * 10) * 1_000_000 + Math.round(z * 10)
   const edges = new Map<number, Map<number, Vec2>>()
-  for (const { points } of buildings) {
+  for (const { id, points } of buildings) {
+    const model = modelled?.(id)
     for (const [i, a] of points.entries()) {
+      if (model) theirs.add(a)
       const b = points[(i + 1) % points.length]
       const u = key(a),
         v = key(b)
@@ -40,10 +49,13 @@ export function sharedBuildingWalls(buildings: Feature[]) {
         edges.set(first, ends)
       }
       const other = ends.get(last)
-      if (other) {
+      if (other && !model && !theirs.has(other)) {
         shared.add(a)
         shared.add(other)
-      } else ends.set(last, a)
+      }
+      if (other) for (const wall of [a, other]) if (!theirs.has(wall)) beside?.add(wall)
+      // Keep a plain wall where a third outline runs along the same edge.
+      if (!other || theirs.has(other)) ends.set(last, a)
     }
   }
   return shared

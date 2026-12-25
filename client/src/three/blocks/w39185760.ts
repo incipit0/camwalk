@@ -10,7 +10,7 @@ import type { BuildingDetail } from './types'
 // North front, undercroft and stair tower: Geograph 1615929, 19 February 2009, and 1162697,
 // 23 December 2008, both by Mr Addlepated, Geograph 1262732, Rich Tea, 18 April 2009, and
 // Wikimedia Commons "Hughs Hall at Fenner's Field ground 02", Acabashi, 27 June 2019.
-// http://www.cambridge2000.com/
+// https://www.cambridge2000.com/cambridge2000/html/2004/PA2616929.html
 // https://www.geograph.org.uk/photo/1615929
 // https://www.geograph.org.uk/photo/1262732
 // Roof levels: Environment Agency 1 m lidar. The map fits two arcs about one centre, so

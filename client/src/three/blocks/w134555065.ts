@@ -11,7 +11,7 @@ import type { BuildingDetail } from './types'
 // Park front from the play area, 25 August 2020: https://www.geograph.org.uk/photo/8159992
 // Stair bay, bows and boundary at close range, 27 April 2020: https://www.geograph.org.uk/photo/6456033
 // "Four storey blocks of flats in an Art Deco style", Kite appraisal, 2014:
-//   https://www.greatercambridgeplanning.org/media/zjzh4vxb
+//   https://www.greatercambridgeplanning.org/media/zjzh4vxb/the-kite-conservation-area-appraisal.pdf
 // Outline: OpenStreetMap. Heights and the order of the parts: Environment Agency 1 m lidar.
 // The bows south of the tall centre, the north wing, the court side and the closed
 // archway are estimated from the parts that the photographs show.

@@ -28,7 +28,7 @@ import { gardenLine } from './plans/gwydirShops'
 // Nos 83 to 97 Mill Road, north side, up to the Gwydir Street lights.
 // Fronts, colours and shopfronts: Mark Skipper's sketchbook, 22 July 2021, in
 // Mill Road North Side, Capturing Cambridge (CC BY-NC-SA 4.0), pages N23 to N25.
-// https://capturingcambridge.org/mill-road-area/mill-road/
+// https://capturingcambridge.org/projects/mill-road-area/mill-road/
 // Outlines: OpenStreetMap. Eaves and ridges: Environment Agency 1 m lidar.
 // Garden wall of No. 97: Keith Edkins, 2008, https://www.geograph.org.uk/photo/664222
 // Estimated: storey heights, window sizes, all rear and yard walls, the goods

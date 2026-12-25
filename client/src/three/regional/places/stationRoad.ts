@@ -53,7 +53,7 @@ import { on, roadEnd } from './plans/stationRoad'
 // Tenison Road refuges: photographs in the same plans and Capturing Cambridge,
 // 1 October 2026. Posts, dashes, symbols and patches are placed by estimate.
 // https://democracy.cambridge.gov.uk/documents/s71678/4%20Feb%20Committee%20Plans%20Pack.pdf
-// https://capturingcambridge.org/petersfield/station-road/
+// https://capturingcambridge.org/projects/petersfield/station-road/
 //
 // The mapped path on the south side runs up to 0.9 m inside the real kerb, so
 // kerbs and paving stay within 2 cm of the ground there.

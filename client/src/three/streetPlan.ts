@@ -11,16 +11,28 @@ import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
 import { openRings } from './regional/openings'
 import { sidgwickWall } from './regional/sidgwickWall'
+import { coleridgeFurniture } from './regional/coleridgePlan'
+import { vergeTrunks } from './regional/vergePlan'
 import { gardenEdges } from './regional/terracePlan'
+import { homeEdges } from './regional/homePlan'
+import { millVineryEdges } from './regional/millVineryEdges'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
+import { openGround } from './regional/estatePlan'
 import { fitzBoundary } from './regional/fitzBoundary'
+import { hobartEdges } from './regional/hobartEdges'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
+import { regionalWalls } from './regional/regionalWalls'
+import { lichfieldFurniture } from './regional/lichfieldPlan'
+import { vineryEdges } from './regional/vineryPlan'
 import { city, type Feature, type Vec2 } from '../geo'
 import { region } from '../geo/region'
 import { xuZhimo } from '../geo/xuZhimo'
 import { target, type Place } from './layout'
+import { length, nearest, roadWidth, yawOf } from './roadPlan'
+
+export { gateAxis, gatePavement, length, nearest, roadWidth, yawOf } from './roadPlan'
 
 export const marketRoofs = city.buildings.filter((b) => b.tags.building === 'roof' && b.id.startsWith('w400'))
 export const buildings = city.buildings.filter(
@@ -162,87 +174,6 @@ export const streetAxes = city.roads.map((f): Feature => {
     }
   return f
 })
-export function roadWidth({ id, tags }: Feature) {
-  // Keep a footway between the narrow lane and the mapped churchyard rail.
-  if (id === 'w3993082') return 3.08
-  // The tagged width includes footways through the Trumpington junction.
-  if (id === 'w3993100') return 7.04
-  if (id === 'w365877271') return 3.05
-  // Both pavements on Magdalene Bridge lack bridge tags. Use the
-  // combined span for landings and cuts in the Cam bank walls.
-  if (id === 'w3992971') return 9.24
-  // Thornton Road and St Margaret's Road, from kerb to kerb in the intensity
-  // of the Environment Agency lidar flown in December 2019 and February 2023.
-  if (id === 'w4076056') return 6.5
-  if (id === 'w4076061') return 5.4
-  if (tags.bridge) {
-    const widths: Record<string, number> = {
-      "King's College Bridge": 5.24,
-      'Clare Bridge': 5.8,
-      'Trinity Bridge': 4.3,
-      'Garret Hostel Lane Bridge': 3.8,
-      // Clear band between parapets in the regional 1 m DSM profiles.
-      'Wren Bridge': 3.7,
-    }
-    if (widths[tags.name]) return widths[tags.name]
-  }
-  const explicit = Number.parseFloat(tags.width)
-  if (explicit > 0 && explicit < 15) return explicit
-  switch (tags.highway) {
-    case 'pedestrian':
-      return 5
-    case 'residential':
-    case 'living_street':
-    case 'unclassified':
-    case 'tertiary':
-      return 5.9
-    case 'motorway':
-    case 'trunk':
-      return 10
-    case 'motorway_link':
-    case 'trunk_link':
-    case 'primary_link':
-    case 'secondary_link':
-      return 5
-    case 'secondary':
-      return 7
-    case 'primary':
-      return 8
-    case 'cycleway':
-      return 2.9
-    case 'service':
-      return 3.6
-    default:
-      return tags.name === 'Mathematical Bridge' ? 2.8 : 1.64
-  }
-}
-export const length = ([x, z]: Vec2, [a, b]: Vec2) => Math.hypot(x - a, z - b)
-
-// The bus gate is a single carriageway which widens around a short central
-// refuge. The two mapped lane axes share endpoints. Their inner kerbs would
-// otherwise turn into long spikes as the lanes merge. Use the midpoint of
-// each opposing pair and estimate 2 m from each axis to its outside kerb.
-// Keep both original axes for navigation, the U1 route and street queries.
-const roadPoints = (id: string) => city.roads.find((f) => f.id === id)!.points
-const toQueensRoad = roadPoints('w53662296')
-const gateWidths = new Map<Vec2, number>()
-export const gateAxis = roadPoints('w53662295').map((p, i) => {
-  const q = toQueensRoad.at(-1 - i)!
-  const centre: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
-  gateWidths.set(centre, Math.max(5.9, length(p, q) + 4))
-  return centre
-})
-export const gatePavement = { left: 1.88, right: 2.33, widths: gateWidths }
-
-export function yawOf([x, z]: Vec2, [a, b]: Vec2) {
-  return Math.atan2(z - b, a - x)
-}
-export function nearest(x: number, z: number, a: Vec2, b: Vec2) {
-  const dx = b[0] - a[0],
-    dz = b[1] - a[1]
-  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
-  return (x - a[0] - dx * t) ** 2 + (z - a[1] - dz * t) ** 2
-}
 // Disregard intermediate survey points on straight runs when laying out bays.
 // Retain the original survey for the roof and wall footprint.
 export function facadeRing(points: Vec2[], tolerance = 0.06, lower?: Vec2[]) {
@@ -270,6 +201,8 @@ function inside(x: number, z: number, loop: Vec2[], r: number) {
 export function occupies(x: number, z: number, f: Feature, r = 0) {
   const walk = walks[f.id]
   if (walk) return inside(x, z, walk.lower, r)
+  const open = openGround.get(f)
+  if (open) return open.solid.some((ring) => inside(x, z, ring, r))
   if (f.id === gibbsId && Math.abs(offset(x, z)) < gateRadius - 0.174 - r) return false
   if (f.id === 'w164708972' && Math.abs(z + 38.375 + 0.108 * (x + 17.705)) < 1.68 - r) return false
   if (stationPiers.get(f)?.some((ring) => inside(x, z, ring, r))) return true
@@ -321,15 +254,31 @@ export const regionalFurniture = [
   ...trunks,
   ...stationFurniture,
   ...gardenEdges,
+  ...homeEdges,
   ...sidgwickWall,
+  ...coleridgeFurniture,
+  ...vergeTrunks,
   ...parkingGuards,
   ...homertonRails,
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
+  ...regionalWalls,
+  ...lichfieldFurniture,
+  ...millVineryEdges,
+  ...hobartEdges,
+  ...vineryEdges,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
+  thinWalls = cells([
+    ...regionalWalls,
+    ...homeEdges,
+    ...lichfieldFurniture,
+    ...millVineryEdges,
+    ...hobartEdges,
+    ...vineryEdges,
+  ]),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),
@@ -342,6 +291,37 @@ const levels = new Map(parkingGuards.flatMap((f) => ('level' in f && f.level ? [
 function onLevel({ id }: Feature, x: number, z: number, feet?: number) {
   const level = levels.get(id)
   return !level || feet === undefined || feet > terrainHeight(x, z) + 1.5 === (level === 'deck')
+}
+
+/** Whether one of the newer garden walls or railings stands close by. */
+export const besideWall = ([x, z]: Vec2) => thinWalls(x, z) !== undefined
+/** Whether a short straight step cuts through a garden wall or railing. A span
+ * that already holds the start does not count. */
+export function crossesWall(from: Vec2, to: Vec2) {
+  // The planner asks this for each step beside a gate, so nothing is copied here.
+  const a = thinWalls(...from),
+    b = thinWalls((from[0] + to[0]) / 2, (from[1] + to[1]) / 2),
+    c = thinWalls(...to)
+  const cut = (f: Feature) => cutsRing(from, to, f.points) && !inside(...from, f.points, 0)
+  return !!(a?.some(cut) || (b !== a && b?.some(cut)) || (c !== a && c !== b && c?.some(cut)))
+}
+function cutsRing([x, z]: Vec2, [u, v]: Vec2, ring: Vec2[]) {
+  const dx = u - x,
+    dz = v - z
+  let [px, pz] = ring[ring.length - 1]
+  let left = dx * (pz - z) - dz * (px - x) > 0
+  for (const [qx, qz] of ring) {
+    const now = dx * (qz - z) - dz * (qx - x) > 0
+    if (now !== left) {
+      const ex = qx - px,
+        ez = qz - pz
+      if (ex * (z - pz) - ez * (x - px) > 0 !== ex * (v - pz) - ez * (u - px) > 0) return true
+      left = now
+    }
+    px = qx
+    pz = qz
+  }
+  return false
 }
 
 // The outside face of these spans points towards the public footway.

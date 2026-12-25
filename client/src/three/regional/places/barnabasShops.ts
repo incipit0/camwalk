@@ -35,7 +35,7 @@ import { pave, sheet, stack, type P3 } from '../placeParts'
 // Nos 104 to 110 up to Devonshire Road.
 // Fronts and colours: Mark Skipper's sketchbook, 27 to 29 June 2021, in Mill Road
 // South Side, Capturing Cambridge (CC BY-NC-SA 4.0), pages S67 to S73.
-// https://capturingcambridge.org/mill-road-area/mill-road/
+// https://capturingcambridge.org/projects/mill-road-area/mill-road/
 // No. 108: photograph on its Capturing Cambridge page, file dated 12 November
 // 2026. It shows the shop name, the only one used here.
 // https://capturingcambridge.org/mill-road-area/mill-road/108-mill-road/

@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Westcott House Hall",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1331855",
+      "windows": "The Old Court lawn view of September 2007 shows the parapeted south bay, clustered octagonal chimneys, low tiled eaves and second bay. The June 1992 court view shows the canted bay’s brick foot, moulded sill and transomed lights. https://commons.wikimedia.org/wiki/File:Westcott_House_Old_Court_Lawn.JPG https://commons.wikimedia.org/wiki/File:Westcott_House_quad,_Cambridge.jpg https://www.geograph.org.uk/photo/524901"
+    }
+  ],
+  "issues": [
+    "The west side is not in any photograph found. Its windows are estimates, as are the number of lights in each bay, the garden doorway and the flat link to Block H.",
+    "The ridge and eaves follow the 2019 lidar."
+  ]
+}

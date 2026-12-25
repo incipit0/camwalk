@@ -12,7 +12,7 @@ import plan, { cars, centenary, domes, lamp, lantern, lodge, road, seat } from '
 // Chancellors Court at Hughes Hall, 1992, by Shillam and Smith, with the walls, trees and
 // parking of Wollaston Road and the ground round Wollaston Lodge.
 // Block A, path, bench, lantern and clipped shrubs: Cambridge 2000, 13 February 2004.
-// https://www.cambridge2000.com/cambridge2000/html/0002/P21313849.html
+// https://www.cambridge2000.com/cambridge2000/html/2004/P21313849.html
 // Block D, roofs, forecourt of the lodge and parking: undated aerial photograph and plan by
 // Feilden Fowles. https://www.feildenfowles.co.uk/projects/hughes-hall/
 // Road and shrubs in front of the lodge, 13 January 2008:

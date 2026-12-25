@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Selwyn College Hall steps",
+      "address": "Selwyn College, Grange Road, Cambridge CB3 9DQ",
+      "source": "https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff_(crop_Hall).jpg",
+      "windows": "No windows. The 2014 view shows two flights rising to a landing, the stone balustrades, ball finials and the carved panel with three apples and a tun. The 1996 view confirms the piers and the third flight to the door. https://www.geograph.org.uk/photo/1435190 The college history explains the panel as the initials and rebus of Richard Appleton, Master from 1907 to 1909. https://www.sel.cam.ac.uk/sites/default/files/assets/about/history/Selwyn-1882-1973.pdf"
+    }
+  ],
+  "issues": [
+    "The mapped outline covers only the third flight. The two side flights follow step ways w138996705 and w138996710. The landing height of 2.1 m, the door level of 3.06 m and the number of steps are estimates scaled from the photographs.",
+    "The stair is drawn but cannot be climbed. Walking up it needs the shared surface and collision code."
+  ]
+}

@@ -68,7 +68,7 @@ function stopFlag(k: Kit) {
 // EIIR pillar n449846724, outside No. 34. The collection notice is
 // represented by its frame, without inventing service times.
 // https://www.zoopla.co.uk/to-rent/details/65290219/
-function letterBox(k: Kit) {
+export function letterBox(k: Kit, cipher = true) {
   const red = 'metal:#ae3026'
   k.cyl(0, 0.177, 0, 0.242, 0.257, 0.359, iron, 18)
   k.cyl(0, 0.811, 0, 0.233, 0.233, 0.982, red, 18)
@@ -79,7 +79,7 @@ function letterBox(k: Kit) {
   k.box(0, 1.132, 0.227, 0.29, 0.037, 0.096, red)
   k.box(0, 0.863, 0.231, 0.151, 0.201, 0.021, '#eadbba')
   for (let i = 0; i < 5; i++) k.box(0, 0.918 - i * 0.028, 0.243, 0.115, 0.007, 0.003, '#685b53')
-  k.sign(0, 0.608, 0.237, 0.141, 0.086, 'E Ⅱ R', '#ad3026', '#df9175', 0, { height: 0.811 })
+  if (cipher) k.sign(0, 0.608, 0.237, 0.141, 0.086, 'E Ⅱ R', '#ad3026', '#df9175', 0, { height: 0.811 })
 }
 
 function hoop(k: Kit) {

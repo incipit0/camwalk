@@ -25,7 +25,7 @@ import {
 // Nos 9 to 29 Station Road, their shared drive, wall and gardens, and the range behind No. 7.
 // Villas of about 1874: New Town and Glisson Road Conservation Area Appraisal, 2012.
 // Ridges, eaves, stacks, trees and ground: Environment Agency 1 m lidar, 11 December 2019.
-// Fronts: photographs of 2016 and 2017 on capturingcambridge.org/petersfield/station-road.
+// Fronts: photographs of 2016 and 2017 on capturingcambridge.org/projects/petersfield/station-road.
 // Nos 27 and 29, the corner wall and the exit: photographs there dated 1 October 2026.
 // Drive, planted beds, wall and openings: the surveyed site plan in the plans pack for
 // 25/04039/FUL, Cambridge City Council, 4 February 2026. The wall stands about 0.6 m north

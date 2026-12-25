@@ -3,7 +3,7 @@ import type { BuildingDetail } from './types'
 
 // 50/60 Station Road by Grimshaw, completed in April 2019.
 // Fronts, colonnade, link, pod and lettering: architect's photographs,
-// https://grimshaw.global/projects/
+// https://grimshaw.global/projects/workplace/50-60-station-road/
 // Side towards Warren Close, July 2023: https://www.geograph.org.uk/photo/7563754
 // East side and the low yard building, 2025: https://www.geograph.org.uk/photo/8010124
 // Parapets and plant: Environment Agency 1 m lidar, December 2019.

@@ -26,7 +26,7 @@ import type { BuildingDetail, Elevation } from './types'
 // Shopfront, awning, flank and signs: Capturing Cambridge, view of 1 October
 // 2026. Heights: Environment Agency 1 m lidar, 11 December 2019. The rear and
 // the goods in the window are estimates.
-// https://capturingcambridge.org/petersfield/station-road/
+// https://capturingcambridge.org/petersfield/station-road/7-station-road-leicester-house/
 const timber = '#e6e3d9',
   navy = '#2b3140',
   gold = '#d9b75a',

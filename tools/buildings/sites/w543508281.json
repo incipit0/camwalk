@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Coleridge Community College hall",
+      "address": "Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://www.openstreetmap.org/way/543508281",
+      "windows": "No open photograph shows this block. The Environment Agency survey flown on 11 December 2019 gives one flat roof that rises from 8.1 m on the west to 8.65 m on the east. https://environment.data.gov.uk/survey"
+    }
+  ],
+  "issues": [
+    "The brick follows the main school. The piers, the strips of high windows, the double door and the rainwater pipes are estimates. The use of the block is not verified and no name is painted on it.",
+    "A lower block of about 3 m to the north appears in the survey but not on the map. It is not drawn."
+  ]
+}

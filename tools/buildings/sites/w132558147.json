@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Pendlebury Music Library",
+      "address": "Faculty of Music, 11 West Road, Cambridge CB3 9DP",
+      "source": "https://commons.wikimedia.org/wiki/File:Faculty_of_English%2C_Sidgwick_Site%2C_Cambridge_-_geograph.org.uk_-_4199802.jpg",
+      "windows": "Michael Behrend’s 9 October 2014 view shows the two metal roof slopes, deep fascia, pale upright slats and grey piers on the east side from a distance. The Cambridge 2000 view of 7 July 2000 shows the buff brick, narrow lights and grey doors of the hall next door. https://cambridge2000.com/cambridge2000/html/0007/P7071622.html https://www.ajbuildingslibrary.co.uk/projects/display/id/2098"
+    }
+  ],
+  "issues": [
+    "Eaves, the clerestory step and the ridge follow the 2022 surface. The bay count on the east side is an estimate from one distant view.",
+    "The south, west and yard sides were not seen. Their brick, narrow lights and grey service doors repeat the hall next door. No public entrance is assumed.",
+    "The survey shows only a narrow link to 11 West Road. The mapped outline is wider, so the low link fills it."
+  ]
+}

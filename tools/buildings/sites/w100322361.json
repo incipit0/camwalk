@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "28 Malcolm Street",
+      "address": "28 Malcolm Street, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1347815",
+      "windows": "The council’s conservation area appraisal shows the two-bay fronts, low window guards, four-panel doors, dentil course, box dormers and railings. Openings repeat the sizes used for the central half of the terrace. https://www.greatercambridgeplanning.org/media/mvcnbknb/malcolm-street.pdf"
+    }
+  ],
+  "issues": [
+    "No house number is mapped here. No 28 follows the order of the terrace between the documented Nos 7 and 24.",
+    "The cornice is level along this side of the street, so each opening is raised or lowered to suit the floor datum of this outline.",
+    "The rear, its door and dormers, and the exact number of chimney pots are estimates. The basement area is shown as a dark strip behind the railings, without a real drop.",
+    "There is no lidar reading for this outline. Its roof continues the line of Nos 27 and 29.",
+    "The steps and railings have no collision."
+  ]
+}

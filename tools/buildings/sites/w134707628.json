@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "1915 hall, 2A Tenison Road",
+      "address": "2A Tenison Road, Cambridge CB1 2DW",
+      "source": "https://www.geograph.org.uk/photo/8438726",
+      "windows": "The views of 16 February 2015 and 19 October 2026 show a symmetrical red-brick gable with a dated pediment over the goods entrance, a tall stone-framed window on each side and basement lights. A lower red wall with two windows runs along the pavement to No. 86 Mill Road. https://www.geograph.org.uk/photo/4370257 The roof is seen on 16 February 2019 and 18 April 2022, and the gault south side on 28 July 2023. https://www.geograph.org.uk/photo/6544142 https://www.geograph.org.uk/photo/7274961 https://www.geograph.org.uk/photo/7873656"
+    }
+  ],
+  "issues": [
+    "The 2026 view and the bins give the number 2A. The planning report of 2012 and Capturing Cambridge call it No. 2: https://democracy.cambridge.gov.uk/documents/s18068/121139FUL%20-%20Report.pdf https://capturingcambridge.org/petersfield/tenison-road/2-tenison-road/",
+    "The map stops 87 cm short of the north corner of the gable and leaves out the north wing. Their widths are scaled from the 2015 view between the alley and No. 86. The wing has no collision because it is not on the map.",
+    "The wing's depth and felt roof, the pitch of the hall roof, the rear third of the south side and the back wall are estimates.",
+    "The report of 2012 records prayer use by the Islamic Centre. The author of the 2026 view describes the building as residential. No source for that was checked, so the model shows no use."
+  ],
+  "lastVerified": "2026-12-25"
+}

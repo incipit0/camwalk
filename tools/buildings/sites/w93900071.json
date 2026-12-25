@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "All Saints’ Church",
+      "address": "All Saints’ Church, Jesus Lane, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101126204-church-of-all-saints-cambridge",
+      "windows": "John Sutton’s east view of 16 September 2022 shows the five-light east window, stepped aisle lights, vestry roof, belfry, lucarnes and the single stair turret. N Chadwick’s north-west view of 28 July 2023 shows the porch, the west window and the four nave windows, which grow wider towards the porch. His view of 26 October 2013 shows the string course, buttress caps and shrubs. Adrian Powter’s undated details show the belfry screens, gargoyles and tier-one lucarne. https://www.geograph.org.uk/photo/7284195 https://www.geograph.org.uk/photo/7906508 https://www.geograph.org.uk/photo/3821504 https://victorianweb.org/art/architecture/bodley/10.html https://en.wikipedia.org/wiki/All_Saints%27_Church,_Cambridge"
+    }
+  ],
+  "issues": [
+    "Roof levels follow the 2019 surface. The tower and spire are scaled from photographs, with the published 175 ft for the tip, which the survey cannot resolve. The parapet at 23.9 m agrees with both.",
+    "The south wall is an estimate: its window order, buttresses and doors are not visible from public ground. Two pairs of windows follow an interior photograph. The vestry door and windows, the foot of the stair turret and the chimney position are also estimates.",
+    "The ashlar courses measure about 30 cm in the belfry photograph. The model samples the shared sandstone at half size to match.",
+    "Carved bosses, gargoyles and the weathercock are simplified. Notice boards carry no wording because present notices were not checked.",
+    "The boundary walls, gate piers, pillar box and vestry stand outside the mapped outline and have no collision. Their lines are fitted to the back of the mapped pavement."
+  ]
+}

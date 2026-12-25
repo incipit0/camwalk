@@ -25,11 +25,11 @@ import { gardens, house, pole, railings, troughs } from './plans/coventGarden'
 
 // Covent Garden, west side with Nos 15A and 15B, and the first houses of Mackenzie Road.
 // Nos 2 to 16, 1871-76: heritage report by Hicks, 2024, and the photograph of No. 8
-// in Ian Bent, A Short History of 8 Covent Garden, 2011.
+// in A Short History of 8 Covent Garden, 2011.
 // No. 2a, 1922 by G. P. Banyard: drawings and photograph on its page, undated.
 // https://capturingcambridge.org/petersfield/covent-garden/the-sausage-factory/
 // Nos 15A and 15B, 2005-06 by Nicholas Ray Associates: photograph, 12 April 2007.
-// http://www.cambridge2000.com/cambridge2000/html/0007/P41219707e.html
+// https://www.cambridge2000.com/cambridge2000/html/2007/P41219707e.html
 // Mackenzie Road: Mill Road Conservation Area Appraisal, 2011.
 // https://www.greatercambridgeplanning.org/media/wpuf0qxn/mill-road-conservation-area-appraisal.pdf
 // Outlines: OpenStreetMap. Eaves and ridges: Environment Agency 1 m lidar.

@@ -5,7 +5,7 @@ import type { BuildingDetail } from './types'
 
 // Centenary Building of Hughes Hall, 1997, by Shillam and Smith.
 // Garden front: Cambridge 2000, photograph of 19 February 2004.
-// https://www.cambridge2000.com/cambridge2000/html/0002/P21913870.html
+// https://www.cambridge2000.com/cambridge2000/html/2004/P21913870.html
 // Roofs and the west side: undated aerial photograph by Feilden Fowles.
 // https://www.feildenfowles.co.uk/projects/hughes-hall/
 // Roof heights: Environment Agency 1 m lidar. Estimated: window sizes on the west side

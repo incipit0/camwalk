@@ -24,7 +24,8 @@ import type { BuildingDetail, Elevation } from './types'
 // Heights, ridge and stacks: Environment Agency 1 m lidar, 11 December 2019.
 // Upper floors, render and openings: Capturing Cambridge, uploaded in 2017, and
 // a view of 1 October 2026. The rear and the bays west of the bend are estimates.
-// https://capturingcambridge.org/petersfield/station-road/
+// https://capturingcambridge.org/petersfield/station-road/1-station-road-great-northern-hotel/
+// The Fat Lounge: CAMRA, 17 August 2026, https://camra.org.uk/pubs/fat-lounge-cambridge-131497
 const render = 'matte:#736d6b',
   trim = '#686260',
   red = '#8f3b35',
@@ -83,8 +84,13 @@ function shopfront(k: Kit, a: number, b: number, base: number) {
     w = b - a
   light(k, [x, 0.95, w - 0.6, 1.9], face - 0.13, dark, [-0.95, 0.95], 0.7, 'glass:#3d3a36')
   for (const y of [0.25, 0.55]) k.box(x, y, face + 0.02, w - 0.7, 0.03, 0.04, red)
-  // Its board is blank, because the name could not be read in the latest view.
-  k.box(x, 3.16, face + 0.09, w - 0.36, 0.5, 0.2, 'metal:#37332f')
+  // Pale metal board with the name in dark letters.
+  k.box(x, 3.16, face + 0.09, w - 0.36, 0.5, 0.2, 'metal:#a9aaa8')
+  k.sign(x, 3.16, face + 0.195, w - 0.6, 0.42, 'THE FAT LOUNGE', '#a9aaa8', '#231f20', 0, {
+    font: 'Arial,sans-serif',
+    height: 0.72,
+    border: false,
+  })
   k.box(x, 3.46, face + 0.14, w - 0.1, 0.08, 0.32, trim)
   for (const u of [a + 0.13, b - 0.13]) {
     k.box(u, (3.42 + base) / 2, face + 0.06, 0.26, 3.42 - base, 0.14, trim)
@@ -164,7 +170,7 @@ function roof(k: Kit, { points: p }: Feature) {
 
 const model: BuildingDetail = {
   id,
-  name: 'Slingers, 1 to 5 Station Road',
+  name: 'The Fat Lounge, 1 to 5 Station Road',
   aliases: ['Great Northern Hotel'],
   view: [951, 999.5, 953.5, 986.1, 4.5],
   eaves,

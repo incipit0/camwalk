@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Central Mosque gatehouse",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.geograph.org.uk/photo/6923018",
+      "windows": "Beside the mosque drive. N Chadwick, 3 October 2020: patterned cream brick, a dark ribbon window which turns the corners, a pale coping and a rusty steel planter."
+    },
+    {
+      "name": "Cambridge Central Mosque gatehouse",
+      "address": "309–313 Mill Road, Cambridge CB1 3DF",
+      "source": "https://www.geograph.org.uk/photo/6128781",
+      "windows": "John Sutton, 22 April 2019, shows the window from Mill Road. The view of 16 February 2021 shows the west corner. https://www.geograph.org.uk/photo/6755407"
+    }
+  ],
+  "issues": [
+    "The walls are 3 m high in the height survey of 11 December 2019 and 2.5 m on the map. The survey is used. The photographs suggest a room up to about 0.5 m wider than the mapped outline, which is kept.",
+    "The door on the garden side is an estimate. The planter is slimmer than the real one, because the mapped footpath runs beside the wall. The pattern uses the shared module of the mosque, so its courses do not start at the same place as the real ones."
+  ],
+  "lastVerified": "2026-12-25"
+}
