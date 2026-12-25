@@ -435,7 +435,7 @@ function church(k: Kit, site: Feature) {
     tint: tile,
     wall: rubble,
     over: 0.28,
-    verge: 0.04,
+    verge: 0.18,
     hips: [0, depth * 0.45],
     crest: 'stone:#cdc6b8',
   })

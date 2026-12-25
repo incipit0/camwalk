@@ -380,6 +380,13 @@ const model: BuildingDetail = {
     ])
       saddle(k, ring, wing.lowEaves, wing.lowRidge, { tint: red, wall: brown, verge: 0.02, over: 0.2 })
 
+    // Close the small corner between the skewed walls.
+    pitch(
+      k,
+      [at(p[1], wing.endEaves), at(p[2], wing.endEaves), at(along(p[19], p[1], 4.74), wing.endEaves)],
+      leadwork
+    )
+
     // South-west end
     const pair = (xs: number[]) =>
       xs.flatMap((x) => [opening(x, 1.1, 0.86, 2.06, 0.1), opening(x, 1, 3.2, 4.2, 0.1)])

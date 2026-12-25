@@ -35,7 +35,7 @@ import type { BuildingDetail } from './types'
 const brick = 'stock:#ebe4d4',
   gauged = 'stock:#cdb189',
   burnt = 'stock:#a29482',
-  render = 'plaster:#e2d3ac',
+  render = 'plaster:#eadfc6',
   limed = 'paintedStock:#f1f0ea',
   board = '#efeee8',
   tile = 'slate:#c98a70',
@@ -269,12 +269,13 @@ const model: BuildingDetail = {
       far: Vec2 = [-181.9, -712.35]
     const [w0, w1, w2, w3, w4, w5] = outset(
       [nw, [-179.75, -686.2], p[7], gate, far, p[14]],
-      [0, 0.24, 0.24, 0, 0.24, 0.24]
+      [0, 0.24, 0.24, 0.3, 0.24, 0.24]
     )
+    // The tiles run on into the brick gable of the court.
     const y = eaves - 0.24 * 1.02
     const south: Vec2 = [-183.45, -686.2],
       turn: Vec2 = [-184.2, -706.1],
-      north: Vec2 = [-179.9, -709.4]
+      north: Vec2 = [-179.65, -709.59]
     pitch(k, [at(w1, y), at(w2, y), at(turn, crown), at(south, crown)], tile, '#51473e')
     pitch(k, [at(w2, y), at(w3, y), at(north, crown), at(turn, crown)], tile, '#51473e')
     pitch(k, [at(w4, y), at(w5, y), at(turn, crown), at(north, crown)], tile, '#51473e')
