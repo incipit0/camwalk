@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Queen’s Building, Emmanuel College",
+      "address": "Emmanuel Street",
+      "source": "https://hopkins.co.uk/projects/education/queens-building-emmanuel-college-cambridge/",
+      "windows": "The published plan and long section carry a scale bar. They give 28 bays, the piers, the oak wall behind the walk, the passage and every floor level. Windows run in threes under the cornice all round, and again below at the street end only. Geograph 711215, 22 February 2008, shows the railings, hedge and open gates. Geograph 5553483, 18 September 2017, shows the court."
+    }
+  ],
+  "issues": [
+    "The face follows the published radius plus 13 cm and stays within 0.5 m of the mapped outline.",
+    "Stone, oak and gravel tints are matched to photographs by eye.",
+    "Hedge size, soffit lamps and the extent of the gravel are estimates. The foundation stone has no wording because no photograph shows it clearly.",
+    "The hedge and railings are not solid. A route from Emmanuel Street to the Fellows’ Garden passes through them."
+  ],
+  "lastVerified": "2026-12-25"
+}
