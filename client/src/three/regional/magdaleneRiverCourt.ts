@@ -1,14 +1,15 @@
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
-import { length, yawOf } from '../streetPlan'
+import { region } from '../../geo/region'
+import { terrain, type Kit } from '../kit'
+import { length, nearest, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
-import { along, dress, iron, prism, weathered, type Point } from './magdaleneCourt'
+import { along, dress, iron, inward, prism, weathered, type Point } from './magdaleneCourt'
 
 // The wrought-iron gates of River Court, by F. C. Penrose, 1873, with stone
 // piers, urns and spiked railings on a low curved wall. The line follows the
 // gap in the two mapped lawns, where the private drive meets the pavement.
-// Heights are estimated from the photographs. The leaves are drawn open so
-// that they do not cross the drive.
+// Heights are estimated from the photographs. The leaves are closed in most
+// views. They are drawn open into the court so that the drive stays clear.
 // https://historicengland.org.uk/listing/the-list/list-entry/1332184
 // https://commons.wikimedia.org/wiki/File:Magdalene_College_River_Court_gate_and_railings.jpg
 // https://www.geograph.org.uk/photo/5936309
@@ -256,7 +257,33 @@ function railing(k: Kit, line: Vec2[], ground: (p: Vec2) => number) {
   }
 }
 
+const pavement = region.roads.find((f) => f.id === 'w1426200767')!.points
+// Flags run from the railings to the public footway, with setts through the
+// gateway. The lawns begin behind the dwarf walls.
+function threshold(k: Kit) {
+  const line: Vec2[] = [...west, gateLine[0], gateLine[1], ...east]
+  // Every strip runs square to the gates, so none folds over in the curves.
+  const out = (p: Vec2, d: number) => inward(...gateLine, p, -d)
+  const edge = line.map((p): [Vec2, Vec2] => {
+    let d = 0
+    for (; d < 3.2; d += 0.05) {
+      const [x, z] = out(p, d)
+      if (pavement.some((q, j) => j > 0 && nearest(x, z, pavement[j - 1], q) < 0.72 ** 2)) break
+    }
+    return [out(p, -0.1), out(p, d)]
+  })
+  terrain(k, () => {
+    for (let i = 1; i < edge.length; i++) {
+      const [a, b] = edge[i - 1],
+        [c, d] = edge[i]
+      const gate = i === west.length + 1
+      k.convexGround([a, b, d, c], -0.034, gate ? 'setts:#e3eef6' : 'flags:#b8b3a9')
+    }
+  })
+}
+
 export function riverGates(k: Kit, level: number) {
+  threshold(k)
   const ground = ([x, z]: Vec2) => walkHeight(x, z) - level
   railing(k, west, ground)
   railing(k, east, ground)
@@ -270,7 +297,7 @@ export function riverGates(k: Kit, level: number) {
     for (const s of sides) {
       k.at(s * (w / 2 + 0.38), 0, 0, 0, () => pier(k, 0))
       k.cyl(s * (w / 2 + 0.22), 0.28, 0.72, 0.13, 0.22, 0.72, 'portland:#aaa69e', 10)
-      k.at(s * (w / 2 - 0.04), 0.02, -0.1, s * 1.46, () => leaf(k, w / 2 - 0.06, -s))
+      k.at(s * (w / 2 - 0.04), 0.02, -0.1, -s * 1.46, () => leaf(k, w / 2 - 0.06, -s))
     }
     overthrow(k, w)
   })

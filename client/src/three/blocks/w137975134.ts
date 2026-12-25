@@ -181,11 +181,12 @@ function gateway(k: Kit, base: number) {
       k.box(s * 0.55, 2.36 + 0.27, -0.392, 0.07, 0.8, 0.05, '#54443a')
     }
     k.ball(-0.93, 1.12, -0.33, 0.045, 0.045, 0.04, '#2a2622')
-    // The painted college shield hangs on the outer face of one leaf.
-    k.box(0.55, 2.52, -0.35, 0.3, 0.34, 0.04, '#dfd6bb')
-    k.box(0.55, 2.33, -0.35, 0.212, 0.212, 0.035, '#dfd6bb', 0, 0, Math.PI / 4)
-    k.box(0.55, 2.5, -0.327, 0.06, 0.4, 0.012, '#9c7a35')
-    k.box(0.55, 2.53, -0.327, 0.28, 0.06, 0.012, '#2c3f6b')
+    // A gilt shield hangs where the leaves meet, just above the springing.
+    // Its quarters are too worn to read in the photograph.
+    k.box(0, 2.4, -0.345, 0.3, 0.26, 0.04, '#c9a75c')
+    k.box(0, 2.275, -0.345, 0.212, 0.212, 0.035, '#c9a75c', 0, 0, Math.PI / 4)
+    k.box(0, 2.35, -0.322, 0.018, 0.36, 0.012, '#8d6c30')
+    k.box(0, 2.38, -0.322, 0.29, 0.018, 0.012, '#8d6c30')
     k.box(0, 0.015, -0.2, 2.2, 0.09, 0.5, 'flags:#b8b0a2')
   })
 }

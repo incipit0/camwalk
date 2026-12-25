@@ -3,7 +3,7 @@ import { climber, kitchenBrick, slattedGate, zinc } from '../regional/magdaleneK
 import { footing, frame, plate, rect, slab, wall } from '../regional/magdaleneRiver'
 import type { BuildingDetail } from './types'
 
-// Low service range in front of the kitchens, 2013–14. One flat metal roof
+// Low service range in front of the modern kitchens. One flat metal roof
 // also covers the narrow yard as far as the kitchen wall behind.
 // https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0002.jpg
 // https://www.geograph.org.uk/photo/7806593

@@ -21,15 +21,17 @@ import { along, dress, iron, inward, weathered } from './magdaleneCourt'
 type Point = [number, number, number]
 const mottled = 'stock:#c6b5a4',
   edging = 'stock:#a89884',
-  bedding = 'stone:#a08d71',
+  bedding = 'plaster:#7d6a52',
   patched = 'stock:#c0a894',
   pebble = 'cobble:#fff8e2',
   gravel = 'asphalt:#c9b08b',
   footway = 'flags:#b8b3a9',
   soil = 'asphalt:#5c4936'
 const both = [-1, 1]
-const buff = ['#d3bd97', '#c4ab86', '#dccba8', '#b2987a', '#c9b19a', '#bba37b'].map((c) => 'stone:' + c),
-  pale = ['#e6dcc6', '#dccfb4', '#efe7d6', '#d3c4a6', '#e2d5bf'].map((c) => 'stone:' + c)
+const buff = ['#c9ad83', '#b8996f', '#d2ba92', '#a5876a', '#c19f80', '#b39168', '#9b8573'].map(
+    (c) => 'plaster:' + c
+  ),
+  pale = ['#f4ead2', '#e6d8ba', '#fbf3e2', '#dccaa6', '#efe1c5'].map((c) => 'plaster:' + c)
 const spread = (i: number, j: number) => {
   const s = Math.abs(Math.sin(i * 12.9898 + j * 78.233)) * 43758.5453
   return s - Math.floor(s)
@@ -76,6 +78,14 @@ export const kitchenWall: Vec2[] = [
 export const riverDoor: [Vec2, Vec2] = [
   [-33.28, -734.05],
   [-34.75, -731.34],
+]
+/** Low walls of the garden court, below the terrace of the New Library and
+ * beside the path, as drawn on the architects’ site plan. */
+export const courtWall: Vec2[] = [
+  [-73.2, -776.15],
+  [-59.45, -785.95],
+  [-48.3, -770.75],
+  [-52.4, -765.8],
 ]
 /** Low wall between the two gardens, up to the entrance of the New Library. */
 export const libraryWall: Vec2[] = [
@@ -163,33 +173,43 @@ export function streetWall(k: Kit, ground: Ground) {
   })
 }
 
-// Uneven courses of split stone, each one bedded a little in or out.
-function rubble(k: Kit, p: Panel, bottom: number, top: number, face: number, stones: string[]) {
-  const rows = Math.round((top - bottom) / 0.175),
+// Thin split stones in wandering courses. Each face is a flat piece with its
+// corners pulled about, a little proud of the mortar. Some lengths are laid
+// aslant, as in the wall below Bright’s Building.
+function rubble(k: Kit, p: Panel, bottom: number, top: number, face: number, stones: string[], patches = true) {
+  const rows = Math.max(3, Math.round((top - bottom) / 0.1)),
     high = (top - bottom) / rows
+  // Heights depend on the distance along the wall, so that courses meet
+  // between panels.
+  const bed = (j: number, x: number) => {
+    const s = p.from + p.w / 2 + x
+    const sway =
+      j === 0 || j === rows ? 0 : 0.028 * Math.sin(s * 1.9 + j * 2.3) + 0.016 * Math.sin(s * 5.3 + j * 4.1)
+    return p.at(x) + bottom + j * high + sway
+  }
   for (let j = 0; j < rows; j++) {
-    // Lap the courses over the next panel so that no straight joint shows.
-    const lap = [0.12, -0.05, 0.04, -0.11][j % 4],
+    const lap = [0.09, -0.04, 0.05, -0.08][j % 4],
       end = p.w / 2 + lap
+    const aslant = patches && Math.sin((p.from + 3) * 0.55 + Math.floor(j / 2) * 1.7) > 0.86
     let x = lap - p.w / 2
     for (let i = 0; x < end - 0.02; i++) {
-      const s = spread(p.from * 7 + i, j + face * 3)
-      let w = 0.2 + 0.34 * s
-      if (end - x - w < 0.18) w = end - x
-      const t = spread(j * 5 + i, p.from + face)
-      const h = high * (0.86 + 0.12 * t)
-      k.box(
-        x + w / 2,
-        p.at(x + w / 2) + bottom + (j + 0.5) * high,
-        face * (0.2 + 0.018 * t),
-        w - 0.022,
-        h,
-        0.07,
-        stones[Math.floor(s * 97 + j) % stones.length],
-        0,
-        0,
-        p.rise + (t - 0.5) * 0.05
-      )
+      const s = spread(p.from * 7 + i, j + face * 3),
+        t = spread(j * 5 + i, p.from + face)
+      let w = aslant ? 0.1 + 0.07 * s : 0.12 + 0.27 * s * s + 0.1 * t
+      if (end - x - w < 0.09) w = end - x
+      const gap = 0.007 + 0.007 * t,
+        lean = aslant ? (j % 2 ? 0.05 : -0.05) : 0.02 * (s - 0.5)
+      const corner = (u: number, v: number, q: number): Point => {
+        const wild = spread(i * 3 + q, j * 7 + p.from)
+        const e = u > 0 ? x + w - gap - 0.018 * wild : x + gap + 0.018 * wild
+        const y = v > 0 ? bed(j + 1, e) - gap * (0.7 + wild) : bed(j, e) + gap * (0.7 + wild)
+        return [e + v * lean, y, face * (0.225 + 0.016 * t + 0.014 * (wild - 0.5))]
+      }
+      const ring = [corner(-1, -1, 1), corner(1, -1, 2), corner(1, 1, 3), corner(-1, 1, 4)]
+      if (face < 0) ring.reverse()
+      const tint = stones[Math.floor(s * 97 + j) % stones.length]
+      k.tri(ring[0], ring[1], ring[2], tint)
+      k.tri(ring[0], ring[2], ring[3], tint)
       x += w
     }
   }
@@ -283,8 +303,9 @@ export function border(k: Kit, a: Vec2, b: Vec2, depth: number, ground: Ground, 
     }
 }
 
-/** A loose evergreen shrub. Leaves overlap like shingles around a dark heart. */
-export function shrub(k: Kit, x: number, z: number, r: number, h: number, ground: Ground, warm = 0) {
+/** A loose evergreen shrub. Leaves overlap like shingles around a dark heart.
+ * Thicker foliage suits a shrub that people walk right past. */
+export function shrub(k: Kit, x: number, z: number, r: number, h: number, ground: Ground, warm = 0, thick = 1) {
   const y = ground(x, z)
   const greens = ['#45602c', '#54743a', '#3a5429', '#67843f', '#7d944b', '#8aa055'].slice(warm, warm + 5)
   for (let j = 0; j < 7; j++) {
@@ -298,7 +319,7 @@ export function shrub(k: Kit, x: number, z: number, r: number, h: number, ground
       cz = z + out * r * Math.sin(a),
       cy = y + h * (low ? 0.2 + 0.04 * j : j ? 0.06 + 0.13 * j : 0.5)
     k.ball(cx, cy, cz, size * 0.86, tall * 0.88, size * 0.86, '#2a3c1d')
-    const n = Math.round(44 + 150 * size * tall)
+    const n = Math.round((44 + 150 * size * tall) * thick)
     for (let i = 0; i < n; i++) {
       const g = 0.97 - (1.75 * (i + 0.5)) / n,
         t = i * 2.39996 + j,
@@ -372,6 +393,44 @@ export function firstCourt(k: Kit, ground: Ground) {
   border(k, [-82.35, -726.65], [-73.55, -718.35], 0.8, ground, [cream, violet, cream])
 }
 
+/** Two lamps stand by the drive, one by the kitchens and two at the river. */
+export const lamps: Vec2[] = [
+  [-62.4, -682.7],
+  [-65.1, -688.7],
+  [-44.9, -687.5],
+  [-32.1, -699.72],
+  [-25.31, -711.59],
+]
+// Convex pieces. They run on under the buildings, where nobody sees them.
+const kitchenYard: Vec2[][] = [
+  [
+    [-53.4, -690.8],
+    [-62.4, -698.4],
+    [-62.1, -700.5],
+    [-50.7, -691.2],
+  ],
+  [
+    [-55.2, -688.6],
+    [-54, -691.2],
+    [-50.7, -691.6],
+    [-46.4, -691.8],
+    [-46.4, -688.6],
+  ],
+  [
+    [-56.4, -686.6],
+    [-65.6, -695.4],
+    [-64.2, -697.3],
+    [-54.6, -689.3],
+  ],
+  [
+    [-65.8, -694.2],
+    [-68.7, -696],
+    [-62.1, -702.8],
+    [-60.8, -701],
+    [-62.2, -697.6],
+  ],
+]
+
 /** The setts, stone kerbs and lamps inside the river gates. */
 export function riverCourt(k: Kit, ground: Ground) {
   const drive: Vec2[] = [[-77.05, -668.85], path('w128363771').at(-1)!]
@@ -388,12 +447,9 @@ export function riverCourt(k: Kit, ground: Ground) {
       q = inward(a, b, b, s * 1.86)
     panels(k, p, q, ground, (f) => course(k, f, 0, 0.16, 0.13, 'portland:#aaa294'), 1.9, s < 0 ? 22.4 : 23.2)
   }
-  for (const [x, z] of [
-    [-62.4, -682.7],
-    [-65.1, -688.7],
-    [-45.1, -685.2],
-  ])
-    lamp(k, x, z, ground)
+  for (const [x, z] of lamps) lamp(k, x, z, ground)
+  // Setts fill the yard round the kitchens, up to every wall.
+  for (const ring of kitchenYard) terrain(k, () => k.convexGround(ring, -0.004, setts))
 }
 
 /** Garden walls, gateways, borders and gravel around Second Court. */
@@ -476,12 +532,22 @@ export function secondCourt(k: Kit, ground: Ground) {
 
 /** Pale rubble under a stone coping, below the entrance of the New Library. */
 export function gardenWall(k: Kit, ground: Ground) {
-  panels(k, libraryWall[0], libraryWall[1], ground, (p) => {
-    course(k, p, 0.2, 0.9, 0.4, 'stone:#c5b69a')
-    for (const s of both) rubble(k, p, 0, 0.64, s, pale)
-    course(k, p, 0.7, 0.1, 0.54, 'portland:#d6ccb8')
-  })
+  for (const line of [libraryWall, courtWall])
+    for (let i = 1; i < line.length; i++)
+      panels(k, line[i - 1], line[i], ground, (p) => {
+        course(k, p, 0.2, 0.9, 0.42, 'plaster:#c9bb9f')
+        for (const s of both) rubble(k, p, 0, 0.64, s, pale, false)
+        course(k, p, 0.7, 0.1, 0.54, 'portland:#d6ccb8')
+      })
 }
+
+const annexeApron: Vec2[] = [
+  [-117.3, -797],
+  [-113.7, -792],
+  [-116.6, -790.2],
+  [-121, -792.4],
+  [-120, -795.2],
+]
 
 /** Evergreens behind the lane wall, and gravel over the lodge drive. */
 export function lodgeGrounds(k: Kit, ground: Ground) {
@@ -501,4 +567,6 @@ export function lodgeGrounds(k: Kit, ground: Ground) {
     strip(k, drive[i - 1], drive[i], half, half, -0.004, gravel)
     if (i > 1) disc(k, drive[i - 1], half, -0.004, gravel)
   }
+  // The apron in front of the annexe doors is an estimate, like the doors.
+  terrain(k, () => k.convexGround(annexeApron, -0.004, gravel))
 }

@@ -4,14 +4,12 @@ import type { Kit } from '../kit'
 import { footing, frame, pitch, plate, rect, wall, white, type Point } from '../regional/magdaleneRiver'
 import type { BuildingDetail } from './types'
 
-// Walled garden court by the river. The brewhouse of 1629, later the bath
-// house, stood on this ground until about 1969. Its present use is not
+// Walled garden court by the river. Its date and present use are not
 // verified. High walls sweep down to a lower stretch across the open side,
 // with glazed lean-to roofs around the middle.
 // https://www.geograph.org.uk/photo/3853270
 // https://www.geograph.org.uk/photo/4344633
 // https://www.geograph.org.uk/photo/6453659
-// https://www.british-history.ac.uk/rchme/cambs/pp137-147
 // The walls are too thin for the 1 m lidar surface, so their heights are
 // estimates from the photographs.
 const brick = 'stock:#bfbdb2',

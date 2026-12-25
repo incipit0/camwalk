@@ -4,9 +4,10 @@ import { downpipe, footing, frame, pitch, plate, rect, wall, type Point } from '
 import { spray } from './planting'
 import type { BuildingDetail } from './types'
 
-// Pale brick block beside the boardwalk, from the Quayside scheme of the
-// late 1980s for Magdalene College. No photograph names it. The match rests
-// on its place in these views and on the same roofs in the lidar surface.
+// Pale brick block beside the boardwalk, from the Quayside scheme built for
+// Magdalene College in 1983–9. No source names or dates this block alone. The
+// match rests on its place in these views and on the roofs in the lidar surface.
+// https://cambridge2000.com/cambridge2000/html/0004/P4060546.html
 // https://www.geograph.org.uk/photo/1262535
 // https://www.geograph.org.uk/photo/5184006
 // https://www.geograph.org.uk/photo/1336155

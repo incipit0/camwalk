@@ -6,6 +6,7 @@ import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { soldiers } from '../regional/magdaleneBrick'
 import { gardenWall, groundOver } from '../regional/magdaleneGrounds'
+import { gardenTree } from '../regional/magdaleneRiverside'
 import { masonry, opening, panel, type Opening } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
@@ -339,7 +340,10 @@ const model: BuildingDetail = {
     const street = k.scope !== 'building'
     const level = foundationLevel(site)
     const base = street ? -1.3 : floor - 0.12
-    if (street) gardenWall(k, groundOver(level))
+    if (street) {
+      gardenWall(k, groundOver(level))
+      gardenTree(k, level)
+    }
     // Ground outside a point of the plan, relative to the foundation.
     const ground = (x: number, d: number) =>
       street ? walkHeight(a[0] + x * c - d * s, a[1] - x * s - d * c) - level : floor

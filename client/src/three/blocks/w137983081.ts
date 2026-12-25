@@ -276,7 +276,24 @@ function no25(k: Kit, grade: Grade) {
     [3.95, '25'],
     [9.02, '25'],
   ])
-  pipe(k, w - 0.02, 0.87, grade(9.5), eave - 0.3)
+  // The rainwater pipe keeps to the flank and steps back under each jetty.
+  const flank = w + 0.065
+  const bends: Vec2[] = [
+    [foot - 0.04, lip + 0.02],
+    [eave - 0.42, 0.64],
+    [second - 0.12, 0.64],
+    [second - 0.44, 0.29],
+    [first - 0.02, 0.29],
+    [first - 0.3, 0.19],
+    [grade(w), 0.19],
+  ]
+  for (let i = 1; i < bends.length; i++) {
+    const [y, z] = bends[i - 1],
+      [v, u] = bends[i]
+    if (z === u) pipe(k, flank, z, v, y)
+    else k.rod(flank, y, z, flank, v, u, 0.045, iron)
+    if (i < bends.length - 1) k.ball(flank, v, u, 0.055, 0.055, 0.055, iron)
+  }
 }
 
 /** Early C19 painted brick with a parapet, two sashes to each floor. */
@@ -654,6 +671,24 @@ function yardSide(k: Kit, right: number) {
   })
 }
 
+// Lead covers the joint where the timber range meets the back of No. 25. It
+// follows the wall up to the eaves and then the valley between the tiles.
+function flashing(k: Kit, r: Roof, plane: { wall: number; eave: number; foot: number; slope: number }) {
+  const toWall = (u: number, v: number) => r.z - u * Math.sin(r.yaw) + v * Math.cos(r.yaw)
+  for (const s of both) {
+    const seam = Array.from({ length: 13 }, (_, i): Point => {
+      const v = r.mid + (s * r.half * i) / 12,
+        y = r.ridge - ((r.ridge - r.eave) * i) / 12
+      const z = y > plane.foot ? plane.eave + (y - plane.foot) / plane.slope : plane.wall - 0.02
+      // Move along the range until its slope reaches the wall or the tiles.
+      const u = (toWall(0, v) - z) / Math.sin(r.yaw)
+      return [u, y + 0.03, v]
+    })
+    for (let i = 1; i < seam.length; i++) k.rod(...seam[i - 1], ...seam[i], 0.07, 'metal:#73787a', 6)
+  }
+}
+type Roof = { z: number; yaw: number; mid: number; half: number; ridge: number; eave: number }
+
 /** The early C16 timber range, jettied towards Benson Court. */
 function range(k: Kit, corners: [Vec2, Vec2, Vec2, Vec2], grade: (x: number, z: number) => number) {
   const [a, b, c, d] = corners
@@ -714,7 +749,12 @@ function range(k: Kit, corners: [Vec2, Vec2, Vec2, Vec2], grade: (x: number, z: 
       ],
       tile
     )
-    k.rod(l - 0.14, ridge + 0.02, mid, r - 1.2, ridge + 0.02, mid, 0.09, verge, 6)
+    k.rod(l - 0.14, ridge + 0.02, mid, r - 0.4, ridge + 0.02, mid, 0.09, verge, 6)
+    flashing(
+      k,
+      { z: (a[1] + b[1]) / 2, yaw, mid, half: lip - mid, ridge, eave: eave - 0.06 },
+      { wall: -5.75, eave: -5.87, foot: 7.82, slope: 0.83 }
+    )
     for (const z of [lip, far]) rake(k, l - 0.09, [z, eave - 0.13], [mid, ridge - 0.08], 0.15, 0.08, stud)
     k.rod(l, eave - 0.06, lip + 0.05, w / 2, eave - 0.06, lip + 0.05, 0.055, iron, 6)
     k.box(0, eave - 0.1, out + 0.1, w, 0.05, 0.24, stud)
@@ -861,7 +901,7 @@ const model: BuildingDetail = {
     const end = length(a, b)
     if (k.scope === 'district') bollards(k, groundOver(level), upperRow, shopKerb)
     k.at(a[0], 0, a[1], yaw, () => {
-      forecourt(k, 0, end, 1.9)
+      forecourt(k, a, b)
       no25(k, grade)
       no24(k, grade)
       no23(k, grade)

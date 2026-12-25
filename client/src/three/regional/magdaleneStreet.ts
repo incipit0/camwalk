@@ -1,5 +1,7 @@
+import type { Vec2 } from '../../geo'
+import { region } from '../../geo/region'
 import { terrain, type Kit } from '../kit'
-import { length, yawOf } from '../streetPlan'
+import { length, nearest, yawOf } from '../streetPlan'
 import { displayCase, type Display } from '../blocks/shopDisplays'
 import { sashWindow, type SashLights } from '../blocks/sashWindow'
 
@@ -63,21 +65,41 @@ export function on(k: Kit, a: [number, number], b: [number, number], paint: (w: 
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => paint(length(a, b)))
 }
 
-/** Flags from the mapped wall out beneath the edge of the public pavement. */
-export function forecourt(k: Kit, l: number, r: number, depth: number) {
+const footway = region.roads.find((f) => f.id === 'w1447831383')!.points
+/** Metres from a point on the house wall out to just under the mapped footway. */
+export function footwayReach(a: Vec2, b: Vec2, d: number) {
+  const run = length(a, b),
+    [u, v] = [(b[0] - a[0]) / run, (b[1] - a[1]) / run]
+  for (let out = 0; out < 6; out += 0.1) {
+    const x = a[0] + u * d - v * out,
+      z = a[1] + v * d + u * out
+    if (footway.some((p, i) => i > 0 && nearest(x, z, footway[i - 1], p) < 0.72 ** 2)) return out
+  }
+  return 0
+}
+
+/** Flags from the mapped wall between a and b out to the public pavement. The
+ * strip widens towards Castle Street, where the footway leaves the houses. */
+export function forecourt(k: Kit, a: Vec2, b: Vec2) {
   if (k.scope === 'building') return
-  terrain(k, () =>
-    k.convexGround(
-      [
-        [l, 0],
-        [l, depth],
-        [r, depth],
-        [r, 0],
-      ],
-      -0.036,
-      'flags:#c9c3b7'
-    )
-  )
+  const w = length(a, b),
+    n = Math.ceil(w / 1.5)
+  const reach = Array.from({ length: n + 1 }, (_, i) => footwayReach(a, b, (w * i) / n))
+  terrain(k, () => {
+    for (let i = 1; i <= n; i++) {
+      const [l, r] = [(w * (i - 1)) / n, (w * i) / n]
+      k.convexGround(
+        [
+          [l, 0],
+          [l, reach[i - 1]],
+          [r, reach[i]],
+          [r, 0],
+        ],
+        -0.036,
+        'flags:#c9c3b7'
+      )
+    }
+  })
 }
 
 /** A thin raking or level board between two points in a plane across Z. */

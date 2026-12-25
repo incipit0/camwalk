@@ -40,6 +40,7 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/4385096
 // https://www.geograph.org.uk/photo/5027378
 // https://www.british-history.ac.uk/rchme/cambs/pp137-147
+// https://gedmartin.net/martinalia-mainmenu-3/341-magdalene-cambridge-lutyens-building
 const buff = 'stock:#dccfb9',
   mixed = 'stock:#c6b5a4',
   brown = 'stock:#bdb2a4',
@@ -586,6 +587,36 @@ function driveGate(k: Kit, w: number, step: (x: number) => number) {
     })
 }
 
+// One big shrub grows over the First Court end of the forecourt wall and hangs
+// above the pavement, with a green cabinet beneath it. It covers the coping
+// and stops at waist height, as in the views of June 2016 and May 2020.
+// https://www.geograph.org.uk/photo/5223151
+// https://www.geograph.org.uk/photo/6480679
+export const overhang: [number, number, number, number, number][] = [
+  // Metres from the street end, out from the wall, radius, foot and height.
+  [0.95, 0.02, 0.8, 1.15, 2.7],
+  [2.1, 0.12, 0.88, 1, 3.2],
+  [3.35, 0.1, 0.9, 1.05, 3.25],
+  [4.5, 0, 0.75, 1.5, 2.6],
+]
+function overgrowth(k: Kit, a: Vec2, b: Vec2, ground: (x: number, z: number) => number) {
+  const w = length(a, b)
+  overhang.forEach(([d, out, r, foot, h], i) => {
+    const [x, z] = inward(a, b, along(a, b, w - d), -out)
+    shrub(k, x, z, r, h, (u, v) => ground(u, v) + foot, i % 2, 2)
+  })
+  const [x, z] = inward(a, b, along(a, b, w - 4.6), -0.27)
+  k.at(x, ground(x, z), z, yawOf(a, b), () => {
+    const paint = 'matte:#33412f'
+    k.box(0, 0.56, 0, 1.15, 1.16, 0.4, paint)
+    k.box(0, 1.16, 0, 1.2, 0.05, 0.46, 'matte:#3d4c38')
+    for (const s of sides) {
+      k.box(s * 0.28, 0.58, 0.205, 0.52, 0.98, 0.012, 'matte:#394834')
+      k.box(s * 0.07, 0.62, 0.216, 0.03, 0.12, 0.012, '#23271f')
+    }
+  })
+}
+
 // The flags of the footway run up to the foot of the front and its walls.
 const footway: Vec2[] = region.roads.find((f) => f.id === 'w1426200767')!.points
 function paving(k: Kit, a: Vec2, b: Vec2) {
@@ -655,9 +686,7 @@ const model: BuildingDetail = {
       paving(k, p[0], streetEnd)
       const ground = groundOver(foundationLevel(site))
       prioritySign(k, ground)
-      // Evergreens hang over the forecourt wall beside the gable.
-      shrub(k, -116.5, -706.2, 1.15, 4.1, ground)
-      shrub(k, -118.3, -707.8, 0.95, 3.6, ground, 1)
+      overgrowth(k, p[0], streetEnd, ground)
     }
 
     // Garden sides, unseen from the street.

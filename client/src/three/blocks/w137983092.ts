@@ -64,7 +64,7 @@ const model: BuildingDetail = {
     const base = -0.35
     if (k.scope === 'district') bollards(k, groundOver(level), lowerRow, shopKerb)
     k.at(a[0], 0, a[1], yaw, () => {
-      forecourt(k, 0, w, 1.9)
+      forecourt(k, a, b)
       const [ql, qd] = local(q),
         [rl, rd] = local(r)
       const back = (qd + rd) / 2,

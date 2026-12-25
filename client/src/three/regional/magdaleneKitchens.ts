@@ -3,9 +3,9 @@ import { spray } from '../blocks/planting'
 import type { Kit } from '../kit'
 import { coping, cut, lights, offset, plate, rect, slab, wall, type Lights } from './magdaleneRiver'
 
-// Kitchens and servery of 2013–14, between River Court and the Hall. The
-// pale band, the dark metal eaves and the climbers continue on the low
-// range in front, so both outlines share these pieces.
+// Modern kitchens and servery between River Court and the Hall. Their date is
+// not confirmed. The pale band, the dark metal eaves and the climbers continue
+// on the low range in front, so both outlines share these pieces.
 // https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0002.jpg
 // https://commons.wikimedia.org/wiki/File:1125502_II_MAGDALENE_COLLEGE,_BRIGHT%27S_BUILDING_Cambridge_20260523_0001.jpg
 // https://www.geograph.org.uk/photo/7806593

@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../geo'
+import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { kitchens } from '../regional/magdaleneKitchens'
 import {
@@ -21,10 +22,11 @@ import {
   type Lights,
   type Point,
 } from '../regional/magdaleneRiver'
+import { riverFacing, riverTrees } from '../regional/magdaleneRiverside'
 import type { BuildingDetail } from './types'
 
 // Bright’s Building, or Ramsay Hall, by Aston Webb and Ingress Bell, 1908–9.
-// The mapped outline also holds the kitchens of 2013–14. The survey height
+// The mapped outline also holds the modern kitchens. The survey height
 // is an average of both. The ridge, the kitchens and the north-east stack
 // follow the 2022 lidar surface and the rest is scaled from photographs.
 // https://historicengland.org.uk/listing/the-list/list-entry/1125502
@@ -40,7 +42,8 @@ const brick = 'brick:#a0abb6',
   crown = 'brick:#8f938c'
 const sides = [-1, 1]
 const eaves = 8.6,
-  ridge = 11.95
+  ridge = 11.95,
+  gutter = 8.93
 
 const stoneLights = (
   x: number,
@@ -362,9 +365,13 @@ const model: BuildingDetail = {
       }
       eave.push([west + 0.2, drop, over])
       pitch(k, [a, b, ...eave], tile)
-      const ledge = 9.2,
-        inset = (ledge - eaves) / slope
-      pitch(k, [a, b, [p[9][0] - 0.2, ledge, p[9][1] + inset], [west + 0.2, ledge, back + inset]], tile)
+      // The court slope runs down to the lead gutter behind the parapet.
+      const inset = (gutter + 0.02 - eaves) / slope
+      pitch(
+        k,
+        [a, b, [p[9][0] - 0.2, gutter + 0.02, p[9][1] + inset], [west + 0.2, gutter + 0.02, back + inset]],
+        tile
+      )
       k.rod(...a, ...b, 0.1, tile, 6)
 
       // Stacks through the ridge. The second is broad from front to back.
@@ -377,6 +384,10 @@ const model: BuildingDetail = {
       courtFront(k, p[9], corner, foot)
       kitchens(k, p, [[west, -0.3], corner], foot)
     })
+    if (k.scope === 'district') {
+      riverFacing(k, foundationLevel(site))
+      riverTrees(k, foundationLevel(site))
+    }
     return true
   },
 }
@@ -547,7 +558,21 @@ function courtFront(k: Kit, a: Vec2, b: Vec2, foot: (a: Vec2, b: Vec2) => number
       arch.push([door - 0.62 * Math.cos(t), 1.95 + 0.5 * Math.sin(t)])
     }
     arch.push([door + 0.62, 1.95], [door + 0.62, 0.05])
-    plate(k, rect(-w / 2, base, w / 2, top), [...windows.map(cut), arch], brick)
+    // The parapet stops either side of each dormer, so that the stone fronts
+    // rise unbroken from the cornice.
+    const dormers = centres.map((m, i) => ({ x: at(m), round: i === 3, half: i === 3 ? 1.05 : 0.82 }))
+    const crest: Vec2[] = [...dormers].reverse().flatMap(({ x, half }): Vec2[] => [
+      [x + half - 0.01, top],
+      [x + half - 0.01, cornice + 0.27],
+      [x - half + 0.01, cornice + 0.27],
+      [x - half + 0.01, top],
+    ])
+    plate(
+      k,
+      [[-w / 2, base], [w / 2, base], [w / 2, top], ...crest, [-w / 2, top]],
+      [...windows.map(cut), arch],
+      brick
+    )
     for (const o of windows) lights(k, o)
     // Panelled oak door in a stone arch.
     k.box(door, 1.25, -0.16, 1.24, 2.5, 0.06, 'matte:#7a4524')
@@ -585,12 +610,22 @@ function courtFront(k: Kit, a: Vec2, b: Vec2, foot: (a: Vec2, b: Vec2) => number
     const blocks = Math.round(w / 0.75)
     for (let i = 0; i < blocks; i++)
       k.box(w * ((i + 0.5) / blocks - 0.5), cornice + 0.11, 0.14, 0.13, 0.1, 0.24, dress)
-    k.box(0, top - 0.02, -0.03, w, 0.08, 0.24, lead)
+    // Each length of parapet has a brick back, a capping and a gutter floor.
+    const stops = [-w / 2, ...dormers.flatMap(({ x, half }) => [x - half, x + half]), w / 2]
+    for (let i = 0; i < stops.length; i += 2) {
+      const mid = (stops[i] + stops[i + 1]) / 2,
+        run = stops[i + 1] - stops[i]
+      k.box(mid, (gutter + top) / 2 - 0.03, -0.12, run, top - gutter + 0.02, 0.2, brick)
+      k.box(mid, top - 0.02, -0.1, run, 0.08, 0.3, lead)
+      k.box(mid, gutter, -0.33, run - 0.02, 0.03, 0.3, lead)
+      // A black rainwater head stands in front of each length.
+      const spout = i === 0 ? mid + 0.1 : mid
+      k.cyl(spout, cornice + 0.42, 0.12, 0.05, 0.05, 0.34, iron, 8)
+      k.box(spout, cornice + 0.68, 0.13, 0.27, 0.2, 0.22, iron)
+      k.box(spout, cornice + 0.8, 0.13, 0.33, 0.05, 0.27, iron)
+    }
 
-    centres.forEach((m, i) => {
-      const x = at(m),
-        round = i === 3,
-        half = round ? 1.05 : 0.82
+    dormers.forEach(({ x, round, half }) => {
       const window = stoneLights(0, 8.56, round ? 1.5 : 1.02, 1.15, round ? 3 : 2, { ...plain, jamb: 0.1 })
       k.at(x, 0, 0.05, 0, () => {
         const shoulder = 9.82
@@ -604,7 +639,7 @@ function courtFront(k: Kit, a: Vec2, b: Vec2, foot: (a: Vec2, b: Vec2) => number
               [0, shoulder + 0.72],
               [-half, shoulder + 0.16],
             ]
-        plate(k, [[-half, 8.45], [half, 8.45], ...head], [cut(window)], dress)
+        plate(k, [[-half, 8.41], [half, 8.41], ...head], [cut(window)], dress)
         lights(k, window)
         k.box(0, shoulder + 0.13, 0.05, half * 2 + 0.16, 0.12, 0.2, dress)
         for (let j = 1; j < head.length; j++) {
@@ -624,7 +659,7 @@ function courtFront(k: Kit, a: Vec2, b: Vec2, foot: (a: Vec2, b: Vec2) => number
           )
         }
         const rear = -(shoulder - eaves) / slope
-        for (const s of sides) k.box(s * (half - 0.05), 9.35, rear / 2, 0.1, 1.2, -rear, brick)
+        for (const s of sides) k.box(s * (half - 0.05), 9.18, rear / 2, 0.1, 1.54, -rear, brick)
         const peak = shoulder + (round ? 0.78 : 0.72)
         const deep = -(peak - eaves) / slope - 0.1
         for (let j = 1; j < head.length; j++) {

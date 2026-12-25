@@ -4,10 +4,12 @@ import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import {
+  courtWall,
   firstCourt,
   gardenWall,
   groundOver,
   kitchenWall,
+  lamps,
   laneWall,
   libraryWall,
   lodgeGrounds,
@@ -27,13 +29,23 @@ import {
   shopKerb,
   upperRow,
 } from '../../client/src/three/regional/magdaleneKerb'
-import { length, nearest, roadWidth, streetClear } from '../../client/src/three/streetPlan'
+import {
+  gardenTree,
+  maples,
+  riverFacing,
+  riverTrees,
+  riverWall,
+  yew,
+} from '../../client/src/three/regional/magdaleneRiverside'
+import { footwayReach } from '../../client/src/three/regional/magdaleneStreet'
+import { length, nearest, onWater, roadWidth, streetClear } from '../../client/src/three/streetPlan'
 
 const walls: [string, Vec2[], number][] = [
   ['lane', laneWall, 0.17],
   ['masters', mastersWall, 0.25],
   ['kitchen', kitchenWall, 0.25],
   ['library', libraryWall, 0.27],
+  ['garden court', courtWall, 0.27],
 ]
 const samples = (a: Vec2, b: Vec2, step = 0.1) => {
   const n = Math.ceil(length(a, b) / step)
@@ -78,6 +90,57 @@ test('The gateway to the river spans the mapped path with room on both sides', (
   for (const p of inside) assert.ok(streetClear(...p, 0.2), String(p))
 })
 
+test('Lamps and trees stand on dry ground beside the drives and paths', () => {
+  const near = region.roads.filter((f) => f.points.some(([x, z]) => x > -120 && x < 40 && z > -830 && z < -640))
+  const spots: [string, Vec2, number][] = [
+    ...lamps.map((p): [string, Vec2, number] => ['lamp', p, 0.2]),
+    ...maples.map(([x, z]): [string, Vec2, number] => ['maple', [x, z], 0.15]),
+    ['yew', yew, 0.6],
+  ]
+  for (const [name, p, r] of spots) {
+    assert.ok(!onWater(...p, r + 0.3), `${name} ${p} stands in the river`)
+    assert.ok(streetClear(...p, r), `${name} ${p}`)
+    for (const f of near) assert.ok(gap(p, f.points) > roadWidth(f) / 2 + r, `${name} ${p} ${f.id}`)
+  }
+})
+
+test('The river wall follows the mapped shore and stays clear of the drive', () => {
+  const river = region.water.find((f) => f.id === 'w144555410')!.points
+  const shore = [...river, river[0]]
+  const drive = region.roads.find((f) => f.id === 'w128363769')!
+  riverWall.forEach(([b], i) => {
+    if (i)
+      for (const p of samples(riverWall[i - 1][0], b, 0.5)) {
+        assert.ok(gap(p, shore) < 0.06, String(p))
+        assert.ok(gap(p, drive.points) > roadWidth(drive) / 2 + 0.3, String(p))
+      }
+  })
+})
+
+test('Paving reaches the public footway along every shop from No. 21 to No. 28', () => {
+  const footway = region.roads.find((f) => f.id === 'w1447831383')!
+  for (const [a, b] of [
+    [
+      [-102, -675.7],
+      [-111.1, -684.9],
+    ],
+    [
+      [-111.1, -684.9],
+      [-135.1, -706.9],
+    ],
+  ] as [Vec2, Vec2][]) {
+    const w = length(a, b)
+    for (let d = 0; d <= w; d += 0.5) {
+      const out = footwayReach(a, b, d)
+      const p: Vec2 = [
+        a[0] + ((b[0] - a[0]) * d) / w - ((b[1] - a[1]) * out) / w,
+        a[1] + ((b[1] - a[1]) * d) / w + ((b[0] - a[0]) * out) / w,
+      ]
+      assert.ok(out > 0 && gap(p, footway.points) < roadWidth(footway) / 2, `${d} ${out}`)
+    }
+  }
+})
+
 test('Bollards stand on the kerbs of Magdalene Street and leave its gates open', () => {
   const street = region.roads.find((f) => f.id === 'w3992970')!
   for (const [row, offset] of [
@@ -113,6 +176,9 @@ test('The grounds use finite pieces and stay within a modest budget', () => {
     [lodgeGrounds, 24000],
     [streetWall, 22000],
     [prioritySign, 300],
+    [(k: Kit) => riverFacing(k, 1.8), 4000],
+    [(k: Kit) => riverTrees(k, 1.8), 14000],
+    [(k: Kit) => gardenTree(k, 1.8), 16000],
     [(k: Kit) => bollards(k, ground, collegeRow, collegeKerb), 10],
   ] as const) {
     const k = new Kit()

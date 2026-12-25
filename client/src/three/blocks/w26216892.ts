@@ -8,10 +8,11 @@ import { length, yawOf } from '../streetPlan'
 import { masonry, opening, type Opening } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
-// The Master's Lodge of 1966–7, by David Roberts and Geoffrey Clarke. Two
+// The Master's Lodge of 1966–8, by David Roberts and Geoffrey Clarke. Two
 // storeys of orange-buff brick in five bays under a low hipped pantile roof.
 // The garden front follows the elevation drawn on the New Library section.
 // The north-east side is an estimate.
+// https://cambridge2000.com/cambridge2000/html/0007/P7261873.html
 // https://www.geograph.org.uk/photo/492489
 // https://commons.wikimedia.org/wiki/File:Magdalene_College_Master%27s_Lodge_-_geograph.org.uk_-_3798688.jpg
 // https://www.archdaily.com/986471/new-library-magdalene-college-niall-mclaughlin-architects
