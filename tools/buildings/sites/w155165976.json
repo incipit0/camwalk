@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Orchard Court from Huntingdon Road",
+      "address": "Murray Edwards College, Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6674888",
+      "windows": "24 September 2019: white brick blocks with pairs of low slit windows on concrete sills alternate with lower roof terraces in front of white glazed rooms. Tall strips of windows and shaded door slots stand between them, and a mesh drum holds a spiral fire stair."
+    },
+    {
+      "name": "North-west fire stair",
+      "source": "https://www.geograph.org.uk/photo/6958070",
+      "windows": "5 October 2020: a second drum is covered in Virginia creeper that has begun to turn red."
+    },
+    {
+      "name": "Court fronts",
+      "source": "https://www.waltersandcohen.com/projects/murray-edwards-college-cambridge",
+      "windows": "2024: three storeys below a concrete band, with tall strips of windows divided by concrete, deep first-floor balconies with timber doors, narrow door slots to the full height and shrub borders below."
+    }
+  ],
+  "issues": [
+    "Heights of walls and roofs, the seven terraces and the two stairs come from lidar of December 2019.",
+    "The windows of the road front are placed by eye from oblique views. Those of the west leg and of the outer side of the south-east leg are estimates.",
+    "The sunken lights in the roofs of the two legs are left out, because no walker can see them.",
+    "The bridge to Paula Browne House belongs to w155165988, so the west wall is blank where it lands."
+  ],
+  "lastVerified": "2026-12-25"
+}

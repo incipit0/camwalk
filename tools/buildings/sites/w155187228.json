@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Fellows’ Court side",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "Undated photographs on the site in December 2026: piers, slots and concrete bands with a cloister on the ground floor."
+    },
+    {
+      "name": "Staircase P",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "Undated view from a drone: glazed upper floor with copper-coloured edges over an open porch."
+    },
+    {
+      "name": "History of the building",
+      "source": "https://www.fitz.cam.ac.uk/buildings_architecture"
+    }
+  ],
+  "issues": [
+    "The side on Wychfield Lane was not seen. It repeats the other fronts.",
+    "The survey of December 2019 shows a strip about 5.3 m high along the north part of the lane side. It is drawn as two storeys under the roof of the main range.",
+    "The glazing bars and doors of staircase P are estimates.",
+    "Covered cycle stands are mapped under the north end. They show as one recess on the lane."
+  ],
+  "lastVerified": "2026-12-25"
+}

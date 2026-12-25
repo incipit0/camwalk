@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Trinity Hall Sports Pavilion",
+      "address": "Wychfield, Storey's Way, Cambridge CB3 0DZ",
+      "source": "https://5thgenerationarchitecture.co.uk/wychfield-sports-pavilion/",
+      "windows": "The architects' photographs of about 2000 show a blank white box on a brick plinth, and an entrance with black gridded glazing, turquoise columns and dark lettering below a white upper wall."
+    },
+    {
+      "name": "Field front",
+      "source": "https://5thgenerationarchitecture.co.uk/wychfield-sports-pavilion/",
+      "windows": "The architects' watercolour shows a veranda of six shallow arches between two half-timbered gabled bays, a round stair of glass blocks, and a gym glazed towards the field above white stores."
+    }
+  ],
+  "issues": [
+    "No photograph of the field front was found. Its colours, doors and depths are estimates.",
+    "The watercolour shows two curved gables above the tiled roof. The 2019 lidar does not, so they are left out.",
+    "The west wall, the south-east wall and the depth of the recess with the stair are estimates.",
+    "The lettering follows the photographs of about 2000. No later view was found."
+  ],
+  "lastVerified": "2026-12-25"
+}

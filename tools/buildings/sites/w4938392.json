@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Garden front",
+      "address": "Wychfield, Storey's Way, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2005/P4214895e.html",
+      "windows": "The 21 April 2005 view shows red brick below and tile-hanging above, small-paned white casements, two dormers that break the eaves, a white oriel, a long veranda on white posts over garden doors and a bay window, two wide casements over garden doors in the east block with a flat dormer above, and a corner veranda of two floors under creeper."
+    }
+  ],
+  "issues": [
+    "Ridges, eaves, the flat top of the east block and the stacks come from 1 m lidar of December 2019, which lies about a metre east of the map here.",
+    "The north side was not seen. Its windows, second door and small porch are estimates.",
+    "The corner veranda has two tiled canopies in the lidar with a lower gap between them. The gap is drawn as a flat lead gutter."
+  ],
+  "lastVerified": "2026-12-25"
+}

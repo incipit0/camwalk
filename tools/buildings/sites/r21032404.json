@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "North Lodge",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6663649",
+      "windows": "View of 24 September 2019: dark brick piers 2.5 to 3 m wide, narrow slots at uneven stations on each floor, wider timber windows and red-brown metal panels under the roof edge. Two pale concrete bands run on to the lower north range."
+    },
+    {
+      "name": "North Lodge canopy",
+      "source": "https://www.geograph.org.uk/photo/836614",
+      "windows": "View of 8 June 2008: flat concrete canopy on square posts, ribbed white soffit, dark timber doors with narrow panes and the North Lodge sign."
+    },
+    {
+      "name": "Tree Court side",
+      "source": "https://www.geograph.org.uk/photo/7565841",
+      "windows": "View of 6 August 2023: 0.45 m slots alternate with wide windows in pale frames."
+    }
+  ],
+  "issues": [
+    "Heights of the bands and the canopy, the tints and the slots of the east face are estimates.",
+    "The survey of December 2019 puts the roof 0.7 m above the north range. The concrete bands run level through both, as in the 2019 view.",
+    "Only staircase doors from OpenStreetMap are shown. Their letters follow the college booklet and the map.",
+    "The real ramp and steps at the lodge are left out, because the mapped paths leave no room for them."
+  ],
+  "lastVerified": "2026-12-25"
+}

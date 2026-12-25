@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Round Court",
+      "address": "Wychfield, Storey's Way, Cambridge",
+      "source": "https://www.trinhall.cam.ac.uk/about/gardens/wychfield"
+    },
+    {
+      "name": "Architects",
+      "source": "https://rhpartnership.co.uk/projects/wychfield-trinity-hall"
+    }
+  ],
+  "issues": [
+    "Planning report C/03/1349 of 2004 proposes clay tile, mixed brick, oak cladding, painted render and terne coated steel. Photographs from 2007 to 2026 agree.",
+    "The west side, entrance box and red upper floor follow the Storey's Way photographic survey by Goodhart and Gray, 6 April 2016.",
+    "The sides of the link and the east side of the gabled wing were not seen. Their windows are estimates.",
+    "The wall shared with Greenhouse Court is left plain.",
+    "The east wall of the wing stands 0.7 m inside the mapped line, where the December 2019 lidar shows the roof running lower."
+  ],
+  "lastVerified": "2026-12-25"
+}

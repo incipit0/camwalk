@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "West front, facing Fellows' Court",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://www.cullinanstudio.com/projectfitzwilliam-college",
+      "windows": "Dr John R A Cleaver's view on the architects' page shows a low brick service wing beside the Hall with a taller two-storey block behind it."
+    }
+  ],
+  "issues": [
+    "The survey of December 2019 puts the two-storey block 2 to 4 m further north-west than the map. It stands on the mapped west wall.",
+    "The block includes a strip 1.5 m wide that the map gives to the north range, w37915847.",
+    "All openings on the north and east fronts and the plant on the roof are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

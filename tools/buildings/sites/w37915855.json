@@ -1,0 +1,36 @@
+{
+  "frontages": [
+    {
+      "name": "Entrance front",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7565777",
+      "windows": "6 August 2023: three 12-pane sashes over arched recesses with stucco bands, a blue door behind two Tuscan columns in the middle arch, two slim side lights and a small high window at the plain end."
+    },
+    {
+      "name": "Bow and lawn side",
+      "source": "https://www.geograph.org.uk/photo/7565767",
+      "windows": "6 August 2023: a bow of full height with sashes over French windows, and a French window in an arched recess on each side."
+    },
+    {
+      "name": "Garden front",
+      "source": "https://www.geograph.org.uk/photo/7565757",
+      "windows": "6 August 2023: sashes over tall ground-floor windows, a canted bay of two storeys and a white trellis verandah with a grey metal roof."
+    },
+    {
+      "name": "Gable end",
+      "source": "https://www.geograph.org.uk/photo/7565770",
+      "windows": "6 August 2023: a bracketed pediment with two lunettes and a bell, a cream stucco oriel over an open porch, and a dark glass dining room with louvred eaves."
+    },
+    {
+      "name": "History",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1331922",
+      "windows": "Listed building 1331922, built in 1813 to 1814."
+    }
+  ],
+  "issues": [
+    "The roof behind the eaves and the positions of the stacks combine 1 m lidar with the photographs. Both are good to about half a metre.",
+    "The mapped outline of the garden front runs along the open side of the verandah.",
+    "The glass wing reaches about 2.3 m beyond the mapped outline, as the lidar shows."
+  ],
+  "lastVerified": "2026-12-25"
+}

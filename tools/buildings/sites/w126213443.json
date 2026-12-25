@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Pearl House seen from Huntingdon Road",
+      "address": "Murray Edwards College, Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/851750",
+      "windows": "20 June 2008: a distant view shows white walls, close-set white windows, deep eaves and a grey metal roof."
+    }
+  ],
+  "issues": [
+    "No close photograph was found. Window sizes and spacing, balconies, bands, coloured panels and doors are estimates after Paula Browne House, by the same architects in the same year.",
+    "Lidar of December 2019 gives four storeys to the south, three to the north, both roof slopes and the lower half of the stair joint.",
+    "The wall shared with Orchard Court is left out where the two buildings meet."
+  ],
+  "lastVerified": "2026-12-25"
+}

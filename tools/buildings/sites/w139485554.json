@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Road end and plant room",
+      "address": "Murray Edwards College, Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6674885",
+      "windows": "24 September 2019: white brick below a weathered concrete band, one narrow window and a lamp at the corner. A white rendered box with dark louvres stands in front."
+    },
+    {
+      "name": "Range from the gate",
+      "source": "https://www.geograph.org.uk/photo/851687",
+      "windows": "The 20 June 2008 view agrees and shows a row of three-light windows along the forecourt."
+    }
+  ],
+  "issues": [
+    "The map leaves out the plant room. Its length is an estimate.",
+    "The windows at the middle and at the back of the range are estimates.",
+    "The plaque beside the lodge is blank because its text could not be read."
+  ],
+  "lastVerified": "2026-12-25"
+}

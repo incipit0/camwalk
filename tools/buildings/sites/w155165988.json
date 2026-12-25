@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Entrance drum",
+      "address": "Murray Edwards College, Huntingdon Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:KaetsuCentreCambridge.jpg",
+      "windows": "The 19 December 2004 view shows a white drum with almost no windows. A tall glazed slot holds the grey entrance doors, with a lower glazed strip and a free-standing curved wall on its left. Behind it stands the wing, with a row of small windows under the eaves, a shared balcony and tall stacked windows."
+    },
+    {
+      "name": "Entrance drum and wing in daylight",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4080652.html",
+      "windows": "The 8 April 2000 view agrees and shows pale green panels in the feet of the stacked windows."
+    }
+  ],
+  "issues": [
+    "The college bought the building in 2021 and renamed it. Lettering on the drum in older photographs is out of date and is left out. No later photograph of the wall was found.",
+    "Lidar of December 2019 puts the drum wall 12 to 13 m high under a raised round roof at 15 m. It also shows the closed first-floor bridge to Orchard Court, which the map omits.",
+    "The map draws the fin as part of the outline, so the drum stands up to 1.4 m behind the outline on the south side.",
+    "The north slot, the link, the west and south fronts of the wing, and the sides and piers of the bridge are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

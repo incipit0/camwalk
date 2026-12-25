@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Pinchin Riley House, street front",
+      "address": "64 Storey's Way, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5521861",
+      "windows": "The 2 September 2017 view shows white render below dark boarding, the arched porch, the house plate and two of the dormers."
+    },
+    {
+      "name": "Street front and east end",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2015/P40619151.html",
+      "windows": "The view of about 6 April 2015 shows all three dormers, the boarded gable, the side door and every street window."
+    }
+  ],
+  "issues": [
+    "The back is an estimate. Its gable and ground floor projection follow the December 2019 lidar.",
+    "Window sizes are read from photographs taken at an angle."
+  ],
+  "lastVerified": "2026-12-25"
+}

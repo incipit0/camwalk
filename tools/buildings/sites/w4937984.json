@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Garden front, facing the lawn and the sculpture",
+      "address": "Wychfield, Storey's Way, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4080655.html",
+      "windows": "The 8 April 2000 view shows three storeys and four bays between paired precast columns that rise past the parapet. The outer bays have projecting metal box windows. The two middle bays have square pale panels, each with three vertical slits."
+    },
+    {
+      "name": "Orientation of the garden front",
+      "source": "https://jonathanclarke.co.uk/portfolio-item/twelve-trinity-hall-cambridge-2006-aluminium-1-5-x-6-0m/",
+      "windows": "The sculptor's picture of Twelve shows the panelled front directly behind the work. The mapped sculpture stands 20 m east of the house, so this is the east front."
+    },
+    {
+      "name": "Type of the other fronts",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4080654.html",
+      "windows": "The 8 April 2000 view of Boulton House, by the same architects, shows a projecting window in every bay."
+    }
+  ],
+  "issues": [
+    "Sources give 1968 or 1972 for the building.",
+    "The north, west and south fronts were not seen. Windows in all their bays, the door under a flat slab and the paving width are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

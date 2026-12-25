@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "West face",
+      "address": "Churchill Road, Churchill College, Storey's Way, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/3108989",
+      "windows": "The 26 August 2012 view shows blank brown brick with steel letters STUDY CENTRE, one round window, ivy and a porch on stained timber posts below the glass ridge."
+    },
+    {
+      "name": "Foyer beside the Music Centre",
+      "source": "https://dsdha.co.uk/projects/the-moller-centre",
+      "windows": "The 2007 plan and photographs show a lean-to glass roof on timber rafters and glazed screens with doors at both ends."
+    },
+    {
+      "name": "East side",
+      "source": "https://www.geograph.org.uk/photo/6067536",
+      "windows": "The 20 February 2019 view shows brown brick, bamboo and the glass ridge from a distance."
+    }
+  ],
+  "issues": [
+    "The windows and louvres of the north and east walls are estimates. No close photograph was found.",
+    "The levels of the flat roofs in the middle are simplified. Lidar shows a lower passage that cannot be seen from the ground.",
+    "The newest close photograph is from August 2012."
+  ],
+  "lastVerified": "2026-12-25"
+}
