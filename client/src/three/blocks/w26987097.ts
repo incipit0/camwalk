@@ -25,8 +25,8 @@ const column = 'enamel:#3b4b80',
   ink = 'enamel:#1b2022'
 const panes = ['glass:#5d7a85', 'glass:#4d666f', 'glass:#6c8791', 'glass:#56717c']
 const concrete = 'matte:#c9c4ba',
-  brick = 'stock:#a07f6a',
-  deck = 'matte:#85857f',
+  brick = 'stock:#957d6d',
+  deck = 'matte:#73736e',
   terrace = 'flags:#b7b3aa'
 
 // The survey datum lies slightly below the paving in the entrance court.
@@ -105,7 +105,26 @@ function visor(k: Kit, run: Run, y: number, span: Band, h = 0.52) {
   for (const [s] of bays(run, 1.95, span))
     onRun(k, run, s, s + 0.05, 0.05, () => k.box(0, y + h / 2, 0, 0.05, h, 0.07, steel))
   onRun(k, run, span[1] - 0.05, span[1], 0.05, () => k.box(0, y + h / 2, 0, 0.05, h, 0.07, steel))
-  course(k, run, [y + h, y + h + 0.035], [-0.02, 0.3], blade, span, 0.42)
+  // Tilted sheets share their mitres. Separate tilted boxes would cross at
+  // a square corner and leave a loose chip against the sky.
+  const stops = [span[0], ...run.starts.filter((s) => s > span[0] + 0.01 && s < span[1] - 0.01), span[1]]
+  for (let i = 1; i < stops.length; i++) {
+    // Stay on the near facet at its far end.
+    const [s, t] = [stops[i - 1], stops[i] - 1e-7]
+    const point = (at: number, depth: number, height: number): [number, number, number] => {
+      const [x, z] = alongRun(run, at, depth)
+      return [x, height, z]
+    }
+    const [a, b, c, d] = [
+      point(s, 0.3, y + h - 0.06),
+      point(t, 0.3, y + h - 0.06),
+      point(t, -0.02, y + h + 0.08),
+      point(s, -0.02, y + h + 0.08),
+    ]
+    k.tri(a, b, c, blade)
+    k.tri(a, c, d, blade)
+  }
+  course(k, run, [y + h - 0.08, y + h - 0.05], [0.27, 0.31], blade, span)
   course(k, run, [y + h + 0.05, y + h + 0.11], [-0.06, 0], steel, span)
 }
 
