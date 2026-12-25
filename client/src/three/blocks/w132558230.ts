@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { chimneyPot, masonry, mix, opening, type Opening, type Point } from './botolphMasonry'
+import { chimneyPot, masonry, mix, opening, panel, type Opening, type Point } from './botolphMasonry'
 import { sashWindow } from './sashWindow'
 import type { BuildingDetail } from './types'
 import { carParkGrounds } from '../regional/sidgwickPrecinct'
@@ -18,11 +18,15 @@ import { carParkGrounds } from '../regional/sidgwickPrecinct'
 // carries down over the north-west corner.
 // https://commons.wikimedia.org/wiki/File:Faculty_of_English%2C_Sidgwick_Site%2C_Cambridge_-_geograph.org.uk_-_4199802.jpg
 // https://www.alliesandmorrison.com/projects/faculty-of-english
-const brick = 'stock:#dfd2b6',
+// Behrend’s view shows pale, even brick. The stock scan has dark headers, so
+// only its relief is used.
+const brick = 'paintedStock:#cab190',
   slate = 'slate:#8b8d90',
   white = '#efeade',
-  stone = 'stone:#d9cfba',
-  iron = 'metal:#34373a'
+  stone = 'portland:#e2d9c8',
+  iron = 'metal:#34373a',
+  plinth = '#a99575',
+  course = '#c0a884'
 const eaves = 7.4,
   ridge = 11.7,
   ridgeAt = 5.5,
@@ -201,19 +205,26 @@ const model: BuildingDetail = {
           half = (right - left) / 2,
           back = ridgeAt + (ridge - apex) / pitch,
           tip = end + verge
-        const drop = (0.25 * (apex - eaves)) / half
-        const a = i ? 0 : 0.25,
-          fall = i ? 0 : drop
+        // The mapped east wall is not square to the ridge. The slates cross
+        // the head of that wall and overhang it by the same width all along.
+        const over = i ? 0 : 0.25,
+          edge = (v: number) => (i ? right : eastAt(v)) + over,
+          fall = (v: number) => (over * (apex - eaves)) / (edge(v) - over - mid),
+          // Start clear of the main gable, which the overhang would pierce.
+          start = i ? valley - 1 : valley + 0.2
         slates(
           k,
-          at(right + a, valley - 1, eaves - fall),
-          at(right + a, tip, eaves - fall),
+          at(edge(start), start, eaves - fall(start)),
+          at(edge(tip), tip, eaves - fall(tip)),
           at(mid, tip, apex),
           at(mid, back, apex)
         )
         slates(k, at(left, tip, eaves), at(left, valley - 1, eaves), at(mid, back, apex), at(mid, tip, apex))
         k.rod(mid, apex + 0.03, -tip, mid, apex + 0.03, -back, 0.075, 'slate:#8d6f62', 6)
-        if (!i) k.box(right + 0.29, eaves - fall - 0.03, -(valley + tip) / 2, 0.12, 0.11, tip - valley, iron)
+        if (i) continue
+        // The gutter hangs from the slates between the boards of both gables.
+        const foot = (v: number): [number, number, number] => [edge(v) + 0.045, eaves - fall(v) - 0.03, -v]
+        k.rod(...foot(valley + 0.24), ...foot(tip - 0.03), 0.062, iron, 8)
       }
       // One lead valley serves the two northern wings.
       k.box(
@@ -248,8 +259,11 @@ const model: BuildingDetail = {
         masonry(k, width, base, top, brick, [...holes, ...door])
         for (const o of holes) sash(k, o)
         for (const o of door) entrance(k, o)
-        k.box(0, (0.42 + base) / 2, 0.02, width, 0.42 - base, 0.05, 'stock:#b3a68e')
-        if (top > 6) k.box(0, 3.78, 0.012, width, 0.15, 0.035, 'stock:#c4b799')
+        // The plinth stops at each side of the door.
+        const ends = [-width / 2, ...door.flatMap((o) => [o.x - o.w / 2, o.x + o.w / 2]), width / 2]
+        for (let i = 0; i < ends.length; i += 2)
+          ledge(k, (ends[i] + ends[i + 1]) / 2, base, 0.42, ends[i + 1] - ends[i], 0.045, plinth)
+        if (top > 6) ledge(k, 0, 3.705, 3.855, width, 0.03, course)
         for (const g of spec.gables ?? []) {
           k.tri([g.at - g.half, eaves, 0], [g.at + g.half, eaves, 0], [g.at, g.apex, 0], brick)
           bargeboards(k, g, true)
@@ -276,6 +290,12 @@ const model: BuildingDetail = {
       windows: [1.5, 5.5, 9.3, 13.2, 16.9].map(e),
       ground: [1.5, 5.5, 9.3, 13.2, 16.9].map(e),
       gables: [{ at: e(ridgeAt), half: ridgeAt, apex: ridge, attic: true }],
+    })
+    // A white board closes the eaves between the wall and the gutter.
+    k.at(...middle(p[1], p[2]), () => {
+      const [l, r] = [e(2 * ridgeAt + 0.24), e(we)]
+      k.box((l + r) / 2, eaves - 0.33, 0.12, r - l, 0.05, 0.24, white)
+      k.box((l + r) / 2, eaves - 0.43, 0.012, r - l, 0.16, 0.035, white)
     })
 
     // North wings and their short returns, then the low corner.
@@ -345,6 +365,12 @@ const model: BuildingDetail = {
   },
 }
 
+/** A brick course standing `out` metres in front of the wall. */
+function ledge(k: Kit, x: number, low: number, high: number, w: number, out: number, tint: string) {
+  k.box(x, (low + high) / 2, out / 2 - 0.002, w, high - low, out, 'matte:' + tint)
+  panel(k, x, (low + high) / 2, out + 0.001, w, high - low, 'paintedStock:' + tint)
+}
+
 function middle(a: Vec2, b: Vec2): [number, number, number, number] {
   const [x, z] = mix(a, b, 0.5)
   return [x, 0, z, yawOf(a, b)]
@@ -362,7 +388,9 @@ function entrance(k: Kit, { x, w, head, depth }: Opening) {
     ])
       k.box(x + s * 0.27, y, -depth + 0.06, 0.4, h, 0.025, 'enamel:#39463f')
   k.box(x + 0.44, 1.12, -depth + 0.08, 0.05, 0.05, 0.06, 'metal:#b89a5c')
-  k.box(x, 0.05, 0.12, w + 0.5, 0.2, 0.5, stone)
+  // One stone step meets the sill at the back of the reveal.
+  k.box(x, -0.02, 0.24, w + 0.5, 0.28, 0.48, stone)
+  k.box(x, -0.02, -depth / 2, w, 0.28, depth + 0.04, stone)
   k.box(x, head + 0.12, 0.004, w + 0.3, 0.24, 0.03, stone)
 }
 export default model

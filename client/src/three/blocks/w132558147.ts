@@ -6,15 +6,15 @@ import { length, yawOf } from '../streetPlan'
 import { masonry, mix, opening, type Point } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
-// Pendlebury Library, the last phase of the University Music School by
-// Sir Leslie Martin with Colen Lumley and Ivor Richards. One tall storey
+// Pendlebury Library, part of the University Music School by Sir Leslie
+// Martin with Colen Lumley and Ivor Richards, 1978–84. One tall storey
 // under two tiers of standing-seam roof, which fall outwards to the south
 // and east. The 2022 surface gives the levels. Michael Behrend’s October
 // 2014 view of the English Faculty shows the east side from a distance.
 // Brick and doors follow the hall next door. The other sides are estimates.
 // https://commons.wikimedia.org/wiki/File:Faculty_of_English%2C_Sidgwick_Site%2C_Cambridge_-_geograph.org.uk_-_4199802.jpg
 // https://cambridge2000.com/cambridge2000/html/0007/P7071622.html
-const brick = 'stock:#e3c69c',
+const brick = 'stock:#fff0c4',
   zinc = 'metal:#a3abae',
   cladding = 'matte:#8f979a',
   seam = 'matte:#7c8487',
@@ -246,7 +246,8 @@ const model: BuildingDetail = {
                 -0.06,
                 0.54,
                 eave - low,
-                solid ? 0.24 : 0.14,
+                // Both kinds of pier stand in front of the plinth between them.
+                solid ? 0.24 : 0.18,
                 solid ? brick : pier
               )
             }

@@ -117,6 +117,31 @@ test('The faculty has no gaps in its roofs and follows the surveyed levels', () 
     assert.ok(Math.abs(heightAt(facets, ...map(u, v)) - level) < 0.12, u + ',' + v)
 })
 
+test('The podium front laps over the end of the ramp wall without a slit', () => {
+  // Back to the axes of the model, below the deck at the north-west corner.
+  const near = facets
+    .map(({ points, finish }) => ({
+      finish,
+      points: points.map((p) => {
+        const [x, z] = [p.x + 626.4, p.z - 232.9]
+        return { u: 0.9937 * x - 0.1121 * z, v: 0.1121 * x + 0.9937 * z, y: p.y }
+      }),
+    }))
+    .filter(({ finish }) => finish.startsWith('stock:'))
+  const front = near
+    .filter(({ points }) => points.every((p) => p.v < -19.4 && p.u > 7) && points.some((p) => p.u < 8.5))
+    .flatMap((f) => f.points)
+  const ramp = near
+    .filter(
+      ({ points }) => points.every((p) => p.u > 7.4 && p.u < 7.8 && p.v < -11) && points.some((p) => p.y > 2.5)
+    )
+    .flatMap((f) => f.points)
+  assert.ok(front.length && ramp.length)
+  assert.ok(Math.min(...front.map((p) => p.u)) < Math.max(...ramp.map((p) => p.u)) - 0.15)
+  const depth = Math.min(...ramp.map((p) => p.v)) - Math.min(...front.map((p) => p.v))
+  assert.ok(Math.abs(depth) < 0.03, 'gap ' + depth)
+})
+
 test('Walls stay inside the mapped outline and the upper floors leave headroom over the north-west corner', () => {
   for (const { points, finish } of facets) {
     if (Math.max(...points.map((p) => p.y)) < 0.13) continue

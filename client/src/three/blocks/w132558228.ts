@@ -88,7 +88,8 @@ function office(kind: Kind, w = bay, foot = 0) {
     ]) {
       if (r - l < 0.1) continue
       k.box((l + r) / 2, h * 0.64, z, r - l, h * 0.72, 0.03, glass)
-      pane(k, l, 0.05, z + 0.015, r - l, h * 0.25, tinted)
+      // The lower pane rises behind the transom to the foot of the upper glass.
+      pane(k, l, 0.05, z + 0.015, r - l, h * 0.28 - 0.05, tinted)
       pane(k, l, h * 0.27, z + 0.035, r - l, 0.055, matt)
     }
     louvre(k, x, 0.06, z + 0.02, wide, h - 0.12, 0.085, slat, black)

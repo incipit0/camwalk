@@ -745,7 +745,7 @@ function podium(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
     for (const y of [0.24, 0.92, 1.17]) k.box((x0 + x1) / 2, y, -0.05, x1 - x0, 0.05, 0.13, bar)
     k.box(0, deck + 0.03, -0.14, w + 0.04, 0.16, 0.42, coping)
   }
-  face(k, line(stairU), line(ramp + 0.28), (w) => strip(w, -w / 2 + 0.6, w / 2 - 1.5, n))
+  face(k, line(stairU), line(ramp + 0.05), (w) => strip(w, -w / 2 + 0.6, w / 2 - 1.73, n))
   const e = foot(plan[6], plan[7])
   const along = (v: number): Vec2 => {
     const t = (v - plan[7][1]) / (plan[6][1] - plan[7][1])
@@ -791,7 +791,10 @@ function podium(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
     beam(k, [-w / 2, foot0 + 0.1, -0.09], [x, deck + 0.1, -0.09], 0.34, 0.15, coping)
   })
   face(k, [5.66, north], [5.7, 0], (w) => sheet(k, -w / 2, w / 2, w0, 2.75, 0, brick))
-  k.box(ramp + 0.14, (2.6 + n) / 2, (head - 19.8) / 2, 0.28, 2.6 - n, 19.8 + head, brick)
+  // Its north end stands just behind the plane of the north face, which
+  // laps over it. A gap here would show daylight through the podium.
+  const end = line(ramp)[1] + 0.02
+  k.box(ramp + 0.14, (2.6 + n) / 2, (head + end) / 2, 0.28, 2.6 - n, head - end, brick)
   k.box(ramp + 0.14, 2.67, (head - 19.8) / 2, 0.44, 0.15, 19.9 + head, coping)
 
   const lift = deck + 0.11
