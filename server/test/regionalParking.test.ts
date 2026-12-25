@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { terrainHeight } from '@camwalk/shared'
-import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { parkedCar } from '../../client/src/three/regional/parking'
@@ -9,11 +8,9 @@ import { parkedCars, burleighStands, parkingGuards } from '../../client/src/thre
 import { footWidth, roadSection } from '../../client/src/three/regional/roadSection'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
-// Old houses and their gardens reach into the drawn footways of these streets,
-// with or without cars. Look at the footway beside each parked car only.
+// Old houses, gardens and street trees reach into the drawn footways of these
+// streets. Somewhere across each footway there has to be room for a walker.
 const onPavement = new Set(['w4196808'])
-
-const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 6
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {
@@ -27,8 +24,11 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
           const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
-          if (side && onPavement.has(id) && !parkedCars.some((car) => near(car.centre, [x, z]))) continue
-          assert.ok(streetClear(x, z, side ? 0.46 : 0.77), [id, x, z].join())
+          if (side && onPavement.has(id)) {
+            const across = Array.from({ length: 29 }, (_, n) => point(j / d, side * (half + 0.05 * (n + 1)), 0))
+            const free = across.some(([u, , v]) => streetClear(u, v, 0.33))
+            assert.ok(free, [id, 'has no way past', x, z].join(' '))
+          } else assert.ok(streetClear(x, z, side ? 0.46 : 0.77), [id, x, z].join())
         }
     }
   }

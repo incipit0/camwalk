@@ -13,6 +13,7 @@ import {
   type Face,
   type Point,
 } from '../life/vehiclePanels'
+import { paintHobartTrees } from './hobartTrees'
 import { burleighStands, parkedCars } from './parkingPlan'
 
 type Car = (typeof parkedCars)[number]
@@ -103,6 +104,8 @@ for (const car of parkedCars) {
   byWay.get(car.way)!.push(car)
 }
 export function streetParking(k: Kit, id: string, index: number) {
+  // Street trees are anchored to the same stretch of the road.
+  paintHobartTrees(k, id, index)
   const cars = byWay.get(id)
   if (!cars) return
   for (const car of cars) if (car.segment === index) parkedCar(k, car)

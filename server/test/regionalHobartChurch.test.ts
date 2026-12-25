@@ -8,9 +8,16 @@ import hall from '../../client/src/three/blocks/w44023718'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
 import { frameOn, onPlan, soldiers, wall, coat } from '../../client/src/three/regional/planBlocks'
-import { bin, churchFrame, hobartEdges } from '../../client/src/three/regional/hobartEdges'
-import { toWorld } from '../../client/src/three/regional/homePlan'
-import { regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
+import {
+  bin,
+  churchFrame,
+  hobartEdges,
+  hobartTrees,
+  hobartWay,
+} from '../../client/src/three/regional/hobartEdges'
+import { paintHobartTrees } from '../../client/src/three/regional/hobartTrees'
+import { homePlans, toWorld } from '../../client/src/three/regional/homePlan'
+import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 type Point = [number, number, number]
 type Face = { points: Point[]; finish: string; up: number }
@@ -126,8 +133,9 @@ test('The church has a tall front, a lower hall and wing, and a board with its n
 })
 
 test('The bins at the church are solid and leave the way to its doors open', () => {
-  assert.equal(hobartEdges.length, 2)
-  for (const edge of hobartEdges) {
+  const bins = hobartEdges.filter((edge) => edge.id.includes('-bin-'))
+  assert.equal(bins.length, 2)
+  for (const edge of bins) {
     assert.ok(regionalFurniture.includes(edge))
     assert.equal(streetClear(...edge.centre, 0.1), false)
     assert.ok(edge.height > 1 && edge.height < 1.2 && Math.abs(edge.width - bin.deep) < 1e-9)
@@ -138,6 +146,48 @@ test('The bins at the church are solid and leave the way to its doors open', () 
     ...Array.from({ length: 16 }, (_, i): Vec2 => [i - 1, 1.3]),
   ]
   for (const spot of spots) assert.ok(streetClear(...toWorld(churchFrame, spot)), spot.join())
+})
+
+test('The trees on Hobart Road have solid trunks clear of the houses, gates and parked cars', () => {
+  const trunks = hobartEdges.filter((edge) => edge.id.includes('-tree-'))
+  assert.equal(trunks.length, hobartTrees.length)
+  const { points } = region.roads.find((f) => f.id === hobartWay)!
+  const [a, b] = [points[1], points[2]]
+  for (const [i, { at, h, r }] of hobartTrees.entries()) {
+    assert.ok(regionalFurniture.includes(trunks[i]))
+    assert.equal(streetClear(...at, 0.1), false)
+    // The three large ones stand behind the kerb, with room to pass on the side of the houses.
+    const off = nearest(...at, a, b) ** 0.5
+    if (i < 3) assert.ok(off > 3.2 && off < 3.5, at.join())
+    for (const f of [...region.buildings, ...regionalFurniture])
+      if (f !== trunks[i])
+        assert.ok(
+          f.points.every((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) > 0.7),
+          f.id
+        )
+    for (const plan of [...homePlans.values()].flat())
+      for (const ring of plan.garden?.paving ?? [])
+        for (const p of ring) {
+          const [x, z] = toWorld(plan.frame, p)
+          assert.ok(Math.hypot(x - at[0], z - at[1]) > 0.7, plan.id)
+        }
+    for (const way of region.roads)
+      for (const [j, p] of way.points.slice(1).entries())
+        if (way.id !== hobartWay) assert.ok(nearest(...at, way.points[j], p) > 1, 'a trunk stands on ' + way.id)
+    assert.ok(r < h * 0.55)
+  }
+  let highest = 0,
+    count = 0
+  const k = new Kit('district')
+  k.tri = (...corners) => {
+    count++
+    for (const [, y] of corners.slice(0, 3) as Point[]) highest = Math.max(highest, y)
+  }
+  paintHobartTrees(k, hobartWay, 0)
+  assert.equal(count, 0)
+  paintHobartTrees(k, hobartWay, 1)
+  assert.ok(highest > 12.5 && highest < 15, String(highest))
+  assert.ok(count > 6000 && count < 16000, String(count))
 })
 
 test('Public views of all three buildings are clear and the school blocks share one approach', () => {
