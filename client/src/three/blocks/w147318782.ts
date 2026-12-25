@@ -48,7 +48,7 @@ function lawnFront(k: Kit, { w, low }: Wall, main: number) {
   }
   // The right casing steps back to the wall in its last three courses.
   for (const d of [0.04, 0.08, 0.12]) k.box(11 - w / 2, 2.085 + d * 1.875, d / 2, 0.27, 0.075, d, mottledBrick)
-  // Thin black conduit over both store doors, with a riser beside each.
+  // Thin black conduit over both store doors, with a riser above the left end of each.
   k.box(11.4 - w / 2, 2.06, 0.025, 8.2, 0.04, 0.04, downpipe)
   for (const u of [7.7, 13.2]) k.cyl(u - w / 2, 2.36, 0.025, 0.018, 0.018, 0.6, downpipe, 6)
   for (const [u, y] of [
@@ -158,7 +158,7 @@ const model: BuildingDetail = {
   id: 'w147318782',
   name: 'The Flats, St Edmund’s College',
   aliases: ['The Flats', 'Studio Flats', 'St Edmund’s College Flats', 'College laundry'],
-  view: [-597.6, -1030.6, -595.2, -1043.2, 3],
+  view: [-605.5, -1033, -597.5, -1043.2, 3],
   wall: mottledBrick,
   roof: slates,
   eaves: north,

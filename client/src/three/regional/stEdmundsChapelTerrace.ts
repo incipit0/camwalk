@@ -1,12 +1,13 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
+import { nearest } from '../streetPlan'
 import { skin, triangles } from './stEdmundsChapelStone'
 import type { P3 } from './stEdmundsShell'
 
 // Forecourt of the chapel, in metres along the college grid. X runs along
 // the south front and Z towards the lawn. The porch is centred on X 5.95
 // with its face at Z 20.3. Proportions follow the frontal photograph of
-// 17 September 2019, scaled by the surveyed porch. See w147318813.json.
+// autumn 2019, scaled by the surveyed porch. See w147318813.json.
 export const floor = 0.27,
   axis = 5.95,
   porchFace = 20.3
@@ -14,7 +15,7 @@ const brick = 'brick:#f0cec5',
   cap = 'portland:#cfc6b0',
   nosing = 'portland:#aaa392',
   flags = 'flags:#c9b99f',
-  cover = 'grass:#6d7a4c' // low growth between the clumps
+  cover = 'grass:#93a867' // low growth at the edges of the beds
 
 // Four risers. Half-widths and depths of the half-ellipses, top first. The
 // lowest tread stops short of the mapped path (w136023189) so that a walker
@@ -156,13 +157,18 @@ export const rampBack: Vec2[] = [
   [18.23, 14.15],
   [18.35, 13.75],
 ]
+// Outlines of the beds. Each starts along the middle of its low walls and
+// returns against the buildings.
 const westBed: Vec2[] = [
-  [0.25, 16.2],
-  [0.25, 19.5],
-  [3.75, 20],
+  [0.2, 16.2],
+  [0.2, 19.55],
+  [1.02, 19.55],
+  [1.02, 20.13],
+  [3.75, 20.13],
   [3.75, 16.2],
 ]
-const eastBed: Vec2[] = [[8.15, 16.2], [8.15, 18.95], ...rampBack.slice(1), [11.36, 13.72], [11.36, 16.2]]
+const eastBed: Vec2[] = [[8.15, 18.95], ...rampBack.slice(1), [11.36, 13.72], [11.36, 16.2], [8.15, 16.2]]
+const lip = 0.205 // half the width of a coping
 const bank = (x: number) => floor + 0.06 + 0.24 * Math.max(0, Math.min(1, (x - 11.2) / 7))
 
 // Hollow form through elliptical rings. Each ring leans by its tilt, from
@@ -193,7 +199,7 @@ function loft(
   )
 }
 
-/** Sleeve or limb along a path of [centre, radius]. */
+/** Sleeve or limb along a path of [centre, radius]. An end in the open needs a radius near zero. */
 function limb(k: Kit, path: [P3, number][], color: string, n = 9) {
   const last = path.length - 1
   skin(
@@ -393,12 +399,14 @@ function bronze(k: Kit) {
     limb(
       k,
       [
-        [[s * 0.088, 0.075, 0.365 + z], 0.012],
+        [[s * 0.088, 0.075, 0.362 + z], 0.001],
+        [[s * 0.088, 0.075, 0.366 + z], 0.014],
         [[s * 0.09, 0.08, 0.39 + z], 0.036],
         [[s * 0.093, 0.085, 0.43 + z], 0.043],
         [[s * 0.102, 0.072, 0.5 + z], 0.037],
         [[s * 0.112, 0.062, 0.56 + z], 0.031],
-        [[s * 0.117, 0.056, 0.59 + z], 0.012],
+        [[s * 0.117, 0.056, 0.588 + z], 0.016],
+        [[s * 0.118, 0.055, 0.596 + z], 0.001],
       ],
       fold,
       8
@@ -421,8 +429,7 @@ export function porchPlanters(k: Kit) {
         0.12,
         greens,
         '#7d6fae',
-        6,
-        0.5
+        6
       )
       tussock(k, [u + 0.16, floor + 0.27, 0.3], [0.08, 0.05, 0.06], 0.05, ['#a9a63c', '#c9bd3f'])
     }
@@ -478,13 +485,14 @@ export function chapelTerrace(k: Kit, foot: number) {
   k.box(10.3, (floor + 0.36 + base) / 2, 20.08, 1, floor + 0.36 - base, 0.62, brick)
   k.box(10.3, floor + 0.4, 20.08, 1.1, 0.08, 0.72, cap)
   k.box(10.3, floor + 0.06, 20.395, 0.74, 0.44, 0.022, 'portland:#ddd0b2')
-  // Ramp surface, from the landing down to the path.
+  // Ramp surface, from the landing down to the path. Its foot laps the
+  // tarmac and stands just clear of it.
   const ramp: P3[] = [
     [8.15, floor - 0.004, 20.3],
     [9.75, floor - 0.004, 20.35],
     [10.6, floor - 0.004, 19.9],
-    [16.3, 0.14, 16.8],
-    [15.9, 0.22, 15.3],
+    [16.43, 0.116, 16.73],
+    [16.03, 0.193, 15.23],
     [11.2, floor - 0.004, 18.3],
     [8.15, floor - 0.004, 18.95],
   ]
@@ -496,6 +504,10 @@ export function chapelTerrace(k: Kit, foot: number) {
     [3, 4, 5],
   ])
     k.tri(ramp[a], ramp[b], ramp[c], flags)
+  const [c, d] = ramp.slice(3, 5),
+    under = ([x, y, z]: P3): P3 => [x, y - 0.03, z]
+  k.tri(c, under(c), under(d), nosing)
+  k.tri(c, under(d), d, nosing)
   const [p, q] = rampFront
   wall(k, p, q, floor + 0.24, base)
   const yaw = Math.atan2(p[1] - q[1], q[0] - p[0])
@@ -530,34 +542,55 @@ const greens = ['#4c5f34', '#5d7040', '#3f522c', '#71804f'],
   silver = ['#5f6b52', '#707d64', '#7f8c74', '#535f48', '#8c9880']
 /** Repeatable scatter in 0 to 1. */
 const part = (i: number, step: number) => Math.abs(i * step) % 1
+const noise = (i: number, j: number) => Math.abs(Math.sin(i * 12.99 + j * 78.23) * 43758.5) % 1
+/** Bulges round a dome, none at its top, where the radius r of the section is 0. */
+const billow = (t: number, up: number, r: number) =>
+  1 + r * (0.08 * Math.sin(3 * t + 5 * up) + 0.05 * Math.sin(5 * t - 8 * up))
 
-// Leaves lying loosely over a dome of half-axes a, h and b. A negative low
-// carries them round its underside.
-function leaves(k: Kit, [x, y, z]: P3, [a, h, b]: P3, n: number, reach: number, inks: string[], low = 0) {
+/** Pointed leaf from its root along [p, q, s], with its base set across it and slightly out of level. */
+function leaf(k: Kit, [x, y, z]: P3, [p, q, s]: P3, reach: number, twist: number, ink: string) {
+  const f = (0.2 * reach) / (Math.hypot(p, s) || 1),
+    g = 0.16 * reach * twist
+  k.tri([x - s * f, y - g, z + p * f], [x + p, y + q, z + s], [x + s * f, y + g, z - p * f], ink)
+}
+
+// Leaves rooted on a dome of half-axes a, h and b. A negative low carries
+// them round its underside, and hang lays them down the slope like shingles.
+function leaves(
+  k: Kit,
+  [x, y, z]: P3,
+  [a, h, b]: P3,
+  n: number,
+  reach: number,
+  inks: string[],
+  low = 0,
+  hang = 0,
+  /** Whether to leave out leaf i, which faces along out. */
+  skip: (out: P3, i: number) => boolean = () => false
+) {
   for (let i = 0; i < n; i++) {
-    const up = low + (1 - low) * part(i + 0.5, 0.7549),
+    const up = low + (1 - low) * part(i + 0.5, 0.5698),
       r = Math.sqrt(1 - up * up),
-      t = 2.39996 * i + x
+      t = 2 * Math.PI * part(i, 0.7549) + x,
+      bulge = billow(t, up, r)
     const out: P3 = [r * Math.cos(t), up, r * Math.sin(t)]
-    const l = reach * (0.7 + 0.6 * part(i, 0.5698))
+    if (skip(out, i)) continue
+    const l = reach * (0.7 + 0.6 * part(i, 0.4142))
     const lean = [part(i, 0.38) - 0.5, part(i, 0.6711) - 0.36, part(i, 0.2873) - 0.5]
-    const [p, q, s] = out.map((v, c) => l * (0.34 * v + 1.5 * lean[c]))
-    const root: P3 = [x + a * out[0] - p / 3, y + h * out[1] - q / 3, z + b * out[2] - s / 3]
-    // Set the base across the leaf and slightly out of level.
-    const f = (0.2 * reach) / (Math.hypot(p, s) || 1),
-      g = 0.16 * reach * (part(i, 0.4656) - 0.5)
-    k.tri(
-      [root[0] - s * f, root[1] - g, root[2] + p * f],
-      [root[0] + p, root[1] + q, root[2] + s],
-      [root[0] + s * f, root[1] + g, root[2] - p * f],
-      inks[i % inks.length]
-    )
+    const slope = [up * Math.cos(t), -r, up * Math.sin(t)]
+    const [p, q, s] = out.map((v, c) => l * (0.34 * v + hang * slope[c] + 1.5 * lean[c]))
+    const root: P3 = [
+      x + a * bulge * out[0] - p / 3,
+      y + h * bulge * out[1] - q / 3,
+      z + b * bulge * out[2] - s / 3,
+    ]
+    leaf(k, root, [p, q, s], reach, part(i, 0.4656) - 0.5, inks[i % inks.length])
   }
 }
 
 /** Dark, lumpy heart of a clump, so the ground does not show between its leaves. */
-function heart(k: Kit, [x, y, z]: P3, [a, h, b]: P3, inks: string[], low = 0, sides = 7) {
-  const ups = low ? [low, low, -0.1, 0.2, 0.5, 0.75, 0.93, 1] : [0, 0.62, 1]
+function heart(k: Kit, [x, y, z]: P3, [a, h, b]: P3, inks: string[], low = 0, sides = 8) {
+  const ups = low ? [low, low, -0.5, -0.2, 0.1, 0.4, 0.65, 0.84, 0.96, 1] : [0, 0.45, 0.82, 1]
   skin(
     k,
     ups.length,
@@ -565,41 +598,40 @@ function heart(k: Kit, [x, y, z]: P3, [a, h, b]: P3, inks: string[], low = 0, si
     (j, i) => {
       const r = low && !j ? 0 : Math.sqrt(1 - ups[j] ** 2),
         t = ((i % sides) * 2 * Math.PI) / sides + x
-      const lump = 0.93 + 0.12 * part((i % sides) * 5 + j * 3 + 1, 0.7549)
-      return [x + a * r * lump * Math.cos(t), y + h * ups[j], z + b * r * lump * Math.sin(t)]
+      const lump = billow(t, ups[j], r) * (0.84 + 0.16 * noise(i % sides, j))
+      return [x + a * r * lump * Math.cos(t), y + h * lump * ups[j], z + b * r * lump * Math.sin(t)]
     },
     ...inks
   )
 }
 
-function tussock(
-  k: Kit,
-  at: P3,
-  size: P3,
-  reach: number,
-  inks: string[],
-  bloom?: string,
-  blooms = 8,
-  core = 0.8
-) {
-  heart(k, at, size.map((v) => v * core) as P3, shade)
-  leaves(k, at, size, 54, reach, inks)
+/** Low cushion of small leaves, with flowers standing just clear of them. */
+function tussock(k: Kit, at: P3, size: P3, reach: number, inks: string[], bloom?: string, blooms = 12) {
+  const [a, h, b] = size.map((v) => v * 0.68)
+  heart(k, at, [a, h, b], shade)
+  leaves(k, at, [a, h, b], 60 + Math.round(320 * size[0] * size[2]), reach, inks, 0, 0.6)
   if (!bloom) return
   for (let i = 0; i < blooms; i++) {
-    const up = 0.25 + 0.7 * part(i + at[0], 0.7549),
-      r = Math.sqrt(1 - up * up) + 0.08,
-      t = 2.39996 * i + at[2]
+    const up = 0.3 + 0.68 * part(i + at[0], 0.5698),
+      r = Math.sqrt(1 - up * up),
+      t = 2 * Math.PI * part(i, 0.7549) + at[2],
+      clear = 0.55 * reach
     flower(
       k,
-      [at[0] + size[0] * r * Math.cos(t), at[1] + size[1] * up + 0.04, at[2] + size[2] * r * Math.sin(t)],
-      0.02,
+      [
+        at[0] + (a + clear) * r * Math.cos(t),
+        at[1] + (h + clear) * up + 0.01,
+        at[2] + (b + clear) * r * Math.sin(t),
+      ],
+      0.017,
       bloom
     )
   }
 }
 
 /** Small open flower, tipped towards the lawn. */
-function flower(k: Kit, [x, y, z]: P3, r: number, ink: string, petals = 4) {
+function flower(k: Kit, [x, y, z]: P3, r: number, ink: string) {
+  const petals = 5
   const rim = (i: number): P3 => {
     const t = (i * 2 * Math.PI) / petals + x * 9
     return [x + r * Math.cos(t), y + 0.7 * r * Math.sin(t), z - 0.7 * r * Math.sin(t)]
@@ -626,10 +658,20 @@ function rose(k: Kit, x: number, z: number, y: number) {
       [1, 42],
       [0.55, 30],
     ])
-      leaves(k, at, [r * f, r * f * 0.85, 0.1], n, 0.13, ['#3f5a2c', '#50703a', '#2f4722', '#68803f'], -0.9)
+      leaves(
+        k,
+        at,
+        [r * f, r * f * 0.85, 0.1],
+        n,
+        0.13,
+        ['#3f5a2c', '#50703a', '#2f4722', '#68803f'],
+        -0.9,
+        0,
+        (out) => out[2] < -0.6 // against the wall
+      )
     for (let j = 0; j < 2; j++) {
       const t = 2.4 * (2 * i + j)
-      flower(k, [at[0] + 0.8 * r * Math.cos(t), at[1] + 0.6 * r * Math.sin(t), z + 0.3], 0.042, '#f3efe4', 6)
+      flower(k, [at[0] + 0.8 * r * Math.cos(t), at[1] + 0.6 * r * Math.sin(t), z + 0.3], 0.042, '#f3efe4')
     }
   })
 }
@@ -637,8 +679,9 @@ function rose(k: Kit, x: number, z: number, y: number) {
 // Clipped olive, about 2.4 m across, on a short forked trunk.
 function olive(k: Kit, x: number, z: number, ground: number) {
   const bark = '#5f5546',
-    size: P3 = [1.12, 1.05, 0.98],
-    low = -0.4
+    size: P3 = [1.12, 0.86, 0.98],
+    y = 2,
+    low = -0.75
   k.rod(x - 0.1, ground - 0.05, z, x - 0.04, ground + 0.62, z + 0.02, 0.06, bark, 6)
   for (const [u, w] of [
     [-0.5, 0.1],
@@ -646,55 +689,102 @@ function olive(k: Kit, x: number, z: number, ground: number) {
     [0.06, -0.3],
   ])
     k.rod(x - 0.04, ground + 0.55, z + 0.02, x + u, 1.65, z + w, 0.04, bark, 6)
-  heart(k, [x, 1.85, z], size.map((v) => v * 0.94) as P3, ['#4d5946', '#5a6650', '#414c3a', '#68745b'], low, 18)
-  leaves(k, [x, 1.85, z], size, 1500, 0.17, silver, low)
+  const core = size.map((v) => v * 0.88) as P3
+  heart(k, [x, y, z], core, ['#4d5946', '#5a6650', '#414c3a', '#535f48', '#49553f'], low, 20)
+  // The crown grows into the corner of two walls, where its back is not seen.
+  leaves(
+    k,
+    [x, y, z],
+    core,
+    2300,
+    0.16,
+    silver,
+    low,
+    0,
+    ([u, v, w], i) => 0.34 * v - 0.47 * u - 0.81 * w > 0.44 + 0.2 * noise(i, 5)
+  )
 }
 
-function planting(k: Kit) {
-  // Low mounds fill the beds edge to edge, white daisies among them, with a
-  // rose under each aisle window. Places follow the photographs, sizes are
-  // estimated.
-  const inside = ([x, z]: Vec2, ring: Vec2[]) =>
+// Growth fills a bed from edge to edge: leaves crowd over a dark, swelling
+// surface and small daisies stand among them. Silver plants form a few drifts.
+// The first few sides of the ring, counted by coped, carry a coping.
+function growth(k: Kit, ring: Vec2[], coped: number, bloom: string) {
+  const [west, north, east, south] = [Math.min, Math.max].flatMap((end) =>
+    [0, 1].map((c) => end(...ring.map((p) => p[c])))
+  )
+  const within = (x: number, z: number) =>
     ring.reduce((odd, [a, b], i) => {
       const [c, d] = ring[(i + ring.length - 1) % ring.length]
       return b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a ? !odd : odd
     }, false)
-  const reachOf = ([x, z]: Vec2, [a, b]: Vec2, [c, d]: Vec2) => {
-    const l = (c - a) ** 2 + (d - b) ** 2
-    const t = l ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)) : 0
-    return Math.hypot(x - a - t * (c - a), z - b - t * (d - b))
+  const reach = (x: number, z: number, from: number, to: number) =>
+    Math.sqrt(
+      Math.min(...ring.slice(from, to).map((a, i) => nearest(x, z, a, ring[(from + i + 1) % ring.length])))
+    )
+  /** Distance in from the copings, and from the nearest edge of the soil. */
+  const depth = (x: number, z: number) => (within(x, z) ? reach(x, z, 0, coped) - lip : -lip)
+  const edge = (x: number, z: number) => Math.min(depth(x, z), reach(x, z, coped, ring.length))
+  // Low against the walls and under their copings, in rounded swells elsewhere.
+  const at = (x: number, z: number): P3 | undefined => {
+    if (!within(x, z)) return
+    const rise = Math.max(0, Math.min(1, (edge(x, z) - 0.1) / 0.3))
+    const swell = 0.16 + 0.09 * Math.sin(5.1 * x + 1.7 * Math.sin(3.3 * z)) + 0.06 * Math.sin(6.3 * z + 2.1 * x)
+    return [x, bank(x) + 0.02 + rise * swell, z]
   }
-  const fill = (ring: Vec2[], step: number, bloom: string) => {
-    const [xs, zs] = [0, 1].map((c) => ring.map((p) => p[c]))
-    let i = 0
-    for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
-      for (let z = Math.min(...zs) + step / 2; z < Math.max(...zs); z += step) {
-        i++
-        const p: Vec2 = [x + step * 0.7 * (part(i, 0.7549) - 0.5), z + step * 0.7 * (part(i, 0.5698) - 0.5)]
-        // Keep each clump behind the walls around the bed.
-        const edge = Math.min(...ring.map((a, j) => reachOf(p, a, ring[(j + 1) % ring.length])))
-        const r = Math.min(step * (0.55 + 0.2 * part(i, 0.38)), edge - 0.1)
-        if (!inside(p, ring) || r < 0.14) continue
-        tussock(
-          k,
-          [p[0], bank(p[0]) - 0.03, p[1]],
-          [r, 0.2 + 0.2 * part(i, 0.6711), r],
-          0.12,
-          i % 4 === 3 ? silver : greens,
-          i % 5 === 2 ? '#a58bb0' : i % 3 ? bloom : undefined
-        )
-      }
+  // Squares of about 0.3 m, fitted to the bed so that no soil shows at its ends.
+  const [cols, rows] = [east - west, south - north].map((d) => Math.round(d / 0.31))
+  const grid = (i: number, j: number) =>
+    at(west + 0.03 + ((east - west - 0.06) * i) / cols, north + 0.03 + ((south - north - 0.06) * j) / rows)
+  for (let i = 0; i < cols; i++)
+    for (let j = 0; j < rows; j++) {
+      const [a, b, c, d] = [grid(i, j), grid(i, j + 1), grid(i + 1, j + 1), grid(i + 1, j)]
+      if (a && b && d) k.tri(a, b, d, '#2c3a1e')
+      if (b && c && d) k.tri(b, c, d, '#334323')
+    }
+  const n = Math.round(185 * (east - west) * (south - north))
+  for (let i = 0; i < n; i++) {
+    const root = at(west + (east - west) * part(i, 0.7549), north + (south - north) * part(i, 0.5698))
+    if (!root || edge(root[0], root[2]) < 0.1) continue
+    const [x, y, z] = root
+    const grey = Math.sin(1.7 * x + 2) * Math.sin(2.1 * z) > 0.6
+    if (i % 12 === 0 && !grey) flower(k, [x, y + 0.09, z], 0.017, i % 7 ? bloom : '#a58bb0')
+    // Further in, the tall leaves hide the low ones, so only they are drawn,
+    // slightly larger.
+    const far = Math.max(0, Math.min(1, (depth(x, z) - 0.25) / 0.8))
+    const up = 0.35 + 0.75 * noise(i, 2),
+      l = 0.1 + 0.06 * noise(i, 3)
+    if (l * Math.sin(up) < 0.11 * far) continue
+    const rise = l * (1 + 0.25 * far) * Math.sin(up),
+      flat = l * (1 + 0.25 * far) * Math.cos(up)
+    // A leaf that would pierce the coping leans back over the bed.
+    let t = 2 * Math.PI * noise(i, 1)
+    if (depth(x + flat * Math.cos(t), z + flat * Math.sin(t)) < 0) t += Math.PI
+    leaf(
+      k,
+      [x, y - 0.015, z],
+      [flat * Math.cos(t), rise, flat * Math.sin(t)],
+      0.18 * (1 + 0.55 * far),
+      noise(i, 4) - 0.5,
+      (grey ? silver : greens)[i % 4]
+    )
   }
-  fill(westBed, 0.95, '#e9e4d6')
-  fill(eastBed, 0.8, '#f4f1e8')
-  // Daisies trail over the coping behind the ramp.
+}
+
+function planting(k: Kit) {
+  // White daisies and low plants fill the beds, with a rose under each aisle
+  // window. Places follow the photographs, sizes are estimated.
+  growth(k, westBed, 4, '#e9e4d6')
+  growth(k, eastBed, rampBack.length - 1, '#f4f1e8')
+  // Clumps trail over the coping behind the ramp.
   for (const [x, z, r] of [
+    [11.7, 17.85, 0.26],
     [12.3, 17.5, 0.34],
     [13.5, 16.75, 0.26],
     [14.4, 16.2, 0.4],
+    [15.1, 15.75, 0.28],
     [16.5, 15.08, 0.3],
   ])
-    tussock(k, [x, bank(x) + 0.13, z], [r, 0.13, 0.2], 0.09, greens, '#f4f1e8', 10)
+    tussock(k, [x, bank(x) + 0.13, z], [r, 0.14, 0.22], 0.09, greens, '#f4f1e8', 10)
   rose(k, 1.75, 16.2, bank(0))
   rose(k, 10.05, 16.2, bank(0))
   olive(k, 12.62, 15, bank(12.62))

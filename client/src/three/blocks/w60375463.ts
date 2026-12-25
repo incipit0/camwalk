@@ -1,10 +1,11 @@
-import type { Kit } from '../kit'
+import { terrain, type Kit } from '../kit'
 import {
   brickWindow,
   clerestory,
   court,
   course,
   crest,
+  curtain,
   eaves,
   facing,
   gableGlass,
@@ -13,7 +14,7 @@ import {
   plaque,
   sheet,
 } from '../regional/stEdmundsCourts'
-import { collegeYaw, type P3 } from '../regional/stEdmundsShell'
+import { collegeYaw, lamplit, type P3 } from '../regional/stEdmundsShell'
 import type { BuildingDetail } from './types'
 
 // Luzio Building, St Edmund's College, opened in 2007 as the Library Building.
@@ -37,8 +38,11 @@ const c = (u0 + u1) / 2,
 const strip = 4.2
 const quarter = (strip - 0.12) / 4
 const lights = [-3.25, ...[-2, -1, 0, 1, 2].map((i) => i * quarter), 3.25]
-/** Entrance bay on the north wall. The porch goes `deep` behind the brick face. */
-const bay = { u: 16.55, reach: 1.45, gap: 1.15, head: 2.64, out: 0.44, deep: 0.9 }
+/**
+ * Entrance bay on the north wall. The porch goes `deep` behind the brick face.
+ * The timbers end at `foot`, just below the paving, which falls to the east.
+ */
+const bay = { u: 16.55, reach: 1.45, gap: 1.15, head: 2.64, foot: -0.1, out: 0.44, deep: 0.9 }
 
 // Oak, silvered where the rain reaches it and still honey under cover.
 const timber = {
@@ -50,6 +54,7 @@ const timber = {
   joint: 'matte:#3f3831',
 }
 const lining = ['matte:#b98552', 'matte:#ad7a49', 'matte:#c4915d', 'matte:#b27f4e']
+const indoors = ['matte:#8d7040', 'matte:#7f6438', 'matte:#977a48']
 const lamp = 'light:#f0dfb4'
 
 /** Upright panel facing +Z. */
@@ -67,29 +72,27 @@ const pane = (k: Kit, x0: number, x1: number, y0: number, y1: number, z: number,
     finish
   )
 
-/** Occupied room behind the glass: dim warm walls and one ceiling lamp. */
-function litPane(k: Kit, x0: number, x1: number, y0: number, y1: number, z: number, drop = 0) {
-  pane(k, x0, x1, y0, y1, z, 'light:#46351f', drop)
-  const w = (x1 - x0) * 0.32,
-    y = y1 - drop - 0.17
-  pane(k, x1 - w * 1.4, x1 - w * 0.4, y, y + 0.045, z + 0.004, 'light:#e6d3a2')
-}
+/** Occupied room behind one light, seen low down beside a mullion. Dark glass shows above and beside it. */
+const litPane = (k: Kit, x0: number, x1: number, y0: number, y1: number, z: number) =>
+  pane(k, x0 + (x1 - x0) * 0.42, x1, y0, y0 + (y1 - y0) * 0.72, z, lamplit)
 
 /** Upright oak boards with dark joints, just in front of z = 0. */
 function planks(k: Kit, x: number, w: number, h: number) {
-  const n = Math.round(w / 0.17)
-  pane(k, x - w / 2, x + w / 2, 0, h, 0.012, timber.joint)
+  const n = Math.round(w / 0.17),
+    { foot } = bay
+  pane(k, x - w / 2, x + w / 2, foot, h, 0.012, timber.joint)
   for (let i = 0; i < n; i++) {
-    const foot = x + (i / n - 0.5) * w
-    pane(k, foot + 0.007, foot + w / n - 0.007, 0, h, 0.028, lining[(i * 3) % 4])
+    const a = x + (i / n - 0.5) * w
+    pane(k, a + 0.007, a + w / n - 0.007, foot, h, 0.028, lining[(i * 3) % 4])
   }
 }
 
-/** Black wall lamp, lit at both ends, with a white bulkhead light beside it. */
-function wallLight(k: Kit, x: number, y: number, side: number) {
+/** Black wall lamp on a bracket, lit at both ends. A white bulkhead light can hang beside it. */
+function wallLight(k: Kit, x: number, y: number, side = 0) {
+  k.box(x, y, 0.03, 0.06, 0.12, 0.06, court.black)
   k.cyl(x, y, 0.1, 0.055, 0.055, 0.42, court.black, 6)
   k.box(x, y, 0.1, 0.06, 0.43, 0.06, lamp)
-  k.box(x + side, y, 0.05, 0.36, 0.09, 0.09, court.white)
+  if (side) k.box(x + side, y, 0.05, 0.36, 0.09, 0.09, court.white)
 }
 
 /** Rainwater pipe with a swan neck under the rafter feet to the gutter. */
@@ -101,52 +104,79 @@ function downpipe(k: Kit, x: number, y0: number) {
   k.rod(x, 8.31, z, x, top, z, 0.045, court.black, 5)
 }
 
-/** The terrace slabs run on to the door, in step with their joints outside. */
+/** The terrace paving follows the ground on to the door. Its joints keep to the grid of the slabs outside. */
 function porchFloor(k: Kit) {
   const { u, reach, out, deep } = bay
   const w = reach + 0.03,
-    edge = out + 0.025,
-    y = -0.015
-  k.box(0, y - 0.205, (edge - deep) / 2, w * 2, 0.4, edge + deep, court.paving)
+    // Tuck the front edge just under the terrace.
+    edge = out + 0.06,
+    y = -0.021 - floor
   const [x0, z0] = origin,
     cos = Math.cos(collegeYaw),
     sin = Math.sin(collegeYaw)
-  const uv = ([x, , z]: P3): [number, number] => [
-    (x0 * cos - z0 * sin + u - x) / 1.8,
-    -(x0 * sin + z0 * cos + v0 - z) / 1.8,
-  ]
+  const uv = ([x, , z]: P3): [number, number] => [x0 * cos - z0 * sin + u - x, -(x0 * sin + z0 * cos + v0 - z)]
   const [a, b, c, d]: P3[] = [
     [-w, y, edge],
     [w, y, edge],
     [w, y, -deep],
     [-w, y, -deep],
   ]
-  for (const face of [
-    [a, b, c],
-    [a, c, d],
-  ])
-    k.tri(face[0], face[1], face[2], 'flags:#ffe9c4', face.map(uv))
+  const joint = (x0: number, x1: number, z0: number, z1: number) =>
+    k.convexGround(
+      [
+        [x0, z1],
+        [x1, z1],
+        [x1, z0],
+        [x0, z0],
+      ],
+      y + 0.005,
+      'stone:#8f8370'
+    )
+  terrain(k, () => {
+    for (const face of [
+      [a, b, c],
+      [a, c, d],
+    ])
+      k.tri(face[0], face[1], face[2], 'stone:#f4e6cb', face.map(uv))
+    for (const at of [15.761, 16.511, 17.261]) joint(u - at - 0.008, u - at + 0.008, -deep, edge)
+    for (const at of [0.214, 0.964]) joint(-w, w, v0 - at - 0.008, v0 - at + 0.008)
+  })
 }
 
 function entrance(k: Kit) {
   const { oak, lead, glass } = court
   const { silver, worn, pale, honey, stain, joint } = timber
-  const { reach, gap, head, out, deep } = bay
+  const { reach, gap, head, foot, out, deep } = bay
   const mid = (out - deep) / 2,
     run = out + deep
+  const post = (x: number, z: number, w: number, top: number, d: number, finish: string) =>
+    k.box(x, (foot + top) / 2, z, w, top - foot, d, finish)
   porchFloor(k)
   for (const s of [-1, 1]) {
-    k.box(s * (reach + gap) * 0.5, 2.86, out / 2 - 0.02, 0.28, 5.74, out - 0.03, joint)
-    k.box(s * (reach - 0.072), 2.86, out / 2, 0.144, 5.76, out, silver)
-    k.box(s * (gap + 0.057), 2.86, out / 2, 0.174, 5.76, out, worn)
-    k.box(s * (reach + 0.07), 3.13, 0.03, 0.14, 6.3, 0.12, pale)
+    post(s * (reach + gap) * 0.5, out / 2 - 0.02, 0.28, 5.73, out - 0.03, joint)
+    post(s * (reach - 0.072), out / 2, 0.144, 5.74, out, silver)
+    post(s * (gap + 0.057), out / 2, 0.174, 5.74, out, worn)
+    post(s * (reach + 0.07), 0.03, 0.14, 6.28, 0.12, pale)
     k.at(s * gap, 0, mid, (-s * Math.PI) / 2, () => planks(k, 0, run - 0.04, head))
   }
   k.box(0, 6.1, 0.03, reach * 2, 0.36, 0.12, pale)
   k.box(0, 5.9, out / 2 + 0.02, reach * 2 + 0.12, 0.32, out + 0.12, lead)
   k.box(0, 4.6, out - 0.1, gap * 2, 2.1, 0.06, glass)
-  // The timber lined room shows on the right of the large window.
-  litPane(k, 0.2, gap - 0.04, 3.62, 5.6, out - 0.066, 0.4)
+  // The boarded side wall of the room shows on the right of the large window.
+  const n = 7,
+    board = (gap + 0.1) / n
+  pane(k, -0.1, gap, 3.6, 5.6, out - 0.068, stain, 0.5)
+  for (let i = 0; i < n; i++)
+    pane(
+      k,
+      i * board - 0.094,
+      (i + 1) * board - 0.106,
+      3.6,
+      5.1 + ((i + 1) * 0.5) / n,
+      out - 0.065,
+      indoors[(i * 2) % 3],
+      0.5 / n
+    )
   k.box(0, 2.95, out / 2, gap * 2, 0.45, out - 0.05, honey)
   k.box(0, 3.35, out / 2, gap * 2, 0.33, out - 0.05, pale)
   k.box(0, 2.67, out - 0.04, gap * 2, 0.1, 0.09, stain)
@@ -157,22 +187,34 @@ function entrance(k: Kit) {
   // left post is out of sight in every photograph.
   k.at(0, 0, -deep, 0, () => {
     planks(k, -0.75, 0.8, head)
-    pane(k, -0.35, 1.15, 0, head, 0.03, glass)
-    for (const x of [-0.3, 0.8, 1.1]) k.box(x, head / 2, 0.06, 0.1, head, 0.1, lining[2])
+    pane(k, -0.35, 1.15, foot, head, 0.03, glass)
+    for (const x of [-0.3, 0.8, 1.1]) post(x, 0.06, 0.1, head, 0.1, lining[2])
     for (const [y, h] of [
       [2.15, 0.1],
       [2.56, 0.16],
     ])
       k.box(0.4, y, 0.055, 1.4, h, 0.09, lining[2])
-    for (const x of [-0.17, 0.67]) k.box(x, 1.05, 0.055, 0.16, 2.1, 0.05, lining[0])
-    k.box(0.25, 0.17, 0.055, 0.7, 0.34, 0.05, lining[0])
+    for (const x of [-0.17, 0.67]) post(x, 0.055, 0.16, 2.1, 0.05, lining[0])
+    post(0.25, 0.055, 0.7, 0.34, 0.05, lining[0])
     k.box(0.25, 2.03, 0.055, 0.7, 0.14, 0.05, lining[0])
     k.rod(-0.17, 0.9, 0.13, -0.17, 1.35, 0.13, 0.015, 'metal:#c3c6c8', 5)
-    litPane(k, -0.24, 0.74, 2.21, 2.47, 0.036)
+    litPane(k, -0.25, 0.75, 2.2, 2.48, 0.036)
   })
   // The narrow brick pier at the corner carries the plaque and lamps.
   plaque(k, -1.88, 1.5, 0, 0.46, 0.56, ['The', 'LUZIO', 'BUILDING'], 0.078)
   wallLight(k, -1.72, 2.42, -0.32)
+}
+
+/** White glazed door to the lawn, west of the link, with a lamp towards the corner. */
+function sideDoor(k: Kit) {
+  const { white } = court
+  const low = 0.3,
+    head = 2.18
+  k.box(0, (low + head) / 2, 0, 1, head - low, 0.08, white)
+  k.box(0, (low + head) / 2 - 0.03, 0.03, 0.84, head - low - 0.08, 0.07, white)
+  pane(k, -0.27, 0.27, low + 0.42, head - 0.2, 0.069, 'glass:#303a41')
+  k.rod(0.34, 1.32, 0.11, 0.34, 1.52, 0.11, 0.014, 'metal:#c3c6c8', 5)
+  wallLight(k, 0.85, 2.4)
 }
 
 function oriel(k: Kit) {
@@ -191,8 +233,6 @@ function glazedEnd(k: Kit) {
     k.box(s * (half - 0.16), (clear + plate) / 2 - 0.1, -0.12, 0.32, plate - clear - 0.05, 0.32, court.white)
   k.box(0, clear + 0.05, -0.05, half * 2, 0.1, 0.13, court.white)
   k.box(0, plate - 0.17, -0.045, half * 2 - 0.1, 0.28, 0.12, court.white)
-  for (const i of [-2, 1])
-    litPane(k, i * quarter + 0.05, (i + 1) * quarter - 0.05, clear + 0.1, plate - 0.31, -0.114)
 }
 
 /** Two pairs of white doors under four tall lights that rise into the gable. */
@@ -220,15 +260,26 @@ function lawnGlass(k: Kit) {
     }
     // Panic bars cross the glass of each pair.
     k.box(s * 1.02, foot + 0.95, -0.14, 1.5, 0.04, 0.03, 'matte:#9a9c9c')
+    k.box(s * 1.05 + 0.2, band + 0.06, -0.04, 0.05, 0.05, 0.13, black)
     k.box(s * 1.05 + 0.2, band + 0.1, 0.06, 0.26, 0.17, 0.12, black, 0.45)
     wallLight(k, s * 3, 2.4, -s * 0.45)
   }
-  for (const [x, y0, y1] of [
-    [-1.5, 3.66, 6.12],
-    [0.5, 3.66, 6.12],
-    [0.5, 2.5, 3.26],
+  litPane(k, 0.06, quarter - 0.06, 2.47, 3.28, -0.204)
+  // Pale green curtains hang in folds inside the tall lights.
+  for (const [x, w, upper] of [
+    [-1.7, 0.32, 1],
+    [-0.87, 0.12, 0],
+    [0.44, 0.26, 1],
+    [1.55, 0.36, 1],
   ])
-    litPane(k, x * quarter - 0.44, x * quarter + 0.44, y0, y1, -0.204)
+    for (const [y0, y1] of [
+      [3.62, 6.155],
+      [6.245, 7.48],
+    ].slice(0, 1 + upper)) {
+      curtain(k, x * quarter, y0, w, y1 - y0, -0.206, 'matte:#a3b3a6')
+      for (const u of [-0.3, 0.12])
+        curtain(k, x * quarter + u * w, y0, w * 0.18, y1 - y0, -0.203, 'matte:#84968a')
+    }
   k.box(0, foot - 0.2, -0.1, strip, 0.4, 0.5, stone)
 }
 
@@ -271,13 +322,49 @@ function paint(k: Kit) {
     glass
   )
 
-  // Main roof, gabled at both ends.
+  // Main roof, gabled at both ends. Each part stops at a valley of the hipped
+  // south wing, so that no eaves run on under the wing.
+  const m = (wing[0] + wing[1]) / 2,
+    r = (wing[1] - wing[0]) / 2,
+    ridge = plate + slope * r - 0.08,
+    edge = plate - slope * out
+  const cut = (back: number) => ({ plate: edge, slope: (ridge - edge) / (r + out), back: back - out })
+  const under = (y: number) => y - 0.13
   facing(k, 'E', u1, axis, () => {
-    gableRoof(k, { half, plate, slope, verge: 1, out, end: c - u1 })
+    gableRoof(k, { half, plate, slope, verge: 1, out, behind: cut(u1 - wing[1]) })
     glazedEnd(k)
+    for (const i of [0, 4])
+      litPane(k, lights[i] + 0.045, lights[i + 1] - 0.045, clear + 0.1, plate - 0.31, -0.114)
   })
   facing(k, 'W', u0, axis, () => {
-    gableRoof(k, { half, plate, slope, verge: 1, out, end: u0 - c })
+    gableRoof(k, { half, plate, slope, verge: 1, out, behind: cut(wing[0] - u0) })
+    // The north slope runs on between the two parts.
+    const a = u0 - wing[0] + out,
+      b = u0 - wing[1] - out,
+      foot = -half - out
+    sheet(
+      k,
+      [
+        [foot, edge, a],
+        [foot, edge, b],
+        [foot + (ridge - edge) / slope, ridge, u0 - m],
+      ],
+      [0, 1, 0],
+      [0, 0, 1],
+      slate
+    )
+    sheet(
+      k,
+      [
+        [foot, under(edge), a],
+        [foot, under(edge), b],
+        [0.1 - half, under(plate + slope * 0.1), b],
+        [0.1 - half, under(plate + slope * 0.1), a],
+      ],
+      [0, -1, 0],
+      [1, 0, 0],
+      white
+    )
     glazedEnd(k)
     lawnGlass(k)
   })
@@ -288,20 +375,17 @@ function paint(k: Kit) {
     const n = 18,
       light = (u1 - u0) / n
     for (const s of [-1, 1]) downpipe(k, s * (n / 2 - 5) * light, 3.8)
-    for (const i of [1, 2, 7, 11, 12, 15]) {
+    for (const i of [2, 8, 15]) {
       const x = (i - n / 2) * light
-      litPane(k, x + 0.06, x + light - 0.06, clear + 0.09, head - 0.12, -0.114)
+      litPane(k, x + 0.045, x + light - 0.045, clear + 0.09, head - 0.12, -0.114)
     }
   })
   facing(k, 'N', bay.u, v0, () => entrance(k))
   facing(k, 'E', u1, v0, () => wallLight(k, -0.9, 2.42, 0.5))
   facing(k, 'N', 11.3, v0, () => oriel(k))
+  facing(k, 'N', 2.12, v0, () => sideDoor(k))
 
-  // The south wing is hipped. Its valleys climb the main slope.
-  const m = (wing[0] + wing[1]) / 2,
-    r = (wing[1] - wing[0]) / 2,
-    ridge = plate + slope * r - 0.08,
-    edge = plate - slope * out
+  // The valleys of the south wing climb the main slope.
   const tip = wing[2] + out - (r + out)
   const valley = (y: number) => v1 - (y - plate) / slope
   for (const s of [-1, 1]) {
@@ -314,13 +398,27 @@ function paint(k: Kit) {
       [m, ridge, valley(ridge)],
     ]
     sheet(k, ring, [0, 1, 0], [0, 0, 1], slate)
+    // The soffit is mitred at the valley and at the hip.
     sheet(
       k,
       [
-        [x, edge - 0.09, v1],
+        [x, under(edge), v1 + out],
         [x, edge - 0.09, wing[2] + out],
         [x1, plate - 0.09, wing[2] - 0.05],
-        [x1, plate - 0.09, v1],
+        [x1, under(plate), v1],
+      ],
+      [0, -1, 0],
+      [0, 0, 1],
+      white
+    )
+    // The library soffit meets that mitre in the inner corner.
+    sheet(
+      k,
+      [
+        [x, under(edge), v1 + out],
+        [x, under(plate + slope * 0.1), v1 - 0.1],
+        [x1 - s * 0.1, under(plate + slope * 0.1), v1 - 0.1],
+        [x1, under(plate), v1],
       ],
       [0, -1, 0],
       [0, 0, 1],
@@ -352,14 +450,15 @@ function paint(k: Kit) {
     white
   )
   crest(k, [m, ridge, valley(ridge)], [m, ridge, tip])
+  // The side gutters run from the library gutter to the hip corner.
   const long = wing[2] - v1
-  for (const [side, u] of [
-    ['W', wing[0]],
-    ['E', wing[1]],
+  for (const [side, u, s] of [
+    ['W', wing[0], 1],
+    ['E', wing[1], -1],
   ] as const)
     facing(k, side, u, v1 + long / 2, () => {
       clerestory(k, long, clear, head)
-      eaves(k, long, plate, slope, out)
+      k.at(s * out, 0, 0, 0, () => eaves(k, long, plate, slope, out, s > 0 ? [0, out] : [out, 0]))
       brickWindow(k, 0, 0.85, 1.7, 1.55)
     })
   facing(k, 'S', m, wing[2], () => {
@@ -371,14 +470,15 @@ function paint(k: Kit) {
     }
     for (const s of [-1, 1]) downpipe(k, s * 4.1, low)
   })
-  // Short lengths of the library wall either side of the wing.
-  for (const [a, b] of [
-    [u0, wing[0]],
-    [wing[1], u1],
+  // Short lengths of the library wall either side of the wing. Their gutters
+  // stop at the wing eaves.
+  for (const [a, b, s] of [
+    [u0, wing[0], -1],
+    [wing[1], u1, 1],
   ])
     facing(k, 'S', (a + b) / 2, v1, () => {
       clerestory(k, b - a, clear, head)
-      eaves(k, b - a, plate, slope, out)
+      k.at((s * out) / 2, 0, 0, 0, () => eaves(k, b - a - out, plate, slope, out))
       brickWindow(k, 0, 0.85, 1.7, 1.55)
     })
 }

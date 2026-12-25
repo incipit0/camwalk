@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import type { P3 } from './stEdmundsShell'
+import { lamplit, type P3 } from './stEdmundsShell'
 
 // Pieces shared by the range, tower and wing of the Norfolk Building.
 // Wall space has +X to the viewer's right, +Z outdoors and Y from the floor.
@@ -8,6 +8,8 @@ export const tone = {
   plum: 'brick:#877c80',
   russet: 'brick:#b0a19c',
   orange: 'brick:#d5c3b0',
+  /** Duller brick above the upper string course of the east half. */
+  umber: 'brick:#aba8b2',
   brown: 'stock:#e4d8cd',
   mottled: 'stock:#d2baa8',
   buff: 'stock:#f7e6c8',
@@ -15,7 +17,6 @@ export const tone = {
   verge: 'brick:#fff0e2',
   moulding: 'brick:#73676b',
   stone: 'portland:#efe1c2',
-  granite: 'portland:#c3c7ca',
   slate: 'slate:#c6cde0',
   greenSlate: 'slate:#dbe6e2',
   ridge: 'brick:#e9b3a6',
@@ -26,9 +27,8 @@ export const tone = {
   hostelBrown: 'stock:#cdb5a2',
   glass: 'glass:#38434f',
   curtain: 'glass:#7f8584',
-  /** Lamplit room. It passes for a dark interior by day. */
-  room: 'light:#4a3620',
 }
+const came = '#8c918f'
 
 export type Hole = { x: number; s: number; w: number; h: number; arched?: boolean; bare?: boolean }
 
@@ -118,8 +118,8 @@ export function deck(k: Kit, ring: Vec2[], y: number, finish: string, down = fal
   }
 }
 
-/** About one window in five has its light on. */
-export const glows = (x: number, s: number) => Math.abs(Math.round(x * 7 + s * 4)) % 5 === 0
+/** Scatters the lit windows by position and sill. About one in six has its light on. */
+export const glows = (x: number, s: number) => Math.abs(Math.round(x + s * 37)) % 6 === 0
 
 /** White sash, two panes wide and four high, in a deep box frame. */
 export function sash(k: Kit, x: number, s: number, w: number, h: number, bars = false, lit = false) {
@@ -127,13 +127,12 @@ export function sash(k: Kit, x: number, s: number, w: number, h: number, bars = 
     foot = s + 0.115,
     head = s + h - 0.05,
     y = s + h / 2
-  k.box(x, y, -0.105, w, h, 0.05, lit ? tone.room : tone.glass)
+  k.box(x, y, -0.105, w, h, 0.05, tone.glass)
+  // A strip of light between the curtains, with dark glass all round it.
+  if (lit) rect(k, x - w / 2 + 0.19, x + w / 2 - 0.19, foot + 0.1, head - 0.22, lamplit, -0.074)
   for (const u of [-1, 1]) {
     const edge = x + (u * (w - side)) / 2
     rect(k, edge - side / 2, edge + side / 2, s, s + h, tone.white, -0.058)
-    // Curtains drawn back to each side leave a narrower strip of light.
-    const fold = edge - u * 0.0875
-    if (lit) rect(k, fold - 0.045, fold + 0.045, foot, head, '#c9bfa9', -0.072)
   }
   rect(k, x - w / 2, x + w / 2, s, foot, tone.white, -0.056)
   rect(k, x - w / 2, x + w / 2, head, s + h, tone.white, -0.056)
@@ -153,7 +152,8 @@ export function dressing(k: Kit, x: number, s: number, w: number, h: number, mul
   if (mullion) k.box(x, s + h / 2, -0.045, 0.23, h, 0.14, tone.stone)
 }
 
-/** Leaded casements in a cream stone frame, flush with the brickwork. */
+/** Leaded casements in a cream stone frame, flush with the brickwork. In a lit
+ * room only alternate lights show the lamp. */
 export function stoneCasement(
   k: Kit,
   x: number,
@@ -165,16 +165,30 @@ export function stoneCasement(
   lit = glows(x, s)
 ) {
   const pitch = w / lights,
+    pane = pitch - 0.17,
     y = s + h / 2
+  // Rows of leads, about 20 cm apart above and below the transom.
+  const rows = [
+    [0, transom],
+    [transom, h],
+  ].flatMap(([low, high]) => {
+    const n = Math.round((high - low) / 0.21)
+    return Array.from({ length: Math.max(0, n - 1) }, (_, i) => s + low + ((i + 1) / n) * (high - low))
+  })
   k.box(x, y, -0.12, w, h, 0.05, '#25231f')
   for (let i = 0; i < lights; i++) {
     const u = x + (i + 0.5) * pitch - w / 2
-    const pane = lit ? tone.room : (i + lights) % 3 ? tone.glass : 'glass:#59636a'
-    k.box(u, y, -0.09, pitch - 0.17, h - 0.1, 0.026, pane)
+    const half = Math.min(pane / 2 - 0.08, 0.2)
+    k.box(u, y, -0.09, pane, h - 0.1, 0.026, (i + lights) % 3 ? tone.glass : 'glass:#59636a')
+    if (lit && i % 2 === 0) rect(k, u - half, u + half, s + 0.15, s + h - 0.25, lamplit, -0.073)
     if (i) k.box(u - pitch / 2, y, -0.05, 0.085, h, 0.13, tone.stone)
+    const n = Math.round(pane / 0.15)
+    for (let j = 1; j < n; j++) {
+      const v = u + (j / n - 0.5) * pane
+      leadStrip(k, v, s + 0.05, v, s + h - 0.05, -0.068)
+    }
+    for (const v of rows) leadStrip(k, u - pane / 2, v, u + pane / 2, v, -0.068)
   }
-  for (const t of transom ? [0.2, 0.42, 0.83] : [0.36, 0.7])
-    k.box(x, s + h * t, -0.074, w - 0.08, 0.018, 0.012, '#6d706c')
   if (transom) k.box(x, s + transom, -0.045, w, 0.09, 0.13, tone.stone)
   for (const side of [-1, 1]) k.box(x + side * (w / 2 + 0.08), y, 0.002, 0.16, h, 0.05, tone.stone)
   k.box(x, s + h + 0.09, 0.006, w + 0.32, 0.18, 0.06, tone.stone)
@@ -183,7 +197,7 @@ export function stoneCasement(
 
 /** Dark timber window strip. Alternate lights, counted from `first`, hold an
  * opening casement below a fanlight. `rail` is their joint as a share of the
- * height. Strips of one size at one level light up together, as one room. */
+ * height. In a lit room only some of the middle lights show the lamp. */
 export function ribbon(
   k: Kit,
   x: number,
@@ -194,18 +208,27 @@ export function ribbon(
   lead = false,
   rail = 0.57,
   first = 1,
-  lit = glows(w, s)
+  lit = glows(x + w, s)
 ) {
   const pitch = w / lights,
     left = x - w / 2,
     y = s + h / 2
   for (const v of [s + 0.045, s + h - 0.045]) k.box(x, v, 0.03, w, 0.09, 0.1, tone.timber)
-  // One sheet of glass for each run of like panes. The mullions cover the joints.
-  const glaze = (from: number, to: number, finish: string) =>
-    k.box(left + ((from + to) / 2) * pitch, y, 0.005, (to - from) * pitch, h - 0.1, 0.03, finish)
+  // One sheet of glass for each run of like panes. The mullions cover the joints,
+  // and the outer sheets stop behind the end posts.
+  const glaze = (from: number, to: number, finish: string) => {
+    const a = from ? from * pitch : 0.03,
+      b = to < lights ? to * pitch : w - 0.03
+    k.box(left + (a + b) / 2, y, 0.005, b - a, h - 0.1, 0.03, finish)
+  }
   const ends = lights > 3 ? 1 : 0
   if (ends) for (const i of [0, lights - 1]) glaze(i, i + 1, tone.curtain)
-  glaze(ends, lights - ends, lit ? tone.room : tone.glass)
+  glaze(ends, lights - ends, tone.glass)
+  if (lit)
+    for (let i = ends; i < lights - ends; i += 2) {
+      const u = left + (i + 0.5) * pitch
+      rect(k, u - pitch / 2 + 0.1, u + pitch / 2 - 0.1, s + 0.15, s + h - 0.22, lamplit, 0.024)
+    }
   for (let i = 0; i < lights; i++) {
     const u = left + (i + 0.5) * pitch
     if (i) k.box(u - pitch / 2, y, 0.03, 0.055, h - 0.1, 0.09, tone.timber)
@@ -216,36 +239,27 @@ export function ribbon(
         for (const side of [-1, 1])
           k.box(u + side * (pitch / 2 - 0.045), s + top / 2 + 0.04, 0.035, 0.035, top - 0.08, 0.05, tone.iron)
     }
-    if (lead)
-      for (const v of [u - pitch / 6, u + pitch / 6])
-        stroke(
-          k,
-          [
-            [v, s + 0.09],
-            [v, s + h - 0.09],
-          ],
-          0.012,
-          0.028,
-          came
-        )
+    if (lead) for (const v of [u - pitch / 6, u + pitch / 6]) leadStrip(k, v, s + 0.09, v, s + h - 0.09, 0.028)
   }
   for (const side of [-1, 1]) k.box(x + side * (w / 2 - 0.035), y, 0.03, 0.07, h - 0.1, 0.09, tone.timber)
   if (!lead) return
   for (let i = 1; i < 7; i++) {
     const v = s + 0.09 + (i / 7) * (h - 0.18)
-    stroke(
-      k,
-      [
-        [left + 0.05, v],
-        [left + w - 0.05, v],
-      ],
-      0.012,
-      0.028,
-      came
-    )
+    leadStrip(k, left + 0.05, v, left + w - 0.05, v, 0.028)
   }
 }
-const came = '#8c918f'
+/** Thin strip of window lead, listed left to right or upwards. */
+const leadStrip = (k: Kit, a: number, p: number, b: number, q: number, z: number) =>
+  stroke(
+    k,
+    [
+      [a, p],
+      [b, q],
+    ],
+    0.012,
+    z,
+    came
+  )
 
 /** Incised or painted line on a wall face, two triangles a segment. */
 export function stroke(k: Kit, line: Vec2[], w: number, z: number, finish: string) {

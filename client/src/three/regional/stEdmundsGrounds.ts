@@ -3,6 +3,7 @@ import * as T from 'three'
 import { rng } from '../../art/pixel'
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
+import { foundationLevel } from '../foundations'
 import { absolute, paintedSheet, rigid, terrain, type Kit } from '../kit'
 import { length, nearest } from '../streetPlan'
 import { parkedCar } from './parking'
@@ -52,13 +53,15 @@ import {
 export const collegeTile = 'block:-5,-8'
 
 // Ways of the w5n8 batch. The drawn ones are complete surfaces or fitted
-// structures below. The chapel model supplies its own curved steps.
+// structures below. The chapel model supplies its own curved steps, and the
+// Norfolk wing its outside stair (w147318924).
 const drives = new Set(['w136023189', 'w147318832', 'w147320227', 'w60375434'])
-const steps = ['w147318845', 'w147318869', 'w147318872', 'w147318885', 'w147318924']
+const steps = ['w147318845', 'w147318869', 'w147318872', 'w147318885']
 const courts = { terrace: 'w147318902', court: 'w147318931', garden: 'w147318953' }
 const drawn = new Set([
   ...steps,
   ...Object.values(courts),
+  'w147318924',
   // Doors A and B open straight onto the forecourt.
   'w147318892',
   'w147318898',
@@ -95,11 +98,16 @@ const brick = '#cf9474'
 const timber = '#6d6051'
 const teak = '#8a5a3a'
 const concrete = 'plaster:#a9a9a3'
+// Solids below knee height keep a plain tint. The scanned finishes darken
+// every box and ball near the ground.
+const paleStone = ['#a89f8c', '#9c9380']
 const darkWood = '#5b3d2f'
 const steel = 'metal:#a5a9a8'
 const charcoal = 'metal:#43474a'
 const black = 'metal:#2b2d2e'
 const soil = 'aggregate:#86704f'
+// Dark low growth beneath close shrubs.
+const cover = 'grass:#7a9048'
 
 const ways = new Map(region.roads.filter((f) => collegeWays.has(f.id)).map((f) => [f.id, f]))
 const line = (id: string) => ways.get(id)!.points
@@ -193,6 +201,27 @@ function joints(k: Kit, ring: Vec2[], pitch: number, y: number, finish: string) 
   }
 }
 
+/** A line moved sideways, to the right of its travel on the map. Corners keep their mitre. */
+function beside(line: Vec2[], out: number, closed = false) {
+  const n = line.length
+  const side = (a: Vec2, b: Vec2): Vec2 => {
+    const d = length(a, b)
+    return [(a[1] - b[1]) / d, (b[0] - a[0]) / d]
+  }
+  return line.map((p, i): Vec2 => {
+    const from = i || closed ? side(line[(i + n - 1) % n], p) : side(p, line[1]),
+      to = i < n - 1 || closed ? side(p, line[(i + 1) % n]) : from
+    const m = out / (1 + from[0] * to[0] + from[1] * to[1])
+    return [p[0] + (from[0] + to[0]) * m, p[1] + (from[1] + to[1]) * m]
+  })
+}
+/** Cut every corner of a ring once, for a curve drawn from a few points. */
+const rounded = (ring: Vec2[]) =>
+  ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length]
+    return [along(a, b, 0.25), along(a, b, 0.75)]
+  })
+
 /** Flush edging along a line. It shows only outside the higher surface. */
 function edging(k: Kit, points: Vec2[], w: number, y = -0.0345) {
   points.slice(1).forEach((b, i) => strip(k, points[i], b, w, y, kerb))
@@ -252,19 +281,21 @@ const carPark: Vec2[] = [
   [-575.1, -976.7],
   [-581.2, -978.4],
 ]
-// In the photographs tarmac runs from the chapel steps up to the ramp wall,
-// both front doors and the planted bed between them.
+// In the photographs tarmac runs from the chapel steps up to the ramp, both
+// front doors and the planted bed between them. It ends below the curved wall
+// of the chapel bed, which returns to the range beside Door A.
 const forecourt: Vec2[] = [
   [-602.9, -985.2],
   [-603.6, -985.9],
   [-602, -987.5],
-  [-595.36, -988.73],
-  [-595.17, -990.36],
-  ...[
-    [norfolkDoors[0], 1.35],
-    [norfolkDoors[1], 1.6],
-  ].flatMap(([u, out]): Vec2[] => [
-    norfolkFront(u - 1.3, out),
+  [-595.54, -988.8],
+  [-595.44, -990.34],
+  [-594.33, -990.34],
+  [-593.63, -990.36],
+  [-593.05, -990.53],
+  [-592.59, -990.8],
+  ...norfolkDoors.flatMap((u, i): Vec2[] => [
+    ...(i ? [norfolkFront(u - 1.3, 1.6)] : []),
     norfolkFront(u - 1.3, 0.1),
     norfolkFront(u + 1.3, 0.1),
     norfolkFront(u + 1.3, 1.6),
@@ -342,7 +373,7 @@ const wallStrip: Vec2[] = [
   [-606.4, -1007.6],
 ]
 // Kerbed crescent of red blocks inside the gate, estimated from two photographs.
-const bay: Vec2[] = [
+const bay = rounded([
   [-522.9, -948.7],
   [-523.6, -948],
   [-524.8, -948],
@@ -355,6 +386,22 @@ const bay: Vec2[] = [
   [-528, -952.6],
   [-523.8, -951.1],
   [-522.8, -950],
+])
+// Grey shrubs stand beyond its kerb at both ends in the photograph of April
+// 2008. The gate pier hides the side towards the lawn, planted here as well.
+const bayBeds = [bay.slice(12, 16), bay.slice(20, 24)].map((edge) =>
+  rounded(rounded([...beside(edge, -0.05), ...beside(edge, -1.1).reverse()]))
+)
+const luzioWalk: Vec2[] = [
+  [-655.6, -959.1],
+  [-657.05, -959.65],
+  [-660.1, -951.5],
+  [-660.25, -950.5],
+  [-659.95, -949.75],
+  [-659.3, -949.3],
+  [-654.45, -947.65],
+  [-653.9, -949.1],
+  [-658.8, -950.7],
 ]
 const sunken: Vec2[] = [
   [-637.1, -960.5],
@@ -392,15 +439,16 @@ function surfaces(k: Kit) {
   strip(k, slot(-0.2), slot(-6.8), 0.05, -0.012, 'metal:#3a3836')
   strip(k, ...orchardWalk, 1.7, -0.031, gravel)
   // The tarmac meets its kerb.
-  pave(k, [...bay.slice(0, 7), [-537.6, -950.4], [-525.4, -946.6], [-521.4, -946]], -0.026, 'asphalt:#c6c1b7')
+  pave(k, [...bay.slice(0, 12), [-537.6, -950.4], [-525.4, -946.6], [-521.4, -946]], -0.026, 'asphalt:#c6c1b7')
   pave(k, bay, -0.014, 'herringbone:#f2c4b2', [], collegeYaw)
-  edging(k, [...bay, bay[0]], 0.24, -0.019)
-  // The soil lies just below the kerb, above the drive that passes beside it.
-  pave(k, island, 0.02, soil)
-  scatter(island, 46, 7, 0.55, (x, z, i) => {
-    const wide = 0.62 + (i % 3) * 0.14
-    k.at(x, 0, z, i, () => k.convexGround(oval(wide, wide * 0.8), 0.028 + (i % 4) * 0.003, 'grass:#aab85e'))
+  const [inner, outer] = [-0.12, 0.12].map((d) => beside(bay, d, true))
+  inner.forEach((a, i) => {
+    const j = (i + 1) % bay.length
+    k.convexGround([a, outer[i], outer[j], inner[j]], -0.019, kerb)
   })
+  for (const bed of bayBeds) pave(k, bed, -0.029, cover)
+  // Low growth lies just below the kerb, above the drive that passes beside it.
+  pave(k, island, 0.02, 'grass:#8f9f4e')
   for (const bed of [sunken, sunkenNorth]) pave(k, bed, -0.031, soil)
   island.forEach((a, i) => {
     const b = island[(i + 1) % island.length]
@@ -415,10 +463,13 @@ function surfaces(k: Kit) {
   for (const [u, out] of [
     [7.3, 2.2],
     [7.9, 3.1],
-  ])
-    k.at(...flat(norfolkFront(u, out)), collegeYaw, () =>
-      k.box(0, -0.015, 0, 0.6, 0.014, 0.45, 'metal:#6b5445')
-    )
+  ]) {
+    const at = (x: number, z: number) => turned(norfolkFront(u, out), collegeYaw, x, z)
+    k.convexGround([at(-0.3, -0.22), at(-0.3, 0.22), at(0.3, 0.22), at(0.3, -0.22)], -0.016, 'metal:#6b5445')
+  }
+  // Pale paving along the foot of the Luzio west gable and round its corner.
+  // Two photographs show it. The width is an estimate.
+  pave(k, luzioWalk, -0.027, 'flags:#d9cdb6', [], collegeYaw)
 }
 const flat = ([x, z]: Vec2): [number, number, number] => [x, 0, z]
 
@@ -474,10 +525,9 @@ function approaches(k: Kit) {
   const [corner] = pergola,
     wide = 1.55
   for (const id of steps) {
-    const p = line(id)
-    const short = length(p[1], corner) < 0.05 ? wide / 2 / length(p[0], p[1]) : 0
-    flight(k, p[0], along(p[1], p[0], short), wide)
-    if (p[2]) strip(k, p[1], p[2], wide, -0.02, 'flags:#cdbd9f')
+    const [from, to] = line(id)
+    const short = length(to, corner) < 0.05 ? wide / 2 / length(from, to) : 0
+    flight(k, from, along(to, from, short), wide)
   }
   rigid(k, terrainHeight(...corner) + 0.012, () =>
     k.at(...flat(corner), collegeYaw, () => {
@@ -601,7 +651,7 @@ function signs(k: Kit) {
         sheet(w, h, [[0, 0, w, h, navy]], lines)(k, x, y, side * 0.024, side > 0 ? 0 : Math.PI)
       }
     })
-  // View through the gate of September 2019. Reception is to the right, with
+  // View through the gate of autumn 2019. Reception is to the right, with
   // the chapel, accommodation and parking straight ahead. A photograph of July
   // 2025 shows a bright blue fingerpost on the island, with illegible text.
   // It is not known whether this slab still stands beside it.
@@ -634,7 +684,7 @@ function signs(k: Kit) {
         ...row('Parking', 1.16),
       ]
     )(k, 0, 2.09 - h / 2, 0.067)
-    arms(k, -0.34, 1.85, 0.07, 0.2)
+    arms(k, -0.34, 1.85, 0.076, 0.2)
   })
 }
 
@@ -644,9 +694,11 @@ function arms(k: Kit, x: number, y: number, z: number, w: number) {
     gold = '#cfa53f',
     navy = '#2c3a5c',
     q = w / 4
-  const point = (a: number, b: number): [number, number, number] => [x + a * w, y + b * w, z]
+  // The quarters stand level with the boxes above, 1 cm clear of the border.
+  const point = (a: number, b: number, out = 0.006): Point => [x + a * w, y + b * w, z + out]
   k.box(x, y + 0.13 * w, z - 0.012, w * 1.08, w * 0.9, 0.02, '#d8d2c1')
-  k.tri(point(-0.54, -0.32), point(0, -0.76), point(0.54, -0.32), '#d8d2c1')
+  const back = (a: number, b: number): Point => point(a, b, -0.004)
+  k.tri(back(-0.54, -0.32), back(0, -0.76), back(0.54, -0.32), '#d8d2c1')
   k.box(x - q, y + 0.32 * w, z, w / 2, w * 0.46, 0.012, red)
   k.box(x + q, y + 0.32 * w, z, w / 2, w * 0.46, 0.012, '#8f2b34')
   k.box(x - q, y - 0.1 * w, z, w / 2, w * 0.4, 0.012, navy)
@@ -736,7 +788,7 @@ function entrance(k: Kit) {
     for (const inset of [0.12, 0.27])
       strip(k, at(s * (half - inset), 0.7), at(s * (half + 1.05 - inset), 8), 0.075, -0.004, 'marking:#bd9f52')
   // Concrete channel across the threshold with a short iron grate.
-  strip(k, a, b, 0.2, 0.002, 'stone:#aaa69b')
+  strip(k, a, b, 0.2, 0.002, 'plaster:#b3b0a6')
   strip(k, along(a, b, 0.36), along(a, b, 0.64), 0.11, 0.006, 'grate:#6b6861')
 }
 
@@ -779,6 +831,35 @@ function leaf(k: Kit, [x, y, z]: Point, a: number, fall: number, size: number, t
     size * half,
     tint
   )
+}
+/**
+ * A twig of about fourteen small leaves, from the cutout shared with the trees.
+ * It runs from the root along way and shows its face towards out.
+ */
+function twig(k: Kit, [x, y, z]: Point, way: Point, out: Point, tint: string) {
+  const [a, b, c] = way,
+    [p, q, s] = out
+  const u = b * s - c * q,
+    v = c * p - a * s,
+    w = a * q - b * p
+  const half = (0.5 * Math.hypot(a, b, c)) / (Math.hypot(u, v, w) || 1)
+  // The stem enters a third of the way across the picture.
+  const at = (t: number, side: number): Point => [
+    x + a * t + u * half * side,
+    y + b * t + v * half * side,
+    z + c * t + w * half * side,
+  ]
+  const [d, e, f, g] = [at(0, -0.34), at(0, 0.66), at(1, 0.66), at(1, -0.34)]
+  k.tri(d, e, f, 'xuLeaves:' + tint, [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+  ])
+  k.tri(d, f, g, 'xuLeaves:' + tint, [
+    [0, 0],
+    [1, 1],
+    [0, 1],
+  ])
 }
 
 type Bloom = (k: Kit, tip: Point, a: number) => void
@@ -832,45 +913,87 @@ function tuft(k: Kit, x: number, z: number, h: number, tint: string, bloom?: Blo
     }
   })
 }
-/** Arched fronds about one crown. */
+/** Fronds splayed about one crown. */
 function fern(k: Kit, x: number, z: number, h: number, tint: string) {
   rigid(k, k.ground(x, z), () => {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
       const a = i * 2.4 + z,
-        out = h * (0.5 + (i % 3) * 0.2)
+        out = h * (0.35 + (i % 3) * 0.3),
+        up = h * (1.1 - (i % 3) * 0.2)
       const c = Math.cos(a),
         s = Math.sin(a)
-      blade(
+      twig(k, [x, 0, z], [c * out, up, s * out], [-c * up, out, -s * up], tint)
+    }
+  })
+}
+/** A round shrub of leafy shoots, climbing over the side of a dome. */
+function mound(
+  k: Kit,
+  x: number,
+  z: number,
+  wide: number,
+  high: number,
+  tints: string[],
+  r: Rand,
+  { n = 34, size = 0.38, level = k.ground(x, z) } = {}
+) {
+  const turn = r(6)
+  rigid(k, level, () => {
+    for (let i = 0; i < n; i++) {
+      const up = ((i + 0.3) / n) ** 1.25,
+        flat = Math.sqrt(1 - up * up),
+        a = i * 2.39996 + turn
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      // Mostly up the side of the dome, leaning out of it a little.
+      const lean = r(2.4) - 1.2,
+        l = size * (0.7 + r(0.5))
+      const rise = Math.cos(lean) * l,
+        round = Math.sin(lean) * l
+      twig(
         k,
-        [x, 0, z],
-        [x + c * out * 0.55, h * (0.95 - (i % 3) * 0.12), z + s * out * 0.55],
-        [x + c * out * 1.25, h * 0.6, z + s * out * 1.25],
-        a,
-        h * 0.12,
-        tint
+        [x + c * flat * wide * 0.7, high * up * 0.8 - 0.03, z + s * flat * wide * 0.7],
+        [
+          c * (0.45 * flat * l - up * rise) - s * round,
+          0.45 * up * l + flat * rise,
+          s * (0.45 * flat * l - up * rise) + c * round,
+        ],
+        [c * flat, up, s * flat],
+        tints[(i * 5) % tints.length]
       )
     }
   })
 }
-/** A cushion of leaves shingled outwards over a dark core. */
-function mound(k: Kit, x: number, z: number, wide: number, high: number, tints: string[], r: Rand, n = 21) {
+/** Leafy shoots spreading low from one crown, to close the ground between shrubs. */
+function carpet(k: Kit, x: number, z: number, wide: number, tints: string[], r: Rand, size = 0.33, n = 11) {
   rigid(k, k.ground(x, z), () => {
-    k.cyl(x, high * 0.3, z, wide * 0.32, wide * 0.72, high * 0.66, '#36452a', 6)
-    const size = wide * 0.55
     for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + r(0.6),
-        t = Math.sqrt((i + 0.5) / n)
-      const d = wide * t * 0.72
-      leaf(
+      const a = i * 2.39996 + x * 7,
+        d = wide * Math.sqrt(i / n) * 0.7,
+        l = size * (0.8 + r(0.4)),
+        up = 0.35 + r(0.6)
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      twig(
         k,
-        [x + Math.cos(a) * d, high * (1 - t * t * 0.82), z + Math.sin(a) * d],
-        a + r(2) - 1,
-        t * 0.85 + r(0.3) - 0.1,
-        size * (0.8 + r(0.5)),
-        tints[i % tints.length],
-        0.27
+        [x + c * d, 0.03 + r(0.06), z + s * d],
+        [c * l, up * l, s * l],
+        [-c * up, 1, -s * up],
+        tints[i % tints.length]
       )
     }
+  })
+}
+
+/** Low shoots at even steps, 0.3 m inside the edge of a bed. */
+function trail(k: Kit, bed: Vec2[], step: number, tints: string[], r: Rand) {
+  const ring = beside(bed, 0.3, true)
+  let s = 0
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length],
+      d = length(a, b)
+    for (; s < d; s += step) carpet(k, ...along(a, b, s / d), 0.32, tints, r, 0.3, 7)
+    s -= d
   })
 }
 
@@ -907,11 +1030,12 @@ function scatter(
   }
 }
 
+// These multiply the green of the twig, so they are paler than they look.
 const greens = [
-  ['#5d7f45', '#6f9150', '#4c6d3c'],
-  ['#73876c', '#849678', '#617559'],
-  ['#74903f', '#8ba04a', '#5f7d38'],
-  ['#3f6040', '#4f7348', '#35523a'],
+  ['#c9d6a2', '#b2c894', '#e4e6ae'],
+  ['#d6cfdc', '#bcc4cf', '#efe6ec'],
+  ['#f4eca6', '#e6ea96', '#d6dc90'],
+  ['#8fae92', '#a4bd9e', '#7c9a82'],
 ]
 function planting(k: Kit) {
   hedges.forEach(([a, b, depth, height], i) => clippedHedge(k, a, b, depth, height, 91 + i))
@@ -924,8 +1048,8 @@ function planting(k: Kit) {
     [sunkenNorth, 60, 29],
   ] as const)
     scatter(bed, n, seed, 0.42, (x, z, i, r) => {
-      if (i % 8 === 0) mound(k, x, z, 0.74, 0.9, greens[(i / 8) % 4], r, 46)
-      else if (i % 2 === 0) mound(k, x, z, 0.62, 0.36 + r(0.16), greens[(i / 2) % 4], r)
+      if (i % 8 === 0) mound(k, x, z, 0.74, 0.92, greens[(i / 8) % 4], r, { n: 56, size: 0.42 })
+      else if (i % 2 === 0) mound(k, x, z, 0.64, 0.36 + r(0.16), greens[(i / 2) % 4], r)
       else if (i % 8 === 1) tuft(k, x, z, 0.55, '#98a582', lavender, 15)
       else if (i % 8 === 3) tuft(k, x, z, 0.92, '#5e7f41', poker, 15)
       else tuft(k, x, z, i % 8 === 5 ? 0.62 : 0.8, i % 8 === 5 ? '#6f9150' : '#8d9a55', undefined, 15)
@@ -939,7 +1063,7 @@ function planting(k: Kit) {
     [-624.1, -986.6],
     [-630.6, -963.6],
   ])
-    k.ball(x, 0.1, z, 0.38 + rock(0.16), 0.26, 0.3 + rock(0.1), 'stone:#9a9588')
+    k.ball(x, 0.1, z, 0.38 + rock(0.16), 0.26, 0.3 + rock(0.1), '#6a655b')
   for (const [a, b] of [
     [
       [-629.2, -960.4],
@@ -955,8 +1079,8 @@ function planting(k: Kit) {
     )
   // Pale ground cover fills the entrance island up to its kerb, with ferns
   // by the sign and towards the parked cars.
-  scatter(island, 66, 53, 0.42, (x, z, i, r) =>
-    mound(k, x, z, 0.46, 0.16 + r(0.08), i % 4 ? ['#8b9c42', '#7a9647', '#9aa850'] : greens[0], r, 18)
+  scatter(island, 130, 53, 0.34, (x, z, i, r) =>
+    carpet(k, x, z, 0.42, i % 4 ? ['#fff7a8', '#e9f09a', '#f7f7c0'] : greens[0], r)
   )
   for (const [x, z] of [
     [-552.1, -958.9],
@@ -967,15 +1091,19 @@ function planting(k: Kit) {
     [-560.6, -963.1],
     [-562.9, -963.3],
   ])
-    fern(k, x, z, 0.62 + ((x * 7) % 1) * 0.12, '#7d9450')
-  for (let i = 0; i < 6; i++) {
-    const p = along(bay[8], bay[10], (i + 0.4) / 6)
-    mound(k, p[0], p[1] + 0.35, 0.55, 0.5, greens[i % 2], rng(60 + i), 32)
-  }
+    fern(k, x, z, 0.62 + ((x * 7) % 1) * 0.12, '#e9e6a0')
+  bayBeds.forEach((bed, n) => {
+    const r = rng(60 + n)
+    trail(k, bed, 0.5, greens[1], r)
+    scatter(bed, 5, 60 + n, 0.42, (x, z, i, r) =>
+      mound(k, x, z, 0.5, 0.52 + (i % 3) * 0.07, greens[1], r, { n: 32, size: 0.33 })
+    )
+  })
+  lawsWall(k)
+  driveBank(k)
   // Bed along the south front, up to the tarmac.
   const [first, second] = norfolkDoors
   for (const [from, to, deep] of [
-    [4.7, first - 1.3, 1.25],
     [first + 1.3, second - 1.3, 1.5],
     [second + 1.3, 56.6, 1.5],
   ]) {
@@ -996,6 +1124,66 @@ function planting(k: Kit) {
   orchardFlowers(k)
   flatsBorder(k)
   weepingCherry(k)
+}
+
+// Small shrubs trail over the coping of the low wall before the Laws Building
+// in photographs of 2002 and 2019. Distances run along the wall from the north,
+// and the porch between its two lengths stays clear.
+function lawsWall(k: Kit) {
+  // Top of the coping drawn with the building, 9 cm above its mapped floor.
+  const coping = foundationLevel(region.buildings.find((f) => f.id === 'w60375457')!) + 0.09
+  const r = rng(29)
+  ;[5.4, 8.7, 11.6, 14.9, 22.2, 25.4, 29.1, 33.2].forEach((v, i) => {
+    const p = turned([-626.6, -1049.9], collegeYaw, 19.2, v),
+      tints = greens[i % 2 ? 0 : 3]
+    k.at(...flat(p), collegeYaw, () => {
+      for (const s of [-1, 1])
+        mound(k, 0, s * 0.27, 0.3, 0.26 + r(0.14), tints, r, { n: 18, size: 0.27, level: coping })
+      absolute(k, () => {
+        for (let j = 0; j < 9; j++) {
+          const l = 0.24 + r(0.14),
+            side = r(0.8) - 0.4
+          twig(
+            k,
+            [0.2 + r(0.04), coping + 0.03 - r(0.1), side],
+            [l * 0.25, -l, l * side],
+            [1, 0.25, 0],
+            tints[j % 3]
+          )
+        }
+      })
+    })
+  })
+}
+
+// The bank between the drive and the lawn, opposite the wing. The aerial
+// photograph of autumn 2019 shows one mass of shrubs with no bare ground.
+const bank = rounded(
+  rounded([
+    [-531.6, -986.6],
+    [-531.5, -988.5],
+    [-531, -991.3],
+    [-523.9, -1002.1],
+    [-522.9, -1003.7],
+    [-521.2, -1003.9],
+    [-520.3, -1002.4],
+    [-520.4, -1000],
+    [-521.6, -997.6],
+    [-523.2, -995],
+    [-525, -992.4],
+    [-526.6, -990],
+    [-528.2, -987.7],
+    [-529.6, -986.2],
+  ])
+)
+function driveBank(k: Kit) {
+  pave(k, bank, -0.029, cover)
+  trail(k, bank, 0.5, [...greens[3], ...greens[0]], rng(66))
+  scatter(bank, 44, 133, 0.6, (x, z, i, r) => {
+    const tints = greens[i % 3 ? 3 : 0]
+    if (i % 4) carpet(k, x, z, 0.6, tints, r, 0.34)
+    else mound(k, x, z, 0.6, 0.5, tints, r, { n: 24, size: 0.35 })
+  })
 }
 
 /** Clumps of daffodils, thick along the orchard path and round its apple trees. */
@@ -1092,7 +1280,7 @@ function flatsBorder(k: Kit) {
 
 // The weeping cherry of the March 2024 photographs, about 5.6 m across and
 // 3.4 m high. Two leaning stems carry arched limbs and hanging blossom. The
-// skirt is lifted where it reaches the two paths beside it.
+// skirt ends about 2.1 m above the two paths beside it.
 function weepingCherry(k: Kit) {
   const r = rng(143)
   const [x, z] = cherry
@@ -1112,38 +1300,46 @@ function weepingCherry(k: Kit) {
             d = 1.1 + (i % 3) * 0.4
           const c = Math.cos(a) * d,
             e = Math.sin(a) * d
-          k.rod(s * 0.6, 2.05, s * 0.3, c * 0.75, dome(d) - 0.12, e * 0.75, 0.04, bark, 5)
-          k.rod(c * 0.75, dome(d) - 0.12, e * 0.75, c * 1.45, dome(d) - 0.35, e * 1.45, 0.022, bark, 4)
+          k.rod(s * 0.6, 2.05, s * 0.3, c * 0.75, dome(d) - 0.12, e * 0.75, 0.032, bark, 5)
+          k.rod(c * 0.75, dome(d) - 0.12, e * 0.75, c * 1.1, dome(d * 1.1) - 0.16, e * 1.1, 0.016, bark, 4)
         }
       }
       const blossom = ['#d9a3b0', '#cf94a4', '#b98791', '#e3b9c2', '#a97f7f']
       const strands = 330
       for (let i = 0; i < strands; i++) {
         const a = i * 2.39996,
-          from = 2.4 * Math.sqrt((i + 0.5) / strands)
+          from = 2.4 * Math.sqrt((i + 0.5) / strands),
+          inner = from < 1.4
+        // Inside the crown a few short sprays lie over the limbs.
+        if (inner && i % 2) continue
         const c = Math.cos(a),
           s = Math.sin(a)
         const out = Math.min(2.8, from + 0.3 + r(0.3))
-        const foot = lift(c * out, s * out) ? 2.1 : from < 1.5 ? 2.3 : 0.55 + r(0.8)
-        const top = dome(from) + r(0.16)
-        const n = Math.max(2, Math.round((top - foot) / 0.36))
-        // Each strand arches out, then hangs straight. Its sprays turn freely.
-        const reach = (t: number) => from + (out - from) * Math.min(1, t * 2.2)
+        const open = lift(c * out, s * out)
+        const foot = open ? 2.2 + k.ground(c * out, s * out) - k.ground(0, 0) : inner ? 2.75 : 0.95 + r(0.75)
+        const top = Math.max(dome(from) + r(0.16), open ? foot + 0.45 : 0)
+        // Each strand arches out, then hangs straight.
+        const at = (t: number): Point => {
+          const d = from + (out - from) * Math.min(1, t * 2.2)
+          return [c * d, top + (foot - top) * t, s * d]
+        }
+        // Small blades about the strand, closest near its head. They are broad
+        // at the foot or at the head by turns.
+        const n = Math.round((top - foot) / 0.07)
         for (let j = 0; j < n; j++) {
-          const d = reach(j / n),
-            end = reach((j + 1) / n) + 0.02,
-            y = top + ((foot - top) * j) / n
-          const u = r(0.16) - 0.08,
-            v = r(0.16) - 0.08
-          blade(
-            k,
-            [c * d, y, s * d],
-            [c * d + u, y - 0.12 - r(0.1), s * d + v],
-            [c * end + u * 0.4, y - 0.34 - r(0.1), s * end + v * 0.4],
-            r(Math.PI),
-            0.026 + r(0.03),
-            blossom[Math.floor(r(5))]
-          )
+          const t = (j / n) ** 1.25,
+            p = at(t),
+            q = at(t + 1 / n)
+          const turn = r(Math.PI * 2),
+            size = (0.12 + r(0.02)) / Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]),
+            half = 0.018 + r(0.002)
+          const u = Math.cos(turn),
+            v = Math.sin(turn)
+          const tip = p.map((w, m) => w + (q[m] - w) * size + [v, 0, -u][m] * 0.045)
+          const wide = j % 2 ? p : tip,
+            end = j % 2 ? tip : p
+          const side = (m: number): Point => [wide[0] + u * m, wide[1], wide[2] + v * m]
+          k.tri([end[0], end[1], end[2]], side(half), side(-half), blossom[Math.floor(r(5))])
         }
       }
     })
@@ -1197,12 +1393,12 @@ function sunkenGarden(k: Kit) {
       d = length(a, b)
     k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
       for (const [y, tint] of [
-        [-0.11, '#c9bd9d'],
-        [0.05, '#d5c9a9'],
-        [0.21, '#c4b897'],
+        [-0.11, '#a2977c'],
+        [0.05, '#ada286'],
+        [0.21, '#9d9277'],
       ] as const)
-        k.box(0, y, 0, d + 0.16, 0.155, 0.24, 'stone:' + tint)
-      k.box(0, 0.315, 0, d + 0.2, 0.06, 0.3, 'stone:#ddd2b6')
+        k.box(0, y, 0, d + 0.16, 0.155, 0.24, tint)
+      k.box(0, 0.315, 0, d + 0.2, 0.06, 0.3, paleStone[0])
     })
     rail(k, [a, b], { bay: 1.6, h: 0.86, foot: 0.34, wires: 4 })
   })
@@ -1210,8 +1406,7 @@ function sunkenGarden(k: Kit) {
   rail(k, terraceRail, { bay: 1.5, h: 1.08, hand: '#8f6d50', wires: 9 })
   const [p, q] = terraceRail
   k.at(...flat(along(p, q, 0.5)), Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-    for (let i = 0; i < 9; i++)
-      k.box((i - 4) * 0.66, 0.05, -0.19, 0.65, 0.2, 0.28, i % 2 ? 'stone:#e6dcc4' : 'stone:#dcd3bd')
+    for (let i = 0; i < 9; i++) k.box((i - 4) * 0.66, 0.05, -0.19, 0.65, 0.2, 0.28, paleStone[i % 2])
   })
   // Weathered boards across the bridge, just above the walking plane.
   const { from, to, half } = bridge
@@ -1233,7 +1428,8 @@ function sunkenGarden(k: Kit) {
   }
 }
 
-function picnic(k: Kit, tint = darkWood) {
+function picnic(k: Kit) {
+  const tint = darkWood
   for (const v of [-0.27, -0.09, 0.09, 0.27]) k.box(0, 0.74, v, 1.8, 0.04, 0.165, tint)
   for (const s of [-1, 1]) {
     k.box(0, 0.45, s * 0.63, 1.8, 0.04, 0.25, tint)
@@ -1242,23 +1438,23 @@ function picnic(k: Kit, tint = darkWood) {
     for (const v of [-1, 1]) k.box(s * 0.62, 0.36, v * 0.42, 0.07, 0.84, 0.09, tint, v * 0.36)
   }
 }
-function bench(k: Kit) {
-  for (const v of [-0.17, 0, 0.17]) k.box(0, 0.44, v, 1.6, 0.035, 0.145, darkWood)
-  for (const y of [0.62, 0.75, 0.88]) k.box(0, y, -0.25 - (y - 0.62) * 0.2, 1.6, 0.09, 0.03, darkWood)
+function bench(k: Kit, tint = darkWood) {
+  for (const v of [-0.17, 0, 0.17]) k.box(0, 0.44, v, 1.6, 0.035, 0.145, tint)
+  for (const y of [0.62, 0.75, 0.88]) k.box(0, y, -0.25 - (y - 0.62) * 0.2, 1.6, 0.09, 0.03, tint)
   for (const s of [-1, 1]) {
-    k.box(s * 0.75, 0.46, -0.25, 0.07, 0.94, 0.07, darkWood)
-    k.box(s * 0.75, 0.31, 0.22, 0.07, 0.64, 0.07, darkWood)
-    k.box(s * 0.75, 0.64, -0.02, 0.07, 0.04, 0.54, darkWood)
+    k.box(s * 0.75, 0.46, -0.25, 0.07, 0.94, 0.07, tint)
+    k.box(s * 0.75, 0.31, 0.22, 0.07, 0.64, 0.07, tint)
+    k.box(s * 0.75, 0.64, -0.02, 0.07, 0.04, 0.54, tint)
   }
 }
 
 /** Plank table on square legs, with a backed bench along each side. */
-function plankTable(k: Kit) {
-  for (let i = 0; i < 6; i++) k.box(0, 0.73, (i - 2.5) * 0.145, 1.7, 0.04, 0.132, '#7a6555')
+function plankTable(k: Kit, frame = darkWood, top = '#7a6555') {
+  for (let i = 0; i < 6; i++) k.box(0, 0.73, (i - 2.5) * 0.145, 1.7, 0.04, 0.132, top)
   for (const v of [-1, 1]) {
-    for (const u of [-0.74, 0.74]) k.box(u, 0.35, v * 0.34, 0.09, 0.72, 0.09, darkWood)
-    k.box(0, 0.65, v * 0.36, 1.5, 0.11, 0.04, darkWood)
-    k.at(0, 0, v * 0.78, v < 0 ? 0 : Math.PI, () => bench(k))
+    for (const u of [-0.74, 0.74]) k.box(u, 0.35, v * 0.34, 0.09, 0.72, 0.09, frame)
+    k.box(0, 0.65, v * 0.36, 1.5, 0.11, 0.04, frame)
+    k.at(0, 0, v * 0.78, v < 0 ? 0 : Math.PI, () => bench(k, frame))
   }
 }
 
@@ -1266,7 +1462,7 @@ function plankTable(k: Kit) {
 // broad boards and an oversailing slatted top on a pale plinth.
 function platform(k: Kit) {
   const { w, d } = terraceSeat
-  k.box(0, 0.04, 0, w - 0.26, 0.2, d - 0.26, 'stone:#d9ccb0')
+  k.box(0, 0.04, 0, w - 0.26, 0.2, d - 0.26, paleStone[0])
   for (let i = 0; i < 3; i++)
     k.box(0, 0.195 + i * 0.113, 0, w - 0.08, 0.105, d - 0.08, i % 2 ? '#80522f' : teak)
   k.box(0, 0.46, 0, w - 0.16, 0.04, d - 0.16, '#2f2620')
@@ -1276,9 +1472,15 @@ function platform(k: Kit) {
 }
 
 function furniture(k: Kit) {
-  // The orchard has pub tables with fixed benches. The garden does not.
-  for (const [p, yaw] of picnicTables)
-    k.at(...flat(p), yaw, () => (nearest(...p, pergolaCentre, pergolaCentre) < 36 ? plankTable(k) : picnic(k)))
+  // Weathered plank tables stand below the pergola. Photographs of the orchard
+  // show one stained red-brown, and a pub table with fixed benches.
+  picnicTables.forEach(([p, yaw], i) =>
+    k.at(...flat(p), yaw, () => {
+      if (i < 3) plankTable(k)
+      else if (i === 3) plankTable(k, '#5e2f2a', '#6a3a33')
+      else picnic(k)
+    })
+  )
   k.at(...flat(terraceSeat.centre), terraceSeat.yaw, () => platform(k))
   k.at(...flat(entryPost), collegeYaw, () => {
     k.box(0, 0.53, 0, 0.18, 1.14, 0.14, 'metal:#a7abae')
@@ -1302,13 +1504,13 @@ function furniture(k: Kit) {
   })
   k.at(tennisTable.centre[0], 0, tennisTable.centre[1], tennisTable.yaw, () => {
     // A pale slab on two T-shaped end frames.
-    const cast = 'stone:#a9b5a8'
+    const cast = '#7f8983'
     for (const u of [-0.75, 0.75]) {
       k.box(u, 0.05, 0, 0.16, 0.12, 1.3, cast)
       k.box(u, 0.4, 0, 0.12, 0.62, 0.36, cast)
       k.box(u, 0.67, 0, 0.14, 0.07, 1.1, cast)
     }
-    k.box(0, 0.73, 0, 2.74, 0.06, 1.53, 'stone:#d5dad2')
+    k.box(0, 0.73, 0, 2.74, 0.06, 1.53, '#a3aaa1')
     for (const v of [-0.755, 0, 0.755]) k.box(0, 0.7615, v, 2.74, 0.004, 0.02, '#eeeee6')
     k.box(0, 0.84, 0, 0.03, 0.155, 1.6, 'metal:#d6d8d5')
   })
@@ -1348,8 +1550,9 @@ function furniture(k: Kit) {
 }
 
 // Wisteria over a square timber pergola, with tables beneath it. The leaves
-// hang about 0.9 m over the beams and lower beside the north and west posts.
-// The bays with an arriving path stay clear above 2.1 m.
+// lie on one closed sheet about 0.4 m over the beams, and its rim bulges out
+// and down to them. They hang lower beside the north and west posts. No leaf
+// tip in a bay with an arriving path comes below 2.1 m.
 function millennium(k: Kit) {
   const [a, b, , d] = pergola
   const w = length(a, d),
@@ -1392,40 +1595,119 @@ function millennium(k: Kit) {
     for (const s of [-1, 0, 1]) k.box(0, 2.42, (s * h) / 2, w + 0.5, 0.19, 0.08, oak)
     for (let i = 0; i <= 8; i++) k.box((i / 8 - 0.5) * w, 2.56, 0, 0.07, 0.14, h + 0.7, oak)
     const r = rng(83)
-    const green = ['#6d8f3c', '#84a845', '#9db852', '#5f8138', '#b0c35e'],
-      gold = ['#c4b04a', '#b3b851']
+    const green = ['#dbe8a0', '#f1f3a6', '#fff9b4', '#c3d996', '#f8f0a0'],
+      gold = ['#ffd27a', '#ffe48c'],
+      under = 'grass:#9ad05c'
+    const swell = (x: number, z: number) => 0.13 * Math.sin(x * 1.9 + 1) * Math.cos(z * 1.7)
+    // The rim from its upper edge at 0 down to the beams at 1.
+    const bulge = (t: number) => 0.1 + 0.32 * Math.sin(t * 2.4),
+      rim = (t: number) => 3 - 0.62 * t,
+      // The sheet sinks behind the leaves over its outer metre.
+      sink = (inset: number) => 0.15 * Math.max(0, 1 - inset)
     absolute(k, () => {
-      for (let i = 0; i < 4400; i++) {
-        const rim = i % 5 < 3
-        let x = (r(1) - 0.5) * (w + 1),
-          z = (r(1) - 0.5) * (h + 1),
-          y = 2.82 + r(0.24),
-          turn = r(Math.PI * 2),
-          fall = 0
-        if (rim) {
-          // Two sides along x, then two along z, facing outwards.
-          const side = i % 4,
-            s = side % 2 ? -1 : 1,
-            lengthwise = side < 2
-          const t = lengthwise ? z / h : x / w
-          const post = Math.max(0, Math.cos(t * pergolaBays * Math.PI * 2)) ** 3
-          fall = r(1) ** 0.8
-          const out = 0.08 + 0.48 * Math.sin(fall * 2.6)
-          if (lengthwise) x = s * (w / 2 + out)
-          else z = s * (h / 2 + out)
-          turn = (lengthwise ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + r(2.8) - 1.4
-          y = 3.12 - fall * (0.82 + (s > 0 ? 0.5 * post : 0))
+      const n = 9
+      const at = (i: number, j: number): Point => {
+        const t = Math.max(0, -i, i - n, -j, j - n) / 2,
+          edge = Math.min(i, n - i, j, n - j) <= 0
+        const across = (m: number, span: number) =>
+          (Math.min(n, Math.max(0, m)) / n - 0.5) * (span + 2 * bulge(t))
+        const x = across(i, w),
+          z = across(j, h)
+        return [x, k.ground(x, z) + rim(t) + swell(x, z) - (edge ? sink(t) : 0), z]
+      }
+      // The picture runs on down the rim.
+      const uv = ([x, y, z]: Point): Vec2 => [x + y, y - z]
+      for (let i = -2; i < n + 2; i++)
+        for (let j = -2; j < n + 2; j++) {
+          // The rim has no cells at its corners.
+          if ((i < 0 || i >= n) && (j < 0 || j >= n)) continue
+          const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
+          k.tri(a, b, c, under, [a, b, c].map(uv))
+          k.tri(a, c, d, under, [a, c, d].map(uv))
         }
-        y += 0.13 * Math.sin(x * 1.9 + 1) * Math.cos(z * 1.7) + 0.06 * Math.sin(x * 5 + z * 4)
-        const patch = Math.sin(x * 0.8 + z) > 0.72 && i % 3 === 0
-        leaf(
+      // The grass finish casts no shadow. This plain sheet just beneath it does.
+      const [p, q, s, t] = [
+        [-1, -1],
+        [-1, 1],
+        [1, 1],
+        [1, -1],
+      ].map(([u, v]): Point => {
+        const x = u * (w / 2 - 0.8),
+          z = v * (h / 2 - 0.8)
+        return [x, k.ground(x, z) + 2.84, z]
+      })
+      k.tri(p, q, s, '#3b5423')
+      k.tri(p, s, t, '#3b5423')
+      const place = (
+        i: number,
+        x: number,
+        z: number,
+        y: number,
+        turn: number,
+        fall: number,
+        size: number,
+        low: number
+      ) => {
+        const gilt = Math.sin(x * 0.8 + z) > 0.72 && i % 3 === 0
+        const c = Math.cos(turn),
+          s = Math.sin(turn)
+        const lift = swell(x, z) + 0.05 * Math.sin(x * 5 + z * 4) ** 2,
+          root = Math.max(y + lift, low + Math.max(0, fall) * size)
+        twig(
           k,
-          [x, k.ground(x, z) + y, z],
-          turn,
-          rim ? r(1) + fall * 0.8 - 0.2 : r(0.6) - 0.1,
-          rim ? 0.21 + r(0.15) : 0.44 + r(0.16),
-          patch ? gold[i % 2] : green[(i * 7) % 5],
-          rim ? 0.19 : 0.25
+          [x, k.ground(x, z) + root, z],
+          [c * size, -fall * size, s * size],
+          [c * fall, 1, s * fall],
+          gilt ? gold[i % 2] : green[(i * 7) % 5]
+        )
+      }
+      for (let i = 0; i < 1220; i++) {
+        // Two sides along x, then two along z, facing outwards.
+        const side = i % 4,
+          s = side % 2 ? -1 : 1,
+          lengthwise = side < 2
+        const t = r(1),
+          out = bulge(t) + r(0.08),
+          run = r(1) - 0.5
+        const x = lengthwise ? s * (w / 2 + out) : run * (w + 2 * out),
+          z = lengthwise ? run * (h + 2 * out) : s * (h / 2 + out)
+        const post = Math.max(0, Math.cos(run * pergolaBays * Math.PI * 2)) ** 3
+        const path = side === 2 && x > -w / 4 - 0.3 && x < 0.3
+        const droop = s > 0 && !path ? 0.5 * post : 0
+        place(
+          i,
+          x,
+          z,
+          rim(t) + 0.05 - t * droop,
+          (lengthwise ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + r(2.8) - 1.4,
+          0.45 + r(1.1) + t * 0.4,
+          0.26 + r(0.14),
+          2.12 - droop
+        )
+      }
+      for (let i = 0; i < 760; i++) {
+        // Some hang from the sheet between the rafters. Most of the rest lie
+        // low over its outer metre and point outwards. A few stand up.
+        const hung = i % 8 === 0,
+          band = !hung && i % 8 !== 1,
+          upright = i % 32 === 1
+        const inset = r(1),
+          side = Math.floor(r(4)),
+          s = side % 2 ? -1 : 1,
+          lengthwise = side < 2
+        const [u, v] = [r(1) - 0.5, r(1) - 0.5]
+        const x = band && lengthwise ? s * (w / 2 + 0.1 - inset) : u * (w + 0.2),
+          z = band && !lengthwise ? s * (h / 2 + 0.1 - inset) : v * (h + 0.2)
+        const edge = Math.min(w / 2 - Math.abs(x), h / 2 - Math.abs(z))
+        place(
+          i,
+          x,
+          z,
+          rim(0) - sink(edge) + (hung ? -0.03 : 0.03 + r(0.05)),
+          band ? (lengthwise ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + r(1.6) - 0.8 : r(Math.PI * 2),
+          hung ? 0.5 + r(0.7) : upright ? -0.4 - r(0.5) : r(0.25) - 0.05,
+          0.26 + r(0.08),
+          2.6
         )
       }
     })

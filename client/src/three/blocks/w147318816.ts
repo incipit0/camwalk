@@ -10,6 +10,7 @@ import {
   facing,
   gableBay,
   gableRoof,
+  lamp,
   light,
   link,
   linkWall,
@@ -45,6 +46,8 @@ const plate = 10.2,
 const middle = 24.65
 const bays = [9.95, 18.05, 31.25, 39.35]
 const half = 2.75
+// The Garden Room front carries on across the east side of the south end.
+const room = { u0: 4.2, u1: 13.7, v0: 46.5, v1: 50.79, head: 2.35, roof: 3.3, top: 3.65, drop: 0.05 }
 
 // Doors and paving stand a little below the floor to meet the footbridge.
 const landing = -0.11
@@ -94,10 +97,7 @@ function end(k: Kit, wide: number, top: number, back: number, shift: number, foo
 
 function gardenRoom(k: Kit) {
   const { brick, stone, sill: worn, lead } = court
-  const [u0, u1, v0, v1] = [4.2, 13.7, 46.5, 50.79]
-  const head = 2.35,
-    roof = 3.3,
-    top = 3.65
+  const { u0, u1, v0, v1, head, roof, top } = room
   const u = (u0 + u1) / 2,
     v = (v0 + v1) / 2
   k.box(u, (head + roof) / 2, v, u1 - u0, roof - head, v1 - v0, brick)
@@ -108,6 +108,10 @@ function gardenRoom(k: Kit) {
   }
   k.box(u, head + 0.16, v, u1 - u0 + 0.03, 0.33, v1 - v0 - 0.02, stone)
   soffit(k, u, head, v, u1 - u0, v1 - v0 - 0.04)
+  // The stone band and coping run on to the inner corner.
+  const on = v0 - south
+  k.box(u1 - 0.1, head + 0.16, v0 + 0.01 - on / 2, 0.23, 0.33, on + 0.02, stone)
+  k.box(u1, top - 0.01, v0 - on / 2, 0.14, 0.1, on, worn)
   // Dark sliding doors and warm boarding face the court, and again the field.
   for (const side of ['E', 'W'] as const) {
     const face = side === 'E' ? u1 : u0,
@@ -118,7 +122,9 @@ function gardenRoom(k: Kit) {
         w = v1 - v0
       const x = s * (w / 2 - wood / 2)
       k.box(x, (head + foot) / 2 - 0.2, -0.75, wood, head - foot + 0.4, 1.3, brick)
-      boards(k, x, foot, head, wood, -0.06, side === 'E' ? 'warm' : 'weathered')
+      // The paving falls towards the inner corner.
+      if (side === 'E') boards(k, x + on / 2, foot - 0.3, head, wood + on, -0.06, 'warm')
+      else boards(k, x, foot, head, wood, -0.06, 'weathered')
       const glass = w - wood
       const g = -s * (w / 2 - glass / 2)
       k.box(g, (head + foot) / 2, -0.9, glass, head - foot, 0.06, 'glass:#2c363c')
@@ -140,6 +146,7 @@ function gardenRoom(k: Kit) {
           'matte:#30353a'
         )
       if (side === 'W') return
+      for (const s of [0, 1]) lamp(k, g - (s * glass) / 3, foot, glass / 3, 2.2, -0.862)
       // The name reads down the pane beside the boarding, under a small shield.
       const pane = g + glass / 3
       k.sign(pane, foot + 1.2, -0.862, 1.35, 0.17, 'GARDEN ROOM', 'transparent', '#eef0ee', 0, {
@@ -301,7 +308,14 @@ function paint(k: Kit) {
     // The smoothed ground stands higher here than the photographed paving.
     const foot = k.scope === 'building' ? 0.55 : 1.04
     end(k, 4.3, 10, north - 1.85, 0.2, foot)
-    k.cyl(0.2, foot - 0.09, -0.35, 2.34, 2.34, 0.2, court.lead, 32)
+    // A dark ledge on a curved brick plinth, which shows where the paving falls.
+    k.cyl(0.2, foot - 0.06, -0.35, 2.34, 2.34, 0.14, 'matte:#5c5e61', 32)
+    for (let i = 0; i < 8; i++) {
+      const a = ((i - 3.5) * Math.PI) / 8
+      k.at(0.2 + Math.sin(a) * 1.9, 0, -0.35 + Math.cos(a) * 1.9, a, () =>
+        k.box(0, (low + foot - 0.1) / 2, 0, 0.88, foot - 0.1 - low, 0.6, brick)
+      )
+    }
   })
   for (const [side, u] of [
     ['E', 13.9],
@@ -315,20 +329,27 @@ function paint(k: Kit) {
     facing(k, side, u, 3.2, () => eaves(k, 2.7, 10, slope, 0.5))
   }
 
-  // South end, standing over the Garden Room.
-  tall(4.2, 13.7, south - 0.1, 46.6, 9.6)
+  // South end, standing over the Garden Room. The foot of its east wall steps
+  // back behind the boarding.
+  const { u0, u1, v0, head, top, drop } = room
+  const foot = head + 0.1 - drop
+  tall(u0, u1 - 0.1, south - 0.1, v0 + 0.1, foot)
+  k.box((u0 + u1) / 2, (foot + 9.6) / 2, (south + v0) / 2, u1 - u0, 9.6 - foot, v0 - south + 0.2, brick)
   facing(k, 'S', 8.95, 46.6, () => end(k, 4.75, 9.6, 46.6 - south, 0.35, 3.3))
   for (const [side, u] of [
-    ['E', 13.7],
-    ['W', 4.2],
+    ['E', u1],
+    ['W', u0],
   ] as const) {
     facing(k, side, u, 45.2, () => {
-      for (const level of [0, 1, 2]) slot(k, 0.2, sill(level) + 0.3, 0)
-      pipe(k, side === 'E' ? 1.05 : -1.05, low, 9, 0, false)
+      // On the court two casements stand above the coping, right of a pipe
+      // that ends on it.
+      const front = side === 'E'
+      for (const level of front ? [1, 2] : [0, 1, 2]) slot(k, 0.2, sill(level) + (front ? 0.38 : 0.3), 0)
+      pipe(k, -1.05, front ? top + 0.04 - drop : low, 9, front ? -0.03 : 0, false)
     })
     facing(k, side, u, 45.4, () => eaves(k, 2.3, 9.6, slope, 0.5))
   }
-  k.at(0, -0.05, 0, 0, () => gardenRoom(k))
+  k.at(0, -room.drop, 0, 0, () => gardenRoom(k))
 }
 
 const model: BuildingDetail = {

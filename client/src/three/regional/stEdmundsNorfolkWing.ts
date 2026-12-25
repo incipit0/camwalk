@@ -19,7 +19,7 @@ import {
 
 // The 1939-52 hall range runs north from the tower. Its 1993 end is buff brick.
 // X is east and Z south on the range's axes, so wall positions are given in Z.
-// The garden side is fitted to the photograph of September 2019, to about 20 cm.
+// The garden side is fitted to the photograph of autumn 2019, to about 20 cm.
 const west = 44.5,
   east = 54.7,
   north = 2.3,
@@ -107,7 +107,7 @@ function dormer(k: Kit, x: number, w: number, lights: number, s = 10.65, brick =
       rect(k, -front / 2 - 0.01, front / 2 + 0.01, y0, s, brick, 0.012)
       cheekFolds(k, front, d, s, top)
     } else k.box(0, s - 0.06, 0.02, w + 0.36, 0.1, 0.12, tone.timber)
-    ribbon(k, 0, s, w, h, lights, true)
+    ribbon(k, 0, s, w, h, lights, true, 0.57, 1, glows(x, s))
     k.box(0, top + 0.04, -d / 2 + 0.12, front + 0.32, 0.1, d + 0.4, brick ? zinc : tone.lead)
     k.box(0, top - 0.02, 0.28, front + 0.3, 0.12, 0.07, tone.timber)
   })

@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { panel, type P3 } from './stEdmundsShell'
+import { tiledSlope } from './stEdmundsHomes'
+import { lamplit, panel, type P3 } from './stEdmundsShell'
 import {
   along,
   deck,
@@ -17,7 +18,8 @@ import {
 // The 1989-93 octagon, its square stair block and the slate-hung penthouse.
 // All dimensions use the range's axes, with X east along the drive. Heights
 // and widths are fitted to the photographs of 2000, 2009 and 2021, which agree
-// with each other to about 20 cm. The mapped octagon is the edge of the eaves.
+// with each other to about 20 cm. The surface model reads up to 1 m lower. The
+// eaves are about the size of the mapped octagon but sit 0.4 m further south.
 const cx = 57.6,
   cz = 37.9,
   face = 3.7,
@@ -42,13 +44,16 @@ const octagon = (r: number): Vec2[] => {
     ] as Vec2[]
   ).map(([x, z]) => [cx + x, cz + z])
 }
+// Sill, height and the share of it below the rail of the opening lights.
 const bands = [
-  [4, 1.4],
-  [7.45, 1.5],
-  [10.65, 1.5],
-  [13.5, 1.5],
+  [4, 1.4, 0.43],
+  [7.45, 1.5, 0.79],
+  [10.65, 1.5, 0.79],
+  [13.5, 1.5, 0.79],
 ]
-const lantern = [16.5, 2.05]
+const lantern = [16.5, 2.05, 0.57]
+/** Rooms with a light on, by side and sill. The front over the porch stays dark. */
+const inUse = (side: number, s: number) => (side === 1 && s === 10.65) || (side === 3 && s === 7.45)
 // Smooth grey granite. The shared stone scans show joints or stains.
 const granite = '#92969a'
 
@@ -58,9 +63,9 @@ export function tower(k: Kit) {
       // The stair block and the penthouse stand against these two sides.
       hidden = i === 5 || i === 6
     let y = fascia
-    for (const [s, h] of [...(glazed ? bands : []), ...(hidden ? [] : [lantern])]) {
+    for (const [s, h, rail] of [...(glazed ? bands : []), ...(hidden ? [] : [lantern])]) {
       rect(k, -w / 2, w / 2, y, s, tone.buff)
-      ribbon(k, 0, s, w, h, 5, true)
+      ribbon(k, 0, s, w, h, 5, true, rail, 1, inUse(i, s))
       y = s + h
     }
     if (hidden) rect(k, -w / 2, w / 2, y, eaves, tone.buff)
@@ -290,7 +295,7 @@ function column(k: Kit, x: number, z: number, yaw: number) {
     top = porch - 0.21,
     sides = 20
   k.at(x, 0, z, yaw, () => {
-    k.cyl(0, 0.03, 0, 0.32, 0.32, 0.06, granite, 12)
+    k.cyl(0, 0.03, 0, 0.28, 0.28, 0.06, granite, 12)
     k.cyl(0, (top + 0.06) / 2, 0, neck, foot, top - 0.06, granite, sides)
     k.cyl(0, top + 0.05, 0, 0.3, neck, 0.1, granite, 12)
     k.cyl(0, porch - 0.05, 0, 0.335, 0.335, 0.12, granite, 8)
@@ -338,7 +343,8 @@ function lodge(k: Kit) {
   // Blue screen with three glazed oak doors, seen behind the columns.
   k.at(back, 0, cz, Math.PI / 2, () => {
     const blue = '#1f78b4',
-      oak = '#9a5f34'
+      oak = '#9a5f34',
+      bar = '#b07440'
     rect(k, -r, r, -0.5, porch, tone.brown)
     k.box(-0.1, 1.4, 0.03, 6.9, 2.8, 0.06, blue)
     for (const [x, w] of [
@@ -350,9 +356,11 @@ function lodge(k: Kit) {
       const n = w > 1 ? 2 : 1
       for (let i = 0; i < n; i++) {
         const u = x + (i - (n - 1) / 2) * 0.95
-        k.box(u, 1.3, 0.112, 0.66, 1.5, 0.02, 'light:#8f7a50')
-        k.box(u, 1.3, 0.125, 0.03, 1.5, 0.02, '#74451f')
-        for (const y of [0.92, 1.3, 1.68]) k.box(u, y, 0.125, 0.66, 0.03, 0.02, '#74451f')
+        k.box(u, 1.3, 0.112, 0.66, 1.5, 0.02, 'glass:#4b4a40')
+        // The lobby behind the middle pair has its light on.
+        if (n > 1) rect(k, u - 0.25, u + 0.25, 0.7, 1.9, lamplit, 0.126)
+        k.box(u, 1.3, 0.125, 0.03, 1.5, 0.02, bar)
+        for (const y of [0.92, 1.3, 1.68]) k.box(u, y, 0.125, 0.66, 0.03, 0.02, bar)
         k.box(u, 0.3, 0.116, 0.7, 0.36, 0.02, '#7d4a28')
         k.box(u + (n === 1 ? 0.38 : i ? -0.41 : 0.41), 1.08, 0.14, 0.03, 0.34, 0.05, 'metal:#b7b2a4')
       }
@@ -402,18 +410,22 @@ export function stairBlock(k: Kit) {
     [blockWest, 30.15],
     [blockWest, blockSouth],
   ]
+  // The left light of each pair opens. The low top strip has no rail to see.
   const upper = [
-    [10.65, 1.45],
-    [13.5, 1.45],
-    [17.08, 0.7],
+    [10.65, 1.45, 0.79],
+    [13.5, 1.45, 0.79],
+    [17.08, 0.7, 0.93],
   ]
+  const pair = (x: number, w: number) => {
+    for (const [s, h, rail] of upper) ribbon(k, x, s, w, h, 2, true, rail, 0, s === 13.5)
+  }
   along(k, path, (w, i) => {
     if (i < 3) rect(k, -w / 2, w / 2, setBack, top, tone.buff)
     if (i === 0) {
-      for (const [s, h] of upper) ribbon(k, w / 2 - 0.69, s, 1.37, h, 2, true)
+      pair(w / 2 - 0.69, 1.37)
       flagpole(k, 0.05)
     } else if (i === 1) {
-      for (const [s, h] of upper) ribbon(k, -0.1, s, w - 0.2, h, 2, true)
+      pair(-0.1, w - 0.2)
     } else if (i === 3) {
       // Two rows of three small stair windows look west over the slates.
       const holes: Hole[] = []
@@ -439,7 +451,7 @@ const stairWindows: Hole[] = [
 /** Stone window with a wide pair of casements between two narrow lights. */
 function tripleLight(k: Kit, { x, s, w, h }: Hole) {
   const transom = s < 2 ? 1.2 : 0
-  stoneCasement(k, x, s, w, h, 1, transom)
+  stoneCasement(k, x, s, w, h, 1, transom, false)
   for (const side of [-1, 1]) k.box(x + side * 0.58, s + h / 2, -0.05, 0.085, h, 0.13, tone.stone)
   k.box(x, s + h / 2, -0.066, 0.05, h - 0.1, 0.03, tone.iron)
   if (!transom) k.box(x, s + h * 0.64, -0.066, 1.08, 0.045, 0.03, tone.iron)
@@ -460,14 +472,32 @@ export function penthouse(k: Kit) {
   const mid = (south + north) / 2,
     top = 18.75,
     peak = 19.8,
-    hang = 'slate:#fbffff'
+    hang = 'slate:#fbffff',
+    louvre = '#b4beba'
   const porchWest = 51.55
-  const door = { x: 52.85, s: 15.5, w: 1.5, h: 2.65 }
+  // The door is one 26-course lift of slates high, and both walls start three
+  // lifts below its sill. Every piece then keeps the same courses.
+  const lift = 2.694
+  const door = { x: 52.85, s: 15.5, w: 1.5, h: lift },
+    foot = door.s - 3 * lift
+  const hung = (x0: number, x1: number, y0: number, y1: number) =>
+    tiledSlope(k, [x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], hang)
   k.at(0, 0, south, 0, () => {
-    openWall(k, west, end, 8, top, [door], hang, 0.3)
+    const { x, s, w: gap, h } = door
+    const l = x - gap / 2,
+      r = x + gap / 2,
+      t = s + h,
+      back = -0.3
+    hung(west, end, foot, s)
+    hung(west, l, s, t)
+    hung(r, end, s, t)
+    hung(west, end, t, top)
+    // Slates return into the reveal.
+    tiledSlope(k, [l, s, 0], [l, s, back], [l, t, back], [l, t, 0], hang)
+    tiledSlope(k, [r, s, back], [r, s, 0], [r, t, 0], [r, t, back], hang)
+    tiledSlope(k, [l, t, back], [r, t, back], [r, t, 0], [l, t, 0], hang)
     // Fanlight and French windows in white joinery.
-    const { x, s } = door
-    k.box(x, s + 1.32, -0.28, 1.5, 2.65, 0.05, tone.white)
+    k.box(x, s + h / 2, -0.28, gap, h + 0.01, 0.05, tone.white)
     for (const side of [-1, 1]) {
       k.box(x + side * 0.34, s + 1.05, -0.25, 0.5, 1.5, 0.03, tone.glass)
       k.box(x + side * 0.34, s + 1.05, -0.23, 0.03, 1.5, 0.02, tone.white)
@@ -508,18 +538,19 @@ export function penthouse(k: Kit) {
   })
   k.at(west, 0, mid, -Math.PI / 2, () => {
     const h = (south - north) / 2
-    rect(k, -h, h, 7.5, top, hang)
-    k.tri([-h, top, 0], [h, top, 0], [0, peak, 0], '#4a4b4a')
-    const rise = (peak - top) / h
-    for (let y = top + 0.12; y < peak - 0.45; y += 0.17) {
-      const w = 2 * ((peak - 0.3 - y) / rise)
-      k.box(0, y, 0.03, w, 0.05, 0.08, '#b9bdb9', 0.5)
+    hung(-h, h, foot, top)
+    k.tri([-h, top, 0], [h, top, 0], [0, peak, 0], louvre)
+    // Seven dark gaps between the slats, running up to the barge boards.
+    for (let i = 0; i < 7; i++) {
+      const y = top + 0.2 + i * 0.085,
+        u = (h * (peak - 0.25 - y)) / (peak - top)
+      rect(k, -u, u, y, y + 0.035, '#2b3231', 0.02)
     }
     const d = Math.hypot(h, peak - top) + 0.35,
       a = Math.atan2(peak - top, h)
     for (const side of [-1, 1])
       k.box((side * (h + 0.3)) / 2, (peak + top) / 2 - 0.2, 0.18, d, 0.24, 0.09, '#6b4034', 0, 0, -side * a)
-    k.box(0, top - 0.02, 0.06, 2 * h, 0.12, 0.14, tone.lead)
+    k.box(0, top - 0.02, 0.06, 2 * h, 0.12, 0.14, louvre)
   })
   const e = (peak - top) / (south - mid)
   const low = top - 0.3 * e

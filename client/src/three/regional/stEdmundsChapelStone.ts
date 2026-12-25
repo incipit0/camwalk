@@ -1,7 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three'
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import type { P3 } from './stEdmundsShell'
+import { lamplit, type P3 } from './stEdmundsShell'
 
 // Stonework of the 1916 chapel at St Edmund's College. Every opening is a
 // real recess: a flush dressed frame with toothed jambs, a moulded splay,
@@ -148,6 +148,8 @@ export type Opening = Arch & {
   /** Panes across each light, for clear glass in rectangular leading. */
   panes?: number
   glass?: string
+  /** Light with a lamplit room behind some of its panes, counted from the left. */
+  lit?: number
 }
 
 /** Outline to remove from the brickwork, in the same wall frame. */
@@ -247,6 +249,18 @@ export function chapelWindow(k: Kit, o: Opening) {
       const tip = foot + head,
         quarry = 0.155
       cutFace(k, [[c - clear / 2, sill], ...inner, [c + clear / 2, sill]], [], o.glass!, zg + 0.004)
+      if (o.lit === j) {
+        // All but one pane across, three rows high above the bottom row.
+        const x = c - clear / 2 + clear / o.panes,
+          y = sill + quarry
+        const glow: Vec2[] = [
+          [x, y],
+          [c + clear / 2, y],
+          [c + clear / 2, y + 3 * quarry],
+          [x, y + 3 * quarry],
+        ]
+        cutFace(k, glow, [], lamplit, zg + 0.008)
+      }
       const lead = (x: number, y: number, a: number, b: number) => {
         const ring = [
           [x - a, y - b],
@@ -264,9 +278,9 @@ export function chapelWindow(k: Kit, o: Opening) {
   })
 }
 
-const oak = '#46301f',
+const oak = '#3f2a1c',
   edge = '#6d4e38',
-  dark = '#2d1f17',
+  dark = '#241811',
   iron = 'metal:#2c2926'
 
 /** Porch doorway. y0 is the threshold, w and rise describe the oak leaf. */
@@ -286,8 +300,9 @@ export function chapelDoor(k: Kit, o: Arch) {
   for (const s of [-1, 1]) k.box(s * (o.w / 2 + 0.07), o.sill + 0.1, -0.075, 0.15, 0.2, 0.2, chapelStone)
   k.box(0, (o.sill + top) / 2, zb - 0.03, o.w, top - o.sill, 0.06, oak)
   const crown = soffit(o)
-  // Traceried oak leaf. Five panels between pale-edged muntins, with cusped
-  // heads at the lock rail, two tiers of tracery above and a carved band.
+  // Traceried oak leaf. Five panels between muntins with a worn, paler arris,
+  // cusped heads at the lock rail, two tiers of tracery above and a carved
+  // band. The muntins stop on the plain kick rail.
   const n = 5,
     pitch = (o.w - 0.06) / n,
     rail = o.sill + 1.42,
@@ -295,8 +310,10 @@ export function chapelDoor(k: Kit, o: Arch) {
   for (let i = 0; i <= n; i++) {
     const x = (i - n / 2) * pitch,
       stile = i % n === 0
-    const h = crown(stile ? x * 0.96 : x) - o.sill
-    k.box(x, o.sill + h / 2, zb + 0.012, stile ? 0.06 : 0.026, h, stile ? 0.02 : 0.036, stile ? dark : edge)
+    const foot = o.sill + (stile ? 0 : 0.175),
+      h = crown(stile ? x * 0.96 : x) - foot
+    k.box(x, foot + h / 2, zb + 0.012, stile ? 0.06 : 0.026, h, stile ? 0.02 : 0.036, stile ? dark : oak)
+    if (!stile) k.box(x, foot + h / 2, zb + 0.03, 0.008, h, 0.008, edge)
   }
   for (let i = 0; i < n; i++) {
     const c = (i + 0.5 - n / 2) * pitch,
@@ -381,29 +398,37 @@ export function wheelCross(k: Kit) {
       },
       tone
     )
-  const half: Vec2[] = [
-    [0.15, 0.034],
-    [0.24, 0.066],
-    [0.295, 0.088],
-    [0.333, 0.086],
-    [0.349, 0.055],
-    [0.34, 0.022],
+  // Half of a loop: distance out, distance across and half-width of the bar.
+  // It is thickest round the lobe and dips at the cleft on its axis.
+  const half: P3[] = [
+    [0.13, 0.045, 0.047],
+    [0.2, 0.077, 0.052],
+    [0.262, 0.096, 0.055],
+    [0.306, 0.097, 0.055],
+    [0.333, 0.08, 0.052],
+    [0.337, 0.054, 0.045],
+    [0.333, 0.026, 0.036],
   ]
-  const loop: Vec2[] = [[0.075, 0], ...half, [0.322, 0], ...half.map(([r, s]): Vec2 => [r, -s]).reverse()]
+  const loop: P3[] = [
+    [0.085, 0, 0.036],
+    ...half,
+    [0.323, 0, 0.03],
+    ...half.map(([r, s, w]): P3 => [r, -s, w]).reverse(),
+  ]
   const m = loop.length
   for (const q of [1, 3, 5, 7])
     skin(
       k,
       m + 1,
-      4,
+      6,
       (j, i) => {
-        const [r, s] = loop[j % m],
+        const [r, s, w] = loop[j % m],
           [a, b] = loop[(j + m - 1) % m],
           [c, d] = loop[(j + 1) % m]
         const l = Math.hypot(c - a, d - b),
-          t = (i * Math.PI) / 2,
-          out = 0.043 * Math.sin(t)
-        return spoke((q * Math.PI) / 4, r + ((d - b) * out) / l, s - ((c - a) * out) / l, 0.055 * Math.cos(t))
+          t = ((i + 0.5) * Math.PI) / 3,
+          out = w * Math.sin(t)
+        return spoke((q * Math.PI) / 4, r + ((d - b) * out) / l, s - ((c - a) * out) / l, 0.06 * Math.cos(t))
       },
       tone
     )

@@ -92,6 +92,18 @@ test('Visitors can stand at the foot of the chapel steps and at both college sig
   }
 })
 
+test('The outside stair, stair block and low court wall stop a walker without closing the path beside them', () => {
+  const solid: Vec2[] = [
+    [-547.2, -1012.2],
+    [-540.3, -988.3],
+    [-534.4, -1012.5],
+    [-611.7, -1034.1],
+  ]
+  for (const p of solid) assert.equal(streetClear(...p, 0.05), false, p.join())
+  // Paving lies beyond the foot of the stair.
+  assert.ok(walkable([-547.9, -1010.3]))
+})
+
 test('The chapel step and ramp guards follow the terrace that is drawn', () => {
   // The terrace is modelled along the college grid from this corner.
   const world = ([x, z]: Vec2): Vec2 => [-605.3 + 0.946 * x - 0.324 * z, -1010 + 0.324 * x + 0.946 * z]

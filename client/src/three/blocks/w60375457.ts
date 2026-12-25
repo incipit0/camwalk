@@ -185,17 +185,19 @@ function paint(k: Kit) {
   const landing = 1.37
   facing(k, 'W', w, 18.6, () => stairGlass(k, 3.5, -0.2, plate - 0.32, landing))
   k.box((west + w) / 2, (low + landing) / 2, 18.6, depth, landing - low, 3.52, worn)
-  const store = [0.02, west, 15.85, 21.5]
-  const height = 1.95
-  k.box((store[0] + store[1]) / 2, (low + height) / 2, 18.675, store[1] - store[0], height - low, 5.65, brick)
-  k.box((store[0] + store[1]) / 2, height + 0.05, 18.675, store[1] - store[0] + 0.1, 0.12, 5.75, worn)
+  // It stops short of the south pipe, which runs clear to the ground.
+  const [front, a0, a1] = [0.02, 15.85, 20.75]
+  const height = 1.95,
+    mid = (a0 + a1) / 2
+  k.box((front + west) / 2, (low + height) / 2, mid, west - front, height - low, a1 - a0, brick)
+  k.box((front + west) / 2, height + 0.05, mid, west - front + 0.1, 0.12, a1 - a0 + 0.1, worn)
   // Four panels of square trellis on the brick.
-  facing(k, 'W', 0.02, 18.675, () => {
+  facing(k, 'W', front, mid, () => {
     const lath = 'matte:#b5a596'
     for (let i = 0; i <= 16; i++)
-      k.box(-0.45 + (i / 16 - 0.5) * 3.1, 0.85, 0.035, i % 4 ? 0.03 : 0.07, 1.8, i % 4 ? 0.03 : 0.05, lath)
+      k.box((i / 16 - 0.5) * 3.1, 0.85, 0.035, i % 4 ? 0.03 : 0.07, 1.8, i % 4 ? 0.03 : 0.05, lath)
     for (let i = 0; i <= 9; i++)
-      k.box(-0.45, 0.85 + (i / 9 - 0.5) * 1.8, 0.03, 3.1, i % 9 ? 0.03 : 0.07, 0.03, lath)
+      k.box(0, 0.85 + (i / 9 - 0.5) * 1.8, 0.03, 3.1, i % 9 ? 0.03 : 0.07, 0.03, lath)
   })
 
   facing(k, 'S', 0, south, () => slotEnd(k, low, a, b, deep, 0))
@@ -217,8 +219,9 @@ function paint(k: Kit) {
       for (const level of [1, 2]) slot(k, 0, sill(level) + 0.08, 0)
     })
 
-  // A low brick wall with a stone coping runs along the lawn on both sides of
-  // the porch and covers the falling plinth at the south-east.
+  // A low brick wall with a stone coping runs along the lawn and covers the
+  // falling plinth at the south-east. The real one passes in front of the porch
+  // and opens at its north end. Drawn this close, it has to leave the porch clear.
   const guard = (u0: number, u1: number, v0: number, v1: number) => {
     k.box((u0 + u1) / 2, (low + 0.24) / 2, (v0 + v1) / 2, u1 - u0, 0.24 - low, v1 - v0, brick)
     k.box((u0 + u1) / 2, 0.29, (v0 + v1) / 2, u1 - u0 + 0.08, 0.1, v1 - v0 + 0.08, worn)

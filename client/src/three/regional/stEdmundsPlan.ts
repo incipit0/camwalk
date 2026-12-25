@@ -65,6 +65,8 @@ const forecourt: Guard[] = [
       [0.72, [-593.22, -991.36], [-593.66, -990.06], [-592.86, -990.15], [-592.19, -991.01]],
       [0.71, [-602.47, -988.18], [-601.42, -987.83], [-601.66, -987.15], [-602.7, -987.5]],
       [0.51, [-601.72, -987.6], [-595.05, -988.7], [-595.12, -989.12], [-601.79, -988.01]],
+      // The ramp paving has no walking floor of its own. Close it like the steps.
+      [0.27, [-601.7, -987.79], [-595.31, -988.87], [-595.23, -990.33], [-600.65, -989.01]],
       [0.22, [-601.46, -987.71], [-599.63, -988.01], [-599.55, -987.54], [-601.38, -987.24]],
       [1.09, [-600.63, -987.79], [-599.7, -987.94], [-599.56, -987.15], [-600.5, -987]],
     ] as [number, Vec2, Vec2, Vec2, Vec2][]
@@ -99,15 +101,17 @@ const homes = fins.map(([a, b, top], i) => {
 })
 
 // Norfolk Building beyond its mapped outline, with absolute tops: the steps
-// of doors A and B, the outside stair, the wing's buttresses, the two
-// housings whose undersides hang below head height, then the west bay and
-// the lean-to at the north end of the wing.
+// of doors A and B, the outside stair with its turret, the wing's buttresses,
+// the two housings whose undersides hang below head height, then the west bay,
+// the lean-to at the north end of the wing and the square corner of the stair
+// block.
 const norfolk: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [13.56, [-592.24, -990.79], [-590.16, -990.08], [-590.41, -989.34], [-592.49, -990.05]],
   [13.56, [-577.43, -985.72], [-575.35, -985.01], [-575.6, -984.27], [-577.68, -984.98]],
-  [18.16, [-546.7, -1016.36], [-544.05, -1015.46], [-544.76, -1013.37], [-547.41, -1014.28]],
-  [18.11, [-547.41, -1014.28], [-546.13, -1013.84], [-546.72, -1012.11], [-548, -1012.55]],
-  [16.66, [-548, -1012.55], [-546.72, -1012.11], [-547.31, -1010.39], [-548.59, -1010.83]],
+  [17.15, [-546.72, -1016.45], [-544.02, -1015.52], [-544.75, -1013.39], [-547.45, -1014.32]],
+  [17.15, [-547.45, -1014.32], [-546.13, -1013.86], [-546.54, -1012.66], [-547.86, -1013.12]],
+  [16.14, [-547.86, -1013.12], [-546.54, -1012.66], [-547.02, -1011.26], [-548.34, -1011.72]],
+  [19.86, [-544.75, -1013.39], [-546.03, -1013.83], [-546.16, -1013.45], [-544.88, -1013.01]],
   [19.86, [-538.18, -1002.64], [-537.65, -1002.46], [-537.96, -1001.56], [-538.49, -1001.74]],
   [19.86, [-539.16, -999.8], [-538.63, -999.62], [-538.93, -998.72], [-539.46, -998.9]],
   [19.86, [-540.44, -996.07], [-539.91, -995.88], [-540.21, -994.99], [-540.74, -995.17]],
@@ -115,6 +119,7 @@ const norfolk: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [19.86, [-537.47, -1004.72], [-536.94, -1004.54], [-537.18, -1003.83], [-537.71, -1004.01]],
   [19.86, [-536.28, -1008.2], [-535.75, -1008.02], [-535.91, -1007.54], [-536.44, -1007.73]],
   [19.86, [-535.79, -1009.62], [-535.26, -1009.44], [-535.43, -1008.96], [-535.96, -1009.14]],
+  [19.86, [-534.59, -1012.82], [-534.1, -1012.65], [-534.27, -1012.14], [-534.77, -1012.31]],
   [19.86, [-547.98, -1006], [-547.41, -1005.8], [-547.72, -1004.9], [-548.29, -1005.1]],
   [19.86, [-548.96, -1003.16], [-548.38, -1002.96], [-548.69, -1002.06], [-549.26, -1002.26]],
   [19.86, [-550.24, -999.42], [-549.66, -999.22], [-549.97, -998.33], [-550.54, -998.52]],
@@ -123,11 +128,13 @@ const norfolk: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [16.46, [-534.87, -1012.31], [-534.16, -1012.07], [-534.91, -1009.89], [-535.62, -1010.14]],
   [19.86, [-544.55, -1016.7], [-544.15, -1018], [-543.1, -1019.05], [-544.2, -1015.75]],
   [16.66, [-540.86, -1020.74], [-532.78, -1017.98], [-532.9, -1017.7], [-540.98, -1020.4]],
+  [23.86, [-540.8, -988.82], [-539.81, -988.48], [-540.22, -987.3], [-541.21, -987.64]],
 ]
 // Low brick walls of the Laws Building, the jambs of the Heap stair recess,
 // the bays of the Laws Building that stand outside its slanted outline, then
 // the walled landing at the north-east door of the Heap Building.
 const courts: [number, Vec2, Vec2, Vec2, Vec2][] = [
+  [14.17, [-610.01, -1039.82], [-609.6, -1039.68], [-613.48, -1028.35], [-613.89, -1028.49]],
   [14.17, [-615.42, -1023.91], [-615.04, -1023.78], [-619.85, -1009.74], [-620.22, -1009.87]],
   [14.17, [-625.62, -1012.14], [-619.72, -1010.12], [-619.85, -1009.74], [-625.75, -1011.77]],
   [20.02, [-643.45, -986.14], [-642.36, -985.77], [-642.49, -985.39], [-643.58, -985.76]],
@@ -135,7 +142,7 @@ const courts: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [20.02, [-628.65, -1034.05], [-624.25, -1046.72], [-623.6, -1046.5], [-628.2, -1033.9]],
   [20.02, [-611.36, -1043.82], [-610.82, -1043.66], [-611.16, -1042.5], [-611.75, -1042.7]],
   [20.02, [-622.14, -1046.4], [-621.8, -1047.34], [-621.3, -1047.24], [-621.6, -1046.2]],
-  [12.77, [-626.94, -1000.25], [-624.99, -999.59], [-625.54, -997.98], [-627.49, -998.64]],
+  [12.91, [-626.86, -1000.5], [-624.85, -999.81], [-625.5, -997.92], [-627.5, -998.61]],
 ]
 const courtMass = courts.map(([top, ...points], i) => mass('court-' + i, points, top))
 const norfolkMass = norfolk.map(([top, ...points], i) => mass('norfolk-' + i, points, top))
@@ -169,12 +176,12 @@ export const lamps: Vec2[] = [
 export const orchardLamp: Vec2 = [-661.6, -1016.6]
 
 // Charcoal path lights, about 1 m high. Three mark the lawn edge of the
-// path behind the Norfolk Building in the photograph of September 2019.
+// path behind the Norfolk Building in the photograph of autumn 2019.
 export const pathLights: Vec2[] = [
   [-616.3, -974.2],
   [-598, -973.2],
   [-585.9, -977.4],
-  [-627.4, -968.2],
+  [-624.8, -964.1],
   [-602.3, -981.7],
   [-611.2, -982.5],
   [-612, -1024.5],
@@ -200,7 +207,7 @@ export const fingerposts: [Vec2, number, string[]][] = [
   [fingerpost, 1.815, ['Chapel', 'Overflow Carpark']],
   [fingerpost, 0.245, ['Reception', 'The White Cottage', 'Dining Hall']],
 ]
-// Blue and charcoal slab on the planted island, September 2019.
+// Blue and charcoal slab on the planted island, autumn 2019.
 export const welcomeSign = { centre: [-550.9, -957.9] as Vec2, yaw: 1.28 }
 
 // Two battered stone piers behind the footway on Mount Pleasant. The tarmac
@@ -244,9 +251,10 @@ export const terraceRail: [Vec2, Vec2] = [
   [-637, -960.35],
   [-631.4, -958.35],
 ]
+const railing = boundarySpan(...terraceRail, 0.12)
 const collegeYaw = Math.atan2(-0.324, 0.946)
-/** Low timber platform on the terrace and the steel entry post by its doors. */
-export const terraceSeat = { centre: [-639.6, -957.25] as Vec2, yaw: collegeYaw, w: 1.6, d: 2.4 }
+/** Low timber platform before the boarded wall, and the steel entry post by the doors. */
+export const terraceSeat = { centre: [-640.25, -958.4] as Vec2, yaw: collegeYaw, w: 1.35, d: 2.3 }
 export const entryPost: Vec2 = [-639.65, -954.75]
 
 // The timber footbridge (w147318878) to the Brian Heap entrance.
@@ -291,7 +299,7 @@ export const pergolaPosts = pergola.flatMap((a, side) => {
 export const pergolaCentre: Vec2 = [(pergola[1][0] + pergola[3][0]) / 2, (pergola[1][1] + pergola[3][1]) / 2]
 
 const garden = Math.atan2(-2.7, 8)
-/** Tables with attached benches as [centre, yaw]. */
+/** Four plank tables between backed benches, then a pub table, as [centre, yaw]. */
 export const picnicTables: [Vec2, number][] = [
   [[-559.8, -1005.3], garden],
   [[-556, -1003.4], garden],
@@ -317,7 +325,7 @@ export const goals: [Vec2, number][] = [
 
 // Bays along the planted island and in the overflow car park. Occupancy
 // is illustrative. Paint numbers select from the shared parked cars. The
-// overflow pair stand nose-in to the shelter fence, clear of the lane.
+// overflow pair stand clear of the lane, one nose-in and one reversed in.
 const bays: [centre: Vec2, along: Vec2, paint: number][] = [
   [[-561.4, -967.1], [-0.332, 0.943], 0],
   [[-556.7, -965.4], [-0.332, 0.943], 3],
@@ -356,21 +364,23 @@ export const yew: Vec2 = [-598.95, -1043.35]
 // is visible. Add new crowns at the end, because each shape follows its index.
 type Tree = [x: number, z: number, height: number, radius: number, genus?: string]
 const crowns: Tree[] = [
-  // Tall belt behind the drive, with the poplars north of the Maisonettes.
+  // Tall belt behind the drive. A broad beech and two dark conifers stand
+  // behind the Flats in the photograph of 19 March 2024.
   [-603.7, -1063.2, 15.5, 4.7],
-  [-591.7, -1057.2, 24.5, 4.8, 'Populus'],
-  [-586.7, -1061.2, 24.7, 4.8, 'Populus'],
-  [-579.7, -1053.2, 22.6, 4.8, 'Populus'],
-  [-574.7, -1050.2, 21.5, 4.8, 'Populus'],
+  [-591.7, -1057.2, 24.5, 4.8],
+  [-586.7, -1061.2, 24.7, 4.8],
+  [-579.7, -1053.2, 22.6, 4.8, 'Taxus'],
+  [-574.7, -1050.2, 21.5, 4.8, 'Taxus'],
   [-581.7, -1071.2, 25.3, 7.3],
   [-574.7, -1074.2, 23.7, 6.8],
   [-567.7, -1044.6, 14.2, 3.9],
-  // Two photographs of 2019 show an even row here, level with the surveyed
-  // 22.3 m crown at its south end. The survey has the other two at 17 to 18 m.
-  [-558.4, -1038.8, 22, 3.8, 'Populus'],
-  [-549.7, -1037.2, 22, 3.8, 'Populus'],
+  // The poplars. Two photographs of 2019 show an even row here, level with the
+  // surveyed 22.3 m crown at its south end. The survey has the others at 17 to
+  // 18 m. Their radii are estimates.
+  [-558.4, -1038.8, 22, 4.4, 'Populus'],
+  [-549.7, -1037.2, 22, 4.4, 'Populus'],
   [-536.6, -1048.4, 18.6, 5.9],
-  [-547.6, -1023.9, 22.3, 3.8, 'Populus'],
+  [-547.6, -1023.9, 22.3, 4.4, 'Populus'],
   [-633.7, -1070.2, 23.6, 9.5],
   [-625.7, -1066.2, 19.3, 6.2],
   [-612.7, -1067, 17, 5.6, 'Taxus'],
@@ -429,10 +439,14 @@ const crowns: Tree[] = [
   [-508.7, -996.2, 10.5, 5],
   // Beside the Luzio Building.
   [-649.7, -934.2, 13.3, 5],
+  // Lower crowns that fill the columns of the poplars.
+  [-557.5, -1038.4, 17, 4.2, 'Populus'],
+  [-550.6, -1036.8, 17, 4.2, 'Populus'],
+  [-546.7, -1024.3, 17, 4.2, 'Populus'],
 ]
 // Old apple trees on the south side of the orchard path. The survey resolves
 // only the first two. The remaining positions are estimates, and the last five
-// close round the tables as in the photograph of September 2019.
+// close round the tables as in the photograph of autumn 2019.
 const orchard: Vec2[] = [
   [-671.7, -1010.2],
   [-687.7, -1015.2],
@@ -456,7 +470,7 @@ export const norfolkFront = (u: number, out: number): Vec2 => [
 export const norfolkDoors = [8.3, 23.9]
 // Loose shrubs through the sunken garden, a mixed bed along the south front,
 // then the bank across the drive from the wing and one shrub at its wall.
-// These last sixteen are placed from the aerial photograph of September 2019,
+// These last sixteen are placed from the aerial photograph of autumn 2019,
 // to about 2 m.
 const shrubs: [Vec2, number][] = [
   [[-632.1, -966.6], 2.3],
@@ -528,7 +542,7 @@ export const collegeGuards: Guard[] = [
   post('mast', cameraMast, 0.24, 6),
   post('finger', fingerpost, 0.2, 2.5),
   slab('welcome', welcomeSign.centre, welcomeSign.yaw, 1.06, 0.2, 2.1),
-  ...gatePiers.map((p, i) => slab('pier-' + i, p, gateYaw, 1.1, 1.1, 1.9)),
+  ...gatePiers.map((p, i) => slab('pier-' + i, p, gateYaw, 1.12, 1.12, 1.9)),
   ...hedges.map(([a, b, depth, height], i) => guard('hedge-' + i, boundarySpan(a, b, depth), height)),
   guard('store-hedge', boundarySpan(...storeHedge, 0.8), 1.35),
   ...spans(
@@ -537,8 +551,10 @@ export const collegeGuards: Guard[] = [
     0.28,
     1.3
   ),
-  ...spans('terrace-rail', [terraceRail], 0.12, 1.12),
-  slab('terrace-seat', terraceSeat.centre, terraceSeat.yaw, terraceSeat.w, terraceSeat.d, 0.5),
+  guard('terrace-rail', railing, 1.12),
+  // Kerb stones stand along the garden side of the rail.
+  slab('terrace-kerb', turned(railing.centre, railing.yaw, 0, -0.19), railing.yaw, 5.94, 0.28, 0.16),
+  slab('terrace-seat', terraceSeat.centre, terraceSeat.yaw, terraceSeat.w, terraceSeat.d, 0.52),
   post('entry-post', entryPost, 0.2, 1.1),
   ...spans('bridge-rail', bridgeRails, 0.1, 1.1),
   ...spans('lattice', lattice, 0.12, 1.08),
@@ -549,7 +565,10 @@ export const collegeGuards: Guard[] = [
   ...courtMass,
   guard('gate-wall', boundarySpan(...gateWall, 0.24), 1.34),
   guard('stair', boundarySpan(...stairLine, 1.06), 3.7),
-  ...picnicTables.map(([p, yaw], i) => slab('table-' + i, p, yaw, 1.8, 1.52, 0.78)),
+  // The backed benches of the plank tables stand further out than the last pub table.
+  ...picnicTables.map(([p, yaw], i) =>
+    i < 4 ? slab('table-' + i, p, yaw, 1.7, 2.14, 0.93) : slab('table-' + i, p, yaw, 1.8, 1.52, 0.78)
+  ),
   ...benches.map(([p, yaw], i) => slab('bench-' + i, p, yaw, 1.6, 0.56, 0.9)),
   slab('tennis', tennisTable.centre, tennisTable.yaw, 2.74, 1.53, 0.92),
   post('tree-seat', treeSeat, 1.9, 0.92),

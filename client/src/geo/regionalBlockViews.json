@@ -55,7 +55,7 @@
   {"id":"w135859534","name":"Cambridge Leisure Park","pos":[1295,1522.4],"view":[1324.2,1508.6],"pitch":0.1572,"aliases":["The Light Cambridge","Tenpin Cambridge","Cambridge Leisure"],"connected":true},
   {"id":"w146626437","name":"The Museum of Cambridge","pos":[-165,-745],"view":[-180,-754],"pitch":0.1515,"aliases":["Museum of Cambridge","Cambridge and County Folk Museum","2 Castle Street"],"connected":true},
   {"id":"w147318776","name":"The Maisonettes, St Edmund’s College","pos":[-600.5,-1021.5],"view":[-589.5,-1024.6],"pitch":0.115,"aliases":["The Maisonettes","Maisonettes","St Edmund’s College Maisonettes"],"connected":true},
-  {"id":"w147318782","name":"The Flats, St Edmund’s College","pos":[-597.6,-1030.6],"view":[-595.2,-1043.2],"pitch":0.1026,"aliases":["The Flats","Studio Flats","St Edmund’s College Flats","College laundry"],"connected":true},
+  {"id":"w147318782","name":"The Flats, St Edmund’s College","pos":[-605.5,-1033],"view":[-597.5,-1043.2],"pitch":0.1015,"aliases":["The Flats","Studio Flats","St Edmund’s College Flats","College laundry"],"connected":true},
   {"id":"w147318793","name":"St Edmund’s College cycle shelter by the Flats","pos":[-606.6,-1038.4],"view":[-609.2,-1044.2],"pitch":0.0031,"aliases":[],"connected":true,"partOf":"w60375445"},
   {"id":"w147318800","name":"St Edmund’s College cycle shelter by the car park","pos":[-637.2,-1050.6],"view":[-628.4,-1054],"pitch":0.0021,"aliases":[],"connected":true,"partOf":"w60375445"},
   {"id":"w147318805","name":"St Edmund’s College entrance cycle shelter","pos":[-562.8,-961.5],"view":[-567,-956.5],"pitch":-0.0276,"aliases":[],"connected":true,"partOf":"w60375445"},

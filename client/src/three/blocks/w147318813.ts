@@ -71,6 +71,7 @@ const porchWindow: Opening = {
   slope: 0.6,
   panes: 3,
   glass: 'glass:#343a3b',
+  lit: 1,
 }
 const clerestory: Opening = {
   ...small,

@@ -5,7 +5,7 @@ import type { StreetLife } from '../districtRoster'
 export default {
   walks: [],
   stops: [
-    [0, -2.2, 3.6, 'chat', 60],
-    [0, -3.4, 3.9, 'chat', 244],
+    [0, -1.5, 2.3, 'chat', 238],
+    [0, -2.3, 0, 'chat', 60],
   ],
 } satisfies StreetLife
