@@ -104,7 +104,7 @@ test('Selwyn Hall, its steps and the Bar supply complete shells and clear arriva
     assert.ok(streetClear(model.view[0], model.view[1], 0.45), model.name)
     for (const scope of ['building', 'district'] as const) {
       const { tris, boxes } = trace((k) => assert.equal(model.mass!(k, site(model.id)), true), scope)
-      assert.ok(tris.length < 9000 && boxes.length < 8000, model.name)
+      assert.ok(tris.length + 12 * boxes.length < 72_000, `${model.name} ${tris.length} ${boxes.length}`)
       const paved = [...tris, ...boxes].filter((p) => p.tint === york || p.tint === 'setts:#b9afa1')
       assert.equal(paved.length > 0, scope === 'district' && model !== steps)
       assert.ok(paved.every((p) => p.ground))
@@ -135,6 +135,26 @@ test('The Hall and Bar roofs close over their mapped plans from above', () => {
     assert.deepEqual(holes, [], model.name)
     assert.ok(count > 300)
   }
+})
+
+test('The kitchen roof reaches both fronts on Sidgwick Avenue', () => {
+  // Every piece here, since the coping closes the last of the slope.
+  const { tris } = trace((k) => hall.mass!(k, site(hall.id)), 'building')
+  // Hall metres: X runs west from the door and the avenue is towards -Z.
+  const planes = tris.map((p) => ({
+    ...p,
+    corners: p.corners.map((c) => {
+      const [x, z] = toHall([c.x, c.z])
+      return c.clone().set(x, c.y, z)
+    }) as typeof p.corners,
+  }))
+  for (const [from, to, front] of [
+    [-5.8, 5.9, -21.3],
+    [6.6, 22.6, -22.5],
+  ])
+    for (let x = from; x <= to; x += 0.37)
+      for (let z = front + 0.12; z < front + 3; z += 0.11)
+        assert.ok(cover(planes, x, z) > 6.8, `${x.toFixed(2)} ${z.toFixed(2)}`)
 })
 
 test('Three even flights join the mapped step ways to the Hall door', () => {

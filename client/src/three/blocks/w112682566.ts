@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { paved, york } from '../regional/selwynCourt'
 import { fleche } from '../regional/selwynFleche'
+import { hedge } from '../regional/selwynIvy'
 import {
   archHead,
   archRing,
@@ -1369,22 +1370,22 @@ function pillaredDoor(k: Kit, x: number) {
   })
 }
 
-// Later kitchens at the rear. Brick piers, narrow windows and a grey metal
-// roof rise over the avenue wall. The bay count is read from the photographs.
+// Later kitchens at the rear. N Chadwick's views of 2014 and 2016 show four
+// blank framed bays, a step in the wall and two bays with a pair of slits,
+// all under a deep metal fascia. Levels were scaled from the 2016 view.
+// https://www.geograph.org.uk/photo/4055399
+// https://www.geograph.org.uk/photo/5011593
 function kitchens(k: Kit, low: number) {
-  const bays = (w: number, n: number) => {
-    const pitch = w / n
-    const holes = Array.from({ length: n }, (_, i) =>
-      both.map(
-        (s): Hole => ({
-          x: (i + 0.5 - n / 2) * pitch + s * pitch * 0.19,
-          w: pitch * 0.2,
-          sill: 2.7,
-          head: 6.55,
-          depth: 0.22,
-        })
-      )
-    ).flat()
+  const bays = (w: number, n: number, glazed: boolean) => {
+    const pitch = w / n,
+      middles = Array.from({ length: n }, (_, i) => (i + 0.5 - n / 2) * pitch)
+    const slits = glazed ? middles.flatMap((x) => both.map((s) => x + s * pitch * 0.29)) : []
+    const holes = slits.flatMap((x) =>
+      [
+        [0.9, 2.24],
+        [2.9, 5.15],
+      ].map(([sill, head]): Hole => ({ x, w: 0.62, sill, head, depth: 0.22 }))
+    )
     wall(
       k,
       [
@@ -1396,24 +1397,44 @@ function kitchens(k: Kit, low: number) {
       0,
       'brick:#8f766c'
     )
-    for (const o of holes) {
-      k.box(o.x, 4.62, -0.2, o.w, 3.86, 0.03, 'glass:#2c343a')
-      for (const y of [3.7, 5.6]) k.box(o.x, y, -0.17, o.w, 0.05, 0.05, '#39414a')
-      k.box(o.x, 2.66, 0.02, o.w + 0.1, 0.09, 0.14, worn)
+    for (const { x, sill, head } of holes) {
+      k.box(x, (sill + head) / 2, -0.2, 0.62, head - sill, 0.03, 'glass:#2c343a')
+      for (const s of both) k.box(x + s * 0.29, (sill + head) / 2, -0.17, 0.04, head - sill, 0.05, '#39414a')
+      k.box(x, head - 0.6, -0.17, 0.62, 0.05, 0.05, '#39414a')
+      k.box(x, sill - 0.04, 0.02, 0.72, 0.09, 0.14, worn)
+    }
+    for (const x of middles) {
+      const span = pitch - 0.5
+      // Moulded brick frames, one round each blank bay or between the slits.
+      const wide = glazed ? pitch * 0.58 - 1 : span - 0.62,
+        [foot, head] = glazed ? [2.75, 5.3] : [1.5, 5.4]
+      for (const [d, more, tint] of [
+        [0.05, 0, brick],
+        [0.025, 0.11, 'brick:#8f766c'],
+      ] as const) {
+        const u = wide - 2 * more,
+          h = head - foot - 2 * more
+        for (const s of both) {
+          k.box(x + (s * u) / 2, (foot + head) / 2, d / 2, 0.11, h + 0.11, d, tint)
+          k.box(x, (foot + head) / 2 + (s * h) / 2, d / 2, u + 0.11, 0.11, d, tint)
+        }
+      }
+      k.box(x, 6.72, 0.05, span + 0.02, 1.3, 0.14, 'metal:#566168')
+      k.box(x, 7.4, 0.07, span + 0.04, 0.08, 0.24, 'metal:#7a848a')
+      k.box(x, 6.05, 0.05, span, 0.06, 0.18, 'metal:#4b555b')
+      for (const t of [-0.375, -0.125, 0.125, 0.375])
+        k.box(x + t * span, 6.72, 0.13, 0.03, 1.3, 0.03, 'metal:#4b555b')
     }
     for (let i = 0; i <= n; i++) {
       const x = Math.max(-w / 2 + 0.24, Math.min(w / 2 - 0.24, (i - n / 2) * pitch))
       k.box(x, (7.42 + low) / 2, 0.1, 0.48, 7.42 - low, 0.24, brick)
       k.box(x, 7.45, 0.1, 0.56, 0.08, 0.32, 'metal:#7a848a')
     }
-    for (let i = 0; i < n; i++) {
-      const x = (i + 0.5 - n / 2) * pitch
-      k.box(x, 7.04, 0.05, pitch - 0.48, 0.72, 0.12, 'metal:#566168')
-      for (const t of [-0.26, 0, 0.26])
-        k.box(x + t * (pitch - 0.48), 7.04, 0.12, 0.03, 0.72, 0.03, 'metal:#4b555b')
-    }
   }
-  face(k, [23.24, -22.63], [6.2, -22.5], (w) => bays(w, 6))
+  const step = 6.25,
+    front = -22.63,
+    set = -21.28
+  face(k, [23.24, -22.63], [6.2, -22.5], (w) => bays(w, 4, false))
   face(k, [6.2, -22.5], [6.29, -21.3], (w) =>
     wall(
       k,
@@ -1424,7 +1445,7 @@ function kitchens(k: Kit, low: number) {
       brick
     )
   )
-  face(k, [6.29, -21.3], [-2.93, -21.24], (w) => bays(w, 3))
+  face(k, [6.29, -21.3], [-2.93, -21.24], (w) => bays(w, 2, true))
   face(k, [23.25, -13.31], [23.24, -22.63], (w) => {
     wall(
       k,
@@ -1434,66 +1455,46 @@ function kitchens(k: Kit, low: number) {
       ],
       brick
     )
-    k.box(0, 7.22, -0.05, w, 0.4, 0.3, 'metal:#566168')
+    k.box(0, 6.95, -0.05, w, 0.94, 0.3, 'metal:#566168')
   })
   const grey = 'matte:#4e5457',
     r = 9.05,
-    z = -17
-  const slope = (d: number) => r - 0.37 * d
-  roofPlane(
-    k,
-    [
-      [23.2, slope(5.5), -22.4],
-      [6.2, slope(5.5), -22.4],
-      [2.6, r, z],
-      [18.4, r, z],
-    ],
-    grey
-  )
-  roofPlane(
-    k,
-    [
-      [5.37, slope(4.2), -21.15],
-      [-2.9, slope(4.2), -21.15],
-      [2.6, r, z],
-    ],
-    grey
-  )
-  roofPlane(
-    k,
-    [
-      [23.2, slope(5.9), back],
-      [18.4, r, z],
-      [2.6, r, z],
-      [-3.8, slope(5.9), back],
-    ],
-    grey
-  )
-  roofPlane(
-    k,
-    [
-      [23.2, slope(5.5), -22.4],
-      [23.2, slope(5.9), back],
-      [18.4, r, z],
-    ],
-    grey
-  )
-  roofPlane(
-    k,
-    [
-      [-2.9, slope(4.2), -21.15],
-      [-3.8, slope(5.9), back],
-      [2.6, r, z],
-    ],
-    grey
-  )
+    z = -17,
+    fall = 0.37
+  // One south slope runs to both fronts, so nothing opens at the step.
+  const at = (x: number, v: number): P3 => [x, r - fall * Math.abs(v - z), v]
+  const west = 23.2,
+    hipW = 18.4,
+    hipE = 2.6
+  const planes: P3[][] = [
+    [at(west, front), at(step, front), at(step, z), at(hipW, z)],
+    [at(step, set), at(-2.9, set), at(hipE, z), at(step, z)],
+    [at(west, back), at(hipW, z), at(hipE, z), at(-3.8, back)],
+    [at(west, front), at(west, back), at(hipW, z)],
+    [at(-2.9, set), at(-3.8, back), at(hipE, z)],
+  ]
+  for (const plane of planes) roofPlane(k, plane, grey)
   // Standing seams, square to the ridge.
-  for (let x = 6.8; x < 18.4; x += 1.3) {
-    const tilt = Math.atan(0.37)
-    k.box(x, slope(2.7) + 0.03, z - 2.7, 0.045, 0.05, 5.75, 'matte:#41474a', -tilt)
-    k.box(x, slope(2.95) + 0.03, z + 2.95, 0.045, 0.05, 6.25, 'matte:#41474a', tilt)
+  const tilt = Math.atan(fall)
+  for (let x = 3; x < hipW; x += 1.3) {
+    for (const [end, s] of [
+      [x < step ? set : front, -1],
+      [back, 1],
+    ]) {
+      const run = Math.abs(end - z) - 0.12
+      k.box(
+        x,
+        r - (fall * run) / 2 + 0.03,
+        z + (s * run) / 2,
+        0.045,
+        0.05,
+        run / Math.cos(tilt),
+        'matte:#41474a',
+        s * tilt
+      )
+    }
   }
-  k.rod(2.6, r + 0.03, z, 18.4, r + 0.03, z, 0.08, 'matte:#41474a', 6)
+  k.rod(hipE, r + 0.03, z, hipW, r + 0.03, z, 0.08, 'matte:#41474a', 6)
 }
 
 function stacks(k: Kit) {
@@ -1547,39 +1548,20 @@ function stacks(k: Kit) {
 
 // Evergreens hide the foot of the Bursary. Low shrubs fill the third arch.
 function planting(k: Kit) {
-  const leaves = ['matte:#2c4122', 'matte:#3a5229', 'matte:#223519', 'matte:#48602f', 'matte:#334a26']
-  const bush = (x: number, z: number, w: number, h: number, d: number) => {
-    // Small folded sprigs over a dark core, spread evenly by the golden angle.
-    k.ball(x, h * 0.46, z, w * 0.4, h * 0.46, d * 0.4, 'matte:#18240f')
-    const n = Math.round(95 * w * h * 0.8)
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.39996,
-        up = 1 - (1.72 * (i + 0.5)) / n,
-        r = Math.sqrt(1 - up * up),
-        grow = 0.9 + 0.13 * Math.sin(i * 5.3) + 0.06 * Math.sin(a * 3)
-      k.box(
-        x + Math.cos(a) * r * grow * w * 0.46,
-        h * (0.47 + 0.49 * up * grow),
-        z + Math.sin(a) * r * grow * d * 0.46,
-        0.2,
-        0.022,
-        0.13,
-        leaves[(i * 3 + (i >> 2)) % 5],
-        0.9 * Math.sin(i * 1.9),
-        -a + 0.6 * Math.sin(i * 2.7),
-        0.5 + 0.7 * Math.cos(i * 3.1)
-      )
-    }
-  }
-  for (const [x, z, w, h, d] of [
-    [-10.3, 1.15, 2.5, 2.1, 1.9],
-    [-8.4, 1.25, 2.5, 2.9, 2.0],
-    [-6.4, 1.3, 2.4, 3.3, 2.0],
-    [9.4, 0.85, 1.7, 1.15, 1.2],
-    [11.2, 0.85, 1.8, 1.25, 1.2],
-    [22.9, 2.5, 1.5, 1.2, 1.1],
-  ])
-    bush(x, z, w, h, d)
+  const tints = ['#8aa868', '#7a985c', '#9bb674', '#6c8a52']
+  for (const [i, [x, z, w, h, d]] of (
+    [
+      [-10.3, 1.15, 2.5, 2.1, 1.9],
+      [-8.4, 1.25, 2.5, 2.9, 2.0],
+      [-6.4, 1.3, 2.4, 3.3, 2.0],
+      [9.4, 0.85, 1.7, 1.15, 1.2],
+      [11.2, 0.85, 1.8, 1.25, 1.2],
+      [22.9, 2.5, 1.5, 1.2, 1.1],
+    ] as const
+  ).entries())
+    k.at(x, 0, z, 0, () =>
+      hedge(k, 1909 + i, [w, h, d], { square: 2.4, loose: 0.06, tints, sprig: 0.6, density: 12 })
+    )
 }
 
 // York stone runs from the mapped court path to the foot of the walls.
@@ -1604,29 +1586,68 @@ function courtPaving(k: Kit) {
 }
 
 // Panelled brick wall beside the kitchens, with a splayed end at the drive,
-// and the close-boarded fence that continues east of it. Chadwick shows the
-// fence from here to beyond the Chapel. Its east end is not recorded.
+// and the close-boarded fence that continues east of it. The corner, gate,
+// panels and height were placed from N Chadwick's view of 30 April 2016, whose
+// camera follows from four corners of the Bursary and kitchens. That view stops
+// about 8 m west of the gate. The rest runs on to the mapped yard entrance, and
+// the pier which ends it there is an estimate. He also shows the fence from
+// here to beyond the Chapel. Its east end is not recorded.
+// https://www.geograph.org.uk/photo/5011593
+export const avenueWall = {
+  yard: [-790.3, 391.55] as Vec2,
+  gate: [
+    [-771.2, 392.15],
+    [-769.5, 392.2],
+  ] as Vec2[],
+  corner: [-757.4, 392.4] as Vec2,
+  drive: [-755.7, 388.6] as Vec2,
+  top: 2.6,
+}
 function avenueBoundary(k: Kit) {
-  const top = 2.08,
+  const { yard, gate, corner, drive, top } = avenueWall,
     foot = -0.55
-  const line: Vec2[] = [
-    [-788.4, 391.6],
-    [-760.4, 392.5],
-    [-755.7, 388.5],
-  ]
-  for (let i = 1; i < line.length; i++)
-    face(k, line[i - 1], line[i], (w) => {
-      const n = Math.max(1, Math.round(w / 3.4)),
-        pitch = w / n
-      k.box(0, (top + foot) / 2, -0.15, w, top - foot, 0.22, 'brick:#bb9d90')
-      k.box(0, top + 0.03, -0.15, w + 0.16, 0.12, 0.42, 'brick:#9d8177')
-      k.box(0, top - 0.09, -0.15, w + 0.08, 0.1, 0.32, brick)
-      k.box(0, -0.1, -0.15, w + 0.04, 0.5, 0.3, 'brick:#b09287')
+  const sunk = 'brick:#a88b80',
+    edge = 'brick:#8a7067'
+  const stretch = (a: Vec2, b: Vec2, n: number, head: number, tint = brick, end = 0.5) =>
+    face(k, a, b, (w) => {
+      const pitch = (w - end) / n,
+        first = -w / 2 + end / 2
+      const low = 0.42,
+        high = head - 0.42
+      k.box(0, (head + foot) / 2, -0.24, w, head - foot, 0.18, sunk)
+      // Plinth and head course run through in front of the sunk panels.
+      k.box(0, (low + foot) / 2, -0.15, w, low - foot, 0.36, tint)
+      k.box(0, (head + high) / 2, -0.15, w, head - high, 0.36, tint)
+      k.box(0, head - 0.05, -0.15, w + 0.06, 0.1, 0.44, edge)
+      k.box(0, head + 0.05, -0.15, w + 0.12, 0.12, 0.5, 'brick:#9d8177')
       for (let j = 0; j <= n; j++)
-        k.box((j - n / 2) * pitch, (top + foot) / 2, -0.12, j % n ? 0.62 : 0.5, top - foot, 0.3, brick)
-      for (let j = 0; j < n; j++)
-        for (const y of [0.3, 1.8]) k.box((j + 0.5 - n / 2) * pitch, y, -0.12, pitch - 0.5, 0.24, 0.3, brick)
+        k.box(first + j * pitch, (low + high) / 2, -0.15, end, high - low, 0.36, tint)
+      for (let j = 0; j < n; j++) {
+        const x = first + (j + 0.5) * pitch,
+          span = pitch - end
+        // A splayed brick sill and a dark moulded edge set off each panel.
+        for (const s of both)
+          k.box(x + s * (span / 2 - 0.035), (low + high) / 2, -0.12, 0.07, high - low, 0.12, edge)
+        k.box(x, high - 0.04, -0.12, span, 0.08, 0.12, edge)
+        k.box(x, low + 0.02, -0.1, span, 0.09, 0.14, tint, 0.5)
+      }
     })
+  stretch(yard, gate[0], 7, top - 0.14, 'brick:#b39c86')
+  stretch(gate[1], corner, 4, top)
+  stretch(corner, drive, 1, top, brick, 0.62)
+  const pier = (x: number, z: number, h: number, tint: string) => {
+    k.box(x, (h + foot) / 2, z, 0.6, h - foot, 0.56, tint)
+    k.box(x, h + 0.05, z, 0.72, 0.12, 0.68, 'brick:#9d8177')
+  }
+  pier(yard[0], yard[1] - 0.15, top - 0.06, 'brick:#b39c86')
+  // The dark boarded gate stands a little behind the face of the wall.
+  face(k, gate[0], gate[1], (w) => {
+    k.box(0, (top - 0.35 + foot) / 2, -0.24, w + 0.1, top - 0.35 - foot, 0.06, 'matte:#23211f')
+    for (let i = 1; i < 11; i++)
+      k.box((i / 11 - 0.5) * w, (top - 0.35 + foot) / 2, -0.205, 0.014, top - 0.4 - foot, 0.012, '#141312')
+    for (const y of [0.3, 1.75]) k.box(0, y, -0.2, w, 0.11, 0.03, 'matte:#2b2825')
+    k.box(w * 0.36, 0.95, -0.18, 0.05, 0.16, 0.05, iron)
+  })
   const fence: Vec2[] = [
     [-749.6, 380],
     [-749.6, 392.9],
