@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "Hotel du Vin & Bistro",
+      "address": "15–19 Trumpington Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:17_Trumpington_Street,_Cambridge.jpg",
+      "windows": "No. 17, 12 March 2022: white six over six sashes in four bays, black sills with small iron guards, black double doors below an elliptical fanlight, five steps, green boards and two flags."
+    },
+    {
+      "name": "Nos. 18 and 19",
+      "address": "18–19 Trumpington Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101126044-18-and-19-trumpington-street-cambridge",
+      "windows": "Five bays of sashes, a black bay on two floors at the north end, a black canted bay at the south end and three black doors."
+    },
+    {
+      "name": "Nos. 15 and 16",
+      "address": "15–16 Trumpington Street, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1126043",
+      "windows": "Three bays of sashes above a coach arch with raised Bistro letters and two black shopfronts with blue-grey folding doors."
+    },
+    {
+      "name": "Street view along the front",
+      "source": "https://www.geograph.org.uk/photo/7185745",
+      "windows": "24 December 2021: flags on poles at 45 degrees, wall lanterns, tapered tubs with box balls and spear-topped railings on a stone kerb."
+    }
+  ],
+  "issues": [
+    "Party walls come from roof steps in the survey. The backs, the yard buildings and the depth of the coach arch are estimates.",
+    "The photographs of Nos. 15, 16, 18 and 19 on Wikimedia Commons have no recorded date here."
+  ],
+  "lastVerified": "2026-12-25"
+}

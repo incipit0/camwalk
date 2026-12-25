@@ -1,0 +1,34 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge Judge Business School",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/8207326",
+      "windows": "The 29 November 2025 view gives the whole front: a canted bay and pediment over a stone porch, five-bay arcades on both sides with an open walk, large circles in the glass, a colonnade and a top loggia, then long wings with blue sashes."
+    },
+    {
+      "name": "South half of the front",
+      "source": "https://www.geograph.org.uk/photo/6535877",
+      "windows": "Narrow lights in pairs under the green cornice, round-headed windows in a blind arcade, and the open storeys above Browns."
+    },
+    {
+      "name": "Simon Sainsbury Centre",
+      "address": "Tennis Court Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7857145",
+      "windows": "The July 2023 view shows the signed south end: six narrow lights in two tiers in a precast frame, a dark slatted door, and tall bronze windows along the lane."
+    },
+    {
+      "name": "Tennis Court Road",
+      "source": "https://www.geograph.org.uk/photo/7857147",
+      "windows": "A long band of precast fins over plain brick, with the planted terrace beyond it."
+    }
+  ],
+  "issues": [
+    "The number of bays in the two long wings, the windows of the ends and backs, and the columns over the yard are estimates.",
+    "HOSPITAL is read from a photograph of the south frieze. ADDENBROOKES on the north frieze is an estimate.",
+    "A low link of about 2018 stands in the north court. It lies outside the mapped outline, where nothing would stop a walker, so the court is left open.",
+    "University outlines on the map lie 2 to 6 m from the surveyed roofs. The model follows the map.",
+    "The western third of the Castle Building lies in this outline. Its own model draws it."
+  ],
+  "lastVerified": "2026-12-25"
+}

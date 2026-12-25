@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Castle Building, lane side",
+      "address": "Tennis Court Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7167497",
+      "windows": "Triple windows in the first bay, two bays with one round window each, then a bay with two round windows above each other. Paired arched lights in the attic and small windows between white cheeks in the leaning base."
+    },
+    {
+      "name": "Castle Building, south side",
+      "source": "http://www.cambridge2000.com/cambridge2000/html/2002/P6061127.html",
+      "windows": "The June 2002 view shows four bays of blue windows on two storeys, round vents over the inner piers, goods doors to the west and small windows between white cheeks."
+    }
+  ],
+  "issues": [
+    "The map names it the Central Delivery Building and gives only its eastern two thirds. The survey shows a square tower of 21 by 19 m, which is drawn whole.",
+    "The north side, the escape stair, the bins and the bollards by the wall are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

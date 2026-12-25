@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Browns",
+      "address": "23 Trumpington Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7780784",
+      "windows": "The 16 July 2023 view shows paired Tuscan columns, an open court with benches and olive trees, a dark timber doorway and white paned windows in the nave behind it."
+    },
+    {
+      "name": "Whole front",
+      "source": "https://www.geograph.org.uk/photo/6535877",
+      "windows": "Two tall dark windows under a grey awning on each side of the colonnade, and an oval window in the gable."
+    }
+  ],
+  "issues": [
+    "The sides, the rear range, the back wall of the court and the clerestory windows are estimates.",
+    "The court is closed to walkers, like every mapped outline."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Howard Lodge, Downing College",
+      "address": "Downing College, Regent Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Downing_College,_Cambridge_-_Howard_Lodge.JPG",
+      "windows": "Court front, 7 September 2013: eleven bays, six over six sashes on the first floor, small casements above, an arched light with narrow side lights in the middle, dark doors and small windows behind the colonnade."
+    },
+    {
+      "name": "Tennis Court Road side",
+      "source": "https://www.geograph.org.uk/photo/6834368",
+      "windows": "The same sashes and casements in a flat stone wall above the garden wall, with cream downpipes and three square stacks."
+    }
+  ],
+  "issues": [
+    "The four columns at the south end stand up to 0.9 m from their even spacing, so that the mapped path into the colonnade stays open.",
+    "The north end and the ground floor behind the lane wall are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}
