@@ -27,7 +27,7 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:20_Magdalene_Street,_Cambridge.jpg
 // https://www.geograph.org.uk/photo/5342313
 // https://www.geograph.org.uk/photo/6674856
-// https://www.british-history.ac.uk/rchme/cambs/pp342-354
+// https://www.british-history.ac.uk/rchme/cambs/pp319-358 (monument 208, No. 20)
 const sage = 'paintedStock:#ced6c3',
   limed = 'paintedStock:#f1f0ea',
   brown = 'stock:#dcc7a4',
@@ -268,10 +268,12 @@ const model: BuildingDetail = {
         k.box(-w / 2 + 1.2, 2.66, 0.015, 2.3, 0.14, 0.05, limed)
         // The old flue projects over the lane on stepped corbels.
         const x = 3.55 - w / 2
-        k.box(x + 0.34, (base + 5) / 2, 0.14, 1.1, 5 - base, 0.28, limed)
+        // It dies into the wall under the gutter.
+        const head = wing.eaves - 0.34
+        k.box(x + 0.34, (base + head) / 2, 0.14, 1.1, head - base, 0.28, limed)
         for (let i = 0; i < 9; i++)
           k.box(x - 0.24 - i * 0.03, 2.3 + i * 0.13, 0.13, 0.1 + i * 0.06, 0.14, 0.26, limed)
-        k.box(x + 0.02, 4.22, 0.14, 1.74, 1.56, 0.28, limed)
+        k.box(x + 0.02, (3.44 + head) / 2, 0.14, 1.74, head - 3.44, 0.28, limed)
         plinth(k, w, base, grade, 0.34, tar, 0.02)
         k.box(x + 0.34, (base + grade(x) + 0.34) / 2, 0.15, 1.13, grade(x) + 0.34 - base, 0.29, tar)
         downpipe(k, 2.42 - w / 2, wing.eaves - 0.1, base, iron, 0.09, true)

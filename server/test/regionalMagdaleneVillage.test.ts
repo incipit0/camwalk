@@ -117,6 +117,16 @@ test('The shaped gable is symmetrical and the spire is centred on the square tow
     assert.ok(Math.abs(x + u) < 1e-9 && Math.abs(y - v) < 1e-9)
     if (i) assert.ok(x >= crest[i - 1][0])
   })
+  // Each shoulder is hollow. It sags below a straight line from its level
+  // start to the first square step.
+  const [a, b] = [
+    [2.55, 11.1],
+    [3.42, 9.93],
+  ]
+  const hollow = crest.filter(([x]) => x > a[0] + 0.01 && x < b[0] - 0.01)
+  assert.equal(hollow.length, 7)
+  for (const [x, y] of hollow)
+    assert.ok(y < a[1] + ((x - a[0]) * (b[1] - a[1])) / (b[0] - a[0]) - 0.1, `${x}, ${y}`)
   const model = build(t, peter),
     p = site(peter).points
   const long = Math.hypot(p[0][0] - p[7][0], p[0][1] - p[7][1])

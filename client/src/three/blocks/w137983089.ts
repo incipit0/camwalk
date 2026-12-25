@@ -46,7 +46,10 @@ import type { BuildingDetail } from './types'
 // The party lines follow steps in the 2019 LiDAR surface and the proportions
 // of the photographs, to about 0.7 m. They are not surveyed.
 // https://www.british-history.ac.uk/rchme/cambs/pp319-358 (monuments 208 to 212)
-// https://britishlistedbuildings.co.uk/ (list entries 1331873, 1126151, 1347915, 1126158)
+// https://britishlistedbuildings.co.uk/101331873-1-northampton-street-see-details-for-further-address-information-cambridge-castle-ward
+// https://britishlistedbuildings.co.uk/101126151-cory-house-cambridge-castle-ward
+// https://britishlistedbuildings.co.uk/101347915-15-15a-15b-and-16-magdalene-street-cambridge-castle-ward
+// https://britishlistedbuildings.co.uk/101126158-17-and-18-magdalene-street-cambridge-castle-ward
 // https://www.geograph.org.uk/photo/818878 (14 May 2008, both fronts of the corner)
 // https://www.geograph.org.uk/photo/5377273 (14 January 2017, gable and high roof)
 // https://www.geograph.org.uk/photo/3969023 (15 March 2014, 13 to 16)

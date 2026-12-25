@@ -10,6 +10,7 @@ import red from '../../client/src/three/blocks/w137983213'
 import cream from '../../client/src/three/blocks/w137983210'
 import row from '../../client/src/three/blocks/w137983075'
 import eighteen from '../../client/src/three/blocks/w137983078'
+import { bays, lawnFront, parapet } from '../../client/src/three/regional/malloryLawnFront'
 
 type P = [number, number, number]
 const models = [corner, cory, red, cream, row, eighteen]
@@ -40,7 +41,8 @@ function survey(model: (typeof models)[number], scope: 'building' | 'district') 
       assert.ok(p.every(Number.isFinite), `${model.id} ${finish}`)
       points.push({ p, finish })
     }
-    if (finish.startsWith('slate:')) roofs.push(face)
+    // Slates and tiles, and the lead flat of 18A
+    if (finish.startsWith('slate:') || finish === 'metal:#85888a') roofs.push(face)
   }
   k.box = (x, y, z, w, h, d, finish) => {
     assert.ok(Math.min(w, h, d) > 0, `${model.id} ${finish} ${[x, y, z, w, h, d]}`)
@@ -140,5 +142,24 @@ test('The corner shops name no tenant and pave only the full district', () => {
       const paving = points.some(({ finish }) => /^(pavement|flags:#bdb5a8|cobble)/.test(finish))
       assert.equal(paving, scope === 'district', `${model.id} ${scope}`)
     }
+  }
+})
+
+test('Both canted bays on the lawn front of 18A stand forward under centred lead hoods', () => {
+  const k = new Kit('building'),
+    lead: P[] = []
+  k.at = (_x, _y, _z, _yaw, paint) => paint()
+  k.tri = (a, b, c, finish) => {
+    if (finish === '#7d858a') lead.push(a as P, b as P, c as P)
+  }
+  lawnFront(k, 13.5, -0.3, () => 0)
+  for (const at of bays) {
+    const hood = lead.filter(([x]) => Math.abs(x - at) < 1.6),
+      xs = hood.map((p) => p[0] - at)
+    assert.ok(hood.length >= 12, `${at} has ${hood.length} points`)
+    assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) < 0.02, `${at}`)
+    const out = Math.max(...hood.map((p) => p[2]))
+    assert.ok(out > 0.4 && out < 1, `${at} stands ${out.toFixed(2)} m out`)
+    assert.ok(Math.max(...hood.map((p) => p[1])) < parapet - 2)
   }
 })

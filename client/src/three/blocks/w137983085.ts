@@ -33,13 +33,13 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_Magdalene_College_Mallory_Court.jpg
 // https://commons.wikimedia.org/wiki/File:Magdalene_Cambridge_Mallory_Court.jpg
 // https://www.geograph.org.uk/photo/5342313
-const brick = 'stock:#ebe4d4',
+const brick = 'stock:#fdf7e8',
   gauged = 'stock:#cdb189',
   burnt = 'stock:#a29482',
   render = 'plaster:#eadfc6',
   limed = 'paintedStock:#f1f0ea',
   board = '#efeee8',
-  tile = 'slate:#c98a70',
+  tile = 'slate:#c2957c',
   dark = 'slate:#a8836c',
   welsh = 'slate:#9aa0a5',
   lead = '#66645c',
@@ -48,13 +48,15 @@ const brick = 'stock:#ebe4d4',
 const eaves = 5.2,
   crown = 8.7
 
-// Distances left and right of the axis of staircase B's east gable. A flat
-// step tops each concave sweep and another carries the straight coping.
+// Distances left and right of the axis of staircase B's east gable. Each
+// shoulder starts level and sweeps up in a concave quarter to a square step.
+// A second step carries the straight coping. The profile is scaled from the
+// Cambridge 2000 view of 18 July 2000.
 const outline: Vec2[] = [
   [3.53, 9.93],
-  ...[1, 2, 3, 4, 5].map((i): Vec2 => {
-    const t = (i * Math.PI) / 12
-    return [3.53 - 0.98 * (1 - Math.cos(t)) - 0.0001 * i, 9.93 + 1.17 * Math.sin(t)]
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((i): Vec2 => {
+    const t = (i * Math.PI) / 16
+    return [3.42 - 0.87 * Math.sin(t), 11.1 - 1.17 * Math.cos(t)]
   }),
   [2.55, 11.1],
   [2.2, 11.1],
@@ -308,9 +310,7 @@ const model: BuildingDetail = {
         brick,
         lights.map(([u, w]) => opening(u, w, 0.95, 2.08, 0.09)),
         (holes, w, base) => {
-          holes.forEach((o, i) =>
-            casement(k, o, lights[i][2], { bars: [1, 3], bar: lattice, sill: gauged, curtain: '#bdb7aa' })
-          )
+          holes.forEach((o, i) => casement(k, o, lights[i][2], { bars: [2, 4], bar: lattice, sill: gauged }))
           k.box(0, split, 0.01, w, 0.07, 0.06, gauged)
           k.box(0, eaves - 0.12, 0.05, w, 0.2, 0.12, '#403c36')
           for (const u of pipes) downpipe(k, u - w / 2, eaves - 0.1, base)
@@ -329,9 +329,7 @@ const model: BuildingDetail = {
         render,
         holes,
         (list) => {
-          list.forEach((o, i) =>
-            casement(k, o, lights[i][2], { bars: [1, 3], bar: lattice, sill: '#ddd8c8', curtain: '#bdb7aa' })
-          )
+          list.forEach((o, i) => casement(k, o, lights[i][2], { bars: [2, 4], bar: lattice, sill: '#ddd8c8' }))
         },
         split
       )

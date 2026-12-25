@@ -12,7 +12,6 @@ import {
   pitched,
   plain,
   plinth,
-  rearRange,
   reveal,
   setback,
   sheet,
@@ -22,14 +21,17 @@ import {
   underJetty,
   type Front,
   type Hole,
+  type P2,
   type Section,
 } from '../regional/castleEndTimber'
+import { lawnFront, lawnRoofs, parapet } from '../regional/malloryLawnFront'
 import type { BuildingDetail } from './types'
 
 // 18 Magdalene Street stands over the shops at the mouth of the Mallory Court
 // passage. The older, lower 18A runs back behind it with a jettied front and a
 // recased cross wing.
-// https://britishlistedbuildings.co.uk/ (list entries 1126158 and 1125504)
+// https://britishlistedbuildings.co.uk/101126158-17-and-18-magdalene-street-cambridge-castle-ward
+// https://britishlistedbuildings.co.uk/101125504-magdalene-college-mallory-court-cambridge-castle-ward
 // https://www.british-history.ac.uk/rchme/cambs/pp319-358 (monument 209, 18A)
 // https://www.geograph.org.uk/photo/6939675 (No. 18 from the south, brick flank)
 // https://www.geograph.org.uk/photo/3969012 (15 March 2014, windows and stacks)
@@ -203,27 +205,33 @@ function eighteenA(f: Front) {
 
   // Brick-cased cross wing, painted white toward the passage. Its small
   // shaped gable looks up to Magdalene Street over the roof of 18A.
-  rearRange(k, {
-    corners: [
+  const wing: P2[] = [
       [-5.45, 2.29],
       [-0.08, 2.47],
       [0.7, -10.36],
       [-5.12, -11.23],
     ],
-    eave: 5.3,
-    ridge: 6.62,
-    foot: base - 0.1,
-    wall: gault,
-    tint: slate,
-    across: true,
-    skip: [0, 1],
-    face: (side, v) => {
-      if (side === 3)
-        for (const x of [2.6, 7.6, 10.4])
-          for (const y of [0.85, 3.3]) paned(k, x, y, 0.95, 1.4, { cols: 3, rows: 4, sash: true })
-      if (side === 2) paned(k, v / 2, 3.3, 0.95, 1.4, { cols: 3, rows: 4, sash: true })
-    },
+    foot = base - 0.1
+  // The older house stands against the rear wall. Only the part above its
+  // eaves and the last three metres are seen.
+  const join: P2 = [0.49, -6.9]
+  along(k, [0.04, -0.3], join, (v) => plain(k, 0, v, eaves - 0.5, parapet - 0.3, 0, gault))
+  along(k, join, wing[2], (v) => plain(k, 0, v, foot, parapet - 0.3, 0, gault))
+  along(k, wing[2], wing[3], (v) => {
+    plain(k, 0, v, foot, parapet, 0, gault)
+    paned(k, v / 2, 3.3, 0.95, 1.4, { cols: 3, rows: 4, sash: true })
+    k.box(v / 2, parapet + 0.04, -0.14, v, 0.09, 0.4, 'stone:#a99f8b')
   })
+  along(k, wing[3], wing[0], (v) => {
+    const [a, b] = [wing[3], wing[0]],
+      u = [(b[0] - a[0]) / v, (b[1] - a[1]) / v]
+    lawnFront(k, v, foot, (x, out) => grade(a[0] + x * u[0] - out * u[1], a[1] + x * u[1] + out * u[0]))
+    lawnRoofs(k, v)
+  })
+  // Lead flat under the slates, from the gutters to the rear wall
+  const deck = wing.map(([x, y]): [number, number, number] => [x, parapet - 0.42, y])
+  k.tri(deck[0], deck[1], deck[2], 'metal:#85888a')
+  k.tri(deck[0], deck[2], deck[3], 'metal:#85888a')
   along(k, [-5.45, 2.29], [-0.08, 2.47], (v) => {
     sheet(
       k,
@@ -231,14 +239,12 @@ function eighteenA(f: Front) {
         [0, base - 0.1],
         [v, base - 0.1],
         [v, 5.98],
-        [v / 2 + 0.9, 5.98],
-        [v / 2, 6.55],
-        [0, 5.6],
+        [0, parapet],
       ],
       0,
       white
     )
-    k.box(v - 0.9, 6.0, -0.1, 1.9, 0.05, 0.3, '#5c5f61')
+    k.box(v / 2, 5.98, -0.1, v, 0.05, 0.3, '#5c5f61', 0, 0, Math.atan2(5.98 - parapet, v))
     k.box(v / 2, base + 0.24, 0.01, v, 0.6, 0.04, 'matte:#2b2a28')
     k.rod(1.2, 5.6, 0.07, 1.2, base, 0.07, 0.036, black, 7)
   })
@@ -301,21 +307,6 @@ function eighteenA(f: Front) {
     tall: 0.62,
     tint: gault,
   })
-  // Small outshut at the far corner of the wing.
-  leanTo(
-    k,
-    [
-      [-5.9, 6.1 - 12.1],
-      [-5.55, -7.51],
-      [-6.61, -7.63],
-      [-6.85, -6.09],
-    ],
-    3,
-    2.4,
-    base - 0.1,
-    gault,
-    slate
-  )
 }
 
 const model: BuildingDetail = {
