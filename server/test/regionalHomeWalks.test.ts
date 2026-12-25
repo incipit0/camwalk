@@ -57,6 +57,22 @@ function stroll(a: Vec2, b: Vec2) {
 test('A planned route leads to every front door and back to the street', () => {
   const hub: Vec2 = [2359.4, 965.1] // Hobart Road
   const lost: string[] = []
+  // Most routes share their way along the streets. Look at each leg once.
+  const seen = new Set<string>()
+  function follow(id: string, route: Vec2[]) {
+    for (const [i, b] of route.entries()) {
+      const a = route[i - 1]
+      if (!i || seen.has(a + ' ' + b)) continue
+      seen.add(a + ' ' + b)
+      const n = Math.ceil(distance(a, b) / 0.04)
+      for (let j = 0; j <= n; j++) {
+        const at: Vec2 = [a[0] + ((b[0] - a[0]) * j) / (n || 1), a[1] + ((b[1] - a[1]) * j) / (n || 1)]
+        if (streetClear(...at, 0)) continue
+        lost.push(`${id} has a way through something solid at ${at.map((v) => v.toFixed(1))}`)
+        break
+      }
+    }
+  }
   let count = 0
   for (const p of near) {
     if (!p.garden || /none|garage/.test(p.options.doorStyle ?? '')) continue
@@ -65,7 +81,10 @@ test('A planned route leads to every front door and back to the street', () => {
     count++
     const to = walkingRoute(hub, door)
     if (!to.length || distance(to.at(-1)!, door) > 1.7) lost.push(p.id + ' has no way in')
-    if (!walkingRoute(door, hub).length) lost.push(p.id + ' has no way out')
+    const back = walkingRoute(door, hub)
+    if (!back.length) lost.push(p.id + ' has no way out')
+    follow(p.id, to)
+    follow(p.id, back)
   }
   assert.ok(count > 480, String(count))
   assert.deepEqual(lost, [])

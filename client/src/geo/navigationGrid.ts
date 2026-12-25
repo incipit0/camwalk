@@ -414,9 +414,10 @@ export function navigationGrid() {
             path[i + 1] - path[i] !== path[i] - path[i - 1] ||
             (!centres.has(path[i]) && (centres.has(path[i - 1]) || centres.has(path[i + 1]))) ||
             // The narrow approach and timber path can turn even when grid steps line up.
+            // Two cells can share a point there, so measure up to the last turn kept.
             (narrow.has(path[i]) &&
               centres.has(path[i]) &&
-              nearest(...point(path[i]), point(path[i - 1]), point(path[i + 1])) > 0.04 ** 2))
+              nearest(...point(path[i]), point(path[i - 1]), turns.at(-1)!) > 0.04 ** 2))
         )
           turns.push(point(path[i]))
       }

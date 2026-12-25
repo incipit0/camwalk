@@ -271,7 +271,14 @@ export const regionalFurniture = [
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
-  thinWalls = cells(regionalWalls),
+  thinWalls = cells([
+    ...regionalWalls,
+    ...homeEdges,
+    ...lichfieldFurniture,
+    ...millVineryEdges,
+    ...hobartEdges,
+    ...vineryEdges,
+  ]),
   water = cells(waterAreas),
   regionalDecks = cells(
     region.roads.filter((f) => f.tags.bridge),
@@ -291,18 +298,30 @@ export const besideWall = ([x, z]: Vec2) => thinWalls(x, z) !== undefined
 /** Whether a short straight step cuts through a garden wall or railing. A span
  * that already holds the start does not count. */
 export function crossesWall(from: Vec2, to: Vec2) {
-  const [x, z] = from,
-    [u, v] = to
-  const beside = ([a, b]: Vec2) => (u - x) * (b - z) - (v - z) * (a - x) > 0
-  const nearby = new Set([from, [(x + u) / 2, (z + v) / 2], to].flatMap(([a, b]) => thinWalls(a, b) ?? []))
-  return [...nearby].some(
-    ({ points }) =>
-      points.some((q, i) => {
-        const p = points.at(i - 1)!
-        const over = ([a, b]: Vec2) => (q[0] - p[0]) * (b - p[1]) - (q[1] - p[1]) * (a - p[0]) > 0
-        return beside(p) !== beside(q) && over(from) !== over(to)
-      }) && !inside(x, z, points, 0)
-  )
+  // The planner asks this for each step beside a gate, so nothing is copied here.
+  const a = thinWalls(...from),
+    b = thinWalls((from[0] + to[0]) / 2, (from[1] + to[1]) / 2),
+    c = thinWalls(...to)
+  const cut = (f: Feature) => cutsRing(from, to, f.points) && !inside(...from, f.points, 0)
+  return !!(a?.some(cut) || (b !== a && b?.some(cut)) || (c !== a && c !== b && c?.some(cut)))
+}
+function cutsRing([x, z]: Vec2, [u, v]: Vec2, ring: Vec2[]) {
+  const dx = u - x,
+    dz = v - z
+  let [px, pz] = ring[ring.length - 1]
+  let left = dx * (pz - z) - dz * (px - x) > 0
+  for (const [qx, qz] of ring) {
+    const now = dx * (qz - z) - dz * (qx - x) > 0
+    if (now !== left) {
+      const ex = qx - px,
+        ez = qz - pz
+      if (ex * (z - pz) - ez * (x - px) > 0 !== ex * (v - pz) - ez * (u - px) > 0) return true
+      left = now
+    }
+    px = qx
+    pz = qz
+  }
+  return false
 }
 
 // The outside face of these spans points towards the public footway.
