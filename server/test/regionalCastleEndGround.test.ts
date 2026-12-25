@@ -138,7 +138,7 @@ test('Courts and pavements are level faces that look up and lie below the walkin
 
 test('The pavement reaches from the kerb to the wall along Castle Street and St Peter’s Street', () => {
   for (const [line, ways, limit] of [
-    [castleFront, ['w431083496', 'w3792618'], 7],
+    [castleFront, ['w148815865', 'w431083496', 'w3792618'], 7],
     [peterWall.slice(0, 7), ['w148815865', 'w431083496', 'w148815880'], 9],
   ] as [Vec2[], string[], number][]) {
     const rays = kerbRays(line, ways, limit)

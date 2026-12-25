@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { bush, cobble, flags, gardenWall, kerbside, lawn, pave, under } from './castleEndGround'
+import { broadTree, malloryTree } from './castleEndTrees'
 import { iron } from './magdaleneVillage'
 
 // Courts behind Magdalene Street. Flagged paths cross clipped lawns between
@@ -43,8 +44,8 @@ export function malloryGround(k: Kit) {
       [-166.5, -711],
       [-164, -706.5],
       [-161, -699.5],
-      [-156, -700],
-      [-151.5, -706.8],
+      [-157, -700.8],
+      [-151.9, -707.2],
       [-145.5, -709],
     ],
     under,
@@ -175,6 +176,7 @@ export function malloryGround(k: Kit) {
   bush(k, -178.3, -699.2, 0.8, 1.2, 33)
   bush(k, -159.9, -684.6, 0.75, 1.3, 34)
   bush(k, -161.1, -680.9, 0.7, 1.1, 35, silver)
+  broadTree(k, malloryTree)
 }
 
 /** Open leaves of the village gate, folded against the walls. */

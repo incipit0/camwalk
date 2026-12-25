@@ -26,11 +26,12 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/4828901
 // https://www.geograph.org.uk/photo/5342360
 // https://cambridge2000.com/cambridge2000/html/0002/P2260174.html
-const rubble = 'rubble:#f6efe0',
-  ashlar = 'stone:#d9d4c9',
-  worn = 'stone:#bdb5a7',
-  shade = 'stone:#8e8678',
-  spire = 'stone:#d0cdc5',
+// Small field stones and flints in wide pale mortar.
+const rubble = 'flint:#e8d3ad',
+  ashlar = 'portland:#c3bcad',
+  worn = 'portland:#aca495',
+  shade = 'portland:#857d6f',
+  spire = 'portland:#b9b5ab',
   tile = 'slate:#b79a86',
   oak = '#665c4f',
   lead = '#8f9597',
@@ -176,7 +177,7 @@ function doorway(k: Kit, o: Opening, step: number, base: number) {
       t - Math.PI / 2
     )
   }
-  k.box(x, (step + base) / 2 - 0.01, -0.02, 1.95, step - base, 0.7, 'stone:#cfc9bd')
+  k.box(x, (step + base) / 2 - 0.01, -0.02, 1.95, step - base, 0.7, 'portland:#aba497')
 }
 
 const model: BuildingDetail = {
@@ -200,9 +201,9 @@ const model: BuildingDetail = {
 }
 export default model
 
-// The scanned stones are too large for this clunch and field rubble.
+// The scanned flints are a little large for this field rubble.
 function small([x, y, z]: Point): Vec2 {
-  return [(x + z) * 1.9, y * 1.9]
+  return [(x + z) * 1.25, y * 1.25]
 }
 
 function church(k: Kit, site: Feature) {
@@ -265,7 +266,7 @@ function church(k: Kit, site: Feature) {
               )
             }
           if (!level) {
-            k.box(0, (base + 0.75) / 2, 0.05, w + 0.22, 0.75 - base, 0.1, rubble)
+            panel(k, 0, (base + 0.75) / 2, 0.1, w + 0.2, 0.75 - base, rubble)
             k.box(0, 0.79, 0.045, w + 0.2, 0.1, 0.13, ashlar, 0.35)
           }
           if (level < 2) k.box(0, to + 0.02, 0.02, w + 0.12, 0.13, 0.16, ashlar)
@@ -329,7 +330,7 @@ function church(k: Kit, site: Feature) {
         [(i + 1) * side, 0],
         [(i + 0.5) * side, slope],
       ])
-      edge(k, b, [0, tower.tip, 0], 0.045, 'stone:#dcd6c8', 5)
+      edge(k, b, [0, tower.tip, 0], 0.045, 'portland:#c8c2b4', 5)
       k.box(
         ...mid(a, b, leads + 0.09),
         side + 0.1,
@@ -421,7 +422,7 @@ function church(k: Kit, site: Feature) {
   wall(k, site, p[4], p[5], eaves, rubble, [opening(6.6, 1.24, 0.1, 2.75, 0.05)], ([o], w, base) => {
     // The late 11th-century north doorway is blocked in rubble.
     archedHead(k, o, 0.62, rubble, ashlar, 0.26)
-    panel(k, o.x, 1.43, -0.05, o.w, 2.66, 'rubble:#ddd0b6')
+    panel(k, o.x, 1.43, -0.05, o.w, 2.66, rubble)
     for (const s of [-1, 1]) k.box(o.x + s * 0.75, 1.06, 0.006, 0.26, 2.16, 0.03, ashlar)
     quoins(k, w, base, -1)
     tie(k, -w / 2 + 0.95, 3.7)

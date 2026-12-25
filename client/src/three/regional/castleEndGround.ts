@@ -5,6 +5,7 @@ import { rng } from '../../art/pixel'
 import { terrain, type Kit } from '../kit'
 import { length, nearest, roadWidth, yawOf } from '../streetPlan'
 import { localFootway } from './roadSection'
+import { broadTree, greenTrees, peterTrees } from './castleEndTrees'
 
 // Ground, walls and planting between the buildings of Castle End and the
 // Magdalene village. Every piece keeps clear of the mapped paths.
@@ -37,7 +38,8 @@ export function pave(k: Kit, ring: Vec2[], y: number, tint: string) {
 
 const rise = (a: Point, b: Point, c: Point) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
 
-type Ray = { from: Vec2; out: Vec2; along: number; depth: number }
+// `face` sets the courses of the strip that ends at this ray.
+type Ray = { from: Vec2; out: Vec2; face: Vec2; along: number; depth: number }
 // Look out from a wall towards the street and stop just under the back of the
 // raised pavement. The wall runs from left to right as seen from the street.
 export function kerbRays(line: Vec2[], ids: string[], limit = 9): Ray[] {
@@ -67,7 +69,8 @@ export function kerbRays(line: Vec2[], ids: string[], limit = 9): Ray[] {
   })
   const rays: Ray[] = []
   let along = 0
-  const add = (from: Vec2, out: Vec2) => rays.push({ from, out, along, depth: reach(from, out) })
+  const add = (from: Vec2, out: Vec2, face = out) =>
+    rays.push({ from, out, face, along, depth: reach(from, out) })
   for (let i = 0; i < normals.length; i++) {
     const a = line[i],
       b = line[i + 1],
@@ -77,12 +80,13 @@ export function kerbRays(line: Vec2[], ids: string[], limit = 9): Ray[] {
       // Fan round an outside corner. Share one direction at an inside corner.
       const turn = Math.atan2(before[0] * n[1] - before[1] * n[0], before[0] * n[0] + before[1] * n[1])
       const steps = turn < 0 ? Math.max(1, Math.ceil(-turn / 0.3)) : 1
-      for (let j = turn < 0 ? 0 : 1; j <= steps; j++) {
-        const angle = turn * (turn < 0 ? j / steps : 0.5)
+      const swing = (angle: number): Vec2 => {
         const c = Math.cos(angle),
           s = Math.sin(angle)
-        add(a, [before[0] * c - before[1] * s, before[0] * s + before[1] * c])
+        return [before[0] * c - before[1] * s, before[0] * s + before[1] * c]
       }
+      for (let j = turn < 0 ? 0 : 1; j <= steps; j++)
+        add(a, swing(turn * (turn < 0 ? j / steps : 0.5)), j && turn < 0 ? swing(turn / 2) : before)
     } else add(a, n)
     const d = length(a, b),
       m = Math.ceil(d / 1.1)
@@ -109,19 +113,17 @@ export function kerbside(k: Kit, line: Vec2[], ids: string[], tint = flags, limi
         q: Point = [b.from[0], y, b.from[1]],
         r = end(b),
         s = end(a)
+      // Lay whole flags square to the wall. The rays fan round a corner, so
+      // the courses cannot follow them without stretching.
+      const [u, v] = b.face
+      const uv = ([x, , z]: Point): Vec2 => {
+        const dx = x - a.from[0],
+          dz = z - a.from[1]
+        return [a.along + dx * v - dz * u, dx * u + dz * v]
+      }
       // Rays cross at an inside corner. The faces around the fold cover it.
-      if (length(a.from, b.from) > 1e-6 && rise(p, r, q) > 0)
-        k.tri(p, r, q, tint, [
-          [a.along, 0],
-          [b.along, b.depth],
-          [b.along, 0],
-        ])
-      if (rise(p, s, r) > 0)
-        k.tri(p, s, r, tint, [
-          [a.along, 0],
-          [a.along, a.depth],
-          [b.along, b.depth],
-        ])
+      if (length(a.from, b.from) > 1e-6 && rise(p, r, q) > 0) k.tri(p, r, q, tint, [p, r, q].map(uv))
+      if (rise(p, s, r) > 0) k.tri(p, s, r, tint, [p, s, r].map(uv))
     }
   })
 }
@@ -278,12 +280,12 @@ export function peterYard(k: Kit) {
     -0.034,
     flags
   )
-  gardenWall(k, peterWall, { h: 1.55, tint: 'stock:#c2b193', cap: 'stock:#a58d75' })
+  gardenWall(k, peterWall, { h: 1.55, tint: 'stock:#ddd2bb', cap: 'stock:#b9a58c' })
   gardenWall(k, peterCheek, { h: 0.5, depth: 0.42, tint: 'stock:#a99d88', cap: 'stone:#b3ab9b' })
   terrain(k, () => {
     for (const [x, z] of honeyPosts) {
-      k.cyl(x, 0.42, z, 0.085, 0.125, 1.04, 'stone:#a9a398', 8)
-      k.cyl(x, 1.02, z, 0.02, 0.085, 0.18, 'stone:#a9a398', 8)
+      k.cyl(x, 0.42, z, 0.085, 0.125, 1.04, 'portland:#aaa598', 8)
+      k.cyl(x, 1.02, z, 0.02, 0.085, 0.18, 'portland:#aaa598', 8)
     }
     // Timber bench facing the lane
     k.at(...([honeyBench[0], 0, honeyBench[1]] as Point), Math.PI + 0.12, () => {
@@ -300,14 +302,15 @@ export function peterYard(k: Kit) {
   // The plate stands against the wall on the St Peter’s Street side.
   nameplate(k, -229.6, -803.05, Math.PI + 0.12, 'ST PETERS STREET', 1.3)
   nameplate(k, -254.9, -803.2, Math.PI - 0.35, 'HONEY HILL', 0.95)
-  // Dark yews hide the north wall of the church from the street.
+  // One wide yew hides most of the north wall of the church from the street.
   const yew = ['#4f6b41', '#46603a', '#5b7748', '#3d5634']
-  bush(k, -243.6, -796.9, 2.1, 3.1, 7, yew)
-  bush(k, -240.2, -797.7, 1.7, 2.6, 8, yew)
+  bush(k, -238.4, -796.1, 2.5, 4.1, 7, yew)
+  bush(k, -241.6, -796.6, 1.9, 3.1, 8, yew)
   bush(k, -248.4, -795.1, 1.4, 1.9, 9)
   bush(k, -250.1, -799.2, 0.8, 1.3, 10)
   bush(k, -227.4, -797.6, 1, 1.2, 11)
   bush(k, -215.6, -791.6, 1.1, 1.4, 12)
+  for (const t of peterTrees) broadTree(k, t)
 }
 
 // Open green beside Kettle’s Yard. A low wall of coursed stone divides it
@@ -431,6 +434,7 @@ export function honeyGreen(k: Kit, bicycle: (k: Kit, tint: string, basket: boole
   // Evergreens beside the garden of the House
   bush(k, -250.7, -763.2, 1.25, 2.1, 27)
   bush(k, -248.8, -762.4, 0.9, 1.4, 28, ['#b7ad4a', '#8d9a49', '#a3a24b', '#7c8f45'])
+  for (const t of greenTrees) broadTree(k, t)
 }
 
 // Castle Street in front of Kettle’s Yard and round the Museum corner. The
@@ -445,7 +449,7 @@ export const castleFront: Vec2[] = [
   [-204.8, -783.1],
 ]
 export function castleStreetPaving(k: Kit) {
-  kerbside(k, castleFront, ['w431083496', 'w3792618'], flags, 7)
+  kerbside(k, castleFront, ['w148815865', 'w431083496', 'w3792618'], flags, 7)
   // Flags round the brick box into the lane
   pave(
     k,

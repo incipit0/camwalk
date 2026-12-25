@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { bush, kerbside, lawn, pave, under } from './castleEndGround'
+import { broadTree, gilesTrees, limes, pollard } from './castleEndTrees'
 
 // Boundary of St Giles’ churchyard on Castle Street and Chesterton Lane.
 // Brick walls with a half-round brick coping meet at a pair of gate piers
@@ -10,8 +11,8 @@ import { bush, kerbside, lawn, pave, under } from './castleEndGround'
 // https://www.geograph.org.uk/photo/5337200 (gates and memorial, October 2016)
 // https://www.geograph.org.uk/photo/5027389 (memorial, March 2016)
 // https://historicengland.org.uk/listing/the-list/list-entry/1428626
-const stock = 'stock:#c0b7a0',
-  cap = 'stock:#a89f89',
+const stock = 'stock:#d6cdb8',
+  cap = 'stock:#b8af98',
   iron = 'metal:#24272a',
   portland = 'portland:#e6e1d2',
   bronze = 'metal:#5f9b8b'
@@ -184,9 +185,10 @@ function surfaces(k: Kit) {
     -0.05,
     'pavement:#dbd6cb'
   )
-  // The pavement reaches the wall on every side of the junction.
+  // The pavement reaches the wall on every side of the junction. It passes
+  // below the short footway that crosses the corner.
   const line = [...castleStreetWall, ...chestertonLaneWall, ...eastWall.slice(1)]
-  kerbside(k, line, ['w148815865', 'w431083496', 'w70296974', 'w1447826191'])
+  kerbside(k, line, ['w148815865', 'w431083496', 'w70296974'])
 }
 
 export function churchyard(k: Kit) {
@@ -203,6 +205,8 @@ export function churchyard(k: Kit) {
     [-178.6, -779.2, 0.9, 1.4],
   ])
     bush(k, x, z, r, h, Math.round(-x * 10), Math.round(x) % 2 ? holly : undefined)
+  for (const p of limes) pollard(k, p)
+  for (const t of gilesTrees) broadTree(k, t)
   terrain(k, () => {
     wall(k, castleStreetWall, 1.12)
     wall(k, chestertonLaneWall, 1.22)

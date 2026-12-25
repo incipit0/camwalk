@@ -3,7 +3,7 @@ import type { Kit } from '../kit'
 
 // Cut brick, ochre dressings and long leaded lancets of St Giles’ Church.
 // Everything is in wall space with the brick face at z = 0 and +Z outdoors.
-export const brick = 'stock:#c6c0ad'
+export const brick = 'stock:#dfd9c6'
 export const ochre = 'stone:#d5bd8d'
 export const pale = 'stone:#d9d0b8'
 export const slate = 'slate:#abb8b0'
