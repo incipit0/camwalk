@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { coat, sheet } from '../regional/homeFinish'
+import { millYard as edges } from '../regional/millVineryEdges'
 import { corbels, iron, slates, slimDormer, stoneSash } from '../regional/millRoadInfill'
 import {
   arch,
@@ -44,8 +45,7 @@ const model: BuildingDetail = {
   roof: 'slate:#565a5e',
   eaves,
   mass(k, site) {
-    const [e, , , a] = site.points
-    onPlot(k, site, a, e, (plot) => {
+    onPlot(k, site, ...edges.front(site.points), (plot) => {
       const main = pitch(0, eaves, rise)
       const step = plot.floor(2.7)
       const gate = opening(2.72, 2.5, Math.min(0, step), 2.52, 0.34)
@@ -128,9 +128,10 @@ const model: BuildingDetail = {
       // Two-storey wing along the yard. It is missing from the map, so its
       // outline is read from the 2022 surface.
       const rearBrick = buff
-      block(k, [0.95, 5.85, deep, 20.2], -0.12, 5.9, rearBrick, 'metal:#6e7276')
+      const { wing, end } = edges
+      block(k, [...wing.u, ...wing.v], -0.12, wing.high, rearBrick, 'metal:#6e7276')
       k.box(0.95, 5.93, -(deep + 20.2) / 2, 0.24, 0.09, 20.2 - deep + 0.1, '#5a5e62')
-      const ring = rect(-4.6, 6.2, 20.2, 25)
+      const ring = rect(...end.u, ...end.v)
       wall(plot, { p: ring[0], q: ring[1], tops: 5.65, paint: rearBrick, from: -0.12 })
       wall(plot, {
         p: ring[2],

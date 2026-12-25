@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { dim } from '../regional/homeFinish'
 import type { Hole } from '../regional/homeFronts'
+import { almshouses as edges } from '../regional/millVineryEdges'
 import { bush, creeper, evergreen, hedge, laurel } from '../regional/newnhamPlanting'
 import {
   alongEdge,
@@ -51,9 +52,10 @@ const west: Vec2 = [0, 5.4],
   back = 10.7,
   front = 5.1,
   reach = -0.41
-const porch = 13.4,
-  half = 1.8,
-  face = 4.72,
+const [left, right] = edges.porch.u,
+  face = edges.porch.v[0]
+const porch = (left + right) / 2,
+  half = (right - left) / 2,
   arch = 1.15
 const slope = (top - eaves) / ((back - front) / 2)
 const roofs = [
@@ -89,15 +91,13 @@ const roofs = [
     cover: tiles,
     crest,
   }),
-  ...[
-    [-2.1, 2.7],
-    [24.3, 29.3],
-  ].map((u) =>
+  // The lobbies run on under the roofs of the wings.
+  ...edges.lobbies.map(({ u, v, high }, i) =>
     pitched({
-      u: u as Vec2,
-      v: [2.1, 5.9],
+      u: i ? [24.3, u[1]] : [u[0], 2.7],
+      v,
       along: 'u',
-      eaves: 2.32,
+      eaves: high,
       ridge: 3.72,
       verge: 0.1,
       out: 0.32,
@@ -437,30 +437,35 @@ function outer(k: Kit, place: Place) {
   eavesBoard(k, [-0.3, back + 0.3], [-0.3, 0], y, style)
   eavesBoard(k, [27.3, reach], [27.3, back + 0.3], y, style)
   // Lobbies outside the wings. The west one has a glazed red door to the street.
-  for (const [u0, u1, end] of [
-    [-2.1, 0, -1],
-    [27, 29.3, 1],
-  ]) {
+  edges.lobbies.forEach(({ u: [u0, u1], v: [near, far], high }, i) => {
+    const end = i ? 1 : -1
     const mid = (u1 - u0) / 2
     const step = groundAt(place, u0 + mid, 1.6) + 0.08
-    const roof = roofs[end < 0 ? 3 : 4]
-    wall(k, place, [u0, 2.1], [u1, 2.1], { paint, top: 2.32, holes: [hole(mid, 1.5, step, 2.14, 0.1)] }, () => {
-      for (const s of [-1, 1])
-        light(k, mid + s * 0.375, [step, 2.14], 0.75, -0.1, {
-          frame: '#b3262a',
-          glass: 'glass:#9aa09b',
-          cols: 3,
-          rows: 5,
-          edge: 0.09,
-        })
-      for (const s of [-1, 1]) k.box(mid + s * 0.375, step + 0.2, -0.06, 0.66, 0.4, 0.05, '#b3262a')
-      k.box(mid, step - 0.05, 0.12, 1.7, 0.1, 0.5, 'stone:#a59d91')
-    })
-    wall(k, place, [u1, 5.9], [u0, 5.9], { paint, top: 2.32 })
-    if (end < 0) wall(k, place, [u0, 5.9], [u0, 2.1], { paint, under: roof.planes })
-    else wall(k, place, [u1, 2.1], [u1, 5.9], { paint, under: roof.planes })
-    eavesBoard(k, [u0, 1.78], [u1, 1.78], 2.08, style)
-  }
+    const roof = roofs[3 + i]
+    wall(
+      k,
+      place,
+      [u0, near],
+      [u1, near],
+      { paint, top: high, holes: [hole(mid, 1.5, step, 2.14, 0.1)] },
+      () => {
+        for (const s of [-1, 1])
+          light(k, mid + s * 0.375, [step, 2.14], 0.75, -0.1, {
+            frame: '#b3262a',
+            glass: 'glass:#9aa09b',
+            cols: 3,
+            rows: 5,
+            edge: 0.09,
+          })
+        for (const s of [-1, 1]) k.box(mid + s * 0.375, step + 0.2, -0.06, 0.66, 0.4, 0.05, '#b3262a')
+        k.box(mid, step - 0.05, 0.12, 1.7, 0.1, 0.5, 'stone:#a59d91')
+      }
+    )
+    wall(k, place, [u1, far], [u0, far], { paint, top: high })
+    if (end < 0) wall(k, place, [u0, far], [u0, near], { paint, under: roof.planes })
+    else wall(k, place, [u1, near], [u1, far], { paint, under: roof.planes })
+    eavesBoard(k, [u0, near - 0.32], [u1, near - 0.32], high - 0.24, style)
+  })
 }
 
 function stacks(k: Kit) {
@@ -524,21 +529,15 @@ function stacks(k: Kit) {
 }
 
 // Weathered pickets along the back of the footway, the hedge at the west end
-// and the shrubs of the lawn. The gate stands in front of the porch.
-const line = -2.95
+// and the shrubs of the lawn. The gate in front of the porch stands open, so
+// that a walker can reach the doors. Which way it opens is an estimate.
+const { line, gate } = edges
 function garden(k: Kit) {
   const wood = ['#857c6b', '#7a7161', '#8f8673', '#6f685a']
-  const gate: Vec2 = [13.5, 14.6]
-  const from = 1.5,
-    to = 27.4
-  for (let i = 0; ; i++) {
-    const x = from + 0.05 + i * 0.172
-    if (x > to) break
-    const open = x > gate[0] && x < gate[1]
-    const tone = wood[(i * 7 + (i >> 2)) % 4],
-      high = 1.06 + (open ? -0.04 : 0.018 * Math.sin(i * 2.3))
-    k.box(x, 0.1 + high / 2 - 0.04, -line, 0.085, high - 0.08, 0.022, tone)
-    k.box(x, 0.02 + high, -line, 0.06, 0.06, 0.022, tone, 0, 0, Math.PI / 4)
+  const pale = (x: number, z: number, i: number, high: number) => {
+    const tone = wood[(i * 7 + (i >> 2)) % 4]
+    k.box(x, 0.1 + high / 2 - 0.04, z, 0.085, high - 0.08, 0.022, tone)
+    k.box(x, 0.02 + high, z, 0.06, 0.06, 0.022, tone, 0, 0, Math.PI / 4)
   }
   const rail = (a: number, b: number) => {
     for (let x = a; x < b - 0.05; x += 2.4) {
@@ -549,17 +548,28 @@ function garden(k: Kit) {
     }
     k.box(b - 0.05, 0.55, -line - 0.08, 0.095, 1.08, 0.095, wood[1])
   }
-  rail(from, gate[0])
-  rail(gate[1], to)
-  for (const y of [0.34, 0.86]) k.box((gate[0] + gate[1]) / 2, y, -line - 0.035, 1.05, 0.075, 0.035, wood[1])
-  hedge(k, [-2.6, 2.7], [1.75, 2.7], 1.15, 0.75, evergreen)
+  for (const { u, high } of edges.pickets) {
+    const first = Math.round(u[0] / 0.172)
+    for (let i = 0, x = u[0] + 0.05; x < u[1] - 0.04; x = u[0] + 0.05 + ++i * 0.172)
+      pale(x, -line, i + first, high - 0.04 + 0.018 * Math.sin((i + first) * 2.3))
+    rail(...u)
+  }
+  // The leaf hangs on the right-hand post and is folded back into the garden.
+  const { leaf } = edges
+  k.at((leaf.u[0] + leaf.u[1]) / 2, 0, -leaf.v[0], Math.PI / 2, () => {
+    for (let i = 0; i < 6; i++) pale(0.08 + i * 0.172, 0, i, 1.02)
+    for (const y of [0.34, 0.86]) k.box(0.52, y, -0.03, 1.04, 0.075, 0.035, wood[1])
+  })
+  const { u, v, high } = edges.hedge,
+    mid = -(v[0] + v[1]) / 2
+  hedge(k, [u[0], mid], [u[1], mid], high, v[1] - v[0], evergreen)
   // Slab path from the gate, past the front of the main range.
   const slabs = 'flags:#b9b1a3'
   const ground = (u: Vec2, v: Vec2) => {
     const ring = box(u, v).map(([x, y]): Vec2 => [x, -y])
     k.convexGround(ring, -0.012, slabs)
   }
-  ground([13.45, 14.65], [line, face - 0.5])
+  ground(gate, [line - 0.25, face - 0.5])
   ground([5.55, 21.2], [3.75, face - 0.35])
   ground([5.55, 6.6], [0.2, 3.75])
   ground([20.15, 21.2], [0.2, 3.75])
@@ -588,9 +598,7 @@ const almshouses: BuildingDetail = {
   roof: tiles,
   eaves,
   mass(k, b) {
-    // The front follows the west gable and runs parallel to the rear wall.
-    const [sw, ne, nw] = [b.points[7], b.points[5], b.points[6]]
-    const place = placeOn(k, b, sw, [sw[0] + ne[0] - nw[0], sw[1] + ne[1] - nw[1]])
+    const place = placeOn(k, b, ...edges.front(b.points))
     inPlan(k, place, () => {
       paintRoofs(k, place, roofs, 0.105)
       gable(k, place, west, 0)

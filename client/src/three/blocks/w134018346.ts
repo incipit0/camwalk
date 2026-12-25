@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { room } from '../regional/homeFronts'
+import { cornerShop as edges } from '../regional/millVineryEdges'
 import { bush, laurel } from '../regional/newnhamPlanting'
 import {
   archRing,
@@ -408,7 +409,9 @@ function garden(k: Kit) {
       for (const y of [0.1, 0.3]) k.box(long / 2, y, 0, long, 0.012, 0.012, iron)
     })
   }
-  hoops([0.05, -0.43], [5.5, -0.43])
+  const { u, v } = edges.edging,
+    front = v[0] + 0.02
+  hoops([u[0], front], [u[1], front])
   const beds = (u: Vec2, v: Vec2, tint: string) =>
     k.convexGround(
       box(u, v).map(([x, y]): Vec2 => [x, -y]),
@@ -437,7 +440,7 @@ const corner: BuildingDetail = {
   roof: slates,
   eaves,
   mass(k, b) {
-    const place = placeOn(k, b, b.points[5], b.points[0])
+    const place = placeOn(k, b, ...edges.front(b.points))
     inPlan(k, place, () => {
       paintRoofs(k, place, [main, lean], 0.08)
       south(k, place)

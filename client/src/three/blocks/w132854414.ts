@@ -13,9 +13,11 @@ import {
   slope,
   stack,
   wall,
+  type Plot,
 } from '../regional/millRoadWork'
 import { coat } from '../regional/homeFinish'
 import { alongEdge } from '../regional/homeRoof'
+import { vineryHouse as edges } from '../regional/millVineryEdges'
 import type { Kit } from '../kit'
 import { sashWindow } from './sashWindow'
 import type { BuildingDetail } from './types'
@@ -100,6 +102,42 @@ function balcony(k: Kit, x: number, y: number) {
   for (let i = -6; i <= 6; i++) k.box(x + i * 0.092, y + 0.5, 0.41, 0.014, 0.9, 0.014, black)
 }
 
+// Low flat part which closes the gap to 2A Vinery Road, white over the same
+// black plinth, with a dark band at the top and one small light beside the
+// house (Geograph 6923023, 3 October 2020, and 6944679). Its rear is an estimate.
+function annexe(plot: Plot) {
+  const { k } = plot
+  const {
+    u: [u0, u1],
+    v: [v0, v1],
+    high,
+  } = edges.annexe
+  const small = opening(v1 - v0 - 0.85, 0.34, 1.82, 2.28, 0.1)
+  wall(plot, {
+    p: [u0, v1],
+    q: [u0, v0],
+    tops: high,
+    paint: cream,
+    holes: [small],
+    dress: (w) => {
+      framed(k, small, { paint: '#8b8c88', bar: 0.04 })
+      k.box(
+        w / 2,
+        (plot.foot([u0, v1], [u0, v0]) + 0.34) / 2,
+        0.012,
+        w,
+        0.34 - plot.foot([u0, v1], [u0, v0]),
+        0.04,
+        black
+      )
+      k.box(w / 2, high - 0.1, 0.03, w, 0.22, 0.09, black)
+    },
+  })
+  wall(plot, { p: [u1, v0], q: [u1, v1], tops: high, paint: cream })
+  wall(plot, { p: [u1, v1], q: [u0, v1], tops: high, paint: cream })
+  deck(k, u0, u1, v0, v1, high, 'metal:#77797a')
+}
+
 const westWindows: [x: number, w: number, sill: number, head: number][] = [
   [1.73, 0.76, 3.74, 5.52],
   [4.53, 0.78, 3.87, 5.68],
@@ -123,8 +161,7 @@ const model: BuildingDetail = {
   roof: 'slate:#6f6c68',
   eaves,
   mass(k, site) {
-    const [, , , a] = site.points
-    onPlot(k, site, a, site.points[0], (plot) => {
+    onPlot(k, site, ...edges.front(site.points), (plot) => {
       const sill = (x: number, y: number, w: number) => k.box(x, y - 0.055, 0.05, w + 0.3, 0.1, 0.2, black)
       const plinth = (w: number, base: number, gap?: [number, number]) => {
         const parts = gap
@@ -261,6 +298,7 @@ const model: BuildingDetail = {
         holes: [opening(3.6, 0.9, 3.9, 5.4)],
         dress: () => sashWindow(k, 3.6, 4.65, -0.1, 0.9, 1.5, 2, white),
       })
+      annexe(plot)
       slope(plot, rect(-0.13, wide, -0.17, top), pitch(0, eaves, rise), slates)
       slope(plot, rect(-0.13, wide, top, foot + 0.05), pitch(top, ridge, -fall), slates)
       deck(k, -0.1, wide, foot, deep + 0.05, low, 'metal:#77797a')

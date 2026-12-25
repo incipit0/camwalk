@@ -12,6 +12,7 @@ import { parkingGuards } from './regional/parkingPlan'
 import { sidgwickWall } from './regional/sidgwickWall'
 import { gardenEdges } from './regional/terracePlan'
 import { homeEdges } from './regional/homePlan'
+import { millVineryEdges } from './regional/millVineryEdges'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
 import { homertonRails } from './regional/homerton'
@@ -324,6 +325,7 @@ export const regionalFurniture = [
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
+  ...millVineryEdges,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),

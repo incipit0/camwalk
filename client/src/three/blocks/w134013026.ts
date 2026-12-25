@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import type { Hole } from '../regional/homeFronts'
+import { davison as edges } from '../regional/millVineryEdges'
 import { slatBench } from '../regional/newnhamPlanting'
 import {
   alongEdge,
@@ -549,14 +550,15 @@ function longBlock(k: Kit, place: Place) {
     }
   )
   // The bay under the red gablet.
-  elevation(k, place, { p: [81.7, -8.2], q: [80, -8.2], top: high })
+  const { u, v } = edges.bay
+  elevation(k, place, { p: [u[1], v[1]], q: [u[0], v[1]], top: high })
   const entry = groundAt(place, 79.4, -18.8) + 0.05
   elevation(
     k,
     place,
     {
-      p: [80, -8.2],
-      q: [80, -20.6],
+      p: [u[0], v[1]],
+      q: [u[0], v[0]],
       top: high,
       windows: [
         [2.8, 2.65, 0.76, 2.85, 'plain'],
@@ -572,7 +574,7 @@ function longBlock(k: Kit, place: Place) {
       canopy(k)
     }
   )
-  elevation(k, place, { p: [80, -20.6], q: [81.7, -20.6], top: high })
+  elevation(k, place, { p: [u[0], v[0]], q: [u[1], v[0]], top: high })
   // Set-back end with the second door and the store against it.
   const step = groundAt(place, 81, -21.8) + 0.05
   elevation(
@@ -701,15 +703,19 @@ function canopy(k: Kit) {
 }
 
 function binStore(k: Kit, place: Place) {
-  const front = 80,
-    step = groundAt(place, 79.5, -24.7) + 0.03
+  const {
+    u: [front, back],
+    v: [south, north],
+    high: top,
+  } = edges.store
+  const step = groundAt(place, 79.5, -24.7) + 0.03
   elevation(
     k,
     place,
     {
-      p: [front, -23.1],
-      q: [front, -26.46],
-      top: 2.78,
+      p: [front, north],
+      q: [front, south],
+      top,
       bands: [2.32],
       holes: [hole(0.85, 0.9, step, 2.12, 0.07), hole(2.35, 1.5, step, 2.12, 0.07)],
     },
@@ -719,8 +725,8 @@ function binStore(k: Kit, place: Place) {
       for (const x of [1.42, 3.22]) k.box(x, 2.36, 0.05, 0.2, 0.16, 0.1, '#d9cfa8')
     }
   )
-  elevation(k, place, { p: [81.7, -23.1], q: [front, -23.1], top: 2.78, under: store, bands: [2.32] })
-  elevation(k, place, { p: [front, -26.46], q: [81.7, -26.46], top: 2.78, under: store, bands: [2.32] })
+  elevation(k, place, { p: [back, north], q: [front, north], top, under: store, bands: [2.32] })
+  elevation(k, place, { p: [front, south], q: [back, south], top, under: store, bands: [2.32] })
   eavesBoard(k, [79.72, -23.0], [79.72, -26.55], 2.62, { ...eavesStyle, high: 0.14, soffit: 0.25 })
 }
 
@@ -927,7 +933,7 @@ const davison: BuildingDetail = {
   roof: tiles,
   eaves: high,
   mass(k, b) {
-    const place = placeOn(k, b, b.points[25], b.points[0])
+    const place = placeOn(k, b, ...edges.front(b.points))
     inPlan(k, place, () => {
       paintRoofs(k, place, roofs, 0.1)
       paintRoofs(k, place, [store], 0.1)
