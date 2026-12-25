@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Master’s Lodge, Magdalene College",
+      "address": "Chesterton Lane, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/492489",
+      "windows": "The view over the boundary wall shows five small square windows under the eaves, two square stacks and rooflights in a low hipped pantile roof. The bays of the garden front come from the south-east elevation drawn on section AA of the New Library, reference only. https://commons.wikimedia.org/wiki/File:Magdalene_College_Master%27s_Lodge_-_geograph.org.uk_-_3798688.jpg https://www.archdaily.com/986471/new-library-magdalene-college-niall-mclaughlin-architects"
+    }
+  ],
+  "issues": [
+    "The drawn garden front is 21.7 m long and the mapped one 23.3 m. The five bays are widened to fit.",
+    "The north-east side is an estimate. The south-west side is only partly visible past trees, so the number of its windows and the place of its door are estimates.",
+    "LiDAR gives 7.9 m at the eaves, which may include nearby trees. The model uses 6.6 m from the section and photographs."
+  ]
+}
