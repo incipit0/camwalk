@@ -1,4 +1,4 @@
-import type { HomeChange } from '../homeTypes'
+import type { HomeChange, Window } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
 // Lichfield Road: the terraces and garages of the council estate of about 1970
@@ -43,20 +43,19 @@ const shed = (left: number, right: number, front: number): NonNullable<HomeChang
     walls: { front: { lower: [[0.5, 0.8, 0]] }, left: {}, right: {}, rear: {} },
   },
 })
+// Measured in the council's photograph: a low store door with the tall stair
+// window over it, small windows under the eaves and a wide one beside the door.
+const store = (at: number): Window => [at, 0.65, 0, 1.36, 1.24]
+const stair: Window = [0.13, 0.6, 1, 3.9, 1.1]
+const small = (at: number): Window => [at, 0.55, 1, 4.86, 0.62]
+const room = (at: number, wide: number, lights: number): Window => [at, wide, lights, 2.15, 1.05]
 const row = {
   type: 'estateRow',
   wall: 'gault:#b3a187',
   cover: 'pantile:#453d3a',
   door: 3,
-  lower: [
-    [0.15, 0.7, 0],
-    [0.745, 1.5, 2],
-  ],
-  upperWindows: [
-    [0.12, 0.62, 1],
-    [0.4, 0.55, 1],
-    [0.79, 0.55, 1],
-  ],
+  lower: [store(0.15), room(0.745, 1.5, 2)],
+  upperWindows: [stair, small(0.4), small(0.79)],
   walls: { left: {}, right: {} },
 } satisfies HomeChange & { type: 'estateRow' }
 
@@ -99,15 +98,8 @@ export default {
       road: 'w458719105',
       edge: 0,
       depth: 7.6,
-      lower: [
-        [0.15, 0.7, 0],
-        [0.775, 1.9, 3],
-      ],
-      upperWindows: [
-        [0.12, 0.62, 1],
-        [0.42, 0.55, 1],
-        [0.845, 0.62, 1],
-      ],
+      lower: [store(0.15), room(0.775, 1.9, 3)],
+      upperWindows: [stair, small(0.42), small(0.845)],
       homes: [
         ['w172664154', 'L', { add: [behind(-0.85, 2)] }],
         ['w430531610', 'L', { add: [behind(2.85, 5.65)] }],
@@ -120,10 +112,7 @@ export default {
       road: 'w458719105',
       edge: 1,
       depth: 7.7,
-      lower: [
-        [0.15, 0.7, 0],
-        [0.75, 1.5, 2],
-      ],
+      lower: [store(0.15), room(0.75, 1.5, 2)],
       homes: [
         ['w173047007', 'L', { door: 3, paint: '#2c3b4c', add: [{ at: [0.2, 3, 7.7, 9.7], wing: 2.4 }] }],
         ['w173047012', 'L', { door: 2.6, paint: '#7b2f38', add: [{ at: [0.1, 2.2, 7.7, 9.7], wing: 2.4 }] }],
@@ -208,10 +197,7 @@ export default {
               4: {
                 garden: 'hedge',
                 door: 2.3,
-                lower: [
-                  [0.12, 0.7, 0],
-                  [0.745, 1.5, 2],
-                ],
+                lower: [store(0.12), room(0.745, 1.5, 2)],
                 add: [garage(1.4, 3.85, -6.5)],
               },
             },
