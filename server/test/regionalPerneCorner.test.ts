@@ -1,21 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { withinCity } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
-import adkins, { flats } from '../../client/src/three/blocks/r10326739'
+import regionalBlockViews from '../../client/src/geo/regionalBlockViews.json'
 import hall from '../../client/src/three/blocks/w172660675'
 import annexe from '../../client/src/three/blocks/w172660704'
 import pub from '../../client/src/three/blocks/w172791781'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
 import { floors } from '../../client/src/three/regional/adkinsCorner'
+import { adkinsWest, flats } from '../../client/src/three/regional/adkinsWest'
 import { curve, inset } from '../../client/src/three/regional/lichfieldPlan'
+import { scenery, type Scenery } from '../../client/src/three/regional/scenery'
 import { length, nearest, streetClear } from '../../client/src/three/streetPlan'
 
 type Tri = { p: number[][]; finish: string; up: number }
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
 
 /** Everything a model draws, with its surfaces in world space. */
-function draw(model: BuildingDetail, scope: 'building' | 'district') {
+function draw(model: BuildingDetail | Scenery, scope: 'building' | 'district') {
   const k = new Kit(scope)
   const tris: Tri[] = [],
     signs: string[] = []
@@ -44,13 +47,14 @@ function draw(model: BuildingDetail, scope: 'building' | 'district') {
   k.convexGround = () => void ground++
   k.sign = (_x, _y, _z, _w, _h, text) => void signs.push(text)
   k.mountSign = () => void meshes++
-  assert.equal(model.mass!(k, site(model.id)), true)
+  if ('paint' in model) model.paint(k, site(model.id))
+  else assert.equal(model.mass!(k, site(model.id)), true)
   return { tris, signs, ground, meshes }
 }
 
 test('The four buildings around Lichfield and Perne Roads can be seen from clear ground', () => {
-  for (const model of [hall, annexe, pub, adkins]) {
-    const [x, z, u, v] = model.view!
+  const views = [hall, annexe, pub].map((model) => [model, model.view] as const)
+  for (const [model, [x, z, u, v]] of [...views, [adkinsWest, [2403, 1858, 2422, 1862]] as const]) {
     assert.ok(streetClear(x, z, 0.45), model.id)
     const { points } = site(model.id)
     const gap = Math.sqrt(Math.min(...points.map((a, i) => nearest(u, v, a, points[(i + 1) % points.length]))))
@@ -90,7 +94,7 @@ test('The pub carries no invented name and its tiles rise to one ridge', () => {
 })
 
 test('Adkins Corner turns on a smooth shopfront below three flat facets', () => {
-  const { tris, signs, meshes } = draw(adkins, 'district')
+  const { tris, signs, meshes } = draw(adkinsWest, 'district')
   assert.deepEqual([...new Set(signs)].sort(), ['FIREAWAY', 'PIZZA'])
   assert.equal(meshes, 1)
   // Two layers of flats over the shops and one level roof.
@@ -104,6 +108,12 @@ test('Adkins Corner turns on a smooth shopfront below three flat facets', () => 
     assert.ok(w > 3.1 && w < 3.3)
   }
   assert.ok(tris.length < 25000)
+})
+
+test('Adkins Corner stands beyond the walk, so it has no pin to land on', () => {
+  assert.ok(scenery.has(adkinsWest.id))
+  assert.ok(site(adkinsWest.id).points.every((p) => !withinCity(...p)))
+  assert.ok(!regionalBlockViews.some((view) => view.id === adkinsWest.id))
 })
 
 test('Points on the curve are evenly spaced and an inset stays parallel', () => {

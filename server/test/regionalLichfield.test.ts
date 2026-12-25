@@ -2,19 +2,19 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
-import shops from '../../client/src/three/blocks/r10326739'
 import hall from '../../client/src/three/blocks/w172660675'
 import annexe from '../../client/src/three/blocks/w172660704'
 import pub from '../../client/src/three/blocks/w172791781'
 import flats from '../../client/src/three/blocks/w173044319'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
+import { adkinsWest } from '../../client/src/three/regional/adkinsWest'
 import { lichfieldFurniture, ramp } from '../../client/src/three/regional/lichfieldPlan'
 import { nearest, occupies, regionalFurniture, roadWidth, streetClear } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
-const models = [hall, annexe, pub, shops, flats]
+const models = [hall, annexe, pub, adkinsWest, flats]
 
 /** Corners of everything a model draws, as map position and height over the ground there. */
 function drawn(model: (typeof models)[number]) {
@@ -59,7 +59,8 @@ function drawn(model: (typeof models)[number]) {
   k.convexGround = () => {}
   k.sign = () => {}
   k.mountSign = () => {}
-  model.mass!(k, site(model.id))
+  if ('paint' in model) model.paint(k, site(model.id))
+  else model.mass!(k, site(model.id))
   return points
 }
 

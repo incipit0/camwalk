@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
 import { terrain, type Kit } from '../kit'
+import { length } from '../streetPlan'
 import {
   badge,
   balcony,
@@ -19,13 +20,12 @@ import {
   steel,
   vent,
   type Light,
-} from '../regional/adkinsCorner'
-import { type Point } from '../regional/homeFinish'
-import { paintWall, type Hole } from '../regional/homeFronts'
-import { bend, bollards, curve, inset, straight } from '../regional/lichfieldPlan'
-import { along, cover } from '../regional/wallFrame'
-import { length } from '../streetPlan'
-import type { BuildingDetail } from './types'
+} from './adkinsCorner'
+import type { Point } from './homeFinish'
+import { paintWall, type Hole } from './homeFronts'
+import { bend, bollards, curve, inset, straight } from './lichfieldPlan'
+import type { Scenery } from './scenery'
+import { along, cover } from './wallFrame'
 
 // The west wing of Adkins Corner, between Perne Road and the crossroads. The
 // ground floor follows the mapped outline and its curve. The flats stand
@@ -246,12 +246,9 @@ function grocery(k: Kit, line: Vec2[], base: number) {
   posters(k, list)
 }
 
-const model: BuildingDetail = {
+export const adkinsWest: Scenery = {
   id: 'r10326739',
-  name: 'Adkins Corner, west wing',
-  aliases: ['Adkins Corner', "Adkin's Corner"],
-  view: [2403, 1858, 2422, 1862, 3.6],
-  mass(k, site) {
+  paint(k, site) {
     const p = site.points
     const inStreet = k.scope !== 'building'
     const level = foundationLevel(site)
@@ -384,7 +381,7 @@ const model: BuildingDetail = {
       vent(k, 4.4, 6.75)
       for (const x of [2.6, 5.9]) k.box(x, 2.75, 0.06, 0.24, 0.1, 0.12, '#d9d9d4')
     })
-    if (!inStreet) return true
+    if (!inStreet) return
 
     terrain(k, () => {
       // Dark block paving to the drain beside the cycle track.
@@ -437,7 +434,5 @@ const model: BuildingDetail = {
         k.cyl(x, 0.78, z, 0.069, 0.069, 0.06, '#d9dad6', 10)
       }
     })
-    return true
   },
 }
-export default model

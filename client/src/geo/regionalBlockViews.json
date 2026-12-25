@@ -1,5 +1,4 @@
 [
-  {"id":"r10326739","name":"Adkins Corner, west wing","pos":[2403,1858],"view":[2422,1862],"pitch":0.0986,"aliases":["Adkins Corner","Adkin's Corner"],"connected":true},
   {"id":"r8388","name":"William Gates Building","pos":[-1788,-804],"view":[-1772.4,-793.1],"pitch":0.1625,"aliases":["Computer Laboratory","Department of Computer Science and Technology"],"connected":true},
   {"id":"w100322355","name":"29 Malcolm Street","pos":[306.3,-479.3],"view":[313,-480.8],"pitch":0.2179,"aliases":[],"connected":true},
   {"id":"w100322359","name":"26 Malcolm Street","pos":[308,-460.8],"view":[314.5,-462.3],"pitch":0.224,"aliases":[],"connected":true},
