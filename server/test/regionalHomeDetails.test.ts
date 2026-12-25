@@ -4,7 +4,7 @@ import { region } from '../../client/src/geo/region'
 import type { Kit } from '../../client/src/three/kit'
 import { coat, type Point } from '../../client/src/three/regional/homeFinish'
 import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
-import { frontBays, planHomes } from '../../client/src/three/regional/homePlan'
+import { frontBays, homeSolids, planHomes } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
 import { bayHeads, openings } from '../../client/src/three/regional/suburbanHome'
 
@@ -99,5 +99,29 @@ test('A garage door takes its own colour and leaves the front door alone', () =>
   assert.deepEqual(doors('#7a5238'), [
     [undefined, undefined],
     ['garage', '#7a5238'],
+  ])
+})
+
+test('A squared outline with a rear wing and an added part is guarded once a piece', () => {
+  // The mapped outline of 8 Seymour Street has a step in its front.
+  const [plan] = planHomes([
+    {
+      way: region.roads.find((f) => f.id === 'w3959621')!,
+      row: {
+        type: 'infill',
+        edge: 3,
+        fill: true,
+        depth: 9,
+        rear: 2.7,
+        garden: 'none',
+        homes: [['w133625076', 'L', { add: [{ at: [-3, 0, 1, 6], wing: 2.4 }] }]],
+      },
+    },
+  ])
+  const solids = homeSolids(plan).map((f) => [f.id.slice(plan.id.length + 1), f.height])
+  assert.deepEqual(solids, [
+    ['main', plan.eaves],
+    ['main-1', 2.7],
+    ['wing-0', 2.4],
   ])
 })

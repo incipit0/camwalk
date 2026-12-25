@@ -1295,7 +1295,11 @@ export function homeSolids(p: HomePlan) {
       rect(p.door - porchBox.wide / 2, p.door + porchBox.wide / 2, -porchBox.out, 0),
       porchBox.high
     )
-  if (options.fill) for (const { ring } of [p.main, ...p.wings]) if (ring.length) guard('main', ring, p.eaves)
+  // Added parts follow the wings of the outline and are guarded below.
+  if (options.fill)
+    [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring, wing }, i) => {
+      if (ring.length) guard(i ? 'main-' + i : 'main', ring, wing?.eaves ?? p.eaves)
+    })
   options.add?.forEach(({ at: [l, r, f, k], wing }, i) => {
     if (!explain(wing).open) guard('wing-' + i, rect(l, r, f, k), explain(wing).eaves)
   })

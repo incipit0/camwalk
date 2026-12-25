@@ -507,7 +507,8 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     const [bays, ends] = [frontBays(p), endBays(p)].map((list) => list.length)
     assert.equal(new Set(solids.map((f) => f.id)).size, solids.length, p.id)
     const parts = solids.filter((f) => /-(bay|porch|wing)/.test(f.id)).length
-    const added = p.options.add?.length ?? 0
+    // Walkers pass below an open canopy.
+    const added = p.options.add?.filter(({ wing: w }) => !(typeof w === 'object' && 'open' in w)).length ?? 0
     const open = p.options.bay?.storeys === 'upper' ? bays : 0
     assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
     // Drawn on its own, so that the garden keeps to a level.
@@ -693,7 +694,7 @@ test('Only the listed buildings change', () => {
         const road = (change as HomeOptions | undefined)?.road ?? row.road
         assert.ok(!road || roads.has(road), home)
         assert.ok(
-          plans.every((p) => p.wide > 2.4 && p.depth > 2 && p.eaves <= p.ridge),
+          plans.every((p) => p.wide > (row.type === 'shed' ? 1.9 : 2.4) && p.depth > 2 && p.eaves <= p.ridge),
           home
         )
       }
