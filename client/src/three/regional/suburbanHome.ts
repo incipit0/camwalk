@@ -20,7 +20,16 @@ import {
   type Edge,
   type HomePlan,
 } from './homePlan'
-import { alongEdge, joinedEdge, paintLoft, paintRoof, paintStack, ridgeLine, wallTop } from './homeRoof'
+import {
+  alongEdge,
+  convexParts,
+  joinedEdge,
+  paintLoft,
+  paintRoof,
+  paintStack,
+  ridgeLine,
+  wallTop,
+} from './homeRoof'
 import type { Bay, WallPlan, Window } from './homeTypes'
 
 const storey = 2.65
@@ -424,23 +433,34 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
             if (o.low > 2.4 && o.w > 1.5)
               panel(k, o.x - o.w / 2, o.x + o.w / 2, split, o.low - 0.05, 0.03, coat(panels))
       }
+      const board = block === plan.main && edge.face !== 'front' && options.walls?.[edge.face]?.board
+      if (board && !far && longest(block, edge.face) === edge) {
+        const [text, at, y, wide, ink] = board
+        k.box(at * w, y, 0.015, wide, wide * 0.17, 0.03, '#dfe0dc')
+        k.sign(at * w, y, 0.033, wide, wide * 0.17, text, '#dfe0dc', ink, 0, {
+          font: 'Arial,sans-serif',
+          height: 0.62,
+          tracking: 0.12,
+          border: false,
+        })
+      }
       if (block === plan.main && options.timber && edge.face === 'front')
         paintTimber(k, w, tops, holes, split, options.timber)
+      if (wing?.timber && edge.face === 'front') paintTimber(k, w, tops, holes, wing.eaves, wing.timber)
       if (quoins && (block === plan.main || block.place === 'front') && !joinedEdge(edge))
         paintQuoins(k, plan, block, edge, w, foot, tops[0][1], tops.at(-1)![1], phase, holes)
     })
     if (wing?.open) {
       const y = wing.open
-      if (edge === block.edges[0]) {
-        const ring = block.ring
-        for (let i = 2; i < ring.length; i++)
-          k.tri(
-            [ring[0][0], y, -ring[0][1]],
-            [ring[i][0], y, -ring[i][1]],
-            [ring[i - 1][0], y, -ring[i - 1][1]],
-            '#b9b3a6'
-          )
-      }
+      if (edge === block.edges[0])
+        for (const ring of convexParts(block.ring))
+          for (let i = 2; i < ring.length; i++)
+            k.tri(
+              [ring[0][0], y, -ring[0][1]],
+              [ring[i][0], y, -ring[i][1]],
+              [ring[i - 1][0], y, -ring[i - 1][1]],
+              '#b9b3a6'
+            )
     }
   }
 }

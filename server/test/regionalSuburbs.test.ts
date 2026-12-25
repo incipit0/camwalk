@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { withinCity } from '@camwalk/shared'
 import * as T from 'three'
 import { city, type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
@@ -84,6 +85,12 @@ class Faces {
   cyl(x: number, y: number, z: number, top: number, bottom: number, h: number, tint: string, sides = 12) {
     this.tint(tint)
     this.solid(new T.CylinderGeometry(top, bottom, h, sides), new T.Matrix4().setPosition(x, y, z))
+  }
+  sign(_x: number, _y: number, _z: number, w: number, h: number, text: string, back: string, ink: string) {
+    this.tint(back)
+    this.tint(ink)
+    assert.ok(w > 0 && h > 0 && text, 'a name board is empty')
+    this.count += 2
   }
   rod(x: number, y: number, z: number, u: number, v: number, w: number, r: number, tint: string, sides = 8) {
     this.tint(tint)
@@ -377,7 +384,8 @@ test('The main roof meets its walls at the eaves and hips every free end which a
 
 test('Doors and windows stay inside their walls and each home opens at the ground', () => {
   for (const p of all()) {
-    let doors = 0
+    let doors = 0,
+      ahead = 0
     for (const block of [p.main, ...p.wings])
       for (const edge of block.edges) {
         const w = long(edge)
@@ -400,14 +408,16 @@ test('Doors and windows stay inside their walls and each home opens at the groun
               about + ' overlaps another opening'
             )
         })
-        if (block === p.main && edge.face === 'front')
-          doors += holes.filter(
-            (o) => o.kind !== 'window' && o.style !== 'plank' && (o.style as string) !== 'garage'
-          ).length
+        const entrances = holes.filter(
+          (o) => o.kind !== 'window' && o.style !== 'plank' && (o.style as string) !== 'garage'
+        ).length
+        if (block === p.main && edge.face === 'front') doors += entrances
+        // The way in can lie in a porch of brick.
+        if (block.place === 'front') ahead += entrances
       }
     if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
       assert.equal(
-        doors,
+        doors || ahead,
         (p.options.doorStyle === 'none' ? 0 : 1) + (p.options.passage ? 1 : 0),
         p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
       )
@@ -506,7 +516,10 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     const [bays, ends] = [frontBays(p), endBays(p)].map((list) => list.length)
     assert.equal(new Set(solids.map((f) => f.id)).size, solids.length, p.id)
     const parts = solids.filter((f) => /-(bay|porch|wing)/.test(f.id)).length
-    const added = p.options.add?.length ?? 0
+    // Walkers pass below a bridge or a canopy.
+    const added = (p.options.add ?? []).filter(
+      ({ wing }) => typeof wing === 'number' || !('open' in wing && wing.open)
+    ).length
     const open = p.options.bay?.storeys === 'upper' ? bays : 0
     assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
     // Drawn on its own, so that the garden keeps to a level.
@@ -588,8 +601,14 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
       p.id + ' has no path to its door'
     )
     const out = Math.max(...garden.paving.map((r) => -Math.min(...r.map((q) => q[1]))))
-    for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25)
-      assert.ok(streetClear(...toWorld(p.frame, [p.door, -v]), 0.4), p.id + ' path to the door at ' + v)
+    for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25) {
+      const at = toWorld(p.frame, [p.door, -v])
+      // Nothing counts as clear beyond the edge of the walk. There the garden itself still leaves the path open.
+      const open = withinCity(...at)
+        ? streetClear(...at, 0.4)
+        : homeSolids(p).every(({ points }) => !inside(at, points))
+      assert.ok(open, p.id + ' path to the door at ' + v)
+    }
   }
 })
 
@@ -647,6 +666,67 @@ test('A home faces the road it names', () => {
   assert.ok(reach(there, other.id), 'faces away from ' + other.id)
 })
 
+test('The gable of a front part carries timber above its eaves', () => {
+  const tint = '#123456'
+  const wing = { eaves: 5.1, ridge: 7, roof: 'gable', walls: { front: {} } } as const
+  const [plain, framed] = ([undefined, tint] as const).map((timber) => {
+    const [p] = homes(['w172640756'], { bay: false, add: [{ at: [1, 5, -0.5, 0], wing: { ...wing, timber } }] })
+    const k = new Faces()
+    const studs: Vec2[] = []
+    const { tri } = k
+    k.tri = (a, b, c, colour, ...rest) => {
+      if (colour === tint)
+        for (const corner of [a, b, c]) {
+          const [x, y, z] = new T.Vector3(...(corner as Point)).applyMatrix4(k.base)
+          const [u, v] = toLocal(p.frame, [x, z])
+          assert.ok(Math.abs(v + 0.5) < 0.05, 'a timber stands off its wall')
+          studs.push([u, y])
+        }
+      tri.call(k, a, b, c, colour, ...rest)
+    }
+    paintHome(k as unknown as Kit, p)
+    // The home stands on its datum here.
+    return { studs: studs.map(([u, y]): Vec2 => [u, y - p.datum + foundationLevel(p.site)]), count: k.count }
+  })
+  assert.equal(plain.studs.length, 0)
+  assert.ok(framed.count > plain.count + 10)
+  for (const [u, y] of framed.studs) {
+    assert.ok(u > 0.99 && u < 5.01 && y > 4.95, 'timber at ' + u + ', ' + y)
+    assert.ok(y < 7 - Math.abs(u - 3) * 0.95 + 0.12, 'timber over the roof at ' + u + ', ' + y)
+  }
+})
+
+test('The ceiling over an open part keeps to a stepped outline', () => {
+  // The fronts of these bungalows step forward beside their doors.
+  const front = { eaves: 2.6, ridge: 4.05, roof: 'lean', open: 2.1 } as const
+  const change: HomeChange = { edge: [29, 13], depth: 5.3, porch: 'none', front }
+  const row: HomeRow = { type: 'lowBungalow', ...change, homes: [['w174291176', 'LLLL']] }
+  let bent = 0
+  for (const p of planHomes([{ way: roads.get('w27733871')!, row }])) {
+    const rings = p.wings.filter((w) => w.wing?.open).map((w) => w.ring)
+    if (rings.some((r) => r.length > 4)) bent++
+    const k = new Faces()
+    let covered = 0
+    const { tri } = k
+    k.tri = (a, b, c, ...rest) => {
+      const ceiling = [a, b, c].map(([x, , z]): Vec2 => [x, -z])
+      if (k.base.elements[13] === p.datum - foundationLevel(p.site) && [a, b, c].every((q) => q[1] === 2.1)) {
+        covered += Math.abs(area(ceiling))
+        const middle = [0, 1].map((i) => (ceiling[0][i] + ceiling[1][i] + ceiling[2][i]) / 3) as Vec2
+        assert.ok(
+          rings.some((r) => inside(middle, r)),
+          p.id + ' has a ceiling outside its walls'
+        )
+      }
+      tri.call(k, a, b, c, ...rest)
+    }
+    paintHome(k as unknown as Kit, p)
+    const under = rings.reduce((sum, r) => sum + area(r), 0)
+    assert.ok(Math.abs(covered - under) < 0.01, [p.id, covered, 'of', under].join(' '))
+  }
+  assert.ok(bent > 1)
+})
+
 test('Mistakes in a street file name the building', () => {
   const wrong: [HomeChange, string, RegExp][] = [
     [{}, 'left', /doors/],
@@ -657,6 +737,8 @@ test('Mistakes in a street file name the building', () => {
     [{ cover: 'plain:#57' }, 'L', /cover cannot be/],
     [{ trim: 'white' as never }, 'L', /trim cannot be white/],
     [{ rear: [2.4, 3.3], side: 0 }, 'L', /0 m high/],
+    [{ front: { eaves: 5, timber: 'black' as never } }, 'L', /wing timber cannot be black/],
+    [{ walls: { left: { board: ['A', 0.5, 3, 1, 'blue' as never] } } }, 'L', /board ink cannot be blue/],
     [{ road: 'w1' }, 'L', /no road w1/],
     [{ bay: { at: 0.3 } }, 'L', /covers the door/],
   ]

@@ -39,6 +39,9 @@ export type StreetStudy = {
   homes?: HomeRow[]
   parade?: [id: string, row: ShopRow][]
   parking?: [segment: number, along: number, offset: number, paint: number][]
+  // Limes on the verges of this way beyond the edge of the walk, placed like the
+  // parked cars. Offsets are to the right of its direction. See verges.ts.
+  trees?: [segment: number, along: number, offset: number, height: number][]
 }
 
 // Keep these files data only. Navigation uses the same garden gates, bays

@@ -458,19 +458,22 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       look(bay?.paint, hex, 'bay paint')
     }
     for (const [kind, , , , colour] of o.fences ?? []) look(colour, hex, kind + ' colour')
+    for (const wall of [o.walls?.left, o.walls?.right, o.walls?.rear]) look(wall?.board?.[4], hex, 'board ink')
     const { rear } = o
-    const slices = Array.isArray(rear) && Array.isArray(rear[0]) ? (rear as [number, Wing][]) : undefined
+    const slices =
+      Array.isArray(rear) && Array.isArray(rear[0]) ? (rear as [number, Wing | false][]) : undefined
     for (const wing of [
       ...(slices?.map((slice) => slice[1]) ?? [rear as Wing | undefined]),
       o.side,
       o.front,
       ...(o.add?.map((part) => part.wing) ?? []),
     ]) {
-      if (wing === undefined) continue
+      if (!wing && wing !== 0) continue
       const { wall, cover, eaves } = explain(wing)
       look(wall, finish, 'wing wall')
       look(cover, covering, 'wing cover')
       if (!(eaves > 0.5)) fail('a wing is ' + eaves + ' m high')
+      look(explain(wing).timber, hex, 'wing timber')
     }
   })
 }
@@ -609,33 +612,34 @@ function drafts(
     if (front === 0) wingsAt('front', -Infinity, 0, options.front ?? 2.7)
     if (back < Infinity) {
       const { rear } = options
-      const slices: [number, Wing][] =
+      const slices: [number, Wing | false][] =
         Array.isArray(rear) && Array.isArray(rear[0])
-          ? (rear as [number, Wing][])
+          ? (rear as [number, Wing | false][])
           : [[Infinity, (rear as Wing | undefined) ?? (end - depth < 3.2 ? [2.4, 3.3] : 2.7)]]
       let from = depth
       slices.forEach(([deep, about], j) => {
         const to = j === slices.length - 1 ? Infinity : from + deep
-        wingsAt('rear', from, to, about)
+        if (about !== false) wingsAt('rear', from, to, about)
         from = to
       })
     }
     // Bring an added part up to the wall where the numbers leave a gap.
     const { u0, u1, v0 } = bounds(body)
     const snap = (value: number, wall: number) => (Math.abs(value - wall) < 0.4 ? wall : value)
-    const add = options.add?.map(({ at: [l, r, f, k], wing }) => {
+    const add = options.add?.map(({ at: [l, r, f, k], ...part }) => {
       const behind = f > depth - 0.5 && l < u1 && r > u0
       const at: [number, number, number, number] = behind
         ? [l, r, snap(f, over > 0.2 ? depth : end), k]
         : k < 0.5
           ? [l, r, f, snap(k, ahead > 0.3 ? 0 : v0)]
           : [snap(l, u1), snap(r, u0), f, k]
-      return { at, wing }
+      return { ...part, at }
     })
     if (add) options = { ...options, add }
     for (const {
       at: [l, r, f, k],
       wing: about,
+      under,
     } of add ?? []) {
       const part: Vec2[] = [
         [l, f],
@@ -643,7 +647,8 @@ function drafts(
         [r, k],
         [l, k],
       ]
-      wing(part, k <= 0.1 ? 'front' : f >= depth - 0.1 ? 'rear' : r <= 0.1 ? 'left' : 'right', about)
+      const place = k <= 0.1 ? 'front' : f >= depth - 0.1 ? 'rear' : r <= 0.1 ? 'left' : 'right'
+      wing(part, place, about, under && rect(...under, f, k))
     }
     let bay: Draft['bay']
     if (options.bay) {
