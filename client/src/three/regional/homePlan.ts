@@ -24,8 +24,8 @@ export type Edge = {
   face: 'front' | 'right' | 'rear' | 'left'
   /** Along the edge, what already stands against it and how high. */
   covers: Cover[]
-  /** Gap to a home under the same roof. */
-  seam?: number
+  /** Gap to the neighbour at both ends of a party wall. The survey can draw a wedge. */
+  seam?: Vec2
 }
 export type Block = {
   ring: Vec2[]
@@ -59,6 +59,8 @@ export type HomePlan = {
   wings: Block[]
   /** Home or other building against the left and right end of the main roof. */
   joined: [HomePlan | boolean, HomePlan | boolean]
+  /** First home under the same unbroken roof. */
+  roof: string
   /** Level of the shared roof above the Cam. */
   datum: number
   eaves: number
@@ -90,8 +92,10 @@ export const area = (ring: Vec2[]) =>
     const [a, b] = ring[(i + 1) % ring.length]
     return s + (u * b - a * v) / 2
   }, 0)
-/** Keep the part of a ring where the plane is not negative. */
-export function cut(ring: Vec2[], plane: Plane): Vec2[] {
+/** Keep the part of a ring where the plane is not negative. Outlines lose their needless points as well. */
+export const cut = (ring: Vec2[], plane: Plane) => tidy(clip(ring, plane))
+/** The exact part, for faces which have to meet without a slit. */
+export function clip(ring: Vec2[], plane: Plane): Vec2[] {
   const result: Vec2[] = []
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length]
@@ -103,7 +107,7 @@ export function cut(ring: Vec2[], plane: Plane): Vec2[] {
       result.push([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])])
     }
   })
-  return tidy(result)
+  return result.length > 2 && area(result) > 1e-5 ? result : []
 }
 function tidy(ring: Vec2[]) {
   let result = ring.filter((p, i) => {
@@ -305,9 +309,11 @@ function against(p: Vec2, q: Vec2, a: Vec2, b: Vec2, reach: number) {
   const from = Math.max(0, Math.min(along(a), along(b))),
     to = Math.min(d, Math.max(along(a), along(b)))
   if (to - from < 0.2) return
-  const f = ((from + to) / 2 - along(a)) / (along(b) - along(a))
-  const gap = off(a) + f * (off(b) - off(a))
-  return Math.abs(gap) < reach ? { from, to, gap } : undefined
+  const gapAt = (t: number) => off(a) + ((t - along(a)) / (along(b) - along(a))) * (off(b) - off(a))
+  if (Math.abs(gapAt((from + to) / 2)) >= reach) return
+  // Past the end of the neighbour the wall stands free.
+  const seam: Vec2 = [from < 0.35 ? gapAt(0) : 0, to > d - 0.35 ? gapAt(d) : 0]
+  return { from, to, seam }
 }
 
 type Draft = HomePlan & { way: Feature; own: string; end: number }
@@ -515,6 +521,7 @@ function drafts(b: Feature, way: Feature, row: HomeRow, doors: string, change?: 
       main: { ring: body, edges: edgesOf(body), planes: [] },
       wings,
       joined: [i > 0, i < count - 1],
+      roof: '',
       datum: foundationLevel(b),
       eaves: options.eaves ?? 5.2,
       ridge: options.ridge ?? options.eaves ?? 8,
@@ -609,6 +616,7 @@ function join(plans: Draft[]) {
         const a = toWorld(p.frame, edge.p),
           c = toWorld(p.frame, edge.q)
         const long = Math.hypot(a[0] - c[0], a[1] - c[1])
+        let widest = 0
         for (const s of walls((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, long / 2 + 0.5)) {
           if (s.owner === p.own) continue
           const hit = against(a, c, s.a, s.b, 0.42)
@@ -630,7 +638,8 @@ function join(plans: Draft[]) {
           if (block !== p.main || (edge.face !== 'left' && edge.face !== 'right')) continue
           if (top < p.eaves - 1 || hit.to - hit.from < p.depth * 0.4) continue
           p.joined[edge.face === 'left' ? 0 : 1] = other ?? true
-          edge.seam = Math.max(edge.seam ?? 0, Math.abs(hit.gap))
+          if (hit.to - hit.from > widest) edge.seam = hit.seam
+          widest = Math.max(widest, hit.to - hit.from)
         }
       }
   }
@@ -731,6 +740,7 @@ function roofs(plans: Draft[]) {
       })
     }
     for (const p of row) {
+      p.roof = first.id
       p.datum = datum
       p.eaves = eaves
       p.ridge = ridge
@@ -746,6 +756,8 @@ function lift(p: Draft, wing: Block) {
   const { u0, u1, v0, v1 } = bounds(ring)
   const slope = p.main.planes.find((plane) => (place === 'rear' ? plane[1] < -0.05 : plane[1] > 0.05))
   if (!slope) return
+  // A lean-to as steep as the main roof stops at the wall.
+  if (planes.length === 1 && Math.abs(planes[0][1]) > Math.abs(slope[1]) - 0.1) return
   const line = place === 'rear' ? v0 : v1
   if (Math.abs(line - (place === 'rear' ? p.depth : 0)) > 0.2) return
   const mid = (u0 + u1) / 2

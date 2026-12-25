@@ -14,7 +14,7 @@ import {
   type Hole,
 } from './homeFronts'
 import { paintGarden } from './homeGarden'
-import { homePlans, toWorld, type Block, type Edge, type HomePlan } from './homePlan'
+import { homePlans, roofHeight, toLocal, toWorld, type Block, type Edge, type HomePlan } from './homePlan'
 import { joinedEdge, paintLoft, paintRoof, paintStack, ridgeLine, wallTop } from './homeRoof'
 import type { Window } from './homeTypes'
 
@@ -244,17 +244,19 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
   for (const edge of block.edges) {
     const w = lengthOf(edge)
     if (w < 0.03) continue
-    const inner = block !== plan.main && edge.covers.some((c) => !c.joined && c.to - c.from > w * 0.8)
-    if (inner && !(wing!.eaves > plan.eaves + 0.3)) continue
+    // A wing needs no wall against a part of the home which is as high.
+    if (
+      block !== plan.main &&
+      edge.covers.some((c) => !c.joined && c.to - c.from > w * 0.8 && c.top > wing!.eaves - 0.3)
+    )
+      continue
     const other = edge.face === 'left' ? plan.joined[0] : edge.face === 'right' ? plan.joined[1] : false
     // Nothing shows between two homes under one roof.
     if (
       block === plan.main &&
       typeof other !== 'boolean' &&
       joinedEdge(edge) &&
-      other.datum === datum &&
-      other.eaves === plan.eaves &&
-      other.ridge === plan.ridge &&
+      other.roof === plan.roof &&
       edge.covers.some((c) => c.joined && c.to - c.from > w - 0.12)
     )
       continue
@@ -318,6 +320,39 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
           )
       }
     }
+  }
+}
+// The survey can leave a hand's breadth between two halves of a pair. Close it
+// at the front and the rear. The left home does this for both.
+function paintSeam(k: Kit, plan: HomePlan) {
+  const next = plan.joined[1]
+  if (typeof next === 'boolean' || next.roof !== plan.roof) return
+  const mine = plan.main.edges.find((e) => e.face === 'right' && joinedEdge(e)),
+    other = next.main.edges.find((e) => e.face === 'left' && joinedEdge(e))
+  if (!mine || !other) return
+  const here = (p: Vec2) => toLocal(plan.frame, toWorld(next.frame, p))
+  const strips: [face: 'front' | 'rear', a: Vec2, b: Vec2][] = [
+    ['front', mine.p, here(other.q)],
+    ['rear', here(other.p), mine.q],
+  ]
+  for (const [face, a, b] of strips) {
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (w < 0.004 || w > 0.6) continue
+    const edge = plan.main.edges.find((e) => e.face === face)
+    if (!edge) continue
+    const top = Math.max(roofHeight(plan.main.planes, a), roofHeight(plan.main.planes, b))
+    const paint = finishOf(plan, plan.main, edge)
+    alongEdge(k, a, b, () =>
+      paintWall(k, {
+        w,
+        base: -0.12,
+        tops: [
+          [0, top],
+          [w, top],
+        ],
+        paint,
+      })
+    )
   }
 }
 // Dark timbers over the upper wall, broken at the windows.
@@ -441,6 +476,7 @@ export function paintHome(k: Kit, plan: HomePlan) {
       paintBlock(k, plan, block)
       paintRoof(k, plan, block)
     }
+    paintSeam(k, plan)
     const step = threshold(plan, inStreet)
     if (options.doorStyle !== 'garage') paintPorch(k, plan, step)
     if (plan.bay) {

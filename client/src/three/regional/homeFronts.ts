@@ -485,6 +485,12 @@ export function paintPorch(k: Kit, plan: HomePlan, threshold: number) {
     const { wide: w, out, high } = porchBox
     const base = coat(seed % 2 ? (options.wall ?? 'brick') : 'render')
     const frame = options.frame ?? white
+    if (far) {
+      k.box(door, threshold + high / 2, out / 2, w, high, out, frame)
+      k.box(door, threshold + high * 0.62, out / 2, w - 0.3, high * 0.55, out + 0.04, 'glass:#354153')
+      k.box(door, threshold + high, out / 2, w + 0.2, 0.17, out + 0.12, trim)
+      return
+    }
     const ring: [Vec2, Vec2, boolean][] = [
       [[door - w / 2, 0], [door - w / 2, out], false],
       [[door - w / 2, out], [door + w / 2, out], true],

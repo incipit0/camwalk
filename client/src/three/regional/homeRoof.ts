@@ -4,7 +4,7 @@ import type { Kit } from '../kit'
 import { coat, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
 import {
   area,
-  cut,
+  clip,
   heightAt,
   roofHeight,
   toWorld,
@@ -45,29 +45,41 @@ const level = (planes: Plane[], edge: Edge) => {
   const tops = wallTop(planes, edge)
   return Math.max(...tops.map((t) => t[1])) - Math.min(...tops.map((t) => t[1])) < 0.12
 }
-/** Projection of the roof over each wall. */
-export function overhangs(plan: HomePlan, block: Block) {
+/** Projection of the roof over each wall, at the start and the end of the wall. */
+export function overhangs(plan: HomePlan, block: Block): Vec2[] {
   const { overhang = 0.24 } = plan.options
   const wing = block !== plan.main
+  const even = (out: number): Vec2 => [out, out]
   return block.edges.map((edge) => {
-    if (joinedEdge(edge)) return (edge.seam ?? 0) / 2 + 0.003
-    if (wing && edge.covers.some((c) => !c.joined && c.to - c.from > 0.4)) return 0
-    if (!level(block.planes, edge)) return 0.09
-    if (edge.covers.some((c) => c.joined && c.to - c.from > 0.4)) return 0.04
-    return wing ? Math.min(0.17, overhang) : overhang
+    if (joinedEdge(edge)) {
+      const next = plan.joined[edge.face === 'left' ? 0 : 1]
+      const [s, e] = edge.seam ?? [0, 0]
+      // Meet a roof of the same height halfway and cover the wall beside any other.
+      return typeof next !== 'boolean' && next.roof === plan.roof
+        ? [s / 2 + 0.002, e / 2 + 0.002]
+        : [Math.max(0.02, s / 2), Math.max(0.02, e / 2)]
+    }
+    if (wing && edge.covers.some((c) => !c.joined && c.to - c.from > 0.4)) return even(0)
+    if (!level(block.planes, edge)) return even(0.09)
+    if (edge.covers.some((c) => c.joined && c.to - c.from > 0.4)) return even(0.04)
+    return even(wing ? Math.min(0.17, overhang) : overhang)
   })
 }
 type RoofEdge = { p: Vec2; q: Vec2; edge: Edge; out: number }
 /** Outline of the roof with the wall under each of its edges. */
-export function eavesLine(block: Block, outs: number[]): RoofEdge[] {
+export function eavesLine(block: Block, outs: Vec2[]): RoofEdge[] {
   const { edges } = block,
     n = edges.length
   const line = (i: number) => {
     const { p, q } = edges[i]
-    const d = Math.hypot(q[0] - p[0], q[1] - p[1])
-    const u = (q[0] - p[0]) / d,
-      v = (q[1] - p[1]) / d
-    return { p: [p[0] + v * outs[i], p[1] - u * outs[i]] as Vec2, u, v, d }
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1])
+    const x = (q[1] - p[1]) / long,
+      y = (p[0] - q[0]) / long
+    const [s, e] = outs[i]
+    const from: Vec2 = [p[0] + x * s, p[1] + y * s],
+      to: Vec2 = [q[0] + x * e, q[1] + y * e]
+    const d = Math.hypot(to[0] - from[0], to[1] - from[1])
+    return { p: from, u: (to[0] - from[0]) / d, v: (to[1] - from[1]) / d, d }
   }
   const corners: { end: Vec2; start: Vec2 }[] = []
   for (let i = 0; i < n; i++) {
@@ -81,7 +93,12 @@ export function eavesLine(block: Block, outs: number[]): RoofEdge[] {
       corners.push({ end: c, start: c })
     }
   }
-  return edges.map((edge, i) => ({ p: corners[(i + n - 1) % n].start, q: corners[i].end, edge, out: outs[i] }))
+  return edges.map((edge, i) => ({
+    p: corners[(i + n - 1) % n].start,
+    q: corners[i].end,
+    edge,
+    out: (outs[i][0] + outs[i][1]) / 2,
+  }))
 }
 function outlineOf(line: RoofEdge[]) {
   const ring: Vec2[] = []
@@ -119,14 +136,14 @@ export function slopes(plan: HomePlan, block: Block): Slope[] {
         let piece = part
         planes.forEach((other, j) => {
           if (i !== j && piece.length)
-            piece = cut(piece, [
+            piece = clip(piece, [
               other[0] - plane[0],
               other[1] - plane[1],
               other[2] - plane[2] + (j < i ? -2e-7 : 0),
             ])
         })
         if (floor && piece.length)
-          piece = cut(piece, [plane[0] - floor[0], plane[1] - floor[1], plane[2] - floor[2]])
+          piece = clip(piece, [plane[0] - floor[0], plane[1] - floor[1], plane[2] - floor[2]])
         if (piece.length) result.push({ ring: piece, plane })
       })
   }
@@ -208,9 +225,9 @@ export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: str
   const [low, top] = [Math.min(...heights), Math.max(...heights)]
   for (let n = Math.floor(low / band); n * band < top - 1e-4; n++) {
     let piece = ring
-    if (n * band > low) piece = cut(piece, [a, b, plane[2] - start - n * band * climb])
+    if (n * band > low) piece = clip(piece, [a, b, plane[2] - start - n * band * climb])
     if (piece.length && (n + 1) * band < top)
-      piece = cut(piece, [-a, -b, start + (n + 1) * band * climb - plane[2]])
+      piece = clip(piece, [-a, -b, start + (n + 1) * band * climb - plane[2]])
     if (piece.length)
       face(
         k,
@@ -422,8 +439,8 @@ export function gablet(
   const parts: Slope[] = []
   planes.forEach((plane, i) => {
     const other = planes[1 - i]
-    let ring = cut(rect, [other[0] - plane[0], other[1] - plane[1], other[2] - plane[2]])
-    if (main && ring.length) ring = cut(ring, [plane[0] - main[0], plane[1] - main[1], plane[2] - main[2]])
+    let ring = clip(rect, [other[0] - plane[0], other[1] - plane[1], other[2] - plane[2]])
+    if (main && ring.length) ring = clip(ring, [plane[0] - main[0], plane[1] - main[1], plane[2] - main[2]])
     if (ring.length) parts.push({ ring, plane })
   })
   for (const part of parts) tiles(k, plan, part, options.cover ?? 'plain', 0.004)
