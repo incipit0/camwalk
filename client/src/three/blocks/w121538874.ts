@@ -751,6 +751,7 @@ function stacks(k: Kit) {
 const model: BuildingDetail = {
   id: 'w121538874',
   name: 'Old Hall, Newnham College',
+  partOf: 'w628604790',
   view: [-624, 538, -619.5, 521.7, 7.5],
   mass(k, site) {
     plan(k, () => {

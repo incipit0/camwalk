@@ -524,6 +524,7 @@ function plainWall(k: Kit, w: number, bays: number, top: number) {
 const model: BuildingDetail = {
   id: 'w121541418',
   name: 'Sidgwick Hall',
+  partOf: 'w628604790',
   view: [-643, 474, -643, 458.6, 6],
   wall: red,
   roof: tile,

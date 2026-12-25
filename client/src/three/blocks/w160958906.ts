@@ -87,6 +87,7 @@ function door(k: Kit, x: number, step: number) {
 const model: BuildingDetail = {
   id: 'w160958906',
   name: 'Newnham Coach House',
+  partOf: 'w628604790',
   view: [-586, 489, -593, 496.3, 3],
   mass(k, site) {
     const level = foundationLevel(site)

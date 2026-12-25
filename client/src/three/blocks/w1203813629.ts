@@ -433,6 +433,7 @@ function streetWall(k: Kit, a: Vec2, b: Vec2) {
 const model: BuildingDetail = {
   id: 'w1203813629',
   name: 'Newnham College Library',
+  partOf: 'w628604790',
   view: [-660, 394, -650, 406.8, 4],
   wall: orange,
   roof: sheet,

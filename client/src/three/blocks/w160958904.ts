@@ -4,6 +4,7 @@ import type { BuildingDetail } from './types'
 const model: BuildingDetail = {
   id: 'w160958904',
   name: 'Pfeiffer Arch',
+  partOf: 'w628604790',
   view: [-574, 486, -602, 480.5, 8],
   mass(k) {
     plan(k, () => {

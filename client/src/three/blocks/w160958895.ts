@@ -76,6 +76,7 @@ function loft(k: Kit, a: Point[], b: Point[], finish: string) {
 const model: BuildingDetail = {
   id: 'w160958895',
   name: 'Katharine Stephen Room',
+  partOf: 'w628604790',
   view: [-642, 395.6, -632.6, 404.5, 4],
   wall: red,
   roof: lead,
