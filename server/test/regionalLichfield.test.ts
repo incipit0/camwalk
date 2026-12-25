@@ -82,12 +82,16 @@ test('What stands around the hall, the pub, the flats and Adkins Corner is solid
     assert.ok(own.length, model.id)
     const points = drawn(model)
     const outline = site(model.id)
-    const solids = [outline, ...own]
+    const solids: { points: Vec2[]; tags: typeof outline.tags; id: string; height?: number }[] = [
+      outline,
+      ...own,
+    ]
     for (const [x, z, y] of points)
       if (y > 0.4 && y < 1.5)
         assert.ok(
           // Twigs reach a little beyond the solid of a shrub.
-          solids.some((f) => occupies(x, z, f, 0.27)),
+          // A slab or a step does not stop anybody at the height of a rail.
+          solids.some((f) => (f.height ?? Infinity) > y - 0.5 && occupies(x, z, f, 0.27)),
           [model.id, 'draws something which walkers pass through at', x, z, y].join(' ')
         )
     for (const f of own)

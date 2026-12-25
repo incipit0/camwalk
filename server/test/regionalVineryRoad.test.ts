@@ -10,7 +10,15 @@ import { region } from '../../client/src/geo/region'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { eaves, eavesSpans, ranges, ridge } from '../../client/src/three/regional/danesburyCourt'
-import { hallWall, pillars, toMap, vineryEdges, westEnd } from '../../client/src/three/regional/vineryPlan'
+import {
+  hallWall,
+  pillarOut,
+  pillars,
+  reach,
+  toMap,
+  vineryEdges,
+  westEnd,
+} from '../../client/src/three/regional/vineryPlan'
 import { homePlans, toWorld } from '../../client/src/three/regional/homePlan'
 import { parkedCars } from '../../client/src/three/regional/parkingPlan'
 import { paintPark } from '../../client/src/three/regional/vineryPark'
@@ -124,6 +132,16 @@ test('Each home on Vinery Road has its own door and the links stand back from th
       planes.add(out(points[0][0], points[0][2]).toFixed(1))
   }
   for (const z of ['0.0', '-0.6', '-1.5', '-1.6', '0.1']) assert.ok(planes.has(z), 'missing plane ' + z)
+})
+
+test('Walkers stop at the outer edge of every spiral stair', () => {
+  for (const front of ['west', 'south'] as const)
+    for (const x of pillars[front])
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6
+        const at = toMap(front, x + (reach - 0.03) * Math.cos(a), pillarOut + (reach - 0.03) * Math.sin(a))
+        assert.ok(!streetClear(...at), `${front} stair at ${x} is open at ${at}`)
+      }
 })
 
 test('Every pillar at Danesbury Court carries a red cap beside an upper door', () => {
