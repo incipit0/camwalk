@@ -37,6 +37,7 @@ for (const pos of new Set(values.at)) {
   const [x, z] = pair.map(Number)
   sites.push([pos, x, z])
 }
+const treeFields = ['trees', 'treeMeshes', 'treeTriangles']
 const layer = values.core ? 'core' : 'region'
 const baseline = values.compare === undefined ? undefined : JSON.parse(await readFile(values.compare, 'utf8'))
 if (baseline !== undefined) {
@@ -48,7 +49,14 @@ if (baseline !== undefined) {
     'Different benchmark sites'
   )
   for (const row of baseline.rows) {
-    for (const field of ['chunks', 'meshes', 'instances', 'triangles']) {
+    // Reports from before the trees were counted lack their columns.
+    for (const field of [
+      'chunks',
+      'meshes',
+      'instances',
+      'triangles',
+      ...(row.trees === undefined ? [] : treeFields),
+    ]) {
       assert(Number.isSafeInteger(row[field]) && row[field] >= 0, `Invalid ${field} at ${row.name}`)
     }
     assert(row.triangles > 0, `Empty baseline at ${row.name}`)
@@ -63,6 +71,26 @@ async function measure({ layer, sites }) {
       ? (await import('/src/three/Architecture.ts')).districts
       : (await import('/src/three/Region.ts')).regionalDistricts
   const { build, disposeGroup } = await import('/src/three/kit.ts')
+  // Trees stream by themselves in both layers, so they have separate columns.
+  const { garden, treeMaps } = await import('/src/three/Trees.tsx')
+  const { WoodLoader } = await import('/src/three/usePhoto.ts')
+  const grove = garden(await Promise.all(treeMaps.map((url) => new WoodLoader().loadAsync(url))))
+  function planted(x, z) {
+    grove.cull(x, z)
+    const total = { trees: 0, treeMeshes: 0, treeTriangles: 0 }
+    for (const mesh of grove.group.children) {
+      if (!mesh.visible) continue
+      total.trees += mesh.userData.trees ?? 0
+      if (!mesh.count) continue
+      const { index, attributes } = mesh.geometry
+      const buffers = [...Object.values(attributes), mesh.instanceMatrix, mesh.instanceColor]
+      if (!buffers.every((buffer) => buffer.array.every(Number.isFinite)))
+        throw Error('Non-finite tree at ' + x + ', ' + z)
+      total.treeMeshes++
+      total.treeTriangles += ((index ?? attributes.position).count / 3) * mesh.count
+    }
+    return total
+  }
   return sites.map(([name, x, z]) => {
     const chunks = districts.filter((chunk) =>
       layer === 'core' ? Math.hypot(chunk.x - x, chunk.z - z) < 285 : chunk.near(x, z)
@@ -96,7 +124,7 @@ async function measure({ layer, sites }) {
       }
     }
     if (!triangles) throw Error('Empty ' + layer + ' scene at ' + name)
-    return { name, x, z, chunks: chunks.length, meshes, instances, triangles }
+    return { name, x, z, chunks: chunks.length, meshes, instances, triangles, ...planted(x, z) }
   })
 }
 
@@ -129,7 +157,7 @@ try {
     if (baseline) {
       console.log('Changes since', baseline.commit, baseline.dirty ? '(local changes)' : '')
       console.table(
-        rows.map(({ name, chunks, meshes, instances, triangles }, i) => {
+        rows.map(({ name, chunks, meshes, instances, triangles, ...grove }, i) => {
           const prev = baseline.rows[i]
           return {
             name,
@@ -139,6 +167,8 @@ try {
             instances: instances - prev.instances,
             triangles: triangles - prev.triangles,
             'triangles %': ((triangles / prev.triangles - 1) * 100).toFixed(2),
+            ...(prev.trees !== undefined &&
+              Object.fromEntries(treeFields.map((field) => [field, grove[field] - prev[field]]))),
           }
         })
       )

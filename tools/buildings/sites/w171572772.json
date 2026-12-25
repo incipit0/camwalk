@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Thornton Court, flats 1 to 25",
+      "address": "Thornton Court, Girton, Cambridge CB3 0NS",
+      "source": "https://www.geograph.org.uk/photo/685535",
+      "windows": "The road side on 11 February 2008, looking north. Flush white windows of one, two and three lights, wide kitchen lights with small bathroom lights beside buff panels, glazed living-room doors on the ground floor and tall landing windows above the timber door of flats 9 to 16."
+    }
+  ],
+  "issues": [
+    "The west and north walls and the entrances to flats 1 to 8 and 17 to 25 are not in the photograph. Their openings repeat the photographed bays and are estimated.",
+    "Heights of the wings and stair towers come from the Environment Agency 1 m surface model, 2022 composite. Window sizes are scaled from the photograph.",
+    "The blue fascia and the planting are shown as in 2008. Later changes are not known.",
+    "The words on the lawn board cannot be read in the photograph. The name of the court is an assumption."
+  ],
+  "lastVerified": "2026-12-25"
+}

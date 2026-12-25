@@ -10,7 +10,8 @@ Pass `finish:#rrggbb` as the colour argument. The finish selects the [surface](.
 | --- | --- | --- |
 | Cambridge stock or red brick | `stock:#f1e5cb`, `brick:#b96e56` | Match bond, coursing and tint across returns. `paintedStock` keeps the relief under a coat of paint. |
 | Dressed stone, flint or render | `stone:#e4d8c0`, `portland:#eee9df`, `flint:#ccccca`, `plaster:#efe7d8` | Distinguish stone dressings from render. Use `rubble` for irregular masonry where supported by evidence. |
-| Roof and street | `slate:#9099a3`, `flags:#e6e1d6`, `herringbone:#d7b59d` | Check slate direction, paving courses, kerb heights and the junction with the next surface. |
+| Roof and street | `slate:#9099a3`, `pantile:#ffac7a`, `flags:#e6e1d6`, `herringbone:#d7b59d` | Check slate direction, paving courses, kerb heights and the junction with the next surface. |
+| Hedges, shrubs and grasses | `foliage:#5f7b3c`, `xuLeaves:#929fb2`, `blades:#cbb98d` | Start from the shared painters in [plants.ts](../../client/src/three/plants.ts), or `thicket` for a hedge. `foliage` covers a core in metres. `xuLeaves` and `blades` are cut-out pictures for one-triangle cards. |
 | Windows and shop displays | `glass:#354153`, `plateGlass:#a1b7be` | Use reflective `glass` in a [sash](../../client/src/three/blocks/sashWindow.ts). Use a thin transparent `plateGlass` pane over [physical stock](../../client/src/three/blocks/shopDisplays.ts). Avoid stacked transparent panes. |
 | Bare metal and painted iron | `metal:#a3a6a7`, `enamel:#263731` | Exposed metal reflects differently from a coated railing. Use `enamel` for glossy paint or a matte tint for dull paint. |
 | Timber and painted joinery | `matte:#805a3e`, `#ede7d8` | Model rails, stiles and boards. Vary timber tints subtly. The walk has no dedicated wood scan. Unknown prefixes fall back to a plain material. |
@@ -28,6 +29,8 @@ k.box(0, 3.09, -0.12, 4.08, 0.18, 0.3, 'stone:#e4d8c0')
 - For triangles, `k.tri` projects gentle slopes onto the ground and uses local X and Y for upright faces by default. A vertical return along Z needs its own local wall frame or explicit UVs. For a tiled scan, give the three vertices matching UV pairs in metres. Keep colour, normal and roughness maps aligned. Match courses on either side of a seam and check for stretched or collapsed islands.
 - Keep triangle winding consistent and normals facing out. The Kit computes flat normals for triangle faces. For custom meshes use finite unit normals, hard breaks at masonry corners and smooth shading around curves. Check both sides of an arch and look along the wall at a grazing angle.
 - Walk up to the surface in daylight and inspect it at 1× and 4×. Compare the scale with doors and steps. Look for repeating stains, flicker, seams and flipped lighting. Keep distant detail inexpensive.
+
+Pantiles need real rolls in geometry, because the scan alone looks flat at the eaves. `pantileUV` in [placeParts.ts](../../client/src/three/regional/placeParts.ts) puts each column of the scan on one roll. Use the finish only where a photograph shows pantiles.
 
 ## When a shared finish is missing
 

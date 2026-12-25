@@ -16,6 +16,7 @@ import { millApproach, millBerth } from '../three/life/millBerth'
 import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
+import { placeWays } from '../three/regional/places'
 import { riversideWalk } from '../three/regional/roadSection'
 import { navigationGrid } from './navigationGrid'
 import { grantaApproach, landingRoute } from './landingRoute'
@@ -489,7 +490,7 @@ export const landmarks = [
     pos: [81.45, 66.15],
     view: [83.42, 57.7],
     pitch: 0.366,
-    aliases: ['cavendish', 'old cavendish', 'cavendish laboratory', 'free school lane laboratory'],
+    aliases: ['cavendish', 'old cavendish', 'free school lane laboratory'],
   },
   {
     name: 'House of Wizard',
@@ -903,7 +904,9 @@ function grid() {
       f.points,
       Math.max(1, roadWidth(f) * 0.42),
       false,
-      (riversideWalk(f) || f.id === 'w1421108252' || f.id === 'w3992997') && 'centreline'
+      // Hedges and walls stand close beside the ways of a place.
+      placeWays.has(f.id) ||
+        ((riversideWalk(f) || f.id === 'w1421108252' || f.id === 'w3992997') && 'centreline')
     )
   }
   for (const f of streetAxes)

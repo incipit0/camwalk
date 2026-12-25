@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import * as T from 'three'
 import { bridgeSection, camDeckHeight, terrainHeight } from '@camwalk/shared'
 import { region } from '../../client/src/geo/region'
-import { streetAxes, streetClear } from '../../client/src/three/streetPlan'
+import { nearest, streetAxes, streetClear } from '../../client/src/three/streetPlan'
+import { roadSection } from '../../client/src/three/regional/roadSection'
+import { walkHeight } from '../../client/src/three/walkHeight'
 import { cycleRoutes, cycleTraffic } from '../../client/src/three/life/cycleRoutes'
 import { bicycles } from '../../client/src/three/life/Cyclists'
+import { streetCast } from '../../client/src/three/life/districtRoster'
 import { listenToStreet } from '../../client/src/three/life/sources'
 import { onStreet } from '../../client/src/three/life/streetObserver'
+
+// A signed shared path and the crossing that continues a cycle route.
+const sharedPaths = new Set(['w501347257', 'w1127507076'])
 
 test('Cycle tracks stay on public ways, return on the left and follow both faces of the raised deck', () => {
   const p = new T.Vector3(),
@@ -20,7 +27,7 @@ test('Cycle tracks stay on public ways, return on the left and follow both faces
   for (const path of cycleRoutes()) {
     for (const id of path.ways) {
       const { tags } = streetAxes.find((f) => f.id === id) ?? region.roads.find((f) => f.id === id)!
-      assert.ok(tags.highway === 'cycleway' || tags.highway === 'living_street')
+      assert.ok(tags.highway === 'cycleway' || tags.highway === 'living_street' || sharedPaths.has(id))
       assert.notEqual(tags.access, 'private')
       assert.ok(!tags.oneway || tags.oneway === 'no')
     }
@@ -41,6 +48,8 @@ test('Cycle tracks stay on public ways, return on the left and follow both faces
         const offset = path.name === "King's Parade" ? -0.008 : path.name === "Burrell's Walk" ? 0.017 : -0.017
         const lift = p.y - terrainHeight(p.x, p.z)
         if (path.name === 'Garret Hostel Lane') assert.ok(Math.abs(lift) < 0.05)
+        else if (path.name === 'Eddington Avenue')
+          assert.ok(Math.abs(p.y + 0.012 - walkHeight(p.x, p.z)) < 0.001)
         else assert.ok(Math.abs(lift - offset) < 0.001)
         if (p.y > 4 && path.speed(m, p, 0.1) > 4) highRoad = true
       }
@@ -61,6 +70,65 @@ test('Cycle tracks stay on public ways, return on the left and follow both faces
   assert.equal(directions, 2)
   assert.equal(crests, 2)
   assert.ok(highRoad, 'Only bridges should impose the climbing speed limit')
+})
+
+test('Riders use both red tracks of Eddington Avenue one way, with the road on their right', () => {
+  const path = cycleRoutes().find(({ name }) => name === 'Eddington Avenue')!
+  const [p, ahead, behind] = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
+  const ridden = new Map([
+    ['w448966838', 0],
+    ['w1388501060', 0],
+  ])
+  for (let m = 0; m < path.length; m += 0.5) {
+    path.sample(m, p)
+    path.sample(m + 0.5, ahead)
+    path.sample(m - 0.5, behind)
+    const heading = ahead.clone().sub(p).setY(0).normalize()
+    const turn = p.clone().sub(behind).setY(0).angleTo(heading)
+    assert.ok(turn < 0.5 / 1.8, 'Tight turn at ' + m)
+    // Fast enough to balance, slow enough for the bend.
+    const v = path.speed(m, p, 0)
+    assert.ok(v >= 1.3 && (v ** 2 * turn) / 0.5 < 2.2, 'Speed at ' + m)
+    for (const id of ridden.keys()) {
+      const { points } = region.roads.find((f) => f.id === id)!
+      for (let i = 0; i < points.length - 1; i++) {
+        const { d, point } = roadSection({ id, points, tags: {} }, i)
+        const [ax, , az] = point(0, 0, 0),
+          [bx, , bz] = point(1, 0, 0)
+        const u = (bx - ax) / d,
+          w = (bz - az) / d
+        const along = (p.x - ax) * u + (p.z - az) * w,
+          across = (p.z - az) * u - (p.x - ax) * w
+        if (along < 0 || along > d || Math.abs(across) > 3) continue
+        // The block footway lies on the left half.
+        assert.ok(across > 0.3 && across < 1.8, id + ' ' + across)
+        assert.ok(heading.x * u + heading.z * w > 0.9, id + ' wrong way')
+        ridden.set(id, ridden.get(id)! + 0.5)
+        break
+      }
+    }
+  }
+  assert.ok(ridden.get('w448966838')! > 98 && ridden.get('w1388501060')! > 108)
+})
+
+test('No cycle route brushes a district walker', async () => {
+  const folder = new URL('../../client/src/three/life/streets/', import.meta.url)
+  const lanes = cycleRoutes().map((path) => {
+    const points = Array.from({ length: Math.ceil(path.length) }, () => new T.Vector3())
+    points.forEach((p, m) => path.sample(m, p))
+    return { ...path, points }
+  })
+  for (const file of readdirSync(folder)) {
+    const way = region.roads.find((f) => f.id === file.slice(0, -3))!
+    for (const { x, z, dx, dz } of streetCast(way, (await import(new URL(file, folder).href)).default))
+      for (const { name, bounds, points } of lanes) {
+        if (x < bounds.min.x - 99 || x > bounds.max.x + 99 || z < bounds.min.z - 99 || z > bounds.max.z + 99)
+          continue
+        const gap = Math.sqrt(Math.min(...points.map((p) => nearest(p.x, p.z, [x, z], [x + dx, z + dz]))))
+        // Half a handlebar and half a pair of shoulders, with room to pass.
+        assert.ok(gap > 0.9, name + ' passes ' + way.id + ' at ' + gap.toFixed(2))
+      }
+  }
 })
 
 test('A rider brakes for a stationary walker, then starts again without sliding the wheels', () => {

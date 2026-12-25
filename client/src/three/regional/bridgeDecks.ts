@@ -2,6 +2,8 @@ import { terrainHeight } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { length } from '../streetPlan'
+import type { Floor } from './placeFloors'
+import { rayDolbyFloors } from './rayDolbyDecks'
 import { footWidth, roadSection } from './roadSection'
 
 type Point = [number, number, number]
@@ -463,12 +465,13 @@ function connection(
   d: Point,
   rails: number,
   open = false,
-  index = 0
+  index = 0,
+  { soffit, cover = 0 }: Pick<Floor, 'soffit' | 'cover'> = {}
 ) {
   const pieces: Strip[][] = spans.get(way) ?? []
   spans.set(way, pieces)
   const parts = (pieces[index] ??= [])
-  const bottom = ([x, y, z]: Point) => (open ? y : terrainHeight(x, z)) - regionalDeckDepth
+  const bottom = ([x, y, z]: Point) => soffit ?? (open ? y : terrainHeight(x, z)) - regionalDeckDepth
   register(parts, {
     a,
     b,
@@ -477,7 +480,7 @@ function connection(
     way,
     rails,
     walks: 0,
-    cover: 0,
+    cover,
     start: 0,
     end: Math.hypot(d[0] - a[0], d[2] - a[2]),
     under: [bottom(a), bottom(b), bottom(c), bottom(d)],
@@ -587,6 +590,10 @@ function millSteps(roads: Map<string, Feature>, left: Point, right: Point) {
   connection(stairs, p, right, base(-0.96), base(0.96), 3)
 }
 
+/** Raised squares, ramps and flights in the western places. */
+export const placedFloors = rayDolbyFloors
+export const placedWays: ReadonlySet<string> = new Set(placedFloors.map((floor) => floor.way))
+
 function build() {
   const ids = new Set(
     profiles.flatMap((p) => p.lanes.flatMap((l) => [l.id, ...(l.before ?? []), ...(l.after ?? [])]))
@@ -607,11 +614,18 @@ function build() {
     'w1131980868',
     'w272542825',
     'w272542830',
+    ...placedWays,
   ])
     ids.add(id)
   const roads = new Map<string, Feature>()
   for (const way of region.roads) if (ids.has(way.id)) roads.set(way.id, way)
   for (const profile of profiles) makeDeck(roads, profile)
+  for (const { way: id, corners, rails, ...rest } of placedFloors) {
+    // Steps outside the map need no more than a tag.
+    const way = roads.get(id) ?? { id, points: [], tags: { highway: 'steps' } }
+    roads.set(id, way)
+    connection(way, ...corners, rails, false, 0, rest)
+  }
 }
 build()
 

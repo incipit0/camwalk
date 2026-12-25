@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Girton Telephone Exchange",
+      "address": "Huntingdon Road, Girton, Cambridge CB3 0LG",
+      "source": "https://www.geograph.org.uk/photo/5151517",
+      "windows": "The 3 June 2016 photograph shows the brown brick gable with one slot vent, the gabled porch with waney-edged boards and a plain blue door, the red brick patch, and the wing with a louvred blue door under a bright tiled roof. Plates on the front stay blank."
+    },
+    {
+      "name": "North-west side and rear block",
+      "source": "https://www.geograph.org.uk/photo/3536621",
+      "windows": "The 29 June 2013 photograph shows the window in the side of the hall, the tall louvred opening in the wing gable, the entrance lobby with its brick pier, and the flat rear block with white panels above dark glazing. Bollards stand at the edge of the paved apron."
+    },
+    {
+      "name": "Exchange history",
+      "source": "https://telephone-exchanges.org.uk/exchanges/cambridge-exchanges/",
+      "windows": "The exchange came into service in 1935. The date of the flat rear block is not recorded."
+    }
+  ],
+  "issues": [
+    "Wall lines follow OpenStreetMap. Ridges, eaves and flat roofs follow 1 m Environment Agency lidar with no recorded flight date.",
+    "The south-east side, the rear of the flat block and its roof plant were not seen. They repeat the visible panels, glazing and louvres.",
+    "The outline of the apron, the forecourt and the six bollards are scaled by eye from the two photographs."
+  ],
+  "lastVerified": "2026-12-25"
+}

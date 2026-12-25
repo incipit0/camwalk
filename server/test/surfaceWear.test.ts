@@ -108,7 +108,8 @@ test('Raised roads, masonry and windows share one survey while draped streets sk
   assert.equal(levels.minFilter, T.LinearFilter)
   const [region] = terrainGrids
   let next = 0
-  for (const grid of terrainGrids) {
+  // Small insets outside the centre keep the outer level.
+  for (const grid of terrainGrids.filter((g, i) => g.parent === i - 1)) {
     // The inner surveys occupy distinct columns in the same row of sheets.
     const outer = grid === region
     const left = outer ? 0 : next,

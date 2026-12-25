@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from generate import DATUM, DOWNSTREAM, GRIDS, ROOT, encode, fit_edge, relative_height
+from generate import DATUM, DOWNSTREAM, GRIDS, MOUND, POND, ROOT, encode, fit_edge, parent_plane, relative_height
 from hydro import deltas
 
 
@@ -55,6 +55,19 @@ class TerrainTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit_edge(parent, outer, (3, 4, 7, 8, 1), child)
 
+    def test_insets(self):
+        # The plane of each parent triangle, with a NW-SE diagonal.
+        plane = parent_plane(np.array([[0, 8], [4, 20]]), (5, 5), 4)
+        np.testing.assert_array_equal(plane[0], [0, 2, 4, 6, 8])
+        np.testing.assert_array_equal(plane.diagonal(), [0, 5, 10, 15, 20])
+        self.assertEqual(plane[3, 1], .25*0 + .5*4 + .25*20)
+        # Both sit on cell corners of the outer grid, clear of each other.
+        west, north, _, _, step = GRIDS[0]
+        for x0, z0, x1, z1, _ in (MOUND, POND):
+            self.assertFalse(any((x-west) % step for x in (x0, x1)) or any((z-north) % step for z in (z0, z1)))
+        survey = json.loads((ROOT / 'shared/terrainData.json').read_text(encoding='ascii'))
+        self.assertEqual([g['parent'] for g in survey['grids']], [-1, 0, 1, 2, 0, 0])
+
     def test_z64(self):
         # Covers signed deltas, continuation digits and the west-edge reset.
         heights = np.array([[20, 18, 18, 66], [3, 2, 23, 4]], dtype=np.int16)
@@ -69,8 +82,10 @@ class TerrainTests(unittest.TestCase):
             step = grid['step']
             dx, dz = np.diff(y, axis=1) / step, np.diff(y, axis=0) / step
             # Each triangle uses one east-west and one north-south edge.
-            self.assertLess(np.hypot(dx[:-1], dz[:, 1:]).max(), .70)
-            self.assertLess(np.hypot(dx[1:], dz[:, :-1]).max(), .70)
+            # The banks of the Hauser pond are steeper, but closed to walkers.
+            limit = 1.7 if (grid['x'], grid['z']) == POND[:2] else .70
+            self.assertLess(np.hypot(dx[:-1], dz[:, 1:]).max(), limit)
+            self.assertLess(np.hypot(dx[1:], dz[:, :-1]).max(), limit)
             if step == 16:
                 def ground(x, z):
                     return y[(z-grid['z'])//step, (x-grid['x'])//step]

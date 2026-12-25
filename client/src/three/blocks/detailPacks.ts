@@ -1,6 +1,7 @@
 import type { BuildingDetail } from './types'
 
-export type PackSource = { ids: string[]; load: () => Promise<BuildingDetail[]> }
+type Model = { id: string }
+export type PackSource<T extends Model = BuildingDetail> = { ids: string[]; load: () => Promise<T[]> }
 
 // Cache code, never geometry. A pack may complete after a teleport. Only
 // mounted tiles that still depend on it will be told to repaint.
@@ -10,8 +11,8 @@ export class DetailPack {
   ready = false
 
   constructor(
-    private source: PackSource,
-    private models: Map<string, BuildingDetail>
+    private source: PackSource<Model>,
+    private models: { set(id: string, model: Model): unknown }
   ) {}
 
   get key() {
@@ -47,7 +48,9 @@ export class DetailPack {
 export function detailCatalogue(
   footprints: { has(id: string): boolean },
   eager: Record<string, BuildingDetail>,
-  deferred: PackSource[]
+  deferred: PackSource[],
+  // Streets and homes that load with their tiles but have no detail of their own.
+  others: DetailPack[] = []
 ) {
   const models = new Map<string, BuildingDetail>()
   const byId = new Map<string, DetailPack>()
@@ -72,9 +75,9 @@ export function detailCatalogue(
     has: (id: string) => models.has(id) || byId.has(id),
     get: (id: string) => models.get(id),
     values: () => models.values(),
-    loadAll: () => Promise.all(packs.map((p) => p.load())),
-    tile(buildings: { id: string }[]) {
-      const needed = new Set<DetailPack>()
+    loadAll: () => Promise.all([...packs, ...others].map((p) => p.load())),
+    tile(buildings: { id: string }[], more: DetailPack[] = []) {
+      const needed = new Set(more)
       for (const { id } of buildings) {
         const pack = byId.get(id)
         if (pack) needed.add(pack)

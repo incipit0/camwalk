@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Wellbrook Way",
+      "source": "https://www.geograph.org.uk/photo/3154159",
+      "windows": "The photograph of 1 September 2012 and the operator's street views show three storeys of buff brick with red bands and quoins, coped gables with grey-green boards below a red arch, tall windows in boarded strips, French windows behind rails, and corner balconies on steel posts. The south-east end drops to two storeys.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    },
+    {
+      "name": "Garden side",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "The operator's courtyard and aerial views show the same parts, with hipped bays between the gables. The positions are scaled from these pictures.",
+      "address": "Girton Green, Wellbrook Way, Cambridge CB3 0GQ"
+    }
+  ],
+  "issues": [
+    "Heights and roof planes follow the Environment Agency 1 m LiDAR of 11 December 2019.",
+    "The mapped outline takes in the balconies. The main walls stand behind it there.",
+    "The recess beside the street, the end towards the turning circle and the north-west half of the garden side were not seen at close range. They repeat the seen parts and are estimated.",
+    "Window and balcony positions were scaled from oblique photographs and are good to about half a metre.",
+    "The solar panels follow the operator's aerial view. Their number is estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

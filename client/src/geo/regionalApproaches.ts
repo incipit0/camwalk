@@ -34,6 +34,8 @@ const regionAliases: Record<string, string[]> = {
   'The Centre for Computing History': ['Computer museum', 'Computing museum', 'Center for Computing History'],
   'The Grafton': ['Grafton Centre', 'Grafton shopping centre'],
   'West Hub': ['West Cambridge', 'West Cambridge Hub'],
+  // The laboratory moved here from the buildings south of it in 2025.
+  'Ray Dolby Centre': ['Cavendish Laboratory', 'Cavendish Lab'],
   'University of Cambridge Sports Centre': ['University Sports Centre', 'Cambridge University Sports Centre'],
 }
 const regionalStops = new Map<string, Viewpoint>(

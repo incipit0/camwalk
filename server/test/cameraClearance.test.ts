@@ -16,7 +16,8 @@ import { cityCollision } from '../../client/src/three/CitySurface'
 import { till } from '../../client/src/three/life/puntDeck'
 import { axisHeight, standingEyeHeight } from '../../client/src/three/motor'
 import { probeFloor } from '../../client/src/three/navigation'
-import { bridges } from '../../client/src/three/streetPlan'
+import { overhead } from '../../client/src/three/regional/openings'
+import { bridges, streetClear } from '../../client/src/three/streetPlan'
 
 function puntArm(yaw: number, pitch: number, low: number) {
   const forward = new Vector3(0, 0, -1).applyEuler(new Euler(pitch, yaw, 0, 'YXZ'))
@@ -139,4 +140,34 @@ test('The camera stays clear of sloping ground, cantilevers and long building wa
   assert.ok(wall && wall.timeOfImpact > 0.8)
   const reach = sweepCamera(world, R, origin, arm, ball)
   assert.ok(reach > 0.7 && (wall.timeOfImpact - reach) * arm.length() >= cameraRadius)
+})
+
+test('The camera stays out of the zinc canopy over the Maxwell Centre doors', async (t) => {
+  await R.init()
+  const world = new R.World({ x: 0, y: -20, z: 0 })
+  t.after(() => world.free())
+  cityCollision().attach(world, R)
+  world.step()
+  const ball = new R.Ball(cameraRadius)
+  // The north and south ends of the canopy, each with a cheek hanging from it.
+  const ends = overhead.slice(-2)
+  let shortened = 0
+  for (const { roof, low, high } of ends) {
+    const [x, z] = [0, 1].map((i) => roof.reduce((sum, p) => sum + p[i] / 4, 0))
+    for (let i = 0; i < 24; i++) {
+      const yaw = (i * Math.PI) / 12,
+        forward = new Vector3(0, 0, -1).applyEuler(new Euler(-0.3, yaw, 0, 'YXZ')),
+        arm = cameraArm(new Vector3(), forward)
+      // Stand where the full arm would end inside the cheek.
+      const eye = new Vector3(x, 0, z).sub(arm)
+      const floor = probeFloor(world, R, eye.x, eye.z)
+      if (!floor || !streetClear(eye.x, eye.z, 0.3)) continue
+      eye.y = floor.y + standingEyeHeight
+      const end = eye.y + arm.y
+      if (end < low || end > high) continue
+      assert.ok(sweepCamera(world, R, eye, arm, ball) < 0.99, 'Inside the cheek from ' + [eye.x, eye.z])
+      shortened++
+    }
+  }
+  assert.ok(shortened > 5, 'Tried ' + shortened + ' views')
 })

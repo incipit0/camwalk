@@ -1,4 +1,6 @@
+import { region } from '../../geo/region'
 import type { Kit } from '../kit'
+import { threshold } from '../regional/placeParts'
 import { panel, reveal, sheet, type Point } from '../regional/westCambridgeLabs'
 import type { BuildingDetail, Elevation } from './types'
 import { near } from './regionalDetails'
@@ -25,6 +27,7 @@ const zinc = 'metal:#777375',
   floor = 4.26,
   sill = 1.79,
   portal = 11.9
+const site = region.buildings.find((b) => b.id === 'w390253291')!
 
 // The surveyed rear steps out twice. Project each point back onto the
 // west axis so the same barrel closes over all eight walls.
@@ -123,13 +126,15 @@ function column(k: Kit, x: number, z: number, height: number, base = 0) {
   k.cyl(x, height - 0.135, z, 0.078, 0.078, 0.282, pale, 10)
 }
 
-function stair(k: Kit, x: number, side: number, head: Height) {
+function stair(k: Kit, x: number, side: number, head: Height, foot = 0) {
   const w = 4.938,
     top = Math.min(head(x - w / 2), head(x + w / 2)) - 0.118
-  k.box(x, top / 2, 0.303, w, top, 0.626, charcoal)
-  courses(k, x - w / 2, x + w / 2, 0.037, top, 0.62)
+  k.box(x, (top + foot) / 2, 0.303, w, top - foot, 0.626, charcoal)
+  courses(k, x - w / 2, x + w / 2, foot + 0.037, top, 0.62)
   for (const s of [-1, 1])
-    k.at(x + (s * w) / 2, 0, 0.308, (s * Math.PI) / 2, () => courses(k, -0.306, 0.306, 0.023, top, 0.004))
+    k.at(x + (s * w) / 2, 0, 0.308, (s * Math.PI) / 2, () =>
+      courses(k, -0.306, 0.306, foot + 0.023, top, 0.004)
+    )
   for (const y of [3.659, 7.919, 12.179])
     reveal(k, x + side * 1.054, y, 0.652, 1.716, 1.134, 0.157, mullion, 'glass:#506570')
   panel(k, x, top - 1.338, 0.654, 3.637, 0.868, mullion)
@@ -319,7 +324,7 @@ function jamb(k: Kit, x: number) {
   courses(k, left, right, 2.852, 3.971, nose)
 }
 
-function lobby(k: Kit, l: number, r: number, head: Height) {
+function lobby(k: Kit, l: number, r: number, head: Height, step: number) {
   for (let i = 0; i < 7; i++) {
     const a = l + ((r - l) * i) / 7,
       b = l + ((r - l) * (i + 1)) / 7
@@ -340,6 +345,10 @@ function lobby(k: Kit, l: number, r: number, head: Height) {
   for (const y of [3.987, 5.513, 9.776, 11.127, 13.592, 14.867])
     k.box((l + r) / 2, y, 0.123, r - l, 0.061, 0.101, mullion)
   for (const a of [4.408, 14.72]) column(k, a, 0.232, head(a))
+  k.at(0, step, 0, 0, () => doorway(k))
+}
+
+function doorway(k: Kit) {
   // Keep the original ramp, threshold and midpoint. The angled zinc
   // returns of the canopy frame a narrow, dark glass lobby.
   const x = portal
@@ -369,7 +378,6 @@ function lobby(k: Kit, l: number, r: number, head: Height) {
     pixelsPerMetre: 390,
     border: false,
   })
-  k.box(x, -0.071, 3.26, 6.93, 0.078, 6.57, 'flags:#cac5bf')
 }
 
 // The south elevation has two suspended meeting rooms clad in silver
@@ -458,7 +466,7 @@ function pod(k: Kit, left: number, right: number, head: Height, end: boolean) {
   else k.at(right, 0, 0.539, Math.PI / 2, () => reveal(k, 0, 9.447, 0.045, 0.822, 3.739, 0.061, zinc, glass))
 }
 
-function garden(k: Kit, w: number, head: Height) {
+function garden(k: Kit, w: number, head: Height, ground: (x: number) => number) {
   const l = 19.16 - w / 2,
     r = w / 2,
     x = (l + r) / 2
@@ -485,14 +493,15 @@ function garden(k: Kit, w: number, head: Height) {
   // Keep feet against the mapped wall. Only the upper gallery columns
   // sit out at the balustrade, directly under a cantilevered room.
   for (const a of [l + 1.567, l + 8.206, l + 13.173, r - 5.51, r - 0.611]) {
-    k.cyl(a, 1.551, 0.172, 0.11, 0.11, 3.122, pale, 10)
+    const foot = Math.min(0, ground(a)) - 0.05
+    k.cyl(a, (3.112 + foot) / 2, 0.172, 0.11, 0.11, 3.112 - foot, pale, 10)
     k.cyl(a, 5.239, 1.217, 0.11, 0.11, 3.613, pale, 10)
   }
   pod(k, l + 0.693, l + 14.216, head, false)
   pod(k, r - 7.047, r + 1.528, head, true)
 }
 
-function service(k: Kit, w: number, head: Height) {
+function service(k: Kit, w: number, head: Height, step: number) {
   // Preserve the rear door at the centre of this wall. Only this opening
   // is the 920 mm automatic leaf in the access guide.
   for (let j = 0; j < 11; j++) {
@@ -526,6 +535,10 @@ function service(k: Kit, w: number, head: Height) {
     panel(k, x, 1.683, 0.245, 1.898, 1.576, mullion)
     for (let i = 0; i < 13; i++) panel(k, x, 0.943 + i * 0.12, 0.26, 1.78, 0.041, zinc)
   }
+  k.at(0, step, 0, 0, () => rearDoor(k))
+}
+
+function rearDoor(k: Kit) {
   k.box(0, 2.776, 0.576, 3.31, 0.192, 1.32, '#b4b0a9')
   for (let i = 0; i < 4; i++) panel(k, 0, 2.702 + 0.049 * i, 1.243, 3.297, 0.029, charcoal)
   panel(k, 0, 1.321, 0.149, 2.908, 2.642, 'glass:#38484b')
@@ -560,7 +573,7 @@ const model: BuildingDetail = {
       ribbon(k, -w / 2, -1.219, head, true)
       spectrum(k, -w / 2, head)
       stair(k, 1.25, 1, head)
-      lobby(k, 6.922, w / 2, head)
+      lobby(k, 6.922, w / 2, head, threshold(k, site, face, portal))
     } else if (near(a, -1757.6, -710.7)) {
       ribbon(k, -w / 2, w / 2, head, false)
       for (let i = 0; i < 7; i++) {
@@ -568,14 +581,15 @@ const model: BuildingDetail = {
         k.cyl(x, 0.612, 0.161, 0.116, 0.116, 1.258, pale, 10)
         column(k, x, 0.478, head(x, 0.478), sill + 2 * floor + 0.329)
       }
-    } else if (near(a, -1813, -690.3)) garden(k, w, head)
+    } else if (near(a, -1813, -690.3)) garden(k, w, head, (x) => threshold(k, site, face, x))
     else if (near(a, -1766.8, -675.2)) {
-      stair(k, 3.789, -1, head)
+      const foot = Math.min(0, threshold(k, site, face, 3.789)) - 0.05
+      stair(k, 3.789, -1, head, foot)
       panel(k, -4.782, 3.485, 0.024, 5.639, 6.916, glass)
-      column(k, -1.422, 0.178, head(-1.422, 0.178))
+      column(k, -1.422, 0.178, head(-1.422, 0.178), foot)
       k.box(-4.765, 3.328, 0.623, 5.677, 0.471, 1.298, charcoal)
       for (let i = 0; i < 4; i++) k.box(-7.5 + 1.476 * i, 3.526, 0.081, 0.078, 7.071, 0.133, mullion)
-    } else if (near(a, -1760.3, -689.3)) service(k, w, head)
+    } else if (near(a, -1760.3, -689.3)) service(k, w, head, threshold(k, site, face, 0))
     else courses(k, -w / 2, w / 2, 0.008, Math.min(head(-w / 2), head(w / 2)) - 0.073, 0.019)
     return true
   },

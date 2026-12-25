@@ -19,6 +19,8 @@ const steel = 'metal:#97a2a6',
   cable = 'metal:#545b5f',
   canvas = '#f7f7f3',
   base = 0.054,
+  // The survey rises by 0.2 m under the western bays. Keep the paving above it.
+  lift = 0.2,
   neck = 5.08,
   depth = 5.015,
   rim = 0.38
@@ -286,35 +288,39 @@ function racks(k: Kit, step: number) {
   }
 }
 
+function canopies(k: Kit, w: number) {
+  const step = (w - 0.418) / 6,
+    sides = profiles(step)
+  for (let i = 0; i < 6; i++)
+    for (let row = 0; row < 2; row++)
+      k.at((i - 2.5) * step, 0, -0.15 - (row + 0.5) * depth, 0, () => sail(k, i, row, sides))
+  for (let i = 0; i <= 6; i++) {
+    const x = (i - 3) * step
+    for (const s of [-1, 1]) {
+      const z = -0.15 - depth + s * depth
+      const foot = x * (i === 0 || i === 6 ? 0.962 : 1)
+      k.rod(foot, base, z - s * 0.684, x, 2.414, z, 0.058, steel)
+      k.rod(x, 2.307, z, foot, base, z, 0.012, cable)
+      k.box(x, 2.312, z, 0.197, 0.096, 0.112, grey)
+    }
+    const z = -0.15 - depth
+    if (i === 0 || i === 6) k.rod(x * 0.959, base, z, x, 2.404, z, 0.058, steel)
+  }
+  racks(k, step)
+}
+
 const model: BuildingDetail = {
   id: 'w1104719928',
   name: 'William Gates Building cycle park',
   view: [-1804, -743, -1796.6, -758, 2.85],
-  eaves: 0.054,
+  eaves: base + lift,
   roofRise: 0,
   wall: 'stone:#766e68',
   roof: 'pavers:#c4bdb3',
   facade(k, { a, w }) {
-    k.box(0, 0.075, -0.093, w, 0.08, 0.183, 'stone:#938f86')
+    k.box(0, 0.075 + lift, -0.093, w, 0.08, 0.183, 'stone:#938f86')
     if (!near(a, -1787.5, -790.8)) return true
-    const step = (w - 0.418) / 6,
-      sides = profiles(step)
-    for (let i = 0; i < 6; i++)
-      for (let row = 0; row < 2; row++)
-        k.at((i - 2.5) * step, 0, -0.15 - (row + 0.5) * depth, 0, () => sail(k, i, row, sides))
-    for (let i = 0; i <= 6; i++) {
-      const x = (i - 3) * step
-      for (const s of [-1, 1]) {
-        const z = -0.15 - depth + s * depth
-        const foot = x * (i === 0 || i === 6 ? 0.962 : 1)
-        k.rod(foot, base, z - s * 0.684, x, 2.414, z, 0.058, steel)
-        k.rod(x, 2.307, z, foot, base, z, 0.012, cable)
-        k.box(x, 2.312, z, 0.197, 0.096, 0.112, grey)
-      }
-      const z = -0.15 - depth
-      if (i === 0 || i === 6) k.rod(x * 0.959, base, z, x, 2.404, z, 0.058, steel)
-    }
-    racks(k, step)
+    k.at(0, lift, 0, 0, () => canopies(k, w))
     return true
   },
 }

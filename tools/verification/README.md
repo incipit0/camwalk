@@ -87,7 +87,7 @@ npm run verify:geometry -- --core --compare "test-results/geometry/<core-timesta
 
 The core check uses the game's 285 m district radius at King's Parade, Market Square, Trinity Street, Sidney Street, Trumpington Street and Downing Street. It measures the building batches in `Architecture.ts` with standard roofs. Standalone landmarks, photographic overlays, ground, actors and other separate models are outside this count. The regional check uses each regional chunk's distance filter, so it sees very little of central King's Parade.
 
-Meshes include signs and instanced batches. Instances count individual copies within those batches. Triangles include every copy before camera culling. Use these counts to spot changes in scene complexity. Frame rate, texture memory and actual draw calls require separate profiling. The command fails on an empty site, invalid triangle count or non-finite mesh attributes or transforms.
+Meshes include signs and instanced batches. Instances count individual copies within those batches. Triangles include every copy before camera culling. Trees stream by themselves, so their number, meshes and triangles have separate columns, which older reports lack. Use these counts to spot changes in scene complexity. Frame rate, texture memory and actual draw calls require separate profiling. The command fails on an empty site, invalid triangle count or non-finite mesh attributes or transforms.
 
 Regional baseline measured on `39c1414` with a clean client and shared layer.
 

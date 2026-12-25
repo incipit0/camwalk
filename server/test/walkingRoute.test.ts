@@ -80,6 +80,14 @@ test('The directory contains real landmarks and omits invented venues and activi
   assert.match(resolveWaypoint('punting')?.name ?? '', /Mill Lane/)
 })
 
+test('Search leads to the present Cavendish Laboratory, then to the old building', () => {
+  for (const name of ['Cavendish Laboratory', 'Cavendish Lab']) {
+    assert.equal(resolveWaypoint(name)?.name, 'Ray Dolby Centre', name)
+    assert.equal(searchWaypoints(name)[1]?.name, 'Old Cavendish Laboratory', name)
+  }
+  assert.equal(resolveWaypoint('Old Cavendish')?.name, 'Old Cavendish Laboratory')
+})
+
 test('A clicked waypoint maps back to the same street position after pan and zoom', () => {
   for (const scale of [0.4, 1.4, 7]) {
     const v = { x: 52, z: 112, scale, width: 835, height: 630 }

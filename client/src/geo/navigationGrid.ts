@@ -2,6 +2,7 @@ import { cityBounds, terrainHeight, withinCity } from '@camwalk/shared'
 import type { Vec2 } from './index'
 import { nearest, streetClear } from '../three/streetPlan'
 import { streetObstacles } from '../three/fixtures'
+import { placedFloors } from '../three/regional/bridgeDecks'
 import { bridgeRoutes, deck, directions, guard, raised, tracks, underneath, slender } from './bridgeRoutes'
 import { regionalFloor } from '../three/walkHeight'
 import { axisHeight } from '../three/motor'
@@ -35,11 +36,42 @@ const blocked = 64,
 const edges = directions.map(([dx, dz]) => dx + dz * width)
 // Each diagonal needs two of the preceding cardinal steps to be open.
 const diagonalMasks = [0b0101, 0b0110, 0b1001, 0b1010]
+// Racks stand below the raised squares and seats on top of them, so the two
+// levels of these few tiles need separate costs. Below a road bridge they agree.
+const stacked = new Set(
+  placedFloors.flatMap(({ corners }) => {
+    const [xs, zs] = [0, 2].map((axis) => corners.map((p) => Math.floor(cell(p[axis]) / side)))
+    const ids: number[] = []
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z++)
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x++) ids.push(z * cols + x)
+    return ids
+  })
+)
+const rails = placedFloors.flatMap(({ corners: [a, b, c, d], rails }) =>
+  [
+    [a, d],
+    [b, c],
+    [a, b],
+  ].filter((_, i) => rails & (1 << i))
+)
+/** Whether a rail of a raised square stands between two points at this level. */
+function railBetween([x, z]: Vec2, [u, v]: Vec2, level: number) {
+  const left = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) =>
+    (qx - px) * (rz - pz) > (qz - pz) * (rx - px)
+  return rails.some(
+    ([[ax, ay, az], [bx, by, bz]]) =>
+      Math.max(ay, by) > level - 1.1 &&
+      Math.min(ay, by) < level + 2 * axisHeight &&
+      left(x, z, u, v, ax, az) !== left(x, z, u, v, bx, bz) &&
+      left(ax, az, bx, bz, x, z) !== left(ax, az, bx, bz, u, v)
+  )
+}
 type Scratch = { prev: Int8Array; score: Int32Array; costs: Uint8Array; levels?: Uint16Array }
 const maxScore = 2147483647
 
 export function navigationGrid() {
   const tiles: Uint8Array[] = new Array(cols * rows)
+  const lowerTiles = new Map<number, Uint8Array>()
   const centres = new Map<number, Vec2>()
   const levels = bridgeRoutes(side, cols, step, cell, world, centres)
   const point = (i: number): Vec2 => centres.get(i) ?? [xAt(i), zAt(i)]
@@ -108,7 +140,12 @@ export function navigationGrid() {
       for (const line of strokes) paint(page, n, line)
       pending[n] = undefined
     }
+    if (stacked.has(n)) lowerTiles.set(n, page.slice())
     return page
+  }
+  function costsAt(n: number, lower: boolean) {
+    const page = cells(n)
+    return (lower && lowerTiles.get(n)) || page
   }
   // Prefer mapped streets over shortcuts across lawns and open yards.
   function stroke(points: Vec2[], r: number, obstacle = false, passage: Stroke['passage'] = false) {
@@ -124,15 +161,38 @@ export function navigationGrid() {
       for (let z = top; z <= bottom; z++)
         for (let x = lo; x <= hi; x++) {
           const n = z * cols + x
-          if (tiles[n]) paint(tiles[n], n, line)
-          else (pending[n] ??= []).push(line)
+          if (tiles[n]) {
+            paint(tiles[n], n, line)
+            const lower = lowerTiles.get(n)
+            if (lower) paint(lower, n, line)
+          } else (pending[n] ??= []).push(line)
         }
     }
+  }
+  // Check the floor that this node stands on. A walker in a narrow lane keeps
+  // to its middle, which can be clear although the grid point is not. Steps
+  // between benches or racks are open too, once openStep has traced them.
+  const tight = new Set<number>()
+  const clearAt = (x: number, z: number, r: number, lower: boolean) =>
+    streetClear(x, z, r, false, (lower ? undefined : regionalFloor(x, z)) ?? terrainHeight(x, z))
+  function stackedClear(id: number) {
+    const lower = id >= count,
+      base = lower ? id - count : id
+    const flags = levels(tile(base))?.[index(base)] ?? 0
+    const lane = !lower && flags & slender ? centres.get(base) : undefined
+    const [x, z] = lane ?? [xAt(base), zAt(base)]
+    if (!clearAt(x, z, 0.49, lower)) return false
+    if (!lane && !clearAt(x, z, 0.75, lower)) tight.add(id)
+    return true
   }
   const cellCost = (id: number, page: Uint8Array, j: number) => {
     if (page[j] < checked) {
       const fit = narrow.get(id)
-      const clear = !!fit || streetClear(xAt(id), zAt(id), fit === null ? 0.49 : 0.75)
+      const clear =
+        !!fit ||
+        (stacked.has(tile(id % count))
+          ? stackedClear(id)
+          : streetClear(xAt(id), zAt(id), fit === null ? 0.49 : 0.75))
       page[j] = clear ? page[j] | checked : blocked
     }
     // A blocked cell has no cost bits. All other cells cost 10, 14 or 19.
@@ -141,6 +201,7 @@ export function navigationGrid() {
   function clearLanding(id: number) {
     const fit = narrow.get(id)
     if (fit === undefined) return true
+    if (!fit && stacked.has(tile(id % count))) return clearAt(xAt(id), zAt(id), 0.55, id >= count)
     return fit ? streetClear(...fit, 0.55) : streetClear(xAt(id), zAt(id), 0.55)
   }
   function snap([x, z]: Vec2, landing = false, feet?: number) {
@@ -181,7 +242,8 @@ export function navigationGrid() {
             if (pinnedDeck !== undefined && Math.abs(terrainHeight(xAt(id), zAt(id)) - level) >= 2 * axisHeight)
               continue
           }
-          if (cellCost(id, cells(n), k) && (!landing || clearLanding(id))) {
+          if (stacked.has(n) && railBetween([x, z], point(id), level)) continue
+          if (cellCost(id, costsAt(n, id >= count), k) && (!landing || clearLanding(id))) {
             min = d
             best = id
           }
@@ -189,14 +251,20 @@ export function navigationGrid() {
     return best
   }
   function openDiagonal(a: number, b: number) {
-    if (!narrow.has(a) || !narrow.has(b)) return false
+    return narrow.has(a) && narrow.has(b) && openStep(a, b, (x, z) => streetClear(x, z, 0.47))
+  }
+  const clearStep = (a: number, b: number) =>
+    openStep(a, b, (x, z) => clearAt(x, z, 0.47, a >= count && b >= count))
+  // Between the corners of two benches, neither cardinal neighbour is free.
+  const openCorner = (a: number, b: number) => stacked.has(tile(a % count)) && clearStep(a, b)
+  function openStep(a: number, b: number, clear: (x: number, z: number) => boolean) {
     const [x, z] = point(a),
       [u, v] = point(b)
     for (let i = 1; i < 9; i++) {
       const X = x + ((u - x) * i) / 9,
         Z = z + ((v - z) * i) / 9
       if (
-        !streetClear(X, Z, 0.47) ||
+        !clear(X, Z) ||
         streetObstacles.some(
           (f) => Math.abs(X - f.pos[0]) < f.r + 0.46 && Math.hypot(X - f.pos[0], Z - f.pos[1]) < f.r + 0.46
         )
@@ -229,7 +297,7 @@ export function navigationGrid() {
       // Lower nodes have independent scores and predecessors but share
       // the map and obstacle masks of the same 76.8 m square.
       const physical = id >= count ? n - cols * rows : n
-      const costs = cells(physical)
+      const costs = costsAt(physical, id >= count)
       const buffer = scratch[used] ?? { prev: new Int8Array(area), score: new Int32Array(area), costs }
       buffer.costs = costs
       buffer.levels = levels(physical)
@@ -343,6 +411,7 @@ export function navigationGrid() {
             }
             const cost = cellCost(to, neighbour.costs, k)
             if (!cost) continue
+            if (tight.size && (tight.has(id) || tight.has(to)) && !clearStep(id, to)) continue
             // A settled cardinal still counts as open for the diagonals.
             if (dir < 4) open |= 1 << dir
             const other = neighbour.score[k] !== maxScore && Boolean(neighbour.prev[k] & 8) !== reverse
@@ -352,7 +421,8 @@ export function navigationGrid() {
               const needed = diagonalMasks[dir - 4]
               const passage =
                 !lower && to < count && Boolean(here & there & deck) && Boolean((here | there) & slender)
-              if ((open & needed) !== needed && !passage && !openDiagonal(id, to)) continue
+              if ((open & needed) !== needed && !passage && !openDiagonal(id, to) && !openCorner(id, to))
+                continue
             }
             if (other) return reverse ? join(to, id) : join(id, to)
             const bend = id !== origin && prev[j] % 8 !== dir ? 2 : 0

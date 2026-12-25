@@ -2,11 +2,13 @@
 // Derive dropped sections at skew junctions and beside parallel carriageways.
 // The decimetre road layer simplifies long spans, so comparing only mapped
 // nodes can leave a kerb across a lane. Sample each side independently.
+// Cycle tracks that a place has surveyed also need a dropped kerb.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import type { Feature, Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
-import { nearest, roadWidth, streetAxes } from '../../client/src/three/streetPlan'
+import { mouths, placeWays, unraised } from '../../client/src/three/regional/places'
+import { length, nearest, roadWidth, streetAxes } from '../../client/src/three/streetPlan'
 import {
   clearance,
   footWidth,
@@ -17,19 +19,28 @@ import {
 } from '../../client/src/three/regional/roadSection'
 
 type Arm = { f: Feature; a: Vec2; b: Vec2; radius: number }
+const track = ({ id, tags }: Feature) => tags.highway === 'cycleway' && placeWays.has(id)
+/** A track beside a road shares its pavement. Only one that runs across it needs a drop. */
+const across = ({ f, a, b }: Arm, [x, z]: Vec2, [X, Z]: Vec2) =>
+  !track(f) ||
+  Math.abs((b[0] - a[0]) * (X - x) + (b[1] - a[1]) * (Z - z)) < 0.87 * length(a, b) * Math.hypot(X - x, Z - z)
+/** Extra reach of a street beside a side street, where its lanes were surveyed. */
+const extra = (street: Feature, side?: Feature) =>
+  unraised.has(street.id) ? (side ? (mouths.get(side.id) ?? 0) : Math.max(0, ...mouths.values())) : 0
 const index = new Map<number, Arm[]>()
 const cell = (x: number) => Math.floor(x / 24)
 const key = (x: number, z: number) => x * 4096 + z
 for (const f of [...region.roads, ...streetAxes]) {
-  if (!streets.has(f.tags.highway) && f.tags.highway !== 'service') continue
+  if (!streets.has(f.tags.highway) && f.tags.highway !== 'service' && !track(f)) continue
   if (f.tags.tunnel === 'yes' || (f.tags.bridge && f.tags.bridge !== 'no')) continue
   const radius = roadWidth(f) / 2
   for (let i = 1; i < f.points.length; i++) {
     const a = f.points[i - 1],
       b = f.points[i]
     const arm = { f, a, b, radius }
-    for (let x = cell(Math.min(a[0], b[0]) - radius - 1); x <= cell(Math.max(a[0], b[0]) + radius + 1); x++)
-      for (let z = cell(Math.min(a[1], b[1]) - radius - 1); z <= cell(Math.max(a[1], b[1]) + radius + 1); z++) {
+    const near = radius + extra(f) + 1
+    for (let x = cell(Math.min(a[0], b[0]) - near); x <= cell(Math.max(a[0], b[0]) + near); x++)
+      for (let z = cell(Math.min(a[1], b[1]) - near); z <= cell(Math.max(a[1], b[1]) + near); z++) {
         const id = key(x, z)
         const bin = index.get(id)
         if (bin) bin.push(arm)
@@ -58,7 +69,10 @@ for (const [f, { stations, cuts, before, after }] of profiles) {
         if (
           !roads ||
           !roads.some(
-            ({ f: g, a, b, radius }) => g !== f && nearest(x, z, a, b) < (radius + width / 2 - 0.15) ** 2
+            (arm) =>
+              arm.f !== f &&
+              across(arm, f.points[i], f.points[i + 1]) &&
+              nearest(x, z, arm.a, arm.b) < (arm.radius + extra(arm.f, f) + width / 2 - 0.15) ** 2
           )
         )
           continue
