@@ -1126,12 +1126,14 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       return depths[0] + (depths[2] - depths[0]) * f
     }
     const skirt = 0.27
-    function pave(from: number, to: number) {
+    // Beyond the boundary the paving crosses a verge which is part of the street.
+    const verge = Math.max(0, (options.footway ?? boundary(way)) - (options.crossing ?? Infinity))
+    function pave(from: number, to: number, back = -0.02) {
       paving.push([
-        [from, -line(from) - skirt],
-        [to, -line(to) - skirt],
-        [to, -0.02],
-        [from, -0.02],
+        [from, -line(from) - skirt - verge],
+        [to, -line(to) - skirt - verge],
+        [to, back],
+        [from, back],
       ])
     }
     // Side drives need a car's width up to the plot line, or a path beside it.
@@ -1163,6 +1165,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       gates.push([from, Math.min(right - 0.15, from + 3)])
     } else gates.push(path)
     for (const g of gates) pave(...g)
+    if (verge)
+      for (const { at, wing } of options.add ?? [])
+        if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
 
     const edging: ItemKind | undefined = garden === 'open' ? undefined : garden
     const height = (k: ItemKind) =>

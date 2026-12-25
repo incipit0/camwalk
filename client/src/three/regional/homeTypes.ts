@@ -192,6 +192,11 @@ export type HomeOptions = {
   bins?: boolean
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
+  /**
+   * From the road axis to the back of the footway, where a verge lies between the two. Paths and
+   * drives run on over the verge, and so does a drive to each garage added in front of the house.
+   */
+  crossing?: number
   /** Street in front of the home, where it differs from the study. Any way of that name will do. */
   road?: string
 }
