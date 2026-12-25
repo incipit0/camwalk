@@ -132,30 +132,20 @@ function front(k: Kit, w: number) {
   k.box(at(5.08), 1.12, 0.03, 0.1, 0.12, 0.02, '#e9e4d4')
 }
 
-// The board carries the club name in the view of 2017.
+// The pale blue board of 2023. Its small first and last lines cannot be read.
 function signed(k: Kit, w: number) {
   boarded(k, w, foot, eaves, paint, lap)
   const at = (x: number) => x - w / 2
-  k.box(at(0.62), 1.72, 0.03, 0.82, 0.6, 0.03, '#f3f1ea')
-  const lines = ['CITY OF', 'CAMBRIDGE', 'BOWLS', 'CLUB']
-  lines.forEach((text, i) =>
-    k.sign(
-      at([0.56, 0.62, 0.53, 0.72][i]),
-      1.93 - i * 0.14,
-      0.048,
-      text.length * 0.077,
-      0.125,
-      text,
-      'transparent',
-      '#9c2b2f',
-      0,
-      {
-        font: 'Arial, sans-serif',
-        weight: 800,
-        pixelsPerMetre: 900,
-      }
-    )
-  )
+  k.box(at(0.66), 1.7, 0.03, 0.78, 0.68, 0.03, '#b7d2d2')
+  for (const [text, y, w, h] of [
+    ['CITY OF CAMBRIDGE', 1.755, 0.68, 0.085],
+    ['BOWLS CLUB', 1.6, 0.6, 0.125],
+  ] as const)
+    k.sign(at(0.66), y, 0.048, w, h, text, 'transparent', '#22343f', 0, {
+      font: 'Arial, sans-serif',
+      weight: 800,
+      pixelsPerMetre: 900,
+    })
   // Six high windows over plain boards mark the lobby in the second half.
   const from = 2.52,
     to = 5.08,

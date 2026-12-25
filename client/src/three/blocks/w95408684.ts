@@ -2,11 +2,14 @@ import type { Kit } from '../kit'
 import { creeper, onWall, pitch, wall, type Point2, type Point3 } from '../regional/emmanuelPlanes'
 import type { BuildingDetail } from './types'
 
-// Table Tennis Room, in the boundary of the Fellows’ Garden. The college site
-// says that part of the walled tennis court of the early 17th century survives
-// here, with a table tennis room and a garden store. No photograph was found.
-// Heights of 3.0 to 3.2 m and the two open yards follow the airborne survey.
-// The brick, tiles, coping, door and roof lights are all estimates.
+// Table Tennis Room, in the boundary of the Fellows’ Garden. A search excerpt
+// from the college site, seen on 25 December 2026, says that part of a walled
+// tennis court of the early 17th century survives here, with a table tennis
+// room and a garden store. The page itself, /about/discover, returned an error,
+// so that history is unconfirmed. No photograph was found either.
+// Heights of 3.0 to 3.2 m and the two open yards follow the airborne survey,
+// https://environment.data.gov.uk/survey. The whole appearance is an estimate:
+// brick, tiles, coping, door, roof lights and creeper.
 const brick = 'stock:#dc9f83',
   coping = 'stone:#a59a89',
   tiles = 'slate:#c0a48f',

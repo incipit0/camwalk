@@ -181,7 +181,7 @@ test('The tennis room and pavilion follow every mapped corner', () => {
   // The slate roof gets steeper from the eaves to the ridge.
   const slopes = sweepLine.slice(1).map(([out, y], i) => (y - sweepLine[i][1]) / (sweepLine[i][0] - out))
   for (let i = 1; i < slopes.length; i++) assert.ok(slopes[i] > slopes[i - 1] * 1.4)
-  assert.deepEqual(record(bowls, 'building').signs, ['CITY OF', 'CAMBRIDGE', 'BOWLS', 'CLUB'])
+  assert.deepEqual(record(bowls, 'building').signs, ['CITY OF CAMBRIDGE', 'BOWLS CLUB'])
 })
 const tennisRing = siteOf('w95408684').points,
   bowlsRing = siteOf('w1541291997').points

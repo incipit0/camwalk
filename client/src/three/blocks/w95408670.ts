@@ -9,6 +9,7 @@ import {
   wall,
   type Point2,
 } from '../regional/emmanuelPlanes'
+import { stonework } from '../regional/emmanuelStone'
 import type { BuildingDetail } from './types'
 
 // The Master’s Lodge, Emmanuel College. Tom Hancock with John S. L. Edwards,
@@ -16,9 +17,10 @@ import type { BuildingDetail } from './types'
 // its west corner. The 2017 view has the frame and podium painted white.
 // https://www.geograph.org.uk/photo/5553483 (18 September 2017, porch and steps)
 // https://cambridge2000.com/cambridge2000/html/0009/P9122515.html (12 September 2000)
-// https://ukmoho.co.uk/2022/02/16/6461/
+// https://www.geograph.org.uk/photo/7018257 (13 November 2021, south-west side and brick)
+// https://www.ukmoho.co.uk/html/building/6461.html
 // The garden front and the returns to the Fellows’ Garden have no photograph.
-const brick = 'stock:#dfb997',
+const brick = 'stock:#ab9690',
   white = '#e8e6de',
   concrete = 'portland:#e6dcc6',
   lead = 'metal:#8b9094',
@@ -209,9 +211,9 @@ function garage(k: Kit) {
     [store[2], store[3]],
   ]
   for (const [a, b] of garden) {
-    wall(k, a, b, -0.45, 2.12, 'rubble:#f6e8c9')
+    wall(stonework(k), a, b, -0.45, 2.12, 'rubble:#d3cfc8')
     onWall(k, a, b, (w) => {
-      k.box(0, 2.19, -0.1, w + 0.02, 0.14, 0.26, 'brick:#a5604b')
+      k.box(0, 2.19, -0.1, w + 0.02, 0.14, 0.26, 'stock:#b89a8e')
       k.box(0, 2.56, -0.14, w, 0.62, 0.03, glass)
       const n = Math.max(1, Math.round(w / 0.8))
       for (let i = 0; i <= n; i++) k.box(w * (i / n - 0.5), 2.56, -0.1, 0.05, 0.62, 0.07, joinery)
@@ -298,13 +300,14 @@ function garage(k: Kit) {
 }
 
 // No photograph shows these sides. Repeat the brick, the pale band and plain
-// white windows. Buttresses follow the description quoted on ukmoho.co.uk.
+// white windows. Buttresses follow the description quoted on the UK Modern House site.
 function gardenSides(k: Kit) {
   onWall(k, [0.22, 9.62], [18.3, 9.62], (w) => {
     const n = 6
     for (let i = 0; i <= n; i++) k.box(w * (i / n - 0.5) * 0.972, 2.1, 0.1, 0.46, 5.1, 0.44, brick)
     for (let i = 0; i < n; i++) pane(k, w * ((i + 0.5) / n - 0.5) * 0.972, 2.72, 2.42, 3.1, 1)
-    k.box(0, 0.45, 0.02, w, 1.5, 0.12, white)
+    // Stop the plinth inside the two end buttresses.
+    k.box(0, 0.45, 0.02, w * 0.972, 1.5, 0.12, white)
   })
   onWall(k, [8.1, 9.6], [18.1, 9.6], (w) => {
     for (let i = 0; i < 4; i++) pane(k, w * ((i + 0.5) / 4 - 0.5), 6.45, 1.5, 1.3, 1)
