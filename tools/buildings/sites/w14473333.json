@@ -1,0 +1,29 @@
+{
+  "frontages": [
+    {
+      "name": "Mott Building",
+      "address": "Old Cavendish Laboratory, J J Thomson Avenue, Cambridge CB3 0HE",
+      "source": "https://www.em.admin.cam.ac.uk/what-we-do/developing-our-estate/demolition-cavendish-ii",
+      "windows": "The University’s picture of the east side, put online in February 2026 without a date of its own, shows three tiers in one plane. Each has a high ribbon of white-framed lights about 0.94 m wide. Pairs of lights hang about 1 m lower on the first two tiers. Three glazed doors, wall condensers and ivy sit at the foot. The opening positions are solved from that picture against the mapped wall."
+    },
+    {
+      "name": "Mott Building south side and towers",
+      "address": "Service road, north of Coton Path",
+      "source": "https://www.geograph.org.uk/photo/7333236",
+      "windows": "The photograph of 15 December 2017 shows exposed-stone panels, a mesh plant screen on the low roof, and south towers with ribbed cream heads, silver ducts and four or five flues each. The plain stair shaft stands east of the second tower. Geograph 1097940 of 26 December 2008 shows all four towers above the hedge."
+    },
+    {
+      "name": "Mott Building north side",
+      "address": "Cycle route between the Mott and Bragg buildings",
+      "source": "https://www.geograph.org.uk/photo/7111091",
+      "windows": "The photograph of 13 February 2020 shows the same high ribbon, with sloping blue-green glass along the foot of the second tier. Lidar and the mapped outline place a raised corridor to the Bragg Building over the cycle route."
+    }
+  ],
+  "issues": [
+    "Demolition of six vacant buildings here was reported as approved on 23 March 2026, with works expected from August 2026 to July 2027 (https://www.varsity.co.uk/news/31325). The November 2026 project newsletter reports asbestos cleaning inside this building and no structure pulled down. The model shows the building as it stood in 2026, without site hoarding. Review it in 2027.",
+    "The mapped cycleway w164348378 passes below the corridor, but the walking boundary follows the whole outline and closes the passage. It needs a lower outline in the shared collision data.",
+    "Tier, tower and corridor heights come from a 1 m lidar survey whose flight date is unknown. It was fitted to the mapped outline to about 0.5 m.",
+    "The low window units on the north, west and south sides, the entrance below the corridor, the corridor’s glazing, the flue heights and most roof units are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

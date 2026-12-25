@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Glazed hall and deck over the pond",
+      "source": "https://commons.wikimedia.org/wiki/File:West_Cambridge_site_-_geograph.org.uk_-_4124414.jpg",
+      "windows": "Dark framed glass from floor to soffit, white posts and ties inside, a pale soffit and a steel deck with a glass balustrade. Photographs of 26 June 2014, with WilkinsonEyre pictures of about 2010."
+    },
+    {
+      "name": "Glass front to the square",
+      "source": "https://www.geograph.org.uk/photo/5604081",
+      "windows": "Three rows of tall panes, with a raised landing and steel rail towards the south. Photograph of 19 November 2017."
+    },
+    {
+      "name": "South wing and roof terrace",
+      "source": "https://www.geograph.org.uk/photo/1662075",
+      "windows": "Two storeys of grey and off-white panels behind white louvres, with an open steel frame over the terrace. Photograph of 12 January 2010."
+    }
+  ],
+  "issues": [
+    "Floor, roof and frame heights come from the Environment Agency 1 m laser survey. Its flight date is not recorded here.",
+    "The number of glass bays, the depth of the deck, the interior and all tints are estimates from the photographs.",
+    "The north and west walls of the wing were not seen clearly. Their windows and yard door are estimates.",
+    "The cafe reopened under a new name on 20 January 2026 (https://www.em.admin.cam.ac.uk/news/scholars-brew-cafe-opening-tuesday-20-january). No view of its new lettering was found, so its name and the large letters behind the glass in 2017 are left out."
+  ],
+  "lastVerified": "2026-12-25"
+}
