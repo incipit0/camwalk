@@ -15,7 +15,7 @@ const model: BuildingDetail = {
   eaves: 5.4,
   roofRise: 1.5,
   mass(k, site) {
-    paintFlats(k, site, { edge: 10, numbers: [303, 313] })
+    paintFlats(k, site, { numbers: [303, 313] })
     if (k.scope !== 'building')
       terrain(k, () => {
         for (const ring of courts.south) k.convexGround(ring, -0.012, 'asphalt:#8d8a85')

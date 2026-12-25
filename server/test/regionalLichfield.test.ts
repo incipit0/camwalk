@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Euler, Vector3 } from 'three'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import hall from '../../client/src/three/blocks/w172660675'
@@ -40,14 +41,18 @@ function drawn(model: (typeof models)[number]) {
     const at: Vec2 = [frame.x + x * c + z * s, frame.z - x * s + z * c]
     points.push([...at, frame.y + y + base - walkHeight(...at)])
   }
-  const block = (x: number, y: number, z: number, w: number, h: number, d: number) => {
+  const block = (x: number, y: number, z: number, w: number, h: number, d: number, a = 0, b = 0, c = 0) => {
     // Along the longer sides as well, so that a wide thing has no gap.
     const [n, m] = [w, d].map((l) => Math.max(1, Math.ceil(l / 0.4)))
+    const turn = new Euler(a, b, c)
     for (let i = 0; i <= n; i++)
       for (let j = 0; j <= m; j++)
-        for (const t of [-0.5, 0, 0.5]) mark(x + (i / n - 0.5) * w, y + t * h, z + (j / m - 0.5) * d)
+        for (const t of [-0.5, 0, 0.5]) {
+          const p = new Vector3((i / n - 0.5) * w, t * h, (j / m - 0.5) * d).applyEuler(turn)
+          mark(x + p.x, y + p.y, z + p.z)
+        }
   }
-  k.box = block
+  k.box = (x, y, z, w, h, d, _tint, a, b, c) => block(x, y, z, w, h, d, a, b, c)
   k.cyl = (x, y, z, a, b, h, _tint, _sides, turn = 0, _yaw = 0, roll = 0) => {
     if (!turn && !roll) block(x, y, z, Math.min(a, b), h, Math.min(a, b))
   }

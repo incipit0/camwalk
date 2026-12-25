@@ -4,8 +4,8 @@ import { area, toLocal, toWorld, type Frame, type Plane } from './homePlan'
 
 // Plan of one block of flats on the Lichfield Road estate. Every outline has
 // a long bar with an open stair in the middle, a square end unit behind it and
-// a narrow bridge between the two. Nothing in this file draws anything, so
-// navigation can read the open ground floor from `lowerStorey`.
+// a narrow bridge between the two. Nothing in this file draws anything, so that
+// navigation can read the open ground floor from `openGround`.
 //
 // U runs along the stair side from the viewer's left. V runs into the block.
 
@@ -24,6 +24,32 @@ export const storey = 2.62
 export const headroom = 2.3
 /** Underside of the bridge roof and of the stair ceiling. */
 export const upperHead = 4.98
+
+/**
+ * Every block: the edge of its original outline on the stair side, and the side of the flight as
+ * seen from there. The store has the opposite back corner.
+ */
+export const estate: Record<string, [edge: number, flight: -1 | 1]> = {
+  w172664131: [9, -1],
+  w172664145: [9, -1],
+  w172664168: [4, 1],
+  w172664173: [10, -1],
+  w172664187: [10, -1],
+  w173044313: [10, -1],
+  w173044314: [11, -1],
+  w173044319: [12, -1],
+  w173044322: [10, -1],
+  w173045548: [9, -1],
+  w173045549: [4, 1],
+  w173045550: [4, 1],
+  w173045552: [10, -1],
+  w173045553: [10, -1],
+  w173045554: [11, 1],
+  w173045555: [10, -1],
+  w173045558: [11, 1],
+  w173047010: [11, -1],
+  w173047011: [11, -1],
+}
 
 export type Flats = {
   id: string
@@ -54,9 +80,9 @@ function inside([x, z]: Vec2, ring: Vec2[]) {
 }
 const between = ([a, b]: Vec2, [c, d]: Vec2, t: number): Vec2 => [a + t * (c - a), b + t * (d - b)]
 
-/** The stair side is an edge of the original outline. */
-export function planFlats(site: Feature, edge: number, flight: -1 | 1): Flats {
+export function planFlats(site: Feature): Flats {
   const { points } = site
+  const [edge, flight] = estate[site.id]
   const a = points[edge],
     b = points[(edge + 1) % points.length]
   const d = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -74,6 +100,9 @@ export function planFlats(site: Feature, edge: number, flight: -1 | 1): Flats {
   if (ring.length !== 12 || area(ring) < 0) throw new Error('Not an estate block: ' + site.id)
   const [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11] = ring
   const bridge = [p10, p3, p4, p9]
+  const near = region.buildings.filter(
+    ({ id, points: [p] }) => id !== site.id && Math.hypot(p[0] - a[0], p[1] - a[1]) < 80
+  )
   const taken = (p: Vec2, q: Vec2) => {
     // Just outside the wall, at a quarter, a half and three quarters.
     const long = Math.hypot(q[0] - p[0], q[1] - p[1])
@@ -81,12 +110,7 @@ export function planFlats(site: Feature, edge: number, flight: -1 | 1): Flats {
     const hits = [0.25, 0.5, 0.75].filter((t) => {
       const [u, v] = between(p, q, t)
       const at = toWorld(frame, [u + (q[1] - p[1]) * out, v - (q[0] - p[0]) * out])
-      return region.buildings.some(
-        (o) =>
-          o.id !== site.id &&
-          Math.hypot(o.points[0][0] - at[0], o.points[0][1] - at[1]) < 60 &&
-          inside(at, o.points)
-      )
+      return near.some((o) => inside(at, o.points))
     })
     return hits.length > 1
   }
@@ -153,6 +177,54 @@ export const lowerStorey = (plan: Flats): Vec2[][] =>
   [...halves(plan), plan.end, storeRing(plan), flightRing(plan)].map((ring) =>
     ring.map((p) => toWorld(plan.frame, p))
   )
+
+/** Ceilings over the stair and under the bridge, in map metres. */
+const ceilings = (plan: Flats): Vec2[][] => {
+  const [left, right] = halves(plan)
+  return [[left[1], right[0], right[3], left[2]], plan.bridge].map((ring) =>
+    ring.map((p) => toWorld(plan.frame, p))
+  )
+}
+/** The way in beside the flight and past the store, and the way below the bridge from side to side. */
+function walks(plan: Flats): [stair: Vec2[], bridge: Vec2[]] {
+  const back = depthAt(plan, plan.stair)
+  // Between the bar and the end unit, which are not quite parallel. The store
+  // stands a little way out, so keep to the far side where there is room.
+  const [a, b, c, d] = plan.bridge
+  const wide = Math.min(d[1] - a[1], c[1] - b[1])
+  const aside = Math.min(store.out / 2, (wide - 0.8) / 2)
+  const [left, right] = [between(a, d, 0.5), between(b, c, 0.5)]
+  const under = (u: number): Vec2 => {
+    const [, v] = between(left, right, (u - left[0]) / (right[0] - left[0]))
+    return [u, v + aside]
+  }
+  // Past both corners of the end unit.
+  const out = (side: -1 | 1) => under(side < 0 ? plan.end[0][0] - 1 : plan.end[1][0] + 1)
+  const beside = (flight.wide + 2 * plan.half) / 2,
+    past = (2 * plan.half - store.wide) / 2
+  const stair: Vec2[] = [
+    [plan.stair, -1.5],
+    [fromFlight(plan, beside), 0.5],
+    [fromFlight(plan, beside), flight.foot + 0.35],
+    [fromFlight(plan, past), back - store.deep - 0.3],
+    under(fromFlight(plan, past)),
+    out(plan.flight),
+  ]
+  const world = (line: Vec2[]) => line.map((p) => toWorld(plan.frame, p))
+  return [world(stair), world([out(-1), out(1)])]
+}
+/**
+ * What navigation needs of each block: the solid parts of its ground floor, the ceilings of the
+ * open rest and the ways through it. The outline itself is the storey above.
+ */
+export const openGround = new Map(
+  region.buildings
+    .filter((site) => site.id in estate)
+    .map((site) => {
+      const plan = planFlats(site)
+      return [site as Feature, { solid: lowerStorey(plan), ceilings: ceilings(plan), walks: walks(plan) }]
+    })
+)
 
 /** Two slopes over a bar, rising from its long walls. */
 export function barPlanes({ bar }: Flats, { near, ridge, far, at }: Profile): [Plane, Plane] {

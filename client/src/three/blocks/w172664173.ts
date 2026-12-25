@@ -11,7 +11,7 @@ const model: BuildingDetail = {
   eaves: 5.4,
   roofRise: 1.5,
   mass(k, site) {
-    paintFlats(k, site, { edge: 10, numbers: [173, 183] })
+    paintFlats(k, site, { numbers: [173, 183] })
     return true
   },
 }

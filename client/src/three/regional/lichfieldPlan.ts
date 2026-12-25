@@ -182,7 +182,7 @@ export const kitchenRamp = {
   rail: 0.95,
 }
 {
-  const { frame, bar } = planFlats(site('w173044313'), 10, -1)
+  const { frame, bar } = planFlats(site('w173044313'))
   const [, , [u, v], [far, back]] = bar
   const long = length([u, v], [far, back]),
     du = (u - far) / long,
@@ -259,10 +259,9 @@ export const courts: { north: Vec2[][]; south: Vec2[][] } = {
 
 /** Slatted screen at the corner of the flats on the bend, past the rear end of the gable. */
 export const screen = { from: 0.02, to: 0.46, back: 0.06, height: 1.7 }
-export const screenBlock = { id: 'w173044319', edge: 12, flight: -1 as const }
 {
-  const { id, edge, flight } = screenBlock
-  const { frame, bar } = planFlats(site(id), edge, flight)
+  const id = 'w173044319'
+  const { frame, bar } = planFlats(site(id))
   const [, p, q] = bar
   const d = length(p, q),
     du = (q[0] - p[0]) / d,

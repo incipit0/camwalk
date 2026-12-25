@@ -41,6 +41,7 @@ import {
   streetClear,
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { openGround } from '../three/regional/estatePlan'
 import { johnsRails } from '../three/regional/johnsRails'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
@@ -950,6 +951,8 @@ function grid() {
     false,
     'fitted'
   )
+  // The stairs and bridges of the Lichfield Road flats are less than 3 m wide.
+  for (const { walks } of openGround.values()) for (const walk of walks) stroke(walk, 1, false, 'fitted')
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)

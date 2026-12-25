@@ -48,10 +48,6 @@ import {
 // kitchens are. Doors and the brown screen behind the bridge are estimates.
 
 export type FlatOptions = {
-  /** Edge of the original outline with the stair. */
-  edge: number
-  /** Side with the flight as seen from the stair side. The store has the opposite back corner. */
-  flight?: -1 | 1
   /** First and last number. The upper flats have the higher ones. */
   numbers?: [first: number, last: number]
   bar?: Profile
@@ -501,8 +497,8 @@ function plate(k: Kit, x: number, y: number, z: number, numbers: Vec2 | undefine
   k.mountSign(mesh)
 }
 
-export function paintFlats(k: Kit, site: Feature, options: FlatOptions) {
-  const plan = planFlats(site, options.edge, options.flight ?? -1)
+export function paintFlats(k: Kit, site: Feature, options: FlatOptions = {}) {
+  const plan = planFlats(site)
   const { frame, bar, end, half, stair, joined } = plan
   const profile = options.bar ?? even,
     cross = options.end ?? even

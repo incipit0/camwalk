@@ -21,30 +21,30 @@ import { streetClear } from '../../client/src/three/streetPlan'
 
 const main = 'w173044319'
 const lopsided = { near: 5.4, ridge: 7.9, far: 7.2, at: 0.77 }
-// Stair side, side of the flight and the walls shared with a neighbour.
-const blocks: Record<string, [edge: number, flight: -1 | 1, joined: string, more?: Partial<FlatOptions>]> = {
-  [main]: [12, -1, 'left', { bar: lopsided, plate: ['right', 'left'], screen: true }],
-  w173044314: [11, -1, 'outer'],
-  w173044322: [10, -1, 'right outer', { end: lopsided }],
-  w172664131: [9, -1, 'right outer', { plate: ['left', 'left'] }],
-  w172664173: [10, -1, 'left'],
-  w172664187: [10, -1, 'outer'],
-  w173044313: [10, -1, 'right', { plate: ['left', 'right'], gardenDoors: true }],
-  w173045548: [9, -1, 'outer'],
-  w173045549: [4, 1, 'left right'],
-  w173045558: [11, 1, 'left outer'],
-  w173047011: [11, -1, 'left outer'],
-  w172664145: [9, -1, 'right outer'],
-  w172664168: [4, 1, 'left'],
-  w173045550: [4, 1, 'left right'],
-  w173045552: [10, -1, 'outer'],
-  w173045553: [10, -1, 'right'],
-  w173045554: [11, 1, 'outer'],
-  w173045555: [10, -1, 'left'],
-  w173047010: [11, -1, 'left outer'],
+// The walls shared with a neighbour.
+const blocks: Record<string, [joined: string, more?: FlatOptions]> = {
+  [main]: ['left', { bar: lopsided, plate: ['right', 'left'], screen: true }],
+  w173044314: ['outer'],
+  w173044322: ['right outer', { end: lopsided }],
+  w172664131: ['right outer', { plate: ['left', 'left'] }],
+  w172664173: ['left'],
+  w172664187: ['outer'],
+  w173044313: ['right', { plate: ['left', 'right'], gardenDoors: true }],
+  w173045548: ['outer'],
+  w173045549: ['left right'],
+  w173045558: ['left outer'],
+  w173047011: ['left outer'],
+  w172664145: ['right outer'],
+  w172664168: ['left'],
+  w173045550: ['left right'],
+  w173045552: ['outer'],
+  w173045553: ['right'],
+  w173045554: ['outer'],
+  w173045555: ['left'],
+  w173047010: ['left outer'],
 }
 const sites = new Map(region.buildings.map((b) => [b.id, b]))
-const planOf = (id: string) => planFlats(sites.get(id)!, blocks[id][0], blocks[id][1])
+const planOf = (id: string) => planFlats(sites.get(id)!)
 const modelOf = async (id: string) =>
   ((await import(`../../client/src/three/blocks/${id}.ts`)) as { default: BuildingDetail }).default
 
@@ -97,9 +97,9 @@ class Faces {
   }
 }
 const drawn = new Map(
-  Object.entries(blocks).map(([id, [edge, side, , more]]) => {
+  Object.entries(blocks).map(([id, [, more]]) => {
     const k = new Faces()
-    paintFlats(k as unknown as Kit, sites.get(id)!, { edge, flight: side, ...more })
+    paintFlats(k as unknown as Kit, sites.get(id)!, more)
     return [id, { k, mesh: k.mesh() }]
   })
 )
@@ -124,7 +124,7 @@ const inside = ([x, z]: Vec2, ring: Vec2[]) =>
   }, false)
 
 test('Nineteen blocks belong to one estate entry and are seen from open ground', async () => {
-  for (const [id, [, , joined]] of Object.entries(blocks)) {
+  for (const [id, [joined]] of Object.entries(blocks)) {
     const model = await modelOf(id)
     assert.equal(model.id, id)
     assert.equal(model.partOf, id === main ? undefined : main, id)
@@ -165,7 +165,7 @@ test('The passage and the ground below the bridge are open to look through', () 
 test('Every roof is closed and faces up, with its ridge where the survey has it', () => {
   for (const id of Object.keys(blocks)) {
     const { bar, end, bridge } = planOf(id)
-    const more = blocks[id][3] ?? {}
+    const more = blocks[id][1] ?? {}
     for (const [ring, low, high] of [
       [bar, 5.35, more.bar ? 8.05 : 7.05],
       [end, 5.35, more.end ? 8.05 : 7.05],

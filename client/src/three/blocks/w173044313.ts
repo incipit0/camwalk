@@ -21,7 +21,7 @@ const model: BuildingDetail = {
   eaves: 5.4,
   roofRise: 1.5,
   mass(k, site) {
-    paintFlats(k, site, { edge: 10, numbers: [161, 171], plate: ['left', 'right'], gardenDoors: true })
+    paintFlats(k, site, { numbers: [161, 171], plate: ['left', 'right'], gardenDoors: true })
     if (k.scope === 'building') return true
     // The hedge is clipped to a round back, like a row of low domes.
     const { a, b, h, deep } = flatsHedge

@@ -49,6 +49,8 @@ import { johnsCoping } from './regional/johnsRails'
 import { perimeter } from './Perimeter'
 import { region } from '../geo/region'
 import { closedSteps, onWater, regionalCrossing, regionalFurniture, waterAreas } from './streetPlan'
+import { headroom, openGround } from './regional/estatePlan'
+import { foundationLevel } from './foundations'
 import { stationPiers } from './stationAccess'
 import { andrewHalfRoof, andrewShelters } from './AndrewStops'
 import { bridges, buildings, collisionRing, nevileGate, roadWidth, nearest, length } from './streetPlan'
@@ -240,6 +242,16 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     }
   }
   for (const f of region.buildings) {
+    // The stairs and the ground below the bridges of these flats are open. The
+    // storey above starts at the clear height of the passage.
+    const open = openGround.get(f)
+    if (open) {
+      open.solid.forEach(regionalRing)
+      for (const [i, a] of f.points.entries()) wall(a, f.points[(i + 1) % f.points.length], 5, headroom)
+      const y = foundationLevel(f) + headroom
+      for (const [a, b, c, d] of open.ceilings) quad(a, b, c, d, y, y)
+      continue
+    }
     regionalRing(collisionRing(f))
     f.holes?.forEach(regionalRing)
     stationPiers.get(f)?.forEach(regionalRing)
