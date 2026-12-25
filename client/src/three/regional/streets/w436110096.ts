@@ -58,8 +58,8 @@ const passage: HomeChange['passage'] = [0.905, 1]
 // Paths, drives and open forecourts run on over the grass to the mapped footway.
 const crossing = 6.1
 const none = {}
+const red = '#694a3e'
 const blank = { front: none, rear: none, left: none, right: none }
-const fence = { eaves: 1.8, wall: 'board:#694a3e', walls: blank } as const
 export default {
   homes: [
     {
@@ -104,11 +104,12 @@ export default {
                 garden: 'open',
                 footway: crossing,
                 drive: 'none',
+                // Green gate across the side path.
+                fences: [['fence', [-2.3, 4.55], [0, 4.55], 1.66, '#2f6240']],
                 add: [
                   { at: [3.9, 6.42, 8.2, 11.4], wing: 3 },
-                  // Green gate across the side path, and the garage at the end of the
-                  // garden. The walls between them come with the bungalow.
-                  { at: [-2.3, 0, 4.5, 4.6], wing: { eaves: 1.66, wall: 'board:#2f6240', walls: blank } },
+                  // Garage at the end of the garden. The walls beside it come with the
+                  // bungalow.
                   {
                     at: [-2.4, 0.5, 13.5, 20.2],
                     wing: { eaves: 2.2, wall: 'gault:#b79c78', walls: blank },
@@ -218,12 +219,15 @@ export default {
                 // The front path only reaches the mapped path across the corner.
                 footway: 12.8,
                 drive: 'none',
+                // The fence along Perne Road keeps clear of the mapped path, so it turns
+                // out behind the house.
+                fences: [
+                  ['fence', [8.56, 2.4], [8.56, 7.46], 1.8, red],
+                  ['fence', [8.56, 7.46], [10.54, 7.46], 1.8, red],
+                  ['fence', [10.54, 7.46], [10.54, 28.5], 1.8, red],
+                ],
                 add: [
-                  // The fence along Perne Road keeps clear of the mapped path, so it
-                  // turns out behind the house. The garage has its door to the east.
-                  { at: [8.5, 8.62, 2.4, 7.4], wing: fence },
-                  { at: [8.5, 10.6, 7.4, 7.52], wing: fence },
-                  { at: [10.48, 10.6, 7.52, 28.5], wing: fence },
+                  // The garage has its door to the east.
                   {
                     at: [1.3, 6.8, 29, 34.4],
                     wing: { eaves: 2.6, walls: { ...blank, right: { lower: [[0.5, 2.4, 0]] } } },

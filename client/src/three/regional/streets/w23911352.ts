@@ -1,4 +1,4 @@
-import type { HomeChange, Window } from '../homeTypes'
+import type { HomeChange, HomeOptions, Window } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
 // Lichfield Road: the terraces and garages of the council estate of about 1970
@@ -21,7 +21,9 @@ import type { StreetStudy } from '../streetStudies'
 // two-storey wing at 94, the stores and the sheds. The council's site plan of 2023
 // has the same garages and the line of the walls.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
-// Hedges stand where the survey found them. Fences, backs, garage doors, other
+// Hedges stand where the survey found them. The plan has the ends of the rear
+// gardens of 82 to 96 and 233 to 241, and the garages behind 56 to 60 stand at the
+// end of theirs. The boards around them, front fences, backs, garage doors, other
 // door colours and the brick, doors and windows of the bungalow are estimates.
 const garage = (left: number, right: number, front: number): NonNullable<HomeChange['add']>[number] => ({
   at: [left, right, front, front + 4.6],
@@ -49,6 +51,15 @@ const store = (at: number): Window => [at, 0.65, 0, 1.36, 1.24]
 const stair: Window = [0.13, 0.6, 1, 3.9, 1.1]
 const small = (at: number): Window => [at, 0.55, 1, 4.86, 0.62]
 const room = (at: number, wide: number, lights: number): Window => [at, wide, lights, 2.15, 1.05]
+// A rear garden from the house to V, fenced on the left and along the end from one
+// U to the next. The last home of a row has a fence on its right as well.
+type Fences = NonNullable<HomeOptions['fences']>
+function yard(from: number, to: number, ends: [number, number][], right?: number): Fences {
+  const result: Fences = [['fence', [0.06, from + 0.05], [0.06, to]]]
+  for (const [a, b] of ends) result.push(['fence', [a, to], [b, to]])
+  if (right) result.push(['fence', [right, from + 0.05], [right, to]])
+  return result
+}
 // Paths and drives cross the wide verge to the footway.
 const crossing = 4.83
 const row = {
@@ -103,9 +114,9 @@ export default {
       lower: [store(0.15), room(0.775, 1.9, 3)],
       upperWindows: [stair, small(0.42), small(0.845)],
       homes: [
-        ['w172664154', 'L', { add: [behind(-0.85, 2)] }],
-        ['w430531610', 'L', { add: [behind(2.85, 5.65)] }],
-        ['w430531618', 'L', { add: [behind(-0.5, 2.1)] }],
+        ['w172664154', 'L', { add: [behind(-0.85, 2)], fences: yard(7.6, 18.9, [[2, 6.42]], 6.42) }],
+        ['w430531610', 'L', { add: [behind(2.85, 5.65)], fences: yard(7.6, 18.9, [[0.06, 2.85]]) }],
+        ['w430531618', 'L', { add: [behind(-0.5, 2.1)], fences: yard(7.6, 18.9, [[2.1, 6.38]]) }],
       ],
     },
     // 68 and 66, against the flats. Low stores stand behind both.
@@ -127,6 +138,7 @@ export default {
       depth: 7.6,
       footway: 11.05,
       crossing,
+      fences: yard(7.6, 15.6, [[0.06, 6.59]]),
       homes: [
         [
           'w173047002',
@@ -137,7 +149,11 @@ export default {
               1: { garden: 'fence', add: [garage(3.45, 6, -9.1), shed(0.9, 2.9, 13.3)] },
               2: { garden: 'hedge', add: [garage(-0.6, 2, -9.1)] },
               3: { garden: 'fence', add: [garage(3.45, 5.95, -9.1), shed(2.7, 5, 13.3)] },
-              4: { garden: 'hedge', add: [garage(-0.64, 1.9, -9.1)] },
+              4: {
+                garden: 'hedge',
+                add: [garage(-0.64, 1.9, -9.1)],
+                fences: yard(7.6, 15.6, [[0.06, 6.53]], 6.53),
+              },
             },
           },
         ],
@@ -149,6 +165,7 @@ export default {
       depth: 7.5,
       footway: 10.5,
       crossing,
+      fences: yard(7.5, 15.6, [[0.06, 6.59]]),
       homes: [
         [
           'w173047013',
@@ -173,7 +190,11 @@ export default {
                   },
                 ],
               },
-              2: { garden: 'hedge', add: [garage(3.8, 6.5, -5.8)] },
+              2: {
+                garden: 'hedge',
+                add: [garage(3.8, 6.5, -5.8)],
+                fences: yard(7.5, 15.6, [[0.06, 6.53]], 6.53),
+              },
             },
           },
         ],
@@ -185,6 +206,7 @@ export default {
       depth: 7.25,
       footway: 12.3,
       crossing,
+      fences: yard(7.25, 15.6, [[0.06, 6.65]]),
       homes: [
         [
           'w172664133',
@@ -194,8 +216,20 @@ export default {
               0: {
                 garden: 'hedge',
                 add: [garage(4.7, 7.4, -6.5), { at: [3.6, 6.5, 7.25, 9.6], wing: 2.6 }, shed(3, 5.4, 15.6)],
+                // The sheds stand on the garden line and open to the house.
+                fences: yard(7.25, 15.6, [
+                  [0.06, 3],
+                  [5.4, 6.65],
+                ]),
               },
-              1: { garden: 'fence', add: [garage(4.55, 7.2, -6.5), shed(3.3, 5.3, 15.6)] },
+              1: {
+                garden: 'fence',
+                add: [garage(4.55, 7.2, -6.5), shed(3.3, 5.3, 15.6)],
+                fences: yard(7.25, 15.6, [
+                  [0.06, 3.3],
+                  [5.3, 6.65],
+                ]),
+              },
               2: { garden: 'fence', add: [garage(0.55, 3.2, -6.5), { at: [3.3, 6.6, 7.25, 9.6], wing: 2.6 }] },
               3: { garden: 'open', add: [garage(5.7, 8.2, -6.5)] },
               // The garage stands in front of the usual door here too.
@@ -204,6 +238,7 @@ export default {
                 door: 2.3,
                 lower: [store(0.12), room(0.745, 1.5, 2)],
                 add: [garage(1.4, 3.85, -6.5)],
+                fences: yard(7.25, 15.6, [[0.06, 6.59]], 6.59),
               },
             },
           },
