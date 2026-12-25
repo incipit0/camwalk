@@ -32,7 +32,7 @@ import {
   walling,
   weathered,
 } from '../regional/selwynRange'
-import { gardenScreen } from '../regional/selwynScreen'
+import { gardenScreen, westEnd } from '../regional/selwynScreen'
 import { spray } from '../XuGarden'
 import type { BuildingDetail } from './types'
 
@@ -605,7 +605,7 @@ function paint(k: Kit, level: number) {
       [q, top, north],
       [l, top, north],
     ])
-    k.box((l + q) / 2, top + 0.02, (south + north) / 2, q - l, 0.09, south - north + 0.16, 'matte:#6f7678')
+    k.box((l + q) / 2, top + 0.02, (south + north) / 2, q - l, 0.09, south - north + 0.16, 'matte:#4e5457')
     k.box((a + b) / 2, 11.05, 3.72, b - a, 0.06, 0.7, lead)
     // Painted dormer on the garden slope.
     k.at((c + d) / 2 + (east ? 0.2 : -0.2), 12.0, r.vn + 0.95, Math.PI, () => {
@@ -812,6 +812,7 @@ const model: BuildingDetail = {
       border(k)
     })
     gardenScreen(k, level)
+    westEnd(k, level)
     return true
   },
 }

@@ -4,7 +4,7 @@ import { type Kit, rigid } from '../kit'
 import { yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { spray } from '../XuGarden'
-import { both, dress, weathered } from './selwynRange'
+import { archHead, both, brickwork, dress, red, weathered } from './selwynRange'
 
 // Garden screen between F staircase and the Chapel, listed grade II.
 // Historic England 1106253 gives Blomfield, 1882 to 1889. The college history
@@ -200,5 +200,59 @@ export function gardenScreen(k: Kit, level: number) {
       if (Math.abs(x) > 2)
         rigid(k, k.ground(x, far), () => spray(k, random, [x, 0, far], 0.95 + random(0.45), green, 8))
     }
+  })
+}
+
+// A garden wall with an arched iron gate fills the gap between C staircase and
+// the entrance range. A lower wall runs in front of the west gable. Both show
+// in N Chadwick's view of April 2016. Neither is mapped, so the 2 m strip
+// between them and all sizes are estimates. The library path stays open.
+// https://www.geograph.org.uk/photo/5011043
+export const westWalls = {
+  link: [
+    [-802.2, 296.7],
+    [-803.05, 298.9],
+  ] as Vec2[],
+  low: [
+    [-804.0, 287.7],
+    [-804.75, 297.2],
+  ] as Vec2[],
+}
+export function westEnd(k: Kit, level: number) {
+  if (k.scope === 'building') return
+  const run = ([a, b]: Vec2[], paint: (w: number) => void) => {
+    const x = (a[0] + b[0]) / 2,
+      z = (a[1] + b[1]) / 2
+    // Positive Z faces the car park, on the west.
+    k.at(x, walkHeight(x, z) - level, z, yawOf(a, b), () => paint(Math.hypot(b[0] - a[0], b[1] - a[1])))
+  }
+  const cap = 'stone:#a89d8d'
+  run(westWalls.link, (w) => {
+    const top = 2.7,
+      thick = 0.34,
+      door = { x: 0.1, w: 0.92, sill: -0.25, head: 2.12 }
+    for (const s of both)
+      k.at(0, 0, (s * thick) / 2, s > 0 ? 0 : Math.PI, () => {
+        const x = s * door.x
+        brickwork(k, w, -0.25, top, top, [{ ...door, x }], red)
+        archHead(k, x, 1.74, door.w, 0.34, 2.12, 0.012, thick / 2 + 0.02)
+        for (const u of both) k.box(x + u * (door.w / 2 + 0.07), 0.95, 0.01, 0.14, 2.4, 0.04, dress)
+        k.box(x, 2.18, 0.01, door.w + 0.32, 0.14, 0.05, dress)
+      })
+    for (const u of both) k.box(door.x + u * (door.w / 2 + 0.01), 0.75, 0, 0.02, 2, thick, dress)
+    k.box(0, top + 0.05, 0, w, 0.1, thick + 0.12, cap)
+    for (const y of [0.14, 1.12, 1.7]) k.box(door.x, y, 0, door.w - 0.06, 0.04, 0.03, iron)
+    for (let i = 0; i < 9; i++)
+      k.box(door.x + (i - 4) * 0.105, i % 8 ? 1.04 : 0.98, 0, 0.02, i % 8 ? 1.9 : 1.78, 0.02, iron)
+  })
+  run(westWalls.low, (w) => {
+    k.box(0, 0.42, 0, w, 1.64, 0.24, red)
+    k.box(0, -0.1, 0, w + 0.04, 0.6, 0.3, 'stone:#938d81')
+    k.box(0, 1.29, 0, w + 0.08, 0.1, 0.34, cap)
+    for (const u of both) k.box(u * (w / 2 - 0.12), 0.47, 0, 0.34, 1.74, 0.32, red)
+    // Slatted bin beside the wall.
+    k.box(1.1, 0.4, 0.42, 0.72, 0.72, 0.4, '#5d5548')
+    for (let i = 0; i < 5; i++) k.box(1.1, 0.16 + i * 0.14, 0.63, 0.74, 0.07, 0.02, '#75695a')
+    k.box(1.1, 0.79, 0.42, 0.8, 0.05, 0.48, '#4f483d')
   })
 }
