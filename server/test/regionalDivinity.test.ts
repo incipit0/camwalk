@@ -4,6 +4,8 @@ import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import divinity from '../../client/src/three/blocks/w26987097'
+import pendlebury from '../../client/src/three/blocks/w132558147'
+import villa from '../../client/src/three/blocks/w132558230'
 import { alongRun, bays, course, flatRoof, wallRun } from '../../client/src/three/regional/bandedWall'
 import { streetClear } from '../../client/src/three/streetPlan'
 
@@ -154,5 +156,49 @@ test('The Divinity drum, terraces and low range close over the mapped outline', 
     assert.ok(distance(x, z, site.points) < 1.6)
     const tops = boxes.map(({ at, size }) => at[1] + size[1] / 2)
     assert.ok(Math.max(...tops) < 13.8)
+  }
+})
+
+test('The library and villa roofs cover their outlines and face the sky', () => {
+  for (const [model, finish, high, low] of [
+    [pendlebury, /^(metal:#a3abae|matte:#6d6f6b)/, 5.25, 2.86],
+    [villa, /^slate:/, 11.7, 2.8],
+  ] as const) {
+    const site = region.buildings.find((b) => b.id === model.id)!
+    assert.ok(streetClear(model.view[0], model.view[1], 0.45))
+    const { k, triangles, signs } = record('building')
+    assert.equal(model.mass!(k, site), true)
+    assert.equal(signs.length, 0)
+    const pitches = triangles.filter((t) => finish.test(t.finish)).map((t) => t.points)
+    let peak = 0
+    for (const [a, b, c] of pitches) {
+      const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
+      assert.ok(up > 1e-6, 'a slope faces down at ' + a)
+      peak = Math.max(peak, a[1], b[1], c[1])
+    }
+    assert.ok(Math.abs(peak - high) < 0.02)
+    // The highest slope over each point leaves no gap at a hip or valley.
+    const roofAt = (x: number, z: number) => {
+      let y = -Infinity
+      for (const [a, b, c] of pitches) {
+        const det = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])
+        const f = ((x - a[0]) * (c[2] - a[2]) - (z - a[2]) * (c[0] - a[0])) / det,
+          g = ((z - a[2]) * (b[0] - a[0]) - (x - a[0]) * (b[2] - a[2])) / det
+        if (f >= -1e-6 && g >= -1e-6 && f + g <= 1 + 1e-6)
+          y = Math.max(y, a[1] + f * (b[1] - a[1]) + g * (c[1] - a[1]))
+      }
+      return y
+    }
+    const xs = site.points.map((p) => p[0]),
+      zs = site.points.map((p) => p[1])
+    let points = 0
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.37)
+      for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.41) {
+        if (distance(x, z, site.points) > -0.1) continue
+        points++
+        const y = roofAt(x, z)
+        assert.ok(y > low, model.name + ' is open at ' + [x, z] + ' ' + y)
+      }
+    assert.ok(points > 1500)
   }
 })
