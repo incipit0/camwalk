@@ -97,7 +97,16 @@ export type Porch =
   /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
 export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
-export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
+export type Edging =
+  | 'hedge'
+  | 'fence'
+  | 'picket'
+  | 'wall'
+  | 'rail'
+  | 'open'
+  | 'none'
+  /** No garden. The pavement runs up to the wall. */
+  | 'paved'
 
 export type HomeOptions = {
   /** Front edge in the original outline, or its first and last edge on a stepped front. */

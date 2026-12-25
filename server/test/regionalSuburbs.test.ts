@@ -581,8 +581,9 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
         }
       }
     })
-    // Walk from the footway to the doorstep.
-    const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' ? porchBox.out + 0.1 : 0.4)]
+    // Walk from the footway to the doorstep. A glazed porch can stand right on the pavement.
+    const paved = p.options.garden === 'paved'
+    const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' && !paved ? porchBox.out + 0.1 : 0.4)]
     assert.ok(
       garden.paving.some((ring) => inside(doorstep, ring)),
       p.id + ' has no path to its door'
@@ -701,4 +702,41 @@ test('Only the listed buildings change', () => {
   for (const b of region.buildings)
     if (!homePlans.has(b.id)) assert.equal(suburbanHomes(silent as Kit, b), false, b.id)
   for (const f of homeEdges) assert.ok(homePlans.has(f.id.split('-')[0]), f.id)
+})
+
+/** A pair with its doors together and what it draws, in the frame of each home. */
+function pair(change: HomeChange, doors = ['R', 'L']) {
+  const row: HomeRow = {
+    type: 'councilRow',
+    edge: 0,
+    lintel: 'render',
+    ...change,
+    homes: ['w430376507', 'w430376504'].map((id, i): HomeRow['homes'][number] => [id, doors[i]]),
+  }
+  return planHomes([{ way: hobart, row }]).map((plan) => {
+    const k = paint([bare(plan)])
+    const points = corners(k).map(([x, y, z]): Point => {
+      const [u, v] = toLocal(plan.frame, [x, z])
+      return [u, y - plan.datum, v]
+    })
+    return { plan, points, count: k.count }
+  })
+}
+test('A paved front runs from the wall to the footway without a garden', () => {
+  for (const { plan } of pair({ garden: 'paved', bins: true, screen: true })) {
+    assert.deepEqual(plan.garden!.items, [])
+    const [strip] = plan.garden!.paving
+    assert.ok(Math.max(...strip.map((q) => q[1])) > -0.05)
+    for (const at of strip.slice(0, 2)) {
+      const { points } = hobart
+      const off = Math.min(
+        ...points.slice(1).map((b, i) => nearest(...toWorld(plan.frame, at), points[i], b) ** 0.5)
+      )
+      assert.ok(off < roadWidth(hobart) / 2 + footWidth(hobart), 'a gap of grass is left at ' + at)
+    }
+    const tints: string[] = []
+    const k = { convexGround: (_: Vec2[], y: number, tint: string) => tints.push(y + ' ' + tint) }
+    paintGarden(k as unknown as Kit, plan)
+    assert.deepEqual(tints, ['0.03 pavement:#cbc5b9'])
+  }
 })

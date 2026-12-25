@@ -25,11 +25,15 @@ function shades(tone: string) {
 export function paintGarden(k: Kit, plan: HomePlan) {
   const { garden, options, seed } = plan
   if (!garden) return
-  const finish = paving[options.paving ?? surfaces[(seed >>> 3) % surfaces.length]]
+  // The flags of the public footway run on to the wall, just below their back edge.
+  const forecourt = options.garden === 'paved'
+  const finish = forecourt
+    ? 'pavement:#cbc5b9'
+    : paving[options.paving ?? surfaces[(seed >>> 3) % surfaces.length]]
   for (const ring of garden.paving)
     k.convexGround(
       ring.map(([u, v]): Vec2 => [u, -v]),
-      -0.014,
+      forecourt ? 0.03 : -0.014,
       finish
     )
   for (const item of garden.items) paintItem(k, plan, item, seed)
