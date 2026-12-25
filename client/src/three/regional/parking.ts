@@ -14,6 +14,7 @@ import {
   type Point,
 } from '../life/vehiclePanels'
 import { burleighStands, parkedCars } from './parkingPlan'
+import { paintVerges } from './verges'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -102,7 +103,9 @@ for (const car of parkedCars) {
   if (!byWay.has(car.way)) byWay.set(car.way, [])
   byWay.get(car.way)!.push(car)
 }
+/** Everything a street file puts beside its kerbs. */
 export function streetParking(k: Kit, id: string, index: number) {
+  paintVerges(k, id, index)
   const cars = byWay.get(id)
   if (!cars) return
   for (const car of cars) if (car.segment === index) parkedCar(k, car)

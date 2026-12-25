@@ -26,6 +26,11 @@ export type StreetStudy = {
   homes?: HomeRow[]
   parade?: [id: string, row: ShopRow][]
   parking?: [segment: number, along: number, offset: number, paint: number][]
+  // Tarmac footway in place of flags, along the whole way.
+  tarmac?: boolean
+  // Grass at the kerb of the footway: segment, side (1 is right of the mapped
+  // direction), metres along it, and the height of a birch in the middle.
+  verges?: [segment: number, side: -1 | 1, from: number, to: number, birch?: number][]
 }
 
 // Keep these files data only. Navigation uses the same garden gates, bays

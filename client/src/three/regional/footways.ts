@@ -4,6 +4,7 @@ import { parkMouth } from './parkStreet'
 import type { Kit } from '../kit'
 import { gateAxis, gatePavement } from '../streetPlan'
 import { pavementEdge } from '../pavementEdge'
+import { studies } from './streetStudies'
 import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
 export { localFootway, roadSection, streets } from './roadSection'
 
@@ -149,16 +150,19 @@ export function raisedFootway(
     const v1 = v0 + (width < 1.7 ? 1.16 : 1.74)
     const phase = side < 0 ? 0.86 : 0
     const finish = 'pavement:#cbc5b9'
-    k.tri(capA, backA, backB, finish, [
-      [a + phase, v0],
-      [a + phase, v1],
-      [b + phase, v1],
-    ])
-    k.tri(capA, backB, capB, finish, [
-      [a + phase, v0],
-      [b + phase, v1],
-      [b + phase, v0],
-    ])
+    if (studies.get(f.id)?.tarmac) quad(capA, backA, backB, capB, 'asphalt:#aaa6a0')
+    else {
+      k.tri(capA, backA, backB, finish, [
+        [a + phase, v0],
+        [a + phase, v1],
+        [b + phase, v1],
+      ])
+      k.tri(capA, backB, capB, finish, [
+        [a + phase, v0],
+        [b + phase, v1],
+        [b + phase, v0],
+      ])
+    }
     function edge(p: Point, q: Point, r: Point, s: Point, material: string) {
       if (k?.groundWall) k.groundWall(p, q, r, s, material)
       else quad(p, q, r, s, material)
