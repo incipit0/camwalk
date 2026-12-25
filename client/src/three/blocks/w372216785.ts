@@ -1,12 +1,12 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { kerbRays } from '../regional/castleEndGround'
+import { bin, churchBins, churchFrame as frame } from '../regional/hobartEdges'
 import { sheet, shaded } from '../regional/homeFinish'
 import { casement } from '../regional/homeFronts'
 import {
   coat,
   facing,
-  frameOn,
   heightAt,
   onPlan,
   piece,
@@ -43,7 +43,6 @@ const white = '#e9eae6',
 const navy = '#5a7097'
 
 // U runs along the hall from the pavement and V towards the car park.
-const frame = frameOn([2389.5, 891.9], [2410.482, 898.417])
 const north = -0.72,
   south = -7.74,
   crown = -4.28,
@@ -298,13 +297,15 @@ function street(bed: Bed) {
 
 // Wheeled bins stand in the recess on most days.
 function bins({ k }: Bed) {
-  for (const [v, body, lid] of [
-    [-1.02, '#3c4867', '#36415c'],
-    [-1.66, '#56705a', '#4c6551'],
-  ] as const)
-    k.at(-0.5, 0, -v, -Math.PI / 2 + v * 0.05, () => {
+  for (const {
+    at: [u, v],
+    turn,
+    body,
+    lid,
+  } of churchBins)
+    k.at(u, 0, -v, -Math.PI / 2 + turn, () => {
       k.cyl(0, 0.53, 0, 0.41, 0.34, 0.94, body, 4, 0, Math.PI / 4)
-      k.box(0, 1.03, 0.02, 0.58, 0.07, 0.68, lid)
+      k.box(0, bin.tall - 0.035, 0.02, bin.wide, 0.07, 0.68, lid)
       k.box(0, 0.98, -0.34, 0.5, 0.05, 0.06, lid)
       for (const s of [-1, 1]) k.cyl(s * 0.24, 0.11, -0.26, 0.1, 0.1, 0.05, '#1d1e20', 10, 0, 0, Math.PI / 2)
     })

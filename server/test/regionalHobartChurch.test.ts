@@ -8,7 +8,9 @@ import hall from '../../client/src/three/blocks/w44023718'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
 import { frameOn, onPlan, soldiers, wall, coat } from '../../client/src/three/regional/planBlocks'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { bin, churchFrame, hobartEdges } from '../../client/src/three/regional/hobartEdges'
+import { toWorld } from '../../client/src/three/regional/homePlan'
+import { regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 type Point = [number, number, number]
 type Face = { points: Point[]; finish: string; up: number }
@@ -121,6 +123,21 @@ test('The church has a tall front, a lower hall and wing, and a board with its n
   // The car park belongs to the street, not to the building on its own.
   assert.equal(paved, 0)
   assert.ok(faces(church, 'district').paved > 3)
+})
+
+test('The bins at the church are solid and leave the way to its doors open', () => {
+  assert.equal(hobartEdges.length, 2)
+  for (const edge of hobartEdges) {
+    assert.ok(regionalFurniture.includes(edge))
+    assert.equal(streetClear(...edge.centre, 0.1), false)
+    assert.ok(edge.height > 1 && edge.height < 1.2 && Math.abs(edge.width - bin.deep) < 1e-9)
+  }
+  // Along the pavement, then up the car park to both doors.
+  const spots: Vec2[] = [
+    ...Array.from({ length: 12 }, (_, i): Vec2 => [-2, i - 8]),
+    ...Array.from({ length: 16 }, (_, i): Vec2 => [i - 1, 1.3]),
+  ]
+  for (const spot of spots) assert.ok(streetClear(...toWorld(churchFrame, spot)), spot.join())
 })
 
 test('Public views of all three buildings are clear and the school blocks share one approach', () => {

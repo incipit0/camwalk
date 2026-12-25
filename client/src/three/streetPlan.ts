@@ -14,6 +14,7 @@ import { gardenEdges } from './regional/terracePlan'
 import { homeEdges } from './regional/homePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
 import { fitzBoundary } from './regional/fitzBoundary'
+import { hobartEdges } from './regional/hobartEdges'
 import { homertonRails } from './regional/homerton'
 import { emmanuelRails } from './regional/emmanuelBoundary'
 import { johnsRails } from './regional/johnsRails'
@@ -324,6 +325,7 @@ export const regionalFurniture = [
   ...emmanuelRails,
   ...johnsRails,
   ...fitzBoundary,
+  ...hobartEdges,
 ]
 const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.railReserves]),
   furniture = cells([...regionalFurniture, ...closedSteps]),
