@@ -1,6 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { area, toLocal, toWorld, type Frame, type Plane } from './homePlan'
+import { area, openHomes, toLocal, toWorld, type Frame, type OpenFloor, type Plane } from './homePlan'
 
 // Plan of one block of flats on the Lichfield Road estate. Every outline has
 // a long bar with an open stair in the middle, a square end unit behind it and
@@ -214,17 +214,15 @@ function walks(plan: Flats): [stair: Vec2[], bridge: Vec2[]] {
   return [world(stair), world([out(-1), out(1)])]
 }
 /**
- * What navigation needs of each block: the solid parts of its ground floor, the ceilings of the
- * open rest and the ways through it. The outline itself is the storey above.
+ * What navigation needs of each block, and of the homes over a passage: the solid parts of the
+ * ground floor, the ceilings of the open rest and the ways through it.
  */
-export const openGround = new Map(
-  region.buildings
-    .filter((site) => site.id in estate)
-    .map((site) => {
-      const plan = planFlats(site)
-      return [site as Feature, { solid: lowerStorey(plan), ceilings: ceilings(plan), walks: walks(plan) }]
-    })
-)
+export const openGround = new Map<Feature, OpenFloor>(openHomes)
+for (const site of region.buildings)
+  if (site.id in estate) {
+    const plan = planFlats(site)
+    openGround.set(site, { solid: lowerStorey(plan), ceilings: ceilings(plan), walks: walks(plan) })
+  }
 
 /** Two slopes over a bar, rising from its long walls. */
 export function barPlanes({ bar }: Flats, { near, ridge, far, at }: Profile): [Plane, Plane] {

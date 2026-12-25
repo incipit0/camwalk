@@ -29,7 +29,10 @@ after(() => {
   world?.free()
 })
 
-const blocks = [...openGround].map(([site, parts]) => ({ id: site.id, site, ...parts }))
+// Homes with an open passage are in the same list. regionalHomeWalks.test.ts walks through those.
+const blocks = [...openGround]
+  .filter(([site]) => site.id in estate)
+  .map(([site, parts]) => ({ id: site.id, site, ...parts }))
 const lengths = (line: Vec2[]) => line.slice(1).reduce((sum, p, i) => sum + distance(line[i], p), 0)
 /** Walks along straight lines and has to keep to them. */
 function stroll(line: Vec2[], about: string) {

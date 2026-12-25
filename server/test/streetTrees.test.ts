@@ -29,6 +29,20 @@ test('Each guarded street tree matches one rendered stem, with the avenue clear 
   assert.equal(count, 21)
 })
 
+test('No tree between Vinery Road and Perne Road stands in a carriageway', () => {
+  const roads = region.roads.filter((f) => !/^(footway|cycleway|path|steps)$/.test(f.tags.highway))
+  const inside: string[] = []
+  for (const tree of region.trees) {
+    const [x, z] = regionalTreePoint(tree)
+    if (x < 2250 || x > 2560 || z < 60 || z > 1960) continue
+    for (const f of roads)
+      for (let i = 1; i < f.points.length; i++)
+        if (nearest(x, z, f.points[i - 1], f.points[i]) < (roadWidth(f) / 2) ** 2)
+          inside.push(f.id + ' ' + tree)
+  }
+  assert.deepEqual(inside, [])
+})
+
 test('Both sides of Sidgwick Avenue remain clear along the Faculty of Classics', () => {
   for (let i = 0; i < east.points.length - 1; i++) {
     const { point, d, half } = roadSection(east, i)

@@ -15,8 +15,8 @@ import {
   homeEdges,
   homePlans,
   homeSolids,
+  jamb,
   mixed,
-  passages,
   planHomes,
   porchBox,
   quoin,
@@ -321,7 +321,7 @@ function closed(plans: HomePlan[], name: string, rays: number, grid: number, sco
           return hit.front && hit.distance < 90
         })
         // Daylight shows through an open passage.
-        const through = passages(p).length && y < 2.5
+        const through = p.options.passage && y < 2.5
         const about = [name, p.id, 'from', angle, 'at height', y].join(' ')
         assert.ok(shut || through, about + ': the wall is open or inside out')
       }
@@ -432,7 +432,9 @@ test('Doors and windows stay inside their walls and each home opens at the groun
         const roof = Math.min(...wallTop(block.planes, edge).map((t) => t[1]))
         holes.forEach((o, i) => {
           const about = [p.id, p.type, edge.face, o.kind, o.x].join(' ')
-          assert.ok(o.x - o.w / 2 > 0.05 && o.x + o.w / 2 < w - 0.05, about + ' crosses a corner')
+          // A passage runs along the party wall.
+          const beside = o.kind === 'passage' ? jamb - 0.001 : 0.05
+          assert.ok(o.x - o.w / 2 > beside && o.x + o.w / 2 < w - beside, about + ' crosses a corner')
           assert.ok(o.top < roof - 0.05 && o.top - o.low > 0.29, about + ' reaches the roof')
           for (const c of edge.covers)
             if (c.top > o.low && (c.low ?? 0) < o.top)
@@ -473,7 +475,7 @@ test('Doors stand at their end, clear of the corner bricks, with their windows a
   )
   for (const p of listed) {
     const letter = letters.get(p.site.id)![Number(p.id.split('-')[1] ?? 0)]
-    if (letter === 'C' || p.options.door !== undefined || p.options.porch === 'passage') continue
+    if (letter === 'C' || p.options.door !== undefined) continue
     assert.equal(p.door < p.wide / 2, letter === 'L', p.id + ' has its door at the wrong end')
   }
   for (const p of all()) {
@@ -504,7 +506,7 @@ test('Doors stand at their end, clear of the corner bricks, with their windows a
     const bays = [...frontBays(p).map((bay) => ({ edge: front, bay })), ...endBays(p)]
     for (const { edge, bay } of bays) {
       // From near the ground up to a small gable over it.
-      const heights = bay.storeys === 'upper' ? [3.9] : [0.35, 0.8, 1.6]
+      const heights = [0.35, 0.8, 1.6]
       if (bay.storeys === 2) heights.push(4.2)
       if (bay.top === 'gable' && bay.storeys === 2) heights.push(p.eaves + 0.4)
       for (const y of heights) {
@@ -559,8 +561,7 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     const added = (p.options.add ?? []).filter(
       ({ wing }) => typeof wing === 'number' || !('open' in wing && wing.open)
     ).length
-    const open = p.options.bay?.storeys === 'upper' ? bays : 0
-    assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
+    assert.equal(parts, bays + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
     // Drawn on its own, so that the garden keeps to a level. Heights count from the ground
     // of this home, because a long row on a slope has one datum for all its roofs.
     const level = foundationLevel(p.site)

@@ -16,7 +16,8 @@ import { millApproach, millBerth } from '../three/life/millBerth'
 import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
-import { riversideWalk } from '../three/regional/roadSection'
+import { footWidth, riversideWalk } from '../three/regional/roadSection'
+import { parkedCars } from '../three/regional/parkingPlan'
 import { navigationGrid } from './navigationGrid'
 import { grantaApproach, landingRoute } from './landingRoute'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
@@ -42,6 +43,7 @@ import {
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
 import { openGround } from '../three/regional/estatePlan'
+import { homePaths } from '../three/regional/homePlan'
 import { johnsRails } from '../three/regional/johnsRails'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
@@ -893,6 +895,18 @@ export function resolveWaypoint(query: string): Waypoint | undefined {
 
 export const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
+// Footways between the garden walls, wings and beds of Hobart Road, Marmora
+// Road and Mill Road. They are open for a walker, but some stretches have less
+// room than the grid asks for.
+const gardenWalks = new Set([
+  'w653141156',
+  'w653141157',
+  'w653216344',
+  'w653216347',
+  'w653216348',
+  'w944575892',
+  'w4196812',
+])
 function grid() {
   const graph = navigationGrid()
   const { stroke } = graph
@@ -951,8 +965,26 @@ function grid() {
     false,
     'fitted'
   )
-  // The stairs and bridges of the Lichfield Road flats are less than 3 m wide.
+  // The stairs and bridges of the Lichfield Road flats are less than 3 m wide,
+  // and so are the passages between the homes.
   for (const { walks } of openGround.values()) for (const walk of walks) stroke(walk, 1, false, 'fitted')
+  // The footway between a parked car and the garden walls is not two cells wide.
+  for (const { way, segment, centre } of parkedCars) {
+    const f = region.roads.find((road) => road.id === way)!
+    const [a, b] = [f.points[segment], f.points[segment + 1]]
+    const d = distance(a, b)
+    const [u, v] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+    const offset = (centre[1] - a[1]) * u - (centre[0] - a[0]) * v
+    const aside = Math.sign(offset) * (roadWidth(f) / 2 + footWidth(f) / 2) - offset
+    const beside = (along: number): Vec2 => [
+      centre[0] + along * u - aside * v,
+      centre[1] + along * v + aside * u,
+    ]
+    stroke([beside(-4), beside(4)], 0.7, false, 'fitted')
+  }
+  // Garden gates are a metre wide, less than one cell of the grid.
+  for (const path of homePaths) stroke(path, 1, false, 'fitted')
+  for (const f of region.roads) if (gardenWalks.has(f.id)) stroke(f.points, 1, false, 'fitted')
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)

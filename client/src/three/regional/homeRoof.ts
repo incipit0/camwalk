@@ -269,6 +269,22 @@ export function openRuns(edge: Edge, above: number, any = true): Vec2[] {
   }
   return runs
 }
+/** Stretches of a line inside a ring, in metres from the start of the line. */
+function stretchesIn(ring: Vec2[], p: Vec2, q: Vec2): Vec2[] {
+  const d = Math.hypot(q[0] - p[0], q[1] - p[1])
+  return convexParts(ring).flatMap((part): Vec2[] => {
+    let [from, to] = [0, d]
+    part.forEach((a, i) => {
+      const b = part[(i + 1) % part.length]
+      const side = (c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+      const [s, e] = [side(p), side(q)]
+      if (s < 0 && e < 0) to = from
+      else if (s < 0) from = Math.max(from, (d * s) / (s - e))
+      else if (e < 0) to = Math.min(to, (d * s) / (s - e))
+    })
+    return to - from > 0.02 ? [[from, to]] : []
+  })
+}
 
 /** An added part carries the main roof on from this end wall, so there is no verge between the two. */
 const runsOn = ({ main, wings }: HomePlan, edge: Edge) =>
@@ -411,15 +427,13 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
         // Leave out the stretch inside a taller wing.
         const { u, v } = { u: q[0] - p[0], v: q[1] - p[1] }
         const shift = ((edge.p[0] - p[0]) * u + (edge.p[1] - p[1]) * v) / length
-        const runs =
-          block === plan.main
-            ? openRuns(edge, plan.eaves - 0.45).map(
-                ([a, b], i, all): Vec2 => [
-                  i || a > 0.13 ? a + shift : 0,
-                  i < all.length - 1 || b < length - 2 * Math.abs(shift) - 0.13 ? b + shift : length,
-                ]
-              )
-            : [[0, length] as Vec2]
+        const above = wing ? wing.eaves + 0.3 : plan.eaves - 0.45
+        const runs = openRuns(edge, above).map(
+          ([a, b], i, all): Vec2 => [
+            i || a > 0.13 ? a + shift : 0,
+            i < all.length - 1 || b < length - 2 * Math.abs(shift) - 0.13 ? b + shift : length,
+          ]
+        )
         // A small gable or the roof over a bay breaks the gutter.
         if (block === plan.main && edge.face === 'front')
           for (const bay of frontBays(plan)) {
@@ -438,6 +452,20 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
                 [Math.max(a, r), b],
               ])
             )
+          }
+        // A lower part may also end inside a taller one which stands a little farther back.
+        if (wing)
+          for (const taller of plan.wings) {
+            if (taller === block || taller.wing!.eaves < above) continue
+            for (const [from, to] of stretchesIn(taller.ring, edge.p, edge.q))
+              runs.splice(
+                0,
+                runs.length,
+                ...runs.flatMap(([a, b]): Vec2[] => [
+                  [a, Math.min(b, from + shift)],
+                  [Math.max(a, to + shift), b],
+                ])
+              )
           }
         for (const [a, b] of runs) {
           const w = b - a,

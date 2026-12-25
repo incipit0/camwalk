@@ -3,15 +3,7 @@ import { city, type Feature, type Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import models from '../../geo/regionalBlockViews.json'
 import { foundationLevel } from '../foundations'
-import {
-  fullBay,
-  homeTypes,
-  resolve,
-  type Bay,
-  type HomeChange,
-  type HomeOptions,
-  type HomeRow,
-} from './homeTypes'
+import { fullBay, resolve, type Bay, type HomeChange, type HomeOptions, type HomeRow } from './homeTypes'
 import type { Edging, HomeType, Wing, WingRoof } from './homeTypes'
 import { studies } from './streetStudies'
 
@@ -58,7 +50,15 @@ export type PlacedBay = Bay & { centre: number }
 export type ItemKind = Exclude<Edging, 'open' | 'none' | 'paved'> | 'screen' | 'bins'
 /** A straight piece of garden between two points of the home's frame. */
 export type Item = { kind: ItemKind; a: Vec2; b: Vec2; thick: number; height: number; colour?: string }
-export type Garden = { items: Item[]; paving: Vec2[][]; gates: Vec2[]; left: number; right: number }
+export type Garden = {
+  items: Item[]
+  paving: Vec2[][]
+  gates: Vec2[]
+  left: number
+  right: number
+  /** Middle of the way from the footway to the front door. */
+  path?: Vec2[]
+}
 export type HomePlan = {
   /** Building ID, with the place in the row for a shared outline. */
   id: string
@@ -251,8 +251,29 @@ function gridOf(segments: Iterable<Segment>, wanted: Set<number>) {
   }
 }
 type Grid = ReturnType<typeof gridOf>
-function* wallSegments() {
-  for (const f of region.buildings)
+/** Tells whether a feature can come near one of the homes. Most of the city does not. */
+function closeTo(plans: Draft[]) {
+  const box = { u0: Infinity, u1: -Infinity, v0: Infinity, v1: -Infinity }
+  for (const { site } of plans)
+    for (const [x, z] of site.points) {
+      box.u0 = Math.min(box.u0, x - 60)
+      box.u1 = Math.max(box.u1, x + 60)
+      box.v0 = Math.min(box.v0, z - 60)
+      box.v1 = Math.max(box.v1, z + 60)
+    }
+  return ({ points }: Feature) => {
+    let [west, east, north, south] = [true, true, true, true]
+    for (const [x, z] of points) {
+      west &&= x < box.u0
+      east &&= x > box.u1
+      north &&= z < box.v0
+      south &&= z > box.v1
+    }
+    return !(west || east || north || south)
+  }
+}
+function* wallSegments(buildings: Feature[]) {
+  for (const f of buildings)
     for (let i = 0; i < f.points.length; i++)
       yield { a: f.points[i], b: f.points[(i + 1) % f.points.length], half: 0, owner: f.id }
 }
@@ -414,7 +435,19 @@ function frontFrame(b: Feature, edge: HomeOptions['edge'], way: Feature, fill = 
 
 // The map cuts most streets into several ways of one name. Take the one the home
 // stands on.
-function nearestPart(b: Feature, street: Feature, roads: Map<string, Feature>) {
+type Roads = { byId: Map<string, Feature>; byName: Map<string, Feature[]> }
+function roadIndex(): Roads {
+  const byName = new Map<string, Feature[]>()
+  for (const way of region.roads) {
+    const { name } = way.tags
+    if (!name) continue
+    const parts = byName.get(name)
+    if (parts) parts.push(way)
+    else byName.set(name, [way])
+  }
+  return { byId: new Map(region.roads.map((f) => [f.id, f])), byName }
+}
+function nearestPart(b: Feature, street: Feature, { byName }: Roads) {
   const { name } = street.tags
   if (!name) return street
   const xs = b.points.map((p) => p[0]),
@@ -423,12 +456,11 @@ function nearestPart(b: Feature, street: Feature, roads: Map<string, Feature>) {
     z = (Math.min(...zs) + Math.max(...zs)) / 2
   let best = street,
     least = Infinity
-  for (const way of [street, ...roads.values()])
-    if (way.tags.name === name)
-      for (let i = 1; i < way.points.length; i++) {
-        const d = distance(x, z, { a: way.points[i - 1], b: way.points[i], half: 0, owner: '' })
-        if (d < least - 0.01) [best, least] = [way, d]
-      }
+  for (const way of [street, ...byName.get(name)!])
+    for (let i = 1; i < way.points.length; i++) {
+      const d = distance(x, z, { a: way.points[i - 1], b: way.points[i], half: 0, owner: '' })
+      if (d < least - 0.01) [best, least] = [way, d]
+    }
   return best
 }
 
@@ -458,7 +490,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       look(o[key], finish, key)
     for (const key of ['jambs', 'stackWall', 'stackBand', 'doorHead', 'plinth', 'porchBase'] as const)
       look(o[key], finish, key)
-    for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
+    for (const key of ['crest', 'trim', 'gutter', 'pipe', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
     look(o.gardenWall, finish, 'gardenWall')
     look(o.cover, covering, 'cover')
@@ -489,11 +521,10 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
 }
 
 /** Width of the front door with its frame and the light beside it. */
-export function doorWidth({ options, wide, bay }: Pick<HomePlan, 'options' | 'wide' | 'bay'>) {
+export function doorWidth({ options, wide }: Pick<HomePlan, 'options' | 'wide'>) {
   const { porch, doorStyle, glazing } = options
   if (porch === 'arch' || porch === 'recess') return 1.16
   if (porch === 'round') return 1.04
-  if (porch === 'passage') return bay?.storeys === 'upper' ? bay.wide - 0.12 : 2.3
   const beside = doorStyle === 'panel' && glazing !== 'sash' && porch !== 'glazed' && wide > 5.6
   return beside ? 1.38 : 0.96
 }
@@ -515,17 +546,17 @@ function drafts(
   study: Feature,
   row: HomeRow,
   doors: string,
-  roads: Map<string, Feature>,
+  roads: Roads,
   change?: HomeChange
 ): Draft[] {
   const { type, homes: _homes, ...common } = row
   check(b, doors, row, change)
   const named = change?.road ?? row.road
-  const street = named ? roads.get(named) : study
+  const street = named ? roads.byId.get(named) : study
   if (!street) throw new Error('Home ' + b.id + ': there is no road ' + named)
   const way = nearestPart(b, street, roads)
   const fill = change?.fill ?? row.fill
-  const mapped = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const mapped = frontFrame(b, change?.edge ?? row.edge, way, fill)
   const [west, east] = change?.stretch ?? row.stretch ?? [0, 0]
   const whole = { ...mapped, ...pointOf(mapped, -west, 0), wide: mapped.wide + west + east }
   const count = doors.length
@@ -674,9 +705,7 @@ function drafts(
       bay = { ...options.bay, wide: size, centre: side > 0 ? wide - reach : reach }
     }
     const inset = options.door ?? Math.min(options.porch === 'arch' ? 1.1 : 0.95, wide * 0.24)
-    let door = options.door === undefined && !side ? wide / 2 : side > 0 ? wide - inset : inset
-    // A passage runs below the glazed box over it.
-    if (options.porch === 'passage' && options.door === undefined && bay?.storeys === 'upper') door = bay.centre
+    const door = options.door === undefined && !side ? wide / 2 : side > 0 ? wide - inset : inset
     const [mx, mz] = toWorld(frame, [wide / 2, depth / 2])
     const [bx, bz] = insetCityPoint(mx, mz)
     return {
@@ -705,7 +734,6 @@ function drafts(
     }
   })
 }
-const homeTypeEdge = (type: HomeType) => (homeTypes[type] as HomeOptions).edge
 const pointOf = (f: Frame, u: number, v: number) => {
   const [x, z] = toWorld(f, [u, v])
   return { x, z }
@@ -1061,16 +1089,39 @@ export const endBays = ({ options, main }: HomePlan): { edge: Edge; bay: PlacedB
     return [{ edge, bay: { ...whole, centre: (whole.at ?? 0.5) * long } }]
   })
 
-/** Open ways through or into a home from its front: centre, width and shape. */
-export function passages(plan: HomePlan) {
-  const { options, door, wide, side } = plan
-  const list: { u: number; w: number; arch: boolean }[] = []
-  if (options.porch === 'passage') list.push({ u: door, w: doorWidth(plan), arch: false })
-  if (options.passage) {
-    const [at, w, shape] = options.passage
-    list.push({ u: side > 0 ? wide * (1 - at) : wide * at, w, arch: shape === 'arch' })
+export const lengthOf = ({ p, q }: Pick<Edge, 'p' | 'q'>) => Math.hypot(q[0] - p[0], q[1] - p[1])
+/** Something stands against this part of the wall. X runs along the edge. */
+export const covered = (edge: Edge, o: { x: number; w: number; low: number; top: number }) =>
+  edge.covers.some(
+    (c) =>
+      c.top > o.low - 0.05 &&
+      (c.low ?? -1) < o.top &&
+      Math.min(c.to, o.x + o.w / 2 + 0.08) - Math.max(c.from, o.x - o.w / 2 - 0.08) > 0.03
+  )
+const passageTop = 2.36
+/** Least width of wall beside a passage, which often runs along the party wall. */
+export const jamb = 0.03
+/**
+ * Open way from the front of a home to the rear, or into a parking bay: centre, width and shape,
+ * how deep it runs, whether it comes out at the back and how high it is at either end.
+ */
+export function passageOf({ options, wide, side, main, depth }: HomePlan) {
+  if (!options.passage) return
+  const [at, w, shape] = options.passage
+  const u = side > 0 ? wide * (1 - at) : wide * at
+  const way = { u, w, arch: shape === 'arch', top: passageTop }
+  for (const edge of main.edges) {
+    // A bay for cars ends at a wall.
+    if (w > 2 || edge.face !== 'rear' || Math.abs(edge.p[1] - edge.q[1]) > 0.6) continue
+    const x = edge.p[0] - u
+    if (x < w / 2 + jamb || lengthOf(edge) - x < w / 2 + jamb) continue
+    // A bridge on the far side leaves the way below it open.
+    const over = edge.covers.filter((c) => c.low && c.from < x + w / 2 && c.to > x - w / 2)
+    const end = Math.min(passageTop, ...over.map((c) => c.low!))
+    if (end < 2 || covered(edge, { x, w, low: 0.2, top: end })) continue
+    return { ...way, deep: edge.p[1] + ((edge.q[1] - edge.p[1]) * x) / lengthOf(edge), through: true, end }
   }
-  return list
+  return { ...way, deep: Math.min(4.5, depth - 1), through: false, end: passageTop }
 }
 
 /** Glazed porch in front of the door. */
@@ -1080,8 +1131,7 @@ export const cheeks = { half: 0.8, thick: 0.22, out: 0.95, high: 2.42 }
 /** Left and right side of a glazed porch. It stops at a bay beside it. */
 export function porchSides(plan: HomePlan): Vec2 {
   let [l, r] = [plan.door - porchBox.wide / 2, plan.door + porchBox.wide / 2]
-  for (const { centre, wide, storeys } of frontBays(plan)) {
-    if (storeys === 'upper') continue
+  for (const { centre, wide } of frontBays(plan)) {
     if (centre > plan.door) r = Math.min(r, centre - wide / 2 - 0.04)
     else l = Math.max(l, centre + wide / 2 + 0.04)
   }
@@ -1105,17 +1155,20 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     for (const s of ways(x, z, 3)) {
       // Keep behind the footway of the home's own street, also round a bend.
       const front = footway && (s.owner === id || (tags.name && s.name === tags.name))
-      const least = front ? (p.options.footway ?? boundary(p.way)) - 0.05 : s.half + 0.3 + own
+      // At a corner that goes for the footway of the side street as well, unless
+      // the end wall itself stands as near to it.
+      const beyond = footway && (at[0] < -0.06 || at[0] > p.wide + 0.06)
+      const least = front
+        ? (p.options.footway ?? boundary(p.way)) - 0.05
+        : Math.max(s.half + 0.3 + own, beyond ? s.kerb! - 0.05 : 0)
       if (distance(x, z, s) < least) return false
     }
     return true
   }
   // Every part of the streets in front, and the paths along them.
   const streets = new Map<string, Segment[]>(plans.map((p) => [p.way.tags.name ?? p.way.id, []]))
-  for (const s of waySegments(region.roads)) {
-    const list = streets.get(s.name ?? s.owner)
-    if (list) list.push(s)
-  }
+  for (const s of waySegments(region.roads.filter((f) => streets.has(f.tags.name ?? f.id))))
+    streets.get(s.name ?? s.owner)!.push(s)
   const paths = new Set(
     [...region.roads, ...city.roads]
       .filter((f) => /^(footway|cycleway|path)$/.test(f.tags.highway) && f.tags.footway !== 'crossing')
@@ -1259,7 +1312,16 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         : drive === 'front' && deep < 4.6
           ? 'none'
           : drive
-    const path: Vec2 = [door - pathHalf, door + pathHalf]
+    // Keep a shoulder's width from the wall of a garage beside the path.
+    let mark = door
+    for (const {
+      at: [l, r, front],
+    } of options.add ?? []) {
+      if (front > -0.6) continue
+      if (r <= door) mark = Math.max(mark, r + 0.52)
+      if (l >= door) mark = Math.min(mark, l - 0.52)
+    }
+    const path: Vec2 = [mark - pathHalf, mark + pathHalf]
     // Where the door is named beyond a corner, the path runs on to the one in that end wall.
     const { left: l, right: r } = options.walls ?? {}
     const round = door < 0 && l?.door ? 1 - l.door : door > wide ? r?.door : undefined
@@ -1272,6 +1334,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       return t ? Math.min(...ends) : Math.max(...ends)
     }
     const port = p.wings.find((w) => w.place === 'front' && w.wing!.garage)
+    const step = options.porch === 'glazed' ? -porchBox.out - 0.52 : -0.52
+    const gateAt = (u: number): Vec2 => [u, -line(u) - verge - 1]
+    let walk: Vec2[] = [gateAt(mark), [mark, round ? round * depth : step]]
     if (kind === 'garage' && port) {
       // In line with the garage door, with a path to the house beside it.
       const { u0, u1, v0, v1 } = bounds(port.ring)
@@ -1286,6 +1351,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       if (loose) {
         // A garage of its own: the path leaves the drive in front of it.
         const left = path[0] < lane[0]
+        walk = [gateAt(mid), [mid, v0 - 1], [door, v0 - 1], [door, step]]
         paving.push(
           rect(left ? path[0] : lane[1], left ? lane[0] : path[1], v0 - 1.5, v0 - 0.5),
           rect(path[0], path[1], v0 - 0.5, -0.02)
@@ -1309,11 +1375,40 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       gates.push([from, Math.min(right - 0.15, from + 3)])
     } else gates.push(path)
     if (kind !== 'garage' || !port) {
+      // A passage to the rear has a way in as well, together with the path or drive where they are near.
+      const through = passageOf(p)
+      if (through) {
+        const half = Math.max(through.w / 2, pathHalf)
+        const from = Math.max(left + 0.02, Math.min(right - 0.02 - 2 * half, through.u - half))
+        const to = from + 2 * half
+        const near = gates.find(([g0, g1]) => from < g1 + 0.45 && to > g0 - 0.45)
+        if (near) [near[0], near[1]] = [Math.min(near[0], from), Math.max(near[1], to)]
+        else gates.push([from, to])
+      }
       for (const g of gates) pave(...g, round && g === path ? round * depth + 0.6 : undefined)
       if (verge)
         for (const { at, wing } of options.add ?? [])
           if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
     }
+    // A garage behind a corner house opens on to the side street. Pave the ground up to its footway.
+    for (const { at, wing } of options.add ?? [])
+      for (const side of [0, 1]) {
+        const [, , front, back] = at
+        const wall = explain(wing).walls?.[side ? 'right' : 'left']
+        if (front < depth || !wall?.lower?.some(([, w, low]) => w > 2 && low === 0)) continue
+        const met = (r: number) => {
+          const [x, z] = toWorld(frame, [at[side] + (side ? r : -r), (front + back) / 2])
+          return [...ways(x, z, 5)].some((s) => s.name !== way.tags.name && distance(x, z, s) < s.half - 0.1)
+        }
+        let r = 0
+        while (r < 8 && !met(r)) r += 0.1
+        if (r < 8)
+          paving.push(
+            side
+              ? rect(at[1], at[1] + r, front + 0.3, back - 0.3)
+              : rect(at[0] - r, at[0], front + 0.3, back - 0.3)
+          )
+      }
 
     const edging = garden === 'open' ? undefined : garden
     const height = (k: ItemKind) =>
@@ -1331,7 +1426,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
                   ? 1.07
                   : 0.92
     // Keep only the runs which leave every mapped way open.
-    function add(k: ItemKind, a: Vec2, b: Vec2, least = 0.45) {
+    function add(k: ItemKind, a: Vec2, b: Vec2, least = k === 'hedge' ? 0.6 : 0.45) {
       const long = Math.hypot(b[0] - a[0], b[1] - a[1])
       if (long < least) return
       const steps = Math.max(1, Math.ceil(long / 0.4))
@@ -1375,12 +1470,14 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         }
         if (to > from) add(edging, [from, inside - line(from)], [to, inside - line(to)], least)
       }
+      // An opening in a boundary which runs askew is a little narrower than its path.
+      const slack = 0.03
       const stops = gates.slice().sort((a, b) => a[0] - b[0])
       let from = left + 0.05
       for (const [g0, g1] of [...stops, [right - 0.05, right] as Vec2]) {
-        const to = Math.min(g0, right - 0.05) - askew
+        const to = Math.min(g0 - slack, right - 0.05) - askew
         if (to > from) edge(from, to)
-        from = Math.max(from, g1 + askew)
+        from = Math.max(from, g1 + slack + askew)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
       const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
@@ -1424,7 +1521,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       const v = -line(u) + 0.95
       if (!gates.some(([g0, g1]) => u + 0.75 > g0 && u - 0.75 < g1)) add('bins', [u - 0.62, v], [u + 0.62, v])
     }
-    p.garden = { items, paving, gates, left, right }
+    p.garden = { items, paving, gates, left, right, path: walk }
   }
 }
 const rect = (u0: number, u1: number, v0: number, v1: number): Vec2[] => [
@@ -1454,6 +1551,31 @@ export function carportPosts(ring: Vec2[]): Vec2[] {
   )
 }
 
+/** Ground floor with a way through it, in map metres. The outline itself is the storey above. */
+export type OpenFloor = { solid: Vec2[][]; ceilings: Vec2[][]; walks: Vec2[][] }
+/** What a passage leaves of the ground floor of its outline, with its ceiling and the way along it. */
+function openFloor(p: HomePlan): OpenFloor | undefined {
+  const way = passageOf(p)
+  if (!way) return
+  const { u, w, deep, through } = way
+  const [l, r] = [u - w / 2, u + w / 2]
+  const outline = p.site.points.map((q) => toLocal(p.frame, q))
+  if (area(outline) < 0) outline.reverse()
+  const solid = [clip(outline, [-1, 0, l]), clip(outline, [1, 0, -r])]
+  if (!through) solid.push(clip(clip(clip(outline, [1, 0, -l]), [-1, 0, r]), [0, 1, -deep]))
+  const { v0 } = bounds(p.main.ring)
+  const line: Vec2[] = [
+    [u, v0 - 1.3],
+    [u, through ? deep + 1.2 : deep - 0.6],
+  ]
+  const world = (ring: Vec2[]) => ring.map((q) => toWorld(p.frame, q))
+  return {
+    solid: solid.filter((ring) => ring.length).map(world),
+    ceilings: [world(rect(l, r, v0, deep))],
+    walks: [world(line)],
+  }
+}
+
 type Solid = Feature & { height: number }
 /** Solid pieces of one home outside its surveyed outline, as four corners and a height. */
 export function homeSolids(p: HomePlan) {
@@ -1479,16 +1601,14 @@ export function homeSolids(p: HomePlan) {
     )
   })
   const { options } = p
-  frontBays(p).forEach((bay, i) => {
-    if (bay.storeys !== 'upper')
-      guard(
-        i ? 'bay-2' : 'bay',
-        bayRing(bay, bay.centre).map(([u, out]): Vec2 => [u, -out]),
-        2.6
-      )
-  })
+  frontBays(p).forEach((bay, i) =>
+    guard(
+      i ? 'bay-2' : 'bay',
+      bayRing(bay, bay.centre).map(([u, out]): Vec2 => [u, -out]),
+      2.6
+    )
+  )
   for (const { edge, bay } of endBays(p)) {
-    if (bay.storeys === 'upper') continue
     const { p: a, q: b } = edge
     const long = Math.hypot(b[0] - a[0], b[1] - a[1])
     const du = (b[0] - a[0]) / long,
@@ -1521,7 +1641,7 @@ export function homeSolids(p: HomePlan) {
 /** Plan homes from street data. The first pass finds party walls between all of them. */
 export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
   const sites = new Map(region.buildings.map((b) => [b.id, b]))
-  const roads = new Map(region.roads.map((f) => [f.id, f]))
+  const roads = roadIndex()
   // A model of its own takes over the whole building and its garden.
   for (const { id } of models) sites.delete(id)
   const plans: Draft[] = []
@@ -1531,16 +1651,17 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
       if (site) plans.push(...drafts(site, way, row, doors, roads, change))
     }
   const near = around(plans)
-  const walls = gridOf(wallSegments(), near)
+  const close = closeTo(plans)
+  const walls = gridOf(wallSegments(region.buildings.filter(close)), near)
   join(plans, walls)
   pair(plans)
   for (const p of plans)
-    if (p.options.porch !== 'passage' && !/garage|none/.test(p.options.doorStyle ?? ''))
-      for (const { centre, wide, storeys } of frontBays(p))
-        if (storeys !== 'upper' && Math.abs(p.door - centre) < wide / 2 + 0.4)
+    if (!/garage|none/.test(p.options.doorStyle ?? ''))
+      for (const { centre, wide } of frontBays(p))
+        if (Math.abs(p.door - centre) < wide / 2 + 0.4)
           throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')
   roofs(plans)
-  gardens(plans, walls, gridOf(waySegments([...region.roads, ...city.roads]), near))
+  gardens(plans, walls, gridOf(waySegments([...region.roads, ...city.roads].filter(close)), near))
   for (const { garden, options } of plans)
     for (const [kind, a, b, height = 1.8, colour] of options.fences ?? [])
       garden?.items.push({ kind, a, b, thick: thickness[kind], height, colour })
@@ -1549,11 +1670,20 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
 
 /** Solids of every home within reach of a walker. */
 export const homeEdges: Solid[] = []
+/** Middle of every garden path, from the footway to the door, in map metres. */
+export const homePaths: Vec2[][] = []
+/** Homes whose outline is not solid all over: one passage each at most, or a front which stands back. */
+export const openHomes = new Map<Feature, OpenFloor>()
 /** Homes by building ID, from the left of each outline. */
 export const homePlans = new Map<string, HomePlan[]>()
 const listed = region.roads.flatMap((way) => studies.get(way.id)?.homes?.map((row) => ({ way, row })) ?? [])
 if (listed.length)
   for (const plan of planHomes(listed)) {
     if (!plan.far) homeEdges.push(...homeSolids(plan))
+    if (plan.garden?.path) homePaths.push(plan.garden.path.map((p) => toWorld(plan.frame, p)))
+    // A home which stands back leaves the front of its outline open. Its own walls are solid pieces.
+    const back = plan.options.setBack && plan.id === plan.site.id
+    const open = plan.far ? undefined : back ? { solid: [], ceilings: [], walks: [] } : openFloor(plan)
+    if (open) openHomes.set(plan.site, open)
     homePlans.set(plan.site.id, [...(homePlans.get(plan.site.id) ?? []), plan])
   }

@@ -1,16 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
-import {
-  boards,
-  brim,
-  depth,
-  grey,
-  metalWindow,
-  render,
-  roofing,
-  sheetRoof,
-  under,
-} from '../regional/coleridgeBlocks'
+import { boards, brim, depth, grey, metalWindow, render, sheetRoof, under } from '../regional/coleridgeBlocks'
 import { dim, sheet } from '../regional/homeFinish'
 import {
   coat,

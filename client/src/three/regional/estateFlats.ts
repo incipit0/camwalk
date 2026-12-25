@@ -7,7 +7,7 @@ import { coat, dim, shaded, sheet, type Coat, type Point } from './homeFinish'
 import { casement, paintWall, type Hole } from './homeFronts'
 import { clip, heightAt, toWorld, type HomePlan, type Plane } from './homePlan'
 import { alongEdge, tiles, wallTop } from './homeRoof'
-import { homeTypes, type HomeOptions } from './homeTypes'
+import { homeTypes } from './homeTypes'
 import { kitchenRamp, screen as slats } from './lichfieldPlan'
 import {
   barPlanes,
@@ -60,19 +60,14 @@ export type FlatOptions = {
   gardenDoors?: true
 }
 
-// Share the colours with the terraces, which stand against these blocks.
-const {
-  wall = 'gault:#b3a187',
-  cover = 'pantile:#453d3a',
-  frame: white = '#f0efea',
-  sill = '#7c4236',
-  gutter: black = '#232424',
-  trim: dark = '#2b2a29',
-}: HomeOptions = homeTypes.estateFlats
+// The bricks, sills and gutters are those of the terraces which stand against these blocks.
+const { wall, sill, gutter: black } = homeTypes.estateRow
+const cover = 'pantile:#453d3a',
+  white = '#f0efea',
+  dark = '#2b2a29'
 const brick = coat(wall)
 const within = shaded(brick, 0.74)
 const pale = '#dcd8cc',
-  slab = '#b8b2a5',
   deck = '#bfbbb0',
   slat = '#5b4032',
   screen = '#3d2c24',
@@ -508,8 +503,7 @@ export function paintFlats(k: Kit, site: Feature, options: FlatOptions = {}) {
   const [left, right] = halves(plan)
   k.at(frame.x, 0, frame.z, Math.atan2(-frame.dz, frame.dx), () => {
     // Stair side. From outside, every long side has its living rooms on the left.
-    const l = stair - half,
-      r = stair + half
+    const l = stair - half
     paintSide(k, plan, { from: left[0], to: left[1], planes, holes: living(0, l, 1) }, () => {
       plate(k, l - 0.42, 1.86, 0.01, options.numbers)
       k.box(l - 4.2, 0.24, 0.006, 0.23, 0.16, 0.02, '#97938a')

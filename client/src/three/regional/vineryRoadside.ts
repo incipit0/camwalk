@@ -319,7 +319,7 @@ function furniture(k: Kit) {
 
 /** Priority for traffic from the north, on a post beside the first garden. */
 function priority(k: Kit) {
-  put(k, [4.75, 4.42], -Math.PI / 2, () => {
+  put(k, [5.4, 4.42], -Math.PI / 2, () => {
     k.cyl(0, 1.3, -0.04, 0.03, 0.03, 2.7, 'metal:#7d8286', 8)
     k.box(0, 2.3, 0, 0.5, 0.62, 0.02, '#eceeea')
     k.box(0, 2.3, 0.006, 0.46, 0.58, 0.02, 'enamel:#1c5fa8')

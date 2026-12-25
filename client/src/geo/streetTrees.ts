@@ -3,8 +3,8 @@ import type { Vec2 } from './index'
 // On Sidgwick Avenue several of the imported tree points fall in
 // the traffic lane. Keep the along-street spacing and the original seed,
 // estimating stem positions on the verge beyond the 1.88 m footways.
-// Each row is the source X and Z, optionally followed by the stem Z.
-const positions: [number, number, number?][] = [
+// Each row is the source X and Z, optionally followed by the stem Z and the stem X.
+const positions: [number, number, number?, number?][] = [
   // w3997769, then w1590428804, west to east
   [-601, 393.6],
   [-593.9, 402.1, 405.8],
@@ -30,10 +30,18 @@ const positions: [number, number, number?][] = [
   // w134757107, in the pedestrian paving on Burleigh Street
   [1050, -217.3],
   [1077, -196.7],
+  // w4040907. The mapped points fall in the traffic lane of Perne Road. The
+  // stems are estimated on the verge behind its west footway.
+  [2450.2, 1661.9, 1661.1, 2446.2],
+  [2454.1, 1644, 1643.1, 2449.6],
+  // w3959599. Likewise at the north end of Vinery Road, behind the east footway.
+  [2432, 138.3, 139.75, 2434.1],
 ]
 
 const key = (x: number, z: number) => Math.round(x * 10) * 131072 + Math.round(z * 10)
-export const streetTrees = new Map<number, Vec2>(positions.map(([x, z, stem]) => [key(x, z), [x, stem ?? z]]))
+export const streetTrees = new Map<number, Vec2>(
+  positions.map(([x, z, stem, across]) => [key(x, z), [across ?? x, stem ?? z]])
+)
 export function streetTree(x: number, z: number) {
   return streetTrees.get(key(x, z))
 }

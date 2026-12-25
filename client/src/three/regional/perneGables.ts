@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../geo'
-import { coat, flat, panel } from './homeFinish'
+import { coat, flat } from './homeFinish'
 import type { Hole } from './homeFronts'
 import type { Plane } from './homePlan'
 import { alongEdge } from './homeRoof'

@@ -184,7 +184,9 @@ export function raisedFootway(
     band(start, clearance)
     prev = clearance
   }
-  for (const s of knots)
+  // A kerb which returns to its line within the segment bends there.
+  const bends = section.fade ? [...knots, start + section.fade * d].sort((a, b) => a - b) : knots
+  for (const s of bends)
     if (s > prev && s < stop) {
       band(prev, s)
       prev = s

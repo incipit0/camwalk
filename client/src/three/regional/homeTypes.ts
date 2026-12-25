@@ -64,8 +64,7 @@ export type WallPlan = {
 }
 export type Bay = {
   shape: 'canted' | 'square' | 'bow'
-  /** `upper` is an oriel over an open ground floor. */
-  storeys: 1 | 2 | 'upper'
+  storeys: 1 | 2
   wide: number
   out: number
   /**
@@ -115,8 +114,6 @@ export type Porch =
   | 'recess'
   /** Glazed box in front of the door. */
   | 'glazed'
-  /** Open passage through the building in place of a door, as wide as an oriel above it. */
-  | 'passage'
   /** One flat roof on a brick wall at either side of the door. */
   | 'cheeks'
 export type DoorStyle =
@@ -222,8 +219,6 @@ export type HomeOptions = {
   /** Panel under each upper window wider than `panelFrom`, 1.5 m by default. */
   panels?: Finish
   panelFrom?: number
-  /** Colour of the timber framing on the upper front. */
-  timber?: Hex
   door?: number
   doorStyle?: DoorStyle
   paint?: Hex
@@ -232,7 +227,7 @@ export type HomeOptions = {
   porchBase?: Finish
   /** Colour of a slab, or the covering of a tiled roof over a door or a bay. */
   hood?: Hex | Cover
-  /** Open passage beside the door: centre as for a window, width and shape. */
+  /** Open passage beside the door: centre as for a window, width and shape. Over 2 m it is a parking bay. */
   passage?: [at: number, wide: number, shape?: 'arch']
   bay?: Bay
   lower?: Window[]
@@ -656,23 +651,6 @@ export const homeTypes = {
       [0.7, 1.8, 3],
     ],
   },
-  /** Broad front gable with black timber and a big tiled roof. */
-  timbered: {
-    ...semi,
-    eaves: 5,
-    ridge: 8.8,
-    ridges: 'each',
-    roof: 'gable',
-    wall: 'render:#e9e6da',
-    cover: 'plain:#4f3f36',
-    glazing: 'bars',
-    stackWall: 'brick:#76564a',
-    timber: '#38322c',
-    bay: undefined,
-    porch: 'gable',
-    lower: [[0.66, 1.9, 3]],
-    upperWindows: [[0.5, 1.8, 3]],
-  },
   /** Hipped bungalow with a window each side of the porch. */
   bungalow: {
     ...semi,
@@ -760,43 +738,6 @@ export const homeTypes = {
       [0.8, 0.65, 1],
     ],
     garden: 'open',
-    drive: 'none',
-  },
-  /** Flats around an open stair, with a glazed box over the passage. */
-  estateFlats: {
-    ...postWar,
-    eaves: 5.4,
-    ridge: 6.9,
-    cover: 'pantile:#453d3a',
-    gutter: '#232424',
-    trim: '#2b2a29',
-    wall: 'gault:#aea08b',
-    sill: '#7c4236',
-    glazing: 'mixed',
-    porch: 'passage',
-    bay: {
-      shape: 'square',
-      storeys: 'upper',
-      wide: 3,
-      out: 0.6,
-      top: 'flat',
-      at: 0.5,
-      lights: 5,
-      apron: 'render:#eeede8',
-    },
-    lower: [
-      [0.1, 1.8, 3],
-      [0.31, 1.2, 2],
-      [0.69, 1.2, 2],
-      [0.9, 1.8, 3],
-    ],
-    upperWindows: [
-      [0.1, 1.8, 3],
-      [0.31, 1.2, 2],
-      [0.69, 1.2, 2],
-      [0.9, 1.8, 3],
-    ],
-    garden: 'none',
     drive: 'none',
   },
   /** Flat-roofed or plain blocks of flats on three floors. */

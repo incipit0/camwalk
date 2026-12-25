@@ -820,7 +820,7 @@ export function paintBay(
   plan: HomePlan,
   bay: PlacedBay,
   ground: number,
-  heads: { lower: number; upper: number; sill: number; foot: number }
+  heads: { lower: number; upper: number }
 ) {
   const { options, far, eaves, seed } = plan
   const { frame = white, tall: [low, high] = [1.35, 1.2], trim = '#e9e8e1', glazing = 'mixed' } = options
@@ -829,12 +829,9 @@ export function paintBay(
   const foot = coat(bay.base ?? options.wall ?? 'brick')
   const apron = coat(bay.apron ?? options.upper ?? options.wall ?? 'brick')
   const sash = glazing === 'sash'
-  const oriel = bay.storeys === 'upper'
-  const stairs = oriel && (bay.lights ?? 3) > 4
   // Bands of glazing, each as sill and head.
-  const bands: Vec2[] = []
-  if (!oriel) bands.push([heads.lower - low - 0.05, heads.lower])
-  if (bay.storeys !== 1) bands.push([oriel ? heads.sill : heads.upper - high - 0.02, heads.upper])
+  const bands: Vec2[] = [[heads.lower - low - 0.05, heads.lower]]
+  if (bay.storeys === 2) bands.push([heads.upper - high - 0.02, heads.upper])
   const roof = bay.top === 'roof' && bay.storeys === 2 ? bayRoof(plan, bay, k.scope === 'district') : undefined
   const top = roof ? roof.level - 0.14 : bands.at(-1)![1] + (bay.storeys === 1 ? 0.1 : 0.06)
   // The front lies between the two sides, also where those run back through a part in front of the wall.
@@ -848,10 +845,10 @@ export function paintBay(
       continue
     }
     onFacet(k, line[i - 1], line[i], (l) => {
-      let y = oriel ? heads.foot : ground - 0.25
-      if (options.plinth && !oriel) panel(k, 0, l, y, plinthHigh, 0.014, coat(options.plinth))
+      let y = ground - 0.25
+      if (options.plinth) panel(k, 0, l, y, plinthHigh, 0.014, coat(options.plinth))
       bands.forEach(([sill, topOf], n) => {
-        const paint = n || oriel ? apron : foot
+        const paint = n ? apron : foot
         panel(k, 0, l, y, sill, 0, paint, line[i - 1][0], n ? 1 : 0.84, 1)
         if (l < 0.12) {
           panel(k, 0, l, sill, topOf + 0.06, 0, flat(frame))
@@ -887,10 +884,7 @@ export function paintBay(
             // Broad sash in front, narrow ones in the splays.
             sashes(k, l / 2, mid, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
           else {
-            const panes = sash ? 'top' : stairs ? 'plain' : glazing
-            casement(k, l / 2, sill, l, topOf - sill, -0.075, n, panes, frame, seed)
-            // The handrail of the landing shows through the glass.
-            if (stairs) k.box(l / 2, sill + 0.95, -0.03, l - 0.1, 0.05, 0.06, frame)
+            casement(k, l / 2, sill, l, topOf - sill, -0.075, n, sash ? 'top' : glazing, frame, seed)
           }
           k.box(l / 2, sill - 0.02, 0.025, l + 0.05, 0.05, 0.13, options.sill && sash ? options.sill : frame)
         }
@@ -905,7 +899,6 @@ export function paintBay(
     for (const [u, out] of line.slice(1, -1))
       for (const [sill, topOf] of bands)
         k.box(u, (sill + topOf) / 2, out - 0.035, 0.085, topOf - sill, 0.085, bay.paint ?? frame)
-  if (oriel) underside(k, line, heads.foot, '#d8d5cc')
   const { u0, u1 } = { u0: bay.centre - bay.wide / 2, u1: bay.centre + bay.wide / 2 }
   if (bay.top === 'gable' && bay.storeys === 2) {
     gablet(k, plan, {

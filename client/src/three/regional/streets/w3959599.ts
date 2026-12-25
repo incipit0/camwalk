@@ -177,7 +177,12 @@ const loft: Wing = {
 }
 // No windows of its own.
 const blank = { front: {}, left: {}, right: {}, rear: {} }
-const cladding: Wing = { eaves: 8.7, wall: 'board:#5a5e62', walls: blank }
+// Rear dormers in dark boards. No photograph shows their backs. The window is an estimate.
+const cladding: Wing = {
+  eaves: 8.7,
+  wall: 'board:#5a5e62',
+  walls: { ...blank, rear: { lower: [[0.5, 2.1, 3, 8.35, 1.15]] } },
+}
 
 export default {
   // North of the park. The rest stand along w47185234.
@@ -1467,9 +1472,9 @@ export default {
           },
         ],
         ['w133618251', 'R', { edge: 4, frame: '#5b4636', rear: [4.9, 6.9, 'shed'] }],
-        // No photograph shows it. The main door goes in the end wall by the address
-        // and the west door is an assumption. `R` puts the high side of the rear
-        // wing at the party wall.
+        // No photograph shows it. The main door goes in the end wall on Seymour
+        // Street, which the address names. The west door on the garden path is an
+        // assumption. `R` puts the high side of the rear wing at the party wall.
         [
           'w484549828',
           'R',

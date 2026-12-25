@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../geo'
-import { coat, flat, panel, sheet, type Coat, type Point } from './homeFinish'
+import { coat, flat, panel, sheet, type Point } from './homeFinish'
 import type { Hole } from './homeFronts'
 import type { Plane } from './homePlan'
 import { alongEdge } from './homeRoof'
@@ -33,8 +33,7 @@ import type { Scenery } from './scenery'
 // The ridge, both rear dormers and the four rear wings are read from the 2022
 // survey. Seven equal houses fit the window spacing in the photographs. Doors
 // behind the hedges and the windows at the back are estimates.
-const wide = 34.13 / 7,
-  deep = 8.7
+const wide = 34.13 / 7
 const high = 8.25,
   ridge = 4.15,
   pitch = 0.65

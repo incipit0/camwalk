@@ -58,6 +58,11 @@ const low = pitched({
   cover: tiles,
   crest: '#54443b',
 })
+// Only the range beside the tall part has eaves to the east. Where it runs in under the slide it ends at the wall.
+const lowRoof: Roof[] = [
+  { ...low, ring: box([foot - 1.4, foot], [yard[0], deep]) },
+  { ...low, ring: box([foot, 9.18], [yard[0] - 0.2, deep + 0.2]) },
+]
 
 // The white gable has a point of its own. Boards fill the space above it.
 const point: Vec2 = [2.5, over(2.5) - 0.06]
@@ -257,7 +262,7 @@ const house: BuildingDetail = {
   mass(k, b) {
     const place = placeOn(k, b, b.points[2], b.points[3])
     inPlan(k, place, () => {
-      paintRoofs(k, place, [slide, low], 0.08)
+      paintRoofs(k, place, [slide, ...lowRoof], 0.08)
       street(k, place)
       rest(k, place)
       if (place.inStreet) {

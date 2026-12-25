@@ -17,12 +17,15 @@ import {
 import { paintGarden } from './homeGarden'
 import {
   carportPosts,
+  covered,
   doorWidth,
   endBays,
   frontBays,
   homePlans,
+  lengthOf,
   longest,
-  passages,
+  jamb,
+  passageOf,
   quoin,
   roofHeight,
   toLocal,
@@ -54,14 +57,17 @@ export function threshold(plan: HomePlan, inStreet = true) {
   const [x, z] = toWorld(plan.frame, [plan.door, plan.options.porch === 'glazed' ? -1.45 : -0.3])
   return walkHeight(x, z) - plan.datum + 0.07
 }
-const lengthOf = ({ p, q }: Edge) => Math.hypot(q[0] - p[0], q[1] - p[1])
-const covered = (edge: Edge, o: Pick<Hole, 'x' | 'w' | 'low' | 'top'>) =>
-  edge.covers.some(
-    (c) =>
-      c.top > o.low - 0.05 &&
-      (c.low ?? -1) < o.top &&
-      Math.min(c.to, o.x + o.w / 2 + 0.08) - Math.max(c.from, o.x - o.w / 2 - 0.08) > 0.03
-  )
+/** Highest ground along the foot of an opening, over the datum of the home. */
+export function groundAt(plan: HomePlan, { p, q }: Edge, x: number, w: number, inStreet = true) {
+  if (!inStreet) return 0
+  const long = lengthOf({ p, q })
+  const [du, dv] = [(q[0] - p[0]) / long, (q[1] - p[1]) / long]
+  const heights = [-w / 2, 0, w / 2].map((s) => {
+    const [px, pz] = toWorld(plan.frame, [p[0] + (x + s) * du + 0.3 * dv, p[1] + (x + s) * dv - 0.3 * du])
+    return walkHeight(px, pz)
+  })
+  return Math.max(...heights) - plan.datum
+}
 
 /** Tops of the windows on each floor. The upper ones keep off the lintels and bricks under the eaves. */
 export function windowHead({ options, eaves }: HomePlan, floor: number) {
@@ -71,27 +77,6 @@ export function windowHead({ options, eaves }: HomePlan, floor: number) {
   const first = heads?.[1] ?? Math.min(eaves - under - Math.max(0, floors - 2) * storey, 5.75)
   return first + (floor - 1) * storey
 }
-/** A passage under a glazed box reaches up to it. */
-function passageTop(plan: HomePlan, arch: boolean) {
-  const { porch, bay } = plan.options
-  return !arch && porch === 'passage' && bay?.storeys === 'upper' ? bayHeads(plan, bay).foot - 0.01 : 2.36
-}
-/** How deep an open passage runs, whether it comes out at the back and how high it is there. */
-export function passageDepth(plan: HomePlan, u: number, w: number, top: number) {
-  for (const edge of plan.main.edges) {
-    if (edge.face !== 'rear' || Math.abs(edge.p[1] - edge.q[1]) > 0.6) continue
-    const x = edge.p[0] - u
-    if (x < w / 2 + 0.2 || lengthOf(edge) - x < w / 2 + 0.2) continue
-    // A bridge on the far side leaves the way below it open.
-    const over = edge.covers.filter((c) => c.low && c.from < x + w / 2 && c.to > x - w / 2)
-    const end = Math.min(top, ...over.map((c) => c.low!))
-    if (end < 2 || covered(edge, { x, w, low: 0.2, top: end })) continue
-    const deep = edge.p[1] + ((edge.q[1] - edge.p[1]) * x) / lengthOf(edge)
-    return { deep, through: true, end }
-  }
-  return { deep: Math.min(4.5, plan.depth - 1), through: false, end: top }
-}
-
 /** Openings of one wall, clear of its neighbours, wings and corners. */
 export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = true): Hole[] {
   const { options, seed, wide, side, eaves, far } = plan
@@ -111,6 +96,11 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     if (hole.x - hole.w / 2 < least) hole.x = Math.min(least + hole.w / 2, hole.x + 0.5)
     if (hole.x + hole.w / 2 > w - least) hole.x = Math.max(w - least - hole.w / 2, hole.x - 0.5)
     if (hole.x - hole.w / 2 < least - 0.01 || hole.x + hole.w / 2 > w - least + 0.01) return
+    // Garden doors stand on the ground like the others.
+    if (hole.kind === 'window' && hole.low < 0.3) {
+      hole.low = groundAt(plan, edge, hole.x, hole.w, inStreet) + 0.1
+      hole.top = Math.max(hole.top, hole.low + 1.95)
+    }
     // Under a low roof a window moves down before it gets shorter.
     const drop = Math.max(0, hole.top - (roofAt - 0.1))
     hole.top -= drop
@@ -126,9 +116,10 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   }
   const heads = (i: number) => (i ? windowHead(plan, i) : ground)
   const u = (x: number) => x - edge.p[0]
-  const store = (x: number, wd: number, step: number, head?: number, high?: number) => {
+  // Every door but the one at the front stands on the ground before it. A garage has no step.
+  const store = (x: number, wd: number, head?: number, high?: number) => {
     const garage = wd >= 1.8
-    const low = head && high ? head - high : step
+    const low = head && high ? head - high : groundAt(plan, edge, x, wd, inStreet) + (garage ? 0.01 : 0.07)
     add({
       kind: 'door',
       style: garage ? 'garage' : 'plank',
@@ -142,22 +133,23 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   }
   // Openings named in the street file take the place of the usual ones.
   const planned = (about: WallPlan, upper: number) => {
-    const step = threshold(plan, inStreet)
     const bay = block === plan.main && endBays(plan).find((e) => e.edge === edge)?.bay
-    const behind = (x: number, wd: number, not: Bay['storeys']) =>
-      bay && bay.storeys !== not && Math.abs(x - bay.centre) < (wd + bay.wide - 0.1) / 2
-    if (about.door !== undefined)
+    const behind = (x: number, wd: number, floor: 1 | 2) =>
+      bay && bay.storeys >= floor && Math.abs(x - bay.centre) < (wd + bay.wide - 0.1) / 2
+    if (about.door !== undefined) {
+      const step = groundAt(plan, edge, about.door * w, 0.96, inStreet) + 0.07
       add({ kind: 'door', x: about.door * w, w: 0.96, low: step, top: step + 2.08, deep: reveal })
+    }
     for (const [at, wd, n = 1, head, h] of about.lower ?? []) {
       const top = head ?? ground
-      if (behind(at * w, wd, 'upper')) continue
+      if (behind(at * w, wd, 1)) continue
       else if (n) add({ x: at * w, w: wd, low: top - (h ?? low), top, lights: n })
-      else store(at * w, wd, step, head, h)
+      else store(at * w, wd, head, h)
     }
     for (let i = 1; i < floors; i++)
       for (const [at, wd, n = 1, head = upper, h = high] of about.upper ?? []) {
         const top = head + (i - 1) * storey
-        if (top < roofAt + 0.3 && !behind(at * w, wd, 1))
+        if (top < roofAt + 0.3 && !behind(at * w, wd, 2))
           add({ x: at * w, w: wd, low: top - h, top, lights: n })
       }
     return result
@@ -166,7 +158,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     // Positions run from the door end to the far end.
     const place = (at: number) => u(side > 0 ? wide * (1 - at) : wide * at)
     const step = threshold(plan, inStreet)
-    const { porch, doorStyle, bay } = options
+    const { porch, doorStyle } = options
     // The bricks at an open corner keep clear of every opening.
     const edges = quoinRoom(plan)
     const between = (o: Partial<Hole> & Pick<Hole, 'x' | 'w' | 'low' | 'top'>) => {
@@ -174,16 +166,18 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
       const inner = Math.min(Math.max(x, edges[0] + o.w / 2), wide - edges[1] - o.w / 2)
       add({ ...o, x: u(Math.abs(inner - x) < 0.5 ? inner : x) })
     }
-    if (doorStyle === 'garage')
+    if (doorStyle === 'garage') {
+      const broad = Math.min(wide - 0.5, 4.8)
+      const low = groundAt(plan, edge, u(wide / 2), broad, inStreet) + 0.01
       add({
         kind: 'door',
         x: u(wide / 2),
-        w: Math.min(wide - 0.5, 4.8),
-        low: step,
-        top: Math.min(roofAt - 0.15, step + 2.1),
+        w: broad,
+        low,
+        top: Math.min(roofAt - 0.15, low + 2.1),
         deep: 0.07,
       })
-    else if (porch !== 'passage' && doorStyle !== 'none') {
+    } else if (doorStyle !== 'none') {
       const kind = porch === 'arch' || porch === 'recess' || porch === 'round' ? porch : 'door'
       const tall = { arch: 2.28, recess: 2.14, round: 2.54, door: 2.08 + (glazing === 'sash' ? 0.38 : 0) }
       const deep = { arch: 0.75, recess: 0.7, round: 0.13, door: reveal }
@@ -199,27 +193,22 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         0.06
       )
     }
-    for (const way of passages(plan)) {
-      const top = passageTop(plan, way.arch)
-      add({
-        ...way,
-        kind: 'passage',
-        x: u(way.u),
-        low: step - 0.05,
-        top,
-        ...passageDepth(plan, way.u, way.w, top),
-      })
-    }
+    const way = passageOf(plan)
+    if (way)
+      add(
+        { ...way, kind: 'passage', x: u(way.u), low: groundAt(plan, edge, u(way.u), way.w, inStreet) + 0.02 },
+        jamb
+      )
     const bays = frontBays(plan)
     const behind = (x: number, wd: number, low: boolean) =>
-      bays.some((b) => b.storeys !== (low ? 'upper' : 1) && Math.abs(x - u(b.centre)) < (wd + b.wide - 0.1) / 2)
+      bays.some((b) => (low || b.storeys === 2) && Math.abs(x - u(b.centre)) < (wd + b.wide - 0.1) / 2)
     // The wall behind a bay stays closed.
     for (const [at, wd, n = 1, head, h] of options.lower ?? []) {
       const x = place(at)
       const top = head ?? heads(0)
       if (behind(x, wd, true)) continue
       if (n) between({ x, w: wd, low: top - (h ?? low), top, lights: n })
-      else store(x, wd, step, head, h)
+      else store(x, wd, head, h)
     }
     for (let i = 1; i < floors; i++)
       for (const [at, wd, n = 1, head, named] of options.upperWindows ?? []) {
@@ -236,17 +225,19 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   if (block.place && block !== plan.main) {
     const { wing } = block
     if (wing?.garage && (edge.face === 'front' || block.place === 'front')) {
-      if (edge.face === 'front')
+      if (edge.face === 'front') {
+        const low = groundAt(plan, edge, w / 2, Math.min(w - 0.4, 2.5), inStreet) + 0.01
         add({
           kind: 'door',
           style: 'garage',
           colour: wing.paint,
           x: w / 2,
           w: Math.min(w - 0.4, 2.5),
-          low: 0.04,
-          top: Math.min(2.14, roofAt - 0.16),
+          low,
+          top: Math.min(low + 2.1, roofAt - 0.16),
           deep: 0.07,
         })
+      }
       return result
     }
     const front = edge.face === 'front'
@@ -302,13 +293,22 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
       add({ x: at * w, w: wd, low: head - h, top: head, lights: n, plain: true }, i ? 0.2 : 0.1)
   }
   // The far end of an open passage.
-  if (edge.face === 'rear')
-    for (const way of passages(plan)) {
-      const { through, end } = passageDepth(plan, way.u, way.w, passageTop(plan, way.arch)),
-        x = edge.p[0] - way.u
-      if (x > 0 && x < w && through)
-        add({ ...way, kind: 'passage', x, low: threshold(plan, inStreet) - 0.05, top: end, deep: 0, through })
-    }
+  const way = edge.face === 'rear' && passageOf(plan)
+  if (way && way.through) {
+    const x = edge.p[0] - way.u
+    if (x > 0 && x < w)
+      add(
+        {
+          ...way,
+          kind: 'passage',
+          x,
+          low: groundAt(plan, edge, x, way.w, inStreet) + 0.02,
+          top: way.end,
+          deep: 0,
+        },
+        jamb
+      )
+  }
   const named = own && own !== 'front' ? options.walls?.[own] : undefined
   if (named) return planned(named, windowHead(plan, 1))
   if (edge.face === 'rear') {
@@ -354,17 +354,14 @@ function quoinRoom(plan: HomePlan): Vec2 {
 /** The front has bricks down its free ends and where the street file asks for them. */
 const cornered = ({ options, joined }: HomePlan, end: 0 | 1) =>
   !joined[end] || options.quoinsAt === (end ? 'right' : 'left')
-/** Tops of the windows of a bay, and the sill and the underside of one over an open ground floor. */
+/** Tops of the windows of a bay. */
 export function bayHeads(plan: HomePlan, bay: Bay | PlacedBay) {
   const { eaves, options } = plan
-  const { top, lights = 3 } = bay
-  const [, high] = options.tall ?? [1.35, 1.2]
+  const { top } = bay
   const lower = Math.min(windowHead(plan, 0), eaves - 0.35)
   const room = top === 'roof' && 'centre' in bay ? eaves - bayRoof(plan, bay).level + 0.21 : 0.24
   const upper = Math.min(eaves - (top === 'hip' ? 0.42 : room), options.heads?.[1] ?? 5.75)
-  // A stairwell is glazed almost from floor to ceiling.
-  const sill = upper - high - (lights > 4 ? 1 : 0)
-  return { lower, upper, sill, foot: sill - (lights > 4 ? 0.36 : 0.6) }
+  return { lower, upper }
 }
 
 function finishOf(plan: HomePlan, block: Block, edge: Edge): (y: number) => Coat {
@@ -481,8 +478,6 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
           border: false,
         })
       }
-      if (block === plan.main && options.timber && edge.face === 'front')
-        paintTimber(k, w, tops, holes, split, options.timber)
       if (wing?.timber && edge.face === 'front') paintTimber(k, w, tops, holes, wing.eaves, wing.timber)
       if (quoins && (block === plan.main || block.place === 'front') && !joinedEdge(edge))
         paintQuoins(k, plan, block, edge, w, foot, tops[0][1], tops.at(-1)![1], phase, holes)
@@ -528,8 +523,7 @@ export function doorHead(plan: HomePlan, edge: Edge, x: number): Vec2 {
   let [from, to] = [Math.max(0, x - 0.6), Math.min(long, x + 0.6)]
   if (plan.joined[0] && from < 0.8) from = 0
   if (plan.joined[1] && to > long - 0.8) to = long
-  for (const { centre, wide, storeys } of frontBays(plan)) {
-    if (storeys === 'upper') continue
+  for (const { centre, wide } of frontBays(plan)) {
     const [l, r] = [centre - wide / 2 - edge.p[0], centre + wide / 2 - edge.p[0]]
     if (r < x && r > from - 0.8) from = r
     if (l > x && l < to + 0.8) to = l

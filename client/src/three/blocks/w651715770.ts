@@ -294,7 +294,7 @@ function westEnd(plot: Plot) {
 const millRoad = region.roads.find((f) => f.id === 'w143755556')!
 
 /** Paving, planting and hoops between the building and the pavement. */
-function forecourt(k: Kit, plot: Plot, site: Parameters<typeof frontage>[0]) {
+function forecourt(k: Kit, site: Parameters<typeof frontage>[0]) {
   if (k.scope === 'building') return
   const { w, reach } = frontage(site, 3, millRoad, 2.95 + 1.55)
   const far = (u: number) => reach(u)
@@ -388,7 +388,7 @@ const model: BuildingDetail = {
       // Plant and vents on the two sunk roofs.
       block(k, [-7.6, -4.2, 8, 10.4], 9.85, 10.5, plain('metal:#8b9092'), zinc)
       block(k, [5, 9.6, 7.4, 9.8], 11.05, 11.6, plain('metal:#8b9092'), zinc)
-      forecourt(k, plot, site)
+      forecourt(k, site)
     })
     return true
   },
