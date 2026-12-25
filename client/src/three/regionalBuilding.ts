@@ -21,11 +21,17 @@ import { garageRoof, paintGarage } from './regional/garages'
 import { pavedFront, shopPaving } from './regional/shopPaving'
 import { groundFloor, type StreetElevation } from './regional/groundFloor'
 import { suburbanHomes } from './regional/suburbanHome'
+import { scenery } from './regional/scenery'
 
 const duplicates = duplicateOutlines(region.buildings)
+// No front opens on to a neighbour. Towards a model a wall keeps its windows,
+// because they can show above it.
+export const partyWalls = new WeakSet<Vec2>()
 // The Marque's apex starts on the fifth-floor roof of the projecting wings.
-export const partyWalls = sharedBuildingWalls(
-  region.buildings.filter((b) => !duplicates.has(b.id) && !buildingDetails.has(b.id) && b.id !== 'w384977572')
+const sharedWalls = sharedBuildingWalls(
+  region.buildings.filter((b) => !duplicates.has(b.id) && b.id !== 'w384977572'),
+  buildingDetails.has,
+  partyWalls
 )
 
 // For buildings outside the detailed core, use the actual surveyed footprint
@@ -35,6 +41,8 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   const model = buildingDetails.get(footprint.id)
   if (model?.mass?.(k, footprint)) return
   if (!model && suburbanHomes(k, footprint)) return
+  const paint = scenery.get(footprint.id)
+  if (paint) return paint(k, footprint)
   const b = model?.shell?.(footprint) ?? footprint
   const t = b.tags,
     id = Number.parseInt(b.id.slice(1)) || 0
@@ -57,7 +65,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
     house,
     college,
     industrial,
-  } = buildingLayout(b, partyWalls, front, model)
+  } = buildingLayout(b, sharedWalls, front, model)
   const tint =
     wall ??
     (t['building:material'] === 'brick' ? 'brick:#cfaa8b' : college ? stone : blocks[id % blocks.length])
@@ -92,7 +100,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
         const start = ring === loop ? a : v
         if (start === paved) terrain(k, () => shopPaving(k, b.id, face))
         if (model?.facade?.(k, face)) return
-        if (partyWalls.has(start)) return
+        if (sharedWalls.has(start)) return
         // The street normal is always the local positive Z axis. A front
         // point is the first endpoint in the original, un-reversed ring.
         const facade = start === front

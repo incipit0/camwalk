@@ -103,8 +103,9 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   }
   const heads = (i: number) => (i ? windowHead(plan, i) : ground)
   const u = (x: number) => x - edge.p[0]
-  const store = (x: number, wd: number, low: number) => {
+  const store = (x: number, wd: number, step: number, head?: number, high?: number) => {
     const garage = wd >= 1.8
+    const low = head && high ? head - high : step
     add({
       kind: 'door',
       style: garage ? 'garage' : 'plank',
@@ -112,7 +113,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
       x,
       w: wd,
       low,
-      top: Math.min(roofAt - 0.15, low + (garage ? 2.1 : 2)),
+      top: Math.min(roofAt - 0.15, head ?? low + (garage ? 2.1 : 2)),
       deep: garage ? 0.07 : reveal,
     })
   }
@@ -124,15 +125,17 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
       bay && bay.storeys !== not && Math.abs(x - bay.centre) < (wd + bay.wide - 0.1) / 2
     if (about.door !== undefined)
       add({ kind: 'door', x: about.door * w, w: 0.96, low: step, top: step + 2.08, deep: reveal })
-    for (const [at, wd, n = 1] of about.lower ?? [])
+    for (const [at, wd, n = 1, head, h] of about.lower ?? []) {
+      const top = head ?? ground
       if (behind(at * w, wd, 'upper')) continue
-      else if (n) add({ x: at * w, w: wd, low: ground - low, top: ground, lights: n })
-      else store(at * w, wd, step)
+      else if (n) add({ x: at * w, w: wd, low: top - (h ?? low), top, lights: n })
+      else store(at * w, wd, step, head, h)
+    }
     for (let i = 1; i < floors; i++)
-      for (const [at, wd, n = 1] of about.upper ?? []) {
-        const head = upper + (i - 1) * storey
-        if (head < roofAt + 0.3 && !behind(at * w, wd, 1))
-          add({ x: at * w, w: wd, low: head - high, top: head, lights: n })
+      for (const [at, wd, n = 1, head = upper, h = high] of about.upper ?? []) {
+        const top = head + (i - 1) * storey
+        if (top < roofAt + 0.3 && !behind(at * w, wd, 1))
+          add({ x: at * w, w: wd, low: top - h, top, lights: n })
       }
     return result
   }
@@ -157,7 +160,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         top: Math.min(roofAt - 0.15, step + 2.1),
         deep: 0.07,
       })
-    else if (porch !== 'passage') {
+    else if (porch !== 'passage' && doorStyle !== 'none') {
       const kind = porch === 'arch' || porch === 'recess' || porch === 'round' ? porch : 'door'
       const tall = { arch: 2.28, recess: 2.14, round: 2.54, door: 2.08 + (glazing === 'sash' ? 0.38 : 0) }
       const deep = { arch: 0.75, recess: 0.7, round: 0.13, door: reveal }
@@ -188,19 +191,21 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     const behind = (x: number, wd: number, low: boolean) =>
       bays.some((b) => b.storeys !== (low ? 'upper' : 1) && Math.abs(x - u(b.centre)) < (wd + b.wide - 0.1) / 2)
     // The wall behind a bay stays closed.
-    for (const [at, wd, n = 1] of options.lower ?? []) {
+    for (const [at, wd, n = 1, head, h] of options.lower ?? []) {
       const x = place(at)
+      const top = head ?? heads(0)
       if (behind(x, wd, true)) continue
-      if (n) between({ x, w: wd, low: heads(0) - low, top: heads(0), lights: n })
-      else store(x, wd, step)
+      if (n) between({ x, w: wd, low: top - (h ?? low), top, lights: n })
+      else store(x, wd, step, head, h)
     }
     for (let i = 1; i < floors; i++)
-      for (const [at, wd, n = 1] of options.upperWindows ?? []) {
+      for (const [at, wd, n = 1, head, named] of options.upperWindows ?? []) {
         const x = place(at)
         if (behind(x, wd, false)) continue
         // A small window over the stair is shorter.
-        const h = wd < 0.7 && n === 1 && glazing !== 'sash' ? Math.min(high, 0.95) : high
-        between({ x, w: wd, low: heads(i) - h, top: heads(i), lights: n })
+        const h = named ?? (wd < 0.7 && n === 1 && glazing !== 'sash' ? Math.min(high, 0.95) : high)
+        const top = head === undefined ? heads(i) : head + (i - 1) * storey
+        between({ x, w: wd, low: top - h, top, lights: n })
       }
     return result
   }

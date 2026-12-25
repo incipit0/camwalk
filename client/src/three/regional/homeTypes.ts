@@ -75,8 +75,9 @@ export type Bay = {
 /**
  * Centre from 0 at the door end to 1 at the far end, width in metres, lights.
  * Without lights it is a store door, or a garage door from 1.8 m wide.
+ * `head` and `high` set the top and the height of one that is out of line.
  */
-export type Window = [at: number, wide: number, lights?: number]
+export type Window = [at: number, wide: number, lights?: number, head?: number, high?: number]
 export type Porch =
   | 'none'
   /** Thin slab on two brackets. */
@@ -96,7 +97,15 @@ export type Porch =
   | 'glazed'
   /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
-export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
+export type DoorStyle =
+  | 'panel'
+  | 'half'
+  | 'fan'
+  | 'tall'
+  | 'plank'
+  | 'garage'
+  /** No door in the front wall. The way in is at the side, off a passage or in a front extension. */
+  | 'none'
 export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
 
 export type HomeOptions = {
@@ -191,8 +200,24 @@ export type HomeOptions = {
   /** Tall screen across the side passage. `some` lets the ID decide. */
   screen?: boolean | 'some'
   bins?: boolean
+  /**
+   * Boundaries anywhere around the home, 1.8 m high unless named. Both ends are in metres from the
+   * front left corner. The colour is for boards and for the coping of a wall.
+   */
+  fences?: [
+    kind: 'hedge' | 'fence' | 'picket' | 'wall' | 'rail',
+    from: [u: number, v: number],
+    to: [u: number, v: number],
+    high?: number,
+    colour?: Hex,
+  ][]
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
+  /**
+   * From the road axis to the back of the footway, where a verge lies between the two. Paths and
+   * drives run on over the verge, and so does a drive to each garage added in front of the house.
+   */
+  crossing?: number
   /** Street in front of the home, where it differs from the study. Any way of that name will do. */
   road?: string
 }
