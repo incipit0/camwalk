@@ -36,7 +36,7 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/4385096
 // https://www.geograph.org.uk/photo/5027378
 // https://www.british-history.ac.uk/rchme/cambs/pp137-147
-const buff = 'stock:#d6d4bc',
+const buff = 'stock:#dccfb9',
   mixed = 'stock:#c6b5a4',
   brown = 'stock:#bdb2a4',
   honey = 'portland:#d2bf9f',

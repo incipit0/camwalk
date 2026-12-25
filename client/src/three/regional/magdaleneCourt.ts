@@ -10,6 +10,7 @@ import { walkHeight } from '../walkHeight'
 export type Point = [number, number, number]
 export const dress = 'portland:#dacdba',
   court = 'stock:#e8cfcb',
+  bank = 'stock:#cfb5ab',
   weathered = 'portland:#968b7b',
   // Soot and lichen on the labels over the windows.
   sooty = 'portland:#8c8172',

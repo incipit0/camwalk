@@ -3,6 +3,7 @@ import type { Kit } from '../kit'
 import {
   along,
   arms,
+  bank,
   block,
   coping,
   cornice,
@@ -105,8 +106,8 @@ function firstCourt(k: Kit, w: number, base: number, step: (x: number) => number
   arms(k, door, 3.72, 0.02, 1.35, '#2f4f79', '#d0a23f')
   // Lions support the arms on the ends of the door label.
   for (const s of sides) {
-    k.ball(door + s * 0.52, 3.36, 0.08, 0.15, 0.17, 0.09, '#a8453a')
-    k.ball(door + s * 0.42, 3.56, 0.1, 0.09, 0.1, 0.08, '#c4964a')
+    k.ball(door + s * 0.55, 3.34, 0.08, 0.08, 0.16, 0.08, '#a3977f')
+    k.ball(door + s * 0.54, 3.54, 0.1, 0.07, 0.08, 0.07, '#a3977f')
   }
   cornice(k, eaves, 0, end)
   for (const x of [4.6, 17.6]) downpipe(k, x, 0.05, eaves - 0.1)
@@ -237,7 +238,7 @@ function southGable(k: Kit, w: number, base: number) {
   const shift = (x: number, sill: number, lights: number): Light => ({
     ...label(x, sill, lights > 1 ? 0.94 : 0.42, 1.2, lights),
   })
-  windowWall(k, w, base, line, court, [
+  windowWall(k, w, base, line, bank, [
     shift(2.45, 7.02, 2),
     shift(3.95, 7.02, 2),
     shift(7.75, 7.02, 2),
@@ -247,14 +248,14 @@ function southGable(k: Kit, w: number, base: number) {
   ])
   coping(k, [line[1], [4.5, 11.05]], weathered)
   coping(k, [[6.1, 11.18], line[3]], weathered)
-  gableBack(k, line.slice(1), eaves, court)
+  gableBack(k, line.slice(1), eaves, bank)
   k.box(0.98, river + 0.015, 0.05, 1.96, 0.07, 0.24, weathered)
   k.box(w + 0.05, eaves - 0.12, -0.06, 0.5, 0.36, 0.42, dress)
   downpipe(k, 1.55, 3.9, river - 0.4, 'metal:#7d939d')
   k.at(5.3, 0, 0, 0, () => {
-    block(k, -0.95, 0.95, -1.75, 0.014, 10.6, 12.35, court)
+    block(k, -0.95, 0.95, -1.75, 0.014, 10.6, 12.35, bank)
     k.box(0, 12.4, -0.87, 1.98, 0.1, 1.84, weathered)
-    block(k, -0.8, 0.8, -1.62, -0.1, 12.42, 14.1, court)
+    block(k, -0.8, 0.8, -1.62, -0.1, 12.42, 14.1, bank)
     for (const [y, h, out] of [
       [13.98, 0.09, 0.05],
       [14.14, 0.16, 0.08],

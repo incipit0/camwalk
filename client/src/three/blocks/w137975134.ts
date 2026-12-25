@@ -4,6 +4,7 @@ import type { Kit } from '../kit'
 import {
   along,
   arms,
+  bank,
   block,
   boxSash,
   coping,
@@ -49,8 +50,7 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0001.jpg
 // https://commons.wikimedia.org/wiki/File:First_Court,_Magdalene_College_2024-03-14.jpg
 // https://www.geograph.org.uk/photo/5894169
-const rose = 'stock:#f6d0c3',
-  bank = 'stock:#cfb5ab'
+const rose = 'stock:#f6d0c3'
 const sides = [-1, 1]
 // The survey averages 9.2 m at the eaves. Penrose heightened just the river
 // wall. The street and court walls stay a storey lower under the same ridge.
