@@ -1,3 +1,4 @@
+import { streetPaving, villageGate } from '../regional/magdaleneVillageGround'
 import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import {
@@ -459,6 +460,11 @@ const model: BuildingDetail = {
     ]
     for (const f of facets) pitch(k, f, red, '#4a443d')
     k.tri(at(p[7], wing.lean), at(p[8], wing.lean), at(p[8], top), brown)
+    if (k.scope !== 'building') {
+      villageGate(k)
+      // Carry the flags across the mouth of the passage to No. 18.
+      streetPaving(k, [p[9], p[10], [-140.7, -711.9]])
+    }
     return true
   },
 }

@@ -199,20 +199,7 @@ function eighteenA(f: Front) {
     for (const x of [2, 5, 7.6]) paned(k, x, 2.8, 0.95, 1.15, { lights: 2, cols: 1, rows: 3 })
   })
   along(k, [w, 0], [w, -7], (v) => plain(k, 0, v, base, 4.4, 0, lime))
-  underJetty(
-    k,
-    f,
-    [
-      [0, 0],
-      [w, 0],
-      [w, z],
-      [0, z],
-    ],
-    'cobble:#b9b3a4'
-  )
-  // Cobbles run from the houses to the flagged path up the passage.
-  setback(k, f, ['w137983106'], 0, w + 0.1, 'cobble:#b9b3a4')
-  setback(k, f, ['w137983106'], -5.3, 0, 'cobble:#b9b3a4', 2.44)
+  // The pebbles of the passage run in below the jetty. See malloryGround.
 
   // Brick-cased cross wing, painted white toward the passage. Its small
   // shaped gable looks up to Magdalene Street over the roof of 18A.

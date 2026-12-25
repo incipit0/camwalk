@@ -1,3 +1,4 @@
+import { bensonTerrace } from '../regional/magdaleneVillageGround'
 import type { Kit } from '../kit'
 import {
   casement,
@@ -193,6 +194,7 @@ const model: BuildingDetail = {
         z = (a[1] + b[1]) / 2 + t * ((c[1] + d[1] - a[1] - b[1]) / 2)
       stack(k, x, z, 1.1, 1.1, eaves - 0.4, 10.85, brick, { yaw, cap: 'stock:#d6c6a2' })
     }
+    if (k.scope !== 'building') bensonTerrace(k)
     return true
   },
 }

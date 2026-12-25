@@ -1,3 +1,4 @@
+import { buckinghamAlley } from '../regional/magdaleneVillageGround'
 import {
   balcony,
   brick,
@@ -107,6 +108,7 @@ const model: BuildingDetail = {
       }
     )
     hood(k, [p[1], p[2], p[3], p[0]], eaves, ridge)
+    if (k.scope !== 'building') buckinghamAlley(k)
     return true
   },
 }

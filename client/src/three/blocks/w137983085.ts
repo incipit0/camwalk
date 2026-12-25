@@ -1,3 +1,4 @@
+import { malloryGround } from '../regional/magdaleneVillageGround'
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import {
@@ -576,6 +577,7 @@ const model: BuildingDetail = {
       [s3, s0],
     ])
       edge(k, at(u, l - 0.02), at(v, l - 0.02), 0.06)
+    if (k.scope !== 'building') malloryGround(k)
     return true
 
     function frame(s: Vec2, t: Vec2): [number, number, number, number] {
