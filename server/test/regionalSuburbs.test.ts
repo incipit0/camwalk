@@ -796,3 +796,11 @@ test('Pipes can keep to the party walls with a chimney', () => {
   assert.ok(pipe({ stack: 'far' }) < 0)
   assert.ok(pipe({ stack: 'none' }) < 0)
 })
+
+test('A garden can have its own depth away from the street', () => {
+  const change: HomeChange = { edge: 0, garden: 'hedge', drive: 'none', bins: false, plot: 4.8 }
+  for (const plan of homes(['w172640756', 'w430376518'], change)) {
+    const front = plan.garden!.items.filter(({ a, b }) => Math.abs(a[1] - b[1]) < 0.01)
+    assert.ok(front.length && front.every(({ a }) => Math.abs(a[1] + 4.8) < 0.01))
+  }
+})

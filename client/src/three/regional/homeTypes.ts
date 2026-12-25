@@ -216,6 +216,8 @@ export type HomeOptions = {
   bins?: boolean
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
+  /** Depth of the front garden where no street runs along the front, as at a bend. */
+  plot?: number
   /** Street in front of the home, where it differs from the study. Any way of that name will do. */
   road?: string
 }

@@ -1126,7 +1126,10 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       p.garden = { items: [], paving: [strip], gates: [[from, to]], left, right }
       continue
     }
-    const depths = [reach(Math.max(left, -0.2)), reach(door), reach(Math.min(right, wide + 0.2))]
+    const { plot } = options
+    const depths = plot
+      ? [plot, plot, plot]
+      : [reach(Math.max(left, -0.2)), reach(door), reach(Math.min(right, wide + 0.2))]
     const paving: Vec2[][] = [],
       items: Item[] = [],
       gates: Vec2[] = []
