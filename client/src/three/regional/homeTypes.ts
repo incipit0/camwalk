@@ -36,6 +36,8 @@ export type Wing =
       glazed?: boolean
       /** Up-and-over door towards the street. */
       garage?: boolean
+      /** Garage door, where it differs from the front door. */
+      paint?: Hex
       /** Doors and windows of single walls. The other walls get their own. */
       walls?: Partial<Record<Face, WallPlan>>
     }

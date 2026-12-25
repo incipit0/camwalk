@@ -212,6 +212,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         add({
           kind: 'door',
           style: 'garage',
+          colour: wing.paint,
           x: w / 2,
           w: Math.min(w - 0.4, 2.5),
           low: 0.04,

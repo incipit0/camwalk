@@ -463,9 +463,10 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       ...(o.add?.map((part) => part.wing) ?? []),
     ]) {
       if (wing === undefined) continue
-      const { wall, cover, eaves } = explain(wing)
+      const { wall, cover, paint, eaves } = explain(wing)
       look(wall, finish, 'wing wall')
       look(cover, covering, 'wing cover')
+      look(paint, hex, 'wing paint')
       if (!(eaves > 0.5)) fail('a wing is ' + eaves + ' m high')
     }
   })

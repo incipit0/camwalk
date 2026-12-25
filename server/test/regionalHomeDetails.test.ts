@@ -6,7 +6,7 @@ import { coat, type Point } from '../../client/src/three/regional/homeFinish'
 import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
 import { frontBays, planHomes } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
-import { bayHeads } from '../../client/src/three/regional/suburbanHome'
+import { bayHeads, openings } from '../../client/src/three/regional/suburbanHome'
 
 // Three terraced homes in one outline on Vinery Road.
 const way = region.roads.find((f) => f.id === 'w775132614')!
@@ -76,4 +76,28 @@ test('Brick jambs stand on both sides of the front windows and stop at the corne
   assert.deepEqual(bricks({ jambs }, { x: 1.5 }), ['0.88', '2.00'])
   // Small windows at the back stay as they are.
   assert.deepEqual(bricks({ jambs }, { plain: true }), [])
+})
+
+test('A garage door takes its own colour and leaves the front door alone', () => {
+  const doors = (paint?: `#${string}`) => {
+    const [plan] = terrace({
+      paint: '#7b3a2c',
+      add: [{ at: [-2.8, 0, 0.5, 6], wing: { eaves: 2.6, garage: true, paint } }],
+    })
+    return [plan.main, ...plan.wings].flatMap((block) =>
+      block.edges.flatMap((edge) =>
+        openings(plan, block, edge)
+          .filter((o) => o.kind === 'door')
+          .map((o) => [o.style, o.colour])
+      )
+    )
+  }
+  assert.deepEqual(doors(), [
+    [undefined, undefined],
+    ['garage', undefined],
+  ])
+  assert.deepEqual(doors('#7a5238'), [
+    [undefined, undefined],
+    ['garage', '#7a5238'],
+  ])
 })
