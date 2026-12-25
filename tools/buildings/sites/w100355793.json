@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "34 Jesus Lane",
+      "address": "34 Jesus Lane, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:33-34_Jesus_Lane,_Cambridge.jpg",
+      "windows": "Smb1001’s 2022 view fixes the paired fronts, fanlights, window guards, steps and railings. Alan Murray-Rust’s 2025 view and N Chadwick’s 2023 view show the east gable and its two rows of pots. https://www.geograph.org.uk/photo/8222019 https://www.geograph.org.uk/photo/7906510 https://historicengland.org.uk/listing/the-list/list-entry/1126203"
+    }
+  ],
+  "issues": [
+    "The rear windows are estimates. The height of the flues above the corner gable is scaled from photographs.",
+    "The steps and rail stop at the Malcolm Street corner, where the surveyed footway is close to the map outline. They need shared collision."
+  ]
+}
