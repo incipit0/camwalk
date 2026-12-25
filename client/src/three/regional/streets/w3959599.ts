@@ -19,7 +19,8 @@ import type { StreetStudy } from '../streetStudies'
 // sashes, stacks, the white lintel across each pair of doors and the cream front
 // of 95. The doors north of 99 follow the pairs of bays.
 // 6004250 (19 December 2018) and 5694580 (28 February 2018), 89 to 93. The front
-// of 89 really stands about 2.4 m behind the other two.
+// of 89 stands about 3 m behind the other two, in the survey as well. Walkers
+// still stop at its outline on the map, which does not step back.
 // 4337267 (4 February 2015), 130 to 144, clear at the south end.
 // 7540740 (2023) and 2195831 (12 December 2010), 118 to 128 beside the crossing.
 // 6031052 (2019), 94 to 116 from the recreation ground.
@@ -32,12 +33,15 @@ import type { StreetStudy } from '../streetStudies'
 // https://democracy.cambridge.gov.uk/documents/g2606/Public%20reports%20pack%2007th-Jan-2015%2013.00%20Planning.pdf?T=10
 // 127 to 133, drawings in 11/1321/FUL,
 // https://democracy.cambridge.gov.uk/documents/s8885/11-1321-FUL%20Vinery%20Rd.pdf
-// 115 and 117, 12/1621/FUL: double bays, and six flats in place of 117.
+// 115 and 117, 12/1621/FUL of 25 April 2013: double bays, and six flats in place of 117,
+// https://democracy.cambridge.gov.uk/documents/s18913/121621FUL%20-%20Report.pdf
 //
 // Estimates: the ground floors of 135 to 145, the fronts of 176 to 182 and of
 // 119 to 125, the finish of 117, the colours of most doors, every window at the
 // back, garden edges and paving outside the photographs, the finish of the sheds
-// and the place of each car.
+// and the place of each car. Photo 8248784 shows a red-brown fence beside the
+// garden of the south end from a distance. Its line and height are estimates.
+// The recreation ground opposite 130 to 94 is in ../vineryParkPlan.ts.
 
 type Add = NonNullable<HomeChange['add']>
 /** Half of a rear wing. Its high side is the party wall between two doors. */
@@ -50,8 +54,6 @@ const room = (left: number, right: number, from: number, to: number, high = 2.9)
   at: [left, right, from, to],
   wing: high,
 })
-/** Side wall of a porch. */
-const cheek = (left: number): Add[number] => ({ at: [left, left + 0.18, -0.76, 0], wing: 2.6 })
 /** The same change for every second home from the left. */
 const alternate = (homes: number, even: HomeChange, odd: HomeChange) =>
   Object.fromEntries(Array.from({ length: homes }, (_, i) => [i, i % 2 ? odd : even]))
@@ -137,6 +139,8 @@ export default {
             lower: [[0.72, 1.8, 3]],
             stack: 'door',
             pots: 1,
+            fences: [['fence', [-0.36, -8.6], [-0.36, -0.9], 1.07]],
+            drive: 'full',
             paving: 'gravel',
             bins: true,
           },
@@ -160,9 +164,12 @@ export default {
             stack: 'both',
             stackWall: 'brick:#80594a',
             pots: 2,
+            // Both rise from the side slopes, not far below the ridge.
+            stackIn: 2.7,
+            drive: 'full',
             paving: 'tarmac',
-            // Panel fences beside the drive, 2017
-            flank: 'fence',
+            // Panel fences beside the drive, 2017. The other one is with 161.
+            fences: [['fence', [-0.83, -7.5], [-0.83, -0.9], 1.07]],
           },
         ],
       ],
@@ -186,6 +193,7 @@ export default {
       paint: '#474c4f',
       split: 2.74,
       panels: 'render:#a9b7ba',
+      panelFrom: 0.8,
       heads: [2.12, 5.1],
       tall: [1.3, 1.5],
       lower: [[0.66, 1.75, 2]],
@@ -193,41 +201,13 @@ export default {
         [0.2, 0.95, 1],
         [0.66, 1.75, 2],
       ],
-      garden: 'hedge',
-      drive: 'none',
+      // Low loose planting between three parking places
+      garden: 'beds',
+      drive: 'front',
+      paving: 'block',
       homes: [
         ['w133271133', 'L', { walls: { right: { upper: [[0.54, 0.95, 1]] } } }],
-        [
-          'w552810605',
-          'L',
-          {
-            add: [
-              {
-                at: [-0.6, 11.4, 27.2, 29.3],
-                wing: {
-                  eaves: 2.4,
-                  ridge: 4.3,
-                  roof: 'lean',
-                  wall: 'board:#7d6a55',
-                  cover: 'slate',
-                  walls: {
-                    left: {},
-                    right: {},
-                    front: {},
-                    rear: {
-                      lower: [
-                        [0.125, 2.6, 0],
-                        [0.375, 2.6, 0],
-                        [0.625, 2.6, 0],
-                        [0.875, 2.6, 0],
-                      ],
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        ],
+        ['w552810605', 'L'],
         ['w1128275487', 'L', { walls: { left: { lower: [[0.5, 0.95, 1]] } } }],
       ],
     },
@@ -247,7 +227,9 @@ export default {
           'L',
           {
             cover: 'slate:#75787c',
-            stackWall: 'gault:#8f7b55',
+            // The render runs up the shaft. Only the cap is brick.
+            stackWall: 'render:#efeee6',
+            stackBand: 'gault:#8f7b55',
             pots: 5,
             paint: '#a3262c',
             doorStyle: 'fan',
@@ -295,6 +277,13 @@ export default {
               { at: [1.2, 6.2, 8.85, 14.8], wing: [2.6, 3.7, 'gable'] },
               { at: [1.5, 5, 31, 36.5], wing: 2.6 },
             ],
+            // The drive of the garage behind passes to the left.
+            garden: 'open',
+            fences: [
+              ['fence', [-0.7, -4.26], [2.5, -4.53], 1.07],
+              ['fence', [3.5, -4.61], [6.5, -4.86], 1.07],
+              ['fence', [-0.7, -4.2], [-0.7, -0.9], 1.07],
+            ],
           },
         ],
       ],
@@ -312,7 +301,7 @@ export default {
         [0.75, 1.45, 2],
       ],
       garden: 'hedge',
-      drive: 'side',
+      drive: 'garage',
       homes: [
         [
           'w133271131',
@@ -324,6 +313,10 @@ export default {
             eaves: 4.9,
             ridge: 7.2,
             add: [{ at: [3.9, 7.2, -10.6, -4.4], wing: { eaves: 2.6, garage: true } }],
+            // Its front is turned towards the next garden, whose hedge serves both. On the
+            // other side the drive runs along the house which stands at the road.
+            garden: 'open',
+            fences: [['hedge', [1.75, -26.97], [4.05, -27.21], 1.16]],
           },
         ],
         [
@@ -447,7 +440,7 @@ export default {
       eaves: 5,
       door: 0.75,
       garden: 'hedge',
-      drive: 'front',
+      drive: 'garage',
       lower: [[0.72, 1, 2]],
       homes: [
         [
@@ -578,16 +571,29 @@ export default {
       bay: { wide: 2.25, out: 0.7, lights: 2, base: 'gault:#c4b48a', paint: '#ebe8df' },
       upperWindows: [[0.72, 1.35, 2]],
       pots: 5,
+      gardenWall: 'gault:#b5a47c',
+      divider: 'wall',
       homes: [
-        ['w430553184', 'L', bayTerrace('L', 15.5, { garden: 'hedge', loft: ['box'] })],
+        ['w430553184', 'L', bayTerrace('L', 15.5, { garden: 'hedge', divider: 'hedge', loft: ['box'] })],
         ['w430553183', 'R', bayTerrace('R', 15.5)],
-        ['w430553175', 'L', bayTerrace('L', 15.5)],
+        ['w430553175', 'L', bayTerrace('L', 15.5, { divider: 'fence' })],
         ['w133270433', 'R', bayTerrace('R', 15.5, { loft: ['box'], garden: 'open', drive: 'front' })],
         ['w430553173', 'L', bayTerrace('L', 15.5, { band, bandAt: [3.3] })],
         ['w430553170', 'R', bayTerrace('R', 15.5, { band, bandAt: [3.3], loft: ['box'] })],
-        ['w430553169', 'L', bayTerrace('L', undefined, { band, bandAt: [3.3] })],
+        ['w430553169', 'L', bayTerrace('L', undefined, { band, bandAt: [3.3], divider: 'hedge' })],
         ['w430553455', 'R', bayTerrace('R', undefined, { band, bandAt: [3.3] })],
-        ['w430553454', 'L', bayTerrace('L', undefined, { band, bandAt: [3.3], paint: '#eceae4', bins: true })],
+        [
+          'w430553454',
+          'L',
+          bayTerrace('L', undefined, {
+            band,
+            bandAt: [3.3],
+            paint: '#eceae4',
+            bins: true,
+            // Low rendered wall towards 95, 2025
+            gardenWall: 'render:#d8cdb4',
+          }),
+        ],
         [
           'w133270429',
           'R',
@@ -597,11 +603,13 @@ export default {
             walls: behind('R'),
             bay: { base: cream },
             paint: '#2b2d30',
+            plinth: 'render:#3a3d43',
+            // The whole corner is paved. A tall boarded fence stands beside the
+            // gable from the front of the house to the garages, 2015.
             garden: 'open',
-            // Boarded fence beside Danesbury Court, 2015
-            flank: 'fence',
-            drive: 'front',
+            drive: 'full',
             paving: 'block',
+            fences: [['fence', [-1.6, 0.15], [-1.6, 15.3], 1.8, '#8d7c62']],
             add: [
               ...outrigger('R', 4.6, 9, 12.8, 7.1, 15),
               // Nine lock-up garages along Danesbury Court.
@@ -634,7 +642,7 @@ export default {
     {
       type: 'gaultBay',
       edge: 0,
-      eaves: 5.6,
+      eaves: 6,
       ridge: 8.7,
       depth: 8.4,
       wall: 'gault:#cbb487',
@@ -651,11 +659,26 @@ export default {
       homes: [
         ['w430376635', 'R'],
         ['w430376634', 'L', { paint: '#2f4f7c' }],
-        // Fence between the drive and the gate of the park, 2018
         [
           'w133271136',
           'L',
-          { flank: 'fence', eaves: 5.1, ridge: 8.1, walls: { left: { upper: [[0.32, 0.6, 1]] } } },
+          {
+            // The survey has the front 3 m behind that of 91, and so does a
+            // reckoning from photo 6004250. The outline does not show it.
+            setBack: 3,
+            depth: 6.8,
+            eaves: 5.2,
+            ridge: 8.2,
+            walls: { left: { upper: [[0.32, 0.6, 1]] } },
+            garden: 'open',
+            drive: 'full',
+            paving: 'tarmac',
+            // From the gate pier of the park back past the house, 2018
+            fences: [
+              ['fence', [-1.15, -11.2], [-1.15, 6.8], 1.8, '#94855f'],
+              ['fence', [-1.15, -12.7], [-1.15, -11.3], 0.95, '#94855f'],
+            ],
+          },
         ],
       ],
     },
@@ -665,13 +688,13 @@ export default {
       eaves: 5.7,
       ridge: 8.35,
       depth: 7.6,
-      cover: 'plain:#a9512f',
-      crest: '#a04a2c',
+      cover: 'plain:#87503e',
+      crest: '#7d4a3a',
       wall: 'dash:#cdb283',
       quoins: 'dash:#cdb283',
       stackWall: 'gault:#b7a37a',
       bay: { shape: 'square', wide: 2.3, out: 0.7, lights: 3, twin: true, base: 'render:#ebe8df' },
-      hood: 'plain:#a9512f',
+      hood: 'plain:#87503e',
       porch: 'lean',
       garden: 'hedge',
       homes: [
@@ -738,6 +761,8 @@ export default {
           'C',
           {
             stretch: [0, 5.7],
+            // One on either side of the dormer
+            loft: ['lights'],
             // Behind the footway round the bend
             footway: 4.85,
             // Flat dormer in the middle of the front.
@@ -819,14 +844,22 @@ export default {
               1: { add: [wing(0, 3.3, 7.6, 12.3), room(1.5, 4.9, 12.3, 15.8)] },
               3: { garden: 'rail' },
               4: { garden: 'wall', drive: 'front', paving: 'concrete' },
-              // A flat-roofed room fills the back of the gap to the next row.
+              // A lean-to with a dark verge closes the gap to 116 about 3 m
+              // behind the fronts, 2023. The survey has a flat room behind it.
+              // Its door and window are estimates.
               5: {
                 add: [
                   wing(0, 3.3, 7.6, 12.3),
                   {
-                    at: [4.9, 6.6, 7.6, 15.2],
-                    wing: { eaves: 2.9, walls: { front: { door: 0.45 } } },
+                    at: [4.9, 9.66, 3.2, 7.6],
+                    wing: {
+                      eaves: 2.5,
+                      ridge: 3.7,
+                      roof: 'shed',
+                      walls: { front: { door: 0.3, lower: [[0.68, 1.3, 2]] }, rear: {}, right: {} },
+                    },
                   },
+                  { at: [4.9, 6.6, 7.6, 15.2], wing: { eaves: 2.5, walls: { front: {} } } },
                   room(3.3, 4.9, 7.6, 15.2),
                 ],
                 garden: 'wall',
@@ -850,6 +883,7 @@ export default {
       pots: 5,
       bay: { at: 0.61, wide: 2.4, apron: 'gault:#a08e69' },
       garden: 'hedge',
+      porchBase: 'render:#e9e6dc',
       each: alternate(12, { add: [wing(1.575, 4.875, 7.9, 12.3)] }, { add: [wing(0, 3.3, 7.9, 12.3)] }),
       homes: [
         [
@@ -921,9 +955,8 @@ export default {
               8: { garden: 'picket', door: 0.95 },
               // Photo 8248784 (2026) has a flat grey porch at this door.
               9: {
-                porch: 'hood',
+                porch: 'cheeks',
                 hood: '#6d716d',
-                add: [cheek(0), cheek(1.32)],
                 garden: 'fence',
                 drive: 'front',
               },
@@ -942,8 +975,10 @@ export default {
       wall: 'gault:#b9ab84',
       lintel: 'render:#e2dbc8',
       doorHead: 'render:#e2dbc8',
-      band: 'brick:#7d5140',
-      bandAt: [2.74, 3.48, 5.16, 5.54],
+      // Single dark courses. The gable has one more above the eaves.
+      band: 'brick:#4d322b',
+      bandAt: [0.45, 2.74, 3.48, 5.16, 5.54, 6.8],
+      bandHigh: 0.075,
       dentil: 'brick:#7d5140',
       trim: '#37352f',
       overhang: 0,
@@ -957,6 +992,8 @@ export default {
         [0.24, 0.8, 1],
         [0.76, 0.8, 1],
       ],
+      gardenWall: 'gault:#b3a27a',
+      divider: 'wall',
       each: alternate(10, { add: [wing(1.2, 4.45, 8.7, 11.4)] }, { add: [wing(0, 3.25, 8.7, 11.4)] }),
       homes: [
         [
@@ -970,6 +1007,17 @@ export default {
                 // Low wall and hooped iron rail, round the corner as well.
                 garden: 'rail',
                 flank: 'rail',
+                // Broad stack over the gable, 2024
+                stackLong: 2.25,
+                stackHigh: 1.5,
+                stackIn: 0.17,
+                // Boarded fence along Romsey Road as far as the next house. A
+                // red-brown fence shows there at a distance in 8248784. Its
+                // height and its line behind the footway are estimates.
+                fences: [
+                  ['fence', [-1.6, 8.75], [-0.95, 28.4], 1.8, '#7f5140'],
+                  ['fence', [-0.95, 28.45], [0.15, 28.45], 1.8, '#7f5140'],
+                ],
               },
               1: { garden: 'rail' },
               2: { bay: { top: 'parapet' } },

@@ -230,6 +230,19 @@ const variants: [HomeType, HomeChange][] = [
   ['councilPlain', { passage: [0.85, 1.1, 'arch'], lower: [[0.5, 1.2, 2]], heads: [2.2, 4.8] }],
   ['infill', { add: [{ at: [1.9, 3.5, -2, 0.2], wing: { eaves: 2.6, garage: true } }], porch: 'none' }],
   [
+    'infill',
+    {
+      porch: 'cheeks',
+      plinth: 'render:#3a3d43',
+      loft: ['lights'],
+      garden: 'beds',
+      add: [
+        { at: [0.4, 3.6, -6, -3], wing: { eaves: 2.4, ridge: 3.4, roof: 'cross', open: 2.1, posts: true } },
+      ],
+    },
+  ],
+  ['gaultBay', { band: 'brick', bandAt: [0.45, 3, 5.6, 6.6], bandHigh: 0.075, stackIn: 0.2, stackHigh: 1.4 }],
+  [
     'lowSemi',
     { rear: { eaves: 5.1, walls: { rear: { lower: [[0.5, 1.9]], upper: [[0.5, 1.2, 2]] } } }, screen: true },
   ],
@@ -479,7 +492,8 @@ test('Chimneys, roof lights and panels sit on the roof', () => {
       const k = paint(row.map(bare))
       for (const end of ends) {
         stacks++
-        const inset = end === 0.5 || p.joined[end] ? 0 : end ? -0.32 : 0.32
+        const own = p.options.stackIn ?? 0.32
+        const inset = end === 0.5 || p.joined[end] ? 0 : end ? -own : own
         const [x, z] = toWorld(p.frame, [p.wide * end + inset, ridgeLine(p)])
         const hit = look(k, new T.Vector3(x, 60, z), new T.Vector3(0, -1, 0))
         assert.ok(60 - hit.distance > p.datum + p.ridge + 0.6, p.id + ' ' + p.type + ' lacks its chimney')
@@ -506,7 +520,8 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     const [bays, ends] = [frontBays(p), endBays(p)].map((list) => list.length)
     assert.equal(new Set(solids.map((f) => f.id)).size, solids.length, p.id)
     const parts = solids.filter((f) => /-(bay|porch|wing)/.test(f.id)).length
-    const added = p.options.add?.length ?? 0
+    // Walkers pass below an open canopy.
+    const added = p.options.add?.filter(({ wing: w }) => !(typeof w === 'object' && 'open' in w)).length ?? 0
     const open = p.options.bay?.storeys === 'upper' ? bays : 0
     assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
     // Drawn on its own, so that the garden keeps to a level.
@@ -588,8 +603,15 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
       p.id + ' has no path to its door'
     )
     const out = Math.max(...garden.paving.map((r) => -Math.min(...r.map((q) => q[1]))))
-    for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25)
-      assert.ok(streetClear(...toWorld(p.frame, [p.door, -v]), 0.4), p.id + ' path to the door at ' + v)
+    // The mapped outline of a home which really stands back is solid as well.
+    const first = (p.options.setBack ?? 0) + (p.options.porch === 'glazed' ? 1.85 : 0.6)
+    for (let v = first, u = p.door; v < out + 0.3; v += 0.25) {
+      // Behind a garage of its own the path turns off the drive.
+      const lane = garden.gates[0]
+      if (p.options.drive === 'garage' && !garden.paving.some((ring) => inside([u, -v], ring)))
+        u = (lane[0] + lane[1]) / 2
+      assert.ok(streetClear(...toWorld(p.frame, [u, -v]), 0.4), p.id + ' path to the door at ' + v)
+    }
   }
 })
 

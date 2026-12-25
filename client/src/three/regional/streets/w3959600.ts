@@ -2,7 +2,10 @@ import type { HomeChange } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
 // Vinery Park, ten town houses of the 1990s. The homes on the corner beside them
-// belong to Vinery Road.
+// belong to Vinery Road. The date follows Allan Brigham's history of the
+// recreation ground (2017). The builder brought his plans during the council's
+// consultation of the late 1990s:
+// https://capturingcambridge.org/wp-content/uploads/2018/03/Romsey-Recreation-Ground-A-History.-Final-Edit.17.3.2018.Allan-Brigham.pdf
 //
 // Vinery Park is numbered 30 to 48, evens only, from the east. Photograph of 29
 // March 2008: https://www.geograph.org.uk/photo/743075

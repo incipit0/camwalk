@@ -12,7 +12,6 @@ import type { StreetStudy } from '../streetStudies'
 // Estimates: no photograph of the fronts was found. Brick, tiles and frames
 // follow 151 to 155, built in the same scheme. The place of each door, the
 // rear windows and the boarding of the carport and store are also estimates.
-// Half of the carport belongs to w552810605 on Vinery Road.
 export default {
   homes: [
     {
@@ -46,18 +45,22 @@ export default {
           {
             add: [
               { at: [0, 6.4, 11.7, 14.6], wing: 3.1 },
+              // The carport, entered from the road. Its back is boarded towards
+              // the gardens of 151 to 155.
               {
-                at: [0, 12, -12.4, -10.35],
+                at: [0, 12, -12.4, -8.25],
                 wing: {
                   eaves: 2.4,
                   ridge: 4.3,
-                  roof: 'lean',
-                  wall: 'board:#7d6a55',
+                  roof: 'cross',
+                  wall: 'plank:#7d6a55',
                   cover: 'slate',
-                  walls: { front: {}, left: {}, right: {}, rear: {} },
+                  open: 2.15,
+                  posts: true,
                 },
               },
             ],
+            fences: [['fence', [0.1, -12.3], [11.9, -12.3], 2.1, '#7d6a55']],
           },
         ],
         ['w552810608', 'L', { add: [{ at: [0, 5.6, 11.7, 14.6], wing: 3.1 }] }],
@@ -72,7 +75,8 @@ export default {
                 at: [0.6, 4.2, -12, -3.6],
                 wing: {
                   eaves: 3.1,
-                  wall: 'board:#7d6a55',
+                  wall: 'plank:#7d6a55',
+                  paint: '#6f5d49',
                   walls: {
                     front: {},
                     left: {},

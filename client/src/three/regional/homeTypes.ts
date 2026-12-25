@@ -4,7 +4,8 @@
 // colour seen in flat daylight. The painter allows for the material scan.
 
 type Hex = `#${string}`
-type Walling = 'brick' | 'gault' | 'render' | 'dash' | 'tile' | 'board'
+/** `board` is smooth painted boarding and `plank` rough upright boards with open joints. */
+type Walling = 'brick' | 'gault' | 'render' | 'dash' | 'tile' | 'board' | 'plank'
 type Roofing = 'plain' | 'concrete' | 'pantile' | 'slate' | 'felt'
 /** A wall finish with an optional colour: `dash:#b9a98c`. */
 export type Finish = Walling | `${Walling}:${Hex}`
@@ -16,6 +17,8 @@ export type WingRoof =
   | 'lean'
   /** Ridge running away from the house. */
   | 'gable'
+  /** Gables at both ends of a ridge along the street. */
+  | 'cross'
   | 'hip'
   /** One slope down from the party side, as on a shared Victorian outrigger. */
   | 'shed'
@@ -32,6 +35,8 @@ export type Wing =
       cover?: Cover
       /** Clear height of a passage underneath. */
       open?: number
+      /** Timber posts under the edge of an open part, as in a carport. */
+      posts?: boolean
       /** Conservatory. */
       glazed?: boolean
       /** Up-and-over door towards the street. */
@@ -98,8 +103,11 @@ export type Porch =
   | 'glazed'
   /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
+  /** One flat roof on a brick wall at either side of the door. */
+  | 'cheeks'
 export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
-export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
+/** `beds` are low loose shrubs behind the footway. */
+export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'beds' | 'open' | 'none'
 
 export type HomeOptions = {
   /** Front edge in the original outline, or its first and last edge on a stepped front. */
@@ -134,6 +142,8 @@ export type HomeOptions = {
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
   front?: Wing
+  /** Metres which the home really stands behind its outline. It ends at `depth`. */
+  setBack?: number
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
   /** Metres which the house runs on past the left and right end of an old outline. */
@@ -150,16 +160,23 @@ export type HomeOptions = {
   /** String courses, by default at the first floor and the upper sills. `bandAt` names their heights. */
   band?: Finish
   bandAt?: number[]
+  /** Height of one course. Two courses of bricks by default. */
+  bandHigh?: number
+  /** Painted foot of the walls. */
+  plinth?: Finish
   /** Course of small brick blocks under the front eaves. */
   dentil?: Finish
-  /** Panel under each wide upper window. */
+  /** Panel under each upper window wider than `panelFrom`, 1.5 m by default. */
   panels?: Finish
+  panelFrom?: number
   /** Colour of the timber framing on the upper front. */
   timber?: Hex
   door?: number
   doorStyle?: DoorStyle
   paint?: Hex
   porch?: Porch
+  /** Foot of a glazed porch. */
+  porchBase?: Finish
   /** Colour of a slab, or the covering of a tiled roof over a door or a bay. */
   hood?: Hex | Cover
   /** Open passage beside the door: centre as for a window, width and shape. */
@@ -183,20 +200,45 @@ export type HomeOptions = {
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number
+  /** From a free end wall to the middle of its stack. */
+  stackIn?: number
+  /** Length of the stacks, which follows the pots by default. */
+  stackLong?: number
+  /** From the ridge to the top of the bricks. */
+  stackHigh?: number
   stackWall?: Finish
   stackBand?: Finish
-  loft?: ('box' | 'light' | 'solar' | 'dormer')[]
+  /** `lights` are two roof lights near the ends of the front slope. */
+  loft?: ('box' | 'light' | 'lights' | 'solar' | 'dormer')[]
   garden?: Edging
+  /** Brick of a front wall. The ID picks gault or red where it is not named. */
+  gardenWall?: Finish
+  /** Between two front gardens. A board fence beside walls and railings, otherwise as `garden`. */
+  divider?: Exclude<Edging, 'open' | 'none'>
   /** Boundary down each open side, also beside an open front. At a corner it runs to the back of the house. */
   flank?: Exclude<Edging, 'open' | 'none'>
-  /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
-  drive?: 'side' | 'front' | 'none'
+  /**
+   * Side drive, front parking or a path only. `full` paves the whole front and
+   * `garage` leads to a garage in front of the house. The paving is picked by ID unless it is named.
+   */
+  drive?: 'side' | 'front' | 'full' | 'garage' | 'none'
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'
   /** Front boundary and drive picked by ID where the row and the home name neither. */
   mix?: [garden: Edging, drive: 'side' | 'front' | 'none'][]
   /** Tall screen across the side passage. `some` lets the ID decide. */
   screen?: boolean | 'some'
   bins?: boolean
+  /**
+   * Boundaries anywhere around the home, 1.8 m high unless named. Both ends are in metres from the
+   * front left corner. The colour is for boards.
+   */
+  fences?: [
+    kind: 'hedge' | 'fence' | 'picket' | 'wall' | 'rail',
+    from: [u: number, v: number],
+    to: [u: number, v: number],
+    high?: number,
+    colour?: Hex,
+  ][]
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
   /** Street in front of the home, where it differs from the study. Any way of that name will do. */
@@ -852,7 +894,7 @@ export const homeTypes = {
     eaves: 1.9,
     ridge: 2.4,
     cover: 'felt:#4d4a46',
-    wall: 'board:#6d5641',
+    wall: 'plank:#6d5641',
     trim: '#5b4735',
     gutter: '#5b4735',
     frame: '#5b4735',

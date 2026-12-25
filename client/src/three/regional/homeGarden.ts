@@ -13,6 +13,20 @@ const paving = {
 const surfaces = ['concrete', 'gravel', 'block', 'tarmac', 'concrete'] as const
 const leaves = ['grass:#5c7a3f', 'grass:#4c6a38', 'grass:#6a7f45', 'grass:#52703f']
 const timber = ['#8b775f', '#80725f', '#968269', '#7a746a']
+const shrubs = ['#a9b36a', '#c79b5f', '#8fa45c', '#b8824f', '#b3ae66']
+type Corner = [number, number, number]
+const leafScan: [number, number][][] = [
+  [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+  ],
+  [
+    [0, 0],
+    [1, 1],
+    [0, 1],
+  ],
+]
 const boards = new Map<string, string[]>()
 function shades(tone: string) {
   let result = boards.get(tone)
@@ -35,7 +49,7 @@ export function paintGarden(k: Kit, plan: HomePlan) {
   for (const item of garden.items) paintItem(k, plan, item, seed)
 }
 
-function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, seed: number) {
+function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }: Item, seed: number) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1])
   const yaw = Math.atan2(b[1] - a[1], b[0] - a[0])
   k.at((a[0] + b[0]) / 2, 0, -(a[1] + b[1]) / 2, yaw, () => {
@@ -49,9 +63,10 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
     }
     if (kind === 'wall') {
       // Old gault walls outnumber the red ones, in front of red houses too.
-      const pale = (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
-      const brick = pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
-      const cap = seed % 2 ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a'
+      const { gardenWall: named } = paint
+      const pale = named ? named.startsWith('gault') : (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
+      const brick = named ? coat(named).tint : pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
+      const cap = seed % 2 || named?.startsWith('render') ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a'
       k.box(0, (height - 0.12) / 2, 0, long, height + 0.02, thick - 0.03, brick)
       k.box(0, height - 0.03, 0, long, 0.06, thick, cap)
       if (long > 1.2)
@@ -61,10 +76,34 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
         }
       return
     }
+    if (kind === 'beds') {
+      // Loose clumps over bare soil. The leaf is the cut-out of the trees.
+      k.box(0, 0, 0, long, 0.07, thick, 'aggregate:#9a8a72')
+      const count = Math.max(2, Math.round((long * thick) / 0.3))
+      for (let i = 0; i < count; i++) {
+        const n = seed + i * 13
+        const x = ((i + 0.5) / count - 0.5) * (long - 0.4),
+          z = (((i * 5 + (seed % 3)) % 7) / 6 - 0.5) * (thick - 0.4)
+        const tint = 'xuLeaves:' + shrubs[(n >> 1) % shrubs.length],
+          high = height * (0.72 + (n % 5) * 0.09)
+        for (let j = 0; j < 4; j++) {
+          const turn = (j * Math.PI) / 4 + n,
+            c = Math.cos(turn) * 0.36,
+            s = Math.sin(turn) * 0.36
+          const a: Corner = [x - c, 0.02, z - s],
+            b: Corner = [x + c, 0.02, z + s],
+            p: Corner = [x + c, high, z + s],
+            q: Corner = [x - c, high, z - s]
+          k.tri(a, b, p, tint, leafScan[0])
+          k.tri(a, p, q, tint, leafScan[1])
+        }
+      }
+      return
+    }
     const wood = timber[seed % timber.length]
     if (kind === 'fence' || kind === 'screen') {
       // Upright boards between posts. No two boards weather quite alike.
-      const tone = kind === 'screen' ? timber[(seed + 1) % timber.length] : wood
+      const tone = colour ?? (kind === 'screen' ? timber[(seed + 1) % timber.length] : wood)
       const count = Math.max(2, Math.round(long / 0.17))
       const step = long / count
       // A board behind the joints. Without it the lawn shows through them from
