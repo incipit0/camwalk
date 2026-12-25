@@ -325,10 +325,23 @@ export function finial(k: Kit, x: number, y: number, z: number, h: number) {
 }
 
 // A tall Champneys stack. Raised corner strips and an arched head frame
-// the panel on each face, under a cap of four oversailing courses.
-export function stack(k: Kit, x: number, z: number, w: number, d: number, base: number, top: number, pots = 2) {
+// the panel on each face, under a cap of four oversailing courses. Some of
+// the panels on Old Hall are rendered.
+export const rendered = 'plaster:#8f5b4d',
+  recessed = 'brick:#d8a58c'
+export function stack(
+  k: Kit,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  base: number,
+  top: number,
+  pots = 2,
+  panel = recessed
+) {
   const shaft = top - 0.5
-  k.box(x, (base + shaft) / 2, z, w - 0.14, shaft - base, d - 0.14, red)
+  k.box(x, (base + shaft) / 2, z, w - 0.14, shaft - base, d - 0.14, panel)
   for (const s of both)
     for (const t of both)
       k.box(x + s * (w / 2 - 0.11), (base + shaft) / 2, z + t * (d / 2 - 0.11), 0.22, shaft - base, 0.22, red)
@@ -340,7 +353,10 @@ export function stack(k: Kit, x: number, z: number, w: number, d: number, base: 
   ])
     k.at(x, 0, z, turn, () => {
       const gap = span - 0.42
-      spandrel(k, gap, shaft - 0.3 - gap / 2, gap / 2 - 0.001, shaft, depth / 2 - 0.01, red)
+      const spring = shaft - 0.3 - gap / 2
+      spandrel(k, gap, spring, gap / 2 - 0.001, shaft, depth / 2 - 0.01, red)
+      // Small imposts below the arch.
+      for (const s of both) k.box(s * (span / 2 - 0.1), spring, depth / 2 - 0.08, 0.26, 0.09, 0.22, rubbed)
     })
   k.box(x, shaft - gapBand / 2, z, w + 0.06, gapBand, d + 0.06, rubbed)
   k.box(x, shaft + 0.08, z, w + 0.14, 0.16, d + 0.14, red)
@@ -556,7 +572,8 @@ export function bellGable(
 }
 
 // A window rising through the parapet. Champneys used a small bell gable
-// with a finial on the south part, and a steep pediment on the west arm.
+// on the older ranges, and a steep pediment on the west arm. The gables on
+// the court have a finial. Those to the west end in a lead barrel.
 export function halfDormer(
   k: Kit,
   x: number,
@@ -564,7 +581,8 @@ export function halfDormer(
   parapet: number,
   depth: number,
   ogee: boolean,
-  h = 2
+  h = 2,
+  leaded = false
 ) {
   const half = 0.86,
     eave = sill + h + 0.22
@@ -573,12 +591,24 @@ export function halfDormer(
     k.box(0, (parapet + eave) / 2 - 0.1, -depth / 2 - 0.1, half * 2 - 0.12, eave - parapet + 0.2, depth, tile)
     light(k, 0, sill, { w: 1.14, h, cols: ogee ? 2 : 4, rows: 6 })
     const top = eave + (ogee ? 0.78 : 0.98)
-    if (ogee) k.at(0, 0, 0.03, 0, () => bellCap(k, half, eave, top))
+    if (leaded) barrelCap(k, half, eave)
+    else if (ogee) k.at(0, 0, 0.03, 0, () => bellCap(k, half, eave, top))
     else {
       for (const z of [0.03, -0.27]) k.tri([-half, eave, z], [half, eave, z], [0, top, z], sheet(red))
       k.box(0, eave - 0.02, 0.05, half * 2 + 0.1, 0.12, 0.14, rubbed)
-      k.box(0, eave + 0.36, 0.07, 0.44, 0.44, 0.08, rubbed, 0, 0, Math.PI / 4)
-      k.box(0, eave + 0.36, 0.11, 0.2, 0.3, 0.07, rubbed)
+      // Carved boss, a shield with leaves curling round it.
+      const y = eave + 0.37
+      k.ball(0, y, 0.06, 0.15, 0.21, 0.1, 'plaster:#c06f50')
+      k.ball(0, y + 0.02, 0.13, 0.08, 0.11, 0.06, rubbed)
+      for (const s of both)
+        for (const [u, v, r] of [
+          [0.17, 0.16, 0.08],
+          [0.21, 0, 0.085],
+          [0.17, -0.16, 0.08],
+          [0.06, -0.24, 0.07],
+        ])
+          k.ball(s * u, y + v, 0.06, r, r, 0.07, sooty)
+      k.ball(0, y + 0.25, 0.06, 0.09, 0.08, 0.08, sooty)
       for (const s of both)
         k.box(
           s * half * 0.53,
@@ -607,6 +637,67 @@ export function halfDormer(
       )
   })
 }
+// Hollow shoulders and a round lead barrel over a shallow brick arch.
+function barrelCap(k: Kit, half: number, eave: number) {
+  const neck = 0.36,
+    spring = eave + 0.58,
+    bright = 'metal:#c4cacc'
+  const line: P2[] = [[half, eave + 0.14]]
+  for (let i = 0; i <= 5; i++) {
+    const t = (i * Math.PI) / 10
+    line.push([half - 0.08 - (half - 0.08 - neck) * Math.sin(t), spring - (spring - eave - 0.16) * Math.cos(t)])
+  }
+  for (const z of [0.03, -0.27]) {
+    plane(
+      k,
+      [
+        [-half, eave - 0.02, z],
+        [half, eave - 0.02, z],
+        [half, line[0][1], z],
+        [-half, line[0][1], z],
+      ],
+      red
+    )
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1],
+        [c, d] = line[i]
+      plane(
+        k,
+        [
+          [-a, b, z],
+          [a, b, z],
+          [c, d, z],
+          [-c, d, z],
+        ],
+        red
+      )
+    }
+  }
+  for (const s of both)
+    chain(
+      k,
+      line.map(([x, y]): P2 => [s * x, y]),
+      0,
+      0.03,
+      -0.12,
+      0.07,
+      0.42,
+      bright
+    )
+  const cap = arc(2 * neck, neck - 0.001, 8)
+  for (let i = 1; i < cap.length; i++)
+    k.tri(
+      [0, spring, 0.06],
+      [cap[i][0], spring + cap[i][1], 0.06],
+      [cap[i - 1][0], spring + cap[i - 1][1], 0.06],
+      sheet(red)
+    )
+  chain(k, arc(2 * neck, neck - 0.001, 8, 0.05), 0, spring, -0.2, 0.08, 0.66, bright)
+  k.box(0, eave - 0.02, 0.05, half * 2 + 0.12, 0.1, 0.14, sooty)
+  chain(k, arc(1.24, 0.4, 7), 0, eave + 0.05, 0.05, 0.1, 0.1, sooty)
+  k.box(0, eave + 0.5, 0.09, 0.15, 0.32, 0.12, rubbed)
+}
+
 function bellCap(k: Kit, half: number, base: number, top: number) {
   const right = bellLine(half, base, half * 0.3, top)
   for (let i = 1; i < right.length; i++) {
@@ -647,11 +738,27 @@ function bellCap(k: Kit, half: number, base: number, top: number) {
   finial(k, 0, top, -0.14, 0.72)
 }
 
-// Two stacks joined by a round arch, as on the roof of Old Hall.
-export function stackPair(k: Kit, a: P2, b: P2, w: number, d: number, base: number, top: number) {
+// Two stacks joined by a round arch, as on the roof of Old Hall. One pair
+// has a level lintel in its place.
+export function stackPair(
+  k: Kit,
+  a: P2,
+  b: P2,
+  w: number,
+  d: number,
+  base: number,
+  top: number,
+  panel = recessed,
+  lintel = false
+) {
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
     const span = Math.hypot(b[0] - a[0], b[1] - a[1])
-    for (const s of both) stack(k, (s * span) / 2, 0, w, d, base, top)
+    for (const s of both) stack(k, (s * span) / 2, 0, w, d, base, top, 2, panel)
+    if (lintel) {
+      k.box(0, top - 0.86, 0, span - w + 0.1, 0.5, d * 0.72, red)
+      k.box(0, top - 0.57, 0, span - w + 0.1, 0.1, d * 0.72 + 0.14, sooty)
+      return
+    }
     const gap = span - w + 0.1,
       crown = top - 0.62,
       spring = crown - 0.34 - gap / 2
@@ -686,6 +793,12 @@ export function stackPair(k: Kit, a: P2, b: P2, w: number, d: number, base: numb
 export function course(k: Kit, w: number, y: number, h = 0.22, out = 0.15, x = 0) {
   k.box(x, y - h * 0.68, out * 0.28, w + out * 0.8, h * 0.64, out * 0.6 + 0.04, rubbed)
   k.box(x, y - h * 0.18, out * 0.45, w + out * 1.7, h * 0.36, out + 0.04, sooty)
+}
+
+// The main string course, dressed with a strip of pale lead.
+export function leadCourse(k: Kit, w: number, y: number) {
+  course(k, w, y, 0.2, 0.12)
+  k.box(0, y + 0.02, 0.06, w + 0.24, 0.045, 0.24, 'metal:#c4cacc')
 }
 
 // The brick ranges Buckland and Haywood added at both ends of the gatehouse
@@ -841,31 +954,48 @@ function moulding(k: Kit, points: P2[], y: number, h: number, out: number) {
   ring(k, points, y - h * 0.45, y, out, sooty, out * 0.72)
 }
 
-// Eight flat lead facets with a roll at each hip, on a low drum.
+// Eight lead facets in one even grey, on a drum that spreads a little at the
+// foot. The hips and seams are thin welts. A flared cap closes the crown.
 function dome(k: Kit, x: number, z: number, flats: number, y: number, tall: boolean) {
   const base = octagon(x, z, flats),
     drum = 0.72
-  ring(k, base, y, y + drum, -0.12, lead, -0.06)
-  ring(k, base, y + drum, y + drum + 0.1, 0.06, 'metal:#c0c6c6', 0)
-  const steps = [0, 14, 30, 47, 63, 77].map((d) => (d * Math.PI) / 180)
-  const at = (i: number, j: number): P3 => {
-    const [u, v] = base[j % 8],
-      t = steps[i],
-      r = Math.cos(t) * 0.98
-    return [x + (u - x) * r, y + drum + 0.1 + 1.72 * Math.sin(t), z + (v - z) * r]
+  // Weathered lead is dull. A metal finish would mirror the sky and ground.
+  const skin = '#9aa4a9',
+    welt = '#a9b2b6',
+    stained = '#8b9498'
+  ring(k, base, y, y + drum, -0.02, stained, -0.12)
+  ring(k, base, y + drum - 0.16, y + drum - 0.11, -0.07, skin, -0.09)
+  ring(k, base, y + drum, y + drum + 0.07, 0.05, skin, -0.02)
+  const n = 11
+  const at = (i: number, [u, v]: P2, grow = 0): P3 => {
+    const t = (i / n) * 1.36,
+      r = 0.98 * Math.cos(t) ** 0.82 + grow
+    return [x + (u - x) * r, y + drum + 0.07 + 1.75 * Math.sin(t) ** 0.94, z + (v - z) * r]
   }
-  for (let j = 0; j < 8; j++)
-    for (let i = 1; i < steps.length; i++) {
-      const [a, b, c, d] = [at(i - 1, j), at(i - 1, j + 1), at(i, j + 1), at(i, j)]
-      const tone = i > 3 ? 'metal:#b9c0c1' : lead
-      k.tri(a, b, c, tone)
-      k.tri(a, c, d, tone)
-      k.rod(...a, ...d, 0.045, 'metal:#bcc3c3', 4)
+  for (let j = 0; j < 8; j++) {
+    const p = base[j],
+      q = base[(j + 1) % 8],
+      mid: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+    for (let i = 1; i <= n; i++) {
+      const [a, b, c, d] = [at(i - 1, p), at(i - 1, q), at(i, q), at(i, p)]
+      k.tri(a, b, c, skin)
+      k.tri(a, c, d, skin)
+      k.rod(...at(i - 1, p, 0.004), ...at(i, p, 0.004), 0.026, welt, 5)
+      if (i < 9) k.rod(...at(i - 1, mid), ...at(i, mid), 0.01, welt, 4)
     }
+    for (const u of [0.2, 0.5, 0.8]) {
+      const foot = (f: number): P2 => [
+        x + (p[0] + (q[0] - p[0]) * u - x) * f,
+        z + (p[1] + (q[1] - p[1]) * u - z) * f,
+      ]
+      const [c, d] = [foot(1 - 0.03 / flats), foot(1 - 0.2 / flats)]
+      k.rod(c[0], y, c[1], d[0], y + drum - 0.14, d[1], 0.01, skin, 4)
+    }
+  }
   const top = y + drum + 1.74
-  k.cyl(x, top + 0.02, z, 0.42, 0.52, 0.2, lead, 8, 0, Math.PI / 8)
-  k.cyl(x, top + 0.17, z, 0.56, 0.44, 0.12, lead, 8, 0, Math.PI / 8)
-  k.cyl(x, top + 0.28, z, 0.16, 0.54, 0.12, lead, 8, 0, Math.PI / 8)
+  k.cyl(x, top + 0.04, z, 0.42, 0.56, 0.24, skin, 8, 0, Math.PI / 8)
+  k.cyl(x, top + 0.2, z, 0.56, 0.42, 0.08, skin, 8, 0, Math.PI / 8)
+  k.cyl(x, top + 0.29, z, 0.14, 0.58, 0.1, skin, 8, 0, Math.PI / 8)
   if (!tall) return
   // The baluster, flattened ball and vane over the north-east stair.
   const metal = 'metal:#5e6668'
@@ -1233,14 +1363,16 @@ function aedicule(k: Kit) {
   k.ball(0, base + 0.26, 0.12, 0.2, 0.2, 0.08, rubbed)
 }
 
-// Weathered metal of the foliage, greener than the black bars around it.
-const patina = 'enamel:#6b8077'
+// Metal of the foliage. The close views show it almost as dark as the bars,
+// with a slight grey-green bloom on the edges of the leaves.
+const patina = 'enamel:#38403e',
+  bloom = 'enamel:#4b5551'
 
-// A tapering spiral of flat bar with curled leaves along its back. Two
-// triangles a length keep the many tendrils light. The large ones get more.
-function scroll(k: Kit, x: number, y: number, r: number, hand: number, start: number, turns = 1.4) {
-  const n = Math.round(turns * (r > 0.1 ? 15 : 9))
-  // Here t runs from 0 at the stem to 1 at the eye of the spiral.
+// A tapering spiral of flat bar, clothed on the outside with ragged acanthus
+// leaves. Here t runs from 0 at the stem to 1 at the eye.
+function scroll(k: Kit, x: number, y: number, r: number, hand: number, start: number, leaves = 3) {
+  const turns = leaves ? 1.25 : 1,
+    n = leaves ? (r > 0.1 ? 13 : 9) : 6
   const at = (t: number, grow: number, z = 0): P3 => {
     const angle = start + hand * turns * 2 * Math.PI * t,
       d = r * (1 - 0.82 * t) + grow
@@ -1249,22 +1381,66 @@ function scroll(k: Kit, x: number, y: number, r: number, hand: number, start: nu
   for (let i = 1; i <= n; i++) {
     const t = (i - 1) / n,
       u = i / n
-    const a = 0.014 - 0.006 * t,
-      b = 0.014 - 0.006 * u
+    const a = 0.013 - 0.005 * t,
+      b = 0.013 - 0.005 * u
     k.tri(at(t, a), at(t, -a), at(u, -b), patina)
     k.tri(at(t, a), at(u, -b), at(u, b), patina)
   }
-  // Each leaf leaves the stem at a slant and bends back along it.
-  const leaf = (t: number, l: number, z: number) => {
-    const root = at(t, 0, z),
-      back = at(t + l * 0.45, r * 0.25, z),
-      front = at(t + l * 0.6, r * 0.04, z),
-      tip = at(t + l * 1.25, r * 0.24, z)
-    k.tri(root, front, back, patina)
-    k.tri(back, front, tip, patina)
+  // Every leaf hugs the curve for a sixth of a turn. Its outer edge is cut
+  // into lobes that point along the growth.
+  for (let i = 0; i < leaves; i++) {
+    const from = 0.02 + i * 0.2,
+      reach = 0.19,
+      m = 4
+    for (let j = 0; j < m; j++) {
+      const t = from + (reach * j) / m,
+        u = from + (reach * (j + 1)) / m
+      const w = r * 0.4 * Math.sin((Math.PI * (j + 0.9)) / (m + 1)) * (1 - i * 0.14)
+      const z = 0.008 + 0.012 * (j / m)
+      const root = at(t, -0.008, z),
+        next = at(u, -0.008, z),
+        lobe = at(u + reach / m / 2, w, z + 0.012)
+      k.tri(root, next, lobe, j % 2 ? patina : bloom)
+      k.tri(root, lobe, at(t + reach / m / 3, w * 0.72, z), patina)
+    }
   }
-  for (const t of turns > 1.2 ? [0, 0.17, 0.34, 0.5] : [0, 0.3]) leaf(t, 0.14, t ? 0.014 : 0.01)
-  k.box(x, y, 0, r * 0.36, r * 0.36, 0.035, patina, 0, 0, start)
+  if (leaves) k.box(x, y, 0, r * 0.34, r * 0.34, 0.035, patina, 0, 0, start)
+}
+
+// A free acanthus leaf, lobed on both sides of its rib and nodding at the tip.
+function leaf(k: Kit, x: number, y: number, angle: number, l: number, w: number, nod = 0) {
+  const m = 4
+  const rib = (t: number, side: number, z: number): P3 => {
+    const a = angle + nod * t,
+      d = l * t
+    return [
+      x + d * Math.cos(angle + (nod * t) / 2) - side * Math.sin(a),
+      y + d * Math.sin(angle + (nod * t) / 2) + side * Math.cos(a),
+      z,
+    ]
+  }
+  for (let j = 0; j < m; j++) {
+    const t = j / m,
+      u = (j + 1) / m,
+      half = w * Math.sin((Math.PI * (j + 0.8)) / (m + 0.9))
+    for (const s of both) {
+      const tip = rib(Math.min(1, u + 0.1), s * half, 0.016)
+      k.tri(rib(t, 0, 0.026), rib(u, 0, 0.026), tip, s > 0 ? bloom : patina)
+      k.tri(rib(t, 0, 0.026), tip, rib(t + 0.07, s * half * 0.62, 0.012), patina)
+    }
+  }
+}
+
+// A stem of round bar between two scrolls, bowed to one side.
+function stem(k: Kit, [a, b]: P2, [c, d]: P2, bow: number, thick = 0.018) {
+  const l = Math.hypot(c - a, d - b),
+    n = 6
+  const line = Array.from({ length: n + 1 }, (_, i): P2 => {
+    const t = i / n,
+      q = 4 * bow * t * (1 - t)
+    return [a + (c - a) * t - ((d - b) / l) * q, b + (d - b) * t + ((c - a) / l) * q]
+  })
+  chain(k, line, 0, 0, 0, thick, 0.022, patina)
 }
 
 // An egg-shaped memorial shield with a roped edge and a raised inner panel.
@@ -1287,7 +1463,7 @@ function shield(k: Kit, x: number, y: number) {
     }
   }
   const rim = line(0)
-  for (const z of [-0.02, 0.02]) plate(rim, z, '#55645e')
+  for (const z of [-0.02, 0.02]) plate(rim, z, '#414a47')
   for (let i = 0; i < rim.length; i++) {
     const [a, b] = rim[i],
       [c, d] = rim[(i + 1) % rim.length]
@@ -1304,9 +1480,9 @@ function shield(k: Kit, x: number, y: number) {
       Math.atan2(d - b, c - a)
     )
   }
-  const relief = '#677970'
+  const relief = '#5b6662'
   plate(line(0.064), 0.03, relief)
-  plate(line(0.072), 0.034, '#4d5b55')
+  plate(line(0.072), 0.034, '#39413f')
   // An arched band at the head and a straight one across the middle, each
   // with a spray of leaves below.
   chain(k, arc(0.24, 0.07, 5), x, y + 0.11, 0.036, 0.045, 0.016, relief)
@@ -1331,6 +1507,9 @@ function shield(k: Kit, x: number, y: number) {
       )
     }
 }
+
+// The middle of a row of places.
+const u0 = (us: number[]) => (us[0] + us[us.length - 1]) / 2
 
 // Champneys' gates of 1893–94, made by Thomas Elsey in memory of Anne
 // Clough. One account calls them bronze and another wrought iron. They fill
@@ -1359,51 +1538,174 @@ export function gates(k: Kit) {
     for (const y of [0.08, 0.27, 0.95, 1.12, 2.12, 2.3]) rail(s * side, y, span)
     k.box(s * (half - 0.14), 1.035, 0.01, 0.17, 0.17, 0.07, iron)
     k.box(s * 0.12, 1.035, 0.01, 0.16, 0.17, 0.07, iron)
-    // Sunflowers climbing the narrow strips beside the leaves.
-    for (const x of [0.135, 1.142])
-      for (let i = 0; i < 9; i++) {
-        const y = 0.4 + i * 0.262
-        if (Math.abs(y - 1.03) < 0.1) continue
-        k.cyl(s * x, y, 0, 0.055, 0.055, 0.04, patina, 8, Math.PI / 2)
-        for (const t of [0.8, -0.8]) k.box(s * x, y + 0.13, 0, 0.15, 0.018, 0.022, patina, 0, 0, t)
+    const at = (u: number, v: number): P2 => [s * u, v]
+    const curl = (u: number, v: number, size: number, hand: number, start: number, leaves = 3) =>
+      scroll(k, s * u, v, size, s * hand, s > 0 ? start : Math.PI - start, leaves)
+    const spray = (u: number, v: number, angle: number, l: number, w = l * 0.3, nod = 0) =>
+      leaf(k, s * u, v, s > 0 ? angle : Math.PI - angle, l, w, s * nod)
+    const up = Math.PI / 2
+    // Sunflowers climbing the narrow strips beside the leaves, each on a
+    // pair of sepals between four small tendrils.
+    for (const u of [0.135, 1.142])
+      for (const v of [0.42, 0.77, 1.3, 1.63, 1.96, 2.29]) {
+        k.cyl(s * u, v, 0, 0.054, 0.054, 0.045, patina, 10, up)
+        k.cyl(s * u, v, 0.024, 0.032, 0.036, 0.014, bloom, 8, up)
+        for (const t of both) {
+          spray(u, v - 0.115, up - t * 0.85, 0.1, 0.028, t * 0.5)
+          for (const y of both) curl(u + t * 0.034, v + 0.158 + y * 0.034, 0.032, t * y, 0, 0)
+        }
       }
-    for (let i = 0; i < 6; i++) scroll(k, s * (0.31 + i * 0.13), 2.57, 0.055, i % 2 ? 1 : -1, 0, 1)
-    for (let i = 0; i < 7; i++) scroll(k, s * (0.16 + i * 0.165), 0.175, 0.07, i % 2 ? 1 : -1, 0, 1)
-    // Paired foliage around the shield, and in the lower half of each leaf.
-    for (const u of both) {
-      const x = s * 0.638
-      scroll(k, x + u * 0.2, 0.46, 0.15, u, Math.PI / 2)
-      scroll(k, x + u * 0.2, 0.76, 0.14, -u, -Math.PI / 2)
-      scroll(k, x + u * 0.29, 1.27, 0.11, u, Math.PI / 2)
-      scroll(k, x + u * 0.33, 1.52, 0.09, -u, 0)
-      scroll(k, x + u * 0.33, 1.98, 0.08, u, 0)
-      scroll(k, x + u * 0.25, 2.26, 0.14, u, -Math.PI / 2)
-      k.box(x + u * 0.07, 0.6, 0, 0.022, 0.6, 0.024, patina, 0, 0, u * 0.12)
+    // Narrow friezes between the rails.
+    for (const [v, us, size] of [
+      [2.57, [0.32, 0.47, 0.8, 0.95], 0.068],
+      [1.035, [0.3, 0.46, 0.8, 0.97], 0.066],
+      [0.175, [0.3, 0.46, 0.8, 0.97], 0.07],
+      [2.21, [1.43, 1.6, 1.98, 2.15], 0.068],
+      [1.035, [1.45, 1.61, 1.95], 0.066],
+      [0.175, [1.43, 1.6, 1.98, 2.15], 0.07],
+    ] as [number, number[], number][]) {
+      us.forEach((u, i) => curl(u, v, size, i % 2 ? 1 : -1, i % 2 ? 0 : Math.PI))
+      const mid = u0(us)
+      for (const t of both) spray(mid, v - 0.05, up - t * 1.05, 0.13, 0.036, t * 0.5)
     }
-    for (const y of [0.44, 0.76, 1.32, 1.62, 1.92]) {
-      scroll(k, s * (side - 0.19), y, 0.15, s, 0)
-      scroll(k, s * (side + 0.24), y, 0.15, -s, Math.PI)
+    // Upper panel of each leaf. Two plumes beside the arms, and foliage
+    // that rises on both sides of the shield.
+    const c = 0.638
+    for (const t of both) {
+      const put = (u: number, v: number, size: number, hand: number, start: number, leaves = 3) =>
+        curl(c + t * u, v, size, t * hand, t > 0 ? start : Math.PI - start, leaves)
+      const fan = (u: number, v: number, angle: number, l: number, w = l * 0.3, nod = 0) =>
+        spray(c + t * u, v, t > 0 ? angle : Math.PI - angle, l, w, t * nod)
+      const tie = (u0: number, v0: number, u1: number, v1: number, bow: number) =>
+        stem(k, at(c + t * u0, v0), at(c + t * u1, v1), s * t * bow)
+      fan(0.13, 2.16, 1.25, 0.3, 0.07, -0.3)
+      put(0.3, 2.36, 0.085, -1, Math.PI)
+      put(0.29, 2.13, 0.08, 1, -up)
+      put(0.31, 1.92, 0.095, -1, up)
+      put(0.32, 1.68, 0.085, 1, -up)
+      put(0.31, 1.45, 0.095, -1, up)
+      put(0.13, 1.27, 0.09, 1, up)
+      put(0.32, 1.24, 0.08, -1, 0)
+      tie(0.05, 1.16, 0.36, 1.62, -0.1)
+      tie(0.39, 1.5, 0.38, 2.4, 0.05)
+      fan(0.2, 1.36, 0.5, 0.17, 0.05, 0.6)
+      fan(0.24, 1.5, 1.9, 0.16, 0.045, -0.5)
+      fan(0.3, 1.99, 2.4, 0.15, 0.045, 0.5)
+      fan(0.12, 2.42, 0.3, 0.16, 0.04, -0.6)
+      fan(0.38, 1.76, 1.8, 0.13, 0.04, 0.5)
+      // Lower panel, about a torch on the centre line.
+      put(0.29, 0.81, 0.09, -1, up)
+      put(0.13, 0.63, 0.1, 1, -up)
+      put(0.31, 0.55, 0.095, -1, up)
+      put(0.16, 0.37, 0.085, 1, -up)
+      put(0.32, 0.32, 0.085, -1, Math.PI)
+      tie(0.02, 0.3, 0.36, 0.7, 0.1)
+      tie(0.02, 0.5, 0.2, 0.86, -0.05)
+      fan(0.05, 0.72, 1, 0.19, 0.055, -0.7)
+      fan(0.03, 0.3, 0.6, 0.17, 0.05, 0.6)
+      fan(0.22, 0.47, 2, 0.14, 0.04, -0.6)
+      fan(0.4, 0.44, 1.9, 0.13, 0.036, 0.4)
+      fan(0.2, 0.88, -0.3, 0.12, 0.036, -0.5)
     }
-    for (const u of [0.18, 0.5, 0.82]) scroll(k, s * (post + 0.05 + u * span), 2.21, 0.08, s, 0, 1)
-    // Fill the head of the arch with looser branches.
-    for (const [x, y, size] of [
-      [0.2, 2.86, 0.14],
-      [0.2, 3.24, 0.17],
-      [0.22, 3.56, 0.12],
-      [0.54, 2.92, 0.19],
-      [0.58, 3.34, 0.18],
-      [0.9, 2.88, 0.16],
-      [0.96, 3.2, 0.16],
-      [1.17, 2.95, 0.09],
-      [1.48, 2.5, 0.14],
-      [1.5, 2.86, 0.17],
-      [1.8, 2.5, 0.15],
-      [1.78, 2.78, 0.11],
-      [2.05, 2.42, 0.09],
-    ]) {
-      scroll(k, s * x, y, size, x % 0.4 > 0.2 ? s : -s, y * 3)
+    k.box(s * c, 0.55, 0, 0.022, 0.62, 0.03, patina)
+    k.cyl(s * c, 0.7, 0, 0.036, 0.014, 0.16, patina, 8)
+    k.cyl(s * c, 0.82, 0, 0.004, 0.036, 0.1, patina, 8)
+    k.box(s * c, 1.27, 0, 0.026, 0.26, 0.03, patina)
+    // Side gates, each about a sunflower.
+    for (const t of both) {
+      const put = (u: number, v: number, size: number, hand: number, start: number) =>
+        curl(side + t * u, v, size, t * hand, t > 0 ? start : Math.PI - start)
+      const fan = (u: number, v: number, angle: number, l: number, w = l * 0.3, nod = 0) =>
+        spray(side + t * u, v, t > 0 ? angle : Math.PI - angle, l, w, t * nod)
+      const tie = (u0: number, v0: number, u1: number, v1: number, bow: number) =>
+        stem(k, at(side + t * u0, v0), at(side + t * u1, v1), s * t * bow)
+      put(0.33, 1.95, 0.095, -1, up)
+      put(0.13, 1.92, 0.085, 1, -up)
+      put(0.29, 1.68, 0.095, 1, -up)
+      put(0.31, 1.44, 0.1, -1, up)
+      put(0.13, 1.31, 0.09, 1, up)
+      put(0.32, 1.22, 0.075, -1, 0)
+      tie(0.01, 1.2, 0.4, 1.76, -0.12)
+      tie(0.04, 1.5, 0.22, 1.98, 0.08)
+      fan(0.02, 1.46, 0.95, 0.2, 0.055, 0.5)
+      fan(0.02, 1.98, 0.2, 0.18, 0.045, -0.6)
+      fan(0.17, 1.52, 2.2, 0.14, 0.042, -0.5)
+      fan(0.4, 1.56, 2, 0.14, 0.04, 0.5)
+      put(0.33, 0.81, 0.09, -1, up)
+      put(0.14, 0.73, 0.09, 1, -up)
+      put(0.31, 0.56, 0.095, 1, -up)
+      put(0.15, 0.47, 0.09, -1, up)
+      put(0.32, 0.32, 0.085, -1, Math.PI)
+      tie(0.01, 0.28, 0.38, 0.68, 0.1)
+      fan(0.02, 0.3, 0.7, 0.17, 0.05, 0.6)
+      fan(0.02, 0.56, 1.1, 0.17, 0.05, -0.6)
+      fan(0.24, 0.42, 2, 0.13, 0.038, -0.5)
     }
-    for (const x of [0.4, 0.78]) k.box(s * x, 3.02, 0, 0.022, 0.72, 0.024, patina, 0, 0, s * (x - 0.6) * 2)
+    k.box(s * side, 0.57, 0, 0.022, 0.7, 0.03, patina)
+    k.box(s * side, 1.38, 0, 0.022, 0.46, 0.03, patina)
+    k.cyl(s * side, 1.68, 0, 0.06, 0.06, 0.05, patina, 10, up)
+    k.cyl(s * side, 1.68, 0.03, 0.036, 0.04, 0.014, bloom, 8, up)
+    // Branches and leaves fill the head of the arch.
+    for (const [u, v, size, hand, start] of [
+      [0.16, 2.84, 0.11, -1, 0],
+      [0.18, 3.13, 0.1, 1, up],
+      [0.36, 3.33, 0.12, -1, up],
+      [0.4, 2.98, 0.12, 1, Math.PI],
+      [0.62, 3.26, 0.12, 1, 0],
+      [0.66, 2.87, 0.13, -1, up],
+      [0.84, 3.1, 0.13, -1, up],
+      [0.93, 2.82, 0.11, 1, 0],
+      [1.08, 3.22, 0.09, 1, Math.PI],
+      [1.12, 2.95, 0.08, -1, up],
+      [1.43, 2.52, 0.12, -1, up],
+      [1.42, 2.82, 0.12, 1, 0],
+      [1.42, 3.12, 0.1, -1, up],
+      [1.63, 2.95, 0.1, 1, Math.PI],
+      [1.72, 2.62, 0.13, -1, 0],
+      [1.86, 2.84, 0.085, 1, up],
+      [2.0, 2.5, 0.11, 1, Math.PI],
+    ])
+      curl(u, v, size, hand, start)
+    for (const [u, v] of [
+      [0.1, 3.58],
+      [0.23, 3.6],
+      [0.4, 3.55],
+      [0.53, 3.52],
+      [0.72, 3.46],
+      [0.84, 3.38],
+      [1.0, 3.4],
+    ])
+      curl(u, v, 0.05, u % 0.3 > 0.15 ? 1 : -1, up, 0)
+    for (const [u, v, angle, l, nod] of [
+      [0.08, 2.96, 0.9, 0.2, -0.5],
+      [0.26, 2.76, 0.3, 0.2, 0.6],
+      [0.3, 3.1, 0.6, 0.21, 0.5],
+      [0.48, 3.12, 1, 0.2, -0.6],
+      [0.5, 2.76, 0.9, 0.2, 0.5],
+      [0.74, 2.98, 0.5, 0.2, 0.7],
+      [0.78, 2.76, 0.1, 0.17, 0.5],
+      [0.98, 2.98, 1.2, 0.2, -0.5],
+      [1.05, 2.74, 0.5, 0.16, 0.6],
+      [0.2, 3.38, 0.8, 0.17, -0.6],
+      [0.7, 3.38, -0.4, 0.17, 0.6],
+      [1.36, 2.96, 0.9, 0.17, -0.5],
+      [1.54, 2.44, 0.6, 0.2, 0.5],
+      [1.54, 2.76, 0.7, 0.2, -0.5],
+      [1.5, 3.02, 1.2, 0.16, -0.6],
+      [1.84, 2.45, 0.8, 0.18, 0.5],
+      [1.8, 2.74, -0.2, 0.17, 0.6],
+      [2.06, 2.36, 0.6, 0.12, 0.6],
+    ])
+      spray(u, v, angle, l, l * 0.3, nod)
+    for (const [p, q, bow] of [
+      [[0.06, 2.72], [0.5, 3.3], 0.12],
+      [[0.5, 2.72], [0.96, 3.2], -0.12],
+      [[0.94, 2.72], [1.16, 3.3], 0.06],
+      [[0.08, 3.3], [0.62, 3.48], 0.05],
+      [[1.34, 2.36], [1.66, 3.06], -0.12],
+      [[1.7, 2.36], [2.0, 2.76], 0.09],
+    ] as [P2, P2, number][])
+      stem(k, at(...p), at(...q), s * bow)
     const x = s * 0.638
     shield(k, x, 1.74)
     // The arms are a small enamel lozenge, quartered in blue, red and gold.
@@ -1459,10 +1761,10 @@ function passage(k: Kit, west: number, east: number) {
       plane(
         k,
         [
-          [west, y, half],
+          [west - 0.75, y, half],
           [east + 0.5, y, half],
           [east + 0.5, y, -half],
-          [west, y, -half],
+          [west - 0.75, y, -half],
         ],
         'setts:#b9b2aa'
       )
@@ -1656,13 +1958,34 @@ export function gatehouse(k: Kit) {
       k.box(0, 14.3, 0.02, 1.62, 0.24, 0.42, white)
       k.at(0, 0, 0.04, 0, () => light(k, 0, 12.22, { w: 1.02, h: 1.86, cols: 4, rows: 6 }))
     })
-  // The small dark plaque on the blank foot of the stair turret.
-  const [a, b] = octagon(6.05, -line, bay).slice(1, 3)
-  side(k, a, b, () => {
-    k.box(0.1, 1.62, 0.02, 0.58, 0.36, 0.05, '#17191c')
-    k.sign(0.1, 1.69, 0.052, 0.5, 0.11, 'NEWNHAM COLLEGE', '#17191c', '#e9e6dc', 0, {
-      height: 0.62,
-      border: false,
+  // A dark plaque on the blank foot of the stair turret, and a notice low on
+  // the turret across the arch. The lettering cannot be read with certainty,
+  // so short marks stand for the lines and nothing is spelled out.
+  const notice = (i: number, z: number, y: number, w: number, h: number, lines: P3[]) => {
+    const [a, b] = octagon(6.05, z, bay).slice(i, i + 2)
+    side(k, a, b, () => {
+      k.box(0, y, 0.02, w, h, 0.05, '#17191c')
+      lines.forEach(([v, length, height], n) => {
+        for (let u = -length / 2, j = 0; u < length / 2 - 0.01; j++) {
+          const word = Math.min(0.045 + 0.022 * ((j * 5 + n * 3) % 4), length / 2 - u)
+          k.box(u + word / 2, y + v, 0.046, word, height, 0.002, '#aeaca5')
+          u += word + 0.018
+        }
+      })
     })
-  })
+  }
+  notice(1, -line, 1.62, 0.52, 0.37, [
+    [0.133, 0.45, 0.026],
+    [0.067, 0.42, 0.011],
+    [0.024, 0.48, 0.011],
+    [-0.054, 0.46, 0.011],
+    [-0.094, 0.32, 0.011],
+    [-0.139, 0.38, 0.011],
+  ])
+  notice(3, line, 0.97, 0.62, 0.3, [
+    [0.112, 0.34, 0.014],
+    [0.045, 0.45, 0.024],
+    [-0.02, 0.48, 0.024],
+    [-0.088, 0.22, 0.016],
+  ])
 }

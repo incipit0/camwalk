@@ -16,12 +16,14 @@ import {
   iron,
   laterRange,
   lead,
+  leadCourse,
   light,
   oval,
   plan,
   plane,
   quoins,
   red,
+  rendered,
   rubbed,
   side,
   sooty,
@@ -256,14 +258,48 @@ function gardenFront(k: Kit) {
 
 // Three storeys and an attic breaking through the parapet, on the plainer
 // faces to the west, the court and the east.
-function range(k: Kit, w: number, windows: number[], ogee: boolean, base = footing(k)) {
-  wall(k, w, base, parapet, red)
-  course(k, w, string, 0.2, 0.12)
+function range(k: Kit, w: number, windows: number[], ogee: boolean, waves = false) {
+  wall(k, w, footing(k), parapet, red)
+  leadCourse(k, w, string)
   // The lead coping stops against each window that breaks through it.
   const ends = [-w / 2, ...windows.flatMap((x) => [x - 0.86, x + 0.86]), w / 2]
-  for (let i = 1; i < ends.length; i += 2)
-    k.box((ends[i - 1] + ends[i]) / 2, parapet + 0.03, -0.13, ends[i] - ends[i - 1], 0.1, 0.42, 'metal:#b5bbbd')
-  for (const x of windows) halfDormer(k, x, 12.02, parapet - 0.06, 3.3, ogee, ogee ? 1.86 : 2.05)
+  for (let i = 1; i < ends.length; i += 2) {
+    const a = ends[i - 1],
+      b = ends[i]
+    if (waves && i > 1 && i < ends.length - 1) wave(k, a, b)
+    else k.box((a + b) / 2, parapet + 0.03, -0.13, b - a, 0.1, 0.42, 'metal:#b5bbbd')
+  }
+  for (const x of windows) halfDormer(k, x, 12.02, parapet - 0.06, 3.3, ogee, ogee ? 1.86 : 2.05, waves)
+}
+
+// The coping swells into a hump between the windows of the west front.
+// https://newn.cam.ac.uk/about/architecture/the-champneys-buildings
+function wave(k: Kit, a: number, b: number) {
+  const n = 14
+  const line = Array.from({ length: n + 1 }, (_, i): P2 => {
+    const u = (2 * i) / n - 1,
+      hump = Math.abs(u) < 0.62 ? 0.21 * (1 + Math.cos((Math.PI * u) / 0.62)) : 0
+    return [((b - a) / 2) * u, hump + 0.09 * Math.max(0, Math.abs(u) - 0.62) ** 0.5]
+  })
+  k.at((a + b) / 2, parapet, 0, 0, () => {
+    for (let i = 1; i < line.length; i++) {
+      const [x, y] = line[i - 1],
+        [u, v] = line[i]
+      if (y + v < 0.01) continue
+      for (const z of [0, -0.26])
+        plane(
+          k,
+          [
+            [x, -0.01, z],
+            [u, -0.01, z],
+            [u, v, z],
+            [x, y, z],
+          ],
+          red
+        )
+    }
+    chain(k, line, 0, 0.03, -0.13, 0.08, 0.42, 'metal:#c4cacc')
+  })
 }
 
 function westArm(k: Kit) {
@@ -288,7 +324,7 @@ function westArm(k: Kit) {
   // S part, a little set back, with bell gablets.
   side(k, [west, 23.6], [west, garden], (w) => {
     const xs = [-4.1, 0.1, 3.95]
-    range(k, w, xs, true)
+    range(k, w, xs, true, true)
     row(k, xs, 1.2, 2.45, 0.16, 3, 6)
     row(k, xs, 4.92, 2.24, 0.14, 3, 6)
     row(k, xs, 8.3, 2.05, 0, 3, 6)
@@ -303,7 +339,7 @@ function westArm(k: Kit) {
     bellGable(k, half, parapet - 0.02, 13.35, 0.86, 17.1)
     if (!paint) return
     wall(k, half * 2, footing(k), parapet, red)
-    course(k, half * 2, string, 0.2, 0.12)
+    leadCourse(k, half * 2, string)
     course(k, half * 2, 3.52, 0.2, 0.12)
     for (const s of both) {
       quoins(k, s * (half - 0.23), 3.6, 11.3)
@@ -733,10 +769,15 @@ function roofs(k: Kit) {
 function stacks(k: Kit) {
   const pair = (a: P2, b: P2, base: number, top: number, w = 1.05, d = 1.35) =>
     stackPair(k, a, b, w, d, base, top)
-  stack(k, -20.1, 14.6, 1.25, 1.55, 14.6, 18.3, 3)
-  pair([-21.4, 22.3], [-18.9, 22.3], 14, 18.2)
-  stack(k, -17.2, 20.1, 1.1, 1.5, 12.8, 18.4)
-  pair([-17.2, 33], [-17.2, 30], 12.4, 18.5)
+  // The stacks on the west side are placed by projecting the college's view
+  // of that front onto the plan. The pair nearest the front stands on the
+  // slope, in front of the balustrade.
+  // https://newn.cam.ac.uk/about/architecture/the-champneys-buildings
+  stack(k, -20, 14.7, 2, 1.35, 14.6, 19.2, 3)
+  stack(k, -19.4, 22.75, 1.8, 1.1, 14.4, 19.2, 3)
+  stackPair(k, [-21.76, 27.85], [-19.09, 27.85], 1.65, 1.13, 13.3, 18.6, rendered)
+  k.box(-21.76, 13.98, 27.85, 1.86, 0.1, 1.34, lead)
+  stackPair(k, [-17.6, 32.5], [-17.6, 30.2], 1.1, 1.4, 12.4, 18.5, rendered, true)
   pair([-1.3, 33], [-1.3, 30], 12.4, 18.5)
   pair([-10.6, 29.6], [-7.9, 29.6], 15, 18.5)
   pair([-10.6, 26.5], [-7.9, 26.5], 15, 18.5)
