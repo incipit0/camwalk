@@ -405,5 +405,25 @@ export default {
         ],
       ],
     },
+
+    // Two pairs with wings, 2017, 2019 and 2023. Pale brick over red, red
+    // corners, no bays. The windows look narrow in the photographs because
+    // they are seen along the wall: about 1.5 m measured from the 2019 one.
+    {
+      type: 'wingPair',
+      depth: 11.15,
+      ridgeAt: 6.9,
+      cover: 'plain:#5a4b3d',
+      crest: '#745c48',
+      gutter: '#3a3836',
+      stackWall: 'gault:#8d7755',
+      homes: [
+        ['w172791823', 'L', { edge: [1, 3], garden: 'hedge', drive: 'side' }],
+        ['w172922003', 'R', { edge: [1, 3], garden: 'hedge', drive: 'side' }],
+        // The survey shows no stack on this pair.
+        ['w172791802', 'L', { edge: [1, 3], garden: 'wall', drive: 'side', stack: 'none' }],
+        ['w172922002', 'R', { edge: [1, 3], garden: 'wall', drive: 'side', stack: 'none' }],
+      ],
+    },
   ],
 } satisfies StreetStudy
