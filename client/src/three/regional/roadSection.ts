@@ -1,6 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { gateAxis, length, roadWidth } from '../streetPlan'
+import { gateAxis, length, roadWidth } from '../roadPlan'
 
 type Point = [number, number, number]
 export const localFootway = 1.48
