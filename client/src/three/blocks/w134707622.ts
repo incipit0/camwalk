@@ -1,5 +1,6 @@
 import type { Kit } from '../kit'
 import { iron, leaf, sash, wall, type Part } from '../regional/mawsonJoinery'
+import { feltonStreet } from '../regional/mawsonLanes'
 import { clean, pipe, plain, range } from '../regional/mawsonTerraces'
 import { elevation, mix, opening } from './botolphMasonry'
 import { plainSash } from './sashWindow'
@@ -116,6 +117,7 @@ export default {
         for (let i = 0; i < 40; i++) k.box(x + 0.1 + i * 0.148, 2.34, -0.11, 0.022, 0.54, 0.014, grey)
         for (let i = 0; i < 5; i++) k.box(x + 3, 2.1 + i * 0.125, -0.1, 5.8, 0.022, 0.014, grey)
       })
+    feltonStreet(k, site)
     return true
   },
 } satisfies BuildingDetail

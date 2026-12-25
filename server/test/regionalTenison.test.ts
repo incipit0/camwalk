@@ -123,11 +123,19 @@ test('Garden walls, hedges and railings leave the full pavement clear', () => {
   const road = region.roads.find((f) => f.id === 'w143954797')!.points
   const distance = (x: number, z: number) =>
     Math.sqrt(Math.min(...road.slice(1).map((q, i) => nearest(x, z, road[i], q))))
+  const posts = new Set<number>()
   for (const m of models) {
     const [x, z] = m.view
     assert.ok(streetClear(x, z, 0.45), m.name)
     for (const { at, size, finish } of record(m, 'district').boxes) {
       const depth = Math.min(size[0], size[2]) / 2
+      // Three photographed timber posts stand by the kerb at the Citadel.
+      // They keep a clear metre of the flags between them and the walls.
+      if (m === citadel && Math.max(size[0], size[2]) < 0.16 && distance(at[0], at[2]) < 4) {
+        assert.ok(distance(at[0], at[2]) - depth > 3 && distance(at[0], at[2]) + 0.11 < 3.43)
+        posts.add(at[0])
+        continue
+      }
       // Half the carriageway and the flags behind it, 2.95 + 1.48 m.
       assert.ok(
         distance(at[0], at[2]) - depth > 4.43 - 0.02,
@@ -135,6 +143,7 @@ test('Garden walls, hedges and railings leave the full pavement clear', () => {
       )
     }
   }
+  assert.equal(posts.size, 3)
 })
 
 test('The landmarks keep their recorded lettering and the long row has nineteen houses', () => {

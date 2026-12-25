@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { terrain, type Kit } from '../kit'
+import { citadelPosts } from '../regional/mawsonLanes'
 import {
   apron,
   arch,
@@ -534,6 +535,7 @@ const model: BuildingDetail = {
       for (const s of both)
         rake(k, [0, ridge], [s * (w / 2 + 0.1), eaves - 0.09], 0.06, 0.16, 0.1, '#d8d2c4', -0.1)
     })
+    citadelPosts(k)
     return true
   },
 }

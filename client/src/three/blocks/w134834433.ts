@@ -1,4 +1,5 @@
 import { door, lintel, sash, wall, type Part } from '../regional/mawsonJoinery'
+import { mawsonStreet } from '../regional/mawsonLanes'
 import { pipe, plain, range, soot, stack } from '../regional/mawsonTerraces'
 import { plainSash } from './sashWindow'
 import type { BuildingDetail } from './types'
@@ -77,6 +78,7 @@ export default {
         }
       },
     })
+    mawsonStreet(k)
     return true
   },
 } satisfies BuildingDetail

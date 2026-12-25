@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { yawOf } from '../streetPlan'
+import { alleyYards } from '../regional/mawsonLanes'
 import {
   apron,
   bayBand,
@@ -258,6 +259,7 @@ const model: BuildingDetail = {
       shop(k, w)
     })
     apron(k, site, a, b, 'w1530338643')
+    alleyYards(k)
     return true
   },
 }
