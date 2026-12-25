@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Sanger Building, west side",
+      "address": "Tennis Court Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0004/P4060484.html",
+      "windows": "The view of April 2000 shows two brick storeys with windows in pairs either side of a round stone column, a set-back grey storey under deep eaves, and the gable with its stair bay between stone pylons."
+    },
+    {
+      "name": "Tennis Court Road end",
+      "source": "https://www.geograph.org.uk/photo/3860609",
+      "windows": "The 27 October 2013 view shows the same gable and roof above the road."
+    }
+  ],
+  "issues": [
+    "Three sides have no close photograph. They repeat the west side at the mapped lengths.",
+    "The doors to the northern forecourt are an estimate.",
+    "Roof shapes and plant rooms come from the Environment Agency 1 m survey, which lies about 5 m from the map here."
+  ],
+  "lastVerified": "2026-12-25"
+}

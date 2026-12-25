@@ -1,0 +1,31 @@
+{
+  "frontages": [
+    {
+      "name": "William Stone Building, west side",
+      "address": "Peterhouse, Trumpington Street, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0006/P6181393.html",
+      "windows": "The view of June 2000 shows eight storeys of continuous dark glass and brick bands that wrap the stepped corners, under a copper-clad top."
+    },
+    {
+      "name": "West side and south end",
+      "source": "https://commons.wikimedia.org/wiki/File:William_Stone_Building,_Cambridge_(1).jpg",
+      "windows": "The 8 November 2014 view shows the sloping brick sills, dark timber frames and thin white lines under the bands."
+    },
+    {
+      "name": "Entrance and lift tower",
+      "source": "https://commons.wikimedia.org/wiki/File:William_Stone_Building,_Cambridge_(3).jpg",
+      "windows": "The 8 November 2014 view shows the brown door under its canopy, the brick steps with yellow nosings, narrow strip windows and the blank brick tower."
+    },
+    {
+      "name": "Listing",
+      "source": "https://britishlistedbuildings.co.uk/101265227-william-stone-building-peterhouse-college-cambridge-market-ward",
+      "windows": "Grade II, 1963 to 1964: buff brick, copper cladding above the top windows, flat roof, tower and narrow strip windows to the east."
+    }
+  ],
+  "issues": [
+    "Storey height is 2.6 m, from the surveyed height divided by the eight storeys.",
+    "The strip windows south of the tower are estimates.",
+    "The survey shows a lower part at the north-east. It is the open recess of the entrance."
+  ],
+  "lastVerified": "2026-12-25"
+}
