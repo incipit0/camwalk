@@ -1,3 +1,4 @@
+import type { WallPlan } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
 // South end of Hobart Road, round the bend and beside the path to Coleridge
@@ -31,7 +32,7 @@ const tall: [at: number, wide: number, lights: number][] = [
 const flank = {
   left: { left: { upper: [[0.14, 0.5, 1]] } },
   right: { right: { upper: [[0.86, 0.5, 1]] } },
-} satisfies Record<string, { left?: object; right?: object }>
+} satisfies Record<string, { left?: WallPlan; right?: WallPlan }>
 /** Upper windows of a rear wall above an extension, seen from the garden. */
 const above = (left: boolean): [at: number, wide: number, lights: number][] => [
   [left ? 0.7 : 0.3, 1.25, 2],
