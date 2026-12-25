@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "St Paul’s Church",
+      "address": "Hills Road, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1349075",
+      "windows": "The list entry dates the nave and tower to 1841, the chancel to 1864 and the transepts to 1893. The west window, belfry louvres, clock faces, turrets and aisle windows follow Geograph 7061630 and 7061638 of 5 June 2021."
+    },
+    {
+      "name": "Community rooms on St Paul’s Road",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Paul%27s_Church,_Hills_Road,_Cambridge_(NHLE_Code_1349075)_(October_2025)_(1).jpg",
+      "windows": "Photographs of 10 October 2025 by Hassocks5489 show the flint range with three small stone windows, the glazed door and the plain brick box."
+    }
+  ],
+  "issues": [
+    "Heights of the tower, roofs and both additions follow 1 m lidar. The additions are not on the map.",
+    "The low hall on the south side was not seen in any photograph. Its brick, windows and doors are estimates.",
+    "The number of diamonds in the brickwork and the spacing of the aisle windows are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

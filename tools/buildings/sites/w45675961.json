@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "22 Station Road",
+      "address": "22 Station Road, Cambridge",
+      "source": "https://www.cb1cambridge.co.uk/offices/22-station-road",
+      "windows": "Undated developer's photograph: six brick bays on a banded stone ground floor, windows two floors high above it, two rows of single windows, a stone cornice, glass corners that stop at the parapet, and a dark set-back top floor."
+    }
+  ],
+  "issues": [
+    "The mapped name is a tenant. The model uses the address only.",
+    "The rear, the ground floor of both sides and the exact steps of the plant roof are estimates. Lidar of 11 December 2019 gives their heights."
+  ],
+  "lastVerified": "2026-12-25"
+}

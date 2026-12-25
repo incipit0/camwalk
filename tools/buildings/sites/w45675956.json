@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "10 Station Road",
+      "address": "10 Station Road, Cambridge",
+      "source": "https://www.cb1cambridge.co.uk/offices/10-station-road",
+      "windows": "Developer's photographs, one from 2025: eleven bays of tall openings split by gold fins that change side on each floor, glass that turns both front corners, a pale stone ground floor, a stone portal two floors high beside the west corner, and a white set-back top floor."
+    },
+    {
+      "name": "West side",
+      "source": "https://democracy.cambridge.gov.uk/documents/s71678/4%20Feb%20Committee%20Plans%20Pack.pdf",
+      "windows": "The surveyed site plan of October 2025 shows the blank stair core 2.2 m beyond the mapped wall. The 2025 photograph shows two narrow slots a floor between it and the corner."
+    }
+  ],
+  "issues": [
+    "Heights are scaled from the street section in the same plans pack and can be 0.4 m out. The lidar of 2019 is older than the building.",
+    "The height of the stair core, the rear wings, most of the east side and the plant room are estimates.",
+    "Letting boards in the 2025 photograph are temporary and are left out."
+  ],
+  "lastVerified": "2026-12-25"
+}

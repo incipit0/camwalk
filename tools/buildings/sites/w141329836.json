@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Botanic House",
+      "address": "100 Hills Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7836269",
+      "windows": "The view of July 2023 shows six storeys of clear blue-grey glass with silver bands and lime-green strips, over a recessed glass ground floor with round white columns and a revolving door."
+    },
+    {
+      "name": "South side and blade",
+      "source": "https://www.geograph.org.uk/photo/7563764",
+      "windows": "The view of 30 July 2023 shows a smooth cream stone grid with brown brick panels and tall narrow windows, a dark louvred screen on the roof and a blank blade beside Hills Road with the name in small letters."
+    }
+  ],
+  "issues": [
+    "The west half of the south side was not seen, so its order of brick panels, windows and glazed bays is an estimate.",
+    "The lobby, the west tip and the roof behind the screen are estimates. The roof levels come from lidar of 2022.",
+    "Tenants are not named, because no evidence of them from 2025 or later was checked."
+  ],
+  "lastVerified": "2026-12-25"
+}

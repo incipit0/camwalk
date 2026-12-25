@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "30 Station Road",
+      "address": "30 Station Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7563754",
+      "windows": "July 2023, Warren Close side: a warm stone frame of openings two storeys high with a dark mullion and a dark panel at mid-height, and an open frame above the top floor."
+    }
+  ],
+  "issues": [
+    "The mapped name is Thirty Station Road. The building is newer than the 2019 lidar, so its height is estimated from its neighbours and its seven storeys.",
+    "The entrance, rear, west side and set-back top floor were not seen."
+  ],
+  "lastVerified": "2026-12-25"
+}

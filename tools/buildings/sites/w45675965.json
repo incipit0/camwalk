@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Kett House",
+      "address": "Station Road, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s71678/4%20Feb%20Committee%20Plans%20Pack.pdf",
+      "windows": "Photographs on pages 9 and 10 show five banded storeys with three-light windows between buff piers, a blue-green stair window at the north-west corner and a blank west end with the oak relief and separate letters."
+    },
+    {
+      "name": "Kett's Oak",
+      "source": "https://artuk.org/discover/artworks/ketts-oak-310790",
+      "windows": "Sandstone relief by Willi Soukop, 1962 to 1963, on the blank west end."
+    }
+  ],
+  "issues": [
+    "Consent to demolish and replace the building was given on 4 February 2026 (25/04039/FUL). No report of work starting was found by 25 December 2026, so it is shown standing. Check again before each update.",
+    "The bay spacing, columns, stair cage, roof plant and the south side are estimates from the photographs, the site plan and lidar of 11 December 2019.",
+    "The boughs and leaves of the relief follow its outline and character, not each carved form.",
+    "Tenants are not named, because no dated evidence of them was checked."
+  ],
+  "lastVerified": "2026-12-25"
+}

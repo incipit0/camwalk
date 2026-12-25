@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "The Emperor",
+      "address": "21 Hills Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7061629",
+      "windows": "The view of 5 June 2021 shows the black front with four white arched sashes, five cut-out panels, the splayed corner and the hanging sign. Geograph 3769417 of 2013 shows the same shapes in older paint."
+    },
+    {
+      "name": "The Emperor, food hygiene record of June 2026",
+      "source": "https://ratings.food.gov.uk/business/1473044"
+    }
+  ],
+  "issues": [
+    "The paint follows the view of June 2021.",
+    "The drawings on the panels are simplified to a few strokes.",
+    "The mapped front stands about 1.4 m forward of the lidar. The model keeps to the outline.",
+    "The rear wing is not on the map. Its size follows 1 m lidar and its openings are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

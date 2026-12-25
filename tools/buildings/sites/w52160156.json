@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Station Place front",
+      "source": "https://www.geograph.org.uk/photo/5402873",
+      "windows": "Twelve bays of iron windows in round-arched panels, February 2017",
+      "address": "Station Place"
+    },
+    {
+      "name": "Tower and south end",
+      "source": "https://www.geograph.org.uk/photo/7651181",
+      "windows": "Battlemented tower over bays five and six and a glazed clerestory, March 2023"
+    },
+    {
+      "name": "Mill Park front",
+      "source": "https://www.geograph.org.uk/photo/8378093",
+      "windows": "Low openings below small-paned windows, August 2026",
+      "address": "Mill Park"
+    }
+  ],
+  "issues": [
+    "The New Town and Glisson Road appraisal of March 2012, page 62, dates the mill to 1898 and names Calder and Kitchen of Hull (https://www.greatercambridgeplanning.org/media/oi2fbcnx/new-town-and-glisson-road-conservation-area-appraisal.pdf). Pollard Thomas Edwards converted it to flats in a project of 2010 to 2015 (https://www.pollardthomasedwards.co.uk/what-we-do/index/spillers-mill/).",
+    "The gable caps, recess depths and the foot of the south gable are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

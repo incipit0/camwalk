@@ -1,0 +1,25 @@
+{
+  "frontages": [
+    {
+      "name": "Earl of Derby",
+      "address": "129 Hills Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6855779",
+      "windows": "May 2021: three sashes on each floor of the front, a grey grooved ground floor on a dark plinth, a dark green fascia, a hanging sign at the south corner and a flat-roofed lobby at the north end."
+    },
+    {
+      "name": "Earl of Derby, north side",
+      "address": "129 Hills Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7845229",
+      "windows": "July 2023: three wide sashes and a narrow one on the first floor, a tall stack, and below them a white glazed door, a casement and a dark doorway."
+    },
+    {
+      "name": "Earl of Derby, trading record",
+      "source": "https://camra.org.uk/pubs/earl-of-derby-cambridge-131474"
+    }
+  ],
+  "issues": [
+    "The mapped outline joins the house to its low north strip and rear ranges. The width of the strip, the rear walls and the annexe openings are estimates.",
+    "The notice boards are blank, because their text changes. The colours follow the photograph of May 2021. A photograph of March 2023 (https://www.geograph.org.uk/photo/7646205) shows the same grey and green on the south side."
+  ],
+  "lastVerified": "2026-12-25"
+}

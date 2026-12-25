@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Three Crowns House, Hills Road",
+      "address": "72 to 80 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/2450433",
+      "windows": "The June 2011 photograph shows smooth white render and four dark ribbon windows that turn the corner. A photograph of 14 April 2019 (6654677) shows the Norwich Street end with one tall dark slot."
+    },
+    {
+      "name": "Three Crowns House, Bateman Street wing",
+      "source": "https://www.geograph.org.uk/photo/5209590",
+      "windows": "The 3 June 2016 photograph shows two rows of near-black upright blades with clear glass between them, pale brick below, a glass screen on the roof edge and a long brick planter."
+    }
+  ],
+  "issues": [
+    "Floor levels, the number of blades, the west end and all rear walls are estimates.",
+    "The mapped drive w903232502 runs under the wing. The model shows its mouth, but the walk cannot pass through.",
+    "Roof and plant levels come from the Environment Agency 1 m survey of 2022. The occupiers were not checked, so no names are shown."
+  ],
+  "lastVerified": "2026-12-25"
+}

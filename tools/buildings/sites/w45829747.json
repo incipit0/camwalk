@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Charter House, 70 to 74 Hills Road",
+      "address": "70 to 74 Hills Road",
+      "source": "https://www.geograph.org.uk/photo/5030108",
+      "windows": "The 20 February 2016 photograph shows shallow prows with a wide window between two canted ones, precast ribs and a recessed ground floor. The bands were repainted blue-grey by 29 August 2018 (6020915)."
+    },
+    {
+      "name": "Charter House, Norwich Street entrance",
+      "source": "https://www.geograph.org.uk/photo/974281",
+      "windows": "The 30 July 2008 photograph shows brick piers with narrow slits between them and a grey canopy over the doors."
+    }
+  ],
+  "issues": [
+    "The rear and the wall towards the neighbouring terrace were not seen. Their windows are estimates.",
+    "Floor levels and the depth of the ground floor recess are estimates. The shops are left unnamed.",
+    "Roof and plant levels come from the Environment Agency 1 m survey of 2022."
+  ],
+  "lastVerified": "2026-12-25"
+}
