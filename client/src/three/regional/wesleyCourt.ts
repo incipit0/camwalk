@@ -3,13 +3,15 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { nearest, roadWidth, yawOf } from '../streetPlan'
 import { localFootway } from './roadSection'
+import { darkBricks } from './wesleyBricks'
 import { masonry, panel, sheet, type Opening, type Point } from '../blocks/botolphMasonry'
 
 // Walls, roofs and joinery shared by the Rank Building, the Gutteridge
 // Building and the 1930 chapel around the Wesley House court. Tints are
 // matched by eye to daylight photographs of 2017 to 2025.
-export const wesleyBrick = 'brick:#ccccc6',
-  header = '#5a565d',
+export const wesleyBrick = 'brick:#bcc3cf',
+  header = 'brick:#7192bc',
+  burnt = 'brick:#9096ab',
   wesleyStone = 'portland:#cfc4af',
   wesleySlate = 'slate:#a9c2bb',
   bronze = 'metal:#3b3230',
@@ -72,7 +74,8 @@ export function slope(k: Kit, finish: string, ...points: Point[]) {
   }
 }
 
-/** Multi-coloured brick. Dark headers sit on the courses of the shared scan. */
+/** Multi-coloured brick. The dark bricks lie over whole bricks in the shared
+ * scan and use the same UVs, so its joints and worn edges show through. */
 export function brickFace(
   k: Kit,
   w: number,
@@ -82,17 +85,27 @@ export function brickFace(
   lining = wesleyStone
 ) {
   masonry(k, w, base, h, wesleyBrick, holes, lining)
-  const course = 3 / 38
+  const tile = 3
   let seed = Math.round(w * 977) + 31
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let n = Math.ceil((base + 0.2) / course); (n + 1) * course < h; n++) {
-    const y = (n + 0.5) * course
-    for (let x = -w / 2 + 0.1 + next() * 1.1; x < w / 2 - 0.1; x += 0.5 + next() * 2.9) {
-      if (holes.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.07 && y > o.sill - 0.05 && y < o.head + 0.05))
-        continue
-      panel(k, x, y, 0.004, 0.104, 0.059, header)
-    }
-  }
+  for (let i = Math.floor(-w / 2 / tile); i * tile < w / 2; i++)
+    for (let j = Math.floor(base / tile); j * tile < h; j++)
+      for (const [u, v, wide, high] of darkBricks) {
+        // Leave out a different few on each repeat of the scan.
+        const pick = next()
+        const x = i * tile + u / 1000,
+          y = j * tile + v / 1000,
+          a = wide / 2000,
+          b = high / 2000
+        if (pick > 0.86 || Math.abs(x) + a > w / 2 - 0.01 || y - b < base + 0.06 || y + b > h - 0.02) continue
+        if (
+          holes.some(
+            (o) => Math.abs(x - o.x) < o.w / 2 + a + 0.01 && y + b > o.sill - 0.02 && y - b < o.head + 0.02
+          )
+        )
+          continue
+        panel(k, x, y, 0.004, wide / 1000, high / 1000, pick < 0.6 ? header : burnt)
+      }
 }
 
 /** Two casements in a square stone frame, set back in the brickwork. */

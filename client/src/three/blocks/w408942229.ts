@@ -9,6 +9,7 @@ import {
   oakGrey,
   slope,
   stoneLight,
+  wesleyBrick,
   wesleySlate,
   wesleyStone,
   zinc,
@@ -18,12 +19,15 @@ import { elevation, opening, panel, sheet, stroke, type Point } from './botolphM
 import type { BuildingDetail } from './types'
 
 // The Gutteridge Building by Cowper Griffith Architects, built for Wesley
-// House between 2015 and 2018. A carriage arch with cut-letter gates runs
-// below a bronze oriel on the street and the court alike.
+// House over two years from early 2015 and opened in 2016 to 2017. A carriage
+// arch with cut-letter gates runs below a bronze oriel on the street and the
+// court alike.
 // https://www.cowpergriffith.co.uk/wesley-college/ (2017)
 // https://www.geograph.org.uk/photo/7342595 (16 November 2022)
-// The college left this site in 2025. The gates record the lettering in
-// those photographs, not a present occupier.
+// https://en.wikipedia.org/wiki/Wesley_House (opening)
+// The college announced a move from this site for August 2025. The gates
+// record the lettering in the photographs, not a present occupier.
+// https://www.wesley.cam.ac.uk/faq/ (planned move, read December 2026)
 const red = 'enamel:#bd1a10',
   glass = 'glass:#2c3438',
   seam = 'metal:#4a413e'
@@ -403,7 +407,7 @@ const model: BuildingDetail = {
       k.tri(at(u, V, 9), at(q[4][0], V, eaves - 0.15), at(16.4, V, crown), wall)
       k.tri(at(u, V, 9), at(16.4, V, crown), at(u, V, crown), wall)
       const [n, m] = [at(...q[5], 7), at(...q[8], 7)]
-      sheet(k, n, m, [m[0], eaves, m[2]], [n[0], eaves - 0.15, n[2]], 'brick:#ccccc6')
+      sheet(k, n, m, [m[0], eaves, m[2]], [n[0], eaves - 0.15, n[2]], wesleyBrick)
       // Glazed zinc lantern over the common room and stair.
       const [a, b] = [2.7, 10]
       k.at(3.6, 0, -(a + b) / 2, 0, () => {
@@ -456,7 +460,7 @@ const model: BuildingDetail = {
       slope(k, wesleySlate, at(0, 6.4, 8.7), at(w + 0.6, 6.4, 8.7), at(w + 0.6, 3.7, 10.9), at(0, 3.7, 10.9))
       slope(k, leadFlat, at(0, 6.4, 8.7), at(w + 0.4, 6.4, 8.7), at(w + 0.4, 10.2, 8.7), at(0, 10, 8.7))
       k.box((w + 0.4) / 2, 10.93, -3.7, w + 0.4, 0.09, 0.2, lead)
-      k.tri(at(0, 6.4, 7), at(0, -0.3, 7), at(0, 3.7, 10.88), 'brick:#ccccc6')
+      k.tri(at(0, 6.4, 7), at(0, -0.3, 7), at(0, 3.7, 10.88), wesleyBrick)
       sheet(k, at(w, -0.42, 7.86), at(0, -0.42, 7.86), at(0, 0.02, 7.86), at(w, 0.02, 7.86), '#5d5a56')
     })
     return true

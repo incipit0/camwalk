@@ -36,38 +36,79 @@ function noise(n: number) {
   return s - Math.floor(s)
 }
 
-// Three split blocks stand on a sawn foot. The broken face wanders by a few
-// centimetres and pulls back at every bed joint.
+// Three split blocks stand on a sawn foot. Both edges are sawn straight and
+// level with the brick piers. The narrow face between them is broken and
+// swells up to 3 cm forward, in facets a few centimetres across.
 export function fin(k: Kit, x: number, seed: number, foot: number) {
   const w = 0.112,
-    back = -0.31
-  const rows: [number, number, number, number][] = [
-    [foot, 0, 0, 0],
-    [0.3, 0, 0, 0],
-  ]
-  for (let b = 0; b < 3; b++)
-    for (let j = 0; j <= 4; j++) {
-      const end = j === 0 || j === 4
-      const y = 0.302 + 0.942 * (b + j / 4) + (j === 0 ? 0.004 : j === 4 ? -0.004 : 0)
-      const d = (n: number) => 0.012 + (end ? 0.012 : 0.05) * noise(seed + 17 * b + 5 * j + n)
-      rows.push([y, d(0), d(1) + (end ? 0.006 : 0.02), d(2)])
+    back = -0.31,
+    top = 3.13
+  const l = x - w / 2,
+    r = x + w / 2
+  const cheek = 'portland:#d2bd9b'
+  const lit = k.scope === 'district'
+  for (const [a, b, tone] of [
+    [foot, 0.3, 0.84],
+    [0.3, top, 1],
+  ]) {
+    const deep = lit ? 0.72 * tone : 1,
+      near = lit ? tone : 1
+    for (const s of both) {
+      const u = s < 0 ? l : r
+      const ring: Point[] = [
+        [u, a, back],
+        [u, a, 0],
+        [u, b, 0],
+        [u, b, back],
+      ]
+      const light = [deep, near, near, deep]
+      const order = s < 0 ? [0, 1, 2, 3] : [1, 0, 3, 2]
+      const uv = (n: number): Vec2 => [ring[n][2], ring[n][1]]
+      for (const m of [1, 2]) {
+        const f = [order[0], order[m], order[m + 1]]
+        k.tri(
+          ring[f[0]],
+          ring[f[1]],
+          ring[f[2]],
+          cheek,
+          [uv(f[0]), uv(f[1]), uv(f[2])],
+          [light[f[0]], light[f[1]], light[f[2]]]
+        )
+      }
     }
-  for (let j = 1; j < rows.length; j++) {
-    const [y, a, b, c] = rows[j - 1],
-      [Y, A, B, C] = rows[j]
-    const l = x - w / 2,
-      r = x + w / 2
-    const side = (p: Point, q: Point, s: Point, t: Point) => {
-      const uv = ([, v, u]: Point): Vec2 => [u, v]
-      k.tri(p, q, s, 'portland:#d2bd9b', [uv(p), uv(q), uv(s)])
-      k.tri(p, s, t, 'portland:#d2bd9b', [uv(p), uv(s), uv(t)])
+  }
+  panel(k, x, (foot + 0.3) / 2, 0, w, 0.3 - foot, clipsham, 0.78, 0.86)
+  const block = (top - 0.3) / 3,
+    steps = 13
+  for (let b = 0; b < 3; b++) {
+    const low = 0.3 + b * block
+    // Four nodes across. The two inside wander, the edges stay put.
+    const row = (j: number): { p: Point; light: number }[] => {
+      const bed = j === 0 || j === steps
+      const n = (c: number) => noise(seed + 31.7 * b + 5.3 * j + 1.9 * c)
+      const y = low + (block * j) / steps
+      return [0, 1, 2, 3].map((c) => {
+        const edge = c === 0 || c === 3
+        return {
+          p: [
+            edge ? (c ? r : l) : x + (c - 1.5) * 0.042 + 0.02 * (n(c) - 0.5),
+            edge || bed ? y : y + 0.036 * (n(c + 7) - 0.5),
+            edge ? 0 : bed ? -0.012 : 0.034 * n(c + 3) - 0.004,
+          ],
+          light: !lit ? 1 : bed ? 0.72 : 0.78 + 0.42 * n(c + 11),
+        }
+      })
     }
-    side([l, y, back], [l, y, a], [l, Y, A], [l, Y, back])
-    side([r, y, c], [r, y, back], [r, Y, back], [r, Y, C])
-    k.tri([l, y, a], [x, y, b], [x, Y, B], clipsham)
-    k.tri([l, y, a], [x, Y, B], [l, Y, A], clipsham)
-    k.tri([x, y, b], [r, y, c], [r, Y, C], clipsham)
-    k.tri([x, y, b], [r, Y, C], [x, Y, B], clipsham)
+    for (let j = 0; j < steps; j++) {
+      const p = row(j),
+        q = row(j + 1)
+      for (let c = 0; c < 3; c++)
+        for (const [u, v, t] of [
+          [p[c], p[c + 1], q[c + 1]],
+          [p[c], q[c + 1], q[c]],
+        ])
+          k.tri(u.p, v.p, t.p, clipsham, undefined, [u.light, v.light, t.light])
+    }
   }
 }
 
