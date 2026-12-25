@@ -2,11 +2,24 @@
   "frontages": [
     {
       "name": "Luzio Building",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "source": "https://www.st-edmunds.cam.ac.uk/conferences-events/rooms-and-facilities/",
+      "windows": "North side and east gable from the court. College photographs, about 2007 and 2025, reference only. A continuous clerestory of narrow white-framed lights runs under exposed rafter feet. A two-storey timber bay with a dark metal cap holds a large window over the entrance door. A smaller timber oriel stands above the link roof. The stone plaque reads The Luzio Building."
+    },
+    {
+      "name": "Luzio Building, west gable and north wall",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund's_College_Library.jpg",
+      "windows": "Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Tall glazing four lights wide between brick piers, white doors on the lawn and a fully glazed gable above a stone course."
+    },
+    {
+      "name": "Luzio Building, building history",
+      "source": "https://www.st-edmunds.cam.ac.uk/about-us/history/modern-day/",
+      "windows": "Opened as the Library Building on 8 October 2007 with the Brian Heap and Geoffrey Cook buildings. Later renamed for Paul Luzio."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured from the 1 m survey, registered to the outline within about 0.7 m: ridge height, eaves, both end gables and the hipped roof of the south wing. Course heights and glazing divisions are scaled from photographs and are estimates.",
+    "The south wing and the south walls have no known photograph. Their windows, clerestory and drainpipes are estimates in the style of the other sides.",
+    "Bland, Brown and Cole designed the adjoining Brian Heap Building under the same planning permission. No source found names them for this building.",
+    "The timber is shown grey with warmer sheltered panels, between its colours in the 2007 and 2025 photographs. Other tints are matched by eye."
   ]
 }

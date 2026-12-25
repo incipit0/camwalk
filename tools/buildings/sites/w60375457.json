@@ -2,11 +2,29 @@
   "frontages": [
     {
       "name": "Richard Laws Building",
+      "source": "https://commons.wikimedia.org/wiki/File:Richard_Laws_Building.jpg",
+      "windows": "East and south elevations. Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four gabled bays, two rooms wide, wrap white corner windows round both sides. Nine-light room windows sit between a stone sill course and a buff lintel band on every storey. Narrow bathroom casements flank the pipes on the recessed walls. The recessed entrance with timber posts is under the middle bay, which carries a railed roof terrace. The blank south end has a deep slot with white glazed doors and Juliet railings."
+    },
+    {
+      "name": "Richard Laws Building, east front in 2002",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2002/P3285660.html",
+      "windows": "Cambridge 2000 photograph, 28 March 2002, reference only. Shows the same bays, the low brick wall with a stone coping at the south-east corner and the sawtooth line of roofs. The page credits Bland, Brown and Cole, 2000–2001."
+    },
+    {
+      "name": "Richard Laws Building, west front",
       "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "windows": "College photograph from the field, undated, reference only. Four gables with brick centre panels, a full-height stair window three lights wide and a single-storey flat-roofed brick store with a slatted panel in front of it."
+    },
+    {
+      "name": "Richard Laws Building, roof",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund's_Aerial.jpg",
+      "windows": "Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Hipped slate roof, orange crested ridges and two square brick ventilation stacks with black louvres under overhanging metal caps."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured from the 1 m survey, registered to the outline within about 0.7 m: main ridge, cross gables, hips, stack positions and the low store on the west. Storey height (2.73 m), window sizes, bay widths and setbacks are scaled from photographs and are estimates.",
+    "The north end has no known photograph. Its slot, narrow windows and low lobby door are estimates that follow the south end and the mapped outline.",
+    "Ground at the south-east corner is about 0.9 m below the entrance floor in the walking surface. The low terrace wall is drawn close to the building to keep the mapped footpath clear. Its real distance is wider.",
+    "Brick, stone and slate tints are matched by eye to photographs in different light. No current close view of the entrance doors was found."
   ]
 }

@@ -2,6 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
+import {
+  destinations,
+  distance,
+  mapDirectory,
+  resolveWaypoint,
+  walkingOptions,
+} from '../../client/src/geo/walkingRoute'
 import { collegeWays } from '../../client/src/three/regional/stEdmundsGrounds'
 import {
   collegeCars,
@@ -85,4 +92,29 @@ test('Trees, posts and parked cars stand clear of each other and of the building
     for (const b of near) assert.equal(inside(p, b.points), false, [b.id, ...p].join())
   for (const car of collegeCars)
     for (const p of lamps) assert.ok(nearest(...p, car.centre, car.centre) > 1, p.join())
+})
+
+test('The college name leads to the lodge and every building keeps one walkable arrival', () => {
+  for (const name of ["St Edmund's College", 'St Edmund’s College Porters’ Lodge', 'Okinaga Tower', 'Eddies'])
+    assert.equal(resolveWaypoint(name)?.name, 'Norfolk Building', name)
+  assert.equal(resolveWaypoint("St Edmund's Chapel")?.name, 'St Edmund’s College Chapel')
+  const near = mapDirectory.filter(({ pos: [x, z] }) => x > -660 && x < -530 && z > -1060 && z < -940)
+  const names = near.map((p) => p.name)
+  for (const name of [
+    'Norfolk Building',
+    'St Edmund’s College Chapel',
+    'Richard Laws Building',
+    'Brian Heap Building',
+    'Luzio Building',
+    'The Maisonettes',
+    'The Flats',
+  ]) {
+    const place = near.filter((p) => p.name === name)
+    assert.equal(place.length, 1, name)
+    assert.ok(walkable(place[0].pos), name)
+    const { path } = walkingOptions(destinations.parade, place[0])
+    assert.ok(path.length > 1 && distance(path.at(-1)!, place[0].pos) < 1, name)
+  }
+  // The shelters share the college arrival rather than adding their own.
+  assert.ok(!names.some((name) => /cycle shelter/.test(name)))
 })

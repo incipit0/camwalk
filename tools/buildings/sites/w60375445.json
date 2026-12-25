@@ -1,12 +1,57 @@
 {
   "frontages": [
     {
-      "name": "Norfolk Building",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "name": "South range, drive front",
+      "source": "https://commons.wikimedia.org/wiki/File:Norfolk_Building_2.jpg",
+      "windows": "Photographs by DroitetLiberté, 17 September 2019, CC BY-SA 4.0: Norfolk Building, Norfolk Building 2, Norfolk Building 3 and Norfolk and Chapel. Ten gables from west to east: small, large with Door A, two small, large with Door B, two small, a twin gable with two round-arched windows, small, and the tile-hung east gable. White sashes two panes wide and four high, single or in mullioned pairs, with shouldered buff stone lintels. Some ground-floor windows have white bars."
+    },
+    {
+      "name": "Doors A and B",
+      "source": "https://commons.wikimedia.org/wiki/File:Norfolk123.jpg",
+      "windows": "Undated photograph by Ryanruff, public domain, with StEdmundsCollege1 by the same author, 5 October 2009. Pointed stone arch, plank doors with strap hinges, painted letter and painted arms above Door B. Norfolk and Chapel (2019) shows Door A with its dark doors, lantern and blank stone tablet."
+    },
+    {
+      "name": "East end and Okinaga Tower",
+      "source": "https://commons.wikimedia.org/wiki/File:StEdmundsCollege5.jpg",
+      "windows": "Photograph by Ryanruff, 5 October 2009, public domain. Four window bands on the south-east, east and north-east faces, five leaded lights to a face, above a carved fascia and an open columned porch. A frontal view of 4 March 2000 on Cambridge 2000 gives the band heights. https://www.cambridge2000.com/cambridge2000/html/0003/P3040214.html"
+    },
+    {
+      "name": "Tower top and slate-hung penthouse",
+      "source": "https://commons.wikimedia.org/wiki/File:Tower_of_St_Edmund%27s_College,_Cambridge.jpg",
+      "windows": "Photograph by Smb1001, 31 October 2021, CC BY-SA 4.0. Glazed top storey on every visible face, blank brick below it on the south side, crown and bird finial, flagpole, and a fan-lit French window on the south balcony."
+    },
+    {
+      "name": "Porters’ Lodge porch",
+      "source": "https://www.flickr.com/photos/200839629@N02/54320776538/",
+      "windows": "College photograph of 11 November 2024, all rights reserved, used for study only. It shows a blue screen, glazed timber doors, hanging lanterns and one step behind the grey columns. The number and exact spacing of the doors are partly hidden."
+    },
+    {
+      "name": "North wing, east elevation",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0007/P7281923.html",
+      "windows": "Cambridge 2000 photograph, 28 July 2000. Stone casements of two, four, four and two lights between stepped buttresses, then the buff-brick end with one more stone window, three canted bays, a narrow window and grey louvred housings. The 2019 aerial photograph by DroitetLiberté confirms the same order. https://commons.wikimedia.org/wiki/File:St_Edmund%27s_Aerial.jpg"
+    },
+    {
+      "name": "North wing, garden elevation",
+      "source": "https://commons.wikimedia.org/wiki/File:Norfolk_Extension.jpg",
+      "windows": "Photograph by DroitetLiberté, 17 September 2019, CC BY-SA 4.0. The same four stone casements and dormers, a recessed back stair, three canted bays, a rounded stair turret and an outside brick stair. A pergola hides most of the ground floor."
+    },
+    {
+      "name": "Garden link and rear of the south range",
+      "source": "https://commons.wikimedia.org/wiki/File:Norfolk_Extension.jpg",
+      "windows": "The right edge of the same photograph shows the west end of the single-storey link and, at a steep angle, the rear gables, sashes and second pair of arched windows as far west as the second large gable."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured: plan from OpenStreetMap way 60375445. Ridges, eaves, flat roofs, gable positions and stacks from the Environment Agency 1 m surface model, registered to the outline within about 0.7 m. Main levels above the floor: range gutters 7.4 m and ridge 11.7 m, wing eaves 9.5 m and ridge 13.8 m, stair block 17.7 m, tower eaves 18.6 m and apex 20 m.",
+    "Scaled from photographs: windows, doors, string courses, verges, bands, bays and buttresses. Expect errors of about 0.1 to 0.3 m on the drive front and up to 0.5 m on the wing and tower.",
+    "Rear of the south range: only the part east of about 20 m from the west end is photographed, and only at a steep angle. The western gables repeat the front. No rear door is recorded, so paired sashes stand in their place.",
+    "North end of the wing: no photograph found. The hipped roof and low lean-to follow the surface model and aerial photograph. One small window on each of the upper two floors is assumed.",
+    "Garden link: the west end is photographed. The row of four windows on its north side, roof finish and parapet detail are estimates.",
+    "Garden side of the wing: the outside stair is modelled as one straight flight descending south. Its foot, width and the ground-floor openings behind the pergola are hidden, so they are estimates. Bay spacing north of the brick joint is fitted to the mapped length.",
+    "Porch: the open floor depth, back wall and side returns are estimates. The three doors follow glimpses between the columns. The bird and leaf reliefs, brick shield and painted arms are simplified and are not exact heraldry.",
+    "The direction board has unreadable entries, shown as plain strokes. No sign naming the lodge is visible in the photographs, so none is modelled. The small notice near the south-east corner is omitted because its text is unread.",
+    "Finishes use the shared scans. The hostel’s bond, the tower’s basket-like brick pattern and the hung slate and tile coursing are matched by colour only. Creeper covered much of the drive front in 2000 and was gone by 2019.",
+    "Dates: hostel opened 1884 and taken over by the college in 1896, wing 1939 to about 1952, tower and north end 1989 to 1993 by Roderick Gradidge with the Charter Partnership, from the college history and Cambridge 2000. No architect was found for the first two phases. https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/",
+    "Most views date from 2000 to 2021. No street-level visit has confirmed the present state. Reference photographs were studied for proportions and are not redistributed."
   ]
 }

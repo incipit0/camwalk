@@ -1,0 +1,223 @@
+import type { Vec2 } from '../../geo'
+import type { Kit } from '../kit'
+import type { P3 } from './stEdmundsShell'
+
+// Pieces shared by the range, tower and wing of the Norfolk Building.
+// Wall space has +X to the viewer's right, +Z outdoors and Y from the floor.
+export const tone = {
+  plum: 'brick:#aea6a5',
+  orange: 'brick:#d5c3b0',
+  brown: 'stock:#e4d8cd',
+  mottled: 'stock:#d2baa8',
+  buff: 'stock:#f7e6c8',
+  tile: 'slate:#ffb898',
+  verge: 'brick:#fff0e2',
+  moulding: 'brick:#8f8288',
+  stone: 'portland:#efe1c2',
+  granite: 'portland:#c3c7ca',
+  slate: 'slate:#c6cde0',
+  greenSlate: 'slate:#dbe6e2',
+  ridge: 'brick:#e9b3a6',
+  lead: '#636a70',
+  iron: '#1d1e20',
+  white: '#ece9e1',
+  timber: '#4a2f26',
+  hostelBrown: 'stock:#cdb5a2',
+  glass: 'glass:#38434f',
+  curtain: 'glass:#7f8584',
+}
+
+export type Hole = { x: number; s: number; w: number; h: number; arched?: boolean; bare?: boolean }
+
+export function rect(k: Kit, x0: number, x1: number, y0: number, y1: number, finish: string, z = 0) {
+  if (x1 - x0 < 0.002 || y1 - y0 < 0.002) return
+  k.tri([x0, y0, z], [x1, y0, z], [x1, y1, z], finish)
+  k.tri([x0, y0, z], [x1, y1, z], [x0, y1, z], finish)
+}
+
+/** Masonry around real openings, with a lining as deep as the reveal. */
+export function openWall(
+  k: Kit,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  holes: Hole[],
+  finish: string,
+  depth = 0.14
+) {
+  const cuts = holes.filter((o) => o.x > x0 && o.x < x1 && o.s < y1 && o.s + o.h > y0)
+  const ys = [...new Set([y0, y1, ...cuts.flatMap((o) => [o.s, o.s + o.h])])]
+    .filter((y) => y >= y0 && y <= y1)
+    .sort((a, b) => a - b)
+  for (let i = 1; i < ys.length; i++) {
+    const mid = (ys[i - 1] + ys[i]) / 2
+    let x = x0
+    for (const o of cuts.filter((o) => o.s < mid && o.s + o.h > mid).sort((a, b) => a.x - b.x)) {
+      rect(k, x, o.x - o.w / 2, ys[i - 1], ys[i], finish)
+      x = o.x + o.w / 2
+    }
+    rect(k, x, x1, ys[i - 1], ys[i], finish)
+  }
+  for (const o of cuts) if (!o.bare) lining(k, o, finish, depth)
+}
+
+function lining(k: Kit, { x, s, w, h, arched }: Hole, finish: string, d: number) {
+  const a = x - w / 2,
+    b = x + w / 2,
+    t = s + h
+  const jamb = (u: number, z0: number, z1: number) => {
+    k.tri([u, s, z0], [u, s, z1], [u, t, z1], finish, [
+      [z0, s],
+      [z1, s],
+      [z1, t],
+    ])
+    k.tri([u, s, z0], [u, t, z1], [u, t, z0], finish, [
+      [z0, s],
+      [z1, t],
+      [z0, t],
+    ])
+  }
+  jamb(a, 0, -d)
+  jamb(b, -d, 0)
+  if (arched) return
+  k.tri([a, t, -d], [b, t, -d], [b, t, 0], finish)
+  k.tri([a, t, -d], [b, t, 0], [a, t, 0], finish)
+}
+
+/** Wall between two curves sampled at the same positions. */
+export function fill(k: Kit, line: [x: number, low: number, high: number][], finish: string, z = 0) {
+  for (let i = 1; i < line.length; i++) {
+    const [a, p, q] = line[i - 1],
+      [b, r, s] = line[i]
+    if (b - a < 0.001) continue
+    if (r < s) k.tri([a, p, z], [b, r, z], [b, s, z], finish)
+    if (p < q) k.tri([a, p, z], [b, s, z], [a, q, z], finish)
+  }
+}
+
+/** Walls along a path, west to east on a south side and south to north on an east side. */
+export function along(k: Kit, path: Vec2[], paint: (w: number, i: number) => void) {
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      dx = path[i][0] - x,
+      dz = path[i][1] - z
+    k.at(x + dx / 2, 0, z + dz / 2, Math.atan2(-dz, dx), () => paint(Math.hypot(dx, dz), i - 1))
+  }
+}
+
+/** Flat polygon in the same order as a wall path. */
+export function deck(k: Kit, ring: Vec2[], y: number, finish: string, down = false) {
+  for (let i = 2; i < ring.length; i++) {
+    const t = [ring[0], ring[i - 1], ring[i]].map(([x, z]): P3 => [x, y, z])
+    if (down) k.tri(t[0], t[2], t[1], finish)
+    else k.tri(t[0], t[1], t[2], finish)
+  }
+}
+
+/** White sash, two panes wide and four high. */
+export function sash(k: Kit, x: number, s: number, w: number, h: number, bars = false) {
+  const y = s + h / 2,
+    e = 0.05
+  k.box(x, y, -0.11, w, h, 0.06, tone.white)
+  k.box(x, y + h / 4, -0.075, w - 2 * e, h / 2 - e, 0.03, tone.glass)
+  k.box(x, y - h / 4, -0.087, w - 2 * e, h / 2 - e, 0.024, 'glass:#303944')
+  k.box(x, y, -0.062, w - e, 0.05, 0.05, tone.white)
+  k.box(x, y, -0.066, 0.026, h - 2 * e, 0.03, tone.white)
+  for (const side of [-1, 1]) k.box(x, y + (side * h) / 4, -0.068, w - 2 * e, 0.024, 0.026, tone.white)
+  if (bars) for (const i of [-1, 0, 1]) k.box(x + (i * w) / 4, y, -0.035, 0.028, h - 0.06, 0.024, tone.white)
+}
+
+/** Distant and rear sashes: frame, glass, meeting rail and one bar. */
+export function simpleSash(k: Kit, x: number, s: number, w: number, h: number) {
+  const y = s + h / 2
+  k.box(x, y, -0.11, w, h, 0.06, tone.white)
+  k.box(x, y, -0.08, w - 0.1, h - 0.1, 0.03, tone.glass)
+  k.box(x, y, -0.062, w - 0.05, 0.05, 0.04, tone.white)
+  k.box(x, y, -0.064, 0.028, h - 0.1, 0.03, tone.white)
+}
+
+/** Buff lintel with its two short shoulders, thin sill and mullion. */
+export function dressing(k: Kit, x: number, s: number, w: number, h: number, mullion: boolean) {
+  const t = s + h
+  k.box(x, t + 0.15, 0.005, w + 0.46, 0.3, 0.06, tone.stone)
+  for (const side of [-1, 1]) k.box(x + side * (w / 2 + 0.115), t - 0.15, 0.005, 0.23, 0.3, 0.06, tone.stone)
+  k.box(x, s - 0.045, 0.02, w + 0.24, 0.09, 0.19, tone.stone)
+  if (mullion) k.box(x, s + h / 2, -0.045, 0.23, h, 0.14, tone.stone)
+}
+
+/** Leaded casements in a cream stone frame, flush with the brickwork. */
+export function stoneCasement(k: Kit, x: number, s: number, w: number, h: number, lights: number, transom = 0) {
+  const pitch = w / lights,
+    y = s + h / 2
+  k.box(x, y, -0.12, w, h, 0.05, '#25231f')
+  for (let i = 0; i < lights; i++) {
+    const u = x + (i + 0.5) * pitch - w / 2
+    k.box(u, y, -0.09, pitch - 0.17, h - 0.1, 0.026, (i + lights) % 3 ? tone.glass : 'glass:#59636a')
+    if (i) k.box(u - pitch / 2, y, -0.05, 0.085, h, 0.13, tone.stone)
+  }
+  for (const t of transom ? [0.2, 0.42, 0.83] : [0.36, 0.7])
+    k.box(x, s + h * t, -0.074, w - 0.08, 0.018, 0.012, '#6d706c')
+  if (transom) k.box(x, s + transom, -0.045, w, 0.09, 0.13, tone.stone)
+  for (const side of [-1, 1]) k.box(x + side * (w / 2 + 0.08), y, 0.002, 0.16, h, 0.05, tone.stone)
+  k.box(x, s + h + 0.09, 0.006, w + 0.32, 0.18, 0.06, tone.stone)
+  k.box(x, s - 0.06, 0.022, w + 0.36, 0.12, 0.1, tone.stone)
+}
+
+/** Dark timber window strip. Alternate lights hold a smaller opening casement. */
+export function ribbon(k: Kit, x: number, s: number, w: number, h: number, lights: number, lead = false) {
+  const pitch = w / lights,
+    y = s + h / 2
+  for (const v of [s + 0.045, s + h - 0.045]) k.box(x, v, 0.03, w, 0.09, 0.1, tone.timber)
+  for (let i = 0; i < lights; i++) {
+    const u = x + (i + 0.5) * pitch - w / 2
+    const ends = lights > 3 && (i === 0 || i === lights - 1)
+    k.box(u, y, 0.005, pitch, h - 0.1, 0.03, ends ? tone.curtain : tone.glass)
+    if (i) k.box(u - pitch / 2, y, 0.03, 0.055, h - 0.1, 0.09, tone.timber)
+    if (i % 2) {
+      k.box(u, s + h * 0.57, 0.035, pitch - 0.04, 0.055, 0.05, tone.iron)
+      if (lead)
+        for (const side of [-1, 1])
+          k.box(u + side * (pitch / 2 - 0.045), s + h * 0.33, 0.035, 0.035, h * 0.5, 0.05, tone.iron)
+    }
+    if (lead) k.box(u, y, 0.023, 0.012, h - 0.12, 0.01, '#8c918f')
+  }
+  for (const side of [-1, 1]) k.box(x + side * (w / 2 - 0.035), y, 0.03, 0.07, h - 0.1, 0.09, tone.timber)
+  if (lead) for (let i = 1; i < 5; i++) k.box(x, s + (i / 5) * h, 0.023, w - 0.1, 0.012, 0.01, '#8c918f')
+}
+
+/** Incised or painted line on a wall face, two triangles a segment. */
+export function stroke(k: Kit, line: Vec2[], w: number, z: number, finish: string) {
+  for (let i = 1; i < line.length; i++) {
+    const [a, p] = line[i - 1],
+      [b, q] = line[i]
+    const d = Math.hypot(b - a, q - p),
+      u = ((p - q) / d) * (w / 2),
+      v = ((b - a) / d) * (w / 2)
+    k.tri([a - u, p - v, z], [b - u, q - v, z], [b + u, q + v, z], finish)
+    k.tri([a - u, p - v, z], [b + u, q + v, z], [a + u, p + v, z], finish)
+  }
+}
+
+/** Black cast-iron pipe with a hopper head. Points run downwards. */
+export function downpipe(k: Kit, line: Vec2[], hopper = true) {
+  const [x, y] = line[0]
+  if (hopper) k.box(x, y + 0.1, 0.13, 0.27, 0.24, 0.2, tone.iron)
+  for (let i = 1; i < line.length; i++)
+    k.rod(line[i - 1][0], line[i - 1][1], 0.1, line[i][0], line[i][1], 0.1, 0.045, tone.iron, 6)
+  if (line.length === 2) k.box(x, (y + line[1][1]) / 2, 0.08, 0.15, 0.07, 0.12, tone.iron)
+}
+
+/** Red ridge tiles with a pierced crest suggested by short upstands. */
+export function ridge(k: Kit, a: P3, b: P3, crest = true) {
+  const dx = b[0] - a[0],
+    dz = b[2] - a[2],
+    d = Math.hypot(dx, dz)
+  k.at((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, Math.atan2(-dz, dx), () => {
+    k.box(0, 0.035, 0, d, 0.13, 0.24, tone.ridge)
+    if (!crest) return
+    const n = Math.max(1, Math.round(d / 0.42))
+    for (let i = 0; i < n; i++)
+      k.box(((i + 0.5) / n - 0.5) * d, 0.145, 0, (d / n) * 0.62, 0.1, 0.05, tone.ridge)
+  })
+}

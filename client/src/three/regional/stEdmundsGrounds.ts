@@ -6,7 +6,7 @@ import { region } from '../../geo/region'
 import { absolute, rigid, terrain, type Kit } from '../kit'
 import { length } from '../streetPlan'
 import { parkedCar } from './parking'
-import type { roadSection } from './roadSection'
+import { roadSection } from './roadSection'
 import {
   benches,
   bridge,
@@ -329,9 +329,13 @@ const frontDoors: [Vec2, Vec2][] = [
 // runs between the Luzio and Geoffrey Cook ends.
 function approaches(k: Kit) {
   for (const id of doorPaths) {
+    // The mapped steps begin on the centreline of the drive. Pave its verge only.
     const [a, b] = line(id)
-    strip(k, a, b, 1.9, -0.014, 'flags:#d9ccb0')
+    const t = roadSection(ways.get('w136023189')!, 0).half / length(a, b)
+    strip(k, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], b, 1.9, -0.014, 'flags:#d9ccb0')
   }
+  // Level approach from the drive to the lodge porch, below the drive's edge.
+  strip(k, [-538.28, -980.14], [-536.65, -979.58], 3.3, -0.034, 'flags:#d3cab8')
   // Spurs from the lawn paths to the six front doors of the Maisonettes and
   // the two store doors of the Flats, as drawn on the college map.
   for (const [door, foot] of frontDoors) strip(k, foot, door, 1.25, -0.0225, path)

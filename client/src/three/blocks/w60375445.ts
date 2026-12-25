@@ -1,21 +1,37 @@
+import { hostelRange } from '../regional/stEdmundsNorfolkRange'
+import { penthouse, stairBlock, tower } from '../regional/stEdmundsNorfolkTower'
+import { gardenLink, hallWing } from '../regional/stEdmundsNorfolkWing'
+import { collegeYaw } from '../regional/stEdmundsShell'
 import type { BuildingDetail } from './types'
-import { collegeFace } from '../regional/stEdmunds'
 
-// Norfolk Building, St Edmund's College (batch w5n8). Eaves and ridge come from the
-// LiDAR estimate in the building record. Materials, bay pitch and window
-// proportions are estimates. See tools/buildings/sites/w60375445.json.
-// https://www.st-edmunds.cam.ac.uk/college-life/accommodation/
+// Three builds meet beside the drive: the 1880s hostel, the mid-century hall
+// wing and the 1989-93 tower by Roderick Gradidge with the Charter Partnership.
+// Each part has its own axes in metres. Evidence, survey heights and estimates
+// are in tools/buildings/sites/w60375445.json.
+// https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/
 const model: BuildingDetail = {
   id: 'w60375445',
-  name: "Norfolk Building",
-  aliases: ["Norfolk Building","Dining Hall","College Bar"],
-  view: [-570,-1000,-566,-990,4],
-  wall: 'brick:#a85f48',
-  roof: 'slate:#8e949b',
-  roofRise: 3.4,
-  eaves: 9.9,
-  facade(k, face) {
-    return collegeFace(k, face, { wall: 'brick:#a85f48', floors: 3, pitch: 2.6, door: true, dressed: true })
+  name: 'Norfolk Building',
+  aliases: [
+    'St Edmund’s College',
+    'St Edmund’s College Porters’ Lodge',
+    'St Edmund’s College Dining Hall',
+    'St Edmund’s College Bar',
+    'Eddies',
+    'The Norfolk Building',
+    'Okinaga Tower',
+  ],
+  view: [-545.2, -959.5, -543.5, -978, 7],
+  mass(k) {
+    k.at(-584.5, 0, -1035.6, collegeYaw, () => {
+      hostelRange(k)
+      tower(k)
+      stairBlock(k)
+      penthouse(k)
+      hallWing(k)
+      gardenLink(k)
+    })
+    return true
   },
 }
 export default model

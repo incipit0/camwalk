@@ -2,11 +2,34 @@
   "frontages": [
     {
       "name": "Brian Heap Building",
-      "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "Bay pitch, window proportions and door position are estimates; no dated elevation photographs were available to this pass."
+      "source": "https://commons.wikimedia.org/wiki/File:Brian_Heap_Building.jpg",
+      "windows": "East entrance front. Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Projecting middle bay over a recessed entrance with a boarded soffit, white double doors, dark side lights, a steel entry post and a stone name plaque on the left. Nine-light corner windows, buff lintel bands, weathered stone sill courses and silver-grey timber boarding in the gables."
+    },
+    {
+      "name": "Brian Heap Building, east front in 2009",
+      "source": "https://commons.wikimedia.org/wiki/File:StEdmundsCollege3.jpg",
+      "windows": "Photograph: Ryanruff, 5 October 2009, public domain. Shows all four gables, both ventilation stacks, the paired narrow casements beside each pipe and the Garden Room link on the left."
+    },
+    {
+      "name": "Brian Heap Building, north end",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2007/P41019654e.html",
+      "windows": "Cambridge 2000 photograph, 10 April 2007, reference only. Semicircular four-storey glazed bow with timber spandrels and a flat cap under a louvred gable. Three narrow windows and a white fire door face east. The page credits Bland, Brown and Cole, 2005–2006."
+    },
+    {
+      "name": "Brian Heap Building, west front",
+      "source": "https://commons.wikimedia.org/wiki/File:St_Edmund's_College_College_Recreation_Grounds.jpg",
+      "windows": "Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four boarded gables and a full-height stair window three lights wide in the central recess."
+    },
+    {
+      "name": "Brian Heap Building, Garden Room",
+      "source": "https://www.st-edmunds.cam.ac.uk/conferences-events/rooms-and-facilities/",
+      "windows": "College photographs, undated, reference only. Single-storey link with a brick parapet, a buff stone band, dark glazed sliding doors and vertical timber boarding beside them on both the court and the field."
     }
   ],
   "issues": [
-    "Materials, entrances and architectural ornament are unverified. The college pages state floor counts only. Chapel built 1916, grade II listed (college website). Needs dated photographs before verification."
+    "Measured from the 1 m survey, registered to the outline within about 0.7 m: main ridge, lower end ridges, cross gables, stacks and end bows. Storey height (2.73 m), window sizes, bay widths and setbacks are scaled from photographs and are estimates.",
+    "The survey and photographs show a fifth, lowest storey opening on to a sunken garden on the east and the lower field on the west, about 2.5 m below the entrance. The smoothed walking surface has no such drop, so that storey is omitted and floors are set out from the entrance.",
+    "The mapped outline includes an open strip about 4 m wide west of the Garden Room and a small corner south-east of the last bay. Photographs and the survey show neither as building, so both are left clear.",
+    "The south bow is seen only above the Garden Room roof. The west side of the end blocks and the plan of the Garden Room doors are estimates. Slate, brick and timber tints are matched by eye."
   ]
 }
