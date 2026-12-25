@@ -25,7 +25,8 @@ const road = -0.003,
   patch = 0.002,
   paint = 0.007,
   foot = 0.008,
-  // Standard carriageways lie this low.
+  // Standard carriageways, and their pavements where a street ends, lie this low.
+  standard = -0.009,
   low = -0.036
 export const tar = 'asphalt:#a9a6a1',
   slabs = 'flags:#d9d0bf',
@@ -37,8 +38,9 @@ const red = 'asphalt:#bb7d70',
   buff = 'tactile:#cdb184'
 
 // Kerbs from the Environment Agency's survey, as station and offset. They run in to
-// the standard street at both ends. The mapped pub stands 1.4 m too far forward, so
-// the east kerb gives way there to leave room for feet.
+// the standard street in the north. In the south they meet those of hillsRoadStreet.ts,
+// where the survey shows a straight west kerb. The mapped pub stands 1.4 m too far
+// forward, so the east kerb gives way there to leave room for feet.
 type Edge = Vec2[]
 const east: Edge = [
     [0, 4],
@@ -54,13 +56,13 @@ const east: Edge = [
     [0, -4],
     [5, -7.4],
     [206.5, -7.4],
-    [south, -4],
+    [south, -5.95],
   ],
   middle: Edge = [
     [0, 0],
     [5, -2.3],
     [206.5, -2.3],
-    [south, 0],
+    [south, -0.975],
   ]
 const shift = (edge: Edge, d: number): Edge => edge.map(([s, v]) => [s, v + d])
 function offset(edge: Edge, s: number) {
@@ -182,7 +184,7 @@ const zigzag = (k: Kit, from: number, to: number, edge: Edge) => {
   strip(k, line, -0.05, 0.05, paint, paint, white)
 }
 
-/** Fall from the edge of this road to the standard surface of a side street. */
+/** Fall from the edge of this road to below the standard surface of a side street. */
 function apron(k: Kit, at: Frame, d: number, half: number) {
   const [a, b, p, q] = [at(d, -half), at(d, half), at(d + 1.5, half), at(d + 1.5, -half)]
   const v = ([x, z]: Vec2, y: number): P3 => [x, y, z]
@@ -192,8 +194,12 @@ function apron(k: Kit, at: Frame, d: number, half: number) {
 
 /** The carriageway with its lanes and paint. */
 export function* carriageway(k: Kit) {
-  const start = (s: number) => road + (low - road) * Math.max(0, 1 - s / 2.5)
-  terrain(k, () => band(k, 0, 2.5, shift(west, -0.05), shift(east, 0.05), start, tar))
+  const start = (s: number) => road + (standard - road) * Math.max(0, 1 - s / 2.5)
+  terrain(k, () => {
+    band(k, 0, 2.5, shift(west, -0.05), shift(east, 0.05), start, tar)
+    // Under the end of the standard road, which is cut at a slightly different angle
+    band(k, -0.4, 0.1, west, east, standard - 0.006, tar)
+  })
   for (let s = 2.5; s < south - 1; ) {
     const to = Math.min(south, s + 35.3)
     terrain(k, () => band(k, s, to, shift(west, -0.05), shift(east, 0.05), road, tar))
@@ -221,7 +227,7 @@ export function* carriageway(k: Kit) {
   for (const [from, to] of [
     [6, 70],
     [70, 140],
-    [140, 207],
+    [140, south],
   ]) {
     terrain(k, () => {
       band(k, from, to, shift(west, 0.28), shift(west, 1.78), patch, red)
@@ -355,30 +361,14 @@ export function* footways(k: Kit) {
   }
   terrain(k, () => {
     const rise = (s: number) => foot + (low - foot) * (1 - s / 2.5)
-    band(
-      k,
-      0,
-      2.5,
-      [
-        [0, -5.9],
-        [2.5, -7.8],
-      ],
-      west,
-      rise,
-      slabs
-    )
-    band(
-      k,
-      0,
-      2.5,
-      east,
-      [
-        [0, 5.9],
-        [2.5, 5.9],
-      ],
-      rise,
-      slabs
-    )
+    const backs: Edge[] = [-5.9, 5.9].map((v) => [
+      [0, v],
+      [2.5, v < 0 ? -7.8 : v],
+    ])
+    band(k, 0, 2.5, backs[0], west, rise, slabs)
+    band(k, 0, 2.5, east, backs[1], rise, slabs)
+    band(k, -0.4, 0.1, backs[0], west, low - 0.006, slabs)
+    band(k, -0.4, 0.1, east, backs[1], low - 0.006, slabs)
   })
   yield
   for (const name of Object.keys(kerbs) as Name[]) {

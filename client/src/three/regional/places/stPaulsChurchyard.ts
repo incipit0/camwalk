@@ -26,6 +26,7 @@ import plan, {
   parked,
   pubFence,
   seat,
+  stPauls,
   stPaulsEast,
   walk,
   walkLamp,
@@ -282,6 +283,22 @@ function* parking(k: Kit) {
   )
   // Gap between the footway and the walls
   pave(k, [at(15.4, 5.15), at(23.7, 5.15), at(23.7, 5.75), at(15.4, 5.75)], ground.lane, concrete)
+  const west = stPauls
+  pave(
+    k,
+    [
+      west(8.4, 6),
+      west(24.3, 6),
+      at(0.2, 5.15),
+      at(4.45, 5.15),
+      at(4.45, 6.6),
+      at(3.9, 6.6),
+      west(23.9, 6.5),
+      west(8.4, 6.35),
+    ],
+    ground.lane,
+    concrete
+  )
   pave(
     k,
     [

@@ -13,7 +13,7 @@
     }
   ],
   "issues": [
-    "The mapped name is a tenant, Microsoft Research. The model uses the address only.",
+    "The mapped name is a tenant. The model uses the address only.",
     "Pier positions were measured from the perspective of one photograph and can be 0.5 m out.",
     "The north and east sides, the doors and the plant screens are estimates. Lidar of 11 December 2019 gives the roof heights and set-backs."
   ],

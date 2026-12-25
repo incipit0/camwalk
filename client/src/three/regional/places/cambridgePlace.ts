@@ -132,7 +132,14 @@ function* street(k: Kit) {
     if (i % 5 === 0) yield
   }
   for (const ring of pockets) tiled(k, ring, level.blocks - 0.004, blocks, heading)
-  tiled(k, [lane(184, -2.6), lane(184, 2.6), lane(209.9, 2.6), lane(209.9, -2.6)], level.blocks, tar, heading)
+  // The tint of the standard roads that it runs into
+  tiled(
+    k,
+    [lane(184, -2.6), lane(184, 2.6), lane(209.9, 2.6), lane(209.9, -2.6)],
+    level.blocks,
+    'asphalt:#c6c1b7',
+    heading
+  )
   yield
   // Low footways of the same blocks at the mouth, behind flat granite.
   const left = (u: number, o: number) => (u < 7.7 ? shop(u, o) : flank(u - 7.7, o))

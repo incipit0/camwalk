@@ -216,6 +216,13 @@ function* gardens(k: Kit) {
   band(k, 60.4, 67.7, flat(7.74), flat(10.4), 0, 'pavement:#c0bbb0')
   band(k, 67.7, 121.6, flat(7.74), flat(10.8), level.garden, gravel)
   band(k, 21, 119, flat(-7.35), flat(-5.33), level.garden, gravel)
+  // Between Nos 2 and 4, as far as a gate
+  pave(
+    k,
+    [on(19.6, -4.8), on(24, -5.2), on(24, -5.4), on(21, -5.4), on(21.1, -12), on(19.4, -12)],
+    level.garden - 0.002,
+    gravel
+  )
   yield
   for (const s of [73, 82.8, 95.6, 107.3, 115.6])
     band(k, s - 0.65, s + 0.65, flat(7.7), flat(10.7), 0, 'flags:#c39d86')

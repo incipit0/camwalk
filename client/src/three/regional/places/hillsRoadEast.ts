@@ -1062,8 +1062,14 @@ function* entrance(k: Kit, yaw: number) {
 /** Car park of 2 Glisson Road, inside its mapped outline. */
 function* carPark(k: Kit) {
   const g = glisson
-  pave(k, [g(0, 0), g(9.5, 0), g(9.7, 9.8), g(10.2, 17.94), g(-1.2, 16.34)], -0.006, 'asphalt:#a19f9b')
-  pave(k, [g(9.5, 0), g(15.6, 0), g(15.6, 0.5), g(9.5, 0.5)], -0.003, 'flags:#b7b1a5')
+  // From under the edge of the footway back, and up to the side wall of No. 35
+  pave(
+    k,
+    [[864.2, 814.6], g(-0.2, -0.3), g(9.5, -0.3), g(9.7, 9.8), g(10.2, 17.94), g(-1.2, 16.34), [872.6, 827.7]],
+    -0.006,
+    'asphalt:#a19f9b'
+  )
+  pave(k, [g(9.5, -0.3), g(15.6, -0.3), g(15.6, 0.5), g(9.5, 0.5)], -0.003, 'flags:#b7b1a5')
   terrain(k, () => {
     for (let i = 0; i < 6; i++) line(k, g(0.4, 3.2 + i * 2.5), g(4.8, 3.3 + i * 2.5), 0.09)
   })

@@ -73,11 +73,12 @@ const plus =
   (f: Offset, d: number): Offset =>
   (s) =>
     f(s) + d
-// Kerbs from the Environment Agency's survey of 2022. The kerb by No. 35 is
-// drawn 0.6 m further out, because the mapped wall stands too close to it.
+// Kerbs from the Environment Agency's survey of 2022. In the north they meet those
+// of stPaulsHillsRoad.ts. The kerb by No. 35 is drawn 0.6 m further out, because the
+// mapped wall stands too close to it.
 const west = taper(
     north,
-    4,
+    5.95,
     -20.4,
     5.4,
     -15.6,
@@ -264,15 +265,17 @@ export function* carriageway(k: Kit) {
   yield
 
   const edge = 0.3
+  // The western lane is shared with buses north of Norwich Street, then narrows.
+  const wide = taper(north, 1.5, -12, 3, 50, 3),
+    shared: Offset = (s) => west(s) - edge - wide(s)
   terrain(k, () => {
-    // The western lane is shared with buses north of Norwich Street.
-    band(k, north + 1, 50, plus(west, -edge - 3), plus(west, -edge), patch, red)
+    band(k, north, 50, shared, plus(west, -edge), patch, red)
     band(k, 50, 90, plus(west, -edge - 1.5), plus(west, -edge), patch, red)
     band(k, 113.4, south, plus(west, -edge - 1.5), plus(west, -edge), patch, red)
   })
   yield
   terrain(k, () => {
-    band(k, -14, 42, plus(east, edge), plus(east, edge + 1.6), patch, red)
+    band(k, north, 42, plus(east, edge), plus(east, edge + 1.6), patch, red)
     band(k, 42, 98, plus(east, edge), plus(east, edge + 1.6), patch, red)
     band(k, 98, south, plus(east, edge), plus(east, edge + 1.6), patch, red)
   })
@@ -309,8 +312,7 @@ export function* carriageway(k: Kit) {
     ])
       dashes(k, row(from, to, middle), 0.1, 4, 2)
     // Edge of each red lane
-    const shared = plus(west, -edge - 3),
-      narrow = plus(west, -edge - 1.5),
+    const narrow = plus(west, -edge - 1.5),
       own = plus(east, edge + 1.6)
     dashes(k, row(-3, 40, shared), 0.12, 1, 1)
     dashes(k, row(51, 90, narrow), 0.12, 2, 2)
@@ -391,10 +393,15 @@ export function* footways(k: Kit) {
       [877.7, 871],
       [865.3, 848.1],
       [859.5, 837.3],
+      [859.15, 836.65],
       [857.3, 837.4],
       [850.2, 826.8],
       [850.6, 823.3],
-      glisson(9, 4.4),
+      // Between the front of No. 35 and the pavement of Glisson Road
+      [864.2, 814.6],
+      [863.83, 812.97],
+      glisson(19, 4.3),
+      glisson(9, 4.3),
     ],
     foot - 0.001,
     slabs
@@ -421,18 +428,6 @@ export function* footways(k: Kit) {
       [829.3, 818.7],
     ],
     foot - 0.001,
-    slabs
-  )
-  // Behind the raised pavement as far as Russell Street
-  tiled(
-    k,
-    [
-      [826.4, 812.6],
-      [829.6, 811.7],
-      [834, 818.8],
-      [829.4, 818.9],
-    ],
-    0.002,
     slabs
   )
   yield

@@ -74,17 +74,18 @@ const eastSide = [road(5.6, -4), ...plan.eastKerb],
   westSide = [road(0, 4), ...plan.westKerb]
 
 export function* surfaces(k: Kit) {
-  // Meets the sheet of Station Road along x 944 and runs just over the standard road.
+  // Meets the sheet of Station Road along x 944 and runs just over the standard road,
+  // whose paler tar would show between this sheet and the one from Glisson Road.
   tiled(
     k,
     [
-      road(29, -4),
+      road(0, -4),
       ...eastEdge.line.filter(([, z]) => z > 978.5),
       [944, 1012],
       // Station Road cuts straight across the bend of the kerb here.
       [945.12, 1013.69],
       ...westEdge.line.filter(([x, z]) => z > 982.3 && x < 943.6).reverse(),
-      road(29, 4),
+      road(0, 4),
     ],
     tarLevel,
     tar

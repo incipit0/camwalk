@@ -167,7 +167,7 @@ function* millPark(k: Kit) {
   between(k, east.slice(-4), eastBack.slice(-4), kerb, granite)
   between(k, wider(0.1).slice(-4), wider(0.6).slice(-4), paved - 0.004, flags)
   // A bed below the seams at Station Road
-  tiled(k, quad(at.road, 226, 233.2, -2.7, 2.7), -0.03, tar)
+  tiled(k, quad(at.road, 226, 233.2, -2.7, 2.7), -0.0212, tar)
   yield
   // A slot drain before the west kerb, and double yellow lines
   stripe(k, centre.slice(0, -4), -2.42, 0.08, painted, 'metal:#3c3e3e')
