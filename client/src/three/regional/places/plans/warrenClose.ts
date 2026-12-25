@@ -148,7 +148,7 @@ export default {
     // Beside the offices, in guards
     [1193.4, 1056, 6.5, 3.2, 'Carpinus'],
     [1191.2, 1065.8, 6.5, 3.2, 'Carpinus'],
-    [1189, 1075.6, 6.2, 3.2, 'Carpinus'],
+    [1189, 1075.6, 6.2, 2.8, 'Carpinus'],
     [1186.8, 1085.4, 6.7, 3.3, 'Carpinus'],
     [1184.6, 1095.2, 6.3, 3.1, 'Carpinus'],
     // Older trees behind the service box

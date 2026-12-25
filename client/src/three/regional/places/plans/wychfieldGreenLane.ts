@@ -80,7 +80,7 @@ export const roundPosts: Vec2[] = [
 
 // The first word of each name tells ../wychfieldGreenLane.ts what to draw.
 export default {
-  bounds: [-1010, -1239, -896, -1149],
+  bounds: [-1015, -1239, -897, -1149],
   homes: ['w165746360', 'w165746361', 'w165746362'],
   ways: [
     'w103374558',

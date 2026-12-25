@@ -90,7 +90,7 @@ export default {
   bounds: [1535, 369, 1633, 500],
   ways: ['w854064691'],
   trees: [
-    [1551, 471.2, 3.8, 2, 'Photinia'],
+    [1550.6, 470.8, 3.8, 2, 'Photinia'],
     // By the garden wall in Eagle Street
     [1599.3, 474, 4.5, 2.2],
     [1598, 478.6, 4.5, 2.2],

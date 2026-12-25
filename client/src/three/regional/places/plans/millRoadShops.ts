@@ -116,7 +116,7 @@ export const walls: NonNullable<PlacePlan['walls']> = [
 ]
 
 export default {
-  bounds: [1663, 632, 1757, 683],
+  bounds: [1663, 632, 1757, 691],
   homes: [
     'w133174070',
     'w133174071',
