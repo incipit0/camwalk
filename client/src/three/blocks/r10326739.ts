@@ -5,12 +5,10 @@ import {
   badge,
   balcony,
   coping,
-  curve,
   flatsFront,
   flatWindow,
   floors,
   frame,
-  inset,
   ledge,
   posters,
   render,
@@ -24,6 +22,7 @@ import {
 } from '../regional/adkinsCorner'
 import { type Point } from '../regional/homeFinish'
 import { paintWall, type Hole } from '../regional/homeFronts'
+import { bend, bollards, curve, inset, straight } from '../regional/lichfieldPlan'
 import { along, cover } from '../regional/wallFrame'
 import { length } from '../streetPlan'
 import type { BuildingDetail } from './types'
@@ -41,7 +40,6 @@ const setBack = 1.45,
   nib = 0.35,
   /** Glass line behind the balcony front. */
   glazing = 0.28,
-  straight = 17.4,
   bay = (straight - nib) / 3
 const tarmac = 'asphalt:#c6c1b7'
 const boards = ['#6d655b', '#625b52', '#776e62', '#5c564e']
@@ -261,18 +259,12 @@ const model: BuildingDetail = {
     const depth = inStreet ? Math.min(...profile.map((e) => e.base)) : -0.12
     // Doors stand on the paving, never below it.
     const foot = inStreet ? Math.max(0.02, profile[7].high + 0.02) : 0.02
-    const [north, end] = [p[7], p[2]]
+    const north = p[7]
     const along7 = (x: number): Vec2 => {
       const d = length(p[7], p[8])
       return [north[0] + ((p[8][0] - north[0]) * x) / d, north[1] + ((p[8][1] - north[1]) * x) / d]
     }
     const turn = along7(straight)
-    const bend: Parameters<typeof curve>[0] = [
-      turn,
-      along7(straight + 3.2),
-      [end[0] - 2.58, end[1] - 1.53],
-      end,
-    ]
     const front: Vec2[] = [along7(nib), ...curve(bend, 12)]
     balcony(k, front)
     shell(k, [north, turn])
@@ -439,8 +431,7 @@ const model: BuildingDetail = {
           tarmac
         )
       )
-      for (const i of [1, 3, 5, 7]) {
-        const [x, z] = inset(path, -2.1)[i]
+      for (const [x, z] of bollards) {
         k.cyl(x, 0.48, z, 0.065, 0.075, 0.96, '#1c1e20', 10)
         k.cyl(x, 0.98, z, 0.03, 0.075, 0.06, '#1c1e20', 10)
         k.cyl(x, 0.78, z, 0.069, 0.069, 0.06, '#d9dad6', 10)

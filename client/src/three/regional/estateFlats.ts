@@ -8,6 +8,7 @@ import { casement, paintWall, type Hole } from './homeFronts'
 import { clip, heightAt, toWorld, type HomePlan, type Plane } from './homePlan'
 import { alongEdge, tiles, wallTop } from './homeRoof'
 import { homeTypes, type HomeOptions } from './homeTypes'
+import { screen as slats } from './lichfieldPlan'
 import {
   barPlanes,
   depthAt,
@@ -483,8 +484,11 @@ export function paintFlats(k: Kit, site: Feature, options: FlatOptions) {
       if (!options.tallGable) return
       plate(k, 0.42, 2.02, 0.01, options.numbers)
       // Slatted timber screen at the corner of the path.
-      for (let i = 0; i < 9; i++) k.box(w + 0.24, 0.16 + i * 0.185, -0.06, 0.44, 0.11, 0.035, '#5d4336')
-      for (const x of [0.06, 0.42]) k.box(w + x, 0.84, -0.1, 0.05, 1.7, 0.05, '#4c362b')
+      const { from, to, back, height } = slats
+      for (let i = 0; i < 9; i++)
+        k.box(w + (from + to) / 2, 0.16 + i * 0.185, -back, to - from, 0.11, 0.035, '#5d4336')
+      for (const x of [from + 0.04, to - 0.04])
+        k.box(w + x, height / 2 - 0.01, -back - 0.04, 0.05, height, 0.05, '#4c362b')
     })
     paintSide(k, plan, { from: bar[3], to: bar[0], planes })
     gabled(k, plan, bar, planes, 0, [false, !joined.right, false, !joined.left])

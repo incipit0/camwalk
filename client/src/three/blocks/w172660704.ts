@@ -2,6 +2,7 @@ import type { Kit } from '../kit'
 import { terrain } from '../kit'
 import { hedge } from '../regional/newnhamPlanting'
 import { paintHall, white, type Side } from '../regional/boardedHalls'
+import { annexeHedge, bins, ramp } from '../regional/lichfieldPlan'
 import type { BuildingDetail } from './types'
 
 // The smaller building beside the Community Hall, in the same brick, boards
@@ -16,11 +17,11 @@ const wide = 6.89,
   long = 14.54
 // Distances from the left end of the entrance wall.
 const door = 12.34,
-  floor = 0.32
+  { floor } = ramp
 
 // The landing at the door and the ramp down past the corner.
-function ramp(k: Kit) {
-  const [from, foot, far, out] = [door - 1.5, door + 1.05, long + 1.5, 1.42]
+function paintRamp(k: Kit) {
+  const { from, foot, far, out, rail: high } = ramp
   k.box((from + foot) / 2, floor / 2 - 0.05, out / 2, foot - from, floor + 0.1, out, slab)
   k.tri([foot, floor, out], [far, 0.01, out], [far, 0.01, 0.02], slab)
   k.tri([foot, floor, out], [far, 0.01, 0.02], [foot, floor, 0.02], slab)
@@ -33,11 +34,11 @@ function ramp(k: Kit) {
   k.box((foot + far) / 2, floor / 2 + 0.05, out - 0.05, run, 0.1, 0.1, slab, 0, 0, slope)
   k.box(from + 0.05, floor + 0.05, out / 2, 0.1, 0.1, out, slab)
   const at = (x: number) => (x <= foot ? floor : floor * (1 - (x - foot) / (far - foot)))
-  const post = (x: number, z: number) => k.rod(x, at(x), z, x, at(x) + 0.95, z, 0.024, steel, 8)
+  const post = (x: number, z: number) => k.rod(x, at(x), z, x, at(x) + high, z, 0.024, steel, 8)
   for (const x of [from + 0.06, from + 0.85, foot, far - 0.1]) post(x, out - 0.06)
   post(from + 0.06, 0.12)
   const rail = (x: number, z: number, u: number, v: number) =>
-    k.rod(x, at(x) + 0.95, z, u, at(u) + 0.95, v, 0.024, steel, 8)
+    k.rod(x, at(x) + high, z, u, at(u) + high, v, 0.024, steel, 8)
   rail(from + 0.06, 0.12, from + 0.06, out - 0.06)
   rail(from + 0.06, out - 0.06, foot, out - 0.06)
   rail(foot, out - 0.06, far - 0.1, out - 0.06)
@@ -81,9 +82,12 @@ const sides: Side[] = [
       if (k.scope === 'building') return
       const y = ground(1)
       k.at(0, y, 0, 0, () => {
-        bin(k, 0.5, 0.62, '#27292b', '#1f2123')
-        bin(k, 1.12, 0.7, '#3f5a45', '#36503c')
-        bin(k, 1.05, 1.5, '#2b4169', '#25395d')
+        const colours = [
+          ['#27292b', '#1f2123'],
+          ['#3f5a45', '#36503c'],
+          ['#2b4169', '#25395d'],
+        ]
+        for (const [i, [x, z]] of bins.entries()) bin(k, x, z, colours[i][0], colours[i][1])
       })
     },
   },
@@ -125,7 +129,7 @@ const sides: Side[] = [
       }
       k.box(9.4, 2.5, 0.05, 0.36, 0.22, 0.02, '#d3bb38')
       k.box(11.6, 2.78, 0.07, 0.16, 0.24, 0.1, '#e2d6a4')
-      ramp(k)
+      paintRamp(k)
     },
   },
 ]
@@ -138,7 +142,8 @@ const model: BuildingDetail = {
   mass(k, site) {
     paintHall(k, site, sides, 0)
     // The clipped hedge under the windows in 2016.
-    if (k.scope !== 'building') terrain(k, () => hedge(k, [2366.35, 1603.2], [2370.3, 1610.55], 1.02, 0.75))
+    const { a, b, h, deep } = annexeHedge
+    if (k.scope !== 'building') terrain(k, () => hedge(k, a, b, h, deep))
     return true
   },
 }

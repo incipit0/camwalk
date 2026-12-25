@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { bush } from '../regional/castleEndGround'
 import { paintHall, white, type Side } from '../regional/boardedHalls'
+import { shrubs } from '../regional/lichfieldPlan'
 import type { BuildingDetail } from './types'
 
 // Lichfield Road Community Hall, about 1970. The outer walls are the high
@@ -160,10 +161,7 @@ const model: BuildingDetail = {
       ]
       for (const ring of paths) k.convexGround(ring, -0.012, 'asphalt:#c6c1b7')
       // Clipped shrubs beside both doors.
-      bush(k, 2371.9, 1621.9, 0.62, 0.95, 3)
-      bush(k, 2371.3, 1620.4, 0.6, 0.9, 5)
-      bush(k, 2361.7, 1633.3, 0.7, 1.25, 7)
-      bush(k, 2357.9, 1626.7, 0.55, 0.75, 9)
+      for (const shrub of shrubs) bush(k, ...shrub)
     })
     return true
   },

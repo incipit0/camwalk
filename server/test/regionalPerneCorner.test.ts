@@ -7,7 +7,8 @@ import annexe from '../../client/src/three/blocks/w172660704'
 import pub from '../../client/src/three/blocks/w172791781'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
-import { curve, floors, inset } from '../../client/src/three/regional/adkinsCorner'
+import { floors } from '../../client/src/three/regional/adkinsCorner'
+import { curve, inset } from '../../client/src/three/regional/lichfieldPlan'
 import { length, nearest, streetClear } from '../../client/src/three/streetPlan'
 
 type Tri = { p: number[][]; finish: string; up: number }

@@ -4,6 +4,7 @@ import { terrain, type Kit } from '../kit'
 import { bush } from '../regional/castleEndGround'
 import { coat, flat, sheet, type Coat, type Point } from '../regional/homeFinish'
 import { casement, paintWall, type Hole } from '../regional/homeFronts'
+import { planters } from '../regional/lichfieldPlan'
 import { along, cover, strip } from '../regional/wallFrame'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
@@ -302,8 +303,8 @@ function paint(k: Kit, site: Feature) {
         [-1.5, -12.1],
         [1.6, -12.1],
         [1.6, -15.6],
-        [10.1, -15.6],
-        [10.1, -20.4],
+        [9.8, -15.6],
+        [9.8, -20.4],
       ],
       h: 3.1,
       paint: brick,
@@ -388,8 +389,8 @@ const model: BuildingDetail = {
         lay(0.2, 25.4, -2.8, 3.8, -0.02, 'asphalt:#c6c1b7')
         lay(-0.7, 0.7, -9.6, -1.2, 0, 'flags:#cfc8ba')
         lay(0.7, 25.4, -2.8, -1.2, 0, 'flags:#cfc8ba')
-        planter(k, 0.05, -5.2, 2.7, Math.PI / 2, 1)
-        planter(k, 2.1, -2.1, 2.5, 0, 2)
+        for (const [i, { at, long, across }] of planters.entries())
+          planter(k, ...at, long, across ? Math.PI / 2 : 0, i + 1)
         lantern(k, 5.7, -1.5)
         lantern(k, 21.6, -1.7)
       })

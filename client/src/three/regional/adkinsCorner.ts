@@ -441,38 +441,6 @@ export function posters(k: Kit, list: Poster[]) {
   k.mountSign(new Mesh(geometry, material))
 }
 
-/** Points at equal distances along a cubic curve. */
-export function curve([p0, p1, p2, p3]: [Vec2, Vec2, Vec2, Vec2], pieces: number): Vec2[] {
-  const at = (t: number): Vec2 => {
-    const s = 1 - t
-    const part = (i: 0 | 1) => s ** 3 * p0[i] + 3 * s * s * t * p1[i] + 3 * s * t * t * p2[i] + t ** 3 * p3[i]
-    return [part(0), part(1)]
-  }
-  const fine = Array.from({ length: 241 }, (_, i) => at(i / 240))
-  const run = [0]
-  for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + length(fine[i - 1], fine[i]))
-  const total = run[240]
-  return Array.from({ length: pieces + 1 }, (_, n) => {
-    if (!n) return p0
-    if (n === pieces) return p3
-    const target = (total * n) / pieces
-    const i = run.findIndex((d) => d >= target)
-    const f = (target - run[i - 1]) / (run[i] - run[i - 1])
-    const [a, b] = [fine[i - 1], fine[i]]
-    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
-  })
-}
-
-/** Move every point of a line towards the inside, or outwards for a negative distance. */
-export function inset(path: Vec2[], by: number): Vec2[] {
-  return path.map((p, i) => {
-    const a = path[Math.max(0, i - 1)],
-      b = path[Math.min(path.length - 1, i + 1)]
-    const d = length(a, b)
-    return [p[0] - ((a[1] - b[1]) / d) * by, p[1] - ((b[0] - a[0]) / d) * by]
-  })
-}
-
 /** Level surface between two lines that run side by side, the outer one first. */
 export function ledge(k: Kit, outer: Vec2[], inner: Vec2[], y: number, tint: string) {
   const up = (a: Vec2, b: Vec2, c: Vec2) => {
