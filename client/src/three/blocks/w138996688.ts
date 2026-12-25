@@ -13,6 +13,7 @@ import {
   worn,
   type Outline,
 } from '../regional/selwynHall'
+import { stair } from '../regional/selwynPlan'
 import type { BuildingDetail } from './types'
 
 // The outside stair to Selwyn College Hall, 1909. Two flights climb along
@@ -25,20 +26,6 @@ import type { BuildingDetail } from './types'
 // The college history names the carving on the north wall of the stair as the
 // initials and rebus of Richard Appleton, Master from 1907 to 1909.
 // https://www.sel.cam.ac.uk/sites/default/files/assets/about/history/Selwyn-1882-1973.pdf
-export const stair = {
-  centre: -2.27,
-  /** Half the landing, then the outer face of the foot piers. */
-  landing: 1.45,
-  foot: 6.15,
-  front: 6.42,
-  rear: 4.24,
-  level: 2.1,
-  /** The Hall threshold stands on a level step in front of the arch. */
-  door: 3.06,
-  head: 1.2,
-  risers: 14,
-  upper: 7,
-}
 const { centre, landing, foot, front, rear, level, door, head, risers, upper } = stair
 const tread = 'stone:#d3ccbf'
 

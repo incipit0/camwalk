@@ -36,6 +36,7 @@ import {
   type Hole,
   type P3,
 } from '../regional/selwynHall'
+import { avenueFence, avenueWall, driveLeaves } from '../regional/selwynPlan'
 import { spray } from './planting'
 import type { BuildingDetail } from './types'
 
@@ -1585,26 +1586,8 @@ function courtPaving(k: Kit) {
   })
 }
 
-// Panelled brick wall beside the kitchens, with a splayed end at the drive,
-// and the close-boarded fence that continues east of it. The corner, gate,
-// panels and height were placed from N Chadwick's view of 30 April 2016, whose
-// camera follows from four corners of the Bursary and kitchens. That view stops
-// about 8 m west of the gate. The rest runs on to the mapped yard entrance, and
-// the pier which ends it there is an estimate. He also shows the fence from
-// here to beyond the Chapel. Its east end is not recorded.
-// https://www.geograph.org.uk/photo/5011593
-export const avenueWall = {
-  yard: [-790.3, 391.55] as Vec2,
-  gate: [
-    [-771.2, 392.15],
-    [-769.5, 392.2],
-  ] as Vec2[],
-  corner: [-757.4, 392.4] as Vec2,
-  drive: [-755.7, 388.6] as Vec2,
-  top: 2.6,
-}
 function avenueBoundary(k: Kit) {
-  const { yard, gate, corner, drive, top } = avenueWall,
+  const { yard, gate, corner, drive, top, back } = avenueWall,
     foot = -0.55
   const sunk = 'brick:#a88b80',
     edge = 'brick:#8a7067'
@@ -1616,12 +1599,12 @@ function avenueBoundary(k: Kit) {
         high = head - 0.42
       k.box(0, (head + foot) / 2, -0.24, w, head - foot, 0.18, sunk)
       // Plinth and head course run through in front of the sunk panels.
-      k.box(0, (low + foot) / 2, -0.15, w, low - foot, 0.36, tint)
-      k.box(0, (head + high) / 2, -0.15, w, head - high, 0.36, tint)
-      k.box(0, head - 0.05, -0.15, w + 0.06, 0.1, 0.44, edge)
-      k.box(0, head + 0.05, -0.15, w + 0.12, 0.12, 0.5, 'brick:#9d8177')
+      k.box(0, (low + foot) / 2, back, w, low - foot, 0.36, tint)
+      k.box(0, (head + high) / 2, back, w, head - high, 0.36, tint)
+      k.box(0, head - 0.05, back, w + 0.06, 0.1, 0.44, edge)
+      k.box(0, head + 0.05, back, w + 0.12, 0.12, 0.5, 'brick:#9d8177')
       for (let j = 0; j <= n; j++)
-        k.box(first + j * pitch, (low + high) / 2, -0.15, end, high - low, 0.36, tint)
+        k.box(first + j * pitch, (low + high) / 2, back, end, high - low, 0.36, tint)
       for (let j = 0; j < n; j++) {
         const x = first + (j + 0.5) * pitch,
           span = pitch - end
@@ -1639,7 +1622,7 @@ function avenueBoundary(k: Kit) {
     k.box(x, (h + foot) / 2, z, 0.6, h - foot, 0.56, tint)
     k.box(x, h + 0.05, z, 0.72, 0.12, 0.68, 'brick:#9d8177')
   }
-  pier(yard[0], yard[1] - 0.15, top - 0.06, 'brick:#b39c86')
+  pier(yard[0], yard[1] + back, top - 0.06, 'brick:#b39c86')
   // The dark boarded gate stands a little behind the face of the wall.
   face(k, gate[0], gate[1], (w) => {
     k.box(0, (top - 0.35 + foot) / 2, -0.24, w + 0.1, top - 0.35 - foot, 0.06, 'matte:#23211f')
@@ -1648,14 +1631,9 @@ function avenueBoundary(k: Kit) {
     for (const y of [0.3, 1.75]) k.box(0, y, -0.2, w, 0.11, 0.03, 'matte:#2b2825')
     k.box(w * 0.36, 0.95, -0.18, 0.05, 0.16, 0.05, iron)
   })
-  const fence: Vec2[] = [
-    [-749.6, 380],
-    [-749.6, 392.9],
-    [-698, 394.2],
-  ]
   terrain(k, () => {
-    for (let i = 1; i < fence.length; i++)
-      face(k, fence[i - 1], fence[i], (w) => {
+    for (let i = 1; i < avenueFence.length; i++)
+      face(k, avenueFence[i - 1], avenueFence[i], (w) => {
         const n = Math.round(w / 1.83),
           pitch = w / n
         const boards = ['matte:#42382f', 'matte:#483d34', 'matte:#3d342c', 'matte:#463b31']
@@ -1693,14 +1671,12 @@ function avenueBoundary(k: Kit) {
     ] as Vec2[][])
       k.convexGround(ring, 0.006, 'setts:#b9afa1')
     // Iron gates across the drive, folded back so the mapped way stays open.
-    for (const [x, turn] of [
-      [-754.28, Math.PI / 2],
-      [-751.75, Math.PI / 2],
-    ])
-      k.at(x, 0, 374.2, turn, () => {
-        for (const u of [0, 1.24]) k.box(u, 0.98, 0, 0.07, 1.96, 0.07, iron)
-        for (const y of [0.18, 1.1, 1.72]) k.box(0.62, y, 0, 1.24, 0.05, 0.04, iron)
-        for (let i = 1; i < 10; i++) k.box(i * 0.124, 1.0, 0, 0.022, 1.74, 0.022, iron)
+    const { at, z, turn, w } = driveLeaves
+    for (const x of at)
+      k.at(x, 0, z, turn, () => {
+        for (const u of [0, w]) k.box(u, 0.98, 0, 0.07, 1.96, 0.07, iron)
+        for (const y of [0.18, 1.1, 1.72]) k.box(w / 2, y, 0, w, 0.05, 0.04, iron)
+        for (let i = 1; i < 10; i++) k.box((i * w) / 10, 1.0, 0, 0.022, 1.74, 0.022, iron)
       })
   })
 }

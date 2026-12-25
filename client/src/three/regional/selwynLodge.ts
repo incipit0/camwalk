@@ -7,6 +7,15 @@ import { bush, halfBarrel } from './selwynCourt'
 import { creeper } from './selwynIvy'
 import { boards, lantern } from './selwynChapel'
 import {
+  lodgeOrigin as origin,
+  lodgePoint,
+  lodgeTubs,
+  lodgeTurn as turn,
+  party,
+  ramp as slope,
+  staircase,
+} from './selwynPlan'
+import {
   both,
   cames,
   cusped,
@@ -41,23 +50,10 @@ import {
   parallel,
 } from './selwynStone'
 
-// The Master’s Lodge and the present G staircase were built as one house.
-// Both models use this frame, with u east of the court front and v south
-// of the wing beside the Chapel, so their walls and roofs meet exactly.
-const turn = Math.atan(0.0745)
-const origin: Vec2 = [-746, 348.1]
-export function lodgePoint(u: number, v: number): Vec2 {
-  const c = Math.cos(turn),
-    s = Math.sin(turn)
-  return [origin[0] + u * c - v * s, origin[1] + u * s + v * c]
-}
-
 // The recessed court wall is midway between the survey and the photograph.
 export const lodgeWall = 1.3
-export const party = 17.07
 const north = { east: 13.84, south: 7.25, eaves: 8.2, ridge: 12.1 }
 const middle = { east: 9.9, eaves: 7.7, ridge: 11.8, axis: 5.6 }
-export const staircase = { west: -2.94, east: 8.3, south: 24.04, eaves: 10.6, ridge: 14.2 }
 // The two foundations differ by about 20 cm. Heights in each model are
 // above its own. This brings the taller roof into the Lodge’s datum.
 export const step = 0.2
@@ -931,11 +927,7 @@ function planting(k: Kit) {
     [-1.4, 15.1, 1.0, 0.66, 1],
   ])
     put(u, v, () => bush(k, random, h, i, r))
-  for (const [u, v] of [
-    [-3.55, 15.7],
-    [-3.7, 17],
-    [-3.8, 18.3],
-  ])
+  for (const [u, v] of lodgeTubs)
     put(u, v, () => {
       halfBarrel(k, random, ['#c23a3a', '#d2483a', '#b3324a'])
       k.rod(0, 0.46, 0, 0, 0.95, 0, 0.018, '#6d5a45', 5)
@@ -1147,9 +1139,7 @@ function tallBlock(k: Kit, foot: Foot) {
 
 // A gentle ramp climbs south beside the gable to the staircase door.
 function ramp(k: Kit, base: number) {
-  const from = -1.5,
-    to = 2.95,
-    out = 1.12,
+  const { from, to, out } = slope,
     low = 0.24,
     high = 0.42
   const rise = (high - low) / (1.2 - from),

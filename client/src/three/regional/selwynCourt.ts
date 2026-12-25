@@ -4,6 +4,15 @@ import type { Vec2 } from '../../geo'
 import { type Kit, rigid, terrain } from '../kit'
 import { spray } from '../XuGarden'
 import { cobbles, type Strip } from './selwynCobbles'
+import {
+  conifer,
+  courtCentre as centre,
+  courtPoint,
+  courtSlope as slope,
+  spreading,
+  tubs,
+} from './selwynPlan'
+
 
 // Old Court, Selwyn College: the mown lawn, York stone walks with cobbled
 // margins, beds and trees between the four ranges. The college map of 2023
@@ -16,15 +25,8 @@ import { cobbles, type Strip } from './selwynCobbles'
 // The mower ran towards the North Range in 2005 and July 2016 and slantwise
 // in 2009, 2010 and 2014. The stripes here follow 2016.
 // https://commons.wikimedia.org/wiki/File:Cambridge_-_Selwyn_College_-_geograph.org.uk_-_5030895.jpg
-const slope = Math.atan(0.0778)
-const centre: Vec2 = [-776, 328]
 const cos = Math.cos(slope),
   sin = Math.sin(slope)
-
-/** Map position from metres east (u) and south (v) of the middle of the court. */
-export function courtPoint(u: number, v: number): Vec2 {
-  return [centre[0] + u * cos - v * sin, centre[1] + u * sin + v * cos]
-}
 function local([x, z]: Vec2): Vec2 {
   const a = x - centre[0],
     b = z - centre[1]
@@ -261,15 +263,6 @@ export function flowers(k: Kit, random: Random, [x, y, z]: Point, reach: number,
   }
 }
 
-/** Half barrels stand on the cobbles at the two western corners of the lawn. */
-export const tubs: Vec2[] = [
-  [-22.55, -24.95],
-  [-23.45, -24.3],
-  [-24.0, -23.35],
-  [-22.35, 28.75],
-  [-23.3, 28.05],
-  [-23.95, 27.05],
-]
 export function halfBarrel(k: Kit, random: Random, bloom: string[]) {
   k.cyl(0, 0.24, 0, 0.33, 0.27, 0.46, '#5b4c3e', 16)
   for (const [y, a, b] of [
@@ -290,12 +283,6 @@ function climber(k: Kit, random: Random) {
     spray(k, random, [random(0.1) - 0.05, y, random(0.1) - 0.05], 0.31 - y * 0.08, leafy, 4)
 }
 
-// The dark conifer beyond the gate stands above the screen in every view of
-// 2005 to 2014. Its place and height were found from two photographs of
-// 2010, good to about 1.5 m. The spreading tree by the Chapel is placed from
-// one of them and the 2014 view. The 2023 map draws one large tree here.
-export const conifer: Vec2 = [-732.7, 320.4],
-  spreading: Vec2 = [-733.9, 326]
 function conical(k: Kit, random: Random) {
   const height = 11.8,
     reach = 2.15

@@ -4,6 +4,17 @@ import { foundationLevel, wallProfile } from '../foundations'
 import { rigid, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { flowers, oldCourt } from './selwynCourt'
+import {
+  buttresses,
+  chapelGarden,
+  chapelHalf as half,
+  chapelOrigin as origin,
+  chapelPoint,
+  chapelPorch,
+  chapelShrub,
+  chapelTurn as turn,
+  chapelUrn,
+} from './selwynPlan'
 import { hedge } from './selwynIvy'
 import {
   bar,
@@ -45,19 +56,13 @@ import {
   type Point,
 } from './selwynStone'
 
-// The Chapel lies about four degrees off the grid. Work in its own frame:
-// u runs east from the west wall, v runs south from the middle of the roof.
-const turn = Math.atan(0.0713)
-const origin: Vec2 = [-746.244, 337.015]
-const half = 5.1,
-  length = 31,
+const length = 31,
   east = 30.45
 const eave = 10.98,
   ridge = 17.65,
   gutter = 4.72,
   gutterLevel = 11.42
-// Middles of the buttresses and of the five windows between them.
-const buttresses = [5.5, 10.12, 14.75, 19.38, 24]
+// Middles of the five windows between the buttresses.
 export const chapelBays = [7.81, 12.44, 17.06, 21.69, 27]
 export const chapelRidge = ridge
 // Stone bands around the walls, buttresses and both west turrets.
@@ -67,11 +72,6 @@ const bands: [number, number][] = [
   [8.21, 0.23],
 ]
 
-export function chapelPoint(u: number, v: number): Vec2 {
-  const c = Math.cos(turn),
-    s = Math.sin(turn)
-  return [origin[0] + u * c - v * s, origin[1] + u * s + v * c]
-}
 export const roofLine = (v: number) => ridge - ((ridge - gutterLevel) * Math.abs(v)) / gutter
 
 type Footing = (a: Vec2, b: Vec2) => number
@@ -859,8 +859,7 @@ function gableCross(k: Kit, y: number, z: number) {
 
 // An ogee door between crocketed pinnacles, under a small gabled porch.
 function porch(k: Kit, base: number) {
-  const front = 0.86,
-    wide = 1.42
+  const { front, wide } = chapelPorch
   const shoulder = 3.56,
     apex = 4.36
   const door = light(0, 1.76, 0.1, 1.86, 0.92, 0.42)
@@ -1260,19 +1259,19 @@ function roof(k: Kit) {
 // Lyon’s garden wall runs to the Lodge from the first south buttress. The
 // 2014 panorama leaves the two doors west of it in full view.
 function gardenWall(k: Kit, site: Feature) {
-  const a = chapelPoint(5.75, half + 0.85),
-    b: Vec2 = [-740.93, 348.45]
+  const [a, b] = chapelGarden.ends,
+    { top } = chapelGarden
   const w = Math.hypot(b[0] - a[0], b[1] - a[1])
   const base = k.scope === 'building' ? 0 : wallProfile(a, b, foundationLevel(site), -0.12).base
   k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]) + Math.PI, () => {
     // Seen from the court the wall faces west. Leave its arch open.
     const gate = light(-w * 0.22, 1.05, base, 1.72, 0.52, 0.34, chapelBrick)
-    pierced(k, -w / 2, w / 2, base, 2.45, chapelBrick, [gate], 0.17)
+    pierced(k, -w / 2, w / 2, base, top, chapelBrick, [gate], 0.17)
     k.at(0, 0, 0, Math.PI, () =>
-      pierced(k, -w / 2, w / 2, base, 2.45, chapelBrick, [{ ...gate, x: -gate.x, depth: 0 }], 0.17)
+      pierced(k, -w / 2, w / 2, base, top, chapelBrick, [{ ...gate, x: -gate.x, depth: 0 }], 0.17)
     )
-    k.box(0, 2.5, 0, w, 0.12, 0.46, weathered)
-    k.box(0, 2.62, 0, w, 0.14, 0.3, chapelBrick)
+    k.box(0, top + 0.05, 0, w, 0.12, 0.46, weathered)
+    k.box(0, top + 0.17, 0, w, 0.14, 0.3, chapelBrick)
     hood(k, { ...gate, w: gate.w }, 0.18, 0.2, 0.06, 'brick:#dabaa3')
     // A plain empty niche and a low iron gate.
     const x = w * 0.22
@@ -1296,8 +1295,8 @@ function planting(k: Kit) {
     // Between the porch and each turret. In 2008 and 2010 they were clipped
     // blocks as tall as the door. By July 2014 they had been cut back to this.
     // https://www.geograph.org.uk/photo/980576
-    spot(-1.05, s * 2.42, () => hedge(k, 1895 + s, [1.8, 1.95, 1.5], { square: 3, loose: 0.05 }))
-    spot(-1.5, s * 4.9, () => {
+    spot(chapelShrub.u, s * chapelShrub.v, () => hedge(k, 1895 + s, chapelShrub.size, { square: 3, loose: 0.05 }))
+    spot(chapelUrn.u, s * chapelUrn.v, () => {
       k.box(0, 0.05, 0, 0.42, 0.12, 0.42, weathered)
       k.box(0, 0.36, 0, 0.3, 0.52, 0.3, stone)
       k.box(0, 0.65, 0, 0.4, 0.07, 0.4, weathered)

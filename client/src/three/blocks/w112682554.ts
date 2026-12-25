@@ -16,6 +16,7 @@ import {
   type P3,
 } from '../regional/selwynHall'
 import { yawOf } from '../streetPlan'
+import { barAxis as axis, barOrigin as origin, barTubs } from '../regional/selwynPlan'
 import { spray } from './planting'
 import type { BuildingDetail } from './types'
 
@@ -34,8 +35,6 @@ const brick = 'brick:#a58478',
   roofing = 'matte:#4e5457',
   glass = 'glass:#2a3034',
   frame = '#343a3d'
-const origin: Vec2 = [-801.8, 362.5],
-  axis = yawOf(origin, [-808, 362.1])
 // Levels above the foundation: slab, first-floor glass, parapet and attic.
 const slab = 3.1,
   soffit = 2.72,
@@ -288,9 +287,7 @@ function body(k: Kit, low: number) {
 
 // Three half-barrel planters stood under the link in June 2009.
 function tubs(k: Kit) {
-  for (let i = 0; i < 3; i++) {
-    const x = -1.95 + i * 0.86,
-      z = -0.85
+  for (const [i, [x, z]] of barTubs.entries()) {
     k.cyl(x, 0.2, z, 0.34, 0.28, 0.42, 'matte:#4a3a2e', 14)
     for (const y of [0.09, 0.33]) k.cyl(x, y, z, 0.3 + y * 0.12, 0.3 + y * 0.1, 0.035, '#34312e', 14)
     k.cyl(x, 0.43, z, 0.3, 0.3, 0.02, '#2d251e', 14)

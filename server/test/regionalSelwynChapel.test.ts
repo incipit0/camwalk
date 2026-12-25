@@ -8,15 +8,9 @@ import lodge from '../../client/src/three/blocks/w112682552'
 import staircase from '../../client/src/three/blocks/w138996685'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
-import { chapelBays, chapelPoint, chapelRidge } from '../../client/src/three/regional/selwynChapel'
-import {
-  lodgePoint,
-  lodgePorch,
-  lodgeWall,
-  party,
-  staircase as plan,
-  step,
-} from '../../client/src/three/regional/selwynLodge'
+import { chapelBays, chapelRidge } from '../../client/src/three/regional/selwynChapel'
+import { lodgePorch, lodgeWall, step } from '../../client/src/three/regional/selwynLodge'
+import { chapelPoint, lodgePoint, party, staircase as plan } from '../../client/src/three/regional/selwynPlan'
 import { light, pierced, sheet } from '../../client/src/three/regional/selwynStone'
 import { streetClear } from '../../client/src/three/streetPlan'
 

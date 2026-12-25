@@ -4,26 +4,12 @@ import { type Kit, rigid } from '../kit'
 import { yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { spray } from '../XuGarden'
+import { screenLine, westWalls } from './selwynPlan'
 import { archHead, both, brickwork, dress, red, weathered } from './selwynRange'
 
-// Garden screen between F staircase and the Chapel, listed grade II.
-// Historic England 1106253 gives Blomfield, 1882 to 1889. The college history
-// gives T. H. Lyon and 1932. The screen is not in the survey, so its line
-// follows the garden side of the two mapped borders and crosses w138996692
-// where the steps start. Sizes were scaled from David Iliff's photograph.
-// https://historicengland.org.uk/listing/the-list/list-entry/1106253
-// https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff_(crop_gate,_railings).jpg
-const north: Vec2 = [-737.65, 304.9],
-  south: Vec2 = [-739.85, 331.2]
-/** Middle of the gateway in metres along the screen from its north end. */
-const gate = 12.44
-const span = Math.hypot(south[0] - north[0], south[1] - north[1])
-const half = 1.27,
-  clear = 0.62
+const { north, south, gate, span, half, clear, leaf } = screenLine
 const iron = 'enamel:#1f2322',
   white = '#e9e8e2'
-
-export const screenLine = { north, south, gate, span, half, clear }
 
 /** Scrollwork as one flat ribbon of short bars around an arc. */
 function curl(
@@ -151,8 +137,8 @@ function gateway(k: Kit) {
   curl(k, 0, 3.04, 0.095, 0, Math.PI * 2, 1, 0.036, white)
   k.rod(0, 3.14, 0, 0, 3.6, 0, 0.02, iron, 6)
   finial(k, 0, 3.64, 0.24)
-  k.at(-clear + 0.02, 0, 0, Math.PI / 2 + 0.12, () => {
-    const w = clear * 2 - 0.08
+  k.at(-clear + 0.02, 0, 0, leaf.turn, () => {
+    const { w } = leaf
     for (const y of [0.12, 0.36, 2.02]) k.box(w / 2, y, 0, w, 0.036, 0.036, iron)
     for (let i = 0; i <= 8; i++)
       k.box((w * i) / 8, 1.07, 0, i % 8 ? 0.02 : 0.038, 1.95, i % 8 ? 0.02 : 0.038, iron)
@@ -203,21 +189,6 @@ export function gardenScreen(k: Kit, level: number) {
   })
 }
 
-// A garden wall with an arched iron gate fills the gap between C staircase and
-// the entrance range. A lower wall runs in front of the west gable. Both show
-// in N Chadwick's view of April 2016. Neither is mapped, so the 2 m strip
-// between them and all sizes are estimates. The library path stays open.
-// https://www.geograph.org.uk/photo/5011043
-export const westWalls = {
-  link: [
-    [-802.2, 296.7],
-    [-803.05, 298.9],
-  ] as Vec2[],
-  low: [
-    [-804.0, 287.7],
-    [-804.75, 297.2],
-  ] as Vec2[],
-}
 export function westEnd(k: Kit, level: number) {
   if (k.scope === 'building') return
   const run = ([a, b]: Vec2[], paint: (w: number) => void) => {
@@ -228,7 +199,7 @@ export function westEnd(k: Kit, level: number) {
   }
   const cap = 'stone:#a89d8d'
   run(westWalls.link, (w) => {
-    const top = 2.7,
+    const top = westWalls.linkTop,
       thick = 0.34,
       door = { x: 0.1, w: 0.92, sill: -0.25, head: 2.12 }
     for (const s of both)
@@ -251,8 +222,9 @@ export function westEnd(k: Kit, level: number) {
     k.box(0, 1.29, 0, w + 0.08, 0.1, 0.34, cap)
     for (const u of both) k.box(u * (w / 2 - 0.12), 0.47, 0, 0.34, 1.74, 0.32, red)
     // Slatted bin beside the wall.
-    k.box(1.1, 0.4, 0.42, 0.72, 0.72, 0.4, '#5d5548')
-    for (let i = 0; i < 5; i++) k.box(1.1, 0.16 + i * 0.14, 0.63, 0.74, 0.07, 0.02, '#75695a')
-    k.box(1.1, 0.79, 0.42, 0.8, 0.05, 0.48, '#4f483d')
+    const [x, z] = westWalls.bin
+    k.box(x, 0.4, z, 0.72, 0.72, 0.4, '#5d5548')
+    for (let i = 0; i < 5; i++) k.box(x, 0.16 + i * 0.14, z + 0.21, 0.74, 0.07, 0.02, '#75695a')
+    k.box(x, 0.79, z, 0.8, 0.05, 0.48, '#4f483d')
   })
 }

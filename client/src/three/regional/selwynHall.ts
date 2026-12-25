@@ -2,6 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { wallProfile, foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { yawOf } from '../streetPlan'
+import { hallAxis as axis, hallOrigin as origin } from './selwynPlan'
 
 // Masonry shared by the Hall, its outside stair and the 1964 range at the
 // south-west corner of Old Court, Selwyn College. Three separate footprints
@@ -21,11 +22,7 @@ export const brick = 'brick:#b3958a',
 export type P3 = [number, number, number]
 export const both = [-1, 1]
 
-// The east end of the four Hall bays. X follows the front west along the
-// court, positive Z points north into it. The other walls are square to
-// this line within a few centimetres of the mapped outline.
-export const origin: Vec2 = [-765.4, 364.8]
-export const axis = yawOf(origin, [-782.4, 363.5])
+export { axis, origin }
 export function inHall(k: Kit, paint: () => void) {
   k.at(origin[0], 0, origin[1], axis, paint)
 }

@@ -11,7 +11,7 @@ import cottage from '../../client/src/three/blocks/w119695178'
 import shed from '../../client/src/three/blocks/w138996834'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
-import { screenLine } from '../../client/src/three/regional/selwynScreen'
+import { screenLine } from '../../client/src/three/regional/selwynPlan'
 import { nearest, streetClear } from '../../client/src/three/streetPlan'
 import { walkHeight } from '../../client/src/three/walkHeight'
 

@@ -7,20 +7,8 @@ import chapel from '../../client/src/three/blocks/w112682557'
 import life from '../../client/src/three/life/streets/w3997769'
 import { streetCast } from '../../client/src/three/life/districtRoster'
 import { motion } from '../../client/src/three/life/pedestrians'
-import {
-  conifer,
-  courtPoint,
-  lawn,
-  lawnSpan,
-  oldCourt,
-  paved,
-  shrubs,
-  spreading,
-  tubs,
-  walks,
-  york,
-} from '../../client/src/three/regional/selwynCourt'
-import { westWalls } from '../../client/src/three/regional/selwynScreen'
+import { lawn, lawnSpan, oldCourt, paved, shrubs, walks, york } from '../../client/src/three/regional/selwynCourt'
+import { conifer, courtPoint, spreading, tubs, westWalls } from '../../client/src/three/regional/selwynPlan'
 
 const site = (id: string) => region.buildings.find((b) => b.id === id)!
 const way = (id: string) => region.roads.find((f) => f.id === id)!
