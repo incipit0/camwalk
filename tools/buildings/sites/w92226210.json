@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Court front",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_New_Hall_Fountain_Court.jpg",
+      "windows": "September 2014: two storeys of glass in a concrete grid below a deep concrete parapet. The bays repeat those of the south range."
+    },
+    {
+      "name": "Lawn side",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.waltersandcohen.com/projects/murray-edwards-college-cambridge",
+      "windows": "The cut-away drawing of 2024 shows pairs of full-height glazed doors between brick piers in front of the common room."
+    }
+  ],
+  "issues": [
+    "No close photograph of the lawn side was found. Its door widths and the strip windows of the walkway are estimates.",
+    "Orchard Court stands against the middle of the lawn side."
+  ],
+  "lastVerified": "2026-12-25"
+}

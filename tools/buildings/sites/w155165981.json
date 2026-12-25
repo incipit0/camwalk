@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Murray Edwards College Dome",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_New_Hall_Fountain_Court.jpg",
+      "windows": "September 2014: eight white petals with recessed gores that turn to glass near the crown, a strip of four panes per side below a chamfered slab, tall glazed slots beside four round towers, and a brick block with dark red doors to the court."
+    },
+    {
+      "name": "Garden side",
+      "source": "https://www.geograph.org.uk/photo/4029105",
+      "windows": "The July 2013 view and the college's own photograph of June 2024 show the same strip of windows, the flat glazed sides of the half domes and the raking brick wall next to the kitchen."
+    },
+    {
+      "name": "Kitchen vault",
+      "source": "https://www.geograph.org.uk/photo/6674885",
+      "windows": "September 2019: a pale ribbed metal half arch ends in a deep hood over a glazed gable with white bracing."
+    }
+  ],
+  "issues": [
+    "The petals are drawn 30 degrees wide and the gores 15 degrees, as measured in the court and garden views.",
+    "The brick of the towers stops at 22.9 m above the Cam, 2 m below the foot of each half dome, as in all three photographs.",
+    "Views from the road in 2009 and from the garden in 2024 place the kitchen flue at the south end of the yard wall. Its height is good to about 1 m.",
+    "The walls towards the kitchen yard and the light wells have no photograph. Their windows and vents are estimates.",
+    "The map puts the ground of the court about 0.5 m above its real level, so the lower openings look shorter than they are."
+  ],
+  "lastVerified": "2026-12-25"
+}

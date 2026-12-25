@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Garden front",
+      "address": "Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4029105",
+      "windows": "July 2013, compared with the college's own photograph of June 2024: a deep weathered concrete parapet over pale brick, study windows in two levels, and red-brown doors with one wide window on the terrace."
+    },
+    {
+      "name": "Court front",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_New_Hall_Fountain_Court.jpg",
+      "windows": "September 2014: two storeys of glass in a concrete grid, with a picture gallery on the upper floor."
+    }
+  ],
+  "issues": [
+    "The windows west of the terrace follow the rhythm of the two bays seen in 2024. Their positions are estimates.",
+    "No photograph shows the east and south sides of the wing towards the drive.",
+    "The map puts the terrace about 0.7 m below its real level, so each door has a step."
+  ],
+  "lastVerified": "2026-12-25"
+}

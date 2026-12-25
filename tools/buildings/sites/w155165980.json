@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Murray Edwards College Porters’ Lodge",
+      "address": "Murray Edwards College, Huntingdon Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4029059",
+      "windows": "12 July 2013: a curved concrete fascia on two slim square columns shelters a glass front with double doors. Narrow windows flank it. The wing has three-light windows on projecting sills and tall narrow windows, and a seamed metal cone rises behind."
+    },
+    {
+      "name": "Cone and lantern",
+      "source": "https://commons.wikimedia.org/wiki/File:Dome_of_Murray_Edwards_College,_Cambridge.jpg",
+      "windows": "23 July 2014: the blue-grey cone has raised seams, a greenish gutter and a low glazed lantern with a flat cap."
+    },
+    {
+      "name": "Forecourt",
+      "source": "https://www.geograph.org.uk/photo/4448797",
+      "windows": "The 26 April 2015 view agrees."
+    }
+  ],
+  "issues": [
+    "Five curved steps lead up to the real entrance. The walk is level there, so the steps are drawn flush and the glass front is about 0.75 m taller than the real one.",
+    "The south side of the wing, the room behind the glass and the roof lights are estimates.",
+    "The lower floor of the wing lies below the ground of the walk, so its cycle store is not shown."
+  ],
+  "lastVerified": "2026-12-25"
+}

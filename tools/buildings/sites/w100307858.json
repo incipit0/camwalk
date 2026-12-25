@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Court faces",
+      "address": "Fitzwilliam College, Storey's Way, Cambridge",
+      "source": "https://vhh.co.uk/project/wilson-court-fitzwilliam-college/",
+      "windows": "Architects' photographs of the new building and a perspective drawing: black four-light windows under brick ledges that step sideways at each storey, with corner lights, glazed stairs under steel canopies marked X and Y, and dark niches beside them."
+    }
+  ],
+  "issues": [
+    "No photograph shows the two outer faces square on. Their regular windows are estimated.",
+    "Lidar gives the flat roof and the metal ridge. The brick parapet is set about 0.3 m higher, as its thin top falls between the survey points.",
+    "The photographs date from about 1994. Planting on the ledges may have changed."
+  ],
+  "lastVerified": "2026-12-25"
+}
