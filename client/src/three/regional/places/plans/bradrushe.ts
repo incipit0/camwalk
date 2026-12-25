@@ -51,6 +51,8 @@ export default {
   bounds: [-1888, -1231, -1755, -1081],
   homes: ['w176206694', 'w176206697', 'w176206699', 'w176206700', 'w176206708', 'w334571171'],
   ways: ['w4195878', 'w1283388693', 'w119245430'],
+  // Lawn runs to the kerb in the appraisal photograph of 2024.
+  unraised: ['w4195878'],
   // Heights and crowns are from the 2019 survey. The oak at the junction and
   // the small tree at the bend are in the 2024 photograph. Other genera are
   // estimated, with Taxus for evergreens. Winter returns are thin in the

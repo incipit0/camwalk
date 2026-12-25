@@ -23,8 +23,10 @@ import { at, flags, frontLights, frontRuns, lamps, limes, shelters, type UV } fr
 // https://www.concretecentre.com/Case-Studies/Ray-Dolby-Centre,-Cambridge.aspx
 // Lamp spacing, table lengths, lane arrows, drain positions and the surface of
 // the rebuilt east path north of William Gates are estimates.
-const road = -0.034,
-  verge = -0.026,
+// The road has no raised pavement beside it, so all of these levels stay
+// within 2 cm of the ground on which people walk.
+const road = -0.0185,
+  verge = -0.0195,
   path = -0.011,
   table = -0.005,
   line = 0.006
@@ -399,7 +401,7 @@ function links(k: Kit) {
 function markings(k: Kit) {
   const y = road + line
   for (const [points, side, gaps] of [
-    [west, -1, drops.west],
+    [west.slice(3), -1, drops.west],
     [east, 1, [...drops.east, [90.2, 129.9]]],
   ] as [UV[], number, UV[]][])
     for (const run of runs(
@@ -520,7 +522,8 @@ function markings(k: Kit) {
 function kerbLines(k: Kit) {
   // The forecourt of Fawcett Court carries its own edge round the south corner.
   for (const run of runs(west.slice(3), drops.west)) kerbs(k, run, 1)
-  for (const run of runs(east, drops.east)) kerbs(k, run, -1)
+  // So do the blocks of Charles Babbage Road round the other one.
+  for (const run of runs(east.slice(1), drops.east)) kerbs(k, run, -1)
   for (const points of [...setts, ...service]) kerbs(k, points, -1)
   // Flush kerbs across each opening keep the edge of the carriageway.
   for (const [a, b] of drops.west) kerbs(k, between(west, a, b), 1, -0.002)
@@ -615,7 +618,7 @@ function furniture(k: Kit) {
 }
 
 /** Paved strip between the shared path and the glass of the Ray Dolby Centre. */
-function dolbyFront(k: Kit) {
+function* dolbyFront(k: Kit) {
   lay(
     k,
     [
@@ -648,11 +651,13 @@ function dolbyFront(k: Kit) {
         )
       }
     })
+    yield
     terrain(k, () =>
       grid(k, () => {
         for (let u = a + 1.1; u < b; u += 1.25) cycleStand(k, u, 2.4, 'metal:#c3c7c8')
       })
     )
+    yield
   }
   terrain(k, () =>
     grid(k, () => {
@@ -667,10 +672,12 @@ function dolbyFront(k: Kit) {
 
 const place: Place = {
   *paint(k) {
-    for (const part of [surfaces, verges, paths, links, markings, kerbLines, furniture, dolbyFront]) {
+    for (const part of [surfaces, verges, paths, links, markings, kerbLines, furniture]) {
       part(k)
       yield
     }
+    yield* dolbyFront(k)
+    yield
     for (const p of lamps) lamp(k, p)
     yield
     for (const s of shelters) shelter(k, s)

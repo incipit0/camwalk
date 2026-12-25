@@ -84,3 +84,21 @@ test('The bounds of a place fit its painted ground', async (t) => {
     )
   }
 })
+
+// Two finishes at one height flicker, e.g. the square w164348387 and the paths
+// across it.
+test('The outline of a square lies apart from the paths that cross it', async (t) => {
+  const { regionalDistricts } = await game(t)
+  const levels = new Map<number, Set<string>>()
+  class Survey extends Kit {
+    override tri(...[a, b, c, finish]: Parameters<Kit['tri']>) {
+      const y = a[1]
+      if (b[1] !== y || c[1] !== y || y >= 0 || y < -0.03) return
+      if ([a, b, c].some(([x, , z]) => Math.hypot(x + 1960, z + 645) < 60))
+        levels.set(y, (levels.get(y) ?? new Set()).add(finish))
+    }
+  }
+  for (const district of regionalDistricts) if (district.near(-1960, -645, 60)) district.paint(new Survey())
+  assert.deepEqual([...(levels.get(-0.027) ?? [])], ['flags:#e3dacc'])
+  assert.ok(levels.get(-0.021)?.size, 'Paths cross the square')
+})

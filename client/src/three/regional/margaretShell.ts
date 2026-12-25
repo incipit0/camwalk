@@ -432,9 +432,7 @@ export const frame =
       v = (b[1] - a[1]) / d
     return [a[0] + s * u - r * v, a[1] + s * v + r * u]
   }
-// The straight reach of St Margaret's Road from No. 18 to the turning head,
-// and the two of Bandon Road beside these homes.
-export const margaret = frame([-1883.3, -2570.5], [-1798.1, -2510.1])
+// The two reaches of Bandon Road beside these homes
 export const bandonMouth = frame([-1853.8, -2549.5], [-1885.7, -2506.2])
 export const bandon = frame([-1885.7, -2506.2], [-1911.3, -2440.3])
 

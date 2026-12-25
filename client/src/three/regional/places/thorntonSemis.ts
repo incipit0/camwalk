@@ -3,9 +3,9 @@ import { terrain, type Kit } from '../../kit'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { boardFence, lampColumn, pave } from '../placeParts'
-import { sapling, thicket } from '../ruralParts'
+import { thicket } from '../ruralParts'
 import { brick, paintHouse, tiles, type House, type Pair, type Range, type Spot } from '../thorntonHouse'
-import { at, beds, cars, fences, gates, hedges, lamp, saplings, yaw } from './plans/thorntonSemis'
+import { at, beds, cars, fences, gates, hedges, lamp, yaw } from './plans/thorntonSemis'
 
 // Nos 51 to 65 Thornton Road, Girton: eight halves of interwar pairs.
 // Building type: Geograph 1436633, Thornton Road, 10 August 2009, by Keith
@@ -194,67 +194,19 @@ const pairs: Pair[] = [
   },
 ]
 
-const half = 2.95,
-  verge = 0.86,
-  back = 1.48,
-  edge = 5.78
+// The gardens begin at the back of the footway that ./thorntonVerges.ts draws.
+const edge = 6.2
 const tar = 'asphalt:#aaa6a0',
   slabs = 'flags:#cbc4b5',
   gravel = 'aggregate:#bcae93',
   concrete = 'asphalt:#c9c3b6',
-  blocks = 'herringbone:#b99a86',
-  kerb = 'asphalt:#d3d0c8'
+  blocks = 'herringbone:#b99a86'
 const foliage = [
   { core: ['#aacb78', '#a0c06f', '#b2d282'], tints: ['#cfdfae', '#bcd19c', '#d6e2ab'] },
   { core: ['#9abf72', '#a4c77c'], tints: ['#b3cc9b', '#c2d5a6', '#a5c08e'] },
   { core: ['#8aad69', '#93b671'], tints: ['#a3bf92', '#b4cb9e', '#94b286'] },
 ]
 const mown = ['#7ea457', '#86a85c', '#79a055', '#8aa65f', '#809f58']
-
-/** Verge, footway and dropped kerbs, as beside the next homes from 222 m. */
-const [first, last] = [197.8, 222]
-const drops: Vec2[] = [
-  [203.9, 210.5],
-  [218.5, last],
-]
-function roadside(k: Kit) {
-  const lift = (q: number) => 0.036 + (0.036 * q) / back
-  const [x, z] = at(0, 0)
-  const strip = (s: number, S: number, r: number, R: number, y: number, Y: number, finish: string) => {
-    k.tri([s, Y, -R], [s, y, -r], [S, y, -r], finish)
-    k.tri([s, Y, -R], [S, y, -r], [S, Y, -R], finish)
-  }
-  const lay = (s: number, S: number, q: number, Q: number, finish: string) =>
-    strip(s, S, half + q, half + Q, lift(q), lift(Q), finish)
-  terrain(k, () =>
-    k.at(x, 0, z, yaw, () => {
-      lay(first, last, verge, back, tar)
-      strip(first, last, half + back, half + back + 0.45, lift(back), -0.004, tar)
-      strip(first, last, half + back + 0.45, edge, -0.004, -0.004, tar)
-      let from = first
-      const foot = half - 0.17
-      for (const [s, S] of drops) {
-        lay(from, s, 0.17, verge, 'grass:#7fa65a')
-        from = S
-        lay(s, S, 0.17, verge, tar)
-        lay(s, S, 0, 0.17, kerb)
-        strip(s, S, foot, half, -0.003, lift(0), kerb)
-        // Close the raised ends from both sides.
-        for (const end of S === last ? [s] : [s, S])
-          for (const [a, b] of [
-            [foot, half],
-            [half, foot],
-          ])
-            k.tri(
-              [end, a === half ? lift(0) : -0.008, -a],
-              [end, b === half ? lift(0) : -0.008, -b],
-              [end, -0.008, -half],
-              kerb
-            )
-      }
-    })
-  )
-}
 
 const lawns: [s: number, S: number, front: number][] = [
   [197.8, 206.7, 14],
@@ -268,14 +220,14 @@ const lawns: [s: number, S: number, front: number][] = [
 ]
 const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   // 51
-  [concrete, -0.012, [204, -5.65], [206.5, -5.65], [206.5, -15.4], [204.6, -15.4], [204, -12.6]],
+  [concrete, -0.012, [204, -6.1], [206.5, -6.1], [206.5, -15.4], [204.6, -15.4], [204, -12.6]],
   [slabs, -0.006, [201.5, -12.4], [204.3, -12.4], [204.3, -14], [201.5, -14]],
   // 53
   [
     blocks,
     -0.012,
-    [207.05, -5.65],
-    [210.3, -5.65],
+    [207.05, -6.1],
+    [210.3, -6.1],
     [210.3, -10.4],
     [209.6, -12],
     [209.6, -14.9],
@@ -286,8 +238,8 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   [
     tar,
     -0.012,
-    [218.7, -5.65],
-    [222.4, -5.65],
+    [218.7, -6.1],
+    [222.4, -6.1],
     [222.6, -10.5],
     [224.4, -12.4],
     [224.4, -14.9],
@@ -297,7 +249,7 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   ],
   [slabs, -0.006, [218.9, -11.7], [222.1, -12.4], [222.1, -14], [218.9, -14]],
   // 57
-  [concrete, -0.012, [226.9, -5.65], [230.2, -5.65], [230.2, -11.6], [226.9, -11.6]],
+  [concrete, -0.012, [226.9, -6.1], [230.2, -6.1], [230.2, -11.6], [226.9, -11.6]],
   [
     slabs,
     -0.006,
@@ -314,8 +266,8 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   [
     concrete,
     -0.012,
-    [240.8, -5.65],
-    [243.7, -5.65],
+    [240.8, -6.1],
+    [243.7, -6.1],
     [243.7, -12],
     [243.2, -15.8],
     [241.1, -15.8],
@@ -323,14 +275,14 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   ],
   [slabs, -0.006, [238.4, -13.3], [241.2, -13.3], [241.2, -15], [238.4, -15]],
   // 61
-  [gravel, -0.012, [244.4, -5.65], [250.5, -5.65], [250.5, -12.4], [249, -14.2], [244.4, -14.2]],
+  [gravel, -0.012, [244.4, -6.1], [250.5, -6.1], [250.5, -12.4], [249, -14.2], [244.4, -14.2]],
   [slabs, -0.006, [244.6, -13.6], [248.5, -13.6], [248.5, -15.1], [244.6, -15.1]],
   // 63
   [
     slabs,
     -0.006,
-    [255.95, -5.79],
-    [256.9, -5.79],
+    [255.95, -6.1],
+    [256.9, -6.1],
     [256.9, -12.4],
     [259, -13.4],
     [259, -15.1],
@@ -341,8 +293,8 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
   [
     tar,
     -0.012,
-    [263.5, -5.65],
-    [265.3, -5.65],
+    [263.5, -6.1],
+    [265.3, -6.1],
     [265.1, -9.6],
     [263.6, -13],
     [263.3, -17.8],
@@ -352,7 +304,7 @@ const paving: [finish: string, y: number, ...outline: Vec2[]][] = [
     [263.4, -9.2],
   ],
   // 65
-  [blocks, -0.012, [265.7, -5.65], [270.4, -5.65], [270.4, -11.4], [265.7, -11.4]],
+  [blocks, -0.012, [265.7, -6.1], [270.4, -6.1], [270.4, -11.4], [265.7, -11.4]],
   [
     slabs,
     -0.006,
@@ -412,7 +364,6 @@ function sideGate(k: Kit, [s, S, r, gate]: (typeof gates)[number], i: number) {
 const path = (line: Vec2[]) => line.map(([s, r]) => at(s, r))
 const place: Place = {
   *paint(k) {
-    roadside(k)
     for (const [i, [s, S, front]] of lawns.entries())
       pave(
         k,
@@ -458,8 +409,6 @@ const place: Place = {
         }
       )
     terrain(k, () => beds.slice(0, 8).forEach(([s, r, reach, height], i) => bloom(k, s, r, reach, height, i)))
-    for (const [i, [s, r, height, crown]] of saplings.entries())
-      sapling(k, ...at(s, r), height, crown, foliage[i % 3].tints)
     yield
     for (const [s, r, side, paint] of cars)
       parkedCar(k, {

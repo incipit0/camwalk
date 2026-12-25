@@ -4,20 +4,31 @@ import { length, yawOf } from '../streetPlan'
 import { cityLine } from './huntingdonRoad'
 import { bollard } from './madingleyFurniture'
 import { along } from './placeParts'
-import { bench, bins, cabinet, guardRails, lamps, on, poles, shed, shelter } from './places/plans/huntingdon'
+import {
+  bench,
+  bins,
+  cabinet,
+  guardRails,
+  lamps,
+  on,
+  poles,
+  refugeEnds,
+  shed,
+  shelter,
+} from './places/plans/huntingdon'
 
 // Street furniture of Huntingdon Road. Local +X runs south-east along the
 // road and +Z points to its south-west side.
 const steel = 'metal:#9da2a3',
   black = 'metal:#1d2022'
 
-function stand(k: Kit, s: number, o: number, paint: () => void, turn = 0) {
+export function stand(k: Kit, s: number, o: number, paint: () => void, turn = 0) {
   const [x, z] = on(s, o)
   terrain(k, () => k.at(x, 0, z, yawOf(on(s, 0), on(s + 1, 0)) + turn, paint))
 }
 
 /** Tall galvanised column with a black root and a flat lantern over the road. */
-function lamp(k: Kit) {
+export function lamp(k: Kit) {
   k.cyl(0, 0.42, 0, 0.088, 0.09, 1, black, 10)
   k.cyl(0, 1.35, 0, 0.086, 0.088, 0.9, steel, 10)
   k.cyl(0, 5.9, 0, 0.042, 0.066, 8.3, steel, 8)
@@ -27,7 +38,7 @@ function lamp(k: Kit) {
 }
 
 /** Flexible wand, orange at each end of a run and black with white bands between. */
-function wand(k: Kit, outer: boolean) {
+export function wand(k: Kit, outer: boolean) {
   k.cyl(0, 0.03, 0, 0.09, 0.11, 0.06, '#26282a', 10)
   k.cyl(0, 0.46, 0, 0.042, 0.045, 0.88, outer ? '#d9572b' : '#26282a', 8)
   if (!outer) for (const y of [0.6, 0.78]) k.cyl(0, y, 0, 0.046, 0.046, 0.08, '#e9e8e2', 8)
@@ -65,7 +76,7 @@ function busStop(k: Kit) {
   k.box(0, 1.5, 0.073, 0.25, 0.38, 0.006, '#e5e3da')
 }
 
-function bin(k: Kit, tint: string) {
+export function bin(k: Kit, tint: string) {
   k.box(0, 0.48, 0, 0.46, 0.98, 0.46, tint)
   k.box(0, 1.02, 0, 0.52, 0.12, 0.52, tint)
   for (const s of [-1, 1]) k.box(0, 0.86, s * 0.232, 0.32, 0.12, 0.01, '#15191a')
@@ -167,7 +178,7 @@ export function* furniture(k: Kit) {
       guardRail(k, b, c)
     }
   })
-  for (const s of [84.8, 94.7])
+  for (const s of refugeEnds)
     stand(
       k,
       s,

@@ -146,7 +146,7 @@ const lawn: PlacePlan['trees'] = [
   [-1883.6, -742.1, 5, 3.8, 'Crataegus'],
   [-1882.4, -751, 5, 4.6, 'Rhus'],
   [-1880.9, -759.6, 5, 4.2, 'Prunus'],
-  [-1874.6, -741.2, 8, 5.6, 'Cupressus'],
+  [-1874.6, -741.2, 8, 5.6, 'Cupressus nootkatensis'],
   [-1873.3, -749.5, 6, 3.6, 'Trachycarpus'],
   [-1871.8, -757.8, 4, 4, 'Taxus'],
 ]

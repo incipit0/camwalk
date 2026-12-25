@@ -16,8 +16,12 @@ const along = (a: Vec2, b: Vec2) => {
   return (s: number, r: number): Vec2 => from(s - half, r)
 }
 const main = along([-1883.3, -2570.5], [-1798.1, -2510.1])
-/** Metres along the last straight of St Margaret's Road, then north of it. */
-export const road = (s: number, n: number): Vec2 => main(s, -n)
+/**
+ * Metres along the last straight of St Margaret's Road, then north of it. The
+ * mapped fences run 4.8 m from the line and the surveyed garden edge 6.2 m, so
+ * the front gardens close up towards the homes.
+ */
+export const road = (s: number, n: number): Vec2 => main(s, n < 10 ? -10 + (10 - n) * 0.738 : -n)
 export const head = along([-1792.4, -2497.6], [-1783.2, -2514.3]),
   drive = along([-1786, -2516.1], [-1770.1, -2541.3])
 export const lane = along([-1798.1, -2510.1], [-1811.3, -2489.7]),
@@ -37,8 +41,8 @@ const box = (at: (u: number, v: number) => Vec2, u: number, v: number, w: number
 
 /** Cars on the hardstandings, with the heading of the nose. */
 export const cars: [name: string, at: Vec2, yaw: number, paint: number][] = [
-  ['car-26', road(53.9, 7.5), 2.53, 3],
-  ['car-34', road(100.5, 7.4), 2.53, 4],
+  ['car-26', road(53.9, 7.9), 2.53, 3],
+  ['car-34', road(100.5, 7.8), 2.53, 4],
   ['car-46', at46(-8.4, 1.6), -2.12, 0],
 ]
 
@@ -64,8 +68,8 @@ export const shrubs: [at: Vec2, size: number, kind: 'green' | 'gold' | 'purple' 
   [at36(3.8, 1), 1.1, 'grey'],
 ]
 
-/** Young or low trees. The shared trees would raise their crowns too high. */
-export const saplings: [x: number, z: number, height: number, crown: number][] = [
+/** Young or low trees. */
+const saplings: [x: number, z: number, height: number, crown: number][] = [
   [...road(105.1, 8.9), 5.6, 3],
   [-1801.8, -2488.8, 6.8, 5],
   [-1826.2, -2493.2, 5.8, 5],
@@ -80,11 +84,6 @@ const quads: [name: string, outline: Quad, height: number][] = [
   ['bay-42', box(at42, 0, 0.3, 3, 0.6), 3],
   ['bay-44', box(at44, 1.4, 0.35, 3, 0.7), 3],
   ['bay-46', box(at46, 0.3, 0.35, 3, 0.7), 3],
-  ...saplings.map(([x, z], i): [string, Quad, number] => [
-    'stem-' + i,
-    box((u, v) => [x + u, z + v], 0, 0, 0.3, 0.3),
-    3,
-  ]),
   // Shrubs that are too large to walk through.
   ...shrubs
     .filter(([, size]) => size >= 1.5)
@@ -122,8 +121,9 @@ export default {
     'w172912775',
   ],
   ways: ['w4076153'],
-  // Surveyed crowns, moved on to the map as in the terrain survey.
   trees: [
+    ...saplings,
+    // Surveyed crowns, moved on to the map as in the terrain survey.
     [-1806.2, -2578.8, 19.8, 12.4],
     [-1805.2, -2558.8, 17.1, 11],
     [-1808.2, -2565.8, 16.3, 13.4],

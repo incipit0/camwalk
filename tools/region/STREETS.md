@@ -32,7 +32,7 @@ Keep the complete way ID, including any part suffix, in each file name. The game
 Use a [place](../../client/src/three/regional/placePainters.ts) when a terrace study cannot show the form of the houses, or when paving, planting and boundaries run across several ways. Both files are found by name, with no shared list to edit.
 
 - The [plan](../../client/src/three/regional/places.ts) is data only and loads with the game. It lists trees, walls and other solids, any way whose standard surface the painter replaces, and the IDs of its homes. Navigation, collision and arrivals read the same plan. `bounds` holds the limits of the painted ground, because each ground streams by itself.
-- The painter loads when a walker comes near. Until then, the standard streets and houses stand in. It draws the ground in parts, with a `yield` at least every 5 ms or so, and complete buildings under `homes`. These homes get no name, search result or review camera. Use a [block](../buildings/README.md) with its evidence record for a public or distinctive building.
+- The painter loads when a walker comes near. Until then, the standard streets and houses stand in. It draws the ground in parts, with a `yield` at least every 5 ms or so, and complete buildings under `homes`. These homes get no name, search result or review camera. Use a [block](../buildings/README.md) with its evidence record for a public or distinctive building. A private home stays in a place even when it is well known, so that search does not lead to its door.
 - Record the sources, their dates and the estimates in a short comment at the head of the painter.
 - `server/test/regionalPlaces.test.ts` checks the geometry, the cost of each home, the trees and that every mapped path stays open. `server/test/regionalPlaceTiles.test.ts` checks that the tiles draw everything in the plan, and that `bounds` fit.
 
@@ -59,6 +59,7 @@ Distance along a segment starts at zero at its first stored point. Segment 0 end
 
 - Each parking row holds segment, station, signed offset and paint index. Use straight sections with enough room for through traffic. Leave the junctions, pedestrian route and drives open. Check tyre contact and how the collision feels from both sides.
 - Each walk holds segment, offset, start and end stations, phase in [0, 2), speed in m/s and group size 1 or 2. The optional last field `browseLeft` or `browseRight` turns a shopper towards that side. Keep starts and turns clear of doors, posts and moving traffic. Put each stop at a segment, offset and station with an action and turn in degrees. Positive 90 faces the right side of the way.
+- Walkers keep to the pavement beside a road. On a cycle way with `foot` set to `designated`, `yes` or `permissive` they may use the path itself. Put all of them on one side, clear of the middle, and check that no cycle route brushes them.
 - People share a fixed set of bodies across distant streets. The roster test reports the way and position of any role without a compatible slot. Check adjacent streets together. Reduce or change a proposed group if the neighbourhood is full.
 
 ### Check the change

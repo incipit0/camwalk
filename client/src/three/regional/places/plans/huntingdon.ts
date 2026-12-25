@@ -1,8 +1,9 @@
 import type { PlacePlan } from '../../places'
 
 type Vec2 = [number, number]
-// The mapped axis of Huntingdon Road, from the fork by the filling station to
-// Eddington Avenue. The real carriageway lies about 2 m north-east of it.
+// The mapped axis of Huntingdon Road, from the fork by the filling station past
+// Eddington Avenue to the playing field path. The real carriageway lies about
+// 2 m north-east of it.
 const axis: Vec2[] = [
   [-1932.9, -2314.6],
   [-1881.6, -2271.5],
@@ -11,6 +12,9 @@ const axis: Vec2[] = [
   [-1792, -2193.7],
   [-1773.4, -2178],
   [-1734.1, -2146.7],
+  [-1724.7, -2139.4],
+  [-1691.4, -2112.2],
+  [-1674.8, -2100.4],
 ]
 const legs = axis.slice(1).map((b, i) => {
   const a = axis[i],
@@ -113,6 +117,8 @@ export const evergreens: [s: number, o: number, r: number][] = [
 ]
 
 type Solid = [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number]
+/** Keep-left bollards at both ends of the refuge, 0.9 m left of the axis. */
+export const refugeEnds = [84.8, 94.7]
 const box = (s: number, o: number, w: number, d: number): Solid[1] => [
   on(s - w / 2, o - d / 2),
   on(s + w / 2, o - d / 2),
@@ -121,8 +127,10 @@ const box = (s: number, o: number, w: number, d: number): Solid[1] => [
 ]
 
 export default {
-  bounds: [-1942, -2320, -1756, -2150],
+  bounds: [-1942, -2324, -1756, -2150],
   ways: ['w1032682137', 'w1032682142', 'w1032682141', 'w1032682143', 'w1032682139', 'w204826651', 'w747028910'],
+  // The mapped width is 8 m. Strips beside it would lie in the cycle lanes, up to 4 m inside the kerbs.
+  unraised: ['w1032682137', 'w1032682142', 'w1032682141', 'w1032682143'],
   // Crowns from the Environment Agency's 1 m survey, moved 1.3 m west to match
   // the map. Trunks stand behind the footways where a crown hangs over them.
   trees: [
@@ -234,6 +242,7 @@ export default {
     ...guardRails.map((line, i): [string, Vec2[], number, number] => ['island-' + i, line, 0.1, 1]),
   ],
   solids: [
+    ...refugeEnds.map((s, i): Solid => ['keep-left-' + i, box(s, -0.9, 0.36, 0.36), 1]),
     ['shed', box(shed.s, shed.o, shed.w, shed.d), 2.9],
     ['shelter', box(shelter.s, shelter.o, shelter.w, shelter.d), 2.3],
     ['cabinet', box(cabinet.s, cabinet.o, cabinet.w, cabinet.d), 1.2],

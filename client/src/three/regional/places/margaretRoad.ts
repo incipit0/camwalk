@@ -1,10 +1,11 @@
-import type { Feature, Vec2 } from '../../../geo'
+import type { Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { absolute, terrain, type Kit } from '../../kit'
 import { length, yawOf } from '../../streetPlan'
 import { terrainHeight } from '@camwalk/shared'
 import { face as upward } from '../eddingtonGround'
 import { raisedFootway } from '../footways'
+import { crossing, kerb, kerbside, mown, road, walk, type Kerbside } from '../kerbside'
 import { bushes } from '../margaretPlants'
 import type { Place } from '../placePainters'
 import { along, lampColumn, pave } from '../placeParts'
@@ -20,39 +21,26 @@ import plan, { poles, street } from './plans/margaretRoad'
 //   https://www.cyclestreets.net/location/142123/ and /142124/
 // Footpath width: Definitive Statement, Girton, Cambridgeshire County Council.
 // Garden lines: OpenStreetMap, 25 December 2026. Trees: Environment Agency lidar.
-// The real carriageway is about 5.5 m wide and lies south of the mapped line.
-// The kerbs here move part of the way, so that walkers keep to the footways.
+// Kerbs, verges and footways of St Margaret's Road: intensity of the same lidar,
+// December 2019 and February 2023. The carriageway is 5.4 m wide. Its middle lies
+// 0.8 m north-east of the mapped line, and so do the surveyed roofs from their
+// mapped outlines. The line is therefore true to the homes and stays. The mapped
+// garden fences stand about 1.3 m further south-west, so the front gardens move.
 // Estimated: lamp and pole positions, crossovers away from the surveyed gaps,
 // all of Bandon Road, and the finish of the footways in Wilderspin Close.
 // There is no photograph of either street.
-const road = 'asphalt:#c6c1b7',
-  walk = 'asphalt:#aeaaa2',
-  crossing = 'asphalt:#b9b4aa',
-  mown = 'grass:#7d9c52',
-  kerb = 'stone:#b2ada3',
-  face = 'stone:#807a6f'
-
-type Line = [s: number, kerb: number, inner: number, outer: number][]
-type Kerbside = {
-  /** Offsets of the kerb and of both edges of the footway, from the start of the way. */
-  line: Line
-  /** Drives across the verge, from one distance to another. */
-  drives: Vec2[]
-  /** Where a side road leaves no kerb. */
-  open?: Vec2[]
-}
 const last = 154.1 // Distance to the straight that the plan measures along
 const on = (...pairs: number[]) =>
   Array.from({ length: pairs.length / 2 }, (_, i): Vec2 => [last + pairs[2 * i], last + pairs[2 * i + 1]])
+// Both sides of St Margaret's Road alike, about the mapped line
+const measured: Kerbside['line'] = [
+  [0, 2.7, 4.5, 6.2],
+  [400, 2.7, 4.5, 6.2],
+]
 const sides: Record<string, { left?: Kerbside; right?: Kerbside } | undefined> = {
   w4076061: {
     left: {
-      line: [
-        [0, 2.7, 4.3, 5.9],
-        [96, 2.6, 4, 5.5],
-        [126, 2.2, 3.1, 4.75],
-        [400, 2.2, 3.1, 4.75],
-      ],
+      line: measured,
       drives: [
         [26, 29],
         [55.5, 58.5],
@@ -64,16 +52,18 @@ const sides: Record<string, { left?: Kerbside; right?: Kerbside } | undefined> =
         ...on(-17.6, -14.6, -1.4, 1.6, 5, 8, 21.4, 24.2),
         ...on(26.9, 30.3, 42.7, 46.9, 52.1, 55.9, 59.4, 62.4, 70.6, 74.3, 85.4, 90.4, 94.4, 102.4),
       ],
-      open: [[70, 79.1]],
+      open: [
+        [0, 4.4],
+        [70, 79.1],
+      ],
     },
     right: {
+      // Narrower before a building near Girton Road, mapped 5.8 m from the line
       line: [
-        [0, 2.95, 4.1, 5.6],
-        [40, 2.95, 4.1, 5.6],
-        [70, 3.3, 5, 6.5],
-        [180, 3.3, 5.2, 6.8],
-        [196, 3.3, 5.9, 7.5],
-        [400, 3.3, 5.9, 7.5],
+        [0, 2.7, 4.3, 5.7],
+        [36, 2.7, 4.3, 5.7],
+        [46, 2.7, 4.5, 6.2],
+        [400, 2.7, 4.5, 6.2],
       ],
       drives: [
         [15.5, 18.5],
@@ -85,7 +75,7 @@ const sides: Record<string, { left?: Kerbside; right?: Kerbside } | undefined> =
         [145.4, 148.4],
         ...on(8.4, 11.6, 13.3, 15.8, 47.7, 51.3, 66.4, 69.5, 77.6, 82.2, 90.5, 94.7),
       ],
-      open: [on(29, 43)[0]],
+      open: [[0, 4.4], on(29, 43)[0]],
     },
   },
   w4076063: {
@@ -145,129 +135,7 @@ const sides: Record<string, { left?: Kerbside; right?: Kerbside } | undefined> =
   },
 }
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
-/** Offsets at a distance along the way. */
-function edges(line: Line, s: number) {
-  const i = Math.max(
-      1,
-      line.findIndex((p) => p[0] >= s)
-    ),
-    [a, b] = [line[i - 1], line[i]],
-    t = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0])))
-  return [1, 2, 3].map((j) => mix(a[j], b[j], t))
-}
-// Walkers rise from 30 mm at 2.95 m from the axis to 66 mm at 4.43 m, and
-// stand on the ground beyond. Give the verge or footway there the same profile.
-const crown = 4.43,
-  toe = 4.86
-const lift = (r: number) =>
-  r < 2.95
-    ? 0.018
-    : r <= crown
-      ? 0.03 + (0.036 * (r - 2.95)) / 1.48
-      : r < toe
-        ? (0.066 * (toe - r)) / (toe - crown)
-        : 0
-
 type Ribbon = NonNullable<Place['ribbon']>
-type Section = Parameters<Ribbon>[3]
-function kerbside(
-  k: Kit,
-  f: Feature,
-  index: number,
-  section: Section,
-  side: 1 | -1,
-  plan: Kerbside,
-  from: number
-) {
-  const { point, d, half } = section,
-    end = from + d
-  // Height of the walking surface at each station, from 0 at a junction to 1.
-  const a = point(0, side * half, 0),
-    b = point(1, side * half, 0),
-    run = Math.hypot(b[0] - a[0], b[2] - a[2])
-  const rises: [t: number, u: number, from: number, to: number][] = []
-  raisedFootway(f, index, side, section, undefined, (p, _q, _r, v) => {
-    const at = (q: number[]) => Math.hypot(q[0] - a[0], q[2] - a[2]) / run
-    rises.push([at(p), at(v), (p[1] + 0.037) / 0.067, (v[1] + 0.037) / 0.067])
-  })
-  const rise = (t: number, mid: number) => {
-    const r = rises.find(([p, q]) => mid > p && mid < q)
-    return r ? mix(r[2], r[3], (t - r[0]) / (r[1] - r[0])) : 0
-  }
-  const inside = (list: Vec2[] | undefined, s: number) => list?.some(([p, q]) => s > p && s < q)
-  const cuts = [
-    0,
-    1,
-    ...rises.flatMap(([p, q]) => [p, q]),
-    ...[...plan.drives, ...(plan.open ?? [])]
-      .flat()
-      .concat(plan.line.map((p) => p[0]))
-      .filter((s) => s > from && s < end)
-      .map((s) => (s - from) / d),
-  ].sort((p, q) => p - q)
-  cuts.slice(1).forEach((u, i) => {
-    const t = cuts[i],
-      mid = (t + u) / 2
-    if (u - t < 1e-4) return
-    const s = from + mid * d
-    const [A, B] = [t, u].map((v) => edges(plan.line, from + v * d)),
-      up = [rise(t, mid), rise(u, mid)]
-    const drive = inside(plan.drives, s),
-      open = inside(plan.open, s)
-    strip(k, section, 0, [side * A[0], side * B[0]], road, -0.009, t, u)
-    /** A surface between two offsets. `low` is its height across a junction. A ramp starts at the kerb. */
-    const surface = (from: Vec2, to: Vec2, finish: string, low: number, ramp = false) => {
-      const breaks = [0, 1]
-      if (ramp) breaks.push(Math.min(0.9, 0.45 / (to[0] - from[0])))
-      for (const r of [2.95, crown, toe])
-        if (r > Math.min(...from) + 0.02 && r < Math.max(...to) - 0.02)
-          breaks.push(Math.max(0.01, Math.min(0.99, (r - from[0]) / (to[0] - from[0]))))
-      const stops = [...new Set(breaks)].sort((p, q) => p - q)
-      stops.slice(1).forEach((q, j) => {
-        const p = stops[j],
-          at = (v: number): Vec2 => [mix(from[0], to[0], v), mix(from[1], to[1], v)]
-        const height = (v: number) =>
-          at(v).map((r, e) => (ramp && !v ? -0.001 : mix(low, lift(r) || -0.008, up[e]))) as Vec2
-        const [l, r] = [at(p), at(q)].map((v) => v.map((w) => side * w) as Vec2)
-        strip(k, section, l, r, finish, [height(p), height(q)], t, u)
-      })
-    }
-    const lip: Vec2 = [A[0], B[0]],
-      back: Vec2 = [A[0] + 0.13, B[0] + 0.13]
-    if (!open) {
-      // Dropped at each drive, and close to level with the road at a junction
-      const top = up.map((v) => (drive ? 0 : 0.004 + v * Math.max(0.014, lift(A[0]) - 0.004))) as Vec2
-      strip(
-        k,
-        section,
-        lip.map((r) => side * r) as Vec2,
-        back.map((r) => side * r) as Vec2,
-        kerb,
-        [top, top],
-        t,
-        u
-      )
-      const p = (v: number, e: 0 | 1, h: number) => point(v, side * lip[e], h)
-      const ring = [p(t, 0, -0.012), p(t, 0, top[0]), p(u, 1, top[1]), p(u, 1, -0.012)] as const
-      if (side > 0) k.groundWall(...ring, face)
-      else k.groundWall(ring[3], ring[2], ring[1], ring[0], face)
-    }
-    const inner: Vec2 = [Math.max(back[0], A[1]), Math.max(back[1], B[1])]
-    const verge = inner[0] - back[0] + inner[1] - back[1] > 0.1
-    // The corners of a side road have their own kerbs and grass
-    if (verge && !open) surface(back, inner, drive ? crossing : mown, drive ? -0.024 : -0.036, drive)
-    surface(inner, [A[2], B[2]], walk, -0.028, drive && !verge)
-  })
-}
-
-const starts = new Map<string, number[]>()
-for (const id of plan.ways) {
-  const line = region.roads.find((f) => f.id === id)!.points,
-    at = [0]
-  line.slice(1).forEach((b, i) => at.push(at[i] + length(line[i], b)))
-  starts.set(id, at)
-}
 const path: Ribbon = (k, _f, i, s) => {
   // About 2.3 m of tarmac survives between the overgrown edges.
   strip(k, s, -0.72, 1.6, 'asphalt:#a5a199', -0.016)
@@ -297,7 +165,7 @@ const ribbon: Ribbon = (k, f, i, s) => {
   if (!plan) return
   for (const side of [-1, 1] as const) {
     const own = side < 0 ? plan.left : plan.right
-    if (own) kerbside(k, f, i, s, side, own, starts.get(f.id)![i])
+    if (own) kerbside(k, f, i, s, side, own)
   }
 }
 
@@ -321,10 +189,10 @@ function stones(k: Kit, ring: Vec2[], up = 0.026) {
 }
 
 // Kerb returns, in metres along and across St Margaret's Road
-const north = arc(106.5, -7.4, 5.2, 90, 0),
-  south = arc(109.6, 6.9, 3.6, -90, 0)
-const west = arc(29, 7.3, 4, -90, 0),
-  east = arc(42.5, 7.3, 4, 180, 270)
+const north = arc(106.5, -7.9, 5.2, 90, 0),
+  south = arc(109.6, 6.3, 3.6, -90, 0)
+const west = arc(29, 6.7, 4, -90, 0),
+  east = arc(42.5, 6.7, 4, 180, 270)
 
 /** Street name on two short posts, facing local +Z. */
 function plate(k: Kit, [x, z]: Vec2, yaw: number, text: string, w: number) {
@@ -378,34 +246,34 @@ const bare: Place = {
     pave(
       k,
       place([
-        [98, -2.2],
+        [98, -2.7],
         ...north,
         [111.35, -12.4],
         [117.1, -12.4],
         [119.1, 7.8],
         [113.2, 7.8],
         ...[...south].reverse(),
-        [98, 3.3],
+        [98, 2.7],
       ]),
       -0.009,
       road
     )
-    stones(k, [[104.4, -2.2], ...north], 0.018)
-    stones(k, [[118.9, 7.8], [113.2, 7.8], ...[...south].reverse(), [107.6, 3.3]])
+    stones(k, [[104.4, -2.7], ...north], 0.018)
+    stones(k, [[118.9, 7.8], [113.2, 7.8], ...[...south].reverse(), [107.6, 2.7]])
     // Tarmac apron at the mouth of the footpath, and lawn beside it
     const lawn = north.slice(3)
     pave(
       k,
       place([
-        [104.3, -2.2],
+        [104.3, -2.7],
         ...north.slice(0, 4),
         [109.4, -5.5],
         [108.9, -9],
         [107.4, -15],
         [106.6, -15],
         [105.8, -12.4],
-        [106, -4.75],
-        [104.3, -4.75],
+        [106, -6.2],
+        [104.3, -6.2],
       ]),
       -0.013,
       walk
@@ -444,12 +312,12 @@ const bare: Place = {
       'aggregate:#6f5a47'
     )
     // Corner by Pilgrim's Way
-    pave(k, place([[107.4, 3.3], ...south, [113.2, 7.8], [109.4, 7.9], [107.6, 6]]), -0.02, mown)
+    pave(k, place([[107.4, 2.7], ...south, [113.2, 7.8], [109.4, 7.9], [107.6, 6]]), -0.02, mown)
     yield
     // Wide mouth of Bandon Road, with grass between its kerbs and the footways
-    pave(k, place([[29, 3.3], ...west, [32.8, 7.3], [31.4, 5.3], [29, 5.2]]), -0.033, mown)
-    pave(k, place([...east, [43, 3.3], [43, 5.9], [40, 6], [38.7, 7.3]]), -0.033, mown)
-    pave(k, place([[29, 3.2], ...west, [33.1, 9.2], [38.4, 9.2], ...east, [42.5, 3.2]]), -0.009, road)
+    pave(k, place([[29, 2.7], ...west, [32.8, 6.7], [31.4, 4.6], [29, 4.5]]), -0.033, mown)
+    pave(k, place([...east, [43, 2.7], [43, 4.5], [40, 4.6], [38.7, 6.7]]), -0.033, mown)
+    pave(k, place([[29, 2.6], ...west, [33.1, 9.2], [38.4, 9.2], ...east, [42.5, 2.6]]), -0.009, road)
     for (const corner of [west, east]) stones(k, [...corner].reverse(), 0.02)
     // Both footways of Bandon Road lead to the shared path at its end.
     pave(
@@ -506,7 +374,7 @@ const bare: Place = {
     const main = region.roads.find((f) => f.id === 'w4076061')!.points,
       side = region.roads.find((f) => f.id === 'w4076063')!.points
     for (const s of [22, 64, 105, 140, 178.5, 203.8, 237.2]) {
-      const { x, z, yaw } = beside(main, s, s < 100 ? -4 : s < 125 ? -3.6 : -2.85)
+      const { x, z, yaw } = beside(main, s, -3.6)
       lampColumn(k, x, z, yaw, 6)
     }
     for (const s of [22, 66.8, 109.5, 157, 192]) {
@@ -532,10 +400,10 @@ const bare: Place = {
         k.rod(sag[0], sag[1], sag[2], next[0], next[1] + 7.62, next[2], 0.011, 'matte:#2d2d2b', 4)
       })
     })
-    const entry = beside(main, 9.5, -4.6)
+    const entry = beside(main, 9.5, -3.9)
     plate(k, [entry.x, entry.z], entry.yaw - Math.PI / 2, "ST MARGARET'S ROAD", 1.7)
-    plate(k, street(43.6, 5.4), Math.PI - 0.616, 'BANDON ROAD', 1.25)
-    plate(k, street(102.6, 5.2), Math.PI - 0.616, "PILGRIM'S WAY", 1.3)
+    plate(k, street(43.8, 3.8), Math.PI - 0.616, 'BANDON ROAD', 1.25)
+    plate(k, street(102.6, 3.7), Math.PI - 0.616, "PILGRIM'S WAY", 1.3)
   },
 }
 export default bare

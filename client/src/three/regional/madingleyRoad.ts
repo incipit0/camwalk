@@ -1,9 +1,6 @@
-import { terrainHeight } from '@camwalk/shared'
-import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
-import { absolute, type Kit } from '../kit'
+import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { leafCard } from './ruralParts'
 
 // Kerbs, bands and paint along free lines, for a road whose edges do not run
 // parallel to the mapped ways. All distances are metres.
@@ -73,40 +70,6 @@ export function beside(line: Vec2[], closed = false) {
     line[i % n][0] + normals[i % n][0] * r,
     line[i % n][1] + normals[i % n][1] * r,
   ]
-}
-
-/** Leafy shoots over both cut ends of a thicket from ruralParts.ts, whose core narrows there. */
-export function hedgeEnds(k: Kit, line: Vec2[], depth: number, height: number, size = 0.7) {
-  const rand = rng(Math.round(line[0][0] * 53 + line[0][1] * 31 + 900000)),
-    tip = Math.min(0.5, depth * 0.3)
-  absolute(k, () => {
-    for (const [a, b] of [
-      [line[0], line[1]],
-      [line[line.length - 1], line[line.length - 2]],
-    ]) {
-      const d = length(a, b)
-      const u: Vec2 = [(a[0] - b[0]) / d, (a[1] - b[1]) / d]
-      for (let i = Math.round(depth * height * 13); i > 0; i--) {
-        // Root each shoot on the end face, or on the shoulders that slope back from it.
-        const s = rand(2) - 1,
-          v = rand(),
-          out = tip * Math.min(1, (1 - Math.abs(s)) / 0.45, (1 - v) / 0.3),
-          side = s * depth * 0.46,
-          reach = size * (0.65 + rand(0.6)),
-          run = (0.3 + rand(0.35)) * reach
-        const x = a[0] + u[0] * out - u[1] * side,
-          z = a[1] + u[1] * out + u[0] * side,
-          y = terrainHeight(x, z) + height * v * 0.94 - reach * 0.15
-        const tint = ['#c3d0a4', '#a5ba8a', '#d0d69c'][i % 3]
-        const at = (across: number, t: number): [number, number, number] => [
-          x + (u[0] * run - u[1] * s * 0.3 * reach) * t - u[1] * across * 0.19 * reach,
-          y + (0.5 + 0.4 * v) * reach * t,
-          z + (u[1] * run + u[0] * s * 0.3 * reach) * t + u[0] * across * 0.19 * reach,
-        ]
-        leafCard(k, at, tint)
-      }
-    }
-  })
 }
 
 export const stationsOf = (line: Vec2[]) => {
@@ -201,12 +164,17 @@ export function dropped(line: Vec2[], spots: Vec2[] = [], half = 1.6): Edge {
     lift: stations.map((s) => Math.min(1, ...drops.map((d) => Math.max(0, Math.abs(s - d) - half) / 0.9))),
   }
 }
+/**
+ * The same kerb with a smaller rise, for a road without raised pavements. Feet
+ * stay on the ground there, so what lies behind the kerb rises less than 2 cm.
+ */
+export const low = ({ line, lift }: Edge, rise: number): Edge => ({ line, lift: lift.map((t) => t * rise) })
 /** Concrete kerb. The verge or island is on the right for a positive side. */
-export function kerb(k: Kit, { line, lift }: Edge, side: 1 | -1, closed = false) {
+export function kerb(k: Kit, { line, lift }: Edge, side: 1 | -1, closed = false, finish = concrete) {
   const y = lift.map((t) => 0.004 + t * (kerbTop - 0.004))
   const inner = 0.14 * side
-  if (side > 0) strip(k, line, 0, inner, y, y, concrete, closed)
-  else strip(k, line, inner, 0, y, y, concrete, closed)
+  if (side > 0) strip(k, line, 0, inner, y, y, finish, closed)
+  else strip(k, line, inner, 0, y, y, finish, closed)
   for (let i = 0; i < line.length - (closed ? 0 : 1); i++) {
     const j = (i + 1) % line.length,
       a = line[i],

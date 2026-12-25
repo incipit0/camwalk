@@ -125,6 +125,9 @@ export default {
     'w164348396',
     'w164365680',
   ],
+  // Both footways of the avenue are separate mapped paths behind the verges.
+  unraised: ['w265166590', 'w972034161', 'w1388399072'],
+  mouths: { w4195859: 5, w53600490: 5 },
   walls: [
     ...shelters.map(({ u, v, kerb }, i): [string, Vec2[], number, number] => {
       const s = Math.sign(kerb - v)

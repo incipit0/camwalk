@@ -3,12 +3,12 @@ import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { terrain, type Kit } from '../kit'
 import { nearest } from '../streetPlan'
-import { raisedFootway } from './footways'
-import { along } from './placeParts'
-import { roadSection } from './roadSection'
+import { along, alongParts } from './placeParts'
+import type { roadSection } from './roadSection'
 import { beside, leafCard, strip } from './ruralParts'
 
 // Paving, kerbs, rails and lamps shared by Eddington Avenue and Five Acres.
+// Conduit Head Road and Bradrushe Fields use the same verge.
 export const tar = 'asphalt:#a3a29f',
   track = 'asphalt:#8a4c45',
   blocks = 'setts:#aec6de',
@@ -38,6 +38,7 @@ export const spot = (id: string, s: number, r = 0): Vec2 => {
 }
 
 type P3 = [number, number, number]
+type Ends = number | Vec2
 /** A ground triangle that faces up, whichever way round its corners run. */
 export function face(k: Kit, a: P3, b: P3, c: P3, finish: string, uv?: Vec2[]) {
   if ((b[2] - a[2]) * (c[0] - a[0]) > (b[0] - a[0]) * (c[2] - a[2])) k.tri(a, b, c, finish, uv)
@@ -63,150 +64,96 @@ export function span(
   if (b - a > 1e-4) strip(k, s, left, right, finish, y, a, b)
 }
 
-/** Part of a mapped way between two offsets to the right of its axis. No finish leaves a gap. */
-export type Course = [id: string, left: number, right: number, finish: string]
-type Lane = { ring: Vec2[]; finish: string }
-/** The outlines of these courses, one for each segment. */
-export const lanes = (courses: Course[]): Lane[] =>
-  courses.flatMap(([id, left, right, finish]) => {
-    const f = region.roads.find((road) => road.id === id)!
-    return f.points.slice(1).map((_, i) => {
-      const { point } = roadSection(f, i)
-      const ring = [point(0, left, 0), point(1, left, 0), point(1, right, 0), point(0, right, 0)]
-      return { ring: ring.map(([x, , z]): Vec2 => [x, z]), finish }
-    })
-  })
-
-const area = (part: P3[]) =>
-  Math.abs(
-    part.reduce((sum, p, i) => {
-      const q = part[(i + 1) % part.length]
-      return sum + p[0] * q[2] - q[0] * p[2]
-    }, 0)
-  ) / 2
-/** Cut a convex face along the outline of a lane, keeping its slope. */
-function cut(part: P3[], ring: Vec2[]) {
-  const outside: P3[][] = []
-  let inside = part
-  ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length],
-      left: P3[] = [],
-      right: P3[] = []
-    const side = (p: P3) => (b[0] - a[0]) * (p[2] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
-    inside.forEach((p, j) => {
-      const q = inside[(j + 1) % inside.length],
-        s = side(p),
-        t = side(q)
-      if (s <= 0) left.push(p)
-      if (s >= 0) right.push(p)
-      if (s * t >= 0) return
-      const u = s / (s - t)
-      const m: P3 = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]
-      left.push(m)
-      right.push(m)
-    })
-    if (area(left) > 1e-3) outside.push(left)
-    inside = right
-  })
-  return area(inside) > 1e-3 ? { outside, inside } : { outside: [part], inside: [] }
+/**
+ * How far a point is from the nearest of these ways, less the half width given
+ * for each. The ends are square, so a side road does not reach across the avenue.
+ */
+export function gapTo(ways: [id: string, half: number][], x: number, z: number) {
+  let best = Infinity
+  for (const [id, half] of ways) {
+    const line = axis(id)
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = line[i],
+        b = line[i + 1],
+        near = nearest(x, z, a, b)
+      // Kerbs ask this every 30 cm. A square end is never closer than a round one.
+      if (near >= Math.max(0, best + half) ** 2) continue
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / d,
+        past = Math.max(i ? 0 : -s, i < line.length - 2 ? 0 : s - d),
+        gap = Math.sqrt(near) - half
+      best = Math.min(best, past > 0 ? Math.max(past, gap) : gap)
+    }
+  }
+  return best
 }
 
 /**
- * Kerb and grass verge in the place of a raised footway. They keep the height
- * of the walking surface there. Paths that cross them are cut out and paved at
- * that height. Drops beside `clear` are left to their own paving.
+ * A 3 cm kerb with grass behind it. `rise` gives the height of the kerb at a
+ * point, u metres along the segment. It is 1 or more for a whole kerb, 0 where
+ * a path or drive crosses, and less where another road takes the verge. The
+ * grass keeps within 2 cm of the ground, and dips 2 mm more below a mapped path.
  */
 export function grassVerge(
   k: Kit,
-  f: Feature,
-  i: number,
-  side: number,
   s: Section,
-  crossing: Lane[] = [],
-  clear?: [Vec2, Vec2]
+  side: number,
+  rise: (x: number, z: number, u: number) => number,
+  edge = concrete,
+  grass = meadow
 ) {
-  const dropped = (...points: P3[]) =>
-    !!clear && points.every(([x, y, z]) => y < -0.036 && nearest(x, z, ...clear) < 64)
-  const lay = (part: P3[], finish: string) => {
-    for (let j = 2; j < part.length; j++) {
-      const corners: [P3, P3, P3] = [part[0], part[j - 1], part[j]]
-      if (area(corners) > 1e-5) face(k, ...corners, finish)
+  const n = Math.max(1, Math.ceil(s.d / 0.3))
+  const lay = (r: number, paint: (t: number, u: number, a: number, b: number) => void) => {
+    const heights = Array.from({ length: n + 1 }, (_, j) => {
+      const [x, , z] = s.point(j / n, side * (s.half + r), 0)
+      return Math.min(1, rise(x, z, (j / n) * s.d))
+    })
+    for (let j = 0, i = 1; j < n; j = i, i++) {
+      while (i < n && heights[j] === 1 && heights[i] === 1 && heights[i + 1] === 1) i++
+      if (heights[j] >= 0 && heights[i] >= 0) paint(j / n, i / n, heights[j], heights[i])
     }
   }
-  const spread = (corners: P3[], finish: string) => {
-    let parts = [corners]
-    for (const lane of crossing) {
-      // Paths stop at the kerb. Another carriageway also cuts the kerb away.
-      if (lane.finish && finish !== meadow) continue
-      parts = parts.flatMap((part) => {
-        const { outside, inside } = cut(part, lane.ring)
-        if (lane.finish) lay(inside, lane.finish)
-        return outside
-      })
-    }
-    for (const part of parts) lay(part, finish)
-  }
-  raisedFootway(f, i, side, s, {
-    tri(a, b, c, finish) {
-      if (dropped(a, b, c)) return
-      if (!finish.startsWith('pavement')) return spread([a, b, c], concrete)
-      // Low grass passes under the dropped pavements of the side roads.
-      spread(
-        [a, b, c].map(([x, y, z]): P3 => [x, y < -0.036 ? y - 0.004 : y, z]),
-        meadow
-      )
-    },
-    groundWall(a, b, c, d, finish) {
-      if (dropped(a, d)) return
-      if (finish === 'stone:#807a6f') return k.groundWall(a, b, c, d, 'stone:#a5a196')
-      // Behind the verge a short bank falls to the field. Its top runs from A to D.
-      const x = d[0] - a[0],
-        z = d[2] - a[2],
-        out = (side * 0.6) / Math.hypot(x, z)
-      const toe = ([u, , v]: P3): P3 => [u - z * out, -0.052, v + x * out]
-      spread([a, toe(a), toe(d)], meadow)
-      spread([a, toe(d), d], meadow)
-    },
+  const row = (r: number, R: number, finish: string, y: [Ends, Ends], t: number, u: number) =>
+    strip(k, s, side * (s.half + r), side * (s.half + R), finish, y, t, u)
+  const low = (rise: number) => -0.022 + 0.0025 * rise
+  lay(0.1, (t, u, a, b) => {
+    const top: Vec2 = [0.001 + 0.029 * a, 0.001 + 0.029 * b]
+    row(0, 0.17, edge, [top, [0.024 * a - 0.004, 0.024 * b - 0.004]], t, u)
+    row(
+      0.17,
+      0.5,
+      grass,
+      [
+        [0.042 * a - 0.022, 0.042 * b - 0.022],
+        [low(a), low(b)],
+      ],
+      t,
+      u
+    )
+    // The face shows from the road, so it runs the other way on the right.
+    const [v, w, h, H] = side > 0 ? [u, t, top[1], top[0]] : [t, u, top[0], top[1]]
+    const at = (t: number, y: number) => s.point(t, side * s.half, y)
+    k.groundWall(at(v, -0.02), at(v, h), at(w, H), at(w, -0.02), 'stone:#a5a196')
+  })
+  lay(1, (t, u, a, b) => {
+    const top: Vec2 = [low(a), low(b)]
+    row(0.5, 1.5, grass, [top, top], t, u)
+    // A short bank falls to the field.
+    row(1.5, 2.1, grass, [top, -0.052], t, u)
   })
 }
 
-/**
- * Take paths across the raised footway of a road, on ramps at both edges. A
- * path that only joins the footway needs just the ramp behind it.
- */
-export function overFootway(k: Kit, id: string, side: number, courses: Course[], joins = false) {
-  const f = region.roads.find((road) => road.id === id)!,
-    paths = lanes(courses)
-  const lay = (...corners: P3[]) => {
-    for (const { ring, finish } of paths) {
-      const { inside } = cut(corners, ring)
-      for (let j = 2; j < inside.length; j++) {
-        const part: [P3, P3, P3] = [inside[0], inside[j - 1], inside[j]]
-        if (area(part) > 1e-5) face(k, ...part, finish)
-      }
-    }
-  }
-  const lift = ([x, y, z]: P3): P3 => [x, y + 0.005, z]
-  /** A point further along the line from p to q. */
-  const beyond = (p: P3, q: P3, run: number, y: number): P3 => {
-    const t = run / Math.hypot(q[0] - p[0], q[2] - p[2])
-    return [q[0] + (q[0] - p[0]) * t, y, q[2] + (q[2] - p[2]) * t]
-  }
-  terrain(k, () =>
-    f.points.slice(1).forEach((_, i) =>
-      raisedFootway(f, i, side, roadSection(f, i), undefined, (a, b, c, d) => {
-        lay(lift(b), beyond(a, b, 0.8, -0.012), beyond(d, c, 0.8, -0.012), lift(c))
-        if (joins) return
-        lay(lift(a), lift(b), lift(c), lift(d))
-        lay(lift(a), lift(d), beyond(c, d, 0.45, 0.002), beyond(b, a, 0.45, 0.002))
-      })
-    )
-  )
+/** Rise of a kerb between two distances, flush across these openings. */
+export const kerbRun = (u: number, [from, to]: Vec2, openings: Vec2[]) => {
+  const run = Math.min(u - from, to - u)
+  return run < 0
+    ? run
+    : Math.min(1, ...[[-9, from], ...openings, [to, 999]].map(([a, b]) => Math.max(0, a - u, u - b)))
 }
 
 /** A pale flush edge beside a surface, 10 cm wide. */
-export function edging(k: Kit, s: Section, r: number, y = -0.013, t = 0, u = 1) {
-  strip(k, s, r - 0.05, r + 0.05, pale, y, t, u)
+export function edging(k: Kit, s: Section, r: number, t = 0, u = 1) {
+  strip(k, s, r - 0.05, r + 0.05, pale, -0.0105, t, u)
 }
 
 /** Edges of a short path, left out where it runs into other paving. */
@@ -219,31 +166,27 @@ export function trimmedEdging(k: Kit, s: Section, half: number, others: [id: str
       const open = i < n && clearOf(others, x, z)
       if (open && from < 0) from = i
       if (open || from < 0) continue
-      edging(k, s, r, -0.013, from / n, i / n)
+      edging(k, s, r, from / n, i / n)
       from = -1
     }
   }
 }
 
 /** Whether a point is clear of the paving of all these ways, given their half widths. */
-export const clearOf = (ways: [id: string, half: number][], x: number, z: number) =>
-  ways.every(([id, half]) => {
-    const line = axis(id)
-    return line.slice(1).every((b, i) => nearest(x, z, line[i], b) > half * half)
-  })
+export const clearOf = (ways: [id: string, half: number][], x: number, z: number) => gapTo(ways, x, z) > 0
 
 /**
  * A loose waist-high hedge of plants from about 2016. Upright sprays hide a
  * narrow core. The shared thicket has most of its leaves on one side, but this
  * hedge is seen from both.
  */
-export function youngHedge(k: Kit, line: Vec2[], height = 1.15, depth = 0.8) {
+export function* youngHedge(k: Kit, line: Vec2[], height = 1.15, depth = 0.8) {
   const rand = rng(Math.round(line[0][0] * 53 + line[0][1] * 31 + 900000))
   const tints = ['#c3d0a4', '#a5ba8a', '#b9c88f', '#93ad7f']
   const core = height * 0.66
   const card = (at: (across: number, up: number) => P3) => leafCard(k, at, tints[Math.floor(rand(4))])
   let count = 0
-  along(k, line, 1.6, (size, _, last) => {
+  yield* alongParts(k, line, 1.6, (size, _, last) => {
     // The core stops short of both ends and gets lower there.
     const ends = [count ? 0 : -1, last ? 1 : 0].filter(Boolean),
       a = count ? 0 : 0.7,

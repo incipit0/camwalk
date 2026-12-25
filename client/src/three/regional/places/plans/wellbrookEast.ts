@@ -152,7 +152,7 @@ export const screen: [line: Point[], depth: number, height: number] = [
   3.1,
 ]
 /** Young garden trees: place, height and crown. Heights are from the 2019 survey. */
-export const saplings: [x: number, z: number, height: number, crown: number][] = [
+const saplings: [x: number, z: number, height: number, crown: number][] = [
   [-1791.4, -2896.4, 2.8, 2.2],
   [-1806.2, -2875, 3.2, 2.6],
   [-1786.4, -2895.6, 3.1, 2.4],
@@ -171,6 +171,7 @@ const wall = (kind: string, name: string, line: Point[], depth: number, height: 
 
 export default {
   bounds: [-1849, -2945, -1747, -2840],
+  trees: saplings,
   homes: [
     'w885569946',
     'w486138189',
@@ -215,10 +216,5 @@ export default {
       1.4,
     ]),
     ...lamps.map(([at, t, o], i): [string, Quad, number] => ['lamp-' + i, box(at, t, o, 0.24, 0.24), 3]),
-    ...saplings.map(([x, z], i): [string, Quad, number] => [
-      'sapling-' + i,
-      box(beside(x, z, 1, 0), 0, 0, 0.3, 0.3),
-      2,
-    ]),
   ],
 } satisfies PlacePlan

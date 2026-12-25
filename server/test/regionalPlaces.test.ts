@@ -4,12 +4,14 @@ import path from 'node:path'
 import { test } from 'node:test'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
+import { distance, walkingRoute } from '../../client/src/geo/walkingRoute'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit, rigid, terrain } from '../../client/src/three/kit'
 import type { Place } from '../../client/src/three/regional/placePainters'
 import { placeGuards, places, placeTrees, placeWays } from '../../client/src/three/regional/places'
 import { roadSection, streets } from '../../client/src/three/regional/roadSection'
 import { nearest, occupies, roadWidth, streetClear } from '../../client/src/three/streetPlan'
+import { walkHeight } from '../../client/src/three/walkHeight'
 
 const folder = path.join(import.meta.dirname, '../../client/src/three/regional/places')
 const ways = new Map(region.roads.map((f) => [f.id, f]))
@@ -143,7 +145,7 @@ test('Hedges, walls and trees leave every mapped path open', () => {
         const spots = across.map((r) => section.point(s / section.d, r, 0))
         const [[x, , z]] = spots
         if (!guards.some((g) => meets(g, [x, z, x, z]))) continue
-        if (spots.some(([u, , v]) => streetClear(u, v, 0.3))) continue
+        if (spots.some(([u, , v]) => streetClear(u, v, 0.3, false, walkHeight(u, v)))) continue
         // Some mapped lines run through a building, with or without a place.
         if (region.buildings.some((b) => meets([x, z, x, z], box(b.points, 1)) && occupies(x, z, b, 0.3)))
           continue
@@ -152,4 +154,30 @@ test('Hedges, walls and trees leave every mapped path open', () => {
     }
   }
   assert.deepEqual(blocked, [])
+})
+
+// A hedge close beside a path can block the 1.2 m routing grid while the path
+// itself stays open. The route then goes round, or finds no way at all.
+test('Routes follow every open way of a place from end to end', () => {
+  const closed = new Set([...places.values()].flatMap((plan) => plan.closed ?? []))
+  const guards = placeGuards.map((g) => box(g.points, 8))
+  const length = (line: Vec2[]) => line.slice(1).reduce((sum, b, i) => sum + distance(line[i], b), 0)
+  const broken: string[] = []
+  let checked = 0
+  for (const f of region.roads) {
+    const { highway, access, foot, tunnel } = f.tags
+    if (!highway || tunnel === 'yes' || closed.has(f.id)) continue
+    if (foot === 'no' || access === 'private' || access === 'no') continue
+    if (!placeWays.has(f.id) && !f.points.some(([x, z]) => guards.some((g) => meets(g, [x, z, x, z])))) continue
+    const along = length(f.points)
+    if (along < 4) continue
+    checked++
+    const route = walkingRoute(f.points[0], f.points.at(-1)!)
+    if (!route.length || length(route) > along * 1.35 + 12)
+      broken.push(
+        `${f.id} is ${along.toFixed()} m, the route ${route.length ? length(route).toFixed() : 'missing'}`
+      )
+  }
+  assert.ok(checked > 200)
+  assert.deepEqual(broken, [])
 })

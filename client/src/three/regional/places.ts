@@ -14,16 +14,27 @@ export type PlacePlan = {
   homes?: string[]
   /** Mapped ways drawn by the painter in place of the standard ribbon. */
   ways?: string[]
+  /**
+   * Streets without the raised pavement that the map would put against each
+   * kerb. Feet stay on the ground there, so draw verges and paths within 2 cm of it.
+   */
+  unraised?: string[]
+  /**
+   * Side streets whose raised pavements would run out into the surveyed lanes
+   * of an unraised street, with the metres to add to its mapped half width.
+   */
+  mouths?: Record<string, number>
   /** Mapped stairs and decks above the ground. They have no walking floor, so solids close them. */
   closed?: string[]
   /** Map X/Z, height and crown width in metres, then the genus if known. */
   trees?: [x: number, z: number, height: number, crown: number, genus?: string][]
   /** Hedges, walls and fences that stop a walker. Heights are above the ground. */
   walls?: [name: string, line: Vec2[], depth: number, height: number][]
-  /** Other solids, each a convex outline of four points. */
-  solids?: [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number][]
+  /** Other solids, each a convex outline of four points. State the level of those on or under a raised floor. */
+  solids?: [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number, level?: Level][]
 }
-type Guard = Feature & { height: number; centre: Vec2 }
+type Level = 'deck' | 'ground'
+type Guard = Feature & { height: number; centre: Vec2; level?: Level }
 
 // The Node tools run synchronously under tsx and do not transform the glob.
 function fromDisk() {
@@ -46,6 +57,8 @@ const each = <T>(pick: (plan: PlacePlan, name: string) => T[]) =>
   [...places].flatMap(([name, plan]) => pick(plan, name))
 
 export const placeWays = new Map(each((plan, name) => (plan.ways ?? []).map((id) => [id, name] as const)))
+export const unraised = new Set(each((plan) => plan.unraised ?? []))
+export const mouths = new Map(each((plan) => Object.entries(plan.mouths ?? {})))
 export const placeHomes = new Map(each((plan, name) => (plan.homes ?? []).map((id) => [id, name] as const)))
 
 // Seed each crown from its position, so a new tree leaves the others alone.
@@ -74,10 +87,11 @@ function run(id: string, line: Vec2[], depth: number, height: number): Guard[] {
 export const placeGuards: Guard[] = [
   ...each((plan, name) => (plan.walls ?? []).flatMap(([id, ...wall]) => run(name + '-' + id, ...wall))),
   ...each((plan, name) =>
-    (plan.solids ?? []).map(([id, points, height]) => ({
+    (plan.solids ?? []).map(([id, points, height, level]) => ({
       id: name + '-' + id,
       points,
       height,
+      level,
       tags: {},
       centre: [(points[0][0] + points[2][0]) / 2, (points[0][1] + points[2][1]) / 2] as Vec2,
     }))

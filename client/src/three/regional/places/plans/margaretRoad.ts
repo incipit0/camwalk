@@ -15,9 +15,9 @@ export const poles: Vec2[] = [
   [-92, 32.2],
   [-54, 14.8],
   [-12, 4.1],
-  [24.5, 4.3],
-  [52.6, 4.5],
-  [84.6, 4.5],
+  [24.5, 3.7],
+  [52.6, 3.7],
+  [84.6, 3.7],
 ].map(([s, r]) => street(s, r))
 
 // The first word of each name tells ../margaretRoad.ts what to draw.
@@ -27,14 +27,14 @@ export default {
   // Verge trees stand where the survey shows a crown over the kerb. A trunk
   // that would fall in the road is moved back to the verge.
   trees: [
-    [...street(28.4, 4.3), 13.6, 10.6],
-    [...street(3.2, 4.2), 9.4, 6.4],
-    [...street(97, 4.6), 9.1, 5.2],
-    [...street(-20.6, 5.4), 6.3, 5.8],
+    [...street(28.4, 3.7), 13.6, 10.6],
+    [...street(3.2, 3.7), 9.4, 6.4],
+    [...street(97, 3.7), 9.1, 5.2],
+    [...street(-20.6, 4.95), 6.3, 5.8],
     // Small verge trees, as in the 2008 photograph. Their places are estimated.
-    [...street(14.2, 4.2), 5.2, 3.6, 'Prunus'],
-    [...street(62, 4.4), 5.6, 4, 'Prunus'],
-    [...street(71.6, 4.4), 4.8, 3.2, 'Malus'],
+    [...street(12.4, 3.7), 5.2, 3.6, 'Prunus'],
+    [...street(62, 3.7), 5.6, 4, 'Prunus'],
+    [...street(71.6, 3.7), 4.8, 3.2, 'Malus'],
   ],
   walls: [
     // North-west side of the footpath, from the turning head
@@ -46,8 +46,8 @@ export default {
     ['laurel-36', line(107.95, -59.4, 107.95, -44.2), 0.7, 2.2],
     ['dark-38', line(107.55, -106.2, 107.75, -60), 0.1, 1.8],
     // Staggered, with a straight gap on the mapped line for walkers
-    ['rail-inner', line(103.9, -106.8, 104.74, -106.8), 0.1, 1],
-    ['rail-outer', line(105.6, -108.3, 107.3, -108.3), 0.1, 1],
+    ['rail-inner', line(104.3, -105.2, 105.1, -105.2), 0.1, 1],
+    ['rail-outer', line(106.2, -106.7, 107.3, -106.7), 0.1, 1],
   ],
   solids: poles.map(([x, z], i) => [
     'pole-' + i,

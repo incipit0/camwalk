@@ -1,8 +1,8 @@
-import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { north, origin, toMap, type UV } from './rayDolbyDecks'
 
 // Shared setting out for the Ray Dolby Centre (Cavendish Laboratory). Plan positions
 // follow the mapped outline. Heights come from the 2018 officer report (17/1799/FUL)
@@ -11,15 +11,7 @@ import { length, yawOf } from '../streetPlan'
 export const dolbyId = 'r17935287'
 export const dolbySite = region.buildings.find((b) => b.id === dolbyId)!
 
-/** Plan position in metres. U runs north from the piazza doors, V runs west from the avenue front. */
-export type UV = [u: number, v: number]
-const origin: Vec2 = [-1821.5, -800.1],
-  north: Vec2 = [0.25375, -0.96727],
-  west: Vec2 = [-0.96727, -0.25375]
-export const toMap = ([u, v]: UV): Vec2 => [
-  origin[0] + u * north[0] + v * west[0],
-  origin[1] + u * north[1] + v * west[1],
-]
+export { toMap, type UV }
 
 /** Work on the building grid. Local X is U and local Z is minus V, so +Z faces the avenue. */
 export const grid = (k: Kit, paint: () => void) =>
@@ -108,20 +100,3 @@ export function onFace(k: Kit, { a, b }: { a: UV; b: UV }, paint: (width: number
 }
 /** Offset along an avenue or link face for a given U, measured from the middle of the face. */
 export const alongU = ({ a, b }: Face, u: number) => u - (a[0] + b[0]) / 2
-
-/** Raised piazza south of the public wing. `level` is metres above the Cam datum. */
-export const piazza = {
-  level: 17,
-  deck: [
-    [-47.65, 4.9],
-    [0, 4.9],
-    [0, 18.5],
-    [-47.65, 18.5],
-  ] as UV[],
-  stair: [
-    [-56, 5.3],
-    [-47.65, 5.3],
-    [-47.65, 18.5],
-    [-56, 18.5],
-  ] as UV[],
-}

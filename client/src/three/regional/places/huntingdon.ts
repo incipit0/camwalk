@@ -1,8 +1,8 @@
 import type { Vec2 } from '../../../geo'
 import { terrain, type Kit } from '../../kit'
 import { furniture } from '../huntingdonFurniture'
-import { footways, islands, markings, roadSurfaces } from '../huntingdonRoad'
-import { along, gardenWall, pave, shrub } from '../placeParts'
+import { footways, islands, lifted, markings, roadSurfaces } from '../huntingdonRoad'
+import { along, gardenWall, shrub } from '../placeParts'
 import type { Place } from '../placePainters'
 import { sapling, strip, thicket } from '../ruralParts'
 import {
@@ -27,14 +27,15 @@ import {
 } from './plans/huntingdon'
 
 // Huntingdon Road at Thornton Road, from the fork by the filling station to
-// the drive before Eddington Avenue. Kerb lines come from the Environment
-// Agency's 1 m terrain and boundaries, stops and the cycle track from
-// OpenStreetMap, both read in December 2026. Lanes, paint, wands, walls and
-// fences follow CycleStreets 227877 to 227879 (12 April 2026) and 107235 to
-// 107238 (6 April 2019). The corner hedge follows Geograph 3536629 (29 June
-// 2013) and the exchange opening 5151517 (3 June 2016). The refuge was last
-// seen in 2019. Its position, the lamps, the wand spacing, the shed, the stop
-// island and the hedges and fence of the south-west side are estimates.
+// the drive before Eddington Avenue. huntingdonJunction draws the road beyond.
+// Kerb lines come from the Environment Agency's 1 m terrain and boundaries,
+// stops and the cycle track from OpenStreetMap, both read in December 2026.
+// Lanes, paint, wands, walls and fences follow CycleStreets 227877 to 227879
+// (12 April 2026) and 107235 to 107238 (6 April 2019). The corner hedge
+// follows Geograph 3536629 (29 June 2013) and the exchange opening 5151517
+// (3 June 2016). The refuge was last seen in 2019. Its position, the lamps,
+// the wand spacing, the shed, the stop island and the hedges and fence of the
+// south-west side are estimates.
 
 const copper = ['#c0687a', '#a4566a', '#cc7a7c', '#925064'],
   copperCore = ['#96685c', '#895d54', '#a07264']
@@ -175,8 +176,6 @@ function* southSide(k: Kit) {
   ])
     sapling(k, ...on(s, o), height, crown, copper)
   yield
-  // Shared path to Eddington, opening from the footway
-  pave(k, [on(204.5, 5.7), on(221.5, 5.7), on(226, 6), ...[...railing].reverse()], -0.03, 'asphalt:#aaa197')
   estateRail(k, railing)
   estateRail(k, pathRailing)
   // The young hedge stands behind the railing.
@@ -187,19 +186,6 @@ function* southSide(k: Kit) {
     tints: ['#d3e08f', '#bfd27c', '#e0e6a0'],
   })
   yield
-}
-
-/**
- * Three mapped side roads end on the axis of this one. A few millimetres of
- * lift keep its surfaces above theirs.
- */
-function* lifted(k: Kit, parts: Generator<void>) {
-  for (let done = false; !done; ) {
-    k.at(0, 0.006, 0, 0, () => {
-      done = !!parts.next().done
-    })
-    yield
-  }
 }
 
 const place: Place = {

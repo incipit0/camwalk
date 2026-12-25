@@ -5,6 +5,8 @@ import type { PlacePlan } from '../../places'
 export default {
   bounds: [-1933, -1337, -1817, -1145],
   ways: ['w4195877', 'w192628476'],
+  // Soft verges in the photographs of 2008 to 2024.
+  unraised: ['w4195877'],
   // Positions and heights from the 2019 lidar, moved 2 m west to match the
   // mapped outlines. Crowns beside the lane are widened to their summer spread.
   trees: [

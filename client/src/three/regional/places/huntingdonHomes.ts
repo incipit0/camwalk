@@ -12,7 +12,6 @@ import {
   splitSlope,
   timberedHouse,
 } from '../huntingdonSetBackHomes'
-import { hedgeEnds } from '../madingleyRoad'
 import type { Place } from '../placePainters'
 import { pave, shrub } from '../placeParts'
 import { thicket } from '../ruralParts'
@@ -151,9 +150,7 @@ const place: Place = {
   *paint(k) {
     yield* paving(k)
     thicket(k, tallHedge, 0.8, 2.15, clipped)
-    hedgeEnds(k, tallHedge, 0.8, 2.15, 0.45)
     thicket(k, roadHedge, 0.85, 1.65, clipped)
-    hedgeEnds(k, roadHedge, 0.85, 1.65, 0.45)
     for (const line of lowHedges) thicket(k, line, 0.5, 0.85, { ...clipped, size: 0.32 })
     yield
     thicket(k, laurel, 0.95, 1.95, {
@@ -163,7 +160,6 @@ const place: Place = {
       core: clipped.core,
       tints: ['#c9d79c', '#b3c886', '#dce3a5', '#9fb87a'],
     })
-    hedgeEnds(k, laurel, 0.95, 1.95)
     yield
     for (const [[x, z], size, tint] of shrubs) shrub(k, x, z, size, tint)
     yield

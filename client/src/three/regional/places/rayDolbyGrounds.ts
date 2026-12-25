@@ -1,10 +1,25 @@
 import { ShapeUtils, Vector2 } from 'three'
-import { terrainHeight } from '@camwalk/shared'
 import { foundationLevel } from '../../foundations'
 import { rigid, terrain, type Kit } from '../../kit'
 import { cycleStand, sheet, type P3 } from '../placeParts'
 import type { Place } from '../placePainters'
-import { dolbySite, grid, piazza, tint, toMap, type UV } from '../rayDolbyPlan'
+import {
+  bank,
+  deckSteps,
+  gardenSteps,
+  groundAt,
+  halfway as landing,
+  handrails,
+  lowerRamp,
+  piazza,
+  riser,
+  stair,
+  stairFoot,
+  upperRamp,
+  type UV,
+} from '../rayDolbyDecks'
+import { dolbySite, grid, tint } from '../rayDolbyPlan'
+import { columns } from './plans/rayDolbyGrounds'
 import { soffit } from '../rayDolbyParts'
 import { bush, featherGrass, lavender, leaves } from '../rayDolbyPlants'
 
@@ -16,13 +31,14 @@ import { bush, featherGrass, lavender, leaves } from '../rayDolbyPlants'
 // Geograph 7706197 (Hugh Venables, 7 February 2024).
 //
 // Estimates: wall and step heights, ramp gradient, plant species, rack
-// positions, the north-east garden planting and the sizes of new trees. The
-// 2019 terrain dips up to 1.6 m under the north end of the deck, so the deck keeps
-// its own level and the garden and passage below it follow the ground.
+// positions, seats beside the rooflights, walls below the deck steps, the north-east
+// garden planting and the sizes of new trees. The 2019 terrain dips up to 1.6 m under
+// the north end of the deck, so the deck keeps its own level and the garden and
+// passage below it follow the ground.
 
 const level = foundationLevel(dolbySite)
 const deck = piazza.level - level
-const ground = (u: number, v: number) => terrainHeight(...toMap([u, v])) - level
+const ground = (u: number, v: number) => groundAt(u, v) - level
 const mix = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t))
 
 const buff = 'plaster:#e3d8c2',
@@ -140,48 +156,49 @@ function flight(
       axis === 'u'
         ? block(k, Math.min(p, q), Math.max(p, q), left, right, y0, y1, finish)
         : block(k, left, right, Math.min(p, q), Math.max(p, q), y0, y1, finish)
-    box(a, b, y - rise - 0.06, y, tread)
+    // The ground can fall away along the first step.
+    box(a, b, y - rise - (i ? 0.06 : 0.16), y, tread)
     box(a - Math.sign(go) * 0.012, a + go * 0.16, y - 0.045, y + 0.006, 'plaster:#a3a099')
   }
 }
 
-const stair = { from: -56, landing: [-53.4, -51.9], to: -47.65, west: 18.2, split: 12.1, east: 6.4 }
-const foot = ground(stair.from, 13)
-const riser = (deck - foot) / 21
-const halfway = foot + 8 * riser
+const foot = stairFoot - level,
+  halfway = landing - level,
+  turning = piazza.turn - level,
+  under = piazza.soffit - level
 
 function piazzaDeck(k: Kit) {
   const [s, n] = [-47.65, -0.04],
     [e, w] = [6, 18.5],
-    gap = { s: -18.5, n: -16.2, w: 9.3 }
+    gap = { s: deckSteps.south, n: deckSteps.north, w: deckSteps.to }
   for (const [a, b, c, d] of [
     [s, gap.s, e, w],
     [gap.s, gap.n, gap.w, w],
     [gap.n, n, e, w],
   ]) {
-    block(k, a, b, c, d, deck - 0.62, deck - 0.03, white)
+    block(k, a, b, c, d, under, deck - 0.03, white)
     soffit(
       k,
       rect(a, b, c, d)
         .reverse()
-        .map(([u, v]): P3 => [u, deck - 0.626, -v])
+        .map(([u, v]): P3 => [u, under - 0.006, -v])
     )
     top(
       k,
       rect(a, b, c, d).map(([u, v]): P => [u, v, deck]),
       slab
     )
-    // Joints between the large pale slabs.
-    const lines = (from: number, to: number) =>
-      Array.from({ length: Math.ceil((to - from) / 1.2 - 0.05) - 1 }, (_, i) => from + (i + 1) * 1.2)
+    // Joints between the large pale slabs run on past the steps.
+    const lines = (origin: number, from: number, to: number) =>
+      Array.from({ length: 40 }, (_, i) => origin + i * 1.2).filter((t) => t > from + 0.05 && t < to - 0.05)
     const line = (ring: UV[]) =>
       top(
         k,
         ring.map(([u, v]): P => [u, v, deck + 0.007]),
         'plaster:#b5b0a5'
       )
-    for (const u of lines(a, b)) line(rect(u - 0.012, u + 0.012, c, d))
-    for (const v of lines(c, d)) line(rect(a, b, v - 0.012, v + 0.012))
+    for (const u of lines(s, a, b)) line(rect(u - 0.012, u + 0.012, c, d))
+    for (const v of lines(e, c, d)) line(rect(a, b, v - 0.012, v + 0.012))
   }
   glazedRail(k, [n, w - 0.1, deck], [s, w - 0.1, deck])
   glazedRail(k, [-42.5, e + 0.1, deck], [gap.s, e + 0.1, deck])
@@ -217,7 +234,7 @@ function piazzaDeck(k: Kit) {
       block(k, u + t * long - 0.05, u + t * long + 0.05, v - 0.2, v + 0.22, deck, deck + 0.4, iron)
   }
   for (const u of [-40.2, -36, -27, -23]) bench(u, 7.1)
-  bench(-34.3, 8.1, 2.6)
+  bench(-36, 8.1, 2.6)
   bench(-10.5, 8.1, 2.6)
 
   // Planter, with grasses and evergreens.
@@ -291,7 +308,7 @@ function grandStair(k: Kit) {
     )
     glazedRail(k, [b, west + 0.1, h + 0.12], [a, west + 0.1, y + 0.12])
     // Two free standing handrails.
-    for (const v of [split + 0.25, 15.3]) {
+    for (const v of handrails) {
       k.rod(a, y + 0.95, -v, b, h + 0.95, -v, 0.024, steel, 6)
       k.rod(a, y + 0.7, -v, b, h + 0.7, -v, 0.018, steel, 6)
       const posts = Math.max(1, Math.round((b - a) / 1.4))
@@ -353,13 +370,9 @@ function grandStair(k: Kit) {
 }
 
 // The bank. Two beds climb beside a ramp that turns back on itself.
-const bank = { south: -56.4, turn: -20.8, end: -16.3, north: -12.4, front: -3.95 }
 const kerb = ground(-40, -4.4) + 0.62
-/** First leg of the ramp, from The Green to the turn. */
-const lower = (u: number) =>
-  mix(ground(bank.south, -0.5) + 0.02, 2.1, (u - bank.south) / (bank.turn - bank.south))
-/** Second leg, back up to the deck. */
-const upper = (u: number) => mix(deck, 2.1, (u + 42.6) / (bank.turn + 42.6))
+const lower = (u: number) => lowerRamp(u) - level
+const upper = (u: number) => upperRamp(u) - level
 const outerTop = (u: number) => Math.max(kerb, lower(u) + 0.12)
 const innerTop = (u: number) => lower(u) + 0.72
 const backTop = (u: number) =>
@@ -493,10 +506,10 @@ function plantedBank(k: Kit) {
   top(
     k,
     [
-      [turn, 0.5, 2.1],
-      [end + 0.02, 0.5, 2.1],
-      [end + 0.02, 6, 2.1],
-      [turn, 6, 2.1],
+      [turn, 0.5, turning],
+      [end + 0.02, 0.5, turning],
+      [end + 0.02, 6, turning],
+      [turn, 6, turning],
     ],
     pale
   )
@@ -542,32 +555,65 @@ function plantedBank(k: Kit) {
     block(k, u - 0.16, u + 0.16, 0.5, 0.56, lower(u) + 0.3, lower(u) + 0.46, 'metal:#8a8d8d')
     block(k, u - 0.12, u + 0.12, 0.49, 0.5, lower(u) + 0.32, lower(u) + 0.36, '!#ffe9c4')
   }
-  k.rod(south + 0.3, lower(south) + 0.95, -0.4, turn, 3.05, -0.4, 0.022, steel, 6)
+  k.rod(south + 0.3, lower(south) + 0.95, -0.4, turn, turning + 0.95, -0.4, 0.022, steel, 6)
   for (let u = south + 0.3; u <= turn; u += 3.51)
     k.rod(u, lower(u), -0.4, u, lower(u) + 0.95, -0.4, 0.018, steel, 6)
 
   // Up from the garden to the turn, then on to the deck.
-  flight(k, 'u', [north - 0.05, end], [1.87, 5.8], [ground(-12, 4), 2.1], 14)
-  block(k, end, north, 5.8, 6, -0.8, 2.3, white)
-  flight(k, 'v', [5.9, 9.3], [-18.5, -16.2], [2.1, deck], 10)
-  glazedRail(k, [end, 5.9, 2.2], [north, 5.9, 0.1])
-  k.rod(end, 3.05, -2.05, north, ground(-12, 2) + 0.95, -2.05, 0.022, steel, 6)
+  const { from, to, east, west } = gardenSteps
+  flight(k, 'u', [from, to], [east, west], [ground(-12, 4), turning], 14)
+  // A white string wall closes the west side of the lower flight, with glass above.
+  const [high, low] = [turning + 0.12, ground(-12, 6) + 0.12]
+  for (const v of [5.8, 6])
+    side(
+      k,
+      [
+        [end, v, -0.8],
+        [north, v, -0.8],
+        [north, v, low],
+        [end, v, high],
+      ],
+      white
+    )
+  top(
+    k,
+    [
+      [end, 5.8, high],
+      [north, 5.8, low],
+      [north, 6, low],
+      [end, 6, high],
+    ],
+    white
+  )
+  block(k, north - 0.04, north, 5.8, 6, -1.4, low, white)
+  flight(k, 'v', [deckSteps.from, deckSteps.to], [deckSteps.south, deckSteps.north], [turning, deck], 10)
+  glazedRail(k, [end, 5.9, high], [north, 5.9, low])
+  k.rod(end, turning + 0.95, -2.05, north, ground(-12, 2) + 0.95, -2.05, 0.022, steel, 6)
 }
 
-function planting(k: Kit) {
-  let seed = 1
-  for (let u = -55.9; u < -12.8; u += 0.72)
-    for (let v = -3.4; v < (u > bank.end + 0.3 ? 1.4 : -1.5); v += 0.7) {
-      seed = (seed * 37 + 11) % 997
-      if (seed % 9 === 0 || (u > bank.end - 0.4 && u < bank.end + 0.5)) continue
-      plant(k, u + ((seed % 5) - 2) * 0.07, v + ((seed % 7) - 3) * 0.05, outerBed(u, v), seed)
-    }
-  for (let u = -55.8; u < bank.turn - 0.2; u += 0.74)
-    for (let v = 1.15; v < (u < -45.3 ? 5.5 : 3.5); v += 0.72) {
-      seed = (seed * 37 + 11) % 997
-      if (seed % 9 === 0) continue
-      plant(k, u + ((seed % 5) - 2) * 0.07, v + ((seed % 7) - 3) * 0.05, innerBed(u, v), seed)
-    }
+function* planting(k: Kit) {
+  let seed = 1,
+    row = 0
+  for (let u = -55.9; u < -12.8; u += 0.72) {
+    onDeck(k, () => {
+      for (let v = -3.4; v < (u > bank.end + 0.3 ? 1.4 : -1.5); v += 0.7) {
+        seed = (seed * 37 + 11) % 997
+        if (seed % 9 === 0 || (u > bank.end - 0.4 && u < bank.end + 0.5)) continue
+        plant(k, u + ((seed % 5) - 2) * 0.07, v + ((seed % 7) - 3) * 0.05, outerBed(u, v), seed)
+      }
+    })
+    if (++row % 15 === 0) yield
+  }
+  for (let u = -55.8; u < bank.turn - 0.2; u += 0.74) {
+    onDeck(k, () => {
+      for (let v = 1.15; v < (u < -45.3 ? 5.5 : 3.5); v += 0.72) {
+        seed = (seed * 37 + 11) % 997
+        if (seed % 9 === 0) continue
+        plant(k, u + ((seed % 5) - 2) * 0.07, v + ((seed % 7) - 3) * 0.05, innerBed(u, v), seed)
+      }
+    })
+    if (++row % 15 === 0) yield
+  }
 }
 
 /** A light bicycle outline for the shade of the store. */
@@ -610,25 +656,15 @@ function parkedBike(k: Kit, u: number, v: number, paint: string) {
 function cycleStore(k: Kit) {
   rigid(k, level, () =>
     grid(k, () => {
-      const head = deck - 0.6
-      block(k, -47.4, -16.4, 6.02, 6.25, -1.4, head, 'plaster:#d9d2c2')
+      const head = under + 0.02
+      block(k, -47.4, deckSteps.south, 6.02, 6.25, -1.4, head, 'plaster:#d9d2c2')
+      block(k, deckSteps.south, -16.4, 6.02, 6.25, -1.4, turning - 0.1, 'plaster:#d9d2c2')
       block(k, -47.45, -47.2, 6.2, 18.2, -0.6, head, 'plaster:#d9d2c2')
-      block(k, -16.65, -16.4, 6.2, 11.5, -1.6, head, buff)
-      for (const [u, v] of [
-        [-38.2, 17.2],
-        [-31, 17.2],
-        [-23.8, 17.2],
-        [-17.1, 17.2],
-        [-38.2, 11.4],
-        [-31, 11.4],
-        [-10.2, 16.85],
-        [-3.9, 16.85],
-        [-10.2, 11.4],
-        [-3.9, 11.4],
-        [-10.2, 6.35],
-        [-3.9, 6.35],
-      ])
-        block(k, u - 0.2, u + 0.2, v - 0.2, v + 0.2, ground(u, v) - 0.2, head, buff)
+      // Walls below the edges of the deck around the steps, which stand on solid ground.
+      block(k, -18.75, deckSteps.south, 6.2, 9.52, -1.4, head, buff)
+      block(k, -18.75, -15.9, 9.32, 9.52, -1.6, head, buff)
+      block(k, -16.18, -15.9, 6.05, 11.5, -1.6, head, buff)
+      for (const [u, v] of columns) block(k, u - 0.2, u + 0.2, v - 0.2, v + 0.2, ground(u, v) - 0.2, head, buff)
       for (const [u, v] of [
         [-41, 14],
         [-34.5, 14],
@@ -693,10 +729,11 @@ function evergreens(k: Kit, u0: number, u1: number, v0: number, v1: number, step
 
 function gardens(k: Kit) {
   // Pocket garden, running under the deck and the open corner to the glass link.
+  // It tucks under the first step.
   drape(
     k,
     [
-      [-12.4, -4.35],
+      [-12.75, -4.35],
       [0, -4.35],
       [0, 0],
       [4.6, 0],
@@ -706,8 +743,8 @@ function gardens(k: Kit) {
       [-56, 21.25],
       [-56, 18.35],
       [-47.3, 18.35],
-      [-47.3, 6.1],
-      [-12.4, 6.1],
+      [-47.3, 5.9],
+      [-12.75, 5.9],
     ],
     -0.033,
     'flags:#c9c3b6'
@@ -717,7 +754,8 @@ function gardens(k: Kit) {
   // The 2019 ground falls away below the lobby wall. Carry its foot down to the paving.
   onDeck(k, () => block(k, 4.22, 4.4, 0.6, 21.68, -2.3, -0.9, white))
   for (const [u0, u1, v0, v1] of [
-    [-11.6, -7.2, -3.5, 4.4],
+    [-11.6, -7.2, -3.5, 1.2],
+    [-10.7, -7.2, 1.2, 4.4],
     [-4.2, -1.4, -3.2, 4],
   ]) {
     drape(k, rect(u0, u1, v0, v1), 0.01, bark)
@@ -866,7 +904,7 @@ const place: Place = {
     yield
     onDeck(k, plantedBank)
     yield
-    onDeck(k, planting)
+    yield* planting(k)
     yield
     cycleStore(k)
     yield

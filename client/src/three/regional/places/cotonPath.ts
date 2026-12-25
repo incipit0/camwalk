@@ -238,13 +238,6 @@ const place: Place = {
       young(k, ...across(x, r), height, crown)
     young(k, -1847.5, -440, 6.4, 4.6)
     young(k, -1735, -416.5, 5.1, 3.8)
-    // Trees north of the hedge, by the way in to the old laboratory.
-    for (const [x, z, height, crown] of [
-      [-1744.5, -476, 6.4, 4],
-      [-1738, -480.5, 6.7, 3.8],
-      [-1732, -479.5, 6.5, 4],
-    ])
-      sapling(k, x, z, height, crown)
   },
 }
 export default place

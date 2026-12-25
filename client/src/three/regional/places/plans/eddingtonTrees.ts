@@ -24,7 +24,7 @@ export const boards: Vec2[] = [
   [-1812.8, -2115.2],
 ]
 /** Low trees that close the gaps under the tall crowns. */
-export const under: Tree[] = [
+const under: Tree[] = [
   [-1900.6, -1993.6, 8.9, 6],
   [-1898.4, -2011.4, 8, 6],
   [-1889.6, -2017.8, 8.1, 5.6],
@@ -66,9 +66,8 @@ const row = ([x, z]: Vec2, count: number) =>
   )
 
 // Crowns come from 1 m lidar of about 2019, moved 1.3 m west to match the map.
-// The avenue trees were planted in 2015 and have about 3 m of growth added. The
-// shared tree starts its branches at 5 m, so the painter draws the low ones.
-export const young: Tree[] = [
+// The avenue trees were planted in 2015 and have about 3 m of growth added.
+const young: Tree[] = [
   // Between the road and the tracks, from Five Acres to the junction.
   [-1880.7, -1951.1, 9, 4.6],
   [-1876.7, -1956.6, 8, 4],
@@ -106,21 +105,10 @@ export const young: Tree[] = [
   [-1743.2, -2094.9, 6.2, 3.2],
   [-1721.7, -2101.1, 7.4, 4.2],
 ]
-const stem = ([x, z]: Tree): [string, [Vec2, Vec2, Vec2, Vec2], number] => [
-  'stem-' + x + '-' + z,
-  [
-    [x - 0.15, z - 0.15],
-    [x - 0.15, z + 0.15],
-    [x + 0.15, z + 0.15],
-    [x + 0.15, z - 0.15],
-  ],
-  2.5,
-]
-
 // Close stems of the old belt were merged and their crowns widened. No species
 // is recorded, but the tall narrow ones look like poplars in the photographs.
 export default {
-  bounds: [-1948, -2143, -1720, -1870],
+  bounds: [-1901, -2143, -1771, -1984],
   trees: [
     [-1910.9, -1985.6, 12.7, 6.5],
     [-1899.2, -1997.4, 12.9, 11],
@@ -175,10 +163,11 @@ export default {
     [-1799.4, -2136.4, 14.6, 9],
     [-1804.2, -2129.6, 10.4, 7],
     [-1788.6, -2143.9, 11.6, 5.8],
+    ...under,
+    ...young,
   ],
   walls: [
     ['edge', edge, 2.4, 3.6],
     ['boards', boards, 0.14, 1.8],
   ],
-  solids: [...young, ...under].map(stem),
 } satisfies PlacePlan

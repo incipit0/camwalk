@@ -142,8 +142,12 @@ const upright = (
 export default {
   bounds: [-1926, -496, -1728, -414],
   ways: ['w1215537393'],
-  // Taller trees that stand out of the hedge.
   trees: [
+    // North of the hedge, by the way in to the old laboratory.
+    [-1744.5, -476, 6.4, 4],
+    [-1738, -480.5, 6.7, 3.8],
+    [-1732, -479.5, 6.5, 4],
+    // Taller trees that stand out of the hedge.
     [-1883.2, -486.4, 6.6, 5],
     [-1866, -484.2, 6.2, 4.6],
     [-1828.6, -479.7, 7.6, 6.4, 'Quercus'],

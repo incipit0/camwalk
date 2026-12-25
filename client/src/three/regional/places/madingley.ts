@@ -8,16 +8,14 @@ import {
   between,
   blisters,
   dropped,
-  hedgeEnds,
-  kerb,
-  kerbTop,
+  kerb as stone,
   landing,
-  lip,
+  lip as rise,
+  low,
   paint,
   pairs,
   part,
   patch,
-  project,
   road,
   seg,
   stationsOf,
@@ -157,6 +155,14 @@ const pathAxis: Vec2[] = pairs([
 const pathWest: Vec2[] = pairs([-1963, -1039.8, -1955.3, -1038.9, -1918.5, -1034.2, -1909.6, -1031.75])
 
 const reversed = (line: Vec2[]) => [...line].reverse()
+// The paths are mapped on their own, away from the kerbs, so no pavement is
+// raised here. Each kerb stands 4 cm above the road, with the ground behind it
+// 2 cm lower.
+const kerb = (k: Kit, edge: Edge, side: 1 | -1, closed?: boolean) => stone(k, low(edge, 0.55), side, closed)
+const lip = (k: Kit, edge: Edge, ...rest: [side: 1 | -1, out: number, back: number, finish: string]) =>
+  rise(k, low(edge, 0.33), ...rest)
+/** Turf below every path, but above the verges that Conduit Head Road brings to the corner. */
+const bank = -0.0183
 
 function* surfaces(k: Kit) {
   // Both carriageways and every mouth share one surface. Crossing ways from
@@ -178,13 +184,13 @@ function* surfaces(k: Kit) {
   yield
   terrain(k, () => {
     // Dip under the neighbouring surfaces at the ends of the stretch.
-    for (const [x, z, X, Z, depth] of [
-      [-1964.5, -1027.95, -1963.1, -1035.85, -0.022],
-      [-1722.1, -975.6, -1723.3, -967.6, -0.022],
-      [-1724.3, -965.2, -1724.5, -957.2, -0.022],
-      [-1762.05, -936.5, -1773.5, -936, -0.036],
+    for (const [x, z, X, Z] of [
+      [-1964.5, -1027.95, -1963.1, -1035.85],
+      [-1722.1, -975.6, -1723.3, -967.6],
+      [-1724.3, -965.2, -1724.5, -957.2],
+      [-1762.05, -936.5, -1773.5, -936],
     ])
-      strip(k, seg(x, z, X, Z), -1.2, 0, depth, road, tar)
+      strip(k, seg(x, z, X, Z), -1.2, 0, -0.02, road, tar)
     // Trenches and patches, longer than they are wide
     for (const [a, b, r, w] of [
       [[-1885, -1013.2], [-1862, -1005.6], 0, 0.6],
@@ -210,17 +216,17 @@ function* edges(k: Kit) {
   verge.lift[verge.lift.length - 1] = northKerb.lift[0] = 0
   terrain(k, () => {
     kerb(k, verge, -1)
-    lip(k, verge, -1, 0.45, -0.018, turf)
+    lip(k, verge, -1, 0.45, bank, turf)
     kerb(k, northKerb, -1)
-    lip(k, northKerb, -1, 0.42, -0.018, turf)
+    lip(k, northKerb, -1, 0.42, bank, turf)
   })
   // The bank between the north kerb and the path, then a margin behind it.
   const back = beside(northEast),
     west = beside(north)
-  pave(k, [...northEast.map((_, i) => back(i, -0.4)), ...reversed(pathAxis)], -0.02, turf)
-  pave(k, [...north.map((_, i) => west(i, -0.43)), ...reversed(pathWest)], -0.02, turf)
+  pave(k, [...northEast.map((_, i) => back(i, -0.4)), ...reversed(pathAxis)], bank, turf)
+  pave(k, [...north.map((_, i) => west(i, -0.43)), ...reversed(pathWest)], bank, turf)
   terrain(k, () => {
-    for (const line of [pathAxis, pathWest]) strip(k, line, -2.2, 0, -0.085, -0.02, turf)
+    for (const line of [pathAxis, pathWest]) strip(k, line, -2.2, 0, -0.05, bank, turf)
   })
   yield
   terrain(k, () => {
@@ -293,14 +299,14 @@ function* medians(k: Kit) {
       const [u, v] = ring[(j + 1) % ring.length]
       return s + x * v - u * z
     }, 0)
-    pave(k, ring, kerbTop - 0.009, i < 2 ? slabs : 'pavement:#b5ada0')
+    pave(k, ring, 0.018, i < 2 ? slabs : 'pavement:#b5ada0')
     terrain(k, () => kerb(k, { line: ring, lift: ring.map(() => 1) }, area > 0 ? 1 : -1, true))
     yield
   }
   // Weeds in the joints of the unused slabs
   for (let i = 0; i < 90; i++) {
     const x = -1893 + (i / 90) * 116,
-      [a, b] = [span(median.slice(0, 16), x), span(median.slice(16), x)]
+      [a, b] = [span(median.slice(0, 22), x), span(median.slice(22), x)]
     const z = a + (b - a) * (0.07 + (((i * 5) % 9) / 9) * 0.9)
     tuft(k, x, z, 0.16 + ((i * 3) % 5) * 0.035, ['#8b9557', '#75803f', '#9a9a63'][i % 3])
   }
@@ -520,7 +526,7 @@ const place: Place = {
       for (const p of giveWays) giveWay(k, ...p)
       for (const p of stops) busStop(k, ...p)
       // Bus boarding pad across the north verge
-      strip(k, seg(-1839.5, -1002.5, -1833, -1000.7), -1.6, -0.1, 0.004, 0.05, tar)
+      strip(k, seg(-1839.5, -1002.5, -1833, -1000.7), -1.6, -0.1, 0.004, 0.018, tar)
       const [field, island] = boards
       board(k, [field[0], field[1]], field[2], {
         w: 1.9,
@@ -568,7 +574,6 @@ const place: Place = {
         thicket(k, run, depth, height, { core: shaded, rough: 0.05, sprays: 8, size: 0.45 })
       else if (name === 'wild-belt') thicket(k, run, depth, height, { core: shaded, sprays: 4.5, size: 0.8 })
       else thicket(k, run, depth, height, { sprays: /garden|corner/.test(name) ? 8 : 6, size: 0.8 })
-      hedgeEnds(k, run, depth, height, name.startsWith('clipped') ? 0.45 : 0.75)
       yield
     }
     along(k, paddock, 1.8, (size, _, last) => {

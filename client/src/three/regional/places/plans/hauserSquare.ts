@@ -48,7 +48,11 @@ export const benches: Vec2[] = [
   centre(14.6, 8.4),
   centre(20.2, 9.4),
 ]
-/** Raised walk outside the cafe glass, level with its floor while the square falls away. */
+/**
+ * Raised walk outside the cafe glass, level with its floor while the square falls away.
+ * It stays closed. At 1.02 m it is narrower than a step of the routing grid, so a
+ * walker who landed there would find no route, and it ends at a rail.
+ */
 export const walk = { from: 7.4, to: 36.4, inner: 10.04, outer: 9.02, level: 11.76 }
 /** The rail over the pond, from the raised walk to the head of the ramp. */
 export const brink: Vec2[] = [broers(7.4, 9.06), [-1870.45, -519.85]]

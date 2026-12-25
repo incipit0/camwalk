@@ -373,11 +373,8 @@ export const lamps: [s: number, r: number, turn: number][] = [
   [110.4, 58.8, 2],
 ]
 
-/**
- * Young street and garden trees under 7 m: along, right, height, crown. The
- * shared trees carry their leaves above 5 m, so the painter draws these low ones.
- */
-export const uprights: [s: number, r: number, height: number, crown: number][] = [
+/** Young street trees of a narrow upright form: along, right, height, crown. */
+const uprights: [s: number, r: number, height: number, crown: number][] = [
   [17.45, 5.1, 5, 1.6],
   [27.05, 5.6, 6.2, 1.8],
   [61.75, 5.4, 5.4, 1.8],
@@ -385,7 +382,8 @@ export const uprights: [s: number, r: number, height: number, crown: number][] =
   [38.25, -5.05, 6.8, 1.9],
   [66.5, -5.4, 4.6, 1.7],
 ]
-export const saplings: [s: number, r: number, height: number, crown: number][] = [
+/** Young garden trees. */
+const saplings: [s: number, r: number, height: number, crown: number][] = [
   [8.9, 29.3, 5.2, 2.8],
   [14.5, 29.6, 5.2, 3.2],
   [34.6, 30.6, 3.6, 2.6],
@@ -453,7 +451,8 @@ export const scrub: [height: number, depth: number, ...line: Vec2[]][] = [
   [2.6, 2.4, [104.6, 94], [114, 93.2]],
 ]
 
-const belt: [s: number, r: number, height: number, crown: number, genus?: string][] = [
+type Tree = [x: number, z: number, height: number, crown: number, genus?: string]
+const belt: [s: number, r: number, height: number, crown: number][] = [
   [-17.2, 92.4, 10.1, 5],
   [-9, 94.4, 7.6, 3.8],
   [-3.6, 91.2, 8.9, 4.4],
@@ -463,7 +462,9 @@ const belt: [s: number, r: number, height: number, crown: number, genus?: string
   [35, 91.2, 10.2, 5.2],
   [51.8, 94.4, 10.6, 5.6],
   [72.6, 104, 7.4, 4],
-  [79, 105.4, 8, 5.4],
+  // The next two are mapped, so they match those points.
+  [77.3, 105.5, 8, 5.4],
+  [74.7, 94.6, 5.4, 4.6],
   [102, 94.4, 12.4, 5.6],
   [118.6, 89.4, 12.7, 8.4],
   [122, 95.6, 9.6, 5.4],
@@ -512,7 +513,11 @@ export default {
     'w1369947964',
     'w486142412',
   ],
-  trees: belt.map(([s, r, ...size]) => [...at(s, r), ...size]),
+  trees: [
+    ...belt.map(([s, r, height, crown]): Tree => [...at(s, r), height, crown]),
+    ...uprights.map(([s, r, height, crown]): Tree => [...at(s, r), height, crown, 'Carpinus']),
+    ...saplings.map(([s, r, height, crown]): Tree => [...at(s, r), height, crown]),
+  ],
   walls: [
     ...hedges.map(([height, depth, , ...line], i) => ['hedge-' + i, path(line), depth, height] as const),
     ...[...boards, ...divisions].map((line, i) => ['fence-' + i, path(line), 0.16, 1.8] as const),
@@ -535,11 +540,6 @@ export default {
       'lamp-' + i,
       block(s - 0.09, s + 0.09, r - 0.09, r + 0.09),
       6,
-    ]),
-    ...[...uprights, ...saplings].map(([s, r], i): [string, Four, number] => [
-      'stem-' + i,
-      block(s - 0.14, s + 0.14, r - 0.14, r + 0.14),
-      3,
     ]),
   ],
 } satisfies PlacePlan

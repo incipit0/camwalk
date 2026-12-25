@@ -78,7 +78,7 @@ export const bars: Vec2 = [-1807.6, -2002.4]
 
 // Crowns of 2 m and more in lidar of about 2019, moved 1.3 m west, with about
 // 3 m of growth. The points between them in both young woods are estimates.
-export const young: Tree[] = [
+const young: Tree[] = [
   // Beside the roads and paths.
   [-1781.4, -1870.6, 6.6, 3.6],
   [-1804.4, -1999.4, 6.4, 3.8],
@@ -136,7 +136,8 @@ const upright = (name: string, x: number, z: number, half: number, height: numbe
 ]
 
 export default {
-  bounds: [-1895, -2062, -1694, -1786],
+  bounds: [-1895, -2062, -1694, -1792],
+  trees: young,
   ways: [
     'w454542120',
     'w1547981254',
@@ -167,7 +168,6 @@ export default {
     ],
   ],
   solids: [
-    ...young.map(([x, z]) => upright('stem', x, z, 0.15, 2.5)),
     ...benches.map(([x, z]) => upright('bench', x, z, 0.6, 0.8)),
     ...cars.map(([i]): [string, Quad, number] => [
       'car-' + i,

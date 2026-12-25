@@ -9,8 +9,17 @@ const frame = (a: Vec2, b: Vec2) => {
     v = (b[1] - a[1]) / d
   return (s: number, r: number): Vec2 => [a[0] + s * u - r * v, a[1] + s * v + r * u]
 }
-const main = frame([-1883.3, -2570.5], [-1798.1, -2510.1]),
-  mouth = frame([-1853.8, -2549.5], [-1885.7, -2506.2]),
+const straight = frame([-1883.3, -2570.5], [-1798.1, -2510.1])
+/**
+ * The front gardens of St Margaret's Road reach out from the mapped fences to
+ * the surveyed edge, 6.2 m from the road. The road bends away before No. 13.
+ */
+export const main = (s: number, r: number): Vec2 => {
+  const mapped = s < 35 ? 6.85 : 7.7,
+    edge = 6.2 - 0.043 * Math.min(0, s)
+  return straight(s, r < 10 ? 10 - ((10 - r) * (10 - edge)) / (10 - mapped) : r)
+}
+const mouth = frame([-1853.8, -2549.5], [-1885.7, -2506.2]),
   bandon = frame([-1885.7, -2506.2], [-1911.3, -2440.3])
 type At = typeof main
 const line = (at: At, ...flat: number[]) =>
@@ -22,7 +31,7 @@ const block = (at: At, s: number, S: number, r: number, R: number): [Vec2, Vec2,
   at(s, R),
 ]
 /** Low garden trees, from the same survey. */
-export const saplings: [x: number, z: number, height: number, crown: number][] = [
+const saplings: [x: number, z: number, height: number, crown: number][] = [
   [-1886.8, -2542.8, 6.1, 5],
   [-1865.8, -2521.8, 4.8, 5],
   [-1842.2, -2510.2, 4.6, 6.6],
@@ -34,11 +43,10 @@ export const saplings: [x: number, z: number, height: number, crown: number][] =
   [-1771.8, -2468.2, 6.7, 6.4],
 ]
 type Wall = [name: string, line: Vec2[], depth: number, height: number]
-type Solid = [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number]
 
 // The first word of each name tells ../margaretSouth.ts what to draw.
 export default {
-  bounds: [-1904, -2571, -1764, -2439],
+  bounds: [-1904, -2571, -1774, -2439],
   homes: [
     'w172912822',
     'w172912833',
@@ -57,8 +65,9 @@ export default {
     'w171572752',
     'w171572765',
   ],
-  // Survey positions, moved on to the map. Crowns are full widths.
   trees: [
+    ...saplings,
+    // Survey positions, moved on to the map. Crowns are full widths.
     [-1881.2, -2525.2, 15.9, 11.8],
     [-1886.8, -2536.2, 7.1, 4],
     [-1896.8, -2548.2, 8.5, 5.2],
@@ -143,18 +152,6 @@ export default {
   ] satisfies Wall[],
   // Parts of the homes that stand outside their mapped outlines
   solids: [
-    ...saplings.map(
-      ([x, z], i): Solid => [
-        'stem-' + i,
-        [
-          [x - 0.15, z - 0.15],
-          [x + 0.15, z - 0.15],
-          [x + 0.15, z + 0.15],
-          [x - 0.15, z + 0.15],
-        ],
-        3,
-      ]
-    ),
     ['ext-17', block(main, 42.45, 46.4, 13.2, 19.4), 6],
     ['back-17', block(main, 47.9, 55.6, 18.5, 21.2), 3],
     ['garage-21', block(main, 78.6, 81.9, 10.9, 15), 2.7],

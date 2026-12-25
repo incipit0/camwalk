@@ -26,6 +26,7 @@ import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
 import { parkMouth } from './regional/parkStreet'
+import { footWidth } from './regional/roadSection'
 import { packsFor, painters } from './regional/placePainters'
 import { placeHomes, places, placeTrees, placeWays } from './regional/places'
 import { collegeGrounds, collegeSpan, collegeTile, collegeWays } from './regional/stEdmundsGrounds'
@@ -65,7 +66,10 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   const bridge = (!!tags.bridge && tags.bridge !== 'no') || !!regionalDeck(f, index)
   const road = streets.has(tags.highway),
     cycle = tags.highway === 'cycleway'
-  const y = bridge ? 0.031 : rail ? -0.023 : road ? -0.009 : cycle ? -0.017 : -0.021
+  // The outline of a square passes below the paths, drives and steps that
+  // cross it. Two finishes at one height would flicker.
+  const square = tags.highway === 'pedestrian'
+  const y = bridge ? 0.031 : rail ? -0.023 : road ? -0.009 : cycle ? -0.017 : square ? -0.027 : -0.021
   function band(left: number, right: number, height: number, finish: string, t = 0, u = 1) {
     const p = point(t, left, height),
       q = point(t, right, height)
@@ -207,7 +211,7 @@ function frontage(b: Feature, nearby: Span[]) {
         pavement: {
           p: f.points[index],
           q: f.points[index + 1],
-          edge: roadWidth(f) / 2 + localFootway,
+          edge: roadWidth(f) / 2 + footWidth(f),
           sidewalk,
         },
       }

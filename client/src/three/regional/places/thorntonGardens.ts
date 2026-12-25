@@ -22,7 +22,6 @@ import {
   odd,
   origin,
   parties,
-  reach,
   returns,
   shrubs,
   yaw,
@@ -30,27 +29,22 @@ import {
   type Garage,
 } from './plans/thorntonGardens'
 
-// Front gardens, drives and road edge of 52 to 86 and 67 to 83 Thornton Road.
+// Front gardens and drives of 52 to 86 and 67 to 83 Thornton Road. They begin at
+// the back of the footway, 6.2 m from the axis. ./thorntonVerges.ts draws the road edge.
 // Openings, hedge heights, garages, trees: Environment Agency 1 m lidar, read 25 December 2026.
-// Verge, asphalt footway and clipped hedges at the south end of the road, 29 June 2013:
+// Clipped hedges at the south end of the road, 29 June 2013:
 // https://www.geograph.org.uk/photo/3536629
-// Low walls under hedges, dropped kerbs and lamps in Thornton Close, 1 September 2012:
+// Low walls under hedges and lamps in Thornton Close, 1 September 2012:
 // https://www.geograph.org.uk/photo/3154119
-// Verge, open drives and bright beds on Thornton Road, 10 August 2009:
+// Open drives and bright beds on Thornton Road, 10 August 2009:
 // https://www.geograph.org.uk/photo/1436633
-// No photograph shows these gardens. The road edge follows both ends of the estate.
+// No photograph shows these gardens.
 // Walls, fences, paving, planting, garage finishes and lamp places are estimated.
-// The mapped road is about 60 cm narrower than the real one, so the verge is too.
-const half = 2.95,
-  verge = 0.86,
-  back = 1.48,
-  edge = 5.78
 const tar = 'asphalt:#aaa6a0',
   slabs = 'flags:#cbc4b5',
   gravel = 'aggregate:#bcae93',
   concrete = 'asphalt:#c9c3b6',
-  blocks = 'herringbone:#b99a86',
-  kerb = 'asphalt:#d3d0c8'
+  blocks = 'herringbone:#b99a86'
 const bricks = ['stock:#d8c39c', 'brick:#bf9c8a']
 
 type Leaf = { core: string[]; tints: string[] }
@@ -67,77 +61,6 @@ function strip(k: Kit, s: number, S: number, r: number, R: number, y: number, Y:
   if (r > R) return strip(k, s, S, R, r, Y, y, finish)
   k.tri([s, y, r], [s, Y, R], [S, Y, R], finish)
   k.tri([s, y, r], [S, Y, R], [S, y, r], finish)
-}
-
-// Every place where the verge gives way to a drive.
-const crossings: [side: 1 | -1, spans: Vec2[]][] = [
-  [
-    1,
-    [
-      [223.9, 227.6],
-      [238.2, 241.7],
-      [248.9, 252.6],
-      [261, 268.3],
-      [279.2, 285.6],
-      [298.6, 304.4],
-      [318.4, 323.1],
-      [331.8, 338.8],
-      [341.6, 345],
-      [355.5, 366.2],
-      [376, 383],
-      [391.2, 397],
-    ],
-  ],
-  [
-    -1,
-    [
-      [226.8, 230.3],
-      [240.7, 250.6],
-      [263.4, 270.7],
-      [277.9, 281],
-      [291.5, 294.7],
-      [297.2, 302.2],
-      [312.3, 317.5],
-      [330.6, 339],
-      [345.6, 349],
-      [356.6, 359.7],
-      [366.8, 369.2],
-      [380.4, 386],
-      [391.4, 393.3],
-    ],
-  ],
-]
-function roadside(k: Kit, side: 1 | -1, spans: Vec2[]) {
-  // Lie just above the raised footway of the mapped street.
-  const lift = (q: number) => 0.036 + (0.036 * q) / back
-  const lay = (s: number, S: number, q: number, Q: number, finish: string) =>
-    strip(k, s, S, side * (half + q), side * (half + Q), lift(q), lift(Q), finish)
-  const [first, last] = reach
-  lay(first, last, verge, back, tar)
-  // Fall from the walking height to the level of the drives.
-  strip(k, first, last, side * (half + back), side * (half + back + 0.45), lift(back), -0.004, tar)
-  strip(k, first, last, side * (half + back + 0.45), side * edge, -0.004, -0.004, tar)
-  let from = first
-  for (const [s, S] of [...spans, [last, last]]) {
-    if (s > from) lay(from, s, 0.17, verge, 'grass:#7fa65a')
-    from = S
-    if (s === S) continue
-    lay(s, S, 0.17, verge, tar)
-    lay(s, S, 0, 0.17, kerb)
-    const foot = half - 0.17
-    strip(k, s, S, side * foot, side * half, -0.003, lift(0), kerb)
-    for (const x of [s, S])
-      for (const [a, b] of [
-        [foot, half],
-        [half, foot],
-      ])
-        k.tri(
-          [x, a === half ? lift(0) : -0.008, side * a],
-          [x, b === half ? lift(0) : -0.008, side * b],
-          [x, -0.008, side * half],
-          kerb
-        )
-  }
 }
 
 const lawns: [s: number, S: number, r: number][] = [
@@ -173,12 +96,12 @@ const mown = ['#7ea457', '#86a85c', '#79a055', '#8aa65f', '#809f58']
 
 // Metres along the road, then to its right. Each path ends at a front door.
 const paving: [finish: string, ...outline: Vec2[]][] = [
-  [concrete, [224.2, 5.65], [227.2, 5.65], [226.9, 10.2], [225.75, 12], [225.75, 21], [223.5, 21], [223.5, 12]],
+  [concrete, [224.2, 6.1], [227.2, 6.1], [226.9, 10.2], [225.75, 12], [225.75, 21], [223.5, 21], [223.5, 12]],
   [slabs, [225.8, 10.8], [229.4, 10.8], [229.4, 12.7], [225.8, 12.7]],
   [
     slabs,
-    [238.7, 5.65],
-    [241.3, 5.65],
+    [238.7, 6.1],
+    [241.3, 6.1],
     [241.35, 10.8],
     [242.7, 12.2],
     [242.7, 14],
@@ -190,8 +113,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     gravel,
-    [249.2, 5.65],
-    [252.2, 5.65],
+    [249.2, 6.1],
+    [252.2, 6.1],
     [252.75, 11.95],
     [252.75, 13.8],
     [250.2, 13.8],
@@ -199,13 +122,13 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
     [249.2, 11.95],
   ],
   [slabs, [249.3, 10.6], [249.3, 11.8], [246.5, 11.8], [246.5, 12.6], [244.8, 12.6], [244.8, 10.6]],
-  [tar, [261.4, 5.65], [264.5, 5.65], [265.2, 12], [265.2, 26.3], [263.35, 26.3], [263.35, 12], [261.6, 11.2]],
+  [tar, [261.4, 6.1], [264.5, 6.1], [265.2, 12], [265.2, 26.3], [263.35, 26.3], [263.35, 12], [261.6, 11.2]],
   [slabs, [258.3, 10.7], [261.8, 10.7], [263.4, 11.9], [263.4, 14], [261.7, 14], [261.7, 12.7], [258.3, 12.7]],
-  [blocks, [264.75, 5.65], [268, 5.65], [268, 12.5], [264.75, 12.5]],
+  [blocks, [264.75, 6.1], [268, 6.1], [268, 12.5], [264.75, 12.5]],
   [
     tar,
-    [279.6, 5.65],
-    [285.2, 5.65],
+    [279.6, 6.1],
+    [285.2, 6.1],
     [285, 9.5],
     [283.7, 12.2],
     [283.7, 20.9],
@@ -215,8 +138,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     slabs,
-    [274.15, 5.79],
-    [275.1, 5.79],
+    [274.15, 6.1],
+    [275.1, 6.1],
     [275.1, 9.2],
     [279.7, 9.2],
     [279.7, 12.5],
@@ -227,8 +150,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   [slabs, [283.8, 11], [288, 11], [288, 12.9], [283.8, 12.9]],
   [
     gravel,
-    [299, 5.65],
-    [304.1, 5.65],
+    [299, 6.1],
+    [304.1, 6.1],
     [303.9, 10.5],
     [303.35, 12.9],
     [303.35, 24],
@@ -238,12 +161,12 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [slabs, [295.8, 11], [299.5, 11], [299.5, 12.9], [295.8, 12.9]],
   [slabs, [303.4, 11.7], [306.4, 11.7], [306.4, 13.55], [303.4, 13.55]],
-  [concrete, [318.8, 5.65], [322.8, 5.65], [322.65, 24.2], [319.2, 24.2], [319.2, 12.8], [318.8, 11.5]],
+  [concrete, [318.8, 6.1], [322.8, 6.1], [322.65, 24.2], [319.2, 24.2], [319.2, 12.8], [318.8, 11.5]],
   [slabs, [316.2, 11.7], [319.15, 11.7], [319.15, 13.55], [316.2, 13.55]],
   [
     slabs,
-    [329.05, 5.79],
-    [330.05, 5.79],
+    [329.05, 6.1],
+    [330.05, 6.1],
     [330.05, 10.5],
     [327.1, 10.5],
     [327.1, 12.9],
@@ -253,8 +176,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     blocks,
-    [331.2, 5.65],
-    [339.2, 5.65],
+    [331.2, 6.1],
+    [339.2, 6.1],
     [339.2, 10.9],
     [342.6, 12.4],
     [342.6, 24.2],
@@ -262,12 +185,12 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
     [338.35, 12.9],
     [331.2, 12.9],
   ],
-  [gravel, [341.95, 5.65], [344.65, 5.65], [344.65, 12.8], [341.95, 12.8]],
+  [gravel, [341.95, 6.1], [344.65, 6.1], [344.65, 12.8], [341.95, 12.8]],
   [slabs, [344.6, 9.8], [346.2, 9.8], [346.2, 12.8], [344.6, 12.8]],
   [
     tar,
-    [355.9, 5.65],
-    [359.8, 5.65],
+    [355.9, 6.1],
+    [359.8, 6.1],
     [360, 11.4],
     [362.2, 12.2],
     [362.2, 24],
@@ -278,8 +201,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   [slabs, [355.3, 10.9], [358.5, 10.9], [358.5, 12.8], [355.3, 12.8]],
   [
     gravel,
-    [360.6, 5.65],
-    [367.9, 5.65],
+    [360.6, 6.1],
+    [367.9, 6.1],
     [367.9, 11.7],
     [366.7, 12.4],
     [363.75, 12.4],
@@ -290,8 +213,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     concrete,
-    [376.3, 5.65],
-    [379.3, 5.65],
+    [376.3, 6.1],
+    [379.3, 6.1],
     [379.4, 11.5],
     [380.3, 12.2],
     [380.3, 14],
@@ -301,8 +224,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     slabs,
-    [373.05, 5.79],
-    [374.05, 5.79],
+    [373.05, 6.1],
+    [374.05, 6.1],
     [374.05, 9.2],
     [376.6, 9.2],
     [376.6, 12.4],
@@ -312,8 +235,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     slabs,
-    [380.05, 5.65],
-    [382.65, 5.65],
+    [380.05, 6.1],
+    [382.65, 6.1],
     [382.65, 10.6],
     [384.8, 10.6],
     [384.8, 12.5],
@@ -324,8 +247,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     gravel,
-    [390.3, 5.65],
-    [397.8, 5.65],
+    [390.3, 6.1],
+    [397.8, 6.1],
     [397.9, 11],
     [399, 12.6],
     [399, 14.3],
@@ -337,8 +260,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     gravel,
-    [278.2, -5.65],
-    [280.8, -5.65],
+    [278.2, -6.1],
+    [280.8, -6.1],
     [281.55, -13.4],
     [281.55, -16],
     [280, -16],
@@ -348,8 +271,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   [slabs, [275.7, -13.75], [278.4, -13.75], [278.4, -12.4], [275.7, -12.4]],
   [
     concrete,
-    [291.8, -5.65],
-    [294.4, -5.65],
+    [291.8, -6.1],
+    [294.4, -6.1],
     [296, -12.4],
     [296, -17],
     [294.8, -17],
@@ -357,11 +280,11 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
     [291.8, -14.5],
   ],
   [slabs, [287.2, -14.3], [292, -14.3], [292, -12.9], [287.2, -12.9]],
-  [blocks, [297.1, -5.65], [302.7, -5.65], [302.7, -12.6], [302, -14.6], [297.4, -14.6]],
+  [blocks, [297.1, -6.1], [302.7, -6.1], [302.7, -12.6], [302, -14.6], [297.4, -14.6]],
   [
     concrete,
-    [312.6, -5.65],
-    [317.2, -5.65],
+    [312.6, -6.1],
+    [317.2, -6.1],
     [317.2, -12],
     [316.35, -14.2],
     [316.35, -23.9],
@@ -382,8 +305,8 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
   ],
   [
     gravel,
-    [330.9, -5.65],
-    [334.2, -5.65],
+    [330.9, -6.1],
+    [334.2, -6.1],
     [334.4, -12],
     [336.1, -14.3],
     [336.1, -24.2],
@@ -392,14 +315,14 @@ const paving: [finish: string, ...outline: Vec2[]][] = [
     [330.9, -11.5],
   ],
   [slabs, [329.6, -14.15], [332.3, -14.15], [332.3, -12.8], [329.6, -12.8]],
-  [tar, [335.95, -5.65], [338.75, -5.65], [338.75, -14.2], [337.2, -14.2], [337.2, -15.5], [336.05, -15.5]],
+  [tar, [335.95, -6.1], [338.75, -6.1], [338.75, -14.2], [337.2, -14.2], [337.2, -15.5], [336.05, -15.5]],
   [slabs, [338.7, -14.2], [340.3, -14.2], [340.3, -12.5], [338.7, -12.5]],
-  [concrete, [345.9, -13.9], [348.8, -13.9], [348.8, -5.65], [345.9, -5.65]],
+  [concrete, [345.9, -13.9], [348.8, -13.9], [348.8, -6.1], [345.9, -6.1]],
   [slabs, [348.7, -12.2], [351.9, -12.2], [351.9, -14.4], [350, -14.4], [350, -13.5], [348.7, -13.5]],
   [
     tar,
-    [356.9, -5.65],
-    [359.4, -5.65],
+    [356.9, -6.1],
+    [359.4, -6.1],
     [359.3, -11],
     [357.5, -14.4],
     [357.5, -20],
@@ -562,17 +485,17 @@ function boundary(k: Kit, [form, s, S, height, tint]: Front, side: 1 | -1) {
     const ends: [Vec2, Vec2] = [at(s + inset, side * r), at(S - inset, side * r)]
     return side > 0 ? [ends[1], ends[0]] : ends
   }
-  if (form === 'hedge') return clipped(k, ...run(0, 6.05), height, 0.7, foliage[tint])
+  if (form === 'hedge') return clipped(k, ...run(0, 6.55), height, 0.7, foliage[tint])
   const brick = bricks[tint],
     top = form === 'wall' ? height : 0.5
-  gardenWall(k, [at(s, side * 5.82), at(S, side * 5.82)], top, brick, tint ? 'brick:#a88b7d' : 'stone:#c9c0b0')
+  gardenWall(k, [at(s, side * 6.42), at(S, side * 6.42)], top, brick, tint ? 'brick:#a88b7d' : 'stone:#c9c0b0')
   road(k, () => {
     for (const x of [s, S]) {
-      k.box(x, top / 2 + 0.03, side * 5.82, 0.4, top + 0.46, 0.4, brick)
-      k.box(x, top + 0.29, side * 5.82, 0.48, 0.07, 0.48, 'stone:#c9c0b0')
+      k.box(x, top / 2 + 0.03, side * 6.42, 0.4, top + 0.46, 0.4, brick)
+      k.box(x, top + 0.29, side * 6.42, 0.48, 0.07, 0.48, 'stone:#c9c0b0')
     }
   })
-  if (form === 'both') clipped(k, ...run(0.1, 6.3), height, 0.6, foliage[1 - tint])
+  if (form === 'both') clipped(k, ...run(0.1, 6.9), height, 0.6, foliage[1 - tint])
 }
 
 function leaf(k: Kit, form: 'iron' | 'timber', s: number, r: number, R: number) {
@@ -660,10 +583,6 @@ function wheelieBins(k: Kit, s: number, r: number, count: number) {
 
 const place: Place = {
   *paint(k) {
-    for (const [side, spans] of crossings) {
-      road(k, () => roadside(k, side, spans))
-      yield
-    }
     // Two gullies stand in each channel.
     road(k, () => {
       for (const [s, side] of [
@@ -672,10 +591,10 @@ const place: Place = {
         [289.5, -1],
         [373, -1],
       ])
-        strip(k, s, s + 0.46, side * 2.5, side * 2.92, -0.002, -0.002, 'grate:#4b4c4b')
+        strip(k, s, s + 0.46, side * 2.8, side * 3.22, -0.002, -0.002, 'grate:#4b4c4b')
     })
     lawns.forEach(([s, S, r], i) => {
-      const front = Math.sign(r) * 5.7
+      const front = Math.sign(r) * 6.2
       pave(k, [at(s, front), at(S, front), at(S, r), at(s, r)], -0.04, 'grass:' + mown[(i * 3) % 5])
     })
     yield

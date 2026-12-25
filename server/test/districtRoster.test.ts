@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import * as T from 'three'
 import { streetViewDistance } from '@camwalk/shared'
+import type { Feature } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import { crowd } from '../../client/src/three/People'
 import { districtRoster, streetCast, type StreetLife } from '../../client/src/three/life/districtRoster'
@@ -16,6 +17,8 @@ const files = (await readdir(root)).filter((f) => /^w.*\.ts$/.test(f))
 const sources: Record<string, StreetLife> = {}
 for (const file of files) sources[file] = (await import(new URL(file, root).href)).default
 const roster = districtRoster(sources)
+const sharedPath = ({ tags }: Feature) =>
+  tags.highway === 'cycleway' && /^(designated|yes|permissive)$/.test(tags.foot)
 const streets = files.map((file) => {
   const way = region.roads.find((w) => w.id === file.slice(0, -3))!
   const scene = sources[file]
@@ -54,10 +57,15 @@ test('Each street owns a mapped way, uses the flags or pedestrian paving and cle
           const offset =
             Math.sqrt(Math.min(...way.points.slice(1).map((b, i) => nearest(x, z, way.points[i], b)))) -
             roadWidth(way) / 2
-          assert.ok(offset > 0.31 && offset < footWidth(way) - 0.28, msg)
+          // On a path shared with cycles, stay off its middle instead.
+          const inside = sharedPath(way) && offset < -0.3 && offset > 0.6 - roadWidth(way) / 2
+          assert.ok(inside || (offset > 0.31 && offset < footWidth(way) - 0.28), msg)
         }
       }
     }
+    if (!sharedPath(way)) continue
+    const within = [...scene.walks, ...scene.stops].filter(([, r]) => Math.abs(r) < roadWidth(way) / 2)
+    assert.ok(new Set(within.map(([, r]) => Math.sign(r))).size < 2, way.id + ' needs one side for cycles')
   }
 })
 

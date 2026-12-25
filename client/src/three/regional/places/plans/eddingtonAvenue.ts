@@ -54,7 +54,7 @@ const behind = (line: Vec2[]): Vec2[] =>
 export const hedges = rails.map(behind)
 
 export default {
-  bounds: [-2014, -2162, -1695, -1792],
+  bounds: [-2014, -2152, -1695, -1792],
   ways: [
     'w370695825',
     'w449125066',
@@ -80,6 +80,8 @@ export default {
     'w1127507076',
     'w501347232',
   ],
+  // Both footways are separate mapped paths behind the verges.
+  unraised: ['w370695825', 'w449125066', 'w449125067', 'w449125068', 'w1002088703', 'w1002088704'],
   walls: [
     ...rails.map((line, i): [string, Vec2[], number, number] => ['rail-' + i, line, 0.2, 1.1]),
     ...hedges.map((line, i): [string, Vec2[], number, number] => ['hedge-' + i, line, 0.9, 1.3]),

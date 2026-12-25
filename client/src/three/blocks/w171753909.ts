@@ -314,7 +314,7 @@ const model: BuildingDetail = {
   id: 'w171753909',
   name: 'Girton Service Station',
   aliases: ['Girton filling station', 'Girton petrol station'],
-  view: [-1869, -2262, -1882.3, -2305, 2.4],
+  view: [-1868, -2268.8, -1882.3, -2305, 2.4],
   eaves: 4,
   roofRise: 0,
   mass(k, site) {

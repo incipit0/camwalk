@@ -4,8 +4,12 @@ import type { PlacePlan } from '../../places'
 // names its finish in ../conduitHomes.ts. The lane has its own plan.
 export default {
   bounds: [-1902, -1355, -1806, -1232],
-  homes: ['w176206703', 'w176206711', 'w176206719', 'w176206695', 'w176206714', 'w176206693'],
-  trees: [[-1824, -1284.6, 6.5, 7, 'Magnolia']],
+  homes: ['w176206703', 'w176206711', 'w176206719', 'w176206695', 'w176206714', 'w176206693', 'w176206720'],
+  trees: [
+    [-1824, -1284.6, 6.5, 7, 'Magnolia'],
+    // Spring House: the low apple tree on the lawn, from the photograph of 2000.
+    [-1835, -1256.4, 4.2, 4.4, 'Malus'],
+  ],
   walls: [
     // Conduit Rise stands behind a tall painted wall with one gateway.
     [
@@ -67,17 +71,6 @@ export default {
     ],
   ],
   solids: [
-    // Drawn by the painter, because shared trees branch above head height.
-    [
-      'apple',
-      [
-        [-1835.15, -1256.55],
-        [-1834.85, -1256.55],
-        [-1834.85, -1256.25],
-        [-1835.15, -1256.25],
-      ],
-      1.6,
-    ],
     // Conduit Head stands forward of its mapped outline beside the west arm.
     [
       'range-719',

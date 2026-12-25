@@ -1,10 +1,11 @@
+import { terrainHeight } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { terrain, type Kit } from '../../kit'
 import { length, yawOf } from '../../streetPlan'
 import type { Place } from '../placePainters'
 import { along, pave, sheet, threshold, walls } from '../placeParts'
-import { beside, sapling, strip, thicket, tuft } from '../ruralParts'
+import { beside, strip, thicket, tuft } from '../ruralParts'
 import plan, { staked, whips } from './plans/ridgeway'
 
 // The Ridgeway and buff path beside Storey's Field, with the private field
@@ -15,7 +16,7 @@ import plan, { staked, whips } from './plans/ridgeway'
 // Sign and solar lamp, 1 April 2025: https://www.geograph.org.uk/photo/8008727
 // Oval, mound, young trees and bench, 2017: https://www.geograph.org.uk/photo/5532777
 // https://www.geograph.org.uk/photo/5604175
-// Mound, hedge, tree and roof heights: Environment Agency 1 m lidar, about December 2019.
+// Mound, hedge, tree and roof heights: Environment Agency 1 m lidar, 11 December 2019.
 // Path widths, lamp spacing, scrub, track surface and substation finishes are estimated.
 // Construction fences and barriers of 2024 and 2025 are left out.
 const tar = 'asphalt:#898c8e',
@@ -166,42 +167,19 @@ function fingerSign(k: Kit, x: number, z: number, yaw: number) {
   )
 }
 
-// The 16 m terrain grid carries little of the mound, so shape it here.
-const crest = plan.walls[0][1]
-function rise(x: number, z: number) {
-  let top = 0
-  crest.slice(1).forEach((b, i) => {
-    const a = crest[i],
-      u = b[0] - a[0],
-      v = b[1] - a[1]
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v)))
-    const d = Math.hypot(x - a[0] - u * t, z - a[1] - v * t) / 6.4
-    // The west tail falls away from the crest.
-    const peak = i ? 2.3 - 0.9 * t : 2.3
-    if (d < 1) top = Math.max(top, peak * (1 - d * d) ** 1.4)
-  })
-  return top
-}
-function mound(k: Kit) {
-  const step = 1.6
-  terrain(k, () => {
-    for (let x = -1876; x < -1840; x += step)
-      for (let z = -1510; z < -1474; z += step) {
-        const at = (i: number, j: number): [number, number, number] => {
-          const u = x + i * step,
-            v = z + j * step
-          return [u, rise(u, v) - 0.055, v]
-        }
-        const p = at(0, 0),
-          q = at(0, 1),
-          r = at(1, 1),
-          s = at(1, 0)
-        if (Math.max(p[1], q[1], r[1], s[1]) < 0) continue
-        k.tri(p, q, r, 'grass:#86a556')
-        k.tri(p, r, s, 'grass:#86a556')
-      }
-  })
-}
+// Foot of the mound. Its shape is in the terrain, so people can walk over it.
+const mound: Vec2[] = [
+  [-1845.5, -1519],
+  [-1841.5, -1512],
+  [-1840.3, -1484],
+  [-1845, -1478.5],
+  [-1874, -1477.5],
+  [-1876, -1481.5],
+  [-1862, -1488],
+  [-1853.5, -1494],
+  [-1849.5, -1503],
+  [-1847.5, -1512],
+]
 
 function bench(k: Kit) {
   pave(
@@ -373,12 +351,11 @@ const place: Place = {
   },
   *paint(k) {
     yield* paths(k)
-    mound(k)
+    pave(k, mound, -0.039, 'grass:#86a556')
     yield
     const core = ['#4a7038', '#426531', '#52783f']
     for (const [name, line, depth, height] of plan.walls) {
       const kind = name.split('-')[0]
-      if (kind === 'mound') continue
       if (kind === 'fence')
         along(k, line, 2.3, (size, _, last) => {
           for (const x of last ? [-size / 2, size / 2] : [-size / 2])
@@ -402,15 +379,13 @@ const place: Place = {
         k.box(x, 0.82, z + 0.045, 0.98, 0.07, 0.03, 'matte:#9a835f')
       }
     })
-    for (const tree of [...staked, ...whips]) sapling(k, ...tree)
-    yield
     // Long grass on the mound, under the young trees and along the fence.
     const straw = ['matte:#8b8a50', 'matte:#6c7f45', 'matte:#80764d']
     for (let i = 0; i < 90; i++) {
       const x = -1874 + ((i * 7.31) % 32),
-        z = -1508 + ((i * 11.17) % 32),
-        y = rise(x, z)
-      if (y > 0.5) k.at(0, y, 0, 0, () => tuft(k, x, z, 0.45, straw[i % 3]))
+        z = -1508 + ((i * 11.17) % 32)
+      // Half a metre or more above the field.
+      if (terrainHeight(x, z) > 18.1) tuft(k, x, z, 0.45, straw[i % 3])
     }
     for (const [x, z] of [...staked, ...whips])
       for (let j = 0; j < 4; j++)

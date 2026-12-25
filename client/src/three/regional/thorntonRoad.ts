@@ -1,16 +1,19 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
+import { face as upward } from './eddingtonGround'
 import { raisedFootway } from './footways'
 import type { Place } from './placePainters'
 import { road } from './places/plans/thorntonSouth'
+import { clearance } from './roadSection'
 import { strip } from './ruralParts'
 
 // Carriageway, kerbs, verges and footways of Thornton Road, from the corner
 // kerbs of Huntingdon Road to the bend by Thornton Way. The survey puts the
 // middle of the real road 1.3 to 2.7 m south-east of the mapped line, and the
 // mapped houses about 0.6 m north-west of their roofs. The road therefore lies
-// 1.1 m off the line here, and joins it at both ends. The north-west footway
-// keeps the raised walking height that the line carries.
+// 1.1 m off the line here, and joins it at both ends. A raised pavement along
+// the mapped line would stand in the south-east lane, so feet stay on the
+// ground. The kerbs are low to match, with the footways flat behind them.
 export type Side = 1 | -1
 /** A value that changes evenly between pairs of distance and value. */
 const taper =
@@ -115,9 +118,30 @@ const tar = 'asphalt:#c0bcb3',
   turf = 'grass:#7d9d58',
   stone = 'pavement:#c9c3b6',
   face = 'pavement:#968f83',
-  level = -0.012
+  level = -0.012,
+  // Footways and verges, a little below the ground that carries the feet
+  flat = -0.007
 
 export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, section) => {
+  if (f.id === 'w4076058') {
+    // The Brambles. Its carriageway and footways share the tarmac of this road
+    // in the laser intensity of 2023, with no verge between them.
+    const { point, half } = section,
+      y = -0.009
+    strip(k, section, -half, half, tar, y)
+    for (const side of [-1, 1]) {
+      raisedFootway(f, index, side, section, {
+        tri: (a, b, c, tint, uv) =>
+          tint.startsWith('pavement') ? upward(k, a, b, c, path) : upward(k, a, b, c, tint, uv),
+        groundWall: (...wall) => k.groundWall(...wall),
+      })
+      // The footway drops below the road at the junction. Close the step between them.
+      const at = (end: number, y: number) => point(end, side * half, y),
+        [a, b] = side > 0 ? [1, 0] : [0, 1]
+      k.groundWall(at(a, -0.05), at(a, y), at(b, y), at(b, -0.05), tar)
+    }
+    return
+  }
   const total = section.d
   /** A band between two offsets and two distances up the road. */
   const band = (
@@ -158,47 +182,25 @@ export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, sectio
       gaps = crossings[side],
       ends = mouths[side].map(([s, r, R]): Vec2 => [s - half - r, s + half + R]),
       inside = (list: Vec2[], s: number) => list.some(([a, b]) => s > a && s < b)
-    // The walking height of the mapped footway, dropped beside each side road
-    const walk: [number, number, number, number][] = []
-    raisedFootway(f, index, side, section, undefined, (p, _q, _r, v) => {
-      const at = (x: number[]) => {
-        const dx = x[0] + 1847.8,
-          dz = x[2] + 2240.9
-        return 0.5009 * dx - 0.8655 * dz
-      }
-      const s = [at(p), at(v)],
-        h = [(p[1] + 0.037) / 0.067, (v[1] + 0.037) / 0.067]
-      walk.push(s[0] < s[1] ? [s[0], s[1], h[0], h[1]] : [s[1], s[0], h[1], h[0]])
-    })
-    const rise = (s: number) => {
-      const part = walk.find(([a, b]) => s >= a - 0.01 && s <= b + 0.01)
-      const h = part ? part[2] + ((part[3] - part[2]) * (s - part[0])) / (part[1] - part[0] || 1) : 0
-      return h * Math.min(1, Math.max(0, (s - start) / 2))
-    }
-    const surface = (s: number, q: number) => {
-      const inBand = q > 2.9 && q < half + 0.01
-      return inBand ? Math.max(level + 0.002, -0.037 + rise(s) * (0.067 + (0.036 * (q - 2.95)) / 1.48)) : -0.006
-    }
+    // The street from the bend by Thornton Way crosses the end of the north-west pavement.
+    const end = side > 0 ? total - 2.7 : total
     /** One where the kerb stands up, falling to zero at each drive and corner. */
-    const drops = [...gaps, ...ends]
+    const drops = [...gaps, ...ends, [total - clearance, total + 1]]
     const lift = (s: number) =>
       Math.min(
         1,
         ...drops.map(([a, b]) => (s > a && s < b ? 0 : Math.min(Math.abs(s - a), Math.abs(s - b)) / 0.9))
       )
-    const top = (s: number) => {
-      const verge = Math.min(1, Math.max(0, (front(s) - kerb(s)) / 0.3)),
-        flush = Math.max(-0.004, surface(s, front(s)))
-      return flush + (-0.006 + lift(s) * 0.05 - flush) * verge
-    }
+    /** Both edges of the kerbstone. Its back meets the grass or the tarmac behind. */
+    const top = (s: number) => -0.004 + lift(s) * 0.034,
+      rear = (s: number) => -0.004 + lift(s) * 0.022
     const stops = [
       start,
-      total,
+      end,
       ...knots,
-      ...walk.flatMap(([a, b]) => [a, b]),
       ...drops.flatMap(([a, b]) => [a - 0.9, a, b, b + 0.9]),
       ...mouths[side].flatMap(([s]) => [s - half, s + half]),
-    ].filter((s) => s >= start && s <= total)
+    ].filter((s) => s >= start && s <= end)
     const edge = (s: number) => kerb(s) + 0.13
     along(stops, (span, s) => {
       const corner = inside(ends, s),
@@ -208,7 +210,7 @@ export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, sectio
         // Tarmac below the side road, out to the back of the footway
         band(side, span, kerb, (t) => back(t) + 0.3, fixed(level - 0.004), fixed(level - 0.006), tar)
       } else {
-        band(side, span, kerb, edge, top, top, stone)
+        band(side, span, kerb, edge, top, rear, stone)
         const [a, b] = span.map((t) => [road(t, -side * kerb(t)), top(t)] as const)
         const [p, q] = side > 0 ? [b, a] : [a, b]
         k.groundWall(
@@ -224,8 +226,8 @@ export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, sectio
             span,
             edge,
             (t) => Math.max(front(t), edge(t)),
-            top,
-            (t) => surface(t, front(t)) + (drive ? 0 : 0.002),
+            rear,
+            fixed(flat + (drive ? 0 : 0.002)),
             drive ? path : turf
           )
       }
@@ -235,8 +237,8 @@ export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, sectio
         span,
         (t) => Math.max(front(t), edge(t)),
         back,
-        (t) => surface(t, front(t)),
-        (t) => surface(t, back(t)),
+        (t) => (front(t) - kerb(t) > 0.14 ? flat : rear(t)),
+        fixed(flat),
         path
       )
       // Fall to the lawns, or to the level of a drive.
@@ -245,7 +247,7 @@ export const thorntonRibbon: NonNullable<Place['ribbon']> = (k, f, index, sectio
         span,
         back,
         (t) => back(t) + (drive ? 0.45 : 0.28),
-        (t) => surface(t, back(t)),
+        fixed(flat),
         fixed(drive ? -0.034 : -0.1),
         drive ? path : turf
       )

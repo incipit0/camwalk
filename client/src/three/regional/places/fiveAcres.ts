@@ -12,13 +12,11 @@ import {
   markLevel,
   meadow,
   on,
-  overFootway,
   paint,
   roadLevel,
   spot,
   streetLamp,
   tar,
-  track,
   trimmedEdging,
   youngHedge,
 } from '../eddingtonGround'
@@ -27,7 +25,7 @@ import { raisedFootway } from '../footways'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { cycleStand, pave } from '../placeParts'
-import { sapling, strip, tuft } from '../ruralParts'
+import { strip, tuft } from '../ruralParts'
 import {
   bars,
   bayCentre,
@@ -40,7 +38,6 @@ import {
   rail,
   railHedge,
   thickets,
-  young,
 } from './plans/fiveAcres'
 
 // Five Acres, the paths round the playing field and the pavilion car park.
@@ -75,7 +72,7 @@ const ribbon: NonNullable<Place['ribbon']> = (k, f, i, s) => {
   if (roads.has(f.id)) {
     strip(k, s, -s.half, s.half, tar, roadLevel)
     for (const side of [-1, 1]) {
-      strip(k, s, side * s.half, side * (s.half + 0.17), concrete, -0.012)
+      strip(k, s, side * s.half, side * (s.half + 0.17), concrete, -0.007)
       // The pavement keeps the finish of the lane beyond the monitoring centre.
       const slabs = {
         tri: (...[a, b, c, finish, uv]: Parameters<Kit['tri']>) => face(k, a, b, c, finish, uv),
@@ -87,10 +84,10 @@ const ribbon: NonNullable<Place['ribbon']> = (k, f, i, s) => {
     return
   }
   const path = paths[f.id]
-  if (!path) return strip(k, s, -2.6, 2.6, bay, -0.026)
+  if (!path) return strip(k, s, -2.6, 2.6, bay, -0.0175)
   const [half, finish] = path
-  // Gravel lies below the paved and standard paths that it meets.
-  strip(k, s, -half, half, finish, finish === blocks ? -0.021 : -0.024)
+  // Gravel lies below the paved paths that it meets.
+  strip(k, s, -half, half, finish, finish === blocks ? -0.016 : -0.019)
   if (finish === blocks)
     trimmedEdging(k, s, half, [
       ...Object.entries(paths).flatMap(([id, [w]]): [string, number][] => (id === f.id ? [] : [[id, w]])),
@@ -227,10 +224,10 @@ const place: Place = {
       const [x, z] = park(-3.6, 1.2 + i * 1.2)
       terrain(k, () => k.at(x, 0, z, Math.atan2(-0.7915, -0.6112), () => cycleStand(k, 0, 0)))
     }
-    youngHedge(k, parkHedge)
+    yield* youngHedge(k, parkHedge)
     yield
     estateRail(k, rail)
-    youngHedge(k, railHedge)
+    yield* youngHedge(k, railHedge)
     yield
     for (const hedge of oldHedges) {
       yield* hedgerowParts(
@@ -245,10 +242,6 @@ const place: Place = {
         edge.map(([x, z], i) => [x, z, 2 + i * 0.4, 2.6])
       )
     yield
-    for (const [i, tree] of young.entries()) {
-      sapling(k, ...tree)
-      if (i % 9 === 8) yield
-    }
     terrain(k, () =>
       pitch(
         k,
@@ -284,12 +277,6 @@ const place: Place = {
         for (let r = 0.15; r < 2.7; r += 0.9)
           stroke(k, spot('w454542120', s, r), spot('w454542120', s, r + 0.6), 0.2, markLevel, paint)
     })
-    yield
-    // The shared path along the avenue crosses the pavement of the road.
-    overFootway(k, 'w454542120', 1, [
-      ['w430429945', 0, 2.06, track],
-      ['w430429945', -2.06, 0, blocks],
-    ])
     yield
     pullUpBars(k)
     for (const spec of benches) bench(k, ...spec)

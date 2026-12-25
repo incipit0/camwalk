@@ -179,13 +179,23 @@ function roads(k: Kit) {
     -0.012,
     slabs
   )
+  // The raised footways end where the avenue flares. Flush paving fills its corners.
   pave(
     k,
-    [north[1], north[2], north[3], onSpur(d - 5.6, 4.4), onSpur(58, 4.4), [-1840.7, -627.4]],
-    -0.008,
+    [
+      ...north.slice(1, 4),
+      onSpur(d - 4.6, 2.95),
+      onSpur(56.3, 2.95),
+      onSpur(56.3, 4.45),
+      onSpur(60.9, 4.45),
+      [-1840.7, -627.4],
+    ],
+    0,
     blocks
   )
-  band(k, north.slice(1), 0, 0.14, 0, edging)
+  band(k, [...north.slice(1), onSpur(56.3, 2.95)], 0, 0.14, 0.001, edging)
+  pave(k, [onWest(4.6, 3.1), onWest(8.3, 3.1), onWest(8.3, 4.45), onWest(4.6, 4.45)], -0.004, slabs)
+  band(k, [onWest(4.6, 2.95), onWest(8.3, 2.95)], 0, 0.15, 0.001, edging)
   // The avenue's own west kerb starts within these slabs. They rise over it.
   const ridge: P3[] = [
     [-1860.4, -0.03, -630.2],

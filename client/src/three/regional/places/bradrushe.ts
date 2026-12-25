@@ -1,13 +1,12 @@
-import { terrainHeight } from '@camwalk/shared'
 import type { Feature, Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { terrain, type Kit } from '../../kit'
-import { walkHeight } from '../../walkHeight'
 import { vergeHomes } from '../conduitVergeHomes'
-import { raisedFootway, roadSection } from '../footways'
+import { grassVerge, kerbRun } from '../eddingtonGround'
 import { parkedCar, streetParking } from '../parking'
 import type { Place } from '../placePainters'
 import { along, gardenWall, lampColumn, pave, shrub, type P3 } from '../placeParts'
+import { roadSection } from '../roadSection'
 import { thicket } from '../ruralParts'
 import plan, { beside, byField, cars, domes, road } from './plans/bradrushe'
 
@@ -54,13 +53,10 @@ function face(k: Kit, a: P3, b: P3, c: P3, d: P3, finish: string) {
   k.tri(a, p, c, finish)
   k.tri(a, c, q, finish)
 }
-// The verge keeps the walking height of a raised footway. Everything that
-// crosses it must rise with it, or feet would hover or sink.
-const lift = (x: number, z: number) => Math.max(0, walkHeight(x, z) - terrainHeight(x, z))
-
 /**
  * A drive or path across a verge. Each row is an offset from the road axis
- * and the two ends along the segment.
+ * and the two ends along the segment. It stays just above the grass, which
+ * falls away 2 m behind the kerb. A higher `level` also covers the kerb.
  */
 function crossover(
   k: Kit,
@@ -69,7 +65,7 @@ function crossover(
   side: number,
   rows: [r: number, from: number, to: number][],
   finish: string,
-  base = -0.022
+  level = -0.012
 ) {
   const f = ways.get(way)!,
     { d, half } = roadSection(f, i),
@@ -77,21 +73,18 @@ function crossover(
     c = (X - x) / d,
     t = (Z - z) / d
   const at = (s: number, r: number): Vec2 => [x + s * c - side * r * t, z + s * t + side * r * c]
-  const n = Math.max(2, Math.ceil(Math.abs(rows[0][2] - rows[0][1]) / 1.5))
-  const grid = rows.map(([r, from, to]) =>
-    Array.from({ length: n + 1 }, (_, j): P3 => {
-      const s = from + ((to - from) * j) / n,
-        [x, z] = at(s, r)
-      // Ramp up just inside the kerb, whose face stands at half the width.
-      const up = r < half - 0.1 ? 0 : lift(...at(s, Math.max(r, half + 0.03)))
-      return [x, up > 0.001 ? up + 0.007 : r < half ? -0.004 : base, z]
+  const ends = rows.map(([r, ...span]) =>
+    span.map((s): P3 => {
+      const [x, z] = at(s, r)
+      return [x, r < half ? -0.006 : r < half + 2 ? level : -0.0195, z]
     })
   )
-  terrain(k, () => {
-    for (let r = 1; r < grid.length; r++)
-      for (let j = 0; j < n; j++)
-        face(k, grid[r - 1][j], grid[r - 1][j + 1], grid[r][j + 1], grid[r][j], finish)
-  })
+  terrain(k, () =>
+    ends.slice(1).forEach(([a, b], i) => {
+      const [c, d] = ends[i]
+      face(k, c, d, b, a, finish)
+    })
+  )
 }
 /** Rows of a crossover that narrows evenly from the kerb to `out`. */
 function mouth(half: number, out: number, near: Vec2, far: Vec2) {
@@ -157,6 +150,18 @@ function diagonalFence(k: Kit, line: Vec2[]) {
   })
 }
 
+/** Drives across each side of the road, in metres along its three segments. */
+const openings: Record<number, Vec2[][]> = {
+  [-1]: [
+    [],
+    [],
+    [
+      [2.3, 5.5],
+      [24.9, 28.4],
+    ],
+  ],
+  1: [[], [[0.8, 8.6]], [[12, 23.4]]],
+}
 type Section = ReturnType<typeof roadSection>
 function bradrusheRibbon(k: Kit, f: Feature, i: number, section: Section) {
   const { point, half, d } = section
@@ -165,23 +170,12 @@ function bradrusheRibbon(k: Kit, f: Feature, i: number, section: Section) {
   // Conduit Head Road lies on top where the two meet.
   band(-half, half, -0.0105, tarmac)
   for (const side of [-1, 1]) {
-    // Lawn runs straight to the low kerb. It covers the raised strip on
-    // which people walk, then falls back to the garden.
+    // Lawn runs straight to the low kerb, then falls back to the garden.
     band(side * half, side * (half + (i === 2 ? 6.4 : 3.2)), -0.052, lawn)
-    band(side * half, side * (half + 0.13), -0.02, kerb)
-    raisedFootway(f, i, side, section, undefined, (a, b, c, e) => {
-      const mix = (p: P3, q: P3, t: number, y?: number): P3 => [
-        p[0] + (q[0] - p[0]) * t,
-        y ?? p[1] + (q[1] - p[1]) * t,
-        p[2] + (q[2] - p[2]) * t,
-      ]
-      const innerA = mix(a, b, 0.09),
-        innerE = mix(e, c, 0.09)
-      face(k, a, innerA, innerE, e, kerb)
-      face(k, innerA, b, c, innerE, lawn)
-      face(k, b, mix(a, b, 1.95, -0.055), mix(e, c, 1.95, -0.055), c, lawn)
-      k.groundWall([a[0], -0.04, a[2]], a, e, [e[0], -0.04, e[2]], 'stone:#8d908f')
-    })
+    const run: Vec2 = [i ? -9 : 4.6, i === 2 ? 29.2 : 99]
+    // The turning head opens from the road without a kerb.
+    const flush = i === 2 && side > 0 ? -1 : 0
+    grassVerge(k, section, side, (_x, _z, u) => kerbRun(u, run, openings[side][i]) || flush, kerb, lawn)
     // Faded double yellow lines round both corners, as far as the bend.
     if (i < 2)
       for (const inset of [0.34, 0.48]) {
@@ -260,19 +254,19 @@ function turningHead(k: Kit) {
       [9, 15.5, 20.4],
     ],
     tarmac,
-    -0.012
+    0.004
   )
   edging(k, [
-    [road(12, 2.96), 0.045],
-    [road(13.2, 4.42), 0.095],
+    [road(12, 2.96), 0.03],
+    [road(13.2, 4.42), 0.03],
     [road(14.4, 5.86), 0.03],
     [road(15.5, 9), 0.03],
   ])
   edging(k, [
     [road(20.4, 9), 0.03],
     [road(20.9, 5.86), 0.03],
-    [road(21.7, 4.42), 0.095],
-    [road(23.4, 2.96), 0.045],
+    [road(21.7, 4.42), 0.03],
+    [road(23.4, 2.96), 0.03],
   ])
   pave(
     k,
@@ -330,7 +324,7 @@ function turningHead(k: Kit) {
     oldTarmac,
     0
   )
-  crossover(k, fields, 2, -1, mouth(2.95, 6.4, [24.9, 28.4], [25, 28.2]), oldTarmac, 0.004)
+  crossover(k, fields, 2, -1, mouth(2.95, 6.4, [24.9, 28.4], [25, 28.2]), oldTarmac, 0.006)
   pave(
     k,
     [

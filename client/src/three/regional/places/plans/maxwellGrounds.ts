@@ -55,7 +55,19 @@ export default {
     'w1242840862',
     'w1302275687',
   ],
-  walls: [['approach', rail, 0.08, 1.1]],
+  walls: [
+    ['approach', [...rail, [-1812.44, -699.09], [-1814.76, -699.7]], 0.08, 1.1],
+    // Stop short of the drawn rail to keep the last mapped steps clear.
+    [
+      'end-rail',
+      [
+        [-1817.04, -692.55],
+        [-1813.76, -691.69],
+      ],
+      0.08,
+      1.1,
+    ],
+  ],
   solids: [
     ...bowls.map((p, i): [string, Quad, number] => ['bowl-' + i, block(p, 2.3, 0.7), 0.42]),
     ...longTables.map((p, i): [string, Quad, number] => ['table-' + i, block(p, 2.4, 1.7), 0.74]),

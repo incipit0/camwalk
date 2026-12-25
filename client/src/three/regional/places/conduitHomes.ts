@@ -4,14 +4,14 @@ import type { Feature, Vec2 } from '../../../geo'
 import { foundationLevel } from '../../foundations'
 import { terrain, type Kit } from '../../kit'
 import { yawOf } from '../../streetPlan'
-import { walkHeight } from '../../walkHeight'
 import { beam, mapper, roofed, rolls, side, slope, studs, wing, type Plan } from '../conduitShell'
 import type { Place } from '../placePainters'
 import { garageDoor, gardenWall, glazed, houseDoor, pave, sheet, shrub, stack, type P3 } from '../placeParts'
-import { leafCard, sapling, thicket } from '../ruralParts'
+import { leafCard, thicket } from '../ruralParts'
+import { springHouse } from '../springHouse'
 import plan from './plans/conduitHomes'
 
-// Six houses at the north end of Conduit Head Road.
+// Seven houses at the north end of Conduit Head Road.
 // Clement's End, about 1926: photograph and text of January 2024.
 // Conduit Rise, 1914: text only, so every opening and the wall line are estimated.
 // https://www.greatercambridgeplanning.org/media/hrvfkgtz/conduit-head-road-conservation-area-appraisal.pdf
@@ -20,7 +20,8 @@ import plan from './plans/conduitHomes'
 // House beside the drive, 6 December 2008: https://www.geograph.org.uk/photo/1071663
 // The two later houses to its west and south were not seen. Their finishes and
 // openings are estimated by type. All eaves, ridges and wings are fitted to the
-// 1 m Environment Agency survey of about December 2019.
+// 1 m Environment Agency survey of about December 2019. Spring House has its
+// own file and sources.
 type Glazing = Parameters<typeof glazed>[5]
 const PI = Math.PI
 const lead = 'metal:#9ca3a7',
@@ -825,26 +826,21 @@ function southHouse(k: Kit, site: Feature) {
   })
 }
 
-// Verges of the lane rise to its old walking height. A drive or path that
-// crosses one follows the same rise, just above the grass.
+// A drive or path that crosses a verge of the lane lies just above the grass.
 const verge = [
-  [1.9, -0.008],
-  [2.95, 0.03],
-  [3.69, 0.048],
-  [4.43, 0.066],
-  [5.25, -0.036],
+  [1.9, 0.004],
+  [2.95, -0.012],
+  [4.43, -0.012],
+  [5.25, -0.024],
 ]
 function crossing(k: Kit, axis: Vec2, towards: Vec2, w: number, finish: string) {
   const d = Math.hypot(towards[0] - axis[0], towards[1] - axis[1])
   const n = [(towards[0] - axis[0]) / d, (towards[1] - axis[1]) / d]
-  const [u, v] = [axis[0] + n[0] * 3.6, axis[1] + n[1] * 3.6],
-    up = walkHeight(u, v) - terrainHeight(u, v) > 0.02
-  const at = ([r, y]: number[], s: number): P3 => {
-    const x = axis[0] + n[0] * r - (n[1] * s * w) / 2,
-      z = axis[1] + n[1] * r + (n[0] * s * w) / 2
-    const raised = r < 2 || r > 5 || up
-    return [x, (raised ? y : -0.03) + 0.012, z]
-  }
+  const at = ([r, y]: number[], s: number): P3 => [
+    axis[0] + n[0] * r - (n[1] * s * w) / 2,
+    y,
+    axis[1] + n[1] * r + (n[0] * s * w) / 2,
+  ]
   terrain(k, () =>
     verge.slice(1).forEach((q, i) => {
       const p = verge[i]
@@ -891,9 +887,6 @@ const place: Place = {
       yield
     }
 
-    // Spring House: the low apple tree on the lawn, from the photograph of 2000.
-    sapling(k, -1835, -1256.4, 4.2, 4.4)
-    terrain(k, () => k.cyl(-1835, 0.7, -1256.4, 0.06, 0.1, 1.7, 'matte:#6b5d4e', 7))
     // Conduit Rise: gate piers, then gravel to the door.
     terrain(k, () => {
       for (const [x, z] of [
@@ -1023,6 +1016,7 @@ const place: Place = {
     w176206695: driveHouse,
     w176206714: courtHouse,
     w176206693: southHouse,
+    w176206720: springHouse,
   },
 }
 export default place

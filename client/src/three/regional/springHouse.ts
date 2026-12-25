@@ -1,23 +1,25 @@
 import { terrainHeight } from '@camwalk/shared'
 import { rng } from '../../art/pixel'
-import type { Vec2 } from '../../geo'
+import type { Feature, Vec2 } from '../../geo'
 import { foundationLevel } from '../foundations'
 import { terrain, type Kit } from '../kit'
-import { beam, mapper, plane, prism, rolls, side, slope, type Plan } from '../regional/conduitShell'
-import { garageDoor, glazed, pave, sheet, shrub, type P3 } from '../regional/placeParts'
 import { yawOf } from '../streetPlan'
-import type { BuildingDetail } from './types'
+import { beam, mapper, plane, prism, rolls, side, slope, type Plan } from './conduitShell'
+import { garageDoor, glazed, pave, sheet, shrub, type P3 } from './placeParts'
 
 // Spring House, an artist's house and studio of 1965 to 1967 by M J Long and
-// Colin St John Wilson.
+// Colin St John Wilson. It is a private home, so it belongs to the place
+// conduitHomes and has no search result or arrival of its own.
 // https://c20society.org.uk/building-of-the-month/cornford-house-cambridge
 // https://www.cambridge2000.com/cambridge2000/html/0007/P7281918.html
 // https://commons.wikimedia.org/wiki/File:Spring_House,_Conduit_Head_Road,_Cambridge.jpg
 // https://www.greatercambridgeplanning.org/media/hrvfkgtz/conduit-head-road-conservation-area-appraisal.pdf
 // The court follows photographs of 2022 and before, the garden front one of
 // July 2000. Roof planes are fitted to the 1 m Environment Agency survey of
-// about December 2019. Opening sizes are read from the photographs. The
-// north-east side and the depth of the veranda glazing are estimates.
+// about December 2019, so eaves can be out by about 0.3 m. Opening sizes are
+// read from the photographs. The loggia is about 0.8 m shallower than surveyed,
+// to keep it inside the mapped outline. The north-east side, the depth of the
+// veranda glazing, the balcony and the splayed skylights are estimates.
 //
 // Local frame: the origin is the open south corner, +X follows the garden
 // front north-east and -Z runs back towards the court and the drive.
@@ -529,55 +531,41 @@ function grounds(k: Kit) {
   })
 }
 
-const model: BuildingDetail = {
-  id: 'w176206720',
-  name: 'Spring House',
-  aliases: ['Cornford House'],
-  view: [-1856, -1274, -1844.9, -1268.6, 3],
-  wall: brick,
-  roof: tile,
-  eaves: 6.5,
-  roofRise: 0,
-  mass(k, site) {
-    if (site.points.length !== 6) return false
-    const [a, b] = site.points,
-      level = foundationLevel(site),
-      map = mapper(a, b)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
-      const ground = (x: number, z: number) =>
-        k.scope === 'building' ? 0 : terrainHeight(...map(x, z)) - level
-      roofs(k)
-      brickwork(k)
-      court(k, ground)
-      garden(k, ground)
-      if (k.scope === 'district') grounds(k)
-    })
-    if (k.scope !== 'district') return true
-    const yard = [
-      [4.5, -10.7],
-      [4.5, -19.4],
-      [3.4, -21.9],
-      [15.6, -21],
-      [14.2, -10.4],
-      [11.2, -10.4],
-      [11.2, -10.7],
-    ]
-    pave(
-      k,
-      yard.map(([x, z]) => map(x, z)),
-      -0.022,
-      gravel
-    )
-    for (const [x, z, size, tint] of [
-      [5, -18.6, 0.7, '#7d8a50'],
-      [4.95, -14.4, 0.9, '#5d7f45'],
-      [-0.7, -6.6, 1.1, '#5d7f45'],
-      [-0.8, -12, 1.3, '#4f7040'],
-      [1.2, 1.7, 1.3, '#6b8a4a'],
-      [2.4, 1.9, 1.1, '#5d7f45'],
-    ] as const)
-      shrub(k, ...map(x, z), size, tint)
-    return true
-  },
+export function springHouse(k: Kit, site: Feature) {
+  const [a, b] = site.points,
+    level = foundationLevel(site),
+    map = mapper(a, b)
+  k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    const ground = (x: number, z: number) => (k.scope === 'building' ? 0 : terrainHeight(...map(x, z)) - level)
+    roofs(k)
+    brickwork(k)
+    court(k, ground)
+    garden(k, ground)
+    if (k.scope === 'district') grounds(k)
+  })
+  if (k.scope !== 'district') return
+  const yard = [
+    [4.5, -10.7],
+    [4.5, -19.4],
+    [3.4, -21.9],
+    [15.6, -21],
+    [14.2, -10.4],
+    [11.2, -10.4],
+    [11.2, -10.7],
+  ]
+  pave(
+    k,
+    yard.map(([x, z]) => map(x, z)),
+    -0.022,
+    gravel
+  )
+  for (const [x, z, size, tint] of [
+    [5, -18.6, 0.7, '#7d8a50'],
+    [4.95, -14.4, 0.9, '#5d7f45'],
+    [-0.7, -6.6, 1.1, '#5d7f45'],
+    [-0.8, -12, 1.3, '#4f7040'],
+    [1.2, 1.7, 1.3, '#6b8a4a'],
+    [2.4, 1.9, 1.1, '#5d7f45'],
+  ] as const)
+    shrub(k, ...map(x, z), size, tint)
 }
-export default model

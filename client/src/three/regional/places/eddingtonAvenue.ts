@@ -9,12 +9,10 @@ import {
   edging,
   face,
   estateRail,
+  gapTo,
   grassVerge,
-  lanes as outlines,
   markLevel,
-  meadow,
   on,
-  overFootway,
   paint,
   pale,
   roadLevel,
@@ -26,7 +24,6 @@ import {
   trimmedEdging,
   yellow,
   youngHedge,
-  type Course,
   type Section,
 } from '../eddingtonGround'
 import type { Place } from '../placePainters'
@@ -46,11 +43,7 @@ import plan, { hedges, rails } from './plans/eddingtonAvenue'
 // Trees are in eddingtonTrees. Widths, lamp spacing, lane markings since 2017
 // and the hedges in 2026 are estimated.
 const west = 'w449125068',
-  east = 'w1002088703',
-  huntingdon: [Vec2, Vec2] = [
-    [-1792, -2193.7],
-    [-1691.4, -2112.2],
-  ]
+  east = 'w1002088703'
 const lead = 'metal:#6f7678'
 
 /** Clear distance between the axes of the two junction arms, s metres along the west one. */
@@ -89,7 +82,7 @@ const others = (id: string): [string, number][] => [
   ),
 ]
 /** The shared paths lie above the standard paths that end on their axis. */
-const sharedLevel = -0.0155
+const sharedLevel = -0.012
 function shared(k: Kit, s: Section) {
   strip(k, s, 0.03, 2.02, track, sharedLevel)
   strip(k, s, -2.02, -0.03, blocks, sharedLevel)
@@ -123,34 +116,55 @@ const verges: Record<string, Verge> = {
   [west]: [true, false],
   [east]: [true, false],
 }
+/** Paving that crosses a verge. The kerb is flush there. */
+const paving: [string, number][] = [
+  ...pairs.map((id): [string, number] => [id, 2.06]),
+  ...Object.entries(single).map(([id, [half]]): [string, number] => [id, half]),
+  ['w1002088705', 1.5],
+  ['w1388501061', 1.5],
+]
+/** Roads that open into the avenue, with any footways that they have. */
+const mouths: [string, number][] = [
+  ['w454542120', 4.43],
+  ['w1388501062', 4.43],
+  ['w501347132', 4.43],
+  ['w501347218', 2.6],
+  ['w777140732', 1.8],
+  ['w906215675', 1.8],
+  // huntingdonJunction draws both corners.
+  ['w1032682140', 9.1],
+  ['w1032682144', 9.9],
+  ['w1032682145', 5.88],
+]
 const half = 2.95,
-  crossings = outlines([
-    ...pairs.flatMap((id): Course[] => [
-      [id, 0, 2.06, track],
-      [id, -2.06, 0, blocks],
-    ]),
-    ...Object.entries(single).map(([id, [w, finish]]): Course => [id, -w, w, finish]),
-    // The path from the pavilion. fiveAcres paints the rest of it.
-    ['w1388501061', -1.5, 1.5, blocks],
-  ]),
-  // Each lane beside the central island stays clear of the other lane's verge.
-  opposite: Record<string, Course> = {
-    w449125066: ['w449125067', -half, half + 0.17, ''],
-    w449125067: ['w449125066', -half, half + 0.17, ''],
+  lane = (id: string): [string, number] => [id, half],
+  // The lanes on either side of the central island run into each other.
+  opposite: Record<string, [string, number][]> = {
+    w449125066: [lane('w449125067')],
+    w449125067: [lane('w449125066')],
   }
-const cuts = new Map(
-  Object.keys(verges).map((id) => [id, [...(opposite[id] ? outlines([opposite[id]]) : []), ...crossings]])
-)
+/** Kerb height beside one road: whole, flush at a path, and none inside another road. */
+function kerbs(id: string, s: Section) {
+  // Only ways within reach of this segment can lower its kerbs.
+  const [u, , v] = s.point(0.5, 0, 0),
+    near = (ways: [string, number][]) => ways.filter((way) => gapTo([way], u, v) < s.d / 2 + 10)
+  const others = Object.keys(verges).filter((other) => other !== id),
+    roads = near([...mouths, ...others.map(lane)]),
+    open = near([...mouths, ...(opposite[id] ?? [])]),
+    paths = near(paving)
+  return (x: number, z: number) => {
+    const road = gapTo(roads, x, z)
+    return road < 0 ? road : Math.min(gapTo(open, x, z), Math.max(0, gapTo(paths, x, z))) / 1.2
+  }
+}
 function carriageway(k: Kit, f: Feature, i: number, s: Section) {
   // Both arms end at the kerb line of Huntingdon Road.
   const from = f.id === east && !i ? 3.8 / s.d : 0,
     to = f.id === west && i === f.points.length - 2 ? 1 - 3.8 / s.d : 1
   strip(k, s, -s.half, s.half, tar, roadLevel, from, to)
+  const rise = kerbs(f.id, s)
   verges[f.id].forEach((grass, n) => {
-    if (!grass) return
-    const side = n ? 1 : -1
-    strip(k, s, side * s.half, side * (s.half + 0.17), concrete, -0.012, from, to)
-    grassVerge(k, f, i, side, s, cuts.get(f.id), huntingdon)
+    if (grass) grassVerge(k, s, n ? 1 : -1, rise)
   })
   const line = (range: Vec2, r: number, width = 0.1, finish = paint) =>
     span(k, f, i, s, range, [r - width / 2, r + width / 2], finish, markLevel)
@@ -179,21 +193,21 @@ const ribbon: NonNullable<Place['ribbon']> = (k, f, i, s) => {
     return strip(k, s, -s.half, s.half, 'asphalt:#c6c1b7', -0.017)
   if (pairs.includes(f.id)) return shared(k, s)
   // The refuge covers most of this staggered crossing.
-  if (f.id === 'w1002088705') return strip(k, s, -1.5, 1.5, blocks, -0.022)
+  if (f.id === 'w1002088705') return strip(k, s, -1.5, 1.5, blocks, -0.0165)
   const path = single[f.id]
   if (!path) return carriageway(k, f, i, s)
   const [w, finish] = path
   if (f.id === 'w501347250' && !i) {
     // The track leaves the right-hand half of the shared path here.
-    strip(k, s, [0.03, -w], [2.02, w], track, -0.017)
+    strip(k, s, [0.03, -w], [2.02, w], track, -0.0135)
     for (const [a, b] of [
       [0, -w],
       [2.06, w],
     ])
-      strip(k, s, [a - 0.05, b - 0.05], [a + 0.05, b + 0.05], pale, -0.013)
+      strip(k, s, [a - 0.05, b - 0.05], [a + 0.05, b + 0.05], pale, -0.0105)
     return
   }
-  strip(k, s, -w, w, finish, finish === track ? -0.017 : -0.02)
+  strip(k, s, -w, w, finish, finish === track ? -0.0135 : -0.015)
   trimmedEdging(k, s, w, others(f.id))
 }
 
@@ -277,22 +291,6 @@ function* junction(k: Kit) {
       ...[3.8, 19.2, 37.7, 80.5].map((s) => spot(east, s, 0)),
     ]
   pave(k, ring, roadLevel, tar)
-  // The ribbons of Huntingdon Road leave a crack at each of these two nodes.
-  for (const [x, z] of [
-    [-1734.1, -2146.7],
-    [-1724.7, -2139.4],
-  ])
-    pave(
-      k,
-      [
-        [x - 3.1, z + 2.1],
-        [x - 1.9, z + 3.1],
-        [x + 3.1, z - 2.1],
-        [x + 1.9, z - 3.1],
-      ],
-      -0.014,
-      'asphalt:#c6c1b7'
-    )
   yield
   terrain(k, () => {
     const at = (s: number, r: number) => {
@@ -387,60 +385,30 @@ function* junction(k: Kit) {
       )
     })
   )
-  const slab = 'tactile:#a8675d'
-  const pad = (id: string, s: number, r: number, R: number) =>
+  // Slabs behind the flush kerb at each crossing, and on the island
+  const pad = (id: string, s: number, r: number, R: number, y = -0.007) =>
     pave(
       k,
-      [spot(id, s - 1.3, r), spot(id, s + 1.3, r), spot(id, s + 1.3, R), spot(id, s - 1.3, R)],
-      0.008,
-      slab
+      [spot(id, s - 1.5, r), spot(id, s + 1.5, r), spot(id, s + 1.5, R), spot(id, s - 1.5, R)],
+      y,
+      'tactile:#a8675d'
     )
-  pad(west, 69.1, 5.1, 6)
-  pad(east, 17.2, 3.4, 4.3)
-  yield
-  // Paths pass over the raised verge, with slabs at the kerb and a ramp behind.
-  terrain(k, () => {
-    for (const [id, s, side] of [
-      [west, 69.1, -1],
-      [east, 19.2, -1],
-      ['w449125066', 25.3, -1],
-      ['w449125066', 24.5, 1],
-      ['w449125067', 68.6, -1],
-      ['w449125067', 69, 1],
-      ['w370695825', 57.7, -1],
-      ['w370695825', 166.5, -1],
-      ['w370695825', 166.5, 1],
-      ['w370695825', 253.7, -1],
-      ['w370695825', 253.7, 1],
-    ] as const) {
-      const at = (along: number, r: number, y: number): [number, number, number] => {
-        const [x, z] = spot(id, along, side * r)
-        return [x, y, z]
-      }
-      const rise = (r: number) => 0.034 + ((r - 2.95) / 1.48) * 0.036
-      const bands: [from: number, to: number, finish: string][] = [
-        [2.95, 3.12, concrete],
-        [3.12, 3.9, slab],
-      ]
-      // The verge drops near Huntingdon Road, so these paths need their own ramp.
-      if (id === west || id === east) bands.push([3.9, 4.43, blocks], [4.43, 5.1, blocks])
-      for (const [a, b, finish] of bands) {
-        const [y, h] = [rise(a), b > 5 ? -0.018 : rise(b)]
-        face(k, at(s - 1.6, a, y), at(s - 1.6, b, h), at(s + 1.6, b, h), finish)
-        face(k, at(s - 1.6, a, y), at(s + 1.6, b, h), at(s + 1.6, a, y), finish)
-      }
-    }
-  })
-  yield
-  // Milne Avenue keeps its raised footways where the shared path crosses it.
-  for (const side of [-1, 1])
-    overFootway(k, 'w1388501062', side, [
-      ['w1388500401', 0, 2.06, track],
-      ['w1388500401', -2.06, 0, blocks],
-    ])
-  // These paths only join the footway of Huntingdon Road.
-  overFootway(k, 'w1032682140', 1, [['w430429949', -1.95, 1.95, blocks]], true)
-  overFootway(k, 'w1032682144', 1, [['w747028910', -1.45, 1.45, 'asphalt:#aaa197']], true)
+  pad(west, 69.1, 5.1, 6, 0.008)
+  pad(east, 17.2, 3.4, 4.3, 0.008)
+  for (const [id, s, side] of [
+    [west, 69.1, -1],
+    [east, 19.2, -1],
+    ['w449125066', 25.3, -1],
+    ['w449125066', 24.5, 1],
+    ['w449125067', 68.6, -1],
+    ['w449125067', 69, 1],
+    ['w370695825', 57.7, -1],
+    ['w370695825', 166.5, -1],
+    ['w370695825', 166.5, 1],
+    ['w370695825', 253.7, -1],
+    ['w370695825', 253.7, 1],
+  ] as const)
+    pad(id, s, side * 3.12, side * 3.9)
 }
 
 /** Signals for the two lanes, facing drivers who leave the avenue. */
@@ -581,8 +549,7 @@ const place: Place = {
     yield
     for (const [i, line] of rails.entries()) {
       estateRail(k, line)
-      youngHedge(k, hedges[i])
-      yield
+      yield* youngHedge(k, hedges[i])
     }
     // A row of short timber posts keeps the field open beside the track.
     for (let s = 3; s < 34; s += 2) {

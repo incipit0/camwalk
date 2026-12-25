@@ -1,5 +1,4 @@
 import type { Vec2 } from '../../../geo'
-import { hedgeEnds } from '../madingleyRoad'
 import type { Place } from '../placePainters'
 import { thicket } from '../ruralParts'
 import plan from './plans/madingleyWest'
@@ -24,7 +23,6 @@ const place: Place = {
         height,
         name.startsWith('clipped') ? { rough: 0.05, sprays: 11, size: 0.45 } : { sprays: 9, size: 0.8 }
       )
-      hedgeEnds(k, run, depth, height, name.startsWith('clipped') ? 0.45 : 0.75)
       yield
     }
   },

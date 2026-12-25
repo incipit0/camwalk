@@ -1,4 +1,4 @@
-import { landingHeight, withinCity } from '@camwalk/shared'
+import { landingHeight, terrainHeight, withinCity } from '@camwalk/shared'
 import { arcadeEntrance } from './arcadePlan'
 import { hiltonDoors, hiltonPorch } from './hiltonPlan'
 import { apronRun, bankOpening } from './bridgeProfile'
@@ -9,6 +9,7 @@ import { walks } from './coveredWalks'
 import { streetTrees } from '../geo/streetTrees'
 import { boundarySpan } from './regional/boundarySpan'
 import { parkingGuards } from './regional/parkingPlan'
+import { openRings } from './regional/openings'
 import { sidgwickWall } from './regional/sidgwickWall'
 import { gardenEdges } from './regional/terracePlan'
 import { stationEntrances, stationFurniture, stationPiers } from './stationAccess'
@@ -127,7 +128,7 @@ if (museum) {
     entranceRings.set(museum, ring)
   }
 }
-export const collisionRing = (f: Feature) => entranceRings.get(f) ?? f.points
+export const collisionRing = (f: Feature) => entranceRings.get(f) ?? openRings.get(f.id) ?? f.points
 
 export const streetAxes = city.roads.map((f): Feature => {
   // At numbers 1–5 the nominal width of King's Parade left almost no
@@ -170,6 +171,10 @@ export function roadWidth({ id, tags }: Feature) {
   // Both pavements on Magdalene Bridge lack bridge tags. Use the
   // combined span for landings and cuts in the Cam bank walls.
   if (id === 'w3992971') return 9.24
+  // Thornton Road and St Margaret's Road, from kerb to kerb in the intensity
+  // of the Environment Agency lidar flown in December 2019 and February 2023.
+  if (id === 'w4076056') return 6.5
+  if (id === 'w4076061') return 5.4
   if (tags.bridge) {
     const widths: Record<string, number> = {
       "King's College Bridge": 5.24,
@@ -331,6 +336,13 @@ const solid = cells([...buildings, nevileGate, ...region.buildings, ...region.ra
     9
   )
 export { solid as mappedSolids, water as mappedWater }
+// Two floors can share a map position. What stands under a deck leaves the deck
+// clear, and the reverse. Both count while the level of the feet is unknown.
+const levels = new Map(parkingGuards.flatMap((f) => ('level' in f && f.level ? [[f.id, f.level]] : [])))
+function onLevel({ id }: Feature, x: number, z: number, feet?: number) {
+  const level = levels.get(id)
+  return !level || feet === undefined || feet > terrainHeight(x, z) + 1.5 === (level === 'deck')
+}
 
 // The outside face of these spans points towards the public footway.
 // A pin blocked by the stone or ironwork should be approached on that
@@ -369,12 +381,12 @@ const crossing = (x: number, z: number) =>
 export function onWater(x: number, z: number, r: number) {
   return water(x, z)?.some((b) => occupies(x, z, b, r)) ?? false
 }
-export function streetClear(x: number, z: number, r = 0.33, camera = false) {
+export function streetClear(x: number, z: number, r = 0.33, camera = false, feet?: number) {
   if (!withinCity(x, z, r)) return false
   if (!pembrokeClear(x, z, r)) return false
   if (solid(x, z)?.some((b) => occupies(x, z, b, r))) return false
   if (camera) return true
-  if (furniture(x, z)?.some((f) => inside(x, z, f.points, r))) return false
+  if (furniture(x, z)?.some((f) => inside(x, z, f.points, r) && onLevel(f, x, z, feet))) return false
   if (x > -233 && x < -209 && z > -230 && z < -208)
     for (const [a, b] of hostelSlip.rails) if (nearest(x, z, a, b) < (r + 0.08) ** 2) return false
   if (x < -249 && x > -405 && z > -206 && z < -186) {

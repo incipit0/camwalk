@@ -12,9 +12,6 @@ const ux = (end[0] - origin[0]) / run,
 export const yaw = Math.atan2(-uz, ux)
 export const at = (s: number, r: number): Vec2 => [origin[0] + ux * s - uz * r, origin[1] + uz * s + ux * r]
 
-/** The dressed length of the street. */
-export const reach: Vec2 = [222, 400]
-
 // The first word gives the form: a clipped hedge, a low wall, or a hedge
 // behind a low wall. The last number picks a brick or a leaf tint.
 export type Front = [form: 'hedge' | 'wall' | 'both', from: number, to: number, height: number, tint: number]
@@ -67,41 +64,41 @@ export const odd: Front[] = [
 /** Hedges and fences square to the road, from the front gardens to the drives. */
 export type Party = [form: 'hedge' | 'fence', s: number, from: number, to: number, height: number]
 export const parties: Party[] = [
-  ['hedge', 233.2, 6.7, 10.6, 1],
-  ['hedge', 241.9, 6.5, 10.4, 1.3],
-  ['fence', 253.3, 6.5, 13.5, 1.2],
-  ['fence', 273.9, 6, 9.6, 0.95],
-  ['hedge', 291.9, 6.7, 10.8, 1.15],
-  ['fence', 301.5, 6, 10.8, 0.8],
-  ['fence', 311.3, 6.7, 11.4, 1.1],
-  ['hedge', 330.7, 6.2, 11, 0.8],
-  ['hedge', 340.9, 6.7, 11, 1.1],
-  ['fence', 360.4, 6.2, 11.6, 0.95],
-  ['fence', 379.65, 6, 11.2, 1],
-  ['hedge', 390, 6.4, 10.4, 0.95],
-  ['fence', 399.2, 6.4, 13.8, 1.2],
+  ['hedge', 233.2, 7.2, 10.6, 1],
+  ['hedge', 241.9, 7, 10.4, 1.3],
+  ['fence', 253.3, 7, 13.5, 1.2],
+  ['fence', 273.9, 6.5, 9.6, 0.95],
+  ['hedge', 291.9, 7.2, 10.8, 1.15],
+  ['fence', 301.5, 6.5, 10.8, 0.8],
+  ['fence', 311.3, 7.2, 11.4, 1.1],
+  ['hedge', 330.7, 6.7, 11, 0.8],
+  ['hedge', 340.9, 7.2, 11, 1.1],
+  ['fence', 360.4, 6.7, 11.6, 0.95],
+  ['fence', 379.65, 6.5, 11.2, 1],
+  ['hedge', 390, 6.9, 10.4, 0.95],
+  ['fence', 399.2, 6.9, 13.8, 1.2],
   ['hedge', 281.3, -11.6, -9.4, 1.1],
-  ['hedge', 296.3, -16.3, -6.7, 1.2],
-  ['hedge', 305.3, -12.8, -6.5, 1],
+  ['hedge', 296.3, -16.3, -7.2, 1.2],
+  ['hedge', 305.3, -12.8, -7, 1],
   ['fence', 324.2, -12.4, -8.4, 1],
-  ['hedge', 335, -13.4, -6.2, 0.85],
-  ['fence', 345.5, -12.8, -6.2, 0.95],
-  ['hedge', 356.1, -13.4, -6.7, 1.3],
+  ['hedge', 335, -13.4, -6.7, 0.85],
+  ['fence', 345.5, -12.8, -6.7, 0.95],
+  ['hedge', 356.1, -13.4, -7.2, 1.3],
 ]
 
 /** Gate leaves standing open at right angles to the road. */
 export const leaves: [form: 'iron' | 'timber', s: number, from: number, to: number][] = [
-  ['timber', 238.8, 6, 7.2],
-  ['timber', 241.2, 6, 7.2],
-  ['iron', 275.15, 6, 6.95],
-  ['iron', 330.15, 6, 6.95],
-  ['timber', 342.05, 6, 7.25],
-  ['timber', 344.5, 6, 7.25],
-  ['iron', 374.1, 6, 6.95],
-  ['iron', 380.05, 6, 7.25],
-  ['iron', 382.6, 6, 7.25],
-  ['timber', 346, -7.3, -6],
-  ['timber', 348.7, -7.3, -6],
+  ['timber', 238.8, 6.5, 7.7],
+  ['timber', 241.2, 6.5, 7.7],
+  ['iron', 275.15, 6.5, 7.45],
+  ['iron', 330.15, 6.5, 7.45],
+  ['timber', 342.05, 6.5, 7.75],
+  ['timber', 344.5, 6.5, 7.75],
+  ['iron', 374.1, 6.5, 7.45],
+  ['iron', 380.05, 6.5, 7.75],
+  ['iron', 382.6, 6.5, 7.75],
+  ['timber', 346, -7.8, -6.5],
+  ['timber', 348.7, -7.8, -6.5],
 ]
 
 /** A tall fence between two homes, with its gate centred at the last number. */
@@ -161,12 +158,12 @@ export const cars: [s: number, r: number, turn: 1 | -1, paint: number][] = [
 ]
 /** Slim grey columns at the back of the footway. Their places are estimated. */
 export const lamps: [s: number, r: number][] = [
-  [246.4, 5.38],
-  [326, 5.38],
-  [288.5, -5.38],
-  [364, -5.38],
+  [246.4, 6.05],
+  [326, 6.05],
+  [288.5, -6.05],
+  [364, -6.05],
 ]
-/** Open crown below the height of the shared trees, with its trunk at the first pair. */
+/** Low open crown, with its trunk at the first pair. */
 export const low: [s: number, r: number, height: number, crown: number] = [325.2, 7.2, 4.2, 5.6]
 /** Dense evergreen on the shared line of two gardens. */
 export const evergreen = { from: 349.6, to: 353, r: 8.1, depth: 3.4, height: 3.7 }
@@ -197,12 +194,12 @@ export const beds: [s: number, S: number, r: number, height: number, leaf: numbe
   [341.2, 343.8, -13.1, 0.75, 1, 0],
   [364.7, 366.5, -13.5, 0.6, 0, 1],
   // Behind the low front walls.
-  [228, 231.6, 6.6, 0.7, 0, 1],
-  [245.4, 248.5, 6.6, 0.75, 1, 1],
-  [387.6, 389.5, 6.6, 0.75, 0, 0],
-  [287, 291, -6.65, 0.75, 0, 1],
-  [303.4, 304.8, -6.6, 0.7, 1, 0],
-  [339.6, 345, -6.6, 0.7, 0, 1],
+  [228, 231.6, 7.15, 0.7, 0, 1],
+  [245.4, 248.5, 7.15, 0.75, 1, 1],
+  [387.6, 389.5, 7.15, 0.75, 0, 0],
+  [287, 291, -7.2, 0.75, 0, 1],
+  [303.4, 304.8, -7.15, 0.7, 1, 0],
+  [339.6, 345, -7.15, 0.7, 0, 1],
 ]
 /** Clipped or loose shrubs standing in the lawns. */
 export const shrubs: [s: number, r: number, size: number, leaf: number][] = [
@@ -236,13 +233,13 @@ type Wall = [name: string, line: Vec2[], depth: number, height: number]
 type Solid = [name: string, outline: [Vec2, Vec2, Vec2, Vec2], height: number]
 const fronts = (list: Front[], side: 1 | -1) =>
   list.map(([form, s, S, height]): Wall => {
-    const r = form === 'hedge' ? 6.05 : form === 'wall' ? 5.82 : 6.15
+    const r = form === 'hedge' ? 6.55 : form === 'wall' ? 6.42 : 6.75
     const depth = form === 'hedge' ? 0.7 : form === 'wall' ? 0.28 : 0.9
     return ['front-' + side * Math.round(s * 10), line(s, side * r, S, side * r), depth, height]
   })
 
 export default {
-  bounds: [-1893, -2721, -1735, -2595],
+  bounds: [-1893, -2711, -1743, -2595],
   trees: [
     // Front gardens. The first is the tallest in the street.
     [-1828.3, -2686.9, 11.5, 4.4],

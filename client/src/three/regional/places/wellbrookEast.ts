@@ -5,7 +5,7 @@ import { raisedFootway } from '../footways'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { along, boardFence, hedge, lampColumn, type P3 } from '../placeParts'
-import { sapling, thicket } from '../ruralParts'
+import { thicket } from '../ruralParts'
 import { corner, garage, home } from '../wellbrookEastHomes'
 import { buffDark, buffPale, railings, tileWarm } from '../wellbrookParts'
 import {
@@ -22,7 +22,6 @@ import {
   lamps,
   lane,
   rails,
-  saplings,
   screen,
 } from './plans/wellbrookEast'
 
@@ -242,7 +241,6 @@ const place: Place = {
       balls(k, at, t, o)
     // Behind the railings, towards the green and the footpath
     for (const [line, depth, height] of edging) thicket(k, line, depth, height, mixed)
-    for (const tree of saplings) sapling(k, ...tree)
     yield
     for (const [at, t, o] of lamps) {
       const [x, z] = at(t, o),

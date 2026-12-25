@@ -96,7 +96,8 @@ export default {
     'w543032571',
     'w543032572',
   ],
-  ways: ['w4076057'],
+  ways: ['w4076057', 'w4076058'],
+  unraised: ['w4076057'],
   // Crowns from the Environment Agency's 1 m survey, moved 0.6 m to match the map.
   trees: [
     [-1838.6, -2306.1, 6, 7],

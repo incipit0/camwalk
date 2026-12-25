@@ -2,7 +2,6 @@ import type { Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { terrain, type Kit } from '../../kit'
 import { nearest, yawOf } from '../../streetPlan'
-import { raisedFootway } from '../footways'
 import type { Place } from '../placePainters'
 import { pave } from '../placeParts'
 import { strip, thicket, tuft } from '../ruralParts'
@@ -23,7 +22,7 @@ const half = 2,
   tarmacEnd = 10.9
 
 type Ribbon = NonNullable<Place['ribbon']>
-const lane: Ribbon = (k, f, i, s) => {
+const lane: Ribbon = (k, _f, i, s) => {
   // The adopted road ends in a straight joint past the wide corner with
   // Bradrushe Fields, whose painter supplies the kerb on the right.
   const start = i ? 0 : tarmacEnd / s.d
@@ -38,36 +37,14 @@ const lane: Ribbon = (k, f, i, s) => {
   strip(k, s, [i ? -half : -2.3, -half], [i ? half : 2.3, half], gravel, -0.012, start)
   for (const side of [-1, 1]) {
     strip(k, s, side * 0.6, side * 1.1, 'aggregate:#b3a489', -0.006, start)
-    // The verge meets the walking height that this road keeps from its map tag.
-    const a = s.point(0, side * s.half, 0),
-      b = s.point(1, side * s.half, 0),
-      run = Math.hypot(b[0] - a[0], b[2] - a[2])
-    const part = (p: number[]) => Math.hypot(p[0] - a[0], p[2] - a[2]) / run
     const corner = !i && side > 0 ? start : 0
-    const verge = (t: number, u: number, from: number, to: number) => {
-      if (u - t < 1e-3) return
-      if (t < corner) {
-        const cut = Math.min(corner, u)
-        return verge(cut, u, from + ((to - from) * (cut - t)) / (u - t), to)
-      }
-      const front: [number, number] = [-0.037 + 0.067 * from, -0.037 + 0.067 * to],
-        back: [number, number] = [-0.037 + 0.103 * from, -0.037 + 0.103 * to]
-      const mid: [number, number] = [(front[0] + back[0]) / 2, (front[1] + back[1]) / 2]
-      strip(k, s, side * (half - 0.02), side * 2.95, mown, [-0.03, front], t, u)
-      strip(k, s, side * 2.95, side * 3.69, mown, [front, mid], t, u)
-      strip(k, s, side * 3.69, side * 4.43, ivy, [mid, back], t, u)
-      strip(k, s, side * 4.43, side * 5.2, ivy, [back, -0.04], t, u)
-      if (from || to) strip(k, s, side * half, side * (half + 0.05), 'matte:#54463a', [-0.004, -0.004], t, u)
-    }
-    let done = 0
-    raisedFootway(f, i, side, s, undefined, (p, _q, _r, v) => {
-      const t = part(p),
-        u = part(v)
-      verge(done, t, 0, 0)
-      verge(t, u, (p[1] + 0.037) / 0.067, (v[1] + 0.037) / 0.067)
-      done = u
-    })
-    verge(done, 1, 0, 0)
+    // The mapped drive on the west side lies on the grass here.
+    const drive = side < 0 && (i === 9 || i === 10),
+      grass = drive ? -0.022 : -0.0185
+    strip(k, s, side * (half - 0.02), side * 3.69, mown, grass, corner)
+    strip(k, s, side * 3.69, side * 4.43, ivy, grass, corner)
+    strip(k, s, side * 4.43, side * 5.2, ivy, [grass, -0.04], corner)
+    if (!drive) strip(k, s, side * half, side * (half + 0.05), 'matte:#54463a', -0.004, corner)
     // Leaf mould under the trees, except by the open front of Clement's End.
     if (i < 11) strip(k, s, side * 5.2, side * 8.4, mould, -0.04, corner)
   }

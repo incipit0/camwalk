@@ -56,36 +56,26 @@ export const frontHedge: [Vec2[], Vec2[]] = [
 ]
 
 // Lidar crowns of about 2019, moved 1.3 m west to match the map, with 1 to
-// 1.5 m of growth. The new road cleared the rest. The shared tree starts its
-// branches at 5 m, so the painter draws the low ones.
-export const low: [x: number, z: number, height: number, crown: number][] = [
+// 1.5 m of growth. The new road cleared the rest.
+const low: [x: number, z: number, height: number, crown: number, genus?: string][] = [
   [-1748.6, -1785.1, 6.2, 4.2],
   [-1743.7, -1784.4, 6.4, 4.2],
   [-1733, -1779, 6.6, 5],
   [-1752, -1799.1, 6.7, 4.6],
   [-1735.6, -1753, 7.7, 5],
   // Birch beside the wing
-  [-1747.2, -1753.9, 6.8, 4],
+  [-1747.2, -1753.9, 6.8, 4, 'Betula'],
   [-1767, -1730.2, 7.8, 5.5],
   [-1782, -1738, 6.4, 4.8],
   [-1787.6, -1738.6, 6.3, 4.8],
   [-1766, -1725.2, 6, 4.4],
 ]
-const stem = ([x, z]: (typeof low)[number]): [string, [Vec2, Vec2, Vec2, Vec2], number] => [
-  'stem-' + x + '-' + z,
-  [
-    [x - 0.15, z - 0.15],
-    [x - 0.15, z + 0.15],
-    [x + 0.15, z + 0.15],
-    [x + 0.15, z - 0.15],
-  ],
-  2.5,
-]
 
 export default {
-  bounds: [-1790, -1801, -1722, -1713],
+  bounds: [-1790, -1790, -1722, -1713],
   homes: ['w501347177', 'w919829409', 'w171764949', 'w171764986', 'w171776617'],
   trees: [
+    ...low,
     [-1728.2, -1796.6, 9.1, 6],
     [-1731.7, -1769.4, 9, 6.4],
     [-1743.8, -1733.8, 9.5, 6],
@@ -106,7 +96,6 @@ export default {
     ['return', frontHedge[1], 0.7, 1.5],
   ],
   solids: [
-    ...low.map(stem),
     ['pole', box(centre, 15.4, 15.7, 17.4, 17.7), 3],
     ['cycles', box(centre, 22.2, 24.2, 18.6, 22.8), 1],
     // The map omits these corners of the pavilion and the junction house's rear.

@@ -13,7 +13,7 @@ import type { BuildingDetail } from './types'
 const model: BuildingDetail = {
   id: 'w164348260',
   name: 'Fawcett Court',
-  view: [-1846.5, -622, -1864.4, -635.2, 5],
+  view: [-1846.5, -617.8, -1864.4, -635.2, 5],
   eaves: 11.4,
   roofRise: 0,
   wall: 'matte:#5a4335',

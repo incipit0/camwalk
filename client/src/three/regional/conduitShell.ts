@@ -36,8 +36,12 @@ export function slope(k: Kit, ring: P3[], finish: string, under: string) {
   )
 }
 
-/** Rolls of a pantiled plane. Its first edge is level, and they climb at right angles to it. */
-export function rolls(k: Kit, ring: P3[], finish: string, gap = 0.32, sides = 5) {
+/**
+ * Rolls of a pantiled plane. Its first edge is level, and they climb at right
+ * angles to it. Without a number of sides only the faces above the tiles and
+ * the lower end are drawn.
+ */
+export function rolls(k: Kit, ring: P3[], finish: string, gap = 0.32, sides?: number) {
   const [a, b] = ring,
     w = Math.hypot(b[0] - a[0], b[2] - a[2])
   const e = [(b[0] - a[0]) / w, (b[2] - a[2]) / w]
@@ -59,7 +63,38 @@ export function rolls(k: Kit, ring: P3[], finish: string, gap = 0.32, sides = 5)
     })
     if (cuts.length < 2) continue
     const at = (v: number): P3 => [a[0] + t * e[0] - v * e[1], a[1] + v * rise, a[2] + t * e[1] + v * e[0]]
-    k.rod(...at(Math.min(...cuts)), ...at(Math.max(...cuts)), 0.045, finish, sides)
+    const ends = [at(Math.min(...cuts)), at(Math.max(...cuts))]
+    if (sides) {
+      k.rod(...ends[0], ...ends[1], 0.045, finish, sides)
+      continue
+    }
+    const [p, q] = ends.sort((l, r) => l[1] - r[1]),
+      run = Math.hypot(q[0] - p[0], q[2] - p[2]),
+      long = Math.hypot(run, q[1] - p[1])
+    // Out of the roof, and across the roll to the right of the climb.
+    const x = (q[0] - p[0]) / run,
+      z = (q[2] - p[2]) / run,
+      tilt = (q[1] - p[1]) / long,
+      out: P3 = [-x * tilt, run / long, -z * tilt]
+    const edge = ([u, v, w]: P3, s: number, h: number): P3 => [
+      u - s * z + h * out[0],
+      v + h * out[1],
+      w + s * x + h * out[2],
+    ]
+    const profile = [
+      [-0.045, 0],
+      [-0.024, 0.038],
+      [0.024, 0.038],
+      [0.045, 0],
+    ]
+    const foot = profile.map(([s, h]) => edge(p, s, h)),
+      head = profile.map(([s, h]) => edge(q, s, h))
+    for (let j = 0; j < 3; j++) {
+      k.tri(foot[j], foot[j + 1], head[j + 1], finish)
+      k.tri(foot[j], head[j + 1], head[j], finish)
+    }
+    k.tri(foot[3], foot[2], foot[1], finish)
+    k.tri(foot[3], foot[1], foot[0], finish)
   }
 }
 

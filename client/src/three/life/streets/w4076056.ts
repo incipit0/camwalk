@@ -4,8 +4,8 @@ import type { StreetLife } from '../districtRoster'
 // to the asphalt behind the verge. Their number and pace are estimates.
 export default {
   walks: [
-    [3, 4.12, 206, 268, 0.3, 1.24, 1],
-    [3, -4.12, 300, 392, 1.2, 1.1, 1],
+    [3, 5.4, 206, 268, 0.3, 1.24, 1],
+    [3, -5.4, 300, 392, 1.2, 1.1, 1],
   ],
   stops: [],
 } satisfies StreetLife

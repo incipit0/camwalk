@@ -3,7 +3,8 @@ import { terrainHeight } from '@camwalk/shared'
 import { region } from '../../geo/region'
 import { bridgeSection, deckSteps } from '../bridgeProfile'
 import { regionalDeck } from '../regional/bridgeDecks'
-import { roadDeckHeight } from '../walkHeight'
+import { roadSection } from '../regional/roadSection'
+import { roadDeckHeight, walkHeight } from '../walkHeight'
 import { bridges, streetAxes } from '../streetPlan'
 import { terrainBreaks } from '../terrainDrape'
 import { onStreet, type StreetObserver } from './streetObserver'
@@ -33,6 +34,151 @@ const routes = [
   { ways: ['w1210617018', 'w923185429'], name: 'Coton Path', offset: 0.75, pace: 5.1, count: 6 },
   { ways: ['w83030632'], name: 'New Bit', offset: 0.68, pace: 4.2, count: 4 },
 ]
+
+// Eddington Avenue has a one-way track on each side, seen in 2020. Riders keep
+// the road on their right. North of the west track the path is signed for shared
+// use as far as the staggered crossing. By Milne Avenue the track meets the
+// cycle route w906215676. Riders turn back over both crossings, which is an
+// estimate like their number and pace.
+// https://therantyhighwayman.blogspot.com/2020/01/so-near-so-far.html
+// Offsets lie to the right along each way. A leg runs between two distances in
+// metres, against the way if the first is greater.
+type Leg = [way: string, offset: number, from?: number, to?: number]
+const circuits: { name: string; pace: number; count: number; legs: Leg[] }[] = [
+  {
+    name: 'Eddington Avenue',
+    pace: 4.6,
+    count: 7,
+    legs: [
+      ['w1388500401', 1.02, 103.8],
+      ['w448966838', 1.02],
+      ['w920892977', 1.02],
+      ['w501347257', 0],
+      ['w1388500400', 0.3, Infinity, 0],
+      ['w1002088705', 0, Infinity, 0],
+      ['w1388500399', 0.6, Infinity, 0],
+      ['w430429949', -0.6, 34.2],
+      ['w1002078859', 1.02],
+      ['w1002078860', 1.02],
+      ['w1388501060', 1.02],
+      ['w430429945', 1.02, 0, 108.9],
+      ['w1127507076', 0, Infinity, 0],
+    ],
+  },
+]
+
+// Arc lengths along a closed line, and the point at any distance round it.
+function measure(lane: Vector3[], distances: number[], length: number) {
+  return (at: number, out: Vector3) => {
+    at = (at + length) % length
+    let lo = 0,
+      hi = lane.length - 1
+    while (hi - lo > 1) {
+      const mid = (hi + lo) >> 1
+      if (at < distances[mid]) hi = mid
+      else lo = mid
+    }
+    out.lerpVectors(lane[lo], lane[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
+  }
+}
+
+function leg([id, offset, from = 0, to = Infinity]: Leg) {
+  const way = region.roads.find((f) => f.id === id)!
+  const points: Vector3[] = []
+  let start = 0
+  for (let i = 0; i < way.points.length - 1; i++) {
+    const { point, d } = roadSection(way, i)
+    const a = Math.max(0, Math.min(from, to) - start),
+      b = Math.min(d, Math.max(from, to) - start)
+    start += d
+    if (b - a < 0.01) continue
+    if (!points.length) points.push(new Vector3(...point(a / d, offset, 0)))
+    points.push(new Vector3(...point(b / d, offset, 0)))
+  }
+  return from > to ? points.reverse() : points
+}
+
+const up = new Vector3(0, 1, 0)
+function circuit({ name, pace, count, legs }: (typeof circuits)[number]) {
+  // Two legs meet where their offset lines cross. Nearly straight joins have
+  // no such point, so share the middle of the gap.
+  const parts = legs.map(leg)
+  const line: Vector3[] = []
+  parts.forEach((part, i) => {
+    const before = parts.at(i - 1)!,
+      a = before.at(-1)!,
+      b = part[0]
+    const u = a.clone().sub(before.at(-2)!).normalize(),
+      v = part[1].clone().sub(b).normalize()
+    const cross = u.x * v.z - u.z * v.x
+    const t = ((b.x - a.x) * v.z - (b.z - a.z) * v.x) / cross
+    line.push(
+      Math.abs(cross) > 0.3 && Math.abs(t) < 5 ? a.clone().addScaledVector(u, t) : a.clone().lerp(b, 0.5),
+      ...part.slice(1, -1)
+    )
+  })
+  // Round every corner on an arc of up to 3.2 m, which stays on the paving
+  // where a track meets a crossing. Then drape the line on the ground.
+  const bends: Vector3[] = []
+  line.forEach((p, i) => {
+    const a = line.at(i - 1)!,
+      b = line[(i + 1) % line.length]
+    const u = p.clone().sub(a).normalize(),
+      v = b.clone().sub(p).normalize()
+    const angle = Math.atan2(u.z * v.x - u.x * v.z, u.dot(v)),
+      half = Math.tan(Math.abs(angle) / 2)
+    if (half < 0.002) return void bends.push(p)
+    const cut = Math.min(0.48 * a.distanceTo(p), 0.48 * b.distanceTo(p), Math.max(2, 3.2 * half))
+    const from = p.clone().addScaledVector(u, -cut)
+    const spoke = new Vector3(-u.z, 0, u.x).multiplyScalar((Math.sign(angle) * cut) / half)
+    const centre = from.clone().sub(spoke)
+    for (let j = 0; j <= 10; j++)
+      bends.push(centre.clone().add(spoke.clone().applyAxisAngle(up, (angle * j) / 10)))
+  })
+  bends.push(bends[0].clone())
+  const lane: Vector3[] = [],
+    distances: number[] = []
+  let length = 0
+  const append = (p: Vector3) => {
+    p.y = walkHeight(p.x, p.z) - 0.012 // the red track in places/eddingtonAvenue
+    const step = lane.length ? p.distanceTo(lane.at(-1)!) : 0
+    if (lane.length && step < 0.001) return
+    distances.push((length += step))
+    lane.push(p)
+  }
+  bends.forEach((p, i) => {
+    if (i) terrainBreaks(bends[i - 1], p, (t) => append(new Vector3().lerpVectors(bends[i - 1], p, t)))
+    append(p.clone())
+  })
+  const sample = measure(lane, distances, length)
+  // Lean no further than a relaxed rider does, and brake before each bend.
+  const n = Math.ceil(length)
+  const [p, q, r] = [new Vector3(), new Vector3(), new Vector3()]
+  const limits = Array.from({ length: n }, (_, i) => {
+    const at = (i * length) / n
+    sample(at - 0.7, p)
+    sample(at, q)
+    sample(at + 0.7, r)
+    const turn = p.sub(q).setY(0).angleTo(q.sub(r).setY(0))
+    return Math.min(pace, Math.max(1.3, Math.sqrt(1.6 / Math.max(turn / 0.7, 0.01))))
+  })
+  for (let i = 2 * n; i--; )
+    limits[i % n] = Math.min(limits[i % n], Math.sqrt(limits[(i + 1) % n] ** 2 + (2.4 * length) / n))
+  const ways = legs.map(([id]) => id)
+  return {
+    name,
+    ways,
+    ids: new Set(ways),
+    count,
+    sample,
+    speed(at: number, _p: Vector3, _slope: number) {
+      const i = Math.floor((((at + length) % length) * n) / length) % n
+      return Math.min(limits[i], limits[(i + 1) % n])
+    },
+    length,
+    bounds: new Box3().setFromPoints(lane),
+  }
+}
 
 function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
   const line: Vector3[] = []
@@ -160,16 +306,9 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
     }
     line.reverse()
   }
+  const locate = measure(lane, distances, length)
   function sample(at: number, out: Vector3) {
-    at = (at + length) % length
-    let lo = 0,
-      hi = lane.length - 1
-    while (hi - lo > 1) {
-      const mid = (hi + lo) >> 1
-      if (at < distances[mid]) hi = mid
-      else lo = mid
-    }
-    out.lerpVectors(lane[lo], lane[hi], (at - distances[lo]) / (distances[hi] - distances[lo]))
+    locate(at, out)
     if (regional) out.y = roadDeckHeight(out.x, out.z, ids) ?? out.y
   }
   function speed(at: number, p: Vector3, slope: number) {
@@ -183,7 +322,7 @@ function route({ ways, name, offset, pace, count }: (typeof routes)[number]) {
 }
 
 export function cycleRoutes() {
-  return routes.map(route)
+  return [...routes.map(route), ...circuits.map(circuit)]
 }
 
 // Arc distance is the common clock for the wheels, pedals and position.

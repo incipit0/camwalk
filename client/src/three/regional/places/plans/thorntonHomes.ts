@@ -25,11 +25,16 @@ const block = (name: string, [s, S]: Vec2, [t, T]: Vec2, height = 5): Solid => [
 const bay = (number: number, s: number, wall: number) =>
   block('bay-' + number, [s - 1.4, s + 1.4], [-wall, 0.55 - wall])
 
-/** Metres along the last straight of St Margaret's Road, then north of it. */
-export const margaret = (s: number, n: number): Vec2 => [
-  -1883.3 + 0.8158 * s + 0.5784 * n,
-  -2570.5 + 0.5784 * s - 0.8158 * n,
-]
+/**
+ * Metres along the last straight of St Margaret's Road, then north of it. The
+ * front gardens close up towards the homes, from the mapped fences to the
+ * surveyed edge 6.2 m from the road. The road bends away before the straight.
+ */
+export const margaret = (s: number, n: number): Vec2 => {
+  const edge = 6.2 + 0.043 * Math.min(0, s),
+    m = n < 10 ? 10 - ((10 - n) * (10 - edge)) / 5.15 : n
+  return [-1883.3 + 0.8158 * s + 0.5784 * m, -2570.5 + 0.5784 * s - 0.8158 * m]
+}
 const m = margaret
 /** Station, offset, size and whether the shrub is golden. */
 export const shrubs: [s: number, n: number, size: number, golden?: boolean][] = [
@@ -74,7 +79,7 @@ const rear = (side: 'even' | 'odd', s: number, from: number): Wall => [
   1.7,
 ]
 /** A car on the open front of No. 20, nose to the house. */
-export const car = { at: m(22.7, 7.3), yaw: 2.525 }
+export const car = { at: m(22.7, 7.85), yaw: 2.525 }
 
 export default {
   bounds: [-1916, -2721, -1739, -2560],
@@ -174,7 +179,7 @@ export default {
     bay(79, 342.5, 14.2),
     bay(81, 348, 14.35),
     bay(83, 360.2, 14.4),
-    ['car-20', [m(21.8, 5.1), m(23.6, 5.1), m(23.6, 9.5), m(21.8, 9.5)], 1.45],
+    ['car-20', [m(21.8, 4.85), m(23.6, 4.85), m(23.6, 10.6), m(21.8, 10.6)], 1.45],
     block('porch-76', [343.4, 345.7], [11.2, 12.7], 3),
     // Parts of the surveyed homes that stand outside the mapped outlines.
     block('rear-54', [238.1, 239], [24.5, 29.5], 3),

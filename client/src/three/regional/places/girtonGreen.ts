@@ -59,8 +59,7 @@ import {
 // Hedges by the parking: Environment Agency 1 m LiDAR, 11 December 2019.
 //
 // Estimated: the extent of the parking beside the street, its cars, planting
-// at the ends of both ranges, lamp places and all species. The young trees are
-// painted here because the shared trees carry leaves only above 5 m.
+// at the ends of both ranges, lamp places and all species.
 const slabs = 'flags:#e2dbcc',
   gravel = 'aggregate:#d9bf92',
   bricks = 'herringbone:#d8ad99',

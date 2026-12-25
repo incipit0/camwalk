@@ -30,6 +30,8 @@ export default {
   bounds: [-1917, -1127, -1822, -940],
   homes: ['w176206724', 'w176206723', 'w176206716', 'w176206692', 'w1307754970'],
   ways: ['w4195876'],
+  // Grass verges on both sides, with a path behind the east one, in March 2018.
+  unraised: ['w4195876'],
   // Open LiDAR crowns of about December 2019. Trunks stand clear of the
   // kerbs and the path. The appraisal names oak, ash and sycamore here.
   trees: [

@@ -121,6 +121,27 @@ export default {
     'w75894526',
     'w1113776304',
   ],
+  // The drawn kerbs do not follow the mapped lines, so strips beside those would lie in the lanes.
+  unraised: [
+    'w135602874',
+    'w240130663',
+    'w241704357',
+    'w309418618',
+    'w135602872',
+    'w241704364',
+    'w1388399074',
+    'w53600491',
+    'w1388477201',
+    'w1388477202',
+    'w240130662',
+    'w4195854',
+    'w135602864',
+    'w1388477200',
+    'w1388399076',
+    'w1388399069',
+    'w1388399070',
+    'w1388399071',
+  ],
   // Heights are peaks of the 2019 survey. Its crowns merge, so each is widened
   // by a fifth to a third. Trunks near the path stand 1 to 3 m further back
   // than their crowns. Genera are estimated, and Taxus stands for any dark

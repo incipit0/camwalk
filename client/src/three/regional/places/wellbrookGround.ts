@@ -1,6 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { terrainHeight } from '@camwalk/shared'
-import { rng } from '../../../art/pixel'
 import type { Feature, Vec2 } from '../../../geo'
 import { region } from '../../../geo/region'
 import { rigid, terrain, type Kit } from '../../kit'
@@ -10,7 +9,7 @@ import { raisedFootway } from '../footways'
 import { parkedCar, streetParking } from '../parking'
 import type { Place } from '../placePainters'
 import { along, boardFence, garageDoor, lampColumn, type P3 } from '../placeParts'
-import { leafCard, sapling, thicket } from '../ruralParts'
+import { thicket } from '../ruralParts'
 import { black, buffDark, roof, tile } from '../wellbrookParts'
 import {
   at,
@@ -21,10 +20,8 @@ import {
   hedges,
   lamps,
   plate,
-  saplings,
   scrub,
   shrubs,
-  uprights,
   yaw,
   type Garage,
 } from './plans/wellbrookGround'
@@ -594,45 +591,6 @@ function garage(k: Kit, { s, r, front, ridge, doors, joined }: Garage, i: number
   )
 }
 
-/** Narrow upright tree, like a fastigiate hornbeam: a dark uneven core inside a coat of leaf sprays. */
-function upright(k: Kit, s: number, r: number, height: number, crown: number, seed: number) {
-  const next = rng(Math.round(s * 61 + r * 17 + 5000)),
-    { core, tints } = foliage[seed % 2 ? 2 : 0]
-  /** Half width of the crown at this share of the height. */
-  const wide = (v: number) =>
-    (crown / 2) * Math.max(0, Math.sin(Math.PI * Math.min(1, (v - 0.14) / 0.9) ** 0.72)) ** 0.8
-  const [x, z] = at(s, r)
-  terrain(k, () =>
-    k.at(x, 0, z, seed, () => {
-      k.cyl(0, height * 0.12, 0, 0.055, 0.075, height * 0.3, '#75695a', 7)
-      const stops = [0.17, 0.32, 0.5, 0.68, 0.84, 0.96]
-      stops.slice(1).forEach((v, i) => {
-        const u = stops[i]
-        k.cyl(
-          (next() - 0.5) * 0.12,
-          (height * (u + v)) / 2,
-          (next() - 0.5) * 0.12,
-          wide(v) * 0.74,
-          wide(u) * 0.74,
-          height * (v - u) + 0.05,
-          'grass:' + core[i % core.length],
-          7
-        )
-      })
-      for (let i = 0; i < 98; i++) {
-        const v = 0.16 + 0.84 * next() ** 1.15,
-          turn = next(Math.PI * 2),
-          size = 0.2 + next(0.16)
-        const out = wide(v) * (0.72 + next(0.34))
-        k.at(Math.sin(turn) * out, height * v, Math.cos(turn) * out, turn + next(1.2) - 0.6, () => {
-          // Each spray climbs and leans away from the stem.
-          leafCard(k, (u, v) => [size * 0.7 * u, size * (2 * v - 1), size * 0.6 * v], tints[i % tints.length])
-        })
-      }
-    })
-  )
-}
-
 /** Plain rear fence, one board face and a post for each bay. */
 function division(k: Kit, line: Vec2[], i: number) {
   const tint = 'matte:' + ['#8a7558', '#7f6d53', '#94805f'][i % 3]
@@ -703,10 +661,6 @@ const place: Place = {
     yield
     garages.forEach((g, i) => garage(k, g, i))
     for (const [s, r, quarter] of lamps) lampColumn(k, ...at(s, r), turn(quarter), 7)
-    yield
-    for (const [i, tree] of uprights.entries()) upright(k, ...tree, i)
-    for (const [i, [s, r, height, crown]] of saplings.entries())
-      sapling(k, ...at(s, r), height, crown, foliage[i % 3].tints)
     yield
     for (const [height, depth, ...line] of scrub)
       thicket(k, path(line), depth, height, { ...foliage[2], rough: 0.3, sprays: 1.6, size: 1.3 })

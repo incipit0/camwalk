@@ -6,9 +6,9 @@ import { lampColumn, type P3 } from '../placeParts'
 import type { Place } from '../placePainters'
 import type { roadSection } from '../roadSection'
 import { hedgerowParts } from '../cotonHedge'
-import { beside, sapling, tuft } from '../ruralParts'
+import { beside, tuft } from '../ruralParts'
 import { bush, thornBelt } from '../wellbrookBelt'
-import { belt, car, foot, lamps, main, saplings, screen, shrubs, sign } from './plans/wellbrookNorth'
+import { belt, car, foot, lamps, main, screen, shrubs, sign } from './plans/wellbrookNorth'
 import ground from './wellbrookGround'
 
 // Wellbrook Way, Girton, at and north-west of the crossroads: paving, the green,
@@ -210,7 +210,6 @@ const place: Place = {
           size = 1 + (((i * 5 + count) % 4) - 1.5) * 0.14
         bush(k, x + (u - x) * t, z + (v - z) * t, height * size, (depth + 0.3) * size, row ? undefined : lime)
       }
-    for (const [x, z, height, crown] of saplings) sapling(k, x, z, height, crown)
     // Weeds in the channel along the main street
     for (let i = 0; i < 40; i++) {
       const [x, z] = main(-77 + i * 1.62 + ((i * 7) % 5) * 0.2, (i % 3 ? -1 : 1) * 2.9)

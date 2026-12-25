@@ -73,7 +73,7 @@ export const shrubs: [from: Point, to: Point, count: number, depth: number, heig
 ]
 
 /** Young trees: place, height and crown. */
-export const saplings: [x: number, z: number, height: number, crown: number][] = [
+const saplings: [x: number, z: number, height: number, crown: number][] = [
   [...main(-23.6, -4.95), 3.8, 2.2],
   [...main(-17.4, -9.6), 3.4, 2.2],
   [-1766.6, -2912.8, 2.6, 1.5],
@@ -81,7 +81,8 @@ export const saplings: [x: number, z: number, height: number, crown: number][] =
   [-1746.9, -2897.2, 3.8, 2.2],
   [-1729.6, -2883.8, 2.5, 1.5],
   [-1719.6, -2875.5, 3, 1.8],
-  [-1670.4, -2835.1, 4.2, 2.6],
+  // The survey crown leans over the kerb. The place of its stem beside it is estimated.
+  [-1669.6, -2836.4, 4.2, 2.6],
 ]
 /** Lamps with the side of the street that their arms reach over. */
 export const lamps: [street: typeof main, s: number, r: number][] = [
@@ -127,8 +128,9 @@ export default {
     'w486138213',
     'w679235528',
   ],
-  // Thorn and field maple that stand above the belt
   trees: [
+    ...saplings,
+    // Thorn and field maple that stand above the belt
     [-1906.4, -3034.4, 6.6, 4, 'Crataegus'],
     [-1843.2, -2985.8, 6.6, 4.2, 'Crataegus'],
     [-1812.4, -2963.2, 6.8, 4.2, 'Crataegus'],
@@ -151,7 +153,6 @@ export default {
   ],
   solids: [
     ...lamps.map(([at, s, r], i): [string, Quad, number] => ['lamp-' + i, post(at(s, r), 0.09), 6]),
-    ...saplings.map(([x, z], i): [string, Quad, number] => ['stem-' + i, post([x, z], 0.13), 3]),
     ['sign', post(sign, 0.06), 2.2],
     ['car', [main(-9.8, -6.55), main(-5.4, -6.55), main(-5.4, -4.75), main(-9.8, -4.75)], 1.45],
   ],

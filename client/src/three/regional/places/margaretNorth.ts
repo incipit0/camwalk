@@ -3,7 +3,7 @@ import { region } from '../../../geo/region'
 import { terrain, type Kit } from '../../kit'
 import { bungalow, driveHouse, gabledHouse, whiteHouse } from '../margaretDetached'
 import { bayHouse, facing, half, redBrick, type BayHouse, type Half } from '../margaretHouses'
-import { bush, bushes, lowTree } from '../margaretPlants'
+import { bush, bushes } from '../margaretPlants'
 import { parkedCar } from '../parking'
 import type { Place } from '../placePainters'
 import { along as runs, gardenWall, pave } from '../placeParts'
@@ -20,7 +20,6 @@ import plan, {
   lane,
   laneEnd,
   road,
-  saplings,
   shrubs,
 } from './plans/margaretNorth'
 
@@ -377,7 +376,6 @@ const place: Place = {
     }
     for (const [[x, z], size, kind] of shrubs) bush(k, x, z, size, size * 1.06, tints[kind])
     yield
-    for (const tree of saplings) lowTree(k, ...tree, ['#b7c996', '#a3bb84', '#c6d2a0'])
     // Long grass at the foot of the belt beside the lane.
     for (let s = 11; s < 22; s += 0.8) tuft(k, ...lane(s, -2.5 + ((s * 7) % 3) * 0.12), 0.32, 'matte:#6e7f43')
     for (let s = 2; s < 14; s += 0.9) tuft(k, ...laneEnd(s, -1.95 - ((s * 5) % 3) * 0.1), 0.3, 'matte:#6a7b40')

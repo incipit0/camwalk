@@ -2,11 +2,11 @@ import type { Vec2 } from '../../../geo'
 import { bicycle } from '../../furniture'
 import { terrain, type Kit } from '../../kit'
 import { conduitSouthHomes } from '../conduitSouthHomes'
-import { hedgeEnds } from '../madingleyRoad'
+import { grassVerge, kerbRun } from '../eddingtonGround'
 import { parkedCar, streetParking } from '../parking'
 import type { Place } from '../placePainters'
 import { along, lampColumn, pave, shrub } from '../placeParts'
-import { thicket, tuft } from '../ruralParts'
+import { strip, thicket, tuft } from '../ruralParts'
 import plan, { carOnGravel, lane, yard } from './plans/conduitSouth'
 
 // Conduit Head Road from Madingley Road to Bradrushe Fields, and the front
@@ -34,42 +34,24 @@ const tarmac = 'asphalt:#c6c1b7',
   yellow = 'marking:#c9b061',
   white = 'marking:#d9d7c7'
 
-const half = 2.95,
-  back = half + 1.48,
-  bank = 4.66
+const half = 2.95
 /** Metres from the median of Madingley Road to the crossing of the main road path. */
 const first = 20.742
-// Side roads and drives keep this road's raised walking strip down. The strip
-// itself remains where the map had a pavement, so the verge rises with it.
-const level: Record<number, Vec2[]> = {
+/** Paths and drives across each verge, in metres along the whole way. bradrushe.ts paints the later drives. */
+const openings: Record<number, Vec2[]> = {
   [-1]: [
-    [-9, 13.2],
-    [35, 40.2],
-    [130.5, 999],
+    [first - 2.3, first + 0.9],
+    [first + 14.3, first + 19.5],
+    [first + 90.7, first + 94.9],
   ],
   1: [
-    [-9, 13.5],
-    [130.5, 999],
+    [first - 1.4, first + 1.8],
+    [first + 17.4, first + 23.1],
+    [first + 69.9, first + 74.3],
+    [first + 80.1, first + 84.1],
+    [first + 105, first + 109.4],
   ],
 }
-const rise = (side: number, s: number) =>
-  Math.min(1, ...level[side].map(([a, b]) => Math.max(0, a - s, s - b) / 1.5))
-const lip = (side: number, s: number) => -0.037 + 0.067 * rise(side, s)
-const top = (side: number, s: number) => -0.037 + 0.103 * rise(side, s)
-
-/** Kerbed runs of verge: side, then metres along the whole way. The rest is drives and paths. */
-const verges: [side: number, from: number, to: number][] = [
-  [1, 13.2, first - 1.3],
-  [1, first + 1.7, first + 17.5],
-  [1, first + 23, first + 70],
-  [1, first + 74.2, first + 80.1],
-  [1, first + 84.1, first + 105],
-  [1, first + 109.4, 200],
-  [-1, 13, first - 2.2],
-  [-1, first + 0.8, first + 14.3],
-  [-1, first + 19.5, first + 90.7],
-  [-1, first + 94.9, 200],
-]
 /** Tarmac across the verge: side, then the span at the kerb and at the outer edge `r`. */
 const crossings: [side: number, kerb: Vec2, out: Vec2, r: number, finish: string][] = [
   [1, [first - 1.4, first + 1.8], [first - 1.2, first + 1.8], 5, redPath],
@@ -78,18 +60,13 @@ const crossings: [side: number, kerb: Vec2, out: Vec2, r: number, finish: string
   [1, [first + 69.9, first + 74.3], [first + 69, first + 73], 10.4, oldTarmac],
 ]
 
-const ribbon: Place['ribbon'] = (k, f, index, { point, d }) => {
+const ribbon: Place['ribbon'] = (k, f, index, section) => {
+  const { point, d } = section
   const from = index ? first : 0,
     to = from + d
   const at = (s: number, r: number, y: number) => point((s - from) / d, r, y)
-  function quad(s: number, u: number, l: number, r: number, y: [Vec2, Vec2] | number, finish: string) {
-    const [a, b] = typeof y === 'number' ? [[y, y] as Vec2, [y, y] as Vec2] : y
-    // Heights run from `s` to `u` at each offset. Keep the face upwards on both sides.
-    const [p, q, c, e] = l < r ? [l, r, a, b] : [r, l, b, a]
-    const o = at(s, p, c[0]),
-      n = at(u, q, e[1])
-    k.tri(o, at(s, q, e[0]), n, finish)
-    k.tri(o, n, at(u, p, c[1]), finish)
+  function quad(s: number, u: number, l: number, r: number, y: number, finish: string) {
+    strip(k, section, l, r, finish, y, (s - from) / d, (u - from) / d)
   }
   const span = (a: number, b: number, paint: (s: number, u: number) => void) => {
     const s = Math.max(a, from),
@@ -102,8 +79,15 @@ const ribbon: Place['ribbon'] = (k, f, index, { point, d }) => {
   for (const side of [-1, 1]) {
     span(14.6, 200, (s, u) => {
       quad(s, u, side * half, side * (side > 0 ? 8.7 : 6.4), -0.042, side > 0 ? lawn : shade)
-      quad(s, u, side * (half - 0.02), side * (half + 0.12), -0.005, kerb)
     })
+    grassVerge(
+      k,
+      section,
+      side,
+      (_x, _z, u) => kerbRun(from + u, [13.1, 133], openings[side]),
+      kerb,
+      side > 0 ? lawn : shade
+    )
     // Double yellow lines run from the corner to the first parked cars.
     span(12.8, first + (side > 0 ? 27.4 : 26.6), (s, u) => {
       for (const inset of [0.31, 0.47]) {
@@ -112,45 +96,22 @@ const ribbon: Place['ribbon'] = (k, f, index, { point, d }) => {
       }
     })
   }
-  for (const [side, a, b] of verges)
-    span(a, b, (start, end) => {
-      const knots = level[side]
-        .flat()
-        .flatMap((s) => [s - 1.5, s, s + 1.5])
-        .filter((s) => s > start && s < end)
-      const stops = [start, ...knots.sort((a, b) => a - b), end]
-      stops.slice(1).forEach((u, i) => {
-        const s = stops[i]
-        if (u - s < 0.02) return
-        const edge: Vec2 = [Math.max(0.004, lip(side, s)), Math.max(0.004, lip(side, u))],
-          crest: Vec2 = [Math.max(-0.02, top(side, s)), Math.max(-0.02, top(side, u))]
-        const grass = side > 0 ? lawn : shade,
-          r = side * half
-        // Wind the kerb face so that it is seen from the road.
-        const [v, w, ev, ew] = side > 0 ? [u, s, edge[1], edge[0]] : [s, u, edge[0], edge[1]]
-        k.groundWall(at(v, r, -0.05), at(v, r, ev), at(w, r, ew), at(w, r, -0.05), 'stone:#8b867b')
-        quad(s, u, r, side * (half + 0.13), [edge, edge], kerb)
-        quad(s, u, side * (half + 0.13), side * back, [edge, crest], grass)
-        quad(s, u, side * back, side * bank, [crest, [-0.036, -0.036]], grass)
-      })
-    })
   for (const [side, near, far, out, finish] of crossings) {
-    const rows = [half - 0.03, half + 0.03, back - 0.02, bank, out].map((r) => {
+    const rows = [half - 0.03, half + 0.03, 4.95, out].map((r) => {
       const t = Math.max(0, (r - half) / (out - half))
       return { r, a: near[0] + (far[0] - near[0]) * t, b: near[1] + (far[1] - near[1]) * t }
     })
-    const y = (s: number, i: number) =>
-      i === 0 ? -0.004 : i > 2 ? -0.018 : Math.max(-0.012, (i === 1 ? lip : top)(side, s) + 0.006)
+    const y = [-0.004, -0.01, -0.012, -0.018]
     rows.slice(1).forEach(({ r, a, b }, i) => {
       const p = rows[i]
       // Both ends of the row stay on this segment, so a joint crosses at one station.
       const cut = (s: number) => Math.min(to, Math.max(from, s))
       if (cut(b) - cut(a) < 0.02 && cut(p.b) - cut(p.a) < 0.02) return
       const c = [
-        at(cut(p.a), side * p.r, y(cut(p.a), i)),
-        at(cut(p.b), side * p.r, y(cut(p.b), i)),
-        at(cut(b), side * r, y(cut(b), i + 1)),
-        at(cut(a), side * r, y(cut(a), i + 1)),
+        at(cut(p.a), side * p.r, y[i]),
+        at(cut(p.b), side * p.r, y[i]),
+        at(cut(b), side * r, y[i + 1]),
+        at(cut(a), side * r, y[i + 1]),
       ]
       const [q, w] = side > 0 ? [c[3], c[1]] : [c[1], c[3]]
       k.tri(c[0], q, c[2], finish)
@@ -389,7 +350,6 @@ const place: Place = {
       else if (kind === 'side') thicket(k, line, depth, height, { rough: 0.1, sprays: 7, size: 0.75 })
       // Blackthorn and evergreens in the gardens opposite.
       else if (kind === 'wild') thicket(k, line, depth, height, { tints: ['#d9dcc4', '#a5ba8a', '#c3d0a4'] })
-      if (/hedge|side/.test(kind)) hedgeEnds(k, line, depth, height, kind === 'hedge' ? 0.45 : 0.7)
       yield
     }
     // Rough grass at the foot of the hedge and round the verge trees.

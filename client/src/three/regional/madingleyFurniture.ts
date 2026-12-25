@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
-import { kerbTop, paint } from './madingleyRoad'
+import { paint } from './madingleyRoad'
 
 // Road symbols and street furniture for Madingley Road, in terrain mode.
 const white = 'marking:#dcdacf',
@@ -82,8 +82,9 @@ export function column(k: Kit, x: number, z: number, yaw: number) {
   })
 }
 
+/** Its foot sinks a little into the paving of an island. */
 export function bollard(k: Kit, x: number, z: number, yaw: number) {
-  k.at(x, kerbTop, z, yaw, () => {
+  k.at(x, 0.018, z, yaw, () => {
     k.box(0, 0.05, 0, 0.36, 0.14, 0.26, 'matte:#45484a')
     k.box(0, 0.55, 0, 0.3, 0.88, 0.17, 'enamel:#e5ae1b')
     k.box(0, 1.01, 0, 0.25, 0.05, 0.13, 'enamel:#d59f16')

@@ -12,7 +12,6 @@ import {
   garage,
   hood,
   house,
-  margaret,
   patch,
   pipe,
   plainFence,
@@ -21,11 +20,11 @@ import {
   win,
   type Block,
 } from '../margaretShell'
-import { bush, bushes, lowTree } from '../margaretPlants'
+import { bush, bushes } from '../margaretPlants'
 import type { Place } from '../placePainters'
 import { boardFence, gardenWall, pave } from '../placeParts'
 import { thicket } from '../ruralParts'
-import plan, { saplings } from './plans/margaretSouth'
+import plan, { main as margaret } from './plans/margaretSouth'
 
 // Nos 13 to 23 St Margaret's Road, Nos 2 to 10 Bandon Road and the garage
 // court behind Thornton Court, Girton.
@@ -706,7 +705,6 @@ const place: Place = {
       bush(k, ...at(s, r), size, size * 1.05, leaves[kind])
     }
     yield
-    for (const tree of saplings) lowTree(k, ...tree, ['#b0c28e', '#9fb67f', '#c0cd98'])
   },
 }
 export default place
