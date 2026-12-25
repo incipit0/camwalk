@@ -1,8 +1,8 @@
 import type { HomeChange } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
-// Vinery Park, ten town houses of the 1990s, and 119 to 125 Vinery Road on the
-// corner beside them.
+// Vinery Park, ten town houses of the 1990s. The homes on the corner beside them
+// belong to Vinery Road.
 //
 // Vinery Park is numbered 30 to 48, evens only, from the east. Photograph of 29
 // March 2008: https://www.geograph.org.uk/photo/743075
@@ -11,10 +11,6 @@ import type { StreetStudy } from '../streetStudies'
 // and the low side wings. Roofs, wings and the tall flat-topped parts behind
 // are measured in the Environment Agency 1 m height survey of 2022. The other
 // doors, the windows at the back and the finish of the tall parts are estimates.
-//
-// Nobody has published a photograph of 119 to 125. The survey gives their
-// roofs and rear wings. Walls, doors, windows and gardens follow other pairs
-// of about 1930 on Vinery Road and are estimates.
 
 type Part = NonNullable<HomeChange['add']>[number]
 
@@ -105,57 +101,6 @@ export default {
         ],
         ['w430553390', 'L', { footway: 3.7, bins: false, depth: 8.6, paint: '#2f4d86', add: [tall(8.6)] }],
         ['w430553393', 'L', { depth: 8.6, add: [west(5.35, 0.8, 8, 1.8), tall(8.6)] }],
-      ],
-    },
-    // 123 and 125 share one low hipped roof. The wing behind 123 reaches a
-    // little past its side wall.
-    {
-      type: 'paleSemi',
-      edge: 1,
-      road: 'w3959599',
-      eaves: 4.9,
-      ridge: 7.6,
-      depth: 8.1,
-      wall: 'dash:#c6b696',
-      cover: 'plain:#774f40',
-      homes: [
-        [
-          'w133271134',
-          'L',
-          {
-            garden: 'hedge',
-            drive: 'none',
-            add: [{ at: [-0.9, 3.4, 8.1, 11.6], wing: [4.7, 5.9, 'gable'] }],
-          },
-        ],
-        ['w430376250', 'R', { garden: 'hedge', drive: 'side' }],
-      ],
-    },
-    // 119 and 121, a pair with plain gables.
-    {
-      type: 'cottage',
-      edge: 1,
-      road: 'w3959599',
-      eaves: 5.8,
-      ridge: 7.8,
-      depth: 7.1,
-      wall: 'render:#ddd5c2',
-      cover: 'plain:#5f5046',
-      crest: '#5a463b',
-      stackWall: 'gault:#b7a37a',
-      lower: [[0.66, 1.6, 3]],
-      upperWindows: [
-        [0.24, 0.75, 1],
-        [0.7, 1.2, 2],
-      ],
-      tall: [1.3, 1.15],
-      homes: [
-        [
-          'w133271130',
-          'L',
-          { garden: 'fence', drive: 'side', add: [{ at: [-1.4, 4.4, 7.1, 13.2], wing: [2.6, 3.8, 'hip'] }] },
-        ],
-        ['w430376248', 'R', { garden: 'hedge', add: [{ at: [0, 5.24, 7.1, 10.4], wing: [2.6, 3.6] }] }],
       ],
     },
   ],
