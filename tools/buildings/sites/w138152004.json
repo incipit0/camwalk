@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "90 Hills Road",
+      "address": "90 Hills Road, Cambridge",
+      "source": "https://www.bcr-infinityarchitects.co.uk/projects/90-hills-road-cambridge",
+      "windows": "The text gives a 1960s office refurbished in 2015 with a roof terrace on the second floor. Its pictures have no captions. The brick, zinc window boxes, tall bays, canopy and steps were read from pictures of the finished work."
+    },
+    {
+      "name": "Side facing the Botanic Garden",
+      "source": "https://www.geograph.org.uk/photo/7646236",
+      "windows": "The view of 3 March 2023 shows white-framed glazing over two storeys behind the war memorial, with a cream sail over the roof terrace."
+    }
+  ],
+  "issues": [
+    "The mapped outline lies 2 to 3 m off the lidar of 2022. The model keeps to the outline.",
+    "The north and west sides, the drive under the building and the sizes of the panes are estimates.",
+    "The sign board seen by the steps in 2020 is left out, and the tenant is not named."
+  ],
+  "lastVerified": "2026-12-25"
+}
