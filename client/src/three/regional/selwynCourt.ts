@@ -4,15 +4,7 @@ import type { Vec2 } from '../../geo'
 import { type Kit, rigid, terrain } from '../kit'
 import { spray } from '../XuGarden'
 import { cobbles, type Strip } from './selwynCobbles'
-import {
-  conifer,
-  courtCentre as centre,
-  courtPoint,
-  courtSlope as slope,
-  spreading,
-  tubs,
-} from './selwynPlan'
-
+import { conifer, courtCentre as centre, courtPoint, courtSlope as slope, spreading, tubs } from './selwynPlan'
 
 // Old Court, Selwyn College: the mown lawn, York stone walks with cobbled
 // margins, beds and trees between the four ranges. The college map of 2023

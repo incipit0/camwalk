@@ -1297,7 +1297,9 @@ function planting(k: Kit) {
     // Between the porch and each turret. In 2008 and 2010 they were clipped
     // blocks as tall as the door. By July 2014 they had been cut back to this.
     // https://www.geograph.org.uk/photo/980576
-    spot(chapelShrub.u, s * chapelShrub.v, () => hedge(k, 1895 + s, chapelShrub.size, { square: 3, loose: 0.05 }))
+    spot(chapelShrub.u, s * chapelShrub.v, () =>
+      hedge(k, 1895 + s, chapelShrub.size, { square: 3, loose: 0.05 })
+    )
     spot(chapelUrn.u, s * chapelUrn.v, () => {
       k.box(0, 0.05, 0, 0.42, 0.12, 0.42, weathered)
       k.box(0, 0.36, 0, 0.3, 0.52, 0.3, stone)

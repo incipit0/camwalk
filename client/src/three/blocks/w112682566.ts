@@ -1606,8 +1606,7 @@ function avenueBoundary(k: Kit) {
       k.box(0, (head + high) / 2, back, w, head - high, 0.36, tint)
       k.box(0, head - 0.05, back, w + 0.06, 0.1, 0.44, edge)
       k.box(0, head + 0.05, back, w + 0.12, 0.12, 0.5, 'brick:#9d8177')
-      for (let j = 0; j <= n; j++)
-        k.box(first + j * pitch, (low + high) / 2, back, end, high - low, 0.36, tint)
+      for (let j = 0; j <= n; j++) k.box(first + j * pitch, (low + high) / 2, back, end, high - low, 0.36, tint)
       for (let j = 0; j < n; j++) {
         const x = first + (j + 0.5) * pitch,
           span = pitch - end

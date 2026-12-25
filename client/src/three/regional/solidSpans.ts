@@ -32,7 +32,15 @@ export function solidLine(id: string, points: Vec2[], depth: number, height: num
 }
 
 /** A box w metres along u and d metres along v, centred on (u, v). */
-export function solidBox(id: string, at: Frame, u: number, v: number, w: number, d: number, height: number): Solid {
+export function solidBox(
+  id: string,
+  at: Frame,
+  u: number,
+  v: number,
+  w: number,
+  d: number,
+  height: number
+): Solid {
   return { ...boundarySpan(at(u - w / 2, v), at(u + w / 2, v), d), id, height }
 }
 
