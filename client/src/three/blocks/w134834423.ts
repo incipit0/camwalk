@@ -11,6 +11,7 @@ const head = gauge(['stock:#d2c19c', 'stock:#bfae8a'])
 export default {
   id: 'w134834423',
   name: 'Pair by 26 Mawson Road',
+  partOf: 'w134834429',
   view: [1236.8, 467.8, 1232.4, 465, 2.8],
   mass(k, site) {
     const p = site.points

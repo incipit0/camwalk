@@ -11,6 +11,7 @@ const head = gauge(['stock:#d5c49f', 'stock:#c4b28d'])
 export default {
   id: 'w134821057',
   name: 'Mill Street house by Mawson Road',
+  partOf: 'w134821060',
   view: [1237.4, 443.6, 1233.8, 445.4, 2.7],
   mass(k, site) {
     const [back, a, b, end] = site.points

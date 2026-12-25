@@ -17,6 +17,7 @@ const eaves = 3.3,
 export default {
   id: 'w134707625',
   name: 'Felton Street workshop',
+  partOf: 'w134707622',
   view: [1237.6, 525.2, 1244.4, 525.2, 2.4],
   mass(k, site) {
     const [b, c, d, a] = site.points

@@ -40,6 +40,7 @@ function tie(k: Kit, x: number, y: number) {
 export default {
   id: 'w134707620',
   name: 'Gabled house, Felton Street',
+  partOf: 'w134707622',
   view: [1233.4, 522.6, 1239.4, 521, 3.2],
   mass(k, site) {
     const [back, side, d, a] = site.points

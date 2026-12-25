@@ -25,6 +25,7 @@ const eaves = 6,
 const model: BuildingDetail = {
   id: 'w134708384',
   name: 'White house behind 88 Mill Road',
+  partOf: 'w134951138',
   view: [1311.55, 445.8, 1318.05, 448.5, 3.2],
   wall: render,
   roof: slate,

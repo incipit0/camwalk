@@ -16,6 +16,7 @@ const brick = 'stock:#f3dcb9',
 export default {
   id: 'w135032819',
   name: 'Mawson Road corner house',
+  partOf: 'w134834433',
   view: [1264, 412.2, 1261.8, 409.2, 2.7],
   mass(k, site) {
     const p = site.points
