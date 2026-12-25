@@ -5,6 +5,7 @@ import { rigid, terrain, type Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { spray } from '../XuGarden'
 import { raisedFootway } from './footways'
+import { laneAt, signalPost, signals } from './jesusLanePlan'
 import {
   axis,
   churchCurve,
@@ -25,7 +26,7 @@ import {
   type WallKind,
 } from './jesusLaneWalls'
 import { wallFaces } from './laneMasonry'
-import { footWidth, profiles, roadSection } from './roadSection'
+import { footWidth, roadSection } from './roadSection'
 
 // Masonry, ironwork and paving on the spans in jesusLaneWalls. The college
 // gates open on the mapped paths, so both stay clear for walkers. The arms on
@@ -537,27 +538,10 @@ export function westcottGround(k: Kit) {
 }
 const at3 = ([x, z]: Vec2): P => [x, 0, z]
 
-// The signal crossing between the church and the Chimney, shown on green to
-// traffic as in the photographs. Positions are estimated from the gate piers.
-// https://www.geograph.org.uk/photo/8222012 (26 December 2025)
+// Markings and posts of the signal crossing. The posts are in jesusLanePlan.
 const middle = 34.6
-export const signals: [along: number, side: number, faces: number[]][] = [
-  [32.5, -1, [-1, 1]],
-  [36.7, -1, [-1, 1]],
-  [31, 1, [-1]],
-  [36.4, 1, [1]],
-]
 function crossing(k: Kit) {
-  const way = region.roads.find((f) => f.id === 'w3986774')!
-  const { stations } = profiles.get(way)!
-  // Stations run on from the first bend, across the joint by the Chimney.
-  const at = (s: number, r: number): Vec2 => {
-    const t = s + stations[1]
-    const i = t < 0 ? 0 : t < stations[1] ? 0 : t < stations[2] ? 1 : 2
-    const section = roadSection(way, i)
-    const [x, , z] = section.point((t - stations[i]) / section.d, r, 0)
-    return [x, z]
-  }
+  const at = laneAt
   const mark = (s: number, u: number, r: number, q: number, w: number, tint = 'marking:#d9d7c7') => {
     const [a, b] = [at(s, r), at(u, q)]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -597,7 +581,7 @@ function crossing(k: Kit) {
     }
   const east = yawOf(at(20, 0), at(30, 0)) + Math.PI / 2
   for (const [s, side, faces] of signals) {
-    const [x, z] = at(s, side * 3.22)
+    const [x, z] = signalPost(s, side)
     rigid(k, k.ground(x, z), () =>
       k.at(x, 0.05, z, east, () => {
         const steel = 'metal:#8d9290'

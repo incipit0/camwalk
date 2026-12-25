@@ -7,6 +7,7 @@ import views from '../../client/src/geo/regionalBlockViews.json'
 import church, { boundary } from '../../client/src/three/blocks/w93900071'
 import westcott, { gateway } from '../../client/src/three/blocks/w100328256'
 import { Kit } from '../../client/src/three/kit'
+import { signals } from '../../client/src/three/regional/jesusLanePlan'
 import {
   axis,
   churchPoint,
@@ -21,12 +22,7 @@ import {
   store,
   westcottLine,
 } from '../../client/src/three/regional/jesusLaneWalls'
-import {
-  collegeWalls,
-  malcolmGarden,
-  signals,
-  westcottGround,
-} from '../../client/src/three/regional/jesusLaneWork'
+import { collegeWalls, malcolmGarden, westcottGround } from '../../client/src/three/regional/jesusLaneWork'
 import { footWidth, streets } from '../../client/src/three/regional/roadSection'
 import { length, nearest, occupies, roadWidth } from '../../client/src/three/streetPlan'
 

@@ -25,7 +25,7 @@ export type WallKind =
   | 'driveLeaf'
   | 'fence'
   | 'store'
-  /** Drawn with a building. Repeated here for the walking guard. */
+  /** Drawn with a building, from the figures given here. */
   | 'drawn'
 /** The model that draws a span. */
 type Host = 'college' | 'malcolm' | 'westcott' | 'other'
@@ -89,6 +89,8 @@ export const garden: Vec2[] = [
 const eastward: Vec2 = [gateCentre[0] + 0.9675, gateCentre[1] + 0.2529]
 /** Metres east of the gate centre, then towards the road. */
 export const gateLine = axis(gateCentre, eastward)
+/** Inner ends of the two grilles. The way between them stands open. */
+export const chimneyGate: [Vec2, Vec2] = [gateLine.at(-gateOpening / 2), gateLine.at(gateOpening / 2)]
 
 const first = axis(garden[0], garden[1])
 export const doorAt = 1.34
@@ -182,7 +184,7 @@ add(
 )
 add('fence', westcottLine.at(-6.6, -3.8), westcottLine.at(-store.width + 0.17, -3.8), 1.8, 0.08)
 
-// Pieces drawn with their own buildings. The lines repeat those models.
+// Pieces drawn with their own buildings, which read these lines.
 host = 'other'
 const drawn = (a: Vec2, b: Vec2, height: number, depth: number | 'square') => add('drawn', a, b, height, depth)
 /** The church plan: X east along its street wall, Z south, from the nave corner. */
@@ -231,20 +233,56 @@ for (const [line, height, depth] of [
   [churchReturn, 0.85, 0.36],
 ] as [Vec2[], number, number][])
   for (let i = 1; i < line.length; i++) drawn(churchPoint(line[i - 1]), churchPoint(line[i]), height, depth)
-for (const x of [1.75, 4.7])
-  drawn(churchPoint([x - 0.25, -6.84]), churchPoint([x + 0.25, -6.84]), 1.6, 'square')
-drawn(churchPoint([21.05, -6.54]), churchPoint([21.55, -6.54]), 1.55, 'square')
+const level = (x: number, z: number, w: number, height: number, depth: number | 'square') =>
+  drawn(churchPoint([x - w / 2, z]), churchPoint([x + w / 2, z]), height, depth)
+/** Two stone piers stand at the open church gate. */
+export const churchPiers = { at: [1.75, 4.7], z: -6.84, w: 0.5 }
+for (const x of churchPiers.at) level(x, churchPiers.z, churchPiers.w, 1.6, 'square')
+export const churchGate = churchPiers.at.map((x) => churchPoint([x, churchPiers.z])) as [Vec2, Vec2]
 /** The pillar box stands on the pavement itself, against the low wall. */
+export const letterBox = { x: 21.3, z: -6.54, r: 0.23 }
+level(letterBox.x, letterBox.z, 2 * letterBox.r, 1.55, 'square')
 export const pillarBox = jesusLaneWalls.at(-1)!
-drawn(churchPoint([5.8, -5.7]), churchPoint([7.3, -5.7]), 1.9, 0.12) // Notice boards
-drawn(churchPoint([0, -5.1]), churchPoint([0.7, -5.1]), 1.9, 0.12)
-drawn(churchPoint([33.95, 12.2]), churchPoint([38.15, 12.2]), 2.5, 5.8) // Vestry
+/** Notice boards on two posts: middle, line and width. */
+export const noticeBoards = [
+  [6.55, -5.7, 1.35],
+  [0.35, -5.1, 0.6],
+]
+for (const [x, z, w] of noticeBoards) level(x, z, w + 0.12, 1.9, 0.12)
+/** Lean-to in the angle of the aisle and the sanctuary. */
+export const vestryPlan = { from: 33.95, to: 38.15, north: 9.3, south: 15.1 }
+{
+  const { from, to, north, south } = vestryPlan
+  level((from + to) / 2, (north + south) / 2, to - from, 2.5, south - north)
+}
 
-// Low kerb walls beside the gate of Westcott House, the wall towards No. 37,
-// the edge of the terrace behind and the garden wall of No. 35.
-for (const s of [-1, 1])
-  drawn(westcottLine.at(23.72 + s * 1.92, 0.04), westcottLine.at(23.72 + s * 1.92, 1.4), 0.5, 0.36)
-drawn(westcottLine.at(38.16, -0.18), westcottLine.at(40.16, -0.18), 2.2, 0.3)
-drawn([366.4, -473.75], [345.7, -480.35], 0.45, 0.32)
-drawn([312.53, -502.95], [311.3, -494], 2.25, 0.24)
-drawn([311.3, -494], [313, -482.4], 2.25, 0.24)
+/** Low kerb walls beside the gate of Westcott House, in metres along its front. */
+export const westcottGate = { at: 23.72, out: 1.92, from: 0.04, to: 1.4, w: 0.34 }
+/** Wall and shut side door towards No. 37. */
+export const westcottSide = { from: 38.16, to: 40.16, z: -0.18, d: 0.3 }
+/** Edge of the terrace behind the house. */
+export const westcottTerrace: [Vec2, Vec2] = [
+  [366.4, -473.75],
+  [345.7, -480.35],
+]
+/** Garden wall of No. 35, along the mouth of Malcolm Street. */
+export const no35Garden: Vec2[] = [
+  [312.53, -502.95],
+  [311.3, -494],
+  [313, -482.4],
+]
+for (const s of [-1, 1]) {
+  const { at, out, from, to, w } = westcottGate
+  drawn(westcottLine.at(at + s * out, from), westcottLine.at(at + s * out, to), 0.5, w)
+}
+drawn(
+  westcottLine.at(westcottSide.from, westcottSide.z),
+  westcottLine.at(westcottSide.to, westcottSide.z),
+  2.2,
+  westcottSide.d
+)
+drawn(...westcottTerrace, 0.45, 0.32)
+for (let i = 1; i < no35Garden.length; i++) {
+  const line = axis(no35Garden[i - 1], no35Garden[i])
+  bays('drawn', line, 0, line.length, 2.25, 0.24)
+}

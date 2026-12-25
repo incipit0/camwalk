@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
 import { terrain, type Kit } from '../kit'
 import { plate, tileSlope, type Pt } from '../regional/bodleyMasonry'
+import { flatsGarden } from '../regional/jesusLanePlan'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { masonry, mix, opening, panel, type Opening, type Point } from './botolphMasonry'
@@ -69,7 +70,6 @@ export const profile: Pt[] = [
 ]
 
 /** The low wall by the pavement, along and out from the middle of the front. */
-export const garden = { from: -8.65, to: 8.75, out: 5.35 }
 
 function joinery(k: Kit, o: Opening, lights: number, tint = 0) {
   const h = o.head - o.sill,
@@ -276,7 +276,7 @@ export default {
     const [mx, mz] = mix(se, ne, 0.5)
     k.at(mx, 0, mz, yaw, () =>
       terrain(k, () => {
-        const { from, to, out } = garden
+        const { from, to, out } = flatsGarden
         const n = 6,
           l = (to - from) / n
         for (let i = 0; i < n; i++) {

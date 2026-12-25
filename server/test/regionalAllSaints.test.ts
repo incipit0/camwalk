@@ -13,7 +13,8 @@ import {
   type Arch,
   type Pt,
 } from '../../client/src/three/regional/bodleyMasonry'
-import flats, { bays, garden, profile, rooflights } from '../../client/src/three/blocks/w172315107'
+import flats, { bays, profile, rooflights } from '../../client/src/three/blocks/w172315107'
+import { flatsGarden as garden } from '../../client/src/three/regional/jesusLanePlan'
 import church, {
   axis,
   boundary,

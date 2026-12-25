@@ -12,7 +12,6 @@ const house: MalcolmHouse = {
     ['left', 4],
     ['right', 6],
   ],
-  passage: 2.82,
 }
 
 const model: BuildingDetail = {

@@ -18,6 +18,7 @@ import {
   roundHead,
   shaft,
 } from './jesusLaneHouses'
+import { pairBay, pairBays, pairFront } from './jesusLanePlan'
 import { laneApron } from './wesleyCourt'
 
 // 33 and 34 Jesus Lane, one block of about 1840 at the mouth of Malcolm Street.
@@ -38,8 +39,8 @@ const parapet = 11.1,
 /** The chimney on the party wall, placed from the shared corner of No. 33. */
 export const stack = { x: 0.1, z: -2.43, w: 0.58, d: 1.55, top: 14.5 }
 /** Threshold and basement wall above the common ground of the pair. */
-export const threshold = 0.94,
-  reach = 1.32
+export const threshold = 0.94
+const { rail: reach, gap } = pairFront
 
 function spikes(k: Kit, a: number, b: number, z: number, foot: number) {
   const mid = (a + b) / 2,
@@ -127,7 +128,6 @@ function entrance(k: Kit, x: number, n: number) {
 // existing wall line, clear of the core paving on the Malcolm Street side.
 function area(k: Kit, w: number, door: number, east: boolean) {
   const kerb = 0.4
-  const gap = 0.62
   for (let i = 0; i < 5; i++) {
     const top = threshold - i * 0.18,
       z = 0.14 + i * 0.25
@@ -167,7 +167,7 @@ export function jesusLanePair(k: Kit, site: Feature, n: 33 | 34) {
     east = n === 34
   laneApron(k, p[1], p[2])
   elevation(k, site, p[1], p[2], (w, base) => {
-    const columns = [1.39, 3.93, 6.37].map((x) => (x / 7.4) * w - w / 2)
+    const columns = pairBays.map((x) => pairBay(x, w))
     const windows = columns.flatMap((x, i) => [
       ...(i < 2 ? [opening(x, 1.05, 1.6, 3.32, 0.1)] : []),
       opening(x, 1.04, 4.72, 6.46, 0.1),
@@ -186,8 +186,8 @@ export function jesusLanePair(k: Kit, site: Feature, n: 33 | 34) {
     k.box(0, parapet + 0.02, -0.12, w + 0.02, 0.07, 0.36, 'stone:#9d9382')
     // Whitewashed basement with two barred lights.
     for (const [a, b] of [
-      [-w / 2, door.x - 0.62],
-      [door.x + 0.62, w / 2],
+      [-w / 2, door.x - gap],
+      [door.x + gap, w / 2],
     ])
       panel(k, (a + b) / 2, (1.2 + base) / 2, 0.012, b - a, 1.2 - base, lime)
     for (const x of columns.slice(0, 2)) {

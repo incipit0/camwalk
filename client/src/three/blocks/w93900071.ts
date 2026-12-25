@@ -23,7 +23,18 @@ import {
   type Dressing,
   type Pt,
 } from '../regional/bodleyMasonry'
-import { churchAxis, churchCorner, churchCurve, churchLane, churchReturn } from '../regional/jesusLaneWalls'
+import { churchShrubs } from '../regional/jesusLanePlan'
+import {
+  churchAxis,
+  churchCorner,
+  churchCurve,
+  churchLane,
+  churchPiers,
+  churchReturn,
+  letterBox,
+  noticeBoards,
+  vestryPlan,
+} from '../regional/jesusLaneWalls'
 import { wallFaces } from '../regional/laneMasonry'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
@@ -506,9 +517,7 @@ function aisleEast(k: Kit, low: number) {
 
 // A tiled lean-to in the angle of the aisle and the sanctuary.
 function vestry(k: Kit, low: number) {
-  const w = 38.15,
-    s = 15.1,
-    n = chancel.south
+  const { to: w, south: s, north: n } = vestryPlan
   const high = 6.05,
     eaves = 2.5
   const at = (x: number) => high + ((eaves - high) * (x - aisle.to)) / (w - aisle.to)
@@ -1226,7 +1235,7 @@ function porchRange(k: Kit, low: number, floor: number) {
 }
 
 // Everything on the ground between the wall and the pavement. None of it is
-// mapped, so it has no collision. Keep it within the church’s own margin.
+// mapped. Its walls, piers and boards are solid through jesusLaneWalls.
 const lane = churchLane,
   curve = churchCurve
 export const boundary = { lane, curve }
@@ -1300,7 +1309,7 @@ function pillarBox(k: Kit, x: number, z: number) {
   const red = 'enamel:#b3211c'
   k.at(x, 0.02, z, Math.PI, () => {
     k.cyl(0, 0.11, 0, 0.27, 0.28, 0.26, 'enamel:#1d1c1c', 20)
-    k.cyl(0, 0.79, 0, 0.23, 0.23, 1.12, red, 20)
+    k.cyl(0, 0.79, 0, letterBox.r, letterBox.r, 1.12, red, 20)
     k.cyl(0, 1.38, 0, 0.27, 0.255, 0.08, red, 20)
     k.cyl(0, 1.47, 0, 0.17, 0.265, 0.11, red, 20)
     k.cyl(0, 1.54, 0, 0.05, 0.17, 0.04, red, 20)
@@ -1315,17 +1324,17 @@ function setting(k: Kit) {
   run(k, curve, 2.35, 0.3, 'stock:#f0e8d6', 'stock:#c2b8a4', 0.09)
   run(k, lane, 0.72, 0.36, ochre, coping, 0.13)
   run(k, churchReturn, 0.72, 0.36, ochre, coping, 0.13)
-  for (const x of [1.75, 4.7]) pier(k, x, -6.84)
-  notices(k, 6.55, -5.7, Math.PI, 1.35, '#3f2f26')
-  notices(k, 0.35, -5.1, Math.PI, 0.6, '#7e4530')
-  pillarBox(k, 21.3, -6.54)
+  for (const x of churchPiers.at) pier(k, x, churchPiers.z)
+  for (const [i, [x, z, w]] of noticeBoards.entries()) notices(k, x, z, Math.PI, w, i ? '#7e4530' : '#3f2f26')
+  pillarBox(k, letterBox.x, letterBox.z)
   // Loose shrubs fill the strip in front of the north windows. Small
   // tilted leaves break up the outline of each clump.
   const greens = ['#41552f', '#53683a', '#384a29', '#62743f', '#4a5e34']
-  for (let i = 0; i < 26; i++) {
+  const { from, gap, count, sway } = churchShrubs
+  for (let i = 0; i < count; i++) {
     const t = i * 2.4
-    const x = 9.4 + i * 0.97 + 0.3 * Math.sin(t * 1.7),
-      z = -3.25 + 0.95 * Math.sin(t)
+    const x = from + i * gap + 0.3 * Math.sin(t * 1.7),
+      z = churchShrubs.z + sway * Math.sin(t)
     const h = 0.62 + 0.4 * Math.abs(Math.sin(i * 0.53 + 0.6)),
       r = 0.62 + 0.12 * Math.sin(t * 2.3)
     k.ball(x, h * 0.8, z, r * 1.15, h, r, 'grass:' + ['#5d7440', '#76884a', '#4f6538'][i % 3])

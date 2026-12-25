@@ -1,3 +1,4 @@
+import { no35Garden } from '../regional/jesusLaneWalls'
 import { jesusHouse, type JesusHouse } from '../regional/malcolmHouses'
 import type { BuildingDetail } from './types'
 
@@ -6,16 +7,11 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/8222020
 const house: JesusHouse = {
   number: 35,
-  door: 0.72,
   sitting: 3.97,
   dormers: [0.76, 4.02],
   gable: 'right',
   stack: 'right',
-  garden: [
-    [312.53, -502.95],
-    [311.3, -494],
-    [313, -482.4],
-  ],
+  garden: no35Garden,
 }
 
 const model: BuildingDetail = {

@@ -5,6 +5,7 @@ import { sashWindow, type SashLights } from '../blocks/sashWindow'
 import { foundationLevel } from '../foundations'
 import { terrain, type Kit } from '../kit'
 import { length, roadWidth, yawOf } from '../streetPlan'
+import { jesusFront, laneDoors, malcolmDoor, malcolmEdge, malcolmFront, passageGate } from './jesusLanePlan'
 import { localFootway } from './roadSection'
 import { brickFace, pier, pitch, side, type Hole, type Point } from './westcottStone'
 
@@ -388,8 +389,6 @@ export type MalcolmHouse = {
   gable?: 'left' | 'right'
   /** Side of each stack and its number of pots. */
   stacks: ['left' | 'right', number][]
-  /** Width of the gated passage on the left. */
-  passage?: number
 }
 
 /** Cornice of the central houses, above their floor datum. */
@@ -400,7 +399,7 @@ export function malcolmHouse(k: Kit, b: Feature, house: MalcolmHouse) {
   const { number: n, shift, slope, ridge, gable, stacks } = house
   if (b.points.length !== 4) return false
   // The even side faces east, with its street wall second in the outline.
-  const front = n < 16 ? 1 : 3
+  const front = malcolmEdge(n)
   plan(k, b, front, (part) => {
     const { w, d } = part
     const trim = cornice + shift,
@@ -415,7 +414,7 @@ export function malcolmHouse(k: Kit, b: Feature, house: MalcolmHouse) {
       [d, rear],
     ]
     const p: Plan = { ...part, tint, profile, finishes: [lead, slate, tiles, tiles, slate] }
-    const door = -w / 4,
+    const door = malcolmDoor(w),
       sitting = w / 4
     const threshold = 0.477 + shift,
       pave = p.ground(sitting, 0.4)
@@ -488,10 +487,10 @@ export function malcolmHouse(k: Kit, b: Feature, house: MalcolmHouse) {
     k.ball(door + 0.475, 1.524 + y, -0.095, 0.046, 0.046, 0.044, brass)
     k.sign(door, 2.71 + y, -0.13, 0.267, 0.12, String(n), 'transparent', '#ead8a6', 0, { height: 0.92 })
 
-    const rail = 0.691
+    const { rail, gap } = malcolmFront
     steps(k, p, door, threshold - 0.01, 1.3, rail, 0.17)
-    railing(k, p, door + 0.7, w / 2, rail, 0.155)
-    railing(k, p, -w / 2, door - 0.7, rail, 0.155)
+    railing(k, p, door + gap, w / 2, rail, 0.155)
+    railing(k, p, -w / 2, door - gap, rail, 0.155)
     downpipe(k, w / 2 - 0.111, p.ground(w / 2, 0.2) - 0.05, trim - 0.46, 0.1)
 
     for (const s of both) {
@@ -514,7 +513,7 @@ export function malcolmHouse(k: Kit, b: Feature, house: MalcolmHouse) {
       const end = gable === at || (n === 6 && s < 0) || (n === 25 && s > 0)
       flue(k, p, s, 2.65, 1 + pots * 0.2, ridge + 0.5, pots, end)
     }
-    if (house.passage) gate(k, p, house.passage)
+    if (n === passageGate.house) gate(k, p)
   })
   return true
 }
@@ -536,10 +535,11 @@ function plainDoor(k: Kit, { x, w, sill, head }: Hole, paint: string) {
 }
 
 /** Recessed plank gate across the way between Nos 25 and 26. */
-function gate(k: Kit, p: Plan, wide: number) {
+function gate(k: Kit, p: Plan) {
   if (k.scope === 'building') return
-  const x = -(p.w + wide) / 2,
-    z = -0.9,
+  const { wide, back } = passageGate,
+    x = -(p.w + wide) / 2,
+    z = -back,
     g = p.ground(x, z)
   k.box(x, g + 1, z, wide + 0.06, 2.1, 0.06, '#9fa48f')
   for (let i = 1; i < 14; i++) k.box(x + (i / 14 - 0.5) * wide, g + 1, z + 0.033, 0.014, 2.08, 0.012, '#797e6c')
@@ -550,8 +550,7 @@ function gate(k: Kit, p: Plan, wide: number) {
 
 export type JesusHouse = {
   number: number
-  /** Door and window axes, from the left corner of the front. */
-  door: number
+  /** Window axis, from the left corner of the front. */
   sitting: number
   dormers: [number, number]
   gable?: 'left' | 'right'
@@ -586,7 +585,7 @@ export function jesusHouse(k: Kit, b: Feature, house: JesusHouse) {
       [d, up(6.9)],
     ]
     const p: Plan = { ...part, tint, profile, finishes: [tint, lead, slate, tiles, tiles, slate] }
-    const door = house.door - w / 2,
+    const door = laneDoors[b.id as keyof typeof laneDoors] - w / 2,
       sitting = house.sitting - w / 2
     const upper: Sash[] = [door, sitting].map((x) => ({ x, y: up(5.12), w: 1.02, h: 1.68 }))
     const lower: Sash = { x: sitting, y: up(2.175), w: 1.1, h: 1.94 }
@@ -641,9 +640,10 @@ export function jesusHouse(k: Kit, b: Feature, house: JesusHouse) {
 
     forecourt(k, p, ends.left === 'gable' ? 0.35 : 0, ends.right === 'gable' ? 0.5 : 0)
     archedDoor(k, door, up, spring, radius, n, tint, pale)
-    steps(k, p, door, up(0.64), 1.16, 0.95, 0.265)
-    railing(k, p, door + 0.63, w / 2 + (ends.right === 'gable' ? 0.02 : 0), 0.95, 0.13, true)
-    railing(k, p, -w / 2, door - 0.63, 0.95, 0.13, true)
+    const { rail, gap } = jesusFront
+    steps(k, p, door, up(0.64), 1.16, rail, 0.265)
+    railing(k, p, door + gap, w / 2 + (ends.right === 'gable' ? 0.02 : 0), rail, 0.13, true)
+    railing(k, p, -w / 2, door - gap, rail, 0.13, true)
     if (house.downpipe)
       downpipe(k, house.downpipe - w / 2, p.ground(house.downpipe - w / 2, 0.1) - 0.05, up(6.72), 0.1, true)
 

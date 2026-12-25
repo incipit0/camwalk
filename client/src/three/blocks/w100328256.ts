@@ -33,6 +33,8 @@ import {
   type Point,
   type Skyline,
 } from '../regional/westcottStone'
+import { westcottEdge, westcottStair } from '../regional/jesusLanePlan'
+import { westcottGate, westcottSide, westcottTerrace } from '../regional/jesusLaneWalls'
 import { westcottGround } from '../regional/jesusLaneWork'
 import type { BuildingDetail } from './types'
 
@@ -52,7 +54,7 @@ const north = 'slate:#c4ae92',
 const both = [-1, 1]
 
 /** The gateway on w100328266, in metres along the front from its east end. */
-export const gateway = 23.72
+export const gateway = westcottGate.at
 const reach = 1.3,
   spring = 2
 
@@ -247,8 +249,8 @@ const model: BuildingDetail = {
   roofRise: 3.6,
   mass(k, site) {
     const p = site.points
-    const origin = p[10],
-      along = yawOf(p[10], p[11])
+    const [origin, end] = westcottEdge(p),
+      along = yawOf(origin, end)
     const level = foundationLevel(site)
     westcottGround(k)
     const cos = Math.cos(along),
@@ -625,7 +627,7 @@ const model: BuildingDetail = {
       for (let i = 0; i < 3; i++) k.cyl(8.32, 11.72 + i * 0.14, mid, 0.2, 0.2, 0.05, '#7d4a3a', 10)
 
       function courtLink() {
-        const z = -7.26
+        const z = westcottStair.wall
         const x = (u: number) => 12.85 - u
         const top = 9.52 - 0.93 * (7.26 - 3.7)
         wall([17.2, z], [8.5, z], {
@@ -641,7 +643,7 @@ const model: BuildingDetail = {
             k.box(x(16.55), 4.28, 0.07, 1, 2.3, 0.06, plank)
             for (let i = 0; i < 6; i++)
               k.box(x(16.55) - 0.42 + i * 0.168, 4.28, 0.105, 0.02, 2.2, 0.012, '#101011')
-            landing(k, x(17.18), base)
+            landing(k, x(westcottStair.left), base)
           },
         })
         // Gabled bay with a traceried light over the low hall windows.
@@ -1005,16 +1007,17 @@ const model: BuildingDetail = {
           -0.03,
           'pavement:#cbc5b9'
         )
-        for (const x of [gateway - 1.92, gateway + 1.92]) {
-          k.box(x, 0.16, 0.72, 0.34, 0.56, 1.36, dress)
-          k.box(x, 0.46, 0.72, 0.42, 0.09, 1.44, weathered)
+        const { out, from: near, to: far, w: thick } = westcottGate
+        for (const x of [gateway - out, gateway + out]) {
+          k.box(x, 0.16, (near + far) / 2, thick, 0.56, far - near, dress)
+          k.box(x, 0.46, (near + far) / 2, thick + 0.08, 0.09, far - near + 0.08, weathered)
         }
         // Brick wall and side door closing the gap to 37 Jesus Lane.
         for (const [u, v] of [
-          [38.16, 38.72],
-          [39.62, 40.16],
+          [westcottSide.from, 38.72],
+          [39.62, westcottSide.to],
         ]) {
-          k.box((u + v) / 2, 0.86, -0.18, v - u, 2.1, 0.3, brick)
+          k.box((u + v) / 2, 0.86, westcottSide.z, v - u, 2.1, westcottSide.d, brick)
         }
         k.box(39.17, 2.03, -0.18, 2, 0.24, 0.3, brick)
         k.box(39.16, 2.2, -0.18, 2.04, 0.1, 0.4, coping)
@@ -1022,9 +1025,8 @@ const model: BuildingDetail = {
         for (let i = 0; i < 5; i++) k.box(38.85 + i * 0.16, 0.9, -0.112, 0.018, 1.96, 0.02, '#101011')
         k.box(39.17, 0, 0, 0.98, 0.08, 0.36, weathered)
         // Retaining wall between the paved terrace and the lawn.
-        const from: Vec2 = local([366.4, -473.75]),
-          to: Vec2 = local([345.7, -480.35])
-        side(k, to, from, (w) => {
+        const [east, wing] = westcottTerrace.map(local)
+        side(k, wing, east, (w) => {
           const n = Math.ceil(w / 5)
           for (let i = 0; i < n; i++) {
             const x = ((i + 0.5) / n - 0.5) * w
@@ -1071,9 +1073,7 @@ function dormerRoof(
 
 // Outside stair to the first floor, over an arched way into the range.
 function landing(k: Kit, left: number, base: number) {
-  const w = 1.68,
-    out = 1.2,
-    top = 3.12
+  const { w, out, top, steps, run } = westcottStair
   k.at(left + w / 2, 0, 0, 0, () => {
     k.box(0, top - 0.05, out / 2, w + 0.06, 0.14, out + 0.06, 'portland:#c9c0ae')
     for (const s of both) pier(k, s * (w / 2 - 0.12), out / 2, 0.24, out, base, 1)
@@ -1117,8 +1117,6 @@ function landing(k: Kit, left: number, base: number) {
       }
     }
     rail(-w / 2 + 0.05, top, w / 2 - 0.1, top)
-    const steps = 15,
-      run = 0.265
     rail(w / 2 + 0.05, top - 0.05, w / 2 + steps * run, 0.05)
     for (let i = 0; i < steps; i++) {
       const y = top * (1 - (i + 1) / (steps + 0.5))

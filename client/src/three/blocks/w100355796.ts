@@ -3,7 +3,6 @@ import type { BuildingDetail } from './types'
 
 const house: JesusHouse = {
   number: 36,
-  door: 0.9,
   sitting: 4.08,
   dormers: [1.02, 4.17],
   stack: 'right',
