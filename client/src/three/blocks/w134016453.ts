@@ -99,7 +99,7 @@ function street(k: Kit, place: Place) {
           0,
           Math.atan2(b - y, a - x)
         )
-      strip([-0.02, high - 0.1], [foot - 0.12, over(foot - 0.12) - 0.1], 0.18, 0.055, 0.05)
+      strip([-0.02, high - 0.1], [3.98, over(3.98) - 0.1], 0.18, 0.055, 0.05)
       strip([0.0, 2.3], [point[0] + 0.03, point[1] + 0.02], 0.15, 0.03, 0.07)
       // Narrow light in the boards, cut to the slope.
       const [l, r, sill] = [0.92, 1.34, 3.78]

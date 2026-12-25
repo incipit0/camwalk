@@ -35,12 +35,12 @@ import type { BuildingDetail } from './types'
 // Agency 1 m LiDAR of 2022. No photograph of the low range or of the middle
 // block was found, so their windows and doors only repeat the same family.
 const brick = coat('gault:#b98757'),
-  plinth = coat('brick:#574139'),
+  plinth = coat('brick:#60483e'),
   band = coat('brick:#5b443a')
 const tiles = 'concrete:#5a4538',
   crest = '#4f3d32',
-  brown = '#4a3a31',
-  metal = '#4d3f38',
+  brown = '#6b564a',
+  metal = '#6a584d',
   black = '#28231f'
 const base = 1.0
 
@@ -204,12 +204,12 @@ function slot(k: Kit, [x, w, sill, head, style]: Slot, seed: number) {
   const frame = pale ? '#e4e2da' : brown
   const glass = glasses[Math.abs(Math.floor(x * 5.3 + seed)) % glasses.length]
   if (w > 1.4) {
-    const n = Math.round(w / 0.75)
+    const n = Math.round(w / 0.88)
     for (let i = 0; i < n; i++)
       light(k, x + ((i + 0.5) / n - 0.5) * w, [sill, head], w / n, z, {
         frame,
         glass,
-        transom: i % 2 && head - sill > 1.5 ? 0.5 : 0,
+        transom: head - sill > 1.5 ? 0.46 : 0,
       })
   } else
     light(k, x, [sill, head], w, z, {
@@ -217,7 +217,8 @@ function slot(k: Kit, [x, w, sill, head, style]: Slot, seed: number) {
       glass,
       transom: style || head - sill < 0.75 ? 0 : (head - sill) * 0.48,
     })
-  if (!pale && sill > 4.3 && !style) panel(k, x - w / 2, x + w / 2, sill - 0.38, sill - 0.02, 0.006, plinth)
+  if (sill > 4.2 && head - sill > 0.75 && !style)
+    panel(k, x - w / 2, x + w / 2, sill - 0.38, sill - 0.02, 0.006, plinth)
   k.box(x, sill - 0.02, 0.0, w + 0.04, 0.04, 0.2, pale ? frame : '#3f3129')
 }
 
@@ -365,7 +366,7 @@ function louvres(k: Kit, x: number, low: number, top: number, w: number, z = 0.0
     k.box(x, low + 0.09 + (i * (top - low - 0.14)) / n, z + 0.05, w - 0.12, 0.05, 0.03, '#5b483d', 0.5)
 }
 
-const eavesStyle = { board: '#4b3a31', gutter: black, high: 0.2 }
+const eavesStyle = { board: '#665247', gutter: black, high: 0.2 }
 function gutters(k: Kit) {
   const line = (points: Vec2[], y: number, out: number) => {
     for (let i = 1; i < points.length; i++)
@@ -862,7 +863,7 @@ function roofWork(k: Kit) {
           [0, apex],
         ],
         0,
-        flat('#b8352f')
+        flat('#c23b33')
       )
       for (const s of [-1, 1])
         k.box(

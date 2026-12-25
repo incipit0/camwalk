@@ -36,8 +36,8 @@ import type { BuildingDetail } from './types'
 // round, and a low lobby with its own ridge outside each wing. The windows,
 // stacks and doors stand where the two photographs put them. The rear and the
 // outer walls are estimates.
-const brick = 'brick:#6c5046',
-  dark = 'brick:#51403a',
+const brick = 'brick:#674f45',
+  dark = 'brick:#55423a',
   tiles = 'plain:#634a3f',
   crest = '#5f4339',
   white = '#f0eee6',

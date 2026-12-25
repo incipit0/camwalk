@@ -10,6 +10,7 @@ import {
   groundAt,
   hole,
   inPlan,
+  light,
   paintRoofs,
   pitched,
   placeOn,
@@ -19,7 +20,6 @@ import {
   wall,
   type Place,
 } from '../regional/vineryWork'
-import { sashWindow } from './sashWindow'
 import type { BuildingDetail } from './types'
 
 // 49 Vinery Road, on the corner of St Philip's Road. A house and corner shop
@@ -31,7 +31,7 @@ import type { BuildingDetail } from './types'
 // covers the St Philip's Road front from the shop to the corner. It shows only
 // the edge of a second shop window and of a sash on Vinery Road. The rest of
 // that side and the rear are estimates.
-const brick = 'gault:#b7a27b',
+const brick = 'gault:#ab9d80',
   slates = 'slate:#696c71',
   stone = '#e9e8e3',
   white = '#efeeea',
@@ -69,7 +69,11 @@ function stoneSash(k: Kit, x: number, low: number, high: number, w: number, ligh
     each = lights === 2 ? (w - post) / 2 : w
   for (let i = 0; i < lights; i++) {
     const at = x + (i - (lights - 1) / 2) * (each + post)
-    sashWindow(k, at, (low + high) / 2, z, each, high - low, 1, white)
+    const mid = (low + high) / 2,
+      glass = 'glass:#9aa0a1'
+    // Pale blinds behind the glass. The top sash stands in front.
+    light(k, at, [low, mid + 0.02], each, z, { frame: white, glass })
+    light(k, at, [mid - 0.02, high], each, z + 0.03, { frame: white, glass })
   }
   if (lights === 2) {
     k.box(x, (low + high) / 2, 0.0, post, high - low, 0.13, stone)
@@ -108,18 +112,18 @@ function shopfront(k: Kit, x: number, w: number, ground: number, z: number) {
       sheet(k, at + i * 0.032 - 0.007, at + i * 0.032 + 0.007, 0.45, 1.05, 0.0615, '#c6c6c2')
   }
   const frame = 0.055
-  sheet(k, x - inner / 2, x + inner / 2, sill, head, z, 'glass:#4b4a49')
-  // Curtains drawn across both panes, behind the glass.
-  for (let i = 0; i < 26; i++) {
-    const at = x - inner / 2 + ((i + 0.5) * inner) / 26
-    k.box(
-      at,
-      (sill + head) / 2 - 0.05,
-      z - 0.09,
-      inner / 26,
-      head - sill - 0.12,
-      i % 2 ? 0.05 : 0.09,
-      i % 3 ? '#77706a' : '#6a645f'
+  // Curtains drawn across both panes show through the glass as soft folds.
+  const folds = 34
+  for (let i = 0; i < folds; i++) {
+    const from = x - inner / 2 + (i * inner) / folds
+    sheet(
+      k,
+      from,
+      from + inner / folds,
+      sill,
+      head,
+      z,
+      ['glass:#6f6964', 'glass:#5d5853', 'glass:#665f5a'][i % 3]
     )
   }
   for (const s of [-1, 1])
@@ -212,7 +216,7 @@ function shopDoor(k: Kit, x: number, step: number, w: number, z: number) {
   const l = w - 0.14
   k.box(x, (step + leafTop) / 2, z + 0.022, l, leafTop - step, 0.045, blue)
   const front = z + 0.046
-  sheet(k, x - l / 2 + 0.09, x + l / 2 - 0.09, step + 0.82, leafTop - 0.1, front, 'glass:#5c6966')
+  sheet(k, x - l / 2 + 0.09, x + l / 2 - 0.09, step + 0.82, leafTop - 0.1, front, 'glass:#3f4a4c')
   k.box(x, step + 0.8, front + 0.012, l - 0.12, 0.045, 0.03, '#46505a')
   // Panel with a scrolled head.
   sheet(k, x - l / 2 + 0.1, x + l / 2 - 0.1, step + 0.12, step + 0.7, front, '#2f373f')
@@ -254,11 +258,11 @@ function south(k: Kit, place: Place) {
       k.cyl(x, fasciaFoot - 0.08, 0.07, 0.012, 0.012, 0.16, '#e6e6e2', 6)
       k.cyl(x, fasciaFoot - 0.17, 0.07, 0.035, 0.11, 0.05, '#e6e6e2', 12)
       k.cyl(x, fasciaFoot - 0.28, 0.07, 0.05, 0.045, 0.17, 'glass:#c9cfcd', 10)
-      k.sign(5.93, 3.55, 0.022, 1.16, 0.17, 'ST PHILIP’S ROAD', '#dedbd0', '#3a3c3e', 0, {
-        font: 'Arial,sans-serif',
-        weight: 500,
-        height: 0.58,
-        tracking: 0.06,
+      k.sign(5.93, 3.55, 0.022, 1.16, 0.17, 'ST PHILIP’S ROAD', '#dedbd0', '#1f2123', 0, {
+        font: 'Georgia,"Times New Roman",serif',
+        weight: 700,
+        height: 0.68,
+        tracking: 0.03,
         pixelsPerMetre: 420,
       })
       k.box(5.93, 3.55, 0.008, 1.18, 0.19, 0.02, '#cfccc2')
