@@ -16,7 +16,14 @@ const sides = [-1, 1]
 export type Lancet = Opening & { spring: number; rise: number }
 
 /** A pointed opening. The rise runs from the spring line to the apex. */
-export function lancet(x: number, w: number, sill: number, apex: number, depth = 0.24, rise = 0.88 * w): Lancet {
+export function lancet(
+  x: number,
+  w: number,
+  sill: number,
+  apex: number,
+  depth = 0.24,
+  rise = 0.88 * w
+): Lancet {
   return { ...opening(x, w, sill, apex, depth), spring: apex - rise, rise }
 }
 
@@ -31,7 +38,13 @@ export function arc(r: number, rise: number, n = 5): [number, number][] {
     const a = Math.PI + ((top - Math.PI) * i) / n
     half.push([i === n ? 0 : c + radius * Math.cos(a), i === n ? rise : radius * Math.sin(a)])
   }
-  return [...half, ...half.slice(0, -1).reverse().map(([x, y]): [number, number] => [-x, y])]
+  return [
+    ...half,
+    ...half
+      .slice(0, -1)
+      .reverse()
+      .map(([x, y]): [number, number] => [-x, y]),
+  ]
 }
 
 // A raised arch moulding between two concentric curves, closed on its face
@@ -59,7 +72,12 @@ export function hood(
 }
 
 // Fill the corners above a pointed opening, line its arch and glaze it.
-export function glaze(k: Kit, o: Lancet, tint: string, { glass = leaded, bars = 0.42, lining = '#a18b62' } = {}) {
+export function glaze(
+  k: Kit,
+  o: Lancet,
+  tint: string,
+  { glass = leaded, bars = 0.42, lining = '#a18b62' } = {}
+) {
   const { x, w, sill, spring, rise, depth } = o
   corners(k, o, tint, lining)
   const curve = arc(w / 2, rise)
@@ -221,42 +239,34 @@ export function dial(k: Kit, x: number, y: number, r: number) {
         if (l === 'I') mark(a, v, r * 0.76, r * 0.034, r * 0.25)
         else
           for (const s of sides)
-            mark(a, v + (l === 'V' ? s * r * 0.026 : 0), r * 0.76, r * 0.032, r * 0.26, s * (l === 'V' ? -0.21 : 0.42))
+            mark(
+              a,
+              v + (l === 'V' ? s * r * 0.026 : 0),
+              r * 0.76,
+              r * 0.032,
+              r * 0.26,
+              s * (l === 'V' ? -0.21 : 0.42)
+            )
         u += size(l)
       }
     })
     const hand = (a: number, from: number, to: number, w: number, z: number) =>
-      k.box((-Math.sin(a) * (from + to)) / 2, (Math.cos(a) * (from + to)) / 2, z, w, to - from, 0.014, '#d9bd6a', 0, 0, a)
+      k.box(
+        (-Math.sin(a) * (from + to)) / 2,
+        (Math.cos(a) * (from + to)) / 2,
+        z,
+        w,
+        to - from,
+        0.014,
+        '#d9bd6a',
+        0,
+        0,
+        a
+      )
     hand(-0.78, -r * 0.12, r * 0.5, r * 0.075, 0.16)
     hand(-2.86, -r * 0.16, r * 0.8, r * 0.05, 0.176)
     k.cyl(0, 0, 0.17, r * 0.06, r * 0.06, 0.05, '#d9bd6a', 10, Math.PI / 2)
   })
-}
-
-/** A roof slope as one slab, from the eaves (z, y) up to the ridge (Z, Y). */
-export function slope(
-  k: Kit,
-  left: number,
-  right: number,
-  [z, y]: [number, number],
-  [Z, Y]: [number, number],
-  tint = slate,
-  thick = 0.12
-) {
-  const run = Math.hypot(Z - z, Y - y),
-    angle = z > Z ? Math.atan2(Y - y, z - Z) : -Math.atan2(Y - y, Z - z)
-  const nz = Math.sin(angle),
-    ny = Math.cos(angle)
-  k.box(
-    (left + right) / 2,
-    (y + Y) / 2 - (ny * thick) / 2,
-    (z + Z) / 2 - (nz * thick) / 2,
-    right - left,
-    thick,
-    run,
-    tint,
-    angle
-  )
 }
 
 // Roll and pierced crest of the red terracotta ridge.

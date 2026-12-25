@@ -1,8 +1,5 @@
-import type { Feature, Vec2 } from '../../geo'
-import { foundationLevel, wallProfile } from '../foundations'
 import type { Kit } from '../kit'
-import { length, yawOf } from '../streetPlan'
-import { walkHeight } from '../walkHeight'
+import { slope, surveyFrame, type Grade, type Plan, type Wall } from '../regional/surveyFrame'
 import { churchyard } from '../regional/stGilesYard'
 import {
   brick,
@@ -18,7 +15,7 @@ import {
   ochre,
   pale,
   shaft,
-  slope,
+  slate,
   wheel,
   type Lancet,
 } from '../regional/stGilesMasonry'
@@ -54,34 +51,6 @@ const aisleTop = 7.8,
   aisleEaves = 4.6
 const bell = 'metal:#6b8679'
 const sides = [-1, 1]
-type Plan = [number, number]
-type Grade = (x: number) => number
-
-function details(k: Kit, site: Feature) {
-  const [a, b] = site.points
-  const w = length(a, b),
-    U = [(b[0] - a[0]) / w, (b[1] - a[1]) / w]
-  const map = ([u, d]: Plan): Vec2 => [a[0] + u * U[0] - d * U[1], a[1] + u * U[1] + d * U[0]]
-  const level = foundationLevel(site)
-  // Walls run left to right as seen from outside. Those that rise from a
-  // lower roof start at a given height instead of following the ground.
-  return (from: Plan, to: Plan, paint: (w: number, base: number, grade: Grade) => void, foot?: number) => {
-    const p: Vec2 = [from[0], -from[1]],
-      q: Vec2 = [to[0], -to[1]]
-    const s = map(from),
-      t = map(to),
-      span = length(p, q)
-    const district = k.scope !== 'building'
-    const base = foot ?? (district ? wallProfile(s, t, level, -0.12).base : -0.12)
-    const grade = (x: number) => {
-      if (!district) return 0
-      const f = x / span + 0.5,
-        n = [-(t[1] - s[1]) / span, (t[0] - s[0]) / span]
-      return walkHeight(s[0] + f * (t[0] - s[0]) + n[0] * 0.5, s[1] + f * (t[1] - s[1]) + n[1] * 0.5) - level
-    }
-    k.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yawOf(p, q), () => paint(span, base, grade))
-  }
-}
 
 function strip(k: Kit, w: number, y: number, h = 0.13, z = 0.03, tint = ochre) {
   k.box(0, y, z / 2, w, h, z + 0.06, tint)
@@ -105,12 +74,7 @@ function shafted(k: Kit, o: Lancet) {
 }
 
 function clerestory(k: Kit, w: number, base: number, fromWest: (u: number) => number) {
-  const rows = [
-    [4.25],
-    [8.3, 10.8],
-    [14.6, 17.05],
-    [20.5, 22.9],
-  ]
+  const rows = [[4.25], [8.3, 10.8], [14.6, 17.05], [20.5, 22.9]]
   const windows = rows.flat().map((u) => lancet(fromWest(u), 1.16, 8.5, 11.75, 0.26, 0.9))
   lancetWall(k, w, base, eaves, windows)
   for (const o of windows) shafted(k, o)
@@ -173,14 +137,28 @@ function westFront(k: Kit, w: number, base: number, grade: Grade) {
   for (const x of [-0.95, 0, 0.95]) k.box(x, 17.35, 0.004, 0.2, 0.24, 0.02, pale)
 
   const foot = grade(-2.7)
-  buttress(k, -4.62, 1.72, base, [
-    { proj: 0.92, top: 6.35, slope: 0.5 },
-    { proj: 0.6, top: 9.2, slope: 1 },
-  ], { quoins: 1, plinth: 0.95 })
-  buttress(k, 4.6, 1.38, base, [
-    { proj: 0.92, top: 6.35, slope: 0.5 },
-    { proj: 0.6, top: 9.2, slope: 1 },
-  ], { quoins: 1, plinth: 0.8 })
+  buttress(
+    k,
+    -4.62,
+    1.72,
+    base,
+    [
+      { proj: 0.92, top: 6.35, slope: 0.5 },
+      { proj: 0.6, top: 9.2, slope: 1 },
+    ],
+    { quoins: 1, plinth: 0.95 }
+  )
+  buttress(
+    k,
+    4.6,
+    1.38,
+    base,
+    [
+      { proj: 0.92, top: 6.35, slope: 0.5 },
+      { proj: 0.6, top: 9.2, slope: 1 },
+    ],
+    { quoins: 1, plinth: 0.8 }
+  )
   buttress(k, 0.34, 1.32, base, [{ proj: 0.92, top: 9.05, slope: 0.9 }], { plinth: 0.8 })
   // Bell frame. A lead roof leans from the wall over the buttress and
   // reaches out on its south side, where two bells hang one over the other.
@@ -203,7 +181,8 @@ function westFront(k: Kit, w: number, base: number, grade: Grade) {
   const top = 2.32
   hood(k, door.x, door.spring, 0.62, door.rise, 0.26, 0, 0.03, 'stock:#aaa28a')
   k.box(door.x, (foot + top) / 2 + 0.06, -0.44, 1.24, top - foot, 0.07, '#2f62a8')
-  for (let i = -3; i <= 3; i++) k.box(door.x + i * 0.172, (foot + top) / 2, -0.402, 0.014, top - foot, 0.012, '#234b84')
+  for (let i = -3; i <= 3; i++)
+    k.box(door.x + i * 0.172, (foot + top) / 2, -0.402, 0.014, top - foot, 0.012, '#234b84')
   for (const y of [foot + 0.42, top - 0.72]) k.box(door.x - 0.1, y, -0.395, 0.84, 0.05, 0.02, iron)
   k.box(door.x + 0.42, foot + 1.08, -0.385, 0.05, 0.16, 0.05, iron)
   k.box(door.x + 0.12, (base + foot + 0.13) / 2, 0.24, 2.3, foot + 0.13 - base, 1.42, pale)
@@ -231,7 +210,8 @@ function northAisleEnd(k: Kit, w: number, base: number, grade: Grade) {
   for (const s of sides) k.box(x + s * 0.76, (base + 2.35) / 2, 0.1, 0.42, 2.35 - base, 0.24, pale)
   k.box(x, 2.6, 0.1, 1.98, 0.52, 0.26, pale)
   k.box(x, (foot + 2.34) / 2, 0.02, 1.12, 2.34 - foot, 0.07, '#55402f')
-  for (let i = -2; i <= 2; i++) k.box(x + i * 0.2, (foot + 2.34) / 2, 0.06, 0.016, 2.34 - foot, 0.012, '#3b2c21')
+  for (let i = -2; i <= 2; i++)
+    k.box(x + i * 0.2, (foot + 2.34) / 2, 0.06, 0.016, 2.34 - foot, 0.012, '#3b2c21')
   k.box(x, (base + foot + 0.1) / 2, 0.36, 1.5, foot + 0.1 - base, 0.6, pale)
   plinth(k, w, base, 0.7)
   buttress(k, -w / 2 + 0.62, 1.1, base, [{ proj: 0.86, top: 2.85, slope: 1.15 }], { quoins: 1, plinth: 0.7 })
@@ -239,7 +219,15 @@ function northAisleEnd(k: Kit, w: number, base: number, grade: Grade) {
 
 // Lancets in threes between gabled buttresses. One arcade of hoods runs
 // from shaft to shaft, with small roundels in the band under the eaves.
-function aisle(k: Kit, w: number, base: number, groups: number[][], piers: number[], sill: number, plain = false) {
+function aisle(
+  k: Kit,
+  w: number,
+  base: number,
+  groups: number[][],
+  piers: number[],
+  sill: number,
+  plain = false
+) {
   const windows = groups.flat().map((x) => lancet(x, 0.92, sill, sill + 2.28, 0.24, 0.78))
   lancetWall(k, w, base, aisleEaves + 0.06, windows, [], 0.36)
   for (const o of windows) {
@@ -286,12 +274,23 @@ function gabled(k: Kit, x: number, base: number, foot: number) {
     const back = 3.4,
       run = Math.hypot(w / 2, top - y)
     for (const s of sides)
-      k.box((s * w) / 4, (y + top) / 2 + 0.02, 0.08 - back / 2, run + 0.16, 0.1, back, 'stone:#a4987f', 0, 0, -s * Math.atan2(top - y, w / 2))
+      k.box(
+        (s * w) / 4,
+        (y + top) / 2 + 0.02,
+        0.08 - back / 2,
+        run + 0.16,
+        0.1,
+        back,
+        'stone:#a4987f',
+        0,
+        0,
+        -s * Math.atan2(top - y, w / 2)
+      )
     k.box(0, y - 0.03, -0.1, w + 0.16, 0.14, 0.5, pale)
   })
 }
 
-function porch(k: Kit, wall: ReturnType<typeof details>) {
+function porch(k: Kit, wall: Wall) {
   const axis = 3.42,
     half = 2.52,
     low = 2.95,
@@ -330,12 +329,12 @@ function porch(k: Kit, wall: ReturnType<typeof details>) {
   // Roof across the end of the aisle, with the ridge at right angles to it.
   k.at(axis, 0, 0, Math.PI / 2, () => {
     // Local X now runs north to south reversed, so the slab spans the depth.
-    for (const s of sides) slope(k, -0.1, south, [s * (half + 0.24), low - 0.28], [0, high + 0.06])
+    for (const s of sides) slope(k, -0.1, south, [s * (half + 0.24), low - 0.28], [0, high + 0.06], slate)
     crest(k, -0.25, south, high + 0.1, 0)
   })
 }
 
-function chapel(k: Kit, wall: ReturnType<typeof details>) {
+function chapel(k: Kit, wall: Wall) {
   const left = 23.25,
     right = 32.75,
     front = -1.65,
@@ -367,7 +366,18 @@ function chapel(k: Kit, wall: ReturnType<typeof details>) {
       k.tri(q[0], [v, end, 0], [x, high, 0], brick)
     }
     const run = Math.hypot(half, high - low)
-    k.box(x + (s * half) / 2, (low + high) / 2 + 0.06, -0.1, run + 0.2, 0.16, 0.36, pale, 0, 0, -s * Math.atan2(high - low, half))
+    k.box(
+      x + (s * half) / 2,
+      (low + high) / 2 + 0.06,
+      -0.1,
+      run + 0.2,
+      0.16,
+      0.36,
+      pale,
+      0,
+      0,
+      -s * Math.atan2(high - low, half)
+    )
     return x
   }
   wall([left, south], [left, front], (w, base, grade) => {
@@ -378,12 +388,14 @@ function chapel(k: Kit, wall: ReturnType<typeof details>) {
     hood(k, door.x, door.spring, 0.47, door.rise, 0.2, 0, 0.09, ochre)
     const foot = grade(door.x) + 0.55
     k.box(door.x, (foot + 2.5) / 2, -0.3, 0.94, 2.5 - foot, 0.06, '#4b382a')
-    for (let i = -2; i <= 2; i++) k.box(door.x + i * 0.17, (foot + 2.5) / 2, -0.265, 0.014, 2.5 - foot, 0.012, '#33261d')
+    for (let i = -2; i <= 2; i++)
+      k.box(door.x + i * 0.17, (foot + 2.5) / 2, -0.265, 0.014, 2.5 - foot, 0.012, '#33261d')
     for (let i = 0; i < 3; i++) {
       const y = foot - i * 0.19
       k.box(door.x, (base + y) / 2, 0.02 + (i + 1) * 0.15, 1.1, y - base, (i + 1) * 0.3, pale)
     }
-    for (const z of [0.15, 0.95]) k.rod(door.x - 0.62, grade(door.x), z, door.x - 0.62, foot + 0.9 - z * 0.55, z, 0.022, iron, 6)
+    for (const z of [0.15, 0.95])
+      k.rod(door.x - 0.62, grade(door.x), z, door.x - 0.62, foot + 0.9 - z * 0.55, z, 0.022, iron, 6)
     k.rod(door.x - 0.62, foot + 0.82, 0.12, door.x - 0.62, foot + 0.36, 0.98, 0.022, iron, 6)
   })
   wall([left, front], [right, front], (w, base) => {
@@ -400,10 +412,17 @@ function chapel(k: Kit, wall: ReturnType<typeof details>) {
     strip(k, w, low - 0.1, 0.2, 0.1, pale)
     plinth(k, w, base, 0.4)
     for (const x of [-w / 2 + 0.55, 0.75, w / 2 - 0.55])
-      buttress(k, x, 0.86, base, [
-        { proj: 0.85, top: 2, slope: 0.5 },
-        { proj: 0.5, top: 3.9, slope: 0.95 },
-      ], { quoins: 1, plinth: 0.4 })
+      buttress(
+        k,
+        x,
+        0.86,
+        base,
+        [
+          { proj: 0.85, top: 2, slope: 0.5 },
+          { proj: 0.5, top: 3.9, slope: 0.95 },
+        ],
+        { quoins: 1, plinth: 0.4 }
+      )
     k.box(0, low - 0.47, 0.37, w + 0.2, 0.12, 0.13, iron)
   })
   wall([right, front], [right, south], (w, base) => {
@@ -419,12 +438,12 @@ function chapel(k: Kit, wall: ReturnType<typeof details>) {
     plinth(k, w, base, 0.6)
     buttress(k, -w / 2 + 0.5, 0.86, base, [{ proj: 0.75, top: 3.4, slope: 1 }], { quoins: 1, plinth: 0.6 })
   })
-  slope(k, left - 0.05, right + 0.05, [-front + 0.3, low - 0.42], [-axis, high + 0.04])
-  slope(k, left - 0.05, right + 0.05, [-south, high - (south - axis) * 1.54], [-axis, high + 0.04])
+  slope(k, left - 0.05, right + 0.05, [-front + 0.3, low - 0.42], [-axis, high + 0.04], slate)
+  slope(k, left - 0.05, right + 0.05, [-south, high - (south - axis) * 1.54], [-axis, high + 0.04], slate)
   crest(k, left, right, high + 0.1, -axis)
 }
 
-function chancel(k: Kit, wall: ReturnType<typeof details>) {
+function chancel(k: Kit, wall: Wall) {
   wall([naveEast, south], [32.75, south], (w, base) => lancetWall(k, w, base, chancelEaves, []), 6.6)
   const flank = (w: number, base: number, x: number) => {
     const o = lancet(x, 1.02, 7.3, 11.1, 0.26, 0.86)
@@ -457,10 +476,17 @@ function chancel(k: Kit, wall: ReturnType<typeof details>) {
     plinth(k, w, base, 1.6)
     verge(k, w / 2 + 0.1, chancelEaves + 0.1, chancelRidge + 0.24, 0, 0.42)
     for (const s of sides)
-      buttress(k, s * (w / 2 - 0.62), 1.24, base, [
-        { proj: 0.62, top: 6.2, slope: 0.6 },
-        { proj: 0.4, top: 9.6, slope: 1.1 },
-      ], { quoins: 1, plinth: 1.6 })
+      buttress(
+        k,
+        s * (w / 2 - 0.62),
+        1.24,
+        base,
+        [
+          { proj: 0.62, top: 6.2, slope: 0.6 },
+          { proj: 0.4, top: 9.6, slope: 1.1 },
+        ],
+        { quoins: 1, plinth: 1.6 }
+      )
     k.box(0, chancelRidge + 0.75, -0.12, 0.13, 1.05, 0.13, pale)
     k.box(0, chancelRidge + 0.92, -0.12, 0.62, 0.13, 0.12, pale)
   })
@@ -468,7 +494,7 @@ function chancel(k: Kit, wall: ReturnType<typeof details>) {
     [-south + 0.34, -chancelMiddle],
     [-(north - 0.4) - 0.34, -chancelMiddle],
   ])
-    slope(k, naveEast, east - 0.1, [z, chancelEaves - 0.44], [Z, chancelRidge + 0.03])
+    slope(k, naveEast, east - 0.1, [z, chancelEaves - 0.44], [Z, chancelRidge + 0.03], slate)
   for (const z of [-south + 0.41, -(north - 0.4) - 0.41])
     k.box((naveEast + east) / 2, chancelEaves - 0.49, z, east - naveEast, 0.13, 0.15, iron)
   crest(k, naveEast + 0.2, east - 0.35, chancelRidge + 0.08, -chancelMiddle)
@@ -476,7 +502,7 @@ function chancel(k: Kit, wall: ReturnType<typeof details>) {
 
 // No photograph shows this side clearly. The organ chamber repeats the
 // steep section of the south chapel and a low vestry fills the corner.
-function northRooms(k: Kit, wall: ReturnType<typeof details>) {
+function northRooms(k: Kit, wall: Wall) {
   const left = 23.7,
     right = 31,
     back = 20.85,
@@ -491,7 +517,12 @@ function northRooms(k: Kit, wall: ReturnType<typeof details>) {
     wall(from, to, (w, base) => {
       lancetWall(k, w, base, low, windows)
       const x = (s * w) / 2 - s * run
-      k.tri(s > 0 ? [x, low, 0] : [x - run, low, 0], s > 0 ? [x + run, low, 0] : [x, low, 0], [x, high, 0], brick)
+      k.tri(
+        s > 0 ? [x, low, 0] : [x - run, low, 0],
+        s > 0 ? [x + run, low, 0] : [x, low, 0],
+        [x, high, 0],
+        brick
+      )
       const v = (-s * w) / 2
       if (s > 0) {
         k.tri([v, low, 0], [x, low, 0], [x, high, 0], brick)
@@ -501,7 +532,18 @@ function northRooms(k: Kit, wall: ReturnType<typeof details>) {
         k.tri([x, low, 0], [v, valley, 0], [x, high, 0], brick)
       }
       wheel(k, x, 8, 0.46, 6)
-      k.box(x + (s * run) / 2, (low + high) / 2 + 0.06, -0.1, Math.hypot(run, high - low) + 0.2, 0.16, 0.36, pale, 0, 0, -s * Math.atan2(high - low, run))
+      k.box(
+        x + (s * run) / 2,
+        (low + high) / 2 + 0.06,
+        -0.1,
+        Math.hypot(run, high - low) + 0.2,
+        0.16,
+        0.36,
+        pale,
+        0,
+        0,
+        -s * Math.atan2(high - low, run)
+      )
       plinth(k, w, base, 1.75)
     })
   end([left, back], [left, inner], -1, [])
@@ -514,8 +556,8 @@ function northRooms(k: Kit, wall: ReturnType<typeof details>) {
     strip(k, w, low - 0.1, 0.18, 0.1, pale)
     plinth(k, w, base, 1.75)
   })
-  slope(k, left - 0.05, right + 0.05, [-back - 0.28, low - 0.36], [-axis, high + 0.04])
-  slope(k, left - 0.05, right + 0.05, [-inner, valley - 0.05], [-axis, high + 0.04])
+  slope(k, left - 0.05, right + 0.05, [-back - 0.28, low - 0.36], [-axis, high + 0.04], slate)
+  slope(k, left - 0.05, right + 0.05, [-inner, valley - 0.05], [-axis, high + 0.04], slate)
   crest(k, left, right, high + 0.1, -axis)
 
   const far = 36.2,
@@ -534,7 +576,7 @@ function northRooms(k: Kit, wall: ReturnType<typeof details>) {
   wall([right, side], [right, back], (w, base) => {
     lancetWall(k, w, base, 4.3, [])
   })
-  slope(k, right - 0.02, far + 0.15, [-side - 0.22, 4.24], [-inner, 5.98])
+  slope(k, right - 0.02, far + 0.15, [-side - 0.22, 4.24], [-inner, 5.98], slate)
 }
 
 const model: BuildingDetail = {
@@ -545,30 +587,43 @@ const model: BuildingDetail = {
   wall: brick,
   roofRise: 0,
   mass(k, site) {
-    const [a, b] = site.points
-    const wall = details(k, site)
-    k.at(a[0], 0, a[1], yawOf(a, b), () => {
+    surveyFrame(k, site, 0, (wall) => {
       wall([west, north], [west, south], (w, base, grade) => westFront(k, w, base, grade))
       const span = naveEast - west
-      wall([west, south], [naveEast, south], (w, base) => {
-        clerestory(k, w, base, (u) => u - west - span / 2)
-      }, 7.2)
-      wall([naveEast, north], [west, north], (w, base) => {
-        clerestory(k, w, base, (u) => span / 2 + west - u)
-      }, 7.2)
+      wall(
+        [west, south],
+        [naveEast, south],
+        (w, base) => {
+          clerestory(k, w, base, (u) => u - west - span / 2)
+        },
+        7.2
+      )
+      wall(
+        [naveEast, north],
+        [west, north],
+        (w, base) => {
+          clerestory(k, w, base, (u) => span / 2 + west - u)
+        },
+        7.2
+      )
       for (const [z, s] of [
         [-south, 1],
         [-north, -1],
       ])
-        slope(k, west - 0.12, naveEast, [z + s * 0.42, eaves - 0.55], [-middle, ridge + 0.03])
+        slope(k, west - 0.12, naveEast, [z + s * 0.42, eaves - 0.55], [-middle, ridge + 0.03], slate)
       crest(k, west, naveEast - 0.2, ridge + 0.08, -middle)
       // The coped east gable stands clear of the nave slates. Only its
       // upper edge rises behind the lower roof of the chancel.
-      wall([naveEast, south], [naveEast, north], (w) => {
-        gable(k, w / 2, eaves, ridge)
-        sheet(k, [-w / 2, 6, 0], [w / 2, 6, 0], [w / 2, eaves, 0], [-w / 2, eaves, 0], brick)
-        verge(k, w / 2 + 0.2, eaves + 0.06, ridge + 0.36, 0, 0.42)
-      }, 6)
+      wall(
+        [naveEast, south],
+        [naveEast, north],
+        (w) => {
+          gable(k, w / 2, eaves, ridge)
+          sheet(k, [-w / 2, 6, 0], [w / 2, 6, 0], [w / 2, eaves, 0], [-w / 2, eaves, 0], brick)
+          verge(k, w / 2 + 0.2, eaves + 0.06, ridge + 0.36, 0, 0.42)
+        },
+        6
+      )
 
       wall([5.94, 0.5], [23.25, 0.5], (w, base) => {
         const x = (u: number) => u - 5.94 - w / 2
@@ -576,13 +631,22 @@ const model: BuildingDetail = {
           k,
           w,
           base,
-          [[6.75, 8.45], [11.2, 13.15, 15.1], [17.9, 19.8, 21.7]].map((g) => g.map(x)),
+          [
+            [6.75, 8.45],
+            [11.2, 13.15, 15.1],
+            [17.9, 19.8, 21.7],
+          ].map((g) => g.map(x)),
           [9.9, 16.5].map(x),
           1.75
         )
       })
-      slope(k, 3.42, 23.3, [-0.18, aisleEaves - 0.22], [-south, aisleTop])
-      wall([3.42, south], [3.42, 3.3], (w) => k.tri([-w / 2, 7, 0], [w / 2, 7, 0], [-w / 2, aisleTop, 0], brick), 7)
+      slope(k, 3.42, 23.3, [-0.18, aisleEaves - 0.22], [-south, aisleTop], slate)
+      wall(
+        [3.42, south],
+        [3.42, 3.3],
+        (w) => k.tri([-w / 2, 7, 0], [w / 2, 7, 0], [-w / 2, aisleTop, 0], brick),
+        7
+      )
       porch(k, wall)
 
       const back = 19.75,
@@ -596,13 +660,17 @@ const model: BuildingDetail = {
           k,
           w,
           base,
-          [[4.1, 5.9, 7.7], [11.2, 13.1, 15], [17.9, 19.7, 21.5]].map((g) => g.map(x).reverse()),
+          [
+            [4.1, 5.9, 7.7],
+            [11.2, 13.1, 15],
+            [17.9, 19.7, 21.5],
+          ].map((g) => g.map(x).reverse()),
           [9.45, 16.45].map(x),
           2,
           true
         )
       })
-      slope(k, west + 0.2, 23.75, [-back - 0.3, aisleEaves - 0.2], [-north, aisleTop])
+      slope(k, west + 0.2, 23.75, [-back - 0.3, aisleEaves - 0.2], [-north, aisleTop], slate)
       chapel(k, wall)
       chancel(k, wall)
       northRooms(k, wall)
