@@ -246,5 +246,164 @@ export default {
         ],
       ],
     },
+
+    // South side, from the west. Seen from the road the right-hand house of a
+    // pair comes first. w172791760 completes the first pair.
+    {
+      type: 'baySemi',
+      edge: 1,
+      depth: 7.2,
+      cover: 'plain:#5a4b3d',
+      crest: '#745c48',
+      upper: 'dash:#9d8863',
+      tall: [1.5, 1.25],
+      heads: [2.32, 4.88],
+      bay: { at: 0.73, lights: 2 },
+      homes: [
+        [
+          'w172922023',
+          'L',
+          {
+            rear: { eaves: 2.4, ridge: 3.5, walls: { left: {}, rear: { lower: [[0.3, 1.8, 3]] } } },
+            add: [{ at: [0.05, 2.8, 7.2, 9.47], wing: [5.1, 6.1, 'hip'] }],
+          },
+        ],
+        [
+          'w172791851',
+          'R',
+          {
+            rear: { eaves: 2.7, ridge: 3.5, walls: { right: {}, rear: { lower: [[0.76, 1.5, 2]] } } },
+            add: [{ at: [3, 6.03, 7.2, 9.1], wing: [5.1, 6.1, 'hip'] }],
+          },
+        ],
+        [
+          'w172922020',
+          'L',
+          {
+            upper: 'render:#e8e2cf',
+            rear: { eaves: 2.6, ridge: 3.5, walls: { left: {}, rear: { lower: [[0.28, 1.6, 2]] } } },
+            add: [{ at: [0, 2.8, 7.2, 9.1], wing: [5.1, 6.1, 'hip'] }],
+          },
+        ],
+        [
+          'w172791771',
+          'R',
+          {
+            edge: 3,
+            depth: 7.6,
+            upper: 'render:#eae7dc',
+            rear: [
+              [1.4, { eaves: 2.9, walls: { right: {} } }],
+              [9, { eaves: 2.9, walls: { rear: { lower: [[0.5, 1.7, 2]] } } }],
+            ],
+            add: [
+              { at: [3.1, 5.88, 7.6, 9.02], wing: [5.1, 6.1, 'hip'] },
+              { at: [-0.2, 2.1, 7.6, 9.3], wing: [2.1, 3] },
+            ],
+          },
+        ],
+        ['w172922017', 'L', { depth: 7.6, rear: 3 }],
+        ['w172791788', 'R', { depth: 7.8, add: [{ at: [0.2, 5, 7.75, 9.3], wing: [1.9, 2.6] }] }],
+        ['w172922012', 'L', { depth: 7.8, upper: 'render:#ebe8dd' }],
+        // Cream pair with a hedge between the drives, 2023. The left-hand loft
+        // is built up to a gable.
+        [
+          'w172791846',
+          'R',
+          {
+            depth: 7.5,
+            upper: 'render:#dccfa9',
+            gutter: '#3a3836',
+            garden: 'open',
+            drive: 'front',
+            paving: 'gravel',
+          },
+        ],
+        [
+          'w172922011',
+          'L',
+          {
+            depth: 7.5,
+            roof: 'gable',
+            loft: ['box', 'light'],
+            upper: 'render:#e0d6b4',
+            frame: '#a4aa98',
+            gutter: '#3a3836',
+            garden: 'hedge',
+            drive: 'side',
+            rear: { eaves: 2.3, ridge: 3.3, walls: { left: {}, rear: { lower: [[0.2, 1.3, 2]] } } },
+            add: [{ at: [0.03, 3.2, 7.5, 10.78], wing: [5.1, 6, 'hip'] }],
+          },
+        ],
+        // New orange-red tiles, 2019. The roof was still brown in 2009.
+        [
+          'w172791720',
+          'R',
+          {
+            cover: 'plain:#955744',
+            crest: '#9a5a48',
+            upper: 'render:#e2dabd',
+            garden: 'open',
+            drive: 'front',
+            rear: { eaves: 2.7, walls: { right: {}, rear: { lower: [[0.76, 1.6, 2]] } } },
+            add: [{ at: [2.7, 5.81, 7.2, 10.3], wing: [5.1, 6.2, 'hip'] }],
+          },
+        ],
+        [
+          'w172922010',
+          'L',
+          {
+            cover: 'plain:#955744',
+            crest: '#9a5a48',
+            upper: 'render:#e2dabd',
+            bay: { apron: 'tile:#7b4e44' },
+            garden: 'open',
+            drive: 'front',
+            rear: 2.7,
+          },
+        ],
+        // Tiled brick porch at the side, 2009 and 2023.
+        [
+          'w172791782',
+          'R',
+          {
+            bay: { apron: 'tile:#77493f' },
+            gutter: '#3a3836',
+            porch: 'lean',
+            hood: 'plain:#5a4b3d',
+            garden: 'open',
+            drive: 'front',
+            paving: 'block',
+            rear: { eaves: 2.6, ridge: 3.7, walls: { right: {}, rear: { lower: [[0.76, 1.7, 2]] } } },
+            add: [
+              { at: [3.7, 5.88, 7.2, 10.06], wing: [5.1, 6, 'hip'] },
+              // Brick side walls. Their tops stay inside the porch roof.
+              {
+                at: [4.17, 4.32, -0.55, 0],
+                wing: { eaves: 2.55, ridge: 2.85, walls: { left: {}, right: {}, front: {} } },
+              },
+              {
+                at: [5.39, 5.54, -0.55, 0],
+                wing: { eaves: 2.55, ridge: 2.85, walls: { left: {}, right: {}, front: {} } },
+              },
+            ],
+          },
+        ],
+        // The upper wall beside the bay is painted red, 2019.
+        [
+          'w172922007',
+          'L',
+          {
+            upper: 'render:#b06459',
+            bay: { apron: 'tile:#6f453c' },
+            gutter: '#3a3836',
+            garden: 'hedge',
+            drive: 'side',
+            rear: { eaves: 2.3, ridge: 3.2, walls: { left: {}, rear: { lower: [[0.28, 1.9, 3]] } } },
+            add: [{ at: [-0.05, 3, 7.2, 10.06], wing: [5.1, 6, 'hip'] }],
+          },
+        ],
+      ],
+    },
   ],
 } satisfies StreetStudy
