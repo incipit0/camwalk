@@ -1,5 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
+import { foundationLevel } from '../foundations'
+import { bicycle } from '../furniture'
 import { terrain, type Kit } from '../kit'
 import {
   along,
@@ -24,6 +26,8 @@ import {
   type Light,
   type Point,
 } from '../regional/magdaleneCourt'
+import { groundOver, shrub } from '../regional/magdaleneGrounds'
+import { prioritySign } from '../regional/magdaleneKerb'
 import { length, nearest, yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
 
@@ -633,13 +637,27 @@ const model: BuildingDetail = {
     face(k, site, p[1], p[2], (w, base) => lodgeFront(k, w, base))
     face(k, site, p[12], p[13], (w, base, step) => driveSide(k, w, base, step))
     const streetEnd: Vec2 = [-116.12, -704.32]
-    face(k, site, p[0], streetEnd, (w, base, step) => forecourt(k, w, base, step))
+    face(k, site, p[0], streetEnd, (w, base, step) => {
+      forecourt(k, w, base, step)
+      // Two cycles left against the wall, as on 18 June 2016.
+      if (k.scope === 'district')
+        for (const [x, tint] of [
+          [1.6, '#2f3d46'],
+          [5.7, '#8b8f8d'],
+        ] as const)
+          k.at(x, step(x) - 0.03, 0.34, Math.PI / 2, () => bicycle(k, tint, x > 3))
+    })
     if (k.scope === 'district') {
       const beyond = (d: number) => along(p[0], p[13], length(p[0], p[13]) + d)
       face(k, site, beyond(8), p[13], (w, _, step) => driveGate(k, w, step))
       paving(k, beyond(2.77), p[13])
       paving(k, p[13], p[0])
       paving(k, p[0], streetEnd)
+      const ground = groundOver(foundationLevel(site))
+      prioritySign(k, ground)
+      // Evergreens hang over the forecourt wall beside the gable.
+      shrub(k, -116.5, -706.2, 1.15, 4.1, ground)
+      shrub(k, -118.3, -707.8, 0.95, 3.6, ground, 1)
     }
 
     // Garden sides, unseen from the street.

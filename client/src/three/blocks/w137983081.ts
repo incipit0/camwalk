@@ -23,6 +23,8 @@ import {
   white,
   type Point,
 } from '../regional/magdaleneStreet'
+import { groundOver } from '../regional/magdaleneGrounds'
+import { bollards, shopKerb, upperRow } from '../regional/magdaleneKerb'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { masonry, opening } from './botolphMasonry'
@@ -857,6 +859,7 @@ const model: BuildingDetail = {
       k.scope === 'building' ? 0 : walkHeight(a[0] + x * c + z * s, a[1] - x * s + z * c) - level
     const grade: Grade = (x) => ground(x, 0.35)
     const end = length(a, b)
+    if (k.scope === 'district') bollards(k, groundOver(level), upperRow, shopKerb)
     k.at(a[0], 0, a[1], yaw, () => {
       forecourt(k, 0, end, 1.9)
       no25(k, grade)

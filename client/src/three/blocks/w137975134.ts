@@ -38,6 +38,7 @@ import {
   type Point,
 } from '../regional/magdaleneCourt'
 import { firstCourt, groundOver, riverCourt } from '../regional/magdaleneGrounds'
+import { bollards, collegeKerb, collegeRow } from '../regional/magdaleneKerb'
 import { riverGates, wisteria } from '../regional/magdaleneRiverCourt'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
@@ -662,6 +663,7 @@ const model: BuildingDetail = {
       riverGates(k, foundationLevel(site))
       riverCourt(k, ground)
       firstCourt(k, ground)
+      bollards(k, ground, collegeRow, collegeKerb)
     }
     return true
   },

@@ -21,6 +21,8 @@ import {
   white,
   type Point,
 } from '../regional/magdaleneStreet'
+import { groundOver } from '../regional/magdaleneGrounds'
+import { bollards, lowerRow, shopKerb } from '../regional/magdaleneKerb'
 import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
@@ -60,6 +62,7 @@ const model: BuildingDetail = {
       k.scope === 'building' ? 0 : walkHeight(a[0] + x * c + 0.35 * s, a[1] - x * s + 0.35 * c) - level
     const { eave, knee, ridge } = profile
     const base = -0.35
+    if (k.scope === 'district') bollards(k, groundOver(level), lowerRow, shopKerb)
     k.at(a[0], 0, a[1], yaw, () => {
       forecourt(k, 0, w, 1.9)
       const [ql, qd] = local(q),
