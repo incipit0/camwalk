@@ -1,0 +1,38 @@
+{
+  "frontages": [
+    {
+      "name": "Public wing and piazza entrance",
+      "address": "J J Thomson Avenue, Cambridge",
+      "source": "https://www.concretecentre.com/Case-Studies/Ray-Dolby-Centre,-Cambridge.aspx",
+      "windows": "The 2025 frontal photograph shows full height glass between white fins, each pane skewed behind its fin. It also shows the white bands, the diagonal at the inside stair, the open corner terrace and the bronze lecture theatre. The Architects’ Journal stair detail gives the fin size, spacing and skew."
+    },
+    {
+      "name": "South wing, facing The Green",
+      "source": "https://www.jesticowhiles.com/project/ray-dolby-centre-cavendish-laboratory-iii-university-of-cambridge/",
+      "windows": "The 2025 photographs show two dark ribbon windows between projecting white shelves, narrowing windows in the folded ground wall, deep splayed reveals on the east end and the raised building name."
+    },
+    {
+      "name": "Plant blocks, towers and west corridor",
+      "source": "https://www.jesticowhiles.com/project/ray-dolby-centre-cavendish-laboratory-iii-university-of-cambridge/",
+      "windows": "A square view of the second plant block shows channel glass between silver rails, two louvred panels, cross bracing, pale double doors, a clear glazed slot and the black tower. The corridor beyond has glass fins about 1.6 m apart and two louvred columns. Heights scale from the stated 25 m tower."
+    },
+    {
+      "name": "Courts, upper courts and north wing",
+      "source": "https://www.architectsjournal.co.uk/specification/case-study-ray-dolby-centre-by-jestico-whiles",
+      "windows": "The plans and two sections published on 9 September 2025 give the storey levels, the raised central court, the open courts within the three main wings, the narrow office windows and the separate north plant block."
+    },
+    {
+      "name": "Stated heights and materials",
+      "source": "https://democracy.cambridge.gov.uk/documents/s41609/171799FUL%20-%20Proposed%20Cavendish%20III%20laboratory.pdf",
+      "windows": "The February 2018 officer report gives the parapet, link, north wing and flue heights."
+    }
+  ],
+  "issues": [
+    "No dated photograph of the north front, the north plant block or its covered yard was found. Their windows, cladding, doors and gates are estimates.",
+    "The north link parapet follows the 2025 section at 13.8 m. The 2018 report states 16.6 m.",
+    "The first, third and fourth plant blocks repeat the photographed second block at their mapped widths. Stair heights of 17.6, 18, 21 and 18 m scale from the sections.",
+    "Roof finish, rooflights and roof plant positions are estimates. The green roof areas are not shown.",
+    "The mapped terrain is from December 2019, during excavation. The ground floor stands at 13.35 m above the Cam datum, so exposed plinths along the avenue are taller than they should be."
+  ],
+  "lastVerified": "2026-12-25"
+}
