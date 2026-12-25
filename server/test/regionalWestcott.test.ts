@@ -91,7 +91,11 @@ test('Westcott House keeps its gate on the arrival, with closed roofs inside the
   const along =
     ((gate.view[0] - east[0]) * (west[0] - east[0]) + (gate.view[1] - east[1]) * (west[1] - east[1])) / front
   assert.ok(Math.abs(along - gateway) < 0.3)
-  assert.equal(hall.partOf, range.id)
+  // The core gate and the range share one stop. The hall has its own in the
+  // court, since a wing cannot refer to a name that is pinned twice.
+  assert.deepEqual(range.view.slice(0, 2), gate.pos)
+  assert.equal(hall.partOf, undefined)
+  assert.ok(streetClear(hall.view[0], hall.view[1], 0.45))
   assert.ok(!hall.aliases)
 
   for (const model of [range, hall]) {

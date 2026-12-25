@@ -33,6 +33,7 @@ import {
   type Point,
   type Skyline,
 } from '../regional/westcottStone'
+import { westcottGround } from '../regional/jesusLaneWork'
 import type { BuildingDetail } from './types'
 
 // Westcott House, Blocks A, B and C. Historic England 1331855.
@@ -238,7 +239,8 @@ const three: Light = { lights: 3 },
 const model: BuildingDetail = {
   id: 'w100328256',
   name: 'Westcott House',
-  view: [350.4, -505.5, 348.2, -493.79, 4.6],
+  // Matches the core arrival at this gate, eastCourtGates in eastCourtStops.ts.
+  view: [350.4, -505.5, 348.2, -493.79, 3.972],
   wall: brick,
   roof: north,
   eaves: 8.8,
@@ -248,6 +250,7 @@ const model: BuildingDetail = {
     const origin = p[10],
       along = yawOf(p[10], p[11])
     const level = foundationLevel(site)
+    westcottGround(k)
     const cos = Math.cos(along),
       sin = Math.sin(along)
     // Metres along Jesus Lane from the east corner, with the court at -Z.

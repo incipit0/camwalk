@@ -45,8 +45,9 @@ const ridge = 11.86,
 
 const model: BuildingDetail = {
   id: 'w100328277',
+  // The gate already has a core arrival under the name of the house, so the
+  // hall keeps its own stop in the court, as the ranges of Emmanuel do.
   name: 'Westcott House Hall',
-  partOf: 'w100328256',
   view: [350.4, -476.6, 341.7, -478.8, 5],
   wall: brick,
   roof: tile,
