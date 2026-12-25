@@ -114,7 +114,7 @@ function outlineOf(line: RoofEdge[]) {
   if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.002) ring.pop()
   return ring
 }
-function convexParts(ring: Vec2[]): Vec2[][] {
+export function convexParts(ring: Vec2[]): Vec2[][] {
   const bent = ring.some((p, i) => {
     const q = ring[(i + 1) % ring.length],
       r = ring[(i + 2) % ring.length]

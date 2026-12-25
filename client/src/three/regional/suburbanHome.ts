@@ -20,7 +20,16 @@ import {
   type Edge,
   type HomePlan,
 } from './homePlan'
-import { alongEdge, joinedEdge, paintLoft, paintRoof, paintStack, ridgeLine, wallTop } from './homeRoof'
+import {
+  alongEdge,
+  convexParts,
+  joinedEdge,
+  paintLoft,
+  paintRoof,
+  paintStack,
+  ridgeLine,
+  wallTop,
+} from './homeRoof'
 import type { Bay, WallPlan, Window } from './homeTypes'
 
 const storey = 2.65
@@ -427,16 +436,15 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     })
     if (wing?.open) {
       const y = wing.open
-      if (edge === block.edges[0]) {
-        const ring = block.ring
-        for (let i = 2; i < ring.length; i++)
-          k.tri(
-            [ring[0][0], y, -ring[0][1]],
-            [ring[i][0], y, -ring[i][1]],
-            [ring[i - 1][0], y, -ring[i - 1][1]],
-            '#b9b3a6'
-          )
-      }
+      if (edge === block.edges[0])
+        for (const ring of convexParts(block.ring))
+          for (let i = 2; i < ring.length; i++)
+            k.tri(
+              [ring[0][0], y, -ring[0][1]],
+              [ring[i][0], y, -ring[i][1]],
+              [ring[i - 1][0], y, -ring[i - 1][1]],
+              '#b9b3a6'
+            )
     }
   }
 }

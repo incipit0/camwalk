@@ -677,6 +677,37 @@ test('The gable of a front part carries timber above its eaves', () => {
   }
 })
 
+test('The ceiling over an open part keeps to a stepped outline', () => {
+  // The fronts of these bungalows step forward beside their doors.
+  const front = { eaves: 2.6, ridge: 4.05, roof: 'lean', open: 2.1 } as const
+  const change: HomeChange = { edge: [29, 13], depth: 5.3, porch: 'none', front }
+  const row: HomeRow = { type: 'lowBungalow', ...change, homes: [['w174291176', 'LLLL']] }
+  let bent = 0
+  for (const p of planHomes([{ way: roads.get('w27733871')!, row }])) {
+    const rings = p.wings.filter((w) => w.wing?.open).map((w) => w.ring)
+    if (rings.some((r) => r.length > 4)) bent++
+    const k = new Faces()
+    let covered = 0
+    const { tri } = k
+    k.tri = (a, b, c, ...rest) => {
+      const ceiling = [a, b, c].map(([x, , z]): Vec2 => [x, -z])
+      if (k.base.elements[13] === p.datum - foundationLevel(p.site) && [a, b, c].every((q) => q[1] === 2.1)) {
+        covered += Math.abs(area(ceiling))
+        const middle = [0, 1].map((i) => (ceiling[0][i] + ceiling[1][i] + ceiling[2][i]) / 3) as Vec2
+        assert.ok(
+          rings.some((r) => inside(middle, r)),
+          p.id + ' has a ceiling outside its walls'
+        )
+      }
+      tri.call(k, a, b, c, ...rest)
+    }
+    paintHome(k as unknown as Kit, p)
+    const under = rings.reduce((sum, r) => sum + area(r), 0)
+    assert.ok(Math.abs(covered - under) < 0.01, [p.id, covered, 'of', under].join(' '))
+  }
+  assert.ok(bent > 1)
+})
+
 test('Mistakes in a street file name the building', () => {
   const wrong: [HomeChange, string, RegExp][] = [
     [{}, 'left', /doors/],
