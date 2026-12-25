@@ -6,8 +6,8 @@ import type { Kit } from '../kit'
 // the names: w146626435 is the Castle Street wing and w146626438 is the
 // House. Jamie Fobert’s 2018 work has bronze frames and pale new brick.
 // https://jamiefobertarchitects.com/work/kettles-yard/
-export const stock = 'stock:#e8dec8'
-export const newBrick = 'stock:#f3e8cd'
+export const stock = 'stock:#f7f0e0'
+export const newBrick = 'stock:#fff9ea'
 export const bronze = 'metal:#2f2b28'
 export const board = 'matte:#292724'
 export const zinc = 'metal:#a5abad'
@@ -32,7 +32,7 @@ export function oneOverOne(k: Kit, o: Opening) {
   k.box(x, y, z + 0.05, w - 0.1, 0.055, 0.075, white)
   k.box(x, (y + b) / 2, z + 0.035, w - 0.2, b - y - 0.1, 0.012, 'glass:#46545c')
   k.box(x, (y + a) / 2, z + 0.008, w - 0.2, y - a - 0.1, 0.012, 'glass:#3f4b54')
-  k.box(x, a - 0.045, 0.05 - depth / 2, w + 0.2, 0.09, 0.14 + depth, sill)
+  k.box(x, a - 0.045, 0.05 - depth / 2, w + 0.2, 0.09, 0.14 + depth, white)
 }
 
 // White casement with small panes. Bars are thin and stand on the glass.
@@ -77,13 +77,14 @@ export function glazing(
   high: number,
   divisions: number[],
   back = 0.7,
-  tone = '#c6c3b6'
+  tone = '#c6c3b6',
+  pane = 'plateGlass:#8fa3a4'
 ) {
   const h = high - low,
     y = (low + high) / 2
   k.box(0, high - 0.08, -0.1, w, 0.16, 0.24, bronze)
   k.box(0, low + 0.05, -0.1, w, 0.1, 0.24, bronze)
-  k.box(0, y, -0.14, w - 0.1, h - 0.2, 0.012, 'plateGlass:#8fa3a4')
+  k.box(0, y, -0.14, w - 0.1, h - 0.2, 0.012, pane)
   panel(k, 0, y, -back, w, h, tone, 0.62, 0.95)
   k.box(0, low + 0.05, -back / 2 - 0.1, w, 0.06, back - 0.1, '#6f6455')
   for (const x of [-w / 2 + 0.05, ...divisions, w / 2 - 0.05]) k.box(x, y, -0.09, 0.11, h, 0.26, bronze)

@@ -3,11 +3,11 @@ import { terrain, type Kit } from '../kit'
 import { spray } from '../blocks/planting'
 import { length, yawOf } from '../streetPlan'
 
-// The visitor yard behind Castle Street, laid with red-brown bricks, and the
+// The visitor yard behind Castle Street, laid with buff-brown bricks, and the
 // low garden wall that divides it from St Peter’s churchyard.
 // https://www.geograph.org.uk/photo/5679728 (14 February 2018)
 // https://www.geograph.org.uk/photo/5905716 (23 August 2018)
-const red = 'herringbone:#b58d78',
+const red = 'herringbone:#e2d3b4',
   stock = 'stock:#cbbf9f',
   cap = 'stock:#aa9d81',
   slab = 'flags:#e3dacc',

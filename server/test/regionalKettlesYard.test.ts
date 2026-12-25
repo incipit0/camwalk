@@ -193,3 +193,13 @@ test('The turnpike stones keep their wording and pointed lights close at the ape
     for (let i = 1; i < points.length; i++) assert.ok(points[i][0] > points[i - 1][0])
   }
 })
+
+test('The flat roof of the brick box stops at the skewed wall beside the passage', () => {
+  const flat = draw(castle, 'building').tris.filter(({ points }) =>
+    points.every(([, y]) => Math.abs(y - 6) < 0.02)
+  )
+  assert.ok(flat.length > 1)
+  for (const { points } of flat)
+    for (const [x, , z] of points)
+      assert.ok(occupies(x, z, siteOf(castle), 0.1), `${x.toFixed(2)}, ${z.toFixed(2)}`)
+})

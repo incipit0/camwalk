@@ -71,7 +71,11 @@ const model: BuildingDetail = {
               r.w,
               r.low,
               2.86,
-              r.cuts.map((c) => c - (r.from + r.to) / 2)
+              r.cuts.map((c) => c - (r.from + r.to) / 2),
+              0.7,
+              '#2f3634',
+              // The street panes are dark and mirror the churchyard trees.
+              'glass:#53625e'
             )
           )
           // A concrete kerb takes up the fall of the pavement.
@@ -259,7 +263,18 @@ const model: BuildingDetail = {
         k.box(0, box + 0.03, -0.14, w + 0.04, 0.06, 0.36, coping)
       })
       // Its flat roof lies below the parapet, as the laser survey shows.
-      k.box((terrace + 27.1) / 2, 5.95, -step / 2, 27.05 - terrace, 0.1, step - 0.1, 'metal:#85888a')
+      // The churchyard flank is out of square, so keep the slab inside it.
+      const flat: [number, number][] = [
+        [terrace, 0.05],
+        [end - 0.06, 0.05],
+        [corner[0] - 0.06, corner[1]],
+        [27.09, step - 0.05],
+        [terrace, step - 0.05],
+      ]
+      for (let i = 2; i < flat.length; i++) {
+        const [a, b, c] = [flat[0], flat[i - 1], flat[i]].map(([u, d]): [number, number, number] => [u, 6, -d])
+        k.tri(a, b, c, 'metal:#85888a')
+      }
       // Low rooms run back to the visitor yard behind a plain brick wall.
       const low = 3.42
       put([27.15, step], [27.16, 14.76], (w, base) => {
