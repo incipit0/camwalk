@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "82 Mill Road",
+      "address": "82 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6713646",
+      "windows": "South-west side. The 25 December 2020 view shows white painted brick with stepped corbels, two small-paned sashes, a grey shop window over a red brick base and a separate brown panelled door at the right."
+    }
+  ],
+  "issues": [
+    "The sign read The Garden Kitchen in December 2020. The map now gives another name, but no dated photograph or second source confirms it, so only the number is shown.",
+    "The view of 25 December 2009 is at https://www.geograph.org.uk/photo/1632839. Eaves at 6.8 m and a ridge at 8.9 m are estimates shared with 84 and 86. The survey height is affected by the taller 80 next door.",
+    "The rear wall and wing were not photographed. Their windows, doors and wing height are estimates. The interior is an approximation."
+  ],
+  "lastVerified": "2026-12-25"
+}
