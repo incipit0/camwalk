@@ -30,6 +30,7 @@ const wing = (
 
 // Garden wall along a side street, from the house to the back lane. It stands
 // behind the drawn footway, which is wider than the real one beside the gables.
+// It has a coping of its own brick.
 const boundary = (
   left: number,
   front: number,
@@ -38,7 +39,7 @@ const boundary = (
   wall: Finish
 ): NonNullable<HomeOptions['add']>[number] => ({
   at: [left, left + 0.24, front, back],
-  wing: { eaves, wall, cover: 'plain:#75685a', walls: { front: {}, left: {}, right: {}, rear: {} } },
+  wing: { eaves, wall, walls: { front: {}, left: {}, right: {}, rear: {} } },
 })
 
 const road = 'w143755556'
@@ -65,6 +66,8 @@ const two: HomeOptions['upperWindows'] = [
 ]
 // Slates bedded on the gable in dark mortar, with no boards.
 const verge = '#4b4844'
+// Low walls stand along the pavement and between the forecourts.
+const low: HomeOptions = { divider: 'wall', gardenWall: 'gault:#a3956d' }
 
 export default {
   homes: [
@@ -86,6 +89,7 @@ export default {
       upperWindows: two,
       bay: stoneBay(cream),
       paving: 'concrete',
+      ...low,
       homes: [
         [
           'w132815660',
@@ -218,6 +222,7 @@ export default {
       bay: stoneBay(white),
       paving: 'concrete',
       garden: 'wall',
+      ...low,
       homes: [
         [
           'w132820882',
@@ -225,6 +230,7 @@ export default {
           {
             wall: 'gault:#6f6450',
             porch: 'round',
+            keystone: true,
             paint: '#ecebe5',
             doorStyle: 'fan',
             walls: { right: { lower: [[0.86, 0.45, 1]], upper: [[0.86, 0.45, 1]] } },
@@ -265,13 +271,16 @@ export default {
       sill: '#e2dcc9',
       upperWindows: two,
       paving: 'concrete',
+      ...low,
+      // Red at the east corner, black at the west one.
+      pipes: 'corner',
       loft: ['light'],
       homes: [
         [
           'w132820875',
           'L',
           {
-            bay: stoneBay('#d9d0b9'),
+            bay: { ...stoneBay('#d9d0b9'), roundels: true },
             loft: ['light', 'box'],
             garden: 'wall',
             add: [wing(0, 3.5, 7.9, 13.1, 5.3, 7.2), wing(0.7, 3.5, 13.1, 15.7, 2.3, 3.4, 'lean')],
@@ -281,7 +290,7 @@ export default {
           'w430376482',
           'R',
           {
-            bay: stoneBay(white),
+            bay: { ...stoneBay(white), roundels: true },
             pipe: '#7f2f2a',
             garden: 'rail',
             add: [wing(1.9, 4.7, 7.9, 12.9, 5.4, 7.2)],

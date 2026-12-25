@@ -17,6 +17,11 @@ export default {
       type: 'renderedRow',
       edge: 3,
       depth: 8.05,
+      // The bays stand in pairs under the main slope. Heads and sills line up with
+      // the small window beside them.
+      bay: { top: 'roof' },
+      heads: [2.35, 4.35],
+      tall: [1.5, 1.25],
       pots: 3,
       drive: 'none',
       homes: [

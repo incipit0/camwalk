@@ -13,9 +13,11 @@ import type { StreetStudy } from '../streetStudies'
 //   and 35: John McGill, Madras Road, Mill Road History Society, 2020,
 //   https://capturingcambridge.org/wp-content/uploads/2020/09/Madras-Road_1st_edition.pdf
 // The same history describes the bands, quoins, dormers and later houses. The one
-// end wall in the 2020 photograph has no bands, and the others follow it.
-// Estimates: the finishes of 7, 9, 13, 22, 27 and 34 to 40, the doors of 5, 7,
-// 10, 12, 22, 27, 34, 36, 38 and 40, and most door colours.
+// end wall in the 2020 photograph has no bands, and the others follow it. It groups
+// 24, 26 and 28 by their quoin stones. Its figure 41 shows those between 28 and 30.
+// Estimates: the stones between 22 and 24, the finishes of 7, 9, 13, 22, 27 and
+// 34 to 40, the doors of 5, 7, 10, 12, 22, 27, 34, 36, 38 and 40, and most door
+// colours.
 const wing = (
   left: number,
   right: number,
@@ -257,13 +259,15 @@ export default {
               3: {
                 loft: ['dormer'],
                 stack: 'far',
-                quoins: 'render:#cdbd9f',
+                quoins: 'render:#b39f84',
+                quoinsAt: 'left',
                 add: [wing(0.5, 3.6, 8.4, 10.4, 4.7, 5.6), wing(1.2, 3.6, 10.4, 14, 2.6)],
               },
               4: { loft: ['dormer'], add: [wing(1.4, 3.73, 8.4, 14, 2.7)] },
               5: {
                 loft: ['dormer'],
-                quoins: 'render:#cdbd9f',
+                quoins: 'render:#b39f84',
+                quoinsAt: 'right',
                 add: [wing(0, 1.8, 8.4, 14, 2.6)],
               },
               6: { bandAt: [], add: [wing(0, 2, 8.4, 11, 4.5, 5.5)] },
