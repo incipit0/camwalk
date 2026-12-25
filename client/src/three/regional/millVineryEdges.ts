@@ -47,10 +47,11 @@ export const millYard = {
 }
 
 // Low flat-roofed part between Vinery House and 2A Vinery Road. Its length
-// is the gap on the map. The depth and height follow the 2022 surface.
+// is the gap on the map. The depth and height follow the 2022 surface. The
+// front is set back a little, an estimate which keeps the mapped footway open.
 export const vineryHouse = {
   front: (({ 3: a, 0: b }) => [a, b]) as Front,
-  annexe: { u: [0, 3], v: [10.9, 14.8], high: 2.9 } as Loose,
+  annexe: { u: [0.22, 3], v: [10.9, 14.8], high: 2.9 } as Loose,
 }
 
 // Iron edging of the narrow bed beside the former shop at 49 Vinery Road.
