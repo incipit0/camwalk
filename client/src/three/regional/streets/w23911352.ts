@@ -1,17 +1,66 @@
+import type { HomeChange } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
-// Lichfield Road south of the community hall: the garage row on the estate, the
-// bungalow and the garden walls down to Cherry Hinton Road.
+// Lichfield Road: the terraces and garages of the council estate of about 1970
+// and the bungalow at the south end. The flats of the estate are models of their
+// own.
 //
-// A photograph of 25 February 2018 looks north from the junction. It shows the
-// low buff wall with a red coping beside No. 295, the tall buff wall behind its
-// gate and the brown tiled roof of the bungalow over that wall.
+// The council's photograph shows the fronts of 68 and 66 and the middle of the
+// row behind them: low store door, dark blue and red front doors with white
+// frames, a wide window beside them, small windows under the eaves and no
+// canopy. 82 to 96 and 233 to 241 have the same width, eaves and ridge and follow
+// it. No open photograph shows their fronts.
+// https://www.cambridge.gov.uk/lichfield-road-sheltered-housing-scheme
+//
+// A photograph of 25 February 2018 looks north from Cherry Hinton Road. It shows
+// the low buff wall with a red coping beside No. 295, the tall buff wall behind
+// its gate and the brown tiled roof of the bungalow over that wall.
 // https://capturingcambridge.org/?p=2953
-// The height survey of 2022 has the cross-shaped roof, 2.5 m at the eaves and
-// 4.7 m at the ridge, and the flat garages. The council's site plan of 2023 has
-// five garages in the row and the line of the walls. The brick, doors and
-// windows of both buildings are estimates.
+//
+// The Environment Agency survey of 2022 measures the roofs, the flat garages, the
+// two-storey wing at 94, the stores and the sheds. The council's site plan of 2023
+// has the same garages and the line of the walls.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
+// Hedges stand where the survey found them. Fences, backs, garage doors, other
+// door colours and the brick, doors and windows of the bungalow are estimates.
+const garage = (left: number, right: number, front: number): NonNullable<HomeChange['add']>[number] => ({
+  at: [left, right, front, front + 4.6],
+  wing: { eaves: 2.35, garage: true },
+})
+// Garage at the end of a rear garden, with its door to the street behind.
+const behind = (left: number, right: number): NonNullable<HomeChange['add']>[number] => ({
+  at: [left, right, 15, 19.3],
+  wing: { eaves: 2.35, walls: { rear: { lower: [[0.5, 2.3, 0]] } } },
+})
+const shed = (left: number, right: number, front: number): NonNullable<HomeChange['add']>[number] => ({
+  at: [left, right, front, front + 1.9],
+  wing: {
+    eaves: 1.95,
+    ridge: 2.35,
+    roof: 'gable',
+    wall: 'board:#75624d',
+    cover: 'felt:#4d4a46',
+    walls: { front: { lower: [[0.5, 0.8, 0]] }, left: {}, right: {}, rear: {} },
+  },
+})
+const row = {
+  type: 'estateRow',
+  wall: 'gault:#b3a187',
+  cover: 'pantile:#453d3a',
+  door: 3,
+  lower: [
+    [0.15, 0.7, 0],
+    [0.745, 1.5, 2],
+  ],
+  upperWindows: [
+    [0.12, 0.62, 1],
+    [0.4, 0.55, 1],
+    [0.79, 0.55, 1],
+  ],
+  walls: { left: {}, right: {} },
+} satisfies HomeChange & { type: 'estateRow' }
+
+// The garden walls beside the bungalow and No. 295 Cherry Hinton Road.
 const none = {}
 const wall = {
   eaves: 1.85,
@@ -21,13 +70,144 @@ const wall = {
 const low = { ...wall, eaves: 0.8 } as const
 export default {
   homes: [
+    // 56 at the north end, then the next two. The row goes on beyond this batch.
+    {
+      ...row,
+      road: 'w458719105',
+      edge: 0,
+      depth: 7.6,
+      lower: [
+        [0.15, 0.7, 0],
+        [0.775, 1.9, 3],
+      ],
+      upperWindows: [
+        [0.12, 0.62, 1],
+        [0.42, 0.55, 1],
+        [0.845, 0.62, 1],
+      ],
+      homes: [
+        ['w172664154', 'L', { add: [behind(-0.85, 2)] }],
+        ['w430531610', 'L', { add: [behind(2.85, 5.65)] }],
+        ['w430531618', 'L', { add: [behind(-0.5, 2.1)] }],
+      ],
+    },
+    // 68 and 66, against the flats. Low stores stand behind both.
+    {
+      ...row,
+      road: 'w458719105',
+      edge: 1,
+      depth: 7.7,
+      lower: [
+        [0.15, 0.7, 0],
+        [0.75, 1.5, 2],
+      ],
+      homes: [
+        ['w173047007', 'L', { door: 3, paint: '#2c3b4c', add: [{ at: [0.2, 3, 7.7, 9.7], wing: 2.4 }] }],
+        ['w173047012', 'L', { door: 2.6, paint: '#7b2f38', add: [{ at: [0.1, 2.2, 7.7, 9.7], wing: 2.4 }] }],
+      ],
+    },
+    // The garden line runs through the garages, 0.4 m behind their doors.
+    {
+      ...row,
+      edge: 0,
+      depth: 7.6,
+      footway: 11.05,
+      homes: [
+        [
+          'w173047002',
+          'LLLLL',
+          {
+            each: {
+              0: { garden: 'hedge', add: [garage(-0.05, 2.5, -9.1), shed(0.9, 3.6, 13.3)] },
+              1: { garden: 'fence', add: [garage(3.45, 6, -9.1), shed(0.9, 2.9, 13.3)] },
+              2: { garden: 'hedge', add: [garage(-0.6, 2, -9.1)] },
+              3: { garden: 'fence', add: [garage(3.45, 5.95, -9.1), shed(2.7, 5, 13.3)] },
+              4: { garden: 'hedge', add: [garage(-0.64, 1.9, -9.1)] },
+            },
+          },
+        ],
+      ],
+    },
+    {
+      ...row,
+      edge: 0,
+      depth: 7.5,
+      footway: 10.5,
+      homes: [
+        [
+          'w173047013',
+          'LLL',
+          {
+            each: {
+              0: { garden: 'fence', add: [garage(4.75, 7.3, -6.1)] },
+              1: {
+                garden: 'open',
+                // The wing covers the usual place of the door. Put it beside the wing.
+                door: 5.15,
+                lower: [],
+                add: [
+                  {
+                    at: [0.85, 4.3, -5, 0],
+                    wing: {
+                      eaves: 5.1,
+                      ridge: 5.9,
+                      roof: 'gable',
+                      walls: { front: { lower: [[0.5, 1.6, 3]], upper: [[0.5, 1.6, 3]] } },
+                    },
+                  },
+                ],
+              },
+              2: { garden: 'hedge', add: [garage(3.8, 6.5, -5.8)] },
+            },
+          },
+        ],
+      ],
+    },
+    {
+      ...row,
+      edge: 2,
+      depth: 7.25,
+      footway: 12.3,
+      homes: [
+        [
+          'w172664133',
+          'LLRLR',
+          {
+            each: {
+              0: {
+                garden: 'hedge',
+                add: [garage(4.7, 7.4, -6.5), { at: [3.6, 6.5, 7.25, 9.6], wing: 2.6 }, shed(3, 5.4, 15.6)],
+              },
+              1: { garden: 'fence', add: [garage(4.55, 7.2, -6.5), shed(3.3, 5.3, 15.6)] },
+              2: { garden: 'fence', add: [garage(0.55, 3.2, -6.5), { at: [3.3, 6.6, 7.25, 9.6], wing: 2.6 }] },
+              3: { garden: 'open', add: [garage(5.7, 8.2, -6.5)] },
+              // The garage stands in front of the usual door here too.
+              4: {
+                garden: 'hedge',
+                door: 2.3,
+                lower: [
+                  [0.12, 0.7, 0],
+                  [0.745, 1.5, 2],
+                ],
+                add: [garage(1.4, 3.85, -6.5)],
+              },
+            },
+          },
+        ],
+      ],
+    },
+    // Two rows of garages. The side with the doors is an estimate. At the first
+    // one it is the way in from the hall.
     {
       type: 'garage',
       edge: 1,
       wall: 'gault:#b3a187',
       trim: '#2b2a29',
       gutter: '#232424',
-      homes: [['w172664126', 'CCCCC']],
+      homes: [
+        ['w172664151', 'CCCCC', { road: 'w173044331' }],
+        ['w172664126', 'CCCCC'],
+      ],
     },
     {
       type: 'bungalow',
