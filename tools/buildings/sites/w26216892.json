@@ -5,11 +5,19 @@
       "address": "Chesterton Lane, Cambridge",
       "source": "https://www.geograph.org.uk/photo/492489",
       "windows": "The view over the boundary wall shows five small square windows under the eaves, two square stacks and rooflights in a low hipped pantile roof. The bays of the garden front come from the south-east elevation drawn on section AA of the New Library, reference only. https://commons.wikimedia.org/wiki/File:Magdalene_College_Master%27s_Lodge_-_geograph.org.uk_-_3798688.jpg https://www.archdaily.com/986471/new-library-magdalene-college-niall-mclaughlin-architects"
+    },
+    {
+      "name": "Boundary wall, Magdalene College",
+      "address": "Chesterton Lane, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1125503",
+      "windows": "The listing describes a buff brick wall with a dentil course, eighteenth or nineteenth century and much rebuilt. The lane view of 4 July 2007 shows the coping and the evergreens behind it. https://www.geograph.org.uk/photo/492489"
     }
   ],
   "issues": [
     "The drawn garden front is 21.7 m long and the mapped one 23.3 m. The five bays are widened to fit.",
     "The north-east side is an estimate. The south-west side is only partly visible past trees, so the number of its windows and the place of its door are estimates.",
-    "LiDAR gives 7.9 m at the eaves, which may include nearby trees. The model uses 6.6 m from the section and photographs."
+    "LiDAR gives 7.9 m at the eaves, which may include nearby trees. The model uses 6.6 m from the section and photographs.",
+    "The lane wall is not in the map data. Its line follows the edge of the mapped gardens between the footway and the drive. The heights of 2.2 m and 2.5 m, the end pier and the shrubs are estimates.",
+    "The wall between the lodge drive and the footway leaves the footway whole, so the drive is about half a metre narrower at the bend."
   ]
 }

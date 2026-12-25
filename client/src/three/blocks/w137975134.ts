@@ -37,6 +37,7 @@ import {
   type Light,
   type Point,
 } from '../regional/magdaleneCourt'
+import { firstCourt, groundOver, riverCourt } from '../regional/magdaleneGrounds'
 import { riverGates, wisteria } from '../regional/magdaleneRiverCourt'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
@@ -656,7 +657,12 @@ const model: BuildingDetail = {
     ridge(k, up(northWest, top), up(northEast, top))
 
     turret(k, site.points, corner)
-    if (k.scope === 'district') riverGates(k, foundationLevel(site))
+    if (k.scope === 'district') {
+      const ground = groundOver(foundationLevel(site))
+      riverGates(k, foundationLevel(site))
+      riverCourt(k, ground)
+      firstCourt(k, ground)
+    }
     return true
   },
 }

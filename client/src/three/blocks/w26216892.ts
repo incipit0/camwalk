@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { foundationLevel, wallFooting } from '../foundations'
 import type { Kit } from '../kit'
 import { soldiers } from '../regional/magdaleneBrick'
+import { groundOver, lodgeGrounds, streetWall } from '../regional/magdaleneGrounds'
 import { facet, stack, type Point } from '../regional/magdaleneStreet'
 import { length, yawOf } from '../streetPlan'
 import { masonry, opening, type Opening } from './botolphMasonry'
@@ -129,6 +130,11 @@ const model: BuildingDetail = {
         // A thin canopy marks the paired lights over the entrance.
         if (i === 3) k.box(7.15 - e, 6.22, 0.3, 2.1, 0.09, 0.62, '#d5d0c4')
       })
+    }
+    if (k.scope === 'district') {
+      const ground = groundOver(level)
+      streetWall(k, ground)
+      lodgeGrounds(k, ground)
     }
     // Hipped roof on boarded eaves. Ribs follow the pantiles down each slope.
     const { ridge, overhang } = lodgeRoof

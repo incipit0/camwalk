@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../geo'
+import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import {
   along,
@@ -36,6 +37,7 @@ import {
   type Head,
   type Light,
 } from '../regional/magdaleneCourt'
+import { groundOver, secondCourt as secondCourtGrounds } from '../regional/magdaleneGrounds'
 import { yawOf } from '../streetPlan'
 import type { BuildingDetail } from './types'
 
@@ -404,6 +406,7 @@ const model: BuildingDetail = {
       const at = inward(p[5], p[0], along(p[5], p[0], 15.6), 5.25)
       k.at(at[0], top, at[1], yawOf(p[5], p[0]), () => clock(k))
     })
+    if (k.scope === 'district') secondCourtGrounds(k, groundOver(foundationLevel(site)))
     return true
   },
 }

@@ -13,7 +13,8 @@ import { length, streetClear, yawOf } from '../../client/src/three/streetPlan'
 type V = [number, number, number]
 const models: [BuildingDetail, number][] = [
   [library, 60000],
-  [lodge, 25000],
+  // Includes 210 m of boundary wall and the evergreens behind it.
+  [lodge, 52000],
   [annexe, 4000],
   [houses, 40000],
   [corner, 25000],
