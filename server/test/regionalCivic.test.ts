@@ -58,7 +58,7 @@ test('Regional civic studies retain tagged heights and roofs and decline other u
     ['building:levels', '2'],
   ])
     assert.equal(civicEaves({ ...church, tags: { ...church.tags, [tag]: value } }), undefined)
-  const b = get('w132558228')
+  const b = get('w39640956')
   assert.equal(civicPlan(b, 16.04, 4)?.roofRise, 0)
   const roof = { ...b, tags: { ...b.tags, 'roof:shape': 'pitched', 'roof:material': 'tile' } }
   assert.equal(civicPlan(roof, 16.04, 4)?.roofRise, undefined)
@@ -67,7 +67,7 @@ test('Regional civic studies retain tagged heights and roofs and decline other u
     assert.equal(civicPlan({ ...b, tags: { building } }, 16.04, 4), undefined)
 })
 
-test('The Abbey porch, Polar niche, glazed stair and screened Judge wall use the surveyed street faces', () => {
+test('The Abbey porch, Polar niche, Battcock entrance and screened Judge wall use the surveyed street faces', () => {
   function street(id: string, i: number) {
     const b = get(id)
     return paint(b, b.points[i], b.points[(i + 1) % b.points.length], true)
@@ -77,8 +77,8 @@ test('The Abbey porch, Polar niche, glazed stair and screened Judge wall use the
   assert.ok(abbey.triangles >= 120 && abbey.finishes.has('rubble'))
   const polar = street('w8115699', 24)
   assert.ok(polar.niches === 2 && polar.thresholds === 1 && polar.finishes.has('sash'))
-  const richard = street('w132558228', 15)
-  assert.ok(richard.thresholds === 1 && richard.finishes.has('glass') && richard.finishes.has('metal'))
+  const battcock = street('w271459207', 0)
+  assert.ok(battcock.thresholds === 1 && battcock.finishes.has('glass') && battcock.finishes.has('metal'))
   const judge = street('w39640956', 19)
   assert.ok(judge.thresholds === 0 && judge.finishes.has('glass') && judge.finishes.has('stone'))
   assert.equal(street('w127812958', 6).thresholds, 0)

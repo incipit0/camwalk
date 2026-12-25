@@ -41,7 +41,6 @@ const chalk = 'stone:#e9dfcc',
 const masonry = {
   abbey: 'rubble:#c6b9a0',
   polar: 'stock:#e5cda4',
-  richard: 'stock:#f0e3cf',
   judge: 'stock:#ecdbba',
   chapel: 'stone:#d8c8b0',
   romanesque: 'rubble:#d0c2a7',
@@ -70,8 +69,6 @@ function profile(b: Feature): keyof typeof masonry {
       return 'abbey'
     case 'w8115699':
       return 'polar'
-    case 'w132558228':
-      return 'richard'
     case 'w39640956':
       return 'judge'
     // Round-headed openings in the 12th-century chapels and St Peter's.
@@ -156,7 +153,7 @@ export function civicPlan(b: Feature, h: number, floors: number, front?: Vec2) {
   )
     return
   const kind = profile(b)
-  const flat = ['richard', 'judge', 'stadium', 'glasshouse'].includes(kind)
+  const flat = ['judge', 'stadium', 'glasshouse'].includes(kind)
   const rise = flat ? 0 : kind === 'abbey' ? 3.2 : kind === 'polar' ? 2.24 : undefined
   return {
     kind,
@@ -303,40 +300,6 @@ function polar(k: Kit, w: number, h: number) {
     [0.56, 'stone:#766b5d', 0.149],
   ] as const)
     k.cyl(0, h * 0.646, z, r, r, 0.104, colour, 24, Math.PI / 2)
-}
-
-// West elevation of the Alison Richard Building. The 2012 opening and
-// architect's photographs show pale brick, inset bronze vent panels and
-// the coloured stair glazing. Panel counts and the entrance bay are estimates.
-// https://www.cam.ac.uk/news/opening-of-alison-richard-building
-// https://www.nicholashare.co.uk/projects/view/alison-richard-building-cambridge
-function richard(k: Kit, w: number, h: number, floors: number) {
-  const bay = w / 11,
-    pitch = h / floors,
-    bronze = 'metal:#63594e'
-  for (let i = 0; i < floors; i++) {
-    const y = pitch * (i + 0.47)
-    k.box(0, y + pitch * 0.03, 0.042, bay * 1.38, pitch, 0.086, ink)
-    if (i) {
-      k.box(0, y, 0.093, bay * 1.29, pitch * 0.86, 0.041, glazing)
-      k.box(-bay * 0.34, y, 0.126, bay * 0.46, pitch * 0.85, 0.036, '#b88434')
-      for (const side of [-1, 1]) k.box(side * bay * 0.168, y, 0.143, 0.072, pitch * 0.89, 0.042, ink)
-    } else {
-      entrance(k, 0, bay * 1.3, 2.58)
-      k.box(0, 3.137, 0.102, bay * 1.31, 0.792, 0.048, glazing)
-    }
-    for (const side of [-1, 1])
-      for (let j = 1; j <= 5; j++) {
-        const x = side * bay * (0.28 + 0.934 * j),
-          vent = side * (i % 2 ? -1 : 1)
-        k.box(x, y, 0.051, bay * 0.693, pitch * 0.743, 0.132, bronze)
-        k.box(x - vent * bay * 0.075, y + 0.126, 0.117, bay * 0.464, pitch * 0.617, 0.048, 'glass:#4c6570')
-        k.box(x - vent * bay * 0.075, y - pitch * 0.291, 0.128, bay * 0.465, 0.364, 0.055, ink)
-        for (let l = 0; l < 3; l++)
-          k.box(x + vent * bay * (0.201 + 0.048 * l), y, 0.141, 0.052, pitch * 0.701, 0.077, 'metal:#877663')
-        k.box(x, y - pitch * 0.376, 0.114, bay * 0.739, 0.088, 0.241, sill)
-      }
-  }
 }
 
 // The Tennis Court Road edge of Judge is the 2017 Simon Sainsbury Centre.
@@ -520,7 +483,7 @@ export function paintCivic(k: Kit, plan: Plan, face: StreetElevation, facade: bo
   const { kind } = plan,
     { w, h } = face
   const floors = Math.max(1, Math.min(plan.floors, Math.floor(h / 2.6)))
-  const metal = ['instrument', 'glasshouse', 'stadium', 'lab', 'richard'].includes(kind)
+  const metal = ['instrument', 'glasshouse', 'stadium', 'lab'].includes(kind)
   k.box(0, h - 0.108, 0.057, w, 0.216, 0.193, metal ? zinc : chalk)
   if (facade || w < 2.35 || kind === 'drum') {
     const base = face.ground?.plinth ?? 0
@@ -542,7 +505,6 @@ export function paintCivic(k: Kit, plan: Plan, face: StreetElevation, facade: bo
   if (facade) {
     if (kind === 'abbey' && w >= 23 && h > 5.2) return abbey(k, w, h)
     if (kind === 'polar' && w >= 21.9 && h > 8) return polar(k, w, h)
-    if (kind === 'richard' && w > 20 && h / floors >= 3.74) return richard(k, w, h, floors)
     if (kind === 'judge' && w > 55) return sainsbury(k, w, h)
   }
   const street = facade && h >= 2.46 && !plan.northReturn
@@ -559,7 +521,6 @@ export function paintCivic(k: Kit, plan: Plan, face: StreetElevation, facade: bo
     case 'kiosk':
     case 'meeting':
       return longRoom(k, kind, w, h, street)
-    case 'richard':
     case 'lab':
     case 'clinic':
     case 'school':
