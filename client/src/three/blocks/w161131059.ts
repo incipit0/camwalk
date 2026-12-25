@@ -9,15 +9,14 @@ import {
   iron,
   label,
   lantern,
-  limestone,
   render,
   slate,
   slope,
-  thinCourses,
   tudorOpening,
   tudorWindow,
   type Arch,
 } from '../regional/emmanuelNewCourt'
+import { stonework } from '../regional/emmanuelStone'
 import { length } from '../streetPlan'
 import { elevation, masonry, panel, type Point } from './botolphMasonry'
 import type { BuildingDetail } from './types'
@@ -26,11 +25,11 @@ import type { BuildingDetail } from './types'
 // describes an addition north of the old chapel around an earlier screen wall.
 // It has the subway steps to North Court. Its present masonry was finished by
 // 1995. The architect and the date of the alterations were not found.
-// https://www.british-history.ac.uk/rchme/cambs/node/108019
+// https://www.british-history.ac.uk/rchme/cambs/pp61-71
 // Street end: https://www.geograph.org.uk/photo/7818077 (N Chadwick, 2023)
 // Courtyard: https://hopkins.co.uk/projects/education/queens-building-emmanuel-college-cambridge/
 // Court arch: https://cambridge2000.com/cambridge2000/html/0009/P9042335.html
-const rubble = limestone('#fff4dc')
+const rubble = 'rubble:#f4faff'
 const ashlar = 'portland:#e2d8c2'
 const brick = 'stock:#eab69b'
 const lining = 'plaster:#d9ccb2'
@@ -76,7 +75,7 @@ function courtyardWall(k: Kit, site: Feature, a: Vec2, b: Vec2) {
     const at = (s: number) => s - w / 2
     const small = lights.map((s): Arch => ({ x: at(s), half: 0.42, spring: 1.63, rise: 0.42 }))
     const tall: Arch = { ...gate, x: at(gate.x) }
-    const fine = thinCourses(k)
+    const fine = stonework(k)
     masonry(
       fine,
       w,
@@ -221,7 +220,7 @@ const model: BuildingDetail = {
     courtyardWall(k, site, library, yard)
     streetEnd(k, site, yard, street)
     elevation(k, site, street, corner, (w, base) => {
-      masonry(thinCourses(k), w, base, eaves, rubble)
+      masonry(stonework(k), w, base, eaves, rubble)
       k.box(0, eaves - 0.07, 0.022, w, 0.17, 0.12, ashlar)
       k.box(0, eaves + 0.035, 0.03, w, 0.035, 0.25, slate)
     })
@@ -233,7 +232,7 @@ const model: BuildingDetail = {
         [corner, arch],
         [court, library],
       ])
-        elevation(k, site, a, b, (w, base) => masonry(thinCourses(k), w, base, eaves, rubble))
+        elevation(k, site, a, b, (w, base) => masonry(stonework(k), w, base, eaves, rubble))
 
     const at = ([x, z]: Vec2, y: number): Point => [x, y, z]
     // Stop the slates against the back of the stepped street parapet.

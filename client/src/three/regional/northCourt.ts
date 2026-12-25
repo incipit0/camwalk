@@ -1,12 +1,15 @@
 import { ShapeUtils, Vector2 } from 'three'
 import type { Kit } from '../kit'
 import { panel } from '../wallPanel'
+import { stonework } from './emmanuelStone'
 
 // Leonard Stokes’s North Court at Emmanuel, 1910–14. The same parts repeat
 // around five wings. Everything here is in wall space, facing +Z.
 // Court side: https://www.geograph.org.uk/photo/634079 and /634080
 // Street side: https://www.geograph.org.uk/photo/7818482 and /5337125
-export const rough = 'stock:#dbd6b2',
+export const rough = 'setts:#f0f1ea',
+  // The same walling beside the traffic, a shade warmer.
+  sooty = 'setts:#f0f0e9',
   ashlar = 'portland:#d9c9a8',
   worn = 'portland:#b39d7d',
   tile = 'slate:#b89f88',
@@ -14,6 +17,7 @@ export const rough = 'stock:#dbd6b2',
   pane = 'glass:#4a545a',
   lead = '#7d8080',
   oak = '#4a3526'
+const sootTop = 2.8
 const both = [-1, 1]
 export type Point = [number, number, number]
 
@@ -70,14 +74,27 @@ export function beam(k: Kit, a: Point, b: Point, w: number, h: number, tint: str
 
 export type Hole = { x: number; w: number; sill: number; head: number }
 
-// The walling is split stone in courses of about 8 cm and any length. Draw the
-// stock scan out sideways so that its bricks become long, thin stones.
 function sheet(k: Kit, l: number, r: number, b: number, t: number, z: number, tint: string) {
-  if (tint !== rough) return panel(k, (l + r) / 2, (b + t) / 2, z, r - l, t - b, tint)
-  const uv = (x: number, y: number): [number, number] => [x * 0.58, y]
-  k.tri([l, b, z], [r, b, z], [r, t, z], tint, [uv(l, b), uv(r, b), uv(r, t)])
-  k.tri([l, b, z], [r, t, z], [l, t, z], tint, [uv(l, b), uv(r, t), uv(l, t)])
+  if (tint !== sooty) return panel(stonework(k), (l + r) / 2, (b + t) / 2, z, r - l, t - b, tint)
+  // Traffic dirt is darkest on the lowest courses and fades below the sills
+  // of the upper windows. A detached model keeps the clean stone.
+  const soot = (y: number) => (k.scope === 'building' ? 1 : 0.5 + 0.5 * smooth((y - 0.6) / 2.2))
+  const fine = stonework(k)
+  for (let low = b; low < t - 1e-4; ) {
+    const high = low < sootTop ? Math.min(t, low + 0.75) : t
+    const [p, q] = [soot(low), soot(high)]
+    const [a, c, d, e]: Point[] = [
+      [l, low, z],
+      [r, low, z],
+      [r, high, z],
+      [l, high, z],
+    ]
+    fine.tri(a, c, d, sooty, undefined, [p, p, q])
+    fine.tri(a, d, e, sooty, undefined, [p, q, q])
+    low = high
+  }
 }
+const smooth = (t: number) => Math.max(0, Math.min(1, t)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, t)))
 
 /** A wall face at depth z with openings cut through it, each lined back to `depth`. */
 export function pierced(

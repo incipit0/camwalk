@@ -3,25 +3,24 @@ import type { Kit } from '../kit'
 import {
   climber,
   lead,
-  limestone,
   mullioned,
   mullionedOpening,
   pipe,
   slope,
   summer,
-  thinCourses,
   white,
 } from '../regional/emmanuelNewCourt'
+import { stonework } from '../regional/emmanuelStone'
 import { elevation, masonry, panel, sheet, type Point } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
 // Ralph Symons built this range as the first college chapel in 1584-89. It
 // was the library from 1679 and is now a hall below attic lecture rooms.
 // RCHME describes four matching windows on both sides, the rubble and quoins.
-// https://www.british-history.ac.uk/rchme/cambs/node/108019
+// https://www.british-history.ac.uk/rchme/cambs/pp61-71
 // Court front: https://cambridge2000.com/cambridge2000/html/0009/P9042335.html
 // North gable: https://www.geograph.org.uk/photo/5553483 (Bob Harvey, 2017)
-const rubble = limestone('#fff0cc')
+const rubble = 'rubble:#ebe3da'
 const stone = 'stone:#cdbb9a'
 const tiles = 'slate:#b8937f'
 const board = '#efece2'
@@ -105,7 +104,7 @@ function dormer(k: Kit, x: number) {
 
 function side(k: Kit, site: Feature, a: Vec2, b: Vec2, centres: number[], court: boolean) {
   elevation(k, site, a, b, (w, base) => {
-    const fine = thinCourses(k)
+    const fine = stonework(k)
     const spots = centres.map((s) => (court ? s - w / 2 : w / 2 - s))
     masonry(
       fine,
@@ -117,7 +116,7 @@ function side(k: Kit, site: Feature, a: Vec2, b: Vec2, centres: number[], court:
       stone
     )
     for (const x of spots) mullioned(k, x, 1.7, 2.2, 5.33, 3, [3.22, 4.31], stone, 0.21)
-    panel(fine, 0, (0.52 + base) / 2, 0.06, w, 0.52 - base, limestone('#e6d3ac'))
+    panel(fine, 0, (0.52 + base) / 2, 0.06, w, 0.52 - base, 'rubble:#d5cabd')
     k.box(0, 0.545, 0.03, w, 0.06, 0.1, stone)
     quoins(k, court ? -w / 2 : w / 2, court ? 1 : -1, 5.62, court)
   })
@@ -126,7 +125,7 @@ function side(k: Kit, site: Feature, a: Vec2, b: Vec2, centres: number[], court:
 // The gable is a complete wall above the roof. Its upper window keeps the
 // rubble courses in line on both sides.
 function gable(k: Kit, w: number, north: boolean) {
-  const fine = thinCourses(k)
+  const fine = stonework(k)
   const top = ridge + 0.17,
     rise = top - eaves
   const reach = (y: number) => (w / 2) * (1 - (y - eaves) / rise)
@@ -167,7 +166,7 @@ function northGable(k: Kit, site: Feature, a: Vec2, b: Vec2) {
   elevation(k, site, a, b, (w, base) => {
     const x = 0.17,
       width = 2.78
-    masonry(thinCourses(k), w, base, eaves, rubble, [mullionedOpening(x, width, 3.46, 5.36, 0.21)], stone)
+    masonry(stonework(k), w, base, eaves, rubble, [mullionedOpening(x, width, 3.46, 5.36, 0.21)], stone)
     mullioned(k, x, width, 3.46, 5.36, 4, [4.55], stone, 0.21)
     k.box(0, 3.13, 0.055, w, 0.09, 0.13, stone)
     k.box(0, 3.07, 0.028, w, 0.055, 0.07, stone)
@@ -215,7 +214,7 @@ const model: BuildingDetail = {
     side(k, site, east, gate, bays, false)
     northGable(k, site, gate, north)
     elevation(k, site, south, east, (w, base) => {
-      masonry(thinCourses(k), w, base, eaves, rubble)
+      masonry(stonework(k), w, base, eaves, rubble)
       gable(k, w, false)
     })
     // One roof and eaves board run past the slight bend at the Hall.

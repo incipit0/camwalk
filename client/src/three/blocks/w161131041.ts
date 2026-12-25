@@ -14,6 +14,7 @@ import {
   pierced,
   pipe,
   rough,
+  sooty,
   stack,
   stairTower,
   string,
@@ -275,7 +276,7 @@ function streetFront(k: Kit, w: number, base: number) {
     centres = [at(7.3), at(10.4)],
     middle = at(8.85)
   const lintels = ends.map((x): Bay => single(x, 0.95, 2.6, 1, 0, 0.42))
-  zone(k, l, r, base, 3.5, rough, [...lintels, ...centres.map((x) => lower(x, 4, 1.15, 3.15))], 8, worn)
+  zone(k, l, r, base, 3.5, sooty, [...lintels, ...centres.map((x) => lower(x, 4, 1.15, 3.15))], 8, worn)
   zone(
     k,
     l,
@@ -290,9 +291,15 @@ function streetFront(k: Kit, w: number, base: number) {
     9
   )
   // The plinth is ashlar to about a metre and heavily stained by the road.
-  k.box((l + r) / 2, (base + 0.72) / 2, -0.03, r - l, 0.72 - base, 0.2, 'portland:#bda883')
+  k.box((l + r) / 2, (base + 0.72) / 2, -0.03, r - l, 0.72 - base, 0.2, 'portland:#ab9c80')
   k.box((l + r) / 2, 0.75, -0.04, r - l, 0.07, 0.18, worn)
-  // The string stops short of the end windows and the corners.
+  // The string stops short of the corners. A flush band of ashlar carries its
+  // line round both of them.
+  for (const [a, b] of [
+    [l, at(1.65)],
+    [at(16.15), r],
+  ])
+    band(k, (a + b) / 2, b - a)
   string(k, at(2.9), 2.5, 3.57, 0.12)
   string(k, middle, 7.4, 3.57, 0.12)
   string(k, at(14.7), 2.9, 3.57, 0.12)
@@ -345,7 +352,11 @@ function walls(k: Kit, site: Feature) {
       1
     )
     // The end pier stands a little above the parapet, under the hip.
-    k.box(at(0.5), 6.75, -0.12, 1.02, 6.3, 0.34, rough)
+    k.at(at(0.5), 0, 0.05, 0, () => {
+      pierced(k, -0.51, 0.51, 3.6, 9.9, 0, rough)
+      for (const s of both)
+        k.at(s * 0.51, 0, -0.17, (s * Math.PI) / 2, () => pierced(k, -0.17, 0.17, 3.6, 9.9, 0, rough))
+    })
     k.box(at(0.5), 10.35, -0.14, 1.02, 0.9, 0.42, ashlar)
     k.box(at(0.5), 10.84, -0.14, 1.14, 0.1, 0.54, worn)
   })
@@ -424,7 +435,7 @@ function walls(k: Kit, site: Feature) {
     [corner[0], corner[2]],
     [turn[0], turn[2]],
     (w, base) => {
-      pierced(k, -w / 2, w / 2, base, 9.2, 0, rough)
+      pierced(k, -w / 2, w / 2, base, 9.2, 0, sooty)
       cornerTrim(k, w, base)
     },
     lift
@@ -433,7 +444,7 @@ function walls(k: Kit, site: Feature) {
   edge(
     34,
     (w, base) => {
-      pierced(k, -w / 2, w / 2, base, 9.2, 0, rough)
+      pierced(k, -w / 2, w / 2, base, 9.2, 0, sooty)
       cornerTrim(k, w, base, 0.24)
     },
     lift
@@ -505,7 +516,7 @@ function walls(k: Kit, site: Feature) {
   })
   edge(46, (w, base) => {
     const xs = Array.from({ length: 18 }, (_, i) => (i - 8.5) * 2.62)
-    backFront(k, -w / 2, w / 2, base, westTop, xs, [-19.6, -11.8, -3.9, 3.9, 11.8, 19.6])
+    backFront(k, -w / 2, w / 2, base, westTop, xs, [-20.96, -13.1, -5.24, 5.24, 13.1, 20.96])
   })
   // Above the north range the end of the west range shows as a bare return.
   const end = west(59.2, 0, 0)
@@ -517,8 +528,11 @@ function walls(k: Kit, site: Feature) {
   edge(47, (w, base) => hipEnd(k, w, base))
 }
 
+// Smooth stone level with the string and flush with the rough face.
+const band = (k: Kit, x: number, w: number) => k.box(x, 3.52, -0.042, w, 0.27, 0.1, 'portland:#cfc3ab')
 function cornerTrim(k: Kit, w: number, base: number, extra = 0) {
-  k.box(0, (base + 0.72) / 2, -0.03, w + 0.06, 0.72 - base, 0.2, 'portland:#bda883')
+  band(k, 0, w)
+  k.box(0, (base + 0.72) / 2, -0.03, w + 0.06, 0.72 - base, 0.2, 'portland:#ab9c80')
   k.box(0, 9.55, -0.17, w + 0.04, 0.78, 0.36, ashlar)
   if (extra) k.box(0, streetTop + extra / 2 - 0.05, -0.17, w + 0.04, extra, 0.36, ashlar)
   k.box(0, streetTop + extra - 0.045, -0.17, w + 0.1, 0.09, 0.47, worn)

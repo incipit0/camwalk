@@ -18,27 +18,6 @@ export const box = ['#7f9a68', '#8fa873', '#a3b983']
 const pane = 'glass:#53616a'
 const sides = [-1, 1]
 
-// The rubble scan has rock-faced blocks half a metre long. These walls are
-// thin courses of pale limestone, so draw out the stock scan on their upright
-// faces instead: about 38 cm by 8 cm, with the same lime joints.
-export const limestone = (tint: string) => 'stock:' + tint
-export function thinCourses(k: Kit): Kit {
-  const fine = Object.create(k) as Kit
-  fine.tri = (a, b, c, tint, uv, shade) => {
-    if (!tint.startsWith('stock:')) return k.tri(a, b, c, tint, uv, shade)
-    const flat = uv ?? [a, b, c].map((p): [number, number] => [p[0], p[1]])
-    k.tri(
-      a,
-      b,
-      c,
-      tint,
-      flat.map(([u, v]): [number, number] => [u * 0.58, v * 0.94]),
-      shade
-    )
-  }
-  return fine
-}
-
 export const along = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
 
 // A flat roof slope from its eaves AB to any further points in order. Run the
@@ -377,13 +356,13 @@ export function climber(
 }
 
 // Low clipped box, with a loose edge to the top. Call inside terrain().
-export function hedge(k: Kit, a: Vec2, b: Vec2, h: number, d: number, seed: number) {
+export function hedge(k: Kit, a: Vec2, b: Vec2, h: number, d: number, seed: number, step = 0.2) {
   const [x, z] = along(a, b, 0.5),
     w = Math.hypot(b[0] - a[0], b[1] - a[1])
   const r = rng(seed)
   k.at(x, 0, z, Math.atan2(a[1] - b[1], b[0] - a[0]), () => {
     k.box(0, h / 2 - 0.04, 0, w + d, h + 0.04, d, 'grass:#7f9a58')
-    for (let u = -w / 2; u <= w / 2; u += 0.2)
+    for (let u = -w / 2; u <= w / 2; u += step)
       for (const s of sides)
         rigid(k, k.ground(u, 0), () => spray(k, r, [u, h - 0.07 - r(0.1), s * d * 0.4], 0.13, box, 2))
   })

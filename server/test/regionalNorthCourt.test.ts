@@ -4,7 +4,8 @@ import { Matrix4, Vector3 } from 'three'
 import { region } from '../../client/src/geo/region'
 import northCourt from '../../client/src/three/blocks/w161131041'
 import { Kit } from '../../client/src/three/kit'
-import { face, pierced, tile, white } from '../../client/src/three/regional/northCourt'
+import { stonework } from '../../client/src/three/regional/emmanuelStone'
+import { face, pane, pierced, rough, tile, white } from '../../client/src/three/regional/northCourt'
 import { streetClear } from '../../client/src/three/streetPlan'
 
 const site = region.buildings.find((f) => f.id === northCourt.id)!
@@ -155,6 +156,39 @@ test('North Court has seven clear staircase doors and white dormers only on the 
   for (const { at } of sills) assert.ok(clearance(at.x, at.z) > 0)
   assert.deepEqual(signs, ['EMMANUEL STREET'])
   assert.ok(streetClear(northCourt.view[0], northCourt.view[1], 0.45))
+})
+
+test('Rainwater pipes run between the windows on every wing', () => {
+  const { triangles, rods } = survey('building')
+  const panes = triangles.filter((t) => t.finish === pane)
+  // Full-height pipes only, at least 5 m from foot to hopper.
+  const pipes = rods.filter((r) => r.finish.startsWith('metal:') && r.b.y - r.a.y > 5)
+  assert.ok(panes.length > 200 && pipes.length > 20)
+  for (const { a } of pipes)
+    for (const { points } of panes) {
+      const flat = points.map((p) => p.clone().setY(0))
+      const [p, q] = flat[0].distanceTo(flat[1]) > 0.01 ? flat : [flat[0], flat[2]]
+      const along = q.clone().sub(p),
+        off = a.clone().setY(0).sub(p)
+      const t = Math.max(0, Math.min(1, off.dot(along) / along.lengthSq()))
+      const gap = off.distanceTo(along.multiplyScalar(t))
+      assert.ok(gap > 0.38, `pipe at ${a.x.toFixed(1)}, ${a.z.toFixed(1)}: ${gap.toFixed(2)}`)
+    }
+})
+
+test('Split stone takes its own course height and light on a shared scan', () => {
+  const k = new Kit('building')
+  const seen: { uv?: [number, number][]; shade?: number[] }[] = []
+  k.tri = (_a, _b, _c, _finish, uv, shade) => {
+    seen.push({ uv, shade })
+  }
+  for (const finish of [rough, 'stone:#ffffff']) stonework(k).tri([0, 0, 0], [1, 0, 0], [1, 1, 0], finish)
+  const [stone, other] = seen
+  // The scan has 29 courses in 3.45 m. They come out at 6 to 7 cm.
+  const course = 3.45 / 29 / stone.uv![2][1]
+  assert.ok(course > 0.055 && course < 0.07, String(course))
+  assert.ok(stone.shade!.every((s) => s > 1))
+  assert.deepEqual(other, { uv: undefined, shade: undefined })
 })
 
 test('The court paving, kerb and hoops stay with the district', () => {
