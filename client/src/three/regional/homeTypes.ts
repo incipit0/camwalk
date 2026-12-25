@@ -138,6 +138,8 @@ export type HomeOptions = {
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
   front?: Wing
+  /** Leave the outline beside and behind the main block as open ground. Parts under `add` still stand. */
+  yard?: boolean
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
   /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
@@ -199,6 +201,17 @@ export type HomeOptions = {
   /** Tall screen across the side passage. `some` lets the ID decide. */
   screen?: boolean | 'some'
   bins?: boolean
+  /**
+   * Boundaries anywhere around the home, 1.8 m high unless named. Both ends are in metres from the
+   * front left corner. The colour is for boards.
+   */
+  fences?: [
+    kind: 'hedge' | 'fence' | 'picket' | 'wall' | 'rail',
+    from: [u: number, v: number],
+    to: [u: number, v: number],
+    high?: number,
+    colour?: Hex,
+  ][]
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
   /** Street in front of the home, where it differs from the study. Any way of that name will do. */

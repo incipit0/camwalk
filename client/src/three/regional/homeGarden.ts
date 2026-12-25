@@ -35,7 +35,7 @@ export function paintGarden(k: Kit, plan: HomePlan) {
   for (const item of garden.items) paintItem(k, plan, item, seed)
 }
 
-function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, seed: number) {
+function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }: Item, seed: number) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1])
   const yaw = Math.atan2(b[1] - a[1], b[0] - a[0])
   k.at((a[0] + b[0]) / 2, 0, -(a[1] + b[1]) / 2, yaw, () => {
@@ -64,7 +64,7 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
     const wood = timber[seed % timber.length]
     if (kind === 'fence' || kind === 'screen') {
       // Upright boards between posts. No two boards weather quite alike.
-      const tone = kind === 'screen' ? timber[(seed + 1) % timber.length] : wood
+      const tone = colour ?? (kind === 'screen' ? timber[(seed + 1) % timber.length] : wood)
       const count = Math.max(2, Math.round(long / 0.17))
       const step = long / count
       // A board behind the joints. Without it the lawn shows through them from

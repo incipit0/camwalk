@@ -4,10 +4,11 @@ import { region } from '../../client/src/geo/region'
 import type { Kit } from '../../client/src/three/kit'
 import { coat, type Point } from '../../client/src/three/regional/homeFinish'
 import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
-import { frontBays, homeSolids, planHomes } from '../../client/src/three/regional/homePlan'
+import { frontBays, homeSolids, planHomes, toWorld } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
 import { paintRoof } from '../../client/src/three/regional/homeRoof'
 import { bayHeads, openings } from '../../client/src/three/regional/suburbanHome'
+import { occupies } from '../../client/src/three/streetPlan'
 
 // Three terraced homes in one outline on Vinery Road.
 const way = region.roads.find((f) => f.id === 'w775132614')!
@@ -138,4 +139,34 @@ test('A free-standing wall has a coping of its own', () => {
   }
   assert.deepEqual([...edges()], ['#2b2d2f'])
   assert.deepEqual([...edges('#8f8675')], ['#8f8675'])
+})
+
+test('A fence stands where the street file puts it, and `yard` leaves the rest of the outline open', () => {
+  const [usual] = terrace()
+  const [home] = terrace({
+    yard: true,
+    fences: [
+      ['fence', [0.1, 8], [0.1, 12], 1.7, '#694a3e'],
+      ['wall', [1, 12], [4, 12]],
+    ],
+  })
+  const added = home.garden!.items.slice(usual.garden!.items.length)
+  assert.deepEqual(
+    added.map(({ kind, a, b, height, colour }) => [kind, a, b, height, colour]),
+    [
+      ['fence', [0.1, 8], [0.1, 12], 1.7, '#694a3e'],
+      ['wall', [1, 12], [4, 12], 1.8, undefined],
+    ]
+  )
+  assert.deepEqual(home.garden!.items.slice(0, -2), usual.garden!.items)
+  const solids = new Map(homeSolids(home).map((s) => [s.id, s]))
+  for (const [i, { kind, height }] of added.entries()) {
+    const solid = solids.get([home.id, kind, usual.garden!.items.length + i].join('-'))!
+    assert.ok(occupies(...toWorld(home.frame, i ? [2.5, 12] : [0.1, 10]), solid, 0.01))
+    assert.equal(solid.height, height)
+  }
+  // Nothing covers the rest of the outline.
+  assert.ok(usual.wings.some((w) => w.place === 'rear'))
+  assert.ok(!home.wings.some((w) => w.place === 'rear'))
+  assert.throws(() => terrace({ fences: [['fence', [0, 8], [0, 9], 1, '#69' as never]] }), /fence colour/)
 })
