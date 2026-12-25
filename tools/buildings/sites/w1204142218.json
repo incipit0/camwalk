@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "The New Library, Magdalene College",
+      "address": "The New Library, Magdalene College, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:New_Library,_Magdalene_College_2024-03-14_(2).jpg",
+      "windows": "The wub’s two views of 14 March 2024 show the garden front square on and the entrance corner. John Sutton’s view of 23 January 2026 shows the same front from the river. Nick Kane’s photographs and Níall McLaughlin Architects’ plans, sections and chimney drawings (published 3 August 2022, reference only) give the grid, the three rows of lanterns, the chimney heads and the stepped north-west end. https://commons.wikimedia.org/wiki/File:New_Library,_Magdalene_College_2024-03-14_(1).jpg https://commons.wikimedia.org/wiki/File:Magdalene_College_New_Library_-_geograph.org.uk_-_8239004.jpg https://www.archdaily.com/986471/new-library-magdalene-college-niall-mclaughlin-architects"
+    }
+  ],
+  "issues": [
+    "The mapped outline is about 0.91 of the drawn length and 0.88 of the drawn width once the chimneys are allowed for, so plan dimensions are reduced and heights are kept. The west range is mapped a metre longer than its drawn bay.",
+    "The imported ground rises about 1.5 m along the garden front, where the real garden is level. Doors at the north corner are shorter for that reason. The ground-floor window south of the entrance, the blinds and the paving widths are estimates.",
+    "The low rubble garden wall between the Pepys Building and the entrance is not in the map data and is left out."
+  ]
+}
