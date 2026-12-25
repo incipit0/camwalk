@@ -22,6 +22,9 @@ import type { BuildingDetail } from './types'
 // view and Stephen Craven's of 1996.
 // https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff_(crop_Hall).jpg
 // https://www.geograph.org.uk/photo/1435190
+// The college history names the carving on the north wall of the stair as the
+// initials and rebus of Richard Appleton, Master from 1907 to 1909.
+// https://www.sel.cam.ac.uk/sites/default/files/assets/about/history/Selwyn-1882-1973.pdf
 export const stair = {
   centre: -2.27,
   /** Half the landing, then the outer face of the foot piers. */

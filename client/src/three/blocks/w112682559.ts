@@ -16,9 +16,8 @@ import {
 import { panel, type Point, sheet } from './botolphMasonry'
 import type { BuildingDetail } from './types'
 
-// T. H. Lyon’s war memorial library. The college history says it was finished
-// by the end of 1929, a college page says 1930. The bridge to C staircase is
-// part of the same work. The low glazed wing to the east is Peter Hall’s of
+// T. H. Lyon’s war memorial library, finished by the end of 1929 according to
+// the college history. The bridge to C staircase is part of the same work. The low glazed wing to the east is Peter Hall’s of
 // 1986–87, known only from a catalogue entry, and has since been refurbished.
 // https://www.sel.cam.ac.uk/node/5616
 // https://www.sel.cam.ac.uk/sites/default/files/assets/about/history/Selwyn-1882-1973.pdf
@@ -88,15 +87,26 @@ function roundHead(
       [c, d] = points[i + 1]
     k.tri([x + a, spring + b, 0], [x + c, spring + d, 0], [x + c, top, 0], tint)
     k.tri([x + a, spring + b, 0], [x + c, top, 0], [x + a, top, 0], tint)
-    sheet(
-      k,
+    // Courses follow the curve, so the scan keeps its scale at the springing.
+    const ring: Point[] = [
       [x + a, spring + b, 0],
       [x + a, spring + b, -deep],
       [x + c, spring + d, -deep],
       [x + c, spring + d, 0],
-      lining,
-      0.75
-    )
+    ]
+    const low = (Math.PI * r * i) / n,
+      high = low + (Math.PI * r) / n
+    const uv: [number, number][] = [
+      [0, low],
+      [deep, low],
+      [deep, high],
+      [0, high],
+    ]
+    for (const [e, f] of [
+      [1, 2],
+      [2, 3],
+    ])
+      k.tri(ring[0], ring[e], ring[f], lining, [uv[0], uv[e], uv[f]], [0.75, 0.75, 0.75])
   }
 }
 
@@ -327,12 +337,13 @@ function paint(k: Kit, level: number) {
     end = 8.02,
     sideTop = 3.85,
     hung = 5.85
-  const { v, r, spring } = passage
+  const { v, r, spring } = passage,
+    lip = 0.24
   for (const side of ['w', 'e'] as const)
     wall(side, south, end, side === 'w' ? a : b, ({ w, at, base }) => {
       const x = at(v)
       brickwork(k, w, base, sideTop, sideTop, [{ x, w: r * 2, sill: base, head: spring + r }], walling)
-      roundHead(k, x, spring, r, spring + r, walling, 0.24, orange, 18)
+      roundHead(k, x, spring, r, spring + r, walling, lip, orange, 24)
       ring(k, x, spring, r, 0.25, 31)
       plinth(k, w, base, [[x - r, x + r]])
       // Dark tiles hang from the floor above, kicked out over the brick.
@@ -366,14 +377,45 @@ function paint(k: Kit, level: number) {
       k.tri([a - 0.35, 0.012, z0], [a - 0.35, 0.012, z1], [b + 0.35, 0.012, z1], 'flags:#b7b1a6')
       k.tri([a - 0.35, 0.012, z0], [b + 0.35, 0.012, z1], [b + 0.35, 0.012, z0], 'flags:#b7b1a6')
     })
-  // Barrel ceiling through the passage, and the solid brick either side of it.
-  const vault = arc(r, 14)
-  for (let i = 0; i < 14; i++) {
+  // Brick barrel through the passage, between the orange linings at each end.
+  // The photographs show it only in shadow, so its brick is an estimate.
+  const vault = arc(r, 24),
+    course = (Math.PI * r) / 24,
+    long = b - a - 2 * lip
+  const shade: [number, number, number] | undefined = k.scope === 'district' ? [0.5, 0.5, 0.5] : undefined
+  for (let i = 0; i < 24; i++) {
     const [p, q] = vault[i],
       [s, t] = vault[i + 1]
-    const near: Point = [a, spring + q, v + p],
-      far: Point = [b, spring + q, v + p]
-    sheet(k, near, far, [b, spring + t, v + s], [a, spring + t, v + s], '#b9b1a3', 0.5)
+    const near: Point = [a + lip, spring + q, v + p],
+      far: Point = [b - lip, spring + q, v + p],
+      on: Point = [b - lip, spring + t, v + s],
+      back: Point = [a + lip, spring + t, v + s]
+    const low = i * course,
+      high = low + course
+    k.tri(
+      near,
+      far,
+      on,
+      walling,
+      [
+        [0, low],
+        [long, low],
+        [long, high],
+      ],
+      shade
+    )
+    k.tri(
+      near,
+      on,
+      back,
+      walling,
+      [
+        [0, low],
+        [long, high],
+        [0, high],
+      ],
+      shade
+    )
   }
   const half = (b - a) / 2,
     centre = (a + b) / 2,

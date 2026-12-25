@@ -24,7 +24,7 @@ import type { BuildingDetail } from './types'
 // Old Court between the Hall and A staircase. The court side follows the
 // 2009 panoramas, the heights the 2022 surface. No photograph of the south
 // and west sides was found, so their openings are plain estimates.
-// https://www.sel.cam.ac.uk/about-selwyn/college-history
+// https://www.sel.cam.ac.uk/sites/default/files/assets/about/history/Selwyn-1882-1973.pdf
 // https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court_Panorama_from_North-West_corner.jpg
 // https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court_Panorama_from_South-West_corner.jpg
 const brick = 'brick:#a58478',
