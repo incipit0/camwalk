@@ -68,7 +68,7 @@ test('Verges lie on the footway between the drives, and walkers pass behind ever
   const roads = new Map(region.roads.map((f) => [f.id, f]))
   for (const { way: id, segment, side, from, to, footway, at, birch } of verges) {
     const way = roads.get(id)!
-    assert.equal(roadWidth(way) / 2, kerb, id)
+    assert.equal(roadWidth(way) / 2, kerb(way), id)
     const about = [id, segment, side, from].join(' ')
     for (let along = from; along <= to; along += 0.25) {
       assert.ok(pavementLift(...at(along, 0.5)) > 0.03, about + ' lies on a dropped kerb')
@@ -135,7 +135,7 @@ test('Only streets which ask for tarmac lose their flags', () => {
   for (const id of ['w3733133', 'w4196808']) assert.ok(finishes(id).has(flags), id)
 })
 
-test('Only Langham Road has the wider footway, and its gardens start behind it', () => {
+test('Langham Road has a wider footway, and its gardens start behind it', () => {
   assert.equal(footWidth(langham), 2.5)
   for (const road of profiles.keys()) {
     if (studies.get(road.id)?.footway) continue
@@ -149,7 +149,9 @@ test('Only Langham Road has the wider footway, and its gardens start behind it',
       for (const [x, z] of [a, b].map((p) => toWorld(frame, p))) {
         pieces++
         for (let i = 1; i < langham.points.length; i++)
-          assert.ok(nearest(x, z, langham.points[i - 1], langham.points[i]) > (kerb + 2.5 + thick / 2) ** 2)
+          assert.ok(
+            nearest(x, z, langham.points[i - 1], langham.points[i]) > (kerb(langham) + 2.5 + thick / 2) ** 2
+          )
       }
   }
   assert.ok(pieces > 100)
@@ -177,10 +179,10 @@ function solids(paint: (k: Kit) => void) {
 }
 
 test('Poles and lamps stand at the kerb, and their wires hang clear of lorries', () => {
-  assert.deepEqual([...new Set(kerbPosts.map((p) => p.way))], [langham.id])
-  for (const { at, segment } of kerbPosts) {
-    const off = Math.sqrt(nearest(...at, langham.points[segment], langham.points[segment + 1]))
-    assert.ok(off > kerb + 0.2 && off < kerb + 0.45)
+  for (const { way, at, segment } of kerbPosts) {
+    const road = region.roads.find((f) => f.id === way)!
+    const off = Math.sqrt(nearest(...at, road.points[segment], road.points[segment + 1])) - kerb(road)
+    assert.ok(off > 0.2 && off < 0.45)
     assert.ok(!streetClear(...at, 0.05))
     assert.ok(pavementLift(...at) > 0.03, 'a post stands on a dropped kerb')
   }

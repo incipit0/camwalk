@@ -60,8 +60,10 @@ function yard(from: number, to: number, ends: [number, number][], right?: number
   if (right) result.push(['fence', [right, from + 0.05], [right, to]])
   return result
 }
-// Paths and drives cross the wide verge to the footway.
-const crossing = 4.83
+// The plan has a verge of about 1.1 m at both kerbs and a footway of 1.7 m
+// behind it, along the whole road. Paths and drives cross the lawn to that.
+const footway = 2.8,
+  crossing = 3.1 + footway
 const row = {
   type: 'estateRow',
   wall: 'gault:#b3a187',
@@ -83,6 +85,46 @@ const low = { ...wall, eaves: 0.8 } as const
 // The same photograph has cars nose to tail along the west side. Their places
 // are estimates. They leave the garages, paths and side ways free.
 export default {
+  tarmac: true,
+  footway,
+  // The survey gives most birches with their heights and their places along the
+  // road. Those marked with an E are estimates: on the east side the row in the
+  // photograph of 2018, on the west side thin crowns in the survey. That the
+  // measured trees are all birches is an estimate too.
+  verges: [
+    [1, 1, 0.5, 8.5],
+    [2, 1, 0.5, 9.5, 6, 5.9],
+    [2, 1, 11, 14.4, 6.3, 12.8],
+    [2, 1, 22.8, 27.6],
+    [2, 1, 36, 40.8],
+    [2, 1, 52.9, 55.6],
+    [2, 1, 57.4, 60.7, 9, 59.6],
+    [2, 1, 66.1, 74.3],
+    [2, 1, 77.2, 90.4, 6, 89.8],
+    [2, 1, 100.2, 109.5, 7.4, 107.6],
+    [2, 1, 111, 124, 6.6, 120.2],
+    [2, 1, 126, 150, 7, 144.1], // E
+    [2, 1, 152, 164, 8, 154.4],
+    [2, 1, 166, 180, 8, 172], // E
+    [2, 1, 182, 198, 7, 189.3], // E
+    [2, 1, 200, 226, 8, 206.7], // E
+    [1, -1, 0.5, 8.5],
+    [2, -1, 0.5, 14.5],
+    [2, -1, 17.4, 32, 6.5, 24.6],
+    [2, -1, 34, 39.6, 9, 37.8],
+    [2, -1, 42.4, 62.2],
+    [2, -1, 67.8, 68.9],
+    [2, -1, 77.9, 82.1, 10, 78.6],
+    [2, -1, 83.9, 85.5],
+    [2, -1, 91.9, 111, 7.5, 93.5],
+    [2, -1, 113.8, 135.9, 7.8, 124.4],
+    [2, -1, 138.7, 160],
+    [2, -1, 162, 191.6, 9, 181], // E
+    [2, -1, 193.4, 206, 9, 199.5], // E
+    [2, -1, 207.4, 226, 8, 213.8], // E
+  ],
+  // The lamp beside the hall in the view of March 2024.
+  posts: [[0, -1, 7.1, 'lamp']],
   parking: [
     [2, 8.2, 1.98, 4],
     [2, 25.6, 1.95, 0],

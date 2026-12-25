@@ -25,9 +25,52 @@ import type { StreetStudy } from '../streetStudies'
 // the open front of the brick porch, the recess of the wing-fronted pairs, and
 // garden edges which name no year.
 //
+// Grass islands with silver birches lie at the kerb between the drives in every
+// view, with tarmac behind them. The survey gives seven of the birches with
+// their heights and their places along the road. Three marked with an E stand
+// for those the survey missed. The gaps follow the drawn paths and drives. The width of the footway is the one of Langham Road next door.
+//
 // Cars stand on both sides in the photographs. Their places here are estimates,
 // clear of the drives.
 export default {
+  tarmac: true,
+  footway: 2.5,
+  verges: [
+    [0, 1, 7.5, 34],
+    [0, 1, 36, 52.4, 5.7, 45.2],
+    [0, 1, 54, 62.1],
+    [0, 1, 69.4, 74.2],
+    [0, -1, 7.5, 28],
+    [0, -1, 30, 50.5, 8, 41], // E
+    [0, -1, 53.8, 57.4],
+    [0, -1, 62.4, 70.1, 5.8, 63.8],
+    [1, 1, 0.4, 2.8],
+    [1, 1, 11.2, 14.9],
+    [1, -1, 10.9, 15, 8.4, 14.1],
+    [2, 1, 0.4, 4.3],
+    [2, -1, 0.4, 2.1],
+    [2, -1, 10.8, 12.9],
+    [3, 1, 0.3, 7.5, 7, 2.6],
+    [3, 1, 9.1, 11.8],
+    [3, 1, 13.4, 21],
+    [3, 1, 27.7, 35.3],
+    [3, 1, 39.7, 41.8],
+    [3, 1, 43.4, 51.6, 6, 45.6],
+    [3, 1, 60.5, 67.9, 8, 64.5], // E
+    [3, 1, 75.2, 83.3],
+    [3, -1, 0.3, 3.7, 5.7, 0.9],
+    [3, -1, 12.5, 18.9],
+    [3, -1, 27.8, 35.7, 7.2, 29.9],
+    [3, -1, 43.7, 52],
+    [3, -1, 59.3, 66.9, 7, 62.5], // E
+    [3, -1, 76.1, 84],
+  ],
+  // The lamp in the view of 2014 and the pole in the one of 2009, read off
+  // against the houses to a few metres.
+  posts: [
+    [0, 1, 73.2, 'lamp'],
+    [2, -1, 1.2, 'pole'],
+  ],
   parking: [
     [0, 58, 1.9, 2],
     [3, 17.2, 1.91, 6],

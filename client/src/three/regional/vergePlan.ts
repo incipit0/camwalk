@@ -8,28 +8,29 @@ import { studies } from './streetStudies'
 // street is drawn. So keep drawing code
 // and streetPlan.ts out of here.
 /** From the road axis to the kerb of a residential street. */
-export const kerb = 2.95
+export const kerb = ({ tags }: Feature) => Number.parseFloat(tags.width) / 2 || 2.95
 /** Behind the kerb: both edges of the grass and the trunk of a birch. The rest of the footway is for walkers. */
 export const verge = (footway: number) => ({ near: 0.17, far: footway * 0.55, trunk: footway * 0.23 })
 function kerbLine(id: string, segment: number, side: -1 | 1) {
-  const { points } = region.roads.find((f) => f.id === id)!
+  const road = region.roads.find((f) => f.id === id)!
+  const { points } = road
   const [[x, z], [u, v]] = [points[segment], points[segment + 1]]
   const d = Math.hypot(u - x, v - z),
     dx = (u - x) / d,
     dz = (v - z) / d
   /** Point over the footway, by metres along the segment and metres behind the kerb. */
   const at = (along: number, behind: number): Vec2 => {
-    const out = side * (kerb + behind)
+    const out = side * (kerb(road) + behind)
     return [x + dx * along - dz * out, z + dz * along + dx * out]
   }
   return { at, d, yaw: Math.atan2(-dz, dx) }
 }
 export const verges = [...studies].flatMap(([id, { verges: rows = [], footway = 1.48 }]) =>
-  rows.map(([segment, side, from, to, height], i) => {
+  rows.map(([segment, side, from, to, height, stem = (from + to) / 2], i) => {
     const { at, d } = kerbLine(id, segment, side)
-    if (!(from >= 0 && to > from + 1 && to <= d))
+    if (!(from >= 0 && to > from + 1 && to <= d && stem > from + 0.3 && stem < to - 0.3))
       throw new Error(id + ': verge ' + i + ' runs from ' + from + ' to ' + to + ' of ' + d.toFixed(1) + ' m')
-    const birch = height ? { height, at: at((from + to) / 2, verge(footway).trunk) } : undefined
+    const birch = height ? { height, at: at(stem, verge(footway).trunk) } : undefined
     return { way: id, segment, side, from, to, footway, at, birch }
   })
 )
