@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import type { Kit } from '../../client/src/three/kit'
-import { paintBay } from '../../client/src/three/regional/homeFronts'
+import { coat, type Point } from '../../client/src/three/regional/homeFinish'
+import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
 import { frontBays, planHomes } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
 import { bayHeads } from '../../client/src/three/regional/suburbanHome'
@@ -55,4 +56,24 @@ test('A bay with piers has one at each corner and one between two sashes in fron
   assert.deepEqual(stones(), [])
   // Left side, front and right side. The halves meet at the corners.
   assert.deepEqual(stones(0.2), ['0.10', '0.10', '0.10', '0.20', '0.10', '0.10', '0.10'])
+})
+
+test('Brick jambs stand on both sides of the front windows and stop at the corner', () => {
+  const hole: Hole = { kind: 'window', x: 1, w: 0.8, low: 1, top: 2.5, deep: 0.09, lights: 1 }
+  const bricks = (change: HomeChange, o: Partial<Hole> = {}) => {
+    const [plan] = terrace(change)
+    const xs: number[] = []
+    const tint = coat('brick:#8f5644').tint
+    const k = {
+      tri: (...[a, b, c, t]: [Point, Point, Point, string]) => t === tint && xs.push(a[0], b[0], c[0]),
+    }
+    paintWindow({ ...k, box: () => {} } as unknown as Kit, plan, { ...hole, ...o }, 2)
+    return xs.length ? [Math.min(...xs), Math.max(...xs)].map((x) => x.toFixed(2)) : []
+  }
+  const jambs = 'brick:#8f5644' as const
+  assert.deepEqual(bricks({}), [])
+  assert.deepEqual(bricks({ jambs }), ['0.38', '1.62'])
+  assert.deepEqual(bricks({ jambs }, { x: 1.5 }), ['0.88', '2.00'])
+  // Small windows at the back stay as they are.
+  assert.deepEqual(bricks({ jambs }, { plain: true }), [])
 })

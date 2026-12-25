@@ -240,9 +240,10 @@ function sashes(k: Kit, x: number, y: number, z: number, w: number, h: number, l
   bar(k, x, y, z + 0.034, inner, 0.062, 0.062, frame)
 }
 
-export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
+/** Window in a wall of the given width. */
+export function paintWindow(k: Kit, plan: HomePlan, o: Hole, wall: number) {
   const { options, far, seed } = plan
-  const { glazing = 'mixed', frame = white, sill, lintel } = options
+  const { glazing = 'mixed', frame = white, sill, lintel, jambs } = options
   const { x, w, low, top, deep, lights } = o
   const h = top - low
   if (far) {
@@ -277,6 +278,18 @@ export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
   } else casement(k, x, low, w, h, -deep, lights, o.plain ? 'mixed' : glazing, frame, seed)
   k.box(x, low - 0.028, 0.045 - deep / 2, w + 0.09, 0.055, deep + 0.09, sill ?? frame)
   if (lintel) panel(k, x - w / 2 - 0.1, x + w / 2 + 0.1, top, top + 0.21, 0.012, coat(lintel), x)
+  if (!jambs || o.plain) return
+  const brick = coat(jambs)
+  for (const s of [-1, 1]) {
+    // A header and a stretcher in turn, three courses each. They end at the corner.
+    const at = (out: number) => Math.max(0, Math.min(wall, x + s * out))
+    const strip = (from: number, to: number, y: number, up: number) => {
+      const [l, r] = [at(from), at(to)].sort((a, b) => a - b)
+      if (r - l > 0.01) panel(k, l, r, y, up, 0.01, brick, x)
+    }
+    strip(w / 2, w / 2 + 0.11, low, top)
+    for (let y = low; y < top - 0.05; y += 0.45) strip(w / 2 + 0.11, w / 2 + 0.22, y, Math.min(top, y + 0.225))
+  }
 }
 
 const paints = [

@@ -404,7 +404,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
       const base = wing?.open ?? foot
       paintWall(k, { w, base, tops, holes: far ? [] : holes, paint, phase })
       for (const o of holes) {
-        if (o.kind === 'window') paintWindow(k, plan, o)
+        if (o.kind === 'window') paintWindow(k, plan, o, w)
         else paintDoor(k, plan, far && o.kind !== 'passage' ? { ...o, kind: 'door', deep: 0 } : o, paint)
       }
       if (block === plan.main && band && edge.face !== 'rear' && !joinedEdge(edge))

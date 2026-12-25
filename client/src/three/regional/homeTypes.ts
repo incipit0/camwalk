@@ -176,6 +176,8 @@ export type HomeOptions = {
   sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
+  /** Bricks toothed into the wall down both sides of the front windows. */
+  jambs?: Finish
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number
