@@ -42,7 +42,7 @@ Use a [place](../../client/src/three/regional/placePainters.ts) when a terrace s
 Check the real side, roofline and corners against dated evidence. Edge 0 runs from the first footprint vertex to the second in the **original** order. The last edge wraps to vertex 0. A shared wall cannot be a shop window. Preserve the full ID of each part. Give an individually modelled building its own returns, rear and yard. Remove it from the row in the same change so the two descriptions cannot compete.
 
 - For a terrace, group adjacent fronts only where their eaves run together. A row's optional `levels` gives **absolute** eaves and ridge in metres above the Cam. Compare the [regional survey](../heights/README.md#regional-buildings) plus each foundation. Skip the override if the row steps. `fenceOffset` is the distance from the road axis to the front wall of the garden. At south Gwydir the 2.95 m half road and 1.48 m footway leave a further 0.25 m to a 4.68 m wall line. The plan fits short gardens only. Check the gate from inside and out. Include a house in `bays` only when there is room and evidence for a projection.
-- For suburban houses, name a [type](../../client/src/three/regional/homeTypes.ts) and list each building ID with the side of its front door as seen from the street: `L`, `R` or `C`. Add only what differs, on the row or on one home. Joined homes share a roof when their eaves, ridge and `depth` agree. Garden walls and hedges stop walkers. The street file can cover every way of the same name, and `road` names another street for a home round the corner. A mistake in the data stops the page with the building ID, so run `node --import tsx --test server/test/regionalSuburbs.test.ts` after each change.
+- For suburban houses, name a [type](../../client/src/three/regional/homeTypes.ts) and list each building ID with the side of its front door as seen from the street: `L`, `R` or `C`. Add only what differs, on the row or on one home. Joined homes share a roof when their eaves, ridge and `depth` agree and their fronts are in line. Garden walls and hedges stop walkers. The street file can cover every way of the same name, and `road` names another street for a home round the corner. A mistake in the data stops the page with the building ID, so run `node --import tsx --test server/test/regionalSuburbs.test.ts` after each change.
 
   ```ts
   export default {
@@ -58,6 +58,8 @@ Check the real side, roofline and corners against dated evidence. Edge 0 runs fr
     ],
   } satisfies StreetStudy
   ```
+
+  [Describe a street of homes](HOMES.md) has the types, the options, the conditions for a shared roof and a tool that prints what the kit made of each house.
 
 - For a parade, set the frontage edge, wall finish and one [display style](../../client/src/three/regional/parade.ts) per unit. The optional `heights` pair is **relative to the foundation**, useful when the survey includes a taller rear wing. Use `frontGable: true` with both heights for a gabled shop with a circular light, provided the footprint can take a pitched roof. Check the window reveals, threshold and upper floors. Keep uncertain tenants unnamed.
 - For an individual site, use geometry for window recesses, reveals, balconies, roof steps and deep entrances. See [display cases](../../client/src/three/blocks/shopDisplays.ts) and [faculty bays](../../client/src/three/blocks/academicRange.ts). A wing with a shared public entrance can set `partOf` to the main building ID. Give each wing its own review camera and keep one search result. If two public stops should face different subjects, use distinct safe positions. Teleport uses the landing position to select the bearing. Run `npm run blocks -- --write --region` when the models change.
@@ -85,7 +87,7 @@ Distance along a segment starts at zero at its first stored point. Segment 0 end
 For quick checks during authoring, run the relevant test files from the repository root.
 
 ```sh
-node --import tsx --test server/test/regionalStudies.test.ts server/test/regionalTerraces.test.ts server/test/regionalSuburbs.test.ts server/test/regionalParade.test.ts server/test/regionalParking.test.ts server/test/districtRoster.test.ts
+node --import tsx --test server/test/regionalStudies.test.ts server/test/regionalTerraces.test.ts server/test/regionalSuburbs.test.ts server/test/regionalHomeWalks.test.ts server/test/regionalHomeFinish.test.ts server/test/regionalParade.test.ts server/test/regionalParking.test.ts server/test/districtRoster.test.ts
 ```
 
 Use the [acceptance checks](CONTRIBUTING.md#acceptance-for-one-street) before handoff. Keep the exact IDs, neighbouring owners, camera poses, before and after views, geometry cost and unresolved questions together. Test normal walking and teleporting back. Dedicated in-game previews are optional. Keep developer captures and timing reports in ignored `test-results/`.
