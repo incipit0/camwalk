@@ -77,8 +77,9 @@ export type Bay = {
 /**
  * Centre from 0 at the door end to 1 at the far end, width in metres, lights.
  * Without lights it is a store door, or a garage door from 1.8 m wide.
+ * `head` and `high` set the top and the height of one that is out of line.
  */
-export type Window = [at: number, wide: number, lights?: number]
+export type Window = [at: number, wide: number, lights?: number, head?: number, high?: number]
 export type Porch =
   | 'none'
   /** Thin slab on two brackets. */
