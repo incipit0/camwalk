@@ -647,6 +647,36 @@ test('A home faces the road it names', () => {
   assert.ok(reach(there, other.id), 'faces away from ' + other.id)
 })
 
+test('The gable of a front part carries timber above its eaves', () => {
+  const tint = '#123456'
+  const wing = { eaves: 5.1, ridge: 7, roof: 'gable', walls: { front: {} } } as const
+  const [plain, framed] = [undefined, tint].map((timber) => {
+    const [p] = homes(['w172640756'], { bay: false, add: [{ at: [1, 5, -0.5, 0], wing: { ...wing, timber } }] })
+    const k = new Faces()
+    const studs: Vec2[] = []
+    const { tri } = k
+    k.tri = (a, b, c, colour, ...rest) => {
+      if (colour === tint)
+        for (const corner of [a, b, c]) {
+          const [x, y, z] = new T.Vector3(...(corner as Point)).applyMatrix4(k.base)
+          const [u, v] = toLocal(p.frame, [x, z])
+          assert.ok(Math.abs(v + 0.5) < 0.05, 'a timber stands off its wall')
+          studs.push([u, y])
+        }
+      tri.call(k, a, b, c, colour, ...rest)
+    }
+    paintHome(k as unknown as Kit, p)
+    // The home stands on its datum here.
+    return { studs: studs.map(([u, y]): Vec2 => [u, y - p.datum + foundationLevel(p.site)]), count: k.count }
+  })
+  assert.equal(plain.studs.length, 0)
+  assert.ok(framed.count > plain.count + 10)
+  for (const [u, y] of framed.studs) {
+    assert.ok(u > 0.99 && u < 5.01 && y > 4.95, 'timber at ' + u + ', ' + y)
+    assert.ok(y < 7 - Math.abs(u - 3) * 0.95 + 0.12, 'timber over the roof at ' + u + ', ' + y)
+  }
+})
+
 test('Mistakes in a street file name the building', () => {
   const wrong: [HomeChange, string, RegExp][] = [
     [{}, 'left', /doors/],
@@ -657,6 +687,7 @@ test('Mistakes in a street file name the building', () => {
     [{ cover: 'plain:#57' }, 'L', /cover cannot be/],
     [{ trim: 'white' as never }, 'L', /trim cannot be white/],
     [{ rear: [2.4, 3.3], side: 0 }, 'L', /0 m high/],
+    [{ front: { eaves: 5, timber: 'black' as never } }, 'L', /wing timber cannot be black/],
     [{ road: 'w1' }, 'L', /no road w1/],
     [{ bay: { at: 0.3 } }, 'L', /covers the door/],
   ]

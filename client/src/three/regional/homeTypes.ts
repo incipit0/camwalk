@@ -30,6 +30,8 @@ export type Wing =
       roof?: WingRoof
       wall?: Finish
       cover?: Cover
+      /** Colour of the framing in the front gable of this part, above its eaves. */
+      timber?: Hex
       /** Clear height of a passage underneath. */
       open?: number
       /** Conservatory. */

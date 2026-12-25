@@ -421,6 +421,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
       }
       if (block === plan.main && options.timber && edge.face === 'front')
         paintTimber(k, w, tops, holes, split, options.timber)
+      if (wing?.timber && edge.face === 'front') paintTimber(k, w, tops, holes, wing.eaves, wing.timber)
       if (quoins && (block === plan.main || block.place === 'front') && !joinedEdge(edge))
         paintQuoins(k, plan, block, edge, w, foot, tops[0][1], tops.at(-1)![1], phase, holes)
     })

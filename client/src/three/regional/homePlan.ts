@@ -467,6 +467,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       look(wall, finish, 'wing wall')
       look(cover, covering, 'wing cover')
       if (!(eaves > 0.5)) fail('a wing is ' + eaves + ' m high')
+      look(explain(wing).timber, hex, 'wing timber')
     }
   })
 }
