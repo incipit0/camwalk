@@ -1,0 +1,231 @@
+import type { HomeChange } from '../homeTypes'
+import type { StreetStudy } from '../streetStudies'
+
+// 295 to 317 Cherry Hinton Road, three rows of four between Lichfield Road and
+// the Perne Road roundabout. They are on the aerial of 1946.
+//
+// Seen in photographs:
+// - 317 and the row behind it: red brick, brown tiles, a stack over each end
+//   house, white bays through both floors at the ends and flat windows between
+//   them, a white hood over the door of 317 and a wide flat one at 313. 311 and
+//   309 are pale. The east wall of 317 has four white windows (John Sutton,
+//   11 January 2014).
+//   https://www.geograph.org.uk/photo/3813523
+// - 311 in pebbledash, with a smooth cream first floor next door (John Sutton,
+//   14 November 2016). The photograph does not name them. The places fit the
+//   view of 2014.
+//   https://www.geograph.org.uk/photo/5193361
+// - the west wall of 295 with its white front door, brick heads over the
+//   openings, a green gate and the buff garden wall (25 February 2018)
+//   https://capturingcambridge.org/?p=2953
+// - the red-brown fence of 317 along Perne Road (John Sutton, 17 December 2024)
+//   https://www.geograph.org.uk/photo/7941722
+//
+// Eaves, ridges and extensions are measured in the height survey of 2022. The
+// council's site plan of 2023 has the extensions, garages and garden lines.
+// https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
+// Its garden lines stand 8.5 to 9.4 m from the middle of the road. They are
+// about 1.2 m less here, because the mapped fronts stand that much further out.
+//
+// The fronts of 295 to 307 repeat the other two rows. Their doors, paving and
+// garden edges are estimates, like the hoods where no photograph is named.
+// Whether 295 has a second door on its front is unknown; it follows the row.
+
+// End houses have a narrow window over the door, beside the tall bay.
+const end: HomeChange = {
+  bay: { at: 0.6, wide: 2.8 },
+  lower: [],
+  upperWindows: [[0.15, 0.6, 1]],
+  porch: 'hood',
+  hood: '#e6e4dc',
+  stack: 'far',
+}
+const middle: HomeChange = {
+  bay: false,
+  lower: [[0.58, 1.9, 3]],
+  upperWindows: [
+    [0.17, 0.62, 1],
+    [0.53, 1.3, 2],
+    [0.88, 0.7, 1],
+  ],
+  porch: 'hood',
+  hood: '#4b4946',
+  stack: 'none',
+}
+// The survey plan shows a passage through each row, just east of the middle of
+// the front.
+const passage: HomeChange['passage'] = [0.905, 1]
+const none = {}
+const blank = { front: none, rear: none, left: none, right: none }
+const fence = { eaves: 1.8, wall: 'board:#694a3e', walls: blank } as const
+export default {
+  homes: [
+    {
+      type: 'rowOfFour',
+      road: 'w436110096',
+      lintel: 'brick:#80503f',
+      gutter: '#2f3030',
+      trim: '#dcdbd5',
+      cover: 'plain:#66503f',
+      crest: '#7a5444',
+      doorStyle: 'fan',
+      bins: false,
+      homes: [
+        // 295 to 301. The door in the photograph of 295 is in the wall along
+        // Lichfield Road.
+        [
+          'w171775689',
+          'LLRR',
+          {
+            edge: 7,
+            depth: 8.2,
+            footway: 7.7,
+            rear: [5.3, 6.4, 'hip'],
+            each: {
+              0: {
+                ...end,
+                paint: '#eceae4',
+                walls: {
+                  left: {
+                    door: 0.745,
+                    lower: [
+                      [0.9, 0.9, 1],
+                      [0.12, 0.8, 1],
+                    ],
+                    upper: [
+                      [0.34, 1.1, 2],
+                      [0.17, 0.45, 1],
+                    ],
+                  },
+                },
+                garden: 'open',
+                drive: 'none',
+                add: [
+                  { at: [3.9, 6.42, 8.2, 11.4], wing: 3 },
+                  // Green gate across the side path, and the garage at the end of the
+                  // garden. The walls between them come with the bungalow.
+                  { at: [-2.3, 0, 4.5, 4.6], wing: { eaves: 1.66, wall: 'board:#2f6240', walls: blank } },
+                  {
+                    at: [-2.4, 0.5, 13.5, 20.2],
+                    wing: { eaves: 2.2, wall: 'gault:#b79c78', walls: blank },
+                  },
+                ],
+              },
+              1: {
+                ...middle,
+                passage,
+                garden: 'hedge',
+                drive: 'none',
+                add: [{ at: [0, 5.8, 8.2, 11.4], wing: 3 }],
+              },
+              2: { ...middle, garden: 'wall', drive: 'front', paving: 'gravel' },
+              3: { ...end, garden: 'hedge', drive: 'front', paving: 'block' },
+            },
+          },
+        ],
+        // 303 to 309. A loft conversion has squared off the west end.
+        [
+          'w171775683',
+          'LLRR',
+          {
+            edge: 1,
+            depth: 8.9,
+            ridge: 8.3,
+            roof: ['gable', 'hip'],
+            footway: 8.2,
+            each: {
+              0: {
+                ...end,
+                main: [-1.35, 6.42],
+                rear: [
+                  [1.6, [4.9, 5.9]],
+                  [9, 3.5],
+                ],
+                loft: ['box', 'light'],
+                garden: 'wall',
+                drive: 'front',
+                paving: 'block',
+              },
+              1: { ...middle, passage, loft: ['box'], garden: 'hedge', drive: 'none' },
+              2: { ...middle, garden: 'open', drive: 'front', paving: 'gravel' },
+              3: {
+                ...end,
+                wall: 'render:#ddd3bb',
+                rear: [5.2, 6.2, 'hip'],
+                garden: 'hedge',
+                drive: 'none',
+              },
+            },
+          },
+        ],
+        // 311 to 317.
+        [
+          'w171775699',
+          'LLRR',
+          {
+            edge: 7,
+            depth: 8.85,
+            footway: 8.2,
+            each: {
+              0: {
+                ...end,
+                wall: 'dash:#b39f7a',
+                rear: [5, 5.9, 'gable'],
+                garden: 'hedge',
+                drive: 'front',
+                paving: 'gravel',
+                add: [
+                  { at: [0, 3.95, 10.4, 13.6], wing: [5, 5.9, 'hip'] },
+                  { at: [3.95, 5.4, 8.85, 13.6], wing: 2.9 },
+                  {
+                    at: [-2.3, 0, 0.4, 10.3],
+                    wing: { eaves: 2, ridge: 2.6, roof: 'lean', walls: { front: { door: 0.55 } } },
+                  },
+                ],
+              },
+              1: {
+                ...middle,
+                passage,
+                upper: 'render:#d9d5bb',
+                porch: 'canopy',
+                hood: '#e6e4dc',
+                garden: 'wall',
+                drive: 'front',
+                paving: 'gravel',
+              },
+              2: { ...middle, garden: 'hedge', drive: 'none' },
+              3: {
+                ...end,
+                rear: [5.2, 6.2, 'hip'],
+                walls: {
+                  right: {
+                    lower: [[0.1, 0.95, 1]],
+                    upper: [
+                      [0.62, 1.1, 2],
+                      [0.8, 0.45, 1],
+                    ],
+                  },
+                },
+                trim: '#3f3a36',
+                gutter: '#2b2a29',
+                garden: 'open',
+                drive: 'none',
+                add: [
+                  // The fence along Perne Road keeps clear of the mapped path, so it
+                  // turns out behind the house. The garage has its door to the east.
+                  { at: [8.5, 8.62, 2.4, 7.4], wing: fence },
+                  { at: [8.5, 10.6, 7.4, 7.52], wing: fence },
+                  { at: [10.48, 10.6, 7.52, 28.5], wing: fence },
+                  {
+                    at: [1.3, 6.8, 29, 34.4],
+                    wing: { eaves: 2.6, walls: { ...blank, right: { lower: [[0.5, 2.4, 0]] } } },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      ],
+    },
+  ],
+} satisfies StreetStudy
