@@ -11,6 +11,20 @@ import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { eaves, eavesSpans, ranges, ridge } from '../../client/src/three/regional/danesburyCourt'
 import { hallWall, pillars, toMap, vineryEdges, westEnd } from '../../client/src/three/regional/vineryPlan'
+import { homePlans, toWorld } from '../../client/src/three/regional/homePlan'
+import { parkedCars } from '../../client/src/three/regional/parkingPlan'
+import { paintPark } from '../../client/src/three/regional/vineryPark'
+import {
+  crossing,
+  parkAxis,
+  parkEdges,
+  parkFrame,
+  parkPoint,
+  parkRoad,
+  parkTrees,
+  pollards,
+  railings,
+} from '../../client/src/three/regional/vineryParkPlan'
 import { regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 type Tri = { points: number[][]; tint: string }
@@ -205,4 +219,115 @@ test('Everything built outside the outlines stops a walker, and the ways past st
   )
   // Between the fence and the store of the south range.
   free('south', [[0.4, 3.4]])
+})
+
+/** Metres along the road and west of its axis. */
+const beside = ([x, z]: number[]) => {
+  const [c, s] = [Math.cos(parkFrame.yaw), Math.sin(parkFrame.yaw)]
+  const [u, v] = [x - parkFrame.x, z - parkFrame.z]
+  return [u * c - v * s, u * s + v * c]
+}
+
+test('The edge of the recreation ground follows the mapped road and its three ways in stay open', () => {
+  const road = region.roads.find((f) => f.id === parkRoad.id)!
+  assert.deepEqual(road.points.slice(parkRoad.segment, parkRoad.segment + 2), parkAxis)
+  const [a, b] = beside(parkPoint([40, -3]))
+  assert.ok(Math.abs(a - 40) < 1e-9 && Math.abs(b + 3) < 1e-9)
+  for (const [from, to] of railings.runs)
+    for (let at = from + 0.1; at < to; at += 0.4)
+      assert.ok(!streetClear(...parkPoint([at, railings.west]), 0.2), 'a gap at ' + at)
+  for (const id of ['w28176094', 'w28176096', 'w28176098']) {
+    const { points } = region.roads.find((f) => f.id === id)!
+    let steps = 0
+    for (let i = 1; i < points.length; i++) {
+      const [p, q] = [points[i - 1], points[i]],
+        n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.25)
+      for (let j = 0; j <= n; j++) {
+        const at: [number, number] = [p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n]
+        const [, west] = beside(at)
+        if (west < 3 || west > 25) continue
+        steps++
+        assert.ok(streetClear(...at, 0.5), `${id} is blocked ${west.toFixed(1)} m from the road`)
+      }
+    }
+    assert.ok(steps > 20, id)
+  }
+  // Over the road from one footway to the gate.
+  const middle = (crossing.from + crossing.to) / 2
+  for (let west = -3.8; west < 4.3; west += 0.25)
+    assert.ok(streetClear(...parkPoint([middle, west]), 0.6), 'crossing at ' + west)
+})
+
+test('Cars keep off the zigzags and trunks stand clear of the gates of the homes', () => {
+  const reach = 1.5 + crossing.zigzags * 2.15
+  for (const car of parkedCars) {
+    if (car.way !== parkRoad.id || car.segment !== parkRoad.segment) continue
+    const [along] = beside(car.centre)
+    assert.ok(along < crossing.from - reach - 2 || along > crossing.to + reach + 2, 'car at ' + along)
+    // A trunk at the kerb and a door which opens on it do not go together.
+    if (beside(car.centre)[1] < 0)
+      for (const { at } of pollards) assert.ok(Math.abs(at[0] - along) > 2.5, `trunk ${at[0]} at car ${along}`)
+  }
+  const gates = [...homePlans.values()]
+    .flat()
+    .flatMap((p) =>
+      (p.garden?.gates ?? []).map((g) =>
+        g
+          .map((u) => beside(toWorld(p.frame, [u, -Math.max(...p.garden!.paving.flat().map((q) => -q[1]))])))
+          .sort((a, b) => a[0] - b[0])
+      )
+    )
+  const east = gates.filter(([a]) => a[1] < -4 && a[1] > -6 && a[0] > 20 && a[0] < 140)
+  assert.ok(east.length > 12)
+  for (const { at } of pollards)
+    for (const [a, b] of east) assert.ok(at[0] < a[0] - 0.2 || at[0] > b[0] + 0.2, 'trunk at ' + at[0])
+})
+
+test('Everything drawn at the edge of the park stands on its solid and costs less than a landmark', () => {
+  const k = new Kit()
+  const feet: number[][] = []
+  let count = 0
+  // The painter works in the frame of the road, and the trees in one of their own.
+  let own: [number, number] = [0, 0]
+  k.at = (x, _y, z, _yaw, paint) => {
+    const last = own
+    own = x === parkFrame.x ? [0, 0] : [own[0] + x, own[1] + z]
+    paint()
+    own = last
+  }
+  k.tri = (a, b, c) => {
+    count++
+    for (const p of [a, b, c]) for (const n of p) assert.ok(Number.isFinite(n))
+  }
+  k.convexGround = (points) => {
+    // Paint stays between the kerbs.
+    for (const [, west] of points) assert.ok(Math.abs(west) < 2.9)
+  }
+  k.box = (x, y, z, w, h, d) => {
+    assert.ok(Math.min(w, h, d) > 0)
+    if (y - h / 2 < 0.4 && y + h / 2 > 0.5) feet.push([own[0] + x, own[1] + z])
+  }
+  k.cyl = (x, y, z, _top, _bottom, h) => {
+    if (y - h / 2 < 0.4 && y + h / 2 > 0.5) feet.push([own[0] + x, own[1] + z])
+  }
+  paintPark(k)
+  assert.ok(count > 20000 && count < 55000, count + ' triangles')
+  assert.ok(feet.length > 600)
+  const solids = parkEdges.map((f) => f.points.map(beside))
+  for (const [x, z] of feet)
+    assert.ok(
+      solids.some((ring) => {
+        const [us, vs] = [ring.map((p) => p[0]), ring.map((p) => p[1])]
+        return (
+          x > Math.min(...us) - 0.15 &&
+          x < Math.max(...us) + 0.15 &&
+          z > Math.min(...vs) - 0.15 &&
+          z < Math.max(...vs) + 0.15
+        )
+      }),
+      `nothing solid at ${x}, ${z}`
+    )
+  // Each trunk stands behind the railings or at the east kerb.
+  for (const { at, kind } of parkTrees) assert.ok(kind === 'corner' || at[1] > railings.west + 1)
+  for (const { at } of pollards) assert.ok(at[1] < -2.95 && at[1] > -3.3)
 })

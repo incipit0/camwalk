@@ -1,5 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
 import { boundarySpan } from './boundarySpan'
+import { parkEdges } from './vineryParkPlan'
 
 // Walls, stores, stairs and garages which stand outside the mapped outlines at
 // Danesbury Court, the Christadelphian Hall and 188 to 196 Vinery Road. The
@@ -98,6 +99,7 @@ const edge = (id: string, a: Vec2, b: Vec2, depth: number, height: number) => ({
 })
 /** Everything solid outside the outlines, for the shared list of street furniture. */
 export const vineryEdges: (Feature & { height: number })[] = [
+  ...parkEdges,
   ...(['west', 'south'] as const).flatMap((front) => [
     ...pillars[front].map((x, i) =>
       edge(

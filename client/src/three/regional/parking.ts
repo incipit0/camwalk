@@ -14,6 +14,8 @@ import {
   type Point,
 } from '../life/vehiclePanels'
 import { burleighStands, parkedCars } from './parkingPlan'
+import { forecourt, paintPark } from './vineryPark'
+import { parkRoad } from './vineryParkPlan'
 
 type Car = (typeof parkedCars)[number]
 const hex = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
@@ -49,7 +51,7 @@ function templates() {
 }
 let panels: ReturnType<typeof templates> | undefined
 
-export function parkedCar(k: Kit, car: Car) {
+export function parkedCar(k: Kit, car: Pick<Car, 'centre' | 'yaw' | 'scale' | 'height' | 'paint'>) {
   const {
     centre: [x, z],
     yaw,
@@ -103,6 +105,10 @@ for (const car of parkedCars) {
   byWay.get(car.way)!.push(car)
 }
 export function streetParking(k: Kit, id: string, index: number) {
+  if (id === parkRoad.id && index === parkRoad.segment) {
+    paintPark(k)
+    parkedCar(k, forecourt)
+  }
   const cars = byWay.get(id)
   if (!cars) return
   for (const car of cars) if (car.segment === index) parkedCar(k, car)
