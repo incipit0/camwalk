@@ -12,6 +12,8 @@ export const red = 'brick:#dabaa3',
   // The same brick on large cut faces, which skip the instanced desaturation.
   walling = 'brick:#dac8b8',
   vitrified = 'brick:#85736c',
+  // The stacks have weathered browner than the walls in 2016 and 2022.
+  flue = 'brick:#a58a7a',
   dress = 'stone:#e8e2d6',
   weathered = 'stone:#c4bdb0',
   shade = 'stone:#947f68',
@@ -393,12 +395,12 @@ export function stack(
         const u = (i + 0.5 - nx / 2) * pitch,
           v = (j + 0.5 - nz / 2) * pitch
         for (const turn of [0, Math.PI / 4]) {
-          k.box(u, (base + neck) / 2, v, 0.5, neck - base, 0.5, red, 0, turn)
+          k.box(u, (base + neck) / 2, v, 0.5, neck - base, 0.5, flue, 0, turn)
           k.box(u, neck + 0.05, v, 0.6, 0.09, 0.6, vitrified, 0, turn)
           k.box(u, neck + 0.33, v, 0.58, 0.17, 0.58, vitrified, 0, turn)
           k.box(u, neck + 0.49, v, 0.71, 0.16, 0.71, vitrified, 0, turn)
         }
-        k.box(u, neck + 0.17, v, 0.52, 0.17, 0.52, red)
+        k.box(u, neck + 0.17, v, 0.52, 0.17, 0.52, flue)
         k.cyl(u, top + 0.03, v, 0.115, 0.15, 0.34, '#574e4b', 7)
       }
     k.box(0, top - 0.17, 0, w + 0.16, 0.1, d + 0.16, vitrified)
@@ -444,62 +446,6 @@ export function flashing(
         s * a
       )
   }
-}
-
-const vine = ['#86a066', '#a9bd72', '#75925f', '#98ad66', '#66835a', '#b9c47c']
-
-/** Summer creeper trained around the openings. Leaf sprays lie close to the
- * wall and thin out towards an uneven top edge. */
-export function creeper(
-  k: Kit,
-  w: number,
-  top: (x: number) => number,
-  openings: Hole[],
-  seed: number,
-  foot = 0.25
-) {
-  const step = 0.312
-  let n = 0
-  for (let j = 0; foot + j * step < 7; j++)
-    for (let i = 0; i < w / step; i++) {
-      n++
-      const r = chance(n, seed),
-        q = chance(seed, n * 1.7)
-      const x = -w / 2 + (i + 0.5 + (r - 0.5) * 0.8) * step,
-        y = foot + (j + q * 0.8) * step
-      const high = top(x)
-      if (y > high || (y > high - 0.7 && r < 0.45) || chance(Math.round(x * 0.9), Math.round(y * 0.8)) < 0.08)
-        continue
-      const size = 0.21 + 0.13 * r
-      if (
-        openings.some(
-          (o) =>
-            Math.abs(x - o.x) < o.w / 2 + size * 0.72 && y > o.sill - size * 0.75 && y < o.head + size * 0.62
-        )
-      )
-        continue
-      // Each card has its stem against the brick and leans out at the tip.
-      const turn = (q - 0.5) * 2.5 + (i % 2 ? Math.PI * 0.94 : 0),
-        c = Math.cos(turn),
-        t = Math.sin(turn),
-        lean = 0.07 + 0.15 * chance(n * 3.3, seed)
-      const at = (u: number, v: number, z: number): Point => [x + u * c - v * t, y + u * t + v * c, z]
-      const a = at(-size, -size, 0.05 + lean * 0.4),
-        b = at(size, -size, 0.05 + lean),
-        d = at(size, size, 0.05 + lean * 0.7),
-        e = at(-size, size, 0.05)
-      const tint = 'xuLeaves:' + vine[Math.floor(chance(seed * 1.9, n) * vine.length)]
-      k.tri(a, b, d, tint, [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-      ])
-      k.tri(a, d, e, tint, [
-        [0, 0],
-        [1, 1],
-        [0, 1],
-      ])
-    }
 }
 
 /** Straight-grained panel door under an arched stone head. */

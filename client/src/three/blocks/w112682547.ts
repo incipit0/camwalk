@@ -7,7 +7,6 @@ import {
   both,
   brickwork,
   chance,
-  creeper,
   crest,
   doorcase,
   downpipe,
@@ -32,6 +31,8 @@ import {
   walling,
   weathered,
 } from '../regional/selwynRange'
+import { sundial } from '../regional/selwynDial'
+import { creeper, hedge } from '../regional/selwynIvy'
 import { gardenScreen, westEnd } from '../regional/selwynScreen'
 import { spray } from '../XuGarden'
 import type { BuildingDetail } from './types'
@@ -73,6 +74,10 @@ const dormer = (x: number, kind: Lights): Dormer =>
 
 function painter(k: Kit, level: number) {
   const wall = survey(k, origin, turn, level)
+
+  /** The creeper is clipped below the second-floor lights, with a loose edge. */
+  const growth = (vine: number, phase: number) => (x: number) =>
+    vine + 0.2 * Math.sin(phase + x * 0.9) + 0.14 * Math.sin(phase * 2 + x * 2.3)
 
   /** Projecting plinth and the stone band at the ground floor sills. */
   function plinth({ w, base }: Wall, door?: number) {
@@ -124,7 +129,9 @@ function painter(k: Kit, level: number) {
 
   /** The overhanging edge of a long roof, broken wherever a dormer rises. */
   function eave(w: number, tan: number, gaps: Dormer[], tint: string, feet = true, foot = eaves) {
-    const stops = [-w / 2, ...gaps.flatMap((d) => [d.x - d.half + 0.03, d.x + d.half - 0.03]), w / 2]
+    // North and east walls mirror the plan, so their dormers arrive reversed.
+    const order = [...gaps].sort((a, b) => a.x - b.x)
+    const stops = [-w / 2, ...order.flatMap((d) => [d.x - d.half + 0.03, d.x + d.half - 0.03]), w / 2]
     for (let i = 0; i < stops.length; i += 2) {
       const a = stops[i],
         b = stops[i + 1]
@@ -171,6 +178,8 @@ function painter(k: Kit, level: number) {
     tiny?: number
     /** Height of the summer creeper, varied along the wall. */
     vine?: number
+    /** Plan runs of wall that the creeper leaves bare below a height. */
+    bare?: [from: number, to: number, head: number][]
   }
   function elevation(side: Side, p0: number, p1: number, depth: number, e: Elevation) {
     wall(side, p0, p1, depth, (o) => {
@@ -208,11 +217,12 @@ function painter(k: Kit, level: number) {
       for (const p of e.pipes ?? [])
         downpipe(k, at(p), e.foot - 0.4, base + 0.1, e.strings?.[0]?.[1] ? e.strings[0][0] : undefined)
       if (e.vine) {
-        const top = (x: number) => e.vine! + 0.55 * Math.sin(p0 + x * 0.9) + 0.45 * Math.sin(p0 * 2 + x * 2.3)
-        const clear = holes.map((h) => ({ x: h.x, w: h.w + 0.16, sill: h.sill - 0.12, head: h.head + 0.12 }))
-        // Leave the plaque and both sides of each door in clear brick.
-        if (door) clear.push({ x: door.x, w: 1.9, sill: 0, head: 3.5 })
-        if (p0 === -2.39) clear.push({ x: 0.05, w: 2.2, sill: 0, head: 5.4 })
+        const top = growth(e.vine, p0)
+        // Leaves lap over the outer blocks of each stone surround.
+        const clear = holes.map((h) => ({ ...h, w: h.w - 0.02, sill: h.sill - 0.14, head: h.head + 0.1 }))
+        if (door) clear.push({ x: door.x, w: 1.62, sill: 0, head: 2.95 })
+        for (const [from, to, head] of e.bare ?? [])
+          clear.push({ x: at((from + to) / 2), w: to - from, sill: 0, head })
         creeper(k, w, top, clear, p0 + 60)
       }
       if (e.apex) gableCoping(k, w, e.foot, apex, { peak, finial: e.finial })
@@ -230,11 +240,21 @@ function painter(k: Kit, level: number) {
       }
     })
   }
-  const plain = (side: Side, p0: number, p1: number, depth: number, foot: number, strings: number[] = []) =>
+  const plain = (
+    side: Side,
+    p0: number,
+    p1: number,
+    depth: number,
+    foot: number,
+    strings: number[] = [],
+    vine = 0,
+    root?: number
+  ) =>
     wall(side, p0, p1, depth, (o) => {
       brickwork(k, o.w, o.base, foot, foot)
       plinth(o)
       for (const y of strings) string(k, o.w, y)
+      if (vine) creeper(k, o.w, growth(vine, depth), [], depth + 70, root)
     })
   return { elevation, plain, wall }
 }
@@ -290,7 +310,8 @@ function paint(k: Kit, level: number) {
       ...[first, second].flatMap((r, i) => [sash(-36.95, r, '1', i === 1), sash(-34.1, r, '2', i === 1)]),
     ],
     strings: [[11.55]],
-    vine: 5.0,
+    vine: 5.7,
+    bare: [[-37.4, -33.4, 3.05]],
   })
   // Five mullioned lights under one lintel on the ground floor.
   wall('s', -38.97, -31.76, 4.71, ({ at }) =>
@@ -306,7 +327,7 @@ function paint(k: Kit, level: number) {
       k.box(0, 0.94, 0.12, 3.86, 0.12, 0.3, dress)
     })
   )
-  plain('e', 3.78, 4.71, -31.76, west.foot)
+  plain('e', 3.78, 4.71, -31.76, west.foot, [], 5.8)
   elevation('w', -3.66, 4.71, -39.0, {
     foot: west.foot,
     tan: 1.05,
@@ -343,7 +364,7 @@ function paint(k: Kit, level: number) {
       sash(-12.25, second, '1'),
     ],
     strings: [[8.6, true]],
-    vine: 5.9,
+    vine: 6.2,
     pipes: [-27.3, -21.05, -14.95, -11.52],
   })
   elevation('n', -39.0, -11.45, -3.66, {
@@ -444,7 +465,7 @@ function paint(k: Kit, level: number) {
         sash(ms, [9.32, 10.9], '2', true),
       ],
       strings: [[9.06]],
-      vine: 5.7,
+      vine: 6.3,
       tiny: 13.0,
     })
     elevation('n', c, d, vn, {
@@ -454,8 +475,8 @@ function paint(k: Kit, level: number) {
       strings: [[8.45], [5.7]],
       tiny: 12.75,
     })
-    plain('w', g.inner[0], vs, a, foot, [9.06])
-    plain('e', g.inner[1], vs, b, foot, [9.06])
+    plain('w', g.inner[0], vs, a, foot, [9.06], 6.2)
+    plain('e', g.inner[1], vs, b, foot, [9.06], 6.2)
     plain('w', vn, g.back[0], c, low, [8.45, 5.7])
     plain('e', vn, g.back[1], d, low, [8.45, 5.7])
     fill(a + 0.012, b - 0.012, -0.5, vs - 0.35, 9.6, foot - 0.02)
@@ -474,8 +495,14 @@ function paint(k: Kit, level: number) {
       ]),
       sash(0.3, [12.02, 13.05], '2', true),
     ],
-    strings: [[9.06], [8.25], [2.98]],
-    vine: 5.8,
+    strings: [[9.06], [8.25], [2.82]],
+    vine: 6.2,
+    // Clear brick around the sundial, between the windows and below.
+    bare: [
+      [-0.28, 0.92, 5.35],
+      [-2.39, 2.12, 2.9],
+      [2.12, 2.98, 2.1],
+    ],
   })
   elevation('n', -3.41, 4.81, -5.52, {
     foot: 11.0,
@@ -495,40 +522,16 @@ function paint(k: Kit, level: number) {
     ],
     strings: [[8.45], [5.7]],
   })
-  plain('w', 4.22, 5.33, -2.39, 12.45, [9.06, 8.25])
-  plain('e', 4.18, 5.33, 2.98, 12.45, [9.06, 8.25])
+  plain('w', 4.22, 5.33, -2.39, 12.45, [9.06, 8.25], 6.2, 2.6)
+  plain('e', 4.18, 5.33, 2.98, 12.45, [9.06, 8.25], 6.2, 2.1)
   plain('w', -5.52, -4.93, -3.41, 11.0, [8.45, 5.7])
   plain('e', -5.52, -4.82, 4.81, 11.0, [8.45, 5.7])
   fill(-2.378, 2.968, -0.5, 4.98, 9.6, 12.43)
   fill(-3.398, 4.798, -5.17, -0.5, 9.6, 10.98)
   crossRoof(k, [-2.39, 2.98], [0.3, 0.5], [5.33, -0.9], middle.ridge, middle.tan, 0.13, tile)
   crossRoof(k, [-3.41, 4.81], [0.5, 0.7], [-0.1, -5.52], middle.ridge, middle.tan, 0.13, tile)
-  // Round plaque of a rising sun between the ground and first floors. Its
-  // lettering was not read and stays blank.
-  wall('s', -2.39, 2.98, 5.33, () =>
-    k.at(0, 3.44, 0.02, 0, () => {
-      k.cyl(0, 0, 0.02, 0.42, 0.42, 0.07, '#3d423f', 24, Math.PI / 2)
-      k.cyl(0, 0, 0.035, 0.375, 0.375, 0.06, '#5d625e', 24, Math.PI / 2)
-      for (let i = 0; i < 8; i++) {
-        const a = Math.PI + (i * Math.PI) / 7,
-          b = a + 0.2
-        k.tri(
-          [0.13 * Math.cos(a), 0.09 + 0.12 * Math.sin(a), 0.07],
-          [0.35 * Math.cos(a), 0.35 * Math.sin(a), 0.07],
-          [0.35 * Math.cos(b), 0.35 * Math.sin(b), 0.07],
-          '#d5d6cd'
-        )
-        const c = (i * Math.PI) / 8,
-          d = c + Math.PI / 8
-        k.tri(
-          [0, 0.09, 0.072],
-          [0.21 * Math.cos(c), 0.09 + 0.21 * Math.sin(c), 0.072],
-          [0.21 * Math.cos(d), 0.09 + 0.21 * Math.sin(d), 0.072],
-          '#d0ab3a'
-        )
-      }
-    })
-  )
+  // The sundial of 2010 hangs between the first-floor sills and the string.
+  wall('s', -2.39, 2.98, 5.33, () => k.at(0.025, 3.36, 0.012, 0, () => sundial(k)))
 
   for (const r of [
     {
@@ -558,7 +561,8 @@ function paint(k: Kit, level: number) {
         ...(east ? [sash(6.95, ground, '1')] : []),
       ],
       strings: [[11.02], [8.25]],
-      vine: 5.6,
+      vine: 6.15,
+      bare: east ? [[2.98, 5.95, 2.95]] : [[-7.1, -2.39, 2.65]],
       pipes: [b - 0.16],
     })
     wall('s', a, b, r.vs, ({ w }) => {
@@ -643,7 +647,7 @@ function paint(k: Kit, level: number) {
       sash(30.05, second, '1'),
     ],
     strings: [[8.6, true]],
-    vine: 5.9,
+    vine: 6.2,
     pipes: [12.95, 15.4, 22.12, 28.2],
   })
   elevation('n', 12.5, 30.95, -4.13, {
@@ -779,6 +783,10 @@ function border(k: Kit) {
     pale = ['#b9c79b', '#d3d6b0', '#a7bd93'],
     red = ['#b98f7a', '#a87f72', '#97a874']
   const doors = [-30.75, -4.35, 5.35, 29.75, 0.3]
+  // The tall clipped shrub between D staircase and the dial, in June 2022.
+  rigid(k, k.ground(-2.05, 5.95), () =>
+    k.at(-2.05, 0, 5.95, 0, () => hedge(k, 2022, [1.05, 2.75, 0.95], { square: 3, loose: 0.05 }))
+  )
   for (const [a, b, v] of [
     [-38, -32.6, 4.71],
     [-29.4, -11.8, 3.78],

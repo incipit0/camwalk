@@ -162,6 +162,29 @@ test('Every roof is closed over its walls', () => {
       }
 })
 
+test('No eaves run across the dormer windows of the North Range', () => {
+  const angle = (4.45 * Math.PI) / 180
+  const at = (u: number, y: number, v: number) =>
+    new T.Vector3(
+      -763 + u * Math.cos(angle) - v * Math.sin(angle),
+      y,
+      294.6 + u * Math.sin(angle) + v * Math.cos(angle)
+    )
+  // Window centres on each long wall, then on both ends of the west wing.
+  for (const [wall, out, dormers] of [
+    [3.78, 1, [-29.95, -13.45]],
+    [3.94, 1, [13.95, 30.2]],
+    [-3.66, -1, [-13.3]],
+    [-4.13, -1, [13.9, 29.5]],
+  ] as const)
+    for (const u of dormers)
+      for (const light of [-0.31, 0.31])
+        for (const y of [10, 10.25, 10.4]) {
+          const [first] = hits(range.id, at(u + light, y, wall + 2 * out), at(u + light, y, wall - out))
+          assert.ok(first && first.distance > 2, `${u} ${y} ${first?.distance}`)
+        }
+})
+
 test('The garden gate stays open on the line of the mapped steps', () => {
   const { north, south, gate, span, clear } = screenLine
   const along = new T.Vector3(south[0] - north[0], 0, south[1] - north[1]).divideScalar(span)
