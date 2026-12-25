@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "Mill Road front",
+      "address": "Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7142967",
+      "windows": "The 25 June 2021 view shows a low porch with a hipped slate roof, small white windows and timber doors in the middle. The coped brick gable behind has one wide arched window with white bars and red and blue-grey rays of glass, with the name in white letters to its right."
+    },
+    {
+      "name": "West side",
+      "source": "https://www.geograph.org.uk/photo/7142967",
+      "windows": "The same view shows tall windows with curved heads above shorter ones between stepped brick buttresses, and railings along the pavement. Five bays fit the mapped length."
+    },
+    {
+      "name": "Porch and glass at night",
+      "source": "https://www.geograph.org.uk/photo/4956316",
+      "windows": "The 19 February 2016 view shows the lit window, with rays around a plain cross, two pairs of small windows, the doors, a hand rail, bollards and the notice board to the east."
+    },
+    {
+      "name": "East approach and belfry",
+      "source": "https://www.geograph.org.uk/photo/6927601",
+      "windows": "The 3 October 2020 view shows an open timber belfry on a sloping base with a pyramid roof, and a mostly plain east wall behind the shop."
+    }
+  ],
+  "issues": [
+    "Sources disagree on the date. The Mill Road conservation appraisal draft of May 2011 gives 1885 and names Searle and Hayes. Other sources give 1881 or 1889.",
+    "Eaves, apex and porch heights come from 1 m lidar of December 2019. The top of the belfry, 13.4 m, is an estimate.",
+    "The mapped outline includes the strip behind the west railings, so the wall stands 0.75 m inside it.",
+    "The east side and the rear are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}
