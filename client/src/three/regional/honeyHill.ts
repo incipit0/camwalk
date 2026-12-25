@@ -21,7 +21,7 @@ import {
 // https://www.geograph.org.uk/photo/2210783
 // https://www.geograph.org.uk/photo/4434676
 // https://www.geograph.org.uk/photo/5905378
-export const brick = 'stock:#cfbcab',
+export const brick = 'stock:#cdc2a8',
   tile = 'slate:#80716a'
 const crest = 'slate:#6b5d57',
   coursed = 'stock:#ab9b8d'
