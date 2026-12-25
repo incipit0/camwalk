@@ -1,4 +1,5 @@
 import type { Kit } from '../kit'
+import { paintBirch } from './birchVerges'
 import { broadTree } from './castleEndTrees'
 import {
   board,
@@ -161,18 +162,19 @@ export function coleridgeFrontage(k: Kit, level: number) {
     )
   })
   for (const { at, h, r, birch } of trees)
-    broadTree(k, {
-      at: toMap(at),
-      h,
-      r,
-      clear: birch ? 2.4 : h * 0.26,
-      girth: birch ? 0.15 : h / 38,
-      tints: birch ? ['#a3b56c', '#8fa45c', '#b5c27c'] : ['#7f9c5c', '#6f8c4f', '#8da566', '#5f7c46'],
-      bark: birch ? '#dad8cf' : '#5f564b',
-      limbs: birch ? 13 : Math.round(8 + r),
-      sprays: birch ? 40 : 78,
-      size: birch ? 0.56 : 0.54,
-      weep: birch ? 0.5 : undefined,
-      stems: birch ? 1 : 2,
-    })
+    if (birch) paintBirch(k, toMap(at), h)
+    else
+      broadTree(k, {
+        at: toMap(at),
+        h,
+        r,
+        clear: h * 0.26,
+        girth: h / 38,
+        tints: ['#7f9c5c', '#6f8c4f', '#8da566', '#5f7c46'],
+        bark: '#5f564b',
+        limbs: Math.round(8 + r),
+        sprays: 78,
+        size: 0.54,
+        stems: 2,
+      })
 }

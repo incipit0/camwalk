@@ -29,8 +29,8 @@ import { middle, posts } from '../regional/coleridgePlan'
 import type { Hole } from '../regional/homeFronts'
 import type { BuildingDetail } from './types'
 
-// Coleridge Community College, Radegund Road. It opened on 5 November 1937 as
-// two schools, boys and girls, which mirror each other about the clock tower.
+// Coleridge Community College, Radegund Road. Reported open on 5 November 1937
+// as two schools, boys and girls, which mirror each other about the clock tower.
 // https://capturingcambridge.org/coleridge/coleridge-county-school/
 // The positions of the windows were measured from these views, using the 2022
 // Environment Agency survey for the roof heights and the depth of the ranges:
@@ -675,6 +675,41 @@ const model: BuildingDetail = {
           ],
           'asphalt:#8b8985'
         )
+      // Path inside the bow-topped railings and the yard beside the east wing,
+      // up to its porch, in the view of 2015.
+      for (const part of [
+        [
+          [109.5, -17.8],
+          [112.8, -17.8],
+          [118.8, -11.5],
+          [117.1, -9.9],
+        ],
+        [
+          [117.1, -9.9],
+          [118.8, -11.5],
+          [119.2, -1.4],
+          [116.2, -1.4],
+        ],
+        [
+          [107.6, -1.4],
+          [119.2, -1.4],
+          [119.5, 9.8],
+          [107.6, 9.8],
+        ],
+        [
+          [104.8, 9.8],
+          [119.5, 9.8],
+          [119.7, 27],
+          [104.8, 27],
+        ],
+        [
+          [101.8, 15.4],
+          [104.8, 15.4],
+          [104.8, 22.4],
+          [101.8, 22.4],
+        ],
+      ] satisfies Spot[][])
+        paving(k, part, 'asphalt:#8b8985')
     })
     coleridgeFrontage(k, level)
     return true

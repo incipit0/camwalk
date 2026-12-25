@@ -307,7 +307,7 @@ test('Both models are finite and within budget, with the ground in front only in
       // The boundary adds a thousand railing bars, which share one instanced box.
       assert.ok(count < most + (street ? 40000 : 0), `${m.name} ${count}`)
       assert.deepEqual(signs, street ? ['Main Entrance'] : [])
-      assert.equal(ground, street ? 4 : 0)
+      assert.equal(ground, street ? 9 : 0)
       for (const { at, size, tint } of boxes)
         assert.ok(Math.min(...size) > 0 && at.every(Number.isFinite), `${m.name} ${tint} ${size}`)
       for (const { points, tint } of tris) assert.ok(points.flat().every(Number.isFinite), `${m.name} ${tint}`)

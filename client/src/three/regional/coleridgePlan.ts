@@ -57,7 +57,10 @@ const [west, east] = [gate.at - gate.half, gate.at + gate.half]
 row(
   'rail',
   [
-    [-9, fence],
+    // The view of 2024 and the survey follow the same line up to the next plot.
+    // The return beside that garden is an estimate.
+    [-26.2, -6],
+    [-26.2, fence],
     [west - 0.28, fence],
   ],
   2.7,
@@ -93,7 +96,7 @@ for (const s of [west + 0.12, east - 0.12]) piece('gate', [s, fence + 0.3], [s, 
 
 // The hedge leaves the entrance and a stretch of lawn to the east open.
 for (const [a, b] of [
-  [-8.6, 49.4],
+  [-25.4, 49.4],
   [59.4, 67.4],
   [77, 104],
 ])

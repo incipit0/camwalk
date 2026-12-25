@@ -2,7 +2,9 @@ import type { StreetStudy } from '../streetStudies'
 
 // Radegund Road, south side, opposite Coleridge Community College. The file is
 // named after the school's entrance road, which belongs to the same batch.
-// Pairs of the 1930s, built by 1938, with a small steep gable over each tall bay.
+// Pairs of the 1930s with a small steep gable over each tall bay. The road had
+// been built by 1938:
+// https://capturingcambridge.org/coleridge/coleridge-road/coleridge-road/
 //
 // Measured in the Environment Agency 1 m height survey of 2022: ridges, hips,
 // depth of the main roof and everything behind the houses.
