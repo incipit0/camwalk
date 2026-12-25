@@ -166,31 +166,7 @@ export default {
             lower: [],
             bay: { shape: 'bow', storeys: 1, wide: 2.7, out: 0.35, top: 'flat', at: 0.77, twin: true },
             paint: '#5b3a28',
-            add: [
-              { at: [0, 11, 21.8, 28], wing: { eaves: 2.7, wall: 'board:#8b7b68' } },
-              // Old garages across the road, beside the flats
-              {
-                at: [-15.1, -10.9, -29.7, -15.8],
-                wing: {
-                  eaves: 2.2,
-                  wall: 'render:#b4b8a2',
-                  walls: {
-                    front: {},
-                    right: {},
-                    rear: {},
-                    left: {
-                      lower: [
-                        [0.1, 2.2, 0],
-                        [0.3, 2.2, 0],
-                        [0.5, 2.2, 0],
-                        [0.7, 2.2, 0],
-                        [0.9, 2.2, 0],
-                      ],
-                    },
-                  },
-                },
-              },
-            ],
+            add: [{ at: [0, 11, 21.8, 28], wing: { eaves: 2.7, wall: 'board:#8b7b68' } }],
             stack: 'both',
             stackWall: 'brick:#80594a',
             pots: 2,

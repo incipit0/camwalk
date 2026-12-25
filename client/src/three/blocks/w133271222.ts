@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { coat, panel, sheet, shaded } from '../regional/homeFinish'
 import { casement, type Hole } from '../regional/homeFronts'
-import { northFence } from '../regional/vineryPlan'
+import { northFence, oldGarages } from '../regional/vineryPlan'
 import { boarding, fence, hole, onSite, tiled, wall, type Site } from '../regional/vineryWalls'
 import type { BuildingDetail } from './types'
 
@@ -264,6 +264,7 @@ const model: BuildingDetail = {
       if (k.scope === 'building') return
       // Timber fence at the garden corner, 2012. Its length is an estimate.
       northFence.slice(1).forEach((q, i) => fence(k, northFence[i], q, 1.75, '#a08c6c'))
+      garages(k, s)
       terrain(k, () =>
         // Herringbone brick in front of the south home, 2017.
         k.convexGround(
@@ -341,4 +342,85 @@ function leanTo(k: Kit) {
   // White waste pipe down the side of the room and on to the tiles.
   k.rod(a + 0.06, 3.35, -0.2, a + 0.06, 4.9, -0.2, 0.034, white, 7)
   k.rod(a + 0.06, 3.35, -0.2, a + 0.06, 2.97, 0.02, 0.034, white, 7)
+}
+
+/**
+ * Old garages with their end to the street: stained panels over a few courses of
+ * brick, open fronts and one door hanging in its frame. Seen from the south in
+ * 2017. The survey of 2022 gives their place and height. Five bays are an estimate.
+ */
+function garages(k: Kit, s: Site) {
+  const [a, b, c, d] = oldGarages
+  const low = 2.06,
+    high = 2.24
+  const panels = coat('render:#aeb195'),
+    base = coat('brick:#8a5341'),
+    moss = '#5d6048',
+    post = '#4c4f3e'
+  terrain(k, () => {
+    k.convexGround([d, a, b, c], 0.01, 'asphalt:#6d685d')
+    // Bare ground in front of them.
+    k.convexGround([c, b, [b[0] + 4.2, b[1]], [c[0] + 4.2, c[1]]], 0.008, 'aggregate:#a59880')
+  })
+  const floor = Math.min(...oldGarages.map(([x, z]) => s.ground(x, z)))
+  k.at(0, floor, 0, 0, () => {
+    // Closed end, back and the wall beside the home.
+    for (const [p, q, tops] of [
+      [a, b, [high, low]],
+      [c, d, [low, high]],
+      [d, a, [high, high]],
+    ] as [Vec2, Vec2, Vec2][]) {
+      const w = Math.hypot(q[0] - p[0], q[1] - p[1])
+      wall(k, s, p, q, { top: 0.72, from: -0.3, paint: base })
+      wall(
+        k,
+        s,
+        p,
+        q,
+        {
+          from: 0.72,
+          top: [
+            [0, tops[0]],
+            [w, tops[1]],
+          ],
+          paint: panels,
+        },
+        () => {
+          const n = Math.round(w / 1.05)
+          for (let i = 0; i <= n; i++)
+            k.box((i * w) / n, (0.72 + low) / 2, 0.012, 0.035, low - 0.72, 0.024, '#8d8f7b')
+          k.box(w / 2, 0.74, 0.015, w, 0.05, 0.05, '#9a9b86')
+        }
+      )
+    }
+    // Lining, partitions and posts of the open side.
+    const long = Math.hypot(c[0] - b[0], c[1] - b[1]),
+      deep = Math.hypot(b[0] - a[0], b[1] - a[1])
+    k.at(b[0], 0, b[1], Math.atan2(b[1] - c[1], c[0] - b[0]), () => {
+      sheet(k, 0, long, -0.1, low, 0.1 - deep, '#3c3e35')
+      const bays = 5
+      for (let i = 0; i <= bays; i++) {
+        const x = Math.max(0.06, Math.min(long - 0.06, (i * long) / bays))
+        k.box(x, low / 2, -deep / 2, 0.06, low, deep - 0.12, '#55574a')
+        k.box(x, low / 2 - 0.05, -0.02, 0.11, low, 0.11, post)
+      }
+      k.box(long / 2, low - 0.09, -0.02, long, 0.17, 0.08, moss)
+      // One door is left, half open.
+      k.box(1.5 * (long / bays), 1.62, 0.02, long / bays - 0.3, 0.04, 1.35, '#4f6b66', 0.42)
+    })
+    // Sheet roof with moss, a little over the edges.
+    const over = 0.1
+    tiled(
+      k,
+      [
+        [b[0] + over, low + 0.03, b[1] + over],
+        [c[0] + over, low + 0.03, c[1] - over],
+        [d[0], high + 0.03, d[1] - over],
+        [a[0], high + 0.03, a[1] + over],
+      ],
+      'felt:#64664f'
+    )
+    k.rod(a[0], high, a[1] + over, b[0] + over, low, b[1] + over, 0.035, moss, 5)
+    k.rod(b[0] + over, low, b[1] + over, c[0] + over, low, c[1] - over, 0.035, moss, 5)
+  })
 }

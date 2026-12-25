@@ -1,10 +1,10 @@
 import type { Feature, Vec2 } from '../../geo'
 import { boundarySpan } from './boundarySpan'
 
-// Walls, stores and stairs which stand outside the mapped outlines at
-// Danesbury Court and the Christadelphian Hall. The models draw them from
-// here. Keep the file free of rendering code so that the walk can use
-// `vineryEdges` as well.
+// Walls, stores, stairs and garages which stand outside the mapped outlines at
+// Danesbury Court, the Christadelphian Hall and 188 to 196 Vinery Road. The
+// models draw them from here. Keep the file free of rendering code so that the
+// walk can use `vineryEdges` as well.
 
 /** Front edge of each site in map metres, left to right as seen from outside. */
 const fronts = {
@@ -65,6 +65,13 @@ export const northFence: Vec2[] = [
   [-4.2, -6.9],
   [-4.2, -0.04],
   [0, -0.04],
+]
+/** Five old garages beside the south home, from the corner next to it round by the street. */
+export const oldGarages: [Vec2, Vec2, Vec2, Vec2] = [
+  [42, 2],
+  [46.15, 1.55],
+  [44.65, -12.1],
+  [40.5, -11.65],
 ]
 /** Low rendered wall and piers in front of the hall. */
 export const hallWall = {
@@ -129,6 +136,7 @@ export const vineryEdges: (Feature & { height: number })[] = [
     .map((q, i) =>
       edge('vinery-north-fence-' + i, toMap('homes', ...northFence[i]), toMap('homes', ...q), 0.12, 1.75)
     ),
+  { id: 'vinery-old-garages', tags: {}, height: 2.1, points: oldGarages.map((p) => toMap('homes', ...p)) },
   edge(
     'vinery-hall-wall',
     toMap('hall', hallWall.piers[0] - 0.31, hallWall.z),
