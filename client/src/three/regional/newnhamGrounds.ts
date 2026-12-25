@@ -22,6 +22,29 @@ import {
   yewClump,
   type Planting,
 } from './newnhamPlanting'
+import {
+  avenueLeaves,
+  avenueRails,
+  cafeTables,
+  courtBenches,
+  courtLeaves,
+  gableHedge,
+  gardenStands,
+  laurelHedge,
+  laurels,
+  pathLights,
+  plotHedge,
+  plotHedges,
+  plots,
+  pool,
+  poolBenches,
+  railHeight,
+  sidgwickFront,
+  stoneSeats,
+  terraceStands,
+  yewClumps,
+  type Rect,
+} from './newnhamPlan'
 
 // Courts, walks and gardens between the Newnham College buildings. Each
 // function is painted by the building named above it, in the walk only.
@@ -51,7 +74,6 @@ const onPath = -0.016,
   onGravel = -0.011,
   onLawn = 0.012
 
-type Rect = [u0: number, u1: number, v0: number, v1: number]
 const lay = (k: Kit, ring: Vec2[], y: number, tint: string) => level(k, ring, y, tint)
 const rect = (u0: number, u1: number, v0: number, v1: number): Vec2[] => [
   [u0, v0],
@@ -92,10 +114,7 @@ export function garrodGrounds(k: Kit, { x, z, yaw }: Plan) {
       const { a, b, height } = span(id)
       rail(k, a, b, height)
     }
-    // The gate into the court stands open against the end of the wing.
-    const post: Vec2 = [-587.6, 478.02]
-    rail(k, post, [-588.9, 475.9], 1.7, false)
-    rail(k, [-583.75, 478.15], [-583.7, 475.7], 1.7, false)
+    for (const [a, b] of courtLeaves) rail(k, a, b, railHeight, false)
     // Rear yard between the library, the entrance and the older range.
     lay(
       k,
@@ -171,33 +190,9 @@ function court(k: Kit) {
   bed(k, rect(-68.7, -67.6, 23.2, 32.6), 'shade', 14)
   bed(k, rect(-69.4, -68.2, 39.2, 49.4), 'shade', 15)
 
-  const quarter = Math.PI / 2
-  slatBench(k, -44.3, 36.4, quarter)
-  slatBench(k, -35.5, 42.8, quarter, 3)
-  slatBench(k, -30.2, 39.2, 0, 2.2)
-  slatBench(k, -26, 44.9, 0, 3)
-  slatBench(k, -44, 47.3, 0)
-  // The café tables stand clear of the doors and the line along the front.
-  for (const [u, v] of [
-    [-41.5, 28.7],
-    [-38.4, 28.9],
-    [-35.3, 28.6],
-    [-32.2, 28.8],
-    [-38.2, 31.8],
-    [-35, 31.7],
-    [-31.8, 32],
-  ])
-    tableSet(k, u, v, Math.sin(u * 7) * 0.12)
-  for (const [u, v] of [
-    [-51.8, 29.5],
-    [-51.8, 39],
-    [-51.8, 48.6],
-    [-18.1, 36],
-    [-18.1, 47],
-    [-30, 56.6],
-    [-42, 56.6],
-  ])
-    pathLight(k, u, v)
+  for (const bench of courtBenches) slatBench(k, ...bench)
+  for (const table of cafeTables) tableSet(k, ...table)
+  for (const p of pathLights) pathLight(k, ...p)
 }
 
 // Between the long east front and the neighbouring building. The mapped
@@ -213,32 +208,17 @@ function eastGarden(k: Kit) {
     [57.6, 67.25],
   ]
   wall.forEach(([a, b], i) => bed(k, rect(0.35, 1.5, a, b), 'shade', 30 + i, 0.7))
-  // Hedged gardens facing the neighbour. The outer two come further west.
-  const plots: Rect[] = [
-    [9.5, 15.5, 12.5, 22.8],
-    [4, 15.5, 24.8, 35.2],
-    [9.5, 15.5, 37.2, 47.5],
-    [7.7, 15.5, 49.6, 59.9],
-    [4, 15.5, 61.8, 67.2],
-  ]
   around(k, [0.1, 16.3, 5.7, 67.4], plots)
   for (const [i, plot] of plots.entries()) {
-    const [u0, u1, v0, v1] = plot
+    const [u0, , v0, v1] = plot
     lay(k, rect(...plot), onGravel, grass)
-    const d = 0.55,
-      e = d / 2
-    clipped(k, [u0 + e, v0], [u0 + e, v1], 1.25, d)
-    clipped(k, [u0 + d, v0 + e], [u1, v0 + e], 1.25, d)
-    clipped(k, [u0 + d, v1 - e], [u1, v1 - e], 1.25, d)
+    for (const [a, b] of plotHedges(plot)) hedge(k, a, b, plotHedge.h, plotHedge.d)
     bed(k, rect(u0 + 0.8, u0 + 2.2, v0 + 0.8, v1 - 0.8), 'rose', 40 + i)
   }
-  for (const [i, v] of [13.4, 38.2].entries())
-    stands(k, [8.6, v], [8.6, v + 6.4], 7, [[i + 1, (kit) => bicycle(kit, i ? '#30594e' : '#30485f', !i)]])
-  // Railings to the avenue, with both leaves of the gate folded back.
-  rail(k, [0.15, 5.6], [3.2, 5.6], 1.7)
-  rail(k, [6.2, 5.6], [16.1, 5.6], 1.7)
-  rail(k, [3.2, 5.7], [3.0, 7.1], 1.7, false)
-  rail(k, [6.2, 5.7], [6.4, 7.1], 1.7, false)
+  for (const [i, [line, count]] of gardenStands.entries())
+    stands(k, ...line, count, [[i + 1, (kit) => bicycle(kit, i ? '#30594e' : '#30485f', !i)]])
+  for (const [a, b] of avenueRails) rail(k, a, b, railHeight)
+  for (const [a, b] of avenueLeaves) rail(k, a, b, railHeight, false)
 }
 // Railings, a gate and a brick wall on Newnham Walk.
 // https://www.geograph.org.uk/photo/6671893 (11 November 2020)
@@ -270,24 +250,19 @@ function walkFront(k: Kit) {
   gardenWall(k, a, b, height, 0.23, garrodBrick, garrodBrick)
 }
 
-// Hedges use map metres in every other place. Here they share the frame.
-const clipped = (k: Kit, a: Vec2, b: Vec2, h: number, d: number) => hedge(k, a, b, h, d)
-
 // Setts run on past the corner to the hedge by the car park. Stone seats
 // line the edge of the terrace beneath the planes.
 function avenueTerrace(k: Kit) {
   lay(k, rect(0, 10.7, -7.75, 5.7), -0.036, setts)
-  for (const u of [-37.5, -32.4, -27.3, -19.8, -14.7, -4])
-    rigid(k, k.ground(u, -6.2), () => {
-      k.box(u, 0.18, -6.2, 1.25, 0.5, 0.5, granite)
-      k.box(u, 0.02, -6.2, 1.19, 0.08, 0.44, '#4b4d4e')
+  const { v, w, d } = stoneSeats
+  for (const u of stoneSeats.at)
+    rigid(k, k.ground(u, v), () => {
+      k.box(u, 0.18, v, w, 0.5, d, granite)
+      k.box(u, 0.02, v, w - 0.06, 0.08, d - 0.06, '#4b4d4e')
     })
-  for (const [a, b] of [
-    [-7.3, -3],
-    [-1, 5.2],
-  ])
-    hedge(k, [11.2, a], [11.2, b], 1.05, 0.85, laurel, 'grass:#8fae5e')
-  stands(k, [9.5, -6.9], [9.5, 1.2], 9, [
+  for (const [a, b] of laurels) hedge(k, a, b, laurelHedge.h, laurelHedge.d, laurel, 'grass:#8fae5e')
+  const [line, count] = terraceStands
+  stands(k, ...line, count, [
     [0, (kit) => bicycle(kit, '#853f33', false)],
     [2, (kit) => bicycle(kit, '#3f8f95', true)],
     [5, (kit) => bicycle(kit, '#a6a496', false)],
@@ -441,19 +416,7 @@ export function oldHallGrounds(k: Kit) {
       const { a, b, height } = span(id)
       hedge(k, a, b, height, depth)
     }
-    // Two groups of old yews that have grown together. They hide most of the
-    // two lower floors of the south part.
-    // https://newn.cam.ac.uk/about/architecture/the-champneys-buildings
-    yewClump(k, [
-      [-643.1, 503.3, 5.9, 2],
-      [-643.5, 505.9, 6.7, 2.3],
-      [-643.2, 508.6, 6, 2],
-    ])
-    yewClump(k, [
-      [-643.4, 512.2, 5.8, 1.9],
-      [-643.1, 514.5, 6.8, 2.1],
-      [-643.5, 517.2, 6.2, 2.2],
-    ])
+    for (const clump of yewClumps) yewClump(k, clump)
   })
 }
 
@@ -590,8 +553,7 @@ export function libraryGrounds(k: Kit) {
 /** Sidgwick Hall. The gravel walk, the pool garden and the front borders. */
 export function sidgwickGrounds(k: Kit) {
   grounds(k, () => {
-    const a: Vec2 = [-662.2, 457.2],
-      b: Vec2 = [-623.2, 459.9]
+    const [a, b] = sidgwickFront
     k.at(a[0], 0, a[1], yawOf(a, b), () => {
       // Lawn margin, then gravel as far as the mapped lawns.
       const w = length(a, b),
@@ -607,7 +569,8 @@ export function sidgwickGrounds(k: Kit) {
       ].entries())
         bed(k, rect(u0, u1, front, 1.45), i ? 'shade' : 'rose', 60 + i, 0.72)
       // A low hedge in place of the bed below the east gable.
-      hedge(k, [w - 7, 1.55], [w - 0.4, 1.55], 0.78, 0.85, laurel)
+      const g = gableHedge
+      hedge(k, [w - g.from, g.v], [w - g.to, g.v], g.h, g.d, laurel)
     })
     poolGarden(k)
   })
@@ -616,8 +579,7 @@ export function sidgwickGrounds(k: Kit) {
 // Pool and quartered beds south of the front steps. The mapped steps on
 // three sides give the size of the garden.
 function poolGarden(k: Kit) {
-  const o: Vec2 = [-644.9, 482.1]
-  k.at(o[0], 0, o[1], yawOf([-662.2, 457.2], [-623.2, 459.9]), () => {
+  k.at(pool[0], 0, pool[1], yawOf(...sidgwickFront), () => {
     // A broad stone rim runs round the mapped pool. A ledge of wet stone
     // inside it covers the ground between the rim and the angular outline.
     const rx = 2.32,
@@ -710,6 +672,6 @@ function poolGarden(k: Kit) {
       })
     })
     // Seats look across the pool from both ends of the cross path.
-    for (const s of [-1, 1]) slatBench(k, s < 0 ? -8.6 : 8.9, 2.9 * s, Math.PI / 2, 1.8)
+    for (const bench of poolBenches) slatBench(k, ...bench)
   })
 }

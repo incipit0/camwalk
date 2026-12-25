@@ -22,7 +22,7 @@ import {
   type Wall,
 } from '../regional/newnhamGarrod'
 import { garrodGrounds } from '../regional/newnhamGrounds'
-import { yawOf } from '../streetPlan'
+import { garrodCorner, garrodTurn } from '../regional/newnhamPlan'
 import type { BuildingDetail } from './types'
 
 // Dorothy Garrod Building, Newnham College, by Walters & Cohen, completed
@@ -35,9 +35,8 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/5942767
 // https://www.geograph.org.uk/photo/5943037
 // https://www.geograph.org.uk/photo/7109777
-const corner: Vec2 = [-551.4, 413]
 // Metres east (u, negative here) and south (v) of the north-east corner.
-export const garrodPlan = plan(corner, yawOf([-595.4, 411.2], corner))
+export const garrodPlan = plan(garrodCorner, garrodTurn)
 export const garrodRing: Vec2[] = [
   [-56.25, 2.29],
   [-56.32, 10.3],
