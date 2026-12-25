@@ -128,6 +128,9 @@ add('leaf', drummerSide.at(gardenDoor.to - 0.05, 0.2), drummerSide.at(gardenDoor
 for (const line of [axis([500.6, -98.4], [519.6, -93.4]), axis([519.6, -93.4], [532.8, -87.3])])
   bays('brick', line, 0, line.length, 2.55)
 
+// The real wall runs on past the next garden building. Finish on a pier here.
+add('brickPier', [532.7, -87.35], [533.15, -87.14], 2.8)
+
 // Old rubble wall between the Queen’s Building and the garden. Its gateway
 // stands opposite the passage through the building.
 export const queensLine = axis(gardenCorner, [463, -41.3])
