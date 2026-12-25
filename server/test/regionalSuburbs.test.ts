@@ -408,7 +408,7 @@ test('Doors and windows stay inside their walls and each home opens at the groun
     if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
       assert.equal(
         doors,
-        p.options.passage ? 2 : 1,
+        (p.options.doorStyle === 'none' ? 0 : 1) + (p.options.passage ? 1 : 0),
         p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
       )
     const [x, z] = toWorld(p.frame, [p.door, -0.3])
@@ -558,7 +558,7 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
       const [a, b] = [toWorld(p.frame, item.a), toWorld(p.frame, item.b)]
       const run = Math.hypot(a[0] - b[0], a[1] - b[1])
       assert.ok(Math.abs(Math.abs(area(solid.points)) - run * item.thick) < 1e-6, solid.id)
-      for (let d = 0.1; d < run; d += 0.4) {
+      for (let d = 0.1; d < run - 1e-6; d += 0.4) {
         const at: Vec2 = [a[0] + ((b[0] - a[0]) * d) / run, a[1] + ((b[1] - a[1]) * d) / run]
         assert.ok(inside(at, solid.points), solid.id)
         assert.ok(!streetClear(...at, 0.2), solid.id)

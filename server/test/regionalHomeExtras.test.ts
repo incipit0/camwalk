@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { paintGarden } from '../../client/src/three/regional/homeGarden'
-import { homeSolids, planHomes, toWorld } from '../../client/src/three/regional/homePlan'
+import { homeSolids, planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
 import type { HomeChange, HomeType } from '../../client/src/three/regional/homeTypes'
 import { openings } from '../../client/src/three/regional/suburbanHome'
 import { nearest, occupies } from '../../client/src/three/streetPlan'
@@ -89,7 +89,7 @@ test('A named fence stands where the street file puts it, solid and in its own c
     ...change,
     fences: [
       ['fence', [0.1, 8], [0.1, 14], 1.7, '#694a3e'],
-      ['wall', [1, 14], [5, 14]],
+      ['wall', [1, 14], [5, 14], 1.8, '#8c4d3a'],
     ],
   })
   const added = home.garden!.items.slice(usual.garden!.items.length)
@@ -117,9 +117,45 @@ test('A named fence stands where the street file puts it, solid and in its own c
   k.tri = (_a, _b, _c, tint) => void boards.add(String(tint))
   paintGarden(k, home)
   assert.ok(boards.has('#694a3e'))
+  assert.ok(boards.has('#8c4d3a'), 'coping of the wall')
   assert.throws(
     () =>
       plan('w173047012', 'estateRow', { ...change, fences: [['fence', [0, 8], [0, 9], 1, '#69' as never]] }),
     /w173047012.*fence colour/
   )
+})
+
+test('A door round the corner leaves the front closed and gets a path of its own', () => {
+  const [home] = plan('w173047002', 'estateRow', {
+    edge: 0,
+    doorStyle: 'none',
+    door: -0.8,
+    garden: 'open',
+    drive: 'none',
+    lower: [],
+    walls: { left: { door: 0.7 } },
+  })
+  const kinds = (face: string) =>
+    openings(home, home.main, home.main.edges.find((e) => e.face === face)!).map((o) => o.kind)
+  assert.ok(!kinds('front').includes('door'))
+  assert.ok(kinds('left').includes('door'))
+  const [path] = home.garden!.paving
+  const back = Math.max(...path.map((q) => q[1]))
+  assert.ok(Math.abs(back - (0.3 * home.depth + 0.6)) < 1e-6, String(back))
+  assert.ok(path.every(([u]) => u < 0))
+})
+
+test('A garage in the line of a garden edge takes the place of the hedge', () => {
+  const change: HomeChange = { edge: 0, garden: 'hedge', drive: 'none' }
+  const edge = (home: HomePlan) =>
+    home.garden!.items.filter(({ a, b }) => Math.abs(a[1] - b[1]) < 0.1 && a[1] < 0)
+  const [usual] = plan('w173047002', 'estateRow', change)
+  const line = edge(usual)[0].a[1]
+  const [home] = plan('w173047002', 'estateRow', {
+    ...change,
+    add: [{ at: [3.8, 5.9, line - 0.5, line + 3], wing: { eaves: 2.35, garage: true } }],
+  })
+  assert.ok(edge(usual).some((i) => i.b[0] > 4))
+  assert.ok(edge(home).every((i) => i.b[0] <= 3.8 + 1e-6 || i.a[0] >= 5.9 - 1e-6))
+  assert.ok(edge(home).every(({ a, b }) => b[0] - a[0] > 1 - 1e-6 || b[0] <= 2.5))
 })

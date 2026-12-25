@@ -97,7 +97,15 @@ export type Porch =
   | 'glazed'
   /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
-export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
+export type DoorStyle =
+  | 'panel'
+  | 'half'
+  | 'fan'
+  | 'tall'
+  | 'plank'
+  | 'garage'
+  /** No door in the front wall. The way in is at the side, off a passage or in a front extension. */
+  | 'none'
 export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
 
 export type HomeOptions = {
@@ -194,7 +202,7 @@ export type HomeOptions = {
   bins?: boolean
   /**
    * Boundaries anywhere around the home, 1.8 m high unless named. Both ends are in metres from the
-   * front left corner. The colour is for boards.
+   * front left corner. The colour is for boards and for the coping of a wall.
    */
   fences?: [
     kind: 'hedge' | 'fence' | 'picket' | 'wall' | 'rail',

@@ -1153,6 +1153,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
           ? 'none'
           : drive
     const path: Vec2 = [door - pathHalf, door + pathHalf]
+    // Where the door is named beyond a corner, the path runs on to the one in that end wall.
+    const { left: west, right: east } = options.walls ?? {}
+    const round = door < 0 && west?.door ? 1 - west.door : door > wide ? east?.door : undefined
     if (kind === 'side') {
       const outer = free ? right - 0.12 : left + 0.12
       const car = free ? outer - 2.7 : outer + 2.7
@@ -1168,7 +1171,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       const from = Math.max(left + 0.15, Math.min(door - 1.2, right - 3.15))
       gates.push([from, Math.min(right - 0.15, from + 3)])
     } else gates.push(path)
-    for (const g of gates) pave(...g)
+    for (const g of gates) pave(...g, round && g === path ? round * depth + 0.6 : undefined)
     if (verge)
       for (const { at, wing } of options.add ?? [])
         if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
@@ -1203,11 +1206,30 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       }
     }
     if (edging && deep > 0.75) {
+      // A garage in front of the house stands in this line. Short ends beside it are left out.
+      const inLine = (options.add ?? [])
+        .filter(({ at: [l, r, front, back] }) => {
+          const v = -line((l + r) / 2)
+          return front < v && v < back
+        })
+        .sort((a, b) => a.at[0] - b.at[0])
+      const edge = (from: number, to: number) => {
+        let least: number | undefined
+        for (const {
+          at: [l, r],
+        } of inLine) {
+          if (l > to || r < from) continue
+          least = 1
+          if (l > from) add(edging, [from, -line(from)], [l, -line(l)], least)
+          from = r
+        }
+        if (to > from) add(edging, [from, -line(from)], [to, -line(to)], least)
+      }
       const stops = gates.slice().sort((a, b) => a[0] - b[0])
       let from = left + 0.05
       for (const [g0, g1] of [...stops, [right - 0.05, right] as Vec2]) {
         const to = Math.min(g0, right - 0.05)
-        if (to > from) add(edging, [from, -line(from)], [to, -line(to)])
+        if (to > from) edge(from, to)
         from = Math.max(from, g1)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
@@ -1221,7 +1243,9 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         if (t && beside[1].next) continue
         const u = t ? right - half : left + half
         if (gates.some(([g0, g1]) => u > g0 - half && u < g1 + half)) continue
-        add(divider, [u, -line(u) + thickness[edging] / 2 + 0.02], [u, stop(u)], 0.8)
+        const beyond = inLine.find(({ at: [l, r] }) => l < u + half && r > u - half)
+        const front = beyond ? beyond.at[3] : -line(u) + thickness[edging] / 2
+        add(divider, [u, front + 0.02], [u, stop(u)], 0.8)
       }
     }
     // One boarded gate across the whole passage, level with the house which
@@ -1326,7 +1350,7 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
   const walls = gridOf(wallSegments(), near)
   join(plans, walls)
   for (const p of plans)
-    if (p.options.porch !== 'passage' && p.options.doorStyle !== 'garage')
+    if (p.options.porch !== 'passage' && !/garage|none/.test(p.options.doorStyle ?? ''))
       for (const { centre, wide, storeys } of frontBays(p))
         if (storeys !== 'upper' && Math.abs(p.door - centre) < wide / 2 + 0.4)
           throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')

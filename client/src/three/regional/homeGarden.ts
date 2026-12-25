@@ -52,7 +52,7 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }
       const { gardenWall: named } = paint
       const pale = named ? named.startsWith('gault') : (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
       const brick = named ? coat(named).tint : pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
-      const cap = seed % 2 ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a'
+      const cap = colour ?? (seed % 2 ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a')
       k.box(0, (height - 0.12) / 2, 0, long, height + 0.02, thick - 0.03, brick)
       k.box(0, height - 0.03, 0, long, 0.06, thick, cap)
       if (long > 1.2)
