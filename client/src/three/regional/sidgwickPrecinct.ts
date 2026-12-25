@@ -26,6 +26,33 @@ import {
   yewHedge,
   type Species,
 } from './sidgwickPlanting'
+import {
+  across,
+  benches,
+  bins,
+  bollards,
+  directories,
+  down,
+  gardenBed,
+  gardenWall,
+  gate,
+  gateGuards,
+  gateSpan,
+  hedges,
+  hoopRows,
+  kerb,
+  lamps,
+  pits,
+  postRow,
+  rings,
+  screen,
+  staked,
+  trees,
+  turn,
+  wallSize,
+  type Item,
+  type Tree,
+} from './sidgwickPlan'
 
 // The paved precinct between the north Sidgwick Site faculties, mapped as
 // w132558199. It is one level field of grey slabs with granite setts round
@@ -44,7 +71,6 @@ import {
 // https://commons.wikimedia.org/wiki/File:English_Faculty_building,_9_West_Road,_Cambridge.jpg
 // 10 July 2007, the car park west of the Faculty of English:
 // https://www.geograph.org.uk/photo/557765
-type Item = [x: number, z: number]
 export const slabs = 'flags:#c2c4bf'
 const setts = 'setts:#85898e',
   lawn = 'grass:#78a556',
@@ -63,21 +89,6 @@ const english = outline('w26378099'),
   history = outline('w38006429')
 
 export type Surface = { ring: Vec2[]; holes?: Vec2[][]; y: number; finish: string }
-
-// Back edge of the raised West Road pavement, on the south side.
-const kerb = (x: number, back = 0): Vec2 => {
-  const [[a, b], [c, d]] =
-    x < -592.75
-      ? [
-          [-645.81, 139.43],
-          [-592.75, 134.7],
-        ]
-      : [
-          [-592.75, 134.7],
-          [-554.5, 131.68],
-        ]
-  return [x, b + ((x - a) / (c - a)) * (d - b) + 7.64 + back]
-}
 
 /** Slabs from West Road to the Raised Faculty Building. */
 export const field: Surface = {
@@ -159,13 +170,6 @@ export const field: Surface = {
   ],
 }
 
-// Cut the corners of the mapped bed twice, for the curve of its seat wall.
-const soften = (ring: Vec2[]): Vec2[] =>
-  ring.flatMap((a, i) => {
-    const b = ring[(i + 1) % ring.length]
-    return [0.25, 0.75].map((t): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-  })
-export const gardenBed = soften(soften(region.grass.find((f) => f.id === 'w148605332')!.points))
 // A flush pale kerb divides the slabs from the lawn.
 const lawnEdge: Vec2[] = [
   [-565, 216.7],
@@ -215,16 +219,6 @@ export const eastGround: Surface[] = [
     ],
   },
 ]
-const pits: Item[] = [
-  [-583.9, 147.7],
-  [-577.9, 147],
-  [-583.1, 155.6],
-  [-577, 154.9],
-]
-// The faculties stand about 6.4 degrees off the map grid.
-const turn = 0.1123,
-  across: Vec2 = [Math.cos(turn), -Math.sin(turn)],
-  down: Vec2 = [Math.sin(turn), Math.cos(turn)]
 const square = ([x, z]: Item, s: number): Vec2[] =>
   [
     [-s, -s],
@@ -239,13 +233,6 @@ export const oakBed: Vec2[] = [
   [-587.4, 193.2],
   [-588.5, 182.2],
   [-599.6, 183.4],
-]
-export const ginkgos: Item[] = [
-  [-620, 200.6],
-  [-613, 199.8],
-  [-605.7, 199],
-  [-598.5, 198.3],
-  [-591.3, 197.6],
 ]
 const courtBed: Vec2[] = [
   [-629.8, 161.7],
@@ -372,66 +359,7 @@ function strip(a: Vec2, b: Vec2, wide: number): Vec2[] {
   ]
 }
 
-type Planting = [x: number, z: number, kind: Species, scale: number]
-export const trees: Record<'english' | 'richard', Planting[]> = {
-  english: [
-    [-590.6, 186.6, holmOak, 1],
-    ...ginkgos.map(([x, z], i): Planting => [x, z, ginkgo, [0.95, 0.88, 1, 1.06, 0.92][i]]),
-    ...[-598.6, -604.8, -611, -617.2, -623.4, -629.6].map((x, i): Planting => {
-      const [, z] = kerb(x, 0.78)
-      return [x, z, upright, [1.04, 0.9, 1, 0.94, 1.02, 0.96][i]]
-    }),
-  ],
-  richard: [
-    ...pits.map(([x, z], i): Planting => [x, z, court, [1, 0.92, 0.95, 1.04][i]]),
-    ...[-585.4, -579.5].map((x, i): Planting => [x, kerb(x, 0.8)[1], upright, [0.94, 0.86][i]]),
-    [-577.4, 216.6, sapling, 1],
-    [-556.8, 189.3, pine, 1],
-    [-556.9, 198.3, pine, 0.88],
-    [-553, 193.6, pine, 0.94],
-    [-557.4, 215.9, court, 1.1],
-    [-547.6, 214.4, pine, 0.8],
-  ],
-}
-
-// Grey lamps and bollards, grouped by the faculty that paints them.
-export const lamps = {
-  history: [
-    [-622.9, 267.8],
-    [-606.4, 267.3],
-    [-589.2, 203.7],
-    [-584.7, 233.6],
-    [-583.6, 251.5],
-    [-624.4, 210.4],
-  ],
-  divinity: [
-    [-652.2, 220.6],
-    [-645.4, 217.5],
-    [-633.4, 243.5],
-    [-631.6, 258.5],
-  ],
-  english: [
-    [-628.6, 184.2],
-    [-606.2, 201],
-    [-593.4, 180.4],
-  ],
-  richard: [
-    [-586.2, 151.7],
-    [-575.2, 145],
-    [-585.3, 161.5],
-    [-560.2, 206.2],
-  ],
-} satisfies Record<string, Item[]>
-// Two groups stop vehicles entering from the car park. The footways pass
-// through the wide gap between them.
-export const bollards: Item[] = [
-  [-645, 204],
-  [-642.6, 203.7],
-  [-640.2, 203.5],
-  [-631.6, 202.4],
-  [-629.2, 202.2],
-]
-export const gate: Item[] = [-594.8, -593.75, -589.35, -588.3].map((x): Item => kerb(x, 0.35))
+const species: Record<Tree[2], Species> = { court, ginkgo, holmOak, pine, sapling, upright }
 
 /** Slabs, stands and signs around the History Faculty. */
 export function historyGrounds(k: Kit) {
@@ -439,29 +367,10 @@ export function historyGrounds(k: Kit) {
   for (const p of lamps.history) lampPost(k, ...p)
   for (const p of bollards) bollard(k, ...p)
   // The south-west cycle court and the row of posts below the ramp.
-  hoops(k, [-619.29, 256.65], [-618.44, 264.2], 5, [1, 2, 0, 1, 1])
-  hoops(k, [-616.7, 256.35], [-615.86, 263.9], 5, [0, 1, 1, 0, 2])
-  postStands(k, [-627.5, 213.8], [-626.1, 226.2], 8, [0, 1, 0, 0, 1, 0, 1, 0])
-  directory(k, -619.6, 268, turn)
-  directory(k, -594.4, 204.8, turn)
+  for (const row of hoopRows.history) hoops(k, ...row)
+  postStands(k, ...postRow)
+  for (const p of directories) directory(k, ...p, turn)
 }
-
-// Three-loop stands by the entrance. Cmglee’s September 2018 view shows them
-// in a line from the door past the west mast. Vysotsky’s July 2014 view shows
-// more on the east side. Their number and spacing are estimates.
-// https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_University_Faculty_of_Divinity.jpg
-// https://commons.wikimedia.org/wiki/File:Divinity_Faculty%2C_Cambridge_university.jpg
-export const rings: [x: number, z: number, yaw: number, bicycle?: boolean][] = [
-  [-640.6, 223.9, 0.3],
-  [-638.9, 225.4, 0.1, true],
-  [-639.7, 227.4, 0.2],
-  [-646.3, 225.4, 0.7],
-  [-647.5, 224.8, 0.6, true],
-  [-648.6, 224.1, 0.7],
-  [-649.8, 223.5, 0.8],
-  [-650.9, 222.9, 0.6, true],
-  [-652.1, 222.3, 0.7],
-]
 
 /** Cycle stands by the entrance and the garden gateway south of Divinity. */
 export function divinityGrounds(k: Kit) {
@@ -479,33 +388,17 @@ export function divinityGrounds(k: Kit) {
   )
   for (const p of lamps.divinity) lampPost(k, ...p)
   for (const p of rings) ringStand(k, ...p)
-  bin(k, -638.6, 230.6)
-  hoops(k, [-657, 221.9], [-653.4, 221.5], 4, [1, 1, 0, 2])
+  bin(k, ...bins.divinity)
+  for (const row of hoopRows.divinity) hoops(k, ...row)
   gateway(k)
 }
-
-// A brown brick wall runs south from the corner of the low range, along the
-// mapped edge of the garden beyond. Its square gateway stands beside the
-// building. In both photographs the wall is level with the upper lights of
-// the range, about 2.9 m above the paving. The gateway looks about 1.5 m
-// wide. It is drawn 2 m wide so that the mapped footpath passes through. The
-// south end of the wall was not seen.
-// 2017, from the north-east: https://manchesterhistory.net/architecture/2000/divinity.html
-// 28 May 2006, with ivy over the southern part:
-// https://commons.wikimedia.org/wiki/File:New_faculty_of_Divinity_%28160284887%29.jpg
-export const gardenWall: [Vec2, Vec2] = [
-  [-634, 268.1],
-  [-632.9, 276.8],
-]
-export const gateSpan = [0.9, 2.9]
 
 function gateway(k: Kit) {
   const [a, b] = gardenWall,
     [near, far] = gateSpan
   const end = length(a, b),
-    top = 2.87,
-    head = 2.25,
-    deep = 0.34
+    { top, deep } = wallSize,
+    head = 2.25
   const brown = 'stock:#957d6d',
     dark = 'enamel:#30353a'
   // Seen from the precinct, the building is on the right.
@@ -521,8 +414,8 @@ function gateway(k: Kit) {
       k.box(-(end + 0.04) / 2, top + 0.05, 0, end + 0.04, 0.1, deep + 0.03, 'stock:#7c695d')
       k.box(-1.95, head + 0.4, deep / 2 + 0.04, 0.13, 0.22, 0.08, 'matte:#c9cdca')
       // Dark steel guards stand against both sides of the gateway.
-      for (const s of [near - 0.42, far + 0.42]) {
-        const z = deep / 2 + 0.2
+      for (const s of gateGuards.at) {
+        const z = gateGuards.out
         for (const d of [-0.17, 0.17]) k.rod(-s + d, -0.1, z, -s + d, 1.12, z, 0.028, dark, 8)
         k.rod(-s - 0.17, 1.12, z, -s + 0.17, 1.12, z, 0.028, dark, 8)
       }
@@ -557,29 +450,11 @@ function wallIvy(k: Kit, from: number, to: number, top: number, face: number) {
 /** Hedge, trees, court garden and stands around the Faculty of English. */
 export function englishGrounds(k: Kit) {
   terrain(k, () => englishGround.forEach((s) => lay(k, s)))
-  yewHedge(k, kerb(-632.6, 0.78), kerb(-596.4, 0.78), 1.02, 1.15)
-  for (const [x, z, kind, scale] of trees.english) tree(k, x, z, kind, scale)
-  // Bicycles stand in one long row under the ginkgos.
-  for (let i = 0; i < 4; i++) {
-    const [a, b] = [ginkgos[i], ginkgos[i + 1]],
-      d = length(a, b),
-      at = (s: number): Vec2 => [a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d]
-    hoops(
-      k,
-      at(0.95),
-      at(d - 0.95),
-      6,
-      [
-        [1, 2, 1, 0, 2, 1],
-        [2, 1, 1, 2, 0, 1],
-        [1, 1, 2, 1, 2, 0],
-        [2, 1, 0, 1, 1, 2],
-      ][i]
-    )
-  }
-  hoops(k, [-629.05, 187.4], [-628.6, 191.2], 5, [0])
+  yewHedge(k, ...hedges.english)
+  for (const [x, z, kind, scale] of trees.english) tree(k, x, z, species[kind], scale)
+  for (const row of hoopRows.english) hoops(k, ...row)
   for (const p of lamps.english) lampPost(k, ...p)
-  bin(k, -593.6, 178.6)
+  bin(k, ...bins.english)
   // Low planting under the north edge of the oak and in the court.
   bed(
     k,
@@ -600,8 +475,7 @@ export function englishGrounds(k: Kit) {
 // architects' photograph shows its beam and sill from inside.
 // https://www.alliesandmorrison.com/projects/faculty-of-english
 function courtScreen(k: Kit) {
-  const a: Vec2 = [-631.35, 161.25],
-    b: Vec2 = [-626.45, 178.8]
+  const [a, b] = screen
   const w = length(a, b),
     pale = 'matte:#d6d0c8'
   k.at(a[0], 0, a[1], yawOf(b, a) + Math.PI, () =>
@@ -624,20 +498,12 @@ function courtScreen(k: Kit) {
 export function richardGrounds(k: Kit) {
   terrain(k, () => eastGround.forEach((s) => lay(k, s)))
   for (const p of gate) gatePost(k, ...p)
-  yewHedge(k, kerb(-587.2, 0.8), kerb(-575.4, 0.8), 0.98, 1.15)
-  for (const [x, z, kind, scale] of trees.richard) tree(k, x, z, kind, scale, kind === court && z < 160)
-  hoops(k, [-585.9, 145.2], [-577.6, 144.35], 9, [2, 1, 2, 1, 1, 0, 2, 1, 1])
-  hoops(k, [-581, 197.2], [-581, 197.21], 1, [0])
-  hoops(k, [-580.8, 202.5], [-580.8, 202.51], 1, [1])
-  // Racks against the east boundary of the service court.
-  hoops(k, [-555.2, 157.6], [-554.4, 164.4], 7, [1, 0, 1, 0, 0, 1, 0])
-  hoops(k, [-553.9, 169], [-553.1, 175.8], 7, [0, 1, 0, 1, 1, 0, 0])
-  for (const [x, z] of pits) {
-    const s = z < 150 ? 1.55 : -1.55
-    bench(k, x + s * down[0], z + s * down[1], turn)
-  }
+  yewHedge(k, ...hedges.richard)
+  for (const p of trees.richard) tree(k, p[0], p[1], species[p[2]], p[3], staked(p))
+  for (const row of hoopRows.richard) hoops(k, ...row)
+  for (const p of benches) bench(k, ...p, turn)
   for (const p of lamps.richard) lampPost(k, ...p)
-  bin(k, -574.6, 151.4)
+  bin(k, ...bins.richard)
   terrain(k, () => {
     for (let i = 1; i < lawnEdge.length; i++) {
       const [a, b] = [lawnEdge[i - 1], lawnEdge[i]]

@@ -2,6 +2,7 @@ import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { rigid, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { girths } from './sidgwickPlan'
 
 // Trees, clipped yew and low planting for the courts of the Sidgwick Site.
 // Leaves are cards cut from the shared photographed twig. Every plant stands
@@ -62,7 +63,7 @@ export const ginkgo: Species = {
   size: 0.42,
   tints: ['#eef2a0', '#dfe892', '#f8f6b4', '#cfdd86'],
   bark: 'matte:#8b8272',
-  girth: 0.1,
+  girth: girths.ginkgo,
   limbs: { count: 19, rise: 0.3 },
 }
 /** Round-headed grey-green trees in the entrance court. */
@@ -75,7 +76,7 @@ export const court: Species = {
   size: 0.6,
   tints: ['#c3d6b4', '#d2dfc2', '#adc6a0', '#dde2bd'],
   bark: 'matte:#7a7264',
-  girth: 0.075,
+  girth: girths.court,
 }
 /** Narrow street trees standing in the West Road hedge. */
 export const upright: Species = {
@@ -87,7 +88,7 @@ export const upright: Species = {
   size: 0.66,
   tints: ['#cfe093', '#bcd284', '#dfe8a4', '#a9c274'],
   bark: 'matte:#6d6659',
-  girth: 0.12,
+  girth: girths.upright,
 }
 /** The protected holm oak: a broad dark dome with little clear stem. */
 export const holmOak: Species = {
@@ -99,7 +100,7 @@ export const holmOak: Species = {
   size: 0.8,
   tints: ['#8fa984', '#7f9b76', '#a3b892', '#728d69'],
   bark: 'matte:#4c463e',
-  girth: 0.34,
+  girth: girths.holmOak,
   core: 'grass:#43573a',
 }
 /**
@@ -115,7 +116,7 @@ export const pine: Species = {
   size: 0.66,
   tints: ['#86a37e', '#769472', '#97b18c', '#6a8765'],
   bark: 'matte:#7c5c45',
-  girth: 0.2,
+  girth: girths.pine,
   limbs: { count: 26, rise: 0.22, pad: 'grass:#56704e' },
 }
 /** A first-year tree with a thin head. */
@@ -126,7 +127,7 @@ export const sapling: Species = {
   radius: 0.85,
   leaves: 110,
   size: 0.4,
-  girth: 0.03,
+  girth: girths.sapling,
 }
 
 export function tree(k: Kit, x: number, z: number, kind: Species, scale = 1, staked = false) {

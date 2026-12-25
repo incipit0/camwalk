@@ -21,6 +21,7 @@ import {
 } from '../regional/seeleyGlazing'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
+import { historyOrigin as origin, historyTurn as turn, tiledBank } from '../regional/sidgwickPlan'
 import { historyGrounds } from '../regional/sidgwickPrecinct'
 
 // History Faculty and Seeley Library, James Stirling, 1964–8. Six glazed
@@ -39,8 +40,6 @@ import { historyGrounds } from '../regional/sidgwickPrecinct'
 // north-west corner. Roof levels follow the 2022 surface survey. The mapped
 // outline misses five metres at that corner, so the upper floors sail over
 // open ground there and every ground storey wall stays inside the outline.
-const origin: Vec2 = [-626.4, 232.9],
-  turn = 0.11233
 const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
 const toMap = ([u, v]: Vec2): Vec2 => [origin[0] + u * cos + v * sin, origin[1] - u * sin + v * cos]
 const toPlan = ([x, z]: Vec2): Vec2 => [
@@ -1008,9 +1007,8 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
  */
 function bank(k: Kit, y: number) {
   const slab = 'flags:#a3a5a4'
-  const crest = y + 1.3,
-    run = 3
-  const [W, C, N, S] = [32.4, 35.6, -8.7, 3.7]
+  const { W, C, N, S, run } = tiledBank
+  const crest = y + tiledBank.rise
   const pitch = Math.atan2(crest - y, run),
     length = Math.hypot(crest - y, run)
   const a: Point = [W, crest, N],

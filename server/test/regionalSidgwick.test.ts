@@ -20,13 +20,12 @@ import {
   englishGround,
   englishGrounds,
   field,
-  gardenWall,
-  gateSpan,
   historyGrounds,
   lay,
   richardGrounds,
   type Surface,
 } from '../../client/src/three/regional/sidgwickPrecinct'
+import { gardenWall, gateSpan } from '../../client/src/three/regional/sidgwickPlan'
 import { nearest, occupies, streetClear } from '../../client/src/three/streetPlan'
 
 const models = [history, english, divinity, richard, pendlebury, villa]
