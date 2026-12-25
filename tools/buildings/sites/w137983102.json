@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Low garden store",
+      "address": "Rear of Northampton Street, Cambridge",
+      "source": "https://www.openstreetmap.org/way/137983102",
+      "windows": "No photograph found identifies this outline. The 2019 surface shows a plain structure about 2 m high."
+    }
+  ],
+  "issues": [
+    "The use, boards, two pairs of doors and felt roof are inferred from the low survey height. The earlier generic building stood three storeys high. It has no public name."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "St Peter’s Church",
+      "address": "Church of St Peter, Castle Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/3166237",
+      "windows": "Views from 2012 to 2016 show the Norman south doorway, blocked niche, three-light east window, louvred bell openings, two-light west window and spire lights. https://www.geograph.org.uk/photo/4828901 https://www.geograph.org.uk/photo/5342346 https://www.geograph.org.uk/photo/5342360 https://www.geograph.org.uk/photo/2199646 https://cambridge2000.com/cambridge2000/html/0002/P2260174.html https://britishlistedbuildings.co.uk/101331919-church-of-st-peter-cambridge-castle-ward"
+    }
+  ],
+  "issues": [
+    "The nave ridge, eaves and parapet follow the 2019 surface. The survey misses the tip of the spire, so its height is scaled from photographs. The blocked north doorway follows the list description. The leaves on the capitals and the tracery are simplified. The walls are coursed field stones, clunch and flint in wide mortar. A scanned flint wall stands in for them, so single stones do not match.",
+    "The churchyard wall, stone posts, bench and nameplates follow photographs of 2014 to 2020. The line and height of the wall, the south end beside the steps and the yews are estimates. https://www.geograph.org.uk/photo/6958080 https://www.geograph.org.uk/photo/3969306 https://www.geograph.org.uk/photo/5905378",
+    "The three large trees follow views of December 2016, October 2020 and April 2024. Their positions come from bearings in the two 2020 views and are good to about two metres. Heights, spreads and the names copper beech, maple and sycamore are estimates. https://www.geograph.org.uk/photo/6949911 https://www.geograph.org.uk/photo/7797445 https://www.geograph.org.uk/photo/5342374",
+    "The photographs show the churchyard about a metre above the pavement, held up by the wall. The shared ground has no such step, so the model shows it level with the street."
+  ]
+}

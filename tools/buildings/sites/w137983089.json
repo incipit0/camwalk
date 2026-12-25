@@ -1,0 +1,34 @@
+{
+  "frontages": [
+    {
+      "name": "1 Northampton Street with 13 and 14 Magdalene Street",
+      "address": "1 Northampton Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101331873-1-northampton-street-see-details-for-further-address-information-cambridge-castle-ward",
+      "windows": "The list entry records a late 16th-century plastered frame, jettied over both streets, with a later attic and mansard. Photographs from 2008, 2013 and 2017 show the gable, high ridge, blue joinery and small-paned shopfronts. https://www.geograph.org.uk/photo/818878 https://www.geograph.org.uk/photo/3324720 https://www.geograph.org.uk/photo/5377273"
+    },
+    {
+      "name": "Cory House, east house and link",
+      "address": "2 to 6 Northampton Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101126151-cory-house-cambridge-castle-ward",
+      "windows": "Two 16th-century houses have an early 18th-century building between them. The square view from July 2020 fixes the windows, dormers, pilastered door and tall shared stack. https://www.geograph.org.uk/photo/6539411 https://www.british-history.ac.uk/rchme/cambs/pp319-358"
+    },
+    {
+      "name": "15 and 16 Magdalene Street",
+      "address": "15 and 16 Magdalene Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101347915-15-15a-15b-and-16-magdalene-street-cambridge-castle-ward",
+      "windows": "One jettied range has three gabled dormers, brown-red joinery, posts and lamps between the shopfronts. The colours follow views from 2014 and 2015. https://www.geograph.org.uk/photo/3969023 https://www.geograph.org.uk/photo/4357728"
+    },
+    {
+      "name": "17 Magdalene Street",
+      "address": "17 Magdalene Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101126158-17-and-18-magdalene-street-cambridge-castle-ward",
+      "windows": "Early 19th-century brick, three storeys and two windows wide, with a band and parapet. It is painted light blue in every dated view found from 2008 to 2015 and in a view of 3 October 2020. https://www.geograph.org.uk/photo/783915 https://www.geograph.org.uk/photo/4357728 https://www.geograph.org.uk/photo/6939675"
+    }
+  ],
+  "issues": [
+    "One surveyed outline holds several houses. The party lines follow steps in the 2019 LiDAR surface and proportions in the photographs, to about 0.7 m. Eaves, ridges, window sizes and rear openings are estimates.",
+    "No photograph of the college yard behind the row was found. The rear walls, low kitchens and wings follow the surveyed outline with plain estimated openings.",
+    "Shop contents are illustrative and no occupier is named. Paint colours are from photographs up to October 2020 and may have changed."
+  ],
+  "lastVerified": "2026-12-25"
+}

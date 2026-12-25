@@ -81,7 +81,6 @@ test('The Abbey porch, Polar niche, Battcock entrance and screened Judge wall us
   assert.ok(battcock.thresholds === 1 && battcock.finishes.has('glass') && battcock.finishes.has('metal'))
   const judge = street('w39640956', 19)
   assert.ok(judge.thresholds === 0 && judge.finishes.has('glass') && judge.finishes.has('stone'))
-  assert.equal(street('w127812958', 6).thresholds, 0)
   assert.equal(street('w92878394', 12).thresholds, 0)
 })
 
