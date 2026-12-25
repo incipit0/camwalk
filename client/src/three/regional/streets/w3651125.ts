@@ -9,8 +9,8 @@ import type { StreetStudy } from '../streetStudies'
 // September 2018, an entrance). Flat fronts with tall and small windows stand
 // forward of recessed stairs, each with a door under a flat canopy and a strip
 // of glass above it. The survey of 2022 gives the flat roof at 7.9 m.
-// The number of stairs follows from the lengths in the photographs, which fill
-// the outline exactly. The depth of the recesses and the back are estimates.
+// Three stairs with these widths are an estimate from the rhythm of the
+// photographs, as are the depth of the recesses and the whole back.
 // The fronts stand 1.1 m outside the outline, since a recess cannot cut into it.
 const small: Window[] = [[0.5, 1.25, 2]],
   end: Window[] = [[0.46, 1.2, 2]]
