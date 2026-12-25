@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "North Court, Emmanuel College",
+      "address": "Emmanuel College, Emmanuel Street and Drummer Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101332196-north-court-emmanuel-college-cambridge",
+      "windows": "Listed Grade II (1332196), by Leonard Stokes, 1910–14. Mullioned leaded lights stand in tall recessed ashlar panels between bands of thin-coursed rough stone, below white dormers with swan-neck pediments. Seven canted staircase towers have hooded doors. West range in 2003 and 2007: https://cambridge2000.com/cambridge2000/html/2003/P41111167.html https://www.geograph.org.uk/photo/634080. North range in 2007: https://www.geograph.org.uk/photo/634079. The street wing has two oriels under small gables, photographed by N Chadwick in 2015, 2016 and 2023: https://www.geograph.org.uk/photo/4390217 https://www.geograph.org.uk/photo/5337125 https://www.geograph.org.uk/photo/7818482. South-west hip and stacks in 2015: https://www.geograph.org.uk/photo/4681803 https://www.geograph.org.uk/photo/4813096"
+    }
+  ],
+  "issues": [
+    "No photograph was found of the rear of the west range, the north side of the north range or the north-west wing. Their windows, strings, pipes and coped gables are plain estimates on the surveyed plan. No rear doors are shown.",
+    "The north range is modelled with two storeys and an attic, one storey less than the west range. The 2007 photograph shows a single row of upper windows under its parapet, and the surface survey puts its ridge about 3 m lower.",
+    "Ridges follow the 2022 surface. Storey levels, parapets, stack tops and window positions are scaled from photographs and are estimates within about 0.3 m. The towers are drawn about 0.5 m wider at the foot than the mapped outline, as photographed.",
+    "The inner corner of the court, the ground-floor windows of the south-west gable and the exact pattern of the setts and flags are estimates. The cycle hoops stand in for the varied racks of 2003 and 2007. Staircase letters are left out.",
+    "The adjoining gatehouse range w161131040, the boundary walls and the railings in front of the Drummer Street gable are not modelled here."
+  ],
+  "lastVerified": "2026-12-25"
+}
