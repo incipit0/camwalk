@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { climber } from '../regional/newnhamPlanting'
+import { vineryTerraces } from '../regional/vineryTerraces'
 import {
   alongEdge,
   box,
@@ -162,8 +163,13 @@ function street(k: Kit, place: Place) {
 
 function rest(k: Kit, place: Place) {
   const paint = () => flat(white)
-  // South end of the yard and of the low range.
-  wall(k, place, [length, 0], [length, yard[0]], { paint, top: wallTop })
+  // South end of the yard and of the low range. The mapped outline stands more
+  // than a metre in front of Vinery House here, so the black plinth turns the
+  // corner with the wall. Geograph 6923023 and the 2022 survey show one straight
+  // line of walls. See the site record.
+  wall(k, place, [length, 0], [length, yard[0]], { paint, top: wallTop }, (_, foot) =>
+    k.box(0.72, (foot + 0.4) / 2, 0.012, 1.5, 0.4 - foot, 0.03, '#2b2b2d')
+  )
   wall(k, place, [length, yard[0]], [length, deep], { paint, top: wallTop })
   k.box(length - 0.11, wallTop + 0.02, -deep / 2, 0.28, 0.05, deep, '#dcd8cb')
   wall(k, place, [9.1, yard[0]], [9.1, deep], {
@@ -265,6 +271,7 @@ const house: BuildingDetail = {
         )
       }
     })
+    if (place.inStreet) vineryTerraces(k)
     return true
   },
 }

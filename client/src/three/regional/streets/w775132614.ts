@@ -79,13 +79,6 @@ const loft: Wing = {
 // No windows of its own.
 const blank = { front: {}, left: {}, right: {}, rear: {} }
 const cladding: Wing = { eaves: 8.7, wall: 'board:#5a5e62', walls: blank }
-// Fence panel of dark grey boards.
-const panel = (tone: `#${string}`): Wing => ({
-  eaves: 1.9,
-  wall: `board:${tone}`,
-  cover: 'felt:#4a4c51',
-  walls: { front: {}, rear: {} },
-})
 
 export default {
   // Cars fill most of the west kerb in photograph 6923023 and stand here and
@@ -234,7 +227,7 @@ export default {
         ],
       ],
     },
-    // Garages south of 51 behind a tall grey fence, which the map lacks.
+    // Garages south of 51. The tall grey fence in front of them is in vineryRoadside.ts.
     {
       type: 'garage',
       edge: 0,
@@ -248,18 +241,6 @@ export default {
             ridge: 3.9,
             trim: '#4a4c51',
             gutter: '#4a4c51',
-            add: [
-              { at: [-8.5, -6.67, -5.21, -5.13], wing: panel('#5c6067') },
-              { at: [-6.67, -4.84, -5.25, -5.17], wing: panel('#575b61') },
-              { at: [-4.84, -3.01, -5.21, -5.13], wing: panel('#60646b') },
-              { at: [-3.01, -1.18, -5.25, -5.17], wing: panel('#60646b') },
-              { at: [-1.18, 0.65, -5.21, -5.13], wing: panel('#595d64') },
-              { at: [0.65, 2.48, -5.25, -5.17], wing: panel('#5c6067') },
-              { at: [2.48, 4.31, -5.21, -5.13], wing: panel('#5c6067') },
-              { at: [4.31, 6.14, -5.25, -5.17], wing: panel('#575b61') },
-              { at: [6.14, 7.97, -5.21, -5.13], wing: panel('#60646b') },
-              { at: [7.97, 8.95, -5.25, -5.17], wing: panel('#60646b') },
-            ],
           },
         ],
         ['w1504731645', 'C', { eaves: 4.5, ridge: 6, floors: 2, upperWindows: [[0.5, 1.1, 2]] }],
@@ -455,6 +436,9 @@ export default {
             edge: [8, 11],
             main: [-0.3, 10.25],
             door: 5,
+            // This front bends away from that of 70 by two degrees. A ridge an inch higher keeps
+            // the two roofs apart, so that both have level eaves.
+            ridge: 8.325,
             roof: 'gable',
             bay: false,
             loft: ['light', 'box'],
@@ -624,9 +608,10 @@ export default {
             paving: 'block',
             bins: true,
             add: [
+              // Its front with the parapet and the timber doors is in vineryTerraces.ts.
               {
-                at: [-2.8, 0, 0.5, 6],
-                wing: { eaves: 2.6, garage: true, wall: 'brick:#93543f', paint: '#7d553b' },
+                at: [-2.8, 0, 0.76, 6],
+                wing: { eaves: 2.55, wall: 'brick:#93543f', walls: { front: {}, left: {} } },
               },
             ],
           },
@@ -720,8 +705,10 @@ export default {
       homes: [
         ['w968252341', 'L', { road: 'w1512541785', stack: 'none' }],
         ['w968252342', 'L'],
-        ['w968252344', 'L'],
-        ['w988132340', 'R', { edge: 3, stack: 'none' }],
+        ['w968252344', 'L', { garden: 'none' }],
+        // The garages stand against most of the north wall. The front door towards the
+        // court fills the rest of it and is in vineryTerraces.ts. This side is the garden.
+        ['w988132340', 'R', { edge: 3, stack: 'none', garden: 'none' }],
       ],
     },
     {

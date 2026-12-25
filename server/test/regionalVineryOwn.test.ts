@@ -46,12 +46,13 @@ test('Crossing roofs close every valley and never lie over each other', () => {
 const buildings = [
   { detail: almshouses, tiles: 'plain:#634a3f', ridge: 4.93, signs: [] },
   { detail: corner, tiles: 'slate:#696c71', ridge: 8.7, signs: ['ST PHILIP’S ROAD'] },
-  { detail: davison, tiles: 'concrete:#5a4538', ridge: 10.05, signs: [] },
-  { detail: slide, tiles: 'plain:#55483f', ridge: 5.5, signs: [] },
+  // These two also draw the street around them.
+  { detail: davison, tiles: 'concrete:#5a4538', ridge: 10.05, signs: [], street: ['SEYMOUR STREET'] },
+  { detail: slide, tiles: 'plain:#55483f', ridge: 5.5, signs: [], street: ['MILL ROAD', 'SUEZ ROAD'] },
 ]
 
 test('The four buildings by Vinery Road keep their surveyed ridges and sound geometry', () => {
-  for (const { detail, tiles, ridge, signs } of buildings) {
+  for (const { detail, tiles, ridge, signs, street = [] } of buildings) {
     const site = region.buildings.find(({ id }) => id === detail.id)!
     const [x, z] = detail.view
     assert.ok(streetClear(x, z, 0.45), detail.name)
@@ -83,7 +84,7 @@ test('The four buildings by Vinery Road keep their surveyed ridges and sound geo
       }
       assert.equal(detail.mass!(k, site), true)
       assert.ok(Math.abs(top - ridge) < 0.06, `${detail.name}: ${top}`)
-      assert.deepEqual(lettering, signs)
+      assert.deepEqual(lettering, scope === 'district' ? [...signs, ...street] : signs)
     }
     // Lawns, paving and the court belong to the street only.
     assert.equal(ground.building, 0, detail.name)

@@ -10,7 +10,14 @@ import house from '../../client/src/three/blocks/w132854414'
 import foundry from '../../client/src/three/blocks/w905010882'
 import { Kit } from '../../client/src/three/kit'
 import { toWorld } from '../../client/src/three/regional/homePlan'
-import { almshouses as edges, millVineryEdges } from '../../client/src/three/regional/millVineryEdges'
+import {
+  almshouses as edges,
+  frameOf,
+  millVineryEdges,
+  roadside,
+  terracePiers,
+  vineryRoad,
+} from '../../client/src/three/regional/millVineryEdges'
 import { regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 test('Walls and lobbies outside the mapped outlines stop a walker and never close a mapped path', () => {
@@ -53,5 +60,40 @@ test('The gate of Waters Almshouses stands open and every model keeps its route'
     const [x, z] = m.view
     const route = walkingRoute(destinations.parade, [x, z])
     assert.ok(route.length && distance(route.at(-1)!, [x, z]) < 1.5, m.name)
+  }
+})
+
+test('The corner gardens of 318 and 334 Mill Road leave the side pavements open', () => {
+  for (const [a, b] of [
+    [
+      [2348.1, 805.5],
+      [2347.3, 807.9],
+    ],
+    [
+      [2301.5, 791.7],
+      [2301, 793.3],
+    ],
+  ])
+    for (let t = 0; t <= 1; t += 0.1) {
+      const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+      assert.ok(streetClear(x, z, 0.33), `${x} ${z}`)
+    }
+})
+
+test('The wall, the trees and the posts of Vinery Road stand behind or beside an open pavement', () => {
+  const frame = frameOf(vineryRoad, roadside.front)
+  // A person fits on both pavements and down the middle, also at the build-out.
+  for (let u = -12; u < 75; u += 0.2)
+    for (const v of [-3.69, 0, 3.69]) {
+      const [x, z] = toWorld(frame, [u, v])
+      if (streetClear(x, z, 0.33, true)) assert.ok(streetClear(x, z, 0.33), `${u} ${v}`)
+    }
+  // The wall and the fence close the front between 62 and 34.
+  for (let u = roadside.wall.u[0]; u < roadside.boards[0].u[1]; u += 0.1)
+    assert.ok(!streetClear(...toWorld(frame, [u, 4.97]), 0.05), String(u))
+  assert.equal(terracePiers.length, 12)
+  for (const { plan, at } of terracePiers) {
+    assert.ok(!streetClear(...toWorld(plan.frame, at), 0.05))
+    for (const [g0, g1] of plan.garden!.gates) assert.ok(at[0] < g0 || at[0] > g1, plan.id)
   }
 })

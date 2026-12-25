@@ -3,6 +3,7 @@ import { terrain, type Kit } from '../kit'
 import type { Hole } from '../regional/homeFronts'
 import { davison as edges } from '../regional/millVineryEdges'
 import { slatBench } from '../regional/newnhamPlanting'
+import { vineryRoadside } from '../regional/vineryRoadside'
 import {
   alongEdge,
   box,
@@ -945,6 +946,8 @@ const davison: BuildingDetail = {
       roofWork(k)
       if (place.inStreet) terrain(k, () => court(k))
     })
+    // The wall and the trees towards Vinery Road, with the pavement beside them.
+    if (place.inStreet) vineryRoadside(k)
     return true
   },
 }
