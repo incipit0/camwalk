@@ -52,5 +52,5 @@ test('Each tree is drawn once, with its stretch of the road, and stays light', (
   }
   for (const f of region.roads) for (let i = 1; i < f.points.length; i++) paintVerge(k, f.id, i - 1)
   assert.deepEqual(stems.sort(), vergeTrees.map((t) => t.at.join()).sort())
-  assert.ok(count / vergeTrees.length < 2500, 'each has ' + count / vergeTrees.length)
+  assert.ok(count / vergeTrees.length < 2800, 'each has ' + count / vergeTrees.length)
 })

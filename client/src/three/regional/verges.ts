@@ -5,7 +5,7 @@ import { broadTree } from './castleEndTrees'
 import { studies } from './streetStudies'
 
 // Limes on the verges of a road beyond the walk, named in its street file. They
-// are only seen from a distance, so a crown is a few hundred large sprays.
+// are only seen from a distance, so a crown is some 600 sprays of leaves.
 // Walkers cannot reach the trunks. Trees inside the walk belong to the map,
 // where navigation knows them as well.
 const planted = new Map([...studies].flatMap(([id, { trees }]) => (trees ? [[id, trees] as const] : [])))
@@ -35,8 +35,9 @@ export function paintVerge(k: Kit, way: string, segment: number) {
         girth: 0.09 + h * 0.013,
         tints: lime,
         bark: '#5d5347',
-        limbs: 10,
-        sprays: 36,
-        size: 0.55 + h * 0.065,
+        limbs: 17,
+        sprays: 34,
+        size: 0.4 + h * 0.038,
+        tight: 0.75,
       })
 }
