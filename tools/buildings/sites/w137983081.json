@@ -1,0 +1,40 @@
+{
+  "frontages": [
+    {
+      "name": "25–25A Magdalene Street",
+      "address": "25–25A Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:25_Magdalene_Street,_Cambridge.jpg",
+      "windows": "Photographed on 14 August 2022. Double-jettied timber front with two canted bays, two sashes above, a pair of boarded carriageway doors and one central shop door."
+    },
+    {
+      "name": "24 Magdalene Street",
+      "address": "24 Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:24_Magdalene_Street,_Cambridge.jpg",
+      "windows": "Photographed on 14 August 2022. Yellow painted brick, three storeys behind a parapet, two sashes on each upper floor. https://historicengland.org.uk/listing/the-list/list-entry/1347908"
+    },
+    {
+      "name": "23 Magdalene Street",
+      "address": "23 Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:23_Magdalene_Street,_Cambridge.jpg",
+      "windows": "Photographed on 14 August 2022. Pink render under one front gable with red joinery, a wide first-floor casement and a five-light attic casement. https://historicengland.org.uk/listing/the-list/list-entry/1126159"
+    },
+    {
+      "name": "21–22 Magdalene Street",
+      "address": "21–22 Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:21-22_Magdalene_Street,_Cambridge.jpg",
+      "windows": "Photographed on 14 August 2022. Long tiled roof, pale render, blue joinery and one blocked window. https://historicengland.org.uk/listing/the-list/list-entry/1331874"
+    },
+    {
+      "name": "Benson Court timber range",
+      "address": "Benson Court, Magdalene College, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Benson_Court_Magdalene.jpg",
+      "windows": "The south-east side is jettied on curved brackets with close studding and one gabled dormer. https://www.geograph.org.uk/photo/5679743 https://www.geograph.org.uk/photo/5342307 https://www.geograph.org.uk/photo/6480679"
+    }
+  ],
+  "issues": [
+    "The mapped street line is one to two metres behind the real one. The jetties and bays lean over the pavement above head height, with no collision of their own.",
+    "Plot widths, eaves and ridge heights are estimated from the plan and photographs. LiDAR gives a single average of 6.8 m and 10.1 m for the five houses.",
+    "The yard sides of the street houses, their doors and windows, the chimney positions and the south-west gable of the timber range are estimates.",
+    "Tenants were last evidenced in August 2022. Fascias show street numbers only, and the window displays are generic."
+  ]
+}
