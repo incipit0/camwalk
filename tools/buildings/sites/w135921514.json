@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Centenary Building, garden front",
+      "address": "Hughes Hall, Wollaston Road, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0002/P21913870.html",
+      "windows": "The 19 February 2004 view shows red-orange brick, seven bays of zinc-framed windows in grey-blue boxes, a bay of balconies, a glazed top storey and a frosted glass link."
+    },
+    {
+      "name": "Roofs and west side",
+      "source": "https://www.feildenfowles.co.uk/projects/hughes-hall/",
+      "windows": "An undated aerial view shows the raised brick stair core with small square windows, dark glazing on both sides of it and a strip of windows under the main roof."
+    }
+  ],
+  "issues": [
+    "Window sizes on the west side and both ends are estimates.",
+    "The depth of the glazed link along the path is an estimate. It ends at the wall of the Margaret Wileman Building."
+  ],
+  "lastVerified": "2026-12-25"
+}

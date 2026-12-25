@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Fenners Building, Hughes Hall",
+      "address": "Mortimer Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/1615929",
+      "windows": "Curved red brick on an open undercroft with a white band, rows of small square lights, tall slots and white glazed bays. The rendered stair tower has corner glazing and the college name. Views of 23 December 2008, 19 February 2009, 18 April 2009 and 27 June 2019."
+    },
+    {
+      "name": "Cricket front",
+      "source": "https://www.geograph.org.uk/photo/4824048",
+      "windows": "Four raised blocks, each over a white glazed bay of three floors, with pairs of white windows and steel balconies beside it. The dining hall has two glazed bands below a roof terrace. Views of 26 October 2004 and 12 February 2016."
+    }
+  ],
+  "issues": [
+    "Roof levels come from 1 m lidar. Window sizes and storey heights are scaled from photographs.",
+    "The west escape stair, the brick cores of the undercroft, the low store and the walled yard are simplified.",
+    "The arms on the tower are reduced to blue, white and red shapes."
+  ],
+  "lastVerified": "2026-12-25"
+}
