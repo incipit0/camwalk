@@ -135,10 +135,19 @@ test('Only streets which ask for tarmac lose their flags', () => {
   for (const id of ['w3733133', 'w4196808']) assert.ok(finishes(id).has(flags), id)
 })
 
+const behindVerges = ['w4076056', 'w4076061']
 test('Langham Road has a wider footway, and its gardens start behind it', () => {
   assert.equal(footWidth(langham), 2.5)
+  // The surveyed footways of Thornton Road and St Margaret's Road lie behind a verge.
+  assert.deepEqual(
+    [...profiles.keys()]
+      .filter((road) => !studies.get(road.id)?.footway && footWidth(road) > 2)
+      .map(({ id }) => id)
+      .sort(),
+    behindVerges
+  )
   for (const road of profiles.keys()) {
-    if (studies.get(road.id)?.footway) continue
+    if (studies.get(road.id)?.footway || behindVerges.includes(road.id)) continue
     const usual = /^(primary|secondary|tertiary)$/.test(road.tags.highway) ? 1.88 : localFootway
     assert.equal(footWidth(road), usual, road.id)
   }
