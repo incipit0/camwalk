@@ -95,8 +95,8 @@ export const holmOak: Species = {
   clear: 2.75,
   radius: 5.3,
   profile: (t) => Math.min(1, 0.76 + t * 1.5) * Math.sqrt(Math.max(0, 1 - t ** 2.1)),
-  leaves: 950,
-  size: 1.02,
+  leaves: 1500,
+  size: 0.8,
   tints: ['#8fa984', '#7f9b76', '#a3b892', '#728d69'],
   bark: 'matte:#4c463e',
   girth: 0.34,
@@ -145,8 +145,8 @@ export function tree(k: Kit, x: number, z: number, kind: Species, scale = 1, sta
       k.rod(...stem(stops[i - 1]), ...stem(stops[i]), thick(stops[i - 1]), kind.bark, i === 1 ? 9 : 6)
     k.cyl(x, 0.02, z, kind.girth * scale * 1.1, kind.girth * scale * 1.6, 0.24, kind.bark, 9)
     if (kind.core) {
-      k.ball(x, foot + crown * 0.4, z, radius * 0.74, crown * 0.42, radius * 0.74, kind.core)
-      k.ball(x + 0.5, foot + crown * 0.62, z - 0.4, radius * 0.55, crown * 0.3, radius * 0.55, kind.core)
+      k.ball(x, foot + crown * 0.4, z, radius * 0.62, crown * 0.36, radius * 0.62, kind.core)
+      k.ball(x + 0.5, foot + crown * 0.62, z - 0.4, radius * 0.48, crown * 0.26, radius * 0.48, kind.core)
     }
     if (kind.limbs) longLimbs(k, r, kind, kind.limbs, stem, thick, { h, foot, radius })
     else evenCrown(k, r, kind, stem, thick, { x, z, h, foot, radius, scale })
