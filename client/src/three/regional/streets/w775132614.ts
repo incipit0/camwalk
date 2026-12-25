@@ -1,47 +1,285 @@
 import type { Wing } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
-// Vinery Road from Mill Road to St Philip's Road, with 318 to 334 Mill Road
-// and the court of new houses north of the mosque garden.
+// Vinery Road from Romsey Road to Mill Road, with the courts and garages behind it.
 //
-// Measured: eaves, ridges, hipped ends, box dormers, chimneys and most rear
-// parts, from the Environment Agency 1 m height survey (2022 composite). That
-// flight is older than 18, 20 and the court. Their heights are read from
-// photographs, to about half a metre.
+// Eaves, ridges, hipped ends, rear wings, box dormers and stacks come from the
+// Environment Agency 1 m height survey (2022 composite). Its flight here dates
+// from 2019 or 2020. The new houses at 18 to 34 and the court behind them are
+// missing, so their heights are read from photographs, to about half a metre.
 //
 // Seen in photographs at https://www.geograph.org.uk/photo/<number>:
+//   62 to 69    8037795 (May 2025)
+//   51 to 65    7278213 (September 2022)
+//   70 and 72   4828398 (February 2016)
 //   1 to 37     6923023 (October 2020), 4805802 (November 2015)
-//   318 to 334  6927544, 6923022 (October 2020), 6938867 (August 2021)
 //   2 and 4     6944679 (August 2021)
 //   14 and 16   6972880 (September 2021), 6559907 (August 2020)
-//   18, 20      6793201, 6972880 (2021), 7086714 (February 2022)
+//   18 to 34    6793201, 6972880 (2021), 7086714 (February 2022)
+// and 61 to 65 at https://capturingcambridge.org/romsey/vinery-road/63-vinery-road/
+// (undated).
 //
-// Estimated: doors and brick tones of 29 to 37, everything but the massing of
-// 6 to 12, most of 320 to 332, the garage beside 12, the sides of the court
-// houses away from the road, and garden fronts out of those views.
+// Estimated: 28, the doors and brick tones of 29 to 47, everything but the
+// massing of 6 to 12, the garage beside 12, 1A Seymour Street, the sides of the
+// court houses away from the road, the sheds, and gardens out of those views.
 
+const plaster = 'render:#eceae3',
+  cream = 'render:#dfd6c0',
+  white = 'render:#e6e2d6'
 const red = 'brick:#8f5644'
-const white = 'render:#e6e2d6'
-const pale = 'gault:#dacaa4'
-const brown = 'gault:#8d7a62'
+// Old gault brick, darker on the shaded fronts of 55 to 65.
+const sooty = 'gault:#8d7f69',
+  stock = 'gault:#a89d80',
+  soft = 'gault:#a3927a',
+  soot = 'gault:#9c8f74',
+  brown = 'gault:#8d7a62',
+  pale = 'gault:#dacaa4'
+// New brick of 18 to 34 and the court.
 const buff = 'gault:#b5a27e'
-const soot = 'gault:#9c8f74'
+const slates = 'slate:#606267'
 const grey = '#a3a49d'
+
 // Two-storey outriggers in pairs, high at the party wall.
 const outrigger: Wing = [5.3, 6.6, 'shed']
-const behind = (left: number, right: number, wing: Wing = outrigger) => ({
-  add: [{ at: [left, right, 8.4, 11.6] as [number, number, number, number], wing }],
-})
+// Upper part of a loft room, above the brick wing it stands on.
+const loft: Wing = {
+  eaves: 7.9,
+  wall: 'tile:#5f463b',
+  walls: { rear: {}, left: {}, right: {} },
+}
 // No windows of its own.
 const blank = { front: {}, left: {}, right: {}, rear: {} }
-const cladding = {
-  eaves: 8.7,
-  wall: 'board:#5a5e62',
-  walls: blank,
-} as const
+const cladding: Wing = { eaves: 8.7, wall: 'board:#5a5e62', walls: blank }
+// Fence panel of dark grey boards.
+const panel = (tone: `#${string}`): Wing => ({
+  eaves: 1.9,
+  wall: `board:${tone}`,
+  cover: 'felt:#4a4c51',
+  walls: { front: {}, rear: {} },
+})
 
 export default {
   homes: [
+    // West side from the north. 67 and 69. Low roof and pinkish brick over a painted ground floor. The
+    // photograph shows the door of 67 at its south end.
+    {
+      type: 'lowSemi',
+      eaves: 5.4,
+      ridge: 7.1,
+      depth: 9,
+      wall: 'render:#e6e3bd',
+      upper: 'gault:#a99585',
+      sides: 'gault:#a99585',
+      split: 2.5,
+      cover: 'concrete:#4f4641',
+      overhang: 0.4,
+      rear: 2.7,
+      garden: 'wall',
+      drive: 'front',
+      homes: [
+        [
+          'w134016450',
+          'L',
+          { edge: 2, paint: '#e4e1bb', side: { eaves: 2.5, walls: { front: { door: 0.5 } } } },
+        ],
+        ['w430376565', 'R', { edge: 0 }],
+      ],
+    },
+    // 55 to 65. Doors in pairs, a stack over each party wall between the bays.
+    {
+      type: 'gaultBay',
+      eaves: 6,
+      ridge: 8.2,
+      depth: 7.45,
+      wall: sooty,
+      stackWall: sooty,
+      dentil: sooty,
+      cover: slates,
+      pots: 4,
+      bay: { top: 'parapet', lights: 2, base: plaster, paint: '#eceae3' },
+      rear: [5.2, 6.6, 'shed'],
+      homes: [
+        [
+          'w1504752004',
+          'L',
+          { edge: 0, paint: '#4f8296', loft: ['light', 'box'], bins: true, walls: { right: {} } },
+        ],
+        ['w1504752005', 'R', { edge: 2, paint: '#26384d', loft: ['light'], bins: true }],
+        [
+          'w1504752006',
+          'L',
+          {
+            edge: 0,
+            loft: ['light'],
+            bay: { base: cream, paint: '#dfd6c0' },
+            lintel: cream,
+            sill: '#dfd6c0',
+          },
+        ],
+        ['w1504752007', 'R', { edge: 2 }],
+        ['w1504752008', 'L', { edge: 0, bay: { base: cream, paint: '#dfd6c0' }, lintel: cream }],
+        [
+          'w1504752009',
+          'R',
+          {
+            edge: 4,
+            wall: stock,
+            dentil: stock,
+            rear: [
+              [1.9, [5.2, 6.6, 'shed']],
+              [9, 3.4],
+            ],
+          },
+        ],
+      ],
+    },
+    // 51 and 53. Two single sashes upstairs. Both lofts run on over the rear
+    // wings in a hung box at the level of the ridge.
+    {
+      type: 'gaultBay',
+      eaves: 6,
+      ridge: 8.2,
+      depth: 7.6,
+      wall: stock,
+      stackWall: stock,
+      dentil: stock,
+      cover: slates,
+      pots: 4,
+      bay: { top: 'parapet', lights: 2, base: cream, paint: '#d9ceb6' },
+      upperWindows: [
+        [0.22, 0.76, 1],
+        [0.7, 0.76, 1],
+      ],
+      loft: ['light', 'box'],
+      homes: [
+        [
+          'w1507376474',
+          'L',
+          {
+            edge: 0,
+            rear: 2.9,
+            add: [
+              {
+                at: [0, 2.7, 7.6, 11.3],
+                wing: { eaves: 5.3, walls: { rear: { lower: [[0.5, 1.5, 2]], upper: [[0.5, 1.1, 2]] } } },
+              },
+              { at: [0.08, 2.6, 7.6, 11.2], wing: loft },
+            ],
+            bay: { base: plaster, paint: '#eceae3' },
+          },
+        ],
+        [
+          'w134016449',
+          'R',
+          {
+            edge: 2,
+            rear: [
+              [3.7, 5.3],
+              [9, 2.7],
+            ],
+            add: [{ at: [1.1, 5.34, 7.6, 11.2], wing: loft }],
+            walls: { left: {} },
+          },
+        ],
+      ],
+    },
+    // Garages south of 51 behind a tall grey fence, which the map lacks.
+    {
+      type: 'garage',
+      edge: 0,
+      cover: 'concrete:#45413f',
+      homes: [
+        [
+          'w1504731644',
+          'C',
+          {
+            eaves: 2.9,
+            ridge: 3.9,
+            trim: '#4a4c51',
+            gutter: '#4a4c51',
+            add: [
+              { at: [-8.5, -6.67, -5.21, -5.13], wing: panel('#5c6067') },
+              { at: [-6.67, -4.84, -5.25, -5.17], wing: panel('#575b61') },
+              { at: [-4.84, -3.01, -5.21, -5.13], wing: panel('#60646b') },
+              { at: [-3.01, -1.18, -5.25, -5.17], wing: panel('#60646b') },
+              { at: [-1.18, 0.65, -5.21, -5.13], wing: panel('#595d64') },
+              { at: [0.65, 2.48, -5.25, -5.17], wing: panel('#5c6067') },
+              { at: [2.48, 4.31, -5.21, -5.13], wing: panel('#5c6067') },
+              { at: [4.31, 6.14, -5.25, -5.17], wing: panel('#575b61') },
+              { at: [6.14, 7.97, -5.21, -5.13], wing: panel('#60646b') },
+              { at: [7.97, 8.95, -5.25, -5.17], wing: panel('#60646b') },
+            ],
+          },
+        ],
+        ['w1504731645', 'C', { eaves: 4.5, ridge: 6, floors: 2, upperWindows: [[0.5, 1.1, 2]] }],
+      ],
+    },
+    // 39 to 47, the older end of the row which runs on to 29.
+    {
+      type: 'gaultBay',
+      eaves: 6,
+      ridge: 8.2,
+      depth: 7.5,
+      wall: soft,
+      dentil: soft,
+      lintel: 'render:#e6e2d6',
+      bay: { top: 'parapet', lights: 2, base: plaster, paint: '#e9e6dc' },
+      rear: [5.2, 6.3, 'shed'],
+      homes: [
+        [
+          'w926189508',
+          'R',
+          {
+            edge: 2,
+            depth: 8,
+            rear: [
+              [
+                5.4,
+                {
+                  eaves: 5,
+                  ridge: 6.1,
+                  roof: 'gable',
+                  walls: {
+                    right: {
+                      lower: [[0.5, 0.9, 1]],
+                      upper: [
+                        [0.3, 0.9, 1],
+                        [0.75, 0.9, 1],
+                      ],
+                    },
+                  },
+                },
+              ],
+              [
+                12,
+                {
+                  eaves: 2.6,
+                  ridge: 3.5,
+                  roof: 'gable',
+                  walls: { right: { lower: [[0.2, 0.9, 1]], door: 0.45 } },
+                },
+              ],
+            ],
+            walls: { right: { lower: [[0.35, 0.9, 1]], upper: [[0.35, 0.9, 1]] } },
+          },
+        ],
+        ['w1507376488', 'L', { edge: 0, depth: 8 }],
+        ['w1507376494', 'R', { edge: 2, loft: ['box'] }],
+        [
+          'w1507376489',
+          'L',
+          {
+            edge: 0,
+            loft: ['box'],
+            rear: [
+              [4.6, [5.2, 6.3, 'shed']],
+              [9, 2.9],
+            ],
+          },
+        ],
+        ['w1507376495', 'R', { edge: 2 }],
+      ],
+    },
     // 29 to 37. The row runs on to St Philip's Road under the same roof.
     {
       type: 'gaultBay',
@@ -141,39 +379,191 @@ export default {
         ],
       ],
     },
-    // 334 to 318 Mill Road, from Madras Road to Suez Road.
+    // East side from the north. 70 and 72 with 1A Seymour Street, which continued the pair to the corner
+    // after 2016. 72 is longer by one room to the north. Its bows are in the outline.
     {
-      type: 'gaultBay',
-      road: 'w143755556',
-      edge: 1,
-      eaves: 6,
+      type: 'quoinedSemi',
+      eaves: 5.8,
       ridge: 8.3,
-      depth: 8.4,
-      lintel: white,
-      porch: 'round',
+      depth: 7.6,
+      cover: 'plain:#66503f',
+      crest: '#a9553d',
+      wall: 'gault:#b6a985',
+      stackWall: 'gault:#b6a985',
+      bay: { shape: 'square', wide: 2.4, out: 0.5 },
+      hood: '#55585a',
+      gutter: '#3a3431',
+      garden: 'hedge',
+      drive: 'front',
       homes: [
         [
-          'w132815649',
-          'RLRLRLRLR',
+          'w430376578',
+          'C',
           {
-            each: {
-              0: { wall: 'gault:#c8b681', gutter: '#e8e7e2', walls: { left: {} }, ...behind(1.7, 5.09) },
-              1: { wall: 'render:#e4ddc8', ...behind(0, 3.4) },
-              2: { wall: 'render:#ddd3b8', ...behind(1.7, 5.09) },
-              3: { ...behind(0, 3.4) },
-              4: { ...behind(1.7, 5.09) },
-              5: { ...behind(0, 3.4) },
-              6: { ...behind(1.7, 5.09) },
-              7: { ...behind(0, 3.4) },
-              8: {
-                wall: 'gault:#847458',
-                sides: 'gault:#ab9b77',
-                paint: '#e9e8e2',
-                trim: '#45433f',
-                walls: { right: { lower: [[0.86, 0.5, 1]], upper: [[0.86, 0.5, 1]] } },
-                ...behind(1.6, 5.09, [5.2, 6.1, 'gable']),
+            // The front runs through the bows. Name the part which gives its line.
+            edge: [8, 11],
+            main: [-0.3, 10.25],
+            door: 5,
+            roof: 'gable',
+            bay: false,
+            loft: ['light', 'box'],
+            // The north room is an addition with plain corners.
+            quoins: 'gault:#b6a985',
+            front: { eaves: 2.5, glazed: true },
+            rear: [4.9, 6.2, 'hip'],
+            stack: 'none',
+            upperWindows: [
+              [0.25, 1.9, 3],
+              [0.71, 1.2, 2],
+              [1.17, 1.9, 3],
+            ],
+          },
+        ],
+        ['w133618251', 'R', { edge: 4, frame: '#5b4636', rear: [4.9, 6.9, 'shed'] }],
+        // No photograph shows it. The main door goes in the end wall by the address
+        // and the west door is an assumption. `R` puts the high side of the rear
+        // wing at the party wall.
+        [
+          'w484549828',
+          'R',
+          {
+            edge: 2,
+            doorStyle: 'half',
+            porch: 'none',
+            stack: 'none',
+            drive: 'none',
+            bay: false,
+            rear: [4.9, 6.9, 'shed'],
+            lower: [[0.62, 1.5, 3]],
+            upperWindows: [[0.5, 1.8, 3]],
+            walls: {
+              right: {
+                door: 0.52,
+                lower: [
+                  [0.22, 1.5, 3],
+                  [0.8, 1.2, 2],
+                ],
+                upper: [
+                  [0.22, 1.5, 3],
+                  [0.52, 0.6, 1],
+                  [0.8, 1.2, 2],
+                ],
               },
             },
+          },
+        ],
+      ],
+    },
+    // 62 to 68. Canted bays in pairs under dark tiled roofs, plain gables.
+    {
+      type: 'infill',
+      eaves: 5.6,
+      ridge: 8.4,
+      wall: 'gault:#cabe9e',
+      cover: 'concrete:#46464a',
+      hood: 'concrete:#414247',
+      gutter: '#3b3936',
+      bay: { shape: 'canted', storeys: 1, wide: 2.4, out: 0.6, top: 'hip', lights: 2 },
+      sill: '#6d5a48',
+      upperWindows: [
+        [0.2, 0.7, 1],
+        [0.7, 1.35, 2],
+      ],
+      garden: 'picket',
+      drive: 'none',
+      homes: [
+        [
+          'w134016447',
+          'RLRL',
+          {
+            edge: 2,
+            walls: { left: { lower: [[0.75, 1.05, 1]], upper: [[0.75, 1.05, 1]] } },
+          },
+        ],
+      ],
+    },
+    // 30 to 34, finished in 2021 after the survey. Heights are read from the
+    // photographs against the older houses beside them.
+    {
+      type: 'gaultBay',
+      edge: 2,
+      eaves: 5.4,
+      ridge: 9.2,
+      wall: buff,
+      sides: buff,
+      stackWall: buff,
+      cover: 'slate:#666a71',
+      crest: '#a24f3c',
+      frame: '#8c8e8a',
+      paint: '#868985',
+      sill: '#cdbf9f',
+      lintel: 'render:#cdbf9f',
+      gutter: '#2c2d2e',
+      pots: 2,
+      door: 1.95,
+      lower: [[0.12, 0.45, 1]],
+      upperWindows: [
+        [0.2, 0.8, 1],
+        [0.72, 1.7, 2],
+      ],
+      bay: {
+        top: 'parapet',
+        wide: 2.7,
+        out: 0.75,
+        lights: 2,
+        base: buff,
+        paint: '#cbbb96',
+      },
+      garden: 'rail',
+      drive: 'none',
+      paving: 'flags',
+      homes: [
+        ['w968252347', 'L'],
+        ['w968252345', 'R'],
+        ['w968252346', 'L'],
+      ],
+    },
+    // 20 and 18, built in 2021.
+    {
+      type: 'gaultBay',
+      edge: 2,
+      eaves: 5.6,
+      ridge: 9.6,
+      depth: 8,
+      overhang: 0.02,
+      cover: 'slate:#5d6269',
+      crest: '#a4523c',
+      wall: buff,
+      stackWall: buff,
+      pots: 1,
+      frame: grey,
+      paint: '#92958f',
+      trim: '#2b2d2f',
+      sill: '#d8cbb0',
+      lintel: 'render:#d8cbb0',
+      door: 2.25,
+      lower: [[0.12, 0.42, 1]],
+      upperWindows: [
+        [0.35, 0.85, 1],
+        [0.76, 1.95, 2],
+      ],
+      bay: { wide: 2.7, out: 0.7, top: 'parapet', paint: '#cdbd9c', base: buff },
+      garden: 'rail',
+      paving: 'flags',
+      bins: false,
+      homes: [
+        ['w968252349', 'R', { add: [{ at: [1.6, 5.1, 4.6, 7.5], wing: cladding }] }],
+        [
+          'w968252348',
+          'L',
+          {
+            walls: { right: {} },
+            drive: 'side',
+            add: [
+              { at: [1.6, 5.1, 4.6, 7.5], wing: cladding },
+              // Old garden wall towards 16.
+              { at: [8.92, 9.14, -6.9, 0.88], wing: { eaves: 1.1, wall: 'gault:#8d7d66', walls: blank } },
+            ],
           },
         ],
       ],
@@ -290,52 +680,28 @@ export default {
         ['w134016455', 'L', { edge: 3, pots: 3, add: [{ at: [0, 3.4, 7.3, 10.9], wing: [5.2, 6.3, 'shed'] }] }],
       ],
     },
-    // 20 and 18, built in 2021.
+    // The court behind 18 to 34. 28 ends a plainer row.
     {
       type: 'gaultBay',
+      road: 'w1512541785',
       edge: 2,
-      eaves: 5.6,
-      ridge: 9.6,
-      depth: 8,
-      overhang: 0.02,
+      eaves: 5.2,
+      ridge: 8.4,
+      wall: 'gault:#b5a27e',
       cover: 'slate:#5d6269',
-      crest: '#a4523c',
-      wall: buff,
-      stackWall: buff,
-      pots: 1,
-      frame: grey,
+      frame: '#a3a49d',
       paint: '#92958f',
       trim: '#2b2d2f',
       sill: '#d8cbb0',
       lintel: 'render:#d8cbb0',
-      door: 2.25,
-      lower: [[0.12, 0.42, 1]],
-      upperWindows: [
-        [0.35, 0.85, 1],
-        [0.76, 1.95, 2],
-      ],
-      bay: { wide: 2.7, out: 0.7, top: 'parapet', paint: '#cdbd9c', base: buff },
-      garden: 'rail',
-      paving: 'flags',
-      bins: false,
-      homes: [
-        ['w968252349', 'R', { add: [{ at: [1.6, 5.1, 4.6, 7.5], wing: cladding }] }],
-        [
-          'w968252348',
-          'L',
-          {
-            walls: { right: {} },
-            drive: 'side',
-            add: [
-              { at: [1.6, 5.1, 4.6, 7.5], wing: cladding },
-              // Old garden wall towards 16.
-              { at: [8.92, 9.14, -6.9, 0.88], wing: { eaves: 1.1, wall: 'gault:#8d7d66', walls: blank } },
-            ],
-          },
-        ],
-      ],
+      bay: false,
+      stack: 'none',
+      lower: [[0.68, 1.7, 2]],
+      garden: 'open',
+      paving: 'block',
+      homes: [['w968252341', 'L']],
     },
-    // The court behind them.
+    // 26, 24 and 22 in the same court.
     {
       type: 'gaultBay',
       road: 'w1512541786',
@@ -377,19 +743,29 @@ export default {
         ['w988132339', 'C', { main: [0, 2.6], side: [2.5, 4, 'gable'] }],
       ],
     },
-    // Substation of the mosque, a flat brick box on Mill Road.
+    // Garden sheds behind Romsey Road and Vinery Road. Two more, w1504752016 and
+    // w1504752017, are under 2.4 m wide, which the kit does not take.
     {
-      type: 'garage',
-      road: 'w143755556',
-      edge: 3,
-      eaves: 2.7,
-      ridge: 2.7,
-      overhang: 0.04,
-      wall: 'gault:#cbb78e',
-      trim: '#b9a680',
-      gutter: '#b9a680',
-      paint: '#232628',
-      homes: [['w753550217', 'C']],
+      type: 'shed',
+      edge: 1,
+      ridges: 'across',
+      homes: [
+        ['w1504752013', 'C', { eaves: 1.75, ridge: 1.95 }],
+        ['w1504752014', 'C', { eaves: 2.2, ridge: 3.1 }],
+        ['w1504752015', 'C', { eaves: 2, ridge: 2.2, depth: 2.05 }],
+        ['w1504752018', 'C', { eaves: 1.75, ridge: 1.95 }],
+        ['w1504752019', 'C', { eaves: 2.1, ridge: 2.1, depth: 2.05 }],
+      ],
+    },
+    {
+      type: 'shed',
+      edge: 0,
+      homes: [
+        ['w1504752020', 'C', { eaves: 2.3, ridge: 2.3 }],
+        ['w1504752034', 'C', { eaves: 1.9, ridge: 2.7 }],
+        ['w1504752035', 'C', { eaves: 2.8, ridge: 3.9, ridges: 'across' }],
+        ['w1507376487', 'C', { eaves: 2.2, ridge: 2.5 }],
+      ],
     },
   ],
 } satisfies StreetStudy
