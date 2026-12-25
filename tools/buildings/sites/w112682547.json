@@ -1,0 +1,30 @@
+{
+  "frontages": [
+    {
+      "name": "North Range of Old Court",
+      "address": "Selwyn College, Grange Road, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Selwyn_College_North_Range_(Geograph_7254892).jpg",
+      "windows": "Andrew Abbott’s view of 3 June 2022 shows the half-dormers of two, three, three and two lights, the stone dressings, creeper and C to F staircases. James Emmans’ view of 3 July 2016 shows the three central gables, battlemented recesses and stacks. A view of 1 July 2010 shows the taller garden wing with its lit gable. https://commons.wikimedia.org/wiki/File:Cambridge_-_Selwyn_College_-_geograph.org.uk_-_5030895.jpg https://commons.wikimedia.org/wiki/File:Selwyn_College_-_geograph.org.uk_-_7053300.jpg"
+    },
+    {
+      "name": "West gable towards Grange Road",
+      "source": "https://www.geograph.org.uk/photo/5011043",
+      "windows": "N Chadwick’s view of 30 April 2016 shows the cross-wing with two gabled dormers and the bridge to the Old Library."
+    },
+    {
+      "name": "Garden screen between F staircase and the Chapel",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1106253",
+      "windows": "David Iliff’s photograph of 22 July 2014 shows the stone piers with urns, spiked railings, scrolled standards and overthrow. https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff_(crop_gate,_railings).jpg"
+    }
+  ],
+  "issues": [
+    "The dial between the middle windows is the sundial designed by Frank King, cut by the Cardozo Kindersley Workshop and given by Jim Dickinson. Its lines and wording follow Fig. 1 of King’s paper of 20 March 2010 and its size was scaled from the brickwork there. The two inscriptions round the rim are not drawn. https://www.cl.cam.ac.uk/~fhk1/Sundials/Selwyn/Selwyn.pdf",
+    "Historic England lists the range (1125492) and dates it 1882 to 1889. The college history gives 1884 for C and D staircases and 1889 for E and F.",
+    "Sources differ on the garden screen. Historic England gives Blomfield, 1882 to 1889. The college history gives T. H. Lyon, 1932.",
+    "Heights follow the 2022 surface, window levels and stacks were scaled from the photographs. Stack positions are good to about a metre.",
+    "The garden side rests on one undated aerial and the 2023 college map, both used for reference only. Its smaller lights and rear door are partly estimated. No photograph of the east side of the F wing was found, so its regular paired lights and two roof gables are estimates.",
+    "The screen is missing from the survey. Its line follows the garden edge of the two mapped borders and its sizes were scaled from the photograph. One leaf of the gate is drawn open so that the mapped path stays clear.",
+    "The creeper follows its extent in June 2022, up to the second-floor sills with clear brick round the middle windows, dial and doors. It is drawn in full leaf all year. The west gable follows July 2016.",
+    "Solar panels on the 2023 college map are not drawn. The low wall and the arched gate at the west end follow the April 2016 view and their line and sizes are estimates."
+  ]
+}

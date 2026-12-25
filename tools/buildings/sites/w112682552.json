@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Master’s Lodge, Selwyn College",
+      "address": "Selwyn College, Grange Road, Cambridge CB3 9DQ",
+      "source": "https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff_(crop_Master%27s_Lodge).jpg",
+      "windows": "Sir Arthur Blomfield, 1883 to 1884. Grade II, list entry 1125494. David Iliff’s July 2014 panorama sets the court front, porch, dormers and stacks. Duncan Grey’s 2008 view shows the tall stair window and the five-light window beside the porch. N Chadwick’s 2017 and 2018 views from Sidgwick Avenue show the garden gable, dormers and strings of the north wing. https://www.geograph.org.uk/photo/980576 https://www.geograph.org.uk/photo/5529258 https://www.geograph.org.uk/photo/6433907 https://britishlistedbuildings.co.uk/101125494"
+    }
+  ],
+  "issues": [
+    "The main court wall is about 2 metres behind the mapped edge. The low corridor and the porch stand on that edge. The survey and the photograph disagree on the wall line by about 1.5 metres, so it is placed midway.",
+    "No photograph shows the lower garden side. Its windows, the glazing of the canted bay and the small east stack are estimates. The stack on the north wall follows the 2017 and 2018 views, which put it about 1.5 metres from the surveyed peak.",
+    "The carved shields over the porch door are left blank. Planting follows the 2014 panorama and may have changed."
+  ]
+}
