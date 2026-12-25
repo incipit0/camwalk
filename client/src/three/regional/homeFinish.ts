@@ -19,7 +19,7 @@ const scans: Record<string, Scan> = {
   // of the painted brick, turned and reduced to a fine grain. Pebbledash is the
   // flint wall at the size of gravel.
   render: { name: 'paintedStock', mean: [1, 1, 1], colour: '#e6e5d5', scale: 11, turn: 0.35 },
-  dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 5, turn: 0.4 },
+  dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 20, turn: 0.4 },
   // The top row of the scan is a ridge, so start below the first floor.
   tile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#8d4f3b', scale: 1, drop: 2.55 },
   board: { name: 'matte', mean: [1, 1, 1], colour: '#e8e6de', scale: 1 },
@@ -54,6 +54,9 @@ export function coat(finish: string): Coat {
   return result
 }
 
+/** Colour of a finish as the street file gives it. */
+export const colourOf = (finish: string) => finish.split(':')[1] ?? scans[finish].colour
+
 export type Point = [number, number, number]
 type UV = [number, number]
 /** Flat face from its lower left corner round to the upper left, seen from outside. */
@@ -66,7 +69,11 @@ export function face(
 ) {
   const [c, s] = [scale * Math.cos(turn), scale * Math.sin(turn)]
   const uv = coords.map(([u, v]): UV => [u * c - (v - drop) * s, u * s + (v - drop) * c])
-  const light = (i: number) => gain * (shade[i] ?? 1)
+  // A building drawn on its own keeps one shade per face. The export with
+  // material colours has nowhere to store a gradient.
+  const even = k.scope === 'building' && shade.length > 1
+  const mean = even ? shade.reduce((s, n) => s + n, 0) / shade.length : 1
+  const light = (i: number) => gain * (even ? mean : (shade[i] ?? 1))
   for (let i = 2; i < corners.length; i++)
     k.tri(
       corners[0],

@@ -1,12 +1,13 @@
 import * as T from 'three'
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { coat, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
+import { coat, colourOf, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
 import {
   area,
   clip,
   heightAt,
   roofHeight,
+  frontBays,
   toWorld,
   type Block,
   type Edge,
@@ -59,7 +60,9 @@ export function overhangs(plan: HomePlan, block: Block): Vec2[] {
         ? [s / 2 + 0.002, e / 2 + 0.002]
         : [Math.max(0.02, s / 2), Math.max(0.02, e / 2)]
     }
-    if (wing && edge.covers.some((c) => !c.joined && c.to - c.from > 0.4)) return even(0)
+    // Only a part as high as this one takes the place of its eaves.
+    const eaves = block.wing?.eaves ?? plan.eaves
+    if (wing && edge.covers.some((c) => !c.joined && c.to - c.from > 0.4 && c.top > eaves - 0.3)) return even(0)
     if (!level(block.planes, edge)) return even(0.09)
     if (edge.covers.some((c) => c.joined && c.to - c.from > 0.4)) return even(0.04)
     return even(wing ? Math.min(0.17, overhang) : overhang)
@@ -198,12 +201,14 @@ export function creases(parts: Slope[]) {
   return [...lines.values()].filter(({ p, q }) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 0.05)
 }
 
-// The top row of the scan is a ridge. Start again below it.
+// The top row of the scan is a ridge. Start again below it. Multiply only: see
+// the note at the arches in homeFronts.ts.
 const courses = 2.79
 export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: string, lift = 0) {
-  const paint = coat(cover)
   const [a, b] = plane
   const steep = Math.hypot(a, b)
+  // The flat top over a deep plan is sheeted, whatever covers the slopes.
+  const paint = coat(steep < 0.02 && !cover.startsWith('felt') ? 'felt' : cover)
   const point = (p: Vec2): Point => [p[0], heightAt(plane, p) + lift, -p[1]]
   if (steep < 0.02 || cover.startsWith('felt')) {
     face(k, ring.map(point), paint, ring)
@@ -220,7 +225,7 @@ export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: str
   }
   const start = plan.eaves - 1.3 * climb
   const up = (p: Vec2) => (heightAt(plane, p) - start) / climb
-  const band = courses / paint.scale
+  const band = (1 / paint.scale) * courses
   const heights = ring.map(up)
   const [low, top] = [Math.min(...heights), Math.max(...heights)]
   for (let n = Math.floor(low / band); n * band < top - 1e-4; n++) {
@@ -278,7 +283,7 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   if (!flatRoof && !wing?.glazed) {
     const kind = cover.split(':')[0]
     const crest =
-      options.crest ?? (kind === 'plain' ? '#7d4c3b' : kind === 'slate' ? '#5e5f62' : coatHex(cover))
+      options.crest ?? (kind === 'plain' ? '#7d4c3b' : kind === 'slate' ? '#5e5f62' : colourOf(cover))
     for (const { p, q } of creases(parts)) {
       const radius = far ? 0.12 : 0.1
       k.rod(p[0], p[1] + 0.025, p[2], q[0], q[1] + 0.025, q[2], radius, crest, far ? 4 : 6)
@@ -305,6 +310,21 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
                 ]
               )
             : [[0, length] as Vec2]
+        // A small gable over a bay breaks the gutter.
+        if (block === plan.main && edge.face === 'front')
+          for (const bay of frontBays(plan)) {
+            if (bay.top !== 'gable' || bay.storeys !== 2) continue
+            const half = bay.wide / 2 + 0.06 + gabletOut
+            const [l, r] = [bay.centre - half - p[0], bay.centre + half - p[0]]
+            runs.splice(
+              0,
+              runs.length,
+              ...runs.flatMap(([a, b]): Vec2[] => [
+                [a, Math.min(b, l)],
+                [Math.max(a, r), b],
+              ])
+            )
+          }
         for (const [a, b] of runs) {
           const w = b - a,
             x = (a + b) / 2
@@ -337,8 +357,6 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
     })
   }
 }
-const coatHex = (cover: string) => cover.split(':')[1] && '#' + cover.split('#')[1]
-
 /** Brick stack from below the roof to its pots, with its long side along V. */
 export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: number, pots: number) {
   const { options, far, seed } = plan
@@ -404,16 +422,23 @@ export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: nu
 }
 export const ridgeLine = (plan: HomePlan) => {
   if (plan.options.ridges === 'across' || plan.options.ridges === 'each') return plan.depth / 2
-  // Highest point across the middle of the home.
-  let best = 0,
-    top = -Infinity
-  for (let v = 0; v <= plan.depth + 1e-6; v += plan.depth / 40) {
-    const h = roofHeight(plan.main.planes, [plan.wide / 2, v])
-    if (h > top + 1e-6) [best, top] = [v, h]
-  }
-  return best
+  // Highest part of a cut through the middle of the home. Below a hip or a flat
+  // top it is a stretch, so take its centre.
+  const vs = Array.from({ length: 41 }, (_, i) => (i * plan.depth) / 40)
+  const heights = vs.map((v) => roofHeight(plan.main.planes, [plan.wide / 2, v]))
+  const top = vs.filter((_, i) => heights[i] > Math.max(...heights) - 0.06)
+  return (top[0] + top.at(-1)!) / 2
+}
+/** Stretch of one slope at a distance from the front, clear of the hips, valleys and the ridge. */
+export function slopeAt(plan: HomePlan, plane: Plane, v: number): Vec2 | undefined {
+  const on = (u: number) => (heightAt(plane, [u, v]) < roofHeight(plan.main.planes, [u, v]) + 1e-3 ? 1 : 0)
+  const us = Array.from({ length: Math.ceil(plan.wide / 0.1) + 1 }, (_, i) =>
+    Math.min(plan.wide, i * 0.1)
+  ).filter(on)
+  return us.length ? [us[0], us.at(-1)!] : undefined
 }
 
+const gabletOut = 0.13
 /** Small roof with its own gable in front of the main slope, for a bay or a dormer. */
 export function gablet(
   k: Kit,
@@ -422,7 +447,7 @@ export function gablet(
 ) {
   const { u0, u1, front, eaves, apex, wall, from } = about
   const slope = (apex - eaves) / ((u1 - u0) / 2)
-  const out = 0.13
+  const out = gabletOut
   const planes: Plane[] = [
     [slope, 0, eaves - slope * u0],
     [-slope, 0, eaves + slope * u1],
@@ -484,6 +509,20 @@ export function gablet(
         -s * turn
       )
   })
+  if (front > -0.05) return
+  // Boxed eaves back to the wall on both sides of the bay.
+  const low = Math.min(eaves - slope * out, from) - 0.02
+  const [l, r] = [u0 - out, u1 + out]
+  const deep = 0.16 - front
+  for (const [a, b] of [
+    [l, (l + r) / 2],
+    [(l + r) / 2, r],
+  ]) {
+    k.tri([a, low, 0], [b, low, 0], [b, low, deep], options.trim ?? '#e9e8e1')
+    k.tri([a, low, 0], [b, low, deep], [a, low, deep], options.trim ?? '#e9e8e1')
+  }
+  for (const u of [l + 0.015, r - 0.015])
+    k.box(u, low + 0.05, deep / 2, 0.03, 0.12, deep, options.trim ?? '#e9e8e1')
 }
 
 /** Flat-roofed room across the back slope, roof lights and solar panels. */
@@ -525,24 +564,50 @@ export function paintLoft(k: Kit, plan: HomePlan) {
     k.at(u, y, -v, 0, paint)
   }
   const lean = pitch - Math.PI / 2
+  // Keep everything on the front slope, clear of a hip and of the party walls.
+  const room = (low: number, high: number, half: number, wish: number) => {
+    const spans = [low, high].map((v) => slopeAt(plan, front, v))
+    if (!spans[0] || !spans[1]) return
+    const l = Math.max(spans[0][0], spans[1][0]) + 0.2 + half,
+      r = Math.min(spans[0][1], spans[1][1]) - 0.2 - half
+    return l > r ? undefined : Math.max(l, Math.min(r, wish))
+  }
   if (loft.includes('light')) {
-    const u = plan.side > 0 ? wide * 0.36 : wide * 0.64
-    slope(u, 0.62, () => {
-      k.box(0, 0.03, 0, 0.84, 1.14, 0.09, '#4a4643', lean)
-      k.box(0, 0.05, 0, 0.68, 0.98, 0.09, 'glass:#4a5b69', lean)
-    })
+    const at = 0.62 * top,
+      half = 0.57 * Math.cos(pitch)
+    const u = room(at - half, at + half, 0.42, plan.side > 0 ? wide * 0.36 : wide * 0.64)
+    if (u !== undefined)
+      slope(u, 0.62, () => {
+        k.box(0, 0.03, 0, 0.84, 1.14, 0.09, '#4a4643', lean)
+        k.box(0, 0.05, 0, 0.68, 0.98, 0.09, 'glass:#4a5b69', lean)
+      })
   }
   if (loft.includes('solar')) {
-    const cols = Math.max(2, Math.min(5, Math.floor((wide - 1) / 1.02)))
-    for (const f of [0.26, 0.6])
-      for (let i = 0; i < cols; i++)
-        slope(wide / 2 + (i - (cols - 1) / 2) * 1.02, f, () => {
-          k.box(0, 0.08, 0, 1, Math.min(1.62, (top / Math.cos(pitch)) * 0.33), 0.04, 'glass:#1d2a44', lean)
-        })
+    // Whole columns first. A short slope beside a hip takes one row.
+    const long = Math.min(1.62, (top / Math.cos(pitch)) * 0.33),
+      half = (long / 2) * Math.cos(pitch)
+    for (const rows of [[0.26, 0.6], [0.26]]) {
+      const spans = [
+        slopeAt(plan, front, rows[0] * top - half),
+        slopeAt(plan, front, rows.at(-1)! * top + half),
+      ]
+      if (!spans[0] || !spans[1]) continue
+      const l = Math.max(spans[0][0], spans[1][0]) + 0.25,
+        r = Math.min(spans[0][1], spans[1][1]) - 0.25
+      const cols = Math.min(5, Math.floor((r - l) / 1.02))
+      if (cols < 2) continue
+      for (const f of rows)
+        for (let i = 0; i < cols; i++)
+          slope((l + r) / 2 + (i - (cols - 1) / 2) * 1.02, f, () => {
+            k.box(0, 0.08, 0, 1, long, 0.04, 'glass:#1d2a44', lean)
+          })
+      break
+    }
   }
   if (loft.includes('dormer')) {
-    const u = wide / 2,
-      half = 0.72
+    const half = 0.72
+    const u = room(top * 0.3, top * 0.75, half, wide / 2)
+    if (u === undefined) return
     const from = roofHeight(plan.main.planes, [u, top * 0.3])
     gablet(k, plan, {
       u0: u - half,
