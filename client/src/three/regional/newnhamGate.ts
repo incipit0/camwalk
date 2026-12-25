@@ -70,7 +70,14 @@ export function wall(k: Kit, w: number, low: number, high: number, finish: strin
 export const footing = (k: Kit) => (k.scope === 'building' ? -0.12 : -0.34)
 
 // Fill a flat convex outline. The courses follow the slope of the plane.
-export function plane(k: Kit, points: P3[], finish: string) {
+// Repeated corners are dropped first, since a side without length has no
+// direction and would leave the texture undefined.
+export function plane(k: Kit, outline: P3[], finish: string) {
+  const points = outline.filter((p, i) => {
+    const q = outline[(i + 1) % outline.length]
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-6
+  })
+  if (points.length < 3) return
   const [a, b] = points
   const c = points[points.length - 1]
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],

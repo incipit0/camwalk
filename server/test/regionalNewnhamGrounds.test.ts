@@ -41,10 +41,10 @@ function record(paint: (k: Kit) => void, scope: 'building' | 'district' = 'distr
   }
   // Every plant stands at the ground below it, which is not a level plan.
   k.ground = () => 0
-  k.tri = (a, b, c, finish) => {
+  k.tri = (a, b, c, finish, coords = []) => {
     drawn++
     const points = [a, b, c].map((p) => place(...p))
-    assert.ok(points.every((p) => p.toArray().every(Number.isFinite)))
+    assert.ok([...points.flatMap((p) => p.toArray()), ...coords.flat()].every(Number.isFinite))
     if (finish.startsWith('xuLeaves:')) leaves.push(points)
   }
   k.box = (x, y, z, w, h, d, finish, rx = 0, ry = 0, rz = 0) => {

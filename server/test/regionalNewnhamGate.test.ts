@@ -27,9 +27,10 @@ function record(paint: (k: Kit) => void, scope: 'building' | 'district' = 'build
     paint()
     base = before
   }
-  k.tri = (a, b, c, finish) => {
+  k.tri = (a, b, c, finish, coords = []) => {
     const points = [a, b, c].map((p) => new Vector3(...p).applyMatrix4(base)) as Face['points']
     assert.ok(points.every((p) => p.toArray().every(Number.isFinite)))
+    assert.ok(coords.flat().every(Number.isFinite), `${finish} has no texture direction at ${a}`)
     faces.push({ points, finish })
   }
   k.box = (x, y, z, w, h, d, finish, rx = 0, ry = 0, rz = 0) => {
