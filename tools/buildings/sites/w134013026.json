@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Davison House",
+      "address": "Davison House, Brookfields, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4891935",
+      "windows": "Two views of 26 March 2016 show the court front with its oriel, red gablet, canopy and store, and the south gable. A view of 19 September 2020 shows the north side of the court, the link with its lean-to roof and the smaller oriel. https://www.geograph.org.uk/photo/4891937 https://www.geograph.org.uk/photo/6626270"
+    }
+  ],
+  "issues": [
+    "Heights follow the 2022 Environment Agency LiDAR. The bay and the store stand forward of the mapped outline as surveyed. No photograph of the single-storey range, the middle block or the east and north sides was found, so their openings are estimates in the same style. The ventilator over the low range is known only from the survey. No build date was found. The terrain of the walk rises about 0.8 m along the west wall, where the survey has a bank nearer to the road."
+  ]
+}

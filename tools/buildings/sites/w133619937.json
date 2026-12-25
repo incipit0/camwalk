@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Waters Almshouses",
+      "address": "Waters Almshouses, Seymour Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/744257",
+      "windows": "Keith Edkins’ view of 30 March 2008 shows the court from the south-east: the shaped porch gable with its arch, date stone and lozenge, the casements, stacks and picket fence. John Sutton’s view of 1 June 2020 shows the west gable, its relieving arch, the lobby with a red door and the solar panels. https://www.geograph.org.uk/photo/6494494 https://capturingcambridge.org/romsey/seymour-street/waters-almshouses/"
+    }
+  ],
+  "issues": [
+    "Roof heights and the two outer lobbies follow the 2022 Environment Agency LiDAR. The rear, the outer walls, the east lobby door and the shrubs are estimates. The date stone is legible in no photograph found, so it is left without lettering. The mapped outline lies about 1.5 m north-west of the surveyed roofs."
+  ]
+}
