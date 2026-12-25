@@ -41,7 +41,7 @@ const brick = 'stock:#ebe4d4',
   tile = 'slate:#c98a70',
   dark = 'slate:#a8836c',
   welsh = 'slate:#9aa0a5',
-  lead = '#6f7374',
+  lead = '#66645c',
   cap = 'stone:#998b72',
   lattice = '#5d6163'
 const eaves = 5.2,
@@ -432,7 +432,7 @@ const model: BuildingDetail = {
         base
       )
     const g: [Vec2, Vec2] = [mid(t1, t4), mid(t2, t3)]
-    const lights = '#6d807e'
+    const lights = '#5f7270'
     const [r1, r2, r3, r4] = [t1, t2, t3, t4].map((q) => at(q, blank))
     const [h1, h2] = g.map((q) => at(q, peak))
     pitch(k, [r1, r2, h2, h1], lights)

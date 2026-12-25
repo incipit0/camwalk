@@ -74,13 +74,11 @@ function profile(b: Feature): keyof typeof masonry {
       return 'richard'
     case 'w39640956':
       return 'judge'
-    // Round-headed openings in the 12th-century chapels and St Peter's.
+    // Round-headed openings in the 12th-century chapels.
     // https://cambridgeppf.org/leper-chapel/
     // https://historicengland.org.uk/listing/the-list/list-entry/1126260
-    // https://historicengland.org.uk/listing/the-list/list-entry/1331919
     case 'w44020544':
     case 'w92878394':
-    case 'w127812958':
       return 'romanesque'
     case 'w138142299':
       return 'drum'
@@ -160,9 +158,9 @@ export function civicPlan(b: Feature, h: number, floors: number, front?: Vec2) {
   const rise = flat ? 0 : kind === 'abbey' ? 3.2 : kind === 'polar' ? 2.24 : undefined
   return {
     kind,
-    // St Peter's north door is blocked. The surveyed Round Church
-    // frontage is on Round Church Street, away from its west portal.
-    northReturn: b.id === 'w127812958' || b.id === 'w92878394',
+    // The surveyed Round Church frontage is on Round Church Street, away
+    // from its west portal.
+    northReturn: b.id === 'w92878394',
     floors: kind === 'polar' ? 2 : floors,
     wall: b.tags['building:material'] === 'brick' ? brown : masonry[kind],
     roofRise: b.tags['roof:shape'] ? undefined : rise,
