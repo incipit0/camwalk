@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "River Court service range",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0002.jpg",
+      "windows": "The 14 June 2025 view shows a low brick wall with climbers and a wide metal roof edge in front of the kitchens. There are no windows on this side. https://www.geograph.org.uk/photo/7806593"
+    }
+  ],
+  "issues": [
+    "The roof height agrees with the 2022 lidar surface. The roof over the narrow yard follows the photographs. The timber gate at the north-west end and the use of the range are estimates."
+  ]
+}
