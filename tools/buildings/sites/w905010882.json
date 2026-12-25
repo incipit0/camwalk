@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "The Cam Foundry, Block B",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5914314",
+      "windows": "South end beside the mosque. John Sutton, 21 September 2018: three brick storeys, narrow windows, a pair joined by a timber panel, wide ground-floor windows, a grey parapet and the zinc and timber top storey."
+    },
+    {
+      "name": "The Cam Foundry, Block B",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6923018",
+      "windows": "N Chadwick, 3 October 2020, and John Sutton, 22 April 2019, show the west side past the mosque with its regular brick bays. https://www.geograph.org.uk/photo/6128781"
+    }
+  ],
+  "issues": [
+    "The bays follow the mapped outline. Windows and doors of the long sides and the north end are estimates based on the rhythm seen from Mill Road.",
+    "The top storey follows the 2022 surface. The number of its windows and timber panels is an estimate.",
+    "The raised bed nearest to Mill Road, its coping, planting and lamps follow the 2018 view. The other three beds fill the spaces between the mapped footways and are an estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -447,7 +447,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const o = resolve(type, row, row.each?.[i], change, change.each?.[i])
     for (const key of ['wall', 'upper', 'sides', 'quoins', 'band', 'dentil', 'panels', 'lintel'] as const)
       look(o[key], finish, key)
-    for (const key of ['stackWall', 'stackBand'] as const) look(o[key], finish, key)
+    for (const key of ['jambs', 'stackWall', 'stackBand'] as const) look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
     look(o.gardenWall, finish, 'gardenWall')
@@ -469,11 +469,11 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       ...(o.add?.map((part) => part.wing) ?? []),
     ]) {
       if (!wing && wing !== 0) continue
-      const { wall, cover, eaves } = explain(wing)
+      const { wall, cover, paint, trim, timber, eaves } = explain(wing)
       look(wall, finish, 'wing wall')
       look(cover, covering, 'wing cover')
+      for (const [name, value] of Object.entries({ paint, trim, timber })) look(value, hex, 'wing ' + name)
       if (!(eaves > 0.5)) fail('a wing is ' + eaves + ' m high')
-      look(explain(wing).timber, hex, 'wing timber')
     }
   })
 }
@@ -603,14 +603,14 @@ function drafts(
     const low = options.side ?? 2.5
     if (main[0] > -Infinity) {
       body = cut(body, [1, 0, -main[0]])
-      wing(cut(middle, [-1, 0, main[0]]), 'left', low)
+      if (!options.yard) wing(cut(middle, [-1, 0, main[0]]), 'left', low)
     }
     if (main[1] < Infinity) {
       body = cut(body, [-1, 0, main[1]])
-      wing(cut(middle, [1, 0, -main[1]]), 'right', low)
+      if (!options.yard) wing(cut(middle, [1, 0, -main[1]]), 'right', low)
     }
     if (front === 0) wingsAt('front', -Infinity, 0, options.front ?? 2.7)
-    if (back < Infinity) {
+    if (back < Infinity && !options.yard) {
       const { rear } = options
       const slices: [number, Wing | false][] =
         Array.isArray(rear) && Array.isArray(rear[0])
@@ -1238,7 +1238,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         from = Math.max(from, g1)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
-      const divider: ItemKind = edging === 'wall' || edging === 'rail' ? 'fence' : edging
+      const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
       const half = thickness[divider] / 2 + 0.03
       const stop = (u: number) => {
         const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
@@ -1332,7 +1332,11 @@ export function homeSolids(p: HomePlan) {
       rect(p.door - porchBox.wide / 2, p.door + porchBox.wide / 2, -porchBox.out, 0),
       porchBox.high
     )
-  if (options.fill) for (const { ring } of [p.main, ...p.wings]) if (ring.length) guard('main', ring, p.eaves)
+  // Added parts follow the wings of the outline and are guarded below.
+  if (options.fill)
+    [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring, wing }, i) => {
+      if (ring.length) guard(i ? 'main-' + i : 'main', ring, wing?.eaves ?? p.eaves)
+    })
   options.add?.forEach(({ at: [l, r, f, k], wing }, i) => {
     if (!explain(wing).open) guard('wing-' + i, rect(l, r, f, k), explain(wing).eaves)
   })

@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Vinery House",
+      "address": "Vinery House, 299 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6944679",
+      "windows": "Mill Road, north side, on the corner of Vinery Road. John Sutton, 26 August 2021: two sashes over one broad window with a black keystone on Mill Road, seven sashes, the black door and a glazed attic door behind an iron balcony on Vinery Road. Black scalloped bargeboards, red ridge with a horn, two rooflights and three buff pots."
+    },
+    {
+      "name": "Vinery House",
+      "address": "Vinery House, 299 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/1775216",
+      "windows": "Keith Edkins, 28 March 2010, shows the same boards, balcony, street plates and plinth. Hugh Venables, 29 November 2015, shows the Mill Road front square on. https://www.geograph.org.uk/photo/4805797 The bench mark is low on the corner. https://www.geograph.org.uk/photo/1775282"
+    }
+  ],
+  "issues": [
+    "Window places were scaled from the 2021 view along both walls and are good to about 0.1 m. The roof follows the 2022 surface. The rear wall and its window are an estimate.",
+    "The low white part towards 2A Vinery Road is missing from the map. Its front with the dark band and one small light is seen in the 2021 view and in https://www.geograph.org.uk/photo/6923023 (N Chadwick, 3 October 2020). Its height and depth are read from the 2022 surface and its rear is an estimate.",
+    "The glazing bars, the panels of the door and the inside of the attic room are simplified. Curtains and alarm boxes are left out."
+  ],
+  "lastVerified": "2026-12-25"
+}

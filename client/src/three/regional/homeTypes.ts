@@ -38,6 +38,10 @@ export type Wing =
       glazed?: boolean
       /** Up-and-over door towards the street. */
       garage?: boolean
+      /** Garage door, where it differs from the front door. */
+      paint?: Hex
+      /** Edge of the roof or coping of a free-standing wall. */
+      trim?: Hex
       /** Doors and windows of single walls. The other walls get their own. */
       walls?: Partial<Record<Face, WallPlan>>
     }
@@ -67,6 +71,8 @@ export type Bay = {
   base?: Finish
   /** Lights across the front. */
   lights?: number
+  /** Width of the stone piers at the corners and between two narrow sashes in front. For `sash` glazing. */
+  pier?: number
   /** Centre, from 0 at the door end to 1 at the far end. Default: against the far wall. */
   at?: number
   /** Face of a gable over the bay. */
@@ -145,6 +151,8 @@ export type HomeOptions = {
   rear?: Wing | [deep: number, wing: Wing | false][]
   side?: Wing
   front?: Wing
+  /** Leave the outline beside and behind the main block as open ground. Parts under `add` still stand. */
+  yard?: boolean
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
   /**
@@ -194,6 +202,8 @@ export type HomeOptions = {
   sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
+  /** Bricks toothed into the wall down both sides of the front windows. */
+  jambs?: Finish
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number
@@ -201,6 +211,8 @@ export type HomeOptions = {
   stackBand?: Finish
   loft?: ('box' | 'light' | 'solar' | 'dormer')[]
   garden?: Edging
+  /** Between two front gardens. A board fence beside walls and railings, otherwise as `garden`. */
+  divider?: Exclude<Edging, 'open' | 'none'>
   /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
   drive?: 'side' | 'front' | 'none'
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'

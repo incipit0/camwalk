@@ -283,9 +283,10 @@ const runsOn = ({ main, wings }: HomePlan, edge: Edge) =>
 
 export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   const { options, far } = plan
-  const { trim = '#e9e8e1', gutter = '#dedcd5' } = options
-  const flatRoof = block.planes.length === 1 && Math.hypot(block.planes[0][0], block.planes[0][1]) < 0.02
   const wing = block.wing
+  const trim = wing?.trim ?? options.trim ?? '#e9e8e1',
+    gutter = wing?.trim ?? options.gutter ?? '#dedcd5'
+  const flatRoof = block.planes.length === 1 && Math.hypot(block.planes[0][0], block.planes[0][1]) < 0.02
   const cover = wing?.cover ?? (flatRoof && !wing?.glazed ? 'felt' : (options.cover ?? 'plain'))
   const parts = slopes(plan, block)
   if (wing?.glazed)

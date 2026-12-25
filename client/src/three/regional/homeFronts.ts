@@ -240,9 +240,10 @@ function sashes(k: Kit, x: number, y: number, z: number, w: number, h: number, l
   bar(k, x, y, z + 0.034, inner, 0.062, 0.062, frame)
 }
 
-export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
+/** Window in a wall of the given width. */
+export function paintWindow(k: Kit, plan: HomePlan, o: Hole, wall: number) {
   const { options, far, seed } = plan
-  const { glazing = 'mixed', frame = white, sill, lintel } = options
+  const { glazing = 'mixed', frame = white, sill, lintel, jambs } = options
   const { x, w, low, top, deep, lights } = o
   const h = top - low
   if (far) {
@@ -277,6 +278,18 @@ export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
   } else casement(k, x, low, w, h, -deep, lights, o.plain ? 'mixed' : glazing, frame, seed)
   k.box(x, low - 0.028, 0.045 - deep / 2, w + 0.09, 0.055, deep + 0.09, sill ?? frame)
   if (lintel) panel(k, x - w / 2 - 0.1, x + w / 2 + 0.1, top, top + 0.21, 0.012, coat(lintel), x)
+  if (!jambs || o.plain) return
+  const brick = coat(jambs)
+  for (const s of [-1, 1]) {
+    // A header and a stretcher in turn, three courses each. They end at the corner.
+    const at = (out: number) => Math.max(0, Math.min(wall, x + s * out))
+    const strip = (from: number, to: number, y: number, up: number) => {
+      const [l, r] = [at(from), at(to)].sort((a, b) => a - b)
+      if (r - l > 0.01) panel(k, l, r, y, up, 0.01, brick, x)
+    }
+    strip(w / 2, w / 2 + 0.11, low, top)
+    for (let y = low; y < top - 0.05; y += 0.45) strip(w / 2 + 0.11, w / 2 + 0.22, y, Math.min(top, y + 0.225))
+  }
 }
 
 const paints = [
@@ -792,9 +805,19 @@ export function paintBay(
             )
         } else {
           const n = lights(i)
-          if (sash && n > 1)
+          const mid = (sill + topOf) / 2
+          if (sash && bay.pier) {
+            // Half a pier at each corner and a whole one in the middle of the front.
+            const { pier } = bay
+            const each = l / Math.min(n, 2)
+            for (let x = 0; x < l + 0.01; x += each) {
+              const [a, b] = [Math.max(0, x - pier / 2), Math.min(l, x + pier / 2)]
+              k.box((a + b) / 2, mid, -0.04, b - a, topOf - sill, 0.09, stone)
+              if (b < l) sashes(k, x + each / 2, mid, -0.07, each - pier, topOf - sill, 1, frame)
+            }
+          } else if (sash && n > 1)
             // Broad sash in front, narrow ones in the splays.
-            sashes(k, l / 2, (sill + topOf) / 2, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
+            sashes(k, l / 2, mid, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
           else {
             const panes = sash ? 'top' : stairs ? 'plain' : glazing
             casement(k, l / 2, sill, l, topOf - sill, -0.075, n, panes, frame, seed)

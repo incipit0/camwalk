@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "301 to 305 Mill Road",
+      "address": "301 to 305 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6938867",
+      "windows": "Mill Road, north side, between Vinery House and Mill Yard. John Sutton, 21 August 2021: white painted brick, dark dentils, five plain windows and a grey shopfront under a red and a dark green board. A second view of 26 August 2021 shows the west half. https://www.geograph.org.uk/photo/6944679"
+    },
+    {
+      "name": "301 to 305 Mill Road",
+      "address": "301 to 305 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4805797",
+      "windows": "Hugh Venables, 29 November 2015: door bay with an open leaf, framed notices on the grey wall, white window frames with grey sills and slate roof with a dark ridge."
+    }
+  ],
+  "issues": [
+    "The tenants are not verified. The names on the boards changed between 2015 and 2021 and the map has another one, so both boards, the notices and the display are blank.",
+    "Widths of the bays are scaled from oblique views. The display shelves, the size of the two dishes, the rear windows and the low store behind are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

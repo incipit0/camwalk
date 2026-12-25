@@ -8,9 +8,12 @@ import { parkedCars, burleighStands, parkingGuards } from '../../client/src/thre
 import { footWidth, roadSection } from '../../client/src/three/regional/roadSection'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
-// The map draws the homes beside Langham Road too far north, and w172791799
-// covers the south footway in front of it, with or without parked cars.
-const onPavement = new Set(['w4196885'])
+// Mapped outlines which cover a footway, with or without parked cars. The homes
+// beside Langham Road are drawn too far north, so w172791799 stands on the south
+// side. 2A Vinery Road, w134016453, and Vinery House, w132854414, reach the kerb.
+const onPavement = (way: string, side: number, x: number, z: number) =>
+  (way === 'w4196885' && side > 0 && x > 2467 && x < 2480.5) ||
+  (way === 'w775132614' && side < 0 && z > 757 && z < 784)
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {
@@ -24,7 +27,7 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
           const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
-          if (side && onPavement.has(id) && !streetClear(x, z, 0.46, true)) continue
+          if (onPavement(id, side, x, z) && !streetClear(x, z, 0.46, true)) continue
           const room = side ? 0.46 : 0.77
           // A street can run on past the edge of the map, where nobody walks.
           if (withinCity(x, z, room)) assert.ok(streetClear(x, z, room), [id, x, z].join())
