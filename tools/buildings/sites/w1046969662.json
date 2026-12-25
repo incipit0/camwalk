@@ -1,0 +1,20 @@
+{
+  "frontages": [
+    {
+      "name": "Greenhouse Court B and Porters' Lodge",
+      "address": "Wychfield, Storey's Way, Cambridge CB3 0DZ",
+      "source": "https://cambridgeppf.org/wp-content/uploads/2025/04/thestoreyswayphotographicsurveyapril2016-compressed.pdf",
+      "windows": "The survey of 6 April 2016 shows a brick south gable with one square white louvre, an oak box with four windows, two metal dormers and a long dark lodge window that turns the ground-floor corner."
+    },
+    {
+      "name": "Range",
+      "source": "https://rhpartnership.co.uk/projects/wychfield-trinity-hall",
+      "windows": "The architect's photographs of about 2008 show the same section, vents and finishes as the other ranges at Wychfield."
+    }
+  ],
+  "issues": [
+    "No photograph shows the court side. It follows C and D, with the stair at its mapped steps.",
+    "The north gable faces a passage 1.9 m wide. Its small windows are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

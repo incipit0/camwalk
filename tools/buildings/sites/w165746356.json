@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Greenhouse Court, Trinity Hall",
+      "address": "Wychfield, Storey's Way, Cambridge CB3 0DZ",
+      "source": "https://rhpartnership.co.uk/projects/wychfield-trinity-hall",
+      "windows": "The architect's photographs of about 2008 show a steep tiled roof with metal ridge vents, a long oak box with paired windows above the drive, grey metal dormers and glazed stair bays with a tile-hung lower half."
+    },
+    {
+      "name": "Drive side",
+      "source": "https://cambridgeppf.org/wp-content/uploads/2025/04/thestoreyswayphotographicsurveyapril2016-compressed.pdf",
+      "windows": "The survey of 6 April 2016 shows four windows in the oak box and four dormers above it, each half glass and half shutter."
+    },
+    {
+      "name": "Court side",
+      "source": "https://ngs.org.uk/gardens/trinity-hall-wychfield-site-cb3/",
+      "windows": "An undated garden photograph shows the stair of D: a tile-hung panel on the left, tall glazing with a dark door on the right, a pale fin and six pale steps with steel rails. Wide dormers stand on both sides."
+    }
+  ],
+  "issues": [
+    "Window and dormer positions along the drive were scaled from an oblique photograph, within 0.8 m.",
+    "The ground floor below the oak box, the court side of C and the openings in both gables are estimates.",
+    "Doors to the drive follow the arrows of the 2025 visitor map. Their design is an estimate."
+  ],
+  "lastVerified": "2026-12-25"
+}

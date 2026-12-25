@@ -1,0 +1,31 @@
+{
+  "frontages": [
+    {
+      "name": "Churchill Road and the north-east corner",
+      "address": "Churchill Road, Churchill College, Storey's Way, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2008/P40225093e.html",
+      "windows": "The 2 April 2008 view shows black reflective glass in full-height panes with hairline joints, a thin black coping, a pale plinth, the deep entrance recess and the grey ramp wall lettered MUSIC CENTRE."
+    },
+    {
+      "name": "Plan, sections and entrance",
+      "source": "https://dsdha.co.uk/projects/the-moller-centre",
+      "windows": "The 2007 drawings and photographs give the clear bays with timber posts, the planted court, the levels, and four clear lights with double doors in the recess."
+    },
+    {
+      "name": "East end",
+      "source": "https://www.geograph.org.uk/photo/6067536",
+      "windows": "The 20 February 2019 view shows the same finishes, with aluminium tables on the terrace."
+    },
+    {
+      "name": "West end",
+      "source": "https://www.geograph.org.uk/photo/3108989",
+      "windows": "The 26 August 2012 view shows black glass with a clear bay at the south-west corner."
+    }
+  ],
+  "issues": [
+    "The rooms behind the clear bays are simplified to a few metres of pale wall, dark floor and lit ceiling.",
+    "The map includes the open terrace at the east end in the outline of the building.",
+    "The newest close photograph is from February 2019."
+  ],
+  "lastVerified": "2026-12-25"
+}
