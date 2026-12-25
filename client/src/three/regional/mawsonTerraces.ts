@@ -1,9 +1,8 @@
 import type { Feature, Vec2 } from '../../geo'
-import { region } from '../../geo/region'
 import { elevation, mix, type Point } from '../blocks/botolphMasonry'
 import { terrain, type Kit } from '../kit'
-import { nearest, roadWidth, yawOf } from '../streetPlan'
 import { gableWall, iron, slate, wall, type Part } from './mawsonJoinery'
+import { gardenRuns } from './mawsonPlan'
 
 // Small ranges behind the fronts of Mawson Road and Felton Street. Every
 // footprint is split into four-sided blocks with their own closed roof.
@@ -250,24 +249,7 @@ export function rooflight(k: Kit, x: number, y: number, z: number, pitch: number
   )
 }
 
-// Distance from the house wall to the back of the public footway. The
-// strip between them is the garden, never the pavement itself.
-export function gardenDepth(way: string, a: Vec2, b: Vec2) {
-  const road = region.roads.find((f) => f.id === way)!
-  const edge = roadWidth(road) / 2 + 1.48
-  const [x, z] = mix(a, b, 0.5),
-    yaw = yawOf(a, b)
-  return (u: number) => {
-    const p = x + u * Math.cos(yaw),
-      q = z - u * Math.sin(yaw)
-    for (let d = 0; d < 6; d += 0.05) {
-      const s = p + d * Math.sin(yaw),
-        t = q + d * Math.cos(yaw)
-      if (road.points.slice(1).some((e, i) => nearest(s, t, road.points[i], e) < edge * edge)) return d
-    }
-    return 0
-  }
-}
+export { gardenDepth } from './mawsonPlan'
 
 type Boundary = {
   /** Gap left for the path, measured along the wall. */
@@ -286,7 +268,7 @@ export function garden(
   left: number,
   right: number,
   depth: Level,
-  { gate: [from, to], wall: tint = 'stock:#c9bda6', coping = tint, height = 0.62, hedge = 0, rail }: Boundary
+  { gate, wall: tint = 'stock:#c9bda6', coping = tint, height = 0.62, hedge = 0, rail }: Boundary
 ) {
   if (k.scope === 'building') return
   terrain(k, () => {
@@ -297,19 +279,12 @@ export function garden(
       k.tri([l, y, 0], [l, y, d], [r, y, e], finish)
       k.tri([l, y, 0], [r, y, e], [r, y, 0], finish)
     }
-    lay(from, to, 0.12, 'flags:#c9bba6')
-    for (const [l, r] of [
-      [left, from],
-      [to, right],
-    ]) {
-      if (r - l < 0.12) continue
+    lay(...gate, 0.12, 'flags:#c9bba6')
+    for (const { l, r, z, turn, wall } of gardenRuns(left, right, depth, gate)) {
       lay(l, r, 0.12, 'flags:#a39d92')
-      const z = (depth(l) + depth(r)) / 2 - 0.16,
-        x = (l + r) / 2,
-        w = r - l,
-        turn = -Math.atan2(depth(r) - depth(l), w)
-      if (z < 0.2) continue
-      k.at(x, 0, z, turn, () => {
+      if (!wall) continue
+      const w = r - l
+      k.at((l + r) / 2, 0, z, turn, () => {
         const h = rail ? 0.3 : height
         k.box(0, h / 2 - 0.08, 0, w, h + 0.16, 0.215, tint)
         k.box(0, h + 0.02, 0, w + 0.02, 0.07, 0.25, coping)

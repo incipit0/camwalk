@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
+import { hallWing } from '../regional/mawsonPlan'
 import {
   apron,
   between,
@@ -44,8 +45,7 @@ const brick = 'stock:#d3846c',
   timber = '#24262c',
   frame = '#efece4'
 // Metres along the front from the corner by the alley, and up from the floor.
-const hall = 6.6,
-  front = 10.83,
+const { from: hall, to: front, mill, rear: millRear } = hallWing,
   axis = 3.22,
   shoulder = 4.29,
   apex = 5.82
@@ -53,8 +53,6 @@ const south = 3.38,
   north = 3.5,
   ridge = 5.32
 const both = [-1, 1]
-const mill: Vec2 = [1313.2, 432.7],
-  millRear: Vec2 = [1306.7, 428.6]
 const outline: Vec2[] = [
   [hall, shoulder],
   [5.74, shoulder],
@@ -188,7 +186,7 @@ function gableFront(k: Kit, base: number, floor: number) {
 /** Street wall of the wing, a course behind the gable, with its own parapet. */
 function wingFront(k: Kit, base: number) {
   const z = -0.05,
-    top = 3.76
+    { top } = hallWing
   const holes = [7.23, 9.27].map((x): Hole => ({ x, w: 0.5, sill: 1.34, head: 2.8 }))
   cut(
     k,
@@ -217,10 +215,8 @@ function wingFront(k: Kit, base: number) {
   // Two telephone cabinets stand against the wall in every view since 2015.
   if (k.scope === 'building') return
   terrain(k, () => {
-    for (const [x, tint] of [
-      [7.62, '#3f4a41'],
-      [9.2, '#4b3b36'],
-    ] as const) {
+    for (const [i, x] of hallWing.cabinets.entries()) {
+      const tint = ['#3f4a41', '#4b3b36'][i]
       k.box(x, 0.06, 0.24, 1.34, 0.2, 0.5, '#8d8a84')
       k.box(x, 0.72, 0.24, 1.28, 1.16, 0.44, tint)
       k.box(x, 1.32, 0.24, 1.36, 0.07, 0.52, tint)
@@ -297,7 +293,7 @@ const model: BuildingDetail = {
       return [p[0][0] + u * x + d * z, p[0][1] + u * z - d * x]
     }
     const inner = point(hall + 0.05, 0.05),
-      back = point(8.0, 8.32),
+      back = point(...hallWing.back),
       far: Vec2 = [millRear[0] + 0.3, millRear[1] + 0.2]
     k.tri([inner[0], 3.32, inner[1]], [mill[0], 3.32, mill[1]], [far[0], 3.32, far[1]], 'metal:#77797b')
     k.tri([inner[0], 3.32, inner[1]], [far[0], 3.32, far[1]], [back[0], 3.32, back[1]], 'metal:#77797b')

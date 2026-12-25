@@ -23,6 +23,7 @@ import {
   teeth,
   type Hole,
 } from './tenisonMasonry'
+import { hedgeSetback, villaGarden, villaSetback, villaWall } from './mawsonPlan'
 import {
   bayBand,
   bayFaces,
@@ -243,7 +244,7 @@ export function villas(
   onWall(k, site, edges.front, (w, base, ground) => {
     const outdoors = k.scope === 'district'
     const { reach } = frontage(site, edges.front)
-    const line = (x: number) => reach(x) - 0.23
+    const line = (x: number) => reach(x) - villaSetback
     const l = houses[0].x,
       r = houses.at(-1)!.x + houses.at(-1)!.w
     if (outdoors) front(k, row, w, reach, line)
@@ -386,17 +387,12 @@ function front(k: Kit, row: VillaRow, w: number, reach: (x: number) => number, l
   const wall = 'stock:#e2d8bf',
     coping = 'stock:#b5a88f'
   for (const [i, house] of row.houses.entries()) {
-    const l = house.x + (i ? 0.02 : 0.05),
-      r = house.x + house.w - 0.02
-    const door = house.hand > 0 ? house.x + 1.28 : house.x + house.w - 1.28
+    const { door, walls, hedge: plants } = villaGarden(house, i)
     path(k, door, 0, line(door) + 0.3, 1.16, i % 2 ? 'flags:#c5baa8' : 'herringbone:#c9a78f')
-    const h = 0.86
-    gardenWall(k, l, door - 0.6, line, h, wall, coping, door - 0.6 - l > 1 ? [door - 0.78] : [])
-    gardenWall(k, door + 0.6, r, line, h, wall, coping, r - door - 0.6 > 1 ? [door + 0.78] : [])
-    if (!house.hedge) continue
-    // Shrubs fill the garden behind the wall but keep off the path.
-    const [a, b] = house.hand > 0 ? [door + 0.95, r - 0.1] : [l + 0.1, door - 0.95]
-    const z = line((a + b) / 2) - 0.75
+    for (const { run, piers } of walls) gardenWall(k, ...run, line, villaWall, wall, coping, piers)
+    if (!plants || !house.hedge) continue
+    const [a, b] = plants
+    const z = line((a + b) / 2) - hedgeSetback
     hedge(k, a, b, z, house.hedge, 0.85, i * 13 + 5)
   }
 }

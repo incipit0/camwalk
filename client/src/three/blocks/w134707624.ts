@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
+import { tenisonHouses as houses, party, tenisonPlot, tenisonSetback } from '../regional/mawsonPlan'
 import {
   apron,
   black,
@@ -55,9 +56,7 @@ const gaults = ['stock:#d3ccb7', 'stock:#c6bfac', 'stock:#dcd4bd'],
   gault = gaults[0],
   white = '#f1ede2',
   stone = '#cdbb97'
-const houses = 19,
-  corner = 6.8,
-  depth = 7.95,
+const depth = 7.95,
   eaves = 5.55,
   ridge = 8
 const both = [-1, 1]
@@ -78,7 +77,6 @@ type House = {
 const seen: Record<number, Partial<House>> = {
   40: { wall: 'paintedStock:#eeeae0', tall: true, roundels: true, plain: true },
   38: {
-    hand: -1,
     wall: 'paintedStock:#b5a48d',
     trim: '#a8967f',
     bay: '#a8967f',
@@ -89,16 +87,16 @@ const seen: Record<number, Partial<House>> = {
   20: { bay: '#e4dac6', door: '#3c5148' },
   18: { door: '#1f4d3e' },
   16: { door: '#264a78' },
-  14: { hand: -1, wall: 'paintedStock:#e8dcc4', trim: stone, bay: stone, roundels: true, door: '#4a3d38' },
+  14: { wall: 'paintedStock:#e8dcc4', trim: stone, bay: stone, roundels: true, door: '#4a3d38' },
   12: { door: '#3a4660' },
-  4: { hand: -1, wall: 'paintedStock:#e8dcc4', trim: '#eadfc9', bay: '#eadfc9', tall: true, door: '#8f5424' },
+  4: { wall: 'paintedStock:#e8dcc4', trim: '#eadfc9', bay: '#eadfc9', tall: true, door: '#8f5424' },
 }
 const doors = ['#2c3f56', '#6b2f2c', '#31473f', '#4a4d52', '#7b6a4a', '#23272c']
 export const row = Array.from({ length: houses }, (_, i): House & { number: number } => {
-  const number = 40 - 2 * i
+  const { number, hand } = tenisonPlot(0, i)
   return {
     number,
-    hand: 1,
+    hand,
     wall: gaults[((i * 7) % 5) % 3],
     trim: white,
     bay: white,
@@ -106,8 +104,6 @@ export const row = Array.from({ length: houses }, (_, i): House & { number: numb
     ...seen[number],
   }
 })
-/** Distance of the party line at the left of house i, from the Felton Street end. */
-const party = (w: number, i: number) => (i ? corner + ((i - 1) * (w - corner)) / (houses - 1) : 0) - w / 2
 const slates = ['slate:#a09798', 'slate:#8f8b90', 'slate:#a59d9a']
 
 function bay(k: Kit, x: number, house: House, base: number) {
@@ -232,15 +228,12 @@ function front(
   line?: (x: number) => number
 ) {
   row.forEach((house, i) => {
-    const left = party(w, i),
-      pitch = party(w, i + 1) - left,
-      x = left + pitch / 2
+    const { pitch, x, door, walls, h } = tenisonPlot(w, i)
     if (house.plain) {
       cornerFront(k, x, pitch, house, base, ground)
       return
     }
-    const door = -house.hand * 1.62,
-      axis = house.hand * 0.98
+    const axis = house.hand * 0.98
     const floor = ground(x + door) + 0.04
     // Over a two-storey bay there is only the window above the door.
     const sashes: Hole[] = [{ x: door * 0.97, w: 0.92, sill: 3.58, head: 5.02 }]
@@ -265,14 +258,10 @@ function front(
       if (i % 2 === 0) downpipe(k, pitch / 2 - 0.02, eaves - 0.1, ground(x + pitch / 2) + 0.03)
     })
     if (!line) return
-    // Every path has a gap in the low front wall. The yards are plain.
-    const l = x - pitch / 2,
-      r = x + pitch / 2,
-      gate = x + door
-    const h = 0.52 + ((i * 7) % 4) * 0.07
+    // The yards behind the walls are plain.
+    const gate = x + door
     const brick = i === 1 ? 'paintedStock:#eee9dc' : i > 16 ? 'stock:#c77f62' : 'stock:#d3c6ae'
-    gardenWall(k, l + 0.02, gate - 0.56, line, h, brick)
-    gardenWall(k, gate + 0.56, r - 0.02, line, h, brick)
+    for (const [l, r] of walls) gardenWall(k, l, r, line, h, brick)
     path(k, gate, 0, line(gate) + 0.3, 1.1, 'flags:#c9beac')
     if (i % 3 !== 1)
       bin(k, x + axis - house.hand * 0.5, line(x) - 0.62, ['#23262a', '#28436b', '#2f5540'][i % 3], 0.1)
@@ -293,7 +282,7 @@ const model: BuildingDetail = {
     onWall(k, site, 0, (w, base, ground) => {
       const outdoors = k.scope === 'district'
       const { reach } = frontage(site, 0)
-      const line = (x: number) => reach(x) - 0.17
+      const line = (x: number) => reach(x) - tenisonSetback
       if (outdoors) apron(k, -w / 2, w / 2, 0, reach, 'asphalt:#b7b0a3', -0.046)
       front(k, w, base, ground, outdoors ? line : undefined)
       const foot = eaves - 0.08,

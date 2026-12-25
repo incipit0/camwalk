@@ -16,6 +16,7 @@ import {
   type Bars,
   type Part,
 } from '../regional/mawsonJoinery'
+import { albertPlot, albertPlots, albertPorch, cornerPlot, feltonWalls } from '../regional/mawsonPlan'
 import { garden, gardenDepth, pipe, plain, range, rooflight, soot, stack } from '../regional/mawsonTerraces'
 import { elevation, mix, panel, sheet } from './botolphMasonry'
 import { plainSash } from './sashWindow'
@@ -37,25 +38,20 @@ const brown: [string, string] = ['stock:#8d8478', 'stock:#77705f']
 const flat = gauge(brown),
   curved = gauge(brown, 0.075)
 
-type House = {
-  /** Porch at the right (1) or left (-1) of the bay. */
-  s: 1 | -1
+type Front = {
   head: 'flat' | 'curved' | 'painted'
   bars: Bars
   paint: string
   trim?: string
   brick?: string
   dado?: string
-  hedge?: number
   wall?: string
   coping?: string
-  rail?: boolean
   /** Centres of the two upper windows, where a photograph gives them. */
   lights?: [number, number]
 }
-const houses: House[] = [
+const fronts: Front[] = [
   {
-    s: 1,
     head: 'curved',
     bars: 'margin',
     paint: '#1f1b1d',
@@ -63,18 +59,17 @@ const houses: House[] = [
     brick: 'stock:#bdb2a0',
     lights: [-0.62, 1.02],
   },
-  { s: -1, head: 'painted', bars: 1, paint: '#8a1f27', wall: 'stock:#bba98c', trim: white },
-  { s: 1, head: 'painted', bars: 1, paint: '#2d4a3f', hedge: 1.35, trim: cream },
-  { s: -1, head: 'flat', bars: 2, paint: '#6d2f2c', hedge: 1.2, brick: 'stock:#b3aa9d' },
-  { s: 1, head: 'flat', bars: 'margin', paint: '#2f3f39', hedge: 1.3 },
-  { s: -1, head: 'flat', bars: 2, paint: '#45566a', wall: 'stock:#b3a78f', brick: 'stock:#b4aa9a' },
-  { s: 1, head: 'flat', bars: 1, paint: '#20272f', wall: 'stock:#d5c08f', hedge: 1.25 },
-  { s: -1, head: 'curved', bars: 'margin', paint: '#28325c', wall: 'brick:#a86a5a', coping: 'brick:#8d5a50' },
-  { s: 1, head: 'painted', bars: 'margin', paint: '#4d5b52', trim: cream, wall: 'stock:#bdb096', hedge: 1.4 },
-  { s: 1, head: 'painted', bars: 'margin', paint: '#5a3b3a', trim: cream, hedge: 1.25, dado: 'stock:#a9a092' },
-  { s: -1, head: 'painted', bars: 1, paint: '#39506b', rail: true, wall: 'stock:#a39a8c' },
+  { head: 'painted', bars: 1, paint: '#8a1f27', wall: 'stock:#bba98c', trim: white },
+  { head: 'painted', bars: 1, paint: '#2d4a3f', trim: cream },
+  { head: 'flat', bars: 2, paint: '#6d2f2c', brick: 'stock:#b3aa9d' },
+  { head: 'flat', bars: 'margin', paint: '#2f3f39' },
+  { head: 'flat', bars: 2, paint: '#45566a', wall: 'stock:#b3a78f', brick: 'stock:#b4aa9a' },
+  { head: 'flat', bars: 1, paint: '#20272f', wall: 'stock:#d5c08f' },
+  { head: 'curved', bars: 'margin', paint: '#28325c', wall: 'brick:#a86a5a', coping: 'brick:#8d5a50' },
+  { head: 'painted', bars: 'margin', paint: '#4d5b52', trim: cream, wall: 'stock:#bdb096' },
+  { head: 'painted', bars: 'margin', paint: '#5a3b3a', trim: cream, dado: 'stock:#a9a092' },
+  { head: 'painted', bars: 1, paint: '#39506b', wall: 'stock:#a39a8c' },
   {
-    s: 1,
     head: 'painted',
     bars: 'margin',
     paint: '#24443c',
@@ -83,6 +78,8 @@ const houses: House[] = [
     coping: 'stock:#c9bc9f',
   },
 ]
+type House = Front & (typeof albertPlots)[number]
+const houses: House[] = fronts.map((front, i) => ({ ...front, ...albertPlots[i] }))
 const eaves = 5.5,
   rise = 2.5,
   ground = 0.02
@@ -134,7 +131,7 @@ function house(k: Kit, unit: number, base: number, h: number, floor: number, kin
   const parts: Part[] = [
     sash(near, sill, 0.95, top - sill, style),
     sash(far, sill, 0.9, top - sill, style),
-    porch(1.72 * s, floor, base, paint, -s, trim),
+    porch(albertPorch * s, floor, base, paint, -s, trim),
   ]
   wall(k, unit, base, h, brick, parts, painted ? trim : '#8b8172')
   bay(k, -0.76 * s, floor, { tint: trim, bars: bars === 1 ? 1 : 'margin', dado: kind.dado ?? brick })
@@ -164,7 +161,7 @@ export default {
         const unit = w / 12
         for (const [i, kind] of houses.entries()) {
           const x = (i + 0.5) * unit - w / 2
-          const floor = grade(x + 1.72 * kind.s)
+          const floor = grade(x + albertPorch * kind.s)
           k.at(x, 0, 0, 0, () => house(k, unit, base, h, floor, kind))
           if ([1, 3, 7, 10].includes(i)) pipe(k, x + unit / 2 - 0.02, base, h - 0.05)
           if (i % 2 === 0) stack(k, x + unit / 2, -4.1, h + 1.6, h + rise + 1.05, soot, 4)
@@ -192,11 +189,10 @@ export default {
             })
         })
         const depth = gardenDepth('w143954794', a, p)
-        for (const [i, { s, wall, coping, hedge, rail }] of houses.entries()) {
-          const x = (i + 0.5) * unit - w / 2,
-            path = x + 1.72 * s
+        for (const [i, { wall, coping, hedge, rail }] of houses.entries()) {
+          const { x, gate } = albertPlot(w, i)
           garden(k, x - unit / 2, x + unit / 2, depth, {
-            gate: [path - 0.52, path + 0.52],
+            gate,
             wall: wall ?? 'stock:#b5a88f',
             coping,
             hedge,
@@ -230,7 +226,7 @@ export default {
         shopfront(k, grade(-1.5) + ground, base)
         pipe(k, w / 2 - 0.09, base, h)
         const depth = gardenDepth('w143954794', p, b)
-        garden(k, -w / 2, w / 2, depth, { gate: [-w / 2 + 0.95, w / 2], wall: 'stock:#cdbb98', height: 0.5 })
+        garden(k, -w / 2, w / 2, depth, { ...cornerPlot(w), wall: 'stock:#cdbb98' })
       },
       right(w, base, h, grade) {
         // The side door and its window stand under rounded brick heads.
@@ -301,14 +297,15 @@ export default {
     // Yard boundary beside the last house. The wall falls away from the
     // gable to a boarded door before the narrow house on Felton Street.
     if (k.scope !== 'building')
-      elevation(k, site, end, [1237.1, 519.5], (w, base, grade) => {
+      elevation(k, site, ...feltonWalls.albert.ends, (w, base, grade) => {
         const x = -w / 2,
+          { core, top } = feltonWalls.albert,
           pale = 'stock:#d8c7a4'
         sheet(k, [x, base, 0], [x + 0.8, base, 0], [x + 0.8, 1.98, 0], [x, 2.85, 0], pale)
         sheet(k, [x, 2.85, 0], [x + 0.8, 1.98, 0], [x + 0.8, 1.98, -0.24], [x, 2.85, -0.24], '#6e675e')
         leaf(k, x + 1.24, grade(x + 1.2) + 0.03, -0.08, 0.86, 1.92, '#6c3a2c', 'board')
-        k.box(x + 1.68 + (w - 1.68) / 2, (1.86 + base) / 2, -0.12, w - 1.68, 1.86 - base, 0.24, pale)
-        k.box(x + 1.68 + (w - 1.68) / 2, 1.9, -0.12, w - 1.64, 0.1, 0.27, 'stock:#a89c86')
+        k.box(x + 1.68 + (w - 1.68) / 2, (top + base) / 2, core, w - 1.68, top - base, 0.24, pale)
+        k.box(x + 1.68 + (w - 1.68) / 2, top + 0.04, core, w - 1.64, 0.1, 0.27, 'stock:#a89c86')
       })
     return true
   },

@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { terrain, type Kit } from '../kit'
 import { citadelPosts } from '../regional/mawsonLanes'
+import { citadel } from '../regional/mawsonPlan'
 import {
   apron,
   arch,
@@ -48,15 +49,14 @@ const brick = 'stock:#e09a7c',
   coping = 'stone:#8f8b82',
   verdigris = '#6f9f8c',
   maroon = '#6e1f2e'
-const w = 11.1,
-  depth = 23.86,
-  half = w / 2
+const { half, axis } = citadel,
+  w = 2 * half,
+  depth = 23.86
 const shoulder = 5.35,
   apex = 9.6,
   eaves = 3.7,
   ridge = 7.8
 // The doorway, lunette and gable share an axis a little left of centre.
-const axis = -0.15
 const gable: Vec2[] = [
   [half, shoulder],
   [4.25, shoulder],
@@ -330,10 +330,10 @@ function tablet(k: Kit, x: number, w: number, name?: string) {
 // The dwarf walls run between corner piers and the two rendered blocks
 // which flank the entrance. Railings leave the space behind them visible.
 function railings(k: Kit, ground: (x: number, z?: number) => number) {
-  const line = 1.08
+  const { line } = citadel
   for (const s of both) {
-    const block = axis + s * 2.42,
-      corner = s * (half - 0.2)
+    const block = axis + s * citadel.block,
+      corner = s * (half - citadel.inset)
     const y = ground(block, line)
     k.box(block, 0.6 + y / 2, 0.72, 0.56, 1.24 - y, 0.92, cream)
     k.box(block, 0.12 + y, 0.72, 0.64, 0.42, 1, cream)
@@ -363,17 +363,15 @@ const wall = 'stock:#c98468'
 function yard(k: Kit, reach: (x: number) => number) {
   apron(k, half, 17.9, -depth, reach, 'asphalt:#a39d94', -0.046)
   terrain(k, () => {
-    k.box(9.05, 1.2, -1.5, 6.9, 2.5, 0.24, wall)
-    k.box(9.05, 2.48, -1.5, 6.95, 0.09, 0.32, 'stock:#a7705c')
-    k.box(12.62, 1.24, -1.5, 0.4, 2.62, 0.4, wall)
-    k.box(12.62, 2.58, -1.5, 0.5, 0.1, 0.5, 'stock:#a7705c')
-    for (const [x, z, yaw] of [
-      [12.72, -2.95, Math.PI / 2 - 0.12],
-      [16.55, -4.6, Math.PI / 2 + 0.08],
-    ])
+    const { wall: screen, pier, z: back, leaves, leaf } = citadel.yard
+    k.box(screen.x, screen.h / 2 - 0.025, back, screen.w, screen.h + 0.05, 0.24, wall)
+    k.box(screen.x, screen.h + 0.03, back, screen.w + 0.05, 0.09, 0.32, 'stock:#a7705c')
+    k.box(pier, 1.24, back, 0.4, 2.62, 0.4, wall)
+    k.box(pier, 2.58, back, 0.5, 0.1, 0.5, 'stock:#a7705c')
+    for (const [x, z, yaw] of leaves)
       k.at(x, 0, z, yaw, () => {
-        for (const y of [0.18, 1.02, 1.82]) k.box(0, y, 0, 2.45, 0.05, 0.04, '#e3dfd0')
-        for (let i = 0; i <= 16; i++) k.box((i / 16 - 0.5) * 2.42, 1, 0, 0.026, 1.8, 0.026, '#e3dfd0')
+        for (const y of [0.18, 1.02, 1.82]) k.box(0, y, 0, leaf, 0.05, 0.04, '#e3dfd0')
+        for (let i = 0; i <= 16; i++) k.box((i / 16 - 0.5) * (leaf - 0.03), 1, 0, 0.026, 1.8, 0.026, '#e3dfd0')
       })
   })
 }

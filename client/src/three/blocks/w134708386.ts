@@ -1,6 +1,7 @@
 import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { rigid, terrain, type Kit } from '../kit'
+import { bolton, boltonLine } from '../regional/mawsonPlan'
 import {
   apron,
   arch,
@@ -47,8 +48,8 @@ const gault = 'stock:#f6f3da',
   timber = '#a3754c',
   iron = '#7a3436',
   lead = 'metal:#84857f'
-const w = 10.77,
-  half = w / 2,
+const { half } = bolton,
+  w = 2 * half,
   depth = 16.34
 const eaves = 9.1,
   ridge = 11.9
@@ -529,9 +530,7 @@ function clipped(k: Kit, l: number, r: number, z: number, h: number, d: number) 
 // Yard gates on the south side, standing open as in October 2026: railings and
 // a braced wicket by the hedge, one boarded leaf by the far pier.
 function yard(k: Kit, line: number) {
-  const from = half - 0.02,
-    to = 9.6,
-    h = 2.06
+  const { from, to, h, wicket, leaf, piers } = bolton
   const at = (x: number, z: number, yaw: number, paint: () => void) =>
     terrain(k, () => rigid(k, k.ground(x, z), () => k.at(x, 0, z, yaw, paint)))
   for (let i = 0; i < 6; i++)
@@ -541,8 +540,8 @@ function yard(k: Kit, line: number) {
   })
   at(from + 0.24, line, 0, () => k.box(0, 1.06, 0, 0.09, 2.12, 0.09, black))
   // Wicket, seen from the inside with its ledges and braces.
-  at(from + 0.26, line, 0.95, () => {
-    const w = 0.98
+  at(from + wicket.u, line, wicket.turn, () => {
+    const { w } = wicket
     k.box(w / 2, h / 2 + 0.03, 0, w, h - 0.06, 0.04, boards)
     for (const y of [0.16, 1.18, h - 0.08])
       k.box(w / 2, y, 0.035, w, y > 1 && y < 1.5 ? 0.2 : 0.14, 0.035, '#2b2c2f')
@@ -553,20 +552,17 @@ function yard(k: Kit, line: number) {
     k.box(0.07, 1.0, 0.06, 0.05, 0.12, 0.02, '#c9cac8')
   })
   // The large leaf of vertical boards.
-  at(to, line, Math.PI - 0.16, () => {
-    const w = 2.05
+  at(to, line, leaf.turn, () => {
+    const { w } = leaf
     k.box(w / 2, h / 2 + 0.06, 0, w, h, 0.07, boards)
     for (let i = 0; i < 14; i++)
       for (const s of both)
         k.box(((i + 0.5) * w) / 14, h / 2 + 0.06, s * 0.038, 0.012, h - 0.04, 0.008, '#0f1011')
     k.box(w / 2, h + 0.07, 0, w + 0.02, 0.03, 0.09, '#2b2c2f')
   })
-  // Gault piers with blue brick arrises. The near one stands just inside the wicket.
-  for (const [x, z] of [
-    [from + 0.62, line - 0.95],
-    [to + 0.24, line - 0.02],
-  ])
-    at(x, z, 0, () => {
+  // Gault piers with blue brick arrises.
+  for (const [x, z] of piers)
+    at(x, line + z, 0, () => {
       k.box(0, 1.08, 0, 0.44, 2.2, 0.44, 'paintedStock:#c9b98f')
       for (let i = 0; i < 9; i++) {
         const d = i % 2 ? 0.12 : 0.2
@@ -593,8 +589,9 @@ const model: BuildingDetail = {
       if (k.scope !== 'district') return
       const { reach } = frontage(site, 2)
       apron(k, -half - 0.2, half + 0.2, 0, reach, 'flags:#b9b0a2')
-      const line = Math.min(reach(-half), reach(half)) - 0.62
-      clipped(k, -half + 0.25, half - 0.42, line, 1.98, 0.92)
+      const line = boltonLine(site),
+        { l, r, h, d } = bolton.hedge
+      clipped(k, -half + l, half - r, line, h, d)
       // The house number is painted on a dark post at the north end.
       const post = -half - 0.02
       terrain(k, () =>

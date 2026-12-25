@@ -1,3 +1,4 @@
+import { villaPlot, villaRows } from '../regional/mawsonPlan'
 import { villas, type Villa } from '../regional/tenisonVillas'
 import type { BuildingDetail } from './types'
 
@@ -9,16 +10,14 @@ import type { BuildingDetail } from './types'
 //
 // Party lines divide the outline equally. Heights are scaled from the 1995
 // photograph and adjusted to the 2022 surface. The backs are estimates.
-const w = 26.42,
+const { w } = villaRows.w134746670,
   pitch = w / 4,
   half = 2.06
-const house = (i: number, hand: 1 | -1, more: Partial<Villa>): Villa => {
-  const x = i * pitch - w / 2
+const house = (i: number, more: Partial<Villa>): Villa => {
+  const plot = villaPlot('w134746670', i)
   return {
-    x,
-    w: pitch,
-    hand,
-    bay: hand > 0 ? x + pitch - half - 0.02 : x + half + 0.02,
+    ...plot,
+    bay: plot.hand > 0 ? plot.x + pitch - half - 0.02 : plot.x + half + 0.02,
     stone: '#f4f1e8',
     gable: { half, apex: 10.25 },
     door: '#c79a55',
@@ -47,10 +46,10 @@ const model: BuildingDetail = {
         depth: 8.89,
         hooded: true,
         houses: [
-          house(0, -1, { door: '#5f7a6a', hedge: 1.35 }),
-          house(1, 1, { cresting: true, hedge: 1.3 }),
-          house(2, -1, { cresting: true, door: '#34455a', hedge: 1.2 }),
-          house(3, 1, { door: '#6a2f2c', hedge: 1.25 }),
+          house(0, { door: '#5f7a6a' }),
+          house(1, { cresting: true }),
+          house(2, { cresting: true, door: '#34455a' }),
+          house(3, { door: '#6a2f2c' }),
         ],
         stacks: [-w / 2 + 0.3, pitch - w / 2, 2 * pitch - w / 2, 3 * pitch - w / 2],
       }

@@ -1,6 +1,7 @@
 import type { Kit } from '../kit'
 import { iron, leaf, sash, wall, type Part } from '../regional/mawsonJoinery'
 import { feltonStreet } from '../regional/mawsonLanes'
+import { feltonWalls } from '../regional/mawsonPlan'
 import { clean, pipe, plain, range } from '../regional/mawsonTerraces'
 import { elevation, mix, opening } from './botolphMasonry'
 import { plainSash } from './sashWindow'
@@ -96,13 +97,13 @@ export default {
     // Yard wall along the pavement, with the teal gate against the flank.
     // The trellis covers the newer brickwork next to the office.
     if (k.scope !== 'building')
-      elevation(k, site, b, [1229.6, 522], (w, base, grade) => {
+      elevation(k, site, ...feltonWalls.office.ends, (w, base, grade) => {
         const x = -w / 2,
-          top = 1.98,
+          { core, top } = feltonWalls.office,
           pale = 'stock:#ecdcb4'
         const run = (u: number, v: number, h: number, tint: string) => {
-          k.box(x + (u + v) / 2, (h + base) / 2, -0.12, v - u, h - base, 0.23, tint)
-          k.box(x + (u + v) / 2, h + 0.03, -0.12, v - u + 0.02, 0.08, 0.27, 'stock:#b3a486')
+          k.box(x + (u + v) / 2, (h + base) / 2, core, v - u, h - base, 0.23, tint)
+          k.box(x + (u + v) / 2, h + 0.03, core, v - u + 0.02, 0.08, 0.27, 'stock:#b3a486')
         }
         run(0, 0.95, top, pale)
         const gate = x + 1.4,

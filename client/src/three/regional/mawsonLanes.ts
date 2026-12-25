@@ -5,6 +5,17 @@ import { elevation, masonry, opening, type Point } from '../blocks/botolphMasonr
 import { terrain, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { leaf } from './mawsonJoinery'
+import {
+  citadelPosts as citadelPlaces,
+  cottageGate,
+  cottageLine,
+  cottageWall,
+  feltonPosts,
+  feltonWalls,
+  noEntryPlace,
+  postTurn,
+  rearRangeSize,
+} from './mawsonPlan'
 import { roadSection } from './roadSection'
 
 // The mapped fronts stand only four to five metres apart at the north end
@@ -336,23 +347,21 @@ function noEntry(k: Kit, { point, d }: Sample, s: number, r: number) {
 // Square timber posts with a chamfered top stop cars turning over the corner.
 function posts(k: Kit, places: Vec2[], tint = '#7b6f60') {
   for (const [x, z] of places) {
-    for (const y of [0.8, 0.86]) k.box(x, y, z, 0.155, 0.03, 0.155, '#a5382f', 0, 0.46)
-    k.box(x, 0.46, z, 0.15, 1.0, 0.15, tint, 0, 0.46)
-    k.box(x, 0.98, z, 0.105, 0.05, 0.105, tint, 0, 0.46)
+    for (const y of [0.8, 0.86]) k.box(x, y, z, 0.155, 0.03, 0.155, '#a5382f', 0, postTurn)
+    k.box(x, 0.46, z, 0.15, 1.0, 0.15, tint, 0, postTurn)
+    k.box(x, 0.98, z, 0.105, 0.05, 0.105, tint, 0, postTurn)
   }
 }
 
 // Low brick wall in front of No. 9, with an iron gate beside No. 7.
-function cottageGarden(k: Kit, { point, d }: Sample) {
-  const back = (s: number) => 3.2 - ((s - 4.6) / 5.8) * 0.44 + 0.13
-  const at = (s: number) => point(s / d, back(s), 0)
-  const between = (from: number, to: number, paint: (w: number) => void) => {
-    const [a, b] = [at(from), at(to)]
-    k.at((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () =>
-      paint(Math.hypot(b[0] - a[0], b[2] - a[2]))
+function cottageGarden(k: Kit) {
+  const between = (run: Vec2, paint: (w: number) => void) => {
+    const [a, b] = run.map(cottageLine)
+    k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
+      paint(Math.hypot(b[0] - a[0], b[1] - a[1]))
     )
   }
-  between(5.1, 9.2, (w) => {
+  between(cottageWall, (w) => {
     k.box(0, 0.38, 0, w, 0.96, 0.215, 'stock:#efe2c4')
     k.box(0, 0.89, 0, w + 0.03, 0.07, 0.28, 'stock:#b3a78f')
     // Laurels behind the wall.
@@ -370,7 +379,7 @@ function cottageGarden(k: Kit, { point, d }: Sample) {
     }
   })
   // Slim gate with a scrolled top between two iron posts.
-  between(9.26, 10.12, (w) => {
+  between(cottageGate, (w) => {
     for (const s of [-1, 1]) k.box(s * (w / 2 - 0.03), 0.55, 0, 0.06, 1.14, 0.06, '#202224')
     for (const y of [0.16, 0.78, 0.98]) k.box(0, y, 0, w - 0.1, 0.03, 0.025, '#202224')
     for (let i = 0; i < 6; i++)
@@ -389,7 +398,7 @@ export function mawsonStreet(k: Kit) {
     footway(k, north, 1, mawsonEast)
     footway(k, corner, 1, cornerEast)
     cornerPaving(k, corner)
-    cottageGarden(k, north)
+    cottageGarden(k)
     // Cyclists enter from Mill Road against the one-way traffic. The lane
     // stops a little beyond the chapel, by the first cottages. Its outer
     // edge follows the kerb, with a solid line towards the cars.
@@ -411,7 +420,7 @@ export function mawsonStreet(k: Kit) {
     strip(k, north, 1, white, line(body), 0.002)
     strip(k, corner, 1, white, line(mouth), 0.002)
     cycle(k, corner, 7.4, 0.42)
-    noEntry(k, corner, 8.45, 1.12)
+    noEntry(k, corner, noEntryPlace.along, noEntryPlace.from)
     doubleYellow(k, north, -1, mawsonWest, 5.4, 46.4)
     doubleYellow(k, north, 1, mawsonEast, 9.2, 48.93)
     doubleYellow(k, corner, 1, cornerEast, 0, 8.4)
@@ -432,14 +441,7 @@ export function feltonStreet(k: Kit, site: Feature) {
       doubleYellow(k, road, side, rows, 5.4, 58.6)
     twenty(k, road, 12.5, 0.2)
     twenty(k, road, 55.5, 0.12, true)
-    // Posts on both corners with Mawson Road. Their number is an estimate.
-    posts(k, [
-      [1219.7, 506.6],
-      [1218.8, 508.3],
-      [1220.45, 509.1],
-      [1216.6, 512.8],
-      [1215.7, 514.6],
-    ])
+    posts(k, feltonPosts)
   })
   southWall(k, site)
   northWall(k, site)
@@ -449,17 +451,18 @@ export function feltonStreet(k: Kit, site: Feature) {
 // Mawson Road in 2020. The timber studio beside the office is not mapped,
 // so plain brickwork closes that part of the gap. Lengths are estimates.
 function southWall(k: Kit, site: Feature) {
-  elevation(k, site, [1256.86, 540.02], [1246.45, 532.12], (w, base, grade) => {
-    const buff = 'stock:#d9ccaa',
+  elevation(k, site, ...feltonWalls.south.ends, (w, base, grade) => {
+    const { core, top } = feltonWalls.south,
+      buff = 'stock:#d9ccaa',
       cap = 'stock:#a8987a'
     const run = (l: number, r: number, h: number, tint: string, coping = cap) => {
-      k.box((l + r) / 2, (h + base) / 2, -0.13, r - l, h - base, 0.24, tint)
-      k.box((l + r) / 2, h + 0.03, -0.13, r - l + 0.02, 0.07, 0.29, coping)
+      k.box((l + r) / 2, (h + base) / 2, core, r - l, h - base, 0.24, tint)
+      k.box((l + r) / 2, h + 0.03, core, r - l + 0.02, 0.07, 0.29, coping)
     }
     const left = -w / 2
-    run(left, left + 3.3, 1.92, 'flint:#d5cdbc')
+    run(left, left + 3.3, top, 'flint:#d5cdbc')
     k.box(left + 3.38, (1.95 + base) / 2, -0.11, 0.16, 1.95 - base, 0.27, '#d6cfbf')
-    run(left + 3.46, left + 6.3, 1.92, 'flint:#d5cdbc')
+    run(left + 3.46, left + 6.3, top, 'flint:#d5cdbc')
     // Garage with one flush painted door below a deep white fascia.
     const g = left + 7.75,
       floor = grade(g)
@@ -480,20 +483,21 @@ function southWall(k: Kit, site: Feature) {
 // range is not on the map. Its length and height are scaled from the 2015 view
 // at https://www.geograph.org.uk/photo/4370252 and its depth is an estimate.
 function northWall(k: Kit, site: Feature) {
-  elevation(k, site, [1248.68, 527.52], [1257.75, 534.42], (w, base, grade) => {
+  elevation(k, site, ...feltonWalls.north.ends, (w, base, grade) => {
+    const { core, top } = feltonWalls.north
     const paint = 'paintedStock:#eeeae0'
     const left = -w / 2,
       gate = left + 0.95
     const run = (l: number, r: number, h: number) => {
-      k.box((l + r) / 2, (h + base) / 2, -0.13, r - l, h - base, 0.24, paint)
-      k.box((l + r) / 2, h + 0.03, -0.13, r - l + 0.02, 0.07, 0.29, '#d8d4c8')
+      k.box((l + r) / 2, (h + base) / 2, core, r - l, h - base, 0.24, paint)
+      k.box((l + r) / 2, h + 0.03, core, r - l + 0.02, 0.07, 0.29, '#d8d4c8')
     }
-    run(left, gate - 0.46, 2.1)
+    run(left, gate - 0.46, top)
     leaf(k, gate, grade(gate) + 0.03, -0.1, 0.92, 2.02 - grade(gate), '#e9e6dc', 'board')
     k.box(gate, 2.13, -0.13, 1, 0.1, 0.29, '#d8d4c8')
-    const l = w / 2 - 6,
-      r = w / 2 + 0.04
-    run(gate + 0.46, l, 2.1)
+    const l = w / 2 - rearRangeSize.l,
+      r = w / 2 + rearRangeSize.r
+    run(gate + 0.46, l, top)
     k.at(0, 0, 0.012, 0, () => rearRange(k, l, r, base, paint))
     shrub(k, gate + 1, 2.25, -0.5, 2.3, 17)
   })
@@ -501,9 +505,7 @@ function northWall(k: Kit, site: Feature) {
 
 /** Lean-to behind No. 40, falling away from a high wall on the street. */
 function rearRange(k: Kit, l: number, r: number, base: number, paint: string) {
-  const deep = 3.1,
-    high = 5.4,
-    low = 4.2,
+  const { deep, high, low } = rearRangeSize,
     light = opening(r - 1.3, 0.72, 1.25, 2.2, 0.08)
   k.at((l + r) / 2, 0, 0, 0, () => {
     const o = { ...light, x: light.x - (l + r) / 2 }
@@ -614,14 +616,7 @@ export function alleyYards(k: Kit) {
   })
 }
 
-/** Timber posts at the kerb by the Citadel and Sally Ann’s, May 2020 and July 2023. */
 export function citadelPosts(k: Kit) {
   if (k.scope === 'building') return
-  terrain(k, () =>
-    posts(k, [
-      [1311.7, 459.1],
-      [1308.75, 465.95],
-      [1303.1, 479.1],
-    ])
-  )
+  terrain(k, () => posts(k, citadelPlaces))
 }

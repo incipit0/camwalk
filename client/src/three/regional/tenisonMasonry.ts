@@ -1,10 +1,9 @@
 import { ShapeUtils, Vector2 } from 'three'
 import type { Feature, Vec2 } from '../../geo'
-import { region } from '../../geo/region'
 import { foundationLevel, wallProfile } from '../foundations'
 import { rng } from '../../art/pixel'
 import { rigid, terrain, type Kit } from '../kit'
-import { length, nearest, yawOf } from '../streetPlan'
+import { length, yawOf } from '../streetPlan'
 import { walkHeight } from '../walkHeight'
 import { spray } from '../XuGarden'
 
@@ -375,40 +374,7 @@ export function between(k: Kit, site: Feature, a: Vec2, b: Vec2, paint: Paint) {
   k.at(x, 0, z, yaw, () => paint(length(a, b), base, ground))
 }
 
-const tenison = region.roads.find((f) => f.id === 'w143954797')!
-// Carriageway half width and the mapped footway.
-const footwayBack = 2.95 + 1.48
-
-/** Distance along the outward normal of an edge to the back of the Tenison Road pavement. */
-export function frontage(site: Feature, edge: number, way = tenison, offset = footwayBack) {
-  const a = site.points[edge],
-    b = site.points[(edge + 1) % site.points.length]
-  const yaw = yawOf(a, b),
-    w = length(a, b)
-  const reach = (u: number) => {
-    const t = u / w + 0.5
-    const x = a[0] + (b[0] - a[0]) * t,
-      z = a[1] + (b[1] - a[1]) * t
-    const gap = (d: number) => {
-      let best = Infinity
-      for (let i = 1; i < way.points.length; i++)
-        best = Math.min(
-          best,
-          nearest(x + d * Math.sin(yaw), z + d * Math.cos(yaw), way.points[i - 1], way.points[i])
-        )
-      return Math.sqrt(best) - offset
-    }
-    let low = 0,
-      high = 12
-    for (let i = 0; i < 16; i++) {
-      const mid = (low + high) / 2
-      if (gap(mid) > 0) low = mid
-      else high = mid
-    }
-    return high
-  }
-  return { w, reach }
-}
+export { frontage } from './mawsonPlan'
 
 /** Level ground between a wall and the public pavement, following the slope of the street. */
 export function apron(

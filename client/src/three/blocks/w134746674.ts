@@ -1,3 +1,4 @@
+import { villaPlot, villaRows } from '../regional/mawsonPlan'
 import { villas, type Villa } from '../regional/tenisonVillas'
 import type { BuildingDetail } from './types'
 
@@ -10,17 +11,14 @@ import type { BuildingDetail } from './types'
 // Nos 29 and 31 repeats No. 27 where the tree hides it. ASHCROFT is cut in
 // one bay, but the photograph does not settle which house has that name.
 const stone = '#cfa87f'
-const w = 16.74,
+const { w } = villaRows.w134746674,
   pitch = w / 3
 const house = (i: number, more: Partial<Villa>): Villa => ({
-  x: i * pitch - w / 2,
-  w: pitch,
-  hand: 1,
+  ...villaPlot('w134746674', i),
   bay: i * pitch - w / 2 + 3.72,
   stone,
   fluted: true,
   door: '#3b6a9a',
-  hedge: 1.15,
   ...more,
 })
 
@@ -45,13 +43,12 @@ const model: BuildingDetail = {
         depth: 7.97,
         hooded: false,
         houses: [
-          house(0, { hedge: undefined }),
-          house(1, { door: '#3a3f45', hedge: 1.25 }),
+          house(0, {}),
+          house(1, { door: '#3a3f45' }),
           house(2, {
             door: '#51302b',
             stone: '#efeadf',
             gable: { half: 1.72, apex: 9.42, timber: true },
-            hedge: 1.3,
           }),
         ],
         stacks: [pitch - w / 2, 2 * pitch - w / 2],
