@@ -1,0 +1,17 @@
+{
+  "frontages": [
+    {
+      "name": "Westcott House",
+      "address": "Westcott House, Jesus Lane, Cambridge CB5 8BP",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1331855",
+      "windows": "Sandy Gerrard’s June 2025 view shows the street gables, canted oriel, chimney breast and stone bay facing the church. N Chadwick’s views of July 2023 and January 2017 show the paired bays, pedimented windows, gateway, white dormer and single-storey end. The Old Court lawn view of September 2007 shows the rear gables, outside stair and corbelled stack. https://commons.wikimedia.org/wiki/File:Westcott_House_-_geograph.org.uk_-_8230854.jpg https://www.geograph.org.uk/photo/7906507 https://www.geograph.org.uk/photo/5377190 https://www.geograph.org.uk/photo/3836554 https://commons.wikimedia.org/wiki/File:Westcott_House_Old_Court_Lawn.JPG"
+    }
+  ],
+  "issues": [
+    "Widths and heights are scaled from three street photographs and one court photograph, then fitted to the mapped outline and the 2019 lidar ridges. Individual openings can be 0.3 m out.",
+    "The west end behind the single-storey wall, the lead flat beside the hall, the west flank of the east block and most ground-floor court windows behind creeper are estimates.",
+    "The arch is a deep recess with closed gates. The private path w100328266 has no walking route through it.",
+    "The low stone walls beside the gate, the garden door beside 37 Jesus Lane, the outside stair and the terrace wall have no collision.",
+    "The small flat-roofed brick store between the east flank and the church porch has no mapped outline and is left out."
+  ]
+}
