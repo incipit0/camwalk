@@ -445,7 +445,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     const o = resolve(type, row, row.each?.[i], change, change.each?.[i])
     for (const key of ['wall', 'upper', 'sides', 'quoins', 'band', 'dentil', 'panels', 'lintel'] as const)
       look(o[key], finish, key)
-    for (const key of ['stackWall', 'stackBand'] as const) look(o[key], finish, key)
+    for (const key of ['stackWall', 'stackBand', 'gardenWall'] as const) look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
     look(o.cover, covering, 'cover')

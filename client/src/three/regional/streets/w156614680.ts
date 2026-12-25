@@ -37,6 +37,8 @@ export default {
       upper: roughcast,
       bay: { gable: roughcast },
       pipe: '#33302d',
+      // The 2023 view shows red dwarf walls all along this side.
+      gardenWall: 'brick:#8d6351',
       walls: { left: blank, right: blank },
       homes: [
         // Half of a pair. The other half, w172783993, belongs to e16s9.

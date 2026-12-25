@@ -51,6 +51,7 @@ export default {
             bay: { base: white },
             gutter: darkGutter,
             garden: 'wall',
+            gardenWall: 'brick:#8d6351',
             drive: 'front',
             add: [{ at: [0.8, 5.6, 7.2, 9], wing: [1.9, 2.4, 'lean'] }],
           },
@@ -150,6 +151,7 @@ export default {
             hood: 'plain:#5b463c',
             paint: '#5a2e26',
             garden: 'wall',
+            gardenWall: 'gault:#ab9e7a',
             drive: 'none',
             add: [{ at: [2.6, 5.8, 8.05, 10.2], wing: 2.6 }],
           },
@@ -162,6 +164,7 @@ export default {
             cover: mossy,
             upper: white,
             garden: 'wall',
+            gardenWall: 'gault:#ab9e7a',
             drive: 'front',
             paving: 'concrete',
             add: [
