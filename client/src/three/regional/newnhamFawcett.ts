@@ -1,4 +1,6 @@
 import type { Feature, Vec2 } from '../../geo'
+import { region } from '../../geo/region'
+import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { course, plan, wall, type Wall } from './newnhamGarrod'
@@ -13,7 +15,7 @@ import { course, plan, wall, type Wall } from './newnhamGarrod'
 // https://www.british-history.ac.uk/vch/cambs/vol3/pp493-495
 export const grey = 'stock:#bac7d4',
   red = 'brick:#dcb7a6'
-const moulding = 'brick:#c9947f',
+const moulding = 'brick:#a87563',
   tile = 'slate:#c79683',
   ridge = 'slate:#d08a70',
   lead = 'metal:#8d9497',
@@ -136,8 +138,9 @@ function dormer(k: Kit, x: number, round: boolean) {
   }
 }
 
-// One storey of tiles between the eaves and the flat.
-function mansard(k: Kit, x0: number, x1: number, over = 0.03, lift = 0) {
+// One storey of tiles between the eaves and the flat. The pattern counts
+// from `from`, so that two walls can share it across their joint.
+function mansard(k: Kit, x0: number, x1: number, over = 0.03, lift = 0, from = 0) {
   const t = lift / (deck - eaves),
     slope = Math.hypot(deck - eaves, run + 0.1) * (1 - t),
     z = 0.1 - (run + 0.1) * t
@@ -149,10 +152,10 @@ function mansard(k: Kit, x0: number, x1: number, over = 0.03, lift = 0) {
     [x0 - over, deck, -run],
     tile,
     [
-      [x0, 0],
-      [x1, 0],
-      [x1, slope],
-      [x0, slope],
+      [x0 - from, 0],
+      [x1 - from, 0],
+      [x1 - from, slope],
+      [x0 - from, slope],
     ]
   )
   if (!lift) k.box((x0 + x1) / 2, eaves - 0.05, 0.05, x1 - x0, 0.1, 0.16, '#6a574d')
@@ -218,12 +221,14 @@ export function stack(k: Kit, [x, z]: Vec2, yaw: number) {
 // The figures in the carved frieze cannot be made out, so it is a plain
 // zigzag here. Depths are estimates and the porch stays inside its outline.
 function centre(k: Kit, { w, base, foot }: Wall) {
-  const openings = 1.12
+  // The side windows stand clear of the oriel, as in the 2014 view.
+  const openings = 1.12,
+    aside = 2.2
   let left = -w / 2 + 0.004
   const stacks = [
-    { x: -2.2, w: openings, cuts: [0.62, 2.68, 4.05, 6.05] },
+    { x: -aside, w: openings, cuts: [0.62, 2.68, 4.05, 6.05] },
     { x: 0, w: 1.7, cuts: [foot + 0.08, 2.62] },
-    { x: 2.2, w: openings, cuts: [0.62, 2.68, 4.05, 6.05] },
+    { x: aside, w: openings, cuts: [0.62, 2.68, 4.05, 6.05] },
   ]
   for (const { x, w: v, cuts } of stacks) {
     course(k, left, x - v / 2, base, eaves, grey)
@@ -310,8 +315,8 @@ function centre(k: Kit, { w, base, foot }: Wall) {
   }
 
   // Oriel, three lights wide with one on each return.
-  const half = 1.42,
-    out = 1.42
+  const half = 1.26,
+    out = 1.3
   const block = (y0: number, y1: number, more = 0) =>
     k.box(0, (y0 + y1) / 2, (out + more) / 2 - 0.05, 2 * (half + more), y1 - y0, out + more + 0.1, stone)
   block(2.95, 4.1)
@@ -319,21 +324,21 @@ function centre(k: Kit, { w, base, foot }: Wall) {
   block(7.62, 7.72, 0.06)
   k.box(0, 5.08, out / 2 - 0.12, 2 * half - 0.28, 1.98, out - 0.1, '#33383d')
   const post = (x: number, z: number, d: number) => k.box(x, 5.075, z, 0.17, 1.96, d, stone)
-  for (const x of [-half + 0.085, -0.45, 0.45, half - 0.085]) post(x, out - 0.1, 0.2)
+  for (const x of [-half + 0.085, -0.4, 0.4, half - 0.085]) post(x, out - 0.1, 0.2)
   for (const s of sides) post(s * (half - 0.085), 0.09, 0.22)
-  for (const x of [-0.89, 0, 0.89]) casement(k, x, 0.74, 4.1, 6.05, out - 0.1)
+  for (const x of [-0.79, 0, 0.79]) casement(k, x, 0.65, 4.1, 6.05, out - 0.1)
   for (const s of sides)
-    k.at(s * half, 0, out / 2 - 0.02, (s * Math.PI) / 2, () => casement(k, 0, 1.06, 4.1, 6.05, -0.08))
+    k.at(s * half, 0, out / 2 - 0.02, (s * Math.PI) / 2, () => casement(k, 0, 0.94, 4.1, 6.05, -0.08))
 
   // Porch on square piers with a round column inside each one.
-  k.box(0, 2.79, 0.77, 3.2, 0.33, 1.64, stone)
-  k.box(0, 2.93, 0.79, 3.32, 0.07, 1.76, stone)
+  k.box(0, 2.79, 0.7, 2.84, 0.33, 1.5, stone)
+  k.box(0, 2.93, 0.72, 2.96, 0.07, 1.62, stone)
   const low = foot - 0.2
   for (const s of sides) {
-    k.box(s * 1.42, (low + 2.63) / 2, 1.4, 0.32, 2.63 - low, 0.32, stone)
-    k.box(s * 1.42, (low + 2.63) / 2, 0.1, 0.3, 2.63 - low, 0.22, stone)
-    k.cyl(s * 0.98, (low + 2.63) / 2, 1.4, 0.13, 0.15, 2.63 - low, stone, 14)
-    k.box(s * 0.98, 2.57, 1.4, 0.34, 0.12, 0.34, stone)
+    k.box(s * 1.25, (low + 2.63) / 2, 1.27, 0.3, 2.63 - low, 0.3, stone)
+    k.box(s * 1.25, (low + 2.63) / 2, 0.1, 0.28, 2.63 - low, 0.22, stone)
+    k.cyl(s * 0.86, (low + 2.63) / 2, 1.27, 0.12, 0.14, 2.63 - low, stone, 14)
+    k.box(s * 0.86, 2.57, 1.27, 0.32, 0.12, 0.32, stone)
   }
   k.box(0, foot - 0.03, 0.72, 2.5, 0.2, 1.5, 'stone:#cfc4ae')
   k.box(0, foot + 1.35, -0.2, 1.72, 2.6, 0.08, white)
@@ -346,22 +351,28 @@ function centre(k: Kit, { w, base, foot }: Wall) {
 // Three of the four bays west of the gable. The fourth is in the other model.
 export function fawcettWest(k: Kit, site: Feature) {
   const { west, join } = court
-  wall(k, site, mapped, west, join, eaves, (face) => {
-    const r = face.w / 2
-    range(k, face, [r - 11.9, r - 7.6, r - 3.3], {
-      string: true,
-      pipes: [r - 9.75, r - 1.6],
-      ends: [0.004, 0],
+  // The two models rest on slightly different levels. Take the other one, so
+  // that eaves, courses and tiles meet without a step.
+  const other = k.scope === 'district' && region.buildings.find((b) => b.id === 'w628604790')
+  const step = other ? foundationLevel(other) - foundationLevel(site) : 0
+  k.at(0, step, 0, 0, () =>
+    wall(k, site, mapped, west, join, eaves, (face) => {
+      const r = face.w / 2
+      range(k, face, [r - 11.9, r - 7.6, r - 3.3], {
+        string: true,
+        pipes: [r - 9.75, r - 1.6],
+        ends: [0.004, 0],
+      })
+      mansard(k, -r, r, 0, 0, r)
     })
-    mansard(k, -r, r)
-  })
+  )
 }
 
 export function fawcettEast(k: Kit, site: Feature) {
   const { join, gable, east } = court
   wall(k, site, mapped, join, gable[0], eaves, (face) => {
     range(k, face, [face.w / 2 - 1.09], { string: true })
-    mansard(k, -face.w / 2, face.w / 2)
+    mansard(k, -face.w / 2, face.w / 2, 0.03, 0, -face.w / 2)
   })
   wall(k, site, mapped, gable[0], gable[1], eaves, (face) => centre(k, face))
   wall(k, site, mapped, gable[1], east, eaves, (face) => {
@@ -376,7 +387,7 @@ export function fawcettEast(k: Kit, site: Feature) {
   })
   // Close the roof behind the gable, between the two slopes.
   const [a, b] = gable
-  k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => mansard(k, -3.62, 3.62, 0.03, 0.28))
+  k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => mansard(k, -3.66, 3.66, 0.07, 0.28))
 }
 
 export { mansard, dormer, mapped }

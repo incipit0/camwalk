@@ -484,8 +484,9 @@ function gableReturn(k: Kit, w: number, base: number, detailed: boolean) {
   downpipe(k, w / 2 - 0.3, 5.9)
 }
 
-// Low bays with a run of white lights under a cornice and a lead flat.
-function lowBay(k: Kit, ring: Vec2[], base: number, top: number) {
+// Low bays with a run of white lights under a cornice and a lead flat. A
+// glazed door takes the middle light of one side, where a path ends.
+function lowBay(k: Kit, ring: Vec2[], base: number, top: number, door = -1) {
   for (let i = 1; i < ring.length; i++)
     side(k, ring[i - 1], ring[i], (w) => {
       k.box(0, (0.82 + base) / 2, -0.14, w, 0.82 - base, 0.28, red)
@@ -498,6 +499,16 @@ function lowBay(k: Kit, ring: Vec2[], base: number, top: number) {
       if (w > 0.5)
         for (let j = 0; j < n; j++)
           panes(k, w * ((j + 0.5) / n - 0.5), 0.86, w / n, 2.54, 2, 5, { frame: 0.07, cill: false, z: -0.08 })
+      if (i !== door) return
+      const d = w / n + 0.06
+      k.box(0, (3.4 + base) / 2, 0.02, d, 3.4 - base, 0.1, white)
+      k.box(0, 0.5, 0.075, d - 0.3, 0.5, 0.02, '#dedbd1')
+      for (const s of sides)
+        for (let j = 0; j < 4; j++)
+          k.box((s * (d - 0.24)) / 4, 1.12 + j * 0.42, 0.075, (d - 0.36) / 2, 0.36, 0.02, 'glass:#354153')
+      k.box(0, 2.98, 0.075, d - 0.24, 0.5, 0.02, 'glass:#354153')
+      k.box(d / 2 - 0.1, 1.02, 0.1, 0.05, 0.14, 0.05, '#8f7a4c')
+      k.box(0, 0.02, 0.24, d + 0.2, 0.16, 0.4, 'stone:#c9bda8')
     })
   const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length,
     cz = ring.reduce((s, p) => s + p[1], 0) / ring.length
@@ -623,19 +634,30 @@ const model: BuildingDetail = {
       ])
         k.at(x, 0, (recess + rear) / 2, (s * Math.PI) / 2, () => {
           const reach = (recess - rear) / 2
-          const line: Vec2[] = [
-            [reach + 0.02, 8],
-            ...arc(reach, 9.2, 0.95, 1.2, -Math.PI / 2, -Math.PI * 0.86, 5),
-            [reach - 3.52, 12.34],
-          ]
-          shapedWall(
-            k,
-            [[reach, 6.9], ...line.slice(0, -1), [reach - 3.52, 12.34], [0, 12.35]],
-            0.17,
-            -0.17,
-            red
-          )
-          coping(k, line, 0, 0.44)
+          // The party wall climbs the slope in two hollow steps, each under
+          // a cap of lead, as far as the foot of the end stack.
+          const line = (
+            [
+              [-0.02, 8],
+              [0.14, 8.04],
+              [0.36, 8.2],
+              [0.56, 8.5],
+              [0.7, 8.9],
+              [0.79, 9.35],
+              [0.83, 9.82],
+              [1.08, 9.86],
+              [1.3, 9.98],
+              [1.5, 10.24],
+              [1.66, 10.6],
+              [1.8, 11.02],
+              [1.98, 11.42],
+              [2.26, 11.76],
+              [2.7, 11.98],
+              [3.5, 12.06],
+            ] as Vec2[]
+          ).map(([t, y]): Vec2 => [reach - t, y])
+          shapedWall(k, [[reach, 6.9], ...line, [reach - 3.52, 12.34], [0, 12.35]], 0.17, -0.17, red)
+          coping(k, line, 0, 0.42)
           k.box(0, 12.39, 0, 2 * (reach - 3.5), 0.1, 0.44, lead)
         })
 
@@ -874,7 +896,8 @@ function westWing(k: Kit, p: Vec2[], base: number, south: number) {
     k,
     [[-0.02, p[0][1] + 0.02], ...p.slice(0, 5).map(([u, v]): Vec2 => [u, v + 0.02]), [0, p[5][1]]],
     base,
-    4.3
+    4.3,
+    2
   )
 
   // Court side, with a flat gutter beside the narrower south block.
