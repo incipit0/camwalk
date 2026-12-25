@@ -10,9 +10,9 @@ import type { BuildingDetail } from './types'
 // lower annexe towards the path and a narrow strip along the north. The brick,
 // the pale lintels and copings and the white windows are taken from the main
 // school of 1937. The number and the places of the openings are estimates.
-const brick = coat('brick:#8c5a48')
-const pale = '#cfc8ba',
-  white = '#e9e7df',
+const brick = coat('gault:#785543')
+const pale = '#dddbd0',
+  white = '#ecebe4',
   felt = '#6f7072'
 
 // U runs along the north side from the corner by the path. The hall lies at
@@ -60,7 +60,7 @@ const row = (n: number, first: number, step: number, bay: Omit<Bay, 'x'>): Bay[]
 
 const model: BuildingDetail = {
   id: 'w44023718',
-  name: 'Coleridge Community College, north hall',
+  name: 'Coleridge Community College north hall',
   partOf: 'w242463243',
   view: [2312.8, 1168.3, 2318.5, 1175.4, 2.6],
   eaves: high,
