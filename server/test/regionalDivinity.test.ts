@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Vec2 } from '../../client/src/geo'
+import { region } from '../../client/src/geo/region'
+import { Kit } from '../../client/src/three/kit'
+import divinity from '../../client/src/three/blocks/w26987097'
+import { alongRun, bays, course, flatRoof, wallRun } from '../../client/src/three/regional/bandedWall'
+import { streetClear } from '../../client/src/three/streetPlan'
+
+type Point = [number, number, number]
+
+/** Record every part in map space without building any meshes. */
+function record(scope: 'district' | 'building') {
+  const k = new Kit(scope)
+  let frame = { x: 0, y: 0, z: 0, yaw: 0 }
+  const place = ([x, y, z]: Point): Point => {
+    const c = Math.cos(frame.yaw),
+      s = Math.sin(frame.yaw)
+    return [frame.x + x * c + z * s, frame.y + y, frame.z - x * s + z * c]
+  }
+  const boxes: { at: Point; size: Point; finish: string }[] = []
+  const triangles: { points: Point[]; finish: string }[] = []
+  const signs: { at: Point; text: string }[] = []
+  k.at = (x, y, z, yaw, paint) => {
+    const before = frame
+    const [X, Y, Z] = place([x, y, z])
+    frame = { x: X, y: Y, z: Z, yaw: before.yaw + yaw }
+    paint()
+    frame = before
+  }
+  k.box = (x, y, z, w, h, d, finish) => {
+    assert.ok([x, y, z, w, h, d].every(Number.isFinite) && Math.min(w, h, d) > 0, finish + [x, y, z, w, h, d])
+    boxes.push({ at: place([x, y, z]), size: [w, h, d], finish })
+  }
+  k.cyl = (x, y, z, a, b, h) => assert.ok([x, y, z, a, b, h].every(Number.isFinite) && h > 0)
+  k.tri = (a, b, c, finish) => triangles.push({ points: [a, b, c].map(place), finish })
+  k.sign = (x, y, z, _w, _h, text) => signs.push({ at: place([x, y, z]), text })
+  return { k, boxes, triangles, signs }
+}
+
+function area(points: Vec2[]) {
+  return Math.abs(
+    points.reduce((sum, [x, z], i) => {
+      const [u, v] = points[(i + 1) % points.length]
+      return sum + x * v - z * u
+    }, 0) / 2
+  )
+}
+
+function distance(x: number, z: number, ring: Vec2[]) {
+  let best = Infinity,
+    inside = false
+  ring.forEach(([a, b], i) => {
+    const [c, d] = ring[(i + 1) % ring.length]
+    const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)))
+    best = Math.min(best, Math.hypot(x - a - t * (c - a), z - b - t * (d - b)))
+    if (b > z !== d > z && x < a + ((z - b) / (d - b)) * (c - a)) inside = !inside
+  })
+  return inside ? -best : best
+}
+
+test('Banded courses share one mitre at outside and inside corners', () => {
+  // Outdoors is south, then east around an outside corner, then south again.
+  const run = wallRun([
+    [0, 0],
+    [4, 0],
+    [4, -3],
+    [7, -3],
+  ])
+  assert.ok(Math.abs(run.turns[1] - 1) < 1e-9 && Math.abs(run.turns[2] + 1) < 1e-9)
+  for (const depth of [0.2, -0.45]) {
+    for (const [s, x, z] of [
+      [4, 4 + depth, depth],
+      [7, 4 + depth, -3 + depth],
+    ]) {
+      const before = alongRun(run, s - 1e-7, depth),
+        after = alongRun(run, s, depth)
+      for (const p of [before, after]) assert.ok(Math.hypot(p[0] - x, p[1] - z) < 1e-5)
+    }
+  }
+  const { k, boxes } = record('building')
+  course(k, run, [1, 2], [0, 0.3], 'matte:#ffffff')
+  // The outside corner reaches past the wall and closes the notch.
+  assert.deepEqual(
+    boxes.map((b) => b.size[0].toFixed(2)),
+    ['4.30', '3.30', '3.00']
+  )
+  assert.deepEqual(
+    bays(run, 1.3).filter(([s, t]) => s < 4 !== t <= 4),
+    [],
+    'a pane never bends around a corner'
+  )
+})
+
+test('A level roof faces the sky whichever way round its outline runs', () => {
+  const outline: Vec2[] = [
+    [0, 0],
+    [6, 0],
+    [6, 2],
+    [2, 2],
+    [2, 5],
+    [0, 5],
+  ]
+  for (const ring of [outline, outline.slice().reverse()]) {
+    const { k, triangles } = record('building')
+    flatRoof(k, ring, 3, 'matte:#ffffff')
+    let total = 0
+    for (const { points } of triangles) {
+      const [a, b, c] = points
+      const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
+      assert.ok(up > 0)
+      total += up / 2
+    }
+    assert.ok(Math.abs(total - 18) < 1e-9)
+  }
+})
+
+test('The Divinity drum, terraces and low range close over the mapped outline', () => {
+  const site = region.buildings.find((b) => b.id === divinity.id)!
+  assert.ok(streetClear(divinity.view[0], divinity.view[1], 0.45))
+  for (const scope of ['building', 'district'] as const) {
+    const { k, boxes, triangles, signs } = record(scope)
+    assert.equal(divinity.mass!(k, site), true)
+    const decks = new Map<number, number>()
+    for (const { points, finish } of triangles) {
+      if (!/^(matte|flags):/.test(finish) || new Set(points.map((p) => p[1])).size > 1) continue
+      const [a, b, c] = points
+      const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
+      assert.ok(up > 0)
+      const y = Math.round(a[1] * 100) / 100
+      decks.set(y, (decks.get(y) ?? 0) + up / 2)
+    }
+    const [low, middle, high, drum] = [4.05, 7.65, 10.45, 12.5].map((y) => decks.get(y) ?? 0)
+    assert.ok(drum > 320 && drum < 380, 'drum ' + drum)
+    assert.ok(low > 85 && low < 130 && middle > 90 && high > 90)
+    // The upper deck passes under the drum. Nothing else overlaps.
+    const covered = low + middle + high + drum
+    assert.ok(covered > area(site.points) * 0.9 && covered < area(site.points) * 1.2, 'cover ' + covered)
+    assert.equal(decks.has(-0.03), scope === 'district')
+    // Walls that people can touch stay with the collision outline.
+    for (const { at, size, finish } of boxes) {
+      if (at[1] - size[1] / 2 > 2 || finish.startsWith('metal:')) continue
+      const d = distance(at[0], at[2], site.points)
+      assert.ok(
+        d < (finish.startsWith('grass:') ? 0.75 : 0.65),
+        finish + ' at ' + at + ' stands ' + d.toFixed(2) + ' m out'
+      )
+    }
+    assert.deepEqual(
+      signs.map((s) => s.text),
+      ['FACULTY OF DIVINITY']
+    )
+    const [x, , z] = signs[0].at
+    assert.ok(distance(x, z, site.points) < 1.6)
+    const tops = boxes.map(({ at, size }) => at[1] + size[1] / 2)
+    assert.ok(Math.max(...tops) < 13.8)
+  }
+})
