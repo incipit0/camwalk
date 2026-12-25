@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Coleridge Community College",
+      "address": "Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://www.coleridgecc.org.uk/contact-us",
+      "windows": "John Sutton’s front view of 25 September 2016 fixes the clock tower, its two stacks of lights, the canopy and the groups of three white windows. https://www.geograph.org.uk/photo/5130499 Hugh Venables’ view of the east end, 29 November 2015, adds the smaller entrance bay, the bricked end and the glazed corridor. https://www.geograph.org.uk/photo/6026734 John Sutton’s view from the east, 25 November 2017, shows the same groups, bay and white doorway on the west half. https://www.geograph.org.uk/photo/5609990 Cambridge 2000 has the tower with its original doorway on 6 September 2000. https://cambridge2000.com/cambridge2000/html/0009/P9062426.html"
+    },
+    {
+      "name": "Radegund Hall",
+      "address": "Radegund Road, Cambridge CB1 3RJ",
+      "source": "https://www.coleridgecc.org.uk/contact-us/hire-our-spaces",
+      "windows": "Cambridge 2000 photographed the inside on 15 April 2014, with a glazed wall behind timber posts, and gives the architect as Haysom Ward Miller and the year as 2013. https://cambridge2000.com/cambridge2000/html/2014/P41519009.html"
+    }
+  ],
+  "issues": [
+    "The mapped outline is one solid shape. The 2022 survey shows three open yards inside it, and the map draws two of them as gardens. The model leaves all three open, but the outline still stops visitors from walking into them.",
+    "Trees hide most of the west half of the front. It mirrors the east half, apart from a range 0.15 m shorter in the survey. The clock shows ten past two, as in the 2016 view.",
+    "The west end, the rear wings, their windows and doors, and the outside of Radegund Hall are estimates over surveyed heights. The height of each roof is good to about 0.2 m.",
+    "The architect of the 1937 school was not found. The gate piers, railings, hedge, curved cycle shelters and entrance sign by the road are not drawn."
+  ]
+}
