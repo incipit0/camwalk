@@ -4,6 +4,7 @@ import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { bars, pane, plane } from './girtonGreen'
 import { along, cycleStand, type P3 } from './placeParts'
+import { leafCard } from './ruralParts'
 
 // Furniture and young trees in the grounds of Girton Green, from the operator's
 // street and courtyard views and Hugh Venables, 1 September 2012, CC BY-SA 2.0.
@@ -67,20 +68,12 @@ export function youngTree(
           size = (slim ? 0.25 : kind === 'birch' ? 0.18 : 0.34) + next(0.17),
           out = wide(v) * (0.5 + next(0.46))
         k.at(Math.sin(turn) * out, height * v, Math.cos(turn) * out, turn + next(1.2) - 0.6, () => {
-          const tint = 'xuLeaves:' + tints[i % tints.length],
-            lean = slim ? 0.6 : 0.95
-          const a: P3 = [-size * 0.7, -size, 0],
-            c: P3 = [size * 0.7, size * 0.9, size * lean]
-          k.tri(a, [size * 0.7, -size, 0], c, tint, [
-            [0.13, 0.05],
-            [0.875, 0.05],
-            [0.875, 0.98],
-          ])
-          k.tri(a, c, [-size * 0.7, size * 0.9, size * lean], tint, [
-            [0.13, 0.05],
-            [0.875, 0.98],
-            [0.13, 0.98],
-          ])
+          const lean = slim ? 0.6 : 0.95
+          leafCard(
+            k,
+            (u, v) => [size * 0.7 * u, size * (1.9 * v - 1), size * lean * v],
+            tints[i % tints.length]
+          )
         })
       }
     })

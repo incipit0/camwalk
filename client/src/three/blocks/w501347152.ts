@@ -39,7 +39,7 @@ function doors(k: Kit, x: number, z: number, w: number, glazed: boolean) {
 
 const model: BuildingDetail = {
   id: 'w501347152',
-  name: 'Huntingdon Road Sports Pavilion',
+  name: 'Eddington Sports Pavilion',
   view: [-1814.5, -1984, -1833, -1961, 1.8],
   wall: brick,
   eaves: top,

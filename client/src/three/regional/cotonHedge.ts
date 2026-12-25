@@ -39,6 +39,11 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
  * open side is on the right of the line.
  */
 export function hedgerow(k: Kit, line: Growth[]) {
+  for (const _ of hedgerowParts(k, line)) continue
+}
+
+/** The same hedge in parts, for a long row that a walk streams. */
+export function* hedgerowParts(k: Kit, line: Growth[]) {
   const [head] = line,
     rand = rng(Math.round(head[0] * 71 + head[1] * 39 + 900000)),
     seed = rand(6)
@@ -77,8 +82,9 @@ export function hedgerow(k: Kit, line: Growth[]) {
       return [x - u[1] * out, ground + v * top, z + u[0] * out]
     })
   })
-  absolute(k, () => {
-    rings.slice(1).forEach((b, i) => {
+  for (const [i, b] of rings.slice(1).entries()) {
+    if (i % 16 === 15) yield
+    absolute(k, () => {
       const a = rings[i],
         { u, s, x, z } = stops[i],
         ground = terrainHeight(x, z)
@@ -125,6 +131,8 @@ export function hedgerow(k: Kit, line: Growth[]) {
         }
       }
     })
+  }
+  absolute(k, () => {
     for (const [ring, back] of [
       [rings[0], true],
       [rings.at(-1)!, false],

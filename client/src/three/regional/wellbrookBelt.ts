@@ -3,6 +3,7 @@ import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { absolute, type Kit } from '../kit'
 import type { P3 } from './placeParts'
+import { leafCard } from './ruralParts'
 
 /** Map X/Z of the foot on the open side, then the depth, thorn height and bramble height. */
 export type Growth = [x: number, z: number, depth: number, thorn: number, bramble: number]
@@ -164,37 +165,14 @@ export function bush(k: Kit, x: number, z: number, height: number, width: number
 
 /** One spray from the shared branch picture, darker at its root. */
 function leaf(k: Kit, [x, y, z]: P3, axis: P3, across: P3, tint: string, root: number) {
-  const at = (u: number, v: number): P3 => [
-    x + axis[0] * v + across[0] * u,
-    y + axis[1] * v + across[1] * u,
-    z + axis[2] * v + across[2] * u,
-  ]
-  const p = at(-1, 0),
-    q = at(1, 1),
-    finish = 'xuLeaves:' + tint
-  // The picture has empty margins at both sides.
-  k.tri(
-    p,
-    at(1, 0),
-    q,
-    finish,
-    [
-      [0.13, 0.05],
-      [0.875, 0.05],
-      [0.875, 0.98],
+  leafCard(
+    k,
+    (u, v) => [
+      x + axis[0] * v + across[0] * u,
+      y + axis[1] * v + across[1] * u,
+      z + axis[2] * v + across[2] * u,
     ],
-    [root, root, 1.1]
-  )
-  k.tri(
-    p,
-    q,
-    at(-1, 1),
-    finish,
-    [
-      [0.13, 0.05],
-      [0.875, 0.98],
-      [0.13, 0.98],
-    ],
-    [root, 1.1, 1.1]
+    tint,
+    [root, 1.1]
   )
 }

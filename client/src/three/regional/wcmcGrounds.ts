@@ -4,10 +4,10 @@ import { bicycle } from '../furniture'
 import { terrain, type Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { hedgerow } from './cotonHedge'
-import { spray, youngHedge } from './eddingtonGround'
+import { youngHedge } from './eddingtonGround'
 import { along, cycleStand, pave, shrub, type P3 } from './placeParts'
 import { hedges, low, rails } from './places/plans/fiveAcresHomes'
-import { sapling } from './ruralParts'
+import { leafCard, sapling } from './ruralParts'
 
 // The gate, rails, flagpole, lantern, birch and cycle stands are placed from
 // the court photograph of 26 October 2000. Hedge lines and heights follow
@@ -42,7 +42,7 @@ function bush(k: Kit, x: number, z: number, size: number) {
           ring = size * 0.39 * Math.sqrt(1 - rise ** 2),
           reach = size * (0.24 + rand(0.12)) + 0.12
         const [u, v] = [Math.cos(turn), Math.sin(turn)]
-        spray(
+        leafCard(
           k,
           (across, up) => {
             const out = ring + up * reach * (0.75 - rise * 0.5)

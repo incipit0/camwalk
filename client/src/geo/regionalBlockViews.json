@@ -93,7 +93,7 @@
   {"id":"w455715705","name":"One Station Square","pos":[1285.2,1077.6],"view":[1290.2,1056.85],"pitch":0.2354,"aliases":["1 Station Square","1 The Square","One The Square"],"connected":true},
   {"id":"w501347128","name":"Storey's Field Centre","pos":[-1995,-1623],"view":[-1977.35,-1638],"pitch":0.1381,"aliases":["Storey’s Field Community Centre"],"connected":true},
   {"id":"w501347138","name":"Eddington Energy Centre","pos":[-2108.3,-1467.7],"view":[-2084.85,-1462],"pitch":0.3115,"aliases":["Energy Centre","Burkitt Lane Energy Centre"],"connected":true},
-  {"id":"w501347152","name":"Huntingdon Road Sports Pavilion","pos":[-1814.5,-1984],"view":[-1833,-1961],"pitch":0.0041,"aliases":[],"connected":true},
+  {"id":"w501347152","name":"Eddington Sports Pavilion","pos":[-1814.5,-1984],"view":[-1833,-1961],"pitch":0.0041,"aliases":[],"connected":true},
   {"id":"w501347155","name":"Eddington Nursery","pos":[-1976,-1721],"view":[-1966,-1703.5],"pitch":0.0456,"aliases":[],"connected":true},
   {"id":"w501347165","name":"Sainsbury’s Eddington","pos":[-2049,-1596],"view":[-2048,-1575.6],"pitch":0.1707,"aliases":["27 Eddington Avenue","Eddington Sainsbury’s","Sainsbury's"],"connected":true},
   {"id":"w52158647","name":"Clayton Hotel Cambridge","pos":[1235.54,1063.12],"view":[1231,1042.35],"pitch":0.3061,"aliases":["Tamburlaine Hotel","27–29 Station Road"],"connected":true},

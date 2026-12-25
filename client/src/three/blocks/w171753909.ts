@@ -298,11 +298,7 @@ function yard(k: Kit) {
     k.at(x, 0, z, 0.25, () => {
       for (const s of [-1, 1]) k.box(s * 0.62, 0.95, 0, 0.09, 2.1, 0.09, white)
       k.box(0, 1.72, 0.06, 1.5, 0.66, 0.04, '#24453a')
-      k.sign(0, 1.84, 0.085, 1.4, 0.3, 'GIRTON GARAGE', '#24453a', '#f0eee4', 0, {
-        ...lettering,
-        height: 0.62,
-      })
-      k.sign(0, 1.56, 0.085, 1.1, 0.16, 'MOTORCYCLES', '#24453a', '#f0eee4', 0, {
+      k.sign(0, 1.72, 0.085, 1.4, 0.24, 'MOTORCYCLES', '#24453a', '#f0eee4', 0, {
         ...lettering,
         height: 0.62,
       })

@@ -576,7 +576,7 @@ const workshop: Home = (k, site) => {
       k.box(20.8, 1.16, 0.05, 3.3, 2.46, 0.05, 'metal:#7f94a3')
       for (let i = 1; i < 9; i++) k.box(20.8, i * 0.28 - 0.06, 0.08, 3.3, 0.03, 0.02, 'metal:#6f8492')
       k.box(20.7, 2.93, 0.05, 3.7, 0.46, 0.06, '#24453a')
-      k.sign(20.7, 2.93, 0.085, 3.6, 0.4, 'GIRTON GARAGE', '#24453a', '#f0eee4', 0, {
+      k.sign(20.7, 2.93, 0.085, 3.6, 0.4, 'MOTORCYCLES', '#24453a', '#f0eee4', 0, {
         font: 'Arial,sans-serif',
         weight: 700,
         height: 0.6,

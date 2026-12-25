@@ -3,6 +3,7 @@ import { rng } from '../../art/pixel'
 import type { Vec2 } from '../../geo'
 import { absolute, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { leafCard } from './ruralParts'
 
 // Kerbs, bands and paint along free lines, for a road whose edges do not run
 // parallel to the mapped ways. All distances are metres.
@@ -96,22 +97,13 @@ export function hedgeEnds(k: Kit, line: Vec2[], depth: number, height: number, s
         const x = a[0] + u[0] * out - u[1] * side,
           z = a[1] + u[1] * out + u[0] * side,
           y = terrainHeight(x, z) + height * v * 0.94 - reach * 0.15
-        const tint = 'xuLeaves:' + ['#c3d0a4', '#a5ba8a', '#d0d69c'][i % 3]
+        const tint = ['#c3d0a4', '#a5ba8a', '#d0d69c'][i % 3]
         const at = (across: number, t: number): [number, number, number] => [
           x + (u[0] * run - u[1] * s * 0.3 * reach) * t - u[1] * across * 0.19 * reach,
           y + (0.5 + 0.4 * v) * reach * t,
           z + (u[1] * run + u[0] * s * 0.3 * reach) * t + u[0] * across * 0.19 * reach,
         ]
-        k.tri(at(-1, 0), at(1, 0), at(1, 1), tint, [
-          [0.13, 0.05],
-          [0.875, 0.05],
-          [0.875, 0.98],
-        ])
-        k.tri(at(-1, 0), at(1, 1), at(-1, 1), tint, [
-          [0.13, 0.05],
-          [0.875, 0.98],
-          [0.13, 0.98],
-        ])
+        leafCard(k, at, tint)
       }
     }
   })

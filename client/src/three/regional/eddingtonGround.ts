@@ -6,7 +6,7 @@ import { nearest } from '../streetPlan'
 import { raisedFootway } from './footways'
 import { along } from './placeParts'
 import { roadSection } from './roadSection'
-import { beside, strip } from './ruralParts'
+import { beside, leafCard, strip } from './ruralParts'
 
 // Paving, kerbs, rails and lamps shared by Eddington Avenue and Five Acres.
 export const tar = 'asphalt:#a3a29f',
@@ -232,25 +232,6 @@ export const clearOf = (ways: [id: string, half: number][], x: number, z: number
     return line.slice(1).every((b, i) => nearest(x, z, line[i], b) > half * half)
   })
 
-/** Position across a leafy branch, from -1 to 1, and up it, from 0 to 1. */
-export type Spray = (across: number, up: number) => P3
-/** One leafy branch as a flat card. */
-export function spray(k: Kit, at: Spray, tint: string) {
-  const finish = 'xuLeaves:' + tint
-  // The image has empty margins at both sides of its branch.
-  const [p, q] = [at(-1, 0), at(1, 1)]
-  k.tri(p, at(1, 0), q, finish, [
-    [0.13, 0.05],
-    [0.875, 0.05],
-    [0.875, 0.98],
-  ])
-  k.tri(p, q, at(-1, 1), finish, [
-    [0.13, 0.05],
-    [0.875, 0.98],
-    [0.13, 0.98],
-  ])
-}
-
 /**
  * A loose waist-high hedge of plants from about 2016. Upright sprays hide a
  * narrow core. The shared thicket has most of its leaves on one side, but this
@@ -260,7 +241,7 @@ export function youngHedge(k: Kit, line: Vec2[], height = 1.15, depth = 0.8) {
   const rand = rng(Math.round(line[0][0] * 53 + line[0][1] * 31 + 900000))
   const tints = ['#c3d0a4', '#a5ba8a', '#b9c88f', '#93ad7f']
   const core = height * 0.66
-  const card = (at: Spray) => spray(k, at, tints[Math.floor(rand(4))])
+  const card = (at: (across: number, up: number) => P3) => leafCard(k, at, tints[Math.floor(rand(4))])
   let count = 0
   along(k, line, 1.6, (size, _, last) => {
     // The core stops short of both ends and gets lower there.
