@@ -26,9 +26,17 @@ import {
   type Edge,
   type HomePlan,
 } from '../../client/src/three/regional/homePlan'
-import { joinedEdge, paintLoft, ridgeLine, slopes, wallTop } from '../../client/src/three/regional/homeRoof'
+import {
+  bayRoof,
+  joinedEdge,
+  paintLoft,
+  ridgeLine,
+  slopes,
+  wallTop,
+} from '../../client/src/three/regional/homeRoof'
 import {
   homeTypes,
+  resolve,
   type HomeChange,
   type HomeOptions,
   type HomeRow,
@@ -236,6 +244,22 @@ const variants: [HomeType, HomeChange][] = [
   ],
   ['councilPlain', { passage: [0.85, 1.1, 'arch'], lower: [[0.5, 1.2, 2]], heads: [2.2, 4.8] }],
   ['gaultBay', { bay: { pier: 0.2 }, divider: 'wall', jambs: 'brick' }],
+  [
+    'renderedRow',
+    { bay: { top: 'roof' }, heads: [2.35, 4.35], tall: [1.5, 1.25], quoins: 'render', quoinsAt: 'left' },
+  ],
+  [
+    'gaultBay',
+    {
+      bay: { top: 'parapet', roundels: true },
+      porch: 'round',
+      keystone: true,
+      pipes: 'corner',
+      garden: 'ranch',
+      divider: 'wall',
+      gardenWall: 'gault',
+    },
+  ],
   ['infill', { add: [{ at: [1.9, 3.5, -2, 0.2], wing: { eaves: 2.6, garage: true } }], porch: 'none' }],
   [
     'lowSemi',
@@ -418,7 +442,7 @@ test('Doors and windows stay inside their walls and each home opens at the groun
       }
     if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
       assert.equal(
-        doors || ahead,
+        p.options.doorStyle === 'none' ? doors : doors || ahead,
         (p.options.doorStyle === 'none' ? 0 : 1) + (p.options.passage ? 1 : 0),
         p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
       )
@@ -595,8 +619,10 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
         }
       }
     })
-    // Walk from the footway to the doorstep.
-    const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' ? porchBox.out + 0.1 : 0.4)]
+    if (p.options.doorStyle === 'none') continue
+    // Walk from the footway to the doorstep. A glazed porch can stand right on the pavement.
+    const paved = p.options.garden === 'paved'
+    const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' && !paved ? porchBox.out + 0.1 : 0.4)]
     assert.ok(
       garden.paving.some((ring) => inside(doorstep, ring)),
       p.id + ' has no path to its door'
@@ -784,4 +810,201 @@ test('Only the listed buildings change', () => {
   for (const b of region.buildings)
     if (!homePlans.has(b.id)) assert.equal(suburbanHomes(silent as Kit, b), false, b.id)
   for (const f of homeEdges) assert.ok(homePlans.has(f.id.split('-')[0]), f.id)
+})
+
+/** A pair with its doors together and what it draws, in the frame of each home. */
+function pair(change: HomeChange, doors = ['R', 'L']) {
+  const row: HomeRow = {
+    type: 'councilRow',
+    edge: 0,
+    lintel: 'render',
+    ...change,
+    homes: ['w430376507', 'w430376504'].map((id, i): HomeRow['homes'][number] => [id, doors[i]]),
+  }
+  return planHomes([{ way: hobart, row }]).map((plan) => {
+    const k = paint([bare(plan)])
+    const points = corners(k).map(([x, y, z]): Point => {
+      const [u, v] = toLocal(plan.frame, [x, z])
+      return [u, y - plan.datum, v]
+    })
+    return { plan, points, count: k.count }
+  })
+}
+/** Corners in the first list which the second one lacks. */
+const extra = (a: Point[], b: Point[]) => {
+  const key = (p: Point) => p.map((n) => n.toFixed(3)).join()
+  const seen = new Set(b.map(key))
+  return a.filter((p) => !seen.has(key(p)))
+}
+
+test('A paved front runs from the wall to the footway without a garden', () => {
+  for (const { plan } of pair({ garden: 'paved', bins: true, screen: true })) {
+    assert.deepEqual(plan.garden!.items, [])
+    const [strip] = plan.garden!.paving
+    assert.ok(Math.max(...strip.map((q) => q[1])) > -0.05)
+    for (const at of strip.slice(0, 2)) {
+      const { points } = hobart
+      const off = Math.min(
+        ...points.slice(1).map((b, i) => nearest(...toWorld(plan.frame, at), points[i], b) ** 0.5)
+      )
+      assert.ok(off < roadWidth(hobart) / 2 + footWidth(hobart), 'a gap of grass is left at ' + at)
+    }
+    const tints: string[] = []
+    const k = { convexGround: (_: Vec2[], y: number, tint: string) => tints.push(y + ' ' + tint) }
+    paintGarden(k as unknown as Kit, plan)
+    assert.deepEqual(tints, ['0.03 pavement:#cbc5b9'])
+  }
+})
+
+test('A home can do without a front door', () => {
+  const kinds = ({ plan }: { plan: HomePlan }) =>
+    openings(plan, plan.main, plan.main.edges.find((e) => e.face === 'front')!).map((o) => o.kind)
+  assert.ok(pair({}).every((home) => kinds(home).includes('door')))
+  assert.ok(pair({ doorStyle: 'none' }).every((home) => kinds(home).every((kind) => kind === 'window')))
+})
+
+test('Door heads follow the window heads, meet between two doors and can be cambered', () => {
+  const plain = pair({})
+  const span = (i: number, change: HomeChange, doors?: string[]) => {
+    const { plan, points } = pair({ doorLintel: true, ...change }, doors)[i]
+    const head = extra(points, doors ? pair(change, doors)[i].points : pair(change)[i].points)
+    const us = head.map((q) => q[0])
+    const ys = head.map((q) => q[1])
+    return { plan, from: Math.min(...us), to: Math.max(...us), tall: Math.max(...ys) - Math.min(...ys) }
+  }
+  assert.deepEqual(extra(plain[0].points, pair({ doorLintel: false })[0].points), [])
+  const [left, right] = [span(0, {}), span(1, {})]
+  assert.ok(Math.abs(left.to - left.plan.wide) < 0.01 && Math.abs(right.from) < 0.01, 'the heads do not meet')
+  assert.ok(left.from < left.plan.door - 0.5 && left.from > left.plan.door - 0.8)
+  assert.ok(Math.abs(left.tall - 0.21) < 0.01)
+  // Each door has its own head where they stand apart or have an arch.
+  const apart = span(0, {}, ['L', 'R'])
+  assert.ok(Math.abs((apart.from + apart.to) / 2 - apart.plan.door) < 0.01 && apart.to < 2)
+  const arched = span(0, { camber: true })
+  assert.ok(Math.abs((arched.from + arched.to) / 2 - arched.plan.door) < 0.01)
+  assert.ok(arched.tall > 0.22 && arched.tall < 0.25)
+})
+
+test('Courses can stop at the corner', () => {
+  const courses = (change: HomeChange) => {
+    const [{ points }] = pair({ band: 'brick', bandAt: [2.7], ...change })
+    return extra(points, pair({})[0].points)
+  }
+  const side = ([u, , v]: Point) => u < 0.01 && v > 0.5
+  assert.ok(courses({}).some(side))
+  const front = courses({ bandOn: 'front' })
+  assert.ok(front.length && !front.some(side))
+})
+
+test('Pipes can keep to the party walls with a chimney', () => {
+  const pipe = (change: HomeChange) => pair({ pipes: 'stack', ...change })[0].count - pair(change)[0].count
+  assert.equal(pipe({ stack: 'door' }), 0)
+  assert.equal(pipe({ stack: 'both' }), 0)
+  assert.ok(pipe({ stack: 'far' }) < 0)
+  assert.ok(pipe({ stack: 'none' }) < 0)
+})
+
+test('A garden can have its own depth away from the street', () => {
+  const change: HomeChange = { edge: 0, garden: 'hedge', drive: 'none', bins: false, plot: 4.8 }
+  for (const plan of homes(['w172640756', 'w430376518'], change)) {
+    const front = plan.garden!.items.filter(({ a, b }) => Math.abs(a[1] - b[1]) < 0.01)
+    assert.ok(front.length && front.every(({ a }) => Math.abs(a[1] + 4.8) < 0.01))
+  }
+})
+
+test('A garden wall has a thin coping without eaves', () => {
+  const add: HomeChange['add'] = [{ at: [0.2, 0.43, 9, 14], wing: { eaves: 1.9, cover: 'plain:#8f4a38' } }]
+  const points = extra(pair({ add })[0].points, pair({})[0].points)
+  const [us, ys] = [points.map((q) => q[0]), points.map((q) => q[1])]
+  assert.ok(Math.max(...ys) > 1.9 && Math.max(...ys) < 1.96)
+  assert.ok(Math.min(...us) > 0.15 && Math.max(...us) < 0.48, 'the coping hangs over')
+})
+
+test('Corner bricks can stand at a party wall too and one home can do without', () => {
+  const [plain, bricks, both] = [{}, { quoins: 'brick' }, { quoins: 'brick', quoinsAt: 'right' }] as const
+  const { plan, points } = pair(both)[0]
+  const more = extra(points, pair(bricks)[0].points)
+  assert.ok(more.length && more.every(([u, , v]) => u > plan.wide - 0.5 && v < 0.01))
+  assert.ok(extra(pair(bricks)[0].points, pair(plain)[0].points).some(([u]) => u < 0.5))
+  assert.equal(resolve('councilRow', { quoins: 'brick' }, { quoins: false }).quoins, undefined)
+  assert.equal(resolve('councilRow', { quoins: 'brick' }, {}).quoins, 'brick')
+})
+
+test('The main roof runs down over a tall bay and over two which meet', () => {
+  const change: HomeChange = { bay: { top: 'roof', storeys: 2, wide: 2.4, at: 1 }, heads: [2.35, 4.35] }
+  const met = pair(change, ['L', 'R']).map(({ plan }) => plan)
+  assert.deepEqual(
+    met.map((p) => bayRoof(p, p.bay!).shared),
+    [
+      [false, true],
+      [true, false],
+    ]
+  )
+  // On its own each bay has both splays.
+  assert.deepEqual(bayRoof(met[0], met[0].bay!, false).shared, [false, false])
+  for (const plans of [met, pair(change, ['R', 'L']).map(({ plan }) => plan)]) {
+    const k = paint(plans.map(bare))
+    for (const p of plans) {
+      const { outline, level } = bayRoof(p, p.bay!)
+      const us = outline.map((q) => q[0])
+      for (let i = 1; i < 12; i++) {
+        const at: Vec2 = [Math.min(...us) + ((Math.max(...us) - Math.min(...us)) * i) / 12, -0.4]
+        if (!inside(at, outline)) continue
+        const [x, z] = toWorld(p.frame, at)
+        const hit = look(k, new T.Vector3(x, 40, z), new T.Vector3(0, -1, 0))
+        const top = 40 - hit.distance - p.datum
+        assert.ok(hit.front && top > level - 0.02 && top < p.eaves + 0.2, p.id + ' bay roof at ' + at)
+      }
+    }
+  }
+})
+
+test('Pipes can keep to the free corners', () => {
+  const [left, right] = pair({ pipes: 'corner', stack: 'none' }).map(({ plan, points }, i) => ({
+    plan,
+    us: extra(points, pair({ pipes: 'stack', stack: 'none' })[i].points).map((q) => q[0]),
+  }))
+  assert.ok(left.us.length && left.us.every((u) => u < 0.2))
+  // The other home stands between two neighbours.
+  assert.ok(right.plan.joined[1] && !right.us.length)
+})
+
+test('A garden names its bricks and the boundary between two homes', () => {
+  const change: HomeChange = { edge: 0, garden: 'rail', drive: 'none', bins: false }
+  const kinds = (more: HomeChange) =>
+    homes(['w172640756', 'w430376518'], { ...change, ...more }).map((p) => {
+      const items = p.garden!.items.map(({ kind, a, b }) => [
+        Math.abs(a[1] - b[1]) < 1 ? 'front' : 'side',
+        kind,
+      ])
+      return new Set(items.map(String))
+    })
+  for (const set of kinds({})) assert.ok(set.has('front,rail') && !set.has('side,wall'))
+  assert.ok(kinds({ divider: 'wall' }).some((set) => set.has('side,wall')))
+  assert.ok(kinds({ garden: 'ranch' }).every((set) => set.has('front,ranch')))
+  const tints = (gardenWall?: 'brick:#a35a46') => {
+    const seen = new Set<string>()
+    for (const p of homes(['w172640756'], { ...change, gardenWall })) {
+      const k = new Faces()
+      k.tint = (tint) => seen.add(tint)
+      paintGarden(k as unknown as Kit, p)
+    }
+    return seen
+  }
+  assert.ok(tints().has('stock:#dcc9a2') && !tints('brick:#a35a46').has('stock:#dcc9a2'))
+})
+
+test('A row can run on past an old outline and stays solid there', () => {
+  const [short] = homes(['w172640756'], { edge: 0 })
+  const [long] = homes(['w172640756'], { edge: 0, stretch: [1, 2] })
+  assert.ok(Math.abs(long.wide - short.wide - 3) < 0.01)
+  const end = toWorld(short.frame, [short.wide + 1.5, short.depth / 2])
+  assert.ok(!homeSolids(short).some((f) => inside(end, f.points)))
+  assert.ok(homeSolids(long).some((f) => inside(end, f.points)))
+})
+
+test('Parapets can have roundels and round doors a keystone', () => {
+  const grows = (plain: HomeChange, more: HomeChange) => pair(more)[0].count > pair(plain)[0].count
+  assert.ok(grows({ bay: { top: 'parapet' } }, { bay: { top: 'parapet', roundels: true } }))
+  assert.ok(grows({ porch: 'round' }, { porch: 'round', keystone: true }))
 })

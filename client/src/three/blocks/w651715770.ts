@@ -333,7 +333,7 @@ const model: BuildingDetail = {
   id: 'w651715770',
   name: 'The Cam Foundry',
   aliases: ['Cam Foundry'],
-  view: [2425.5, 829.5, 2430.2, 814.9, 4.4],
+  view: [2425.4, 828.4, 2430.2, 814.9, 4.4],
   wall: 'stock:#e0d6c6',
   roof: 'slate:#595c5f',
   eaves: 7.9,

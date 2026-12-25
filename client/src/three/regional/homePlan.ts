@@ -53,7 +53,7 @@ export type Block = {
   place?: 'front' | 'rear' | 'left' | 'right'
 }
 export type PlacedBay = Bay & { centre: number }
-export type ItemKind = Exclude<Edging, 'open' | 'none'> | 'screen' | 'bins'
+export type ItemKind = Exclude<Edging, 'open' | 'none' | 'paved'> | 'screen' | 'bins'
 /** A straight piece of garden between two points of the home's frame. */
 export type Item = { kind: ItemKind; a: Vec2; b: Vec2; thick: number; height: number; colour?: string }
 export type Garden = { items: Item[]; paving: Vec2[][]; gates: Vec2[]; left: number; right: number }
@@ -141,7 +141,7 @@ function tidy(ring: Vec2[]) {
   })
   return result.length > 2 && area(result) > 0.05 ? result : []
 }
-const bounds = (ring: Vec2[]) => ({
+export const bounds = (ring: Vec2[]) => ({
   u0: Math.min(...ring.map((p) => p[0])),
   u1: Math.max(...ring.map((p) => p[0])),
   v0: Math.min(...ring.map((p) => p[1])),
@@ -515,7 +515,9 @@ function drafts(
   if (!street) throw new Error('Home ' + b.id + ': there is no road ' + named)
   const way = nearestPart(b, street, roads)
   const fill = change?.fill ?? row.fill
-  const whole = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const mapped = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const [west, east] = change?.stretch ?? row.stretch ?? [0, 0]
+  const whole = { ...mapped, ...pointOf(mapped, -west, 0), wide: mapped.wide + west + east }
   const count = doors.length
   const lines = [
     0,
@@ -523,6 +525,10 @@ function drafts(
     whole.wide,
   ]
   let outline = b.points.map((p) => toLocal(whole, p))
+  if (west || east) {
+    const middle = west + mapped.wide / 2
+    outline = outline.map(([u, v]) => [u < middle ? u - west : u + east, v])
+  }
   if (area(outline) < 0) outline.reverse()
   if (fill) {
     const { u0, u1, v0, v1 } = bounds(outline)
@@ -982,6 +988,7 @@ const thickness: Record<ItemKind, number> = {
   picket: 0.08,
   wall: 0.23,
   rail: 0.08,
+  ranch: 0.1,
   screen: 0.08,
   bins: 0.72,
 }
@@ -1068,7 +1075,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     if (options.footway === undefined)
       for (const s of ways(mx, mz, 24)) if (paths.has(s.owner)) lines.push({ ...s, half: s.half + 0.55 })
     // Intersect the outward normal with each of them.
-    function reach(u: number) {
+    function reach(u: number, least = 0.4) {
       const [px, pz] = toWorld(frame, [u, 0])
       let best = Infinity
       for (const { a, b, half: offset } of lines) {
@@ -1082,7 +1089,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         if (Math.abs(dot) < 0.8) continue
         const out = ((az - pz) * s - (ax - px) * t - Math.sign(dot) * offset) / dot
         const at = (px - ax - out * frame.dz) * s + (pz - az + out * frame.dx) * t
-        if (out > 0.4 && out < 26 && at > -3 && at < d + 3) best = Math.min(best, out)
+        if (out > least && out < 26 && at > -3 && at < d + 3) best = Math.min(best, out)
       }
       return best
     }
@@ -1120,7 +1127,25 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
     })
     const left = -beside[0].gap,
       right = wide + beside[1].gap
-    const depths = [reach(Math.max(left, -0.2)), reach(door), reach(Math.min(right, wide + 0.2))]
+    if (garden === 'paved') {
+      // A strip from the wall to the footway and a little way under it. Some
+      // fronts stand in the drawn footway, so the distance can be negative.
+      const [from, to] = [Math.max(left, -1.2), Math.min(right, wide + 1.2)]
+      const [a, b] = [from, to].map((u) => Math.max(0.1, reach(u, -1.5)) + 0.35)
+      if (Math.max(a, b) > 6) continue
+      const strip: Vec2[] = [
+        [from, -a],
+        [to, -b],
+        [to, -0.02],
+        [from, -0.02],
+      ]
+      p.garden = { items: [], paving: [strip], gates: [[from, to]], left, right }
+      continue
+    }
+    const { plot } = options
+    const depths = plot
+      ? [plot, plot, plot]
+      : [reach(Math.max(left, -0.2)), reach(door), reach(Math.min(right, wide + 0.2))]
     const paving: Vec2[][] = [],
       items: Item[] = [],
       gates: Vec2[] = []
@@ -1181,7 +1206,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       for (const { at, wing } of options.add ?? [])
         if (explain(wing).garage && at[2] < 0) pave(at[0] + 0.15, at[1] - 0.15, at[2])
 
-    const edging: ItemKind | undefined = garden === 'open' ? undefined : garden
+    const edging = garden === 'open' ? undefined : garden
     const height = (k: ItemKind) =>
       k === 'hedge'
         ? 1.05 + (seed % 5) * 0.11
@@ -1333,7 +1358,7 @@ export function homeSolids(p: HomePlan) {
       porchBox.high
     )
   // Added parts follow the wings of the outline and are guarded below.
-  if (options.fill)
+  if (options.fill || options.stretch)
     [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring, wing }, i) => {
       if (ring.length) guard(i ? 'main-' + i : 'main', ring, wing?.eaves ?? p.eaves)
     })

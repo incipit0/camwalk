@@ -29,7 +29,7 @@ import type { StreetStudy } from '../streetStudies'
 // below are estimates throughout.
 const brick = 'brick:#6f4e42'
 /** The same render from the ground to the eaves, without corner bricks. */
-const plain = (colour: `render:#${string}`) => ({ wall: colour, upper: colour, quoins: colour })
+const plain = (colour: `render:#${string}`) => ({ wall: colour, upper: colour, quoins: false as const })
 
 export default {
   // Limes on both verges, 6.4 m from the middle of the road. The survey shows
@@ -482,7 +482,7 @@ export default {
       ridgeAt: 4.4,
       rear: 5.7,
       wall: 'render:#eceae3',
-      quoins: 'render:#eceae3',
+      quoins: false,
       cover: 'plain:#5a463b',
       crest: '#5a463b',
       stackWall: 'brick:#5f4a3f',

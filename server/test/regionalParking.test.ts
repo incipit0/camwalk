@@ -14,6 +14,9 @@ import { nearest, regionalFurniture, streetClear } from '../../client/src/three/
 const onPavement = (way: string, side: number, x: number, z: number) =>
   (way === 'w4196885' && side > 0 && x > 2467 && x < 2480.5) ||
   (way === 'w775132614' && side < 0 && z > 757 && z < 784)
+// Old houses, gardens and street trees reach into the drawn footways of Hobart
+// Road. Somewhere across each of them there has to be room for a walker.
+const narrowed = new Set(['w4196808'])
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {
@@ -30,7 +33,16 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
           if (onPavement(id, side, x, z) && !streetClear(x, z, 0.46, true)) continue
           const room = side ? 0.46 : 0.77
           // A street can run on past the edge of the map, where nobody walks.
-          if (withinCity(x, z, room)) assert.ok(streetClear(x, z, room), [id, x, z].join())
+          if (!withinCity(x, z, room)) continue
+          const across = side && narrowed.has(id) ? Array.from({ length: 29 }, (_, n) => 0.05 * (n + 1)) : []
+          assert.ok(
+            streetClear(x, z, room) ||
+              across.some((out) => {
+                const [u, , v] = point(j / d, side * (half + out), 0)
+                return streetClear(u, v, 0.33)
+              }),
+            [id, x, z].join()
+          )
         }
     }
   }

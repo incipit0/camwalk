@@ -5,7 +5,7 @@ import type { Kit } from '../../client/src/three/kit'
 import { coat, type Point } from '../../client/src/three/regional/homeFinish'
 import { paintBay, paintWindow, type Hole } from '../../client/src/three/regional/homeFronts'
 import { frontBays, homeSolids, planHomes, toWorld } from '../../client/src/three/regional/homePlan'
-import type { HomeChange } from '../../client/src/three/regional/homeTypes'
+import { homeTypes, type HomeChange } from '../../client/src/three/regional/homeTypes'
 import { paintRoof } from '../../client/src/three/regional/homeRoof'
 import { bayHeads, openings } from '../../client/src/three/regional/suburbanHome'
 import { occupies } from '../../client/src/three/streetPlan'
@@ -137,7 +137,8 @@ test('A free-standing wall has a coping of its own', () => {
     })
     return new Set(boxes((k) => paintRoof(k, plan, plan.wings.at(-1)!)).map((b) => b.tint))
   }
-  assert.deepEqual([...edges()], ['#2b2d2f'])
+  // The gutters of the house do not run round a garden wall.
+  assert.deepEqual([...edges()], [coat(homeTypes.gaultBay.wall!).tint])
   assert.deepEqual([...edges('#8f8675')], ['#8f8675'])
 })
 

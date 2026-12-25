@@ -25,11 +25,15 @@ function shades(tone: string) {
 export function paintGarden(k: Kit, plan: HomePlan) {
   const { garden, options, seed } = plan
   if (!garden) return
-  const finish = paving[options.paving ?? surfaces[(seed >>> 3) % surfaces.length]]
+  // The flags of the public footway run on to the wall, just below their back edge.
+  const forecourt = options.garden === 'paved'
+  const finish = forecourt
+    ? 'pavement:#cbc5b9'
+    : paving[options.paving ?? surfaces[(seed >>> 3) % surfaces.length]]
   for (const ring of garden.paving)
     k.convexGround(
       ring.map(([u, v]): Vec2 => [u, -v]),
-      -0.014,
+      forecourt ? 0.03 : -0.014,
       finish
     )
   for (const item of garden.items) paintItem(k, plan, item, seed)
@@ -99,10 +103,18 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height, colour }
       }
       return
     }
+    if (kind === 'ranch') {
+      const tone = '#3d2f29'
+      const posts = Math.max(1, Math.round(long / 1.5))
+      for (let i = 0; i <= posts; i++)
+        k.box((i / posts - 0.5) * (long - 0.1), height / 2, 0, 0.1, height, 0.1, dim(tone, 0.9))
+      for (const y of [0.24, 0.5, 0.76]) k.box(0, y, 0.035, long, 0.14, 0.03, tone)
+      return
+    }
     if (kind === 'rail') {
       const iron = 'metal:#30363a'
       const count = Math.max(2, Math.round(long / 0.14))
-      k.box(0, 0.2, 0, long, 0.42, thick, 'stock:#dcc9a2')
+      k.box(0, 0.2, 0, long, 0.42, thick, paint.gardenWall ? coat(paint.gardenWall).tint : 'stock:#dcc9a2')
       for (const y of [0.48, height - 0.04]) k.box(0, y, 0, long, 0.035, 0.035, iron)
       // Both faces of each upright. The edges are too thin to see.
       for (let i = 0; i <= count; i++) {

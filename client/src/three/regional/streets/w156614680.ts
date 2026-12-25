@@ -149,7 +149,7 @@ export default {
             upper: cream,
             bay: { gable: cream, base: cream },
             sides: cream,
-            quoins: cream,
+            quoins: false,
             lintel: cream,
             rear: 2.7,
             garden: 'wall',
