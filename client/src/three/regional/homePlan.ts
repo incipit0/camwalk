@@ -1332,7 +1332,7 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
   const walls = gridOf(wallSegments(), near)
   join(plans, walls)
   for (const p of plans)
-    if (p.options.porch !== 'passage' && p.options.doorStyle !== 'garage')
+    if (p.options.porch !== 'passage' && !/garage|none/.test(p.options.doorStyle ?? ''))
       for (const { centre, wide, storeys } of frontBays(p))
         if (storeys !== 'upper' && Math.abs(p.door - centre) < wide / 2 + 0.4)
           throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')

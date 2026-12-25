@@ -157,7 +157,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
         top: Math.min(roofAt - 0.15, step + 2.1),
         deep: 0.07,
       })
-    else if (porch !== 'passage') {
+    else if (porch !== 'passage' && doorStyle !== 'none') {
       const kind = porch === 'arch' || porch === 'recess' || porch === 'round' ? porch : 'door'
       const tall = { arch: 2.28, recess: 2.14, round: 2.54, door: 2.08 + (glazing === 'sash' ? 0.38 : 0) }
       const deep = { arch: 0.75, recess: 0.7, round: 0.13, door: reveal }

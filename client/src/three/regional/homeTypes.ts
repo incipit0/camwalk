@@ -96,7 +96,15 @@ export type Porch =
   | 'glazed'
   /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
-export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
+export type DoorStyle =
+  | 'panel'
+  | 'half'
+  | 'fan'
+  | 'tall'
+  | 'plank'
+  | 'garage'
+  /** No door in the front wall. The way in is at the side, off a passage or in a front extension. */
+  | 'none'
 export type Edging =
   | 'hedge'
   | 'fence'

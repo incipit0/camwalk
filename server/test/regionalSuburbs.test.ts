@@ -408,7 +408,7 @@ test('Doors and windows stay inside their walls and each home opens at the groun
     if (!p.main.edges.some((e) => e.covers.some((c) => !c.joined && c.top > 4) && e.face === 'front'))
       assert.equal(
         doors,
-        p.options.passage ? 2 : 1,
+        (p.options.doorStyle === 'none' ? 0 : 1) + (p.options.passage ? 1 : 0),
         p.id + ' ' + p.type + ' front doors. A bay, a wing or another opening can hide one'
       )
     const [x, z] = toWorld(p.frame, [p.door, -0.3])
@@ -581,6 +581,7 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
         }
       }
     })
+    if (p.options.doorStyle === 'none') continue
     // Walk from the footway to the doorstep. A glazed porch can stand right on the pavement.
     const paved = p.options.garden === 'paved'
     const doorstep: Vec2 = [p.door, -(p.options.porch === 'glazed' && !paved ? porchBox.out + 0.1 : 0.4)]
@@ -722,6 +723,13 @@ function pair(change: HomeChange, doors = ['R', 'L']) {
     return { plan, points, count: k.count }
   })
 }
+/** Corners in the first list which the second one lacks. */
+const extra = (a: Point[], b: Point[]) => {
+  const key = (p: Point) => p.map((n) => n.toFixed(3)).join()
+  const seen = new Set(b.map(key))
+  return a.filter((p) => !seen.has(key(p)))
+}
+
 test('A paved front runs from the wall to the footway without a garden', () => {
   for (const { plan } of pair({ garden: 'paved', bins: true, screen: true })) {
     assert.deepEqual(plan.garden!.items, [])
@@ -739,4 +747,11 @@ test('A paved front runs from the wall to the footway without a garden', () => {
     paintGarden(k as unknown as Kit, plan)
     assert.deepEqual(tints, ['0.03 pavement:#cbc5b9'])
   }
+})
+
+test('A home can do without a front door', () => {
+  const kinds = ({ plan }: { plan: HomePlan }) =>
+    openings(plan, plan.main, plan.main.edges.find((e) => e.face === 'front')!).map((o) => o.kind)
+  assert.ok(pair({}).every((home) => kinds(home).includes('door')))
+  assert.ok(pair({ doorStyle: 'none' }).every((home) => kinds(home).every((kind) => kind === 'window')))
 })
