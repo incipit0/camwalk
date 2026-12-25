@@ -127,12 +127,18 @@ export function fieldDescriptor(rapier: { ColliderDesc: typeof ColliderDesc }, f
 function splitFields(fields: TerrainField[]) {
   const strips = new Map<number, { left: number; top: number; right: number; bottom: number }>()
   for (const [i, g] of terrainGrids.entries()) {
+    const { step } = g
+    // The central grids nest. Insets elsewhere have no cells in the river mesh.
+    const nested = g.parent === i - 1
     // The 1 m Mill Lane inset has only 320 cells and a steep retaining
     // wall. Keep its exact triangles in the river mesh. Stretching a
     // separate heightfield here shifts its edge up the face of the wall.
-    if (g.step === 1) continue
-    const child = terrainGrids[i + 1]
-    const { step } = g
+    if (nested && step === 1) {
+      strips.set(step, { left: g.x, top: g.z, right: g.east, bottom: g.south })
+      continue
+    }
+    const finer = terrainGrids.filter(({ parent }) => parent === i)
+    const child = finer.find((f) => f === terrainGrids[i + 1])
     let left = child?.x ?? g.east,
       top = child?.z ?? g.south
     let right = child?.east ?? g.x,
@@ -151,8 +157,21 @@ function splitFields(fields: TerrainField[]) {
     const north = Math.max(g.z, (Math.floor(cityBounds.north / step) - 1) * step)
     const east = Math.min(g.east, (Math.ceil(cityBounds.east / step) + 1) * step)
     const south = Math.min(g.south, (Math.ceil(cityBounds.south / step) + 1) * step)
+    // Leave out the central grid with its river strips first, then the small
+    // insets, so that an inset only divides the fields on its own side.
+    const holes = [{ x: left, z: top, east: right, south: bottom }, ...finer.filter((f) => f !== child)]
     function field(x: number, z: number, u: number, v: number) {
       if (x >= u || z >= v) return
+      const hole = holes.find((h) => h.x < h.east && x < h.east && u > h.x && z < h.south && v > h.z)
+      if (hole) {
+        const a = Math.max(z, hole.z),
+          b = Math.min(v, hole.south)
+        field(x, z, u, a)
+        field(x, b, u, v)
+        field(x, a, hole.x, b)
+        field(hole.east, a, u, b)
+        return
+      }
       const nx = (u - x) / step,
         nz = (v - z) / step
       const heights = new Float32Array((nx + 1) * (nz + 1))
@@ -162,14 +181,8 @@ function splitFields(fields: TerrainField[]) {
       }
       fields.push({ x: (x + u) / 2, z: (z + v) / 2, nx, nz, step, heights })
     }
-    if (left >= right || top >= bottom) field(west, north, east, south)
-    else {
-      field(west, north, east, top)
-      field(west, bottom, east, south)
-      field(west, top, left, bottom)
-      field(right, top, east, bottom)
-    }
-    strips.set(step, { left, top, right, bottom })
+    field(west, north, east, south)
+    if (nested) strips.set(step, { left, top, right, bottom })
   }
   return strips
 }

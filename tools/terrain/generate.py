@@ -34,6 +34,9 @@ GRIDS = (
     # from the adjacent carriageway and its retaining wall.
     (-112, 264, -96, 284, 1),
 )
+# Small grids set straight into the outer one, where 16 m cells lose a landform.
+MOUND = (-1888, -1520, -1840, -1472, 2)  # Ridgeway, beside Storey's Field
+POND = (-1920, -528, -1840, -480, 1)  # Hauser Forum
 WEST, SOUTH, EAST, NORTH = 541250, 255350, 548350, 262200
 NORTH_TILES = {
     'dtm-TL4060.zip': 'f9d45670e93eef604c09cbb25cd2a0abbb44ecd6bec65094e773b34a12ba25f9',
@@ -133,7 +136,7 @@ def relative_height(x, z, odn):
     return odn - DATUM + downstream * lowland * (DATUM - DOWNSTREAM)
 
 
-def sample(dtm, project, rect):
+def survey_levels(dtm, project, rect):
     x0, z0, x1, z1, step = rect
     z, x = np.mgrid[z0:z1+1:step, x0:x1+1:step]
     e, n = project(x, z)
@@ -151,7 +154,12 @@ def sample(dtm, project, rect):
             a, b = column + i, row + j
             taps.append((1 - fv) * ((1 - fu) * dtm[b, a] + fu * dtm[b, a+1])
                         + fv * ((1 - fu) * dtm[b+1, a] + fu * dtm[b+1, a+1]))
-    y = relative_height(x, z, np.median(taps, axis=0))
+    return x, z, relative_height(x, z, np.median(taps, axis=0))
+
+
+def sample(dtm, project, rect):
+    x, z, y = survey_levels(dtm, project, rect)
+    step = rect[-1]
     ground = condition(np.maximum(.15, .45*y + .55*smooth(y)), rect)
     if step == 16:
         # Castle Mound (n314662327) has a genuine steep crest approached
@@ -283,32 +291,84 @@ def condition(y, rect):
     return np.where(fixed, y, .8*y + .2*smooth(y))
 
 
-def fit_edge(coarse, parent, rect, heights):
-    # Snap the child perimeter to the parent triangulation. Reserve whole integer
-    # sub-steps on the parent border so all intermediate samples are exact too.
+def parent_plane(region, shape, ratio):
+    # Reconstruct the exact triangle plane (north-west to south-east
+    # diagonal), not a bilinear patch.
+    h, w = np.subtract(region.shape, 1)
+    j, i = np.indices(shape)
+    u, v = np.minimum(i // ratio, w-1), np.minimum(j // ratio, h-1)
+    fx, fz = i / ratio - u, j / ratio - v
+    a, b = region[v, u], region[v, u+1]
+    c, d = region[v+1, u], region[v+1, u+1]
+    return a + (b-a)*fx + (c-a)*fz + (a-b-c+d)*np.minimum(fx, fz)
+
+
+def parent_region(coarse, parent, rect):
     p, q, r, s, step = parent
     x0, z0, x1, z1, child = rect
     if not (p < x0 < x1 < r and q < z0 < z1 < s):
         raise ValueError('A refinement must lie inside its parent')
     if step % child or any(edge % step for edge in (x0-p, x1-p, z0-q, z1-q)):
         raise ValueError('Refinement edges must align to the parent grid')
-    ratio = step // child
     x, z = (x0-p)//step, (z0-q)//step
-    w, h = (x1-x0)//step, (z1-z0)//step
-    assert (h*ratio+1, w*ratio+1) == heights.shape
-    region = coarse[z:z+h+1, x:x+w+1]
+    return coarse[z:z+(z1-z0)//step+1, x:x+(x1-x0)//step+1], step // child
+
+
+def fit_edge(coarse, parent, rect, heights):
+    # Snap the child perimeter to the parent triangulation. Reserve whole integer
+    # sub-steps on the parent border so all intermediate samples are exact too.
+    region, ratio = parent_region(coarse, parent, rect)
+    h, w = np.subtract(region.shape, 1) * ratio
+    assert (h+1, w+1) == heights.shape
     for line in (region[0], region[-1], region[:, 0], region[:, -1]):
         line[:] = np.rint(line / ratio) * ratio
-    # Feather the transition over one coarse cell. Reconstruct the exact
-    # triangle plane (north-west to south-east diagonal), not a bilinear patch.
+    # Feather the transition over one coarse cell.
     j, i = np.indices(heights.shape)
-    weight = np.minimum.reduce((i, j, w*ratio-i, h*ratio-j)) / ratio
-    u, v = np.minimum(i // ratio, w-1), np.minimum(j // ratio, h-1)
-    fx, fz = i / ratio - u, j / ratio - v
-    a, b = region[v, u], region[v, u+1]
-    c, d = region[v+1, u], region[v+1, u+1]
-    parent_y = a + (b-a)*fx + (c-a)*fz + (a-b-c+d)*np.minimum(fx, fz)
-    heights[:] = np.rint(heights + np.maximum(0, 1-weight)*(parent_y-heights))
+    weight = np.minimum.reduce((i, j, w-i, h-j)) / ratio
+    heights[:] = np.rint(heights + np.maximum(0, 1-weight)*(parent_plane(region, heights.shape, ratio)-heights))
+
+
+@cache
+def mapped(layer, key):
+    row = next(row for row in map_layer('region.json')[layer] if row.startswith(key + ' '))
+    if layer == 'roads':
+        return shapely.LineString(points(row.split(' ', 2)[2]))
+    return regional(row)
+
+
+def hollow(x, z, y, ground):
+    # Lower the mapped pond and wetland to the survey. Outside them, and below
+    # the ramp and boards, everything stands on the outer grid. Keep each cell
+    # there whole, so its triangles do not move. Only the cafe reaches into
+    # the pond. Its floor comes from corners on the land.
+    pond, wetland = mapped('water', 'w164021979'), mapped('grass', 'w437731468')
+    cafe = mapped('buildings', 'w116077923')
+    decks = [mapped('roads', key).buffer(width) for key, width in (
+        ('w164021957', 2.25), ('w355465878', 2.25), ('w164021964', 2.25),
+        ('w164021977', 1.46), ('w164021978', 1.46))]
+    wet = shapely.union_all([pond, wetland]).difference(shapely.union_all(decks))
+    # The cafe deck hides part of the north pool from the air. Continue the
+    # open water below it, to 1 m behind the stone baskets.
+    pool = shapely.Polygon([(-1906, -519.5), (-1893.2, -514.2), (-1876.4, -512.8), (-1876.4, -508), (-1906, -511.2)])
+    level = np.where(shapely.contains_xy(pool, x, z), 8.8, y)
+    # Laser pulses stop at the water. Estimate a bed 30 cm below it.
+    level -= .3 * ramp((9.1-level) / .3) * shapely.contains_xy(pond.difference(cafe.buffer(-1)), x, z)
+    cells = shapely.contains(wet, shapely.box(x[:-1, :-1], z[:-1, :-1], x[1:, 1:], z[1:, 1:]))
+    free = np.pad(cells, 1)
+    free = free[1:, 1:] & free[1:, :-1] & free[:-1, 1:] & free[:-1, :-1]
+    return np.where(free, np.minimum(level, ground), ground)
+
+
+def inset(dtm, project, coarse, parent, rect):
+    # Leave the outer grid exactly as it is. The decoder takes the perimeter
+    # from its triangles, so nothing changes outside and the seam stays shut.
+    region, ratio = parent_region(coarse, parent, rect)
+    x, z, y = survey_levels(dtm, project, rect)
+    ground = parent_plane(region, y.shape, ratio) / SCALE
+    if rect == POND:
+        y = hollow(x, z, y, ground)
+    y[[0, -1]], y[:, [0, -1]] = ground[[0, -1]], ground[:, [0, -1]]
+    return y
 
 
 def encode(heights):
@@ -337,10 +397,14 @@ def generate():
         if i:
             fit_edge(heights[-1], GRIDS[i-1], rect, data)
         heights.append(data)
+    layout = [(rect, i-1) for i, rect in enumerate(GRIDS)]
+    for rect in (MOUND, POND):
+        heights.append(np.rint(inset(dtm, project, heights[0], GRIDS[0], rect) * SCALE).astype('<i2'))
+        layout.append((rect, 0))
     grids = []
-    for (x, z, _, _, step), data in zip(GRIDS, heights):
+    for ((x, z, _, _, step), parent), data in zip(layout, heights):
         height, width = data.shape
-        grids.append(dict(x=x, z=z, step=step, width=width, height=height, data=encode(data)))
+        grids.append(dict(x=x, z=z, step=step, width=width, height=height, parent=parent, data=encode(data)))
         print(f'{step:2} m mesh {width} x {height}, min {data.min()/SCALE:.2f}, max {data.max()/SCALE:.2f}')
     return dict(datum=DATUM, scale=SCALE, codec='z64', grids=grids)
 

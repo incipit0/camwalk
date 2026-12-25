@@ -13,6 +13,7 @@ import {
 } from '@camwalk/shared'
 import { buildingLevel, foundationLevel, wallFooting } from '../../client/src/three/foundations'
 import { city } from '../../client/src/geo'
+import { region } from '../../client/src/geo/region'
 import { drapeTriangle } from '../../client/src/three/terrainDrape'
 import { DrapedSurface } from '../../client/src/three/drapedSurface'
 import { absolute, disposeGroup, Kit, rigid, terrain } from '../../client/src/three/kit'
@@ -20,7 +21,7 @@ import mcgrath from '../../client/src/three/blocks/w157588872'
 import { supportsCitySpawns } from '../../client/src/three/navigation'
 import { walkHeight } from '../../client/src/three/walkHeight'
 import { coveredWalk, underStorey, walks } from '../../client/src/three/coveredWalks'
-import { facadeRing, nearest } from '../../client/src/three/streetPlan'
+import { facadeRing, nearest, streetClear } from '../../client/src/three/streetPlan'
 
 function near(actual: number, expected: number, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≠ ${expected} ± ${tolerance}`)
@@ -50,9 +51,8 @@ test('Cam datum and nested, gap-free survey cover the whole city with a common d
     near(terrainHeight(x + 0.75 * s, z + 0.25 * s), 0.25 * nw + 0.5 * ne + 0.25 * se)
     near(terrainHeight(x + 0.25 * s, z + 0.75 * s), 0.25 * nw + 0.5 * sw + 0.25 * se)
   }
-  for (const [i, child] of terrainGrids.entries()) {
-    if (!i) continue
-    const { step } = terrainGrids[i - 1]
+  for (const child of terrainGrids.slice(1)) {
+    const { step } = terrainGrids[child.parent]
     for (const z of [child.z, child.south]) {
       for (let x = child.x; x < child.east; x += child.step) {
         near(terrainHeight(x, z), terrainHeight(x, z + (z === child.z ? -1 : 1) * 1e-5), 1e-5)
@@ -72,6 +72,34 @@ test('Cam datum and nested, gap-free survey cover the whole city with a common d
   }
 })
 
+test('The Ridgeway mound and the Hauser pond have their surveyed relief', () => {
+  // Crest, tail and foot of the mound, from the laser survey of December 2019.
+  near(terrainHeight(-1848, -1488), 19.83, 0.1)
+  near(terrainHeight(-1860, -1482), 18.5, 0.25)
+  near(terrainHeight(-1838, -1488), 17.6, 0.15)
+  // No barrier remains on the way over it.
+  for (let x = -1875; x <= -1836; x++) assert.ok(streetClear(x, -1488, 0.35), `blocked at ${x}`)
+  // Bed of both pools and the marsh, below the ramp and the boards.
+  assert.ok(terrainHeight(-1900, -516) < 8.6 && terrainHeight(-1884, -511) < 8.6)
+  assert.ok(terrainHeight(-1886, -502) < 8.5 && terrainHeight(-1858, -498) < 8.4)
+  // The floor of each building beside the pond stays on the outer grid.
+  for (const [id, level] of [
+    ['w116077923', 10.4],
+    ['w116077927', 9.82],
+    ['w164365620', 11.14],
+    ['w164348339', 9.9],
+  ] as const) {
+    near(foundationLevel(region.buildings.find((f) => f.id === id)!), level, 0.02)
+  }
+  for (const [x, z] of [
+    [-1875.5, -495],
+    [-1890, -508.3],
+    [-1870.2, -507.1],
+    [-1872, -490],
+  ])
+    assert.ok(terrainHeight(x, z) > 8.9, `ground under the boards and ramp at ${x},${z}`)
+})
+
 test('Draping preserves winding, area, texture coordinates and slope across survey joins', () => {
   type V = [number, number, number] & { uv?: [number, number] }
   const point = (x: number, z: number): V =>
@@ -83,6 +111,8 @@ test('Draping preserves winding, area, texture coordinates and slope across surv
     [-36, 372],
     [432, 400],
     [-512, -512],
+    [-1888, -1472],
+    [-1840, -480],
   ]) {
     const a = point(x - 6.2, z - 16.3),
       b = point(x + 13.4, z + 11.2),

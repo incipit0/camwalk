@@ -4,12 +4,15 @@ import { settleLanding } from './landingTerrain'
 // The river is the vertical origin for every world pose. Only the offline
 // survey needs the national grid or an absolute height above Ordnance Datum.
 export const riverDatum = survey.datum
-export const terrainGrids = survey.grids.map(({ x, z, step, width, height }) => ({
+// `parent` is the index of the grid that each one refines, and -1 for the
+// outer survey. The central grids nest. Small insets elsewhere stand alone.
+export const terrainGrids = survey.grids.map(({ x, z, step, width, height, parent }) => ({
   x,
   z,
   step,
   width,
   height,
+  parent,
   east: x + (width - 1) * step,
   south: z + (height - 1) * step,
 }))
@@ -46,7 +49,7 @@ function decode(index: number) {
       // On a refinement boundary interpolate the parent edge exactly, even
       // where its intermediate value would have rounded to a different cm.
       const seam = index && (i === 0 || j === 0 || i === width - 1 || j === height - 1)
-      levels[j * width + i] = seam ? sample(index - 1, x, z) : settleLanding(x, z, units / survey.scale)
+      levels[j * width + i] = seam ? sample(grid.parent, x, z) : settleLanding(x, z, units / survey.scale)
     }
   }
   if (p !== data.length) throw Error('Terrain grid dimensions do not match survey')
@@ -93,10 +96,10 @@ export function terrainHeight(x: number, z: number): number {
 /** Visit every source quad once, omitting coarse cells replaced by finer surveys. */
 export function forEachTerrainCell(visit: (x: number, z: number, step: number) => void) {
   for (const [i, g] of terrainGrids.entries()) {
-    const child = terrainGrids[i + 1]
+    const finer = terrainGrids.filter(({ parent }) => parent === i)
     for (let z = g.z; z < g.south; z += g.step) {
       for (let x = g.x; x < g.east; x += g.step) {
-        if (child && x >= child.x && x < child.east && z >= child.z && z < child.south) continue
+        if (finer.some((f) => x >= f.x && x < f.east && z >= f.z && z < f.south)) continue
         visit(x, z, g.step)
       }
     }

@@ -2,7 +2,7 @@ import { ShapeUtils, Vector2 } from 'three'
 import { terrainHeight } from '@camwalk/shared'
 import { rng } from '../../../art/pixel'
 import type { Vec2 } from '../../../geo'
-import { absolute, rigid, terrain, type Kit } from '../../kit'
+import { rigid, terrain, type Kit } from '../../kit'
 import { length, yawOf } from '../../streetPlan'
 import {
   bushes,
@@ -18,7 +18,7 @@ import {
   type Leaves,
 } from '../hauserParts'
 import type { Place } from '../placePainters'
-import { along, pave, sheet } from '../placeParts'
+import { along, pave } from '../placeParts'
 import plan, {
   benches,
   between,
@@ -41,11 +41,11 @@ import plan, {
 // (26 June 2014). Ramp, rails, benches and stone baskets: 3869348 (12 January
 // 2014), pictures by WilkinsonEyre (about 2010) and Cambridge Enterprise
 // (undated). Rails and timber returns: Live Cambridge (26 September 2013).
-// Levels: Environment Agency 1 m laser survey. The survey puts the water at
-// 8.8 m and the baskets above it at 2 to 2.3 m. The ground here is a coarse
-// slope from 8.9 to 10.2 m, so the ramp and boards lie on it, the water stands
-// level in two stone-edged pools a little higher, and the baskets rise in two
-// tiers. Rod count, bench size, planting and all tints are estimates.
+// Levels: Environment Agency 1 m laser survey, 11 December 2019. The terrain has
+// the hollow of the pond and the marsh, with an estimated bed. The ramp and the
+// boards keep the coarse slope around it, so they stand 0.4 to 0.7 m above the
+// water, and the baskets rise from it in two tiers. Rod count, bench size,
+// planting and all tints are estimates.
 const slabs = 'flags:#cfbb9e',
   channel = 'metal:#6a7781',
   weathered = 'wood:#7d7366',
@@ -54,8 +54,8 @@ const slabs = 'flags:#cfbb9e',
   mud = 'aggregate:#625f49',
   bank = 'grass:#8a9a52',
   ledge = 'stone:#8b877e'
-const north = 9.6, // Water beside the baskets
-  south = 9.12, // Water in the reed pool
+const north = 8.8, // Water beside the baskets
+  south = 8.62, // Water in the reed pool
   shelf = 10.32 // Top of the lower tier
 
 /** Boards laid across a line. The joint-free grain of the paving scan is stretched along each board. */
@@ -111,11 +111,12 @@ function boardwalk(k: Kit) {
     for (let i = 0; i < 4; i++)
       k.box(-1873.35 + i * 0.36, 0.004, -506.12 + i * 0.04, 0.05, 0.008, 2.5, 'marking:#cfc7b8', 0, -0.11)
   })
-  // The raised edge also keeps the level water off the sloping boards.
+  // The raised edge runs down past the boards on the side of the water.
   along(k, between(inner, -483.95, -505.4), 2.6, (size) =>
     k.box(0, 0.09, 0, size + 0.02, 0.34, 0.15, weathered)
   )
-  along(k, [corner, near[1]], 2.6, (size) => k.box(0, 0.04, 0, size + 0.02, 0.24, 0.15, weathered))
+  for (const line of [[corner, near[1]], far])
+    along(k, line, 2.6, (size) => k.box(0, -0.12, 0, size + 0.02, 0.56, 0.15, weathered))
   for (const [x, z] of benches)
     rigid(k, terrainHeight(x, z), () =>
       k.at(x, 0, z, yawOf(southLeg[0], southLeg[1]), () => {
@@ -130,8 +131,8 @@ function boardwalk(k: Kit) {
     )
 }
 
-// Outlines of the two pools. Each level sheet runs under its sloping north or
-// west shore, so the waterline follows the ground there.
+// Outlines of the two pools. Each level sheet runs under its shores, so the
+// waterline follows the ground.
 const reedPool: Vec2[] = [
   [-1876.95, -493.5],
   [-1894.8, -495.3],
@@ -143,13 +144,11 @@ const front: Vec2[] = [
   [-1892.95, -513.2],
   [-1876.15, -511.65],
 ]
-const kerb = {
-  boards: shift(westLeg, 1.46)[0],
-  ramp: between(shift(ramp, 2.16), -511.6, -507.62),
-}
 const northPool: Vec2[] = [
   [-1872.1, -507.65],
-  [-1905.7, -511.56],
+  [-1907.8, -511.8],
+  [-1907.8, -523.4],
+  [-1905.6, -523.4],
   front[0],
   front[1],
   front[2],
@@ -174,12 +173,18 @@ function pools(k: Kit) {
   )
   flat(k, reedPool, south, water)
   flat(k, northPool, north, water)
-  // Rough stones along the south and west shore, with a low bank behind them.
+  // Rough stones where the ground meets the water on the south and west shore.
   const r = rng(733),
-    shore = [reedPool[0], reedPool[1], reedPool[2]],
-    outer = shift(shore, -1.7)
+    shore: Vec2[] = [
+      [-1878.2, -493.5],
+      [-1885, -494.8],
+      [-1889.5, -497.2],
+      [-1895.5, -498],
+      [-1900, -501.8],
+      [-1901.8, -505.5],
+    ]
   pieces(k, shore, 0.85, (size, ground, i) => {
-    const top = south + 0.05 + r(0.09)
+    const top = Math.max(ground, south) + 0.05 + r(0.09)
     k.box(
       0,
       (top + ground - 0.1) / 2,
@@ -192,46 +197,11 @@ function pools(k: Kit) {
       r(0.2) - 0.1
     )
   })
-  absolute(k, () => {
-    shore.slice(1).forEach((b, j) => {
-      const a = shore[j],
-        n = 8
-      const at = (p: Vec2, q: Vec2, t: number): Vec2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
-      for (let i = 0; i < n; i++) {
-        const [s, t] = [i / n, (i + 1) / n]
-        const [p, q] = [at(a, b, s), at(a, b, t)],
-          [u, v] = [at(outer[j], outer[j + 1], s), at(outer[j], outer[j + 1], t)]
-        const foot = (o: Vec2): [number, number, number] => [o[0], terrainHeight(...o) - 0.03, o[1]]
-        sheet(k, [[p[0], south + 0.04, p[1]], foot(u), foot(v), [q[0], south + 0.04, q[1]]], bank)
-      }
-    })
-  })
 }
 
 function tiers(k: Kit) {
-  const edge = (line: Vec2[], top: number, depth: number) => {
-    stoneBaskets(k, line, top - 0.09, depth)
-    pieces(
-      k,
-      line,
-      4,
-      (size, _ground, _i, side) =>
-        k.box(0, top - 0.045 + (side % 2) * 0.005, 0, size, 0.09, depth + 0.08, weathered),
-      depth / 2 + 0.04
-    )
-  }
-  // A level kerb with a timber cap holds the upper pool above the boards.
-  edge(
-    [
-      [-1871.95, -507.63],
-      [-1905.75, -511.57],
-      [-1905.75, -518.6],
-    ],
-    north + 0.07,
-    0.24
-  )
-  edge(kerb.ramp, north + 0.07, 0.2)
-  stoneBaskets(k, [front[2], [-1871.6, -511.7]], north + 0.12, 0.3)
+  // A short length holds the wet ground beside the ramp above the pool.
+  stoneBaskets(k, [front[2], [-1871.6, -511.7]], 9.72, 0.3)
 
   // Lower tier at the waterline, with the dark ledge at its foot.
   stoneBaskets(k, front, shelf, 0.4)
@@ -341,6 +311,17 @@ const plants: [Vec2[], number, Leaves, number?][] = [
     ],
     46,
     { ...reeds, height: 1.2 },
+  ],
+  // Irises on the bank between the boards and the north pool.
+  [
+    [
+      [-1878, -508.6],
+      [-1878, -509.9],
+      [-1903.5, -512.9],
+      [-1903.5, -511.6],
+    ],
+    70,
+    flags,
   ],
   // Wet ground beside the ramp, and sedge on the lower tier in front of the wing.
   [
