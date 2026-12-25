@@ -1,11 +1,11 @@
 import type { StreetStudy } from '../streetStudies'
 
 // Bungalows beside the footpath from Mowbray Road to Hulatt Road, about 190 m
-// beyond the walk. The Environment Agency height survey of 2022 gives one low
-// gabled roof over the whole row. No photograph shows them, so the brick, tiles
-// and windows follow the estate further south (geograph.org.uk/photo/6674518).
-// The outline has four recesses along each side, so the row is drawn as four
-// homes with a door in or beside each recess.
+// beyond the walk. The Environment Agency height survey flown on 11 December
+// 2019 gives one low gabled roof over the whole row. No photograph shows them,
+// so the brick, tiles and windows follow the estate further south
+// (geograph.org.uk/photo/6674518). The outline has four recesses along each
+// side, so the row is drawn as four homes with a door in or beside each recess.
 const lower: [number, number, number][] = [[0.62, 1.8, 3]]
 const walls = { front: { door: 0.15, lower } }
 

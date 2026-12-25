@@ -29,7 +29,7 @@ import type { Scenery } from './scenery'
 // https://www.geograph.org.uk/photo/7694202 (23 January 2024, front and lettering)
 // https://www.geograph.org.uk/photo/7941722 (17 December 2024, whole front)
 // https://www.geograph.org.uk/photo/5244432 (1 October 2016, west side)
-// The 2022 survey gives the ridges and the low rear part. Eaves and window
+// The 2019 survey gives the ridges and the low rear part. Eaves and window
 // heights are measured in the photographs. The ground floor is hidden by the
 // hedge, so its windows, the door and the back are estimates.
 const west = 12.8,

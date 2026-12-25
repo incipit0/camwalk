@@ -6,8 +6,8 @@ import { annexeHedge, bins, ramp } from '../regional/lichfieldPlan'
 import type { BuildingDetail } from './types'
 
 // The smaller building beside the Community Hall, in the same brick, boards
-// and felt. One slope rises from 3 m at the entrance side to 4.2 m at the
-// back in the 2022 surface. Its use is not known.
+// and felt. One slope rises from 3 m at the entrance side to 4.2 m at the back
+// in the 2019 surface. Its use is not known.
 // https://www.geograph.org.uk/photo/3858537 (south end, door and ramp, February 2014)
 // https://www.geograph.org.uk/photo/5005866 (window side, June 2016)
 // https://www.geograph.org.uk/photo/8251200 (south and east walls, February 2026)

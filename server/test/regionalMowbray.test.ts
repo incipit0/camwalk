@@ -59,7 +59,7 @@ test('Lilac Court has the two recessed stairs of the survey and its name on the 
     }
     from += p.wide
   }
-  // Metres from the north end, from the survey of 2022.
+  // Metres from the north end, from the survey of 2019.
   assert.deepEqual(
     stairs.map(([at, wide]) => [Math.round(at), Math.round(wide)]),
     [

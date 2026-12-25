@@ -21,6 +21,7 @@ import { garageRoof, paintGarage } from './regional/garages'
 import { pavedFront, shopPaving } from './regional/shopPaving'
 import { groundFloor, type StreetElevation } from './regional/groundFloor'
 import { suburbanHomes } from './regional/suburbanHome'
+import { estate } from './regional/estatePlan'
 import { scenery } from './regional/scenery'
 
 const duplicates = duplicateOutlines(region.buildings)
@@ -30,7 +31,8 @@ export const partyWalls = new WeakSet<Vec2>()
 // The Marque's apex starts on the fifth-floor roof of the projecting wings.
 const sharedWalls = sharedBuildingWalls(
   region.buildings.filter((b) => !duplicates.has(b.id) && b.id !== 'w384977572'),
-  buildingDetails.has,
+  // The flats of the Lichfield Road estate fill their outlines, so a wall against one is a party wall.
+  (id) => buildingDetails.has(id) && !(id in estate),
   partyWalls
 )
 

@@ -16,10 +16,10 @@ import {
 } from '../regional/coleridgeSchool'
 import type { BuildingDetail } from './types'
 
-// Tall hall beside the west wing of Coleridge Community College. The 2022
+// Tall hall beside the west wing of Coleridge Community College. The 2019
 // survey gives one flat roof, 8.1 m at the west eaves and 8.65 m at the east.
-// No open photograph shows it. The brick follows the school. The openings
-// and the use of the hall are not verified.
+// No open photograph shows it. The brick follows the school. The openings and
+// the use of the hall are not verified.
 const west = 8.1,
   east = 8.65
 

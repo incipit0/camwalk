@@ -2,7 +2,7 @@ import { paintFlats } from '../regional/estateFlats'
 import type { BuildingDetail } from './types'
 
 // West block at the bend. No photograph shows its front, so it follows its
-// sisters. The 2022 survey gives both roofs the usual even gables.
+// sisters. The 2019 survey gives both roofs the usual even gables.
 const model: BuildingDetail = {
   id: 'w173044314',
   name: 'Lichfield Road estate flats (west block)',

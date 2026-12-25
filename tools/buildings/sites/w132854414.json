@@ -14,8 +14,8 @@
     }
   ],
   "issues": [
-    "Window places were scaled from the 2021 view along both walls and are good to about 0.1 m. The roof follows the 2022 surface. The rear wall and its window are an estimate.",
-    "The low white part towards 2A Vinery Road is missing from the map. Its front with the dark band and one small light is seen in the 2021 view and in https://www.geograph.org.uk/photo/6923023 (N Chadwick, 3 October 2020). Its height and depth are read from the 2022 surface and its rear is an estimate.",
+    "Window places were scaled from the 2021 view along both walls and are good to about 0.1 m. The roof follows the height survey of 11 December 2019. The rear wall and its window are an estimate.",
+    "The low white part towards 2A Vinery Road is missing from the map. Its front with the dark band and one small light is seen in the 2021 view and in https://www.geograph.org.uk/photo/6923023 (N Chadwick, 3 October 2020). Its height and depth are read from the height survey of 11 December 2019 and its rear is an estimate.",
     "The glazing bars, the panels of the door and the inside of the attic room are simplified. Curtains and alarm boxes are left out."
   ],
   "lastVerified": "2026-12-25"

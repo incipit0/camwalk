@@ -27,8 +27,8 @@ import type { Scenery } from './scenery'
 // https://www.geograph.org.uk/photo/4942411 (19 February 2016)
 // The camera stands about 12 m from the wall, level with a point 18 m along
 // it. Bays, posts, porch and openings are placed from that bearing. The ridge,
-// both hips and the flat extension come from the 2022 survey. The west side
-// and the back are not in any photograph.
+// both hips and the flat extension come from the 2019 survey. The west side and
+// the back are not in any photograph.
 const long = 14.3,
   deep = 7.4,
   back = 8.57

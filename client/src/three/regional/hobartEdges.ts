@@ -30,8 +30,8 @@ export const hobartWay = 'w4196808'
  * https://www.geograph.org.uk/photo/6030370 (January 2019, bare) and
  * https://www.geograph.org.uk/photo/6227979 (August 2019, in leaf). The distance between the first
  * two gives their heights and spreads there. The middles of all the crowns come from the Environment
- * Agency 1 m height survey of 2022, which misses the bare twigs at the top. The last three stand in
- * gardens and are known only from that survey. No source names the species.
+ * Agency 1 m height survey flown on 11 December 2019, which misses the bare twigs at the top. The
+ * last three stand in gardens and are known only from that survey. No source names the species.
  */
 export const hobartTrees: { at: Vec2; h: number; r: number; clear: number; girth: number }[] = [
   { at: [2323.6, 1077.9], h: 13.8, r: 5.6, clear: 3, girth: 0.32 },

@@ -7,11 +7,11 @@ import type { StreetStudy } from '../streetStudies'
 // wars.
 //
 // Measured: eaves, ridges, hipped ends, stacks, box lofts and every wing behind
-// the houses come from the Environment Agency 1 m height survey of 2022. The
-// same survey shows which front gardens have a tall hedge, a low boundary or
-// none at all. The map draws the southern rows 1.5 to 5 m away from their
-// surveyed roofs. Each row was fitted to its roof first, so that rear rooms and
-// lofts belong to the right house. The mapped place is kept.
+// the houses come from the Environment Agency 1 m height survey flown on 11
+// December 2019. The same survey shows which front gardens have a tall hedge, a
+// low boundary or none at all. The map draws the southern rows 1.5 to 5 m away
+// from their surveyed roofs. Each row was fitted to its roof first, so that
+// rear rooms and lofts belong to the right house. The mapped place is kept.
 //
 // Seen in photographs, north of Marmora Road:
 // - the roughcast row, and the banded front next to it: https://www.geograph.org.uk/photo/6994177 (2021)

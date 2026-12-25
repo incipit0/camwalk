@@ -22,6 +22,7 @@ import type { BuildingDetail } from './types'
 // painted brick under dark dentils, five plain windows and one shopfront in
 // two parts, red on the left and dark green on the right. The names on the
 // boards have changed since 2015, so both boards are left blank.
+// The map has a third name, which no photograph shows.
 // Hugh Venables, 29 November 2015, https://www.geograph.org.uk/photo/4805797
 // John Sutton, 21 August 2021, https://www.geograph.org.uk/photo/6938867
 // John Sutton, 26 August 2021, https://www.geograph.org.uk/photo/6944679
@@ -144,6 +145,7 @@ function shopfront(k: Kit, floor: (u: number) => number) {
 const model: BuildingDetail = {
   id: 'w620733684',
   name: '301 to 305 Mill Road',
+  tenantUnverified: true,
   view: [2324.8, 797.2, 2322.6, 786.1, 3.6],
   wall: '#dedad0',
   roof: 'slate:#6d6b68',

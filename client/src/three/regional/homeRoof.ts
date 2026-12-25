@@ -714,11 +714,12 @@ export function paintLoft(k: Kit, plan: HomePlan) {
       r = Math.min(spans[0][1], spans[1][1]) - 0.2 - half
     return l > r ? undefined : Math.max(l, Math.min(r, wish))
   }
-  const lights = loft.includes('lights')
+  const usual = loft.includes('lights')
     ? [0.17, 0.83]
     : loft.includes('light')
       ? [plan.side > 0 ? 0.36 : 0.64]
       : []
+  const lights = options.roofLights ?? usual
   for (const f of lights) {
     const at = 0.62 * top,
       half = 0.57 * Math.cos(pitch)

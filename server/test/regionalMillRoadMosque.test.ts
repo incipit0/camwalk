@@ -168,7 +168,7 @@ test('Every side of the outlines is a closed wall seen from outside', () => {
   }
 })
 
-test('Heights follow the 2022 surface', () => {
+test('Heights follow the 2019 surface', () => {
   const top = (i: number) => drawn[i].k.points.reduce((s, y, j) => (j % 3 === 1 ? Math.max(s, y) : s), 0)
   for (const [i, low, high] of [
     [0, 10.5, 11.4],

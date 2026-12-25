@@ -29,9 +29,9 @@ import type { BuildingDetail } from './types'
 // white wall with a blue door closes the yard towards the pavement.
 // https://www.geograph.org.uk/photo/6944679 (26 August 2021, from the south-west)
 // https://www.geograph.org.uk/photo/6923023 (3 October 2020, along the wall)
-// Roofs from the Environment Agency 1 m LiDAR of 2022. The low range behind
-// the yard is only known from that survey. The openings to the yard and the
-// rear are estimates.
+// Roofs from the Environment Agency 1 m LiDAR flown on 11 December 2019. The
+// low range behind the yard is only known from that survey. The openings to the
+// yard and the rear are estimates.
 const white = 'paintedStock:#f1e8d5',
   black = '#26272a',
   tiles = 'plain:#55483f'
@@ -170,7 +170,7 @@ function rest(k: Kit, place: Place) {
   const paint = () => flat(white)
   // South end of the yard and of the low range. The mapped outline stands more
   // than a metre in front of Vinery House here, so the black plinth turns the
-  // corner with the wall. Geograph 6923023 and the 2022 survey show one straight
+  // corner with the wall. Geograph 6923023 and the 2019 survey show one straight
   // line of walls. See the site record.
   wall(k, place, [length, 0], [length, yard[0]], { paint, top: wallTop }, (_, foot) =>
     k.box(0.72, (foot + 0.4) / 2, 0.012, 1.5, 0.4 - foot, 0.03, '#2b2b2d')

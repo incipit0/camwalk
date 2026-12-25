@@ -23,8 +23,9 @@ import type { StreetStudy } from '../streetStudies'
 // - the red-brown fence of 317 along Perne Road (John Sutton, 17 December 2024)
 //   https://www.geograph.org.uk/photo/7941722
 //
-// Eaves, ridges and extensions are measured in the height survey of 2022. The
-// council's site plan of 2023 has the extensions, garages and garden lines.
+// Eaves, ridges and extensions are measured in the height survey flown on 11
+// December 2019. The council's site plan of 2023 has the extensions, garages
+// and garden lines.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
 // The rear gardens end where they do on that plan. The boards there are estimates.
 // Its garden lines stand 8.5 to 9.4 m from the middle of the road. They are

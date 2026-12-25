@@ -1,8 +1,9 @@
 import type { StreetStudy } from '../streetStudies'
 
 // Suez Road, the north end behind Mill Road. Eaves, ridges and wings are measured
-// on the Environment Agency 1 m height survey of 2022. The fronts follow the same
-// row further along: https://www.geograph.org.uk/photo/4283976 (2014).
+// on the Environment Agency 1 m height survey flown on 11 December 2019. The
+// fronts follow the same row further along:
+// https://www.geograph.org.uk/photo/4283976 (2014).
 export default {
   homes: [
     // North end of the long terrace in Suez Road: one window on each floor.

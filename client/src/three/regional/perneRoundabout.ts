@@ -8,9 +8,9 @@ import { bush, evergreen, laurel } from './newnhamPlanting'
 // https://www.geograph.org.uk/photo/591253 (22 October 2007)
 // https://www.geograph.org.uk/photo/7781379 (25 May 2024)
 // https://www.geograph.org.uk/photo/7371899 (31 December 2022)
-// Radius and rise follow the 2022 survey. The number of chevrons and the place
-// of each shrub are estimates. Sponsors' boards change and are left out. The
-// small tree with pale stems in the bed comes from the map, which makes it too big.
+// Radius and rise follow the 2019 survey. The number of chevrons and the place of
+// each shrub are estimates. Sponsors' boards change and are left out. The small
+// tree with pale stems in the bed comes from the map, which makes it too big.
 export const centre: Vec2 = [2399.95, 1910.45]
 export const radius = 6.45
 const kerb = 0.15,

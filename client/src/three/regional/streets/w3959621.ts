@@ -4,7 +4,8 @@ import type { StreetStudy } from '../streetStudies'
 // Seymour Street, 1B on the north side and 8 to 16 on the south. The almshouses
 // have a model of their own and 1A is listed with 70 and 72 Vinery Road.
 //
-// Roofs come from the Environment Agency 1 m height survey of 2019 or 2020.
+// Roofs come from the Environment Agency 1 m height survey flown on 11 December
+// 2019 (2022 composite).
 // 8A and 10 to 16: https://www.geograph.org.uk/photo/5914280 (21 September 2018).
 // No photograph of 1B was found. It follows its type.
 

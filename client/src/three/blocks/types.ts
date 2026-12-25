@@ -20,6 +20,8 @@ export type BuildingDetail = {
   partOf?: string
   /** Additional trading names at this particular entrance. */
   aliases?: string[]
+  /** The map names a tenant whom no source confirms. Keep that name out of the directory. */
+  tenantUnverified?: true
   /** Ground-level eye X/Z, then facade target X/Z and height in metres. */
   view: [number, number, number, number, number]
   wall?: string

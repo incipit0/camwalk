@@ -499,6 +499,8 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       for (const key of ['apron', 'base', 'gable'] as const) look(bay?.[key], finish, 'bay ' + key)
       look(bay?.paint, hex, 'bay paint')
     }
+    if (o.walls?.rear?.bay) fail('a bay belongs to the front or to an end wall, not to the rear')
+    if (o.fences?.length && o.garden === 'none') fail('fences need a garden')
     for (const [kind, , , , colour] of o.fences ?? []) look(colour, hex, kind + ' colour')
     for (const wall of [o.walls?.left, o.walls?.right, o.walls?.rear]) look(wall?.board?.[4], hex, 'board ink')
     const { rear } = o
@@ -1642,13 +1644,16 @@ export function homeSolids(p: HomePlan) {
 export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
   const sites = new Map(region.buildings.map((b) => [b.id, b]))
   const roads = roadIndex()
-  // A model of its own takes over the whole building and its garden.
-  for (const { id } of models) sites.delete(id)
+  // A model of its own has the whole building and its garden.
+  const taken = new Set(models.map((m) => m.id))
   const plans: Draft[] = []
   for (const { way, row } of rows)
     for (const [id, doors = 'L', change] of row.homes) {
       const site = sites.get(id)
-      if (site) plans.push(...drafts(site, way, row, doors, roads, change))
+      if (!site) throw new Error('Home ' + id + ': the map has no such building in the region')
+      if (taken.has(id))
+        throw new Error('Home ' + id + ' has a model of its own. Take it off the list of ' + way.id)
+      plans.push(...drafts(site, way, row, doors, roads, change))
     }
   const near = around(plans)
   const close = closeTo(plans)

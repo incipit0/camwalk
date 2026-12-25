@@ -5,8 +5,8 @@ import type { StreetStudy } from '../streetStudies'
 // off the pavement, with later houses in the gaps.
 //
 // Eaves, ridges, stacks, box dormers and every wing behind the houses are
-// measured on the Environment Agency 1 m height survey of 2022.
-// Seen in photographs:
+// measured on the Environment Agency 1 m height survey flown on 11 December
+// 2019. Seen in photographs:
 // - Nos 2 to 8 and the edge of 10: https://www.geograph.org.uk/photo/5503574 (2017)
 // - both ends from Mill Road: https://www.geograph.org.uk/photo/6923022 (2020)
 // - Nos 16, 18, 30 and 32, and drawings of 1 to 8, 14 to 19, 21 to 29, 31, 33

@@ -3,8 +3,8 @@ import type { StreetStudy } from '../streetStudies'
 // Romsey Road, the south side from 11 to the corner of Vinery Road.
 //
 // Eaves, ridges and rear wings come from the Environment Agency 1 m height
-// survey of 2022. No photograph of these fronts was found. Doors, bays, colours
-// and gardens are estimates by type.
+// survey flown on 11 December 2019. No photograph of these fronts was found.
+// Doors, bays, colours and gardens are estimates by type.
 
 export default {
   homes: [

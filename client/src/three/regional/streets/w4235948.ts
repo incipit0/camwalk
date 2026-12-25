@@ -5,13 +5,14 @@ import type { StreetStudy } from '../streetStudies'
 // walk.
 //
 // The roofs, the steps between the pairs and the parts in front and behind come
-// from the Environment Agency 1 m height survey of 2022. It lies about 1 m west
-// and 2.5 m south of the outlines here, and its roofs are up to 1 m shallower.
-// No photograph shows these houses. The red brick, brown tiles, pale boards and
-// tiled porches follow the south part of the estate:
+// from the Environment Agency 1 m height survey flown on 11 December 2019. It
+// lies about 1 m west and 2.5 m south of the outlines here, and its roofs are
+// up to 1 m shallower. No photograph shows these houses. The red brick, brown
+// tiles, pale boards and tiled porches follow the south part of the estate:
 // https://www.geograph.org.uk/photo/6674518 (November 2020)
 // https://www.geograph.org.uk/photo/7644136 (November 2023)
-// Doors at the outer ends of the pairs are an estimate.
+// Doors at the outer ends of the pairs are an estimate. So are those beside the
+// party wall in the taller pair, w174281763 and w177484414.
 const brick = 'brick:#a5644c'
 const tiles = 'concrete:#69503f'
 

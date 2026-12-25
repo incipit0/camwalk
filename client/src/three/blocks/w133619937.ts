@@ -33,10 +33,10 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/744257 (30 March 2008, from the south-east)
 // https://www.geograph.org.uk/photo/6494494 (1 June 2020, from the south-west)
 // https://capturingcambridge.org/romsey/seymour-street/waters-almshouses/
-// Roofs from the Environment Agency 1 m LiDAR of 2022: one ridge height all
-// round, and a low lobby with its own ridge outside each wing. The windows,
-// stacks and doors stand where the two photographs put them. The rear and the
-// outer walls are estimates.
+// Roofs from the Environment Agency 1 m LiDAR flown on 11 December 2019: one
+// ridge height all round, and a low lobby with its own ridge outside each wing.
+// The windows, stacks and doors stand where the two photographs put them. The
+// rear and the outer walls are estimates.
 const brick = 'brick:#674f45',
   dark = 'brick:#55423a',
   tiles = 'plain:#634a3f',

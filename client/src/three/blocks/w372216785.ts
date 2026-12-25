@@ -29,8 +29,8 @@ import type { BuildingDetail } from './types'
 // Everything on the front, the north side and the first bay of the wing was
 // measured from Verbcatcher’s photograph of 26 November 2021. Its known lens
 // and the mapped corners give the camera, and that gives the heights and the
-// widths. The roofs behind follow the 2022 survey. The south and east sides
-// and the north end of the wing are not in any photograph and stay plain.
+// widths. The roofs behind follow the 2019 survey. The south and east sides and
+// the north end of the wing are not in any photograph and stay plain.
 // https://commons.wikimedia.org/wiki/File:Cambridge_Seventh-day_Adventist_Church.jpg
 const brick = coat('gault:#bfa28a'),
   upright = coat('gault:#bd957c')

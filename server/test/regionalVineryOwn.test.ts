@@ -42,7 +42,7 @@ test('Crossing roofs close every valley and never lie over each other', () => {
   assert.ok(parts.every(({ ring }) => area(ring) > 0))
 })
 
-// Ridge heights over the floor from the LiDAR survey of 2022.
+// Ridge heights over the floor from the LiDAR survey flown on 11 December 2019.
 const buildings = [
   { detail: almshouses, tiles: 'plain:#634a3f', ridge: 4.93, signs: [] },
   { detail: corner, tiles: 'slate:#696c71', ridge: 8.7, signs: ['ST PHILIP’S ROAD'] },

@@ -8,7 +8,7 @@ import { paintWall, type Hole } from './homeFronts'
 
 // Brickwork, windows and plain blocks of Coleridge Community College, on the
 // plan of coleridgePlan.ts. Heights stand on the foundation, 3.7 m above the
-// Cam, which is 9.0 m above the sea in the 2022 survey.
+// Cam, which is 9.0 m above the sea in the 2019 survey.
 export { origin, toMap, toPlan, type Spot }
 /** Local X follows the front and local Z points at the road. */
 export const onPlan = (k: Kit, paint: () => void) => k.at(origin[0], 0, origin[1], yawOf(origin, far), paint)

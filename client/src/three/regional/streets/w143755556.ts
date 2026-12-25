@@ -5,8 +5,8 @@ import type { StreetStudy } from '../streetStudies'
 // the substation beside the mosque garden. Terraces of about 1890 to 1910.
 //
 // Eaves, ridges, stacks and every wing behind the houses are measured on the
-// Environment Agency 1 m height survey of 2022.
-// Seen in photographs:
+// Environment Agency 1 m height survey flown on 11 December 2019. Seen in
+// photographs:
 // - Mill Road from the east: https://www.geograph.org.uk/photo/6923009 (2020)
 // - the corner of Hobart Road: https://www.geograph.org.uk/photo/4706507 (2015)
 //   and https://www.geograph.org.uk/photo/6923016 (2020)

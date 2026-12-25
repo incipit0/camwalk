@@ -6,10 +6,10 @@ import type { StreetStudy } from '../streetStudies'
 // drop their gardens and small parts.
 //
 // Measured: roof forms, heights, stacks, dormers and extensions, from the
-// Environment Agency 1 m height survey of 2022. Its roofs stand 2 to 5 m south of
-// the map outlines, so extensions are placed from the houses. The homes keep the
-// map's place.
-// Seen in photographs: materials, bays, windows and stacks where a row says so.
+// Environment Agency 1 m height survey flown on 11 December 2019. Its roofs stand
+// 2 to 5 m south of the map outlines, so extensions are placed from the houses.
+// The homes keep the map's place. Seen in photographs: materials, bays, windows
+// and stacks where a row says so.
 // https://www.geograph.org.uk/photo/998663 (October 2008, top of the road, east side)
 // https://www.geograph.org.uk/photo/7321153 (October 2022, top of the road, west side)
 // https://www.geograph.org.uk/photo/8216289 (December 2025, looking north)
@@ -93,6 +93,7 @@ export default {
           'w177351283',
           'R',
           {
+            roofLights: [0.29, 0.52, 0.75],
             add: [
               {
                 at: [5.07, 6.67, -0.25, 0],
@@ -110,6 +111,7 @@ export default {
           'w172667454',
           'L',
           {
+            roofLights: [0.45],
             add: [
               {
                 at: [0, 1.6, -0.25, 0],

@@ -29,7 +29,7 @@ const fronts = {
 type Front = keyof typeof fronts
 
 /**
- * The west range runs this far past the south end of its outline. The 2022
+ * The west range runs this far past the south end of its outline. The 2019
  * survey shows it, and the eight upper flats counted in 2008 need the room.
  */
 export const westEnd = 4.3

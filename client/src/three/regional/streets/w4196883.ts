@@ -6,9 +6,10 @@ import type { StreetStudy } from '../streetStudies'
 // side by side, and two pairs with a hipped wing at each outer end.
 //
 // Measured: eaves, ridges, hips, gables and rear wings, from the Environment
-// Agency 1 m height survey of 2022. Pieces under `add` stand beyond the mapped
-// outline or on top of a lower extension. A tall one over a low roof keeps to
-// its side and ends 0.27 m behind it, which hides the low gutter.
+// Agency 1 m height survey flown on 11 December 2019. Pieces under `add` stand
+// beyond the mapped outline or on top of a lower extension. A tall one over a
+// low roof keeps to its side and ends 0.27 m behind it, which hides the low
+// gutter.
 //
 // Seen in photographs: colours of walls, frames and tiles from w172791848 to
 // w172926422 on the north side and from w172791846 to w172922002 on the south

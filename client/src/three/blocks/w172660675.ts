@@ -8,9 +8,9 @@ import { letterBox } from '../regional/millFixtures'
 import type { BuildingDetail } from './types'
 
 // Lichfield Road Community Hall, about 1970. The outer walls are the high
-// ones and the roof falls from both to a valley 7.3 m from the road side.
-// The 2022 surface gives 4.5 m, 3.1 m and 4 m. Openings are read from
-// photographs of all four sides.
+// ones and the roof falls from both to a valley 7.3 m from the road side. The
+// 2019 surface gives 4.5 m, 3.1 m and 4 m. Openings are read from photographs
+// of all four sides.
 // https://www.geograph.org.uk/photo/7729869 (road side and south-east, March 2024)
 // https://www.geograph.org.uk/photo/5005866 (north-west and road side, June 2016)
 // https://www.geograph.org.uk/photo/7716014 (north-east, February 2024)

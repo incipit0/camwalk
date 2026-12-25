@@ -266,6 +266,8 @@ export type HomeOptions = {
   stackBand?: Finish
   /** `lights` are two roof lights near the ends of the front slope. */
   loft?: ('box' | 'light' | 'lights' | 'solar' | 'dormer')[]
+  /** Centres of the roof lights from the left of the front, where `loft` has other places or numbers. */
+  roofLights?: number[]
   garden?: Edging
   /** Between two front gardens. A board fence beside walls and railings, otherwise as `garden`. */
   divider?: Exclude<Edging, 'open' | 'none' | 'paved'>

@@ -791,6 +791,8 @@ test('Mistakes in a street file name the building', () => {
     [{ walls: { left: { board: ['A', 0.5, 3, 1, 'blue' as never] } } }, 'L', /board ink cannot be blue/],
     [{ road: 'w1' }, 'L', /no road w1/],
     [{ bay: { at: 0.3 } }, 'L', /covers the door/],
+    [{ walls: { rear: { bay: { at: 0.5 } } } }, 'L', /not to the rear/],
+    [{ garden: 'none', fences: [['fence', [0, -2], [3, -2]]] }, 'L', /fences need a garden/],
   ]
   for (const [change, doors, text] of wrong)
     assert.throws(
@@ -798,6 +800,9 @@ test('Mistakes in a street file name the building', () => {
       (e: Error) => e.message.startsWith('Home w172640756: ') && text.test(e.message),
       JSON.stringify(change)
     )
+  // Neither a typing error nor a building with its own model passes unseen.
+  assert.throws(() => homes(['w17264075']), /^Error: Home w17264075: the map has no such building/)
+  assert.throws(() => homes(['w620733684']), /^Error: Home w620733684 has a model of its own/)
 })
 
 test('Only the listed buildings change', () => {

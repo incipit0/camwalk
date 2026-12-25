@@ -6,8 +6,8 @@ import type { StreetStudy } from '../streetStudies'
 // been built by 1938:
 // https://capturingcambridge.org/coleridge/coleridge-road/coleridge-road/
 //
-// Measured in the Environment Agency 1 m height survey of 2022: ridges, hips,
-// depth of the main roof and everything behind the houses.
+// Measured in the Environment Agency 1 m height survey flown on 11 December
+// 2019: ridges, hips, depth of the main roof and everything behind the houses.
 // Seen in https://www.geograph.org.uk/photo/7929508 (25 November 2024): the
 // fronts from w172783944 to w172783997, the fence before the first and the red
 // wall before w173141568, and the loft of w173141570. The survey still has a

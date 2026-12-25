@@ -20,7 +20,7 @@ import type { BuildingDetail } from './types'
 
 // Auditorium and Arts and Music Building of Coleridge Community College, built
 // 2010 to 2011 by Mouchel. White render under thick grey metal eaves. The roofs
-// follow the 2022 survey: two opposed slopes over the auditorium, a long low
+// follow the 2019 survey: two opposed slopes over the auditorium, a long low
 // slope over the teaching rooms, a raised hall and a curved canopy in front.
 // Cambridge 2000 shows the south and west sides of the auditorium on 15 April
 // 2014. Hugh Venables shows the north side from across the field on 17 November
