@@ -26,6 +26,8 @@ import { expandDeckBounds, regionalDeck } from './regional/bridgeDecks'
 import { railFenceJoins } from './regional/railBoundary'
 import { perimeter, paintPerimeter } from './Perimeter'
 import { parkMouth } from './regional/parkStreet'
+import { painters, placeHomes, type Place } from './regional/placePainters'
+import { placeTrees, placeWays } from './regional/places'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
 import { foundationLevel } from './foundations'
 import { camWater, dryGrass } from './terrainMesh'
@@ -45,6 +47,8 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   // The boardwalk and alley apron already cover this short link.
   if (f.id === 'w1421108252') return
   if (onHillsApproach(f, index) || f.id === quayside) return
+  const place = !rail && placeWays.get(f.id)
+  if (place) return painters.get(place)?.ribbon?.(k, f, index, roadSection(f, index))
   const { points, tags } = f,
     a = points[index],
     b = points[index + 1]
@@ -217,6 +221,7 @@ type Tile = {
   spans: Span[]
   fences: [Vec2, Vec2][]
   edges: [Vec2, Vec2][]
+  places: Place[]
   left: number
   right: number
   back: number
@@ -237,6 +242,8 @@ function nearbyRoads(key: string) {
 }
 
 function paintBuilding(k: Kit, b: Feature, nearby: Span[]) {
+  const home = placeHomes.get(b.id)
+  if (home) return home(k, b)
   const { front, pavement } = frontage(b, nearby)
   regionalBuilding(k, b, front, pavement)
 }
@@ -266,6 +273,7 @@ function chunks() {
         spans: [],
         fences: [],
         edges: [],
+        places: [],
         left,
         right,
         back,
@@ -332,6 +340,16 @@ function chunks() {
           }
       }
     }
+  for (const place of painters.values()) {
+    const [x, z] = place.at,
+      reach = place.reach ?? 0
+    const owner = bucket(x, z, x, z)
+    owner.places.push(place)
+    owner.left = Math.min(owner.left, x - reach)
+    owner.right = Math.max(owner.right, x + reach)
+    owner.back = Math.min(owner.back, z - reach)
+    owner.forward = Math.max(owner.forward, z + reach)
+  }
   // The reserve polygons have transverse caps at crossings. Leave
   // those open for the tracks and restore the fence below raised decks.
   for (const [a, b] of railFenceJoins)
@@ -414,6 +432,11 @@ function chunks() {
         })
         yield
       }
+      for (const { paint } of c.places) {
+        const parts = paint?.(k)
+        if (parts) yield* parts
+        yield
+      }
       for (let i = 0; i < c.spans.length; i += 8) {
         terrain(k, () => {
           for (let j = i; j < Math.min(i + 8, c.spans.length); j++) ribbon(k, c.spans[j])
@@ -459,6 +482,16 @@ export const regionalDistricts = chunks()
 export function outerWood(i: number, j: number, width: number, measured: Marker[]) {
   const x0 = i * width,
     z0 = j * width
+  // A surveyed tree takes the place of the plain mapped one at the same spot.
+  for (const tree of placeTrees) {
+    const [x, z] = tree.point
+    if (x < x0 || x >= x0 + width || z < z0 || z >= z0 + width) continue
+    const mapped = measured.findIndex(
+      ({ id, point: [a, b] }) => id[0] === 'r' && (x - a) ** 2 + (z - b) ** 2 < 1.44
+    )
+    if (mapped < 0) measured.push(tree)
+    else measured[mapped] = tree
+  }
   if (withinCity(x0 + width / 2, z0 + width / 2, width * 0.71)) return
   const nearby = Array.from(cells.values()).filter(
     (c) => c.left < x0 + width + 11 && c.right > x0 - 11 && c.back < z0 + width + 11 && c.forward > z0 - 11

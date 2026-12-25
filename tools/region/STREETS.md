@@ -21,10 +21,20 @@ The sheet looks for an outward-facing edge within 24 m of the chosen way. Corner
 | Shop windows, upper floors and returns | Same way file, under `parade` | [Burleigh Street](../../client/src/three/regional/streets/w134757107.ts) |
 | Existing corner or side with a photographic placeholder | Same way file, under `joinery` | [Approaches to Gwydir Street](../../client/src/three/regional/streets/w1113762764.ts) |
 | Parked cars | Same way file, under `parking` | [Sidgwick Avenue](../../client/src/three/regional/streets/w1590428804.ts) |
+| Detached homes, or grounds and paving across several ways | `regional/places/<name>.ts` with `regional/places/plans/<name>.ts` | [Shared parts](../../client/src/three/regional/placeParts.ts) |
 | Distinctive building or campus | `blocks/<building>.ts` with a [building record](../buildings/README.md#edit-one-site) | [Classics](../../client/src/three/blocks/w26987091.ts) and [one of its wings](../../client/src/three/blocks/w132558144.ts) |
 | Walkers and stationary groups | `life/streets/<way>.ts` | [Shoppers and people stopping by the windows](../../client/src/three/life/streets/w134757107.ts) |
 
 Keep the complete way ID, including any part suffix, in each file name. The game and local checks discover these studies directly. Export plain data with `satisfies StreetStudy` or `satisfies StreetLife` and use type-only imports. Keep evidence links, dates and estimates beside the data. Contributors on different ways can work independently. Coordinate the smaller pieces on the same way before editing.
+
+### Homes and grounds in one place
+
+Use a [place](../../client/src/three/regional/placePainters.ts) when a terrace study cannot show the form of the houses, or when paving, planting and boundaries run across several ways. Both files are found by name, with no shared list to edit.
+
+- The [plan](../../client/src/three/regional/places.ts) is data only. It lists trees, walls and other solids, and any way whose standard surface the painter replaces. Navigation, collision and arrivals read the same plan.
+- The painter draws the ground in parts and, under `homes`, complete buildings by ID. These homes get no name, search result or review camera. Use a [block](../buildings/README.md) with its evidence record for a public or distinctive building.
+- Record the sources, their dates and the estimates in a short comment at the head of the painter.
+- `server/test/regionalPlaces.test.ts` checks the geometry, the cost of each home, the trees and that every mapped path stays open.
 
 ### Frontages and roofs
 
