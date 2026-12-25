@@ -5,7 +5,7 @@ import { spawn } from '@camwalk/shared'
 import { ShapeUtils, Triangle, Vector2, Vector3 } from 'three'
 import type { Vec2 } from '../../client/src/geo'
 import { isCentre, region } from '../../client/src/geo/region'
-import { distance, resolveWaypoint } from '../../client/src/geo/walkingRoute'
+import { distance, resolveWaypoint, searchWaypoints } from '../../client/src/geo/walkingRoute'
 import { cityCollision } from '../../client/src/three/CitySurface'
 import { walkHeight } from '../../client/src/three/walkHeight'
 import { halfHeight, pedestrian, radius } from '../../client/src/three/motor'
@@ -24,7 +24,12 @@ test('Eddington has separate district, supermarket, hotel and community approach
   assert.deepEqual(resolveWaypoint('Hyatt Centric Cambridge'), hotel)
   assert.deepEqual(resolveWaypoint('Storey’s Field Community Centre'), centre)
   assert.ok(isCentre(...resolveWaypoint('Sainsburys')!.pos))
-  assert.equal(resolveWaypoint('Sainsbury’s Local')!.name, 'Sainsbury’s Local · Station Square')
+  // Two smaller branches share a mapped name. The plain search picks the
+  // one on Mill Road and still lists the shop on Station Square after it.
+  const local = searchWaypoints('Sainsbury’s Local').map(({ name }) => name)
+  assert.deepEqual(local.slice(0, 2), ['Sainsbury’s Mill Road', 'Sainsbury’s Local · Station Square'])
+  assert.equal(resolveWaypoint('Sainsbury’s Local')!.name, local[0])
+  assert.equal(resolveWaypoint('Sainsburys Station Square')!.name, local[1])
 })
 
 test('Paving follows the re-entrant edges of the hall and joins across Eddington Avenue', () => {
