@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Downing College Chapel",
+      "address": "Downing College, Regent Street, Cambridge",
+      "source": "https://www.dow.cam.ac.uk/about/downing-college-history/downing-college-timeline",
+      "windows": "Six unfluted Ionic columns on three steps, a plain pediment, double door with an arched leaded window above it, and two storeys of small white sashes on both sides. Photographs of 27 June 2000, 14 March 2024 and 29 July 2026."
+    }
+  ],
+  "issues": [
+    "The surveyed portico is about 14 m wide and the mapped front 10.75 m. The columns are set closer together at their full height, and the porch windows move with them.",
+    "The mapped outlines lie 6 to 8 m north of the surveyed roofs here. The model keeps the outline.",
+    "The sides of the nave and the apse are estimated. No photograph of them was found."
+  ],
+  "lastVerified": "2026-12-25"
+}

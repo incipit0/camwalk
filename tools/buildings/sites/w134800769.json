@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Chapel Range East, Downing College",
+      "address": "Downing College, Regent Street, Cambridge",
+      "source": "https://www.dow.cam.ac.uk/about/downing-college-history/downing-college-timeline",
+      "windows": "Three storeys of ashlar: broad sashes below, taller ones in eared stone frames above, and a row of small casements under the cornice. Seen beside the chapel on 14 March 2024 and 29 July 2026."
+    }
+  ],
+  "issues": [
+    "Two doors follow the mapped steps. The spacing of the bays away from the chapel is estimated.",
+    "The north side facing the drive is estimated from the front."
+  ],
+  "lastVerified": "2026-12-25"
+}
