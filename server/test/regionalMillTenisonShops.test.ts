@@ -168,9 +168,12 @@ test('No. 80 stands a storey above No. 78, and both share one shop below', () =>
 test('Shops without a confirmed tenant carry no trading name', () => {
   assert.deepEqual(build(no82).signs, ['82'])
   assert.deepEqual(build(no84).signs, [])
-  assert.deepEqual(build(no86).signs, ['TENISON ROAD'])
   assert.deepEqual(build(no88).signs, [])
   for (const m of [no82, no84, no86, no88]) assert.match(m.name, /^8[2468] Mill Road$/)
+})
+
+test('No. 86 carries only the name read on its Tenison Road signboard', () => {
+  assert.deepEqual(new Set(build(no86).signs), new Set(['MAZA', 'TENISON ROAD']))
 })
 
 test('The oriels at No. 70 rest on dished brackets with five ribs each', () => {

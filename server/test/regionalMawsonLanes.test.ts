@@ -69,16 +69,19 @@ function solids(paint: (k: Kit) => void) {
     m = new T.Matrix4()
   for (const mesh of k.finish().children) {
     if (!(mesh instanceof T.Mesh)) continue
-    const position = mesh.geometry.getAttribute('position')
+    const position = mesh.geometry.getAttribute('position'),
+      normal = mesh.geometry.getAttribute('normal')
     for (let n = 0; n < (mesh instanceof T.InstancedMesh ? mesh.count : 1); n++) {
       if (mesh instanceof T.InstancedMesh) mesh.getMatrixAt(n, m)
       for (let i = 0; i < position.count; i++) {
         v.fromBufferAttribute(position, i)
         if (mesh instanceof T.InstancedMesh) v.applyMatrix4(m)
+        // The tallest pieces are the chimney pots of the range behind 40 Tenison Road.
         const rise = v.y - walkHeight(v.x, v.z)
-        assert.ok(Number.isFinite(rise) && rise > -0.6 && rise < 4, `${v.x}, ${v.z}: ${rise}`)
+        assert.ok(Number.isFinite(rise) && rise > -0.6 && rise < 7.4, `${v.x}, ${v.z}: ${rise}`)
         if (rise > 0.12) standing.push([v.x, v.z])
-        else if (!(mesh instanceof T.InstancedMesh)) {
+        // Upright faces have their feet below ground, so test level ones alone.
+        else if (!(mesh instanceof T.InstancedMesh) && normal.getY(i) > 0.7) {
           assert.ok(rise > -0.12 && rise < 0.06, `paving at ${v.x}, ${v.z}: ${rise}`)
           ground.push([v.x, v.z])
         }
@@ -117,9 +120,10 @@ test('Garden walls, posts and the road sign stay behind the kerbs and off every 
         .forEach((b, i) => {
           assert.ok(nearest(x, z, way(road).points[i], b) > 1.1 ** 2, `${road} at ${x}, ${z}`)
         })
-  for (const { id, view } of blockViews as { id: string; view: number[] }[])
+  // Arrivals are where the walker stands, not what the camera looks at.
+  for (const { id, pos } of blockViews as { id: string; pos: number[] }[])
     for (const [x, z] of [...felton.standing, ...posts.standing, ...mawson.standing])
-      assert.ok(Math.hypot(x - view[0], z - view[1]) > 0.7, `${id} arrives at ${x}, ${z}`)
+      assert.ok(Math.hypot(x - pos[0], z - pos[1]) > 0.7, `${id} arrives at ${x}, ${z}`)
 })
 
 test('A detached building leaves the street furniture behind', () => {

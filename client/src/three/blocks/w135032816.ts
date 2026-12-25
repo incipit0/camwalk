@@ -3,17 +3,16 @@ import { foundationLevel } from '../foundations'
 import type { Kit } from '../kit'
 import { yawOf } from '../streetPlan'
 import { alleyYards } from '../regional/mawsonLanes'
+import { cut, reveal, ring } from '../regional/tenisonMasonry'
 import {
   apron,
   bayBand,
   bayPlan,
   buff,
   cantedBay,
-  corbels,
   dark,
   dentils,
   downpipe,
-  dressed,
   elevation,
   glazing,
   goods,
@@ -47,7 +46,9 @@ import type { BuildingDetail } from './types'
 // December 2023. The product posters are plain coloured panels.
 // https://www.geograph.org.uk/photo/6713650
 // https://capturingcambridge.org/mill-road-area/mill-road/78-mill-road/
-const redBrick = 'brick:#eef0dd',
+const redBrick = 'brick:#f8c4b4',
+  gault = 'stock:#f8f6da',
+  freestone = '#c4b89f',
   plum = 'enamel:#5a1f3f',
   orange = '#ee7f22',
   frame = '#3a3c40',
@@ -91,20 +92,20 @@ function no80(k: Kit) {
     crown(k, o.x)
     bayBand(k, o.x, bay, bay.sill - 0.16, 0.16, 0.05, sashPaint)
   }
-  for (const o of upper) sash(k, o, 1, { head: 0, sill: dressed, curtain: 0.62 })
+  for (const o of upper) sash(k, o, 1, { head: 0, sill: freestone, curtain: 0.62 })
   for (const x of pairs) {
     // Paired stone lintels, lower at the ends, on a round shaft.
-    k.box(x, 8.76, -0.01, 2.46, 0.22, 0.14, dressed)
-    for (const s of [-1, 0, 1]) k.box(x + s * 1.09, 8.61, -0.01, s ? 0.28 : 0.3, 0.1, 0.14, dressed)
-    k.box(x, 7.88, -0.07, 0.19, 1.44, 0.1, dressed)
-    k.cyl(x, 7.86, 0.005, 0.065, 0.07, 1.16, dressed, 12)
-    k.cyl(x, 8.48, 0.005, 0.12, 0.07, 0.14, dressed, 12)
-    k.cyl(x, 7.24, 0.005, 0.08, 0.12, 0.14, dressed, 12)
-    k.box(x, 7.1, 0.0, 2.3, 0.09, 0.2, dressed)
+    k.box(x, 8.76, -0.01, 2.46, 0.22, 0.14, freestone)
+    for (const s of [-1, 0, 1]) k.box(x + s * 1.09, 8.61, -0.01, s ? 0.28 : 0.3, 0.1, 0.14, freestone)
+    k.box(x, 7.88, -0.07, 0.19, 1.44, 0.1, freestone)
+    k.cyl(x, 7.86, 0.005, 0.065, 0.07, 1.16, freestone, 12)
+    k.cyl(x, 8.48, 0.005, 0.12, 0.07, 0.14, freestone, 12)
+    k.cyl(x, 7.24, 0.005, 0.08, 0.12, 0.14, freestone, 12)
+    k.box(x, 7.1, 0.0, 2.3, 0.09, 0.2, freestone)
   }
   // Blank stone tablet. Its inscription is not legible in the photographs.
-  k.box(0.05, 5.62, 0.02, 0.56, 0.24, 0.05, dressed)
-  k.box(0.05, 5.62, 0.02, 0.44, 0.31, 0.045, dressed)
+  k.box(0.05, 5.62, 0.02, 0.56, 0.24, 0.05, '#d3d0c6')
+  k.box(0.05, 5.62, 0.02, 0.44, 0.31, 0.045, '#d3d0c6')
   dentils(k, w, 8.89, 0.24, redShade, 0.16)
   gutter(k, w, tall.eaves - 0.03, '#514a47')
   downpipe(k, w / 2 - 0.12, tall.eaves - 0.04, 4.2)
@@ -114,11 +115,41 @@ function no80(k: Kit) {
 function no78(k: Kit) {
   const w = 6.255 - split
   const lights = [-1.63, 0.72].map((x) => opening(x, 0.93, 4.42, 5.95, 0.1))
-  masonry(k, w, 3.4, low.eaves, yellow, lights, '#8b7f66')
+  const half = w / 2,
+    gain = 1.9
+  // The stock scan is much darker than this pale brick, so lift it.
+  const rect = (l: number, r: number, foot: number, top: number): Vec2[] => [
+    [l, foot],
+    [r, foot],
+    [r, top],
+    [l, top],
+  ]
+  cut(
+    k,
+    rect(-half, half, 3.4, low.eaves),
+    lights.map((o) => ring(o)),
+    gault,
+    0,
+    gain
+  )
+  for (const o of lights) reveal(k, ring(o), 0, -o.depth, gault, gault, gain)
   for (const o of lights) sash(k, o, 1, { head: 0.23, ears: 0.2, curtain: 0.55, sill: '#d8d2c2' })
   // The top of the wall oversails between a row of stepped brackets.
-  k.box(0, 6.46, 0.03, w, 0.36, 0.09, yellow)
-  corbels(k, [-2.3, -0.94, 0.02, 1.55], 6.3, yellow, 0.4, 0.24, 0.13)
+  const shadow = '#5f5743'
+  k.box(0, 6.475, 0.04, w, 0.35, 0.09, shadow)
+  cut(k, rect(-half, half, 6.3, 6.66), [], gault, 0.087, gain)
+  for (const x of [-2.3, -0.94, 0.02, 1.55]) {
+    k.box(x, 6.13, 0.04, 0.25, 0.4, 0.092, shadow)
+    cut(k, rect(x - 0.125, x + 0.125, 5.93, 6.3), [], gault, 0.0875, gain)
+    // Two short courses step back under each bracket.
+    for (const [y, w, out] of [
+      [5.885, 0.19, 0.066],
+      [5.8, 0.12, 0.044],
+    ]) {
+      k.box(x, y, out / 2, w, 0.066, out, shadow)
+      cut(k, rect(x - w / 2, x + w / 2, y - 0.024, y + 0.032), [], gault, out + 0.002, gain)
+    }
+  }
   k.box(0, low.eaves - 0.04, 0.09, w, 0.05, 0.06, '#d9d6cb')
   gutter(k, w, low.eaves - 0.01, '#2c3b38')
 }

@@ -28,12 +28,15 @@ import {
 } from '../regional/millTenisonShops'
 import type { BuildingDetail } from './types'
 
-// 82 Mill Road. White-painted brick with stepped brackets and a grey shopfront
-// between red brick piers. The December 2020 view names a former café. The
-// present name on the map has no dated photograph, so only the number stays.
+// 82 Mill Road. White-painted brick with stepped brackets and a shopfront
+// between red brick piers. It was grey in December 2020 and pale green in the
+// view of 28 July 2023, which gives the paint, the roundel on the door light
+// and the square hanging board. The hygiene register names a later tenant in
+// 2025 and no photograph shows that sign, so only the number is lettered.
+// https://www.geograph.org.uk/photo/7873659
 // https://www.geograph.org.uk/photo/6713646
 // https://www.geograph.org.uk/photo/1632839
-const grey = '#5b6062',
+const green = '#7f9d8b',
   brick = 'brick:#e6e0cc',
   brown = '#4d2c20'
 const { datum, eaves, ridge } = cornerRow
@@ -78,22 +81,36 @@ function shop(k: Kit, w: number) {
   wallAt(1.52, 2.36, 2.22, 3.0)
   wallAt(2.36, r - 0.01, 0, 3.0)
   run(k, [-2.2, 0], [0.26, 0], (s) =>
-    glazing(k, s, 0.54, 3.0, grey, { mullions: [-0.05], stile: 0.06, rail: 0.07 })
+    glazing(k, s, 0.54, 3.0, green, { mullions: [-0.05], stile: 0.06, rail: 0.07 })
   )
-  doorway(k, 0.75, 0.98, 3.0, grey, { transom: 2.2, kick: 0.36, hand: -1 })
+  doorway(k, 0.75, 0.98, 3.0, green, { transom: 2.2, kick: 0.36, hand: -1 })
   doorway(k, 1.94, 0.84, 2.22, '#3a2219', { leaf: brown, solid: true, transom: 2.2, z: -0.05, hand: 1 })
-  fascia(k, l + 0.02, r - 0.02, 3.0, 3.6, grey, { out: 0.1 })
-  for (const x of [-1.2, 0, 1.2]) panel(k, x, 3.31, 0.152, 0.012, 0.5, '#4d5254')
-  k.sign(1.98, 3.3, 0.155, 0.48, 0.3, '82', 'transparent', '#1f2223', 0, {
+  fascia(k, l + 0.02, r - 0.02, 3.0, 3.6, green, { out: 0.1 })
+  for (const x of [-1.2, 0, 1.2]) panel(k, x, 3.31, 0.152, 0.012, 0.5, '#6f8b7a')
+  // The number in a ring, painted on the glass over the shop door.
+  k.sign(0.75, 2.58, 0.004, 0.4, 0.26, '82', 'transparent', '#e4e8e2', 0, {
     font: 'Arial,sans-serif',
     weight: 400,
     height: 0.86,
     border: false,
     pixelsPerMetre: 420,
   })
-  // Old iron bracket with a blank oval board.
-  k.box(1.94, 2.9, 0.18, 0.03, 0.04, 0.4, '#26282a')
-  k.cyl(1.94, 2.58, 0.26, 0.14, 0.14, 0.03, '#3c3f3d', 14, 0, 0, Math.PI / 2)
+  for (let i = 0; i < 24; i++) {
+    const [u, v] = [i, i + 1].map((j) => (j * Math.PI) / 12)
+    strip(
+      k,
+      0.75 + 0.27 * Math.cos(u),
+      2.58 + 0.27 * Math.sin(u),
+      0.75 + 0.27 * Math.cos(v),
+      2.58 + 0.27 * Math.sin(v),
+      0.003,
+      0.02,
+      '#e4e8e2'
+    )
+  }
+  // Square black board on the pier. Its name has gone out of date.
+  k.box(1.38, 2.86, 0.16, 0.03, 0.03, 0.42, '#26282a')
+  k.box(1.38, 2.6, 0.24, 0.035, 0.46, 0.46, '#1f2122')
 }
 
 const model: BuildingDetail = {

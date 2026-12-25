@@ -1,7 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import { rng } from '../../art/pixel'
 import { region } from '../../geo/region'
-import { elevation, type Point } from '../blocks/botolphMasonry'
+import { elevation, masonry, opening, type Point } from '../blocks/botolphMasonry'
 import { terrain, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { leaf } from './mawsonJoinery'
@@ -12,7 +12,7 @@ import { roadSection } from './roadSection'
 // covers both pavements. Lay the narrow ones back over it, level with the
 // lip of the ordinary kerb. The widths are fitted to the map, not measured.
 // Views of 11 May 2020 and 25 December 2020:
-// https://capturingcambridge.org/petersfield/mawson-road/
+// https://capturingcambridge.org/petersfield/mawson-road/2-mawson-road/
 // https://capturingcambridge.org/petersfield/felton-street/
 // https://www.geograph.org.uk/photo/6713703
 const flags = 'pavement:#cbc5b9',
@@ -32,10 +32,13 @@ const way = (id: string, index = 0): Sample => {
   return { point, d }
 }
 
-// Mawson Road, looking north to Mill Road. No. 70 oversails the mapped
+// Mawson Road, looking north to Mill Road. Beside Nos. 9 and 11 the kerb
+// stays in line with Nos. 1 to 7, which leaves room for the gardens seen on
+// 9 April 2026 in https://www.geograph.org.uk/photo/8292934. No. 70 oversails the mapped
 // street, which leaves less than half a metre of paving below its flank.
 export const mawsonEast: Row[] = [
-  [7.4, 2.95, 3],
+  [0.6, 2.95, 3.4],
+  [4.6, 2.12, 3.2],
   [10.4, 1.92, 2.76],
   [28.6, 1.42, 2.2],
   [30.4, 1.46, 2.45],
@@ -52,11 +55,11 @@ export const mawsonWest: Row[] = [
   [45.1, 1.76, 2.56],
   [48.93, 2.95, 3.14],
 ]
-// The last few metres beside No. 70, up to the flags of Mill Road.
+// The last few metres beside No. 70, up to the turn into Mill Road.
 export const cornerEast: Row[] = [
   [0, 1.05, 1.54],
   [7.6, 1, 1.5],
-  [9.3, 0.96, 1.46, 0],
+  [8.4, 0.98, 1.48],
 ]
 // Felton Street, looking from Mawson Road towards Tenison Road.
 export const feltonNorth: Row[] = [
@@ -150,6 +153,71 @@ function footway(k: Kit, road: Sample, side: number, rows: Row[]) {
     if (side < 0) k.groundWall(front[3], front[2], front[1], front[0], riser)
     else k.groundWall(...front, riser)
   }
+}
+
+// The carriageway of Mawson Road is mapped right up to the axis of Mill Road
+// and covers the pavement in front of No. 70. Turn the kerb through the
+// corner, as in the view of 6 August 2021, and lay the flags behind it.
+// The radius is an estimate. https://www.geograph.org.uk/photo/6924227
+const mill = way('w1530338643', 10)
+function cornerKerb(corner: Sample) {
+  const at = (s: number, r: number, h: number) => corner.point(s / corner.d, r, h)
+  // The two kerb lines would meet here if the corner were square.
+  const front = (a: number, r: number, h: number) => mill.point(a / mill.d, r, h)
+  const [A, I, E] = [at(9.3, 0.96, 0.03), front(1.26, 2.95, 0.015), front(3.25, 2.95, 0.002)]
+  const turn = Array.from({ length: 9 }, (_, i): Point => {
+    const t = i / 8
+    return [0, 1, 2].map((j) => (1 - t) ** 2 * A[j] + 2 * t * (1 - t) * I[j] + t * t * E[j]) as Point
+  })
+  return { kerb: [at(8.4, 0.98, lip), ...turn, front(3.7, 2.95, -0.033)], at, front }
+}
+
+/** Distances along and across the way of a point on the map. */
+function stationOf({ point, d }: Sample, [x, , z]: Point): Vec2 {
+  const a = point(0, 0, 0),
+    b = point(1, 0, 0)
+  const u = (b[0] - a[0]) / d,
+    v = (b[2] - a[2]) / d
+  return [(x - a[0]) * u + (z - a[2]) * v, (z - a[2]) * u - (x - a[0]) * v]
+}
+
+function cornerPaving(k: Kit, corner: Sample) {
+  const { kerb, at, front } = cornerKerb(corner)
+  // Wall line of the shop: its flank, the corner itself, then the front.
+  const wall = [
+    at(8.4, 1.48, lip + 0.012),
+    at(8.72, 1.46, lip),
+    ...Array.from({ length: 9 }, (_, i) => front(2 + (i / 8) * 1.45, 5.5, 0.02 - i * 0.0018)),
+  ]
+  wall[wall.length - 1] = front(3.7, 5.5, -0.036)
+  const quad = (a: Point, b: Point, c: Point, d: Point, finish: string) => {
+    k.tri(a, b, c, finish)
+    k.tri(a, c, d, finish)
+  }
+  const inset = kerb.map((p, i): Point => {
+    const q = wall[i],
+      l = Math.hypot(q[0] - p[0], q[2] - p[2])
+    return [0, 1, 2].map((j) => p[j] + ((q[j] - p[j]) * course) / l) as Point
+  })
+  for (let i = 1; i < kerb.length; i++) {
+    quad(kerb[i - 1], inset[i - 1], inset[i], kerb[i], kerbstone)
+    quad(inset[i - 1], wall[i - 1], wall[i], inset[i], flags)
+    const foot = (p: Point): Point => [p[0], -0.037, p[2]]
+    k.groundWall(foot(kerb[i - 1]), kerb[i - 1], kerb[i], foot(kerb[i]), riser)
+  }
+  // Double yellow lines keep to the kerb as far as the flags of Mill Road.
+  const lines = [0.13, 0.27].map((gap) =>
+    kerb.slice(0, -1).map((p, i, line): [Point, Point] => {
+      const a = line[Math.max(0, i - 1)],
+        b = line[Math.min(line.length - 1, i + 1)]
+      const l = Math.hypot(b[0] - a[0], b[2] - a[2])
+      const out: Vec2 = [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]
+      const shift = (d: number): Point => [p[0] + out[0] * d, 0.003, p[2] + out[1] * d]
+      return [shift(gap), shift(gap + 0.045)]
+    })
+  )
+  for (const line of lines)
+    for (let i = 1; i < line.length; i++) quad(line[i - 1][1], line[i - 1][0], line[i][0], line[i][1], yellow)
 }
 
 function doubleYellow(k: Kit, road: Sample, side: number, rows: Row[], from: number, to: number) {
@@ -274,6 +342,43 @@ function posts(k: Kit, places: Vec2[], tint = '#7b6f60') {
   }
 }
 
+// Low brick wall in front of No. 9, with an iron gate beside No. 7.
+function cottageGarden(k: Kit, { point, d }: Sample) {
+  const back = (s: number) => 3.2 - ((s - 4.6) / 5.8) * 0.44 + 0.13
+  const at = (s: number) => point(s / d, back(s), 0)
+  const between = (from: number, to: number, paint: (w: number) => void) => {
+    const [a, b] = [at(from), at(to)]
+    k.at((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(a[2] - b[2], b[0] - a[0]), () =>
+      paint(Math.hypot(b[0] - a[0], b[2] - a[2]))
+    )
+  }
+  between(5.1, 9.2, (w) => {
+    k.box(0, 0.38, 0, w, 0.96, 0.215, 'stock:#efe2c4')
+    k.box(0, 0.89, 0, w + 0.03, 0.07, 0.28, 'stock:#b3a78f')
+    // Laurels behind the wall.
+    for (let i = 0; i < 15; i++) {
+      const x = (i / 14 - 0.5) * (w - 0.9)
+      k.ball(
+        x,
+        0.86 + 0.09 * Math.sin(i * 2.4),
+        0.36,
+        0.17,
+        0.2,
+        0.15,
+        i % 3 ? 'grass:#6f8a54' : 'grass:#86a066'
+      )
+    }
+  })
+  // Slim gate with a scrolled top between two iron posts.
+  between(9.26, 10.12, (w) => {
+    for (const s of [-1, 1]) k.box(s * (w / 2 - 0.03), 0.55, 0, 0.06, 1.14, 0.06, '#202224')
+    for (const y of [0.16, 0.78, 0.98]) k.box(0, y, 0, w - 0.1, 0.03, 0.025, '#202224')
+    for (let i = 0; i < 6; i++)
+      k.box(((i + 0.5) / 6 - 0.5) * (w - 0.14), 0.47, 0, 0.016, 0.64, 0.016, '#202224')
+    for (const s of [-1, 1]) k.cyl(s * 0.16, 0.88, 0, 0.075, 0.075, 0.016, '#202224', 12, Math.PI / 2)
+  })
+}
+
 /** Pavements, the red contraflow lane and kerb lines at the north end. */
 export function mawsonStreet(k: Kit) {
   if (k.scope === 'building') return
@@ -283,6 +388,8 @@ export function mawsonStreet(k: Kit) {
     footway(k, north, -1, mawsonWest)
     footway(k, north, 1, mawsonEast)
     footway(k, corner, 1, cornerEast)
+    cornerPaving(k, corner)
+    cottageGarden(k, north)
     // Cyclists enter from Mill Road against the one-way traffic. The lane
     // stops a little beyond the chapel, by the first cottages. Its outer
     // edge follows the kerb, with a solid line towards the cars.
@@ -290,8 +397,12 @@ export function mawsonStreet(k: Kit) {
       rows.filter(([s]) => s >= from).map(([s, kerb]): [number, number, number] => [s, inner(s), kerb - 0.02])
     const edge = (s: number) => (s < 37.7 ? 0.42 - ((s - 30.4) / 7.3) * 0.34 : 0.08)
     const red = 'asphalt:#cd8672'
+    // The mouth widens with the turn of the kerb.
+    const turn = cornerKerb(corner)
+      .kerb.map((p): Row => [...stationOf(corner, p), 0])
+      .filter(([s], i, line) => i && s < 11.1 && s > line[i - 1][0])
     const body = lane(mawsonEast, 30.4, edge),
-      mouth = lane([...cornerEast, [11.1, 0.96, 1]], 0, () => 0.08)
+      mouth = lane([...cornerEast, ...turn], 0, () => 0.08)
     strip(k, north, 1, red, body, -0.003)
     strip(k, corner, 1, red, mouth, -0.003)
     const line = (rows: [number, number, number][]) =>
@@ -300,10 +411,10 @@ export function mawsonStreet(k: Kit) {
     strip(k, north, 1, white, line(body), 0.002)
     strip(k, corner, 1, white, line(mouth), 0.002)
     cycle(k, corner, 7.4, 0.42)
-    noEntry(k, corner, 8.9, 1.26)
+    noEntry(k, corner, 8.45, 1.12)
     doubleYellow(k, north, -1, mawsonWest, 5.4, 46.4)
     doubleYellow(k, north, 1, mawsonEast, 9.2, 48.93)
-    doubleYellow(k, corner, 1, cornerEast, 0, 9.3)
+    doubleYellow(k, corner, 1, cornerEast, 0, 8.4)
   })
 }
 
@@ -364,8 +475,10 @@ function southWall(k: Kit, site: Feature) {
   })
 }
 
-// The white wall between the workshop and the painted end of No. 40, with
-// the evergreen that hangs over its gate in the view from the west.
+// The white rear range of No. 40 and the wall that joins it to the workshop,
+// with the evergreen that hangs over its gate in the view from the west. The
+// range is not on the map. Its length and height are scaled from the 2015 view
+// at https://www.geograph.org.uk/photo/4370252 and its depth is an estimate.
 function northWall(k: Kit, site: Feature) {
   elevation(k, site, [1248.68, 527.52], [1257.75, 534.42], (w, base, grade) => {
     const paint = 'paintedStock:#eeeae0'
@@ -378,10 +491,48 @@ function northWall(k: Kit, site: Feature) {
     run(left, gate - 0.46, 2.1)
     leaf(k, gate, grade(gate) + 0.03, -0.1, 0.92, 2.02 - grade(gate), '#e9e6dc', 'board')
     k.box(gate, 2.13, -0.13, 1, 0.1, 0.29, '#d8d4c8')
-    run(gate + 0.46, w / 2 - 3.4, 2.1)
-    run(w / 2 - 3.4, w / 2, 2.55)
+    const l = w / 2 - 6,
+      r = w / 2 + 0.04
+    run(gate + 0.46, l, 2.1)
+    k.at(0, 0, 0.012, 0, () => rearRange(k, l, r, base, paint))
     shrub(k, gate + 1, 2.25, -0.5, 2.3, 17)
   })
+}
+
+/** Lean-to behind No. 40, falling away from a high wall on the street. */
+function rearRange(k: Kit, l: number, r: number, base: number, paint: string) {
+  const deep = 3.1,
+    high = 5.4,
+    low = 4.2,
+    light = opening(r - 1.3, 0.72, 1.25, 2.2, 0.08)
+  k.at((l + r) / 2, 0, 0, 0, () => {
+    const o = { ...light, x: light.x - (l + r) / 2 }
+    masonry(k, r - l, base, high, paint, [o], '#dcd8cc')
+    k.box(o.x, 1.72, -0.07, o.w, 0.96, 0.03, 'glass:#4b5357')
+    for (const s of [-1, 1]) {
+      k.box(o.x + s * (o.w / 2 - 0.04), 1.72, -0.04, 0.08, 0.95, 0.05, '#efece2')
+      k.box(o.x, 1.725 + s * 0.435, -0.04, o.w, 0.08, 0.05, '#efece2')
+    }
+    k.box(o.x, 1.22, 0.03, o.w + 0.08, 0.06, 0.14, '#33322f')
+    k.box(0, high + 0.03, -0.1, r - l + 0.06, 0.08, 0.3, '#c9c4b6')
+  })
+  // West end, back wall and slates.
+  k.tri([l, base, -deep], [l, base, 0], [l, high, 0], paint)
+  k.tri([l, base, -deep], [l, high, 0], [l, low, -deep], paint)
+  k.at((l + r) / 2, 0, -deep, Math.PI, () => masonry(k, r - l, base, low, 'stock:#cbbfa2'))
+  const slate = 'slate:#8f8b90'
+  k.tri([r, low - 0.03, -deep - 0.12], [l, low - 0.03, -deep - 0.12], [l, high - 0.05, -0.2], slate)
+  k.tri([r, low - 0.03, -deep - 0.12], [l, high - 0.05, -0.2], [r, high - 0.05, -0.2], slate)
+  // Stack with two pots over the scullery hearth.
+  const x = l + 1.5,
+    z = -1.1
+  k.box(x, 5.75, z, 0.95, 2, 0.5, 'stock:#a99f8c')
+  for (const [y, grow] of [
+    [6.5, 0.1],
+    [6.68, 0.18],
+  ])
+    k.box(x, y, z, 0.95 + grow, 0.1, 0.5 + grow, 'stock:#a99f8c')
+  for (const s of [-1, 1]) k.cyl(x + s * 0.24, 7.0, z, 0.1, 0.13, 0.55, '#b98a63', 10)
 }
 
 const leaves = ['#7f9c58', '#6f8c4c', '#8fab66', '#64803f']

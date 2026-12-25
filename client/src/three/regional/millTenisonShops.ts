@@ -80,7 +80,7 @@ export function flank(
 const lift = ([x, z]: Vec2, y: number): Point => [x, y, z]
 
 /** Courses of a slope, carried a little way past the wall and over the gutter. */
-function slope(
+export function slope(
   k: Kit,
   a: Vec2,
   b: Vec2,
@@ -195,21 +195,25 @@ export function mainRange(
     /** Finish of the exposed gables, left and right of the street front. */
     gables?: [string, string]
     rear?: Opening[]
+    /** Height of the painted lintels over the rear windows. */
+    lintel?: number
     left?: { holes?: Opening[]; foot?: number; paint?: (w: number) => void }
-    right?: { holes?: Opening[]; foot?: number; paint?: (w: number) => void }
+    /** False when the caller builds this gable with windows above the eaves. */
+    right?: { holes?: Opening[]; foot?: number; paint?: (w: number) => void } | false
     lining?: string
   }
 ) {
   const { eaves, ridge, wall, gables = [wall, wall], hips = [0, 0], lining = '#8d8373' } = spec
   const ends = pitched(k, q, spec)
   const [a, b, c, d] = q
-  flank(k, site, b, c, eaves, eaves, gables[1], {
-    apex: hips[1] ? undefined : ridge,
-    holes: spec.right?.holes,
-    foot: spec.right?.foot,
-    lining,
-    paint: spec.right?.paint,
-  })
+  if (spec.right !== false)
+    flank(k, site, b, c, eaves, eaves, gables[1], {
+      apex: hips[1] ? undefined : ridge,
+      holes: spec.right?.holes,
+      foot: spec.right?.foot,
+      lining,
+      paint: spec.right?.paint,
+    })
   flank(k, site, d, a, eaves, eaves, gables[0], {
     apex: hips[0] ? undefined : ridge,
     holes: spec.left?.holes,
@@ -222,7 +226,7 @@ export function mainRange(
     lining,
     paint: (w) => {
       gutter(k, w, eaves - 0.03)
-      for (const o of spec.rear ?? []) sash(k, o, 1, { head: 0.18 })
+      for (const o of spec.rear ?? []) sash(k, o, 1, { head: spec.lintel ?? 0.18 })
     },
   })
   return ends
