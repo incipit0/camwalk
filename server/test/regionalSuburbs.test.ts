@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { withinCity } from '@camwalk/shared'
 import * as T from 'three'
 import { city, type Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
@@ -587,6 +588,8 @@ test('Garden pieces are solid for walkers and leave paths, doors, drives and map
       garden.paving.some((ring) => inside(doorstep, ring)),
       p.id + ' has no path to its door'
     )
+    // Nobody can walk up to a door beyond the edge of the walk.
+    if (!withinCity(...toWorld(p.frame, doorstep))) continue
     const out = Math.max(...garden.paving.map((r) => -Math.min(...r.map((q) => q[1]))))
     for (let v = p.options.porch === 'glazed' ? 1.85 : 0.6; v < out + 0.3; v += 0.25)
       assert.ok(streetClear(...toWorld(p.frame, [p.door, -v]), 0.4), p.id + ' path to the door at ' + v)

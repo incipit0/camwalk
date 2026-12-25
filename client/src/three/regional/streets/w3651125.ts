@@ -42,6 +42,18 @@ const stair: HomeChange = {
   walls: { rear: { lower: [[0.5, 0.7, 1]], upper: [[0.5, 0.7, 1]] } },
 }
 
+/** Half of a gable over a party wall. The storeys below it stand a little further out, under a dark beam. */
+const gable = (from: number, to: number, at: number): HomeChange['add'] => {
+  const windows: Window[] = [[at, 1.9, 3]]
+  return [
+    { at: [from, to, -0.5, 0], wing: { eaves: 5.2, walls: { front: { lower: windows, upper: windows } } } },
+    {
+      at: [from, to, -0.35, 0],
+      wing: { eaves: 5.4, ridge: 7.7, roof: 'shed', timber: '#2b2a29', walls: { front: {} } },
+    },
+  ]
+}
+
 export default {
   homes: [
     // Each stair, room and pair of rooms is a slice of the outline from the
@@ -89,20 +101,17 @@ export default {
         ],
       ],
     },
-    // West half of a pair with one broad gable over the party wall. The left
-    // slope of that gable belongs to the other half, w430553341.
+    // Pair with one broad gable over the party wall, half of it on each home.
     // https://www.geograph.org.uk/photo/7941722 (17 December 2024): buff
-    // roughcast on this half and white on the other, dark barge boards, one
-    // window under the gable and one beside it. The ground floor is behind a
-    // hedge, so its window and the door are estimates. The hedge is missing. Black studs in the
-    // gable are missing here, because the kit frames only the main wall.
+    // roughcast on the west half and white on the other, black studs above a dark
+    // beam, dark barge boards, one window under the gable and one beside it. The
+    // ground floor is behind traffic and hedges, so its windows, the doors and
+    // the clipped hedge, which follows The Gables next door, are estimates.
     {
       type: 'detached',
-      edge: 1,
       eaves: 5.5,
       ridge: 8,
       depth: 7.9,
-      wall: 'dash:#ad9872',
       cover: 'plain:#4f433b',
       crest: '#4a3d36',
       trim: '#2b2a29',
@@ -113,28 +122,11 @@ export default {
       lower: [],
       upperWindows: [[0.27, 1.05, 2]],
       porch: 'none',
-      garden: 'none',
+      garden: 'hedge',
+      drive: 'none',
       homes: [
-        [
-          'w170760355',
-          'R',
-          {
-            add: [
-              // The storeys below the gable, under a dark beam.
-              {
-                at: [0, 2.7, -0.5, 0],
-                wing: {
-                  eaves: 5.2,
-                  walls: { front: { lower: [[0.54, 1.9, 3]], upper: [[0.54, 1.9, 3]] } },
-                },
-              },
-              {
-                at: [0, 2.7, -0.35, 0],
-                wing: { eaves: 5.4, ridge: 7.7, roof: 'shed', walls: { front: {} } },
-              },
-            ],
-          },
-        ],
+        ['w170760355', 'R', { edge: 1, wall: 'dash:#ad9872', add: gable(0, 2.7, 0.54) }],
+        ['w430553341', 'L', { edge: 1, wall: 'render:#e6e3d9', add: gable(3.48, 6.18, 0.46) }],
       ],
     },
   ],
