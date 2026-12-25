@@ -55,7 +55,9 @@ export default {
       depth: 9.1,
       homes: [
         ['w430376433', 'L', { edge: 3, side: { eaves: 2.5, garage: true }, rear: 2.5 }],
-        ['w1504752010', 'R', { edge: 7, side: 2.5, rear: [4.6, 5.7, 'gable'] }],
+        // The left wall leans out by a hand's breadth towards the back. `main` keeps
+        // that sliver out of the low addition.
+        ['w1504752010', 'R', { edge: 7, main: [-0.13, 6.24], side: 2.5, rear: [4.6, 5.7, 'gable'] }],
       ],
     },
     {

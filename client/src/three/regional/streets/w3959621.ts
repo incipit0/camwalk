@@ -8,14 +8,6 @@ import type { StreetStudy } from '../streetStudies'
 // 8A and 10 to 16: https://www.geograph.org.uk/photo/5914280 (21 September 2018).
 // No photograph of 1B was found. It follows its type.
 
-// Board fence round the rest of a plot.
-const boards: Wing = {
-  eaves: 1.85,
-  wall: 'board:#84735c',
-  cover: 'felt:#5d5a4c',
-  walls: { front: {}, rear: {}, left: {}, right: {} },
-}
-
 const canopy: Wing = { eaves: 2.4, ridge: 3.2, roof: 'lean', open: 2.3, cover: 'concrete:#54483f' }
 
 export default {
@@ -63,6 +55,7 @@ export default {
             depth: 10.7,
             wall: 'gault:#c4b592',
             trim: '#544740',
+            overhang: 0.17,
             bay: { shape: 'square', storeys: 2, wide: 2, out: 0.5, top: 'flat', lights: 3 },
             upperWindows: [],
             add: [
@@ -82,13 +75,18 @@ export default {
               {
                 at: [-4.3, -2.3, -0.5, 0],
                 wing: {
-                  eaves: 5.8,
+                  eaves: 5.55,
                   walls: { front: { lower: [[0.5, 1.7, 3]], upper: [[0.5, 1.7, 3]] }, left: {}, right: {} },
                 },
               },
             ],
-            side: boards,
-            rear: boards,
+            // Open ground behind the new pair.
+            yard: true,
+            fences: [
+              ['fence', [5.5, 10.76], [5.53, 15.42], 1.85, '#84735c'],
+              ['fence', [5.53, 15.42], [-2.5, 15.42], 1.85, '#84735c'],
+              ['fence', [-2.5, 15.42], [-2.5, 10.76], 1.85, '#84735c'],
+            ],
           },
         ],
         // Yellow brick with red courses under an open tiled canopy.

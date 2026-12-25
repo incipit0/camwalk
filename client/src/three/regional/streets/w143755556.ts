@@ -14,10 +14,12 @@ import type { StreetStudy } from '../streetStudies'
 const white = 'render:#e6e2d6'
 // Two-storey outriggers in pairs, high at the party wall.
 const outrigger: Wing = [5.3, 6.6, 'shed']
+// The end walls stand on the pavements of the side streets. The low garden walls
+// turn back to the house at the same line.
+const low = 0.62
 const behind = (left: number, right: number, wing: Wing = outrigger) => ({
   add: [{ at: [left, right, 8.4, 11.6] as [number, number, number, number], wing }],
 })
-// No windows of its own.
 
 export default {
   homes: [
@@ -38,7 +40,17 @@ export default {
           'RLRLRLRLR',
           {
             each: {
-              0: { wall: 'gault:#c8b681', gutter: '#e8e7e2', walls: { left: {} }, ...behind(1.7, 5.09) },
+              0: {
+                wall: 'gault:#c8b681',
+                gutter: '#e8e7e2',
+                walls: { left: {} },
+                garden: 'open',
+                fences: [
+                  ['wall', [0.02, -3.42], [3.64, -3.31], low],
+                  ['wall', [0.13, -3.31], [0.13, -0.02], low],
+                ],
+                ...behind(1.7, 5.09),
+              },
               1: { wall: 'render:#e4ddc8', ...behind(0, 3.4) },
               2: { wall: 'render:#ddd3b8', ...behind(1.7, 5.09) },
               3: { ...behind(0, 3.4) },
@@ -52,6 +64,13 @@ export default {
                 paint: '#e9e8e2',
                 trim: '#45433f',
                 walls: { right: { lower: [[0.86, 0.5, 1]], upper: [[0.86, 0.5, 1]] } },
+                garden: 'open',
+                fences: [
+                  ['wall', [0.05, -2.81], [3.64, -2.8], low],
+                  ['wall', [0.15, -2.68], [0.15, -1.05], low],
+                  ['wall', [4.66, -2.8], [5.07, -2.8], low],
+                  ['wall', [4.96, -2.7], [4.96, -0.02], low],
+                ],
                 ...behind(1.6, 5.09, [5.2, 6.1, 'gable']),
               },
             },

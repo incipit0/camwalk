@@ -8,9 +8,11 @@ import { parkedCars, burleighStands, parkingGuards } from '../../client/src/thre
 import { footWidth, roadSection } from '../../client/src/three/regional/roadSection'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
-// 2A Vinery Road, w134016453, stands on the pavement. The map leaves no
-// footway in front of it, with or without parked cars.
-const onPavement = new Set(['w775132614'])
+// The mapped outlines of 2A Vinery Road, w134016453, and Vinery House, w132854414,
+// reach the kerb. The map leaves no footway in front of them on the east side, with
+// or without parked cars.
+const onPavement = (way: string, side: number, z: number) =>
+  way === 'w775132614' && side < 0 && z > 757 && z < 784
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
   for (const obstacle of parkingGuards) {
@@ -24,7 +26,7 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
           const [x, , z] = point(j / d, side * (half + footWidth(road) / 2), 0)
-          if (side && onPavement.has(id) && !streetClear(x, z, 0.46, true)) continue
+          if (onPavement(id, side, z) && !streetClear(x, z, 0.46, true)) continue
           assert.ok(streetClear(x, z, side ? 0.46 : 0.77), [id, x, z].join())
         }
     }

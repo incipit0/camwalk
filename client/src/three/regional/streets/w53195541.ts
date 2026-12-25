@@ -26,17 +26,24 @@ export default {
       upperWindows: [[0.7, 1.35, 2]],
       lintel: 'render:#e9e6dc',
       sill: '#e9e6dc',
-      garden: 'hedge',
+      garden: 'wall',
       footway: 4.68,
       homes: [
-        // The hedge here is deeper than the strip which is left beside the footway.
+        // Clipped hedge in front of 93 only. The mapped strip is narrower than the
+        // hedge, which stands close against the bay.
         [
           'w1504752037',
           'R',
-          { garden: 'wall', footway: 4.55, stack: 'door', walls: { left: {} }, rear: [5.4, 6.7, 'shed'] },
+          {
+            garden: 'open',
+            fences: [['hedge', [-0.75, -0.6], [3.6, -0.7], 1.3]],
+            stack: 'door',
+            walls: { left: {} },
+            rear: [5.4, 6.7, 'shed'],
+          },
         ],
         ['w1504752038', 'L', { stack: 'both', wall: 'render:#d6d1a4', rear: [5.4, 6.7, 'shed'] }],
-        ['w1504752039', 'R', { garden: 'wall', rear: [5, 6.3, 'gable'] }],
+        ['w1504752039', 'R', { rear: [5, 6.3, 'gable'] }],
       ],
     },
     { type: 'garage', edge: 3, homes: [['w1504752040', 'C', { eaves: 2.6, ridge: 2.6 }]] },
