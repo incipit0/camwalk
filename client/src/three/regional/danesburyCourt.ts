@@ -11,10 +11,11 @@ import {
   reach,
   stores,
   type Store,
+  westEnd,
   yardFence,
 } from './vineryPlan'
 import { hedge } from './selwynIvy'
-import { fence, hole, onSite, tiled, verge, wall, type Site } from './vineryWalls'
+import { fence, hole, longer, onSite, tiled, verge, wall, type Site } from './vineryWalls'
 
 // Danesbury Court, two ranges of flats round a yard off Vinery Road. Every
 // upper flat has a red door at the head of its own spiral stair, which winds
@@ -73,13 +74,12 @@ const rear = (x: number, w: number, low: number, top: number, lights = 1): Hole 
 })
 
 export const ranges: Record<'west' | 'south', Range> = {
-  // Four flats on each floor fit the mapped outline. The survey has one more
-  // bay of about 4.5 m beyond the south end, outside the outline.
+  // Five flats on each floor. The one at the south end is a little narrower.
   west: {
     edge: 0,
     wide: 0.9,
     bays: pillars.west.map((x) => ({
-      small: x - 4.13,
+      small: Math.max(0.75, x - 4.13),
       large: x - 1.88,
       recess: [x - 0.82, x + 0.44],
       door: x - 0.36,
@@ -87,9 +87,9 @@ export const ranges: Record<'west' | 'south', Range> = {
       hand: -1,
       joint: x + 0.55,
     })),
-    last: 21.76,
+    last: 26.06,
     // Not seen. It repeats the rhythm of the south range at this spacing.
-    back: [0, 5.75, 11.5, 17.25].flatMap((x) => [
+    back: [0, 5.3, 10.6, 15.9, 21.2].flatMap((x) => [
       rear(x + 0.95, 0.7, 3.9, 5.05),
       rear(x + 2.5, 0.85, 2.7, 5.05, 0),
       rear(x + 4.3, 1.25, 3.85, 5.05, 2),
@@ -528,14 +528,14 @@ function ground(k: Kit, s: Site, r: Range) {
       )
     strip(0, s.w, 0, 2.3, 0.014, 'pavement:#b5aea2')
     if (r.edge) return
-    strip(10.6, 22.6, 2.3, 10.6, 0.006, 'asphalt:#b7b2a9')
+    strip(14.9, 26.9, 2.3, 10.6, 0.006, 'asphalt:#b7b2a9')
   })
 }
 
 /** Draw one range and what stands in front of and behind it. */
 export function range(k: Kit, site: Feature, name: 'west' | 'south') {
   const r = ranges[name]
-  onSite(k, site, r.edge, (s) => {
+  const paint = (s: Site) => {
     front(k, s, r)
     for (const b of r.bays) {
       landing(k, b)
@@ -557,5 +557,6 @@ export function range(k: Kit, site: Feature, name: 'west' | 'south') {
       )
     }
     ground(k, s, r)
-  })
+  }
+  onSite(k, site, r.edge, (s) => (name === 'west' ? longer(k, s, westEnd, paint) : paint(s)))
 }

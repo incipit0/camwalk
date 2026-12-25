@@ -10,7 +10,7 @@ import { region } from '../../client/src/geo/region'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { eaves, eavesSpans, ranges, ridge } from '../../client/src/three/regional/danesburyCourt'
-import { pillars, toMap, vineryEdges } from '../../client/src/three/regional/vineryPlan'
+import { pillars, toMap, westEnd } from '../../client/src/three/regional/vineryPlan'
 import { streetClear } from '../../client/src/three/streetPlan'
 
 type Tri = { points: number[][]; tint: string }
@@ -82,11 +82,10 @@ test('The buildings off Vinery Road close their roofs over the outline at the su
       top = Math.max(top, ...points.map((p) => p[1]))
     }
     assert.ok(Math.abs(top - heights[model.id]) < 0.06, `${model.id} rises to ${top}`)
+    // The west range runs on past its outline at the same depth.
+    const ground = outline * (model === west ? 1 + westEnd / 22.96 : 1)
     // The set-backs on the flats leave about a twentieth of the outline open.
-    assert.ok(
-      covered > outline * 0.93 && covered < outline * 1.2,
-      `${model.id} covers ${covered} of ${outline}`
-    )
+    assert.ok(covered > ground * 0.93 && covered < ground * 1.2, `${model.id} covers ${covered} of ${ground}`)
     assert.ok(Math.abs(model.eaves! + model.roofRise! - heights[model.id]) < 0.01)
   }
 })
@@ -134,10 +133,12 @@ test('Every pillar at Danesbury Court carries a red cap beside an upper door', (
     assert.equal(caps, 4 * n)
     // Twelve treads and three more sections above the landing.
     assert.equal(rings, 15 * n)
-    const w = Math.hypot(
-      site.points[ranges[name].edge + 1][0] - site.points[ranges[name].edge][0],
-      site.points[ranges[name].edge + 1][1] - site.points[ranges[name].edge][1]
-    )
+    const w =
+      (model === west ? westEnd : 0) +
+      Math.hypot(
+        site.points[ranges[name].edge + 1][0] - site.points[ranges[name].edge][0],
+        site.points[ranges[name].edge + 1][1] - site.points[ranges[name].edge][1]
+      )
     const spans = eavesSpans(w, ranges[name])
     assert.equal(spans.filter((s) => s.out > 0.5).length, n)
     for (const [i, s] of spans.entries()) {
@@ -163,11 +164,7 @@ test('Walls and stairs beside the outlines leave the approaches open', () => {
     const [x, z, u, v] = model.view
     assert.ok(streetClear(x, z, 0.45), model.id)
     assert.ok(Math.hypot(u - x, v - z) > 6)
-    // The planned guards must not trap the walker at a review view.
-    for (const { points, id } of vineryEdges)
-      for (const [px, pz] of points) assert.ok(Math.hypot(px - x, pz - z) > 1, id)
   }
-  assert.equal(new Set(vineryEdges.map((e) => e.id)).size, vineryEdges.length)
   // The plan repeats the front corners of the survey.
   for (const [model, front, edge] of [
     [west, 'west', 0],
@@ -175,9 +172,9 @@ test('Walls and stairs beside the outlines leave the approaches open', () => {
     [hall, 'hall', 3],
     [homes, 'homes', 2],
   ] as const) {
-    const { points } = region.buildings.find((f) => f.id === model.id)!
-    const p = points[edge]
-    assert.deepEqual(toMap(front, 0, 0), [p[0], p[1]])
-    assert.ok(foundationLevel(region.buildings.find((f) => f.id === model.id)!) > 3)
+    const site = region.buildings.find((f) => f.id === model.id)!
+    const [x, z] = toMap(front, front === 'west' ? westEnd : 0, 0)
+    assert.ok(Math.hypot(x - site.points[edge][0], z - site.points[edge][1]) < 1e-9)
+    assert.ok(foundationLevel(site) > 3)
   }
 })

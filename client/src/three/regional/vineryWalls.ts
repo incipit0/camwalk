@@ -44,6 +44,20 @@ export function onSite(k: Kit, site: Feature, edge: number, paint: (s: Site) => 
   )
 }
 
+/** The same site with its left end moved out past the mapped corner. */
+export function longer(k: Kit, s: Site, by: number, paint: (s: Site) => void) {
+  const back = ([x, z]: Vec2): Vec2 => [x - by, z]
+  k.at(-by, 0, 0, 0, () =>
+    paint({
+      w: s.w + by,
+      d: s.d,
+      foot: (p, q) => s.foot(back(p), back(q)),
+      ground: (x, z) => s.ground(x - by, z),
+      toMap: (x, z) => s.toMap(x - by, z),
+    })
+  )
+}
+
 export type WallOptions = {
   /** Level top, or heights along the wall. */
   top: number | Vec2[]

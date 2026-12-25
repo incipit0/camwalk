@@ -27,11 +27,18 @@ const fronts = {
 } satisfies Record<string, [Vec2, Vec2]>
 type Front = keyof typeof fronts
 
+/**
+ * The west range runs this far past the south end of its outline. The 2022
+ * survey shows it, and the eight upper flats counted in 2008 need the room.
+ */
+export const westEnd = 4.3
+
 /** From a site, X along its front and Z outwards, to the map. */
 export function toMap(front: Front, x: number, z: number): Vec2 {
   const [a, b] = fronts[front]
   const w = Math.hypot(b[0] - a[0], b[1] - a[1])
   const [u, v] = [(b[0] - a[0]) / w, (b[1] - a[1]) / w]
+  if (front === 'west') x -= westEnd
   return [a[0] + u * x - v * z, a[1] + v * x + u * z]
 }
 
@@ -40,18 +47,18 @@ export const pillarOut = 1.08
 export const reach = 0.86
 /** Pillars along the fronts. */
 export const pillars = {
-  west: [4.68, 9.98, 15.28, 20.58],
+  west: [3.68, 8.98, 14.28, 19.58, 24.88],
   south: [6.18, 13.58, 20.98],
 }
 
 /** Free-standing store with its ridge along the front or square to it. */
 export type Store = { x: Vec2; z: Vec2; ridge: 'along' | 'across' }
 export const stores: Record<'west' | 'south', Store> = {
-  west: { x: [7.3, 10.1], z: [4.6, 7.1], ridge: 'along' },
+  west: { x: [11.6, 14.4], z: [4.6, 7.1], ridge: 'along' },
   south: { x: [1.1, 3.6], z: [2.85, 5.5], ridge: 'across' },
 }
 /** Lean-to on the west range: left, right and projection. */
-export const leanTo = { from: 17.55, to: 19.1, out: 2 }
+export const leanTo = { from: 21.85, to: 23.4, out: 2 }
 /** Wall between the south range and the recreation ground. */
 export const gardenWall = { from: -1, to: 24.4, z: -10.15, high: 1.9 }
 /** Boarded fence from the south range towards the road and the laurel beside the store. */
