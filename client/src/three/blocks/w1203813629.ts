@@ -30,8 +30,10 @@ import type { BuildingDetail } from './types'
 // West, the old Yates Thompson library. Basil Champneys, 1896–98, extended
 // in 1907. East, the Horner Markwick library. John Miller and Partners,
 // 2001–03. Roof heights come from the 1 m surface model. The street side
-// follows the 2017 view and the east gable the 2014 one. The south link,
-// the walls to the inner court and the rooflight bars are estimates.
+// follows the 2017 view, with its openings placed by projecting that view
+// onto the outline. The east gable follows the 2014 view, and the shingled
+// bay beside the old gable the 2018 one. The south link, the walls to the
+// inner court and the rooflight bars are estimates.
 // https://www.geograph.org.uk/photo/5525372
 // https://www.geograph.org.uk/photo/4055362
 // https://www.geograph.org.uk/photo/6433901
@@ -46,6 +48,9 @@ const orange = 'brick:#f0c8b1',
   zinc = 'metal:#9aa2a4',
   glazing = 'glass:#8c9ba3',
   dusk = 'glass:#26313c'
+const came = 'enamel:#4c5254',
+  slab = 'aggregate:#b9b4aa',
+  steel = 'metal:#c2c6c8'
 const flat = 5.95,
   parapet = 6.2,
   band = 5.75
@@ -209,8 +214,8 @@ function drum(k: Kit, cx: number, cz: number, r: number, wallZ: number, base: nu
     from = -Math.PI / 2,
     to = Math.PI / 2,
     n = 36
-  const a0 = -13,
-    a1 = 9 // facets of 5 degrees either side of north
+  const a1 = 8,
+    a0 = -a1 // facets of 5 degrees either side of north
   const spot = (i: number, d: number): Vec2 => {
     const t = from + ((to - from) * (i + n / 2)) / n
     return [cx + (r + d) * Math.sin(t), cz - (r + d) * Math.cos(t)]
@@ -236,8 +241,8 @@ function drum(k: Kit, cx: number, cz: number, r: number, wallZ: number, base: nu
       [q, high],
     ])
   }
-  const sill = 1.42,
-    head = 4.66
+  const sill = 2.76,
+    head = 4.98
   for (let i = -n / 2; i < n / 2; i++) {
     const open = i >= a0 && i < a1
     if (open) {
@@ -258,11 +263,11 @@ function drum(k: Kit, cx: number, cz: number, r: number, wallZ: number, base: nu
       if (!open) return
       k.box(0, sill - 0.02, -0.06, chord + 0.01, 0.07, 0.34, frame)
       k.box(0, head - 0.04, -0.12, chord + 0.01, 0.09, 0.22, frame)
-      k.box(0, 2.42, -0.15, chord + 0.01, 0.09, 0.12, frame)
+      k.box(0, 3.5, -0.15, chord + 0.01, 0.09, 0.12, frame)
     })
   }
-  // Two jambs and two posts give three lights.
-  for (const i of [a0, a0 + 7.3, a0 + 14.7, a1]) {
+  // Two jambs and two posts give a wide light between two narrow ones.
+  for (const i of [a0, a0 / 2, a1 / 2, a1]) {
     const [x, z] = spot(i, -0.13)
     const yaw = Math.PI - (from + ((to - from) * (i + n / 2)) / n)
     k.box(x, (sill + head) / 2, z, i === a0 || i === a1 ? 0.09 : 0.1, head - sill, 0.26, frame, 0, yaw)
@@ -382,8 +387,22 @@ function naveGable(k: Kit, w: number, base: number, eave: number, ridge: number,
   const r = 1.78,
     low = 2.98,
     spring = 4.2
-  // White timber in one round-headed frame. Leaded lights between posts.
-  panes(k, 0, low, 2 * r, spring - low + 0.06, 6, 3, { frame: 0.13, z: 0.02 })
+  // White timber in one round-headed frame. Below the spring stand eight
+  // leaded lights, a pair in the middle and the rest between white posts.
+  // The posts beside the opening casements are black iron.
+  const h = spring - low + 0.06,
+    y = low + h / 2,
+    inner = r - 0.13
+  k.box(0, y, 0.04, 2 * inner, h, 0.03, pane)
+  for (const s of sides) {
+    k.box(s * (r - 0.065), y, 0.06, 0.13, h, 0.12, white)
+    for (const x of [0.58, 1.17]) k.box(s * x, y, 0.07, 0.12, h, 0.1, white)
+    for (const x of [0.03, 0.49, 0.67, 1.08]) k.box(s * x, y, 0.066, 0.04, h - 0.1, 0.05, iron)
+    for (const x of [0.26, 0.875, 1.44]) k.box(s * x, y, 0.06, 0.014, h, 0.014, came)
+  }
+  for (let j = 1; j < 5; j++) k.box(0, low + 0.05 + (h * j) / 5, 0.06, 2 * inner, 0.014, 0.014, came)
+  k.box(0, low + 0.045, 0.06, 2 * r, 0.09, 0.12, white)
+  k.box(0, low - 0.035, 0.09, 2 * r + 0.1, 0.07, 0.17, white)
   const rim = arc(0, spring, r - 0.12, r - 0.12, 0, Math.PI, 18)
   for (let i = 1; i < rim.length; i++) k.tri([0, spring, 0.05], [...rim[i - 1], 0.05], [...rim[i], 0.05], pane)
   for (const [d, thick] of [
@@ -398,7 +417,13 @@ function naveGable(k: Kit, w: number, base: number, eave: number, ridge: number,
     k.box(m * Math.cos(t), spring + m * Math.sin(t), 0.065, r - 0.66, 0.07, 0.08, white, 0, 0, t)
   }
   k.box(0, spring, 0.07, 2 * r - 0.1, 0.1, 0.1, white)
-  for (const x of [-0.58, 0.58]) k.box(x, (low + spring) / 2, 0.07, 0.1, spring - low, 0.09, white)
+  // Lead in the segments of the head, two panes to each.
+  for (const d of [0.91, 1.44]) ribbon(k, arc(0, spring, d, d, 0, Math.PI, 18), 0.058, 0.014, 0.014, came)
+  for (let i = 0; i < 8; i++) {
+    const t = (Math.PI * (i + 0.5)) / 8,
+      m = (r + 0.56) / 2
+    k.box(m * Math.cos(t), spring + m * Math.sin(t), 0.058, r - 0.66, 0.014, 0.014, came, 0, 0, t)
+  }
   ribbon(k, arc(0, spring, r + 0.14, r + 0.14, 0, Math.PI, 18), 0.03, 0.26, 0.12, rubbed)
   ribbon(k, arc(0, spring, r + 0.3, r + 0.3, 0, Math.PI, 18), 0.06, 0.08, 0.2, carved)
   k.box(0, spring + r + 0.18, 0.08, 0.26, 0.4, 0.2, carved)
@@ -407,8 +432,20 @@ function naveGable(k: Kit, w: number, base: number, eave: number, ridge: number,
     k.box(s * (half - 0.36), (eave + base) / 2, 0.03, 0.62, eave - base, 0.12, rubbed)
     k.box(s * (half - 0.36), eave - 0.12, 0.08, 0.76, 0.26, 0.26, carved)
   }
-  k.box(0, low - 0.14, 0.06, w, 0.14, 0.24, carved)
-  k.box(0, 0.13, 0.04, w + 0.08, 0.5, 0.2, 'stone:#d6ccba')
+  k.box(0, low - 0.14, 0.05, 2 * r + 0.3, 0.14, 0.2, carved)
+  k.box(0, low - 0.24, 0.03, 2 * r + 0.24, 0.08, 0.14, rubbed)
+  // Brick runs down to a low footing with a mossy sloping ledge.
+  const ledge = 0.36
+  k.box(0, (ledge + base) / 2, 0.02, w + 0.12, ledge - base, 0.18, 'brick:#d5b3a3')
+  k.box(0, ledge, 0.03, w + 0.14, 0.09, 0.15, 'stone:#a7a183', 0.6)
+  // Three fired air bricks near the street corner.
+  for (let i = 0; i < 3; i++) {
+    const x = half - 2.6 + i * 0.3
+    k.box(x, 0.8, 0, 0.24, 0.16, 0.02, 'plaster:#b8674c')
+    for (let u = 0; u < 5; u++)
+      for (let v = 0; v < 4; v++)
+        k.box(x + (u - 2) * 0.04, 0.8 + (v - 1.5) * 0.034, 0.008, 0.02, 0.018, 0.01, '#33231e')
+  }
 }
 
 // Low brick wall along the avenue. It is not mapped, so its line is kept
@@ -433,6 +470,83 @@ function streetWall(k: Kit, a: Vec2, b: Vec2) {
   })
 }
 
+// The recessed bay between the old gable and the next building on the
+// avenue. Blue-grey metal shingles laid diagonally, and a boarded door in
+// the corner under a metal-faced canopy. The next building carries the rest
+// of this porch. Our map gives its wall there, so the door stands at the end
+// of the bay and not a little beyond it.
+// https://www.geograph.org.uk/photo/6433901 (26 October 2018)
+const shingle = 'enamel:#9fabaf',
+  seam = '#5d676c'
+function shingledBay(k: Kit, a: Vec2, b: Vec2, base: number, front: number) {
+  const top = 4.42
+  side(k, a, b, (w) => {
+    const porch = 1.62,
+      x1 = w / 2 - porch,
+      x0 = -w / 2,
+      l = x1 - x0
+    k.box(0, (top + base) / 2, -0.16, w, top - base, 0.3, shingle)
+    // Lapped edges of the shingles, cut off at the edges of the panel. The
+    // upper edge of every one casts a fine shadow.
+    const step = 0.62,
+      rise = 1.28 // height over width of one shingle
+    const slope = Math.atan(rise)
+    for (const dir of sides)
+      for (let c = -8; c < 16; c++) {
+        // The line y = c * step * rise + dir * rise * (x - x0).
+        const y0 = c * step * rise,
+          at = (y: number) => (y - y0) / (dir * rise)
+        const ends = [at(0.02), at(top - 0.08)].sort((p, q) => p - q)
+        const p = Math.max(0, ends[0]),
+          q = Math.min(l, ends[1])
+        if (q - p < 0.03) continue
+        const m = (p + q) / 2
+        k.box(
+          x0 + m,
+          y0 + dir * rise * m,
+          0,
+          (q - p) / Math.cos(slope),
+          0.02,
+          dir > 0 ? 0.03 : 0.022,
+          dir > 0 ? seam : '#aeb8bb',
+          0,
+          0,
+          dir * slope
+        )
+      }
+    k.box(0, top + 0.03, -0.1, w, 0.1, 0.44, seam)
+    // Dark post, glazed side light and boarded door, set back a little
+    // beneath the canopy.
+    const floor = 0.1
+    k.box(x1 + 0.07, (2.72 + base) / 2, 0.06, 0.14, 2.72 - base, 0.16, frame)
+    k.box(x1 + porch / 2 + 0.07, 1.4, 0.005, porch - 0.14, 2.64, 0.02, frame)
+    k.box(x1 + 0.33, floor + 1.12, 0.03, 0.34, 2.12, 0.03, dusk)
+    const door = x1 + 1.06
+    for (let i = 0; i < 6; i++) k.box(door + (i - 2.5) * 0.157, floor + 1.1, 0.03, 0.15, 2.16, 0.05, '#a4672f')
+    k.box(door, floor + 1.1, 0.02, 0.95, 2.18, 0.05, '#7c4a20')
+    k.box(door - 0.28, floor + 1.02, 0.065, 0.07, 0.24, 0.05, iron)
+    // The canopy has three laps of the same metal and a pale soffit.
+    const deep = 1.25
+    for (let i = 0; i < 3; i++)
+      k.box(
+        x1 + porch / 2,
+        2.88 + i * 0.29,
+        deep / 2 - i * 0.012,
+        porch,
+        0.282,
+        deep,
+        i % 2 ? shingle : 'enamel:#97a2a5'
+      )
+    k.box(x1 + porch / 2, 2.72, deep / 2, porch - 0.06, 0.03, deep - 0.06, '#c9c8c2')
+    k.box(x1 + porch / 2, 3.77, deep / 2, porch + 0.05, 0.06, deep + 0.06, seam)
+    // Smooth slab at the door and a stainless rail along the shingles.
+    k.box(0, floor - 0.2, front / 2, w, 0.4, front, slab)
+    const ends = [x0 + 0.16, (x0 + x1) / 2 + 0.1, x1 + 0.02]
+    for (const x of ends) k.box(x, floor + 0.46, 0.42, 0.07, 0.94, 0.02, steel)
+    k.rod(x0 + 0.05, floor + 0.96, 0.42, x1 + 0.12, floor + 0.96, 0.42, 0.024, steel, 8)
+  })
+}
+
 const model: BuildingDetail = {
   id: 'w1203813629',
   name: 'Newnham College Library',
@@ -451,21 +565,33 @@ const model: BuildingDetail = {
         cz = (p[24][1] + p[31][1]) / 2 - 0.2,
         r = (p[24][0] - p[31][0]) / 2
       drum(k, cx, cz, r, north, base)
-      const slit = { x: -1.05, w: 0.5, low: 1.36, high: 2.66 }
-      modern(k, [cx - r, north], [west, north], base, [{ ...slit, x: -0.35 }], () =>
-        glazed(k, { ...slit, x: -0.35 }, 1)
-      )
-      const vent = { x: -0.9, w: 0.26, low: 2.55, high: 2.85 }
-      modern(k, p[23], [cx + r, p[24][1]], base, [vent], () => glazed(k, vent, 1))
-      modern(k, p[20], p[23], base)
+      const slit = { x: -0.12, w: 0.46, low: 1.36, high: 2.66 }
+      modern(k, [cx - r, north], [west, north], base, [slit], () => glazed(k, slit, 1))
+      // One straight wall from the drum to the corner behind the Katharine
+      // Stephen Room, with a long window at first-floor level. A street tree
+      // hides the middle of the window in the photograph.
+      const long = { x: 0.32, w: 5.95, low: 3.8, high: 5.12 },
+        vent = { x: -0.88, w: 0.4, low: 2.4, high: 2.72 }
+      // The vent lies below the window, so the wall is cut in two halves.
+      side(k, p[19], [cx + r, p[24][1]], (w) => {
+        const split = 3
+        pierced(k, w, base, split, orange, [vent])
+        k.at(0, split, 0, 0, () =>
+          pierced(k, w, 0, band + 0.02 - split, orange, [
+            { ...long, low: long.low - split, high: long.high - split },
+          ])
+        )
+        k.box(0, split, 0, w, 0.014, 0.012, joint)
+        glazed(k, vent, 1)
+        glazed(k, long, 4)
+        coping(k, w)
+      })
       // A walled yard about 1.7 m high, hidden behind the street wall.
       for (const i of [20, 21, 22])
         side(k, p[i], i === 22 ? p[23] : p[i + 1], (w) => {
           pierced(k, w, base, 1.62, orange)
           k.box(0, 1.68, -0.12, w + 0.06, 0.12, 0.42, dark)
         })
-      const long = { x: -0.42, w: 2.3, low: 3.98, high: 5.38 }
-      modern(k, p[19], p[20], base, [long], () => glazed(k, long, 3))
 
       // Lobby in the angle behind the Katharine Stephen Room.
       const corner: Vec2 = [p[19][0], p[14][1]]
@@ -573,6 +699,18 @@ const model: BuildingDetail = {
           ],
           sheet
         )
+      // Galvanised rail on the flat at the corner, seen in 2009 and 2017.
+      const guard: Vec2[] = [
+        [20.35, -18.2],
+        [20.35, -19.35],
+        [14.6, -19.4],
+      ]
+      for (let i = 1; i < guard.length; i++) {
+        const [a, b] = [guard[i - 1], guard[i]]
+        for (const y of [6.62, 7.02]) k.rod(a[0], y, a[1], b[0], y, b[1], 0.018, steel, 6)
+      }
+      for (const [x, z] of [...guard, [18.4, -19.37], [16.5, -19.38]])
+        k.box(x, 6.5, z, 0.035, 1.1, 0.035, steel)
       const east = 20.4
       k.at(0, 0, n.z, 0, () => lantern(k, west + 0.05, east, n.half, [true, true]))
       k.at(0, 0, s.z, 0, () => lantern(k, west + 0.05, 19.6, s.half, [true, true]))
@@ -674,18 +812,7 @@ function oldLibrary(k: Kit, p: Vec2[], base: number, west: number, north: number
     q = p[34],
     low = 3.95
   const well = [-24.2, -21.6, -16.6, -7.4]
-  const edge = p[32]
-  plane(
-    k,
-    [
-      [p[32][0], low, p[32][1]],
-      [x0, low, north],
-      [x0, low, well[2]],
-      [g[0], low, well[2]],
-      [g[0], low, g[1]],
-    ],
-    sheet
-  )
+  lower(g[0], x0, g[1] - 0.02, well[2], 4.4)
   lower(g[0], well[0], well[2], well[3], low)
   lower(well[1], x0, well[2], well[3], low)
   lower(q[0], x0, well[3], q[1], low)
@@ -724,8 +851,7 @@ function oldLibrary(k: Kit, p: Vec2[], base: number, west: number, north: number
       for (let i = 0; i < bays; i++)
         panes(k, d * ((i + 0.5) / bays - 0.5), 1, 1.15, 1.95, 3, 4, { frame: 0.1, rail: 0.5 })
     })
-  face([x0, north], edge, low, 1)
-  face(edge, g, low, 0)
+  shingledBay(k, [x0, g[1]], g, base, g[1] - north)
   face(g, q, low, 0)
   face(q, p[0], low, 2)
   const link2 = 3.7

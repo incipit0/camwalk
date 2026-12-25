@@ -92,6 +92,9 @@ test('The roofs of Sidgwick Hall and both libraries leave no hole over the mappe
         if (model === hall && !within(ring, x - 0.07, z + 1.05)) continue
         // The mapped projection on the avenue is a walled yard, open above.
         if (model === library && z < 409.2 && x > -640 && x < -636) continue
+        // The shingled bay beside the old gable is set back as far as the
+        // corner of the next building.
+        if (model === library && z < 409.3 && x < -671.4) continue
         points++
         const y = cover(found, x, z)
         assert.ok(y < high, model.name + ' is too tall at ' + [x, z])

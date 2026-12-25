@@ -4,7 +4,7 @@
       "name": "Newnham College Library",
       "address": "Newnham College, Sidgwick Avenue, Cambridge CB3 9DF",
       "source": "https://newn.cam.ac.uk/student-hub/newnham-college-library/history-library",
-      "windows": "N Chadwick’s May 2017 view from Sidgwick Avenue shows the brick drum with its curved window and blue-brick band, the dark parapet, the glazed ridge roofs with louvres and metal-capped gables, the blue-brick link, the lead dome and the street wall. His May 2014 view shows the east gable with the projecting dark box window. His October 2018 view shows the sill and leaded lights at the corner of the old library’s north gable. Interior photographs on the college site show the whole of that window. https://www.geograph.org.uk/photo/5525372 https://www.geograph.org.uk/photo/4055362 https://www.geograph.org.uk/photo/6433901"
+      "windows": "N Chadwick’s May 2017 view from Sidgwick Avenue shows the brick drum with its curved window and blue-brick band, the dark parapet, the glazed ridge roofs with louvres and metal-capped gables, the blue-brick link, the lead dome and the street wall. His May 2014 view shows the east gable with the projecting dark box window. The May 2017 view also gives the places of the drum window, the slit and small vent beside it, and the long four-light window in the straight wall. Trees hide the middle of that window. The October 2018 view shows the corner of the old library’s north gable with its leaded lights, sill, low footing and air bricks, the setts in front and the grey shingled bay with a boarded door beside it. Interior photographs on the college site show the whole of that window. https://www.geograph.org.uk/photo/5525372 https://www.geograph.org.uk/photo/4055362 https://www.geograph.org.uk/photo/6433901"
     },
     {
       "name": "Yates Thompson Library",
@@ -15,6 +15,7 @@
   "issues": [
     "Two buildings share this outline. The old library is by Basil Champneys, 1896–98, extended in 1907, Grade II*, list entry 1332187. The eastern part is the Horner Markwick library by John Miller and Partners, 2001–03, opened in 2004.",
     "Roof heights and the plan of the ridges, the dome, the light well and the low links follow the Environment Agency 1 m surface model. The surface shows the old library’s north gable about 2 m nearer the avenue than the mapped outline. The model keeps to the outline.",
+    "The grey shingled bay west of the old gable is a recess in this outline. It was seen from one side only, so the exact place of its door is an estimate. The gabled brick building with a porch that it runs into has its own outline, w160958890, and is not part of this model. https://www.geograph.org.uk/photo/6433901",
     "The south and west links, the light well windows, the walls to the inner court, the north wall behind the Katharine Stephen Room and the spacing of the roof glazing bars are estimates. A mapped projection on the street side is only about 1.7 m high in the surface model and is shown as a walled yard.",
     "The street wall is not mapped. Its line follows the back of the pavement and it does not yet stop movement. The shrubs and tall grasses behind it follow the May 2017 view in height only."
   ]

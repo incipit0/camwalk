@@ -17,14 +17,15 @@ import type { BuildingDetail } from './types'
 // Katharine Stephen Room, the rare books library at Newnham College.
 // van Heyningen and Haward, 1981–82. Bands of red and blue brick, four
 // courses each, under a lead vault with a light along the ridge. The west
-// gable and the street side follow the 2009 view. The east gable has not
-// been photographed and repeats the west one. The rear is assumed blind.
+// gable and the street side follow the 2009 view. The listing gives the same
+// two windows in both gables, blind long sides and a way in through the
+// lobby at the west end of the south side. The ridge light is an estimate.
 // https://www.geograph.org.uk/photo/1254659
 // https://www.geograph.org.uk/photo/5525372
 // https://britishlistedbuildings.co.uk/101450935
 const red = 'brick:#f6cbb1',
   blue = 'stock:#a6b3c9'
-const steel = 'enamel:#5f82b0'
+const steel = 'enamel:#7b91ab'
 const spring = 4.9,
   bands = 16,
   course = spring / bands
