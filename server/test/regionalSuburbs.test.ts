@@ -755,3 +755,25 @@ test('A home can do without a front door', () => {
   assert.ok(pair({}).every((home) => kinds(home).includes('door')))
   assert.ok(pair({ doorStyle: 'none' }).every((home) => kinds(home).every((kind) => kind === 'window')))
 })
+
+test('Door heads follow the window heads, meet between two doors and can be cambered', () => {
+  const plain = pair({})
+  const span = (i: number, change: HomeChange, doors?: string[]) => {
+    const { plan, points } = pair({ doorLintel: true, ...change }, doors)[i]
+    const head = extra(points, doors ? pair(change, doors)[i].points : pair(change)[i].points)
+    const us = head.map((q) => q[0])
+    const ys = head.map((q) => q[1])
+    return { plan, from: Math.min(...us), to: Math.max(...us), tall: Math.max(...ys) - Math.min(...ys) }
+  }
+  assert.deepEqual(extra(plain[0].points, pair({ doorLintel: false })[0].points), [])
+  const [left, right] = [span(0, {}), span(1, {})]
+  assert.ok(Math.abs(left.to - left.plan.wide) < 0.01 && Math.abs(right.from) < 0.01, 'the heads do not meet')
+  assert.ok(left.from < left.plan.door - 0.5 && left.from > left.plan.door - 0.8)
+  assert.ok(Math.abs(left.tall - 0.21) < 0.01)
+  // Each door has its own head where they stand apart or have an arch.
+  const apart = span(0, {}, ['L', 'R'])
+  assert.ok(Math.abs((apart.from + apart.to) / 2 - apart.plan.door) < 0.01 && apart.to < 2)
+  const arched = span(0, { camber: true })
+  assert.ok(Math.abs((arched.from + arched.to) / 2 - arched.plan.door) < 0.01)
+  assert.ok(arched.tall > 0.22 && arched.tall < 0.25)
+})

@@ -3,7 +3,16 @@ import { terrain, type Kit } from '../kit'
 import { foundationLevel, wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
 import { coat, panel, sheet, type Coat } from './homeFinish'
-import { casement, paintBay, paintDoor, paintPorch, paintWall, paintWindow, type Hole } from './homeFronts'
+import {
+  casement,
+  paintBay,
+  paintDoor,
+  paintHead,
+  paintPorch,
+  paintWall,
+  paintWindow,
+  type Hole,
+} from './homeFronts'
 import { paintGarden } from './homeGarden'
 import {
   doorWidth,
@@ -413,6 +422,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
           for (const [a, b] of gaps(w, y, y + 0.15, holes, 0.1))
             panel(k, a, b, y, y + 0.15, 0.012, coat(band), phase)
       if (block === plan.main && edge.face === 'front' && !far) {
+        paintDoorLintel(k, plan, edge, holes)
         if (dentil) paintDentils(k, w, Math.min(...tops.map((t) => t[1])), coat(dentil), phase)
         if (panels)
           for (const o of holes)
@@ -438,6 +448,23 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
       }
     }
   }
+}
+/** Head over the front door. Two doors beside the same party wall share one, and each home draws its half. */
+function paintDoorLintel(k: Kit, plan: HomePlan, { p: [u] }: Edge, holes: Hole[]) {
+  const { options, side, wide, door, joined } = plan
+  const { doorLintel, lintel, camber } = options
+  const hole = holes.find((o) => o.kind === 'door' && Math.abs(o.x + u - door) < 0.01)
+  if (!doorLintel || !lintel || !hole) return
+  const next = side && joined[side > 0 ? 1 : 0]
+  const shared =
+    !camber &&
+    typeof next === 'object' &&
+    next.side === -side &&
+    next.options.doorLintel &&
+    next.options.lintel === lintel
+  const [l, r] = [hole.x - hole.w / 2 - 0.1, hole.x + hole.w / 2 + 0.1]
+  const [from, to] = [shared && side < 0 ? -u : l, shared && side > 0 ? wide - u : r]
+  paintHead(k, from, to, hole.top, coat(lintel), camber)
 }
 /** Parts of a course from Y0 to Y1 which are free of openings. */
 function gaps(w: number, y0: number, y1: number, holes: Hole[], beside: number): Vec2[] {

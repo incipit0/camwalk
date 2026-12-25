@@ -191,6 +191,10 @@ export type HomeOptions = {
   sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
+  /** The same head over the front door. Two doors side by side share a flat one. */
+  doorLintel?: boolean
+  /** Heads with a gentle arch along their top. */
+  camber?: boolean
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number

@@ -242,7 +242,7 @@ function sashes(k: Kit, x: number, y: number, z: number, w: number, h: number, l
 
 export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
   const { options, far, seed } = plan
-  const { glazing = 'mixed', frame = white, sill, lintel } = options
+  const { glazing = 'mixed', frame = white, sill, lintel, camber } = options
   const { x, w, low, top, deep, lights } = o
   const h = top - low
   if (far) {
@@ -276,7 +276,28 @@ export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
     }
   } else casement(k, x, low, w, h, -deep, lights, o.plain ? 'mixed' : glazing, frame, seed)
   k.box(x, low - 0.028, 0.045 - deep / 2, w + 0.09, 0.055, deep + 0.09, sill ?? frame)
-  if (lintel) panel(k, x - w / 2 - 0.1, x + w / 2 + 0.1, top, top + 0.21, 0.012, coat(lintel), x)
+  if (lintel) paintHead(k, x - w / 2 - 0.1, x + w / 2 + 0.1, top, coat(lintel), camber && !o.plain, x)
+}
+/** Flat head over an opening. A camber lifts the middle of its top. */
+export function paintHead(k: Kit, l: number, r: number, y: number, paint: Coat, camber = false, phase = 0) {
+  if (!camber) return panel(k, l, r, y, y + 0.21, 0.012, paint, phase)
+  const m = (l + r) / 2,
+    q = (r - l) / 4
+  const line: Vec2[] = [
+    [l, y],
+    [r, y],
+    [r, y + 0.18],
+    [m + q, y + 0.222],
+    [m, y + 0.235],
+    [m - q, y + 0.222],
+    [l, y + 0.18],
+  ]
+  face(
+    k,
+    line.map(([x, h]): Point => [x, h, 0.012]),
+    paint,
+    line.map(([x, h]) => [x + phase, h])
+  )
 }
 
 const paints = [
