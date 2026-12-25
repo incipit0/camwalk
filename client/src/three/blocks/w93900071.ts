@@ -23,6 +23,7 @@ import {
   type Dressing,
   type Pt,
 } from '../regional/bodleyMasonry'
+import { churchAxis, churchCorner, churchCurve, churchLane, churchReturn } from '../regional/jesusLaneWalls'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
 
@@ -56,8 +57,8 @@ type Point = [number, number, number]
 
 // The plan is drawn on the axis of the church: X runs east along the street
 // wall and Z south, from the outer north-west corner of the nave.
-export const corner: Vec2 = [376.08, -482.57]
-export const axis = -0.2576
+export const corner = churchCorner
+export const axis = churchAxis
 const north = (k: Kit, z: number, paint: () => void) => k.at(0, 0, z, Math.PI, paint)
 const south = (k: Kit, z: number, paint: () => void) => k.at(0, 0, z, 0, paint)
 const east = (k: Kit, x: number, paint: () => void) => k.at(x, 0, 0, Math.PI / 2, paint)
@@ -1224,31 +1225,8 @@ function porchRange(k: Kit, low: number, floor: number) {
 
 // Everything on the ground between the wall and the pavement. None of it is
 // mapped, so it has no collision. Keep it within the church’s own margin.
-const lane: Vec2[] = [
-  [36.2, -5.12],
-  [31, -5.45],
-  [25, -5.8],
-  [19, -6.2],
-  [13, -6.55],
-  [7, -6.78],
-  [4.95, -6.82],
-]
-const curve: Vec2[] = [
-  [46.5, 21.15],
-  [51.1, 20.6],
-  [50.85, 16],
-  [50.6, 12],
-  [50.35, 8],
-  [50.15, 4],
-  [49.95, 0.9],
-  [49.4, -1.2],
-  [48.3, -2.85],
-  [46.7, -4],
-  [44.6, -4.5],
-  [41.5, -4.75],
-  [38.8, -4.92],
-  [36.2, -5.12],
-]
+const lane = churchLane,
+  curve = churchCurve
 export const boundary = { lane, curve }
 function run(k: Kit, line: Vec2[], h: number, d: number, tint: string, cap: string, over: number) {
   const turn = line.map(([x, y], i) => {
@@ -1329,18 +1307,7 @@ function pillarBox(k: Kit, x: number, z: number) {
 function setting(k: Kit) {
   run(k, curve, 2.35, 0.3, 'stock:#f0e8d6', 'stock:#c2b8a4', 0.09)
   run(k, lane, 0.72, 0.36, ochre, coping, 0.13)
-  run(
-    k,
-    [
-      [1.5, -6.86],
-      [-0.6, -6.88],
-    ],
-    0.72,
-    0.36,
-    ochre,
-    coping,
-    0.13
-  )
+  run(k, churchReturn, 0.72, 0.36, ochre, coping, 0.13)
   for (const x of [1.75, 4.7]) pier(k, x, -6.84)
   notices(k, 6.55, -5.7, Math.PI, 1.35, '#3f2f26')
   notices(k, 0.35, -5.1, Math.PI, 0.6, '#7e4530')
