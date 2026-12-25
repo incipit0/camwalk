@@ -5,7 +5,7 @@ import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { parkedCar } from '../../client/src/three/regional/parking'
 import { parkedCars, burleighStands, parkingGuards } from '../../client/src/three/regional/parkingPlan'
-import { footWidth, roadSection } from '../../client/src/three/regional/roadSection'
+import { footWidth, localFootway, roadSection } from '../../client/src/three/regional/roadSection'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 test('The parked rows keep both footways, through lanes and the Burleigh aisle open', () => {
@@ -20,8 +20,11 @@ test('The parked rows keep both footways, through lanes and the Burleigh aisle o
       for (let j = 0; j < d; j += 0.25)
         for (const side of [-1, 0, 1]) {
           // Step round a pillar box by the wall or a signal post by the kerb.
-          const clear = [0.5, 0.42, 0.67].some((t) => {
-            const [x, , z] = point(j / d, side * (half + footWidth(road) * t), 0)
+          // A footway behind a verge can narrow to the kerb at a house on the corner.
+          const at = [0.5, 0.42, 0.67].map((t) => footWidth(road) * t)
+          if (footWidth(road) > 2) at.push(localFootway / 2)
+          const clear = at.some((off) => {
+            const [x, , z] = point(j / d, side * (half + off), 0)
             return streetClear(x, z, side ? 0.46 : 0.77)
           })
           assert.ok(clear, [id, i, j, side].join())

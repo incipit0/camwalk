@@ -6,10 +6,12 @@ import type { Vec2 } from '../geo'
 // on the street outside. Reuse the survey at its original spacing. The
 // finer grids fit side by side above the outer one in a single R8
 // texture. Their elevations only range up to 6.5 m, so use 3 cm steps.
-const sheets = terrainGrids.map((g, i) => ({
+// The small insets outside the centre keep the level of the outer sheet.
+const surveys = terrainGrids.filter((g, i) => g.parent === i - 1)
+const sheets = surveys.map((g, i) => ({
   ...g,
-  left: terrainGrids.slice(1, i).reduce((x, grid) => x + grid.width, 0),
-  top: i > 0 ? terrainGrids[0].height : 0,
+  left: surveys.slice(1, i).reduce((x, grid) => x + grid.width, 0),
+  top: i > 0 ? surveys[0].height : 0,
   range: i > 0 ? 8 : 32,
 }))
 const width = Math.max(...sheets.map((g) => g.left + g.width))

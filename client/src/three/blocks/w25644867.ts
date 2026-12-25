@@ -21,15 +21,26 @@ const zinc = 'metal:#525257',
   west = -18.28,
   entry = 20.841
 
+// The barrel is low at the north end and highest about 47 m along. Its curve
+// follows the Environment Agency's 1 m survey, less the depth of the verge.
+// T runs from -1 in the north to 1 in the south, in metres above the eaves.
+const eaves = 9.744
 function rise(t: number) {
-  return 0.09 + 2.146 * (1 - t * t)
+  return 13.901 - 0.00183 * (31.57 * (t + 1) - 47) ** 2 - eaves
 }
 
 // An open bottom gap, four horizontal straps, a splayed mesh drum and a
 // bundle of slender dark flues. The BDP frontal photograph shows the steel
-// outer sleeve slightly higher on one side, raised clear of the roof.
+// outer sleeve slightly higher on one side, raised clear of the roof. The
+// survey puts it 40.5 m from the north end and just east of the middle.
+const cowlX = 8.93,
+  cowlZ = -11.5
 function cowl(k: Kit, h: number) {
-  const point = (t: number, r: number, y: number): Point => [Math.sin(t) * r, h + y, -9.6 + Math.cos(t) * r]
+  const point = (t: number, r: number, y: number): Point => [
+    cowlX + Math.sin(t) * r,
+    h + y,
+    cowlZ + Math.cos(t) * r,
+  ]
   for (let i = 0; i < 16; i++) {
     const t = (i * Math.PI) / 8,
       u = ((i + 1) * Math.PI) / 8
@@ -53,10 +64,10 @@ function cowl(k: Kit, h: number) {
     }
     if (i % 2 === 0) {
       k.rod(...point(t, 1.437, -0.063), ...point(t, 1.437, 0.594), 0.062, dark, 8)
-      k.cyl(0.596 * Math.sin(t), h + 2.76, -9.6 + 0.596 * Math.cos(t), 0.112, 0.112, 5.702, dark, 8)
+      k.cyl(cowlX + 0.596 * Math.sin(t), h + 2.76, cowlZ + 0.596 * Math.cos(t), 0.112, 0.112, 5.702, dark, 8)
     }
   }
-  k.cyl(0, h + 0.526, -9.6, 2.231, 2.231, 0.063, dark, 24)
+  k.cyl(cowlX, h + 0.526, cowlZ, 2.231, 2.231, 0.063, dark, 24)
 }
 
 // Run the barrel from north to south. The east wall is slightly shorter
@@ -102,7 +113,7 @@ function roof(k: Kit, w: number, h: number) {
     sheet(k, edge(t, 2.181), edge(t, 2.181, 0.349), edge(t, -20.178, 0.349), edge(t, -20.178), zinc)
     sheet(k, edge(t, 0, -0.114), edge(t, 0), edge(t, -19.704), edge(t, -19.704, -0.114), dark)
   }
-  cowl(k, h + rise(0))
+  cowl(k, h + rise((2 * cowlX) / w) + 0.17)
 }
 
 // Four banks of silver blades stand clear of the glazing. The lower edge
@@ -186,7 +197,7 @@ function corridor(k: Kit, w: number, h: number) {
   }
   for (let i = 0; i < 17; i++) {
     const x = i < 15 ? -16.214 + i * 2.257 : 27.197 + (i - 15) * 2.771
-    screen(k, x, height(x), 12.358 + 0.343 * Math.sin(x / 13.4))
+    screen(k, x, height(x), Math.min(12.358 + 0.343 * Math.sin(x / 13.4), height(x) - 0.35))
     if (i === 14 || i === 16) continue
     const a = x + (i === 15 ? 1.386 : 1.127)
     for (const y of [6.708, 10.803]) {
@@ -327,10 +338,11 @@ function entrance(k: Kit, x: number) {
   k.box(x, -0.071, 5.39, 7.89, 0.079, 10.81, 'flags:#ccc9bf')
 }
 
+// The east wall runs from south to north, against the roof's own parameter.
 function standingSeams(k: Kit, w: number, h: number, panels: number, curved = false) {
   for (let i = 0; i < panels; i++) {
     const x = w * (i / panels - 0.5)
-    const head = curved ? h + rise((2 * i) / panels - 1) - 0.048 : h
+    const head = curved ? h + rise(1 - (2 * i) / panels) - 0.048 : h
     // Each raised joint catches the light along one side of the fold.
     if (i % 3 === 1)
       panel(k, x + (0.5 * w) / panels, head / 2, 0.011, w / panels - 0.023, head, 'metal:#56555a')
@@ -374,7 +386,7 @@ function laboratory(k: Kit, w: number, h: number) {
     for (let i = 0; i < count; i++) {
       const a = left + i * 0.621,
         b = a + 0.621
-      const head = (x: number) => h + rise((2 * x) / w) - 0.132
+      const head = (x: number) => h + rise((-2 * x) / w) - 0.132
       sheet(k, [a, y, 0.079], [b, y, 0.079], [b, head(b), 0.079], [a, head(a), 0.079], 'metal:#202329')
       sheet(k, [a, y, 0.079], [a + 0.012, y, 0.311], [a + 0.012, head(a), 0.311], [a, head(a), 0.079], zinc)
       panel(k, a + 0.047, (y + head(a)) / 2, 0.311, 0.071, head(a) - y, 'metal:#6e696a')
@@ -387,7 +399,7 @@ const model: BuildingDetail = {
   name: 'Physics of Medicine',
   aliases: ['Centre for Physics of Medicine'],
   view: [-1839.4, -644.2, -1825.2, -640.9, 5],
-  eaves: 12.72,
+  eaves,
   roofRise: 0,
   roof: zinc,
   wall: zinc,
@@ -397,7 +409,10 @@ const model: BuildingDetail = {
       corridor(k, w, h)
       entrance(k, entry)
     } else if (near(a, -1828.4, -629)) {
-      standingSeams(k, w, h, 32)
+      // The south gable stands well above the northern eaves.
+      const head = h + rise(1) - 0.114
+      k.box(0, (h + head) / 2, -0.1, w, head - h, 0.2, zinc)
+      standingSeams(k, w, head, 32)
       reveal(k, -2.95, 6.374, 0.081, 1.037, 2.942, 0.09, frame, glazing)
       reveal(k, 1.38, 6.378, 0.081, 2.499, 2.051, 0.09, frame, glazing)
     } else if (near(a, -1809.4, -623.9)) laboratory(k, w, h)

@@ -27,7 +27,7 @@ export function groundAim(
   if (!hit || hit.normal.y < 0.75) return
   const { x, y, z } = cast.pointAt(hit.timeOfImpact)
   const floor = probeFloor(world, rapier, x, z, y)
-  if (!floor || Math.abs(y - floor.y) > 0.02 || !streetClear(x, z, radius + 0.04)) return
+  if (!floor || Math.abs(y - floor.y) > 0.02 || !streetClear(x, z, radius + 0.04, false, y)) return
 
   return { x, y, z, normal: hit.normal }
 }
@@ -63,8 +63,8 @@ function groundTrace(world: Rapier.World, rapier: typeof Rapier, cast?: { player
     for (let i = 1; i <= steps; i++) {
       const u = a[0] + (dx * i) / steps,
         v = a[1] + (dz * i) / steps
-      if (i < steps && !streetClear(u, v, radius)) return
       const next = walkHeight(u, v, ground)
+      if (i < steps && !streetClear(u, v, radius, false, next)) return
       // A pair of steps can fit in one sample. Larger drops need a route.
       if (Math.abs(next - ground) > 0.5) return
       // No controller steps between departure and arrival to catch a gap
@@ -112,8 +112,9 @@ export function castTarget(
     const x = start.x + direction[0] * (metres / length)
     const z = start.z + direction[1] * (metres / length)
     const to: Vec2 = [x, z]
-    if (trace ? !streetClear(x, z, radius + 0.04) : !clearLanding(to)) return
-    const level = trace ? trace.reach(from, to, start.y) : walkHeight(x, z, start.y)
+    const feet = walkHeight(x, z, start.y)
+    if (trace ? !streetClear(x, z, radius + 0.04, false, feet) : !clearLanding(to, undefined, feet)) return
+    const level = trace ? trace.reach(from, to, start.y) : feet
     if (level === undefined) return
     const floor = probeFloor(world, rapier, x, z, level)
     if (!floor || !sameLevel(floor.y, level)) return
@@ -158,7 +159,7 @@ export function groundWalk(
     for (const side of [-1, 1]) {
       const scale = (side * offset) / gap
       const via: Vec2 = [(start.x + x) / 2 - (z - start.z) * scale, (start.z + z) / 2 + (x - start.x) * scale]
-      if (!streetClear(...via, radius)) continue
+      if (!streetClear(...via, radius, false, walkHeight(...via, start.y))) continue
       const first = reach(from, via, start.y)
       if (first === undefined) continue
       const last = reach(to, via, y)

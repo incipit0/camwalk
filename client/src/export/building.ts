@@ -4,6 +4,8 @@ import { buildingFootprints } from '../geo/buildingFootprints'
 import { surveyMesh } from '../surveyMesh'
 import { paintCoreBuilding } from '../three/Architecture'
 import { buildingDetails } from '../three/blocks'
+import { packsFor } from '../three/regional/placePainters'
+import { placeHomes } from '../three/regional/places'
 import { foundationLevel } from '../three/foundations'
 import { Kit } from '../three/kit'
 import { MaterialKit } from './materialKit'
@@ -22,7 +24,9 @@ export async function buildBuilding(id: string, splitColors = false): Promise<Bu
   if (!footprint) throw new Error('Unknown building ID ' + id)
   const layer = city.buildings.includes(footprint) ? 'core' : 'region'
   const paint = layer === 'core' ? paintCoreBuilding : (await import('../three/Region')).paintRegionalBuilding
-  for (const pack of buildingDetails.tile([footprint])?.packs ?? []) await pack.load()
+  const place = placeHomes.get(id)
+  for (const pack of buildingDetails.tile([footprint], packsFor(place ? [place] : []))?.packs ?? [])
+    await pack.load()
 
   // Across a whole pitched roof, adjacent faces must share every lifted
   // edge. Use the aerial survey grid instead of the walk's adaptive splits.

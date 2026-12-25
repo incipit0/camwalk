@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Fawcett Court",
+      "address": "6 Charles Babbage Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7929059",
+      "windows": "The 21 August 2024 photograph shows three storeys of dark brown boards over cream blockwork. Box windows with a dark lower panel, paired lights and narrow slots stand on thin metal floor bands. The open corner porch, the plaques and the second recess in the south end are also visible in photographs of 2004, 2005 and 2020."
+    },
+    {
+      "name": "Fawcett Court, west and court sides",
+      "address": "6 Charles Babbage Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/1290063",
+      "windows": "The set of 21 February 2009 shows the west front, the glazed inner corners and the light steel frame between two pale piers in front of the court. The tall stair window follows the matching court further west."
+    }
+  ],
+  "issues": [
+    "No photograph of the north side, the range across the court or the court doors was found. Their windows repeat the recorded types.",
+    "Roof heights of 11.2 to 11.6 m and 8.2 to 8.7 m come from the Environment Agency 1 m LiDAR. Storey heights and window positions are read from perspective, to about 0.4 m.",
+    "The passage from the south gate to the court lies inside the footprint and is not open to walkers."
+  ],
+  "lastVerified": "2026-12-25"
+}

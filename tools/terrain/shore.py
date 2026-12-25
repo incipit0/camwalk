@@ -87,9 +87,8 @@ def generate():
         count = 0
         for v in range(north, south, step):
             x = np.arange(west, east, step)
-            if i + 1 < len(grids):
-                left, top, right, bottom, _ = grids[i + 1]
-                if top <= v < bottom:
+            for finer, (left, top, right, bottom, _) in zip(survey['grids'], grids):
+                if finer['parent'] == i and top <= v < bottom:
                     x = x[(x < left) | (x >= right)]
             wet = s.intersects(surface, s.box(x, v, x + step, v + step))
             count += wet.sum()

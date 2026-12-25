@@ -41,7 +41,8 @@ import { terrainMesh, fieldDescriptor, type TerrainField } from './terrainMesh'
 import { eachPavementTriangle } from './pavementHeight'
 import { walkHeight } from './walkHeight'
 import { waterBoundary } from './waterBoundary'
-import { forEachRegionalDeck, regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
+import { forEachRegionalDeck, placedWays, regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
+import { overhead, tallWalls } from './regional/openings'
 import { groundRailLimits, riversideWalk, roadSection } from './regional/roadSection'
 import { railFenceJoins } from './regional/railBoundary'
 import { classicsLink } from './regional/classicsLink'
@@ -212,13 +213,13 @@ export function collisionTrimesh(fields?: TerrainField[]) {
   // Sweeps can miss a thin triangle across a long facade. Split only long
   // walls, interpolating their original top and bottom without changing grade.
   const wallSpan = 24
-  function regionalRing(ring: Vec2[]) {
+  function regionalRing(ring: Vec2[], height = 5) {
     const first = p.length / 3
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i]
       const y = terrainHeight(x, z)
       p.push(x, y - 0.5, z)
-      p.push(x, y + 5, z)
+      p.push(x, y + height, z)
       const [u, v] = ring[(i + 1) % ring.length]
       const d2 = (u - x) ** 2 + (v - z) ** 2
       if (d2 <= wallSpan ** 2) continue
@@ -230,7 +231,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
           b = z + (v - z) * t,
           h = y + dy * t
         p.push(a, h - 0.5, b)
-        p.push(a, h + 5, b)
+        p.push(a, h + height, b)
       }
     }
     const end = p.length / 3
@@ -240,9 +241,9 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     }
   }
   for (const f of region.buildings) {
-    regionalRing(collisionRing(f))
-    f.holes?.forEach(regionalRing)
-    stationPiers.get(f)?.forEach(regionalRing)
+    regionalRing(collisionRing(f), tallWalls.get(f.id))
+    f.holes?.forEach((ring) => regionalRing(ring))
+    stationPiers.get(f)?.forEach((ring) => regionalRing(ring))
   }
   const stairGuards: number[] = []
   // These faces constrain the controller. Camera queries ignore sensors.
@@ -257,9 +258,13 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     const y = walkHeight((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
     points.forEach((p, i) => guardWall(p, points[(i + 1) % 4], y + 1.25, y - 0.25))
   }
-  for (const { points, height } of regionalFurniture) {
+  for (const f of regionalFurniture) {
+    const { points, height } = f
     const [a, b, c, d] = points
-    const y = walkHeight((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
+    const x = (a[0] + c[0]) / 2,
+      z = (a[1] + c[1]) / 2
+    // Racks below a deck stand on the ground under it.
+    const y = 'level' in f && f.level === 'ground' ? terrainHeight(x, z) : walkHeight(x, z)
     points.forEach((point, i) => absoluteWall(point, points[(i + 1) % 4], y + height, y - 0.25))
     quad(d, c, b, a, y + height, y + height)
   }
@@ -274,6 +279,7 @@ export function collisionTrimesh(fields?: TerrainField[]) {
     roof.forEach((point, i) => absoluteWall(point, roof[(i + 1) % 4], high, low))
   }
   shelter(classicsLink.points, classicsLink.low, classicsLink.high)
+  for (const { roof, low, high } of overhead) shelter(roof, low, high)
   // The glazed sides have their own standing obstacles. Leave the floor
   // open to walking, while blocking jumps through each low shelter roof.
   for (const { x, z, yaw } of andrewShelters) {
@@ -503,6 +509,16 @@ export function collisionTrimesh(fields?: TerrainField[]) {
       const start = corners[i],
         end = corners[j]
       absoluteWall([start[0], start[2]], [end[0], end[2]], start[1] + rail, under[i], end[1] + rail, under[j])
+      // A raised square has flights on several sides. A jump from the top of one
+      // passes well above the rails of its landing and of the ramp beside it.
+      if (placedWays.has(way.id) && !cover)
+        guardWall(
+          [start[0], start[2]],
+          [end[0], end[2]],
+          Math.max(start[1], end[1]) + rail + 3,
+          start[1] + rail,
+          end[1] + rail
+        )
       // A downhill jump can clear a descending handrail. Guard flights
       // at the water and beside the retaining wall on Hills Road.
       if (way.tags.highway === 'steps') {

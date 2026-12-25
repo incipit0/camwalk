@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Entrepreneurship Centre, front to the square",
+      "source": "https://wilkinsoneyre.com/projects/university-of-cambridge-hauser-forum",
+      "windows": "Three bands of grey framed windows between panels of off-white and two greys. A three-storey glass bay of five modules shows a red wall behind, with a revolving door and a pass door on its right. Pictures of about 2010.",
+      "address": "3 Charles Babbage Road, Cambridge CB3 0GT"
+    },
+    {
+      "name": "North end",
+      "source": "https://www.geograph.org.uk/photo/6480940",
+      "windows": "Window bands turn both corners. A few orange-red panels and window-head lines. Photographs of 21 May 2020 and 9 November 2018."
+    }
+  ],
+  "issues": [
+    "Floor, roof and plant heights come from the Environment Agency 1 m laser survey. Its flight date is not recorded here.",
+    "Panel tints, the exact panel pattern and the layout of window rails are estimates from the photographs.",
+    "No clear picture of the west side was found beyond its north corner. Its panelled core, windows and service doors are estimates.",
+    "Tenants are left unnamed."
+  ],
+  "lastVerified": "2026-12-25"
+}

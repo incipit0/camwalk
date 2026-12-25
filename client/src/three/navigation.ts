@@ -15,7 +15,7 @@ import {
 import { landingStop } from '../geo/landingRoute'
 import { anchorSteps } from './bridgeProfile'
 import { cafe, marketFurniture, fountain } from './CitySurface'
-import { walkHeight } from './walkHeight'
+import { regionalFloor, walkHeight } from './walkHeight'
 import { axisHeight, halfHeight, radius, sameLevel, standingEyeHeight } from './motor'
 import { regionalCrossing, streetClear } from './streetPlan'
 import { regionalDeck, regionalDeckHeight } from './regional/bridgeDecks'
@@ -108,8 +108,8 @@ export function supportsCitySpawns(world: Rapier.World, rapier: typeof Rapier) {
 
 // Instant moves can cross the thin walls of hollow collision meshes.
 // Check their interiors too, even when the standing capsule fits inside.
-export function clearLanding(pos: Vec2, obstacles = streetObstacles) {
-  if (!streetClear(...pos, radius + 0.04)) return false
+export function clearLanding(pos: Vec2, obstacles = streetObstacles, feet = regionalFloor(...pos)) {
+  if (!streetClear(...pos, radius + 0.04, false, feet)) return false
   if (marketFurniture.some((f) => distance(pos, f.pos) < f.r + radius + 0.08)) return false
   if (distance(pos, fountain) < 2.43 || cafe.some((table) => distance(pos, table) < 0.9)) return false
   return !obstacles.some((f) => distance(pos, f.pos) < f.r + radius + 0.04)
@@ -143,7 +143,8 @@ export function safeLanding(
   const shape = new rapier.Capsule(halfHeight, radius + 0.012)
   function probe(pos: Vec2, obstacles: typeof streetObstacles) {
     const [x, z] = pos
-    if (!clearLanding(pos, obstacles)) return
+    if (!clearLanding(pos, obstacles, referenceY === undefined ? undefined : walkHeight(x, z, referenceY)))
+      return
     const ground = probeFloor(world, rapier, x, z, referenceY)
     if (!ground) return
     if (pinnedLevel !== undefined && Math.abs(ground.y - pinnedLevel) >= tolerance) return

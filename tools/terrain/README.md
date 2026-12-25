@@ -90,6 +90,8 @@ We make two local compromises for the single water surface.
 | Centre | −512, −512 | 432, 400 | 4 m | 237 × 229 |
 | Mill Pond, Silver Street and Queens’ | −312, 108 | −36, 372 | 2 m | 139 × 133 |
 | Mill Lane station | −112, 264 | −96, 284 | 1 m | 17 × 21 |
+| Ridgeway mound | −1888, −1520 | −1840, −1472 | 2 m | 25 × 25 |
+| Hauser Forum pond | −1920, −528 | −1840, −480 | 1 m | 81 × 49 |
 
 1. Extend land levels into the channel using the nearest dry survey cells
    outside a 1.25 m buffer. This avoids pulling the banks down towards
@@ -109,6 +111,26 @@ We make two local compromises for the single water surface.
    The outer grid uses 5 cm increments and finer grids use 2.5 cm increments.
    Parent vertices along an inner seam use whole multiples of that seam's
    subdivision count so every new edge sample is exactly representable.
+
+The mound and the pond are small insets in the 16 m grid. They take the
+survey without street smoothing and leave every height outside unchanged.
+`parent` in the output is the index of the grid that each one refines. The
+decoder takes the perimeter from the parent, so the seams stay closed. The
+two add about 1.6 kB to the compressed file.
+
+- The mound beside Storey’s Field stands about 2.2 m above the 16 m ground.
+  The laser survey flown on 11 December 2019 shows it, as do photographs
+  from 2017.
+- At the pond the inset lowers only the cells wholly inside the mapped pond
+  `w164021979` and wetland `w437731468`. It keeps the 16 m ground below the
+  ramp, the boards and the ground outside to 1.3 cm, so floors and paths stay
+  in place. Only the south wall of the cafe, which stands in the pond, has a
+  deeper foot. The survey gives water at 8.8 m beside the cafe and about
+  8.6 m among the reeds. The bed 30 cm below it and the water hidden by the
+  cafe deck are estimates.
+- The low mounds in the lawn `r17852386` by the Ray Dolby Centre are left
+  out. The survey predates the finished garden and shows no mounds there.
+  Add them when a later flight covers it.
 
 When decoding the grids, the client and server both apply
 [`settleLanding`](../../shared/landingTerrain.ts) before interpolating
@@ -196,7 +218,11 @@ intersection points in `extra`. The high bit ends a patch.
 
 [`footway-gaps.ts`](footway-gaps.ts) samples each side of a regional road
 every 25 cm or less to find places where a crossing or parallel road
-intersects its pavement. [`footwayGaps.json`](../../client/src/geo/footwayGaps.json)
+intersects its pavement. A cycle track that a [place](../../client/src/three/regional/places.ts)
+draws counts too where it runs across a street. Streets listed as
+`unraised` in a place plan have no pavement here, and `mouths` keeps the
+pavements of side streets out of their surveyed lanes.
+[`footwayGaps.json`](../../client/src/geo/footwayGaps.json)
 stores pairs of start and end distances along each way, in decimetres.
 The renderer and collision mesh taper the kerb at these positions. Run
 this step after changing the road map, carriageway widths or kerb rules.

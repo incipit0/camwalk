@@ -16,13 +16,12 @@ function cut(low: number, high: number, step: number) {
   return low + eps < line && line + eps < high ? line : NaN
 }
 
-/** Finest grid spacing touched by this rectangle of the nested survey. */
+/** Finest grid spacing touched by this rectangle of the survey. */
 export function gridStep(x0: number, x1: number, z0: number, z1: number) {
   let step = terrainGrids[0].step
   for (let i = 1; i < terrainGrids.length; i++) {
     const g = terrainGrids[i]
-    if (x1 <= g.x || x0 >= g.east || z1 <= g.z || z0 >= g.south) break
-    step = g.step
+    if (x1 > g.x && x0 < g.east && z1 > g.z && z0 < g.south) step = Math.min(step, g.step)
   }
   return step
 }

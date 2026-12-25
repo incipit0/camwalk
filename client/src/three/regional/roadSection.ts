@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { gateAxis, length, roadWidth } from '../roadPlan'
+import { unraised } from './places'
 
 type Point = [number, number, number]
 export const localFootway = 1.48
@@ -129,8 +130,11 @@ export function roadSection(f: Feature, index: number, rail = false) {
 }
 
 type Profile = { stations: number[]; cuts: number[]; before?: Vec2; after?: Vec2; kerbs?: (Vec2 | undefined)[] }
+// These footways lie behind a verge. Carry the walking height to the garden
+// line, 6.2 m from the axis in the lidar cited at roadWidth.
+const behindVerge: Record<string, number | undefined> = { w4076056: 2.95, w4076061: 3.5 }
 export const footWidth = (f: Feature) =>
-  /^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway
+  behindVerge[f.id] ?? (/^(primary|secondary|tertiary)$/.test(f.tags.highway) ? 1.88 : localFootway)
 const node = ([x, z]: Vec2) => Math.round(x * 10) * 131072 + Math.round(z * 10)
 export const clearance = 4.6,
   ramp = 1.5
@@ -158,6 +162,7 @@ function streetProfiles() {
     if (f.id === 'w1530338643' || f.id === 'w89361669' || tags.name === 'Cambridgeshire Guided Busway') continue
     if (/^(trunk|motorway|service|living_street)/.test(tags.highway)) continue
     if (tags.sidewalk === 'no' || tags.sidewalk === 'separate' || tags.junction === 'roundabout') continue
+    if (unraised.has(f.id)) continue
     const stations = [0]
     for (let i = 1; i < points.length; i++) stations.push(stations[i - 1] + length(points[i - 1], points[i]))
     profiles.set(f, { stations, cuts: [] })

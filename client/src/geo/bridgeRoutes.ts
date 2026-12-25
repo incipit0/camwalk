@@ -1,7 +1,7 @@
 import { terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from './index'
 import { axisHeight } from '../three/motor'
-import { forEachRegionalDeck, regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { forEachRegionalDeck, placedFloors, regionalDeckHeight } from '../three/regional/bridgeDecks'
 import { onRailwayBelowDeck } from '../three/regional/railBoundary'
 import { nearest, onWater } from '../three/streetPlan'
 
@@ -23,7 +23,10 @@ type Section = {
   z1: number
   rails: [Point, Point][]
   lane?: [Vec2, Vec2, number]
+  // The rails of a raised square stand overhead, clear of the paving beside it.
+  high: boolean
 }
+const squares = new Set(placedFloors.flatMap(({ way, soffit }) => (soffit === undefined ? [] : [way])))
 // The low byte stores crossings of guard rails. Its bit order matches
 // the four cardinal and four diagonal steps of the navigation grid.
 export const directions = [
@@ -47,13 +50,14 @@ export function bridgeRoutes(
 ) {
   const pending = new Map<number, Section[]>()
   const tiles = new Map<number, Uint16Array>()
-  forEachRegionalDeck((a, b, c, d, _way, rails) => {
+  forEachRegionalDeck((a, b, c, d, way, rails) => {
     const bounds: Section = {
       x0: cell(Math.min(a[0], b[0], c[0], d[0])) - 2,
       z0: cell(Math.min(a[2], b[2], c[2], d[2])) - 2,
       x1: cell(Math.max(a[0], b[0], c[0], d[0])) + 2,
       z1: cell(Math.max(a[2], b[2], c[2], d[2])) + 2,
       rails: [],
+      high: squares.has(way.id),
     }
     if (rails & 1) bounds.rails.push([a, d])
     if (rails & 2) bounds.rails.push([b, c])
@@ -128,7 +132,8 @@ export function bridgeRoutes(
               dist = nearest(x, z, p, q)
             if (dist > 2 * step * step + guardDistance2) continue
             const j = (row - baseZ) * side + col - baseX
-            if (dist < guardDistance2) flags[j] |= guard
+            if (dist < guardDistance2 && (!section.high || regionalDeckHeight(x, z) !== undefined))
+              flags[j] |= guard
             for (let i = 0; i < directions.length; i++) {
               const vx = directions[i][0] * step,
                 vz = directions[i][1] * step

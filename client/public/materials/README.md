@@ -37,6 +37,19 @@ Additional 1K diffuse, normal and roughness sets are from the same CC0 library. 
 
 The herringbone diffuse map is 2K, with 1K normal and roughness maps. The flagstone shader samples individual stones from the granite scan in 450 mm courses of varying length. These are photographic material samples laid to match Cambridge street references. They were not surveyed in place.
 
+## Roof tiles and leaves
+
+Only a few districts use these two sets, so they load with the first of them and not during opening.
+
+| Local prefix | Source | Creator | Width per repeat |
+| --- | --- | --- | --- |
+| `pantile` | [Roof 09](https://polyhaven.com/a/roof_09), CC0 1.0 | Rob Tuytel | 3.2 m |
+| `foliage` | Branch 30 of the [vegetation base texture pack](https://opengameart.org/content/paramecijs-vegetation-base-texture-pack), CC0 1.0 | paramecij | 1.2 m |
+
+The `pantile` files are the unmodified 1K diffuse, OpenGL normal and roughness maps. Poly Haven gives a width of 4 m for the eleven columns. The walk uses 3.2 m, so that one tile is 0.29 m wide.
+
+The `foliage` files are our own derivative, released under CC0 1.0 as well. `node tools/region/foliage.mjs` lays copies of the [branch picture](../vegetation/credits.html) over each other and writes a 1024 × 1024 diffuse map, a 512 × 512 normal map and an even roughness map. They fill the inside of hedges and shrubs between the separate leaf cards.
+
 ## Window backdrops
 
 The room views use Poly Haven’s CC0 [Comfy Cafe](https://polyhaven.com/a/comfy_cafe) and [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda, [Phone Shop](https://polyhaven.com/a/phone_shop) by Philip Modin, [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal and Jarod Guest, and [Gear Store](https://polyhaven.com/a/gear_store) by Dimitrios Savva and Jarod Guest. These photographic interiors approximate depth behind the shop-specific glazing, fittings and merchandise. They do not document each tenant's actual interior.

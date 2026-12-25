@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Broers Building",
+      "address": "21 J J Thomson Avenue, Cambridge CB3 0FA",
+      "source": "https://www.geograph.org.uk/photo/6480940",
+      "windows": "The 21 May 2020 and 25 February 2010 photographs show the north and west faces. Grey and off-white panels follow one grid. Bands four courses high alternate with four courses of glass that turns the corners. A panelled pier separates two groups of five north windows. Some bands have thin yellow frames, with a few yellow panels between them. The entrance stands between the third and fourth canopy columns from the north."
+    },
+    {
+      "name": "Broers Building, south face",
+      "source": "https://commons.wikimedia.org/wiki/File:West_Cambridge_Site_-_geograph.org.uk_-_3869348.jpg",
+      "windows": "The 12 January 2014 photograph shows seven white upright blades, level louvres on every storey, dark gratings at the floors and a thin roof rail."
+    }
+  ],
+  "issues": [
+    "No photograph of the east face was found. Its window bands follow the other faces. The blank bays and stair windows follow the lifts, washrooms and stair on the October 2018 letting plan. The base wall, grilles and accent panels there are estimates.",
+    "The game ground lies up to 1.5 m below the surveyed square, so the north and west panels reach further down than in the photographs. The door is set to the ground outside it.",
+    "The roof level and plant room come from a 1 m laser survey without an established flight date. The forms of the smaller air units, panel tints, louvre count and lobby fittings are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

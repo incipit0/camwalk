@@ -515,18 +515,9 @@ const marker = (n: number, [x, z]: Vec2, height: number, tags: Marker['tags'] = 
   point: [x, z],
   tags: { height: String(height), ...tags },
 })
-// The shared tree limits the top spray of a narrow crown, so it ends short of
-// its height tag. Return the tag that brings the leaf tips to the surveyed top.
-const nominal = (height: number, radius: number) =>
-  Math.round(10 * Math.max(height, (height - 0.66 * radius) / 0.754)) / 10
 export const collegeTrees: Marker[] = [
   ...crowns.map(([x, z, height, radius, genus], i) =>
-    marker(i, [x, z], nominal(height, radius), {
-      // The shared tree lifts a measured crown clear of walkers, which would
-      // part a smaller one from its trunk.
-      ...(height > 5 && { diameter_crown: String(radius * 2) }),
-      ...(genus && { genus }),
-    })
+    marker(i, [x, z], height, { diameter_crown: String(radius * 2), ...(genus && { genus }) })
   ),
   ...orchard.map((p, i) => marker(200 + i, p, 5.6 + (i % 3) * 0.4, { genus: 'Malus' })),
   ...shrubs.map(([p, h], i) => marker(401 + i, p, h)),

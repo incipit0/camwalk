@@ -11,6 +11,10 @@ export function roadWidth({ id, tags }: Feature) {
   // Both pavements on Magdalene Bridge lack bridge tags. Use the
   // combined span for landings and cuts in the Cam bank walls.
   if (id === 'w3992971') return 9.24
+  // Thornton Road and St Margaret's Road, from kerb to kerb in the intensity
+  // of the Environment Agency lidar flown in December 2019 and February 2023.
+  if (id === 'w4076056') return 6.5
+  if (id === 'w4076061') return 5.4
   if (tags.bridge) {
     const widths: Record<string, number> = {
       "King's College Bridge": 5.24,
