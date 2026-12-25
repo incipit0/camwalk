@@ -17,6 +17,7 @@ export default {
       stackWall: 'gault:#a69b80',
       dentil: 'gault:#a69b80',
       bay: { top: 'parapet', lights: 2, base: 'render:#eceae3', paint: '#e9e6dc' },
+      divider: 'wall',
       homes: [
         [
           'w134018343',

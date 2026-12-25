@@ -16,6 +16,8 @@ const boards: Wing = {
   walls: { front: {}, rear: {}, left: {}, right: {} },
 }
 
+const canopy: Wing = { eaves: 2.4, ridge: 3.2, roof: 'lean', open: 2.3, cover: 'concrete:#54483f' }
+
 export default {
   homes: [
     // North side.
@@ -89,8 +91,7 @@ export default {
             rear: boards,
           },
         ],
-        // Yellow brick with red courses. A tiled canopy runs over the door and
-        // the window beside it, here with the shallow bay the canopy needs.
+        // Yellow brick with red courses under an open tiled canopy.
         [
           'w133625077',
           'L',
@@ -103,9 +104,11 @@ export default {
             band: 'brick:#96594a',
             bandAt: [3.85],
             lintel: 'brick:#96594a',
-            porch: 'lean',
-            bay: { shape: 'square', storeys: 1, wide: 2.1, out: 0.3, top: 'flat', lights: 3, at: 0.4 },
-            lower: [[0.8, 1.5, 3]],
+            lower: [
+              [0.4, 2.1, 3],
+              [0.8, 1.5, 3],
+            ],
+            add: [{ at: [0, 8.46, -1, 0], wing: canopy }],
             upperWindows: [
               [0.17, 1.2, 2],
               [0.47, 0.7, 1],
@@ -113,7 +116,7 @@ export default {
             ],
           },
         ],
-        // Flats in brown brick with brown windows under the same canopies.
+        // Flats in brown brick with brown windows under the same canopy.
         [
           'w133625083',
           'RL',
@@ -127,9 +130,8 @@ export default {
             trim: '#43362d',
             paint: '#4c3a2f',
             garden: 'wall',
-            porch: 'lean',
-            bay: { shape: 'square', storeys: 1, wide: 2.1, out: 0.3, top: 'flat', lights: 3, at: 0.62 },
-            lower: [],
+            lower: [[0.62, 2.1, 3]],
+            add: [{ at: [0, 6.22, -1, 0], wing: canopy }],
             upperWindows: [[0.6, 2.1, 3]],
           },
         ],

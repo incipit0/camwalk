@@ -30,6 +30,8 @@ export default {
       depth: 8.4,
       lintel: white,
       porch: 'round',
+      bay: { pier: 0.18 },
+      divider: 'wall',
       homes: [
         [
           'w132815649',
