@@ -13,6 +13,7 @@ type Rect = [x0: number, x1: number, y0: number, y1: number]
 export const creeper = ['#8fa878', '#7f9a6c', '#9fb584', '#6f8a60', '#a3ae78'],
   evergreen = ['#6c8a62', '#5b7a55', '#7d9a6c'],
   yew = ['#7d9670', '#6b8560', '#8ca47a'],
+  deepYew = ['#7d9670', '#64805c', '#8ca47a'],
   laurel = ['#a3bd84', '#8fae76', '#b4c68e']
 const iron = 'enamel:#1f2424'
 
@@ -182,30 +183,74 @@ export function bush(
   })
 }
 
-// A tall clipped yew, broad at the foot and rounded at the head.
-export function yewColumn(k: Kit, x: number, z: number, h: number, w: number) {
-  const r = rng(Math.round(Math.abs(x * 13 + z * 5)))
-  rigid(k, k.ground(x, z), () => {
-    k.cyl(x, h * 0.42, z, w * 0.4, w * 0.5, h * 0.86, 'grass:#5a7346', 10)
-    k.ball(x, h * 0.84, z, w * 0.4, h * 0.15, w * 0.4, 'grass:#5a7346')
-    for (let i = 0; i < Math.round(h * w * 34); i++) {
-      const y = 0.1 + r(h - 0.3),
-        t = r(6.283),
-        half =
-          w *
-          (y > h * 0.84
-            ? 0.4 * Math.sqrt(Math.max(0.05, 1 - ((y - h * 0.84) / (h * 0.16)) ** 2))
-            : 0.49 - (0.1 * y) / h),
-        l = 0.3 + r(0.18)
-      twig(
-        k,
-        [x + half * Math.cos(t), y, z + half * Math.sin(t)],
-        [x + (half + 0.07) * Math.cos(t), y + l, z + (half + 0.07) * Math.sin(t)],
-        [-0.19 * Math.sin(t), 0, 0.19 * Math.cos(t)],
-        pick(r, yew)
-      )
-    }
-  })
+// Upright yews that have grown into one mass, each given by its root, height
+// and radius. Every crown has several leading shoots, so the top is uneven.
+// Twigs climb the surface and none is drawn inside a neighbour.
+export function yewClump(k: Kit, crowns: [x: number, z: number, h: number, w: number][]) {
+  // Radius at a share of the height, broad below and drawn in at the head.
+  const spread = (t: number) =>
+    t < 0.1 ? 0.84 + 1.6 * t : t < 0.45 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - 0.45) / 0.57) ** 1.7))
+  const swell = (a: number, x: number) => 1 + 0.1 * Math.sin(3 * a + x) + 0.06 * Math.sin(5 * a - 2 * x)
+  for (const [x, z, h, w] of crowns) {
+    const r = rng(Math.round(Math.abs(x * 13 + z * 5)))
+    rigid(k, k.ground(x, z), () => {
+      const steps = [0, 0.1, 0.45, 0.62, 0.76, 0.87, 0.95]
+      for (let i = 1; i < steps.length; i++) {
+        const a = steps[i - 1],
+          b = steps[i]
+        k.cyl(
+          x,
+          h * ((a + b) / 2),
+          z,
+          w * 0.8 * spread(b),
+          w * 0.8 * spread(a),
+          h * (b - a) + 0.02,
+          '#33452c',
+          10
+        )
+      }
+      const count = Math.round(2 * Math.PI * w * h * 9)
+      for (let i = 0; i < count; i++) {
+        const v = (i + r()) / count,
+          t = i * 2.39996 + r(0.5)
+        const d = w * spread(v) * swell(t, x) * (0.9 + r(0.12)),
+          c = Math.cos(t),
+          s = Math.sin(t)
+        const p: V = [x + d * c, Math.max(0.05, h * v * 0.97), z + d * s]
+        if (
+          crowns.some(
+            ([a, b, e, f]) =>
+              a !== x && p[1] < e * 0.9 && Math.hypot(p[0] - a, p[2] - b) < f * 0.8 * spread(p[1] / e)
+          )
+        )
+          continue
+        // Shoots stand up and lean in with the crown.
+        const l = 0.58 + r(0.4),
+          lean = v > 0.6 ? -0.42 * v : 0.03 + r(0.12),
+          roll = (r() - 0.5) * 0.7
+        twig(
+          k,
+          p,
+          [p[0] + l * (c * lean - s * roll), p[1] + l, p[2] + l * (s * lean + c * roll)],
+          [-0.44 * s, 0.05 * roll, 0.44 * c],
+          pick(r, deepYew)
+        )
+      }
+      // Leading shoots at the head.
+      for (let i = 0; i < 18; i++) {
+        const t = i * 2.39996,
+          d = w * 0.42 * Math.sqrt(i / 18),
+          y = h * (0.95 - 0.13 * (d / w))
+        twig(
+          k,
+          [x + d * Math.cos(t), y, z + d * Math.sin(t)],
+          [x + d * 1.1 * Math.cos(t), y + 0.5 + r(0.55), z + d * 1.1 * Math.sin(t)],
+          [-0.34 * Math.sin(t), 0, 0.34 * Math.cos(t)],
+          pick(r, deepYew)
+        )
+      }
+    })
+  }
 }
 
 // Upright stems from one crown. Lavender, catmint and grasses differ only
@@ -370,15 +415,16 @@ export function stands(
   })
 }
 
-// Plain estate railing of flat rails and square bars.
-export function rail(k: Kit, a: Vec2, b: Vec2, h: number, posts = true) {
+// Plain estate railing of flat rails and square bars. Rails are at the foot
+// and the top unless their heights are given.
+export function rail(k: Kit, a: Vec2, b: Vec2, h: number, posts = true, rails = [0.16, h - 0.1]) {
   const w = length(a, b),
     bays = Math.max(1, Math.round(w / 2.3)),
     step = w / bays
   k.at(a[0], 0, a[1], yawOf(a, b), () => {
     for (let i = 0; i < bays; i++) {
       const x = (i + 0.5) * step
-      for (const y of [0.16, h - 0.1]) k.box(x, y, 0, step, 0.045, 0.02, iron)
+      for (const y of rails) k.box(x, y, 0, step, 0.045, 0.02, iron)
       const n = Math.round(step / 0.125)
       for (let j = 0; j < n; j++)
         k.box((i + (j + 0.5) / n) * step, h / 2 + 0.02, 0, 0.016, h - 0.1, 0.016, iron)

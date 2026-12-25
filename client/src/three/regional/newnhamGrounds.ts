@@ -5,7 +5,7 @@ import { rigid, terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
 import { span } from './newnhamBoundary'
 import { level } from './newnhamFawcett'
-import type { Plan } from './newnhamGarrod'
+import { garrodBrick, type Plan } from './newnhamGarrod'
 import {
   bush,
   evergreen,
@@ -19,7 +19,7 @@ import {
   stands,
   tableSet,
   tuft,
-  yewColumn,
+  yewClump,
   type Planting,
 } from './newnhamPlanting'
 
@@ -87,7 +87,8 @@ export function garrodGrounds(k: Kit, { x, z, yaw }: Plan) {
       eastGarden(k)
       avenueTerrace(k)
     })
-    for (const id of ['walk-rail', 'court-rail-west', 'yard-gate']) {
+    walkFront(k)
+    for (const id of ['court-rail-west', 'yard-gate']) {
       const { a, b, height } = span(id)
       rail(k, a, b, height)
     }
@@ -202,22 +203,25 @@ function court(k: Kit) {
 // Between the long east front and the neighbouring building. The mapped
 // path along that building and the strip beside it stay open.
 function eastGarden(k: Kit) {
-  lay(k, rect(0.1, 17.6, 68.5, 70.3), -0.031, setts)
+  // Setts outside the railings, and grass behind the brick wall.
+  lay(k, rect(0.1, 8.8, 67.4, 70.3), -0.031, setts)
+  lay(k, rect(8.8, 17.6, 68.95, 70.3), -0.031, setts)
+  lay(k, rect(8.8, 16.3, 67.4, 68.95), onGravel, grass)
   const wall: Vec2[] = [
     [6.6, 18.6],
     [24.8, 50.9],
-    [57.6, 68],
+    [57.6, 67.25],
   ]
   wall.forEach(([a, b], i) => bed(k, rect(0.35, 1.5, a, b), 'shade', 30 + i, 0.7))
   // Hedged gardens facing the neighbour. The outer two come further west.
   const plots: Rect[] = [
     [9.5, 15.5, 12.5, 22.8],
-    [4.6, 15.5, 24.8, 35.2],
+    [4, 15.5, 24.8, 35.2],
     [9.5, 15.5, 37.2, 47.5],
     [7.7, 15.5, 49.6, 59.9],
-    [4.6, 15.5, 61.8, 67.6],
+    [4, 15.5, 61.8, 67.2],
   ]
-  around(k, [0.1, 16.3, 5.7, 68.5], plots)
+  around(k, [0.1, 16.3, 5.7, 67.4], plots)
   for (const [i, plot] of plots.entries()) {
     const [u0, u1, v0, v1] = plot
     lay(k, rect(...plot), onGravel, grass)
@@ -236,6 +240,36 @@ function eastGarden(k: Kit) {
   rail(k, [3.2, 5.7], [3.0, 7.1], 1.7, false)
   rail(k, [6.2, 5.7], [6.4, 7.1], 1.7, false)
 }
+// Railings, a gate and a brick wall on Newnham Walk.
+// https://www.geograph.org.uk/photo/6671893 (11 November 2020)
+function walkFront(k: Kit) {
+  const rails = [0.07, 0.5, 1.5, 1.88],
+    dark = 'enamel:#1f2424'
+  for (const id of ['walk-rail', 'walk-rail-east', 'walk-rail-return']) {
+    const { a, b, height } = span(id)
+    rail(k, a, b, height, true, rails)
+  }
+  const gate = span('walk-gate')
+  k.at(gate.a[0], 0, gate.a[1], yawOf(gate.a, gate.b), () =>
+    rigid(k, k.ground(gate.width / 2, 0), () => {
+      const h = gate.height,
+        l = 0.1,
+        r = gate.width - 0.05
+      // A box section post with an entry plate, and the arm of the closer.
+      k.box(0, h / 2 - 0.04, 0, 0.11, h + 0.12, 0.11, dark)
+      k.box(0, 1.24, 0.06, 0.075, 0.09, 0.015, '#d9dad6')
+      k.cyl(l + 0.05, 0.68, 0.045, 0.035, 0.035, 0.72, dark, 8)
+      for (const x of [l, r]) k.box(x, h / 2 + 0.03, 0, 0.04, h - 0.04, 0.04, dark)
+      for (const y of rails) k.box((l + r) / 2, y + 0.02, 0, r - l, 0.045, 0.025, dark)
+      for (let x = l + 0.13; x < r - 0.05; x += 0.13) k.box(x, h / 2 + 0.03, 0, 0.016, h - 0.08, 0.016, dark)
+      // The lock is boxed in on both sides.
+      k.box(0.72, 1.02, 0, 0.3, 1, 0.06, dark)
+    })
+  )
+  const { a, b, height } = span('walk-brick')
+  gardenWall(k, a, b, height, 0.23, garrodBrick, garrodBrick)
+}
+
 // Hedges use map metres in every other place. Here they share the frame.
 const clipped = (k: Kit, a: Vec2, b: Vec2, h: number, d: number) => hedge(k, a, b, h, d)
 
@@ -396,7 +430,7 @@ export function archGrounds(k: Kit) {
   })
 }
 
-/** Old Hall. The clipped yew south of the lawns and four columns beside it. */
+/** Old Hall. The clipped yew south of the lawns and two clumps beside it. */
 export function oldHallGrounds(k: Kit) {
   grounds(k, () => {
     for (const [id, depth] of [
@@ -407,13 +441,19 @@ export function oldHallGrounds(k: Kit) {
       const { a, b, height } = span(id)
       hedge(k, a, b, height, depth)
     }
-    for (const [x, z, h] of [
-      [-642.6, 500.2, 4.3],
-      [-642.9, 504, 4.7],
-      [-642.5, 507.9, 4.5],
-      [-642.8, 511.7, 4.8],
+    // Two groups of old yews that have grown together. They hide most of the
+    // two lower floors of the south part.
+    // https://newn.cam.ac.uk/about/architecture/the-champneys-buildings
+    yewClump(k, [
+      [-643.1, 503.3, 5.9, 2],
+      [-643.5, 505.9, 6.7, 2.3],
+      [-643.2, 508.6, 6, 2],
     ])
-      yewColumn(k, x, z, h, 1.9)
+    yewClump(k, [
+      [-643.4, 512.2, 5.8, 1.9],
+      [-643.1, 514.5, 6.8, 2.1],
+      [-643.5, 517.2, 6.2, 2.2],
+    ])
   })
 }
 
@@ -426,8 +466,7 @@ export function lodgeGrounds(k: Kit) {
       const { a, b, height } = span(id)
       gardenWall(k, a, b, height, 0.3, old, cap)
     }
-    const { a, b, height } = span('lodge-wall')
-    gardenWall(k, a, b, height, 0.3, 'brick:#d3a08a', 'portland:#d9d3c6')
+    lodgeWall(k)
     // Shrubs over the wall towards the arch.
     const r = rng(1956)
     for (const [x, z, w, h] of [
@@ -439,6 +478,63 @@ export function lodgeGrounds(k: Kit) {
     ])
       bush(k, r, x, z, w, h, laurel)
   })
+}
+
+// East of the Lodge. The curve has a tall stone plinth and matches the brick
+// of the house. The older wall beyond the pier is yellow stock brick.
+// https://www.geograph.org.uk/photo/4055311 (28 May 2014)
+// https://www.geograph.org.uk/photo/5943037 (16 October 2018)
+function lodgeWall(k: Kit) {
+  const brick = 'stock:#d3a08a',
+    old = 'stock:#cfbf98',
+    stone = 'portland:#d5d1c6',
+    worn = 'portland:#aeaa9d'
+  const back = span('lodge-curve-back'),
+    front = span('lodge-curve-front')
+  const h = back.height,
+    n = 7
+  // A quarter circle that starts level with the wall behind the columns.
+  const [p, q] = [back.a, front.b]
+  const frame = yawOf([-568.4, 493], [-548.7, 494.1])
+  const turn = ([x, z]: Vec2): Vec2 => [
+    x * Math.cos(frame) + z * Math.sin(frame),
+    -x * Math.sin(frame) + z * Math.cos(frame),
+  ]
+  const radius = 1.6
+  const centre: Vec2 = [p[0] - turn([0, radius])[0], p[1] - turn([0, radius])[1]]
+  const arc = Array.from({ length: n + 1 }, (_, i): Vec2 => {
+    const t = (i / n) * (Math.PI / 2),
+      [x, z] = turn([radius * Math.sin(t), radius * Math.cos(t)])
+    return [centre[0] + x, centre[1] + z]
+  })
+  k.at(0, 0, 0, 0, () =>
+    rigid(k, k.ground(p[0], p[1]), () => {
+      for (let i = 1; i <= n; i++) {
+        const a = arc[i - 1],
+          b = arc[i],
+          w = length(a, b)
+        k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+          k.box(0, 0.2, 0, w + 0.05, 0.64, 0.36, stone)
+          k.box(0, (h + 0.5) / 2, 0, w + 0.045, h - 0.5, 0.3, brick)
+          k.box(0, h + 0.035, 0, w + 0.06, 0.08, 0.4, stone)
+        })
+      }
+    })
+  )
+  const wall = span('lodge-wall'),
+    end = span('lodge-return')
+  k.at((q[0] + wall.a[0]) / 2, 0, (q[1] + wall.a[1]) / 2, yawOf(wall.a, wall.b), () =>
+    rigid(k, k.ground(0, 0), () => {
+      k.box(0, 0.2, 0, 0.5, 0.64, 0.42, stone)
+      k.box(0, (h + 0.5) / 2, 0, 0.46, h - 0.5, 0.38, brick)
+      k.box(0, h + 0.035, 0, 0.54, 0.08, 0.46, stone)
+    })
+  )
+  for (const { a, b, height } of [wall, end]) gardenWall(k, a, b, height, 0.33, old, worn)
+  // The footway runs up to the walls.
+  const paving = 'pavement:#cbc5b9'
+  lay(k, [[-548.55, 491.78], [-538.5, 492.23], wall.b, wall.a, q, [-548.7, 494.1]], -0.036, paving)
+  lay(k, [[-548.72, 494.1], q, ...arc.slice(0, n).reverse()], -0.036, paving)
 }
 
 /** Library. Shrubs in the strip behind the street wall. */
@@ -454,6 +550,19 @@ export function libraryGrounds(k: Kit) {
       ],
       -0.04,
       soil
+    )
+    // Setts between the pavement, the old gable and the slab at the door.
+    // https://www.geograph.org.uk/photo/6433901 (26 October 2018)
+    lay(
+      k,
+      [
+        [-676.45, 403.4],
+        [-665.55, 403.6],
+        [-665.55, 407.45],
+        [-676.6, 406.9],
+      ],
+      -0.036,
+      setts
     )
     const r = rng(2004)
     // In the photograph the crowns stand well above the coping.
@@ -509,7 +618,8 @@ export function sidgwickGrounds(k: Kit) {
 function poolGarden(k: Kit) {
   const o: Vec2 = [-644.9, 482.1]
   k.at(o[0], 0, o[1], yawOf([-662.2, 457.2], [-623.2, 459.9]), () => {
-    // A broad stone rim follows the outline of the mapped pool.
+    // A broad stone rim runs round the mapped pool. A ledge of wet stone
+    // inside it covers the ground between the rim and the angular outline.
     const rx = 2.32,
       rz = 2.26,
       n = 28
@@ -527,7 +637,22 @@ function poolGarden(k: Kit) {
           0,
           Math.PI / 2 - t
         )
+        const c = 2.08
+        k.box(
+          c * Math.cos(t),
+          -0.03,
+          c * Math.sin(t),
+          (2 * Math.PI * 2.34) / n + 0.03,
+          0.2,
+          0.54,
+          'stone:#6f6d61',
+          0,
+          Math.PI / 2 - t
+        )
       }
+      // Low jet in the middle.
+      k.cyl(0, 0.04, 0, 0.05, 0.07, 0.34, 'metal:#777a74', 8)
+      k.cyl(0, 0.24, 0, 0.025, 0.04, 0.12, 'metal:#777a74', 8)
     })
     const west = -5.7,
       east = 5.9

@@ -12,10 +12,16 @@ const spans: [id: string, a: Vec2, b: Vec2, depth: number, height: number][] = [
   ['library-return', [-665.25, 404.42], [-665.4, 407.5], 0.33, 1.67],
   // Service gate between the Katharine Stephen Room and the entrance.
   ['yard-gate', [-617.5, 406.2], [-614.4, 406.2], 0.08, 1.9],
-  // Railings beside the Garrod Building on Newnham Walk. They stop short
-  // of the mapped path along the next building.
+  // Railings and a gate beside the Garrod Building on Newnham Walk. They
+  // return to a brick wall, which stops short of the mapped path along the
+  // next building. Lengths are measured from the photograph with the brick
+  // courses as a scale. Only the first 1.8 m of the wall is in view.
   // https://www.geograph.org.uk/photo/6671893 (11 November 2020)
-  ['walk-rail', [-554.05, 481.55], [-538.05, 482.2], 0.08, 1.7],
+  ['walk-rail', [-554.04, 480.35], [-552.33, 480.42], 0.08, 1.9],
+  ['walk-gate', [-552.33, 480.42], [-550.68, 480.49], 0.08, 1.9],
+  ['walk-rail-east', [-550.68, 480.49], [-545.36, 480.7], 0.08, 1.9],
+  ['walk-rail-return', [-545.36, 480.7], [-545.43, 482.2], 0.08, 1.9],
+  ['walk-brick', [-545.43, 482.25], [-538.14, 482.55], 0.23, 1.9],
   // Railings between the north range of the arch and the south wing.
   ['court-rail-west', [-601.8, 477.4], [-587.75, 478], 0.08, 1.7],
   // Garden wall from the Principal’s Lodge to the Coach House, on the edge
@@ -24,9 +30,15 @@ const spans: [id: string, a: Vec2, b: Vec2, depth: number, height: number][] = [
   ['walk-wall-east', [-568.48, 493.27], [-572.5, 492.7], 0.3, 2.1],
   ['walk-wall', [-572.5, 492.7], [-588.4, 491.6], 0.3, 2.1],
   ['walk-wall-return', [-588.4, 491.6], [-588.35, 497.3], 0.3, 2.1],
-  // Wall from the Lodge to the garage in the same garden edge.
+  // East of the Lodge a curved brick wall sweeps forward from the last
+  // column to a pier, and an older wall follows the pavement. Where that one
+  // ends is not in view. Here it turns back to the mapped garage.
   // https://www.geograph.org.uk/photo/4055311 (28 May 2014)
-  ['lodge-wall', [-548.35, 497.35], [-538.55, 497.8], 0.3, 1.75],
+  // https://www.geograph.org.uk/photo/5943037 (16 October 2018)
+  ['lodge-curve-back', [-548.68, 495.9], [-547.54, 495.5], 0.3, 2.15],
+  ['lodge-curve-front', [-547.54, 495.5], [-547.01, 494.39], 0.3, 2.15],
+  ['lodge-wall', [-546.76, 494.26], [-538.61, 494.61], 0.33, 2.15],
+  ['lodge-return', [-538.61, 494.61], [-538.78, 497.56], 0.33, 2.15],
   // Clipped yew south of the lawns, with a gap between the two lawns.
   // https://commons.wikimedia.org/wiki/File:Old_Hall.JPG (12 April 2008)
   ['yew-west', [-672.4, 490.25], [-653, 491.35], 1.1, 1.9],
