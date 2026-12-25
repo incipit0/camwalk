@@ -90,6 +90,7 @@ export default {
       edge: 2,
       eaves: 5.4,
       ridge: 8.5,
+      stackBand: 'brick:#a8573f',
       homes: [
         ['w430376603', 'L', { garden: 'hedge', drive: 'none' }],
         ['w430376608', 'R', { garden: 'hedge', drive: 'none', walls: { right: {} } }],
