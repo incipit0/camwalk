@@ -524,17 +524,16 @@ function* hotelSide(k: Kit) {
     ],
     pale
   )
-  // Below the drive, where its edges turn under the hotel
+  // Below the inner end of the drive, where its edges turn under the hotel
   floor(
     k,
     at(
       [
-        [505.4, 209],
         [509, 208.2],
         [514.7, 209],
         [515.8, 210.9],
         [511.4, 213.6],
-        [506.9, 212.2],
+        [508.9, 212.4],
       ],
       -0.034
     ),
@@ -659,7 +658,8 @@ function* youngs(k: Kit) {
       [566.4, 144.7, -0.018],
       [563.3, 147.1, -0.018],
       [549.2, 158.4, -0.018],
-      [540.7, 165, -0.02],
+      [540.7, 164.7, -0.02],
+      [540.2, 164.9, -0.02],
     ],
     flags
   )

@@ -361,32 +361,41 @@ export function rusticated(
           .filter((p) => y < p.over - 0.01 && Y > p.low + 0.01)
           .map((p): Vec2 => [p.plate[0][0], p.plate[1][0]]),
       ].sort((a, b) => a[0] - b[0])
+    /** The face of this course between two stations and two heights, with its bevels. */
+    const face = (from: number, to: number, low: number, up: number, tint: string) => {
+      const cuts = [low, y + bevel, Y - bevel, up].filter((h) => h >= low && h <= up),
+        z = (h: number) => out * Math.max(0, Math.min(1, (h - y) / bevel, (Y - h) / bevel))
+      for (let i = 1; i < cuts.length; i++) {
+        const [p, q] = [cuts[i - 1], cuts[i]]
+        if (q - p < 1e-3) continue
+        quad(
+          k,
+          [
+            [from, p, z(p)],
+            [to, p, z(p)],
+            [to, q, z(q)],
+            [from, q, z(q)],
+          ],
+          tint,
+          [
+            [from * grain[0], p],
+            [to * grain[0], p],
+            [to * grain[0], q],
+            [from * grain[0], q],
+          ]
+        )
+      }
+    }
     let from = left
     for (const [a, b] of [...gaps, [right, right] as Vec2]) {
-      if (a - from > 0.02) {
-        const tint = rand() < 0.3 ? howard[1 + Math.floor(rand(2))] : finish
-        const strip = (low: number, z: number, up: number, Z: number) =>
-          quad(
-            k,
-            [
-              [from, low, z],
-              [a, low, z],
-              [a, up, Z],
-              [from, up, Z],
-            ],
-            tint,
-            [
-              [from * grain[0], low],
-              [a * grain[0], low],
-              [a * grain[0], up],
-              [from * grain[0], up],
-            ]
-          )
-        strip(y, 0, y + bevel, out)
-        strip(y + bevel, out, Y - bevel, out)
-        strip(Y - bevel, out, Y, 0)
-      }
+      if (a - from > 0.02) face(from, a, y, Y, rand() < 0.3 ? howard[1 + Math.floor(rand(2))] : finish)
       from = Math.max(from, b)
+    }
+    // A course runs on below a sill and above a flat head that part it.
+    for (const { x, w, y: foot, h, head } of holes) {
+      if (head === 'round' || y >= foot + h - 0.01 || Y <= foot + 0.01) continue
+      if (y < foot) face(x - w / 2, x + w / 2, y, foot, finish)
+      if (!head && Y > foot + h) face(x - w / 2, x + w / 2, foot + h, Y, finish)
     }
   }
   for (const { hole, plate, low, over } of rounded) {

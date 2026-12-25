@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
-import { length } from '../streetPlan'
+import { terrain, type Kit } from '../kit'
+import { length, yawOf } from '../streetPlan'
 import { along, type P3 } from './placeParts'
 import { deck, lining, onEdge, pane, pierced, type Hole } from './regentRoad'
 
@@ -233,6 +233,15 @@ export function brickwork(k: Kit, line: Vec2[], height: number, depth: number, r
       for (const s of [-1, 1])
         k.box(((i + 0.5) / n - 0.5) * w, height / 2 + 0.25, (s * depth) / 2, 0.11, height - 0.7, 0.05, brick)
   })
+  // Each length stops on the line of the next, so a pier closes the corner.
+  line.slice(1, -1).forEach((p, i) =>
+    terrain(k, () =>
+      k.at(p[0], 0, p[1], yawOf(line[i], p), () => {
+        k.box(0, height / 2 - 0.15, 0, depth + 0.02, height + 0.3, depth + 0.02, brick)
+        k.box(0, height + 0.05, 0, depth + 0.1, 0.104, depth + 0.1, precast)
+      })
+    )
+  )
 }
 /** The same wall with a wide pale stone on its street face, left without its words. */
 export function tablet(k: Kit, line: Vec2[], height: number, depth: number) {

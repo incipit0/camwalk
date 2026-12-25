@@ -62,6 +62,7 @@ const bed = -0.034,
   light = 'grass:#90bd68',
   dark = 'grass:#6d9b4e',
   soil = 'aggregate:#6d5a40',
+  yard = 'asphalt:#a7a197',
   brick = 'stock:#e9deca',
   sooty = 'stock:#7d7568'
 
@@ -266,6 +267,9 @@ function* paving(k: Kit) {
     bed,
     gravel
   )
+  // The first of them runs up to the cut edge of the lawn.
+  const [, foot, corner] = court
+  lay(bed - 0.002, gravel, [foot, corner, [364.2, 374.8], [345.6, 385.5]])
   lay(bed, gravel, [howard(11.05, 0.9), howard(13.35, 0.9), howard(13.35, 7), howard(11.05, 7)])
   yield
   for (const line of passages) {
@@ -285,7 +289,7 @@ function* paving(k: Kit) {
   lay(-0.042, 'asphalt:#a7a197', [by(-6.8, 0), by(-6.8, 3.4), by(3, 5), by(3, 0)])
   yield* spreadLine(k, by)
   // Asphalt yard behind the hostel, and slabs between its front and the pavement
-  lay(bed, 'asphalt:#a7a197', [
+  lay(bed, yard, [
     [297.7, 368.6],
     [301.6, 375.9],
     [284.1, 384.9],
@@ -697,11 +701,14 @@ function plant(k: Kit, site: Feature) {
   })
 }
 
+const yardWays = new Set(['w134022549', 'w134022518'])
 const widths: Record<string, number> = { w134800835: 1.42, w134800829: 1.15, w134800832: 1.1, w134800827: 0.95 }
 
 const place: Place = {
   ribbon(k, f, _, section) {
     if (f.tags.highway === 'steps') return
+    // The paths behind the hostel cross its yard without a change of surface.
+    if (yardWays.has(f.id)) return strip(k, section, -0.82, 0.82, yard, -0.028)
     const half = widths[f.id] ?? 1.2
     strip(k, section, -half, half, gravel, -0.028)
   },

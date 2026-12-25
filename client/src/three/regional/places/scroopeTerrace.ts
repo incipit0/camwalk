@@ -52,7 +52,7 @@ const flags = 'flags:#e2d4be',
   cap = 'portland:#bdb8ab',
   cedar = 'matte:#b07c49',
   steel = 'metal:#8b9196'
-const tuck = -0.022 // Tarmac beside the standard ribbons, which lie 13 mm higher
+const tuck = -0.026 // Tarmac that runs under the ribbons of the mapped lanes, 5 mm higher
 const low = -0.034 // Tarmac crossed by paved paths at -0.021
 
 /** Paint in the frame of the terrace: X north from the hotel, +Z to the street. */
@@ -296,6 +296,9 @@ function* paving(k: Kit) {
     tarmac,
     -turn
   )
+  // The mapped lane past the Baker Building shares its level with the paths that cross it.
+  // One sheet of tarmac covers the crossings.
+  band(k, [[189.28, 651], [194.96, 673]], 3.6, -0.015, 'asphalt:#c6c1b7') // prettier-ignore
   yield
   // Double yellow lines at the mouth, bay marks in the car park
   const line = (points: Vec2[], width: number, y: number, finish: string) =>
@@ -336,7 +339,7 @@ function* paving(k: Kit) {
         [u, -43],
       ],
       0.09,
-      tuck + 0.008,
+      -0.014,
       'marking:#dedbd0'
     )
   yield

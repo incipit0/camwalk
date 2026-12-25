@@ -4,6 +4,7 @@ import { region } from '../../../geo/region'
 import { bicycle } from '../../furniture'
 import { absolute, terrain, type Kit } from '../../kit'
 import { length, yawOf } from '../../streetPlan'
+import { spears } from '../groveJudgeParts'
 import type { Place } from '../placePainters'
 import {
   along,
@@ -48,6 +49,10 @@ import plan, {
   signPosts,
   stands,
   westWall,
+  yardBins,
+  yardFence,
+  yardPier,
+  yardStands,
   type Line,
 } from './plans/tennisCourtRoad'
 
@@ -58,12 +63,15 @@ import plan, {
 // Kitchen gate: N Chadwick, 27 October 2013, photo 3860528. Green door and its brickwork:
 //   Smb1001, 19 March 2022, Wikimedia Commons, "Wall along Tennis Court Road, Downing
 //   College, Cambridge". Forecourt: N Chadwick, 2013, photos 3860551 and 3860557.
+// Yard south of Kellet Lodge, with its railing, pier, stands and bins: photograph of the lodge
+//   on Wikimedia Commons, listed in the building record.
 // One way, cycles both ways, no parking, lamps and the age of the wall: council appraisal
 //   of Tennis Court Road, 2016, https://www.greatercambridgeplanning.org/media/1553/
 // Trees: Environment Agency 1 m lidar. The map puts the western buildings 2 to 5 m too far
 // east, which leaves 7 m between them and the wall instead of 8.5 m.
 // Estimated: the height of the wall, its patches and piers, sign and lamp places, species,
-// shrubs, the island, planters, bollards and stands, and both open gates.
+// shrubs, the island, planters, bollards and stands, both open gates, the surface of the yard
+// and the paving before the houses on the corner of Lensfield Road.
 const end = 323.8
 const road = 'asphalt:#bfbbb3',
   walk = 'asphalt:#b0a69a',
@@ -375,23 +383,26 @@ function* street(k: Kit) {
   drift(k, ['wall', 0], 0.34, 0.0165, 222, 272)
   yield
   // Corner of Lensfield Road, and the mouth of the south gate
+  const curve = mouth.slice(0, 5).map((p) => lane(...p))
   pave(
     k,
-    (
-      [
-        [8, 1.75],
-        [6.95, 1.9],
-        [5.7, 2.4],
-        [4.6, 3.25],
-        [5.1, 4.6],
-        [14.2, 4.6],
-        [15.3, 2.1],
-        [15.3, 1.75],
-      ] as Vec2[]
-    ).map((p) => lane(...p)),
+    [
+      lane(8, 1.75),
+      ...curve,
+      // Along the back of the footway of Lensfield Road to the gap between the houses
+      [437.2, 651.25],
+      [437.3, 649.55],
+      [444.6, 648.85],
+      [444.4, 638.4],
+      [443, 638.6],
+      [435, 639.9],
+      [427, 641],
+      lane(15.3, 1.75),
+    ],
     0.006,
     walk
   )
+  along(k, curve, 0.7, (w) => k.box(0, -0.035, -0.075, w + 0.03, 0.1, 0.15, granite))
   // Tarmac fills the wedge up to the red houses.
   pave(
     k,
@@ -976,6 +987,49 @@ function* lodgeFront(k: Kit) {
   sapling(k, ...lodge(8.5, 0.4), 5.4, 2.1, ['#a7a985', '#8f9a72', '#b7b48e'])
 }
 
+/** Yard between the lodge and the Sanger Building, open to the road beside a stone pier. */
+function* lodgeYard(k: Kit) {
+  const stone = 'stone:#b8ae9b',
+    worn = 'stone:#9d9382'
+  pave(
+    k,
+    [
+      lane(115.8, -2.15),
+      [370, 557.4],
+      [369.4, 557.2],
+      [362, 540.4],
+      [365.1, 539],
+      [365.8, 540.1],
+      [375.7, 535.2],
+      lane(133, -2),
+    ],
+    -0.018,
+    'pavers:#9a8f82'
+  )
+  along(k, yardFence, 3, (w) => {
+    k.box(0, 0.13, 0, w + 0.01, 0.46, 0.36, stone)
+    k.box(0, 0.37, 0, w + 0.01, 0.06, 0.42, worn)
+  })
+  spears(k, yardFence, 0.4, 1.8)
+  yield
+  const turn = yawOf(yardFence[0], yardFence[1])
+  terrain(k, () => {
+    k.at(yardPier[0], 0, yardPier[1], turn, () => {
+      k.box(0, 0.95, 0, 0.8, 2.1, 0.8, worn)
+      for (let i = 0; i < 4; i++) k.box(0, 0.22 + i * 0.51, 0, 0.86, 0.48, 0.86, stone)
+      k.box(0, 2.02, 0, 0.88, 0.08, 0.88, stone)
+    })
+    for (const [x, z] of yardStands) k.at(x, 0, z, turn, () => cycleStand(k, 0, 0, steel))
+    for (const [x, z] of yardBins)
+      k.at(x, 0, z, turn, () => {
+        k.box(0.02, 0.52, 0, 0.62, 0.84, 0.54, '#c8b23c')
+        k.box(0, 0.98, 0, 0.74, 0.08, 0.6, '#dcc646')
+        for (const s of [-1, 1]) k.cyl(-0.26, 0.1, s * 0.24, 0.1, 0.1, 0.06, '#26282a', 12, Math.PI / 2)
+      })
+  })
+  yield
+}
+
 /** Squash courts: a blind brick box under two slate gables. */
 function squash(k: Kit, site: Feature) {
   const brick = 'stock:#8a7c62',
@@ -1065,6 +1119,7 @@ const place: Place = {
     yield* furniture(k)
     yield* forecourt(k)
     yield* lodgeFront(k)
+    yield* lodgeYard(k)
   },
   homes: { w13221192: squash },
 }

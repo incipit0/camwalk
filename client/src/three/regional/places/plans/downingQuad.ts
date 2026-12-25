@@ -45,7 +45,7 @@ export const benches: [Vec2, number][] = [
 const chapel: Vec2 = [403.25, 319.9]
 
 export default {
-  bounds: [372, 262, 508, 451],
+  bounds: [372, 258, 508, 451],
   ways: [
     'w28344638',
     'w134801779',

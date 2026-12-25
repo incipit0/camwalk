@@ -68,24 +68,30 @@ function* ground(k: Kit) {
   for (let i = 0; i < 3; i++)
     laid(
       k,
-      [...at([kerb[i], kerb[i + 1]], 0.032), ...at([wall[i + 1], wall[i]], 0.004)],
+      [[...kerb[i], 0.032], [...kerb[i + 1], i < 2 ? 0.032 : 0.028], ...at([wall[i + 1], wall[i]], 0.004)],
       flags,
       bearing(kerb[i], kerb[i + 1])
     )
   yield
-  const corner: Vec2 = [255.21, 516.61]
+  // The lane is walked at road level, so the paving lies below the core flags here
+  // and a kerbstone closes the step between them.
+  const corner: Vec2 = [255.21, 516.61],
+    kerbEnd: Vec2 = [258.27, 523.13],
+    backEnd: Vec2 = [257.2, 526.44],
+    dropped = 0.015
   const edge = [corner, road(7, 3.45), road(9, 3.25), road(12, 2.95)]
   laid(
     k,
-    [[...corner, 0.043], ...at(edge.slice(1), 0.004), ...at([wall[3]], 0.004), [...kerb[3], 0.032]],
+    [[...corner, dropped], ...at(edge.slice(1), 0.004), ...at([wall[3]], 0.004), [...kerb[3], 0.028]],
     flags,
     course
   )
   laid(
     k,
     [
-      [258.27, 523.13, 0.043],
-      [257.2, 526.44, 0.032],
+      [...kerbEnd, dropped],
+      [...backEnd, 0.028],
+      [255.2, 526.6, -0.002],
       [...road(12, -2.75), 0],
     ],
     flags,
@@ -94,12 +100,17 @@ function* ground(k: Kit) {
   terrain(k, () => {
     // The cut edge of the paving and a flush row of setts between the kerbs
     const [a, ...rest] = edge
-    let from: [number, number, number] = [a[0], 0.043, a[1]]
+    let from: [number, number, number] = [a[0], dropped, a[1]]
     for (const [x, z] of rest) {
       const to: [number, number, number] = [x, 0.004, z]
       k.groundWall(from, [from[0], -0.04, from[2]], [x, -0.04, z], to, coping)
       from = to
     }
+    for (const [p, q] of [
+      [corner, kerb[3]],
+      [kerbEnd, backEnd],
+    ])
+      k.groundWall([p[0], 0.043, p[1]], [p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.032, q[1]], coping)
     // A kerbstone closes the end of the open runnel on each side of the lane.
     for (const [p, q] of [
       [
@@ -108,7 +119,7 @@ function* ground(k: Kit) {
       ],
       [
         [258.5, 522.43],
-        [258.27, 523.13],
+        kerbEnd,
       ],
     ] as [Vec2, Vec2][])
       k.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yawOf(p, q), () =>
@@ -136,6 +147,9 @@ function* ground(k: Kit) {
     [
       road(61.2, 2.97),
       road(84.5, 2.97),
+      [183.9, 553.4],
+      [172, 553.4],
+      [171.4, 552.9],
       [184.3, 548.3],
       [180.9, 539.7],
       [175.1, 541.5],
@@ -150,6 +164,8 @@ function* ground(k: Kit) {
     -0.02,
     gravel
   )
+  // Tarmac between the lane, the store and the open leaf of the yard gate
+  pave(k, [[178.7, 556.1], [181.6, 556.1], [181.5, 559.6], [179.7, 559]], -0.0212, tarmac) // prettier-ignore
   yield
   band(
     k,

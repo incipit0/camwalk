@@ -765,6 +765,18 @@ const place: Place = {
       -0.034,
       'asphalt:#bab6ad'
     )
+    // Corner of the Combined Facility, where a lawn would show through
+    pave(
+      k,
+      [
+        [430.6, 205.4],
+        [431.4, 206.5],
+        [433.6, 205],
+        [433.4, 204],
+      ],
+      -0.012,
+      'asphalt:#bab6ad'
+    )
   },
   homes: {
     w191546278: no40,

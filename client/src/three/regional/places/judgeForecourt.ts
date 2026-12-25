@@ -208,10 +208,21 @@ function* paving(k: Kit) {
   )
   // Hatched margin for walkers, and double yellow lines opposite
   const white = 'marking:#dedbd0'
-  for (const r of [1.15, 2.35]) band(k, [drive(12, r), drive(21.4, r)], 0.09, slab + 0.006, white)
-  for (let s = 12.3; s < 21; s += 0.85)
-    band(k, [drive(s, 1.2), drive(s + 0.55, 2.3)], 0.09, slab + 0.006, white)
-  for (const r of [-1.62, -1.76]) band(k, [drive(12, r), drive(24, r)], 0.05, slab + 0.006, 'marking:#d0b355')
+  for (const r of [1.15, 2.35]) band(k, [drive(13.2, r), drive(21.4, r)], 0.09, -0.0045, white)
+  for (let s = 13.2; s < 21; s += 0.85) band(k, [drive(s, 1.2), drive(s + 0.55, 2.3)], 0.09, -0.0045, white)
+  // The blocks fall away from the street, and the lines follow them.
+  for (const r of [-1.62, -1.76])
+    laid(
+      k,
+      [
+        [...drive(12, r - 0.025), 0.003],
+        [...drive(24, r - 0.025), -0.0035],
+        [...drive(24, r + 0.025), -0.0035],
+        [...drive(12, r + 0.025), 0.003],
+      ],
+      'marking:#d0b355',
+      course
+    )
   yield
   // Beds beside No. 25, at the corner of Keynes House and on the little island
   pave(

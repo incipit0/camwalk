@@ -74,7 +74,7 @@ function* ground(k: Kit) {
   pave(k, [[371.2, 408], [376.9, 408], theatre(0.9, 8.9), lawn[1]], bed, grass)
   pave(
     k,
-    [[380.2, 408], [387.5, 408], range(22.4, 0), [396.9, 426.4], [398.9, 430], [393.3, 433.2], [390.4, 427]],
+    [[380.2, 408], [387.5, 408], range(22.4, 0), [396.9, 426.4], [398.9, 430], [394.05, 433.2], [390.4, 427]],
     bed,
     grass
   )
@@ -102,7 +102,7 @@ function* ground(k: Kit) {
       [397.6, 439.4],
       [396, 439.7],
       theatre(0, 0.2),
-      theatre(0.9, 3),
+      theatre(0.9, 0.2),
       theatre(0.9, 8.9),
     ],
     bed,
@@ -152,8 +152,8 @@ function* ground(k: Kit) {
       [370.4, 454.4],
       [396, 439.7],
       [397.6, 439.4],
-      [402.2, 437.5],
-      [406.9, 444.3],
+      [402.9, 437.3],
+      [407.3, 443.9],
       [405.6, 442.1],
       [372, 461.7],
       [381.1, 477.1],
@@ -166,7 +166,21 @@ function* ground(k: Kit) {
     tarmac
   )
   yield
-  pave(k, [[393.4, 433.2], [398.9, 430], range(27, 0), range(44, 0), [402.2, 437.5], [397.6, 439.4]], bed, slab)
+  pave(
+    k,
+    [
+      [394, 433.2],
+      [398.9, 430],
+      [396.9, 426.4],
+      range(22.4, 0),
+      range(44, 0),
+      [407.3, 443.9],
+      [402.9, 437.3],
+      [397.6, 439.4],
+    ],
+    bed,
+    slab
+  )
   yield
   // Gravel, platform, terrace and steps of the Senior Combination Room
   const room = wallLine([388.2, 489.6], [398.6, 483.7]),
@@ -202,7 +216,7 @@ function* ground(k: Kit) {
   ]
   pave(k, terrace, over, grey)
   const [p, q] = [wallLine([394.8, 476.9], [409.3, 469]), 16.52]
-  pave(k, quad(p, [0, q], [0, 1.85]), over, 'flags:#c4bfb1')
+  pave(k, quad(p, [0, q], [0, 1.85]), over + 0.003, 'flags:#c4bfb1')
   for (const out of [0.04, 0.64, 1.24, 1.82])
     pave(k, quad(p, [0, q], [out - 0.03, out + 0.03]), over + 0.007, nosing)
   yield

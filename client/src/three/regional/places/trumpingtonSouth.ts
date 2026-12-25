@@ -738,7 +738,10 @@ const behind = (s: number) => {
 /** The carriageway lies just below the standard streets that run into it. */
 const low = -0.021,
   high = 0.012
-/** Share of the core's raised flags, reached over the last three metres. */
+/**
+ * Share of the last three metres before the core. The road rises to the core's road, but
+ * the footway stays at walking height, and a kerbstone closes the step to the core's flags.
+ */
 const rise = (s: number) => Math.max(0, Math.min(1, (s - join + 3) / 3))
 /** The last few centimetres run on just under the core's flags and road. */
 const under = (s: number) => (s > join ? 0.005 : 0)
@@ -772,8 +775,8 @@ const ribbon: Place['ribbon'] = (k, f, index, { point, d }) => {
       const crossing = side < 0 && s > 57.9,
         down = (s: number, from: number, to: number) => (side < 0 ? from + (to - from) * sunk(s) : from)
       const edge = side < 0 ? west : east,
-        top = each((s) => down(s, high + 0.032 * rise(s) - under(s), camber(s))),
-        rear = each((s) => down(s, high - 0.004 + 0.022 * rise(s) - under(s), -0.012))
+        top = each((s) => down(s, high + 0.0075 * rise(s) - under(s), camber(s))),
+        rear = each((s) => down(s, high - 0.004 + 0.003 * rise(s) - under(s), -0.012))
       const strip = (
         from: (s: number) => number,
         to: (s: number) => number,
@@ -808,8 +811,16 @@ const ribbon: Place['ribbon'] = (k, f, index, { point, d }) => {
         strip(
           (s) => edge(s) - side * (inset + 0.025),
           (s) => edge(s) - side * (inset - 0.025),
-          [flat(low + 0.007), flat(low + 0.007)],
+          [each((s) => camber(s) + 0.007), each((s) => camber(s) + 0.007)],
           yellow
+        )
+      if (side > 0 && t > join)
+        k.groundWall(
+          at(join, edge(join), 0),
+          at(join, edge(join), 0.043),
+          at(join, behind(join), 0.032),
+          at(join, behind(join), 0),
+          kerb
         )
     }
   })
@@ -921,6 +932,8 @@ function* paintGround(k: Kit) {
   ]
   flags(k, corner.reverse(), high - 0.002)
   pave(k, [[305.7, 667.2], [311.5, 665.3], [309.6, 670.4]], -0.03, road) // prettier-ignore
+  // Slabs round the west corner, over the ends of the footways that meet there
+  pave(k, [[303.3, 667.75], [305.7, 667.05], [307.3, 668.6], [308.35, 671.05], [306.6, 671.35], [306.1, 669.2], [304.9, 669.2]], -0.013, slabs) // prettier-ignore
   yield
   along(k, turn, 1, (w) => {
     k.box(0, high - 0.06, -0.075, w + 0.03, 0.12, 0.15, kerb)
@@ -967,8 +980,8 @@ function* paintGround(k: Kit) {
   terrain(k, () => {
     const [a, b, c, d]: P3[] = [
       [285.9, 0.026, 558.1],
-      [287.95, -0.026, 559.25],
-      [281, -0.034, 545.2],
+      [287.95, -0.036, 559.25],
+      [281, -0.04, 545.2],
       [280.6, 0.02, 545.2],
     ]
     k.tri(a, b, c, york)

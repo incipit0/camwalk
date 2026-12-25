@@ -300,6 +300,12 @@ export const lodgeBeds: Vec2[] = [
   [5.45, 8.9],
 ]
 
+/** Railing on a plinth before the yard south of the lodge, and the stone pier at its open end. */
+export const yardFence: Vec2[] = [lane(116, -2.22), lane(130.55, -2.22)],
+  yardPier: Vec2 = lane(130.95, -2.24),
+  yardStands = Array.from({ length: 10 }, (_, i) => lane(119.9 + i, -3.6)),
+  yardBins: Vec2[] = [lane(116.7, -5.3), lane(116.68, -6.1)]
+
 const square = ([x, z]: Vec2, w: number, yaw = 0.42): Quad => {
   const at = (a: number, b: number): Vec2 => [
     x + ((a * Math.cos(yaw) + b * Math.sin(yaw)) * w) / 2,
@@ -310,7 +316,7 @@ const square = ([x, z]: Vec2, w: number, yaw = 0.42): Quad => {
 const [s, u] = island
 
 export default {
-  bounds: [293.5, 358, 435, 654],
+  bounds: [293.5, 358, 446, 654],
   homes: ['w13221192'],
   ways: [
     'w3993096',
@@ -379,6 +385,8 @@ export default {
     ...leaves.map(([a, b, high], i): [string, Vec2[], number, number] => ['leaf-' + i, [a, b], 0.12, high]),
     ['rail', rail, 0.08, 1],
     ['low-wall', lowWall, 0.25, 0.5],
+    ['yard-fence', yardFence, 0.36, 1.8],
+    ['yard-stands', [yardStands[0], yardStands[9]], 0.75, 0.8],
     ['stands', [stands[0], stands[7]], 0.75, 0.8],
     // Low wall below the south end of the Sainsbury Centre
     [
@@ -398,6 +406,8 @@ export default {
     ...bollards.map((p, i): Solid => ['bollard-' + i, square(p, 0.18), 0.9]),
     ...signPosts.map((p, i): Solid => ['sign-' + i, square(lane(...p), 0.12), 2.6]),
     ['grit', square(grit, 0.56, gritTurn), 0.85],
+    ['yard-pier', square(yardPier, 0.9), 2.1],
+    ...yardBins.map((p, i): Solid => ['yard-bin-' + i, square(p, 0.7), 1.1]),
     ...cones.map((p, i): Solid => ['cone-' + i, square(p, 0.4), 0.8]),
     ['castle-bins', castleBins, 1.1],
     ...castleStair.map((p, i): Solid => ['castle-stair-' + i, square(p, 0.14), 3]),

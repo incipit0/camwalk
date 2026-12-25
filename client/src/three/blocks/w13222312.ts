@@ -7,7 +7,6 @@ import {
   flat,
   flatArch,
   framed,
-  gault,
   georgian,
   glass,
   headers,
@@ -36,7 +35,9 @@ const foot = -0.5,
   street = 0.24,
   top = 7.8,
   low = 3.05
-const stone = 'portland:#cfccc4',
+// Greyer than the brick of the ranges, as in the photographs
+const brick = 'stock:#dbe1f2',
+  stone = 'portland:#cfccc4',
   door = 'matte:#4c5661',
   bronze = 'metal:#3b3f41'
 
@@ -65,7 +66,7 @@ function doorway(k: Kit, x: number, sill: number) {
   for (let i = 0; i < n; i++) {
     // Brick between the arch and its square opening
     const s = i < n / 2 ? -1 : 1
-    k.tri(on(half, i, 0), on(half, i + 1, 0), [x + s * half, spring + half, 0], gault)
+    k.tri(on(half, i, 0), on(half, i + 1, 0), [x + s * half, spring + half, 0], brick)
     // Underside of the arch, and the fanlight
     const [a, b, c, d] = [on(half, i, 0.05), on(half, i, -0.22), on(half, i + 1, -0.22), on(half, i + 1, 0.05)]
     k.tri(a, b, c, white)
@@ -105,7 +106,7 @@ function front(k: Kit, w: number) {
     shop: Hole = { x: 3.25, w: 1.95, sill: up(0.65), head: up(2.95), depth: 0.1 },
     lower: Hole = { x: 10.4, w: 1.05, sill: up(0.95), head: up(2.95), depth: 0.1 },
     arch: Hole = { x: 6.95, w: 1.6, sill: up(0.06), head: up(3.16), depth: 0.22 }
-  wall(k, [0, 0], [w, 0], [foot, up(6.7)], gault, [...upper, shop, lower, arch], () => {
+  wall(k, [0, 0], [w, 0], [foot, up(6.7)], brick, [...upper, shop, lower, arch], () => {
     for (const o of [...upper, lower]) {
       georgian(k, o)
       flatArch(k, o)
@@ -158,8 +159,8 @@ function front(k: Kit, w: number) {
 
 /** Parapet of paler weathered courses with a thin coping. It hides the roof from the street. */
 function parapet(k: Kit, w: number, ends: Vec2 = [0, 0]) {
-  course(k, w, [street + 6.7, top], 0.04, gault, ends)
-  block(k, [-ends[0], w + ends[1]], [-0.32, -0.02], [6.8, top], gault)
+  course(k, w, [street + 6.7, top], 0.04, brick, ends)
+  block(k, [-ends[0], w + ends[1]], [-0.32, -0.02], [6.8, top], brick)
   k.box(w / 2, top + 0.03, -0.12, w + ends[0] + ends[1] + 0.06, 0.07, 0.46, weathered)
 }
 
@@ -170,7 +171,7 @@ function sides(k: Kit, ring: Vec2[]) {
       { x, w: 1.05, sill: 4.3, head: 6.2 },
     ])
   const plain = (p: Vec2, q: Vec2, holes: Hole[], bottom = foot) =>
-    wall(k, p, q, [bottom, 7], gault, holes, (w) => {
+    wall(k, p, q, [bottom, 7], brick, holes, (w) => {
       for (const o of holes) {
         lightSash(k, o)
         flatArch(k, o)
@@ -192,7 +193,7 @@ function sides(k: Kit, ring: Vec2[]) {
       w = Math.hypot(q[0] - p[0], q[1] - p[1]),
       glazed: Hole[] = i < 4 ? [{ x: w / 2, w: w - 0.7, sill: 0.02, head: 2.55, depth: 0.2 }] : []
     if (i === 4) glazed.push({ x: 2.2, w: 1.8, sill: 0.02, head: 2.4, depth: 0.2 })
-    wall(k, p, q, [foot, low], gault, glazed, () => {
+    wall(k, p, q, [foot, low], brick, glazed, () => {
       for (const o of glazed)
         lightSash(k, o, { across: i === 4 ? 2 : 3, up: 1, rail: false, frame: bronze, tint: 'glass:#46545c' })
       course(k, w, [low - 0.2, low + 0.06], 0.07, bronze, [0.03, 0.03])
@@ -211,7 +212,7 @@ const model: BuildingDetail = {
   name: "Porter's Lodge, Downing College",
   aliases: ['Downing College', 'Downing College gates', '36 Regent Street'],
   view: [545.2, 278.4, 533.4, 284.8, 3.4],
-  wall: gault,
+  wall: brick,
   roof: 'slate:#7f8692',
   eaves: top,
   roofRise: 0,
@@ -224,8 +225,8 @@ const model: BuildingDetail = {
       sides(k, ring)
       const roof = crested(k, [0.3, w - 0.1], [-10.2, -0.3], [7, 8.75], 4.4)
       flat(k, [roof[0][0], roof[1][0]], [roof[2][2], roof[0][2]], 8.75, lead)
-      stack(k, [0.85, -2.2], [7, 10.3], [0.95, 0.75], gault, { cap: headers, pots: 1, pot: '#8f8a80' })
-      stack(k, [6.9, -3.4], [7.6, 9.2], [1.5, 0.75], gault, { cap: headers, pots: 0 })
+      stack(k, [0.85, -2.2], [7, 10.3], [0.95, 0.75], brick, { cap: headers, pots: 1, pot: '#8f8a80' })
+      stack(k, [6.9, -3.4], [7.6, 9.2], [1.5, 0.75], brick, { cap: headers, pots: 0 })
       k.cyl(12.5, 10.4, -1.3, 0.035, 0.055, 6.7, 'metal:#e6e6e2', 8)
       k.ball(12.5, 13.8, -1.3, 0.08, 0.08, 0.08, 'metal:#e6e6e2')
     })

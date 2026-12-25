@@ -109,6 +109,24 @@ function* street(k: Kit) {
     )
     yield
   }
+  // The street flags curve away from this line, so a strip runs on just under them.
+  for (const [a, b] of [
+    [back[3], back[4]],
+    [back[4], back[5]],
+  ]) {
+    const d = length(a, b),
+      [x, z] = [((a[1] - b[1]) / d) * 0.4, ((b[0] - a[0]) / d) * 0.4]
+    sloping(
+      k,
+      [
+        [a[0], 0.027, a[1]],
+        [b[0], 0.027, b[1]],
+        [b[0] + x, 0.027, b[1] + z],
+        [a[0] + x, 0.027, a[1] + z],
+      ],
+      'flags:#e2d4be'
+    )
+  }
 }
 
 const shape = (points: Vec2[]) => points.map(([u, v]) => front(u, v))
@@ -154,7 +172,7 @@ function* drive(k: Kit) {
       [64.9, 8.9],
       [63.9, 8.9],
     ]),
-    -0.032,
+    -0.0205,
     tarmac
   )
   // Repairs, and loose grit where no wheels run
@@ -217,7 +235,7 @@ function* drive(k: Kit) {
       [64.2, 1.42],
       [0, 1.42],
     ]),
-    -0.03,
+    -0.016,
     'asphalt:#5a564f'
   )
   yield
@@ -444,7 +462,8 @@ function* grounds(k: Kit) {
       [180.71, 558.99],
       [182.06, 561.56],
       [181.2, 562.3],
-      [179.3, 563.6],
+      [183.3, 566.1],
+      [183.4, 571],
       [179.4, 571.9],
       [174.9, 572.8],
       [174.8, 583.3],

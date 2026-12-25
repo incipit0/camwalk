@@ -1,6 +1,7 @@
 import type { Feature, Vec2 } from '../../../geo'
 import { panel } from '../../blocks/botolphMasonry'
 import { shallowDisplay } from '../../blocks/shopDisplays'
+import { region } from '../../../geo/region'
 import { rigid, terrain, type Kit } from '../../kit'
 import { length, yawOf } from '../../streetPlan'
 import {
@@ -18,6 +19,8 @@ import {
 } from '../downingEast'
 import type { Place } from '../placePainters'
 import { along, cycleStand, hedge, pave, sheet, shrub } from '../placeParts'
+import { flags, floor, quilt, type Spot } from '../regentRoad'
+import { roadSection } from '../roadSection'
 import { strip } from '../ruralParts'
 import plan, { benches, boundary, court, gate, piers, seats, shelter } from './plans/downingFirstCourt'
 
@@ -37,9 +40,7 @@ const concrete = 'aggregate:#eadcc2',
   tarmac = 'asphalt:#a09c95',
   soil = 'aggregate:#6d5a40',
   reclaimed = 'stock:#f4ead8',
-  timber = 'matte:#8d7a62',
-  // The same slabs as the shops to the north
-  flags = 'flags:#e0dbd0'
+  timber = 'matte:#8d7a62'
 
 /** Draw in the frame of a line on the ground: X along it, +Z to its right. */
 const beside = (k: Kit, [a, b]: Vec2[], paint: (w: number) => void) =>
@@ -154,6 +155,7 @@ function cycles(k: Kit) {
 }
 
 const [, , east, near] = plan.bounds
+const drive = region.roads.find((f) => f.id === 'w28344533')!
 // Regent Street, by distance along its axis from the drive and out from it to the west
 const street = (s: number, out: number): Vec2 => [
   534.3 + s * 0.4814 - out * 0.8765,
@@ -163,35 +165,48 @@ const street = (s: number, out: number): Vec2 => [
 function pavement(k: Kit) {
   const [from, to] = [5.75, 41.75],
     steps = 6
-  terrain(k, () => {
-    for (let i = 0; i < steps; i++) {
-      const [a, b] = [i, i + 1].map((n) => from + ((to - from) * n) / steps)
-      const [p, q, r, t] = [street(a, 4.4), street(b, 4.4), street(b, 5), street(a, 5)]
-      // It falls from the footway to the ground that carries the feet.
-      k.tri([r[0], -0.012, r[1]], [p[0], 0.055, p[1]], [t[0], -0.012, t[1]], flags)
-      k.tri([r[0], -0.012, r[1]], [q[0], 0.055, q[1]], [p[0], 0.055, p[1]], flags)
-    }
-  })
-  pave(
+  const line = (out: number, y: number) =>
+    Array.from({ length: steps + 1 }, (_, i): Spot => [...street(from + ((to - from) * i) / steps, out), y])
+  // It falls from the footway to the ground that carries the feet.
+  quilt(k, [line(4.4, 0.055), line(5, -0.012)], flags)
+  const at = (points: Vec2[], y: number) => points.map(([x, z]): Spot => [x, z, y])
+  floor(
     k,
-    [
-      street(from, 5),
-      street(to, 5),
-      [547.5, 312],
-      [541.4, 301.2],
-      [535.5, 290.9],
-      [536.7, 290.5],
-      [530, 279.1],
-    ],
-    -0.012,
+    at(
+      [
+        street(from, 5),
+        street(to, 5),
+        [547.5, 312],
+        [541.4, 301.2],
+        [535.5, 290.9],
+        [536.7, 290.5],
+        [530, 279.1],
+      ],
+      -0.012
+    ),
     flags
   )
-  pave(
+  floor(
     k,
-    [street(-5.6, 2.95), street(from, 2.95), street(from, 5), [530, 279.1], [525.9, 272.4], street(-5.6, 4.4)],
-    -0.016,
-    'setts:#b9aea0'
+    at(
+      [
+        street(-5.6, 2.95),
+        street(from, 2.95),
+        street(from, 5),
+        [530, 279.1],
+        [525.9, 272.4],
+        street(-5.6, 4.4),
+      ],
+      -0.016
+    ),
+    'setts:#d2d9e2'
   )
+  // Resin gravel covers the mapped drive from the gates to the corner of the court,
+  // and lies below its edges where it turns north.
+  terrain(k, () => {
+    strip(k, roadSection(drive, 0), -1.85, 1.85, gravel, -0.014, 0.233)
+    strip(k, roadSection(drive, 1), -2.4, 2.4, gravel, -0.03, 0, 0.64)
+  })
 }
 
 function* ground(k: Kit) {
@@ -404,8 +419,8 @@ const ribbon: Place['ribbon'] = (k, f, _i, s) => {
 }
 
 // Battcock Lodge, by the bays of its street front.
-const buff = 'stock:#ecccb2',
-  pale = 'stock:#f4d8c0',
+const buff = 'stock:#e4cfca',
+  pale = 'stock:#ecdad9',
   bronze = 'metal:#3a3633',
   sill = 'portland:#c2beb8',
   sheetMetal = 'metal:#54585a',

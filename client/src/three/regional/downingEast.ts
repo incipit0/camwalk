@@ -15,6 +15,8 @@ export const ketton = 'portland:#e0dad0',
   stained = 'portland:#bdb6a8',
   weathered = 'portland:#a5a19a',
   gault = 'stock:#efe6d8',
+  // Plain, since the brick scan would smear over the narrow sides of an opening
+  reveal = 'matte:#a9977d',
   headers = 'stock:#7d7568',
   slate = 'slate:#7f8692',
   lead = 'metal:#b4b8bb',
@@ -68,7 +70,7 @@ export function wall(
           high,
           finish,
           holes.map((o) => opening(o.x - w / 2, o.w, o.sill, o.head, o.depth ?? 0.13)),
-          finish.startsWith('stock') ? gault : ketton
+          finish.startsWith('stock') ? reveal : ketton
         )
       )
     paint?.(w)

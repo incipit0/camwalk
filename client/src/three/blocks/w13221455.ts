@@ -35,7 +35,9 @@ const stone = terry,
   worn = 'portland:#d4cec2',
   dark = 'portland:#9b978c',
   shade = 'portland:#98938a',
-  gold = 'metal:#d8a93c'
+  gold = 'metal:#d8a93c',
+  // Grey paint. A metal finish mirrors the ground and turns black here.
+  pipe = 'matte:#8d9190'
 const floor = 0.3
 /** Depth of the wall behind the portico, whose front is 8.68 m wide. The sides run on into it. */
 const wall = -4.02,
@@ -335,9 +337,9 @@ const model: BuildingDetail = {
       course(k, w, [9, 9.14], 0.18, stone, ends)
       course(k, w, [9.14, 9.36], 0.5, stone, ends)
       course(k, w, [9.36, 9.46], 0.56, lead, ends)
-      if (i === 0) downpipe(k, w / 2 - 0.2, 8.9, 'metal:#8d9190')
-      if (i === 4) downpipe(k, 0.2 - w / 2, 8.9, 'metal:#8d9190')
-      if (i === 5) downpipe(k, w / 2 - 0.2, 8.9, 'metal:#8d9190')
+      if (i === 0) downpipe(k, w / 2 - 0.2, 8.9, pipe)
+      if (i === 4) downpipe(k, 0.2 - w / 2, 8.9, pipe)
+      if (i === 5) downpipe(k, w / 2 - 0.2, 8.9, pipe)
       for (const hole of door) {
         doubleDoor(k, hole, 'matte:#4a3a2c')
         k.box(hole.x, 2.54, 0.08, 1.5, 0.12, 0.26, worn)

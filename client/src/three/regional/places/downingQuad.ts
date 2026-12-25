@@ -244,6 +244,27 @@ const place: Place = {
     )
     for (const id of islands) yield* mown(k, outline(id))
     yield* mown(k, outline('w134800850'))
+    // The lawn north of the library runs on to the drive without a cut edge.
+    pave(
+      k,
+      [
+        [489.9, 268.9],
+        [484.9, 264.7],
+        [481, 263.2],
+        [478.8, 262.7],
+        [477, 263.2],
+        [454.5, 275.7],
+        [453.2, 278],
+        [450.87, 273.02],
+        [471.72, 260.96],
+        [477.36, 259.23],
+        [482.4, 259.83],
+        [486.39, 262.86],
+        [490.9, 269.3],
+      ],
+      lawn - 0.002,
+      'grass:#7fac5b'
+    )
     // Stone in front of the library
     pave(
       k,
