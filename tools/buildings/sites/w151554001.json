@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Fitzwilliam House",
+      "address": "31 Trumpington Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:31_Trumpington_Street,_Cambridge.jpg",
+      "windows": "The view of 7 September 2013 shows six bays of white sashes, six panes over six, under red segmental arches. The pedimented white doorcase stands in the third bay from the left."
+    },
+    {
+      "name": "North-west flank",
+      "source": "https://www.geograph.org.uk/photo/5970819",
+      "windows": "Photographs of November 2018 and March 2022 show grey render below brown brick, a paler rendered range behind it with white windows, a handrail on its flat roof and two red stacks."
+    }
+  ],
+  "issues": [
+    "The regional height file gives 8.5 m for the eaves. Profiles of the 1 m survey and the photographs agree on a parapet at 10.4 m.",
+    "Window sizes are estimated from the photographs. The rear and the roof behind the parapet are estimates.",
+    "The university shield on the hanging sign is simplified and has no lettering."
+  ],
+  "lastVerified": "2026-12-25"
+}

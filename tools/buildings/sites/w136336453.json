@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "East front, to the lawn",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/2003/P31310653.html",
+      "windows": "13 March 2003: five first-floor sashes, the outer pair over ground sashes in round-headed brick recesses. A white portico with four Ionic columns shelters two French windows and a blind door in a niche. Brick pediment, slate roof and a round end on each side."
+    },
+    {
+      "name": "South front, to the entrance court",
+      "source": "https://www.cambridge2000.com/cambridge2000/html/0008/P8242175.html",
+      "windows": "24 August 2000: a white porch with two Ionic columns and black double doors, a small arched window above, a square two-storey bay with three-light windows, and the round end with one sash on each floor."
+    },
+    {
+      "name": "List entry",
+      "source": "https://britishlistedbuildings.co.uk/101126053-grove-lodge-and-outbuilding-to-south-cambridge-market-ward",
+      "windows": "Grade II, built in 1798 and extended behind in 1875. The entry gives three ground windows and one upper window between blind recesses in each round end, three bays of six-over-six sashes on the service range, one bay and a door on the west, and two bays and a projecting bay on the north."
+    }
+  ],
+  "issues": [
+    "The back, the west end and the north side follow the list entry. No photograph of them was found, so sizes and spacing are estimates.",
+    "The low link, its garden door and the glazed corridor of 1975 follow the mapped outline and the survey height of about 3 m. Their openings are estimates.",
+    "The roof has a lead flat between its two ridges. The survey shows a shallow valley there, which cannot be seen from the ground."
+  ],
+  "lastVerified": "2026-12-25"
+}

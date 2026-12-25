@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "South front, to the drive",
+      "address": "Trumpington Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/4282438",
+      "windows": "5 October 2014: tall white-framed steel windows between pale brick piers, light panels between the first and second floors, two stone bands below an attic row, and a low strip of glazed doors and windows under a thin canopy. White balconies with a curved end on the east pavilion."
+    },
+    {
+      "name": "List entry of the former hospital",
+      "source": "https://britishlistedbuildings.co.uk/101126031-cambridge-judge-business-school-cambridge-market-ward",
+      "windows": "Context only. Keynes House is a separate block of 1932."
+    }
+  ],
+  "issues": [
+    "The photograph shows the front at a steep angle, so the eight bays and the floor levels are estimates that fit the survey height.",
+    "The back, both ends and the rear arm were not seen. They repeat the bands with plainer windows.",
+    "One glazed link to the Judge Business School is drawn. Its exact place and its frame are estimates. It stops 5 cm short of the neighbouring wall."
+  ],
+  "lastVerified": "2026-12-25"
+}

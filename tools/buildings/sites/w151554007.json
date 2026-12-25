@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "34 Trumpington Street",
+      "address": "34 Trumpington Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:39-40_Trumpington_Street,_Cambridge.jpg",
+      "windows": "The view of 19 March 2022 shows four tall lights over a brick riser, a half-glazed door on the right and an olive green front. The title of the photograph gives the wrong numbers."
+    },
+    {
+      "name": "33 Trumpington Street",
+      "address": "33 Trumpington Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:39-40_Trumpington_Street,_Cambridge.jpg",
+      "windows": "The same view shows a lower fascia, a door on the left and four lights between oak posts."
+    },
+    {
+      "name": "Tunwell's Court",
+      "source": "https://britishlistedbuildings.co.uk/101331903-tunwells-court-cambridge-market-ward",
+      "windows": "Boarded green gates between the shops, closed in 2022. Photographs of 1 November 2018 show the new roof tiles, the gable at the right-hand end and a second gable behind the yard wall."
+    }
+  ],
+  "issues": [
+    "No tenant is named. The last dated view of the shop signs is from 2022.",
+    "The survey gives 7.2 m for the ridge. The model uses 7.6 m, because 1 m cells round off a steep ridge.",
+    "The courts and the backs of the ranges follow the survey in outline. Their openings are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}
