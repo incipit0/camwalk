@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { boundarySpan } from './boundarySpan'
+import { collegeGuards } from './stEdmundsPlan'
 import { studies } from './streetStudies'
 
 // A bay is anchored to the complete mapped segment. The same points
@@ -68,4 +69,6 @@ export const burleighStands = [27.54, 28.72, 29.9].map((s, i) => {
     bike,
   }
 })
-export const parkingGuards = [...parkedCars.flatMap((car) => car.panels), ...burleighStands]
+// The college grounds share this list to reach the walking grid, the
+// landing checks and the colliders without a separate map import.
+export const parkingGuards = [...parkedCars.flatMap((car) => car.panels), ...burleighStands, ...collegeGuards]
