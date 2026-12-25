@@ -178,6 +178,7 @@ export default {
     // Sheds at the ends of the gardens. Their doors look at the houses.
     {
       type: 'shed',
+      wall: 'plank:#6d5641',
       edge: 0,
       homes: [
         ['w1504751971', 'L', { eaves: 2, ridge: 2 }],

@@ -894,7 +894,7 @@ export const homeTypes = {
     eaves: 1.9,
     ridge: 2.4,
     cover: 'felt:#4d4a46',
-    wall: 'plank:#6d5641',
+    wall: 'board:#6d5641',
     trim: '#5b4735',
     gutter: '#5b4735',
     frame: '#5b4735',
