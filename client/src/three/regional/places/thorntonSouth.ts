@@ -171,7 +171,6 @@ const place: Place = {
         paint,
         scale: 1 - (paint % 3) * 0.058,
         height: paint % 2 ? 1.05 : 0.982,
-        panels: [],
       })
       yield
     }

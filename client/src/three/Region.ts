@@ -28,6 +28,8 @@ import { perimeter, paintPerimeter } from './Perimeter'
 import { parkMouth } from './regional/parkStreet'
 import { painters, placeHomes, type Place } from './regional/placePainters'
 import { placeTrees, placeWays } from './regional/places'
+import { collegeGrounds, collegeSpan, collegeTile, collegeWays } from './regional/stEdmundsGrounds'
+import { collegeTrees } from './regional/stEdmundsPlan'
 import { absolute, inSections, rigid, terrain, type Kit } from './kit'
 import { foundationLevel } from './foundations'
 import { camWater, dryGrass } from './terrainMesh'
@@ -53,6 +55,7 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
     a = points[index],
     b = points[index + 1]
   const section = roadSection(f, index, rail)
+  if (collegeWays.has(f.id)) return collegeSpan(k, f, section)
   const { d, half, exit } = section
   const turn = parkMouth(f, index)
   const point = turn
@@ -443,6 +446,7 @@ function chunks() {
         })
         yield
       }
+      if (key === collegeTile) yield* collegeGrounds(k)
       if (c.edges.length || c.fences.length) {
         terrain(k, () => {
           if (c.edges.length) paintPerimeter(k, c.edges, cells)
@@ -479,6 +483,8 @@ export const regionalDistricts = chunks()
 // The OSM extract contains both individual trees and larger wooded areas.
 // Fill in the latter only behind the playable edge. Reuse the road tiles
 // above so that a path running through a wood still has a clear sightline.
+// The surveyed college trees also stand inside the edge. Add them first so
+// that the fill keeps clear of them.
 export function outerWood(i: number, j: number, width: number, measured: Marker[]) {
   const x0 = i * width,
     z0 = j * width
@@ -491,6 +497,10 @@ export function outerWood(i: number, j: number, width: number, measured: Marker[
     )
     if (mapped < 0) measured.push(tree)
     else measured[mapped] = tree
+  }
+  for (const tree of collegeTrees) {
+    const [x, z] = tree.point
+    if (x >= x0 && x < x0 + width && z >= z0 && z < z0 + width) measured.push(tree)
   }
   if (withinCity(x0 + width / 2, z0 + width / 2, width * 0.71)) return
   const nearby = Array.from(cells.values()).filter(

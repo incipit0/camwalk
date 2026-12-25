@@ -191,7 +191,6 @@ const place: Place = {
         paint,
         scale: 1,
         height: 1,
-        panels: [],
       })
     }
   },

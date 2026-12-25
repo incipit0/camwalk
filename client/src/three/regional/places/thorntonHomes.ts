@@ -763,7 +763,6 @@ const place: Place = {
       paint: 4,
       scale: 1,
       height: 1,
-      panels: [],
     })
   },
   homes: Object.fromEntries(

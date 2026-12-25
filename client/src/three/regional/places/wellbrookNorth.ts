@@ -184,7 +184,6 @@ const place: Place = {
       paint: 3,
       scale: 1,
       height: 0.982,
-      panels: [],
     })
     for (const [at, s, r] of lamps) {
       const [x, z] = at(s, r),

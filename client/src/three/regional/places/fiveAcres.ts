@@ -222,7 +222,6 @@ const place: Place = {
         paint: tint,
         scale,
         height,
-        panels: [],
       })
       yield
     }

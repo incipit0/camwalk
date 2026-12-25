@@ -129,7 +129,6 @@ function furniture(k: Kit) {
         paint: first ? 2 : 5,
         scale: 0.97,
         height: 1,
-        panels: [],
       })
     }
 }

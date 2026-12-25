@@ -49,7 +49,7 @@ function templates() {
 }
 let panels: ReturnType<typeof templates> | undefined
 
-export function parkedCar(k: Kit, car: Car) {
+export function parkedCar(k: Kit, car: Omit<Car, 'panels'>) {
   const {
     centre: [x, z],
     yaw,

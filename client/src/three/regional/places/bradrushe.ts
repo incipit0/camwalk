@@ -241,7 +241,6 @@ const place: Place = {
         paint,
         scale: 1 - (paint % 3) * 0.058,
         height: 1,
-        panels: [],
       })
   },
   homes: vergeHomes,

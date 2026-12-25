@@ -569,7 +569,6 @@ function carPark(k: Kit) {
       paint: [2, 5, 0, 3][i],
       scale: 0.97,
       height: 1,
-      panels: [],
     })
   )
   for (const name of ['holly-park', 'holly-entrance', 'holly-bank'])

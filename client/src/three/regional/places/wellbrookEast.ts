@@ -263,7 +263,6 @@ const place: Place = {
         paint,
         scale: 1 - (paint % 3) * 0.05,
         height: 1,
-        panels: [],
       })
     }
   },

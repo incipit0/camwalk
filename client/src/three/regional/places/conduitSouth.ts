@@ -408,7 +408,7 @@ const place: Place = {
       lampColumn(k, x, z, Math.atan2(-0.904, -0.4275), 6, 'metal:#9a9f9f')
     }
     yield
-    parkedCar(k, { ...carOnGravel, way: 'w4195876', segment: 1, panels: [] })
+    parkedCar(k, { ...carOnGravel, way: 'w4195876', segment: 1 })
     yield
     // Tarmac yard behind the Cavendish, with paving below the canopy.
     pave(k, [yard(-29, -0.1), yard(-29, -12.6), yard(16, -12.6), yard(16, -0.2)], -0.034, oldTarmac)
