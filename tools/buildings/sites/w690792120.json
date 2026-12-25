@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Mill Yard",
+      "address": "Mill Yard, Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6938867",
+      "windows": "Mill Road, north side. John Sutton, 21 August 2021: buff brick, two white sashes, an arched timber carriage door under the letters MILL YARD and two slim white dormers with dark cheeks."
+    },
+    {
+      "name": "Mill Yard",
+      "address": "Mill Yard, Mill Road, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s36070/Report%20161213FUL%20-%20305A%20Mill%20Road.pdf",
+      "windows": "Planning report 16/1213/FUL on 305A Mill Road, October 2016, for the pitched front dormers, the flat rear dormer and the wing along the yard."
+    }
+  ],
+  "issues": [
+    "The rear wing is missing from the map. Its outline and heights are read from the height survey of 11 December 2019 and its windows are an estimate. Walkers stop at it through millVineryEdges.ts.",
+    "The gate leaves, hinges, letter style and the small boxes beside the arch are read from a distant view."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,34 @@
+{
+  "frontages": [
+    {
+      "name": "The Cam Foundry",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5914320",
+      "windows": "Mill Road, north side, east of the mosque. John Sutton, 21 September 2018: pale mottled brick, four stepped volumes, metal verges, dark windows in stone linings, dormers through the eaves and white letters on the canopy. The view of 5 June 2018 shows the west end. https://www.geograph.org.uk/photo/5797608"
+    },
+    {
+      "name": "The Cam Foundry",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6923012",
+      "windows": "N Chadwick, 3 October 2020, from the east: the three glazed strips over the entrance, movement joints, wide ground-floor windows, cycle hoops and grey block paving."
+    },
+    {
+      "name": "The Cam Foundry",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://capturingcambridge.org/mill-road-area/mill-road/the-cam-foundry/",
+      "windows": "31 August 2021, entrance: five frosted panels with a sliding pair, brick upstands at the ends, the steel canopy with tapering brackets and the raised letters."
+    },
+    {
+      "name": "The Cam Foundry",
+      "address": "The Cam Foundry, Mill Road, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s28148/141496FUL%20-%20Report.pdf",
+      "windows": "Planning report 14/1496/FUL, March 2015, for the two blocks and their materials."
+    }
+  ],
+  "issues": [
+    "Front windows were scaled along each wall and are good to about 0.15 m. Roof heights and the sunk middles follow the height survey of 11 December 2019. The roof plant is an estimate.",
+    "No view shows the north side. Its regular windows are an estimate. A low flat annexe at the north-east corner is outside the mapped outline and is left out.",
+    "The etched drawings and lettering on the entrance glass are reduced to a few plain lines."
+  ],
+  "lastVerified": "2026-12-25"
+}

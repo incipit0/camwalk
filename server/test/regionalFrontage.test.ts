@@ -56,3 +56,26 @@ test('Existing regional fronts and non-retail neighbours retain their original t
   assert.equal(streetFrontage(get('w1288738588'), [], shared, noDetail).front, undefined)
   assert.equal(streetFrontage(get('w151554007'), [], shared, noDetail).front, undefined)
 })
+
+test('A plain shop keeps its front off the wall of a model, but not its windows', () => {
+  const shop = get('w143735534'),
+    corner = get('r10326739')
+  const wall = shop.points[2]
+  const nearby = region.roads
+    .filter((f) => f.tags.name === 'Perne Road')
+    .flatMap((f) => f.points.slice(1).map((_, index) => ({ f, index })))
+  for (const row of [
+    [shop, corner],
+    [corner, shop],
+    // A third outline on the same edge.
+    [corner, shop, { ...shop, id: 'w0', points: shop.points.map(([x, z]): Vec2 => [x, z]) }],
+  ]) {
+    const beside = new WeakSet<Vec2>()
+    const between = sharedBuildingWalls(row, (id) => id === corner.id, beside)
+    assert.equal(between.has(wall), row.length > 2)
+    assert.ok(beside.has(wall))
+    assert.ok(corner.points.every((p) => !beside.has(p) && !between.has(p)))
+    assert.notEqual(streetFrontage(shop, nearby, beside, noDetail).front, wall)
+    if (row.length < 3) assert.equal(streetFrontage(shop, nearby, between, noDetail).front, wall)
+  }
+})

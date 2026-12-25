@@ -1,0 +1,24 @@
+{
+  "frontages": [
+    {
+      "name": "Dorothy Garrod Building",
+      "address": "Newnham College, Sidgwick Avenue, Cambridge CB3 9DF",
+      "source": "https://web.archive.org/web/20240625092841/https://newn.cam.ac.uk/newnham-news/newnham-celebrates-the-opening-of-the-dorothy-garrod-building/",
+      "windows": "Walters & Cohen, completed in 2018. Dennis Gilbert’s photographs and the architects’ plans and details show the 8.28 m window module, ribbed panels of brick laid at 45 degrees with every other brick left out at ground level, three stone frames at the entrance and glass pavilions on the roof. https://www.archdaily.com/912335/dorothy-garrod-building-walters-and-cohen-architects John Sutton’s views of 16 October 2018, 3 March 2022 and 29 May 2024 show the avenue, the north-east corner and Newnham Walk. https://www.geograph.org.uk/photo/5942767 https://www.geograph.org.uk/photo/7109777 https://www.geograph.org.uk/photo/7784924"
+    },
+    {
+      "name": "Fawcett Building, court front",
+      "address": "Newnham College, Sidgwick Avenue, Cambridge CB3 9DF",
+      "source": "https://www.british-history.ac.uk/vch/cambs/vol3/pp493-495",
+      "windows": "Scott, Shepherd & Breakwell, 1938. The mapped outline includes most of this older range. Vysotsky’s photograph of 22 July 2014 and one from the new building show red window bays between grey piers, the shaped gable, stone oriel and porch, and white segmental dormers. The ground-floor windows east of the porch are now glazed doors. https://commons.wikimedia.org/wiki/File:Newnham_College,_Cambridge_002.jpg"
+    }
+  ],
+  "issues": [
+    "The mapped outline is about 5 m shorter from east to west than the plan, and its south wing is 6.6 m deep instead of 12.7 m. Whole window modules are fitted to each edge at up to 1.08 of their size. The block above the entrance is wider than in reality for the same reason.",
+    "The entrance has four steps. The surveyed ground rises 0.3 m to the wall and leaves about a metre in front of it, so the model has three. The terrace stays at the level people can walk on.",
+    "The east front appears only in raking views, and the faces towards the small court beside the library were not seen. Their openings, or the lack of them, are estimates. So are the reveals, balcony, rooflights, solar panels, planters, the furniture behind the avenue windows and the flagpole height.",
+    "The subject of the carved frieze above the oriel is not known and the pattern is a placeholder. The college reported an opening event on 30 April 2019 on a page that is now only in the Internet Archive, later than the press coverage of October 2018.",
+    "The court and the garden to the east follow the landscape on the architects’ ground-floor plan, fitted to the mapped outlines. Dennis Gilbert’s photographs on the same page show the slatted seats, café tables, path lights and grey mounds of planting in the court. John Sutton’s views show the stone seats on the avenue on 16 October 2018, the laurel hedge by the car park on 3 March 2022 and, on 11 November 2020, the railings, the gate with its boxed lock, the end of a brick wall, the gravel walk and the clipped hedges from Newnham Walk. Those lengths are measured from the photograph, with the brick courses as a scale. The architects’ plan has the wall about 2.7 m further east. Only its first 1.8 m is in view, and the rest is an estimate. The species, the number and places of seats, tables and lights, the west railings with their open gate, and the cycle stands are estimates. https://www.archdaily.com/912335/dorothy-garrod-building-walters-and-cohen-architects https://www.geograph.org.uk/photo/5942767 https://www.geograph.org.uk/photo/7109777 https://www.geograph.org.uk/photo/6671893",
+    "The gates, railings and brick wall are not mapped. They stop short of every mapped path and do not yet stop movement."
+  ]
+}

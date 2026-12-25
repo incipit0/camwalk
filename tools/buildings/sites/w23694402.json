@@ -1,0 +1,33 @@
+{
+  "frontages": [
+    {
+      "name": "Bright’s Building, river front",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/6958110",
+      "windows": "N Chadwick’s square view of 5 October 2020 shows two gabled bays, two stone oriels, three gabled dormers, leaded lights and the ridge stacks. https://www.geograph.org.uk/photo/5621154 https://www.geograph.org.uk/photo/5106112 https://historicengland.org.uk/listing/the-list/list-entry/1125502"
+    },
+    {
+      "name": "Bright’s Building, end towards the bridge",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:1125502_II_MAGDALENE_COLLEGE,_BRIGHT%27S_BUILDING_Cambridge_20260523_0001.jpg",
+      "windows": "The 23 May 2026 view shows the stone and brick chequer, the carved panel, one two-light window and the pair of panelled stacks above the kitchens."
+    },
+    {
+      "name": "Bright’s Building, Second Court front",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Brights_Building_and_Second_Court_Wall,_Magdalene_College.jpg",
+      "windows": "The December 2018 view shows seven stone dormers, the middle one bowed behind a small balustrade, with the oak doorway and mullioned windows below."
+    },
+    {
+      "name": "College kitchens",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0002.jpg",
+      "windows": "The 14 June 2025 view shows the brick prow, pale band, two tall window groups, timber doors, louvres and climbers. The 16 July 2023 view shows the dark metal roof. https://www.geograph.org.uk/photo/7806593"
+    }
+  ],
+  "issues": [
+    "The mapped outline joins the 1908–9 range and the modern kitchens, whose date is not confirmed. The split between them is inferred from photographs. The 2022 lidar surface suggests that the south-west gable stands one to two metres nearer the bridge than the mapped corner used here. The ridge, kitchens roof and north-east stack follow the lidar surface. The twin south-west stacks are scaled from photographs, ±0.5 m. The arms on the oriels and gable are generic. The kitchens yard side, their architect and the glazed link on Second Court are not verified.",
+    "The court parapet is cut at the seven dormers and closed by a gutter behind it. The gutter levels are estimates.",
+    "The buff brick river wall is a local facing on the mapped shore, ±0.3 m, from views of 2016 to 2020. The sizes and places of the five maples and of the two lamps before the range are estimates. https://www.geograph.org.uk/photo/6958110 https://www.geograph.org.uk/photo/5633827 https://www.geograph.org.uk/photo/5342419"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "36 Jesus Lane",
+      "address": "36 Jesus Lane, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1099938",
+      "windows": "A square view of all three fronts on 14 August 2022 gives the sizes of the sashes, arched doorways, parapet, dormers and stacks. https://commons.wikimedia.org/wiki/File:35-37_Jesus_Lane,_Cambridge.jpg"
+    }
+  ],
+  "issues": [
+    "Sizes are scaled from the width of the mapped outlines. Heights above the pavement can be 0.15 m out.",
+    "The rear elevation is an estimate. The basement area is shown as a dark strip behind the railings, without a real drop.",
+    "The steps and railings have no collision."
+  ]
+}

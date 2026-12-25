@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Walled garden court by the river",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/3853270",
+      "windows": "N Chadwick’s views of 27 October 2013 and 28 October 2018 show the high ends, the curved drop to a lower wall, the pier with its ball finial and the glazed lean-to roofs behind. https://www.geograph.org.uk/photo/6453659 https://www.geograph.org.uk/photo/4344633"
+    }
+  ],
+  "issues": [
+    "Date and present use not verified. The walls are too thin for the 1 m lidar surface, so their heights are estimates. The inside of the court, the garden face and the glazing pattern are estimates. The bamboo stood there in the 2013 and 2015 views and has thinned by 2018."
+  ]
+}

@@ -8,7 +8,7 @@ import { length, yawOf } from '../../client/src/three/streetPlan'
 
 const get = (id: string) => region.buildings.find((b) => b.id === id)!
 test('Only identified schools and university ranges qualify, leaving specialised and historic sites alone', () => {
-  const base = get('w26378099')
+  const base = get('w26378136')
   for (const building of ['college', 'apartments', 'yes', 'church', 'chapel', 'house'])
     assert.equal(institutionPlan({ ...base, tags: { building } }, 16.04, 4), undefined)
   for (const name of [
@@ -63,8 +63,8 @@ test('The Hauser café leaves only the north portion exposed. The Dyson road end
   const screen = detail(dyson, dyson.points[2], dyson.points[3], 3, 12.19, true)
   assert.ok(screen.finishes.has('glass') && screen.finishes.has('metal'))
   assert.equal(screen.thresholds.length, 0)
-  const english = get('w26378099')
-  const terrace = detail(english, english.points[8], english.points[9], 4, 16.04, true)
+  const raised = get('w26378136')
+  const terrace = detail(raised, raised.points[0], raised.points[1], 3, 12.19, true)
   assert.ok(terrace.finishes.has('glass') && !terrace.finishes.has('sash'))
   assert.equal(terrace.thresholds.length, 1)
 })

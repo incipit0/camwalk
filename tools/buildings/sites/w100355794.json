@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "35 Jesus Lane",
+      "address": "35 Jesus Lane, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1099938",
+      "windows": "A square view of all three fronts on 14 August 2022 gives the sizes of the sashes, arched doorways, parapet, dormers and stacks. https://commons.wikimedia.org/wiki/File:35-37_Jesus_Lane,_Cambridge.jpg Alan Murray-Rust’s view of 26 December 2025 shows the blank west gable, its wide stack and the garden wall. https://www.geograph.org.uk/photo/8222020"
+    }
+  ],
+  "issues": [
+    "Sizes are scaled from the width of the mapped outlines. Heights above the pavement can be 0.15 m out.",
+    "The rear elevation is an estimate. The basement area is shown as a dark strip behind the railings, without a real drop.",
+    "The steps and railings have no collision.",
+    "The garden wall is 2.25 m high by estimate and has no collision."
+  ]
+}

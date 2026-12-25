@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "City of Cambridge Bowls Club",
+      "address": "Christ’s Pieces",
+      "source": "https://www.geograph.org.uk/photo/7866477",
+      "windows": "Seen on 28 July 2023 with mint boards, two white sashes, half-glazed double doors and a small tiled block to the north. Geograph 5391540, 17 February 2017, shows six high windows in the link and an older painted sign on the same wall. The pale blue club sign follows the 2023 view."
+    }
+  ],
+  "issues": [
+    "In both views the glazed link crosses the inner corner of the mapped outline. The model keeps to the outline, so the wall with the sign carries the high windows in its second half.",
+    "The two sides towards the toilets have no photograph and stay plain.",
+    "The hooped iron railings on the green are not modelled. The maroon notice cannot be read and carries no wording. The small first and last lines of the blue sign cannot be read either and are left out."
+  ],
+  "lastVerified": "2026-12-25"
+}

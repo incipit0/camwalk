@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Magdalene College Hall",
+      "address": "First Court, Magdalene College, Magdalene Street, Cambridge CB3 0AG",
+      "source": "https://www.british-history.ac.uk/rchme/cambs/pp137-147",
+      "windows": "The survey dates the Hall to 1519. The square-on view from Second Court places the doors, windows, dormers and stacks. The First Court view shows the Hall windows, the arms over the screens door and the Combination Room window. The river view of June 2025 shows the south gable. https://www.geograph.org.uk/photo/5894165 https://commons.wikimedia.org/wiki/File:Magdalene_College_First_Court,_Cambridge,_UK_-_Diliff.jpg https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0001.jpg Two views of 27 December 2018 show the rubble walls, stone doorways, river gateway and planting of Second Court, which this model also draws. https://commons.wikimedia.org/wiki/File:Brights_Building_and_Second_Court_Wall,_Magdalene_College.jpg https://commons.wikimedia.org/wiki/File:Magdalene_Second_Court,_wall_towards_Master%27s_Lodge.jpg"
+    }
+  ],
+  "issues": [
+    "The clock turret is about 6.7 m tall, scaled from the square-on view. The dials show the time in that photograph, not the present time.",
+    "The arms over the screens door are simplified. The lower part of the south gable is hidden by the kitchens and is left plain.",
+    "The two garden walls of Second Court are not in the map data. Their lines join the mapped buildings and lawns. Heights of about 2.8 m and 3.1 m, the door positions, the planting and the gravel width are estimates. The river gateway stands open on the mapped path."
+  ]
+}

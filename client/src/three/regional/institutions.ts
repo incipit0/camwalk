@@ -7,10 +7,6 @@ import type { Kit } from '../kit'
 // roof, level count and street side. Bay spacing, colour and door positions
 // are estimates, including on the individually identified teaching blocks.
 //
-// Faculty of English, brown/pink terracotta and anodised shutters (2004)
-// https://www.english.cam.ac.uk/alumni/newsletter/9westroad4.pdf
-// https://www.alliesandmorrison.com/projects/faculty-of-english
-// https://www.cambridge2000.com/cambridge2000/html/2004/PA0116512.html
 // Raised Faculty and Austin Robinson, post-war Sidgwick teaching ranges
 // https://www.em.admin.cam.ac.uk/what-we-do/developing-our-estate/sidgwick-site/overview
 // Hauser Forum, shaded glazing and double-height café (2011)
@@ -19,8 +15,7 @@ import type { Kit } from '../kit'
 // James Dyson Building, brick and external solar shading (2016)
 // https://www.nicholashare.co.uk/projects/view/james-dyson-building-cambridge
 // https://cdn.nicholashare.co.uk/uploads/downloads/The-James-Dyson-Building-Dyson-Centre-for-Engineering-Design_University-of-Cambridge.pdf
-const campuses = new Map<string, 'english' | 'dyson' | 'forum' | 'cafe' | 'sidgwick'>([
-  ['w26378099', 'english'],
+const campuses = new Map<string, 'dyson' | 'forum' | 'cafe' | 'sidgwick'>([
   ['w419502415', 'dyson'],
   ['w164365620', 'forum'],
   ['w116077923', 'cafe'],
@@ -82,7 +77,6 @@ export function institutionPlan(b: Feature, h: number, floors: number, front?: V
   )
     return
   const wall = {
-    english: '#c49073',
     dyson: 'stock:#efe5d7',
     forum: 'metal:#b6bec0',
     cafe: 'metal:#929b9f',
@@ -185,7 +179,6 @@ export function paintInstitution(
   const { kind, floors } = plan
   const home = kind === 'residence',
     school = kind === 'classroom',
-    terracotta = kind === 'english',
     traditional = home || kind === 'college'
   k.box(0, h - 0.095, 0.044, w, 0.19, 0.21, traditional ? light : bronze)
   if (w < 2.8) return true
@@ -201,7 +194,7 @@ export function paintInstitution(
       k.box(x, 0.62 + (screen * i) / 20, 0.146, span + 0.08, i % 5 ? 0.094 : 0.216, 0.32, bronze)
     return true
   }
-  if (!traditional && !school && !terracotta) {
+  if (!traditional && !school) {
     glazedRange(k, plan, w, h, facade)
     return true
   }
@@ -215,11 +208,9 @@ export function paintInstitution(
   const step = facade && slope ? slope.threshold((door + 0.5) * bay - w / 2) : 0
   for (let i = 0; i < floors; i++) {
     const base = i * pitch,
-      lower = base + (terracotta && !i ? 0.31 : school ? 0.72 : 0.87),
+      lower = base + (school ? 0.72 : 0.87),
       top = base + pitch - (home && i ? 0.93 : 0.62)
     if (school) k.box(0, top + 0.106, 0.048, w, 0.15, 0.156, light)
-    if (terracotta)
-      for (let j = 1; j <= 16; j++) k.box(0, base + (pitch * j) / 17, 0.001, w, 0.014, 0.014, '#956c54')
     for (let j = 0; j < bays; j++) {
       const x = (j + 0.5) * bay - w / 2
       if (facade && i === 0 && j === door) {
@@ -228,29 +219,17 @@ export function paintInstitution(
         )
         continue
       }
-      const width = Math.min(bay - 0.48, home ? 1.32 : school ? 3.48 : terracotta ? bay * 0.65 : 2.04)
+      const width = Math.min(bay - 0.48, home ? 1.32 : school ? 3.48 : 2.04)
       const sill = Math.max(
         lower,
         !i && slope ? slope.sill(x, width) : i === 1 && j === door && step > 0 ? step + 2.78 : 0
       )
       if (slope && top - sill < 0.4) continue
-      if (joinery && !terracotta) plainSash(k, x, (sill + top) / 2, 0.005, width, top - sill)
+      if (joinery) plainSash(k, x, (sill + top) / 2, 0.005, width, top - sill)
       else
-        k.box(
-          x,
-          (sill + top) / 2,
-          0.028,
-          width,
-          top - sill,
-          0.086,
-          home ? 'sash:#f4ecda' : terracotta ? pane : 'lattice:#efe6d0'
-        )
-      k.box(x, sill, 0.057, width + 0.18, 0.116, 0.234, terracotta ? silver : light)
-      if (terracotta) {
-        k.box(x + width * 0.4, (sill + top) / 2, 0.084, width * 0.22, top - sill, 0.116, silver)
-        k.box(x, top, 0.132, width + 0.04, 0.11, 0.34, silver)
-        k.box(x - width * 0.11, sill + 0.44, 0.071, width * 0.78, i ? 0.87 : 0.058, 0.052, silver)
-      } else if (school || ((facade || joinery) && !home)) {
+        k.box(x, (sill + top) / 2, 0.028, width, top - sill, 0.086, home ? 'sash:#f4ecda' : 'lattice:#efe6d0')
+      k.box(x, sill, 0.057, width + 0.18, 0.116, 0.234, light)
+      if (school || ((facade || joinery) && !home)) {
         k.box(x, (sill + top) / 2, 0.066, 0.091, top - sill, 0.098, light)
       } else if (facade) k.box(x, top + 0.07, 0.032, width + 0.22, 0.15, 0.148, 'brick:#c19077')
     }

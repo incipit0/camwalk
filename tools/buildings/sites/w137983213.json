@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Red-framed house",
+      "address": "Northampton Street, Cambridge",
+      "source": "https://cambridge2000.com/cambridge2000/html/2020/P51919032m.html",
+      "windows": "Views from June 2016, May 2020 and July 2020 show two bays of red-framed sashes, a deep door recess, two flat dormers and a tiled mansard. https://www.geograph.org.uk/photo/5224681 https://www.geograph.org.uk/photo/6539411"
+    }
+  ],
+  "issues": [
+    "The house number is not confirmed. It is not named in list entry 1084322, so its date is unknown.",
+    "The eaves and ridge follow the 2019 surface. Window sizes come from photographs, to about 0.1 m. The rear elevation and the small flank windows are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

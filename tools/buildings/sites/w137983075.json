@@ -1,0 +1,28 @@
+{
+  "frontages": [
+    {
+      "name": "Terrace on Northampton Street",
+      "address": "7 to 18 Northampton Street, Cambridge",
+      "source": "https://britishlistedbuildings.co.uk/101084322-7-18-northampton-street-cambridge-castle-ward",
+      "windows": "The list entry records 18th-century tenements with brick below and plastered timber above, board hoods and central stacks. The April 2023 and May 2021 views show turquoise walls, paired doors and small-paned windows. https://www.geograph.org.uk/photo/7513298 https://www.geograph.org.uk/photo/6828559"
+    },
+    {
+      "name": "Lavender house",
+      "address": "7 to 18 Northampton Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5874210",
+      "windows": "The taller plastered house has black frames, a plank door and small rooflights. Its paint follows the views from 2018 and 2023. https://www.geograph.org.uk/photo/7513298"
+    },
+    {
+      "name": "Brown brick house",
+      "address": "7 to 18 Northampton Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5874210",
+      "windows": "The August 2018 view shows four sash bays, a round-headed blue door with a hood mould and a low hipped slate roof beside a walled yard."
+    }
+  ],
+  "issues": [
+    "The survey joins three buildings in one outline. The number of each house is not confirmed, and the list entry may not describe the brick house.",
+    "A parked vehicle hides part of the lavender ground floor in each photograph. Its second window is an estimate, as are all rear elevations.",
+    "The terrace was blue in photographs from 2010 and 2020 and turquoise in 2021 and 2023. The latest dated view was used."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -17,7 +17,8 @@ import { saxCorner } from '../three/life/saxCorner'
 import { city, type Vec2 } from './index'
 import { isCentre, region } from './region'
 import { placeWays } from '../three/regional/places'
-import { riversideWalk } from '../three/regional/roadSection'
+import { footWidth, riversideWalk } from '../three/regional/roadSection'
+import { parkedCars } from '../three/regional/parkingPlan'
 import { navigationGrid } from './navigationGrid'
 import { grantaApproach, landingRoute } from './landingRoute'
 import { coreJunctions, parsonsGate, parsonsPassage } from './coreJunctions'
@@ -42,7 +43,14 @@ import {
   streetClear,
 } from '../three/streetPlan'
 import { regionalDeckHeight } from '../three/regional/bridgeDecks'
+import { openGround } from '../three/regional/estatePlan'
+import { homePaths } from '../three/regional/homePlan'
 import { johnsRails } from '../three/regional/johnsRails'
+import { villageGate } from '../three/regional/castleEndPlan'
+import { gardenGate } from '../three/regional/emmanuelWalls'
+import { chimneyGate, churchGate } from '../three/regional/jesusLaneWalls'
+import { riverDoor } from '../three/regional/magdalenePlan'
+import { screenGate } from '../three/regional/selwynPlan'
 import { stationThresholds } from '../three/stationAccess'
 import { visibleWall, fountain, cafe, chairs, marketFurniture } from '../three/CitySurface'
 import { pembrokeRoute } from '../three/pembrokePlan'
@@ -893,6 +901,18 @@ export function resolveWaypoint(query: string): Waypoint | undefined {
 
 export const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
+// Footways between the garden walls, wings and beds of Hobart Road, Marmora
+// Road and Mill Road. They are open for a walker, but some stretches have less
+// room than the grid asks for.
+const gardenWalks = new Set([
+  'w653141156',
+  'w653141157',
+  'w653216344',
+  'w653216347',
+  'w653216348',
+  'w944575892',
+  'w4196812',
+])
 function grid() {
   const graph = navigationGrid()
   const { stroke } = graph
@@ -953,6 +973,114 @@ function grid() {
     false,
     'fitted'
   )
+  // The Westcott House courts are reached behind All Saints’ Church. The gap
+  // there is about 1.6 m wide and runs at an angle to the grid.
+  stroke(
+    [
+      [371.5, -466.4],
+      [390, -461.4],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The way between the Pepys Library and the end of the garden wall.
+  stroke(
+    [
+      [-58.8, -755.6],
+      [-58.1, -757.6],
+      [-56.8, -759.4],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The yards between Mawson Road and Tenison Road have two ways in: the alley
+  // beside the hall at 2A Tenison Road, and a gap of about 1.2 m between two
+  // garages on Felton Street.
+  stroke(
+    [
+      [1310.4, 443.4],
+      [1308, 443.2],
+      [1307.2, 442.6],
+      [1299.3, 438.7],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  stroke(
+    [
+      [1241, 524.4],
+      [1242.5, 523.5],
+      [1244.3, 520.3],
+      [1245.6, 519.2],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The passage behind the tiled bank at the Seeley Library, 1.2 m wide where
+  // it starts beside the podium.
+  stroke(
+    [
+      [-595.7, 216.4],
+      [-596.15, 218.4],
+      [-595.8, 220.9],
+      [-595.2, 222],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // The strip behind the guard rail of its reading room, 2.8 m wide. The only
+  // way in is the western end, 1.4 m wide.
+  stroke(
+    [
+      [-614.5, 265.2],
+      [-614.1, 264.3],
+      [-611, 264.6],
+      [-599.8, 263.4],
+      [-585.5, 245.5],
+      [-586.6, 234.6],
+    ],
+    1,
+    false,
+    'fitted'
+  )
+  // Gates that stand open, also at an angle: the way to the river at Magdalene,
+  // its village, the Chimney at Jesus, the churchyard of All Saints, the
+  // garden behind Emmanuel and the screen at Selwyn, just 1.24 m wide.
+  const gates = [riverDoor, villageGate, chimneyGate, churchGate, gardenGate, screenGate]
+  for (const [[x, z], [u, v]] of gates) {
+    const t = 1.6 / Math.hypot(u - x, v - z)
+    stroke(
+      [-t, t].map((s): Vec2 => [(x + u) / 2 - s * (v - z), (z + v) / 2 + s * (u - x)]),
+      1,
+      false,
+      'fitted'
+    )
+  }
+  // The stairs and bridges of the Lichfield Road flats are less than 3 m wide,
+  // and so are the passages between the homes.
+  for (const { walks } of openGround.values()) for (const walk of walks) stroke(walk, 1, false, 'fitted')
+  // The footway between a parked car and the garden walls is not two cells wide.
+  for (const { way, segment, centre } of parkedCars) {
+    const f = region.roads.find((road) => road.id === way)!
+    const [a, b] = [f.points[segment], f.points[segment + 1]]
+    const d = distance(a, b)
+    const [u, v] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+    const offset = (centre[1] - a[1]) * u - (centre[0] - a[0]) * v
+    const aside = Math.sign(offset) * (roadWidth(f) / 2 + footWidth(f) / 2) - offset
+    const beside = (along: number): Vec2 => [
+      centre[0] + along * u - aside * v,
+      centre[1] + along * v + aside * u,
+    ]
+    stroke([beside(-4), beside(4)], 0.7, false, 'fitted')
+  }
+  // Garden gates are a metre wide, less than one cell of the grid.
+  for (const path of homePaths) stroke(path, 1, false, 'fitted')
+  for (const f of region.roads) if (gardenWalks.has(f.id)) stroke(f.points, 1, false, 'fitted')
   stroke(pembrokeRoute, 1.3)
   stroke(parsonsPassage, 1, false, true)
   stroke(parsonsGate, 0.85, true)
@@ -1130,6 +1258,9 @@ export function publicApproach(pos: Vec2): Vec2 {
 export function snapDestination(pos: Vec2): Vec2 | undefined {
   return (cache ??= grid()).nearestGround(publicApproach(pos))
 }
+
+/** Whether a spot lies in a yard without a way out to the streets. */
+export const enclosedGround = (pos: Vec2) => (cache ??= grid()).enclosed(pos)
 
 export function walkingRoute(start: Vec2, end: Vec2, fromY?: number, toY?: number): Vec2[] {
   return landingRoute((cache ??= grid()).route, start, publicApproach(end), fromY, toY)

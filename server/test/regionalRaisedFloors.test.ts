@@ -218,3 +218,45 @@ test('The passage below the Mott Building link is open, with the link as its cei
     }
     assert.ok(overhead[0].low > walkHeight(-1748.5, -553.5) + 3)
   }))
+
+test('A route between two benches of the piazza leaves room on both sides', () => {
+  // The steps of the map grid pass closest to a bench on the way to this spot.
+  const end = toMap([-7.5, 7.5])
+  for (const start of [
+    [-44, 14],
+    [-20, 14],
+    [-2, 14],
+  ] as UV[]) {
+    const route = walkingRoute(toMap(start), end, piazza.level, piazza.level)
+    assert.ok(route.length > 2, start + ' has no route')
+    for (const [i, q] of route.entries()) {
+      if (i < 2) continue
+      const p = route[i - 1],
+        n = Math.ceil(distance(p, q) / 0.05)
+      for (let j = 0; j <= n; j++) {
+        const [x, z] = [0, 1].map((k) => p[k] + ((q[k] - p[k]) * j) / n)
+        assert.ok(streetClear(x, z, 0.4, false, piazza.level), `${start} brushes a bench at ${x}, ${z}`)
+      }
+    }
+  }
+})
+
+test('The laboratory beside the piazza stops the camera above the ground floor', async (t) => {
+  await RAPIER.init()
+  const world = new RAPIER.World({ x: 0, y: -20, z: 0 })
+  t.after(() => world.free())
+  cityCollision().attach(world, RAPIER)
+  world.step()
+  for (const [u, v] of [
+    [-44, 14],
+    [-30, 14],
+    [-15, 13],
+  ] as UV[]) {
+    const [x, z] = toMap([u, v]),
+      [a, b] = toMap([u, v + 1])
+    for (const up of [1.7, 5]) {
+      const ray = new RAPIER.Ray({ x, y: piazza.level + up, z }, { x: a - x, y: 0, z: b - z })
+      assert.ok(world.castRay(ray, 10, true), `${up} m above the deck at ${u}, ${v}`)
+    }
+  }
+})

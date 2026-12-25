@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "32 Jesus Lane",
+      "address": "32 Jesus Lane, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:32_Jesus_Lane,_Cambridge.jpg",
+      "windows": "Smb1001’s 2022 view fixes the five bays, red dressings, doorcase, cornice, dormers and end stacks. N Chadwick’s 2013 view shows the west wall above No. 31. https://www.geograph.org.uk/photo/3901981 Another of his views shows the parapet, dormers and both chimneys from the west. https://www.geograph.org.uk/photo/3803777 The college wall, its two gates and the Chimney are drawn with this house from the views of 12 February 2026, 26 December 2025, 28 July 2023, 24 February 2015 and 24 May 2014. https://www.geograph.org.uk/photo/8250875 https://www.geograph.org.uk/photo/8222012 https://www.geograph.org.uk/photo/7906505 https://www.geograph.org.uk/photo/4360427 https://www.geograph.org.uk/photo/4027707 https://historicengland.org.uk/listing/the-list/list-entry/1331854"
+    }
+  ],
+  "issues": [
+    "The parapet, dormers and front chimneys are fitted to those views and to three of No. 31 together. They fit a front about 0.6 m wider than the mapped one, so heights keep the scale of the model and the ridge stands about 0.5 m above the Environment Agency surface. How far back the west flue wall runs is approximate. The garden front, the rear east stack and the plain east wall behind the trees are estimates.",
+    "The brick wall and plank door east of the house, the Fellows’ Garden and Master’s Garden walls, the Chimney gate and passage and the service entrance follow the mapped garden edges. Heights are read from photographs with each gate pier taken as 1.2 m wide. None has collision. The spans are listed in jesusLaneWalls.ts.",
+    "The map sets this house about 2 m behind the garden edge, so the wall turns forward beside it. The opening between the two gate grilles is widened to 1.76 m to clear the mapped path. The wall beyond Manor Street, the drive gates and the plants over the Chimney are estimates.",
+    "The scrolled ironwork and the painted arms are simplified. Tenants are not named."
+  ]
+}
