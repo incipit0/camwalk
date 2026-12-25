@@ -1,0 +1,26 @@
+{
+  "frontages": [
+    {
+      "name": "Earl of Beaconsfield, Mill Road front",
+      "address": "133 Mill Road, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/7639977",
+      "windows": "Photograph of 3 March 2023. White-painted brick below a black fascia with gold letters, red-brown brick above, leaded casements in dark frames, a white dormer and a steep brown tiled roof with ribbed stacks."
+    },
+    {
+      "name": "Earl of Beaconsfield, corner and Great Eastern Street",
+      "source": "https://www.geograph.org.uk/photo/7872628",
+      "windows": "Photograph of 28 July 2023. Painted half-figure of Disraeli on a black bracket over the number board, blank brick on the corner, paired doors and small casements on the side street."
+    },
+    {
+      "name": "Earl of Beaconsfield, roof and stacks",
+      "source": "https://www.geograph.org.uk/photo/4701857",
+      "windows": "Photograph of 15 October 2015. Hipped roof cut across the corner, one dormer to each street and two tall stacks with ribs."
+    }
+  ],
+  "issues": [
+    "Eaves, ridge and roof slope come from 1 m lidar. Heights of openings, dormers and stack tops are estimated from photographs.",
+    "No photograph shows the yard, the north lean-to or the rear at close range. Their form follows the mapped outline and lidar.",
+    "The date of the present building is not recorded here."
+  ],
+  "lastVerified": "2026-12-25"
+}
