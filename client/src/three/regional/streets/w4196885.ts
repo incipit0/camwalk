@@ -1,114 +1,453 @@
 import type { StreetStudy } from '../streetStudies'
 
-// Langham Road, Coleridge. Hipped semis of the 1930s with tall canted bays.
+// Langham Road, Coleridge. Hipped semis of the 1930s with tall canted bays,
+// and two pairs with a gablet over each bay.
 //
-// Roofs, hipped or rebuilt ends and rear wings come from the Environment
-// Agency 1 m height survey of 2022. Finishes follow
-// https://www.geograph.org.uk/photo/5302634 (2017) and photos 4739155 (2015),
-// 6936049 (2021) and 7470022 (2023). Fronts out of those views use the
-// common finish and stay estimates. Gardens vary by house without a record.
+// Measured: roofs, hipped or rebuilt ends and rear wings, from the Environment
+// Agency 1 m height survey of 2022.
+// Seen: finishes, bays, loft conversions and gardens, from
+// https://www.geograph.org.uk/photo/4759073 (December 2015, south side),
+// https://www.geograph.org.uk/photo/5302634 (March 2017, north side),
+// https://www.geograph.org.uk/photo/6741957 (January 2021, west end) and
+// https://www.geograph.org.uk/photo/7518209 (June 2023, west end).
+// The houses in the 2015 view were matched by their chimneys.
+// Estimated: door colours, rear windows and some gardens. The fronts named
+// `common` below are in none of the views and keep the usual finish.
 const white = 'render:#e9e7de'
-const drop = [5.1, 6.4, 'hip'] as const
+const cream = 'render:#d6d3bd'
+const greyTiles = 'plain:#5f5a57'
+const mossy = 'plain:#484133'
+const darkGutter = '#2b2c2c'
+// Walls of a dormer or a hidden wing without windows.
+const blank = { front: {}, left: {}, right: {}, rear: {} }
+// Rear wings of two storeys.
+const two = [5.1, 5.9, 'hip'] as const
+const high = [5.1, 6.2, 'hip'] as const
 
 export default {
   homes: [
+    // North side, from the west.
     {
       type: 'baySemi',
       edge: 3,
+      depth: 7.2,
+      cover: 'plain:#494138',
+      crest: '#5a463c',
+      stackWall: 'gault:#ab9e7a',
       homes: [
-        ['w172927401', 'R'],
-        ['w172788373', 'L', { upper: white, sides: white, quoins: 'brick' }],
-        ['w172927404', 'R', { rear: 2.7 }],
-        ['w172788331', 'L', { upper: 'render:#d9cfb8' }],
-        ['w172927394', 'R'],
-        ['w172788329', 'L'],
-        ['w172927400', 'R', { roof: 'gable', loft: ['box'] }],
+        [
+          'w172927401',
+          'R',
+          { garden: 'wall', drive: 'front', add: [{ at: [0.2, 5.7, 7.2, 9], wing: [2.1, 2.7, 'lean'] }] },
+        ],
+        [
+          'w172788373',
+          'L',
+          {
+            wall: white,
+            upper: white,
+            sides: white,
+            quoins: white,
+            bay: { base: white },
+            gutter: darkGutter,
+            garden: 'wall',
+            drive: 'front',
+            add: [{ at: [0.8, 5.6, 7.2, 9], wing: [1.9, 2.4, 'lean'] }],
+          },
+        ],
+        [
+          'w172927404',
+          'R',
+          {
+            garden: 'hedge',
+            drive: 'none',
+            add: [
+              { at: [5.66, 8.3, 2.3, 8.8], wing: 2.6 },
+              { at: [0.6, 5.7, 7.2, 10.8], wing: 2.7 },
+            ],
+          },
+        ],
+        [
+          'w172788331',
+          'L',
+          {
+            garden: 'hedge',
+            drive: 'none',
+            add: [{ at: [0.2, 5.5, 7.2, 9.2], wing: [2.2, 2.8, 'lean'] }],
+          },
+        ],
+        ['w172927394', 'R', { garden: 'hedge', drive: 'none' }],
+        // Common front.
+        [
+          'w172788329',
+          'L',
+          {
+            walls: {
+              rear: {
+                lower: [],
+                upper: [
+                  [0.25, 0.8, 1],
+                  [0.7, 1.3, 2],
+                ],
+              },
+            },
+            add: [
+              { at: [1, 6.2, 7.2, 9], wing: { eaves: 1.9, ridge: 2.3, roof: 'lean', walls: { front: {} } } },
+            ],
+          },
+        ],
+        // Hipped in 2017. The survey shows the later gable and dormer.
+        [
+          'w172927400',
+          'R',
+          {
+            upper: white,
+            roof: 'gable',
+            loft: ['box'],
+            garden: 'hedge',
+            drive: 'none',
+            add: [{ at: [0.6, 7.2, 7.2, 11.9], wing: 3.3 }],
+          },
+        ],
         [
           'w172788332',
           'L',
           {
             edge: 5,
             upper: white,
+            gutter: darkGutter,
+            garden: 'hedge',
+            drive: 'none',
             rear: [
-              [2.4, [...drop]],
-              [9, 2.7],
+              [2.1, [2.1, 2.9, 'lean']],
+              [9, 2.9],
+            ],
+            add: [{ at: [-0.08, 3.4, 7.2, 9.35], wing: [...high] }],
+          },
+        ],
+        [
+          'w172927407',
+          'R',
+          {
+            upper: white,
+            gutter: darkGutter,
+            garden: 'hedge',
+            drive: 'none',
+            rear: [2, 2.8, 'lean'],
+            add: [{ at: [5.91, 7.5, 2, 8], wing: [2.3, 3, 'lean'] }],
+          },
+        ],
+        ['w172788330', 'L', { rear: 2.7, garden: 'open', drive: 'front', paving: 'gravel' }],
+        ['w172927395', 'R', { rear: 2.7, garden: 'open', drive: 'front', paving: 'gravel', bins: true }],
+        [
+          'w172788371',
+          'L',
+          {
+            depth: 8.05,
+            trim: '#5f8266',
+            gutter: '#35443a',
+            porch: 'lean',
+            hood: 'plain:#5b463c',
+            paint: '#5a2e26',
+            garden: 'wall',
+            drive: 'none',
+            add: [{ at: [2.6, 5.8, 8.05, 10.2], wing: 2.6 }],
+          },
+        ],
+        [
+          'w172927396',
+          'R',
+          {
+            depth: 8.05,
+            cover: mossy,
+            upper: white,
+            garden: 'wall',
+            drive: 'front',
+            paving: 'concrete',
+            add: [
+              { at: [3.4, 5.95, 8.05, 10], wing: [5.1, 5.8, 'hip'] },
+              { at: [0, 3.4, 8.05, 10.2], wing: 2.6 },
             ],
           },
         ],
-        ['w172927407', 'R', { upper: white }],
-        ['w172788330', 'L', { rear: 2.7 }],
-        ['w172927395', 'R', { rear: 2.7 }],
-        ['w172788371', 'L', { porch: 'lean', hood: 'plain:#5b463c', trim: '#6f9470' }],
-        ['w172927396', 'R', { upper: white }],
-        ['w172788360', 'L'],
-        ['w172927406', 'R', { rear: 2.8 }],
-        ['w172788339', 'L'],
+        // Common fronts from here to the east end. Their hedges are in the 2015 view.
+        ['w172788360', 'L', { rear: [2.2, 2.8, 'lean'], garden: 'hedge' }],
+        ['w172927406', 'R', { rear: 2.8, garden: 'hedge', add: [{ at: [0.3, 5.6, 8.15, 10.2], wing: 2.8 }] }],
+        [
+          'w172788339',
+          'L',
+          {
+            rear: 2.7,
+            garden: 'hedge',
+            add: [
+              { at: [-0.05, 2.5, 7.2, 9.2], wing: [5.1, 5.8, 'hip'] },
+              { at: [2.5, 6.2, 7.85, 9], wing: 2.7 },
+            ],
+          },
+        ],
       ],
     },
     {
       type: 'gabletSemi',
       edge: 3,
       ridge: 7.9,
-      depth: 7,
+      depth: 8.5,
+      cover: 'plain:#494138',
+      crest: '#5a463c',
+      stackWall: 'gault:#ab9e7a',
+      garden: 'hedge',
+      drive: 'none',
       homes: [
-        ['w172788383', 'L', { edge: 5, bay: { apron: 'tile:#5b4238' }, rear: [...drop] }],
+        ['w172788383', 'L', { edge: 5, bay: { apron: white }, frame: '#4d352c', rear: [5.1, 6, 'hip'] }],
         [
           'w172927402',
           'R',
           {
+            upper: white,
+            bay: { gable: white },
             roof: 'gable',
-            cover: 'plain:#80493b',
+            cover: 'plain:#653630',
+            crest: '#653630',
             loft: ['box'],
-            rear: [
-              [1.6, [...drop]],
-              [9, 3.2],
-            ],
+            rear: 3.4,
+            add: [{ at: [3, 6.75, 8.5, 9.4], wing: [...two] }],
           },
         ],
       ],
     },
+    // South side, from the west.
     {
       type: 'baySemi',
       edge: 1,
+      depth: 7.2,
+      cover: 'plain:#494138',
+      crest: '#5a463c',
+      stackWall: 'gault:#ab9e7a',
       homes: [
-        ['w172788351', 'R', { upper: white, rear: 3 }],
-        ['w172928894', 'L', { upper: white, rear: 3.6 }],
+        [
+          'w172788351',
+          'R',
+          { upper: white, sides: white, gutter: darkGutter, rear: 3, garden: 'fence', drive: 'none' },
+        ],
+        [
+          'w172928894',
+          'L',
+          {
+            upper: white,
+            gutter: darkGutter,
+            garden: 'open',
+            drive: 'side',
+            rear: { eaves: 2.7, ridge: 3.8, roof: 'lean', cover: 'concrete' },
+            add: [{ at: [-0.08, 2.6, 7.2, 9], wing: [...high] }],
+          },
+        ],
         [
           'w172788372',
           'R',
           {
             roof: 'gable',
-            cover: 'plain:#5f5a57',
-            sides: 'render:#dcd8cc',
-            upper: white,
+            cover: greyTiles,
+            wall: 'render:#d3cfc0',
+            upper: 'render:#d3cfc0',
+            sides: 'render:#d3cfc0',
+            quoins: 'render:#d3cfc0',
+            bay: { base: 'render:#d3cfc0' },
+            gutter: darkGutter,
             loft: ['box', 'light'],
+            rear: 3.2,
+            add: [
+              { at: [2.9, 7, 7.2, 10.9], wing: [5, 6, 'hip'] },
+              { at: [0, 7, 9.6, 12.9], wing: 3.1 },
+              { at: [5.36, 7, 3, 7.2], wing: 2.6 },
+            ],
           },
         ],
-        ['w172928896', 'L', { cover: 'plain:#5f5a57', upper: 'render:#ddd8ca', rear: 2.7 }],
-        ['w172788370', 'R', { rear: 2.7 }],
-        ['w172928887', 'L', { rear: 2.7 }],
-        ['w172788325', 'R'],
-        ['w172928914', 'L', { roof: 'gable', loft: ['box'] }],
-        ['w172788384', 'R'],
-        ['w172928885', 'L'],
-        ['w172788381', 'R'],
-        ['w172928883', 'L', { upper: 'render:#e4d8b8', sides: 'render:#e4d8b8', cover: 'plain:#7d4b39' }],
-        ['w172788326', 'R', { bay: { apron: 'tile:#4e5358' } }],
-        ['w172928901', 'L', { bay: { apron: white } }],
-        ['w172788357', 'R', { upper: white }],
-        ['w172928905', 'L', { loft: ['box'] }],
-        ['w172788378', 'R', { edge: 3, rear: [...drop] }],
-        ['w172928902', 'L'],
+        [
+          'w172928896',
+          'L',
+          { cover: greyTiles, upper: 'render:#e2dfd2', gutter: darkGutter, loft: ['light'], rear: 2.7 },
+        ],
+        ['w172788370', 'R', { garden: 'hedge', rear: [2, 2.7, 'lean'] }],
+        [
+          'w172928887',
+          'L',
+          {
+            upper: cream,
+            sides: cream,
+            cover: 'plain:#6b4a3b',
+            garden: 'hedge',
+            bins: true,
+            rear: [2, 2.7, 'lean'],
+            add: [{ at: [2.4, 5.6, 8.8, 11.2], wing: 2.7 }],
+          },
+        ],
+        [
+          'w172788384',
+          'R',
+          {
+            bay: { apron: 'tile:#4a4d50' },
+            rear: 2.8,
+            add: [{ at: [3.6, 6.55, 7.2, 10.9], wing: [...two] }],
+          },
+        ],
+        [
+          'w172928885',
+          'L',
+          {
+            bay: { apron: white },
+            rear: 2.3,
+            add: [{ at: [-0.08, 3.7, 7.2, 10.9], wing: [...high] }],
+          },
+        ],
+        [
+          'w172788381',
+          'R',
+          {
+            depth: 7.7,
+            upper: white,
+            rear: { eaves: 3.2, walls: { rear: { lower: [[0.73, 1.7, 2]] } } },
+            add: [{ at: [3.2, 5.95, 7.7, 11], wing: [...high] }],
+          },
+        ],
+        [
+          'w172928883',
+          'L',
+          {
+            depth: 7.7,
+            walls: {
+              rear: {
+                lower: [],
+                upper: [
+                  [0.25, 0.8, 1],
+                  [0.7, 1.3, 2],
+                ],
+              },
+            },
+            add: [{ at: [0, 6.4, 7.8, 11], wing: { eaves: 3.2, walls: { front: {} } } }],
+          },
+        ],
+        [
+          'w172788361',
+          'R',
+          {
+            roof: 'gable',
+            cover: mossy,
+            loft: ['box', 'light'],
+            garden: 'hedge',
+            rear: 3,
+            add: [{ at: [3.6, 6.25, 7.2, 10.2], wing: [...two] }],
+          },
+        ],
+        [
+          'w172928910',
+          'L',
+          {
+            cover: mossy,
+            garden: 'hedge',
+            bins: true,
+            rear: 2.6,
+            add: [{ at: [-0.08, 2.5, 7.2, 10.2], wing: [...two] }],
+          },
+        ],
+        [
+          'w172788326',
+          'R',
+          {
+            depth: 7.5,
+            wall: cream,
+            upper: cream,
+            bay: { base: cream },
+            garden: 'open',
+            drive: 'front',
+            loft: ['light'],
+            add: [
+              { at: [0, 5.2, 7.5, 9], wing: 5.15 },
+              { at: [0, 5.9, 7.5, 12], wing: 3 },
+            ],
+          },
+        ],
+        // Common fronts from here to the east end.
+        [
+          'w172928901',
+          'L',
+          {
+            depth: 7.5,
+            garden: 'open',
+            add: [
+              { at: [0.1, 4.9, 7.5, 10.7], wing: [...high] },
+              { at: [4.9, 5.85, 7.5, 9], wing: 5.15 },
+            ],
+          },
+        ],
+        ['w172788357', 'R', { depth: 7.4, add: [{ at: [0, 5.95, 7.4, 14.9], wing: 2.75 }] }],
+        [
+          'w172928905',
+          'L',
+          {
+            depth: 7.4,
+            loft: ['box'],
+            add: [
+              // Front of the dormer where it rises beside the hip.
+              { at: [0.42, 3.6, 3.8, 4.3], wing: { eaves: 7.7, wall: 'tile:#53565b', walls: blank } },
+              { at: [-0.05, 3.5, 7.4, 10.9], wing: [5, 5.7, 'hip'] },
+              { at: [3.5, 6.05, 7.4, 10.9], wing: 3 },
+              { at: [1.6, 6.05, 10.9, 15.2], wing: 3.1 },
+            ],
+          },
+        ],
+        [
+          'w172788378',
+          'R',
+          {
+            edge: 3,
+            depth: 7,
+            garden: 'fence',
+            rear: [5.1, 6.1, 'hip'],
+            add: [{ at: [0, 2.9, 7, 10.3], wing: 2.75 }],
+          },
+        ],
+        ['w172928902', 'L', { depth: 7, add: [{ at: [0.2, 5.4, 7, 10.4], wing: 2.7 }] }],
       ],
     },
     {
       type: 'gabletSemi',
       edge: 1,
       ridge: 7.9,
-      depth: 7,
+      depth: 7.2,
+      cover: 'plain:#494138',
+      crest: '#5a463c',
+      stackWall: 'gault:#ab9e7a',
+      garden: 'hedge',
       homes: [
-        ['w172788361', 'R', { roof: 'gable', loft: ['box'], bay: { apron: 'render:#e6dcc0' } }],
-        ['w172928910', 'L', { bay: { apron: 'render:#e6dcc0' } }],
+        [
+          'w172788325',
+          'R',
+          {
+            bay: { gable: white, apron: cream },
+            rear: [5.1, 6.3, 'hip'],
+            add: [
+              { at: [3.6, 6.9, 8.87, 11.6], wing: [5, 6, 'hip'] },
+              { at: [0, 3.6, 8.87, 12.8], wing: 3.1 },
+            ],
+          },
+        ],
+        // Large rear dormer over a flat-roofed wing behind the hipped front.
+        [
+          'w172928914',
+          'L',
+          {
+            bay: { gable: white, apron: cream },
+            rear: 3.1,
+            add: [
+              // The dormer starts behind the ridge and runs on over the upper wing,
+              // where its tiles stand just inside the bricks.
+              { at: [0.15, 4, 5.1, 10.4], wing: { eaves: 7.95, wall: 'tile:#494138', walls: blank } },
+              { at: [4, 5.7, 5.1, 7.1], wing: { eaves: 7.95, wall: 'tile:#494138', walls: blank } },
+              { at: [-0.1, 4.1, 7.2, 10.5], wing: 5.15 },
+              { at: [0, 6.1, 8.9, 13], wing: 3.1 },
+            ],
+          },
+        ],
       ],
     },
   ],
