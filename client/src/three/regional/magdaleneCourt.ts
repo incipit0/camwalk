@@ -163,15 +163,7 @@ function sweep(k: Kit, lines: Vec2[][], z: number[], tint: string, radial = fals
             [b, depth],
             [b, 0],
           ]
-      sheet(
-        k,
-        [...p[i - 1], z[j - 1]],
-        [...q[i - 1], z[j]],
-        [...q[i], z[j]],
-        [...p[i], z[j - 1]],
-        tint,
-        uv
-      )
+      sheet(k, [...p[i - 1], z[j - 1]], [...q[i - 1], z[j]], [...q[i], z[j]], [...p[i], z[j - 1]], tint, uv)
     }
   }
 }
@@ -244,7 +236,14 @@ export function stoneLight(k: Kit, o: Light, brick: string) {
         k.box(s * (w / 2 + j + 0.05), stone * (i + 0.27), -0.055, 0.11, stone * 0.53, 0.134, tone)
     if (o.fall) {
       const r = w / 2 + j
-      sheet(k, [-r, -o.fall, 0.03], [r, -o.fall, 0.03], [w / 2, 0.03, reveal], [-w / 2, 0.03, reveal], 'portland:#e6dccd')
+      sheet(
+        k,
+        [-r, -o.fall, 0.03],
+        [r, -o.fall, 0.03],
+        [w / 2, 0.03, reveal],
+        [-w / 2, 0.03, reveal],
+        'portland:#e6dccd'
+      )
       k.box(0, 0.03 - o.fall, -0.03, 2 * r + 0.04, 0.08, 0.15, 'portland:#e6dccd')
     } else {
       k.box(0, -0.066, -0.089, w + 2 * j + 0.03, 0.13, 0.32, tone)
@@ -253,8 +252,7 @@ export function stoneLight(k: Kit, o: Light, brick: string) {
 
     const mullion = o.plain ? 0.07 : 0.1
     const clear = (w - (lights - 1) * mullion) / lights
-    const roofline = (u: number) =>
-      arch ? h - arch.rise + arch.rise * headAt(u / (w / 2), arch.crown) : h
+    const roofline = (u: number) => (arch ? h - arch.rise + arch.rise * headAt(u / (w / 2), arch.crown) : h)
     const bar = reveal + 0.075
     k.box(0, h / 2, reveal - 0.045, w, h, 0.03, o.ground ?? pane)
     for (let i = 1; i < lights; i++) {
@@ -288,8 +286,10 @@ export function stoneLight(k: Kit, o: Light, brick: string) {
             spring + (rise + g) * Math.pow(headAt(t, 0.5), 1.35) + g * 0.3,
             bar,
           ]
-          for (let q = -n; q < n; q++) sheet(k, at(q / n, 0), at((q + 1) / n, 0), at((q + 1) / n, 0.075), at(q / n, 0.075), tone)
-          for (const s of sides) k.ball(u + s * clear * 0.3, spring + rise * 0.3, bar - 0.02, 0.05, 0.05, 0.03, tone)
+          for (let q = -n; q < n; q++)
+            sheet(k, at(q / n, 0), at((q + 1) / n, 0), at((q + 1) / n, 0.075), at(q / n, 0.075), tone)
+          for (const s of sides)
+            k.ball(u + s * clear * 0.3, spring + rise * 0.3, bar - 0.02, 0.05, 0.05, 0.03, tone)
           const crown = roofline(u)
           k.box(u, (spring + rise + crown) / 2, bar - 0.03, 0.055, crown - spring - rise, 0.09, tone)
           foot = crown
@@ -341,7 +341,15 @@ export function stoneLight(k: Kit, o: Light, brick: string) {
 }
 
 /** Cut the openings, lay the brickwork, then fit the stone and leading. */
-export function windowWall(k: Kit, w: number, base: number, top: Vec2[], tint: string, set: Light[], more: Hole[] = []) {
+export function windowWall(
+  k: Kit,
+  w: number,
+  base: number,
+  top: Vec2[],
+  tint: string,
+  set: Light[],
+  more: Hole[] = []
+) {
   wall(k, w, base, top, tint, [...set.map(hole), ...more])
   for (const o of set) stoneLight(k, o, tint)
 }
@@ -382,7 +390,15 @@ export function quoins(k: Kit, x: number, side: number, base: number, top: numbe
     h = (top - base) / n
   for (let i = 0; i < n; i++) {
     const w = i % 2 ? 0.27 : 0.46
-    k.box(x + (side * w) / 2, base + h * (i + 0.5), out - 0.06, w, h - 0.012, 0.12, i % 3 ? dress : 'portland:#cfc0ab')
+    k.box(
+      x + (side * w) / 2,
+      base + h * (i + 0.5),
+      out - 0.06,
+      w,
+      h - 0.012,
+      0.12,
+      i % 3 ? dress : 'portland:#cfc0ab'
+    )
   }
 }
 
@@ -420,7 +436,7 @@ export function pitch(k: Kit, points: Point[], tint: string, lap = 0.14) {
   for (let i = 2; i < ring.length; i++) k.tri(ring[0], ring[i - 1], ring[i], tint, [uv[0], uv[i - 1], uv[i]])
 }
 
-export const ridge = (k: Kit, a: Point, b: Point, tint = '#9a6a52') => k.rod(...a, ...b, 0.1, tint, 6)
+export const ridge = (k: Kit, a: Point, b: Point, tint = '#7d5748') => k.rod(...a, ...b, 0.1, tint, 6)
 
 // The small stone cornice and pale gutter of the court ranges.
 export function cornice(k: Kit, y: number, from: number, to: number, gutter = '#cfc9ba') {
@@ -507,7 +523,17 @@ export function shafted(
   k: Kit,
   x: number,
   z: number,
-  { foot, base, top, count = 3, r = 0.36, tint = fired, body = tint, depth = 0.98, front = 0.12 }: {
+  {
+    foot,
+    base,
+    top,
+    count = 3,
+    r = 0.36,
+    tint = fired,
+    body = tint,
+    depth = 0.98,
+    front = 0.12,
+  }: {
     foot: number
     base: number
     top: number
@@ -528,7 +554,8 @@ export function shafted(
     const half = w / 2 - 0.1
     const y = base + 0.05
     k.box(0, base, front - depth / 2, w + 0.09, 0.1, depth + 0.09, weathered)
-    for (const s of sides) k.box(s * (half - 0.06), y + 0.09, front - depth / 2, 0.3, 0.06, depth - 0.05, weathered, 0, 0, -s * 0.7)
+    for (const s of sides)
+      k.box(s * (half - 0.06), y + 0.09, front - depth / 2, 0.3, 0.06, depth - 0.05, weathered, 0, 0, -s * 0.7)
     k.box(0, y + 0.1, front - 0.1, w - 0.16, 0.06, 0.29, weathered, 0.7)
     k.box(0, y + 0.05, front - depth / 2, w - 0.26, 0.16, depth - 0.26, tint)
     for (let i = 0; i < count; i++) shaft(k, (i - (count - 1) / 2) * spacing, z, base + 0.12, top, r, tint)
@@ -536,11 +563,24 @@ export function shafted(
 }
 
 // Four walls of a pier. The top is covered by its capping.
-export function block(k: Kit, l: number, r: number, back: number, front: number, y: number, v: number, tint: string) {
+export function block(
+  k: Kit,
+  l: number,
+  r: number,
+  back: number,
+  front: number,
+  y: number,
+  v: number,
+  tint: string
+) {
   sheet(k, [l, y, front], [r, y, front], [r, v, front], [l, v, front], tint)
   sheet(k, [r, y, back], [l, y, back], [l, v, back], [r, v, back], tint)
-  k.at(r, 0, front, Math.PI / 2, () => sheet(k, [0, y, 0], [front - back, y, 0], [front - back, v, 0], [0, v, 0], tint))
-  k.at(l, 0, back, -Math.PI / 2, () => sheet(k, [0, y, 0], [front - back, y, 0], [front - back, v, 0], [0, v, 0], tint))
+  k.at(r, 0, front, Math.PI / 2, () =>
+    sheet(k, [0, y, 0], [front - back, y, 0], [front - back, v, 0], [0, v, 0], tint)
+  )
+  k.at(l, 0, back, -Math.PI / 2, () =>
+    sheet(k, [0, y, 0], [front - back, y, 0], [front - back, v, 0], [0, v, 0], tint)
+  )
 }
 
 // The low flat-roofed dormers of all four ranges. The face stands on the
@@ -585,7 +625,12 @@ export function stoneDoor(
   const spring = h - arch.rise
   k.at(x, step, 0, 0, () => {
     const at = (grow: number) => outline(w, 0, h, grow, arch)
-    sweep(k, [at(jamb), at(jamb * 0.62), at(jamb * 0.5), at(jamb * 0.24), at(0)], [0.045, 0.045, -0.03, -0.05, -0.26], dress)
+    sweep(
+      k,
+      [at(jamb), at(jamb * 0.62), at(jamb * 0.5), at(jamb * 0.24), at(0)],
+      [0.045, 0.045, -0.03, -0.05, -0.26],
+      dress
+    )
     const r = w / 2 + jamb,
       outer = at(jamb)
     const top = h + jamb
@@ -608,7 +653,10 @@ export function stoneDoor(
       const pw = (lw - 0.07) / panels
       for (let i = 0; i < panels; i++) {
         const u = c - lw / 2 + 0.035 + pw * (i + 0.5)
-        const high = Math.min(h - 0.1, spring + arch.rise * headAt(Math.min(1, (Math.abs(u) + pw / 2) / (w / 2)), arch.crown) - 0.08)
+        const high = Math.min(
+          h - 0.1,
+          spring + arch.rise * headAt(Math.min(1, (Math.abs(u) + pw / 2) / (w / 2)), arch.crown) - 0.08
+        )
         if (high < 0.5) continue
         const rows = Math.max(2, Math.round(high / 0.72))
         for (let j = 0; j < rows; j++) {
@@ -633,7 +681,12 @@ export function stoneDoor(
       }
     } else if (label === 'arch') {
       const from = (grow: number) => outline(w, spring - 0.12, h, grow, arch)
-      sweep(k, [from(jamb + 0.13), from(jamb + 0.13), from(jamb + 0.05), from(jamb - 0.01)], [0, 0.12, 0.13, 0.046], dress)
+      sweep(
+        k,
+        [from(jamb + 0.13), from(jamb + 0.13), from(jamb + 0.05), from(jamb - 0.01)],
+        [0, 0.12, 0.13, 0.046],
+        dress
+      )
       for (const s of sides) k.box(s * (r + 0.09), spring - 0.16, 0.06, 0.2, 0.1, 0.15, weathered)
     }
   })
@@ -643,15 +696,26 @@ export function doorHole(x: number, step: number, w: number, h: number, base: nu
 }
 
 // Small-paned white sashes, with the upper sash outside the lower one.
-export function boxSash(k: Kit, x: number, sill: number, w: number, h: number, columns: number, rows: number, z = -0.09) {
+export function boxSash(
+  k: Kit,
+  x: number,
+  sill: number,
+  w: number,
+  h: number,
+  columns: number,
+  rows: number,
+  z = -0.09
+) {
   const height = h / 2
   k.at(x, sill, z, 0, () => {
     for (const s of sides) {
       const y = h / 2 + (s * height) / 2,
         face = s > 0 ? 0.02 : -0.02
       k.box(0, y, face - 0.03, w, height, 0.02, pane)
-      for (let i = 1; i < columns; i++) k.box(w * (i / columns - 0.5), y, face - 0.012, 0.022, height, 0.028, white)
-      for (let j = 1; j < rows; j++) k.box(0, y + height * (j / rows - 0.5), face - 0.012, w, 0.022, 0.028, white)
+      for (let i = 1; i < columns; i++)
+        k.box(w * (i / columns - 0.5), y, face - 0.012, 0.022, height, 0.028, white)
+      for (let j = 1; j < rows; j++)
+        k.box(0, y + height * (j / rows - 0.5), face - 0.012, w, 0.022, 0.028, white)
       k.box(s * (w / 2 - 0.035), h / 2, 0.015, 0.09, h + 0.04, 0.1, white)
       k.box(0, h / 2 + s * (h / 2 - 0.03), 0.012, w, 0.08, 0.09, white)
     }
@@ -663,12 +727,20 @@ export function boxSash(k: Kit, x: number, sill: number, w: number, h: number, c
 export function gauged(k: Kit, x: number, y: number, w: number, h: number, tint: string) {
   const z = 0.008,
     cant = 0.12
-  sheet(k, [x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2 + cant, y + h, z], [x - w / 2 - cant, y + h, z], tint, [
-    [0, 0],
-    [0, w],
-    [h, w + cant],
-    [h, -cant],
-  ])
+  sheet(
+    k,
+    [x - w / 2, y, z],
+    [x + w / 2, y, z],
+    [x + w / 2 + cant, y + h, z],
+    [x - w / 2 - cant, y + h, z],
+    tint,
+    [
+      [0, 0],
+      [0, w],
+      [h, w + cant],
+      [h, -cant],
+    ]
+  )
 }
 
 // Painted heraldry kept as low relief: a shield, supporters, mantling, scroll.

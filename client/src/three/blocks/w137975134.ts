@@ -50,7 +50,7 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:First_Court,_Magdalene_College_2024-03-14.jpg
 // https://www.geograph.org.uk/photo/5894169
 const rose = 'stock:#f6d0c3',
-  bank = 'stock:#dcc2ba'
+  bank = 'stock:#cfb5ab'
 const sides = [-1, 1]
 // The survey averages 9.2 m at the eaves. Penrose heightened just the river
 // wall. The street and court walls stay a storey lower under the same ridge.
@@ -62,7 +62,14 @@ function square(x: number, sill: number, w: number, h: number, lights: number, t
   return { x, sill, w, h, lights, hood: 'square', transoms }
 }
 const pair = (x: number, sill: number, h: number) => square(x, sill, 0.94, h, 2)
-const slit = (x: number, sill: number, w: number, h: number): Light => ({ x, sill, w, h, lights: 1, jamb: 0.17 })
+const slit = (x: number, sill: number, w: number, h: number): Light => ({
+  x,
+  sill,
+  w,
+  h,
+  lights: 1,
+  jamb: 0.17,
+})
 
 const upperRow = 4.55
 const streetLights = [
@@ -103,7 +110,14 @@ function gateway(k: Kit, base: number) {
       const corner: Point = [i < n / 2 ? -1.32 : 1.32, 3.52, face]
       k.tri(corner, point(i, 0.09, face), point(i + 1, 0.09, face), field)
       // A narrow chamfer and a deep soffit under the arch.
-      sheet(k, point(i, 0.09, face), point(i, 0, -0.03), point(i + 1, 0, -0.03), point(i + 1, 0.09, face), dress)
+      sheet(
+        k,
+        point(i, 0.09, face),
+        point(i, 0, -0.03),
+        point(i + 1, 0, -0.03),
+        point(i + 1, 0.09, face),
+        dress
+      )
       const a = (i * Math.PI * r) / n,
         b = ((i + 1) * Math.PI * r) / n
       sheet(k, point(i, 0, -0.03), point(i, 0, -0.42), point(i + 1, 0, -0.42), point(i + 1, 0, -0.03), dress, [
@@ -152,7 +166,8 @@ function gateway(k: Kit, base: number) {
     // Linenfold leaves of 1585, thirteen and twelve panels, with a wicket.
     k.box(0, 1.7, -0.45, 2.24, 3.42, 0.08, '#43352a')
     for (const s of sides) {
-      for (const x of [0.06, 0.55, 1.04]) k.box(s * x, spring / 2 + 0.05, -0.39, 0.1, spring - 0.1, 0.06, '#54443a')
+      for (const x of [0.06, 0.55, 1.04])
+        k.box(s * x, spring / 2 + 0.05, -0.39, 0.1, spring - 0.1, 0.06, '#54443a')
       for (const y of [0.17, 0.86, 1.52, 2.17]) k.box(s * 0.55, y, -0.385, 1.08, 0.11, 0.065, '#54443a')
       for (let row = 0; row < 4; row++)
         for (const x of [0.3, 0.8]) {
@@ -209,7 +224,14 @@ function street(k: Kit, w: number, base: number, step: (x: number) => number) {
       r = 0.97
     block(k, -r, r, -1.15, 0.012, eaves - 0.2, 8.75, rose)
     for (const s of sides) {
-      sheet(k, [s < 0 ? -l - 0.75 : r, eaves - 0.2, 0.012], [s < 0 ? -r : l + 0.75, eaves - 0.2, 0.012], s < 0 ? [-r, 8.35, 0.012] : [r, 8.35, 0.012], s < 0 ? [-r, 8.35, 0.012] : [r, 8.35, 0.012], rose)
+      sheet(
+        k,
+        [s < 0 ? -l - 0.75 : r, eaves - 0.2, 0.012],
+        [s < 0 ? -r : l + 0.75, eaves - 0.2, 0.012],
+        s < 0 ? [-r, 8.35, 0.012] : [r, 8.35, 0.012],
+        s < 0 ? [-r, 8.35, 0.012] : [r, 8.35, 0.012],
+        rose
+      )
       k.box(s * (r + 0.42), 7.96, -0.55, 1.24, 0.1, 1.2, weathered, 0, 0, -s * 0.72)
     }
     block(k, -r - 0.05, r + 0.05, -1.2, 0.06, 8.75, 8.86, weathered)
@@ -390,7 +412,8 @@ function riverFront(k: Kit, w: number, base: number, step: (x: number) => number
     from = x + 1.16
   }
   for (const x of stacks) shafted(k, x, -0.38, { foot: base, base: river + 0.25, top: 12.95, body: bank })
-  for (const x of [12.15, 19.6, 25.1, 36.95]) downpipe(k, x, 0.1, river - 0.5, x === 25.1 ? '#5b3b30' : 'metal:#7d939d')
+  for (const x of [12.15, 19.6, 25.1, 36.95])
+    downpipe(k, x, 0.1, river - 0.5, x === 25.1 ? '#5b3b30' : 'metal:#7d939d')
 }
 
 const courtPair = (x: number, sill: number, w = 0.94, h = 1.42) => square(x, sill, w, h, 2)
@@ -445,14 +468,20 @@ function westCourt(k: Kit, w: number, base: number, step: (x: number) => number)
       courtPair(16.9, 5),
       three(20.2, 5, 1.42),
     ],
-    [doorHole(arch, step(arch), 2.36, 3.3, base, 0.3), ...doors.map((x) => doorHole(x, step(x), 0.98, 2.2, base))]
+    [
+      doorHole(arch, step(arch), 2.36, 3.3, base, 0.3),
+      ...doors.map((x) => doorHole(x, step(x), 0.98, 2.2, base)),
+    ]
   )
   plinth(k, w, base, 0.5, court, [
     [arch - 1.5, arch + 1.5],
     [doors[0] - 0.78, doors[0] + 0.78],
     [doors[1] - 0.78, doors[1] + 0.78],
   ])
-  stoneDoor(k, arch, step(arch), 2.36, 3.3, { rise: 0.88, crown: 0.22 }, 'arch', court, { leaves: 2, jamb: 0.3 })
+  stoneDoor(k, arch, step(arch), 2.36, 3.3, { rise: 0.88, crown: 0.22 }, 'arch', court, {
+    leaves: 2,
+    jamb: 0.3,
+  })
   // Lord Braybrooke's arms were added over the court arch in 1852–4.
   arms(k, arch, 4.3, 0.02, 1.05, '#8f3a2f', '#d8b04b')
   for (const s of sides) {
@@ -460,7 +489,9 @@ function westCourt(k: Kit, w: number, base: number, step: (x: number) => number)
     k.cyl(arch + s * 1.95, 2.88, 0.29, 0.1, 0.14, 0.32, '#d8cda8', 6, Math.PI)
     k.cyl(arch + s * 1.95, 3.1, 0.29, 0.03, 0.17, 0.13, iron, 6)
   }
-  stoneDoor(k, doors[0], step(doors[0]), 0.98, 2.2, { rise: 0.38, crown: 0.22 }, 'square', court, { wood: '#33433b' })
+  stoneDoor(k, doors[0], step(doors[0]), 0.98, 2.2, { rise: 0.38, crown: 0.22 }, 'square', court, {
+    wood: '#33433b',
+  })
   stoneDoor(k, doors[1], step(doors[1]), 0.98, 2.2, { rise: 0.42, crown: 0.24 }, 'square', court)
   k.box(doors[1], 3.32, 0.03, 0.3, 0.46, 0.06, '#c9a24a')
   k.box(doors[1], 3.32, 0.065, 0.22, 0.38, 0.03, '#5f3026')
@@ -566,7 +597,16 @@ const model: BuildingDetail = {
         { x: 20.4, sill: 4.6, w: 1.4, h: 1.35, lights: 3, hood: 'square' },
         { x: 19.7, sill: 1.5, w: 1.9, h: 1.5, lights: 4, hood: 'square' },
         { x: 19.8, sill: 8.3, w: 0.9, h: 1, lights: 2 },
-        { x: 18.05, sill: 4.7, w: 0.96, h: 1.4, lights: 2, arch: { rise: 0.45, crown: 0.24 }, hood: 'arch', jamb: 0.24 },
+        {
+          x: 18.05,
+          sill: 4.7,
+          w: 0.96,
+          h: 1.4,
+          lights: 2,
+          arch: { rise: 0.45, crown: 0.24 },
+          hood: 'arch',
+          jamb: 0.24,
+        },
       ])
       coping(k, line.slice(1))
       gableBack(k, line.slice(1), eaves, rose)
@@ -640,7 +680,10 @@ function turret(k: Kit, p: Vec2[], corner: Vec2) {
         front ? [doorHole(w / 2, 0.02, door, 2.05, -0.3, 0.2)] : []
       )
       if (front) {
-        stoneDoor(k, w / 2, 0.02, door, 2.05, { rise: 0.32, crown: 0.24 }, 'none', court, { jamb: 0.2, wood: '#b9b3a4' })
+        stoneDoor(k, w / 2, 0.02, door, 2.05, { rise: 0.32, crown: 0.24 }, 'none', court, {
+          jamb: 0.2,
+          wood: '#b9b3a4',
+        })
         quoins(k, 0, 1, 2.6, high - 0.5)
         quoins(k, w, -1, 2.6, high - 0.5)
         k.box(w / 2, 3.1, 0.03, 0.24, 0.36, 0.06, '#b99a52')

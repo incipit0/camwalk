@@ -54,7 +54,23 @@ function overthrow(k: Kit, w: number) {
     mirrored(k, curve(x - 0.19, base + 0.11, 0.1, -1, -Math.PI / 2))
   }
   // The stepped outline rises to a narrow neck beneath the urn.
-  mirrored(k, [[w / 2 - 0.05, base], [w / 2 - 0.1, base + 0.3], [1.02, base + 0.34], [0.95, base + 0.52], [0.72, base + 0.55], [0.64, base + 0.9], [0.45, base + 0.94], [0.43, base + 1.12], [0.3, base + 1.3], [0.12, base + 1.46], [0.09, base + 1.72]], 0.017)
+  mirrored(
+    k,
+    [
+      [w / 2 - 0.05, base],
+      [w / 2 - 0.1, base + 0.3],
+      [1.02, base + 0.34],
+      [0.95, base + 0.52],
+      [0.72, base + 0.55],
+      [0.64, base + 0.9],
+      [0.45, base + 0.94],
+      [0.43, base + 1.12],
+      [0.3, base + 1.3],
+      [0.12, base + 1.46],
+      [0.09, base + 1.72],
+    ],
+    0.017
+  )
   for (const [x, h, r, s] of [
     [0.86, 0.4, 0.13, -1],
     [0.62, 0.42, 0.17, 1],
@@ -66,7 +82,17 @@ function overthrow(k: Kit, w: number) {
     [1.3, 0.42, 0.12, 1],
   ])
     mirrored(k, curve(x, base + h, r, s, -Math.PI / 2))
-  mirrored(k, [[0, base + 0.05], [0.2, base + 0.22], [0.27, base + 0.5], [0.22, base + 0.72], [0, base + 0.78]], 0.02)
+  mirrored(
+    k,
+    [
+      [0, base + 0.05],
+      [0.2, base + 0.22],
+      [0.27, base + 0.5],
+      [0.22, base + 0.72],
+      [0, base + 0.78],
+    ],
+    0.02
+  )
   k.box(0, base + 0.86, 0.012, 0.13, 0.15, 0.02, gilt)
   for (const x of [0.62, 0.36]) for (const s of sides) k.ball(s * x, base + 0.99, 0, 0.035, 0.05, 0.03, gilt)
   for (const [h, r] of [
@@ -266,7 +292,10 @@ const leafy = (x: number, y: number) =>
 
 // The growth swells away from the wall in soft, overhanging shelves.
 const swell = (x: number, y: number) =>
-  0.2 + 0.1 * Math.sin(x * 2.3 + Math.sin(y * 1.9)) + 0.09 * Math.sin(y * 4.1 + x * 0.8) + 0.05 * Math.sin(x * 5.7 - y * 3)
+  0.2 +
+  0.1 * Math.sin(x * 2.3 + Math.sin(y * 1.9)) +
+  0.09 * Math.sin(y * 4.1 + x * 0.8) +
+  0.05 * Math.sin(x * 5.7 - y * 3)
 
 export function wisteria(k: Kit, base: number) {
   let seed = 7193
