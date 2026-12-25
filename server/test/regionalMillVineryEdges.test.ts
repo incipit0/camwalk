@@ -91,7 +91,7 @@ test('The wall, the trees and the posts of Vinery Road stand behind or beside an
   // The wall and the fence close the front between 62 and 34.
   for (let u = roadside.wall.u[0]; u < roadside.boards[0].u[1]; u += 0.1)
     assert.ok(!streetClear(...toWorld(frame, [u, 4.97]), 0.05), String(u))
-  assert.equal(terracePiers.length, 12)
+  assert.equal(terracePiers.length, 13)
   for (const { plan, at } of terracePiers) {
     assert.ok(!streetClear(...toWorld(plan.frame, at), 0.05))
     for (const [g0, g1] of plan.garden!.gates) assert.ok(at[0] < g0 || at[0] > g1, plan.id)

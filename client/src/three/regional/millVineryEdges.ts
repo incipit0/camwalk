@@ -171,7 +171,7 @@ export const terracePiers: PlanPier[] = ['w968252347', 'w968252345', 'w968252346
     frontRails(plan).flatMap(({ a, b }) =>
       [a, b].flatMap((p, i): PlanPier[] => {
         const gate = plan.garden!.gates.some((g) => Math.abs(g[i ? 0 : 1] - p[0]) < 0.02)
-        const free = !i && p[0] < -0.5
+        const free = i ? p[0] > plan.wide + 0.3 && !gate : p[0] < -0.5
         return gate || free ? [{ plan, at: [p[0] + (i ? -pierHalf : pierHalf), p[1]] }] : []
       })
     )
