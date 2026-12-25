@@ -25,13 +25,18 @@ import { laneApron } from './wesleyCourt'
 // https://commons.wikimedia.org/wiki/File:33-34_Jesus_Lane,_Cambridge.jpg (14 August 2022)
 // https://www.geograph.org.uk/photo/8222019 (26 December 2025, corner stack)
 // https://www.geograph.org.uk/photo/7906510 (28 July 2023)
+// The stack, flues, rail and dormers are fitted to the 2022 and 2025 views
+// together. Both put the front of the shared stack 1.65 m behind the wall.
 const gault = 'stock:#cbcac8',
   rubbed = 'stock:#dad6cc',
   stone = 'portland:#d9d0bb',
   buff = '#c9a883'
 const both = [-1, 1]
 const parapet = 11.1,
-  ridge = 13.55
+  ridge = 13.55,
+  flues = 14.05
+/** The chimney on the party wall, placed from the shared corner of No. 33. */
+export const stack = { x: 0.1, z: -2.43, w: 0.58, d: 1.55, top: 14.5 }
 /** Threshold and basement wall above the common ground of the pair. */
 export const threshold = 0.94,
   reach = 1.32
@@ -77,8 +82,8 @@ function entrance(k: Kit, x: number, n: number) {
   })
   for (const s of both) {
     // Brick reveal, laid over the painted lining of the wall opening.
-    const near: [number, number] = [x + s * 0.7005, 0.002],
-      deep: [number, number] = [x + s * 0.697, -0.14]
+    const near: [number, number] = [x + s * 0.6985, 0.002],
+      deep: [number, number] = [x + s * 0.6985, -0.14]
     const [f, g] = s > 0 ? [near, deep] : [deep, near]
     sheet(
       k,
@@ -195,44 +200,56 @@ export function jesusLanePair(k: Kit, site: Feature, n: 33 | 34) {
       k.box(-w / 2, 10.72, 0.09, 0.26, 0.28, 0.2, iron)
       for (let y = 1.6; y < 10; y += 1.9) k.box(-w / 2, y, 0.07, 0.17, 0.06, 0.13, iron)
     }
-    // Roof rail along the parapet, a wide low dormer and two pitches.
+    // A single roof rail along the parapet, a wide low dormer and two pitches.
+    const rail = parapet + 0.5
     for (let i = east ? 0 : 1; i <= 4; i++)
-      k.box((i / 4 - 0.5) * (w - 0.1), parapet + 0.4, -0.16, 0.03, 0.76, 0.03, iron)
-    for (const y of [0.78, 0.4]) k.box(0, parapet + y, -0.16, w - 0.06, 0.03, 0.03, iron)
+      k.box((i / 4 - 0.5) * (w - 0.1), rail - 0.23, -0.16, 0.03, 0.46, 0.03, iron)
+    k.box(0, rail, -0.16, w - 0.06, 0.03, 0.03, iron)
     const l = -w / 2,
       r = w / 2
-    pitch(k, l, r, [-0.3, 10.55], [-4.4, ridge])
-    pitch(k, l, r, [-8.5, 10.5], [-4.4, ridge])
-    k.box(0, ridge + 0.02, -4.4, w, 0.09, 0.22, 'slate:#6f7072')
-    boxDormer(k, east ? 0.75 : 0.9, -0.95, 2.5, 11, 12.35, 1.95, 3)
+    // The blank end wall stands in front of the slates. Stop them inside it.
+    const eave = east ? l + 0.12 : l
+    pitch(k, eave, r, [-0.3, 10.55], [-4.4, ridge])
+    pitch(k, eave, r, [-8.5, 10.5], [-4.4, ridge])
+    k.box((eave + r) / 2, ridge + 0.02, -4.4, r - eave, 0.09, 0.22, 'slate:#6f7072')
+    boxDormer(k, east ? 0.24 : 0.06, -1.2, 2.9, 11, 12.32, 1.9, 4)
     if (east) {
-      // One long wall of flues on the corner, with pots at both ends.
-      k.box(l + 0.26, 12.55, -4.15, 0.48, 3.4, 5.1, gault)
-      k.box(l + 0.26, 14.16, -4.15, 0.6, 0.1, 5.2, gault)
-      k.box(l + 0.26, 14.28, -4.15, 0.54, 0.14, 5.14, gault)
+      // The rail turns back along the end wall to one long wall of flues,
+      // with pots at both ends.
+      k.box(l + 0.12, rail, -0.88, 0.03, 0.03, 1.44, iron)
+      k.box(l + 0.12, rail - 0.23, -1.2, 0.03, 0.46, 0.03, iron)
+      k.box(l + 0.32, 12.4, -4.15, 0.48, 3.1, 5.1, gault)
+      k.box(l + 0.28, flues - 0.18, -4.15, 0.6, 0.1, 5.2, gault)
+      k.box(l + 0.29, flues - 0.07, -4.15, 0.56, 0.14, 5.14, gault)
       pots(
         k,
-        [1.85, 2.2, 2.55, 2.9].map((z) => [l + 0.26, -z]),
-        14.33,
+        [1.85, 2.2, 2.55, 2.9].map((z) => [l + 0.29, -z]),
+        flues - 0.02,
         buff,
         0.55
       )
       pots(
         k,
-        [5.1, 5.45, 5.8, 6.15, 6.5].map((z) => [l + 0.26, -z]),
-        14.33,
+        [5.1, 5.45, 5.8, 6.15, 6.5].map((z) => [l + 0.29, -z]),
+        flues - 0.02,
         buff,
         0.5
       )
     } else {
-      shaft(k, l, -4.75, 0.95, 2.3, 11, 14.9, gault)
+      // The shared stack stands clear between the two dormers. One course
+      // oversails well below its plain top.
+      const { x, z, w: wide, d, top } = stack
+      k.box(l + x, (11 + top) / 2, z, wide, top - 11, d, gault)
+      k.box(l + x, top - 0.6, z, wide + 0.08, 0.15, d + 0.08, gault)
       pots(
         k,
-        [-3.85, -4.3, -4.75, -5.2, -5.65].map((z) => [l, z]),
-        14.9,
+        [0.55, 0.18, -0.19, -0.56].map((u) => [l + x, z + u]),
+        top - 0.02,
         buff,
-        0.55
+        0.6
       )
+      // The survey also shows a stack behind the ridge, hidden from the lane.
+      shaft(k, l, -6.4, 0.75, 1.5, 11, 14.15, gault)
     }
     area(k, w, door.x, east)
   })
@@ -246,8 +263,8 @@ export function jesusLanePair(k: Kit, site: Feature, n: 33 | 34) {
         [
           [0, 10.55],
           [1.8, 11.7],
-          [1.8, 14.24],
-          [6.9, 14.24],
+          [1.8, flues - 0.1],
+          [6.9, flues - 0.1],
           [6.9, 11.55],
           [7.4, 11.3],
           [w, parapet],

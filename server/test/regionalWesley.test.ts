@@ -11,6 +11,7 @@ import house33 from '../../client/src/three/blocks/w100355792'
 import house34 from '../../client/src/three/blocks/w100355793'
 import rank, { fin } from '../../client/src/three/blocks/w329732237'
 import gutteridge, { gateLeaf } from '../../client/src/three/blocks/w408942229'
+import { brickFace, header } from '../../client/src/three/regional/wesleyCourt'
 import chapel, { tiers } from '../../client/src/three/blocks/w408945080'
 
 type Point = [number, number, number]
@@ -43,10 +44,10 @@ test('The Wesley House and Jesus Lane models stay whole in both scopes with a cl
     [rank, 15, 16.5],
     [gutteridge, 13.5, 14.2],
     [chapel, 12, 15.5],
-    [house31, 13.2, 13.5],
-    [house32, 14.2, 14.6],
-    [house33, 14.7, 15.1],
-    [house34, 14.2, 14.5],
+    [house31, 14.4, 14.8],
+    [house32, 14.4, 14.9],
+    [house33, 14.3, 14.7],
+    [house34, 13.9, 14.2],
   ]
   for (const [model, low, high] of heights) {
     assert.ok(streetClear(model.view[0], model.view[1], 0.45), `${model.name} view`)
@@ -75,6 +76,41 @@ test('Split stone fins keep to the wall line and never fold back through their n
   }
 })
 
+test('Dark bricks at Wesley House cover whole bricks and keep clear of the openings', () => {
+  const k = new Kit('building')
+  const holes = [{ x: 0.4, w: 1.2, sill: 1, head: 2.5, depth: 0.1 }]
+  let count = 0
+  k.tri = (a, b, c, finish) => {
+    if (finish !== header) return
+    count++
+    const xs = [a[0], b[0], c[0]],
+      ys = [a[1], b[1], c[1]]
+    const [l, r, low, high] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    // Headers and stretchers only, one course high.
+    assert.ok(r - l > 0.09 && r - l < 0.29 && high - low < 0.08)
+    assert.ok(l > -4 && r < 4 && low > 0 && high < 6)
+    assert.ok(r < -0.2 || l > 1 || high < 1 || low > 2.5)
+  }
+  brickFace(k, 8, 0, 6, holes)
+  // The photographs count about eight to ten dark bricks a square metre.
+  // The rest are drawn in the milder tone.
+  const density = count / 2 / (48 - 1.8)
+  assert.ok(density > 5 && density < 10, `${density.toFixed(1)} dark bricks a square metre`)
+})
+
+test('Roof slates at 34 Jesus Lane stop inside the blank Malcolm Street gable', () => {
+  const p = site(house34.id).points
+  const [a, b] = [p[1], p[2]]
+  const run = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const slates = parts(house34, 'district').filter((q) => q.finish.startsWith('slate:') && !q.box)
+  assert.ok(slates.length >= 4)
+  for (const q of slates)
+    for (const [x, , z] of q.points) {
+      const along = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / run
+      assert.ok(along > 0.05 && along < run + 0.1, `slates reach ${along.toFixed(3)} m`)
+    }
+})
+
 test('Cut letters stay inside the closed gates', () => {
   const k = new Kit('building')
   let strokes = 0
@@ -98,7 +134,7 @@ test('Sky shows through nine arches in the chimney at 31 Jesus Lane', () => {
   const k = new Kit('building')
   const level: [number, number][] = []
   k.box = (x, y, _z, w, h, _d, finish) => {
-    if (finish === 'stock:#605e5b' && w < 3 && y - h / 2 < 12.8 && y + h / 2 > 12.85)
+    if (finish === 'stock:#605e5b' && w < 3 && y - h / 2 < 14 && y + h / 2 > 14.05)
       level.push([x - w / 2, x + w / 2])
   }
   house31.mass!(k, site(house31.id))

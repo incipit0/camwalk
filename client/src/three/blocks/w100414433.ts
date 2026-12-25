@@ -20,12 +20,20 @@ import type { BuildingDetail } from './types'
 // bays and a door off centre. Historic England 1331854.
 // https://commons.wikimedia.org/wiki/File:32_Jesus_Lane,_Cambridge.jpg (14 August 2022)
 // https://www.geograph.org.uk/photo/3901981 (7 December 2013)
+// https://www.geograph.org.uk/photo/3803777 (6 October 2013, from the west)
+// The parapet, dormers and stacks are fitted to the 2022 view, 3803777 and
+// the views of No. 31 together. Heights keep the scale of this front, about
+// 0.4 m above the Environment Agency surface at the ridge.
 const brown = 'stock:#a18d87',
   red = 'brick:#a59791',
   sootyRed = 'brick:#8d8583',
   cream = '#cfc8b8',
   clay = '#9c523a'
 const both = [-1, 1]
+const coping = 11.2,
+  kerb = 12.55,
+  ridge = 14,
+  flues = 14.6
 export const bays = [-3.59, -1.55, 0.4, 2.38, 4.24]
 
 // Red bricks tooth into the brown wall in blocks of three courses.
@@ -94,13 +102,33 @@ function doorcase(k: Kit, x: number, floor: number) {
   k.box(x, floor + 0.01, 0.06, 1.1, 0.1, 0.34, 'stone:#d5cbb8')
 }
 
+// A long stack two bricks thick. Two courses oversail below three plain ones.
+function flueWall(k: Kit, x: number, front: number, back: number, top: number, wide: number) {
+  const z = (front + back) / 2,
+    d = front - back
+  k.box(x, (10.9 + top) / 2, z, wide, top - 10.9, d, sootyRed)
+  k.box(x, top - 0.31, z, wide + 0.09, 0.15, d + 0.09, 'brick:#7a7373')
+}
+
+// Cream pot carrying a slatted metal cowl.
+function cowl(k: Kit, x: number, z: number, base: number, tall: number) {
+  const cream = '#c4a983'
+  k.cyl(x, base + tall / 2, z, 0.12, 0.15, tall, cream, 8)
+  k.cyl(x, base + tall + 0.02, z, 0.15, 0.15, 0.06, cream, 8)
+  k.cyl(x, base + tall + 0.17, z, 0.09, 0.09, 0.26, '#3a3532', 8)
+  for (let i = 0; i < 4; i++) k.cyl(x, base + tall + 0.08 + i * 0.07, z, 0.14, 0.14, 0.024, cream, 8)
+}
+
 const model: BuildingDetail = {
   id: 'w100414433',
   name: '32 Jesus Lane',
   view: [325, -503.3, 324.2, -515.05, 6],
   mass(k, site) {
     const p = site.points
-    laneApron(k, p[3], p[0])
+    // Run the flags on behind the garden wall, which starts at this corner.
+    const run = Math.hypot(p[0][0] - p[3][0], p[0][1] - p[3][1])
+    const past = (i: 0 | 1) => p[0][i] + (1.6 / run) * (p[0][i] - p[3][i])
+    laneApron(k, p[3], [past(0), past(1)])
     // The garden wall runs on from this corner to Jesus College.
     collegeWalls(k)
     elevation(k, site, p[3], p[0], (w, base, grade) => {
@@ -110,7 +138,7 @@ const model: BuildingDetail = {
         ...bays.map((x) => opening(x, 1.01, 7.98, 9.36, 0.1)),
       ]
       const door = opening(bays[3], 0.98, base, 3, 0.12)
-      masonry(k, w, base, 10.92, brown, [...windows, door], paint)
+      masonry(k, w, base, coping - 0.05, brown, [...windows, door], paint)
       // Every sash had its white blind down when the front was photographed.
       for (const o of windows) {
         houseSash(k, o, { glass: 'glass:#a7aeac', sill: cream })
@@ -143,69 +171,64 @@ const model: BuildingDetail = {
         [10.49, 0.05, 0.44],
       ])
         k.box(0, y, d / 2 - 0.04, w + d * 0.5, h, d, paint)
-      panel(k, 0, 10.72, 0.008, w, 0.4, red)
-      k.box(0, 10.94, -0.12, w + 0.02, 0.07, 0.34, 'brick:#a58a7d')
+      // Eight courses of plain red brick stand above the cornice.
+      panel(k, 0, (10.5 + coping - 0.03) / 2, 0.008, w, coping - 10.53, red)
+      k.box(0, coping, -0.12, w + 0.04, 0.08, 0.36, 'stone:#9b9184')
       const l = -w / 2,
         r = w / 2
       // Steep slates to a kerb, an easy pitch to the ridge, one long fall behind.
-      pitch(k, l, r, [-0.3, 10.8], [-1.05, 12.1])
-      pitch(k, l, r, [-1.05, 12.1], [-4.4, 13.55])
-      pitch(k, l, r, [-9.36, 10.6], [-4.4, 13.55])
-      k.box(0, 12.12, -1.05, w, 0.08, 0.14, 'metal:#8a8d8f')
-      k.box(0, 13.57, -4.4, w, 0.09, 0.24, 'slate:#6f7072')
-      for (const x of [-2.77, 0.16, 2.94]) boxDormer(k, x, -0.42, 1.22, 11.02, 11.98, 1.1, 1)
-      // Both end walls rise into stacks. The west one steps down to a second
-      // group of flues over the lower roof of No. 31.
-      shaft(k, l + 0.33, -1.95, 0.62, 1.2, 10.9, 14.25, sootyRed)
-      shaft(k, l + 0.33, -6, 0.62, 1.2, 10.9, 13.65, sootyRed)
-      shaft(k, r - 0.36, -2.5, 0.66, 1.3, 10.9, 14.4, sootyRed)
-      shaft(k, r - 0.36, -6.4, 0.66, 1.2, 10.9, 13.7, sootyRed)
+      pitch(k, l, r, [-0.3, coping - 0.1], [-1.3, kerb])
+      pitch(k, l, r, [-1.3, kerb], [-4.4, ridge])
+      pitch(k, l, r, [-9.36, 10.6], [-4.4, ridge])
+      k.box(0, kerb + 0.02, -1.3, w, 0.1, 0.16, 'metal:#a9adaf')
+      k.box(0, ridge + 0.02, -4.4, w, 0.09, 0.24, 'slate:#6f7072')
+      for (const x of [-2.73, 0.4, 3.31]) boxDormer(k, x, -0.42, 1.26, coping, 12.24, 1.1, 1)
+      // One level wall of flues runs back along the boundary with No. 31. It
+      // steps out over that roof below a second row of pots.
+      flueWall(k, l + 0.24, -1.6, -6.8, flues, 0.52)
+      flueWall(k, l + 0.08, -5.3, -6.75, flues - 0.02, 0.5)
       pots(
         k,
-        [
-          [l + 0.33, -1.6],
-          [l + 0.33, -1.95],
-          [l + 0.33, -2.3],
-        ],
-        14.25,
+        [-2.3, -3.15].map((z): [number, number] => [l + 0.24, z]),
+        flues - 0.02,
         clay,
-        0.75
+        0.66
       )
+      pots(k, [[l + 0.24, -1.86]], flues - 0.02, clay, 0.95)
+      cowl(k, l + 0.24, -2.72, flues - 0.02, 0.85)
       pots(
         k,
-        [
-          [l + 0.33, -5.65],
-          [l + 0.33, -6],
-          [l + 0.33, -6.35],
-        ],
-        13.65,
+        [-5.55, -6, -6.45].map((z): [number, number] => [l + 0.1, z]),
+        flues - 0.02,
         clay
       )
+      // The east stack is shorter, with four cream pots and one tall cowl.
+      flueWall(k, r - 0.33, -1.6, -4.2, 14.2, 0.56)
+      cowl(k, r - 0.33, -1.88, 14.18, 1.5)
       pots(
         k,
-        [
-          [r - 0.36, -2.1],
-          [r - 0.36, -2.5],
-          [r - 0.36, -2.9],
-        ],
-        14.4,
+        [-2.5, -3.15, -3.8].map((z): [number, number] => [r - 0.33, z]),
+        14.18,
         '#c4a983',
-        0.8
+        0.74
       )
-      k.box(l + 0.33, 12.4, -3.95, 0.5, 2.6, 3, sootyRed)
-      for (const s of both) k.box(s * (w / 2 - 0.2), 11.62, -0.62, 0.38, 1.75, 0.14, 'metal:#777b7c', -0.52)
+      shaft(k, r - 0.36, -6.4, 0.66, 1.2, 10.9, 13.7, sootyRed)
+      for (const s of both) k.box(s * (w / 2 - 0.2), 12.01, -0.68, 0.38, 1.86, 0.16, 'stone:#a39d90', -0.5)
     })
     const profile = (w: number, flip: boolean): [number, number][] => {
       const top: [number, number][] = [
-        [0, 10.94],
-        [0.3, 10.95],
-        [1.05, 12.24],
-        [4.4, 13.7],
+        [0, coping],
+        [0.3, coping + 0.01],
+        [1.3, kerb + 0.14],
+        [4.4, ridge + 0.15],
         [w, 10.72],
       ]
       return flip ? top.map(([a, b]): [number, number] => [w - a, b]).reverse() : top
     }
-    elevation(k, site, p[0], p[1], (w, base) => {
+    elevation(k, site, p[0], p[1], (w, base, grade) => {
+      // Brick closes the last few centimetres to the garden wall.
+      const foot = grade(-w / 2)
+      k.box(-w / 2 - 0.06, foot + 1.1, 0.036, 0.3, 3, 0.08, 'brick:#8f9791')
       outline(k, w, base, profile(w, false), brown, 'metal:#777b7c')
       k.box(-w / 2 + 0.16, 5.2, 0.06, 0.08, 10, 0.08, iron)
     })

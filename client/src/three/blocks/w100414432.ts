@@ -22,41 +22,48 @@ import type { BuildingDetail } from './types'
 // https://commons.wikimedia.org/wiki/File:31_Jesus_Lane.jpg (29 September 2016)
 // https://www.geograph.org.uk/photo/7017913 (13 November 2021, the arcaded stack)
 // https://www.geograph.org.uk/photo/4432547 (16 April 2015)
+// https://www.geograph.org.uk/photo/3803777 (6 October 2013, from the west)
+// The ridge and stack are fitted to all four views together. The ridge comes
+// out at 12.55 m and the stack at 14.6 m, about 5 m behind the front.
 const gault = 'stock:#b9b5ab',
   pale = 'stock:#efe6c9',
   sooty = 'stock:#605e5b',
   white = 'paintedStock:#efebe0'
 const both = [-1, 1]
+const ridge = 12.55,
+  valley = 11
 
 // Four small arches, one taller arch, then four more. Sky shows through
 // the row, above corbelled brick ribs.
-export const arcade = [-1.59, -1.26, -0.93, -0.6, 0, 0.6, 0.93, 1.26, 1.59]
+export const arcade = [-1.78, -1.41, -1.04, -0.67, 0, 0.67, 1.04, 1.41, 1.78]
 function arcadedStack(k: Kit, x: number, z: number) {
-  const wide = 3.76,
+  const wide = 4.2,
     deep = 0.58,
-    sill = 12.62,
-    top = 13.34
+    sill = 13.84,
+    top = sill + 0.72
   k.at(x, 0, z, 0, () => {
-    k.box(0, 11.2, 0, wide - 0.16, 2.6, deep - 0.12, sooty)
+    k.box(0, sill - 1.42, 0, wide - 0.16, 2.6, deep - 0.12, sooty)
     k.box(0, sill - 0.08, 0, wide, 0.16, deep, sooty)
-    for (const y of [12.38, 12.27]) k.box(0, y, 0, wide - (12.45 - y) * 0.7, 0.055, deep - 0.04, sooty)
+    for (const y of [0.24, 0.35]) k.box(0, sill - y, 0, wide - (y - 0.17) * 0.7, 0.055, deep - 0.04, sooty)
+    // Two square vents near the foot, clear of the ridge.
+    for (const s of both) k.box(s * 0.33, sill - 0.44, deep / 2 - 0.06, 0.09, 0.14, 0.02, '#1b1a19')
     let left = -wide / 2
     for (const u of [...arcade, wide / 2 + 0.12]) {
-      const half = u === 0 ? 0.14 : 0.115
+      const half = u === 0 ? 0.16 : 0.115
       const right = Math.min(wide / 2, u - half)
-      k.box((left + right) / 2, (sill + 13.1) / 2, 0, right - left, 13.1 - sill, deep, sooty)
+      k.box((left + right) / 2, sill + 0.24, 0, right - left, 0.48, deep, sooty)
       left = u + half
       if (u > wide / 2) continue
       // Curved shoulders close the head of each opening on both faces.
-      const spring = u === 0 ? 12.92 : 12.88
+      const spring = sill + (u === 0 ? 0.3 : 0.26)
       for (const turn of [0, Math.PI])
         k.at(u, 0, 0, turn, () => roundHead(k, 0, spring, half, half, deep / 2, sooty, '#4d473f', deep / 2))
       const crown = spring + half
-      k.box(u, (crown + 13.1) / 2, 0, 2 * half, 13.1 - crown, deep, sooty)
-      for (const s of both) k.box(u - 0.165, 12.4, s * (deep / 2 - 0.03), 0.09, 0.3, 0.06, sooty)
+      k.box(u, (crown + sill + 0.48) / 2, 0, 2 * half, sill + 0.48 - crown, deep, sooty)
+      for (const s of both) k.box(u - 0.185, sill - 0.22, s * (deep / 2 - 0.03), 0.09, 0.3, 0.06, sooty)
     }
-    k.box(0, 13.15, 0, wide, 0.1, deep, sooty)
-    k.box(0, 13.25, 0, wide - 0.1, 0.12, deep - 0.08, sooty)
+    k.box(0, sill + 0.53, 0, wide, 0.1, deep, sooty)
+    k.box(0, sill + 0.63, 0, wide - 0.1, 0.12, deep - 0.08, sooty)
     k.box(0, top, 0, 0.42, 0.1, deep - 0.12, sooty)
   })
 }
@@ -161,17 +168,18 @@ const model: BuildingDetail = {
       k.box(-w / 2 + 0.06, 5.1, 0.07, 0.085, 10.1, 0.085, 'metal:#8d9092')
       const l = -w / 2,
         r = w / 2
-      pitch(k, l - 0.05, r, [0.34, 10.46], [-2.9, 11.72])
-      pitch(k, l, r, [-4.65, 10.3], [-2.9, 11.72])
-      k.box(0, 11.74, -2.9, w, 0.09, 0.22, 'slate:#6f7072')
-      k.box(l + 0.05, 11.88, -2.85, 0.3, 0.22, 0.4, 'stone:#b8ab90')
+      pitch(k, l - 0.05, r, [0.34, 10.46], [-2.9, ridge])
+      pitch(k, l, r, [-4.65, valley], [-2.9, ridge])
+      k.box(0, ridge + 0.02, -2.9, w, 0.09, 0.22, 'slate:#6f7072')
+      k.box(l + 0.05, ridge + 0.16, -2.85, 0.3, 0.22, 0.4, 'stone:#b8ab90')
       // Behind the valley the roofs meet the taller court buildings.
       const inner = l + 6.84
-      pitch(k, l, inner, [-4.65, 10.3], [-6.62, 10.95])
-      pitch(k, inner, r, [-4.65, 10.3], [-7, 11.3], 'slate:#b98a70')
-      pitch(k, inner, r, [-9.2, 9.7], [-7, 11.3], 'slate:#b98a70')
-      sheet(k, [inner, 9, -6.6], [inner, 9, -9.2], [inner, 9.7, -9.2], [inner, 11.3, -7], '#d9d3c4')
-      arcadedStack(k, -0.15, -4.95)
+      pitch(k, l, inner, [-4.65, valley], [-6.62, 11.5])
+      pitch(k, inner, r, [-4.65, valley], [-7, 11.7], 'slate:#b98a70')
+      pitch(k, inner, r, [-9.2, 9.7], [-7, 11.7], 'slate:#b98a70')
+      sheet(k, [inner, 9, -6.6], [inner, 9, -9.2], [inner, 9.7, -9.2], [inner, 11.7, -7], '#d9d3c4')
+      k.tri([inner, 9, -6.6], [inner, 11.7, -7], [inner, 11.58, -6.6], '#d9d3c4')
+      arcadedStack(k, -0.15, -5.1)
     })
     // West gable, exposed above the lane where the Gutteridge front steps back.
     elevation(k, site, p[4], p[5], (w, base) => {
@@ -180,10 +188,10 @@ const model: BuildingDetail = {
         w,
         base,
         [
-          [0, 10.95],
-          [1.97, 10.3],
-          [3.72, 11.72],
-          [w, 10.42],
+          [0, 11.5],
+          [1.97, valley],
+          [3.72, ridge],
+          [w, 10.66],
         ],
         gault,
         leadwork
@@ -205,7 +213,7 @@ const model: BuildingDetail = {
     })
     for (const i of [2, 3])
       elevation(k, site, p[i], p[i + 1], (w, base) =>
-        masonry(k, w, base, i === 2 ? 9.7 : 10.3, i === 2 ? 'plaster:#ded7c8' : gault)
+        masonry(k, w, base, i === 2 ? 9.7 : 11.5, i === 2 ? 'plaster:#ded7c8' : gault)
       )
     elevation(k, site, p[0], p[1], (w, base) => {
       outline(
@@ -213,10 +221,10 @@ const model: BuildingDetail = {
         w,
         base,
         [
-          [0, 10.42],
-          [2.9, 11.72],
-          [4.65, 10.3],
-          [7, 11.3],
+          [0, 10.66],
+          [2.9, ridge],
+          [4.65, valley],
+          [7, 11.7],
           [w, 9.7],
         ],
         gault
