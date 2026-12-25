@@ -454,8 +454,11 @@ function paintPipes(k: Kit, plan: HomePlan) {
   // One pipe serves each pair, on the party line or at a free corner.
   const u = joined[1] ? wide : joined[0] ? undefined : side > 0 ? 0.1 : wide - 0.1
   const run = (x: number, z: number, turn: number) => {
-    k.cyl(x, (eaves - 0.35) / 2, z + turn * 0.055, 0.034, 0.034, eaves - 0.35, gutter, 6)
-    k.rod(x, eaves - 0.36, z + turn * 0.055, x, eaves - 0.1, z + turn * (overhang + 0.04), 0.034, gutter, 6)
+    // Swan neck back from the gutter, which hangs a little below the eaves.
+    const inner = Math.max(0.05, Math.min(wide - 0.05, x))
+    const top = roofHeight(plan.main.planes, [inner, -z - turn * overhang]) - 0.09
+    k.cyl(x, (top - 0.25) / 2, z + turn * 0.055, 0.034, 0.034, top - 0.25, gutter, 6)
+    k.rod(x, top - 0.26, z + turn * 0.055, x, top, z + turn * (overhang + 0.02), 0.034, gutter, 6)
   }
   if (u === undefined) return
   run(u, 0, 1)

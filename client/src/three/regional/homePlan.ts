@@ -228,6 +228,7 @@ function gridOf(segments: Iterable<Segment>, wanted: Set<number>) {
     return result
   }
 }
+type Grid = ReturnType<typeof gridOf>
 function* wallSegments() {
   for (const f of region.buildings)
     for (let i = 0; i < f.points.length; i++)
@@ -568,10 +569,9 @@ function parts(strip: Vec2[], place: 'front' | 'rear') {
 
 // Party walls. Use the drawn main blocks where both are in the plan and the
 // surveyed outline for any other building.
-function join(plans: Draft[]) {
+function join(plans: Draft[], walls: Grid) {
   const sites = new Map<string, Draft[]>()
   for (const p of plans) sites.set(p.own, [...(sites.get(p.own) ?? []), p])
-  const walls = gridOf(wallSegments(), around(plans))
   for (const p of plans) {
     const row = sites.get(p.own)!
     const blocks = [p.main, ...p.wings]
@@ -798,10 +798,7 @@ export function bayRing({ shape, wide, out }: Bay, centre: number): Vec2[] {
 /** Glazed porch in front of the door. */
 export const porchBox = { wide: 1.9, out: 1.25, high: 2.55 }
 
-function gardens(plans: Draft[]) {
-  const near = around(plans)
-  const walls = gridOf(wallSegments(), near),
-    ways = gridOf(waySegments(), near)
+function gardens(plans: Draft[], walls: Grid, ways: Grid) {
   const sites = new Set(plans.map((p) => p.own))
   const roads = new Map(region.roads.map((f) => [f.id, f]))
   const clear = (p: Draft, at: Vec2, own: number) => {
@@ -1042,9 +1039,11 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
       const site = sites.get(id)
       if (site) plans.push(...drafts(site, way, row, doors, change))
     }
-  join(plans)
+  const near = around(plans)
+  const walls = gridOf(wallSegments(), near)
+  join(plans, walls)
   roofs(plans)
-  gardens(plans)
+  gardens(plans, walls, gridOf(waySegments(), near))
   return plans
 }
 
