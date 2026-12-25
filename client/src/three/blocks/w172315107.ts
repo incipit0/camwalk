@@ -23,7 +23,8 @@ const brick = 'stock:#cb9c86',
   timber = '#5b4033',
   board = 'matte:#6d4a36',
   iron = 'metal:#242322',
-  lead = 'metal:#9ea2a3',
+  // A broad flat in the metal finish mirrors the sky.
+  lead = '#83888a',
   felt = '#5b5c5e'
 const lining = '#7a5347'
 
