@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import { coat, dim, face, flat, panel, shaded, sheet, type Coat, type Point } from './homeFinish'
 import { bayRing, porchBox, type HomePlan, type PlacedBay } from './homePlan'
-import { gablet, tiles } from './homeRoof'
+import { alongEdge, bayRoof, gablet, tiles } from './homeRoof'
 import type { DoorStyle } from './homeTypes'
 
 export const glass = 'glass:#354153'
@@ -555,7 +555,9 @@ export function paintDoor(k: Kit, plan: HomePlan, o: Hole, wall: (y: number) => 
     leaf(k, plan, x, low, w, high, -deep, style)
     k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
     spandrels(k, x, top - r, r, wall(top - 0.1))
-    voussoirs(k, x, top - r, r, deep, coat(options.lintel ?? options.quoins ?? options.wall ?? 'brick'))
+    const ring = coat(options.lintel ?? options.quoins ?? options.wall ?? 'brick')
+    voussoirs(k, x, top - r, r, deep, ring)
+    if (options.keystone) k.box(x, top + 0.13, 0.03, 0.17, 0.34, 0.09, ring.tint)
     return
   }
   // Inner wall of the porch with the door in a glazed screen.
@@ -779,10 +781,18 @@ export function paintBay(
   const bands: Vec2[] = []
   if (!oriel) bands.push([heads.lower - low - 0.05, heads.lower])
   if (bay.storeys !== 1) bands.push([oriel ? heads.sill : heads.upper - high - 0.02, heads.upper])
-  const top = bands.at(-1)![1] + (bay.storeys === 1 ? 0.1 : 0.06)
+  const roof = bay.top === 'roof' && bay.storeys === 2 ? bayRoof(plan, bay, k.scope === 'district') : undefined
+  const top = roof ? roof.level - 0.14 : bands.at(-1)![1] + (bay.storeys === 1 ? 0.1 : 0.06)
   const longest = Math.max(...line.slice(1).map((q, i) => Math.hypot(q[0] - line[i][0], q[1] - line[i][1])))
   const lights = (l: number) => (bay.shape === 'bow' ? 1 : l > longest - 0.01 ? (bay.lights ?? 3) : 1)
-  for (let i = 1; i < line.length; i++)
+  for (let i = 1; i < line.length; i++) {
+    const end = i === 1 ? 0 : 1
+    if (roof?.shared[end] && i !== 2) {
+      // Plain wall on to the party line, level with the windows of both bays.
+      const [a, b]: Vec2[] = end ? [line[2], [plan.wide, bay.out]] : [[0, bay.out], line[1]]
+      onFacet(k, a, b, (l) => panel(k, 0, l, ground - 0.25, top, 0, apron, a[0]))
+      continue
+    }
     onFacet(k, line[i - 1], line[i], (l) => {
       let y = oriel ? heads.foot : ground - 0.25
       bands.forEach(([sill, topOf], n) => {
@@ -824,6 +834,7 @@ export function paintBay(
       })
       if (top > y + 0.005) panel(k, 0, l, y, top, 0, flat(sash ? stone : frame))
     })
+  }
   // Corner posts.
   if (!far)
     for (const [u, out] of line.slice(1, -1))
@@ -843,6 +854,26 @@ export function paintBay(
     })
   } else if (bay.top === 'hip') {
     hipOver(k, plan, bay, line, top)
+  } else if (roof) {
+    for (const part of roof.parts) tiles(k, plan, part, options.cover ?? 'plain')
+    if (!far)
+      for (const [p, q] of roof.crests) {
+        const [a, b] = [p, q].map(([u, v]): Point => [u, roof.height([u, v]) + 0.02, -v])
+        k.rod(...a, ...b, 0.085, options.crest ?? '#7d4c3b', 6)
+      }
+    for (let i = 1; i < 4; i++) {
+      if (i !== 2 && roof.shared[i === 1 ? 0 : 1]) continue
+      alongEdge(k, roof.outline[i - 1], roof.outline[i], (l) => {
+        k.box(l / 2, roof.level - 0.075, -0.045, l, 0.17, 0.09, trim)
+        if (!far) k.box(l / 2, roof.level - 0.028, 0.046, l + 0.05, 0.078, 0.092, options.gutter ?? '#dedcd5')
+      })
+    }
+    underside(
+      k,
+      roof.outline.map(([u, v]): Vec2 => [u, -v]),
+      roof.level - 0.14,
+      dim(trim, 0.86)
+    )
   } else if (bay.top === 'parapet' || bay.top === 'battlement') {
     const crenels = bay.top === 'battlement'
     capOver(k, line, top + 0.1, 0.1, 0.12, stone)
@@ -850,6 +881,18 @@ export function paintBay(
     for (let i = 1; i < line.length; i++)
       onFacet(k, line[i - 1], line[i], (l) => {
         panel(k, 0, l, top + 0.18, level, 0, flat(stone))
+        if (bay.roundels && !far && l > 0.4) {
+          // Shaded at the top, where the hollow lies in its own shadow.
+          const count = l > 1 ? 3 : 4
+          for (let j = 0; j < count; j++) {
+            const x = (l * (j + (count > 3 ? 1 : 1.5))) / (count > 3 ? count + 1 : count + 2)
+            for (const [r, drop, z, light] of [
+              [0.075, 0, 0.004, 0.66],
+              [0.066, 0.012, 0.006, 0.9],
+            ])
+              disc(k, x, (top + 0.18 + level) / 2 - drop, z, r, dim(stone, light))
+          }
+        }
         if (!crenels || l < 0.2) return
         const count = Math.max(1, Math.round(l / 0.42))
         for (let j = 0; j < count; j++)
@@ -864,6 +907,10 @@ export function paintBay(
     k.box((from + to) / 2, top + 0.115, (bay.out + 0.12) / 2, to - from - 0.1, 0.04, bay.out + 0.1, '#6f6d69')
   } else if (options.porch !== 'lean' || bay !== plan.bay || bay.storeys !== 1)
     capOver(k, line, top, 0.09, 0.13, trim)
+}
+function disc(k: Kit, x: number, y: number, z: number, r: number, tint: string) {
+  const at = (i: number): Point => [x + r * Math.cos((i * Math.PI) / 5), y + r * Math.sin((i * Math.PI) / 5), z]
+  for (let i = 1; i < 9; i++) k.tri(at(0), at(i), at(i + 1), tint)
 }
 function grown(line: Vec2[], by: number): Vec2[] {
   const c = (line[0][0] + line.at(-1)![0]) / 2

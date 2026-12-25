@@ -2,7 +2,7 @@ import type { Feature, Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { foundationLevel, wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
-import { coat, panel, sheet, type Coat } from './homeFinish'
+import { coat, flat, panel, sheet, type Coat } from './homeFinish'
 import {
   casement,
   paintBay,
@@ -28,8 +28,18 @@ import {
   type Block,
   type Edge,
   type HomePlan,
+  type PlacedBay,
 } from './homePlan'
-import { alongEdge, joinedEdge, paintLoft, paintRoof, paintStack, ridgeLine, wallTop } from './homeRoof'
+import {
+  alongEdge,
+  bayRoof,
+  joinedEdge,
+  paintLoft,
+  paintRoof,
+  paintStack,
+  ridgeLine,
+  wallTop,
+} from './homeRoof'
 import type { Bay, WallPlan, Window } from './homeTypes'
 
 const storey = 2.65
@@ -327,16 +337,21 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
 }
 
 /** Width of the bricks at the left and right end of a front, with their teeth. */
-function quoinRoom({ options: { quoins }, joined }: HomePlan): Vec2 {
-  const room = quoins ? quoin.wide + quoin.tooth + 0.05 : 0.1
-  return [joined[0] ? 0.1 : room, joined[1] ? 0.1 : room]
+function quoinRoom(plan: HomePlan): Vec2 {
+  const room = plan.options.quoins ? quoin.wide + quoin.tooth + 0.05 : 0.1
+  return [cornered(plan, 0) ? room : 0.1, cornered(plan, 1) ? room : 0.1]
 }
+/** The front has bricks down its free ends and where the street file asks for them. */
+const cornered = ({ options, joined }: HomePlan, end: 0 | 1) =>
+  !joined[end] || options.quoinsAt === (end ? 'right' : 'left')
 /** Tops of the windows of a bay, and the sill and the underside of one over an open ground floor. */
-export function bayHeads(plan: HomePlan, { top, lights = 3 }: Bay) {
+export function bayHeads(plan: HomePlan, bay: Bay | PlacedBay) {
   const { eaves, options } = plan
+  const { top, lights = 3 } = bay
   const [, high] = options.tall ?? [1.35, 1.2]
   const lower = Math.min(windowHead(plan, 0), eaves - 0.35)
-  const upper = Math.min(eaves - (top === 'hip' ? 0.42 : 0.24), options.heads?.[1] ?? 5.75)
+  const room = top === 'roof' && 'centre' in bay ? eaves - bayRoof(plan, bay).level + 0.21 : 0.24
+  const upper = Math.min(eaves - (top === 'hip' ? 0.42 : room), options.heads?.[1] ?? 5.75)
   // A stairwell is glazed almost from floor to ceiling.
   const sill = upper - high - (lights > 4 ? 1 : 0)
   return { lower, upper, sill, foot: sill - (lights > 4 ? 0.36 : 0.6) }
@@ -369,7 +384,7 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     // A wing needs no wall against a part of the home which is as high.
     if (
       block !== plan.main &&
-      edge.covers.some((c) => !c.joined && c.to - c.from > w * 0.8 && c.top > wing!.eaves - 0.3)
+      edge.covers.some((c) => !c.joined && !c.low && c.to - c.from > w * 0.8 && c.top > wing!.eaves - 0.3)
     )
       continue
     const other = edge.face === 'left' ? plan.joined[0] : edge.face === 'right' ? plan.joined[1] : false
@@ -568,11 +583,13 @@ function paintQuoins(
 ) {
   const { options, far } = plan
   const paint = coat(options.quoins!)
+  // Stones are narrower than the brick strips, show their joints and run through the bands.
+  const stone = options.quoins!.startsWith('render')
   const corner = (at: 0 | 1) => {
     // A front wing has its corners at the street.
     if (block !== plan.main)
       return edge.face === 'front' || (edge.face !== 'rear' && at === (edge.face === 'left' ? 1 : 0))
-    if (edge.face === 'front') return !plan.joined[at]
+    if (edge.face === 'front') return cornered(plan, at)
     if (edge.face === 'rear') return !plan.joined[1 - at]
     return true
   }
@@ -583,15 +600,22 @@ function paintQuoins(
   for (const at of [0, 1] as const) {
     if (!corner(at)) continue
     const top = at ? right : left
-    const width = edge.face === 'front' ? quoin.wide : 0.23
+    const width = edge.face === 'front' && !stone ? quoin.wide : 0.23
     // Never paint over a door or a window near the corner.
-    const strip = (x0: number, x1: number, y0: number, y1: number) => {
+    const strip = (
+      x0: number,
+      x1: number,
+      y0: number,
+      y1: number,
+      out = stone ? 0.018 : 0.009,
+      face = paint
+    ) => {
       const near = holes.filter((o) => o.low < y1 && o.top > y0)
       const free = Math.min(...near.map((o) => (at ? w - o.x - o.w / 2 : o.x - o.w / 2)), Infinity) - 0.03
       const end = Math.min(x1, free)
       if (end - x0 > 0.03)
-        if (at) panel(k, w - end, w - x0, y0, y1, 0.009, paint, phase)
-        else panel(k, x0, end, y0, y1, 0.009, paint, phase)
+        if (at) panel(k, w - end, w - x0, y0, y1, out, face, phase)
+        else panel(k, x0, end, y0, y1, out, face, phase)
     }
     const levels = [from, top, ...holes.flatMap((o) => [o.low, o.top])].filter((y) => y >= from && y <= top)
     levels.sort((a, b) => a - b)
@@ -599,6 +623,9 @@ function paintQuoins(
       if (levels[i] - levels[i - 1] > 1e-3) strip(0, width, levels[i - 1], levels[i])
     if (far) continue
     for (let y = from + 0.225; y < top - 0.2; y += 0.45) strip(width, width + quoin.tooth, y, y + 0.225)
+    if (stone)
+      for (let y = from + 0.225; y < top - 0.1; y += 0.225)
+        strip(0, width + quoin.tooth, y - 0.007, y + 0.007, 0.021, flat('#6f604f'))
   }
 }
 
@@ -648,11 +675,20 @@ function paintPipes(k: Kit, plan: HomePlan) {
   )
     return
   // One pipe serves each pair, on the party line or at a free corner.
-  const u = joined[1] ? wide : joined[0] ? undefined : side > 0 ? 0.1 : wide - 0.1
+  const free = side > 0 ? 0.1 : wide - 0.1
+  const party = joined[1] ? wide : joined[0] ? undefined : free
+  const corner = joined[0] ? (joined[1] ? undefined : wide - 0.1) : joined[1] ? 0.1 : free
+  const u = options.pipes === 'corner' ? corner : party
   const run = (x: number, z: number, turn: number) => {
     // Swan neck back from the gutter, which hangs a little below the eaves.
     const inner = Math.max(0.05, Math.min(wide - 0.05, x))
     const top = roofHeight(plan.main.planes, [inner, -z - turn * overhang]) - 0.09
+    // It comes down in front of the wall between two bays.
+    if (turn > 0 && x === wide && plan.bay?.top === 'roof') {
+      const { shared, level } = bayRoof(plan, plan.bay)
+      const foot = plan.bay.out + 0.055
+      if (shared[1]) return k.cyl(x, (level - 0.14) / 2, foot, 0.034, 0.034, level - 0.14, gutter, 6)
+    }
     // Between two small gables there is no gutter above the pipe.
     if (turn > 0 && plan.bay?.top === 'gable' && plan.bay.storeys === 2) {
       k.cyl(x, (top - 0.1) / 2, z + 0.055, 0.034, 0.034, top - 0.1, gutter, 6)

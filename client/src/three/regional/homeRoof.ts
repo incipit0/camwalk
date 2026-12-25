@@ -4,6 +4,8 @@ import type { Kit } from '../kit'
 import { coat, colourOf, face, flat, panel, shaded, type Coat, type Point } from './homeFinish'
 import {
   area,
+  bayRing,
+  bounds,
   clip,
   heightAt,
   roofHeight,
@@ -12,6 +14,7 @@ import {
   type Block,
   type Edge,
   type HomePlan,
+  type PlacedBay,
   type Plane,
 } from './homePlan'
 
@@ -267,11 +270,98 @@ export function openRuns(edge: Edge, above: number, any = true): Vec2[] {
   return runs
 }
 
+/** A flat part thinner than this is a garden wall. */
+const garden = 0.4
+/** Coping a finger's breadth proud of the wall, in its own brick or in the colour named as its cover. */
+function paintCoping(k: Kit, plan: HomePlan, { ring, planes, wing }: Block) {
+  const { u0, u1, v0, v1 } = bounds(ring)
+  const hex = wing!.cover?.split(':')[1]
+  const { tint } = coat(hex ? 'brick:' + hex : (wing!.wall ?? plan.options.wall ?? 'brick'))
+  k.box((u0 + u1) / 2, planes[0][2] + 0.01, -(v0 + v1) / 2, u1 - u0 + 0.05, 0.075, v1 - v0 + 0.05, tint)
+}
+
+/** How far the tiles and the gutter over a bay stand out from its windows. */
+const drip = 0.14
+/**
+ * Main slope carried down over a tall bay, with a hip over each splay. Two bays which meet at a party
+ * wall have one roof and one front between them, without a splay.
+ */
+export function bayRoof(plan: HomePlan, bay: PlacedBay, inStreet = true) {
+  const { overhang = 0.24 } = plan.options
+  const main = plan.main.planes.find((p) => p[1] > 0.05) ?? ([0, 0, plan.eaves] as Plane)
+  const front = -bay.out - drip,
+    slope = Math.hypot(main[0], main[1])
+  const near = (p: HomePlan, b: PlacedBay, end: number) =>
+    (end ? p.wide - b.centre : b.centre) - b.wide / 2 < 0.8
+  const shared = ([0, 1] as const).map((end) => {
+    const next = plan.joined[end]
+    if (!inStreet || typeof next === 'boolean' || next.roof !== plan.roof || !near(plan, bay, end)) return false
+    const other = next.bay
+    return !!other && other.top === 'roof' && other.out === bay.out && near(next, other, 1 - end)
+  })
+  const corners = bayRing(bay, bay.centre)
+  const planes = [main],
+    ring: Vec2[] = [],
+    crests: [Vec2, Vec2][] = [],
+    cut: number[] = []
+  for (const end of [0, 1] as const) {
+    if (shared[end]) {
+      const u = end ? plan.wide + 0.002 : -0.002
+      ring.push([u, 0], [u, front])
+      cut.push(end ? plan.wide + 1 : -1)
+      continue
+    }
+    const [[u, w], [s, out]] = end ? [corners[3], corners[2]] : corners
+    const long = Math.hypot(s - u, out - w)
+    // Outward from the splay, then the line of its gutter.
+    const n: Vec2 = [((end ? 1 : -1) * (out - w)) / long, -Math.abs(s - u) / long]
+    const at = (v: number): Vec2 => [(n[0] * u + drip - n[1] * v) / n[0], v]
+    const corner = at(front)
+    const side: Plane = [
+      -slope * n[0],
+      -slope * n[1],
+      heightAt(main, corner) + slope * (n[0] * corner[0] + n[1] * corner[1]),
+    ]
+    planes.push(side)
+    ring.push(at(0), corner)
+    // The hip runs up to the main eaves, where the gutter of the house begins.
+    const [a, b, c] = [main[0] - side[0], main[1] - side[1], main[2] - side[2]]
+    const top: Vec2 = [(b * overhang - c) / a, -overhang]
+    crests.push([corner, top])
+    cut.push(top[0])
+  }
+  const [l0, l1, r0, r1] = ring
+  const outline = [l0, l1, r1, r0]
+  const parts: Slope[] = []
+  planes.forEach((plane, i) => {
+    // Behind the eaves the main slope is there already.
+    let piece = i ? [l1, r1, r0, l0] : clip([l1, r1, r0, l0], [0, -1, -overhang])
+    planes.forEach((other, j) => {
+      if (i !== j && piece.length)
+        piece = clip(piece, [other[0] - plane[0], other[1] - plane[1], other[2] - plane[2]])
+    })
+    if (piece.length) parts.push({ ring: piece, plane })
+  })
+  return {
+    parts,
+    crests,
+    outline,
+    shared,
+    cut,
+    height: (p: Vec2) => heightAt(main, p),
+    level: heightAt(main, l1),
+  }
+}
+
 export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
   const { options, far } = plan
   const { trim = '#e9e8e1', gutter = '#dedcd5' } = options
   const flatRoof = block.planes.length === 1 && Math.hypot(block.planes[0][0], block.planes[0][1]) < 0.02
   const wing = block.wing
+  if (wing && flatRoof) {
+    const { u0, u1, v0, v1 } = bounds(block.ring)
+    if (Math.min(u1 - u0, v1 - v0) < garden) return paintCoping(k, plan, block)
+  }
   const cover = wing?.cover ?? (flatRoof && !wing?.glazed ? 'felt' : (options.cover ?? 'plain'))
   const parts = slopes(plan, block)
   if (wing?.glazed)
@@ -310,12 +400,16 @@ export function paintRoof(k: Kit, plan: HomePlan, block: Block) {
                 ]
               )
             : [[0, length] as Vec2]
-        // A small gable over a bay breaks the gutter.
+        // A small gable or the roof over a bay breaks the gutter.
         if (block === plan.main && edge.face === 'front')
           for (const bay of frontBays(plan)) {
-            if (bay.top !== 'gable' || bay.storeys !== 2) continue
+            if (!/gable|roof/.test(bay.top) || bay.storeys !== 2) continue
             const half = bay.wide / 2 + 0.06 + gabletOut
-            const [l, r] = [bay.centre - half - p[0], bay.centre + half - p[0]]
+            const [from, to] =
+              bay.top === 'roof'
+                ? bayRoof(plan, bay, k.scope === 'district').cut
+                : [bay.centre - half, bay.centre + half]
+            const [l, r] = [from - p[0], to - p[0]]
             runs.splice(
               0,
               runs.length,

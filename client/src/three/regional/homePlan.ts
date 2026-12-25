@@ -141,7 +141,7 @@ function tidy(ring: Vec2[]) {
   })
   return result.length > 2 && area(result) > 0.05 ? result : []
 }
-const bounds = (ring: Vec2[]) => ({
+export const bounds = (ring: Vec2[]) => ({
   u0: Math.min(...ring.map((p) => p[0])),
   u1: Math.max(...ring.map((p) => p[0])),
   v0: Math.min(...ring.map((p) => p[1])),
@@ -448,6 +448,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
     for (const key of ['stackWall', 'stackBand'] as const) look(o[key], finish, key)
     for (const key of ['crest', 'trim', 'gutter', 'pipe', 'timber', 'paint', 'frame', 'sill'] as const)
       look(o[key], hex, key)
+    look(o.gardenWall, finish, 'gardenWall')
     look(o.cover, covering, 'cover')
     look(o.hood, o.hood?.startsWith('#') ? hex : covering, 'hood')
     for (const bay of [o.bay, o.walls?.left?.bay, o.walls?.right?.bay]) {
@@ -508,7 +509,9 @@ function drafts(
   if (!street) throw new Error('Home ' + b.id + ': there is no road ' + named)
   const way = nearestPart(b, street, roads)
   const fill = change?.fill ?? row.fill
-  const whole = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const mapped = frontFrame(b, change?.edge ?? row.edge ?? homeTypeEdge(type), way, fill)
+  const [west, east] = change?.stretch ?? row.stretch ?? [0, 0]
+  const whole = { ...mapped, ...pointOf(mapped, -west, 0), wide: mapped.wide + west + east }
   const count = doors.length
   const lines = [
     0,
@@ -516,6 +519,10 @@ function drafts(
     whole.wide,
   ]
   let outline = b.points.map((p) => toLocal(whole, p))
+  if (west || east) {
+    const middle = west + mapped.wide / 2
+    outline = outline.map(([u, v]) => [u < middle ? u - west : u + east, v])
+  }
   if (area(outline) < 0) outline.reverse()
   if (fill) {
     const { u0, u1, v0, v1 } = bounds(outline)
@@ -973,6 +980,7 @@ const thickness: Record<ItemKind, number> = {
   picket: 0.08,
   wall: 0.23,
   rail: 0.08,
+  ranch: 0.1,
   screen: 0.08,
   bins: 0.72,
 }
@@ -1220,7 +1228,7 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         from = Math.max(from, g1)
       }
       // Each home keeps the boundary on its left. The last one closes the row.
-      const divider: ItemKind = edging === 'wall' || edging === 'rail' ? 'fence' : edging
+      const divider: ItemKind = options.divider ?? (edging === 'wall' || edging === 'rail' ? 'fence' : edging)
       const half = thickness[divider] / 2 + 0.03
       const stop = (u: number) => {
         const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
@@ -1312,7 +1320,11 @@ export function homeSolids(p: HomePlan) {
       rect(p.door - porchBox.wide / 2, p.door + porchBox.wide / 2, -porchBox.out, 0),
       porchBox.high
     )
-  if (options.fill) for (const { ring } of [p.main, ...p.wings]) if (ring.length) guard('main', ring, p.eaves)
+  if (options.fill || options.stretch)
+    // The added parts follow below.
+    [p.main, ...p.wings.slice(0, p.wings.length - (options.add?.length ?? 0))].forEach(({ ring }, i) => {
+      if (ring.length) guard(i ? 'main-' + i : 'main', ring, p.eaves)
+    })
   options.add?.forEach(({ at: [l, r, f, k], wing }, i) => {
     if (!explain(wing).open) guard('wing-' + i, rect(l, r, f, k), explain(wing).eaves)
   })

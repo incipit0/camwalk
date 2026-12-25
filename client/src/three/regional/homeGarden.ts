@@ -53,8 +53,9 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
     }
     if (kind === 'wall') {
       // Old gault walls outnumber the red ones, in front of red houses too.
-      const pale = (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
-      const brick = pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
+      const { gardenWall: named } = paint
+      const pale = named ? named.startsWith('gault') : (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
+      const brick = named ? coat(named).tint : pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
       const cap = seed % 2 ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a'
       k.box(0, (height - 0.12) / 2, 0, long, height + 0.02, thick - 0.03, brick)
       k.box(0, height - 0.03, 0, long, 0.06, thick, cap)
@@ -102,10 +103,18 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
       }
       return
     }
+    if (kind === 'ranch') {
+      const tone = '#3d2f29'
+      const posts = Math.max(1, Math.round(long / 1.5))
+      for (let i = 0; i <= posts; i++)
+        k.box((i / posts - 0.5) * (long - 0.1), height / 2, 0, 0.1, height, 0.1, dim(tone, 0.9))
+      for (const y of [0.24, 0.5, 0.76]) k.box(0, y, 0.035, long, 0.14, 0.03, tone)
+      return
+    }
     if (kind === 'rail') {
       const iron = 'metal:#30363a'
       const count = Math.max(2, Math.round(long / 0.14))
-      k.box(0, 0.2, 0, long, 0.42, thick, 'stock:#dcc9a2')
+      k.box(0, 0.2, 0, long, 0.42, thick, paint.gardenWall ? coat(paint.gardenWall).tint : 'stock:#dcc9a2')
       for (const y of [0.48, height - 0.04]) k.box(0, y, 0, long, 0.035, 0.035, iron)
       // Both faces of each upright. The edges are too thin to see.
       for (let i = 0; i <= count; i++) {

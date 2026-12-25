@@ -55,8 +55,11 @@ export type Bay = {
   storeys: 1 | 2 | 'upper'
   wide: number
   out: number
-  /** `flat` lies under the eaves on a tall bay. `hood` is one flat slab over the bay. */
-  top: 'flat' | 'hip' | 'gable' | 'parapet' | 'battlement' | 'hood'
+  /**
+   * `flat` lies under the eaves on a tall bay. `hood` is one flat slab over the bay. `roof` carries
+   * the main slope down over a tall bay, and over both where two of them meet at a party wall.
+   */
+  top: 'flat' | 'hip' | 'gable' | 'parapet' | 'battlement' | 'hood' | 'roof'
   /** Panel between the floors. Follows the upper wall by default. */
   apron?: Finish
   /** Below the ground-floor window. Follows the lower wall by default. */
@@ -71,6 +74,8 @@ export type Bay = {
   paint?: Hex
   /** A second one at the same distance from the other end. */
   twin?: boolean
+  /** Sunk discs in a row on the parapet. */
+  roundels?: boolean
 }
 /**
  * Centre from 0 at the door end to 1 at the far end, width in metres, lights.
@@ -111,6 +116,8 @@ export type Edging =
   | 'picket'
   | 'wall'
   | 'rail'
+  /** Dark posts with three open boards. */
+  | 'ranch'
   | 'open'
   | 'none'
   /** No garden. The pavement runs up to the wall. */
@@ -145,14 +152,19 @@ export type HomeOptions = {
   gutter?: Hex
   /** Downpipes. They follow the gutter by default. */
   pipe?: Hex
-  /** `stack` leaves out the pipe between two homes unless a chimney stands on their party wall. */
-  pipes?: 'stack'
+  /**
+   * `stack` leaves out the pipe between two homes unless a chimney stands on their party wall.
+   * `corner` keeps to the free end of the house instead.
+   */
+  pipes?: 'stack' | 'corner'
   /** One wing, or slices behind each other as [depth, wing]. */
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
   front?: Wing
   /** Square off an outline with a set-back which is not there. */
   fill?: boolean
+  /** Metres which the house runs on past the left and right end of an old outline. */
+  stretch?: [left: number, right: number]
   /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
   add?: { at: [left: number, right: number, front: number, back: number]; wing: Wing }[]
   wall?: Finish
@@ -162,6 +174,8 @@ export type HomeOptions = {
   /** End walls and rear. Follow the front by default. */
   sides?: Finish
   quoins?: Finish
+  /** Party wall which has quoins on the front as well. */
+  quoinsAt?: 'left' | 'right'
   /** String courses, by default at the first floor and the upper sills. `bandAt` names their heights. */
   band?: Finish
   bandAt?: number[]
@@ -199,6 +213,8 @@ export type HomeOptions = {
   doorLintel?: boolean
   /** Heads with a gentle arch along their top. */
   camber?: boolean
+  /** Block at the top of the ring over a `round` door. */
+  keystone?: boolean
   /** `far` is the end away from the door. */
   stack?: 'far' | 'door' | 'both' | 'middle' | 'none'
   pots?: number
@@ -206,9 +222,13 @@ export type HomeOptions = {
   stackBand?: Finish
   loft?: ('box' | 'light' | 'solar' | 'dormer')[]
   garden?: Edging
+  /** Between two front gardens. A board fence beside walls and railings, otherwise as `garden`. */
+  divider?: Exclude<Edging, 'open' | 'none' | 'paved'>
   /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
   drive?: 'side' | 'front' | 'none'
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'
+  /** Brick of a front wall, also below a railing. The ID picks gault or red where it is not named. */
+  gardenWall?: Finish
   /** Front boundary and drive picked by ID where the row and the home name neither. */
   mix?: [garden: Edging, drive: 'side' | 'front' | 'none'][]
   /** Tall screen across the side passage. `some` lets the ID decide. */
@@ -222,9 +242,10 @@ export type HomeOptions = {
   road?: string
 }
 
-/** Changes to one home. `bay` can name just the properties that differ. */
-export type HomeChange = Omit<HomeOptions, 'bay'> & {
+/** Changes to one home. `bay` can name just the properties that differ. `false` takes away what the type has. */
+export type HomeChange = Omit<HomeOptions, 'bay' | 'quoins'> & {
   bay?: Partial<Bay> | false
+  quoins?: Finish | false
   /** Party lines in an outline with several homes, in metres from its left end. */
   at?: number[]
   /** Changes to single homes in an outline with several, counted from 0 at the left. */
@@ -896,11 +917,12 @@ export function resolve(type: HomeType, ...changes: (HomeChange | undefined)[]):
   let result: HomeOptions = homeTypes[type]
   for (const change of changes) {
     if (!change) continue
-    const { bay, at: _at, each: _each, ...rest } = change
+    const { bay, quoins = result.quoins, at: _at, each: _each, ...rest } = change
     const known = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined))
     result = {
       ...result,
       ...known,
+      quoins: quoins || undefined,
       bay: bay === false ? undefined : bay ? fullBay(result.bay, bay) : result.bay,
     }
   }
