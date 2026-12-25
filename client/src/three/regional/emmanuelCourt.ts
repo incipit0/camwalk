@@ -5,6 +5,7 @@ import { rigid, terrain, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { iron } from './emmanuelFront'
 import { facePoint, piers, queens } from './emmanuelQueens'
+import { gardenCorner } from './emmanuelWalls'
 
 // The inner court between the Queen’s Building, the Old Library and the
 // Master’s Lodge. Buff gravel with one flagged way from the cloister arch.
@@ -57,6 +58,8 @@ export const leaves = [0.776, 0.7].map((x, i): [Vec2, Vec2] => {
 })
 // The kerb passes 2.3 m in front of the hall on the published section.
 // Its line on either side follows the photographs and the garden boundary.
+// https://www.geograph.org.uk/photo/711215 (22 February 2008)
+// https://cambridge2000.com/cambridge2000/html/0006/P6181390.html (18 June 2000)
 export const railing: Vec2[] = [
   gatePosts[0],
   world(-17.74, 3),
@@ -64,15 +67,19 @@ export const railing: Vec2[] = [
   world(-17.55, -2.4),
   world(-17.46, -5.4),
   world(-17.4, -8.4),
+  // On to the corner of the garden wall, as in 711215 and P6181390.
+  [441.58, -59.28],
+  [442.72, -60.8],
 ]
 // Back of the Emmanuel Street footway, then the outside of the railings.
 const forecourt: Vec2[] = [
   [429.15, -44.25],
   [425.25, -43.1],
   [436.85, -57.28],
-  [441.2, -62.95],
-  world(-17.4, -8.5),
-  ...railing.slice(1).reverse(),
+  // Lap a little under the setts in front of the garden wall.
+  [441.45, -63.27],
+  [gardenCorner[0] + 0.25, gardenCorner[1] - 0.31],
+  ...railing.slice(1, -1).reverse(),
   [432, -47.75],
 ]
 const hedge = ['#a9c67d', '#7e9a58', '#8fb067', '#c3d792', '#6c8a4c']

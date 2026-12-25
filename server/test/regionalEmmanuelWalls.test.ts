@@ -8,6 +8,7 @@ import { gatePosts, leaves, railing } from '../../client/src/three/regional/emma
 import {
   courtLeaves,
   emmanuelWalls,
+  gardenCorner,
   gardenDoor,
   northGate,
   northLine,
@@ -66,4 +67,6 @@ test('The walking guard repeats the railings and gate leaves drawn with the cour
   assert.equal(queensRailing.length, railing.length)
   queensRailing.forEach((p, i) => assert.ok(length(p, railing[i]) < 0.02))
   courtLeaves.flat().forEach((p, i) => assert.ok(length(p, leaves.flat()[i]) < 0.02))
+  // No gap is left between the railings and the garden wall.
+  assert.ok(length(railing.at(-1)!, gardenCorner) < 0.17)
 })

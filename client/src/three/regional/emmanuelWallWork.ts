@@ -8,6 +8,7 @@ import { spray } from '../XuGarden'
 import { pickets, post, strip } from './emmanuelCourt'
 import { iron } from './emmanuelFront'
 import { shrub } from './emmanuelNewCourtGround'
+import { stonework } from './emmanuelStone'
 import {
   axis,
   emmanuelWalls,
@@ -20,7 +21,8 @@ import {
   type WallKind,
 } from './emmanuelWalls'
 import { ashlar, rough, worn } from './northCourt'
-import { clearance, footWidth, profiles, ramp, roadSection } from './roadSection'
+import { raisedFootway } from './footways'
+import { footWidth, profiles, roadSection } from './roadSection'
 
 // Masonry on the spans in emmanuelWalls, with the paving in front of it. The
 // mapped footway is 1.48 m wide. The real pavement runs back to the walls.
@@ -29,28 +31,35 @@ type P = [number, number, number]
 const setts = 'herringbone:#d3d6c4'
 const flags = 'flags:#ece2cf'
 const brick = 'stock:#c4ab90'
-const oldStone = 'stock:#bdb49c'
+// The same brick on plain faces, which miss the extra greying of the boxes.
+const bond = 'stock:#b1a496'
+const oldStone = 'rubble:#b8b4ac'
 const lichen = 'stone:#938a78'
 const both = [-1, 1]
 const ivy = ['#8fa86c', '#a9bd7c', '#7d975f', '#b5c584']
 
-// Split stone in thin courses, on the same stretched scan as North Court.
-function courses(k: Kit, w: number, low: number, high: number, d: number, tint: string) {
-  const uv = (x: number, y: number): [number, number] => [x * 0.58, y]
-  for (const s of both) {
-    const l = (-s * w) / 2,
-      r = (s * w) / 2,
-      z = (s * d) / 2
+/** The four upright faces of a wall. `from` carries its courses on from the last bay. */
+function faces(k: Kit, w: number, low: number, high: number, d: number, tint: string, from = 0) {
+  for (const [x, z, u, v] of [
+    [-w / 2, d / 2, w / 2, d / 2],
+    [w / 2, d / 2, w / 2, -d / 2],
+    [w / 2, -d / 2, -w / 2, -d / 2],
+    [-w / 2, -d / 2, -w / 2, d / 2],
+  ]) {
+    const uv = [from + x + z, from + u + v].map((s) => [low, high].map((y): [number, number] => [s, y]))
     const [a, b, c, e]: P[] = [
-      [l, low, z],
-      [r, low, z],
-      [r, high, z],
-      [l, high, z],
+      [x, low, z],
+      [u, low, v],
+      [u, high, v],
+      [x, high, z],
     ]
-    k.tri(a, b, c, tint, [uv(-w / 2, low), uv(w / 2, low), uv(w / 2, high)])
-    k.tri(a, c, e, tint, [uv(-w / 2, low), uv(w / 2, high), uv(-w / 2, high)])
+    k.tri(a, b, c, tint, [uv[0][0], uv[1][0], uv[1][1]])
+    k.tri(a, c, e, tint, [uv[0][0], uv[1][1], uv[0][1]])
   }
 }
+// Split stone stands level in each bay. The piers hide the small steps.
+const courses = (k: Kit, w: number, low: number, high: number, d: number, tint: string) =>
+  rigid(k, k.ground(0, 0), () => faces(stonework(k), w, low, high, d, tint))
 // Loose growth over a coping, falling on the street side.
 function overhang(k: Kit, w: number, top: number, side: number, seed: number) {
   const random = rng(seed)
@@ -65,7 +74,7 @@ const parts: Partial<Record<WallKind, (k: Kit, wall: CollegeWall, seed: number) 
   rough(k, { width: w, height: h }) {
     k.box(0, 0.09, 0, w, 0.82, 0.4, ashlar)
     k.box(0, 0.53, 0, w, 0.07, 0.36, worn)
-    courses(k, w, 0.5, h - 0.24, 0.32, rough)
+    courses(k, w, 0.44, h - 0.12, 0.32, rough)
     k.box(0, h - 0.17, 0, w, 0.16, 0.36, ashlar)
     k.box(0, h - 0.07, 0, w, 0.09, 0.52, worn)
     k.box(0, h, 0, w, 0.07, 0.34, worn)
@@ -77,9 +86,10 @@ const parts: Partial<Record<WallKind, (k: Kit, wall: CollegeWall, seed: number) 
     k.box(0, h - 0.17, 0, w + 0.16, 0.13, d + 0.16, worn)
     k.box(0, h - 0.06, 0, w + 0.03, 0.12, d + 0.03, worn)
   },
-  brick(k, { width: w, height: h }, seed) {
-    k.box(0, 0.05, 0, w, 0.74, 0.42, brick)
-    k.box(0, h / 2 + 0.1, 0, w, h - 0.34, 0.34, brick)
+  brick(k, { width: w, height: h, centre: [x, z], yaw }, seed) {
+    // One flush face down to the pavement. Its courses follow the slope and
+    // run on from bay to bay.
+    faces(k, w, -0.32, h - 0.08, 0.34, bond, x * Math.cos(yaw) - z * Math.sin(yaw))
     k.box(0, h - 0.1, 0, w, 0.075, 0.44, brick)
     k.box(0, h - 0.03, 0, w, 0.075, 0.32, lichen)
     if (seed % 7 === 4 || seed % 7 === 5) overhang(k, w, h, -1, seed)
@@ -89,7 +99,7 @@ const parts: Partial<Record<WallKind, (k: Kit, wall: CollegeWall, seed: number) 
     k.box(0, h - 0.06, 0, w + 0.13, 0.12, w + 0.13, lichen)
   },
   rubble(k, { width: w, height: h }, seed) {
-    courses(k, w, -0.3, h - 0.08, 0.42, oldStone)
+    courses(k, w, -0.4, h - 0.04, 0.42, oldStone)
     // Uneven blocks along the top, as in the published garden view.
     const n = Math.round(w / 0.46),
       random = rng(seed)
@@ -116,57 +126,87 @@ function draw(k: Kit, side: CollegeWall['side']) {
   })
 }
 
-/** Front of the unmapped strip along one kerb, from the back of the mapped footway. */
+/**
+ * Front of the unmapped strip along one kerb, in three rows: tucked under the
+ * flags, level with their back edge, then on the flat.
+ */
+type Row = [P, P, P]
 function kerbside(id: string, sign: number, from: number, to: number) {
   const way = region.roads.find((f) => f.id === id)!
-  const { stations, cuts } = profiles.get(way)!
-  const marks = [
-    ...stations,
-    ...cuts.flatMap((c) => [c - clearance - ramp, c - clearance, c + clearance, c + clearance + ramp]),
-  ].filter((s) => s > Math.min(from, to) + 0.01 && s < Math.max(from, to) - 0.01)
-  const order = [from, ...marks.sort((a, b) => (from < to ? a - b : b - a)), to]
-  return order.map((s): [P, P] => {
+  const { stations } = profiles.get(way)!
+  // Read the drops at junctions and side gates from the flags themselves.
+  const back: Vec2[] = []
+  for (let i = 0; i < stations.length - 1; i++) {
+    const section = roadSection(way, i),
+      r = sign * (section.half + footWidth(way))
+    const [x, , z] = section.point(0, r, 0),
+      [u, , v] = section.point(1, r, 0)
+    const add = (p: P) =>
+      back.push([stations[i] + (section.d * Math.hypot(p[0] - x, p[2] - z)) / Math.hypot(u - x, v - z), p[1]])
+    raisedFootway(way, i, sign, section, { tri() {} }, (_a, b, c) => [b, c].forEach(add))
+  }
+  const height = (s: number) => {
+    const i = Math.max(
+      1,
+      back.findIndex((p) => p[0] >= s - 1e-6)
+    )
+    const [a, b] = back[i - 1],
+      [c, d] = back[i]
+    return c - a < 1e-6 ? d : b + ((d - b) * (s - a)) / (c - a)
+  }
+  const marks = back
+    .map(([s]) => s)
+    .filter(
+      (s, i, all) =>
+        s > Math.min(from, to) + 0.01 && s < Math.max(from, to) - 0.01 && s - (all[i - 1] ?? -1) > 1e-3
+    )
+  return [from, ...(from < to ? marks : marks.reverse()), to].map((s): Row => {
     let i = 0
     while (i < stations.length - 2 && stations[i + 1] <= s) i++
     const { point, half, d } = roadSection(way, i)
-    // Match the back of the raised flags, which drop beside each junction.
-    const rise = Math.min(1, ...cuts.map((c) => Math.max(0, (Math.abs(s - c) - clearance) / ramp)))
     const r = half + footWidth(way),
-      t = (s - stations[i]) / d
-    return [point(t, sign * (r - 0.03), -0.044 + 0.103 * rise), point(t, sign * (r + 0.55), 0.004)]
+      t = (s - stations[i]) / d,
+      y = height(s)
+    return [
+      point(t, sign * (r - 0.4), y - 0.045),
+      point(t, sign * (r - 0.02), y - 0.006),
+      point(t, sign * (r + 0.55), 0.004),
+    ]
   })
 }
-function sheet(k: Kit, ring: Vec2[], y: number, tint: string) {
+function sheet(k: Kit, ring: Vec2[], y: number | number[], tint: string) {
   for (const t of ShapeUtils.triangulateShape(
     ring.map((p) => new Vector2(...p)),
     []
   )) {
-    const [a, b, c] = t.map((i): P => [ring[i][0], y, ring[i][1]])
+    const [a, b, c] = t.map((i): P => [ring[i][0], typeof y === 'number' ? y : y[i], ring[i][1]])
     const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
     if (Math.abs(up) > 1e-5) k.tri(a, up > 0 ? b : c, up > 0 ? c : b, tint)
   }
 }
 /** Pave from the mapped flags to the wall: a short fall, then level setts. */
-function pave(k: Kit, front: [P, P][], back: Vec2[]) {
-  for (let i = 1; i < front.length; i++) {
-    const [a, b] = front[i - 1],
-      [c, d] = front[i]
-    for (const [p, q, r] of [
-      [a, c, d],
-      [a, d, b],
-    ]) {
-      const up = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])
-      if (Math.abs(up) > 1e-5) k.tri(p, up > 0 ? q : r, up > 0 ? r : q, setts)
+function pave(k: Kit, front: Row[], back: Vec2[]) {
+  for (let i = 1; i < front.length; i++)
+    for (const row of [0, 1]) {
+      const [a, b] = front[i - 1].slice(row),
+        [c, d] = front[i].slice(row)
+      for (const [p, q, r] of [
+        [a, c, d],
+        [a, d, b],
+      ]) {
+        const up = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])
+        if (Math.abs(up) > 1e-5) k.tri(p, up > 0 ? q : r, up > 0 ? r : q, setts)
+      }
     }
-  }
-  const ring: Vec2[] = [...front.map(([, [x, , z]]): Vec2 => [x, z]), ...back.slice().reverse()]
+  const level = back.map(([x, z]): P => [x, 0.004, z]).reverse()
+  const ring = [...front.map((row) => row[2]), ...level].filter((p, i, all) => {
+    const q = all[(i + 1) % all.length]
+    return Math.hypot(p[0] - q[0], p[2] - q[2]) > 0.02
+  })
   sheet(
     k,
-    ring.filter((p, i) => {
-      const q = ring[(i + 1) % ring.length]
-      return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.02
-    }),
-    0.004,
+    ring.map(([x, , z]) => [x, z]),
+    ring.map(([, y]) => y),
     setts
   )
 }
@@ -174,13 +214,13 @@ function pave(k: Kit, front: [P, P][], back: Vec2[]) {
 /** Wall, gate and pavement from the gatehouse to the Drummer Street gable. */
 export function northCourtWall(k: Kit) {
   draw(k, 'north')
+  // The flags start to rise 4.65 m from the corner. Begin the setts there at
+  // the level of the lane, so that no edge stands clear of either surface.
+  const start = kerbside('w3986788', 1, 4.65, 36.6)
+  start[0][2][1] = -0.036
   pave(
     k,
-    [
-      ...kerbside('w3986788', 1, 6.7, 36.6),
-      ...kerbside('w913667434', 1, 0, 16.7),
-      ...kerbside('w866842581', 1, 0, 31.1),
-    ],
+    [...start, ...kerbside('w913667434', 1, 0, 16.7), ...kerbside('w866842581', 1, 0, 31.1)],
     [
       [465.1, -113.1],
       [454.9, -99],
@@ -242,7 +282,8 @@ export function gardenWalls(k: Kit) {
       ...kerbside('w913667434', -1, 16.7, 0),
       ...kerbside('w3986788', -1, 36.6, 5.38),
       [
-        [477.1, -0.044, -110.25],
+        [477.25, -0.08, -111],
+        [477.1, -0.043, -110.25],
         [477, 0.004, -109.6],
       ],
       ...kerbside('w847851244', -1, 44.57, 0),

@@ -160,6 +160,8 @@ export const queensRailing: Vec2[] = [
   [436.55, -53.07],
   [438.47, -55.37],
   [440.38, -57.69],
+  [441.58, -59.28],
+  [442.72, -60.8],
 ]
 export const courtLeaves: [Vec2, Vec2][] = [
   [
