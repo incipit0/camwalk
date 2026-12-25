@@ -100,10 +100,10 @@ test('Studied corners keep their original second entrance and replace the photog
 })
 
 test('The older court template uses plain glass on the approach and return at Sidgwick', () => {
-  const b = region.buildings.find((f) => f.id === 'w628604790')!
+  const b = region.buildings.find((f) => f.id === 'w137040688')!
   assert.ok(joinery.has(b.id))
-  const a = b.points[11],
-    v = b.points[12]
+  const a = b.points[2],
+    v = b.points[3]
   const { civic, h } = buildingLayout(b, new WeakSet(), a)
   assert.ok(civic)
   for (const front of [true, false]) {

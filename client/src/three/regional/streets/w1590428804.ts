@@ -8,7 +8,6 @@ export default {
   // Plain, estimated glazing opposite Classics and along the returns.
   // Bespoke elevations and entrances remain separate site work.
   joinery: [
-    'w628604790',
     'w138157371',
     'w26987098',
     'w137040689',
