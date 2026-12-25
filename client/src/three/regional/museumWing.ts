@@ -2,6 +2,7 @@ import type { Vec2 } from '../../geo'
 import { sheet, type Point } from '../blocks/botolphMasonry'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { kerbside } from './castleEndGround'
 
 // Finishes and joinery of the wing that Freeland Rees Roberts added to the
 // Museum of Cambridge, then the Folk Museum, in 2003–05.
@@ -68,6 +69,12 @@ export function museumYard(k: Kit) {
         k.box(x, h + 0.04, 0, w / n + 0.02, 0.1, 0.42, cap)
       }
     })
+  // One broad pavement fronts the wing, the wall and the Museum.
+  kerbside(
+    k,
+    [[-217.7, -741.2], [-216.4, -741.3], [-197.5, -743.5], ...yardWall, [-185.5, -748.75], [-183.8, -750.4]],
+    ['w3792618']
+  )
   terrain(k, () => {
     for (let i = 1; i < yardWall.length; i++) run(yardWall[i - 1], yardWall[i], 2.2)
     run([-185.5, -748.75], [-184.05, -750.15], 2.2)

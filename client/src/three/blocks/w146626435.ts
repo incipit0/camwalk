@@ -1,3 +1,4 @@
+import { castleStreetPaving } from '../regional/castleEndGround'
 import { bronze, glazing, newBrick, oneOverOne, sill, stock } from '../regional/kettlesYard'
 import { slope, surveyFrame } from '../regional/surveyFrame'
 import { chimneyPot, masonry, opening, sheet } from './botolphMasonry'
@@ -294,6 +295,7 @@ const model: BuildingDetail = {
             'metal:#85888a'
           )
     })
+    if (k.scope !== 'building') castleStreetPaving(k)
     return true
   },
 }

@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { length, yawOf } from '../streetPlan'
+import { bush, kerbside, lawn, pave, under } from './castleEndGround'
 
 // Boundary of St Giles’ churchyard on Castle Street and Chesterton Lane.
 // Brick walls with a half-round brick coping meet at a pair of gate piers
@@ -100,7 +101,94 @@ function noticeboard(k: Kit, w: number, h: number, tint: string) {
   k.box(0, 1.55 + h / 2 + 0.03, 0.02, w + 0.1, 0.07, 0.15, tint)
 }
 
+// A picket fence and a tall clipped hedge follow the north side of the drive
+// between the street and the church. Gravel lies inside the wall.
+// https://www.geograph.org.uk/photo/7797447 (28 April 2024)
+// https://www.geograph.org.uk/photo/6939693 (3 October 2020)
+export const driveFence: Vec2[] = [
+  [-197.1, -806.9],
+  [-200, -807.1],
+  [-205.3, -804],
+]
+function fence(k: Kit, points: Vec2[]) {
+  const oak = 'wood:#6b5e4c'
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]],
+      w = length(a, b),
+      n = Math.round(w / 0.145),
+      posts = Math.ceil(w / 1.9)
+    k.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, yawOf(a, b), () => {
+      for (const y of [0.3, 0.78]) k.box(0, y, -0.035, w, 0.08, 0.04, oak)
+      for (let j = 0; j <= posts; j++) k.box(-w / 2 + (w * j) / posts, 0.48, -0.09, 0.1, 1.14, 0.1, oak)
+      for (let j = 0; j < n; j++) {
+        const x = -w / 2 + ((j + 0.5) * w) / n
+        k.box(x, 0.53, 0, 0.07, 0.9, 0.02, oak)
+        k.box(x, 0.98, 0, 0.05, 0.05, 0.02, oak, 0, 0, Math.PI / 4)
+      }
+    })
+  }
+}
+
+function surfaces(k: Kit) {
+  pave(
+    k,
+    [
+      ...castleStreetWall,
+      ...chestertonLaneWall,
+      ...eastWall.slice(1),
+      [-150, -817.2],
+      [-158, -809.5],
+      [-181.5, -791],
+      [-187, -791.5],
+      [-193.5, -801],
+    ],
+    under,
+    lawn
+  )
+  pave(
+    k,
+    [
+      [-206.6, -803.2],
+      [-199, -810],
+      [-194, -806.5],
+      [-198, -802.5],
+    ],
+    under,
+    lawn
+  )
+  pave(
+    k,
+    [
+      [-197.6, -799.7],
+      [-194.8, -796.4],
+      [-190.2, -791.3],
+      [-187.2, -789.4],
+      [-186.2, -790.4],
+      [-191, -796.7],
+      [-195.2, -800.6],
+    ],
+    -0.04,
+    'aggregate:#bd9a72'
+  )
+  // The pavement reaches the wall on every side of the junction.
+  const line = [...castleStreetWall, ...chestertonLaneWall, ...eastWall.slice(1)]
+  kerbside(k, line, ['w148815865', 'w431083496', 'w70296974', 'w1447826191'])
+}
+
 export function churchyard(k: Kit) {
+  surfaces(k)
+  const holly = ['#48633a', '#547044', '#3f5833', '#5f7a4a']
+  // Shrubs behind the wall and beside the memorial
+  for (const [x, z, r, h] of [
+    [-174.6, -773.4, 1, 1.9],
+    [-171.3, -772.7, 0.9, 1.5],
+    [-164.2, -771.4, 1, 1.6],
+    [-158.4, -776.4, 1.2, 2.1],
+    [-155, -780.2, 1.3, 2.2],
+    [-151.2, -787.4, 1.2, 2.4],
+    [-178.6, -779.2, 0.9, 1.4],
+  ])
+    bush(k, x, z, r, h, Math.round(-x * 10), Math.round(x) % 2 ? holly : undefined)
   terrain(k, () => {
     wall(k, castleStreetWall, 1.12)
     wall(k, chestertonLaneWall, 1.22)
@@ -119,6 +207,9 @@ export function churchyard(k: Kit) {
       k.sign(0, 1.72, 0.042, 1.42, 0.26, 'ST GILES’ CHURCH', '#7c2a2c', '#efe4cf', 0, { height: 0.72 })
     })
     k.at(-156.6, 0, -773.2, 0.72, () => noticeboard(k, 1.5, 0.95, '#23262a'))
+    fence(k, driveFence)
+    // Clipped hedge between the red house and the north aisle
+    k.at(-198.2, 0, -808.5, -0.72, () => k.box(0, 1.1, 0, 2.7, 2.5, 0.8, 'grass:#5d7842'))
     // Ball-topped bollards each side of the west drive.
     for (const [x, z] of [
       [-202.2, -799.1],

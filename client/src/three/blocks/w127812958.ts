@@ -1,3 +1,4 @@
+import { peterYard } from '../regional/castleEndGround'
 import type { Feature, Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import {
@@ -193,6 +194,7 @@ const model: BuildingDetail = {
       tri.call(k, a, b, c, tint, uv ?? (tint === rubble ? [a, b, c].map(small) : uv), light)
     church(k, site)
     k.tri = tri
+    if (k.scope !== 'building') peterYard(k)
     return true
   },
 }

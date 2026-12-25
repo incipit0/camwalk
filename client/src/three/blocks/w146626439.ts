@@ -1,3 +1,5 @@
+import { bicycle } from '../furniture'
+import { honeyGreen } from '../regional/castleEndGround'
 import { brick, front, roof, tile } from '../regional/honeyHill'
 import type { BuildingDetail } from './types'
 
@@ -24,6 +26,7 @@ const model: BuildingDetail = {
     front(k, site, p[2], p[3], eaves, { windows: [5.4] })
     front(k, site, p[3], p[0], eaves, { windows: [1.5, 3.7, 5.7], doors: [7.4] })
     roof(k, [p[3], p[0], p[1], p[2]], eaves, ridge, [6.2])
+    if (k.scope !== 'building') honeyGreen(k, bicycle)
     return true
   },
 }
