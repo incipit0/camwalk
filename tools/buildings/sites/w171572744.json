@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Thornton Court, flats 26 to 49",
+      "address": "Thornton Court, Girton, Cambridge CB3 0NS",
+      "source": "https://www.openstreetmap.org/way/171572744",
+      "windows": "No open photograph of this block was found. Windows, panels and landing lights repeat the first block, photographed on 11 February 2008 at https://www.geograph.org.uk/photo/685535."
+    }
+  ],
+  "issues": [
+    "All openings, brick tints and the three entrances are estimated from the road side of the first block. The doors to flats 26 to 34 follow the ends of the mapped paths.",
+    "Heights of the wings and stair towers come from the Environment Agency 1 m surface model, 2022 composite.",
+    "The paths to flats 35 to 40 and 41 to 49 are not mapped and are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}

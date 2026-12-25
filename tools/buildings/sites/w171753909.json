@@ -1,0 +1,22 @@
+{
+  "frontages": [
+    {
+      "name": "Girton Service Station",
+      "address": "Huntingdon Road, Girton, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/3536623",
+      "windows": "Photographed on 29 June 2013: a white canopy with a green band on four clad columns, pumps on their long sides, a white fascia with a thin red line, shop windows under a white awning, and red-brown brick piers."
+    },
+    {
+      "name": "Car wash and price sign",
+      "source": "https://www.geograph.org.uk/photo/1849525",
+      "windows": "Photographed on 9 May 2010: an open wash bay beside a brick room with two small high windows, a door and poster frames, below a green band with a yellow line. The price sign stands by the hedge at the south-east end."
+    }
+  ],
+  "issues": [
+    "The canopy outline comes from OpenStreetMap way 171753913 and its 5.2 m height from open lidar with no established flight date. The clear height below it is estimated.",
+    "The shop has traded under other names since the photographs. Its sign only reads SHOP, and fuel brand marks and prices are left out.",
+    "The board by the hedge named the business behind in 2010. The model puts Girton Garage and Motorcycles there. That wording is not from a photograph.",
+    "Pumps, goods, rear doors, the inside of the wash bay and the position of the price sign are estimated."
+  ],
+  "lastVerified": "2026-12-25"
+}
