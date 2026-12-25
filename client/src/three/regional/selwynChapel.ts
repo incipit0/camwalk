@@ -1,12 +1,17 @@
+import { rng } from '../../art/pixel'
 import type { Feature, Vec2 } from '../../geo'
 import { foundationLevel, wallProfile } from '../foundations'
-import { terrain, type Kit } from '../kit'
-import { oldCourt } from './selwynCourt'
+import { rigid, type Kit } from '../kit'
+import { spray } from '../XuGarden'
+import { flowers, oldCourt } from './selwynCourt'
+import { hedge } from './selwynIvy'
 import {
+  bar,
   both,
   cames,
   chapelBrick,
   chapelTile,
+  cusp,
   cusped,
   dark,
   darkBrick,
@@ -23,16 +28,16 @@ import {
   oak,
   pane,
   panel,
+  parallel,
   pierced,
   pitch,
   prism,
   quad,
-  quatrefoil,
   railing,
   rake,
   shade,
-  shrub,
   stone,
+  sweep,
   toothing,
   weathered,
   weathering,
@@ -77,72 +82,89 @@ const gableEdge = (rise: number, reach: number): Vec2[] => [
   [reach, roofLine(reach) + rise],
 ]
 
-// Three transomed lights under a pointed head. The outer pair lean in
-// towards the taller middle light, which carries its own small panels.
-function traceried(k: Kit, o: Light, z: number, transom?: number) {
+// Three transomed lights under a pointed head. The arches, bars and levels
+// here and in the great window were measured on the wall plane after
+// squaring up the north-west view of June 2010.
+// https://commons.wikimedia.org/wiki/File:Selwyn_College_Cambridge_Chapel_Exterior.jpg
+// There the first and third windows carry upright panels in the middle and
+// the second has flowing eyes. The other two follow the same alternation.
+function traceried(k: Kit, o: Light, z: number, flowing: boolean, transom?: number) {
   const { x, w, sill, spring, rise } = o,
     r = w / 2,
-    back = z - o.depth
-  const pitchOf = w / 3
+    back = z - o.depth,
+    face = back + 0.25
+  const wide = w / 3,
+    m = wide / 2,
+    jamb = r - 0.11
+  const top = (u: number) => spring + headAt(u / r, r, rise)
   fill(k, o, back + 0.05, pane)
-  hood(k, { ...o, w: w - 0.22 }, back + 0.16, 0.13, 0.2, stone)
+  hood(k, parallel(o, -0.13), back + 0.16, 0.13, 0.2, stone)
   for (const s of both) {
     k.box(x + s * (r - 0.055), (sill + spring) / 2, back + 0.16, 0.13, spring - sill, 0.2, stone)
-    const u = pitchOf / 2
-    const top = spring + headAt(u / r, r, rise)
-    k.box(x + s * u, (sill + top) / 2, back + 0.15, 0.115, top - sill, 0.19, stone)
-    k.box(x + s * u, (sill + top) / 2, back + 0.26, 0.05, top - sill, 0.05, stone)
+    const high = top(m)
+    k.box(x + s * m, (sill + high) / 2, back + 0.15, 0.115, high - sill, 0.19, stone)
+    k.box(x + s * m, (sill + high) / 2, back + 0.26, 0.05, high - sill, 0.05, stone)
+    // Lead cames down the outer lights.
+    k.box(x + s * wide, (sill + spring) / 2, back + 0.06, 0.018, spring - sill, 0.02, cames)
   }
-  const head = spring - 0.05
-  for (const i of [-1, 0, 1]) {
-    const u = x + i * pitchOf,
-      wide = pitchOf - 0.1
-    // Close leading in square panes.
-    k.box(u, (sill + spring) / 2, back + 0.06, 0.018, spring - sill, 0.02, cames)
-    if (transom) cusped(k, u, transom - 0.5, wide, 0.46, back + 0.2, stone, 0.06)
-    cusped(k, u, head - 0.32 + (i ? 0 : 0.14), wide, 0.66, back + 0.2, stone, 0.06)
-    if (i) {
-      // A curved bar divides the outer tracery into two flowing eyes.
-      const y = head + 0.34
-      const far = spring + headAt(0.72, r, rise)
-      k.rod(
-        x + i * (r - 0.16),
-        y - 0.1,
-        back + 0.18,
-        x + i * r * 0.45,
-        far - 0.02,
-        back + 0.18,
-        0.045,
-        stone,
-        6
-      )
-      k.rod(
-        x + i * (pitchOf / 2 + 0.05),
-        y + 0.02,
-        back + 0.18,
-        x + i * r * 0.74,
-        y + 0.36,
-        back + 0.18,
-        0.04,
-        stone,
-        6
-      )
-    } else {
-      const y = head + 0.48,
-        top = spring + rise
-      k.box(x, y, back + 0.18, pitchOf, 0.08, 0.16, stone)
-      for (const s of both) {
-        const v = x + (s * pitchOf) / 6,
-          u2 = pitchOf / 6
-        k.box(v, (y + spring + headAt(u2 / r, r, rise)) / 2, back + 0.17, 0.05, top - y - 0.1, 0.13, stone)
-      }
-      for (const j of [-1, 0, 1])
-        cusped(k, x + (j * pitchOf) / 3, y + 0.3, pitchOf / 3 - 0.04, 0.3, back + 0.19, stone, 0)
+  k.box(x, (sill + spring) / 2, back + 0.06, 0.018, spring - sill, 0.02, cames)
+  if (transom)
+    for (const i of [-1, 0, 1])
+      cusped(k, x + i * wide, transom - 0.5, wide - 0.1, 0.46, back + 0.2, stone, 0.06)
+
+  const at = (s: number, [u, y]: Vec2): Vec2 => [x + s * u, y]
+  const line = (s: number, a: Vec2, p: Vec2, q: Vec2, b: Vec2, thick = 0.055, n = 5) =>
+    bar(k, sweep(at(s, a), at(s, p), at(s, q), at(s, b), n), face, thick, 0.13)
+  const thorn = (s: number, a: Vec2, b: Vec2, thick = 0.07) => cusp(k, at(s, a), at(s, b), thick, face)
+  for (const s of both) {
+    // A sub-arch leans out from the mullion to the main arch.
+    const lean = m + 0.42
+    line(s, [m, 9.02], [m + 0.02, 9.34], [m + 0.2, 9.58], [lean, top(lean) - 0.05], 0.07)
+    // The ogee head of the outer light, with cusps.
+    line(s, [jamb, 8.6], [jamb - 0.02, 8.86], [0.93, 8.92], [0.84, 9.16])
+    line(s, [m, 8.62], [m + 0.05, 8.86], [0.75, 8.9], [0.84, 9.16])
+    thorn(s, [jamb - 0.05, 8.84], [jamb - 0.22, 8.76])
+    thorn(s, [m + 0.05, 8.82], [m + 0.22, 8.76])
+    thorn(s, [0.94, 8.97], [0.9, 8.84], 0.06)
+    thorn(s, [0.74, 8.96], [0.78, 8.84], 0.06)
+    // Two eyes flow around its tip, one towards the mullion and one outwards.
+    line(s, [m, 9.02], [m + 0.18, 9.1], [m + 0.54, 9.16], [m + 0.6, top(m + 0.6) - 0.06])
+    line(s, [0.84, 9.16], [0.98, 9.2], [1.12, 9.12], [jamb, 8.9])
+    thorn(s, [0.62, 9.12], [0.68, 9.26], 0.06)
+    thorn(s, [0.6, 9.5], [0.7, 9.4], 0.06)
+    thorn(s, [0.96, 9.3], [0.86, 9.38], 0.06)
+    // Taller ogee over the middle light.
+    line(s, [m, 8.8], [m - 0.02, 9.1], [0.12, 9.08], [0, 9.42], 0.065)
+    thorn(s, [m - 0.05, 9.0], [m - 0.2, 8.9], 0.08)
+    thorn(s, [0.17, 9.16], [0.12, 9.02], 0.06)
+    if (flowing) {
+      // Two leaning eyes cross below a pointed four-leaved one.
+      line(s, [0, 9.42], [0.12, 9.6], [0.34, 9.58], [m, 9.86])
+      line(s, [m, 9.3], [0.36, 9.46], [0.04, 9.6], [0, 9.8], 0.05)
+      line(s, [0, 9.62], [0.3, 9.78], [0.3, 10], [0, top(0) - 0.05], 0.05)
+      thorn(s, [0.21, 9.8], [0.08, 9.86], 0.08)
+      thorn(s, [0.16, 10.02], [0.06, 9.94], 0.06)
+      thorn(s, [0.3, 9.56], [0.26, 9.42], 0.06)
+    }
+  }
+  if (!flowing) {
+    // Upright panels in two tiers, with a thin moulded bar between them.
+    const y = 9.58
+    k.box(x, y, back + 0.19, wide - 0.1, 0.055, 0.14, stone)
+    k.box(x, (9.4 + top(0)) / 2, back + 0.18, 0.05, top(0) - 9.4, 0.15, stone)
+    for (const s of both) {
+      const high = top(m / 2)
+      k.box(x + (s * m) / 2, (9.2 + high) / 2, back + 0.18, 0.045, high - 9.2, 0.13, stone)
+      for (const u of [0.25, 0.75]) cusped(k, x + s * u * m, 9.8, m / 2 - 0.05, 0.26, back + 0.21, stone, 0)
+      cusped(k, x + s * 0.75 * m, 9.36, m / 2 - 0.05, 0.2, back + 0.21, stone, 0)
     }
   }
   if (transom) {
     k.box(x, transom, back + 0.17, w - 0.1, 0.11, 0.22, stone)
     k.box(x, transom + 0.06, back + 0.21, w - 0.1, 0.04, 0.26, stone)
+    // A tiny embattled edge, as on the west front.
+    for (let i = 0; i < 18; i++)
+      k.box(x + (i - 8.5) * 0.142, transom + 0.105, back + 0.3, 0.07, 0.055, 0.05, stone)
   }
   // Iron saddle bars across the leaded lights.
   for (let y = sill + 0.42; y < spring; y += 0.42)
@@ -240,30 +262,49 @@ function longWall(k: Kit, north: boolean, foot: Footing) {
     low = foot(chapelPoint(12, v), chapelPoint(length, v))
   k.at(0, 0, v, north ? Math.PI : 0, () => {
     const door = light(X(2.95), 1.12, 0.05, 1.78, 0.56, 0.36)
-    const windows = chapelBays.map((u, i) => light(X(u), 2.7, north && i === 4 ? 7.36 : 5.12, 8.42, 1.68, 0.42))
+    const windows = chapelBays.map((u, i) => light(X(u), 2.7, north && i === 4 ? 7.56 : 5.12, 8.42, 1.8, 0.5))
     const [l, r] = [X(1), X(length - 0.3)].sort((a, b) => a - b)
     // The ground falls along the wall. Keep one sheet per footing.
     const split = X(12)
     pierced(k, north ? l : split, north ? split : r, low, eave, chapelBrick, windows.slice(1), 0)
     pierced(k, north ? split : l, north ? r : split, west, eave, chapelBrick, [windows[0], door], 0)
-    for (const [i, o] of windows.entries()) traceried(k, o, 0, i === 4 && north ? undefined : 7.18)
+    for (const [i, o] of windows.entries()) traceried(k, o, 0, i % 2 === 1, i === 4 && north ? undefined : 7.42)
 
-    // Each arch springs from the buttresses and stands a brick proud.
+    // Pointed relieving arches a brick proud of the wall. They spring behind
+    // the buttresses, and the first dies into the west turret.
+    const drop = 0.19,
+      springing = 7.7,
+      pier = 29.12
     const arches = [
-      { x: X(3.3), w: 3.78 },
-      ...chapelBays.map((u, i) => ({ x: X(u), w: i === 4 ? 4.3 : 3.94 })),
-    ].map((a) => ({ ...light(a.x, a.w, 8.5, 8.5, 1.92, 0.19, chapelBrick) }))
-    const drop = 0.19
+      { x: X(2.98), w: 4.2 },
+      ...chapelBays.map((u, i) => ({ x: X(u), w: i === 4 ? 4.24 : 4.2 })),
+    ].map((a) => light(a.x, a.w, springing, springing, 2.75, drop, chapelBrick))
     k.at(0, 0, drop, 0, () => {
-      pierced(k, l, r, 8.5, eave, chapelBrick, arches)
-      for (const a of arches) {
-        hood(k, { ...a, w: a.w - 0.12 }, 0.01, 0.13, 0.09, 'brick:#dabaa3', 7)
-        hood(k, { ...a, w: a.w - 0.36 }, -0.07, 0.13, 0.09, 'brick:#d2ab99', 7)
-        hood(k, { ...a, w: a.w - 0.58 }, -0.13, 0.12, 0.09, chapelBrick, 7)
-      }
+      const [a, b] = [X(0.8), X(length - 0.3)].sort((a, b) => a - b)
+      pierced(k, a, b, springing, eave, chapelBrick, arches)
+      arches.forEach((a, i) => {
+        hood(k, parallel(a, -0.065), -0.02, 0.13, 0.09, 'brick:#dabaa3', 7)
+        // Two more orders step back to each window.
+        if (i) {
+          hood(k, parallel(a, -0.19), -0.1, 0.12, 0.16, 'brick:#d2ab99', 7)
+          for (const s of both)
+            k.box(
+              a.x + s * (a.w / 2 - 0.13),
+              (springing + 4.88) / 2,
+              -0.12,
+              0.26,
+              springing - 4.88,
+              0.14,
+              chapelBrick
+            )
+        }
+      })
     })
-    const blank = X(29.42)
-    k.box(blank, 8.45, 0.09, 0.6, 0.12, 0.24, weathered)
+    // The last pier comes down to the string beside the angle buttress.
+    const edge = X((pier + 30.2) / 2),
+      thick = 30.2 - pier
+    k.box(edge, (4.88 + springing) / 2, drop / 2, thick, springing - 4.88, drop, chapelBrick)
+    for (const [y, h] of bands) k.box(edge, y + h / 2, drop, thick, h, 0.03, stone)
 
     // Bands stop against the window jambs and the buttresses.
     for (const [y, h] of bands) {
@@ -309,8 +350,8 @@ function longWall(k: Kit, north: boolean, foot: Footing) {
     boards(k, door, -0.3)
     // Carved spandrels fill the square head above the arch.
     pierced(k, door.x - 0.74, door.x + 0.74, 1.78, 2.55, stone, [{ ...door, sill: 1.78, depth: 0 }], 0.03)
-    hood(k, { ...door, w: door.w + 0.01 }, 0.03, 0.09, 0.08, weathered, 5)
-    hood(k, { ...door, w: door.w - 0.2 }, -0.12, 0.09, 0.14, stone, 5)
+    hood(k, parallel(door, 0.005), 0.03, 0.09, 0.08, weathered, 5)
+    hood(k, parallel(door, -0.1), -0.12, 0.09, 0.14, stone, 5)
     for (const s of both) {
       k.box(door.x + s * 0.65, 0.92, 0, 0.18, 1.74, 0.07, stone)
       k.box(door.x + s * 0.51, 0.92, -0.12, 0.09, 1.74, 0.14, stone)
@@ -324,7 +365,7 @@ function longWall(k: Kit, north: boolean, foot: Footing) {
     k.box(door.x, 0.015, 0.16, 1.3, 0.09, 0.7, weathered)
     lantern(k, door.x, 2.98, 0.19)
     // Rainwater pipe in the corner beside the last buttress.
-    if (!north) k.rod(X(29.55), low, 0.08, X(29.55), 10.9, 0.08, 0.055, iron)
+    if (!north) k.rod(X(29.7), low, 0.27, X(29.7), 10.9, 0.27, 0.055, iron)
   })
 }
 
@@ -459,19 +500,20 @@ function turret(k: Kit, z: number, base: number) {
 const west = light(0, 4.72, 4.74, 11.02, 2.3, 0.44)
 export const westWindow = west
 
-// Three glazed lights stand between blind panels of brick and stone. The
-// upper tracery groups small panels around a quatrefoil.
+// Three glazed lights stand between blind panels of brick and stone. Above
+// them flowing eyes, rows of narrow panels and a tall four-leaved eye fill the
+// head, all in the places measured on the 2010 photograph.
 function greatWindow(k: Kit) {
   const back = -west.depth
   const top = (x: number) => west.spring + headAt((2 * x) / west.w, west.w / 2, west.rise)
-  const bar = (x: number, low: number, w: number, d: number, high = top(x) - 0.03) =>
+  const post = (x: number, low: number, w: number, d: number, high = top(x) - 0.03) =>
     k.box(x, (low + high) / 2, back + d / 2, w, high - low, d, stone)
   fill(k, west, back, 'stone:#d5ccbb')
   for (const s of [-1, 0, 1]) {
     const x = s * 0.94,
       w = s ? 0.7 : 0.78
-    const o = { x, w, sill: 6.98, spring: 10.95, rise: 0 }
-    panel(k, x - w / 2, x + w / 2, o.sill, 12.2, back + 0.02, pane)
+    const sill = 6.98
+    panel(k, x - w / 2, x + w / 2, sill, 11.72, back + 0.02, pane)
     for (const u of [-1, 0, 1]) k.box(x + (u * w) / 4, 9.05, back + 0.028, 0.014, 4.1, 0.014, cames)
     for (let y = 7.25; y < 11; y += 0.3) k.box(x, y, back + 0.029, w, 0.014, 0.014, cames)
     // Brick infilling below the glass, bonded into the stone.
@@ -493,10 +535,10 @@ function greatWindow(k: Kit) {
         toothing(k, x + (t * w) / 2, -t, low + (low < 5 ? 0.5 : 0.08), high - 0.1, back + 0.01)
     }
     k.box(x, 5.13, back + 0.02, w, 0.22, 0.03, stone)
-    bar(s * 1.46, 4.74, 0.3, 0.32)
-    bar(s * 1.46, 4.74, 0.13, 0.42)
-    bar(s * 0.475, 4.74, 0.15, 0.24)
-    bar(s * 0.475, 4.74, 0.06, 0.32)
+    post(s * 1.46, 4.74, 0.3, 0.32)
+    post(s * 1.46, 4.74, 0.13, 0.42)
+    post(s * 0.475, 4.74, 0.15, 0.24)
+    post(s * 0.475, 4.74, 0.06, 0.32)
     k.box(s * 2.3, (4.74 + 11.05) / 2, back + 0.2, 0.13, 6.32, 0.36, stone)
   }
   // Two tiers of crocketed canopies, then taller heads for the glass.
@@ -509,36 +551,212 @@ function greatWindow(k: Kit) {
       for (const s of both)
         k.rod(x + s * w * 0.42, y + 0.1, back + 0.2, x, y + 0.42, back + 0.2, 0.03, stone, 6)
     }
-    const main = Math.abs(x) > 1.5 ? 10.22 : 10.62
-    cusped(k, x, main, w, 0.72, back + 0.17, stone, 0.1, x > 1.5 || x < -1.5 ? shade : dark)
-    for (const s of both)
-      k.rod(x + s * w * 0.44, main + 0.14, back + 0.21, x, main + 0.62, back + 0.21, 0.035, stone, 6)
-    k.box(x, main + 0.68, back + 0.21, 0.13, 0.13, 0.08, stone, 0, 0, Math.PI / 4)
-    if (Math.abs(x) > 1.5) {
-      // Blind flowing tracery in the haunches of the arch.
-      const h = top(Math.abs(x) + 0.12)
-      for (const s of both) {
-        const u = x + s * 0.15
-        cusped(k, u, 11.1, 0.27, 0.46, back + 0.13, stone, 0.05)
-        if (h > 11.9) cusped(k, u, 11.62, 0.27, 0.34, back + 0.13, stone, 0.05)
-      }
-      k.box(x, (10.9 + h) / 2, back + 0.08, 0.07, h - 10.9, 0.14, stone)
-      continue
-    }
-    // Paired narrow lights over each main one.
-    bar(x, 11.3, 0.07, 0.17)
-    for (const s of both) {
-      const u = x + (s * w) / 4
-      cusped(k, u, 11.86, w / 2 - 0.05, 0.42, back + 0.15, stone, 0.08, dark)
-      if (x && top(Math.abs(u) + 0.1) > 12.9)
-        cusped(k, u, 12.52, w / 2 - 0.05, 0.36, back + 0.15, stone, 0.08, dark)
-    }
-    k.box(x, 12.29, back + 0.1, w, 0.07, 0.18, stone)
   }
-  // Quatrefoil in the crown.
-  panel(k, -0.36, 0.36, 12.34, 13.06, back + 0.02, pane)
-  quatrefoil(k, 0, 12.7, 0.38, back + 0.18)
-  k.box(0, 13.13, back + 0.1, 0.7, 0.1, 0.18, stone)
+  const face = back + 0.22
+  /** Mirrored curves about the middle of a light. The first side faces out. */
+  const pair = (x: number, lines: [Vec2, Vec2, Vec2, Vec2][], thick = 0.05) => {
+    for (const s of both)
+      for (const points of lines) {
+        const [a, p, q, b] = points.map(([u, y]): Vec2 => [x + s * u, y])
+        bar(k, sweep(a, p, q, b), face, thick, 0.14)
+      }
+  }
+  const thorns = (x: number, list: [Vec2, Vec2][], thick = 0.07) => {
+    for (const s of both)
+      for (const [[a, b], [c, d]] of list) cusp(k, [x + s * a, b], [x + s * c, d], thick, face)
+  }
+  // Dark glass cut to a pointed eye, with four cusps between its leaves.
+  const eye = (x: number, low: number, high: number, reach: number) => {
+    const h = high - low,
+      curve: [Vec2, Vec2, Vec2, Vec2] = [
+        [0, low],
+        [reach, low + h * 0.22],
+        [reach, low + h * 0.72],
+        [0, high],
+      ]
+    const edge = sweep(...curve, 8)
+    for (const s of both)
+      for (let i = 1; i < edge.length; i++) {
+        const p: Point = [x + s * edge[i - 1][0], edge[i - 1][1], back + 0.03],
+          q: Point = [x + s * edge[i][0], edge[i][1], back + 0.03]
+        const c: Point = [x, low + h * 0.5, back + 0.03]
+        if (s > 0) k.tri(c, p, q, pane)
+        else k.tri(c, q, p, pane)
+      }
+    pair(x, [curve], 0.055)
+    thorns(
+      x,
+      [
+        [
+          [edge[3][0], edge[3][1]],
+          [edge[3][0] * 0.42, edge[3][1] + h * 0.06],
+        ],
+        [
+          [edge[6][0], edge[6][1]],
+          [edge[6][0] * 0.42, edge[6][1] - h * 0.07],
+        ],
+      ],
+      reach * 0.3
+    )
+  }
+  const narrow = (x: number, w: number) => {
+    // Four slim blind panels with pointed heads.
+    panel(k, x - w / 2, x + w / 2, 11.7, 12.14, back + 0.04, 'stone:#a99e8b')
+    for (const u of [-1, 0, 1]) k.box(x + (u * w) / 4, 11.9, back + 0.13, 0.04, 0.46, 0.16, stone)
+    for (const u of [-1.5, -0.5, 0.5, 1.5])
+      cusped(k, x + (u * w) / 4, 11.95, w / 4 - 0.03, 0.2, back + 0.2, stone, 0)
+  }
+  for (const x of [-0.94, 0.94]) {
+    pair(x, [
+      [
+        [0.38, 10.7],
+        [0.37, 10.98],
+        [0.1, 10.94],
+        [0, 11.3],
+      ],
+      // Two eyes stand on the shoulders of the ogee.
+      [
+        [0.38, 11.24],
+        [0.38, 11.5],
+        [0.28, 11.58],
+        [0.19, 11.72],
+      ],
+      [
+        [0, 11.24],
+        [0, 11.5],
+        [0.1, 11.58],
+        [0.19, 11.72],
+      ],
+    ])
+    k.box(x, 11.5, back + 0.14, 0.045, 0.44, 0.15, stone)
+    thorns(x, [
+      [
+        [0.33, 10.92],
+        [0.19, 10.8],
+      ],
+      [
+        [0.15, 11.0],
+        [0.1, 10.85],
+      ],
+      [
+        [0.36, 11.42],
+        [0.24, 11.36],
+      ],
+      [
+        [0.03, 11.46],
+        [0.13, 11.4],
+      ],
+    ])
+    narrow(x, 0.76)
+    eye(x, 12.14, 12.76, 0.23)
+    for (const s of both) {
+      const u = x + s * 0.23,
+        high = top(u) - 0.05
+      k.box(u, (12.14 + high) / 2, back + 0.13, 0.04, high - 12.14, 0.15, stone)
+      const v = x + s * 0.31
+      cusped(k, v, Math.min(12.52, top(v + 0.07 * Math.sign(v)) - 0.22), 0.13, 0.18, back + 0.18, stone, 0)
+    }
+  }
+  pair(
+    0,
+    [
+      [
+        [0.4, 10.7],
+        [0.39, 11.02],
+        [0.1, 10.98],
+        [0, 11.42],
+      ],
+      [
+        [0.4, 11.02],
+        [0.38, 11.42],
+        [0.2, 11.63],
+        [0, 11.63],
+      ],
+    ],
+    0.055
+  )
+  thorns(0, [
+    [
+      [0.35, 10.94],
+      [0.2, 10.8],
+    ],
+    [
+      [0.15, 11.04],
+      [0.1, 10.87],
+    ],
+    [
+      [0.34, 11.36],
+      [0.24, 11.28],
+    ],
+    [
+      [0.17, 11.56],
+      [0.14, 11.42],
+    ],
+  ])
+  narrow(0, 0.8)
+  eye(0, 12.12, 13.22, 0.5)
+  for (const s of both) {
+    // Blind flowing tracery fills the haunches beside the main mullions.
+    const x = s * 1.95
+    pair(x, [
+      [
+        [0.35, 10.26],
+        [0.34, 10.52],
+        [0.1, 10.48],
+        [0, 10.86],
+      ],
+      [
+        [0.35, 10.7],
+        [0.34, 10.98],
+        [0.2, 11.15],
+        [0, 11.15],
+      ],
+      [
+        [0, 11.15],
+        [0.24, 11.2],
+        [0.36, 11.4],
+        [0.14, 11.68],
+      ],
+      [
+        [0, 11.36],
+        [0.02, 11.5],
+        [0.06, 11.6],
+        [0.14, 11.68],
+      ],
+    ])
+    k.box(x, 10.98, back + 0.13, 0.045, 0.36, 0.15, stone)
+    thorns(x, [
+      [
+        [0.31, 10.48],
+        [0.17, 10.36],
+      ],
+      [
+        [0.15, 10.55],
+        [0.1, 10.4],
+      ],
+      [
+        [0.31, 10.94],
+        [0.18, 10.9],
+      ],
+      [
+        [0.17, 11.1],
+        [0.12, 10.98],
+      ],
+      [
+        [0.25, 11.36],
+        [0.14, 11.4],
+      ],
+    ])
+    // The sub-arch leans from the mullion to the main arch.
+    const lean = ([u, y]: Vec2): Vec2 => [s * u, y]
+    bar(
+      k,
+      sweep(lean([1.56, 11.1]), lean([1.56, 11.6]), lean([1.72, 11.95]), lean([2.0, 12.02])),
+      face + 0.05,
+      0.09,
+      0.2
+    )
+  }
 
   // Transoms with a row of tiny battlements.
   for (const [y, h] of [
@@ -550,14 +768,14 @@ function greatWindow(k: Kit) {
     if (y > 8)
       for (let i = 0; i < 38; i++) k.box(-2.22 + i * 0.12, y + 0.15, back + 0.32, 0.07, 0.11, 0.06, stone)
   }
-  hood(k, { ...west, w: west.w - 0.3 }, back + 0.2, 0.15, 0.34, stone, 9)
+  hood(k, parallel(west, -0.15), back + 0.2, 0.15, 0.34, stone, 9)
 }
 
 // Blind panels, canopied niches and small patches of brick fill the gable.
 function westGable(k: Kit) {
   pierced(k, -3.2, 3.2, 11.02, gableEdge(0.1, 3.2), stone, [{ ...west, sill: 11.02 }])
-  hood(k, { ...west, w: west.w + 0.02 }, 0.02, 0.2, 0.16, stone, 9)
-  hood(k, { ...west, w: west.w + 0.42 }, 0.09, 0.17, 0.26, weathered, 9)
+  hood(k, parallel(west, 0.01), 0.02, 0.2, 0.16, stone, 9)
+  hood(k, parallel(west, 0.21), 0.09, 0.17, 0.26, weathered, 9)
   for (const s of both) {
     // The hood sweeps up in an ogee and ends in a leaf.
     k.rod(s * 0.72, 13.44, 0.13, s * 0.22, 13.66, 0.14, 0.09, weathered, 6)
@@ -738,7 +956,7 @@ function porch(k: Kit, base: number) {
       [1.68, -0.09, 0.08],
       [1.52, -0.2, 0.07],
     ]) {
-      hood(k, { ...door, w: w - t }, z, t, 0.12, t > 0.09 ? weathered : stone, 7)
+      hood(k, parallel(door, (w - t - door.w) / 2), z, t, 0.12, t > 0.09 ? weathered : stone, 7)
       for (const s of both)
         k.box(s * (w / 2), (door.sill + door.spring) / 2, z, t, door.spring - door.sill, 0.12, stone)
     }
@@ -821,8 +1039,8 @@ function eastFront(k: Kit, foot: Footing) {
       step = eastLight.w / 5
     const top = (x: number) => eastLight.spring + headAt(x / r, r, eastLight.rise)
     fill(k, eastLight, back + 0.04, pane)
-    hood(k, { ...eastLight, w: eastLight.w + 0.02 }, 0.08, 0.2, 0.22, weathered, 9)
-    hood(k, { ...eastLight, w: eastLight.w - 0.28 }, back + 0.15, 0.14, 0.2, stone, 9)
+    hood(k, parallel(eastLight, 0.01), 0.08, 0.2, 0.22, weathered, 9)
+    hood(k, parallel(eastLight, -0.14), back + 0.15, 0.14, 0.2, stone, 9)
     for (let i = 1; i < 5; i++) {
       const x = (i - 2.5) * step,
         high = top(x) - 0.04
@@ -926,8 +1144,8 @@ function vestry(k: Kit, foot: Footing) {
     const back = -o.depth,
       step = o.w / 3
     fill(k, o, back + 0.05, pane)
-    hood(k, { ...o, w: o.w - 0.18 }, back + 0.14, 0.12, 0.18, stone)
-    hood(k, { ...o, w: o.w + 0.1 }, 0.03, 0.18, 0.1, 'brick:#dabaa3', 7)
+    hood(k, parallel(o, -0.09), back + 0.14, 0.12, 0.18, stone)
+    hood(k, parallel(o, 0.05), 0.03, 0.18, 0.1, 'brick:#dabaa3', 7)
     for (const s of both) {
       const x = o.x + (s * step) / 2,
         high = o.spring + headAt(step / o.w, o.w / 2, o.rise) - 0.03
@@ -1069,41 +1287,27 @@ function gardenWall(k: Kit, site: Feature) {
 
 // Clipped evergreen shrubs and two stone urns, as on the court side in 2014.
 function planting(k: Kit) {
+  const random = rng(1895)
   const spot = (u: number, v: number, paint: () => void) => {
     const [x, z] = chapelPoint(u, v)
-    k.at(x, 0, z, -turn - Math.PI / 2, paint)
+    rigid(k, k.ground(x, z), () => k.at(x, 0, z, -turn - Math.PI / 2, paint))
   }
-  terrain(k, () => {
-    for (const s of both) {
-      spot(-1.05, s * 2.42, () =>
-        shrub(k, 0, 0, 1.95, 0.84, ['grass:#7f9d5a', 'grass:#93b265', 'grass:#87a558'], 96, true)
-      )
-      spot(-1.5, s * 4.9, () => {
-        k.box(0, 0.05, 0, 0.42, 0.12, 0.42, weathered)
-        k.box(0, 0.36, 0, 0.3, 0.52, 0.3, stone)
-        k.box(0, 0.65, 0, 0.4, 0.07, 0.4, weathered)
-        k.cyl(0, 0.76, 0, 0.07, 0.13, 0.16, stone, 10)
-        k.cyl(0, 0.96, 0, 0.23, 0.09, 0.26, stone, 12)
-        k.cyl(0, 1.11, 0, 0.28, 0.24, 0.07, weathered, 12)
-        for (let i = 0; i < 7; i++) {
-          const t = i * 2.4,
-            r = 0.05 + 0.03 * i
-          k.box(
-            r * Math.cos(t),
-            1.2 + 0.02 * (i % 3),
-            r * Math.sin(t),
-            0.1,
-            0.09,
-            0.1,
-            i % 3 ? '#a63d66' : '#5f7a43',
-            0.5,
-            t,
-            0.4
-          )
-        }
-      })
-    }
-  })
+  for (const s of both) {
+    // Between the porch and each turret. In 2008 and 2010 they were clipped
+    // blocks as tall as the door. By July 2014 they had been cut back to this.
+    // https://www.geograph.org.uk/photo/980576
+    spot(-1.05, s * 2.42, () => hedge(k, 1895 + s, [1.8, 1.95, 1.5], { square: 3, loose: 0.05 }))
+    spot(-1.5, s * 4.9, () => {
+      k.box(0, 0.05, 0, 0.42, 0.12, 0.42, weathered)
+      k.box(0, 0.36, 0, 0.3, 0.52, 0.3, stone)
+      k.box(0, 0.65, 0, 0.4, 0.07, 0.4, weathered)
+      k.cyl(0, 0.76, 0, 0.07, 0.13, 0.16, stone, 10)
+      k.cyl(0, 0.96, 0, 0.23, 0.09, 0.26, stone, 12)
+      k.cyl(0, 1.11, 0, 0.28, 0.24, 0.07, weathered, 12)
+      spray(k, random, [0, 1.12, 0], 0.26, ['#8fb261', '#7ea056', '#a4c273'], 9)
+      flowers(k, random, [0, 1.2, 0], 0.26, 34, ['#7a3f8f', '#a63d66', '#6a4aa0', '#c0558a'])
+    })
+  }
 }
 
 export function selwynChapel(k: Kit, site: Feature) {

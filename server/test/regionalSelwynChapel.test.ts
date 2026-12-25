@@ -164,6 +164,19 @@ test('Selwyn Chapel has a closed roof, tall turrets, glazed bays and walls that 
   }
 })
 
+test('Nothing crosses the nave windows between the sill and the arch', () => {
+  const { faces } = trace(chapel, 'building')
+  for (const u of chapelBays)
+    for (const side of [-1, 1])
+      for (const across of [-0.9, -0.3, 0.3, 0.9]) {
+        // Under the relieving arch, then in the reveal in front of the tracery.
+        for (const v of [5.2, 5.04]) {
+          const heights = above(faces, chapelPoint(u + across, side * v)).filter((y) => y > 7.6 && y < 9)
+          assert.deepEqual(heights, [], `Shelf at ${u + across}, ${side * v}`)
+        }
+      }
+})
+
 test('The Lodge and G staircase close along their shared wall', () => {
   const levels = [lodge, staircase].map((m) => foundationLevel(site(m.id)))
   assert.ok(Math.abs(levels[0] - levels[1] - step) < 0.03)

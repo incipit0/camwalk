@@ -4,6 +4,7 @@ import { foundationLevel, wallProfile } from '../foundations'
 import { rigid, type Kit } from '../kit'
 import { spray } from '../XuGarden'
 import { bush, halfBarrel } from './selwynCourt'
+import { creeper } from './selwynIvy'
 import { boards, lantern } from './selwynChapel'
 import {
   both,
@@ -37,6 +38,7 @@ import {
   weathering,
   type Light,
   type Point,
+  parallel,
 } from './selwynStone'
 
 // The Master’s Lodge and the present G staircase were built as one house.
@@ -349,7 +351,7 @@ function corridor(k: Kit, w: number, base: number, lights: [number, number][], t
   for (const o of openings) {
     fill(k, o, -0.11, pane)
     k.box(o.x, 1.6, -0.1, 0.012, 0.8, 0.012, cames)
-    hood(k, { ...o, w: o.w + 0.02 }, 0.005, 0.06, 0.05, weathered, 4)
+    hood(k, parallel(o, 0.01), 0.005, 0.06, 0.05, weathered, 4)
     for (const s of both) k.box(o.x + s * (o.w / 2 + 0.07), 1.62, 0.012, 0.045, 0.98, 0.05, stone)
     k.box(o.x, 2.12, 0.012, o.w + 0.2, 0.05, 0.05, stone)
   }
@@ -375,8 +377,8 @@ function porchFront(k: Kit, w: number, base: number) {
     [0.06, -0.06, 0.07],
     [-0.08, -0.19, 0.06],
   ]) {
-    const o = { ...door, w: door.w + more }
-    hood(k, { ...o, w: o.w - t }, z, t, 0.12, more > 0.2 ? weathered : stone, 6)
+    const o = parallel(door, more / 2)
+    hood(k, parallel(o, -t / 2), z, t, 0.12, more > 0.2 ? weathered : stone, 6)
     for (const s of both)
       k.box((s * o.w) / 2, (door.sill + door.spring) / 2 + 0.04, z, t, door.spring - door.sill, 0.12, stone)
   }
@@ -431,32 +433,6 @@ function porchFront(k: Kit, w: number, base: number) {
   k.box(0, 4.08, back + 0.1, 1.14, 0.08, 0.17, stone)
   k.box(0, 3.27, 0.09, 1.3, 0.1, 0.2, weathered)
   k.box(0, 3.24, 0.17, 0.28, 0.26, 0.14, weathered)
-}
-
-function creeper(k: Kit, strokes: [number, number, number, number, number][]) {
-  // Leaves hang in loose clumps from the string and leave the window clear.
-  let n = 7919
-  const next = () => (n = (n * 16807) % 2147483647) / 2147483647
-  const greens = ['grass:#6d8a45', 'grass:#7e994e', 'grass:#5d793d', 'grass:#8fa65a']
-  for (const [x, y, u, v, count] of strokes) {
-    k.rod(x, y, 0.03, u, v, 0.03, 0.018, '#6b5442', 5)
-    for (let i = 0; i < count; i++) {
-      const t = next(),
-        s = 0.14 + 0.13 * next()
-      k.box(
-        x + (u - x) * t + (next() - 0.5) * 0.52,
-        y + (v - y) * t + (next() - 0.6) * 0.5,
-        0.05 + 0.16 * next(),
-        s,
-        s * 0.72,
-        0.05,
-        greens[i % 4],
-        next() - 0.5,
-        next() - 0.5,
-        next() * 3
-      )
-    }
-  }
 }
 
 function ridgeTiles(k: Kit, a: Point, b: Point, tint = lodgeTile) {
@@ -525,14 +501,36 @@ function northWing(k: Kit, foot: Foot) {
     string(k, -at, at, 9.88)
     slits(k, 10.32)
     gable(k, 0, w, eave, ridge)
-    creeper(k, [
-      [-3.1, 0.3, -2.7, 3.6, 34],
-      [-3.3, 3.75, -0.2, 4.0, 92],
-      [-0.2, 4.0, 2.6, 3.8, 70],
-      [2.2, 3.7, 1.9, 0.6, 58],
-      [2.7, 3.7, 3.1, 2.4, 40],
-      [-1.7, 3.6, -1.6, 2.5, 22],
+    // Bare stems on the left carry a mass of leaves over the window, which
+    // hangs lowest beside the porch, as in 2014.
+    // https://commons.wikimedia.org/wiki/File:Selwyn_College_Old_Court,_Cambridge,_UK_-_Diliff.jpg
+    creeper(
+      k,
+      w,
+      (x) => 4.12 + 0.26 * Math.sin(x * 1.5 + 1) + 0.16 * Math.sin(x * 3.7),
+      [
+        { x: 0, w: 1.9, sill: 0, head: 3.1 },
+        { x: 0.3, w: 1.3, sill: 0, head: 3.5 },
+        { x: -3.05, w: 0.7, sill: 0, head: 3.25 },
+        { x: -2.2, w: 1, sill: 0, head: 2.75 },
+        { x: -1.35, w: 0.75, sill: 0, head: 3.1 },
+        { x: 1.35, w: 0.8, sill: 0, head: 2.7 },
+        { x: 2, w: 0.5, sill: 0, head: 2.2 },
+        { x: 2.95, w: 0.4, sill: 0, head: 2.3 },
+      ],
+      41,
+      1.75
+    )
+    for (const [x, y, u, v] of [
+      [-3.0, 0.2, -2.75, 1.7],
+      [-2.75, 1.7, -2.9, 3.1],
+      [-2.75, 1.7, -2.1, 3.1],
+      [-2.4, 0.2, -2.2, 1.9],
+      [-2.2, 1.9, -1.6, 3.1],
+      [2.2, 0.2, 2.35, 1.3],
+      [2.35, 1.3, 2.2, 2.2],
     ])
+      k.rod(x, y, 0.04, u, v, 0.05, 0.02, '#6b5442', 5)
   })
   // Chapel side. The boarded door stands beside a transomed window.
   wall(k, foot, [east, 0], [0, 0], (w, base) => {
@@ -542,7 +540,7 @@ function northWing(k: Kit, foot: Foot) {
     pierced(k, -w / 2, w / 2, base, eave + 0.05, lodgeBrick, [door, hole(window)])
     mullioned(k, window)
     boards(k, door, -0.24)
-    hood(k, { ...door, w: door.w - 0.02 }, 0.02, 0.16, 0.09, stone, 5)
+    hood(k, parallel(door, -0.01), 0.02, 0.16, 0.09, stone, 5)
     for (const s of both) {
       k.box(door.x + s * 0.55, 0.88, 0.01, 0.16, 1.5, 0.07, stone)
       toothing(k, door.x + s * 0.6, s, 0.14, 1.7, 0.003)

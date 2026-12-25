@@ -3,6 +3,7 @@ import { region } from '../../geo/region'
 import type { Vec2 } from '../../geo'
 import { type Kit, rigid, terrain } from '../kit'
 import { spray } from '../XuGarden'
+import { cobbles, type Strip } from './selwynCobbles'
 
 // Old Court, Selwyn College: the mown lawn, York stone walks with cobbled
 // margins, beds and trees between the four ranges. The college map of 2023
@@ -34,10 +35,9 @@ function local([x, z]: Vec2): Vec2 {
 export const york = 'york:#e6d3b3'
 /** Paving just above the mapped path. Cobbles and turf step up from it. */
 export const paved = 0.008
-const cobbled = 0.016,
+const cobbled = 0.02,
   turf = 0.042
-const cobbles = 'setts:#e4e3de',
-  soil = 'aggregate:#6d5a48',
+const soil = 'aggregate:#6d5a48',
   mown = ['grass:#8fbd63', 'grass:#abd27f']
 
 const mapped = (id: string) => region.grass.find((f) => f.id === id)!.points.map(local)
@@ -87,37 +87,13 @@ function offset(ring: Vec2[], d: number): Vec2[] {
   })
 }
 
-// River cobbles about 6 cm across, laid along the edge of the grass.
-function cobbleRun(k: Kit, a: Vec2, b: Vec2, c: Vec2, d: Vec2, start = 0) {
-  const w = Math.hypot(b[0] - a[0], b[1] - a[1]),
-    deep = Math.hypot(d[0] - a[0], d[1] - a[1])
-  const scale = 2.2
-  const p = [a, b, c, d].map(([u, v]) => [u, cobbled, v] as [number, number, number])
-  // Lay the scan askew, so its courses do not read as a row of small bricks.
-  const uv = [
-    [start, 0],
-    [start + w, 0],
-    [start + w, deep],
-    [start, deep],
-  ].map(([a, b]): Vec2 => [(a * 0.8 - b * 0.6) * scale, (a * 0.6 + b * 0.8) * scale])
-  const turn = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) < 0
-  for (const [i, j, l] of turn
-    ? [
-        [0, 1, 2],
-        [0, 2, 3],
-      ]
-    : [
-        [0, 2, 1],
-        [0, 3, 2],
-      ])
-    k.tri(p[i], p[j], p[l], cobbles, [uv[i], uv[j], uv[l]])
-}
-function margin(k: Kit, ring: Vec2[], width: number) {
+// River cobbles laid along the edge of the grass and the beds.
+function margin(strips: Strip[], ring: Vec2[], width: number) {
   const outer = offset(ring, width)
   let along = 0
   ring.forEach((a, i) => {
     const j = (i + 1) % ring.length
-    cobbleRun(k, a, ring[j], outer[j], outer[i], along)
+    strips.push({ corners: [a, ring[j], outer[j], outer[i]], start: along })
     along += Math.hypot(ring[j][0] - a[0], ring[j][1] - a[1])
   })
 }
@@ -206,14 +182,17 @@ const northDoors = [-19.85, 5.9, 16.02],
   westDoors = [-15, -0.34, 24.92]
 
 function paving(k: Kit) {
+  const strips: Strip[] = []
+  const edging = (a: Vec2, b: Vec2, c: Vec2, d: Vec2) =>
+    strips.push({ corners: [a, b, c, d], start: a[0] - a[1] })
   for (const w of walks) rect(k, ...w, paved, york)
   for (const u of northDoors) rect(k, u - 0.8, u + 0.8, -30.5, -28.05, paved, york)
   for (const v of westDoors) rect(k, -29.3, -27.4, v - 0.8, v + 0.8, paved, york)
   rect(k, 39.4, 41, -30.6, -29.3, paved, york)
-  margin(k, lawn, 0.62)
+  margin(strips, lawn, 0.62)
   for (const id of ['w138996767', 'w138996770']) {
     const ring = mapped(id)
-    margin(k, ring, 0.34)
+    margin(strips, ring, 0.34)
     k.convexGround(ring, turf - 0.012, 'grass:#8ab660')
   }
   // Beds along the North Range, edged with cobbles between the doors.
@@ -222,11 +201,11 @@ function paving(k: Kit) {
     const a = breaks[i],
       b = breaks[i + 1]
     rect(k, a, b, -30.7, -28.35, -0.012, soil)
-    cobbleRun(k, [a, -28.4], [b, -28.4], [b, -28.05], [a, -28.05])
+    edging([a, -28.4], [b, -28.4], [b, -28.05], [a, -28.05])
   }
   const edges = [-26, -15.8, -14.2, -1.14, 0.46, 5.2, 9.85, 24.12]
   for (let i = 0; i < edges.length; i += 2)
-    cobbleRun(k, [-27.75, edges[i]], [-27.75, edges[i + 1]], [-27.4, edges[i + 1]], [-27.4, edges[i]])
+    edging([-27.75, edges[i]], [-27.75, edges[i + 1]], [-27.4, edges[i + 1]], [-27.4, edges[i]])
   // Beds either side of the Lodge porch and inside the garden screen.
   for (const [v0, v1] of [
     [18.2, 26.55],
@@ -238,6 +217,7 @@ function paving(k: Kit) {
     [-11.5, -2.8],
   ])
     rect(k, 34.75, 36.35, v0, v1, turf, soil)
+  return strips
 }
 
 type Random = ReturnType<typeof rng>
@@ -259,22 +239,25 @@ function bedding(k: Kit, random: Random) {
     }
 }
 
-function flowers(k: Kit, random: Random, [x, y, z]: Point, reach: number, n: number, tints: string[]) {
+/** Loose flower heads, each a pair of crossed petals round a raised eye. */
+export function flowers(k: Kit, random: Random, [x, y, z]: Point, reach: number, n: number, tints: string[]) {
   for (let i = 0; i < n; i++) {
     const t = i * 2.4 + random(),
-      r = reach * Math.sqrt((i + 0.5) / n)
-    k.box(
-      x + r * Math.cos(t),
-      y + random(0.07),
-      z + r * Math.sin(t),
-      0.05,
-      0.022,
-      0.05,
-      tints[i % tints.length],
-      random(1) - 0.5,
-      t,
-      random(1) - 0.5
-    )
+      r = reach * Math.sqrt((i + 0.5) / n),
+      size = 0.026 + random(0.012)
+    const u = x + r * Math.cos(t),
+      h = y + random(0.07) + 0.03 * (1 - r / reach),
+      v = z + r * Math.sin(t)
+    const lean = [random(0.9) - 0.45, random(0.9) - 0.45]
+    const rim = (a: number): Point => {
+      const [p, q] = [size * Math.cos(t + a), size * Math.sin(t + a)]
+      return [u + p, h + p * lean[0] + q * lean[1], v + q]
+    }
+    const tint = 'matte:' + tints[i % tints.length]
+    for (let j = 0; j < 5; j++) {
+      const a = (j * 2 * Math.PI) / 5
+      k.tri([u, h - size * 0.4, v], rim(a - 0.6), rim(a + 0.6), tint)
+    }
   }
 }
 
@@ -433,13 +416,15 @@ export function bush(k: Kit, random: Random, height: number, i: number, reach = 
 export function oldCourt(k: Kit) {
   if (k.scope === 'building') return
   const random = rng(1882)
+  let strips: Strip[] = []
   terrain(k, () =>
     k.at(centre[0], 0, centre[1], -slope, () => {
-      paving(k)
+      strips = paving(k)
       mowing(k)
       bedding(k, random)
     })
   )
+  rigid(k, 0, () => cobbles(k, strips, courtPoint, cobbled))
   const plant = (x: number, z: number, paint: () => void) =>
     rigid(k, k.ground(x, z), () => k.at(x, 0, z, 0, paint))
   for (const [u, v] of tubs) plant(...courtPoint(u, v), () => climber(k, random))

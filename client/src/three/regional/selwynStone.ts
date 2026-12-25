@@ -44,10 +44,21 @@ export function panel(k: Kit, l: number, r: number, low: number, high: number, z
 // width. A flatter Perpendicular head is close to a four-centred arch.
 export function headAt(t: number, reach: number, rise: number) {
   const f = Math.min(1, Math.abs(t))
-  if (rise < reach) return rise * (0.82 * Math.sqrt(1 - f * f) + 0.18 * (1 - f))
+  if (rise < reach) return rise * (0.76 * Math.sqrt(1 - f * f) + 0.24 * (1 - f))
   const radius = (reach * reach + rise * rise) / (2 * reach)
   const x = f * reach + radius - reach
   return Math.sqrt(Math.max(0, radius * radius - x * x))
+}
+
+type Arch = { x: number; w: number; spring: number; rise: number }
+
+/** The same arch moved out by a distance all round, or in when it is negative. */
+export function parallel<T extends Arch>(o: T, by: number): T {
+  const reach = o.w / 2
+  if (o.rise < reach) return { ...o, w: o.w + 2 * by, rise: o.rise + by }
+  const radius = (reach * reach + o.rise * o.rise) / (2 * reach),
+    middle = reach - radius
+  return { ...o, w: o.w + 2 * by, rise: Math.sqrt((radius + by) ** 2 - middle * middle) }
 }
 
 export type Light = {
@@ -139,7 +150,8 @@ export function pierced(
     }
     strip(Infinity, Infinity)
   }
-  lights.forEach((o, j) => reveal(k, o, heads[j], z))
+  // An arch cut from its springing has no sill to stand on.
+  lights.forEach((o, j) => reveal(k, o, heads[j], z, o.spring > o.sill))
 }
 
 // Dressed or brick sides to an opening, darker towards the glass.
@@ -207,13 +219,54 @@ export function hood(
   tint: string,
   steps = 6
 ) {
-  const head = headLine({ ...o, w: o.w + width }, steps)
+  const head = headLine(parallel(o, width / 2), steps)
   for (let i = 1; i < head.length; i++) {
     const [a, p] = head[i - 1],
       [b, q] = head[i],
       d = Math.hypot(b - a, q - p)
     k.box((a + b) / 2, (p + q) / 2, z, d + width * 0.3, width, depth, tint, 0, 0, Math.atan2(q - p, b - a))
   }
+}
+
+/** A moulded bar of stone along a line, with a flat front and splayed sides. */
+export function bar(k: Kit, line: Vec2[], z: number, w: number, d: number, tint = stone) {
+  const n = line.length
+  const side = (i: number, reach: number): Vec2 => {
+    const [a, b] = line[Math.max(0, i - 1)],
+      [c, e] = line[Math.min(n - 1, i + 1)],
+      l = Math.hypot(c - a, e - b)
+    return [line[i][0] - (reach * (e - b)) / l, line[i][1] + (reach * (c - a)) / l]
+  }
+  const at = (i: number, s: number, back = false): Point => [
+    ...side(i, s * (w / 2 + (back ? 0.3 * w : 0))),
+    back ? z - d : z,
+  ]
+  for (let i = 1; i < n; i++) {
+    const j = i - 1
+    quad(k, at(j, -1), at(i, -1), at(i, 1), at(j, 1), tint)
+    quad(k, at(i, 1), at(i, 1, true), at(j, 1, true), at(j, 1), tint, undefined, [0.94, 0.55])
+    quad(k, at(j, -1), at(j, -1, true), at(i, -1, true), at(i, -1), tint, undefined, [0.94, 0.55])
+  }
+}
+
+/** A curve between two points, pulled towards two others. */
+export const sweep = (a: Vec2, p: Vec2, q: Vec2, b: Vec2, n = 5): Vec2[] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n,
+      s = 1 - t
+    return [0, 1].map(
+      (j) => s * s * s * a[j] + 3 * s * s * t * p[j] + 3 * s * t * t * q[j] + t * t * t * b[j]
+    ) as Vec2
+  })
+
+/** A stone thorn on the inside of a curve, from the bar towards its tip. */
+export function cusp(k: Kit, [x, y]: Vec2, [u, v]: Vec2, wide: number, z: number, tint = stone) {
+  const l = Math.hypot(u - x, v - y),
+    p = (-(v - y) / l) * wide * 0.5,
+    q = ((u - x) / l) * wide * 0.5
+  k.tri([x - p, y - q, z], [u, v, z - 0.01], [x + p, y + q, z], tint)
+  k.tri([x + p, y + q, z], [u, v, z - 0.01], [x + p, y + q, z - 0.08], tint, undefined, [0.9, 0.7, 0.55])
+  k.tri([x - p, y - q, z - 0.08], [u, v, z - 0.01], [x - p, y - q, z], tint, undefined, [0.55, 0.7, 0.9])
 }
 
 // Half of a cusped light. The small points turn inwards below the ogee.
@@ -463,40 +516,4 @@ export function leaf(k: Kit, x: number, y: number, z: number, size: number, tint
     0,
     lean - 0.35
   )
-}
-
-/** Small tilted leaf masses around a dark core. Clipped bushes keep fuller shoulders. */
-export function shrub(
-  k: Kit,
-  x: number,
-  z: number,
-  height: number,
-  reach: number,
-  tints: string[],
-  n = 64,
-  clipped = false
-) {
-  let seed = 5077
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  k.ball(x, height * 0.46, z, reach * 0.76, height * 0.42, reach * 0.76, 'grass:#546b3c')
-  for (let i = 0; i < n; i++) {
-    const c = 1 - (1.62 * (i + 0.5)) / n,
-      t = i * 2.399,
-      r = Math.sqrt(1 - c * c)
-    const p = [r * Math.cos(t), c, r * Math.sin(t)]
-    const f = clipped ? 1 / Math.pow(p[0] ** 4 + p[1] ** 4 + p[2] ** 4, 0.25) : 0.92 + 0.16 * next()
-    const size = Math.min(0.42, (clipped ? 0.5 : 0.44) * reach) * (0.8 + 0.4 * next())
-    k.box(
-      x + p[0] * f * reach * 0.86,
-      height * (0.5 + 0.43 * p[1] * f),
-      z + p[2] * f * reach * 0.86,
-      size,
-      size * 0.75,
-      size * 0.2,
-      tints[i % tints.length],
-      next() * 1.6 - 0.8,
-      next() * 6,
-      next() * 1.6 - 0.8
-    )
-  }
 }
