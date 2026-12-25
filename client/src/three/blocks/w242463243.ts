@@ -469,7 +469,7 @@ function yard(k: Kit) {
 const model: BuildingDetail = {
   id: 'w242463243',
   name: 'Coleridge Community College Auditorium',
-  aliases: ['Coleridge College Arts and Music Building'],
+  partOf: 'w44023552',
   view: [2312.8, 1168.3, 2355.4, 1184.2, 3.2],
   eaves: 7.4,
   mass(k: Kit, site) {

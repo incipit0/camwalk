@@ -636,7 +636,7 @@ function eastWing(k: Kit, level: number) {
 const model: BuildingDetail = {
   id: 'w44023552',
   name: 'Coleridge Community College',
-  aliases: ['Radegund Hall'],
+  aliases: ['Radegund Hall', 'Coleridge College Arts and Music Building'],
   view: [2372.7, 1308.4, 2377.5, 1280.2, 5.2],
   mass(k, site) {
     const level = foundationLevel(site)

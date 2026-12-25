@@ -5,6 +5,7 @@ import { region } from '../../client/src/geo/region'
 import church from '../../client/src/three/blocks/w372216785'
 import auditorium from '../../client/src/three/blocks/w242463243'
 import hall from '../../client/src/three/blocks/w44023718'
+import school from '../../client/src/three/blocks/w44023552'
 import type { BuildingDetail } from '../../client/src/three/blocks/types'
 import { Kit } from '../../client/src/three/kit'
 import { frameOn, onPlan, soldiers, wall, coat } from '../../client/src/three/regional/planBlocks'
@@ -192,9 +193,13 @@ test('The trees on Hobart Road have solid trunks clear of the houses, gates and 
 
 test('Public views of all three buildings are clear and the school blocks share one approach', () => {
   for (const { view } of [church, auditorium, hall]) assert.ok(streetClear(view[0], view[1], 0.45))
-  assert.equal(hall.partOf, auditorium.id)
-  assert.equal(auditorium.partOf, undefined)
-  assert.equal(hall.aliases, undefined)
+  // Both belong to the school on Radegund Road, which carries their other names.
+  assert.equal(school.partOf, undefined)
+  for (const wing of [auditorium, hall]) {
+    assert.equal(wing.partOf, school.id)
+    assert.equal(wing.aliases, undefined)
+  }
+  assert.ok(school.aliases?.includes('Coleridge College Arts and Music Building'))
 })
 
 test('A wall on a plan faces the right-hand side and keeps its opening clear', () => {

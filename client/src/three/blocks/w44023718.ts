@@ -61,7 +61,7 @@ const row = (n: number, first: number, step: number, bay: Omit<Bay, 'x'>): Bay[]
 const model: BuildingDetail = {
   id: 'w44023718',
   name: 'Coleridge Community College north hall',
-  partOf: 'w242463243',
+  partOf: 'w44023552',
   view: [2312.8, 1168.3, 2318.5, 1175.4, 2.6],
   eaves: high,
   mass(k: Kit, site) {
