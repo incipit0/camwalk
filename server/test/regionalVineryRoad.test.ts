@@ -10,8 +10,8 @@ import { region } from '../../client/src/geo/region'
 import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
 import { eaves, eavesSpans, ranges, ridge } from '../../client/src/three/regional/danesburyCourt'
-import { pillars, toMap, westEnd } from '../../client/src/three/regional/vineryPlan'
-import { streetClear } from '../../client/src/three/streetPlan'
+import { hallWall, pillars, toMap, vineryEdges, westEnd } from '../../client/src/three/regional/vineryPlan'
+import { regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
 type Tri = { points: number[][]; tint: string }
 type Box = { x: number; y: number; z: number; size: [number, number, number]; tint: string }
@@ -177,4 +177,32 @@ test('Walls and stairs beside the outlines leave the approaches open', () => {
     assert.ok(Math.hypot(x - site.points[edge][0], z - site.points[edge][1]) < 1e-9)
     assert.ok(foundationLevel(site) > 3)
   }
+})
+
+test('Everything built outside the outlines stops a walker, and the ways past stay free', () => {
+  assert.equal(new Set(vineryEdges.map((e) => e.id)).size, vineryEdges.length)
+  for (const edge of vineryEdges) {
+    assert.ok(regionalFurniture.includes(edge), edge.id)
+    assert.ok(edge.height > 0.5 && edge.height < 5.5)
+    const [a, , c] = edge.points
+    assert.ok(!streetClear((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 0.1), edge.id)
+  }
+  const free = (front: Parameters<typeof toMap>[0], at: [number, number][]) => {
+    for (const [x, z] of at) assert.ok(streetClear(...toMap(front, x, z), 0.33), `${front} ${x}, ${z}`)
+  }
+  // Round the wall in front of the hall to its door.
+  const { posts, z } = hallWall
+  free('hall', [
+    [posts[0] - 0.6, z + 1],
+    [posts[0] - 0.6, z],
+    [posts[0] - 0.6, z - 1],
+    [5.1, z - 1],
+  ])
+  // Along the west range past every stair: behind the south range, then the store.
+  free(
+    'west',
+    Array.from({ length: 24 }, (_, i) => [2.5 + i, i < 7 ? 2.25 : 2.9])
+  )
+  // Between the fence and the store of the south range.
+  free('south', [[0.4, 3.4]])
 })

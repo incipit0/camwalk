@@ -96,7 +96,7 @@ const edge = (id: string, a: Vec2, b: Vec2, depth: number, height: number) => ({
   id,
   height,
 })
-/** Everything solid, as spans for the shared list of street furniture. */
+/** Everything solid outside the outlines, for the shared list of street furniture. */
 export const vineryEdges: (Feature & { height: number })[] = [
   ...(['west', 'south'] as const).flatMap((front) => [
     ...pillars[front].map((x, i) =>
@@ -116,6 +116,13 @@ export const vineryEdges: (Feature & { height: number })[] = [
       2.1
     ),
   ]),
+  // The new end of the west range, as deep as the outline.
+  {
+    id: 'danesbury-west-end',
+    tags: {},
+    height: 5.4,
+    points: [toMap('west', 0, 0), toMap('west', westEnd, 0), toMap('west', westEnd, -8), toMap('west', 0, -8)],
+  },
   edge(
     'danesbury-lean-to',
     toMap('west', leanTo.from, leanTo.out / 2),
@@ -129,6 +136,16 @@ export const vineryEdges: (Feature & { height: number })[] = [
     toMap('south', gardenWall.to, gardenWall.z),
     0.24,
     gardenWall.high
+  ),
+  // Its ends run back to the corners of the range.
+  ...[gardenWall.from, gardenWall.to].map((x, i) =>
+    edge(
+      'danesbury-garden-return-' + i,
+      toMap('south', x, -7),
+      toMap('south', x, gardenWall.z),
+      0.24,
+      gardenWall.high
+    )
   ),
   edge('danesbury-fence', toMap('south', ...yardFence[0]), toMap('south', ...yardFence[1]), 0.12, 1.75),
   edge(
@@ -151,4 +168,15 @@ export const vineryEdges: (Feature & { height: number })[] = [
     0.4,
     hallWall.high
   ),
+  // Both gates are drawn shut. The way to the door leads round the wall.
+  ...hallWall.posts.map((x, i) => {
+    const pier = hallWall.piers[i] + (i ? 0.31 : -0.31)
+    return edge(
+      'vinery-hall-gate-' + i,
+      toMap('hall', pier, hallWall.z),
+      toMap('hall', x, hallWall.z),
+      0.1,
+      1.1
+    )
+  }),
 ]
