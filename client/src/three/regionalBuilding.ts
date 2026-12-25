@@ -20,6 +20,7 @@ import { paintStructure } from './regional/structures'
 import { garageRoof, paintGarage } from './regional/garages'
 import { pavedFront, shopPaving } from './regional/shopPaving'
 import { groundFloor, type StreetElevation } from './regional/groundFloor'
+import { suburbanHomes } from './regional/suburbanHome'
 
 const duplicates = duplicateOutlines(region.buildings)
 // The Marque's apex starts on the fifth-floor roof of the projecting wings.
@@ -33,6 +34,7 @@ export function regionalBuilding(k: Kit, footprint: Feature, front?: Vec2, pavem
   if (duplicates.has(footprint.id)) return
   const model = buildingDetails.get(footprint.id)
   if (model?.mass?.(k, footprint)) return
+  if (!model && suburbanHomes(k, footprint)) return
   const b = model?.shell?.(footprint) ?? footprint
   const t = b.tags,
     id = Number.parseInt(b.id.slice(1)) || 0
