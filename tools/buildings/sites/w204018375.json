@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Station Road",
+      "address": "21 Station Road, Cambridge",
+      "source": "https://www.cb1cambridge.co.uk/offices/21-station-road",
+      "windows": "Undated evening photograph by David Churchill: a blue glass corner, then three broad bays behind horizontal louvres in a terracotta frame, with a black steel portal at the first."
+    },
+    {
+      "name": "Tenison Road",
+      "source": "https://www.cb1cambridge.co.uk/offices/21-station-road",
+      "windows": "The same photograph: two broad bays, a blue glass bay above a terracotta portal, then three more bays. Terracotta fins divide each bay and glass fins stand between them."
+    }
+  ],
+  "issues": [
+    "The mapped name is a tenant, Microsoft Research. The model uses the address only.",
+    "Pier positions were measured from the perspective of one photograph and can be 0.5 m out.",
+    "The north and east sides, the doors and the plant screens are estimates. Lidar of 11 December 2019 gives the roof heights and set-backs."
+  ],
+  "lastVerified": "2026-12-25"
+}

@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "20 Station Road",
+      "address": "20 Station Road, Cambridge",
+      "source": "https://www.cb1cambridge.co.uk/offices/20-station-road",
+      "windows": "Developer's photographs of 2023 and later: six brick bays between glass corners, thin stone bands, windows two floors high at the foot, and a stone-framed entrance across the two middle bays with a revolving door."
+    }
+  ],
+  "issues": [
+    "The mapped name is a tenant. The model uses the address only.",
+    "The parapet and floors follow No. 22, which the officer report on 15/0864/FUL calls identical. The plant is scaled from a street section.",
+    "The rear and most of both sides are estimates."
+  ],
+  "lastVerified": "2026-12-25"
+}

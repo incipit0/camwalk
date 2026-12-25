@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Slingers",
+      "address": "1 Station Road, Cambridge",
+      "source": "https://www.tripadvisor.co.uk/Restaurant_Review-g186225-d12420680",
+      "windows": "A review of June 2026 and a view of 1 October 2026 show the name over the door in the grey ground floor."
+    },
+    {
+      "name": "1 to 5 Station Road, former Great Northern Hotel",
+      "source": "https://capturingcambridge.org/petersfield/station-road/",
+      "windows": "Photographs from 2017 and 1 October 2026 show two floors of white two-over-two sashes with stone heads and sills, a bracketed cornice, and grey banded render with red lines below."
+    }
+  ],
+  "issues": [
+    "The name on the shopfront at the east end could not be read in the view of 1 October 2026, so its board is blank.",
+    "The bays west of the bend, the rear and its low corner room are estimated or left out.",
+    "Eaves, ridge and stacks come from lidar of 11 December 2019 and are set level with the shops on Hills Road."
+  ],
+  "lastVerified": "2026-12-25"
+}
