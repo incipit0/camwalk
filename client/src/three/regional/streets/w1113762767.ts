@@ -32,6 +32,22 @@ const loft: Wing = {
   wall: 'tile:#5f463b',
   walls: { rear: {}, left: {}, right: {} },
 }
+// Fence panel of dark grey boards.
+const panel = (tone: `#${string}`): Wing => ({
+  eaves: 1.9,
+  wall: `board:${tone}`,
+  cover: 'felt:#4a4c51',
+  walls: { front: {}, rear: {} },
+})
+
+// Board fence round the rest of a plot.
+const boards: Wing = {
+  eaves: 1.85,
+  wall: 'board:#84735c',
+  cover: 'felt:#5d5a4c',
+  walls: { front: {}, rear: {}, left: {}, right: {} },
+}
+
 export default {
   // Cars stand along the west kerb in most photographs. This one keeps clear of
   // the drives of 67 and 69. Its place is illustrative.
@@ -390,6 +406,249 @@ export default {
       garden: 'open',
       paving: 'block',
       homes: [['w968252341', 'L']],
+    },
+
+    // Romsey Road, south side.
+    {
+      type: 'gaultBay',
+      road: 'w3959607',
+      eaves: 6,
+      ridge: 8.2,
+      depth: 8.1,
+      wall: 'gault:#a69b80',
+      stackWall: 'gault:#a69b80',
+      dentil: 'gault:#a69b80',
+      bay: { top: 'parapet', lights: 2, base: white, paint: '#e9e6dc' },
+      homes: [
+        [
+          'w134018343',
+          'R',
+          { edge: 3, depth: 7.8, main: [1.7, 7.1], side: 3, rear: [5.2, 6.4, 'shed'], stack: 'none' },
+        ],
+        [
+          'w430376626',
+          'R',
+          {
+            edge: 1,
+            rear: [
+              [4.8, [5.6, 7.6, 'shed']],
+              [9, 3],
+            ],
+          },
+        ],
+        [
+          'w134018353',
+          'L',
+          {
+            edge: 3,
+            rear: [
+              [4.8, [5.6, 7.6, 'shed']],
+              [9, 2.6],
+            ],
+          },
+        ],
+      ],
+    },
+    {
+      type: 'lowSemi',
+      road: 'w3959607',
+      eaves: 5.6,
+      ridge: 7.1,
+      depth: 9.1,
+      homes: [
+        ['w430376433', 'L', { edge: 3, side: { eaves: 2.5, garage: true }, rear: 2.5 }],
+        ['w1504752010', 'R', { edge: 7, side: 2.5, rear: [4.6, 5.7, 'gable'] }],
+      ],
+    },
+    {
+      type: 'infill',
+      road: 'w3959607',
+      ridges: 'across',
+      eaves: 3.8,
+      ridge: 6.1,
+      wall: 'brick:#a07661',
+      lower: [
+        [0.2, 1.3, 2],
+        [0.8, 1.3, 2],
+      ],
+      upperWindows: [[0.5, 1.3, 2]],
+      homes: [['w134018341', 'C', { edge: 1 }]],
+    },
+
+    // Seymour Street, north side.
+    {
+      type: 'lowBungalow',
+      road: 'w3959621',
+      ridges: 'across',
+      eaves: 2.4,
+      ridge: 4.6,
+      heads: [2.12, 2.12],
+      garden: 'hedge',
+      homes: [
+        [
+          'w484549826',
+          'C',
+          {
+            edge: 3,
+            porch: 'none',
+            lower: [
+              [0.2, 1.4, 2],
+              [0.8, 1.4, 2],
+            ],
+          },
+        ],
+      ],
+    },
+    // South side. The outline of 8 is still that of the shop which stood here
+    // until 2018. The survey shows the new pair 2 m wider to the east and 4.7 m
+    // shorter, so its eastern half is an added part and a board fence closes the
+    // rest of the old plot. The report on 18/1552/S73 (6 November 2019) describes
+    // buff brick and a bay through both floors at each end.
+    // https://democracy.cambridge.gov.uk/documents/s48053/181552S73%20-%20Report.pdf
+    {
+      type: 'infill',
+      road: 'w3959621',
+      drive: 'front',
+      homes: [
+        [
+          'w133625076',
+          'L',
+          {
+            edge: 3,
+            eaves: 5.9,
+            ridge: 8.5,
+            depth: 10.7,
+            wall: 'gault:#c4b592',
+            trim: '#544740',
+            bay: { shape: 'square', storeys: 2, wide: 2, out: 0.5, top: 'flat', lights: 3 },
+            upperWindows: [],
+            add: [
+              {
+                at: [-4.5, 0, 0, 10.7],
+                wing: {
+                  eaves: 5.9,
+                  ridge: 8.5,
+                  roof: 'gable',
+                  walls: {
+                    front: { door: 0.8 },
+                    left: { lower: [[0.3, 0.6, 1]] },
+                    rear: { lower: [[0.5, 2.1, 3]], upper: [[0.5, 1.5, 2]] },
+                  },
+                },
+              },
+              {
+                at: [-4.3, -2.3, -0.5, 0],
+                wing: {
+                  eaves: 5.8,
+                  walls: { front: { lower: [[0.5, 1.7, 3]], upper: [[0.5, 1.7, 3]] }, left: {}, right: {} },
+                },
+              },
+            ],
+            side: boards,
+            rear: boards,
+          },
+        ],
+        // Yellow brick with red courses. A tiled canopy runs over the door and
+        // the window beside it, here with the shallow bay the canopy needs.
+        [
+          'w133625077',
+          'L',
+          {
+            edge: 1,
+            eaves: 5.8,
+            ridge: 8.1,
+            wall: 'gault:#b89662',
+            cover: 'concrete:#54483f',
+            band: 'brick:#96594a',
+            bandAt: [3.85],
+            lintel: 'brick:#96594a',
+            porch: 'lean',
+            bay: { shape: 'square', storeys: 1, wide: 2.1, out: 0.3, top: 'flat', lights: 3, at: 0.4 },
+            lower: [[0.8, 1.5, 3]],
+            upperWindows: [
+              [0.17, 1.2, 2],
+              [0.47, 0.7, 1],
+              [0.8, 1.5, 3],
+            ],
+          },
+        ],
+        // Flats in brown brick with brown windows under the same canopies.
+        [
+          'w133625083',
+          'RL',
+          {
+            edge: 1,
+            eaves: 5.6,
+            ridge: 8,
+            wall: 'gault:#8f785d',
+            cover: 'concrete:#54483f',
+            frame: '#4c3a2f',
+            trim: '#43362d',
+            paint: '#4c3a2f',
+            garden: 'wall',
+            porch: 'lean',
+            bay: { shape: 'square', storeys: 1, wide: 2.1, out: 0.3, top: 'flat', lights: 3, at: 0.62 },
+            lower: [],
+            upperWindows: [[0.6, 2.1, 3]],
+          },
+        ],
+      ],
+    },
+
+    // Garages south of 51 behind a tall grey fence, which the map lacks.
+    {
+      type: 'garage',
+      edge: 0,
+      cover: 'concrete:#45413f',
+      homes: [
+        [
+          'w1504731644',
+          'C',
+          {
+            eaves: 2.9,
+            ridge: 3.9,
+            trim: '#4a4c51',
+            gutter: '#4a4c51',
+            add: [
+              { at: [-8.5, -6.67, -5.21, -5.13], wing: panel('#5c6067') },
+              { at: [-6.67, -4.84, -5.25, -5.17], wing: panel('#575b61') },
+              { at: [-4.84, -3.01, -5.21, -5.13], wing: panel('#60646b') },
+              { at: [-3.01, -1.18, -5.25, -5.17], wing: panel('#60646b') },
+              { at: [-1.18, 0.65, -5.21, -5.13], wing: panel('#595d64') },
+              { at: [0.65, 2.48, -5.25, -5.17], wing: panel('#5c6067') },
+              { at: [2.48, 4.31, -5.21, -5.13], wing: panel('#5c6067') },
+              { at: [4.31, 6.14, -5.25, -5.17], wing: panel('#575b61') },
+              { at: [6.14, 7.97, -5.21, -5.13], wing: panel('#60646b') },
+              { at: [7.97, 8.95, -5.25, -5.17], wing: panel('#60646b') },
+            ],
+          },
+        ],
+        ['w1504731645', 'C', { eaves: 4.5, ridge: 6, floors: 2, upperWindows: [[0.5, 1.1, 2]] }],
+      ],
+    },
+    // Garden sheds behind Romsey Road and Vinery Road. Two more, w1504752016 and
+    // w1504752017, are under 2.4 m wide, which the kit does not take.
+    {
+      type: 'shed',
+      edge: 1,
+      ridges: 'across',
+      homes: [
+        ['w1504752013', 'C', { eaves: 1.75, ridge: 1.95 }],
+        ['w1504752014', 'C', { eaves: 2.2, ridge: 3.1 }],
+        ['w1504752015', 'C', { eaves: 2, ridge: 2.2, depth: 2.05 }],
+        ['w1504752018', 'C', { eaves: 1.75, ridge: 1.95 }],
+        ['w1504752019', 'C', { eaves: 2.1, ridge: 2.1, depth: 2.05 }],
+      ],
+    },
+    {
+      type: 'shed',
+      edge: 0,
+      homes: [
+        ['w1504752020', 'C', { eaves: 2.3, ridge: 2.3 }],
+        ['w1504752034', 'C', { eaves: 1.9, ridge: 2.7 }],
+        ['w1504752035', 'C', { eaves: 2.8, ridge: 3.9, ridges: 'across' }],
+        ['w1507376487', 'C', { eaves: 2.2, ridge: 2.5 }],
+      ],
     },
   ],
 } satisfies StreetStudy
