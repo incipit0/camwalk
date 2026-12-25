@@ -125,7 +125,7 @@ export default {
         ],
       ],
     },
-    // Pair with red pantiles, pebbledash and one tiled canopy on brick ends.
+    // Pair with red-brown pantiles, pebbledash and one tiled canopy on brick ends.
     // https://www.geograph.org.uk/photo/7425841 (7 March 2023)
     {
       type: 'paleSemi',
@@ -133,9 +133,9 @@ export default {
       eaves: 5.4,
       ridge: 8.3,
       depth: 8.8,
-      cover: 'pantile:#7d4837',
-      crest: '#74412f',
-      hood: 'pantile:#85503f',
+      cover: 'pantile:#634334',
+      crest: '#634334',
+      hood: 'pantile:#744935',
       wall: 'brick:#7f5143',
       upper: 'dash:#a5916f',
       sides: 'dash:#a5916f',
@@ -421,7 +421,8 @@ export default {
         ],
       ],
     },
-    // Buff house with a grouped window over a leaded bay (7893361).
+    // Buff house with a grouped window over a leaded bay (7893361). Its north side has
+    // the same finish as the front (6964102, 6964103).
     {
       type: 'detached',
       homes: [
@@ -435,7 +436,6 @@ export default {
             depth: 8.4,
             ridges: 'across',
             wall: 'dash:#c2a274',
-            sides: 'brick:#a1694b',
             cover: 'plain:#5b4d44',
             crest: '#5b4d44',
             hood: 'slate:#8c9094',
@@ -603,11 +603,11 @@ export default {
         ],
       ],
     },
-    // The outline runs 7 m out into the front garden, which the kit can only
-    // draw as a low bank of grass. The house behind it has a red-brick front wing
-    // and white sides, matched to photo 8216289 by position alone. The plan is
-    // read from the back garden, so the street front is the first rear wing. The
-    // photo also shows the brown frames and eaves.
+    // The outline runs 7 m out into the front garden, where the survey has open
+    // ground. The house behind it has a red-brick front wing and white sides,
+    // matched to photo 8216289 by position alone. The plan is read from the back
+    // garden, so the street front is the first rear wing. The photo also shows the
+    // brown frames and eaves. The place of the front door is an estimate.
     {
       type: 'detached',
       homes: [
@@ -653,7 +653,7 @@ export default {
                   },
                 },
               ],
-              [9, { eaves: 0.51, wall: 'board:#4c5a2e', cover: 'felt:#4c5a2e', walls: { rear: {} } }],
+              [9, false],
             ],
           },
         ],
@@ -783,9 +783,9 @@ export default {
       // in front of it.
       bay: { shape: 'square', wide: 2.1, top: 'hood', at: 0.81 },
       homes: [
-        // North row. The outline lacks the forward parts. Its yellow south end
-        // is in the photograph of 2018. The survey has a two-storey addition
-        // behind that end and a long garage behind the addition.
+        // North row. The outline lacks the forward parts. The photograph of 2018
+        // shows its south end. The survey has a two-storey addition behind that
+        // end and a long garage behind the addition.
         [
           'w172927825',
           'LRLR',
@@ -816,29 +816,37 @@ export default {
                 ],
               },
               1: { ...plain('render:#e4e0d5') },
+              // The two homes at the south end share the second forward part. Only the last
+              // home is yellow, with its half of that part.
               2: {
-                ...plain('render:#cdbf7e'),
+                ...plain('render:#d9d2c5'),
                 add: [
                   {
-                    at: [3.7, 10.8, -1.6, 0],
+                    at: [3.7, 7.28, -1.6, 0],
+                    under: [3.7, 10.8],
                     wing: {
                       eaves: 5.3,
                       ridge: 7.6,
                       roof: 'hip',
-                      walls: {
-                        front: {
-                          upper: [
-                            [0.27, 0.95, 2],
-                            [0.73, 0.95, 2],
-                          ],
-                        },
-                      },
+                      walls: { front: { upper: [[0.54, 0.95, 2]] } },
                     },
                   },
                 ],
               },
               3: {
                 ...plain('render:#cdbf7e'),
+                add: [
+                  {
+                    at: [0, 3.52, -1.6, 0],
+                    under: [-3.58, 3.52],
+                    wing: {
+                      eaves: 5.3,
+                      ridge: 7.6,
+                      roof: 'hip',
+                      walls: { front: { upper: [[0.46, 0.95, 2]] } },
+                    },
+                  },
+                ],
                 rear: [
                   [2.4, [5.2, 6.4, 'hip']],
                   [9, [2.7, 3.3, 'gable']],

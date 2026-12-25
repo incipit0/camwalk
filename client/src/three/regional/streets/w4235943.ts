@@ -3,10 +3,12 @@ import type { StreetStudy } from '../streetStudies'
 // Mander Way, a close of buff brick homes off Mowbray Road, late twentieth
 // century by its look. It lies about 150 m beyond the walk.
 //
-// Roofs, garages and porches come from the Environment Agency 1 m height survey
-// of 2022. The bands, brown frames, clipped tiled gables and half-timbered
-// porches are in https://www.geograph.org.uk/photo/6674527 (November 2020).
-// Door sides follow the pairs, and the garden sides are estimates.
+// Roofs, garages and the large porch come from the Environment Agency 1 m height
+// survey of 2022. The bands, brown frames and tiled roofs are in
+// https://www.geograph.org.uk/photo/6674527 (November 2020), with that porch at
+// the first house on the left. Another house there has a small gabled porch,
+// drawn here as a hood. Which of the others have one is an estimate. Door sides
+// follow the pairs, and the garden sides are estimates.
 export default {
   homes: [
     // Pair across the ridge, with one broad gable to the road.
@@ -37,7 +39,37 @@ export default {
         ['w174291214', 'L'],
         // The south strip is a tiled garage.
         ['w177303730', 'R', { edge: 4, main: [-1, 4.2], side: [2.4, 3.7, 'gable'] }],
-        ['w177303726', 'L', { edge: 0 }],
+        // Brick porch with the door in its south side, under a steep tiled roof of
+        // its own. Its gable to the road has dark timbers on cream.
+        [
+          'w177303726',
+          'L',
+          {
+            edge: 0,
+            porch: 'none',
+            add: [
+              {
+                at: [0.4, 2.9, -1.9, 0],
+                wing: {
+                  eaves: 2.2,
+                  walls: { left: { door: 0.42 }, front: { lower: [[0.62, 0.35, 1]] }, right: {} },
+                },
+              },
+              {
+                at: [0.33, 2.97, -1.97, 0],
+                wing: {
+                  eaves: 2.25,
+                  ridge: 3.75,
+                  roof: 'gable',
+                  open: 2.15,
+                  wall: 'render:#e6e1d3',
+                  timber: '#40332b',
+                  walls: { left: {}, front: {}, right: {} },
+                },
+              },
+            ],
+          },
+        ],
         // Only the south third is a house. The rest is a double garage.
         [
           'w174291162',
