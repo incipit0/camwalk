@@ -607,7 +607,6 @@ function paving(k: Kit, a: Vec2, b: Vec2) {
 const model: BuildingDetail = {
   id: 'w137975128',
   name: 'Benson Hall, Magdalene College',
-  aliases: ['Benson Hall'],
   partOf: 'w137975134',
   view: [-146, -726, -136.3, -727.7, 3.6],
   eaves: front,

@@ -386,7 +386,7 @@ function centreFront(k: Kit, base: number) {
 const model: BuildingDetail = {
   id: 'w23694476',
   name: 'Pepys Library',
-  aliases: ['Pepys Building', 'Bibliotheca Pepysiana'],
+  partOf: 'w137975134',
   view: [-66, -727.5, -45.55, -745.6, 5.6],
   wall: brick,
   roof: tile,

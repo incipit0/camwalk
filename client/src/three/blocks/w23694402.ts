@@ -329,7 +329,7 @@ function chequer(k: Kit, half: number, foot: number, apex: number, z: number) {
 const model: BuildingDetail = {
   id: 'w23694402',
   name: 'Bright’s Building, Magdalene College',
-  aliases: ['Ramsay Hall'],
+  partOf: 'w137975134',
   view: [-14.2, -699.6, -34.9, -711.6, 6],
   wall: brick,
   roof: tile,

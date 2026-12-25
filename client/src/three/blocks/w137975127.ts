@@ -37,8 +37,8 @@ const model: BuildingDetail = {
   id: 'w137975127',
   name: "Master's Lodge annexe, Magdalene College",
   partOf: 'w137975134',
-  // From the Chesterton Lane side, across the head of the drive.
-  view: [-128, -792, -116, -797, 2.2],
+  // From the lodge drive, inside the wall to Chesterton Lane.
+  view: [-127.3, -787.2, -116, -797, 2.2],
   wall: brick,
   roof: 'metal:#8b8f90',
   eaves: annexeHeight,

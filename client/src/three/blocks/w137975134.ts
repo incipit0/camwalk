@@ -570,7 +570,19 @@ const middle = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2
 const model: BuildingDetail = {
   id: 'w137975134',
   name: 'Magdalene College',
-  aliases: ['First Court, Magdalene College', 'Magdalene College Porters’ Lodge', 'Magdalene College gateway'],
+  aliases: [
+    'First Court, Magdalene College',
+    'Magdalene College Porters’ Lodge',
+    'Magdalene College gateway',
+    'Magdalene College Hall',
+    'Magdalene College Chapel',
+    'Benson Hall',
+    'Bright’s Building',
+    'Ramsay Hall',
+    'Pepys Library',
+    'Pepys Building',
+    'Magdalene College New Library',
+  ],
   view: [-93.2, -671.3, -98.6, -687.2, 4.6],
   eaves,
   mass(k, site) {

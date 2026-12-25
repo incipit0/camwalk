@@ -205,7 +205,8 @@ const model: BuildingDetail = {
   id: 'w137975137',
   name: 'Magdalene College Chapel',
   partOf: 'w137975134',
-  view: [-70, -734, -84, -733.3, 4.6],
+  // From the Master's Garden, clear of the wall that closes Second Court.
+  view: [-79, -749, -85.6, -734.9, 5],
   eaves,
   mass(k, site) {
     const p = site.points

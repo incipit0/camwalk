@@ -41,6 +41,7 @@ const casement = (x: number, w = 0.66): Lights => ({
 export default {
   id: 'w137975136',
   name: 'Garden building, Magdalene College',
+  partOf: 'w137975134',
   view: [-3.2, -718.4, -14.5, -740.8, 2.4],
   wall: brick,
   roof: tile,

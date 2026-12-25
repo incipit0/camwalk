@@ -11,6 +11,7 @@ import type { BuildingDetail } from './types'
 export default {
   id: 'w137975135',
   name: 'River Court service range, Magdalene College',
+  partOf: 'w137975134',
   view: [-61.5, -685.5, -59.4, -692.9, 1.6],
   wall: kitchenBrick,
   roof: zinc,

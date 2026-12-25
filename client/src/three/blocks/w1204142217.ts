@@ -107,6 +107,7 @@ function bamboo(k: Kit) {
 const model: BuildingDetail = {
   id: 'w1204142217',
   name: 'Walled garden court, Magdalene College',
+  partOf: 'w137975134',
   view: [4, -734, -5.6, -755.2, 2.2],
   wall: brick,
   roof: slate,
