@@ -635,6 +635,18 @@ function paintPipes(k: Kit, plan: HomePlan) {
   const { overhang = 0.24 } = options
   const gutter = options.pipe ?? options.gutter ?? '#dedcd5'
   if (eaves < 2.2) return
+  // A chimney stands on the party wall at the bays. The doors have no pipe between them.
+  const next = joined[1]
+  const stackAt = ({ options: { stack }, side }: HomePlan, end: 0 | 1) =>
+    stack === 'both' ||
+    (stack === 'far' && (side > 0 ? 0 : 1) === end) ||
+    (stack === 'door' && (side > 0 ? 1 : 0) === end)
+  if (
+    options.pipes === 'stack' &&
+    !(stackAt(plan, 1) && next) &&
+    !(typeof next === 'object' && stackAt(next, 0))
+  )
+    return
   // One pipe serves each pair, on the party line or at a free corner.
   const u = joined[1] ? wide : joined[0] ? undefined : side > 0 ? 0.1 : wide - 0.1
   const run = (x: number, z: number, turn: number) => {

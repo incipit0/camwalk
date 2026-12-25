@@ -788,3 +788,11 @@ test('Courses can stop at the corner', () => {
   const front = courses({ bandOn: 'front' })
   assert.ok(front.length && !front.some(side))
 })
+
+test('Pipes can keep to the party walls with a chimney', () => {
+  const pipe = (change: HomeChange) => pair({ pipes: 'stack', ...change })[0].count - pair(change)[0].count
+  assert.equal(pipe({ stack: 'door' }), 0)
+  assert.equal(pipe({ stack: 'both' }), 0)
+  assert.ok(pipe({ stack: 'far' }) < 0)
+  assert.ok(pipe({ stack: 'none' }) < 0)
+})

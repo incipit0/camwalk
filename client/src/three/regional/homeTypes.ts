@@ -145,6 +145,8 @@ export type HomeOptions = {
   gutter?: Hex
   /** Downpipes. They follow the gutter by default. */
   pipe?: Hex
+  /** `stack` leaves out the pipe between two homes unless a chimney stands on their party wall. */
+  pipes?: 'stack'
   /** One wing, or slices behind each other as [depth, wing]. */
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
