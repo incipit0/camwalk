@@ -21,6 +21,8 @@ export type Front = {
   high: number
   step: number
 }
+// The mapped axis of Malcolm Street runs nearer to its east side, where these
+// railings leave only 0.4 to 0.8 m of pavement.
 export const malcolmFront: Front = { rail: 0.691, gap: 0.7, high: 1.22, step: 0.47 }
 export const jesusFront: Front = { rail: 0.95, gap: 0.63, high: 1.22, step: 0.64 }
 export const pairFront: Front = { rail: 1.32, gap: 0.62, high: 1.44, step: 0.94 }

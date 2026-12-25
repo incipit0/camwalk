@@ -24,6 +24,7 @@ import {
   lowerRow,
   maples,
   mastersWall,
+  narrowRow,
   riverDoor,
   riverWall,
   shopKerb,
@@ -153,9 +154,12 @@ test('Bollards stand on the kerbs of Magdalene Street and leave its gates open',
       const p = kerbPoint(s, offset)
       const d = gap(p, street.points) - roadWidth(street) / 2
       assert.ok(d > 0.06 && d < 0.4, `${s} ${d}`)
-      assert.ok(streetClear(...p, 0.1, true) && !streetClear(...p, 0), String(s))
+      // The first six stand too close to First Court to be solid as well.
+      const narrow = offset === collegeKerb && narrowRow.includes(s)
+      assert.ok(streetClear(...p, 0.1, true) && streetClear(...p, 0) === narrow, String(s))
       // Keep room to walk between the bollard and the wall behind it.
       assert.ok(streetClear(...kerbPoint(s, offset + Math.sign(offset) * 0.36), 0.3, true), String(s))
+      if (narrow) assert.ok(streetClear(...kerbPoint(s, offset + 0.33)), String(s))
       // The college gateway and the carriageway beside No. 25.
       for (const door of [
         [-98.3, -686.1],

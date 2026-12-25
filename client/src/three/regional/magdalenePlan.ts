@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { length, yawOf } from '../roadPlan'
 import { roadSection } from './roadSection'
-import { frameAt, solidBox, solidLine, solidPost, type Solid } from './solidSpans'
+import { frameAt, frameOf, solidBox, solidLine, solidPost, type Solid } from './solidSpans'
 
 // Lines and sizes of the garden walls, gates, bollards and lamps at Magdalene
 // College. The painters and the route planner both read them. The sources
@@ -151,7 +151,9 @@ export const collegeKerb = 3.09,
 const row = (from: number, to: number, gap: number) =>
   Array.from({ length: Math.floor((to - from) / gap) + 1 }, (_, i) => from + i * gap)
 // Leave the college gate and the carriageway beside No. 25 open.
-export const collegeRow = [...row(5.6, 15.4, 1.95), ...row(22.9, 47.8, 1.95)]
+export const narrowRow = row(5.6, 15.4, 1.95),
+  wideRow = row(22.9, 47.8, 1.95)
+export const collegeRow = [...narrowRow, ...wideRow]
 export const lowerRow = row(12.9, 24.4, 3.7),
   upperRow = row(32.4, 58.4, 3.7)
 
@@ -216,7 +218,6 @@ function streetSolids(): Solid[] {
   const turn = yawOf(benson[13], benson[0]),
     street = frameAt(benson[13], turn),
     g = driveGate
-  const signs = frameAt(signAt, signTurn)
   return [
     ...solidLine(
       'forecourt',
@@ -239,15 +240,18 @@ function streetSolids(): Solid[] {
         2.4
       )
     ),
+    // Below First Court only 0.60 to 0.76 m of pavement is left behind the
+    // bollards, and 0.4 m between the cabinet and the poles of the sign. Leave
+    // both out. A walker needs 0.67 m and would get stuck behind them.
     ...[
-      ...collegeRow.map((s) => kerbPoint(s, collegeKerb)),
+      ...wideRow.map((s) => kerbPoint(s, collegeKerb)),
       ...[...lowerRow, ...upperRow].map((s) => kerbPoint(s, shopKerb)),
     ].map((p, i) => solidPost('street-post-' + i, p, 0.13, 1)),
-    ...both.map((s) => solidPost('priority-sign-' + s, signs(s * 0.24, -0.04), 0.06, 2.5)),
   ]
 }
 
 function riverSolids(): Solid[] {
+  const court = region.buildings.find((f) => f.id === 'w1204142217')!.points
   const [a, b] = gateLine,
     w = length(a, b),
     yaw = yawOf(a, b),
@@ -270,6 +274,8 @@ function riverSolids(): Solid[] {
       const line = [p, q].map((v) => inward(p, q, v, 0.1))
       return solidLine('river-wall-' + i, line, 0.36, Math.abs(rise - next) > 0.3 ? rise : (rise + next) / 2)
     }),
+    // The wall of the garden court on this bank, down to its lower middle.
+    solidBox('river-court', frameOf(court[0], court[5]), 0, -0.18, length(court[0], court[5]), 0.36, 2.25),
     ...lamps.map((p, i) => solidPost('lamp-' + i, p, 0.28, 3.6)),
     ...maples.map(([x, z], i) => solidPost('maple-' + i, [x, z], 0.21, 2.5)),
   ]

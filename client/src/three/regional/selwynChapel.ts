@@ -6,6 +6,7 @@ import { spray } from '../XuGarden'
 import { flowers, oldCourt } from './selwynCourt'
 import {
   buttresses,
+  chapelEast,
   chapelGarden,
   chapelHalf as half,
   chapelOrigin as origin,
@@ -14,6 +15,7 @@ import {
   chapelShrub,
   chapelTurn as turn,
   chapelUrn,
+  vestryTurret,
 } from './selwynPlan'
 import { hedge } from './selwynIvy'
 import {
@@ -56,8 +58,8 @@ import {
   type Point,
 } from './selwynStone'
 
-const length = 31,
-  east = 30.45
+const length = chapelEast.wall,
+  east = chapelEast.last
 const eave = 10.98,
   ridge = 17.65,
   gutter = 4.72,
@@ -1082,7 +1084,7 @@ function eastFront(k: Kit, foot: Footing) {
     for (const s of both) {
       rake(k, s * (half - 0.1), roofLine(half - 0.1) + 0.2, 0, ridge + 0.2, 0.17, -0.14, 0.6, weathered)
       rake(k, s * (half - 0.1), roofLine(half - 0.1) + 0.03, 0, ridge + 0.03, 0.14, 0.02, 0.26, stone)
-      angleButtress(k, s * 4.55, base)
+      angleButtress(k, s * chapelEast.pair, base)
     }
     gableCross(k, ridge + 0.36, -0.12)
   })
@@ -1229,7 +1231,7 @@ function vestry(k: Kit, foot: Footing) {
   k.at(0, 0, out + 0.26, 0, () =>
     pierced(k, l, r, top - 0.1, parapet.map(([x, y]): Vec2 => [-x, y]).reverse(), chapelBrick)
   )
-  const [x, z] = [r - 0.15, out + 0.12]
+  const { u: x, v: z } = vestryTurret
   prism(k, 8, x, z, base, 0.49, 0.78, 0.78, chapelBrick)
   prism(k, 8, x, z, 0.49, 0.75, 0.78, 0.68, weathered)
   prism(k, 8, x, z, 0.7, 6.8, 0.68, 0.68, chapelBrick)

@@ -9,6 +9,7 @@ import { boards, lantern } from './selwynChapel'
 import {
   lodgeOrigin as origin,
   lodgePoint,
+  lodgeStack,
   lodgeTubs,
   lodgeTurn as turn,
   party,
@@ -550,9 +551,9 @@ function northWing(k: Kit, foot: Foot) {
     eaves(k, -w / 2 + 0.2, w / 2 - 0.25, eave)
     drain(k, w / 2 - 0.3, base, eave - 0.1)
     // Wide external stack, with narrow recessed panels above the eaves.
-    const x = X(8.9),
+    const x = X(lodgeStack.u),
       top = 15.2
-    k.box(x, (base + 7.4) / 2, 0.24, 2.7, 7.4 - base, 0.7, lodgeBrick)
+    k.box(x, (base + 7.4) / 2, lodgeStack.out - 0.35, lodgeStack.w, 7.4 - base, 0.7, lodgeBrick)
     weathering(k, x, 2.7, 7.4, 7.9, 0.59, 0.42, stone)
     k.box(x, (7.4 + top) / 2, 0.02, 2.2, top - 7.4, 0.8, lodgeBrick)
     k.box(x, 11.7, 0.02, 2.26, 0.1, 0.86, lodgeBrick)

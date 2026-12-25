@@ -133,6 +133,57 @@ export const historyOrigin: Vec2 = [-626.4, 232.9],
 // The bank by its podium, in metres east and south of that corner. Its crest
 // follows N from W to C, then C from N to S. Tiled slopes fall away outside.
 export const tiledBank = { W: 32.4, C: 35.6, N: -8.7, S: 3.7, rise: 1.3, run: 3 }
+const historyAt = frameAt(historyOrigin, historyTurn)
+/** Metres east and south of the same corner. */
+export function historyPlan([x, z]: Vec2): Vec2 {
+  const [cos, sin] = [Math.cos(historyTurn), Math.sin(historyTurn)],
+    [u, v] = [x - historyOrigin[0], z - historyOrigin[1]]
+  return [u * cos - v * sin, u * sin + v * cos]
+}
+/** Keep a line parallel to the library wall, meeting it square at the ends. */
+export function inset(line: Vec2[], d: number): Vec2[] {
+  const n = line.slice(1).map((b, i): Vec2 => {
+    const a = line[i],
+      w = Math.hypot(b[0] - a[0], b[1] - a[1])
+    return [(b[1] - a[1]) / w, -(b[0] - a[0]) / w]
+  })
+  return line.map(([u, v], i) => {
+    const a = n[Math.max(0, i - 1)],
+      b = n[Math.min(n.length - 1, i)]
+    const s = d / (1 + a[0] * b[0] + a[1] * b[1])
+    return [u + (a[0] + b[0]) * s, v + (a[1] + b[1]) * s]
+  })
+}
+/** The canted wall of the reading room, from the west wing to the podium. */
+export const libraryLine = region.buildings
+  .find((f) => f.id === 'w38006429')!
+  .points.slice(2, 6)
+  .map(historyPlan)
+/** White guard rails around the building, in the same metres. */
+export const guardRails: Vec2[][] = [
+  (() => {
+    const outer = inset(libraryLine, -2.8)
+    return [
+      [libraryLine[0][0] - 0.1, outer[0][1] - 1.4],
+      outer[0],
+      outer[1],
+      outer[2],
+      [outer[3][0], 3.95],
+      [38.1, 3.95],
+    ]
+  })(),
+  // North moat and its returns, clear of the footway to the ramp.
+  [
+    [8.2, -20.4],
+    [8.2, -23.2],
+    [25.2, -23.2],
+    [25.2, -20.2],
+  ],
+  [
+    [-1, 3.2],
+    [-0.85, 21.4],
+  ],
+]
 
 type Hedge = [from: Vec2, to: Vec2, height: number, depth: number]
 /** Yew hedges behind the pavement of West Road. */
@@ -250,10 +301,12 @@ function standSolids(): Solid[] {
 /** Nobody steps on to the slope above its lowest tiles, about 0.3 m up. */
 function bankSolids(): Solid[] {
   const { W, C, N, S, rise, run } = tiledBank,
-    at = frameAt(historyOrigin, historyTurn),
+    at = historyAt,
     out = run * 0.77
   return [
-    ...solidLine('bank-north', [at(W - 0.4, N - out / 2), at(C + out, N - out / 2)], out, rise),
+    // The west end widens by a metre at its low foot. Stop at the crest, which
+    // leaves 1.2 m beside the podium for the only way into the passage.
+    ...solidLine('bank-north', [at(W - 0.1, N - out / 2), at(C + out, N - out / 2)], out, rise),
     ...solidLine('bank-east', [at(C + out / 2, N), at(C + out / 2, S)], out, rise),
   ]
 }
@@ -297,7 +350,18 @@ function groundSolids(): Solid[] {
   ]
 }
 
-export const sidgwickSolids = [...groundSolids(), ...bankSolids(), ...standSolids()].map((s) => ({
-  ...s,
-  id: 'sidgwick-' + s.id,
-}))
+const railSolids = guardRails.flatMap((line, i) =>
+  solidLine(
+    'guard-rail-' + i,
+    line.map((p) => historyAt(...p)),
+    0.1,
+    1.11
+  )
+)
+
+export const sidgwickSolids = [...groundSolids(), ...bankSolids(), ...railSolids, ...standSolids()].map(
+  (s) => ({
+    ...s,
+    id: 'sidgwick-' + s.id,
+  })
+)

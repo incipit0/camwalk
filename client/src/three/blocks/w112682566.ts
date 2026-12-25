@@ -36,7 +36,14 @@ import {
   type Hole,
   type P3,
 } from '../regional/selwynHall'
-import { avenueFence, avenueWall, driveLeaves } from '../regional/selwynPlan'
+import {
+  avenueFence,
+  avenueWall,
+  driveLeaves,
+  hallBay as bay,
+  rampRails,
+  roomFront,
+} from '../regional/selwynPlan'
 import { spray } from './planting'
 import type { BuildingDetail } from './types'
 
@@ -49,8 +56,7 @@ import type { BuildingDetail } from './types'
 // https://www.geograph.org.uk/photo/1435190
 // https://www.geograph.org.uk/photo/4055399
 // https://www.geograph.org.uk/photo/6433913
-const bay = 4.262,
-  hallEnd = 17.1,
+const hallEnd = 17.1,
   west = 23.87,
   back = -11.1,
   ridge = 14.65,
@@ -1009,7 +1015,7 @@ function avenueSide(k: Kit, low: number) {
 // Old Senior Combination Room: a broad gable with the oriel and a narrow
 // one over the pillared doorway, joined by a valley.
 function combinationRoom(k: Kit, low: number) {
-  const front = -1.31,
+  const front = roomFront,
     end = 34.2,
     split = 30.7,
     ridgeX = 27.28
@@ -1100,10 +1106,7 @@ function combinationRoom(k: Kit, low: number) {
     downpipe(k, west + 0.16, 0.05, 7.4)
     lantern(k, 25.6, 2.95, 0, 0.3)
     // Rails to the ramp.
-    for (const [a, b, lo, hi] of [
-      [26.2, 27.0, 0.05, 0.9],
-      [27.4, 29.0, 0.45, 1.05],
-    ]) {
+    for (const [a, b, lo, hi] of rampRails) {
       k.rod(a, lo + 0.5, 0.95, b, hi, 0.95, 0.02, iron, 6)
       for (const x of [a, (a + b) / 2, b]) {
         const y = lo + 0.5 + ((hi - lo - 0.5) * (x - a)) / (b - a)

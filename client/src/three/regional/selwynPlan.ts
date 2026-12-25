@@ -176,6 +176,15 @@ export const stair = {
   risers: 14,
   upper: 7,
 }
+/** The Hall front has a buttress between each pair of bays. */
+export const hallBay = 4.262
+/** Rails to a ramp in front of the Old Senior Combination Room: from, to, and
+ * the height of each end, 95 cm out from its wall. */
+export const roomFront = -1.31
+export const rampRails = [
+  [26.2, 27.0, 0.05, 0.9],
+  [27.4, 29.0, 0.45, 1.05],
+]
 function stairSolids(): Solid[] {
   const { centre, landing, foot, front, rear, level } = stair,
     at = frameAt(hallOrigin, hallAxis),
@@ -183,6 +192,10 @@ function stairSolids(): Solid[] {
     n = 4,
     run = (foot + 0.21 - landing) / n
   return [
+    ...[1, 2, 3].map((i) => solidBox('hall-buttress-' + i, at, i * hallBay, 0.4, 1.02, 0.82, 3.1)),
+    ...rampRails.map(([a, b, , high], i) =>
+      solidBox('hall-ramp-rail-' + i, at, (a + b) / 2, roomFront + 0.95, b - a, 0.05, high)
+    ),
     solidBox('hall-landing', at, centre, v, landing * 2, front - rear, level + 1),
     // The balustrade falls with each flight.
     ...both.flatMap((s) =>
@@ -209,6 +222,11 @@ export const chapelHalf = 5.1
 export const chapelPoint = frameAt(chapelOrigin, -chapelTurn)
 /** Middles of the buttresses along both long walls. */
 export const buttresses = [5.5, 10.12, 14.75, 19.38, 24]
+/** The east wall, the pair of buttresses against it, and the last one of the
+ * south wall. The vestry takes the place of its partner on the north side. */
+export const chapelEast = { wall: 31, pair: 4.55, last: 30.45 }
+/** The eight-sided turret on the outer corner of the vestry. */
+export const vestryTurret = { u: 30.9, v: -9.28, r: 0.78 }
 export const chapelPorch = { front: 0.86, wide: 1.42 }
 /** Clipped shrubs and stone urns each side of the porch, from the west wall. */
 export const chapelShrub = { u: -1.05, v: 2.42, size: [1.8, 1.95, 1.5] as [number, number, number] }
@@ -237,6 +255,17 @@ function chapelSolids(): Solid[] {
       ),
       solidBox('chapel-urn-' + s, chapelPoint, chapelUrn.u, s * chapelUrn.v, 0.42, 0.42, 1.15),
     ]),
+    ...both.map((s) =>
+      solidBox('chapel-east-' + s, chapelPoint, chapelEast.wall + 0.51, s * chapelEast.pair, 1.02, 1.02, 8)
+    ),
+    solidBox('chapel-east-corner', chapelPoint, chapelEast.last, chapelHalf + 0.51, 1.02, 1.02, 8),
+    solidPost(
+      'chapel-vestry',
+      chapelPoint(vestryTurret.u, vestryTurret.v),
+      vestryTurret.r * 1.6,
+      6.8,
+      -chapelTurn
+    ),
     // The low iron gate under its arch is shut.
     ...solidLine('chapel-garden', chapelGarden.ends, 0.36, chapelGarden.top + 0.24),
   ]
@@ -255,6 +284,8 @@ export const lodgeTubs: Vec2[] = [
   [-3.8, 18.3],
 ]
 export const staircase = { west: -2.94, east: 8.3, south: 24.04, eaves: 10.6, ridge: 14.2 }
+/** The wide chimney on the Chapel side of the Lodge. */
+export const lodgeStack = { u: 8.9, w: 2.7, out: 0.59 }
 /** Middle of the shared wall between the Lodge and the staircase. */
 export const party = 17.07
 /** The ramp to the staircase door, along the west gable and out from it. */
@@ -280,6 +311,7 @@ export const selwynSolids: Solid[] = [
   solidPost('conifer', conifer, 0.5, 3),
   solidPost('spreading-tree', spreading, 0.4, 3),
   ...tubs.map((p, i) => tub('court-tub-' + i, courtPoint(...p))),
+  solidBox('lodge-stack', lodgePoint, lodgeStack.u, -lodgeStack.out / 2, lodgeStack.w, lodgeStack.out, 7.4),
   ...lodgeTubs.map((p, i) => tub('lodge-tub-' + i, lodgePoint(...p))),
   ...barTubs.map((p, i) => tub('bar-tub-' + i, frameAt(barOrigin, barAxis)(...p))),
   ...solidLine(

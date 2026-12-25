@@ -21,7 +21,14 @@ import {
 } from '../regional/seeleyGlazing'
 import { walkHeight } from '../walkHeight'
 import type { BuildingDetail } from './types'
-import { historyOrigin as origin, historyTurn as turn, tiledBank } from '../regional/sidgwickPlan'
+import {
+  guardRails,
+  historyOrigin as origin,
+  historyPlan as toPlan,
+  historyTurn as turn,
+  inset,
+  tiledBank,
+} from '../regional/sidgwickPlan'
 import { historyGrounds } from '../regional/sidgwickPrecinct'
 
 // History Faculty and Seeley Library, James Stirling, 1964–8. Six glazed
@@ -42,10 +49,6 @@ import { historyGrounds } from '../regional/sidgwickPrecinct'
 // open ground there and every ground storey wall stays inside the outline.
 const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
 const toMap = ([u, v]: Vec2): Vec2 => [origin[0] + u * cos + v * sin, origin[1] - u * sin + v * cos]
-const toPlan = ([x, z]: Vec2): Vec2 => [
-  (x - origin[0]) * cos - (z - origin[1]) * sin,
-  (x - origin[0]) * sin + (z - origin[1]) * cos,
-]
 
 const brick = 'stock:#ee9480',
   tile = 'stock:#f29f89',
@@ -501,21 +504,6 @@ function lattice(k: Kit) {
   for (const t of [0.1, 0.5]) k.box(at(t, 0, 0)[0] - 0.8, 19.6, at(t, 0, 0)[2], 1.1, 0.34, 0.5, 'metal:#8b9091')
 }
 
-/** Keep a line parallel to the library wall, meeting it square at the ends. */
-function inset(line: Vec2[], d: number): Vec2[] {
-  const n = line.slice(1).map((b, i): Vec2 => {
-    const a = line[i],
-      w = Math.hypot(b[0] - a[0], b[1] - a[1])
-    return [(b[1] - a[1]) / w, -(b[0] - a[0]) / w]
-  })
-  return line.map(([u, v], i) => {
-    const a = n[Math.max(0, i - 1)],
-      b = n[Math.min(n.length - 1, i)]
-    const s = d / (1 + a[0] * b[0] + a[1] * b[1])
-    return [u + (a[0] + b[0]) * s, v + (a[1] + b[1]) * s]
-  })
-}
-
 function library(k: Kit, plan: Vec2[], foot: (a: Vec2, b: Vec2) => number) {
   const band = 3.45,
     sill = 0.36
@@ -966,25 +954,7 @@ function grounds(k: Kit, plan: Vec2[], level: number) {
   const line = [plan[2], plan[3], plan[4], plan[5]]
   const outer = inset(line, -2.8),
     gutter = inset(line, -0.5)
-  fence([
-    [plan[2][0] - 0.1, outer[0][1] - 1.4],
-    outer[0],
-    outer[1],
-    outer[2],
-    [outer[3][0], 3.95],
-    [38.1, 3.95],
-  ])
-  // North moat and its returns, clear of the footway to the ramp.
-  fence([
-    [8.2, -20.4],
-    [8.2, -23.2],
-    [25.2, -23.2],
-    [25.2, -20.2],
-  ])
-  fence([
-    [-1, 3.2],
-    [-0.85, 21.4],
-  ])
+  guardRails.forEach(fence)
   terrain(k, () => {
     const y = -0.008
     const lay = (a: Vec2, b: Vec2, c: Vec2, d: Vec2, finish: string) =>
