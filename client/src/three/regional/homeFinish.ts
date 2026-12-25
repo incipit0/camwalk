@@ -4,14 +4,24 @@ import type { Kit } from '../kit'
 // Colours in the street files are read from photographs. The scans carry
 // their own colour, so divide it out. A pale brick can end up brighter than
 // the scan and needs a factor above one, which only free faces accept.
-type Scan = { name: string; mean: [number, number, number]; colour: string; scale: number; turn?: number }
+type Scan = {
+  name: string
+  mean: [number, number, number]
+  colour: string
+  scale: number
+  turn?: number
+  drop?: number
+}
 const scans: Record<string, Scan> = {
-  brick: { name: 'brick', mean: [0.437, 0.195, 0.103], colour: '#8f5e4b', scale: 1 },
+  brick: { name: 'brick', mean: [0.437, 0.195, 0.103], colour: '#8d6351', scale: 1 },
   gault: { name: 'stock', mean: [0.37, 0.285, 0.206], colour: '#cdb98c', scale: 1 },
-  render: { name: 'plaster', mean: [0.5, 0.482, 0.418], colour: '#e6e5d5', scale: 0.47, turn: 0.35 },
-  // Closer grain than smooth render. The turn hides the repeat of the scan.
-  dash: { name: 'plaster', mean: [0.5, 0.482, 0.418], colour: '#a69a80', scale: 0.83, turn: 0.6 },
-  tile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#8d4f3b', scale: 1 },
+  // The plaster scan is stained in patches. Clean render takes just the relief
+  // of the painted brick, turned and reduced to a fine grain. Pebbledash is the
+  // flint wall at the size of gravel.
+  render: { name: 'paintedStock', mean: [1, 1, 1], colour: '#e6e5d5', scale: 11, turn: 0.35 },
+  dash: { name: 'flint', mean: [0.262, 0.246, 0.232], colour: '#a69477', scale: 5, turn: 0.4 },
+  // The top row of the scan is a ridge, so start below the first floor.
+  tile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#8d4f3b', scale: 1, drop: 2.55 },
   board: { name: 'matte', mean: [1, 1, 1], colour: '#e8e6de', scale: 1 },
   // Roofs. The scan has the size of plain tiles.
   plain: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#57483d', scale: 1 },
@@ -20,7 +30,8 @@ const scans: Record<string, Scan> = {
   pantile: { name: 'slate', mean: [0.17, 0.164, 0.144], colour: '#6d4a3b', scale: 0.45 },
   felt: { name: 'matte', mean: [1, 1, 1], colour: '#4d4e4f', scale: 1 },
 }
-export type Coat = { tint: string; gain: number; scale: number; turn?: number }
+/** `drop` is the height where the scan starts. */
+export type Coat = { tint: string; gain: number; scale: number; turn?: number; drop?: number }
 const coats = new Map<string, Coat>()
 export function coat(finish: string): Coat {
   let result = coats.get(finish)
@@ -36,6 +47,7 @@ export function coat(finish: string): Coat {
       gain,
       scale: scan.scale,
       turn: scan.turn,
+      drop: scan.drop,
     }
     coats.set(finish, result)
   }
@@ -48,12 +60,12 @@ type UV = [number, number]
 export function face(
   k: Kit,
   corners: Point[],
-  { tint, gain, scale, turn = 0 }: Coat,
+  { tint, gain, scale, turn = 0, drop = 0 }: Coat,
   coords: UV[],
   shade: number[] = []
 ) {
   const [c, s] = [scale * Math.cos(turn), scale * Math.sin(turn)]
-  const uv = coords.map(([u, v]): UV => [u * c - v * s, u * s + v * c])
+  const uv = coords.map(([u, v]): UV => [u * c - (v - drop) * s, u * s + (v - drop) * c])
   const light = (i: number) => gain * (shade[i] ?? 1)
   for (let i = 2; i < corners.length; i++)
     k.tri(

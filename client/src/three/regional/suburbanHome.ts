@@ -1,8 +1,8 @@
-import type { Feature } from '../../geo'
+import type { Feature, Vec2 } from '../../geo'
 import { terrain, type Kit } from '../kit'
 import { foundationLevel, wallProfile } from '../foundations'
 import { walkHeight } from '../walkHeight'
-import { coat, panel, type Coat } from './homeFinish'
+import { coat, panel, sheet, type Coat } from './homeFinish'
 import {
   alongEdge,
   casement,
@@ -111,7 +111,17 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
     } else
       for (const [at, wd, n = 1] of options.lower ?? [])
         if (n) add({ x: place(at), w: wd, low: heads(0) - low, top: heads(0), lights: n })
-        else add({ x: place(at), w: wd, low: Math.max(step, 0.05), top: heads(0) - 0.1, lights: 0 })
+        else
+          add({
+            kind: 'door',
+            style: 'plank',
+            colour: '#66706c',
+            x: place(at),
+            w: wd,
+            low: step,
+            top: step + 2,
+            deep: reveal,
+          })
     for (let i = 1; i < floors; i++)
       for (const [at, wd, n = 1] of options.upperWindows ?? []) {
         const x = place(at)
@@ -178,24 +188,28 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   if (edge.face === 'rear') {
     // The kitchen backs on to the hall and the garden doors on to the bay.
     const flip = side < 0
-    const at = (f: number) => (flip ? 1 - f : f)
-    if (w > 3) {
-      const patio = Math.min(1.6, w * 0.3)
-      add({ x: at(0.3) * w, w: patio, low: 0.1, top: 2.12, lights: 2, plain })
-      add({ x: at(0.74) * w, w: 1.15, low: 1.02, top: 2.12, lights: 2, plain })
-    } else list([[0.5, Math.min(1.2, w - 0.6), 2]], 0, 1.1, 2.1)
-    for (let i = 1; i < floors; i++)
-      list(
-        w > 3
-          ? [
-              [at(0.3), 1.25, 2],
-              [at(0.75), 0.8, 1],
-            ]
-          : [[0.5, 0.9, 1]],
-        i,
-        1.1,
-        heads(i)
-      )
+    // Several flats behind one long wall each get the same set.
+    const homes = Math.max(1, Math.round(w / 6.5))
+    for (let n = 0; n < homes; n++) {
+      const at = (f: number) => (n + (flip !== n % 2 > 0 ? 1 - f : f)) / homes
+      if (w > 3) {
+        const patio = Math.min(1.6, (w / homes) * 0.3)
+        add({ x: at(0.3) * w, w: patio, low: 0.1, top: 2.12, lights: 2, plain })
+        add({ x: at(0.74) * w, w: 1.15, low: 1.02, top: 2.12, lights: 2, plain })
+      } else list([[0.5, Math.min(1.2, w - 0.6), 2]], 0, 1.1, 2.1)
+      for (let i = 1; i < floors; i++)
+        list(
+          w > 3
+            ? [
+                [at(0.3), 1.25, 2],
+                [at(0.75), 0.8, 1],
+              ]
+            : [[0.5, 0.9, 1]],
+          i,
+          1.1,
+          heads(i)
+        )
+    }
     return result
   }
   if (w < 3.5) return result
@@ -213,7 +227,7 @@ function finishOf(plan: HomePlan, block: Block, edge: Edge): (y: number) => Coat
     const own = coat(block.wing.wall)
     return () => own
   }
-  const street = edge.face === 'front'
+  const street = edge.face === 'front' || block.place === 'front'
   if (!street && sides) {
     const own = coat(sides)
     return () => own
@@ -286,8 +300,10 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
         for (const y of [split - 0.1, split + 0.85].slice(0, far ? 1 : 2))
           panel(k, 0, w, y, y + 0.15, 0.012, coat(band), phase)
       }
-      if (quoins && block === plan.main && !joinedEdge(edge))
-        paintQuoins(k, plan, edge, w, foot, tops[0][1], tops.at(-1)![1], phase)
+      if (block === plan.main && options.timber && edge.face === 'front')
+        paintTimber(k, w, tops, holes, split, options.timber)
+      if (quoins && (block === plan.main || block.place === 'front') && !joinedEdge(edge))
+        paintQuoins(k, plan, block, edge, w, foot, tops[0][1], tops.at(-1)![1], phase)
     })
     if (wing?.open) {
       const y = wing.open
@@ -304,10 +320,37 @@ function paintBlock(k: Kit, plan: HomePlan, block: Block) {
     }
   }
 }
+// Dark timbers over the upper wall, broken at the windows.
+function paintTimber(k: Kit, w: number, tops: Vec2[], holes: Hole[], split: number, tint: string) {
+  const topAt = (x: number) => {
+    for (let i = 1; i < tops.length; i++) {
+      const [[a, y], [b, h]] = [tops[i - 1], tops[i]]
+      if (x <= b + 1e-6) return y + ((x - a) / (b - a || 1)) * (h - y)
+    }
+    return tops.at(-1)![1]
+  }
+  const count = Math.max(4, Math.round(w / 0.62))
+  for (let i = 0; i <= count; i++) {
+    const x = Math.max(0.08, Math.min(w - 0.08, (i * w) / count))
+    let from = split
+    const post = (to: number) => {
+      if (to - from > 0.12) sheet(k, x - 0.065, x + 0.065, from, to, 0.014, tint)
+    }
+    for (const h of holes.filter((h) => h.top > split && Math.abs(h.x - x) < h.w / 2 + 0.1)) {
+      post(h.low - 0.06)
+      from = h.top + 0.05
+    }
+    post(topAt(x) - 0.12)
+  }
+  sheet(k, 0, w, split - 0.09, split + 0.09, 0.016, tint)
+  const eaves = Math.min(topAt(0), topAt(w))
+  if (Math.max(...tops.map((t) => t[1])) > eaves + 0.5) sheet(k, 0, w, eaves - 0.12, eaves + 0.04, 0.016, tint)
+}
 // Red bricks toothed into the wall at the open corners, on both faces.
 function paintQuoins(
   k: Kit,
   plan: HomePlan,
+  block: Block,
   edge: Edge,
   w: number,
   foot: number,
@@ -318,12 +361,16 @@ function paintQuoins(
   const { options, far } = plan
   const paint = coat(options.quoins!)
   const corner = (at: 0 | 1) => {
+    // A front wing has its corners at the street.
+    if (block !== plan.main)
+      return edge.face === 'front' || (edge.face !== 'rear' && at === (edge.face === 'left' ? 1 : 0))
     if (edge.face === 'front') return !plan.joined[at]
     if (edge.face === 'rear') return !plan.joined[1 - at]
     return true
   }
   // The lower wall may already be the same brick.
-  const same = (options.wall ?? 'brick') === options.quoins && edge.face === 'front'
+  const same =
+    (options.wall ?? 'brick') === options.quoins && (edge.face === 'front' || block.place === 'front')
   const from = same ? (options.split ?? 2.72) : foot
   for (const at of [0, 1] as const) {
     if (!corner(at)) continue

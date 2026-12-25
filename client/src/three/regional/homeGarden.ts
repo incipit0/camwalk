@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { dim } from './homeFinish'
+import { coat, dim } from './homeFinish'
 import type { HomePlan, Item } from './homePlan'
 
 const paving = {
@@ -12,7 +12,7 @@ const paving = {
 }
 const surfaces = ['concrete', 'gravel', 'block', 'tarmac', 'concrete'] as const
 const leaves = ['grass:#5c7a3f', 'grass:#4c6a38', 'grass:#6a7f45', 'grass:#52703f']
-const timber = ['#83705a', '#766958', '#917d63', '#6d6860']
+const timber = ['#8b775f', '#80725f', '#968269', '#7a746a']
 const boards = new Map<string, string[]>()
 function shades(tone: string) {
   let result = boards.get(tone)
@@ -48,12 +48,17 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
       return
     }
     if (kind === 'wall') {
-      const brick = (paint.wall ?? '').startsWith('gault') || seed % 4 === 0 ? 'stock:#e2cfa8' : 'brick:#c08a72'
+      // Old gault walls outnumber the red ones, in front of red houses too.
+      const pale = (paint.wall ?? '').startsWith('gault') || seed % 3 === 0
+      const brick = pale ? 'stock:#fff3dc' : coat('brick:#8d6351').tint
+      const cap = seed % 2 ? '#b8b0a2' : pale ? 'stock:#e2cfa8' : 'brick:#a86f5a'
       k.box(0, (height - 0.12) / 2, 0, long, height + 0.02, thick - 0.03, brick)
-      k.box(0, height - 0.03, 0, long, 0.06, thick, seed % 2 ? '#b8b0a2' : 'brick:#a86f5a')
+      k.box(0, height - 0.03, 0, long, 0.06, thick, cap)
       if (long > 1.2)
-        for (const s of [-1, 1])
-          k.box(s * (long / 2 - 0.12), height / 2, 0, 0.24, height + 0.12, thick + 0.005, brick)
+        for (const s of [-1, 1]) {
+          k.box(s * (long / 2 - 0.12), height / 2, 0, 0.24, height + 0.1, thick + 0.005, brick)
+          k.box(s * (long / 2 - 0.12), height + 0.07, 0, 0.245, 0.05, thick + 0.01, cap)
+        }
       return
     }
     const wood = timber[seed % timber.length]
@@ -63,7 +68,7 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
       const count = Math.max(2, Math.round(long / 0.17))
       const step = long / count
       for (let i = 0; i < count; i++) {
-        const [l, r] = [i * step - long / 2, (i + 1) * step - long / 2]
+        const [l, r] = [i * step - long / 2, Math.min(long, (i + 1) * step + 0.012) - long / 2]
         const z = i % 2 ? 0.012 : -0.004
         const board = shades(tone)[(i * 5 + (i >> 2) + seed) % 3]
         k.tri([l, 0.04, z], [r, 0.04, z], [r, height - 0.03, z], board)

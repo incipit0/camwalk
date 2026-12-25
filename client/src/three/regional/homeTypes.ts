@@ -53,7 +53,7 @@ export type Bay = {
   /** Face of a gable over the bay. */
   gable?: Finish
 }
-/** Centre from 0 at the door end to 1 at the far end, width in metres, lights. */
+/** Centre from 0 at the door end to 1 at the far end, width in metres, lights. No lights make a store door. */
 export type Window = [at: number, wide: number, lights?: number]
 export type Porch =
   | 'none'
@@ -106,6 +106,8 @@ export type HomeOptions = {
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
   front?: Wing
+  /** Square off an outline with a set-back which is not there. */
+  fill?: boolean
   /** Pieces the outline lacks: left, right, front and back in metres from the front left corner. */
   add?: { at: [left: number, right: number, front: number, back: number]; wing: Wing }[]
   wall?: Finish
@@ -117,6 +119,8 @@ export type HomeOptions = {
   quoins?: Finish
   /** String course at the first floor. */
   band?: Finish
+  /** Colour of the timber framing on the upper front. */
+  timber?: string
   door?: number
   doorStyle?: DoorStyle
   paint?: string
@@ -167,9 +171,9 @@ export type HomeRow = HomeChange & { type: HomeType; homes: Home[] }
 
 const pale = 'gault:#cdb98c'
 const weathered = 'gault:#b7a37a'
-const red = 'brick:#8f5e4b'
+const red = 'brick:#8d6351'
 const brown = 'plain:#57483d'
-const slate = 'slate:#737579'
+const slate = 'slate:#66686c'
 const cantedTall: Bay = { shape: 'canted', storeys: 2, wide: 2.6, out: 0.6, top: 'flat', lights: 3 }
 const cantedLow: Bay = { shape: 'canted', storeys: 1, wide: 2.3, out: 0.6, top: 'flat', lights: 3 }
 
@@ -228,7 +232,7 @@ const radegund: HomeOptions = {
   cover: 'plain:#5a4a40',
   crest: '#69493c',
   wall: red,
-  upper: 'dash:#a69a80',
+  upper: 'dash:#a69477',
   split: 2.72,
   sides: pale,
   quoins: red,
@@ -269,7 +273,7 @@ const postWar: HomeOptions = {
   ridge: 7.3,
   cover: 'concrete:#5d4a40',
   crest: '#574840',
-  wall: 'brick:#9c5b44',
+  wall: 'brick:#94614d',
   porch: 'hood',
   lower: [[0.64, 2.2, 3]],
   upperWindows: [
@@ -360,7 +364,7 @@ export const homeTypes = {
     ridge: 8,
     roof: 'hip',
     wall: red,
-    upper: 'dash:#b3a88f',
+    upper: 'dash:#b3a083',
     split: 2.75,
     quoins: red,
     glazing: 'top',
@@ -380,7 +384,7 @@ export const homeTypes = {
     eaves: 5.4,
     ridge: 8,
     cover: 'plain:#7b5140',
-    wall: 'brick:#955440',
+    wall: 'brick:#8c5e4e',
     stackWall: red,
     bay: { ...cantedTall, base: 'render:#ebe9e1', apron: 'render:#ebe9e1' },
     lower: [],
@@ -419,7 +423,7 @@ export const homeTypes = {
     eaves: 5.3,
     ridge: 8.2,
     cover: 'plain:#76503f',
-    wall: 'brick:#985a43',
+    wall: 'brick:#90604e',
     bay: { ...cantedTall, apron: 'tile:#8d4f3b' },
     porch: 'gable',
     stackWall: red,
@@ -431,7 +435,7 @@ export const homeTypes = {
     eaves: 5.7,
     ridge: 8.3,
     wall: 'gault:#c8b384',
-    quoins: 'brick:#a8543c',
+    quoins: 'brick:#985c4a',
     cover: 'plain:#7a5140',
     crest: '#a4523c',
     bay: { ...cantedLow, shape: 'square', wide: 2.5, lights: 4 },
@@ -496,7 +500,8 @@ export const homeTypes = {
     wall: 'render:#e9e6da',
     cover: 'plain:#4f3f36',
     glazing: 'bars',
-    stackWall: 'brick:#7c5140',
+    stackWall: 'brick:#76564a',
+    timber: '#38322c',
     bay: undefined,
     porch: 'gable',
     lower: [[0.66, 1.9, 3]],
@@ -508,7 +513,7 @@ export const homeTypes = {
     floors: 1,
     eaves: 2.9,
     ridge: 5.8,
-    wall: 'brick:#8f5642',
+    wall: 'brick:#875d4d',
     stackWall: red,
     stack: 'none',
     porch: 'arch',
@@ -529,7 +534,7 @@ export const homeTypes = {
     ...postWar,
     porch: 'canopy',
     stack: 'far',
-    stackWall: 'brick:#8d523e',
+    stackWall: 'brick:#865a49',
     pots: 2,
     screen: true,
   },
@@ -538,7 +543,7 @@ export const homeTypes = {
     ...postWar,
     eaves: 5.5,
     ridge: 7.1,
-    wall: 'brick:#a47764',
+    wall: 'brick:#a07c6c',
     glazing: 'plain',
     garden: 'open',
     paving: 'block',
@@ -553,7 +558,7 @@ export const homeTypes = {
     ...postWar,
     eaves: 5.4,
     ridge: 6.9,
-    wall: 'brick:#a65f45',
+    wall: 'brick:#a06b55',
     glazing: 'plain',
     porch: 'lean',
     garden: 'open',
@@ -658,7 +663,7 @@ export const homeTypes = {
     floors: 1,
     eaves: 2.8,
     ridge: 4.3,
-    wall: 'brick:#9d6a52',
+    wall: 'brick:#987060',
     lower: [
       [0.3, 1.2, 2],
       [0.72, 2.1, 3],
@@ -782,7 +787,7 @@ export const homeTypes = {
     eaves: 2.35,
     ridge: 2.35,
     cover: 'felt',
-    wall: 'brick:#97614b',
+    wall: 'brick:#8f6555',
     doorStyle: 'garage',
     lower: [],
     upperWindows: [],
@@ -797,6 +802,7 @@ export const homeTypes = {
     wall: 'board:#6d5641',
     trim: '#5b4735',
     gutter: '#5b4735',
+    frame: '#5b4735',
     doorStyle: 'plank',
     paint: '#6d5641',
     overhang: 0.1,

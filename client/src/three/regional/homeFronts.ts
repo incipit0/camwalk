@@ -33,6 +33,7 @@ export type Hole = {
   /** Small windows at the back and side get fewer pieces. */
   plain?: boolean
   style?: DoorStyle
+  colour?: string
 }
 
 // Cut the openings out of the wall in courses. The brickwork runs on round
@@ -250,6 +251,7 @@ const paints = [
   '#6b8393',
   '#5b3a28',
 ]
+const garages = ['#d9d7cf', '#77807b', '#4a6353', '#8b8a86', '#e2e0d9', '#6d5140']
 // A door in its frame. Y starts at the threshold and the leaf stands at z.
 function leaf(
   k: Kit,
@@ -259,10 +261,14 @@ function leaf(
   w: number,
   high: number,
   z: number,
-  style: DoorStyle
+  style: DoorStyle,
+  colour?: string
 ) {
   const { options, seed, far } = plan
-  const paint = options.paint ?? paints[seed % paints.length]
+  const paint =
+    colour ??
+    options.paint ??
+    (style === 'garage' ? garages[seed % garages.length] : paints[seed % paints.length])
   const frame = options.frame ?? white
   if (style === 'garage') {
     k.box(x, y + high / 2, z + 0.03, w, high, 0.06, paint)
@@ -345,7 +351,7 @@ export function paintDoor(k: Kit, plan: HomePlan, o: Hole) {
     return
   }
   if (o.kind === 'door') {
-    leaf(k, plan, x, low, w, top - low, -deep, style)
+    leaf(k, plan, x, low, w, top - low, -deep, style, o.colour)
     if (style !== 'garage' && !far) k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
     return
   }

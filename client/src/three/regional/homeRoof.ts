@@ -204,10 +204,11 @@ export function tiles(k: Kit, plan: HomePlan, { ring, plane }: Slope, cover: str
   const start = plan.eaves - 1.3 * climb
   const up = (p: Vec2) => (heightAt(plane, p) - start) / climb
   const band = courses / paint.scale
-  const top = Math.max(...ring.map(up))
-  for (let n = 0; n * band < top; n++) {
+  const heights = ring.map(up)
+  const [low, top] = [Math.min(...heights), Math.max(...heights)]
+  for (let n = Math.floor(low / band); n * band < top - 1e-4; n++) {
     let piece = ring
-    if (n) piece = cut(piece, [a, b, plane[2] - start - n * band * climb])
+    if (n * band > low) piece = cut(piece, [a, b, plane[2] - start - n * band * climb])
     if (piece.length && (n + 1) * band < top)
       piece = cut(piece, [-a, -b, start + (n + 1) * band * climb - plane[2]])
     if (piece.length)
@@ -327,7 +328,11 @@ export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: nu
   const wall = coat(options.stackWall ?? options.wall ?? 'brick')
   const wide = 0.56,
     long = Math.max(0.62, Math.min(1.75, 0.34 + pots * 0.26))
-  const low = plan.ridge - (long / 2) * 0.9 - 0.45
+  // Reach below the lowest slope around the stack, in a valley too.
+  const around = [-1, 1].flatMap((s) =>
+    [-1, 1].map((t) => roofHeight(plan.main.planes, [u + (s * wide) / 2, v + (t * long) / 2]))
+  )
+  const low = Math.min(...around) - 0.35
   k.at(u, 0, -v, 0, () => {
     for (let i = 0; i < 4; i++) {
       const w = i % 2 ? long : wide,
@@ -381,6 +386,7 @@ export function paintStack(k: Kit, plan: HomePlan, u: number, v: number, top: nu
   })
 }
 export const ridgeLine = (plan: HomePlan) => {
+  if (plan.options.ridges === 'across' || plan.options.ridges === 'each') return plan.depth / 2
   // Highest point across the middle of the home.
   let best = 0,
     top = -Infinity
@@ -476,7 +482,7 @@ export function paintLoft(k: Kit, plan: HomePlan) {
     const v1 = depth - 0.45,
       v0 = top + 0.05,
       high = ridge - 0.08
-    const hung = coat(seed % 3 ? 'tile:#5f463b' : 'tile:#53565b')
+    const hung = { ...coat(seed % 3 ? 'tile:#5f463b' : 'tile:#53565b'), drop: eaves }
     const at = (a: Vec2, b: Vec2, paint: (w: number) => void) => alongEdge(k, a, b, paint)
     at([u1, v1], [u0, v1], (w) => {
       panel(k, 0, w, eaves, high, 0, hung)
