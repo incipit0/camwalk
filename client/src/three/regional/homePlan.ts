@@ -55,7 +55,7 @@ export type Block = {
 export type PlacedBay = Bay & { centre: number }
 export type ItemKind = Exclude<Edging, 'open' | 'none'> | 'screen' | 'bins'
 /** A straight piece of garden between two points of the home's frame. */
-export type Item = { kind: ItemKind; a: Vec2; b: Vec2; thick: number; height: number }
+export type Item = { kind: ItemKind; a: Vec2; b: Vec2; thick: number; height: number; colour?: string }
 export type Garden = { items: Item[]; paving: Vec2[][]; gates: Vec2[]; left: number; right: number }
 export type HomePlan = {
   /** Building ID, with the place in the row for a shared outline. */
@@ -454,6 +454,7 @@ function check(b: Feature, doors: string, { type, homes: _homes, ...row }: HomeR
       for (const key of ['apron', 'base', 'gable'] as const) look(bay?.[key], finish, 'bay ' + key)
       look(bay?.paint, hex, 'bay paint')
     }
+    for (const [kind, , , , colour] of o.fences ?? []) look(colour, hex, kind + ' colour')
     const { rear } = o
     const slices = Array.isArray(rear) && Array.isArray(rear[0]) ? (rear as [number, Wing][]) : undefined
     for (const wing of [
@@ -1328,6 +1329,9 @@ export function planHomes(rows: { way: Feature; row: HomeRow }[]): HomePlan[] {
           throw new Error('Home ' + p.id + ': the bay covers the door. Move it with `at` or make it narrower')
   roofs(plans)
   gardens(plans, walls, gridOf(waySegments([...region.roads, ...city.roads]), near))
+  for (const { garden, options } of plans)
+    for (const [kind, a, b, height = 1.8, colour] of options.fences ?? [])
+      garden?.items.push({ kind, a, b, thick: thickness[kind], height, colour })
   return plans
 }
 

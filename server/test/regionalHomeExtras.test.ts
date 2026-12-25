@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
-import { planHomes, toWorld } from '../../client/src/three/regional/homePlan'
+import { Kit } from '../../client/src/three/kit'
+import { paintGarden } from '../../client/src/three/regional/homeGarden'
+import { homeSolids, planHomes, toWorld } from '../../client/src/three/regional/homePlan'
 import type { HomeChange, HomeType } from '../../client/src/three/regional/homeTypes'
 import { openings } from '../../client/src/three/regional/suburbanHome'
-import { nearest } from '../../client/src/three/streetPlan'
+import { nearest, occupies } from '../../client/src/three/streetPlan'
 
 /** Plan one building of the estate with the given changes to its street data. */
 function plan(id: string, type: HomeType, change: HomeChange = {}) {
@@ -78,4 +80,46 @@ test('Paths, drives and garages reach the footway over a verge', () => {
   // Boundaries and gates stay where they were.
   assert.deepEqual(home.garden!.items, usual.garden!.items)
   assert.deepEqual(home.garden!.gates, usual.garden!.gates)
+})
+
+test('A named fence stands where the street file puts it, solid and in its own colour', () => {
+  const change: HomeChange = { edge: 1, road: 'w458719105' }
+  const [usual] = plan('w173047012', 'estateRow', change)
+  const [home] = plan('w173047012', 'estateRow', {
+    ...change,
+    fences: [
+      ['fence', [0.1, 8], [0.1, 14], 1.7, '#694a3e'],
+      ['wall', [1, 14], [5, 14]],
+    ],
+  })
+  const added = home.garden!.items.slice(usual.garden!.items.length)
+  assert.deepEqual(
+    added.map(({ kind, a, b, height }) => [kind, a, b, height]),
+    [
+      ['fence', [0.1, 8], [0.1, 14], 1.7],
+      ['wall', [1, 14], [5, 14], 1.8],
+    ]
+  )
+  assert.deepEqual(home.garden!.items.slice(0, -2), usual.garden!.items)
+  const solids = homeSolids(home).slice(-2)
+  for (const [i, u, v] of [
+    [0, 0.1, 11],
+    [1, 3, 14],
+  ]) {
+    assert.ok(occupies(...toWorld(home.frame, [u, v]), solids[i], 0.01))
+    assert.equal(solids[i].height, added[i].height)
+  }
+  const boards = new Set<string>()
+  const k = new Kit()
+  k.at = (_x, _y, _z, _yaw, draw) => draw()
+  k.convexGround = () => {}
+  k.box = (_x, _y, _z, _w, _h, _d, tint) => void boards.add(String(tint))
+  k.tri = (_a, _b, _c, tint) => void boards.add(String(tint))
+  paintGarden(k, home)
+  assert.ok(boards.has('#694a3e'))
+  assert.throws(
+    () =>
+      plan('w173047012', 'estateRow', { ...change, fences: [['fence', [0, 8], [0, 9], 1, '#69' as never]] }),
+    /w173047012.*fence colour/
+  )
 })

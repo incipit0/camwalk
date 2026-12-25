@@ -190,6 +190,17 @@ export type HomeOptions = {
   /** Tall screen across the side passage. `some` lets the ID decide. */
   screen?: boolean | 'some'
   bins?: boolean
+  /**
+   * Boundaries anywhere around the home, 1.8 m high unless named. Both ends are in metres from the
+   * front left corner. The colour is for boards.
+   */
+  fences?: [
+    kind: 'hedge' | 'fence' | 'picket' | 'wall' | 'rail',
+    from: [u: number, v: number],
+    to: [u: number, v: number],
+    high?: number,
+    colour?: Hex,
+  ][]
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
   /**
