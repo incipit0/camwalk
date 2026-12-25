@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { coat, dim } from './homeFinish'
+import { coat, dim, sheet } from './homeFinish'
 import type { HomePlan, Item } from './homePlan'
 
 const paving = {
@@ -67,6 +67,9 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
       const tone = kind === 'screen' ? timber[(seed + 1) % timber.length] : wood
       const count = Math.max(2, Math.round(long / 0.17))
       const step = long / count
+      // A board behind the joints. Without it the lawn shows through them from
+      // one side.
+      sheet(k, -long / 2, long / 2, 0.05, height - 0.04, 0.004, shades(tone)[3])
       for (let i = 0; i < count; i++) {
         const [l, r] = [i * step - long / 2, Math.min(long, (i + 1) * step + 0.012) - long / 2]
         const z = i % 2 ? 0.012 : -0.004
@@ -100,8 +103,12 @@ function paintItem(k: Kit, plan: HomePlan, { kind, a, b, thick, height }: Item, 
       const count = Math.max(2, Math.round(long / 0.14))
       k.box(0, 0.2, 0, long, 0.42, thick, 'stock:#dcc9a2')
       for (const y of [0.48, height - 0.04]) k.box(0, y, 0, long, 0.035, 0.035, iron)
-      for (let i = 0; i <= count; i++)
-        k.box((i / count - 0.5) * (long - 0.03), (0.42 + height) / 2, 0, 0.016, height - 0.42, 0.016, iron)
+      // Both faces of each upright. The edges are too thin to see.
+      for (let i = 0; i <= count; i++) {
+        const x = (i / count - 0.5) * (long - 0.03)
+        for (const turn of [0, Math.PI])
+          k.at(x, 0, 0, turn, () => sheet(k, -0.009, 0.009, 0.42, height, 0.007, iron))
+      }
       return
     }
     // Wheeled bins.

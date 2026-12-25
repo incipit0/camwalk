@@ -1,9 +1,8 @@
 import type { Vec2 } from '../../geo'
-import { sashWindow } from '../blocks/sashWindow'
 import type { Kit } from '../kit'
 import { coat, dim, face, flat, panel, shaded, sheet, type Coat, type Point } from './homeFinish'
-import { bayRing, porchBox, type HomePlan } from './homePlan'
-import { alongEdge, gablet, tiles } from './homeRoof'
+import { bayRing, porchBox, type HomePlan, type PlacedBay } from './homePlan'
+import { gablet, tiles } from './homeRoof'
 import type { DoorStyle } from './homeTypes'
 
 export const glass = 'glass:#354153'
@@ -22,7 +21,7 @@ const white = '#f0efea'
 const lead = '#6b6e70'
 
 export type Hole = {
-  kind: 'window' | 'door' | 'arch' | 'recess' | 'passage'
+  kind: 'window' | 'door' | 'arch' | 'recess' | 'round' | 'passage'
   /** Centre along the wall, seen from outside. */
   x: number
   w: number
@@ -34,6 +33,11 @@ export type Hole = {
   plain?: boolean
   style?: DoorStyle
   colour?: string
+  /** An open passage with a round head, and one which comes out at the back. */
+  arch?: boolean
+  through?: boolean
+  /** Height of a passage at the back, where that is lower. */
+  end?: number
 }
 
 // Cut the openings out of the wall in courses. The brickwork runs on round
@@ -85,7 +89,8 @@ export function paintWall(
       paint(flatTop + 0.1),
       ring.map(([x, y]) => [x + phase, y])
     )
-  for (const { x, w: wide, low: a, top: b, deep } of holes) {
+  for (const { kind, x, w: wide, low: a, top: b, deep } of holes) {
+    if (kind === 'passage') continue
     const l = x - wide / 2,
       r = x + wide / 2,
       z = -deep
@@ -157,6 +162,23 @@ export function paintWall(
 }
 
 type Glazing = NonNullable<HomePlan['options']['glazing']>
+/** Glazing bar about its centre. Its front and its two long sides are all that shows. */
+function bar(k: Kit, x: number, y: number, z: number, w: number, h: number, deep: number, tint: string) {
+  const [l, r, b, t] = [x - w / 2, x + w / 2, y - h / 2, y + h / 2],
+    [near, back] = [z + deep / 2, z - deep / 2]
+  const quad = (a: Point, c: Point, d: Point, e: Point) => {
+    k.tri(a, c, d, tint)
+    k.tri(a, d, e, tint)
+  }
+  sheet(k, l, r, b, t, near, tint)
+  if (h > w) {
+    quad([l, b, back], [l, b, near], [l, t, near], [l, t, back])
+    quad([r, b, near], [r, b, back], [r, t, back], [r, t, near])
+  } else {
+    quad([l, t, near], [r, t, near], [r, t, back], [l, t, back])
+    quad([l, b, back], [r, b, back], [r, b, near], [l, b, near])
+  }
+}
 // White plastic or painted timber casement. The panes lie behind the frame.
 export function casement(
   k: Kit,
@@ -174,9 +196,10 @@ export function casement(
     deep = 0.075
   const y = low + h / 2
   sheet(k, x - w / 2 + 0.02, x + w / 2 - 0.02, low + 0.02, low + h - 0.02, z, room(seed + x * 7 + low * 3))
-  for (const s of [-1, 1]) k.box(x + s * (w / 2 - f / 2), y, z + deep / 2, f, h, deep, frame)
-  k.box(x, low + h - f / 2, z + deep / 2, w - 2 * f, f, deep, frame)
-  k.box(x, low + f / 2, z + deep / 2, w - 2 * f, f, deep, frame)
+  for (const s of [-1, 1]) {
+    bar(k, x + s * (w / 2 - f / 2), y, z + deep / 2, f, h, deep, frame)
+    bar(k, x, y + s * (h / 2 - f / 2), z + deep / 2, w - 2 * f, f, deep, frame)
+  }
   if (lights < 1) return
   // Fixed lights in the middle of a wide window are a little wider.
   const parts = Array.from({ length: lights }, (_, i) => (lights > 2 && i && i < lights - 1 ? 1.35 : 1))
@@ -187,11 +210,11 @@ export function casement(
   const top = (i: number) =>
     glazing === 'top' ||
     (glazing === 'mixed' && (lights === 1 || (lights === 2 ? i === seed % 2 : i === 0 || i === lights - 1)))
-  if (glazing === 'top') k.box(x, transom, z + 0.03, inner, 0.05, 0.062, frame)
+  if (glazing === 'top') bar(k, x, transom, z + 0.03, inner, 0.05, 0.062, frame)
   parts.forEach((n, i) => {
     const wide = (inner * n) / total
-    if (i) k.box(at, y, z + 0.032, 0.062, h - 2 * f, 0.066, frame)
-    if (top(i) && glazing !== 'top') k.box(at + wide / 2, transom, z + 0.03, wide - 0.05, 0.05, 0.06, frame)
+    if (i) bar(k, at, y, z + 0.032, 0.062, h - 2 * f, 0.066, frame)
+    if (top(i) && glazing !== 'top') bar(k, at + wide / 2, transom, z + 0.03, wide - 0.05, 0.05, 0.06, frame)
     if (glazing === 'bars') {
       for (const s of [1, 2])
         sheet(k, at, at + wide, low + (h * s) / 3 - 0.012, low + (h * s) / 3 + 0.012, z + 0.02, frame)
@@ -199,6 +222,22 @@ export function casement(
     }
     at += wide
   })
+}
+
+/** Pair of sliding sashes with their panes behind the frame. One or two lights across each. */
+function sashes(k: Kit, x: number, y: number, z: number, w: number, h: number, lights: 1 | 2, frame: string) {
+  const f = 0.053,
+    inner = w - 2 * f
+  for (const s of [-1, 1]) {
+    bar(k, x + s * (w / 2 - f / 2), y, z + 0.034, f, h, 0.07, frame)
+    bar(k, x, y + s * (h / 2 - f / 2), z + 0.03, inner, f, 0.066, frame)
+    // The upper sash slides in front of the lower one.
+    const [low, high] = s < 0 ? [y - h / 2 + f, y] : [y, y + h / 2 - f]
+    const face = z + (s < 0 ? 0.004 : 0.026)
+    sheet(k, x - inner / 2, x + inner / 2, low, high, face, s < 0 ? 'glass:#2e3643' : 'glass:#354153')
+    if (lights > 1) sheet(k, x - 0.012, x + 0.012, low, high, face + 0.012, frame)
+  }
+  bar(k, x, y, z + 0.034, inner, 0.062, 0.062, frame)
 }
 
 export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
@@ -231,8 +270,8 @@ export function paintWindow(k: Kit, plan: HomePlan, o: Hole) {
     const each = (w - (pairs - 1) * 0.1) / pairs
     for (let i = 0; i < pairs; i++) {
       const at = x + (i - (pairs - 1) / 2) * (each + 0.1)
-      if (o.plain) casement(k, at, low, each, h, -deep, 1, 'top', frame)
-      else sashWindow(k, at, low + h / 2, -deep, each, h, seed % 3 ? 1 : 2, frame)
+      if (o.plain) casement(k, at, low, each, h, -deep, 1, 'top', frame, seed)
+      else sashes(k, at, low + h / 2, -deep, each, h, seed % 3 ? 1 : 2, frame)
       if (i) k.box(at - each / 2 - 0.05, low + h / 2, -deep / 2, 0.12, h, deep + 0.02, options.sill ?? frame)
     }
   } else casement(k, x, low, w, h, -deep, lights, o.plain ? 'mixed' : glazing, frame, seed)
@@ -280,7 +319,7 @@ function leaf(
         y + (high * i) / 7,
         y + (high * i) / 7 + 0.022,
         z + 0.064,
-        '#8f8f8b'
+        dim(paint, 0.72)
       )
     return
   }
@@ -340,49 +379,32 @@ function leaf(
   k.box(cx + plan.side * -0.34 || cx + 0.34, y + 1.02, front + 0.022, 0.035, 0.15, 0.05, 'metal:#b7b2a4')
 }
 const arcSteps = 8
-/** Door or passage in its opening, with the step in front. */
-export function paintDoor(k: Kit, plan: HomePlan, o: Hole) {
-  const { options, far } = plan
-  const { x, w, low, top, deep } = o
-  const style = o.style ?? options.doorStyle ?? 'half'
-  if (o.kind === 'passage') {
-    // Dark passage with daylight at the far end left to the imagination.
-    sheet(k, x - w / 2, x + w / 2, low, top, -deep, '#46433e')
-    return
-  }
-  if (o.kind === 'door') {
-    leaf(k, plan, x, low, w, top - low, -deep, style, o.colour)
-    if (style !== 'garage' && !far) k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
-    return
-  }
-  const brick = coat(options.quoins ?? options.wall ?? 'brick')
-  const high = top - low
-  // Inner wall of the porch with the door in a glazed screen.
-  const inner = coat(options.upper ?? 'render')
-  panel(k, x - w / 2, x + w / 2, low, top, -deep + 0.002, shaded(inner, 0.7))
-  leaf(k, plan, x, low, Math.min(1.02, w - 0.1), Math.min(high - 0.08, 2.32), -deep + 0.01, style)
-  k.box(x, low - 0.05, 0, w - 0.02, 0.1, 0.34, '#8e4a38')
-  if (o.kind === 'recess') return
-  const r = w / 2,
-    spring = top - r
-  const arc = (radius: number, i: number): Vec2 => {
-    const t = Math.PI - (i * Math.PI) / arcSteps
-    return [x + radius * Math.cos(t), spring + radius * Math.sin(t)]
-  }
-  // Fill the corners over the arch and turn a ring of bricks round it.
+// Not a division by the constant. Its short name in the bundle can be `of`, and
+// Vite reads `of/2` as the start of a regular expression.
+const crown = arcSteps * 0.5
+/** Fill the corners over a round head of the given radius. */
+function spandrels(k: Kit, x: number, spring: number, r: number, wall: Coat, z = 0) {
   for (const s of [0, 1]) {
-    const corner: Vec2 = [x + (s ? r : -r), top]
-    const from = s ? arcSteps / 2 : 0
-    for (let i = from; i < from + arcSteps / 2; i++) {
-      const [a, b] = [arc(r, i), arc(r, i + 1)]
-      const at = (p: Vec2): Point => [p[0], p[1], 0]
-      face(k, [at(a), at(b), at(corner)], coat(options.wall ?? 'brick'), [a, b, corner])
+    const corner: Vec2 = [x + (s ? r : -r), spring + r]
+    const from = s ? crown : 0
+    for (let i = from; i < from + crown; i++) {
+      const [a, b] = [arc(x, spring, r, i), arc(x, spring, r, i + 1)]
+      const at = (p: Vec2): Point => [p[0], p[1], z]
+      face(k, [at(a), at(b), at(corner)], wall, [a, b, corner])
     }
   }
+}
+function arc(x: number, spring: number, radius: number, i: number): Vec2 {
+  const t = Math.PI - (i * Math.PI) / arcSteps
+  return [x + radius * Math.cos(t), spring + radius * Math.sin(t)]
+}
+/** Ring of bricks round the head, with its soffit running back to `deep`. */
+function voussoirs(k: Kit, x: number, spring: number, r: number, deep: number, brick: Coat) {
   const proud = 0.02,
     ring = 0.225
   for (let i = 0; i < arcSteps; i++) {
-    const [a, b, c, d] = [arc(r, i), arc(r, i + 1), arc(r + ring, i + 1), arc(r + ring, i)]
+    const [a, b] = [arc(x, spring, r, i), arc(x, spring, r, i + 1)],
+      [c, d] = [arc(x, spring, r + ring, i + 1), arc(x, spring, r + ring, i)]
     const at = (p: Vec2, z: number): Point => [p[0], p[1], z]
     // Turn the scan so that the joints point to the centre.
     const t = (i * Math.PI * r) / arcSteps,
@@ -401,13 +423,136 @@ export function paintDoor(k: Kit, plan: HomePlan, o: Hole) {
     ])
   }
 }
+// Brick sides, a pale soffit and a paved floor. A passage without a way out
+// ends at a lit wall with a door. Daylight falls off towards the middle.
+function paintPassage(k: Kit, plan: HomePlan, o: Hole, wall: Coat) {
+  const { x, w, low, top, deep, arch, through, end = top } = o
+  if (plan.far) return sheet(k, x - w / 2, x + w / 2, low, top, 0.012, '#46433e')
+  if (arch) {
+    const r = w / 2
+    spandrels(k, x, top - r, r, wall)
+    voussoirs(k, x, top - r, r, 0.2, coat(plan.options.quoins ?? plan.options.wall ?? 'brick'))
+  }
+  // The front draws all of it.
+  if (deep < 0.1) return
+  const stops = through ? [0, deep * 0.3, deep * 0.7, deep] : [0, deep * 0.5, deep]
+  const light = through ? [0.92, 0.6, 0.6, 0.92] : [0.92, 0.62, 0.5]
+  for (let i = 1; i < stops.length; i++) {
+    const [a, b, s, t] = [stops[i - 1], stops[i], light[i - 1], light[i]]
+    for (const side of [-1, 1]) {
+      const u = x + (side * w) / 2
+      const near: [Point, Point] = [
+          [u, low, -a],
+          [u, top, -a],
+        ],
+        back: [Point, Point] = [
+          [u, low, -b],
+          [u, top, -b],
+        ]
+      if (side < 0)
+        face(
+          k,
+          [near[0], back[0], back[1], near[1]],
+          wall,
+          [
+            [a, low],
+            [b, low],
+            [b, top],
+            [a, top],
+          ],
+          [s, t, t, s]
+        )
+      else
+        face(
+          k,
+          [back[0], near[0], near[1], back[1]],
+          wall,
+          [
+            [b, low],
+            [a, low],
+            [a, top],
+            [b, top],
+          ],
+          [t, s, s, t]
+        )
+    }
+    const [l, r] = [x - w / 2, x + w / 2]
+    const floor: Vec2[] = [
+      [l, a],
+      [r, a],
+      [r, b],
+      [l, b],
+    ]
+    face(
+      k,
+      [
+        [r, top, -a],
+        [l, top, -a],
+        [l, top, -b],
+        [r, top, -b],
+      ],
+      flat('#c4beb0', 0.8),
+      floor,
+      [s, s, t, t]
+    )
+    face(
+      k,
+      [
+        [l, low, -a],
+        [r, low, -a],
+        [r, low, -b],
+        [l, low, -b],
+      ],
+      flat('asphalt:#a19d96'),
+      floor,
+      [s, s, t, t]
+    )
+  }
+  if (through) {
+    if (end < top - 0.01) panel(k, x - w / 2, x + w / 2, end, top, -deep, shaded(wall, 0.8))
+    return
+  }
+  panel(k, x - w / 2, x + w / 2, low, top, -deep, shaded(wall, 0.62))
+  if (w > 1.3) leaf(k, plan, x + w / 2 - 0.65, low + 0.02, 0.96, 2.06, -deep + 0.01, 'half')
+}
+/** Door or passage in its opening, with the step in front. */
+export function paintDoor(k: Kit, plan: HomePlan, o: Hole, wall: (y: number) => Coat) {
+  const { options, far } = plan
+  const { x, w, low, top, deep } = o
+  const style = o.style ?? options.doorStyle ?? 'half'
+  if (o.kind === 'passage') return paintPassage(k, plan, o, wall(top - 0.1))
+  if (o.kind === 'door') {
+    leaf(k, plan, x, low, w, top - low, -deep, style, o.colour)
+    if (style !== 'garage' && !far) k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
+    return
+  }
+  const brick = coat(options.quoins ?? options.wall ?? 'brick')
+  const high = top - low,
+    r = w / 2
+  if (o.kind === 'round') {
+    // The top pane of the frame shows as a half-round fanlight.
+    leaf(k, plan, x, low, w, high, -deep, style)
+    k.box(x, low - 0.07, 0.05, w + 0.16, 0.14, 0.38, '#a9a397')
+    spandrels(k, x, top - r, r, wall(top - 0.1))
+    voussoirs(k, x, top - r, r, deep, coat(options.lintel ?? options.quoins ?? options.wall ?? 'brick'))
+    return
+  }
+  // Inner wall of the porch with the door in a glazed screen.
+  const inner = coat(options.upper ?? 'render')
+  panel(k, x - w / 2, x + w / 2, low, top, -deep + 0.002, shaded(inner, 0.7))
+  leaf(k, plan, x, low, Math.min(1.02, w - 0.1), Math.min(high - 0.08, 2.32), -deep + 0.01, style)
+  k.box(x, low - 0.05, 0, w - 0.02, 0.1, 0.34, '#8e4a38')
+  if (o.kind === 'recess') return
+  spandrels(k, x, top - r, r, wall(top - 0.1))
+  voussoirs(k, x, top - r, r, deep, brick)
+}
 
 /** Roof, posts or glazing in front of the door. */
 export function paintPorch(k: Kit, plan: HomePlan, threshold: number) {
   const { options, door, wide, side, bay, far, seed } = plan
   const { porch = 'none', trim = '#e9e8e1', hood } = options
-  const slab = hood && !hood.includes(':') ? hood : '#5c5854'
-  const cover = hood?.includes(':') ? hood : (options.cover ?? 'plain')
+  const slab = hood?.startsWith('#') ? hood : '#5c5854'
+  const cover = !hood || hood.startsWith('#') ? (options.cover ?? 'plain') : hood
   if (porch === 'hood') {
     const y = threshold + 2.36
     k.box(door, y, 0.36, 1.42, 0.09, 0.76, hood ? slab : '#e5e3da')
@@ -583,8 +728,7 @@ export function onFacet(k: Kit, a: Vec2, b: Vec2, paint: (length: number) => voi
 }
 
 /** Rounded and splayed bays as a line of sides from the left to the right. */
-export function bayFacets(plan: HomePlan): Vec2[] {
-  const bay = plan.bay!
+export function bayFacets(bay: PlacedBay): Vec2[] {
   const ring = bayRing(bay, bay.centre)
   if (bay.shape !== 'bow') return ring
   const n = 6
@@ -593,25 +737,33 @@ export function bayFacets(plan: HomePlan): Vec2[] {
     return [bay.centre + (bay.wide / 2) * Math.cos(t), bay.out * Math.sin(t) ** 0.75]
   })
 }
-export function paintBay(k: Kit, plan: HomePlan, ground: number, head: number, upperHead: number) {
+/** X runs along the wall and +Z out of it. */
+export function paintBay(
+  k: Kit,
+  plan: HomePlan,
+  bay: PlacedBay,
+  ground: number,
+  heads: { lower: number; upper: number; sill: number; foot: number }
+) {
   const { options, far, eaves, seed } = plan
-  const bay = plan.bay!
   const { frame = white, tall: [low, high] = [1.35, 1.2], trim = '#e9e8e1', glazing = 'mixed' } = options
-  const line = bayFacets(plan)
+  const stone = bay.paint ?? '#e6e2d6'
+  const line = bayFacets(bay)
   const foot = coat(bay.base ?? options.wall ?? 'brick')
   const apron = coat(bay.apron ?? options.upper ?? options.wall ?? 'brick')
   const sash = glazing === 'sash'
   const oriel = bay.storeys === 'upper'
+  const stairs = oriel && (bay.lights ?? 3) > 4
   // Bands of glazing, each as sill and head.
   const bands: Vec2[] = []
-  if (!oriel) bands.push([head - low - 0.05, head])
-  if (bay.storeys !== 1) bands.push([upperHead - high - (oriel ? 0.55 : 0.02), upperHead])
+  if (!oriel) bands.push([heads.lower - low - 0.05, heads.lower])
+  if (bay.storeys !== 1) bands.push([oriel ? heads.sill : heads.upper - high - 0.02, heads.upper])
   const top = bands.at(-1)![1] + (bay.storeys === 1 ? 0.1 : 0.06)
   const longest = Math.max(...line.slice(1).map((q, i) => Math.hypot(q[0] - line[i][0], q[1] - line[i][1])))
   const lights = (l: number) => (bay.shape === 'bow' ? 1 : l > longest - 0.01 ? (bay.lights ?? 3) : 1)
   for (let i = 1; i < line.length; i++)
     onFacet(k, line[i - 1], line[i], (l) => {
-      let y = oriel ? bands[0][0] - 0.75 : ground - 0.25
+      let y = oriel ? heads.foot : ground - 0.25
       bands.forEach(([sill, topOf], n) => {
         const paint = n || oriel ? apron : foot
         panel(k, 0, l, y, sill, 0, paint, line[i - 1][0], n ? 1 : 0.84, 1)
@@ -637,24 +789,28 @@ export function paintBay(k: Kit, plan: HomePlan, ground: number, head: number, u
           const n = lights(l)
           if (sash && n > 1)
             // Broad sash in front, narrow ones in the splays.
-            sashWindow(k, l / 2, (sill + topOf) / 2, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
-          else casement(k, l / 2, sill, l, topOf - sill, -0.075, n, sash ? 'top' : glazing, frame, seed)
+            sashes(k, l / 2, (sill + topOf) / 2, -0.07, l - 0.08, topOf - sill, n > 2 ? 2 : 1, frame)
+          else {
+            const panes = sash ? 'top' : stairs ? 'plain' : glazing
+            casement(k, l / 2, sill, l, topOf - sill, -0.075, n, panes, frame, seed)
+            // The handrail of the landing shows through the glass.
+            if (stairs) k.box(l / 2, sill + 0.95, -0.03, l - 0.1, 0.05, 0.06, frame)
+          }
           k.box(l / 2, sill - 0.02, 0.025, l + 0.05, 0.05, 0.13, options.sill && sash ? options.sill : frame)
         }
         panel(k, 0, l, topOf, topOf + 0.06, 0, flat(frame))
         y = topOf + 0.06
       })
-      if (top > y + 0.005) panel(k, 0, l, y, top, 0, flat(sash ? '#e6e2d6' : frame))
+      if (top > y + 0.005) panel(k, 0, l, y, top, 0, flat(sash ? stone : frame))
     })
   // Corner posts.
   if (!far)
     for (const [u, out] of line.slice(1, -1))
       for (const [sill, topOf] of bands)
-        k.box(u, (sill + topOf) / 2, out - 0.035, 0.085, topOf - sill, 0.085, frame)
-  if (oriel) underside(k, line, bands[0][0] - 0.75, '#d8d5cc')
+        k.box(u, (sill + topOf) / 2, out - 0.035, 0.085, topOf - sill, 0.085, bay.paint ?? frame)
+  if (oriel) underside(k, line, heads.foot, '#d8d5cc')
   const { u0, u1 } = { u0: bay.centre - bay.wide / 2, u1: bay.centre + bay.wide / 2 }
   if (bay.top === 'gable' && bay.storeys === 2) {
-    capOver(k, line, top, 0.05, 0.1, trim)
     gablet(k, plan, {
       u0: u0 - 0.06,
       u1: u1 + 0.06,
@@ -665,19 +821,28 @@ export function paintBay(k: Kit, plan: HomePlan, ground: number, head: number, u
       from: top,
     })
   } else if (bay.top === 'hip') {
-    hipOver(k, plan, line, top)
-  } else if (bay.top === 'parapet') {
-    capOver(k, line, top + 0.1, 0.1, 0.12, '#e6e2d6')
+    hipOver(k, plan, bay, line, top)
+  } else if (bay.top === 'parapet' || bay.top === 'battlement') {
+    const crenels = bay.top === 'battlement'
+    capOver(k, line, top + 0.1, 0.1, 0.12, stone)
+    const level = top + (crenels ? 0.4 : 0.62)
     for (let i = 1; i < line.length; i++)
-      onFacet(k, line[i - 1], line[i], (l) => panel(k, 0, l, top + 0.18, top + 0.62, 0, flat('#e6e2d6')))
-    capOver(k, line, top + 0.62, 0.05, 0.1, '#e6e2d6')
+      onFacet(k, line[i - 1], line[i], (l) => {
+        panel(k, 0, l, top + 0.18, level, 0, flat(stone))
+        if (!crenels || l < 0.2) return
+        const count = Math.max(1, Math.round(l / 0.42))
+        for (let j = 0; j < count; j++)
+          k.box(((j + 0.5) * l) / count, level + 0.15, -0.05, 0.22, 0.14, 0.12, stone)
+      })
+    capOver(k, line, level, 0.05, crenels ? 0.08 : 0.1, stone)
   } else if (bay.top === 'hood') {
     // A thin slab which runs on a little past the bay on either side.
     const [from, to] = [Math.max(0.02, u0 - 0.16), Math.min(plan.wide - 0.02, u1 + 0.16)]
-    const colour = options.hood && !options.hood.includes(':') ? options.hood : '#4a4642'
+    const colour = options.hood?.startsWith('#') ? options.hood : '#4a4642'
     k.box((from + to) / 2, top + 0.05, (bay.out + 0.2) / 2, to - from, 0.1, bay.out + 0.2, colour)
     k.box((from + to) / 2, top + 0.115, (bay.out + 0.12) / 2, to - from - 0.1, 0.04, bay.out + 0.1, '#6f6d69')
-  } else if (options.porch !== 'lean') capOver(k, line, top, 0.09, 0.13, bay.storeys === 1 ? trim : trim)
+  } else if (options.porch !== 'lean' || bay !== plan.bay || bay.storeys !== 1)
+    capOver(k, line, top, 0.09, 0.13, trim)
 }
 function grown(line: Vec2[], by: number): Vec2[] {
   const c = (line[0][0] + line.at(-1)![0]) / 2
@@ -704,26 +869,26 @@ function underside(k: Kit, ring: Vec2[], y: number, tint: string) {
   }
 }
 /** Hipped roof with one slope over each side of the bay. */
-function hipOver(k: Kit, plan: HomePlan, line: Vec2[], y: number) {
+function hipOver(k: Kit, plan: HomePlan, bay: PlacedBay, line: Vec2[], y: number) {
   const { options, far } = plan
   const ring = grown(line, 0.13)
-  const cover = options.hood?.includes(':') ? options.hood : (options.cover ?? 'plain')
+  const cover = !options.hood || options.hood.startsWith('#') ? (options.cover ?? 'plain') : options.hood
   const paint = coat(cover)
-  const rise = Math.min(0.72, plan.bay!.out * 0.95)
-  const c = plan.bay!.centre
+  const rise = Math.min(0.72, bay.out * 0.95)
+  const c = bay.centre
   // The top of the roof lies on the wall, set in from both ends.
-  const inset = Math.min(plan.bay!.wide * 0.24, 0.5)
+  const inset = Math.min(bay.wide * 0.24, 0.5)
   const tops = ring.map(([u], i): Point => {
     const end = i === 0 || i === ring.length - 1
-    const x = c + Math.sign(u - c) * Math.min(Math.abs(u - c), plan.bay!.wide / 2 - inset)
-    return end ? [c + Math.sign(u - c) * (plan.bay!.wide / 2 - inset), y + rise, 0.01] : [x, y + rise, 0.01]
+    const x = c + Math.sign(u - c) * Math.min(Math.abs(u - c), bay.wide / 2 - inset)
+    return end ? [c + Math.sign(u - c) * (bay.wide / 2 - inset), y + rise, 0.01] : [x, y + rise, 0.01]
   })
   for (let i = 1; i < ring.length; i++) {
     const a: Point = [ring[i - 1][0], y + 0.05, ring[i - 1][1]],
       b: Point = [ring[i][0], y + 0.05, ring[i][1]]
     const [s, t] = [tops[i - 1], tops[i]]
     const l = Math.hypot(b[0] - a[0], b[2] - a[2])
-    const up = Math.hypot(rise, plan.bay!.out)
+    const up = Math.hypot(rise, bay.out)
     const across = (p: Point) => ((p[0] - a[0]) * (b[0] - a[0]) + (p[2] - a[2]) * (b[2] - a[2])) / l
     const flush = Math.hypot(s[0] - t[0], s[2] - t[2]) < 0.02
     if (flush)
@@ -759,4 +924,3 @@ function hipOver(k: Kit, plan: HomePlan, line: Vec2[], y: number) {
     onFacet(k, ring[i - 1], ring[i], (l) => sheet(k, 0, l, y - 0.05, y + 0.06, 0, options.trim ?? '#e9e8e1'))
   underside(k, ring, y - 0.05, '#d6d3ca')
 }
-export { alongEdge }

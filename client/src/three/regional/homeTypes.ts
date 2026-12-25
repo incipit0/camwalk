@@ -3,10 +3,13 @@
 // house. Heights are metres above the ground at the house and colours are the
 // colour seen in flat daylight. The painter allows for the material scan.
 
-/** `brick`, `gault`, `render`, `dash`, `tile` or `board`, with an optional colour: `dash:#b9a98c`. */
-export type Finish = string
-/** `plain`, `concrete`, `pantile`, `slate` or `felt`, with an optional colour: `plain:#69554d`. */
-export type Cover = string
+type Hex = `#${string}`
+type Walling = 'brick' | 'gault' | 'render' | 'dash' | 'tile' | 'board'
+type Roofing = 'plain' | 'concrete' | 'pantile' | 'slate' | 'felt'
+/** A wall finish with an optional colour: `dash:#b9a98c`. */
+export type Finish = Walling | `${Walling}:${Hex}`
+/** A roof covering with an optional colour: `plain:#69554d`. */
+export type Cover = Roofing | `${Roofing}:${Hex}`
 export type End = 'hip' | 'half' | 'gable'
 export type WingRoof =
   /** Slopes down and away from the house. */
@@ -33,7 +36,19 @@ export type Wing =
       glazed?: boolean
       /** Up-and-over door towards the street. */
       garage?: boolean
+      /** Doors and windows of single walls. The other walls get their own. */
+      walls?: Partial<Record<Face, WallPlan>>
     }
+export type Face = 'front' | 'left' | 'right' | 'rear'
+/** Openings of one wall. Places run from 0 at its left end to 1 at its right, seen from outside. */
+export type WallPlan = {
+  lower?: Window[]
+  upper?: Window[]
+  /** Centre of a door. */
+  door?: number
+  /** Bay on an end wall of the main block, centred at `at`. It cannot have a gable. */
+  bay?: Partial<Bay>
+}
 export type Bay = {
   shape: 'canted' | 'square' | 'bow'
   /** `upper` is an oriel over an open ground floor. */
@@ -41,7 +56,7 @@ export type Bay = {
   wide: number
   out: number
   /** `flat` lies under the eaves on a tall bay. `hood` is one flat slab over the bay. */
-  top: 'flat' | 'hip' | 'gable' | 'parapet' | 'hood'
+  top: 'flat' | 'hip' | 'gable' | 'parapet' | 'battlement' | 'hood'
   /** Panel between the floors. Follows the upper wall by default. */
   apron?: Finish
   /** Below the ground-floor window. Follows the lower wall by default. */
@@ -52,8 +67,15 @@ export type Bay = {
   at?: number
   /** Face of a gable over the bay. */
   gable?: Finish
+  /** Colour of a parapet and the plain parts of a stone bay. */
+  paint?: Hex
+  /** A second one at the same distance from the other end. */
+  twin?: boolean
 }
-/** Centre from 0 at the door end to 1 at the far end, width in metres, lights. No lights make a store door. */
+/**
+ * Centre from 0 at the door end to 1 at the far end, width in metres, lights.
+ * Without lights it is a store door, or a garage door from 1.8 m wide.
+ */
 export type Window = [at: number, wide: number, lights?: number]
 export type Porch =
   | 'none'
@@ -67,10 +89,12 @@ export type Porch =
   | 'canopy'
   /** Recess behind a round brick arch. */
   | 'arch'
+  /** Door in the wall under a round head with a fanlight. The ring follows `lintel`. */
+  | 'round'
   | 'recess'
   /** Glazed box in front of the door. */
   | 'glazed'
-  /** Open passage through the building. */
+  /** Open passage through the building in place of a door, as wide as an oriel above it. */
   | 'passage'
 export type DoorStyle = 'panel' | 'half' | 'fan' | 'tall' | 'plank' | 'garage'
 export type Edging = 'hedge' | 'fence' | 'picket' | 'wall' | 'rail' | 'open' | 'none'
@@ -85,7 +109,7 @@ export type HomeOptions = {
   floors?: number
   /** From the front to the back of the main roof. Anything deeper follows `rear`. */
   depth?: number
-  /** Extent of the main roof across the front. Anything outside follows `side`. */
+  /** Extent of the main roof across the front. Anything outside follows `side`, 2.5 m high by default. */
   main?: [from: number, to: number]
   /** Finish of each free end, or left and right. Party walls are never hipped. */
   roof?: End | [left: End, right: End]
@@ -93,15 +117,17 @@ export type HomeOptions = {
   ridges?: 'along' | 'across' | 'each'
   /** Distance of the ridge from the front, where the slopes differ. */
   ridgeAt?: number
+  /** Flat top over a deep plan. The slopes run in this far from every side. */
+  crown?: number
   rearEaves?: number
   cover?: Cover
   /** Hip and ridge tiles. */
-  crest?: string
+  crest?: Hex
   overhang?: number
-  trim?: string
-  gutter?: string
+  trim?: Hex
+  gutter?: Hex
   /** Downpipes. They follow the gutter by default. */
-  pipe?: string
+  pipe?: Hex
   /** One wing, or slices behind each other as [depth, wing]. */
   rear?: Wing | [deep: number, wing: Wing][]
   side?: Wing
@@ -117,23 +143,35 @@ export type HomeOptions = {
   /** End walls and rear. Follow the front by default. */
   sides?: Finish
   quoins?: Finish
-  /** String course at the first floor. */
+  /** String courses, by default at the first floor and the upper sills. `bandAt` names their heights. */
   band?: Finish
+  bandAt?: number[]
+  /** Course of small brick blocks under the front eaves. */
+  dentil?: Finish
+  /** Panel under each wide upper window. */
+  panels?: Finish
   /** Colour of the timber framing on the upper front. */
-  timber?: string
+  timber?: Hex
   door?: number
   doorStyle?: DoorStyle
-  paint?: string
+  paint?: Hex
   porch?: Porch
-  hood?: string
+  /** Colour of a slab, or the covering of a tiled roof over a door or a bay. */
+  hood?: Hex | Cover
+  /** Open passage beside the door: centre as for a window, width and shape. */
+  passage?: [at: number, wide: number, shape?: 'arch']
   bay?: Bay
   lower?: Window[]
   upperWindows?: Window[]
+  /** Doors, windows and bays of the other walls of the main block. */
+  walls?: Partial<Record<'left' | 'right' | 'rear', WallPlan>>
   /** Heights of the ground and upper windows. */
   tall?: [lower: number, upper: number]
+  /** Tops of the ground and first-floor windows. The upper ones follow the eaves up to 5.75 m. */
+  heads?: [lower: number, upper: number]
   glazing?: 'mixed' | 'top' | 'plain' | 'bars' | 'sash'
-  frame?: string
-  sill?: string
+  frame?: Hex
+  sill?: Hex
   /** Heads of the window openings. */
   lintel?: Finish
   /** `far` is the end away from the door. */
@@ -148,12 +186,12 @@ export type HomeOptions = {
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'
   /** Front boundary and drive picked by ID where the row and the home name neither. */
   mix?: [garden: Edging, drive: 'side' | 'front' | 'none'][]
-  /** Tall screen across the side passage. */
-  screen?: boolean
+  /** Tall screen across the side passage. `some` lets the ID decide. */
+  screen?: boolean | 'some'
   bins?: boolean
   /** From the road axis to the front boundary, where the way has an unusual footway. */
   footway?: number
-  /** Way in front of the home, where it differs from the study. */
+  /** Street in front of the home, where it differs from the study. Any way of that name will do. */
   road?: string
 }
 
@@ -195,14 +233,16 @@ const base: HomeOptions = {
   garden: 'hedge',
   drive: 'none',
 }
+// Hedges and timber line these streets. A brick wall is rare.
 const councilGardens: HomeOptions['mix'] = [
   ['hedge', 'none'],
-  ['fence', 'front'],
   ['hedge', 'front'],
+  ['fence', 'front'],
+  ['hedge', 'none'],
   ['picket', 'none'],
   ['fence', 'none'],
+  ['hedge', 'front'],
   ['wall', 'front'],
-  ['hedge', 'none'],
 ]
 
 const semi: HomeOptions = {
@@ -222,7 +262,7 @@ const semi: HomeOptions = {
     ['wall', 'front'],
     ['fence', 'side'],
   ],
-  screen: true,
+  screen: 'some',
 }
 const radegund: HomeOptions = {
   ...semi,
@@ -403,9 +443,13 @@ export const homeTypes = {
     depth: 7.3,
     bay: { ...cantedTall, base: red, top: 'gable', gable: 'render:#e8e4d6' },
   },
-  /** Pair with a hipped wing coming forward at each outer end. */
+  /**
+   * Pair with a hipped wing coming forward at each outer end. The door is in the
+   * recess, so the letter names the end beside the party wall.
+   */
   wingPair: {
     ...radegund,
+    stack: 'door',
     ridge: 8.2,
     depth: undefined,
     wall: red,
@@ -413,8 +457,8 @@ export const homeTypes = {
     bay: undefined,
     porch: 'none',
     front: [5, 6.5, 'hip'],
-    lower: [[0.7, 0.8, 1]],
-    upperWindows: [[0.7, 0.7, 1]],
+    lower: [],
+    upperWindows: [[0.18, 0.7, 1]],
     glazing: 'top',
   },
   /** Hipped semi with tile-hung bays between the windows. */
@@ -536,7 +580,7 @@ export const homeTypes = {
     stack: 'far',
     stackWall: 'brick:#865a49',
     pots: 2,
-    screen: true,
+    screen: 'some',
   },
   /** 1960s and 1970s house with a low roof and wide windows. */
   lowSemi: {
@@ -553,12 +597,13 @@ export const homeTypes = {
       [0.7, 2.1, 3],
     ],
   },
-  /** Stepped brick terrace, boarded between the windows. */
+  /** Stepped brick terrace, boarded under the wide windows. */
   steppedRow: {
     ...postWar,
     eaves: 5.4,
     ridge: 6.9,
     wall: 'brick:#a06b55',
+    panels: 'board:#dcd9cf',
     glazing: 'plain',
     porch: 'lean',
     garden: 'open',
@@ -578,7 +623,7 @@ export const homeTypes = {
     cover: 'pantile:#4a413d',
     gutter: '#232424',
     trim: '#2d2c2b',
-    wall: 'gault:#b3a187',
+    wall: 'gault:#aea08b',
     sill: '#7c4236',
     glazing: 'plain',
     porch: 'none',
@@ -603,7 +648,7 @@ export const homeTypes = {
     cover: 'pantile:#453d3a',
     gutter: '#232424',
     trim: '#2b2a29',
-    wall: 'gault:#b3a187',
+    wall: 'gault:#aea08b',
     sill: '#7c4236',
     glazing: 'mixed',
     porch: 'passage',
@@ -665,8 +710,8 @@ export const homeTypes = {
     ridge: 4.3,
     wall: 'brick:#987060',
     lower: [
-      [0.3, 1.2, 2],
-      [0.72, 2.1, 3],
+      [0.42, 0.9, 1],
+      [0.73, 2, 3],
     ],
     upperWindows: [],
     porch: 'recess',
@@ -709,7 +754,7 @@ export const homeTypes = {
     gutter: '#242526',
     lintel: 'render:#d9d2bf',
     sill: '#d4ccb8',
-    split: 2.75,
+    heads: [2.2, 4.95],
     tall: [1.4, 1.35],
     lower: [[0.66, 1.15, 2]],
     upperWindows: [
@@ -813,6 +858,12 @@ export const homeTypes = {
 } satisfies Record<string, HomeOptions>
 export type HomeType = keyof typeof homeTypes
 
+/** A bay given only by what differs from another one. */
+export const fullBay = (from: Bay | undefined, change: Partial<Bay>): Bay => ({
+  ...cantedLow,
+  ...from,
+  ...change,
+})
 /** Later changes win. A partial bay keeps the rest of the type's bay. */
 export function resolve(type: HomeType, ...changes: (HomeChange | undefined)[]): HomeOptions {
   let result: HomeOptions = homeTypes[type]
@@ -823,7 +874,7 @@ export function resolve(type: HomeType, ...changes: (HomeChange | undefined)[]):
     result = {
       ...result,
       ...known,
-      bay: bay === false ? undefined : bay ? { ...cantedLow, ...result.bay, ...bay } : result.bay,
+      bay: bay === false ? undefined : bay ? fullBay(result.bay, bay) : result.bay,
     }
   }
   return result
