@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "Pepys Library, Second Court front",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://commons.wikimedia.org/wiki/File:Pepys_Library,_Magdalene_College_2024-03-14_(1).jpg",
+      "windows": "The 14 March 2024 views show the five arches, the BIBLIOTHECA PEPYSIANA 1724 board, five first-floor windows with pediments, busts and aprons, five small attic lights, the balustrade and two window columns on each wing. The 1722 view and the Royal Commission survey settle the plan. https://commons.wikimedia.org/wiki/File:Pepys_Library,_Magdalene_College_2024-03-14_(3).jpg https://www.british-history.ac.uk/rchme/cambs/pp137-147 https://historicengland.org.uk/listing/the-list/list-entry/1332183"
+    },
+    {
+      "name": "Pepys Library, river end",
+      "address": "Magdalene College, Magdalene Street, Cambridge",
+      "source": "https://www.geograph.org.uk/photo/5633827",
+      "windows": "N Chadwick’s views of 29 August 2017 and 28 October 2018 show the brick end, the stone cross windows, the coved eaves and three gabled dormers. https://www.geograph.org.uk/photo/6453659"
+    }
+  ],
+  "issues": [
+    "Ridge and stack heights agree with the 2022 lidar surface within about half a metre. Openings are scaled from photographs, ±0.3 m. The recessed rear between the stair towers is mostly hidden and is an estimate. Heraldry and carving are simplified. The motto and the board follow the photographs. The library was reported closed for works in the 2020s and any scaffolding is left out."
+  ]
+}
