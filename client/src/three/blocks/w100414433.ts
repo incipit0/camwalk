@@ -10,6 +10,7 @@ import {
   pots,
   shaft,
 } from '../regional/jesusLaneHouses'
+import { collegeWalls } from '../regional/jesusLaneWork'
 import { laneApron } from '../regional/wesleyCourt'
 import type { Kit } from '../kit'
 import { elevation, masonry, opening, panel, stroke, type Opening } from './botolphMasonry'
@@ -100,6 +101,8 @@ const model: BuildingDetail = {
   mass(k, site) {
     const p = site.points
     laneApron(k, p[3], p[0])
+    // The garden wall runs on from this corner to Jesus College.
+    collegeWalls(k)
     elevation(k, site, p[3], p[0], (w, base, grade) => {
       const windows = [
         ...bays.filter((_, i) => i !== 3).map((x) => opening(x, 1.04, 1.22, 3.02, 0.1)),
