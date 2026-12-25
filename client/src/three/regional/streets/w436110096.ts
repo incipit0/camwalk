@@ -1,9 +1,10 @@
 import { gardenEnd } from '../gardenEnd'
-import type { HomeChange } from '../homeTypes'
+import type { HomeChange, Window } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
-// 295 to 317 Cherry Hinton Road, three rows of four between Lichfield Road and
-// the Perne Road roundabout. They are on the aerial of 1946.
+// Cherry Hinton Road: 295 to 317, three rows of four between Lichfield Road and the
+// Perne Road roundabout, and the pair beside The Gables beyond it. The rows are on
+// the aerial of 1946. The houses with a model of their own are left out.
 //
 // Seen in photographs:
 // - 317 and the row behind it: red brick, brown tiles, a stack over each end
@@ -64,6 +65,19 @@ const crossing = 6.1
 const none = {}
 const red = '#694a3e'
 const blank = { front: none, rear: none, left: none, right: none }
+
+/** Half of a gable over a party wall. The storeys below it stand a little further out, under a dark beam. */
+const gable = (from: number, to: number, at: number): HomeChange['add'] => {
+  const windows: Window[] = [[at, 1.9, 3]]
+  return [
+    { at: [from, to, -0.5, 0], wing: { eaves: 5.2, walls: { front: { lower: windows, upper: windows } } } },
+    {
+      at: [from, to, -0.35, 0],
+      wing: { eaves: 5.4, ridge: 7.7, roof: 'shed', timber: '#2b2a29', walls: { front: {} } },
+    },
+  ]
+}
+
 export default {
   homes: [
     {
@@ -282,6 +296,34 @@ export default {
             },
           },
         ],
+      ],
+    },
+    // Pair with one broad gable over the party wall, half of it on each home.
+    // https://www.geograph.org.uk/photo/7941722 (17 December 2024): buff
+    // roughcast on the west half and white on the other, black studs above a dark
+    // beam, dark barge boards, one window under the gable and one beside it. The
+    // ground floor is behind traffic and hedges, so its windows, the doors and
+    // the clipped hedge, which follows The Gables next door, are estimates.
+    {
+      type: 'detached',
+      eaves: 5.5,
+      ridge: 8,
+      depth: 7.9,
+      cover: 'plain:#4f433b',
+      crest: '#4a3d36',
+      trim: '#2b2a29',
+      gutter: '#2b2a29',
+      stackWall: 'brick:#76564a',
+      glazing: 'bars',
+      bay: false,
+      lower: [],
+      upperWindows: [[0.27, 1.05, 2]],
+      porch: 'none',
+      garden: 'hedge',
+      drive: 'none',
+      homes: [
+        ['w170760355', 'R', { edge: 1, wall: 'dash:#ad9872', add: gable(0, 2.7, 0.54) }],
+        ['w430553341', 'L', { edge: 1, wall: 'render:#e6e3d9', add: gable(3.48, 6.18, 0.46) }],
       ],
     },
   ],
