@@ -561,9 +561,11 @@ test('Everything a walker can touch outside the outline is solid, and nothing in
     ).length
     const open = p.options.bay?.storeys === 'upper' ? bays : 0
     assert.equal(parts, bays - open + ends + added + (p.options.porch === 'glazed' ? 1 : 0), p.id + ' solids')
-    // Drawn on its own, so that the garden keeps to a level.
+    // Drawn on its own, so that the garden keeps to a level. Heights count from the ground
+    // of this home, because a long row on a slope has one datum for all its roofs.
+    const level = foundationLevel(p.site)
     const drawn = [
-      ...corners(paint([bare(p)])).map(([x, y, z]): Point => [x, y - p.datum, z]),
+      ...corners(paint([bare(p)])).map(([x, y, z]): Point => [x, y - level, z]),
       ...(p.garden
         ? corners(
             ((k) => (

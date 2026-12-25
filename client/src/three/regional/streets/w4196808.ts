@@ -811,8 +811,7 @@ export default {
         ],
       ],
     },
-    // Two houses at the east end of the row along the bend. The survey puts them
-    // 5 m further south than the map does.
+    // The row along the bend. The survey puts it 4 m further south than the map does.
     {
       type: 'councilRow',
       ...council,
@@ -825,6 +824,11 @@ export default {
         ['w430376241', 'R', { garden: 'hedge', plot: 4.8, add: [{ at: [0.01, 3.9, 8.71, 11.8], wing: 3.1 }] }],
         // The path crosses right in front of its door, so it has no garden.
         ['w172640777', 'L', { walls: flank.left, add: [{ at: [3.6, 5.62, 8.71, 11.8], wing: 3.1 }] }],
+        // The rest of the row under the same roof, to its west end.
+        ['w430376243', 'L', { garden: 'hedge' }],
+        ['w430376244', 'R', { garden: 'hedge', loft: ['box'], add: [{ at: [0.6, 5.5, 8.8, 13], wing: 3.3 }] }],
+        ['w430376247', 'L', { garden: 'hedge' }],
+        ['w430376249', 'R', { garden: 'hedge', walls: flank.right }],
       ],
     },
   ],

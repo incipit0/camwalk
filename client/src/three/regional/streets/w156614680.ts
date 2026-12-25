@@ -43,7 +43,16 @@ export default {
       gardenWall: 'brick:#8d6351',
       walls: { left: blank, right: blank },
       homes: [
-        // Half of a pair. The other half, w172783993, belongs to e16s9.
+        [
+          'w172783993',
+          'R',
+          {
+            rear: false,
+            add: [{ at: [2.2, 5.96, 7.6, 8.7], wing: [5.1, 5.8, 'hip'] }],
+            garden: 'hedge',
+            drive: 'side',
+          },
+        ],
         [
           'w173141570',
           'L',

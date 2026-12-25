@@ -30,6 +30,19 @@ export default {
         [0.62, 1.2, 2],
       ],
       homes: [
+        // The other half of the pair. The row bends beside it, and the survey has the
+        // next two houses in another place than the map.
+        [
+          'w430755333',
+          'R',
+          {
+            garden: 'fence',
+            add: [
+              { at: [2.9, 6, 7.45, 12], wing: [5, 6.3, 'hip'] },
+              { at: [1.5, 5.2, 12, 13.8], wing: 3.5 },
+            ],
+          },
+        ],
         ['w430755331', 'L', { garden: 'fence', add: [{ at: [0, 3.2, 7.45, 11.4], wing: 2.6 }] }],
         [
           'w430755329',

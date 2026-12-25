@@ -55,8 +55,7 @@ export default {
       bins: false,
       paving: 'gravel',
       homes: [
-        // West side, from the lane. The other half of the third house stands in
-        // the next district.
+        // West side, from the lane.
         ['w430376222', 'L', { edge: 0, depth: 7.1, paint: '#2a2c2e', drive: 'front', walls: flank.left }],
         [
           'w132851725',
@@ -78,6 +77,19 @@ export default {
             paint: '#e8e7e1',
             walls: flank.left,
             add: [{ at: [4.2, 5.5, 7.3, 10.3], wing: 2.1 }],
+          },
+        ],
+        [
+          'w132851730',
+          'R',
+          {
+            edge: 0,
+            depth: 7.3,
+            walls: flank.right,
+            add: [
+              { at: [0.1, 1.4, 7.3, 10.3], wing: 2.1 },
+              { at: [3.9, 5.5, 7.3, 9], wing: 2.8 },
+            ],
           },
         ],
         // South-west corner.

@@ -145,7 +145,7 @@ export default {
     [2, 200.8, 2.07, 4],
   ],
   homes: [
-    // 56 at the north end, then the next two. The row goes on beyond this batch.
+    // 56 to 64, from the north. The places of the garages of 62 and 64 are estimates.
     {
       ...row,
       road: 'w458719105',
@@ -157,6 +157,25 @@ export default {
         ['w172664154', 'L', { add: [behind(-0.85, 2)], fences: yard(7.6, 18.9, [[2, 6.42]], 6.42) }],
         ['w430531610', 'L', { add: [behind(2.85, 5.65)], fences: yard(7.6, 18.9, [[0.06, 2.85]]) }],
         ['w430531618', 'L', { add: [behind(-0.5, 2.1)], fences: yard(7.6, 18.9, [[2.1, 6.38]]) }],
+        [
+          'w430531621',
+          'L',
+          {
+            add: [{ at: [2.3, 4.9, 7.6, 10.9], wing: 2.7 }, behind(0.6, 3.2), behind(3.25, 5.9)],
+            fences: yard(7.6, 18.9, []),
+          },
+        ],
+        [
+          'w430531624',
+          'L',
+          {
+            add: [{ at: [0.6, 4.9, 7.6, 9.8], wing: 2.9 }, behind(2.1, 4.7)],
+            fences: yard(7.6, 18.9, [
+              [0.06, 2.1],
+              [4.7, 6.42],
+            ]),
+          },
+        ],
       ],
     },
     // 68 and 66, against the flats. Low stores stand behind both.

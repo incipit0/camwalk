@@ -108,6 +108,17 @@ export default {
       stackWall: 'gault:#ab9e7a',
       homes: [
         [
+          'w172788341',
+          'L',
+          {
+            garden: 'hedge',
+            add: [
+              { at: [0.6, 3, 7.2, 11.6], wing: 2.7 },
+              { at: [3, 5.8, 7.2, 9], wing: [2.2, 2.8, 'lean'] },
+            ],
+          },
+        ],
+        [
           'w172927401',
           'R',
           { garden: 'wall', drive: 'front', add: [{ at: [0.2, 5.7, 7.2, 9], wing: [2.1, 2.7, 'lean'] }] },
@@ -248,6 +259,7 @@ export default {
         // Common fronts from here to the east end. Their hedges are in the 2015 view.
         ['w172788360', 'L', { rear: [2.2, 2.8, 'lean'], garden: 'hedge' }],
         ['w172927406', 'R', { rear: 2.8, garden: 'hedge', add: [{ at: [0.3, 5.6, 8.15, 10.2], wing: 2.8 }] }],
+        ['w172927399', 'R', { rear: 2.7, garden: 'hedge', add: [{ at: [0.3, 6.3, 7.85, 9.2], wing: 2.7 }] }],
         [
           'w172788339',
           'L',

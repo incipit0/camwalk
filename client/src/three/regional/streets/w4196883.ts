@@ -73,7 +73,7 @@ export default {
     [3, -1, 27.8, 35.7, 7.2, 29.9],
     [3, -1, 43.7, 52],
     [3, -1, 59.3, 66.9, 7, 62.5], // E
-    [3, -1, 76.1, 84],
+    [3, -1, 76.1, 83.5],
   ],
   // The lamp in the view of 2014 and the pole in the one of 2009, read off
   // against the houses to a few metres.
@@ -324,6 +324,7 @@ export default {
       heads: [2.32, 4.88],
       bay: { at: 0.73, lights: 2 },
       homes: [
+        ['w172791760', 'R', { drive: 'none', rear: 2.8, add: [{ at: [0.4, 5.2, 9.1, 12.5], wing: 2.8 }] }],
         [
           'w172922023',
           'L',

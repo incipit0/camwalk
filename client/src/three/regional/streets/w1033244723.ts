@@ -105,7 +105,22 @@ export default {
             },
           },
         ],
-        // East half of a pair. The other half is outside this batch.
+        // A pair. The west half has a box dormer across the back.
+        [
+          'w430376283',
+          'R',
+          {
+            eaves: 5.9,
+            ridge: 7.8,
+            depth: 8.3,
+            loft: ['box'],
+            walls: { rear: { lower: [[0.8, 0.9, 1]], upper: [[0.8, 0.8, 1]] } },
+            add: [
+              { at: [2, 5.2, 8.3, 12.6], wing: { eaves: 5.4, ridge: 6.8, roof: 'shed', walls: { front: {} } } },
+              { at: [1.4, 5.2, 12.6, 15.4], wing: { eaves: 2.9, walls: { front: {} } } },
+            ],
+          },
+        ],
         [
           'w134019851',
           'L',
