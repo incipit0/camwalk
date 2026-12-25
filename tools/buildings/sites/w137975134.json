@@ -1,0 +1,16 @@
+{
+  "frontages": [
+    {
+      "name": "Magdalene College",
+      "address": "Magdalene College, Magdalene Street, Cambridge CB3 0AG",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1125500",
+      "windows": "The 1959 survey dates the ranges and openings and records Penrose’s river front of 1873 and street front of 1875. The street view and the June 2025 views show the gateway of about 1585, the labelled lights, the oriel, the eagle and the shafted chimneys. The 2024 court view shows the alternating windows of the Old Library, and the 2018 view the west range. https://www.british-history.ac.uk/rchme/cambs/pp137-147 https://commons.wikimedia.org/wiki/File:Magdalene_Cambridge_street_front.jpg https://commons.wikimedia.org/wiki/File:1125500_I_MAGDALENE_COLLEGE,_THE_BUILDINGS_SURROUNDING_FIRST_COURT_Cambridge_20250614_0001.jpg https://commons.wikimedia.org/wiki/File:First_Court,_Magdalene_College_2024-03-14.jpg https://www.geograph.org.uk/photo/5894169 https://www.geograph.org.uk/photo/4357762"
+    }
+  ],
+  "issues": [
+    "The mapped outline fills the gate passage, so the oak gates and the court arch are drawn closed and First Court cannot be reached on foot.",
+    "Heights are scaled from photographs, with ridges checked against the 2022 surface. Window positions follow the photographs to within about 0.3 m. The spacing of the eight street dormers, the ground-floor openings behind the wisteria, the stair turret height and the stack behind the Old Library are estimates.",
+    "The river gates, piers and railings follow the gap in the mapped lawns. Their exact line and heights are estimates. The leaves are drawn open to keep the private drive clear.",
+    "The wisteria is shown in summer leaf, as photographed in June 2025."
+  ]
+}
