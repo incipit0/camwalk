@@ -1,0 +1,18 @@
+{
+  "frontages": [
+    {
+      "name": "1 Malcolm Street",
+      "address": "1 Malcolm Street, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1347815",
+      "windows": "The council’s conservation area appraisal shows the two-bay fronts, low window guards, four-panel doors, dentil course, box dormers and railings. Openings repeat the sizes used for the central half of the terrace. https://www.greatercambridgeplanning.org/media/mvcnbknb/malcolm-street.pdf"
+    }
+  ],
+  "issues": [
+    "No house number is mapped here. No 1 follows the order of the terrace between the documented Nos 7 and 24.",
+    "The cornice is level along this side of the street, so each opening is raised or lowered to suit the floor datum of this outline.",
+    "The rear, its door and dormers, and the exact number of chimney pots are estimates. The basement area is shown as a dark strip behind the railings, without a real drop.",
+    "The north gable, with one small sash, is taken from distant views. The size and place of that window are estimates.",
+    "The garden wall between this gable and 34 Jesus Lane follows a view of December 2025, with its height estimated at 2.3 m. It starts at the rear half of the gable of No 34 because the map leaves no room beside it. It has no collision. https://www.geograph.org.uk/photo/8222019",
+    "The steps and railings have no collision."
+  ]
+}
